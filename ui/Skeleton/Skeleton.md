@@ -46,7 +46,9 @@ Skeletons carry `aria-hidden="true"`; the agent and a screen reader see the load
 
 ## Gotchas
 
-- Text bars are sized in `em`, so a Skeleton inside a heading is as tall as the heading's lines.
+- Text bars are sized in `em`, so a Skeleton inside a heading scales with it; one bar's box is
+  1.5em (padding plus the bar), taller than a heading's line box. To hold exactly one line, lay the
+  bar absolutely across a no-break space (PageHeader `loading`, D107).
 - `width` and `height` are the only inline styles in the collection; they take lengths, never
   colours.
 - Shows after `--ui-loading-delay`; a faster answer shows no placeholder (NN/g, response time

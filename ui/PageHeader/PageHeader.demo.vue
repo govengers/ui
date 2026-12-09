@@ -22,4 +22,16 @@ import Icon from '../Icon/Icon.vue'
       </template>
     </PageHeader>
   </section>
+  <section>
+    <h2>Loading: the record behind the title is on its way</h2>
+    <PageHeader title="Customer" loading :back="{ path: '/' }">
+      <template #actions>
+        <Button data-action="updateCustomer" disabled><template #icon><Icon name="pencil" /></template>Edit</Button>
+      </template>
+    </PageHeader>
+  </section>
+  <section>
+    <h2>Loading with a known subtitle</h2>
+    <PageHeader title="Customer" subtitle="Customers of the north region" loading />
+  </section>
 </template>

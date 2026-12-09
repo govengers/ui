@@ -53,7 +53,7 @@ Find by intent (Ctrl-F a word you would say), open the card, then the code next 
 | [AppShell](ui/AppShell/AppShell.md) | app shell, layout, navigation, sidebar, top bar, bottom tabs, main menu, dock, more tab, navigation rail | Icon, Sheet, Tooltip | no | millers-law, serial-position-effect | ready | The frame of the application: top bar (chrome), navigation, banners, the page and the dock. Sidebar on desktop, icon rail on tablets (each name in a `Tooltip`), bottom tabs on phones: up to five items as tabs; with more, or with a `navFooter`, the first four and a More tab that opens a `Sheet` with the rest and the footer, so nothing of the sidebar is out of reach (D92). The `AgentDock` block renders in the `dock` slot (D25). |
 | [Banner](ui/Banner/Banner.md) | banner, notice, connection lost, maintenance notice, impersonation banner, error with retry, stale data | Button, Icon | no | cognitive-load, peak-end-rule, selective-attention | ready | A full-width notice: in the shell for connection, maintenance and impersonation (D34), at the top of a page for an error with a retry. The livewire-aware `ConnectionBanner` block wraps it. |
 | [Page](ui/Page/Page.md) | page, content column, page width, page root |  | no | aesthetic-usability-effect, law-of-proximity, occams-razor | ready | The content column of every page: padding, max width and the vertical rhythm between its children. Every page component's root is a `Page` carrying `data-page` (D23); `ui-lint` checks both. |
-| [PageHeader](ui/PageHeader/PageHeader.md) | page title, page header, heading, page actions, back link, counted tabs row | Button, Icon | no | fittss-law, hicks-law, law-of-proximity, serial-position-effect, von-restorff-effect | ready | The first child of every `Page`: the h1, an optional subtitle and back link, the page's actions on the right, and a row for `Tabs` underneath. One primary action per page lives here. |
+| [PageHeader](ui/PageHeader/PageHeader.md) | page title, page header, heading, page actions, back link, counted tabs row, loading title | Button, Icon, Skeleton | no | fittss-law, hicks-law, law-of-proximity, serial-position-effect, von-restorff-effect | ready | The first child of every `Page`: the h1, an optional subtitle and back link, the page's actions on the right, and a row for `Tabs` underneath. One primary action per page lives here. |
 
 ## Blocks: composed and livewire-wired
 
@@ -356,6 +356,7 @@ Every intent keyword and the pieces that answer it.
 - **loading placeholder**: [Skeleton](ui/Skeleton/Skeleton.md)
 - **loading rows**: [Table](ui/Table/Table.md)
 - **loading state**: [Skeleton](ui/Skeleton/Skeleton.md)
+- **loading title**: [PageHeader](ui/PageHeader/PageHeader.md)
 - **local login**: [DevLogin](ui/blocks/DevLogin/DevLogin.md)
 - **log in**: [LoginForm](ui/blocks/LoginForm/LoginForm.md)
 - **log in as user**: [DevLogin](ui/blocks/DevLogin/DevLogin.md)
