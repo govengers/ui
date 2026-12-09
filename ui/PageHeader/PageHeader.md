@@ -1,8 +1,8 @@
 ---
 name: PageHeader
 tier: layout
-intent: [page title, page header, heading, page actions, back link, counted tabs row]
-uses: [Button, Icon]
+intent: [page title, page header, heading, page actions, back link, counted tabs row, loading title]
+uses: [Button, Icon, Skeleton]
 livewire: false
 status: ready
 laws: [fittss-law, hicks-law, law-of-proximity, serial-position-effect, von-restorff-effect]
@@ -19,7 +19,7 @@ on the right, and a row for `Tabs` underneath. One primary action per page lives
 |------|------|-----|
 | this card | always | the contract |
 | `PageHeader.vue` | to use it: skim; to change it: read | the behaviour |
-| the cards of `Button`, `Icon` | when their props show up here | what the composed pieces do |
+| the cards of `Button`, `Icon`, `Skeleton` | when their props show up here | what the composed pieces do |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
 Do not load:
@@ -38,6 +38,7 @@ Do not load:
 | `subtitle` | `string` | none | muted line under the title |
 | `back` | `RouteLocationRaw` | none | ghost arrow button before the title |
 | `backLabel` | `string` | `Back` | accessible name of the back button; pass the translated word |
+| `loading` | `boolean` | `false` | the record behind the title is still on its way: a Skeleton bar holds the title's line (the heading reads `ui.loading`) and, unless `subtitle` or the `subtitle` slot is given, the subtitle's; the header says `aria-busy` (D107) |
 
 ## Slots
 
@@ -47,12 +48,27 @@ Do not load:
 | `actions` | `Button`s and a `Menu`; at most one `variant="primary"` |
 | `tabs` | a `Tabs` for the counted views of a list page (D32) |
 
+## Loading
+
+A detail page whose title comes from its record passes `loading` while the record loads
+(`!error && loading` without data) instead of a placeholder name such as "Customer" that the real
+name replaces a moment later. Keep `title` set to that fallback: it shows on an error. A subtitle
+that does not depend on the record stays as it is; one that does is left out while loading, and
+its line is held by a bar.
+
 ## Agent
 
 The primary action in `actions` carries `data-action`. The driver finds a page's main action
 by `[data-page] .ui-page-header [data-action]`.
 
 ## Gotchas
+
+- A loading bar holds one line. A long title that wraps on a phone still pushes the header down
+  when it arrives; nothing can know its length before the data.
+- The bar is a Skeleton laid absolutely across a no-break space in an inline-block, so the line is
+  exactly one line box of the heading or the paragraph. A Skeleton placed as content would be
+  1.5em tall (its padding plus the bar), more than a heading's line, and the header would move
+  when the text replaced it.
 
 - The `tabs` row is never wider than the header: a `Tabs` strip longer than the screen scrolls
   sideways inside it, so a page with many counted tabs does not scroll sideways on a phone. The

@@ -746,3 +746,14 @@ switchable style presets.
   meets the top bar's chrome, which equals the ink in light themes, that border is its edge (17.72,
   8.00 and 19.56:1 in neutral, paper and slate light, was 1.00, 1.74 and 1.08); on a card or the
   page it disappears, and forced colours draw it as a line (21:1). Amends D90.
+
+- **D107 A page header holds its title's line while the record loads.** PageHeader gets `loading`:
+  a Skeleton bar stands where the title will be (the heading reads `ui.loading` for assistive
+  technology) and, unless the subtitle is given, where the subtitle will be; the header says
+  `aria-busy`. Before, a detail page showed a placeholder name ("Customer") that the record's name
+  replaced a moment later, and a subtitle that depended on the record popped in and pushed the
+  page down. The bar lies absolutely across a no-break space in an inline-block, so it is exactly
+  one line box: a Skeleton as content is 1.5em tall and moves the header when the text replaces it.
+  Measured in a project's document pages with the socket held back 1.5 s, together with skeletons
+  in the page bodies: the cumulative layout shift of the editor went from 0.32 to 0. A title that
+  wraps on a phone still moves the header; its length is unknown before the data (D97).
