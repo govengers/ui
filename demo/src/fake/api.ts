@@ -5,9 +5,9 @@
 // these descriptors as props (D5).
 
 import * as runtime from '../api/runtime'
-import type { ApiKey, Currency, Customer, CustomerFacets, CustomerStatus, FileItem, FileStatus, Job, JobErrorClass, JobStatus, Message, MessageRole, Notification, Order, OrderStatus, Settings, Task, TaskStatus, User, UserRole } from './data'
+import type { ApiKey, Currency, Customer, CustomerFacets, CustomerStatus, FileItem, FileStatus, Job, JobErrorClass, JobStatus, Message, MessageRole, Notification, Order, OrdersDay, OrderStatus, Settings, Task, TaskStatus, User, UserRole } from './data'
 
-export type { ApiKey, Currency, Customer, CustomerFacets, CustomerStatus, FileItem, FileStatus, Job, JobErrorClass, JobStatus, Message, MessageRole, Notification, Order, OrderStatus, Settings, Task, TaskStatus, User, UserRole } from './data'
+export type { ApiKey, Currency, Customer, CustomerFacets, CustomerStatus, FileItem, FileStatus, Job, JobErrorClass, JobStatus, Message, MessageRole, Notification, Order, OrdersDay, OrderStatus, Settings, Task, TaskStatus, User, UserRole } from './data'
 export { fields } from './data'
 
 // The generic list and filter types live in the runtime; filters.ts re-exports them (livewire D78).
@@ -159,6 +159,7 @@ export const reads = {
   customerFacets: runtime.liveRead<CustomerFacetsParameters, CustomerFacets>({ target: 'customerFacets', path: '/customers/facets', pathParameters: [], list: false }),
   orders: runtime.liveRead<OrdersListQuery, runtime.ListResponse<Order>>({ target: 'orders', path: '/orders', pathParameters: [], list: true }),
   'orders.item': runtime.liveRead<ItemParameters, Order>({ target: 'orders.item', path: '/orders/{id}', pathParameters: ['id'], list: false }),
+  ordersPerDay: runtime.liveRead<runtime.NoParameters, OrdersDay[]>({ target: 'ordersPerDay', path: '/orders/per-day', pathParameters: [], list: false }),
   users: runtime.liveRead<UsersListQuery, runtime.ListResponse<User>>({ target: 'users', path: '/users', pathParameters: [], list: true }),
   'users.item': runtime.liveRead<ItemParameters, User>({ target: 'users.item', path: '/users/{id}', pathParameters: ['id'], list: false }),
   jobs: runtime.liveRead<JobsListQuery, runtime.ListResponse<Job>>({ target: 'jobs', path: '/jobs', pathParameters: [], list: true }),
@@ -323,6 +324,11 @@ export function getCustomerFacets(client: runtime.Client, parameters: CustomerFa
 /** GET /api/v1/orders (socket target 'orders'). */
 export function getOrders(client: runtime.Client, parameters: OrdersListQuery = {}, options?: runtime.RequestOptions): Promise<runtime.ListResponse<Order>> {
   return client.read(reads.orders, parameters, options)
+}
+
+/** GET /api/v1/orders/per-day (socket target 'ordersPerDay'). */
+export function getOrdersPerDay(client: runtime.Client, options?: runtime.RequestOptions): Promise<OrdersDay[]> {
+  return client.read(reads.ordersPerDay, {}, options)
 }
 
 /** GET /api/v1/orders/{id} (socket target 'orders.item'). */

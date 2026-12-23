@@ -133,6 +133,7 @@ export function createFakeEngine(options: FakeEngineOptions = {}): FakeEngine {
     if (kind === '' && name === 'billing') throw new Refusal('forbidden')
     if (kind === '' && name === 'notificationCount') return { unread: tables.notifications.filter((notification) => notification.readAt === null).length }
     if (kind === '' && name === 'customerFacets') return handlers.customerFacets(filterOf('customers', parameters))
+    if (kind === '' && name === 'ordersPerDay') return handlers.ordersPerDay()
     if (!isListTable(name)) throw new Refusal('not_found')
     const rows: readonly Row[] = tables[name]
     if (kind === '') {
