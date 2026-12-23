@@ -65,3 +65,14 @@ Defects and ideas seen on the way, one line each with a date. Fixed items are re
 - 19.11.2026 presets: paper and slate set no `--ui-danger-hover`, so their danger Button hovers to neutral's red (`#b91c1c` light, `#f87171` dark) and the pressed ground mixes from it; in paper dark the hover lowers on-danger text from 6.12 to 5.32:1.
 - 19.11.2026 Button (owner): Chromium on Android paints its own tap highlight over a pressed Button. Measured on the top bar's ghost Button: with D104's pressed colour under it 3.42 to 4.80:1, with no pressed colour 3.29 to 5.71:1 (the highlight over the chrome). `-webkit-tap-highlight-color: transparent` on Button would leave the pressed colour as the one feedback.
 - 19.11.2026 screenshots (owner): 53 of the 124 committed pictures differ from a fresh render of the same tree on the same machine (10 by at most 2 of 255, about 12 in small boxes of live text, 24 across the frame by up to 241 of 255, 7 with another height); `Icon.light.png` is from 02.11.2026 and shows the demonstrator's top bar across the page and 57 of the 71 icons. It predates the pass: a render that equals the base keeps its committed file, and `screenshots.ts --check` tests presence only. A before and after compares two fresh renders, never a committed file; one commit with a full fresh render would end it.
+- 23.12.2026 screenshots: Chart, Sparkline, StatusTile, Dashboard, FeedbackCapture and AgentDock were rendered in a Linux container (other fonts, no bold), because the local browser hung on text; render them again on a Mac.
+- 23.12.2026 PageHeader demo: 98 px wider than the page at 390 px (measured on main before this change too).
+- 23.12.2026 Tabs: a tab with a short label is under 44 px wide on touch when the system font is narrow ("Write" in Markdown: 42.8 px in Linux Chromium).
+- 23.12.2026 Input, Select: `required` is read with `Boolean(attrs['required'])`, so a bare `required` attribute outside a Field counts as not required (read, not reproduced); Combobox handles it.
+- 23.12.2026 touch-probe: measures no `summary` and no `role="option"`.
+- 23.12.2026 Table: in WebKit a table whose rows have slid once loses scroll anchoring for changes above the screen (one row, 46 px; D118).
+- 23.12.2026 Skeleton: invisible under forced colours, so a loading Chart looks empty.
+- 23.12.2026 CopyButton: after a failure the visible text is "Copy failed" and the name stays the label (WCAG 2.2 SC 2.5.3, matters for speech control).
+- 23.12.2026 Combobox: 349 lines, over the about 200 of stage 02; not tried with a screen reader, a real IME or an on-screen keyboard.
+- 23.12.2026 AgentCursor (owner): a drive `fill` never pauses (D27), so a field that saves on change is written without a confirmation.
+- 23.12.2026 AgentCursor: `resume()` after a take-over starts at the stopped step without going back to its page, so the plan can fail with "target not found".
