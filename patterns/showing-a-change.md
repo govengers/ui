@@ -19,7 +19,7 @@ answer, it happens in one frame. The pieces below already move; a page rarely ad
 | a control under the pointer, a switch, a checkbox | colour, the thumb's way | `--ui-duration-fast` | the piece |
 | a press | none, the colour is there in the first frame | 0 | `Button` (D104) |
 | a panel, a dialog or a toast comes | fade, short travel or slide | `--ui-duration` | `Dialog`, `Sheet`, `Toast` |
-| the same one leaves | the way back, faster: the user is done with it | `--ui-duration-fast` | the same (D93, D120) |
+| the same one leaves | the way back or a fade, faster: the user is done with it | `--ui-duration-fast` | the same (D93, D120) |
 | another tab | the line slides to it | `--ui-duration` | `Tabs` (D119) |
 | a row comes, goes or changes places | the rows slide, a new one fades in, a removed one goes at once | `--ui-duration` | `Table` (D118) |
 | another step | its content comes from the side it lies on | `--ui-duration` | `Stepper` (D121) |
@@ -42,11 +42,13 @@ the same rule.
 ## How to build one
 
 - Move `translate` and `opacity`; a changed `height`, `width` or `top` lays the page out again in
-  every frame. Two exceptions here: the tab line's width, which nothing else depends on, and
-  `<TransitionGroup>`, which writes `transform`, so its move class transitions `transform`.
+  every frame. The exceptions here are the tab line and the fill of a progress bar, whose width nothing
+  else depends on. `<TransitionGroup>` writes `transform`, so its move class transitions `transform`;
+  with an explicit `@leave`, turn `:css` off for a change that swaps at once.
 - Something with two states (open and closed) uses a transition, not keyframes: a second press half
   way turns it round where it is. Keyframes are for what only arrives.
-- `translate` has no logical axis: mirror it under `:dir(rtl)`.
+- `translate` has no logical axis: mirror it under `[dir="rtl"]`. Not `:dir(rtl)`: Vite's build turns it
+  into a list of languages (`ui-lint` UL-008).
 - What travels in from the side must not widen the page: clip the box around it (`overflow-x: clip`)
   while it runs. Inside `overflow-x: auto` a slide down needs `overflow-y: hidden`, or a scrollbar
   flashes.
