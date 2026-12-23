@@ -91,4 +91,7 @@ const change = computed(() =>
 .ui-status-tile__period { font-size: var(--ui-text-xs); color: var(--ui-muted); }
 
 .ui-status-tile__extra { font-size: var(--ui-text-sm); color: var(--ui-muted); }
+/* A row only with a Sparkline: a sentence alone keeps flowing around its link or strong text. */
+.ui-status-tile__extra:has(> .ui-sparkline) { display: flex; align-items: end; justify-content: space-between; gap: var(--ui-space-3); }
+.ui-status-tile__extra > :deep(.ui-sparkline) { flex: 1 1 5rem; min-width: 0; }
 </style>

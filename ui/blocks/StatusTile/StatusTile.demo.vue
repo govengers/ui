@@ -3,6 +3,7 @@ import { onUnmounted } from 'vue'
 import { useLive, useLiveList } from '@/api/vue'
 import { live } from '@/fake/api'
 import { engine } from '@/fake/live'
+import Sparkline from '../../Sparkline/Sparkline.vue'
 import StatusTile from './StatusTile.vue'
 
 // The page reads livewire and passes plain values: the tile stays dumb.
@@ -29,6 +30,21 @@ onUnmounted(() => clearInterval(ticker))
         {{ billing.error.value ? 'Only the finance team can see billing' : 'From the billing read' }}
       </StatusTile>
       <StatusTile label="Failed jobs" value="" loading />
+    </div>
+  </section>
+
+  <section>
+    <h2>With the course of the number</h2>
+    <div class="grid">
+      <StatusTile label="Orders today" :value="58" :delta="5.2" period="vs yesterday">
+        12 days
+        <Sparkline :values="[31, 28, 35, 42, 40, 38, 47, 52, 49, 55, 55, 58]" label="Orders per day over 12 days, 58 today" />
+      </StatusTile>
+      <StatusTile label="Error rate" value="2.4" unit="%" state="danger" state-label="Alert">
+        <Sparkline :values="[0.4, 0.5, 0.4, 0.6, 1.1, 1.9, 2.4]" tone="danger" label="Error rate per day over a week, 2.4 percent today" />
+      </StatusTile>
+      <StatusTile label="Open tickets" :value="12">Three are <strong>older than a week</strong>, the oldest from Monday</StatusTile>
+      <StatusTile label="Loading" value="" loading>12 days</StatusTile>
     </div>
   </section>
 
