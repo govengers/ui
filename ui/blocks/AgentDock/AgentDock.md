@@ -1,7 +1,7 @@
 ---
 name: AgentDock
 tier: block
-intent: [agent dock, assistant, chat panel, chatbot, in-app agent, ask the assistant, guide mode, drive mode, take over, stop the answer, streaming reply, agent steps, tool calls, what is the agent doing, approve, confirm a write, human in the loop]
+intent: [agent dock, assistant, chat panel, chatbot, in-app agent, ask the assistant, guide mode, drive mode, take over, stop the answer, streaming reply, agent steps, tool calls, what is the agent doing, approve, confirm a write, human in the loop, starter questions, empty chat]
 uses: [AgentCursor, Spotlight, Avatar, Banner, Button, Icon, Markdown, Skeleton, Textarea, agent, format]
 livewire: true
 status: ready
@@ -26,7 +26,7 @@ answers.
 | `AgentDock.vue`, `AgentMessage.vue`, `dock.ts` | to use it: skim; to change it: read | the behaviour; one row of the thread |
 | `AgentSteps.vue`, `steps.ts`, `plans.ts` | to show steps, or to change how a plan runs | the step list and its type; guide, drive and their progress |
 | `AgentApproval.vue`, `approval.ts` | when the agent asks before it writes | the approval card and its type |
-| `follow.ts`, `composer.ts`, `announce.ts` | to change the log's scrolling, the composer or what a screen reader hears | the follow wiring; Send, Stop, Retry and their focus; the one live region |
+| `follow.ts`, `composer.ts`, `announce.ts` | to change the log's scrolling, the composer or what a screen reader hears | the follow wiring; Send, Stop, Retry, the suggestions and their focus; the one live region |
 | the cards of `AgentCursor`, `Spotlight`, `Avatar`, `Banner`, `Button`, `Icon`, `Markdown`, `Skeleton`, `Textarea`, `agent`, `format` | when their props show up here | what the composed pieces do |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 | `@/api/runtime`, `@/api/vue` types named under "With livewire" | when wiring it | the descriptor props |
@@ -54,6 +54,7 @@ Copy: `Markdown` brings `marked` and `dompurify` (D66); the dock needs only its 
 | `stepsOf` | `(message) => AgentStep[] \| undefined` | none | what the agent did or is doing for a message (below) |
 | `approvalOf` | `(message) => AgentApproval \| undefined` | none | the writes a message waits for or waited for (below) |
 | `decide` | `MutationTarget<{ id }, { confirm: boolean }, unknown>` | none | answers an approval, e.g. `calls.decideWrites`, with the message's id; one answer covers all writes of the message. Without it an approval has no buttons |
+| `suggestions` | `string[]` | none | questions to start with, translated by the page; the first three show while the thread is empty |
 | `mode` | `chat \| guide \| drive` | `chat` | `v-model:mode`; sent with every message; Guide shows only "Show me", Drive only "Do it" |
 | `unattended` | `string[]` | none | passed to `AgentCursor` (D27, D52) |
 | `title` | `string` | `ui.agent` | header and accessible name |
@@ -91,7 +92,7 @@ None.
 <AppShell title="Acme" :nav="nav" :dock-collapsed="running">
   <RouterView />
   <template v-if="dockOpen" #dock>
-    <AgentDock v-model:mode="mode" :conversation="live.conversation" :send="calls.sendMessage"
+    <AgentDock v-model:mode="mode" :conversation="live.conversation" :send="calls.sendMessage" :suggestions="questions"
       :cancel="calls.cancelAnswer" :retry="calls.retryAnswer" :plan-of="message => message.plan" :steps-of="message => message.steps"
       :approval-of="message => message.approval" :decide="calls.decideWrites" :unattended="design.unattended"
       @navigate="router.push($event)" @running="running = $event" @close="dockOpen = false" />
@@ -116,6 +117,10 @@ Agent text is markdown (`MarkdownView`: raw HTML shows as text, images only from
 origin, D66, D70); a user's text shows as typed. A plain press on a same-origin link emits
 `navigate` with path, query and hash. The browser keeps a press with a modifier key or another
 button, links to another origin (they open a new tab), `download` links and paths under `/api/`.
+
+An empty thread shows one line (`ui.agentEmpty`) and the `suggestions` as buttons. A press sends the
+question as it stands, in the current mode; a draft in the composer stays, and the focus goes to the
+composer, since the buttons go with the first message. They carry no `data-action`: Send does.
 
 Steps stand in one `<details>` above the text, closed: its line names the running step, which stands
 in for "Thinking", and afterwards says how many steps there were and how many failed. It opens by
@@ -149,7 +154,7 @@ call's name; Decline is the same call and carries none, so the name points at on
 
 `ui.agent`, `ui.chat`, `ui.guide`, `ui.drive`, `ui.showMe`, `ui.doIt`, `ui.stop`, `ui.takeOver`,
 `ui.askAgent`, `ui.send`, `ui.thinking`, `ui.jumpToLatest`, `ui.next`, `ui.done`, `ui.close`,
-`ui.retry`, `ui.agentSteps`, `ui.agentStepsFailed`, `ui.waiting`, `ui.running`, `ui.done`, `ui.failed`,
+`ui.retry`, `ui.agentEmpty`, `ui.agentSteps`, `ui.agentStepsFailed`, `ui.waiting`, `ui.running`, `ui.done`, `ui.failed`,
 `ui.declined`, `ui.approve`, `ui.decline`, `ui.approved`, `ui.approvedBy`, `ui.approvalNeeded` (said, not
 shown), `ui.planFailed` (a drive plan hit a missing target).
 

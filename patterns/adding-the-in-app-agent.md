@@ -23,7 +23,11 @@ where to click, drive that clicks on the user's behalf, background that runs ser
 4. The shell renders `AgentDock` in the `dock` slot with `conversation = live.conversation` and
    `send = calls.sendMessage`; the dock executes `navigate`, runs guide plans with `Spotlight`
    and drive plans with `AgentCursor`.
-5. `DESIGN.md` lists the actions whose submit may run unattended in drive mode (D27); every
+5. The shell passes `suggestions` for the current route: one question per intent of the page (its
+   meta), written and translated like any string of the page, at most three, first one that shows the
+   agent can point ("Where do I filter by status?"). No wish that changes data: a press sends it at
+   once.
+6. `DESIGN.md` lists the actions whose submit may run unattended in drive mode (D27); every
    other mutating step pauses on its button.
 
 ## On the server

@@ -42,6 +42,8 @@ const props = withDefaults(defineProps<{
   approvalOf?: ((message: Message) => AgentApproval | undefined) | undefined
   /** The call that answers an approval, e.g. `calls.decideWrites`, with the message's id; one answer covers all writes of the message. */
   decide?: MutationTarget<{ id: string }, { confirm: boolean }, unknown> | undefined
+  /** Questions a new user can start with, translated by the page; the first three show while the thread is empty. */
+  suggestions?: string[] | undefined
   /** Mutating actions drive mode may submit without a pause, from DESIGN.md (D27). */
   unattended?: string[] | undefined
   /** Default ui.agent. */
@@ -70,10 +72,12 @@ const modes = computed(() => [['chat', t('ui.chat')], ['guide', t('ui.guide')], 
 // The log follows new text only while the reader is at its bottom; else Jump to latest shows (D98).
 const { log, unseen, onScroll, toBottom, jump } = useFollow(() => messages.value, () => [newestSteps.value?.map(step => step.status), approval.value?.status, approval.value?.error].join())
 
-const said = useAnnounce({ messages: () => messages.value, activity: () => activity.value, request: () => request.value, settled: () => !list.loading.value && !list.error.value, log: () => log.value })
+/** The thread is read: neither loading nor refused. */
+const settled = computed(() => !list.loading.value && !list.error.value)
+const said = useAnnounce({ messages: () => messages.value, activity: () => activity.value, request: () => request.value, settled: () => settled.value, log: () => log.value })
 
 // Composer: one call at a time; with a cancel call Stop replaces Send while the agent answers (D98).
-const { form, field, draft, pending, stopping, failure, stoppable, submit, retryAnswer, onAction, onKey } = useComposer({
+const { form, field, draft, pending, stopping, failure, stoppable, submit, suggest, retryAnswer, onAction, onKey } = useComposer({
   messages: () => messages.value,
   connection: () => connection.value,
   send: () => props.send,
@@ -118,6 +122,10 @@ function planFailed() {
           <template #action><Button size="sm" @click="list.retry()">{{ t('ui.retry') }}</Button></template>
         </Banner>
         <Skeleton v-else-if="list.loading.value" :lines="4" />
+        <div v-if="settled && rows.length === 0" class="ui-agent-dock__empty">
+          <p class="ui-agent-dock__hint">{{ t('ui.agentEmpty') }}</p>
+          <Button v-for="text in suggestions?.slice(0, 3)" :key="text" size="sm" class="ui-agent-dock__suggestion" @click="suggest(text)">{{ text }}</Button>
+        </div>
         <AgentMessage
           v-for="({ message, plan, steps, approval: writes }, index) in rows" :key="message.id" :message="message" :plan="plan" :progress="progress?.id === message.id ? progress : undefined" :steps="steps" :approval="writes" :decide="decide" :mode="mode"
           :retry="index === rows.length - 1 ? retry?.name : undefined" :busy="pending"
@@ -174,6 +182,11 @@ function planFailed() {
 .ui-agent-dock__thread { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .ui-agent-dock__log { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--ui-space-3); padding: var(--ui-space-4); }
 .ui-agent-dock__log:focus-visible { outline-offset: calc(var(--ui-border-width) * -2); }
+
+.ui-agent-dock__empty { display: flex; flex-direction: column; gap: var(--ui-space-2); }
+.ui-agent-dock__hint { font-size: var(--ui-text-sm); color: var(--ui-muted); }
+/* A question may be longer than the dock is wide: it wraps, unlike a Button's label. */
+.ui-agent-dock__empty .ui-agent-dock__suggestion.ui-button { justify-content: flex-start; padding: var(--ui-space-2) var(--ui-space-3); font-size: var(--ui-text-sm); line-height: var(--ui-leading-tight); text-align: start; white-space: normal; }
 
 .ui-agent-dock__thinking { display: flex; align-items: center; gap: var(--ui-space-2); font-size: var(--ui-text-sm); color: var(--ui-muted); }
 .ui-agent-dock__dots { display: inline-flex; gap: var(--ui-space-1); }

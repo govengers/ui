@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, provide, ref, shallowRef } from 'vue'
+import { computed, defineComponent, onBeforeUnmount, provide, ref, shallowRef } from 'vue'
 import { useRouter } from 'vue-router'
-import { mutation, uuidv7, type LiveConnection, type LivePair, type MutationTarget, type NoParameters } from '@/api/runtime'
+import { createLivePair, mutation, uuidv7, type LiveConnection, type LivePair, type MutationTarget, type NoParameters } from '@/api/runtime'
 import { livePairKey } from '@/api/vue'
 import { calls, live } from '@/fake/api'
 import { planOf, seedExchange, startFakeAgent } from '@/fake/agent'
+import { createFakeEngine } from '@/fake/engine'
 import { engine, pair } from '@/fake/live'
 import AppShell, { type NavItem } from '../../AppShell/AppShell.vue'
 import Badge from '../../Badge/Badge.vue'
@@ -104,6 +105,23 @@ const pending: AgentApproval = {
 const approved: AgentApproval = { status: 'approved', by: 'Ada Lovelace', decidedAt: at, writes: [pending.writes[1]!], error: 'Order SO-10300 is already shipped and cannot be deleted.' }
 const table = 'Two orders are **open**:\n\n| Order | Total |\n|---|---|\n| [SO-10300](/ui/blocks/AgentDock?order=SO-10300) | 1,200 EUR |\n| [SO-10271](/ui/blocks/AgentDock?order=SO-10271) | 310 EUR |\n\nFilter by `status is open` to see them.'
 
+// An empty thread needs a server of its own; its agent answers like the one above.
+const fresh = createFakeEngine()
+fresh.store.tables.conversation.splice(0)
+const stopFresh = startFakeAgent(fresh.store)
+const freshPair = createLivePair({ identity: () => 'demo:grace', client: { baseURL: '/api/v1', fetch: fresh.fetch }, connection: { url: 'ws://fake/api/v1/socket', WebSocket: fresh.WebSocket } })
+const FirstVisit = defineComponent({
+  setup(_, { slots }) {
+    provide(livePairKey, shallowRef(freshPair))
+    return () => slots['default']?.()
+  },
+})
+onBeforeUnmount(() => {
+  stopFresh()
+  freshPair.end()
+})
+const questions = ['Where is the filter?', 'Which customers are on hold, and what did they order last?', 'How do I switch to dark mode?']
+
 const router = useRouter()
 const nav: NavItem[] = [
   { label: 'Customers', icon: 'users', to: { path: '/ui/blocks/AgentDock' } },
@@ -152,6 +170,12 @@ const customers = computed(() => engine.store.tables.customers
     </div>
   </section>
   <section>
+    <h2>A first visit: starter questions in an empty thread</h2>
+    <div class="first">
+      <FirstVisit><AgentDock :conversation="live.conversation" :send="calls.sendMessage" :steps-of="message => message.steps" :suggestions="questions" @navigate="router.push($event)" /></FirstVisit>
+    </div>
+  </section>
+  <section>
     <h2>The states of a message</h2>
     <div class="states" data-agent-ui>
       <div><h3>Markdown and links</h3><AgentMessage :message="said(table)" mode="chat" @navigate="router.push($event)" /></div>
@@ -175,6 +199,7 @@ const customers = computed(() => engine.store.tables.customers
   .frame :deep(.ui-app-shell__dock) { position: absolute; }
 }
 .stream { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); margin-bottom: var(--ui-space-3); font-size: var(--ui-text-sm); color: var(--ui-muted); }
+.first { width: min(100%, var(--ui-dock-w)); height: 22rem; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); overflow: hidden; }
 .states { display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: var(--ui-space-6); }
 .states h3 { margin-bottom: var(--ui-space-2); font-size: var(--ui-text-sm); color: var(--ui-muted); }
 .toolbar { display: flex; gap: var(--ui-space-2); }

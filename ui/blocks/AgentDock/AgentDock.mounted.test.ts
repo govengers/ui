@@ -564,3 +564,31 @@ test('a plan says what Do it will do, and where it failed', async () => {
   expect(mounted.root.querySelector('.ui-agent-steps summary')?.textContent).toBe('Create Globex, 2 steps, 1 failed')
   expect(mounted.root.querySelector('[role="alert"]')?.textContent).toBe('The assistant could not find the next step on this page.')
 })
+
+test('an empty thread offers three questions; a press sends one, keeps the draft and leaves the focus in the composer', async () => {
+  const dock = mount(AgentDock as Component, () => ({ conversation: live.conversation, send: calls.sendMessage, suggestions: ['One?', 'Two?', 'Three?', 'Four?'] }))
+  view = dock
+  dock.engine.store.tables.conversation.splice(0) // before the first read
+  const questions = () => [...dock.root.querySelectorAll<HTMLButtonElement>('.ui-agent-dock__suggestion')]
+  expect(dock.root.querySelector('.ui-agent-dock__empty')).toBeNull() // still loading
+  await settle()
+  expect(dock.root.querySelector('.ui-agent-dock__hint')?.textContent).toBe('Ask about this app, or let me show you where things are.')
+  expect(questions().map(question => question.textContent)).toEqual(['One?', 'Two?', 'Three?'])
+  write(dock, 'half a thought')
+  questions()[1]?.focus()
+  questions()[1]?.click()
+  await settle()
+  expect(sent(dock, 'Two?')).toBe(true)
+  expect(composer(dock).value).toBe('half a thought')
+  expect(document.activeElement).toBe(composer(dock))
+  expect(dock.root.querySelector('.ui-agent-dock__empty')).toBeNull()
+})
+
+test('a thread that could not be read is not an empty one', async () => {
+  const forbidden = { ...live.conversation, target: 'billing' }
+  const dock = mount(AgentDock as Component, () => ({ conversation: forbidden, send: calls.sendMessage, suggestions: ['One?'] }))
+  view = dock
+  await settle()
+  expect(dock.root.querySelector('.ui-banner')).not.toBeNull()
+  expect(dock.root.querySelector('.ui-agent-dock__empty')).toBeNull()
+})

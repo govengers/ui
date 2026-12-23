@@ -23,7 +23,7 @@ const button = (view: Mounted, label: string) => buttons(view).find(candidate =>
 const decided = (view: Mounted) => view.root.querySelector<HTMLElement>('.ui-agent-approval__decided')
 
 /** The card alone; the call waits for `answer`, and `sent` keeps what was called. */
-function mountCard(withCall = true) {
+async function mountCard(withCall = true) {
   const approval = shallowRef<Approval>(pending)
   const view = mount(AgentApproval as Component, () => ({ id: 'msg-9', approval: approval.value, ...(withCall ? { decide: calls.decideWrites } : {}) }))
   const sent: unknown[] = []
@@ -32,11 +32,12 @@ function mountCard(withCall = true) {
     sent.push([target.name, parameters, body])
     return new Promise<void>((resolve, reject) => { answer = { resolve, reject } })
   }) as unknown as LiveConnection['call']
+  await settle() // Vue drops a click in the millisecond its listener was attached
   return { view, approval, sent, accept: () => answer.resolve(), refuse: (error: Error) => answer.reject(error) }
 }
 
-test('a pending approval shows every write with its exact values and takes no focus', () => {
-  const { view } = mountCard()
+test('a pending approval shows every write with its exact values and takes no focus', async () => {
+  const { view } = await mountCard()
   expect(view.root.querySelector('[role="group"]')?.getAttribute('aria-labelledby')?.split(' ').map(id => document.getElementById(id)?.textContent)).toEqual(['Set the note of Initech', 'Delete order 1042'])
   expect(view.root.querySelector('dt')?.textContent).toBe('Note')
   expect(view.root.querySelector('dd')?.textContent).toBe('Line one\n  line two')
@@ -47,12 +48,12 @@ test('a pending approval shows every write with its exact values and takes no fo
   expect(button(view, 'Approve').dataset['variant']).toBe('danger')
 })
 
-test('without a call there is nothing to press', () => {
-  expect(buttons(mountCard(false).view)).toEqual([])
+test('without a call there is nothing to press', async () => {
+  expect(buttons((await mountCard(false)).view)).toEqual([])
 })
 
 test('an answer goes out once and waits for the push, which moves the focus to the decision', async () => {
-  const { view, approval, sent, accept } = mountCard()
+  const { view, approval, sent, accept } = await mountCard()
   button(view, 'Approve').focus()
   button(view, 'Approve').click()
   await settle()
@@ -75,7 +76,7 @@ test('an answer goes out once and waits for the push, which moves the focus to t
 })
 
 test('Decline sends the other answer; a reader who went on keeps the focus', async () => {
-  const { view, approval, sent, accept } = mountCard()
+  const { view, approval, sent, accept } = await mountCard()
   const elsewhere = document.createElement('input')
   document.body.append(elsewhere)
   button(view, 'Decline').click()
@@ -89,7 +90,7 @@ test('Decline sends the other answer; a reader who went on keeps the focus', asy
 })
 
 test('a decision made elsewhere shows and moves no focus', async () => {
-  const { view, approval } = mountCard()
+  const { view, approval } = await mountCard()
   approval.value = { ...pending, status: 'approved' }
   await settle()
   expect(decided(view)?.textContent?.trim()).toBe('Approved')
@@ -97,7 +98,7 @@ test('a decision made elsewhere shows and moves no focus', async () => {
 })
 
 test('a refused call says why and leaves the approval pending', async () => {
-  const { view, sent, refuse } = mountCard()
+  const { view, sent, refuse } = await mountCard()
   button(view, 'Approve').click()
   refuse(new ApiError(403, { code: 'forbidden', message: 'You may not delete orders.' }))
   await settle()

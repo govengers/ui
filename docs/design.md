@@ -803,3 +803,10 @@ switchable style presets.
   project's decision; the pattern recommends it, with the unattended list of `DESIGN.md` (D27) as the
   exception. Before, drive mode paused on every mutating button while the same write asked for in chat
   had nowhere to ask. Amends D26.
+
+- **D112 An empty thread says what the agent is for.** A dock whose thread is read and empty shows one
+  line (`ui.agentEmpty`: ask, or let me show you where things are) and up to three `suggestions` of the
+  page as wrapping secondary Buttons; it was blank, and nothing said that the agent can point at
+  controls. A press sends the question at once in the current mode, so a suggestion is never a wish that
+  changes data; the draft stays and the focus goes to the composer, since the button goes with the
+  empty thread. While the thread loads or could not be read none of it shows. No heading, no icons.

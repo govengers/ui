@@ -57,11 +57,22 @@ export function useComposer(options: ComposerOptions) {
     }
   }
 
-  async function submit() {
-    const text = draft.value.trim()
-    if (text === '' || pending.value || stoppable.value) return
+  /** Sends one message; says whether it went out. */
+  async function ask(message: string): Promise<boolean> {
+    const text = message.trim()
+    if (text === '' || pending.value || stoppable.value) return false
     options.sending()
-    if (await run(() => options.connection().call(options.send(), {}, { text, mode: options.mode() }))) draft.value = ''
+    return run(() => options.connection().call(options.send(), {}, { text, mode: options.mode() }))
+  }
+
+  async function submit() {
+    if (await ask(draft.value)) draft.value = ''
+  }
+
+  /** A starter question: keeps the draft, and the focus goes to the composer, since the pressed button goes with the empty thread. */
+  function suggest(text: string) {
+    void ask(text)
+    field.value?.focus()
   }
 
   async function cancelAnswer() {
@@ -95,5 +106,5 @@ export function useComposer(options: ComposerOptions) {
     void submit()
   }
 
-  return { form, field, draft, pending, stopping, failure, stoppable, submit, retryAnswer, onAction, onKey }
+  return { form, field, draft, pending, stopping, failure, stoppable, submit, suggest, retryAnswer, onAction, onKey }
 }
