@@ -12,6 +12,7 @@ laws: [jakobs-law, occams-razor, postels-law]
 
 The native `<select>` with a drawn chevron, no custom listbox. Options carry their own value type:
 a number option emits a number. Put it inside a `Field` for label, hint and error.
+More than about 15 options, or options from the server: `Combobox`.
 
 ## Load
 
@@ -54,7 +55,7 @@ None.
 ## Agent
 
 The driver selects by option label or by value; both are the native `<select>`. `data-action`
-and other attributes land on the wrapper, the control is `.ui-select__control` inside it.
+and other attributes land on the `<select>`, only `class` and `style` on the wrapper.
 
 ## Gotchas
 

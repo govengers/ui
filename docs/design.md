@@ -758,6 +758,33 @@ switchable style presets.
   in the page bodies: the cumulative layout shift of the editor went from 0.32 to 0. A title that
   wraps on a phone still moves the header; its length is unknown before the data (D97).
 
+- **D113 A list driven from a text field shares one module, and its listbox owns options only.**
+  `ui/listbox.ts` holds the keys (`moveActive`, which skips disabled options), the match of typed
+  text (`fold`, `matchOptions`: every typed word, no accents, no fuzzy match) and the marked words
+  (`highlight`). CommandPalette and MarkdownEditor each had their own arrow logic; Combobox (D114)
+  would have been the third. The element is a `role="listbox"`, and its input `aria-expanded`, only
+  while there is an option (WAI-ARIA 1.2: a listbox owns options and groups of options). "No
+  results" and a failure are said by one hidden `role="status"` outside it that is always in the
+  page; loading is shown, not said. In CommandPalette the "No results" status sat inside the listbox, a failed
+  search was said nowhere and `aria-expanded` was always true; a palette whose only answer is a
+  failed group no longer also claims "No results".
+
+- **D114 One choice out of many is a Combobox of our own.** `Combobox` chooses one listed value from
+  `options` or from the page's `search(text, signal)`; no free text, no multiple choice, no "create".
+  `Select` cannot search or ask the server, and a `<datalist>` cannot tie a label to an id or show
+  loading and a failure; it stays right for a free value with suggestions. The native-first rule (D9)
+  still sends short lists to `RadioGroup` and `Select`; the table is in
+  `patterns/building-a-form.md`. Focus stays in the input, which points at the active option (WAI-ARIA
+  APG, Combobox pattern). It opens on a click, typing and the arrows, never on focus, so tabbing
+  through a form opens nothing. A click that opens it selects the label: in Chromium a letter typed
+  after a click on "Germany" gave "Germanyf" and no result. The list has `tabindex="-1"`: Chromium
+  made the scrolling list a tab stop, and Tab ended on the page's body with the panel closed.
+  Leaving never keeps text that is not a value: an emptied field is `null`, a text equal to exactly
+  one label is that option, the rest goes back. The panel is a manual popover on `place.ts`, not
+  `Popover`, whose light dismiss closes on a click in the field. Its side is chosen by the tallest the
+  panel has been since it opened: in Chromium, with the field 110 px above the bottom of a 600 px high
+  viewport, a list of 50 rows filtered to one and back stays above it.
+
 - **D115 Six chart colours, taken in order and tied to the thing they show.** `--ui-chart-1` to
   `-6` colour marks, never text; `--ui-chart-grid` is the divider. They are the same in every
   preset and reach 3:1 on `--ui-surface` and `--ui-bg` (3.56:1 is the lowest, slot 3 on paper's

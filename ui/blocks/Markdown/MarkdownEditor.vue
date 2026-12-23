@@ -12,6 +12,7 @@ import Tabs from '../../Tabs/Tabs.vue'
 import Textarea from '../../Textarea/Textarea.vue'
 import type { IconName } from '../../Icon/icons'
 import { formatBytes } from '../../format'
+import { moveActive } from '../../listbox'
 import MarkdownView from './MarkdownView.vue'
 import { applyReplacement, completeMention, format, imageMarkdown, mentionAt, replacePlaceholder, uploadPlaceholder, type Format, type Replacement } from './editing'
 
@@ -145,7 +146,7 @@ function onKeydown(event: KeyboardEvent): void {
   if (count > 0) {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
-      active.value = (active.value + (event.key === 'ArrowDown' ? 1 : count - 1)) % count
+      active.value = moveActive(active.value, count, event.key) ?? 0
     } else if (event.key === 'Enter' || event.key === 'Tab') {
       event.preventDefault()
       choose(suggestions.value[active.value]!)

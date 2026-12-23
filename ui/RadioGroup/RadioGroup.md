@@ -34,7 +34,8 @@ Do not load:
 ## When to use it
 
 Up to about five short options, where seeing all of them at once helps the choice (a theme, a
-plan, a delivery speed): prefer it over `Select`. More options, or long labels, take a `Select`.
+plan, a delivery speed): prefer it over `Select`. More options, or long labels, take a `Select`,
+more than about 15 or records from the server a `Combobox`.
 A yes or no is a `Checkbox` (saved with the form) or a `Switch` (applies at once).
 
 ```vue

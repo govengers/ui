@@ -31,7 +31,6 @@ Defects and ideas seen on the way, one line each with a date. Fixed items are re
 - 18.11.2026 Dialog: an inline preview carries `closedby="any"`, so Escape in a persistent modal on the same page closes an open inline preview (the base does the same).
 - 18.11.2026 AppShell (owner): a nav item's count shows in the sidebar only; the rail and the phone bar keep it for screen readers but show none; a badge on the icon is a design decision.
 - 18.11.2026 test harness: the popover stubs never open a panel and jsdom hides a closed `[popover]`, so nothing inside a Popover or Menu takes focus in a mounted test; `Menu.mounted.test.ts` shows the panel by inline style.
-- 18.11.2026 Select: the card's Agent section says attributes land on the wrapper; they land on the `<select>`, only `class` and `style` on the wrapper.
 - 18.11.2026 Checkbox: a single box cannot be natively required (attributes land on the `<label>`, Field's `required` is skipped); and a parent that refuses the update leaves the box toggled, because `:checked` is bound one way (RadioGroup puts the DOM back).
 - 18.11.2026 SettingsPage demo: shows no Profile tab, so the theme radios are in no screenshot and outside the touch probe.
 - 18.11.2026 SearchTable demo: the loading section shows 25 placeholder rows (the default page size); give it `:page-size="5"`.

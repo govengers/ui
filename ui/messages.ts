@@ -169,6 +169,8 @@ export const messages = {
       quickActions: 'Quick actions',
       results: 'Results',
       searchFailed: 'Search failed',
+      moreResults: 'The first {n} of {total}. Type to narrow the list.',
+      resultCount: 'No results | 1 result | {n} results',
       // session, LoginForm, DevLogin, ImpersonationBanner, ApiKeyManager (D56-D60)
       identifier: 'User name or email',
       signInWith: 'Continue with {provider}',
@@ -428,6 +430,8 @@ export const messages = {
       quickActions: 'Schnellaktionen',
       results: 'Ergebnisse',
       searchFailed: 'Suche fehlgeschlagen',
+      moreResults: 'Die ersten {n} von {total}. Tippe, um die Liste einzugrenzen.',
+      resultCount: 'Keine Ergebnisse | 1 Ergebnis | {n} Ergebnisse',
       // session, LoginForm, DevLogin, ImpersonationBanner, ApiKeyManager (D56-D60)
       identifier: 'Benutzername oder E-Mail',
       signInWith: 'Weiter mit {provider}',
