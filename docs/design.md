@@ -772,3 +772,11 @@ switchable style presets.
   put. In WebKit a table whose rows have slid once loses that (46 px, one row; not in card mode, not
   from the fade), cause unknown. Why: rows change by a push from the server, and one that jumps makes
   the reader lose the row or press the wrong one. Amends D32.
+- **D119 The line under the active tab is one line that slides.** It was a border on every tab,
+  transparent but for the active one; now it is one pseudo-element of the strip, placed by the
+  measured `offsetLeft` and `offsetWidth` of the active tab. It slides over `--ui-duration` when
+  `modelValue` changes and stands at once on the first render, for new items and for a new size, so
+  counts that arrive do not make it wander. No active tab, or a strip that is not shown yet, has no
+  line, and the next one does not slide in from the old place. It is a border, because forced colours
+  drop backgrounds: seen in black under forced colours, and under the tab in a scrolled strip at 390 px
+  in both writing directions (Chromium, Firefox). A second press half way turns it round where it is.
