@@ -757,3 +757,18 @@ switchable style presets.
   Measured in a project's document pages with the socket held back 1.5 s, together with skeletons
   in the page bodies: the cumulative layout shift of the editor went from 0.32 to 0. A title that
   wraps on a phone still moves the header; its length is unknown before the data (D97).
+
+- **D118 The rows of a live table show where they went.** When the list changes and stays the same
+  list, Table slides its rows to their new places and fades a new one in, over `--ui-duration`. The
+  same list means: at least half of the longer one was kept and neither is over 50 rows
+  (`moves.ts`); a first load, another page and a filter that brings other rows swap at once. A
+  removed row leaves the DOM in the same tick, with no ghost of it to press or read out, and the
+  others close the gap. A selection that starts or ends moves no row on its own: the bulk bar shifts
+  the table at once. Table's scroll box hides its vertical overflow, because a row that slides up
+  starts below the shorter box. Measured per frame in Chromium 159, Firefox 159 and WebKit 27.2,
+  as a table and as cards: an insert, a delete and a new order run in 162 to 247 ms and the page never
+  widens; under reduced motion every row stands at its place in the first frame. A change that starts
+  above the screen swaps at once: all three engines then scroll along and the row being read stays
+  put. In WebKit a table whose rows have slid once loses that (46 px, one row; not in card mode, not
+  from the fade), cause unknown. Why: rows change by a push from the server, and one that jumps makes
+  the reader lose the row or press the wrong one. Amends D32.

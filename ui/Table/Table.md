@@ -12,14 +12,15 @@ laws: [fittss-law, law-of-common-region, law-of-similarity, occams-razor]
 
 The one data table: a semantic `<table>` with controlled sorting, a checkbox column with a bulk
 bar, custom cells, a row-actions column, Skeleton rows while loading and an empty state. Below
-48rem of its own width every row becomes a card that shows each value under its column label.
+48rem of its own width every row becomes a card that shows each value under its column label. When
+a live list changes, the rows slide to their new places and a new row fades in (D118).
 
 ## Load
 
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `Table.phone.css`, `Table.vue` | to use it: skim; to change it: read | the behaviour |
+| `Table.phone.css`, `Table.vue`, `moves.ts` | to use it: skim; to change it: read | the behaviour |
 | the cards of `Button`, `Icon`, `Skeleton` | when their props show up here | what the composed pieces do |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
@@ -88,6 +89,17 @@ should identify the row (name, number). Bulk action buttons in the `bulk` slot c
 
 ## Gotchas
 
+- Rows move by themselves, no prop: only while at least half of the longer list stays and neither
+  list is over 50 rows (`moves.ts`), so an insert, a delete or a new sort order slides, and a first
+  load, another page or a filter that replaces most rows swaps at once. A removed row goes at once,
+  without a fade, and the others close the gap. Reduced motion: `base.css`.
+- `rowKey` has to be the record's identity: with an index as the key, an insert changes the text of
+  every row and moves none.
+- A change that starts above the screen swaps at once: the browser scrolls along and holds the row
+  being read. WebKit stops doing that for a table whose rows have slid once (seen in 27.2, not in card
+  mode), so there the rows shift by the row that came or went, as in a browser without scroll anchoring.
+- The bulk bar comes and goes with the selection without a slide, and so does a bulk delete that
+  clears the selection with its rows.
 - The phone layout is a container query on the table's own width, not a media query: a Table in
   a drawer or a narrow column becomes cards too. Its rules live in `Table.phone.css`, copied along.
 - Inside a flex row the Table needs a width (`flex: 1` or `width: 100%`): container queries make
