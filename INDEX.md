@@ -5,7 +5,7 @@ Find by intent (Ctrl-F a word you would say), open the card, then the code next 
 
 | Tier | Count |
 |------|-------|
-| primitive | 29 |
+| primitive | 30 |
 | layout | 5 |
 | block | 26 |
 | page | 6 |
@@ -23,6 +23,7 @@ Find by intent (Ctrl-F a word you would say), open the card, then the code next 
 | [Card](ui/Card/Card.md) | card, panel, surface, box, section container, link card, tile |  | no | aesthetic-usability-effect, chunking, law-of-common-region, law-of-pragnanz | ready | One surface: an optional header with a title and actions, a body, an optional footer. `flush` lets a Table fill the body edge to edge; `to` turns the whole card into a router link. |
 | [changelog](ui/changelog.md) | changelog, release notes, version history, parse changelog, whats new decision, show release notes once |  | no | paradox-of-the-active-user, peak-end-rule | ready | The parser for a project's `changelog/<major>.<minor>.md` files and the pure decision "show what's new?" (D62): `parseChangelog`, `parseChangelogs`, `mergedGroups`, `decideWhatsNew`, `versionLine`, `plainVersion`, `compareVersions`. A module without Vue; `WhatsNew` and the `Changelog` recipe render what it returns. A single file, `ui/changelog.ts`; `ui-copy` copies the file. |
 | [Checkbox](ui/Checkbox/Checkbox.md) | checkbox, accept terms, opt in, multi select, checkbox group, select all, indeterminate | Icon, Field | no | fittss-law, law-of-proximity, mental-model | ready | The native checkbox, drawn with CSS, with its own label and an optional muted description. Binds a boolean, or toggles `value` in an array like Vue's `v-model` on native checkboxes. The whole row is the click target, a control's height (`--ui-control-h`), 44 px on coarse pointers (D49). |
+| [CopyButton](ui/CopyButton/CopyButton.md) | copy button, copy to clipboard, copy link, copy id, copy value, clipboard, share link | Button, Icon | no | doherty-threshold | ready | Copies one value and says what became of it where the user is looking: a check and "Copied" for two seconds, or an alert and "Copy failed" until the next press (D123). The width never changes, a screen reader hears the same words, and no toast is needed. |
 | [Dialog](ui/Dialog/Dialog.md) | dialog, modal, confirm, confirmation, delete confirm, popup, alert dialog, form dialog | Button, Icon | no | fittss-law, flow, jakobs-law, law-of-common-region, occams-razor, serial-position-effect | ready | A modal dialog on the native `<dialog>` with `showModal()`: the platform traps focus, closes on Escape and returns focus to the opener. Title, optional description, a body and a right-aligned actions footer; on phones it sits at the bottom, full width, and the footer stays visible. It fades in and out like `Sheet` (D94): the panel fades and rises a little, the backdrop fades; an `inline` dialog does not move. |
 | [EmptyState](ui/EmptyState/EmptyState.md) | empty state, no results, empty list, not found, nothing here yet, zero state | Icon | no | cognitive-load, paradox-of-the-active-user | ready | The centred message where a list has nothing to show, a filter matches nothing or a thing was not found: an icon, a title, an optional description and an optional action. |
 | [Field](ui/Field/Field.md) | form field, label, hint, validation error, required | Icon | no | chunking, law-of-proximity, millers-law, paradox-of-the-active-user, postels-law | ready | Label, hint and error around one control. The control inside gets its `id`, `aria-describedby`, `aria-invalid` and `required` through `useField()` from `field.ts`, so a form is a stack of Fields and nothing else. |
@@ -60,7 +61,7 @@ Find by intent (Ctrl-F a word you would say), open the card, then the code next 
 | Name | Intent | Uses | Livewire | Laws | Status | Summary |
 |------|--------|------|----------|------|--------|---------|
 | [AgentDock](ui/blocks/AgentDock/AgentDock.md) | agent dock, assistant, chat panel, chatbot, in-app agent, ask the assistant, guide mode, drive mode, take over, stop the answer, streaming reply | AgentCursor, Spotlight, Avatar, Banner, Button, Icon, Skeleton, Textarea, agent, format | yes | cognitive-bias, paradox-of-the-active-user | ready | The in-app agent's panel for the AppShell's `dock` slot (D25, D26): the conversation, a composer, and a mode switch (Chat, Guide, Drive). An agent message with a plan gets "Show me", which walks it with the Spotlight while the user clicks, and "Do it", which runs it with the AgentCursor while the user watches. A Take over button stops a running plan. The log follows a streamed answer only while the reader is at its bottom (D98), and with a `cancel` call Stop replaces Send while the agent answers. |
-| [ApiKeyManager](ui/blocks/ApiKeyManager/ApiKeyManager.md) | api keys, api tokens, personal access tokens, create api key, revoke key, machine access, agent access, key scopes, key expiry | Badge, Banner, Button, Checkbox, Dialog, EmptyState, Field, Icon, Input, Select, Table, Toast, format | yes | peak-end-rule, cognitive-load | ready | The signed-in user's API keys over livewire (D60): a live table (name and non-secret prefix, scopes, created, last used, expiry with an expiring or expired badge), "New API key" (name, scopes, expiry) that shows the secret once with a copy button, and revoke behind a danger confirmation. Fits govengers/auth's issued keys (`<prefix>_<id>.<secret>`, scopes as permissions, optional expiry, last use); the app declares the three livewire operations. |
+| [ApiKeyManager](ui/blocks/ApiKeyManager/ApiKeyManager.md) | api keys, api tokens, personal access tokens, create api key, revoke key, machine access, agent access, key scopes, key expiry | Badge, Banner, Button, Checkbox, CopyButton, Dialog, EmptyState, Field, Icon, Input, Select, Table, format | yes | peak-end-rule, cognitive-load | ready | The signed-in user's API keys over livewire (D60): a live table (name and non-secret prefix, scopes, created, last used, expiry with an expiring or expired badge), "New API key" (name, scopes, expiry) that shows the secret once with a copy button, and revoke behind a danger confirmation. Fits govengers/auth's issued keys (`<prefix>_<id>.<secret>`, scopes as permissions, optional expiry, last use); the app declares the three livewire operations. |
 | [Board](ui/blocks/Board/Board.md) | kanban board, task board, board with columns, drag and drop cards, move card, reorder cards, work in progress limit, status columns, trello board | Badge, Banner, Button, Icon, Menu, Skeleton | yes | jakobs-law, law-of-common-region, fittss-law, doherty-threshold | ready | A kanban board over ONE board-wide livewire list read: columns and their order are computed on the client from a column field and a numeric rank field. Cards move by pointer drag (mouse and pen anywhere on the card, touch on the grip so the board still scrolls), by keyboard on the grip (Space, Enter or a click lifts, arrows move, Space, Enter or a click drops, Escape cancels) and by the card menu ("Move to <column>", up, down). A move calls the page's move mutation with the moved card as the optimistic item. Column headers count their cards against an optional limit; empty, loading, refused, stale and cut states are built in; on phones each column takes most of the screen and swipes sideways. |
 | [ColumnsPicker](ui/blocks/ColumnsPicker/ColumnsPicker.md) | columns, column picker, show columns, hide columns, visible columns, table columns, column chooser, customize table | Popover, Button, Icon, Checkbox | no | choice-overload, cognitive-bias, millers-law, parkinsons-law, working-memory | ready | Which columns a table shows: a ghost icon button opens a list of checkboxes, one per column, and a Reset item. Required columns stay ticked and disabled. With `storageKey` the choice survives a reload in localStorage. |
 | [CommandPalette](ui/blocks/CommandPalette/CommandPalette.md) | command palette, cmd k, ctrl k, quick search, jump to, global search, spotlight search, quick actions, run a command, recent items | Icon, agent | yes | hicks-law, jakobs-law, paradox-of-the-active-user, serial-position-effect | ready | The Cmd/Ctrl+K dialog: empty, it offers the recent picks and the quick actions of the agent action registry; typing searches every group (one livewire list query each, the newest answer wins) and filters the actions, listed under the results. Arrows, Home, End, Enter and Escape run it; the result list is a listbox the input points into with `aria-activedescendant`. The typed words are marked in every label; a text nothing matches stays in the input with a hint what to try. |
@@ -181,6 +182,7 @@ Every intent keyword and the pieces that answer it.
 - **checkout steps**: [Stepper](ui/blocks/Stepper/Stepper.md)
 - **chip**: [Badge](ui/Badge/Badge.md)
 - **choose one**: [RadioGroup](ui/RadioGroup/RadioGroup.md), [Select](ui/Select/Select.md)
+- **clipboard**: [CopyButton](ui/CopyButton/CopyButton.md)
 - **cmd k**: [CommandPalette](ui/blocks/CommandPalette/CommandPalette.md)
 - **coach mark**: [Spotlight](ui/Spotlight/Spotlight.md)
 - **color scheme**: [theme](ui/theme.md)
@@ -198,6 +200,11 @@ Every intent keyword and the pieces that answer it.
 - **content column**: [Page](ui/Page/Page.md)
 - **content loader**: [Skeleton](ui/Skeleton/Skeleton.md)
 - **context menu**: [Menu](ui/Menu/Menu.md)
+- **copy button**: [CopyButton](ui/CopyButton/CopyButton.md)
+- **copy id**: [CopyButton](ui/CopyButton/CopyButton.md)
+- **copy link**: [CopyButton](ui/CopyButton/CopyButton.md)
+- **copy to clipboard**: [CopyButton](ui/CopyButton/CopyButton.md)
+- **copy value**: [CopyButton](ui/CopyButton/CopyButton.md)
 - **count**: [Badge](ui/Badge/Badge.md)
 - **counted tabs**: [Tabs](ui/Tabs/Tabs.md), [ListPage](pages/ListPage/ListPage.md)
 - **counted tabs row**: [PageHeader](ui/PageHeader/PageHeader.md)
@@ -516,6 +523,7 @@ Every intent keyword and the pieces that answer it.
 - **session expired**: [LoginPage](pages/LoginPage/LoginPage.md)
 - **settings**: [Building a settings page](patterns/building-a-settings-page.md)
 - **settings page**: [SettingsPage](pages/SettingsPage/SettingsPage.md)
+- **share link**: [CopyButton](ui/CopyButton/CopyButton.md)
 - **sheet**: [Sheet](ui/Sheet/Sheet.md)
 - **shimmer**: [Skeleton](ui/Skeleton/Skeleton.md)
 - **show changes once**: [WhatsNew](ui/blocks/WhatsNew/WhatsNew.md)

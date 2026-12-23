@@ -35,5 +35,5 @@ the one before it is a defect (P3).
 2. `02-pieces`: the recipe and its closure present in the project (`copy-piece`)
 3. `03-compose`: files from the recipe, the entity config, the messages, the route
 4. `04-states-agent`: loading, error, empty, stale; `data-page`, `data-action`, `name`; `actions.ts`
-5. `05-verify`: lint, type-check, four screenshots, one keyboard pass, the sibling comparison
+5. `05-verify`: lint, type-check, four screenshots, one pass with hard data, one keyboard pass, the sibling comparison
 6. `06-learn`: mandatory run report

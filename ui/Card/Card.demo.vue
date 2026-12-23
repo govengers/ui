@@ -51,7 +51,7 @@ const rows = [
       </Card>
       <Card interactive title="Interactive">
         <template #actions><Button size="sm" variant="ghost">Open</Button></template>
-        <p>Hover lift only; the action is also a real control.</p>
+        <p>A stronger border and shadow on hover only; the action is also a real control.</p>
       </Card>
     </div>
   </section>

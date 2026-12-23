@@ -757,3 +757,40 @@ switchable style presets.
   Measured in a project's document pages with the socket held back 1.5 s, together with skeletons
   in the page bodies: the cumulative layout shift of the editor went from 0.32 to 0. A title that
   wraps on a phone still moves the header; its length is unknown before the data (D97).
+
+- **D122 What takes the pointer does not move itself on hover.** An interactive Card rose by
+  0.125rem while hovered, which took its lower edge away from under the pointer: with the pointer
+  half a pixel inside that edge and trembling sideways by 1 px for a second, Chromium counted 47
+  `pointerenter` events on the card; in its middle, and at the edge without the rise, 1. The card
+  keeps the stronger border and shadow and stays put, and StatusTile with `to` inherits it. A part
+  inside the hovered element may still move (an arrow in a link). Extends D104 from the
+  press to hover.
+
+- **D123 A copy answers on its own button.** CopyButton is the one way to copy a value. The outcome
+  stands where the press was, a check and "Copied" for 2 s or an alert and "Copy failed" until the
+  next press, and a status region beside the button says it to assistive technology, also inside a
+  modal dialog. A press empties that region first, and the empty text renders even where the browser
+  has no clipboard and refuses at once, so a second failure is said again. The name stays the label
+  in every state. The three texts share one grid cell, so the button has the width of the widest in
+  every state (measured in Chromium: the same box at rest and copied in both sizes); that is why
+  the short failure text is short in both languages. A press gives the write a number, and a write
+  that settles after a newer press, another value or the unmount says and emits nothing. No toast, which would answer one press twice and far from it, and
+  no `execCommand` fallback, which is deprecated: the value stays selectable beside the button. The
+  API key dialog drops its own timer, counter and toast for it. Amends D60.
+
+- **D124 Three more mechanical rules, and a copy brings its tokens.** `UL-008`: a `var(--ui-x)`
+  without a fallback that no file under the linted directories declares or names; CSS drops such a
+  declaration without a word, so a current piece in a project with older tokens lost its pressed
+  ground or its loading delay while every check said clean. It reads `tokens.css`, `base.css` and the
+  presets too, and is off where no `tokens.css` is linted. `UL-009`: a hovered, focused, pressed,
+  selected or current element changes no font weight, font size, letter spacing, padding, margin or
+  border width, because its neighbours move with it, and a hovered one does not move itself (D122).
+  Its parts and pseudo-elements may; a rule with `clip` or `clip-path` is a skip link that appears,
+  and so is one that turns absolute, fixed or static, whose box may change. `UL-014`: a transition
+  does not name `all`, and motion takes its time from a token; delay properties, infinite
+  animations and times up to 1 ms (the reduced-motion cut) pass, and so does an `animation-duration`
+  that stands alone in a style block with an infinite animation (a slower spinner). Run over the
+  copies in other projects on one machine, the three found the old Card rise, bold selected tabs
+  and rows, a misspelt weight token and literal times, and nothing that was in order.
+  `copy-piece` stage 02 now brings over every token the copied files read and the project lacks. A
+  target project gets the rules with its next copy of `ui-lint.ts`. Amends D47, D89.
