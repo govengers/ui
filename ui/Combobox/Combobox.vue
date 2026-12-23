@@ -44,7 +44,10 @@ const chosen = ref<ComboboxOption | null>(null)
 const { rows, total, state, complete, look, stop } = useRows(props)
 
 const passed = computed(() => Object.fromEntries(Object.entries(attrs).filter(([key]) => key !== 'class' && key !== 'style')))
-const required = computed(() => Boolean(field?.required.value) || (attrs['required'] !== undefined && attrs['required'] !== false))
+/** A boolean attribute, which arrives as '' when it is written bare. */
+const flag = (key: string): boolean => attrs[key] !== undefined && attrs[key] !== false
+const required = computed(() => Boolean(field?.required.value) || flag('required'))
+const clearable = computed(() => props.modelValue !== null && !required.value && !props.disabled && !flag('readonly'))
 const label = computed(() => {
   const value = props.modelValue
   if (value === null) return ''
@@ -53,7 +56,8 @@ const label = computed(() => {
 })
 const active = computed(() => rows.value.findIndex((option) => option.value === activeValue.value))
 const listed = computed(() => open.value && rows.value.length > 0)
-const optionId = (index: number): string => `${uid}-option-${index}`
+/** By value, not by place: `aria-activedescendant` must change when another option becomes the first one. */
+const optionId = (index: number): string => `${uid}-option-${encodeURIComponent(rows.value[index]?.value ?? '')}`
 const enabled = (index: number): boolean => rows.value[index]?.disabled !== true
 const more = computed(() => (total.value > rows.value.length ? t('ui.moreResults', { n: rows.value.length, total: total.value }) : ''))
 /** For assistive technology, outside the listbox (D113). */
@@ -82,8 +86,16 @@ function start(delay: number, edge?: string): void {
 }
 
 function show(edge?: string): void {
-  if (open.value || props.disabled) return
+  const element = input.value
+  // Asked of the element: a disabled fieldset around it counts too.
+  if (open.value || !element || element.matches(':disabled') || element.readOnly) return
   open.value = true
+  if (!edge) {
+    // A click by a script or on the chevron does not focus, and only leaving the field closes the list.
+    element.focus()
+    // The next key replaces the label, as after Tab; a dragged selection stays.
+    if (element.selectionStart === element.selectionEnd) element.select()
+  }
   start(0, edge)
 }
 
@@ -94,8 +106,6 @@ function close(): void {
 }
 
 function toggle(): void {
-  if (props.disabled) return
-  input.value?.focus()
   if (open.value) close()
   else show()
 }
@@ -173,6 +183,7 @@ watch([open, rows, state], ([now], [before]) => {
     element.showPopover()
   }
   element.style.maxHeight = ''
+  element.style.minWidth = `${element.parentElement!.offsetWidth}px` // the final width first: narrower rows wrap and count too high
   tallest = Math.max(tallest, element.getBoundingClientRect().height)
   follow()
 }, { flush: 'post' })
@@ -212,12 +223,13 @@ defineExpose({ focus: () => input.value?.focus() })
       @keydown="onKeydown"
       @blur="onBlur"
     >
-    <Button v-if="modelValue !== null && !required && !disabled" variant="ghost" :size="size" :label="t('ui.clear')" tabindex="-1" @mousedown.prevent @click="clear">
+    <Button v-if="clearable" variant="ghost" :size="size" :label="t('ui.clear')" tabindex="-1" @mousedown.prevent @click="clear">
       <template #icon><Icon name="x" /></template>
     </Button>
     <span class="ui-combobox__chevron" @mousedown.prevent @click="toggle"><Icon :name="state === 'loading' ? 'loader' : 'chevron-down'" :class="{ 'ui-combobox__spinner': state === 'loading' }" /></span>
     <div v-if="open" ref="panel" popover="manual" class="ui-combobox__panel" @mousedown.prevent>
-      <ul v-if="listed" :id="`${uid}-list`" role="listbox" class="ui-combobox__list" :aria-label="t('ui.results')">
+      <!-- tabindex: browsers make a scrolling list a tab stop, and Tab would leave the focus in the closed panel. -->
+      <ul v-if="listed" :id="`${uid}-list`" role="listbox" tabindex="-1" class="ui-combobox__list" :aria-label="t('ui.results')">
         <li
           v-for="(option, index) in rows"
           :id="optionId(index)"
@@ -271,7 +283,8 @@ defineExpose({ focus: () => input.value?.focus() })
   flex: 1;
   min-width: 0;
   min-height: inherit;
-  padding: 0 0 0 var(--ui-control-px);
+  padding: 0;
+  padding-inline-start: var(--ui-control-px);
   background: none;
   border: 0;
   outline: 0;

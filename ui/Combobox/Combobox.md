@@ -65,7 +65,8 @@ const searchCustomers: ComboboxSearch = async (text, signal) => {
 | `size` | `sm \| md \| lg` | `md` | |
 
 The types are in `combobox.ts`. Other attributes (`aria-label`, `required`, `data-*`) land on the
-`<input>`, `class` and `style` on the wrapper.
+`<input>`, `class` and `style` on the wrapper. With `readonly`, and in a disabled `<fieldset>`, the
+list does not open.
 
 ## Slots
 
@@ -92,9 +93,10 @@ None.
 | Escape | not handled, a dialog closes | closes the list and restores the label |
 | Home, End, left, right | the caret | the caret |
 
-Typing makes the first match active. Leaving the field (a click elsewhere, Tab) closes the list:
-an emptied field emits `null`, a text that equals exactly one label chooses it, any other text
-goes back to the label of the value.
+Typing makes the first match active. Opening with a click focuses the field and selects the label, so typing replaces it
+and does not add to it; the next click sets the caret. Leaving the field (a click elsewhere, Tab) closes the list:
+an emptied field emits `null`, a text that equals exactly one label chooses it, any other text,
+or one the search has not answered yet, goes back to the label of the value.
 
 ## Agent
 
@@ -123,6 +125,8 @@ for a target, so an answer from the server may take that long:
 - X and Retry are not tab stops: emptying the field and Enter do the same from the keyboard.
 - The list is a manual popover inside the piece, so it lies over a `Dialog` it stands in and is
   not cut by a scrolling parent. The panel is as wide as the field, at least 14rem.
+- `options` that arrive while the list is open show up, but none is active until an arrow or the
+  next key: render the field once the page has its options.
 - On touch screens the text is at least 16 px (`--ui-field-text-min`, D84), whatever the `size`.
 - The panel takes the room above an on-screen keyboard (`visualViewport`, `ui/Popover/Popover.md`).
   That is derived from the specification and tested with a stub, not measured on an iPhone or an

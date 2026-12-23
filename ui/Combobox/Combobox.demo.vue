@@ -30,9 +30,9 @@ const customer = ref<string | number | null>(11)
 const nothing = ref<string | number | null>(null)
 const owner = ref<string | number | null>(2)
 const assign = ref(false)
-// Open on load, so the screenshot has the panels in it.
+// Open on load, so the screenshot has the panels in it. By key: a click would focus one and close the other.
 const previews = ref<HTMLElement | null>(null)
-onMounted(() => previews.value?.querySelectorAll('input').forEach((input) => input.click()))
+onMounted(() => previews.value?.querySelectorAll('input').forEach((input) => input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }))))
 </script>
 
 <template>

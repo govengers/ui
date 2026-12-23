@@ -2,7 +2,7 @@
 // newest answer of a search, and the listbox contract. Placement and the top layer need a browser.
 import { afterEach, describe, expect, jest, test } from 'bun:test'
 import { defineComponent, h, nextTick, reactive, type Component } from 'vue'
-import { key, mount } from '../../scripts/test/mount'
+import { key, mount, unmountAll } from '../../scripts/test/mount'
 import Dialog from '../Dialog/Dialog.vue'
 import Field from '../Field/Field.vue'
 import Combobox from './Combobox.vue'
@@ -145,6 +145,39 @@ describe('Combobox with a list', () => {
     await press('ArrowDown')
     expect((await press('Home')).defaultPrevented).toBe(false)
     expect((await press('End')).defaultPrevented).toBe(false)
+    expect((await press('ArrowDown', { shiftKey: true })).defaultPrevented).toBe(false)
+  })
+
+  test('the option that is chosen already closes the list and emits nothing', async () => {
+    const { press, emitted, selected, expanded } = setup({ modelValue: 2 })
+    await press('ArrowDown')
+    await press('Enter')
+    expect([emitted, selected, expanded()]).toEqual([[], [], false])
+  })
+
+  test('the pointer over an option makes it active, over a disabled one it does not', async () => {
+    const { rows, press, active } = setup()
+    const over = async (index: number): Promise<void> => {
+      await new Promise((resolve) => setTimeout(resolve, 2))
+      rows()[index]!.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }))
+      await flush()
+    }
+    await press('ArrowDown')
+    await over(3)
+    expect(active()).toBe('4')
+    await over(0)
+    expect(active()).toBe('4')
+  })
+
+  test('the window losing the focus keeps the list and the typed text; disabling the field closes it', async () => {
+    const { input, type, props, expanded } = setup({ modelValue: 2 })
+    await type('ber')
+    input.dispatchEvent(new FocusEvent('blur')) // the field is still the document's focus
+    await flush()
+    expect([input.value, expanded()]).toEqual(['ber', true])
+    props['disabled'] = true
+    await flush()
+    expect([input.value, expanded()]).toEqual(['Köln', false])
   })
 
   test('Tab chooses after typing only, and moves on', async () => {
@@ -203,6 +236,79 @@ describe('Combobox with a list', () => {
     for (const name of ['Enter', 'ArrowDown', 'Escape', 'Tab']) expect((await press(name, { isComposing: true })).defaultPrevented).toBe(false)
     await press('Enter', { keyCode: 229 } as KeyboardEventInit)
     expect([emitted, expanded()]).toEqual([[], true])
+  })
+
+  test('opened with a click the label is selected, so typing replaces it; a dragged selection stays', async () => {
+    const { input, click, press } = setup({ modelValue: 2 })
+    const range = (): (number | null)[] => [input.selectionStart, input.selectionEnd]
+    input.focus()
+    input.setSelectionRange(4, 4)
+    await click(input)
+    expect(range()).toEqual([0, 4])
+    input.setSelectionRange(2, 2)
+    await click(input) // open already: the caret goes where the click put it
+    expect(range()).toEqual([2, 2])
+    await press('Escape')
+    input.setSelectionRange(1, 3)
+    await click(input)
+    expect(range()).toEqual([1, 3])
+  })
+
+  test('a click by a script and one on the chevron focus the field, so leaving it closes the list', async () => {
+    for (const part of ['input', '.ui-combobox__chevron']) {
+      const { root, input, click, leave, expanded } = setup()
+      await click(root.querySelector(part)!)
+      expect([expanded(), document.activeElement === input]).toEqual([true, true])
+      await leave()
+      expect(expanded()).toBe(false)
+    }
+  })
+
+  test('a readonly field and one in a disabled fieldset do not open', async () => {
+    const readonly = setup({ modelValue: 2, readonly: '' })
+    await readonly.click(readonly.input)
+    expect(readonly.expanded()).toBe(false)
+    await readonly.press('ArrowDown')
+    expect(readonly.expanded()).toBe(false)
+    expect([readonly.input.readOnly, readonly.root.querySelector('button') === null]).toEqual([true, true])
+    const fieldset = setup({ modelValue: 2 }, (field) => h('fieldset', { disabled: true }, [field]))
+    await fieldset.click(fieldset.root.querySelector('.ui-combobox__chevron')!)
+    expect(fieldset.expanded()).toBe(false)
+  })
+
+  test('the pointer to the active option changes when another option becomes the first', async () => {
+    const { input, type, active } = setup({ options: [...cities, { value: 'a b', label: 'Aachen' }] })
+    await type('berl')
+    const first = input.getAttribute('aria-activedescendant')
+    await type('koln')
+    expect([active(), input.getAttribute('aria-activedescendant') === first]).toEqual(['2', false])
+    await type('aach')
+    expect(input.getAttribute('aria-activedescendant')).not.toMatch(/\s/) // one id, not two
+    expect(active()).toBe('a b')
+  })
+
+  test('the list is no tab stop: a browser makes a scrolling box one, and Tab would end in the closed panel', async () => {
+    const { root, press } = setup()
+    await press('ArrowDown')
+    expect(root.querySelector('[role="listbox"]')?.getAttribute('tabindex')).toBe('-1')
+  })
+
+  test('the panel is as wide as the field before its height is read', async () => {
+    const widths: string[] = []
+    const { root, press } = setup()
+    const field = root.querySelector('.ui-combobox') as HTMLElement
+    Object.defineProperty(field, 'offsetWidth', { value: 576 })
+    const original = HTMLElement.prototype.getBoundingClientRect
+    HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+      if (this.classList.contains('ui-combobox__panel')) widths.push(this.style.minWidth)
+      return original.call(this)
+    }
+    try {
+      await press('ArrowDown')
+    } finally {
+      HTMLElement.prototype.getBoundingClientRect = original
+    }
+    expect(widths[0]).toBe('576px')
   })
 
   test('a long list shows its first rows and says so', async () => {
@@ -272,6 +378,8 @@ describe('Combobox with a search', () => {
     await type('ab')
     jest.advanceTimersByTime(searchDelay)
     expect([labels(), active(), status()]).toEqual([['Old'], null, ''])
+    await press('ArrowDown')
+    expect(active()).toBeNull()
     expect((await press('Enter')).defaultPrevented).toBe(true)
     await press('Tab')
     expect(emitted).toEqual([])
@@ -282,6 +390,38 @@ describe('Combobox with a search', () => {
     expect([labels(), active(), status()]).toEqual([['Abel'], '8', '1 result'])
     await press('Enter')
     expect(emitted).toEqual([8])
+  })
+
+  test('a failure of an older text changes nothing, and leaving before the answer takes no old row', async () => {
+    jest.useFakeTimers()
+    const { asked, search } = server()
+    const { input, type, press, leave, labels, emitted, status } = setup({ options: undefined, search })
+    await press('ArrowDown')
+    await type('a')
+    jest.advanceTimersByTime(searchDelay)
+    asked[1]!.answer({ options: [{ value: 8, label: 'Abel' }] })
+    await flush()
+    asked[0]!.fail()
+    await flush()
+    expect([labels(), status()]).toEqual([['Abel'], '1 result'])
+    await type('Abel')
+    await leave()
+    expect([emitted, input.value]).toEqual([[], ''])
+  })
+
+  test('opened again it starts without the old rows; unmounting aborts the search', async () => {
+    const { asked, search } = server()
+    const { root, press, labels } = setup({ options: undefined, search })
+    await press('ArrowDown')
+    asked[0]!.answer({ options: [{ value: 8, label: 'Abel' }] })
+    await flush()
+    expect(labels()).toEqual(['Abel'])
+    await press('Escape')
+    await press('ArrowDown')
+    expect([labels(), root.querySelector('.ui-combobox__footer')?.textContent]).toEqual([[], 'Loading'])
+    expect(asked[1]!.signal.aborted).toBe(false)
+    unmountAll()
+    expect(asked[1]!.signal.aborted).toBe(true)
   })
 
   test('the chosen label stays without `selected`, and an answer after the close changes nothing', async () => {
