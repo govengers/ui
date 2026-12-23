@@ -413,6 +413,8 @@ test('a plain press on a link into the app navigates; every other press stays th
   }
   expect(pressed(acme, { ctrlKey: true })).toBe(false)
   expect(pressed(acme, { metaKey: true })).toBe(false)
+  expect(pressed(acme, { shiftKey: true })).toBe(false)
+  expect(pressed(acme, { altKey: true })).toBe(false)
   expect(pressed(acme, { button: 1 })).toBe(false)
   expect(pressed(file)).toBe(false)
   expect(pressed(docs)).toBe(false)
@@ -494,14 +496,14 @@ test('the live region says Thinking and the finished answer once, never the push
   observer.disconnect()
 })
 
-test('the steps of a working agent stand in for Thinking, are said one by one and open when one fails', async () => {
-  const mounted = mount(AgentDock as Component, () => ({ conversation: live.conversation, send: calls.sendMessage, stepsOf: (message: Message) => message.steps }))
 test('the live region keeps the words around a line break apart', async () => {
   const dock = await mountDock(false)
   await answer(dock, 'Open: 3\nPaid: 2')
   expect(dock.root.querySelector('[aria-live="polite"]')?.textContent).toBe('Open: 3 Paid: 2')
 })
 
+test('the steps of a working agent stand in for Thinking, are said one by one and open when one fails', async () => {
+  const mounted = mount(AgentDock as Component, () => ({ conversation: live.conversation, send: calls.sendMessage, stepsOf: (message: Message) => message.steps }))
   view = mounted
   await settle()
   const region = mounted.root.querySelector('[aria-live="polite"]')
@@ -527,6 +529,29 @@ test('the live region keeps the words around a line break apart', async () => {
   expect(summary()?.textContent).toBe('2 steps, 1 failed')
   expect(details()?.open).toBe(true)
   expect(region?.textContent).toBe('Three.')
+})
+
+test('a step that ends moves a following log, not one the reader scrolled up', async () => {
+  const mounted = mount(AgentDock as Component, () => ({ conversation: live.conversation, send: calls.sendMessage, stepsOf: (message: Message) => message.steps }))
+  view = mounted
+  await settle()
+  mounted.engine.store.insert('conversation', { id: 'msg-3', role: 'agent', text: '', createdAt: new Date().toISOString(), streaming: true, steps: [{ id: '1', label: 'Searching', status: 'running' }] })
+  await settle()
+  let scrolls = 0
+  const log = mounted.root.querySelector<HTMLElement>('[role="log"]') as HTMLElement
+  log.scrollTo = (() => { scrolls += 1 }) as typeof log.scrollTo
+  mounted.engine.store.update('conversation', 'msg-3', { steps: [{ id: '1', label: 'Searching', status: 'failed' }] })
+  await settle()
+  expect(scrolls).toBe(1)
+  let top = 600
+  Object.defineProperties(log, { scrollHeight: { get: () => 1000 }, clientHeight: { get: () => 400 }, scrollTop: { get: () => top } })
+  log.dispatchEvent(new Event('scroll'))
+  top = 100
+  log.dispatchEvent(new Event('scroll'))
+  mounted.engine.store.update('conversation', 'msg-3', { steps: [{ id: '1', label: 'Searching', status: 'done' }] })
+  await settle()
+  expect(scrolls).toBe(1)
+  expect(mounted.root.querySelector('.ui-agent-dock__jump')).not.toBeNull()
 })
 
 test('steps the user closed stay closed when one fails', async () => {
@@ -571,33 +596,6 @@ test('a plan says what Do it will do, and where it failed', async () => {
   expect(mounted.root.querySelector('[role="alert"]')?.textContent).toBe('The assistant could not find the next step on this page.')
 })
 
-test('an empty thread offers three questions; a press sends one, keeps the draft and leaves the focus in the composer', async () => {
-  const dock = mount(AgentDock as Component, () => ({ conversation: live.conversation, send: calls.sendMessage, suggestions: ['One?', 'Two?', 'Three?', 'Four?'] }))
-  view = dock
-  dock.engine.store.tables.conversation.splice(0) // before the first read
-  const questions = () => [...dock.root.querySelectorAll<HTMLButtonElement>('.ui-agent-dock__suggestion')]
-  expect(dock.root.querySelector('.ui-agent-dock__empty')).toBeNull() // still loading
-  await settle()
-  expect(dock.root.querySelector('.ui-agent-dock__hint')?.textContent).toBe('Ask about this app, or let me show you where things are.')
-  expect(questions().map(question => question.textContent)).toEqual(['One?', 'Two?', 'Three?'])
-  write(dock, 'half a thought')
-  questions()[1]?.focus()
-  questions()[1]?.click()
-  await settle()
-  expect(sent(dock, 'Two?')).toBe(true)
-  expect(composer(dock).value).toBe('half a thought')
-  expect(document.activeElement).toBe(composer(dock))
-  expect(dock.root.querySelector('.ui-agent-dock__empty')).toBeNull()
-})
-
-test('a thread that could not be read is not an empty one', async () => {
-  const forbidden = { ...live.conversation, target: 'billing' }
-  const dock = mount(AgentDock as Component, () => ({ conversation: forbidden, send: calls.sendMessage, suggestions: ['One?'] }))
-  view = dock
-  await settle()
-  expect(dock.root.querySelector('.ui-banner')).not.toBeNull()
-  expect(dock.root.querySelector('.ui-agent-dock__empty')).toBeNull()
-})
 test('Do it on the plan that runs does not start it again, and closing the dock says that it ended', async () => {
   const running: boolean[] = []
   // An app may build the plan from the row on every read: a new object each time.

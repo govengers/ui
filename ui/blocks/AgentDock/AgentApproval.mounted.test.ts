@@ -134,11 +134,14 @@ test('in the dock: the request is said once, the stored write runs on approval a
   const region = view.root.querySelector('[aria-live="polite"]')
   expect(region?.textContent).toBe(`This deletes the customer for everyone. Check it first. Needs your approval: Delete customer ${customer.name}`)
   expect(store.tables.customers).toContain(customer)
+  store.insert('conversation', { id: 'next', role: 'agent', text: 'I wait.', createdAt: new Date().toISOString() })
+  await settle()
+  expect(region?.textContent).toBe('I wait.') // still pending, not asked for again
   button(view, 'Approve').click()
   await settle()
   expect(store.tables.customers.some(row => row.id === customer.id)).toBe(false)
   expect(decided(view)?.textContent).toContain('Approved by Ada Lovelace')
-  const id = store.tables.conversation.at(-1)!.id
+  const id = store.tables.conversation.find(message => message.approval)!.id
   const again = view.pair.value.connection.call(calls.decideWrites, { id }, { confirm: true })
   expect(await again.catch((error: unknown) => (error as ApiError).code)).toBe('conflict')
 })

@@ -11,10 +11,10 @@ laws: [cognitive-bias, paradox-of-the-active-user]
 # AgentDock
 
 The in-app agent's panel for the AppShell's `dock` slot (D25, D26): the conversation, a composer,
-and a mode switch (Chat, Guide, Drive). An agent message
-can show the steps it took and ask the user to approve its writes; one with a plan says what it will do and gets "Show me", which walks
-it with the Spotlight while the user clicks, and "Do it", which runs it with the AgentCursor while
-the user watches. A Take over button stops a running plan. The log follows a streamed answer only
+and a mode switch (Chat, Guide, Drive). An agent message can show the steps it took and ask the user
+to approve its writes; one with a plan says what it will do and gets "Show me", which walks it with
+the Spotlight while the user clicks, and "Do it", which runs it with the AgentCursor while the user
+watches. A Take over button stops a running plan. The log follows a streamed answer only
 while the reader is at its bottom (D98), and with a `cancel` call Stop replaces Send while the agent
 answers.
 
@@ -164,9 +164,9 @@ shown), `ui.planFailed` (a drive plan hit a missing target).
 
 The log is `role="log"` with `aria-live="off"`: a streamed answer would else be read push by push. One
 visually hidden polite region under it says `ui.thinking` when the agent starts, each new running step,
-each finished answer once, as the text the markdown renders to, with the reason of a failed run, and each request for
-approval by the titles of its writes. The thread that is
-there when the dock opens, or comes back after a failed read, is not said. Checked in the DOM only,
+each finished answer once, as the text the markdown renders to, with the reason of a failed run, and
+each request for approval by the titles of its writes. The thread that is there when the dock opens,
+or comes back after a failed read, is not said. Checked in the DOM only,
 not with a screen reader.
 
 ## Gotchas
