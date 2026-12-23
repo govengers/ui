@@ -16,7 +16,7 @@ import Skeleton from '../../Skeleton/Skeleton.vue'
 import Spotlight from '../../Spotlight/Spotlight.vue'
 import Textarea from '../../Textarea/Textarea.vue'
 import type { DrivePlan } from '../../agent/types'
-import { formatAge } from '../../format'
+import AgentMessage from './AgentMessage.vue'
 import { useComposer } from './composer'
 import { guideStops, thinking, thread, type AgentMode, type ChatMessage, type GuideStop } from './dock'
 import { useFollow } from './follow'
@@ -41,7 +41,7 @@ const props = withDefaults(defineProps<{
 const mode = defineModel<AgentMode>('mode', { default: 'chat' })
 const emit = defineEmits<{ navigate: [path: string]; close: []; running: [running: boolean] }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const list = useLiveList(props.conversation)
 const connection = useLiveConnection()
 const messages = computed(() => thread(list.items.value))
@@ -133,18 +133,7 @@ watch(() => guide.value !== null || driving.value !== null, running => emit('run
           <template #action><Button size="sm" @click="list.retry()">{{ t('ui.retry') }}</Button></template>
         </Banner>
         <Skeleton v-else-if="list.loading.value" :lines="4" />
-        <div v-for="message in messages" :key="message.id" class="ui-agent-dock__message" :data-variant="message.role">
-          <p class="ui-agent-dock__text">{{ message.text }}</p>
-          <time class="ui-agent-dock__time" :datetime="message.createdAt">{{ formatAge(message.createdAt, locale) }}</time>
-          <div v-if="plans.get(message.id)" class="ui-agent-dock__plan">
-            <Button v-if="mode !== 'drive'" size="sm" @click="showMe(plans.get(message.id)!)">
-              <template #icon><Icon name="sparkles" /></template>{{ t('ui.showMe') }}
-            </Button>
-            <Button v-if="mode !== 'guide'" size="sm" @click="doIt(plans.get(message.id)!)">
-              <template #icon><Icon name="play" /></template>{{ t('ui.doIt') }}
-            </Button>
-          </div>
-        </div>
+        <AgentMessage v-for="message in messages" :key="message.id" :message="message" :plan="plans.get(message.id)" :mode="mode" @show-me="showMe" @do-it="doIt" />
         <p v-if="thinking(messages)" class="ui-agent-dock__thinking" role="status">
           <span class="ui-agent-dock__dots" aria-hidden="true"><span /><span /><span /></span>{{ t('ui.thinking') }}
         </p>
@@ -194,12 +183,6 @@ watch(() => guide.value !== null || driving.value !== null, running => emit('run
 .ui-agent-dock__thread { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .ui-agent-dock__log { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--ui-space-3); padding: var(--ui-space-4); }
 .ui-agent-dock__log:focus-visible { outline-offset: calc(var(--ui-border-width) * -2); }
-.ui-agent-dock__message { display: flex; flex-direction: column; gap: var(--ui-space-1); max-width: 85%; }
-.ui-agent-dock__message[data-variant="user"] { align-self: flex-end; align-items: flex-end; }
-.ui-agent-dock__text { padding: var(--ui-space-2) var(--ui-space-3); border-radius: var(--ui-radius-card); background: var(--ui-surface-2); font-size: var(--ui-text-sm); white-space: pre-wrap; overflow-wrap: anywhere; }
-.ui-agent-dock__message[data-variant="user"] .ui-agent-dock__text { background: var(--ui-accent-soft); color: var(--ui-on-accent-soft); }
-.ui-agent-dock__time { font-size: var(--ui-text-xs); color: var(--ui-muted); }
-.ui-agent-dock__plan { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
 
 .ui-agent-dock__thinking { display: flex; align-items: center; gap: var(--ui-space-2); font-size: var(--ui-text-sm); color: var(--ui-muted); }
 .ui-agent-dock__dots { display: inline-flex; gap: var(--ui-space-1); }

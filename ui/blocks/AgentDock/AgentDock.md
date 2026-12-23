@@ -22,7 +22,7 @@ answers.
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `AgentDock.vue`, `dock.ts` | to use it: skim; to change it: read | the behaviour |
+| `AgentDock.vue`, `AgentMessage.vue`, `dock.ts` | to use it: skim; to change it: read | the behaviour; one row of the thread |
 | `follow.ts`, `composer.ts` | to change the log's scrolling or the composer | the follow wiring; Send, Stop and their focus |
 | the cards of `AgentCursor`, `Spotlight`, `Avatar`, `Banner`, `Button`, `Icon`, `Skeleton`, `Textarea`, `agent`, `format` | when their props show up here | what the composed pieces do |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
