@@ -28,6 +28,8 @@ const props = withDefaults(defineProps<{
   send: MutationTarget<NoParameters, { text: string; mode: AgentMode }, unknown>
   /** The call that stops the answer being written, e.g. `calls.cancelAnswer`; Stop replaces Send while the agent answers. */
   cancel?: MutationTarget<NoParameters, undefined, unknown> | undefined
+  /** The call that runs a failed answer again, e.g. `calls.retryAnswer`, with the message's id; Retry shows on the newest message only. */
+  retry?: MutationTarget<{ id: string }, undefined, unknown> | undefined
   /** The plan attached to an agent message, if any. */
   planOf?: ((message: Message) => DrivePlan | undefined) | undefined
   /** Mutating actions drive mode may submit without a pause, from DESIGN.md (D27). */
@@ -53,13 +55,15 @@ const modes = computed(() => [['chat', t('ui.chat')], ['guide', t('ui.guide')], 
 const { log, unseen, onScroll, toBottom, jump } = useFollow(() => messages.value)
 
 // Composer: one call at a time; with a cancel call Stop replaces Send while the agent answers (D98).
-const { form, field, draft, pending, stopping, failure, stoppable, submit, onAction, onKey } = useComposer({
+const { form, field, draft, pending, stopping, failure, stoppable, submit, retryAnswer, onAction, onKey } = useComposer({
   messages: () => messages.value,
   connection: () => connection.value,
   send: () => props.send,
   cancel: () => props.cancel,
+  retry: () => props.retry,
   mode: () => mode.value,
   sending: toBottom,
+  retried: jump,
 })
 
 // Guide: the user walks the plan's stops with Next and Back; the dock navigates between pages.
@@ -133,7 +137,10 @@ watch(() => guide.value !== null || driving.value !== null, running => emit('run
           <template #action><Button size="sm" @click="list.retry()">{{ t('ui.retry') }}</Button></template>
         </Banner>
         <Skeleton v-else-if="list.loading.value" :lines="4" />
-        <AgentMessage v-for="message in messages" :key="message.id" :message="message" :plan="plans.get(message.id)" :mode="mode" @show-me="showMe" @do-it="doIt" @navigate="emit('navigate', $event)" />
+        <AgentMessage
+          v-for="(message, index) in messages" :key="message.id" :message="message" :plan="plans.get(message.id)" :mode="mode" :retry="index === messages.length - 1 ? retry?.name : undefined" :busy="pending"
+          @show-me="showMe" @do-it="doIt" @navigate="emit('navigate', $event)" @retry="retryAnswer(message.id)"
+        />
         <p v-if="thinking(messages)" class="ui-agent-dock__thinking" role="status">
           <span class="ui-agent-dock__dots" aria-hidden="true"><span /><span /><span /></span>{{ t('ui.thinking') }}
         </p>

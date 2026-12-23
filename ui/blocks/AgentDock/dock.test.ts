@@ -16,6 +16,16 @@ describe('dock', () => {
     expect(thinking([message('a', 'user', '1'), message('b', 'agent', '2')])).toBe(false)
   })
 
+  test('thinking while a run has started and not written; a failed run is not thinking', () => {
+    const empty = { ...message('b', 'agent', '2'), text: ' \n', streaming: true }
+    expect(thinking([empty])).toBe(true)
+    expect(thinking([{ ...empty, text: 'Hi' }])).toBe(false)
+    expect(thinking([{ ...empty, streaming: false }])).toBe(false)
+    expect(thinking([{ ...empty, error: 'No answer from the model.' }])).toBe(false)
+    expect(thinking([{ ...empty, error: '' }])).toBe(true)
+    expect(thinking([{ ...message('a', 'user', '1'), error: 'The assistant is switched off.' }])).toBe(false)
+  })
+
   test('answering while the agent owes an answer or its newest message streams', () => {
     const streaming = { ...message('b', 'agent', '2'), streaming: true }
     expect(answering([])).toBe(false)

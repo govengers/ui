@@ -24,6 +24,8 @@ export const demoPath = '/ui/blocks/AgentDock'
 export interface Reply {
   text: string
   plan?: DrivePlan
+  /** The run fails after `text` with this reason. */
+  error?: string
 }
 
 const create = /\b(?:create|add|new)\s+(?:a\s+)?(?:new\s+)?customer\b(?:\s+(?:called|named))?\s*(.*)$/i
@@ -67,12 +69,13 @@ export function replyTo(text: string): Reply {
       },
     }
   }
+  if (/\bfail/i.test(text)) return { text: 'There are **three** open orders', error: 'The model did not answer in time.' }
   return { text: 'I can\n\n- create a customer: "create a customer Globex"\n- show you **where the filter is**: "where is the filter"\n- switch the theme: "dark mode"' }
 }
 
 function insertReply(store: FakeStore, reply: Reply, id = uuidv7()): void {
   if (reply.plan) plans.set(id, reply.plan)
-  store.insert('conversation', { id, role: 'agent', text: reply.text, createdAt: new Date().toISOString() })
+  store.insert('conversation', { id, role: 'agent', text: reply.text, createdAt: new Date().toISOString(), ...(reply.error === undefined ? {} : { error: reply.error }) })
 }
 
 /** One exchange with a plan, inserted once, so the dock shows a conversation on load. */

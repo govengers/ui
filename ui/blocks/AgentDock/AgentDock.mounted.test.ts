@@ -38,7 +38,7 @@ function write(mounted: Mounted, text: string): void {
 
 /** An agent message, newest of the thread; `streaming` while it is still being written. */
 function reply(mounted: Mounted, id: string, streaming: boolean): void {
-  const row: Message & { streaming: boolean } = { id, role: 'agent', text: 'Half an answer', createdAt: new Date().toISOString(), streaming }
+  const row: Message = { id, role: 'agent', text: 'Half an answer', createdAt: new Date().toISOString(), streaming }
   mounted.engine.store.insert('conversation', row)
 }
 
@@ -419,4 +419,49 @@ test('a plain press on a link into the app navigates; every other press stays th
   expect(paths).toEqual([])
   expect(pressed(acme)).toBe(true)
   expect(paths).toEqual(['/customers/cus-1?tab=orders#top'])
+})
+
+test('a run that has not written shows Thinking and no bubble', async () => {
+  const dock = await mountDock(false)
+  const bubbles = () => dock.root.querySelectorAll('.ui-agent-message').length
+  const before = bubbles()
+  dock.engine.store.insert('conversation', { id: 'msg-3', role: 'agent', text: '', createdAt: new Date().toISOString(), streaming: true })
+  await settle()
+  expect(dock.root.querySelector('.ui-agent-dock__thinking')?.textContent).toContain('Thinking')
+  expect(bubbles()).toBe(before)
+  dock.engine.store.update('conversation', 'msg-3', { text: 'Two' })
+  await settle()
+  expect(dock.root.querySelector('.ui-agent-dock__thinking')).toBeNull()
+  expect(bubbles()).toBe(before + 1)
+})
+
+test('a failed run shows why; Retry, on the newest message only, calls with its id and leaves the focus in the dock', async () => {
+  const retryAnswer = mutation<{ id: string }, undefined, unknown>({ name: 'retryAnswer', method: 'POST', path: '/conversation/{id}/retry', pathParameters: ['id'], body: false, content: false })
+  const mounted = mount(AgentDock as Component, () => ({ conversation: live.conversation, send: calls.sendMessage, retry: retryAnswer }))
+  view = mounted
+  await settle()
+  const retried: unknown[] = []
+  const connection = mounted.pair.value.connection
+  connection.call = (async (_target: unknown, parameters: { id: string }) => {
+    retried.push(parameters)
+    mounted.engine.store.update('conversation', parameters.id, { error: '', streaming: true, text: '' })
+    await settle()
+  }) as unknown as LiveConnection['call']
+  const errors = () => [...mounted.root.querySelectorAll('.ui-agent-message__error')].map(line => line.textContent)
+  const retry = () => mounted.root.querySelector<HTMLButtonElement>('[data-action="retryAnswer"]')
+  mounted.engine.store.insert('conversation', { id: 'msg-3', role: 'agent', text: 'Half', createdAt: new Date().toISOString(), error: 'The model did not answer.' })
+  await settle()
+  expect(errors()).toEqual(['The model did not answer.'])
+  retry()?.focus()
+  press(retry(), 0)
+  await settle(8)
+  expect(retried).toEqual([{ id: 'msg-3' }])
+  expect(errors()).toEqual([])
+  expect(document.activeElement).toBe(mounted.root.querySelector('[role="log"]'))
+
+  mounted.engine.store.update('conversation', 'msg-3', { error: 'Again no answer.', streaming: false })
+  mounted.engine.store.insert('conversation', { id: 'msg-4', role: 'user', text: 'Then tell me the date', createdAt: new Date().toISOString() })
+  await settle()
+  expect(errors()).toEqual(['Again no answer.'])
+  expect(retry()).toBeNull()
 })

@@ -12,6 +12,8 @@ export interface ChatMessage {
   createdAt: string
   /** True while the agent still writes this message (its text grows with each push). */
   streaming?: boolean | undefined
+  /** Why the run failed, in words for the user; `''` counts as none. */
+  error?: string | undefined
 }
 
 /** The thread oldest first, whatever order the read answers in. */
@@ -19,9 +21,20 @@ export function thread<Message extends ChatMessage>(messages: readonly Message[]
   return [...messages].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))
 }
 
-/** The agent owes an answer while the newest message is the user's. */
+/** Text the user can see; a run that has started and not written yet has none. */
+export function written(message: ChatMessage): boolean {
+  return message.text.trim() !== ''
+}
+
+export function failed(message: ChatMessage): boolean {
+  return message.error !== undefined && message.error !== ''
+}
+
+/** The agent owes an answer while the newest message is the user's or an answer without a word yet, unless the run failed. */
 export function thinking(messages: readonly ChatMessage[]): boolean {
-  return messages.at(-1)?.role === 'user'
+  const newest = messages.at(-1)
+  if (newest === undefined || failed(newest)) return false
+  return newest.role === 'user' || (newest.streaming === true && !written(newest))
 }
 
 /** The agent is answering: it owes one (thinking) or its newest message still streams. */

@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, provide, ref, shallowRef } from 'vue'
 import { useRouter } from 'vue-router'
 import { mutation, uuidv7, type LiveConnection, type LivePair, type MutationTarget, type NoParameters } from '@/api/runtime'
 import { livePairKey } from '@/api/vue'
-import { calls, live, type Message } from '@/fake/api'
+import { calls, live } from '@/fake/api'
 import { planOf, seedExchange, startFakeAgent } from '@/fake/agent'
 import { engine, pair } from '@/fake/live'
 import AppShell, { type NavItem } from '../../AppShell/AppShell.vue'
@@ -26,16 +26,19 @@ const streamId = ref<string>()
 let streamTimer: ReturnType<typeof setInterval> | undefined
 
 function streamAnswer() {
-  const words = answerText.split(' ')
   const id = uuidv7()
+  engine.store.insert('conversation', { id, role: 'agent', text: '', createdAt: new Date().toISOString(), streaming: true })
+  streamInto(id, answerText)
+}
+
+function streamInto(id: string, text: string) {
+  const words = text.split(' ')
   let shown = 0
-  const row: Message & { streaming: boolean } = { id, role: 'agent', text: '', createdAt: new Date().toISOString(), streaming: true }
-  engine.store.insert('conversation', row)
   streamId.value = id
   streamTimer = setInterval(() => {
     shown += 3
     if (shown < words.length) engine.store.update('conversation', id, { text: words.slice(0, shown).join(' ') })
-    else endStream(answerText)
+    else endStream(text)
   }, 120)
 }
 
@@ -47,15 +50,21 @@ function endStream(text?: string) {
   if (id !== undefined) engine.store.update('conversation', id, end)
 }
 
-// Demo only: the fake api has no call that stops an answer, so the connection handed to the dock
-// answers cancelAnswer here (ends the stream, or drops the scripted agent's pending reply); every
-// other call goes to the fake engine.
+// Demo only: the fake api has no call that stops or repeats an answer, so the connection handed to
+// the dock answers cancelAnswer here (ends the stream, or drops the scripted agent's pending reply)
+// and retryAnswer (streams into the failed message); every other call goes to the fake engine.
 const cancelAnswer = mutation<NoParameters, undefined, unknown>({ name: 'cancelAnswer', method: 'POST', path: '/conversation/cancel', pathParameters: [], body: false, content: false })
+const retryAnswer = mutation<{ id: string }, undefined, unknown>({ name: 'retryAnswer', method: 'POST', path: '/conversation/{id}/retry', pathParameters: ['id'], body: false, content: false })
 const real = pair.value.connection
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function answer(target: MutationTarget<any, any, unknown>, parameters: any, body: any): Promise<unknown> {
-  if (target.name !== cancelAnswer.name) return real.call(target, parameters, body)
+  if (target.name !== cancelAnswer.name && target.name !== retryAnswer.name) return real.call(target, parameters, body)
   await new Promise(resolve => setTimeout(resolve, 150))
+  if (target.name === retryAnswer.name) {
+    engine.store.update('conversation', parameters.id, { text: '', error: '', streaming: true })
+    setTimeout(() => streamInto(parameters.id, 'There are **three** open orders. [Open the list](/ui/blocks/AgentDock?status=open) to see them.'), 800)
+    return undefined
+  }
   if (streamId.value !== undefined) return endStream()
   stopAgent()
   stopAgent = startFakeAgent(engine.store)
@@ -88,7 +97,7 @@ const customers = computed(() => engine.store.tables.customers
 
 <template>
   <section>
-    <h2>In the shell's dock slot (ask "create a customer Initech", "where is the filter", "dark mode")</h2>
+    <h2>In the shell's dock slot (ask "create a customer Initech", "where is the filter", "dark mode", "fail once")</h2>
     <p class="stream"><Button :disabled="streamId !== undefined" @click="streamAnswer">Stream a long answer</Button> Scroll the thread up while it streams: it stays put and offers Jump to latest. Stop ends the answer.</p>
     <div class="frame">
       <AppShell title="Acme Console" :nav="nav" :dock-collapsed="running">
@@ -111,7 +120,7 @@ const customers = computed(() => engine.store.tables.customers
           </ul>
         </Page>
         <template v-if="open" #dock>
-          <AgentDock v-model:mode="mode" :conversation="live.conversation" :send="calls.sendMessage" :cancel="cancelAnswer" :plan-of="planOf" @navigate="router.push($event)" @running="running = $event" @close="open = false" />
+          <AgentDock v-model:mode="mode" :conversation="live.conversation" :send="calls.sendMessage" :cancel="cancelAnswer" :retry="retryAnswer" :plan-of="planOf" @navigate="router.push($event)" @running="running = $event" @close="open = false" />
         </template>
       </AppShell>
     </div>

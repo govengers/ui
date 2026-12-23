@@ -97,6 +97,10 @@ export interface Message {
   role: MessageRole
   text: string
   createdAt: string
+  /** True while the agent still writes it (its text grows with each push). */
+  streaming?: boolean
+  /** Why the run failed, in words for the user. */
+  error?: string
 }
 
 /** A card of the demo board: its column is the status, its order the position (Board). */

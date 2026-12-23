@@ -9,9 +9,12 @@ export interface ComposerOptions {
   connection: () => LiveConnection
   send: () => MutationTarget<NoParameters, { text: string; mode: AgentMode }, unknown>
   cancel: () => MutationTarget<NoParameters, undefined, unknown> | undefined
+  retry: () => MutationTarget<{ id: string }, undefined, unknown> | undefined
   mode: () => AgentMode
   /** Runs as a message goes out: the log goes to its bottom. */
   sending: () => void
+  /** Runs after an accepted retry whose button had the focus: the button goes with the error. */
+  retried: () => void
 }
 
 export function useComposer(options: ComposerOptions) {
@@ -68,6 +71,16 @@ export function useComposer(options: ComposerOptions) {
     stopping.value = accepted && stoppable.value // the ending push may have come first
   }
 
+  /** Runs a failed answer again; the server's push clears the error. */
+  async function retryAnswer(id: string) {
+    const retry = options.retry()
+    if (!retry || pending.value) return
+    const origin = document.activeElement
+    const accepted = await run(() => options.connection().call(retry, { id }, undefined))
+    const active = document.activeElement
+    if (accepted && (active === origin || active === null || active === document.body)) options.retried()
+  }
+
   /** The button: Stop while the agent answers, else Send, which a press within switchGuard of the end does not submit. */
   function onAction(event: MouseEvent) {
     if (stoppable.value) {
@@ -82,5 +95,5 @@ export function useComposer(options: ComposerOptions) {
     void submit()
   }
 
-  return { form, field, draft, pending, stopping, failure, stoppable, submit, onAction, onKey }
+  return { form, field, draft, pending, stopping, failure, stoppable, submit, retryAnswer, onAction, onKey }
 }

@@ -46,14 +46,16 @@ Copy: `Markdown` brings `marked` and `dompurify` (D66); the dock needs only its 
 | `conversation` | `LiveTarget<never, ListResponse<Message>>` | required | the thread, e.g. `live.conversation`; read without parameters, shown oldest first |
 | `send` | `MutationTarget<NoParameters, { text, mode }, unknown>` | required | e.g. `calls.sendMessage` |
 | `cancel` | `MutationTarget<NoParameters, undefined, unknown>` | none | stops the answer being written, e.g. `calls.cancelAnswer`; while the agent answers, Stop replaces Send. Without it the composer never shows Stop |
+| `retry` | `MutationTarget<{ id }, undefined, unknown>` | none | runs a failed answer again, e.g. `calls.retryAnswer`, with the message's id; Retry shows on the newest message only, and never without this call |
 | `planOf` | `(message) => DrivePlan \| undefined` | none | the plan attached to an agent message |
 | `mode` | `chat \| guide \| drive` | `chat` | `v-model:mode`; sent with every message; Guide shows only "Show me", Drive only "Do it" |
 | `unattended` | `string[]` | none | passed to `AgentCursor` (D27, D52) |
 | `title` | `string` | `ui.agent` | header and accessible name |
 | `avatar` | `string` | none | the agent's picture; a bot icon without one |
 
-`ChatMessage` (`dock.ts`): `{ id, role: 'user' | 'agent', text, createdAt, streaming? }`; `streaming`
-is true while the agent still writes that message. `Message` is the app's own row type, any type
+`ChatMessage` (`dock.ts`): `{ id, role: 'user' | 'agent', text, createdAt, streaming?,
+error? }`; `streaming` is true while the agent still writes that message, `error` says in words for the
+user why the run failed (`''` is none). `Message` is the app's own row type, any type
 with these fields; `planOf` gets it whole.
 
 ## Slots
@@ -75,7 +77,7 @@ None.
   <RouterView />
   <template v-if="dockOpen" #dock>
     <AgentDock v-model:mode="mode" :conversation="live.conversation" :send="calls.sendMessage"
-      :cancel="calls.cancelAnswer" :plan-of="message => message.plan" :unattended="design.unattended"
+      :cancel="calls.cancelAnswer" :retry="calls.retryAnswer" :plan-of="message => message.plan" :unattended="design.unattended"
       @navigate="router.push($event)" @running="running = $event" @close="dockOpen = false" />
   </template>
 </AppShell>
@@ -83,7 +85,10 @@ None.
 
 The thread is one `useLiveList`; the agent's reply arrives as a push (streamed tokens as further
 pushes, D26), so the dock never inserts its own messages. "Thinking" shows while the newest
-message is the user's. The agent is answering while it is thinking or its newest message has
+message is the user's or an answer that streams and has no text yet (it has no bubble until then).
+A message with an `error` shows it under whatever was written; the server ends `streaming` with it.
+Retry sends the message's id, never the user's text, which would add a second question: the server
+clears `error` and streams into the same message or adds a new one. The agent is answering while it is thinking or its newest message has
 `streaming: true`; with a `cancel` call the composer's button is then Stop (`type="button"`, icon
 `square`, `ui.stop`), which calls `cancel`, and the form, the button and Enter send nothing: the
 draft stays and the composer stays editable. An accepted cancel keeps Stop busy until the answer
@@ -135,7 +140,7 @@ in the `DrivePlan` format of `ui/agent/types.ts` targeting `data-action`, `name`
   changes size (the dock, the window, a draft over several lines) a `ResizeObserver` keeps a
   following reader at the bottom and leaves a reader who scrolled up where they are. A message the
   user sends always scrolls. The log reads only the count, the thinking state and the newest message's
-  text, so an edit further up never moves it.
+  text and error, so an edit further up never moves it.
 - When the answer ends, Stop turns back into Send, which a blank draft disables. Focus on the
   button then, or focus lost after Stop was pressed, moves to the composer's field instead of
   dropping to the page. A press on the button within `switchGuard` (500 ms, `dock.ts`) of the end
