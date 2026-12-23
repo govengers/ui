@@ -25,7 +25,7 @@ copying again; the header line in each copied file says where it came from.
 |------|------|----------|
 | primitive | Icon, Button, CopyButton, Field, Input, Textarea, Select, Combobox, Checkbox, RadioGroup, Switch, Badge, Card, Skeleton, Chart, Sparkline, EmptyState, Avatar, Tabs, Dialog, Sheet, Toast, Menu, Popover, Tooltip, Table, Pagination, Spotlight, AgentCursor; modules `format`, `listbox`, `theme`, `agent`, `changelog` | no |
 | layout | AppShell, Page, PageHeader, ActionBar, Banner | no |
-| block | SearchTable, FacetFilter, RangePicker, ColumnsPicker, DetailDrawer, ConnectionBanner, LiveForm (`useLiveForm`), DetailForm, LoginForm, DevLogin, ImpersonationBanner, ApiKeyManager, FileUpload, Stepper, WorkflowStatus, JobProgress, StatusTile, WhatsNew, UpdateHint, NotificationInbox, FeedbackCapture, AgentDock, Board, Markdown, CommandPalette; module `session` | yes |
+| block | SearchTable, FacetFilter, RangePicker, ColumnsPicker, DetailDrawer, ConnectionBanner, LiveForm (`useLiveForm`), DetailForm, LoginForm, DevLogin, ImpersonationBanner, ApiKeyManager, FileUpload, Stepper, WorkflowStatus, JobProgress, StatusTile, WhatsNew, UpdateHint, NotificationInbox, FeedbackCapture, AgentDock (`AgentMessage`, `AgentSteps`, `AgentApproval`), Board, Markdown, CommandPalette; module `session` | yes |
 | page | ListPage, DetailPage, SettingsPage, LoginPage, Dashboard, Changelog | yes |
 | pattern | building a list page, a form, a settings page, live data, showing a change, figures, login and session, uploads and jobs, the in-app agent | |
 

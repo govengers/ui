@@ -1,9 +1,9 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="Message extends ChatMessage">
 // AgentDock: the agent's panel in the AppShell's dock slot (D25, D26). The thread is a live list
 // read, sending is a call with the mode; an agent message that carries a plan gets "Show me"
 // (guide: Spotlight, the user acts) and "Do it" (drive: AgentCursor acts visibly). Everything the
 // dock renders carries data-agent-ui, so the cursor's "user input stops the plan" skips it.
-import { computed, ref, shallowRef, watch } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ListResponse, LiveTarget, MutationTarget, NoParameters } from '@/api/runtime'
 import { useLiveConnection, useLiveList } from '@/api/vue'
@@ -16,20 +16,34 @@ import Skeleton from '../../Skeleton/Skeleton.vue'
 import Spotlight from '../../Spotlight/Spotlight.vue'
 import Textarea from '../../Textarea/Textarea.vue'
 import type { DrivePlan } from '../../agent/types'
-import { formatAge } from '../../format'
+import AgentMessage from './AgentMessage.vue'
+import { useAnnounce } from './announce'
+import { titles, type AgentApproval } from './approval'
 import { useComposer } from './composer'
-import { guideStops, thinking, thread, type AgentMode, type ChatMessage, type GuideStop } from './dock'
+import { thinking, thread, type AgentMode, type ChatMessage } from './dock'
 import { useFollow } from './follow'
+import { usePlans } from './plans'
+import { runningStep, type AgentStep } from './steps'
 
 const props = withDefaults(defineProps<{
   /** The thread, e.g. `live.conversation`; read whole without parameters, shown oldest first. */
-  conversation: LiveTarget<never, ListResponse<ChatMessage>>
+  conversation: LiveTarget<never, ListResponse<Message>>
   /** The call that sends a message, e.g. `calls.sendMessage`; body `{ text, mode }`. */
   send: MutationTarget<NoParameters, { text: string; mode: AgentMode }, unknown>
   /** The call that stops the answer being written, e.g. `calls.cancelAnswer`; Stop replaces Send while the agent answers. */
   cancel?: MutationTarget<NoParameters, undefined, unknown> | undefined
+  /** The call that runs a failed answer again, e.g. `calls.retryAnswer`, with the message's id; Retry shows on the newest message only. */
+  retry?: MutationTarget<{ id: string }, undefined, unknown> | undefined
   /** The plan attached to an agent message, if any. */
-  planOf?: ((message: ChatMessage) => DrivePlan | undefined) | undefined
+  planOf?: ((message: Message) => DrivePlan | undefined) | undefined
+  /** What the agent did or is doing for an agent message, as sentences for the user (D110). */
+  stepsOf?: ((message: Message) => AgentStep[] | undefined) | undefined
+  /** The writes an agent message waits for or waited for (D111). */
+  approvalOf?: ((message: Message) => AgentApproval | undefined) | undefined
+  /** The call that answers an approval, e.g. `calls.decideWrites`, with the message's id; one answer covers all writes of the message. */
+  decide?: MutationTarget<{ id: string }, { confirm: boolean }, unknown> | undefined
+  /** Questions a new user can start with, translated by the page; the first three show while the thread is empty. */
+  suggestions?: string[] | undefined
   /** Mutating actions drive mode may submit without a pause, from DESIGN.md (D27). */
   unattended?: string[] | undefined
   /** Default ui.agent. */
@@ -41,75 +55,50 @@ const props = withDefaults(defineProps<{
 const mode = defineModel<AgentMode>('mode', { default: 'chat' })
 const emit = defineEmits<{ navigate: [path: string]; close: []; running: [running: boolean] }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const list = useLiveList(props.conversation)
 const connection = useLiveConnection()
 const messages = computed(() => thread(list.items.value))
-const plans = computed(() => new Map(messages.value.map(message => [message.id, props.planOf?.(message)])))
+const rows = computed(() => messages.value.map(message => ({ message, plan: props.planOf?.(message), steps: props.stepsOf?.(message), approval: props.approvalOf?.(message) })))
+const approval = computed(() => rows.value.filter(row => row.approval).at(-1)?.approval)
+/** What the newest approval has to say: what it waits for, or why the approved write failed. */
+const request = computed(() => (approval.value?.status === 'pending' ? t('ui.approvalNeeded', { writes: titles(approval.value) }) : approval.value?.error || undefined))
+const newestSteps = computed(() => rows.value.at(-1)?.steps)
+/** What the agent does right now; it stands in for Thinking, so only one status shows. */
+const activity = computed(() => runningStep(newestSteps.value)?.label)
 const heading = computed(() => props.title ?? t('ui.agent'))
 const modes = computed(() => [['chat', t('ui.chat')], ['guide', t('ui.guide')], ['drive', t('ui.drive')]] as const)
 
 // The log follows new text only while the reader is at its bottom; else Jump to latest shows (D98).
-const { log, unseen, onScroll, toBottom, jump } = useFollow(() => messages.value)
+const { log, unseen, onScroll, toBottom, jump } = useFollow(() => messages.value, () => [newestSteps.value?.map(step => step.status), approval.value?.status, approval.value?.error].join())
+
+/** The thread is read: neither loading nor refused. */
+const settled = computed(() => !list.loading.value && !list.error.value)
+const said = useAnnounce({ messages: () => messages.value, activity: () => activity.value, request: () => request.value, settled: () => settled.value, log: () => log.value })
 
 // Composer: one call at a time; with a cancel call Stop replaces Send while the agent answers (D98).
-const { form, field, draft, pending, stopping, failure, stoppable, submit, onAction, onKey } = useComposer({
+const { form, field, draft, pending, stopping, failure, stoppable, asked, submit, suggest, retryAnswer, onAction, onKey } = useComposer({
   messages: () => messages.value,
   connection: () => connection.value,
   send: () => props.send,
   cancel: () => props.cancel,
+  retry: () => props.retry,
   mode: () => mode.value,
   sending: toBottom,
+  retried: jump,
 })
 
-// Guide: the user walks the plan's stops with Next and Back; the dock navigates between pages.
-const guide = shallowRef<{ stops: GuideStop[]; index: number } | null>(null)
-const stop = computed(() => guide.value?.stops[guide.value.index])
-let guidePath: string | undefined
+// Guide and drive, one plan at a time. The shell collapses the dock while one runs (AppShell
+// dockCollapsed), so the plan reaches the page.
+const { guide, stop, showMe, move, driving, cursor, progress, doIt, step, ended, takeOver } = usePlans({
+  navigate: path => emit('navigate', path),
+  running: running => emit('running', running),
+})
 
-function showMe(plan: DrivePlan) {
-  driving.value = null
-  guidePath = undefined
-  guide.value = { stops: guideStops(plan), index: 0 }
-  visit()
+function planFailed() {
+  ended('failed')
+  failure.value = t('ui.planFailed')
 }
-
-function move(by: number) {
-  if (!guide.value) return
-  const index = guide.value.index + by
-  guide.value = index < guide.value.stops.length ? { ...guide.value, index: Math.max(0, index) } : null
-  visit()
-}
-
-function visit() {
-  const path = stop.value?.path
-  if (path === undefined || path === guidePath) return
-  guidePath = path
-  emit('navigate', path)
-}
-
-// Drive: AgentCursor runs the plan; any end clears it.
-const driving = shallowRef<DrivePlan | null>(null)
-const cursor = ref<InstanceType<typeof AgentCursor> | null>(null)
-
-function doIt(plan: DrivePlan) {
-  guide.value = null
-  failure.value = ''
-  driving.value = plan
-}
-
-function ended(message?: string) {
-  driving.value = null
-  if (message !== undefined) failure.value = t('ui.planFailed')
-}
-
-function takeOver() {
-  if (driving.value) cursor.value?.stop()
-  guide.value = null
-}
-
-// The shell collapses the dock while a plan runs (AppShell dockCollapsed), so the plan reaches the page.
-watch(() => guide.value !== null || driving.value !== null, running => emit('running', running))
 </script>
 
 <template>
@@ -127,25 +116,22 @@ watch(() => guide.value !== null || driving.value !== null, running => emit('run
       <Button v-for="[value, label] in modes" :key="value" size="sm" variant="ghost" class="ui-agent-dock__mode" :aria-pressed="mode === value" @click="mode = value">{{ label }}</Button>
     </div>
     <div class="ui-agent-dock__thread">
-      <div ref="log" class="ui-agent-dock__log" role="log" tabindex="0" :aria-label="t('ui.conversation')" :aria-busy="list.loading.value" @scroll="onScroll">
+      <div ref="log" class="ui-agent-dock__log" role="log" aria-live="off" tabindex="0" :aria-label="t('ui.conversation')" :aria-busy="list.loading.value" @scroll="onScroll">
         <Banner v-if="list.error.value" variant="danger">
           {{ list.error.value.message }}
           <template #action><Button size="sm" @click="list.retry()">{{ t('ui.retry') }}</Button></template>
         </Banner>
         <Skeleton v-else-if="list.loading.value" :lines="4" />
-        <div v-for="message in messages" :key="message.id" class="ui-agent-dock__message" :data-variant="message.role">
-          <p class="ui-agent-dock__text">{{ message.text }}</p>
-          <time class="ui-agent-dock__time" :datetime="message.createdAt">{{ formatAge(message.createdAt, locale) }}</time>
-          <div v-if="plans.get(message.id)" class="ui-agent-dock__plan">
-            <Button v-if="mode !== 'drive'" size="sm" @click="showMe(plans.get(message.id)!)">
-              <template #icon><Icon name="sparkles" /></template>{{ t('ui.showMe') }}
-            </Button>
-            <Button v-if="mode !== 'guide'" size="sm" @click="doIt(plans.get(message.id)!)">
-              <template #icon><Icon name="play" /></template>{{ t('ui.doIt') }}
-            </Button>
-          </div>
+        <div v-if="settled && rows.length === 0" class="ui-agent-dock__empty">
+          <p class="ui-agent-dock__hint">{{ t('ui.agentEmpty') }}</p>
+          <Button v-for="text in suggestions?.slice(0, 3)" :key="text" size="sm" class="ui-agent-dock__suggestion" :loading="asked === text" :disabled="asked !== undefined" @click="suggest(text)">{{ text }}</Button>
         </div>
-        <p v-if="thinking(messages)" class="ui-agent-dock__thinking" role="status">
+        <AgentMessage
+          v-for="({ message, plan, steps, approval: writes }, index) in rows" :key="message.id" :message="message" :plan="plan" :progress="progress?.id === message.id ? progress : undefined" :steps="steps" :approval="writes" :decide="decide" :mode="mode"
+          :retry="index === rows.length - 1 ? retry?.name : undefined" :busy="pending"
+          @show-me="showMe" @do-it="failure = ''; doIt(message.id, $event)" @navigate="emit('navigate', $event)" @retry="retryAnswer(message.id)"
+        />
+        <p v-if="thinking(messages) && !activity" class="ui-agent-dock__thinking">
           <span class="ui-agent-dock__dots" aria-hidden="true"><span /><span /><span /></span>{{ t('ui.thinking') }}
         </p>
       </div>
@@ -153,6 +139,8 @@ watch(() => guide.value !== null || driving.value !== null, running => emit('run
         <template #icon><Icon name="arrow-down" /></template>{{ t('ui.jumpToLatest') }}
       </Button>
     </div>
+    <!-- The log is silent; this says Thinking and each finished answer once (announce.ts). -->
+    <p class="ui-visually-hidden" aria-live="polite">{{ said }}</p>
     <p v-if="failure" class="ui-agent-dock__failure" role="alert">{{ failure }}</p>
     <form ref="form" class="ui-agent-dock__composer" @submit.prevent="submit">
       <Textarea ref="field" v-model="draft" name="message" :rows="1" :placeholder="t('ui.askAgent')" :aria-label="t('ui.askAgent')" @keydown="onKey" />
@@ -176,7 +164,7 @@ watch(() => guide.value !== null || driving.value !== null, running => emit('run
       @back="move(-1)"
       @close="guide = null"
     />
-    <AgentCursor ref="cursor" :plan="driving" :unattended="unattended" @navigate="emit('navigate', $event)" @done="ended()" @stopped="ended()" @error="ended" />
+    <AgentCursor ref="cursor" :plan="driving" :unattended="unattended" @navigate="emit('navigate', $event)" @step="step" @done="ended('done')" @stopped="ended('stopped')" @error="planFailed" />
   </section>
 </template>
 
@@ -194,12 +182,11 @@ watch(() => guide.value !== null || driving.value !== null, running => emit('run
 .ui-agent-dock__thread { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .ui-agent-dock__log { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--ui-space-3); padding: var(--ui-space-4); }
 .ui-agent-dock__log:focus-visible { outline-offset: calc(var(--ui-border-width) * -2); }
-.ui-agent-dock__message { display: flex; flex-direction: column; gap: var(--ui-space-1); max-width: 85%; }
-.ui-agent-dock__message[data-variant="user"] { align-self: flex-end; align-items: flex-end; }
-.ui-agent-dock__text { padding: var(--ui-space-2) var(--ui-space-3); border-radius: var(--ui-radius-card); background: var(--ui-surface-2); font-size: var(--ui-text-sm); white-space: pre-wrap; overflow-wrap: anywhere; }
-.ui-agent-dock__message[data-variant="user"] .ui-agent-dock__text { background: var(--ui-accent-soft); color: var(--ui-on-accent-soft); }
-.ui-agent-dock__time { font-size: var(--ui-text-xs); color: var(--ui-muted); }
-.ui-agent-dock__plan { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
+
+.ui-agent-dock__empty { display: flex; flex-direction: column; gap: var(--ui-space-2); }
+.ui-agent-dock__hint { font-size: var(--ui-text-sm); color: var(--ui-muted); }
+/* A question may be longer than the dock is wide: it wraps, unlike a Button's label. */
+.ui-agent-dock__empty .ui-agent-dock__suggestion.ui-button { justify-content: flex-start; padding: var(--ui-space-2) var(--ui-space-3); font-size: var(--ui-text-sm); line-height: var(--ui-leading-tight); text-align: start; white-space: normal; }
 
 .ui-agent-dock__thinking { display: flex; align-items: center; gap: var(--ui-space-2); font-size: var(--ui-text-sm); color: var(--ui-muted); }
 .ui-agent-dock__dots { display: inline-flex; gap: var(--ui-space-1); }

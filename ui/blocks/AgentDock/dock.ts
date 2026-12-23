@@ -12,6 +12,8 @@ export interface ChatMessage {
   createdAt: string
   /** True while the agent still writes this message (its text grows with each push). */
   streaming?: boolean | undefined
+  /** Why the run failed, in words for the user; `''` counts as none. */
+  error?: string | undefined
 }
 
 /** The thread oldest first, whatever order the read answers in. */
@@ -19,14 +21,41 @@ export function thread<Message extends ChatMessage>(messages: readonly Message[]
   return [...messages].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))
 }
 
-/** The agent owes an answer while the newest message is the user's. */
+/** Text the user can see; a run that has started and not written yet has none. */
+export function written(message: ChatMessage): boolean {
+  return message.text.trim() !== ''
+}
+
+export function failed(message: ChatMessage): boolean {
+  return message.error !== undefined && message.error !== ''
+}
+
+/** The agent owes an answer while the newest message is the user's or an answer without a word yet, unless the run failed. */
 export function thinking(messages: readonly ChatMessage[]): boolean {
-  return messages.at(-1)?.role === 'user'
+  const newest = messages.at(-1)
+  if (newest === undefined || failed(newest)) return false
+  return newest.role === 'user' || (newest.streaming === true && !written(newest))
+}
+
+/** The message is still being written; a failed one is over, whatever `streaming` says. */
+function streams(message: ChatMessage | undefined): boolean {
+  return message?.streaming === true && !failed(message)
 }
 
 /** The agent is answering: it owes one (thinking) or its newest message still streams. */
 export function answering(messages: readonly ChatMessage[]): boolean {
-  return thinking(messages) || messages.at(-1)?.streaming === true
+  return thinking(messages) || streams(messages.at(-1))
+}
+
+/**
+ * The answer to say once: the newest agent message, when it is over (no longer streams, or failed)
+ * and was not yet over, or not there, before.
+ */
+export function announce(before: readonly ChatMessage[], now: readonly ChatMessage[]): ChatMessage | undefined {
+  const newest = now.filter(message => message.role === 'agent').at(-1)
+  if (newest === undefined || streams(newest)) return undefined
+  const was = before.find(message => message.id === newest.id)
+  return was === undefined || streams(was) || (was.error ?? '') !== (newest.error ?? '') ? newest : undefined
 }
 
 /** The reader is at the bottom of the log: at most `slack` (about one line) above it, so new text may follow. */

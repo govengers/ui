@@ -18,6 +18,26 @@ describe('fake agent', () => {
     expect(replyTo('hello').plan).toBeUndefined()
   })
 
+  test('works through its steps in one streaming message; a stop leaves nothing running', async () => {
+    const { store } = createFakeEngine({ latency: 0 })
+    const ask = (id: string) => store.insert('conversation', { id, role: 'user', text: 'Who is on hold?', createdAt: new Date().toISOString() })
+    const newest = () => store.tables.conversation.at(-1)
+    let stop = startFakeAgent(store, { delay: 1, interval: 1 })
+    ask('u1')
+    await new Promise(resolve => setTimeout(resolve, 40))
+    expect(newest()).toMatchObject({ role: 'agent', streaming: false })
+    expect(newest()?.steps?.map(step => step.status)).toEqual(['done', 'failed', 'done'])
+    expect(stop()).toBe(false)
+
+    stop = startFakeAgent(store, { delay: 15, interval: 1 })
+    ask('u2')
+    while (newest()?.role === 'user') await new Promise(resolve => setTimeout(resolve, 1))
+    expect(newest()).toMatchObject({ text: '', streaming: true })
+    expect(stop()).toBe(true)
+    expect(newest()).toMatchObject({ text: 'Stopped.', streaming: false })
+    expect(newest()?.steps?.at(-1)?.status).toBe('declined')
+  })
+
   test('answers new user messages only, with the plan by message id', async () => {
     const { store } = createFakeEngine({ latency: 0 })
     seedExchange(store)

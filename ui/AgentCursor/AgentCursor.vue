@@ -36,6 +36,16 @@ let stoppedAt = 0
 
 const effects: DriveEffects<HTMLElement> = {
   query: resolveTarget,
+  inspect(element) {
+    // A click on a label is a click on its control.
+    const control = element.closest<HTMLElement>('a, button, input, select, textarea') ?? element.closest('label')?.control ?? element
+    const submit = (control instanceof HTMLButtonElement && control.type === 'submit') || (control instanceof HTMLInputElement && ['submit', 'image'].includes(control.type))
+    return {
+      action: control.closest('[data-action]')?.getAttribute('data-action') ?? undefined,
+      submits: submit && control.form !== null,
+      own: control.closest('[data-agent-ui]') !== null,
+    }
+  },
   sleep: ms => new Promise(resolve => setTimeout(resolve, ms)),
   point(element, step) {
     element.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })

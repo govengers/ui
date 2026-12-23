@@ -758,6 +758,59 @@ switchable style presets.
   in the page bodies: the cumulative layout shift of the editor went from 0.32 to 0. A title that
   wraps on a phone still moves the header; its length is unknown before the data (D97).
 
+- **D108 The pause is decided by the element that gets the click.** The cursor reads the control it
+  is about to click, not the form of the plan's target: inside a `data-action` D52's rule applies to
+  that action's name; a control without one that submits a form pauses, and `unattended` cannot lift
+  that, since there is no name to list; any other click runs. Before, only a `{ action }` target was
+  checked, so `{ selector: '[data-action=deleteCustomer]' }` clicked without a pause and D27's
+  promise hung on how a model, which may have read hostile content, named its target. A `click` or
+  `fill` on anything inside `data-agent-ui` fails the plan: a plan can neither send in the user's
+  name nor press Go or an approval; it may still point there. Not covered: a mutating control with
+  no `data-action` that is no submit, which nothing on the page tells apart. Amends D52.
+
+- **D109 The dock shows markdown, says why a run failed, and speaks once.** Agent text renders through
+  `MarkdownView` (D66, D70), so every copy of the dock brings `marked` and `dompurify`; a user's text
+  stays as typed. A plain press on a same-origin link emits `navigate`, so an answer cites a record as
+  an ordinary link to its page; presses with a modifier, foreign, `download` and `/api/` links stay the
+  browser's. A link in a bubble keeps the bubble's ink and its underline: the accent misses 4.5:1
+  there (TODO.md, 4.05:1 in neutral dark). An answer that streams without a word yet shows the
+  Thinking line and no bubble. A message with an `error` shows it under what was written and, with a
+  `retry` call, a Retry on the newest message that sends the message's id; it never sends the
+  question again, which would add a second user turn. The log is `aria-live="off"`, one hidden polite
+  region says Thinking and then the finished answer as rendered text, once; the history is never
+  said. Before, the log was a live region whose text grew with every push. Whether VoiceOver and NVDA
+  read it as meant is not verified. Amends D25, D98.
+
+- **D110 The agent's work and a plan's steps read as one list of sentences.** `stepsOf` gives the dock
+  the steps of a message, each a sentence with a status (waiting, running, done, failed, declined) and
+  a short detail; the server writes them, never tool names or arguments. It is an accessor like
+  `planOf`, not a field of `ChatMessage`: an app's message type may have its own `steps`. They stand
+  in a closed `<details>` above the answer whose line names the running step, in place of Thinking, so
+  one status shows; it opens by itself when a step fails, unless the user pressed it. A plan shows its
+  goal and its spoken steps the same way before "Do it", which until now took the pointer without a
+  word about what would happen, and the cursor's progress marks them. The announcer (D109) says each
+  new running step. No timers and no argument panels. Amends D25, D109.
+
+- **D111 A write the agent waits for is approved in the thread, by its exact values.** `approvalOf` gives
+  the dock the writes of a message (an imperative title, label and value pairs, `danger`), and one
+  `decide` call with the message's id and `{ confirm }` answers all of them. The card shows every value,
+  wrapped and never as JSON; nothing is folded away while it waits. No optimistic change: the push moves
+  the status, and until then the pressed button stays busy. It takes no focus when it appears, has no
+  keyboard shortcut, no countdown and no "always allow"; after a press the focus goes to the line that
+  says the decision. Approve carries the call's name as `data-action`, Decline none, so the name points
+  at one control, and a drive plan can press neither (D108). The server stores the calls, ends the run
+  and runs the stored values once on approval. Whether a project's agent waits for approval is the
+  project's decision; the pattern recommends it, with the unattended list of `DESIGN.md` (D27) as the
+  exception. Before, drive mode paused on every mutating button while the same write asked for in chat
+  had nowhere to ask. Amends D26.
+
+- **D112 An empty thread says what the agent is for.** A dock whose thread is read and empty shows one
+  line (`ui.agentEmpty`: ask, or let me show you where things are) and up to three `suggestions` of the
+  page as wrapping secondary Buttons; it was blank, and nothing said that the agent can point at
+  controls. A press sends the question at once in the current mode, so a suggestion is never a wish that
+  changes data; the draft stays and the focus goes to the composer, since the button goes with the
+  empty thread. While the thread loads or could not be read none of it shows. No heading, no icons.
+
 - **D113 A list driven from a text field shares one module, and its listbox owns options only.**
   `ui/listbox.ts` holds the keys (`moveActive`, which skips disabled options), the match of typed
   text (`fold`, `matchOptions`: every typed word, no accents, no fuzzy match) and the marked words

@@ -222,6 +222,11 @@ export interface SendMessage {
   mode?: AgentMode
 }
 
+/** The user's answer to the writes an agent message waits for: only the answer, never the values (D111). */
+export interface DecideWrites {
+  confirm: boolean
+}
+
 export interface CreateTask {
   id?: string
   title: string
@@ -264,6 +269,7 @@ export const calls = {
   createApiKey: runtime.mutation<runtime.NoParameters, CreateApiKey, CreatedApiKey>({ name: 'createApiKey', method: 'POST', path: '/api-keys', pathParameters: [], body: true, content: true }),
   revokeApiKey: runtime.mutation<ItemParameters, undefined, void>({ name: 'revokeApiKey', method: 'DELETE', path: '/api-keys/{id}', pathParameters: ['id'], body: false, content: false, effect: { kind: 'removes', target: 'apiKeys' } }),
   sendMessage: runtime.mutation<runtime.NoParameters, SendMessage, Message>({ name: 'sendMessage', method: 'POST', path: '/conversation', pathParameters: [], body: true, content: true, effect: { kind: 'upserts', target: 'conversation' }, clientID: 7 }),
+  decideWrites: runtime.mutation<ItemParameters, DecideWrites, void>({ name: 'decideWrites', method: 'POST', path: '/conversation/{id}/decision', pathParameters: ['id'], body: true, content: false }),
   createTask: runtime.mutation<runtime.NoParameters, CreateTask, Task>({ name: 'createTask', method: 'POST', path: '/tasks', pathParameters: [], body: true, content: true, effect: { kind: 'upserts', target: 'tasks' }, clientID: 7 }),
   moveTask: runtime.mutation<ItemParameters, MoveTask, Task>({ name: 'moveTask', method: 'PATCH', path: '/tasks/{id}/move', pathParameters: ['id'], body: true, content: true, effect: { kind: 'upserts', target: 'tasks' } }),
   markNotificationRead: runtime.mutation<ItemParameters, undefined, Notification>({ name: 'markNotificationRead', method: 'POST', path: '/notifications/{id}/read', pathParameters: ['id'], body: false, content: true, effect: { kind: 'upserts', target: 'notifications' } }),

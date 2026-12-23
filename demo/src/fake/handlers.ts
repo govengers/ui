@@ -5,6 +5,7 @@
 
 import { format, startOfDay, subDays } from 'date-fns'
 import { uuidv7 } from '../api/runtime'
+import { storedWrites } from './agent'
 import { uploads } from './api'
 import { currencyOf, fields, type ApiKey, type Customer, type CustomerFacets, type FileItem, type Job, type ListTable, type Order, type OrdersDay, type OrderStatus, type Settings, type Tables, type Task, type User } from './data'
 import type { FakeStore } from './engine'
@@ -196,6 +197,26 @@ export function createHandlers(context: HandlerContext): Handlers {
       const id = typeof input['id'] === 'string' ? input['id'] : uuidv7()
       if (tables.conversation.some((message) => message.id === id)) throw new Refusal('conflict')
       return { status: 201, payload: insert('conversation', { id, role: 'user', text: String(input['text']), createdAt: now() }) }
+    },
+    // Runs the stored calls, once: a second answer finds the message decided (D111).
+    decideWrites: ({ id = '' }, body) => {
+      const input = objectBody(body)
+      validate(input, { confirm: flag }, ['confirm'])
+      const approval = tables.conversation.find((message) => message.id === id)?.approval
+      if (approval === undefined) throw new Refusal('not_found')
+      if (approval.status !== 'pending') throw new Refusal('conflict')
+      const writes = storedWrites.get(id) ?? []
+      storedWrites.delete(id)
+      let error: string | undefined
+      if (input['confirm'] === true) {
+        try {
+          for (const write of writes) mutations[write.call]?.(write.parameters, write.body)
+        } catch (refusal) {
+          error = refusal instanceof Error ? refusal.message : String(refusal)
+        }
+      }
+      update('conversation', id, { approval: { ...approval, status: input['confirm'] === true ? 'approved' : 'declined', by: actingUser.name, decidedAt: now(), error } })
+      return { status: 204 }
     },
   }
 
