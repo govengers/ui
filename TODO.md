@@ -52,7 +52,6 @@ Defects and ideas seen on the way, one line each with a date. Fixed items are re
 - 18.11.2026 Input: Vue mirrors the value into the `value` attribute, so ApiKeyCreate's secret sits in `input[name="secret"]`'s attribute while it is shown (on the base too).
 - 18.11.2026 starter `main.ts`: a hash on the first load is never reached (the app mounts after the first navigation); a hash target in rows that arrive after an in-app navigation is not reached either.
 - 18.11.2026 starter `router.ts`: a reload lands where the history entry was when it was last left (vue-router 5.4.0), not where the reader is (4.5.1).
-- 18.11.2026 review-ui workbook: the stage list in `workbooks/review-ui/CONTEXT.md` names the items of `03-contract-and-laws` without its Words item.
 - 18.11.2026 Board: a refused move is said only in the visually hidden live region (`ui.moveFailed`); a sighted user sees the card jump back without a word, and neither the card nor the demo shows `move-error`.
 - 18.11.2026 FacetFilter: the chip's full text is a native `title`, which a browser shows on mouse hover only.
 - 18.11.2026 contrast: neutral dark `--ui-danger` text on the hover ground `--ui-surface-2` measures 3.96:1 and `--ui-accent` 4.05:1 (a danger Menu item, a link in a hovered row); colour and ground are set in different rules, so the declared-pair scan cannot see it.

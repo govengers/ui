@@ -1,13 +1,15 @@
 # Stage 04: verdict
 
 ## Input
-The findings table from stages 02 and 03.
+The findings table from stages 02 and 03; the `rendered:` line of stage 01.
 
 ## Process
 1. Order: BLOCKER, MAJOR, MINOR; inside a severity by file.
 2. Verdict: APPROVE when there is no BLOCKER and no MAJOR; else REJECT with the counts.
-3. Three lines at most of summary, no praise, no restatement of findings.
-4. On a GitHub or GitLab PR: post the table and the verdict as one comment; inline comments on
+3. Three lines at most of summary, no praise, no restatement of findings. Pages nobody opened:
+   repeat `rendered: no (<reason>)`, so an APPROVE does not read as if someone had looked.
+4. Nothing found: say so in one line. Never invent or inflate a finding to have one.
+5. On a GitHub or GitLab PR: post the table and the verdict as one comment; inline comments on
    the affected lines when the review was asked as a PR review. Posting needs the human's yes
    unless the task said so.
 

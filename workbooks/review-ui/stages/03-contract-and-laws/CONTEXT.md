@@ -1,7 +1,7 @@
 # Stage 03: contract and laws
 
 ## Input
-The scope block; the recipe cards; a sibling page; the laws the recipe cards name.
+The scope block with its first look; the recipe cards; a sibling page; the laws the recipe cards name.
 
 ## Process
 1. Contract: every page follows its recipe or has an exception in `DESIGN.md`; neither is a
@@ -12,7 +12,8 @@ The scope block; the recipe cards; a sibling page; the laws the recipe cards nam
    a piece that duplicates one in `<source>/INDEX.md` is MAJOR with the piece named.
 3. Accessibility floor (D9): every control has a name; focus visible; 44 px targets on touch;
    dialogs native or trapped with Escape; tables captioned; colour never the only signal;
-   reduced motion respected. Missing: MAJOR.
+   reduced motion respected. A `role="listbox"` holds only options and groups; loading, empty and
+   error text stand beside it. Missing: MAJOR.
 4. Livewire gotchas at every `useLive`/`useLiveList` site: `!error && loading`; branch on
    `error.code`; one failure and one retry per screen; no local upsert after own writes; cursor
    histories tiled with live pages; identity change ends the pair first. Each miss MAJOR.
@@ -25,8 +26,12 @@ The scope block; the recipe cards; a sibling page; the laws the recipe cards nam
    "Error" alone is a miss (WCAG 2.2 SC 3.3.1 and 3.3.3; NN/g, "Error-Message Guidelines"). An
    empty state says which case it is (nothing yet, nothing matches the filter) and offers its
    action (NN/g, "Designing Empty States in Complex Applications: 3 Guidelines"). MINOR.
-7. i18n: user strings only in `messages.ts` or `ui.*`; both locales present. MINOR.
-8. Laws: for each law the recipe card names, ask its "Review questions" of the page; a clear
+7. Seen on the page (rendered in stage 01), MINOR unless it hides information or an action, then
+   MAJOR: one fact shown three times in a card or a row; a heading closer to the text above it than
+   to its own; a change without what it is compared to, or figures of one kind with different
+   precision; hovered, selected and focused rows that look alike in either theme.
+8. i18n: user strings only in `messages.ts` or `ui.*`; both locales present. MINOR.
+9. Laws: for each law the recipe card names, ask its "Review questions" of the page; a clear
    miss (a 32 px primary target on a phone page, nine equal actions in a header, no feedback
    within 400 ms on a save) is MAJOR, a judgement call MINOR, citing the law file.
 
