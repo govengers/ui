@@ -40,6 +40,7 @@ async function press(confirm: boolean) {
   try {
     await connection.value.call(props.decide, { id: props.id }, { confirm })
   } catch (error) {
+    if (props.approval.status !== 'pending') return // the decision came first; it says more than a late refusal
     answer.value = undefined
     failure.value = error instanceof Error ? error.message : String(error)
   }

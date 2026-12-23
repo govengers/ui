@@ -110,6 +110,17 @@ test('a refused call says why and leaves the approval pending', async () => {
   expect(view.root.querySelector('[role="alert"]')).toBeNull()
 })
 
+test('a refusal that comes after the decision says nothing', async () => {
+  const { view, approval, refuse } = await mountCard()
+  button(view, 'Approve').click()
+  approval.value = { ...pending, status: 'approved' }
+  await settle()
+  refuse(new Error('No answer from the server.'))
+  await settle()
+  expect(decided(view)?.textContent?.trim()).toBe('Approved')
+  expect(view.root.querySelector('[role="alert"]')).toBeNull()
+})
+
 test('in the dock: the request is said once, the stored write runs on approval and only once', async () => {
   const view = mount(AgentDock as Component, () => ({ conversation: live.conversation, send: calls.sendMessage, approvalOf: (message: Message) => message.approval, decide: calls.decideWrites }))
   await settle()
