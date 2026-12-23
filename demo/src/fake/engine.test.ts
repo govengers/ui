@@ -212,7 +212,7 @@ describe('fake engine', () => {
     const watched = collector<OrdersDay[]>()
     pair.connection.subscribe(live.ordersPerDay, {}, watched.listener)
     await eventually('the days arrived', () => watched.states.length === 1)
-    engine.store.update('orders', 'open', { status: 'paid', total: 40 })
+    engine.store.update('orders', 'open', { status: 'shipped', total: 40 })
     await eventually('the days were replaced', () => watched.states.length === 2)
     expect(watched.states[1]?.data.at(-1)).toMatchObject({ orders: 2, revenue: 40 })
     pair.end()
