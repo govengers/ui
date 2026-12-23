@@ -58,6 +58,8 @@ export const pairs: Pair[] = [
   { fg: '--ui-focus', bg: '--ui-bg', min: 3 },
   { fg: '--ui-focus', bg: '--ui-surface', min: 3 },
   { fg: '--ui-focus', bg: '--ui-surface-2', min: 3 },
+  // Chart marks (D115). The status tones reach 3:1 on --ui-surface only, so a chart sits on a Card.
+  ...[1, 2, 3, 4, 5, 6].flatMap(slot => ['--ui-surface', '--ui-bg'].map(bg => ({ fg: `--ui-chart-${slot}`, bg, min: 3 }))),
 ]
 
 /** Pairs a component paints that are not measured, and why. */

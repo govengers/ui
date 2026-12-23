@@ -144,6 +144,14 @@ export interface CustomerFacets {
   tags: DistinctValue[]
 }
 
+/** One calendar day of orders (`ordersPerDay`): how many were placed, and what the paid and shipped ones in EUR add up to. */
+export interface OrdersDay {
+  /** "yyyy-MM-dd" in the server's time zone. */
+  day: string
+  orders: number
+  revenue: number
+}
+
 /** Every table of the fake database; settings is a table of one row so the store edits it like any other. */
 export interface Tables {
   customers: Customer[]
@@ -252,8 +260,8 @@ export function createRandom(seed: number): () => number {
   }
 }
 
-/** The instant the seeded data is "now"; every seeded date lies before it. */
-const seededNow = Date.parse('2026-11-02T09:00:00Z')
+/** The instant the seeded data is "now": the page load, so "the last 30 days" always holds rows; every seeded date but an expiry lies before it. */
+const seededNow = Date.now()
 const day = 86_400_000
 
 const people: [string, UserRole][] = [

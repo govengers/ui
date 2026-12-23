@@ -5,11 +5,11 @@ Find by intent (Ctrl-F a word you would say), open the card, then the code next 
 
 | Tier | Count |
 |------|-------|
-| primitive | 30 |
+| primitive | 32 |
 | layout | 5 |
 | block | 26 |
 | page | 6 |
-| pattern | 8 |
+| pattern | 9 |
 
 ## Primitives: props and emits only, no livewire
 
@@ -22,6 +22,7 @@ Find by intent (Ctrl-F a word you would say), open the card, then the code next 
 | [Button](ui/Button/Button.md) | button, action, submit, primary action, icon button, link button, loading button, busy button | Icon, Tooltip | no | aesthetic-usability-effect, cognitive-load, doherty-threshold, fittss-law, hicks-law, law-of-similarity, occams-razor, von-restorff-effect | ready | The one button. Four variants, three sizes, a loading state that keeps the focus, and it becomes a router link or an anchor when given `to` or `href`. An icon-only button shows its `label` as a tooltip on hover and keyboard focus. |
 | [Card](ui/Card/Card.md) | card, panel, surface, box, section container, link card, tile |  | no | aesthetic-usability-effect, chunking, law-of-common-region, law-of-pragnanz | ready | One surface: an optional header with a title and actions, a body, an optional footer. `flush` lets a Table fill the body edge to edge; `to` turns the whole card into a router link. |
 | [changelog](ui/changelog.md) | changelog, release notes, version history, parse changelog, whats new decision, show release notes once |  | no | paradox-of-the-active-user, peak-end-rule | ready | The parser for a project's `changelog/<major>.<minor>.md` files and the pure decision "show what's new?" (D62): `parseChangelog`, `parseChangelogs`, `mergedGroups`, `decideWhatsNew`, `versionLine`, `plainVersion`, `compareVersions`. A module without Vue; `WhatsNew` and the `Changelog` recipe render what it returns. A single file, `ui/changelog.ts`; `ui-copy` copies the file. |
+| [Chart](ui/Chart/Chart.md) | chart, line chart, bar chart, stacked bars, graph, time series, trend over time, counts per day, diagram | Skeleton | no | law-of-similarity, chunking, jakobs-law | ready | Lines, or stacked bars, over ordered categories, usually days (D116). The plot is one tab stop: arrow keys, the mouse or a finger read a category, and a tip shows its values. The same numbers stand below in a table. The scale starts at 0. Which figure takes which piece: `patterns/showing-figures.md`. |
 | [Checkbox](ui/Checkbox/Checkbox.md) | checkbox, accept terms, opt in, multi select, checkbox group, select all, indeterminate | Icon, Field | no | fittss-law, law-of-proximity, mental-model | ready | The native checkbox, drawn with CSS, with its own label and an optional muted description. Binds a boolean, or toggles `value` in an array like Vue's `v-model` on native checkboxes. The whole row is the click target, a control's height (`--ui-control-h`), 44 px on coarse pointers (D49). |
 | [CopyButton](ui/CopyButton/CopyButton.md) | copy button, copy to clipboard, copy link, copy id, copy value, clipboard, share link | Button, Icon | no | doherty-threshold | ready | Copies one value and says what became of it where the user is looking: a check and "Copied" for two seconds, or an alert and "Copy failed" until the next press (D123). The width never changes, a screen reader hears the same words, and no toast is needed. |
 | [Dialog](ui/Dialog/Dialog.md) | dialog, modal, confirm, confirmation, delete confirm, popup, alert dialog, form dialog | Button, Icon | no | fittss-law, flow, jakobs-law, law-of-common-region, occams-razor, serial-position-effect | ready | A modal dialog on the native `<dialog>` with `showModal()`: the platform traps focus, closes on Escape and returns focus to the opener. Title, optional description, a body and a right-aligned actions footer; on phones it sits at the bottom, full width, and the footer stays visible. It fades in and out like `Sheet` (D94), out faster than in (D120): the panel fades and rises a little, the backdrop fades; an `inline` dialog does not move. |
@@ -37,6 +38,7 @@ Find by intent (Ctrl-F a word you would say), open the card, then the code next 
 | [Select](ui/Select/Select.md) | select, dropdown, choose one, picker, page size select, enum field | Icon, Field | no | jakobs-law, occams-razor, postels-law | ready | The native `<select>` with a drawn chevron, no custom listbox. Options carry their own value type: a number option emits a number. Put it inside a `Field` for label, hint and error. |
 | [Sheet](ui/Sheet/Sheet.md) | sheet, side panel, drawer, slide-over, bottom sheet, detail panel, edit panel, filter panel | Button, Icon | no |  | ready | A panel that slides in from the right (or left) edge on desktop and up from the bottom on phones. The native `<dialog>` with `showModal()`, like `Dialog`: focus trap, Escape and focus return come from the platform. Use it for content too long for a dialog: an edit form, a detail view, filters. |
 | [Skeleton](ui/Skeleton/Skeleton.md) | skeleton, loading placeholder, shimmer, loading state, placeholder text, content loader |  | no | doherty-threshold, law-of-pragnanz | ready | A shimmering placeholder in the shape of the content that is still loading: text bars, a circle for an avatar, a rectangle for an image or a chart. It shows after `--ui-loading-delay`, with its space held from the start. Hidden from assistive technology. |
+| [Sparkline](ui/Sparkline/Sparkline.md) | sparkline, mini chart, small trend line, trend in a tile, course of a number | Chart | no | occams-razor, law-of-pragnanz | ready | The course of one number as a small line without axes, with a dot on the latest value. It stands beside a figure, usually in the slot of a `StatusTile`, and answers "up or down lately", never "how much": a figure to read off is a `Chart`. |
 | [Spotlight](ui/Spotlight/Spotlight.md) | spotlight, guide mode, show me where to click, product tour, onboarding tour, coach mark, highlight element, walkthrough | Button, Icon, agent | no | goal-gradient-effect, law-of-uniform-connectedness, paradox-of-the-active-user | ready | Guide mode's "click here" (D25): a scrim with a cutout and an accent ring around one element, and a bubble beside it with the text, "Step x of n", Back, Next and a close button. The overlay lets every click through, so the user clicks the real control; only the bubble takes input. |
 | [Switch](ui/Switch/Switch.md) | switch, toggle, on off, enable setting, feature flag toggle |  | no | mental-model | ready | An on/off setting that applies at once: a `<button role="switch">` with a track, a thumb and a label next to it. Space and Enter toggle natively. For a choice that is saved with a form later, use a `Checkbox`. |
 | [Table](ui/Table/Table.md) | table, data table, list, sortable columns, row selection, bulk actions, row actions, responsive table, cards on phone, loading rows, empty state, sticky header | Button, Icon, Skeleton | no | fittss-law, law-of-common-region, law-of-similarity, occams-razor | ready | The one data table: a semantic `<table>` with controlled sorting, a checkbox column with a bulk bar, custom cells, a row-actions column, Skeleton rows while loading and an empty state. Below 48rem of its own width every row becomes a card that shows each value under its column label. When a live list changes, the rows slide to their new places and a new row fades in (D118). |
@@ -92,7 +94,7 @@ Find by intent (Ctrl-F a word you would say), open the card, then the code next 
 | Name | Intent | Uses | Livewire | Laws | Status | Summary |
 |------|--------|------|----------|------|--------|---------|
 | [Changelog](pages/Changelog/Changelog.md) | changelog page, release notes page, version history, what changed, all changes, whats new page | Page, PageHeader, Card, Badge, EmptyState, changelog, format | no | jakobs-law, law-of-common-region | ready | The release notes page: every minor line of the parsed changelog, newest first, one Card per line with its title and intro, then each release with its date and its groups (New, Fixed, Changed, Security). The running release carries a "Current" badge, and every release has an anchor (`#v2-4-1`) that `WhatsNew`'s "All changes" link or a support answer can point at. Static: the notes ship with the bundle, no read (D62). |
-| [Dashboard](pages/Dashboard/Dashboard.md) | dashboard, home page, start page, overview, kpi tiles, metrics, recent activity, landing page after login | Page, PageHeader, Badge, Banner, Button, Card, EmptyState, Skeleton, Table, StatusTile, JobProgress, format | yes | millers-law, pareto-principle | ready | The start page after login: a greeting with today's date, four live tiles (active customers, open orders, running jobs, revenue of the last 30 days), the five newest orders, the running jobs and a billing card that shows the forbidden state. Everything is live; a push moves a tile without a reload. The release notes (`WhatsNew`) belong to the shell, not to this page (D62). |
+| [Dashboard](pages/Dashboard/Dashboard.md) | dashboard, home page, start page, overview, kpi tiles, metrics, chart on a page, recent activity, landing page after login | Page, PageHeader, Badge, Banner, Button, Card, Chart, EmptyState, Skeleton, Sparkline, Table, StatusTile, JobProgress, format | yes | millers-law, pareto-principle | ready | The start page after login: a greeting with today's date, four live tiles (active customers, open orders, running jobs, revenue of the last 30 days with its course), the orders per day as bars, the five newest orders, the running jobs and a billing card that shows the forbidden state. Everything is live; a push moves a tile without a reload. The release notes (`WhatsNew`) belong to the shell, not to this page (D62). |
 | [DetailPage](pages/DetailPage/DetailPage.md) | detail page, record page, entity page, customer page, view and edit, inline edit, status lifecycle, related records, not found page | Page, PageHeader, Badge, Banner, Button, Card, Dialog, EmptyState, Field, Icon, Input, Table, Toast, agent, format, DetailForm, LiveForm, WorkflowStatus, SearchTable | yes | chunking, pareto-principle | ready | One record (D33), written for a customer: the header with the back link, the status Badge, the "customer since" line and Delete; the record's fields as an inline edit form that saves only the touched fields; the status lifecycle with its allowed transitions; the customer's recent orders with a link to the full list. Not found, refused and stale are handled once for the whole page. Width `page`: form and status side by side (stacked below about 50rem), the related list below at full width. |
 | [ListPage](pages/ListPage/ListPage.md) | list page, entity list, customers list, table page, search and filter page, overview page, browse records, counted tabs, bulk actions, export list | Page, PageHeader, Tabs, Badge, Banner, Button, Dialog, EmptyState, Field, Icon, Input, Select, Skeleton, Table, Toast, agent, format, SearchTable, FacetFilter, RangePicker, ColumnsPicker, DetailDrawer | yes | choice-overload, cognitive-bias, jakobs-law, mental-model, pareto-principle, working-memory | ready | Every record of one resource (D32), written for customers: counted tabs, search, the facet filter with live counts, a created-at range, a column picker, sort, paging, selection with bulk export and delete, a row menu, the detail drawer with previous and next, and the create dialog. Every part of the state is in the URL. The per-entity parts live in one config file. |
 | [LoginPage](pages/LoginPage/LoginPage.md) | login page, sign in page, logout page, logged out, signed out, change password, sso login, authentication screen, session expired | AppShell, Page, PageHeader, Card, Banner, Badge, Button, Field, Input, LoginForm | no | pareto-principle | ready | The three auth screens of an application in one file, on a bare `AppShell` (no navigation): sign in (`LoginForm` with the redirect providers and "Forgot password?" below), signed out (a sentence and "Sign in again") and change password (three password Fields). A centred column of 26rem with the imprint link and the app's version under the card. Outside livewire (login-and-session). |
@@ -109,6 +111,7 @@ Find by intent (Ctrl-F a word you would say), open the card, then the code next 
 | [File uploads and background jobs](patterns/file-uploads-and-jobs.md) | upload a file, attachments, import, export, background job, long-running task, progress | FileUpload, JobProgress, Stepper, Toast, Banner | yes |  | ready | Anything that takes longer than a request is a job (`govengers/jobs`, D29); anything that is a file goes through a livewire upload target. |
 | [Login and session](patterns/login-and-session.md) | login, sign in, authentication, session, logout, two-factor, sso, oidc, github login, dev login, impersonation, api keys, redirect after login | session, LoginPage, LoginForm, DevLogin, ImpersonationBanner, ApiKeyManager, AppShell | no |  | ready | Authentication is the one thing outside livewire (D26): govengers/auth's routes set the session cookie, and the livewire pair follows the identity. `ui/session.ts` is the only code that changes who the app acts as (D56); `templates/project/session.ts`, `router.ts`, `main.ts` and `App.vue` wire it. |
 | [Showing a change](patterns/showing-a-change.md) | animation, motion, transition, enter and leave, moving rows, animated list, reduced motion, sliding tabs, hover effect | Table, Tabs, Dialog, Sheet, Toast, Stepper, Button, Skeleton, Spotlight | no |  | ready | Motion answers one question: where did this come from, or where did it go. If a change needs neither answer, it happens in one frame. The pieces below already move; a page rarely adds motion of its own. |
+| [Showing figures](patterns/showing-figures.md) | which chart, kpi, figures on a page, statistics page, report page, chart or table, trend, percentage, pie chart | StatusTile, Sparkline, Chart, Table, JobProgress, Dashboard, Card | yes |  | ready | First name the question the figure answers, then take the piece. Most pages need fewer charts and more plain numbers. |
 | [Showing live data](patterns/showing-live-data.md) | live updates, websocket, real-time, subscription, stale data, presence, loading and error states, which loader, optimistic update | SearchTable, StatusTile, JobProgress, ConnectionBanner, Skeleton, Banner, EmptyState, Button, FileUpload | yes |  | ready | Everything read through livewire is live: `useLive` for one record or view, `useLiveList` for a list. The page never polls and never upserts its own writes; the push renders them. |
 
 ## By intent
@@ -158,6 +161,7 @@ Every intent keyword and the pieces that answer it.
 - **backup code**: [LoginForm](ui/blocks/LoginForm/LoginForm.md)
 - **badge**: [Badge](ui/Badge/Badge.md)
 - **banner**: [Banner](ui/Banner/Banner.md)
+- **bar chart**: [Chart](ui/Chart/Chart.md)
 - **board with columns**: [Board](ui/blocks/Board/Board.md)
 - **bottom sheet**: [Sheet](ui/Sheet/Sheet.md)
 - **bottom tabs**: [AppShell](ui/AppShell/AppShell.md)
@@ -177,6 +181,9 @@ Every intent keyword and the pieces that answer it.
 - **changelog**: [changelog](ui/changelog.md)
 - **changelog dialog**: [WhatsNew](ui/blocks/WhatsNew/WhatsNew.md)
 - **changelog page**: [Changelog](pages/Changelog/Changelog.md)
+- **chart**: [Chart](ui/Chart/Chart.md)
+- **chart on a page**: [Dashboard](pages/Dashboard/Dashboard.md)
+- **chart or table**: [Showing figures](patterns/showing-figures.md)
 - **chat panel**: [AgentDock](ui/blocks/AgentDock/AgentDock.md)
 - **chatbot**: [AgentDock](ui/blocks/AgentDock/AgentDock.md), [Adding the in-app agent](patterns/adding-the-in-app-agent.md)
 - **checkbox**: [Checkbox](ui/Checkbox/Checkbox.md)
@@ -212,6 +219,8 @@ Every intent keyword and the pieces that answer it.
 - **counted tabs**: [Tabs](ui/Tabs/Tabs.md), [ListPage](pages/ListPage/ListPage.md)
 - **counted tabs row**: [PageHeader](ui/PageHeader/PageHeader.md)
 - **CountedTabs**: [Tabs](ui/Tabs/Tabs.md)
+- **counts per day**: [Chart](ui/Chart/Chart.md)
+- **course of a number**: [Sparkline](ui/Sparkline/Sparkline.md)
 - **create api key**: [ApiKeyManager](ui/blocks/ApiKeyManager/ApiKeyManager.md)
 - **create form**: [Building a form](patterns/building-a-form.md)
 - **created between**: [RangePicker](ui/blocks/RangePicker/RangePicker.md)
@@ -243,6 +252,7 @@ Every intent keyword and the pieces that answer it.
 - **detail panel**: [Sheet](ui/Sheet/Sheet.md), [DetailDrawer](ui/blocks/DetailDrawer/DetailDrawer.md)
 - **dev login**: [DevLogin](ui/blocks/DevLogin/DevLogin.md), [session](ui/session.md), [Login and session](patterns/login-and-session.md)
 - **development login**: [DevLogin](ui/blocks/DevLogin/DevLogin.md)
+- **diagram**: [Chart](ui/Chart/Chart.md)
 - **dialog**: [Dialog](ui/Dialog/Dialog.md)
 - **dirty form**: [LiveForm](ui/blocks/LiveForm/LiveForm.md)
 - **do it for me**: [AgentCursor](ui/AgentCursor/AgentCursor.md)
@@ -284,6 +294,7 @@ Every intent keyword and the pieces that answer it.
 - **feature request**: [FeedbackCapture](ui/blocks/FeedbackCapture/FeedbackCapture.md)
 - **feedback**: [FeedbackCapture](ui/blocks/FeedbackCapture/FeedbackCapture.md)
 - **field errors**: [Building a form](patterns/building-a-form.md)
+- **figures on a page**: [Showing figures](patterns/showing-figures.md)
 - **file upload**: [FileUpload](ui/blocks/FileUpload/FileUpload.md)
 - **filter**: [FacetFilter](ui/blocks/FacetFilter/FacetFilter.md)
 - **filter bar**: [FacetFilter](ui/blocks/FacetFilter/FacetFilter.md)
@@ -305,6 +316,7 @@ Every intent keyword and the pieces that answer it.
 - **global search**: [CommandPalette](ui/blocks/CommandPalette/CommandPalette.md)
 - **glyph**: [Icon](ui/Icon/Icon.md)
 - **grafana time picker**: [RangePicker](ui/blocks/RangePicker/RangePicker.md)
+- **graph**: [Chart](ui/Chart/Chart.md)
 - **guide mode**: [Spotlight](ui/Spotlight/Spotlight.md), [AgentDock](ui/blocks/AgentDock/AgentDock.md), [Adding the in-app agent](patterns/adding-the-in-app-agent.md)
 - **heading**: [PageHeader](ui/PageHeader/PageHeader.md)
 - **help on hover**: [Tooltip](ui/Tooltip/Tooltip.md)
@@ -335,7 +347,7 @@ Every intent keyword and the pieces that answer it.
 - **kebab menu**: [Menu](ui/Menu/Menu.md)
 - **key expiry**: [ApiKeyManager](ui/blocks/ApiKeyManager/ApiKeyManager.md)
 - **key scopes**: [ApiKeyManager](ui/blocks/ApiKeyManager/ApiKeyManager.md)
-- **kpi**: [StatusTile](ui/blocks/StatusTile/StatusTile.md)
+- **kpi**: [StatusTile](ui/blocks/StatusTile/StatusTile.md), [Showing figures](patterns/showing-figures.md)
 - **kpi tiles**: [Dashboard](pages/Dashboard/Dashboard.md)
 - **label**: [Field](ui/Field/Field.md)
 - **lamp**: [StatusTile](ui/blocks/StatusTile/StatusTile.md)
@@ -346,6 +358,7 @@ Every intent keyword and the pieces that answer it.
 - **leave guard**: [LiveForm](ui/blocks/LiveForm/LiveForm.md)
 - **lifecycle**: [WorkflowStatus](ui/blocks/WorkflowStatus/WorkflowStatus.md)
 - **light mode**: [theme](ui/theme.md)
+- **line chart**: [Chart](ui/Chart/Chart.md)
 - **link button**: [Button](ui/Button/Button.md)
 - **link card**: [Card](ui/Card/Card.md)
 - **list**: [Table](ui/Table/Table.md)
@@ -393,6 +406,7 @@ Every intent keyword and the pieces that answer it.
 - **menu**: [Menu](ui/Menu/Menu.md)
 - **metric**: [StatusTile](ui/blocks/StatusTile/StatusTile.md)
 - **metrics**: [Dashboard](pages/Dashboard/Dashboard.md)
+- **mini chart**: [Sparkline](ui/Sparkline/Sparkline.md)
 - **modal**: [Dialog](ui/Dialog/Dialog.md)
 - **more actions**: [Menu](ui/Menu/Menu.md)
 - **more tab**: [AppShell](ui/AppShell/AppShell.md)
@@ -454,10 +468,12 @@ Every intent keyword and the pieces that answer it.
 - **paste image**: [Markdown](ui/blocks/Markdown/Markdown.md)
 - **patch form**: [LiveForm](ui/blocks/LiveForm/LiveForm.md)
 - **percent**: [format](ui/format.md)
+- **percentage**: [Showing figures](patterns/showing-figures.md)
 - **personal access tokens**: [ApiKeyManager](ui/blocks/ApiKeyManager/ApiKeyManager.md)
 - **picker**: [Select](ui/Select/Select.md)
 - **picker panel**: [Popover](ui/Popover/Popover.md)
 - **pictogram**: [Icon](ui/Icon/Icon.md)
+- **pie chart**: [Showing figures](patterns/showing-figures.md)
 - **pill**: [Badge](ui/Badge/Badge.md)
 - **placeholder text**: [Skeleton](ui/Skeleton/Skeleton.md)
 - **popover**: [Popover](ui/Popover/Popover.md)
@@ -499,6 +515,7 @@ Every intent keyword and the pieces that answer it.
 - **reorder cards**: [Board](ui/blocks/Board/Board.md)
 - **replay steps**: [AgentCursor](ui/AgentCursor/AgentCursor.md)
 - **report a bug**: [FeedbackCapture](ui/blocks/FeedbackCapture/FeedbackCapture.md)
+- **report page**: [Showing figures](patterns/showing-figures.md)
 - **required**: [Field](ui/Field/Field.md)
 - **responsive table**: [Table](ui/Table/Table.md)
 - **retry job**: [JobProgress](ui/blocks/JobProgress/JobProgress.md)
@@ -551,20 +568,24 @@ Every intent keyword and the pieces that answer it.
 - **skeleton**: [Skeleton](ui/Skeleton/Skeleton.md)
 - **slide-over**: [Sheet](ui/Sheet/Sheet.md)
 - **sliding tabs**: [Showing a change](patterns/showing-a-change.md)
+- **small trend line**: [Sparkline](ui/Sparkline/Sparkline.md)
 - **snackbar**: [Toast](ui/Toast/Toast.md)
 - **socket status**: [ConnectionBanner](ui/blocks/ConnectionBanner/ConnectionBanner.md)
 - **sortable columns**: [Table](ui/Table/Table.md)
+- **sparkline**: [Sparkline](ui/Sparkline/Sparkline.md)
 - **spotlight**: [Spotlight](ui/Spotlight/Spotlight.md)
 - **spotlight search**: [CommandPalette](ui/blocks/CommandPalette/CommandPalette.md)
 - **sso**: [Login and session](patterns/login-and-session.md)
 - **sso button**: [LoginForm](ui/blocks/LoginForm/LoginForm.md)
 - **sso first**: [LoginForm](ui/blocks/LoginForm/LoginForm.md)
 - **sso login**: [LoginPage](pages/LoginPage/LoginPage.md)
+- **stacked bars**: [Chart](ui/Chart/Chart.md)
 - **stale bundle**: [UpdateHint](ui/blocks/UpdateHint/UpdateHint.md)
 - **stale data**: [Banner](ui/Banner/Banner.md), [Showing live data](patterns/showing-live-data.md)
 - **start page**: [Dashboard](pages/Dashboard/Dashboard.md)
 - **stat card**: [StatusTile](ui/blocks/StatusTile/StatusTile.md)
 - **state machine**: [WorkflowStatus](ui/blocks/WorkflowStatus/WorkflowStatus.md)
+- **statistics page**: [Showing figures](patterns/showing-figures.md)
 - **status**: [WorkflowStatus](ui/blocks/WorkflowStatus/WorkflowStatus.md)
 - **status columns**: [Board](ui/blocks/Board/Board.md)
 - **status dot**: [Badge](ui/Badge/Badge.md)
@@ -607,6 +628,7 @@ Every intent keyword and the pieces that answer it.
 - **time filter**: [RangePicker](ui/blocks/RangePicker/RangePicker.md)
 - **time input**: [Input](ui/Input/Input.md)
 - **time range**: [RangePicker](ui/blocks/RangePicker/RangePicker.md)
+- **time series**: [Chart](ui/Chart/Chart.md)
 - **timeline**: [WorkflowStatus](ui/blocks/WorkflowStatus/WorkflowStatus.md)
 - **toast**: [Toast](ui/Toast/Toast.md)
 - **toggle**: [Switch](ui/Switch/Switch.md)
@@ -617,7 +639,9 @@ Every intent keyword and the pieces that answer it.
 - **transition**: [Showing a change](patterns/showing-a-change.md)
 - **transitions**: [WorkflowStatus](ui/blocks/WorkflowStatus/WorkflowStatus.md)
 - **trello board**: [Board](ui/blocks/Board/Board.md)
-- **trend**: [StatusTile](ui/blocks/StatusTile/StatusTile.md)
+- **trend**: [StatusTile](ui/blocks/StatusTile/StatusTile.md), [Showing figures](patterns/showing-figures.md)
+- **trend in a tile**: [Sparkline](ui/Sparkline/Sparkline.md)
+- **trend over time**: [Chart](ui/Chart/Chart.md)
 - **two-factor**: [LoginForm](ui/blocks/LoginForm/LoginForm.md), [Login and session](patterns/login-and-session.md)
 - **undo**: [Toast](ui/Toast/Toast.md)
 - **unknown person**: [Avatar](ui/Avatar/Avatar.md)
@@ -646,6 +670,7 @@ Every intent keyword and the pieces that answer it.
 - **whats new**: [WhatsNew](ui/blocks/WhatsNew/WhatsNew.md)
 - **whats new decision**: [changelog](ui/changelog.md)
 - **whats new page**: [Changelog](pages/Changelog/Changelog.md)
+- **which chart**: [Showing figures](patterns/showing-figures.md)
 - **which loader**: [Showing live data](patterns/showing-live-data.md)
 - **who am i**: [session](ui/session.md)
 - **wizard**: [Stepper](ui/blocks/Stepper/Stepper.md)

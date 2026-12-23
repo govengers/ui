@@ -1,8 +1,8 @@
 ---
 name: Dashboard
 tier: page
-intent: [dashboard, home page, start page, overview, kpi tiles, metrics, recent activity, landing page after login]
-uses: [Page, PageHeader, Badge, Banner, Button, Card, EmptyState, Skeleton, Table, StatusTile, JobProgress, format]
+intent: [dashboard, home page, start page, overview, kpi tiles, metrics, chart on a page, recent activity, landing page after login]
+uses: [Page, PageHeader, Badge, Banner, Button, Card, Chart, EmptyState, Skeleton, Sparkline, Table, StatusTile, JobProgress, format]
 livewire: true
 status: ready
 laws: [millers-law, pareto-principle]
@@ -11,9 +11,10 @@ laws: [millers-law, pareto-principle]
 # Dashboard
 
 The start page after login: a greeting with today's date, four live tiles (active customers,
-open orders, running jobs, revenue of the last 30 days), the five newest orders, the running
-jobs and a billing card that shows the forbidden state. Everything is live; a push moves a tile
-without a reload. The release notes (`WhatsNew`) belong to the shell, not to this page (D62).
+open orders, running jobs, revenue of the last 30 days with its course), the orders per day as
+bars, the five newest orders, the running jobs and a billing card that shows the forbidden state.
+Everything is live; a push moves a tile without a reload. The release notes (`WhatsNew`) belong to
+the shell, not to this page (D62).
 
 ## Load
 
@@ -21,8 +22,9 @@ without a reload. The release notes (`WhatsNew`) belong to the shell, not to thi
 |------|------|-----|
 | this card | always | the contract |
 | `Dashboard.vue`, `actions.ts`, `messages.ts` | to use it: skim; to change it: read | the behaviour |
-| the cards of `Page`, `PageHeader`, `Badge`, `Banner`, `Button`, `Card`, `EmptyState`, `Skeleton`, `Table`, `StatusTile`, `JobProgress`, `format` | when their props show up here | what the composed pieces do |
+| the cards of `Page`, `PageHeader`, `Badge`, `Banner`, `Button`, `Card`, `Chart`, `EmptyState`, `Skeleton`, `Sparkline`, `Table`, `StatusTile`, `JobProgress`, `format` | when their props show up here | what the composed pieces do |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `patterns/showing-figures.md` | when swapping or adding a figure | which figure takes which piece |
 | the cards of its blocks, `patterns/` guide named below, the laws in `laws` | when composing | shape, reasons, review questions |
 
 Do not load:
@@ -40,7 +42,7 @@ Do not load:
 | Active customers tile | `useLiveList(live.customers, { filter: status eq active, limit: 1 })` | the `total`; links to `/customers` |
 | Open orders tile | `useLiveList(live.orders, { filter: status eq open, limit: 1, mode: 'cursor' })` | links to `/orders` |
 | Running jobs tile and Jobs card | `useLiveList(live.jobs, { filter: status in queued, running })` | one read for both; each row a `JobProgress` with `:job` and `variant="inline"` |
-| Revenue tile | `useLiveList(live.orders, { filter: paid or shipped, EUR, createdAt gte -30d, limit: 100 })` | summed in the browser (see Gotchas) |
+| Revenue tile and Orders per day | `useLive(live.ordersPerDay)` | one read the server aggregates: the last 30 calendar days, today included, oldest first, empty days with 0, each `{ day, orders, revenue }`; the tile adds up its `revenue` and draws it as a `Sparkline`, the `Chart` shows `orders` |
 | Recent orders | `useLiveList(live.orders, { limit: 5, mode: 'cursor' })` | a plain `Table` in a Card (not `flush`: the Table draws its own frame), "All orders" to `/orders` |
 | Billing | `useLive(live.billing)` | always 403 in the demo: an info Banner, no Retry |
 
@@ -48,13 +50,14 @@ Do not load:
 
 | State | Shown |
 |-------|-------|
-| loading | each tile its skeleton (`loading`), the Table its shimmer rows, the cards a `Skeleton` |
+| loading | each tile its skeleton (`loading`), the Chart its Skeleton, the Table its shimmer rows, the cards a `Skeleton` |
 | failure | one danger Banner under the header with one Retry that resubscribes every failed read |
 | forbidden | in the card that reads it: a sentence that says who may see it; not a failure, no Retry |
 | stale | a warning Badge with `ui.stale` in the header's actions; the figures stay |
 | empty | `EmptyState` in the Table and in the Jobs card |
 
-A failed tile shows `-` instead of its number.
+A failed tile shows `-` instead of its number; a failed `ordersPerDay` leaves out the Sparkline and
+the chart's card.
 
 ## Props
 
@@ -83,8 +86,9 @@ the page's keys and the `ui.*` keys (`ui.retry`, `ui.stale`).
 
 ## Gotchas
 
-- The revenue tile sums at most one page of 100 orders in one currency. A project with more
-  orders, or several currencies, serves the sum as its own live read and shows that.
+- Never sum the rows of a list read in the browser: the page has a limit and the figure is wrong
+  from the first row beyond it (D117). A project serves its own read like `ordersPerDay`; the
+  days are those of the server's time zone, and `revenue` counts one currency.
 - The greeting picks morning, afternoon or evening from the hour when the page mounts.
-- A relative time (`{ relative: '-30d' }`) counts from the clock of each read, so the window
-  moves with every push.
+- The window of 30 days moves when the server runs the read again, on the next write after
+  midnight, not at midnight itself.

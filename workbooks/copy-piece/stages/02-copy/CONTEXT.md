@@ -9,7 +9,9 @@ The closure from `01-resolve`.
    directory (`format`, `theme`, `agent`) names a single file or module directory under `ui/`:
    copy that file or directory.
 2. Prepend the header line: `<!-- govengers/ui <Name> @ <commit> -->` as the first line of a
-   `.vue` file, `// govengers/ui <Name> @ <commit>` in a `.ts` or `.css` file.
+   `.vue` file, `// govengers/ui <Name> @ <commit>` in a `.ts` file,
+   `/* govengers/ui <Name> @ <commit> */` in a `.css` file (CSS has no `//` comment: the browser
+   drops the rule after it).
 3. Keep the directory structure: relative imports between pieces depend on it (D39). Never
    flatten.
 4. For each `upgrade`: `git -C <source> diff <old>..HEAD -- <dir>`; apply the hunks by hand onto

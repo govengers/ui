@@ -1,0 +1,14 @@
+/* The tone of a mark, shared by Chart and Sparkline: marks paint currentColor. */
+[data-tone="1"] { color: var(--ui-chart-1); }
+[data-tone="2"] { color: var(--ui-chart-2); }
+[data-tone="3"] { color: var(--ui-chart-3); }
+[data-tone="4"] { color: var(--ui-chart-4); }
+[data-tone="5"] { color: var(--ui-chart-5); }
+[data-tone="6"] { color: var(--ui-chart-6); }
+[data-tone="success"] { color: var(--ui-success); }
+[data-tone="warning"] { color: var(--ui-warning); }
+[data-tone="danger"] { color: var(--ui-danger); }
+[data-tone="neutral"] { color: var(--ui-muted); }
+
+/* The colour is the data: forced colours and printers keep it. */
+[data-tone] { forced-color-adjust: none; print-color-adjust: exact; }

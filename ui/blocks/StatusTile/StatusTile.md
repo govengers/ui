@@ -51,7 +51,7 @@ Do not load:
 
 | Slot | Content |
 |------|---------|
-| default | a sentence or a sparkline under the value |
+| default | a sentence or a `Sparkline` under the value; both stand side by side |
 
 ## With livewire
 
@@ -65,6 +65,16 @@ const active = useLiveList(live.customers, { filter: { where: { field: 'status',
 <StatusTile label="Active customers" :value="active.total.value ?? 0" :loading="active.loading.value" />
 ```
 
+With the course of the number: the tile keeps its slot while it loads, so the page guards the
+Sparkline until the values are there.
+
+```vue
+<StatusTile label="Revenue" :value="revenue" :loading="days.loading.value">
+  Last 30 days
+  <Sparkline v-if="days.data.value" :values="days.data.value.map(day => day.revenue)" :label="course" />
+</StatusTile>
+```
+
 ## Agent
 
 A linked tile is one link whose name is all its text. The delta's arrow is decorative; the
@@ -76,3 +86,5 @@ hidden.
 - Colour alone never carries the state: give `stateLabel`, or say it in the label or the slot.
 - `delta` is percent, not a fraction: pass `12.5`, not `0.125`.
 - A tile with `to` is a link: no buttons inside it.
+- Beside a Sparkline the slot is a flex row: wrap a sentence that holds a `<strong>` or a link in one
+  `<span>`, or its parts are spread over the row. The Sparkline must be the slot's direct child.

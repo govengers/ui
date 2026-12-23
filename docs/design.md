@@ -758,6 +758,46 @@ switchable style presets.
   in the page bodies: the cumulative layout shift of the editor went from 0.32 to 0. A title that
   wraps on a phone still moves the header; its length is unknown before the data (D97).
 
+- **D115 Six chart colours, taken in order and tied to the thing they show.** `--ui-chart-1` to
+  `-6` colour marks, never text; `--ui-chart-grid` is the divider. They are the same in every
+  preset and reach 3:1 on `--ui-surface` and `--ui-bg` (3.56:1 is the lowest, slot 3 on paper's
+  light page). Rules: the slots in order, never cycled; a slot belongs to its entity, so a filter
+  that hides a series leaves the others their colours; a seventh series is summed into "Other";
+  data that is a status takes the status tones instead, which reach 3:1 on `--ui-surface` only, so
+  a chart sits on a Card. Measured with a colour-vision simulation (distance in OKLab times 100,
+  for protan and deutan vision): neighbours in the order stand at least 10.5 apart, and so do all
+  pairs among 1 to 3 and among 4 to 6 (at least 11.7), but across the halves 2 and 4 stand 1.5
+  apart in light and 3 and 5 0.4 in dark. Neighbours are what a stack puts side by side; lines
+  cross, so Chart dashes the lines of tones 4 to 6 by itself. The dash follows the tone, not the
+  count of lines, because a filter must not change it. Tritan vision, much rarer, gets as low as
+  3.9 between 1 and 3: names, the reading and the table carry that, as they do for everyone.
+
+- **D116 A chart is one slider to read, and a table.** Chart draws lines or stacked bars from HTML
+  and one stretched svg; every position is a percentage, so nothing is measured, nothing redraws on
+  a resize and the text keeps its size (these percentages join the lengths of Skeleton as inline
+  style). The plot is one tab stop with `role="slider"`: its value is the category being read, its
+  `aria-valuetext` the category with every value. Arrow keys, the mouse and a finger move it, a drag
+  up or down still scrolls the page. The reading is remembered by the category's key, so a push that
+  moves the window does not move it; a category that leaves the window leaves the reading at that
+  end. Categories run left to right in every script. The bar being read stands in a frame, not on a
+  ground: success and warning bars measure 2.71 to 3:1 on light `--ui-surface-2`. The same numbers
+  stand below in a table inside a native `<details>`, because a screen reader on a touch screen may
+  not move a slider. Rejected: a tab stop per column (30 stops for a month) and `role="img"` around
+  controls, which hides them from assistive technology. The scale starts at 0, a missing value is a
+  gap, a value between two gaps a dot. While data refreshes the marks dim and the text does not. No
+  draw-in, no second axis, no pie. Sparkline shares the arithmetic and the tones and is the
+  opposite: one `role="img"` with a sentence, no hover, no tab stop. `just touch-probe` now measures
+  `summary` and `[role=slider]` too.
+
+- **D117 The server aggregates, the browser never sums a list.** The Dashboard recipe added up one
+  page of at most 100 orders and said so in a comment; a project that copies it shows a wrong
+  revenue from the 101st order on. The recipe now reads `ordersPerDay`, one live object read with a
+  row per calendar day (days without an order included, oldest first), and its tile, Sparkline and
+  chart share it. The window is 30 calendar days with today, before it was 30 times 24 hours back
+  from now. `patterns/showing-figures.md` says which figure takes which piece. The fake engine's
+  seeded rows now end at the page load instead of on 02.11.2026: since December "the last 30 days"
+  held only what the demo's ticker added.
+
 - **D118 The rows of a live table show where they went.** When the list changes and stays the same
   list, Table slides its rows to their new places and fades a new one in, over `--ui-duration`. The
   same list means: at least half of the longer one was kept and neither is over 50 rows (`moves.ts`);

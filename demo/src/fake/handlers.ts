@@ -3,9 +3,10 @@
 // the Handle functions of NewMutation and NewUpload and a govengers/jobs worker). engine.ts runs
 // them; every change goes through the store functions, which push it to the subscribers.
 
+import { format, startOfDay, subDays } from 'date-fns'
 import { uuidv7 } from '../api/runtime'
 import { uploads } from './api'
-import { currencyOf, fields, type ApiKey, type Customer, type CustomerFacets, type FileItem, type Job, type ListTable, type Order, type OrderStatus, type Settings, type Tables, type Task, type User } from './data'
+import { currencyOf, fields, type ApiKey, type Customer, type CustomerFacets, type FileItem, type Job, type ListTable, type Order, type OrdersDay, type OrderStatus, type Settings, type Tables, type Task, type User } from './data'
 import type { FakeStore } from './engine'
 import { Refusal, parseFilter, withoutField } from './query'
 
@@ -31,6 +32,7 @@ export interface Handlers {
   tick(): void
   receiveUpload(parameters: Record<string, string>, body: unknown, contentType: string | null): Promise<Answer>
   customerFacets(document: unknown): CustomerFacets
+  ordersPerDay(): OrdersDay[]
 }
 
 const facetFields = ['status', 'country', 'owner', 'tags'] as const
@@ -306,7 +308,22 @@ export function createHandlers(context: HandlerContext): Handlers {
     return facets
   }
 
-  return { mutations, runJob, tick, receiveUpload, customerFacets }
+  /** The last 30 calendar days, today included, oldest first (D117): a custom object read that aggregates every order. */
+  function ordersPerDay(): OrdersDay[] {
+    const dayOf = (instant: Date): string => format(instant, 'yyyy-MM-dd')
+    const today = startOfDay(new Date())
+    // A day without an order is there with 0: the client never guesses which days are missing.
+    const days = new Map(Array.from({ length: 30 }, (_, index) => dayOf(subDays(today, 29 - index))).map((day) => [day, { day, orders: 0, cents: 0 }]))
+    for (const order of tables.orders) {
+      const entry = days.get(dayOf(new Date(order.createdAt)))
+      if (entry === undefined) continue
+      entry.orders += 1
+      if (order.currency === 'EUR' && (order.status === 'paid' || order.status === 'shipped')) entry.cents += Math.round(order.total * 100)
+    }
+    return [...days.values()].map(({ day, orders, cents }) => ({ day, orders, revenue: cents / 100 }))
+  }
+
+  return { mutations, runJob, tick, receiveUpload, customerFacets, ordersPerDay }
 }
 
 /** The values of an enum field, in their declared order. */

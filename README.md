@@ -10,7 +10,7 @@ you copy the directory you need.
 - [knowledge/laws-of-ux/](knowledge/laws-of-ux/) - the design knowledge base, one note per law, mapped to our pieces
 - [MANIFESTO.md](MANIFESTO.md) - what we believe (P1-P9)
 - [docs/design.md](docs/design.md) - every decision, numbered
-- [patterns/](patterns/) - intent guides: building a list page, a form, a settings page, live data, showing a change, login and session, uploads and jobs, the in-app agent
+- [patterns/](patterns/) - intent guides: building a list page, a form, a settings page, live data, showing a change, figures, login and session, uploads and jobs, the in-app agent
 - [demo](https://govengers.github.io/ui/) - every piece under switchable presets, themes and density
 
 ## Why copy instead of import
@@ -23,11 +23,11 @@ copying again; the header line in each copied file says where it came from.
 
 | Tier | What | Livewire |
 |------|------|----------|
-| primitive | Icon, Button, CopyButton, Field, Input, Textarea, Select, Checkbox, RadioGroup, Switch, Badge, Card, Skeleton, EmptyState, Avatar, Tabs, Dialog, Sheet, Toast, Menu, Popover, Tooltip, Table, Pagination, Spotlight, AgentCursor; modules `format`, `theme`, `agent`, `changelog` | no |
+| primitive | Icon, Button, CopyButton, Field, Input, Textarea, Select, Combobox, Checkbox, RadioGroup, Switch, Badge, Card, Skeleton, Chart, Sparkline, EmptyState, Avatar, Tabs, Dialog, Sheet, Toast, Menu, Popover, Tooltip, Table, Pagination, Spotlight, AgentCursor; modules `format`, `listbox`, `theme`, `agent`, `changelog` | no |
 | layout | AppShell, Page, PageHeader, ActionBar, Banner | no |
 | block | SearchTable, FacetFilter, RangePicker, ColumnsPicker, DetailDrawer, ConnectionBanner, LiveForm (`useLiveForm`), DetailForm, LoginForm, DevLogin, ImpersonationBanner, ApiKeyManager, FileUpload, Stepper, WorkflowStatus, JobProgress, StatusTile, WhatsNew, UpdateHint, NotificationInbox, FeedbackCapture, AgentDock, Board, Markdown, CommandPalette; module `session` | yes |
 | page | ListPage, DetailPage, SettingsPage, LoginPage, Dashboard, Changelog | yes |
-| pattern | building a list page, a form, a settings page, live data, showing a change, login and session, uploads and jobs, the in-app agent | |
+| pattern | building a list page, a form, a settings page, live data, showing a change, figures, login and session, uploads and jobs, the in-app agent | |
 
 Dependencies a copy may need: `vue`, `vue-router`, `vue-i18n`, `date-fns` and the project's
 generated [livewire](https://github.com/govengers/livewire) client.

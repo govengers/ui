@@ -31,7 +31,9 @@ The scope block with its first look; the recipe cards; a sibling page; the laws 
    to its own; a change without what it is compared to, or figures of one kind with different
    precision; hovered, selected and focused rows that look alike in either theme.
 8. i18n: user strings only in `messages.ts` or `ui.*`; both locales present. MINOR.
-9. Laws: for each law the recipe card names, ask its "Review questions" of the page; a clear
+9. Figures: a page with a chart, a tile or a sum passes the "Review questions" of
+   `patterns/showing-figures.md`; a sum over a list page in the browser is MAJOR.
+10. Laws: for each law the recipe card names, ask its "Review questions" of the page; a clear
    miss (a 32 px primary target on a phone page, nine equal actions in a header, no feedback
    within 400 ms on a save) is MAJOR, a judgement call MINOR, citing the law file.
 

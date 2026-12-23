@@ -254,6 +254,11 @@ export const messages = {
       signingOut: 'Signing out',
       signOutSlow: 'Signing out takes longer than usual. You may still be signed in.',
       signOutFailed: 'Could not sign out. You are still signed in.',
+      // Chart (D116)
+      chartEmpty: 'No data to show yet',
+      chartTable: 'Values as a table',
+      chartCategory: 'Category',
+      chartNoValue: 'No value',
     },
   },
   de: {
@@ -508,6 +513,11 @@ export const messages = {
       signingOut: 'Wird abgemeldet',
       signOutSlow: 'Das Abmelden dauert länger als üblich. Du bist vielleicht noch angemeldet.',
       signOutFailed: 'Abmelden fehlgeschlagen. Du bist weiterhin angemeldet.',
+      // Chart (D116)
+      chartEmpty: 'Noch keine Daten',
+      chartTable: 'Werte als Tabelle',
+      chartCategory: 'Kategorie',
+      chartNoValue: 'Kein Wert',
     },
   },
 } as const
