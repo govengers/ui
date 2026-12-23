@@ -11,6 +11,10 @@
 //   UL-006 no vh: use dvh, or svh for a fixed height (a phone's browser bar makes 100vh taller than the screen)
 //   UL-007 no :hover outside @media (hover: hover): a touch screen keeps :hover on the last element tapped;
 //          a query with `not`, or a comma or `or` branch without the feature, is no guard
+//   UL-009 a state does not change geometry. On the element that has the state (not a descendant or a pseudo-element of it):
+//          :hover, :focus, :active, aria-selected and aria-current set no font-weight, font-size, letter-spacing, padding,
+//          margin or border width; :hover also no transform, translate, scale, rotate or inset, for the element would
+//          leave the pointer (D122). A rule with clip or clip-path is a skip link that appears, and passes
 // Rule on every .vue and .css file, tokens.css, base.css and the presets among them (comments are not read):
 //   UL-008 no var(--ui-x) without a fallback when no file under the linted directories declares or
 //          names --ui-x: CSS drops such a declaration without a word; off when none of them holds a tokens.css
@@ -50,7 +54,10 @@ export function lintSource(file: string, source: string, options: LintOptions): 
     for (const match of css.matchAll(/(?<![\w-])font(-size)?\s*:([^;{}]*)/g)) {
       if (/\d(px|rem|pt|vw)\b/i.test(match[2]!)) findings.push({ file, line: start + lineOf(css, match.index!), rule: 'UL-005', message: 'literal font size: use var(--ui-text-*)' })
     }
-    for (const offset of unguardedHover(css)) findings.push({ file, line: start + lineOf(css, offset), rule: 'UL-007', message: 'unguarded :hover: wrap the rule in @media (hover: hover)' })
+    const rules = rulesOf(css)
+    const report = (offset: number, rule: string, message: string) => findings.push({ file, line: start + lineOf(css, offset), rule, message })
+    for (const offset of unguardedHover(rules)) report(offset, 'UL-007', 'unguarded :hover: wrap the rule in @media (hover: hover)')
+    for (const { offset, message } of geometryOfStates(rules)) report(offset, 'UL-009', message)
   }
   const template = blocks(source, 'template')[0]
   // A commented-out Button is not a Button: blank HTML comments, keep the line numbers.
@@ -74,29 +81,110 @@ export function lintSource(file: string, source: string, options: LintOptions): 
   return findings
 }
 
-/**
- * Offsets of every selector holding :hover that no enclosing @media with `hover: hover` guards.
- * Reads the block by brace depth, so nested at-rules (@container, @supports) and nested rules count.
- */
-function unguardedHover(css: string): number[] {
-  const found: number[] = []
-  const stack: string[] = []
+/** One declaration block: its selector or at-rule, the offset where that starts, the heads around it, and what it declares itself. */
+interface Rule { head: string; offset: number; around: string[]; declarations: Declaration[] }
+interface Declaration { property: string; value: string; offset: number }
+
+/** Every block of a stylesheet whose comments and strings are blanked, read by brace depth, so nested at-rules and nested rules count. */
+function rulesOf(css: string): Rule[] {
+  const found: Rule[] = []
+  const open: Rule[] = []
   let from = 0
+  let depth = 0
   for (let index = 0; index < css.length; index += 1) {
     const char = css[index]
+    if (char === '(') depth += 1
+    else if (char === ')') depth -= 1
     if (char === '{') {
-      const prelude = css.slice(from, index)
-      const hover = prelude.search(/:hover\b/)
-      const guarded = stack.some(guards)
-      if (hover >= 0 && !prelude.trim().startsWith('@') && !guarded) found.push(from + hover)
-      stack.push(prelude.trim())
-      from = index + 1
-    } else if (char === '}' || char === ';') {
-      if (char === '}') stack.pop()
-      from = index + 1
-    }
+      const rule = { head: css.slice(from, index), offset: from, around: open.map(outer => outer.head.trim()), declarations: [] }
+      found.push(rule)
+      open.push(rule)
+    } else if (char === '}' || (char === ';' && depth === 0)) {
+      const declaration = /^(\s*)([\w-]+)\s*:([\s\S]*)$/.exec(css.slice(from, index))
+      // Inside a nested @media a declaration belongs to the rule around it.
+      const owner = [...open].reverse().find(rule => !rule.head.trim().startsWith('@'))
+      if (declaration) owner?.declarations.push({ property: declaration[2]!, value: declaration[3]!.trim(), offset: from + declaration[1]!.length })
+      if (char === '}') open.pop()
+    } else continue
+    from = index + 1
+    depth = 0
   }
   return found
+}
+
+/** Offsets of every selector holding :hover that no enclosing @media with `hover: hover` guards. */
+function unguardedHover(rules: Rule[]): number[] {
+  return rules
+    .filter(rule => /:hover\b/.test(rule.head) && !rule.head.trim().startsWith('@') && !rule.around.some(guards))
+    .map(rule => rule.offset + rule.head.search(/:hover\b/))
+}
+
+/** UL-009: a layout property set by a state on the element that has it, and a move of a hovered element. */
+function geometryOfStates(rules: Rule[]): { offset: number; message: string }[] {
+  const boxes = /^(font-weight|font-size|letter-spacing|(padding|margin)(-[\w-]+)?|border(-[\w-]+)?-width)$/
+  const moves = /^(transform|translate|scale|rotate|inset(-[\w-]+)?|top|right|bottom|left)$/
+  return rules.flatMap(({ head, declarations }) => {
+    if (head.trim().startsWith('@') || declarations.some(({ property }) => /^clip(-path)?$/.test(property))) return []
+    const hovered = hasState(head, /:hover\b/)
+    const stateful = hovered || hasState(head, /:focus(-within|-visible)?\b|:active\b(?!-)|\[aria-(selected|current)\b/)
+    return declarations.flatMap(({ property, value, offset }) => {
+      if (stateful && boxes.test(property)) return [{ offset, message: `${property} on a state shifts what is around it: use a colour, an outline or a shadow` }]
+      if (hovered && moves.test(property) && !/^none\b/.test(value)) return [{ offset, message: `${property} moves the hovered element away from the pointer: move a part inside it, or nothing` }]
+      return []
+    })
+  })
+}
+
+/** True when the element a selector ends in (any comma branch) carries `state` itself; :not() and :has() do not count, :is() and :where() are looked into. */
+function hasState(selector: string, state: RegExp): boolean {
+  // `.a:deep(.b)` is `.a .b` once Vue has compiled it.
+  const plain = replaceCalls(selector, /:(deep|slotted|global)$/, inner => ` ${inner}`)
+  return split(plain, /,/).some(branch => {
+    const last = split(branch.trim(), /[\s>+~]/).at(-1) ?? ''
+    if (/::|:(before|after)\b/.test(last)) return false
+    let inside = false
+    const own = replaceCalls(last, /:[\w-]+$/, (inner, name) => {
+      if ((name === ':is' || name === ':where') && hasState(inner, state)) inside = true
+      return ''
+    })
+    return inside || state.test(own)
+  })
+}
+
+/** Replaces every `name(...)` whose name (the text before the parenthesis) matches, read to the balanced closing one; attribute selectors keep theirs. */
+function replaceCalls(text: string, name: RegExp, replace: (inner: string, name: string) => string): string {
+  let out = ''
+  for (let index = 0; index < text.length; index += 1) {
+    const match = text[index] === '(' ? name.exec(out) : null
+    if (!match) { out += text[index]; continue }
+    const end = closing(text, index)
+    out = out.slice(0, match.index) + replace(text.slice(index + 1, end), match[0])
+    index = end
+  }
+  return out
+}
+
+/** The offset of the parenthesis that closes the one at `start`, or the end of the text. */
+function closing(text: string, start: number): number {
+  let depth = 0
+  for (let index = start; index < text.length; index += 1) {
+    if (text[index] === '(') depth += 1
+    else if (text[index] === ')' && --depth === 0) return index
+  }
+  return text.length
+}
+
+/** Splits at every character that matches, outside parentheses and brackets; empty parts are dropped. */
+function split(text: string, at: RegExp): string[] {
+  const parts = ['']
+  let depth = 0
+  for (const char of text) {
+    if (char === '(' || char === '[') depth += 1
+    else if (char === ')' || char === ']') depth -= 1
+    if (depth === 0 && at.test(char)) parts.push('')
+    else parts[parts.length - 1] += char
+  }
+  return parts.filter(part => part.trim() !== '')
 }
 
 /** An @media that never matches a touch screen: every branch (comma or `or`) holds `hover: hover`, none is negated. */

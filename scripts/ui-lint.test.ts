@@ -100,6 +100,35 @@ describe('ui-lint', () => {
     expect(rules(css)).toEqual(expected)
   })
 
+  // Every row sits inside the hover guard, so only UL-009 can speak.
+  test.each([
+    ['a selected tab in bold', '.a[aria-selected="true"] { font-weight: var(--ui-weight-semibold); }', ['UL-009@4']],
+    ['the current row with more padding', '.a[aria-current] {\n  color: var(--ui-ink);\n  padding-inline-start: var(--ui-space-4);\n}', ['UL-009@6']],
+    ['a hover margin, a focus size, an active spacing', '.a:hover { margin: 0; }\n.a:focus-within { font-size: 1em; }\n.a:active { letter-spacing: 0; }', ['UL-009@4', 'UL-009@5', 'UL-009@6']],
+    ['a thicker border on focus', '.a:focus-visible { border-width: 2px; }\n.b:focus { border-inline-start-width: 2px; }', ['UL-009@4', 'UL-009@5']],
+    ['a hover lift', '.a[data-x]:hover { transform: translateY(-0.125rem); }', ['UL-009@4']],
+    ['a hover lift by position', '.a:hover { top: -1px; }\n.b:hover { inset-block-start: 1px; }\n.c:hover { scale: 1.02; }', ['UL-009@4', 'UL-009@5', 'UL-009@6']],
+    ['one comma branch', '.b,\n.a:is(.x, :hover) { translate: 0 -1px; }', ['UL-009@5']],
+    ['a nested rule', '.a {\n  padding: 0;\n  &:hover { padding: 1px; }\n}', ['UL-009@6']],
+    ['a container query inside the rule', '.a:hover { @container (min-width: 1rem) { padding: 1px; } }', ['UL-009@4']],
+    ['the last declaration without a semicolon', '.a:hover { color: var(--ui-ink); rotate: 1deg }', ['UL-009@4']],
+    ['colour, outline, shadow, border colour', '.a:hover { color: var(--ui-ink); outline-width: 2px; box-shadow: var(--ui-shadow-md); border-color: var(--ui-ink); text-decoration: underline; }', []],
+    ['a part inside the hovered element', '.a:hover .arrow { transform: translateX(1px); }\n.a:hover > svg { rotate: 90deg; }\n.a:hover + .b { margin: 0; }', []],
+    ['a slotted part', '.a:hover :deep(.arrow) { translate: 1px; }\n.a:hover:deep(.arrow) { translate: 1px; }', []],
+    ['the state of a slotted part', '.a :deep(.b:hover) { translate: 1px; }', ['UL-009@4']],
+    ['a pseudo-element of the hovered element', '.a:hover::after { transform: scaleX(1); }\n.a[aria-current]::before { margin: 0; }', []],
+    ['a hovered ancestor inside :is()', ':is(.card:hover, .card:focus-visible) .arrow { translate: 1px; }\n.arrow:is(.card:hover *) { translate: 1px; }', []],
+    ['not the state', '.a:not(:hover) { transform: scale(1); }\n.a:not([aria-current]) { padding: 0; }', []],
+    ['a transform taken back', '.a:hover { transform: none; }', []],
+    ['the other states', '.a[data-state="open"] { rotate: 90deg; }\n.a[aria-checked="true"], .a[aria-pressed="true"] { margin: 0; }\n.a[aria-expanded="true"] { padding: 0; }', []],
+    ['a skip link that moves in on focus', '.a:focus { transform: translateY(0); top: 0; }', []],
+    ['a hidden link that appears on focus', '.a:focus { clip-path: none; margin: 0; padding: 0; }', []],
+    ['a moving press', '.a:active { translate: 0 1px; }', []],
+    ['a custom property', '.a:hover { --x-padding: 0; --top: 1px; }', []],
+  ])('UL-009 %s', (_name, css, expected) => {
+    expect(rules(`@media (hover: hover) {\n${css}\n}`)).toEqual(expected)
+  })
+
   test.each([
     ['icon only, no label', '<Button variant="ghost">\n  <template #icon><Icon name="x" /></template>\n</Button>', ['UL-013@2']],
     ['icon only, aria-label only', '<Button aria-label="Close"><template #icon><Icon name="x" /></template></Button>', ['UL-013@2']],
