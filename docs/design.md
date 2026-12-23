@@ -757,3 +757,13 @@ switchable style presets.
   Measured in a project's document pages with the socket held back 1.5 s, together with skeletons
   in the page bodies: the cumulative layout shift of the editor went from 0.32 to 0. A title that
   wraps on a phone still moves the header; its length is unknown before the data (D97).
+
+- **D108 The pause is decided by the element that gets the click.** The cursor reads the control it
+  is about to click, not the form of the plan's target: inside a `data-action` D52's rule applies to
+  that action's name; a control without one that submits a form pauses, and `unattended` cannot lift
+  that, since there is no name to list; any other click runs. Before, only a `{ action }` target was
+  checked, so `{ selector: '[data-action=deleteCustomer]' }` clicked without a pause and D27's
+  promise hung on how a model, which may have read hostile content, named its target. A `click` or
+  `fill` on anything inside `data-agent-ui` fails the plan: a plan can neither send in the user's
+  name nor press Go or an approval; it may still point there. Not covered: a mutating control with
+  no `data-action` that is no submit, which nothing on the page tells apart. Amends D52.
