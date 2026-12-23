@@ -116,8 +116,8 @@ forgetWhenGone(connection, () => {
     </form>
     <template #actions>
       <template v-if="showsSecret">
-        <!-- Closing empties the value, which makes a copy still running stale; until that render the secret says so. -->
-        <CopyButton :value="secret ?? ''" variant="secondary" size="md" @click="copyFailed = false" @failed="copyFailed = secret !== undefined" />
+        <!-- Closing empties the value, which makes a copy still running stale. -->
+        <CopyButton :value="secret ?? ''" variant="secondary" size="md" @click="copyFailed = false" @failed="copyFailed = true" />
         <Button variant="primary" @click="open = false">{{ t('ui.done') }}</Button>
       </template>
       <template v-else>

@@ -2,7 +2,7 @@
 // CopyButton: copies `value` and says what became of it, in place and to assistive technology
 // (D123). Its words share one cell, so the width never changes, and its name stays the label. A
 // write that settles after a newer press, another value or the unmount does nothing.
-import { computed, onBeforeUnmount, ref, useAttrs, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useAttrs, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
@@ -57,8 +57,12 @@ async function copy(): Promise<void> {
   if (state.value === 'failed') show('idle')
   said.value = 'idle'
   let worked = true
-  // No clipboard (an insecure page) throws here as a refused write does.
-  try { await navigator.clipboard.writeText(props.value) } catch { worked = false }
+  // No clipboard (an insecure page) throws here as a refused write does, but at once: without the
+  // tick the emptied text never renders, and a second failure would change and say nothing.
+  try { await navigator.clipboard.writeText(props.value) } catch {
+    worked = false
+    await nextTick()
+  }
   if (mine !== current) return
   show(worked ? 'copied' : 'failed')
   if (worked) emit('copied')
@@ -69,8 +73,7 @@ function forget(): void {
   current += 1
   show('idle')
 }
-// Sync: a write that settles before the next render already belongs to the old value.
-watch(() => props.value, forget, { flush: 'sync' })
+watch(() => props.value, forget)
 onBeforeUnmount(forget)
 </script>
 
@@ -91,8 +94,9 @@ onBeforeUnmount(forget)
 <style scoped>
 /* The status text is positioned: without this it would sit in, and could widen, the page. */
 .ui-copy-button { position: relative; display: inline-flex; }
-/* All faces in one cell: the widest sets the width, visibility keeps the others' place. */
+/* All faces in one cell: the widest sets the width, visibility keeps the others' place. The current
+   one only inherits: `visible` on it would show it through a parent that is hidden. */
 .ui-copy-button__faces { display: inline-grid; justify-items: center; }
-.ui-copy-button__face { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: var(--ui-space-2); visibility: hidden; }
-.ui-copy-button__face[data-current] { visibility: visible; }
+.ui-copy-button__face { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: var(--ui-space-2); }
+.ui-copy-button__face:not([data-current]) { visibility: hidden; }
 </style>

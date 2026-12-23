@@ -769,10 +769,11 @@ switchable style presets.
 - **D123 A copy answers on its own button.** CopyButton is the one way to copy a value. The outcome
   stands where the press was, a check and "Copied" for 2 s or an alert and "Copy failed" until the
   next press, and a status region beside the button says it to assistive technology, also inside a
-  modal dialog. The name stays the label in every state. The three texts share one grid cell, so
-  the button has the width of the widest in every state (measured in Chromium: the same box at rest
-  and copied in both sizes); that is why the short failure text is short in both languages. A press
-  gives the write a number, and a write that settles after a newer press, another value or the
+  modal dialog. A press empties that region first, and the empty text renders even where the browser
+  has no clipboard and refuses at once, so a second failure is said again. The name stays the label
+  in every state. The three texts share one grid cell, so the button has the width of the widest in
+  every state (measured in Chromium: the same box at rest and copied in both sizes); that is why
+  the short failure text is short in both languages. A press gives the write a number, and a write that settles after a newer press, another value or the
   unmount says and emits nothing. No toast, which would answer one press twice and far from it, and
   no `execCommand` fallback, which is deprecated: the value stays selectable beside the button. The
   API key dialog drops its own timer, counter and toast for it. Amends D60.

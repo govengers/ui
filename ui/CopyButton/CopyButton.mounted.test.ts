@@ -89,6 +89,15 @@ test('a page without a clipboard says so', async () => {
   await flush()
   expect(copy.state()).toBe('failed')
   expect(copy.events).toEqual(['failed'])
+  // It fails at once, so the second press must still render the emptied text to be heard.
+  const heard: unknown[] = []
+  const observer = new MutationObserver(() => heard.push(copy.said()))
+  observer.observe(view!.root.querySelector('[role="status"]')!, { childList: true, characterData: true, subtree: true })
+  copy.button.click()
+  await flush()
+  observer.disconnect()
+  expect(heard).toEqual(['', 'Copy failed'])
+  expect(copy.events).toEqual(['failed', 'failed'])
 })
 
 test('of two quick presses only the last write speaks, whatever settles first', async () => {
@@ -170,4 +179,20 @@ test('icon only: no words, the label names it; attributes land on the button, cl
   expect(copy.button.getAttribute('name')).toBe('copy-link')
   expect(view!.root.querySelector('.ui-copy-button')?.classList.contains('mine')).toBe(true)
   expect(copy.button.classList.contains('mine')).toBe(false)
+})
+
+test('one text shows at a time, and none through a hidden parent', async () => {
+  // The harness compiles no styles; jsdom reads this piece's own, visibility and its inheritance included.
+  const style = document.createElement('style')
+  style.textContent = /<style scoped>([\s\S]*)<\/style>/.exec(await Bun.file(`${import.meta.dir}/CopyButton.vue`).text())![1]!
+  document.head.append(style)
+  try {
+    await shown()
+    const visible = () => [...view!.root.querySelectorAll('.ui-copy-button__face')].map((face) => getComputedStyle(face).visibility)
+    expect(visible()).toEqual(['visible', 'hidden', 'hidden'])
+    view!.root.style.visibility = 'hidden'
+    expect(visible()).toEqual(['hidden', 'hidden', 'hidden'])
+  } finally {
+    style.remove()
+  }
 })

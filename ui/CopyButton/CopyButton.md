@@ -68,7 +68,7 @@ reads the value from the page, not from the clipboard.
 - With `iconOnly` a sighted user sees a refusal as the alert icon only; where the value matters
   (a secret shown once), show the text and add a line of your own on `failed`, as ApiKeyManager does.
 - A write that settles after a newer press, a new `value` or the unmount changes nothing and emits
-  nothing. A secret goes stale the moment the parent empties `value` or unmounts the button; what
+  nothing. A secret is forgotten once the parent has emptied `value` or unmounted the button; what
   already reached the clipboard stays there.
 - The status text stands beside the button, not in a toast, so it is also read inside a modal
   dialog, where the rest of the page is inert.
