@@ -19,7 +19,8 @@ The closure from `01-resolve`.
    | sort -u`). For each name missing from the project's `src/ui/tokens.css` that no copied file
    declares itself, bring over its declaration from `<source>/ui/tokens.css`, with the comment
    above it and its lines in the `data-density="compact"` and `(pointer: coarse)` blocks, and then
-   the tokens that declaration reads. Never change a value the project has. CSS drops an unknown
+   the tokens that declaration reads. A name the source's `tokens.css` lacks too is set by a piece
+   and read with a fallback: leave it. Never change a value the project has. CSS drops an unknown
    token without an error; the project's `ui-lint` reports it as UL-008 once its copy has the rule.
 
 ## Output
