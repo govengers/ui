@@ -3,7 +3,7 @@
 // a held Enter opens it once; Enter on a control inside the row stays the control's.
 // Rows (D118): only a change of the same list lets them slide; the slide itself is a browser probe's.
 import { expect, test } from 'bun:test'
-import { nextTick, reactive, type Component } from 'vue'
+import { createVNode, nextTick, reactive, type Component } from 'vue'
 import { key, mount } from '../../scripts/test/mount'
 import Table from './Table.vue'
 
@@ -53,6 +53,21 @@ test('rows may slide after an insert, not on the first load or a new page; a fir
   await nextTick()
   expect(table.dataset.moves).toBeUndefined()
   expect(shown()).toEqual(['Customer x', 'Customer y', 'Customer z'])
+  // Vue's transition work is off for a swap: its leave lays the page out once per removed row.
+  expect(table.querySelector('.ui-table__row')!.classList.contains('ui-table-enter-active')).toBe(false)
+  view.unmount()
+})
+
+test('other columns after a live change move no row: the flag is gone', async () => {
+  const state = reactive({ rows: ['a', 'b', 'c'].map(id => ({ id })), columns: [{ key: 'id', label: 'Id' }] })
+  const view = mount(Table as Component, () => ({ columns: state.columns, rows: state.rows, rowKey: 'id' }))
+  const table = view.root.querySelector<HTMLElement>('.ui-table')!
+  state.rows = [{ id: 'new' }, ...state.rows]
+  await nextTick()
+  expect(table.dataset.moves).toBe('true')
+  state.columns = [...state.columns, { key: 'note', label: 'Note' }]
+  await nextTick()
+  expect(table.dataset.moves).toBeUndefined()
   view.unmount()
 })
 
@@ -75,7 +90,10 @@ test('a change that starts above the screen swaps at once, one further down slid
 
 test('a removed row leaves in the same tick; a bulk delete that clears the selection swaps at once', async () => {
   const state = reactive({ rows: ['a', 'b', 'c', 'd'].map(id => ({ id })), selected: [] as string[] })
-  const view = mount(Table as Component, () => ({ columns: [{ key: 'id', label: 'Id' }], rows: state.rows, rowKey: 'id', selected: state.selected }))
+  // As a template with `:selected` before `:rows` is compiled: the props then arrive in that order.
+  const columns = [{ key: 'id', label: 'Id' }]
+  const page = () => createVNode(Table as Component, { selected: state.selected, rows: state.rows, columns, rowKey: 'id' }, null, 8, ['selected', 'rows'])
+  const view = mount(page, () => ({}))
   const table = view.root.querySelector<HTMLElement>('.ui-table')!
   const shown = () => [...table.querySelectorAll('.ui-table__row')].map(line => line.textContent)
   state.rows = state.rows.filter(row => row.id !== 'b')

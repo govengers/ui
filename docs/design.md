@@ -760,18 +760,21 @@ switchable style presets.
 
 - **D118 The rows of a live table show where they went.** When the list changes and stays the same
   list, Table slides its rows to their new places and fades a new one in, over `--ui-duration`. The
-  same list means: at least half of the longer one was kept and neither is over 50 rows
-  (`moves.ts`); a first load, another page and a filter that brings other rows swap at once. A
-  removed row leaves the DOM in the same tick, with no ghost of it to press or read out, and the
-  others close the gap. A selection that starts or ends moves no row on its own: the bulk bar shifts
-  the table at once. Table's scroll box hides its vertical overflow, because a row that slides up
-  starts below the shorter box. Measured per frame in Chromium 159, Firefox 159 and WebKit 27.2,
-  as a table and as cards: an insert, a delete and a new order run in 162 to 247 ms and the page never
-  widens; under reduced motion every row stands at its place in the first frame. A change that starts
-  above the screen swaps at once: all three engines then scroll along and the row being read stays
-  put. In WebKit a table whose rows have slid once loses that (46 px, one row; not in card mode, not
-  from the fade), cause unknown. Why: rows change by a push from the server, and one that jumps makes
-  the reader lose the row or press the wrong one. Amends D32.
+  same list means: at least half of the longer one was kept and neither is over 50 rows (`moves.ts`);
+  a first load, another page and a filter that brings other rows swap at once. A removed row leaves
+  the DOM in the same tick, with no ghost of it to press or read out, and the others close the gap. A
+  selection that starts or ends moves no row, alone or together with a change of the rows, and
+  neither does another number of columns: both shift the table at once. For a swap Vue's transition
+  work is off (`:css`): its leave lays the page out once per removed row, and replacing 500 rows took
+  156 to 173 ms in Chromium and 1.5 s in Firefox on a busy machine, without it 22 to 56 ms. Table's
+  scroll box hides its vertical overflow, because a row that slides up starts below the shorter box.
+  Measured per frame in Chromium 159, Firefox 159 and WebKit 27.2, as a table and as cards: an
+  insert, a delete and a new order run in 162 to 247 ms and the page never widens; under reduced
+  motion every row stands at its place in the first frame. A change that starts above the screen
+  swaps at once: all three engines then scroll along and the row being read stays put. In WebKit a
+  table whose rows have slid once loses that (46 px, one row; not in card mode, not from the fade),
+  cause unknown. Why: rows change by a push from the server, and one that jumps makes the reader lose
+  the row or press the wrong one. Amends D32.
 - **D119 The line under the active tab is one line that slides.** It was a border on every tab,
   transparent but for the active one; now it is one pseudo-element of the strip, placed by the
   measured `offsetLeft` and `offsetWidth` of the active tab. It slides over `--ui-duration` when

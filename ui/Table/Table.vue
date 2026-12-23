@@ -67,19 +67,19 @@ const chosenVisible = computed(() => visible.value.filter(key => chosen.value.ha
 const allChosen = computed(() => props.rows.length > 0 && chosenVisible.value === props.rows.length)
 const someChosen = computed(() => chosenVisible.value > 0 && !allChosen.value)
 
-// Rows slide and fade (D118) only on the change of a list that stays the same one. The second watcher
-// comes after the first: the bulk bar that comes or goes with the selection moves the whole table,
-// and the flag of an earlier change would let every row glide after it. A removed row goes at once:
-// the explicit leave callback in the template ends its leave in the same tick.
+// Rows slide and fade (D118) only on the change of a list that stays the same one. A bulk bar that
+// comes or goes moves the whole table and other columns change the rows' heights: neither may glide,
+// alone or together with new rows. One watcher, because the order of two follows the order in which a
+// caller writes its props. A removed row goes at once: the explicit leave callback in the template
+// ends its leave in the same tick. `:css` is off for a swap, else Vue lays the page out per removed row.
 // A change that starts above the screen swaps at once too: the browser holds the row being read by
 // scrolling along, and rows in motion make WebKit give that up.
 const moves = ref(false)
 const root = useTemplateRef<HTMLElement>('root')
-watch(visible, (now, before) => {
+watch([visible, () => props.selected.length > 0, () => props.columns.length], ([now, bar, columns], [before, hadBar, hadColumns]) => {
   const first = root.value?.querySelectorAll('.ui-table__row')[before.findIndex((key, index) => key !== now[index])]
-  moves.value = follows(before, now) && (!first || first.getBoundingClientRect().bottom >= 0)
+  moves.value = bar === hadBar && columns === hadColumns && follows(before, now) && (!first || first.getBoundingClientRect().bottom >= 0)
 })
-watch(() => props.selected.length > 0, () => { moves.value = false })
 
 const span = computed(() => props.columns.length + (props.selectable ? 1 : 0) + (slots.actions ? 1 : 0))
 
@@ -151,7 +151,7 @@ function click(row: Row, event: MouseEvent) {
         <tbody v-else-if="rows.length === 0" role="rowgroup">
           <tr role="row"><td :colspan="span" class="ui-table__empty" role="cell"><slot name="empty">{{ t('ui.noResults') }}</slot></td></tr>
         </tbody>
-        <TransitionGroup v-else tag="tbody" name="ui-table" role="rowgroup" @leave="(_row, done) => done()">
+        <TransitionGroup v-else tag="tbody" name="ui-table" :css="moves" role="rowgroup" @leave="(_row, done) => done()">
           <tr v-for="row in rows" :key="keyOf(row)" class="ui-table__row" role="row" :data-state="chosen.has(keyOf(row)) ? 'selected' : undefined"
             :tabindex="onRowClick ? 0 : undefined" @click="click(row, $event)" @keydown.enter.self.prevent="!$event.repeat && onRowClick?.(row)">
             <td v-if="selectable" class="ui-table__select" role="cell"><label class="ui-table__check">
@@ -251,7 +251,8 @@ function click(row: Row, event: MouseEvent) {
 
 /* A live change: the rows slide to their new places, a new row fades in. */
 .ui-table[data-moves] .ui-table-move { transition: transform var(--ui-duration) var(--ui-ease); }
-.ui-table[data-moves] .ui-table-enter-active { transition: opacity var(--ui-duration) var(--ui-ease); }
+/* Both: a second push can move a row that still fades in. */
+.ui-table[data-moves] .ui-table-enter-active { transition: opacity var(--ui-duration) var(--ui-ease), transform var(--ui-duration) var(--ui-ease); }
 .ui-table[data-moves] .ui-table-enter-from { opacity: 0; }
 
 .ui-table__table .ui-table__empty { padding: var(--ui-space-10) var(--ui-space-4); color: var(--ui-muted); text-align: center; }
