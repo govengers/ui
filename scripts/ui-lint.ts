@@ -11,6 +11,9 @@
 //   UL-006 no vh: use dvh, or svh for a fixed height (a phone's browser bar makes 100vh taller than the screen)
 //   UL-007 no :hover outside @media (hover: hover): a touch screen keeps :hover on the last element tapped;
 //          a query with `not`, or a comma or `or` branch without the feature, is no guard
+// Rule on every .vue and .css file, tokens.css, base.css and the presets among them (comments are not read):
+//   UL-008 no var(--ui-x) without a fallback when no file under the linted directories declares or
+//          names --ui-x: CSS drops such a declaration without a word; off when none of them holds a tokens.css
 // Rules on the template of every .vue file, demos included (HTML comments are not read):
 //   UL-013 an icon-only Button (content only its icon slot) carries label; aria-label shows no tooltip
 // Rules on a page (the <Name>/<Name>.vue file under a pages directory):
@@ -18,15 +21,18 @@
 //   UL-011 the page uses Page and PageHeader
 //   UL-012 a submit or danger Button carries data-action
 // With --strict: UL-020 no <style> block outside the ui directory (D47).
-// tokens.css, base.css and the presets declare the values and are exempt.
+// tokens.css, base.css and the presets declare the values and are exempt from all but UL-008.
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 
 export interface Finding { file: string; line: number; rule: string; message: string }
 
-export function lintSource(file: string, source: string, options: { page: boolean; strict: boolean; insideUi: boolean }): Finding[] {
-  const findings: Finding[] = []
+/** `known` holds every --ui-* name the linted files declare; without it UL-008 is off. */
+export interface LintOptions { page: boolean; strict: boolean; insideUi: boolean; known?: ReadonlySet<string> | undefined }
+
+export function lintSource(file: string, source: string, options: LintOptions): Finding[] {
+  const findings: Finding[] = options.known ? unknownTokens(file, source, options.known) : []
   for (const [start, , content] of blocks(source, 'style')) {
     if (options.strict && !options.insideUi) findings.push({ file, line: start + 1, rule: 'UL-020', message: 'no <style> outside the ui directory (--strict)' })
     // A comment or a quoted string is prose ("16 px on touch", content: "{"), not a value: blank it, keep the line numbers.
@@ -112,6 +118,24 @@ function withoutIconSlot(content: string): string | null {
   return null
 }
 
+/** UL-008: every token read without a fallback that nothing declares, in the styles, the template and the script alike. */
+function unknownTokens(file: string, source: string, known: ReadonlySet<string>): Finding[] {
+  const text = withoutComments(source)
+  return [...text.matchAll(/var\(\s*(--ui-[\w-]+)\s*\)/g)].filter(match => !known.has(match[1]!)).map(match => (
+    { file, line: lineOf(text, match.index!), rule: 'UL-008', message: `${match[1]} is declared nowhere: bring it over from the collection's tokens.css, or fix the name` }
+  ))
+}
+
+/** The --ui-* names a file declares (`--ui-x:`, `@property --ui-x`) or names in quotes (a style binding, setProperty). */
+export function tokenNames(source: string): string[] {
+  return [...withoutComments(source).matchAll(/(--ui-[\w-]+)\s*:|@property\s+(--ui-[\w-]+)|(['"`])(--ui-[\w-]+)\3/g)].map(match => (match[1] ?? match[2] ?? match[4])!)
+}
+
+/** CSS, HTML and line comments blanked; a string keeps its text, so a glob or a URL in it opens no comment. */
+function withoutComments(source: string): string {
+  return source.replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|(?<=^|\s)\/\/.*/gm, part => /^["']/.test(part) ? part : blank(part))
+}
+
 /** Spaces for every character but line breaks, so offsets and line numbers stay. */
 function blank(text: string): string {
   return text.replace(/[^\n]/g, ' ')
@@ -135,7 +159,9 @@ function lineOf(source: string, offset: number): number {
 }
 
 export function lintDirectories(root: string, directories: string[], options: { strict: boolean; uiDirectory: string }): Finding[] {
-  return directories.flatMap(directory => walk(join(root, directory)).filter(file => file.endsWith('.vue') || file.endsWith('.css')).flatMap(file => {
+  const files = directories.flatMap(directory => walk(join(root, directory))).filter(file => /\.(vue|css|ts)$/.test(file))
+  const known = files.some(file => file.endsWith(`${sep}tokens.css`)) ? new Set(files.flatMap(file => tokenNames(readFileSync(file, 'utf8')))) : undefined
+  return files.filter(file => !file.endsWith('.ts')).flatMap(file => {
     const path = relative(root, file)
     const parts = path.split(sep)
     // Only <Name>/<Name>.vue is the page; a recipe may split sub-components next to it (D22).
@@ -145,9 +171,9 @@ export function lintDirectories(root: string, directories: string[], options: { 
     // A .css file next to a component (<style scoped src>) is one style block; tokens.css and presets declare the values and are exempt.
     // No newline after <style>: a finding's line is the line in the .css file.
     const wrapped = file.endsWith('.css') ? `<style>${source}</style>` : source
-    if (file.endsWith('.css') && (parts.includes('presets') || file.endsWith('tokens.css') || file.endsWith('base.css'))) return []
-    return lintSource(path, wrapped, { page, strict: options.strict, insideUi })
-  }))
+    if (file.endsWith('.css') && (parts.includes('presets') || file.endsWith('tokens.css') || file.endsWith('base.css'))) return known ? unknownTokens(path, source, known) : []
+    return lintSource(path, wrapped, { page, strict: options.strict, insideUi, known })
+  })
 }
 
 function walk(dir: string): string[] {

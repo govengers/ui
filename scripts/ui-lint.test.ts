@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { lintDirectories, lintSource } from './ui-lint'
+import { lintDirectories, lintSource, tokenNames } from './ui-lint'
 
 const options = { page: false, strict: false, insideUi: true }
 
@@ -119,9 +119,51 @@ describe('ui-lint', () => {
     const source = `<template>\n${markup}\n</template>`
     expect(lintSource('ui/X/X.demo.vue', source, options).map(finding => `${finding.rule}@${finding.line}`)).toEqual(expected)
   })
+
+  test.each([
+    ['declared', '.a { color: var(--ui-ink); }', []],
+    ['unknown', '.a { color: var(--ui-inkk); }', ['UL-008@3']],
+    ['unknown inside a function, over two lines', '.a {\n  width: calc(1rem + var(\n    --ui-gone\n  ));\n}', ['UL-008@4']],
+    ['unknown with a fallback', '.a { color: var(--ui-gone, var(--ui-ink)); }', []],
+    ['unknown as the fallback of another', '.a { color: var(--ui-gone, var(--ui-gone-too)); }', ['UL-008@3']],
+    ['a name of the piece itself', '.a { color: var(--local); }', []],
+    ['in a comment', '/* var(--ui-gone) */\n.a { color: var(--ui-ink); }', []],
+  ])('UL-008 %s', (_name, css, expected) => {
+    expect(rules(css, new Set(['--ui-ink']))).toEqual(expected)
+    expect(rules(css)).toEqual([])
+  })
+
+  test('UL-008 reads a style binding and skips a name built at run time and a commented-out element', () => {
+    const source = '<template>\n<!-- <i style="color: var(--ui-gone)" /> -->\n<b :style="{ color: \'var(--ui-gone)\' }" />\n<i :style="{ color: `var(--ui-${tone})` }" />\n</template>'
+    expect(lintSource('x.vue', source, { ...options, known: new Set() }).map(finding => `${finding.rule}@${finding.line}`)).toEqual(['UL-008@3'])
+  })
+
+  test('tokenNames: declarations, @property and quoted names, not comments or reads', () => {
+    expect(tokenNames(`/* --ui-a: 1 */ .x { --ui-b: 1; color: var(--ui-c); }\n@property --ui-d { }`)).toEqual(['--ui-b', '--ui-d'])
+    expect(tokenNames(`const files = 'ui/**/*.vue' // '--ui-a'\nel.style.setProperty('--ui-b', x)\nconst url = 'https://x.y'; const names = ["--ui-c", \`--ui-d\`] /* */`)).toEqual(['--ui-b', '--ui-c', '--ui-d'])
+    expect(tokenNames(`<i :style="{ '--ui-e': size }" style="--ui-f: 1" /><!-- '--ui-g' -->`)).toEqual(['--ui-e', '--ui-f'])
+  })
+
+  test('UL-008 over directories: names from a preset, a component and a module count; without tokens.css it is off', () => {
+    const root = mkdtempSync(join(tmpdir(), 'ui-lint-'))
+    const lint = () => lintDirectories(root, ['ui'], { strict: false, uiDirectory: 'ui' }).map(finding => `${finding.file}:${finding.line} ${finding.rule}`).sort()
+    try {
+      mkdirSync(join(root, 'ui', 'X'), { recursive: true })
+      mkdirSync(join(root, 'ui', 'presets'))
+      writeFileSync(join(root, 'ui', 'X', 'X.vue'), '<template><div /></template>\n<style scoped>\n.a { color: var(--ui-ink); gap: var(--ui-preset); width: var(--ui-own); height: var(--ui-set); --ui-own: 0; }\n.b { color: var(--ui-gone); }\n</style>\n')
+      writeFileSync(join(root, 'ui', 'X', 'x.ts'), "export const name = '--ui-set'\n")
+      writeFileSync(join(root, 'ui', 'presets', 'paper.css'), ':root { --ui-preset: 0; }\n')
+      writeFileSync(join(root, 'ui', 'base.css'), 'body {\n  color: var(--ui-gone);\n}\n')
+      expect(lint()).toEqual([])
+      writeFileSync(join(root, 'ui', 'tokens.css'), ':root { --ui-ink: #000; }\n')
+      expect(lint()).toEqual([`${join('ui', 'X', 'X.vue')}:4 UL-008`, `${join('ui', 'base.css')}:2 UL-008`])
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
 })
 
 /** Rules found in a style block whose first rule sits on line 3. */
-function rules(css: string): string[] {
-  return lintSource('x.vue', `<template><div /></template>\n<style scoped>\n${css}\n</style>`, options).map(finding => `${finding.rule}@${finding.line}`)
+function rules(css: string, known?: ReadonlySet<string>): string[] {
+  return lintSource('x.vue', `<template><div /></template>\n<style scoped>\n${css}\n</style>`, { ...options, known }).map(finding => `${finding.rule}@${finding.line}`)
 }
