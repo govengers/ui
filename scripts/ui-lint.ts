@@ -14,9 +14,11 @@
 //   UL-009 a state does not change geometry. On the element that has the state (not a descendant or a pseudo-element of it):
 //          :hover, :focus, :active, aria-selected and aria-current set no font-weight, font-size, letter-spacing, padding,
 //          margin or border width; :hover also no transform, translate, scale, rotate or inset, for the element would
-//          leave the pointer (D122). A rule with clip or clip-path is a skip link that appears, and passes
+//          leave the pointer (D122). A rule with clip or clip-path is a skip link that appears, and passes;
+//          so does the box of one that turns absolute, fixed or static
 //   UL-014 a transition or animation names what it changes and takes its time from a token: no `all`, no literal
-//          time over 1 ms (a reduced-motion cut passes); a delay property and an infinite animation are free
+//          time over 1 ms (a reduced-motion cut passes); a delay property and an infinite animation are free,
+//          also an animation-duration set on its own in a <style> that holds an infinite animation
 // Rule on every .vue and .css file, tokens.css, base.css and the presets among them (comments are not read):
 //   UL-008 no var(--ui-x) without a fallback when no file under the linted directories declares or
 //          names --ui-x: CSS drops such a declaration without a word; off when none of them holds a tokens.css
@@ -129,7 +131,9 @@ function geometryOfStates(rules: Rule[]): { offset: number; message: string }[] 
   return rules.flatMap(({ head, declarations }) => {
     if (head.trim().startsWith('@') || declarations.some(({ property }) => /^clip(-path)?$/.test(property))) return []
     const hovered = hasState(head, /:hover\b/)
-    const stateful = hovered || hasState(head, /:focus(-within|-visible)?\b|:active\b(?!-)|\[aria-(selected|current)\b/)
+    // Taken out of the flow or put back into it: a link that appears, not a box that grows.
+    const placed = declarations.some(({ property, value }) => property === 'position' && /^(absolute|fixed|static)\b/.test(value))
+    const stateful = !placed && (hovered || hasState(head, /:focus(-within|-visible)?\b|:active\b(?!-)|\[aria-(selected|current)\b/))
     return declarations.flatMap(({ property, value, offset }) => {
       if (stateful && boxes.test(property)) return [{ offset, message: `${property} on a state shifts what is around it: use a colour, an outline or a shadow` }]
       if (hovered && moves.test(property) && !/^none\b/.test(value)) return [{ offset, message: `${property} moves the hovered element away from the pointer: move a part inside it, or nothing` }]
@@ -140,13 +144,17 @@ function geometryOfStates(rules: Rule[]): { offset: number; message: string }[] 
 
 /** UL-014: `all` in a transition, and a time written out instead of read from a token. */
 function motion(rules: Rule[]): { offset: number; message: string }[] {
+  const loops = (declarations: Declaration[], from: RegExp) => declarations.some(({ property, value }) => from.test(property) && /\binfinite\b/.test(value))
+  const looping = rules.some(rule => loops(rule.declarations, /^animation(-iteration-count)?$/))
   return rules.flatMap(({ declarations }) => {
-    const infinite = declarations.some(({ property, value }) => property === 'animation-iteration-count' && /\binfinite\b/.test(value))
+    // A rule that sets only the duration (a slower spinner) changes an animation named elsewhere.
+    const alone = looping && !declarations.some(({ property }) => /^animation(-name)?$/.test(property))
+    const infinite = (property: string) => loops(declarations, /^animation-iteration-count$/) || (property === 'animation-duration' && (alone || loops(declarations, /^animation$/)))
     return declarations.flatMap(({ property, value, offset }) => {
       const kind = /^(transition|animation)(-duration|-property)?$/.exec(property)?.[1]
       if (!kind) return []
       const parts = split(value, /,/).map(part => replaceCalls(part, /(?<![\w-])var$/, () => ' '))
-      const timed = kind === 'animation' ? parts.filter(part => !infinite && !/\binfinite\b/.test(part)) : parts
+      const timed = kind === 'animation' ? parts.filter(part => !infinite(property) && !/\binfinite\b/.test(part)) : parts
       const times = timed.flatMap(part => [...part.matchAll(/(?<![\w.-])(\d*\.?\d+)(ms|s)\b/gi)]).filter(match => Number(match[1]) * (match[2]!.toLowerCase() === 's' ? 1000 : 1) > 1)
       return [
         ...(kind === 'transition' && parts.some(part => /(?<![\w-])all(?![\w-])/.test(part)) ? [{ offset, message: 'transition of all: name the properties that change' }] : []),
@@ -231,7 +239,7 @@ function withoutIconSlot(content: string): string | null {
 function unknownTokens(file: string, source: string, known: ReadonlySet<string>): Finding[] {
   const text = withoutComments(source)
   return [...text.matchAll(/var\(\s*(--ui-[\w-]+)\s*\)/g)].filter(match => !known.has(match[1]!)).map(match => (
-    { file, line: lineOf(text, match.index!), rule: 'UL-008', message: `${match[1]} is declared nowhere: bring it over from the collection's tokens.css, or fix the name` }
+    { file, line: lineOf(text, match.index!), rule: 'UL-008', message: `${match[1]} is declared in none of the linted files: bring it over from the collection's tokens.css, or fix the name` }
   ))
 }
 

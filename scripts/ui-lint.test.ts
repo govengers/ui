@@ -123,6 +123,8 @@ describe('ui-lint', () => {
     ['the other states', '.a[data-state="open"] { rotate: 90deg; }\n.a[aria-checked="true"], .a[aria-pressed="true"] { margin: 0; }\n.a[aria-expanded="true"] { padding: 0; }', []],
     ['a skip link that moves in on focus', '.a:focus { transform: translateY(0); top: 0; }', []],
     ['a hidden link that appears on focus', '.a:focus { clip-path: none; margin: 0; padding: 0; }', []],
+    ['a skip link that is placed on focus', '.a:focus { position: fixed; margin: 0; padding: 1rem; }\n.b:focus-visible { position: static; padding: 0; }', []],
+    ['a lift by position: relative', '.a:hover { position: relative; top: -1px; padding: 1px; }', ['UL-009@4', 'UL-009@4']],
     ['a moving press', '.a:active { translate: 0 1px; }', []],
     ['a custom property', '.a:hover { --x-padding: 0; --top: 1px; }', []],
   ])('UL-009 %s', (_name, css, expected) => {
@@ -140,6 +142,9 @@ describe('ui-lint', () => {
     ['a fallback inside var()', '.a { transition: color var(--ui-duration-fast, 120ms); }', []],
     ['a delay property', '.a { transition-delay: 40ms; animation-delay: calc(var(--i) * 40ms); }', []],
     ['a loop', '.a { animation: spin 0.8s linear infinite; }\n.b { animation-duration: 1.2s; animation-iteration-count: infinite; }', []],
+    ['a loop whose time stands on its own', '.a { animation: spin linear infinite; animation-duration: 1.2s; }', []],
+    ['a slower loop in another rule', '.a { animation: spin 0.8s linear infinite; }\n.a[data-size="lg"] { animation-duration: 2s; }', []],
+    ['an entrance beside a loop elsewhere', '.a { animation: spin 0.8s linear infinite; }\n.b { animation: rise; animation-duration: 2s; }', ['UL-014@4']],
     ['a loop beside a literal entrance', '.a { animation: wait 200ms, spin 0.8s linear infinite; }', ['UL-014@3']],
     ['a curve and a width', '.a { transition: width var(--ui-duration) cubic-bezier(0.2, 0, 0, 1); }', []],
     ['names that contain all or a digit', '.a { animation: fall-2s var(--ui-duration); }\n.b { transition: --x-all var(--ui-duration); --x-transition: all 1s; }', []],

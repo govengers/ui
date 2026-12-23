@@ -785,9 +785,11 @@ switchable style presets.
   presets too, and is off where no `tokens.css` is linted. `UL-009`: a hovered, focused, pressed,
   selected or current element changes no font weight, font size, letter spacing, padding, margin or
   border width, because its neighbours move with it, and a hovered one does not move itself (D122).
-  Its parts and pseudo-elements may; a rule with `clip` or `clip-path` is a skip link that appears.
-  `UL-014`: a transition does not name `all`, and motion takes its time from a token; delay
-  properties, infinite animations and times up to 1 ms (the reduced-motion cut) pass. Run over the
+  Its parts and pseudo-elements may; a rule with `clip` or `clip-path` is a skip link that appears,
+  and so is one that turns absolute, fixed or static, whose box may change. `UL-014`: a transition
+  does not name `all`, and motion takes its time from a token; delay properties, infinite
+  animations and times up to 1 ms (the reduced-motion cut) pass, and so does an `animation-duration`
+  that stands alone in a style block with an infinite animation (a slower spinner). Run over the
   copies in other projects on one machine, the three found the old Card rise, bold selected tabs
   and rows, a misspelt weight token and literal times, and nothing that was in order.
   `copy-piece` stage 02 now brings over every token the copied files read and the project lacks. A
