@@ -5,7 +5,7 @@ Find by intent (Ctrl-F a word you would say), open the card, then the code next 
 
 | Tier | Count |
 |------|-------|
-| primitive | 29 |
+| primitive | 30 |
 | layout | 5 |
 | block | 26 |
 | page | 6 |
@@ -23,6 +23,7 @@ Find by intent (Ctrl-F a word you would say), open the card, then the code next 
 | [Card](ui/Card/Card.md) | card, panel, surface, box, section container, link card, tile |  | no | aesthetic-usability-effect, chunking, law-of-common-region, law-of-pragnanz | ready | One surface: an optional header with a title and actions, a body, an optional footer. `flush` lets a Table fill the body edge to edge; `to` turns the whole card into a router link. |
 | [changelog](ui/changelog.md) | changelog, release notes, version history, parse changelog, whats new decision, show release notes once |  | no | paradox-of-the-active-user, peak-end-rule | ready | The parser for a project's `changelog/<major>.<minor>.md` files and the pure decision "show what's new?" (D62): `parseChangelog`, `parseChangelogs`, `mergedGroups`, `decideWhatsNew`, `versionLine`, `plainVersion`, `compareVersions`. A module without Vue; `WhatsNew` and the `Changelog` recipe render what it returns. A single file, `ui/changelog.ts`; `ui-copy` copies the file. |
 | [Checkbox](ui/Checkbox/Checkbox.md) | checkbox, accept terms, opt in, multi select, checkbox group, select all, indeterminate | Icon, Field | no | fittss-law, law-of-proximity, mental-model | ready | The native checkbox, drawn with CSS, with its own label and an optional muted description. Binds a boolean, or toggles `value` in an array like Vue's `v-model` on native checkboxes. The whole row is the click target, a control's height (`--ui-control-h`), 44 px on coarse pointers (D49). |
+| [CopyButton](ui/CopyButton/CopyButton.md) | copy button, copy to clipboard, copy link, copy id, copy value, clipboard, share link | Button, Icon | no | doherty-threshold | ready | Copies one value and says what became of it where the user is looking: a check and "Copied" for two seconds, or an alert and "Copy failed" until the next press (D123). The width never changes, a screen reader hears the same words, and no toast is needed. |
 | [Dialog](ui/Dialog/Dialog.md) | dialog, modal, confirm, confirmation, delete confirm, popup, alert dialog, form dialog | Button, Icon | no | fittss-law, flow, jakobs-law, law-of-common-region, occams-razor, serial-position-effect | ready | A modal dialog on the native `<dialog>` with `showModal()`: the platform traps focus, closes on Escape and returns focus to the opener. Title, optional description, a body and a right-aligned actions footer; on phones it sits at the bottom, full width, and the footer stays visible. It fades in and out like `Sheet` (D94): the panel fades and rises a little, the backdrop fades; an `inline` dialog does not move. |
 | [EmptyState](ui/EmptyState/EmptyState.md) | empty state, no results, empty list, not found, nothing here yet, zero state | Icon | no | cognitive-load, paradox-of-the-active-user | ready | The centred message where a list has nothing to show, a filter matches nothing or a thing was not found: an icon, a title, an optional description and an optional action. |
 | [Field](ui/Field/Field.md) | form field, label, hint, validation error, required | Icon | no | chunking, law-of-proximity, millers-law, paradox-of-the-active-user, postels-law | ready | Label, hint and error around one control. The control inside gets its `id`, `aria-describedby`, `aria-invalid` and `required` through `useField()` from `field.ts`, so a form is a stack of Fields and nothing else. |
@@ -181,6 +182,7 @@ Every intent keyword and the pieces that answer it.
 - **checkout steps**: [Stepper](ui/blocks/Stepper/Stepper.md)
 - **chip**: [Badge](ui/Badge/Badge.md)
 - **choose one**: [RadioGroup](ui/RadioGroup/RadioGroup.md), [Select](ui/Select/Select.md)
+- **clipboard**: [CopyButton](ui/CopyButton/CopyButton.md)
 - **cmd k**: [CommandPalette](ui/blocks/CommandPalette/CommandPalette.md)
 - **coach mark**: [Spotlight](ui/Spotlight/Spotlight.md)
 - **color scheme**: [theme](ui/theme.md)
@@ -198,6 +200,11 @@ Every intent keyword and the pieces that answer it.
 - **content column**: [Page](ui/Page/Page.md)
 - **content loader**: [Skeleton](ui/Skeleton/Skeleton.md)
 - **context menu**: [Menu](ui/Menu/Menu.md)
+- **copy button**: [CopyButton](ui/CopyButton/CopyButton.md)
+- **copy id**: [CopyButton](ui/CopyButton/CopyButton.md)
+- **copy link**: [CopyButton](ui/CopyButton/CopyButton.md)
+- **copy to clipboard**: [CopyButton](ui/CopyButton/CopyButton.md)
+- **copy value**: [CopyButton](ui/CopyButton/CopyButton.md)
 - **count**: [Badge](ui/Badge/Badge.md)
 - **counted tabs**: [Tabs](ui/Tabs/Tabs.md), [ListPage](pages/ListPage/ListPage.md)
 - **counted tabs row**: [PageHeader](ui/PageHeader/PageHeader.md)
@@ -516,6 +523,7 @@ Every intent keyword and the pieces that answer it.
 - **session expired**: [LoginPage](pages/LoginPage/LoginPage.md)
 - **settings**: [Building a settings page](patterns/building-a-settings-page.md)
 - **settings page**: [SettingsPage](pages/SettingsPage/SettingsPage.md)
+- **share link**: [CopyButton](ui/CopyButton/CopyButton.md)
 - **sheet**: [Sheet](ui/Sheet/Sheet.md)
 - **shimmer**: [Skeleton](ui/Skeleton/Skeleton.md)
 - **show changes once**: [WhatsNew](ui/blocks/WhatsNew/WhatsNew.md)

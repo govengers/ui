@@ -1,0 +1,173 @@
+// CopyButton mounted (D69, D123): what it shows, what it announces, and that a write which settles
+// late (a newer press, another value, the unmount) says and emits nothing. That the width never
+// changes is layout: a browser probe checks it.
+import { afterAll, afterEach, beforeAll, expect, jest, test } from 'bun:test'
+import { nextTick, reactive, type Component } from 'vue'
+import { mount, type Mounted } from '../../scripts/test/mount'
+import CopyButton from './CopyButton.vue'
+
+/** The clipboard's writes, settled by the test. jsdom has none; shimmed for this file only. */
+const writes: { text: string; resolve(): void; reject(error: Error): void }[] = []
+const clipboard = { writeText: (text: string) => new Promise<void>((resolve, reject) => writes.push({ text, resolve, reject })) }
+const provide = (value: unknown) => Object.defineProperty(navigator, 'clipboard', { configurable: true, value })
+beforeAll(() => { provide(clipboard) })
+afterAll(() => { Reflect.deleteProperty(navigator, 'clipboard') })
+
+let view: Mounted | undefined
+afterEach(() => {
+  view?.unmount()
+  view = undefined
+  jest.useRealTimers()
+  writes.length = 0
+  provide(clipboard)
+})
+
+async function flush(): Promise<void> {
+  for (let round = 0; round < 5; round++) await nextTick()
+}
+
+/** Mounts the button and lets the clock move: Vue drops a click stamped in the millisecond its listener was attached. */
+async function shown(initial: Record<string, unknown> = {}) {
+  const props = reactive<Record<string, unknown>>({ value: 'INV-1', ...initial })
+  const events: string[] = []
+  view = mount(CopyButton as Component, () => ({ ...props, onCopied: () => events.push('copied'), onFailed: () => events.push('failed') }))
+  await new Promise((resolve) => setTimeout(resolve, 2))
+  const root = view.root
+  const button = root.querySelector('button')!
+  return {
+    props,
+    events,
+    button,
+    face: () => root.querySelector('[data-current]')?.textContent,
+    said: () => root.querySelector('[role="status"]')?.textContent,
+    state: () => root.querySelector('.ui-copy-button')?.getAttribute('data-state'),
+  }
+}
+
+test('a copy shows and announces Copied, emits it, and offers the copy again after 2000 ms', async () => {
+  const copy = await shown({ label: 'Copy invoice number' })
+  jest.useFakeTimers()
+  expect([copy.face(), copy.said()]).toEqual(['Copy invoice number', ''])
+  copy.button.click()
+  expect(writes.map((write) => write.text)).toEqual(['INV-1'])
+  writes[0]!.resolve()
+  await flush()
+  expect([copy.face(), copy.said(), copy.state()]).toEqual(['Copied', 'Copied', 'copied'])
+  expect(copy.button.getAttribute('aria-label')).toBe('Copy invoice number')
+  jest.advanceTimersByTime(1999)
+  await flush()
+  expect(copy.state()).toBe('copied')
+  jest.advanceTimersByTime(1)
+  await flush()
+  expect([copy.face(), copy.said(), copy.state()]).toEqual(['Copy invoice number', '', 'idle'])
+  expect(copy.events).toEqual(['copied'])
+})
+
+test('a refused copy stays until the next press, and the same refusal is announced again', async () => {
+  const copy = await shown()
+  jest.useFakeTimers()
+  copy.button.click()
+  writes[0]!.reject(new Error('denied'))
+  await flush()
+  expect([copy.face(), copy.said()]).toEqual(['Copy failed', 'Copy failed'])
+  jest.advanceTimersByTime(60_000)
+  await flush()
+  expect(copy.state()).toBe('failed')
+  copy.button.click()
+  await flush()
+  expect([copy.face(), copy.said()]).toEqual(['Copy', ''])
+  writes[1]!.reject(new Error('denied'))
+  await flush()
+  expect(copy.said()).toBe('Copy failed')
+  expect(copy.events).toEqual(['failed', 'failed'])
+})
+
+test('a page without a clipboard says so', async () => {
+  const copy = await shown()
+  provide(undefined)
+  copy.button.click()
+  await flush()
+  expect(copy.state()).toBe('failed')
+  expect(copy.events).toEqual(['failed'])
+})
+
+test('of two quick presses only the last write speaks, whatever settles first', async () => {
+  const copy = await shown()
+  copy.button.click()
+  copy.button.click()
+  writes[0]!.reject(new Error('denied'))
+  await flush()
+  expect([copy.state(), copy.events]).toEqual(['idle', []])
+  writes[1]!.resolve()
+  await flush()
+  expect([copy.state(), copy.events]).toEqual(['copied', ['copied']])
+})
+
+test('a second copy keeps Copied on the button, empties the announcement and starts its 2000 ms anew', async () => {
+  const copy = await shown()
+  jest.useFakeTimers()
+  copy.button.click()
+  writes[0]!.resolve()
+  await flush()
+  jest.advanceTimersByTime(1500)
+  copy.button.click()
+  await flush()
+  expect([copy.face(), copy.said()]).toEqual(['Copied', ''])
+  writes[1]!.resolve()
+  await flush()
+  expect(copy.said()).toBe('Copied')
+  jest.advanceTimersByTime(1999)
+  await flush()
+  expect(copy.state()).toBe('copied')
+  jest.advanceTimersByTime(1)
+  await flush()
+  expect(copy.state()).toBe('idle')
+  expect(jest.getTimerCount()).toBe(0)
+})
+
+test('another value puts the button back to rest and makes a write still running stale', async () => {
+  const copy = await shown()
+  copy.button.click()
+  writes[0]!.resolve()
+  await flush()
+  expect(copy.state()).toBe('copied')
+  copy.button.click()
+  copy.props['value'] = 'INV-2'
+  await flush()
+  expect(copy.state()).toBe('idle')
+  writes[1]!.resolve()
+  await flush()
+  expect([copy.state(), copy.events]).toEqual(['idle', ['copied']])
+  copy.button.click()
+  expect(writes.at(-1)?.text).toBe('INV-2')
+})
+
+test('an empty value copies nothing', async () => {
+  const copy = await shown({ value: '' })
+  copy.button.click()
+  await flush()
+  expect(writes).toEqual([])
+  expect(copy.state()).toBe('idle')
+})
+
+test('a write that settles after the unmount emits nothing and starts no timer', async () => {
+  const copy = await shown()
+  jest.useFakeTimers()
+  copy.button.click()
+  view!.unmount()
+  const timers = jest.getTimerCount()
+  writes[0]!.resolve()
+  await flush()
+  expect(copy.events).toEqual([])
+  expect(jest.getTimerCount()).toBe(timers)
+})
+
+test('icon only: no words, the label names it; attributes land on the button, class on the root', async () => {
+  const copy = await shown({ iconOnly: true, label: 'Copy link', name: 'copy-link', class: 'mine' })
+  expect(copy.face()).toBeUndefined()
+  expect(copy.button.textContent?.trim()).toBe('')
+  expect(copy.button.getAttribute('aria-label')).toBe('Copy link')
+  expect(copy.button.getAttribute('name')).toBe('copy-link')
+  expect(view!.root.querySelector('.ui-copy-button')?.classList.contains('mine')).toBe(true)
+  expect(copy.button.classList.contains('mine')).toBe(false)
+})

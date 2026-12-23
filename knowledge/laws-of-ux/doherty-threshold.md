@@ -2,7 +2,7 @@
 name: Doherty Threshold
 category: heuristic
 summary: Answer within about 400 ms, or show at once that work is happening, so neither side waits
-applies: [SearchTable, Skeleton, Button, JobProgress, FileUpload, ConnectionBanner, UpdateHint]
+applies: [SearchTable, Skeleton, Button, CopyButton, JobProgress, FileUpload, ConnectionBanner, UpdateHint]
 ---
 
 # Doherty Threshold
@@ -22,6 +22,7 @@ feedback, a layout that does not jump, and visible progress for long work.
   arrives; Skeleton rows show only on the first load (`!error && loading`, SearchTable gotchas).
 - Button `loading` shows a spinner, sets `aria-busy` and blocks clicks while a call runs; the
   push renders the result, the page never polls (`patterns/showing-live-data.md`).
+- CopyButton says Copied or Copy failed on the button itself, as soon as the browser answers.
 - Anything longer than a request is a job with a JobProgress bar (D29,
   `patterns/file-uploads-and-jobs.md`); FileUpload shows progress per file.
 - A dropped socket keeps the data under a muted stale line, and ConnectionBanner says what
