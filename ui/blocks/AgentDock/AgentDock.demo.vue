@@ -98,7 +98,7 @@ onBeforeUnmount(() => clearTimeout(failTimer))
 const pending: AgentApproval = {
   status: 'pending',
   writes: [
-    { title: 'Set the address of Initech', details: [{ label: 'Street', value: 'Industriestraße 14a' }, { label: 'City', value: '70565 Stuttgart' }, { label: 'Note', value: 'Deliveries only through the yard gate, weekdays from 07:00 to 15:30' }] },
+    { title: 'Set the address of Initech', details: [{ label: 'Street', value: 'Hauptstraße 1' }, { label: 'City', value: '60311 Frankfurt' }, { label: 'Note', value: 'Deliveries only through the yard gate, weekdays from 07:00 to 15:30' }] },
     { title: 'Delete order SO-10300', details: [{ label: 'Total', value: '1,200.00 EUR' }], danger: true },
   ],
 }
