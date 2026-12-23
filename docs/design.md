@@ -788,16 +788,17 @@ switchable style presets.
   piece that every duration of the panel and its backdrop reads. Chromium shows the exit; Firefox 159
   and WebKit 27.2 close at once, Sheet as well as Dialog. Measured in Chromium: gone 145 to 148 ms
   after the press, frames around the 120 ms included; reopened while closing it turns round where it
-  is. Sheet keeps its column
-  while it leaves (its parts fell into a row), and `base.css` cuts the transition of `::backdrop`
-  under reduced motion for every piece, so Dialog's own rule is gone: a project that copies one of the
-  two copies that rule along. A caller keeps what the panel shows for `--ui-duration-fast` after the
-  close. Amends D94.
+  is. Sheet keeps its column while it leaves (its parts fell into a row), and `base.css` cuts the
+  transition of `::backdrop` under reduced motion for every piece, so Dialog's own rule is gone: a
+  project that copies one of the two copies that rule along. A caller keeps what the panel shows for
+  `--ui-duration-fast` after the close. Amends D94.
 - **D121 A new step comes from the side it lies on.** After Continue the step's content travels in
   from the end side by `--ui-space-4` with a fade, after Back from the start side, over
-  `--ui-duration`; mirrored right to left. The old content is gone at once and the slot keeps its
-  element, so typed text and the focus on the panel stay. While it runs the panel clips sideways:
-  without the clip a stepper in a box without padding widens it by 16 px, with it by 0 (Chromium,
-  Firefox, WebKit). The panel and not the form, whose sticky ActionBar reaches past its edges on a
-  phone. The rules of D86, D93, D94, D104 and D118 to D121 on what moves, for how long and what never
-  does stand in one place, `patterns/showing-a-change.md`. Amends D33.
+  `--ui-duration`; mirrored under `dir="rtl"`. The attribute and not `:dir()`: Vite's build rewrites
+  that to `:lang()` with a list of languages, so a built page with `dir="rtl"` and `lang="en"` was
+  not mirrored; `ui-lint` fails it now (UL-008, amends D89). The old content is gone at once and the
+  slot keeps its element, so typed text and the focus on the panel stay. While it runs the panel
+  clips sideways: without the clip a stepper in a box without padding widens it by 16 px, with it by
+  0 (Chromium, Firefox, WebKit). The panel and not the form, whose sticky ActionBar reaches past its
+  edges on a phone. The rules of D86, D93, D94, D104 and D118 to D121 on what moves, for how long and
+  what never does stand in one place, `patterns/showing-a-change.md`. Amends D33.

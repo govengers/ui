@@ -190,10 +190,11 @@ button.ui-stepper__target { cursor: pointer; }
 .ui-stepper__panel { padding-block: var(--ui-space-6); }
 .ui-stepper__panel:focus { outline: none; }
 /* A new step comes from the side it lies on. The panel clips the way, so a phone page does not widen;
-   not the form, whose sticky ActionBar reaches past its edges there. `translate` has no logical axis. */
+   not the form, whose sticky ActionBar reaches past its edges there. `translate` has no logical axis;
+   the attribute and not :dir(), which Vite's build turns into a list of languages. */
 .ui-stepper__panel[data-turn] { overflow-x: clip; }
 .ui-stepper__content { --ui-stepper-side: 1; }
-.ui-stepper__content:dir(rtl) { --ui-stepper-side: -1; }
+[dir="rtl"] .ui-stepper__content { --ui-stepper-side: -1; }
 .ui-stepper__panel[data-turn="back"] > .ui-stepper__content { --ui-stepper-turn: -1; }
 .ui-stepper__panel[data-turn] > .ui-stepper__content { animation: ui-stepper-in var(--ui-duration) var(--ui-ease); }
 @keyframes ui-stepper-in {

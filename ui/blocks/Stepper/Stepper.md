@@ -102,8 +102,8 @@ step's field error, as a user's does.
 
 ## Gotchas
 
-- A new step travels in from the end side, an earlier one from the start side (mirrored right to
-  left), over `--ui-duration`; the step before is gone at once. The slot keeps its element, so a field
+- A new step travels in from the end side, an earlier one from the start side (mirrored under
+  `dir="rtl"` on the page or a box around it), over `--ui-duration`; the step before is gone at once. The slot keeps its element, so a field
   both steps render keeps its text. Until the motion ends the panel clips sideways, so a
   phone page does not widen: what a step hangs over the panel's edge is cut off that long.
 - Show why next to the field on `blocked`, not in a toast; native constraints are reported by

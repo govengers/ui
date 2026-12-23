@@ -11,6 +11,8 @@
 //   UL-006 no vh: use dvh, or svh for a fixed height (a phone's browser bar makes 100vh taller than the screen)
 //   UL-007 no :hover outside @media (hover: hover): a touch screen keeps :hover on the last element tapped;
 //          a query with `not`, or a comma or `or` branch without the feature, is no guard
+//   UL-008 no :dir(): Vite's CSS build rewrites it to :lang() with a list of languages, so right to left in
+//          another language, or without lang, is missed; match [dir="rtl"] on an ancestor
 // Rules on the template of every .vue file, demos included (HTML comments are not read):
 //   UL-013 an icon-only Button (content only its icon slot) carries label; aria-label shows no tooltip
 // Rules on a page (the <Name>/<Name>.vue file under a pages directory):
@@ -39,6 +41,7 @@ export function lintSource(file: string, source: string, options: { page: boolea
       if (/font-family\s*:/.test(text)) findings.push({ file, line, rule: 'UL-003', message: 'font-family: use --ui-font-sans or --ui-font-mono' })
       if (/\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/i.test(text)) findings.push({ file, line, rule: 'UL-004', message: 'colour literal: use a var(--ui-*) token' })
       if (/\dvh\b/.test(text)) findings.push({ file, line, rule: 'UL-006', message: 'vh: use dvh (svh for a fixed height)' })
+      if (/:dir\(/.test(text)) findings.push({ file, line, rule: 'UL-008', message: ':dir(): the build rewrites it to :lang(); match [dir="rtl"] on an ancestor' })
     })
     // Per declaration, so a value broken over lines counts; the font shorthand carries a size too.
     for (const match of css.matchAll(/(?<![\w-])font(-size)?\s*:([^;{}]*)/g)) {
