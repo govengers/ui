@@ -1,5 +1,6 @@
 // What the dock says to a screen reader (D109): one polite region that says Thinking, each new
-// step the agent runs, each finished answer and each request for approval once. The log itself is silent, or a streamed answer is read out push by push.
+// step the agent runs, each finished answer and each request for approval once. The log itself is
+// silent, or a streamed answer is read out push by push.
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { announce, thinking, type ChatMessage } from './dock'
@@ -25,7 +26,12 @@ export function useAnnounce(options: AnnounceOptions) {
   /** The message as rendered: the markdown source would be read with its asterisks. */
   function spoken(id: string): string {
     const parts = options.log()?.querySelectorAll(`[data-message="${CSS.escape(id)}"] [data-spoken]`) ?? []
-    return [...parts].map(part => part.textContent?.replace(/\s+/g, ' ').trim()).join(' ')
+    return [...parts].map(part => {
+      const copy = part.cloneNode(true) as Element
+      // textContent knows neither: the words around a line break would run into one, an image would be silent.
+      for (const gap of copy.querySelectorAll('br, img')) gap.replaceWith(` ${gap.getAttribute('alt') ?? ''} `)
+      return copy.textContent?.replace(/\s+/g, ' ').trim()
+    }).join(' ')
   }
 
   // After the render, so the new text is in the log.

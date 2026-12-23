@@ -496,6 +496,12 @@ test('the live region says Thinking and the finished answer once, never the push
 
 test('the steps of a working agent stand in for Thinking, are said one by one and open when one fails', async () => {
   const mounted = mount(AgentDock as Component, () => ({ conversation: live.conversation, send: calls.sendMessage, stepsOf: (message: Message) => message.steps }))
+test('the live region keeps the words around a line break apart', async () => {
+  const dock = await mountDock(false)
+  await answer(dock, 'Open: 3\nPaid: 2')
+  expect(dock.root.querySelector('[aria-live="polite"]')?.textContent).toBe('Open: 3 Paid: 2')
+})
+
   view = mounted
   await settle()
   const region = mounted.root.querySelector('[aria-live="polite"]')
