@@ -130,6 +130,8 @@ test('the mark stands under the active tab at once and slides only for a new one
   state.value = 'c'
   await settle()
   expect(mark()).toEqual(['200px', '100px', 'true'])
+  // The active tab is watched, not the one before it: a new font size widens the tabs, not the strip.
+  expect([...strip.children].map(tab => TestResizeObserver.last!.observes(tab))).toEqual([false, false, true])
   // The observer's first notice after it was put on the new tab leaves the running slide alone.
   TestResizeObserver.last!.report()
   await settle()
