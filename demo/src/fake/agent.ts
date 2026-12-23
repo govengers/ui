@@ -67,7 +67,7 @@ export function replyTo(text: string): Reply {
       },
     }
   }
-  return { text: 'I can create a customer ("create a customer Globex"), show you where the filter is ("where is the filter") or switch the theme ("dark mode").' }
+  return { text: 'I can\n\n- create a customer: "create a customer Globex"\n- show you **where the filter is**: "where is the filter"\n- switch the theme: "dark mode"' }
 }
 
 function insertReply(store: FakeStore, reply: Reply, id = uuidv7()): void {

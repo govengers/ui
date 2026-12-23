@@ -133,7 +133,7 @@ watch(() => guide.value !== null || driving.value !== null, running => emit('run
           <template #action><Button size="sm" @click="list.retry()">{{ t('ui.retry') }}</Button></template>
         </Banner>
         <Skeleton v-else-if="list.loading.value" :lines="4" />
-        <AgentMessage v-for="message in messages" :key="message.id" :message="message" :plan="plans.get(message.id)" :mode="mode" @show-me="showMe" @do-it="doIt" />
+        <AgentMessage v-for="message in messages" :key="message.id" :message="message" :plan="plans.get(message.id)" :mode="mode" @show-me="showMe" @do-it="doIt" @navigate="emit('navigate', $event)" />
         <p v-if="thinking(messages)" class="ui-agent-dock__thinking" role="status">
           <span class="ui-agent-dock__dots" aria-hidden="true"><span /><span /><span /></span>{{ t('ui.thinking') }}
         </p>

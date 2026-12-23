@@ -348,7 +348,7 @@ export function seedTables(seed = 1): Tables {
   }))
   const conversation: Message[] = [
     { id: 'msg-1', role: 'user', text: 'Which customers in Germany are on hold?', createdAt: at(0.02) },
-    { id: 'msg-2', role: 'agent', text: 'I filtered the customer list to Germany and on hold. Open it to see them.', createdAt: at(0.019) },
+    { id: 'msg-2', role: 'agent', text: 'I filtered the [customer list](/ui/blocks/AgentDock?country=Germany&status=on-hold) to **Germany** and **on hold**.', createdAt: at(0.019) },
   ]
   const taskRows: [string, TaskStatus, number | null, string[]][] = [
     ['Write the onboarding guide', 'backlog', null, ['docs']],

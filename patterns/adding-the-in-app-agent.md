@@ -31,4 +31,8 @@ where to click, drive that clicks on the user's behalf, background that runs ser
 The agent runs in the app's Go server on `govengers/aikido`; its tools are the livewire calls
 (background mode) plus the client-side `navigate`, `spotlight` and `drive` events it attaches to
 its messages as a `DrivePlan`. Streamed tokens are pushes on the conversation resource (D26).
+The answer is markdown. Tell the model in its system prompt to cite a record as an ordinary link to
+its page (`[Order 1042](/orders/1042)`, the paths of `app-map.json`): the dock turns a press on it
+into its `navigate` event. Tell it to skip headings; a chat answer needs none.
+
 No tour is hand-written: the plan is derived from `app-map.json` and the page intents (D28).

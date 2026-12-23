@@ -375,3 +375,48 @@ test('a box that changes size keeps a following reader at the bottom and a reade
   view = undefined
   expect(observer?.disconnected).toBe(true)
 })
+
+/** An agent message with `text`; the row of the thread it renders. */
+async function answer(mounted: Mounted, text: string): Promise<HTMLElement> {
+  mounted.engine.store.insert('conversation', { id: 'msg-3', role: 'agent', text, createdAt: new Date().toISOString() })
+  await settle()
+  return [...mounted.root.querySelectorAll<HTMLElement>('.ui-agent-message')].at(-1) as HTMLElement
+}
+
+test('an agent answers in markdown, a user in plain text, and raw HTML stays text', async () => {
+  const dock = await mountDock(false)
+  const row = await answer(dock, '**Two** customers <img src=x onerror=alert(1)>')
+  expect(row.querySelector('strong')?.textContent).toBe('Two')
+  expect(row.querySelector('img')).toBeNull()
+  expect(row.textContent).toContain('<img src=x onerror=alert(1)>')
+  write(dock, '**mine**')
+  key(composer(dock), 'Enter')
+  await settle()
+  const mine = [...dock.root.querySelectorAll<HTMLElement>('.ui-agent-message[data-variant="user"]')].at(-1)
+  expect(mine?.textContent).toContain('**mine**')
+})
+
+test('a plain press on a link into the app navigates; every other press stays the browser\'s', async () => {
+  const paths: string[] = []
+  const mounted = mount(AgentDock as Component, () => ({ conversation: live.conversation, send: calls.sendMessage, onNavigate: (path: string) => paths.push(path) }))
+  view = mounted
+  await settle()
+  const row = await answer(mounted, '[Acme](/customers/cus-1?tab=orders#top) [export](/api/v1/customers/export) [docs](https://docs.example/a)')
+  const [acme, file, docs] = [...row.querySelectorAll('a')]
+  const pressed = (link: HTMLAnchorElement | undefined, init: MouseEventInit = {}) => {
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true, ...init })
+    // The browser's own navigation must not run in jsdom, so the dock's answer is read before it.
+    let handled = false
+    mounted.root.addEventListener('click', () => { handled = event.defaultPrevented; event.preventDefault() }, { once: true })
+    link?.dispatchEvent(event)
+    return handled
+  }
+  expect(pressed(acme, { ctrlKey: true })).toBe(false)
+  expect(pressed(acme, { metaKey: true })).toBe(false)
+  expect(pressed(acme, { button: 1 })).toBe(false)
+  expect(pressed(file)).toBe(false)
+  expect(pressed(docs)).toBe(false)
+  expect(paths).toEqual([])
+  expect(pressed(acme)).toBe(true)
+  expect(paths).toEqual(['/customers/cus-1?tab=orders#top'])
+})

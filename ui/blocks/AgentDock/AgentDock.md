@@ -2,7 +2,7 @@
 name: AgentDock
 tier: block
 intent: [agent dock, assistant, chat panel, chatbot, in-app agent, ask the assistant, guide mode, drive mode, take over, stop the answer, streaming reply]
-uses: [AgentCursor, Spotlight, Avatar, Banner, Button, Icon, Skeleton, Textarea, agent, format]
+uses: [AgentCursor, Spotlight, Avatar, Banner, Button, Icon, Markdown, Skeleton, Textarea, agent, format]
 livewire: true
 status: ready
 laws: [cognitive-bias, paradox-of-the-active-user]
@@ -24,7 +24,7 @@ answers.
 | this card | always | the contract |
 | `AgentDock.vue`, `AgentMessage.vue`, `dock.ts` | to use it: skim; to change it: read | the behaviour; one row of the thread |
 | `follow.ts`, `composer.ts` | to change the log's scrolling or the composer | the follow wiring; Send, Stop and their focus |
-| the cards of `AgentCursor`, `Spotlight`, `Avatar`, `Banner`, `Button`, `Icon`, `Skeleton`, `Textarea`, `agent`, `format` | when their props show up here | what the composed pieces do |
+| the cards of `AgentCursor`, `Spotlight`, `Avatar`, `Banner`, `Button`, `Icon`, `Markdown`, `Skeleton`, `Textarea`, `agent`, `format` | when their props show up here | what the composed pieces do |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 | `@/api/runtime`, `@/api/vue` types named under "With livewire" | when wiring it | the descriptor props |
 
@@ -34,6 +34,9 @@ Do not load:
 |------|-----|
 | `AgentDock.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
 | other pieces | one piece per need |
+
+Copy: `Markdown` brings `marked` and `dompurify` (D66); the dock needs only its `MarkdownView.vue` and
+`markdown.ts`.
 
 
 ## Props
@@ -61,7 +64,7 @@ None.
 
 | Event | Payload | When |
 |-------|---------|------|
-| `navigate` | `path` | a plan moves to another page: call `router.push(path)` |
+| `navigate` | `path` | a plan moves to another page, or the user pressed a link into the app in an answer: call `router.push(path)` |
 | `close` | none | the close button |
 | `running` | `boolean` | `true` when a guide or drive plan starts, `false` when it ends, stops or fails: bind it to AppShell's `dockCollapsed` |
 
@@ -88,6 +91,11 @@ ends. A failed read shows one danger Banner with Retry; a
 failed send or a refused cancel keeps the draft and shows the field error (`fields.text`) or the
 message.
 
+Agent text is markdown (`MarkdownView`: raw HTML shows as text, images only from the page's own
+origin, D66, D70); a user's text shows as typed. A plain press on a same-origin link emits
+`navigate` with path, query and hash. The browser keeps a press with a modifier key or another
+button, links to another origin (they open a new tab), `download` links and paths under `/api/`.
+
 ## Agent
 
 The dock is the client side of the agent: the server runs aikido inside the app's Go server
@@ -106,6 +114,12 @@ in the `DrivePlan` format of `ui/agent/types.ts` targeting `data-action`, `name`
 
 ## Gotchas
 
+- A link's path is the full one: under a router base (`createWebHistory('/app/')`) strip the base in
+  the `navigate` handler before `router.push`.
+- On tablets and phones the dock covers the page a link opened: close the dock in the `navigate`
+  handler there, or the user sees nothing happen.
+- Every push renders the whole message again, so a text selection or the focus on a link inside a
+  message is lost while it streams.
 - `AppShell` shows the dock column whenever the `dock` slot exists: put the `v-if` on the
   `<template #dock>`, not on the dock. Closing the dock unmounts it and stops a running plan.
 - The dock must live in the shell, outside the `RouterView`: a plan that navigates unmounts
