@@ -757,3 +757,17 @@ switchable style presets.
   Measured in a project's document pages with the socket held back 1.5 s, together with skeletons
   in the page bodies: the cumulative layout shift of the editor went from 0.32 to 0. A title that
   wraps on a phone still moves the header; its length is unknown before the data (D97).
+
+- **D115 Six chart colours, taken in order and tied to the thing they show.** `--ui-chart-1` to
+  `-6` colour marks, never text; `--ui-chart-grid` is the divider. They are the same in every
+  preset and reach 3:1 on `--ui-surface` and `--ui-bg` (3.56:1 is the lowest, slot 3 on paper's
+  light page). Rules: the slots in order, never cycled; a slot belongs to its entity, so a filter
+  that hides a series leaves the others their colours; a seventh series is summed into "Other";
+  data that is a status takes the status tones instead, which reach 3:1 on `--ui-surface` only, so
+  a chart sits on a Card. Measured with a colour-vision simulation (distance in OKLab times 100,
+  for protan and deutan vision): neighbours in the order stand at least 10.5 apart, and so do all
+  pairs among 1 to 3 and among 4 to 6 (at least 11.7), but across the halves 2 and 4 stand 1.5
+  apart in light and 3 and 5 0.4 in dark. Neighbours are what a stack puts side by side; lines
+  cross, so Chart dashes the lines of tones 4 to 6 by itself. The dash follows the tone, not the
+  count of lines, because a filter must not change it. Tritan vision, much rarer, gets as low as
+  3.9 between 1 and 3: names, the reading and the table carry that, as they do for everyone.
