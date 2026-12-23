@@ -5,7 +5,7 @@ Find by intent (Ctrl-F a word you would say), open the card, then the code next 
 
 | Tier | Count |
 |------|-------|
-| primitive | 30 |
+| primitive | 31 |
 | layout | 5 |
 | block | 26 |
 | page | 6 |
@@ -23,6 +23,7 @@ Find by intent (Ctrl-F a word you would say), open the card, then the code next 
 | [Card](ui/Card/Card.md) | card, panel, surface, box, section container, link card, tile |  | no | aesthetic-usability-effect, chunking, law-of-common-region, law-of-pragnanz | ready | One surface: an optional header with a title and actions, a body, an optional footer. `flush` lets a Table fill the body edge to edge; `to` turns the whole card into a router link. |
 | [changelog](ui/changelog.md) | changelog, release notes, version history, parse changelog, whats new decision, show release notes once |  | no | paradox-of-the-active-user, peak-end-rule | ready | The parser for a project's `changelog/<major>.<minor>.md` files and the pure decision "show what's new?" (D62): `parseChangelog`, `parseChangelogs`, `mergedGroups`, `decideWhatsNew`, `versionLine`, `plainVersion`, `compareVersions`. A module without Vue; `WhatsNew` and the `Changelog` recipe render what it returns. A single file, `ui/changelog.ts`; `ui-copy` copies the file. |
 | [Checkbox](ui/Checkbox/Checkbox.md) | checkbox, accept terms, opt in, multi select, checkbox group, select all, indeterminate | Icon, Field | no | fittss-law, law-of-proximity, mental-model | ready | The native checkbox, drawn with CSS, with its own label and an optional muted description. Binds a boolean, or toggles `value` in an array like Vue's `v-model` on native checkboxes. The whole row is the click target, a control's height (`--ui-control-h`), 44 px on coarse pointers (D49). |
+| [Combobox](ui/Combobox/Combobox.md) | combobox, searchable select, autocomplete, typeahead, choose a record, customer picker, project picker, user picker, long list, search on the server | Button, Field, Icon, Popover, listbox | no | hicks-law, jakobs-law, postels-law, doherty-threshold | ready | One value out of many, found by typing: the list is given (`options`) or asked from the server (`search`). It holds listed values only, one at a time: no free text, no multiple choice, no "create". The list opens on a click, on typing and on the up and down arrows, never on focus. |
 | [Dialog](ui/Dialog/Dialog.md) | dialog, modal, confirm, confirmation, delete confirm, popup, alert dialog, form dialog | Button, Icon | no | fittss-law, flow, jakobs-law, law-of-common-region, occams-razor, serial-position-effect | ready | A modal dialog on the native `<dialog>` with `showModal()`: the platform traps focus, closes on Escape and returns focus to the opener. Title, optional description, a body and a right-aligned actions footer; on phones it sits at the bottom, full width, and the footer stays visible. It fades in and out like `Sheet` (D94): the panel fades and rises a little, the backdrop fades; an `inline` dialog does not move. |
 | [EmptyState](ui/EmptyState/EmptyState.md) | empty state, no results, empty list, not found, nothing here yet, zero state | Icon | no | cognitive-load, paradox-of-the-active-user | ready | The centred message where a list has nothing to show, a filter matches nothing or a thing was not found: an icon, a title, an optional description and an optional action. |
 | [Field](ui/Field/Field.md) | form field, label, hint, validation error, required | Icon | no | chunking, law-of-proximity, millers-law, paradox-of-the-active-user, postels-law | ready | Label, hint and error around one control. The control inside gets its `id`, `aria-describedby`, `aria-invalid` and `required` through `useField()` from `field.ts`, so a form is a stack of Fields and nothing else. |
@@ -34,7 +35,7 @@ Find by intent (Ctrl-F a word you would say), open the card, then the code next 
 | [Pagination](ui/Pagination/Pagination.md) | pagination, pager, page size, rows per page, next page, previous page, cursor pagination, load more | Button, Icon | no | choice-overload | ready | The one pager under a list. Offset mode shows the range, a rows-per-page select and first, previous, next and last; cursor mode shows only previous and next, for lists without a total. |
 | [Popover](ui/Popover/Popover.md) | popover, dropdown panel, anchored panel, flyout, popup, filter panel, picker panel, custom dropdown |  | no | law-of-uniform-connectedness | ready | A panel anchored to its trigger on the native `popover` attribute: a click outside or Escape closes it and focus returns to the trigger. It opens below the trigger, above when only that fits, else on the roomier side with a scrolling panel, and follows the trigger while open. The base of `Menu` and of every block with custom dropdown content (filters, pickers). |
 | [RadioGroup](ui/RadioGroup/RadioGroup.md) | radio buttons, radio group, choose one, single choice, option list, theme choice | Field | no | hicks-law, fittss-law, jakobs-law | ready | Native radios under one `name`, drawn with CSS like `Checkbox`, one labelled row per option with an optional muted description. Emits the chosen option's own value, a number stays a number. The one radio piece (D95): wrap it in `Field group`, which gives the legend, the hint and the error. |
-| [Select](ui/Select/Select.md) | select, dropdown, choose one, picker, page size select, enum field | Icon, Field | no | jakobs-law, occams-razor, postels-law | ready | The native `<select>` with a drawn chevron, no custom listbox. Options carry their own value type: a number option emits a number. Put it inside a `Field` for label, hint and error. |
+| [Select](ui/Select/Select.md) | select, dropdown, choose one, picker, page size select, enum field | Icon, Field | no | jakobs-law, occams-razor, postels-law | ready | The native `<select>` with a drawn chevron, no custom listbox. Options carry their own value type: a number option emits a number. Put it inside a `Field` for label, hint and error. More than about 15 options, or options from the server: `Combobox`. |
 | [Sheet](ui/Sheet/Sheet.md) | sheet, side panel, drawer, slide-over, bottom sheet, detail panel, edit panel, filter panel | Button, Icon | no |  | ready | A panel that slides in from the right (or left) edge on desktop and up from the bottom on phones. The native `<dialog>` with `showModal()`, like `Dialog`: focus trap, Escape and focus return come from the platform. Use it for content too long for a dialog: an edit form, a detail view, filters. |
 | [Skeleton](ui/Skeleton/Skeleton.md) | skeleton, loading placeholder, shimmer, loading state, placeholder text, content loader |  | no | doherty-threshold, law-of-pragnanz | ready | A shimmering placeholder in the shape of the content that is still loading: text bars, a circle for an avatar, a rectangle for an image or a chart. It shows after `--ui-loading-delay`, with its space held from the start. Hidden from assistive technology. |
 | [Spotlight](ui/Spotlight/Spotlight.md) | spotlight, guide mode, show me where to click, product tour, onboarding tour, coach mark, highlight element, walkthrough | Button, Icon, agent | no | goal-gradient-effect, law-of-uniform-connectedness, paradox-of-the-active-user | ready | Guide mode's "click here" (D25): a scrim with a cutout and an accent ring around one element, and a bubble beside it with the text, "Step x of n", Back, Next and a close button. The overlay lets every click through, so the user clicks the real control; only the bubble takes input. |
@@ -103,7 +104,7 @@ Find by intent (Ctrl-F a word you would say), open the card, then the code next 
 | Name | Intent | Uses | Livewire | Laws | Status | Summary |
 |------|--------|------|----------|------|--------|---------|
 | [Adding the in-app agent](patterns/adding-the-in-app-agent.md) | assistant, chatbot, in-app agent, guide mode, show me how, drive mode, automation, app map | AgentDock, Spotlight, AgentCursor, AppShell | yes |  | ready | Every application ships the agent from the start (P9): chat that knows the app, guide that shows where to click, drive that clicks on the user's behalf, background that runs server side. |
-| [Building a form](patterns/building-a-form.md) | edit form, create form, validation, save changes, inline edit, field errors | DetailForm, LiveForm, Field, Input, Select, RadioGroup, Textarea, Checkbox, Switch, ActionBar, Dialog | yes |  | ready | Forms are a stack of `Field`s, one control each, with the actions after the fields. The server validates; the form shows `ApiError.fields` next to the field that failed. |
+| [Building a form](patterns/building-a-form.md) | edit form, create form, validation, save changes, inline edit, field errors | DetailForm, LiveForm, Field, Input, Select, RadioGroup, Combobox, Textarea, Checkbox, Switch, ActionBar, Dialog | yes |  | ready | Forms are a stack of `Field`s, one control each, with the actions after the fields. The server validates; the form shows `ApiError.fields` next to the field that failed. |
 | [Building a list page](patterns/building-a-list-page.md) | list page, table of records, search and filter, browse entities, overview page | ListPage, SearchTable, FacetFilter, RangePicker, ColumnsPicker, DetailDrawer, PageHeader, Tabs | yes |  | ready | The most common page of a business application: every record of one resource, searchable, filterable, sortable, paged, with a detail drawer and row actions. The `ListPage` recipe is the canonical composition (D32); this guide says what goes where and why. |
 | [Building a settings page](patterns/building-a-settings-page.md) | settings, preferences, configuration page, profile page, account page | SettingsPage, Card, DetailForm, LiveForm, Tabs, Switch, Select, RadioGroup | yes |  | ready | Settings are one `Card` per concern, each its own small form with its own Save, on a `Page` of width `content`. Many sections: a `SettingsPage` index of link cards, one page per section, or `Tabs` with `?tab=` when the sections are few and short. |
 | [File uploads and background jobs](patterns/file-uploads-and-jobs.md) | upload a file, attachments, import, export, background job, long-running task, progress | FileUpload, JobProgress, Stepper, Toast, Banner | yes |  | ready | Anything that takes longer than a request is a job (`govengers/jobs`, D29); anything that is a file goes through a livewire upload target. |
@@ -149,6 +150,7 @@ Every intent keyword and the pieces that answer it.
 - **attachments**: [FileUpload](ui/blocks/FileUpload/FileUpload.md), [File uploads and background jobs](patterns/file-uploads-and-jobs.md)
 - **authentication**: [Login and session](patterns/login-and-session.md)
 - **authentication screen**: [LoginPage](pages/LoginPage/LoginPage.md)
+- **autocomplete**: [Combobox](ui/Combobox/Combobox.md)
 - **automation**: [Adding the in-app agent](patterns/adding-the-in-app-agent.md)
 - **autopilot**: [AgentCursor](ui/AgentCursor/AgentCursor.md)
 - **autosize textarea**: [Textarea](ui/Textarea/Textarea.md)
@@ -184,6 +186,7 @@ Every intent keyword and the pieces that answer it.
 - **checkbox group**: [Checkbox](ui/Checkbox/Checkbox.md)
 - **checkout steps**: [Stepper](ui/blocks/Stepper/Stepper.md)
 - **chip**: [Badge](ui/Badge/Badge.md)
+- **choose a record**: [Combobox](ui/Combobox/Combobox.md)
 - **choose one**: [RadioGroup](ui/RadioGroup/RadioGroup.md), [Select](ui/Select/Select.md)
 - **cmd k**: [CommandPalette](ui/blocks/CommandPalette/CommandPalette.md)
 - **coach mark**: [Spotlight](ui/Spotlight/Spotlight.md)
@@ -191,6 +194,7 @@ Every intent keyword and the pieces that answer it.
 - **column chooser**: [ColumnsPicker](ui/blocks/ColumnsPicker/ColumnsPicker.md)
 - **column picker**: [ColumnsPicker](ui/blocks/ColumnsPicker/ColumnsPicker.md)
 - **columns**: [ColumnsPicker](ui/blocks/ColumnsPicker/ColumnsPicker.md)
+- **combobox**: [Combobox](ui/Combobox/Combobox.md)
 - **command palette**: [CommandPalette](ui/blocks/CommandPalette/CommandPalette.md)
 - **comment box**: [Textarea](ui/Textarea/Textarea.md), [Markdown](ui/blocks/Markdown/Markdown.md)
 - **configuration page**: [SettingsPage](pages/SettingsPage/SettingsPage.md), [Building a settings page](patterns/building-a-settings-page.md)
@@ -216,6 +220,7 @@ Every intent keyword and the pieces that answer it.
 - **cursor pagination list**: [SearchTable](ui/blocks/SearchTable/SearchTable.md)
 - **custom dropdown**: [Popover](ui/Popover/Popover.md)
 - **customer page**: [DetailPage](pages/DetailPage/DetailPage.md)
+- **customer picker**: [Combobox](ui/Combobox/Combobox.md)
 - **customers list**: [ListPage](pages/ListPage/ListPage.md)
 - **customize table**: [ColumnsPicker](ui/blocks/ColumnsPicker/ColumnsPicker.md)
 - **danger zone**: [SettingsPage](pages/SettingsPage/SettingsPage.md)
@@ -374,6 +379,7 @@ Every intent keyword and the pieces that answer it.
 - **login page**: [LoginPage](pages/LoginPage/LoginPage.md)
 - **logout**: [session](ui/session.md), [Login and session](patterns/login-and-session.md)
 - **logout page**: [LoginPage](pages/LoginPage/LoginPage.md)
+- **long list**: [Combobox](ui/Combobox/Combobox.md)
 - **long running task**: [JobProgress](ui/blocks/JobProgress/JobProgress.md)
 - **long-running task**: [File uploads and background jobs](patterns/file-uploads-and-jobs.md)
 - **machine access**: [ApiKeyManager](ui/blocks/ApiKeyManager/ApiKeyManager.md)
@@ -467,6 +473,7 @@ Every intent keyword and the pieces that answer it.
 - **profile picture**: [Avatar](ui/Avatar/Avatar.md)
 - **progress**: [File uploads and background jobs](patterns/file-uploads-and-jobs.md)
 - **progress bar**: [JobProgress](ui/blocks/JobProgress/JobProgress.md)
+- **project picker**: [Combobox](ui/Combobox/Combobox.md)
 - **quick actions**: [CommandPalette](ui/blocks/CommandPalette/CommandPalette.md)
 - **quick ranges**: [RangePicker](ui/blocks/RangePicker/RangePicker.md)
 - **quick search**: [CommandPalette](ui/blocks/CommandPalette/CommandPalette.md)
@@ -512,8 +519,10 @@ Every intent keyword and the pieces that answer it.
 - **search and filter**: [Building a list page](patterns/building-a-list-page.md)
 - **search and filter page**: [ListPage](pages/ListPage/ListPage.md)
 - **search box**: [Input](ui/Input/Input.md)
+- **search on the server**: [Combobox](ui/Combobox/Combobox.md)
 - **search table**: [SearchTable](ui/blocks/SearchTable/SearchTable.md)
 - **searchable list**: [SearchTable](ui/blocks/SearchTable/SearchTable.md)
+- **searchable select**: [Combobox](ui/Combobox/Combobox.md)
 - **section container**: [Card](ui/Card/Card.md)
 - **seed users**: [DevLogin](ui/blocks/DevLogin/DevLogin.md)
 - **segmented navigation**: [Tabs](ui/Tabs/Tabs.md)
@@ -609,6 +618,7 @@ Every intent keyword and the pieces that answer it.
 - **trello board**: [Board](ui/blocks/Board/Board.md)
 - **trend**: [StatusTile](ui/blocks/StatusTile/StatusTile.md)
 - **two-factor**: [LoginForm](ui/blocks/LoginForm/LoginForm.md), [Login and session](patterns/login-and-session.md)
+- **typeahead**: [Combobox](ui/Combobox/Combobox.md)
 - **undo**: [Toast](ui/Toast/Toast.md)
 - **unknown person**: [Avatar](ui/Avatar/Avatar.md)
 - **unread count**: [NotificationInbox](ui/blocks/NotificationInbox/NotificationInbox.md)
@@ -620,6 +630,7 @@ Every intent keyword and the pieces that answer it.
 - **url filter**: [FacetFilter](ui/blocks/FacetFilter/FacetFilter.md)
 - **useLiveForm**: [LiveForm](ui/blocks/LiveForm/LiveForm.md)
 - **user name or email**: [LoginForm](ui/blocks/LoginForm/LoginForm.md)
+- **user picker**: [Combobox](ui/Combobox/Combobox.md)
 - **user picture**: [Avatar](ui/Avatar/Avatar.md)
 - **validation**: [Building a form](patterns/building-a-form.md)
 - **validation error**: [Field](ui/Field/Field.md)

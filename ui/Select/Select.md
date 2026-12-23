@@ -12,6 +12,7 @@ laws: [jakobs-law, occams-razor, postels-law]
 
 The native `<select>` with a drawn chevron, no custom listbox. Options carry their own value type:
 a number option emits a number. Put it inside a `Field` for label, hint and error.
+More than about 15 options, or options from the server: `Combobox`.
 
 ## Load
 

@@ -2,7 +2,7 @@
 name: Building a form
 tier: pattern
 intent: [edit form, create form, validation, save changes, inline edit, field errors]
-uses: [DetailForm, LiveForm, Field, Input, Select, RadioGroup, Textarea, Checkbox, Switch, ActionBar, Dialog]
+uses: [DetailForm, LiveForm, Field, Input, Select, RadioGroup, Combobox, Textarea, Checkbox, Switch, ActionBar, Dialog]
 livewire: true
 status: ready
 ---
@@ -33,7 +33,21 @@ Fields' `error` props; close on success. No local insert: the push renders the n
 - One primary action per form; `danger` only for destructive ones, behind a confirm `Dialog`.
 - The `ActionBar` comes after the fields in DOM order, or it does not stick.
 - Never disable the submit button while invalid; let the user click and see the errors.
-- One choice from up to about five short options is a `RadioGroup` in a `Field group`, with a
-  default selected; more options, or long labels, a `Select`.
-- A form with Save uses `Checkbox`; `Switch` only for a setting that applies at once (NN/g,
-  toggle switch guidelines).
+
+## Which control for a choice
+
+| The user chooses | Control |
+|------------------|---------|
+| one of up to about 5 short options | `RadioGroup` in a `Field group`, with a default selected |
+| one of about 6 to 15, known in advance, or with long labels | `Select` |
+| one of more, or a record from the server | `Combobox` |
+| a free value, with suggestions | `Input` with `list` and a native `<datalist>` |
+| several values | `Checkbox` group in a `Field group` |
+| what a list shows | `FacetFilter` |
+| on or off, saved with the form | `Checkbox` |
+| on or off, applied at once | `Switch` (NN/g, toggle switch guidelines) |
+
+The counts are rules of thumb: how well the user knows the options matters more than their number.
+On a phone the native picker of a `Select` serves a short list better than a list in the page. A
+`<datalist>` holds text only: it cannot tie a label to an id, nor show loading or a failure, so a
+record is never chosen with one.

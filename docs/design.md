@@ -768,3 +768,16 @@ switchable style presets.
   is always in the page. In CommandPalette the "No results" status sat inside the listbox, a failed
   search was said nowhere and `aria-expanded` was always true; a palette whose only answer is a
   failed group no longer also claims "No results".
+
+- **D114 One choice out of many is a Combobox of our own.** `Combobox` chooses one listed value from
+  `options` or from the page's `search(text, signal)`; no free text, no multiple choice, no "create".
+  `Select` cannot search or ask the server, and a `<datalist>` cannot tie a label to an id or show
+  loading and a failure; it stays right for a free value with suggestions. The native-first rule (D9)
+  still sends short lists to `RadioGroup` and `Select`; the table is in
+  `patterns/building-a-form.md`. Focus stays in the input, which points at the active option (WAI-ARIA
+  APG, Combobox pattern). It opens on a click, typing and the arrows, never on focus, so tabbing
+  through a form opens nothing. Leaving never keeps text that is not a value: an emptied field is
+  `null`, a text equal to exactly one label is that option, the rest goes back. The panel is a manual
+  popover on `place.ts`, not `Popover`, whose light dismiss closes on a click in the field. Its side is
+  chosen by the tallest the panel has been since it opened: in Chromium, with the field 110 px above
+  the bottom of a 600 px high viewport, a list of 50 rows filtered to one and back stays above it.
