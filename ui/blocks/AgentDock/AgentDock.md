@@ -84,7 +84,7 @@ None.
 |-------|---------|------|
 | `navigate` | `path` | a plan moves to another page, or the user pressed a link into the app in an answer: call `router.push(path)` |
 | `close` | none | the close button |
-| `running` | `boolean` | `true` when a guide or drive plan starts, `false` when it ends, stops or fails: bind it to AppShell's `dockCollapsed` |
+| `running` | `boolean` | `true` when a guide or drive plan starts, `false` when it ends, stops or fails, or the dock closes: bind it to AppShell's `dockCollapsed` |
 
 ## With livewire
 

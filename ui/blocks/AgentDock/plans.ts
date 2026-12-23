@@ -1,7 +1,7 @@
 // The plan the user started from a message (D25): Show me walks its stops with Next and Back while
 // the user acts, Do it hands it to the AgentCursor. One runs at a time; how a driven plan ended
 // stays known, so its message can say so.
-import { computed, ref, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import type { DrivePlan } from '../../agent/types'
 import { guideStops, type GuideStop } from './dock'
 import type { PlanProgress } from './steps'
@@ -44,7 +44,7 @@ export function usePlans(options: PlansOptions) {
   const progress = shallowRef<PlanProgress & { id: string }>()
 
   function doIt(id: string, plan: DrivePlan) {
-    if (driving.value === plan) return // it runs already
+    if (driving.value !== null && progress.value?.id === id) return // it runs already; a push may have built the plan anew
     guide.value = null
     driving.value = plan
     progress.value = { id, index: 0, state: 'running' }
@@ -64,7 +64,12 @@ export function usePlans(options: PlansOptions) {
     guide.value = null
   }
 
-  watch(() => guide.value !== null || driving.value !== null, options.running)
+  const running = computed(() => guide.value !== null || driving.value !== null)
+  watch(running, options.running)
+  // Closing the dock ends its plan: without this the shell would keep the next dock collapsed.
+  onBeforeUnmount(() => {
+    if (running.value) options.running(false)
+  })
 
   return { guide, stop, showMe, move, driving, cursor, progress, doIt, step, ended, takeOver }
 }

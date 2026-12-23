@@ -592,3 +592,30 @@ test('a thread that could not be read is not an empty one', async () => {
   expect(dock.root.querySelector('.ui-banner')).not.toBeNull()
   expect(dock.root.querySelector('.ui-agent-dock__empty')).toBeNull()
 })
+test('Do it on the plan that runs does not start it again, and closing the dock says that it ended', async () => {
+  const running: boolean[] = []
+  // An app may build the plan from the row on every read: a new object each time.
+  const planOf = (message: Message) => (message.id === 'msg-2' ? { goal: 'x', steps: ['One', 'Two'].map(say => ({ kind: 'spotlight', target: { selector: 'textarea' }, say })) } : undefined)
+  const mounted = mount(AgentDock as Component, () => ({ conversation: live.conversation, send: calls.sendMessage, planOf, onRunning: (now: boolean) => running.push(now) }))
+  view = mounted
+  await settle()
+  const states = () => [...mounted.root.querySelectorAll<HTMLElement>('.ui-agent-steps__step')].map(step => step.dataset['state'])
+  const doIt = () => mounted.root.querySelector<HTMLButtonElement>('.ui-agent-message__plan button:last-child')?.click()
+  jest.useFakeTimers()
+  doIt()
+  for (let waited = 0; waited < 2000; waited += 100) {
+    jest.advanceTimersByTime(100)
+    for (let round = 0; round < 5; round++) await Promise.resolve()
+  }
+  jest.useRealTimers()
+  expect(states()).toEqual(['done', 'running'])
+  mounted.engine.store.update('conversation', 'msg-1', { text: 'edited' })
+  await settle()
+  doIt()
+  await settle()
+  expect(states()).toEqual(['done', 'running'])
+  expect(running).toEqual([true])
+  mounted.unmount()
+  expect(running).toEqual([true, false])
+})
+
