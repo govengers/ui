@@ -1,0 +1,78 @@
+.ui-chart { container-type: inline-size; min-width: 0; font-size: var(--ui-text-xs); color: var(--ui-muted); }
+
+.ui-chart__legend { display: flex; flex-wrap: wrap; gap: var(--ui-space-1) var(--ui-space-4); margin: 0 0 var(--ui-space-3); padding: 0; list-style: none; color: var(--ui-ink-2); }
+.ui-chart__name { display: inline-flex; align-items: center; gap: var(--ui-space-2); }
+
+/* The key is the mark in small: a stroke for a line, a block for a bar. */
+.ui-chart__key { flex: none; width: var(--ui-space-4); border-top: 2px solid; }
+.ui-chart__key[data-dashed] { border-top-style: dashed; }
+.ui-chart[data-type="bar"] .ui-chart__key { width: var(--ui-space-2); height: var(--ui-space-2); border: 0; border-radius: 2px; background: currentColor; }
+
+/* The top label stands half a line above the plot, hence the padding. */
+.ui-chart__frame { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--ui-space-2); padding-top: 0.75lh; }
+/* Labels without a height, spread evenly: each is centred on its line and the widest sets the column. */
+.ui-chart__y { display: flex; flex-direction: column-reverse; justify-content: space-between; text-align: end; white-space: nowrap; }
+.ui-chart__y span { display: flex; align-items: center; justify-content: flex-end; height: 0; }
+
+.ui-chart__plot { position: relative; touch-action: pan-y; cursor: crosshair; }
+.ui-chart__grid { position: absolute; inset-inline: 0; border-top: var(--ui-border-width) solid var(--ui-chart-grid); }
+.ui-chart__cursor { position: absolute; inset-block: 0; border-left: var(--ui-border-width) solid var(--ui-border-strong); }
+.ui-chart[data-type="bar"] .ui-chart__cursor { border: 0; background: var(--ui-surface-2); transform: translateX(-50%); }
+
+.ui-chart__lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ui-chart__lines polyline { fill: none; stroke: currentColor; stroke-width: 2px; stroke-linejoin: round; stroke-linecap: round; }
+.ui-chart__lines [data-dashed] polyline { stroke-dasharray: 6 5; stroke-linecap: butt; }
+/* A ring in the card's colour keeps a dot apart from a line it sits on. */
+.ui-chart__dot { position: absolute; box-sizing: content-box; width: var(--ui-space-2); height: var(--ui-space-2); border: 2px solid var(--ui-surface); border-radius: var(--ui-radius-pill); background: currentColor; background-clip: padding-box; transform: translate(-50%, 50%); }
+
+.ui-chart__columns { position: absolute; inset: 0; display: flex; }
+.ui-chart__column { flex: 1 1 0; display: flex; flex-direction: column-reverse; align-items: center; min-width: 0; }
+/* The least height keeps a small count visible above the 2px gap. */
+.ui-chart__bar { flex: none; width: 70%; max-width: var(--ui-space-6); min-height: 0.25rem; border-top: 2px solid transparent; background: currentColor; background-clip: padding-box; }
+.ui-chart__bar:last-child { border-top: 0; border-radius: var(--ui-radius-sm) var(--ui-radius-sm) 0 0; }
+
+/* A refresh dims the marks, never the text (D116). */
+.ui-chart[data-state="refreshing"] :is(.ui-chart__columns, .ui-chart__lines, .ui-chart__dot) { opacity: var(--ui-disabled-opacity); }
+
+.ui-chart__tip {
+  position: absolute;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  gap: var(--ui-space-1);
+  margin-inline: var(--ui-space-2);
+  padding: var(--ui-space-2);
+  background: var(--ui-surface);
+  border: var(--ui-border-width) solid var(--ui-border);
+  border-radius: var(--ui-radius-control);
+  box-shadow: var(--ui-shadow-md);
+  color: var(--ui-ink);
+  pointer-events: none;
+}
+/* On a phone half the plot is narrow: a value that does not fit beside its name goes under it. */
+.ui-chart__row { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--ui-space-2); color: var(--ui-ink-2); }
+.ui-chart__row b { margin-inline-start: auto; padding-inline-start: var(--ui-space-2); color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
+
+.ui-chart__x { position: relative; grid-column: 2; height: 1lh; margin-top: var(--ui-space-2); }
+.ui-chart__x span { position: absolute; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transform: translateX(-50%); }
+.ui-chart__x [data-width="narrow"] { display: none; }
+@container (max-width: 30rem) {
+  .ui-chart__x [data-width="wide"] { display: none; }
+  .ui-chart__x [data-width="narrow"] { display: block; }
+}
+
+.ui-chart__instead { grid-column: 1 / -1; }
+.ui-chart__empty { display: grid; place-items: center; font-size: var(--ui-text-sm); text-align: center; }
+
+.ui-chart__data { min-height: var(--ui-control-h-sm); margin-top: var(--ui-space-2); }
+.ui-chart__data summary { min-height: var(--ui-control-h-sm); padding-block: calc((var(--ui-control-h-sm) - 1lh) / 2); cursor: pointer; color: var(--ui-ink-2); }
+.ui-chart__scroll { max-height: 20rem; overflow: auto; }
+.ui-chart__scroll table { width: 100%; border-collapse: collapse; }
+.ui-chart__scroll :is(th, td) { padding: var(--ui-space-1) var(--ui-space-2); border-bottom: var(--ui-border-width) solid var(--ui-divider); text-align: end; white-space: nowrap; color: var(--ui-ink-2); font-weight: var(--ui-weight-normal); }
+.ui-chart__scroll :is(th, td):first-child { text-align: start; }
+.ui-chart__scroll thead th { font-weight: var(--ui-weight-medium); color: var(--ui-muted); }
+
+@media (forced-colors: active) {
+  .ui-chart__grid { border-color: GrayText; }
+  .ui-chart[data-type="bar"] .ui-chart__cursor { background: none; border-inline: var(--ui-border-width) solid CanvasText; }
+}

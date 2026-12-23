@@ -771,3 +771,17 @@ switchable style presets.
   cross, so Chart dashes the lines of tones 4 to 6 by itself. The dash follows the tone, not the
   count of lines, because a filter must not change it. Tritan vision, much rarer, gets as low as
   3.9 between 1 and 3: names, the reading and the table carry that, as they do for everyone.
+
+- **D116 A chart is one slider to read, and a table.** Chart draws lines or stacked bars from HTML
+  and one stretched svg; every position is a percentage, so nothing is measured, nothing redraws on
+  a resize and the text keeps its size (these percentages join the lengths of Skeleton as inline
+  style). The plot is one tab stop with `role="slider"`: its value is the category being read, its
+  `aria-valuetext` the category with every value. Arrow keys, the mouse and a finger move it, a drag
+  up or down still scrolls the page. The reading is remembered by the category's key, so a push that
+  moves the window does not move it. The same numbers stand below in a table inside a native
+  `<details>`, because a screen reader on a touch screen may not move a slider. Rejected: a tab stop
+  per column (30 stops for a month) and `role="img"` around controls, which hides them from
+  assistive technology. The scale starts at 0, a missing value is a gap, a value between two gaps a
+  dot. While data refreshes the marks dim and the text does not. No draw-in, no second axis, no pie.
+  Sparkline shares the arithmetic and the tones and is the opposite: one `role="img"` with a
+  sentence, no hover, no tab stop. `just touch-probe` now measures `summary` and `[role=slider]` too.

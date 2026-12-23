@@ -5,7 +5,7 @@ Find by intent (Ctrl-F a word you would say), open the card, then the code next 
 
 | Tier | Count |
 |------|-------|
-| primitive | 29 |
+| primitive | 30 |
 | layout | 5 |
 | block | 26 |
 | page | 6 |
@@ -22,6 +22,7 @@ Find by intent (Ctrl-F a word you would say), open the card, then the code next 
 | [Button](ui/Button/Button.md) | button, action, submit, primary action, icon button, link button, loading button, busy button | Icon, Tooltip | no | aesthetic-usability-effect, cognitive-load, doherty-threshold, fittss-law, hicks-law, law-of-similarity, occams-razor, von-restorff-effect | ready | The one button. Four variants, three sizes, a loading state that keeps the focus, and it becomes a router link or an anchor when given `to` or `href`. An icon-only button shows its `label` as a tooltip on hover and keyboard focus. |
 | [Card](ui/Card/Card.md) | card, panel, surface, box, section container, link card, tile |  | no | aesthetic-usability-effect, chunking, law-of-common-region, law-of-pragnanz | ready | One surface: an optional header with a title and actions, a body, an optional footer. `flush` lets a Table fill the body edge to edge; `to` turns the whole card into a router link. |
 | [changelog](ui/changelog.md) | changelog, release notes, version history, parse changelog, whats new decision, show release notes once |  | no | paradox-of-the-active-user, peak-end-rule | ready | The parser for a project's `changelog/<major>.<minor>.md` files and the pure decision "show what's new?" (D62): `parseChangelog`, `parseChangelogs`, `mergedGroups`, `decideWhatsNew`, `versionLine`, `plainVersion`, `compareVersions`. A module without Vue; `WhatsNew` and the `Changelog` recipe render what it returns. A single file, `ui/changelog.ts`; `ui-copy` copies the file. |
+| [Chart](ui/Chart/Chart.md) | chart, line chart, bar chart, stacked bars, graph, time series, trend over time, counts per day, diagram | Skeleton | no | law-of-similarity, chunking, jakobs-law | ready | Lines, or stacked bars, over ordered categories, usually days (D116). The plot is one tab stop: arrow keys, the mouse or a finger read a category, and a tip shows its values. The same numbers stand below in a table. The scale starts at 0. Which figure takes which piece: `patterns/showing-figures.md`. |
 | [Checkbox](ui/Checkbox/Checkbox.md) | checkbox, accept terms, opt in, multi select, checkbox group, select all, indeterminate | Icon, Field | no | fittss-law, law-of-proximity, mental-model | ready | The native checkbox, drawn with CSS, with its own label and an optional muted description. Binds a boolean, or toggles `value` in an array like Vue's `v-model` on native checkboxes. The whole row is the click target, a control's height (`--ui-control-h`), 44 px on coarse pointers (D49). |
 | [Dialog](ui/Dialog/Dialog.md) | dialog, modal, confirm, confirmation, delete confirm, popup, alert dialog, form dialog | Button, Icon | no | fittss-law, flow, jakobs-law, law-of-common-region, occams-razor, serial-position-effect | ready | A modal dialog on the native `<dialog>` with `showModal()`: the platform traps focus, closes on Escape and returns focus to the opener. Title, optional description, a body and a right-aligned actions footer; on phones it sits at the bottom, full width, and the footer stays visible. It fades in and out like `Sheet` (D94): the panel fades and rises a little, the backdrop fades; an `inline` dialog does not move. |
 | [EmptyState](ui/EmptyState/EmptyState.md) | empty state, no results, empty list, not found, nothing here yet, zero state | Icon | no | cognitive-load, paradox-of-the-active-user | ready | The centred message where a list has nothing to show, a filter matches nothing or a thing was not found: an icon, a title, an optional description and an optional action. |
@@ -154,6 +155,7 @@ Every intent keyword and the pieces that answer it.
 - **backup code**: [LoginForm](ui/blocks/LoginForm/LoginForm.md)
 - **badge**: [Badge](ui/Badge/Badge.md)
 - **banner**: [Banner](ui/Banner/Banner.md)
+- **bar chart**: [Chart](ui/Chart/Chart.md)
 - **board with columns**: [Board](ui/blocks/Board/Board.md)
 - **bottom sheet**: [Sheet](ui/Sheet/Sheet.md)
 - **bottom tabs**: [AppShell](ui/AppShell/AppShell.md)
@@ -173,6 +175,7 @@ Every intent keyword and the pieces that answer it.
 - **changelog**: [changelog](ui/changelog.md)
 - **changelog dialog**: [WhatsNew](ui/blocks/WhatsNew/WhatsNew.md)
 - **changelog page**: [Changelog](pages/Changelog/Changelog.md)
+- **chart**: [Chart](ui/Chart/Chart.md)
 - **chat panel**: [AgentDock](ui/blocks/AgentDock/AgentDock.md)
 - **chatbot**: [AgentDock](ui/blocks/AgentDock/AgentDock.md), [Adding the in-app agent](patterns/adding-the-in-app-agent.md)
 - **checkbox**: [Checkbox](ui/Checkbox/Checkbox.md)
@@ -202,6 +205,7 @@ Every intent keyword and the pieces that answer it.
 - **counted tabs**: [Tabs](ui/Tabs/Tabs.md), [ListPage](pages/ListPage/ListPage.md)
 - **counted tabs row**: [PageHeader](ui/PageHeader/PageHeader.md)
 - **CountedTabs**: [Tabs](ui/Tabs/Tabs.md)
+- **counts per day**: [Chart](ui/Chart/Chart.md)
 - **create api key**: [ApiKeyManager](ui/blocks/ApiKeyManager/ApiKeyManager.md)
 - **create form**: [Building a form](patterns/building-a-form.md)
 - **created between**: [RangePicker](ui/blocks/RangePicker/RangePicker.md)
@@ -233,6 +237,7 @@ Every intent keyword and the pieces that answer it.
 - **detail panel**: [Sheet](ui/Sheet/Sheet.md), [DetailDrawer](ui/blocks/DetailDrawer/DetailDrawer.md)
 - **dev login**: [DevLogin](ui/blocks/DevLogin/DevLogin.md), [session](ui/session.md), [Login and session](patterns/login-and-session.md)
 - **development login**: [DevLogin](ui/blocks/DevLogin/DevLogin.md)
+- **diagram**: [Chart](ui/Chart/Chart.md)
 - **dialog**: [Dialog](ui/Dialog/Dialog.md)
 - **dirty form**: [LiveForm](ui/blocks/LiveForm/LiveForm.md)
 - **do it for me**: [AgentCursor](ui/AgentCursor/AgentCursor.md)
@@ -294,6 +299,7 @@ Every intent keyword and the pieces that answer it.
 - **global search**: [CommandPalette](ui/blocks/CommandPalette/CommandPalette.md)
 - **glyph**: [Icon](ui/Icon/Icon.md)
 - **grafana time picker**: [RangePicker](ui/blocks/RangePicker/RangePicker.md)
+- **graph**: [Chart](ui/Chart/Chart.md)
 - **guide mode**: [Spotlight](ui/Spotlight/Spotlight.md), [AgentDock](ui/blocks/AgentDock/AgentDock.md), [Adding the in-app agent](patterns/adding-the-in-app-agent.md)
 - **heading**: [PageHeader](ui/PageHeader/PageHeader.md)
 - **help on hover**: [Tooltip](ui/Tooltip/Tooltip.md)
@@ -334,6 +340,7 @@ Every intent keyword and the pieces that answer it.
 - **leave guard**: [LiveForm](ui/blocks/LiveForm/LiveForm.md)
 - **lifecycle**: [WorkflowStatus](ui/blocks/WorkflowStatus/WorkflowStatus.md)
 - **light mode**: [theme](ui/theme.md)
+- **line chart**: [Chart](ui/Chart/Chart.md)
 - **link button**: [Button](ui/Button/Button.md)
 - **link card**: [Card](ui/Card/Card.md)
 - **list**: [Table](ui/Table/Table.md)
@@ -543,6 +550,7 @@ Every intent keyword and the pieces that answer it.
 - **sso button**: [LoginForm](ui/blocks/LoginForm/LoginForm.md)
 - **sso first**: [LoginForm](ui/blocks/LoginForm/LoginForm.md)
 - **sso login**: [LoginPage](pages/LoginPage/LoginPage.md)
+- **stacked bars**: [Chart](ui/Chart/Chart.md)
 - **stale bundle**: [UpdateHint](ui/blocks/UpdateHint/UpdateHint.md)
 - **stale data**: [Banner](ui/Banner/Banner.md), [Showing live data](patterns/showing-live-data.md)
 - **start page**: [Dashboard](pages/Dashboard/Dashboard.md)
@@ -590,6 +598,7 @@ Every intent keyword and the pieces that answer it.
 - **time filter**: [RangePicker](ui/blocks/RangePicker/RangePicker.md)
 - **time input**: [Input](ui/Input/Input.md)
 - **time range**: [RangePicker](ui/blocks/RangePicker/RangePicker.md)
+- **time series**: [Chart](ui/Chart/Chart.md)
 - **timeline**: [WorkflowStatus](ui/blocks/WorkflowStatus/WorkflowStatus.md)
 - **toast**: [Toast](ui/Toast/Toast.md)
 - **toggle**: [Switch](ui/Switch/Switch.md)
@@ -600,6 +609,7 @@ Every intent keyword and the pieces that answer it.
 - **transitions**: [WorkflowStatus](ui/blocks/WorkflowStatus/WorkflowStatus.md)
 - **trello board**: [Board](ui/blocks/Board/Board.md)
 - **trend**: [StatusTile](ui/blocks/StatusTile/StatusTile.md)
+- **trend over time**: [Chart](ui/Chart/Chart.md)
 - **two-factor**: [LoginForm](ui/blocks/LoginForm/LoginForm.md), [Login and session](patterns/login-and-session.md)
 - **undo**: [Toast](ui/Toast/Toast.md)
 - **unknown person**: [Avatar](ui/Avatar/Avatar.md)

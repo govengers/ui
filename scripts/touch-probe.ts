@@ -42,7 +42,7 @@ export const known: Known[] = [
   { route: '/pages/Changelog', selector: '.changelog__version a', size: [40.6, 20], compact: [38.3, 18.8], why: 'the version permalink in a release heading is a text link' },
 ]
 
-const targets = 'button, a[href], input:not([type=hidden]), select, textarea, [role=tab], [role=menuitem], label:has(input)'
+const targets = 'button, a[href], input:not([type=hidden]), select, textarea, [role=tab], [role=menuitem], [role=slider], summary, label:has(input)'
 const densities: Density[] = ['comfortable', 'compact']
 /** WCAG 2.2 SC 2.5.5 in CSS px, and how far a known target may measure under its record (layout rounding). */
 const floor = 44
