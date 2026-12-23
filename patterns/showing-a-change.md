@@ -1,0 +1,64 @@
+---
+name: Showing a change
+tier: pattern
+intent: [animation, motion, transition, enter and leave, moving rows, animated list, reduced motion, sliding tabs, hover effect]
+uses: [Table, Tabs, Dialog, Sheet, Toast, Stepper, Button, Skeleton, Spotlight]
+livewire: false
+status: ready
+---
+
+# Showing a change
+
+Motion answers one question: where did this come from, or where did it go. If a change needs neither
+answer, it happens in one frame. The pieces below already move; a page rarely adds motion of its own.
+
+## Which change moves
+
+| Change | Motion | Time | Who does it |
+|--------|--------|------|-------------|
+| a control under the pointer, a switch, a checkbox | colour, the thumb's way | `--ui-duration-fast` | the piece |
+| a press | none, the colour is there in the first frame | 0 | `Button` (D104) |
+| a panel, a dialog or a toast comes | fade, short travel or slide | `--ui-duration` | `Dialog`, `Sheet`, `Toast` |
+| the same one leaves | the way back or a fade, faster: the user is done with it | `--ui-duration-fast` | the same (D93, D120) |
+| another tab | the line slides to it | `--ui-duration` | `Tabs` (D119) |
+| a row comes, goes or changes places | the rows slide, a new one fades in, a removed one goes at once | `--ui-duration` | `Table` (D118) |
+| another step | its content comes from the side it lies on | `--ui-duration` | `Stepper` (D121) |
+
+Times and the curve come only from `--ui-duration-fast`, `--ui-duration` and `--ui-ease`.
+
+`Table` decides by itself: rows move only when at least half of them stay and there are at most 50,
+never on a first load, another page or a filter that brings other rows, and never for a change that
+starts above the screen, where the browser holds the row being read. A list you build yourself follows
+the same rule.
+
+## What never moves
+
+- Focus rings and the highlight that follows the arrow keys: the eye has to find them at once.
+- The first paint of a page, and content that replaces a `Skeleton`: it would arrive later.
+- Validation while the user types, a value that ticks, a change of theme.
+- The box that takes the pointer: a hovered card that lifts can slip from under the pointer at its
+  edge. Move something inside it, or change a colour or a shadow.
+
+## How to build one
+
+- Move `translate` and `opacity`; a changed `height`, `width` or `top` lays the page out again in
+  every frame. The exceptions here are the tab line and the fill of a progress bar, whose width nothing
+  else depends on. `<TransitionGroup>` writes `transform`, so its move class transitions `transform`;
+  with an explicit `@leave`, turn `:css` off for a change that swaps at once.
+- Something with two states (open and closed) uses a transition, not keyframes: a second press half
+  way turns it round where it is. Keyframes are for what only arrives.
+- `translate` has no logical axis: mirror it under `[dir="rtl"]`. Not `:dir(rtl)`: Vite's build turns it
+  into a list of languages (`ui-lint` UL-015).
+- What travels in from the side must not widen the page: clip the box around it (`overflow-x: clip`)
+  while it runs. Inside `overflow-x: auto` a slide down needs `overflow-y: hidden`, or a scrollbar
+  flashes.
+- Never wait for motion: the state, the focus and the call come first, the picture follows.
+- Reduced motion is done for every CSS animation and transition by `base.css`, backdrops included.
+  Script is not: `Element.animate()` and smooth scrolling ask `matchMedia('(prefers-reduced-motion:
+  reduce)')` first, as `Spotlight` does.
+- No animation library: CSS and `<TransitionGroup>` cover all of the above.
+
+## Before it ships
+
+1. What does the user learn from it? No answer: take it out.
+2. Does the page widen or show a scrollbar while it runs, on a phone and right to left?

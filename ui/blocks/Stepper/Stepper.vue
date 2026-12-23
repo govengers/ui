@@ -35,8 +35,12 @@ const current = computed(() => props.steps[index.value])
 const last = computed(() => index.value === props.steps.length - 1)
 // Steps before the furthest one reached were left with Continue: a resumed stepper counts them done.
 const furthest = ref(index.value)
-watch(index, (reached) => {
+// Which way the last step lay while its content comes in (D121). Only another step moves: a list
+// that grows before the current one changes its index, not its content.
+const turn = ref<'next' | 'back'>()
+watch([index, () => props.modelValue], ([reached, key], [before, previous]) => {
   furthest.value = Math.max(furthest.value, reached)
+  if (key !== previous && reached !== before) turn.value = reached > before ? 'next' : 'back'
 })
 
 onMounted(() => emit('enter', props.modelValue))
@@ -97,8 +101,11 @@ async function submit(): Promise<void> {
       </li>
     </ol>
 
-    <section ref="panel" class="ui-stepper__panel" tabindex="-1" :aria-labelledby="`${id}-${index}`">
-      <slot v-if="current" :step="current" :index="index" />
+    <section ref="panel" class="ui-stepper__panel" tabindex="-1" :aria-labelledby="`${id}-${index}`" :data-turn="turn">
+      <!-- No key: a new element would drop what the user typed. -->
+      <div class="ui-stepper__content" @animationend.self="turn = undefined" @animationcancel.self="turn = undefined">
+        <slot v-if="current" :step="current" :index="index" />
+      </div>
     </section>
 
     <ActionBar>
@@ -182,6 +189,17 @@ button.ui-stepper__target { cursor: pointer; }
 
 .ui-stepper__panel { padding-block: var(--ui-space-6); }
 .ui-stepper__panel:focus { outline: none; }
+/* A new step comes from the side it lies on. The panel clips the way, so a phone page does not widen;
+   not the form, whose sticky ActionBar reaches past its edges there. `translate` has no logical axis;
+   the attribute and not :dir(), which Vite's build turns into a list of languages. */
+.ui-stepper__panel[data-turn] { overflow-x: clip; }
+.ui-stepper__content { --ui-stepper-side: 1; }
+[dir="rtl"] .ui-stepper__content { --ui-stepper-side: -1; }
+.ui-stepper__panel[data-turn="back"] > .ui-stepper__content { --ui-stepper-turn: -1; }
+.ui-stepper__panel[data-turn] > .ui-stepper__content { animation: ui-stepper-in var(--ui-duration) var(--ui-ease); }
+@keyframes ui-stepper-in {
+  from { opacity: 0; translate: calc(var(--ui-stepper-side) * var(--ui-stepper-turn, 1) * var(--ui-space-4)) 0; }
+}
 
 /* Narrow (a phone, a drawer, a card): a compact vertical list, no descriptions. */
 @container (max-width: 36rem) {

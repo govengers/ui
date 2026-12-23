@@ -758,6 +758,54 @@ switchable style presets.
   in the page bodies: the cumulative layout shift of the editor went from 0.32 to 0. A title that
   wraps on a phone still moves the header; its length is unknown before the data (D97).
 
+- **D118 The rows of a live table show where they went.** When the list changes and stays the same
+  list, Table slides its rows to their new places and fades a new one in, over `--ui-duration`. The
+  same list means: at least half of the longer one was kept and neither is over 50 rows (`moves.ts`);
+  a first load, another page and a filter that brings other rows swap at once. A removed row leaves
+  the DOM in the same tick, with no ghost of it to press or read out, and the others close the gap. A
+  selection that starts or ends moves no row, alone or together with a change of the rows, and
+  neither does another number of columns: both shift the table at once. For a swap Vue's transition
+  work is off (`:css`): its leave lays the page out once per removed row, and replacing 500 rows took
+  156 to 173 ms in Chromium and 1.5 s in Firefox on a busy machine, without it 22 to 56 ms. Table's
+  scroll box hides its vertical overflow, because a row that slides up starts below the shorter box.
+  Measured per frame in Chromium 159, Firefox 159 and WebKit 27.2, as a table and as cards: an
+  insert, a delete and a new order run in 162 to 247 ms and the page never widens; under reduced
+  motion every row stands at its place in the first frame. A change that starts above the screen
+  swaps at once: all three engines then scroll along and the row being read stays put. In WebKit a
+  table whose rows have slid once loses that (46 px, one row; not in card mode, not from the fade),
+  cause unknown. Why: rows change by a push from the server, and one that jumps makes the reader lose
+  the row or press the wrong one. Amends D32.
+
+- **D119 The line under the active tab is one line that slides.** It was a border on every tab,
+  transparent but for the active one; now it is one pseudo-element of the strip, placed by the
+  measured `offsetLeft` and `offsetWidth` of the active tab. It slides over `--ui-duration` when
+  `modelValue` changes and stands at once on the first render, for new items and for a new size, so
+  counts that arrive do not make it wander. No active tab, or a strip that is not shown yet, has no
+  line, and the next one does not slide in from the old place. It is a border, because forced colours
+  drop backgrounds: seen in black under forced colours, and under the tab in a scrolled strip at 390 px
+  in both writing directions (Chromium, Firefox). A second press half way turns it round where it is.
+
+- **D120 Dialog and Sheet leave faster than they come.** In over `--ui-duration`, out over
+  `--ui-duration-fast`, the step the token comment names for exits, through one custom property per
+  piece that every duration of the panel and its backdrop reads. Chromium shows the exit; Firefox 159
+  and WebKit 27.2 close at once, Sheet as well as Dialog. Measured in Chromium: gone 145 to 148 ms
+  after the press, frames around the 120 ms included; reopened while closing it turns round where it
+  is. Sheet keeps its column while it leaves (its parts fell into a row), and `base.css` cuts the
+  transition of `::backdrop` under reduced motion for every piece, so Dialog's own rule is gone: a
+  project that copies one of the two copies that rule along. A caller keeps what the panel shows for
+  `--ui-duration-fast` after the close. Amends D94.
+
+- **D121 A new step comes from the side it lies on.** After Continue the step's content travels in
+  from the end side by `--ui-space-4` with a fade, after Back from the start side, over
+  `--ui-duration`; mirrored under `dir="rtl"`. The attribute and not `:dir()`: Vite's build rewrites
+  that to `:lang()` with a list of languages, so a built page with `dir="rtl"` and `lang="en"` was
+  not mirrored; `ui-lint` fails it now (UL-015, amends D89). The old content is gone at once and the
+  slot keeps its element, so typed text and the focus on the panel stay. While it runs the panel
+  clips sideways: without the clip a stepper in a box without padding widens it by 16 px, with it by
+  0 (Chromium, Firefox, WebKit). The panel and not the form, whose sticky ActionBar reaches past its
+  edges on a phone. The rules of D86, D93, D94, D104 and D118 to D121 on what moves, for how long and
+  what never does stand in one place, `patterns/showing-a-change.md`. Amends D33.
+
 - **D122 What takes the pointer does not move itself on hover.** An interactive Card rose by
   0.125rem while hovered, which took its lower edge away from under the pointer: with the pointer
   half a pixel inside that edge and trembling sideways by 1 px for a second, Chromium counted 47

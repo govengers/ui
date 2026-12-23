@@ -73,6 +73,8 @@ describe('ui-lint', () => {
     ['UL-005 the font shorthand', '.a { font: 600 1rem/1.2 var(--ui-font-sans); }', ['UL-005@3']],
     ['UL-005 the font shorthand with tokens or inherit', '.a { font: inherit; }\n.b { font: var(--ui-weight-medium) var(--ui-text-sm)/1.5 var(--ui-font-sans); }', []],
     ['UL-006 vh', '.a { min-height: 100vh; }', ['UL-006@3']],
+    ['UL-015 :dir()', '.a:dir(rtl) { --side: -1; }', ['UL-015@3']],
+    ['UL-015 the attribute', '[dir="rtl"] .a { --side: -1; }', []],
     ['UL-006 dvh, svh and vw', '.a { min-height: 100dvh; height: 50svh; width: 90vw; }', []],
   ])('%s', (_name, css, expected) => {
     expect(rules(css)).toEqual(expected)

@@ -58,6 +58,8 @@ Skeletons carry `aria-hidden="true"`; the agent and a screen reader see the load
   parent), an ancestor back from `display: none` (a `v-show` panel, a closed `details`), a Table
   cell hidden on phones across the 48rem edge. That is about 400 ms of blank where a placeholder
   stood, never a placeholder that stays hidden.
+- The content replaces the placeholder in one frame, on purpose: the box is held, so nothing moves,
+  and a fade would only delay the text (`patterns/showing-a-change.md`).
 - Show skeletons only for the first load (`!error && loading` without data). A refetch keeps the
   old data on screen instead of flashing placeholders.
 - Reduced motion stops the shimmer through the global rule in `base.css`; the placeholder stays

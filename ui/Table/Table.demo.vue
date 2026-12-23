@@ -34,6 +34,13 @@ const sorted = computed(() => {
   return [...customers].sort((a, b) => (a[key] > b[key] ? factor : a[key] < b[key] ? -factor : 0))
 })
 
+// Stands in for a server push: rows come, go and change places while the page looks on.
+const pushed = ref(customers.slice(0, 4))
+let next = 100
+const arrive = () => { next += 1; pushed.value = [{ ...customers[4]!, id: next, name: `Ember & Sons ${next}` }, ...pushed.value] }
+const leave = () => { pushed.value = pushed.value.filter((_, index) => index !== 1) }
+const reorder = () => { pushed.value = [...pushed.value].reverse() }
+
 const euro = new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })
 </script>
 
@@ -76,6 +83,15 @@ const euro = new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR', m
     </div>
   </section>
   <section>
+    <h2>A live list: rows slide, a new one fades in</h2>
+    <Table :columns="columns" :rows="pushed" row-key="id" />
+    <p class="pushes">
+      <Button size="sm" @click="arrive">A row comes</Button>
+      <Button size="sm" @click="leave">The second goes</Button>
+      <Button size="sm" @click="reorder">The order turns</Button>
+    </p>
+  </section>
+  <section>
     <h2>Loading: three placeholder rows</h2>
     <Table :columns="columns" :rows="[]" row-key="id" loading :loading-rows="3" />
   </section>
@@ -89,6 +105,7 @@ const euro = new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR', m
 /* The demonstrator's top bar stands in for the shell's, which sets this itself. */
 .under-top-bar { --ui-sticky-top: var(--ui-topbar-h); }
 .muted { margin-top: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.pushes { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); margin-top: var(--ui-space-2); }
 .narrow { max-width: 24rem; }
 .status { display: inline-block; padding: 0 var(--ui-space-2); border-radius: var(--ui-radius-pill); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); }
 .status[data-status="active"] { background: var(--ui-success-soft); color: var(--ui-on-success-soft); }

@@ -1,7 +1,7 @@
 // Tabs mounted (D69): the active tab of a strip wider than its box is scrolled into it on mount and
 // on a new active tab, and again on a change of the items or of the strip's size unless the user has
 // scrolled the strip since; a position the browser moved by itself (a clamp) and a tap on a tab are
-// no user scroll.
+// no user scroll. The mark under the active tab (D119) slides for a new active tab only.
 // jsdom has no layout: the strip (150 px) and its tabs (100 px each) get their boxes from the
 // stand-ins below, and the harness's ResizeObserver is a stand-in whose `report()` is the browser's notice.
 import { afterAll, beforeAll, expect, test } from 'bun:test'
@@ -14,8 +14,14 @@ const strips = new WeakMap<Element, number>()
 const isStrip = (element: Element): boolean => element.classList.contains('ui-tabs')
 const width = (element: Element): number => element.children.length * 100
 const proto = HTMLElement.prototype
-const shadowed = ['scrollLeft', 'scrollWidth', 'clientWidth', 'getBoundingClientRect'] as const
+const shadowed = ['scrollLeft', 'scrollWidth', 'clientWidth', 'getBoundingClientRect', 'offsetLeft', 'offsetWidth'] as const
+/** The width of one tab, 0 while the strip is in a panel that is not shown. */
+let tabWidth = 100
+// jsdom has some of these on this very prototype: put its own back, or later files find none.
+const own = shadowed.map(name => [name, Object.getOwnPropertyDescriptor(proto, name)] as const)
 beforeAll(() => {
+  Object.defineProperty(proto, 'offsetLeft', { configurable: true, get(this: HTMLElement) { return [...(this.parentElement?.children ?? [])].indexOf(this) * tabWidth } })
+  Object.defineProperty(proto, 'offsetWidth', { configurable: true, get(this: HTMLElement) { return tabWidth } })
   Object.defineProperty(proto, 'scrollLeft', {
     configurable: true,
     get(this: HTMLElement) { return strips.get(this) ?? 0 },
@@ -35,7 +41,10 @@ beforeAll(() => {
   })
 })
 afterAll(() => {
-  for (const name of shadowed) delete (proto as unknown as Record<string, unknown>)[name]
+  for (const [name, descriptor] of own) {
+    if (descriptor) Object.defineProperty(proto, name, descriptor)
+    else delete (proto as unknown as Record<string, unknown>)[name]
+  }
 })
 
 test('the active tab is placed on mount and on every new active tab; items and size place it again unless the user scrolled', async () => {
@@ -107,4 +116,62 @@ test('in a nav of links the arrow, Home and End keys are the user\'s scroll, the
   TestResizeObserver.last!.report()
   expect(strip.scrollLeft).toBe(0)
   view.unmount()
+})
+
+test('the mark stands under the active tab at once and slides only for a new one', async () => {
+  const state = reactive<{ value: string | undefined; items: { value: string; label: string; count?: number }[] }>({ value: 'b', items: ['a', 'b', 'c'].map(value => ({ value, label: value })) })
+  const view = mount(Tabs as Component, () => ({ items: state.items, modelValue: state.value, label: 'Views' }))
+  const strip = view.root.querySelector<HTMLElement>('.ui-tabs')!
+  const settle = async () => { await nextTick(); await nextTick() }
+  const mark = () => [strip.style.getPropertyValue('--ui-tabs-x'), strip.style.getPropertyValue('--ui-tabs-w'), strip.dataset.slide]
+  await settle()
+  expect(mark()).toEqual(['100px', '100px', undefined])
+
+  state.value = 'c'
+  await settle()
+  expect(mark()).toEqual(['200px', '100px', 'true'])
+  // The active tab is watched, not the one before it: a new font size widens the tabs, not the strip.
+  expect([...strip.children].map(tab => TestResizeObserver.last!.observes(tab))).toEqual([false, false, true])
+  // The observer's first notice after it was put on the new tab leaves the running slide alone.
+  TestResizeObserver.last!.report()
+  await settle()
+  expect(mark()).toEqual(['200px', '100px', 'true'])
+
+  // Counts that arrive, and a new size, place it without a slide.
+  tabWidth = 120
+  try {
+    state.items = state.items.map(item => ({ ...item, count: 12 }))
+    await settle()
+    expect(mark()).toEqual(['240px', '120px', undefined])
+    tabWidth = 110
+    TestResizeObserver.last!.report()
+    await settle()
+    expect(mark()).toEqual(['220px', '110px', undefined])
+  } finally { tabWidth = 100 }
+
+  // No active tab, no mark; the next one does not slide in from where the last one stood.
+  state.value = undefined
+  await settle()
+  expect(mark()).toEqual(['', '', undefined])
+  state.value = 'a'
+  await settle()
+  expect(mark()).toEqual(['0px', '100px', undefined])
+  view.unmount()
+})
+
+test('a strip in a panel that is not shown has no mark until its size is reported', async () => {
+  tabWidth = 0
+  try {
+    const items = ['a', 'b'].map(value => ({ value, label: value, to: `/views/${value}` }))
+    const view = mount(Tabs as Component, () => ({ items, modelValue: 'b', label: 'Views' }))
+    await nextTick()
+    await nextTick()
+    const strip = view.root.querySelector<HTMLElement>('nav.ui-tabs')!
+    expect(strip.style.getPropertyValue('--ui-tabs-w')).toBe('')
+    tabWidth = 100
+    TestResizeObserver.last!.report()
+    await nextTick()
+    expect([strip.style.getPropertyValue('--ui-tabs-x'), strip.dataset.slide]).toEqual(['100px', undefined])
+    view.unmount()
+  } finally { tabWidth = 100 }
 })

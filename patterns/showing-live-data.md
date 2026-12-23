@@ -40,7 +40,8 @@ success only after the answer; the runtime hides a removed row at once and retur
 
 ## Lists
 
-`useLiveList` holds filter, sort and page. Cursor mode for histories (chat, logs): tile the
+`useLiveList` holds filter, sort and page. A pushed row slides the others in `Table` by itself; what
+else may move is in [Showing a change](showing-a-change.md). Cursor mode for histories (chat, logs): tile the
 history with live pages, each page's `before` cursor following the page above; never mix REST
 pages with a live window.
 

@@ -16,11 +16,12 @@ export type TableKey = string | number
 // box is narrower than 48rem (a container query, so a table in a drawer turns into cards too).
 // Sort and selection are controlled: the table emits, the page owns the state and the data.
 // The roles are explicit because display:grid on table parts drops table semantics in Safari.
-import { computed } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
 import Skeleton from '../Skeleton/Skeleton.vue'
+import { follows } from './moves'
 
 const props = withDefaults(defineProps<{
   columns: TableColumn[]
@@ -65,6 +66,21 @@ const visible = computed(() => props.rows.map(keyOf))
 const chosenVisible = computed(() => visible.value.filter(key => chosen.value.has(key)).length)
 const allChosen = computed(() => props.rows.length > 0 && chosenVisible.value === props.rows.length)
 const someChosen = computed(() => chosenVisible.value > 0 && !allChosen.value)
+
+// Rows slide and fade (D118) only on the change of a list that stays the same one. A bulk bar that
+// comes or goes moves the whole table and other columns change the rows' heights: neither may glide,
+// alone or together with new rows. One watcher, because the order of two follows the order in which a
+// caller writes its props. A removed row goes at once: the explicit leave callback in the template
+// ends its leave in the same tick. `:css` is off for a swap, else Vue lays the page out per removed row.
+// A change that starts above the screen swaps at once too: the browser holds the row being read by
+// scrolling along, and rows in motion make WebKit give that up.
+const moves = ref(false)
+const root = useTemplateRef<HTMLElement>('root')
+watch([visible, () => props.selected.length > 0, () => props.columns.length], ([now, bar, columns], [before, hadBar, hadColumns]) => {
+  const first = root.value?.querySelectorAll('.ui-table__row')[before.findIndex((key, index) => key !== now[index])]
+  moves.value = bar === hadBar && columns === hadColumns && follows(before, now) && (!first || first.getBoundingClientRect().bottom >= 0)
+})
+
 const span = computed(() => props.columns.length + (props.selectable ? 1 : 0) + (slots.actions ? 1 : 0))
 
 /** Selects every visible row, or clears them when all are selected; keys of other pages stay. */
@@ -100,7 +116,7 @@ function click(row: Row, event: MouseEvent) {
 </script>
 
 <template>
-  <div class="ui-table" :data-sticky="stickyHeader || undefined" :data-frameless="frameless || undefined" :data-clickable="onRowClick ? '' : undefined">
+  <div ref="root" class="ui-table" :data-sticky="stickyHeader || undefined" :data-frameless="frameless || undefined" :data-clickable="onRowClick ? '' : undefined" :data-moves="moves || undefined">
     <div v-if="selected.length > 0" class="ui-table__bulk">
       <span aria-live="polite">{{ t('ui.selectedCount', { n: selected.length }) }}</span>
       <Button variant="ghost" size="sm" @click="emit('update:selected', [])">{{ t('ui.clear') }}</Button>
@@ -135,7 +151,7 @@ function click(row: Row, event: MouseEvent) {
         <tbody v-else-if="rows.length === 0" role="rowgroup">
           <tr role="row"><td :colspan="span" class="ui-table__empty" role="cell"><slot name="empty">{{ t('ui.noResults') }}</slot></td></tr>
         </tbody>
-        <tbody v-else role="rowgroup">
+        <TransitionGroup v-else tag="tbody" name="ui-table" :css="moves" role="rowgroup" @leave="(_row, done) => done()">
           <tr v-for="row in rows" :key="keyOf(row)" class="ui-table__row" role="row" :data-state="chosen.has(keyOf(row)) ? 'selected' : undefined"
             :tabindex="onRowClick ? 0 : undefined" @click="click(row, $event)" @keydown.enter.self.prevent="!$event.repeat && onRowClick?.(row)">
             <td v-if="selectable" class="ui-table__select" role="cell"><label class="ui-table__check">
@@ -147,7 +163,7 @@ function click(row: Row, event: MouseEvent) {
             </td>
             <td v-if="$slots.actions" class="ui-table__actions" role="cell"><slot name="actions" :row="row" /></td>
           </tr>
-        </tbody>
+        </TransitionGroup>
       </table>
     </div>
   </div>
@@ -157,6 +173,8 @@ function click(row: Row, event: MouseEvent) {
 .ui-table { container-type: inline-size; display: flex; flex-direction: column; gap: var(--ui-space-2); }
 .ui-table__scroll {
   overflow-x: auto;
+  /* A row sliding up starts below the box, which is shorter already: no scrollbar for it. */
+  overflow-y: hidden;
   background: var(--ui-surface);
   border: var(--ui-border-width) solid var(--ui-border);
   border-radius: var(--ui-radius-card);
@@ -230,6 +248,12 @@ function click(row: Row, event: MouseEvent) {
 .ui-table__row[data-state="selected"] > td + td { box-shadow: -1px 0 var(--ui-accent-soft); }
 .ui-table[data-clickable] .ui-table__row { cursor: pointer; }
 .ui-table__row:focus-visible { outline-offset: -2px; }
+
+/* A live change: the rows slide to their new places, a new row fades in. */
+.ui-table[data-moves] .ui-table-move { transition: transform var(--ui-duration) var(--ui-ease); }
+/* Both: a second push can move a row that still fades in. */
+.ui-table[data-moves] .ui-table-enter-active { transition: opacity var(--ui-duration) var(--ui-ease), transform var(--ui-duration) var(--ui-ease); }
+.ui-table[data-moves] .ui-table-enter-from { opacity: 0; }
 
 .ui-table__table .ui-table__empty { padding: var(--ui-space-10) var(--ui-space-4); color: var(--ui-muted); text-align: center; }
 /* Placeholder rows (card frames, row lines) wait for --ui-loading-delay like the Skeletons inside

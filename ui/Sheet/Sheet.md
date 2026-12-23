@@ -66,8 +66,12 @@ The saving button in `actions` carries the `data-action` of its call (D23). The 
 
 - Sheet or Dialog: a decision or a short form is a `Dialog`; anything the user reads or scrolls
   through, or a form longer than about four fields, is a `Sheet`.
-- The slide-out on close needs `transition-behavior: allow-discrete` on `overlay`; Firefox closes
-  without the slide. Reduced motion skips both.
+- It slides in over `--ui-duration` and out over `--ui-duration-fast` (D120). The slide out needs
+  `transition-behavior: allow-discrete` on `overlay`: Chromium shows it, Firefox and WebKit close at
+  once. Reduced motion skips both and the backdrop's fade through `base.css` (take its `::backdrop`
+  rule along with a copy of Sheet).
+- Keep what it shows until the next open, as in `Dialog`: where it slides out it stays visible for
+  `--ui-duration-fast` after it closed.
 - A toast fired while the sheet is open sits behind it and is inert. Close first, then toast.
 - `width` is set as the local custom property `--ui-sheet-w` on the element; override it there,
   not with `width` in a parent's CSS.
