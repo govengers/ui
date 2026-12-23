@@ -1,5 +1,5 @@
 // place (D51, D90): every branch on fake boxes in a 1000 by 800 viewport, gap 4.
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test'
 import { place, type PlaceOptions } from './place'
 
 const root = document.documentElement
@@ -53,6 +53,46 @@ describe('above and below', () => {
     expect(run({ left: 900, top: 100, width: 80, height: 40 }, { width: 200, height: 100 }).left).toBe('796px')
     expect(run({ left: 100, top: 100, width: 80, height: 40 }, { width: 200, height: 100 }, { matchWidth: true }).minWidth).toBe('80px')
   })
+})
+
+describe('the visual viewport', () => {
+  const view = (value: { offsetTop: number; height: number; scale: number }): void => {
+    Object.defineProperty(window, 'visualViewport', { value, configurable: true })
+  }
+  afterEach(() => {
+    delete (window as unknown as Record<string, unknown>)['visualViewport']
+  })
+  const anchor = { left: 100, top: 300, width: 80, height: 40 }
+
+  test('an on-screen keyboard takes its height from the room below', () => {
+    view({ offsetTop: 0, height: 500, scale: 1 })
+    expect(run(anchor, { width: 200, height: 100 })).toEqual({ placement: 'bottom', top: '344px', left: '100px', maxHeight: '152px', minWidth: '' })
+    // 200 px fit below in the page, not above the keyboard.
+    expect(run(anchor, { width: 200, height: 200 })).toEqual({ placement: 'top', top: '96px', left: '100px', maxHeight: '292px', minWidth: '' })
+  })
+  test('a visual viewport moved down takes its offset from the room above', () => {
+    view({ offsetTop: 200, height: 400, scale: 1 })
+    expect(run(anchor, { width: 200, height: 300 }, { placement: 'top' }).maxHeight).toBe('92px')
+    expect(run(anchor, { width: 200, height: 300 }).maxHeight).toBe('252px')
+  })
+  test('a zoomed page keeps the layout viewport', () => {
+    view({ offsetTop: 200, height: 400, scale: 2 })
+    expect(run(anchor, { width: 200, height: 100 }).maxHeight).toBe('452px')
+  })
+  test('no room is 0, never negative', () => {
+    view({ offsetTop: 0, height: 320, scale: 1 })
+    expect(run(anchor, { width: 200, height: 100 }, { placement: 'bottom' }).maxHeight).toBe('0px')
+  })
+  test('end stays inside it', () => {
+    view({ offsetTop: 0, height: 320, scale: 1 })
+    expect(run(anchor, { width: 80, height: 24 }, { placement: 'end' }).top).toBe('292px')
+  })
+})
+
+test('a given height chooses the side, the panel\'s own height where it stands', () => {
+  const anchor = { left: 100, top: 600, width: 80, height: 40 }
+  expect(run(anchor, { width: 200, height: 50 }).placement).toBe('bottom')
+  expect(run(anchor, { width: 200, height: 50 }, { height: 300 })).toMatchObject({ placement: 'top', top: '546px' })
 })
 
 describe('end', () => {
