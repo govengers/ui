@@ -48,7 +48,6 @@ Defects and ideas seen on the way, one line each with a date. Fixed items are re
 - 18.11.2026 AgentDock: 219 lines, over the one-screen budget of P2.
 - 18.11.2026 FileUpload: 250 lines, over the about 200 of stage 02; the row could be a sibling component. A failed upload without an answer (offline) shows no reason; a `ui.*` key such as "No answer from the server" would say why. A replacement that finishes while the user removes the old file by hand calls `remove` twice, and the second shows "not found" (on the base too).
 - 18.11.2026 FileUpload demo: no section shows a failed upload with Retry or the percent sent (the fake engine reports no progress), so neither is in a screenshot.
-- 18.11.2026 ApiKeyManager demo: mounts no Toast host, so the Copied toast does not show in the demo.
 - 18.11.2026 fake engine: the upload route keeps no Idempotency-Key, so the demo stores a file twice when the answer of a try was lost and the retry sends the same key.
 - 18.11.2026 Input: Vue mirrors the value into the `value` attribute, so ApiKeyCreate's secret sits in `input[name="secret"]`'s attribute while it is shown (on the base too).
 - 18.11.2026 starter `main.ts`: a hash on the first load is never reached (the app mounts after the first navigation); a hash target in rows that arrive after an in-app navigation is not reached either.

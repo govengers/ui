@@ -1,5 +1,5 @@
-// ApiKeyCreate mounted (D69): Copy says what happened (a toast, a line under the field when the
-// clipboard refuses), and a write that settles for a closed dialog or an older copy does nothing.
+// ApiKeyCreate mounted (D69): Copy says what happened (CopyButton, without a toast, and a line
+// under the field when the clipboard refuses), and a write that settles for a closed dialog or an older copy does nothing.
 import { afterAll, afterEach, beforeAll, expect, jest, test } from 'bun:test'
 import { nextTick, ref, type Component } from 'vue'
 import { calls } from '../../../demo/src/fake/api'
@@ -61,19 +61,23 @@ async function createKey(mounted: Mounted): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 2))
 }
 
-const button = (label: string): HTMLButtonElement | undefined =>
-  [...view!.root.querySelectorAll('button')].find((candidate) => candidate.textContent?.trim() === label)
+/** What a sighted user reads on a button: CopyButton keeps its other words in place, hidden. */
+const text = (button: Element): string | undefined => (button.querySelector('[data-current]') ?? button).textContent?.trim()
+const button = (label: string): HTMLButtonElement | undefined => [...view!.root.querySelectorAll('button')].find((candidate) => text(candidate) === label)
+/** What a screen reader hears from the copy button. */
+const announced = (): string | undefined => view!.root.querySelector('.ui-copy-button [role="status"]')?.textContent ?? undefined
 const failedLine = (): string | undefined => view!.root.querySelector('[role="alert"]')?.textContent ?? undefined
 const toasted = (): string[] => toasts.map((item) => item.message)
 
-test('a copy toasts Copied and the button turns back after 2000 ms', async () => {
+test('a copy says Copied, without a toast, and the button turns back after 2000 ms', async () => {
   view = await created()
   jest.useFakeTimers()
   button('Copy')?.click()
   expect(writes.map((write) => write.text)).toEqual([(view.root.querySelector('input[name="secret"]') as HTMLInputElement).value])
   writes[0]?.resolve()
   await flush()
-  expect(toasted()).toEqual(['Copied'])
+  expect(announced()).toBe('Copied')
+  expect(toasted()).toEqual([])
   expect(button('Copied')).toBeDefined()
   jest.advanceTimersByTime(1999)
   await flush()
@@ -84,7 +88,7 @@ test('a copy toasts Copied and the button turns back after 2000 ms', async () =>
   expect(failedLine()).toBeUndefined()
 })
 
-test('a refused write shows the line under the field and turns Copied back; the next copy clears it', async () => {
+test('a refused write shows the line under the field and turns Copied into Copy failed; the next copy clears it', async () => {
   view = await created()
   button('Copy')?.click()
   writes[0]?.resolve()
@@ -94,10 +98,10 @@ test('a refused write shows the line under the field and turns Copied back; the 
   await flush()
   expect(failedLine()).toBe('Copy failed. Select the key and copy it by hand.')
   expect(view.root.querySelector('.ui-field')?.contains(view.root.querySelector('[role="alert"]'))).toBe(true)
-  expect(toasted()).toEqual(['Copied'])
+  expect(announced()).toBe('Copy failed')
   expect(button('Copied')).toBeUndefined()
-  expect(button('Copy')).toBeDefined()
-  button('Copy')?.click()
+  expect(button('Copy failed')).toBeDefined()
+  button('Copy failed')?.click()
   await flush()
   expect(failedLine()).toBeUndefined()
 })
@@ -109,10 +113,11 @@ test('two quick copies: only the last write counts and one timer runs', async ()
   button('Copy')?.click()
   writes[0]?.resolve()
   await flush()
-  expect(toasted()).toEqual([])
+  expect(announced()).toBe('')
+  expect(button('Copy')).toBeDefined()
   writes[1]?.resolve()
   await flush()
-  expect(toasted()).toEqual(['Copied'])
+  expect(announced()).toBe('Copied')
   jest.advanceTimersByTime(1500)
   button('Copied')?.click()
   writes[2]?.resolve()
@@ -139,10 +144,13 @@ test('closing forgets the line, and a write that settles after the dialog closed
   expect(view.root.querySelector('form')).toBeNull()
   // The same panel leaves: no X turns up, the secret's actions stay.
   expect(view.root.querySelector('.ui-dialog__close')).toBeNull()
-  expect([...view.root.querySelectorAll('.ui-dialog__actions button')].map((item) => item.textContent?.trim())).toEqual(['Copy', 'Done'])
+  expect([...view.root.querySelectorAll('.ui-dialog__actions button')].map(text)).toEqual(['Copy', 'Done'])
   writes[0]?.resolve()
   await flush()
-  expect(toasted()).toEqual([])
+  expect(announced()).toBe('')
+  // A press while it fades out copies no empty text over what the clipboard holds.
+  button('Copy')?.click()
+  expect(writes).toHaveLength(1)
   open.value = true
   await createKey(view)
   button('Copy')?.click()
