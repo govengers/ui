@@ -49,8 +49,9 @@ names. Do not browse other workbooks or pieces.
    `## Load` table or without front matter fails `just index`.
 3. **Tokens are the only knob** (P4): components read `var(--ui-*)`; presets override tokens;
    `ui-lint` fails hex, raw px, font-family, colour functions, literal font sizes, bare `vh`,
-   `:hover` outside `@media (hover: hover)` and an icon-only Button without `label` (D89). A look
-   no token expresses is a token request.
+   `:hover` outside `@media (hover: hover)`, an icon-only Button without `label` (D89), an unknown
+   token, a state that changes geometry and a literal motion time (D124). A look no token expresses
+   is a token request.
 4. **Native first, accessibility floor non-negotiable** (D9): names, focus, 44 px on touch,
    measured contrast, reduced motion. Ponytail never trims these.
 5. **Agent experience over developer experience** (P2): explicit imports, one way per job, one

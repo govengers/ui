@@ -15,10 +15,17 @@ The closure from `01-resolve`.
 4. For each `upgrade`: `git -C <source> diff <old>..HEAD -- <dir>`; apply the hunks by hand onto
    the project's copy (it may carry local changes); update the header to the new commit. Never
    overwrite a copy blindly.
+5. Tokens: list what the copied and upgraded files read (`grep -rhoE "var\(--ui-[a-z0-9-]+" <paths>
+   | sort -u`). For each name missing from the project's `src/ui/tokens.css` that no copied file
+   declares itself, bring over its declaration from `<source>/ui/tokens.css`, with the comment
+   above it and its lines in the `data-density="compact"` and `(pointer: coarse)` blocks, and then
+   the tokens that declaration reads. Never change a value the project has. CSS drops an unknown
+   token without an error; the project's `ui-lint` reports it as UL-008 once its copy has the rule.
 
 ## Output
 ```
 copied: <Name...>   upgraded: <Name (old -> new, hunks applied)...>
+tokens added: <names|none>
 ```
 
 ## Completion

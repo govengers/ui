@@ -776,3 +776,18 @@ switchable style presets.
   unmount says and emits nothing. No toast, which would answer one press twice and far from it, and
   no `execCommand` fallback, which is deprecated: the value stays selectable beside the button. The
   API key dialog drops its own timer, counter and toast for it. Amends D60.
+
+- **D124 Three more mechanical rules, and a copy brings its tokens.** `UL-008`: a `var(--ui-x)`
+  without a fallback that no file under the linted directories declares or names; CSS drops such a
+  declaration without a word, so a current piece in a project with older tokens lost its pressed
+  ground or its loading delay while every check said clean. It reads `tokens.css`, `base.css` and the
+  presets too, and is off where no `tokens.css` is linted. `UL-009`: a hovered, focused, pressed,
+  selected or current element changes no font weight, font size, letter spacing, padding, margin or
+  border width, because its neighbours move with it, and a hovered one does not move itself (D122).
+  Its parts and pseudo-elements may; a rule with `clip` or `clip-path` is a skip link that appears.
+  `UL-014`: a transition does not name `all`, and motion takes its time from a token; delay
+  properties, infinite animations and times up to 1 ms (the reduced-motion cut) pass. Run over the
+  copies in other projects on one machine, the three found the old Card rise, bold selected tabs
+  and rows, a misspelt weight token and literal times, and nothing that was in order.
+  `copy-piece` stage 02 now brings over every token the copied files read and the project lacks. A
+  target project gets the rules with its next copy of `ui-lint.ts`. Amends D47, D89.
