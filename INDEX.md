@@ -5,7 +5,7 @@ Find by intent (Ctrl-F a word you would say), open the card, then the code next 
 
 | Tier | Count |
 |------|-------|
-| primitive | 30 |
+| primitive | 31 |
 | layout | 5 |
 | block | 26 |
 | page | 6 |
@@ -37,6 +37,7 @@ Find by intent (Ctrl-F a word you would say), open the card, then the code next 
 | [Select](ui/Select/Select.md) | select, dropdown, choose one, picker, page size select, enum field | Icon, Field | no | jakobs-law, occams-razor, postels-law | ready | The native `<select>` with a drawn chevron, no custom listbox. Options carry their own value type: a number option emits a number. Put it inside a `Field` for label, hint and error. |
 | [Sheet](ui/Sheet/Sheet.md) | sheet, side panel, drawer, slide-over, bottom sheet, detail panel, edit panel, filter panel | Button, Icon | no |  | ready | A panel that slides in from the right (or left) edge on desktop and up from the bottom on phones. The native `<dialog>` with `showModal()`, like `Dialog`: focus trap, Escape and focus return come from the platform. Use it for content too long for a dialog: an edit form, a detail view, filters. |
 | [Skeleton](ui/Skeleton/Skeleton.md) | skeleton, loading placeholder, shimmer, loading state, placeholder text, content loader |  | no | doherty-threshold, law-of-pragnanz | ready | A shimmering placeholder in the shape of the content that is still loading: text bars, a circle for an avatar, a rectangle for an image or a chart. It shows after `--ui-loading-delay`, with its space held from the start. Hidden from assistive technology. |
+| [Sparkline](ui/Sparkline/Sparkline.md) | sparkline, mini chart, small trend line, trend in a tile, course of a number | Chart | no | occams-razor, law-of-pragnanz | ready | The course of one number as a small line without axes, with a dot on the latest value. It stands beside a figure, usually in the slot of a `StatusTile`, and answers "up or down lately", never "how much": a figure to read off is a `Chart`. |
 | [Spotlight](ui/Spotlight/Spotlight.md) | spotlight, guide mode, show me where to click, product tour, onboarding tour, coach mark, highlight element, walkthrough | Button, Icon, agent | no | goal-gradient-effect, law-of-uniform-connectedness, paradox-of-the-active-user | ready | Guide mode's "click here" (D25): a scrim with a cutout and an accent ring around one element, and a bubble beside it with the text, "Step x of n", Back, Next and a close button. The overlay lets every click through, so the user clicks the real control; only the bubble takes input. |
 | [Switch](ui/Switch/Switch.md) | switch, toggle, on off, enable setting, feature flag toggle |  | no | mental-model | ready | An on/off setting that applies at once: a `<button role="switch">` with a track, a thumb and a label next to it. Space and Enter toggle natively. For a choice that is saved with a form later, use a `Checkbox`. |
 | [Table](ui/Table/Table.md) | table, data table, list, sortable columns, row selection, bulk actions, row actions, responsive table, cards on phone, loading rows, empty state, sticky header | Button, Icon, Skeleton | no | fittss-law, law-of-common-region, law-of-similarity, occams-razor | ready | The one data table: a semantic `<table>` with controlled sorting, a checkbox column with a bulk bar, custom cells, a row-actions column, Skeleton rows while loading and an empty state. Below 48rem of its own width every row becomes a card that shows each value under its column label. |
@@ -206,6 +207,7 @@ Every intent keyword and the pieces that answer it.
 - **counted tabs row**: [PageHeader](ui/PageHeader/PageHeader.md)
 - **CountedTabs**: [Tabs](ui/Tabs/Tabs.md)
 - **counts per day**: [Chart](ui/Chart/Chart.md)
+- **course of a number**: [Sparkline](ui/Sparkline/Sparkline.md)
 - **create api key**: [ApiKeyManager](ui/blocks/ApiKeyManager/ApiKeyManager.md)
 - **create form**: [Building a form](patterns/building-a-form.md)
 - **created between**: [RangePicker](ui/blocks/RangePicker/RangePicker.md)
@@ -388,6 +390,7 @@ Every intent keyword and the pieces that answer it.
 - **menu**: [Menu](ui/Menu/Menu.md)
 - **metric**: [StatusTile](ui/blocks/StatusTile/StatusTile.md)
 - **metrics**: [Dashboard](pages/Dashboard/Dashboard.md)
+- **mini chart**: [Sparkline](ui/Sparkline/Sparkline.md)
 - **modal**: [Dialog](ui/Dialog/Dialog.md)
 - **more actions**: [Menu](ui/Menu/Menu.md)
 - **more tab**: [AppShell](ui/AppShell/AppShell.md)
@@ -541,9 +544,11 @@ Every intent keyword and the pieces that answer it.
 - **single choice**: [RadioGroup](ui/RadioGroup/RadioGroup.md)
 - **skeleton**: [Skeleton](ui/Skeleton/Skeleton.md)
 - **slide-over**: [Sheet](ui/Sheet/Sheet.md)
+- **small trend line**: [Sparkline](ui/Sparkline/Sparkline.md)
 - **snackbar**: [Toast](ui/Toast/Toast.md)
 - **socket status**: [ConnectionBanner](ui/blocks/ConnectionBanner/ConnectionBanner.md)
 - **sortable columns**: [Table](ui/Table/Table.md)
+- **sparkline**: [Sparkline](ui/Sparkline/Sparkline.md)
 - **spotlight**: [Spotlight](ui/Spotlight/Spotlight.md)
 - **spotlight search**: [CommandPalette](ui/blocks/CommandPalette/CommandPalette.md)
 - **sso**: [Login and session](patterns/login-and-session.md)
@@ -609,6 +614,7 @@ Every intent keyword and the pieces that answer it.
 - **transitions**: [WorkflowStatus](ui/blocks/WorkflowStatus/WorkflowStatus.md)
 - **trello board**: [Board](ui/blocks/Board/Board.md)
 - **trend**: [StatusTile](ui/blocks/StatusTile/StatusTile.md)
+- **trend in a tile**: [Sparkline](ui/Sparkline/Sparkline.md)
 - **trend over time**: [Chart](ui/Chart/Chart.md)
 - **two-factor**: [LoginForm](ui/blocks/LoginForm/LoginForm.md), [Login and session](patterns/login-and-session.md)
 - **undo**: [Toast](ui/Toast/Toast.md)
