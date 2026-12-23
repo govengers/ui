@@ -785,3 +785,11 @@ switchable style presets.
   dot. While data refreshes the marks dim and the text does not. No draw-in, no second axis, no pie.
   Sparkline shares the arithmetic and the tones and is the opposite: one `role="img"` with a
   sentence, no hover, no tab stop. `just touch-probe` now measures `summary` and `[role=slider]` too.
+- **D117 The server aggregates, the browser never sums a list.** The Dashboard recipe added up one
+  page of at most 100 orders and said so in a comment; a project that copies it shows a wrong
+  revenue from the 101st order on. The recipe now reads `ordersPerDay`, one live object read with a
+  row per calendar day (days without an order included, oldest first), and its tile, Sparkline and
+  chart share it. The window is 30 calendar days with today, before it was 30 times 24 hours back
+  from now. `patterns/showing-figures.md` says which figure takes which piece. The fake engine's
+  seeded rows now end at the page load instead of on 02.11.2026: since December "the last 30 days"
+  held only what the demo's ticker added.

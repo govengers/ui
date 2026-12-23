@@ -26,7 +26,9 @@ The scope block; the recipe cards; a sibling page; the laws the recipe cards nam
    empty state says which case it is (nothing yet, nothing matches the filter) and offers its
    action (NN/g, "Designing Empty States in Complex Applications: 3 Guidelines"). MINOR.
 7. i18n: user strings only in `messages.ts` or `ui.*`; both locales present. MINOR.
-8. Laws: for each law the recipe card names, ask its "Review questions" of the page; a clear
+8. Figures: a page with a chart, a tile or a sum passes the "Review questions" of
+   `patterns/showing-figures.md`; a sum over a list page in the browser is MAJOR.
+9. Laws: for each law the recipe card names, ask its "Review questions" of the page; a clear
    miss (a 32 px primary target on a phone page, nine equal actions in a header, no feedback
    within 400 ms on a save) is MAJOR, a judgement call MINOR, citing the law file.
 

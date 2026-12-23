@@ -9,7 +9,7 @@ Find by intent (Ctrl-F a word you would say), open the card, then the code next 
 | layout | 5 |
 | block | 26 |
 | page | 6 |
-| pattern | 7 |
+| pattern | 8 |
 
 ## Primitives: props and emits only, no livewire
 
@@ -93,7 +93,7 @@ Find by intent (Ctrl-F a word you would say), open the card, then the code next 
 | Name | Intent | Uses | Livewire | Laws | Status | Summary |
 |------|--------|------|----------|------|--------|---------|
 | [Changelog](pages/Changelog/Changelog.md) | changelog page, release notes page, version history, what changed, all changes, whats new page | Page, PageHeader, Card, Badge, EmptyState, changelog, format | no | jakobs-law, law-of-common-region | ready | The release notes page: every minor line of the parsed changelog, newest first, one Card per line with its title and intro, then each release with its date and its groups (New, Fixed, Changed, Security). The running release carries a "Current" badge, and every release has an anchor (`#v2-4-1`) that `WhatsNew`'s "All changes" link or a support answer can point at. Static: the notes ship with the bundle, no read (D62). |
-| [Dashboard](pages/Dashboard/Dashboard.md) | dashboard, home page, start page, overview, kpi tiles, metrics, recent activity, landing page after login | Page, PageHeader, Badge, Banner, Button, Card, EmptyState, Skeleton, Table, StatusTile, JobProgress, format | yes | millers-law, pareto-principle | ready | The start page after login: a greeting with today's date, four live tiles (active customers, open orders, running jobs, revenue of the last 30 days), the five newest orders, the running jobs and a billing card that shows the forbidden state. Everything is live; a push moves a tile without a reload. The release notes (`WhatsNew`) belong to the shell, not to this page (D62). |
+| [Dashboard](pages/Dashboard/Dashboard.md) | dashboard, home page, start page, overview, kpi tiles, metrics, chart on a page, recent activity, landing page after login | Page, PageHeader, Badge, Banner, Button, Card, Chart, EmptyState, Skeleton, Sparkline, Table, StatusTile, JobProgress, format | yes | millers-law, pareto-principle | ready | The start page after login: a greeting with today's date, four live tiles (active customers, open orders, running jobs, revenue of the last 30 days with its course), the orders per day as bars, the five newest orders, the running jobs and a billing card that shows the forbidden state. Everything is live; a push moves a tile without a reload. The release notes (`WhatsNew`) belong to the shell, not to this page (D62). |
 | [DetailPage](pages/DetailPage/DetailPage.md) | detail page, record page, entity page, customer page, view and edit, inline edit, status lifecycle, related records, not found page | Page, PageHeader, Badge, Banner, Button, Card, Dialog, EmptyState, Field, Icon, Input, Table, Toast, agent, format, DetailForm, LiveForm, WorkflowStatus, SearchTable | yes | chunking, pareto-principle | ready | One record (D33), written for a customer: the header with the back link, the status Badge, the "customer since" line and Delete; the record's fields as an inline edit form that saves only the touched fields; the status lifecycle with its allowed transitions; the customer's recent orders with a link to the full list. Not found, refused and stale are handled once for the whole page. Width `page`: form and status side by side (stacked below about 50rem), the related list below at full width. |
 | [ListPage](pages/ListPage/ListPage.md) | list page, entity list, customers list, table page, search and filter page, overview page, browse records, counted tabs, bulk actions, export list | Page, PageHeader, Tabs, Badge, Banner, Button, Dialog, EmptyState, Field, Icon, Input, Select, Skeleton, Table, Toast, agent, format, SearchTable, FacetFilter, RangePicker, ColumnsPicker, DetailDrawer | yes | choice-overload, cognitive-bias, jakobs-law, mental-model, pareto-principle, working-memory | ready | Every record of one resource (D32), written for customers: counted tabs, search, the facet filter with live counts, a created-at range, a column picker, sort, paging, selection with bulk export and delete, a row menu, the detail drawer with previous and next, and the create dialog. Every part of the state is in the URL. The per-entity parts live in one config file. |
 | [LoginPage](pages/LoginPage/LoginPage.md) | login page, sign in page, logout page, logged out, signed out, change password, sso login, authentication screen, session expired | AppShell, Page, PageHeader, Card, Banner, Badge, Button, Field, Input, LoginForm | no | pareto-principle | ready | The three auth screens of an application in one file, on a bare `AppShell` (no navigation): sign in (`LoginForm` with the redirect providers and "Forgot password?" below), signed out (a sentence and "Sign in again") and change password (three password Fields). A centred column of 26rem with the imprint link and the app's version under the card. Outside livewire (login-and-session). |
@@ -109,6 +109,7 @@ Find by intent (Ctrl-F a word you would say), open the card, then the code next 
 | [Building a settings page](patterns/building-a-settings-page.md) | settings, preferences, configuration page, profile page, account page | SettingsPage, Card, DetailForm, LiveForm, Tabs, Switch, Select, RadioGroup | yes |  | ready | Settings are one `Card` per concern, each its own small form with its own Save, on a `Page` of width `content`. Many sections: a `SettingsPage` index of link cards, one page per section, or `Tabs` with `?tab=` when the sections are few and short. |
 | [File uploads and background jobs](patterns/file-uploads-and-jobs.md) | upload a file, attachments, import, export, background job, long-running task, progress | FileUpload, JobProgress, Stepper, Toast, Banner | yes |  | ready | Anything that takes longer than a request is a job (`govengers/jobs`, D29); anything that is a file goes through a livewire upload target. |
 | [Login and session](patterns/login-and-session.md) | login, sign in, authentication, session, logout, two-factor, sso, oidc, github login, dev login, impersonation, api keys, redirect after login | session, LoginPage, LoginForm, DevLogin, ImpersonationBanner, ApiKeyManager, AppShell | no |  | ready | Authentication is the one thing outside livewire (D26): govengers/auth's routes set the session cookie, and the livewire pair follows the identity. `ui/session.ts` is the only code that changes who the app acts as (D56); `templates/project/session.ts`, `router.ts`, `main.ts` and `App.vue` wire it. |
+| [Showing figures](patterns/showing-figures.md) | which chart, kpi, figures on a page, statistics page, report page, chart or table, trend, percentage, pie chart | StatusTile, Sparkline, Chart, Table, JobProgress, Dashboard, Card | yes |  | ready | First name the question the figure answers, then take the piece. Most pages need fewer charts and more plain numbers. |
 | [Showing live data](patterns/showing-live-data.md) | live updates, websocket, real-time, subscription, stale data, presence, loading and error states, which loader, optimistic update | SearchTable, StatusTile, JobProgress, ConnectionBanner, Skeleton, Banner, EmptyState, Button, FileUpload | yes |  | ready | Everything read through livewire is live: `useLive` for one record or view, `useLiveList` for a list. The page never polls and never upserts its own writes; the push renders them. |
 
 ## By intent
@@ -177,6 +178,8 @@ Every intent keyword and the pieces that answer it.
 - **changelog dialog**: [WhatsNew](ui/blocks/WhatsNew/WhatsNew.md)
 - **changelog page**: [Changelog](pages/Changelog/Changelog.md)
 - **chart**: [Chart](ui/Chart/Chart.md)
+- **chart on a page**: [Dashboard](pages/Dashboard/Dashboard.md)
+- **chart or table**: [Showing figures](patterns/showing-figures.md)
 - **chat panel**: [AgentDock](ui/blocks/AgentDock/AgentDock.md)
 - **chatbot**: [AgentDock](ui/blocks/AgentDock/AgentDock.md), [Adding the in-app agent](patterns/adding-the-in-app-agent.md)
 - **checkbox**: [Checkbox](ui/Checkbox/Checkbox.md)
@@ -280,6 +283,7 @@ Every intent keyword and the pieces that answer it.
 - **feature request**: [FeedbackCapture](ui/blocks/FeedbackCapture/FeedbackCapture.md)
 - **feedback**: [FeedbackCapture](ui/blocks/FeedbackCapture/FeedbackCapture.md)
 - **field errors**: [Building a form](patterns/building-a-form.md)
+- **figures on a page**: [Showing figures](patterns/showing-figures.md)
 - **file upload**: [FileUpload](ui/blocks/FileUpload/FileUpload.md)
 - **filter**: [FacetFilter](ui/blocks/FacetFilter/FacetFilter.md)
 - **filter bar**: [FacetFilter](ui/blocks/FacetFilter/FacetFilter.md)
@@ -331,7 +335,7 @@ Every intent keyword and the pieces that answer it.
 - **kebab menu**: [Menu](ui/Menu/Menu.md)
 - **key expiry**: [ApiKeyManager](ui/blocks/ApiKeyManager/ApiKeyManager.md)
 - **key scopes**: [ApiKeyManager](ui/blocks/ApiKeyManager/ApiKeyManager.md)
-- **kpi**: [StatusTile](ui/blocks/StatusTile/StatusTile.md)
+- **kpi**: [StatusTile](ui/blocks/StatusTile/StatusTile.md), [Showing figures](patterns/showing-figures.md)
 - **kpi tiles**: [Dashboard](pages/Dashboard/Dashboard.md)
 - **label**: [Field](ui/Field/Field.md)
 - **lamp**: [StatusTile](ui/blocks/StatusTile/StatusTile.md)
@@ -450,10 +454,12 @@ Every intent keyword and the pieces that answer it.
 - **paste image**: [Markdown](ui/blocks/Markdown/Markdown.md)
 - **patch form**: [LiveForm](ui/blocks/LiveForm/LiveForm.md)
 - **percent**: [format](ui/format.md)
+- **percentage**: [Showing figures](patterns/showing-figures.md)
 - **personal access tokens**: [ApiKeyManager](ui/blocks/ApiKeyManager/ApiKeyManager.md)
 - **picker**: [Select](ui/Select/Select.md)
 - **picker panel**: [Popover](ui/Popover/Popover.md)
 - **pictogram**: [Icon](ui/Icon/Icon.md)
+- **pie chart**: [Showing figures](patterns/showing-figures.md)
 - **pill**: [Badge](ui/Badge/Badge.md)
 - **placeholder text**: [Skeleton](ui/Skeleton/Skeleton.md)
 - **popover**: [Popover](ui/Popover/Popover.md)
@@ -494,6 +500,7 @@ Every intent keyword and the pieces that answer it.
 - **reorder cards**: [Board](ui/blocks/Board/Board.md)
 - **replay steps**: [AgentCursor](ui/AgentCursor/AgentCursor.md)
 - **report a bug**: [FeedbackCapture](ui/blocks/FeedbackCapture/FeedbackCapture.md)
+- **report page**: [Showing figures](patterns/showing-figures.md)
 - **required**: [Field](ui/Field/Field.md)
 - **responsive table**: [Table](ui/Table/Table.md)
 - **retry job**: [JobProgress](ui/blocks/JobProgress/JobProgress.md)
@@ -561,6 +568,7 @@ Every intent keyword and the pieces that answer it.
 - **start page**: [Dashboard](pages/Dashboard/Dashboard.md)
 - **stat card**: [StatusTile](ui/blocks/StatusTile/StatusTile.md)
 - **state machine**: [WorkflowStatus](ui/blocks/WorkflowStatus/WorkflowStatus.md)
+- **statistics page**: [Showing figures](patterns/showing-figures.md)
 - **status**: [WorkflowStatus](ui/blocks/WorkflowStatus/WorkflowStatus.md)
 - **status columns**: [Board](ui/blocks/Board/Board.md)
 - **status dot**: [Badge](ui/Badge/Badge.md)
@@ -613,7 +621,7 @@ Every intent keyword and the pieces that answer it.
 - **transient feedback**: [Toast](ui/Toast/Toast.md)
 - **transitions**: [WorkflowStatus](ui/blocks/WorkflowStatus/WorkflowStatus.md)
 - **trello board**: [Board](ui/blocks/Board/Board.md)
-- **trend**: [StatusTile](ui/blocks/StatusTile/StatusTile.md)
+- **trend**: [StatusTile](ui/blocks/StatusTile/StatusTile.md), [Showing figures](patterns/showing-figures.md)
 - **trend in a tile**: [Sparkline](ui/Sparkline/Sparkline.md)
 - **trend over time**: [Chart](ui/Chart/Chart.md)
 - **two-factor**: [LoginForm](ui/blocks/LoginForm/LoginForm.md), [Login and session](patterns/login-and-session.md)
@@ -644,6 +652,7 @@ Every intent keyword and the pieces that answer it.
 - **whats new**: [WhatsNew](ui/blocks/WhatsNew/WhatsNew.md)
 - **whats new decision**: [changelog](ui/changelog.md)
 - **whats new page**: [Changelog](pages/Changelog/Changelog.md)
+- **which chart**: [Showing figures](patterns/showing-figures.md)
 - **which loader**: [Showing live data](patterns/showing-live-data.md)
 - **who am i**: [session](ui/session.md)
 - **wizard**: [Stepper](ui/blocks/Stepper/Stepper.md)

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Dashboard recipe (D8, showing-live-data): a greeting, four live tiles, the newest orders, the
-// running jobs and a billing card that shows the forbidden state. The page reads, the blocks
+// Dashboard recipe (D8, showing-live-data): a greeting, four live tiles, the orders per day,
+// the newest orders, the running jobs and a billing card that shows the forbidden state. The page reads, the blocks
 // show. One failure and one Retry for every subscription; forbidden is a state, not a failure.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -12,14 +12,17 @@ import Badge from '../../ui/Badge/Badge.vue'
 import Banner from '../../ui/Banner/Banner.vue'
 import Button from '../../ui/Button/Button.vue'
 import Card from '../../ui/Card/Card.vue'
+import Chart from '../../ui/Chart/Chart.vue'
+import type { ChartSeries } from '../../ui/Chart/chart'
 import EmptyState from '../../ui/EmptyState/EmptyState.vue'
 import Page from '../../ui/Page/Page.vue'
 import PageHeader from '../../ui/PageHeader/PageHeader.vue'
 import Skeleton from '../../ui/Skeleton/Skeleton.vue'
+import Sparkline from '../../ui/Sparkline/Sparkline.vue'
 import Table, { type TableColumn } from '../../ui/Table/Table.vue'
 import JobProgress from '../../ui/blocks/JobProgress/JobProgress.vue'
 import StatusTile from '../../ui/blocks/StatusTile/StatusTile.vue'
-import { formatAge, formatCurrency, formatDateTime } from '../../ui/format'
+import { formatAge, formatCurrency, formatDate, formatDateTime, formatNumber } from '../../ui/format'
 import { messages } from './messages'
 
 const { t, locale } = useI18n({ useScope: 'global', messages })
@@ -35,23 +38,19 @@ const today = computed(() => formatDateTime(new Date(), locale.value, { dateStyl
 const customers = useLiveList(live.customers, { filter: { where: { field: 'status', op: 'eq', value: 'active' } }, limit: 1 })
 const openOrders = useLiveList(live.orders, { filter: { where: { field: 'status', op: 'eq', value: 'open' } }, limit: 1, mode: 'cursor' })
 const jobs = useLiveList(live.jobs, { filter: { where: { field: 'status', op: 'in', value: ['queued', 'running'] } }, limit: 10 })
-// ponytail: sums one page (at most 100 orders) in the browser; a project serves the sum as its own read.
-const paid = useLiveList(live.orders, {
-  filter: { where: { and: [
-    { field: 'status', op: 'in', value: ['paid', 'shipped'] },
-    { field: 'currency', op: 'eq', value: 'EUR' },
-    { field: 'createdAt', op: 'gte', value: { relative: '-30d' } },
-  ] } },
-  limit: 100,
-  mode: 'cursor',
-})
-const revenue = computed(() => formatCurrency(paid.items.value.reduce((sum, order) => sum + order.total, 0), locale.value, 'EUR'))
+// The server aggregates: a sum over the rows of a list page is wrong from the first order it leaves out (D117).
+const perDay = useLive(live.ordersPerDay)
+const days = computed(() => perDay.data.value ?? [])
+const euro = (value: number) => formatCurrency(value, locale.value, 'EUR')
+const revenue = computed(() => euro(days.value.reduce((sum, day) => sum + day.revenue, 0)))
+const categories = computed(() => days.value.map(({ day }) => ({ key: day, label: formatDate(day, locale.value), short: formatDateTime(day, locale.value, { day: 'numeric', month: 'short' }) })))
+const orders = computed<ChartSeries[]>(() => [{ key: 'orders', label: t('home.dashboard.orders.series'), tone: 1, values: days.value.map(day => day.orders) }])
 const recent = useLiveList(live.orders, { limit: 5, mode: 'cursor' })
 const billing = useLive(live.billing)
 
 // One failure and one Retry for the whole screen; billing's forbidden is its card's state.
 const forbidden = (error: ApiError | NetworkError | undefined) => error instanceof ApiError && error.code === 'forbidden'
-const reads = [customers, openOrders, jobs, paid, recent, billing]
+const reads = [customers, openOrders, jobs, perDay, recent, billing]
 const failed = computed(() => reads.some(read => read.error.value !== undefined && !forbidden(read.error.value)))
 const stale = computed(() => reads.some(read => read.stale.value && !read.loading.value && read.error.value === undefined))
 function retry(): void {
@@ -88,10 +87,21 @@ const statusVariant: Record<OrderStatus, 'neutral' | 'accent' | 'success' | 'war
       <StatusTile :label="t('home.dashboard.tiles.customers')" :value="customers.total.value ?? '-'" :loading="customers.loading.value" to="/customers" />
       <StatusTile :label="t('home.dashboard.tiles.openOrders')" :value="openOrders.total.value ?? '-'" :loading="openOrders.loading.value" to="/orders" />
       <StatusTile :label="t('home.dashboard.tiles.jobs')" :value="jobs.total.value ?? '-'" :loading="jobs.loading.value" />
-      <StatusTile :label="t('home.dashboard.tiles.revenue')" :value="paid.error.value ? '-' : revenue" :loading="paid.loading.value">
+      <StatusTile :label="t('home.dashboard.tiles.revenue')" :value="perDay.error.value ? '-' : revenue" :loading="perDay.loading.value">
         {{ t('home.dashboard.tiles.revenueNote') }}
+        <Sparkline
+          v-if="days.length > 0 && !perDay.error.value" :values="days.map(day => day.revenue)" :tone="2"
+          :label="t('home.dashboard.tiles.revenueCourse', { value: euro(days.at(-1)!.revenue) })"
+        />
       </StatusTile>
     </div>
+
+    <Card v-if="!perDay.error.value" :title="t('home.dashboard.orders.title')" as="section">
+      <Chart
+        :label="t('home.dashboard.orders.title')" type="bar" whole :categories="categories" :series="orders"
+        :format="value => formatNumber(value, locale)" :loading="perDay.loading.value"
+      />
+    </Card>
 
     <Card :title="t('home.dashboard.recent.title')" as="section">
       <template #actions><Button variant="ghost" size="sm" to="/orders">{{ t('home.dashboard.recent.all') }}</Button></template>
