@@ -96,6 +96,8 @@ Plans come from the server-side agent on the message (D26, D28); the cursor only
   `useAgentAction` (`mutating: false` for a filter or a sort) so drive runs them freely.
 - A mutating control that is neither a submit nor inside a `data-action` runs without a pause:
   nothing on the element says what it does. Give every mutating control its `data-action` (D23).
+- A `fill` never pauses (D27: filling runs freely). A field that saves on change, such as a status
+  select in a row, is written at once: let a plan `pause` on it instead.
 - A plan cannot press Send, Go or Approve: `click` and `fill` fail on everything marked
   `data-agent-ui`; `spotlight` and `pause` may point there.
 - Typing sets `value` and fires `input`: Vue's `v-model` follows, a component that listens only
