@@ -86,6 +86,8 @@ describe('the visual viewport', () => {
   test('end stays inside it', () => {
     view({ offsetTop: 0, height: 320, scale: 1 })
     expect(run(anchor, { width: 80, height: 24 }, { placement: 'end' }).top).toBe('292px')
+    view({ offsetTop: 400, height: 300, scale: 1 })
+    expect(run(anchor, { width: 80, height: 24 }, { placement: 'end' }).top).toBe('404px')
   })
 })
 
