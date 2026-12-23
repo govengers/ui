@@ -21,7 +21,7 @@ base of `Menu` and of every block with custom dropdown content (filters, pickers
 |------|------|-----|
 | this card | always | the contract |
 | `Popover.vue` | to use it: skim; to change it: read | the behaviour |
-| `place.ts` | only when changing where the panel goes | the placement, shared with Tooltip |
+| `place.ts` | only when changing where the panel goes | the placement, shared with Tooltip and Combobox |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
 Do not load:
@@ -79,7 +79,9 @@ and name. Buttons inside that mutate data carry their own `data-action` (D23).
 - `top`, `left`, `max-height`, `min-width` (with `matchWidth`) and `data-placement` on the panel
   belong to the script; style the content, not the panel's position.
 - The placement is `place.ts`, shared with `Tooltip` (D90): copy it with `Popover.vue`, and a
-  placement fix there moves both.
+  placement fix there moves both. `Combobox` uses it too.
+- The vertical room is the visual viewport's while the page is not zoomed, so a panel ends above an
+  on-screen keyboard that lies over the page. Measured with a stubbed viewport only, not on a phone.
 - Opening one popover closes any other open one that is not its ancestor (native `popover="auto"`).
   Nest a popover inside another's content to keep both open.
 - Focus returns to the trigger on Escape and `close()` because the browser remembers what was

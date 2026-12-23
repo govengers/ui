@@ -52,7 +52,7 @@ None.
 | `navigate` | `path` | a `navigate` step; push the route (`router.push`) |
 | `done` | none | the last step went through |
 | `stopped` | `index` | `stop()`, the close button, Escape, or user input outside `[data-agent-ui]` |
-| `error` | `message` | a target was still missing after 2 s |
+| `error` | `message` | a target was still missing after 2 s, or a `click` or `fill` aimed at the agent's own UI |
 
 ## Exposed
 
@@ -64,17 +64,24 @@ None.
 |------|----------------------|
 | `navigate` | emits `navigate`, waits a frame; the next target gets 2 s to render |
 | `spotlight` | points and shows `say` for 1.5 s |
-| `click` | points, waits, clicks; on an action, pauses first unless it is bound as not mutating or unattended (below) |
+| `click` | points, waits, clicks; pauses first on a mutating control (below) |
 | `fill` | points, focuses, types with an `input` event per character; a `<select>` gets its whole value and `change` |
 | `pause` | points and waits for the user: a click on the target, or Go |
 
 ## Agent
 
 The step engine is `cursor.ts` (`createDriver`): plain async code with injected effects,
-tested without a DOM. The pause rule (D27, D52): a `click` on `{ action }` pauses unless the
-page bound the action with `useAgentAction` and declared it not mutating, or the action is in
-`unattended`. An action no page bound counts as mutating. A click by the user on the paused
-target counts as Go and is not repeated.
+tested without a DOM. The pause rule (D27, D52, D108) looks at the element that gets the click,
+not at how the plan names it, so `{ action }`, `{ field }` and `{ selector }` follow the same rule:
+
+| The element | The click |
+|-------------|-----------|
+| carries or sits in a `data-action` | pauses unless the page bound that action with `useAgentAction` and declared it not mutating, or it is in `unattended`; an action no page bound counts as mutating |
+| has no action and submits a form | pauses |
+| anything else | runs |
+| sits in `data-agent-ui` | the plan fails (`target belongs to the agent UI`), a `fill` too |
+
+A click by the user on the paused target counts as Go and is not repeated.
 Plans come from the server-side agent on the message (D26, D28); the cursor only executes them.
 
 ## Messages
@@ -87,8 +94,12 @@ Plans come from the server-side agent on the message (D26, D28); the cursor only
   Spotlight for its bubble); any other control the user presses stops the plan.
 - An action no page bound pauses like a mutating one: bind the page's actions with
   `useAgentAction` (`mutating: false` for a filter or a sort) so drive runs them freely.
-- Only `{ action }` targets follow the pause rule; a `click` on `{ selector }` or `{ field }`
-  never pauses, so a plan must name a submit by its action.
+- A mutating control that is neither a submit nor inside a `data-action` runs without a pause:
+  nothing on the element says what it does. Give every mutating control its `data-action` (D23).
+- A `fill` never pauses (D27: filling runs freely). A field that saves on change, such as a status
+  select in a row, is written at once: let a plan `pause` on it instead.
+- A plan cannot press Send, Go or Approve: `click` and `fill` fail on everything marked
+  `data-agent-ui`; `spotlight` and `pause` may point there.
 - Typing sets `value` and fires `input`: Vue's `v-model` follows, a component that listens only
   to `keydown` does not.
 - Targets resolve with `resolveTarget`, the first visible match: the hidden menu items of other

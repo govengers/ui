@@ -36,7 +36,7 @@ Do not load:
 | `title` | `string` | none | rendered as an `h2` in `--ui-text-lg`; ignored when the `header` slot is given |
 | `as` | `div \| article \| section` | `div` | the root element; `article` for a self-contained item, `section` for a titled part of a page |
 | `flush` | `boolean` | `false` | no body padding; header and footer keep theirs |
-| `interactive` | `boolean` | `false` | hover lift and pointer; implied by `to` |
+| `interactive` | `boolean` | `false` | stronger border and shadow on hover, and the pointer cursor; implied by `to`; nothing moves (D122) |
 | `to` | `RouteLocationRaw` | none | renders a `RouterLink` root instead of `as` |
 
 ## Slots

@@ -13,7 +13,9 @@ export const messages = {
           jobs: 'Running jobs',
           revenue: 'Revenue, last 30 days',
           revenueNote: 'Paid and shipped, in EUR',
+          revenueCourse: 'Revenue per day over the last 30 days, {value} today',
         },
+        orders: { title: 'Orders per day, last 30 days', series: 'Orders' },
         recent: {
           title: 'Recent orders',
           all: 'All orders',
@@ -47,7 +49,9 @@ export const messages = {
           jobs: 'Laufende Jobs',
           revenue: 'Umsatz, letzte 30 Tage',
           revenueNote: 'Bezahlt und versandt, in EUR',
+          revenueCourse: 'Umsatz pro Tag in den letzten 30 Tagen, heute {value}',
         },
+        orders: { title: 'Bestellungen pro Tag, letzte 30 Tage', series: 'Bestellungen' },
         recent: {
           title: 'Neueste Bestellungen',
           all: 'Alle Bestellungen',

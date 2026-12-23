@@ -1,0 +1,30 @@
+import { expect, test } from 'bun:test'
+import { follows } from './moves'
+
+const keys = (count: number, from = 0): number[] => Array.from({ length: count }, (_, index) => from + index)
+
+test('an insert, a delete, a new order and the same rows follow', () => {
+  expect(follows(['a', 'b'], ['new', 'a', 'b'])).toBe(true)
+  expect(follows(['a', 'b', 'c'], ['a', 'c'])).toBe(true)
+  expect(follows(['a', 'b', 'c'], ['c', 'b', 'a'])).toBe(true)
+  expect(follows(['a'], ['a'])).toBe(true)
+})
+
+test('a first load, an emptied list and another page do not', () => {
+  expect(follows([], ['a'])).toBe(false)
+  expect(follows(['a'], [])).toBe(false)
+  expect(follows(keys(25), keys(25, 25))).toBe(false)
+})
+
+test('at least half of the longer list must stay, in both directions', () => {
+  expect(follows(keys(4), keys(2))).toBe(true)
+  expect(follows(keys(5), keys(2))).toBe(false)
+  expect(follows(keys(2), keys(4))).toBe(true)
+  expect(follows(keys(2), keys(5))).toBe(false)
+})
+
+test('up to 50 rows follow, 51 on either side do not', () => {
+  expect(follows(keys(49), keys(50))).toBe(true)
+  expect(follows(keys(50), keys(51))).toBe(false)
+  expect(follows(keys(51), keys(50))).toBe(false)
+})

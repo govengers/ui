@@ -2,7 +2,7 @@
 name: CommandPalette
 tier: block
 intent: [command palette, cmd k, ctrl k, quick search, jump to, global search, spotlight search, quick actions, run a command, recent items]
-uses: [Icon, agent]
+uses: [Icon, agent, listbox]
 livewire: true
 status: ready
 laws: [hicks-law, jakobs-law, paradox-of-the-active-user, serial-position-effect]
@@ -22,7 +22,7 @@ label; a text nothing matches stays in the input with a hint what to try.
 |------|------|-----|
 | this card | always | the contract |
 | `CommandPalette.vue`, `palette.ts` | to use it: skim; to change it: read | the dialog and its model |
-| the cards of `Icon`, `agent` | when their props show up here | icons, the action registry |
+| the cards of `Icon`, `agent`, `listbox` | when their props show up here | icons, the action registry, the keys and the marked words |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
 Do not load:
@@ -43,8 +43,7 @@ Do not load:
 | `placeholder` | `string \| undefined` | `ui.paletteSearch` | |
 | `inline` | `boolean` | `false` | open in the page flow without `showModal()`; docs and previews only |
 
-`highlight(label, query)` (in `palette.ts`) splits a label into `{ text, match }` runs, `match`
-on every case-insensitive occurrence of each typed word; the palette renders a match as
+`highlight` of `ui/listbox.ts` marks the typed words of a label; the palette renders a match as
 `<mark class="ui-command-palette__match">` (heavier weight, no background, the option's colour).
 
 `searchGroup({ key, label, target, result, where?, limit? })` (in `palette.ts`) turns a list
@@ -62,7 +61,8 @@ read whose resource has a searchable field into a group: each search is
 
 Searches go over the provided pair's connection as one-shot queries, not subscriptions: 150 ms
 after the last key, all groups at once; a newer text aborts the older reads and only the newest
-answers count. A group that fails says "Search failed" in its heading and the others still show.
+answers count. A group that fails says "Search failed" in its heading and the others still show;
+with no option left the palette then does not claim "No results".
 
 Quick actions are `boundActions()` from `ui/agent/registry.ts` without params: what the open page
 bound with `useAgentAction`. Choosing one closes the palette and calls its `run({})`; actions
@@ -71,7 +71,8 @@ that need params belong to the agent, not to the palette.
 ## Agent
 
 The input is `name="palette"`; options of actions carry `data-action` = the action name; search
-results are `role="option"` with their label as text.
+results are `role="option"` with their label as text. The list is a `role="listbox"`, and the
+input `aria-expanded`, only while there is an option.
 
 ## Gotchas
 
@@ -104,3 +105,7 @@ results are `role="option"` with their label as text.
   starter's `App.vue` has it.
 - Labels and hints are text, never HTML: a result label holding markup shows the markup as
   characters. Under "No results" the palette says `ui.paletteNoResultsHint`.
+- "No results" and a failed search are said through one hidden `role="status"` after the list, always
+  in the dialog: a listbox may own only options and groups, and a status inside one can go unheard.
+- The scroll box around the list has `tabindex="-1"`: browsers make a scrolling box a tab stop, and
+  this one has no name.

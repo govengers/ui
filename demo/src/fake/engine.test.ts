@@ -2,11 +2,12 @@
 // engine with latency 0 and waits for what the socket delivers.
 
 import { describe, expect, test } from 'bun:test'
+import { format, subDays } from 'date-fns'
 import { effectScope } from 'vue'
 import { ApiError, createLivePair, type ListResponse, type LivePair, type LiveState, type PresenceItem } from '../api/runtime'
 import { useLiveList } from '../api/vue'
-import { calls, cancelJob, createCustomer, getBilling, getCustomerFacets, getCustomers, getJobs, getJobsItem, getOrders, getTasks, live, moveTask, retryJob, saveFilter, uploadFile, type CustomersFilter } from './api'
-import type { Customer, CustomerFacets, FileItem } from './data'
+import { calls, cancelJob, createCustomer, getBilling, getCustomerFacets, getCustomers, getJobs, getJobsItem, getOrders, getOrdersPerDay, getTasks, live, moveTask, retryJob, saveFilter, uploadFile, type CustomersFilter } from './api'
+import type { Customer, CustomerFacets, FileItem, Order, OrdersDay } from './data'
 import { createFakeEngine, type FakeEngine } from './engine'
 
 function setup(): { engine: FakeEngine; pair: LivePair } {
@@ -189,6 +190,31 @@ describe('fake engine', () => {
     await eventually('the facets were replaced', () => watched.states.length === 2)
     const active = (state: LiveState<CustomerFacets> | undefined): number | undefined => state?.data.status.find((facet) => facet.value === 'active')?.count
     expect(active(watched.states[1])).toBe((active(watched.states[0]) ?? 0) - 1)
+    pair.end()
+  })
+
+  test('orders per day: 30 days oldest first with the empty ones, every order counted, pushed on a write', async () => {
+    const { engine, pair } = setup()
+    engine.store.tables.orders.splice(0)
+    const order = (id: string, patch: Partial<Order>): Order => ({ id, customerId: 'cus-001', number: id, status: 'paid', total: 0.1, currency: 'EUR', createdAt: new Date().toISOString(), ...patch })
+    // More paid orders in one day than a list page holds (100).
+    for (let index = 0; index < 120; index++) engine.store.insert('orders', order(`many-${index}`, { createdAt: subDays(new Date(), 3).toISOString() }))
+    engine.store.insert('orders', order('open', { status: 'open' }))
+    engine.store.insert('orders', order('dollar', { currency: 'USD', status: 'shipped' }))
+    engine.store.insert('orders', order('old', { createdAt: subDays(new Date(), 30).toISOString() }))
+
+    const days = await getOrdersPerDay(pair.client)
+    expect(days.map((entry) => entry.day)).toEqual(Array.from({ length: 30 }, (_, index) => format(subDays(new Date(), 29 - index), 'yyyy-MM-dd')))
+    expect(days.at(-4)).toMatchObject({ orders: 120, revenue: 12 })
+    expect(days.at(-1)).toMatchObject({ orders: 2, revenue: 0 })
+    expect(days.reduce((sum, entry) => sum + entry.orders, 0)).toBe(122)
+
+    const watched = collector<OrdersDay[]>()
+    pair.connection.subscribe(live.ordersPerDay, {}, watched.listener)
+    await eventually('the days arrived', () => watched.states.length === 1)
+    engine.store.update('orders', 'open', { status: 'shipped', total: 40 })
+    await eventually('the days were replaced', () => watched.states.length === 2)
+    expect(watched.states[1]?.data.at(-1)).toMatchObject({ orders: 2, revenue: 40 })
     pair.end()
   })
 

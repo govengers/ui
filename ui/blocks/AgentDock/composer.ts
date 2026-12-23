@@ -9,9 +9,12 @@ export interface ComposerOptions {
   connection: () => LiveConnection
   send: () => MutationTarget<NoParameters, { text: string; mode: AgentMode }, unknown>
   cancel: () => MutationTarget<NoParameters, undefined, unknown> | undefined
+  retry: () => MutationTarget<{ id: string }, undefined, unknown> | undefined
   mode: () => AgentMode
   /** Runs as a message goes out: the log goes to its bottom. */
   sending: () => void
+  /** Runs after an accepted retry whose button had the focus: the button goes with the error. */
+  retried: () => void
 }
 
 export function useComposer(options: ComposerOptions) {
@@ -54,11 +57,30 @@ export function useComposer(options: ComposerOptions) {
     }
   }
 
-  async function submit() {
-    const text = draft.value.trim()
-    if (text === '' || pending.value || stoppable.value) return
+  /** Sends one message; says whether it went out. */
+  async function ask(message: string): Promise<boolean> {
+    const text = message.trim()
+    if (text === '' || pending.value || stoppable.value) return false
     options.sending()
-    if (await run(() => options.connection().call(options.send(), {}, { text, mode: options.mode() }))) draft.value = ''
+    return run(() => options.connection().call(options.send(), {}, { text, mode: options.mode() }))
+  }
+
+  async function submit() {
+    const text = draft.value
+    if (await ask(text) && draft.value === text) draft.value = '' // what was typed since stays
+  }
+
+  /** The starter question on its way: busy until the thread has it, or a second press would send it again. */
+  const asked = ref<string>()
+  watch(() => options.messages().length, () => { asked.value = undefined })
+
+  /** A starter question: keeps the draft, and the focus goes to the composer, since the pressed button goes with the empty thread. */
+  async function suggest(text: string) {
+    if (asked.value !== undefined) return
+    asked.value = text
+    const accepted = ask(text)
+    field.value?.focus()
+    if (!(await accepted)) asked.value = undefined
   }
 
   async function cancelAnswer() {
@@ -66,6 +88,16 @@ export function useComposer(options: ComposerOptions) {
     if (!cancel || pending.value || stopping.value) return
     const accepted = await run(() => options.connection().call(cancel, {}, undefined))
     stopping.value = accepted && stoppable.value // the ending push may have come first
+  }
+
+  /** Runs a failed answer again; the server's push clears the error. */
+  async function retryAnswer(id: string) {
+    const retry = options.retry()
+    if (!retry || pending.value) return
+    const origin = document.activeElement
+    const accepted = await run(() => options.connection().call(retry, { id }, undefined))
+    const active = document.activeElement
+    if (accepted && (active === origin || active === null || active === document.body)) options.retried()
   }
 
   /** The button: Stop while the agent answers, else Send, which a press within switchGuard of the end does not submit. */
@@ -82,5 +114,5 @@ export function useComposer(options: ComposerOptions) {
     void submit()
   }
 
-  return { form, field, draft, pending, stopping, failure, stoppable, submit, onAction, onKey }
+  return { form, field, draft, pending, stopping, failure, stoppable, asked, submit, suggest, retryAnswer, onAction, onKey }
 }

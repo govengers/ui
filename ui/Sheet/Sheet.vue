@@ -97,6 +97,8 @@ function onClick(event: MouseEvent) {
 .ui-sheet {
   /* --ui-sheet-w comes from the width prop; --ui-sheet-from is where the slide starts and ends. */
   --ui-sheet-from: 100% 0;
+  /* Out faster than in (D120); the backdrop inherits the time from the sheet. */
+  --ui-sheet-time: var(--ui-duration-fast);
   position: fixed;
   inset: 0 0 0 auto;
   width: min(var(--ui-sheet-w), 100%);
@@ -110,11 +112,13 @@ function onClick(event: MouseEvent) {
   background: var(--ui-surface);
   color: var(--ui-ink);
   box-shadow: var(--ui-shadow-lg);
+  /* Not under [open]: during the exit open is gone while allow-discrete keeps display: flex. */
+  flex-direction: column;
   translate: var(--ui-sheet-from);
   transition:
-    translate var(--ui-duration) var(--ui-ease),
-    display var(--ui-duration) allow-discrete,
-    overlay var(--ui-duration) allow-discrete;
+    translate var(--ui-sheet-time) var(--ui-ease),
+    display var(--ui-sheet-time) allow-discrete,
+    overlay var(--ui-sheet-time) allow-discrete;
 }
 .ui-sheet[data-side="left"] {
   --ui-sheet-from: -100% 0;
@@ -123,14 +127,14 @@ function onClick(event: MouseEvent) {
   border-inline-end: var(--ui-border-width) solid var(--ui-border);
 }
 /* Only when open: a display value on the closed dialog would override the UA's display: none. */
-.ui-sheet[open] { display: flex; flex-direction: column; translate: 0 0; }
+.ui-sheet[open] { --ui-sheet-time: var(--ui-duration); display: flex; translate: 0 0; }
 .ui-sheet::backdrop {
   background: var(--ui-scrim);
   opacity: 0;
   transition:
-    opacity var(--ui-duration) var(--ui-ease),
-    display var(--ui-duration) allow-discrete,
-    overlay var(--ui-duration) allow-discrete;
+    opacity var(--ui-sheet-time) var(--ui-ease),
+    display var(--ui-sheet-time) allow-discrete,
+    overlay var(--ui-sheet-time) allow-discrete;
 }
 .ui-sheet[open]::backdrop { opacity: 1; }
 /* After the [open] rules: starting styles win by order, not by specificity. An inline preview sits

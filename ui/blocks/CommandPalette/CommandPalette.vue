@@ -8,7 +8,8 @@ import { useLiveConnection, useLivePair, useLiveStatus } from '@/api/vue'
 import Icon from '../../Icon/Icon.vue'
 import type { IconName } from '../../Icon/icons'
 import { boundActions, type BoundAction } from '../../agent/registry'
-import { addRecent, defaultStorage, highlight, humanize, matchActions, moveActive, readRecent, recentKey, removeRecent, writeRecent, type PaletteGroup, type PaletteResult, type RecentPick } from './palette'
+import { highlight, moveActive } from '../../listbox'
+import { addRecent, defaultStorage, humanize, matchActions, readRecent, recentKey, removeRecent, writeRecent, type PaletteGroup, type PaletteResult, type RecentPick } from './palette'
 
 const props = withDefaults(defineProps<{
   groups: PaletteGroup[]
@@ -152,7 +153,14 @@ const optionId = (index: number): string => `${uid}-option-${index}`
 const indexOf = (option: Option): number => options.value.indexOf(option)
 const active = computed(() => options.value.findIndex((option) => option.id === activeId.value))
 const searching = computed(() => sections.value.some((section) => section.state === 'loading'))
-const nothing = computed(() => text.value.trim() !== '' && options.value.length === 0 && !searching.value)
+const failed = computed(() => sections.value.filter((section) => section.state === 'failed').map((section) => section.label))
+// A failed group says so in its heading; "No results" beside it would claim what nobody knows.
+const nothing = computed(() => text.value.trim() !== '' && options.value.length === 0 && !searching.value && failed.value.length === 0)
+/** Said outside the listbox, which may own options and groups only. */
+const spoken = computed(() => {
+  if (failed.value.length > 0) return `${failed.value.join(', ')}: ${t('ui.searchFailed')}`
+  return nothing.value ? `${t('ui.noResults')}. ${t('ui.paletteNoResultsHint')}` : ''
+})
 // Typing (or a paste) makes the first option active once no group above it, nor its own, still
 // searches: an answer above could push it down, and Enter would run an action instead of opening
 // a result. Later groups cannot move it, so one slow group does not keep Enter dead. A mutating
@@ -255,44 +263,48 @@ function onBackdropClick(event: MouseEvent): void {
         autocomplete="off"
         spellcheck="false"
         aria-autocomplete="list"
-        aria-expanded="true"
-        :aria-controls="`${uid}-list`"
+        :aria-expanded="options.length > 0"
+        :aria-controls="options.length > 0 ? `${uid}-list` : undefined"
         :aria-activedescendant="active >= 0 ? optionId(active) : undefined"
         :aria-label="t('ui.commandPalette')"
         :placeholder="placeholder ?? t('ui.paletteSearch')"
       >
       <kbd class="ui-command-palette__kbd">Esc</kbd>
     </div>
-    <div :id="`${uid}-list`" class="ui-command-palette__list" role="listbox" :aria-label="t('ui.results')">
-      <div v-for="section in sections" :key="section.key" role="group" class="ui-command-palette__group" :aria-labelledby="`${uid}-${section.key}`">
-        <div :id="`${uid}-${section.key}`" role="presentation" class="ui-command-palette__heading">
-          {{ section.label }}
-          <Icon v-if="section.state === 'loading'" name="loader" size="sm" class="ui-command-palette__spinner" />
-          <span v-else-if="section.state === 'failed'" class="ui-command-palette__failed">{{ t('ui.searchFailed') }}</span>
-        </div>
-        <div
-          v-for="option in section.options"
-          :id="optionId(indexOf(option))"
-          :key="option.id"
-          role="option"
-          class="ui-command-palette__option"
-          :aria-selected="indexOf(option) === active"
-          :data-action="option.action"
-          @pointermove="activeId = option.id"
-          @mousedown.prevent
-          @click="option.run()"
-        >
-          <Icon :name="option.icon" size="sm" class="ui-command-palette__option-icon" />
-          <span class="ui-command-palette__label"><template v-for="(run, index) in highlight(option.label, text)" :key="index"><mark v-if="run.match" class="ui-command-palette__match">{{ run.text }}</mark><template v-else>{{ run.text }}</template></template></span>
-          <span v-if="option.hint" class="ui-command-palette__hint">{{ option.hint }}</span>
+    <!-- tabindex: browsers make a scrolling box a tab stop, and this one has no name. -->
+    <div class="ui-command-palette__list" tabindex="-1" @mousedown.prevent>
+      <!-- A listbox only while it owns an option; before that the headings alone show the search and its failure. -->
+      <div :id="`${uid}-list`" :role="options.length > 0 ? 'listbox' : undefined" :aria-label="options.length > 0 ? t('ui.results') : undefined">
+        <div v-for="section in sections" :key="section.key" role="group" class="ui-command-palette__group" :aria-labelledby="`${uid}-${section.key}`">
+          <div :id="`${uid}-${section.key}`" role="presentation" class="ui-command-palette__heading">
+            {{ section.label }}
+            <Icon v-if="section.state === 'loading'" name="loader" size="sm" class="ui-command-palette__spinner" />
+            <span v-else-if="section.state === 'failed'" class="ui-command-palette__failed">{{ t('ui.searchFailed') }}</span>
+          </div>
+          <div
+            v-for="option in section.options"
+            :id="optionId(indexOf(option))"
+            :key="option.id"
+            role="option"
+            class="ui-command-palette__option"
+            :aria-selected="indexOf(option) === active"
+            :data-action="option.action"
+            @pointermove="activeId = option.id"
+            @click="option.run()"
+          >
+            <Icon :name="option.icon" size="sm" class="ui-command-palette__option-icon" />
+            <span class="ui-command-palette__label"><template v-for="(run, index) in highlight(option.label, text)" :key="index"><mark v-if="run.match" class="ui-command-palette__match">{{ run.text }}</mark><template v-else>{{ run.text }}</template></template></span>
+            <span v-if="option.hint" class="ui-command-palette__hint">{{ option.hint }}</span>
+          </div>
         </div>
       </div>
-      <div v-if="nothing" class="ui-command-palette__nothing" role="status">
+      <div v-if="nothing" class="ui-command-palette__nothing">
         <p>{{ t('ui.noResults') }}</p>
         <p class="ui-command-palette__nothing-hint">{{ t('ui.paletteNoResultsHint') }}</p>
       </div>
       <p v-else-if="options.length === 0 && text.trim() === ''" class="ui-command-palette__nothing">{{ t('ui.paletteEmpty') }}</p>
     </div>
+    <p class="ui-visually-hidden" role="status">{{ spoken }}</p>
     <p class="ui-command-palette__footer">{{ t('ui.paletteKeys') }}</p>
   </dialog>
 </template>

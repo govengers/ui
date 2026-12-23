@@ -3,7 +3,8 @@
 import { nextTick, ref, watch } from 'vue'
 import { following, thinking, type ChatMessage } from './dock'
 
-export function useFollow(messages: () => readonly ChatMessage[]) {
+/** `more` stands for the newest steps and approval: another string, something new to see (a step that ended, a decision). */
+export function useFollow(messages: () => readonly ChatMessage[], more: () => string) {
   const log = ref<HTMLElement | null>(null)
   /** New text arrived below a reader who scrolled up: show "Jump to latest". */
   const unseen = ref(false)
@@ -34,8 +35,8 @@ export function useFollow(messages: () => readonly ChatMessage[]) {
     log.value?.focus({ preventScroll: true }) // the button goes away; focus stays in the dock
   }
 
-  // Sources, not one array getter: a push that changes none of the three does not count as new text.
-  watch([() => messages().length, () => thinking(messages()), () => messages().at(-1)?.text], async () => {
+  // Sources, not one array getter: a push that changes none of them does not count as new text.
+  watch([() => messages().length, () => thinking(messages()), () => messages().at(-1)?.text, () => messages().at(-1)?.error, more], async () => {
     await nextTick()
     if (pinned) toBottom()
     else unseen.value = true

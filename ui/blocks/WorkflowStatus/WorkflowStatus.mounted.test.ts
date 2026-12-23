@@ -1,5 +1,5 @@
 // WorkflowStatus mounted (D69, D94): the confirm keeps its title, sentence, tone and error while the
-// dialog leaves (the panel shows for --ui-duration after it closed), and a press on it then runs
+// dialog leaves (the panel shows for --ui-duration-fast after it closed), and a press on it then runs
 // nothing. Each press waits a task after the render before it: Vue ignores an event that comes in
 // the same millisecond as the listener it reaches.
 import { expect, spyOn, test } from 'bun:test'

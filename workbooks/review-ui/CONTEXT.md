@@ -14,6 +14,7 @@ dual review, or a review on its own.
 | the diff (PR, branch, or since a ref), limited to `src/pages/`, `src/ui/`, `src/App.vue`, `src/main.ts`, `messages.ts` | stage 01 | the scope |
 | the project's `DESIGN.md`, `src/ui/INDEX.md` | stage 01 | the contract, what exists |
 | `scripts/ui-lint.ts` output, `scripts/contrast.ts` when tokens changed | stage 02 | the mechanical facts |
+| the running project, each changed page at two widths in both themes | stage 01 | what a user sees |
 | the recipe card of each changed page; a sibling page | stage 03 | the comparison |
 | `knowledge/laws-of-ux/README.md` and the laws the recipe card names | stage 03 | the review questions |
 | `patterns/showing-live-data.md` | stage 03 | the livewire gotchas |
@@ -29,8 +30,8 @@ dual review, or a review on its own.
 
 ## Stages
 
-1. `01-scope`: the changed files, the pages and pieces they belong to
+1. `01-scope`: the changed files, the pages and pieces they belong to, a first look at each rendered page
 2. `02-mechanical`: `ui-lint`, type-check, contrast when tokens changed
-3. `03-contract-and-laws`: recipe or exception, sibling comparison, pieces, accessibility floor, livewire gotchas, agent surface, i18n, the laws' review questions
+3. `03-contract-and-laws`: recipe or exception, sibling comparison, pieces, accessibility floor, livewire gotchas, agent surface, words, what the rendered page shows, i18n, the laws' review questions
 4. `04-verdict`: findings by severity, APPROVE or REJECT
 5. `05-learn`: mandatory run report

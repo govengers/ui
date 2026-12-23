@@ -10,7 +10,8 @@ laws: [law-of-similarity, law-of-uniform-connectedness, working-memory]
 
 # Tabs
 
-A row of tabs with an accent underline on the active one and an optional count per tab. Plain
+A row of tabs with an accent line under the active one and an optional count per tab; the line slides
+to a newly chosen tab (D119). Plain
 items make a keyboard-operable tab list; items with `to` make a nav of router links, the counted
 tabs of a list page.
 
@@ -57,6 +58,14 @@ tab by its label and the count is part of its name ("Open 12").
 
 ## Gotchas
 
+- The line slides only when `modelValue` changes. It stands at once on the first render, for counts
+  that arrive and for a new size, and so in a route that mounts its own Tabs for every page: keep one
+  Tabs mounted across the pages to see it slide.
+- The selected tab differs by its colour and the line only. A heavier weight would widen it and move
+  its neighbours at every choice.
+- The line is measured (`offsetLeft`, `offsetWidth`), not laid out: a strip in a panel that is not
+  shown gets it when it shows. A writing direction switched under a mounted Tabs moves the tabs
+  without a size change, so remount it (`:key="locale"`).
 - Panels are not part of this component: the page renders the content for `modelValue` right
   below the tabs. `aria-controls` is optional in the tab pattern and left out here, since the panel
   belongs to the page.

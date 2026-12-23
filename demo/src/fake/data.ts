@@ -3,6 +3,8 @@
 // generated filters use (name, type, enum, filter, sort, search). engine.ts serves these rows;
 // api.ts re-exports the row types for the demos.
 
+import type { AgentApproval } from '../../../ui/blocks/AgentDock/approval'
+import type { AgentStep } from '../../../ui/blocks/AgentDock/steps'
 import type { DistinctValue } from '../api/runtime'
 import type { FieldMeta } from './query'
 
@@ -97,6 +99,14 @@ export interface Message {
   role: MessageRole
   text: string
   createdAt: string
+  /** True while the agent still writes it (its text grows with each push). */
+  streaming?: boolean
+  /** Why the run failed, in words for the user. */
+  error?: string
+  /** What the agent did or is doing for this answer, in words for the user (D110). */
+  steps?: AgentStep[]
+  /** Writes the user answers before they run (D111); the calls themselves stay on the server. */
+  approval?: AgentApproval
 }
 
 /** A card of the demo board: its column is the status, its order the position (Board). */
@@ -142,6 +152,14 @@ export interface CustomerFacets {
   country: DistinctValue[]
   owner: DistinctValue[]
   tags: DistinctValue[]
+}
+
+/** One calendar day of orders (`ordersPerDay`): how many were placed, and what the paid and shipped ones in EUR add up to. */
+export interface OrdersDay {
+  /** "yyyy-MM-dd" in the server's time zone. */
+  day: string
+  orders: number
+  revenue: number
 }
 
 /** Every table of the fake database; settings is a table of one row so the store edits it like any other. */
@@ -252,8 +270,8 @@ export function createRandom(seed: number): () => number {
   }
 }
 
-/** The instant the seeded data is "now"; every seeded date lies before it. */
-const seededNow = Date.parse('2026-11-02T09:00:00Z')
+/** The instant the seeded data is "now": the page load, so "the last 30 days" always holds rows; every seeded date but an expiry lies before it. */
+const seededNow = Date.now()
 const day = 86_400_000
 
 const people: [string, UserRole][] = [
@@ -348,7 +366,7 @@ export function seedTables(seed = 1): Tables {
   }))
   const conversation: Message[] = [
     { id: 'msg-1', role: 'user', text: 'Which customers in Germany are on hold?', createdAt: at(0.02) },
-    { id: 'msg-2', role: 'agent', text: 'I filtered the customer list to Germany and on hold. Open it to see them.', createdAt: at(0.019) },
+    { id: 'msg-2', role: 'agent', text: 'I filtered the [customer list](/ui/blocks/AgentDock?country=Germany&status=on-hold) to **Germany** and **on hold**.', createdAt: at(0.019) },
   ]
   const taskRows: [string, TaskStatus, number | null, string[]][] = [
     ['Write the onboarding guide', 'backlog', null, ['docs']],

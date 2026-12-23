@@ -28,11 +28,9 @@ Defects and ideas seen on the way, one line each with a date. Fixed items are re
 - 18.11.2026 forms: LoginForm `submit`, LoginPage `submitChange`, ApiKeyCreate `submit`, ListPage `create`, DetailForm `submit` and the LiveForm demo run again on a `requestSubmit()` or a dispatched `submit` while busy (Button stops presses only); a first line `if (<busy ref>) return` in each.
 - 18.11.2026 Sheet, Dialog, DetailDrawer: a held Enter on the opener (a row for DetailDrawer) reaches the panel's X and closes it, and the next repeat opens it again; drop key repeats inside an open panel for the press that opened it, as AppShell's More does (then More's own key guard can go).
 - 18.11.2026 Sheet, Dialog: the second click of a double click on an opener lands in the panel that just opened; ignore clicks with `detail` 2 or more for the press that opened it, as AppShell's More does (then More's click guard can go).
-- 18.11.2026 Sheet: `flex-direction: column` is set only under `[open]`, so during the slide out its parts fall into a row; its backdrop fade is not cut under reduced motion (`base.css` does not reach `::backdrop`).
 - 18.11.2026 Dialog: an inline preview carries `closedby="any"`, so Escape in a persistent modal on the same page closes an open inline preview (the base does the same).
 - 18.11.2026 AppShell (owner): a nav item's count shows in the sidebar only; the rail and the phone bar keep it for screen readers but show none; a badge on the icon is a design decision.
 - 18.11.2026 test harness: the popover stubs never open a panel and jsdom hides a closed `[popover]`, so nothing inside a Popover or Menu takes focus in a mounted test; `Menu.mounted.test.ts` shows the panel by inline style.
-- 18.11.2026 Select: the card's Agent section says attributes land on the wrapper; they land on the `<select>`, only `class` and `style` on the wrapper.
 - 18.11.2026 Checkbox: a single box cannot be natively required (attributes land on the `<label>`, Field's `required` is skipped); and a parent that refuses the update leaves the box toggled, because `:checked` is bound one way (RadioGroup puts the DOM back).
 - 18.11.2026 SettingsPage demo: shows no Profile tab, so the theme radios are in no screenshot and outside the touch probe.
 - 18.11.2026 SearchTable demo: the loading section shows 25 placeholder rows (the default page size); give it `:page-size="5"`.
@@ -44,16 +42,13 @@ Defects and ideas seen on the way, one line each with a date. Fixed items are re
 - 18.11.2026 SearchTable, ListPage, SettingsPage: they replace the route with `{ query }` only, which drops an existing hash.
 - 18.11.2026 Pagination (owner): the page group wraps in pairs near 320 px (in the demonstrator at 360 too); drop First and Last or a short page text ("2 / 5", a `ui.*` key) under a container width.
 - 18.11.2026 ListPage (owner): 332 lines, over the one-screen budget of P2; the honest cut (create dialog and delete confirm as sibling files) changes what a project copies.
-- 18.11.2026 AgentDock: the `role="log"` region announces a streaming message push by push; `aria-busy` on the streaming message would hold it until complete (needs a screen reader to confirm).
-- 18.11.2026 AgentDock: 219 lines, over the one-screen budget of P2.
+- 18.11.2026 AgentDock: what a screen reader hears from the dock (`role="log"` silenced, one hidden polite region, D109) is checked in the DOM only; not verified with VoiceOver or NVDA.
 - 18.11.2026 FileUpload: 250 lines, over the about 200 of stage 02; the row could be a sibling component. A failed upload without an answer (offline) shows no reason; a `ui.*` key such as "No answer from the server" would say why. A replacement that finishes while the user removes the old file by hand calls `remove` twice, and the second shows "not found" (on the base too).
 - 18.11.2026 FileUpload demo: no section shows a failed upload with Retry or the percent sent (the fake engine reports no progress), so neither is in a screenshot.
-- 18.11.2026 ApiKeyManager demo: mounts no Toast host, so the Copied toast does not show in the demo.
 - 18.11.2026 fake engine: the upload route keeps no Idempotency-Key, so the demo stores a file twice when the answer of a try was lost and the retry sends the same key.
 - 18.11.2026 Input: Vue mirrors the value into the `value` attribute, so ApiKeyCreate's secret sits in `input[name="secret"]`'s attribute while it is shown (on the base too).
 - 18.11.2026 starter `main.ts`: a hash on the first load is never reached (the app mounts after the first navigation); a hash target in rows that arrive after an in-app navigation is not reached either.
 - 18.11.2026 starter `router.ts`: a reload lands where the history entry was when it was last left (vue-router 5.4.0), not where the reader is (4.5.1).
-- 18.11.2026 review-ui workbook: the stage list in `workbooks/review-ui/CONTEXT.md` names the items of `03-contract-and-laws` without its Words item.
 - 18.11.2026 Board: a refused move is said only in the visually hidden live region (`ui.moveFailed`); a sighted user sees the card jump back without a word, and neither the card nor the demo shows `move-error`.
 - 18.11.2026 FacetFilter: the chip's full text is a native `title`, which a browser shows on mouse hover only.
 - 18.11.2026 contrast: neutral dark `--ui-danger` text on the hover ground `--ui-surface-2` measures 3.96:1 and `--ui-accent` 4.05:1 (a danger Menu item, a link in a hovered row); colour and ground are set in different rules, so the declared-pair scan cannot see it.
@@ -70,3 +65,15 @@ Defects and ideas seen on the way, one line each with a date. Fixed items are re
 - 19.11.2026 presets: paper and slate set no `--ui-danger-hover`, so their danger Button hovers to neutral's red (`#b91c1c` light, `#f87171` dark) and the pressed ground mixes from it; in paper dark the hover lowers on-danger text from 6.12 to 5.32:1.
 - 19.11.2026 Button (owner): Chromium on Android paints its own tap highlight over a pressed Button. Measured on the top bar's ghost Button: with D104's pressed colour under it 3.42 to 4.80:1, with no pressed colour 3.29 to 5.71:1 (the highlight over the chrome). `-webkit-tap-highlight-color: transparent` on Button would leave the pressed colour as the one feedback.
 - 19.11.2026 screenshots (owner): 53 of the 124 committed pictures differ from a fresh render of the same tree on the same machine (10 by at most 2 of 255, about 12 in small boxes of live text, 24 across the frame by up to 241 of 255, 7 with another height); `Icon.light.png` is from 02.11.2026 and shows the demonstrator's top bar across the page and 57 of the 71 icons. It predates the pass: a render that equals the base keeps its committed file, and `screenshots.ts --check` tests presence only. A before and after compares two fresh renders, never a committed file; one commit with a full fresh render would end it.
+- 23.12.2026 screenshots: Chart, Sparkline, StatusTile, Dashboard, FeedbackCapture and AgentDock were rendered in a Linux container (other fonts, no bold), because the local browser hung on text; render them again on a Mac.
+- 23.12.2026 PageHeader demo: 98 px wider than the page at 390 px (measured on main before this change too).
+- 23.12.2026 Tabs: a tab with a short label is under 44 px wide on touch when the system font is narrow ("Write" in Markdown: 42.8 px in Linux Chromium).
+- 23.12.2026 Input, Select: `required` is read with `Boolean(attrs['required'])`, so a bare `required` attribute outside a Field counts as not required (read, not reproduced); Combobox handles it.
+- 23.12.2026 touch-probe: measures no `summary` and no `role="option"`.
+- 23.12.2026 Table: in WebKit a table whose rows have slid once loses scroll anchoring for changes above the screen (one row, 46 px; D118).
+- 23.12.2026 Skeleton: invisible under forced colours, so a loading Chart looks empty.
+- 23.12.2026 CopyButton: after a failure the visible text is "Copy failed" and the name stays the label (WCAG 2.2 SC 2.5.3, matters for speech control).
+- 23.12.2026 Combobox: 349 lines, over the about 200 of stage 02; not tried with a screen reader, a real IME or an on-screen keyboard.
+- 23.12.2026 AgentCursor (owner): a drive `fill` never pauses (D27), so a field that saves on change is written without a confirmation.
+- 23.12.2026 AgentCursor: `resume()` after a take-over starts at the stopped step without going back to its page, so the plan can fail with "target not found".
+- 23.12.2026 CI, tests: pinned to Bun 1.4.4. Under Bun 1.5.0 (18.12.2026) 22 mounted tests fail on main and 26 with this change, mostly those on fake timers (Toast, CommandPalette, JobProgress); cause not found, plain fake intervals and nested timeouts behave the same. Find it, then lift the pin.

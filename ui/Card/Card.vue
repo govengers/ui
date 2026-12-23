@@ -46,10 +46,11 @@ const tag = computed(() => (props.to ? RouterLink : props.as))
 }
 .ui-card[data-interactive] {
   cursor: pointer;
-  transition: box-shadow var(--ui-duration-fast) var(--ui-ease), transform var(--ui-duration-fast) var(--ui-ease), border-color var(--ui-duration-fast) var(--ui-ease);
+  transition: box-shadow var(--ui-duration-fast) var(--ui-ease), border-color var(--ui-duration-fast) var(--ui-ease);
 }
+/* The card stays put under the pointer: one that moves away from it on hover flickers at its edge (D122). */
 @media (hover: hover) {
-  .ui-card[data-interactive]:hover { box-shadow: var(--ui-shadow-md); border-color: var(--ui-border-strong); transform: translateY(-0.125rem); }
+  .ui-card[data-interactive]:hover { box-shadow: var(--ui-shadow-md); border-color: var(--ui-border-strong); }
 }
 
 .ui-card__header {

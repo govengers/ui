@@ -54,4 +54,6 @@ img, svg { display: block; max-width: 100%; }
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  /* * does not match it. Its own rule: a browser that does not know it drops only this one. */
+  ::backdrop { transition-duration: 0.01ms !important; }
 }

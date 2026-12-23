@@ -124,7 +124,7 @@ async function submit(): Promise<void> {
 <style scoped>
 .ui-feedback-capture__form { display: flex; flex-direction: column; gap: var(--ui-space-4); }
 .ui-feedback-capture__row { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--ui-space-4); }
-.ui-feedback-capture__preview summary { cursor: pointer; font-size: var(--ui-text-sm); color: var(--ui-ink-2); }
+.ui-feedback-capture__preview summary { min-height: var(--ui-control-h-sm); padding-block: calc((var(--ui-control-h-sm) - 1lh) / 2); cursor: pointer; font-size: var(--ui-text-sm); color: var(--ui-ink-2); }
 .ui-feedback-capture__json {
   max-height: 16rem;
   margin: var(--ui-space-2) 0 0;

@@ -20,6 +20,9 @@ export class TestResizeObserver {
     this.disconnected = true
     this.#observed.clear()
   }
+  observes(element: Element): boolean {
+    return this.#observed.has(element)
+  }
   /** The browser's notice after an observed box changed size; nothing when nothing is observed. */
   report(): void {
     if (this.#observed.size > 0) this.#callback()

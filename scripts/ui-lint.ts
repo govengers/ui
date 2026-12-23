@@ -11,6 +11,19 @@
 //   UL-006 no vh: use dvh, or svh for a fixed height (a phone's browser bar makes 100vh taller than the screen)
 //   UL-007 no :hover outside @media (hover: hover): a touch screen keeps :hover on the last element tapped;
 //          a query with `not`, or a comma or `or` branch without the feature, is no guard
+//   UL-009 a state does not change geometry. On the element that has the state (not a descendant or a pseudo-element of it):
+//          :hover, :focus, :active, aria-selected and aria-current set no font-weight, font-size, letter-spacing, padding,
+//          margin or border width; :hover also no transform, translate, scale, rotate or inset, for the element would
+//          leave the pointer (D122). A rule with clip or clip-path is a skip link that appears, and passes;
+//          so does the box of one that turns absolute, fixed or static
+//   UL-014 a transition or animation names what it changes and takes its time from a token: no `all`, no literal
+//          time over 1 ms (a reduced-motion cut passes); a delay property and an infinite animation are free,
+//          also an animation-duration set on its own in a <style> that holds an infinite animation
+// Rule on every .vue and .css file, tokens.css, base.css and the presets among them (comments are not read):
+//   UL-008 no var(--ui-x) without a fallback when no file under the linted directories declares or
+//          names --ui-x: CSS drops such a declaration without a word; off when none of them holds a tokens.css
+//   UL-015 no :dir(): Vite's CSS build rewrites it to :lang() with a list of languages, so right to left in
+//          another language, or without lang, is missed; match [dir="rtl"] on an ancestor
 // Rules on the template of every .vue file, demos included (HTML comments are not read):
 //   UL-013 an icon-only Button (content only its icon slot) carries label; aria-label shows no tooltip
 // Rules on a page (the <Name>/<Name>.vue file under a pages directory):
@@ -18,15 +31,18 @@
 //   UL-011 the page uses Page and PageHeader
 //   UL-012 a submit or danger Button carries data-action
 // With --strict: UL-020 no <style> block outside the ui directory (D47).
-// tokens.css, base.css and the presets declare the values and are exempt.
+// tokens.css, base.css and the presets declare the values and are exempt from all but UL-008.
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 
 export interface Finding { file: string; line: number; rule: string; message: string }
 
-export function lintSource(file: string, source: string, options: { page: boolean; strict: boolean; insideUi: boolean }): Finding[] {
-  const findings: Finding[] = []
+/** `known` holds every --ui-* name the linted files declare; without it UL-008 is off. */
+export interface LintOptions { page: boolean; strict: boolean; insideUi: boolean; known?: ReadonlySet<string> | undefined }
+
+export function lintSource(file: string, source: string, options: LintOptions): Finding[] {
+  const findings: Finding[] = options.known ? unknownTokens(file, source, options.known) : []
   for (const [start, , content] of blocks(source, 'style')) {
     if (options.strict && !options.insideUi) findings.push({ file, line: start + 1, rule: 'UL-020', message: 'no <style> outside the ui directory (--strict)' })
     // A comment or a quoted string is prose ("16 px on touch", content: "{"), not a value: blank it, keep the line numbers.
@@ -39,12 +55,17 @@ export function lintSource(file: string, source: string, options: { page: boolea
       if (/font-family\s*:/.test(text)) findings.push({ file, line, rule: 'UL-003', message: 'font-family: use --ui-font-sans or --ui-font-mono' })
       if (/\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/i.test(text)) findings.push({ file, line, rule: 'UL-004', message: 'colour literal: use a var(--ui-*) token' })
       if (/\dvh\b/.test(text)) findings.push({ file, line, rule: 'UL-006', message: 'vh: use dvh (svh for a fixed height)' })
+      if (/:dir\(/.test(text)) findings.push({ file, line, rule: 'UL-015', message: ':dir(): the build rewrites it to :lang(); match [dir="rtl"] on an ancestor' })
     })
     // Per declaration, so a value broken over lines counts; the font shorthand carries a size too.
     for (const match of css.matchAll(/(?<![\w-])font(-size)?\s*:([^;{}]*)/g)) {
       if (/\d(px|rem|pt|vw)\b/i.test(match[2]!)) findings.push({ file, line: start + lineOf(css, match.index!), rule: 'UL-005', message: 'literal font size: use var(--ui-text-*)' })
     }
-    for (const offset of unguardedHover(css)) findings.push({ file, line: start + lineOf(css, offset), rule: 'UL-007', message: 'unguarded :hover: wrap the rule in @media (hover: hover)' })
+    const rules = rulesOf(css)
+    const report = (offset: number, rule: string, message: string) => findings.push({ file, line: start + lineOf(css, offset), rule, message })
+    for (const offset of unguardedHover(rules)) report(offset, 'UL-007', 'unguarded :hover: wrap the rule in @media (hover: hover)')
+    for (const { offset, message } of geometryOfStates(rules)) report(offset, 'UL-009', message)
+    for (const { offset, message } of motion(rules)) report(offset, 'UL-014', message)
   }
   const template = blocks(source, 'template')[0]
   // A commented-out Button is not a Button: blank HTML comments, keep the line numbers.
@@ -68,29 +89,134 @@ export function lintSource(file: string, source: string, options: { page: boolea
   return findings
 }
 
-/**
- * Offsets of every selector holding :hover that no enclosing @media with `hover: hover` guards.
- * Reads the block by brace depth, so nested at-rules (@container, @supports) and nested rules count.
- */
-function unguardedHover(css: string): number[] {
-  const found: number[] = []
-  const stack: string[] = []
+/** One declaration block: its selector or at-rule, the offset where that starts, the heads around it, and what it declares itself. */
+interface Rule { head: string; offset: number; around: string[]; declarations: Declaration[] }
+interface Declaration { property: string; value: string; offset: number }
+
+/** Every block of a stylesheet whose comments and strings are blanked, read by brace depth, so nested at-rules and nested rules count. */
+function rulesOf(css: string): Rule[] {
+  const found: Rule[] = []
+  const open: Rule[] = []
   let from = 0
+  let depth = 0
   for (let index = 0; index < css.length; index += 1) {
     const char = css[index]
+    if (char === '(') depth += 1
+    else if (char === ')') depth -= 1
     if (char === '{') {
-      const prelude = css.slice(from, index)
-      const hover = prelude.search(/:hover\b/)
-      const guarded = stack.some(guards)
-      if (hover >= 0 && !prelude.trim().startsWith('@') && !guarded) found.push(from + hover)
-      stack.push(prelude.trim())
-      from = index + 1
-    } else if (char === '}' || char === ';') {
-      if (char === '}') stack.pop()
-      from = index + 1
-    }
+      const rule = { head: css.slice(from, index), offset: from, around: open.map(outer => outer.head.trim()), declarations: [] }
+      found.push(rule)
+      open.push(rule)
+    } else if (char === '}' || (char === ';' && depth === 0)) {
+      const declaration = /^(\s*)([\w-]+)\s*:([\s\S]*)$/.exec(css.slice(from, index))
+      // Inside a nested @media a declaration belongs to the rule around it.
+      const owner = [...open].reverse().find(rule => !rule.head.trim().startsWith('@'))
+      if (declaration) owner?.declarations.push({ property: declaration[2]!, value: declaration[3]!.trim(), offset: from + declaration[1]!.length })
+      if (char === '}') open.pop()
+    } else continue
+    from = index + 1
+    depth = 0
   }
   return found
+}
+
+/** Offsets of every selector holding :hover that no enclosing @media with `hover: hover` guards. */
+function unguardedHover(rules: Rule[]): number[] {
+  return rules
+    .filter(rule => /:hover\b/.test(rule.head) && !rule.head.trim().startsWith('@') && !rule.around.some(guards))
+    .map(rule => rule.offset + rule.head.search(/:hover\b/))
+}
+
+/** UL-009: a layout property set by a state on the element that has it, and a move of a hovered element. */
+function geometryOfStates(rules: Rule[]): { offset: number; message: string }[] {
+  const boxes = /^(font-weight|font-size|letter-spacing|(padding|margin)(-[\w-]+)?|border(-[\w-]+)?-width)$/
+  const moves = /^(transform|translate|scale|rotate|inset(-[\w-]+)?|top|right|bottom|left)$/
+  return rules.flatMap(({ head, declarations }) => {
+    if (head.trim().startsWith('@') || declarations.some(({ property }) => /^clip(-path)?$/.test(property))) return []
+    const hovered = hasState(head, /:hover\b/)
+    // Taken out of the flow or put back into it: a link that appears, not a box that grows.
+    const placed = declarations.some(({ property, value }) => property === 'position' && /^(absolute|fixed|static)\b/.test(value))
+    const stateful = !placed && (hovered || hasState(head, /:focus(-within|-visible)?\b|:active\b(?!-)|\[aria-(selected|current)\b/))
+    return declarations.flatMap(({ property, value, offset }) => {
+      if (stateful && boxes.test(property)) return [{ offset, message: `${property} on a state shifts what is around it: use a colour, an outline or a shadow` }]
+      if (hovered && moves.test(property) && !/^none\b/.test(value)) return [{ offset, message: `${property} moves the hovered element away from the pointer: move a part inside it, or nothing` }]
+      return []
+    })
+  })
+}
+
+/** UL-014: `all` in a transition, and a time written out instead of read from a token. */
+function motion(rules: Rule[]): { offset: number; message: string }[] {
+  const loops = (declarations: Declaration[], from: RegExp) => declarations.some(({ property, value }) => from.test(property) && /\binfinite\b/.test(value))
+  const looping = rules.some(rule => loops(rule.declarations, /^animation(-iteration-count)?$/))
+  return rules.flatMap(({ declarations }) => {
+    // A rule that sets only the duration (a slower spinner) changes an animation named elsewhere.
+    const alone = looping && !declarations.some(({ property }) => /^animation(-name)?$/.test(property))
+    const infinite = (property: string) => loops(declarations, /^animation-iteration-count$/) || (property === 'animation-duration' && (alone || loops(declarations, /^animation$/)))
+    return declarations.flatMap(({ property, value, offset }) => {
+      const kind = /^(transition|animation)(-duration|-property)?$/.exec(property)?.[1]
+      if (!kind) return []
+      const parts = split(value, /,/).map(part => replaceCalls(part, /(?<![\w-])var$/, () => ' '))
+      const timed = kind === 'animation' ? parts.filter(part => !infinite(property) && !/\binfinite\b/.test(part)) : parts
+      const times = timed.flatMap(part => [...part.matchAll(/(?<![\w.-])(\d*\.?\d+)(ms|s)\b/gi)]).filter(match => Number(match[1]) * (match[2]!.toLowerCase() === 's' ? 1000 : 1) > 1)
+      return [
+        ...(kind === 'transition' && parts.some(part => /(?<![\w-])all(?![\w-])/.test(part)) ? [{ offset, message: 'transition of all: name the properties that change' }] : []),
+        ...(times.length > 0 ? [{ offset, message: `${times.map(match => match[0]).join(', ')}: use a var(--ui-duration-*) token` }] : []),
+      ]
+    })
+  })
+}
+
+/** True when the element a selector ends in (any comma branch) carries `state` itself; :not() and :has() do not count, :is() and :where() are looked into. */
+function hasState(selector: string, state: RegExp): boolean {
+  // `.a:deep(.b)` is `.a .b` once Vue has compiled it.
+  const plain = replaceCalls(selector, /:(deep|slotted|global)$/, inner => ` ${inner}`)
+  return split(plain, /,/).some(branch => {
+    const last = split(branch.trim(), /[\s>+~]/).at(-1) ?? ''
+    if (/::|:(before|after)\b/.test(last)) return false
+    let inside = false
+    const own = replaceCalls(last, /:[\w-]+$/, (inner, name) => {
+      if ((name === ':is' || name === ':where') && hasState(inner, state)) inside = true
+      return ''
+    })
+    return inside || state.test(own)
+  })
+}
+
+/** Replaces every `name(...)` whose name (the text before the parenthesis) matches, read to the balanced closing one; attribute selectors keep theirs. */
+function replaceCalls(text: string, name: RegExp, replace: (inner: string, name: string) => string): string {
+  let out = ''
+  for (let index = 0; index < text.length; index += 1) {
+    const match = text[index] === '(' ? name.exec(out) : null
+    if (!match) { out += text[index]; continue }
+    const end = closing(text, index)
+    out = out.slice(0, match.index) + replace(text.slice(index + 1, end), match[0])
+    index = end
+  }
+  return out
+}
+
+/** The offset of the parenthesis that closes the one at `start`, or the end of the text. */
+function closing(text: string, start: number): number {
+  let depth = 0
+  for (let index = start; index < text.length; index += 1) {
+    if (text[index] === '(') depth += 1
+    else if (text[index] === ')' && --depth === 0) return index
+  }
+  return text.length
+}
+
+/** Splits at every character that matches, outside parentheses and brackets; empty parts are dropped. */
+function split(text: string, at: RegExp): string[] {
+  const parts = ['']
+  let depth = 0
+  for (const char of text) {
+    if (char === '(' || char === '[') depth += 1
+    else if (char === ')' || char === ']') depth -= 1
+    if (depth === 0 && at.test(char)) parts.push('')
+    else parts[parts.length - 1] += char
+  }
+  return parts.filter(part => part.trim() !== '')
 }
 
 /** An @media that never matches a touch screen: every branch (comma or `or`) holds `hover: hover`, none is negated. */
@@ -110,6 +236,24 @@ function withoutIconSlot(content: string): string | null {
     if (depth === 0) return content.slice(0, slot.index) + content.slice(tag.index + tag[0].length)
   }
   return null
+}
+
+/** UL-008: every token read without a fallback that nothing declares, in the styles, the template and the script alike. */
+function unknownTokens(file: string, source: string, known: ReadonlySet<string>): Finding[] {
+  const text = withoutComments(source)
+  return [...text.matchAll(/var\(\s*(--ui-[\w-]+)\s*\)/g)].filter(match => !known.has(match[1]!)).map(match => (
+    { file, line: lineOf(text, match.index!), rule: 'UL-008', message: `${match[1]} is declared in none of the linted files: bring it over from the collection's tokens.css, or fix the name` }
+  ))
+}
+
+/** The --ui-* names a file declares (`--ui-x:`, `@property --ui-x`) or names in quotes (a style binding, setProperty). */
+export function tokenNames(source: string): string[] {
+  return [...withoutComments(source).matchAll(/(--ui-[\w-]+)\s*:|@property\s+(--ui-[\w-]+)|(['"`])(--ui-[\w-]+)\3/g)].map(match => (match[1] ?? match[2] ?? match[4])!)
+}
+
+/** CSS, HTML and line comments blanked; a string keeps its text, so a glob or a URL in it opens no comment. */
+function withoutComments(source: string): string {
+  return source.replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|(?<=^|\s)\/\/.*/gm, part => /^["']/.test(part) ? part : blank(part))
 }
 
 /** Spaces for every character but line breaks, so offsets and line numbers stay. */
@@ -135,7 +279,9 @@ function lineOf(source: string, offset: number): number {
 }
 
 export function lintDirectories(root: string, directories: string[], options: { strict: boolean; uiDirectory: string }): Finding[] {
-  return directories.flatMap(directory => walk(join(root, directory)).filter(file => file.endsWith('.vue') || file.endsWith('.css')).flatMap(file => {
+  const files = directories.flatMap(directory => walk(join(root, directory))).filter(file => /\.(vue|css|ts)$/.test(file))
+  const known = files.some(file => file.endsWith(`${sep}tokens.css`)) ? new Set(files.flatMap(file => tokenNames(readFileSync(file, 'utf8')))) : undefined
+  return files.filter(file => !file.endsWith('.ts')).flatMap(file => {
     const path = relative(root, file)
     const parts = path.split(sep)
     // Only <Name>/<Name>.vue is the page; a recipe may split sub-components next to it (D22).
@@ -145,9 +291,9 @@ export function lintDirectories(root: string, directories: string[], options: { 
     // A .css file next to a component (<style scoped src>) is one style block; tokens.css and presets declare the values and are exempt.
     // No newline after <style>: a finding's line is the line in the .css file.
     const wrapped = file.endsWith('.css') ? `<style>${source}</style>` : source
-    if (file.endsWith('.css') && (parts.includes('presets') || file.endsWith('tokens.css') || file.endsWith('base.css'))) return []
-    return lintSource(path, wrapped, { page, strict: options.strict, insideUi })
-  }))
+    if (file.endsWith('.css') && (parts.includes('presets') || file.endsWith('tokens.css') || file.endsWith('base.css'))) return known ? unknownTokens(path, source, known) : []
+    return lintSource(path, wrapped, { page, strict: options.strict, insideUi, known })
+  })
 }
 
 function walk(dir: string): string[] {

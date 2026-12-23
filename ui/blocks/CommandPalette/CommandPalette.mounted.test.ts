@@ -177,6 +177,54 @@ describe('CommandPalette', () => {
     expect(status).toContain('Check the spelling or try fewer words')
   })
 
+  test('the listbox owns options only and exists only with one; the state is said outside it', async () => {
+    jest.useFakeTimers()
+    let answer: () => Promise<{ id: string; label: string }[]> = async () => []
+    const one: PaletteGroup[] = [{ key: 'tasks', label: 'Tasks', search: () => answer() }]
+    palette = mount(CommandPalette, () => ({ groups: one, inline: true, hotkey: '' }))
+    const { root } = palette
+    // The debounce starts in a watcher, so it is running only once the typed text was flushed.
+    const search = async (text: string): Promise<HTMLInputElement> => {
+      const input = await type(root, text, 0)
+      jest.advanceTimersByTime(200)
+      await flush()
+      return input
+    }
+    const status = root.querySelector('[role="status"]') as HTMLElement
+    const collapsed = (input: HTMLInputElement): void => {
+      expect(root.querySelector('[role="listbox"]')).toBeNull()
+      expect([input.getAttribute('aria-expanded'), input.hasAttribute('aria-controls')]).toEqual(['false', false])
+    }
+    collapsed(root.querySelector('input[name="palette"]') as HTMLInputElement)
+    expect(status.textContent).toBe('')
+
+    collapsed(await search('zebra'))
+    expect(status.textContent).toContain('No results')
+
+    answer = () => Promise.reject(new Error('offline'))
+    collapsed(await search('zebras'))
+    expect(status.textContent).toBe('Tasks: Search failed')
+    expect(root.textContent).not.toContain('No results')
+    expect(root.querySelector('.ui-command-palette__failed')).not.toBeNull()
+
+    answer = async () => [{ id: 't1', label: 'Zebra crossing' }]
+    const input = await search('zebra')
+    const list = root.querySelector('[role="listbox"]') as HTMLElement
+    expect(input.getAttribute('aria-expanded')).toBe('true')
+    expect(input.getAttribute('aria-controls')).toBe(list.id)
+    expect(list.getAttribute('aria-label')).toBe('Results')
+    // The very element that was there from the start, or its text would go unheard.
+    expect(root.querySelectorAll('[role="status"]')).toHaveLength(1)
+    expect(root.querySelector('[role="status"]')).toBe(status)
+    expect(list.contains(status)).toBe(false)
+    // Nameless and scrolling: without this a browser stops at it on Tab.
+    expect(list.parentElement?.getAttribute('tabindex')).toBe('-1')
+    const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+    list.querySelector('[role="presentation"]')!.dispatchEvent(down)
+    expect(down.defaultPrevented).toBe(true) // the focus stays in the input
+    expect(status.textContent).toBe('')
+  })
+
   test('typed words are marked in the labels, and a label stays text', async () => {
     jest.useFakeTimers()
     const html: PaletteGroup[] = [{ key: 'tasks', label: 'Tasks', search: async () => [{ id: 't1', label: 'Fix the login <b>now</b>' }] }]

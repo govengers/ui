@@ -1,17 +1,23 @@
 import { describe, expect, test } from 'bun:test'
-import { selectorOf, type DrivePlan } from '../agent/types'
-import { createDriver, needsPause, type DriveEffects } from './cursor'
+import { selectorOf, type DrivePlan, type DriveTarget } from '../agent/types'
+import { createDriver, needsPause, type Clicked, type DriveEffects } from './cursor'
 
 /** What the pages bound: createCustomer mutating, filter not; anything else is unbound. */
 const declared: Record<string, { mutating?: boolean } | undefined> = { createCustomer: { mutating: true }, filter: { mutating: false } }
 
-/** Effects over a fake screen of selectors; every call is logged, sleeps resolve at once. */
-function screen(present: string[], answer: 'go' | 'target' = 'go') {
+const plain: Clicked = { action: undefined, submits: false, own: false }
+
+/**
+ * Effects over a fake screen of selectors; every call is logged, sleeps resolve at once. `facts`
+ * says what an element is when its selector does not (a selector or a field on a button).
+ */
+function screen(present: string[], answer: 'go' | 'target' = 'go', facts: Record<string, Partial<Clicked>> = {}) {
   const log: string[] = []
   let release: (() => void) | undefined
   const effects: DriveEffects<string> = {
     // selectorOf may name several selectors (`[name=x], [data-field=x]`); the screen answers the first present one.
     query: target => selectorOf(target).split(', ').find(selector => present.includes(selector)) ?? null,
+    inspect: element => ({ ...plain, action: /^\[data-action="(.*)"\]$/.exec(element)?.[1], ...facts[element] }),
     sleep: () => Promise.resolve(),
     point: (element, step) => log.push(`point ${element} ${step.kind}`),
     click: element => log.push(`click ${element}`),
@@ -98,12 +104,39 @@ describe('drive engine', () => {
 
   test('D52: only a bound, non-mutating action or an unattended one runs without a pause', () => {
     const bound = (action: string) => ({ ...declared, sort: {} } as typeof declared)[action]
-    expect(needsPause({ action: 'createCustomer' }, bound)).toBe(true)
-    expect(needsPause({ action: 'unknownAction' }, bound)).toBe(true)
-    expect(needsPause({ action: 'filter' }, bound)).toBe(false)
-    expect(needsPause({ action: 'sort' }, bound)).toBe(false)
-    expect(needsPause({ action: 'createCustomer' }, bound, ['createCustomer'])).toBe(false)
-    expect(needsPause({ action: 'unknownAction' }, bound, ['unknownAction'])).toBe(false)
-    expect(needsPause({ field: 'createCustomer' }, bound)).toBe(false)
+    const on = (action: string): Clicked => ({ ...plain, action })
+    expect(needsPause(on('createCustomer'), bound)).toBe(true)
+    expect(needsPause(on('unknownAction'), bound)).toBe(true)
+    expect(needsPause(on('filter'), bound)).toBe(false)
+    expect(needsPause(on('sort'), bound)).toBe(false)
+    expect(needsPause(on('createCustomer'), bound, ['createCustomer'])).toBe(false)
+    expect(needsPause(on('unknownAction'), bound, ['unknownAction'])).toBe(false)
+    expect(needsPause({ ...on('filter'), submits: true }, bound)).toBe(false) // a declared search form
+    expect(needsPause({ ...plain, submits: true }, bound, ['createCustomer'])).toBe(true)
+    expect(needsPause(plain, bound)).toBe(false)
+  })
+
+  test('D108: the element decides the pause, however the plan names it', async () => {
+    const click = (target: DriveTarget): DrivePlan => ({ goal: 'x', steps: [{ kind: 'click', target, say: 'sure?' }] })
+    const paused = async (target: DriveTarget, element: string, facts: Partial<Clicked>) => {
+      const { effects, log } = screen([element], 'go', { [element]: facts })
+      expect(await createDriver(effects).run(click(target))).toEqual({ kind: 'done' })
+      expect(log.at(-1)).toBe(`click ${element}`)
+      return log.includes(`pause ${element} sure?`)
+    }
+    expect(await paused({ selector: '.row button' }, '.row button', { action: 'createCustomer' })).toBe(true)
+    expect(await paused({ selector: '.row button' }, '.row button', { action: 'filter' })).toBe(false)
+    expect(await paused({ field: 'save' }, '[name="save"]', { submits: true })).toBe(true)
+    expect(await paused({ selector: '.tab' }, '.tab', {})).toBe(false)
+  })
+
+  test('D108: a plan cannot click or fill the agent\'s own controls, only point at them', async () => {
+    const { effects, log } = screen(['.approve'], 'go', { '.approve': { own: true } })
+    const target: DriveTarget = { selector: '.approve' }
+    const refused = { kind: 'error', step: 0, message: 'target belongs to the agent UI' } as const
+    expect(await createDriver(effects).run({ goal: 'x', steps: [{ kind: 'click', target }] })).toEqual(refused)
+    expect(await createDriver(effects).run({ goal: 'x', steps: [{ kind: 'fill', target, value: 'yes' }] })).toEqual(refused)
+    expect(log).toEqual([])
+    expect(await createDriver(effects).run({ goal: 'x', steps: [{ kind: 'spotlight', target, say: 'here' }] })).toEqual({ kind: 'done' })
   })
 })

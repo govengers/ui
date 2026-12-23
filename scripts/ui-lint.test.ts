@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { lintDirectories, lintSource } from './ui-lint'
+import { lintDirectories, lintSource, tokenNames } from './ui-lint'
 
 const options = { page: false, strict: false, insideUi: true }
 
@@ -73,6 +73,8 @@ describe('ui-lint', () => {
     ['UL-005 the font shorthand', '.a { font: 600 1rem/1.2 var(--ui-font-sans); }', ['UL-005@3']],
     ['UL-005 the font shorthand with tokens or inherit', '.a { font: inherit; }\n.b { font: var(--ui-weight-medium) var(--ui-text-sm)/1.5 var(--ui-font-sans); }', []],
     ['UL-006 vh', '.a { min-height: 100vh; }', ['UL-006@3']],
+    ['UL-015 :dir()', '.a:dir(rtl) { --side: -1; }', ['UL-015@3']],
+    ['UL-015 the attribute', '[dir="rtl"] .a { --side: -1; }', []],
     ['UL-006 dvh, svh and vw', '.a { min-height: 100dvh; height: 50svh; width: 90vw; }', []],
   ])('%s', (_name, css, expected) => {
     expect(rules(css)).toEqual(expected)
@@ -100,6 +102,58 @@ describe('ui-lint', () => {
     expect(rules(css)).toEqual(expected)
   })
 
+  // Every row sits inside the hover guard, so only UL-009 can speak.
+  test.each([
+    ['a selected tab in bold', '.a[aria-selected="true"] { font-weight: var(--ui-weight-semibold); }', ['UL-009@4']],
+    ['the current row with more padding', '.a[aria-current] {\n  color: var(--ui-ink);\n  padding-inline-start: var(--ui-space-4);\n}', ['UL-009@6']],
+    ['a hover margin, a focus size, an active spacing', '.a:hover { margin: 0; }\n.a:focus-within { font-size: 1em; }\n.a:active { letter-spacing: 0; }', ['UL-009@4', 'UL-009@5', 'UL-009@6']],
+    ['a thicker border on focus', '.a:focus-visible { border-width: 2px; }\n.b:focus { border-inline-start-width: 2px; }', ['UL-009@4', 'UL-009@5']],
+    ['a hover lift', '.a[data-x]:hover { transform: translateY(-0.125rem); }', ['UL-009@4']],
+    ['a hover lift by position', '.a:hover { top: -1px; }\n.b:hover { inset-block-start: 1px; }\n.c:hover { scale: 1.02; }', ['UL-009@4', 'UL-009@5', 'UL-009@6']],
+    ['one comma branch', '.b,\n.a:is(.x, :hover) { translate: 0 -1px; }', ['UL-009@5']],
+    ['a nested rule', '.a {\n  padding: 0;\n  &:hover { padding: 1px; }\n}', ['UL-009@6']],
+    ['a container query inside the rule', '.a:hover { @container (min-width: 1rem) { padding: 1px; } }', ['UL-009@4']],
+    ['the last declaration without a semicolon', '.a:hover { color: var(--ui-ink); rotate: 1deg }', ['UL-009@4']],
+    ['colour, outline, shadow, border colour', '.a:hover { color: var(--ui-ink); outline-width: 2px; box-shadow: var(--ui-shadow-md); border-color: var(--ui-ink); text-decoration: underline; }', []],
+    ['a part inside the hovered element', '.a:hover .arrow { transform: translateX(1px); }\n.a:hover > svg { rotate: 90deg; }\n.a:hover + .b { margin: 0; }', []],
+    ['a slotted part', '.a:hover :deep(.arrow) { translate: 1px; }\n.a:hover:deep(.arrow) { translate: 1px; }', []],
+    ['the state of a slotted part', '.a :deep(.b:hover) { translate: 1px; }', ['UL-009@4']],
+    ['a pseudo-element of the hovered element', '.a:hover::after { transform: scaleX(1); }\n.a[aria-current]::before { margin: 0; }', []],
+    ['a hovered ancestor inside :is()', ':is(.card:hover, .card:focus-visible) .arrow { translate: 1px; }\n.arrow:is(.card:hover *) { translate: 1px; }', []],
+    ['not the state', '.a:not(:hover) { transform: scale(1); }\n.a:not([aria-current]) { padding: 0; }', []],
+    ['a transform taken back', '.a:hover { transform: none; }', []],
+    ['the other states', '.a[data-state="open"] { rotate: 90deg; }\n.a[aria-checked="true"], .a[aria-pressed="true"] { margin: 0; }\n.a[aria-expanded="true"] { padding: 0; }', []],
+    ['a skip link that moves in on focus', '.a:focus { transform: translateY(0); top: 0; }', []],
+    ['a hidden link that appears on focus', '.a:focus { clip-path: none; margin: 0; padding: 0; }', []],
+    ['a skip link that is placed on focus', '.a:focus { position: fixed; margin: 0; padding: 1rem; }\n.b:focus-visible { position: static; padding: 0; }', []],
+    ['a lift by position: relative', '.a:hover { position: relative; top: -1px; padding: 1px; }', ['UL-009@4', 'UL-009@4']],
+    ['a moving press', '.a:active { translate: 0 1px; }', []],
+    ['a custom property', '.a:hover { --x-padding: 0; --top: 1px; }', []],
+  ])('UL-009 %s', (_name, css, expected) => {
+    expect(rules(`@media (hover: hover) {\n${css}\n}`)).toEqual(expected)
+  })
+
+  test.each([
+    ['tokens', '.a { transition: color var(--ui-duration-fast) var(--ui-ease), opacity calc(var(--ui-duration) * 2); }', []],
+    ['all', '.a { transition: all var(--ui-duration-fast); }\n.b { transition-property: color, all; }', ['UL-014@3', 'UL-014@4']],
+    ['a literal time', '.a { transition: color 150ms var(--ui-ease); }\n.b { transition-duration: .2s; }', ['UL-014@3', 'UL-014@4']],
+    ['a literal time over several lines', '.a {\n  transition:\n    color var(--ui-duration-fast),\n    opacity 200ms;\n}', ['UL-014@4']],
+    ['all with a literal time', '.a { transition: all 0.2s; }', ['UL-014@3', 'UL-014@3']],
+    ['a literal animation', '.a { animation: rise 300ms ease-out; }\n.b { animation-duration: 1s; }', ['UL-014@3', 'UL-014@4']],
+    ['zero, none and the reduced-motion cut', '.a { transition: none; }\n.b { animation: cover 0s var(--ui-loading-delay) forwards; transition-duration: 0ms; }\n.c { animation-duration: 0.01ms !important; }', []],
+    ['a fallback inside var()', '.a { transition: color var(--ui-duration-fast, 120ms); }', []],
+    ['a delay property', '.a { transition-delay: 40ms; animation-delay: calc(var(--i) * 40ms); }', []],
+    ['a loop', '.a { animation: spin 0.8s linear infinite; }\n.b { animation-duration: 1.2s; animation-iteration-count: infinite; }', []],
+    ['a loop whose time stands on its own', '.a { animation: spin linear infinite; animation-duration: 1.2s; }', []],
+    ['a slower loop in another rule', '.a { animation: spin 0.8s linear infinite; }\n.a[data-size="lg"] { animation-duration: 2s; }', []],
+    ['an entrance beside a loop elsewhere', '.a { animation: spin 0.8s linear infinite; }\n.b { animation: rise; animation-duration: 2s; }', ['UL-014@4']],
+    ['a loop beside a literal entrance', '.a { animation: wait 200ms, spin 0.8s linear infinite; }', ['UL-014@3']],
+    ['a curve and a width', '.a { transition: width var(--ui-duration) cubic-bezier(0.2, 0, 0, 1); }', []],
+    ['names that contain all or a digit', '.a { animation: fall-2s var(--ui-duration); }\n.b { transition: --x-all var(--ui-duration); --x-transition: all 1s; }', []],
+  ])('UL-014 %s', (_name, css, expected) => {
+    expect(rules(css)).toEqual(expected)
+  })
+
   test.each([
     ['icon only, no label', '<Button variant="ghost">\n  <template #icon><Icon name="x" /></template>\n</Button>', ['UL-013@2']],
     ['icon only, aria-label only', '<Button aria-label="Close"><template #icon><Icon name="x" /></template></Button>', ['UL-013@2']],
@@ -119,9 +173,51 @@ describe('ui-lint', () => {
     const source = `<template>\n${markup}\n</template>`
     expect(lintSource('ui/X/X.demo.vue', source, options).map(finding => `${finding.rule}@${finding.line}`)).toEqual(expected)
   })
+
+  test.each([
+    ['declared', '.a { color: var(--ui-ink); }', []],
+    ['unknown', '.a { color: var(--ui-inkk); }', ['UL-008@3']],
+    ['unknown inside a function, over two lines', '.a {\n  width: calc(1rem + var(\n    --ui-gone\n  ));\n}', ['UL-008@4']],
+    ['unknown with a fallback', '.a { color: var(--ui-gone, var(--ui-ink)); }', []],
+    ['unknown as the fallback of another', '.a { color: var(--ui-gone, var(--ui-gone-too)); }', ['UL-008@3']],
+    ['a name of the piece itself', '.a { color: var(--local); }', []],
+    ['in a comment', '/* var(--ui-gone) */\n.a { color: var(--ui-ink); }', []],
+  ])('UL-008 %s', (_name, css, expected) => {
+    expect(rules(css, new Set(['--ui-ink']))).toEqual(expected)
+    expect(rules(css)).toEqual([])
+  })
+
+  test('UL-008 reads a style binding and skips a name built at run time and a commented-out element', () => {
+    const source = '<template>\n<!-- <i style="color: var(--ui-gone)" /> -->\n<b :style="{ color: \'var(--ui-gone)\' }" />\n<i :style="{ color: `var(--ui-${tone})` }" />\n</template>'
+    expect(lintSource('x.vue', source, { ...options, known: new Set() }).map(finding => `${finding.rule}@${finding.line}`)).toEqual(['UL-008@3'])
+  })
+
+  test('tokenNames: declarations, @property and quoted names, not comments or reads', () => {
+    expect(tokenNames(`/* --ui-a: 1 */ .x { --ui-b: 1; color: var(--ui-c); }\n@property --ui-d { }`)).toEqual(['--ui-b', '--ui-d'])
+    expect(tokenNames(`const files = 'ui/**/*.vue' // '--ui-a'\nel.style.setProperty('--ui-b', x)\nconst url = 'https://x.y'; const names = ["--ui-c", \`--ui-d\`] /* */`)).toEqual(['--ui-b', '--ui-c', '--ui-d'])
+    expect(tokenNames(`<i :style="{ '--ui-e': size }" style="--ui-f: 1" /><!-- '--ui-g' -->`)).toEqual(['--ui-e', '--ui-f'])
+  })
+
+  test('UL-008 over directories: names from a preset, a component and a module count; without tokens.css it is off', () => {
+    const root = mkdtempSync(join(tmpdir(), 'ui-lint-'))
+    const lint = () => lintDirectories(root, ['ui'], { strict: false, uiDirectory: 'ui' }).map(finding => `${finding.file}:${finding.line} ${finding.rule}`).sort()
+    try {
+      mkdirSync(join(root, 'ui', 'X'), { recursive: true })
+      mkdirSync(join(root, 'ui', 'presets'))
+      writeFileSync(join(root, 'ui', 'X', 'X.vue'), '<template><div /></template>\n<style scoped>\n.a { color: var(--ui-ink); gap: var(--ui-preset); width: var(--ui-own); height: var(--ui-set); --ui-own: 0; }\n.b { color: var(--ui-gone); }\n</style>\n')
+      writeFileSync(join(root, 'ui', 'X', 'x.ts'), "export const name = '--ui-set'\n")
+      writeFileSync(join(root, 'ui', 'presets', 'paper.css'), ':root { --ui-preset: 0; }\n')
+      writeFileSync(join(root, 'ui', 'base.css'), 'body {\n  color: var(--ui-gone);\n}\n')
+      expect(lint()).toEqual([])
+      writeFileSync(join(root, 'ui', 'tokens.css'), ':root { --ui-ink: #000; }\n')
+      expect(lint()).toEqual([`${join('ui', 'X', 'X.vue')}:4 UL-008`, `${join('ui', 'base.css')}:2 UL-008`])
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
 })
 
 /** Rules found in a style block whose first rule sits on line 3. */
-function rules(css: string): string[] {
-  return lintSource('x.vue', `<template><div /></template>\n<style scoped>\n${css}\n</style>`, options).map(finding => `${finding.rule}@${finding.line}`)
+function rules(css: string, known?: ReadonlySet<string>): string[] {
+  return lintSource('x.vue', `<template><div /></template>\n<style scoped>\n${css}\n</style>`, { ...options, known }).map(finding => `${finding.rule}@${finding.line}`)
 }

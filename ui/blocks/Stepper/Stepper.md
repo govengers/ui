@@ -12,7 +12,8 @@ laws: [chunking, goal-gradient-effect, law-of-uniform-connectedness, zeigarnik-e
 
 A multi-step form frame: the step list (numbers, a check on done steps, the current one
 highlighted; a compact vertical list in a narrow container), the current step's content, and a
-Back / Continue / Finish bar. The page owns the current step and decides when it may be left.
+Back / Continue / Finish bar. The page owns the current step and decides when it may be left. A new
+step's content comes in from the side it lies on (D121).
 
 ## Load
 
@@ -101,6 +102,10 @@ step's field error, as a user's does.
 
 ## Gotchas
 
+- A new step travels in from the end side, an earlier one from the start side (mirrored under
+  `dir="rtl"` on the page or a box around it), over `--ui-duration`; the step before is gone at once. The slot keeps its element, so a field
+  both steps render keeps its text. Until the motion ends the panel clips sideways, so a
+  phone page does not widen: what a step hangs over the panel's edge is cut off that long.
 - Show why next to the field on `blocked`, not in a toast; native constraints are reported by
   the browser first. Two layers refuse a step: the frame is a native `<form>`, so a field with a
   native constraint (`required`, `pattern`, `type="email"`) makes the browser refuse the submit,

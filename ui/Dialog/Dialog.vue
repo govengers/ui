@@ -113,14 +113,16 @@ function onClick(event: MouseEvent) {
 .ui-dialog::backdrop { background: var(--ui-scrim); }
 
 /* Entrance and exit like Sheet (D94), never for an inline preview: the panel fades and rises a
-   little, the backdrop fades. */
+   little, the backdrop fades. In --ui-duration, out --ui-duration-fast (D120): the backdrop inherits
+   the time from the dialog. */
 .ui-dialog:not([data-inline]) {
+  --ui-dialog-time: var(--ui-duration-fast);
   opacity: 0;
   translate: 0 var(--ui-space-2);
-  transition: opacity var(--ui-duration) var(--ui-ease), translate var(--ui-duration) var(--ui-ease);
+  transition: opacity var(--ui-dialog-time) var(--ui-ease), translate var(--ui-dialog-time) var(--ui-ease);
 }
-.ui-dialog:not([data-inline])[open] { opacity: 1; translate: 0 0; }
-.ui-dialog:not([data-inline])::backdrop { opacity: 0; transition: opacity var(--ui-duration) var(--ui-ease); }
+.ui-dialog:not([data-inline])[open] { --ui-dialog-time: var(--ui-duration); opacity: 1; translate: 0 0; }
+.ui-dialog:not([data-inline])::backdrop { opacity: 0; transition: opacity var(--ui-dialog-time) var(--ui-ease); }
 .ui-dialog:not([data-inline])[open]::backdrop { opacity: 1; }
 /* The exit: display and overlay keep the closed dialog shown and in the top layer while it fades.
    Without overlay it would leave the top layer and fade at its place in the page (the UA positions
@@ -128,26 +130,22 @@ function onClick(event: MouseEvent) {
 @supports (overlay: auto) {
   .ui-dialog:not([data-inline]) {
     transition:
-      opacity var(--ui-duration) var(--ui-ease),
-      translate var(--ui-duration) var(--ui-ease),
-      display var(--ui-duration) allow-discrete,
-      overlay var(--ui-duration) allow-discrete;
+      opacity var(--ui-dialog-time) var(--ui-ease),
+      translate var(--ui-dialog-time) var(--ui-ease),
+      display var(--ui-dialog-time) allow-discrete,
+      overlay var(--ui-dialog-time) allow-discrete;
   }
   .ui-dialog:not([data-inline])::backdrop {
     transition:
-      opacity var(--ui-duration) var(--ui-ease),
-      display var(--ui-duration) allow-discrete,
-      overlay var(--ui-duration) allow-discrete;
+      opacity var(--ui-dialog-time) var(--ui-ease),
+      display var(--ui-dialog-time) allow-discrete,
+      overlay var(--ui-dialog-time) allow-discrete;
   }
 }
 /* After the [open] rules: starting styles win by order, not by specificity. */
 @starting-style {
   .ui-dialog:not([data-inline])[open] { opacity: 0; translate: 0 var(--ui-space-2); }
   .ui-dialog:not([data-inline])[open]::backdrop { opacity: 0; }
-}
-/* base.css cuts transitions on elements, not on ::backdrop; same selector as above, so order wins. */
-@media (prefers-reduced-motion: reduce) {
-  .ui-dialog:not([data-inline])::backdrop { transition: none; }
 }
 
 /* Every part pads itself; the last one closes the panel. No padding on the dialog (backdrop test). */

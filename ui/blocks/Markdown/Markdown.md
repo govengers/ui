@@ -2,7 +2,7 @@
 name: Markdown
 tier: block
 intent: [markdown, render markdown, markdown editor, rich text, comment box, description editor, task list, paste image, drop image, mention, at mention, preview]
-uses: [Button, Icon, Tabs, Textarea, format]
+uses: [Button, Icon, Tabs, Textarea, format, listbox]
 livewire: true
 status: ready
 laws: [jakobs-law, postels-law, aesthetic-usability-effect]

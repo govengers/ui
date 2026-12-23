@@ -757,3 +757,208 @@ switchable style presets.
   Measured in a project's document pages with the socket held back 1.5 s, together with skeletons
   in the page bodies: the cumulative layout shift of the editor went from 0.32 to 0. A title that
   wraps on a phone still moves the header; its length is unknown before the data (D97).
+
+- **D108 The pause is decided by the element that gets the click.** The cursor reads the control it
+  is about to click, not the form of the plan's target: inside a `data-action` D52's rule applies to
+  that action's name; a control without one that submits a form pauses, and `unattended` cannot lift
+  that, since there is no name to list; any other click runs. Before, only a `{ action }` target was
+  checked, so `{ selector: '[data-action=deleteCustomer]' }` clicked without a pause and D27's
+  promise hung on how a model, which may have read hostile content, named its target. A `click` or
+  `fill` on anything inside `data-agent-ui` fails the plan: a plan can neither send in the user's
+  name nor press Go or an approval; it may still point there. Not covered: a mutating control with
+  no `data-action` that is no submit, which nothing on the page tells apart. Amends D52.
+
+- **D109 The dock shows markdown, says why a run failed, and speaks once.** Agent text renders through
+  `MarkdownView` (D66, D70), so every copy of the dock brings `marked` and `dompurify`; a user's text
+  stays as typed. A plain press on a same-origin link emits `navigate`, so an answer cites a record as
+  an ordinary link to its page; presses with a modifier, foreign, `download` and `/api/` links stay the
+  browser's. A link in a bubble keeps the bubble's ink and its underline: the accent misses 4.5:1
+  there (TODO.md, 4.05:1 in neutral dark). An answer that streams without a word yet shows the
+  Thinking line and no bubble. A message with an `error` shows it under what was written and, with a
+  `retry` call, a Retry on the newest message that sends the message's id; it never sends the
+  question again, which would add a second user turn. The log is `aria-live="off"`, one hidden polite
+  region says Thinking and then the finished answer as rendered text, once; the history is never
+  said. Before, the log was a live region whose text grew with every push. Whether VoiceOver and NVDA
+  read it as meant is not verified. Amends D25, D98.
+
+- **D110 The agent's work and a plan's steps read as one list of sentences.** `stepsOf` gives the dock
+  the steps of a message, each a sentence with a status (waiting, running, done, failed, declined) and
+  a short detail; the server writes them, never tool names or arguments. It is an accessor like
+  `planOf`, not a field of `ChatMessage`: an app's message type may have its own `steps`. They stand
+  in a closed `<details>` above the answer whose line names the running step, in place of Thinking, so
+  one status shows; it opens by itself when a step fails, unless the user pressed it. A plan shows its
+  goal and its spoken steps the same way before "Do it", which until now took the pointer without a
+  word about what would happen, and the cursor's progress marks them. The announcer (D109) says each
+  new running step. No timers and no argument panels. Amends D25, D109.
+
+- **D111 A write the agent waits for is approved in the thread, by its exact values.** `approvalOf` gives
+  the dock the writes of a message (an imperative title, label and value pairs, `danger`), and one
+  `decide` call with the message's id and `{ confirm }` answers all of them. The card shows every value,
+  wrapped and never as JSON; nothing is folded away while it waits. No optimistic change: the push moves
+  the status, and until then the pressed button stays busy. It takes no focus when it appears, has no
+  keyboard shortcut, no countdown and no "always allow"; after a press the focus goes to the line that
+  says the decision. Approve carries the call's name as `data-action`, Decline none, so the name points
+  at one control, and a drive plan can press neither (D108). The server stores the calls, ends the run
+  and runs the stored values once on approval. Whether a project's agent waits for approval is the
+  project's decision; the pattern recommends it, with the unattended list of `DESIGN.md` (D27) as the
+  exception. Before, drive mode paused on every mutating button while the same write asked for in chat
+  had nowhere to ask. Amends D26.
+
+- **D112 An empty thread says what the agent is for.** A dock whose thread is read and empty shows one
+  line (`ui.agentEmpty`: ask, or let me show you where things are) and up to three `suggestions` of the
+  page as wrapping secondary Buttons; it was blank, and nothing said that the agent can point at
+  controls. A press sends the question at once in the current mode, so a suggestion is never a wish that
+  changes data; the draft stays and the focus goes to the composer, since the button goes with the
+  empty thread. While the thread loads or could not be read none of it shows. No heading, no icons.
+
+- **D113 A list driven from a text field shares one module, and its listbox owns options only.**
+  `ui/listbox.ts` holds the keys (`moveActive`, which skips disabled options), the match of typed
+  text (`fold`, `matchOptions`: every typed word, no accents, no fuzzy match) and the marked words
+  (`highlight`). CommandPalette and MarkdownEditor each had their own arrow logic; Combobox (D114)
+  would have been the third. The element is a `role="listbox"`, and its input `aria-expanded`, only
+  while there is an option (WAI-ARIA 1.2: a listbox owns options and groups of options). "No
+  results" and a failure are said by one hidden `role="status"` outside it that is always in the
+  page; loading is shown, not said. In CommandPalette the "No results" status sat inside the listbox, a failed
+  search was said nowhere and `aria-expanded` was always true; a palette whose only answer is a
+  failed group no longer also claims "No results".
+
+- **D114 One choice out of many is a Combobox of our own.** `Combobox` chooses one listed value from
+  `options` or from the page's `search(text, signal)`; no free text, no multiple choice, no "create".
+  `Select` cannot search or ask the server, and a `<datalist>` cannot tie a label to an id or show
+  loading and a failure; it stays right for a free value with suggestions. The native-first rule (D9)
+  still sends short lists to `RadioGroup` and `Select`; the table is in
+  `patterns/building-a-form.md`. Focus stays in the input, which points at the active option (WAI-ARIA
+  APG, Combobox pattern). It opens on a click, typing and the arrows, never on focus, so tabbing
+  through a form opens nothing. A click that opens it selects the label: in Chromium a letter typed
+  after a click on "Germany" gave "Germanyf" and no result. The list has `tabindex="-1"`: Chromium
+  made the scrolling list a tab stop, and Tab ended on the page's body with the panel closed.
+  Leaving never keeps text that is not a value: an emptied field is `null`, a text equal to exactly
+  one label is that option, the rest goes back. The panel is a manual popover on `place.ts`, not
+  `Popover`, whose light dismiss closes on a click in the field. Its side is chosen by the tallest the
+  panel has been since it opened: in Chromium, with the field 110 px above the bottom of a 600 px high
+  viewport, a list of 50 rows filtered to one and back stays above it.
+
+- **D115 Six chart colours, taken in order and tied to the thing they show.** `--ui-chart-1` to
+  `-6` colour marks, never text; `--ui-chart-grid` is the divider. They are the same in every
+  preset and reach 3:1 on `--ui-surface` and `--ui-bg` (3.56:1 is the lowest, slot 3 on paper's
+  light page). Rules: the slots in order, never cycled; a slot belongs to its entity, so a filter
+  that hides a series leaves the others their colours; a seventh series is summed into "Other";
+  data that is a status takes the status tones instead, which reach 3:1 on `--ui-surface` only, so
+  a chart sits on a Card. Measured with a colour-vision simulation (distance in OKLab times 100,
+  for protan and deutan vision): neighbours in the order stand at least 10.5 apart, and so do all
+  pairs among 1 to 3 and among 4 to 6 (at least 11.7), but across the halves 2 and 4 stand 1.5
+  apart in light and 3 and 5 0.4 in dark. Neighbours are what a stack puts side by side; lines
+  cross, so Chart dashes the lines of tones 4 to 6 by itself. The dash follows the tone, not the
+  count of lines, because a filter must not change it. Tritan vision, much rarer, gets as low as
+  3.9 between 1 and 3: names, the reading and the table carry that, as they do for everyone.
+
+- **D116 A chart is one slider to read, and a table.** Chart draws lines or stacked bars from HTML
+  and one stretched svg; every position is a percentage, so nothing is measured, nothing redraws on
+  a resize and the text keeps its size (these percentages join the lengths of Skeleton as inline
+  style). The plot is one tab stop with `role="slider"`: its value is the category being read, its
+  `aria-valuetext` the category with every value. Arrow keys, the mouse and a finger move it, a drag
+  up or down still scrolls the page. The reading is remembered by the category's key, so a push that
+  moves the window does not move it; a category that leaves the window leaves the reading at that
+  end. Categories run left to right in every script. The bar being read stands in a frame, not on a
+  ground: success and warning bars measure 2.71 to 3:1 on light `--ui-surface-2`. The same numbers
+  stand below in a table inside a native `<details>`, because a screen reader on a touch screen may
+  not move a slider. Rejected: a tab stop per column (30 stops for a month) and `role="img"` around
+  controls, which hides them from assistive technology. The scale starts at 0, a missing value is a
+  gap, a value between two gaps a dot. While data refreshes the marks dim and the text does not. No
+  draw-in, no second axis, no pie. Sparkline shares the arithmetic and the tones and is the
+  opposite: one `role="img"` with a sentence, no hover, no tab stop. `just touch-probe` now measures
+  `summary` and `[role=slider]` too.
+
+- **D117 The server aggregates, the browser never sums a list.** The Dashboard recipe added up one
+  page of at most 100 orders and said so in a comment; a project that copies it shows a wrong
+  revenue from the 101st order on. The recipe now reads `ordersPerDay`, one live object read with a
+  row per calendar day (days without an order included, oldest first), and its tile, Sparkline and
+  chart share it. The window is 30 calendar days with today, before it was 30 times 24 hours back
+  from now. `patterns/showing-figures.md` says which figure takes which piece. The fake engine's
+  seeded rows now end at the page load instead of on 02.11.2026: since December "the last 30 days"
+  held only what the demo's ticker added.
+
+- **D118 The rows of a live table show where they went.** When the list changes and stays the same
+  list, Table slides its rows to their new places and fades a new one in, over `--ui-duration`. The
+  same list means: at least half of the longer one was kept and neither is over 50 rows (`moves.ts`);
+  a first load, another page and a filter that brings other rows swap at once. A removed row leaves
+  the DOM in the same tick, with no ghost of it to press or read out, and the others close the gap. A
+  selection that starts or ends moves no row, alone or together with a change of the rows, and
+  neither does another number of columns: both shift the table at once. For a swap Vue's transition
+  work is off (`:css`): its leave lays the page out once per removed row, and replacing 500 rows took
+  156 to 173 ms in Chromium and 1.5 s in Firefox on a busy machine, without it 22 to 56 ms. Table's
+  scroll box hides its vertical overflow, because a row that slides up starts below the shorter box.
+  Measured per frame in Chromium 159, Firefox 159 and WebKit 27.2, as a table and as cards: an
+  insert, a delete and a new order run in 162 to 247 ms and the page never widens; under reduced
+  motion every row stands at its place in the first frame. A change that starts above the screen
+  swaps at once: all three engines then scroll along and the row being read stays put. In WebKit a
+  table whose rows have slid once loses that (46 px, one row; not in card mode, not from the fade),
+  cause unknown. Why: rows change by a push from the server, and one that jumps makes the reader lose
+  the row or press the wrong one. Amends D32.
+
+- **D119 The line under the active tab is one line that slides.** It was a border on every tab,
+  transparent but for the active one; now it is one pseudo-element of the strip, placed by the
+  measured `offsetLeft` and `offsetWidth` of the active tab. It slides over `--ui-duration` when
+  `modelValue` changes and stands at once on the first render, for new items and for a new size, so
+  counts that arrive do not make it wander. No active tab, or a strip that is not shown yet, has no
+  line, and the next one does not slide in from the old place. It is a border, because forced colours
+  drop backgrounds: seen in black under forced colours, and under the tab in a scrolled strip at 390 px
+  in both writing directions (Chromium, Firefox). A second press half way turns it round where it is.
+
+- **D120 Dialog and Sheet leave faster than they come.** In over `--ui-duration`, out over
+  `--ui-duration-fast`, the step the token comment names for exits, through one custom property per
+  piece that every duration of the panel and its backdrop reads. Chromium shows the exit; Firefox 159
+  and WebKit 27.2 close at once, Sheet as well as Dialog. Measured in Chromium: gone 145 to 148 ms
+  after the press, frames around the 120 ms included; reopened while closing it turns round where it
+  is. Sheet keeps its column while it leaves (its parts fell into a row), and `base.css` cuts the
+  transition of `::backdrop` under reduced motion for every piece, so Dialog's own rule is gone: a
+  project that copies one of the two copies that rule along. A caller keeps what the panel shows for
+  `--ui-duration-fast` after the close. Amends D94.
+
+- **D121 A new step comes from the side it lies on.** After Continue the step's content travels in
+  from the end side by `--ui-space-4` with a fade, after Back from the start side, over
+  `--ui-duration`; mirrored under `dir="rtl"`. The attribute and not `:dir()`: Vite's build rewrites
+  that to `:lang()` with a list of languages, so a built page with `dir="rtl"` and `lang="en"` was
+  not mirrored; `ui-lint` fails it now (UL-015, amends D89). The old content is gone at once and the
+  slot keeps its element, so typed text and the focus on the panel stay. While it runs the panel
+  clips sideways: without the clip a stepper in a box without padding widens it by 16 px, with it by
+  0 (Chromium, Firefox, WebKit). The panel and not the form, whose sticky ActionBar reaches past its
+  edges on a phone. The rules of D86, D93, D94, D104 and D118 to D121 on what moves, for how long and
+  what never does stand in one place, `patterns/showing-a-change.md`. Amends D33.
+
+- **D122 What takes the pointer does not move itself on hover.** An interactive Card rose by
+  0.125rem while hovered, which took its lower edge away from under the pointer: with the pointer
+  half a pixel inside that edge and trembling sideways by 1 px for a second, Chromium counted 47
+  `pointerenter` events on the card; in its middle, and at the edge without the rise, 1. The card
+  keeps the stronger border and shadow and stays put, and StatusTile with `to` inherits it. A part
+  inside the hovered element may still move (an arrow in a link). Extends D104 from the
+  press to hover.
+
+- **D123 A copy answers on its own button.** CopyButton is the one way to copy a value. The outcome
+  stands where the press was, a check and "Copied" for 2 s or an alert and "Copy failed" until the
+  next press, and a status region beside the button says it to assistive technology, also inside a
+  modal dialog. A press empties that region first, and the empty text renders even where the browser
+  has no clipboard and refuses at once, so a second failure is said again. The name stays the label
+  in every state. The three texts share one grid cell, so the button has the width of the widest in
+  every state (measured in Chromium: the same box at rest and copied in both sizes); that is why
+  the short failure text is short in both languages. A press gives the write a number, and a write
+  that settles after a newer press, another value or the unmount says and emits nothing. No toast, which would answer one press twice and far from it, and
+  no `execCommand` fallback, which is deprecated: the value stays selectable beside the button. The
+  API key dialog drops its own timer, counter and toast for it. Amends D60.
+
+- **D124 Three more mechanical rules, and a copy brings its tokens.** `UL-008`: a `var(--ui-x)`
+  without a fallback that no file under the linted directories declares or names; CSS drops such a
+  declaration without a word, so a current piece in a project with older tokens lost its pressed
+  ground or its loading delay while every check said clean. It reads `tokens.css`, `base.css` and the
+  presets too, and is off where no `tokens.css` is linted. `UL-009`: a hovered, focused, pressed,
+  selected or current element changes no font weight, font size, letter spacing, padding, margin or
+  border width, because its neighbours move with it, and a hovered one does not move itself (D122).
+  Its parts and pseudo-elements may; a rule with `clip` or `clip-path` is a skip link that appears,
+  and so is one that turns absolute, fixed or static, whose box may change. `UL-014`: a transition
+  does not name `all`, and motion takes its time from a token; delay properties, infinite
+  animations and times up to 1 ms (the reduced-motion cut) pass, and so does an `animation-duration`
+  that stands alone in a style block with an infinite animation (a slower spinner). Run over the
+  copies in other projects on one machine, the three found the old Card rise, bold selected tabs
+  and rows, a misspelt weight token and literal times, and nothing that was in order.
+  `copy-piece` stage 02 now brings over every token the copied files read and the project lacks. A
+  target project gets the rules with its next copy of `ui-lint.ts`. Amends D47, D89.
