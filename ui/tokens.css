@@ -169,7 +169,8 @@
   --ui-shadow-lg: 0 12px 32px rgb(0 0 0 / 0.18);
 
   /* ---- motion ---- */
-  /* duration-fast: feedback and exits. duration: entrances of panels, dialogs and toasts.
+  /* duration-fast: feedback and exits. duration: entrances of panels, dialogs and toasts, and what
+     moves to a new place (table rows, the tab line). When to move: patterns/showing-a-change.md.
      Nothing above 400ms in product UI (NN/g, "Animation duration"). loading-delay: how long a
      placeholder or a spinner waits before it shows, so a fast answer shows nothing. */
   --ui-duration-fast: 120ms;

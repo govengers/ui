@@ -9,7 +9,7 @@ Find by intent (Ctrl-F a word you would say), open the card, then the code next 
 | layout | 5 |
 | block | 26 |
 | page | 6 |
-| pattern | 7 |
+| pattern | 8 |
 
 ## Primitives: props and emits only, no livewire
 
@@ -107,6 +107,7 @@ Find by intent (Ctrl-F a word you would say), open the card, then the code next 
 | [Building a settings page](patterns/building-a-settings-page.md) | settings, preferences, configuration page, profile page, account page | SettingsPage, Card, DetailForm, LiveForm, Tabs, Switch, Select, RadioGroup | yes |  | ready | Settings are one `Card` per concern, each its own small form with its own Save, on a `Page` of width `content`. Many sections: a `SettingsPage` index of link cards, one page per section, or `Tabs` with `?tab=` when the sections are few and short. |
 | [File uploads and background jobs](patterns/file-uploads-and-jobs.md) | upload a file, attachments, import, export, background job, long-running task, progress | FileUpload, JobProgress, Stepper, Toast, Banner | yes |  | ready | Anything that takes longer than a request is a job (`govengers/jobs`, D29); anything that is a file goes through a livewire upload target. |
 | [Login and session](patterns/login-and-session.md) | login, sign in, authentication, session, logout, two-factor, sso, oidc, github login, dev login, impersonation, api keys, redirect after login | session, LoginPage, LoginForm, DevLogin, ImpersonationBanner, ApiKeyManager, AppShell | no |  | ready | Authentication is the one thing outside livewire (D26): govengers/auth's routes set the session cookie, and the livewire pair follows the identity. `ui/session.ts` is the only code that changes who the app acts as (D56); `templates/project/session.ts`, `router.ts`, `main.ts` and `App.vue` wire it. |
+| [Showing a change](patterns/showing-a-change.md) | animation, motion, transition, enter and leave, moving rows, animated list, reduced motion, sliding tabs, hover effect | Table, Tabs, Dialog, Sheet, Toast, Stepper, Button, Skeleton, Spotlight | no |  | ready | Motion answers one question: where did this come from, or where did it go. If a change needs neither answer, it happens in one frame. The pieces below already move; a page rarely adds motion of its own. |
 | [Showing live data](patterns/showing-live-data.md) | live updates, websocket, real-time, subscription, stale data, presence, loading and error states, which loader, optimistic update | SearchTable, StatusTile, JobProgress, ConnectionBanner, Skeleton, Banner, EmptyState, Button, FileUpload | yes |  | ready | Everything read through livewire is live: `useLive` for one record or view, `useLiveList` for a list. The page never polls and never upserts its own writes; the push renders them. |
 
 ## By intent
@@ -132,6 +133,8 @@ Every intent keyword and the pieces that answer it.
 - **alerts menu**: [NotificationInbox](ui/blocks/NotificationInbox/NotificationInbox.md)
 - **all changes**: [Changelog](pages/Changelog/Changelog.md)
 - **anchored panel**: [Popover](ui/Popover/Popover.md)
+- **animated list**: [Showing a change](patterns/showing-a-change.md)
+- **animation**: [Showing a change](patterns/showing-a-change.md)
 - **announcement**: [WhatsNew](ui/blocks/WhatsNew/WhatsNew.md)
 - **api keys**: [ApiKeyManager](ui/blocks/ApiKeyManager/ApiKeyManager.md), [Login and session](patterns/login-and-session.md)
 - **api tokens**: [ApiKeyManager](ui/blocks/ApiKeyManager/ApiKeyManager.md)
@@ -259,6 +262,7 @@ Every intent keyword and the pieces that answer it.
 - **empty list**: [EmptyState](ui/EmptyState/EmptyState.md)
 - **empty state**: [EmptyState](ui/EmptyState/EmptyState.md), [Table](ui/Table/Table.md)
 - **enable setting**: [Switch](ui/Switch/Switch.md)
+- **enter and leave**: [Showing a change](patterns/showing-a-change.md)
 - **entity list**: [ListPage](pages/ListPage/ListPage.md)
 - **entity page**: [DetailPage](pages/DetailPage/DetailPage.md)
 - **enum field**: [Select](ui/Select/Select.md)
@@ -301,6 +305,7 @@ Every intent keyword and the pieces that answer it.
 - **highlight element**: [Spotlight](ui/Spotlight/Spotlight.md)
 - **hint**: [Field](ui/Field/Field.md), [Tooltip](ui/Tooltip/Tooltip.md)
 - **home page**: [Dashboard](pages/Dashboard/Dashboard.md)
+- **hover effect**: [Showing a change](patterns/showing-a-change.md)
 - **hover hint**: [Tooltip](ui/Tooltip/Tooltip.md)
 - **hover text**: [Tooltip](ui/Tooltip/Tooltip.md)
 - **icon**: [Icon](ui/Icon/Icon.md)
@@ -384,7 +389,9 @@ Every intent keyword and the pieces that answer it.
 - **modal**: [Dialog](ui/Dialog/Dialog.md)
 - **more actions**: [Menu](ui/Menu/Menu.md)
 - **more tab**: [AppShell](ui/AppShell/AppShell.md)
+- **motion**: [Showing a change](patterns/showing-a-change.md)
 - **move card**: [Board](ui/blocks/Board/Board.md)
+- **moving rows**: [Showing a change](patterns/showing-a-change.md)
 - **multi select**: [Checkbox](ui/Checkbox/Checkbox.md)
 - **multi-line text**: [Textarea](ui/Textarea/Textarea.md)
 - **multi-step form**: [Stepper](ui/blocks/Stepper/Stepper.md)
@@ -474,6 +481,7 @@ Every intent keyword and the pieces that answer it.
 - **record form**: [DetailForm](ui/blocks/DetailForm/DetailForm.md)
 - **record page**: [DetailPage](pages/DetailPage/DetailPage.md)
 - **redirect after login**: [session](ui/session.md), [Login and session](patterns/login-and-session.md)
+- **reduced motion**: [Showing a change](patterns/showing-a-change.md)
 - **refresh the app**: [UpdateHint](ui/blocks/UpdateHint/UpdateHint.md)
 - **related records**: [DetailPage](pages/DetailPage/DetailPage.md)
 - **relative time**: [format](ui/format.md)
@@ -534,6 +542,7 @@ Every intent keyword and the pieces that answer it.
 - **single choice**: [RadioGroup](ui/RadioGroup/RadioGroup.md)
 - **skeleton**: [Skeleton](ui/Skeleton/Skeleton.md)
 - **slide-over**: [Sheet](ui/Sheet/Sheet.md)
+- **sliding tabs**: [Showing a change](patterns/showing-a-change.md)
 - **snackbar**: [Toast](ui/Toast/Toast.md)
 - **socket status**: [ConnectionBanner](ui/blocks/ConnectionBanner/ConnectionBanner.md)
 - **sortable columns**: [Table](ui/Table/Table.md)
@@ -597,6 +606,7 @@ Every intent keyword and the pieces that answer it.
 - **top bar**: [AppShell](ui/AppShell/AppShell.md)
 - **touched fields**: [LiveForm](ui/blocks/LiveForm/LiveForm.md)
 - **transient feedback**: [Toast](ui/Toast/Toast.md)
+- **transition**: [Showing a change](patterns/showing-a-change.md)
 - **transitions**: [WorkflowStatus](ui/blocks/WorkflowStatus/WorkflowStatus.md)
 - **trello board**: [Board](ui/blocks/Board/Board.md)
 - **trend**: [StatusTile](ui/blocks/StatusTile/StatusTile.md)
