@@ -35,7 +35,9 @@ test('a gap breaks the line, a lone value and the last known one get a dot', () 
   const { lines, dots } = draw([10, 20, null, 15, null])
   expect(lines).toEqual(['0,92 25,8'])
   expect(dots).toEqual([['75%', '50%']])
-  expect(draw([10, null, 20, 10]).dots).toEqual([['0%', '92%'], ['100%', '92%']])
+  const lone = draw([10, null, 20, 10])
+  expect(lone.dots).toEqual([['0%', '92%'], ['100%', '92%']])
+  expect([...lone.root!.querySelectorAll('.ui-sparkline__dot')].map(dot => dot.hasAttribute('data-last'))).toEqual([false, true])
 })
 
 test('equal values draw through the middle, one value only the dot, none nothing', () => {
