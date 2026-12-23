@@ -14,6 +14,9 @@ import type { FakeStore } from './engine'
 /** The plan of each agent message that has one, by message id. */
 export const plans = new Map<string, DrivePlan>()
 
+/** The calls behind each pending approval, by message id: kept on the server's side, never sent to the browser. */
+export const storedWrites = new Map<string, { call: string; parameters: Record<string, string>; body?: unknown }[]>()
+
 /** For AgentDock's `planOf`. */
 export function planOf(message: { id: string }): DrivePlan | undefined {
   return plans.get(message.id)
@@ -27,6 +30,8 @@ export interface Reply {
   plan?: DrivePlan
   /** What the agent does before it answers, one after the other. */
   steps?: { label: string; detail?: string; status?: 'done' | 'failed' }[]
+  /** The name of a customer the reply asks to delete. */
+  deletes?: string
   /** The run fails after `text` with this reason. */
   error?: string
 }
@@ -72,9 +77,11 @@ export function replyTo(text: string): Reply {
       },
     }
   }
+  const deleting = /\bdelete\s+(?:the\s+)?customer\s+(.+)$/i.exec(text.trim())
+  if (deleting) return { text: 'This deletes the customer for everyone. Check it first.', deletes: (deleting[1] ?? '').replace(/["'.!?]/g, '').trim() }
   if (/\bon hold\b/i.test(text)) {
     return {
-      text: '**Contoso Logistics** is on hold; the billing service did not answer, so the open amount is missing. [Open the customers on hold](/ui/blocks/AgentDock?status=on-hold).',
+      text: '**Juniper GmbH** is on hold; the billing service did not answer, so the open amount is missing. [Open the customers on hold](/ui/blocks/AgentDock?status=on-hold).',
       steps: [
         { label: 'Searched customers for "on hold"', detail: '1 found' },
         { label: 'Asked billing for the open amount', detail: 'No answer after 10 s', status: 'failed' },
@@ -91,9 +98,19 @@ function stepsAfter(steps: NonNullable<Reply['steps']>, ended: number): AgentSte
   return steps.slice(0, ended + 1).map((step, index) => (index < ended ? { id: String(index), label: step.label, status: step.status ?? 'done', detail: step.detail } : { id: String(index), label: step.label, status: 'running' }))
 }
 
+/** Stores the delete under the message and says what the user approves. */
+function askToDelete(store: FakeStore, id: string, name: string): Partial<Message> {
+  const customer = store.tables.customers.find(row => row.name.toLowerCase() === name.toLowerCase())
+  if (!customer) return { text: `There is no customer called "${name}".` }
+  storedWrites.set(id, [{ call: 'deleteCustomer', parameters: { id: customer.id } }])
+  const details = [{ label: 'Name', value: customer.name }, { label: 'Email', value: customer.email }, { label: 'Number', value: customer.id }]
+  return { approval: { status: 'pending', writes: [{ title: `Delete customer ${customer.name}`, details, danger: true }] } }
+}
+
 function insertReply(store: FakeStore, reply: Reply, id = uuidv7()): void {
   if (reply.plan) plans.set(id, reply.plan)
-  store.insert('conversation', { id, role: 'agent', text: reply.text, createdAt: new Date().toISOString(), ...(reply.error === undefined ? {} : { error: reply.error }) })
+  const asks = reply.deletes === undefined ? {} : askToDelete(store, id, reply.deletes)
+  store.insert('conversation', { id, role: 'agent', text: reply.text, createdAt: new Date().toISOString(), ...(reply.error === undefined ? {} : { error: reply.error }), ...asks })
 }
 
 /** One exchange with a plan, inserted once, so the dock shows a conversation on load. */

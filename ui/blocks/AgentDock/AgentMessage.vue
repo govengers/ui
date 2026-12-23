@@ -2,7 +2,7 @@
 // AgentMessage: one row of the AgentDock's thread. The steps the agent took, the text (an
 // agent's as markdown, a user's as typed), its age and, for a plan, what it will do, "Show me" and
 // "Do it". A link into the app goes to the page as a path. A failed run says why under what it
-// wrote. An answer without a word yet renders nothing: the dock's Thinking line stands in for it.
+// wrote; writes that wait for the user stand below. An answer without a word yet renders nothing: the dock's Thinking line stands in for it.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../Button/Button.vue'
@@ -10,7 +10,10 @@ import Icon from '../../Icon/Icon.vue'
 import MarkdownView from '../Markdown/MarkdownView.vue'
 import type { DrivePlan } from '../../agent/types'
 import { formatAge } from '../../format'
+import type { MutationTarget } from '@/api/runtime'
+import AgentApproval from './AgentApproval.vue'
 import AgentSteps from './AgentSteps.vue'
+import type { AgentApproval as Approval } from './approval'
 import { failed, written, type AgentMode, type ChatMessage } from './dock'
 import { planSteps, type AgentStep, type PlanProgress } from './steps'
 
@@ -20,6 +23,9 @@ const props = defineProps<{
   /** How far "Do it" got with this message's plan. */
   progress?: PlanProgress | undefined
   steps?: AgentStep[] | undefined
+  approval?: Approval | undefined
+  /** The call that answers the approval. */
+  decide?: MutationTarget<{ id: string }, { confirm: boolean }, unknown> | undefined
   /** Guide shows only "Show me", Drive only "Do it". */
   mode: AgentMode
   /** The name of the call that runs a failed answer again; shows Retry under the error. */
@@ -43,7 +49,7 @@ function onClick(event: MouseEvent) {
 </script>
 
 <template>
-  <div v-if="written(message) || failed(message) || plan || steps?.length" class="ui-agent-message" :data-variant="message.role" :data-message="message.id">
+  <div v-if="written(message) || failed(message) || plan || approval || steps?.length" class="ui-agent-message" :data-variant="message.role" :data-message="message.id">
     <AgentSteps v-if="steps?.length" :steps="steps" />
     <div v-if="written(message)" class="ui-agent-message__text" data-spoken @click="onClick">
       <MarkdownView v-if="message.role === 'agent'" :source="message.text" />
@@ -56,6 +62,7 @@ function onClick(event: MouseEvent) {
         <template #icon><Icon name="refresh" /></template>{{ t('ui.retry') }}
       </Button>
     </template>
+    <AgentApproval v-if="approval" :id="message.id" :approval="approval" :decide="decide" />
     <AgentSteps v-if="plan && planned.length > 0" :steps="planned" :goal="plan.goal" />
     <p v-else-if="plan" class="ui-agent-message__goal">{{ plan.goal }}</p>
     <div v-if="plan" class="ui-agent-message__plan">

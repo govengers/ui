@@ -15,6 +15,7 @@ import Page from '../../Page/Page.vue'
 import PageHeader from '../../PageHeader/PageHeader.vue'
 import AgentDock from './AgentDock.vue'
 import AgentMessage from './AgentMessage.vue'
+import type { AgentApproval } from './approval'
 import type { AgentMode, ChatMessage } from './dock'
 import type { AgentStep } from './steps'
 
@@ -93,6 +94,14 @@ const ended: AgentStep[] = [steps[0]!, { id: '2', label: 'Asked billing for the 
 const failing = ref<AgentStep[]>(steps)
 const failTimer = setTimeout(() => { failing.value = ended }, 50)
 onBeforeUnmount(() => clearTimeout(failTimer))
+const pending: AgentApproval = {
+  status: 'pending',
+  writes: [
+    { title: 'Set the address of Initech', details: [{ label: 'Street', value: 'Industriestraße 14a' }, { label: 'City', value: '70565 Stuttgart' }, { label: 'Note', value: 'Deliveries only through the yard gate, weekdays from 07:00 to 15:30' }] },
+    { title: 'Delete order SO-10300', details: [{ label: 'Total', value: '1,200.00 EUR' }], danger: true },
+  ],
+}
+const approved: AgentApproval = { status: 'approved', by: 'Ada Lovelace', decidedAt: at, writes: [pending.writes[1]!], error: 'Order SO-10300 is already shipped and cannot be deleted.' }
 const table = 'Two orders are **open**:\n\n| Order | Total |\n|---|---|\n| [SO-10300](/ui/blocks/AgentDock?order=SO-10300) | 1,200 EUR |\n| [SO-10271](/ui/blocks/AgentDock?order=SO-10271) | 310 EUR |\n\nFilter by `status is open` to see them.'
 
 const router = useRouter()
@@ -114,7 +123,7 @@ const customers = computed(() => engine.store.tables.customers
 
 <template>
   <section>
-    <h2>In the shell's dock slot (ask "create a customer Initech", "where is the filter", "dark mode", "who is on hold", "fail once")</h2>
+    <h2>In the shell's dock slot (ask "create a customer Initech", "where is the filter", "dark mode", "who is on hold", "delete customer Summit Energy", "fail once")</h2>
     <p class="stream"><Button :disabled="streamId !== undefined" @click="streamAnswer">Stream a long answer</Button> Scroll the thread up while it streams: it stays put and offers Jump to latest. Stop ends the answer.</p>
     <div class="frame">
       <AppShell title="Acme Console" :nav="nav" :dock-collapsed="running">
@@ -137,7 +146,7 @@ const customers = computed(() => engine.store.tables.customers
           </ul>
         </Page>
         <template v-if="open" #dock>
-          <AgentDock v-model:mode="mode" :conversation="live.conversation" :send="calls.sendMessage" :cancel="cancelAnswer" :retry="retryAnswer" :plan-of="planOf" :steps-of="message => message.steps" @navigate="router.push($event)" @running="running = $event" @close="open = false" />
+          <AgentDock v-model:mode="mode" :conversation="live.conversation" :send="calls.sendMessage" :cancel="cancelAnswer" :retry="retryAnswer" :plan-of="planOf" :steps-of="message => message.steps" :approval-of="message => message.approval" :decide="calls.decideWrites" @navigate="router.push($event)" @running="running = $event" @close="open = false" />
         </template>
       </AppShell>
     </div>
@@ -149,6 +158,9 @@ const customers = computed(() => engine.store.tables.customers
       <div><h3>Working</h3><AgentMessage :message="said('', { streaming: true })" :steps="steps" mode="chat" /></div>
       <div><h3>A step failed</h3><AgentMessage :message="said('Initech has one order; I could not read its open amount.')" :steps="failing" mode="chat" /></div>
       <div><h3>The run failed</h3><AgentMessage :message="said('There are **three** open', { error: 'The model did not answer in time.' })" mode="chat" retry="retryAnswer" /></div>
+      <div><h3>Writes wait for the user</h3><AgentMessage :message="said('I would change two things.')" :approval="pending" :decide="calls.decideWrites" mode="chat" /></div>
+      <div><h3>Approved, and one failed</h3><AgentMessage :message="said('I would delete the order.')" :approval="approved" mode="chat" /></div>
+      <div><h3>Declined</h3><AgentMessage :message="said('I would change two things.')" :approval="{ ...pending, status: 'declined', decidedAt: at }" mode="chat" /></div>
     </div>
   </section>
 </template>

@@ -18,6 +18,7 @@ import Textarea from '../../Textarea/Textarea.vue'
 import type { DrivePlan } from '../../agent/types'
 import AgentMessage from './AgentMessage.vue'
 import { useAnnounce } from './announce'
+import { titles, type AgentApproval } from './approval'
 import { useComposer } from './composer'
 import { thinking, thread, type AgentMode, type ChatMessage } from './dock'
 import { useFollow } from './follow'
@@ -37,6 +38,10 @@ const props = withDefaults(defineProps<{
   planOf?: ((message: Message) => DrivePlan | undefined) | undefined
   /** What the agent did or is doing for an agent message, as sentences for the user (D110). */
   stepsOf?: ((message: Message) => AgentStep[] | undefined) | undefined
+  /** The writes an agent message waits for or waited for (D111). */
+  approvalOf?: ((message: Message) => AgentApproval | undefined) | undefined
+  /** The call that answers an approval, e.g. `calls.decideWrites`, with the message's id; one answer covers all writes of the message. */
+  decide?: MutationTarget<{ id: string }, { confirm: boolean }, unknown> | undefined
   /** Mutating actions drive mode may submit without a pause, from DESIGN.md (D27). */
   unattended?: string[] | undefined
   /** Default ui.agent. */
@@ -52,7 +57,10 @@ const { t } = useI18n()
 const list = useLiveList(props.conversation)
 const connection = useLiveConnection()
 const messages = computed(() => thread(list.items.value))
-const rows = computed(() => messages.value.map(message => ({ message, plan: props.planOf?.(message), steps: props.stepsOf?.(message) })))
+const rows = computed(() => messages.value.map(message => ({ message, plan: props.planOf?.(message), steps: props.stepsOf?.(message), approval: props.approvalOf?.(message) })))
+const approval = computed(() => rows.value.filter(row => row.approval).at(-1)?.approval)
+/** What the newest approval has to say: what it waits for, or why the approved write failed. */
+const request = computed(() => (approval.value?.status === 'pending' ? t('ui.approvalNeeded', { writes: titles(approval.value) }) : approval.value?.error || undefined))
 const newestSteps = computed(() => rows.value.at(-1)?.steps)
 /** What the agent does right now; it stands in for Thinking, so only one status shows. */
 const activity = computed(() => runningStep(newestSteps.value)?.label)
@@ -60,9 +68,9 @@ const heading = computed(() => props.title ?? t('ui.agent'))
 const modes = computed(() => [['chat', t('ui.chat')], ['guide', t('ui.guide')], ['drive', t('ui.drive')]] as const)
 
 // The log follows new text only while the reader is at its bottom; else Jump to latest shows (D98).
-const { log, unseen, onScroll, toBottom, jump } = useFollow(() => messages.value, () => newestSteps.value?.map(step => step.status).join())
+const { log, unseen, onScroll, toBottom, jump } = useFollow(() => messages.value, () => [newestSteps.value?.map(step => step.status), approval.value?.status, approval.value?.error].join())
 
-const said = useAnnounce({ messages: () => messages.value, activity: () => activity.value, settled: () => !list.loading.value && !list.error.value, log: () => log.value })
+const said = useAnnounce({ messages: () => messages.value, activity: () => activity.value, request: () => request.value, settled: () => !list.loading.value && !list.error.value, log: () => log.value })
 
 // Composer: one call at a time; with a cancel call Stop replaces Send while the agent answers (D98).
 const { form, field, draft, pending, stopping, failure, stoppable, submit, retryAnswer, onAction, onKey } = useComposer({
@@ -111,7 +119,7 @@ function planFailed() {
         </Banner>
         <Skeleton v-else-if="list.loading.value" :lines="4" />
         <AgentMessage
-          v-for="({ message, plan, steps }, index) in rows" :key="message.id" :message="message" :plan="plan" :progress="progress?.id === message.id ? progress : undefined" :steps="steps" :mode="mode"
+          v-for="({ message, plan, steps, approval: writes }, index) in rows" :key="message.id" :message="message" :plan="plan" :progress="progress?.id === message.id ? progress : undefined" :steps="steps" :approval="writes" :decide="decide" :mode="mode"
           :retry="index === rows.length - 1 ? retry?.name : undefined" :busy="pending"
           @show-me="showMe" @do-it="failure = ''; doIt(message.id, $event)" @navigate="emit('navigate', $event)" @retry="retryAnswer(message.id)"
         />

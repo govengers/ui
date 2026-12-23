@@ -1,7 +1,7 @@
 ---
 name: AgentDock
 tier: block
-intent: [agent dock, assistant, chat panel, chatbot, in-app agent, ask the assistant, guide mode, drive mode, take over, stop the answer, streaming reply, agent steps, tool calls, what is the agent doing]
+intent: [agent dock, assistant, chat panel, chatbot, in-app agent, ask the assistant, guide mode, drive mode, take over, stop the answer, streaming reply, agent steps, tool calls, what is the agent doing, approve, confirm a write, human in the loop]
 uses: [AgentCursor, Spotlight, Avatar, Banner, Button, Icon, Markdown, Skeleton, Textarea, agent, format]
 livewire: true
 status: ready
@@ -12,7 +12,7 @@ laws: [cognitive-bias, paradox-of-the-active-user]
 
 The in-app agent's panel for the AppShell's `dock` slot (D25, D26): the conversation, a composer,
 and a mode switch (Chat, Guide, Drive). An agent message
-can show the steps it took; one with a plan says what it will do and gets "Show me", which walks
+can show the steps it took and ask the user to approve its writes; one with a plan says what it will do and gets "Show me", which walks
 it with the Spotlight while the user clicks, and "Do it", which runs it with the AgentCursor while
 the user watches. A Take over button stops a running plan. The log follows a streamed answer only
 while the reader is at its bottom (D98), and with a `cancel` call Stop replaces Send while the agent
@@ -25,6 +25,7 @@ answers.
 | this card | always | the contract |
 | `AgentDock.vue`, `AgentMessage.vue`, `dock.ts` | to use it: skim; to change it: read | the behaviour; one row of the thread |
 | `AgentSteps.vue`, `steps.ts`, `plans.ts` | to show steps, or to change how a plan runs | the step list and its type; guide, drive and their progress |
+| `AgentApproval.vue`, `approval.ts` | when the agent asks before it writes | the approval card and its type |
 | `follow.ts`, `composer.ts`, `announce.ts` | to change the log's scrolling, the composer or what a screen reader hears | the follow wiring; Send, Stop, Retry and their focus; the one live region |
 | the cards of `AgentCursor`, `Spotlight`, `Avatar`, `Banner`, `Button`, `Icon`, `Markdown`, `Skeleton`, `Textarea`, `agent`, `format` | when their props show up here | what the composed pieces do |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
@@ -51,6 +52,8 @@ Copy: `Markdown` brings `marked` and `dompurify` (D66); the dock needs only its 
 | `retry` | `MutationTarget<{ id }, undefined, unknown>` | none | runs a failed answer again, e.g. `calls.retryAnswer`, with the message's id; Retry shows on the newest message only, and never without this call |
 | `planOf` | `(message) => DrivePlan \| undefined` | none | the plan attached to an agent message |
 | `stepsOf` | `(message) => AgentStep[] \| undefined` | none | what the agent did or is doing for a message (below) |
+| `approvalOf` | `(message) => AgentApproval \| undefined` | none | the writes a message waits for or waited for (below) |
+| `decide` | `MutationTarget<{ id }, { confirm: boolean }, unknown>` | none | answers an approval, e.g. `calls.decideWrites`, with the message's id; one answer covers all writes of the message. Without it an approval has no buttons |
 | `mode` | `chat \| guide \| drive` | `chat` | `v-model:mode`; sent with every message; Guide shows only "Show me", Drive only "Do it" |
 | `unattended` | `string[]` | none | passed to `AgentCursor` (D27, D52) |
 | `title` | `string` | `ui.agent` | header and accessible name |
@@ -59,11 +62,16 @@ Copy: `Markdown` brings `marked` and `dompurify` (D66); the dock needs only its 
 `ChatMessage` (`dock.ts`): `{ id, role: 'user' | 'agent', text, createdAt, streaming?,
 error? }`; `streaming` is true while the agent still writes that message, `error` says in words for the
 user why the run failed (`''` is none). `Message` is the app's own row type, any type
-with these fields; `planOf` and `stepsOf` get it whole.
+with these fields; `planOf`, `stepsOf` and `approvalOf` get it whole.
 
 `AgentStep` (`steps.ts`): `{ id, label, status: 'waiting' | 'running' | 'done' | 'failed' | 'declined',
 detail? }`. `label` is a sentence the server writes for the user (`Searched customers for "Initech"`),
 `detail` what came of it or why it failed (`3 found`); never a tool name or JSON.
+
+`AgentApproval` (`approval.ts`): `{ writes: { title, details?: { label, value }[], danger? }[], status:
+'pending' | 'approved' | 'declined', by?, decidedAt?, error? }`. `title` is an imperative with its object
+(`Delete order 1042`), `details` the exact values that will be written, `error` why an approved write
+failed.
 
 ## Slots
 
@@ -84,7 +92,8 @@ None.
   <RouterView />
   <template v-if="dockOpen" #dock>
     <AgentDock v-model:mode="mode" :conversation="live.conversation" :send="calls.sendMessage"
-      :cancel="calls.cancelAnswer" :retry="calls.retryAnswer" :plan-of="message => message.plan" :steps-of="message => message.steps" :unattended="design.unattended"
+      :cancel="calls.cancelAnswer" :retry="calls.retryAnswer" :plan-of="message => message.plan" :steps-of="message => message.steps"
+      :approval-of="message => message.approval" :decide="calls.decideWrites" :unattended="design.unattended"
       @navigate="router.push($event)" @running="running = $event" @close="dockOpen = false" />
   </template>
 </AppShell>
@@ -118,6 +127,13 @@ A plan says the same way what "Do it" will do: its goal and its steps that have 
 the cursor runs they turn running and done, and the one a missing target broke turns failed. A step
 without a `say` counts to the spoken one before it.
 
+An approval shows each write with its values, wrapped and never cut, and under them Decline and
+Approve (red when a write is `danger`). The dock changes nothing by itself: an accepted answer stays
+busy until a push moves `status`, a refused one shows its message and leaves the approval pending.
+Afterwards one line says who approved it and when, or that it was declined; the values stay in a
+`<details>` under each title. The card takes no focus when it appears; after a press the focus goes to
+that line. There is no key for either answer, no countdown and no "always allow".
+
 ## Agent
 
 The dock is the client side of the agent: the server runs aikido inside the app's Go server
@@ -125,7 +141,8 @@ The dock is the client side of the agent: the server runs aikido inside the app'
 emits it), `spotlight` (guide plans, `Spotlight`) and `drive` (drive plans, `AgentCursor`), all
 in the `DrivePlan` format of `ui/agent/types.ts` targeting `data-action`, `name` and `data-page`
 (D23, D48). The composer's button carries the call's name as `data-action`: the send call's
-(`sendMessage`) or, while Stop shows, the cancel call's (`cancelAnswer`). The dock's root is
+(`sendMessage`) or, while Stop shows, the cancel call's (`cancelAnswer`). Approve carries the decide
+call's name; Decline is the same call and carries none, so the name points at one control. The dock's root is
 `data-agent-ui`, so pressing its controls never counts as the user taking over.
 
 ## Messages
@@ -133,18 +150,23 @@ in the `DrivePlan` format of `ui/agent/types.ts` targeting `data-action`, `name`
 `ui.agent`, `ui.chat`, `ui.guide`, `ui.drive`, `ui.showMe`, `ui.doIt`, `ui.stop`, `ui.takeOver`,
 `ui.askAgent`, `ui.send`, `ui.thinking`, `ui.jumpToLatest`, `ui.next`, `ui.done`, `ui.close`,
 `ui.retry`, `ui.agentSteps`, `ui.agentStepsFailed`, `ui.waiting`, `ui.running`, `ui.done`, `ui.failed`,
-`ui.declined`, `ui.planFailed` (a drive plan hit a missing target).
+`ui.declined`, `ui.approve`, `ui.decline`, `ui.approved`, `ui.approvedBy`, `ui.approvalNeeded` (said, not
+shown), `ui.planFailed` (a drive plan hit a missing target).
 
 ## Screen readers
 
 The log is `role="log"` with `aria-live="off"`: a streamed answer would else be read push by push. One
 visually hidden polite region under it says `ui.thinking` when the agent starts, each new running step,
-and each finished answer once, as the text the markdown renders to, with the reason of a failed run. The thread that is
+each finished answer once, as the text the markdown renders to, with the reason of a failed run, and each request for
+approval by the titles of its writes. The thread that is
 there when the dock opens, or comes back after a failed read, is not said. Checked in the DOM only,
 not with a screen reader.
 
 ## Gotchas
 
+- What the user approves is what the server stored: send `{ confirm }` only, never the values, and never
+  change the writes of a message once it was pushed; a changed request is a new message
+  (`patterns/adding-the-in-app-agent.md`).
 - A link's path is the full one: under a router base (`createWebHistory('/app/')`) strip the base in
   the `navigate` handler before `router.push`.
 - On tablets and phones the dock covers the page a link opened: close the dock in the `navigate`
@@ -165,8 +187,8 @@ not with a screen reader.
   stops the following at once; scrolling back down to the bottom resumes it. When the log's box
   changes size (the dock, the window, a draft over several lines) a `ResizeObserver` keeps a
   following reader at the bottom and leaves a reader who scrolled up where they are. A message the
-  user sends always scrolls. The log reads only the count, the thinking state and the newest message's
-  text, error and steps, so an edit further up never moves it.
+  user sends always scrolls. The log reads only the count, the thinking state, the newest message's text,
+  error and steps and the newest approval, so an edit further up never moves it.
 - When the answer ends, Stop turns back into Send, which a blank draft disables. Focus on the
   button then, or focus lost after Stop was pressed, moves to the composer's field instead of
   dropping to the page. A press on the button within `switchGuard` (500 ms, `dock.ts`) of the end

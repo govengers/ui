@@ -42,4 +42,20 @@ name to sentence ("Searched customers for {query}") next to the tools; a tool wi
 step rather than its name and arguments. `EventError` sets the message's `error`, `EventEnd` clears
 `streaming` and ends whatever step still runs.
 
+Drive mode pauses on every mutating button; in background mode the same write has no button, so the
+server is where it can wait. Recommended: a tool that writes does not run its call but stores it, and
+the message asks for approval (`approvalOf`, `decide`, D111); the actions `DESIGN.md` lists as unattended
+are the exception and run at once. The project decides this and writes it into `DESIGN.md`. When it
+waits:
+
+- Do not block the tool handler on the person: an aikido run ends after 10 minutes by default. Store
+  the calls with their arguments, push the message with `status: 'pending'` and end the run.
+- Build titles and values from the stored arguments, not from the model's prose, and never change them
+  once pushed; a changed request is a new message.
+- On `{ confirm: true }` check the permission of the user who answers again, then run the stored
+  arguments, never values from the browser, exactly once: move `pending` to `approved` in one
+  conditional update and run only when it changed a row. A second answer gets `conflict`.
+- Push `by` and `decidedAt`, and `error` when the write failed; then start a new run that tells the
+  agent the outcome, if it has more to do.
+
 No tour is hand-written: the plan is derived from `app-map.json` and the page intents (D28).

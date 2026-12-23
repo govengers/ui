@@ -790,3 +790,16 @@ switchable style presets.
   goal and its spoken steps the same way before "Do it", which until now took the pointer without a
   word about what would happen, and the cursor's progress marks them. The announcer (D109) says each
   new running step. No timers and no argument panels. Amends D25, D109.
+
+- **D111 A write the agent waits for is approved in the thread, by its exact values.** `approvalOf` gives
+  the dock the writes of a message (an imperative title, label and value pairs, `danger`), and one
+  `decide` call with the message's id and `{ confirm }` answers all of them. The card shows every value,
+  wrapped and never as JSON; nothing is folded away while it waits. No optimistic change: the push moves
+  the status, and until then the pressed button stays busy. It takes no focus when it appears, has no
+  keyboard shortcut, no countdown and no "always allow"; after a press the focus goes to the line that
+  says the decision. Approve carries the call's name as `data-action`, Decline none, so the name points
+  at one control, and a drive plan can press neither (D108). The server stores the calls, ends the run
+  and runs the stored values once on approval. Whether a project's agent waits for approval is the
+  project's decision; the pattern recommends it, with the unattended list of `DESIGN.md` (D27) as the
+  exception. Before, drive mode paused on every mutating button while the same write asked for in chat
+  had nowhere to ask. Amends D26.
