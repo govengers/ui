@@ -107,3 +107,5 @@ input `aria-expanded`, only while there is an option.
   characters. Under "No results" the palette says `ui.paletteNoResultsHint`.
 - "No results" and a failed search are said through one hidden `role="status"` after the list, always
   in the dialog: a listbox may own only options and groups, and a status inside one can go unheard.
+- The scroll box around the list has `tabindex="-1"`: browsers make a scrolling box a tab stop, and
+  this one has no name.

@@ -271,7 +271,8 @@ function onBackdropClick(event: MouseEvent): void {
       >
       <kbd class="ui-command-palette__kbd">Esc</kbd>
     </div>
-    <div class="ui-command-palette__list">
+    <!-- tabindex: browsers make a scrolling box a tab stop, and this one has no name. -->
+    <div class="ui-command-palette__list" tabindex="-1" @mousedown.prevent>
       <!-- A listbox only while it owns an option; before that the headings alone show the search and its failure. -->
       <div :id="`${uid}-list`" :role="options.length > 0 ? 'listbox' : undefined" :aria-label="options.length > 0 ? t('ui.results') : undefined">
         <div v-for="section in sections" :key="section.key" role="group" class="ui-command-palette__group" :aria-labelledby="`${uid}-${section.key}`">
@@ -289,7 +290,6 @@ function onBackdropClick(event: MouseEvent): void {
             :aria-selected="indexOf(option) === active"
             :data-action="option.action"
             @pointermove="activeId = option.id"
-            @mousedown.prevent
             @click="option.run()"
           >
             <Icon :name="option.icon" size="sm" class="ui-command-palette__option-icon" />

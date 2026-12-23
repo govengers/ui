@@ -217,6 +217,11 @@ describe('CommandPalette', () => {
     expect(root.querySelectorAll('[role="status"]')).toHaveLength(1)
     expect(root.querySelector('[role="status"]')).toBe(status)
     expect(list.contains(status)).toBe(false)
+    // Nameless and scrolling: without this a browser stops at it on Tab.
+    expect(list.parentElement?.getAttribute('tabindex')).toBe('-1')
+    const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+    list.querySelector('[role="presentation"]')!.dispatchEvent(down)
+    expect(down.defaultPrevented).toBe(true) // the focus stays in the input
     expect(status.textContent).toBe('')
   })
 
