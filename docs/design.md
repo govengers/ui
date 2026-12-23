@@ -780,3 +780,13 @@ switchable style presets.
   line, and the next one does not slide in from the old place. It is a border, because forced colours
   drop backgrounds: seen in black under forced colours, and under the tab in a scrolled strip at 390 px
   in both writing directions (Chromium, Firefox). A second press half way turns it round where it is.
+- **D120 Dialog and Sheet leave faster than they come.** In over `--ui-duration`, out over
+  `--ui-duration-fast`, the step the token comment names for exits, through one custom property per
+  piece that every duration of the panel and its backdrop reads. Chromium shows the exit; Firefox 159
+  and WebKit 27.2 close at once, Sheet as well as Dialog. Measured in Chromium: gone 145 to 148 ms
+  after the press, frames around the 120 ms included; reopened while closing it turns round where it
+  is. Sheet keeps its column
+  while it leaves (its parts fell into a row), and `base.css` cuts the transition of `::backdrop`
+  under reduced motion for every piece, so Dialog's own rule is gone: a project that copies one of the
+  two copies that rule along. A caller keeps what the panel shows for `--ui-duration-fast` after the
+  close. Amends D94.
