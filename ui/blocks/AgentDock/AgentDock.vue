@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="Message extends ChatMessage">
 // AgentDock: the agent's panel in the AppShell's dock slot (D25, D26). The thread is a live list
 // read, sending is a call with the mode; an agent message that carries a plan gets "Show me"
 // (guide: Spotlight, the user acts) and "Do it" (drive: AgentCursor acts visibly). Everything the
@@ -23,13 +23,13 @@ import { useFollow } from './follow'
 
 const props = withDefaults(defineProps<{
   /** The thread, e.g. `live.conversation`; read whole without parameters, shown oldest first. */
-  conversation: LiveTarget<never, ListResponse<ChatMessage>>
+  conversation: LiveTarget<never, ListResponse<Message>>
   /** The call that sends a message, e.g. `calls.sendMessage`; body `{ text, mode }`. */
   send: MutationTarget<NoParameters, { text: string; mode: AgentMode }, unknown>
   /** The call that stops the answer being written, e.g. `calls.cancelAnswer`; Stop replaces Send while the agent answers. */
   cancel?: MutationTarget<NoParameters, undefined, unknown> | undefined
   /** The plan attached to an agent message, if any. */
-  planOf?: ((message: ChatMessage) => DrivePlan | undefined) | undefined
+  planOf?: ((message: Message) => DrivePlan | undefined) | undefined
   /** Mutating actions drive mode may submit without a pause, from DESIGN.md (D27). */
   unattended?: string[] | undefined
   /** Default ui.agent. */

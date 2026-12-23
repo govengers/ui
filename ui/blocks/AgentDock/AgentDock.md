@@ -40,7 +40,7 @@ Do not load:
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `conversation` | `LiveTarget<never, ListResponse<ChatMessage>>` | required | the thread, e.g. `live.conversation`; read without parameters, shown oldest first |
+| `conversation` | `LiveTarget<never, ListResponse<Message>>` | required | the thread, e.g. `live.conversation`; read without parameters, shown oldest first |
 | `send` | `MutationTarget<NoParameters, { text, mode }, unknown>` | required | e.g. `calls.sendMessage` |
 | `cancel` | `MutationTarget<NoParameters, undefined, unknown>` | none | stops the answer being written, e.g. `calls.cancelAnswer`; while the agent answers, Stop replaces Send. Without it the composer never shows Stop |
 | `planOf` | `(message) => DrivePlan \| undefined` | none | the plan attached to an agent message |
@@ -50,7 +50,8 @@ Do not load:
 | `avatar` | `string` | none | the agent's picture; a bot icon without one |
 
 `ChatMessage` (`dock.ts`): `{ id, role: 'user' | 'agent', text, createdAt, streaming? }`; `streaming`
-is true while the agent still writes that message.
+is true while the agent still writes that message. `Message` is the app's own row type, any type
+with these fields; `planOf` gets it whole.
 
 ## Slots
 
