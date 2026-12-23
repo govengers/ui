@@ -59,7 +59,7 @@ Find by intent (Ctrl-F a word you would say), open the card, then the code next 
 
 | Name | Intent | Uses | Livewire | Laws | Status | Summary |
 |------|--------|------|----------|------|--------|---------|
-| [AgentDock](ui/blocks/AgentDock/AgentDock.md) | agent dock, assistant, chat panel, chatbot, in-app agent, ask the assistant, guide mode, drive mode, take over, stop the answer, streaming reply | AgentCursor, Spotlight, Avatar, Banner, Button, Icon, Markdown, Skeleton, Textarea, agent, format | yes | cognitive-bias, paradox-of-the-active-user | ready | The in-app agent's panel for the AppShell's `dock` slot (D25, D26): the conversation, a composer, and a mode switch (Chat, Guide, Drive). An agent message with a plan gets "Show me", which walks it with the Spotlight while the user clicks, and "Do it", which runs it with the AgentCursor while the user watches. A Take over button stops a running plan. The log follows a streamed answer only while the reader is at its bottom (D98), and with a `cancel` call Stop replaces Send while the agent answers. |
+| [AgentDock](ui/blocks/AgentDock/AgentDock.md) | agent dock, assistant, chat panel, chatbot, in-app agent, ask the assistant, guide mode, drive mode, take over, stop the answer, streaming reply, agent steps, tool calls, what is the agent doing | AgentCursor, Spotlight, Avatar, Banner, Button, Icon, Markdown, Skeleton, Textarea, agent, format | yes | cognitive-bias, paradox-of-the-active-user | ready | The in-app agent's panel for the AppShell's `dock` slot (D25, D26): the conversation, a composer, and a mode switch (Chat, Guide, Drive). An agent message can show the steps it took; one with a plan says what it will do and gets "Show me", which walks it with the Spotlight while the user clicks, and "Do it", which runs it with the AgentCursor while the user watches. A Take over button stops a running plan. The log follows a streamed answer only while the reader is at its bottom (D98), and with a `cancel` call Stop replaces Send while the agent answers. |
 | [ApiKeyManager](ui/blocks/ApiKeyManager/ApiKeyManager.md) | api keys, api tokens, personal access tokens, create api key, revoke key, machine access, agent access, key scopes, key expiry | Badge, Banner, Button, Checkbox, Dialog, EmptyState, Field, Icon, Input, Select, Table, Toast, format | yes | peak-end-rule, cognitive-load | ready | The signed-in user's API keys over livewire (D60): a live table (name and non-secret prefix, scopes, created, last used, expiry with an expiring or expired badge), "New API key" (name, scopes, expiry) that shows the secret once with a copy button, and revoke behind a danger confirmation. Fits govengers/auth's issued keys (`<prefix>_<id>.<secret>`, scopes as permissions, optional expiry, last use); the app declares the three livewire operations. |
 | [Board](ui/blocks/Board/Board.md) | kanban board, task board, board with columns, drag and drop cards, move card, reorder cards, work in progress limit, status columns, trello board | Badge, Banner, Button, Icon, Menu, Skeleton | yes | jakobs-law, law-of-common-region, fittss-law, doherty-threshold | ready | A kanban board over ONE board-wide livewire list read: columns and their order are computed on the client from a column field and a numeric rank field. Cards move by pointer drag (mouse and pen anywhere on the card, touch on the grip so the board still scrolls), by keyboard on the grip (Space, Enter or a click lifts, arrows move, Space, Enter or a click drops, Escape cancels) and by the card menu ("Move to <column>", up, down). A move calls the page's move mutation with the moved card as the optimistic item. Column headers count their cards against an optional limit; empty, loading, refused, stale and cut states are built in; on phones each column takes most of the screen and swipes sideways. |
 | [ColumnsPicker](ui/blocks/ColumnsPicker/ColumnsPicker.md) | columns, column picker, show columns, hide columns, visible columns, table columns, column chooser, customize table | Popover, Button, Icon, Checkbox | no | choice-overload, cognitive-bias, millers-law, parkinsons-law, working-memory | ready | Which columns a table shows: a ghost icon button opens a list of checkboxes, one per column, and a Reset item. Required columns stay ticked and disabled. With `storageKey` the choice survives a reload in localStorage. |
@@ -127,6 +127,7 @@ Every intent keyword and the pieces that answer it.
 - **agent clicks for me**: [AgentCursor](ui/AgentCursor/AgentCursor.md)
 - **agent cursor**: [AgentCursor](ui/AgentCursor/AgentCursor.md)
 - **agent dock**: [AgentDock](ui/blocks/AgentDock/AgentDock.md)
+- **agent steps**: [AgentDock](ui/blocks/AgentDock/AgentDock.md)
 - **agent surface**: [agent](ui/agent/agent.md)
 - **alert dialog**: [Dialog](ui/Dialog/Dialog.md)
 - **alerts menu**: [NotificationInbox](ui/blocks/NotificationInbox/NotificationInbox.md)
@@ -593,6 +594,7 @@ Every intent keyword and the pieces that answer it.
 - **timeline**: [WorkflowStatus](ui/blocks/WorkflowStatus/WorkflowStatus.md)
 - **toast**: [Toast](ui/Toast/Toast.md)
 - **toggle**: [Switch](ui/Switch/Switch.md)
+- **tool calls**: [AgentDock](ui/blocks/AgentDock/AgentDock.md)
 - **tooltip**: [Tooltip](ui/Tooltip/Tooltip.md)
 - **top bar**: [AppShell](ui/AppShell/AppShell.md)
 - **touched fields**: [LiveForm](ui/blocks/LiveForm/LiveForm.md)
@@ -625,6 +627,7 @@ Every intent keyword and the pieces that answer it.
 - **warn before leaving**: [LiveForm](ui/blocks/LiveForm/LiveForm.md)
 - **websocket**: [Showing live data](patterns/showing-live-data.md)
 - **what changed**: [Changelog](pages/Changelog/Changelog.md)
+- **what is the agent doing**: [AgentDock](ui/blocks/AgentDock/AgentDock.md)
 - **whats new**: [WhatsNew](ui/blocks/WhatsNew/WhatsNew.md)
 - **whats new decision**: [changelog](ui/changelog.md)
 - **whats new page**: [Changelog](pages/Changelog/Changelog.md)

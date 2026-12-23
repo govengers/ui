@@ -1,7 +1,7 @@
 ---
 name: AgentDock
 tier: block
-intent: [agent dock, assistant, chat panel, chatbot, in-app agent, ask the assistant, guide mode, drive mode, take over, stop the answer, streaming reply]
+intent: [agent dock, assistant, chat panel, chatbot, in-app agent, ask the assistant, guide mode, drive mode, take over, stop the answer, streaming reply, agent steps, tool calls, what is the agent doing]
 uses: [AgentCursor, Spotlight, Avatar, Banner, Button, Icon, Markdown, Skeleton, Textarea, agent, format]
 livewire: true
 status: ready
@@ -11,7 +11,8 @@ laws: [cognitive-bias, paradox-of-the-active-user]
 # AgentDock
 
 The in-app agent's panel for the AppShell's `dock` slot (D25, D26): the conversation, a composer,
-and a mode switch (Chat, Guide, Drive). An agent message with a plan gets "Show me", which walks
+and a mode switch (Chat, Guide, Drive). An agent message
+can show the steps it took; one with a plan says what it will do and gets "Show me", which walks
 it with the Spotlight while the user clicks, and "Do it", which runs it with the AgentCursor while
 the user watches. A Take over button stops a running plan. The log follows a streamed answer only
 while the reader is at its bottom (D98), and with a `cancel` call Stop replaces Send while the agent
@@ -23,6 +24,7 @@ answers.
 |------|------|-----|
 | this card | always | the contract |
 | `AgentDock.vue`, `AgentMessage.vue`, `dock.ts` | to use it: skim; to change it: read | the behaviour; one row of the thread |
+| `AgentSteps.vue`, `steps.ts`, `plans.ts` | to show steps, or to change how a plan runs | the step list and its type; guide, drive and their progress |
 | `follow.ts`, `composer.ts`, `announce.ts` | to change the log's scrolling, the composer or what a screen reader hears | the follow wiring; Send, Stop, Retry and their focus; the one live region |
 | the cards of `AgentCursor`, `Spotlight`, `Avatar`, `Banner`, `Button`, `Icon`, `Markdown`, `Skeleton`, `Textarea`, `agent`, `format` | when their props show up here | what the composed pieces do |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
@@ -48,6 +50,7 @@ Copy: `Markdown` brings `marked` and `dompurify` (D66); the dock needs only its 
 | `cancel` | `MutationTarget<NoParameters, undefined, unknown>` | none | stops the answer being written, e.g. `calls.cancelAnswer`; while the agent answers, Stop replaces Send. Without it the composer never shows Stop |
 | `retry` | `MutationTarget<{ id }, undefined, unknown>` | none | runs a failed answer again, e.g. `calls.retryAnswer`, with the message's id; Retry shows on the newest message only, and never without this call |
 | `planOf` | `(message) => DrivePlan \| undefined` | none | the plan attached to an agent message |
+| `stepsOf` | `(message) => AgentStep[] \| undefined` | none | what the agent did or is doing for a message (below) |
 | `mode` | `chat \| guide \| drive` | `chat` | `v-model:mode`; sent with every message; Guide shows only "Show me", Drive only "Do it" |
 | `unattended` | `string[]` | none | passed to `AgentCursor` (D27, D52) |
 | `title` | `string` | `ui.agent` | header and accessible name |
@@ -56,7 +59,11 @@ Copy: `Markdown` brings `marked` and `dompurify` (D66); the dock needs only its 
 `ChatMessage` (`dock.ts`): `{ id, role: 'user' | 'agent', text, createdAt, streaming?,
 error? }`; `streaming` is true while the agent still writes that message, `error` says in words for the
 user why the run failed (`''` is none). `Message` is the app's own row type, any type
-with these fields; `planOf` gets it whole.
+with these fields; `planOf` and `stepsOf` get it whole.
+
+`AgentStep` (`steps.ts`): `{ id, label, status: 'waiting' | 'running' | 'done' | 'failed' | 'declined',
+detail? }`. `label` is a sentence the server writes for the user (`Searched customers for "Initech"`),
+`detail` what came of it or why it failed (`3 found`); never a tool name or JSON.
 
 ## Slots
 
@@ -77,7 +84,7 @@ None.
   <RouterView />
   <template v-if="dockOpen" #dock>
     <AgentDock v-model:mode="mode" :conversation="live.conversation" :send="calls.sendMessage"
-      :cancel="calls.cancelAnswer" :retry="calls.retryAnswer" :plan-of="message => message.plan" :unattended="design.unattended"
+      :cancel="calls.cancelAnswer" :retry="calls.retryAnswer" :plan-of="message => message.plan" :steps-of="message => message.steps" :unattended="design.unattended"
       @navigate="router.push($event)" @running="running = $event" @close="dockOpen = false" />
   </template>
 </AppShell>
@@ -101,6 +108,16 @@ origin, D66, D70); a user's text shows as typed. A plain press on a same-origin 
 `navigate` with path, query and hash. The browser keeps a press with a modifier key or another
 button, links to another origin (they open a new tab), `download` links and paths under `/api/`.
 
+Steps stand in one `<details>` above the text, closed: its line names the running step, which stands
+in for "Thinking", and afterwards says how many steps there were and how many failed. It opens by
+itself when a step turns failed while the dock shows it, unless the user pressed it before. The
+accessor may build the list from whatever the row has; every push is a new list, matched by `id`. When
+a run ends or is cancelled the server ends its running step too, else the line keeps spinning.
+
+A plan says the same way what "Do it" will do: its goal and its steps that have a `say`, waiting; while
+the cursor runs they turn running and done, and the one a missing target broke turns failed. A step
+without a `say` counts to the spoken one before it.
+
 ## Agent
 
 The dock is the client side of the agent: the server runs aikido inside the app's Go server
@@ -115,13 +132,14 @@ in the `DrivePlan` format of `ui/agent/types.ts` targeting `data-action`, `name`
 
 `ui.agent`, `ui.chat`, `ui.guide`, `ui.drive`, `ui.showMe`, `ui.doIt`, `ui.stop`, `ui.takeOver`,
 `ui.askAgent`, `ui.send`, `ui.thinking`, `ui.jumpToLatest`, `ui.next`, `ui.done`, `ui.close`,
-`ui.retry`, `ui.planFailed` (a drive plan hit a missing target).
+`ui.retry`, `ui.agentSteps`, `ui.agentStepsFailed`, `ui.waiting`, `ui.running`, `ui.done`, `ui.failed`,
+`ui.declined`, `ui.planFailed` (a drive plan hit a missing target).
 
 ## Screen readers
 
 The log is `role="log"` with `aria-live="off"`: a streamed answer would else be read push by push. One
-visually hidden polite region under it says `ui.thinking` when the agent starts and each finished
-answer once, as the text the markdown renders to, with the reason of a failed run. The thread that is
+visually hidden polite region under it says `ui.thinking` when the agent starts, each new running step,
+and each finished answer once, as the text the markdown renders to, with the reason of a failed run. The thread that is
 there when the dock opens, or comes back after a failed read, is not said. Checked in the DOM only,
 not with a screen reader.
 
@@ -148,7 +166,7 @@ not with a screen reader.
   changes size (the dock, the window, a draft over several lines) a `ResizeObserver` keeps a
   following reader at the bottom and leaves a reader who scrolled up where they are. A message the
   user sends always scrolls. The log reads only the count, the thinking state and the newest message's
-  text and error, so an edit further up never moves it.
+  text, error and steps, so an edit further up never moves it.
 - When the answer ends, Stop turns back into Send, which a blank draft disables. Focus on the
   button then, or focus lost after Stop was pressed, moves to the composer's field instead of
   dropping to the page. A press on the button within `switchGuard` (500 ms, `dock.ts`) of the end

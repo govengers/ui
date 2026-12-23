@@ -780,3 +780,13 @@ switchable style presets.
   region says Thinking and then the finished answer as rendered text, once; the history is never
   said. Before, the log was a live region whose text grew with every push. Whether VoiceOver and NVDA
   read it as meant is not verified. Amends D25, D98.
+
+- **D110 The agent's work and a plan's steps read as one list of sentences.** `stepsOf` gives the dock
+  the steps of a message, each a sentence with a status (waiting, running, done, failed, declined) and
+  a short detail; the server writes them, never tool names or arguments. It is an accessor like
+  `planOf`, not a field of `ChatMessage`: an app's message type may have its own `steps`. They stand
+  in a closed `<details>` above the answer whose line names the running step, in place of Thinking, so
+  one status shows; it opens by itself when a step fails, unless the user pressed it. A plan shows its
+  goal and its spoken steps the same way before "Do it", which until now took the pointer without a
+  word about what would happen, and the cursor's progress marks them. The announcer (D109) says each
+  new running step. No timers and no argument panels. Amends D25, D109.

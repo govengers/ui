@@ -3,6 +3,7 @@
 // generated filters use (name, type, enum, filter, sort, search). engine.ts serves these rows;
 // api.ts re-exports the row types for the demos.
 
+import type { AgentStep } from '../../../ui/blocks/AgentDock/steps'
 import type { DistinctValue } from '../api/runtime'
 import type { FieldMeta } from './query'
 
@@ -101,6 +102,8 @@ export interface Message {
   streaming?: boolean
   /** Why the run failed, in words for the user. */
   error?: string
+  /** What the agent did or is doing for this answer, in words for the user (D110). */
+  steps?: AgentStep[]
 }
 
 /** A card of the demo board: its column is the status, its order the position (Board). */

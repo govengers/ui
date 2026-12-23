@@ -35,4 +35,11 @@ The answer is markdown. Tell the model in its system prompt to cite a record as 
 its page (`[Order 1042](/orders/1042)`, the paths of `app-map.json`): the dock turns a press on it
 into its `navigate` event. Tell it to skip headings; a chat answer needs none.
 
+Show what the agent does as steps on the message (`stepsOf`, D110), written by the server as sentences:
+aikido's `EventToolCall` adds a running step, `EventToolResult` ends the one with the same call id as
+done or failed with a short detail, and a `todo_write` result replaces the list. Keep a table from tool
+name to sentence ("Searched customers for {query}") next to the tools; a tool without an entry shows no
+step rather than its name and arguments. `EventError` sets the message's `error`, `EventEnd` clears
+`streaming` and ends whatever step still runs.
+
 No tour is hand-written: the plan is derived from `app-map.json` and the page intents (D28).

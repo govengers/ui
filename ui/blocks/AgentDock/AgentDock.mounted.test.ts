@@ -2,8 +2,8 @@
 // answers, Enter sends nothing until the answer ended, and the log follows new text only from its
 // bottom. jsdom does not scroll and has no ResizeObserver: the scroll tests give the log its
 // metrics by hand and report size changes through the harness's stand-in.
-import { afterEach, expect, spyOn, test } from 'bun:test'
-import type { Component } from 'vue'
+import { afterEach, expect, jest, spyOn, test } from 'bun:test'
+import { nextTick, type Component } from 'vue'
 import { ApiError, mutation, type LiveConnection, type NoParameters } from '../../../demo/src/api/runtime'
 import { calls, live, type Message } from '../../../demo/src/fake/api'
 import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
@@ -492,4 +492,75 @@ test('the live region says Thinking and the finished answer once, never the push
   await settle()
   expect(heard).toHaveLength(2)
   observer.disconnect()
+})
+
+test('the steps of a working agent stand in for Thinking, are said one by one and open when one fails', async () => {
+  const mounted = mount(AgentDock as Component, () => ({ conversation: live.conversation, send: calls.sendMessage, stepsOf: (message: Message) => message.steps }))
+  view = mounted
+  await settle()
+  const region = mounted.root.querySelector('[aria-live="polite"]')
+  const details = () => mounted.root.querySelector<HTMLDetailsElement>('.ui-agent-steps')
+  const summary = () => details()?.querySelector('summary')
+  const push = async (patch: Partial<Message>) => {
+    mounted.engine.store.update('conversation', 'msg-3', patch)
+    await settle()
+  }
+  mounted.engine.store.insert('conversation', { id: 'msg-3', role: 'agent', text: '', createdAt: new Date().toISOString(), streaming: true, steps: [{ id: '1', label: 'Searching customers', status: 'running' }] })
+  await settle()
+  expect(summary()?.textContent).toBe('Searching customers')
+  expect(region?.textContent).toBe('Searching customers')
+  expect(mounted.root.querySelector('.ui-agent-dock__thinking')).toBeNull()
+  expect(details()?.querySelector('[aria-current="step"]')?.textContent).toContain('Running: Searching customers')
+  expect(details()?.open).toBe(false)
+
+  await push({ steps: [{ id: '1', label: 'Searched customers', status: 'done', detail: '3 found' }] }) // between two steps
+  expect(summary()?.textContent).toBe('1 step')
+  expect(mounted.root.querySelector('.ui-agent-dock__thinking')).not.toBeNull()
+
+  await push({ steps: [{ id: '1', label: 'Searched customers', status: 'done', detail: '3 found' }, { id: '2', label: 'Asked billing', status: 'failed', detail: 'No answer' }], text: 'Three.', streaming: false })
+  expect(summary()?.textContent).toBe('2 steps, 1 failed')
+  expect(details()?.open).toBe(true)
+  expect(region?.textContent).toBe('Three.')
+})
+
+test('steps the user closed stay closed when one fails', async () => {
+  const mounted = mount(AgentDock as Component, () => ({ conversation: live.conversation, send: calls.sendMessage, stepsOf: (message: Message) => message.steps }))
+  view = mounted
+  await settle()
+  mounted.engine.store.insert('conversation', { id: 'msg-3', role: 'agent', text: '', createdAt: new Date().toISOString(), streaming: true, steps: [{ id: '1', label: 'Searching', status: 'running' }] })
+  await settle()
+  const details = mounted.root.querySelector<HTMLDetailsElement>('.ui-agent-steps')
+  details?.querySelector('summary')?.click()
+  await settle()
+  expect(details?.open).toBe(true)
+  details?.querySelector('summary')?.click()
+  await settle()
+  mounted.engine.store.update('conversation', 'msg-3', { steps: [{ id: '1', label: 'Searching', status: 'failed' }] })
+  await settle()
+  expect(details?.querySelector('summary')?.textContent).toContain('1 failed')
+  expect(details?.open).toBe(false)
+})
+
+test('a plan says what Do it will do, and where it failed', async () => {
+  const plan = { goal: 'Create Globex', steps: [{ kind: 'spotlight', target: { selector: 'textarea' }, say: 'Opening the form' }, { kind: 'click', target: { selector: 'textarea' }, say: 'Creating it' }] }
+  const mounted = mount(AgentDock as Component, () => ({ conversation: live.conversation, send: calls.sendMessage, planOf: (message: Message) => (message.id === 'msg-2' ? plan : undefined) }))
+  view = mounted
+  await settle()
+  const states = () => [...mounted.root.querySelectorAll<HTMLElement>('.ui-agent-steps__step')].map(step => step.dataset['state'])
+  expect(mounted.root.querySelector('.ui-agent-steps summary')?.textContent).toBe('Create Globex, 2 steps')
+  expect(states()).toEqual(['waiting', 'waiting'])
+  const cursor = mounted.root.querySelector<HTMLButtonElement>('.ui-agent-message__plan button:last-child')
+  jest.useFakeTimers()
+  cursor?.click()
+  await nextTick()
+  expect(states()).toEqual(['running', 'waiting'])
+  for (let waited = 0; waited < 5000; waited += 100) {
+    jest.advanceTimersByTime(100)
+    for (let round = 0; round < 5; round++) await Promise.resolve()
+  }
+  jest.useRealTimers()
+  await settle()
+  expect(states()).toEqual(['done', 'failed']) // the click aims at the dock's own field (D108)
+  expect(mounted.root.querySelector('.ui-agent-steps summary')?.textContent).toBe('Create Globex, 2 steps, 1 failed')
+  expect(mounted.root.querySelector('[role="alert"]')?.textContent).toBe('The assistant could not find the next step on this page.')
 })

@@ -3,7 +3,8 @@
 import { nextTick, ref, watch } from 'vue'
 import { following, thinking, type ChatMessage } from './dock'
 
-export function useFollow(messages: () => readonly ChatMessage[]) {
+/** `steps` stands for the newest message's steps: another string, more to see (a new step, one that ended). */
+export function useFollow(messages: () => readonly ChatMessage[], steps: () => string | undefined) {
   const log = ref<HTMLElement | null>(null)
   /** New text arrived below a reader who scrolled up: show "Jump to latest". */
   const unseen = ref(false)
@@ -35,7 +36,7 @@ export function useFollow(messages: () => readonly ChatMessage[]) {
   }
 
   // Sources, not one array getter: a push that changes none of them does not count as new text.
-  watch([() => messages().length, () => thinking(messages()), () => messages().at(-1)?.text, () => messages().at(-1)?.error], async () => {
+  watch([() => messages().length, () => thinking(messages()), () => messages().at(-1)?.text, () => messages().at(-1)?.error, steps], async () => {
     await nextTick()
     if (pinned) toBottom()
     else unseen.value = true

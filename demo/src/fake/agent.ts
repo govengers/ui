@@ -6,6 +6,7 @@
 // theme select, because the dock lives on that route: navigating elsewhere would unmount it.
 
 import type { DrivePlan } from '../../../ui/agent/types'
+import type { AgentStep } from '../../../ui/blocks/AgentDock/steps'
 import { uuidv7 } from '../api/runtime'
 import type { Message } from './data'
 import type { FakeStore } from './engine'
@@ -24,6 +25,8 @@ export const demoPath = '/ui/blocks/AgentDock'
 export interface Reply {
   text: string
   plan?: DrivePlan
+  /** What the agent does before it answers, one after the other. */
+  steps?: { label: string; detail?: string; status?: 'done' | 'failed' }[]
   /** The run fails after `text` with this reason. */
   error?: string
 }
@@ -69,8 +72,23 @@ export function replyTo(text: string): Reply {
       },
     }
   }
+  if (/\bon hold\b/i.test(text)) {
+    return {
+      text: '**Contoso Logistics** is on hold; the billing service did not answer, so the open amount is missing. [Open the customers on hold](/ui/blocks/AgentDock?status=on-hold).',
+      steps: [
+        { label: 'Searched customers for "on hold"', detail: '1 found' },
+        { label: 'Asked billing for the open amount', detail: 'No answer after 10 s', status: 'failed' },
+        { label: 'Read the last three orders', detail: 'SO-10300, SO-10271, SO-10264' },
+      ],
+    }
+  }
   if (/\bfail/i.test(text)) return { text: 'There are **three** open orders', error: 'The model did not answer in time.' }
   return { text: 'I can\n\n- create a customer: "create a customer Globex"\n- show you **where the filter is**: "where is the filter"\n- switch the theme: "dark mode"' }
+}
+
+/** The steps as they stand after `ended` of them; the next one runs. */
+function stepsAfter(steps: NonNullable<Reply['steps']>, ended: number): AgentStep[] {
+  return steps.slice(0, ended + 1).map((step, index) => (index < ended ? { id: String(index), label: step.label, status: step.status ?? 'done', detail: step.detail } : { id: String(index), label: step.label, status: 'running' }))
 }
 
 function insertReply(store: FakeStore, reply: Reply, id = uuidv7()): void {
@@ -86,8 +104,25 @@ export function seedExchange(store: FakeStore): void {
   insertReply(store, replyTo(text), 'demo-agent-1')
 }
 
-/** Answers every user message that arrives after the start; returns the stop function. */
-export function startFakeAgent(store: FakeStore, options: { delay?: number; interval?: number } = {}): () => void {
+/** Answers every user message that arrives after the start; returns the stop function, which says whether it ended a run it had begun. */
+export function startFakeAgent(store: FakeStore, options: { delay?: number; interval?: number } = {}): () => boolean {
+  const working = new Map<string, AgentStep[]>()
+  const later = (run: () => void): void => {
+    const timer = setTimeout(() => {
+      timers.delete(timer)
+      run()
+    }, options.delay ?? 600)
+    timers.add(timer)
+  }
+  /** A run with steps: one message that streams, a step at a time, then the text. */
+  function work(reply: Reply, steps: NonNullable<Reply['steps']>, id = uuidv7(), ended = 0): void {
+    const now = stepsAfter(steps, ended)
+    if (ended === 0) store.insert('conversation', { id, role: 'agent', text: '', createdAt: new Date().toISOString(), streaming: true, steps: now })
+    else store.update('conversation', id, ended < steps.length ? { steps: now } : { steps: now, text: reply.text, streaming: false })
+    if (ended < steps.length) working.set(id, now)
+    else working.delete(id)
+    if (ended < steps.length) later(() => work(reply, steps, id, ended + 1))
+  }
   const seen = new Set(store.tables.conversation.map(message => message.id))
   const timers = new Set<ReturnType<typeof setTimeout>>()
   // ponytail: polls the table; the store has no subscribe, add one if a second watcher appears.
@@ -96,15 +131,15 @@ export function startFakeAgent(store: FakeStore, options: { delay?: number; inte
     for (const message of fresh) {
       seen.add(message.id)
       if (message.role !== 'user') continue
-      const timer = setTimeout(() => {
-        timers.delete(timer)
-        insertReply(store, replyTo(message.text))
-      }, options.delay ?? 600)
-      timers.add(timer)
+      const reply = replyTo(message.text)
+      later(() => (reply.steps ? work(reply, reply.steps) : insertReply(store, reply)))
     }
   }, options.interval ?? 300)
   return () => {
     clearInterval(poll)
     for (const timer of timers) clearTimeout(timer)
+    // As a server does when a run is cancelled: no step and no message stays open.
+    for (const [id, steps] of working) store.update('conversation', id, { text: 'Stopped.', streaming: false, steps: steps.map(step => (step.status === 'running' ? { ...step, status: 'declined' } : step)) })
+    return working.size > 0
   }
 }

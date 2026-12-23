@@ -3,7 +3,7 @@
 // read, sending is a call with the mode; an agent message that carries a plan gets "Show me"
 // (guide: Spotlight, the user acts) and "Do it" (drive: AgentCursor acts visibly). Everything the
 // dock renders carries data-agent-ui, so the cursor's "user input stops the plan" skips it.
-import { computed, ref, shallowRef, watch } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ListResponse, LiveTarget, MutationTarget, NoParameters } from '@/api/runtime'
 import { useLiveConnection, useLiveList } from '@/api/vue'
@@ -19,8 +19,10 @@ import type { DrivePlan } from '../../agent/types'
 import AgentMessage from './AgentMessage.vue'
 import { useAnnounce } from './announce'
 import { useComposer } from './composer'
-import { guideStops, thinking, thread, type AgentMode, type ChatMessage, type GuideStop } from './dock'
+import { thinking, thread, type AgentMode, type ChatMessage } from './dock'
 import { useFollow } from './follow'
+import { usePlans } from './plans'
+import { runningStep, type AgentStep } from './steps'
 
 const props = withDefaults(defineProps<{
   /** The thread, e.g. `live.conversation`; read whole without parameters, shown oldest first. */
@@ -33,6 +35,8 @@ const props = withDefaults(defineProps<{
   retry?: MutationTarget<{ id: string }, undefined, unknown> | undefined
   /** The plan attached to an agent message, if any. */
   planOf?: ((message: Message) => DrivePlan | undefined) | undefined
+  /** What the agent did or is doing for an agent message, as sentences for the user (D110). */
+  stepsOf?: ((message: Message) => AgentStep[] | undefined) | undefined
   /** Mutating actions drive mode may submit without a pause, from DESIGN.md (D27). */
   unattended?: string[] | undefined
   /** Default ui.agent. */
@@ -48,14 +52,17 @@ const { t } = useI18n()
 const list = useLiveList(props.conversation)
 const connection = useLiveConnection()
 const messages = computed(() => thread(list.items.value))
-const plans = computed(() => new Map(messages.value.map(message => [message.id, props.planOf?.(message)])))
+const rows = computed(() => messages.value.map(message => ({ message, plan: props.planOf?.(message), steps: props.stepsOf?.(message) })))
+const newestSteps = computed(() => rows.value.at(-1)?.steps)
+/** What the agent does right now; it stands in for Thinking, so only one status shows. */
+const activity = computed(() => runningStep(newestSteps.value)?.label)
 const heading = computed(() => props.title ?? t('ui.agent'))
 const modes = computed(() => [['chat', t('ui.chat')], ['guide', t('ui.guide')], ['drive', t('ui.drive')]] as const)
 
 // The log follows new text only while the reader is at its bottom; else Jump to latest shows (D98).
-const { log, unseen, onScroll, toBottom, jump } = useFollow(() => messages.value)
+const { log, unseen, onScroll, toBottom, jump } = useFollow(() => messages.value, () => newestSteps.value?.map(step => step.status).join())
 
-const said = useAnnounce({ messages: () => messages.value, settled: () => !list.loading.value && !list.error.value, log: () => log.value })
+const said = useAnnounce({ messages: () => messages.value, activity: () => activity.value, settled: () => !list.loading.value && !list.error.value, log: () => log.value })
 
 // Composer: one call at a time; with a cancel call Stop replaces Send while the agent answers (D98).
 const { form, field, draft, pending, stopping, failure, stoppable, submit, retryAnswer, onAction, onKey } = useComposer({
@@ -69,54 +76,17 @@ const { form, field, draft, pending, stopping, failure, stoppable, submit, retry
   retried: jump,
 })
 
-// Guide: the user walks the plan's stops with Next and Back; the dock navigates between pages.
-const guide = shallowRef<{ stops: GuideStop[]; index: number } | null>(null)
-const stop = computed(() => guide.value?.stops[guide.value.index])
-let guidePath: string | undefined
+// Guide and drive, one plan at a time. The shell collapses the dock while one runs (AppShell
+// dockCollapsed), so the plan reaches the page.
+const { guide, stop, showMe, move, driving, cursor, progress, doIt, step, ended, takeOver } = usePlans({
+  navigate: path => emit('navigate', path),
+  running: running => emit('running', running),
+})
 
-function showMe(plan: DrivePlan) {
-  driving.value = null
-  guidePath = undefined
-  guide.value = { stops: guideStops(plan), index: 0 }
-  visit()
+function planFailed() {
+  ended('failed')
+  failure.value = t('ui.planFailed')
 }
-
-function move(by: number) {
-  if (!guide.value) return
-  const index = guide.value.index + by
-  guide.value = index < guide.value.stops.length ? { ...guide.value, index: Math.max(0, index) } : null
-  visit()
-}
-
-function visit() {
-  const path = stop.value?.path
-  if (path === undefined || path === guidePath) return
-  guidePath = path
-  emit('navigate', path)
-}
-
-// Drive: AgentCursor runs the plan; any end clears it.
-const driving = shallowRef<DrivePlan | null>(null)
-const cursor = ref<InstanceType<typeof AgentCursor> | null>(null)
-
-function doIt(plan: DrivePlan) {
-  guide.value = null
-  failure.value = ''
-  driving.value = plan
-}
-
-function ended(message?: string) {
-  driving.value = null
-  if (message !== undefined) failure.value = t('ui.planFailed')
-}
-
-function takeOver() {
-  if (driving.value) cursor.value?.stop()
-  guide.value = null
-}
-
-// The shell collapses the dock while a plan runs (AppShell dockCollapsed), so the plan reaches the page.
-watch(() => guide.value !== null || driving.value !== null, running => emit('running', running))
 </script>
 
 <template>
@@ -141,10 +111,11 @@ watch(() => guide.value !== null || driving.value !== null, running => emit('run
         </Banner>
         <Skeleton v-else-if="list.loading.value" :lines="4" />
         <AgentMessage
-          v-for="(message, index) in messages" :key="message.id" :message="message" :plan="plans.get(message.id)" :mode="mode" :retry="index === messages.length - 1 ? retry?.name : undefined" :busy="pending"
-          @show-me="showMe" @do-it="doIt" @navigate="emit('navigate', $event)" @retry="retryAnswer(message.id)"
+          v-for="({ message, plan, steps }, index) in rows" :key="message.id" :message="message" :plan="plan" :progress="progress?.id === message.id ? progress : undefined" :steps="steps" :mode="mode"
+          :retry="index === rows.length - 1 ? retry?.name : undefined" :busy="pending"
+          @show-me="showMe" @do-it="failure = ''; doIt(message.id, $event)" @navigate="emit('navigate', $event)" @retry="retryAnswer(message.id)"
         />
-        <p v-if="thinking(messages)" class="ui-agent-dock__thinking">
+        <p v-if="thinking(messages) && !activity" class="ui-agent-dock__thinking">
           <span class="ui-agent-dock__dots" aria-hidden="true"><span /><span /><span /></span>{{ t('ui.thinking') }}
         </p>
       </div>
@@ -177,7 +148,7 @@ watch(() => guide.value !== null || driving.value !== null, running => emit('run
       @back="move(-1)"
       @close="guide = null"
     />
-    <AgentCursor ref="cursor" :plan="driving" :unattended="unattended" @navigate="emit('navigate', $event)" @done="ended()" @stopped="ended()" @error="ended" />
+    <AgentCursor ref="cursor" :plan="driving" :unattended="unattended" @navigate="emit('navigate', $event)" @step="step" @done="ended('done')" @stopped="ended('stopped')" @error="planFailed" />
   </section>
 </template>
 
