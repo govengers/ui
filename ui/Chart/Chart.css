@@ -1,4 +1,5 @@
-.ui-chart { container-type: inline-size; min-width: 0; font-size: var(--ui-text-xs); color: var(--ui-muted); }
+/* A long name breaks where it must: in the legend it would leave the card, in the tip the plot. */
+.ui-chart { container-type: inline-size; min-width: 0; font-size: var(--ui-text-xs); color: var(--ui-muted); overflow-wrap: anywhere; }
 
 .ui-chart__legend { display: flex; flex-wrap: wrap; gap: var(--ui-space-1) var(--ui-space-4); margin: 0 0 var(--ui-space-3); padding: 0; list-style: none; color: var(--ui-ink-2); }
 .ui-chart__name { display: inline-flex; align-items: center; gap: var(--ui-space-2); }
@@ -17,7 +18,8 @@
 .ui-chart__plot { position: relative; touch-action: pan-y; cursor: crosshair; }
 .ui-chart__grid { position: absolute; inset-inline: 0; border-top: var(--ui-border-width) solid var(--ui-chart-grid); }
 .ui-chart__cursor { position: absolute; inset-block: 0; border-left: var(--ui-border-width) solid var(--ui-border-strong); }
-.ui-chart[data-type="bar"] .ui-chart__cursor { border: 0; background: var(--ui-surface-2); transform: translateX(-50%); }
+/* A frame, not a ground: success and warning bars reach 3:1 on --ui-surface only (D115). */
+.ui-chart[data-type="bar"] .ui-chart__cursor { border-inline: var(--ui-border-width) solid var(--ui-border-strong); transform: translateX(-50%); }
 
 .ui-chart__lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .ui-chart__lines polyline { fill: none; stroke: currentColor; stroke-width: 2px; stroke-linejoin: round; stroke-linecap: round; }
@@ -27,8 +29,8 @@
 
 .ui-chart__columns { position: absolute; inset: 0; display: flex; }
 .ui-chart__column { flex: 1 1 0; display: flex; flex-direction: column-reverse; align-items: center; min-width: 0; }
-/* The least height keeps a small count visible above the 2px gap. */
-.ui-chart__bar { flex: none; width: 70%; max-width: var(--ui-space-6); min-height: 0.25rem; border-top: 2px solid transparent; background: currentColor; background-clip: padding-box; }
+/* The least height keeps a small count visible above the 2px gap; the large parts give it up, so a stack never leaves the plot. */
+.ui-chart__bar { flex: 0 1 auto; width: 70%; max-width: var(--ui-space-6); min-height: 0.25rem; border-top: 2px solid transparent; background: currentColor; background-clip: padding-box; }
 .ui-chart__bar:last-child { border-top: 0; border-radius: var(--ui-radius-sm) var(--ui-radius-sm) 0 0; }
 
 /* A refresh dims the marks, never the text (D116). */
@@ -74,5 +76,4 @@
 
 @media (forced-colors: active) {
   .ui-chart__grid { border-color: GrayText; }
-  .ui-chart[data-type="bar"] .ui-chart__cursor { background: none; border-inline: var(--ui-border-width) solid CanvasText; }
 }

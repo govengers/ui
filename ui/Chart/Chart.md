@@ -93,8 +93,9 @@ The plot is `role="slider"` named `label`; `aria-valuetext` reads "<category>: <
 - A missing value is a gap, not 0: send `null` for a day without data, `0` for a day without orders.
 - Only some categories get an axis label (at most 8, 4 under 30rem). Unordered names belong in a
   Table, where each can be read.
-- The reading keeps its category by `key` when a push adds or drops days. A `key` that is an index
-  moves it.
+- The reading keeps its category by `key` when a push adds or drops days; when the category itself is
+  dropped, the reading stays at that end. A `key` that is an index moves it.
+- Categories run from left to right on a right-to-left page too.
 - Escape ends the reading first and only then closes a dialog around the chart. A click or a tap
   holds the reading until blur or Escape.
 - Screen readers on touch have no arrow keys and may not move a custom slider: the table is their path.

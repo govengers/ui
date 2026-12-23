@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'bun:test'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { labelled, segmentsOf, stepOf, ticks } from './chart'
 
 describe('ticks', () => {
@@ -49,4 +51,14 @@ test('stepOf moves by one, by a page and to the ends, and stops there', () => {
   expect(stepOf('ArrowRight', 29, 30)).toBe(29)
   expect(stepOf('PageDown', 1, 30)).toBe(0)
   expect(stepOf('Tab', 10, 30)).toBeUndefined()
+})
+
+// jsdom lays nothing out, so what a browser probe found is held here by its declarations.
+test('the stylesheet: no ground under a read bar, stacks that shrink into the plot, long names that break', () => {
+  const css = readFileSync(join(import.meta.dir, 'Chart.css'), 'utf8')
+  const rule = (selector: string) => css.split('\n').find(line => line.startsWith(`${selector} {`)) ?? ''
+  expect(rule('.ui-chart[data-type="bar"] .ui-chart__cursor')).toContain('border-inline')
+  expect(rule('.ui-chart[data-type="bar"] .ui-chart__cursor')).not.toContain('background')
+  expect(rule('.ui-chart__bar')).toContain('flex: 0 1 auto')
+  expect(rule('.ui-chart')).toContain('overflow-wrap: anywhere')
 })

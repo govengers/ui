@@ -63,9 +63,12 @@ const axes = computed(() => ([['wide', 8], ['narrow', 4]] as const).map(([width,
   return { width, indices, band: `${100 / Math.max(1, indices.length)}%` }
 }))
 
-const index = computed(() => {
+const index = computed<number>((before = 0) => {
+  const latest = count.value - 1
+  if (readKey.value === undefined) return latest
   const found = props.categories.findIndex(category => category.key === readKey.value)
-  return found < 0 ? count.value - 1 : found
+  // A category that a push dropped leaves the reading in its place, not at the other end of the plot.
+  return found < 0 ? Math.min(latest, Math.max(0, before)) : found
 })
 const say = (value: number | null): string => (value === null ? t('ui.chartNoValue') : props.format(value))
 const reading = computed(() => props.categories[index.value])
@@ -87,8 +90,8 @@ function onUp(event: PointerEvent) {
 }
 
 // Keyboard focus, or a click, holds the reading until blur or Escape.
-function onLeave(event: PointerEvent) {
-  if (event.pointerType !== 'touch' && document.activeElement !== plot.value) open.value = false
+function onLeave() {
+  if (document.activeElement !== plot.value) open.value = false
 }
 
 function onKey(event: KeyboardEvent) {
@@ -128,7 +131,8 @@ onBeforeUnmount(() => listen(false))
         <span v-for="tick in scale" :key="tick" class="ui-chart__grid" :style="{ bottom: `${up(tick)}%` }" />
         <span v-if="open" class="ui-chart__cursor" :style="{ left: `${across(index)}%`, width: type === 'bar' ? `${100 / count}%` : undefined }" />
 
-        <div v-if="type === 'bar'" class="ui-chart__columns">
+        <!-- Everything else in the plot is placed from the left, so the columns run that way in every script. -->
+        <div v-if="type === 'bar'" class="ui-chart__columns" dir="ltr">
           <div v-for="(category, position) in categories" :key="category.key" class="ui-chart__column">
             <template v-for="entry in series" :key="entry.key">
               <span v-if="(at(entry, position) ?? 0) > 0" class="ui-chart__bar" :data-tone="entry.tone" :style="{ height: `${up(at(entry, position)!)}%` }" />
@@ -168,7 +172,7 @@ onBeforeUnmount(() => listen(false))
     </div>
 
     <details v-if="known" class="ui-chart__data">
-      <summary>{{ t('ui.chartTable') }}<span class="ui-visually-hidden">: {{ label }}</span></summary>
+      <summary :aria-label="`${t('ui.chartTable')}: ${label}`">{{ t('ui.chartTable') }}</summary>
       <div class="ui-chart__scroll" role="region" tabindex="0" :aria-label="label">
         <table>
           <thead><tr><th scope="col">{{ t('ui.chartCategory') }}</th><th v-for="entry in series" :key="entry.key" scope="col">{{ entry.label }}</th></tr></thead>

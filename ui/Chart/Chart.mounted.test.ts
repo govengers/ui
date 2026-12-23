@@ -105,9 +105,40 @@ test('a push that moves the window keeps the category being read', async () => {
   expect(plot.getAttribute('aria-valuenow')).toBe('1')
 })
 
+test('a day that leaves the window leaves the reading at that end, not at the latest day', async () => {
+  const { plot, set } = chart({ series: [open] })
+  plot.focus()
+  key(plot, 'Home')
+  await nextTick()
+  await set({ categories: days(2, 3) })
+  expect(text(plot)).toStartWith('Day 2')
+  await set({ categories: days(3, 3) })
+  expect(text(plot)).toStartWith('Day 3')
+  // Fewer categories than the place that was read: the last one there is.
+  key(plot, 'End')
+  await nextTick()
+  await set({ categories: days(10, 2) })
+  expect(text(plot)).toStartWith('Day 11')
+})
+
+test('a chart whose data goes while it is read gives Escape back', async () => {
+  const { plot, set } = chart()
+  await point(plot, 'pointermove', 120)
+  await set({ series: [] })
+  expect(key(document.body, 'Escape').defaultPrevented).toBe(false)
+})
+
+test('a chart that goes away while it is read leaves no Escape listener behind', async () => {
+  const { plot, tip } = chart()
+  await point(plot, 'pointermove', 120)
+  expect(tip()).not.toBeNull()
+  view!.unmount()
+  expect(key(document.body, 'Escape').defaultPrevented).toBe(false)
+})
+
 test('the table holds the same numbers and is named after the chart', () => {
   const { root } = chart()
-  expect(root.querySelector('summary')?.textContent).toBe('Values as a table: Orders per day')
+  expect(root.querySelector('summary')?.getAttribute('aria-label')).toBe('Values as a table: Orders per day')
   const rows = [...root.querySelectorAll('tr')].map(row => [...row.children].map(cell => cell.textContent))
   expect(rows).toEqual([['Category', 'Paid', 'Open'], ['Day 1', '4 pcs', '1 pcs'], ['Day 2', 'No value', '2 pcs'], ['Day 3', '6 pcs', '0 pcs']])
 })
@@ -117,6 +148,29 @@ test('a gap draws no line: lone values and the last value get a dot', () => {
   expect(root.querySelectorAll('polyline')).toHaveLength(0)
   expect([...root.querySelectorAll<HTMLElement>('.ui-chart__dot')].map(dot => dot.style.bottom)).toEqual(['66.6667%', '100%'])
   expect(root.querySelector('.ui-chart__legend')).toBeNull()
+})
+
+test('the category being read marks its value on each line that has one', async () => {
+  const { root, plot } = chart()
+  const dots = () => root.querySelectorAll('.ui-chart__dot').length
+  const atRest = dots()
+  plot.focus()
+  key(plot, 'Home')
+  await nextTick()
+  expect(dots()).toBe(atRest + 2)
+  key(plot, 'ArrowRight')
+  await nextTick()
+  expect(dots()).toBe(atRest + 1)
+})
+
+test('the axes take tickFormat, whole and the short labels, the plot its height', () => {
+  const { root, plot } = chart({
+    type: 'bar', whole: true, height: '9rem', tickFormat: (value: number) => `${value}k`,
+    categories: days(1, 2).map(day => ({ ...day, short: day.key })), series: [{ ...open, values: [1, 2] }],
+  })
+  expect([...root.querySelectorAll('.ui-chart__y span')].map(tick => tick.textContent)).toEqual(['0k', '1k', '2k'])
+  expect([...root.querySelectorAll('.ui-chart__x [data-width="narrow"]')].map(label => label.textContent)).toEqual(['d1', 'd2'])
+  expect(plot.style.height).toBe('9rem')
 })
 
 test('tones 4 to 6 are dashed lines unless told otherwise; bars never are', async () => {
@@ -132,12 +186,15 @@ test('bars stack to the total of the category and skip 0 and missing values', ()
   const { root } = chart({ type: 'bar', whole: true })
   const columns = [...root.querySelectorAll('.ui-chart__column')].map(column => [...column.querySelectorAll<HTMLElement>('.ui-chart__bar')].map(bar => Math.round(parseFloat(bar.style.height))))
   expect(columns).toEqual([[67, 17], [33], [100]])
+  // The labels, the reading and the pointer count from the left, also on a page that reads from the right.
+  expect(root.querySelector('.ui-chart__columns')?.getAttribute('dir')).toBe('ltr')
 })
 
 test('no data: a placeholder while loading, then the empty text or slot; data while loading stays', async () => {
   const { root, set } = chart({ categories: [], series: [], loading: true })
   expect(root.querySelector('.ui-skeleton')).not.toBeNull()
   expect(root.querySelector('.ui-chart')!.getAttribute('aria-busy')).toBe('true')
+  expect(root.querySelector('.ui-chart')!.hasAttribute('data-state')).toBe(false)
   await set({ loading: false, categories: days(1, 2), series: [{ ...paid, values: [null, null] }] })
   expect(root.querySelector('[role="slider"]')).toBeNull()
   expect(root.querySelector('.ui-chart__empty')?.textContent).toBe('No data to show yet')

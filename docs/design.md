@@ -778,13 +778,17 @@ switchable style presets.
   style). The plot is one tab stop with `role="slider"`: its value is the category being read, its
   `aria-valuetext` the category with every value. Arrow keys, the mouse and a finger move it, a drag
   up or down still scrolls the page. The reading is remembered by the category's key, so a push that
-  moves the window does not move it. The same numbers stand below in a table inside a native
-  `<details>`, because a screen reader on a touch screen may not move a slider. Rejected: a tab stop
-  per column (30 stops for a month) and `role="img"` around controls, which hides them from
-  assistive technology. The scale starts at 0, a missing value is a gap, a value between two gaps a
-  dot. While data refreshes the marks dim and the text does not. No draw-in, no second axis, no pie.
-  Sparkline shares the arithmetic and the tones and is the opposite: one `role="img"` with a
-  sentence, no hover, no tab stop. `just touch-probe` now measures `summary` and `[role=slider]` too.
+  moves the window does not move it; a category that leaves the window leaves the reading at that
+  end. Categories run left to right in every script. The bar being read stands in a frame, not on a
+  ground: success and warning bars measure 2.71 to 3:1 on light `--ui-surface-2`. The same numbers
+  stand below in a table inside a native `<details>`, because a screen reader on a touch screen may
+  not move a slider. Rejected: a tab stop per column (30 stops for a month) and `role="img"` around
+  controls, which hides them from assistive technology. The scale starts at 0, a missing value is a
+  gap, a value between two gaps a dot. While data refreshes the marks dim and the text does not. No
+  draw-in, no second axis, no pie. Sparkline shares the arithmetic and the tones and is the
+  opposite: one `role="img"` with a sentence, no hover, no tab stop. `just touch-probe` now measures
+  `summary` and `[role=slider]` too.
+
 - **D117 The server aggregates, the browser never sums a list.** The Dashboard recipe added up one
   page of at most 100 orders and said so in a comment; a project that copies it shows a wrong
   revenue from the 101st order on. The recipe now reads `ordersPerDay`, one live object read with a
