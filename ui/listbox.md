@@ -55,4 +55,4 @@ if (next !== undefined) {
 - `highlight` keeps accents apart, `matchOptions` does not: "muller" finds "Müller" and marks nothing.
 - `highlight` answers text, never HTML: render the runs as text nodes.
 - A `role="listbox"` may own options and groups of options only. "No results", a failure and a
-  loading line stand outside it, and a `role="status"` that is always in the page says them.
+  loading line stand outside it, and a `role="status"` that is always in the page says the first two.
