@@ -2,7 +2,8 @@
 // AgentMessage: one row of the AgentDock's thread. The steps the agent took, the text (an
 // agent's as markdown, a user's as typed), its age and, for a plan, what it will do, "Show me" and
 // "Do it". A link into the app goes to the page as a path. A failed run says why under what it
-// wrote; writes that wait for the user stand below. An answer without a word yet renders nothing: the dock's Thinking line stands in for it.
+// wrote; writes that wait for the user stand below. An answer without a word yet renders nothing:
+// the dock's Thinking line stands in for it.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../Button/Button.vue'
@@ -87,9 +88,9 @@ function onClick(event: MouseEvent) {
 .ui-agent-message__text :deep(.ui-markdown a) { color: inherit; }
 .ui-agent-message__text :deep(.ui-markdown :is(code, pre)) { background: var(--ui-surface); }
 .ui-agent-message__text :deep(.ui-markdown pre code) { background: none; }
-/* A record's link alone in a table cell is a target of its own, not a link in a sentence (D87). */
+/* The one link of a list item or a table cell names a record: a target of its own, not a link in a sentence (D87). */
 @media (pointer: coarse) {
-  .ui-agent-message__text :deep(.ui-markdown td > a:only-child) { display: inline-flex; align-items: center; min-width: var(--ui-touch-min); min-height: var(--ui-touch-min); }
+  .ui-agent-message__text :deep(.ui-markdown :is(li, td) > a:only-child) { display: inline-flex; align-items: center; min-width: var(--ui-touch-min); min-height: var(--ui-touch-min); }
 }
 .ui-agent-message__time { font-size: var(--ui-text-xs); color: var(--ui-muted); }
 .ui-agent-message__error { display: flex; gap: var(--ui-space-2); font-size: var(--ui-text-sm); color: var(--ui-danger); overflow-wrap: anywhere; }
