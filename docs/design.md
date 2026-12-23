@@ -757,3 +757,11 @@ switchable style presets.
   Measured in a project's document pages with the socket held back 1.5 s, together with skeletons
   in the page bodies: the cumulative layout shift of the editor went from 0.32 to 0. A title that
   wraps on a phone still moves the header; its length is unknown before the data (D97).
+
+- **D122 What takes the pointer does not move itself on hover.** An interactive Card rose by
+  0.125rem while hovered, which took its lower edge away from under the pointer: with the pointer
+  half a pixel inside that edge and trembling sideways by 1 px for a second, Chromium counted 47
+  `pointerenter` events on the card; in its middle, and at the edge without the rise, 1. The card
+  keeps the stronger border and shadow and stays put, and StatusTile with `to` inherits it. A part
+  inside the hovered element may still move (an arrow in a link). Extends D104 from the
+  press to hover.
