@@ -66,13 +66,21 @@ export function useComposer(options: ComposerOptions) {
   }
 
   async function submit() {
-    if (await ask(draft.value)) draft.value = ''
+    const text = draft.value
+    if (await ask(text) && draft.value === text) draft.value = '' // what was typed since stays
   }
 
+  /** The starter question on its way: busy until the thread has it, or a second press would send it again. */
+  const asked = ref<string>()
+  watch(() => options.messages().length, () => { asked.value = undefined })
+
   /** A starter question: keeps the draft, and the focus goes to the composer, since the pressed button goes with the empty thread. */
-  function suggest(text: string) {
-    void ask(text)
+  async function suggest(text: string) {
+    if (asked.value !== undefined) return
+    asked.value = text
+    const accepted = ask(text)
     field.value?.focus()
+    if (!(await accepted)) asked.value = undefined
   }
 
   async function cancelAnswer() {
@@ -106,5 +114,5 @@ export function useComposer(options: ComposerOptions) {
     void submit()
   }
 
-  return { form, field, draft, pending, stopping, failure, stoppable, submit, suggest, retryAnswer, onAction, onKey }
+  return { form, field, draft, pending, stopping, failure, stoppable, asked, submit, suggest, retryAnswer, onAction, onKey }
 }

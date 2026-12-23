@@ -77,7 +77,7 @@ const settled = computed(() => !list.loading.value && !list.error.value)
 const said = useAnnounce({ messages: () => messages.value, activity: () => activity.value, request: () => request.value, settled: () => settled.value, log: () => log.value })
 
 // Composer: one call at a time; with a cancel call Stop replaces Send while the agent answers (D98).
-const { form, field, draft, pending, stopping, failure, stoppable, submit, suggest, retryAnswer, onAction, onKey } = useComposer({
+const { form, field, draft, pending, stopping, failure, stoppable, asked, submit, suggest, retryAnswer, onAction, onKey } = useComposer({
   messages: () => messages.value,
   connection: () => connection.value,
   send: () => props.send,
@@ -124,7 +124,7 @@ function planFailed() {
         <Skeleton v-else-if="list.loading.value" :lines="4" />
         <div v-if="settled && rows.length === 0" class="ui-agent-dock__empty">
           <p class="ui-agent-dock__hint">{{ t('ui.agentEmpty') }}</p>
-          <Button v-for="text in suggestions?.slice(0, 3)" :key="text" size="sm" class="ui-agent-dock__suggestion" @click="suggest(text)">{{ text }}</Button>
+          <Button v-for="text in suggestions?.slice(0, 3)" :key="text" size="sm" class="ui-agent-dock__suggestion" :loading="asked === text" :disabled="asked !== undefined" @click="suggest(text)">{{ text }}</Button>
         </div>
         <AgentMessage
           v-for="({ message, plan, steps, approval: writes }, index) in rows" :key="message.id" :message="message" :plan="plan" :progress="progress?.id === message.id ? progress : undefined" :steps="steps" :approval="writes" :decide="decide" :mode="mode"

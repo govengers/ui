@@ -619,3 +619,68 @@ test('Do it on the plan that runs does not start it again, and closing the dock 
   expect(running).toEqual([true, false])
 })
 
+test('an empty thread offers three questions; a press sends one, keeps the draft and leaves the focus in the composer', async () => {
+  const dock = mount(AgentDock as Component, () => ({ conversation: live.conversation, send: calls.sendMessage, suggestions: ['One?', 'Two?', 'Three?', 'Four?'] }))
+  view = dock
+  dock.engine.store.tables.conversation.splice(0) // before the first read
+  const questions = () => [...dock.root.querySelectorAll<HTMLButtonElement>('.ui-agent-dock__suggestion')]
+  expect(dock.root.querySelector('.ui-agent-dock__empty')).toBeNull() // still loading
+  await settle()
+  expect(dock.root.querySelector('.ui-agent-dock__hint')?.textContent).toBe('Ask about this app, or let me show you where things are.')
+  expect(questions().map(question => question.textContent)).toEqual(['One?', 'Two?', 'Three?'])
+  write(dock, 'half a thought')
+  questions()[1]?.focus()
+  questions()[1]?.click()
+  await settle()
+  expect(sent(dock, 'Two?')).toBe(true)
+  expect(composer(dock).value).toBe('half a thought')
+  expect(document.activeElement).toBe(composer(dock))
+  expect(dock.root.querySelector('.ui-agent-dock__empty')).toBeNull()
+})
+
+test('a starter question goes out once, however late the thread shows it; a refused one can be pressed again', async () => {
+  const dock = mount(AgentDock as Component, () => ({ conversation: live.conversation, send: calls.sendMessage, suggestions: ['One?', 'Two?'] }))
+  view = dock
+  dock.engine.store.tables.conversation.splice(0)
+  await settle()
+  const question = (index: number) => dock.root.querySelectorAll<HTMLButtonElement>('.ui-agent-dock__suggestion')[index]
+  const asked: unknown[] = []
+  let refused = true
+  dock.pair.value.connection.call = (async (_target: unknown, _parameters: unknown, body: { text: string }) => {
+    asked.push(body.text)
+    if (refused) throw new ApiError(503, { code: 'unavailable', message: 'Try again.' })
+  }) as unknown as LiveConnection['call']
+  question(0)?.click()
+  await settle()
+  expect(dock.root.querySelector('[role="alert"]')?.textContent).toBe('Try again.')
+  refused = false
+  question(0)?.click()
+  await settle() // accepted, the push is still on its way
+  expect(question(0)?.getAttribute('aria-busy')).toBe('true')
+  question(0)?.click()
+  question(1)?.click()
+  await settle()
+  expect(asked).toEqual(['One?', 'One?'])
+})
+
+test('what the user types while a message is on its way stays in the composer', async () => {
+  const dock = await mountDock(false)
+  let accept = (): void => undefined
+  dock.pair.value.connection.call = (() => new Promise<void>(resolve => { accept = resolve })) as unknown as LiveConnection['call']
+  write(dock, 'One')
+  key(composer(dock), 'Enter')
+  await settle()
+  write(dock, 'One more thing')
+  accept()
+  await settle()
+  expect(composer(dock).value).toBe('One more thing')
+})
+
+test('a thread that could not be read is not an empty one', async () => {
+  const forbidden = { ...live.conversation, target: 'billing' }
+  const dock = mount(AgentDock as Component, () => ({ conversation: forbidden, send: calls.sendMessage, suggestions: ['One?'] }))
+  view = dock
+  await settle()
+  expect(dock.root.querySelector('.ui-banner')).not.toBeNull()
+  expect(dock.root.querySelector('.ui-agent-dock__empty')).toBeNull()
+})

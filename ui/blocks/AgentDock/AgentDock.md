@@ -120,7 +120,8 @@ origin, D66, D70); a user's text shows as typed. A plain press on a same-origin 
 button, links to another origin (they open a new tab), `download` links and paths under `/api/`.
 
 An empty thread shows one line (`ui.agentEmpty`) and the `suggestions` as buttons. A press sends the
-question as it stands, in the current mode; a draft in the composer stays, and the focus goes to the
+question as it stands, in the current mode, and the button stays busy until the thread has a message or
+the send is refused, so it goes out once; a draft in the composer stays, and the focus goes to the
 composer, since the buttons go with the first message. They carry no `data-action`: Send does.
 
 Steps stand in one `<details>` above the text, closed: its line names the running step, which stands
@@ -184,7 +185,7 @@ not with a screen reader.
 - The dock must live in the shell, outside the `RouterView`: a plan that navigates unmounts
   whatever the route renders.
 - Enter sends, Shift+Enter is a new line, Enter while an IME composes does nothing, and Enter while
-  Stop shows sends nothing and keeps the draft.
+  Stop shows sends nothing and keeps the draft. What the user types while a message is on its way stays.
 - The log scrolls to new text only while the reader is within about one line of its bottom; a
   reader who scrolled up stays where they are and gets "Jump to latest" floating over the log's
   bottom edge (the log keeps its height), which scrolls down and puts focus on the log. The log is
