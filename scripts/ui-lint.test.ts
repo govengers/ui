@@ -130,6 +130,24 @@ describe('ui-lint', () => {
   })
 
   test.each([
+    ['tokens', '.a { transition: color var(--ui-duration-fast) var(--ui-ease), opacity calc(var(--ui-duration) * 2); }', []],
+    ['all', '.a { transition: all var(--ui-duration-fast); }\n.b { transition-property: color, all; }', ['UL-014@3', 'UL-014@4']],
+    ['a literal time', '.a { transition: color 150ms var(--ui-ease); }\n.b { transition-duration: .2s; }', ['UL-014@3', 'UL-014@4']],
+    ['a literal time over several lines', '.a {\n  transition:\n    color var(--ui-duration-fast),\n    opacity 200ms;\n}', ['UL-014@4']],
+    ['all with a literal time', '.a { transition: all 0.2s; }', ['UL-014@3', 'UL-014@3']],
+    ['a literal animation', '.a { animation: rise 300ms ease-out; }\n.b { animation-duration: 1s; }', ['UL-014@3', 'UL-014@4']],
+    ['zero, none and the reduced-motion cut', '.a { transition: none; }\n.b { animation: cover 0s var(--ui-loading-delay) forwards; transition-duration: 0ms; }\n.c { animation-duration: 0.01ms !important; }', []],
+    ['a fallback inside var()', '.a { transition: color var(--ui-duration-fast, 120ms); }', []],
+    ['a delay property', '.a { transition-delay: 40ms; animation-delay: calc(var(--i) * 40ms); }', []],
+    ['a loop', '.a { animation: spin 0.8s linear infinite; }\n.b { animation-duration: 1.2s; animation-iteration-count: infinite; }', []],
+    ['a loop beside a literal entrance', '.a { animation: wait 200ms, spin 0.8s linear infinite; }', ['UL-014@3']],
+    ['a curve and a width', '.a { transition: width var(--ui-duration) cubic-bezier(0.2, 0, 0, 1); }', []],
+    ['names that contain all or a digit', '.a { animation: fall-2s var(--ui-duration); }\n.b { transition: --x-all var(--ui-duration); --x-transition: all 1s; }', []],
+  ])('UL-014 %s', (_name, css, expected) => {
+    expect(rules(css)).toEqual(expected)
+  })
+
+  test.each([
     ['icon only, no label', '<Button variant="ghost">\n  <template #icon><Icon name="x" /></template>\n</Button>', ['UL-013@2']],
     ['icon only, aria-label only', '<Button aria-label="Close"><template #icon><Icon name="x" /></template></Button>', ['UL-013@2']],
     ['icon only, label', '<Button label="Close"><template #icon><Icon name="x" /></template></Button>', []],

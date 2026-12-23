@@ -15,6 +15,8 @@
 //          :hover, :focus, :active, aria-selected and aria-current set no font-weight, font-size, letter-spacing, padding,
 //          margin or border width; :hover also no transform, translate, scale, rotate or inset, for the element would
 //          leave the pointer (D122). A rule with clip or clip-path is a skip link that appears, and passes
+//   UL-014 a transition or animation names what it changes and takes its time from a token: no `all`, no literal
+//          time over 1 ms (a reduced-motion cut passes); a delay property and an infinite animation are free
 // Rule on every .vue and .css file, tokens.css, base.css and the presets among them (comments are not read):
 //   UL-008 no var(--ui-x) without a fallback when no file under the linted directories declares or
 //          names --ui-x: CSS drops such a declaration without a word; off when none of them holds a tokens.css
@@ -58,6 +60,7 @@ export function lintSource(file: string, source: string, options: LintOptions): 
     const report = (offset: number, rule: string, message: string) => findings.push({ file, line: start + lineOf(css, offset), rule, message })
     for (const offset of unguardedHover(rules)) report(offset, 'UL-007', 'unguarded :hover: wrap the rule in @media (hover: hover)')
     for (const { offset, message } of geometryOfStates(rules)) report(offset, 'UL-009', message)
+    for (const { offset, message } of motion(rules)) report(offset, 'UL-014', message)
   }
   const template = blocks(source, 'template')[0]
   // A commented-out Button is not a Button: blank HTML comments, keep the line numbers.
@@ -131,6 +134,24 @@ function geometryOfStates(rules: Rule[]): { offset: number; message: string }[] 
       if (stateful && boxes.test(property)) return [{ offset, message: `${property} on a state shifts what is around it: use a colour, an outline or a shadow` }]
       if (hovered && moves.test(property) && !/^none\b/.test(value)) return [{ offset, message: `${property} moves the hovered element away from the pointer: move a part inside it, or nothing` }]
       return []
+    })
+  })
+}
+
+/** UL-014: `all` in a transition, and a time written out instead of read from a token. */
+function motion(rules: Rule[]): { offset: number; message: string }[] {
+  return rules.flatMap(({ declarations }) => {
+    const infinite = declarations.some(({ property, value }) => property === 'animation-iteration-count' && /\binfinite\b/.test(value))
+    return declarations.flatMap(({ property, value, offset }) => {
+      const kind = /^(transition|animation)(-duration|-property)?$/.exec(property)?.[1]
+      if (!kind) return []
+      const parts = split(value, /,/).map(part => replaceCalls(part, /(?<![\w-])var$/, () => ' '))
+      const timed = kind === 'animation' ? parts.filter(part => !infinite && !/\binfinite\b/.test(part)) : parts
+      const times = timed.flatMap(part => [...part.matchAll(/(?<![\w.-])(\d*\.?\d+)(ms|s)\b/gi)]).filter(match => Number(match[1]) * (match[2]!.toLowerCase() === 's' ? 1000 : 1) > 1)
+      return [
+        ...(kind === 'transition' && parts.some(part => /(?<![\w-])all(?![\w-])/.test(part)) ? [{ offset, message: 'transition of all: name the properties that change' }] : []),
+        ...(times.length > 0 ? [{ offset, message: `${times.map(match => match[0]).join(', ')}: use a var(--ui-duration-*) token` }] : []),
+      ]
     })
   })
 }
