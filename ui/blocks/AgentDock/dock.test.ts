@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { answering, following, guideStops, nearBottom, thinking, thread, type ChatMessage } from './dock'
+import { announce, answering, following, guideStops, nearBottom, thinking, thread, type ChatMessage } from './dock'
 
 const message = (id: string, role: ChatMessage['role'], createdAt: string): ChatMessage => ({ id, role, text: id, createdAt })
 
@@ -24,6 +24,22 @@ describe('dock', () => {
     expect(thinking([{ ...empty, error: 'No answer from the model.' }])).toBe(false)
     expect(thinking([{ ...empty, error: '' }])).toBe(true)
     expect(thinking([{ ...message('a', 'user', '1'), error: 'The assistant is switched off.' }])).toBe(false)
+  })
+
+  test('an answer is announced once, when it is over', () => {
+    const user = message('a', 'user', '1')
+    const agent = message('b', 'agent', '2')
+    const streaming = { ...agent, streaming: true }
+    expect(announce([user], [user, streaming])).toBeUndefined()
+    expect(announce([user, streaming], [user, { ...streaming, text: 'more' }])).toBeUndefined()
+    expect(announce([user, streaming], [user, agent])).toBe(agent)
+    expect(announce([user], [user, agent])).toBe(agent)
+    expect(announce([user, agent], [user, agent])).toBeUndefined()
+    expect(announce([user, agent], [user, agent, message('c', 'user', '3')])).toBeUndefined()
+    expect(announce([agent], [])).toBeUndefined()
+    const broken = { ...agent, error: 'No answer.' }
+    expect(announce([user, streaming], [user, broken])).toBe(broken)
+    expect(announce([user, broken], [user, agent])).toBe(agent) // retried within one push
   })
 
   test('answering while the agent owes an answer or its newest message streams', () => {

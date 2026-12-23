@@ -36,14 +36,14 @@ function onClick(event: MouseEvent) {
 </script>
 
 <template>
-  <div v-if="written(message) || failed(message) || plan" class="ui-agent-message" :data-variant="message.role">
-    <div v-if="written(message)" class="ui-agent-message__text" @click="onClick">
+  <div v-if="written(message) || failed(message) || plan" class="ui-agent-message" :data-variant="message.role" :data-message="message.id">
+    <div v-if="written(message)" class="ui-agent-message__text" data-spoken @click="onClick">
       <MarkdownView v-if="message.role === 'agent'" :source="message.text" />
       <template v-else>{{ message.text }}</template>
     </div>
     <time v-if="written(message)" class="ui-agent-message__time" :datetime="message.createdAt">{{ formatAge(message.createdAt, locale) }}</time>
     <template v-if="failed(message)">
-      <p class="ui-agent-message__error"><Icon name="alert-circle" />{{ message.error }}</p>
+      <p class="ui-agent-message__error" data-spoken><Icon name="alert-circle" />{{ message.error }}</p>
       <Button v-if="retry" size="sm" class="ui-agent-message__retry" :data-action="retry" :loading="busy" @click="emit('retry')">
         <template #icon><Icon name="refresh" /></template>{{ t('ui.retry') }}
       </Button>

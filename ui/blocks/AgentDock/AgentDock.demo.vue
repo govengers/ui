@@ -62,7 +62,8 @@ async function answer(target: MutationTarget<any, any, unknown>, parameters: any
   await new Promise(resolve => setTimeout(resolve, 150))
   if (target.name === retryAnswer.name) {
     engine.store.update('conversation', parameters.id, { text: '', error: '', streaming: true })
-    setTimeout(() => streamInto(parameters.id, 'There are **three** open orders. [Open the list](/ui/blocks/AgentDock?status=open) to see them.'), 800)
+    streamId.value = parameters.id
+    streamTimer = setTimeout(() => streamInto(parameters.id, 'There are **three** open orders. [Open the list](/ui/blocks/AgentDock?status=open) to see them.'), 800)
     return undefined
   }
   if (streamId.value !== undefined) return endStream()

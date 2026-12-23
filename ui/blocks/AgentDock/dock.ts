@@ -42,6 +42,17 @@ export function answering(messages: readonly ChatMessage[]): boolean {
   return thinking(messages) || messages.at(-1)?.streaming === true
 }
 
+/**
+ * The answer to say once: the newest agent message, when it is over (no longer streams, or failed)
+ * and was not yet over, or not there, before.
+ */
+export function announce(before: readonly ChatMessage[], now: readonly ChatMessage[]): ChatMessage | undefined {
+  const newest = now.filter(message => message.role === 'agent').at(-1)
+  if (newest === undefined || newest.streaming === true) return undefined
+  const was = before.find(message => message.id === newest.id)
+  return was === undefined || was.streaming === true || (was.error ?? '') !== (newest.error ?? '') ? newest : undefined
+}
+
 /** The reader is at the bottom of the log: at most `slack` (about one line) above it, so new text may follow. */
 export function nearBottom(scrollTop: number, scrollHeight: number, clientHeight: number, slack: number): boolean {
   return scrollHeight - clientHeight - scrollTop <= slack

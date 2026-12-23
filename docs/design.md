@@ -767,3 +767,16 @@ switchable style presets.
   `fill` on anything inside `data-agent-ui` fails the plan: a plan can neither send in the user's
   name nor press Go or an approval; it may still point there. Not covered: a mutating control with
   no `data-action` that is no submit, which nothing on the page tells apart. Amends D52.
+
+- **D109 The dock shows markdown, says why a run failed, and speaks once.** Agent text renders through
+  `MarkdownView` (D66, D70), so every copy of the dock brings `marked` and `dompurify`; a user's text
+  stays as typed. A plain press on a same-origin link emits `navigate`, so an answer cites a record as
+  an ordinary link to its page; presses with a modifier, foreign, `download` and `/api/` links stay the
+  browser's. A link in a bubble keeps the bubble's ink and its underline: the accent misses 4.5:1
+  there (TODO.md, 4.05:1 in neutral dark). An answer that streams without a word yet shows the
+  Thinking line and no bubble. A message with an `error` shows it under what was written and, with a
+  `retry` call, a Retry on the newest message that sends the message's id; it never sends the
+  question again, which would add a second user turn. The log is `aria-live="off"`, one hidden polite
+  region says Thinking and then the finished answer as rendered text, once; the history is never
+  said. Before, the log was a live region whose text grew with every push. Whether VoiceOver and NVDA
+  read it as meant is not verified. Amends D25, D98.

@@ -23,7 +23,7 @@ answers.
 |------|------|-----|
 | this card | always | the contract |
 | `AgentDock.vue`, `AgentMessage.vue`, `dock.ts` | to use it: skim; to change it: read | the behaviour; one row of the thread |
-| `follow.ts`, `composer.ts` | to change the log's scrolling or the composer | the follow wiring; Send, Stop and their focus |
+| `follow.ts`, `composer.ts`, `announce.ts` | to change the log's scrolling, the composer or what a screen reader hears | the follow wiring; Send, Stop, Retry and their focus; the one live region |
 | the cards of `AgentCursor`, `Spotlight`, `Avatar`, `Banner`, `Button`, `Icon`, `Markdown`, `Skeleton`, `Textarea`, `agent`, `format` | when their props show up here | what the composed pieces do |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 | `@/api/runtime`, `@/api/vue` types named under "With livewire" | when wiring it | the descriptor props |
@@ -116,6 +116,14 @@ in the `DrivePlan` format of `ui/agent/types.ts` targeting `data-action`, `name`
 `ui.agent`, `ui.chat`, `ui.guide`, `ui.drive`, `ui.showMe`, `ui.doIt`, `ui.stop`, `ui.takeOver`,
 `ui.askAgent`, `ui.send`, `ui.thinking`, `ui.jumpToLatest`, `ui.next`, `ui.done`, `ui.close`,
 `ui.retry`, `ui.planFailed` (a drive plan hit a missing target).
+
+## Screen readers
+
+The log is `role="log"` with `aria-live="off"`: a streamed answer would else be read push by push. One
+visually hidden polite region under it says `ui.thinking` when the agent starts and each finished
+answer once, as the text the markdown renders to, with the reason of a failed run. The thread that is
+there when the dock opens, or comes back after a failed read, is not said. Checked in the DOM only,
+not with a screen reader.
 
 ## Gotchas
 

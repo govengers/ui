@@ -44,8 +44,7 @@ Defects and ideas seen on the way, one line each with a date. Fixed items are re
 - 18.11.2026 SearchTable, ListPage, SettingsPage: they replace the route with `{ query }` only, which drops an existing hash.
 - 18.11.2026 Pagination (owner): the page group wraps in pairs near 320 px (in the demonstrator at 360 too); drop First and Last or a short page text ("2 / 5", a `ui.*` key) under a container width.
 - 18.11.2026 ListPage (owner): 332 lines, over the one-screen budget of P2; the honest cut (create dialog and delete confirm as sibling files) changes what a project copies.
-- 18.11.2026 AgentDock: the `role="log"` region announces a streaming message push by push; `aria-busy` on the streaming message would hold it until complete (needs a screen reader to confirm).
-- 18.11.2026 AgentDock: 219 lines, over the one-screen budget of P2.
+- 18.11.2026 AgentDock: what a screen reader hears from the dock (`role="log"` silenced, one hidden polite region, D109) is checked in the DOM only; not verified with VoiceOver or NVDA.
 - 18.11.2026 FileUpload: 250 lines, over the about 200 of stage 02; the row could be a sibling component. A failed upload without an answer (offline) shows no reason; a `ui.*` key such as "No answer from the server" would say why. A replacement that finishes while the user removes the old file by hand calls `remove` twice, and the second shows "not found" (on the base too).
 - 18.11.2026 FileUpload demo: no section shows a failed upload with Retry or the percent sent (the fake engine reports no progress), so neither is in a screenshot.
 - 18.11.2026 ApiKeyManager demo: mounts no Toast host, so the Copied toast does not show in the demo.

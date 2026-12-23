@@ -1,0 +1,36 @@
+// What the dock says to a screen reader (D109): one polite region that says Thinking and then each
+// finished answer once. The log itself is silent, or a streamed answer is read out push by push.
+import { ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { announce, thinking, type ChatMessage } from './dock'
+
+export interface AnnounceOptions {
+  messages: () => readonly ChatMessage[]
+  /** The thread is read: the first settled one is the baseline, nobody wants the history read out. */
+  settled: () => boolean
+  log: () => HTMLElement | null
+}
+
+export function useAnnounce(options: AnnounceOptions) {
+  const { t } = useI18n()
+  const said = ref('')
+  let before: readonly ChatMessage[] | undefined
+
+  /** The message as rendered: the markdown source would be read with its asterisks. */
+  function spoken(id: string): string {
+    const parts = options.log()?.querySelectorAll(`[data-message="${CSS.escape(id)}"] [data-spoken]`) ?? []
+    return [...parts].map(part => part.textContent?.replace(/\s+/g, ' ').trim()).join(' ')
+  }
+
+  // After the render, so the new text is in the log.
+  watch([options.messages, options.settled], ([now, settled]) => {
+    const previous = before
+    before = settled ? now : undefined
+    if (!settled || previous === undefined) return
+    const answer = announce(previous, now)
+    if (answer) said.value = spoken(answer.id)
+    else if (thinking(now) && !thinking(previous)) said.value = t('ui.thinking')
+  }, { immediate: true, flush: 'post' })
+
+  return said
+}

@@ -465,3 +465,31 @@ test('a failed run shows why; Retry, on the newest message only, calls with its 
   expect(errors()).toEqual(['Again no answer.'])
   expect(retry()).toBeNull()
 })
+
+test('the live region says Thinking and the finished answer once, never the pushes or the history', async () => {
+  const dock = await mountDock(false)
+  const region = dock.root.querySelector('[aria-live="polite"]')
+  expect(dock.root.querySelector('[role="log"]')?.getAttribute('aria-live')).toBe('off')
+  expect(dock.root.querySelector('[role="log"] [role="status"]')).toBeNull()
+  expect(region?.textContent).toBe('') // the thread was there on load
+  const heard: (string | null | undefined)[] = []
+  const observer = new MutationObserver(() => heard.push(region?.textContent))
+  observer.observe(region as Element, { childList: true, characterData: true, subtree: true })
+  write(dock, 'Which ones?')
+  key(composer(dock), 'Enter')
+  await settle()
+  dock.engine.store.insert('conversation', { id: 'msg-3', role: 'agent', text: '', createdAt: new Date().toISOString(), streaming: true })
+  await settle()
+  for (const text of ['**Two**', '**Two** customers', '**Two** customers:\n\n- Acme']) {
+    dock.engine.store.update('conversation', 'msg-3', { text })
+    await settle()
+  }
+  expect(heard).toEqual(['Thinking'])
+  dock.engine.store.update('conversation', 'msg-3', { text: '**Two** customers:\n\n- Acme\n- Globex', streaming: false })
+  await settle()
+  expect(heard).toEqual(['Thinking', 'Two customers: Acme Globex'])
+  dock.engine.store.update('conversation', 'msg-1', { text: 'edited' })
+  await settle()
+  expect(heard).toHaveLength(2)
+  observer.disconnect()
+})

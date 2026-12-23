@@ -17,6 +17,7 @@ import Spotlight from '../../Spotlight/Spotlight.vue'
 import Textarea from '../../Textarea/Textarea.vue'
 import type { DrivePlan } from '../../agent/types'
 import AgentMessage from './AgentMessage.vue'
+import { useAnnounce } from './announce'
 import { useComposer } from './composer'
 import { guideStops, thinking, thread, type AgentMode, type ChatMessage, type GuideStop } from './dock'
 import { useFollow } from './follow'
@@ -53,6 +54,8 @@ const modes = computed(() => [['chat', t('ui.chat')], ['guide', t('ui.guide')], 
 
 // The log follows new text only while the reader is at its bottom; else Jump to latest shows (D98).
 const { log, unseen, onScroll, toBottom, jump } = useFollow(() => messages.value)
+
+const said = useAnnounce({ messages: () => messages.value, settled: () => !list.loading.value && !list.error.value, log: () => log.value })
 
 // Composer: one call at a time; with a cancel call Stop replaces Send while the agent answers (D98).
 const { form, field, draft, pending, stopping, failure, stoppable, submit, retryAnswer, onAction, onKey } = useComposer({
@@ -131,7 +134,7 @@ watch(() => guide.value !== null || driving.value !== null, running => emit('run
       <Button v-for="[value, label] in modes" :key="value" size="sm" variant="ghost" class="ui-agent-dock__mode" :aria-pressed="mode === value" @click="mode = value">{{ label }}</Button>
     </div>
     <div class="ui-agent-dock__thread">
-      <div ref="log" class="ui-agent-dock__log" role="log" tabindex="0" :aria-label="t('ui.conversation')" :aria-busy="list.loading.value" @scroll="onScroll">
+      <div ref="log" class="ui-agent-dock__log" role="log" aria-live="off" tabindex="0" :aria-label="t('ui.conversation')" :aria-busy="list.loading.value" @scroll="onScroll">
         <Banner v-if="list.error.value" variant="danger">
           {{ list.error.value.message }}
           <template #action><Button size="sm" @click="list.retry()">{{ t('ui.retry') }}</Button></template>
@@ -141,7 +144,7 @@ watch(() => guide.value !== null || driving.value !== null, running => emit('run
           v-for="(message, index) in messages" :key="message.id" :message="message" :plan="plans.get(message.id)" :mode="mode" :retry="index === messages.length - 1 ? retry?.name : undefined" :busy="pending"
           @show-me="showMe" @do-it="doIt" @navigate="emit('navigate', $event)" @retry="retryAnswer(message.id)"
         />
-        <p v-if="thinking(messages)" class="ui-agent-dock__thinking" role="status">
+        <p v-if="thinking(messages)" class="ui-agent-dock__thinking">
           <span class="ui-agent-dock__dots" aria-hidden="true"><span /><span /><span /></span>{{ t('ui.thinking') }}
         </p>
       </div>
@@ -149,6 +152,8 @@ watch(() => guide.value !== null || driving.value !== null, running => emit('run
         <template #icon><Icon name="arrow-down" /></template>{{ t('ui.jumpToLatest') }}
       </Button>
     </div>
+    <!-- The log is silent; this says Thinking and each finished answer once (announce.ts). -->
+    <p class="ui-visually-hidden" aria-live="polite">{{ said }}</p>
     <p v-if="failure" class="ui-agent-dock__failure" role="alert">{{ failure }}</p>
     <form ref="form" class="ui-agent-dock__composer" @submit.prevent="submit">
       <Textarea ref="field" v-model="draft" name="message" :rows="1" :placeholder="t('ui.askAgent')" :aria-label="t('ui.askAgent')" @keydown="onKey" />
