@@ -757,3 +757,14 @@ switchable style presets.
   Measured in a project's document pages with the socket held back 1.5 s, together with skeletons
   in the page bodies: the cumulative layout shift of the editor went from 0.32 to 0. A title that
   wraps on a phone still moves the header; its length is unknown before the data (D97).
+
+- **D113 A list driven from a text field shares one module, and its listbox owns options only.**
+  `ui/listbox.ts` holds the keys (`moveActive`, which skips disabled options), the match of typed
+  text (`fold`, `matchOptions`: every typed word, no accents, no fuzzy match) and the marked words
+  (`highlight`). CommandPalette and MarkdownEditor each had their own arrow logic; Combobox (D114)
+  would have been the third. The element is a `role="listbox"`, and its input `aria-expanded`, only
+  while there is an option (WAI-ARIA 1.2: a listbox owns options and groups of options). "No
+  results", a failure and a loading line stand outside it, said by one hidden `role="status"` that
+  is always in the page. In CommandPalette the "No results" status sat inside the listbox, a failed
+  search was said nowhere and `aria-expanded` was always true; a palette whose only answer is a
+  failed group no longer also claims "No results".

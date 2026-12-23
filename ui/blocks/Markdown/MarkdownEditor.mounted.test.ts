@@ -81,6 +81,25 @@ describe('MarkdownEditor mentions', () => {
     expect(root.querySelectorAll('[role="option"]').length).toBe(0)
   })
 
+  test('the arrows move through the suggestions and wrap; Home stays the caret\'s', async () => {
+    const { root } = mountEditor(async () => [{ value: 'ada', label: 'Ada' }, { value: 'alan', label: 'Alan' }])
+    const textarea = area(root)
+    textarea.focus()
+    textarea.value = 'hi @a'
+    textarea.setSelectionRange(5, 5)
+    textarea.dispatchEvent(new Event('input', { bubbles: true }))
+    await settle(1)
+    const active = (): string | null | undefined => root.querySelector('[role="option"][aria-selected="true"]')?.textContent
+    expect(active()).toBe('Ada')
+    expect(key(textarea, 'ArrowUp').defaultPrevented).toBe(true)
+    await settle(1)
+    expect(active()).toBe('Alan')
+    key(textarea, 'ArrowDown')
+    await settle(1)
+    expect(active()).toBe('Ada')
+    expect(key(textarea, 'Home').defaultPrevented).toBe(false)
+  })
+
   test('an answer that arrives after the blur does not reopen the suggestions', async () => {
     let answer: (options: MentionOption[]) => void = () => undefined
     const { root } = mountEditor(() => new Promise((resolve) => (answer = resolve)))
