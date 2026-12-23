@@ -2,7 +2,7 @@
 import { computed, defineComponent, onBeforeUnmount, provide, ref, shallowRef } from 'vue'
 import { useRouter } from 'vue-router'
 import { createLivePair, mutation, uuidv7, type LiveConnection, type LivePair, type MutationTarget, type NoParameters } from '@/api/runtime'
-import { livePairKey } from '@/api/vue'
+import { livePairKey, useLiveList } from '@/api/vue'
 import { calls, live } from '@/fake/api'
 import { planOf, seedExchange, startFakeAgent } from '@/fake/agent'
 import { createFakeEngine } from '@/fake/engine'
@@ -134,7 +134,8 @@ const mode = ref<AgentMode>('chat')
 const search = ref('')
 const onlyActive = ref(true)
 const note = ref('')
-const customers = computed(() => engine.store.tables.customers
+const rows = useLiveList(live.customers, { limit: 200 })
+const customers = computed(() => rows.items.value
   .filter(customer => (!onlyActive.value || customer.status === 'active') && customer.name.toLowerCase().includes(search.value.toLowerCase()))
   .slice(0, 5))
 </script>
@@ -199,7 +200,7 @@ const customers = computed(() => engine.store.tables.customers
   .frame :deep(.ui-app-shell__dock) { position: absolute; }
 }
 .stream { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); margin-bottom: var(--ui-space-3); font-size: var(--ui-text-sm); color: var(--ui-muted); }
-.first { width: min(100%, var(--ui-dock-w)); height: 22rem; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); overflow: hidden; }
+.first { width: min(100%, var(--ui-dock-w)); height: 24rem; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); overflow: hidden; }
 .states { display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: var(--ui-space-6); }
 .states h3 { margin-bottom: var(--ui-space-2); font-size: var(--ui-text-sm); color: var(--ui-muted); }
 .toolbar { display: flex; gap: var(--ui-space-2); }

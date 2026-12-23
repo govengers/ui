@@ -87,6 +87,10 @@ function onClick(event: MouseEvent) {
 .ui-agent-message__text :deep(.ui-markdown a) { color: inherit; }
 .ui-agent-message__text :deep(.ui-markdown :is(code, pre)) { background: var(--ui-surface); }
 .ui-agent-message__text :deep(.ui-markdown pre code) { background: none; }
+/* A record's link alone in a table cell is a target of its own, not a link in a sentence (D87). */
+@media (pointer: coarse) {
+  .ui-agent-message__text :deep(.ui-markdown td > a:only-child) { display: inline-flex; align-items: center; min-width: var(--ui-touch-min); min-height: var(--ui-touch-min); }
+}
 .ui-agent-message__time { font-size: var(--ui-text-xs); color: var(--ui-muted); }
 .ui-agent-message__error { display: flex; gap: var(--ui-space-2); font-size: var(--ui-text-sm); color: var(--ui-danger); overflow-wrap: anywhere; }
 .ui-agent-message__error > .ui-icon { margin-block-start: calc((1lh - 1.25em) / 2); }

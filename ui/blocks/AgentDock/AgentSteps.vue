@@ -57,7 +57,7 @@ watch(failures, (now, before) => {
 .ui-agent-steps__summary::-webkit-details-marker { display: none; }
 .ui-agent-steps[open] > .ui-agent-steps__summary > .ui-agent-steps__chevron { transform: rotate(90deg); }
 .ui-agent-steps__failed { color: var(--ui-danger); }
-.ui-agent-steps__list { display: flex; flex-direction: column; gap: var(--ui-space-2); margin: var(--ui-space-2) 0 0; padding: 0 0 0 var(--ui-space-3); border-inline-start: var(--ui-border-width) solid var(--ui-divider); list-style: none; }
+.ui-agent-steps__list { display: flex; flex-direction: column; gap: var(--ui-space-2); margin: var(--ui-space-2) 0; padding: 0; padding-inline-start: var(--ui-space-3); border-inline-start: var(--ui-border-width) solid var(--ui-divider); list-style: none; }
 .ui-agent-steps__step { position: relative; display: flex; gap: var(--ui-space-2); color: var(--ui-ink-2); }
 .ui-agent-steps__step > .ui-icon { margin-block-start: calc((1lh - 1.25em) / 2); color: var(--ui-muted); }
 .ui-agent-steps__step[data-state="failed"] > .ui-icon { color: var(--ui-danger); }
