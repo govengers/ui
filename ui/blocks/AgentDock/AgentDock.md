@@ -103,10 +103,11 @@ None.
 The thread is one `useLiveList`; the agent's reply arrives as a push (streamed tokens as further
 pushes, D26), so the dock never inserts its own messages. "Thinking" shows while the newest
 message is the user's or an answer that streams and has no text yet (it has no bubble until then).
-A message with an `error` shows it under whatever was written; the server ends `streaming` with it.
+A message with an `error` shows it under whatever was written and counts as over; the server ends
+`streaming` with it.
 Retry sends the message's id, never the user's text, which would add a second question: the server
-clears `error` and streams into the same message or adds a new one. The agent is answering while it is thinking or its newest message has
-`streaming: true`; with a `cancel` call the composer's button is then Stop (`type="button"`, icon
+clears `error` and streams into the same message or adds a new one. The agent is answering while it is
+thinking or its newest message has `streaming: true` and no `error`; with a `cancel` call the composer's button is then Stop (`type="button"`, icon
 `square`, `ui.stop`), which calls `cancel`, and the form, the button and Enter send nothing: the
 draft stays and the composer stays editable. An accepted cancel keeps Stop busy until the answer
 ends. A failed read shows one danger Banner with Retry; a

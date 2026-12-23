@@ -37,9 +37,14 @@ export function thinking(messages: readonly ChatMessage[]): boolean {
   return newest.role === 'user' || (newest.streaming === true && !written(newest))
 }
 
+/** The message is still being written; a failed one is over, whatever `streaming` says. */
+function streams(message: ChatMessage | undefined): boolean {
+  return message?.streaming === true && !failed(message)
+}
+
 /** The agent is answering: it owes one (thinking) or its newest message still streams. */
 export function answering(messages: readonly ChatMessage[]): boolean {
-  return thinking(messages) || messages.at(-1)?.streaming === true
+  return thinking(messages) || streams(messages.at(-1))
 }
 
 /**
@@ -48,9 +53,9 @@ export function answering(messages: readonly ChatMessage[]): boolean {
  */
 export function announce(before: readonly ChatMessage[], now: readonly ChatMessage[]): ChatMessage | undefined {
   const newest = now.filter(message => message.role === 'agent').at(-1)
-  if (newest === undefined || newest.streaming === true) return undefined
+  if (newest === undefined || streams(newest)) return undefined
   const was = before.find(message => message.id === newest.id)
-  return was === undefined || was.streaming === true || (was.error ?? '') !== (newest.error ?? '') ? newest : undefined
+  return was === undefined || streams(was) || (was.error ?? '') !== (newest.error ?? '') ? newest : undefined
 }
 
 /** The reader is at the bottom of the log: at most `slack` (about one line) above it, so new text may follow. */

@@ -40,6 +40,9 @@ describe('dock', () => {
     const broken = { ...agent, error: 'No answer.' }
     expect(announce([user, streaming], [user, broken])).toBe(broken)
     expect(announce([user, broken], [user, agent])).toBe(agent) // retried within one push
+    const unended = { ...broken, streaming: true } // failed, but the server left `streaming` on
+    expect(announce([user, streaming], [user, unended])).toBe(unended)
+    expect(announce([user, unended], [user, broken])).toBeUndefined()
   })
 
   test('answering while the agent owes an answer or its newest message streams', () => {
@@ -49,6 +52,7 @@ describe('dock', () => {
     expect(answering([message('a', 'user', '1'), streaming])).toBe(true)
     expect(answering([message('a', 'user', '1'), { ...streaming, streaming: false }])).toBe(false)
     expect(answering([streaming, message('c', 'agent', '3')])).toBe(false)
+    expect(answering([{ ...streaming, error: 'No answer.' }])).toBe(false)
   })
 
   test.each([
