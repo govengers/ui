@@ -16,6 +16,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4 # 1.5.0 fails the tests with fake timers (TODO.md)
       - run: bun install --frozen-lockfile
       - run: bun run check
       - run: bun scripts/index.ts --check

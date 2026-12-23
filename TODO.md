@@ -76,3 +76,4 @@ Defects and ideas seen on the way, one line each with a date. Fixed items are re
 - 23.12.2026 Combobox: 349 lines, over the about 200 of stage 02; not tried with a screen reader, a real IME or an on-screen keyboard.
 - 23.12.2026 AgentCursor (owner): a drive `fill` never pauses (D27), so a field that saves on change is written without a confirmation.
 - 23.12.2026 AgentCursor: `resume()` after a take-over starts at the stopped step without going back to its page, so the plan can fail with "target not found".
+- 23.12.2026 CI, tests: pinned to Bun 1.4.4. Under Bun 1.5.0 (18.12.2026) 22 mounted tests fail on main and 26 with this change, mostly those on fake timers (Toast, CommandPalette, JobProgress); cause not found, plain fake intervals and nested timeouts behave the same. Find it, then lift the pin.
