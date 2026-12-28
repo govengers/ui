@@ -38,7 +38,7 @@ const seen = (fg: string, min: number, ...grounds: string[]): Pair[] => grounds.
 /** Every pair a component may paint. Add a pair when a component paints a new combination. */
 export const pairs: Pair[] = [
   ...text('--ui-ink', '--ui-bg', '--ui-surface', '--ui-surface-2', '--ui-surface-3', '--ui-sunk', '--ui-raised', '--ui-card-ground', '--ui-field-ground', '--ui-field-autofill'),
-  ...text('--ui-ink-2', '--ui-surface', '--ui-bg', '--ui-surface-2', '--ui-raised'),
+  ...text('--ui-ink-2', '--ui-surface', '--ui-bg', '--ui-raised'),
   ...text('--ui-muted', '--ui-bg', '--ui-surface', '--ui-surface-2', '--ui-sunk', '--ui-raised', '--ui-card-ground', '--ui-selected'),
   ...text('--ui-placeholder', '--ui-surface', '--ui-raised', '--ui-field-ground'),
   ...text('--ui-muted', '--ui-field-ground'),
@@ -74,6 +74,8 @@ export const pairs: Pair[] = [
 
   ...text('--ui-accent', '--ui-bg', '--ui-surface', '--ui-raised'),
   ...text('--ui-link', '--ui-bg', '--ui-surface', '--ui-raised'),
+  // The row under the pointer, and the entry of a menu: what stands there in a colour keeps it.
+  ...['--ui-ink-2', '--ui-link', '--ui-danger', '--ui-success-ink', '--ui-warning-ink', '--ui-info-ink'].flatMap(fg => text(fg, '--ui-surface-2')),
   ...text('--ui-link-hover', '--ui-bg', '--ui-surface', '--ui-raised'),
   // A ghost Button stands in the bar over ticked rows, too.
   // Also a name that opens a row (`--ui-link-name`), under the pointer too.

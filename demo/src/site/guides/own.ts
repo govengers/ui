@@ -62,8 +62,8 @@ function recolour(tokens: Map<string, string>, colour: string): Map<string, Both
       set('--ui-on-accent', scheme, on)
       set('--ui-accent-hover', scheme, away(accent, on, 0.06))
       // Words a look writes in it stand on grounds of their own as well: an area without a plate on the navigation, the
-      // number on the plate of a tab, a field the browser filled in, whose tint is mixed from the colour itself.
-      for (const [name, ground] of [['--ui-on-nav-current', '--ui-nav'], ['--ui-field-ink', '--ui-field-autofill'], ['--ui-on-tab-count', '--ui-tab-ground']] as const) {
+      // number on the plate of a tab, a link in the row under the pointer, a field the browser filled in, whose tint is mixed from the colour itself.
+      for (const [name, ground] of [['--ui-on-nav-current', '--ui-nav'], ['--ui-field-ink', '--ui-field-autofill'], ['--ui-on-tab-count', '--ui-tab-ground'], ['--ui-link', '--ui-surface-2']] as const) {
         if (tokens.get(name) === 'var(--ui-accent)' && tokens.get(ground) !== 'transparent') set(name, scheme, standOff(accent, [...grounds, hexOf(new Map([...tokens, ['--ui-accent', accent]]), ground, scheme)], 4.52, scheme) ?? accent)
       }
       const soft = at(picked, scheme === 'dark' ? { l: 0.33, c: Math.min(picked.c, 0.07) } : { l: 0.925, c: Math.min(picked.c, 0.045) })
@@ -96,7 +96,7 @@ function recolour(tokens: Map<string, string>, colour: string): Map<string, Both
       while (name === '--ui-chrome' && ratio(hexOf(new Map([...tokens, [name, next]]), '--ui-brand-mark', scheme), next) < 3) next = at(hexToOklch(next), { l: hexToOklch(next).l - 0.01 })
       const mark = name === '--ui-focus' || name.startsWith('--ui-chart')
       const words = name.startsWith('--ui-link')
-      set(name, scheme, words ? standOff(next, grounds, 4.5, scheme) ?? next : mark ? standOff(next, [...grounds, hexOf(tokens, '--ui-surface-2', scheme)], 3, scheme) ?? next : next)
+      set(name, scheme, words ? standOff(next, [...grounds, hexOf(tokens, '--ui-surface-2', scheme)], 4.52, scheme) ?? next : mark ? standOff(next, [...grounds, hexOf(tokens, '--ui-surface-2', scheme)], 3, scheme) ?? next : next)
       const text = textOf[name]
       if (text) set(text, scheme, textOn(next, deep))
     }
