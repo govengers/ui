@@ -37,7 +37,8 @@ nowhere else and what is normal has none. What the application itself says, a Ba
 `soft` keeps colour for messages: late, paid, running, somebody's face. The brand's colour goes into the one block of
 ink (`--ui-chrome`), not into Buttons and links. A page has one such block at most. The line under a title is as large
 as the title, so it says something new ("€7,091.05 is still to come in") and never the count that stands at the tab.
-A white pill means "you are here" and nothing else.
+A white pill in the navigation, a row of tabs or a segment means "you are here". By night the one in the navigation
+stays white and the others are grey, because white is the primary Button there.
 
 `harbour` keeps orange for one message, somebody is needed: the number at an area, a Badge of the tone `warning`.
 Give it to no chart, no Button and no decoration; a brand that is orange itself takes another look. Start with the
@@ -149,5 +150,5 @@ Only what a page shows is loaded. A brand's own face replaces the name in the to
 ```
 
 The page asks for the panel twice, beside the form and as a band over it on a phone, and shows the one that fits.
-A look without a drawing (`neutral`, `soft`) has two ways: no `aside`, and the form stands alone under the name, or a
-photograph of what the company does in BrandPanel's `image`, in the greys of the look.
+`neutral` has no drawing: without the `aside` the form stands alone under the name. In any look a photograph of what the
+company does takes its place in BrandPanel's `image`; in `soft` one in greys, which is a tile of its own over the words.
