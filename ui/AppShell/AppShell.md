@@ -112,13 +112,13 @@ None.
 | `navList` | the application's own list under the areas, a `NavList`. In `top` it is a column at the side, on phones it is in More |
 | `navFooter` | one line at the foot: a switch of the workspace, a version. On phones it is in More |
 | `banners` | above the page, on every page. One with the attribute `data-stays` sticks under the top bar |
-| `dock` | a panel beside the page, over it on tablets and phones: `AgentDock`. Put `v-if` on the slot |
+| `dock` | a panel beside the page, over it on phones: `AgentDock`. On a tablet it takes at most 45 percent, so the page keeps the width of a phone; in `top` with a `navList` it lies over the page there. Put `v-if` on the slot |
 
 ## Keys
 
 | Keys | What |
 |------|------|
-| `Tab` | first the skip link, then brand, areas, person, page |
+| `Tab` | first the skip link, then brand, areas, person, page; on a phone brand and person, the page, then the tabs under it |
 | `ArrowDown`, `ArrowUp`, `Home`, `End` | through the column of areas |
 | `Escape` | closes More, a group beside the rail, the account's menu |
 | `Ctrl B`, `Cmd B` | folds the column and unfolds it, where there is one with names |
@@ -172,6 +172,7 @@ layout `top` from 78rem on, while there is neither a `navList` nor a `dock` (`da
   PageHeader's page bar and [ActionBar](../ActionBar/ActionBar.md) do. Without it a browser scrolls the page to
   where the thing would stand if it did not stick, each time the focus goes in.
 - An `actions` slot with words in it leaves the title little room on phones: icon-only Buttons there.
+- An `unread` area, a sign and a number are also said by the phone's tabs, by More and by a group for what stands behind them.
 - A page that is no area counts as one of the `navList`: on a phone More is current for it.
 - An area that shows when it should not: give the route a path under the area, or the entry a `match`.
 - On paper only the page is left: sidebar, bars, tabs and dock are not printed.

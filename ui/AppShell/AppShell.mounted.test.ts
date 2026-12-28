@@ -167,6 +167,23 @@ test('More holds the rest, the group, the list and the footer, says what waits t
   expect(current(root.querySelector('.ui-shell-tabs')!)).toEqual(['More true'])
 })
 
+test('a new tab from More leaves it open: the person stays where they are', async () => {
+  const root = await shell(areas(7), { at: phone })
+  more(root)!.click()
+  await settle()
+  const link = sheet(root).querySelector<HTMLAnchorElement>('a[href="/area-6"]')!
+  link.addEventListener('click', event => event.preventDefault())
+  link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, metaKey: true }))
+  await settle()
+  expect(sheet(root).hasAttribute('open')).toBe(true)
+})
+
+test('what is new or late in an area is said by its tab, and by More for those behind it', async () => {
+  const nav = [...areas(4), { label: 'Trucks', icon: 'truck', to: '/trucks', unread: true, mark: { icon: 'triangle-exclamation-point', label: 'One is late', tone: 'warning' } }, { label: 'Reports', icon: 'folder', to: '/reports' }] satisfies NavEntry[]
+  const root = await shell(nav, { at: phone })
+  expect([...more(root)!.querySelectorAll('.ui-visually-hidden')].map(each => each.textContent)).toEqual(['Unread', 'One is late'])
+})
+
 test('with enlarged letters there are fewer tabs, none of them cut', async () => {
   document.documentElement.style.fontSize = '32px'
   expect(labels((await shell(areas(5), { at: phone })).querySelector('.ui-shell-tabs')!)).toEqual(['Area 1', 'Area 2', 'More'])
@@ -236,6 +253,41 @@ test('top: areas that have no room stand behind More, which is current for them'
   }
 })
 
+test('top: an area that goes behind More hands the keyboard to More, not to a link in its closed panel, and gets it back', async () => {
+  let room = 2000
+  Element.prototype.getBoundingClientRect = function (this: Element) { return { width: 100, height: 40, left: 0, top: 0, right: 100, bottom: 40 } as DOMRect }
+  const clientWidth = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!
+  Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get() { return room } })
+  try {
+    const root = await shell(areas(8), { layout: 'top' })
+    const area = root.querySelector<HTMLElement>('.ui-shell-areas > li > a[href="/area-6"]')!
+    area.focus()
+    room = 450
+    TestResizeObserver.reportAll()
+    await settle()
+    expect(document.activeElement === root.querySelector('.ui-shell-areas > [data-fit="more"] .ui-nav-entry')).toBe(true)
+    expect(document.activeElement!.closest('[popover]')).toBeNull()
+    room = 2000
+    TestResizeObserver.reportAll()
+    await settle()
+    expect(document.activeElement === area).toBe(true)
+  } finally {
+    Object.defineProperty(Element.prototype, 'clientWidth', clientWidth)
+  }
+})
+
+test('on a tablet the dock stands beside the page, which keeps a phone of room; as a strip it lies over it', async () => {
+  const over = (root: HTMLElement) => root.querySelector('.ui-app-shell')!.hasAttribute('data-dock-over')
+  const root = await shell(areas(3), { at: tablet, slots: ['dock'] })
+  expect(over(root)).toBe(false)
+  state.props['dockCollapsed'] = true
+  await settle()
+  expect(over(root)).toBe(true)
+  view!.unmount()
+  // Two columns beside it are too much.
+  expect(over(await shell(areas(3), { at: tablet, layout: 'top', slots: ['dock', 'navList'] }))).toBe(true)
+})
+
 test("the application's list stands in the column, and beside a bar in one of its own", async () => {
   let root = await shell(areas(3), { layout: 'sidebar', slots: ['navList'] })
   expect(root.querySelector('.ui-app-shell__side .in-navList')).not.toBeNull()
@@ -279,6 +331,25 @@ test('a banner that stays is measured for the page, and only a shell that is the
     await settle()
     expect(shellOf(view.root).dataset['whole']).toBeUndefined()
     expect(document.documentElement.style.getPropertyValue('--ui-shell-banner')).toBe('')
+  } finally {
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', height)
+  }
+})
+
+test('the first banner that comes later is measured too', async () => {
+  const height = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight')!
+  Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get() { return 40 } })
+  const now = reactive({ acting: false })
+  try {
+    view = mount(defineComponent({ render: () => h(AppShell as Component, { title: 'Harlow Freight' }, now.acting ? { banners: () => h('div', { 'data-stays': '' }, 'Acting as Bo Li') } : {}) }))
+    await settle()
+    expect(document.documentElement.style.getPropertyValue('--ui-shell-banner')).toBe('')
+    now.acting = true
+    await settle()
+    expect(document.documentElement.style.getPropertyValue('--ui-shell-banner')).toBe('40px')
+    now.acting = false
+    await settle()
+    expect(document.documentElement.style.getPropertyValue('--ui-shell-banner')).toBe('0px')
   } finally {
     Object.defineProperty(HTMLElement.prototype, 'offsetHeight', height)
   }

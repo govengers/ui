@@ -59,18 +59,21 @@ export function useShellSize(shell: Readonly<Ref<HTMLElement | null>>, foldable:
     measure()
   }
   let changes: MutationObserver | undefined
+  function attend(): void {
+    const banners = shell.value?.querySelector('.ui-app-shell__banners')
+    if (banners) changes?.observe(banners, { childList: true, subtree: true })
+    follow()
+  }
   onMounted(() => {
     const element = shell.value!
     for (let box = element.parentElement; box && box !== document.body; box = box.parentElement) {
       if (/auto|scroll|hidden/.test(getComputedStyle(box).overflowY)) page.value = false
     }
     observer = new ResizeObserver(measure)
-    const banners = element.querySelector('.ui-app-shell__banners')
-    if (banners) {
-      changes = new MutationObserver(follow)
-      changes.observe(banners, { childList: true, subtree: true })
-    }
-    follow()
+    // The place of the banners is there from the first one on, so what it stands in is watched as well.
+    changes = new MutationObserver(attend)
+    changes.observe(element.querySelector('.ui-app-shell__body')!, { childList: true })
+    attend()
   })
   watch([banner, page], ([height, whole]) => {
     if (whole) document.documentElement.style.setProperty('--ui-shell-banner', `${height}px`)

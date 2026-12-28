@@ -28,14 +28,18 @@ const rest = computed(() => props.nav.slice(count.value))
 useTravel(row, () => current.value && keyOf(current.value.item))
 
 // A window that gets narrower, letters that get larger: the area with the keyboard goes behind More, and the
-// keyboard with it; when More goes, it is on the last area.
+// keyboard with it. It comes back with the area; when More goes, it is on the last one.
+let folded: HTMLElement | undefined
 watch(count, async () => {
   const held = document.activeElement
-  if (!held || !row.value?.contains(held)) return
+  if (!(held instanceof HTMLElement) || !row.value?.contains(held)) return
   await nextTick()
-  if (!held.closest('[data-away]')) return
-  const seen = [...row.value.querySelectorAll<HTMLElement>('.ui-shell-areas__area:not([data-away]) .ui-nav-entry')]
-  seen.at(-1)?.focus()
+  // The first entry of a place: a group and More have those of their panel after it.
+  const last = [...row.value.children].filter(area => !area.hasAttribute('data-away')).at(-1)?.querySelector<HTMLElement>('.ui-nav-entry')
+  if (held.closest('[data-away]')) {
+    if (last !== held && !held.closest('[data-fit="more"]')) folded = held
+    ;(folded && !folded.closest('[data-away]') ? folded : last)?.focus()
+  } else if (held === last && folded?.isConnected && !folded.closest('[data-away]')) folded.focus()
 })
 </script>
 
@@ -43,7 +47,7 @@ watch(count, async () => {
   <ul ref="row" class="ui-shell-areas">
     <li v-for="(entry, index) in nav" :key="keyOf(entry)" class="ui-shell-areas__area" data-fit="area" :data-away="index >= count || undefined">
       <NavFlyout v-if="isGroup(entry)" :label="entry.label" :entries="entry.items" :current="holds(entry) && index < count" :remember="remember" />
-      <NavEntry v-else :label="entry.label" :to="entry.to" :count="entry.count" :mark="entry.mark" :current="holds(entry) && index < count ? (current!.exact ? 'page' : 'true') : undefined" tip="auto" />
+      <NavEntry v-else :label="entry.label" :to="entry.to" :count="entry.count" :mark="entry.mark" :unread="entry.unread" :current="holds(entry) && index < count ? (current!.exact ? 'page' : 'true') : undefined" tip="auto" />
     </li>
     <li class="ui-shell-areas__area" data-fit="more" :data-away="rest.length === 0 || undefined">
       <NavFlyout :label="t('ui.more')" :entries="rest" :current="rest.some(holds)" align="end" :remember="remember" />

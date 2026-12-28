@@ -69,6 +69,8 @@ const shape = computed(() => props.layout === 'tiles' ? 'tiles' : size.value ===
 /** The person stands at the foot of the column where there is one, else at the end of the bar. */
 const atFoot = computed(() => !props.bare && !phone.value && !inBar.value)
 
+/** Beside the page while that keeps a phone's width; as a strip, or beside a list of its own on a tablet, the dock lies over it. */
+const over = computed(() => room.value === 'phone' || (room.value === 'rail' && (!!props.dockCollapsed || (inBar.value && !!slots.navList))))
 /** On a phone an open dock lies over all but the top bar: what it covers is out of the keyboard's way, too. */
 const covered = computed(() => phone.value && !props.dockCollapsed && !props.bare)
 onUpdated(() => {
@@ -117,7 +119,7 @@ function skip(): void {
     :data-whole="page || undefined"
     :data-wide-bar="wide || undefined"
     :data-margin="(margin && inBar && !bare && !$slots.navList && !$slots.dock) || undefined"
-    :data-dock-over="room !== 'wide' || undefined"
+    :data-dock-over="over || undefined"
     :data-dock-collapsed="dockCollapsed || undefined"
     :style="{ '--ui-shell-banner': `${banner}px` }"
     @focusin="onFocusin"

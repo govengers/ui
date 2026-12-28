@@ -6,7 +6,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { scroller } from '../beyond'
-import { currentOf, isGroup, itemsOf, keyOf, type NavEntry as Entry, type NavItem } from '../NavList/nav'
+import { currentOf, isGroup, itemsOf, keyOf, leadsAway, waitsIn, type NavEntry as Entry, type NavItem } from '../NavList/nav'
 import NavEntry from '../NavList/NavEntry.vue'
 import NavList from '../NavList/NavList.vue'
 import { useTravel } from '../NavList/travel'
@@ -28,13 +28,13 @@ const current = computed(() => currentOf(itemsOf(props.nav), route, router))
 /** A page that is no area belongs to the application's own list, which is in More. */
 const behind = computed(() => current.value ? !tabs.value.includes(current.value.item) : !!slots.list && route.matched.length > 0)
 /** What waits behind More is said on More. */
-const waiting = computed(() => itemsOf(rest.value).reduce((sum, item) => sum + (item.count ?? 0), 0))
+const waiting = computed(() => waitsIn(rest.value))
 useTravel(row, () => behind.value ? 'more' : current.value && keyOf(current.value.item))
 
 // Any navigation closes it; so does a tap on the page one is on, which is none.
 watch(() => route.fullPath, () => { open.value = false })
 function onClick(event: MouseEvent): void {
-  if ((event.target as Element).closest('a[href]')) open.value = false
+  if (leadsAway(event)) open.value = false
 }
 /** A tap on the tab of the page one is on goes back to its top, as everywhere on a phone. */
 function toTop(event: MouseEvent): void {
@@ -48,10 +48,10 @@ function toTop(event: MouseEvent): void {
   <nav class="ui-app-shell__nav ui-shell-tabs" :aria-label="t('ui.mainNav')">
     <ul ref="row" class="ui-shell-tabs__row" @click="toTop">
       <li v-for="item in tabs" :key="keyOf(item)" class="ui-shell-tabs__tab">
-        <NavEntry :label="item.label" :to="item.to" :icon="item.icon" :count="item.count" :mark="item.mark" :current="item === current?.item ? (current.exact ? 'page' : 'true') : undefined" shape="stack" />
+        <NavEntry :label="item.label" :to="item.to" :icon="item.icon" :count="item.count" :mark="item.mark" :unread="item.unread" :current="item === current?.item ? (current.exact ? 'page' : 'true') : undefined" shape="stack" />
       </li>
       <li v-if="more" class="ui-shell-tabs__tab">
-        <NavEntry :label="t('ui.more')" icon="ellipsis" :count="waiting || undefined" :current="behind ? 'true' : undefined" shape="stack" aria-haspopup="dialog" :aria-expanded="open" @click="open = true" />
+        <NavEntry :label="t('ui.more')" icon="ellipsis" :count="waiting.count" :mark="waiting.mark" :unread="waiting.unread" :current="behind ? 'true' : undefined" shape="stack" aria-haspopup="dialog" :aria-expanded="open" @click="open = true" />
       </li>
     </ul>
   </nav>

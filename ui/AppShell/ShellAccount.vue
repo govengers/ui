@@ -28,9 +28,9 @@ const { t } = useI18n()
 <template>
   <Menu :items="account.menu" :align="atEnd ? 'end' : 'start'" :label="t('ui.account')">
     <template #trigger="{ toggle, expanded }">
-      <button type="button" class="ui-shell-account" :data-compact="compact || undefined" :aria-label="`${t('ui.account')}, ${account.name}`" v-bind="expanded" @click="toggle">
+      <button type="button" class="ui-shell-account" :data-compact="compact || undefined" :aria-label="[t('ui.account'), account.name].filter(Boolean).join(', ')" v-bind="expanded" @click="toggle">
         <Avatar :name="account.name" :src="account.src" size="sm" aria-hidden="true" />
-        <Tooltip v-if="compact" :text="account.name" kind="label" />
+        <Tooltip v-if="compact" :text="account.name || t('ui.account')" kind="label" />
         <template v-else>
           <span class="ui-shell-account__who">
             <span class="ui-shell-account__name">{{ account.name }}</span>
