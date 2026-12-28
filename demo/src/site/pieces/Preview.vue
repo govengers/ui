@@ -11,6 +11,7 @@ import { stageAddress, type ToStage } from './stage-frame'
 import type { Entry } from './types'
 import { provideOwnRouter } from './own-router'
 import { later, whenNear } from './queue'
+import './quiet'
 import { wantsRoom } from './room'
 import { drawnBy } from './within'
 

@@ -8,6 +8,7 @@ import PieceStage from './PieceStage.vue'
 import { commandFor, wholeOf } from './code'
 import { provideOwnRouter } from './own-router'
 import { whenNear } from './queue'
+import './quiet'
 import type { Entry, LiveExample } from './types'
 
 const props = defineProps<{ entry: Entry; example: LiveExample; index: number; anchor: string }>()
@@ -18,6 +19,9 @@ const led = provideOwnRouter(`/${props.entry.path}`)
 const place = ref<HTMLElement>()
 const near = ref(false)
 const failed = ref(false)
+/** Until somebody is at work in it, it takes no focus and moves no page (quiet.ts). */
+const touched = ref(false)
+function touch(): void { touched.value = true }
 const view = shallowRef(defineAsyncComponent(props.example.load))
 let stop = (): void => {}
 onMounted(() => { stop = whenNear(place.value!, () => { near.value = true }) })
@@ -30,7 +34,7 @@ const title = computed(() => props.example.title || props.entry.name)
   <section class="example" :aria-labelledby="anchor">
     <h3 :id="anchor">{{ title }}</h3>
     <div class="frame">
-      <div ref="place" class="place" :data-framed="framed || undefined" :data-wide="entry.wide || undefined">
+      <div ref="place" class="place" :data-framed="framed || undefined" :data-wide="entry.wide || undefined" :data-untouched="!touched || undefined" @pointerdown.capture="touch" @keydown.capture="touch" @focusin.capture="touch">
         <PieceStage v-if="near && framed" :entry="entry" :example="index" :title="`${entry.name}: ${title}`" />
         <p v-else-if="failed" class="failed" role="alert">This example does not start. The console says why.</p>
         <component :is="view" v-else-if="near" />
