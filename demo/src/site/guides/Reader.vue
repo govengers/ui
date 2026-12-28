@@ -12,11 +12,15 @@ const shown = ref<{ file: string; text?: string | undefined }>()
 const box = ref<HTMLElement>()
 /** Longer than anybody reads here; the link has the rest. */
 const most = 60_000
+/** A file that came by half is shown as it came. */
+function laid(text: string): string {
+  try { return JSON.stringify(JSON.parse(text), null, 2) } catch { return text }
+}
 async function load(): Promise<void> {
   const file = props.file
   const got = await read(file)
   if (file !== props.file) return
-  shown.value = { file, text: got && (file.endsWith('.json') ? JSON.stringify(JSON.parse(got), null, 2) : /\.(md|txt)$/.test(file) ? flowing(got) : got) }
+  shown.value = { file, text: got && (file.endsWith('.json') ? laid(got) : /\.(md|txt)$/.test(file) ? flowing(got) : got) }
   await nextTick()
   box.value?.scrollTo({ top: 0 })
 }

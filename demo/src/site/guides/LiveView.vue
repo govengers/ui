@@ -163,7 +163,8 @@ iframe { position: absolute; inset-block-start: 0; left: 0; display: block; bord
 iframe[data-stands] { opacity: 0.999; }
 iframe[inert] { pointer-events: none; }
 .waits, .silent { position: absolute; inset: 0; padding: var(--ui-space-8) var(--ui-space-6); }
-.waits { display: grid; align-content: start; gap: var(--ui-space-8); }
+.waits { display: grid; align-content: start; gap: var(--ui-space-8); animation: late 1ms var(--ui-loading-delay) backwards; }
+@keyframes late { from { visibility: hidden; } }
 /* On the ground of a look that is not the one of the page: its own ground under the words. */
 .none { display: grid; place-content: center; background: var(--ui-surface-2); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 </style>

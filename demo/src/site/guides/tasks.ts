@@ -65,7 +65,7 @@ export function useTask(kind: Ref<Kind>, choice: Ref<string>): { prompt: Compute
     if (kind.value === 'collection') return [
       { does: 'It reads one list: every piece in a line, how to copy, and what is not here.', file: 'llms.txt' },
       { does: 'It reads the page of a piece before it uses the piece: when to take it, props, slots, events, an example.', file: 'ui/Button.md' },
-      { does: 'It copies with one command, which brings along what the piece needs.', run: 'node copy.mjs Button Table', file: 'copy.mjs' },
+      { does: 'It copies with one command, which brings along what the pieces need, here two of them.', run: 'node copy.mjs Button Table', file: 'copy.mjs' },
     ]
     if (kind.value === 'look') return [
       { does: `It reads what ${titleOf(choice.value)} is for: its frame, its start page, its colours with their measured contrast.`, file: `looks/${choice.value}.md` },
@@ -78,7 +78,7 @@ export function useTask(kind: Ref<Kind>, choice: Ref<string>): { prompt: Compute
       { does: 'Then it builds one view after the other, the start view first.', file: '.well-known/agent-skills/govengers-ui/SKILL.md' },
     ]
     return [
-      { does: `It reads the page of ${name.value}: when to take it, props, slots, events, and what goes wrong without care.`, file: `${choice.value}.md` },
+      { does: `It reads the page of ${name.value}: when to take it, props, slots, events and common mistakes.`, file: `${choice.value}.md` },
       { does: 'It fetches one readable file without dependencies and copies with it.', run: `node copy.mjs ${copied(name.value)}`, file: 'copy.mjs' },
       { does: `That writes ${written(name.value, copy.value)}. The first piece also brings the tokens, the base styles, the movements and the texts, 4 files more. Files that are there stay as they are; tokens and texts that are missing are added to them.`, file: `r/${name.value}.json` },
     ]

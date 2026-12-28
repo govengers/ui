@@ -36,7 +36,7 @@ const prompt = computed(() => applicationPrompt({ ...props.app, look: dress.valu
     <div class="head">
       <h2 :id="`app-${app.id}`">{{ app.name }}<span class="kind">{{ about.kind }}</span></h2>
       <p class="scene">{{ about.scene }}</p>
-      <p class="try"><strong>Try it.</strong> {{ about.attempt }}</p>
+      <p class="try">Open it and {{ about.attempt.charAt(0).toLowerCase() }}{{ about.attempt.slice(1) }}</p>
       <div class="actions">
         <Button variant="primary" :href="appAddress(app.id)" :aria-label="`Open ${app.name}`">Open {{ app.name }}</Button>
         <CopyButton :value="prompt" :label="`Copy the ${app.name} prompt`" size="md" variant="secondary" />
@@ -60,7 +60,6 @@ h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--ui-spac
 .scene { font-size: var(--ui-text-lg); text-wrap: pretty; }
 /* What to do there stands before the way in. */
 .try { color: var(--ui-ink-2); text-wrap: pretty; }
-.try strong { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
 .actions { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
 .more { grid-area: more; display: grid; align-content: start; gap: var(--ui-space-2); margin: 0; font-size: var(--ui-text-sm); }
 .more > div { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: var(--ui-space-3); }
@@ -69,7 +68,8 @@ dd { margin: 0; color: var(--ui-ink-2); }
 dd button { padding: 0; border: 0; background: none; color: var(--ui-link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
 @media (hover: hover) { .picture:hover { border-color: var(--ui-accent); } }
 /* The names of the pieces as high as a finger, line for line. */
-@media (pointer: coarse) { .more > div:has(a) { line-height: var(--ui-touch-min); } dd :is(a, button) { display: inline-block; line-height: inherit; } }
+@media (pointer: coarse) { dd:has(a) { line-height: var(--ui-touch-min); } dd :is(a, button) { display: inline-block; line-height: inherit; } }
 @media (max-width: 64rem) { .row { grid-template: "head" auto "picture" auto "more" auto / minmax(0, 1fr); } }
-@media (max-width: 48rem) { .view { height: 24rem; aspect-ratio: auto; } }
+/* High enough for the figure the text names. */
+@media (max-width: 48rem) { .view { height: 28rem; aspect-ratio: auto; } .more > div:has(a) { grid-template-columns: minmax(0, 1fr); gap: 0; } }
 </style>

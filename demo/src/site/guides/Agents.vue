@@ -25,8 +25,13 @@ const { prompt, steps } = useTask(kind, choice)
 /** An address breaks behind a slash, not in the middle of a name. What is copied has nothing of that. */
 const parts = computed(() => prompt.value.split(/(?<=[^/:]\/)(?=\w)/))
 
-/** What an old link named and is not here. */
+/** What an old link named and is not here. Until somebody chooses there is no text: one for something else would be copied unread. */
 const missing = ref(asked.missing)
+function pick(value: string | number | null | undefined): void {
+  if (!value) return
+  choice.value = String(value)
+  missing.value = undefined
+}
 const what = useTemplateRef('what')
 /** A name was typed that is none: the text is still about the one before, so it is not to be copied. */
 const unnamed = ref(false)
@@ -38,10 +43,22 @@ async function check(): Promise<void> {
 /** Both at once: a kind never stands with the choice of another one. */
 function ask(next: Kind): void {
   choice.value = askedFor({ for: next }, look.value).choice
+  missing.value = undefined
   kind.value = next
 }
-watch([kind, choice], () => { missing.value = undefined; void check() })
-watch([kind, choice], () => void router.replace({ query: { ...route.query, for: kind.value === 'collection' ? undefined : kind.value, with: kind.value === 'collection' ? undefined : choice.value } }))
+watch([kind, choice], check)
+// A link to another task, or Back to this one, while the page stands. On the way to another page the address is no longer about this one.
+watch(() => [route.query['for'], route.query['with']], () => {
+  if (!route.path.startsWith('/agents')) return
+  const now = askedFor(route.query, look.value)
+  kind.value = now.kind
+  choice.value = now.choice
+  missing.value = now.missing
+})
+watch([kind, choice, missing], () => {
+  if (missing.value) return
+  void router.replace({ query: { ...route.query, for: kind.value === 'collection' ? undefined : kind.value, with: kind.value === 'collection' ? undefined : choice.value } })
+})
 
 /** The file that lies open. On a phone none does until one is pressed: the steps stand together first. */
 const begins = (): string => (phone.value ? '' : steps.value[0]!.file)
@@ -74,24 +91,25 @@ const never = [
   <article class="agents" data-page="agents">
     <header>
       <h1 class="ui-display">For coding agents</h1>
-      <p>Give your agent one text. It reads the rest here, copies what it needs into your project and asks when something is yours to decide.</p>
+      <p>Choose a task, copy the prompt and paste it into your coding agent. It reads the rest here and copies what it needs into your project.</p>
     </header>
 
     <section class="ask" aria-label="The prompt for your agent">
       <div ref="what" class="what" @focusout="check">
         <Field group label="What should it do?"><RadioGroup :model-value="kind" name="task" :options="[...kinds]" @update:model-value="ask($event as Kind)" /></Field>
-        <Field v-if="of" :key="kind" :label="of" :error="missing ? `“${missing}” is not here. The text is for ${choice.split('/').at(-1)} until you choose another.` : undefined">
-          <Combobox v-if="kind === 'piece' || kind === 'page'" :model-value="choice" name="choice" :options="choices[kind]" required @update:model-value="$event && (choice = String($event))" />
-          <Select v-else v-model="choice" name="choice" :options="choices[kind].map(({ value, label }) => ({ value: String(value), label }))" />
+        <Field v-if="of" :key="kind" :label="of" :error="missing ? `“${missing}” is not here. Choose from the list.` : undefined">
+          <Combobox v-if="kind === 'piece' || kind === 'page'" :model-value="missing ? null : choice" name="choice" :options="choices[kind]" required @update:model-value="pick" />
+          <Select v-else :model-value="missing ? '' : choice" name="choice" :options="choices[kind].map(({ value, label }) => ({ value: String(value), label }))" @update:model-value="pick" />
         </Field>
       </div>
       <div class="text">
-        <CopyButton class="copy" :value="prompt" label="Copy the prompt" size="md" variant="primary" data-action="copyPrompt" :disabled="unnamed" />
-        <pre tabindex="0" aria-label="The prompt"><template v-for="(part, index) in parts" :key="index"><wbr v-if="index > 0">{{ part }}</template></pre>
+        <CopyButton class="copy" :value="prompt" label="Copy the prompt" size="md" variant="primary" data-action="copyPrompt" :disabled="unnamed || missing !== undefined" />
+        <p v-if="missing" class="none">The text stands here as soon as something is chosen.</p>
+        <pre v-else tabindex="0" aria-label="The prompt"><template v-for="(part, index) in parts" :key="index"><wbr v-if="index > 0">{{ part }}</template></pre>
       </div>
     </section>
 
-    <section>
+    <section v-if="!missing">
       <h2>What it reads and runs</h2>
       <div class="then">
         <ol>
@@ -135,6 +153,8 @@ header p { max-width: var(--ui-measure); margin-block-start: var(--ui-space-2); 
 .text { display: grid; align-self: start; border-radius: min(var(--ui-radius-card), 0.75rem); background: var(--ui-sunk); }
 /* What one comes for stands above what one may read. */
 .copy { justify-self: start; margin: var(--ui-space-5) var(--ui-space-5) 0; }
+/* It holds the place of the text. */
+.none { padding: var(--ui-space-5); color: var(--ui-muted); }
 .text pre { max-width: calc(80ch + 2 * var(--ui-space-5)); margin: 0; padding: var(--ui-space-5); font-size: var(--ui-text-sm); line-height: var(--ui-leading); overflow-wrap: anywhere; white-space: pre-wrap; }
 .then { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--ui-space-8); margin-block-start: var(--ui-space-5); }
 ol { display: grid; align-content: start; gap: var(--ui-space-6); margin: 0; padding-inline-start: var(--ui-space-5); }
