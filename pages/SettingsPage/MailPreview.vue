@@ -49,8 +49,8 @@ const placed = computed(() => new Intl.DateTimeFormat(language.value, { dateStyl
 .mail { display: flex; flex-direction: column; gap: var(--ui-space-2); min-width: 0; margin: 0; }
 .mail figcaption { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 /* It lies on the page as a letter does, in the colours of the theme: a white sheet would outshine the form in the dark. */
-.mail__sheet { display: grid; gap: var(--ui-space-3); padding: var(--ui-space-5); border: var(--ui-border-width) solid var(--ui-raised-line); background: var(--ui-raised); color: var(--ui-ink); font-size: var(--ui-text-sm); line-height: var(--ui-leading); overflow-wrap: anywhere; }
-.mail__head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--ui-space-1) var(--ui-space-3); margin: 0; padding-block-end: var(--ui-space-3); border-block-end: var(--ui-border-width) solid var(--ui-raised-line); }
+.mail__sheet { display: grid; gap: var(--ui-space-3); padding: var(--ui-space-5); border: var(--ui-border-width) solid var(--ui-border); background: var(--ui-raised); color: var(--ui-ink); font-size: var(--ui-text-sm); line-height: var(--ui-leading); overflow-wrap: anywhere; }
+.mail__head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--ui-space-1) var(--ui-space-3); margin: 0; padding-block-end: var(--ui-space-3); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
 .mail__head dt { color: var(--ui-muted); }
 .mail__head dd { margin: 0; }
 .mail__subject { font-weight: var(--ui-weight-semibold); }
