@@ -18,6 +18,13 @@
 .ui-decision-card:not([data-state="open"], [data-past]) { align-content: space-between; }
 .ui-decision-card[data-bare] { padding: 0; border: 0; border-radius: 0; background: none; }
 .ui-decision-card > * { min-width: 0; }
+/* As high as its pane, its foot at the foot of it and in sight while the rest goes by under it. */
+.ui-decision-card[data-stays] { flex: 1 0 auto; display: flex; flex-direction: column; }
+.ui-decision-card[data-stays] > .ui-decision-card__foot {
+  position: sticky; inset-block-end: 0; z-index: 2;
+  margin: auto calc(-1 * var(--_pane-p, 0px)) calc(-1 * var(--_pane-p, 0px)); padding: var(--ui-space-3) var(--_pane-p, 0px);
+  border-block-start: var(--ui-border-width) solid var(--ui-divider); background: var(--_pane-ground, var(--ui-surface));
+}
 
 .ui-decision-card__head { display: grid; gap: var(--ui-space-2); }
 .ui-decision-card__title { font-size: var(--ui-text-lg); font-weight: var(--ui-weight-semibold); line-height: var(--ui-leading-tight); text-wrap: balance; }
@@ -51,6 +58,7 @@
 .ui-decision-card__outcome > .ui-button { margin-block: calc((1lh - var(--ui-control-h-sm)) / 2); margin-inline-end: calc(-1 * (var(--ui-space-3) + var(--ui-border-width))); }
 /* Large text on a phone: Take back under the answer, whose words are not broken inside for it. */
 @container (max-width: 16rem) {
+  .ui-decision-card[data-stays] > .ui-decision-card__foot { position: static; }
   .ui-decision-card__outcome { grid-template-columns: minmax(0, 1fr); }
   .ui-decision-card__outcome > .ui-button { justify-self: start; margin-block: 0; margin-inline: calc(var(--ui-icon-sm) + var(--ui-space-2) - var(--ui-space-3) - var(--ui-border-width)) 0; }
 }

@@ -70,6 +70,7 @@ Do not load:
 | `error` | `string` | - | why what was approved did not work |
 | `takeBack` | `() => Promise<unknown>` | - | takes the answer back; leave it out once that is not possible any more |
 | `bare` | `boolean` | `false` | no frame of its own: in a pane, a Dialog or a Card |
+| `stays` | `boolean` | `false` | with `bare` in a pane of [Panes](../../Panes/Panes.md) that scrolls: the answers stay at its lower edge, like a PaneFoot |
 
 ```vue
 <DecisionCard
@@ -92,6 +93,11 @@ None: `decide` and `takeBack` are functions, so that the card knows whether the 
 |------|-------|---------|
 | `default` | - | in place of the values: a table, a list to tick, a comparison |
 | `extra` | - | after the answers, away from them: ask about it, open the record |
+
+## Functions
+
+`approve()` and `decline()` press the Buttons, for a page where one decision follows the other and that has keys for them. Where a
+press does nothing (busy, answered, an amount that has just changed) the keys do nothing either.
 
 ## Motion
 
@@ -120,7 +126,7 @@ answer. The card takes no focus when it appears.
 - `decide` shows its answer as soon as it resolves. Where a push decides, let it resolve with the push (AgentApproval does).
 - Refused by the server (`throw`), the reason stays in the field and the sentence stands over the Buttons. Errors by
   field: the reason is the field `reason`.
-- No key approves, nothing counts down, and nothing is approved from now on: each decision is one press, two for what cannot be undone.
+- It has no key of its own that approves, nothing counts down, and nothing is approved from now on: each decision is one press, two for what cannot be undone.
 - For half a second after Decline opened its field, or after one of the `values` changed, no press and no Ctrl or Cmd with Enter counts ([steady](../../steady.md)).
 - An amount can change while somebody reads it. Send the version of the record along and let the server refuse an old one: the
   sentence stands over the Buttons, the push brings the new `values`.

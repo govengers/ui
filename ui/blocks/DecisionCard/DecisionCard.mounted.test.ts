@@ -1,6 +1,6 @@
 // DecisionCard mounted: what goes out with an answer, what stays when it is refused, and where the focus goes.
 import { expect, test } from 'bun:test'
-import { nextTick, reactive, ref, type Component } from 'vue'
+import { h, nextTick, reactive, ref, type Component } from 'vue'
 import { mount, settle } from '../../../scripts/test/mount'
 import { unread } from '../../steady'
 import DecisionCard from './DecisionCard.vue'
@@ -35,6 +35,29 @@ test('approved once, however often it is pressed, and the focus goes to the line
   expect(text(document.activeElement)).toStartWith('Approved, ')
   expect(text(root.querySelector('[role="status"]'))).toStartWith('Approved, ')
   expect(text(root)).toContain('1,840.00 EUR')
+})
+
+test('a page has keys for it: they do what the Buttons do, and nothing once it is answered', async () => {
+  const card = ref<{ approve(): void; decline(): void } | null>(null)
+  const sent: Decision[] = []
+  const status = ref<DecisionStatus>('open')
+  const view = mount(() => h(DecisionCard as Component, { ref: card, title: 'Order it?', bare: true, stays: true, status: status.value, decide: async (decision: Decision) => { sent.push(decision) } }))
+  await settle()
+  card.value!.decline()
+  await settle()
+  expect(document.activeElement).toBe(view.root.querySelector('textarea'))
+  // The question is why: a second key does not answer it.
+  card.value!.approve()
+  await settle()
+  expect(sent).toEqual([])
+  await read()
+  button(view.root, 'Back').click()
+  await read()
+  card.value!.approve()
+  await settle()
+  card.value!.approve()
+  await settle()
+  expect(sent).toEqual([{ approved: true }])
 })
 
 test('declining asks why; a reason that is often given fills the field, Back returns to where one was', async () => {

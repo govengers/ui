@@ -63,6 +63,8 @@ const props = withDefaults(defineProps<{
   takeBack?: (() => Promise<unknown>) | undefined
   /** No frame of its own: in a pane, a Dialog or a Card. */
   bare?: boolean | undefined
+  /** With `bare` in a pane that scrolls: what one can do stays at its lower edge. */
+  stays?: boolean | undefined
 }>(), { reason: 'optional', status: 'open' })
 const slots = defineSlots<{
   /** In place of the values: a table, a list to tick, a comparison. */
@@ -209,6 +211,9 @@ watch(state, async (after, before) => {
 })
 /** A press is meant for the amount that was read: one that has just changed counts as something new. */
 const steady = useSteady(() => JSON.stringify([state.value, refusing.value, sure.value !== undefined, props.values, props.approveLabel]))
+/** The answers themselves, pressed for the keys of a page where one decision follows the other: they do nothing where the Button would not. */
+const press = (answer: 'approve' | 'decline') => (): void => root.value?.querySelector<HTMLElement>(`.ui-decision-card__answers [data-answer="${answer}"]`)?.click()
+defineExpose({ approve: press('approve'), decline: press('decline') })
 
 /** Which of several answers it was. */
 const picked = computed(() => (state.value === 'approved' ? props.choices?.find(({ key }) => key === given.value.choice) : undefined))
@@ -239,7 +244,7 @@ const options = computed(() => props.choices?.map(({ key, label, description }) 
 </script>
 
 <template>
-  <div ref="root" class="ui-decision-card" role="group" :aria-labelledby="`${id}-title`" :data-state="state" :data-bare="bare || undefined" :data-past="past || undefined" :style="{ minHeight: state === 'open' || past || !height ? undefined : `${height}px` }">
+  <div ref="root" class="ui-decision-card" role="group" :aria-labelledby="`${id}-title`" :data-state="state" :data-bare="bare || undefined" :data-stays="stays || undefined" :data-past="past || undefined" :style="{ minHeight: state === 'open' || past || !height ? undefined : `${height}px` }">
     <header class="ui-decision-card__head">
       <p :id="`${id}-title`" class="ui-decision-card__title">{{ title }}</p>
       <div v-if="!past && (asker || until)" class="ui-decision-card__facts">
