@@ -24,6 +24,9 @@ interface Plan {
   run: () => void
 }
 
+/** The browser counts no further, in ms: a longer timer would run at once. */
+const longest = 2 ** 31 - 1
+
 // The page's own clock, taken before installClock() can replace it.
 const real = Date
 
@@ -48,7 +51,9 @@ export function createClock(start: () => number = () => real.now()): Clock {
     timer = undefined
     const next = plans[0]
     if (!running || held || next === undefined) return
+    const left = next.at - now()
     timer = setTimeout(() => {
+      if (left > longest) return arm()
       // The first plan is due whatever the clock says: a timer may fire a millisecond early.
       const due = Math.max(now(), next.at)
       const ready = plans.filter((plan) => plan.at <= due)
@@ -58,7 +63,7 @@ export function createClock(start: () => number = () => real.now()): Clock {
       } finally {
         arm()
       }
-    }, Math.max(0, next.at - now()))
+    }, Math.min(longest, Math.max(0, left)))
   }
 
   return {

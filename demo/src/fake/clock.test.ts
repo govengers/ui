@@ -42,6 +42,17 @@ describe('the clock of a world', () => {
     clock.set(start + 120 * minute)
     expect(seen).toHaveLength(3)
   })
+
+  test('what is planned for next month waits: a timer of the browser counts 24 days at most, and runs a longer one at once', async () => {
+    const clock = createClock(() => start)
+    let ran = 0
+    clock.after(40 * 24 * 60 * minute, () => { ran += 1 })
+    await new Promise((resolve) => setTimeout(resolve, 25))
+    expect(ran).toBe(0)
+    clock.set(start + 41 * 24 * 60 * minute)
+    expect(ran).toBe(1)
+    clock.reset()
+  })
 })
 
 describe('as the Date of a page', () => {
