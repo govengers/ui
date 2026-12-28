@@ -44,7 +44,7 @@ Do not load:
 | other pieces | one piece per need |
 
 ```vue
-<Sparkline type="bar" :values="days.map(day => day.revenue)" :ends="[formatDate(days[0].day), t('ui.today')]" :label="t('tiles.revenueCourse', { value: today })" />
+<Sparkline type="bar" :values="days.map(day => day.revenue)" :ends="days[0] && [formatDate(days[0].day, locale), t('ui.today')]" :label="t('tiles.revenueCourse', { value: today })" />
 ```
 
 ## Props

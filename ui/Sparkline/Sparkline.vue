@@ -53,8 +53,10 @@ const thick = computed(() => 72 / Math.max(1, props.values.length))
 const bars = computed(() => points.value.map((point) => {
   const x = props.values.length > 1 ? (point.index / (props.values.length - 1)) * (100 - thick.value) : 100 - thick.value
   const [end, foot] = [down(point.value), down(0)]
-  // A small count is still seen: 6 hundredths of the height at least.
-  const height = Math.max(6, Math.abs(end - foot))
+  // A small count is still seen: 6 hundredths of the height at least, but one that misses the level never reaches it.
+  const { level } = props
+  const most = level !== undefined && Math.sign(level) === Math.sign(point.value) && Math.abs(point.value) < Math.abs(level) ? Math.abs(down(level) - foot) - 3 : 6
+  const height = Math.max(Math.min(6, most), Math.abs(end - foot))
   return { point, x, y: point.value > 0 ? foot - height : foot, height, tone: props.tone ?? (point === last.value ? 'mark' as const : 'quiet' as const) }
 }))
 /** Where 0 is, when it is asked for or values lie on both sides of it. */
@@ -101,6 +103,8 @@ const ground = computed(() => (props.zero || (scale.value.low < 0 && scale.value
 .ui-sparkline polyline { fill: none; stroke: currentColor; stroke-width: 0.09375rem; stroke-linejoin: round; stroke-linecap: round; }
 .ui-sparkline rect { fill: currentColor; }
 .ui-sparkline__none { stroke: currentColor; stroke-width: 0.09375rem; }
+/* On the line of 0 it has to be thicker than that, or a day that is missing would look the same. */
+.ui-sparkline__zero ~ .ui-sparkline__none { stroke-width: 0.1875rem; }
 /* What is above it and what is below is read from this line. */
 .ui-sparkline__zero { stroke: var(--ui-border-strong); }
 .ui-sparkline__level { stroke: var(--ui-ink-2); stroke-dasharray: 3 3; }

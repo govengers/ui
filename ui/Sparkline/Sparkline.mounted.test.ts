@@ -69,6 +69,16 @@ test('bars stand on 0 and hang from it below, and only the latest has the colour
   expect(view!.root.querySelectorAll('.ui-sparkline__dot')).toHaveLength(0)
 })
 
+test('a small bar is seen, and yet never reaches a target it has missed', () => {
+  draw([1, 100], { type: 'bar' })
+  const heights = () => [...view!.root.querySelectorAll<SVGElement>('rect')].map(bar => Number(bar.getAttribute('height')))
+  expect(heights()).toEqual([6, 100])
+  draw([1, 100], { type: 'bar', level: 5 })
+  expect(heights()).toEqual([2, 100])
+  draw([1, 100], { type: 'bar', level: 1 })
+  expect(heights()).toEqual([6, 100])
+})
+
 test('a day with nothing is a line on the ground, a missing day is not there, also when it is the latest', () => {
   draw([4, 0, null, 0], { type: 'bar' })
   const none = () => [...view!.root.querySelectorAll<SVGElement>('.ui-sparkline__none')].map(line => [line.getAttribute('y1'), line.dataset['tone']])

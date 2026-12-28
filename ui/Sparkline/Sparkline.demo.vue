@@ -12,8 +12,8 @@ const euro = (value: number) => formatCurrency(value, locale.value, 'EUR', { max
 const columns: TableColumn[] = [
   { key: 'shop', label: 'Shop' },
   { key: 'course', label: 'Twelve weeks', width: '9rem' },
-  { key: 'week', label: 'This week', align: 'end', width: '8rem' },
-  { key: 'change', label: 'Since week 40', align: 'end', width: '11rem' },
+  { key: 'week', label: 'This week', align: 'end', width: '8rem', phone: 'figure' },
+  { key: 'change', label: 'Since week 40', align: 'end', width: '11rem', phone: 'detail' },
 ]
 // The till of each shop, in euro per week.
 const shops = [
@@ -51,17 +51,17 @@ const balance = [1_240, 860, 310, -240, -610, -180, 420, 980]
   <section>
     <h2>Under a figure, the one that needs somebody first</h2>
     <div class="grid lead">
-      <Card><p>Answered within an hour</p><strong>84%</strong><p>6 points below the 90% that are wanted, for three days</p><Sparkline tone="danger" :values="[94, 95, 92, 93, 91, 88, 86, 84]" :level="90" :ends="['21 Dec', 'today']" label="Share of messages answered within an hour: it fell from 94 to 84 percent from 21 to 28 December, and has been under the 90 that are wanted for three days" /></Card>
+      <Card><p>Answered within an hour</p><strong>84%</strong><p>6 points below the target of 90%, the third day below it</p><Sparkline tone="danger" :values="[94, 95, 92, 93, 91, 88, 86, 84]" :level="90" :ends="['21 Dec', 'today']" label="Share of messages answered within an hour: it fell from 94 to 84 percent from 21 to 28 December, and is below the target of 90 percent for the third day" /></Card>
       <Card><p>Returned today</p><strong>4</strong><Sparkline type="bar" :values="returns" :ends="['15 Dec', 'today']" label="Parcels returned per day from 15 to 28 December: at most 6, on three days none" /></Card>
       <Card><p>In the till</p><strong>{{ euro(980) }}</strong><Sparkline :values="balance" :ends="['21 Dec', 'today']" label="Balance of the till from 21 to 28 December: below zero from the 24th to the 26th, 980 euros today" /></Card>
     </div>
   </section>
   <section>
-    <h2>Days missing, always the same, the first day, loading</h2>
+    <h2>Readings missing, always the same, the first one, loading</h2>
     <div class="grid">
-      <Card><p>Orders, three days without data</p><strong>21</strong><Sparkline :values="[12, 14, 13, null, null, 18, null, 16, 19, 21]" label="Orders per day over ten days, three of them missing: from 12 to 21" /></Card>
-      <Card><p>Orders, four a day</p><strong>4</strong><Sparkline :values="[4, 4, 4, 4]" label="Four orders on each of the last four days" /></Card>
-      <Card><p>Orders on the first day</p><strong>7</strong><Sparkline :values="[7]" label="Seven orders on the first day" /></Card>
+      <Card><p>Cold store, three readings missing</p><strong>5.1 °C</strong><Sparkline :values="[4.1, 4.3, 4.2, null, null, 4.6, null, 4.4, 4.8, 5.1]" :ends="['9:00', 'now']" label="Temperature of the cold store since 9:00, three of ten readings missing: from 4.1 to 5.1 degrees" /></Card>
+      <Card><p>Freezer, always the same</p><strong>-18 °C</strong><Sparkline :values="[-18, -18, -18, -18]" :ends="['9:00', 'now']" label="Temperature of the freezer since 9:00: 18 degrees below zero all the time" /></Card>
+      <Card><p>Drying room, measured since now</p><strong>31.5 °C</strong><Sparkline :values="[31.5]" label="Temperature of the drying room: the first reading, 31.5 degrees" /></Card>
       <Card><p>Orders, not here yet</p><strong><Skeleton width="3rem" /></strong><Sparkline type="bar" :values="[]" :ends="['17 Dec', 'today']" label="Orders per day" loading /></Card>
     </div>
   </section>
