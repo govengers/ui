@@ -15,16 +15,34 @@ import Popover from './Popover.vue'
 const { locale } = useI18n()
 const wait = (time: number) => new Promise((done) => setTimeout(done, time))
 
-// A delivery that is moved from where its date stands. Open from the start, so the page shows it.
-const moving = ref(true)
-const delivery = ref({ date: '2027-01-14', window: 'morning' })
-const wanted = ref({ ...delivery.value })
+// The deliveries of a week, each moved from where its day stands. One is open from the start, so the page shows it.
+interface Delivery { number: string; customer: string; date: string; window: string }
+const deliveries = ref<Delivery[]>([
+  { number: '2612-0148', customer: 'Lindqvist Boats', date: '2027-01-14', window: 'morning' },
+  { number: '2612-0151', customer: 'Harbour Books', date: '2027-01-14', window: 'afternoon' },
+  { number: '2612-0153', customer: 'Café Lindgrün', date: '2027-01-15', window: 'morning' },
+  { number: '2612-0156', customer: 'Kletterhalle Überhang', date: '2027-01-15', window: 'afternoon' },
+  { number: '2612-0160', customer: 'Tidewater Tools', date: '2027-01-18', window: 'morning' },
+  { number: '2612-0163', customer: 'Studio Marlow', date: '2027-01-18', window: 'morning' },
+  { number: '2612-0167', customer: 'Osteria Quattro Mani', date: '2027-01-19', window: 'afternoon' },
+])
 const windows = [{ value: 'morning', label: '08:00 to 12:00' }, { value: 'afternoon', label: '12:00 to 17:00' }]
-const windowOf = (value: string) => windows.find((each) => each.value === value)!.label
-const { form, busy, error, errors } = useSubmit(async () => {
+const whenOf = ({ date, window }: Delivery) => `${formatDate(date, locale.value)}, ${windows.find(({ value }) => value === window)!.label}`
+const moving = ref<string | undefined>(deliveries.value[0]!.number)
+const said = ref('')
+/** What is typed into the form of a row: there again after a press beside the panel, gone after Cancel. */
+const wanted = ref(Object.fromEntries(deliveries.value.map((delivery) => [delivery.number, { ...delivery }])))
+function cancel(delivery: Delivery): void {
+  wanted.value[delivery.number] = { ...delivery }
+  moving.value = undefined
+}
+const { form, busy, error, errors, clear } = useSubmit(async () => {
+  // What was sent counts, whatever is changed in the form while it is on its way.
+  const sent = { ...wanted.value[moving.value!]! }
   await wait(700)
-  delivery.value = { ...wanted.value }
-  moving.value = false
+  deliveries.value = deliveries.value.map((each) => (each.number === sent.number ? sent : each))
+  said.value = `${sent.customer} now gets it on ${whenOf(sent)}`
+  if (moving.value === sent.number) moving.value = undefined
 })
 
 // A filter that works while it is open.
@@ -35,69 +53,69 @@ const carriers = [
   { name: 'Nordlicht Logistik', open: 17 }, { name: 'Oder Express', open: 1 }, { name: 'Rhône Transports', open: 4 },
 ]
 const chosen = ref<string[]>(['Elbe Kurier'])
+const openOf = (open: number) => (open === 1 ? '1 open delivery' : `${open} open deliveries`)
 const shown = computed(() => carriers.filter(({ name }) => chosen.value.length === 0 || chosen.value.includes(name)).reduce((sum, { open }) => sum + open, 0))
 </script>
 
 <template>
-  <section class="first">
-    <h2>Moving a delivery from where its date stands</h2>
-    <dl class="delivery">
-      <div><dt>Order</dt><dd>2612-0148, Lindqvist Boats</dd></div>
-      <div><dt>Carrier</dt><dd>Elbe Kurier</dd></div>
-      <div>
-        <dt>Delivery</dt>
-        <dd>
-          {{ formatDate(delivery.date, locale) }}, {{ windowOf(delivery.window) }}
-          <Popover v-model="moving" title="Move the delivery">
-            <template #trigger="{ toggle, expanded }"><Button size="sm" v-bind="expanded" @click="toggle">Move</Button></template>
-            <form id="move-delivery" v-bind="form" class="form">
-              <p class="quiet">Elbe Kurier confirms the new day by email.</p>
-              <Field label="Day" :error="errors.date" required><DateField v-model="wanted.date" name="date" min="2027-01-04" /></Field>
-              <Field label="Between" group><RadioGroup v-model="wanted.window" name="window" :options="windows" /></Field>
-              <p v-if="error" role="alert">{{ error }}</p>
-            </form>
-            <template #actions="{ close }">
-              <Button variant="ghost" @click="close">Cancel</Button>
-              <Button type="submit" form="move-delivery" variant="primary" data-action="moveDelivery" :loading="busy">Move delivery</Button>
-            </template>
-          </Popover>
-        </dd>
-      </div>
-    </dl>
+  <section>
+    <h2>Moving a delivery</h2>
+    <ul class="deliveries">
+      <li v-for="delivery in deliveries" :key="delivery.number">
+        <span class="what"><strong>{{ delivery.customer }}</strong><span class="quiet">{{ whenOf(delivery) }}</span></span>
+        <Popover :model-value="moving === delivery.number" title="Move the delivery" align="end" @update:model-value="(open) => { if (open) { clear(); moving = delivery.number } else if (moving === delivery.number) moving = undefined }">
+          <template #trigger="{ toggle, expanded }"><Button size="sm" v-bind="expanded" :aria-label="`Move the delivery to ${delivery.customer}`" @click="toggle">Move</Button></template>
+          <form :id="`move-${delivery.number}`" v-bind="form" class="form">
+            <p class="quiet">Elbe Kurier confirms the new day by email.</p>
+            <Field label="Day" :error="errors.date" required><DateField v-model="wanted[delivery.number]!.date" name="date" min="2027-01-04" /></Field>
+            <Field label="Between" group><RadioGroup v-model="wanted[delivery.number]!.window" name="window" :options="windows" /></Field>
+            <p v-if="error" role="alert">{{ error }}</p>
+          </form>
+          <template #actions>
+            <Button variant="ghost" @click="cancel(delivery)">Cancel</Button>
+            <Button type="submit" :form="`move-${delivery.number}`" variant="primary" data-action="moveDelivery" :loading="busy">Move delivery</Button>
+          </template>
+        </Popover>
+      </li>
+    </ul>
+    <p class="quiet" role="status">{{ said }}</p>
   </section>
   <section>
-    <h2>A filter that works while it is open, longer than its panel</h2>
+    <h2>Filtering by carrier</h2>
     <div class="row">
       <Popover label="Carrier" class="long">
         <template #trigger="{ toggle, expanded }">
           <Button v-bind="expanded" @click="toggle"><template #icon><Icon name="funnel" /></template>Carrier <Badge v-if="chosen.length > 0" size="sm">{{ chosen.length }}</Badge></Button>
         </template>
         <div class="choices">
-          <Checkbox v-for="{ name, open } in carriers" :key="name" v-model="chosen" :value="name" :label="name" :description="open === 1 ? '1 open delivery' : `${open} open deliveries`" />
+          <Checkbox v-for="{ name, open } in carriers" :key="name" v-model="chosen" name="carrier" :value="name" :label="name" :description="openOf(open)" />
         </div>
+        <template #actions>
+          <Button variant="ghost" :disabled="chosen.length === 0" @click="chosen = []">Show all</Button>
+        </template>
       </Popover>
-      <span class="quiet">{{ shown }} open deliveries</span>
+      <span class="quiet" role="status">{{ openOf(shown) }}</span>
     </div>
   </section>
   <section>
-    <h2>Where a figure comes from</h2>
+    <h2>How a margin is made up</h2>
     <p class="row">
       <span>Margin <strong>23.4 %</strong></span>
       <Popover title="Margin of the order" align="center">
         <template #trigger="{ toggle, expanded }"><Button variant="ghost" size="sm" label="Where the margin comes from" v-bind="expanded" @click="toggle"><template #icon><Icon name="circle-question-mark" /></template></Button></template>
-        <p class="quiet">18,430.00 net, less 12,877.40 for material, 940.00 for freight and 300.00 for packing. Working hours are not in it yet.</p>
+        <p class="quiet">€18,430.00 net, less €12,877.40 for material, €940.00 for freight and €300.00 for packing. Working hours are not in it yet.</p>
       </Popover>
     </p>
   </section>
   <section>
-    <h2>At the end of a row, and beside its trigger</h2>
+    <h2>A note beside its button, and one at the end of a row</h2>
     <div class="row apart">
       <Popover label="Note" placement="end">
-        <template #trigger="{ toggle, expanded }"><Button v-bind="expanded" @click="toggle"><template #icon><Icon name="message-square" /></template>Beside it</Button></template>
-        <p class="note">Ring at gate 3, the bell at the front does not work.</p>
+        <template #trigger="{ toggle, expanded }"><Button v-bind="expanded" @click="toggle"><template #icon><Icon name="message-square" /></template>Delivery note</Button></template>
+        <p class="note">Signed by Ines Duarte at 09:20, two boxes short.</p>
       </Popover>
       <Popover label="Note" align="end">
-        <template #trigger="{ toggle, expanded }"><Button v-bind="expanded" @click="toggle"><template #icon><Icon name="message-square" /></template>At its end</Button></template>
+        <template #trigger="{ toggle, expanded }"><Button v-bind="expanded" @click="toggle"><template #icon><Icon name="message-square" /></template>Note for the driver</Button></template>
         <p class="note">Ring at gate 3, the bell at the front does not work.</p>
       </Popover>
     </div>
@@ -105,15 +123,14 @@ const shown = computed(() => carriers.filter(({ name }) => chosen.value.length =
 </template>
 
 <style scoped>
-.first { min-height: 30rem; }
-.delivery { display: grid; gap: var(--ui-space-3); max-width: 36rem; margin: 0; }
-.delivery > div { display: grid; grid-template-columns: 6rem minmax(0, 1fr); align-items: center; }
-.delivery dt { color: var(--ui-muted); }
-.delivery dd { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-3); margin: 0; }
+.deliveries { max-width: 36rem; margin: 0; padding: 0; list-style: none; }
+.deliveries li { display: flex; align-items: center; gap: var(--ui-space-3); padding-block: var(--ui-space-2); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
+.what { flex: 1; min-width: 0; display: grid; }
+.what strong { font-weight: var(--ui-weight-medium); }
 .form { display: grid; gap: var(--ui-space-4); }
-/* Seven carriers are in sight, the eighth fades: there is more. */
-.long { --ui-popover-h: 24rem; }
-.choices { padding: var(--ui-space-2) var(--ui-space-4); }
+/* What is in sight ends in the middle of a carrier and fades: there is more. */
+.long { --ui-popover-h: 20rem; }
+.choices { min-width: 12rem; }
 .note { max-width: 16rem; padding: var(--ui-space-3) var(--ui-space-4); }
 .quiet { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .row { display: flex; flex-wrap: wrap; gap: var(--ui-space-2) var(--ui-space-3); align-items: center; }

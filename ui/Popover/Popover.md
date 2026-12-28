@@ -118,9 +118,10 @@ found by role and name. Buttons inside that change data carry their own `data-ac
 - The trigger slot must render one element: its box is the anchor. The wrapper is
   `display: contents`, so a full-width trigger stays full width; a `display: contents` element in
   the slot (a `Tooltip` around the trigger) is looked through to its first element.
-- The first focus goes to the element with `autofocus`, else to the first control. On a touch screen a text
-  field does not get it, or its keyboard would cover what just opened; the panel itself has it then, or its middle where that
-  scrolls, so that the arrow keys go through a long text. Content that is
+- The first focus goes to the element with `autofocus`, on a phone too, so set it only where the keyboard may come up at
+  once; else to the first control. On a touch screen a text field does not get it unasked, or its keyboard would cover
+  what just opened; the panel itself has it then, or its middle where that scrolls, so that the arrow keys go through a
+  long text. A key that is still held presses nothing in the panel. Content that is
   built only while it is open (`v-if="open"`) gets it a moment later, unless it has gone elsewhere by then.
 - A submit button in `actions` stands outside the form: give it `form="<id of the form>"`.
 - Content higher than the room scrolls between title and actions and fades where it goes on, at its head only under
@@ -133,7 +134,7 @@ found by role and name. Buttons inside that change data carry their own `data-ac
   goes over the trigger, and all of it scrolls if even that is not enough. Something long that wants the whole
   width there is a [Sheet](../Sheet/Sheet.md) from the bottom, chosen by the page as `RangePicker` does.
 - A trigger that is scrolled out of its box or removed takes the panel along (it closes after 300 ms),
-  unless somebody types in it.
+  unless a field in it has the focus: then it stays at the edge of the screen.
 - If the action removes the row the trigger stands in, call `close()` first: the focus then goes to the same
   control of the next row.
 - The vertical room is the visual viewport's while the page is not zoomed, so a panel ends above an

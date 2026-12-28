@@ -4,7 +4,7 @@
 // where neither side has room to work in) and keeps it there while it is open. Menu and every block with a
 // custom dropdown (filters, pickers) build on it.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
-import { controlsIn, firstStop, rememberFocus } from '../focus'
+import { controlsIn, endRepeats, firstStop, rememberFocus } from '../focus'
 import { boxed, follow, type Box } from '../place'
 
 interface Point { x: number; y: number }
@@ -75,7 +75,7 @@ function show(): void {
   if (!element || isOpen()) return
   stay(element)
   if (!props.autofocus) return
-  const first = (): HTMLElement | undefined => element.querySelector<HTMLElement>('[autofocus]') ?? firstStop(element)
+  const first = (): HTMLElement | undefined => element.querySelector<HTMLElement>('[autofocus]:not(:disabled)') ?? firstStop(element)
   const there = first()
   // Nothing in it to press, but more than fits: what scrolls gets the focus, for the arrow keys.
   const body = element.querySelector<HTMLElement>('.ui-popover__body')
@@ -90,6 +90,7 @@ function hide(): void {
   if (!element || !isOpen()) return
   const inside = element.contains(document.activeElement)
   element.hidePopover()
+  endRepeats()
   if (inside) back(element)
 }
 
@@ -123,8 +124,9 @@ function place(): Element | Box | null {
   const trigger = anchor()
   if (!props.at || !trigger) return trigger
   if (!trigger.isConnected) return null
-  const { left, top } = boxed(trigger).getBoundingClientRect()
-  return { left: left + props.at.x, top: top + props.at.y, width: 0, height: 0 }
+  const within = boxed(trigger)
+  const { left, top } = within.getBoundingClientRect()
+  return { left: left + props.at.x, top: top + props.at.y, width: 0, height: 0, within }
 }
 
 // A trigger that scrolled out of sight or was removed takes the panel along.
@@ -133,6 +135,7 @@ function stay(element: HTMLElement): void {
   const trigger = anchor()
   giveBack = rememberFocus(nowhere() && trigger ? controlsIn(boxed(trigger))[0] : undefined)
   element.showPopover()
+  endRepeats()
   leave()
   const end = follow(place, element, () => ({ placement: props.placement, align: props.align, matchWidth: props.matchWidth, whole: props.whole, cover: props.autofocus || props.role === 'menu' }), hide)
   if (props.at) window.addEventListener('pointerdown', onPressBeside, true)
@@ -201,10 +204,10 @@ defineExpose({ open: show, close: hide, toggle, panel })
 }
 /* Only while it is open: a display on the closed one would overrule the browser's display: none. */
 .ui-popover__panel:popover-open { display: flex; }
-/* The panel itself has the focus when nothing in it wants it; it has just come, that says enough. */
-.ui-popover__panel:focus-visible, .ui-popover__body:focus-visible { outline: none; }
-/* Its middle has it to be scrolled by the arrow keys: that is said, around the whole, for the middle fades at its ends. */
-.ui-popover__panel:has(> .ui-popover__middle > .ui-popover__body:focus-visible) { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
+/* The panel itself has the focus when nothing in it wants it, or its middle has it to be scrolled by the arrow keys. The
+   ring stands inside, around the whole: what scrolls would cover one outside, and the middle fades at its ends. */
+.ui-popover__panel:is(:focus-visible, :has(> .ui-popover__middle > .ui-popover__body:focus-visible)) { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
+.ui-popover__body:focus-visible { outline: none; }
 
 /* What is too long scrolls between the heading and the actions, and fades where it goes on; at its head
    only under a title of ours, for a head of its own that sticks there would fade with it. A
