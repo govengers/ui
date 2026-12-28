@@ -20,7 +20,7 @@ const list = useTemplateRef('list')
 const open = ref<TableKey | null>(null)
 const states = computed(() => outlookStates(t))
 const columns = computed((): TableColumn[] => [
-  { key: 'name', label: t('erp.stock.item'), sortable: true },
+  { key: 'name', label: t('erp.stock.item'), sortable: true, wrap: true },
   { key: 'places', label: t('erp.stock.places'), hideOnPhone: true, from: 60 },
   { key: 'inStock', label: t('erp.stock.inStock'), align: 'end', phone: 'figure' },
   { key: 'reserved', label: t('erp.stock.reserved'), align: 'end', hideOnPhone: true, from: 46 },
