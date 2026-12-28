@@ -102,7 +102,7 @@ A model works unbound too: the table then keeps it.
 | Field | Notes |
 |-------|-------|
 | `sortable` | `true`, or `'desc'` where the largest or latest comes first |
-| `kind` | `'text'`, `'number'` or `'date'`: what its order is called where a narrow table offers it, "A to Z", "Largest first", "Newest first". Figures at the end are numbers without it, everything else is "Ascending". A `date` at the end gets no line of the look in front, as figures do |
+| `kind` | `'text'`, `'number'` or `'date'`: what its order is called where a narrow table offers it, "A to Z", "Largest first", "Newest first". Figures at the end are numbers without it, everything else is "Ascending". A `date` has no line in front of it, as figures have |
 | `align` | `'end'` for figures: one line, in `--ui-font-figures`, the head on the same edge |
 | `figures` | a date or a number that stands at the start: in `--ui-font-figures` as well |
 | `width` | a CSS length; without one the content decides and a long text gives way |
@@ -164,10 +164,9 @@ With `oneStop` Tab goes to the row it left, through that row's controls and out 
 ## Motion
 
 - Rows slide to new places and a new one fades in, while at least half of the list stays and it has 50
-  rows or fewer (`moves.ts`). Another page, a first load and most filters swap at once.
+  rows or fewer (`moves.ts`); a longer one stays quick instead. Another page, a first load and most filters swap at once.
 - A row the person's own act brought, created or put back by an undo, is tinted for a moment
   ([changed](../changed.md)); one that somebody else added only fades in.
-- Above 50 rows none of them moves, so a tick or a new row stays quick.
 - A change that starts above the screen swaps at once, so the row being read stays under the eye.
 - The selection bar fades in over the toolbar, and where that has scrolled away it stays above the head, whose
   column names one still needs. Without a toolbar it stands at the lower edge of the screen, or under the table
@@ -195,8 +194,7 @@ head with `resizable` is a separator with the width as its value. A `role="statu
   first line on a phone and the name of its box. Another column takes that over with `phone: 'title'`.
 - On a phone there are no column names. A second figure keeps its name, because "12" says nothing; text
   has to speak for itself ("Due 14.03." instead of "14.03.") or gets `hideOnPhone`.
-- The second line has room for two or three values. One more goes to a line of its own; better to leave
-  it out with `hideOnPhone`.
+- The second line has room for two or three values; leave the others out with `hideOnPhone`.
 - The two lines are a container query on the table's own width: in a drawer or a pane it does the same.
   In a flex row the table needs a width (`flex: 1`).
 - Wider than its box it scrolls sideways in itself, with the first column held. A box that scrolls
@@ -223,8 +221,7 @@ head with `resizable` is a separator with the width as its value. A `role="statu
   clear `selected`.
 - `bulk` with `matching`: with `allMatching` send the filter to the server, not the keys, which are only
   those that were here.
-- `bulk` holds two or three small Buttons, more go into a Menu, because they stand
-  on one line with the count.
+- `bulk` holds two or three small Buttons, on one line with the count; more go into a Menu.
 - About 500 rows are fine, more belong on pages ([Pagination](../Pagination/Pagination.md)); nothing is
   virtualised, so the browser's search and a print have every row.
 - How it is drawn is the look's: `--ui-table-*` for box, rules, head, stripes, groups and sums,
