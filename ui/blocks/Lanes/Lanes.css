@@ -4,8 +4,10 @@
   --_track: 1.75rem;
   --_pad: clamp(var(--ui-space-1), calc((var(--ui-table-row-min) - var(--_track)) / 2), var(--ui-space-2));
   --_sums: 1.5rem;
-  --_name: 15rem;
+  --_name: var(--ui-lanes-name, 15rem);
   --_value: 5.5rem;
+  /* Said here, too: what stands around it (Panes) has a name like this of its own. */
+  --_side: 1;
   min-inline-size: 0;
 }
 /* Two lines on every bar. */
@@ -28,8 +30,8 @@
 .ui-lanes__body { position: relative; inline-size: max-content; min-inline-size: 100%; }
 .ui-lanes__back { position: absolute; inset-block: 0; inset-inline-start: var(--_name); inline-size: calc(var(--u) * var(--units)); }
 .ui-lanes__off { position: absolute; inset-block: 0; inset-inline-start: calc(var(--u) * var(--at)); inline-size: calc(var(--u) * var(--size)); background: color-mix(in srgb, var(--ui-ink) 6%, transparent); }
-/* Here a weekend or a night is left out. */
-.ui-lanes__break { position: absolute; inset-block: 0; inset-inline-start: calc(var(--u) * var(--at) - var(--ui-border-width)); border-inline-start: var(--ui-border-width) solid var(--ui-border); }
+/* Where what is not worked is left out: a line at each weekend, from afar one at each month, says where one is. */
+.ui-lanes__rule { position: absolute; inset-block: 0; inset-inline-start: calc(var(--u) * var(--at) - var(--ui-border-width)); inline-size: var(--ui-border-width); background: var(--ui-divider); }
 .ui-lanes__now { position: absolute; z-index: 0; inset-block: 0; inset-inline-start: calc(var(--_name) + var(--u) * var(--at)); inline-size: 2px; margin-inline-start: -1px; background: var(--ui-ink); pointer-events: none; }
 /* Where a day is the smallest thing there is, now is all of it. */
 .ui-lanes__now[data-day] { inline-size: calc(var(--u) - var(--ui-border-width)); margin: 0; background: color-mix(in srgb, var(--ui-accent) 10%, transparent); }
@@ -41,7 +43,7 @@
   .ui-lanes:not([data-tall]) { --_track: 2.25rem; --_pad: var(--ui-space-1); }
 }
 @media (max-width: 64rem) {
-  .ui-lanes { --_name: 12rem; }
+  .ui-lanes { --_name: min(var(--ui-lanes-name, 12rem), 15rem); }
   .ui-lanes[data-tall] { --_name: 10rem; }
 }
 @media (max-width: 40rem) {

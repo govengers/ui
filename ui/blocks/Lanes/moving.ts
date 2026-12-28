@@ -200,6 +200,13 @@ export function useMoving(options: MovingOptions) {
 
   type Bound = ReturnType<typeof whole.item> & Record<string, unknown>
   const bound = new Map<string, { bar: Bound; start: Bound; end: Bound }>()
+  /** Space on what is fixed: a key that does nothing leaves one wondering, so the reason comes to the bar. */
+  function stays(id: string): boolean {
+    const fixed = options.move() && !draft.value ? items().get(id)?.item.fixed : undefined
+    if (!fixed) return false
+    refusal.value = { id, text: typeof fixed === 'string' ? fixed : t('ui.lanesFixed') }
+    return true
+  }
   /** Made once for each bar and outside of any render: a lift must not draw every row anew. */
   watch(() => [...items().keys()], (ids) => {
     for (const id of bound.keys()) if (!ids.includes(id)) bound.delete(id)
@@ -220,7 +227,7 @@ export function useMoving(options: MovingOptions) {
             if ((event.target as Element).closest('[data-drag-item]') === event.currentTarget) press(edge)(event)
             onPointerdown(event)
           },
-          ...(onKeydown ? { onKeydown: (event: KeyboardEvent) => { pressed = false; onKeydown(event) } } : {}),
+          ...(onKeydown ? { onKeydown: (event: KeyboardEvent) => { pressed = false; if (event.key === ' ' && stays(id)) event.preventDefault(); else onKeydown(event) } } : {}),
         } as unknown as Bound
       }
       bound.set(id, { bar: along(bar, 'start'), start: along(ends.item(`start:${id}`), 'start'), end: along(ends.item(`end:${id}`), 'end') })

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { axisOf, elapsedText, headOf } from './axis'
+import { axisOf, elapsedText, headOf, rulesOf } from './axis'
 import { addDays, asGiven, calendarOf, clockText, dayText, hour, momentOf } from './time'
 
 const day = (text: string): number => momentOf(text)
@@ -26,6 +26,17 @@ describe('moments and days', () => {
     expect(every.count(day('2027-03-25'), day('2027-04-03'))).toBe(9)
     // Nobody ever works: it ends all the same.
     expect(calendarOf({ days: [] }).worked(day('2027-03-26'))).toBeGreaterThan(0)
+  })
+})
+
+describe('the lines through all rows', () => {
+  test('stand where a month begins, and at the months too when the year stands over them', () => {
+    const axis = axisOf({ scale: 'months', from: day('2027-01-11'), to: day('2027-03-31') + 1, calendar: week, compact: true })
+    const starts = rulesOf(axis, 8, 'en')
+    expect(starts.map((at) => dayText(axis.timeAt(at)))).toEqual(['2027-02-01', '2027-03-01'])
+    expect(rulesOf(axis, 3, 'en')).toEqual(starts)
+    // From near a week is wide enough for a line of its own.
+    expect(rulesOf(axis, 16, 'en')).toEqual(axis.breaks)
   })
 })
 

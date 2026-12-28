@@ -11,7 +11,7 @@ import type { MenuItem } from '../../Menu/Menu.vue'
 import { isOwn } from '../../changed'
 import { formatNumber } from '../../format'
 import { useNow } from '../../now'
-import { axisOf, type LaneScale } from './axis'
+import { axisOf, rulesOf, type LaneScale } from './axis'
 import { useCard } from './card'
 import { lanesKey } from './context'
 import { useFar } from './far'
@@ -150,6 +150,8 @@ const conflicts = computed(() => new Map(conflictsIn(items.value, calendar.value
 const limits = computed(() => limitsOf(items.value, calendar.value))
 
 const measure = useMeasure(box, () => axis.value, () => zoom.value)
+/** Days that are not worked take no room, so nothing is shaded to count by. */
+const rules = computed(() => (props.workedOnly ? rulesOf(axis.value, measure.px.value, words.locale.value) : []))
 const words = useLaneWords(() => axis.value, () => calendar.value, () => props.working !== undefined)
 const { t, locale } = words
 function nameOf(id: string, beside?: string): string {
@@ -201,7 +203,9 @@ const drafted = computed(() => {
   if (!now) return found
   const shown = new Set(lines.value.map((line) => line.row.id))
   const elsewhere = now.by === 'pointer' && shown.has(now.row) && now.row !== items.value.get(now.id)?.row
-  for (const { id, row } of [now, ...now.pushed]) for (const to of new Set([lineOf.value.get(id), shown.has(row) ? row : undefined])) {
+  // What then begins too early stays where it is, but says so.
+  const early = now.conflicts.flatMap(({ id }) => items.value.get(id) ?? [])
+  for (const { id, row } of [now, ...now.pushed, ...early]) for (const to of new Set([lineOf.value.get(id), shown.has(row) ? row : undefined])) {
     if (to === undefined || found.has(to)) continue
     const line = lines.value.find((each) => each.row.id === to)!
     // A closed row shows the bars of the rows in it.
@@ -427,7 +431,9 @@ defineExpose({
     <slot v-if="empty" name="empty"><EmptyState kind="first-use" :title="t('ui.lanesEmpty')" /></slot>
     <LanesTable
       v-else-if="seen === 'table' && drawn.length > 0" :lines="drawn" :label="label" :heading="heading" :now="time" :narrow="narrow" :selected="selected" :marked="marks" :height="height" :loading="waits" @lanes="swap('lanes')"
-    />
+    >
+      <template v-if="$slots.label" #label="scope"><slot name="label" v-bind="scope" /></template>
+    </LanesTable>
     <div
       v-else-if="drawn.length > 0" ref="box" class="ui-lanes__box" :role="tree ? 'treegrid' : 'grid'" :aria-label="label" :aria-rowcount="drawn.length + 1"
       :style="{ '--u': `${measure.px.value}px`, '--units': axis.units, '--_room': `${sight.room()}px`, '--_ends': columns?.length ?? 0, maxBlockSize: height }"
@@ -438,7 +444,7 @@ defineExpose({
       <div class="ui-lanes__body" role="rowgroup">
         <div class="ui-lanes__back" aria-hidden="true">
           <span v-for="stretch in axis.off" :key="stretch.at" class="ui-lanes__off" :style="{ '--at': stretch.at, '--size': stretch.size }" />
-          <span v-for="at in axis.breaks" :key="`break-${at}`" class="ui-lanes__break" :style="{ '--at': at }" />
+          <span v-for="at in rules" :key="at" class="ui-lanes__rule" :style="{ '--at': at }" />
           <LanesLinks :lines="lines" :items="shownNow" :draft="draft" :tie="ties.now.value" :all="links === 'all'" />
         </div>
         <!-- v-memo: a component with a slot is drawn anew at each step of a drag, a hundred times for one row that changed. -->

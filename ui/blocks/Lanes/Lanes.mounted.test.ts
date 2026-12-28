@@ -140,6 +140,9 @@ describe('moving by keys', () => {
     expect(said()).toBe('Fri, Mar 5 to Mon, Mar 8. The concrete comes on Thursday.')
     await press(bar('b2'), ' ')
     expect([moves.length, alert()]).toEqual([0, 'Pour the slabThe concrete comes on Thursday.'])
+    // What is fixed is not lifted at all, and says why.
+    await press(bar('m1'), ' ')
+    expect([moves.length, alert()]).toEqual([0, 'InspectionBooked with the city'])
   })
   test('while the server thinks it stands there already; when that fails it goes back and says why', async () => {
     let fail!: (reason: Error) => void
@@ -201,6 +204,18 @@ describe('the other view, and what is not there', () => {
       'Work', 'Dig', 'Dig the pit | Mon, Mar 1 to Wed, Mar 3 | 3 working days | Done', 'Pour', 'Pour the slabafter Dig the pit | Thu, Mar 4 to Fri, Mar 5 | 2 working days | Planned',
       'Wallsafter Pour the slab | Mon, Mar 8 to Wed, Mar 10 | 3 working days | Planned', 'Check', 'Inspectionafter WallsBooked with the city | Fri, Mar 12 | Cannot be moved',
     ])
+  })
+  test('in the table too a row opens by its name and folds by its arrow', async () => {
+    const opened: string[] = []
+    const { root } = show({ view: 'table', onOpenRow: (row: LaneRow) => opened.push(row.id) })
+    const row = root.querySelector('tbody[data-lane-row="work"]')!
+    row.querySelector<HTMLElement>('.ui-lanes-table__open')!.click()
+    expect([opened, root.querySelectorAll('tbody').length]).toEqual([['work'], 5])
+    const fold = row.querySelector<HTMLElement>('.ui-lanes-table__fold')!
+    expect(fold.getAttribute('aria-label')).toContain('Work')
+    fold.click()
+    await settle(1)
+    expect([opened, root.querySelectorAll('tbody').length]).toEqual([['work'], 2])
   })
   test('one row fails alone and offers another try', async () => {
     const tried: unknown[] = []

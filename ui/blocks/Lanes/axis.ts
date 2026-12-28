@@ -172,6 +172,14 @@ export function headOf(axis: Axis, px: number, locale: string, now?: number, wee
   }
 }
 
+/** The beginnings that are worth a line through all rows, where nothing is shaded to count by: after what is left out, and
+ *  where these would stand as close as a fence, where the upper line of the head changes, else its lower one. */
+export function rulesOf(axis: Axis, px: number, locale: string): number[] {
+  if (axis.breaks.length > 0 && (axis.units * px) / (axis.breaks.length + 1) >= 64) return axis.breaks
+  const { groups, ticks } = headOf(axis, px, locale)
+  return (groups.length > 1 ? groups : ticks).map(({ at }) => at).filter((at) => at > 0)
+}
+
 /** One tick per stretch from `begin` to `next`, cut at the ends of the range. */
 function spans(axis: Axis, begin: (moment: number) => number, next: (moment: number) => number, label: (moment: number) => string, now: number | undefined): Tick[] {
   const found: Tick[] = []

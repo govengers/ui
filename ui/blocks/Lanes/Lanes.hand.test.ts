@@ -91,6 +91,18 @@ describe('into another row', () => {
   })
 })
 
+describe('what then begins too early', () => {
+  test('says so while the bar is still in the hand, and not after it was put back', async () => {
+    const { bar, row } = show({ move: () => undefined })
+    bar('wall').focus()
+    for (const name of [' ', 'PageDown', 'PageDown']) { key(bar('wall'), name); await settle(1) }
+    expect([bar('visit').dataset['problem'], row('check').textContent]).toEqual(['true', expect.stringContaining('5 working days too early')])
+    key(bar('wall'), 'Escape')
+    await settle(1)
+    expect(bar('visit').dataset['problem']).toBeUndefined()
+  })
+})
+
 describe('what is moved is seen going', () => {
   test('its time is read from the look, also where that is counted by the browser', async () => {
     // What every look says: a token that is a calc() comes back as its text.

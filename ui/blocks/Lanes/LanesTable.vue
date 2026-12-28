@@ -67,10 +67,14 @@ const wrong = (shown: Shown): boolean => shown.item.problem !== undefined || lan
       <tbody v-for="{ line, items } in loading ? [] : groups" :key="line.row.id" :data-lane-row="line.row.id">
         <tr v-if="!single(line, items)" class="ui-lanes-table__row" :data-selected="selected === line.row.id || undefined">
           <th scope="rowgroup" :colspan="4" :style="{ '--level': line.level - 1 }">
-            <button v-if="line.open !== undefined" type="button" class="ui-lanes-table__fold" :aria-expanded="line.open" @click="lanes.fold(line.row.id, !line.open)"><Icon name="chevron-right" size="sm" />{{ line.row.label }}</button>
-            <button v-else-if="lanes.opensRows()" type="button" class="ui-lanes-table__open" @click="lanes.openRow(line.row)">{{ line.row.label }}</button>
-            <template v-else>{{ line.row.label }}</template>
-            <span v-if="line.row.note" class="ui-lanes-table__quiet">{{ line.row.note }}</span>
+            <span class="ui-lanes-table__name">
+              <button v-if="line.open !== undefined" type="button" class="ui-lanes-table__fold" :aria-expanded="line.open" :aria-label="lanes.opensRows() ? t(line.open ? 'ui.lanesFold' : 'ui.lanesUnfold', { row: line.row.label }) : undefined" @click="lanes.fold(line.row.id, !line.open)">
+                <Icon name="chevron-right" size="sm" /><slot v-if="!lanes.opensRows()" name="label" :row="line.row" :level="line.level">{{ line.row.label }}</slot>
+              </button>
+              <button v-if="lanes.opensRows()" type="button" class="ui-lanes-table__open" @click="lanes.openRow(line.row)"><slot name="label" :row="line.row" :level="line.level">{{ line.row.label }}</slot></button>
+              <slot v-else-if="line.open === undefined" name="label" :row="line.row" :level="line.level">{{ line.row.label }}</slot>
+              <span v-if="line.row.note && !$slots.label" class="ui-lanes-table__quiet">{{ line.row.note }}</span>
+            </span>
             <span v-if="line.row.error" class="ui-lanes-table__wrong" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ line.row.error }}<Button size="sm" variant="ghost" @click="lanes.retry(line.row.id)">{{ t('ui.retry') }}</Button></span>
             <span v-for="day in over(line)" :key="day" class="ui-lanes-table__notes ui-lanes-table__over" data-wrong><Icon name="triangle-exclamation-point" size="sm" />{{ day }}</span>
             <span v-if="!line.row.error && items.length === 0 && line.open === undefined" class="ui-lanes-table__quiet">{{ t('ui.lanesNone') }}</span>

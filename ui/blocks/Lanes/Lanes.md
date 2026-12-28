@@ -68,7 +68,7 @@ Do not load:
 | `from` | `LaneTime` | the first bar | where the time begins |
 | `to` | `LaneTime` | the last bar | where it ends; a day is part of it |
 | `working` | `Working` | none | `{ days: [1, 2, 3, 4, 5], hours?, closed? }`; the rest is shaded, and a bar of whole days keeps its working days when it moves |
-| `workedOnly` | `boolean` | `false` | days, in hours also hours, that are not worked take no room; a line stands where some are left out |
+| `workedOnly` | `boolean` | `false` | days, in hours also hours, that are not worked take no room; a line stands where some are left out, from afar at each month |
 | `weekNumbers` | `boolean` | `false` | over the days stands their week: "Wk 3, January 2027", as a plant counts |
 | `step` | `number` | by the scale | minutes of one step of a move: 15 in hours, a day in days and weeks, a week in months |
 | `columns` | `LaneColumn[]` | none | `{ key, label }` behind the time; their texts are in `values` of a row |
@@ -91,6 +91,8 @@ Do not load:
 | `v-model:zoom` | `number` | `1` | how wide the time is; never narrower than the room |
 | `v-model:folded` | `string[]` | none folded | the ids of the closed rows |
 | `v-model:view` | `'lanes' \| 'table'` | by the room | under 40 rem a table, until somebody asks for the lanes |
+
+`--ui-lanes-name` on it or around it sets the width of the names, 15rem; under 64 rem of window it is 12, and 15 at most.
 
 A bar is `{ id, label, start, end? }`, a diamond `{ id, label, at, early? }`: on a whole day it stands for its end, with
 `early` for its beginning, like a delivery whose parts are used the same day. Both take `state` (`planned`, `running`,
@@ -117,7 +119,7 @@ make a day of the day before out of it.
 
 | Slot | Scope | Content |
 |------|-------|---------|
-| `label` | `{ row, level }` | the name of a row: a person with a picture |
+| `label` | `{ row, level }` | the name of a row: a person with a picture. In the table on the line of a row with more than one bar, or none |
 | `note` | `{ item }` | more on the card at a bar |
 | `load` | `{ row, at, load, capacity, items, close }` | what to do about one day of a row with a capacity; with it every sum is a button that opens it |
 | `empty` | none | instead of "Nothing is planned yet" |
@@ -136,7 +138,7 @@ make a day of the day before out of it.
 - What waits for a bar goes later only as far as it has to, after the free days between them are used up, and
   keeps its working days. Nothing is pulled forward: a gap stays.
 - What is `fixed`, done, failed or skipped does not move, not even when it is in the way. The contradiction is
-  drawn as a broken line and said in days, and dropping is allowed: only `refuse` forbids.
+  drawn as a broken line and said in days, and dropping is allowed: only `refuse` forbids. Space on it says why it stays.
 - What runs has begun: only its end moves. What has no end yet does not move.
 - With Ctrl or Cmd held it moves alone and nothing gives way.
 - What waits, directly or through others, for something `fixed`, done or running has room to spare: a dotted
@@ -190,6 +192,8 @@ in an assertive live region.
 
 - Ids are unique over all rows, not only in one; `after` names them.
 - Bars of one row that meet stand under each other and the row grows. If they must not meet, `refuse` says so.
+- A page that shows `preview` draws itself anew at every step: give `rows` and `working` as constants or computeds. An
+  object written in the template is another one each time, counts as other dates, and asks for the next preview.
 - `refuse` and `move` get the whole move: check every shift that lands somewhere, not only the first.
 - Times are those of the browser. A site in another time zone needs its times moved before they come in here.
 - From 40 rows on, a row more than 600 px out of sight keeps its name and its height and leaves out its bars. Find in
