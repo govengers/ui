@@ -89,7 +89,7 @@ its button (D52), so the person signs in and changes the password alone. Field n
 ## When copying
 
 1. `node copy.mjs LoginPage` writes it to `src/pages/LoginPage/`; `node copy.mjs start <look> --livewire` has it wired already.
-2. Set `auth.app` or pass `name`; pass `forgot` and `imprint` once those pages exist (`loginProps` in `router.ts`).
+2. Pass `name`, the same as over the shell (`start --name` has set both), or set `auth.app`; pass `forgot` and `imprint` once those pages exist (`loginProps` in `router.ts`).
 3. Routes, one per state: `templates/project/router.ts` has them, with `login`, `providers` and
    `public: true` meta, wired to `src/session.ts`. Pass `version` from the build
    (`import.meta.env.VITE_APP_VERSION`).

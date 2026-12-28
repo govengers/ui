@@ -39,6 +39,13 @@ describe('copy', () => {
     expect((await copy('start', 'ledger', '--name', 'Strazze')).said).toContain('nothing, all of it was there')
   })
 
+  test('with a server: the sign-in carries the name of the shell', async () => {
+    const { copy, read } = project()
+    expect((await copy('start', 'ledger', '--name', 'Strazze', '--livewire')).code).toBe(0)
+    expect(read('src/App.vue')).toContain('title="Strazze"')
+    expect(read('src/LoginRoute.vue')).toContain('<LoginPage name="Strazze"')
+  })
+
   test('start beside work that is there: files stay, the new ones lie beside them', async () => {
     const { copy, read } = project({ 'package.json': '{ "name": "mine", "dependencies": { "vue": "3.0.0" } }', 'index.html': '<p>mine</p>', 'AGENTS.md': '# Mine\n' })
     const { said } = await copy('start', 'slate')
