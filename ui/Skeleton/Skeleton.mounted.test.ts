@@ -2,6 +2,7 @@
 // only for somebody who saw the placeholder. Its opacity says that; jsdom runs no animation, so it is
 // given here.
 import { afterEach, expect, spyOn, test, type Mock } from 'bun:test'
+import { readFileSync } from 'node:fs'
 import { h, ref } from 'vue'
 import { mount, settle } from '../../scripts/test/mount'
 import Skeleton from './Skeleton.vue'
@@ -56,4 +57,10 @@ test('a quick answer is simply there: no fade, and the placeholder is gone at on
   expect(holder.querySelector('.ui-skeleton-holder__result')!.className).toBe('ui-skeleton-holder__result')
   await settle(1)
   expect(holder.querySelector('.ui-skeleton')).toBeNull()
+})
+
+test('no page measures a bar by the screen: it stands in a column, a margin or a card, and would run out of it', () => {
+  const root = `${import.meta.dir}/../..`
+  const wide = ['pages', 'demo/src', 'ui'].flatMap(folder => [...new Bun.Glob(`${folder}/**/*.vue`).scanSync(root)].filter(file => /<Skeleton[^>]*\d(vw|dvw|vi)\b/.test(readFileSync(`${root}/${file}`, 'utf8'))))
+  expect(wide).toEqual([])
 })

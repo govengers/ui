@@ -122,7 +122,7 @@ watch(() => route.fullPath, (address) => { if (route.name === 'orders.list') rem
 <template>
   <Page data-page="orders.list">
     <PageHeader :title="t('starter.orders.title')" :subtitle="subtitle">
-      <template v-if="loading && !subtitle" #subtitle><Skeleton width="min(26rem, 80vw)" /></template>
+      <template v-if="loading && !subtitle" #subtitle><Skeleton width="min(26rem, 100%)" /></template>
       <template #tabs><Tabs :items="tabs" :model-value="tab ?? 'all'" :label="t('starter.orders.title')" /></template>
     </PageHeader>
 

@@ -61,7 +61,7 @@ const stale = computed(() => [year, by].some(read => read.stale.value && read.da
   <Page data-page="home.dashboard">
     <PageHeader :title="t('home.figure.title')">
       <template v-if="year.data.value?.orders" #subtitle><RouterLink class="paid" :to="behind(year.data.value)">{{ counted('paid', year.data.value.orders) }}</RouterLink>{{ t('home.figure.period', { from: monthName(year.data.value, 'numeric'), to: monthName({ from: year.data.value.to }, 'numeric') }) }}</template>
-      <template v-else-if="!year.data.value && !year.error.value" #subtitle><Skeleton width="min(28rem, 80vw)" /></template>
+      <template v-else-if="!year.data.value && !year.error.value" #subtitle><Skeleton width="min(28rem, 100%)" /></template>
       <template v-if="stale" #actions><Badge variant="warning" dot>{{ t('ui.stale') }}</Badge></template>
     </PageHeader>
 
@@ -106,8 +106,8 @@ const stale = computed(() => [year, by].some(read => read.stale.value && read.da
 @container (max-width: 47.99rem) {
   .now { grid-area: 2 / 1; justify-self: stretch; justify-items: start; margin-block-start: var(--ui-space-4); }
 }
-/* Sections under a rule in every look, never boxes. */
-.columns { --ui-card-box: 0; --ui-card-shadow: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr)); gap: var(--ui-space-8) var(--ui-space-12); container-type: normal; }
+/* Sections under a rule in every look, never boxes. They keep the distance they have from each other also from the chart. */
+.columns { margin-block-start: max(0px, calc(var(--ui-grid-gap) - var(--ui-page-p))); --ui-card-box: 0; --ui-card-shadow: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr)); gap: var(--ui-space-8) var(--ui-space-12); container-type: normal; }
 .columns > * { container-type: inline-size; }
 @media (hover: hover) { .now__figure:hover, .paid:hover { text-decoration-color: currentColor; } }
 </style>
