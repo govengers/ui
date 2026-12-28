@@ -21,10 +21,12 @@ const there = pieces.filter((piece) => reach(piece.to))
 /** What a page of the site is about, from what the gallery shows. */
 const [guides, parts] = [there.filter((piece) => piece.group === 'Patterns'), there.filter((piece) => piece.group !== 'Patterns')]
 const group = (key: string, label: string, search: (text: string) => PaletteResult[] | PaletteAnswer, all?: PaletteGroup['all']): PaletteGroup => ({ key, label, search: (_connection, text) => search(text), all })
+/** A module is a file of code and is called like one: whoever types "modal" and Enter wants the Dialog. */
+const called = ({ group, name }: Piece): string => (group !== 'Modules' ? name : name === 'tokens' ? 'tokens.css' : `${name}.ts`)
 /** The best few, and how many there are. */
 function few(among: readonly Piece[], text: string, limit: number): PaletteAnswer {
   const found = findPieces(among, text, among.length)
-  return { total: found.length, results: found.slice(0, limit).map(({ thing, by }) => ({ id: thing.to, label: thing.name, hint: by ? `${thing.line} (${by})` : thing.line })) }
+  return { total: found.length, results: found.slice(0, limit).map(({ thing, by }) => ({ id: thing.to, label: called(thing), hint: by ? `${thing.line} (${by})` : thing.line })) }
 }
 
 /** Only when the word itself finds nothing: what is spelled nearly like it. */

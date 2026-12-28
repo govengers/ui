@@ -41,7 +41,7 @@ const inLook = (name: string): Marked => ({ title: titleOf(name), text: looks.fi
 function ofPick({ group, id, label, hint }: Pick): Marked {
   const piece = pieces.find((each) => each.to === id)
   if (piece) return { title: piece.name, text: group === 'elsewhere' && hint ? `${hint}.` : `${piece.line}.`, words: piece.intent.slice(0, 5), entry: entries.find((each) => each.preview && `/${each.path}` === id) }
-  if (group === 'elsewhere') return { title: label, text: `${hint}.` }
+  if (group === 'elsewhere') return { title: label, text: areaLine(id) ?? `${hint}.` }
   return inLook(label.toLowerCase())
 }
 

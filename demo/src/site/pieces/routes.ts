@@ -9,7 +9,11 @@ export const pieces: RouteRecordRaw[] = [
     path: '/:group(ui|ui/blocks|pages)/:name', component: () => import('./PiecePage.vue'), props: true, meta: { title: (route) => String(route.params['name']) },
     // A name nobody has shows the page that helps to find the right one, under the address that was asked for.
     beforeEnter: async (to) => {
-      if (!all.some((piece) => piece.to === to.path)) return { name: 'missing', params: { rest: to.path.slice(1).split('/') }, query: to.query, hash: to.hash }
+      const path = to.path.replace(/\/$/, '')
+      const known = all.some((piece) => piece.to === path)
+      if (known && path !== to.path) return { path, query: to.query, hash: to.hash, replace: true }
+      // The parts as the router read them: those of the address would be written in signs once more.
+      if (!known) return { name: 'missing', params: { rest: [...String(to.params['group']).split('/'), String(to.params['name'])] }, query: to.query, hash: to.hash }
       await needLive()
       return true
     },

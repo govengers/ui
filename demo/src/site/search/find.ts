@@ -49,10 +49,10 @@ export function find<Thing>(things: readonly Thing[], say: (thing: Thing) => Sai
     .slice(0, limit)
 }
 
-/** A module is code that pieces share: whoever types "date" wants the field first. */
+/** A module is code that pieces share: whoever types "date" or "modal" wants what can be seen first. Its whole name still finds it among the first. */
 export const findPieces = <P extends Pick<Piece, 'name' | 'intent' | 'line' | 'group'>>(pieces: readonly P[], wish: string, limit = 7): Hit<P>[] =>
   find(pieces, (piece) => ({ name: piece.name, words: piece.intent, line: piece.line }), wish, pieces.length)
-    .map((hit) => (hit.thing.group === 'Modules' ? { ...hit, score: hit.score * 0.71 } : hit))
+    .map((hit) => (hit.thing.group === 'Modules' ? { ...hit, score: hit.score * (plain(hit.thing.name) === plain(wish) ? 0.65 : 0.5) } : hit))
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
 
@@ -63,7 +63,8 @@ export const isCalled = (name: string, wish: string): boolean => fit(name, wish)
 export function findElsewhere(all: readonly Elsewhere[], wish: string): Hit<Elsewhere>[] {
   if (bare(wish).length < 3) return []
   return all.flatMap((thing) => {
-    const by = thing.words.find((word) => fit(word, wish) >= 0.6 || fit(wish, word) >= 0.6)
+    // Its beginning or more: "table" is no wish for a pricing table.
+    const by = thing.words.find((word) => fit(word, wish) >= 0.8 || fit(wish, word) >= 0.6)
     return by === undefined ? [] : [{ thing, score: fit(by, wish) * 100, by }]
   }).sort((a, b) => b.score - a.score).slice(0, 2)
 }
@@ -76,6 +77,7 @@ interface Row { id: string; label: string; hint: string }
  * leads somewhere: to the piece, to the tokens where the advice is one of them, else to the gallery.
  */
 export function insteadOf(all: readonly Elsewhere[], pieces: readonly Piece[], wish: string): Row[] {
+  if (pieces.some(({ name }) => bare(name) === bare(wish))) return []
   return findElsewhere(all, wish).flatMap(({ thing, by }) => {
     const named = thing.pieces.flatMap((name) => pieces.filter((piece) => piece.name === name))
     if (named.length > 0) return named.map((piece) => ({ id: piece.to, label: piece.name, hint: `For ${by}: ${thing.use}` }))
@@ -106,8 +108,8 @@ export function nearest(word: string, pieces: readonly Piece[], limit: number): 
   if (bare(word).length < 2) return []
   const typed = pieces.map((piece) => ({ piece, off: distance(bare(word), bare(piece.name)) })).filter(({ piece, off }) => off <= Math.max(1, Math.floor(bare(piece.name).length / 3))).sort((a, b) => a.off - b.off)
   // A slip of the finger first. Then who is called that by others: a DatePicker is a DateField, not
-  // the RangePicker that is spelled alike. Then what is spelled alike, then the rest that was found.
+  // the RangePicker that is spelled alike. Then what is spelled alike. A word somewhere in a sentence is no answer.
   const said = findPieces(pieces, word, pieces.length)
   const by = (from: { piece: Piece; off: number }[]): Piece[] => from.map(({ piece }) => piece)
-  return [...new Set([...by(typed.filter(({ off }) => off <= 1)), ...said.filter(({ score }) => score >= 50).map(({ thing }) => thing), ...by(typed), ...said.map(({ thing }) => thing)])].slice(0, limit)
+  return [...new Set([...by(typed.filter(({ off }) => off <= 1)), ...said.filter(({ score }) => score >= 50).map(({ thing }) => thing), ...by(typed)])].slice(0, limit)
 }

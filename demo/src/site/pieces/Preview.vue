@@ -100,7 +100,8 @@ function give(): void {
     if (!frame.value) return
     const { clientWidth, clientHeight } = frame.value
     // A dialog needs a window around it, a list that is open its own height below the field.
-    const width = Math.max(clientWidth, beside.value || (props.entry.behind && props.entry.wide && window.innerWidth >= 640) ? 1000 : props.entry.behind || props.entry.alone ? 480 : 640)
+    // In a narrow place it is laid out as on a phone, and can be read.
+    const width = Math.max(clientWidth, props.width ? 480 : beside.value || (props.entry.behind && props.entry.wide && window.innerWidth >= 640) ? 1000 : props.entry.behind || props.entry.alone ? 480 : 640)
     page.value = { width: `${width}px`, height: `${(clientHeight * width) / clientWidth}px`, scale: String(clientWidth / width) }
   })
 }

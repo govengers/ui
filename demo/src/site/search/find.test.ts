@@ -17,6 +17,8 @@ describe('the search finds a piece by what people call it', () => {
     expect(best?.by).toBeUndefined()
   })
 
+  test.each([['modal', 'Dialog'], ['date', 'DateField'], ['dates', 'DateField'], ['toggle', 'Switch'], ['snackbar', 'Toast'], ['kanban', 'Board'], ['kpi', 'StatusTile']])('the first answer to %s can be seen: Enter opens it', (wish, name) => expect(top(wish)[0]).toBe(name))
+
   test('the word it was found by is said', () => {
     expect(findPieces(pieces, 'side panel').find(({ thing }) => thing.name === 'Sheet')?.by).toBe('side panel')
   })
@@ -49,6 +51,8 @@ test('what is not in the collection is answered with what stands in for it', () 
   for (const { pieces: named } of elsewhere) for (const name of named) expect(pieces.map((piece) => piece.name)).toContain(name)
   expect(findElsewhere(elsewhere, 'carous')[0]?.thing.use).toBeTruthy()
   expect(findElsewhere(elsewhere, 'st')).toEqual([])
+  // What is here is not answered with what is not.
+  for (const wish of ['table', 'calendar']) expect(insteadOf(elsewhere, pieces, wish)).toEqual([])
 })
 
 test('every row of what is not here leads to a page: the piece to take, the tokens, or the gallery', () => {
@@ -72,6 +76,8 @@ test('a mistyped or old name leads to the nearest', () => {
   expect(nearest('Buton', pieces, 3).map(({ name }) => name)).toContain('Button')
   expect(nearest('Dialogue', pieces, 3).map(({ name }) => name)).toContain('Dialog')
   expect(nearest('x', pieces, 3)).toEqual([])
+  // A word somewhere in a sentence is no answer to an address.
+  expect(nearest('welcome', pieces, 3)).toEqual([])
   // What others call it comes before what is spelled alike.
   const dates = nearest('DatePicker', pieces, 3).map(({ name }) => name)
   expect(dates).toContain('DateField')
