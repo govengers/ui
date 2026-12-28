@@ -14,7 +14,7 @@ laws: [fittss-law, zeigarnik-effect, postels-law]
 
 One box with one focus ring: the text, what goes along with it, the tools and Send. Enter sends and Shift+Enter makes a line;
 on a touch screen Enter makes the line and the Button sends. The text stays until the call was answered, so a refusal loses
-nothing, and with a `draftKey` what was written and not sent is there again after a reload. While somebody answers, Send is Stop and a message sent meanwhile waits for its turn.
+nothing, and with a `draftKey`, and only with one, what was written and not sent is there again after a reload. While somebody answers, Send is Stop and a message sent meanwhile waits for its turn.
 
 ## When to use it
 
@@ -66,7 +66,7 @@ Do not load:
 | `triggers` | `readonly ComposerTrigger[]` | - | the signs that open a list |
 | `attach` | `boolean \| string` | `false` | files can be picked, pasted and dropped; a text narrows them as `accept` does |
 | `formats` | `readonly Format[]` | - | Buttons that write markdown: `['bold', 'italic', 'link', 'code']` |
-| `sendOptions` | `readonly ComposerSendOption[]` | - | other ways to send, behind an arrow: "Tomorrow at 08:00". A MenuItem with `send` in place of `run`: it gets the message as `send` does, and the field is emptied when it was taken. `run` asks something first, then calls `submit(send)` |
+| `sendOptions` | `readonly ComposerSendOption[]` | - | other ways to send, behind an arrow: "Tomorrow at 08:00". A MenuItem with `send` in place of `run`: it gets the message as `send` does, and the field is emptied when it was taken. It is asked at once, also offline and while somebody answers: nothing sent this way waits. `run` asks something first, then calls `submit(send)` |
 | `unfolded` | `boolean` | `false` | on a touch screen the tools stay while nobody writes: one of them says something that counts |
 | `draftKey` | `string` | - | the conversation: keeps what was written under this key, in this browser tab. Another key is another conversation (Gotchas) |
 | `editing` | `boolean` | `false` | Save and Cancel in place of Send |
@@ -96,8 +96,8 @@ its sign and label, or `insert`, or does something with `run`. `first`: only at 
 | `cancel` | none | Cancel or Escape while `editing` |
 | `last` | none | Up in the empty field: change the last message |
 
-`focus()`, `insert(text)` at the caret, `submit(send?)`, `pick()` (the file dialog) and `takeBack()` are exposed. `submit` answers whether the message was taken;
-`takeBack` puts what waits back into the field, when the conversation it was meant for is replaced.
+`focus()`, `insert(text)` at the caret, `submit(send?)`, `pick()` (the file dialog) and `takeBack()` are exposed. `await submit()` answers whether `send` took the message: `false`, too, when it waits for files, for
+an answer or for the connection and goes out later by itself, so never send it again on `false`. `takeBack` puts what waits back into the field, when the conversation it was meant for is replaced.
 
 ## Slots
 
