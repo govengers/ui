@@ -76,7 +76,9 @@ const fits = useFit(row, box => {
   kept.value = Math.ceil(Math.min(width('title') + (slots.status ? width('status') + rem : 0), (box.clientWidth < 30 * rem ? 12 : 20) * rem))
   if (props.actions.length === 0) return undefined
   const gap = rem / 2
-  const own = slots.actions ? width('own') + gap : 0
+  // In the margin nothing stands beside the title: what it leaves is a row, and what the page brings wraps in it.
+  const margin = getComputedStyle(box).getPropertyValue('--_margin-rows').trim() === '1'
+  const own = slots.actions && !margin ? width('own') + gap : 0
   const more = width('more')
   // In a row of its own it is stretched: what it wants is what it had beside the title.
   if (!natural || !box.querySelector('[data-below]')) natural = width('primary')
@@ -85,8 +87,8 @@ const fits = useFit(row, box => {
   const row = box.clientWidth - own - (always.value ? more + gap : 0)
   // The half pixel that howManyFit forgives is one too much for a row that wraps.
   const beside = row - kept.value - (parseFloat(getComputedStyle(box).columnGap) || 0) - 0.5
-  below.value = hasPrimary.value && howManyFit({ ...all, room: beside }) === 0
-  return { ...all, room: below.value ? row : beside }
+  below.value = hasPrimary.value && (margin || howManyFit({ ...all, room: beside }) === 0)
+  return { ...all, room: below.value || margin ? row : beside }
 })
 const count = computed(() => Math.max(0, fits.value - (hasPrimary.value ? 1 : 0)))
 
@@ -284,6 +286,9 @@ onBeforeUnmount(() => parts?.disconnect())
     padding: 0;
     &::before { display: none; }
     .ui-page-header__title { font-size: var(--ui-text-2xl); hyphens: auto; }
+    /* What the page brings and its actions share the narrow rows: a small one stands beside another, not under it. */
+    --_margin-rows: 1;
+    .ui-page-header__own { display: contents; }
     /* The title takes what they leave. In a row of their own they begin where it begins. */
     .ui-page-header__own > :deep(.ui-button[data-variant="ghost"]:first-child) { margin-inline-start: calc(-0.4 * var(--ui-control-h) - var(--ui-border-width)); }
     .ui-page-header__facts, .ui-page-header__tabs { margin-block-start: var(--ui-space-6); }

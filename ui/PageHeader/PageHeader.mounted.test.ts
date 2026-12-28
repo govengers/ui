@@ -171,6 +171,20 @@ test('a fraction of a pixel too wide is below, because the row wraps there: the 
   expect(below()).toBe(true)
 })
 
+test('in the margin the actions have a row under the title: one alone is no menu, whatever the page brings beside it', async () => {
+  const slot = { actions: () => h('div', 'November 2026') }
+  const only = { title: '1200 Bank', actions: [action('Export')] }
+  Element.prototype.getBoundingClientRect = function () { return { width: 100, height: 40 } as DOMRect }
+  Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => 240 })
+  view = mount(defineComponent({ render: () => h(PageHeader as Component, only, slot) }))
+  await settle()
+  expect(row(view.root)).toEqual(['...'])
+  view.root.querySelector<HTMLElement>('.ui-page-header__row')!.style.setProperty('--_margin-rows', '1')
+  TestResizeObserver.last!.report()
+  await settle()
+  expect(row(view.root)).toEqual(['Export'])
+})
+
 test('an action runs from its Button and from the menu, and its name is in the page once', async () => {
   pressed.length = 0
   const root = await wide(330)
