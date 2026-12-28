@@ -4,7 +4,7 @@ tier: block
 group: Records
 line: One record beside its list, or over it
 intent: [quick view, peek, preview, preview pane, row detail, detail drawer, record drawer, detail panel, side panel for a row, previous next record, master detail, edit in the drawer]
-uses: [address, beyond, Button, Dialog, EmptyState, Figure, focus, format, Icon, Sheet, shortcuts, Skeleton, submit, Table]
+uses: [address, beyond, Button, Dialog, EmptyState, Figure, fit, focus, format, Icon, Sheet, shortcuts, Skeleton, submit, Table]
 livewire: true
 status: ready
 laws: [cognitive-load, flow, goal-gradient-effect, working-memory]
@@ -122,7 +122,8 @@ gives it back to the row that was open last, not to the one it began with, and s
 
 ## Motion
 
-Beside the list it slides in from the end in 200 ms and fades out in 120; the list has its new width at once.
+Beside the list it slides in from the end in 200 ms and fades out in 120; the list has its new width at once, and no row
+moves up or down: a [FilterBar](../../FilterBar/FilterBar.md) over it puts its chips where they have room beside a record, too.
 A step with the mouse lets the next record come from its side; with a key it stands there at once. From the lower edge of
 a phone the sheet keeps the height of the highest record it has shown, so the button that goes on stays under the finger.
 

@@ -2,7 +2,7 @@
 // DetailDrawer: one record of a list, looked at and changed without leaving it (D34). With the list in its `list`
 // slot the record stands beside it where both have room (DetailBeside.vue), else it comes over the page in a Sheet. The
 // steps are those of the list (`walk` of SearchTable) or of the ids the page has; what is shown is record.ts.
-import { Comment, computed, Fragment, nextTick, onBeforeUnmount, onMounted, ref, watch, type VNode } from 'vue'
+import { Comment, computed, Fragment, nextTick, onBeforeUnmount, onMounted, provide, ref, watch, type VNode } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter, type RouteLocationRaw } from 'vue-router'
 import type { LiveTarget } from '@/api/runtime'
@@ -11,6 +11,7 @@ import { useBeyond } from '../../beyond'
 import Button from '../../Button/Button.vue'
 import EmptyState from '../../EmptyState/EmptyState.vue'
 import Figure from '../../Figure/Figure.vue'
+import { roomTaken } from '../../fit'
 import { formatNumber } from '../../format'
 import Icon from '../../Icon/Icon.vue'
 import Sheet from '../../Sheet/Sheet.vue'
@@ -121,18 +122,25 @@ const both = 56
 const box = ref<HTMLElement | null>(null)
 /** undefined until it is measured, so that nothing opens in the wrong place first. */
 const beside = ref<boolean | undefined>(slots.list ? undefined : false)
+/** What the record takes there, in px. */
+const share = ref(0)
 let observer: ResizeObserver | undefined
 onMounted(() => {
   if (beside.value === false) return
   const measure = (): void => {
     const width = box.value?.clientWidth ?? 0
-    if (width > 0 || beside.value === undefined) beside.value = width >= both * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16)
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+    share.value = Math.min(26 * rem, Math.max(20 * rem, 0.34 * width))
+    if (width > 0 || beside.value === undefined) beside.value = width >= both * rem
   }
   measure()
   observer = new ResizeObserver(measure)
   observer.observe(box.value!)
 })
 onBeforeUnmount(() => observer?.disconnect())
+// The row over the list knows of it while no record is there: with one it is as high as before, and the row that was
+// pressed is still under the pointer.
+provide(roomTaken, () => (beside.value !== true || box.value?.querySelector(':scope > .ui-detail-beside') ? 0 : share.value + (parseFloat(getComputedStyle(box.value!).columnGap) || 0)))
 defineExpose({ /** There is room for a record beside the list. */ beside: computed(() => beside.value === true) })
 const link = computed(() => (props.modelValue === null || refused.value ? undefined : typeof props.to === 'function' ? props.to(props.modelValue) : props.to))
 
@@ -216,7 +224,7 @@ if (props.syncQuery) {
 </script>
 
 <template>
-  <div ref="box" class="ui-detail-drawer" :data-list="$slots.list ? '' : undefined">
+  <div ref="box" class="ui-detail-drawer" :data-list="$slots.list ? '' : undefined" :style="beside ? { '--_share': `${share}px` } : undefined">
     <div v-if="$slots.list" class="ui-detail-drawer__list" @keydown.capture="onListKey"><slot name="list" :beside="beside === true" /></div>
     <component :is="beside ? DetailBeside : Sheet" v-if="beside !== undefined" class="ui-detail-drawer__panel" :model-value="isOpen" :title="name || t('ui.details')" v-bind="beside ? {} : { inline }"
       @update:model-value="(open: boolean) => open || close()" @close="closed">
@@ -234,8 +242,8 @@ if (props.syncQuery) {
         <p class="ui-visually-hidden" role="status">{{ said }}</p>
         <div class="ui-detail-drawer__way" :style="least > 0 ? { minHeight: `${least}px` } : undefined"><div v-if="shown" :key="shown.id" ref="record" class="ui-detail-drawer__record ui-turn" :data-turn="turn">
           <header v-if="name || !refused" class="ui-detail-drawer__head">
-            <h2 v-if="name" ref="heading" class="ui-detail-drawer__name" tabindex="-1" :autofocus="(!beside && !inline) || undefined" @keydown="onArrow">{{ name }}</h2>
-            <Skeleton v-else class="ui-detail-drawer__name" width="12ch" />
+            <!-- It is there before the name is: opened by a link, the focus would go to a button beside it. -->
+            <h2 ref="heading" class="ui-detail-drawer__name" tabindex="-1" :autofocus="(!beside && !inline) || undefined" @keydown="onArrow"><template v-if="name">{{ name }}</template><Skeleton v-else width="12ch" /></h2>
             <span v-if="$slots.status && item !== undefined && !refused" class="ui-detail-drawer__status"><slot name="status" :item="item" /></span>
           </header>
           <EmptyState v-if="refused" :kind="refused" :title="refused === 'not-found' ? gone : undefined" :description="refused === 'failed' ? errorText(error, t) : undefined">
@@ -259,7 +267,7 @@ if (props.syncQuery) {
 .ui-detail-drawer:not([data-list]) { display: contents; }
 .ui-detail-drawer[data-list] { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; column-gap: var(--ui-space-6); min-width: 0; }
 /* The list has its new width at once: what moves is the record alone. */
-.ui-detail-drawer[data-list]:has(> .ui-detail-beside) { grid-template-columns: minmax(0, 1fr) clamp(20rem, 34%, 26rem); }
+.ui-detail-drawer[data-list]:has(> .ui-detail-beside) { grid-template-columns: minmax(0, 1fr) var(--_share); }
 .ui-detail-drawer__list { min-width: 0; }
 /* A page as high as the screen (`fill`) does not scroll: both are as high as what it leaves, and each scrolls in itself. */
 :global(.ui-page[data-width="fill"] .ui-detail-drawer[data-list]) { grid-template-rows: minmax(0, 1fr); align-items: stretch; height: 100%; min-height: 0; }

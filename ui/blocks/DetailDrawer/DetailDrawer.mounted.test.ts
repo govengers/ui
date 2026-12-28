@@ -2,11 +2,12 @@
 // what stands there when one is gone, beside the list where both have room and over it where they have not, the address
 // both ways, and where the focus is afterwards. jsdom lays nothing out, so the width comes from here.
 import { afterEach, beforeEach, expect, test } from 'bun:test'
-import { defineComponent, h, ref, useTemplateRef, type Component, type Ref } from 'vue'
+import { defineComponent, h, inject, ref, useTemplateRef, type Component, type Ref } from 'vue'
 import { useRouter, type Router } from 'vue-router'
 import { live, type Customer } from '../../../demo/src/fake/api'
 import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
 import { TestResizeObserver } from '../../../scripts/test/resize'
+import { roomTaken } from '../../fit'
 import type { TableKey } from '../../Table/Table.vue'
 import type { Walk } from '../SearchTable/useWalk'
 import SearchTable from '../SearchTable/SearchTable.vue'
@@ -330,4 +331,38 @@ test('on a phone the sheet keeps the height of the highest record, so that the b
   } finally {
     Object.defineProperty(HTMLElement.prototype, 'offsetHeight', own)
   }
+})
+
+test('over the list the heading is there before the name is read, and is the same one afterwards: it has the focus from the start', async () => {
+  width = 358
+  const { engine } = await show({ row: false })
+  engine.show('slow')
+  open.value = rows()[1]!.dataset['key']!
+  await settle(2)
+  const heading = drawer()!.querySelector('h2')!
+  expect([heading.textContent, heading.querySelector('.ui-skeleton') !== null, heading.hasAttribute('autofocus')]).toEqual(['', true, true])
+  engine.show('normal')
+  await Bun.sleep(2600)
+  await settle()
+  expect([name(), drawer()!.querySelector('h2') === heading]).toEqual([names()[1], true])
+}, 10_000)
+
+test('the list knows what a record will take beside it, so that its rows do not go down when one opens', async () => {
+  let taken = (): number => -1
+  const Probe = defineComponent(() => {
+    taken = inject(roomTaken)!
+    return () => h('p')
+  })
+  const id = ref<string | null>(null)
+  page = mount(defineComponent(() => () => h(DetailDrawer as Component, { modelValue: id.value, item: { name: 'A-2219' }, title: 'A-2219' }, { list: () => h(Probe) })))
+  await settle()
+  expect(taken()).toBeCloseTo(0.34 * 1100)
+  id.value = 'a'
+  await settle()
+  expect(taken()).toBe(0)
+  width = 700
+  TestResizeObserver.last?.report()
+  id.value = null
+  await settle()
+  expect(taken()).toBe(0)
 })
