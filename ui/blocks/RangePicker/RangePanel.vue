@@ -139,6 +139,8 @@ function put(change: Partial<typeof form.value>, done = false): void {
   // A first day after the last one: the last one is of the range before, and is typed next. The same the other way round.
   if (dropped.value && change[dropped.value]) dropped.value = undefined
   if (next.from && next.to && next.from > next.to) next[dropped.value = change.from ? 'to' : 'from'] = null
+  // On one day the end comes after the beginning: the time that was set stays, the other end is open to the edge of the day.
+  if (next.from && next.from === next.to && next.fromTime && next.toTime && next.fromTime >= next.toTime) next[change.toTime ? 'fromTime' : 'toTime'] = null
   const { from, to, fromTime, toTime } = next
   // A report has both ends: the one that is there waits for the other.
   if (props.required && !(from && (to || props.minutes))) {

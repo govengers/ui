@@ -206,6 +206,8 @@ test('the address names the range, under a name of its own', async () => {
   view.root.querySelector<HTMLButtonElement>('.ui-range-picker__clear')!.click()
   await settle(2)
   expect(view.router.currentRoute.value.query).toEqual({})
+  await view.router.push('/?due=any')
+  expect(view.range.value).toEqual({ ...anyTime })
   // The way back brings it again, and the link of the menu, which names none, takes it away.
   await view.router.push('/?due=lastMonth')
   await view.router.push('/')
@@ -339,4 +341,41 @@ test('Enter after an end before the beginning asks for the beginning, and closes
   to.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
   await settle(2)
   expect([focused, view.sent, fields(view)]).toEqual([['from'], [], ['', '10/31/2026']])
+})
+
+test('a list that begins with a range says so when it is cleared, and begins with it again without a word', async () => {
+  const fortnight: TimeRange = { from: '2026-12-28', to: '2027-01-10' }
+  const view = await open({ syncQuery: 'due' }, fortnight)
+  view.root.querySelector<HTMLButtonElement>('.ui-range-picker__clear')!.click()
+  await settle(2)
+  expect(view.router.currentRoute.value.query).toEqual({ due: 'any' })
+  const again = await open({ syncQuery: 'due' }, fortnight, '/?due=any')
+  expect(again.range.value).toEqual({ ...anyTime })
+  await again.router.push('/')
+  await settle(1)
+  expect(again.range.value).toEqual(fortnight)
+})
+
+test('a report takes no link with one end', async () => {
+  const month = calendarRange('lastMonth', '2026-12-28')
+  for (const link of ['2026-12-01..', '..2026-12-01', 'any']) expect((await open({ required: true, syncQuery: true }, month, `/?t=${link}`)).range.value).toEqual(month)
+  expect((await open({ required: true, syncQuery: true }, month, '/?t=-7d')).range.value).toEqual(relativeRange('-7d'))
+})
+
+test('a beginning after the end of one day opens the end, and never swaps the two', async () => {
+  const view = await open({ granularity: 'minute' }, { from: moment(28, 10), to: moment(28, 11) })
+  await panel(view)
+  await type(view, 'fromTime', '12')
+  expect(view.range.value).toEqual({ from: moment(28, 12), to: moment(29, 0) })
+  view.range.value = { from: moment(28, 10), to: moment(28, 11) }
+  await settle(1)
+  await type(view, 'toTime', '9 am')
+  expect(view.range.value).toEqual({ from: moment(28, 0), to: moment(28, 9) })
+})
+
+test('a day alone in the last field is the next one, also when the range is today', async () => {
+  const view = await open({}, calendarRange('today', '2026-12-28'))
+  await panel(view)
+  await type(view, 'to', '3')
+  expect(view.range.value).toEqual({ from: '2026-12-28', to: '2027-01-03' })
 })

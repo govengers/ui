@@ -76,7 +76,7 @@ Do not load:
 | `shiftRange(range, -1)`, `comparedRange(range, comparison)` | the one before, the one it is compared with; undefined for an open range |
 | `clipRange(range, min, max)` | what of it lies between two days; undefined when nothing does. One that moves is kept while it touches them |
 | `labelOf(range, t, locale)` | its name, for a heading or an export |
-| `toQuery(range)`, `fromQuery(text)` | its text in an address: `thisMonth`, `2026-12-01..2026-12-14`, `..2026-06-30`, `-7d` |
+| `toQuery(range)`, `fromQuery(text)` | its text in an address: `thisMonth`, `2026-12-01..2026-12-14`, `..2026-06-30`, `-7d`; it reads `any`, too |
 
 ## Events
 
@@ -129,11 +129,14 @@ and `to` and take `2026-12-28`. An agent can set the v-model or `?t=2026-12-01..
 - A day means the day where the browser stands. `rangeToConditions` makes the moments of it, also on the days the clocks
   change; do not add `T00:00:00Z` yourself.
 - The upper condition is `lt`, not `lte`: what happened at midnight belongs to one day only.
-- With `syncQuery` the address wins on load. Any time is no `t`, so a list with another start than `anyTime` comes back with
-  that start after a reload: make `anyTime` the start of a list, or set `required`.
+- With `syncQuery` the address wins on load, and one without a `t` means the v-model the page began with. Where that is not any
+  time, any time is `?t=any`. A `required` report takes no link with one end.
+- "Last hour" has no upper condition, like every range that moves: what a server has stamped a moment ahead is not lost. In a
+  column that also has times to come (due, planned) add `lt` now, or offer days.
 - A first day after the last one, or a last day before the first one, begins a new range: the other end is open, and is typed next.
 - What cannot be read as a day stays in its field and says so; the range stays as it was.
 - With `granularity="minute"` other days keep the times of a range that stands still; one that moves gives way to whole days. "now" in the
-  second field is an end that goes on. A time the clocks jump over in the night summer begins is refused.
+  second field is an end that goes on. A time the clocks jump over in the night summer begins is refused where it is typed; kept
+  from another day it is an hour later. On one day a beginning after the end opens the end to midnight, and the other way round.
 - A date typed without a year belongs to the other end: from 1 March 2026 until "15.4." is April 2026. Without another end the
   beginning is the last one that was, or with a `min` the nearest one. The calendar shows it while somebody types.

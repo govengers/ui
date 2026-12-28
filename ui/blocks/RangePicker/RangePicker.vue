@@ -119,17 +119,20 @@ if (props.syncQuery) {
   const key = typeof props.syncQuery === 'string' ? props.syncQuery : 't'
   const read = (): TimeRange | undefined => {
     const range = fromQuery(query.value[key], today.value, first.value)
+    // A report has both ends, also by a link.
+    if (props.required && range && (range.from === '' || (range.to === '' && typeof range.from === 'string' && props.granularity === 'day'))) return undefined
     return range && clipRange(range, props.min, props.max)
   }
-  // The address wins on load when it names a range; one without means the initial v-model.
+  // The address wins on load when it names a range; one without means the initial v-model, and any time is then a word.
   const start = props.modelValue
+  const begun = (): TimeRange => (start.calendar ? calendarRange(start.calendar, today.value, first.value) : start)
   const initial = read()
   if (initial) emit('update:modelValue', initial)
   watch(() => query.value[key], () => {
-    const range = read() ?? (props.required ? start : anyTime)
+    const range = read() ?? begun()
     if (toQuery(range) !== toQuery(props.modelValue)) emit('update:modelValue', range)
   })
-  watch(() => props.modelValue, (range) => write({ [key]: toQuery(range) || undefined }))
+  watch(() => props.modelValue, (range) => write({ [key]: toQuery(range) || (isAnyTime(start) ? undefined : 'any') }))
 }
 </script>
 
@@ -178,9 +181,9 @@ if (props.syncQuery) {
 /* As wide as the longest pair of names, which nobody sees. */
 .ui-range-picker__text > .ui-range-picker__names { display: grid; flex: 0 1 auto; grid-template-columns: minmax(0, auto); min-width: 0; overflow-x: clip; }
 .ui-range-picker__names[data-longest]::after { height: 0; visibility: hidden; content: attr(data-longest); white-space: pre; }
-/* Without room the comparison goes to a second line, out of sight, and is in full in the panel; then the range is cut. */
-.ui-range-picker__pair { display: flex; flex-wrap: wrap; column-gap: var(--ui-space-2); height: 1lh; min-width: 0; overflow: hidden; }
-.ui-range-picker__range { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+/* Without room the comparison goes to a line of its own; what is still too long is cut. */
+.ui-range-picker__pair { display: flex; flex-wrap: wrap; column-gap: var(--ui-space-2); min-width: 0; }
+.ui-range-picker__pair > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 /* The sign gives its place to the name on the smallest phones, and where the letters are twice as big. */
 @media (max-width: 22rem) {
   .ui-range-picker__sign { display: none; }

@@ -181,9 +181,10 @@ export function toQuery(range: TimeRange): string {
   return range.to === '' && typeof range.from !== 'string' ? range.from.relative : `${side(range.from)}..${side(range.to)}`
 }
 
-/** The range an address names; undefined when it names none. */
+/** The range an address names; undefined when it names none. `any` is one without a beginning and an end. */
 export function fromQuery(text: unknown, at: Day = today(), firstDay: Weekday = 1): TimeRange | undefined {
   if (typeof text !== 'string' || text === '') return undefined
+  if (text === 'any') return { ...anyTime }
   const key = calendarKeys.find((known) => known === text)
   if (key) return calendarRange(key, at, firstDay)
   if (relativePattern.test(text)) return relativeRange(text)
