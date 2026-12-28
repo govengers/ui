@@ -12,7 +12,7 @@ import { rememberFocus } from '../../ui/focus'
 import { formatNumber } from '../../ui/format'
 import { useRows } from '../../ui/rows'
 import Says from './Says.vue'
-import { useToShip, type ToShipProps } from './shipments'
+import { useSecondClick, useToShip, type ToShipProps } from './shipments'
 
 const props = defineProps<ToShipProps>()
 const { t, locale } = useI18n()
@@ -25,18 +25,9 @@ const more = computed(() => (total.value ?? 0) - shown.value.length)
 const list = useTemplateRef<HTMLElement>('list')
 const ids = (): string[] => shown.value.map(({ id }) => id)
 useRows(list, { ids, of: () => 'paid' })
+const onSecond = useSecondClick(() => ids().join())
 // The Button that was pressed goes with its card: the one of the next card takes the focus.
-let changed = 0
-watch(() => ids().join(), () => {
-  changed = performance.now()
-  if (list.value?.contains(document.activeElement)) void nextTick(rememberFocus())
-})
-/** The next card comes under the pointer: the second half of a double click was not meant for it. */
-function onSecond(event: MouseEvent): void {
-  if (event.detail < 2 || performance.now() - changed > 400) return
-  event.preventDefault()
-  event.stopPropagation()
-}
+watch(() => ids().join(), () => { if (list.value?.contains(document.activeElement)) void nextTick(rememberFocus()) })
 </script>
 
 <template>

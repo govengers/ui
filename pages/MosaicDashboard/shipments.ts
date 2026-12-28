@@ -1,6 +1,6 @@
 // The work of the day, for the tile that leads: its sentence, its rows and the act itself. ToShip.vue shows it
-// as rows on the chrome, ToShipPlaces.vue as pictures of the places.
-import { computed, ref, type ComputedRef, type Ref } from 'vue'
+// as rows on the chrome, ToShipPlaces.vue as pictures of the places, ToShipNext.vue one at a time.
+import { computed, ref, watch, type ComputedRef, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { RouteLocationRaw } from 'vue-router'
 import { useLiveConnection, type LiveList } from '@/api/vue'
@@ -66,4 +66,16 @@ export function useToShip(props: ToShipProps): { to: RouteLocationRaw; total: Co
     shipping.value = shipping.value.filter((other) => other !== id)
   }
   return { to, total, items, sentence, shipping, ship }
+}
+
+/** What was shipped goes, and the next Ship comes under the pointer: the second half of a double click was not meant for it.
+    Bind it with `@click.capture`; `first` says which one has the Button now. */
+export function useSecondClick(first: () => string | undefined): (event: MouseEvent) => void {
+  let changed = Number.NEGATIVE_INFINITY
+  watch(first, () => { changed = performance.now() }, { flush: 'sync' })
+  return (event) => {
+    if (event.detail < 2 || performance.now() - changed > 400) return
+    event.preventDefault()
+    event.stopPropagation()
+  }
 }

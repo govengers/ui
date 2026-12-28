@@ -133,3 +133,90 @@ test('with pictures and nothing to ship the block of the look says so', async ()
   expect(says(view.root)[0]).toBe('Nothing to ship. Everything that is paid is on its way.')
   expect(view.root.querySelector('.to-ship .ui-brand-panel__drawing')).not.toBeNull()
 })
+
+const Bench = defineComponent({ setup() { history = provideUndo(); return () => h(MosaicDashboard as Component, { arrange: 'next' }) } })
+/** The orders to ship as the lead has them: the longest waiting first. */
+const queue = (view: Mounted) => orders(view, 'paid').sort((one, other) => Date.parse(one.paidAt!) - Date.parse(other.paidAt!))
+  .map(order => ({ ...order, customer: view.engine.store.tables.customers.find(({ id }) => id === order.customerId)!.name }))
+const bench = ({ root }: Mounted) => ({
+  name: text(root.querySelector('.next__name')), ship: [...root.querySelectorAll<HTMLButtonElement>('[data-action="shipOrders"]')],
+  lines: [...root.querySelectorAll('.next__lines li')].map(text), then: [...root.querySelectorAll<HTMLButtonElement>('.next__then button')],
+})
+
+test('one job at a time: the longest waiting one with what goes into it, one Button, and the names of the others', async () => {
+  const view = mount(Bench)
+  await settle(8)
+  const [first, ...rest] = queue(view)
+  const { name, ship, lines, then } = bench(view)
+  expect(rest.length).toBeGreaterThan(0)
+  expect(view.root.querySelector('.next h1')).not.toBeNull()
+  expect(name).toBe(first!.customer)
+  expect(view.root.querySelector('.next__name a')!.getAttribute('href')).toBe(`/orders/${first!.id}`)
+  expect(ship.map(button => [button.getAttribute('aria-label'), button.dataset['variant']])).toEqual([[`Ship ${first!.number}`, 'primary']])
+  expect(lines).toEqual(first!.lines.map(line => `${line.quantity} ${line.name}`))
+  expect(then.map(text)).toEqual(rest.slice(0, 4).map(order => order.customer))
+  expect(text(view.root.querySelector('.next__more'))).toBe(rest.length > 4 ? `${rest.length - 4} more` : undefined)
+  expect(then[0]!.getAttribute('aria-label')).toContain(rest[0]!.number)
+})
+
+test('Ship brings the next one, keeps the focus on the Button, leaves the second half of a double click out, and Undo brings the first back', async () => {
+  const view = mount(Bench)
+  await settle(8)
+  const [first, second] = queue(view)
+  bench(view).ship[0]!.focus()
+  bench(view).ship[0]!.click()
+  await settle(8)
+  expect(bench(view).name).toBe(second!.customer)
+  expect(document.activeElement).toBe(bench(view).ship[0]!)
+  bench(view).ship[0]!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 2 }))
+  await settle(8)
+  expect(orders(view, 'shipped').map(({ id }) => id)).toContain(first!.id)
+  expect(orders(view, 'paid').map(({ id }) => id)).toContain(second!.id)
+  await history.undo()
+  await settle(8)
+  expect(bench(view).name).toBe(first!.customer)
+})
+
+test('another one is taken first with a press on its name, and the focus goes on to its Ship', async () => {
+  const view = mount(Bench)
+  await settle(8)
+  const [first, second] = queue(view)
+  const [other] = bench(view).then
+  other!.focus()
+  other!.click()
+  await settle(8)
+  expect(bench(view).name).toBe(second!.customer)
+  expect(bench(view).lines).toEqual(second!.lines.map(line => `${line.quantity} ${line.name}`))
+  expect(bench(view).then.map(text)).toContain(first!.customer)
+  expect(document.activeElement).toBe(bench(view).ship[0]!)
+  bench(view).ship[0]!.click()
+  await settle(8)
+  // With that one gone it is the longest waiting one again.
+  expect(bench(view).name).toBe(first!.customer)
+})
+
+test('a long order names five articles and says how many there are more', async () => {
+  const view = mount(Bench)
+  await settle(2)
+  const [first] = queue(view)
+  const line = first!.lines[0]!
+  view.engine.store.update('orders', first!.id, { lines: Array.from({ length: 9 }, (_, place) => ({ ...line, article: `${line.article}-${place}` })) })
+  await settle(8)
+  expect(bench(view).lines).toHaveLength(6)
+  expect(bench(view).lines.at(-1)).toBe('4 more articles')
+})
+
+test('the last one shipped leaves the drawing of the look and the focus on the page', async () => {
+  const view = mount(Bench)
+  for (const { id } of queue(view).slice(1)) view.engine.store.update('orders', id, { status: 'shipped' })
+  await settle(8)
+  expect(bench(view).then).toHaveLength(0)
+  expect(view.root.querySelector('.next__then')).toBeNull()
+  bench(view).ship[0]!.focus()
+  bench(view).ship[0]!.click()
+  await settle(8)
+  expect(view.root.querySelector('.next')).toBeNull()
+  expect(says(view.root)[0]).toBe('Nothing to ship. Everything that is paid is on its way.')
+  expect(view.root.querySelector('.to-ship .ui-brand-panel__drawing')).not.toBeNull()
+  expect(document.activeElement).not.toBe(document.body)
+})

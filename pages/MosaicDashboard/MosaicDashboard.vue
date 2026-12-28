@@ -19,10 +19,16 @@ import Largest from './Largest.vue'
 import { messages } from './messages'
 import MonthSoFar from './MonthSoFar.vue'
 import ToShip from './ToShip.vue'
+import ToShipNext from './ToShipNext.vue'
 import ToShipPlaces from './ToShipPlaces.vue'
 import Waiting from './Waiting.vue'
 
-const { pictures = false } = defineProps<{ /** The work of the day as pictures of the places, on the page itself: where most customers have one. */ pictures?: boolean | undefined }>()
+const { arrange = 'rows', pictures = false } = defineProps<{
+  /** `rows`: what is to be done, one under the other. `next`: one at a time, large enough to be read from a step away, over the whole width. */
+  arrange?: 'rows' | 'next' | undefined
+  /** The work of the day as pictures of the places, on the page itself: where most customers have one. */
+  pictures?: boolean | undefined
+}>()
 const { t } = useI18n({ useScope: 'global', messages })
 const connection = useLiveConnection()
 
@@ -36,8 +42,8 @@ const largest = useLiveList(live.customers, { filter: { where: { field: 'revenue
 /** Nobody ever ordered: another sentence than "nothing to ship". */
 const blank = computed(() => months.data.value?.every(({ orders }) => orders === 0) ?? false)
 
-/** With nothing to ship there is no picture to show: the block with the drawing of the look says so. */
-const Lead = computed(() => (pictures && paid.total.value !== 0 ? ToShipPlaces : ToShip))
+/** With nothing to ship there is none to show: the block with the drawing of the look says so. */
+const Lead = computed(() => (paid.total.value === 0 ? ToShip : pictures ? ToShipPlaces : arrange === 'next' ? ToShipNext : ToShip))
 
 const reads = [paid, open, sums, months, arrivals, largest]
 const failed = computed(() => reads.some((read) => read.error.value !== undefined))
@@ -59,7 +65,7 @@ useAgentAction(shipOrders, (params) => connection.value.call(calls.shipOrders, {
 
     <!-- No PageHeader: the sentence of the large tile is the h1. -->
     <div class="mosaic" data-panes>
-      <div class="mosaic__grid" data-panes>
+      <div class="mosaic__grid" data-panes :data-arrange="arrange">
         <component :is="Lead" class="mosaic__lead" :orders="paid" :blank="blank" />
         <MonthSoFar :months="months.data.value" :loading="months.loading.value" :failed="months.error.value !== undefined" />
         <Arrivals :customers="arrivals" />
@@ -80,5 +86,8 @@ useAgentAction(shipOrders, (params) => connection.value.call(calls.shipOrders, {
   .mosaic__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .mosaic__grid > .mosaic__lead { grid-column: span 3; grid-row: span 2; }
   .mosaic__grid > .mosaic__wide { grid-column: span 2; }
+  /* The one job has the width, and beside the money that is waited for the other three stand in two rows. */
+  .mosaic__grid[data-arrange="next"] > .mosaic__lead { grid-column: 1 / -1; grid-row: auto; }
+  .mosaic__grid[data-arrange="next"] > .mosaic__lead ~ .mosaic__wide:not(:last-child) { grid-column: 3 / -1; grid-row: 2 / span 2; }
 }
 </style>
