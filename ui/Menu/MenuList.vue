@@ -220,8 +220,8 @@ function key(event: KeyboardEvent): void {
     document.activeElement.click()
   } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
     event.preventDefault()
-    // A key that stands at an entry does what it says, unless the person turned such keys off. A chord is the page's, here as elsewhere.
-    const meant = typed === '' ? flat.value.find(({ keys, items, disabled }) => keys === event.key.toLowerCase() && worksNow(keys) && !items && !disabled) : undefined
+    // A key that stands at an entry does what it says, unless the person turned such keys off. A chord is the page's, here as elsewhere, and Shift with a letter another key.
+    const meant = typed === '' && !(event.shiftKey && /^[a-z]$/i.test(event.key)) ? flat.value.find(({ keys, items, disabled }) => keys === event.key.toLowerCase() && worksNow(keys) && !items && !disabled) : undefined
     if (meant) return rowOf(meant.label)?.click()
     clearTimeout(typing)
     typing = setTimeout(() => (typed = ''), 500)

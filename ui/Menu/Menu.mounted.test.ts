@@ -239,6 +239,11 @@ test('a letter that stands at an entry does what it says, before the search by l
   openBy('ArrowDown')
   press('c')
   expect([compact.value, isShown(panel()), marked()]).toEqual([true, true, 'Customer'])
+  // With Shift it is another key, as on the page: it only searches.
+  key(document.activeElement!, 'C', { shiftKey: true })
+  expect([compact.value, marked()]).toEqual([true, 'Compact rows'])
+  press('Home')
+  jest.advanceTimersByTime(1000)
   // Turned off by the person: a letter only searches, and the entry promises nothing.
   singleKeys.value = false
   try {
