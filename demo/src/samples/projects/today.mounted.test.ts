@@ -178,7 +178,9 @@ describe('the states', () => {
   test('nothing at all', async () => {
     const { root } = await open('/', { show: 'empty' })
     expect(said(root.querySelector('main h1'))).toBe('Nothing waits for you')
-    expect(said(pane(root))).toContain('Nothing is planned yet')
+    expect(said(root.querySelector('main'))).toContain('Nothing is planned yet')
+    await press(root.querySelector<HTMLElement>('main [data-action="createIssue"]'))
+    expect(document.querySelector<HTMLDialogElement>('dialog[open]')?.textContent).toContain('New issue')
   })
   test('a read that fails says so and can be asked again', async () => {
     const { root } = await open('/', { show: 'error' })

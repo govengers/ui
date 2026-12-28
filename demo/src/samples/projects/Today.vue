@@ -12,11 +12,12 @@ import EmptyState from '../../../../ui/EmptyState/EmptyState.vue'
 import Icon from '../../../../ui/Icon/Icon.vue'
 import Page from '../../../../ui/Page/Page.vue'
 import PageHeader from '../../../../ui/PageHeader/PageHeader.vue'
-import Skeleton from '../../../../ui/Skeleton/Skeleton.vue'
 import { useNow } from '../../../../ui/now'
 import { useShortcuts } from '../../../../ui/shortcuts'
 import { useCommands } from './commands'
 import { useRoom } from './room'
+import { useNewIssue } from './newIssue'
+import Coming from './today/Coming.vue'
 import DatesPane from './today/DatesPane.vue'
 import { after, itemsOf, type Item } from './today/items'
 import QuestionPane from './today/QuestionPane.vue'
@@ -30,6 +31,7 @@ const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const { explain } = useCommands()
+const create = useNewIssue()
 const { data: today, error, retry } = useLive(live.today)
 
 const items = computed(() => (today.value ? itemsOf(today.value) : []))
@@ -114,16 +116,22 @@ const headline = computed(() => {
 
 <template>
   <Page width="fill" data-page="today">
-    <div ref="page" class="today">
+    <PageHeader v-if="both || !asked" :title="today ? headline : t('projects.nav.today')" :subtitle="date" :loading="!today && !error" />
+    <h1 v-else class="ui-visually-hidden">{{ t('projects.nav.today') }}</h1>
+
+    <Banner v-if="error" variant="danger">{{ explain(error) }}<template #action><Button size="sm" @click="retry()">{{ t('ui.retry') }}</Button></template></Banner>
+    <EmptyState v-else-if="today && !current" icon="inbox" :title="t('projects.today.emptyTitle')" :description="t('projects.today.emptyText')">
+      <template #action><Button data-action="createIssue" @click="create()"><template #icon><Icon name="plus" /></template>{{ t('projects.frame.newIssue') }}</Button></template>
+    </EmptyState>
+
+    <div v-show="!error && (!today || current)" ref="page" class="today">
       <div class="regions" :data-both="both || undefined">
         <div ref="list" class="list" :data-hidden="(!both && !!asked) || undefined">
-          <PageHeader :title="today ? headline : t('projects.nav.today')" :subtitle="date" :loading="!today && !error" />
-          <Banner v-if="error" variant="danger">{{ explain(error) }}<template #action><Button size="sm" @click="retry()">{{ t('ui.retry') }}</Button></template></Banner>
-          <TodayList v-else-if="today" :today="today" :items="items" :current="both ? current?.key : undefined" @pick="show" />
-          <Skeleton v-else :lines="8" />
+          <TodayList v-if="today" :today="today" :items="items" :current="both ? current?.key : undefined" @pick="show" />
+          <Coming v-else part="list" />
         </div>
 
-        <section v-if="!error" ref="beside" class="beside" :data-hidden="(!both && !asked) || undefined" :aria-label="t('projects.today.pane')">
+        <section ref="beside" class="beside" :data-hidden="(!both && !asked) || undefined" :aria-label="t('projects.today.pane')">
           <Button v-if="!both" class="back" variant="ghost" @click="leave"><template #icon><Icon name="arrow-left" /></template>{{ t('projects.today.back') }}</Button>
           <div v-if="current && today" :key="current.key" class="entry" :data-arrives="current.key === next || undefined">
             <ReviewPane v-if="current.request?.kind === 'review'" v-model="drafts[current.key]" :request="current.request" :record="today.records[current.request.issue]!" />
@@ -132,8 +140,7 @@ const headline = computed(() => {
             <QuestionPane v-else-if="current.request?.kind === 'question'" v-model="drafts[current.key]" :request="current.request" :record="today.records[current.request.issue]!" />
             <WorkPane v-else-if="current.issue" :record="today.records[current.issue.id]!" />
           </div>
-          <EmptyState v-else-if="today" icon="inbox" :title="t('projects.today.emptyTitle')" :description="t('projects.today.emptyText')" />
-          <Skeleton v-else class="entry-coming" :lines="10" />
+          <Coming v-else part="entry" />
         </section>
       </div>
     </div>
@@ -150,11 +157,10 @@ const headline = computed(() => {
 .regions:not([data-both]) > * { grid-area: 1 / 1; }
 [data-hidden] { visibility: hidden; opacity: 0; } /* a ticked Checkbox shows its tick in a hidden parent */
 
-.list { display: grid; align-content: start; gap: var(--ui-space-5); min-width: 0; overflow-y: auto; }
+.list { min-width: 0; overflow-y: auto; }
 .beside { display: flex; flex-direction: column; min-width: 0; min-height: 0; border: var(--ui-border-width) solid var(--ui-card-line); border-radius: var(--ui-radius-card); background: var(--ui-card-ground); box-shadow: var(--ui-card-shadow); overflow: clip; }
 .beside > :last-child { flex: 1; min-height: 0; }
 .back { align-self: start; margin: var(--ui-space-2) 0 calc(var(--ui-space-3) * -1) var(--ui-space-2); }
-.entry-coming { padding: var(--ui-pane-p); }
 
 /* The entry rises where the answered one stood; the foot with the answers stays. */
 .entry[data-arrives] :deep(:is(header, .matter > *)) { animation: rise var(--ui-duration) var(--ui-ease-out) backwards; }

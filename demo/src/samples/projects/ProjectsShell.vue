@@ -18,6 +18,7 @@ import { useSample, type SampleNavItem } from '../sample'
 import { open, to } from './areas'
 import { provideDirectory } from './directory'
 import { marks } from './marks'
+import { provideNewIssue } from './newIssue'
 import NewIssue from './NewIssue.vue'
 import { calls, live } from './world'
 
@@ -47,7 +48,7 @@ const nav = computed<NavEntry[]>(() => {
 })
 
 const searching = ref(false)
-const creating = ref(false)
+const { isOpen: creating, given, open: create } = provideNewIssue()
 
 const groups = computed<PaletteGroup[]>(() => [
   ...(to('issue') ? [searchGroup({ key: 'issue', label: t('projects.frame.issues'), target: live.issues, limit: 6, result: ({ id, title, status }) => ({ id, label: `${id} ${title}`, hint: t(marks.status[status].word) }) })] : []),
@@ -69,22 +70,22 @@ const account = computed<Account>(() => ({ name: me.value?.name ?? '', detail: t
 ] }))
 
 useShortcuts(() => t('ui.shortcutsEverywhere'), () => [
-  { keys: 'c', label: t('projects.frame.newIssue'), run: () => { creating.value = true } },
+  { keys: 'c', label: t('projects.frame.newIssue'), run: () => create() },
   ...open.map(({ name, key }) => ({ keys: `g ${key}` as Keys, label: t('projects.nav.goTo', { area: t(`projects.nav.${name}`) }), run: () => void router.push(to(name)!) })),
 ])
-useAgentAction({ name: 'createIssue', page: 'everywhere', description: 'Opens the form for a new issue' }, () => { creating.value = true })
+useAgentAction({ name: 'createIssue', page: 'everywhere', description: 'Opens the form for a new issue' }, () => create())
 </script>
 
 <template>
   <AppShell :title="title" :nav="nav" :layout="look.shell" :account="account" remember="lathwork.nav">
     <template #actions>
       <Button variant="ghost" :label="t('projects.frame.search')" :aria-keyshortcuts="ariaKeys('mod+k')" @click="searching = true"><template #icon><Icon name="search" /></template></Button>
-      <Button variant="ghost" :label="t('projects.frame.newIssue')" :aria-keyshortcuts="ariaKeys('c')" @click="creating = true"><template #icon><Icon name="plus" /></template></Button>
+      <Button variant="ghost" :label="t('projects.frame.newIssue')" :aria-keyshortcuts="ariaKeys('c')" @click="create()"><template #icon><Icon name="plus" /></template></Button>
       <NotificationInbox :target="live.notifications" :count="live.notificationCount" :mark-read="calls.markNotificationRead" :mark-all-read="calls.markAllNotificationsRead" />
     </template>
     <template #banners><ConnectionBanner /></template>
     <slot />
   </AppShell>
   <CommandPalette v-model:open="searching" :groups="groups" :placeholder="t('projects.frame.search')" @select="go" />
-  <NewIssue v-model="creating" />
+  <NewIssue v-model="creating" :given="given" />
 </template>
