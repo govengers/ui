@@ -58,4 +58,3 @@ Defects and ideas seen on the way, one line each with a date. Fixed items are re
 - 28.12.2026 design review, DetailPage: two solid red and two solid primary Buttons on one page, against rule 4 of the contract; dark danger is salmon beside a pink primary (orchard).
 - 28.12.2026 design review, small: the rail cuts a navFooter Button, compact rows are 44.5 px.
 - 28.12.2026 design review, small: BrandPanel lines run through the headline, the rail cuts a navFooter Button, compact rows are 44.5 px.
-- 28.12.2026 Distribution: as a filter on a phone ten bars are 34 px wide each (201 px high), under the 44 of D87; up to seven reach it. Scrolling the plot sideways would hide its tail, which is what the reader looks for.

@@ -29,7 +29,18 @@ const waiting = computed<OpenItem[]>(() => open.value.map(({ key, days: value })
 const total = computed(() => finished.value.reduce((sum, count) => sum + count, 0))
 const chosen = ref<string | null>(null)
 const old = computed(() => open.value.filter(issue => (chosen.value === null ? issue.days > 5 : issue.days === Number(chosen.value))).sort((a, b) => b.days - a.days))
-const columns: TableColumn[] = [{ key: 'key', label: 'Issue' }, { key: 'what', label: 'What' }, { key: 'who', label: 'Who' }, { key: 'days', label: 'Open for', align: 'end' }]
+/** What the list below holds, and against what. */
+const listed = computed(() => {
+  if (chosen.value === null) return 'Open longer than 85 of 100 took'
+  const { label, count } = days.value.find(({ key }) => key === chosen.value)!
+  return `Open for ${label}, ${count === 0 ? 'and no other took as long' : count === 1 ? 'as long as one other took' : `as long as ${count} others took`}`
+})
+const reads = ref<Record<'first' | 'later', 'failed' | 'trying' | 'done'>>({ first: 'failed', later: 'failed' })
+function again(read: 'first' | 'later'): void {
+  reads.value[read] = 'trying'
+  setTimeout(() => { reads.value[read] = 'done' }, 900)
+}
+const columns: TableColumn[] = [{ key: 'key', label: 'Issue' }, { key: 'what', label: 'What' }, { key: 'who', label: 'Who', hideOnPhone: true }, { key: 'days', label: 'Open for', align: 'end' }]
 const finish = (key: string) => own(() => {
   const issue = open.value.find(each => each.key === key)!
   open.value = open.value.filter(each => each !== issue)
@@ -54,7 +65,8 @@ const invoices: OpenItem[] = [['0202', 6], ['0199', 9], ['0197', 12], ['0190', 1
         v-model="chosen" label="Working days until an issue is done, since 18 January" :bins="days" axis="Working days" counted="Finished" :open="waiting" open-label="Open now"
         :marks="[{ value: 3, label: 'Half within 3 days' }, { value: 5, label: '85 of 100 within 5 days' }]"
       />
-      <Table :columns="columns" :rows="old" row-key="key" :caption="chosen ? `Open for ${chosen} days` : 'Older than 85 of 100 finished issues'">
+      <h3>{{ listed }}</h3>
+      <Table :columns="columns" :rows="old" row-key="key" :caption="listed">
         <template #cell-days="{ row }">{{ row.days === 1 ? '1 day' : `${row.days} days` }}</template>
         <template #actions="{ row }"><Button size="sm" variant="ghost" @click="finish(row.key)">Done</Button></template>
         <template #empty>Nothing is open for {{ chosen === '1' ? '1 day' : `${chosen} days` }}.</template>
@@ -69,7 +81,7 @@ const invoices: OpenItem[] = [['0202', 6], ['0199', 9], ['0197', 12], ['0190', 1
     />
   </section>
   <section>
-    <h2>Too few for a line, all in one bar</h2>
+    <h2>Too few to say, and one that takes far too long</h2>
     <div class="grid">
       <Distribution label="Working days until an issue is done" height="6rem" :bins="days.slice(0, 5).map((bin, index) => ({ ...bin, count: [0, 2, 1, 0, 1][index]! }))" axis="Working days" counted="Finished" note="Too few finished issues for a statement (4 of 10)." />
       <Distribution label="Minutes per run" height="6rem" :bins="[1, 2, 3, 4, 5].map(to => ({ key: String(to), to, label: `${to} min`, short: String(to), count: to === 2 ? 1284 : 0 }))" axis="Minutes" counted="Runs" :open="[{ key: 'a', label: 'R-2419', value: 24 }]" open-label="Running" />
@@ -80,13 +92,15 @@ const invoices: OpenItem[] = [['0202', 6], ['0199', 9], ['0197', 12], ['0190', 1
     <div class="grid">
       <Distribution label="Days until paid" :bins="[]" axis="Days" counted="Paid" loading height="6rem" />
       <Distribution label="Days until paid" :bins="[]" axis="Days" counted="Paid"><template #empty>No invoice has been paid yet.</template></Distribution>
-      <Distribution label="Days until paid" :bins="[]" axis="Days" counted="Paid" error="The server did not answer." />
+      <Distribution label="Days until paid" height="6rem" :bins="reads.first === 'done' ? payment : []" axis="Days" counted="Paid" :loading="reads.first === 'trying'" :error="reads.first === 'done' ? undefined : 'The payments could not be read.'" @retry="again('first')" />
+      <Distribution label="Days until paid" height="6rem" :bins="payment" axis="Days" counted="Paid" :loading="reads.later === 'trying'" :error="reads.later === 'done' ? undefined : 'Not updated since 08:52.'" @retry="again('later')" />
     </div>
   </section>
 </template>
 
 <style scoped>
 .stack { display: grid; gap: var(--ui-space-5); }
-.stack p { margin: 0; }
+.stack p, .stack h3 { margin: 0; }
+.stack h3 { margin-block-end: calc(-1 * var(--ui-space-2)); font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: var(--ui-space-8); }
 </style>

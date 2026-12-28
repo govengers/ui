@@ -63,3 +63,51 @@ test('a bin that goes takes the tab stop with it to the first', async () => {
   await settle()
   expect(bars().map(bar => bar.tabIndex)).toEqual([0, -1])
 })
+
+/** Four bars, 30 px each: a finger is wider than one of them. */
+function finger(root: HTMLElement) {
+  const plot = root.querySelector<HTMLElement>('ol')!
+  plot.getBoundingClientRect = () => ({ left: 100, right: 220, width: 120 }) as DOMRect
+  return (type: string, x: number, pointerType = 'touch') => plot.querySelector('.ui-distribution__bin')!.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, pointerType }))
+}
+
+test('a finger that lands beside its bar slides there; letting go chooses, sliding chooses nothing yet', async () => {
+  const { root, props, bars } = show({ modelValue: null })
+  const touch = finger(root)
+  const lit = () => bars().findIndex(bar => 'chosen' in bar.dataset)
+  touch('pointerdown', 105)
+  await settle()
+  expect([lit(), props['modelValue']]).toEqual([0, null])
+  touch('pointermove', 175)
+  await settle()
+  expect([lit(), props['modelValue']]).toEqual([2, null])
+  touch('pointermove', 400) // Beyond the last one is the last one.
+  touch('pointerup', 400)
+  bars()[0]!.click() // Some browsers send one to where the finger came down.
+  await settle()
+  expect([lit(), props['modelValue'], bars().map(bar => bar.tabIndex).join()]).toEqual([3, 'd4', '-1,-1,-1,0'])
+})
+
+test('a finger that scrolls the page, and a mouse that is dragged, choose nothing', async () => {
+  const { root, props } = show({ modelValue: null })
+  const touch = finger(root)
+  touch('pointerdown', 105)
+  touch('pointermove', 175)
+  touch('pointercancel', 175)
+  touch('pointerup', 175)
+  touch('pointerdown', 105, 'mouse')
+  touch('pointermove', 175, 'mouse')
+  touch('pointerup', 175, 'mouse')
+  await settle()
+  expect(props['modelValue']).toBeNull()
+})
+
+test('a failed refresh takes no bar away; after Retry the focus stays in the piece', async () => {
+  const { root, props, columns } = show({ error: 'Not updated since 08:52.' })
+  await settle()
+  expect([columns().length, root.querySelector('[role="alert"]')!.textContent!.includes('Not updated since 08:52.')]).toEqual([4, true])
+  root.querySelector('button')!.focus()
+  Object.assign(props, { error: undefined })
+  await settle()
+  expect([root.querySelector('button'), document.activeElement]).toEqual([null, root.querySelector('.ui-distribution')])
+})

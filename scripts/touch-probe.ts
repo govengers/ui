@@ -26,7 +26,7 @@ export const exempt: Exempt[] = [
   { selector: '.ui-checkbox__label a', why: 'inline: a link in the sentence of a checkbox label' },
   { selector: '.ui-citation-mark', why: 'inline: a number behind a sentence; an area around it takes the finger, too' },
   { selector: 'button.ui-reactions__mark', why: 'its ::before is 44 px high and takes the finger; the probe measures the box' },
-  { selector: '.ui-share-bar__part', why: 'equivalent: every part has a button of full size with its name and amount in the list below the bar' },
+  { selector: '.ui-distribution__bin', why: 'a finger need not hit it: it lands anywhere on the plot, slides, and the bar it lets go over is chosen; each is as high as the plot' },
   { route: '/ui/blocks/LoadGrid', selector: '.ui-load__place > .ui-load__piece', why: 'essential: as wide as the work it stands for, that is what the strip says; 44 high' },
 ]
 
@@ -41,7 +41,6 @@ export const known: Known[] = [
   { route: '/pages/ListPage', selector: '.ui-facet-filter__op', size: [18.5, 44], why: 'FacetFilter, as above' },
   { route: '/pages/ListPage', selector: '.ui-facet-filter__remove', size: [30, 44], why: 'FacetFilter, as above' },
   { route: '/pages/Changelog', selector: '.changelog__version a', size: [40.6, 20], compact: [38.3, 18.8], why: 'the version permalink in a release heading is a text link' },
-  { route: '/ui/Distribution', selector: '.ui-distribution__bin', size: [34, 201.5], why: 'ten bars on a phone share 340 px; each is as high as the plot' },
 ]
 
 const targets = 'button, a[href], input:not([type=hidden]), select, textarea, [role=tab], [role=menuitem], [role=slider], summary, label:has(input)'

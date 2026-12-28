@@ -17,6 +17,15 @@ export function binOf(value: number, bins: readonly Pick<Bin, 'to'>[]): number {
   return bins.findIndex(({ to }) => to === null || value <= to)
 }
 
+/**
+ * The line that comes nearest to the middle of a bin, in widths of the bin from its start: 0.5 is the
+ * middle, 0 and 1 are its edges. Its count steps aside from that one. Undefined without lines.
+ */
+export function nearestLine(index: number, places: readonly number[], count: number): number | undefined {
+  const within = places.map(place => (place / 100) * count - index)
+  return within.reduce<number | undefined>((best, at) => (best === undefined || Math.abs(at - 0.5) < Math.abs(best - 0.5) ? at : best), undefined)
+}
+
 /** Percent of the axis, from its start. Undefined beyond the end: then there is no true place. */
 export function placeOf(value: number, bins: readonly Pick<Bin, 'to'>[], from = 0): number | undefined {
   const index = binOf(value, bins)

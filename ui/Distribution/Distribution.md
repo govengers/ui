@@ -4,7 +4,7 @@ tier: primitive
 group: Figures
 line: How long things took, one bar per length, with the lines most stay under and what is still open
 intent: [histogram, distribution, percentile, median, cycle time, how long does it take, lead time, response time, days to payment]
-uses: [Button, Skeleton, format]
+uses: [Button, Skeleton, focus, format]
 livewire: false
 status: ready
 laws: [von-restorff-effect, law-of-common-region]
@@ -58,8 +58,8 @@ Do not load:
 | `modelValue` | `string \| null` | none | with `v-model`: the key of the chosen bar, `null` for none. Without it nothing can be pressed |
 | `height` | `string` | `9rem` | of the highest bar, a CSS length |
 | `note` | `string` | none | a sentence below: "Too few finished issues for a statement (4 of 10)." |
-| `loading` | `boolean` | `false` | placeholders while there are no bins |
-| `error` | `string` | none | why it could not be read, with a button to try again |
+| `loading` | `boolean` | `false` | placeholders while there are no bins; bars that are there pale |
+| `error` | `string` | none | why it could not be read, with a button to try again. Bars that are there stay: "Not updated since 08:52." |
 
 ```vue
 <Distribution
@@ -90,6 +90,9 @@ As a filter the bars are one tab stop.
 | `Left`, `Right`, `Home`, `End` | from bar to bar |
 | `Enter`, `Space` | chooses the bar or lets go of it |
 
+A finger may come down anywhere on the plot and slide: the bar under it lights up, and the one it lets go over is
+chosen. Up and down it scrolls the page. So ten bars of 34 px work on a phone.
+
 ## Motion
 
 A bar goes from the old height to the new one in `--ui-duration-slow`, its count changes at once. An open item that
@@ -107,5 +110,8 @@ As a filter the bars are buttons with `aria-pressed`.
 - What is open and older than an axis that ends is named below it, not put into the last bar. Give the last bin
   `to: null` when that is normal.
 - Under 40rem of its own width the open ones are a number per bar and no links: list the late ones below it.
-- Eight bars are 44 px wide on a phone, ten are 35 px: above that let the last bin take the rest.
+- Twelve bars are as many as a phone can show with their numbers: above that let the last bin take the rest.
+- Bins are drawn equally wide. Where they are not equally long (7, 14, 30 days) the axis has to say so.
+- As a filter it changes what stands below: say there what it holds now, "Open for 2 days".
+- A number that a line would run through steps aside.
 - Say the answer in a sentence above it. The bars are the proof.
