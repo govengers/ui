@@ -45,6 +45,8 @@ new row.
 - One primary action per form; `danger` only for destructive ones, behind a confirm `Dialog`.
 - The `ActionBar` comes after the fields in DOM order, or it does not stick.
 - Never disable the submit button while something is missing, nor the fields while it saves.
+- A form that makes something new sends the same call again after no answer (`once` of `useSubmit`), or "try again" makes
+  two of it.
 
 ## Which control for a choice
 

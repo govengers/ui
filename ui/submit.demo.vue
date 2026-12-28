@@ -1,16 +1,17 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { computed, nextTick, reactive, ref, useTemplateRef } from 'vue'
 import Avatar from './Avatar/Avatar.vue'
 import Button from './Button/Button.vue'
 import Field from './Field/Field.vue'
 import Icon from './Icon/Icon.vue'
 import Input from './Input/Input.vue'
 import Select from './Select/Select.vue'
+import { goOnAt, stillWaiting } from './focus'
 import { useSubmit } from './submit'
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-const people = ref([
+const people = ref<{ name: string; email: string; role: string; invited?: true }[]>([
   { name: 'Leyla Sandkamp', email: 'leyla@nordhafen.example', role: 'Purchasing' },
   { name: 'Tomasz Wrona', email: 'tomasz@nordhafen.example', role: 'Accounting' },
   { name: 'Ines Halvorsen', email: 'ines@nordhafen.example', role: 'Management' },
@@ -23,21 +24,28 @@ async function inviteColleague(body: typeof person) {
   await wait(900)
   const there = people.value.find((other) => other.email === body.email)
   if (there) throw Object.assign(new Error('the request is not valid'), { status: 400, fields: { email: `This is the address of ${there.name}, who is on the team.` } })
-  people.value.push(body)
+  people.value.push({ ...body, invited: true })
 }
 const invited = ref('')
 const entry = ref(0)
+const fields = useTemplateRef<HTMLElement>('fields')
 const { form, busy, done, error, errors } = useSubmit(async () => {
   invited.value = ''
+  const waits = stillWaiting()
   // What is sent now, whatever is typed while it is on its way.
   const { name, email, role } = person
   await inviteColleague({ name, email, role })
-  invited.value = `Invitation sent to ${name}.`
+  invited.value = `Invitation sent to ${name}, ${role}.`
+  const waiting = waits()
   // The next one starts with fresh fields, unless somebody has begun to type it already.
-  if (person.name !== name || person.email !== email) return
+  if (person.name !== name || person.email !== email || person.role !== role) return
   Object.assign(person, { name: '', email: '' })
   entry.value += 1
+  await nextTick()
+  if (waiting) goOnAt(fields.value)
 })
+/** It went through is no news beside a next try that did not. */
+const receipt = computed(() => (error.value || Object.keys(errors).length > 0 ? '' : invited.value))
 
 let tries = 0
 const sent = ref('')
@@ -53,7 +61,7 @@ const report = useSubmit(async () => {
     <h2>Inviting a colleague</h2>
     <div class="invite">
       <form v-bind="form" class="fields">
-        <div :key="entry" class="fields">
+        <div :key="entry" ref="fields" class="fields">
           <Field label="Name" :error="errors.name" required><Input v-model="person.name" name="name" autocomplete="off" /></Field>
           <Field label="Email" :error="errors.email" required><Input v-model="person.email" name="email" type="email" autocomplete="off" /></Field>
           <Field label="Works in" :error="errors.role"><Select v-model="person.role" name="role" :options="roles" /></Field>
@@ -61,7 +69,7 @@ const report = useSubmit(async () => {
         <div class="foot">
           <Button type="submit" variant="primary" data-action="inviteColleague" :loading="busy" :done="done">Send invitation</Button>
           <p v-if="error" class="error" role="alert">{{ error }}</p>
-          <p class="muted" role="status">{{ invited }}</p>
+          <p class="muted" role="status">{{ receipt }}</p>
         </div>
       </form>
       <div>
@@ -70,14 +78,14 @@ const report = useSubmit(async () => {
           <li v-for="other in people" :key="other.email">
             <Avatar :name="other.name" />
             <span class="who"><strong>{{ other.name }}</strong><span class="muted">{{ other.email }}</span></span>
-            <span class="muted">{{ other.role }}</span>
+            <span class="muted">{{ other.invited ? `Invited, ${other.role}` : other.role }}</span>
           </li>
         </ul>
       </div>
     </div>
   </section>
   <section>
-    <h2>Sending the December report again</h2>
+    <h2>One button, without a form</h2>
     <div class="foot">
       <Button data-action="sendReport" :loading="report.busy.value" :done="report.done.value" @click="report.submit"><template #icon><Icon name="send" /></template>Send the December report</Button>
       <p v-if="report.error.value" class="error" role="alert">{{ report.error.value }}</p>

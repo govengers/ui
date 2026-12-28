@@ -44,8 +44,8 @@ Do not load:
 
 ## useSubmit
 
-`useSubmit(send)`: `send` does the whole job and rejects when it failed. What follows from success
-(closing, going on) stands at its end. Its argument is a signal that aborts when the component goes, and on `clear()`.
+`useSubmit(send)`: `send(signal, once)` does the whole job and rejects when it failed. What follows from success
+(closing, going on) stands at its end. `signal` aborts when the component goes, and on `clear()`.
 
 | Field | What |
 |-------|------|
@@ -73,6 +73,21 @@ const { form, busy, done, error, errors } = useSubmit(async () => {
 </template>
 ```
 
+### A call that makes something new
+
+No answer does not mean that nothing happened: the order may be there, and "try again" would make a second one.
+`once(content, make)` prepares the call one time; the same content sent again after no answer gets the same
+`Idempotency-Key` and id, and the server answers with the first. After a refusal, a change, a success or `clear()` it
+is another call. A change of something that exists needs none of it.
+
+```ts
+const { form, busy, error } = useSubmit(async (signal, once) => {
+  const { body, idempotencyKey } = once({ ...supplier }, (one) => prepareCall(calls.createSupplier, one))
+  await connection.value.call(calls.createSupplier, {}, body, { idempotencyKey })
+  open.value = false
+})
+```
+
 ## The sentences
 
 | Function | What |
@@ -93,9 +108,10 @@ They read `status`, `code`, `message` and `fields` of the failure, as livewire's
   [Field](Field/Field.md) says the same at the same moment on its own; `errors` is for the rest.
 - Refused by the server: the field says it until it holds something else.
 - Refused for a value that somebody has put right while the call ran: beside the button, for the field does not hold it any more.
-- Refused for something that is not on the screen, or not any more: beside the button.
+- Refused for something that is not on the screen, or not any more: beside the button. A field in a part that is not
+  shown is named there: "VAT number: Fill this in."
 - Refused while somebody types on elsewhere: the field says it, the focus stays with them, and the sentence stands
-  beside the button too.
+  beside the button too. In the refused field itself once is enough.
 - Refused with a code for programs (`invalid`) or without words: "This was not accepted. Check it and try again."
 - A sentence that goes never moves the button from under a press: it waits until the click has landed.
 

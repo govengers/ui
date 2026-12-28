@@ -12,6 +12,8 @@ export function isControl(target: EventTarget | null): target is Control {
 
 /** What a control holds, to see later whether it still holds it. */
 export function held(control: Control): string {
+  // Of a list with several chosen `value` is only the first.
+  if (control instanceof HTMLSelectElement) return [...control.selectedOptions].map((option) => option.value).join('\n')
   if (!(control instanceof HTMLInputElement)) return control.value
   if (control.type !== 'radio' && control.type !== 'checkbox') return control.value
   // Those of one name are one control: it holds the values of the ones that are on.

@@ -30,10 +30,17 @@ export { fieldText, validityText, type Translate }
 const doneFor = 1500
 
 /**
+ * For a call that makes something new: `make` prepares it, and the same content sent again after no answer gets
+ * what was prepared then, its Idempotency-Key and its id. The first one may have arrived: "try again" must not
+ * make a second.
+ */
+export type Once = <Content, Made>(content: Content, make: (content: Content) => Made) => Made
+
+/**
  * `send` does the whole job and rejects when it failed; what follows from success (closing, going on)
  * belongs at its end. `signal` aborts when the component goes, and on `clear`.
  */
-export function useSubmit(send: (signal: AbortSignal) => Promise<unknown>): Submission {
+export function useSubmit(send: (signal: AbortSignal, once: Once) => Promise<unknown>): Submission {
   const { t } = useI18n()
   const busy = ref(false)
   const done = ref(false)
@@ -47,6 +54,13 @@ export function useSubmit(send: (signal: AbortSignal) => Promise<unknown>): Subm
   /** The call on its way: nobody waits for its answer once this is aborted. */
   let current: AbortController | undefined
   let running: Promise<boolean> | undefined
+  /** What was prepared and has no answer yet, by its content. */
+  const unanswered = new Map<string, unknown>()
+  const once: Once = <Content, Made>(content: Content, make: (content: Content) => Made): Made => {
+    const key = JSON.stringify(content)
+    if (!unanswered.has(key)) unanswered.set(key, make(content))
+    return unanswered.get(key) as Made
+  }
   /** Somebody has gone on in the form while the call runs. A field that only writes its value anew does not count. */
   let edited = false
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -74,6 +88,7 @@ export function useSubmit(send: (signal: AbortSignal) => Promise<unknown>): Subm
   function clear(): void {
     current?.abort()
     current = running = undefined
+    unanswered.clear()
     busy.value = false
     wipe()
   }
@@ -89,19 +104,21 @@ export function useSubmit(send: (signal: AbortSignal) => Promise<unknown>): Subm
     const { signal } = (current = new AbortController())
     const back = rememberFocus()
     const waits = stillWaiting()
-    let waiting = true
+    let waiting = false
     const sent = new Map(controls.map((control) => [control.name, held(control)]))
     edited = false
     busy.value = true
     try {
-      await own(() => send(signal))
+      await own(() => send(signal, once))
       if (signal.aborted) return true
+      unanswered.clear()
       done.value = true
       timer = setTimeout(() => (done.value = false), doneFor)
       return true
     } catch (failure) {
       // Nobody is there any more, or the person stopped it: no failure.
       if (signal.aborted || (failure as Error | null)?.name === 'AbortError') return false
+      if (!isTemporary(failure)) unanswered.clear()
       waiting = waits()
       const fields = fieldsOf(failure)
       // As they are now: one may have been folded away meanwhile, or gone, and what is not there says nothing.
@@ -112,9 +129,10 @@ export function useSubmit(send: (signal: AbortSignal) => Promise<unknown>): Subm
         if (!control || !edited || held(control) === sent.get(name)) refuse(name, fieldText(raw, t), control)
       }
       // A field that is not on the screen cannot say it, nor one that holds something else by now; and
-      // whoever has gone on is not looking at it.
+      // whoever has gone on to another one is not looking at it.
       const shown = Object.keys(fields).filter((name) => refused.has(name))
-      if (shown.length === 0 || shown.length < Object.keys(fields).length || !waiting) error.value = errorText(failure, t)
+      const seen = waiting || there.some((control) => control === document.activeElement && refused.has(control.name))
+      if (shown.length === 0 || shown.length < Object.keys(fields).length || !seen) error.value = errorText(failure, t)
       return false
     } finally {
       waits()
@@ -139,6 +157,8 @@ export function useSubmit(send: (signal: AbortSignal) => Promise<unknown>): Subm
     // As the browser says it before it shows what it found: a Disclosure on its way shut turns round.
     target?.dispatchEvent(new Event('beforematch', { bubbles: true }))
     target?.focus()
+    // In a part that is not shown nobody would see why nothing happens.
+    if (target?.checkVisibility?.() === false) error.value = `${labelOf(target)}: ${errors[target.name]}`
     return first !== undefined
   }
 
@@ -201,6 +221,9 @@ export function useSubmit(send: (signal: AbortSignal) => Promise<unknown>): Subm
     clear,
   }
 }
+
+/** What the page calls it, without the star of a required one. */
+const labelOf = ({ labels, name }: Control): string => (labels?.[0]?.firstElementChild ?? labels?.[0])?.textContent?.trim() || name
 
 /** The named controls of a form that take part in it, in the order of the page. */
 function controlsOf(form: HTMLFormElement): Control[] {

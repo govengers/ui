@@ -19,7 +19,7 @@ function call() {
   const calls: { signal: AbortSignal; ok: () => void; fail: (failure: unknown) => void }[] = []
   return { calls, send: (signal: AbortSignal) => new Promise<void>((ok, fail) => void calls.push({ signal, ok, fail })) }
 }
-function show(send: (signal: AbortSignal) => Promise<unknown>, fields: () => VNodeChild[] = () => [h('input', { name: 'name', required: true, value: 'Kontor Nord' }), h('input', { name: 'email', type: 'email' })]) {
+function show(send: Parameters<typeof useSubmit>[0], fields: () => VNodeChild[] = () => [h('input', { name: 'name', required: true, value: 'Kontor Nord' }), h('input', { name: 'email', type: 'email' })]) {
   let job!: Submission
   view = mount(defineComponent(() => {
     job = useSubmit(send)
@@ -99,6 +99,23 @@ describe('the call', () => {
     jest.advanceTimersByTime(1)
     expect(job.done.value).toBe(false)
     jest.useRealTimers()
+  })
+  test('what it makes is made once: tried again after no answer it is the same, after a refusal, a change or a success another', async () => {
+    const answers = [new NetworkError('gone'), new NetworkError('gone'), new ApiError(409, { code: 'conflict', message: 'no' }), undefined, undefined]
+    const content = { lines: 1 }
+    const keys: number[] = []
+    const { job } = show(async (_, once) => {
+      keys.push(once({ ...content }, () => keys.length))
+      const answer = answers.shift()
+      if (answer) throw answer
+    })
+    await job.submit()
+    await job.submit()
+    content.lines = 2
+    await job.submit()
+    await job.submit()
+    await job.submit()
+    expect(keys).toEqual([0, 0, 2, 3, 4])
   })
   test('answers every press with how it went', async () => {
     const { calls, send } = call()
@@ -275,6 +292,37 @@ describe('what the server refuses', () => {
     await settle(1)
     expect([document.activeElement, form.job.errors['email'], form.job.error.value]).toEqual([form.field('name'), 'This is taken already. Use another one.', 'The server did not accept this. Check what you entered.'])
   })
+  test('for somebody who types in the refused field itself it stands there and nowhere else', async () => {
+    const { calls, send } = call()
+    const form = show(send)
+    form.save.focus()
+    await form.send()
+    form.field('email').focus()
+    form.field('email').dispatchEvent(new Event('input', { bubbles: true }))
+    calls[0]!.fail(refusal({ email: 'already exists' }))
+    await settle(1)
+    expect([form.job.errors['email'], form.job.error.value]).toEqual(['This is taken already. Use another one.', ''])
+  })
+  test('at a field in a part that is not shown, it is said beside the button, by its name', async () => {
+    const { calls, send } = call()
+    const form = show(send, () => [h('label', { for: 'vat' }, [h('span', 'VAT number'), h('span', '*')]), h('input', { id: 'vat', name: 'vat', required: true })])
+    form.field('vat').checkVisibility = () => false
+    await form.send()
+    expect([calls.length, form.job.error.value]).toEqual([0, 'VAT number: Fill this in.'])
+  })
+  test('of a list with several chosen all of them count', async () => {
+    const { calls, send } = call()
+    const form = show(send, () => [h('select', { name: 'teams', multiple: true }, ['a', 'b', 'c'].map((team) => h('option', { value: team }, team)))])
+    const options = [...(form.field('teams') as unknown as HTMLSelectElement).options]
+    options[0]!.selected = options[1]!.selected = true
+    await form.send()
+    options[1]!.selected = false
+    options[2]!.selected = true
+    form.field('teams').dispatchEvent(new Event('input', { bubbles: true }))
+    calls[0]!.fail(refusal({ teams: 'These two do not go together.' }))
+    await settle(1)
+    expect({ ...form.job.errors }).toEqual({})
+  })
   test('about a field that went while the call ran is said beside the button', async () => {
     const { calls, send } = call()
     const pickup = ref(false)
@@ -333,6 +381,16 @@ describe('the focus', () => {
     form.save.disabled = false
     await settle(1)
     expect(document.activeElement).toBe(form.save)
+  })
+  test('stays where it is after a success, also when a field was emptied and left meanwhile', async () => {
+    const { calls, send } = call()
+    const form = show(send)
+    await form.send()
+    await form.type('name', '')
+    form.field('email').focus()
+    calls[0]!.ok()
+    await settle(1)
+    expect(document.activeElement).toBe(form.field('email'))
   })
   test('goes on when the pressed control is replaced by what came', async () => {
     const done = ref(false)
