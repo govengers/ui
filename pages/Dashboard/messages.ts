@@ -67,7 +67,7 @@ export const messages = {
           title: 'Wartet auf Sie',
           open: 'Bestellungen warten auf Zahlung | Bestellung wartet auf Zahlung | Bestellungen warten auf Zahlung',
           late: 'Keine überfällig | Eine überfällig, {total} | {count} überfällig, {total}',
-          paid: 'Bestellungen sind bezahlt und können raus | Bestellung ist bezahlt und kann raus | Bestellungen sind bezahlt und können raus',
+          paid: 'Bestellungen sind bezahlt und können versandt werden | Bestellung ist bezahlt und kann versandt werden | Bestellungen sind bezahlt und können versandt werden',
           draft: 'Entwürfe zu bestätigen | Entwurf zu bestätigen | Entwürfe zu bestätigen',
           onHold: 'Kunden sind gesperrt | Kunde ist gesperrt | Kunden sind gesperrt',
           none: 'Nichts wartet auf Sie',
