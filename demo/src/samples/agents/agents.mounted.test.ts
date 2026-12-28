@@ -140,7 +140,7 @@ describe('the tests', () => {
     await press(root.querySelector('[data-action="addSuggestion"]'))
     await wait(5)
     expect(verdict()).toBe('Better, and nothing is newly wrong.')
-    const before = all(root, 'section').findLast((each) => text(each.querySelector('h3')) === 'Earlier tests')!
+    const before = all(root, 'section').find((each) => text(each.querySelector(':scope > h3')) === 'Earlier tests')!
     expect(all(before, 'tbody .ui-table__cell').map(text)).toEqual(['Draft 15', expect.stringMatching(/^\d\d:\d\d$/), '2', '€0.64', '37 of 40'])
   })
 

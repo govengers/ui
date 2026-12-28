@@ -1,7 +1,7 @@
 // Testing a draft on the cases, repairing what it gets wrong, and keeping the cases right.
 import { testTakes } from '../data/cases'
 import { lookFirst } from '../data/people'
-import type { Cents, Id, State } from '../model'
+import type { Cents, Id } from '../model'
 import { plan as cue } from '../play/plan'
 import { add, get, nextId, set } from '../rules/tables'
 import { caseCount, casesOf, costOfTest, liveSetup, setupOf, workingOf } from '../rules/tests'
