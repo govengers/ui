@@ -36,7 +36,7 @@ the other, from both sides. Paper stays light in the dark theme.
 | this card | always | the contract |
 | `PageViewer.vue`, the props | to use it: skim | the props with their reasons |
 | `pages.ts`, the types | with marks or pictures | `PageInfo`, `PageMark`, `MarkLink` |
-| `PageBar.vue`, `PageSheet.vue`, `MarkLayer.vue`, `PageThumbs.vue`, `PagePaper.vue`, `find.ts` | only to change it | the tools; one page; what lies over it; the small pages; the paper; words |
+| `PageBar.vue`, `PageSheet.vue`, `MarkLayer.vue`, `PageThumbs.vue`, `PagePaper.vue`, `find.ts`, `printing.ts` | only to change it | the tools; one page; what lies over it; the small pages; the paper; words; print |
 
 Do not load:
 
@@ -78,7 +78,7 @@ fields keep clear of it:
 | `link` | `MarkLink` | its own | from `useMarkLink()`, shared with what stands beside the pages |
 | `searchable` | `boolean` | `false` | words can be looked for. Only for pages that are drawn: a picture has no words |
 | `thumbnails` | `auto \| menu \| none` | `auto` | `auto`: a strip where the viewer is 52rem wide, and behind the page number everywhere. `menu`: only there |
-| `main` | `boolean` | `false` | the page is about this document: the keys work wherever the focus is |
+| `main` | `boolean` | `false` | the page is about this document: the keys work wherever the focus is, and printing prints its pages alone |
 | `file` | `{ name, size?, type?, href? }` | none | the file itself, shown with Download when `pages` is empty |
 | `loading` | `boolean` | `false` | one empty sheet in its final size |
 | `error` | `string` | none | why it could not be loaded; with a listener for `retry` there is a Button to try again |
@@ -168,8 +168,10 @@ note itself while the pointer or the focus is on them or after a tap.
 - A mark is found again when the page changes, but a `box` belongs to one picture: new scan, new boxes.
 - A picture that does not load says so on its own page and offers to try again; `error` is for the whole document.
 - From seven pages on, pages out of sight are not drawn (`content-visibility`); they still take part in the search.
-- In print its bar, its thumbnails and the marks are left out, and each page takes a sheet. The page around it has to let go
-  of its fixed height for that: `@media print { block-size: auto; overflow: visible }`. A `file` prints better by itself.
+- With `main` printing means the document: its pages, each on a sheet, without the application, its bar, its thumbnails
+  and the marks. `window.print()` behind a Button and the browser's own command do the same. Without `main` the page around
+  it is printed, and has to let go of its fixed height: `@media print { block-size: auto; overflow: visible }`. A `file`
+  prints better by itself.
 - The paper reads from left to right and stays white, whatever the application around it does, forced colours too. A
   document in Arabic or Hebrew sets `dir="rtl"` on what stands in the `page` slot. "Text" shows the words in the
   person's own colours.

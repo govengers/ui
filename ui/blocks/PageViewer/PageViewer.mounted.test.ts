@@ -202,3 +202,18 @@ test('a mark follows its words when the typeface of the paper has come and the l
     delete (document as { fonts?: unknown }).fonts
   }
 })
+
+test('a page that is about the document prints its pages alone, and nothing of that stays', async () => {
+  const printed = (): string[] => [...document.querySelectorAll('body > .ui-pages-print .ui-page-sheet')].map((sheet) => sheet.textContent!)
+  view = viewer({ main: true })
+  await settle()
+  window.dispatchEvent(new window.Event('beforeprint'))
+  expect(printed()).toEqual(['Page 1 says rent', 'Page 2 says rent', 'Page 3 says rent'])
+  window.dispatchEvent(new window.Event('afterprint'))
+  expect(document.querySelector('.ui-pages-print')).toBeNull()
+  view.unmount()
+  view = viewer({})
+  await settle()
+  window.dispatchEvent(new window.Event('beforeprint'))
+  expect(printed()).toEqual([])
+})

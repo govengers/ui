@@ -15,6 +15,7 @@ import PageBar from './PageBar.vue'
 import PagePaper from './PagePaper.vue'
 import PageSheet from './PageSheet.vue'
 import PageThumbs from './PageThumbs.vue'
+import { usePrinting } from './printing'
 import { moveOf, pageInView, sizeOf, useMarkLink, type MarkLink, type PageInfo, type PageMark } from './pages'
 
 const props = withDefaults(defineProps<{
@@ -68,6 +69,7 @@ const { t } = useI18n()
 const slots = useSlots()
 const root = ref<HTMLElement | null>(null)
 const box = ref<HTMLElement | null>(null)
+usePrinting(() => box.value, () => props.main && (list.value.length > 0 || state.value === 'text'))
 const bar = ref<InstanceType<typeof PageBar> | null>(null)
 const sheets = ref<{ root: HTMLElement | null }[]>([])
 const reading = ref<{ root: HTMLElement | null } | null>(null)
@@ -295,6 +297,17 @@ defineExpose({ go, zoomTo: zoom.to })
    pointer is on its place on the page it lies on the ground of what is chosen; a focus that can be seen says so itself. */
 [data-mark-of] { border-radius: var(--ui-radius-control); transition: background-color var(--ui-duration-fast) var(--ui-ease-out), box-shadow var(--ui-duration-fast) var(--ui-ease-out); }
 [data-mark-of][data-lit]:not(:has(:focus-visible)) { background-color: var(--ui-selected); box-shadow: 0 0 0 var(--ui-space-1) var(--ui-selected); }
+
+/* printing.ts: the pages, alone, from edge to edge of the sheet; as text with a margin. */
+.ui-pages-print { display: none; }
+@page ui-pages { size: A4; margin: 0; }
+@media print {
+  .ui-pages-print { display: block; page: ui-pages; print-color-adjust: exact; }
+  /* Nothing comes in on paper. */
+  .ui-pages-print * { animation: none !important; }
+  .ui-pages-print .ui-pages__reading { max-inline-size: none; padding: 20mm; }
+  body:has(> .ui-pages-print) > :not(.ui-pages-print) { display: none !important; }
+}
 </style>
 
 <style scoped>
