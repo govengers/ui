@@ -3,6 +3,11 @@
 export class TestResizeObserver {
   /** The observer made last, for the test that drives it. */
   static last: TestResizeObserver | undefined
+  static readonly #made = new Set<TestResizeObserver>()
+  /** The window has another size: every box hears it, whoever was drawn last. */
+  static reportAll(): void {
+    for (const each of [...TestResizeObserver.#made]) each.report()
+  }
   disconnected = false
   readonly #callback: () => void
   readonly #observed = new Set<Element>()
@@ -12,6 +17,7 @@ export class TestResizeObserver {
   }
   observe(element: Element): void {
     this.#observed.add(element)
+    TestResizeObserver.#made.add(this)
   }
   unobserve(element: Element): void {
     this.#observed.delete(element)
@@ -19,6 +25,7 @@ export class TestResizeObserver {
   disconnect(): void {
     this.disconnected = true
     this.#observed.clear()
+    TestResizeObserver.#made.delete(this)
   }
   observes(element: Element): boolean {
     return this.#observed.has(element)

@@ -114,7 +114,7 @@ test('without room for both it comes over the list, and goes beside it when ther
   key(document.activeElement!, 'k')
   await settle()
   width = 1100
-  TestResizeObserver.last!.report()
+  TestResizeObserver.reportAll()
   await settle()
   expect([drawer()!.tagName, name(), page!.root.querySelector('dialog')]).toEqual(['ASIDE', names()[1], null])
 })
