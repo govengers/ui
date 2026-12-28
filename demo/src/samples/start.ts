@@ -91,6 +91,7 @@ export async function start(entry: SampleEntry, place: Place): Promise<void> {
   watchEffect(() => { void settings(); void keepAddress(router) }, { flush: 'post' })
   if (place.settings.story === '1') void story?.start()
   if (!framed) return
+  const tokens = document.createElement('style')
   hear<Asked>('asked', () => window.parent, (asked) => {
     if (known(asked.look)) preset.value = asked.look
     if (asked.theme) theme.value = asked.theme
@@ -100,6 +101,11 @@ export async function start(entry: SampleEntry, place: Place): Promise<void> {
     if (asked.story === 'start') restart('/', { story: '1' }, true)
     if (asked.story === 'stop') story?.stop()
     if (asked.startOver) context.startOver()
+    if (asked.path !== undefined) void router.replace(asked.path)
+    if (asked.tokens !== undefined) {
+      tokens.textContent = asked.tokens
+      document.head.append(tokens)
+    }
   })
   watchEffect(() => {
     const told: Told = {

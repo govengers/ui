@@ -27,6 +27,10 @@ export interface Asked {
   show?: Showing
   story?: 'start' | 'stop'
   startOver?: true
+  /** Another view of the application, in place: no new document and no step back in the browser's history. */
+  path?: string
+  /** Tokens on top of the look, as a stylesheet; empty takes them away. */
+  tokens?: string
 }
 
 /** Hears the other document only: same origin, that window. The answer stops it. */
