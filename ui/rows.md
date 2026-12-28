@@ -16,7 +16,7 @@ laws: [doherty-threshold, law-of-common-region]
 where it is on the screen, also when something came or went above it; the others slide, one that is gone fades
 where it stood, one that changed its group travels there above the rest. Only what can be seen is moved, so a
 list of 500 rows costs what one of 20 does. A single file, `ui/rows.ts`; [ItemList](ItemList/ItemList.md)
-has it built in.
+and [Tree](Tree/Tree.md) have it built in.
 
 ## When to use it
 
@@ -48,7 +48,7 @@ Do not load:
 | Option | What |
 |--------|------|
 | `ids` | a function that gives the ids in their order, the heads of groups among them. Each element has its id in `data-row`, a head also `data-row-head` |
-| `of` | what it is a list of: the tab, the search. With another value it is another list, which is simply there, from its top |
+| `of` | what it is a list of: the tab, the search. With another value it is another list, which is simply there, from its top. Without it a list of which fewer than half the rows stayed is another one |
 
 ```ts
 const root = useTemplateRef<HTMLElement>('root')
@@ -57,7 +57,8 @@ useRows(root, { ids: () => groups.value.flatMap(({ id, items }) => [`head:${id}`
 
 | Function | What |
 |----------|------|
-| `reveal(row)` | scrolls the box around a row until the row is seen whole, clear of its `scroll-margin`; the page stays |
+| `reveal(row, glide?)` | scrolls the box around a row until the row is seen whole, clear of its `scroll-margin`; the page stays. `glide` for the eye to follow, never for a key |
+| `park(row, on)` | takes the controls in a row out of Tab's way, and with `on` puts them back: in the row Tab goes to |
 | `scrollerOf(element)` | the box that scrolls it, or the page |
 | `follows(before, now)` | whether at least half of the longer list is in both: less than that is another list |
 

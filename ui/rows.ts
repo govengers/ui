@@ -9,7 +9,7 @@ export interface RowsOptions {
   ids: () => readonly string[]
   /**
    * What it is a list of: the tab, the search, the order. With another value it is another list, which is
-   * simply there, from its top; without this only its rows say so (fewer than half of them stayed).
+   * simply there, from its top. Without this its rows say so: it is another one when fewer than half stayed.
    */
   of?: (() => unknown) | undefined
 }
@@ -39,9 +39,10 @@ export function viewOf(scroller: HTMLElement): { top: number; bottom: number } {
 
 /**
  * Scrolls the box around a row until the row is seen whole, clear of what sticks there (its `scroll-margin`).
- * The page stays where it is: a list that marks another row by itself must not pull it away.
+ * The page stays where it is: a list that marks another row by itself must not pull it away. `glide` where
+ * the person follows it with the eye, never for a key.
  */
-export function reveal(row: HTMLElement): void {
+export function reveal(row: HTMLElement, glide = false): void {
   const scroller = scrollerOf(row)
   if (scroller === (document.scrollingElement ?? document.documentElement)) return
   const { top, bottom } = viewOf(scroller)
@@ -49,8 +50,28 @@ export function reveal(row: HTMLElement): void {
   const { scrollMarginTop, scrollMarginBottom } = getComputedStyle(row)
   const over = top + (parseFloat(scrollMarginTop) || 0) - box.top
   const under = box.bottom + (parseFloat(scrollMarginBottom) || 0) - bottom
-  if (over > 0) scroller.scrollTop -= over
-  else if (under > 0) scroller.scrollTop += Math.min(under, -over)
+  const by = over > 0 ? -over : under > 0 ? Math.min(under, -over) : 0
+  if (by === 0) return
+  if (glide && Number(getComputedStyle(row).getPropertyValue('--ui-motion')) > 0) scroller.scrollBy({ top: by, behavior: 'smooth' })
+  else scroller.scrollTop += by
+}
+
+/**
+ * A list is one stop of Tab: the controls in a row are in its way only while `on`, in the row Tab goes to.
+ * What they were given as `tabindex` comes back then. Call it when the row was mounted and updated.
+ */
+export function park(row: HTMLElement | null | undefined, on: boolean): void {
+  for (const control of row?.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex]') ?? []) {
+    const parked = control.dataset['parked']
+    if (on && parked !== undefined) {
+      delete control.dataset['parked']
+      if (parked) control.setAttribute('tabindex', parked)
+      else control.removeAttribute('tabindex')
+    } else if (!on && parked === undefined && control.tabIndex >= 0) {
+      control.dataset['parked'] = control.getAttribute('tabindex') ?? ''
+      control.tabIndex = -1
+    }
+  }
 }
 
 /** Whether a new list follows from the one before it: at least half of the longer one is in both. */
@@ -126,7 +147,7 @@ export function useRows(root: Readonly<Ref<HTMLElement | null>>, { ids, of = () 
       const now = read && elementOf(read.element.dataset['row']!)
       if (now) scroller.scrollTop += Math.round(now.getBoundingClientRect().top - read.top)
     }
-    if (!follows(old.ids, had)) return
+    if (was === undefined && !follows(old.ids, had)) return
 
     // Read all, then write all: one layout, however many rows.
     const now = places(scroller)

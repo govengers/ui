@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import Checkbox from '../Checkbox/Checkbox.vue'
 import Icon from '../Icon/Icon.vue'
+import { park } from '../rows'
 import type { ListItem } from './items'
 
 const props = defineProps<{
@@ -34,23 +35,9 @@ const second = computed(() => slots.text !== undefined || slots.note !== undefin
 /** Shift was held when the box was pressed: its change event does not say so. */
 let shift = false
 
-// What the page put into `action` keeps its own tabindex for the time when Tab comes here.
 const action = useTemplateRef<HTMLElement>('action')
-function park(): void {
-  for (const control of action.value?.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex]') ?? []) {
-    const parked = control.dataset['parked']
-    if (props.stop && parked !== undefined) {
-      delete control.dataset['parked']
-      if (parked) control.setAttribute('tabindex', parked)
-      else control.removeAttribute('tabindex')
-    } else if (!props.stop && parked === undefined && control.tabIndex >= 0) {
-      control.dataset['parked'] = control.getAttribute('tabindex') ?? ''
-      control.tabIndex = -1
-    }
-  }
-}
-onMounted(park)
-onUpdated(park)
+onMounted(() => park(action.value, props.stop))
+onUpdated(() => park(action.value, props.stop))
 </script>
 
 <template>
