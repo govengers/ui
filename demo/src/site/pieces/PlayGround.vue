@@ -8,6 +8,7 @@ import CodeView from './CodeView.vue'
 import PieceStage from './PieceStage.vue'
 import PropControls from './PropControls.vue'
 import { looks } from '../appearance'
+import { phone } from '../screen'
 import { commandFor, rewrite, wholeOf } from './code'
 import { hearTurned, propsIn, sayTurned } from './stage-frame'
 import type { PageModule } from './types'
@@ -31,6 +32,7 @@ const turned = ref(turnedIn())
 const last = ref<string>()
 const part = ref(partIn())
 function reset(): void { set.value = {}; last.value = undefined }
+const said = computed(() => ({ stage: sayTurned(turned.value), props: Object.keys(set.value).length > 0 ? JSON.stringify(set.value) : '', code: part.value === 'file' ? 'file' : '' }))
 /** Another piece: its own props, or those of the address Back leads to. A look or a width stays, to compare. */
 watch(() => piece.value.path, () => {
   reset()
@@ -38,7 +40,14 @@ watch(() => piece.value.path, () => {
   part.value = partIn()
   if (word('stage')) turned.value = turnedIn()
 })
-const said = computed(() => ({ stage: sayTurned(turned.value), props: Object.keys(set.value).length > 0 ? JSON.stringify(set.value) : '', code: part.value === 'file' ? 'file' : '' }))
+/** Back on the same piece, or a link to it: what the address says stands on the stage. What was written there by the stage itself is no news. */
+watch(() => ['props', 'stage', 'code'].map(word).join(' '), () => {
+  if (Object.entries(said.value).every(([name, value]) => word(name) === value)) return
+  last.value = undefined
+  set.value = setIn()
+  part.value = partIn()
+  turned.value = turnedIn()
+}, { flush: 'sync' })
 watch([said, () => piece.value.path], () => {
   if (Object.entries(said.value).every(([name, value]) => word(name) === value)) return
   const { stage: _stage, props: _props, code: _code, ...others } = route.query
@@ -52,15 +61,16 @@ const more = computed(() => Boolean(example.value?.script || example.value?.styl
 
 <template>
   <section aria-labelledby="live">
-    <p class="what"><strong id="live">{{ example?.title || piece.name }}</strong><template v-if="example?.plays"> <span>The answers are played, nothing leaves this browser.</span></template></p>
+    <p class="what"><strong id="live">{{ example?.title || piece.name }}</strong></p>
+    <p v-if="example?.plays" class="what">Messages, uploads and answers are played in this browser. Nothing is sent.</p>
     <div class="play">
-      <PieceStage v-model:turned="turned" :entry="piece" :title="`${piece.name}: ${example?.title ?? 'example'}`" :set="set" :moves="Boolean(piece.motion)" :speaks="piece.messages.length > 0" @reset="reset" />
+      <PieceStage v-model:turned="turned" :entry="piece" :title="`${piece.name}: ${example?.title ?? 'example'}`" :set="set" :moves="Boolean(piece.motion)" :speaks="piece.messages.length > 1" @reset="reset" />
       <!-- The example of a whole page is the page: its own files stand under "Copy it". -->
       <div v-if="piece.tier !== 'page'" class="below" :data-controls="(piece.target && controls.length > 0) || undefined">
         <PropControls v-if="piece.target && controls.length > 0" class="controls" :props="controls" :target="piece.target" v-model="set" @changed="name => (last = name)" />
         <div class="code">
           <SegmentedControl v-if="more" v-model="part" class="part" size="sm" label="Code to show" :options="[{ value: 'template', label: 'Template' }, { value: 'file', label: 'Whole file' }]" />
-          <CodeView :html="code" :label="`Copy the code of ${piece.name}`" :needs="part === 'file' && example ? commandFor(piece.name, example) : undefined" />
+          <CodeView :html="code" :label="`Copy the code of ${piece.name}`" :peek="phone ? 8 : 0" :needs="example ? commandFor(piece.name, example) : undefined" />
         </div>
       </div>
     </div>
@@ -81,7 +91,7 @@ const more = computed(() => Boolean(example.value?.script || example.value?.styl
 }
 @container (max-width: 43.99rem) {
   /* On a phone the page scrolls, not a box in it. */
-  .controls { max-height: none; }
+  .controls, .code { --code-most: none; max-height: none; }
   .below[data-controls] .code { border-block-start: var(--ui-border-width) solid var(--ui-border); }
 }
 </style>

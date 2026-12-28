@@ -90,7 +90,7 @@ const options = looks.map(({ preset }) => ({ value: preset, label: titleOf(prese
     <div class="bar" role="toolbar" aria-label="How it is shown">
       <SegmentedControl v-model="width" class="widths" size="sm" label="Width" :options="widths" />
       <Select v-model="chosen" class="look" size="sm" name="stage-look" aria-label="Look" :options="options" />
-      <div class="toggles">
+      <div class="toggles ui-fade-x">
         <Button class="toggle" size="sm" variant="ghost" :aria-pressed="dark" @click="turn({ dark: !dark })">Dark</Button>
         <Button class="toggle" size="sm" variant="ghost" :aria-pressed="compact" @click="turn({ compact: !compact })">Compact</Button>
         <Button class="toggle" size="sm" variant="ghost" :aria-pressed="own.rtl" @click="turn({ rtl: !own.rtl })">Right to left</Button>
@@ -125,6 +125,7 @@ const options = looks.map(({ preset }) => ({ value: preset, label: titleOf(prese
 @media (max-width: 48rem) {
   .widths { display: none; }
   .look { flex: 1 1 8rem; }
-  .toggles { order: 1; flex: 1 1 100%; margin-inline-start: calc(-1 * var(--ui-space-2)); }
+  .toggles { order: 1; flex: 1 1 100%; flex-wrap: nowrap; min-width: 0; overflow-x: auto; margin-inline-start: calc(-1 * var(--ui-space-2)); }
+  .toggles > * { flex: none; }
 }
 </style>

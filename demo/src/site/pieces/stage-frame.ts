@@ -48,11 +48,13 @@ export function hearTurned(text: string, looks: readonly string[]): Turned {
   }
 }
 
+/** Two props that begin like a listener and are none. */
+const words = ['oneStop', 'only']
 /** Props out of an address, for a component: values only, and nothing that would become markup or a listener. */
 export function propsIn(text: string | null | undefined): Record<string, unknown> {
   try {
     const read: unknown = JSON.parse(text || '{}')
-    return Object.fromEntries(Object.entries(read as object).filter(([name, value]) => ['string', 'number', 'boolean'].includes(typeof value) && !/^on|^(?:inner|outer)HTML$|^srcdoc$|^[.^]/i.test(name)))
+    return Object.fromEntries(Object.entries(read as object).filter(([name, value]) => ['string', 'number', 'boolean'].includes(typeof value) && (words.includes(name) || !/^on|^(?:inner|outer)HTML$|^srcdoc$|^[.^]/i.test(name))))
   } catch { return {} }
 }
 

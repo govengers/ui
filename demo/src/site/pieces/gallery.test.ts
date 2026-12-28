@@ -52,6 +52,9 @@ describe('the address of a stage', () => {
     expect(propsIn('{"block":true,"label":"Pay","innerHTML":"<img>","onClick":"x","style":{"color":"red"}}')).toEqual({ block: true, label: 'Pay' })
     expect([propsIn('{"a'), propsIn(null), propsIn('null'), propsIn('[1]')]).toEqual([{}, {}, {}, { 0: 1 }])
   })
+  test('a prop that only begins like a listener stays', () => {
+    expect(propsIn(JSON.stringify({ oneStop: true, only: 'a', onclick: 'x', ONERROR: 'x', once: true }))).toEqual({ oneStop: true, only: 'a' })
+  })
   test('is short for the usual, and a cut one shows the example as it is', () => {
     expect(stageAddress('/', { piece: 'ui/Button', example: 0, theme: 'auto', density: 'comfortable', dir: 'ltr', motion: 'system', props: {}, open: false })).toBe('/ui/Button?bare=1&example=0')
     expect(stateOf('ui/Button', '?example=x&theme=pink&props={"a', 'neutral')).toMatchObject({ example: 0, theme: 'auto', props: {}, open: false })

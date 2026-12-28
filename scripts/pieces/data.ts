@@ -165,7 +165,7 @@ const opens = ({ name, uses, group }: Contract): boolean => group === 'Overlays'
  * Props without a control beside the stage, because the first example cannot answer them: a selection
  * of 100 where there are eight rows, a Cancel nobody listens to, a second name for a Button with words.
  */
-const still: Readonly<Record<string, readonly string[]>> = { Button: ['label'], Composer: ['editing', 'hold'], Table: ['matching', 'allMatching', 'capped'] }
+const still: Readonly<Record<string, readonly string[]>> = { Button: ['label', 'type', 'ariaDescribedby'], Composer: ['editing', 'hold', 'answering', 'stopAction', 'autofocus'], Table: ['matching', 'allMatching', 'capped', 'loadingRows'] }
 
 /** Menus and dialogs are what comes out of their button; a picture of the button alone says nothing. */
 function behind({ name, group, examples }: Contract): Pick<Entry, 'behind'> {

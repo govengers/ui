@@ -151,11 +151,24 @@ describe('the controls beside the stage', () => {
     expect(shown(view)).toBe(plain)
     expect(view.router.currentRoute.value.query).toEqual({})
   })
-  test('a whole file names the command that brings what it imports', async () => {
-    const view = open('ui/Table')
-    expect(view.root.querySelector('.needs')).toBeNull()
-    view.root.querySelector<HTMLElement>('.part [value="file"], .part label:last-of-type input, .part label:last-of-type')!.click()
+  test('the way back to the same piece puts on the stage what its address says', async () => {
+    const view = open('ui/blocks/Composer')
+    await write(view, 'label', 'Saves the order')
+    await settle()
+    const before = view.router.currentRoute.value.fullPath
+    expect(shown(view)).toContain('label="Saves the order"')
+    await view.router.push({ query: { props: JSON.stringify({ label: 'Prints it' }), code: 'file' } })
     await nextTick()
+    expect(shown(view)).toContain('label="Prints it"')
+    expect(shown(view)).toContain('<template>')
+    await view.router.push(before)
+    await nextTick()
+    expect(shown(view)).toContain('label="Saves the order"')
+    expect(shown(view)).not.toContain('<template>')
+  })
+  test('an example built with more than its piece names the command that brings all of it', () => {
+    expect(open('ui/Button').root.querySelector('.needs')).toBeNull()
+    const view = open('ui/Table')
     expect(view.root.querySelector('.needs')?.textContent).toContain('node copy.mjs Table EmptyState Input undo')
   })
 })
