@@ -1,5 +1,6 @@
-// Switches the style preset by enabling one <link> at a time (D45), and theme and density by
-// attribute on <html> (D37, D38). Persisted in localStorage so a reload keeps the choice.
+// Switches the style preset by letting one <link> at a time apply (D45), with the faces of that look,
+// and theme and density by attribute on <html> (D37, D38). Persisted in localStorage so a reload keeps
+// the choice.
 import { ref, watchEffect } from 'vue'
 import type { Look } from './looks'
 
@@ -27,19 +28,54 @@ export const preset = ref(known(appLook) ? appLook : known(stored) ? stored : 'n
 export const theme = ref<Theme>((localStorage.getItem('demo.theme') as Theme | null) ?? 'auto')
 export const density = ref<Density>((localStorage.getItem('demo.density') as Density | null) ?? 'comfortable')
 
-const links = new Map<string, HTMLLinkElement>()
-for (const [path, url] of Object.entries(presetUrls)) {
-  const name = nameOf(path)
-  const link = document.createElement('link')
-  link.rel = 'stylesheet'
-  link.href = url
-  link.disabled = true
-  document.head.append(link)
-  links.set(name, link)
+// Only the faces of the look on screen are fetched: ui/fonts/<look>.css and the files it names.
+const fontUrls = import.meta.glob<string>('../../ui/fonts/*.css', { query: '?url', import: 'default', eager: true })
+const fontsOf = (name: string): string | undefined => fontUrls[`../../ui/fonts/${name}.css`]
+
+const links = new Map<string, Promise<HTMLLinkElement>>()
+/** A stylesheet added once, switched off until it has loaded, so nothing on the page changes before. */
+function sheet(href: string, media: string): Promise<HTMLLinkElement> {
+  const known = links.get(href)
+  if (known) return known
+  const loaded = new Promise<HTMLLinkElement>(resolve => {
+    const link = document.createElement('link')
+    link.rel = 'stylesheet'
+    link.href = href
+    // A media that never matches still loads the file; `disabled` would not.
+    link.media = media
+    link.onload = link.onerror = () => resolve(link)
+    document.head.append(link)
+  })
+  links.set(href, loaded)
+  return loaded
 }
 
+/** The faces a fonts file names, their Latin part in memory: `document.fonts.load` picks the file by the text. */
+async function faces(name: string): Promise<void> {
+  const href = fontsOf(name)
+  if (!href) return
+  const rules = [...(await sheet(href, 'all')).sheet?.cssRules ?? []].filter((rule): rule is CSSFontFaceRule => rule instanceof CSSFontFaceRule)
+  const wanted = new Set(rules.map(rule => rule.style.fontFamily).filter(family => !family.includes('Fallback')))
+  await Promise.all([...wanted].map(family => document.fonts.load(`1em ${family}`, 'Aa0').catch(() => [])))
+}
+
+const wait = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms))
+let shown: HTMLLinkElement | undefined
+let turn = 0
+/** Brings a look on in one step, colours, shapes and faces together: the old one stays until the new one is here, a second at most. */
+async function show(name: string): Promise<void> {
+  const mine = ++turn
+  const [link] = await Promise.all([sheet(presetUrls[Object.keys(presetUrls).find(path => nameOf(path) === name)!]!, 'not all'), Promise.race([faces(name), wait(1000)])])
+  if (mine !== turn) return
+  link.media = 'all'
+  if (shown && shown !== link) shown.media = 'not all'
+  shown = link
+}
+
+/** The first look is there: main.ts mounts the page then, so nobody sees it in another one first. */
+export let ready: Promise<void> = Promise.resolve()
 watchEffect(() => {
-  for (const [name, link] of links) link.disabled = name !== preset.value
+  ready = show(preset.value)
   if (!appLook) localStorage.setItem('demo.preset', preset.value)
 })
 watchEffect(() => {

@@ -6,6 +6,10 @@
 :root {
   --ui-preset: "slate";
 
+  /* The faces are files in ui/fonts/, declared in ui/fonts/slate.css. */
+  --ui-font-sans: "TASA Explorer", "TASA Explorer Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --ui-font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
   --ui-bg: light-dark(#f3f4f8, #0b0d12);
   --ui-surface: light-dark(#ffffff, #141821);
   --ui-surface-2: light-dark(#eceef4, #262d40);

@@ -1,11 +1,14 @@
 /*
  * preset: paper. Warm bone surfaces, tight corners (card stock has a 2 mm corner), an ink-teal
  * accent carrying bone text. Shadows fall straight down, as in the other presets.
- * Tokens only (D6). Fonts stay the system stack; a project wanting Archivo self-hosts it and
- * overrides --ui-font-sans in DESIGN.md.
+ * Tokens only (D6).
  */
 :root {
   --ui-preset: "paper";
+
+  /* The faces are files in ui/fonts/, declared in ui/fonts/paper.css. */
+  --ui-font-sans: "Radio Canada", "Radio Canada Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --ui-font-mono: "Drafting Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 
   --ui-bg: light-dark(#efe9df, #15201f);
   --ui-surface: light-dark(#fbf8f2, #1e2a2b);

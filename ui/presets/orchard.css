@@ -1,11 +1,15 @@
 /*
  * preset: orchard. A fruit stall: plum, leaf and blossom, generous round shapes, a rounded face for headings.
  * Friendly, for people who use the product a few times a week rather than all day.
- * Tokens only (D6). Fonts are system stacks; a project that wants the same letters on every
- * machine self-hosts one and overrides --ui-font-display (D7).
+ * Tokens only (D6).
  */
 :root {
   --ui-preset: "orchard";
+
+  /* The faces are files in ui/fonts/, declared in ui/fonts/orchard.css. */
+  --ui-font-sans: "Figtree", "Figtree Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --ui-font-display: "M PLUS Rounded 1c", "M PLUS Rounded 1c Fallback", ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", "Arial Rounded MT Bold", Quicksand, Nunito, sans-serif;
+  --ui-font-mono: "M PLUS 1 Code", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 
   --ui-bg: light-dark(#fdf9fa, #21121b);
   --ui-surface: light-dark(#ffffff, #301b28);
@@ -60,7 +64,6 @@
   --ui-chart-5: light-dark(#037c7c, #7ad7d6);
   --ui-chart-6: light-dark(#b24230, #f6857d);
 
-  --ui-font-display: ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", "Arial Rounded MT Bold", Quicksand, Nunito, var(--ui-font-sans);
   --ui-weight-display: 700;
   --ui-text-2xl: 2rem;
   --ui-text-3xl: 3.75rem;

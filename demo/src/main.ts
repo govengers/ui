@@ -11,7 +11,7 @@ import DemoPage from './DemoPage.vue'
 import Home from './Home.vue'
 import Looks from './Looks.vue'
 import { looks, type Look } from './looks'
-import { appLook, brandLooks } from './presets'
+import { appLook, brandLooks, ready } from './presets'
 import { plugin as live } from './fake/live'
 import { installFeedbackBuffer } from '../../ui/blocks/FeedbackCapture/feedback'
 
@@ -48,4 +48,5 @@ const locale = localStorage.getItem('demo.locale') === 'de' ? 'de' : 'en'
 document.documentElement.lang = locale
 const i18n = createI18n({ legacy: false, locale, fallbackLocale: 'en', messages })
 
-createApp(look ? AppFrame : App, look ? { look } : {}).use(router).use(i18n).use(live).mount('#app')
+const app = createApp(look ? AppFrame : App, look ? { look } : {}).use(router).use(i18n).use(live)
+void ready.then(() => app.mount('#app'))

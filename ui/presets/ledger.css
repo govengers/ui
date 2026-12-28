@@ -1,11 +1,15 @@
 /*
  * preset: ledger. A bookkeeper's ledger: green-tinted paper, ruled hairlines, square corners, no shadow, an
  * oldstyle serif for headings and figures, bottle green for state and links.
- * Tokens only (D6). Fonts are system stacks; a project that wants the same letters on every
- * machine self-hosts one and overrides --ui-font-display (D7).
+ * Tokens only (D6).
  */
 :root {
   --ui-preset: "ledger";
+
+  /* The faces are files in ui/fonts/, declared in ui/fonts/ledger.css. */
+  --ui-font-sans: "Epunda Sans", "Epunda Sans Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --ui-font-display: "Ancizar Serif", "Ancizar Serif Fallback", "Iowan Old Style", "Palatino Linotype", Palatino, "Bitstream Charter", Charter, Georgia, serif;
+  --ui-font-mono: "Sometype Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 
   --ui-bg: light-dark(#edf2ea, #101a14);
   --ui-surface: light-dark(#f9fbf7, #17241c);
@@ -58,7 +62,6 @@
   --ui-chart-5: light-dark(#862f4a, #de8ea2);
   --ui-chart-6: light-dark(#517e80, #aadadc);
 
-  --ui-font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Bitstream Charter", Charter, Georgia, serif;
   --ui-weight-display: 600;
   --ui-text-2xl: 2rem;
   --ui-text-3xl: 3.75rem;

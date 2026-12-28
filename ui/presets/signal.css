@@ -1,11 +1,15 @@
 /*
  * preset: signal. Workshop floor markings: white and concrete grey, 2 px black lines, a yellow that carries
  * the primary action and the current place, condensed headings. Loud on purpose, legible at arm's length.
- * Tokens only (D6). Fonts are system stacks; a project that wants the same letters on every
- * machine self-hosts one and overrides --ui-font-display (D7).
+ * Tokens only (D6).
  */
 :root {
   --ui-preset: "signal";
+
+  /* The faces are files in ui/fonts/, declared in ui/fonts/signal.css. */
+  --ui-font-sans: "DINish", "DINish Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --ui-font-display: "DINish Condensed", "DINish Condensed Fallback", "Avenir Next Condensed", Bahnschrift, "Arial Narrow", "Roboto Condensed", "Liberation Sans Narrow", sans-serif;
+  --ui-font-mono: "M PLUS 1 Code", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 
   --ui-bg: light-dark(#e8eaeb, #141617);
   --ui-surface: light-dark(#ffffff, #1f2224);
@@ -66,7 +70,6 @@
   --ui-chart-5: light-dark(#a63aa7, #c45d9c);
   --ui-chart-6: light-dark(#50575b, #a6aeb3);
 
-  --ui-font-display: "Avenir Next Condensed", Bahnschrift, "Arial Narrow", "Roboto Condensed", "Liberation Sans Narrow", sans-serif;
   --ui-weight-display: 700;
   --ui-text-xl: 1.5rem;
   --ui-text-2xl: 2.25rem;

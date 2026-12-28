@@ -6,6 +6,10 @@
 :root {
   --ui-preset: "neutral";
 
+  /* The faces are files in ui/fonts/, declared in ui/fonts/neutral.css. */
+  --ui-font-sans: "Hanken Grotesk", "Hanken Grotesk Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --ui-font-mono: "Commit Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
   --ui-raised: light-dark(var(--ui-gray-0), #212125);
   --ui-raised-line: light-dark(var(--ui-gray-200), #47474f);
 

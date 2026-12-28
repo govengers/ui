@@ -1,11 +1,15 @@
 /*
  * preset: harbour. A nautical chart: a ground near white with a breath of sea, deep navy sidebar, buoy orange for the current
  * place only, a humanist face with light headings. Calm, for long hours in front of data.
- * Tokens only (D6). Fonts are system stacks; a project that wants the same letters on every
- * machine self-hosts one and overrides --ui-font-display (D7).
+ * Tokens only (D6).
  */
 :root {
   --ui-preset: "harbour";
+
+  /* The faces are files in ui/fonts/, declared in ui/fonts/harbour.css. */
+  --ui-font-sans: "Asap", "Asap Fallback", Seravek, "Gill Sans Nova", Ubuntu, Calibri, "DejaVu Sans", source-sans-pro, sans-serif;
+  --ui-font-display: "Ysabeau Office", "Ysabeau Office Fallback", Optima, Candara, "Noto Sans", source-sans-pro, sans-serif;
+  --ui-font-mono: "Sometype Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 
   --ui-bg: light-dark(#edf4f8, #0b1c28);
   --ui-surface: light-dark(#ffffff, #12293a);
@@ -61,7 +65,6 @@
   --ui-chart-5: light-dark(#bf5b68, #e989a0);
   --ui-chart-6: light-dark(#6c5eac, #aa9df2);
 
-  --ui-font-display: Optima, Candara, "Noto Sans", source-sans-pro, sans-serif;
   --ui-weight-display: 500;
   --ui-tracking-display: -0.01em;
   --ui-text-2xl: 2rem;
@@ -76,7 +79,6 @@
   --ui-shadow-lg: 0 14px 40px rgb(12 47 71 / 0.30);
 
   /* Dense and striped: many rows compared at a glance, all day. */
-  --ui-font-sans: Seravek, "Gill Sans Nova", Ubuntu, Calibri, "DejaVu Sans", source-sans-pro, sans-serif;
   --ui-table-head: var(--ui-surface-2);
   --ui-on-table-head: var(--ui-ink-2);
   --ui-table-stripe: light-dark(#f0f6f9, #16303f);
