@@ -1,6 +1,6 @@
 // submit: one call behind a form, mounted; the browser's checks are jsdom's.
 import { afterEach, describe, expect, jest, test } from 'bun:test'
-import { defineComponent, h, nextTick, ref, type VNodeChild } from 'vue'
+import { defineComponent, h, nextTick, ref, watch, type VNodeChild } from 'vue'
 import { createI18n } from 'vue-i18n'
 import { mount, settle, type Mounted } from '../scripts/test/mount'
 import { ApiError, NetworkError } from '../demo/src/api/runtime'
@@ -92,6 +92,16 @@ describe('the call', () => {
     form.field('reason').blur()
     await settle(1)
     expect(form.job.errors['reason']).toBe('Say which line.')
+  })
+  test('whoever waits for the end of the call finds the refusal there', async () => {
+    const { calls, send } = call()
+    const form = show(send, () => [h('input', { name: 'email', value: 'a@b.example' })])
+    const found: unknown[] = []
+    watch(form.job.busy, (busy) => { if (!busy) found.push({ ...form.job.errors }) }, { flush: 'sync' })
+    await form.send()
+    calls[0]!.fail(refusal({ email: 'This address does not take mail.' }))
+    await settle(1)
+    expect(found).toEqual([{ email: 'This address does not take mail.' }])
   })
   test('says for a moment that it went through, not after a failure, and not into the next call', async () => {
     const { calls, send } = call()

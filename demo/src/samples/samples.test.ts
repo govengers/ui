@@ -1,5 +1,6 @@
 // What holds for every sample application in the list: a new one is checked the day it is added.
 import { describe, expect, test } from 'bun:test'
+import type { Ref } from 'vue'
 import type { RouteRecordRaw } from 'vue-router'
 import { looks } from '../looks'
 import { samples } from '.'
@@ -27,7 +28,7 @@ test('a state that is shown later changes the answers and keeps the connection',
   const { context, engine } = await openSample('starter')
   const { client, connection } = context.pair.value
   for (const state of ['slow', 'refuse', 'offline', 'normal'] as const) {
-    context.show.value = state
+    ;(context.show as Ref<typeof state>).value = state
     engine.show(state)
     connection.checkIdentity()
     expect([state, connection.ended, client.ended]).toEqual([state, false, false])

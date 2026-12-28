@@ -460,7 +460,7 @@ describe('when it fails', () => {
     await history.undo()
     fail = true
     await history.redo()
-    expect(offer().map(([message, action]) => [message!.slice(0, 13), action])).toEqual([['Not done agai', 'Retry']])
+    expect(offer().map(([message, action]) => [String(message).slice(0, 13), action])).toEqual([['Not done agai', 'Retry']])
     await put('R-1')
     expect(offer().map(([message, action]) => [message, action])).toEqual([['R-1 archived', 'Undo']])
   })
