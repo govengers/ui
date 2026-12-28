@@ -12,7 +12,7 @@ import type { ListOption } from '../../../../../ui/listbox'
 import type { MenuItem } from '../../../../../ui/Menu/Menu.vue'
 import Page from '../../../../../ui/Page/Page.vue'
 import PageHeader, { type PageAction } from '../../../../../ui/PageHeader/PageHeader.vue'
-import Panes, { type PaneName } from '../../../../../ui/Panes/Panes.vue'
+import Panes from '../../../../../ui/Panes/Panes.vue'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import Sheet from '../../../../../ui/Sheet/Sheet.vue'
 import { toast } from '../../../../../ui/Toast/toast'
@@ -23,6 +23,7 @@ import { below, pathText } from '../model/folders'
 import type { Id } from '../model/types'
 import { useWidth } from '../parts/panes'
 import PickFor from '../parts/PickFor.vue'
+import { useStep } from '../parts/step'
 import { accepted } from '../parts/useUpload'
 import { documentAt } from '../document/address'
 import { useWords } from '../words'
@@ -60,7 +61,7 @@ const width = useWidth(computed(() => (panes.value?.$el as HTMLElement | undefin
 const narrow = computed(() => width.value > 0 && width.value < least.list + least.main)
 /** Where the names in the list stand in one line anyway, the facts of the preview stand beside theirs. */
 const facts = computed(() => (width.value >= 86 ? 21.25 : 20.5))
-const pane = ref<PaneName>('main')
+const pane = useStep(computed(() => panes.value?.room === 'narrow'), 'main', 'side')
 
 // ---- The rows, and the one beside them ----
 const rows = ref<ShownDocument[]>([])

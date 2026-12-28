@@ -11,7 +11,7 @@ import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import FilterBar from '../../../../../ui/FilterBar/FilterBar.vue'
 import Page from '../../../../../ui/Page/Page.vue'
 import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
-import Panes, { type PaneName } from '../../../../../ui/Panes/Panes.vue'
+import Panes from '../../../../../ui/Panes/Panes.vue'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import { errorText } from '../../../../../ui/submit'
 import PageViewer from '../../../../../ui/blocks/PageViewer/PageViewer.vue'
@@ -24,6 +24,7 @@ import type { SavedSearch } from '../model/types'
 import { live, type Instead } from '../world'
 import { searchPlace } from './address'
 import { documentAt } from '../document/address'
+import { useStep } from '../parts/step'
 import { placeOf } from './excerpt'
 import FoundPane from './FoundPane.vue'
 import { remember } from './last'
@@ -42,7 +43,7 @@ const { typed, words, facets, clauses, range, asked, result, hits, order } = sea
 // ---- The passage one is at ----
 const panes = useTemplateRef<InstanceType<typeof Panes>>('panes')
 const narrow = computed(() => panes.value?.room === 'narrow')
-const pane = ref<PaneName>('list')
+const pane = useStep(narrow, 'list', 'main')
 const firstOf = computed(() => { const [hit] = hits.value; return hit === undefined ? null : hit.passages[0] ? `${hit.document.id}/${hit.passages[0].block}` : hit.document.id })
 const item = computed(() => {
   const named = textIn(query.value, 'item') ?? null

@@ -55,6 +55,7 @@ runs by. `index.ts` puts it together; this page says where a new view finds what
 | `parts/OtherDocument.vue` | another document in a panel; with `against` two side by side, with `walk` one after the other through a list and `actions` to decide about each |
 | `parts/route.ts` | `routeProps(route)`: a route as the block ApprovalRoute draws it, for `v-bind` |
 | `parts/panes.ts`, `useRoom(box)` | `wide`, `medium` or `narrow`, by the width of the box and never of the window |
+| `parts/step.ts`, `useStep(phone, list, opened)` | the model of Panes: on a phone what is opened from a list is a step for Back, and a link to it opens it |
 | `parts/useUpload.ts` | choosing and dropping files |
 | `shell/covered.ts` | true while something fills a phone: the areas at the bottom make room |
 
