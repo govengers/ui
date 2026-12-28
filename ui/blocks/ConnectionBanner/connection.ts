@@ -11,6 +11,8 @@ export type Cause = 'offline' | 'server' | 'session' | 'version'
 
 /** A drop shorter than this is not worth a word: a deploy, a tunnel, another network. */
 export const patience = 1500
+/** The first connection may take longer: until then the page itself says that it loads. */
+export const firstPatience = 10_000
 
 /**
  * `cause` is undefined while all is well or the drop is young. `since` is when that cause began: the network
@@ -26,6 +28,9 @@ export function useConnection(status: Readonly<Ref<LiveStatus>>, outdated: () =>
   const cause = ref<Cause>()
   const back = ref<'connection' | 'network'>()
   let timer: ReturnType<typeof setTimeout> | undefined
+  let first: ReturnType<typeof setTimeout> | undefined
+  /** The first connection has not come for so long that somebody asks. */
+  const slow = ref(false)
 
   // The event says it, not only the flag: a sample or a test can play it.
   const goOffline = (): void => { online.value = false; offlineAt.value ??= now() }
@@ -38,10 +43,11 @@ export function useConnection(status: Readonly<Ref<LiveStatus>>, outdated: () =>
     window.removeEventListener('offline', goOffline)
     window.removeEventListener('online', goOnline)
     clearTimeout(timer)
+    clearTimeout(first)
   })
 
   // The first connection takes its time; one after it had been open is a loss. An ended one is lost, too.
-  const lost = computed(() => ['reconnecting', 'ended'].includes(status.value) || (status.value === 'connecting' && wasOpen.value))
+  const lost = computed(() => ['reconnecting', 'ended'].includes(status.value) || (status.value === 'connecting' && (wasOpen.value || slow.value)))
   const trouble = computed<Cause | undefined>(() => {
     // A session that changes hands ends its connection too, and has the next one as soon as the server answers.
     if (status.value === 'ended' && !signedIn()) return 'session'
@@ -53,18 +59,24 @@ export function useConnection(status: Readonly<Ref<LiveStatus>>, outdated: () =>
   /** There is a new connection since the trouble began, not only one that nobody has asked anything yet. */
   let renewed = false
   watch(status, (value) => {
+    clearTimeout(first)
+    slow.value = false
+    if (value === 'connecting' && !wasOpen.value) first = setTimeout(() => { slow.value = true }, firstPatience)
     if (lost.value) lostAt.value ??= wasOpen.value ? now() : undefined
     else lostAt.value = undefined
     if (value === 'open') wasOpen.value = renewed = true
   }, { immediate: true })
   watch(trouble, (value, before) => {
+    if (value && before) {
+      // One outage, whatever its cause is from moment to moment: the wait began with the first. Once something is said, the next cause follows at once.
+      if (cause.value) cause.value = value
+      return
+    }
     clearTimeout(timer)
     back.value = undefined
     if (value) {
-      if (!before) renewed = false
-      // Once something is said, the next cause follows at once.
-      if (cause.value) cause.value = value
-      else timer = setTimeout(() => { cause.value = value }, patience)
+      renewed = false
+      timer = setTimeout(() => { cause.value = trouble.value }, patience)
     } else if (cause.value) {
       back.value = renewed ? 'connection' : cause.value === 'offline' ? 'network' : undefined
       cause.value = undefined

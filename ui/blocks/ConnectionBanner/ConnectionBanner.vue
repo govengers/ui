@@ -3,7 +3,7 @@
 // useLiveStatus(). A notice that hangs over the top bar and never moves the page: nothing for the first
 // moment, then the whole sentence once, then a small sign for as long as it lasts, and a word when it
 // is over. What needs the person (the session, the version) stays until it is solved or closed.
-import { computed, onBeforeUnmount, ref, watch, type MaybeRefOrGetter } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch, type MaybeRefOrGetter } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { LiveConnection } from '@/api/runtime'
 import { useLiveStatus } from '@/api/vue'
@@ -92,7 +92,11 @@ async function run(): Promise<void> {
   const mine = ++attempt
   busy.value = true
   failed.value = false
-  const refused = await Promise.resolve().then(props.reconnect).then(() => false, () => true)
+  let late: ReturnType<typeof setTimeout> | undefined
+  // Whoever signs in takes the time they need; a try that does not answer has failed.
+  const wait = asks.value ? [] : [new Promise((_, reject) => { late = setTimeout(reject, 10_000) })]
+  const refused = await Promise.race([Promise.resolve().then(props.reconnect), ...wait]).then(() => false, () => true)
+  clearTimeout(late)
   if (mine !== attempt) return
   busy.value = false
   failed.value = refused
@@ -100,6 +104,30 @@ async function run(): Promise<void> {
   if (refused) open()
   else shrinkSoon()
 }
+
+/** Higher than the bar over a banner that stays: then the notice hangs under that banner, so that Stop is free. */
+const under = ref(false)
+let size: ResizeObserver | undefined
+function fit(): void {
+  const notice = root.value?.querySelector<HTMLElement>('.ui-connection__notice:not([data-small])')
+  if (!root.value || !notice) return
+  const style = getComputedStyle(root.value)
+  const banner = parseFloat(style.getPropertyValue('--ui-shell-banner')) || 0
+  // It begins 0.25rem under the edge and may reach 0.5rem over the margin of the banner.
+  const spare = (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 4
+  under.value = banner > 0 && notice.offsetHeight > (parseFloat(style.top) || 0) - banner + spare
+}
+/** Called when a notice comes, and when its size or that of the place changes. */
+function observe(notice?: Element): void {
+  if (typeof ResizeObserver === 'undefined' || !root.value) return
+  size ??= new ResizeObserver(fit)
+  size.disconnect()
+  // Its height follows the bar and the banner, its width the shell.
+  size.observe(root.value.querySelector('.ui-connection__place')!)
+  if (notice) size.observe(notice)
+}
+onMounted(() => observe(root.value?.querySelector('.ui-connection__notice') ?? undefined))
+onBeforeUnmount(() => size?.disconnect())
 
 // What had the keyboard goes with the notice: it goes on at what comes, and when all is well, where the person was
 // before, else on the page.
@@ -126,8 +154,8 @@ function goOn(notice?: Element): void {
     <!-- Said once per cause, whatever is shown of it. -->
     <p class="ui-visually-hidden" :role="asks ? 'alert' : 'status'">{{ isBack ? backWord : cause ? `${titleOf()}. ${text}` : '' }}</p>
     <p class="ui-visually-hidden" role="status">{{ !failed ? '' : asks ? t('ui.connectionTryFailed') : `${title}.` }}</p>
-    <div class="ui-connection__place">
-      <Transition name="ui-connection" mode="out-in" @before-leave="onLeave" @after-leave="cause || goOn()" @after-enter="goOn">
+    <div class="ui-connection__place" :data-under="under || undefined">
+      <Transition name="ui-connection" mode="out-in" @enter="observe" @before-leave="onLeave" @after-leave="cause || goOn()" @after-enter="goOn">
         <div v-if="isBack" key="back" class="ui-connection__notice" data-small data-tone="success" aria-hidden="true"><Icon name="check" size="sm" />{{ backWord }}</div>
         <button v-else-if="cause && small" key="small" type="button" class="ui-connection__notice" data-small aria-expanded="false" @click="open"><Icon :name="icon" size="sm" :busy="cause === 'server'" />{{ sign }}</button>
         <div v-else-if="cause" :key="cause" class="ui-connection__notice" tabindex="-1" @pointerenter="over = true" @pointerleave="over = false" @keydown.esc.stop="shut">
@@ -142,12 +170,13 @@ function goOn(notice?: Element): void {
 </template>
 
 <style scoped>
+/* Over the title that stays in the bar of a phone, too (AppShell.css): what is said here has something to press. */
 /* The page's title and its main action begin at the page's margin. The place ends just above them and
    goes up over the top bar to the edge of the screen: the notice stands on its end, and one that is
    taller starts at the top. Whose account it is, a banner that stays in the shell, is never covered: there the place
    ends at that banner. Where no bar stands over the banner, or the notice is taller than the bar, it hangs under
    the banner. The box itself has no height, so nothing moves. */
-.ui-connection { --_top: var(--ui-sticky-top, 0px); container-type: inline-size; position: sticky; top: var(--_top); z-index: calc(var(--ui-z-sticky) + 2); height: 0; pointer-events: none; }
+.ui-connection { --_top: var(--ui-sticky-top, 0px); container-type: inline-size; position: sticky; top: var(--_top); z-index: calc(var(--ui-z-sticky) + 4); height: 0; pointer-events: none; }
 .ui-connection__place {
   position: absolute;
   inset-inline: 0;
@@ -192,9 +221,9 @@ function goOn(notice?: Element): void {
 
 /* On a phone the words need the room: the cause and since when stand in one line. */
 @container (max-width: 26rem) { .ui-connection__icon { display: none; } }
-/* On a small one, or with large letters, the notice is taller than the bar, and the Button goes under the words. */
+.ui-connection__place[data-under] { --_under: min(100 * var(--_banner), var(--_top)); --_past: calc(var(--ui-page-p) - var(--ui-space-1)); height: calc(var(--_top) + var(--_past)); }
+/* On a small one, or with large letters, the Button goes under the words. */
 @container (max-width: 20rem) {
-  .ui-connection__place { --_under: min(100 * var(--_banner), var(--_top)); --_past: calc(var(--ui-page-p) - var(--ui-space-1)); height: calc(var(--_top) + var(--_past)); }
   .ui-connection__notice:not([data-small]) { flex-wrap: wrap; row-gap: var(--ui-space-1); padding-inline-start: var(--ui-space-3); }
   .ui-connection__text { flex-basis: 60%; }
   .ui-connection__act { order: 1; }

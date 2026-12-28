@@ -16,7 +16,7 @@ The shell's word on a lost connection (D34) over `useLiveStatus()`. It names the
 what has to wait, once in full, and then leaves a small sign for as long as it lasts. It hangs over the top
 bar, ends above the page's title and main action, and never moves what one is reading. A banner that stays, such as
 [ImpersonationBanner](../ImpersonationBanner/ImpersonationBanner.md), is never covered, so whose account it is and Stop
-are in sight: the notice ends above it, or hangs under it where there is no top bar or little width. Put it into `AppShell`'s `banners` slot.
+are in sight: the notice ends above it, or hangs under it where there is no top bar or the notice is higher than that. Put it into `AppShell`'s `banners` slot.
 
 | Cause | Known from | Says | The sign |
 |-------|------------|------|------|
@@ -57,7 +57,7 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `connection` | `MaybeRefOrGetter<LiveConnection> \| undefined` | the provided pair's | read once; the default follows a new pair |
-| `reconnect` | `(() => unknown) \| undefined` | reloads the page | makes a new pair or leads to the sign-in. A promise keeps the Button busy, a refused one is said: "Still offline since 14:32", also when the notice was closed meanwhile. Given, the first two causes offer Try now as well |
+| `reconnect` | `(() => unknown) \| undefined` | reloads the page | makes a new pair or leads to the sign-in. A promise keeps the Button busy, a refused one is said: "Still offline since 14:32", also when the notice was closed meanwhile. For the first two causes ten seconds without an answer count as refused. Given, the first two causes offer Try now as well |
 | `signedIn` | `boolean \| undefined` | none | whether the application still has somebody signed in: `session.identity.value !== null`. [session](../../session.md) ends the connection each time the identity changes and makes the next one from what the server answers; while it has not answered that is `server`, not `session`. Without it every ended connection is |
 | `outdated` | `boolean \| undefined` | `false` | the server speaks a newer version than this page can. A version that only waits is UpdateHint's |
 | `still` | `string \| undefined` | "Saving has to wait." | what works in this application without a connection, in one short sentence: "Counting goes on." Since when stands before it already |
@@ -74,8 +74,8 @@ None; the Button calls `reconnect`.
 ## With livewire
 
 No descriptor: it reads the connection status, from the plugin's pair by default. `open` and `idle` show
-nothing; `connecting` shows nothing the first time and counts as lost once the connection had been open (a
-going-away close reconnects as `connecting`); `reconnecting` is lost; `ended` is the session, unless somebody is `signedIn`.
+nothing; `connecting` counts as lost once the connection had been open (a
+going-away close reconnects as `connecting`), and the first time after ten seconds; `reconnecting` is lost; `ended` is the session, unless somebody is `signedIn`.
 
 ## Keys
 
@@ -84,7 +84,7 @@ notice to the sign and back; when all is well again it goes back to where it was
 
 ## Motion
 
-Nothing for the first 1.5 s: a shorter drop passes without a word. The notice comes from above in
+Nothing for the first 1.5 s: a shorter drop passes without a word. The wait begins once, however often the cause changes. The notice comes from above in
 `--ui-duration` and goes in `--ui-duration-fast`. It shrinks to the sign after 8 s, unless the pointer or the
 keyboard is on it or it is trying; one that asks for the person stays until it is closed. "Connected again" stays for 2.5 s,
 only where a loss had been shown and there is a new connection. A network that is back, over which nothing was asked yet, is

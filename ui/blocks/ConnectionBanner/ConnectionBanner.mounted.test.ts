@@ -57,6 +57,40 @@ test('open, idle and connecting for the first time say nothing', async () => {
   expect([said(), notice()]).toEqual(['', null])
 })
 
+test('a first connection that does not come in ten seconds is said, too', async () => {
+  connection.status = 'connecting'
+  await show()
+  await after(9000)
+  expect(said()).toBe('')
+  await after(3000)
+  expect(said()).toBe('The server does not answer. Saving has to wait.')
+  await become('open')
+  expect(said()).toBe('Connected again')
+})
+
+test('reception that comes and goes is one outage: the wait does not begin anew with each cause', async () => {
+  await show()
+  await become('reconnecting')
+  for (const event of ['offline', 'online', 'offline']) {
+    await after(400)
+    window.dispatchEvent(new Event(event))
+    await drawn()
+  }
+  await after(400)
+  expect(said()).toStartWith('Offline since 2:32 PM.')
+})
+
+test('a try without an answer has failed after ten seconds', async () => {
+  await show({ reconnect: () => new Promise(() => undefined) })
+  await become('reconnecting')
+  await after(1600)
+  button()!.click()
+  await drawn()
+  expect(button()!.getAttribute('aria-busy')).toBe('true')
+  await after(10_100)
+  expect([button()!.getAttribute('aria-busy'), plain(notice()?.querySelector('strong')?.textContent)]).toEqual([null, 'Still no answer since 2:32 PM'])
+})
+
 test('a short drop says nothing, neither while it lasts nor when it is over', async () => {
   await show()
   await become('reconnecting')
