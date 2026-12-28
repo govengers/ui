@@ -92,6 +92,7 @@ export function blocksOf(sheet: Sheet): Block[] {
         { id: `title-${sheet.page}`, text: sheet.title, heading: true },
         ...sheet.groups.flatMap(({ rows }) => rows.map(({ id, label, value, before }) => ({ id, text: `${label} ${printMoney(value)} ${printMoney(before)}` }))),
         sheet.note,
+        ...(sheet.signed ? [{ id: 'from', text: `${sheet.signed.name}, ${sheet.signed.role}` }] : []),
       ]
     case 'instruction':
       return [

@@ -10,7 +10,7 @@ defineProps<{ sheet: InstructionSheet }>()
 <template>
   <div class="poster">
     <header>
-      <div class="meta"><span>{{ company.name }}</span><span>{{ sheet.number }}</span></div>
+      <div class="meta"><span data-mark="from">{{ company.name }}</span><span>{{ sheet.number }}</span></div>
       <h2 :data-mark="sheet.title.id">{{ sheet.title.text }}</h2>
       <p>{{ sheet.area }}</p>
     </header>

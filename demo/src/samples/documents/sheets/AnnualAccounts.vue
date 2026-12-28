@@ -25,7 +25,7 @@ const groups = computed(() => props.sheet.groups.map((group) => ({ ...group, now
       </template>
     </table>
     <p :data-mark="sheet.note.id">{{ sheet.note.text }}</p>
-    <div v-if="sheet.signed" class="sign"><p>{{ sheet.signed.place }}</p><Signature :name="sheet.signed.name" /><p>{{ sheet.signed.name }}, {{ sheet.signed.role }}</p></div>
+    <div v-if="sheet.signed" class="sign"><p>{{ sheet.signed.place }}</p><Signature :name="sheet.signed.name" /><p data-mark="from">{{ sheet.signed.name }}, {{ sheet.signed.role }}</p></div>
   </div>
   <footer class="page">{{ sheet.page }}</footer>
 </template>
