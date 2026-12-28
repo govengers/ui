@@ -69,20 +69,23 @@ const item = computed(() => props.items[at.value] ?? last.value)
 watch(() => props.items[at.value], (now) => { if (now) last.value = now }, { immediate: true })
 // The one that is shown was taken away: the next one moves up, and after the last one it closes. By their ids, for a list may also lose one in place.
 watch(() => props.items.map(({ id }) => id), (now, before) => {
-  if (shown.value === undefined || at.value >= 0) return
-  shown.value = now[Math.min(before.indexOf(shown.value), now.length - 1)]
+  const was = shown.value === undefined ? -1 : before.indexOf(shown.value)
+  if (was >= 0 && at.value < 0) shown.value = now[Math.min(was, now.length - 1)]
 })
-const open = computed({ get: () => shown.value !== undefined, set: (on) => { if (!on) shown.value = undefined } })
+/** Never without something to show: an `id` that is not in the list yet, of a link, opens when its file is there. */
+const open = computed({ get: () => shown.value !== undefined && item.value !== undefined, set: (on) => { if (!on) shown.value = undefined } })
+/** What had the focus when it opened: its list is the one to come from and to go back to. */
+let opener: Element | null = null
 /** Back to the tile of the one that was shown last, not to the one it was opened with: there it went. */
 const modal = useModal(dialog, open, { closed: () => {
-  const place = last.value && placeOf(last.value.id)
+  const place = last.value && placeOf(last.value.id, opener)
   if (place) controlsIn(place)[0]?.focus()
 } })
 
 // ---- The picture ----
 const isPicture = computed(() => item.value?.src !== undefined)
-/** The original of it, that no browser draws: another try will not do either. */
-const undrawable = computed(() => item.value?.type !== undefined && kindOf(item.value.name, item.value.type) === 'image' && !drawable(item.value.type))
+/** The original itself, that this browser does not draw: another try will not do either. A picture the server made of it is one like any other. */
+const undrawable = computed(() => item.value?.type !== undefined && item.value.src === item.value.href && kindOf(item.value.name, item.value.type) === 'image' && !drawable(item.value.type))
 /** Sizes as the files said them, and a guess in the right proportions from the tile until then. */
 const sizes = ref<Record<string, Size>>({})
 const guesses = ref<Record<string, Size & { src: string }>>({})
@@ -109,9 +112,12 @@ function loaded(event: Event): void {
 const chosen = ref<Scale>('auto')
 const zoom = useZoom(stage, { chosen, size: () => size.value, auto: 'whole', pull: () => isPicture.value })
 
-/** One step smaller, and never smaller than the whole picture: on a phone that is as small as it helps. */
+/** A step smaller. Below the last one the whole picture still fits only where it is not as large as a photograph of today: then that is the end of the way. */
+const canSmaller = computed(() => zoom.smaller.value !== undefined || zoom.beyond.value)
+const smaller = (): Promise<void> => zoom.to(zoom.smaller.value ?? 'auto')
+/** Never smaller than the whole picture: on a phone that is as small as it helps. */
 async function back(): Promise<void> {
-  if (zoom.smaller.value) await zoom.to(zoom.smaller.value)
+  await smaller()
   if (!zoom.beyond.value) await zoom.to('auto')
 }
 
@@ -135,7 +141,8 @@ watch([shown, open], ([now, on], [before, was]) => {
   turn.value = from < 0 ? undefined : at.value > from ? 'on' : 'back'
   if (!was) {
     byKey.value = document.activeElement?.matches(':focus-visible') ?? false
-    const image = tileOf(now)?.image
+    opener = document.activeElement
+    const image = tileOf(now, opener)?.image
     if (image && image.naturalWidth > 0) {
       const larger = 4000 / image.naturalWidth
       guesses.value = { ...guesses.value, [now]: { width: image.naturalWidth * larger, height: image.naturalHeight * larger, src: image.currentSrc || image.src } }
@@ -145,7 +152,9 @@ watch([shown, open], ([now, on], [before, was]) => {
 watch([shown, strip], async () => {
   await nextTick()
   const now = strip.value?.querySelector<HTMLElement>('[aria-current]')
-  if (strip.value && now) strip.value.scrollTo?.({ left: now.offsetLeft - (strip.value.clientWidth - now.offsetWidth) / 2, behavior: turn.value ? 'smooth' : 'instant' })
+  if (!strip.value || !now) return
+  const calm = getComputedStyle(strip.value).getPropertyValue('--ui-motion').trim() === '0'
+  strip.value.scrollTo?.({ left: now.offsetLeft - (strip.value.clientWidth - now.offsetWidth) / 2, behavior: turn.value && !calm ? 'smooth' : 'instant' })
 }, { flush: 'post' })
 
 // ---- Out of the tile and back ----
@@ -154,7 +163,7 @@ const picture = (): HTMLElement | null => stage.value?.querySelector('.ui-lightb
 let pulled: Frame | undefined
 watch(open, async (on) => {
   const id = on ? shown.value : last.value?.id
-  const tile = id === undefined ? undefined : tileOf(id)
+  const tile = id === undefined ? undefined : tileOf(id, opener)
   if (on) {
     await nextTick()
     // Left over from the last flight, home into its tile.
@@ -208,28 +217,36 @@ function twice(event: MouseEvent): void {
 const facts = ref(typeof matchMedia !== 'undefined' && matchMedia('(min-width: 64rem)').matches)
 
 const position = computed(() => t('ui.positionOf', { n: props.items.findIndex(({ id }) => id === item.value?.id) + 1, total: props.items.length }))
-useShortcuts(() => props.label, computed<Shortcut[]>(() => {
-  const free = open.value && !(isPicture.value && zoom.beyond.value)
+/** The focus is in something that can be scrolled to the side: a page of a document that was made larger. */
+function sideways(): boolean {
+  for (let element = document.activeElement; element && element !== stage.value && stage.value?.contains(element); element = element.parentElement) {
+    if (element.scrollWidth > element.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(element).overflowX)) return true
+  }
+  return false
+}
+// Asked anew with every key: where the focus is, no computed knows.
+useShortcuts(() => props.label, (): Shortcut[] => {
+  const free = open.value && !(isPicture.value && zoom.beyond.value) && !sideways()
   return !open.value ? [] : [
     // With something larger than the screen the arrows move it, as they move everything that scrolls.
     { keys: 'arrowright', label: t('ui.next'), when: free && at.value < props.items.length - 1, repeat: true, run: () => go(1) },
     { keys: 'arrowleft', label: t('ui.previous'), when: free && at.value > 0, repeat: true, run: () => go(-1) },
     ...(isPicture.value ? [
       { keys: '+', label: t('ui.zoomIn'), when: zoom.larger.value !== undefined, repeat: true, run: () => void zoom.to(zoom.larger.value!) },
-      { keys: '-', label: t('ui.zoomOut'), when: zoom.smaller.value !== undefined, repeat: true, run: () => void zoom.to(zoom.smaller.value!) },
+      { keys: '-', label: t('ui.zoomOut'), when: canSmaller.value, repeat: true, run: () => void smaller() },
       { keys: '0', label: t('ui.fitPicture'), run: () => void zoom.to('auto') },
     ] as const : []),
   ]
-}))
+})
 </script>
 
 <template>
   <dialog ref="dialog" class="ui-lightbox ui-modal" :aria-label="label" v-bind="modal.bind.value" @keydown.tab="byKey = true">
     <template v-if="item">
       <header class="ui-lightbox__bar">
-        <p class="ui-lightbox__title"><FileName class="ui-lightbox__name" :name="item.name" /><span v-if="items.length > 1" class="ui-lightbox__position">{{ position }}</span></p>
+        <p class="ui-lightbox__title"><FileName class="ui-lightbox__name" :name="item.name" :lines="2" /><span v-if="items.length > 1" class="ui-lightbox__position">{{ position }}</span></p>
         <div v-if="isPicture && state !== 'failed'" class="ui-lightbox__zoom">
-          <Button variant="ghost" :label="t('ui.zoomOut')" :disabled="!zoom.smaller.value" @click="zoom.smaller.value && zoom.to(zoom.smaller.value)"><template #icon><Icon name="minus" /></template></Button>
+          <Button variant="ghost" :label="t('ui.zoomOut')" :disabled="!canSmaller" @click="smaller"><template #icon><Icon name="minus" /></template></Button>
           <Button variant="ghost" class="ui-lightbox__scale" :aria-label="`${percent}, ${t(chosen === 'auto' ? 'ui.actualSize' : 'ui.fitPicture')}`" :disabled="percent === ''" @click="zoom.to(chosen === 'auto' ? 1 : 'auto')">{{ percent }}</Button>
           <Button variant="ghost" :label="t('ui.zoomIn')" :disabled="!zoom.larger.value" @click="zoom.larger.value && zoom.to(zoom.larger.value)"><template #icon><Icon name="plus" /></template></Button>
         </div>

@@ -144,7 +144,7 @@ test('one that is taken out of the same list goes, too', async () => {
   expect(shown.value).toBe('c')
 })
 
-test('the picture the server made of a HEIC is shown; where it does not load, no Retry is offered for what no browser draws', async () => {
+test('the picture the server made of a HEIC is one like any other: where it does not load, Retry. For the HEIC itself another try does not help', async () => {
   mountPage()
   items.value = [{ id: 'h', name: 'attic.heic', type: 'image/heic', src: '/attic.jpg', href: '/attic.heic' }]
   shown.value = 'h'
@@ -153,10 +153,100 @@ test('the picture the server made of a HEIC is shown; where it does not load, no
   expect(dialog().querySelectorAll('a[download]')).toHaveLength(1)
   dialog().querySelector('.ui-lightbox__picture > img')!.dispatchEvent(new Event('error'))
   await settle()
-  expect(dialog().textContent).toContain('No preview')
-  expect(dialog().textContent).not.toContain('Retry')
+  expect(dialog().textContent).toContain('The picture did not load.')
+  expect(dialog().textContent).toContain('Retry')
   // Once: the bar steps back while the file itself offers it.
   expect(dialog().querySelectorAll('a[download]')).toHaveLength(1)
+  items.value = [{ id: 'i', name: 'cellar.heic', type: 'image/heic', src: '/cellar.heic', href: '/cellar.heic' }]
+  shown.value = 'i'
+  await settle()
+  dialog().querySelector('.ui-lightbox__picture > img')!.dispatchEvent(new Event('error'))
+  await settle()
+  expect(dialog().textContent).toContain('No preview')
+  expect(dialog().textContent).not.toContain('Retry')
+})
+
+test('a link to a file that is not in the list opens nothing empty; it opens when its file is there', async () => {
+  mountPage()
+  shown.value = 'z'
+  await settle()
+  expect(dialog().open).toBe(false)
+  items.value = [files[0]!]
+  await settle()
+  expect([shown.value, dialog().open]).toEqual(['z', false])
+  items.value = [...files, { id: 'z', name: 'late.jpg', src: '/z.jpg' }]
+  await settle()
+  expect([dialog().open, title()]).toEqual([true, 'late.jpg4 of 4'])
+})
+
+/** jsdom has no layout: every box is as large as the screen of a phone. */
+function onPhone(): () => void {
+  const sizes = { clientWidth: 390, clientHeight: 640 }
+  for (const [name, value] of Object.entries(sizes)) Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get: () => value })
+  return () => { for (const name of Object.keys(sizes)) delete (HTMLElement.prototype as unknown as Record<string, unknown>)[name] }
+}
+
+test('a photograph of twelve megapixels: one step larger, and one step back is the whole of it', async () => {
+  const restore = onPhone()
+  try {
+    mountPage()
+    items.value = [{ id: 'l', name: 'large.jpg', src: '/l.jpg', width: 4000, height: 3000 }]
+    shown.value = 'l'
+    await settle()
+    const wide = (): number => Math.round(parseFloat(dialog().querySelector<HTMLElement>('.ui-lightbox__picture')!.style.inlineSize))
+    const [minus, plus] = [...dialog().querySelectorAll<HTMLButtonElement>('.ui-lightbox__near button')]
+    const whole = wide()
+    expect([whole <= 390, minus!.disabled]).toEqual([true, true])
+    plus!.click()
+    await settle()
+    expect([wide(), minus!.disabled]).toEqual([1000, false])
+    minus!.click()
+    await settle()
+    expect([wide(), minus!.disabled]).toEqual([whole, true])
+    // The same for the bar and the key of a wide screen.
+    key(dialog().querySelector('.ui-lightbox__stage')!, '+')
+    await settle()
+    expect(wide()).toBe(1000)
+    key(dialog().querySelector('.ui-lightbox__stage')!, '-')
+    await settle()
+    expect(wide()).toBe(whole)
+  } finally { restore() }
+})
+
+test('the arrows belong to a document that is wider than its place, as long as the focus is in it', async () => {
+  mountPage({ item: () => h('div', { class: 'pages', tabindex: 0, style: 'overflow: auto' }) })
+  shown.value = 'b'
+  await settle()
+  const pages = dialog().querySelector<HTMLElement>('.pages')!
+  Object.defineProperty(pages, 'scrollWidth', { configurable: true, value: 900 })
+  pages.focus()
+  expect(key(pages, 'ArrowRight').defaultPrevented).toBe(false)
+  await settle()
+  expect(shown.value).toBe('b')
+  dialog().querySelector<HTMLElement>('.ui-lightbox__small')!.focus()
+  key(document.activeElement!, 'ArrowRight')
+  await settle()
+  expect(shown.value).toBe('c')
+})
+
+test('two lists with the same file: it goes back to the one it came from', async () => {
+  const open = ref<string>()
+  view = mount(defineComponent(() => () => h('div', [
+    h('ul', [h('li', { 'data-lightbox': 'a' }, h('button', 'first'))]),
+    h('section', [
+      h('ul', files.map((file) => h('li', { 'data-lightbox': file.id }, h('button', { onClick: () => { open.value = file.id } }, `second ${file.id}`)))),
+      h(Lightbox as Component, { items: files, label: 'Second', modelValue: open.value, 'onUpdate:modelValue': (id?: string) => { open.value = id } }),
+    ]),
+  ])))
+  const button = [...view.root.querySelectorAll<HTMLElement>('button')].find(({ textContent }) => textContent === 'second c')!
+  button.focus()
+  button.click()
+  await settle()
+  open.value = 'a'
+  await settle()
+  open.value = undefined
+  await settle()
+  expect(document.activeElement?.textContent).toBe('second a')
 })
 
 test('a large picture covers its tile as the tile covers itself: the middle, the rest cut off', () => {

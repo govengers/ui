@@ -82,7 +82,7 @@ there. `width` and `height` at 100%, where the server knows them, say its size b
 
 | Key | What |
 |-----|------|
-| Left, Right | the one before, the next one. While the picture is larger than the screen they move it |
+| Left, Right | the one before, the next one. While the picture, or the page of a document that has the focus, is larger than its place they move it |
 | `+` `-` `0` | larger, smaller, the whole picture |
 | Escape | closes; the focus goes to the tile of the one that was shown last |
 
@@ -105,6 +105,8 @@ A modal dialog with `label` as its name. The strip is a list of Buttons with the
 
 - Put it once beside the list, not one into each tile.
 - Its slots are on the page only while it is open: a document in it starts at its first page each time.
-- HEIC and TIFF are drawn by hardly any browser: give the JPEG the server made of one as `src`, the original as `href`. Without `src`,
-  or when it does not load, the name and Download stand there.
+- HEIC and TIFF are drawn by hardly any browser: give the JPEG the server made of one as `src`, the original as `href`. Without `src`
+  the name and Download stand there; when it does not load, Retry, too, unless `src` is the original itself.
+- An `id` that is not in `items` opens nothing. When its file comes later, of a link while the list loads, it opens then.
+- Two lists on one page may have the same file: the picture flies back, and the focus goes, into the list it was opened from.
 - Keys of a piece in the slot work, too: a PageViewer with `main` turns its pages with `[` and `]`.

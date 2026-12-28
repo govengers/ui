@@ -4,14 +4,10 @@ import Lightbox, { type LightboxItem } from './Lightbox.vue'
 import Button from '../../Button/Button.vue'
 import Icon from '../../Icon/Icon.vue'
 import FileTile from '../../FileTile/FileTile.vue'
-import { offerFile, profileFile } from '@/papers/files'
+import { afterPhoto, beforePhoto, benchPhoto, offerFile, profileFile, sillPhoto } from '@/papers/files'
 import PagePaper from '../PageViewer/PagePaper.vue'
 import PageViewer from '../PageViewer/PageViewer.vue'
 import OfferPage from '@/papers/OfferPage.vue'
-import before from '@/pictures/window-before.webp'
-import after from '@/pictures/window-after.webp'
-import bench from '@/pictures/sash-on-bench.webp'
-import sill from '@/pictures/sill-rot.webp'
 
 // What belongs to a job: photographs of the visit, the offer, a drawing.
 const facts: Record<string, { by: string; when: string; note: string }> = {
@@ -23,10 +19,10 @@ const facts: Record<string, { by: string; when: string; note: string }> = {
   after: { by: 'Ida Holm', when: '26.03.2027 16:30', note: 'Back in, third coat on.' },
 }
 const items: LightboxItem[] = [
-  { id: 'before', name: 'street-side-before.jpg', src: before, alt: 'An old box window with flaking paint', width: 1200, height: 800, size: 2_914_304, href: before },
-  { id: 'sill', name: 'sill-second-floor-left.jpg', src: sill, alt: 'Rotten wood under a window sill, with a folding rule laid against it', width: 1200, height: 800, size: 3_187_712, href: sill },
-  { id: 'bench', name: 'sash-7-new-corner.jpg', src: bench, alt: 'A window sash on a workbench with a new lower rail', width: 1200, height: 800, size: 2_402_816, href: bench },
-  { id: 'after', name: 'street-side-after.jpg', src: after, alt: 'The same window, repaired and painted', width: 1200, height: 800, size: 2_610_176, href: after },
+  { id: 'before', ...beforePhoto },
+  { id: 'sill', ...sillPhoto },
+  { id: 'bench', ...benchPhoto },
+  { id: 'after', ...afterPhoto },
   { id: 'offer', ...offerFile },
   { id: 'section', ...profileFile },
 ]

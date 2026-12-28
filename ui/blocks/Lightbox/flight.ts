@@ -14,12 +14,18 @@ export function covering(small: Frame, large: Frame): { x: number; y: number; sc
   }
 }
 
-/** The element an item has on the page behind: `data-lightbox="<id>"`. */
-export const placeOf = (id: string): HTMLElement | undefined => [...document.querySelectorAll<HTMLElement>('[data-lightbox]')].find(({ dataset }) => dataset['lightbox'] === id)
+/** The element an item has on the page behind: `data-lightbox="<id>"`. The nearest to `from`, the control it was opened with: two lists of one page may know the same file. */
+export function placeOf(id: string, from?: Element | null): HTMLElement | undefined {
+  for (let around = from ?? null; around; around = around.parentElement) {
+    const near = [around, ...around.querySelectorAll('[data-lightbox]')].find((one) => one instanceof HTMLElement && one.dataset['lightbox'] === id)
+    if (near) return near as HTMLElement
+  }
+  return [...document.querySelectorAll<HTMLElement>('[data-lightbox]')].find(({ dataset }) => dataset['lightbox'] === id)
+}
 
 /** What is seen of it there, its picture if it has one; undefined when it is out of sight. */
-export function tileOf(id: string): { box: DOMRect; image: HTMLImageElement | null; round: number } | undefined {
-  const marked = placeOf(id)
+export function tileOf(id: string, from?: Element | null): { box: DOMRect; image: HTMLImageElement | null; round: number } | undefined {
+  const marked = placeOf(id, from)
   if (!marked) return undefined
   const image = marked.matches('img') ? marked as HTMLImageElement : marked.querySelector('img')
   const box = (image ?? marked).getBoundingClientRect()
