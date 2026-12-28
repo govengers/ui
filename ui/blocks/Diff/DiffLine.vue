@@ -44,7 +44,8 @@ const cells = computed((): Cell[] => {
   return [{ side: 'both', mark: undefined, words: row.words ?? null, heading: now?.heading }]
 })
 const kindOf = (cell: Cell): string => t(cell.mark === 'removed' ? 'ui.diffRemoved' : 'ui.diffAdded')
-const where = computed(() => (props.lines ? t('ui.diffCommentLine', { n: props.row.afterLine ?? props.row.beforeLine }) : t('ui.diffComment')))
+/** The old line 2 and the new one are two buttons, and two names. */
+const where = computed(() => (props.lines ? t(props.row.kind === 'removed' ? 'ui.diffCommentOld' : 'ui.diffCommentLine', { n: props.row.afterLine ?? props.row.beforeLine }) : t('ui.diffComment')))
 </script>
 
 <template>

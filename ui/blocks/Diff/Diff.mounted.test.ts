@@ -317,13 +317,17 @@ test('fields: no fields is no result, and all alike can be opened, also while a 
   expect(root.textContent).toBe('No fields to compare')
   fields.value = [{ key: 'seller', label: 'Seller', before: 'Brandt', after: 'Brandt' }]
   await settle()
-  expect(root.textContent).toBe('Nothing changed1 field stayed the same')
+  expect(root.textContent).toBe('Nothing changed in 1 field')
   root.querySelector('button')!.click()
   await settle()
   expect([...root.querySelectorAll('[role="cell"]')].map((cell) => cell.textContent)).toEqual(['Brandt', 'Brandt'])
+  // Two kinds of nothing are no difference.
   fields.value = [...fields.value, { key: 'reference', label: 'Reference', before: null, after: ' ' }]
   await settle()
-  expect([...root.querySelectorAll('[role="cell"]')].map((cell) => cell.textContent)).toEqual(['Brandt', 'Brandt', 'empty', 'empty'])
+  expect(root.querySelectorAll('[role="row"][data-same]')).toHaveLength(2)
+  root.querySelector('button')!.click()
+  await settle()
+  expect(root.textContent).toBe('Nothing changed in 2 fields')
 })
 
 test('fields: a difference that was given is one, also where both values look alike', async () => {
@@ -343,4 +347,21 @@ test('fields: a narrow place keeps the names of both sides, and both values of a
   await settle()
   expect([...root.querySelectorAll('[data-same] [role="cell"]')].map((cell) => cell.textContent)).toEqual(['Brandt', 'Brandt', ''])
   expect(root.querySelector('[data-tone="danger"]')!.textContent).toBe('2 missing')
+})
+
+test('lines: a line break at the end is a difference where only one of the two has it', async () => {
+  const after = ref('MODE=prod\n')
+  const { root } = mount(Diff, () => ({ kind: 'lines', before: 'MODE=prod', after: after.value }))
+  await settle()
+  expect([root.querySelectorAll('[data-change]').length, root.textContent!.includes('Both versions have the same text.')]).toEqual([1, false])
+  after.value = 'MODE=prod'
+  await settle()
+  expect(root.textContent).toContain('Both versions have the same text.')
+})
+
+test('lines: the old line and the new one of one number have two names for their buttons', async () => {
+  const { root } = mount(Diff, () => ({ kind: 'lines', before: 'Users\nAllow', after: 'Users\nDeny', commentable: true }))
+  await settle()
+  const names = [...root.querySelectorAll('.ui-diff-line__comment')].map((button) => button.getAttribute('aria-label'))
+  expect(names).toEqual(['Comment on line 1', 'Comment on the removed line 2', 'Comment on line 2'])
 })

@@ -66,7 +66,14 @@ const columns = 640
 const beside = 960
 
 const lines = computed(() => props.kind === 'lines')
-const rows = computed(() => (props.before === null || props.after === null ? [] : rowsOf(blocksOf(props.before, lines.value), blocksOf(props.after, lines.value))))
+const ends = (text: string | readonly DiffBlock[]): boolean => typeof text !== 'string' || text === '' || /[\r\n]$/.test(text)
+const rows = computed(() => {
+  const { before, after } = props
+  if (before === null || after === null) return []
+  // Only one of the two ends with a line break: that is a difference, and "the same text" would not be true.
+  const last = ends(before) !== ends(after)
+  return rowsOf(blocksOf(before, lines.value, last), blocksOf(after, lines.value, last))
+})
 const changes = computed(() => changesOf(rows.value, row => (lines.value ? t('ui.diffLine', { n: row.afterLine ?? row.beforeLine }) : shorten((row.after ?? row.before)!.text))))
 const parts = computed(() => partsOf(rows.value, changes.value, props.context ?? (lines.value ? 3 : Infinity)))
 const counts = computed(() => ({ added: rows.value.filter(row => row.afterLine !== undefined && row.kind !== 'same').length, removed: rows.value.filter(row => row.beforeLine !== undefined && row.kind !== 'same').length }))

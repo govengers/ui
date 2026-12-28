@@ -98,3 +98,21 @@ test('paragraphs and lines out of a plain text', () => {
   expect(blocksOf('a\r\n\r\nb\n', true)).toEqual([{ text: 'a' }, { text: '' }, { text: 'b' }])
   expect(blocksOf('', true)).toEqual([])
 })
+
+test('what came in and then moved behind another clause is another change, also with an id', () => {
+  const part = (id: string): DiffBlock => ({ id, text: id })
+  const named = (after: DiffBlock[]): string[] => changesOf(rowsOf([part('retail'), part('trade')], after), (row) => row.after?.text ?? '').map(({ id }) => id)
+  const [first] = named([part('retail'), part('cap'), part('trade')])
+  const [second] = named([part('retail'), part('trade'), part('cap')])
+  expect(first).not.toBe(second!)
+})
+
+test('a long file with an edit at each end is two edits, not a new file', () => {
+  const lines = Array.from({ length: 5001 }, (_, at) => (at % 4 === 3 ? '}' : `rule ${at}`))
+  const after = Object.assign([...lines], { 0: 'rule first', 2500: 'rule in the middle', 5000: 'rule last' })
+  const pairs = matches(lines, after)
+  expect(pairs).toHaveLength(4998)
+  expect(pairs.every(([x, y]) => x === y)).toBe(true)
+  // Nothing that is there once: it counts as rewritten, and at once.
+  expect(matches(Array.from({ length: 4000 }, () => 'a'), Array.from({ length: 4000 }, (_, at) => `b${at}`))).toEqual([])
+})

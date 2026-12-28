@@ -20,17 +20,17 @@ const clause = (id: string, title: string, ...texts: string[]): DiffBlock[] => [
 ]
 const signed: DiffBlock[] = [
   ...clause('premises', '1 Premises', 'The landlord lets the warehouse at Hafenstraße 41 with 2,310 m² of floor space, the loading yard and eighteen parking spaces.'),
-  ...clause('rent', '2 Rent', 'The monthly rent is 18,400.00 EUR plus VAT. It is due on the third working day of the month.'),
+  ...clause('rent', '2 Rent', 'The monthly rent is 18,362.50 EUR plus VAT. It is due on the third working day of the month.'),
   ...clause('term', '3 Term', 'The lease begins on 01.04.2025 and ends on 31.03.2030.', 'Either party may end the lease early with twelve months’ notice to the end of a quarter.'),
   ...clause('upkeep', '4 Upkeep', 'The landlord keeps the roof, the outer walls and the gates in good repair. The tenant bears repairs inside up to 2,500.00 EUR a year.'),
   ...clause('option', '5 Option to extend', 'The tenant may extend the lease once by three years on the same terms.'),
 ]
 const proposed: DiffBlock[] = [
   ...clause('premises', '1 Premises', 'The landlord lets the warehouse at Hafenstraße 41 with 2,310 m² of floor space, the loading yard and eighteen parking spaces.'),
-  ...clause('rent', '2 Rent', 'The monthly rent is 19,136.00 EUR plus VAT. It is due on the third working day of the month.').map((block) => (block.heading ? block : { ...block, note: '+736.00 EUR a month' })),
-  ...clause('term', '3 Term', 'The lease begins on 01.04.2025 and ends on 31.03.2032.', 'Either party may end the lease early with six months’ notice to the end of a quarter.'),
+  ...clause('rent', '2 Rent', 'The monthly rent is 19,097.00 EUR plus VAT. It is due on the third working day of the month.').map((block) => (block.heading ? block : { ...block, note: '+734.50 EUR a month' })),
+  ...clause('term', '3 Term', 'The lease begins on 01.04.2025 and ends on 31.03.2032.', 'Either party may end the lease early with six months’ notice to the end of a quarter.').map((block) => (block.heading ? block : { ...block, note: '2 years longer, 6 months less notice' })),
   ...clause('upkeep', '4 Upkeep', 'The landlord keeps the roof, the outer walls and the gates in good repair. The tenant bears repairs inside up to 2,500.00 EUR a year.'),
-  ...clause('roof', '5 Solar panels', 'The landlord may put solar panels on the roof. Work on it is announced four weeks ahead and stops no delivery.'),
+  ...clause('roof', '5 Solar panels', 'The landlord may put solar panels on the roof. Work on it is announced four weeks ahead and keeps the loading yard free.'),
 ]
 const seen = ref<readonly string[]>([])
 const lease = useTemplateRef<InstanceType<typeof Diff>>('lease')
@@ -38,14 +38,17 @@ const lease = useTemplateRef<InstanceType<typeof Diff>>('lease')
 const decision = ref<'open' | 'accepted' | 'returned'>('open')
 const asking = ref<'accept' | 'return'>()
 const refused = ref<string>()
-/** The button leads once every change was looked at, and before that it says what was not. */
+/** The button leads once every change was opened, and before that it says which was not. */
 const skipped = computed((): string[] => lease.value?.unseen().map(({ title }) => title) ?? [])
 /** The change that is open goes along, so that nobody has to say which clause is meant; each keeps its own draft. */
-const about = ref<DiffChange>()
+const open = ref<DiffChange>()
+const whole = ref(false)
+const about = computed(() => (whole.value ? undefined : open.value))
 const reasons = reactive<Record<string, string>>({})
 const reason = computed({ get: () => reasons[about.value?.id ?? ''] ?? '', set: (text: string) => { reasons[about.value?.id ?? ''] = text } })
 function sendBack(): void {
-  about.value = lease.value?.current()
+  open.value = lease.value?.current()
+  whole.value = open.value === undefined
   refused.value = undefined
   asking.value = 'return'
 }
@@ -99,7 +102,10 @@ const writing = ref<string>()
 const drafts = reactive<Record<string, string>>({})
 const draft = computed({ get: () => drafts[writing.value ?? ''] ?? '', set: (text: string) => { drafts[writing.value ?? ''] = text } })
 const lines = useTemplateRef('lines')
+/** The button of the line: the focus goes back to it. */
+let began: HTMLElement | null = null
 function write(row: DiffRow): void {
+  began = document.activeElement as HTMLElement | null
   writing.value = lineOf(row)
   void nextTick(() => lines.value?.querySelector('textarea')?.focus())
 }
@@ -107,16 +113,20 @@ function say(): void {
   if (draft.value.trim() === '') return
   ;(comments[writing.value!] ??= []).push({ by: 'You', text: draft.value.trim() })
   draft.value = ''
+  leave()
+}
+function leave(): void {
   writing.value = undefined
+  void nextTick(() => began?.focus())
 }
 
 const invoice: DiffField[] = [
-  { key: 'total', label: 'Total', before: '18,427.63 EUR', after: '19,162.91 EUR', change: '+735.28 (4.0 %)', tone: 'danger' },
+  { key: 'total', label: 'Total', before: '18,427.63 EUR', after: '19,162.91 EUR', change: '+735.28 (4.0 %, limit 2 %)', tone: 'danger' },
   { key: 'quantity', label: 'Pallets', before: '24', after: '22', change: '2 fewer', tone: 'warning' },
   { key: 'due', label: 'Due', before: '14.12.2026', after: '30.11.2026', change: '14 days earlier', tone: 'warning' },
   { key: 'reference', label: 'Your reference', before: null, after: 'PO 2026-1187', change: 'now given' },
   { key: 'discount', label: 'Early payment', before: '2 % within 10 days', after: null, change: 'no discount', tone: 'warning' },
-  { key: 'note', label: 'Delivery note', before: 'Unload at gate 4, the ramp at gate 3 is closed until the end of November.', after: 'Unload at gate 6, the ramp at gate 3 is closed until the middle of December.', change: 'other gate' },
+  { key: 'note', label: 'Delivery note', before: 'Unload at gate 4, the ramp at gate 3 is closed until the end of November.', after: 'Unload at gate 6, the ramp at gate 3 is closed until the middle of December.', change: 'gate 6, ramp closed two weeks longer' },
   { key: 'seller', label: 'Seller', before: 'Brandt Packaging', after: 'Brandt Packaging' },
   { key: 'iban', label: 'IBAN', before: 'DE02 1203 0000 0000 2020 51', after: 'DE02 1203 0000 0000 2020 51' },
   { key: 'terms', label: 'Terms', before: 'Delivered at place', after: 'Delivered at place' },
@@ -161,12 +171,13 @@ const both = ref(false)
       </template>
     </Diff>
     <Dialog :model-value="asking === 'accept'" title="Accept version 4?" @update:model-value="asking = undefined">
-      <p v-if="skipped.length > 0">You have not looked at {{ skipped.join(', ') }}.</p>
-      <p v-else>You have looked at every change. The landlord gets your yes today.</p>
+      <p v-if="skipped.length > 0">Not opened yet: {{ skipped.join(', ') }}.</p>
+      <p v-else>You have opened all of the changes. The landlord gets your yes today.</p>
       <template #actions><Button @click="asking = undefined">Cancel</Button><Button variant="primary" @click="decision = 'accepted'; asking = undefined">Accept version 4</Button></template>
     </Dialog>
     <Dialog :model-value="asking === 'return'" title="Send version 4 back" @update:model-value="asking = undefined">
       <div class="return">
+        <SegmentedControl v-if="open" :model-value="whole ? 'whole' : 'change'" label="What it is about" :options="[{ value: 'change', label: open.title }, { value: 'whole', label: 'The whole version' }]" @update:model-value="value => { whole = value === 'whole' }" />
         <blockquote v-if="about">{{ quoteOf(about).replaceAll('\n> ', '\n') }}</blockquote>
         <Field label="What has to change" hint="The landlord reads this." :error="refused"><Textarea v-model="reason" name="reason" :rows="4" @update:model-value="refused = undefined" /></Field>
       </div>
@@ -180,8 +191,8 @@ const both = ref(false)
         <div v-if="comments[lineOf(row)] || writing === lineOf(row)" class="thread">
           <p v-for="({ by, text }, index) in comments[lineOf(row)] ?? []" :key="index"><strong>{{ by }}</strong> {{ text }}</p>
           <form v-if="writing === lineOf(row)" @submit.prevent="say">
-            <Field label="Comment" hide-label><Textarea v-model="draft" name="comment" :rows="2" placeholder="What should change here?" @keydown.esc="writing = undefined" /></Field>
-            <div class="buttons"><Button type="submit" size="sm" variant="primary">Comment</Button><Button size="sm" @click="writing = undefined">Cancel</Button></div>
+            <Field label="Comment" hide-label><Textarea v-model="draft" name="comment" :rows="2" placeholder="What should change here?" @keydown.esc="leave" /></Field>
+            <div class="buttons"><Button type="submit" size="sm" variant="primary">Comment</Button><Button size="sm" @click="leave">Cancel</Button></div>
           </form>
         </div>
       </template>

@@ -58,7 +58,7 @@ edge, under the thumb, and a narrow place shows one text. `DiffFields` does the 
 | `loading` | `boolean` | `false` | |
 | `error` | `string` | - | why it did not load, in words |
 | `v-model:layout` | `'split' \| 'unified'` | `split` | what the person chose; under 640 px it is always one text |
-| `v-model:seen` | `string[]` | `[]` | the ids of the changes that were looked at. An id is made of the part and its words, or, without ids, of its place in the older text and its words: a clause that gets another wording has not been seen, one that stays has, also after a reload if the page keeps the list. The same edit in another place is another change |
+| `v-model:seen` | `string[]` | `[]` | the ids of the changes that were looked at. An id is made of the part and its words, or, without ids, of its place in the older text and its words: a clause that gets another wording has not been seen, nor one that came in and now stands behind another; one that stays has, also after a reload if the page keeps the list. The same edit in another place is another change |
 
 `DiffBlock`: `id`, `text`, `title` (the name in the list, "2 Rent"), `heading`, `note` (what the change
 comes to, under its name in the list: "+736.00 a month"). Give both versions of a
@@ -69,7 +69,7 @@ their words.
 and `label`. Values come formatted. Equal fields are one line that opens, also when all of them are equal. The two
 values have no colour: which side is right, and whether a difference is bad, is the page's to say, in the words
 of `change` ("2 fewer") and with a `tone` for them (`danger`, `warning`, `success`). A field with a `change` differs,
-also where both values are rounded to the same. For another record give it a `key`, so that it starts closed.
+also where both values are rounded to the same; a `tone` alone says so, too. Two empty values (none, blank) are the same. For another record give it a `key`, so that it starts closed.
 
 ## Events
 
@@ -121,15 +121,17 @@ the list, counted from 0.
 `ui.diffWasSeen`, `ui.diffLayout`, `ui.diffSplit`, `ui.diffUnified`, `ui.diffBefore`, `ui.diffAfter`,
 `ui.diffRemoved`, `ui.diffAdded`, `ui.diffReworded`, `ui.diffNotYet`, `ui.diffGone`, `ui.diffLine`,
 `ui.diffLinesAdded`, `ui.diffLinesRemoved`, `ui.diffFoldLines`, `ui.diffFold`, `ui.diffComment`,
-`ui.diffCommentLine`, `ui.diffSame`, `ui.diffSameHint`, `ui.diffNoText`, `ui.diffNoTextHint`,
+`ui.diffCommentLine`, `ui.diffCommentOld`, `ui.diffSame`, `ui.diffSameHint`, `ui.diffNoText`, `ui.diffNoTextHint`,
 `ui.diffFailed`, `ui.retry`, `ui.diffField`, `ui.diffChange`, `ui.diffEmpty`, `ui.diffFieldsSame`,
-`ui.diffHideSame`, `ui.diffNoFields`.
+`ui.diffFieldsAll`, `ui.diffHideSame`, `ui.diffNoFields`.
 
 ## Gotchas
 
 - It compares in the browser: 1,000 lines are there in 0.3 s, 3,000 with 1,000 changes in 0.9 s
-  (measured, with everything drawn). Over 3,000 changed lines on each side what stands between the equal ends
-  counts as rewritten.
+  (measured, with everything drawn). Where more than 3,000 lines lie between the first change and the last, lines that
+  are there once in both versions are found first and only what is between them is compared; a stretch of more than
+  3,000 without one such line counts as rewritten.
+- By lines a line break at the very end counts only where one of the two versions has it: an empty line that came or went.
 - A scan or a picture has no text: pass `null`, and show both pages beside each other.
 - Japanese, Chinese and Thai are compared letter by letter, all others word by word.
 - The texts are plain. For Markdown compare the source, or its paragraphs as blocks.

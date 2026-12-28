@@ -49,8 +49,34 @@ export interface DiffChange {
 /** What a kind of change is called. */
 export const kindKeys = { changed: 'ui.diffReworded', removed: 'ui.diffRemoved', added: 'ui.diffAdded' } as const
 
-/** More comparisons than this are not worth the wait: what stands between the equal ends counts as rewritten. */
+/** More comparisons than this are not worth the wait: then what is there once in both is found first. */
 const most = 9_000_000
+
+/** What is there once in both lists, as far as it stands in the same order (patience): between these a long text falls into short pieces. */
+function anchors(a: readonly string[], b: readonly string[]): [number, number][] {
+  const once = (list: readonly string[]): Map<string, number> => {
+    const places = new Map<string, number>()
+    list.forEach((each, at) => places.set(each, places.has(each) ? -1 : at))
+    return places
+  }
+  const there = once(b)
+  interface Pair { x: number; y: number; under: Pair | undefined }
+  const piles: Pair[] = []
+  for (const [each, x] of once(a)) {
+    const y = there.get(each) ?? -1
+    if (x < 0 || y < 0) continue
+    let [low, high] = [0, piles.length]
+    while (low < high) {
+      const middle = (low + high) >> 1
+      if (piles[middle]!.y < y) low = middle + 1
+      else high = middle
+    }
+    piles[low] = { x, y, under: piles[low - 1] }
+  }
+  const pairs: [number, number][] = []
+  for (let pair = piles.at(-1); pair; pair = pair.under) pairs.push([pair.x, pair.y])
+  return pairs.reverse()
+}
 
 /** The pairs of equal things in both lists, in order: the longest common subsequence. */
 export function matches(a: readonly string[], b: readonly string[]): [number, number][] {
@@ -60,7 +86,16 @@ export function matches(a: readonly string[], b: readonly string[]): [number, nu
   while (tail < a.length - start && tail < b.length - start && a[a.length - 1 - tail] === b[b.length - 1 - tail]) tail += 1
   const pairs: [number, number][] = Array.from({ length: start }, (_, at) => [at, at])
   const [rows, columns] = [a.length - start - tail, b.length - start - tail]
-  if (rows > 0 && columns > 0 && rows * columns <= most) {
+  if (rows * columns > most) {
+    const found = anchors(a.slice(start, start + rows), b.slice(start, start + columns))
+    let [i, j] = [0, 0]
+    // Without one there is nothing to hold on to: all of it counts as rewritten.
+    for (const [x, y] of found.length > 0 ? [...found, [rows, columns] as const] : []) {
+      for (const [p, q] of matches(a.slice(start + i, start + x), b.slice(start + j, start + y))) pairs.push([start + i + p, start + j + q])
+      if (x < rows) pairs.push([start + x, start + y])
+      ;[i, j] = [x + 1, y + 1]
+    }
+  } else if (rows > 0 && columns > 0) {
     const width = columns + 1
     const length = new Uint32Array((rows + 1) * width)
     for (let i = rows - 1; i >= 0; i -= 1) {
@@ -231,7 +266,9 @@ function idsOf(rows: readonly DiffRow[], groups: readonly (readonly DiffRow[])[]
   return groups.map((group) => {
     const first = group[0]!
     for (; at < first.index; at += 1) line = rows[at]!.beforeLine ?? line
-    const part = first.after?.id ?? first.before?.id ?? `line ${first.beforeLine ?? `after ${line}`}`
+    const own = first.after?.id ?? first.before?.id
+    // What came in has no place of its own in the older text: moved behind another clause it is another change.
+    const part = first.before ? own ?? `line ${first.beforeLine}` : `${own ?? 'line'} after ${line}`
     const id = `${part}~${signOf(group.map((row) => `${row.before?.text ?? '\u0000'}\u0001${row.after?.text ?? '\u0000'}`).join('\u0002'))}`
     // The same paragraph came in twice at one place, under two titles.
     const nth = (taken.get(id) ?? 0) + 1
@@ -274,11 +311,11 @@ export function quoteOf(change: DiffChange): string {
   return [change.title, ...change.rows.filter((row) => !named(row)).flatMap((row) => [...lines('−', row.before?.text), ...lines('+', row.after?.text)])].join('\n')
 }
 
-/** Paragraphs of a plain text, or its lines. */
-export function blocksOf(text: string | readonly DiffBlock[], lines: boolean): readonly DiffBlock[] {
+/** Paragraphs of a plain text, or its lines. The line break at its very end is no line of its own, unless `last` says so. */
+export function blocksOf(text: string | readonly DiffBlock[], lines: boolean, last = false): readonly DiffBlock[] {
   if (typeof text !== 'string') return text
   if (text === '') return []
-  const parts = lines ? text.replace(/\r\n?/g, '\n').replace(/\n$/, '').split('\n') : text.trim().split(/\n\s*\n/)
+  const parts = lines ? text.replace(/\r\n?/g, '\n').replace(last ? /$^/ : /\n$/, '').split('\n') : text.trim().split(/\n\s*\n/)
   return parts.map((part) => ({ text: part }))
 }
 

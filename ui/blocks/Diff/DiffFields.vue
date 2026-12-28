@@ -37,8 +37,9 @@ const all = ref(false)
 /** From this length on a text shows which of its words are other ones. */
 const long = 60
 const rows = computed(() => props.fields.map((field) => {
-  const [before, after] = [field.before ?? '', field.after ?? '']
-  const same = before === after && !field.change
+  // Blank is nothing, however it is written: two kinds of nothing are no difference.
+  const [before, after] = [field.before, field.after].map((value) => (value?.trim() ? value : '')) as [string, string]
+  const same = before === after && !field.change && !field.tone
   const byWord = before !== after && Math.max(before.length, after.length) > long && likeness(before, after) > 0.3
   const words = byWord ? diffWords(before, after) : undefined
   return { ...field, same, sides: [{ value: before, words: words?.filter(({ kind }) => kind !== 'added') }, { value: after, words: words?.filter(({ kind }) => kind !== 'removed') }] }
@@ -60,7 +61,6 @@ onBeforeUnmount(() => observer?.disconnect())
 <template>
   <div ref="root" class="ui-diff-fields" :data-narrow="narrow || undefined" :data-noted="noted || undefined">
     <p v-if="rows.length === 0" class="ui-diff-fields__none">{{ t('ui.diffNoFields') }}</p>
-    <p v-else-if="same.length === rows.length" class="ui-diff-fields__none">{{ t('ui.diffSame') }}</p>
     <div v-if="shown.length > 0" role="table" class="ui-diff-fields__table" :aria-label="label ?? t('ui.diffSteps')">
       <div role="row" class="ui-diff-fields__row ui-diff-fields__head">
         <span role="columnheader" class="ui-diff-fields__label"><span :class="{ 'ui-visually-hidden': narrow }">{{ t('ui.diffField') }}</span></span>
@@ -70,11 +70,11 @@ onBeforeUnmount(() => observer?.disconnect())
       </div>
       <div v-for="row in shown" :key="row.key" role="row" class="ui-diff-fields__row" :data-same="row.same || undefined">
         <span role="rowheader" class="ui-diff-fields__label">{{ row.label }}</span>
-        <span v-for="({ value, words }, side) in row.sides" :key="side" role="cell" class="ui-diff-fields__value" dir="auto"><DiffWords v-if="words" :words="words" /><template v-else-if="value.trim()">{{ value }}</template><span v-else class="ui-diff-fields__none">{{ t('ui.diffEmpty') }}</span></span>
+        <span v-for="({ value, words }, side) in row.sides" :key="side" role="cell" class="ui-diff-fields__value" dir="auto"><DiffWords v-if="words" :words="words" /><template v-else-if="value">{{ value }}</template><span v-else class="ui-diff-fields__none">{{ t('ui.diffEmpty') }}</span></span>
         <span v-if="noted" role="cell" class="ui-diff-fields__change" :data-tone="row.tone">{{ row.change }}</span>
       </div>
     </div>
-    <button v-if="same.length > 0" type="button" class="ui-diff-fields__more" :aria-expanded="all" @click="all = !all">{{ all ? t('ui.diffHideSame') : t('ui.diffFieldsSame', { n: same.length }, same.length) }}</button>
+    <button v-if="same.length > 0" type="button" class="ui-diff-fields__more" :aria-expanded="all" @click="all = !all">{{ all ? t('ui.diffHideSame') : t(same.length === rows.length ? 'ui.diffFieldsAll' : 'ui.diffFieldsSame', { n: same.length }, same.length) }}</button>
   </div>
 </template>
 
@@ -82,12 +82,12 @@ onBeforeUnmount(() => observer?.disconnect())
 /* Wider than this the eye loses the row between a value and its difference. */
 .ui-diff-fields { --_out: var(--ui-muted); --_in: var(--ui-ink-2); min-width: 0; max-width: 60rem; font-size: var(--ui-text-sm); }
 .ui-diff-fields__table { display: grid; grid-template-columns: minmax(7rem, max-content) minmax(0, 1fr) minmax(0, 1fr); }
-.ui-diff-fields[data-noted] > .ui-diff-fields__table { grid-template-columns: minmax(7rem, max-content) minmax(0, 1fr) minmax(0, 1fr) max-content; }
+.ui-diff-fields[data-noted] > .ui-diff-fields__table { grid-template-columns: minmax(7rem, max-content) minmax(0, 1fr) minmax(0, 1fr) fit-content(14rem); }
 .ui-diff-fields__row { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; column-gap: var(--ui-space-5); padding-block: var(--ui-space-2); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
 .ui-diff-fields__table > .ui-diff-fields__row:last-child { border-block-end: 0; }
 .ui-diff-fields__label { color: var(--ui-ink-2); }
 .ui-diff-fields__value { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
-.ui-diff-fields__change { color: var(--ui-ink-2); text-align: end; }
+.ui-diff-fields__change { min-width: 0; color: var(--ui-ink-2); overflow-wrap: anywhere; text-align: end; text-wrap: pretty; }
 .ui-diff-fields__change[data-tone] { font-weight: var(--ui-weight-medium); }
 .ui-diff-fields__change[data-tone="danger"] { color: var(--ui-danger); }
 .ui-diff-fields__change[data-tone="warning"] { color: var(--ui-warning-ink); }

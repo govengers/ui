@@ -913,6 +913,7 @@ export const messages = {
       diffFold: '{n} unchanged paragraph | {n} unchanged paragraphs',
       diffComment: 'Comment on this paragraph',
       diffCommentLine: 'Comment on line {n}',
+      diffCommentOld: 'Comment on the removed line {n}',
       diffSame: 'Nothing changed',
       diffSameHint: 'Both versions have the same text.',
       diffNoText: 'No text to compare',
@@ -922,6 +923,7 @@ export const messages = {
       diffChange: 'Difference',
       diffEmpty: 'empty',
       diffFieldsSame: '{n} field stayed the same | {n} fields stayed the same',
+      diffFieldsAll: 'Nothing changed in {n} field | Nothing changed in {n} fields',
       diffHideSame: 'Hide what stayed the same',
       diffNoFields: 'No fields to compare',
       // WhatsNew
@@ -2089,6 +2091,7 @@ export const messages = {
       diffFold: '{n} unveränderter Absatz | {n} unveränderte Absätze',
       diffComment: 'Diesen Absatz kommentieren',
       diffCommentLine: 'Zeile {n} kommentieren',
+      diffCommentOld: 'Die entfernte Zeile {n} kommentieren',
       diffSame: 'Nichts geändert',
       diffSameHint: 'Beide Fassungen haben denselben Text.',
       diffNoText: 'Kein Text zum Vergleichen',
@@ -2098,6 +2101,7 @@ export const messages = {
       diffChange: 'Unterschied',
       diffEmpty: 'leer',
       diffFieldsSame: '{n} Feld ist gleich geblieben | {n} Felder sind gleich geblieben',
+      diffFieldsAll: 'In {n} Feld hat sich nichts geändert | In {n} Feldern hat sich nichts geändert',
       diffHideSame: 'Unverändertes ausblenden',
       diffNoFields: 'Keine Felder zum Vergleichen',
       // WhatsNew
