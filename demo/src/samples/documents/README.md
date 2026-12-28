@@ -42,8 +42,8 @@ runs by. `index.ts` puts it together; this page says where a new view finds what
 | `parts/DocumentPages.vue` | the pages of one version in the block PageViewer: marks, pins, words; a photo, a PDF or a file as they are |
 | `parts/ChangeList.vue` | what a version says differently, clause by clause, and what that comes to; each line leads to its place |
 | `parts/facts.ts` | `useFacts(fields, names)`: what was read from a page, as it is said beside it |
-| `parts/PagePane.vue` | the pages of a document with zoom, page keys and text; shows what `place.ts` points at |
-| `parts/place.ts` | `providePlace()` in the view, `usePlace()` in what stands beside the page: `point(block)`, `show(block)`. Beside a DocumentPages `providePlaceOf(link)` |
+| `parts/found.ts` | `marksOf({ fields, changes, checks }, t)`: what was found in a document, as marks on its pages |
+| `parts/place.ts` | `providePlaceOf(useMarkLink())` in the view that shows the pages, `usePlace()` in what stands beside them: `point(block)`, `show(block)` |
 | `parts/PageThumb.vue` | the first page in small, for rows and previews |
 | `parts/PageButton.vue`, `parts/DocumentCell.vue` | the first page beside the facts, a press reads it; a document in a row of a table: page, name, whom from |
 | `parts/HandOverDialog.vue` | a step of a route goes to somebody else |

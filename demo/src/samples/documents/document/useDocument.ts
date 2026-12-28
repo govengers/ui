@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { useLive, type LiveRead } from '@/api/vue'
 import type { PageMark } from '../../../../../ui/blocks/PageViewer/pages'
 import type { Id, Note } from '../model/types'
+import { marksOf } from '../parts/found'
 import { live, type Changes, type DocumentData, type ShownVersion } from '../world'
 import { useDocumentAddress, type DocumentAddress, type DocumentTab } from './address'
 
@@ -45,15 +46,11 @@ export function useDocument(id: () => Id): OpenDocument {
   const marks = computed((): PageMark[] => {
     const [open, shown] = [data.value, version.value]
     if (open === undefined || shown === undefined) return []
-    const blocks = new Map<string, PageMark>()
-    // Where a value was read lights up when somebody points at it; a faint one lies marked until it was checked.
-    for (const { key, anchor, unsure } of open.document.fields) if (anchor !== null) blocks.set(anchor, { id: anchor, label: t(`documents.words.field.${key}`), quiet: unsure === undefined })
     const asks = tab.value === 'approval' && open.task !== null
-    for (const { block, heading, kind } of shown.changes?.list ?? []) if (kind !== 'removed') blocks.set(block, { id: block, label: heading, quiet: !asks && tab.value !== 'versions' })
-    for (const { block, text } of open.task?.checks.flatMap(({ lines = [] }) => lines) ?? []) blocks.set(block, { id: block, label: text, quiet: !asks })
+    const found = marksOf({ fields: open.document.fields, changes: shown.changes, checks: open.task?.checks }, t, { changes: !asks && tab.value !== 'versions', checks: !asks })
     const pins = open.notes.filter((note) => note.version === shown.number).map((note): PageMark => ({ id: note.id, label: note.text, page: note.page, at: { x: note.x, y: note.y }, sign: String(note.number), done: note.resolvedAt !== null }))
     const { value: writing } = draft
-    return [...blocks.values(), ...pins, ...(writing?.version === shown.number ? [{ id: draftPin, label: t('documents.document.note.new'), page: writing.page, at: { x: writing.x, y: writing.y }, sign: String(writing.number) }] : [])]
+    return [...found, ...pins, ...(writing?.version === shown.number ? [{ id: draftPin, label: t('documents.document.note.new'), page: writing.page, at: { x: writing.x, y: writing.y }, sign: String(writing.number) }] : [])]
   })
   return { address, read, data, version, since, draft, marks, show: (number) => write({ version: number === current.value ? undefined : number, note: undefined }) }
 }

@@ -14,9 +14,13 @@ import type { Note, Version } from '../model/types'
 type NotePlace = Pick<Note, 'page' | 'x' | 'y' | 'block'>
 const props = defineProps<{
   title: string
-  version?: Pick<Version, 'id' | 'paper' | 'file' | 'size'> | undefined
+  version?: (Pick<Version, 'id' | 'paper' | 'size'> & { file?: Version['file'] | null }) | undefined
   marks?: readonly PageMark[] | undefined
   link?: MarkLink | undefined
+  /** Nothing on it could be read, as on a dim photo: there is no text of it either. */
+  unread?: boolean | undefined
+  /** Little room beside `start`: nobody looks for words there. */
+  slim?: boolean | undefined
   /** The page around it is about this document: its keys work everywhere. */
   main?: boolean | undefined
   loading?: boolean | undefined
@@ -24,7 +28,7 @@ const props = defineProps<{
 const placing = defineModel<boolean>('placing', { default: false })
 const query = defineModel<string>('query', { default: '' })
 const emit = defineEmits<{ mark: [id: string]; place: [at: NotePlace] }>()
-const slots = defineSlots<{ lead?: () => unknown; tools?: () => unknown }>()
+const slots = defineSlots<{ start?: () => unknown; lead?: () => unknown; tools?: () => unknown }>()
 const { t } = useI18n()
 
 const file = computed(() => props.version?.file)
@@ -57,16 +61,17 @@ function place({ page, x, y }: { page: number; x: number; y: number }): void {
 
 <template>
   <div v-if="pdf" class="reader">
-    <div v-if="slots.lead" class="lead"><slot name="lead" /></div>
+    <div v-if="slots.start || slots.lead" class="lead"><slot name="start" /><slot name="lead" /></div>
     <iframe :src="pdf" :title="t('documents.parts.pages', { title })" />
   </div>
   <PageViewer
     v-else ref="viewer" v-model:placing="placing" v-model:query="query" :title="t('documents.parts.pages', { title })" :doc="version?.id" :pages="loading ? 1 : pages" :marks="marks" :link="link" :main="main" :loading="loading"
-    :searchable="sheets.length > 0" :file="file && { name: file.name, type: file.type, size: version!.size, href: file.url }" @mark="(id) => emit('mark', id)" @place="place"
+    :searchable="sheets.length > 0 && !unread && !slim" :file="file ? { name: file.name, type: file.type, size: version!.size, href: file.url } : undefined" @mark="(id) => emit('mark', id)" @place="place"
   >
+    <template v-if="slots.start" #start><slot name="start" /></template>
     <template v-if="slots.lead" #lead><slot name="lead" /></template>
     <template v-if="sheets.length > 0" #page="{ number }"><Sheet v-if="sheets[number - 1]" :sheet="sheets[number - 1]!" /></template>
-    <template v-if="sheets.length > 0" #text>
+    <template v-if="sheets.length > 0 && !unread" #text>
       <component :is="block.heading ? 'h3' : 'p'" v-for="(block, index) in text" :key="index" lang="en" :data-mark="block.id">{{ block.text }}</component>
     </template>
     <template v-if="slots.tools" #tools><slot name="tools" /></template>

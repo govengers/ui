@@ -6,6 +6,7 @@ import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch, watchE
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute } from 'vue-router'
 import Banner from '../../../../../ui/Banner/Banner.vue'
+import { useMarkLink } from '../../../../../ui/blocks/PageViewer/pages'
 import Button from '../../../../../ui/Button/Button.vue'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
@@ -15,9 +16,10 @@ import Tabs from '../../../../../ui/Tabs/Tabs.vue'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import { errorText } from '../../../../../ui/submit'
 import { documentAt } from '../document/address'
-import PagePane from '../parts/PagePane.vue'
+import DocumentPages from '../parts/DocumentPages.vue'
+import { marksOf } from '../parts/found'
 import { useRoom } from '../parts/panes'
-import { providePlace } from '../parts/place'
+import { providePlaceOf } from '../parts/place'
 import { useFileDrop, useUpload } from '../parts/useUpload'
 import { covered } from '../shell/covered'
 import { addressOf, halves } from './address'
@@ -52,15 +54,10 @@ const decisions = useDecisions({ decided, undone })
 const left = computed(() => t('documents.desk.left', { n: all.value.length }, all.value.length))
 
 // ---- what the application has found lies marked on the page from the first moment ----
-const place = providePlace()
-watch(current, (item, before) => {
-  if (item?.document.id !== before?.document.id) place.point(null)
-  place.marked.value = [
-    ...item?.checks.flatMap(({ ok, lines }) => (ok ? [] : (lines ?? []).map(({ block }) => block))) ?? [],
-    ...item?.changes?.list.filter(({ kind }) => kind !== 'removed').map(({ block }) => block) ?? [],
-    ...item?.document.fields.flatMap(({ unsure, anchor }) => (unsure && anchor ? [anchor] : [])) ?? [],
-  ]
-}, { immediate: true })
+const link = useMarkLink()
+providePlaceOf(link)
+watch(() => current.value?.document.id, () => { link.lit.value = undefined })
+const marks = computed(() => (current.value ? marksOf({ fields: current.value.document.fields, changes: current.value.changes, checks: current.value.checks }, t) : []))
 
 const upload = useUpload((ids) => open(ids[0]))
 const over = useFileDrop((files) => void upload.add(files))
@@ -80,8 +77,9 @@ onBeforeUnmount(() => {
   clearTimeout(timer)
 })
 
-const pages = useTemplateRef<{ inPages: boolean }>('pages')
-const several = computed(() => items.value.length > 1 && !pages.value?.inPages)
+/** The arrow keys belong to the pages while they have the focus. */
+const inPages = ref(false)
+const several = computed(() => items.value.length > 1 && !inPages.value)
 useShortcuts(() => t('documents.desk.keys.group'), () => [
   { keys: ['j', 'arrowdown'], label: t('documents.desk.keys.next'), run: () => step(1), when: several.value, repeat: true },
   { keys: ['k', 'arrowup'], label: t('documents.desk.keys.previous'), run: () => step(-1), when: several.value, repeat: true },
@@ -102,14 +100,17 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [
       <DeskSkeleton v-if="read.loading.value" :room="room" />
       <template v-else-if="current">
         <DeskQueue v-if="room === 'wide'" class="pile" :items="items" :current="current.document.id" />
-        <PagePane ref="pages" class="middle" :document="current.document" :slim="narrow">
-          <template #lead>
+        <DocumentPages
+          class="middle" :title="current.document.title" :version="{ ...current.document, id: `${current.document.id}/${current.document.version}` }" :marks="marks" :link="link" :unread="current.document.type === null" :slim="narrow" main
+          @focusin="inPages = ($event.target as HTMLElement).matches('[role=region]')" @focusout="inPages = false"
+        >
+          <template #start>
             <div class="lead">
               <PileStep v-if="room !== 'wide'" :items="items" :current="current" :position="position" @step="step" />
               <h2 v-if="!narrow" ref="heading" tabindex="-1"><RouterLink :to="documentAt(current.document.id)">{{ current.document.title }}</RouterLink><span class="ui-visually-hidden">, {{ left }}</span></h2>
             </div>
           </template>
-        </PagePane>
+        </DocumentPages>
         <DecisionPane :key="current.document.id" class="decision" :item="current" :decisions="decisions" :customers="read.data.value?.customers ?? []" :gone="gone" :narrow="narrow" :settled="settled" @next="open(undefined)" />
       </template>
       <DeskQueue v-else-if="items.length > 0" class="pile" alone :items="items" />

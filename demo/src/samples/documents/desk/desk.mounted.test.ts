@@ -1,10 +1,14 @@
 // The desk as a person works it: nine wait, a decision takes one away and opens the next, Undo brings
 // it back to where it was, and what stands beside the page points at the page.
-import { describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { settle } from '../../../../../scripts/test/mount'
-import { button, key, openView, press, submit, text, write, type Open } from '../acting'
+import { button, key, marked, openView, press, sized, submit, text, write, type Open } from '../acting'
 
 const open = (path = '/desk', options: Parameters<typeof openView>[1] = {}): Promise<Open> => openView(path, options)
+let unsized: () => void
+beforeAll(() => { unsized = sized() })
+afterAll(() => unsized())
+
 const rows = (root: ParentNode): string[] => [...root.querySelectorAll('.queue li:not([inert]) .title')].map(text)
 const current = (root: ParentNode): string => text(root.querySelector('.queue li:not([inert]) [aria-current] .title'))
 /** The next document is meant only after a moment: a second press was for the one before. */
@@ -17,7 +21,7 @@ test('nine wait, the most urgent one lies open with what was found out about it'
   expect(text(root.querySelector('.ui-app-shell__nav a'))).toBe('Desk9')
   expect(text(root.querySelector('.ui-checklist'))).toContain('€288.00 more than the offer, net')
   expect(text(root.querySelector('.ui-checklist'))).toContain('Labour: 22 h billed, 19 h offered.')
-  expect([...root.querySelectorAll('.pile .sheet [data-marked]')].map((block) => block.getAttribute('data-block'))).toEqual(['line-4'])
+  expect(marked(root)).toEqual(['line-4'])
   expect(text(root.querySelector('.decision [aria-current="step"]'))).toContain('Ines Kollmar')
 })
 
@@ -79,7 +83,7 @@ describe('the post', () => {
     expect(text(root.querySelector('.unsure'))).toContain('Read as 2029, the scan is faint. Please check.')
     root.querySelector('[name="object"]')!.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
     await settle(2)
-    expect(root.querySelector('.pile .sheet [data-marked="now"]')?.getAttribute('data-block')).toBe('object')
+    expect(marked(root, '[data-lit]')).toEqual(['object'])
     await submit('#desk-file')
     expect(engine.context.shown('documents', 'DOC-1192')).toMatchObject({ state: 'filed', path: 'Sites / Nordhafen' })
     expect(text(document.querySelector('.ui-toast'))).toContain('Filed in Sites / Nordhafen')

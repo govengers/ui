@@ -38,5 +38,14 @@ export function wide(width = 1100): () => void {
   Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => width })
   return () => { Object.defineProperty(Element.prototype, 'clientWidth', own) }
 }
+/** And every element and every run of words is as large as a page: only what has a size can carry a mark. Gives it back. */
+export function sized(): () => void {
+  const page = { left: 0, top: 0, right: 800, bottom: 1000, width: 800, height: 1000, x: 0, y: 0, toJSON: () => null }
+  const [element, range] = [Element.prototype.getBoundingClientRect, Range.prototype.getBoundingClientRect]
+  Element.prototype.getBoundingClientRect = Range.prototype.getBoundingClientRect = () => page
+  return () => { Element.prototype.getBoundingClientRect = element; Range.prototype.getBoundingClientRect = range }
+}
+/** The marks that stand out on the pages, by the id of their block. */
+export const marked = (root: ParentNode, how = ':not([data-quiet])'): (string | undefined)[] => [...root.querySelectorAll<HTMLElement>(`[data-mark-box]${how}`)].map(({ dataset }) => dataset['markBox'])
 /** The words of the toast on top. */
 export const said = (): string => text(document.querySelector('.ui-toast'))
