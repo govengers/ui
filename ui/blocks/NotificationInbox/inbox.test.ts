@@ -190,6 +190,29 @@ describe('useMarks', () => {
     scope.stop()
   })
 
+  test('pressed twice while it is on its way, all of them are asked for once', async () => {
+    const { marks, log, answer, scope } = world({ total: 40 })
+    void marks.markAll()
+    void marks.markAll()
+    expect([log, marks.marking.value]).toEqual([['ada all'], true])
+    await answer()
+    expect(marks.marking.value).toBe(false)
+    scope.stop()
+  })
+
+  test('each mark answers for itself, whatever became of another one', async () => {
+    const answers: ((error?: Error) => void)[] = []
+    const scope = effectScope()
+    const marks = scope.run(() => useMarks(ref('ada'), () => rows, () => 2, () => 3, {
+      read: () => new Promise<void>((done, fail) => answers.push((error) => (error ? fail(error) : done()))), all: () => Promise.resolve(),
+    }))!
+    const both = [marks.mark(rows[0]!, true), marks.mark(rows[2]!, true)]
+    answers[1]!(new Error('refused'))
+    answers[0]!()
+    expect((await Promise.all(both)).map((why) => (why as Error | undefined)?.message)).toEqual([undefined, 'refused'])
+    scope.stop()
+  })
+
   test('two marks on their way: the one that is refused gives back only itself, whichever is answered first', async () => {
     const answers: ((error?: Error) => void)[] = []
     const scope = effectScope()
@@ -295,6 +318,16 @@ describe('useHeld', () => {
     items.value = [row('newer'), row('new')]
     await tick()
     expect(ids(shown.value)).toEqual(['newer', 'new'])
+    scope.stop()
+  })
+  test('a new one that newer ones push off the page still waits', async () => {
+    const { items, shown, held, scope } = setup([row('a'), row('b')])
+    for (const page of [['x', 'a'], ['y', 'x'], ['z', 'y']]) {
+      items.value = page.map((id) => row(id))
+      await tick()
+      expect(ids(shown.value)).toEqual(['a', 'b'])
+    }
+    expect(ids(held.value)).toEqual(['z', 'y'])
     scope.stop()
   })
   test('a whole page of new ones waits as well: the rows somebody reads stay', async () => {

@@ -87,12 +87,12 @@ calls.markAllNotificationsRead   // POST /notifications/read
 <NotificationInbox :target="live.notifications" :count="live.notificationCount"
   :needs-you="(item) => item.open" :signs="signsOf"
   :mark-read="calls.markNotificationRead" :mark-unread="calls.markNotificationUnread"
-  :mark-all-read="calls.markAllNotificationsRead" />
+  :mark-all-read="calls.markAllNotificationsRead" :to="{ name: 'notifications' }" />
 ```
 
 A mark shows at once and is given back when the server refuses it. The sentence about that, and about rows that could not
 be read again, stands below the rows, so that none of them moves; refused after a press on a row has led away and closed the panel, it is a
-[Toast](../../Toast/Toast.md), for which the page has its one `<Toast />`. Below the rows stands also "All notifications", in sight however long the
+[Toast](../../Toast/Toast.md), for which the page has its one `<Toast />`. With `to`, "All notifications" stands below the rows as well, in sight however long the
 list is. The number follows the press and is the
 server's again as soon as its count has caught up, so it never goes up for a moment in between. A refusal, or another
 person signing in, forgets what was marked here. When Undo of all of them goes through for a part only, that part is unread again and
@@ -107,12 +107,14 @@ changes without a pulse.
 
 The bell is a button named "Notifications, 2 wait for you, 3 unread". The marks carry `data-action` = `markRead.name` or
 `markUnread.name`, "Mark all as read" `markAllRead.name`, and Undo in its place `markUnread.name`. An arrival is read out politely with its title, more than three at once as a number.
+A row that is settled by somebody else while it has the focus keeps it where it goes.
 
 ## Gotchas
 
 - `needsYou` is a fact of the record, not of the reading: reading a request does not settle it. Let the server set it back
   when the answer is given, by whomever.
-- Send `needsYou` in the count, too: with it older pages are loaded until every one that waits is in the panel.
+- Send `needsYou` in the count, too: with it older pages are loaded until every one that waits is in the panel. When the count could
+  not be read, or there is none, and there are older pages, the bell says "2+".
 - There is no deciding in the panel. The row leads to where the facts are.
 - "Undo" is offered only while every row that was marked is loaded, and without a `count` only where all rows are; otherwise a part would stay read.
 - A row without `route` is no link: for news that leads nowhere, like a finished import. It says its whole `body`, and so does one that waits; the others two lines of it. Better give it a place to go.

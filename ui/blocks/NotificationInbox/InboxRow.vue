@@ -36,11 +36,13 @@ const id = useId()
 const at = useNow()
 const when = computed(() => whenOf(props.entry, props.waits, { locale: locale.value, t, at: at.value }))
 const sign = computed(() => props.entry.signs?.icon ?? (props.entry.signs?.failed ? 'circle-exclamation-point' : 'bell'))
-const target = computed(() => (props.entry.item.route ? { is: RouterLink, to: props.entry.item.route } : { is: 'div' }))
+const onClick = (event: MouseEvent): void => emit('follow', event)
 /** A middle click opens it in another tab: seen all the same. */
 function onAuxclick(event: MouseEvent): void {
-  if (event.button === 1 && props.entry.item.route) emit('follow', event)
+  if (event.button === 1) emit('follow', event)
 }
+/** One that leads nowhere hears no press either: a screen reader would call it clickable. */
+const target = computed(() => (props.entry.item.route ? { is: RouterLink, to: props.entry.item.route, onClick, onAuxclick } : { is: 'div' }))
 </script>
 
 <template>
@@ -48,7 +50,7 @@ function onAuxclick(event: MouseEvent): void {
     <Avatar v-if="entry.signs?.by" :name="entry.signs.by.name" :src="entry.signs.by.src" :kind="entry.signs.by.kind" size="sm" aria-hidden="true" />
     <Icon v-else :name="sign" />
   </span>
-  <component v-bind="target" :is="target.is" class="ui-inbox-row__main" :autofocus="first && entry.item.route ? true : undefined" @click="entry.item.route && emit('follow', $event)" @auxclick="onAuxclick">
+  <component v-bind="target" :is="target.is" class="ui-inbox-row__main" :autofocus="first && entry.item.route ? true : undefined">
     <span class="ui-inbox-row__line">
       <span :id="id" class="ui-inbox-row__title">{{ entry.item.title }}</span>
       <span v-if="entry.unread" class="ui-visually-hidden">, {{ t('ui.unread') }}, </span>
@@ -79,8 +81,12 @@ a.ui-inbox-row__main:focus-visible::after { outline: 2px solid var(--ui-focus); 
 .ui-inbox-row__when { flex: none; color: var(--ui-muted); font-size: var(--ui-text-xs); }
 .ui-inbox-row__when[data-late] { color: var(--ui-danger); }
 .ui-inbox-row__body { color: var(--ui-muted); overflow-wrap: anywhere; }
-/* On a phone held upright no two of them have the same room beside the title: there all of them stand under it. */
-@container ui-inbox (max-width: 23rem) { .ui-inbox-row__title { flex-basis: 100%; } }
+/* On a phone held upright no two of them have the same room beside the title: there all of them stand at the end, not between what somebody wants and why. */
+@container ui-inbox (max-width: 23rem) {
+  .ui-inbox-row__line { display: contents; }
+  .ui-inbox-row__title { flex: none; }
+  .ui-inbox-row__when { order: 1; margin-block-start: var(--ui-space-1); }
+}
 /* The rest is said where it leads; one that leads nowhere says all of it here, and one that waits, for its last words are the question. */
 a > .ui-inbox-row__body:not([data-whole]) { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 

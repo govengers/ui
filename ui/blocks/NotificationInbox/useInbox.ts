@@ -17,8 +17,11 @@ export interface Marks<Item> {
   isUnread: (item: Item) => boolean
   /** How many are unread. `exact` is false when only the loaded rows are known and there are more. */
   unread: ComputedRef<{ n: number; exact: boolean }>
-  mark: (item: Item, read: boolean) => Promise<void>
+  /** Answers why it did not go through, if so: `failure` may be that of another one by then. */
+  mark: (item: Item, read: boolean) => Promise<unknown>
   markAll: () => Promise<void>
+  /** All of them are on their way. */
+  marking: Readonly<Ref<boolean>>
   /** Takes the last `markAll` back; undefined when that is not possible or no longer wanted. */
   undoAll: ComputedRef<(() => Promise<void>) | undefined>
   forget: () => void
@@ -36,6 +39,7 @@ export function useMarks<Connection, Item extends NotificationLike>(connection: 
   /** The number the person expects after their own marks, until the server's count has caught up. */
   const expected = ref<number>()
   let running = 0
+  const marking = ref(false)
   let timer: ReturnType<typeof setTimeout> | undefined
   /** A new one with every mark, and when the panel closes: an offer to take back that comes later is not wanted any more. */
   let turn = {}
@@ -75,6 +79,7 @@ export function useMarks<Connection, Item extends NotificationLike>(connection: 
     covered.value = new Set()
     nextTurn()
     failure.value = undefined
+    marking.value = false
   }, { flush: 'sync' })
   onScopeDispose(() => clearTimeout(timer))
 
@@ -99,16 +104,30 @@ export function useMarks<Connection, Item extends NotificationLike>(connection: 
     }
   }
 
-  async function mark(item: Item, read: boolean): Promise<void> {
-    if (isUnread(item) !== read || (!read && !calls.unread)) return
+  async function mark(item: Item, read: boolean): Promise<unknown> {
+    if (isUnread(item) !== read || (!read && !calls.unread)) return undefined
     nextTurn()
     const was = covered.value.has(item.id)
     // Read in both ways until the row says so itself: one that is no longer in the list never will.
     cover([item.id], read)
-    await run(read ? -1 : 1, (current) => (read ? calls.read : calls.unread!)(current, item), () => cover([item.id], was))
+    const mine = connection.value
+    let why: unknown
+    await run(read ? -1 : 1, (current) => (read ? calls.read : calls.unread!)(current, item).catch((error: unknown) => {
+      why = error
+      throw error
+    }), () => cover([item.id], was))
+    return connection.value === mine ? why : undefined
   }
 
   async function markAll(): Promise<void> {
+    // Where nobody knows how many there are, the Button stays: once is enough.
+    if (marking.value) return
+    marking.value = true
+    const mine = connection.value
+    await markThem()
+    if (connection.value === mine) marking.value = false
+  }
+  async function markThem(): Promise<void> {
     const loaded = items()
     const rows = [...loaded, ...beside().filter(({ id }) => !loaded.some((row) => row.id === id))].filter(isUnread)
     const ids = rows.map(({ id }) => id)
@@ -128,7 +147,8 @@ export function useMarks<Connection, Item extends NotificationLike>(connection: 
       cover(rows.map(({ id }) => id), false)
       let lost: readonly Item[] = []
       await run(rows.length, async (current) => {
-        const answers = await Promise.allSettled(rows.map((row) => calls.unread!(current, row)))
+        // As each of them stands now: what was settled since stays so.
+        const answers = await Promise.allSettled(rows.map((row) => calls.unread!(current, items().find(({ id }) => id === row.id) ?? row)))
         lost = rows.filter((_, at) => answers[at]!.status === 'rejected')
         const refused = answers.find((answer) => answer.status === 'rejected')
         if (refused) throw refused.reason
@@ -141,7 +161,7 @@ export function useMarks<Connection, Item extends NotificationLike>(connection: 
     }
   })
 
-  return { isUnread, unread, mark, markAll, undoAll, failure, forget: () => { nextTurn(); failure.value = undefined } }
+  return { isUnread, unread, mark, markAll, marking, undoAll, failure, forget: () => { nextTurn(); failure.value = undefined } }
 }
 
 /**
@@ -167,8 +187,9 @@ export function useHeld<Item extends NotificationLike>(items: () => readonly Ite
     known = new Set(rows.map(({ id }) => id))
     if (before.length === 0 || rows.length === 0 || !reading()) letIn()
     else {
+      // Only what was seen stays: a new one that is pushed off by newer ones still waits.
+      const off = fresh.length > 0 ? before.slice(-fresh.length).filter(({ id }) => !waiting.value.has(id)) : []
       waiting.value = new Set([...waiting.value, ...fresh.map(({ id }) => id)])
-      const off = fresh.length > 0 ? before.slice(-fresh.length) : []
       pushed.value = [...off, ...pushed.value].filter(({ id }) => !known.has(id))
     }
     before = rows

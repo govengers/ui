@@ -21,7 +21,7 @@ async function press(element: Element | null | undefined): Promise<void> {
 }
 const bell = ({ root }: Mounted): HTMLElement => root.querySelector('button')!
 const panel = ({ root }: Mounted): HTMLElement => root.querySelector('[popover]')!
-const titles = (view: Mounted): string[] => [...panel(view).querySelectorAll('[data-row] .ui-inbox-row__title')].map((title) => title.textContent ?? '')
+const titles = (view: Mounted): string[] => [...panel(view).querySelectorAll('[data-row]:not([inert]) .ui-inbox-row__title')].map((title) => title.textContent ?? '')
 const action = (view: Mounted, name: string): HTMLElement[] => [...panel(view).querySelectorAll<HTMLElement>(`[data-action="${name}"]`)]
 const notice = (id: string): Notification => ({ id, title: `Order ${id} was paid`, body: null, route: '/orders/1', kind: 'payment', by: null, open: false, due: null, createdAt: new Date().toISOString(), readAt: null })
 async function open(props: () => Record<string, unknown> = wide): Promise<Mounted> {
@@ -142,6 +142,35 @@ describe('NotificationInbox', () => {
     await press(bell(view))
     await settle(20)
     expect(panel(view).querySelectorAll('[data-waits] [data-row]')).toHaveLength(2)
+  })
+
+  test('only news: no older page is loaded for what waits, for nobody has said what that is', async () => {
+    const view = mount(NotificationInbox, () => ({ ...wide(), needsYou: undefined, limit: 2 }))
+    view.engine.store.insert('notifications', notice('n1'))
+    await settle(6)
+    await press(bell(view))
+    await settle(6)
+    expect(titles(view)).toHaveLength(2)
+  })
+
+  test('settled by somebody else, the request goes to its day and keeps the focus; gone altogether, the next one has it', async () => {
+    const view = await open()
+    const first = titles(view)[0]!
+    expect(document.activeElement?.textContent).toContain(first)
+    const { id } = view.engine.store.tables.notifications.find(({ title }) => title === first)!
+    view.engine.store.update('notifications', id, { open: false })
+    await settle(4)
+    expect(titles(view)[0]).not.toBe(first)
+    expect([document.activeElement?.localName, document.activeElement?.textContent?.includes(first)]).toEqual(['a', true])
+    view.engine.store.remove('notifications', id)
+    await settle(4)
+    expect(document.activeElement?.closest('[data-row]')).not.toBeNull()
+  })
+
+  test('the heading of what waits says the number of the bell', async () => {
+    const view = await open()
+    expect(panel(view).querySelector('h3')!.textContent).toBe('Waiting for you 2')
+    expect(view.root.querySelector('.ui-inbox__count')!.textContent).toBe('2')
   })
 
   test('older ones on request, and the first of them has the focus', async () => {

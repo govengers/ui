@@ -86,16 +86,18 @@ function grow(): void {
   list.limit.value = (list.limit.value ?? 0) + props.limit
 }
 /** Those that wait are never left out: it grows until all of them are here. */
-const missing = computed(() => reading.value && !list.stale.value && more.value && (counted?.data.value?.needsYou ?? 0) > waiting.value)
+const missing = computed(() => props.needsYou !== undefined && reading.value && !list.stale.value && more.value && (counted?.data.value?.needsYou ?? 0) > waiting.value)
 watch(missing, (is) => { if (is) grow() })
 
 const needs = computed(() => (props.needsYou ? Math.max(waiting.value, counted?.data.value?.needsYou ?? 0) : 0))
+/** The server could not be asked for the number, or is not: there may be more among the older ones. */
+const needed = computed(() => short(needs.value, !more.value || (counted !== undefined && counted.error.value === undefined)))
 const unread = marks.unread
 /** The application says what waits for a person: then that is the number, and a dot says that there is news. */
-const figure = computed(() => (props.needsYou ? (needs.value > 0 ? short(needs.value) : undefined) : unread.value.n > 0 ? short(unread.value.n, unread.value.exact) : undefined))
+const figure = computed(() => (props.needsYou ? (needs.value > 0 ? needed.value : undefined) : unread.value.n > 0 ? short(unread.value.n, unread.value.exact) : undefined))
 const name = computed(() => [
   t('ui.notifications'),
-  ...(needs.value > 0 ? [t('ui.inboxNeedCount', { n: needs.value }, needs.value)] : []),
+  ...(needs.value > 0 ? [t('ui.inboxNeedCount', { n: needed.value }, needs.value)] : []),
   ...(unread.value.n > 0 ? [t('ui.inboxUnread', { n: short(unread.value.n, unread.value.exact) })] : []),
 ].join(', '))
 
@@ -114,11 +116,11 @@ async function follow(item: Item, event: MouseEvent): Promise<void> {
   const marked = marks.mark(item, true)
   // Opened in another tab: the person is still here, and goes on to the next one.
   if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey) hide()
-  await marked
+  const why = await marked
   // Refused after the panel was closed: the bell counts it again, and nothing there would say why.
-  if (marks.failure.value === undefined || reading.value) return
-  toast({ variant: 'danger', message: t('ui.inboxStillUnread', { title: item.title }), detail: errorText(marks.failure.value, t) })
-  marks.forget()
+  if (why === undefined || reading.value) return
+  toast({ variant: 'danger', message: t('ui.inboxStillUnread', { title: item.title }), detail: errorText(why, t) })
+  if (marks.failure.value === why) marks.forget()
 }
 
 /** The Button that let them in is gone: the newest of them takes the focus. */
@@ -176,7 +178,7 @@ const listed = computed(() => ({
           <h2 class="ui-inbox__title">{{ t('ui.notifications') }}</h2>
           <Button v-if="held.length > 0" size="sm" @click="showNew">{{ t('ui.inboxNew', { n: held.length }, held.length) }}</Button>
           <span v-if="sections.length > 0" class="ui-inbox__all" v-bind="steady">
-            <Button :variant="allVariant" size="sm" :disabled="nothing" :data-action="allAction" @click="all">{{ t(marks.undoAll.value ? 'ui.undo' : 'ui.markAllRead') }}</Button>
+            <Button :variant="allVariant" size="sm" :disabled="nothing" :loading="marks.marking.value" :data-action="allAction" @click="all">{{ t(marks.undoAll.value ? 'ui.undo' : 'ui.markAllRead') }}</Button>
           </span>
         </header>
         <InboxList ref="rows" v-bind="listed" />
@@ -199,7 +201,7 @@ const listed = computed(() => ({
       <template v-if="to || sections.length > 0" #actions>
         <Banner v-if="trouble" variant="danger" class="ui-inbox__trouble">{{ trouble }}<template v-if="old !== undefined" #action><Button size="sm" :loading="trying" @click="list.retry()">{{ t('ui.retry') }}</Button></template></Banner>
         <Button v-if="to" variant="ghost" class="ui-inbox__way" :to="to" @click="hide">{{ t('ui.allNotifications') }}</Button>
-        <span v-if="sections.length > 0" v-bind="steady"><Button :variant="allVariant" :disabled="nothing" :data-action="allAction" @click="all">{{ t(marks.undoAll.value ? 'ui.undo' : 'ui.markAllRead') }}</Button></span>
+        <span v-if="sections.length > 0" v-bind="steady"><Button :variant="allVariant" :disabled="nothing" :loading="marks.marking.value" :data-action="allAction" @click="all">{{ t(marks.undoAll.value ? 'ui.undo' : 'ui.markAllRead') }}</Button></span>
       </template>
     </Sheet>
     <p v-if="!sheet" class="ui-visually-hidden" role="status">{{ news }}</p>

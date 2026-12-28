@@ -21,14 +21,18 @@ const needsYou = ({ open }: Notification): boolean => open
 // Here a row leads to a place on this page.
 for (const { id, route } of engine.store.tables.notifications) if (route?.startsWith('/')) engine.store.update('notifications', id, { route: `#${route.slice(1)}` })
 
-const arriving: Pick<Notification, 'title' | 'body' | 'kind' | 'by' | 'open'>[] = [
-  { title: 'Order SO-10671 was paid', body: null, kind: 'payment', by: null, open: false },
-  { title: 'Yusuf Demirci asks for a second delivery day', body: '“Klinikum Auental runs out of oat drink on Thursdays.”', kind: 'request', by: 'Yusuf Demirci', open: true },
-  { title: 'The customer export is ready', body: null, kind: 'export', by: null, open: false },
+/** No two of them say the same. */
+const arriving: ((order: string, customer: string) => Pick<Notification, 'title' | 'body' | 'kind' | 'by' | 'open'>)[] = [
+  (order) => ({ title: `Order ${order} was paid`, body: null, kind: 'payment', by: null, open: false }),
+  (_, customer) => ({ title: 'Yusuf Demirci asks for a second delivery day', body: `“${customer} runs out of oat drink on Thursdays.”`, kind: 'request', by: 'Yusuf Demirci', open: true }),
+  (order) => ({ title: `Order ${order} has left the roastery`, body: null, kind: 'export', by: null, open: false }),
 ]
 let next = 0
 function arrive(): void {
-  engine.store.insert('notifications', { id: uuidv7(), route: '#orders', due: null, createdAt: new Date().toISOString(), readAt: null, ...arriving[next++ % arriving.length]! })
+  const { orders, customers } = engine.store.tables
+  const words = arriving[next % arriving.length]!(orders[orders.length - 1 - (next % orders.length)]!.number, customers[(next * 7) % customers.length]!.name)
+  next += 1
+  engine.store.insert('notifications', { id: uuidv7(), route: '#orders', due: null, createdAt: new Date().toISOString(), readAt: null, ...words })
 }
 
 // The page the first request leads to. The answer is given here, and settles it: the bell counts one less.

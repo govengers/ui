@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="Item extends NotificationLike">
 // The rows of the inbox: what waits for the person on top, the others by day, and what stands there
 // while they load, when they cannot be read and when there are none.
-import { computed, nextTick, useId, useTemplateRef } from 'vue'
+import { computed, nextTick, onBeforeUpdate, onUpdated, useId, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../Button/Button.vue'
 import EmptyState from '../../EmptyState/EmptyState.vue'
@@ -53,6 +53,21 @@ function onKeydown(event: KeyboardEvent): void {
   if (next) ((onMarks ? undefined : link(next)) ?? controlsIn(next).at(-1))?.focus()
 }
 
+// Settled by somebody else, a row goes from those that wait to its day, and what had the focus is made anew there. One that
+// is gone altogether leaves it to the row in its place.
+let stood: { id: string; at: number; link: boolean } | undefined
+onBeforeUpdate(() => {
+  const row = root.value?.contains(document.activeElement) ? document.activeElement!.closest<HTMLElement>('[data-row]') : null
+  stood = row ? { id: row.dataset['row']!, at: rowsIn().indexOf(row), link: document.activeElement!.matches('a') } : undefined
+})
+onUpdated(() => {
+  const focused = document.activeElement
+  if (!stood || (focused && focused !== document.body && !focused.closest('[inert]'))) return
+  const rows = rowsIn()
+  const controls = controlsIn(rows.find((row) => row.dataset['row'] === stood!.id) ?? rows[Math.min(stood.at, rows.length - 1)] ?? root.value!)
+  ;(controls.find((control) => control.matches('a') === stood!.link) ?? controls[0])?.focus({ preventScroll: true })
+})
+
 /** For the one that brought new rows: the first of them takes the focus. */
 async function focusRow(at: number): Promise<void> {
   await nextTick()
@@ -67,9 +82,9 @@ defineExpose({ focusRow })
   <div ref="root" class="ui-inbox-list" @keydown="onKeydown">
     <template v-if="sections.length > 0">
       <section v-for="section in sections" :key="section.key" :data-waits="section.waits || undefined">
-        <h3 :id="`${id}-${section.key}`" class="ui-inbox-list__heading">{{ section.label }}</h3>
+        <h3 :id="`${id}-${section.key}`" class="ui-inbox-list__heading">{{ section.label }}<span v-if="section.waits" class="ui-inbox-list__count">{{ ' ' }}{{ section.entries.length }}</span></h3>
         <TransitionGroup tag="ul" name="ui-list" class="ui-inbox-list__rows" :aria-labelledby="`${id}-${section.key}`" @before-leave="(row) => row.setAttribute('inert', '')">
-          <li v-for="entry in section.entries" :key="entry.item.id" class="ui-inbox-list__row" data-row :data-state="entry.unread ? 'unread' : 'read'" :data-link="entry.item.route ? '' : undefined" :data-signed="signed || undefined">
+          <li v-for="entry in section.entries" :key="entry.item.id" class="ui-inbox-list__row" :data-row="entry.item.id" :data-state="entry.unread ? 'unread' : 'read'" :data-link="entry.item.route ? '' : undefined" :data-signed="signed || undefined">
             <InboxRow :entry="entry" :waits="section.waits" :signed="signed" :first="entry.item.id === begin" :actions="actions" @follow="emit('follow', entry.item, $event)" @mark="emit('mark', entry.item, $event)" />
           </li>
         </TransitionGroup>
@@ -86,6 +101,8 @@ defineExpose({ focusRow })
 .ui-inbox-list { display: flex; flex-direction: column; gap: var(--ui-space-4); container: ui-inbox / inline-size; }
 .ui-inbox-list__heading { padding-inline: var(--ui-space-2); margin-block-end: var(--ui-space-1); color: var(--ui-muted); font-family: inherit; font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); letter-spacing: normal; }
 [data-waits] > .ui-inbox-list__heading { color: var(--ui-ink); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); }
+/* The number on the bell: it says what is counted there. */
+.ui-inbox-list__count { color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
 .ui-inbox-list__rows { position: relative; display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .ui-inbox-list__row {
   position: relative;
