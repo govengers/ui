@@ -84,6 +84,8 @@ normal case is not. In a [Field](../../Field/Field.md) it takes the label, the h
 | `paste` | `boolean` | `true` | pasted files too |
 | `disabled` | `boolean` | `false` | |
 
+Its `@files="(files) => ..."` answers the files that were let go or pasted, not checked yet: pass them to `add`.
+
 ## Events
 
 | Event | Payload | When |
@@ -91,7 +93,6 @@ normal case is not. In a [Field](../../Field/Field.md) it takes the label, the h
 | `uploaded` | `Response` | one file is there; the server's answer |
 | `busy` | `boolean` | the first one started, the last one ended: a form waits with Send |
 | `open` | `Row` | a file that is there was pressed. Without a listener a file with a `url` is a link to it |
-| `files` | `File[]` | `DropOverlay`: they were let go or pasted, not checked yet; pass them to `add` |
 
 The component exposes `add(files)`: it checks and sends, as a drop does.
 

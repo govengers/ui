@@ -191,7 +191,7 @@ test('FileUpload lists, uploads and refuses by the rules of the world', async ()
   let uploader!: { add(files: Iterable<File>): void }
   const { root, engine } = mount(FileUpload, () => ({ upload: uploads.scan, files: live.scans, remove: calls.deleteScan, name: 'scans', ref: (value: unknown) => { uploader = value as typeof uploader } }))
   await settle()
-  const names = (): string[] => texts(root, '.ui-file-upload__name')
+  const names = (): string[] => texts(root, '.ui-file__name')
   expect(names()).toEqual(['cover-moss.png'])
   uploader.add([new File(['png'], 'cover-rope.png', { type: 'image/png' })])
   await settle(8)
