@@ -4,7 +4,7 @@
 // a phone it is a page of its own.
 import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import Banner from '../../../../../ui/Banner/Banner.vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
@@ -14,6 +14,7 @@ import PageHeader, { type PageAction } from '../../../../../ui/PageHeader/PageHe
 import Tabs from '../../../../../ui/Tabs/Tabs.vue'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import { errorText } from '../../../../../ui/submit'
+import { documentAt } from '../document/address'
 import PagePane from '../parts/PagePane.vue'
 import { useRoom } from '../parts/panes'
 import { providePlace } from '../parts/place'
@@ -90,8 +91,7 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [
 
 <template>
   <Page width="fill" data-page="desk">
-    <PageHeader v-if="narrow && current" :title="current.document.title" :back="addressOf(route, {})" :back-label="t('documents.desk.back')" :sticky="false">
-    </PageHeader>
+    <PageHeader v-if="narrow && current" :title="current.document.title" :back="addressOf(route, {})" :back-label="t('documents.desk.back')" :sticky="false" />
     <PageHeader v-else :title="t('documents.desk.title')" :actions="actions">
       <template v-if="!narrow" #actions><Tabs :items="tabs" :model-value="half" size="sm" :label="t('documents.desk.waiting')" /></template>
       <template v-if="narrow" #tabs><Tabs :items="tabs" :model-value="half" :label="t('documents.desk.waiting')" /></template>
@@ -106,7 +106,7 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [
           <template #lead>
             <div class="lead">
               <PileStep v-if="room !== 'wide'" :items="items" :current="current" :position="position" @step="step" />
-              <h2 v-if="!narrow" ref="heading" tabindex="-1">{{ current.document.title }}<span class="ui-visually-hidden">, {{ left }}</span></h2>
+              <h2 v-if="!narrow" ref="heading" tabindex="-1"><RouterLink :to="documentAt(current.document.id)">{{ current.document.title }}</RouterLink><span class="ui-visually-hidden">, {{ left }}</span></h2>
             </div>
           </template>
         </PagePane>
@@ -136,6 +136,8 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [
 [data-room="narrow"] .middle { border: 0; }
 .lead { display: flex; align-items: center; gap: var(--ui-space-2); }
 h2 { overflow: hidden; margin: 0; font-size: var(--ui-text-md); text-overflow: ellipsis; white-space: nowrap; }
+h2 > a { color: inherit; text-decoration-line: none; }
+@media (hover: hover) { h2 > a:hover { text-decoration-line: underline; } }
 h2:focus { outline: none; }
 h2:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 .drop { position: absolute; inset: var(--ui-space-3); z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--ui-space-2); margin: 0; border: 2px dashed var(--ui-accent); border-radius: var(--ui-radius-card); background: color-mix(in srgb, var(--ui-accent-soft) 92%, transparent); color: var(--ui-on-accent-soft); font-size: var(--ui-text-lg); pointer-events: none; }

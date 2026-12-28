@@ -12,6 +12,7 @@ import Menu, { type MenuItem } from '../../../../../ui/Menu/Menu.vue'
 import Sheet from '../../../../../ui/Sheet/Sheet.vue'
 import { ariaKeys, useShortcuts } from '../../../../../ui/shortcuts'
 import { useSubmit } from '../../../../../ui/submit'
+import { documentAt } from '../document/address'
 import { me, personOf } from '../model/people'
 import type { Id } from '../model/types'
 import HandOverDialog from '../parts/HandOverDialog.vue'
@@ -47,9 +48,13 @@ function openOther(id: Id, marked: string[] = []): void {
   beside.value = true
 }
 const form = useTemplateRef<{ busy: boolean }>('form')
-const more = computed<MenuItem[]>(() => (kind.value === 'approve'
-  ? [{ label: t('documents.desk.handOver'), icon: 'send', action: 'handOverStep', run: () => { handingOver.value = true } }]
-  : [{ label: t('documents.desk.notOurs'), icon: 'trash-2', action: 'trashDocuments', danger: true, run: () => void discarding.submit() }]))
+const more = computed((): MenuItem[] => [
+  // With room its name over the page leads there.
+  ...(props.narrow ? [{ label: t('documents.desk.openDocument'), icon: 'file-text' as const, to: documentAt(props.item.document.id) }] : []),
+  kind.value === 'approve'
+    ? { label: t('documents.desk.handOver'), icon: 'send', action: 'handOverStep', run: () => { handingOver.value = true } }
+    : { label: t('documents.desk.notOurs'), icon: 'trash-2', action: 'trashDocuments', danger: true, run: () => void discarding.submit() },
+])
 const refusal = computed(() => approval.error.value || discarding.error.value)
 
 const submitForm = (): void => document.querySelector<HTMLFormElement>('#desk-file')?.requestSubmit()

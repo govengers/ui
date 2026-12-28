@@ -107,6 +107,11 @@ watch(() => [asked.value, version.value?.number] as const, ([note, number]) => {
 // Another document, another version: what was begun on the last one is over.
 watch(() => version.value?.id, () => { draft.value = undefined; placing.value = false })
 
+// A note that was put away: on to the pages, where its pin stood.
+watch(draft, (now, was) => {
+  if (was !== undefined && now === undefined) void nextTick(() => { if (document.activeElement === document.body) box.value?.querySelector<HTMLElement>('[role="region"]')?.focus({ preventScroll: true }) })
+}, { flush: 'post' })
+
 const compare = (from: number, to: number): void => void router.push({ name: 'compare', params: { id: props.id }, query: { from, to } })
 const before = computed(() => data.value?.versions.find(({ number }) => number < version.value!.number)?.number)
 const missing = computed(() => (read.error.value as { status?: number } | undefined)?.status === 404)
