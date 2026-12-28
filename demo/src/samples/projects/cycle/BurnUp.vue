@@ -28,7 +28,7 @@ const series = computed((): ChartSeries[] => {
     { key: 'done', label: t('projects.cycle.done'), values: days.map(({ done }) => done), tone: 1 },
     ...(runs.value ? [{ key: 'forecast', label: t('projects.cycle.forecast'), values: days.map(({ forecast }) => forecast), tone: 1 as const, dashed: true }] : []),
     { key: 'scope', label: t(changed.value ? 'projects.cycle.then' : 'projects.cycle.planned'), values: days.map(({ scope }) => scope), draw: 'step', tone: 'neutral' },
-    ...(changed.value ? [{ key: 'before', label: t('projects.cycle.planned'), values: props.report!.days.map(({ day, scope }) => (day < words.today.value ? null : scope)), draw: 'step' as const, compare: 'line' as const }] : []),
+    ...(changed.value ? [{ key: 'before', label: t('projects.cycle.planned'), values: props.report!.days.map(({ scope }) => scope), draw: 'step' as const, compare: 'line' as const }] : []),
   ]
 })
 const gap = computed((): ChartGap | undefined => {

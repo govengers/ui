@@ -135,7 +135,10 @@ useAgentAction({ name: 'closeCycle', page: 'cycle', description: 'Opens the ques
     <Banner v-if="error && !gone" variant="danger">{{ explain(error) }}<template #action><Button size="sm" @click="retry()">{{ t('ui.retry') }}</Button></template></Banner>
 
     <EmptyState v-if="head === 'empty'" kind="first-use" :title="t('projects.cycle.title.empty', { number: shown })" :description="t('projects.cycle.emptyText')">
-      <template #action><Button variant="primary" data-action="createIssue" @click="create({ cycle: shown })"><template #icon><Icon name="plus" /></template>{{ t('projects.frame.newIssue') }}</Button></template>
+      <template #action>
+        <Button v-if="counts.data.value?.backlog" variant="primary" :to="to('issues', { query: { tab: 'backlog' } })!">{{ t('projects.board.toBacklog') }}</Button>
+        <Button v-else variant="primary" data-action="createIssue" @click="create({ cycle: shown })"><template #icon><Icon name="plus" /></template>{{ t('projects.frame.newIssue') }}</Button>
+      </template>
     </EmptyState>
     <EmptyState v-else-if="head === 'sums'" kind="all-clear" :title="t('projects.cycle.sumsTitle')" :description="t('projects.cycle.sumsText')">
       <template v-if="to('flow')" #action><Button :to="to('flow')!">{{ t('projects.cycle.toFlow') }}</Button></template>
@@ -157,10 +160,13 @@ useAgentAction({ name: 'closeCycle', page: 'cycle', description: 'Opens the ques
 
 <style scoped>
 .cycle, .course { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--ui-grid-gap); }
+/* Where a card is no box, the ground of a row reaches past its text, and what scrolls leaves room for that. */
+.course, .issues { --ui-list-out: calc(var(--ui-table-bleed) * (1 - var(--ui-card-box))); }
 /* Side by side the page stands: the list scrolls and the chart stays in sight. */
-.cycle[data-beside] { grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(23rem, 36%, 30rem); max-width: 100rem; }
-.cycle[data-beside] > .course { overflow-y: auto; }
+.cycle[data-beside] { grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(23rem, 36%, 30rem); max-width: 100rem; /* Two columns leave no margin for titles. */ --ui-card-title: above; }
+.cycle[data-beside] > .course, .cycle[data-beside] > .issues :deep(.ui-card__body) { overflow-y: auto; margin-inline: calc(-1 * var(--ui-list-out)); }
+.cycle[data-beside] > .course > *, .cycle[data-beside] > .issues :deep(.ui-card__body > *) { margin-inline: var(--ui-list-out); }
 /* Both begin under the line of the tabs, which is the rule of both. */
 .cycle[data-beside] > .issues { min-height: 0; --ui-card-rule: transparent; --ui-card-lead: 0px; }
-.cycle[data-beside] > .issues :deep(.ui-card__body) { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.cycle[data-beside] > .issues :deep(.ui-card__body) { min-height: 0; overscroll-behavior: contain; }
 </style>

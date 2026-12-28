@@ -1,6 +1,6 @@
 // The page of a cycle: the pace, what can wait and what that changes, closing it and taking it back.
 import { describe, expect, test } from 'bun:test'
-import { key, settle } from '../../../../scripts/test/mount'
+import { key, onUnmountAll, settle } from '../../../../scripts/test/mount'
 import { openSample, type OpenSample } from '../testing'
 import type { Shown, Tables } from './model'
 
@@ -122,11 +122,28 @@ describe('the other cycles', () => {
     expect(headline(app)).toBe('Cycle 99 does not exist')
     expect(button('Open cycle 29', app.root).getAttribute('href')).toContain('/cycles/29')
   })
+  test('what comes later is measured as well: from one that does not exist to one column on a phone, the day that is asked about at its chart', async () => {
+    const own = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!
+    Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => 390 })
+    onUnmountAll(() => Object.defineProperty(Element.prototype, 'clientWidth', own))
+    const app = await open('/cycles/99')
+    await press(button('Open cycle 29', app.root))
+    const parts = (): string[] => [...app.root.querySelectorAll('.cycle :is(.burn-up, .issues, .changes)')].map(({ classList }) => ['burn-up', 'issues', 'changes'].find((name) => classList.contains(name))!)
+    expect([app.root.querySelector('.cycle')!.hasAttribute('data-beside'), parts()]).toEqual([false, ['burn-up', 'issues', 'changes']])
+    await app.go('/cycles/29?day=2027-02-09')
+    expect(parts()).toEqual(['burn-up', 'changes', 'issues'])
+  })
 })
 
 test('states: nothing planned, a fault that can be tried again, German', async () => {
   const empty = await open('/cycles/29', { show: 'empty' })
   expect([headline(empty), said(empty.root.querySelector('main'))]).toEqual(['Cycle 29', expect.stringContaining('Nothing is planned for cycle 29 yet') as never])
+  expect(button('New issue', empty.root.querySelector('main')!)).toBeTruthy()
+  // With a backlog the first ones come from there.
+  const bare = await open('/cycles/30')
+  for (const { id, cycle } of [...bare.engine.store.tables.issues]) if (cycle === 30) bare.engine.context.update('issues', id, { cycle: null, status: 'backlog' })
+  await settle(10)
+  expect(button('Open the backlog', bare.root).getAttribute('href')).toContain('/issues?tab=backlog')
   const failed = await open('/cycles/29', { show: 'error' })
   expect(button('Retry', failed.root)).toBeTruthy()
   const german = await open('/cycles/29', { locale: 'de' })

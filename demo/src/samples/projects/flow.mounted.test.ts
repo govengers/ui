@@ -101,6 +101,7 @@ describe('how long an issue takes', () => {
 test('states: nothing finished yet, a fault that can be tried again, German', async () => {
   const empty = await open('/reports/flow', { show: 'empty' })
   expect(headline(empty)).toBe('Nothing is finished yet')
+  expect(empty.root.querySelector('main a[href*="/cycles"]')).toBeTruthy()
   const failed = await open('/reports/flow', { show: 'error' })
   expect(failed.root.querySelector('main [data-action="retry"]')).toBeTruthy()
   const german = await open('/reports/flow', { locale: 'de' })
