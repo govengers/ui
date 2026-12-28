@@ -122,16 +122,16 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [{ keys: 'u', label: t(
       <template v-if="room !== 'medium'" #list><DeskList ref="list" v-model="row" :items="items" :of="half" :alone="narrow" :loading="waiting" /></template>
       <template #main>
         <PaneHead v-if="narrow && current" :level="1" :title="current.document.title" :subtitle="current.document.from" />
+        <!-- Without the pile beside it a line of its own: name and way to the next one do not share the line of the tools. -->
+        <PaneHead v-else-if="room === 'medium' && current" :title="current.document.title" :subtitle="current.document.from">
+          <template #title><RouterLink :to="documentAt(current.document.id)" class="name">{{ current.document.title }}</RouterLink><span class="ui-visually-hidden">, {{ left }}</span></template>
+          <template #actions><PileStep v-model="row" :items="items" :of="half" :position="position" @step="step" /></template>
+        </PaneHead>
         <DocumentPages
           v-if="current || !narrow" class="pages" :title="current?.document.title ?? ''" :version="version" :marks="marks" :link="link" :unread="current?.document.type === null" :slim="narrow" :loading="!current" main
           @focusin="inPages = ($event.target as HTMLElement).matches('[role=region]')" @focusout="inPages = false"
         >
-          <template v-if="!narrow && current" #start>
-            <div class="lead">
-              <PileStep v-if="room === 'medium'" v-model="row" :items="items" :of="half" :position="position" @step="step" />
-              <h2 ref="heading" tabindex="-1"><RouterLink :to="documentAt(current.document.id)">{{ current.document.title }}</RouterLink><span class="ui-visually-hidden">, {{ left }}</span></h2>
-            </div>
-          </template>
+          <template v-if="room === 'wide' && current" #start><h2 ref="heading" tabindex="-1"><RouterLink :to="documentAt(current.document.id)" class="name">{{ current.document.title }}</RouterLink><span class="ui-visually-hidden">, {{ left }}</span></h2></template>
         </DocumentPages>
         <DecisionPane v-if="narrow && current" :key="current.document.id" :item="current" :decisions="decisions" :customers="read.data.value?.customers ?? []" :folders="folders.data.value ?? []" :gone="gone" narrow :settled="settled" @next="open(undefined)" />
       </template>
@@ -146,10 +146,9 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [{ keys: 'u', label: t(
 <style scoped>
 .nothing { display: grid; place-content: center; }
 .pages { flex: 1; min-block-size: 0; }
-.lead { display: flex; align-items: center; gap: var(--ui-space-2); }
 h2 { overflow: hidden; margin: 0; font-size: var(--ui-text-md); text-overflow: ellipsis; white-space: nowrap; }
-h2 > a { color: inherit; text-decoration-line: none; }
-@media (hover: hover) { h2 > a:hover { text-decoration-line: underline; } }
+.name { color: inherit; text-decoration-line: none; }
+@media (hover: hover) { .name:hover { text-decoration-line: underline; } }
 h2:focus { outline: none; }
 h2:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 </style>
