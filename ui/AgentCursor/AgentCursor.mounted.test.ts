@@ -163,6 +163,55 @@ test('the same button drawn anew while it asks is asked about still', async () =
   expect(told).toEqual(['done'])
 })
 
+test('another record under the button in the moment of the press: nothing reaches the page', async () => {
+  const { page, told, wait } = stage('<div data-key="1"><button data-action="pay">Pay now</button></div>', pay)
+  let paid = 0
+  page.querySelector('button')!.addEventListener('click', () => { paid += 1 })
+  await wait()
+  page.querySelector('[data-key]')!.setAttribute('data-key', '2')
+  page.querySelector('button')!.click()
+  await wait()
+  expect([paid, told]).toEqual([0, ['The page changed while this waited for you. Look at it again first.']])
+})
+
+test('a plan that names the words in a button hears its press by key, too', async () => {
+  const { page, told, wait } = stage('<button data-action="pay"><span>Pay now</span></button>', { goal: 'x', steps: [{ kind: 'click', target: { selector: 'span' }, say: 'Pay?' }] })
+  await wait()
+  page.querySelector('button')!.click()
+  await wait()
+  expect(told).toEqual(['done'])
+})
+
+test('a field filled in and then changed by the person: the question no longer says what was written for the old value', async () => {
+  const more: DrivePlan = { goal: 'x', steps: [{ kind: 'fill', target: { field: 'city' }, value: 'Fulda' }, { kind: 'pause', target: { field: 'city' }, say: 'Right?' }, { kind: 'click', target: { action: 'save' }, say: 'This adds Hartwig from Fulda.' }] }
+  for (const own of ['Fulda', 'Kassel']) {
+    const { page, bubble, press, wait, view } = stage(field, more)
+    await wait()
+    page.querySelector('input')!.value = own
+    press('Continue')
+    await wait()
+    expect(bubble()?.textContent).toContain(own === 'Fulda' ? 'This adds Hartwig from Fulda. Press Save' : 'What was filled in has been changed since. Press Save')
+    view.unmount()
+    page.remove()
+  }
+})
+
+test('the last step shows what has come of it: nothing is left to take over', async () => {
+  const { bubble, wait } = stage(buttons, { goal: 'x', steps: [{ kind: 'spotlight', target: { action: 'pay' }, say: 'There it is.' }] }, { speed: 3 })
+  await wait(200)
+  expect(bubble()?.textContent).toContain('There it is.')
+  expect(bubble()!.querySelectorAll('button')).toHaveLength(0)
+})
+
+test('what was refused at a button that has gone since still stands there in words', async () => {
+  const { page, bubble, wait } = stage(buttons, pay)
+  page.querySelector('button')!.addEventListener('click', () => { page.innerHTML = '<p role="alert">The bank did not take it.</p>' })
+  await wait()
+  page.querySelector('button')!.click()
+  await wait(700)
+  expect(bubble()?.textContent).toContain('The bank did not take it.')
+})
+
 test('taken over while the server answers: Continue waits for that answer and presses nothing twice', async () => {
   for (const refuses of [false, true]) {
     const { page, told, press, wait, cursor, view, bubble } = stage(buttons, pay)
@@ -179,9 +228,16 @@ test('taken over while the server answers: Continue waits for that answer and pr
     press('Continue')
     await wait()
     expect(bubble()?.textContent).toContain('the page has not answered yet')
+    if (refuses) {
+      cursor.value!.stop()
+      expect(told).toEqual(['stopped 0', 'stopped 0'])
+      await wait()
+      press('Continue')
+      await wait()
+    }
     answer(refuses ? 'The bank did not take it.' : '')
     await wait(300)
-    expect([paid, told]).toEqual([1, refuses ? ['stopped 0'] : ['stopped 0', 'done']])
+    expect([paid, told]).toEqual([1, refuses ? ['stopped 0', 'stopped 0'] : ['stopped 0', 'done']])
     if (refuses) expect(bubble()?.textContent).toContain('Press Pay now if that is right.')
     view.unmount()
     page.remove()
@@ -204,7 +260,8 @@ test('Continue leaves what the person has written meanwhile, and takes up what t
     press('Continue')
     await wait(own === undefined ? 1200 : 200)
     expect(input.value).toBe(own ?? 'Fulda an der Fulda, Hessen, Germany')
-    if (own !== undefined) expect(bubble()?.textContent).toContain('Save it?')
+    // The sentence of the plan was about the value it knew.
+    if (own !== undefined) expect(bubble()?.textContent).toContain('What was filled in has been changed since. Press Save if that is right.')
     view.unmount()
     page.remove()
   }

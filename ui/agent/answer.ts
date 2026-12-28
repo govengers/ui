@@ -23,6 +23,9 @@ const complaints = (own: readonly (Element | null)[]): Map<Element, string> => n
   .filter(alert => !alert.closest('[data-agent-ui]') && (alert.closest(parts) === null || alert.closest('.ui-toast') !== null || own.includes(alert.closest(parts))))
   .map(alert => [alert, short(alert.textContent)] as const).filter(([, words]) => words !== ''))
 
+/** What the last press of a button was refused with: a page may leave it standing and mean it once more. A Toast does not: it goes by itself, later. */
+const lastNo = new WeakMap<HTMLElement, readonly [Element, string]>()
+
 /**
  * What becomes of a press: call it before, and the answer after. While the button, its form or its
  * dialog says `aria-busy` nothing is decided; what is reported as wrong then was the answer.
@@ -46,7 +49,9 @@ export function answerTo(control: HTMLElement): () => Promise<Refusal | undefine
       kept()
     }
     await settled()
-    const [alert, wrong] = [...complaints(own)].find(([each, words]) => before.get(each) !== words) ?? []
+    const [last, now] = [lastNo.get(control), complaints(own)]
+    const [alert, wrong] = [...now].find(([each, words]) => before.get(each) !== words) ?? (last && !last[0].closest('.ui-toast') && now.get(last[0]) === last[1] ? last : [])
+    if (alert && wrong !== undefined) lastNo.set(control, [alert, wrong])
     return (form ? formRefusal(form) : undefined) ?? (wrong === undefined ? undefined : { why: 'invalid', name: nameOf(control), hint: wrong, beside: places.slice(1).some(place => place?.contains(alert!)) })
   }
 }

@@ -108,7 +108,7 @@ export async function fill(element: HTMLElement, value: string, live = (): boole
     else if (hasToken(control, value) || (after !== '' && (after !== before || same(after, value)))) return undefined
     return { why: 'option', name, value }
   }
-  if (value !== '' && (after === '' || (after === before && !same(after, value)))) return { why: 'unchanged', name, value }
+  if (value === '' ? after !== '' : after === '' || (after === before && !same(after, value))) return { why: 'unchanged', name, value }
   return undefined
 }
 
@@ -194,6 +194,7 @@ async function pick(control: HTMLElement, value: string, live: () => boolean): P
   const panel = control.parentElement!
   if (!isOpen()) control.click()
   await settled()
+  if (!live()) return undefined
   const field = panel.querySelector<HTMLInputElement>('input[role="combobox"]')
   if (field) write(field, value)
   const taken = await choose(() => panel.querySelector('[role="listbox"]'), value, live)

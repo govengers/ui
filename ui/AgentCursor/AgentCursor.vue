@@ -53,7 +53,8 @@ const ended = computed(() => ({ works: '', asks: '', done: t('ui.done'), stopped
 /** The plan that runs or ran last; `resume` takes it up again. */
 let plan: DrivePlan | undefined
 let driver: Driver | undefined
-let pausedOn: HTMLElement | null = null
+/** The button it waits at, and what the plan named it by: a word in it, its label. */
+let pausedOn: readonly HTMLElement[] = []
 let release = (): void => {}
 let go = (): void => {}
 let farewell: ReturnType<typeof setTimeout> | undefined
@@ -63,13 +64,23 @@ let left: { field: HTMLElement; value: string } | undefined
 let sent: { step: number; answer: Promise<Failure | undefined> } | undefined
 /** Taken up again while the page still answers. */
 let waiting = false
+/** What stood in each field once it was filled in, and whether the person has put something else in one of them. */
+const filled = new Map<number, { target: DriveTarget; value: string }>()
+let theirs = false
+/** Ring and pointer stand at the target of this step. */
+const reached = ref(false)
 
 const effects: DriveEffects<HTMLElement> = {
   query: resolveTarget,
   blocked,
   spelled,
   spell,
-  fill,
+  async fill(element, value, live) {
+    const refusal = await fill(element, value, live)
+    const step = plan?.steps[current.value]
+    if (!refusal && live?.() !== false && step?.kind === 'fill') filled.set(current.value, { target: step.target, value: valueOf(element) })
+    return refusal
+  },
   inspect(element) {
     // A click on a label is a click on its control.
     const control = controlOf(element)
@@ -84,6 +95,7 @@ const effects: DriveEffects<HTMLElement> = {
     show(step)
     await nextTick()
     await spotlight.value?.arrived()
+    reached.value = true
   },
   searching: show,
   async click(element, live) {
@@ -104,7 +116,9 @@ const effects: DriveEffects<HTMLElement> = {
     const name = nameOf(control)
     const own = step.kind === 'click' && name !== '' && control.matches('button, a[href], input, summary, [tabindex]')
     answer.value = own ? undefined : step.kind === 'click' && name !== '' && name.length <= 40 ? name : t('ui.continue')
-    shown.value = { target: step.target, text: [step.say || t('ui.confirmStep'), own ? t('ui.planPress', { name }) : ''].join(' ').trim() }
+    // Its sentence was written before: it does not know what the person has put in since.
+    const says = step.kind === 'click' && changed() ? t('ui.planChanged') : step.say || t('ui.confirmStep')
+    shown.value = { target: step.target, text: [says, own ? t('ui.planPress', { name }) : ''].join(' ').trim() }
     phase.value = 'asks'
     emit('asks', true)
     return new Promise(resolve => {
@@ -116,23 +130,32 @@ const effects: DriveEffects<HTMLElement> = {
         phase.value = 'works'
         resolve(said)
       }
+      const moved = () => finish(async () => ({ why: 'moved', name }))
+      const isIt = effects.mark(element)
+      let stands = element
       // Heard before the page acts on it: only what the page says from then on is its answer.
-      const onClick = () => {
-        const answered = pressed(pausedOn!)
+      const onClick = (event: Event) => {
+        // Another record has come under the button in this very moment: the press was not meant for that one.
+        if (!isIt(stands)) {
+          event.preventDefault()
+          event.stopImmediatePropagation()
+          return moved()
+        }
+        const answered = pressed(stands)
         finish(() => told(answered()))
       }
       const listenAt = (now: HTMLElement | null) => {
-        pausedOn?.removeEventListener('click', onClick, true)
-        pausedOn = now
-        now?.addEventListener('click', onClick, true)
+        for (const node of pausedOn) node.removeEventListener('click', onClick, true)
+        pausedOn = now ? [now, controlOf(now)] : []
+        for (const node of pausedOn) node.addEventListener('click', onClick, true)
+        if (now) stands = now
       }
       // The page goes on while the person thinks: the same button drawn anew is asked about still, another record is not.
-      const isIt = effects.mark(element)
       const watcher = setInterval(() => {
         const now = resolveTarget(step.target)
-        if (!now || (now === pausedOn && isIt(now))) return
+        if (!now || (now === stands && isIt(now))) return
         if (isIt(now)) listenAt(now)
-        else finish(async () => ({ why: 'moved', name }))
+        else moved()
       }, 100)
       listenAt(element)
       go = () => finish('go')
@@ -156,6 +179,12 @@ const keyOf = (element: Element): string | null => element.closest('[data-key]')
 /** Which record, which action, by which name. */
 const recordOf = (element: HTMLElement): string => JSON.stringify([keyOf(element), effects.inspect(element).action, nameOf(controlOf(element))])
 
+/** Something else stands in a field now than was filled in. */
+const changed = (): boolean => theirs || [...filled.values()].some(({ target, value }) => {
+  const field = resolveTarget(target)
+  return field !== null && valueOf(field) !== value
+})
+
 function told<T extends Failure | undefined>(answered: Promise<T>): Promise<T> {
   sent = { step: current.value, answer: answered }
   return answered
@@ -167,7 +196,7 @@ function show(step: PlacedStep): void {
 }
 
 /** A person's press or key anywhere but in the agent's own controls: from now on it is theirs. */
-const listener = takesOver(stop, node => node.closest('[data-agent-ui]') !== null || (pausedOn?.contains(node) ?? false))
+const listener = takesOver(stop, node => node.closest('[data-agent-ui]') !== null || pausedOn.some(each => each.contains(node)))
 
 async function start(next: DrivePlan, from: number): Promise<void> {
   driver?.stop()
@@ -175,11 +204,17 @@ async function start(next: DrivePlan, from: number): Promise<void> {
   clearTimeout(farewell)
   plan = next
   left = sent = undefined
+  waiting = false
+  if (from === 0) {
+    filled.clear()
+    theirs = false
+  }
   const own = createDriver(effects, {
     speed: props.speed,
     unattended: props.unattended,
     onStep(index) {
       current.value = index
+      reached.value = false
       place.value = placeOf(next, index)
       emit('step', index)
     },
@@ -241,9 +276,11 @@ function drop(): void {
 function stop(): void {
   if (!waiting) return driver?.stop()
   waiting = false
+  listener.off()
   phase.value = 'stopped'
   shown.value = undefined
   farewell = setTimeout(clear, 10_000)
+  emit('stopped', current.value)
 }
 
 /**
@@ -256,11 +293,13 @@ async function resume(): Promise<void> {
   if (phase.value === 'done') return start(again, 0)
   const step = again.steps[at]
   let passed = left !== undefined && left.field.isConnected && valueOf(left.field) !== left.value
+  theirs ||= passed
   if (sent?.step === at) {
     clearTimeout(farewell)
     waiting = true
     shown.value = step && 'target' in step && step.target ? { target: step.target, text: t('ui.tourWaits') } : undefined
     phase.value = 'works'
+    listener.on()
     const refusal = await sent.answer
     // Taken over once more, or another plan.
     if (!waiting || plan !== again) return
@@ -277,6 +316,9 @@ watch(() => props.plan, next => {
 
 onBeforeUnmount(drop)
 
+/** The last step only shows what has come of it: there is nothing left to take over. */
+const receipt = computed(() => phase.value === 'works' && reached.value && current.value === (props.plan?.steps.length ?? 0) - 1 && props.plan?.steps[current.value]?.kind === 'spotlight')
+
 defineExpose({ stop, resume })
 </script>
 
@@ -286,7 +328,7 @@ defineExpose({ stop, resume })
     :open="open && (shown !== undefined || !busy)"
     :target="shown?.target ?? null"
     :text="ended || shown?.text || ''"
-    :missing-text="t('ui.planLooking')"
+    :missing-text="ended || t('ui.planLooking')"
     :step="busy ? place.n : undefined"
     :total="place.total"
     :acting="phase !== 'asks'"
@@ -296,11 +338,11 @@ defineExpose({ stop, resume })
     @close="running ? stop() : clear()"
   >
     <template #actions>
-      <template v-if="busy">
+      <template v-if="phase === 'done' || receipt"><Icon name="check" /></template>
+      <template v-else-if="busy">
         <Button size="sm" @click="stop"><template #icon><Icon name="hand" /></template>{{ t('ui.takeOver') }}</Button>
         <Button v-if="phase === 'asks' && answer" size="sm" variant="primary" data-answer @click="go()">{{ answer }}</Button>
       </template>
-      <template v-else-if="phase === 'done'"><Icon name="check" /></template>
       <template v-else>
         <Button size="sm" @click="resume">{{ phase === 'failed' ? t('ui.retry') : t('ui.continue') }}</Button>
         <Button size="sm" variant="ghost" :label="t('ui.close')" @click="clear"><template #icon><Icon name="x" /></template></Button>

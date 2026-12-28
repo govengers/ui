@@ -72,6 +72,7 @@ Do not load:
   was a no, in the page's own words. A mutation that shows neither looks done at once.
 - An alert counts when it stands in a part of the page the button stands in too (form, dialog, `section`, page), in no part
   at all, or in a Toast. What goes wrong in another part is not the answer to this press.
+- The same refusal that is still standing after another press is a refusal again. A Toast from before is none.
 - `answerTo(control)` gives the same for a press of the person: call it before the press, its answer after.
 - `press` asks once more at the last moment: a button that was taken out of use meanwhile is not pressed.
 - `fill` leaves the field afterwards, as a person does, so that a rule on blur runs.

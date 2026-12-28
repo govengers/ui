@@ -112,7 +112,8 @@ What asks first is read from the element that gets the click, not from how the p
 | sits in `data-agent-ui` | the plan fails, a `fill` too |
 
 It asks at the button itself: the line says what the press does and "Press Create customer if that is right", and
-the press of the person is the yes, once. There is no second button for it. Only what no key can press, such as a
+the press of the person is the yes, once. There is no second button for it. What the cursor had typed and the person
+has changed since is theirs: the line then says that what stands there now goes out. Only what no key can press, such as a
 row, brings its answer along in the line, and so does a `pause`. When another record comes under the ring while
 it asks, the question ends, nothing is pressed and the line says so; Retry asks again. A step that did nothing never counts as done: a disabled button gets 2 s, a form that refuses says which field and why,
 a field that did not keep its value fails. A press waits for the answer of the server, up to 30 s, and what
@@ -123,8 +124,8 @@ cursor only carries them out.
 
 `ui.positionOf`, `ui.stepOf`, `ui.takeOver`, `ui.continue`, `ui.done`, `ui.retry`, `ui.close`, `ui.confirmStep`,
 `ui.planLooking`, `ui.planStopped`, `ui.planPress`, `ui.planRefused`, `ui.planFailed`, `ui.planOwn`, `ui.planMoved`, `ui.planDisabled`, `ui.planReadOnly`,
-`ui.planOption`, `ui.planUnsupported`, `ui.planUnchanged`, `ui.planInvalid`, `ui.planUnanswered`,
-`ui.planBroke`, `ui.tourWaits`.
+`ui.planOption`, `ui.planUnsupported`, `ui.planUnchanged`, `ui.planNotEmptied`, `ui.planInvalid`, `ui.planUnanswered`,
+`ui.planChanged`, `ui.planBroke`, `ui.tourWaits`.
 
 ## Gotchas
 
@@ -132,6 +133,7 @@ cursor only carries them out.
   stops the plan.
 - Bind the page's actions with `useAgentAction` (`mutating: false` for a filter or a sort), or every one
   of them asks first.
+- Let a plan end by showing what was made (`spotlight` on its row). That line is a receipt: a check and Close, nothing to take over.
 - Steps are counted as the dock counts them: those with a `say`; one without belongs to the one before it.
 - Give rows a `data-key` (`Table` does): a row drawn anew is then known as the same one.
 - A mutating control that is neither a submit nor inside a `data-action` runs without a question: nothing

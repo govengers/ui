@@ -13,6 +13,7 @@ import Textarea from '../Textarea/Textarea.vue'
 import TokenField from '../TokenField/TokenField.vue'
 import ValuePicker from '../ValuePicker/ValuePicker.vue'
 import { answerTo } from './answer'
+import { refusalText } from './refusal'
 import { controlOf, nameOf } from './control'
 import { blocked, fill, press, spelled } from './act'
 import { resolveTarget } from './types'
@@ -187,6 +188,26 @@ test('press: what goes wrong in another part of the page is not the answer to th
   expect(await press(button)).toBeUndefined()
   button.onclick = () => says('#own')
   expect(await press(button)).toEqual({ why: 'invalid', name: 'Save', hint: 'The connection is gone.', beside: false })
+})
+
+test('press: a refusal that stands from the last time and still stands is one again; a Toast of the last time is not', async () => {
+  for (const [toast, again] of [['', true], [' class="ui-toast"', false]] as const) {
+    document.body.innerHTML = `<button type="button">Save</button><div${toast} id="said"></div>`
+    const button = document.querySelector('button')!
+    button.onclick = () => { document.querySelector('#said')!.innerHTML ||= '<p role="alert">The year is closed.</p>' }
+    const no = { why: 'invalid' as const, name: 'Save', hint: 'The year is closed.', beside: false }
+    expect(await press(button)).toEqual(no)
+    expect(await press(button)).toEqual(again ? no : undefined)
+  }
+})
+
+test('fill: a field that does not let itself be emptied says so', async () => {
+  document.body.innerHTML = '<label>Name <input value="Smith"></label>'
+  const input = document.querySelector('input')!
+  input.addEventListener('change', () => { input.value = 'Smith' })
+  const refusal = await fill(input, '')
+  expect(refusal).toEqual({ why: 'unchanged', name: 'Name', value: '' })
+  expect(refusalText(refusal!, (key) => key)).toBe('ui.planNotEmptied')
 })
 
 test('fill: a list of values that the page sets back was not chosen', async () => {

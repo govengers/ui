@@ -32,5 +32,5 @@ const sentences: Record<Failure['why'], string> = {
 
 export function refusalText(failure: Failure, t: (key: string, named: Record<string, unknown>) => string): string {
   const { value = '', hint = '' } = failure as Partial<Refusal>
-  return t(sentences[failure.why], { name: failure.name, value, hint })
+  return t(failure.why === 'unchanged' && value === '' ? 'ui.planNotEmptied' : sentences[failure.why], { name: failure.name, value, hint })
 }

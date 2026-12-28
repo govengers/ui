@@ -95,6 +95,7 @@ export function answers(button: HTMLElement): (refusal?: string) => void {
   button.addEventListener('click', () => button.setAttribute('aria-busy', 'true'))
   return (refusal = '') => {
     button.removeAttribute('aria-busy')
+    button.parentElement!.querySelector(':scope > [role="alert"]')?.remove()
     if (refusal) button.parentElement!.insertAdjacentHTML('beforeend', `<p role="alert">${refusal}</p>`)
   }
 }
