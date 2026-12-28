@@ -184,7 +184,7 @@ function onEscape(event: KeyboardEvent): void {
 }
 .ui-dialog__error-icon { margin-block-start: calc((1lh - var(--ui-icon-md)) / 2); color: var(--ui-danger); }
 /* The question lies where the actions were, so the foot keeps its height where it can. */
-.ui-dialog__last { display: grid; }
+.ui-dialog__last { display: grid; grid-template-columns: minmax(0, 1fr); }
 .ui-dialog__last > * { grid-area: 1 / 1; align-self: end; }
 .ui-dialog__actions, .ui-dialog__answers { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ui-space-2); }
 /* One that is longer than its row takes a second line, before it runs over the edge. */
