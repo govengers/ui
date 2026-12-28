@@ -63,7 +63,7 @@ function inWords(line: Line): string {
         </tr>
       </tbody>
     </table>
-    <LineTotals v-if="!loading" class="ui-lines-read__totals" :sums="sums" :money="money" :currency="currency" :taxed="taxed" :gross="gross" :tax-label="taxLabel" />
+    <LineTotals v-if="!loading" class="ui-lines-read__totals" :sums="sums" :money="money" :currency="currency" :taxed="taxed" :gross="gross" :tax-label="taxLabel" :open="sums.open.length" :untaxed="sums.untaxed.length" />
   </div>
 </template>
 

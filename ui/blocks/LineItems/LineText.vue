@@ -2,7 +2,7 @@
 // LineText: what a line is about. Free words that wrap, with the articles that match them under the
 // field: nothing is taken until somebody points at one, so Enter and Tab keep what was typed. With
 // `itemsOnly` it is a Combobox, and only what is in the list can stand there.
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Combobox from '../../Combobox/Combobox.vue'
 import { useControl } from '../../Field/field'
@@ -10,6 +10,7 @@ import { useOptions, type OptionListState } from '../../OptionList/options'
 import OptionList from '../../OptionList/OptionList.vue'
 import OptionPanel from '../../OptionList/OptionPanel.vue'
 import type { ListOption } from '../../listbox'
+import { errorText } from '../../submit'
 import { useLinesContext } from './context'
 import type { Line, LineOption } from './lines'
 
@@ -41,7 +42,12 @@ const list = useOptions(offer, {
     pick(props.line.id, option as LineOption)
   },
 })
-const listed = computed(() => list.open.value && list.rows.value.length > 0)
+/** The articles could not be read: said once more while the next letters ask again. Words can be written all the same. */
+const failed = ref(false)
+watch(list.state, (state) => { if (state !== 'loading') failed.value = state === 'failed' })
+const listed = computed(() => list.open.value && (list.rows.value.length > 0 || failed.value))
+/** What stands in the list, for whoever cannot see it. */
+const said = computed(() => (!listed.value ? '' : failed.value ? errorText(list.failure.value, t) : t('ui.resultCount', { n: list.rows.value.length }, list.rows.value.length)))
 /** The same list, but no row is the active one before somebody goes to it. */
 const shown: OptionListState = {
   ...list,
@@ -65,6 +71,8 @@ function write(event: Event): void {
 function onKeydown(event: KeyboardEvent): void {
   if (!listed.value || event.isComposing) return
   if (event.key === 'Escape') list.keydown(event)
+  // Nothing to go to: the keys go through the lines.
+  else if (list.rows.value.length === 0) return
   else if (!pointed.value && (event.key === 'ArrowDown' || event.key === 'ArrowUp') && !event.altKey) {
     event.preventDefault()
     shown.activate(event.key === 'ArrowDown' ? 0 : list.rows.value.length - 1)
@@ -108,7 +116,7 @@ function onKeydown(event: KeyboardEvent): void {
     <OptionPanel v-if="looks" :open="listed" :anchor="() => root" :title="called || t('ui.lineItem')" match-width @close="list.close()" @gone="list.gone">
       <OptionList :list="shown" :label="called || t('ui.lineItem')" />
     </OptionPanel>
-    <span v-if="looks" class="ui-visually-hidden" role="status">{{ listed ? t('ui.resultCount', { n: list.rows.value.length }, list.rows.value.length) : '' }}</span>
+    <span v-if="looks" class="ui-visually-hidden" role="status">{{ said }}</span>
   </div>
 </template>
 

@@ -5,7 +5,7 @@ import { fitTable, isTable, readersOf, readTable } from './paste'
 
 const taxes: Tax[] = [{ value: 'reduced', label: '7 %', rate: 7 }, { value: 'full', label: '19 %', rate: 19 }, { value: 'eu', label: '0 %, EU', rate: 0 }, { value: 'export', label: '0 %, export', rate: 0 }]
 const units = [{ value: 'pcs', label: 'pcs' }, { value: 'h', label: 'hours' }]
-const readers = (from: LineField = 'text', fields: readonly LineField[] = lineFields, locale = 'en') => readersOf({ fields: fields.slice(fields.indexOf(from)), locale, digits: 2, units, taxes })
+const readers = (from: LineField = 'text', fields: readonly LineField[] = lineFields, locale = 'en') => readersOf({ fields: fields.slice(fields.indexOf(from)), locale, currency: 'EUR', digits: 2, units, taxes })
 const pasted = (text: string, from?: LineField, fields?: readonly LineField[], locale?: string) => fitTable(readTable(text), readers(from, fields, locale))
 
 describe('what is on the clipboard', () => {
@@ -25,6 +25,17 @@ describe('what is on the clipboard', () => {
 })
 
 describe('which cell goes where', () => {
+  test('a price in another currency is not taken for one in this', () => {
+    expect(pasted('Printing\t2\t$125.00\nBinding\t1\t€40.00')).toEqual([
+      { patch: { text: 'Printing', quantity: 2 }, wrong: { price: '$125.00' } },
+      { patch: { text: 'Binding', quantity: 1, price: 4000 }, wrong: {} },
+    ])
+    expect(pasted('Printing\t2\tUSD 12.50').at(0)).toEqual({ patch: { text: 'Printing', quantity: 2 }, wrong: { price: 'USD 12.50' } })
+  })
+  test('a row with nothing in it keeps its place, but not after the last one or under the head', () => {
+    expect(pasted('10.00\n\n30.00\n\n', 'price')).toEqual([{ patch: { price: 1000 }, wrong: {} }, { patch: {}, wrong: {}, blank: true }, { patch: { price: 3000 }, wrong: {} }])
+    expect(pasted('Item\tQuantity\tPrice\n\t\t\nPosters\t800\t1.70')).toEqual([{ patch: { text: 'Posters', quantity: 800, price: 170 }, wrong: {} }])
+  })
   test('all columns in their order', () => {
     expect(pasted('Programme\t1,500\tpcs\t1.84\t\t7 %')).toEqual([{ patch: { text: 'Programme', quantity: 1500, unit: 'pcs', price: 184, tax: 'reduced' }, wrong: {} }])
   })
@@ -45,7 +56,7 @@ describe('which cell goes where', () => {
     ])
   })
   test('where the head names the columns, it says what is what, in any order', () => {
-    const named = readersOf({ fields: lineFields, locale: 'en', digits: 2, units, taxes, title: (field) => field })
+    const named = readersOf({ fields: lineFields, locale: 'en', currency: 'EUR', digits: 2, units, taxes, title: (field) => field })
     expect(fitTable(readTable('Item\tQuantity\tPrice\tAmount\nPosters\t800\t1.70\t96.00\nProof\tca. 3\t86.40\t70.00'), named, 'Amount')).toEqual([
       { patch: { text: 'Posters', quantity: 800, price: 170 }, wrong: {} },
       { patch: { text: 'Proof', price: 8640 }, wrong: { quantity: 'ca. 3' } },

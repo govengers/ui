@@ -1,19 +1,26 @@
 // paste: cells copied in a spreadsheet, and which of them belongs into which column of the lines. They
 // fill from where they are pasted, to the right and down. A column goes where its head says, else to the
 // next one that can read it, so a table without units, or with the amounts at its end, needs no rearranging.
-import { currenciesIn, parseAmount } from '../../amount'
+import { currenciesIn, isForeign, parseAmount } from '../../amount'
 import { fold } from '../../listbox'
 import type { Line, LineErrors, LineField, Tax } from './lines'
 
 /** Reads the cells of one column. What it cannot read is undefined. */
-export interface CellReader { field: LineField; /** The head of the column. */ title?: string | undefined; read: (cell: string) => Partial<Line> | undefined }
+export interface CellReader { field: LineField; /** The head of the column. */ title?: string | undefined; read: (cell: string) => Partial<Line> | undefined; /** It belongs here, and still nobody may take it: a price in another currency. */ meant?: ((cell: string) => boolean) | undefined }
 export interface PastedLine {
   patch: Partial<Line>
   /** What stood in a cell that could not be read. */
   wrong: LineErrors
+  /** A row with nothing in it: the line in its place stays as it is. */
+  blank?: true | undefined
 }
 
-/** Rows and cells of what a spreadsheet puts on the clipboard. A cell with a tab, a line break or a quote in it comes in quotes. */
+const isEmpty = (row: readonly string[]): boolean => row.every((cell) => cell === '')
+
+/**
+ * Rows and cells of what a spreadsheet puts on the clipboard. A cell with a tab, a line break or a quote in it comes in
+ * quotes. Rows with nothing in them count, or what stands below them would move up to the wrong line; only at the end they do not.
+ */
 export function readTable(text: string): string[][] {
   const rows: string[][] = [[]]
   let cell = ''
@@ -37,7 +44,8 @@ export function readTable(text: string): string[][] {
     } else cell += sign
   }
   end()
-  return rows.filter((row) => row.some((value) => value !== ''))
+  while (rows.length > 0 && isEmpty(rows.at(-1)!)) rows.pop()
+  return rows
 }
 
 /** Whether a text is cells and not one text: it has a tab, or the clipboard says that it was a table. */
@@ -46,12 +54,12 @@ export function isTable(text: string, html: string): boolean {
   return cells.length > 0 && (cells.some((row) => row.length > 1) || (cells.length > 1 && /<t[dr]\b/i.test(html)))
 }
 
-export interface ReaderOptions { fields: readonly LineField[]; locale: string; /** Decimals of a price. */ digits: number; units: readonly { value: string | number; label: string }[]; taxes: readonly Tax[]; title?: ((field: LineField) => string) | undefined }
+export interface ReaderOptions { fields: readonly LineField[]; locale: string; /** A price in another one is not read. */ currency: string; /** Decimals of a price. */ digits: number; units: readonly { value: string | number; label: string }[]; taxes: readonly Tax[]; title?: ((field: LineField) => string) | undefined }
 
 const plain = (text: string): string => fold(text).replace(/[\s.]/g, '')
 
 /** How the cells of each column are read. */
-export function readersOf({ fields, locale, digits, units, taxes, title }: ReaderOptions): CellReader[] {
+export function readersOf({ fields, locale, currency, digits, units, taxes, title }: ReaderOptions): CellReader[] {
   const number = (cell: string, decimals: number): number | undefined => {
     const whole = parseAmount(cell, locale, decimals)
     return typeof whole === 'number' ? whole / 10 ** decimals : undefined
@@ -60,7 +68,7 @@ export function readersOf({ fields, locale, digits, units, taxes, title }: Reade
     const unit = units.find(({ value, label }) => plain(label) === plain(cell) || plain(String(value)) === plain(cell))
     return unit === undefined ? undefined : String(unit.value)
   }
-  const percent = (cell: string): number | undefined => number(cell.replace(/\s*%\s*$/, ''), 3)
+  const percent = (cell: string): number | undefined => (currenciesIn(cell).length > 0 ? undefined : number(cell.replace(/\s*%\s*$/, ''), 3))
   const reads: Record<LineField, CellReader['read']> = {
     text: (cell) => ({ text: cell }),
     quantity: (cell) => {
@@ -78,7 +86,7 @@ export function readersOf({ fields, locale, digits, units, taxes, title }: Reade
       return unit === undefined ? undefined : { unit }
     },
     price: (cell) => {
-      const price = parseAmount(cell, locale, digits)
+      const price = isForeign(cell, currency) ? undefined : parseAmount(cell, locale, digits)
       return typeof price === 'number' ? { price } : undefined
     },
     discount: (cell) => {
@@ -94,7 +102,8 @@ export function readersOf({ fields, locale, digits, units, taxes, title }: Reade
       return found === undefined || others.length > 0 ? undefined : { tax: found.value }
     },
   }
-  return fields.map((field) => ({ field, title: title?.(field), read: reads[field] }))
+  const meant = (cell: string): boolean => isForeign(cell, currency) && typeof parseAmount(cell, locale, digits) === 'number'
+  return fields.map((field) => ({ field, title: title?.(field), read: reads[field], ...(field === 'price' && { meant }) }))
 }
 
 const range = (from: number, to: number): number[] => Array.from({ length: Math.max(0, to - from) }, (_, index) => from + index)
@@ -117,11 +126,12 @@ function named(head: readonly string[], readers: readonly CellReader[]): Map<num
 }
 
 /** The rows as changes to lines, for the columns from the pasted one on. `worked`: the head over amounts, which are worked out here. */
-export function fitTable(rows: readonly string[][], readers: readonly CellReader[], worked?: string): PastedLine[] {
+export function fitTable(table: readonly string[][], readers: readonly CellReader[], worked?: string): PastedLine[] {
+  const rows = table.filter((row) => !isEmpty(row))
   const from = readers[0]?.field === 'text' && isNumbering(rows) ? 1 : 0
   const width = Math.max(0, ...rows.map((row) => row.length))
   const cellsAt = (at: number): string[] => rows.map((row) => row[at] ?? '').filter(Boolean)
-  const reads = ({ read }: CellReader, at: number): boolean => cellsAt(at).filter((cell) => read(cell) !== undefined).length * 2 >= cellsAt(at).length
+  const reads = ({ read, meant }: CellReader, at: number): boolean => cellsAt(at).filter((cell) => read(cell) !== undefined || meant?.(cell)).length * 2 >= cellsAt(at).length
   const tax = readers.find(({ field }) => field === 'tax')
   const plan: { at: number; reader: CellReader }[] = []
   const names = rows.length > 1 ? named(rows[0]!, readers) : new Map<number, CellReader>()
@@ -139,7 +149,10 @@ export function fitTable(rows: readonly string[][], readers: readonly CellReader
   // One row with names over columns of numbers: the head of the table came along.
   const numbers = plan.filter(({ reader }) => reader.field !== 'text' && reader.field !== 'unit')
   const headed = names.size > 0 || (rows.length > 1 && numbers.length > 0 && numbers.every(({ at, reader }) => (rows[0]![at] ?? '') === '' || reader.read(rows[0]![at]!) === undefined) && numbers.some(({ at }) => rows[0]![at]))
-  return rows.slice(headed ? 1 : 0).map((row) => {
+  // A gap between the head and what stands under it is no line.
+  const body = headed ? table.slice(table.indexOf(rows[1]!)) : table
+  return body.map((row) => {
+    if (isEmpty(row)) return { patch: {}, wrong: {}, blank: true }
     const line: PastedLine = { patch: {}, wrong: {} }
     for (const { at, reader } of plan) {
       const cell = row[at] ?? ''

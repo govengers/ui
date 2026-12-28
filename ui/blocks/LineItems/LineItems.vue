@@ -92,14 +92,35 @@ const edits = useLineEdits({
 })
 const { next, marks } = edits
 const opened = ref<string | null>(null)
-/** In rem; of the words the least. */
+/** In rem; of the words the least. A column is wider where its name or what is chosen in it is longer. */
 const widths = { text: 10, quantity: 5, unit: 5, price: 6, discount: 4.5, tax: 5 } as const
-const needed = computed(() => fields.value.reduce((sum, field) => sum + widths[field] + 0.25, 4.5) + 6.5)
+/** The letters of the longest one to choose, up to where it may be cut. */
+const letters = (field: LineField): number => Math.min(12, Math.max(0, ...({ unit: props.units, tax: props.taxes } as Partial<Record<LineField, readonly ListOption[]>>)[field]?.map(({ label }) => label.length + 1) ?? []))
+const widthOf = (field: LineField): string => {
+  const edges = '2 * (var(--ui-space-2) + var(--ui-border-width))'
+  const words = [`calc(${title(field).length}ch + ${edges})`, ...(letters(field) > 0 ? [`calc(${letters(field)}ch + ${edges} + var(--ui-space-2) + var(--ui-icon-sm))`] : [])]
+  return `max(${[`${widths[field]}rem`, ...words].join(', ')})`
+}
+/** The same in rem, near enough to tell columns from cards. */
+const least = (field: LineField): number => (field === 'text' ? widths.text : Math.max(widths[field], title(field).length * 0.55 + 1.1, letters(field) && letters(field) * 0.55 + 2.6))
+const needed = computed(() => fields.value.reduce((sum, field) => sum + least(field) + 0.25, 4.5) + 6.5)
 const tooNarrow = (width: number): boolean => width < needed.value * parseFloat(getComputedStyle(document.documentElement).fontSize || '16')
 /** Cards. On a phone from the first moment, or the page would be too wide for one. */
 const narrow = ref(tooNarrow(window.innerWidth))
 /** Heard, not seen: a line on its way, and the total when it has come to rest. */
 const said = ref('')
+/** The line somebody is in: what is still missing there is on its way. */
+const within = ref<string>()
+function onFocusin(event: FocusEvent): void {
+  within.value = (event.target as Element).closest<HTMLElement>('[data-line]')?.dataset['line']
+  keys.onFocusin()
+}
+function onFocusout(event: FocusEvent): void {
+  if (!root.value?.contains(event.relatedTarget as Node | null)) within.value = undefined
+  keys.onFocusout(event)
+}
+/** What the total does not hold, but for the line that is being written. */
+const missing = computed(() => ({ open: sums.value.open.filter((id) => id !== within.value).length, untaxed: sums.value.untaxed.filter((id) => id !== within.value).length }))
 const keys = useLineKeys(root, edits, { lines: () => props.modelValue, narrow: () => narrow.value, open: (id) => (opened.value = id) })
 const { goTo } = keys
 /** The pointer is in use. It rests where it is while somebody types, and must light up no row. */
@@ -218,7 +239,7 @@ const longest = computed(() => {
   return 10 + 3 * Math.max(0, Math.ceil((most - 10) / 3))
 })
 const columns = computed(() => ({
-  ...Object.fromEntries(Object.entries(widths).map(([field, width]) => [`--_${field}`, `${width}rem`])),
+  ...Object.fromEntries(lineFields.slice(1).map((field) => [`--_${field}`, widthOf(field)])),
   '--_amount': `calc(${longest.value}ch + 2 * var(--ui-space-2))`,
   // The names of the totals begin where the units do, the only column of words near them.
   ...(props.units && !narrow.value && { '--_totals': `calc(${fields.value.slice(fields.value.indexOf('unit')).map((field) => `var(--_${field}) + var(--_gap)`).join(' + ')} + var(--_amount))` }),
@@ -258,7 +279,10 @@ const { changed } = useChanged(() => sums.value.total)
 let pause: ReturnType<typeof setTimeout> | undefined
 watch(() => sums.value.total, (total) => {
   clearTimeout(pause)
-  pause = setTimeout(() => (said.value = `${t('ui.linesTotal')} ${money(total)} ${props.currency}`), 1000)
+  pause = setTimeout(() => {
+    const { open } = missing.value
+    said.value = [`${t('ui.linesTotal')} ${money(total)} ${props.currency}`, open > 0 && t('ui.linesOpen', { n: open }, open)].filter(Boolean).join('. ')
+  }, 1000)
 })
 onBeforeUnmount(() => clearTimeout(pause))
 const help = computed(() => t('ui.linesHelp', { remove: `${isApple() ? 'Cmd' : t('ui.keyCtrl')} ${keyName('backspace', t)}` }))
@@ -274,7 +298,7 @@ useShortcuts(() => props.label ?? t('ui.lines'), () => (props.readonly ? [] : me
 <template>
   <LinesRead v-if="readonly" v-bind="read" />
   <div v-else ref="root" class="ui-lines" role="group" tabindex="-1" :aria-label="label ?? t('ui.lines')" :data-narrow="narrow || undefined" :data-frameless="frameless || undefined" :data-pointing="(pointing && !drag.lift.value) || undefined" :style="columns" :aria-busy="loading || undefined"
-    @pointermove.passive="pointing = true" @focusin="keys.onFocusin" @focusout="keys.onFocusout" @keydown="keys.onKeydown" @keydown.capture="onKeydownFirst" @paste.capture="onPaste" @invalid.capture="onInvalid">
+    @pointermove.passive="pointing = true" @focusin="onFocusin" @focusout="onFocusout" @keydown="keys.onKeydown" @keydown.capture="onKeydownFirst" @paste.capture="onPaste" @invalid.capture="onInvalid">
     <div class="ui-lines__table" :role="narrow ? undefined : 'table'" :aria-label="narrow ? undefined : label ?? t('ui.lines')" :aria-description="help">
       <div v-if="!narrow" class="ui-lines__top" role="rowgroup">
         <div class="ui-lines__head" role="row">
@@ -295,7 +319,7 @@ useShortcuts(() => props.label ?? t('ui.lines'), () => (props.readonly ? [] : me
       <div v-if="extras?.length" class="ui-lines__extras">
         <Button v-for="kind in extras" :key="kind" class="ui-lines__extra" size="sm" variant="ghost" @click="extra(kind)"><template #icon><Icon name="plus" /></template>{{ t(kind === 'text' ? 'ui.lineAddText' : 'ui.lineAddDiscount') }}</Button>
       </div>
-      <LineTotals v-if="!loading" class="ui-lines__totals" :sums="sums" :money="money" :currency="currency" :taxed="taxes !== undefined" :gross="gross" :tax-label="taxLabel" :changed="changed" />
+      <LineTotals v-if="!loading" class="ui-lines__totals" :sums="sums" :money="money" :currency="currency" :taxed="taxes !== undefined" :gross="gross" :tax-label="taxLabel" :changed="changed" v-bind="missing" />
     </div>
     <LinesRead v-if="printing" v-bind="read" class="ui-lines__paper" />
     <drag.Words />

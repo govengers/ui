@@ -53,7 +53,7 @@ export interface EditSource {
 export function useLineEdits(source: EditSource): LineEdits {
   const { t, locale } = useI18n()
   const { settings } = source
-  const steps = useLineSteps(source.slide)
+  const steps = useLineSteps(source.slide, () => settings.readonly === true)
 
   /** The lines of this moment, also before the page has drawn them: two changes can come in one. */
   let now = source.lines()
@@ -209,17 +209,23 @@ export function useLineEdits(source: EditSource): LineEdits {
 
   async function paste(rows: readonly string[][], id: string, field: LineField): Promise<{ id: string; field: LineField } | undefined> {
     const fields = source.fields()
-    const table = await readLines(rows, settings, { fields: fields.slice(fields.indexOf(field)), locale: locale.value, digits: source.digits(), title: source.title, amount: t('ui.lineAmount') })
-    if (table.length === 0) return undefined
+    const here = steps.same()
+    const read = await readLines(rows, settings, { fields: fields.slice(fields.indexOf(field)), locale: locale.value, digits: source.digits(), title: source.title, amount: t('ui.lineAmount') })
+    // A catalogue may take its time, and another paper lies here by now.
+    if (!here()) return undefined
     const onto = at(id) >= 0
+    // Behind the last line nothing stands that an empty row could pass over.
+    const table = onto ? read : read.filter(({ blank }) => !blank)
+    const count = table.filter(({ blank }) => !blank).length
+    if (count === 0) return undefined
     // Made once: done again after an undo, the lines are the same ones.
     const ids = table.map((_, index) => (index === 0 && !onto ? next.value : lineId()))
     if (!onto) next.value = lineId()
     const doubts = table.reduce((sum, { wrong }) => sum + Object.keys(wrong).length, 0)
-    const said = t('ui.linesPasted', { n: table.length }, table.length) + (doubts > 0 ? `, ${t('ui.linesCheck', { n: doubts }, doubts)}` : '')
+    const said = t('ui.linesPasted', { n: count }, count) + (doubts > 0 ? `, ${t('ui.linesCheck', { n: doubts }, doubts)}` : '')
     let first: { id: string; field: LineField } | undefined
     steps.loud(said, () => {
-      const { lines, before, added, wrong } = layOver(now, onto ? at(id) : now.length, table, ids, fresh)
+      const { lines, before, added, wrong } = layOver(now, at(id) >= 0 ? at(id) : now.length, table, ids, fresh)
       first = undefined
       for (const [of, cells] of Object.entries(wrong)) {
         const texts = Object.entries(cells) as [LineField, string][]

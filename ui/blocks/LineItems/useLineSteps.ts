@@ -16,6 +16,8 @@ export interface LineSteps extends Trail {
   quiet: (does: () => boolean, back: () => boolean) => Step
   /** Another paper lies here now: no step before this one counts for it. */
   renew: () => void
+  /** Asked now, it tells later whether these are still the same lines, and can still be written in. */
+  same: () => () => boolean
 }
 
 /** As long as the history of the application offers it, in ms. */
@@ -27,24 +29,30 @@ function historyHere(): Undo | undefined {
 }
 
 /** `slide`: right before rows get new places. */
-export function useLineSteps(slide: () => void): LineSteps {
+export function useLineSteps(slide: () => void, locked: () => boolean): LineSteps {
   const { t } = useI18n()
   const instance = getCurrentInstance()
   const history = historyHere()
   const trail = createTrail()
   let paper = 0
+  const same = (): (() => boolean) => {
+    const on = paper
+    return () => paper === on && !instance?.isUnmounted && !locked()
+  }
 
   function loud(text: string, act: () => () => void): void {
-    const on = paper
+    const here = same()
     const step: Step = { back: () => false, forth: () => false }
+    // The lines were left or issued meanwhile: nobody would see it, or it would land on another paper.
+    const check = (): void => { if (!here()) throw Object.assign(new Error(t('ui.linesLeft')), { status: 410 }) }
     const forth = (): (() => void) => {
+      check()
       slide()
       trail.did(step)
       return act()
     }
     const back = (way: () => void): void => {
-      // The lines were left meanwhile: nobody would see it, or it would land on another paper.
-      if (instance?.isUnmounted || paper !== on) throw Object.assign(new Error(t('ui.linesLeft')), { status: 410 })
+      check()
       const focus = rememberFocus()
       slide()
       way()
@@ -61,7 +69,7 @@ export function useLineSteps(slide: () => void): LineSteps {
     void nextTick(focus)
     step.back = () => (own(() => back(way)), true)
     step.forth = () => (own(() => (way = forth())), true)
-    toast({ key: 'undo', message: text, duration: offered, action: { label: t('ui.undo'), run: () => void (paper === on && !instance?.isUnmounted && step.back()) } })
+    toast({ key: 'undo', message: text, duration: offered, action: { label: t('ui.undo'), run: () => void (here() && step.back()) } })
   }
 
   function quiet(does: () => boolean, back: () => boolean): Step {
@@ -75,5 +83,5 @@ export function useLineSteps(slide: () => void): LineSteps {
     return step
   }
 
-  return { ...trail, loud, quiet, renew: () => { paper += 1; trail.clear() } }
+  return { ...trail, loud, quiet, same, renew: () => { paper += 1; trail.clear() } }
 }

@@ -54,6 +54,9 @@ export interface Sums {
   tax: number
   /** Net and tax. */
   total: number
+  /** The lines that are not in the total, for they have no amount yet, and those whose rate is none of `taxes`: no tax is added for them. */
+  open: string[]
+  untaxed: string[]
 }
 
 /** A number as people write it, exactly: 1.5 is 15 of 10. */
@@ -120,6 +123,8 @@ export function sumLines(lines: readonly Line[], { taxes = [], gross = false, fi
   const above: Record<string, number> = {}
   /** By rate, what its lines come to so far. */
   const bases = new Map<string | undefined, number>()
+  const open: string[] = []
+  const untaxed: string[] = []
   for (const line of lines) {
     if (line.kind === 'text') continue
     if (line.kind === 'discount') {
@@ -128,11 +133,14 @@ export function sumLines(lines: readonly Line[], { taxes = [], gross = false, fi
       const off = typeof line.discount !== 'number' ? line.price ?? null : isPart(line.discount) ? percentOf(all, line.discount) : null
       const parts = dealt(off ?? 0, before)
       amounts[line.id] = off === null ? null : 0 - sum(parts)
+      if (off === null) open.push(line.id)
       ;[...bases.keys()].forEach((rate, index) => bases.set(rate, before[index]! - parts[index]!))
       continue
     }
     const amount = (amounts[line.id] = amountOf(line, finer))
-    if (amount !== null) bases.set(line.tax, (bases.get(line.tax) ?? 0) + amount)
+    if (amount === null) open.push(line.id)
+    else bases.set(line.tax, (bases.get(line.tax) ?? 0) + amount)
+    if (taxes.length > 0 && !taxes.some(({ value }) => value === line.tax)) untaxed.push(line.id)
   }
   const sums = taxes.flatMap((tax): TaxSum[] => {
     const base = bases.get(tax.value) ?? 0
@@ -142,7 +150,7 @@ export function sumLines(lines: readonly Line[], { taxes = [], gross = false, fi
   })
   const tax = sum(sums.map(({ amount }) => amount))
   const net = sum(bases.values()) - (gross ? tax : 0)
-  return { amounts, above, net, taxes: sums, tax, total: net + tax }
+  return { amounts, above, net, taxes: sums, tax, total: net + tax, open, untaxed }
 }
 
 /** Nothing was entered: such a line is none, and goes when somebody leaves it. */

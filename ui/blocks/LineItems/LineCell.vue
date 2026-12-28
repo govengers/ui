@@ -38,6 +38,12 @@ const name = computed(() => (props.blank ? undefined : `${settings.name}.${props
 const placeholder = computed(() => (props.blank ? t(settings.itemsOnly ? 'ui.lineAddItem' : 'ui.lineAdd') : props.line.kind === 'discount' ? t('ui.lineDiscount') : props.placeholder ? own.value : undefined))
 /** Under each other the figures stand at the end, alone in a card under their label. */
 const align = computed(() => (props.labelled ? 'start' : 'end'))
+/** A rate that is none of those to choose from: nothing would be added for it, so it is said, not hidden. */
+const wrong = computed(() => {
+  const { tax } = props.line
+  if (props.error || props.field !== 'tax' || !tax || (settings.taxes ?? []).some(({ value }) => value === tax)) return props.error
+  return t('ui.lineNotListed', { text: tax })
+})
 /** A discount may come without words, a line without a discount; unit and rate are chosen already, or missing. */
 const required = computed(() => {
   if (props.blank || props.field === 'discount') return false
@@ -47,7 +53,7 @@ const required = computed(() => {
 </script>
 
 <template>
-  <Field class="ui-line-cell" :label="label" :hide-label="!labelled" :error="error" :required="required">
+  <Field class="ui-line-cell" :label="label" :hide-label="!labelled" :error="wrong" :required="required">
     <LineText v-if="field === 'text'" :line="line" :name="name" :placeholder="placeholder" />
     <NumberField v-else-if="field === 'quantity'" size="sm" :buttons="labelled" :block="labelled" :max-digits="3" :name="name" :model-value="line.quantity" @update:model-value="(quantity) => put(line.id, { quantity })" />
     <Select v-else-if="field === 'unit'" size="sm" :name="name" :options="settings.units ?? []" :model-value="line.unit" @update:model-value="(unit) => put(line.id, { unit })" />

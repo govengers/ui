@@ -264,6 +264,87 @@ test('a table is pasted into the empty row; what cannot be read is empty, marked
   expect(lines.value).toEqual(two())
 })
 
+test('a gap in a column of prices passes over a line: nothing moves up to the wrong one', async () => {
+  const { field, paste, lines } = show({ modelValue: [...two(), { id: 'cards', text: 'Cards', quantity: 1, unit: 'pcs', price: 500, tax: 'full' }] })
+  field('0.price').focus()
+  await paste('10.00\n\n30.00\n')
+  expect(lines.value.map(({ price }) => price)).toEqual([1000, 1450, 3000])
+})
+
+test('a price in another currency is empty and marked, like one that is typed', async () => {
+  const { blank, paste, lines, root } = show()
+  blank().focus()
+  await paste('Printing\t2\tpcs\t$125.00')
+  expect(lines.value.at(-1)).toMatchObject({ text: 'Printing', quantity: 2, price: null })
+  expect(root.textContent).toContain('“$125.00” cannot be read here.')
+})
+
+test('what was pasted while a catalogue took its time lands on no other invoice, and on none that is locked by now', async () => {
+  let answer = (): void => undefined
+  const search = () => new Promise((resolve) => { answer = () => resolve({ options: items }) })
+  const { blank, paste, lines, more } = show({ search })
+  blank().focus()
+  await paste('Drawer unit, 4 drawers\t2')
+  lines.value = [{ id: 'other', text: 'Another invoice', quantity: 1, price: 100 }]
+  await settle(2)
+  answer(); await settle(3)
+  expect(lines.value.map(({ text }) => text)).toEqual(['Another invoice'])
+  expect(toasts.length).toBe(0)
+  blank().focus()
+  await paste('Assembly\t2')
+  more.value = { readonly: true }
+  await settle(2)
+  answer(); await settle(3)
+  expect(lines.value.length).toBe(1)
+})
+
+test('what was taken back on one paper is not done again on another', async () => {
+  let history: ReturnType<typeof provideUndo> | undefined
+  const lines = ref<Line[]>(two())
+  const { root } = mount(defineComponent(() => {
+    history = provideUndo()
+    return () => h(LineItems as Component, { units, taxes, 'modelValue': lines.value, 'onUpdate:modelValue': (next: Line[]) => (lines.value = next) })
+  }))
+  root.querySelector<HTMLTextAreaElement>('[data-blank] textarea')!.focus()
+  const event = Object.assign(new Event('paste', { bubbles: true, cancelable: true }), { clipboardData: { getData: (type: string) => (type === 'text/html' ? '' : 'Flyers\t250') } })
+  document.activeElement!.dispatchEvent(event)
+  await settle(3)
+  expect(lines.value.length).toBe(3)
+  await history!.undo(); await settle(2)
+  expect(lines.value.length).toBe(2)
+  lines.value = [{ id: 'other', text: 'Another invoice', quantity: 1, price: 100 }]
+  await settle(2)
+  await history!.redo(); await settle(2)
+  expect(lines.value.map(({ text }) => text)).toEqual(['Another invoice'])
+})
+
+test('what the total does not hold is said under it, but not for the line somebody is in', async () => {
+  const { root, field, lines } = show({ modelValue: [...two(), { id: 'cards', text: 'Envelopes', quantity: 120, unit: 'pcs', price: null, tax: 'full' }] })
+  const missing = () => [...root.querySelectorAll('.ui-line-totals__missing')].map((each) => each.textContent)
+  expect(missing()).toEqual(['Not in the total: 1 line without an amount'])
+  field('2.price').focus()
+  await settle(1)
+  expect(missing()).toEqual([])
+  field('0.price').focus()
+  await settle(1)
+  expect(missing()).toEqual(['Not in the total: 1 line without an amount'])
+  lines.value = [{ id: 'old', text: 'From last year', quantity: 1, unit: 'pcs', price: 10000, tax: 'gone' }]
+  await settle(1)
+  expect(missing()).toEqual(['No VAT added for 1 line: its rate is missing'])
+  expect(root.textContent).toContain('“gone” is not in the list.')
+})
+
+test('articles that could not be read are said, and the words are written all the same', async () => {
+  const { blank, type, press, root, lines, at } = show({ search: () => Promise.reject(new Error('unreachable')) })
+  await type(blank(), 'draw')
+  await new Promise((resolve) => setTimeout(resolve, 200))
+  await settle(2)
+  const panel = () => root.ownerDocument.querySelector('.ui-option-list__failed')
+  expect(panel()?.textContent).toContain('Retry')
+  await press('Enter')
+  expect([lines.value.at(-1)!.text, at()]).toEqual(['draw', 'blank'])
+})
+
 test('a column of numbers goes over the lines that are there and on into new ones; a word is only pasted', async () => {
   const { field, paste, lines } = show()
   field('1.price').focus()

@@ -19,6 +19,7 @@ export interface LineSettings {
   search?: OptionSearch | undefined
   itemsOnly?: boolean | undefined
   defaults?: Partial<Line> | undefined
+  readonly?: boolean | undefined
 }
 
 export interface LinesContext {

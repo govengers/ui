@@ -77,7 +77,7 @@ Do not load:
 | `discounts` | `boolean` | `false` | a column for a discount on a line, in percent |
 | `digits` | `number` | those of the currency | more decimals for a price: with 4, a price of 125 is 0.0125 |
 | `items` | `LineOption[]` | none | articles offered under the words while somebody writes: `{ value, label, hint?, text?, unit?, price?, tax? }`. The list shows the price behind the `hint` |
-| `search` | `(text, signal) => Promise<{ options, total? }>` | none | the same from the server |
+| `search` | `(text, signal) => Promise<{ options, total? }>` | none | the same from the server. When it fails that is said under the field, with Retry; words can be written all the same |
 | `itemsOnly` | `boolean` | `false` | only what is in the list can stand on a line: a Combobox in place of free words |
 | `extras` | `('text' \| 'discount')[]` | none | buttons under the lines: words in between, a discount on everything above |
 | `defaults` | `Partial<Line>` | none | what a first line starts with; the next goes on with unit and tax of the one before |
@@ -103,13 +103,16 @@ Do not load:
 
 ### How it is worked out
 
-`sumLines(lines, { taxes, gross, finer })` answers `{ amounts, above, net, taxes, tax, total }`; a server that
-does the same gets the same cents.
+`sumLines(lines, { taxes, gross, finer })` answers `{ amounts, above, net, taxes, tax, total, open, untaxed }`; a
+server that does the same gets the same cents.
 
 1. Quantity times price less discount, rounded once per line, half a cent up.
 2. A discount is taken off the sum of the lines above it, and each tax rate bears its part to the last cent.
 3. The tax is rounded once per rate, on the sum of its lines, never per line.
-4. A line without a quantity or a price has no amount and counts nothing.
+4. A line without a quantity or a price has no amount and counts nothing. Its id is in `open`, and under the total
+   stands how many there are, on paper too; not for the line somebody is in.
+5. A line whose `tax` is none of `taxes` counts without tax. Its id is in `untaxed`, and both the line and the
+   total say so.
 
 ## Slots
 
@@ -144,9 +147,11 @@ None: what else belongs to the paper stands around it.
 
 Cells copied in a spreadsheet go in from the field that has the focus, to the right and down, over lines that
 are there and on into new ones. A head that names the columns decides what is what; without one a column
-goes to the next field that can read it. Position numbers, a head and worked out amounts stay out. With
-`items` or `search` a text that is an article becomes it. A cell that cannot be read stays empty, is marked
-with what stood there, and the first of them has the focus. All of it is one step to undo.
+goes to the next field that can read it. Position numbers, a head and worked out amounts stay out. An empty row
+passes over the line in its place, an empty cell leaves what stands there. With
+`items` or `search` a text that is an article becomes it. A cell that cannot be read, a price in another
+currency too, stays empty, is marked with what stood there, and the first of them has the focus. All of it is one
+step to undo.
 
 ## Motion
 
@@ -166,9 +171,10 @@ place of a line in the array is the number in the name, words and discounts coun
 - `provideUndo()` in the root gives deleting, dragging and pasting a place in the history of the application, and
   needs a `<Toast />`. Without it the toast alone has the button. What is in sight anyway has no toast.
 - Another invoice in the same place, that is lines of which none was there before, ends all steps: nothing of
-  one paper can come back on another.
+  one paper can come back on another, and a paste that waited for `search` lands on none. The same once it is `readonly`.
 - An error belongs to the line that stood in its place when it came, and stays with it when others go or move.
   Pass the `errors` of `useSubmit` or `useLiveForm` as they are; your own as a new object for each answer.
 - What it shows is not proof: a server works the lines out again, with `lines.ts` or by the same rules.
 - It takes about 24 ms per key with 200 lines. For thousands, send a file.
-- Cards or columns is a question of its own width, not of the screen's.
+- Cards or columns is a question of its own width, not of the screen's. A column is as wide as its longest unit or
+  rate, up to eleven letters.

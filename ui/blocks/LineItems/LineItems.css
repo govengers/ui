@@ -18,9 +18,10 @@
 .ui-lines__table { background: var(--ui-table-ground); border: var(--_frame) solid var(--ui-border); border-radius: var(--ui-table-radius); }
 .ui-lines[data-frameless] { --_frame: 0px; }
 .ui-lines[data-frameless] > .ui-lines__table { border-radius: 0; background: none; }
-.ui-lines__head { border-start-start-radius: max(0px, calc(var(--ui-table-radius) - var(--_frame))); border-start-end-radius: max(0px, calc(var(--ui-table-radius) - var(--_frame))); display: grid; grid-template-columns: var(--_columns); column-gap: var(--_gap); align-items: center; min-height: calc(var(--ui-table-row-min) * 0.85); background: var(--ui-table-head); border-block-start: var(--ui-table-edge) solid var(--ui-ink); border-block-end: var(--ui-border-width) solid var(--ui-table-total-ink); color: var(--ui-on-table-head); font-weight: var(--ui-weight-medium); }
-/* On the edge of the words in the fields, the line of the field included. */
-.ui-lines__head > * { min-width: 0; padding-inline: calc(var(--ui-space-2) + var(--ui-border-width)); }
+.ui-lines__head { border-start-start-radius: max(0px, calc(var(--ui-table-radius) - var(--_frame))); border-start-end-radius: max(0px, calc(var(--ui-table-radius) - var(--_frame))); display: grid; grid-template-columns: var(--_columns); column-gap: var(--_gap); align-items: center; min-height: calc(var(--ui-table-row-min) * 0.85); background: var(--ui-table-head); border-block-start: var(--ui-table-edge) solid var(--ui-ink); border-block-end: var(--ui-border-width) solid var(--ui-table-total-ink); color: var(--ui-on-table-head); }
+/* On the edge of the words in the fields, the line of the field included. Not the head itself is heavier: its columns are
+   counted in digits, and in a heavier face those are wider than in the rows. */
+.ui-lines__head > * { min-width: 0; padding-inline: calc(var(--ui-space-2) + var(--ui-border-width)); font-weight: var(--ui-weight-medium); }
 .ui-lines__head > :is([data-field="quantity"], [data-field="price"], [data-field="discount"], [data-field="amount"]) { text-align: end; }
 .ui-lines__rows { position: relative; border-block-end: var(--ui-table-edge) solid var(--ui-ink); }
 .ui-lines__gap { border-block-end: var(--ui-border-width) solid var(--ui-table-rule); background: var(--ui-surface-2); }
