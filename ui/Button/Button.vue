@@ -4,12 +4,14 @@
 // Only the attributes of the chosen form are bound: an `href: undefined` fallthrough would
 // override RouterLink's own href and leave the link without one. A loading Button keeps its
 // focus and swallows clicks, and so does one disabled while it holds the focus, until the focus
-// leaves (D91), and one that says why it is disabled; an icon-only Button shows its `label` through
-// Tooltip. A toggle is a Button with `aria-pressed`, the attribute itself.
+// leaves (D91), and one that says why it is disabled, also when it is pressed; an icon-only Button shows
+// its `label` through Tooltip, with the keys. A toggle is a Button with `aria-pressed`, the attribute itself.
 import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import Icon from '../Icon/Icon.vue'
+import Kbd from '../Kbd/Kbd.vue'
+import { ariaKeys, type Keys } from '../shortcuts'
 import Tooltip from '../Tooltip/Tooltip.vue'
 
 const props = withDefaults(defineProps<{
@@ -25,6 +27,8 @@ const props = withDefaults(defineProps<{
   block?: boolean | undefined
   /** Accessible name for an icon-only button (no default slot), shown as its tooltip. */
   label?: string | undefined
+  /** The shortcut that does the same: behind the words, or in the tooltip of an icon. `useShortcuts` listens to it. */
+  keys?: Keys | undefined
   to?: RouteLocationRaw | undefined
   href?: string | undefined
 }>(), { variant: 'secondary', size: 'md', type: 'button' })
@@ -82,6 +86,7 @@ function guard(event: MouseEvent): void {
     :aria-busy="loading || undefined"
     :aria-label="label"
     :aria-describedby="refused ? why : undefined"
+    :aria-keyshortcuts="keys && ariaKeys(keys)"
     @click.capture="guard"
     @auxclick.capture="guard"
     @blur="release"
@@ -89,6 +94,7 @@ function guard(event: MouseEvent): void {
     <slot name="icon" />
     <span v-if="$slots.default" class="ui-button__label"><slot /></span>
     <slot name="trailing" />
+    <Kbd v-if="keys && $slots.default" :keys="keys" hint />
     <Transition name="ui-swap">
       <span v-if="state" :key="state" class="ui-button__mark" :data-mark="state">
         <Icon v-if="state === 'done'" name="check" :label="t('ui.done')" />
@@ -96,7 +102,7 @@ function guard(event: MouseEvent): void {
       </span>
     </Transition>
     <span v-if="refused" :id="why" hidden>{{ refused }}</span>
-    <Tooltip v-if="refused ?? (label && !$slots.default)" :text="refused ?? label!" kind="label" />
+    <Tooltip v-if="refused ?? (label && !$slots.default)" :text="refused ?? label!" kind="label" :keys="refused ? undefined : keys" :press="refused ? 'show' : 'hide'" />
   </component>
 </template>
 
@@ -128,7 +134,7 @@ function guard(event: MouseEvent): void {
 /* Its words are never cut, unless a class of the page makes it narrower than they are. */
 .ui-button__label { min-width: 0; overflow: clip; text-overflow: ellipsis; }
 /* The full width of its place, and more than one line where that is still too little (a phone, German). */
-.ui-button[data-block] { display: flex; flex-shrink: 1; width: 100%; padding-block: var(--ui-space-1); white-space: normal; }
+.ui-button[data-block] { display: flex; flex-shrink: 1; width: 100%; padding-block: calc(var(--_h) * 0.18); white-space: normal; }
 .ui-button[data-block] .ui-button__label { text-wrap: balance; }
 /* An icon beside the words is as high as they are; alone it has the middle size, in a small Button the small one. */
 .ui-button:is([data-size="sm"], :has(> .ui-button__label)):not([data-size="lg"]) { --ui-icon-md: var(--ui-icon-sm); }

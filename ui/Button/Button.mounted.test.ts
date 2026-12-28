@@ -1,7 +1,7 @@
 // Button mounted (D69, D91): a loading Button keeps its focus and swallows every click, so a second
 // press, Enter in a field of its form (the browser's synthetic click on the submit button) and a
 // scripted click fire nothing; a disabled link does not navigate; an icon-only Button shows its
-// label through Tooltip, a disabled one its reason. Timing, width and the accessibility tree are
+// label through Tooltip, a disabled one its reason, also when it is pressed. Timing, width and the accessibility tree are
 // browser checks.
 import { afterEach, beforeEach, expect, jest, test } from 'bun:test'
 import { defineComponent, h, nextTick, ref, type Component } from 'vue'
@@ -253,6 +253,36 @@ test('a Button that says why it is disabled stays in the tab order, is described
   expect(presses).toBe(1)
 })
 
+test('pressed while it is disabled it answers with the reason, by mouse and by finger, and not with silence', async () => {
+  view = mount(Button as Component, () => ({ disabled: true, reason: 'November is filed.' }), { default: () => 'Issue invoice' })
+  const button = view.root.querySelector('button')!
+  const press = (type: string, pointerType: string) => button.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType }))
+  const said = () => button.querySelector('[role="tooltip"]')?.textContent
+  for (const by of ['mouse', 'touch']) {
+    press('pointerdown', by)
+    press('pointerup', by)
+    await click(button)
+    await flush()
+    expect([by, said()]).toEqual([by, 'November is filed.'])
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await settle(1)
+  }
+})
+
+test('`keys` are told to assistive technology and drawn behind the words, or in the tooltip of an icon', async () => {
+  const words = ref(true)
+  view = mount(defineComponent(() => () => words.value ? h(Button, { keys: 'mod+b' }, { default: () => 'Bold' }) : h(Button, { keys: 'mod+b', label: 'Bold' }, { icon: () => h(Icon, { name: 'letter-b' }) })))
+  const button = () => view!.root.querySelector('button')!
+  const caps = (inside: Element | null | undefined) => [...(inside?.querySelectorAll('kbd') ?? [])].map(cap => cap.textContent)
+  expect([button().getAttribute('aria-keyshortcuts'), caps(button()), button().querySelector('.ui-kbd')?.getAttribute('aria-hidden')]).toEqual(['Control+B', ['Ctrl', 'B'], 'true'])
+  words.value = false
+  await flush()
+  expect([button().getAttribute('aria-keyshortcuts'), caps(button())]).toEqual(['Control+B', []])
+  button().focus()
+  await flush()
+  expect(caps(button().querySelector('[role="tooltip"]'))).toEqual(['Ctrl', 'B'])
+})
+
 test('without words it is icon-only, with them it is not; an icon after the words stands after them', async () => {
   const icon = () => h(Icon, { name: 'external-link' })
   view = mount(Button as Component, () => ({ label: 'Open' }), { icon })
@@ -290,26 +320,26 @@ test('the content is hidden by opacity, which forced colours keep; a colour they
   expect([cover.includes('opacity: 0'), /color\s*:/.test(cover)]).toEqual([true, false])
 })
 
-test('the demo form sends once while it runs, also through requestSubmit(), which passes no button, and shows the tick for a moment', async () => {
+test('the demo form does not start again while it runs, also through requestSubmit(), which passes no button, and shows the tick for a moment', async () => {
   view = mount(ButtonDemo as Component)
   jest.useFakeTimers()
   const form = view.root.querySelector('form')!
   const button = form.querySelector('button')!
-  const said = () => [form.querySelector('output')?.textContent, button.dataset['state']]
+  const said = () => [form.querySelector('[role="status"]')?.textContent, button.dataset['state']]
   form.requestSubmit()
   await flush()
   form.requestSubmit()
   await flush()
-  expect(said()).toEqual(['Saves so far: 1', 'loading'])
+  expect(said()).toEqual(['', 'loading'])
+  jest.advanceTimersByTime(1200)
+  await flush()
+  expect(said()).toEqual(['The driver has it.', 'done'])
   jest.advanceTimersByTime(1500)
   await flush()
-  expect(said()).toEqual(['Saves so far: 1', 'done'])
-  jest.advanceTimersByTime(1500)
-  await flush()
-  expect(said()).toEqual(['Saves so far: 1', undefined])
+  expect(said()).toEqual(['The driver has it.', undefined])
   form.requestSubmit()
   await flush()
-  expect(said()).toEqual(['Saves so far: 2', 'loading'])
+  expect(said()).toEqual(['', 'loading'])
 })
 
 test('a focused disabled Button is not dimmed as a whole, so its focus ring keeps full strength', async () => {

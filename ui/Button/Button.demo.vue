@@ -1,35 +1,61 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { nextTick, ref, useTemplateRef, watch } from 'vue'
 import Button from './Button.vue'
 import Card from '../Card/Card.vue'
 import Dialog from '../Dialog/Dialog.vue'
 import Field from '../Field/Field.vue'
 import Icon from '../Icon/Icon.vue'
 import Input from '../Input/Input.vue'
+import { rememberFocus } from '../focus'
+import { useShortcuts } from '../shortcuts'
 import { useSubmit } from '../submit'
 
 /** The server needs a moment. */
 const answer = (ms = 900) => new Promise((resolve) => setTimeout(resolve, ms))
 
-// The bill: one main action, the others quieter, the dangerous one apart.
-const watching = ref(false)
+// The bill: one main action, the others quieter, the dangerous one apart. Once it is decided, there is
+// nothing to press twice.
 const lines = [['3.000 sheets Munken Pure, 120 g', '1.486,80'], ['4.000 envelopes C5', '331,01'], ['Freight', '43,00'], ['VAT 19 %', '353,55']]
-const outcome = ref('')
+const watching = ref(false)
+const open = 'Delivered on 18.12.2026, due on 08.01.2027.'
+const state = ref(open)
+const decided = ref(false)
 const { submit: approve, busy, done } = useSubmit(async () => {
   await answer()
-  outcome.value = 'Approved. It is paid on 07.01.2027.'
+  state.value = 'Approved. It is paid on 07.01.2027.'
 })
+/** The Buttons of the other state come: the focus goes to the first of them. */
+async function settle(what: boolean, says = state.value) {
+  const back = rememberFocus()
+  state.value = says
+  decided.value = what
+  await nextTick()
+  back()
+}
+watch(done, (shown) => { if (!shown && state.value !== open) void settle(true) })
 
 // The delivery address: Enter in the field submits as well, and only once.
 const quay = ref('Quay 4, gate B')
-const sent = ref(0)
-const address = useSubmit(async () => { sent.value += 1; await answer(1500) })
+const saved = ref('')
+const address = useSubmit(async () => {
+  saved.value = ''
+  await answer(1200)
+  saved.value = 'The driver has it.'
+})
+// The carrier answers the second time only.
+let tries = 0
+const pickup = useSubmit(async () => {
+  await answer()
+  if (tries++ % 2 === 0) throw new TypeError('Failed to fetch')
+})
 
 const text = ref<string[]>(['Bold'])
 const mine = ref(true)
 function toggle(name: string) {
   text.value = text.value.includes(name) ? text.value.filter((each) => each !== name) : [...text.value, name]
 }
+const tools = [{ name: 'Bold', icon: 'letter-b', keys: 'mod+b' }, { name: 'Italic', icon: 'italic', keys: 'mod+i' }, { name: 'List', icon: 'list', keys: 'mod+shift+l' }] as const
+useShortcuts('Text', [...tools.map(({ name, keys }) => ({ label: name, keys, run: () => toggle(name) })), { label: 'Only mine', keys: 'm' as const, run: () => { mine.value = !mine.value } }], { scope: useTemplateRef<HTMLElement>('toolbar') })
 
 const asking = ref(false)
 </script>
@@ -44,14 +70,15 @@ const asking = ref(false)
         <Button variant="ghost" label="Print"><template #icon><Icon name="printer" /></template></Button>
       </template>
       <p class="amount">2.214,36 €</p>
-      <p class="muted">{{ outcome || 'Delivered on 18.12.2026, due on 08.01.2027.' }}</p>
+      <p class="muted" role="status">{{ state }}</p>
       <dl class="lines"><div v-for="[what, amount] in lines" :key="what"><dt>{{ what }}</dt><dd>{{ amount }}</dd></div></dl>
       <template #footer>
-        <div class="foot">
+        <div v-if="!decided" class="foot">
           <Button variant="primary" data-action="approveBill" :loading="busy" :done="done" @click="approve">Approve</Button>
-          <Button data-action="askSupplier"><template #icon><Icon name="message-square" /></template>Ask the supplier</Button>
-          <Button variant="danger-quiet" class="far" data-action="rejectBill" @click="outcome = 'Rejected. Weserpapier has been told.'">Reject</Button>
+          <Button data-action="askSupplier" @click="state = 'Weserpapier has been asked for the delivery note.'"><template #icon><Icon name="message-square" /></template>Ask the supplier</Button>
+          <Button variant="danger-quiet" class="far" data-action="rejectBill" @click="settle(true, 'Rejected. Weserpapier has been told.')">Reject</Button>
         </div>
+        <div v-else class="foot"><Button data-action="reopenBill" @click="settle(false, open)"><template #icon><Icon name="undo-2" /></template>Take it back</Button></div>
       </template>
     </Card>
   </section>
@@ -75,32 +102,34 @@ const asking = ref(false)
     </Dialog>
   </section>
   <section>
-    <h2>While it works, and when it went through</h2>
+    <h2>While it works, when it went through, and when it failed</h2>
     <form class="row row--end" v-bind="address.form">
       <Field label="Deliver to" :error="address.errors['quay']"><Input v-model="quay" name="quay" required /></Field>
       <Button type="submit" variant="primary" data-action="updateAddress" :loading="address.busy.value" :done="address.done.value">Save address</Button>
-      <output class="muted beside">Saves so far: {{ sent }}</output>
+      <span class="muted beside" role="status">{{ saved }}</span>
     </form>
+    <div class="row">
+      <Button data-action="orderPickup" :loading="pickup.busy.value" :done="pickup.done.value" @click="pickup.submit"><template #icon><Icon name="truck" /></template>Order the pickup</Button>
+      <span class="error" role="alert">{{ pickup.error.value }}</span>
+    </div>
     <div class="row">
       <Button variant="primary" loading>Send invoice</Button>
       <Button loading><template #icon><Icon name="download" /></template>Export</Button>
       <Button variant="ghost" label="Read again" loading><template #icon><Icon name="refresh-cw" /></template></Button>
-      <Button variant="danger" loading>Delete</Button>
     </div>
     <div class="row">
       <Button variant="primary" done>Send invoice</Button>
       <Button done><template #icon><Icon name="download" /></template>Export</Button>
       <Button variant="ghost" label="Read again" done><template #icon><Icon name="refresh-cw" /></template></Button>
-      <Button variant="danger" done>Delete</Button>
     </div>
   </section>
   <section>
-    <h2>On and off</h2>
-    <div class="row">
+    <h2>On and off, and the key that does the same</h2>
+    <div ref="toolbar" class="row">
       <div class="tools" role="group" aria-label="Text">
-        <Button v-for="[name, icon] in ([['Bold', 'letter-b'], ['Italic', 'italic'], ['List', 'list'], ['Link', 'link']] as const)" :key="name" variant="ghost" size="sm" :label="name" :aria-pressed="text.includes(name)" @click="toggle(name)"><template #icon><Icon :name="icon" /></template></Button>
+        <Button v-for="{ name, icon, keys } in tools" :key="name" variant="ghost" size="sm" :label="name" :keys="keys" :aria-pressed="text.includes(name)" @click="toggle(name)"><template #icon><Icon :name="icon" /></template></Button>
       </div>
-      <Button size="sm" :aria-pressed="mine" @click="mine = !mine"><template #icon><Icon name="user" /></template>Only mine</Button>
+      <Button size="sm" keys="m" :aria-pressed="mine" @click="mine = !mine"><template #icon><Icon name="user" /></template>Only mine</Button>
     </div>
   </section>
   <section>
@@ -120,7 +149,7 @@ const asking = ref(false)
     </div>
   </section>
   <section>
-    <h2>A link that looks like one</h2>
+    <h2>A link in the same form, where the press leads to another page</h2>
     <div class="row">
       <Button :to="{ query: {} }"><template #icon><Icon name="chevron-left" /></template>All orders</Button>
       <Button href="https://github.com/govengers/ui" variant="ghost" target="_blank" rel="noopener">Terms of carriage<template #trailing><Icon name="external-link" /></template></Button>
@@ -150,8 +179,14 @@ const asking = ref(false)
 .row--one { flex-wrap: nowrap; }
 .search { flex: 0 1 14rem; min-width: 0; }
 .beside { line-height: var(--ui-control-h); }
+.error { flex: 1 1 14rem; color: var(--ui-danger); font-size: var(--ui-text-sm); }
 .foot { width: 100%; }
 .far { margin-inline-start: auto; }
 .tools { display: flex; gap: var(--ui-space-1); }
 .narrow { display: grid; gap: var(--ui-space-2); max-width: 18rem; }
+/* A phone: the main action has a line of its own, the other two share the next one. */
+@media (width < 30rem) {
+  .foot > * { flex: auto; }
+  .foot > :first-child:not(:only-child) { flex-basis: 100%; }
+}
 </style>

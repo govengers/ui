@@ -2,9 +2,9 @@
 name: Button
 tier: primitive
 group: Actions
-line: Button in five variants, also as a link, a toggle or an icon alone, with busy, done and why it is off
-intent: [submit, call to action, icon button, busy button, button, action, primary action, link button, loading button, toggle button, success tick, disabled reason]
-uses: [Icon, Tooltip]
+line: Button in five variants, also as a link, a toggle or an icon alone, with busy, done, its key and why it is off
+intent: [submit, call to action, icon button, busy button, button, action, primary action, link button, loading button, toggle button, success tick, disabled reason, button with shortcut]
+uses: [Icon, Kbd, shortcuts, Tooltip]
 livewire: false
 status: ready
 laws: [aesthetic-usability-effect, cognitive-load, doherty-threshold, fittss-law, hicks-law, law-of-similarity, occams-razor, von-restorff-effect]
@@ -36,7 +36,8 @@ mark while it works and into a tick when it went through, and keeps its width an
 |------|------|-----|
 | this card | always | the contract |
 | `Button.vue` | to use it: skim; to change it: read | the behaviour |
-| the cards of `Icon`, `Tooltip` | when their props show up here | what the composed pieces do |
+| the cards of `Icon`, `Kbd`, `Tooltip` | when their props show up here | what the composed pieces do |
+| [`shortcuts`](../shortcuts.md) | with `keys` | the notation, and what listens to them |
 | [`submit`](../submit.md) | when the press sends something | `loading`, `done` and the error come from there |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
@@ -57,24 +58,25 @@ Do not load:
 | `loading` | `boolean` | `false` | it runs: `busy` of `useSubmit`. Keeps the focus and the width, ignores every press |
 | `done` | `boolean` | `false` | it went through: `done` of `useSubmit`, true for 1.5 s. A tick in the place of the content; a press works |
 | `disabled` | `boolean` | `false` | native `disabled` on a `<button>`, `aria-disabled` on a link, with a `reason` and while it holds the focus; `loading` wins while both are set |
-| `reason` | `string` | none | why it is disabled, one sentence: tooltip and description; the Button stays in the tab order |
+| `reason` | `string` | none | why it is disabled, one sentence: its description and its tooltip, which a press shows as well, by a finger too; the Button stays in the tab order |
 | `block` | `boolean` | `false` | full width; a long label takes a second line |
 | `label` | `string` | none | required for an icon-only button: its accessible name, shown as a tooltip on hover and keyboard focus |
+| `keys` | `Keys` | none | the shortcut that does the same (`mod+enter`), behind the words or in the tooltip of an icon, and as `aria-keyshortcuts`. It listens to nothing: that is `useShortcuts` |
 | `to` | `RouteLocationRaw` | none | renders a `RouterLink` |
 | `href` | `string` | none | renders an `<a>` |
 
-Every other attribute goes to the button: `data-action`, `aria-pressed`, `aria-keyshortcuts`, `target`.
+Every other attribute goes to the button: `data-action`, `aria-pressed`, `target`.
 
 ```vue
 <Button type="submit" variant="primary" data-action="createSupplier" :loading="busy" :done="done">Create supplier</Button>
-<Button variant="ghost" label="Bold" :aria-pressed="bold" @click="bold = !bold"><template #icon><Icon name="letter-b" /></template></Button>
+<Button variant="ghost" label="Bold" keys="mod+b" :aria-pressed="bold" @click="bold = !bold"><template #icon><Icon name="letter-b" /></template></Button>
 ```
 
 ## Slots
 
 | Slot | Content |
 |------|---------|
-| default | the label: a verb and its object; a `Kbd` with `hint` may follow it |
+| default | the label: a verb and its object |
 | `icon` | an `Icon` before the label, or alone |
 | `trailing` | an `Icon` after it: `external-link`, a `chevron-down` that opens something |
 
@@ -142,9 +144,11 @@ description.
 
 ## Gotchas
 
-- An icon-only button without `label` has no accessible name; `ui-lint` fails it (UL-013). The
-  tooltip only shows the label: touch shows nothing, so the icon must be clear on its own.
-- A touch screen shows no `reason` either. Where people work on phones, say it on the page as well.
+- An icon-only button without `label` has no accessible name; `ui-lint` fails it (UL-013). Touch
+  shows no label, so the icon must be clear on its own.
+- A `reason` shows when somebody asks, by hover, focus or a press. What everybody has to know before that stands on the page.
+- The tick is for the eyes: a name that changes is not read out. Where nothing else on the page says that it went
+  through, put the outcome into a line with `role="status"`.
 - `label` on a button with text replaces the text as its name and shows no tooltip.
 - A submit is not disabled because a field is wrong: pressing it is how somebody finds out what is
   missing ([submit](../submit.md)). `reason` is for what no field of the page can change.
