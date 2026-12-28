@@ -14,7 +14,7 @@ import { useNow } from '../../now'
 import RadioGroup from '../../RadioGroup/RadioGroup.vue'
 import SegmentedControl from '../../SegmentedControl/SegmentedControl.vue'
 import TimeField from '../../TimeField/TimeField.vue'
-import { anyTime, calendarRange, clipRange, comparedRange, inOrder, instantOf, isAnyTime, isSkipped, labelOf, rangeToDays, relativeRange, sameRange, type Comparison, type RangePreset, type TimeRange } from './range'
+import { anyTime, calendarRange, clipRange, comparedRange, inOrder, instantOf, isSkipped, labelOf, rangeToDays, relativeRange, sameRange, type Comparison, type RangePreset, type TimeRange } from './range'
 
 const props = defineProps<{
   modelValue: TimeRange
