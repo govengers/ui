@@ -64,6 +64,7 @@ interface Press { id: string; pointer: number; touch: boolean; startX: number; s
 export function useDrag<Spot>(options: DragOptions<Spot>) {
   const { t } = useI18n()
   const uid = useId()
+  const help = `${uid}-help`
   const lift: ShallowRef<Lift<Spot> | null> = shallowRef(null)
   const said = ref('')
   const ghost = createGhost()
@@ -74,7 +75,6 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
   const same = (a: Spot | undefined, b: Spot | undefined): boolean => a === b || JSON.stringify(a) === JSON.stringify(b)
   const itemOf = (id: string): HTMLElement | null => document.querySelector(`[data-drag="${uid}"][data-drag-item="${CSS.escape(id)}"]`)
   const gripOf = (id: string): HTMLElement | null => itemOf(id)?.querySelector<HTMLElement>('[data-drag-grip]') ?? itemOf(id)
-
   const home = (ids: Lift<Spot>['ids']): Spot | undefined => options.from(ids[0], ids)
 
   // ---- Up, along, down ----
@@ -85,6 +85,7 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
     if (spot === undefined) return false
     const { width = 0, height = 0 } = press?.box ?? {}
     lift.value = { ids, by, spot, moved: false, mod: false, size: { width, height } }
+    if (!document.getElementById(help)) console.warn('useDrag: <Words /> is not on the page, so a screen reader hears nothing of this')
     said.value = t('ui.cardLifted', { card: options.name(ids), where: options.where(spot, ids) })
     return true
   }
@@ -369,7 +370,6 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
   // ---- What the piece binds ----
 
   const held = computed(() => new Set(lift.value?.ids))
-  const help = `${uid}-help`
   const keys = (id: string, button: boolean) => ({
     'aria-describedby': help,
     onKeydown: (event: KeyboardEvent) => onKeydown(event, id, button),

@@ -107,6 +107,7 @@ list `<TransitionGroup name="ui-list">` and the others make room. Without motion
 - Change the page in `drop` itself, before the server answered: the copy flies to where the thing stands then.
 - While a pointer drags, never move or remove the lifted element: a finger's events end with the element they began
   on. `withGap` hides it (`[data-lifted="pointer"] { display: none }`) and draws a gap.
+- Give the things `user-select: none`: a finger that rests would select a word on iOS.
 - Use `label` where the thing goes into something else: a copy would fly back to its row.
 - A copy keeps its look because it hangs in the same parent. Table rows get a label by themselves.
 - Everything that can be dragged also needs a way without dragging (WCAG 2.5.7): `move` in a menu.
