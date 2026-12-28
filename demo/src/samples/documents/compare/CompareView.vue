@@ -77,6 +77,8 @@ const missing = computed(() => (read.error.value as { status?: number } | undefi
     <EmptyState v-if="missing" kind="not-found" page :title="t('documents.document.notFound', { id })" :description="t('documents.document.notFoundText')"><template #action><Button :to="{ name: 'desk' }">{{ t('documents.document.toDesk') }}</Button></template></EmptyState>
     <template v-else>
       <PageHeader :title="t('documents.compare.title')" :back="documentAt(id)" :back-label="data?.document.title ?? id" :actions="actions" />
+      <!-- On paper there is no way back that would name it. -->
+      <p v-if="data" class="of" aria-hidden="true">{{ data.document.title }}</p>
       <Banner v-if="approval.error.value" variant="danger">{{ approval.error.value }}</Banner>
       <EmptyState v-if="data && data.versions.length === 1" kind="all-clear" :title="t('documents.compare.one')" :description="t('documents.compare.oneText')"><template #action><Button :to="documentAt(id)">{{ t('documents.compare.toDocument') }}</Button></template></EmptyState>
       <WithoutText v-else-if="data && from && to && (before === null || after === null)" :title="data.document.title" :versions="[from, to]">
@@ -97,3 +99,7 @@ const missing = computed(() => (read.error.value as { status?: number } | undefi
     </template>
   </Page>
 </template>
+
+<style scoped>
+@media not print { .of { display: none; } }
+</style>
