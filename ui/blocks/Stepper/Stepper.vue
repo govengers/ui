@@ -69,6 +69,14 @@ function onChange(event: Event): void {
 }
 const leave = ref<InstanceType<typeof LeaveSteps> | null>(null)
 useLeaveGuard(computed(() => typed.size > 0 && props.drafts !== true), computed(() => leave.value?.ask))
+// The dialog it stands in has closed and asked for itself: nothing is left that leaving could lose.
+let around: HTMLDialogElement | null | undefined
+const onClosed = (): void => { typed.clear() }
+onMounted(() => {
+  around = root.value?.closest('dialog')
+  around?.addEventListener('close', onClosed)
+})
+onBeforeUnmount(() => around?.removeEventListener('close', onClosed))
 
 // ---- leaving a step ----
 /** Steps before this position that are not right: somebody went back from them in the middle of a change. */
