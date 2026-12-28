@@ -34,7 +34,7 @@ export const phases: Phase[] = [
   { id: 'pi-board', project: 'pilot', name: 'Board rev C', start: '2027-01-11', end: '2027-02-12', after: [] },
   { id: 'pi-build', project: 'pilot', name: 'Assembly, 40 units', start: '2027-02-15', end: '2027-02-26', after: ['pi-board'] },
   { id: 'ce-scan', project: 'cert', name: 'Pre-scan in house', start: '2027-02-22', end: '2027-02-26', after: ['fw-radio', 'pi-board'] },
-  { id: 'ce-lab', project: 'cert', name: 'Test lab', start: '2027-03-08', end: '2027-03-19', after: ['ce-scan', 'pi-build'], fixed: { why: 'Booked with the lab. The next free slot starts on {2027-04-19}.', cost: 4800, currency: 'EUR' } },
+  { id: 'ce-lab', project: 'cert', name: 'Test lab', start: '2027-03-08', end: '2027-03-19', after: ['ce-scan', 'pi-build'], fixed: { why: 'Booked with the lab', next: '2027-04-19', cost: 4800, currency: 'EUR' } },
   { id: 'ce-doc', project: 'cert', name: 'Report and declaration', start: '2027-03-22', end: '2027-04-09', after: ['ce-lab'] },
   { id: 'ap-pair', project: 'app', name: 'Pairing and reports', start: '2027-01-11', end: '2027-02-26', after: [] },
   { id: 'ap-beta', project: 'app', name: 'Beta, 6 installers', start: '2027-03-01', end: '2027-03-26', after: ['ap-pair', 'pi-build'] },

@@ -139,6 +139,39 @@ describe('cycles and phases', () => {
     expect(desk.read('plan').conflicts).toEqual([])
     expect((await desk.send('linkPhases', 'fw-core', { after: 'fw-rc' })).refused).toMatchObject({ reason: 'phaseCircle' })
   })
+  test('a slot that was booked is not offered again', async () => {
+    const desk = openDesk()
+    await desk.send('movePhase', 'ce-lab', { start: '2027-04-19', end: '2027-04-30', rebook: true })
+    expect(desk.engine.context.get('phases', 'ce-lab').fixed).toEqual({ why: 'Booked with the lab', cost: 4800, currency: 'EUR' })
+  })
+  test('a phase is added after another one, renamed, done, and taken out with all that hangs on it', async () => {
+    const desk = openDesk()
+    expect((await desk.send('createPhase', undefined, { project: 'fw10', name: 'Hand-over', start: '2027-03-26', end: '2027-03-22' })).refused).toHaveProperty('end')
+    const { id } = await desk.send('createPhase', undefined, { project: 'fw10', name: ' Hand-over ', start: '2027-03-22', end: '2027-03-26', after: ['fw-rc'] })
+    const phase = () => desk.read('plan').projects.find(({ id: project }) => project === 'fw10')!.phases.find((each) => each.id === id)
+    expect(phase()).toMatchObject({ name: 'Hand-over', after: ['fw-rc'] })
+    await desk.send('updatePhase', id as string, { done: true })
+    expect((await desk.send('movePhase', id as string, { start: '2027-03-29', end: '2027-04-02' })).refused).toMatchObject({ reason: 'phaseDone' })
+    await desk.send('deletePhase', 'ce-doc')
+    expect(desk.engine.context.get('gates', 'g-sale').needs.map(({ phase: asked }) => asked)).toEqual(['tr-eval'])
+    await desk.send('deletePhase', 'ce-scan')
+    expect(desk.engine.context.get('phases', 'ce-lab').after).toEqual(['pi-build'])
+    // Nobody is asked about the dates of what is gone.
+    expect(waiting(desk)).toEqual(['review', 'report', 'question'])
+  })
+  test('a gate moves with what it asks for, by hand until all have signed, and holds nothing up', async () => {
+    const desk = openDesk()
+    const day = (id: string) => desk.engine.context.get('gates', id).date
+    await desk.send('linkPhases', 'g-pilot', { after: 'fw-radio' })
+    await desk.send('movePhase', 'fw-radio', { start: '2027-02-01', end: '2027-03-05' })
+    expect(day('g-pilot')).toBe('2027-03-05')
+    await desk.send('moveGate', 'g-pilot', { date: '2027-03-12' })
+    expect(day('g-pilot')).toBe('2027-03-12')
+    expect((await desk.send('moveGate', 'g-design', { date: '2027-03-12' })).refused).toMatchObject({ reason: 'gateSigned' })
+    expect((await desk.send('linkPhases', 'fw-rc', { after: 'g-pilot' })).refused).toMatchObject({ reason: 'afterGate' })
+    await desk.send('linkPhases', 'g-pilot', { after: 'fw-radio', remove: true })
+    expect(desk.engine.context.get('gates', 'g-pilot').needs.some(({ phase }) => phase === 'fw-radio')).toBe(false)
+  })
   test('a gate is signed once everything is true, by who signs it', async () => {
     const desk = openDesk()
     expect((await desk.send('signGate', 'g-pilot')).refused).toMatchObject({ reason: 'gateNotReady' })
@@ -154,6 +187,7 @@ test('every call can be taken back, and all of them together lead to the first m
     ['requestChanges', 'FW-206', { text: 'Not yet.' }], ['declineIssue', 'HW-97', { reason: 'Known.' }], ['createIssue', undefined, { title: 'New', team: 'FW', cycle: 29 }], ['updateIssue', 'FW-229', { title: 'Newer', labels: ['bug'], due: '2027-02-12' }],
     ['moveIssue', 'FW-214', { status: 'review', position: 12.5 }], ['toggleTask', 'FW-214', { index: 0 }], ['bulkUpdateIssues', undefined, { ids: ['FW-219', 'APP-138'], cycle: 30 }], ['planIssue', 'FW-223', { person: 'jonas', week: '2027-02-15' }],
     ['applyPlan', undefined, { moves: [{ issue: 'APP-139', person: 'priya', week: '2027-02-15' }] }], ['deleteIssue', 'HW-88'], ['bulkDeleteIssues', undefined, { ids: ['FW-219', 'HW-90'] }], ['movePhase', 'fw-radio', { start: '2027-02-01', end: '2027-03-05' }], ['linkPhases', 'ap-store', { after: 'pi-build' }],
+    ['createPhase', undefined, { project: 'fw10', name: 'Hand-over', start: '2027-04-05', end: '2027-04-09', after: ['fw-rc'] }], ['updatePhase', 'fw-radio', { done: true }], ['moveGate', 'g-pilot', { date: '2027-03-12' }], ['linkPhases', 'g-pilot', { after: 'pi-build' }], ['deletePhase', 'ce-scan'],
     ['postUpdate', 'cert', { health: 'offTrack', text: 'The pre-scan runs into the lab.' }], ['updateIssue', 'FW-217', { status: 'done' }], ['closeCycle', '29', { backlog: ['HW-91'] }], ['markNotificationRead', 'n1'], ['markAllNotificationsRead', undefined],
   ]
   const tokens: string[] = []

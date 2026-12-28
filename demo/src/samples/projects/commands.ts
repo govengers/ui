@@ -98,6 +98,11 @@ export function useCommands() {
     decideProposal: ({ id, phaseName, start, end }: Pick<ProposalRead, 'id' | 'phaseName' | 'start' | 'end'>, accept: boolean, word?: string, options?: Options) => run(say(accept ? 'datesMoved' : 'datesKept', { phase: phaseName, dates: words.span(start, end) }), calls.decideProposal, { id }, { accept, ...(word === undefined ? {} : { word }) }, options),
 
     movePhase: ({ id, name }: Pick<Phase, 'id' | 'name'>, dates: { start: Day; end: Day; alone?: boolean; rebook?: boolean }, options?: Options) => run(say('phaseMoved', { phase: name, dates: words.span(dates.start, dates.end) }), calls.movePhase, { id }, dates, options),
+    moveGate: ({ id, name }: Pick<Gate, 'id' | 'name'>, date: Day, options?: Options) => run(say('phaseMoved', { phase: name, dates: words.Day(date) }), calls.moveGate, { id }, { date }, options),
+    createPhase: (phase: Omit<Phase, 'id' | 'fixed' | 'done'>, options?: Options) => run(say('phaseCreated', { phase: phase.name, project: projectOf(phase.project) }), calls.createPhase, {}, phase, options),
+    renamePhase: ({ id }: Pick<Phase, 'id'>, name: string, options?: Options) => run(say('phaseRenamed', { phase: name }), calls.updatePhase, { id }, { name }, options),
+    finishPhase: ({ id, name }: Pick<Phase, 'id' | 'name'>, done = true) => run(say(done ? 'phaseDone' : 'phaseOpen', { phase: name }), calls.updatePhase, { id }, { done }),
+    deletePhase: ({ id, name }: Pick<Phase, 'id' | 'name'>, options?: Options) => run(say('phaseDeleted', { phase: name }), calls.deletePhase, { id }, undefined, options),
     linkPhases: ({ id, name }: Pick<Phase, 'id' | 'name'>, after: Pick<Phase, 'id' | 'name'>, remove = false) => run(say(remove ? 'unlinked' : 'linked', { phase: name, other: after.name }), calls.linkPhases, { id }, { after: after.id, remove }),
     signGate: ({ id, name }: Pick<Gate, 'id' | 'name'>) => run(say('signed', { gate: name }), calls.signGate, { id }, undefined),
     postUpdate: ({ id, name }: Pick<Project, 'id' | 'name'>, health: Health, text: string, options?: Options) => run(say('noted', { project: name }), calls.postUpdate, { id }, { health, text }, options),

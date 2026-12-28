@@ -8,8 +8,8 @@ import type { RequestKind } from './rules/today'
 export type Tone = 'plain' | 'quiet' | 'info' | 'success' | 'warning' | 'danger'
 export interface Mark { icon: IconName; tone: Tone; /** The key of its word in messages. */ word: string }
 
-/** What a phase on the timeline is: `booked` with somebody outside, `conflict` when it begins before it may. */
-export type PhaseState = 'done' | 'running' | 'planned' | 'booked' | 'conflict'
+/** What a phase on the timeline is: `booked` with somebody outside. */
+export type PhaseState = 'done' | 'running' | 'planned' | 'booked'
 
 const mark = (icon: IconName, tone: Tone, word: string): Mark => ({ icon, tone, word: `projects.marks.${word}` })
 
@@ -40,7 +40,6 @@ export const marks = {
     running: mark('play', 'info', 'phaseRunning'),
     planned: mark('circle', 'plain', 'phasePlanned'),
     booked: mark('lock', 'plain', 'phaseBooked'),
-    conflict: mark('circle-exclamation-point', 'danger', 'phaseConflict'),
   } satisfies Record<PhaseState, Mark>,
   request: {
     review: mark('eye', 'plain', 'requestReview'),

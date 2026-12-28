@@ -35,8 +35,8 @@ export interface Phase {
   end: Day
   /** The phases it starts after the end of. */
   after: string[]
-  /** Booked with someone outside: never moved by another phase. `{2027-04-19}` in the text is a day. */
-  fixed?: { why: string; cost: number; currency: 'EUR' }
+  /** Booked with someone outside: never moved by another phase. `next` is the first day of their next free slot, and `cost` what it takes to change to it. */
+  fixed?: { why: string; next?: Day; cost: number; currency: 'EUR' }
   done?: boolean
 }
 

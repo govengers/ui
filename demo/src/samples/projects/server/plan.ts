@@ -6,18 +6,25 @@ import { addDays } from '../days'
 import { healths, type Shown, type Tables } from '../model'
 import { reportCycle, weeksOf } from '../rules/cycle'
 import { isOpen } from '../rules/issues'
-import { comesAfter, push, type Dates, type Push } from '../rules/push'
+import { comesAfter, planOf, push, type Dates, type Push } from '../rules/push'
 import { note, today, type Context } from './change'
 import { refuse } from './refuse'
 
 const { call } = worldOf<Tables, Shown>()
 type Id = { id: string }
 
-/** New dates for a phase, and for every phase that has to give way. */
+const gateOf = (context: Context, id: string) => context.tables.gates.find((gate) => gate.id === id)
+/** New dates for a phase or a gate, and for everything that has to give way. */
 function reschedule(context: Context, change: Dates, alone = false): Push {
-  const result = push(context.tables.phases, change, alone)
-  for (const { id, start, end } of [change, ...result.moved]) context.update('phases', id, { start, end })
+  const result = push(planOf(context.tables), change, alone)
+  for (const { id, start, end } of [change, ...result.moved]) {
+    if (gateOf(context, id)) context.update('gates', id, { date: end })
+    else context.update('phases', id, { start, end })
+  }
   return result
+}
+const ordered = (start: string, end: string): void => {
+  if (end < start) throw new Refusal('invalid_request', { end: 'must not be before the start' })
 }
 /** Is what a gate asks for true? */
 export const isMet = (context: Pick<Context, 'tables'>, need: { issue?: string; phase?: string }): boolean =>
@@ -29,18 +36,65 @@ export const planCalls = {
     body: { start: nonEmpty, end: nonEmpty, alone: optional(flag), rebook: optional(flag) },
     run(context, { id }: Id, { start, end, alone, rebook }) {
       const phase = context.get('phases', id)
-      if (end < start) throw new Refusal('invalid_request', { end: 'must not be before the start' })
+      ordered(start, end)
       if (phase.done) refuse('phaseDone', { phase: phase.name })
       if (phase.fixed && !rebook) refuse('phaseBooked', { phase: phase.name })
+      // The slot is taken now, and nobody knows of another one yet.
+      if (phase.fixed && start === phase.fixed.next) context.update('phases', id, { fixed: { why: phase.fixed.why, cost: phase.fixed.cost, currency: phase.fixed.currency } })
       return reschedule(context, { id, start, end }, alone)
     },
   }),
-  /** This phase starts after the other one from now on, or no longer does. */
+  /** Another day for a gate. Nothing waits for it, so nothing else moves; once everybody has signed it stands. */
+  moveGate: call({
+    body: { date: nonEmpty },
+    run(context, { id }: Id, { date }) {
+      const gate = context.get('gates', id)
+      if (gate.signers.every(({ at }) => at !== null)) refuse('gateSigned', { gate: gate.name })
+      return reschedule(context, { id, start: date, end: date })
+    },
+  }),
+  /** A phase of a project, after the ones it waits for. */
+  createPhase: call({
+    body: { project: nonEmpty, name: nonEmpty, start: nonEmpty, end: nonEmpty, after: optional(stringList) },
+    run(context, _, { project, name, start, end, after = [] }) {
+      context.get('projects', project)
+      ordered(start, end)
+      for (const other of after) context.get('phases', other)
+      return context.insert('phases', { id: context.id(), project, name: name.trim(), start, end, after })
+    },
+  }),
+  /** Another name, or that it is done; done, it keeps its dates and nothing pushes it any more. */
+  updatePhase: call({
+    body: { name: optional(nonEmpty), done: optional(flag) },
+    run(context, { id }: Id, { name, done }) {
+      context.get('phases', id)
+      context.update('phases', id, { ...(name === undefined ? {} : { name: name.trim() }), ...(done === undefined ? {} : { done }) })
+    },
+  }),
+  /** Takes it out of the plan: what waited for it no longer does, and nobody is asked about its dates. */
+  deletePhase: call({
+    run(context, { id }: Id) {
+      const { phases, gates, proposals } = context.tables
+      context.get('phases', id)
+      for (const phase of phases.filter(({ after }) => after.includes(id))) context.update('phases', phase.id, { after: phase.after.filter((each) => each !== id) })
+      for (const gate of gates.filter(({ needs }) => needs.some(({ phase }) => phase === id))) context.update('gates', gate.id, { needs: gate.needs.filter(({ phase }) => phase !== id) })
+      for (const proposal of proposals.filter(({ phase }) => phase === id)) context.remove('proposals', proposal.id)
+      context.remove('phases', id)
+    },
+  }),
+  /** This phase starts after the other one from now on, or no longer does; a gate asks for it, or no longer. */
   linkPhases: call({
     body: { after: nonEmpty, remove: optional(flag) },
     run(context, { id }: Id, { after, remove }) {
-      const phase = context.get('phases', id)
+      if (gateOf(context, after)) refuse('afterGate', { gate: context.get('gates', after).name })
       const other = context.get('phases', after)
+      const gate = gateOf(context, id)
+      if (gate) {
+        const rest = gate.needs.filter((need) => need.phase !== after)
+        context.update('gates', id, { needs: remove ? rest : [...rest, { text: other.name, phase: after }] })
+        return remove ? undefined : reschedule(context, other)
+      }
+      const phase = context.get('phases', id)
       if (remove) return void context.update('phases', id, { after: phase.after.filter((each) => each !== after) })
       if (id === after || comesAfter(context.tables.phases, after, id)) refuse('phaseCircle', { phase: phase.name, other: other.name })
       if (phase.after.includes(after)) return undefined

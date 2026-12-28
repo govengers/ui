@@ -17,6 +17,10 @@ export interface Reasons {
   phaseBooked: { phase: string }
   phaseCircle: { phase: string; other: string }
   gateNotReady: { gate: string }
+  /** Its day stands once everybody has signed. */
+  gateSigned: { gate: string }
+  /** Nothing begins after a gate: it asks, it does no work. */
+  afterGate: { gate: string }
   notASigner: { gate: string }
   cycleClosed: { cycle: string }
 }

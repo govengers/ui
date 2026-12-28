@@ -1,50 +1,92 @@
 // The push rule of the timeline: a link means "starts after the end of". A move uses up the slack
 // first; when none is left, the phase after it shifts by the least that is needed and keeps its
 // working days, and so on along the chain. A gap is never closed by itself. A booked or a finished
-// phase never moves: there the conflict stands.
+// phase never moves: there the conflict stands. A gate that asks for a phase gives way like one: it is a
+// single day, and closes with it, so a phase may end on the day of its gate.
 import { addDays, countWorkdays, endAfter, nextWorkday, type Day } from '../days'
-import type { Phase } from '../model'
+import type { Gate, Phase } from '../model'
+
+/** What stands in the plan: a phase as it is stored, or a gate as `asStep` makes one of it. */
+export interface Step { id: string; start: Day; end: Day; after: readonly string[]; fixed?: object | undefined; done?: boolean | undefined; gate?: true | undefined }
+export const asStep = ({ id, date, needs, signers }: Pick<Gate, 'id' | 'date' | 'needs' | 'signers'>): Step =>
+  ({ id, start: date, end: date, after: needs.flatMap(({ phase }) => phase ?? []), done: signers.every(({ at }) => at !== null), gate: true })
+export const planOf = ({ phases, gates }: { phases: readonly Phase[]; gates: readonly Gate[] }): Step[] => [...phases, ...gates.map(asStep)]
 
 export interface Dates { id: string; start: Day; end: Day }
-/** `phase` begins before `after` ends; `days` is how many working days too late it is. */
+/** `phase`, or the gate of that id, begins before `after` ends, by so many working days. */
 export interface Conflict { phase: string; after: string; days: number }
 export interface Push { moved: Dates[]; conflicts: Conflict[] }
 
+/** The first day something may begin that waits for one with this end; a gate stands on that very day. */
+const beginsAfter = (step: Step, end: Day): Day => (step.gate ? end : nextWorkday(end))
+
 /** Where a plan contradicts itself. */
-export function conflictsIn(phases: readonly Phase[]): Conflict[] {
-  const ends = new Map(phases.map((phase) => [phase.id, phase.end]))
-  return phases.flatMap((phase) => phase.after.flatMap((after) => {
+export function conflictsIn(steps: readonly Step[]): Conflict[] {
+  const ends = new Map(steps.map((step) => [step.id, step.end]))
+  return steps.flatMap((step) => step.after.flatMap((after) => {
     const end = ends.get(after)
-    return end === undefined || end < phase.start ? [] : [{ phase: phase.id, after, days: countWorkdays(phase.start, end) }]
+    const first = step.gate ? addDays(step.start, 1) : step.start
+    return end === undefined || end < first ? [] : [{ phase: step.id, after, days: countWorkdays(first, end) }]
   }))
 }
 
 /** What follows from new dates for one phase; `alone` moves nothing else and shows the conflict. */
-export function push(phases: readonly Phase[], change: Dates, alone = false): Push {
-  const plan = new Map(phases.map((phase) => [phase.id, { ...phase }]))
+export function push(steps: readonly Step[], change: Dates, alone = false): Push {
+  const plan = new Map(steps.map((step) => [step.id, { ...step }]))
   Object.assign(plan.get(change.id) ?? {}, { start: change.start, end: change.end })
-  // A chain is as long as there are phases; a plan with a circle ends here instead of never.
-  for (let round = 0, again = !alone; again && round < phases.length; round++) {
+  // A chain is as long as there are steps; a plan with a circle ends here instead of never.
+  for (let round = 0, again = !alone; again && round < steps.length; round++) {
     again = false
-    for (const phase of plan.values()) {
-      if (phase.fixed || phase.done || phase.id === change.id) continue
-      const last = phase.after.map((id) => plan.get(id)?.end ?? '').reduce((latest, end) => (end > latest ? end : latest), '')
-      if (last < phase.start) continue
-      const length = countWorkdays(phase.start, phase.end)
-      phase.start = nextWorkday(last)
-      phase.end = endAfter(phase.start, length)
+    for (const step of plan.values()) {
+      if (step.fixed || step.done || step.id === change.id) continue
+      const last = lastOf(step.after.flatMap((id) => plan.get(id)?.end ?? []))
+      if (last === undefined || beginsAfter(step, last) <= step.start) continue
+      const length = countWorkdays(step.start, step.end)
+      step.start = beginsAfter(step, last)
+      step.end = endAfter(step.start, length)
       again = true
     }
   }
   const after = [...plan.values()]
   return {
-    moved: after.filter((phase) => phase.id !== change.id && phase.start !== phases.find(({ id }) => id === phase.id)?.start).map(({ id, start, end }) => ({ id, start, end })),
+    moved: after.filter((step) => step.id !== change.id && step.start !== steps.find(({ id }) => id === step.id)?.start).map(({ id, start, end }) => ({ id, start, end })),
     conflicts: conflictsIn(after),
   }
 }
+const lastOf = (days: readonly Day[]): Day | undefined => [...days].sort().at(-1)
+/** The plan with other dates in it, to ask it something before anybody saves them. */
+export const withDates = <Kind extends Step>(steps: readonly Kind[], dates: readonly Dates[]): Kind[] => steps.map((step) => ({ ...step, ...dates.find(({ id }) => id === step.id) }))
+
+/** How much the plan has to spare before the next phase that is booked with somebody outside. */
+export interface Margin { phase: string; start: Day; /** Working days; below 0 so many are missing. */ days: number; /** What ends last before it. */ last: string[]; until: Day | null }
+export function marginOf(steps: readonly Step[]): Margin | null {
+  const booked = steps.filter((step) => step.fixed && !step.done).sort((left, right) => left.start.localeCompare(right.start))[0]
+  if (booked === undefined) return null
+  const before = steps.filter((step) => booked.after.includes(step.id))
+  const until = lastOf(before.map(({ end }) => end)) ?? null
+  const days = until === null ? 0 : until < booked.start ? countWorkdays(addDays(until, 1), addDays(booked.start, -1)) : -countWorkdays(booked.start, until)
+  return { phase: booked.id, start: booked.start, days, until, last: before.filter(({ end }) => end === until).map(({ id }) => id) }
+}
+
+/** A step and everything that has to be done before it, itself or through others. */
+export function chainOf(steps: readonly Step[], id: string): Set<string> {
+  const found = new Set<string>()
+  const add = (each: string): void => {
+    if (found.has(each)) return
+    found.add(each)
+    for (const before of steps.find((step) => step.id === each)?.after ?? []) add(before)
+  }
+  add(id)
+  return found
+}
+
+/** What a phase is on a day. Nothing begins or ends by itself: who leads it says when it is done. */
+export function stateOf(step: Pick<Step, 'start' | 'fixed' | 'done'>, today: Day): 'done' | 'running' | 'booked' | 'planned' {
+  return step.done ? 'done' : step.start <= today ? 'running' : step.fixed ? 'booked' : 'planned'
+}
 
 /** Working days between the end of a phase and the first one that waits for it; null when none does. */
-export function slackOf(phases: readonly Phase[], id: string): { days: number; before: string } | null {
+export function slackOf(phases: readonly Step[], id: string): { days: number; before: string } | null {
   const end = phases.find((phase) => phase.id === id)?.end
   if (end === undefined) return null
   const [next] = phases.filter((phase) => phase.after.includes(id)).sort((left, right) => left.start.localeCompare(right.start))
@@ -52,7 +94,7 @@ export function slackOf(phases: readonly Phase[], id: string): { days: number; b
 }
 
 /** Does this phase come after the other one, itself or through others? Then the other must not come after it. */
-export function comesAfter(phases: readonly Phase[], id: string, other: string): boolean {
+export function comesAfter(phases: readonly Step[], id: string, other: string): boolean {
   const before = phases.find((phase) => phase.id === id)?.after ?? []
   return before.some((each) => each === other || comesAfter(phases, each, other))
 }

@@ -2,13 +2,13 @@
 // change, on every screen that shows it.
 import { worldOf } from '../../../fake/world'
 import { addDays, mondayOf, type Day } from '../days'
-import { priorities, teams, type Cycle, type Gate, type Issue, type Phase, type Shown, type ShownEntry, type ShownProject, type Tables, type Team } from '../model'
+import { priorities, teams, type Cycle, type Gate, type Issue, type Phase, type Proposal, type Shown, type ShownEntry, type ShownProject, type Tables, type Team } from '../model'
 import { reportCycle, weeksOf, type CycleReport } from '../rules/cycle'
 import { daysOf, isOpen } from '../rules/issues'
 import { mostRoom, suggest, workload, type Move, type Workload } from '../rules/load'
 import { reportFlow, type FlowReport } from '../rules/pace'
 import { teamLed } from '../rules/people'
-import { conflictsIn, type Conflict } from '../rules/push'
+import { conflictsIn, planOf, type Conflict } from '../rules/push'
 import { requestsFor, type Request } from '../rules/today'
 import { today, type Context } from './change'
 import { consequences, type ProposalRead } from './dates'
@@ -71,7 +71,10 @@ export interface RoomRead {
   /** By person and week: the days they have left, negative when they have too many; null while they are away. */
   people: Record<string, Record<Day, number | null>>
 }
-export interface PlanRead { projects: (ShownProject & { phases: Phase[]; gates: (Omit<Gate, 'needs'> & { needs: (Gate['needs'][number] & { met: boolean })[]; ready: boolean })[] })[]; conflicts: Conflict[] }
+/** A gate with what it asks for looked up, and whether all of it is true. */
+export type PlannedGate = Omit<Gate, 'needs'> & { needs: (Gate['needs'][number] & { met: boolean })[]; ready: boolean }
+export type PlannedProject = ShownProject & { phases: Phase[]; gates: PlannedGate[] }
+export interface PlanRead { projects: PlannedProject[]; conflicts: Conflict[]; /** Other dates somebody asks for and nobody has answered. */ asked: Proposal[] }
 
 /** Begun first, then what may be started, by priority; what waits for others or for a review comes last. */
 const urgency = (issue: Issue): number => (issue.blocked ? 40 : issue.status === 'review' ? 30 : issue.status === 'doing' ? 0 : 10) + ['urgent', 'high', 'medium', 'low', 'none'].indexOf(issue.priority)
@@ -163,7 +166,7 @@ export const reads = {
   /** Moves after which nobody has more than fits; nothing is changed yet. */
   suggestion: read((context): Move[] => suggest(context.rows('issues'), context.tables.people, weeksAhead(context).map(({ week }) => week))),
   plan: read((context): PlanRead => {
-    const { phases, gates } = context.tables
+    const { phases, gates, proposals } = context.tables
     return {
       projects: context.rows('projects').map((project) => ({
         ...project, phases: phases.filter((phase) => phase.project === project.id),
@@ -172,7 +175,7 @@ export const reads = {
           return { ...gate, needs, ready: needs.every(({ met }) => met) }
         }),
       })),
-      conflicts: conflictsIn(phases),
+      conflicts: conflictsIn(planOf(context.tables)), asked: proposals.filter(({ answer }) => answer === undefined),
     }
   }),
   flow: read((context, { team }: { team?: string | undefined }): FlowReport => reportFlow(

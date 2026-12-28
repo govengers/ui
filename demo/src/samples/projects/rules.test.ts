@@ -7,11 +7,11 @@ import { headlineOf, without } from './rules/cycle'
 import { daysOf } from './rules/issues'
 import { crowdedBy, roomIn } from './rules/load'
 import { makers } from './rules/people'
-import { push, slackOf } from './rules/push'
+import { chainOf, marginOf, planOf, push, slackOf, stateOf, withDates } from './rules/push'
 import { openDesk } from './testing'
 
 const { engine, read, issue } = openDesk()
-const { issues, people, phases, cycles, projects } = engine.store.tables
+const { issues, people, phases, gates, cycles, projects } = engine.store.tables
 const inCycle = (cycle: number) => issues.filter((each) => each.cycle === cycle)
 
 describe('the seed', () => {
@@ -151,6 +151,31 @@ describe('the timeline', () => {
     expect(read('plan').conflicts).toEqual([])
     expect(slackOf(phases, 'fw-radio')).toEqual({ days: 5, before: 'fw-rc' })
     expect(slackOf(phases, 'la-ship')).toBeNull()
+  })
+  test('says what is left before the next booked date, and what it hangs on', () => {
+    const plan = planOf({ phases, gates })
+    const left = (end: string) => { const { moved } = push(plan, { id: 'fw-radio', start: '2027-02-01', end }); return marginOf(withDates(plan, [{ id: 'fw-radio', start: '2027-02-01', end }, ...moved])) }
+    expect(marginOf(plan)).toEqual({ phase: 'ce-lab', start: '2027-03-08', days: 5, until: '2027-02-26', last: ['pi-build', 'ce-scan'] })
+    expect([left('2027-02-19')?.days, left('2027-02-26')?.days, left('2027-03-05')?.days]).toEqual([5, 0, -5])
+    expect(left('2027-03-05')?.last).toEqual(['ce-scan'])
+    expect(marginOf(plan.map((step) => (step.id === 'ce-lab' ? { ...step, done: true } : step)))).toBeNull()
+    expect([...chainOf(plan, 'ce-lab')].sort()).toEqual(['ce-lab', 'ce-scan', 'fw-core', 'fw-radio', 'pi-board', 'pi-build'])
+  })
+  test('a gate gives way like a phase, may stand on the last day of what it asks for, and stays once it is signed', () => {
+    const plan = planOf({ phases, gates })
+    const build = (end: string) => push(plan, { id: 'pi-build', start: '2027-02-15', end }).moved.find(({ id }) => id === 'g-pilot')
+    expect(gates.find(({ id }) => id === 'g-pilot')!.date).toBe('2027-02-26')
+    expect(gates.find(({ id }) => id === 'g-pilot')!.needs.some(({ phase }) => phase !== undefined)).toBe(false)
+    expect(build('2027-03-05')).toBeUndefined()
+    const evaluated = push(plan, { id: 'tr-eval', start: '2027-04-05', end: '2027-05-07' })
+    expect(evaluated.moved).toContainEqual({ id: 'g-sale', start: '2027-05-07', end: '2027-05-07' })
+    const signed = push(plan.map((step) => (step.id === 'g-sale' ? { ...step, done: true } : step)), { id: 'tr-eval', start: '2027-04-05', end: '2027-05-07' })
+    expect([signed.moved.some(({ id }) => id === 'g-sale'), signed.conflicts]).toEqual([false, [{ phase: 'g-sale', after: 'tr-eval', days: 5 }]])
+  })
+  test('nothing begins or ends by itself: a phase runs from its first day until somebody says it is done', () => {
+    const [today, late] = ['2027-02-10', '2027-03-20']
+    expect(['fw-core', 'fw-radio', 'fw-rc', 'ce-lab'].map((id) => stateOf(phases.find((phase) => phase.id === id)!, today))).toEqual(['done', 'running', 'planned', 'booked'])
+    expect(stateOf(phases.find(({ id }) => id === 'fw-radio')!, late)).toBe('running')
   })
   test('a project says how much of its planned work is done', () => {
     expect(read('plan').projects.map(({ name, days, done, open }) => [name, done, days, open])).toEqual([

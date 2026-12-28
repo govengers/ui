@@ -2,7 +2,7 @@
 // much room is left before the next one, and what would move or collide.
 import type { Day } from '../days'
 import type { Proposal } from '../model'
-import { push, slackOf, type Conflict, type Dates } from '../rules/push'
+import { planOf, push, slackOf, withDates, type Conflict, type Dates } from '../rules/push'
 import type { Context } from './change'
 
 export interface ProposalRead extends Proposal {
@@ -17,14 +17,14 @@ export interface ProposalRead extends Proposal {
 /** What a change of dates would do to the plan as it is now. */
 export function consequences(context: Context, id: string): ProposalRead {
   const proposal = context.get('proposals', id)
-  const { phases } = context.tables
+  const { phases, gates } = context.tables
   const phase = context.get('phases', proposal.phase)
   const change = { id: phase.id, start: proposal.start, end: proposal.end }
-  const { moved, conflicts } = push(phases, change)
-  const later = phases.map((each) => ({ ...each, ...[change, ...moved].find((dates) => dates.id === each.id) }))
+  const { moved, conflicts } = push(planOf(context.tables), change)
+  const later = withDates(phases, [change, ...moved])
   const slack = slackOf(phases, phase.id)
   const next = slack && context.get('phases', slack.before)
-  const name = (of: string): string => context.get('phases', of).name
+  const name = (of: string): string => (gates.find(({ id }) => id === of) ?? context.get('phases', of)).name
   return {
     ...proposal, phaseName: phase.name, projectName: context.get('projects', phase.project).name, byName: context.get('people', proposal.by).name,
     before: { id: phase.id, start: phase.start, end: phase.end }, after: change,
