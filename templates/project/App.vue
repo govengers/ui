@@ -22,11 +22,14 @@ import NotificationInbox from './ui/blocks/NotificationInbox/NotificationInbox.v
 import UpdateHint from './ui/blocks/UpdateHint/UpdateHint.vue'
 import WhatsNew from './ui/blocks/WhatsNew/WhatsNew.vue'
 import { ariaKeys } from './ui/shortcuts'
+import { provideUndo } from './ui/undo'
 import { logout, signOutState } from './router'
 import { session } from './session'
 
 const { t } = useI18n()
 const route = useRoute()
+// One history for the application: what is done on a page can be taken back from its toast and by Ctrl or Cmd and Z.
+provideUndo()
 // Phones (AppShell's bottom-bar width): the Search button shows its icon alone, named by `label`.
 // Its word leaves the slot rather than being hidden by CSS, so Button treats them as icon-only.
 const narrow = matchMedia('(max-width: 48rem)')

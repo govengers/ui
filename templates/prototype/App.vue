@@ -7,11 +7,15 @@ import { live } from './api/api'
 import AppShell, { type Account, type NavEntry } from './ui/AppShell/AppShell.vue'
 import Toast from './ui/Toast/Toast.vue'
 import { useTheme } from './ui/theme'
+import { provideUndo } from './ui/undo'
 
 /** The areas, the most used first: on a phone the first four are its tabs. */
 const nav: NavEntry[] = [
   { label: 'Home', icon: 'house', to: { name: 'home' } },
 ]
+
+/** What is done on a page can be taken back from its toast and by Ctrl or Cmd and Z. */
+provideUndo()
 
 const { theme, set } = useTheme()
 const system = matchMedia('(prefers-color-scheme: dark)')
