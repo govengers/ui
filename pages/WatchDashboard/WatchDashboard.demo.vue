@@ -4,8 +4,12 @@ import WatchDashboard from './WatchDashboard.vue'
 
 <template>
   <section>
-    <h2>The page, framed</h2>
+    <h2>A morning at a coffee roaster</h2>
     <div class="frame"><WatchDashboard /></div>
+  </section>
+  <section>
+    <h2>In two panes, with every reason written out</h2>
+    <div class="frame"><WatchDashboard arrange="panes" /></div>
   </section>
 </template>
 

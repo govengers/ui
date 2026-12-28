@@ -1,0 +1,93 @@
+<script setup lang="ts">
+// What needs attention in two panes beside each other: what is late, and what stands still or waits. Rows of two lines,
+// so that every reason is there to be read. Each pane scrolls for itself and none goes away: its last row leaves a word.
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+// In a project: import type { Need, NeedGroup } from '@/api/api'
+import type { Need, NeedGroup } from '@/fake/api'
+import Button from '../../ui/Button/Button.vue'
+import Card from '../../ui/Card/Card.vue'
+import EmptyState from '../../ui/EmptyState/EmptyState.vue'
+import ItemList, { type ItemGroup } from '../../ui/ItemList/ItemList.vue'
+import { formatCurrency, formatDateTime } from '../../ui/format'
+import { useNow } from '../../ui/now'
+import NeedOwner from './NeedOwner.vue'
+import NeedStep from './NeedStep.vue'
+import { waited } from './needs'
+
+const props = defineProps<{
+  rows: readonly (Need & { note: string })[]
+  /** How many there are of each, also of those that are not here. */
+  counts: Readonly<Record<NeedGroup, number>>
+  /** Where all of a group stand. */
+  lists: Readonly<Partial<Record<NeedGroup, string>>>
+  /** Whose are shown: with another value they are other rows. */
+  whose: string
+  me: string | undefined
+  running: ReadonlySet<string>
+  loading?: boolean | undefined
+  error?: string | undefined
+  stale?: string | undefined
+}>()
+const emit = defineEmits<{ take: [need: Need, name: string]; retry: [] }>()
+const { t, locale } = useI18n()
+const now = useNow()
+
+interface Item { need: Need; id: string; title: string; text: string; to: string | undefined; still: boolean }
+const itemOf = (need: Need & { note: string }): Item => ({ need, id: need.id, title: need.name, text: need.note, to: need.route ?? undefined, still: need.route === null })
+const groupOf = (key: NeedGroup): ItemGroup<Item> => ({
+  id: key, label: t(`home.watch.${key}`), count: props.counts[key], items: props.rows.filter(({ group }) => group === key).map(itemOf),
+  // That something stopped is the exception: when nothing has, nothing says so.
+  empty: key === 'stopped' ? undefined : t(`home.watch.none.${key}`),
+})
+interface Pane { key: string; label: string; groups: ItemGroup<Item>[] }
+const panes = computed<Pane[]>(() => {
+  const clear = Object.values(props.counts).every((count) => count === 0)
+  // A failure, or that there is nothing at all, is said once, over the whole width.
+  if (props.error || (clear && !props.loading)) return [{ key: 'one', label: t('home.watch.title'), groups: [] }]
+  return ([['late'], ['stopped', 'waiting']] as const).map((keys) => ({ key: keys[0], label: keys.map((key) => t(`home.watch.${key}`)).join(', '), groups: clear ? [] : keys.map(groupOf) }))
+})
+</script>
+
+<template>
+  <div class="panes">
+    <Card v-for="pane in panes" :key="pane.key" flush class="pane">
+      <ItemList :label="pane.label" :groups="pane.groups" :of="whose" :level="2" :follow="false" :loading="loading" :loading-rows="8" :error="error" @retry="emit('retry')">
+        <template #end="{ item: { need } }">
+          <!-- The space is read out: without it the two are one number. -->
+          <template v-if="need.amount !== null"><span class="amount">{{ formatCurrency(need.amount, locale, 'EUR') }}</span>{{ ' ' }}</template>
+          <time :datetime="need.since" :title="formatDateTime(need.since, locale)" :data-late="need.group === 'late' || undefined">{{ waited(need.since, locale, now) }}</time>
+        </template>
+        <template #note="{ item: { need } }"><NeedOwner :owner="need.owner" :me="me" /></template>
+        <template #action="{ item: { need } }"><NeedStep :need="need" :busy="running.has(need.id)" @take="emit('take', need, need.name)" /></template>
+        <template #groupEnd="{ group }"><Button v-if="(counts[group.id as NeedGroup] ?? 0) > group.items.length && lists[group.id as NeedGroup]" size="sm" variant="ghost" :to="lists[group.id as NeedGroup]">{{ t('home.watch.all') }}</Button></template>
+        <template #empty><slot name="empty" /></template>
+      </ItemList>
+      <p v-if="stale && pane === panes.at(-1)" class="stale" role="status">{{ stale }}</p>
+    </Card>
+  </div>
+</template>
+
+<style scoped>
+.panes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); align-items: stretch; gap: var(--ui-grid-gap); }
+/* The words of a row stand where the title of a card stands, and a head that stays has the ground of the card, or of the page where a
+   card has none. */
+.pane { --ui-list-p: calc(var(--ui-card-p) * var(--ui-card-box)); --ui-list-ground: color-mix(in srgb, var(--ui-card-ground) calc(var(--ui-card-box) * 100%), var(--ui-bg)); min-width: 0; }
+.amount { color: var(--ui-muted); }
+/* A name is worth more than an amount: on a phone it has the room of both. */
+@container ui-item-list (max-width: 26rem) { .amount { display: none; } }
+/* The amounts stand under each other, however long the wait beside them is. */
+time { display: inline-block; min-width: 4.75rem; text-align: end; }
+.amount, time { font-family: var(--ui-font-figures); font-size: var(--ui-table-figure-size); }
+[data-late] { color: var(--ui-danger); font-weight: var(--ui-weight-medium); }
+/* Why it stands here is what the page is read for: it is whole, on two lines if it has to be. */
+.pane :deep(.ui-item__text) { white-space: normal; text-wrap: pretty; }
+.stale { padding: var(--ui-space-2) var(--ui-list-p); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+
+/* On a screen with the room for both, each scrolls for itself: the heads with their numbers stay in sight. */
+@media screen and (min-width: 68rem) and (min-height: 36rem) {
+  .panes { flex: 1; min-height: 0; grid-auto-rows: minmax(0, 1fr); }
+  .pane { min-height: 0; }
+  .pane :deep(.ui-card__body) { --ui-sticky-top: 0px; --ui-sticky-bottom: 0px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+}
+</style>

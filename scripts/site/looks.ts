@@ -55,7 +55,7 @@ export function lookData(collection: Collection, look: Look): LookData {
     idea: ideaOf(css),
     shell: look.shell,
     signIn: look.pattern === 'none' ? 'LoginPage without an aside' : `LoginPage with <BrandPanel> in its aside slot (it draws: ${look.pattern})`,
-    start: look.pictures ? `${look.dashboard} with pictures` : look.dashboard,
+    start: `${look.dashboard}${look.arrange ? ` with arrange="${look.arrange}"` : ''}${look.pictures ? ' with pictures' : ''}`,
     list: look.list,
     item: `${home}r/look-${look.preset}.json`,
     letters: { text: family(tokens.get('--ui-font-sans')), headings: family(tokens.get('--ui-font-display') === 'var(--ui-font-sans)' ? tokens.get('--ui-font-sans') : tokens.get('--ui-font-display')), code: family(tokens.get('--ui-font-mono')) },
@@ -108,7 +108,7 @@ export function lookMarkdown(collection: Collection, look: Look, data = lookData
     [
       row('Part', 'Take'), row('---', '---'),
       row('Frame', `${card('AppShell')} with \`layout="${look.shell}"\``),
-      row('Start page', `${card(look.dashboard)}${look.pictures ? ' with `pictures`' : ''}`),
+      row('Start page', `${card(look.dashboard)}${look.arrange ? ` with \`arrange="${look.arrange}"\`` : ''}${look.pictures ? ' with `pictures`' : ''}`),
       row('Main list', card(look.list)),
       ...(look.pictures ? [row('A customer', `${card('DetailPage')} with \`pictures\``)] : []),
       row('Sign-in', look.pattern === 'none' ? `${card('LoginPage')} without an aside` : `${card('LoginPage')} with \`<BrandPanel>\` in its \`aside\` slot; the preset brings its drawing (${look.pattern})`),

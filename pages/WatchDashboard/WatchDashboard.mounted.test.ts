@@ -1,7 +1,7 @@
 // WatchDashboard mounted: the title, the groups and the rows count the same, a step takes its row away and
 // can be taken back, the address says whose, and what cannot be read is never drawn as nothing to do.
 import { expect, test } from 'bun:test'
-import { type Component } from 'vue'
+import { defineComponent, h, type Component } from 'vue'
 import { key, mount, settle } from '../../scripts/test/mount'
 import { toasts } from '../../ui/Toast/toast'
 import { needsPerGroup } from '../../demo/src/fake/watch'
@@ -131,4 +131,66 @@ test('only what waits for the reader has a mark, the names of the others are pla
   expect(mine.length).toBeGreaterThan(0)
   expect(mine.length).toBeLessThan(rowsOf(root).length / 2)
   expect(new Set(mine.map((row) => text(row.querySelector('.ui-badge'))))).toEqual(new Set(['You']))
+})
+
+// ---- In two panes ----
+const Panes = defineComponent(() => () => h(WatchDashboard as Component, { arrange: 'panes' }))
+const items = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>('.ui-item')]
+const numbers = (root: HTMLElement): Record<string, number> => Object.fromEntries([...root.querySelectorAll<HTMLElement>('[data-row^="head:"]')].map((head) => [head.dataset['row']!.slice(5), Number(text(head.querySelector('.ui-item-list__count')))]))
+
+test('in panes stand the same needs with the same numbers, late in one and the rest in the other, each one stop for Tab', async () => {
+  const list = mount(WatchDashboard as Component)
+  await settle(8)
+  const [counts, keys] = [heads(list.root), rowsOf(list.root).map((row) => row.dataset['key'])]
+  list.unmount()
+  const { root } = mount(Panes)
+  await settle(8)
+  expect(numbers(root)).toEqual(counts)
+  expect(items(root).map((row) => row.dataset['row'])).toEqual(keys)
+  expect(titled(root)).toBe(keys.length)
+  const panes = [...root.querySelectorAll<HTMLElement>('.ui-item-list')]
+  expect(panes.map((pane) => Object.keys(numbers(pane)))).toEqual([['late'], ['stopped', 'waiting']])
+  expect(panes.map((pane) => pane.querySelectorAll('.ui-item__press[tabindex="0"]').length)).toEqual([1, 1])
+  // The amount and the wait are read out as two things.
+  expect(text(items(root)[0]!.querySelector('.ui-item__end'))).toMatch(/^€[\d,.]+ \d+ days$/)
+})
+
+test('a step in a pane works as in the list, and a pane whose last row has left stays and says so', async () => {
+  toasts.length = 0
+  const { root, engine } = mount(Panes)
+  await settle(8)
+  const before = numbers(root)
+  const { orders } = engine.store.tables
+  const first = items(root)[0]!.dataset['row']!
+  for (const order of orders.filter((order) => order.status === 'open' && order.dueAt! < new Date().toISOString() && `order:${order.id}` !== first)) engine.store.update('orders', order.id, { status: 'shipped' })
+  await settle(8)
+  expect(numbers(root)['late']).toBe(1)
+  root.querySelector<HTMLButtonElement>(`[data-row="${first}"] [data-action="payOrders"]`)!.click()
+  await settle(8)
+  expect(numbers(root)).toEqual({ late: 0, stopped: before['stopped']!, waiting: before['waiting']! + 1 })
+  expect(root.querySelectorAll('.ui-item-list')).toHaveLength(2)
+  expect(text(root.querySelector('.ui-item-list__quiet'))).toBe('Nothing is late.')
+})
+
+test('a stopped job in a pane opens nothing and says so, and its mark in the strip leads to its step', async () => {
+  const { root } = mount(Panes)
+  await settle(8)
+  const row = root.querySelector<HTMLElement>('[data-row^="job:"]')!
+  expect(row.querySelector('.ui-item__press')!.getAttribute('aria-disabled')).toBe('true')
+  root.querySelector<HTMLButtonElement>('[data-kind="stopped"] button')!.click()
+  expect(document.activeElement).toBe(row.querySelector('[data-action="retryJob"]'))
+})
+
+test('in panes a failure and nothing to do are said once', async () => {
+  const { root, engine } = mount(Panes)
+  engine.show('error')
+  await settle(8)
+  expect(root.querySelectorAll('.ui-item-list')).toHaveLength(1)
+  expect(text(root.querySelector('.ui-item-list__none'))).toContain('could not be loaded')
+  engine.show('empty')
+  await settle(2)
+  for (const again of root.querySelectorAll<HTMLButtonElement>('.ui-item-list__none button, .day__words button')) again.click()
+  await settle(8)
+  expect(root.querySelectorAll('.ui-empty-state')).toHaveLength(1)
+  expect(text(root.querySelector('h1'))).toBe('Nothing needs attention')
 })

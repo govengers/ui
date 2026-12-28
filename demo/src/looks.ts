@@ -11,6 +11,8 @@ export interface Look {
   /** What its BrandPanel shows (`--ui-brand-pattern` in the preset); none: the sign-in stands alone. */
   pattern: 'herringbone' | 'signals' | 'account book' | 'loading bays' | 'depth lines' | 'planting plan' | 'round tiles' | 'none'
   dashboard: 'Dashboard' | 'FigureDashboard' | 'MosaicDashboard' | 'WatchDashboard'
+  /** How WatchDashboard arranges what needs attention; one list without it. */
+  arrange?: 'panes'
   list: 'ListPage' | 'Directory'
   /** Its start page shows the work of the day as pictures, and a customer the place (`pictures` of MosaicDashboard and DetailPage). */
   pictures?: true
@@ -22,7 +24,7 @@ export const looks: readonly Look[] = [
   { preset: 'neutral', suits: 'Internal tools people read and fill in all day, where nothing else should draw attention.', shell: 'sidebar', pattern: 'none', dashboard: 'Dashboard', list: 'ListPage' },
   { preset: 'soft', suits: 'Products a small team opens a few times a day: few things at once, said in whole sentences.', shell: 'sidebar', pattern: 'round tiles', dashboard: 'MosaicDashboard', list: 'ListPage' },
   { preset: 'paper', suits: 'Hospitality, services and documents: warm, calm, one sheet to read at a time.', shell: 'top', pattern: 'herringbone', dashboard: 'FigureDashboard', list: 'ListPage' },
-  { preset: 'slate', suits: 'Technical products and consoles, where many rows and several panes are in view at once.', shell: 'bar', pattern: 'signals', dashboard: 'WatchDashboard', list: 'ListPage' },
+  { preset: 'slate', suits: 'Technical products and consoles, where many rows and several panes are in view at once.', shell: 'bar', pattern: 'signals', dashboard: 'WatchDashboard', arrange: 'panes', list: 'ListPage' },
   { preset: 'ledger', suits: 'Finance, law and administration: columns that add up, ruled like an account book.', shell: 'top', pattern: 'account book', dashboard: 'FigureDashboard', list: 'ListPage' },
   { preset: 'signal', suits: 'Workshops, warehouses and events: read from a step away, pressed with gloves on.', shell: 'tiles', pattern: 'loading bays', dashboard: 'MosaicDashboard', list: 'ListPage' },
   { preset: 'harbour', suits: 'Operations, dispatch and monitoring: open all day, what waits for somebody comes first.', shell: 'sidebar', pattern: 'depth lines', dashboard: 'WatchDashboard', list: 'ListPage' },

@@ -4,7 +4,7 @@ tier: page
 group: Pages
 line: Start page of what is late, stopped or waiting, and the last day
 intent: [watch list, monitoring, on call, exceptions, incidents, overdue list, control room, triage, operations dashboard, what needs attention, to-do overview]
-uses: [Page, PageHeader, Badge, Button, EmptyState, Icon, SegmentedControl, Skeleton, Table, Tooltip, address, agent, dates, format, now, submit, Toast, undo]
+uses: [Page, PageHeader, Badge, Button, Card, EmptyState, Icon, ItemList, SegmentedControl, Skeleton, Table, Tooltip, address, agent, dates, format, now, submit, Toast, undo]
 livewire: true
 status: ready
 laws: [von-restorff-effect, serial-position-effect, zeigarnik-effect]
@@ -35,6 +35,8 @@ No headline figure, no chart: the title counts what is left to do.
 |------|------|-----|
 | this card | always | the contract |
 | `WatchDashboard.vue`, `needs.ts`, `actions.ts`, `messages.ts` | to use it: skim; to change it: read | the list, the steps, the words |
+| `NeedOwner.vue`, `NeedStep.vue` | to change them | whose it is, the button at the end of a row; both arrangements have them |
+| `WatchPanes.vue` | only for `arrange="panes"` | the two panes |
 | `DayStrip.vue`, `day.ts` | to change the strip | the lanes and the keys; the places on the line |
 | the cards of `Table`, `PageHeader`, `SegmentedControl`, `undo` | when their props show up here | what the composed pieces do |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
@@ -45,6 +47,12 @@ Do not load:
 |------|-----|
 | `WatchDashboard.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
 | other pieces | one piece per need |
+
+## Props
+
+| Prop | Type | Default | Notes |
+|------|------|---------|-------|
+| `arrange` | `list \| panes` | `list` | `list`: one [Table](../../ui/Table/Table.md), columns compared from row to row, the longest reasons cut. `panes`: two [ItemLists](../../ui/ItemList/ItemList.md) side by side, late and the rest, every reason written out; from 68rem each scrolls for itself. For looks whose blocks touch (`slate`) |
 
 ## What it reads
 
@@ -74,7 +82,7 @@ the application the page brings a history of its own.
 | loading | bars for the title, rows of the Table, a bar in every lane |
 | failure | the list and the strip say it in their own place, each with its own Retry; the title then counts nothing |
 | stale | under the rows, which stay |
-| empty | "Nothing is late, nothing has stopped"; the strip says since when nothing came in |
+| empty | "Nothing is late, nothing has stopped"; the strip says since when nothing came in. A pane that is empty beside a full one stays, with a line of its own, so nothing jumps |
 | many | 25 rows of a group, its real count in the head, and a link to all of them |
 
 ## Address
@@ -85,15 +93,15 @@ the application the page brings a history of its own.
 
 | Keys | What |
 |------|------|
-| `Tab` | the switch, the list (one stop), the strip (one stop) |
-| `ArrowUp`, `ArrowDown`, `ArrowRight`, `ArrowLeft`, `Enter` | in the list, as in [Table](../../ui/Table/Table.md) |
+| `Tab` | the switch, the list or each pane (one stop), the strip (one stop) |
+| `ArrowUp`, `ArrowDown`, `ArrowRight`, `ArrowLeft`, `Enter` | in the list, as in [Table](../../ui/Table/Table.md); in a pane as in [ItemList](../../ui/ItemList/ItemList.md) |
 | `ArrowLeft`, `ArrowRight`, `Home`, `End` | in the strip: earlier, later, the first, the last |
 | `ArrowUp`, `ArrowDown` | in the strip: the nearest mark in the next lane |
 
 ## Agent
 
 `data-page="home.dashboard"`. `actions.ts` declares `payOrders`, `shipOrders`, `confirmOrder` and `retryJob`; the
-button of each row carries the same name as `data-action`, the row its need as `data-key` ("order:ord-0612").
+button of each row carries the same name as `data-action`, the row its need as `data-key` ("order:ord-0612"), in a pane as `data-row`.
 
 ## When copying
 

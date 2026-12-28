@@ -14,5 +14,5 @@ const page = computed(() => pages[look.value.dashboard])
 </script>
 
 <template>
-  <component :is="page" v-bind="look.pictures && { pictures: true }" />
+  <component :is="page" :arrange="look.arrange" :pictures="look.pictures" />
 </template>
