@@ -24,7 +24,7 @@ test('an ended connection keeps no row on screen, before any new pair', async ()
   expect(table.root.querySelectorAll('.ui-table__row').length).toBe(0)
 })
 
-test('a changed search keeps the rows on screen, not a skeleton, until its first page', async () => {
+test('a changed search keeps the rows on screen, busy but no placeholders, until its first page', async () => {
   const filter = ref<{ search?: string }>({})
   table = mount(SearchTable as Component, () => ({ target: live.customers, filter: filter.value, columns: [{ key: 'name', label: 'Name' }], rowKey: 'id' }))
   await settle()
@@ -33,23 +33,18 @@ test('a changed search keeps the rows on screen, not a skeleton, until its first
   filter.value = { search: 'no customer is named like this' }
   await nextTick()
   await nextTick()
-  expect(table.root.querySelector('[aria-busy="true"]')).toBeNull()
+  expect(table.root.querySelector('.ui-table__waiting')).toBeNull()
+  expect(table.root.querySelector('table')!.getAttribute('aria-busy')).toBe('true')
   expect(table.root.querySelectorAll('.ui-table__row').length).toBe(before)
   await settle()
   expect(table.root.querySelectorAll('.ui-table__row').length).toBe(0)
 })
 
-// The sort row of card mode (D97). The harness compiles no styles, so the row is in the DOM at
-// every width; the container query that shows it only under 48rem is a browser check.
 const sortable = [{ key: 'name', label: 'Name', sortable: true }, { key: 'revenue', label: 'Revenue', sortable: true }]
-const revenues = (root: HTMLElement) => [...root.querySelectorAll('.ui-table__row')].map((row) => Number(row.querySelectorAll('td')[1]!.textContent))
-const names = (root: HTMLElement) => [...root.querySelectorAll('.ui-table__row')].map((row) => row.querySelector('td')!.textContent!.trim())
+const revenues = (root: HTMLElement) => [...root.querySelectorAll('.ui-table__row')].map((row) => Number(row.querySelectorAll('td')[0]!.textContent))
+const names = (root: HTMLElement) => [...root.querySelectorAll('.ui-table__row')].map((row) => row.querySelector('th')!.textContent!.trim())
 const byName = (left: string, right: string) => left.localeCompare(right, 'en')
-function choose(select: HTMLSelectElement, value: string) {
-  select.value = value
-  select.dispatchEvent(new Event('change'))
-}
-const sortRow = (root: HTMLElement) => root.querySelector('.ui-search-table__sort')
+const head = (root: HTMLElement, label: string) => [...root.querySelectorAll<HTMLButtonElement>('thead button')].find((button) => button.textContent === label)!
 
 test('the first load shows as many placeholder rows as the page holds', async () => {
   table = mount(SearchTable as Component, () => ({ target: live.customers, columns: sortable, rowKey: 'id', pageSize: 7 }))
@@ -60,77 +55,41 @@ test('the first load shows as many placeholder rows as the page holds', async ()
   expect(table.root.querySelector('tbody[aria-hidden="true"]')).toBeNull()
 })
 
-test('the sort select and the direction button change the read\'s sort; a new column keeps the direction', async () => {
+test('a press on a head changes the read\'s sort', async () => {
   table = mount(SearchTable as Component, () => ({ target: live.customers, columns: sortable, rowKey: 'id', pageSize: 50 }))
   await settle()
-  const unsorted = revenues(table.root)
-  expect(unsorted).not.toEqual([...unsorted].sort((a, b) => a - b))
-  const select = table.root.querySelector<HTMLSelectElement>('select[name="sort"]')!
-  const direction = sortRow(table.root)!.querySelector<HTMLButtonElement>('.ui-button')!
-  expect([select.value, direction.disabled]).toEqual(['', true])
-  choose(select, 'revenue')
+  const up = () => [...revenues(table!.root)].sort((a, b) => a - b)
+  expect(revenues(table.root)).not.toEqual(up())
+  head(table.root, 'Revenue').click()
   await settle()
-  const ascending = revenues(table.root)
-  expect(ascending).toEqual([...ascending].sort((a, b) => a - b))
-  expect([direction.disabled, direction.getAttribute('aria-label')]).toEqual([false, 'Ascending'])
-  direction.click()
+  expect(revenues(table.root)).toEqual(up())
+  head(table.root, 'Revenue').click()
   await settle()
-  const descending = revenues(table.root)
-  expect(descending).toEqual([...descending].sort((a, b) => b - a))
-  expect(direction.getAttribute('aria-label')).toBe('Descending')
-  choose(select, 'name')
+  expect(revenues(table.root)).toEqual(up().reverse())
+  head(table.root, 'Name').click()
   await settle()
-  const namesDown = names(table.root)
-  expect(namesDown).toEqual([...namesDown].sort(byName).reverse())
-  expect(direction.getAttribute('aria-label')).toBe('Descending')
+  expect(names(table.root)).toEqual([...names(table.root)].sort(byName))
 })
 
-test('a sort on a column without an option shows "Sort by", and every option then sorts', async () => {
-  table = mount(SearchTable as Component, () => ({ target: live.customers, columns: sortable, rowKey: 'id', pageSize: 50, defaultSort: { key: 'createdAt', direction: 'desc' } }))
-  await settle()
-  const select = table.root.querySelector<HTMLSelectElement>('select[name="sort"]')!
-  expect([select.value, select.selectedOptions[0]!.textContent]).toEqual(['', 'Sort by'])
-  choose(select, 'name')
-  await settle()
-  const namesDown = names(table.root)
-  expect(namesDown).toEqual([...namesDown].sort(byName).reverse())
-})
-
-test('a selectable table without a sortable column shows Select all and no sort select', async () => {
-  table = mount(SearchTable as Component, () => ({ target: live.customers, columns: [{ key: 'name', label: 'Name' }], rowKey: 'id', selectable: true }))
-  await settle()
-  expect(sortRow(table.root)!.querySelector('input[type="checkbox"]')).not.toBeNull()
-  expect(table.root.querySelector('select[name="sort"]')).toBeNull()
-})
-
-test('a sortable table without a search box shows the sort select; searchLabel names the box', async () => {
+test('searchLabel names the search box, which is there only when it is asked for', async () => {
   table = mount(SearchTable as Component, () => ({ target: live.customers, columns: sortable, rowKey: 'id' }))
   await settle()
   expect(table.root.querySelector('input[name="search"]')).toBeNull()
-  expect(sortRow(table.root)!.querySelector('select[name="sort"]')!.getAttribute('aria-label')).toBe('Sort by')
-  expect(sortRow(table.root)!.querySelector('input[type="checkbox"]')).toBeNull()
   table.unmount()
   table = mount(SearchTable as Component, () => ({ target: live.customers, columns: sortable, rowKey: 'id', searchable: true, searchLabel: 'Search customers' }))
   const search = table.root.querySelector<HTMLInputElement>('input[name="search"]')!
   expect([search.getAttribute('aria-label'), search.placeholder]).toEqual(['Search customers', 'Search customers'])
 })
 
-test('Select all follows the rows and selects them, and the header checkbox agrees', async () => {
-  table = mount(SearchTable as Component, () => ({ target: live.customers, columns: sortable, rowKey: 'id', pageSize: 5, selectable: true }))
-  await nextTick()
-  const all = sortRow(table.root)!.querySelector<HTMLInputElement>('input[type="checkbox"]')!
-  const header = table.root.querySelector<HTMLInputElement>('thead input[type="checkbox"]')!
-  expect([all.disabled, header.disabled]).toEqual([true, true])
-  await settle()
-  const rowBoxes = () => [...table!.root.querySelectorAll<HTMLInputElement>('tbody .ui-table__select input')]
-  expect([all.checked, all.indeterminate, all.disabled]).toEqual([false, false, false])
-  rowBoxes()[0]!.click()
-  await nextTick()
-  expect([all.checked, all.indeterminate]).toEqual([false, true])
-  all.click()
-  await nextTick()
-  expect(rowBoxes().map((box) => box.checked)).toEqual([true, true, true, true, true])
-  expect([all.checked, all.indeterminate, header.checked, header.indeterminate]).toEqual([true, false, true, false])
+test('a refused read keeps the search box, says why in the table and reads again on Retry', async () => {
+  const refused = ref(true)
+  table = mount(SearchTable as Component, () => ({ target: live.customers, filter: refused.value ? { where: { field: 'nothing', op: 'eq', value: 1 } } : {}, columns: sortable, rowKey: 'id', searchable: true }))
+  await settle(6)
+  const alert = () => table!.root.querySelector('tbody [role="alert"]')
+  expect([alert()?.querySelector('button')?.textContent?.trim(), table.root.querySelector('input[name="search"]') !== null]).toEqual(['Retry', true])
+  refused.value = false
+  await settle(6)
+  expect([alert(), table.root.querySelectorAll('.ui-table__row').length > 0]).toEqual([null, true])
 })
 
 test('the empty slot hears stale while a changed query loads, and not once its first page arrived', async () => {

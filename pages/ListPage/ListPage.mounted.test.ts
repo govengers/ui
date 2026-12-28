@@ -239,7 +239,7 @@ test('the delete confirm names the count, keeps it while it leaves, a second pre
     return Promise.resolve(undefined)
   }) as typeof connection.call
   const rows = () => [...root.querySelectorAll<HTMLElement>('.ui-table__row')]
-  const nameOf = (row: Element) => row.querySelector('td:not(.ui-table__select)')!.textContent!.trim()
+  const nameOf = (row: Element) => row.querySelector('th')!.textContent!.trim()
   const rowNamed = (name: string) => rows().find(row => nameOf(row) === name)!
   const names = rows().map(nameOf)
   expect(names.length).toBe(7)
@@ -249,7 +249,7 @@ test('the delete confirm names the count, keeps it while it leaves, a second pre
       rowNamed(name).querySelector<HTMLInputElement>('.ui-table__select input')!.click()
       await nextTick()
     }
-    const button = root.querySelector<HTMLButtonElement>('.ui-table__bulk [data-action="deleteCustomer"]')!
+    const button = root.querySelector<HTMLButtonElement>('.ui-selection-bar [data-action="deleteCustomer"]')!
     button.focus()
     button.click()
     await nextTick()
