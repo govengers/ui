@@ -16,6 +16,3 @@ export const words: Record<string, Words> = {
   harbour: { decision: 'A watch: the navigation stands in navy, and orange means only that somebody is needed.', not: { why: 'Nothing on it is ever late or waiting: then the watch has nothing to say.', take: 'ledger' } },
   orchard: { decision: 'Warm off-white under round cards, and leaf green for what was chosen.', not: { why: 'Money, law or safety: the roundness takes weight from the figures.', take: 'ledger' } },
 }
-
-/** "ledger" is a file name; people read "Ledger". */
-export const nameOf = (look: string): string => look.charAt(0).toUpperCase() + look.slice(1)

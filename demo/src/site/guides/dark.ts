@@ -1,6 +1,6 @@
 // Whether the site is dark right now, by choice or by the system.
 import { computed, ref } from 'vue'
-import { theme } from '../../presets'
+import { theme } from '../appearance'
 
 const system = matchMedia('(prefers-color-scheme: dark)')
 const systemDark = ref(system.matches)

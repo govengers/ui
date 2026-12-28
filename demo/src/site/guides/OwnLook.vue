@@ -9,13 +9,12 @@ import Field from '../../../../ui/Field/Field.vue'
 import Icon from '../../../../ui/Icon/Icon.vue'
 import Input from '../../../../ui/Input/Input.vue'
 import Select from '../../../../ui/Select/Select.vue'
-import { looks } from '../../looks'
-import { density } from '../../presets'
+import { choose, density, looks } from '../appearance'
 import { inkButtons, leadingOf } from './own'
 import { presetCss, tokensOf } from './presets'
 import Segments from './Segments.vue'
 import { startColour, type Own } from './useOwn'
-import { nameOf } from './words'
+import { titleOf as nameOf } from '../appearance'
 
 const props = defineProps<{ look: string; own: Own }>()
 
@@ -46,6 +45,7 @@ const family = (look: string): string => {
 }
 const faces = computed(() => looks.map(({ preset }) => ({ value: preset, label: preset === props.look ? `${family(preset)}, as designed` : family(preset) })))
 const face = computed({ get: () => props.own.choice.value.face ?? props.look, set: (value) => props.own.set({ face: value === props.look ? undefined : value }) })
+const tight = computed({ get: () => density.value, set: (value) => choose({ density: value }) })
 const densities = [{ value: 'comfortable', label: 'Comfortable' }, { value: 'compact', label: 'Compact' }] as const
 
 const changed = computed(() => props.own.css.value !== '')
@@ -76,7 +76,7 @@ const lines = computed(() => presetCss(props.look).match(/--ui-[\w-]+\s*:/g)?.le
       <input id="corners" type="range" min="0" max="20" step="1" :value="radius" @input="props.own.set({ radius: Number(($event.target as HTMLInputElement).value) })">
     </div>
     <Field label="Headings in"><Select v-model="face" name="face" :options="faces" /></Field>
-    <div class="row"><span>Density</span><Segments v-model="density" class="wide" label="Density" :options="densities" /></div>
+    <div class="row"><span>Density</span><Segments v-model="tight" class="wide" label="Density" :options="densities" /></div>
 
     <div class="verdict" role="status" :data-ok="failing.length === 0 || undefined">
       <template v-if="failing.length === 0">
@@ -110,10 +110,10 @@ const lines = computed(() => presetCss(props.look).match(/--ui-[\w-]+\s*:/g)?.le
 .own { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-4); }
 h2 { font-size: var(--ui-text-lg); }
 .colour { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--ui-space-2); }
-.well { width: calc(1.4 * var(--ui-control-h)); height: var(--ui-control-h); padding: 3px; border: var(--ui-border-width) solid var(--ui-border-strong); border-radius: var(--ui-radius-control); background: var(--ui-surface); cursor: pointer; }
+.well { width: calc(1.4 * var(--ui-control-h)); height: var(--ui-control-h); padding: 0.1875rem; border: var(--ui-border-width) solid var(--ui-border-strong); border-radius: var(--ui-radius-control); background: var(--ui-surface); cursor: pointer; }
 .well::-webkit-color-swatch-wrapper { padding: 0; }
-.well::-webkit-color-swatch { border: 0; border-radius: max(0px, calc(var(--ui-radius-control) - 4px)); }
-.well::-moz-color-swatch { border: 0; border-radius: max(0px, calc(var(--ui-radius-control) - 4px)); }
+.well::-webkit-color-swatch { border: 0; border-radius: max(0px, calc(var(--ui-radius-control) - 0.25rem)); }
+.well::-moz-color-swatch { border: 0; border-radius: max(0px, calc(var(--ui-radius-control) - 0.25rem)); }
 .row { display: grid; grid-template-columns: 1fr auto; gap: var(--ui-space-1) var(--ui-space-2); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); }
 output { color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
 .row input, .row .wide { grid-column: 1 / -1; width: 100%; margin: 0; }

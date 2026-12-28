@@ -8,8 +8,9 @@ import Button from '../../../../ui/Button/Button.vue'
 import CopyButton from '../../../../ui/CopyButton/CopyButton.vue'
 import EmptyState from '../../../../ui/EmptyState/EmptyState.vue'
 import Icon from '../../../../ui/Icon/Icon.vue'
-import { instruction, looks as shipped } from '../../looks'
-import { brandLooks, preset } from '../../presets'
+import { instruction } from '../../looks'
+import { brandLooks } from '../../presets'
+import { choose, look as worn, looks } from '../appearance'
 import Letters from './Letters.vue'
 import LookFiles from './LookFiles.vue'
 import MotionBoard from './MotionBoard.vue'
@@ -18,18 +19,18 @@ import Pairs from './Pairs.vue'
 import Shapes from './Shapes.vue'
 import Stage from './Stage.vue'
 import { useOwn } from './useOwn'
-import { nameOf, words } from './words'
+import { titleOf as nameOf } from '../appearance'
+import { words } from './words'
 
 const props = defineProps<{ look: string }>()
 const route = useRoute()
 const router = useRouter()
-const looks = [...brandLooks, ...shipped]
 const index = computed(() => looks.findIndex(({ preset: name }) => name === props.look))
 const look = computed(() => looks[index.value])
 const to = (step: 1 | -1) => looks[(index.value + step + looks.length) % looks.length]!.preset
 
-watch(() => props.look, (name) => { if (look.value) preset.value = name }, { immediate: true })
-watch(preset, (name) => { if (name !== props.look && look.value) void router.replace({ path: `/looks/${name}`, query: route.query }) })
+watch(() => props.look, (name) => { if (look.value) choose({ look: name }) }, { immediate: true })
+watch(worn, (name) => { if (name !== props.look && look.value) void router.replace({ path: `/looks/${name}`, query: route.query }) })
 
 const own = useOwn(() => (look.value ? props.look : 'neutral'))
 const said = computed(() => words[props.look])
@@ -46,7 +47,7 @@ const patterns = { ruled: 'ruled lines', stripes: 'stripes', contours: 'contour 
   <EmptyState v-if="!look" icon="search" :title="`There is no look “${props.look}”`" description="Eight looks ship with the collection.">
     <template #action><Button to="/looks">See all of them</Button></template>
   </EmptyState>
-  <article v-else class="page">
+  <article v-else class="look-page">
     <header class="head">
       <div>
         <h1 class="ui-display">{{ nameOf(props.look) }}</h1>
@@ -94,7 +95,7 @@ const patterns = { ruled: 'ruled lines', stripes: 'stripes', contours: 'contour 
 </template>
 
 <style scoped>
-.page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-5); }
+.look-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-5); }
 .head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--ui-space-2) var(--ui-space-5); }
 h1 { font-size: var(--ui-text-3xl); line-height: 1.05; }
 .lead { margin-block-start: var(--ui-space-1); color: var(--ui-ink-2); font-size: var(--ui-text-lg); }

@@ -6,15 +6,14 @@ import { useRoute, useRouter } from 'vue-router'
 import Button from '../../../../ui/Button/Button.vue'
 import Select from '../../../../ui/Select/Select.vue'
 import Tabs from '../../../../ui/Tabs/Tabs.vue'
-import { looks } from '../../looks'
-import { density, theme } from '../../presets'
 import type { Told } from '../../samples/bridge'
+import { choose, density, looks, theme } from '../appearance'
 import { darkNow } from './dark'
 import LiveView from './LiveView.vue'
 import { groundOf } from './presets'
 import Segments from './Segments.vue'
 import { views } from './views'
-import { nameOf } from './words'
+import { titleOf as nameOf } from '../appearance'
 
 const props = defineProps<{ look: string; tokens: string }>()
 const route = useRoute()
@@ -32,7 +31,7 @@ const follow = (told: Told): void => { path.value = told.path }
 const widths = [{ value: 'desktop', label: 'Desktop' }, { value: 'phone', label: 'Phone' }] as const
 const width = ref<'desktop' | 'phone'>('desktop')
 const themes = [{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }] as const
-const shade = computed({ get: () => (darkNow.value ? 'dark' : 'light'), set: (value) => { theme.value = value } })
+const shade = computed({ get: () => (darkNow.value ? 'dark' : 'light'), set: (value) => choose({ theme: value }) })
 
 const other = ref('')
 const others = computed(() => [
@@ -94,12 +93,12 @@ const base = import.meta.env.BASE_URL
 .tools > :first-child { min-width: 0; }
 .set { display: flex; gap: var(--ui-space-3); }
 .frame { height: clamp(26rem, calc(100dvh - 20rem), 50rem); }
-.box { position: relative; height: 100%; margin-inline: auto; border: var(--ui-border-width) solid var(--ui-border-strong); border-radius: min(var(--ui-radius-card), 12px); overflow: hidden; }
-.frame[data-width="phone"] .box { max-width: 390px; }
+.box { position: relative; height: 100%; margin-inline: auto; border: var(--ui-border-width) solid var(--ui-border-strong); border-radius: min(var(--ui-radius-card), 0.75rem); overflow: hidden; }
+.frame[data-width="phone"] .box { max-width: 24.375rem; }
 .view { position: absolute; inset: 0; }
-.cut { position: absolute; inset-block: 0; width: 24px; margin-inline-start: -12px; cursor: ew-resize; touch-action: none; }
-.cut::before { content: ""; position: absolute; inset-block: 0; left: 11px; width: 2px; background: var(--ui-ink); }
-.cut span { position: absolute; inset-block-start: 50%; left: 0; width: 24px; height: 40px; margin-block-start: -20px; border: 2px solid var(--ui-surface); border-radius: var(--ui-radius-pill); background: var(--ui-ink); }
+.cut { position: absolute; inset-block: 0; width: 1.5rem; margin-inline-start: -0.75rem; cursor: ew-resize; touch-action: none; }
+.cut::before { content: ""; position: absolute; inset-block: 0; left: calc(0.75rem - 1px); width: 2px; background: var(--ui-ink); }
+.cut span { position: absolute; inset-block-start: 50%; left: 0; width: 1.5rem; height: 2.5rem; margin-block-start: -1.25rem; border: 2px solid var(--ui-surface); border-radius: var(--ui-radius-pill); background: var(--ui-ink); }
 .cut:focus-visible { outline: none; }
 .cut:focus-visible span { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 .foot label { display: inline-flex; align-items: center; gap: var(--ui-space-2); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
