@@ -62,17 +62,29 @@ test('one range for a column: the same value stands at the same height in each',
   expect(draw([20, 40], { range: [0, 40] }).lines).toEqual(['0,50 100,8'])
 })
 
-test('bars stand on 0, hang from it below, skip 0, and only the latest has the colour', () => {
+test('bars stand on 0 and hang from it below, and only the latest has the colour', () => {
   draw([4, 0, -4, 2], { type: 'bar' })
   const bars = [...view!.root.querySelectorAll<SVGElement>('rect')]
   expect(bars.map(bar => [bar.getAttribute('y'), bar.getAttribute('height'), bar.dataset['tone']])).toEqual([['0', '50', 'quiet'], ['50', '50', 'quiet'], ['25', '25', 'mark']])
   expect(view!.root.querySelectorAll('.ui-sparkline__dot')).toHaveLength(0)
 })
 
-test('while loading it keeps its place and says nothing', () => {
+test('a day with nothing is a line on the ground, a missing day is not there, also when it is the latest', () => {
+  draw([4, 0, null, 0], { type: 'bar' })
+  const none = () => [...view!.root.querySelectorAll<SVGElement>('.ui-sparkline__none')].map(line => [line.getAttribute('y1'), line.dataset['tone']])
+  expect(none()).toEqual([['100', 'quiet'], ['100', 'mark']])
+  expect(view!.root.querySelectorAll('rect')).toHaveLength(1)
+  draw([0, 0], { type: 'bar' })
+  expect(none()).toHaveLength(2)
+})
+
+test('while loading it keeps its place and says nothing; a course that is there stays and keeps its name', () => {
   const { root } = draw([], { loading: true })
   expect(root!.querySelector('.ui-skeleton')).not.toBeNull()
-  expect([root!.hasAttribute('role'), root!.hasAttribute('aria-label')]).toEqual([false, false])
+  expect([root!.hasAttribute('role'), root!.hasAttribute('aria-label'), root!.getAttribute('aria-busy')]).toEqual([false, false, 'true'])
+  const again = draw([10, 20, 15], { loading: true })
+  expect(again.lines).toHaveLength(1)
+  expect([again.root!.getAttribute('role'), again.root!.getAttribute('aria-busy'), again.root!.querySelector('.ui-skeleton')]).toEqual(['img', 'true', null])
 })
 
 test('bars reach from edge to edge, the text beside them stands on the same one', () => {

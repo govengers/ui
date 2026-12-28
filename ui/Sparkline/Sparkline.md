@@ -34,7 +34,7 @@ tile or in a table cell, and answers "up or down lately", never "how much".
 | this card | always | the contract |
 | `Sparkline.vue` | to use it: skim; to change it: read | the behaviour |
 | `ui/Chart/chart.ts`, `ui/Chart/Chart.tones.css` | when changing it | the runs between gaps and the tones it shares with Chart |
-| `ui/tokens.css` | only when changing the look | `--ui-chart`, `--ui-chart-quiet`, `--ui-chart-grid` |
+| `ui/tokens.css` | only when changing the look | `--ui-chart-mark`, `--ui-chart-quiet`, `--ui-border-strong` |
 
 Do not load:
 
@@ -52,15 +52,15 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `values` | `(number \| null)[]` | required | oldest first; `null` is a gap |
-| `label` | `string` | required | a whole sentence with the period and the latest value, "Revenue per day over the last 30 days, 420 euros today" |
-| `type` | `line \| bar` | `line` | bars stand on 0 and hang from it below |
+| `label` | `string` | required | a whole sentence that says what the eye sees, the way it went and over which time: "Sales fell 41% over twelve weeks, from 12,480 to 7,340 euros". The number beside it alone is not news |
+| `type` | `line \| bar` | `line` | bars stand on 0 and hang from it below; a `0` is a short line on the ground, a `null` is a gap |
 | `size` | `sm \| md` | `md` | `md` is as wide as its container and 2rem high; `sm` is 7rem by 1.5rem, for a cell or a line of text |
 | `ends` | `[string, string]` | none | the time it covers, small under its first and its last value: "1 Dec", "today". Without it only those who hear `label` know it; leave it out where the head of a column says it |
-| `range` | `[number, number]` | its own values | the same scale for all rows of a column, so that their heights compare |
+| `range` | `[number, number]` | its own values | the same scale for all rows of a column, so that their heights compare: from 0 or the lowest to the highest of all rows. What lies outside is cut at the edge |
 | `level` | `number` | none | an average or a target as a dashed line; say it in `label` too |
 | `zero` | `boolean` | `false` | a line stands on 0, which is drawn, instead of on its lowest value |
 | `tone` | `main \| 1..6 \| quiet \| success \| warning \| danger \| neutral` | grey, the latest in `--ui-chart-mark` | one tone for the whole course, when the course itself is the state |
-| `loading` | `boolean` | `false` | keeps the place |
+| `loading` | `boolean` | `false` | without values it keeps the place; a course that is there stays |
 
 ## Motion
 
