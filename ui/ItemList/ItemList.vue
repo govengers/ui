@@ -16,7 +16,7 @@ import { rememberFocus } from '../focus'
 import { reveal, useGoOn, useMark, useRows } from '../rows'
 import { useSelection } from '../selection'
 import { useShortcuts, type Shortcut } from '../shortcuts'
-import ItemRows, { rowSlots } from './ItemRows.vue'
+import ItemRows from './ItemRows.vue'
 import { heirOf, type ItemGroup, type ItemPulls, type ListItem } from './items'
 import { errorText } from '../submit'
 import { useHeld } from './useHeld'
@@ -324,7 +324,12 @@ async function letIn(): Promise<void> {
       </div>
       <p v-if="group.items.length === 0" class="ui-item-list__quiet">{{ group.empty }}</p>
       <ItemRows v-else-if="!isFolded(group)" class="ui-item-list__rows" :items="group.items" :label="group.label ? undefined : label" :marked="marked" :stop="stop" :selectable="selectable" :has="has" :row-attrs="rowAttrs" @press="press" @tick="tick">
-        <template v-for="name in rowSlots.filter((each) => $slots[each])" #[name]="scope"><slot :name="name" v-bind="scope" /></template>
+        <template v-if="$slots.lead" #lead="{ item }"><slot name="lead" :item="item" /></template>
+        <template v-if="$slots.title" #title="{ item }"><slot name="title" :item="item" /></template>
+        <template v-if="$slots.end" #end="{ item }"><slot name="end" :item="item" /></template>
+        <template v-if="$slots.text" #text="{ item }"><slot name="text" :item="item" /></template>
+        <template v-if="$slots.note" #note="{ item }"><slot name="note" :item="item" /></template>
+        <template v-if="$slots.action" #action="{ item }"><slot name="action" :item="item" /></template>
       </ItemRows>
     </section>
 

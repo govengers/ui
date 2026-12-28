@@ -1,13 +1,11 @@
-<script lang="ts">
-export const rowSlots = ['lead', 'title', 'end', 'text', 'note', 'action'] as const
-</script>
-
 <script setup lang="ts" generic="Item extends ListItem">
 // ItemRows: the rows of one group of an ItemList. A component of its own because `v-memo` keeps what it drew once per
 // template: two groups in one template throw out each other's, and every key would draw all rows again.
 import { useI18n } from 'vue-i18n'
 import ItemRow from './ItemRow.vue'
 import type { ListItem } from './items'
+
+const names = ['lead', 'title', 'end', 'text', 'note', 'action'] as const
 
 defineProps<{
   items: readonly Item[]
@@ -21,10 +19,10 @@ defineProps<{
   rowAttrs: ((item: Item) => Record<string, unknown>) | undefined
 }>()
 const emit = defineEmits<{ press: [item: Item, event: MouseEvent]; tick: [id: string, range: boolean] }>()
-const slots = defineSlots<Partial<Record<(typeof rowSlots)[number], (scope: { item: Item }) => unknown>>>()
+const slots = defineSlots<Partial<Record<(typeof names)[number], (scope: { item: Item }) => unknown>>>()
 const { locale } = useI18n()
 /** Asked with every drawing: Vue tells nobody when a slot comes or goes. */
-const filled = (): (typeof rowSlots)[number][] => rowSlots.filter((name) => slots[name])
+const filled = (): (typeof names)[number][] => names.filter((name) => slots[name])
 </script>
 
 <template>
