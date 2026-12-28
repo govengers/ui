@@ -161,7 +161,8 @@ const ahead = computed(() => props.steps.length - hidden.value - inCell.value.le
 }
 .ui-approval-route__step:not(:last-child) > .ui-approval-route__person:last-child::after { background: var(--ui-ink-2); scale: 1 0; transform-origin: top; transition: scale max(0.01ms, calc(var(--ui-moves) * var(--ui-duration-slow))) var(--ui-ease); }
 .ui-approval-route__step[data-state="done"]:not(:last-child) > .ui-approval-route__person:last-child::after { scale: 1 1; }
-/* A line of words between two steps: the way goes on beside it. */
+/* A line of words between two steps: the way goes on beside it. Over the first step nothing leads there. */
+.ui-approval-route__step:first-child > .ui-approval-route__rule::before { display: none; }
 .ui-approval-route__rule::before { inset-block: calc(-1 * var(--ui-space-2)) var(--ui-space-1); }
 .ui-approval-route__step:not([data-state="next"]) > .ui-approval-route__rule::before { background: var(--ui-ink-2); }
 
