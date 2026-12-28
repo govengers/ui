@@ -18,7 +18,7 @@ async function press(element: HTMLElement | null | undefined): Promise<void> {
   await settle(10)
 }
 const field = (root: ParentNode, name: string): HTMLElement => root.querySelector<HTMLElement>(`.side [name="${name}"]`)!
-const valueOf = (root: ParentNode, name: string): string => field(root, name).getAttribute('aria-label')!.split(': ')[1]!
+const valueOf = (root: ParentNode, name: string): string => field(root, name).getAttribute('aria-label')!.split(': ')[1]!.replace(/\s+/g, ' ')
 /** Opens the list of a field and takes the row with these words. */
 async function choose(root: ParentNode, name: string, words: string): Promise<void> {
   await press(field(root, name))

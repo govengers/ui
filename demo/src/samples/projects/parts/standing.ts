@@ -13,8 +13,7 @@ export function useStanding() {
   const { t, locale } = useI18n()
   const { me, firstNameOf } = useDirectory()
   const words = useWords()
-  /** A number and its unit stay on one line, also as a headline. */
-  const span = (count: number | null): string => words.days(count ?? 0).replace(' ', '\u00a0')
+  const span = (count: number | null): string => words.days(count ?? 0)
   const and = (ids: readonly string[]): string => new Intl.ListFormat(locale.value).format(ids)
   const say = (key: string, named: Record<string, unknown> = {}, count = 1): string => t(`projects.standing.${key}`, named, count)
   const mine = ({ status, reviewer }: Issue): boolean => status === 'review' && reviewer !== null && reviewer === me.value?.id
