@@ -126,10 +126,11 @@ export function stillWaiting(): () => boolean {
   document.addEventListener('input', type, true)
   return () => {
     document.removeEventListener('input', type, true)
+    // Also where the focus is on nothing now: a press beside the field that was written in took it there.
+    if (typed) return false
     const at = document.activeElement
-    if (!at || at === document.body) return true
     // What had it is gone, the question of a dialog: then it was moved and nobody went.
-    return !typed && (at === from || !from || !usable(from))
+    return !at || at === document.body || at === from || !from || !usable(from)
   }
 }
 

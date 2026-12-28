@@ -1,7 +1,7 @@
 // focus: where it goes when the element that had it is gone (jsdom has no layout: every element counts as drawn).
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { createApp, h, nextTick, ref } from 'vue'
-import { firstStop, goOnAt, handFocusOn, rememberFocus, useKeptFocus } from './focus'
+import { firstStop, goOnAt, handFocusOn, rememberFocus, stillWaiting, useKeptFocus } from './focus'
 
 const at = (selector: string): HTMLElement => document.querySelector<HTMLElement>(selector)!
 const active = (): string => (document.activeElement as HTMLElement).id || document.activeElement!.tagName
@@ -366,6 +366,31 @@ describe('goOnAt', () => {
     expect([goOnAt(at('#row2')), active(), at('#row2').hasAttribute('tabindex')]).toEqual([false, 'new', false])
     at('#row3').innerHTML = '<button id="less" tabindex="-1">Less</button><input id="number">'
     expect([goOnAt(at('#row3')), active()]).toEqual([true, 'number'])
+  })
+})
+
+describe('an answer that took a while', () => {
+  const answer = (): (() => boolean) => {
+    at('#main').innerHTML = '<input id="iban"><button id="send">Send</button><input id="search">'
+    at('#send').focus()
+    return stillWaiting()
+  }
+  const type = (selector: string): void => void at(selector).dispatchEvent(new Event('input', { bubbles: true }))
+  test('may take the focus while it is where it was, or lost with what had it', () => {
+    expect(answer()()).toBe(true)
+    const still = answer()
+    at('#send').remove()
+    expect([active(), still()]).toEqual(['BODY', true])
+  })
+  test('leaves somebody alone who has gone on, also when a press beside the field put the focus on nothing', () => {
+    const still = answer()
+    at('#search').focus()
+    expect(still()).toBe(false)
+    const later = answer()
+    at('#search').focus()
+    type('#search')
+    at('#search').blur()
+    expect([active(), later()]).toEqual(['BODY', false])
   })
 })
 
