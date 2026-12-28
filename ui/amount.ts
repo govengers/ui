@@ -13,8 +13,9 @@ export function currencyDigits(currency: string): number {
 
 /** 123450 with 2 digits as "1,234.50"; `plain` without the marks between thousands, as one types it; `least` decimals where zeros at the end say nothing. */
 export function formatAmount(units: number, locale: string, digits = 2, plain = false, least = digits): string {
-  // Given as a text it is exact: divided, 90,071,992,547,409.91 is a cent less.
-  const value = Number.isSafeInteger(units) ? `${units}e-${digits}` as `${number}` : units / 10 ** digits
+  // Given as a text it is exact: divided, 90,071,992,547,409.91 is a cent less. Every browser of the collection reads
+  // one; the types of a project whose `lib` ends at ES2022 do not know it yet.
+  const value = Number.isSafeInteger(units) ? `${units}e-${digits}` as unknown as number : units / 10 ** digits
   return new Intl.NumberFormat(locale, { minimumFractionDigits: least, maximumFractionDigits: digits, useGrouping: !plain, numberingSystem: 'latn' }).format(value)
 }
 
