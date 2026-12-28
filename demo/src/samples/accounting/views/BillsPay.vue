@@ -93,7 +93,7 @@ const none = computed(() => (waitingDocuments.value.length > 0 ? t('accounting.p
         >
           <template #toolbar><span class="hint" :data-done="payments.length > 0 || undefined">{{ t('accounting.pay.hint') }}</span></template>
           <template #bulk><Button variant="primary" keys="mod+enter" @click="order">{{ t('accounting.pay.order') }}</Button></template>
-          <template #cell-due="{ row }"><span :class="{ late: row.late }" :title="date(row.due)">{{ due(row.due) }}</span><span class="goes-on">{{ t('accounting.pay.goesOn', { date: shortDate(row.on) }) }}</span></template>
+          <template #cell-due="{ row }"><span class="when" :class="{ late: row.late }" :title="date(row.due)">{{ due(row.due) }}</span><span class="on-phone"><span :class="{ late: row.late }">{{ row.late ? due(row.due) : t('accounting.pay.dueOn', { day: due(row.due) }) }}</span>{{ t('accounting.pay.goesOn', { date: shortDate(row.on) }) }}</span></template>
           <template #cell-discount="{ row }"><template v-if="row.discount">{{ row.saved > 0 ? t('accounting.pay.saves', { amount: money(row.saved), date: shortDate(row.discount.until) }) : t('accounting.pay.lost', { amount: money(row.discount.amount) }) }}</template></template>
           <template #cell-on="{ row }"><PayDay v-if="books.bills[row.id]" :bill="books.bills[row.id]!" class="day" size="sm" /></template>
           <template #cell-amount="{ row }">{{ money(row.amount) }}</template>
@@ -141,10 +141,11 @@ const none = computed(() => (waitingDocuments.value.length > 0 ? t('accounting.p
 /* Here a tick is the normal case: the rows that stay behind step back, not the ones that go. */
 .bills :deep(.goes) { --ui-selected: transparent; --ui-on-selected: var(--ui-ink); }
 .bills :deep(.stays) { color: var(--ui-muted); }
-/* On a phone the day is text in the second line; it is changed in the drawer. */
-.goes-on { display: none; }
+/* On a phone there is no head over the days: the second line says which is which. The day of the payment is changed in the drawer. */
+.on-phone { display: none; }
 @container (max-width: 34rem) {
-  .goes-on { display: inline; }
+  .on-phone { display: inline; }
+  .when { display: none; }
   .hint[data-done] { display: none; }
 }
 section { display: grid; gap: var(--ui-space-2); }

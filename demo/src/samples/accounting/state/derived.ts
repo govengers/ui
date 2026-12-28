@@ -35,7 +35,7 @@ export const clear = computed(() => toPlace.value.filter((line) => isClear(line)
 export const bank = computed(() => {
   const open = sum(lines.value.filter((line) => !line.placed).map((line) => line.amount))
   const statement = sum([balance('1200'), open])
-  return { ledger: balance('1200'), open, statement, agrees: open === 0 }
+  return { ledger: balance('1200'), open, statement, asOf: lines.value.at(-1)?.date ?? today(), agrees: open === 0 }
 })
 
 // ---- Invoices ------------------------------------------------------------------------------------

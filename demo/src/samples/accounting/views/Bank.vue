@@ -40,8 +40,6 @@ const { at, tab, shown, groups, current, beside } = useLineList()
 
 const connection = computed(() => books.connections['bank']!)
 const endsSoon = computed(() => daysBetween(today(), connection.value.until) <= 7)
-/** The newest day of the statement. */
-const newest = computed(() => Object.values(books.lines).map((line) => line.date).sort().at(-1) ?? today())
 const counts = computed((): Record<Tab, number> => ({ toPlace: toPlace.value.length, waiting: waiting.value.length, placed: placed.value.length }))
 /** Nobody was asked: the tab for answers comes with the first question. */
 const tabItems = computed(() => tabs.filter((value) => value !== 'waiting' || counts.value.waiting > 0 || tab.value === value).map((value) => ({ value, label: t(`accounting.bank.tabs.${value}`), ...(reading.value === 'loading' ? {} : { count: counts.value[value] }) })))
@@ -134,7 +132,7 @@ async function placeClear(): Promise<void> {
     </Banner>
 
     <div class="proof">
-      <Equation :open="toPlace.length + waiting.length" :waiting="waiting.length" :as-of="newest" :loading="reading === 'loading'" />
+      <Equation :open="toPlace.length + waiting.length" :waiting="waiting.length" :loading="reading === 'loading'" />
       <MonthNote v-if="reading !== 'loading'" />
     </div>
 

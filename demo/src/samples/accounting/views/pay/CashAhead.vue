@@ -13,6 +13,7 @@ import Icon from '../../../../../../ui/Icon/Icon.vue'
 import { useWords } from '../../parts/words'
 import { linkTo } from '../../routes'
 import { overdueSum } from '../../state/cash'
+import { bank } from '../../state/derived'
 import { reading } from '../../state/start'
 import { counted, type Payments } from './payments'
 
@@ -39,7 +40,7 @@ const remind = computed(() => (overdueSum.value > 0 ? linkTo('invoices') : undef
 </script>
 
 <template>
-  <Card :title="t('accounting.pay.cash.title', { date: date(horizon) })">
+  <Card :title="t('accounting.pay.cash.title', { date: date(horizon) })" :description="reading === 'loading' ? undefined : t('accounting.pay.cash.now', { date: date(bank.asOf), amount: money(bank.statement) })">
     <div class="ahead">
       <Checkbox :model-value="counted" name="countInvoices" :label="t('accounting.pay.cash.count')" @update:model-value="own(() => { counted = $event === true })" />
       <Chart

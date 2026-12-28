@@ -85,7 +85,7 @@ tfoot td { padding-block: calc(1 * var(--mm)); }
 tfoot tr:first-child td { padding-block-start: calc(3 * var(--mm)); }
 .total { font-size: calc(12 * var(--pt)); font-weight: 700; border-block-start: calc(.8 * var(--pt)) solid currentcolor; }
 .terms { max-inline-size: 48em; }
-.stamp { position: absolute; inset-block-start: calc(98 * var(--mm)); inset-inline-end: calc(22 * var(--mm)); padding: calc(1.5 * var(--mm)) calc(3 * var(--mm)); display: grid; justify-items: center; font: 700 calc(12 * var(--pt)) / 1.2 'Helvetica Neue', Helvetica, Arial, sans-serif; color: oklch(48% 0.17 265); border: calc(1.4 * var(--pt)) solid currentcolor; border-radius: calc(1 * var(--mm)); rotate: -3deg; opacity: .8; }
+.stamp { position: absolute; inset-block-start: calc(76 * var(--mm)); inset-inline-end: calc(22 * var(--mm)); padding: calc(1.5 * var(--mm)) calc(3 * var(--mm)); display: grid; justify-items: center; font: 700 calc(12 * var(--pt)) / 1.2 'Helvetica Neue', Helvetica, Arial, sans-serif; color: oklch(48% 0.17 265); border: calc(1.4 * var(--pt)) solid currentcolor; border-radius: calc(1 * var(--mm)); rotate: -3deg; opacity: .8; }
 .stamp span { font-size: calc(8 * var(--pt)); font-weight: 400; }
 footer { margin-block-start: auto; padding-block-start: calc(2.5 * var(--mm)); display: flex; justify-content: space-between; gap: calc(6 * var(--mm)); font-size: calc(7 * var(--pt)); line-height: 1.4; color: var(--ink); border-block-start: calc(.4 * var(--pt)) solid currentcolor; }
 </style>

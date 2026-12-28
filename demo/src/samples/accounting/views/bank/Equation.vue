@@ -12,8 +12,6 @@ defineProps<{
   /** How many lines are not placed, and how many of them wait for an answer. */
   open: number
   waiting: number
-  /** The day of the newest line. */
-  asOf: string
   loading: boolean
 }>()
 const { t } = useI18n()
@@ -37,7 +35,7 @@ const moved = computed(() => (before.value === undefined ? undefined : bank.valu
     </p>
     <span class="sign" role="img" :aria-label="t('accounting.bank.sum.equals')">=</span>
     <p class="term">
-      <span class="name">{{ t('accounting.bank.sum.statement', { date: shortDate(asOf) }) }}</span>
+      <span class="name">{{ t('accounting.bank.sum.statement', { date: shortDate(bank.asOf) }) }}</span>
       <span v-if="loading" class="value ui-display wait">&nbsp;<Skeleton width="7ch" /></span>
       <span v-else class="value ui-display sum">{{ money(bank.statement) }}</span>
     </p>

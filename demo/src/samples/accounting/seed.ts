@@ -185,7 +185,7 @@ export const bills: Bill[] = [
   b('b12', 'clausen', '1101', '2026-11-27', '2026-12-11', 94000, 17860, '3100', 'V19', 'approved', 'Perfect binding, 1,000 books'),
   b('b13', 'packhof', 'M-12/26', '2026-12-01', '2026-12-02', 150000, 28500, '4210', 'V19', 'approved', 'Workshop rent, December', { via: 'debit' }),
   b('b14', 'lorenz', 'L-20417', '2026-12-03', '2026-12-17', 51240, 9736, '3400', 'V19', 'check', 'Ink magenta and white, 12 tins', { discount: { percent: 2, until: '2026-12-13' } }),
-  b('b15', 'lorenz', 'L-20417', '2026-12-03', '2026-12-17', 51240, 9736, '3400', 'V19', 'check', 'Ink magenta and white, 12 tins', { duplicateOf: 'b14' }),
+  b('b15', 'lorenz', 'L-20417', '2026-12-03', '2026-12-17', 51240, 9736, '3400', 'V19', 'check', 'Ink magenta and white, 12 tins', { discount: { percent: 2, until: '2026-12-13' }, duplicateOf: 'b14' }),
   b('b16', 'moewe', 'KM 8907', '2026-12-07', '2026-12-21', 18820, 3576, '4730', 'V19', 'check', '19 deliveries, 21.11. to 04.12.'),
 ]
 

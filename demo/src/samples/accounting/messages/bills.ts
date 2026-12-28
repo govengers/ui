@@ -43,7 +43,7 @@ const en = {
   },
   copy: {
     title: 'The same bill twice?', this: 'This one', other: 'The other', came: 'Came in',
-    otherState: { check: 'That one still has to be checked.', returned: 'Jonas has that one.', approved: 'That one is approved.', ordered: 'That one is ordered to be paid.', paid: 'That one is paid.' }, discard: 'Discard this copy', another: 'It is another bill',
+    otherState: { check: 'The other one still has to be checked.', returned: 'Jonas has the other one.', approved: 'The other one is approved.', ordered: 'The other one is ordered to be paid.', paid: 'The other one is paid.' }, discard: 'Discard this copy', another: 'It is another bill',
   },
   returning: {
     title: 'Give it back to Jonas', what: 'What should he find out?', send: 'Give it back',
