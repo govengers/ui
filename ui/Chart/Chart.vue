@@ -107,6 +107,8 @@ const marked = computed(() => (props.marks ?? []).flatMap(mark => ('at' in mark 
 const long = computed(() => Math.max(1, ...props.categories.map(category => (category.short ?? category.label).length)))
 /** The days this chart is about, the most important first: marked, measured, picked. */
 const about = computed(() => [...marked.value, ...[props.gap?.at, props.picked, props.highlight].map(key => props.categories.findIndex(category => category.key === key))])
+/** The last label ends with the plot: on a line, whose last point is there, and on steps whose bands are narrower than a label. */
+const closing = computed(() => edges.value || (bars.value.length === 0 && count.value > fitting(24, long.value)))
 const axis = computed(() => {
   const sets = ([['xl', 56], ['lg', 36], ['md', 24], ['sm', 15]] as const).map(([name, rem]) => [name, labelled(count.value, fitting(rem, long.value), about.value)] as const)
   return [...new Set(sets.flatMap(([, indices]) => indices))].map(index => ({ index, at: sets.filter(([, indices]) => indices.includes(index)).map(([name]) => name).join(' ') }))
@@ -255,7 +257,7 @@ const hints = computed(() => [...levels.value.map(mark => `${mark.label} ${props
         <span v-for="end in ends" :key="end.key" class="ui-chart__end" :style="{ top: end.top }"><span class="ui-chart__key" :data-tone="end.tone" :data-dashed="end.dashed || undefined" :data-compare="end.compare" />{{ end.label }} <b v-if="end.text">{{ end.text }}</b></span>
       </div>
       <div class="ui-chart__x" aria-hidden="true">
-        <span v-for="tick in axis" :key="tick.index" :data-at="tick.at" :data-last="(edges && ends.length === 0 && tick.index === count - 1) || undefined" :data-picked="[picked, highlight].includes(categories[tick.index]!.key) || marked.includes(tick.index) || undefined" :style="{ left: `${across(tick.index)}%` }">{{ categories[tick.index]!.short ?? categories[tick.index]!.label }}</span>
+        <span v-for="tick in axis" :key="tick.index" :data-at="tick.at" :data-last="closing && tick.index === count - 1 ? (ends.length > 0 ? 'named' : '') : undefined" :data-picked="[picked, highlight].includes(categories[tick.index]!.key) || marked.includes(tick.index) || undefined" :style="{ left: `${across(tick.index)}%` }">{{ categories[tick.index]!.short ?? categories[tick.index]!.label }}</span>
       </div>
       <span v-if="hints" :id="hint" hidden>{{ hints }}</span>
     </div>

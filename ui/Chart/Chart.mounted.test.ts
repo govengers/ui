@@ -422,6 +422,20 @@ test('the axes take tickFormat, whole and the short labels, the plot its height'
   expect(root.querySelector<HTMLElement>('.ui-chart')!.style.getPropertyValue('--ui-chart-h')).toBe('9rem')
 })
 
+test('the last day of a line ends with the plot, also where the names at the lines have no room', async () => {
+  const { all, set } = chart({ type: 'line', categories: days(1, 5), series: [{ ...open, values: [1, 2, 3, 2, 1] }] })
+  const last = (): (string | null)[] => all('.ui-chart__x span').map(label => label.getAttribute('data-last')).filter(each => each !== null)
+  expect(last()).toEqual([''])
+  await set({ series: [{ ...open, values: [1, 2, 3, 2, 1] }, { ...paid, values: [0, 1, 1, 0, 2] }] })
+  // Chart.css turns this one where the names are hidden.
+  expect(last()).toEqual(['named'])
+  // A step has a band: its label stands under the middle of it as long as it is no wider.
+  await set({ type: 'step' })
+  expect(last()).toEqual([])
+  await set({ categories: days(1, 28), series: [{ ...open, values: Array(28).fill(1) }] })
+  expect(last()).toEqual([''])
+})
+
 test('no data: a placeholder while loading, then the empty text; data while loading stays', async () => {
   const { root, set } = chart({ categories: [], series: [], loading: true })
   expect(root.querySelector('.ui-chart__instead.ui-skeleton')).not.toBeNull()

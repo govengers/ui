@@ -72,7 +72,8 @@
 
 .ui-chart__x { position: relative; grid-column: 2; height: 1lh; margin-top: var(--ui-space-2); }
 .ui-chart__x span { position: absolute; display: none; white-space: nowrap; transform: translateX(-50%); }
-.ui-chart__x span[data-last] { transform: translateX(-100%); }
+/* The last one ends where the plot ends. Under the names at the lines there is room for it to stand on its middle. */
+.ui-chart__x span[data-last=""] { transform: translateX(-100%); }
 .ui-chart__x span[data-picked] { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
 @container (max-width: 29.99rem) { .ui-chart__x [data-at~="sm"] { display: block; } }
 @container (min-width: 30rem) and (max-width: 41.99rem) { .ui-chart__x [data-at~="md"] { display: block; } }
@@ -80,7 +81,7 @@
 @container (min-width: 64rem) { .ui-chart__x [data-at~="xl"] { display: block; } }
 
 /* The names stand at the lines where there is room, else in the list above the plot. */
-@container (max-width: 29.99rem) { .ui-chart__ends { display: none; } }
+@container (max-width: 29.99rem) { .ui-chart__ends { display: none; } .ui-chart__x span[data-last] { transform: translateX(-100%); } }
 
 .ui-chart[data-size="figure"] .ui-chart__reading { margin-bottom: var(--ui-space-5); }
 /* As high as the headline and its line will be: what stands beside and below keeps its place. */
