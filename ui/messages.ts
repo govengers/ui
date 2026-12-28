@@ -481,7 +481,7 @@ export const messages = {
       confirmType: 'Type “{word}” to go on',
       confirmTypeWrong: 'This has to be “{word}”, letter by letter.',
       // Toast
-      toastsGo: 'Go to the messages',
+      toastsGo: 'Go to the notices',
       toastsClose: 'Close all',
       toastsFewer: 'Show fewer',
       toastTimes: '{n} times',
