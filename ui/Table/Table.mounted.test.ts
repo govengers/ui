@@ -503,7 +503,7 @@ test('rows with fields and no stop of their own keep the order of Tab; Enter goe
   key(fields[0]!, 'Enter', { isComposing: true })
   expect(document.activeElement).toBe(fields[0]!)
   fields[3]!.focus()
-  expect([key(fields[3]!, 'Enter').defaultPrevented, document.activeElement === fields[3]]).toEqual([false, true])
+  expect([key(fields[3]!, 'Enter').defaultPrevented, document.activeElement === fields[3]], 'the last one sends off no form').toEqual([true, true])
 })
 
 test('a current row that is not here leaves the first one to Tab', async () => {
