@@ -70,7 +70,7 @@ const fileMenu = (name: string): MenuEntry[] => [
   <section>
     <h2>A long one: type the first letters</h2>
     <Menu :items="move" align="start" label="Book on another project">
-      <template #trigger="{ toggle, expanded }"><Button v-bind="expanded" @click="toggle">{{ project }}<Icon name="chevron-down" size="sm" /></Button></template>
+      <template #trigger="{ toggle, expanded }"><Button v-bind="expanded" @click="toggle">{{ project }}<template #trailing><Icon name="chevron-down" size="sm" /></template></Button></template>
     </Menu>
   </section>
   <section>

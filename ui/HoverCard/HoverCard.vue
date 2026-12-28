@@ -270,8 +270,8 @@ defineExpose({ show: () => show('hover'), close: dismiss })
   inset: auto;
   z-index: var(--ui-z-overlay);
   width: max-content;
-  min-width: min(15rem, 100vw - 2 * var(--ui-space-2));
-  max-width: min(22rem, 100vw - 2 * var(--ui-space-2));
+  min-width: min(15rem, 100% - 2 * var(--ui-space-2));
+  max-width: min(22rem, 100% - 2 * var(--ui-space-2));
   margin: 0;
   padding: 0;
   overflow: visible;

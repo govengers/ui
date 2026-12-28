@@ -119,6 +119,8 @@ the name first.
 - The button only opens the card. If a press on the name should do something of its own, the name is a link.
 - A screen reader hears a button that opens a dialog, and for a link nothing: that a card is seen by focus
   alone is not told, and its content is out of reach until somebody goes in.
+- The name is your element, so its height for a finger is yours, too: 44 px at `(pointer: coarse)`, and
+  `margin-block: calc((1lh - var(--ui-touch-min)) / 2)` so that the line does not grow. The demo has it.
 - Not every name on the page: where each row of a table is that person, the card says what the row says.
 - No HoverCard in a HoverCard, and no Tooltip on the name: only one of a kind is shown, two kinds lie over
   each other.

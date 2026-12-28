@@ -177,7 +177,8 @@ defineExpose({ open: show, close: hide, toggle, panel })
   z-index: var(--ui-z-overlay);
   flex-direction: column;
   width: max-content;
-  max-width: calc(100vw - 2 * var(--ui-space-2));
+  /* Of the screen, without its scrollbar: 100vw has that in it. */
+  max-width: calc(100% - 2 * var(--ui-space-2));
   margin: 0;
   padding: 0;
   overflow: clip;

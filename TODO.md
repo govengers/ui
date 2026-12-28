@@ -38,8 +38,8 @@ Defects and ideas seen on the way, one line each with a date. Fixed items are re
 - 18.11.2026 contrast: neutral dark `--ui-danger` text on the hover ground `--ui-surface-2` measures 3.96:1 and `--ui-accent` 4.05:1 (a danger Menu item, a link in a hovered row); colour and ground are set in different rules, so the declared-pair scan cannot see it.
 - 18.11.2026 contrast: disabled field text (`--ui-disabled-ink` on `--ui-sunk`) is 1.9 to 2.6:1, outside SC 1.4.3 and still hard to read; `Card.demo.vue` paints `--ui-muted` on `--ui-sunk` at 4.2:1 in paper light (demo only).
 - 18.11.2026 demo: `demo/src/App.vue` (the demonstrator's own chrome) has a bare `:hover` and `100vh`; the lint does not run there.
-- 18.11.2026 Popover, Toast: they size against `100vw`, which includes the scrollbar.
-- 18.11.2026 Popover, Spotlight: they size against `100vw`, which includes the scrollbar.
+- 18.11.2026 Toast: it sizes against `100vw`, which includes the scrollbar.
+- 18.11.2026 Spotlight: it sizes against `100vw`, which includes the scrollbar.
 - 18.11.2026 just ci: does not run `screenshots.ts --check`; the CI workflow does.
 - 18.11.2026 presets: one that sets `--ui-control-h` would undercut the coarse block of D84; nothing checks presets for it.
 - 18.11.2026 maintain-collection workbook: `stages/01-place` says tokens are never removed; D86 removed one on evidence ("never removed without a decision").
@@ -48,7 +48,6 @@ Defects and ideas seen on the way, one line each with a date. Fixed items are re
 - 19.11.2026 screenshots (owner): 53 of the 124 committed pictures differ from a fresh render of the same tree on the same machine (10 by at most 2 of 255, about 12 in small boxes of live text, 24 across the frame by up to 241 of 255, 7 with another height); `Icon.light.png` is from 02.11.2026 and shows the demonstrator's top bar across the page and 57 of the 71 icons. It predates the pass: a render that equals the base keeps its committed file, and `screenshots.ts --check` tests presence only. A before and after compares two fresh renders, never a committed file; one commit with a full fresh render would end it.
 - 23.12.2026 screenshots: Chart, Sparkline, StatusTile, Dashboard, FeedbackCapture and AgentDock were rendered in a Linux container (other fonts, no bold), because the local browser hung on text; render them again on a Mac.
 - 23.12.2026 PageHeader demo: 98 px wider than the page at 390 px (measured on main before this change too).
-- 23.12.2026 Tabs: a tab with a short label is under 44 px wide on touch when the system font is narrow ("Write" in Markdown: 42.8 px in Linux Chromium).
 - 23.12.2026 touch-probe: measures no `summary` and no `role="option"`.
 - 23.12.2026 Table: in WebKit a table whose rows have slid once loses scroll anchoring for changes above the screen (one row, 46 px; D118).
 - 23.12.2026 Skeleton: invisible under forced colours, so a loading Chart looks empty.

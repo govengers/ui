@@ -111,6 +111,8 @@ const wrote = ref('')
 .facts div { display: flex; justify-content: space-between; gap: var(--ui-space-6); }
 .facts dt { color: var(--ui-ink-2); }
 .facts dd { margin: 0; font-variant-numeric: tabular-nums; }
+/* A finger's height, without moving the line. */
+@media (pointer: coarse) { .name { min-width: var(--ui-touch-min); min-height: var(--ui-touch-min); margin-block: calc((1lh - var(--ui-touch-min)) / 2); text-align: start; } }
 @media (hover: hover) {
   .name:hover { text-decoration: underline; text-underline-offset: 0.2em; }
 }
