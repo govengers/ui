@@ -33,6 +33,12 @@ const said = computed(() => {
   const { text, status } = outcome.value ?? { text: '' }
   return status === undefined ? text : t(`chat.outcome.${status}`, { text })
 })
+/** Put aside by itself, and when it comes back. */
+const kept = computed(() => {
+  const item = state.items[props.message.id]
+  if (item?.message === undefined || item.state !== 'later' || (item.until !== undefined && item.until <= words.now())) return undefined
+  return item.until === undefined ? t('chat.kept.later') : t('chat.kept.until', { when: words.at(item.until) })
+})
 const reactions = computed(() => shownReactions(props.message))
 /** The first message of the thread on the screen: under it stands how many answered, then the answers. */
 const isRoot = computed(() => props.thread === props.message.id)
@@ -47,6 +53,7 @@ const answers = computed(() => (isRoot.value ? (places.value.get(props.message.i
   </template>
   <Strangers v-if="message.from === state.me && message.deletedAt === undefined" :message="message" />
   <p v-if="message.pinned && !message.deletedAt" class="note"><Icon name="pin" size="sm" />{{ t('chat.talk.pinnedBy', { name: words.who(message.pinned.by) }) }}</p>
+  <p v-if="kept && !message.deletedAt" class="note"><Icon name="clock" size="sm" />{{ kept }}</p>
   <p v-if="thread !== undefined && message.alsoInChannel" class="note"><Icon name="corner-down-right" size="sm" />{{ t('chat.send.wasAlso', { name: words.where(message.in) }) }}</p>
   <p v-if="replies.length > 0" class="thread">
     <AvatarGroup :people="answering" :label="t('chat.talk.answered')" size="xs" static />

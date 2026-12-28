@@ -53,7 +53,7 @@ async function copyLink(): Promise<void> {
   toast({ message: t(copied ? 'chat.talk.copied' : 'chat.talk.notCopied'), variant: copied ? undefined : 'danger' })
 }
 const later = (until: Moment | undefined): void => void act(
-  until === undefined ? t('chat.item.putAsideOpen', { title: words.who(props.message.from) }) : t('chat.item.putAside', { title: words.who(props.message.from), when: words.at(until) }),
+  until === undefined ? t('chat.kept.open') : t('chat.kept.back', { when: words.at(until) }),
   () => snoozeItem({ message: props.message.id, until }),
 )
 const picker = useTemplateRef<InstanceType<typeof ReactionPicker>>('picker')

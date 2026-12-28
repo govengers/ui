@@ -18,6 +18,7 @@ import { openDirect } from './commands/channels'
 import ConversationList from './ConversationList.vue'
 import { findGroups, placeFound, type Found } from './find'
 import { addressOf } from './places'
+import { useRegions } from './regions'
 import { usePhone } from './room'
 import { state } from './state'
 import { useWaiting } from './store'
@@ -28,6 +29,7 @@ import { useWords, writeAsTheOffice } from './words'
 const props = defineProps<{ title: string; nav: SampleNavItem[] }>()
 begin()
 writeAsTheOffice()
+useRegions()
 
 const { t } = useI18n()
 const { look, show } = useSample()

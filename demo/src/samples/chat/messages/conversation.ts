@@ -9,9 +9,10 @@ const en = {
     level: { general: 'As everywhere', all: 'Every message', addressed: 'What names you or asks you', none: 'Nothing' },
     levelChanged: 'It tells you: {level}',
     follow: { yes: 'All that is new', no: 'What is meant for you' },
-    since: '{name} made this channel on {date}.', count: 'One person is in it. | {n} people are in it.', attach: 'Attach a file', first: 'Write the first message',
+    begun: '{name} started this channel on {date}', begunByYou: 'You started this channel on {date}', attach: 'Attach a file', first: 'Write the first message',
   },
   thread: { name: 'Name of the thread', change: 'Rename', named: 'The thread is called {title}', unnamed: 'The thread has its first name again', follow: 'Following. Its replies come to Catch up', followNot: 'Not following. Only what names you comes to Catch up' },
+  kept: { back: 'Message comes back {when}', open: 'Message kept for later', until: 'Comes back {when}', later: 'Kept for later' },
   send: {
     today: 'Send today, {time}', tomorrow: 'Send tomorrow, {time}', monday: 'Send on Monday, {time}', pickTitle: 'Send later', day: 'Day', time: 'Time', pickAction: 'Send then',
     planned: 'It goes out {when}', goesOut: 'Goes out {when}:', change: 'Change', cancel: 'Do not send it', cancelled: 'It is not sent',
@@ -33,9 +34,10 @@ const de: typeof en = {
     level: { general: 'Wie überall', all: 'Jede Nachricht', addressed: 'Was dich nennt oder fragt', none: 'Nichts' },
     levelChanged: 'Er meldet dir: {level}',
     follow: { yes: 'Alles, was neu ist', no: 'Was für dich bestimmt ist' },
-    since: '{name}: angelegt am {date}.', count: 'Eine Person ist darin. | {n} Personen sind darin.', attach: 'Datei anhängen', first: 'Erste Nachricht schreiben',
+    begun: '{name} hat diesen Kanal am {date} angelegt', begunByYou: 'Du hast diesen Kanal am {date} angelegt', attach: 'Datei anhängen', first: 'Erste Nachricht schreiben',
   },
   thread: { name: 'Name des Threads', change: 'Umbenennen', named: 'Der Thread heißt {title}', unnamed: 'Der Thread hat wieder seinen ersten Namen', follow: 'Du folgst. Antworten kommen ins Aufholen', followNot: 'Du folgst nicht. Nur was dich nennt, kommt ins Aufholen' },
+  kept: { back: 'Nachricht kommt {when} zurück', open: 'Nachricht für später gemerkt', until: 'Kommt {when} zurück', later: 'Für später gemerkt' },
   send: {
     today: 'Heute um {time} senden', tomorrow: 'Morgen um {time} senden', monday: 'Montag um {time} senden', pickTitle: 'Später senden', day: 'Tag', time: 'Uhrzeit', pickAction: 'Dann senden',
     planned: 'Geht {when} hinaus', goesOut: 'Geht {when} hinaus:', change: 'Ändern', cancel: 'Nicht senden', cancelled: 'Wird nicht gesendet',

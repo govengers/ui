@@ -59,7 +59,7 @@ const unlessNone = (event: Event): void => { if (pointed.value === undefined) ev
 </script>
 
 <template>
-  <div>
+  <div data-region="conversations">
     <ContextMenu :items="pointed ? menuOf(pointed) : []" :label="t('ui.actionsFor', { row: pointed ? words.where(pointed) : '' })">
       <NavList :entries="groups" :label="t('chat.nav.conversations')" size="sm" remember="chat.list" :row-attrs="(item) => attrsOf(item.id)" @contextmenu.capture="point" @pointerdown.capture="point" @contextmenu="unlessNone" @pointerdown="unlessNone">
         <template #lead="{ item }">
