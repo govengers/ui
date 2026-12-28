@@ -93,10 +93,12 @@ export async function run(given: readonly string[], source: Source, print: (line
 
 /** The placeholders of the templates: the look and what goes with it, the product, the day. */
 function filling(items: readonly Item[], look: string, name: string): (text: string) => string {
-  const values: Record<string, string> = { ...items.find(item => item.meta.fill)?.meta.fill, LOOK: look, NAME: name || 'New product', DATE: new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }), COMMIT: items[0]!.meta.commit }
+  const values: Record<string, string> = { ...items.find(item => item.meta.fill)?.meta.fill, LOOK: look, NAME: name || 'New product', SLUG: slug(name), DATE: new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }), COMMIT: items[0]!.meta.commit }
   return text => text.replace(/%([A-Z]+)%/g, (whole, key: string) => values[key] ?? whole)
 }
 
+/** The product's name as npm takes it: "Kontor & Buch" becomes kontor-buch. */
+const slug = (name: string): string => name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'app'
 const capital = (word: string): string => word[0]!.toUpperCase() + word.slice(1)
 /** The recipes are written for customers; "a customer" becomes "an invoice". */
 function renamed(text: string, one: string, many: string): string {

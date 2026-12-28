@@ -29,6 +29,7 @@ describe('copy', () => {
     const { code, said } = await copy('start', 'ledger', '--name', 'Strazze')
     expect(code).toBe(0)
     expect(said).toContain('bun install')
+    expect(JSON.parse(read('package.json')).name).toBe('strazze')
     expect(read('src/main.ts')).toContain("import './ui/presets/ledger.css'")
     expect(read('src/App.vue')).toContain('title="Strazze" layout="top"')
     expect(read('DESIGN.md')).toContain('FigureDashboard')
