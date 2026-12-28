@@ -21,8 +21,13 @@ export type HasKind = (typeof hasKinds)[number]
 export type FilterName = 'in' | 'from' | 'has' | 'time'
 export interface Results { messages: Message[]; files: FileItem[]; people: Person[]; channels: Channel[] }
 
-/** Everything a message says: its text, a question with its values, the notes of a talk. */
-export const spoken = ({ text, decision, call }: Message): string => [text, decision && [decision.title, ...decision.values.map(({ value }) => value)].join(' '), call?.notes].filter(Boolean).join(' ')
+/** The name somebody gave the thread that begins with it. */
+const nameGiven = (state: State, { id }: Message): string => state.threads[id]?.title ?? ''
+/** Everything a message says: its text, a question with its values, the notes of a talk, the name of its thread. */
+export const spoken = (state: State, message: Message): string => {
+  const { text, decision, call } = message
+  return [text, decision && [decision.title, ...decision.values.map(({ value }) => value)].join(' '), call?.notes, nameGiven(state, message)].filter(Boolean).join(' ')
+}
 
 /** Something is asked: a word, or at least one filter. */
 export const narrows = (query: string, { in: places, from, has, since, until, except }: Filters = {}): boolean =>
@@ -34,29 +39,31 @@ const hasOf = (state: State, message: Message): HasKind[] => hasKinds.filter((ki
 })[kind]())
 
 /** How well it fits: the words as they were typed, then as whole words, then in what was written before the lines of a question. */
-const fitOf = (message: Message, query: string): number =>
-  (fold(message.text).includes(fold(query.trim())) ? 4 : 0) + (query.trim().split(/\s+/).every((word) => hasWord(spoken(message), word)) ? 2 : 0) + (holds(query, message.text) ? 1 : 0)
+const fitOf = (state: State, message: Message, query: string): number =>
+  (fold(message.text).includes(fold(query.trim())) ? 4 : 0) + (query.trim().split(/\s+/).every((word) => hasWord(spoken(state, message), word)) ? 2 : 0) + (holds(query, message.text) ? 1 : 0)
 
 /** The messages you may read that fit, the newest first; without words everything the filters leave. */
 export function searchMessages(state: State, query = '', filters: Filters = {}, order: 'newest' | 'best' = 'newest'): Message[] {
   const { in: places, from, has, since, until, except } = filters
   const found = Object.values(state.messages).filter((message) =>
     message.deletedAt === undefined && state.conversations[message.in]?.workspace === state.workspace && isMine(state, message.in)
-    && (query.trim() === '' || holds(query, spoken(message)))
+    && (query.trim() === '' || holds(query, spoken(state, message)))
     && allows([message.in], places, except?.in) && allows([message.from], from, except?.from)
     && (since === undefined || message.at >= since) && (until === undefined || message.at <= until)
     && ((!has?.length && !except?.has?.length) || allows(hasOf(state, message), has, except?.has))).sort((one, other) => -byTime(one, other))
-  return order === 'newest' || query.trim() === '' ? found : found.sort((one, other) => fitOf(other, query) - fitOf(one, query))
+  return order === 'newest' || query.trim() === '' ? found : found.sort((one, other) => fitOf(state, other, query) - fitOf(state, one, query))
 }
 
 /** Messages that name you, the newest first. */
 export const naming = (state: State): Message[] => searchMessages(state, '', { has: ['mention'] })
 
-/** Where the words stand in it: the sentence, or the line of a question. */
-export function passageOf({ text, decision, call }: Message, query: string): string {
+/** Where the words stand in it: the sentence, the line of a question, or the name of its thread. */
+export function passageOf(state: State, message: Message, query: string): string {
+  const { text, decision, call } = message
+  const given = nameGiven(state, message)
   const sentences = sentencesOf([text, call?.notes ?? ''].join(' '))
   const line = decision?.values.map(({ value }) => `${decision.title}: ${value}`).find((each) => holds(query, each)) ?? decision?.title
-  return sentences.find((sentence) => holds(query, sentence)) ?? line ?? sentences[0] ?? ''
+  return sentences.find((sentence) => holds(query, sentence)) ?? (given !== '' && holds(query, given) ? given : undefined) ?? line ?? sentences[0] ?? ''
 }
 
 /** Valid files before those that were replaced, then the newest. */

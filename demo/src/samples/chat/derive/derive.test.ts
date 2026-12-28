@@ -103,7 +103,13 @@ describe('search', () => {
     expect([found.files.length, found.people.length, found.channels.map(({ name }) => name)]).toEqual([0, 0, ['glass-and-light']])
   })
   test('a result shows the words that were looked for, also from a question', () => {
-    expect(searchMessages(state, 'glass').map((message) => passageOf(message, 'glass'))).toEqual(['Order the pane for showcase 7, express: Brenholm Glass', 'Brenholm Glass opens at 08:00.', 'Please leave the glass offcuts behind bench 1 alone.', '25 mm in front of the glass, see detail 3.'])
+    expect(searchMessages(state, 'glass').map((message) => passageOf(state, message, 'glass'))).toEqual(['Order the pane for showcase 7, express: Brenholm Glass', 'Brenholm Glass opens at 08:00.', 'Please leave the glass offcuts behind bench 1 alone.', '25 mm in front of the glass, see detail 3.'])
+  })
+  test('a thread is found by the name it was given', () => {
+    const named = { ...state, threads: { ...state.threads, m7: { ...state.threads['m7']!, title: 'Broken pane, case 7' } } }
+    const found = searchMessages(named, 'broken pane')
+    expect(found.map(({ id }) => id)).toEqual(['m7'])
+    expect(passageOf(named, found[0]!, 'broken pane')).toBe('Broken pane, case 7')
   })
   test('the valid plan stands before the one it replaced', () => {
     expect(search(state, 'floor plan').files.map(({ id }) => id)).toEqual(['f1', 'f2'])

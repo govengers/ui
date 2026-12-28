@@ -37,7 +37,7 @@ function rowOf(told: Told): Row {
   const person = personOf(state, message.from)
   return {
     id: message.id, person, title: person.name, ...(direct(message.in) ? {} : { place: words.where(message.in) }),
-    end: words.clock(message.at), text: passageOf(message, word ?? ''), to: addressOf(placeOf(message), message.id),
+    end: words.clock(message.at), text: passageOf(state, message, word ?? ''), to: addressOf(placeOf(message), message.id),
     // Where every message tells you there is no reason to look for.
     ...(why === 'every' && rules.value.about === 'all' ? {} : { note: reason(told) }),
     // Only what is meant for you is let through, whoever writes.

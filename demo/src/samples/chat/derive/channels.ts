@@ -46,7 +46,7 @@ export interface FoundRoom extends Room {
 export function findRooms(state: State, query: string): FoundRoom[] {
   const words = messagesByRoom(state)
   const found = roomsOf(state).flatMap((room): FoundRoom[] => {
-    const said = (words.get(room.id) ?? []).filter((message) => holds(query, spoken(message)))
+    const said = (words.get(room.id) ?? []).filter((message) => holds(query, spoken(state, message)))
     const named = holds(query, room.channel.name, room.channel.purpose)
     return named || said.length > 0 ? [{ ...room, by: named ? 'name' : 'said', said: said.at(-1), times: said.length }] : []
   })

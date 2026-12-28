@@ -27,7 +27,7 @@ export function useRows(t: Translate, words: Words) {
     return {
       kind: 'message', id: message.id, title: words.who(message.from), face: { name: personOf(state, message.from).name }, end: words.when(message.at),
       // From Seun in the conversation with Seun: once is enough.
-      ...(message.thread !== undefined ? { place: t('chat.results.threadIn', { place }) } : place === words.who(message.from) ? {} : { place }), said: passageOf(message, query) || words.line(message),
+      ...(message.thread !== undefined ? { place: t('chat.results.threadIn', { place }) } : place === words.who(message.from) ? {} : { place }), said: passageOf(state, message, query) || words.line(message),
     }
   }
   function ofFile(file: FileItem): Row {

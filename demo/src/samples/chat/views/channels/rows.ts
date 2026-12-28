@@ -64,7 +64,7 @@ export function useRooms() {
 
   /** What was said, in one line without its marks: the sentence that holds the words, or the beginning. */
   function lineOf(message: Message): string {
-    return (looked.value !== '' && passageOf(message, looked.value)) || words.line(message)
+    return (looked.value !== '' && passageOf(state, message, looked.value)) || words.line(message)
   }
   const messageOf = (row: Row): Message | undefined => row.said ?? row.last
   const saidBy = (row: Row): string => { const message = messageOf(row); return message === undefined ? '' : t('chat.person.says', { name: words.short(message.from), text: lineOf(message) }) }
