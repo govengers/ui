@@ -183,12 +183,12 @@ function clear(): void {
 // ---- Pulled aside by a finger ----
 const { pulled, begin, refused, again } = usePull(root, (id) => { const item = open.value.find((each) => each.id === id); return item && props.pulls?.(item) })
 
-/** "Not done: It runs, Kelder Street 14. The server does not answer." */
+/** "Not done: It runs, Kelder Street 14", and under it why. */
 const why = computed(() => {
-  if (!refused.value) return ''
+  if (!refused.value) return undefined
   const { id, pull, failure } = refused.value
   const title = all.value.flatMap(({ items }) => items).find((item) => item.id === id)?.title
-  return t('ui.changeFailed', { change: [pull.label, title].filter(Boolean).join(', '), reason: errorText(failure, t) })
+  return { what: t('ui.changeFailed', { change: [pull.label, title].filter(Boolean).join(', ') }), reason: errorText(failure, t) }
 })
 
 // ---- What lies over the rows at the lower edge ----
@@ -334,7 +334,7 @@ async function letIn(): Promise<void> {
 
     <div v-if="pulled" class="ui-item-list__pull" :data-side="pulled.side" :data-far="pulled.far" :data-tone="pulled.pull.tone ?? (pulled.side === 'right' ? 'primary' : 'neutral')" :style="{ top: `${pulled.top}px`, height: `${pulled.height}px` }" aria-hidden="true"><Icon :name="pulled.pull.icon" /><span>{{ pulled.pull.label }}</span></div>
     <div ref="foot" class="ui-item-list__foot">
-      <div v-if="refused" class="ui-item-list__stale" role="alert"><Icon name="circle-exclamation-point" size="sm" /><p>{{ why }}</p><Button size="sm" @click="again">{{ t('ui.retry') }}</Button><Button variant="ghost" size="sm" :label="t('ui.close')" @click="refused = undefined"><template #icon><Icon name="x" size="sm" /></template></Button></div>
+      <div v-if="why" class="ui-item-list__stale" role="alert"><Icon name="circle-exclamation-point" size="sm" /><p>{{ why.what }}<br>{{ why.reason }}</p><Button size="sm" @click="again">{{ t('ui.retry') }}</Button><Button variant="ghost" size="sm" :label="t('ui.close')" @click="refused = undefined"><template #icon><Icon name="x" size="sm" /></template></Button></div>
       <div v-if="error && !nothing" class="ui-item-list__stale" role="alert"><Icon name="circle-exclamation-point" size="sm" /><p>{{ error }}</p><Button v-if="onRetry" size="sm" :loading="loading" @click="onRetry()">{{ t('ui.retry') }}</Button></div>
       <Transition name="ui-item-list-bar">
         <div v-if="ticking" class="ui-item-list__bar" role="group" :aria-label="t('ui.selection')">

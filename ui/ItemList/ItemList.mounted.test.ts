@@ -388,7 +388,7 @@ test('a quick flick does nothing before its word was seen, and a pull that is re
   expect([now.done, root.querySelector('.ui-item-list__stale')]).toEqual([[], null])
   send(press('b'), 'pointerdown', 100); send(window, 'pointermove', 180); send(window, 'pointermove', 260); send(window, 'pointerup', 260); await settle(4)
   const why = () => root.querySelector<HTMLElement>('.ui-item-list__stale')
-  expect(why()!.textContent).toContain('Done, Row b')
+  expect(why()!.querySelector('p')!.textContent).toBe('Not done: “Done, Row b”Something went wrong on the server. Try again in a moment.')
   refuse = false
   click([...why()!.querySelectorAll('button')].find((each) => each.textContent === 'Retry')!); await settle(3)
   expect([now.done, why()]).toEqual([['b'], null])
