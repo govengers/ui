@@ -1,7 +1,7 @@
 // PageViewer mounted: a field and its place light up from both sides, a note is put down without a
 // mouse, another document starts at its first page, and each state says what it is.
 import { afterEach, expect, test } from 'bun:test'
-import { defineComponent, h, ref, type Component } from 'vue'
+import { defineComponent, h, ref, type Component, type Ref } from 'vue'
 import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
 import PageViewer from './PageViewer.vue'
 import { useMarkLink, type MarkLink, type PageMark } from './pages'
@@ -137,13 +137,13 @@ test('loading, failed and nothing to show each say so', async () => {
   expect(find('a[download]').getAttribute('download')).toBe('section.dwg')
 })
 
-test('a place that is asked for comes up large enough to be read, unless somebody chose the size', async () => {
-  // A phone: the box is 390 wide, the page is made to fit it, and the mark is as wide as its share of the page.
+/** In a box of this width: the page is made to fit it, and the mark is as wide as its share of the page. */
+async function inBox(wide: number, run: (made: { link: MarkLink; zoom: Ref<number | string>; doc: Ref<string>; at: (scale: number) => void }) => Promise<void>): Promise<void> {
   const box = Element.prototype
   const was = { width: Object.getOwnPropertyDescriptor(box, 'clientWidth'), rect: Object.getOwnPropertyDescriptor(box, 'getBoundingClientRect') }
-  let scale = 390 / 794
-  Object.defineProperty(box, 'clientWidth', { configurable: true, get: () => 390 })
-  Object.defineProperty(box, 'getBoundingClientRect', { configurable: true, value(this: HTMLElement) { return this.matches('[data-mark-box]') ? rect(300, 100, 60 * scale, 10) : rect(0, 0, 390, 500) } })
+  let scale = wide / 794
+  Object.defineProperty(box, 'clientWidth', { configurable: true, get: () => wide })
+  Object.defineProperty(box, 'getBoundingClientRect', { configurable: true, value(this: HTMLElement) { return this.matches('[data-mark-box]') ? rect(300, 100, 60 * scale, 10) : rect(0, 0, wide, 500) } })
   try {
     let link!: MarkLink
     const zoom = ref<number | string>('auto')
@@ -153,24 +153,34 @@ test('a place that is asked for comes up large enough to be read, unless somebod
       return () => h(PageViewer as Component, { 'title': 'Offer', 'pages': 1, 'doc': doc.value, link, 'marks': [{ id: 'total', label: 'Total', page: 1, box: { x: 0.8, y: 0.5, width: 0.08, height: 0.01 } }], 'zoom': zoom.value, 'onUpdate:zoom': (now: number | string) => { zoom.value = now } }, { page: drawn })
     }))
     await settle()
-    link.show('total')
-    await settle()
-    expect(zoom.value).toBe(1)
-    // Another one starts as it fits, unless the size was chosen.
-    doc.value = 'v2'
-    await settle()
-    expect(zoom.value).toBe('auto')
-    zoom.value = scale = 0.6
-    doc.value = 'v3'
-    await settle()
-    link.show('total')
-    await settle()
-    expect(zoom.value).toBe(0.6)
+    await run({ link, zoom, doc, at: (to) => { zoom.value = scale = to } })
   } finally {
     Object.defineProperty(box, 'clientWidth', was.width!)
     Object.defineProperty(box, 'getBoundingClientRect', was.rect!)
   }
-})
+}
+
+test('a place that is asked for comes up large enough to be read, unless somebody chose the size', () => inBox(390, async ({ link, zoom, doc, at }) => {
+  link.show('total')
+  await settle()
+  expect(zoom.value).toBe(1)
+  // Another one starts as it fits, unless the size was chosen.
+  doc.value = 'v2'
+  await settle()
+  expect(zoom.value).toBe('auto')
+  at(0.6)
+  doc.value = 'v3'
+  await settle()
+  link.show('total')
+  await settle()
+  expect(zoom.value).toBe(0.6)
+}))
+
+test('a page that can be read as it fits stays whole beside its form', () => inBox(600, async ({ link, zoom }) => {
+  link.show('total')
+  await settle()
+  expect(zoom.value).toBe('auto')
+}))
 
 test('a pin says its note where it is', async () => {
   view = viewer({ marks: [{ id: 'n1', label: 'Ask whether the pulleys are kept', page: 1, at: { x: 0.4, y: 0.5 } }] })

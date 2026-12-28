@@ -160,13 +160,15 @@ function bring(element: Element | null | undefined): void {
   const number = sheets.value.findIndex(({ root: sheet }) => sheet?.contains(element)) + 1
   if (number > 0) current.value = page.value = number
 }
+/** From here on ten points of a paper are eight pixels and more: that can be read, and the whole page beside a form is worth more than larger letters. */
+const legible = 0.6
 /** The same, and near enough to be read: on a page that was made to fit a phone a figure is a line of five pixels. A size that somebody chose stays. */
 async function near(element: Element | null | undefined): Promise<void> {
   const [view, sheet, was] = [box.value, element?.closest<HTMLElement>('.ui-page-sheet'), zoom.scale.value]
   if (!view || !element || !sheet || zoomed.value !== 'auto') return bring(element)
   const { left, top, width, height } = element.getBoundingClientRect()
   const scale = Math.min(1, (view.clientWidth - 48) * was / width)
-  if (scale < was * 1.25) return bring(element)
+  if (was >= legible || scale < was * 1.25) return bring(element)
   await zoom.to(scale, { x: left + width / 2, y: top + height / 2 })
   grown = zoomed.value
   bring(element)

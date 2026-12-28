@@ -136,7 +136,7 @@ check: the pointer on it lights the place, the focus in it brings the place into
 the field, a press puts the focus into it. `link.show('total')` is for a Button "Show on page".
 
 A place that is asked for comes up near enough to be read: on a page that was made to fit a phone a figure is a line of
-five pixels, so with `zoom` at `auto` the page grows out of the place, up to 100%, and stays there for the next one,
+five pixels, so with `zoom` at `auto` a page below 60% grows out of the place, up to 100%, and stays there for the next one,
 until another `doc` comes. A size that somebody chose is kept. Going from one found word to the next does the same.
 
 ## Keys
