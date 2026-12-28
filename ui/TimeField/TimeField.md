@@ -1,0 +1,82 @@
+---
+name: TimeField
+tier: primitive
+group: Input
+line: A time of the day typed the way people write it, in the notation of the page
+intent: [time field, time input, time picker, clock time, start time, opening hours, hours and minutes, appointment time]
+uses: [DateField, dates, Input]
+livewire: false
+status: ready
+laws: [postels-law, jakobs-law]
+---
+
+# TimeField
+
+A field for a time without a date. It takes `9`, `930`, `9.30`, `14:15` and `9 pm`, and writes `09:30` or `9:30 AM` as the
+language of the page has it. The browser's own time field follows the language of the browser instead.
+
+## When to use it
+
+- The hours of a shift, an appointment, a reminder, a schedule.
+- Beside a [DateField](../DateField/DateField.md) for a day and a time.
+
+## Use something else when
+
+- How long something takes: [Input](../Input/Input.md) with `type="number"` and the unit.
+
+## Load
+
+| Read | When | Why |
+|------|------|-----|
+| this card | always | the contract |
+| `TimeField.vue` | to use it: skip; to change it: read | the field |
+| `ui/DateField/typed.ts`, `parse.ts` | only when changing it | typing and taking, shared with DateField |
+
+Do not load:
+
+| Skip | Why |
+|------|-----|
+| `TimeField.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
+
+## Props
+
+| Prop | Type | Default | Notes |
+|------|------|---------|-------|
+| `modelValue` | `string \| null` | `null` | v-model, `09:30`, 24 hours. `null` while the field is empty or holds no time |
+| `name` | `string` | none | always set it in a form |
+| `step` | `number` | `15` | minutes an arrow key adds or takes, to the next full step |
+| `placeholder`, `disabled`, `readonly`, `size` | as `Input` | | |
+
+## Events
+
+`update:modelValue` with `HH:mm` or `null`, when somebody leaves the field, presses Enter or an arrow key.
+
+## Slots
+
+None.
+
+## Exposes
+
+`focus()`.
+
+## Keys
+
+| Keys | What |
+|------|------|
+| `ArrowUp`, `ArrowDown` | later and earlier by `step`, over midnight too |
+| `PageUp`, `PageDown` | an hour |
+| `Enter` | takes what was typed, then sends the form |
+
+## Texts
+
+`ui.timeUnknown`.
+
+## Agent
+
+Fill it by its `name` with `09:30`: it is taken in every language.
+
+## Gotchas
+
+- It is a time on the clock, in no time zone. Say in the label whose clock it is when people sit in several.
+- `9` is nine in the morning. For the evening it is `21` or `9 pm`.
+- What is no time stays in the field and says so after leaving, as in `DateField`.

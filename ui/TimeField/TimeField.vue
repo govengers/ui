@@ -1,0 +1,85 @@
+<script setup lang="ts">
+// TimeField: a time of the day, typed as people write it ("9", "930", "9.30", "9 pm"). The value is a
+// text like '09:30', what `<input type="time">` has; written in the language of the page, which the
+// browser's own field does not know.
+import { useAttrs, useTemplateRef } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { parseTime } from '../DateField/parse'
+import { useTyped } from '../DateField/typed'
+import TypedProblem from '../DateField/TypedProblem.vue'
+import { formatClock } from '../dates'
+import Input from '../Input/Input.vue'
+
+defineOptions({ inheritAttrs: false })
+
+const props = withDefaults(defineProps<{
+  /** `HH:mm`, 24 hours. */
+  modelValue?: string | null | undefined
+  name?: string | undefined
+  placeholder?: string | undefined
+  disabled?: boolean | undefined
+  readonly?: boolean | undefined
+  size?: 'sm' | 'md' | 'lg' | undefined
+  /** Minutes an arrow key adds or takes. */
+  step?: number | undefined
+}>(), { modelValue: null, size: 'md', step: 15 })
+
+const emit = defineEmits<{ 'update:modelValue': [time: string | null] }>()
+
+const { t, locale } = useI18n()
+const attrs = useAttrs()
+const control = useTemplateRef<InstanceType<typeof Input>>('control')
+const { id, text, read, reading, problem, type, commit, put } = useTyped({
+  value: () => props.modelValue || null,
+  parse: parseTime,
+  write: (time) => formatClock(time, locale.value),
+  refuse: (time) => (time === undefined ? t('ui.timeUnknown', { example: formatClock('09:30', locale.value) }) : undefined),
+  take: (time) => emit('update:modelValue', time),
+  control,
+})
+
+function onKeydown(event: KeyboardEvent): void {
+  if (event.isComposing) return
+  if (event.key === 'Enter') return commit()
+  const by = { ArrowUp: props.step, ArrowDown: -props.step, PageUp: 60, PageDown: -60 }[event.key]
+  if (by === undefined || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || props.readonly || props.disabled) return
+  event.preventDefault()
+  const [hours, minutes] = (read.value ?? '09:00').split(':').map(Number) as [number, number]
+  // To the next full step, round the clock.
+  const at = hours * 60 + minutes
+  const next = read.value === undefined ? at : (by > 0 ? Math.floor(at / by) + 1 : Math.ceil(at / -by) - 1) * Math.abs(by)
+  const minute = (next + 1440) % 1440
+  put(`${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`)
+}
+
+defineExpose({ focus: () => control.value?.focus() })
+</script>
+
+<template>
+  <div class="ui-time-field" :class="attrs['class']" :style="attrs['style'] as string | undefined">
+    <Input
+      ref="control"
+      autocomplete="off"
+      v-bind="{ ...attrs, class: undefined, style: undefined }"
+      inputmode="decimal"
+      spellcheck="false"
+      :model-value="text"
+      :name="name"
+      :placeholder="placeholder ?? formatClock('00:00', locale).replace(/[^\d:.]/g, '').replace(/\d/g, '-')"
+      :disabled="disabled"
+      :readonly="readonly"
+      :size="size"
+      @update:model-value="type"
+      @keydown="onKeydown"
+      @blur="commit"
+    >
+      <template v-if="reading" #suffix><span class="ui-time-field__reading" aria-hidden="true">{{ formatClock(reading, locale) }}</span></template>
+    </Input>
+    <TypedProblem :id="id" :text="problem" />
+  </div>
+</template>
+
+<style scoped>
+.ui-time-field { min-width: 0; }
+.ui-time-field__reading { font-size: var(--ui-text-sm); white-space: nowrap; }
+</style>

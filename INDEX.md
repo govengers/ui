@@ -22,14 +22,17 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/ActionBar: Save and Cancel of a form, in reach at the bottom while there is something to save (save bar, sticky footer)
 
 ## Input
+- ui/Calendar: One or two months to choose a day or a range from, with marks, closed days and week numbers (date picker, month view, day picker)
 - ui/Checkbox: A box to tick, with its label and an optional line under it; one yes or no, or any number of a few (tick box, multi select, opt in)
 - ui/Combobox: One value out of a long list, found by typing, also on the server (autocomplete, typeahead, user picker)
+- ui/DateField: A date typed the way people write it, or chosen in a calendar (date field, date input, due date)
 - ui/Field: Label, hint and error around one form control (form field, validation error)
 - ui/Input: One-line field for text, email, password, number, date, time or search (text field, search box, date input)
 - ui/RadioGroup: One choice out of up to about five, all in view, as a list or as cards with a price or a picture (radio buttons, single choice)
 - ui/Select: Native dropdown for one value out of a short list (picker, enum field, choose one)
 - ui/Switch: On and off for a setting that applies at once, with the wait and the refusal of the server (toggle, feature flag, on off)
 - ui/Textarea: Multi-line text field that grows with its content (comment box, notes)
+- ui/TimeField: A time of the day typed the way people write it, in the notation of the page (time field, time input, time picker)
 - ui/blocks/DetailForm: Edit form of one record as a card, with loading, errors, Cancel and Save (edit record, unsaved changes)
 - ui/blocks/LiveForm*: State of an edit form over a live record that saves only touched fields (useLiveForm, dirty form, leave guard)
 - ui/blocks/Markdown*: Markdown editor with toolbar, images and mentions, and a safe viewer (rich text, comment box, task list)
@@ -105,6 +108,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/beyond.ts: Whether an element has left the screen at the top or is still below it (scroll position, stuck, sticky state)
 - ui/changed.ts: Shows people for a moment which values their own action changed, and stays quiet for everybody else's (highlight change, value changed)
 - ui/changelog.ts: Parser for changelog files and the rule when to show the news (release notes, version history)
+- ui/dates.ts: Days without a time, as text, so that no date slips by one in another time zone (date without time, plain date)
 - ui/drag.ts: Picks up one thing or a selection by mouse, pen, finger or keys, and puts it into a place the piece defines (drag and drop, reorder, move rows)
 - ui/fit.ts: How many things of a row have room, measured, so the rest can stand behind a More (overflow, overflow menu, more button)
 - ui/focus.ts: Gives the keyboard focus a sensible place when the element that had it is gone (focus after delete, focus return)
@@ -148,7 +152,6 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - accordion, collapsible, disclosure: the native `<details>` and `<summary>`
 - segmented control, button group, toggle group: `Tabs` for views, `RadioGroup` for a value
 - split button: a `Button` beside a `Menu`
-- date picker, calendar: `Input` with `type="date"`, for a period `RangePicker`
 - slider, range slider: `Input` with `type="number"`
 - tags input, multi combobox, token field: Checkboxes in a `Field` with `group`, above a list `FacetFilter`
 - color picker, colour picker: the native `<input type="color">`
