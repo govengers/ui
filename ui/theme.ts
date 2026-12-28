@@ -38,6 +38,8 @@ const chosen: { [Name in keyof Appearance]: Ref<Appearance[Name]> } = {
   theme: ref(read('theme')), density: ref(read('density')), motion: ref(read('motion')),
 }
 let applied = false
+/** Who keeps the choices with the user: the one that was named last, whoever else had called before. */
+let persist: UseThemeOptions['persist']
 
 export interface UseThemeOptions {
   /** Called after every change with all three, so the application can keep them with the user (a livewire call). */
@@ -46,6 +48,7 @@ export interface UseThemeOptions {
 
 export function useTheme(options: UseThemeOptions = {}): typeof chosen & { set: (value: Theme) => void; cycle: () => void } {
   const { theme, density, motion } = chosen
+  if (options.persist) persist = options.persist
   if (!applied) {
     applied = true
     // A detached scope: the watchers must outlive the component that called useTheme first.
@@ -54,7 +57,7 @@ export function useTheme(options: UseThemeOptions = {}): typeof chosen & { set: 
         apply(name, chosen[name].value)
         watch(chosen[name], (value) => {
           apply(name, value)
-          void options.persist?.({ theme: theme.value, density: density.value, motion: motion.value })
+          void persist?.({ theme: theme.value, density: density.value, motion: motion.value })
         })
       }
     })

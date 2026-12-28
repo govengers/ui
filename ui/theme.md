@@ -63,7 +63,8 @@ theme.value = 'dark'
 ## Gotchas
 
 - The usual value has no attribute, so the system decides: `prefers-color-scheme` and `prefers-reduced-motion`.
-- `persist` counts for the first caller only. Call it in the shell.
+- There is one `persist` for the application, the one named last: name it in the shell. A caller without one
+  (a settings page) changes nothing about it.
 - A choice that differs from the system is set by a script, after the first paint. To have it before, read
   `localStorage` in a script in the head of `index.html` and set the same attributes there.
 - Compact makes rows, fields and gaps tighter for a mouse. Touch screens keep their targets.
