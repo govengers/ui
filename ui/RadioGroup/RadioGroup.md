@@ -2,8 +2,8 @@
 name: RadioGroup
 tier: primitive
 group: Input
-line: One choice out of up to about five, with all options in view
-intent: [radio buttons, single choice, radio group, choose one, option list, theme choice]
+line: One choice out of up to about five, all in view, as a list or as cards with a price or a picture
+intent: [radio buttons, single choice, radio group, choose one, option list, theme choice, choice cards, radio cards, plan picker, pricing options]
 uses: [Field]
 livewire: false
 status: ready
@@ -12,18 +12,24 @@ laws: [hicks-law, fittss-law, jakobs-law]
 
 # RadioGroup
 
-Native radios under one `name`, drawn with CSS like `Checkbox`, one labelled row per option with
-an optional muted description. Emits the chosen option's own value, a number stays a number. The
-one radio piece (D95): wrap it in `Field group`, which gives the legend, the hint and the error.
+Native radios under one `name`, drawn with CSS like `Checkbox`, one label per option with an optional
+muted description and a short fact at the far end. `layout="cards"` frames them side by side for a
+choice people compare. Emits the chosen option's own value, a number stays a number. The one radio piece
+(D95): wrap it in `Field group`, which gives the legend, the hint and the error.
 
 ## When to use it
 
-- Up to about five short options where seeing them all helps: a theme, a plan, a delivery speed.
+- Up to about five short options where seeing them all helps: a theme, terms of payment, a reason.
+- As cards when the choice has weight and is compared: a delivery with its price, a plan, a layout with
+  its picture. Two to four of them.
 - In a `Field` with `group`, and with a default already chosen.
 
 ```vue
-<Field :label="t('settings.profile.theme')" group>
-  <RadioGroup v-model="theme" name="theme" :options="themes" />
+<Field :label="t('order.delivery')" group>
+  <RadioGroup
+    v-model="delivery" name="delivery" layout="cards"
+    :options="ways.map(way => ({ value: way.id, label: way.name, description: way.arrives, detail: formatCurrency(way.price, locale, 'EUR') }))"
+  />
 </Field>
 ```
 
@@ -57,13 +63,16 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `modelValue` | `string \| number \| null` | `null` | the checked option's `value`; give it a default, never leave it `null` |
-| `options` | `{ value: string \| number; label: string; description?: string; disabled?: boolean }[]` | required | labels are already translated; `description` is a second, muted line |
+| `options` | `{ value: string \| number; label: string; description?: string; detail?: string; disabled?: boolean }[]` | required | texts are already translated; `description` is a second, muted line, also the reason why it cannot be chosen; `detail` is a price, a date or a number at the far end |
+| `layout` | `list \| cards` | `list` | `cards`: side by side when each gets 12rem, else all of them one under the other, never two and one left over |
 | `name` | `string` | a generated id | shared by every radio; the agent's handle (D23), always set it in forms |
 | `disabled` | `boolean` | `false` | disables every option |
 
 ## Slots
 
-None.
+| Slot | Content |
+|------|---------|
+| `extra` | more about an option under its text, with `{ option, checked }`: a picture, a list of what is in it. Nothing to press: it lies in the option's label |
 
 ## Events
 
@@ -71,10 +80,15 @@ None.
 |-------|---------|
 | `update:modelValue` | `string \| number`: the chosen option's `value`, in its original type |
 
+## Motion
+
+The dot grows with `--ui-ease-spring` while the old one shrinks; a card changes ground and line in `--ui-duration-fast`.
+Only for the person who chooses: what a push changes is there at once. Under reduced motion it fades.
+
 ## Agent
 
 Every radio carries the group's `name` and its option's `value`; its accessible name is the
-option's label alone (`aria-labelledby`), the description is the description. The driver picks
+option's label alone (`aria-labelledby`), detail and description are its description. The driver picks
 an option with a click on `{ selector: '[name="theme"][value="dark"]' }` or on the label's text;
 a `{ field: 'theme' }` target reaches the first radio only. Attributes land on the root `<div>`.
 
@@ -92,8 +106,9 @@ a `{ field: 'theme' }` target reaches the first radio only. Attributes land on t
   `:user-invalid` (D95). With a default selection it never fails.
 - The DOM follows `modelValue`, not the click: a parent that does not take the emitted value gets
   the previous radio checked again after its turn (a refused or pending change).
-- The Field's error marks every radio `aria-invalid` and paints the unchecked circles red; the
-  sentence itself reaches assistive technology through the Field's alert and the fieldset's
-  description.
-- The rows are a control's height (`--ui-control-h`), 44 px on coarse pointers (D49); the options
-  stack vertically, never side by side.
+- The Field's error marks every radio `aria-invalid` and paints the chosen one red, for it is the choice
+  that is wrong; with none chosen it paints all of them. The sentence itself reaches assistive technology
+  through the Field's alert and the fieldset's description.
+- The rows are a control's height (`--ui-control-h`), 44 px on coarse pointers (D49). In a list the options stand one
+  under the other, never side by side: the eye cannot tell which circle belongs to which word.
+- `cards` inside a `Card` is a box in a box: put the group on the page or in a panel without a frame.

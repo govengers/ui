@@ -101,3 +101,27 @@ test('the Field group\'s required lands on every radio, so an empty group is mis
   await nextTick()
   expect(radios(view.root).some(radio => radio.hasAttribute('required'))).toBe(false)
 })
+
+test('a detail is told before the description, and extra gets its option', async () => {
+  view = mount(RadioGroup as Component, () => ({ modelValue: 'a', layout: 'cards', options: [{ value: 'a', label: 'Standard', detail: '6.90 EUR', description: 'On Monday' }, { value: 'b', label: 'Pick up' }] }), {
+    extra: ({ option, checked }: { option: { label: string }; checked: boolean }) => `${option.label} ${checked}`,
+  })
+  await nextTick()
+  const text = radios(view.root)[0]!.getAttribute('aria-describedby')!.split(' ').map(id => view!.root.querySelector(`#${id}`)!.textContent)
+  expect(text).toEqual(['6.90 EUR', 'On Monday'])
+  expect(radios(view.root)[1]!.hasAttribute('aria-describedby')).toBe(false)
+  expect([...view.root.querySelectorAll('.ui-radio-group__extra')].map(each => each.textContent)).toEqual(['Standard true', 'Pick up false'])
+})
+
+test('the dot moves for a choice, not for a push', async () => {
+  const model = ref<string | number>(1)
+  view = mount(RadioGroup as Component, () => ({ modelValue: model.value, options, 'onUpdate:modelValue': (value: string | number) => { model.value = value } }))
+  const moves = () => view!.root.querySelector('.ui-radio-group')!.hasAttribute('data-moves')
+  await nextTick()
+  radios(view.root)[1]!.click()
+  await nextTick()
+  expect(moves()).toBe(true)
+  model.value = 1
+  await nextTick()
+  expect(moves()).toBe(false)
+})

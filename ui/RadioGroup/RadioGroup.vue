@@ -1,39 +1,61 @@
 <script setup lang="ts">
 // RadioGroup: native radios under one name, drawn with CSS (appearance: none) like Checkbox, one
-// label row per option. The browser moves the choice with the arrow keys; the caller wraps it in
-// `Field group` for the legend, and the group takes the Field's invalid and required state.
-import { computed, nextTick, ref, useId } from 'vue'
+// label per option, as a list or as cards beside each other. The browser moves the choice with the
+// arrow keys; the caller wraps it in `Field group` for the legend, and the group takes the Field's
+// invalid and required state.
+import { computed, nextTick, ref, useId, watch } from 'vue'
 import { useField } from '../Field/field'
+
+export interface RadioOption {
+  value: string | number
+  label: string
+  /** A second, muted line: what it means, or why it cannot be chosen. */
+  description?: string | undefined
+  /** A short fact at the far end: a price, a date. */
+  detail?: string | undefined
+  disabled?: boolean | undefined
+}
 
 const props = withDefaults(defineProps<{
   modelValue?: string | number | null | undefined
-  options: { value: string | number; label: string; description?: string; disabled?: boolean }[]
+  options: readonly RadioOption[]
+  /** cards: framed and side by side where all of them have room, else one under the other. */
+  layout?: 'list' | 'cards' | undefined
   /** Shared by every radio; a generated id when not set. */
   name?: string | undefined
   disabled?: boolean | undefined
-}>(), { modelValue: null })
+}>(), { modelValue: null, layout: 'list' })
 
 const emit = defineEmits<{ 'update:modelValue': [value: string | number] }>()
+defineSlots<{
+  /** More about an option, under its text: a picture, a list of what is in it. Nothing to press. */
+  extra?: (scope: { option: RadioOption; checked: boolean }) => unknown
+}>()
 
 const field = useField()
 const id = useId()
 const groupName = computed(() => props.name ?? id)
 const root = ref<HTMLElement | null>(null)
+const inputs = (): HTMLInputElement[] => [...root.value?.querySelectorAll<HTMLInputElement>('.ui-radio-group__control') ?? []]
+
+// The dot moves for the person who chooses: then the browser has already turned the radio when the
+// model follows. What a push changes is there at once.
+const moves = ref(false)
+watch(() => props.modelValue, now => { moves.value = props.options[inputs().findIndex(input => input.checked)]?.value === now })
 
 // Vue patches `checked` only when modelValue changes, so a parent that keeps its value would leave
 // the clicked radio checked: after the parent had its turn, every radio follows modelValue again.
 async function choose(value: string | number): Promise<void> {
+  moves.value = true
   emit('update:modelValue', value)
   await nextTick()
-  root.value?.querySelectorAll<HTMLInputElement>('.ui-radio-group__control').forEach((input, index) => {
-    input.checked = props.options[index]?.value === props.modelValue
-  })
+  inputs().forEach((input, index) => { input.checked = props.options[index]?.value === props.modelValue })
 }
 </script>
 
 <template>
-  <div ref="root" class="ui-radio-group">
-    <label v-for="(option, index) in options" :key="option.value" class="ui-radio-group__option">
+  <div ref="root" class="ui-radio-group" :data-layout="layout" :data-moves="moves || undefined" :style="{ '--ui-radio-group-n': options.length }">
+    <label v-for="(option, index) in options" :key="option.value" class="ui-radio-group__option" :data-disabled="disabled || option.disabled || undefined">
       <input
         type="radio"
         class="ui-radio-group__control"
@@ -43,48 +65,131 @@ async function choose(value: string | number): Promise<void> {
         :disabled="disabled || option.disabled"
         :required="field?.required.value || undefined"
         :aria-labelledby="`${id}-${index}`"
-        :aria-describedby="option.description ? `${id}-${index}-description` : undefined"
+        :aria-describedby="[option.detail && `${id}-${index}-detail`, option.description && `${id}-${index}-description`].filter(Boolean).join(' ') || undefined"
         :aria-invalid="field?.invalid.value || undefined"
         @change="choose(option.value)"
       >
-      <span :id="`${id}-${index}`" class="ui-radio-group__text">{{ option.label }}</span>
+      <span :id="`${id}-${index}`" class="ui-radio-group__label">{{ option.label }}</span>
+      <span v-if="option.detail" :id="`${id}-${index}-detail`" class="ui-radio-group__detail">{{ option.detail }}</span>
       <span v-if="option.description" :id="`${id}-${index}-description`" class="ui-radio-group__description">{{ option.description }}</span>
+      <span v-if="$slots.extra" class="ui-radio-group__extra"><slot name="extra" :option="option" :checked="option.value === modelValue" /></span>
     </label>
   </div>
 </template>
 
 <style scoped>
-.ui-radio-group { display: flex; flex-direction: column; }
+.ui-radio-group { display: flex; flex-direction: column; font-size: var(--ui-text-sm); }
 
 /* The row is the click target: a control's height, the circle centred on the first line (as Checkbox). */
 .ui-radio-group__option {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: var(--ui-space-3);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  /* What is left over goes under the text, not between circle, label and detail. */
+  grid-auto-rows: max-content;
+  align-content: start;
   align-items: start;
+  column-gap: var(--ui-space-3);
   width: fit-content;
   min-height: var(--ui-control-h);
   padding-block: calc((var(--ui-control-h) - 1lh) / 2);
-  font-size: var(--ui-text-sm);
   color: var(--ui-ink);
   cursor: pointer;
 }
-.ui-radio-group__option:has(.ui-radio-group__control:disabled) { cursor: not-allowed; opacity: var(--ui-disabled-opacity); }
+/* Details form a column of their own. */
+.ui-radio-group__option:has(> .ui-radio-group__detail) { width: 100%; }
+/* The circle fades, the words do not: why it cannot be chosen has to be readable. */
+.ui-radio-group__option[data-disabled] { color: var(--ui-placeholder); cursor: not-allowed; }
+.ui-radio-group__option[data-disabled] > .ui-radio-group__control { opacity: var(--ui-disabled-opacity); }
 
-/* Checked: the border grows inward to a ring, leaving a dot; a border survives forced colours, a shadow does not. */
+.ui-radio-group__label { grid-column: 2; }
+.ui-radio-group__detail { grid-area: 1 / 3; text-align: end; }
+.ui-radio-group__description { grid-column: 2 / -1; color: var(--ui-muted); }
+.ui-radio-group__extra { grid-column: 2 / -1; margin-top: var(--ui-space-2); }
+
+/* Chosen: a filled circle with a dot. */
 .ui-radio-group__control {
-  width: var(--ui-space-5);
-  height: var(--ui-space-5);
-  margin: calc((1lh - var(--ui-space-5)) / 2) 0 0;
+  --_box: var(--ui-space-5);
+  --_ground: var(--ui-surface);
+  --_line: var(--ui-border-strong);
+  --_dot: var(--ui-on-accent);
+  --_ground-over: var(--ui-surface-2);
+  --_line-over: color-mix(in srgb, var(--ui-border-strong) 55%, var(--ui-ink));
+  --_ground-down: var(--ui-surface-3);
+  display: grid;
+  place-content: center;
+  width: var(--_box);
+  height: var(--_box);
+  margin: calc((1lh - var(--_box)) / 2) 0;
   appearance: none;
-  background: var(--ui-surface);
-  border: var(--ui-border-width) solid var(--ui-border-strong);
+  background: var(--_ground);
+  border: var(--ui-border-width) solid var(--_line);
   border-radius: var(--ui-radius-pill);
   cursor: inherit;
-  transition: border-color var(--ui-duration-fast) var(--ui-ease), border-width var(--ui-duration-fast) var(--ui-ease);
+  print-color-adjust: exact;
 }
-.ui-radio-group__control[aria-invalid="true"], .ui-radio-group__control:user-invalid { border-color: var(--ui-danger); }
-.ui-radio-group__control:checked { background: var(--ui-on-accent); border: calc(var(--ui-space-5) * 0.3) solid var(--ui-accent); }
+.ui-radio-group__control::before {
+  content: "";
+  width: calc(var(--_box) * 0.4);
+  height: calc(var(--_box) * 0.4);
+  background: var(--_dot);
+  border-radius: var(--ui-radius-pill);
+  /* Gone by size; where nothing grows, by fading. */
+  scale: calc(1 - var(--ui-moves));
+  opacity: var(--ui-moves);
+}
+.ui-radio-group__control:checked {
+  --_ground: var(--ui-accent);
+  --_line: var(--ui-accent);
+  --_ground-over: var(--ui-accent-hover);
+  --_line-over: var(--ui-accent-hover);
+  --_ground-down: var(--ui-accent-active);
+}
+.ui-radio-group__control:checked::before { scale: 1; opacity: 1; }
+/* What is wrong is the option that was chosen; with none chosen it is all of them. */
+.ui-radio-group:not(:has(:checked)) .ui-radio-group__control:is([aria-invalid="true"], :user-invalid) { --_line: var(--ui-danger); --_line-over: var(--ui-danger); }
+.ui-radio-group__control[aria-invalid="true"]:checked { --_ground: var(--ui-danger); --_line: var(--ui-danger); --_dot: var(--ui-surface); --_ground-over: var(--ui-danger); --_line-over: var(--ui-danger); --_ground-down: var(--ui-danger); }
 
-.ui-radio-group__description { grid-column: 2; color: var(--ui-muted); }
+.ui-radio-group[data-moves] .ui-radio-group__control { transition: background-color var(--ui-duration-fast) var(--ui-ease), border-color var(--ui-duration-fast) var(--ui-ease); }
+.ui-radio-group[data-moves] .ui-radio-group__control::before { transition: scale calc(var(--ui-moves) * var(--ui-duration-fast)) var(--ui-ease), opacity calc((1 - var(--ui-moves)) * var(--ui-duration-fast)) var(--ui-ease); }
+.ui-radio-group[data-moves] .ui-radio-group__control:checked::before { transition: scale calc(var(--ui-moves) * var(--ui-duration-spring)) var(--ui-ease-spring), opacity calc((1 - var(--ui-moves)) * var(--ui-duration-fast)) var(--ui-ease); }
+
+@media (hover: hover) {
+  .ui-radio-group__option:hover > .ui-radio-group__control:enabled { background: var(--_ground-over); border-color: var(--_line-over); }
+}
+/* Pressed: in the first frame, as a Button (D104). */
+.ui-radio-group__option:active > .ui-radio-group__control:enabled { background: var(--_ground-down); transition: none; }
+
+/* Cards: side by side when each gets 12rem, else all of them one under the other, never two and one left over.
+   The basis is far below nothing or far above the whole width, so the row never breaks in between. */
+.ui-radio-group[data-layout="cards"] { --_gap: var(--ui-space-3); flex-flow: row wrap; gap: var(--_gap); margin-block-start: var(--ui-space-2); }
+.ui-radio-group[data-layout="cards"] > .ui-radio-group__option {
+  flex: 1 1 calc((var(--ui-radio-group-n) * 12rem + (var(--ui-radio-group-n) - 1) * var(--_gap) - 100%) * 999);
+  width: auto;
+  max-width: 100%;
+  padding: calc(var(--ui-space-4) - var(--ui-border-width));
+  background: var(--ui-surface);
+  border: var(--ui-border-width) solid var(--ui-border);
+  border-radius: var(--ui-radius-control);
+}
+.ui-radio-group[data-layout="cards"] .ui-radio-group__label { font-weight: var(--ui-weight-medium); }
+.ui-radio-group[data-layout="cards"] .ui-radio-group__description { text-wrap: balance; }
+.ui-radio-group[data-moves][data-layout="cards"] > .ui-radio-group__option { transition: background-color var(--ui-duration-fast) var(--ui-ease), border-color var(--ui-duration-fast) var(--ui-ease); }
+.ui-radio-group[data-layout="cards"] > .ui-radio-group__option:has(:checked) { background: var(--ui-selected); border-color: var(--ui-accent); box-shadow: inset 0 0 0 1px var(--ui-accent); color: var(--ui-on-selected); }
+.ui-radio-group[data-layout="cards"] > .ui-radio-group__option:has([aria-invalid="true"]:checked) { background: var(--ui-surface); border-color: var(--ui-danger); box-shadow: inset 0 0 0 1px var(--ui-danger); }
+.ui-radio-group[data-layout="cards"] > .ui-radio-group__option[data-disabled] { background: transparent; border-color: var(--ui-divider); color: var(--ui-placeholder); }
+@media (hover: hover) {
+  .ui-radio-group[data-layout="cards"] > .ui-radio-group__option:not(:has(:checked), [data-disabled]):hover { border-color: var(--ui-border-strong); }
+}
+.ui-radio-group[data-layout="cards"] > .ui-radio-group__option:not(:has(:checked), [data-disabled]):active { background: var(--ui-surface-2); transition: none; }
+/* The whole card has the focus. */
+.ui-radio-group[data-layout="cards"] > .ui-radio-group__option:has(:focus-visible) { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+.ui-radio-group[data-layout="cards"] .ui-radio-group__control:focus-visible { outline: 0; }
+
+/* Windows contrast themes replace every ground: the state is drawn in the system's own colours. */
+@media (forced-colors: active) {
+  .ui-radio-group .ui-radio-group__control:checked { --_ground: Highlight; --_line: Highlight; --_dot: HighlightText; --_ground-over: Highlight; --_line-over: Highlight; --_ground-down: Highlight; forced-color-adjust: none; }
+  .ui-radio-group__control:not(:checked)::before { visibility: hidden; }
+  .ui-radio-group[data-layout="cards"] > .ui-radio-group__option:has(:checked) { border-color: Highlight; }
+  .ui-radio-group__option[data-disabled] { color: GrayText; }
+}
 </style>
