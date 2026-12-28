@@ -215,6 +215,8 @@ export function useReading({ box, content, rows, room, settled }: ReadingOptions
     top = row
     makeRoom()
     atEnd.value = true
+    // What stood at the end may have gone with the question, and the browser moved the place up with it: that was no reader.
+    if (box.value) lastTop = box.value.scrollTop
     along()
   }
 

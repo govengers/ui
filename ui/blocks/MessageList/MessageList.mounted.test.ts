@@ -186,6 +186,22 @@ test('a list that is shorter for a moment, before the room below is made again, 
   expect(screen.top).toBe(1600)
 })
 
+test('what gives way to a question of one\'s own, and moves the place up with it, does not leave the reader behind', async () => {
+  const { view, list } = await mountList(many(1, 20), { variant: 'turns' })
+  const screen = layout(view)
+  screen.above.set('m20', 50) // answers to choose from, at the end
+  screen.report()
+  screen.scroll(1650)
+  screen.above.delete('m20') // one was pressed: they go,
+  box(view).scrollTop = 1600 // the browser moves the place up before it tells,
+  list.value = [...list.value, say('m21', 'ines')] // and the question stands there
+  await nextTick(); await nextTick()
+  box(view).dispatchEvent(new Event('scroll'))
+  list.value = [...list.value, say('m22', 'bo')]
+  await settle()
+  expect(jump(view)).toBeNull()
+})
+
 test('one stop of the Tab key: the arrows walk, Tab goes through one message and on past the list', async () => {
   const slots = { extras: () => [button('Answer')], actions: () => [button('Later')] }
   const { view, heard } = await mountList(many(1, 3), { newFrom: 'm3' }, slots as never)
