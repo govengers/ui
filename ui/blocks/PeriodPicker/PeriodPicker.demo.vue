@@ -1,0 +1,86 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { formatDay, plus, today } from '../../dates'
+import Figure from '../../Figure/Figure.vue'
+import { formatCurrency } from '../../format'
+import { comparedPeriod, daysOf, kindOf, labelOf, monthsOf, periodOf, shiftPeriod, type Comparison, type Period, type PeriodMark } from './period'
+import PeriodPicker from './PeriodPicker.vue'
+
+const { t, locale } = useI18n()
+const now = today()
+const running = periodOf(now, 'month')
+const money = (amount: number): string => formatCurrency(amount, locale.value, 'EUR')
+
+/** A print shop: what it took in a month, always the same for the same month. The running one is not over. */
+const taken = (month: Period): number => month > running ? 0 : 21_400 + (Number(month.slice(0, 4)) * 12 + Number(month.slice(5))) * 7919 % 9300 * (month === running ? 0.6 : 1)
+const sum = (period: Period, starts = 1): number => {
+  const { from, to } = daysOf(period, starts)
+  let total = 0
+  for (let month = from.slice(0, 7); month <= to.slice(0, 7); month = shiftPeriod(month, 1)) total += taken(month)
+  return total
+}
+
+// ---- the VAT return: filed until the tenth of the next month ----
+const first = shiftPeriod(running, -31)
+const filed = (month: Period): string => plus(daysOf(month).to, { days: 5 + Number(month.slice(5)) % 5 })
+function stateOf(month: Period): PeriodMark | undefined {
+  if (month >= running || kindOf(month) !== 'month') return undefined
+  if (month === shiftPeriod(running, -1)) return { label: `Due on ${formatDay(plus(daysOf(month).to, { days: 10 }), locale.value)}`, tone: 'warning' }
+  return { label: `Filed on ${formatDay(filed(month), locale.value)}`, closed: true }
+}
+const picker = ref<InstanceType<typeof PeriodPicker> | null>(null)
+const month = ref(shiftPeriod(running, -1))
+const vat = computed(() => sum(month.value) * 0.19)
+const note = computed(() => (month.value === running ? 'This month is not over yet.' : stateOf(month.value)!.label))
+
+// ---- a report ----
+const period = ref<Period>(periodOf(plus(`${running}-01`, { months: -3 }), 'quarter'))
+const comparison = ref<Comparison>('previous')
+const against = computed(() => comparedPeriod(period.value, comparison.value))
+
+// ---- a year that begins in April ----
+const season = ref<Period>(periodOf(now, 'year', 4))
+const budget = ref<Period>(periodOf(now, 'quarter'))
+const accounts = ref<Period>(String(Number(now.slice(0, 4)) - 1))
+
+// Opened on load, so that a picture shows what is in it.
+onMounted(() => setTimeout(() => matchMedia('(min-width: 48rem)').matches && void picker.value?.open(), 300))
+</script>
+
+<template>
+  <section class="preview">
+    <h2>The VAT return, month by month</h2>
+    <div class="return">
+      <PeriodPicker ref="picker" v-model="month" label="Month of the return" :kinds="['month']" :marks="stateOf" :min="first" :max="running" />
+      <Figure size="lg" label="To pay" :value="vat" :format="money" :note="note" still />
+    </div>
+  </section>
+  <section>
+    <h2>A report, compared with the period before or a year earlier</h2>
+    <PeriodPicker v-model="period" v-model:comparison="comparison" :min="first" :max="running" />
+    <Figure size="lg" label="Revenue" :value="sum(period)" :format="money" :compare="against ? { value: sum(against), label: `in ${labelOf(against, t, locale)}` } : undefined" relative better="more" still />
+  </section>
+  <section>
+    <h2>A year of the books that begins in April</h2>
+    <PeriodPicker v-model="season" :year-starts="4" />
+    <p>{{ formatDay(daysOf(season, 4).from, locale) }} to {{ formatDay(daysOf(season, 4).to, locale) }}, {{ money(sum(season, 4)) }}</p>
+  </section>
+  <section>
+    <h2>Quarters for a budget, years for the annual accounts</h2>
+    <div class="head">
+      <PeriodPicker v-model="budget" label="Quarter of the budget" :kinds="['quarter', 'year']" />
+      <PeriodPicker v-model="accounts" label="Year of the accounts" :kinds="['year']" :max="now.slice(0, 4)" :marks="(year) => year < accounts && Number(year) > 2018 ? { label: 'Approved', closed: true } : undefined" />
+    </div>
+    <p>{{ monthsOf(accounts).length }} months in {{ accounts }}: {{ money(sum(accounts)) }}</p>
+  </section>
+</template>
+
+<style scoped>
+.head, .return { display: flex; flex-wrap: wrap; gap: var(--ui-space-3) var(--ui-space-6); }
+section > * + * + * { margin-block-start: var(--ui-space-4); }
+@media (min-width: 48rem) {
+  /* The figure stands beside what the picker opens. */
+  .return { display: grid; grid-template-columns: 26rem auto; align-items: start; min-height: 22rem; }
+}
+</style>

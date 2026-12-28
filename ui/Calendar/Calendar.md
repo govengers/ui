@@ -25,6 +25,7 @@ chosen stays visible and says why.
 
 - A date in a form: [DateField](../DateField/DateField.md), where typing is faster than pointing.
 - Narrowing a list or a report by time: [RangePicker](../blocks/RangePicker/RangePicker.md).
+- A month, a quarter or a year as a whole: [PeriodPicker](../blocks/PeriodPicker/PeriodPicker.md).
 
 ## Load
 

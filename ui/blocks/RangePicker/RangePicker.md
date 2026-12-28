@@ -25,6 +25,7 @@ quick choice applies at once, a range in the calendar with its second press, a t
 ## Use something else when
 
 - One date in a form: [DateField](../../DateField/DateField.md).
+- A period of the books, with months that are closed: [PeriodPicker](../PeriodPicker/PeriodPicker.md).
 - Days to choose on the page itself, leave or a booking: [Calendar](../../Calendar/Calendar.md) with `mode="range"`.
 - Narrowing by status, owner or tag: [FacetFilter](../FacetFilter/FacetFilter.md).
 

@@ -1,0 +1,133 @@
+<script setup lang="ts">
+// PeriodPicker: which month, quarter or year of the books. A button that says it, an arrow on each side,
+// a panel with the year. The value is a text of period.ts; a closed period says so with a lock.
+import { computed, nextTick, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Button from '../../Button/Button.vue'
+import Icon from '../../Icon/Icon.vue'
+import Popover from '../../Popover/Popover.vue'
+import { comparedPeriod, daysOf, kindOf, labelOf, longestLabel, shiftPeriod, type Comparison, type Period, type PeriodKind, type PeriodMark } from './period'
+import PeriodPanel from './PeriodPanel.vue'
+
+const props = withDefaults(defineProps<{
+  /** `2026-11`, `2026-Q4` or `2026`. */
+  modelValue: Period
+  /** What can be chosen: a tax return has months, a report all three. */
+  kinds?: readonly PeriodKind[] | undefined
+  /** What is to be known about a period: filed, still open, due on Thursday. */
+  marks?: ((period: Period) => PeriodMark | undefined) | undefined
+  /** The first and the last period there is; also a year, `2024`. */
+  min?: Period | undefined
+  max?: Period | undefined
+  /** What the period is compared with; offered as soon as it is not undefined. */
+  comparison?: Comparison | undefined
+  /** The month a year of the books begins in, 1 to 12. */
+  yearStarts?: number | undefined
+  /** What the period is of, for the name of the button: "Period of the return". */
+  label?: string | undefined
+}>(), { kinds: () => ['month', 'quarter', 'year'], yearStarts: 1 })
+const emit = defineEmits<{ 'update:modelValue': [period: Period]; 'update:comparison': [comparison: Comparison] }>()
+
+const { t, locale } = useI18n()
+const popover = ref<InstanceType<typeof Popover> | null>(null)
+const panel = ref<InstanceType<typeof PeriodPanel> | null>(null)
+/** The panel is made when somebody opens it first. */
+const made = ref(false)
+
+const names = computed(() => ({ starts: props.yearStarts }))
+const text = computed(() => labelOf(props.modelValue, t, locale.value, names.value))
+const mark = computed(() => props.marks?.(props.modelValue))
+const versus = computed(() => {
+  const period = props.comparison && comparedPeriod(props.modelValue, props.comparison)
+  return period && { period, text: labelOf(period, t, locale.value, { ...names.value, short: true }) }
+})
+const said = computed(() => [text.value, mark.value?.label, versus.value && t('ui.comparedWith', { range: versus.value.text })].filter(Boolean).join(', '))
+const name = computed(() => props.label ?? t('ui.period'))
+
+// ---- one period on or back ----
+const inside = (period: Period): boolean => {
+  const { from, to } = daysOf(period, props.yearStarts)
+  return !(props.min && to < daysOf(props.min, props.yearStarts).from) && !(props.max && from > daysOf(props.max, props.yearStarts).to)
+}
+const beside = computed(() => ([-1, 1] as const).map((by) => {
+  const period = shiftPeriod(props.modelValue, by)
+  return inside(period) ? period : undefined
+}))
+const arrows = computed(() => ({ month: ['ui.previousMonth', 'ui.nextMonth'], quarter: ['ui.previousQuarter', 'ui.nextQuarter'], year: ['ui.previousYear', 'ui.nextYear'] })[kindOf(props.modelValue)] as [string, string])
+/** The side the new name comes from. */
+const turn = ref<'next' | 'back'>()
+/** A step is told to those who do not see the button; it keeps the focus on its arrow. */
+const told = ref('')
+
+function step(by: -1 | 1): void {
+  const period = beside.value[by === -1 ? 0 : 1]
+  if (!period) return
+  turn.value = by > 0 ? 'next' : 'back'
+  emit('update:modelValue', period)
+  void nextTick(() => (told.value = said.value))
+}
+async function open(): Promise<void> {
+  made.value = true
+  await nextTick()
+  popover.value?.toggle()
+}
+function choose(period: Period): void {
+  turn.value = undefined
+  if (period !== props.modelValue) emit('update:modelValue', period)
+  popover.value?.close()
+}
+
+defineExpose({
+  /** One period back (-1) or on (1), as far as `min` and `max` allow: for the page's own keys. */
+  step,
+  open,
+})
+</script>
+
+<template>
+  <div class="ui-period-picker" role="group" :aria-label="name">
+    <Button variant="ghost" :label="t(arrows[0])" :disabled="!beside[0]" @click="step(-1)"><template #icon><Icon name="chevron-left" class="ui-period-picker__arrow" /></template></Button>
+    <Popover ref="popover" :label="name" @open="panel?.focus()">
+      <template #trigger="{ expanded }">
+        <Button v-bind="expanded" class="ui-period-picker__trigger" :aria-label="`${name}: ${said}`" @click="open">
+          <template #icon><Icon :name="mark?.closed ? 'lock' : 'calendar'" /></template>
+          <span class="ui-period-picker__text">
+            <span class="ui-period-picker__name" :data-longest="longestLabel(modelValue, t, locale, names)"><span :key="modelValue" class="ui-turn" :data-turn="turn">{{ text }}</span></span>
+            <span v-if="versus" class="ui-period-picker__name ui-period-picker__versus" :data-longest="t('ui.versus', { range: longestLabel(versus.period, t, locale, { ...names, short: true }) })"><span>{{ t('ui.versus', { range: versus.text }) }}</span></span>
+            <Icon name="chevron-down" size="sm" />
+          </span>
+        </Button>
+      </template>
+      <PeriodPanel
+        v-if="made"
+        ref="panel"
+        :model-value="modelValue"
+        :comparison="comparison"
+        :kinds="kinds"
+        :marks="marks"
+        :min="min"
+        :max="max"
+        :starts="yearStarts"
+        @choose="choose"
+        @update:comparison="emit('update:comparison', $event)"
+      />
+    </Popover>
+    <Button variant="ghost" :label="t(arrows[1])" :disabled="!beside[1]" @click="step(1)"><template #icon><Icon name="chevron-right" class="ui-period-picker__arrow" /></template></Button>
+    <span class="ui-visually-hidden" role="status">{{ told }}</span>
+  </div>
+</template>
+
+<style scoped>
+.ui-period-picker { display: inline-flex; align-items: center; gap: var(--ui-space-1); min-width: 0; max-width: 100%; }
+.ui-period-picker__trigger { flex-shrink: 1; min-width: 0; max-width: 100%; }
+.ui-period-picker__trigger :deep(.ui-button__label) { min-width: 0; }
+.ui-period-picker__text { display: flex; align-items: center; gap: var(--ui-space-2); line-height: var(--ui-leading-tight); }
+.ui-period-picker__text > * { flex: none; }
+/* As wide as the longest month, so the arrow stays under the pointer from May to September. */
+.ui-period-picker__name { display: grid; grid-template-columns: minmax(0, auto); overflow-x: clip; }
+.ui-period-picker__name::after { height: 0; visibility: hidden; content: attr(data-longest); }
+/* On a very narrow phone the comparison gives way; the panel has it in full. */
+.ui-period-picker__text > .ui-period-picker__versus { flex: 0 1 auto; min-width: 0; color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
+.ui-period-picker__versus > span { overflow: hidden; text-overflow: ellipsis; }
+[dir="rtl"] .ui-period-picker__arrow { scale: -1 1; }
+</style>

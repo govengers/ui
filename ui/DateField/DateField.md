@@ -24,6 +24,7 @@ it understood, and writes the whole date when somebody leaves. The calendar open
 
 - The days are what people came for: [Calendar](../Calendar/Calendar.md) on the page itself.
 - From one day to another for a list or a report: [RangePicker](../blocks/RangePicker/RangePicker.md).
+- A month, a quarter or a year: [PeriodPicker](../blocks/PeriodPicker/PeriodPicker.md).
 - A time of the day: [TimeField](../TimeField/TimeField.md), beside it for a day and a time.
 
 ## Load

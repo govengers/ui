@@ -1,0 +1,129 @@
+// PeriodPicker mounted: the arrows and their limits, what a closed month says, the keys in the panel
+// over the edge of a year, a year that begins in April, and what it is compared with.
+import { afterEach, beforeEach, expect, test } from 'bun:test'
+import { ref } from 'vue'
+import { key, mount, settle } from '../../../scripts/test/mount'
+import { setClock } from '../../now'
+import type { Comparison, Period, PeriodMark } from './period'
+import PeriodPicker from './PeriodPicker.vue'
+
+beforeEach(() => setClock(() => new Date(2026, 11, 8, 9).getTime()))
+afterEach(() => setClock())
+
+/** Vue drops an event of the millisecond in which its listener was attached. */
+const drawn = async (): Promise<void> => { await settle(); await Bun.sleep(2) }
+
+async function picker(start: Period, props: Record<string, unknown> = {}) {
+  const value = ref(start)
+  const comparison = ref(props['comparison'] as Comparison | undefined)
+  const { root } = mount(PeriodPicker, () => ({
+    ...props, modelValue: value.value, comparison: comparison.value,
+    'onUpdate:modelValue': (next: Period) => (value.value = next), 'onUpdate:comparison': (next: Comparison) => (comparison.value = next),
+  }))
+  await drawn()
+  const buttons = () => [...root.querySelectorAll<HTMLButtonElement>('.ui-period-picker > .ui-button')]
+  const trigger = root.querySelector<HTMLButtonElement>('.ui-period-picker__trigger')!
+  const cell = (period: Period) => root.querySelector<HTMLButtonElement>(`[data-period="${period}"]`)
+  const press = async (element: HTMLElement): Promise<void> => { element.click(); await drawn() }
+  /** From the cell that has the tab stop: jsdom keeps the focus out of a closed popover. */
+  const type = async (name: string): Promise<string | undefined> => {
+    key(root.querySelector('[data-period][tabindex="0"]')!, name)
+    await drawn()
+    return root.querySelector<HTMLElement>('[data-period][tabindex="0"]')?.dataset['period']
+  }
+  return { root, value, comparison, trigger, cell, press, type, back: () => press(buttons()[0]!), on: () => press(buttons()[1]!), buttons, told: () => root.querySelector('[role="status"]')!.textContent }
+}
+
+const marks = (period: Period): PeriodMark | undefined => period < '2026-11' ? { label: 'Filed on 09.11.2026', closed: true } : period === '2026-11' ? { label: 'Due on Thursday', tone: 'warning' } : undefined
+
+test('an arrow goes one month, says where it went, and stops at the last one', async () => {
+  const { value, back, on, buttons, told, trigger } = await picker('2026-12', { max: '2026-12' })
+  expect(told()).toBe('')
+  expect(buttons()[1]!.disabled).toBe(true)
+  await back()
+  expect(value.value).toBe('2026-11')
+  expect(told()).toBe('November 2026')
+  await on()
+  await on()
+  expect(value.value).toBe('2026-12')
+  expect(trigger.getAttribute('aria-label')).toBe('Period: December 2026')
+  expect(buttons().map((button) => button.getAttribute('aria-label'))).toEqual(['Previous month', 'Next month'])
+})
+
+test('a closed month says so in the button and in the panel, and can still be opened', async () => {
+  const { value, trigger, cell, press, root } = await picker('2026-11', { marks, label: 'Month of the return', kinds: ['month'] })
+  expect(trigger.getAttribute('aria-label')).toBe('Month of the return: November 2026, Due on Thursday')
+  await press(trigger)
+  expect(cell('2026-10')!.getAttribute('aria-label')).toBe('October 2026, Filed on 09.11.2026')
+  expect(cell('2026-Q4')).toBeNull()
+  expect(root.querySelector('.ui-period-panel__line')!.textContent).toBe('Due on Thursday')
+  await press(cell('2026-10')!)
+  expect(value.value).toBe('2026-10')
+  expect(trigger.getAttribute('aria-label')).toContain('Filed on 09.11.2026')
+})
+
+test('a quarter shows its months, and an arrow after it goes by quarters', async () => {
+  const { value, trigger, cell, press, back, root } = await picker('2026-11')
+  await press(trigger)
+  await press(cell('2026-Q3')!)
+  expect(value.value).toBe('2026-Q3')
+  expect([...root.querySelectorAll('[data-within] > *')].map((each) => (each as HTMLElement).dataset['period'])).toEqual(['2026-07', '2026-08', '2026-09', '2026-Q3'])
+  await back()
+  expect(value.value).toBe('2026-Q2')
+})
+
+test('what lies outside the limits stays visible, says why, and does nothing', async () => {
+  const { value, trigger, cell, press, root } = await picker('2026-11', { min: '2026-03', max: '2026-12' })
+  await press(trigger)
+  expect(cell('2026-02')!.getAttribute('aria-label')).toBe('February 2026, Not before March 2026')
+  await press(cell('2026-02')!)
+  expect(value.value).toBe('2026-11')
+  expect(root.querySelector('.ui-period-panel__line')!.textContent).toBe('Not before March 2026')
+  // A quarter that has begun counts.
+  await press(cell('2026-Q1')!)
+  expect(value.value).toBe('2026-Q1')
+})
+
+test('the keys go through months and quarters, and over the edge into the next year', async () => {
+  const { trigger, press, type } = await picker('2026-11')
+  await press(trigger)
+  expect(await type('ArrowUp')).toBe('2026-08')
+  expect(await type('End')).toBe('2026-Q3')
+  expect(await type('ArrowRight')).toBe('2026-10')
+  expect(await type('ArrowDown')).toBe('2026')
+  expect(await type('ArrowDown')).toBe('2027-01')
+  expect(await type('PageUp')).toBe('2026-01')
+  expect(await type('ArrowLeft')).toBe('2025')
+})
+
+test('the keys stop at a limit', async () => {
+  const { trigger, press, type } = await picker('2026-12', { kinds: ['month'], max: '2026-12' })
+  await press(trigger)
+  expect(await type('ArrowRight')).toBe('2026-12')
+  expect(await type('PageDown')).toBe('2026-12')
+})
+
+test('a year that begins in April has the months of two', async () => {
+  const { root, trigger, press, cell, value } = await picker('2026', { yearStarts: 4 })
+  expect(trigger.getAttribute('aria-label')).toBe('Period: 2026/27')
+  await press(trigger)
+  const periods = [...root.querySelectorAll<HTMLElement>('[data-kind="month"]')].map((each) => each.dataset['period'])
+  expect([periods[0], periods.at(-1)]).toEqual(['2026-04', '2027-03'])
+  expect(cell('2026-Q4')!.getAttribute('aria-label')).toBe('Q4 2026/27')
+  await press(cell('2027-02')!)
+  expect(value.value).toBe('2027-02')
+})
+
+test('the comparison names the periods it would take, and follows the choice', async () => {
+  const { root, trigger, press, comparison, cell } = await picker('2026-11', { comparison: 'none' })
+  await press(trigger)
+  const names = (): (string | null)[] => [...root.querySelectorAll('.ui-period-panel label')].map((each) => each.textContent!.trim())
+  expect(names()).toEqual(['Nothing', 'Oct 2026', 'Nov 2025'])
+  await press(root.querySelectorAll<HTMLInputElement>('.ui-period-panel input')[2]!)
+  expect(comparison.value).toBe('year')
+  expect(trigger.getAttribute('aria-label')).toBe('Period: November 2026, compared with Nov 2025')
+  // The year before a year is the year before it: one choice, which is still the chosen one.
+  await press(cell('2026')!)
+  expect(names()).toEqual(['Nothing', '2025'])
+  expect(root.querySelectorAll<HTMLInputElement>('.ui-period-panel input')[1]!.checked).toBe(true)
+})

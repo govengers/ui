@@ -606,6 +606,13 @@ export const messages = {
       paletteBack: 'Back',
       paletteAgain: 'Cannot be undone. Press again',
       paletteSet: 'Set now',
+      // PeriodPicker
+      period: 'Period',
+      choosePeriod: 'Choose a period',
+      quarterOf: 'Q{n} {year}',
+      wholeYear: 'All of {year}',
+      previousQuarter: 'Previous quarter',
+      nextQuarter: 'Next quarter',
     },
   },
   de: {
@@ -1212,6 +1219,13 @@ export const messages = {
       paletteBack: 'Zurück',
       paletteAgain: 'Endgültig. Noch einmal drücken',
       paletteSet: 'Jetzt eingestellt',
+      // PeriodPicker
+      period: 'Zeitraum',
+      choosePeriod: 'Zeitraum wählen',
+      quarterOf: 'Q{n} {year}',
+      wholeYear: 'Ganzes Jahr {year}',
+      previousQuarter: 'Voriges Quartal',
+      nextQuarter: 'Nächstes Quartal',
     },
   },
 } as const
