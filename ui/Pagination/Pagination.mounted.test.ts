@@ -58,6 +58,36 @@ test('nothing in the list, nothing under it', () => {
   expect(view!.root.querySelector('nav')).toBeNull()
 })
 
+test('a page past the last, because rows are gone, says nothing false and has a way back', async () => {
+  const state = pager({ page: 44, pageSize: 25, total: 1284, noun: 'invoices' })
+  state.total = 60
+  await nextTick()
+  expect([range(), current(), (named('Next') as HTMLButtonElement).disabled]).toEqual(['60 invoices', undefined, true])
+  named('Previous')!.click()
+  await nextTick()
+  expect([asked, range(), current()]).toEqual([['page 3'], '51–60 of 60 invoices', '3'])
+})
+
+test('where the numbers have no room the current page opens the way to any other, and the page size', async () => {
+  pager({ page: 4, pageSize: 25, total: 5000 })
+  const button = named('Page 4, Go to page')!
+  button.click()
+  await nextTick()
+  const form = document.getElementById(button.getAttribute('aria-controls')!)!.querySelector('form')!
+  const select = form.querySelector('select')!
+  select.value = '50'
+  select.dispatchEvent(new Event('change', { bubbles: true }))
+  await nextTick()
+  expect([asked, button.getAttribute('aria-expanded')]).toEqual([['size 50', 'page 2'], 'false'])
+  button.click()
+  const field = form.querySelector('input')!
+  field.value = '80'
+  field.dispatchEvent(new Event('input', { bubbles: true }))
+  form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+  await nextTick()
+  expect([asked.at(-1), named('Page 80, Go to page') !== null]).toEqual(['page 80', true])
+})
+
 test('the arrows and the numbers ask for a page and stop at the ends', async () => {
   pager({ total: 60 })
   expect((named('Previous') as HTMLButtonElement).disabled).toBe(true)

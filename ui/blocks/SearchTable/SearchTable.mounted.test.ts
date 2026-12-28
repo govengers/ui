@@ -136,7 +136,7 @@ test('a page whose rows all left steps back to the last page instead of standing
   for (const customer of customers.slice(7)) table.engine.store.remove('customers', customer.id)
   await settle()
   /** The pages, the current one in brackets. */
-  const pageText = () => [...table!.root.querySelectorAll('.ui-pagination__page')].map(page => (page.hasAttribute('aria-current') ? `[${page.textContent}]` : page.textContent)).join(' ')
+  const pageText = () => [...table!.root.querySelectorAll('.ui-pagination__pages .ui-pagination__page')].map(page => (page.hasAttribute('aria-current') ? `[${page.textContent}]` : page.textContent)).join(' ')
   expect(pageText()).toBe('[1] 2 3')
   // Vue drops a click stamped in the millisecond its button's listener was attached: let the clock move.
   await new Promise((resolve) => setTimeout(resolve, 2))
@@ -146,6 +146,28 @@ test('a page whose rows all left steps back to the last page instead of standing
   table.engine.store.remove('customers', customers.at(-1)!.id)
   await settle()
   expect([pageText(), table.root.querySelectorAll('.ui-table__row').length]).toEqual(['1 [2]', 3])
+})
+
+test('another page brings the head of the list back into sight when its rows are there; a push does not', async () => {
+  const seen: string[] = []
+  const own = HTMLElement.prototype.scrollIntoView
+  HTMLElement.prototype.scrollIntoView = function (this: HTMLElement, options?: boolean | ScrollIntoViewOptions) { seen.push(`${this.className} ${JSON.stringify(options)}`) }
+  try {
+    table = mount(SearchTable as Component, () => ({ target: live.customers, columns: [{ key: 'name', label: 'Name' }], rowKey: 'id', pageSize: 3 }))
+    await settle()
+    await new Promise((resolve) => setTimeout(resolve, 2))
+    const next = table.root.querySelector<HTMLButtonElement>('.ui-pagination button[aria-label="Next"]')!
+    next.focus()
+    next.click()
+    await nextTick()
+    expect(seen).toEqual([])
+    await settle()
+    expect([seen, document.activeElement === next]).toEqual([['ui-search-table__head {"block":"nearest"}'], true])
+    const { customers } = table.engine.store.tables
+    for (const customer of customers.slice(3, 6)) table.engine.store.remove('customers', customer.id)
+    await settle()
+    expect(seen).toHaveLength(1)
+  } finally { HTMLElement.prototype.scrollIntoView = own }
 })
 
 test('the emptied last page shows placeholders, never the empty slot, until it stepped back', async () => {

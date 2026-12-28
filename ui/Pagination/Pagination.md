@@ -15,7 +15,7 @@ laws: [choice-overload]
 The one pager under a list. It says what is shown ("26–50 of 1,284 customers") and leads through the
 pages: previous and next, the first, the last and the ones around, and any other by its number behind the
 gap. There are always seven places of one width, so Next stays under the pointer from page to page. On a phone
-and in a narrow panel it is one line of range and arrows. Without a total (`cursor`) only previous and next are left.
+and in a narrow panel the page stands between the arrows and opens the way to any other. Without a total (`cursor`) only previous and next are left.
 
 ## When to use it
 
@@ -33,6 +33,7 @@ and in a narrow panel it is one line of range and arrows. Without a total (`curs
 |------|------|-----|
 | this card | always | the contract |
 | `Pagination.vue` | to use it: skim; to change it: read | the behaviour |
+| `PageJump.vue`, `PageSize.vue` | only to change the panel for any page or the choice of rows | copy them along, the piece needs them |
 | `pages.ts` | only when changing which pages are offered | copy it along, the piece needs it |
 | the cards of `Select`, `Popover`, `Field` | when their props show up here | what the composed pieces do |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
@@ -80,13 +81,15 @@ the first row that was visible, so the list never lands past its end.
 
 ## What has room
 
-By its own width, not the window's: up to 34rem the range, previous and next; up to 46rem the numbers, too; from
-there on also the rows per page. One page is only the count, "40 customers".
+By its own width, not the window's. From 46rem on: the range, the rows per page, the numbers between the arrows.
+Below: the range and the current page between the arrows; it is a button, and behind it are the field for any page
+and the rows per page. One page is only the count, "40 customers", with the rows per page where they change something.
 
 ## Agent
 
 The root is `<nav aria-label="Pagination">`, `aria-busy` while `loading`. The buttons are named Previous, Next,
-"Page 12" and "Go to page", the current page has `aria-current="page"`, the choice is "Rows per page". The range is a
+"Page 12" and "Go to page" (on a phone "Page 12, Go to page"), the current page has `aria-current="page"`, the choice
+is "Rows per page". The range is a
 live region. Paging is navigation, not a mutation: no `data-action`.
 
 ## Gotchas
@@ -94,9 +97,10 @@ live region. Paging is navigation, not a mutation: no `data-action`.
 - The page owns the data: Pagination never fetches. With livewire, put `page` and `pageSize` in
   the read's params and the URL query, so a reload and the agent land on the same page.
 - After Next the person stands at the end of the new page. The list scrolls its head into view, if that is
-  above the screen, and leaves the focus on the button; Pagination does not know the list.
+  above the screen, and leaves the focus on the button, as `SearchTable` does; Pagination does not know the list.
 - `loading` does not shut the arrows at once: whoever wants page 5 presses three times without waiting. The
   read has to drop answers that come too late (livewire's `useLiveList` does).
-- A page beyond the last is not corrected: rows may have gone. Step back where the data is.
+- A page beyond the last, because rows have gone, is not corrected: step back where the data is, as `SearchTable`
+  does. Until then the pager gives the count alone, no page is the current one, and Previous leads to the last.
 - In cursor mode `page`, `pageSize` and `total` are ignored.
 - Pages in the query: hand `to` a location with the rest of the query in it, or filters are lost with every page.

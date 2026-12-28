@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
+import { formatCurrency, formatDate } from '../format'
 import Table, { type TableColumn } from '../Table/Table.vue'
 import Pagination from './Pagination.vue'
 
@@ -8,10 +10,15 @@ const total = 1284
 const page = ref(4)
 const pageSize = ref(5)
 const names = ['Harbour Books', 'Tidewater Tools', 'Café Lindgrün', 'The Quarterdeck', 'Kletterhalle Überhang', 'Studio Marlow', 'Osteria Quattro Mani']
-const columns: TableColumn[] = [{ key: 'number', label: 'Invoice' }, { key: 'customer', label: 'Customer' }]
-const read = (): { number: string; customer: string }[] => Array.from({ length: Math.min(pageSize.value, total - (page.value - 1) * pageSize.value) }, (_, index) => {
+const { locale } = useI18n()
+const columns: TableColumn[] = [{ key: 'number', label: 'Invoice' }, { key: 'customer', label: 'Customer' }, { key: 'due', label: 'Due' }, { key: 'amount', label: 'Amount', align: 'end' }]
+// The highest number is the youngest: about four invoices a day.
+const dueOf = (nth: number): string => formatDate(new Date(Date.UTC(2027, 0, 14) - (total - nth) * 6 * 3_600_000), locale.value)
+/** An amount for every number, no two of them alike. */
+const amountOf = (nth: number): number => (nth * nth * 7907 + nth * 104_729) % 389_017 / 400 * (nth * 31 % 7 + 1) + 38.4
+const read = (): Record<string, string>[] => Array.from({ length: Math.min(pageSize.value, total - (page.value - 1) * pageSize.value) }, (_, index) => {
   const nth = total - (page.value - 1) * pageSize.value - index
-  return { number: `2026-${String(nth).padStart(4, '0')}`, customer: names[nth % names.length]! }
+  return { number: `2026-${String(nth).padStart(4, '0')}`, customer: names[nth % names.length]!, due: dueOf(nth), amount: formatCurrency(amountOf(nth), locale.value, 'EUR') }
 })
 // A server that takes a moment, now and then a long one.
 const rows = ref(read())
