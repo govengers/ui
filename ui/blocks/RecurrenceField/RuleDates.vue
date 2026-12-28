@@ -52,6 +52,10 @@ const dates = computed(() => {
 .ui-rule-dates__date > :first-child { grid-column: 1; }
 .ui-rule-dates__time { grid-column: 2; padding-inline-start: var(--ui-space-4); font-variant-numeric: tabular-nums; text-align: end; }
 .ui-rule-dates__near { grid-column: 3; padding-inline-start: var(--ui-space-4); color: var(--ui-muted); }
+/* The smallest phones have room for the day and its time. */
+@media (max-width: 22rem) {
+  .ui-rule-dates__near { display: none; }
+}
 .ui-rule-dates__none { margin-block-start: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 /* The line is drawn through the day and its time when the rule is switched off. */
 .ui-rule-dates__date::after { grid-row: 1; grid-column: 1 / 3; align-self: center; height: var(--ui-border-width); background: currentColor; content: ""; scale: 0 1; transform-origin: 0 50%; transition: scale var(--ui-duration) var(--ui-ease-out); }

@@ -118,7 +118,7 @@ function end(value: string | number | null): void {
 <style scoped>
 /* The labels stand in one column and are read down with what is beside them: every, on, at. On a phone each
    stands above its fields, which need the width. */
-.ui-recurrence { --ui-field-label: 4.5rem; display: grid; gap: var(--ui-space-3); max-width: 32rem; }
+.ui-recurrence { --ui-field-label: 4.5rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-3); max-width: 32rem; }
 .ui-recurrence__every { display: grid; grid-template-columns: 4rem minmax(0, 17rem); gap: var(--ui-space-2); }
 .ui-recurrence__day { width: 100%; max-width: 12rem; }
 .ui-recurrence__end { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }

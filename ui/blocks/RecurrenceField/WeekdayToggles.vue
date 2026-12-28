@@ -41,7 +41,8 @@ watch(() => props.modelValue.length, tell, { flush: 'post' })
 </template>
 
 <style scoped>
-.ui-weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--ui-space-1); }
+/* Seven beside each other; with large letters on a phone they take a second line. */
+.ui-weekdays { display: grid; grid-template-columns: repeat(auto-fit, minmax(2rem, 1fr)); gap: var(--ui-space-1); }
 .ui-weekdays__day {
   position: relative;
   display: grid;
