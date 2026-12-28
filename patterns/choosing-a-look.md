@@ -25,7 +25,7 @@ measures it, and copies the instruction for a coding agent.
 | `slate` | Technical products used mostly in dark mode. | bar | signals | WatchDashboard | ListPage |
 | `ledger` | Finance, law and administration: figures first, everything ruled. | top | account book | FigureDashboard | ListPage |
 | `signal` | Workshops, logistics and events, read at arm's length. | tiles | floor marking | MosaicDashboard | ListPage |
-| `harbour` | Operations and monitoring, open all day. | sidebar | depth lines | WatchDashboard | ListPage |
+| `harbour` | Operations, dispatch and monitoring: open all day, what waits for somebody comes first. | sidebar | depth lines | WatchDashboard | ListPage |
 | `orchard` | Clubs, communities and shops, where people look for a face or a place. | top | planting plan | MosaicDashboard | Directory |
 
 ## Not when

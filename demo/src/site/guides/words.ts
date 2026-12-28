@@ -13,6 +13,6 @@ export const words: Record<string, Words> = {
   slate: { decision: 'Panes that touch with one hairline between them, short rows, figures in the mono face.', not: { why: 'People use it now and then, or on paper: it is dense, and drawn for the dark.', take: 'neutral' } },
   ledger: { decision: 'Ruled paper: lines instead of boxes, square corners, figures and headings in a serif.', not: { why: 'The page lives from pictures and faces, or has to feel quick and playful.', take: 'orchard' } },
   signal: { decision: 'Read from a step away: thick lines around whatever can be pressed, solid heads, condensed bold headings.', not: { why: 'People sit in front of it for hours and read text.', take: 'neutral' } },
-  harbour: { decision: 'A watch: the navigation stands in navy, and orange means only that somebody is needed.', not: { why: 'Nothing on it is ever late or waiting: then the watch has nothing to say.', take: 'ledger' } },
+  harbour: { decision: 'A watch: the navigation is navy by day and by night, the area you are in opens to the page, and orange means only that somebody is needed.', not: { why: 'Nothing on it is ever late or waiting: then the watch has nothing to say.', take: 'ledger' } },
   orchard: { decision: 'A plum frame around a warm page with round corners: plum is what you press, leaf green what you chose, and records come with their picture.', not: { why: 'Long tables all day, money or law: the round shapes take room and weight from the figures.', take: 'ledger' } },
 }
