@@ -216,7 +216,9 @@ defineExpose({
   show(id: string): boolean {
     const element = row(id)
     if (!element) return false
-    toRow(element)
+    const [inner, outer] = [element.getBoundingClientRect(), box.value!.getBoundingClientRect()]
+    // One that is in sight stays where it is: nothing moves under somebody's eyes.
+    if (inner.top < outer.top || inner.bottom > outer.bottom) toRow(element)
     element.focus({ preventScroll: true })
     return true
   },

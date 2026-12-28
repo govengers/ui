@@ -41,6 +41,8 @@ export function useWalk({ box, edges, current, leave }: WalkOptions) {
     if (event.key === 'Tab' && !event.altKey && !event.ctrlKey && !event.metaKey) return onTab(event, from)
     if (!from) return
     if (event.target instanceof Element && event.target.closest(typing)) return
+    // It has the focus since a press of the pointer; now the keys are on it.
+    show('keys', from.dataset['message'])
     if (event.key === 'Escape') {
       event.preventDefault()
       event.stopPropagation()

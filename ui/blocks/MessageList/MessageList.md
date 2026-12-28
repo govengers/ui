@@ -94,7 +94,7 @@ It fills the height of its place and scrolls inside: give it a column with a hei
 | `recall` | `id` | Edit under a refused message: back into the composer. The Button is there only when the page listens |
 | `leave` | none | Escape on a message: the focus belongs to the composer |
 
-`toEnd()`, `show(id)` (scrolls there with the focus, false when it is not loaded) and `focus()` are exposed.
+`toEnd()`, `show(id)` (the focus on it, scrolled to when it is out of sight; false when it is not loaded) and `focus()` are exposed.
 
 ## Slots
 
