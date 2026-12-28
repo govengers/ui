@@ -15,15 +15,18 @@ const props = defineProps<{
   source: string
   /** As it is sent. */
   covered: string
+  /** It comes from before, and something on it could not be covered then. */
+  unsure?: boolean | undefined
 }>()
-const emit = defineEmits<{ cover: [picture: string]; remove: [] }>()
+/** `unsure`: something is to be black that is not yet. Told at once, for the page may be left the next moment. */
+const emit = defineEmits<{ cover: [picture: string]; unsure: [now: boolean]; remove: [] }>()
 const { t } = useI18n()
 
 const large = ref(false)
 const places = shallowRef<readonly Cover[]>([])
 const drawing = ref<Cover>()
 /** The last place could not be painted: what goes along would show what somebody wanted to hide. */
-const failed = ref(false)
+const failed = ref(props.unsure)
 const layer = ref<HTMLElement | null>(null)
 const opener = ref<InstanceType<typeof Button> | null>(null)
 
@@ -119,28 +122,30 @@ function press(event: PointerEvent): void {
 }
 
 // What is black here is black in what is sent, from the moment it lies there: Escape, X and Done are the same.
-let painted = places.value
+const painted = shallowRef(places.value)
+const unsure = computed(() => failed.value || places.value !== painted.value)
 let painting: Promise<void> | undefined
 async function paint(): Promise<void> {
-  while (places.value !== painted) {
+  while (places.value !== painted.value) {
     const now = places.value
     try {
       emit('cover', await cover(props.source, now))
-      painted = now
+      painted.value = now
       failed.value = false
     } catch {
       // Not covered is not to be taken for covered: the black goes, too, and the picture stays here until another try holds.
-      places.value = painted
       failed.value = true
+      places.value = painted.value
     }
   }
 }
-watch(places, () => { painting ??= paint().finally(() => { painting = undefined }) })
+watch(places, () => { painting ??= paint().finally(() => { painting = undefined }) }, { flush: 'sync' })
+watch(unsure, (now) => emit('unsure', now), { flush: 'sync' })
 defineExpose({
   /** When everything is painted: whether the picture is as black as somebody wanted it. False: it must not go. */
   settled: async (): Promise<boolean> => {
     await painting
-    return !failed.value
+    return !unsure.value
   },
   /** To the Button that opens it. */
   focus: (): void => (opener.value?.$el as HTMLElement | undefined)?.focus(),
@@ -155,7 +160,7 @@ const place = ({ x, y, width, height }: Cover): Record<string, string> => ({ lef
       <p>{{ places.length > 0 ? t('ui.shotCovered', { n: places.length }, places.length) : t('ui.shotTitle') }}</p>
       <p v-if="failed" class="ui-feedback-shot__failed" role="alert">{{ t('ui.shotFailed') }}</p>
       <div>
-        <Button ref="opener" size="sm" @click="large = true">{{ t('ui.shotCover') }}</Button>
+        <Button ref="opener" size="sm" @click="large = true">{{ t('ui.shotCoverTitle') }}</Button>
         <Button size="sm" variant="ghost" @click="emit('remove')">{{ t('ui.remove') }}</Button>
       </div>
     </div>

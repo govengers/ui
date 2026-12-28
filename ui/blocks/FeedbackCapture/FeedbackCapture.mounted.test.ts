@@ -35,7 +35,8 @@ async function opened(props: Record<string, unknown> = {}) {
     client: { baseURL: '/api/v1', fetch: (async (_: unknown, init?: RequestInit) => {
       keys.push((init!.headers as Record<string, string>)['Idempotency-Key']!)
       if (network.down) throw new TypeError('Failed to fetch')
-      await network.slow
+      // Like the one of the browser: given up, it ends with the reason.
+      if (network.slow) await Promise.race([network.slow, new Promise((_, reject) => init?.signal?.addEventListener('abort', () => reject(init.signal!.reason as Error)))])
       if (network.refuses) return Response.json(network.says ?? { code: 'too_large' }, { status: network.refuses })
       sent.push(JSON.parse(String(init?.body)) as FeedbackReport)
       return Response.json({ id: 'f-1', createdAt: 'x' }, { status: 201 })
@@ -150,7 +151,7 @@ test('what was covered stays covered however the picture is closed, and what cou
     const { sent, press, write, view } = await opened({ screenshot: async () => 'data:image/png,plain' })
     const layer = (): HTMLElement => view.root.querySelector<HTMLElement>('.ui-feedback-shot__large')!
     const enter = async (): Promise<void> => { layer().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await settle(1) }
-    press('Hide details')
+    press('Hide private details')
     await settle(1)
     await enter()
     await enter()
@@ -176,14 +177,53 @@ test('what was covered stays covered however the picture is closed, and what cou
     await settle()
     expect(sent).toEqual([])
     expect(view.root.querySelector('.ui-feedback-shot__failed')!.textContent).toContain('not ready to send')
-    expect((document.activeElement as HTMLElement).textContent?.trim()).toBe('Hide details')
+    expect((document.activeElement as HTMLElement).textContent?.trim()).toBe('Hide private details')
     paint.works = true
-    press('Hide details')
+    press('Hide private details')
     await settle(1)
     await enter()
     press('Send report')
     await settle()
     expect(sent[0]!.screenshot).toBe('data:image/jpeg,3')
+  } finally {
+    paint.back()
+  }
+})
+
+test('what was to be hidden and is not stays with the draft: it does not go from another page either', async () => {
+  const paint = painter()
+  try {
+    const { sent, there, press, write, view } = await opened({ screenshot: async () => 'data:image/png,plain' })
+    const enter = (): void => { view.root.querySelector<HTMLElement>('.ui-feedback-shot__large')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })) }
+    const leave = async (): Promise<void> => { there.value = false; await settle(); there.value = true; await settle() }
+    await write('A name was wrong')
+    press('Hide private details')
+    await settle(1)
+    paint.works = false
+    enter()
+    await settle(1)
+    await leave()
+    expect(view.root.querySelector('.ui-feedback-shot__failed')!.textContent).toContain('not ready to send')
+    press('Send report')
+    await settle()
+    expect(sent).toEqual([])
+    paint.works = true
+    press('Hide private details')
+    await settle(1)
+    // The page is left before it is painted: nobody knows whether it would have been.
+    enter()
+    await leave()
+    press('Send report')
+    await settle()
+    expect(sent).toEqual([])
+    press('Hide private details')
+    await settle(1)
+    enter()
+    await settle(1)
+    expect(view.root.querySelector('.ui-feedback-shot__failed')).toBeNull()
+    press('Send report')
+    await settle()
+    expect(sent.map(({ screenshot }) => screenshot)).toEqual(['data:image/jpeg,1'])
   } finally {
     paint.back()
   }
@@ -295,6 +335,74 @@ test('sent again because no answer came, it is the same report; with other words
   expect([keys[0] === keys[1], keys[1] === keys[2]]).toEqual([true, false])
 })
 
+test('no answer, and the page is left: sent again from the next one it is the same report', async () => {
+  const { there, sent, network, keys, press, write, field } = await opened()
+  network.down = true
+  await write('Once')
+  press('Send report')
+  await settle()
+  there.value = false
+  await settle()
+  there.value = true
+  await settle()
+  expect(field().value).toBe('Once')
+  network.down = false
+  press('Send report')
+  await settle()
+  expect([sent.length, new Set(keys).size]).toEqual([1, 1])
+})
+
+test('a server that says nothing holds nobody: after a while the form is free again, with everything in it', async () => {
+  const { timeout } = AbortSignal
+  const giveUp = new AbortController()
+  AbortSignal.timeout = () => giveUp.signal
+  try {
+    const { open, network, press, write, field, view } = await opened()
+    network.slow = new Promise(() => undefined)
+    await write('Hanging')
+    press('Send report')
+    await settle()
+    expect(view.root.querySelector('.ui-feedback__body')!.hasAttribute('inert')).toBe(true)
+    giveUp.abort(new DOMException('too long', 'TimeoutError'))
+    await settle()
+    expect(view.root.querySelector('.ui-feedback__body')!.hasAttribute('inert')).toBe(false)
+    expect([open.value, field().value]).toEqual([true, 'Hanging'])
+    expect(view.root.querySelector('.ui-dialog__error')!.textContent).toContain('did not answer')
+  } finally {
+    AbortSignal.timeout = timeout
+  }
+})
+
+test('what the server says about another field stands there, too, and never nowhere', async () => {
+  const { network, press, write, view } = await opened()
+  await write('It does not save')
+  for (const [name, place] of [['severity', '.ui-field__error'], ['technical', '.ui-checkbox__error'], ['type', '.ui-dialog__error']] as const) {
+    network.refuses = 422
+    network.says = { code: 'validation_failed', message: 'x', fields: { [name]: `Not this ${name}.` } }
+    press('Send report')
+    await settle()
+    expect(view.root.querySelector(place)?.textContent).toContain(`Not this ${name}.`)
+  }
+})
+
+test('one press on Start over is taken back with one press', async () => {
+  let shot = 1
+  const { sent, press, write, field, view } = await opened({ inline: true, screenshot: async () => `data:image/jpeg,${shot++}` })
+  await write('Twenty minutes of work')
+  view.root.querySelector<HTMLInputElement>('input[name=severity][value=high]')!.click()
+  await settle()
+  press('Start over')
+  await settle()
+  expect([field().value, severity(view.root)]).toEqual(['', 'medium'])
+  expect(toasts.map(({ message, action }) => [message, action?.label])).toEqual([['Draft discarded', 'Undo']])
+  toasts[0]!.action!.run()
+  await settle()
+  expect([field().value, severity(view.root)]).toEqual(['Twenty minutes of work', 'high'])
+  press('Send report')
+  await settle()
+  expect(sent.map(({ text, screenshot }) => [text, screenshot])).toEqual([['Twenty minutes of work', 'data:image/jpeg,1']])
+})
+
 test('one that was kept and is refused comes back into the form', async () => {
   const { open, network, keys, press, write, field } = await opened()
   network.down = true
@@ -388,6 +496,36 @@ test('begun, and the page was left: the next form has it, but not the one of som
   there.value = true
   await settle()
   expect(field().value).toBe('By Ada')
+})
+
+test('the server is busy for too long: whether the Toast is closed or not, the report is kept, and goes once', async () => {
+  const { open, there, sent, network, keys, press, write, field } = await opened()
+  let answer!: () => void
+  network.slow = new Promise((resolve) => { answer = resolve })
+  network.refuses = 503
+  await write('Kept')
+  press('Send report')
+  await settle(1)
+  there.value = false
+  await settle(1)
+  answer()
+  await settle()
+  expect(toasts.map(({ detail, action }) => [detail?.includes('Your draft is kept.'), action?.label])).toEqual([[true, 'Retry']])
+  const { run } = toasts[0]!.action!
+  open.value = false
+  there.value = true
+  await settle()
+  open.value = true
+  await settle()
+  // It stands in the form again: from the Toast it would go a second time.
+  expect([field().value, toasts.length]).toEqual(['Kept', 0])
+  network.refuses = 0
+  run()
+  await settle()
+  expect(sent).toEqual([])
+  press('Send report')
+  await settle()
+  expect([sent.length, new Set(keys).size]).toEqual([1, 1])
 })
 
 test('the page is left while a report goes: refused, it is not lost', async () => {

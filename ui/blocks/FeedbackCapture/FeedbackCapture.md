@@ -82,14 +82,16 @@ button can show it as loading.
 |------|----|
 | an idea or a question | leaves the technical details out until somebody ticks them, and asks for no severity |
 | Send without a word | says so at the field and puts the focus there |
-| a place could not be painted black | does not send, says so beside the picture and in it, until another try holds or the picture is removed |
+| a place could not be painted black | does not send, says so beside the picture and in it, until another try holds or the picture is removed, also when the page was left meanwhile |
 | Send, and while it runs | nothing in it can be changed: what is there goes |
 | no connection | keeps the report, says so in a Toast, and sends it when there is one, also from another page of the application. The browser asks before the tab is closed, which loses it |
-| the server is busy then | asks it again after 5, 15 and 60 s, then says so with Retry |
+| the server is busy then | asks it again after 5, 15 and 60 s, then says so with Retry. The report lies aside meanwhile: without the Toast the next form that opens has it |
 | the server refuses it then | says why in a Toast, and "Open the report" brings it back into the form: the one it came from, or another for the same `send` that is on the page. With none there the Toast says that the draft is kept, and the next form that opens has it. A report that was begun meanwhile makes room and comes after it |
-| the server refuses at once | stays open, with everything in it and the reason; what it says about `text` stands at the field |
+| the server refuses at once | stays open, with everything in it and the reason; what it says about a field stands there |
+| the server says nothing | gives up after 60 s, and is free again with everything in it |
 | Start over in the page, and Send | waits for the new picture: the old one never goes with the new words |
-| no answer, and Send again | sends the same Idempotency-Key as long as nothing was changed: one report, not two |
+| no answer, and Send again | sends the same Idempotency-Key as long as nothing was changed, also after the page was left: one report, not two |
+| Start over | empties it and takes the errors and the picture anew. A Toast brings the draft back with Undo |
 | Cancel | keeps all of it: the words, what was left out, the picture and what is hidden in it. Opened again it says so and offers "Start over", which takes everything anew. The page may be left meanwhile; it is kept for whoever is signed in, as long as the tab is open |
 
 ## The modules
@@ -146,7 +148,7 @@ const picture = async () => (await html2canvas(document.body, {
 | Backspace | the large picture | takes the last one away |
 | `+` `-` `0` | the large picture | larger, smaller, the whole picture |
 
-By pointer one drags over a place, or presses once and about a line is hidden. Two fingers or the Buttons make the picture
+By pointer one drags over a place, or presses once and a small area is hidden: a quarter of the width, a line high. Two fingers or the Buttons make the picture
 larger; "Move the screenshot" turns the finger and the mouse into a hand that moves it.
 
 ## Agent

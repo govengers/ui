@@ -1,7 +1,13 @@
 // drafts: reports that were begun and lie aside: one the server did not want, one that made room for it, one
 // whose page was left. They belong to who is signed in, so they hang on the connection and end with it, and to the
 // call they go to; whichever form for it opens next has them.
-import type { FeedbackSeverity, FeedbackSnapshot, FeedbackType } from './feedback'
+import type { FeedbackReport, FeedbackSeverity, FeedbackSnapshot, FeedbackType } from './feedback'
+
+/** A report as it was tried, with its Idempotency-Key: the same for every try, or a server whose answer was lost takes one report for two. */
+export interface Tried {
+  body: FeedbackReport
+  key: string
+}
 
 export interface Draft {
   form: { type: FeedbackType; text: string; severity: FeedbackSeverity }
@@ -11,6 +17,10 @@ export interface Draft {
   snapshot: FeedbackSnapshot
   /** With what was covered, for good; undefined: it was left out. */
   picture: string | undefined
+  /** Something on it was to be covered and is not yet: it must not go like that. */
+  unsure: boolean
+  /** It was sent once already, and no answer came. */
+  tried: Tried | undefined
 }
 
 export interface Desk {
