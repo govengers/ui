@@ -1,0 +1,32 @@
+/*
+ * Code in the look's own colours. The build gives every token a class of one letter
+ * (scripts/pieces/highlight.ts); here a look's inks answer to them. All of them stand at 4.2:1 and
+ * more on --ui-bg in both themes of every look.
+ */
+.site-code { margin: 0; color: var(--ui-ink-2); font-family: var(--ui-font-mono); font-size: var(--ui-text-sm); font-size-adjust: none; line-height: 1.6; tab-size: 2; white-space: pre; }
+.site-code code { font-size: inherit; }
+.site-code i { font-style: normal; }
+.site-code .t { color: var(--ui-accent); }
+.site-code .a { color: var(--ui-ink); }
+.site-code .s { color: var(--ui-success-ink); }
+.site-code .k { color: var(--ui-info-ink); }
+.site-code .n { color: var(--ui-warning-ink); }
+.site-code .c, .site-code .p { color: var(--ui-muted); }
+
+/* Words of a card: what scripts/pieces/prose.ts makes of its Markdown. */
+.site-prose { max-width: var(--ui-measure); color: var(--ui-ink-2); overflow-wrap: anywhere; }
+.site-prose > * + * { margin-block-start: var(--ui-space-3); }
+.site-prose:is(ul), .site-prose :is(ul, ol) { padding-inline-start: var(--ui-space-5); }
+.site-prose li + li { margin-block-start: var(--ui-space-2); }
+.site-prose h3 { margin-block-start: var(--ui-space-5); color: var(--ui-ink); font-size: var(--ui-text-md); }
+.site-prose strong { color: var(--ui-ink); }
+.site-prose .scroll { max-width: none; overflow-x: auto; }
+.site-prose table { width: 100%; border-collapse: collapse; font-size: var(--ui-text-sm); overflow-wrap: normal; }
+.site-prose td:last-child { min-width: 14rem; }
+.site-prose :is(th, td) { padding: var(--ui-space-2) var(--ui-space-4) var(--ui-space-2) 0; border-block-end: var(--ui-border-width) solid var(--ui-divider); text-align: start; vertical-align: top; }
+.site-prose th { color: var(--ui-muted); font-weight: var(--ui-weight-medium); }
+.site-prose pre { overflow-x: auto; padding: var(--ui-space-3) var(--ui-space-4); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-control); }
+
+/* A name out of the code inside a sentence. */
+.site-words code { color: var(--ui-ink); overflow-wrap: break-word; }
+.site-words code.w { white-space: nowrap; }

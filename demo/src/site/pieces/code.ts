@@ -1,0 +1,47 @@
+// Code as the build made it, HTML with a class per token, and the code the controls of a stage write
+// in the browser, which gets its classes here because it is written from parts.
+import type { Attribute, PageExample, PageProp, Target } from './types'
+
+const signs: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"' }
+/** What stands on the clipboard: the text of coloured code. */
+export const textOf = (html: string): string => html.replace(/<[^>]+>/g, '').replace(/&(?:amp|lt|gt|quot);/g, sign => signs[sign]!)
+export const escape = (text: string): string => text.replace(/[&<>"]/g, sign => Object.keys(signs).find(key => signs[key] === sign)!)
+
+export const kebab = (name: string): string => name.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)
+export const camel = (name: string): string => name.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase())
+
+/** An example as one file, ready to paste. */
+export function wholeOf(example: Pick<PageExample, 'template' | 'script' | 'style'>, template = example.template): string {
+  const inside = template.split('\n').map(line => (line ? `  ${line}` : line)).join('\n')
+  const tag = (open: string, name: string, close: string): string => `<i class="p">${open}</i><i class="t">${name}</i><i class="p">${close}</i>`
+  return [example.script, `${tag('&lt;', 'template', '&gt;')}\n${inside}\n${tag('&lt;/', 'template', '&gt;')}`, example.style].filter(Boolean).join('\n\n')
+}
+
+/** One prop as somebody writes it: `variant="ghost"`, `block`, `:rows="5"`. */
+function written(name: string, value: unknown): { text: string; html: string } {
+  const own = kebab(name)
+  if (value === true) return { text: own, html: `<i class="a">${own}</i>` }
+  const [mark, said] = typeof value === 'string' ? ['', value.replaceAll('"', '&quot;')] : [':', String(value)]
+  return { text: `${mark}${own}="${said}"`, html: `<i class="p">${mark}</i><i class="a">${own}</i><i class="p">=</i><i class="s">&quot;${escape(said)}&quot;</i>` }
+}
+
+/**
+ * The template of the first example with the props set on its stage. A prop that says what is true
+ * without it is left out; `last` is the one just changed, which lights up.
+ */
+export function rewrite(target: Target, set: Readonly<Record<string, unknown>>, props: readonly PageProp[], last?: string): string {
+  const usual = new Map(props.map(prop => [prop.name, prop.default]))
+  const said = (name: string): { text: string; html: string }[] => {
+    const value = set[name]
+    if (value === undefined || value === '' || String(value) === (usual.get(name) ?? (value === false ? 'false' : undefined))) return []
+    const one = written(name, value)
+    return [{ ...one, html: name === last ? `<span class="new">${one.html}</span>` : one.html }]
+  }
+  const kept = target.attributes.flatMap((attribute: Attribute) => (camel(attribute.name) in set ? said(camel(attribute.name)) : [attribute]))
+  const added = Object.keys(set).filter(name => !target.attributes.some(attribute => camel(attribute.name) === name)).flatMap(said)
+  const all = [...kept, ...added]
+  const lines = target.lines || all.reduce((sum, { text }) => sum + text.length + 1, target.indent.length + target.tag.length) > 96
+  const between = lines ? `\n${target.indent}  ` : ' '
+  const close = target.empty ? (lines ? `\n${target.indent}/&gt;` : ' /&gt;') : lines ? `\n${target.indent}&gt;` : '&gt;'
+  return `${target.before}<i class="p">&lt;</i><i class="t">${target.tag}</i>${all.map(({ html }) => between + html).join('')}<i class="p">${all.length > 0 || target.empty ? close : '&gt;'}</i>${target.after}`
+}

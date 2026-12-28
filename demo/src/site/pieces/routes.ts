@@ -6,7 +6,7 @@ import { needLive } from '../live'
 export const pieces: RouteRecordRaw[] = [
   { path: '/components', component: () => import('./GalleryPage.vue'), beforeEnter: needLive, meta: { title: 'Components' } },
   {
-    path: '/:group(ui|ui/blocks|pages)/:name', component: () => import('../../DemoPage.vue'), props: true, meta: { title: (route) => String(route.params['name']) },
+    path: '/:group(ui|ui/blocks|pages)/:name', component: () => import('./PiecePage.vue'), props: true, meta: { title: (route) => String(route.params['name']) },
     // A name nobody has shows the page that helps to find the right one, under the address that was asked for.
     beforeEnter: async (to) => {
       if (!all.some((piece) => piece.to === to.path)) return { name: 'missing', params: { rest: to.path.slice(1).split('/') }, query: to.query, hash: to.hash }

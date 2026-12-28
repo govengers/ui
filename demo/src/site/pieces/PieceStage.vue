@@ -1,0 +1,113 @@
+<script setup lang="ts">
+// The stage: one example in a document of its own, at the width of a desktop part, a tablet or a phone,
+// in any look, dark, compact, right to left, slowly. It follows the site until somebody turns
+// something here, and only the stage changes then.
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import Button from '../../../../ui/Button/Button.vue'
+import Icon from '../../../../ui/Icon/Icon.vue'
+import Select from '../../../../ui/Select/Select.vue'
+import { density, look, looks, motion, theme, titleOf } from '../appearance'
+import { stageAddress, type FromStage, type StageState, type ToStage } from './stage-frame'
+import Segments from './Segments.vue'
+import type { Entry } from './types'
+
+const props = withDefaults(defineProps<{
+  entry: Entry
+  example?: number
+  /** What the frame is called for a screen reader. */
+  title: string
+  /** Props set by the controls. */
+  set?: Record<string, unknown>
+  /** It moves: a button starts it again, another slows it down. */
+  moves?: boolean
+}>(), { example: 0, set: () => ({}), moves: false })
+
+type Width = 'full' | '768' | '390'
+const width = ref<Width>('full')
+/** What was turned here; what is missing follows the site. */
+const own = reactive<{ look?: string | undefined; dark?: boolean | undefined; compact?: boolean | undefined; rtl: boolean; slow: boolean }>({ rtl: false, slow: false })
+const run = ref(0)
+const turned = computed(() => own.look !== undefined || own.dark !== undefined || own.compact !== undefined || own.rtl || own.slow || width.value !== 'full')
+function reset(): void {
+  Object.assign(own, { look: undefined, dark: undefined, compact: undefined, rtl: false, slow: false })
+  width.value = 'full'
+}
+
+const system = matchMedia('(prefers-color-scheme: dark)')
+const systemDark = ref(system.matches)
+const follow = (): void => { systemDark.value = system.matches }
+const dark = computed(() => own.dark ?? (theme.value === 'auto' ? systemDark.value : theme.value === 'dark'))
+const compact = computed(() => own.compact ?? density.value === 'compact')
+const chosen = computed({ get: () => own.look ?? look.value, set: value => { own.look = value === look.value ? undefined : value ?? undefined } })
+
+const state = computed<StageState>(() => ({
+  piece: props.entry.path, example: props.example, look: chosen.value, theme: dark.value ? 'dark' : 'light', density: compact.value ? 'compact' : 'comfortable',
+  dir: own.rtl ? 'rtl' : 'ltr', motion: own.slow ? 'slow' : motion.value, props: { ...props.set }, run: run.value, open: props.entry.behind !== undefined,
+}))
+const alone = computed(() => stageAddress(import.meta.env.BASE_URL, state.value))
+/** The document loads once; what changes afterwards is told to it, also another piece. */
+const first = alone.value
+
+const frame = ref<HTMLIFrameElement>()
+const ready = ref(false)
+const content = ref(0)
+const page = computed(() => props.entry.tier === 'page')
+/** Room for what opens below its trigger, and the screen of a phone where the width is that of one. */
+const least = computed(() => (width.value === '390' ? 520 : props.entry.behind === 'press' ? 480 : props.entry.opens ? 340 : 240))
+const height = computed(() => (page.value ? 680 : Math.min(820, Math.max(least.value, content.value + 48))))
+
+function tell(): void {
+  frame.value?.contentWindow?.postMessage({ to: 'stage', state: JSON.parse(JSON.stringify(state.value)) as StageState } satisfies ToStage, location.origin)
+}
+function hear(event: MessageEvent<FromStage>): void {
+  if (event.origin !== location.origin || event.source !== frame.value?.contentWindow || event.data?.from !== 'stage') return
+  if (event.data.ready) { ready.value = true; tell() }
+  if (event.data.height !== undefined) content.value = event.data.height
+}
+watch(state, tell, { deep: true })
+watch(() => [props.entry.path, props.example], () => { run.value = 0 })
+onMounted(() => { window.addEventListener('message', hear); system.addEventListener('change', follow) })
+onBeforeUnmount(() => { window.removeEventListener('message', hear); system.removeEventListener('change', follow) })
+
+const widths = [{ value: 'full', label: 'Full' }, { value: '768', label: '768', title: 'A tablet, 768 pixels' }, { value: '390', label: '390', title: 'A phone, 390 pixels' }] as const
+const options = looks.map(({ preset }) => ({ value: preset, label: titleOf(preset) }))
+</script>
+
+<template>
+  <div class="stage">
+    <div class="bar" role="toolbar" aria-label="How it is shown">
+      <Segments v-model="width" class="widths" small label="Width" :options="widths" />
+      <Select v-model="chosen" class="look" size="sm" name="stage-look" aria-label="Look" :options="options" />
+      <div class="toggles">
+        <Button class="toggle" size="sm" variant="ghost" :aria-pressed="dark" @click="own.dark = !dark">Dark</Button>
+        <Button class="toggle" size="sm" variant="ghost" :aria-pressed="compact" @click="own.compact = !compact">Compact</Button>
+        <Button class="toggle" size="sm" variant="ghost" :aria-pressed="own.rtl" @click="own.rtl = !own.rtl">Right to left</Button>
+        <Button v-if="moves" class="toggle" size="sm" variant="ghost" :aria-pressed="own.slow" @click="own.slow = !own.slow">Slowly</Button>
+      </div>
+      <div class="end">
+        <Button v-if="turned" size="sm" variant="ghost" @click="reset">Reset</Button>
+        <Button size="sm" variant="ghost" :label="moves ? 'Play it again' : 'Start again'" @click="run += 1"><template #icon><Icon name="refresh-cw" /></template></Button>
+        <Button size="sm" variant="ghost" label="Open alone in a new tab" :href="alone" target="_blank"><template #icon><Icon name="external-link" /></template></Button>
+      </div>
+    </div>
+    <div class="floor" :data-narrow="width !== 'full' || undefined">
+      <iframe ref="frame" class="frame" :src="first" :title="title" :data-ready="ready || undefined" :style="{ width: width === 'full' ? '100%' : `${width}px`, height: `${height}px` }" />
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); padding: var(--ui-space-2) var(--ui-space-2) var(--ui-space-2) var(--ui-space-3); border-block-end: var(--ui-border-width) solid var(--ui-border); }
+.look { width: 8.5rem; }
+.toggles, .end { display: flex; flex-wrap: wrap; gap: var(--ui-space-1); }
+.end { margin-inline-start: auto; }
+.toggle[aria-pressed="true"] { background: var(--ui-selected); color: var(--ui-on-selected); }
+/* The floor shows beside a narrow frame; it keeps the height, so the page does not jump when the next piece comes. */
+.floor { display: grid; justify-content: center; grid-template-columns: minmax(0, 100%); justify-items: center; overflow-x: auto; background: var(--ui-bg); }
+.floor[data-narrow] { background: var(--ui-sunk); }
+.frame { display: block; max-width: 100%; border: 0; background: var(--ui-bg); opacity: 0; }
+.frame[data-ready] { opacity: 1; }
+.floor[data-narrow] .frame { border-inline: var(--ui-border-width) solid var(--ui-border); }
+@container (max-width: 50rem) { .widths :deep(label:nth-of-type(2)) { display: none; } }
+@media (max-width: 48rem) { .widths { display: none; } .look { flex: 1 1 8rem; } }
+</style>

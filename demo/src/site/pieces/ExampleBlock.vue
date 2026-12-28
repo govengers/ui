@@ -1,0 +1,54 @@
+<script setup lang="ts">
+// One example: what it shows, the thing itself, its code. A page gets a document of its own, because it
+// answers to the width of the screen; anything else stands here and follows the look of the site.
+import { computed, defineAsyncComponent, onBeforeUnmount, onErrorCaptured, onMounted, ref, shallowRef } from 'vue'
+import CodeView from './CodeView.vue'
+import PieceStage from './PieceStage.vue'
+import { wholeOf } from './code'
+import { provideOwnRouter } from './own-router'
+import { whenNear } from './queue'
+import type { Entry, LiveExample } from './types'
+
+const props = defineProps<{ entry: Entry; example: LiveExample; index: number; anchor: string }>()
+const framed = computed(() => props.entry.tier === 'page' || props.entry.alone)
+
+provideOwnRouter(`/${props.entry.path}`)
+
+const place = ref<HTMLElement>()
+const near = ref(false)
+const failed = ref(false)
+const view = shallowRef(defineAsyncComponent(props.example.load))
+let stop = (): void => {}
+onMounted(() => { stop = whenNear(place.value!, () => { near.value = true }) })
+onBeforeUnmount(() => stop())
+onErrorCaptured(error => { console.error(error); failed.value = true; return false })
+const title = computed(() => props.example.title || props.entry.name)
+</script>
+
+<template>
+  <section class="example" :aria-labelledby="anchor">
+    <h3 :id="anchor">{{ title }}</h3>
+    <div class="frame">
+      <div ref="place" class="place" :data-framed="framed || undefined" :data-wide="entry.wide || undefined">
+        <PieceStage v-if="near && framed" :entry="entry" :example="index" :title="`${entry.name}: ${title}`" />
+        <p v-else-if="failed" class="failed" role="alert">This example does not start. The console says why.</p>
+        <component :is="view" v-else-if="near" />
+      </div>
+      <CodeView class="code" :html="example.template" :copied="wholeOf(example)" :whole="example.script || example.style ? wholeOf(example) : undefined" :peek="3" :label="`Copy the code of “${title}”`" />
+    </div>
+    <p v-if="example.demoOnly" class="note">It talks to the server of this site. In your project the data comes from your own.</p>
+  </section>
+</template>
+
+<style scoped>
+.example { min-width: 0; }
+h3 { margin-block-end: var(--ui-space-3); font-size: var(--ui-text-lg); scroll-margin-block-start: var(--ui-space-4); }
+.frame { border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); overflow: clip; }
+.place { min-height: 7rem; padding: var(--ui-space-6) var(--ui-space-5); background: var(--ui-bg); }
+/* A table lays itself out in columns from 48rem on: beside the contents there is just that much. */
+.place[data-wide] { padding: var(--ui-space-4) var(--ui-space-3); }
+.place[data-framed] { min-height: 30rem; padding: 0; container-type: inline-size; }
+.code { border-block-start: var(--ui-border-width) solid var(--ui-border); background: var(--ui-surface); }
+.note, .failed { margin-block-start: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+@media (max-width: 48rem) { .place { padding-inline: var(--ui-space-4); } }
+</style>
