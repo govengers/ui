@@ -32,7 +32,7 @@ const choices = computed<MenuEntry[]>(() => {
     const way = index === 0 ? 'asc' : 'desc'
     return { label, checked: props.sort!.direction === way, run: () => emit('sort', { key: now.key, direction: way }) } as const
   })
-  return [by, { single: true, items: ways }]
+  return [by, { heading: now.label, single: true, items: ways }]
 })
 /** What is seen, "Total", with what it means. */
 const name = computed(() => (sorted.value ? `${t('ui.sortBy')}: ${sorted.value.label}, ${inSentence(direction.value!, locale.value)}` : t('ui.sortBy')))

@@ -34,6 +34,9 @@ export function useRowFocus(body: Readonly<Ref<HTMLElement | null>>, { lines, on
     return line?.parentElement === body.value ? line : null
   }
 
+  /** The line that something stands in, also in what a row shows under it. */
+  const ownerOf = (target: Element | null): HTMLElement | null => lineAt(target) ?? lineAt(target?.closest('.ui-table__inside')?.previousElementSibling ?? null)
+
   /** What a row shows under it when it is open: its controls come and go with those of the row. */
   const insideOf = (line: HTMLElement): HTMLElement | null => (line.nextElementSibling?.matches('.ui-table__inside') ? line.nextElementSibling as HTMLElement : null)
 
@@ -100,18 +103,26 @@ export function useRowFocus(body: Readonly<Ref<HTMLElement | null>>, { lines, on
 
   /** The line that a key leads to; undefined: the key is not for rows. */
   function goal(key: string, from: HTMLElement): HTMLElement | undefined {
+    if (tiles() && key.startsWith('Arrow')) return beside(rows().filter((line) => stopOf(line)), from, key) ?? from
+    if (key === 'ArrowDown' || key === 'ArrowUp') {
+      // The next one alone: of 500 rows the others are not asked.
+      let next: Element | null = from
+      do next = key === 'ArrowDown' ? next.nextElementSibling : next.previousElementSibling
+      while (next && !(next.matches('[data-line]') && stopOf(next)))
+      return next as HTMLElement | null ?? from
+    }
+    if (!['PageDown', 'PageUp', 'Home', 'End'].includes(key)) return undefined
     const all = rows().filter((line) => stopOf(line))
-    const at = all.indexOf(from)
-    if (tiles() && key.startsWith('Arrow')) return beside(all, from, key) ?? from
-    const page = tiles() ? 10 : pageOf(from)
-    const to = { ArrowDown: at + 1, ArrowUp: at - 1, PageDown: at + page, PageUp: at - page, Home: 0, End: all.length - 1 }[key]
-    return to === undefined ? undefined : all[Math.max(0, Math.min(to, all.length - 1))]
+    const page = (key === 'PageDown' ? 1 : -1) * (tiles() ? 10 : pageOf(from))
+    const to = key === 'Home' ? 0 : key === 'End' ? all.length - 1 : all.indexOf(from) + page
+    return all[Math.max(0, Math.min(to, all.length - 1))]
   }
 
   function enter(event: FocusEvent): void {
-    const line = lineAt(event.target) ?? lineAt((event.target as Element).closest('.ui-table__inside')?.previousElementSibling ?? null)
-    active.value = line?.dataset['line'] ?? active.value
+    active.value = ownerOf(event.target as Element)?.dataset['line'] ?? active.value
   }
+  /** The row that had the focus last. */
+  const latest = (): HTMLElement | undefined => rows().find((line) => line.dataset['line'] === active.value)
 
   function focus(line: Element | undefined | null): void {
     const stop = line && stopOf(line)
@@ -120,19 +131,24 @@ export function useRowFocus(body: Readonly<Ref<HTMLElement | null>>, { lines, on
     stop.focus()
   }
 
-  // A row that leaves with the focus in it hands it to the row that takes its place.
-  watch(() => lines().join('\n'), (now) => {
-    const line = lineAt(document.activeElement)
-    if (!line || now.split('\n').includes(line.dataset['line']!)) return
+  // A row that leaves with the focus in it, or in what it shows, hands it to the row that takes its place. A row that stays
+  // takes it itself, when only that part closes or the button goes that opened it.
+  watch(lines, (now) => {
+    const held = document.activeElement
+    const line = ownerOf(held)
+    if (!line) return
+    const stays = now.includes(line.dataset['line']!)
     const index = rows().indexOf(line)
-    const back = rememberFocus()
+    const back = stays ? undefined : rememberFocus()
     void nextTick(() => {
+      if (stays && held!.isConnected) return
       const left = rows()
       const next = left[Math.min(index, left.length - 1)]
-      if (next && stopOf(next) && document.activeElement === document.body) focus(next)
-      else back()
+      const goal = stays ? latest() ?? next : next
+      if (goal && stopOf(goal) && document.activeElement === document.body) focus(goal)
+      else back?.()
     })
   })
 
-  return { rows, lineAt, goal, focus, drawnAgain, enter }
+  return { rows, lineAt, goal, focus, drawnAgain, enter, latest }
 }

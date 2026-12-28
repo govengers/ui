@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { arrivals, follows } from './moves'
+import { arrivals, follows, stays } from './moves'
 
 const keys = (count: number, from = 0): number[] => Array.from({ length: count }, (_, index) => from + index)
 
@@ -29,6 +29,13 @@ test('up to 50 rows follow, 51 on either side do not', () => {
   expect(follows(keys(51), keys(50))).toBe(false)
 })
 
+test('a list that grew is the same one, however long; another filter brings another', () => {
+  expect(stays(keys(50), keys(51))).toBe(true)
+  expect(stays(keys(250), keys(500))).toBe(true)
+  expect(stays(keys(12), keys(500))).toBe(false)
+  expect(stays([], keys(5))).toBe(false)
+})
+
 test('what arrived is a row in a list that stays, not the one that comes up at its end', () => {
   expect(arrivals(['a', 'b', 'c'], ['x', 'a', 'b', 'c'])).toEqual(['x'])
   expect(arrivals(['a', 'b', 'c'], ['a', 'b', 'c', 'x'])).toEqual(['x'])
@@ -36,5 +43,7 @@ test('what arrived is a row in a list that stays, not the one that comes up at i
   expect(arrivals(['a', 'b', 'c'], ['x', 'a', 'b'])).toEqual(['x'])
   expect(arrivals(['a', 'b', 'c'], ['a', 'c', 'd'])).toEqual([])
   expect(arrivals(['a', 'b', 'c'], ['d', 'e', 'f'])).toEqual([])
-  expect(arrivals([], ['a'])).toEqual([])
+  // The first one of an empty list is somebody's own; a first load brings more.
+  expect(arrivals([], ['a'])).toEqual(['a'])
+  expect(arrivals([], ['a', 'b'])).toEqual([])
 })

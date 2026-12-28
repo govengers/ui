@@ -75,8 +75,10 @@ export function useSelection<K extends Key>(selected: Ref<K[]>, order: () => rea
     range = undefined
   }
 
-  /** The row a person ticked last. */
+  /** The row a person ticked last, also when nothing is ticked any more: there the focus goes on. */
   const last = (): K | undefined => range?.end
+  /** From where a range would go on; undefined: there is none any more. */
+  const anchor = (): K | undefined => going()?.end
 
-  return { chosen, tickedOf, toggle, extend, step, toggleAll, last }
+  return { chosen, tickedOf, toggle, extend, step, toggleAll, last, anchor }
 }

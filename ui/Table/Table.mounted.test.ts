@@ -803,3 +803,198 @@ test('a matrix keeps its columns on a phone: no bar in place of the head, and no
   const { view } = show({ narrow: 'columns', selectable: true, columns: columns.map((column) => ({ ...column, hideOnPhone: true })), onAbsent: (keys: string[]) => gone.push(keys) })
   expect([view.root.querySelector('.ui-table-phone-bar'), gone]).toEqual([null, [[]]])
 })
+
+// ---- What a third reading found ----
+const click = (part: Element, init: MouseEventInit = {}): boolean => part.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, ...init }))
+
+test('a press on the row that is current opens it again, once per press and once per double press', async () => {
+  const opened: string[] = []
+  const { row } = show({ current: 'a', onRowClick: (each: Customer) => opened.push(each.id) })
+  const cell = (name: string): Element => row(name).querySelector('td')!
+  click(cell('Alder Media'))
+  expect(opened).toEqual(['a'])
+  click(cell('Alder Media'), { detail: 2 })
+  expect(opened, 'the second press of a double one').toEqual(['a'])
+  click(cell('Bo Li'))
+  await nextTick()
+  expect(opened, 'the first press on another row makes it the current one').toEqual(['a'])
+  click(cell('Bo Li'), { detail: 2 })
+  expect(opened).toEqual(['a', 'b'])
+})
+
+test('a press on the current row whose name is a link stays on the page', () => {
+  const { row } = show({ current: 'a', rowTo: (each: Customer) => `/customers/${each.id}` })
+  let followed = 0
+  row('Alder Media').querySelector('a')!.addEventListener('click', () => { followed += 1 })
+  click(row('Alder Media').querySelector('td')!)
+  expect(followed).toBe(0)
+})
+
+test('a range begins anew once nothing is ticked, and at the row before the head of a group', async () => {
+  const { state, row } = show({ selectable: true, selected: [], groupBy: 'city', onRowClick: () => undefined })
+  row('Alder Media').focus()
+  key(row('Alder Media'), ' ')
+  await nextTick()
+  key(row('Alder Media'), 'Escape')
+  await nextTick()
+  expect(state['selected']).toEqual([])
+  row('Café Süd').focus()
+  key(row('Café Süd'), 'ArrowDown', { shiftKey: true })
+  await nextTick()
+  expect([state['selected'], focused()]).toEqual([['c'], 'group:Bremen'])
+  key(document.activeElement!, 'ArrowDown', { shiftKey: true })
+  await nextTick()
+  expect([state['selected'], focused()]).toEqual([['c', 'b'], 'row:b'])
+})
+
+test('a field that is typed in stays when the list grows past the rows that slide', async () => {
+  const many = Array.from({ length: 50 }, (_, index) => ({ id: `n${index}`, name: `Part ${index}`, city: '', owed: 1 }))
+  const { state, all } = show({ rows: many, columns: [columns[0], { ...columns[1], edit: true }] }, { 'cell-city': (({ row: each }: { row: Customer }) => h('input', { name: each.id })) as never })
+  const field = all<HTMLInputElement>('tbody input')[3]!
+  field.focus()
+  field.value = '12'
+  state['rows'] = [...many, { id: 'new', name: 'New', city: '', owed: 1 }]
+  await nextTick()
+  expect([field.isConnected, field.value, document.activeElement === field, all('.ui-table__row').length]).toEqual([true, '12', true, 51])
+})
+
+test('a list that is another one and long stands in a plain body, and the focus stays on its row', async () => {
+  const { state, view, row } = show({ onRowClick: () => undefined })
+  row('Bo Li').focus()
+  const before = view.root.querySelector('tbody')
+  state['rows'] = [...customers, ...Array.from({ length: 60 }, (_, index) => ({ ...customers[0]!, id: `n${index}` }))]
+  await settle(1)
+  expect([view.root.querySelector('tbody') === before, focused()]).toEqual([false, 'row:b'])
+})
+
+test('an arrow sideways that does nothing here is left to what is around', () => {
+  const { row } = show({ onRowClick: () => undefined })
+  row('Bo Li').focus()
+  expect([key(row('Bo Li'), 'ArrowRight').defaultPrevented, key(row('Bo Li'), 'ArrowLeft').defaultPrevented, key(row('Bo Li'), 'ArrowDown').defaultPrevented]).toEqual([false, false, true])
+})
+
+test('what an open row shows closes with the focus in it: the row has it, or the one in its place when the row goes too', async () => {
+  const { state, all } = show({ opened: ['b'] }, { detail: () => h('button', { class: 'note' }, 'Write a note') })
+  all('.note')[0]!.focus()
+  state['opened'] = []
+  await settle(1)
+  expect(focused()).toBe('row:b')
+  state['opened'] = ['b']
+  await nextTick()
+  all('.note')[0]!.focus()
+  state['rows'] = customers.filter((each) => each.id !== 'b')
+  await settle(1)
+  expect(focused()).toBe('row:c')
+})
+
+test('a button that opens a row goes when nothing came: the row keeps the focus, and Loading is said only until then', async () => {
+  const state = reactive({ inside: [] as Part[] | undefined })
+  const { view, row } = tree({ rows: [parts[0]!, { ...parts[1]!, id: '2', name: 'Worktop' }], opened: ['2'], children: (part: Part) => (part.id === '2' ? state.inside : part.parts) })
+  const said = (): string => view.root.querySelector('[role="status"]')!.textContent!
+  expect(said()).toBe('Loading')
+  row('Worktop').querySelector<HTMLElement>('.ui-table__open')!.focus()
+  state.inside = undefined
+  await settle(1)
+  expect([focused(), said()]).toEqual(['row:2', ''])
+})
+
+test('"Select all" in the bar hands the focus on: to all that match, then to Clear, and Clear to the row somebody was on', async () => {
+  const { view, box } = show({ selectable: true, selected: [], matching: 90 }, { toolbar: () => h('input', { name: 'search' }) })
+  box('Café Süd').focus()
+  box('Café Süd').click()
+  await nextTick()
+  const button = (name: string): HTMLButtonElement => view.root.querySelector<HTMLButtonElement>(`.ui-selection-bar__${name}`)!
+  button('here').focus()
+  button('here').click()
+  await settle(1)
+  expect(document.activeElement).toBe(button('more'))
+  button('more').click()
+  await settle(1)
+  expect(document.activeElement).toBe(button('clear'))
+  button('clear').click()
+  await settle(1)
+  expect(focused()).toBe('row:c')
+})
+
+test('a group of which only some rows are here is ticked once all that match are', async () => {
+  const { state, all } = show({ selectable: true, groupBy: 'city', groups: [{ key: 'Kiel', label: 'Kiel', count: 8 }, { key: 'Bremen', label: '' }], selected: ['a', 'b', 'c', 'd'], matching: 10 })
+  const boxes = () => all<HTMLInputElement>('.ui-table__group input').map((each) => [each.checked, each.indeterminate])
+  expect(boxes()).toEqual([[false, true], [true, false]])
+  state['allMatching'] = true
+  await nextTick()
+  expect(boxes()).toEqual([[true, false], [true, false]])
+  expect(all('.ui-table__group .ui-checkbox')[1]!.textContent, 'one without a name').toBe('Select None')
+})
+
+test('a matrix knows nothing of the places in two lines: its first column names the rows and is their link', () => {
+  const { view, row } = show({ narrow: 'columns', selectable: true, rowTo: (each: Customer) => `/customers/${each.id}`, columns: [{ ...columns[0], hideOnPhone: true }, { ...columns[1], phone: 'title' }, columns[2]] })
+  expect([row('Bo Li').querySelector('th')!.textContent, row('Bo Li').querySelector('a')!.textContent, row('Bo Li').querySelector('.ui-checkbox')!.textContent]).toEqual(['Bo Li', 'Bo Li', 'Select Bo Li'])
+  expect(view.root.querySelectorAll('.ui-table__row [data-phone="none"]').length).toBe(0)
+})
+
+test('Enter in the only field sends off no form either, and is done with it', () => {
+  const { all } = show({ rows: customers.slice(0, 1), columns: [columns[0], { ...columns[1], edit: true }] }, { 'cell-city': () => h('input', { name: 'city' }) })
+  const field = all<HTMLInputElement>('tbody input')[0]!
+  let left = 0
+  field.addEventListener('blur', () => { left += 1 })
+  field.focus()
+  expect([key(field, 'Enter').defaultPrevented, left, document.activeElement === field]).toEqual([true, 1, true])
+})
+
+test('an arrow with Alt on the edge of a column is the browser\'s', () => {
+  const { state, all } = show({ resizable: true })
+  const edge = all('.ui-table-head__edge')[0]!
+  edge.focus()
+  expect([key(edge, 'ArrowLeft', { altKey: true }).defaultPrevented, state['widths']]).toEqual([false, undefined])
+})
+
+test('Escape in a dialog that holds the table unticks first; in a dialog of the table it is that one\'s', async () => {
+  const { state, view, box } = show({ selectable: true, selected: ['a'] }, { bulk: () => h('dialog', { open: true }, h('button', { class: 'inside' }, 'Export')) })
+  const around = document.createElement('dialog')
+  around.open = true
+  view.root.before(around)
+  around.append(view.root)
+  key(view.root.querySelector('.inside')!, 'Escape')
+  expect(state['selected']).toEqual(['a'])
+  box('Bo Li').focus()
+  expect([key(box('Bo Li'), 'Escape').defaultPrevented, state['selected']]).toEqual([true, []])
+  around.replaceWith(view.root)
+})
+
+test('another way round of the same order draws no cell again', async () => {
+  const drawn: string[] = []
+  const slot = Object.assign(({ row: each }: { row: Customer }) => { drawn.push(each.id); return [h('span', each.city)] }, { _n: true })
+  const { state } = show({ sort: { key: 'name', direction: 'asc' } }, { 'cell-city': slot as never })
+  drawn.length = 0
+  Object.assign(state, { sort: { key: 'name', direction: 'desc' }, rows: [...customers].reverse() })
+  await nextTick()
+  expect(drawn).toEqual([])
+})
+
+test('a head shows a way only when the rows are in that order', () => {
+  const { all } = show({ sort: { key: 'owed', direction: 'desc' } })
+  const drawings = all('.ui-table-head__arrow').map((each) => each.innerHTML)
+  const other = show({ sort: { key: 'name', direction: 'desc' } }).all('.ui-table-head__arrow').map((each) => each.innerHTML)
+  expect([drawings[0] === other[1], drawings[1] === other[0], drawings[0] === drawings[1]]).toEqual([true, true, false])
+})
+
+test('while the reason of a failed read still stands there, nobody hears that it loads', async () => {
+  const { state, view } = show({ rows: [], loading: true })
+  const said = (): string => view.root.querySelector('[role="status"]')!.textContent!
+  expect(said()).toBe('Loading')
+  state['error'] = 'The warehouse does not answer.'
+  await nextTick()
+  expect(said()).toBe('')
+})
+
+test('the rows inside a ticked one stand on its ground', () => {
+  const { all } = tree({ selectable: true, selected: ['1'] })
+  expect(all('.ui-table__row').map((each) => each.getAttribute('data-state'))).toEqual(['selected', 'selected', 'selected', null, null])
+})
+
+test('what somebody searches for stays in sight while they tick', async () => {
+  const { view, box } = show({ selectable: true, selected: [] }, { toolbar: () => h('input', { name: 'search', value: 'towel' }) })
+  box('Bo Li').click()
+  await nextTick()
+  expect(view.root.querySelector('.ui-table')!.getAttribute('data-selecting')).toBe('foot')
+})

@@ -28,13 +28,15 @@ const emit = defineEmits<{ sort: [sort: TableSort]; all: []; drag: [event: Point
 const { t } = useI18n()
 
 const ariaSort = (column: TableColumn, sort: TableSort | null) => (sort?.key !== column.key ? undefined : sort.direction === 'asc' ? 'ascending' : 'descending')
-/** The order it has, or the one the next press gives. */
-const arrow = (column: TableColumn, sort: TableSort | null) => ((sort?.key === column.key ? sort : nextSort(column, sort)).direction === 'asc' ? 'arrow-up' : 'arrow-down')
+/** One way only where the rows are in that order. */
+const arrow = (column: TableColumn, sort: TableSort | null) => (sort?.key !== column.key ? 'arrow-up-down' : sort.direction === 'asc' ? 'arrow-up' : 'arrow-down')
 
 /** All edges are one stop of the Tab key, or a table of many columns has as many before its first row. Left and right move
     an edge, so up and down go to the next one. */
 const stop = ref(0)
 function onEdge(event: KeyboardEvent, key: string): void {
+  // With one of these an arrow is the browser's: a page back.
+  if (event.altKey || event.ctrlKey || event.metaKey) return
   const to = { ArrowUp: -1, ArrowDown: 1 }[event.key]
   if (!to) return emit('press', event, key)
   event.preventDefault()

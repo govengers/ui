@@ -73,6 +73,7 @@
   .ui-table__cell[data-phone="detail"][data-edit] { order: 6; flex: 2 1 11rem; max-width: none; margin-block-start: var(--ui-space-1); padding: 0; overflow: visible; }
   .ui-table__cell[data-phone="detail"][data-edit]::before { display: block; margin-block-end: var(--ui-space-1); font-size: var(--ui-text-xs); }
   .ui-table__cell[data-phone="detail"][data-edit][data-align="end"] { flex: 1 1 6rem; }
+  .ui-table__cell[data-phone="detail"][data-edit][data-align="end"]::before { text-align: end; }
   .ui-table__row:not(:has(> [data-edit] ~ [data-edit])) > .ui-table__cell[data-phone="detail"][data-edit][data-align="end"] { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; flex-basis: 100%; }
   .ui-table__row:not(:has(> [data-edit] ~ [data-edit])) > .ui-table__cell[data-phone="detail"][data-edit][data-align="end"]::before { flex: 1 0 auto; margin: 0; font-size: inherit; }
   .ui-table__row:not(:has(> [data-edit] ~ [data-edit])) > .ui-table__cell[data-phone="detail"][data-edit][data-align="end"] > :deep(*) { flex: 0 1 8rem; }
@@ -97,8 +98,11 @@
   /* What can be done stands there now. */
   .ui-table[data-selecting] .ui-table__foot { position: static; }
   .ui-table__group > .ui-table__select { flex: none; margin-inline-end: calc(-1 * var(--ui-space-3)); }
-  .ui-table__group > .ui-table__cell[data-phone="detail"] { display: none; }
   .ui-table__group > .ui-table__cell[data-phone="figure"] { font-size: inherit; font-weight: inherit; }
+  /* Its other sums stand in a second line with the names of their columns, as they do at the foot, under its own name. */
+  .ui-table__group:has(> .ui-table__cell[data-phone="detail"]:not(:empty))::after { content: ""; order: 3; flex-basis: 100%; }
+  .ui-table__group:has(> .ui-table__cell[data-phone="detail"]:not(:empty))::before { content: ""; order: 4; width: max(0px, var(--_select) + var(--_name) - var(--ui-space-3)); }
+  .ui-table__group > .ui-table__cell[data-phone="detail"] { order: 5; margin-block-end: var(--ui-space-2); }
   .ui-table__group > .ui-table__actions { width: auto; }
   .ui-table__foot > tr { min-height: 3rem; border-block-start: var(--ui-table-total); border-block-end: var(--ui-table-total-end); }
   .ui-table__foot > tr > :is(.ui-table__select, .ui-table__opener, .ui-table__actions) { display: none; }

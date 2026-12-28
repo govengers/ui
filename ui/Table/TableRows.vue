@@ -10,7 +10,7 @@ import Icon from '../Icon/Icon.vue'
 import Skeleton from '../Skeleton/Skeleton.vue'
 import { idOf, type GroupLine, type Line, type RowLine } from './lines'
 import { isOwn } from '../changed'
-import { arrivals, follows, limit } from './moves'
+import { arrivals, follows, limit, stays } from './moves'
 import { isDay, phoneRoles, textOf, valueOf, type PhoneRole, type TableColumn, type TableGroup, type TableKey } from './table'
 import TableCells from './TableCells.vue'
 import { useRowActs } from './useRowActs'
@@ -25,6 +25,8 @@ const props = defineProps<{
   keyOf: (row: Row) => TableKey
   selection: ReturnType<typeof useSelection>
   selectable: boolean
+  /** All that match are chosen, the ones that are not here as well. */
+  allMatching: boolean
   /** A column of buttons that open a row. */
   opens: boolean
   /** A last column for the menu of a row. */
@@ -116,11 +118,12 @@ function tabOf(line: RowLine<Row>): number | undefined {
   if (line.opens || (props.selectable && line.level === 0) || !props.opens) return undefined
   return props.oneStop ? 0 : -1
 }
-/** Of a group with more rows than are here not all can be ticked, so its box never says so. */
+/** Of a group with more rows than are here not all are ticked with those, so its box says so only when all that match are chosen. */
 function groupTicked(line: GroupLine<Row>): Ticked {
   const ticked = props.selection.tickedOf(line.rows.map(props.keyOf))
-  return ticked === 'all' && line.count > line.rows.length ? 'some' : ticked
+  return ticked === 'all' && line.count > line.rows.length && !props.allMatching ? 'some' : ticked
 }
+const groupName = (line: GroupLine<Row>): string => line.group.label || t('ui.tableNoGroup')
 /** A press on it does something. */
 const answers = (line: RowLine<Row>): boolean => props.onRowClick !== undefined || current.value !== undefined || line.opens || linkOf(line.row) !== undefined
 
@@ -128,9 +131,9 @@ const lastTicked = (): HTMLElement | undefined => {
   const key = props.selection.last()
   return key === undefined ? undefined : focus.rows().find((line) => line.dataset['line'] === idOf('row', key))
 }
-/** For the moment when the bar over the rows leaves with the focus: the row that was ticked last, or what has its place then. False: there is none. */
+/** For the moment when the bar over the rows leaves with the focus: the row that was ticked last or, after "Select all", the one somebody was on, or what has its place then. False: there is none. */
 function placeOfLast(): () => boolean {
-  const last = lastTicked()
+  const last = lastTicked() ?? focus.latest()
   const at = last ? focus.rows().indexOf(last) : -1
   return () => {
     const rows = focus.rows().filter((line) => line.querySelector(tickBox))
@@ -145,10 +148,11 @@ function showLast(): void {
 }
 defineExpose({ placeOfLast, showLast })
 
-/** Of so many rows none slides. Then they stand in a plain <tbody>: to find out what may slide, Vue measures every row at every tick, a tenth of a second with 500 of them. A list that was once so long stays plain. */
+/** Of so many rows none slides. Then they stand in a plain <tbody>: to find out what may slide, Vue measures every row at every tick, a tenth of a second with 500 of them. Another body makes all rows anew, and with them what somebody is typing in one, so a list that only grew keeps the one it has. */
 const many = ref(props.lines.length > limit)
-watch(() => props.lines.length > limit, (now) => {
-  if (!now || many.value) return
+watch(() => props.lines.map((line) => line.id), (now, was) => {
+  if (was.length === 0) many.value = now.length > limit
+  if (many.value || now.length <= limit || stays(was, now)) return
   many.value = true
   // All rows are made anew, so the focus goes to the one it was on.
   const id = focus.lineAt(document.activeElement)?.dataset['line']
@@ -201,23 +205,23 @@ onScopeDispose(() => clearTimeout(timer))
       <tr v-if="line.kind === 'group'" class="ui-table__group" role="row" :data-line="line.id" :data-group="line.group.key" :data-open="line.open || undefined">
         <td v-if="selectable" class="ui-table__select" role="cell" @click.self="selection.toggleAll(line.rows.map(keyOf))">
           <Checkbox v-if="line.rows.length > 0" class="ui-table__check" :model-value="groupTicked(line) === 'all'" :indeterminate="groupTicked(line) === 'some'"
-            :label="t('ui.selectRow', { row: line.group.label })" hide-label @update:model-value="selection.toggleAll(line.rows.map(keyOf))" />
+            :label="t('ui.selectRow', { row: groupName(line) })" hide-label @update:model-value="selection.toggleAll(line.rows.map(keyOf))" />
         </td>
         <th :colspan="before + (opens ? 1 : 0)" class="ui-table__name" role="rowheader" scope="colgroup">
           <button type="button" class="ui-table__fold" data-stop :aria-expanded="line.open" @click="unfold(line)">
-            <span class="ui-table__label"><slot name="group" :group="line.group" :rows="line.rows">{{ line.group.label || t('ui.tableNoGroup') }}</slot></span>
+            <span class="ui-table__label"><slot name="group" :group="line.group" :rows="line.rows">{{ groupName(line) }}</slot></span>
             <span class="ui-table__count">{{ ` ${new Intl.NumberFormat(locale).format(line.count)}` }}</span>
             <Icon name="chevron-right" size="sm" class="ui-table__chevron" />
           </button>
         </th>
-        <td v-for="column in columns.slice(before)" :key="column.key" class="ui-table__cell" role="cell" :data-align="column.align" :data-day="isDay(column)" :data-phone="roles[column.key]" :data-label="column.label">
+        <td v-for="column in columns.slice(before)" :key="column.key" class="ui-table__cell" role="cell" :data-align="column.align" :data-day="isDay(column)" :data-phone="roles[column.key]" :data-label="column.label" :data-unit="hasSum(column) ? column.unit : undefined">
           <slot v-if="hasSum(column)" :name="`total-${column.key}`" :rows="line.rows" :group="line.group" />
         </td>
         <td v-if="acts" class="ui-table__actions" role="cell"><slot name="group-actions" :group="line.group" :rows="line.rows" /></td>
       </tr>
 
       <tr v-else-if="line.kind === 'row'" v-bind="rowAttrs?.(line.row)" :class="['ui-table__row', { 'ui-changed': arrived.has(line.id) }]" role="row" :data-line="line.id" :data-key="line.key" :data-even="line.nth % 2 === 1 || undefined" :data-level="line.level || undefined" :data-open="line.open || undefined"
-        :style="{ '--_level': line.level || undefined }" :data-state="selection.chosen.value.has(line.key) ? 'selected' : undefined" :aria-current="current === line.key || undefined" :tabindex="tabOf(line)" :data-pressable="answers(line) || undefined">
+        :style="{ '--_level': line.level || undefined }" :data-state="selection.chosen.value.has(line.top) ? 'selected' : undefined" :aria-current="current === line.key || undefined" :tabindex="tabOf(line)" :data-pressable="answers(line) || undefined">
         <component :is="cellsOf(line)" />
       </tr>
 

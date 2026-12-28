@@ -12,6 +12,8 @@ export interface RowLine<Row> {
   level: number
   /** The row it is inside of. */
   within: Row | undefined
+  /** The key of the row of the list it goes with, its own at level 0: what is ticked is ticked with all that is inside. */
+  top: TableKey
   /** Its place among the rows of its group, for a striped ground. */
   nth: number
   /** Something is inside it. */
@@ -58,18 +60,19 @@ export function linesOf<Row>(source: LineSource<Row>): Line<Row>[] {
   const lines: Line<Row>[] = []
   let nth = 0
 
-  function add(list: readonly Row[], level: number, within?: Row): void {
+  function add(list: readonly Row[], level: number, within?: Row, over?: TableKey): void {
     for (const row of list) {
       const key = keyOf(row)
+      const top = over ?? key
       const inside = childrenOf?.(row)
       const detail = hasDetail?.(row) ?? false
       const opens = inside !== undefined || detail
       const open = opens && opened.has(key)
-      lines.push({ kind: 'row', id: idOf('row', key), key, row, level, within, nth: nth++, opens, open })
+      lines.push({ kind: 'row', id: idOf('row', key), key, row, level, within, top, nth: nth++, opens, open })
       if (!open) continue
       if (detail) lines.push({ kind: 'detail', id: idOf('detail', key), key, row })
       if (inside?.length === 0) lines.push({ kind: 'pending', id: idOf('pending', key), level: level + 1 })
-      else if (inside) add(inside, level + 1, row)
+      else if (inside) add(inside, level + 1, row, top)
     }
   }
 

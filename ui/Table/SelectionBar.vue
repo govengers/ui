@@ -1,9 +1,11 @@
 <script setup lang="ts">
 // What can be done with the ticked rows. It lies over the toolbar of a Table, or at its lower edge where
 // there is none: the rows stay where they are under the pointer, and the names of the columns in sight.
+import { useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Checkbox from '../Checkbox/Checkbox.vue'
+import { useKeptFocus } from '../focus'
 import Icon from '../Icon/Icon.vue'
 import type { Ticked } from '../selection'
 
@@ -25,10 +27,13 @@ const emit = defineEmits<{ all: []; matching: []; clear: []; look: [] }>()
 defineSlots<{ default?: () => unknown; words?: () => unknown }>()
 const { t, locale } = useI18n()
 const number = (n: number): string => new Intl.NumberFormat(locale.value).format(n)
+const root = useTemplateRef<HTMLElement>('root')
+// "Select all 8" goes when they are: the focus goes to what stands there then, "Select all 1,240" or Clear.
+useKeptFocus(root, () => root.value?.querySelector<HTMLElement>('.ui-selection-bar__more, .ui-selection-bar__clear'))
 </script>
 
 <template>
-  <div class="ui-selection-bar" role="group" :aria-label="t('ui.selection')" :data-alone="alone || undefined">
+  <div ref="root" class="ui-selection-bar" role="group" :aria-label="t('ui.selection')" :data-alone="alone || undefined">
     <div class="ui-selection-bar__lead">
       <Checkbox class="ui-selection-bar__check" :model-value="ticked === 'all'" :indeterminate="ticked === 'some'" :disabled="here === 0" :label="t('ui.selectAll')" hide-label @update:model-value="emit('all')" />
       <span class="ui-selection-bar__words"><slot name="words">{{ words }}</slot></span>

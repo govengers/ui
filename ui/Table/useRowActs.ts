@@ -56,6 +56,8 @@ export function useRowActs<Row>({ lines, focus, selection, all, current, open }:
     if (((event.shiftKey && selection()) || (event.detail > 1 && (current.value !== undefined || unfolds(element, line)))) && !(event.target as Element).closest('input:not([type="checkbox"]), textarea, [contenteditable]')) event.preventDefault()
   }
 
+  /** The first press of a double one did it already. */
+  let done = false
   function press(event: MouseEvent): void {
     const element = focus.lineAt(event.target)
     const line = lineOf(element)
@@ -68,10 +70,13 @@ export function useRowActs<Row>({ lines, focus, selection, all, current, open }:
     // Marking a text to copy it is no press.
     if (event.detail < 2 && window.getSelection()?.isCollapsed === false) return
     if (current.value === undefined) return follow(element, line, event)
+    // What the current row opened may lie over the list, as on a phone: one press opens it again. A link would leave the page.
+    const again = event.detail < 2 && current.value === line.key && !element.querySelector('a[data-stop]')
     current.value = line.key
     // From here the arrow keys go on; the browser alone would give the focus to what holds the table.
     focus.focus(element)
-    if (event.detail === 2) follow(element, line, event)
+    if (again || (event.detail === 2 && !done)) follow(element, line, event)
+    done = again
   }
 
   /** By key to another line: from box to box, from row to row, and what is current goes along. */
@@ -83,36 +88,46 @@ export function useRowActs<Row>({ lines, focus, selection, all, current, open }:
     if (current.value !== undefined && line?.kind === 'row') current.value = line.key
   }
 
-  /** The arrow into the text opens, then goes in; the other one closes, or goes out to what holds the row. */
-  function sideways(event: KeyboardEvent, element: HTMLElement, line: Line<Row>): void {
+  /** The arrow into the text opens, then goes in; the other one closes, or goes out to what holds the row. False: there is
+      nothing to do, and the key is for what is around: a pane beside the list, a box that scrolls. */
+  function sideways(event: KeyboardEvent, element: HTMLElement, line: Line<Row>): boolean {
     const inwards = (event.key === 'ArrowRight') !== (getComputedStyle(element).direction === 'rtl')
-    if ((line.kind === 'group' || (line.kind === 'row' && line.opens)) && line.open !== inwards) return unfold(line)
+    if ((line.kind === 'group' || (line.kind === 'row' && line.opens)) && line.open !== inwards) {
+      unfold(line)
+      return true
+    }
     // What a row shows and what is still on its way are between the lines that a key can reach.
     const all = lines().filter((other): other is GroupLine<Row> | RowLine<Row> => other.kind === 'group' || other.kind === 'row')
     const level = (other: GroupLine<Row> | RowLine<Row>): number => (other.kind === 'group' ? -1 : other.level)
     const at = all.indexOf(line as RowLine<Row>)
     const near = inwards ? all[at + 1] : all.slice(0, at).reverse().find((other) => level(other) < level(all[at]!))
-    if (!near || (inwards && level(near) <= level(all[at]!))) return
+    if (!near || (inwards && level(near) <= level(all[at]!))) return false
     const goal = focus.rows().find((other) => other.dataset['line'] === near.id)
     if (goal) arrive(event, goal)
+    return goal !== undefined
   }
 
   function goTo(event: KeyboardEvent, line: Line<Row>, goal: HTMLElement): void {
     const next = lineOf(goal)
-    // Over the head of a group and over the rows inside a row the range goes on.
-    const from = ticks(line) ? line.key : selection()?.last()
-    if (event.shiftKey && ticks(next) && from !== undefined) selection()!.step(from, next.key)
+    if (event.shiftKey && selection()) {
+      // Over the head of a group and over the rows inside a row the range goes on, from the row it came to there.
+      const from = ticks(line) ? line.key : selection()!.anchor()
+      const to = ticks(next) ? next.key : ticks(line) ? line.key : undefined
+      if (from !== undefined && to !== undefined) selection()!.step(from, to)
+    }
     arrive(event, goal)
   }
 
-  /** Enter in a field that is typed in is done with it and goes to the same field of the next row, with Shift to the one before: a count, a price list. After the last one it does nothing, so it sends off no form by accident. */
+  /** Enter in a field that is typed in is done with it and goes to the same field of the next row, with Shift to the one before: a count, a price list. It sends off no form by accident, also not from the only field there is. */
   function onward(event: KeyboardEvent, element: HTMLElement): void {
-    const place = [...element.children].indexOf((event.target as Element).closest('[data-edit]')!)
-    const inputs = focus.rows().map((row) => row.children[place]?.querySelector<HTMLInputElement>(`:scope${field}`)).filter((input) => input && !input.disabled)
-    if (inputs.length < 2) return
     event.preventDefault()
-    const next = inputs[inputs.indexOf(event.target as HTMLInputElement) + (event.shiftKey ? -1 : 1)]
-    next?.focus()
+    const input = event.target as HTMLInputElement
+    const place = [...element.children].indexOf(input.closest('[data-edit]')!)
+    const inputs = focus.rows().map((row) => row.children[place]?.querySelector<HTMLInputElement>(`:scope${field}`)).filter((each) => each && !each.disabled)
+    const next = inputs[inputs.indexOf(input) + (event.shiftKey ? -1 : 1)]
+    // The browser says `change` only when a field is left, or with the Enter that is taken from it here.
+    if (!next) input.blur()
+    ;(next ?? input).focus()
     next?.select()
   }
 
@@ -128,7 +143,7 @@ export function useRowActs<Row>({ lines, focus, selection, all, current, open }:
     const goal = mod ? undefined : focus.goal(event.key, element)
     if (goal) goTo(event, line, goal)
     else if (mod && event.key.toLowerCase() === 'a' && selection()) all()
-    else if (!mod && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) sideways(event, element, line)
+    else if (!mod && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) { if (!sideways(event, element, line)) return }
     else if (ticking) return
     else if (event.key === ' ' && ticks(line)) selection()![event.shiftKey ? 'extend' : 'toggle'](line.key)
     // Consumed, so the same key press does not go on to what opens; a held Enter opens once.

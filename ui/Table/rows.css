@@ -45,6 +45,11 @@
   .ui-table__cell[data-wrap] .ui-table__text[data-long] { display: block; white-space: normal; word-break: normal; overflow-wrap: break-word; text-wrap: pretty; }
 }
 [data-held] .ui-table__cell .ui-table__text { min-width: 0; }
+/* Somebody made its column narrower than the shortest of them. */
+[data-held] .ui-table__cell[data-wrap] .ui-table__text { white-space: normal; overflow-wrap: anywhere; }
+/* On a phone the names of a matrix leave its figures more room and stand whole, on two lines or three: nothing there shows the rest of a cut one. */
+.ui-table[data-columns="narrow"] .ui-table__row > [data-first] .ui-table__text { display: block; max-width: 7rem; white-space: normal; word-break: normal; overflow-wrap: break-word; }
+.ui-table[data-columns="narrow"] .ui-table__row > [data-first] .ui-table__text[data-long] { min-width: 6.5rem; }
 .ui-table__link { display: block; border-radius: var(--ui-radius-sm); color: inherit; text-decoration: none; }
 
 /* A field stands with its text on the edge of the column. */
@@ -52,9 +57,9 @@
 .ui-table__cell[data-edit][data-align="end"] { padding-inline: var(--ui-space-2) 0; }
 .ui-table__cell[data-edit][data-align="end"] :deep(input) { text-align: end; }
 
-/* What gets the focus comes to rest clear of what sticks above and below it. */
-.ui-table__row, .ui-table__link, .ui-table__open, .ui-table__check :deep(input) { scroll-margin-block: calc(var(--_top) + var(--_under) + var(--_stack, 1) * var(--_head)) calc(var(--_bottom) + var(--_head) + var(--_bar)); }
-[data-grouped] .ui-table__row { --_stack: 2; }
+/* What gets the focus comes to rest clear of what sticks above and below it: rows, and all that can be pressed or typed in in them. */
+.ui-table__row, .ui-table__rows :deep(:is(a, button, input, select, textarea, [tabindex]):not([popover] *, dialog *)) { scroll-margin-block: calc(var(--_top) + var(--_under) + var(--_stack, 1) * var(--_head)) calc(var(--_bottom) + var(--_head) + var(--_bar)); }
+[data-grouped] :is(.ui-table__row, .ui-table__inside) { --_stack: 2; }
 
 /* ---- Rows: one ground for the whole row, which its sticking cells take over ---- */
 .ui-table__waiting { background: var(--ui-table-ground); }
@@ -64,7 +69,7 @@
 .ui-table__row[data-state="selected"], .ui-table__row[aria-current] { background: var(--ui-selected); color: var(--ui-on-selected); }
 @media (hover: hover) {
   .ui-table__rows > .ui-table__row:hover { background: var(--ui-surface-2); }
-  .ui-table__rows > .ui-table__row:is([data-state="selected"], [aria-current]):hover { background: color-mix(in srgb, var(--ui-selected) 97%, var(--ui-ink)); }
+  .ui-table__rows > .ui-table__row:is([data-state="selected"], [aria-current]):hover { background: color-mix(in srgb, var(--ui-selected) 98%, var(--ui-ink)); }
   .ui-table__row:hover .ui-table__link { text-decoration: underline; text-decoration-color: var(--ui-border-strong); }
 }
 /* The row in the pane beside the list, where others can be ticked. */
@@ -99,6 +104,7 @@
 .ui-table__fold:focus-visible { outline-offset: -2px; }
 .ui-table__fold > .ui-table__chevron { order: -1; }
 .ui-table__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-table[data-columns="narrow"] .ui-table__label { white-space: normal; overflow-wrap: break-word; }
 .ui-table__count { color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
 
 /* ---- The sums ---- */
