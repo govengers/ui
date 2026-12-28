@@ -10,6 +10,7 @@ import type { ListQuery, ListResponse, LiveTarget } from '@/api/runtime'
 import { useLiveList, useLiveStatus } from '@/api/vue'
 import Button from '../../Button/Button.vue'
 import EmptyState from '../../EmptyState/EmptyState.vue'
+import { useFailure } from '../../failure'
 import FilterBar from '../../FilterBar/FilterBar.vue'
 import { formatNumber } from '../../format'
 import Menu, { type MenuItem } from '../../Menu/Menu.vue'
@@ -265,9 +266,12 @@ const reading = computed(() => loading.value || (rows.value.length > 0 && !error
 /** The pager stands on another page than the rows, also while the connection is away and nothing can be read. */
 const turning = computed(() => reading.value || (!cursor && !error.value && rows.value.length > 0 && list.stale.value && answered.value !== page.value))
 const stale = computed(() => !props.hideStale && status.value !== 'open' && items.value.length > 0)
+const { failure } = useFailure(list)
+/** Rows from before say why they are old until new ones came, also while it is tried again. */
+const wrong = computed(() => error.value ?? (rows.value.length > 0 ? (failure.value as Error | undefined) : undefined))
 /** Not there, or not for this person: asking again changes nothing. */
-const refused = computed(() => (error.value ? errorKey(error.value) : undefined))
-const failure = computed(() => (refused.value ? (rows.value.length > 0 ? t(refused.value) : undefined) : error.value && errorText(error.value, t)))
+const refused = computed(() => (wrong.value ? errorKey(wrong.value) : undefined))
+const sentence = computed(() => (refused.value ? (rows.value.length > 0 ? t(refused.value) : undefined) : wrong.value && errorText(wrong.value, t)))
 
 watch(shownTotal, (value) => emit('total', value), { immediate: true })
 // A page whose rows all left (deletes, live changes) steps back to the last page instead of standing
@@ -381,7 +385,7 @@ const nameOf = (row: Item) => String((row as Record<string, unknown>)[props.colu
     <span ref="head" class="ui-search-table__head" />
     <p v-if="searchable" class="ui-visually-hidden" role="status">{{ found }}</p>
     <Table v-model:sort="sort" v-model:selected="selected" v-model:all-matching="allMatching" v-model:current="marked" :columns="columns" :rows="rows" :row-key="rowKey" :selectable="selectable" one-stop
-      :phone-bar="!(searchable || $slots.toolbar || $slots.tools)" :loading="reading" :loading-rows="size" :error="failure" :on-retry="refused ? undefined : retry" :stale="stale ? t('ui.stale') : undefined" :caption="caption" :on-row-click="pressed" :row-to="rowTo"
+      :phone-bar="!(searchable || $slots.toolbar || $slots.tools)" :loading="reading" :loading-rows="size" :error="sentence" :on-retry="refused ? undefined : retry" :stale="stale ? t('ui.stale') : undefined" :caption="caption" :on-row-click="pressed" :row-to="rowTo"
       :matching="selectMatching && !old && shownTotal !== null ? counted.sum : undefined" :capped="counted.capped" :group-by="groupBy" :groups="groups" :group-totals-only="groupTotalsOnly" :children="children" :has-detail="hasDetail" :row-attrs="rowAttrs" :density="density" :frameless="frameless">
       <template v-if="searchable || $slots.toolbar || $slots.tools" #toolbar>
         <FilterBar ref="bar" v-model:search="typed" v-model:order="sort" :searchable="searchable" :search-label="searchLabel" :order-by="orders" :total="error || counted.capped ? null : shownTotal" :noun="noun?.(shownTotal ?? 0)" :old="reading" @clear="emit('clear')">

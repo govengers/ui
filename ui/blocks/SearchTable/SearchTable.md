@@ -4,7 +4,7 @@ tier: block
 group: Lists
 line: Live list with search, order, ticked rows and pages
 intent: [data table, live table, list toolbar, search table, live list, list page, searchable list, filtered list, paginated list, cursor pagination list, list with bulk actions, list with row menu]
-uses: [address, Button, EmptyState, FilterBar, format, Menu, Pagination, submit, Table, Tooltip, way]
+uses: [address, Button, EmptyState, failure, FilterBar, format, Menu, Pagination, submit, Table, Tooltip, way]
 livewire: true
 status: ready
 laws: [cognitive-load, doherty-threshold, flow, parkinsons-law, postels-law, selective-attention]
@@ -153,7 +153,7 @@ URL (`syncQuery`) let the agent link to a list state. A `role="status"` says wha
   loaded yet, after `--ui-loading-delay` (a faster read shows none). A changed search, filter, sort or
   page keeps the rows before it, with a line running under the head until the new ones are there.
 - A failed read says why, with Retry: in the place of the rows, or on a line under the rows and the
-  total of the query before, which stay (livewire D76, its first page never arrives). What is not there or
+  total of the query before, which stay (livewire D76, its first page never arrives). There it stands until new rows came, also while Retry is on its way. What is not there or
   not for this person (`not_found`, `forbidden`) has no Retry, because asking again changes nothing.
 - Ticks outlive a search, a filter and a page, and the bar says how many of them are not shown. To look for more, the keyboard
   goes back into the toolbar (the page's `/`): it has its place again then, and the bar lies over the head of the table. A ticked row that

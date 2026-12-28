@@ -500,6 +500,21 @@ test('an empty list names what was searched for and which filters are set, and o
   expect(document.activeElement).toBe(table!.root.querySelector('[data-action="filter"]'))
 })
 
+test('while it is tried again the old rows go on saying that they are old', async () => {
+  table = mount(SearchTable as Component, () => ({ target: live.customers, columns: sortable, rowKey: 'id', pageSize: 5 }))
+  await settle()
+  table.engine.show('error')
+  table.root.querySelector<HTMLElement>('[aria-label="Next"]')!.click()
+  await settle()
+  const notice = () => table!.root.querySelector('.ui-table__stale[role="alert"]')
+  const words = notice()!.querySelector('p')!.textContent
+  table.engine.show('slow')
+  notice()!.querySelector('button')!.click()
+  await settle(1)
+  expect([notice()?.querySelector('p')?.textContent, notice()?.querySelector('button')?.getAttribute('aria-busy')]).toEqual([words, 'true'])
+  table.engine.show('normal')
+})
+
 test('with a cursor the rows stay, too, until the next page is there, and Retry goes on to it', async () => {
   table = mount(SearchTable as Component, () => ({ target: live.orders, columns: [{ key: 'number', label: 'Order' }], rowKey: 'id', mode: 'cursor', pageSize: 4 }))
   await settle()
