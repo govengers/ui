@@ -67,6 +67,7 @@ Do not load:
 | `align` | `start \| center \| end` | `start` | what of the panel lines up with the trigger |
 | `matchWidth` | `boolean` | `false` | the panel is at least as wide as the trigger |
 | `role` | `dialog \| menu \| listbox` | `dialog` | the panel's role, and the trigger's `aria-haspopup`. The other two only for a piece that brings their arrow keys |
+| `at` | `{ x, y }` | none | a point in the trigger, in px from its top left corner, to open at instead of at its edge: the pointer of a context menu. It moves with the trigger |
 | `autofocus` | `boolean` | `true` | the focus goes into the panel when it opens; `false` for a panel under a field somebody goes on typing in |
 
 ## Slots

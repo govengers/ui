@@ -5,7 +5,9 @@
 // custom dropdown (filters, pickers) build on it.
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { controlsIn, firstStop, rememberFocus } from '../focus'
-import { boxed, follow } from '../place'
+import { boxed, follow, type Box } from '../place'
+
+interface Point { x: number; y: number }
 
 const props = withDefaults(defineProps<{
   /** Its heading, which also names the panel. */
@@ -21,6 +23,8 @@ const props = withDefaults(defineProps<{
   role?: 'dialog' | 'menu' | 'listbox' | undefined
   /** `false` leaves the focus on the trigger: a panel with nothing but text, a list under a field. */
   autofocus?: boolean | undefined
+  /** A point in the trigger, in px from its top left corner, to open at instead of at its edge: the pointer of a context menu. */
+  at?: Point | undefined
 }>(), { placement: 'auto', align: 'start', role: 'dialog', autofocus: true })
 
 /** Open state; it works without it, too. */
@@ -39,16 +43,18 @@ function isOpen(): boolean {
 // A press on the trigger while the panel is open closes it by light dismiss before the click
 // arrives; without this the click would open it again. A key press starts a fresh gesture.
 let openOnPress = false
-let byKey = false
 let escaped = false
 function onPress(event: PointerEvent): void {
-  byKey = escaped = false
+  escaped = false
   openOnPress = isOpen() && !panel.value?.contains(event.target as Node)
 }
 function onKey(event: KeyboardEvent): void {
-  byKey = true
   escaped = event.key === 'Escape'
   openOnPress = false
+  if (escaped && props.at && isOpen() && !event.defaultPrevented) {
+    event.preventDefault()
+    hide()
+  }
 }
 
 // The anchor is the trigger slot's root element (the wrapper is display: contents).
@@ -65,20 +71,8 @@ let giveBack = (): void => undefined
 function show(): void {
   const element = panel.value
   if (!element || isOpen()) return
-  // Safari gives a pressed button no focus: then it goes back to the trigger all the same.
-  const trigger = anchor()
-  giveBack = rememberFocus(nowhere() && trigger ? controlsIn(boxed(trigger))[0] : undefined)
-  element.showPopover()
-  stay()
-  if (props.autofocus) takeFocus(element)
-}
-
-function takeFocus(element: HTMLElement): void {
-  const chosen = element.querySelector<HTMLElement>('[autofocus]')
-  // A menu opened with the pointer marks nothing until the pointer or a key says what; the arrows
-  // start from the menu itself.
-  const first = props.role === 'menu' ? (byKey ? element.querySelector<HTMLElement>('[role^="menuitem"]') : null) : firstStop(element)
-  ;(chosen ?? first ?? element).focus({ preventScroll: true })
+  stay(element)
+  if (props.autofocus) (element.querySelector<HTMLElement>('[autofocus]') ?? firstStop(element) ?? element).focus({ preventScroll: true })
 }
 
 /** Closes it and gives the focus back; if what opened it goes away with the action, its neighbour gets it. */
@@ -87,7 +81,13 @@ function hide(): void {
   if (!element || !isOpen()) return
   const inside = element.contains(document.activeElement)
   element.hidePopover()
-  if (inside) giveBack()
+  if (inside) back(element)
+}
+
+/** The browser gives the focus back only where it was when the panel opened. While the panel fades, what had it in there keeps it. */
+function back(element: HTMLElement): void {
+  if (element.contains(document.activeElement)) (document.activeElement as HTMLElement).blur()
+  giveBack()
 }
 
 /** Tab leaving the panel and the trigger closes it, as light dismiss does for a press outside. */
@@ -106,29 +106,49 @@ function toggle(): void {
 watch(open, value => (value ? show() : hide()))
 // Open from the start: nobody asked for it, so the focus stays where it is.
 onMounted(() => {
-  if (!open.value) return
-  panel.value?.showPopover()
-  stay()
+  if (open.value && panel.value) stay(panel.value)
 })
 
+/** Where it stands: at the trigger, or at a point in it that moves with it. */
+function place(): Element | Box | null {
+  const trigger = anchor()
+  if (!props.at || !trigger) return trigger
+  if (!trigger.isConnected) return null
+  const { left, top } = boxed(trigger).getBoundingClientRect()
+  return { left: left + props.at.x, top: top + props.at.y, width: 0, height: 0 }
+}
+
 // A trigger that scrolled out of sight or was removed takes the panel along.
-function stay(): void {
+function stay(element: HTMLElement): void {
+  // Safari gives a pressed button no focus: then it goes back to the trigger all the same.
+  const trigger = anchor()
+  giveBack = rememberFocus(nowhere() && trigger ? controlsIn(boxed(trigger))[0] : undefined)
+  element.showPopover()
   leave()
-  if (panel.value) leave = follow(anchor, panel.value, () => ({ placement: props.placement, align: props.align, matchWidth: props.matchWidth }), hide)
+  const end = follow(place, element, () => ({ placement: props.placement, align: props.align, matchWidth: props.matchWidth }), hide)
+  if (props.at) window.addEventListener('pointerdown', onPressBeside, true)
+  leave = () => {
+    end()
+    window.removeEventListener('pointerdown', onPressBeside, true)
+  }
+  open.value = true
+  emit('open')
 }
 onBeforeUnmount(() => leave())
 
-// Every way of opening and closing (toggle, v-model, light dismiss, Escape) ends here.
+// Opened at a point it is a manual popover, and closes itself: the browser takes the end of the press
+// that opened it, on a Mac or after a long touch, for a press beside it.
+function onPressBeside(event: PointerEvent): void {
+  if (!panel.value?.contains(event.target as Node)) panel.value?.hidePopover()
+}
+
+// Every way of closing (toggle, v-model, light dismiss, Escape) ends here.
 function onToggle(event: Event): void {
-  const opened = (event as ToggleEvent).newState === 'open'
-  if (!opened) {
-    leave()
-    // The browser gives the focus back where it was, and in Safari it was nowhere.
-    if (escaped && nowhere()) giveBack()
-  }
-  open.value = opened
-  if (opened) emit('open')
-  else emit('close')
+  if ((event as ToggleEvent).newState === 'open') return
+  leave()
+  if (escaped && panel.value && (nowhere() || panel.value.contains(document.activeElement))) back(panel.value)
+  open.value = false
+  emit('close')
 }
 
 defineExpose({ open: show, close: hide, toggle, panel })
@@ -138,7 +158,7 @@ defineExpose({ open: show, close: hide, toggle, panel })
   <div ref="root" class="ui-popover" @pointerdown="onPress" @keydown="onKey" @focusout="onFocusOut">
     <slot name="trigger" :open="open" :toggle="toggle" :close="hide" :expanded="expanded" />
     <!-- tabindex: a press on a label or on text keeps the focus in the panel, or it would leave and close it. -->
-    <div :id="id" ref="panel" popover tabindex="-1" class="ui-popover__panel ui-panel" :role="role" :aria-label="title ? undefined : label" :aria-labelledby="title ? `${id}-title` : undefined" @toggle="onToggle">
+    <div :id="id" ref="panel" :popover="at ? 'manual' : 'auto'" tabindex="-1" class="ui-popover__panel ui-panel" :role="role" :aria-label="title ? undefined : label" :aria-labelledby="title ? `${id}-title` : undefined" @toggle="onToggle">
       <h2 v-if="title" :id="`${id}-title`" class="ui-popover__title">{{ title }}</h2>
       <div class="ui-popover__body ui-fade-end" :data-padded="title || $slots.actions ? '' : undefined"><slot :close="hide" /></div>
       <div v-if="$slots.actions" class="ui-popover__actions"><slot name="actions" :close="hide" /></div>
