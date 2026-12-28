@@ -26,7 +26,7 @@ const en = {
     others: 'One more channel has news | {n} more channels have news',
     othersRead: 'Mark read',
     nextBackIn: '{name} in {place} comes back {when}.',
-    emptyWorkspace: 'Nobody has written here yet. Whatever names you or asks you will stand here.',
+    emptyWorkspace: 'Nobody has written here yet. Whatever mentions you or asks you will stand here.',
     laterEmptyText: 'Later on a conversation brings it here until its time.',
     doneEmptyText: 'What you finish stands here and can be brought back.',
     choose: 'Choose a conversation to read it here.',
@@ -37,7 +37,7 @@ const en = {
     decide: 'Asks you to approve {amount} by {time}',
     decideOnly: 'Asks you to decide by {time}',
     asks: 'Asks: {question}',
-    named: 'Names you',
+    named: 'Mentions you',
     direct: '{n} direct message | {n} direct messages',
     directGuest: '{n} direct message, guest | {n} direct messages, guest',
     returned: 'You asked for this {when}',
@@ -115,7 +115,7 @@ const de: typeof en = {
   search: { open: 'Suchen', placeholder: 'Personen, Kanäle, Dateien, Nachrichten suchen', conversations: 'Unterhaltungen', people: 'Personen', files: 'Dateien', messages: 'Nachrichten', notJoined: 'Nicht beigetreten. {purpose}', valid: 'gültig', replaced: 'ersetzt durch Rev {revision}' },
   day: { today: 'Heute', yesterday: 'Gestern', todayAt: 'heute um {time}', yesterdayAt: 'gestern um {time}', tomorrowAt: 'morgen um {time}', dayAt: '{day} um {time}' },
   person: { you: 'Du', youBy: 'dir', localTime: '{time} bei {name}', says: '{name}: {text}', theirTime: 'Dort ist es {time}', write: 'Nachricht', now: 'Jetzt', time: 'Dort ist es', hours: 'Arbeitet', fromTo: '{from} bis {to}', guest: 'Gast', together: 'Gemeinsame Kanäle', about: 'Über {name}', wrote: 'Nachrichten von {name}', posted: 'Dateien von {name}', filesHere: 'Dateien in dieser Unterhaltung', first: 'Sag in der ersten Nachricht, was du brauchst; sie ist das, was man sieht.', starts: '{name} beginnt um {time}.', startsThere: 'Bei {name} ist es {now}, dort beginnt die Arbeit um {time}.', sendThen: 'Dann senden' },
-  list: { draft: 'Entwurf', muted: 'Stumm', talking: 'Gespräch' },
+  list: { draft: 'Entwurf', muted: 'Stumm', talking: 'Huddle' },
   catchUp: {
     list: 'Unterhaltungen, die warten',
     waiting: 'Nichts wartet auf dich | Eine Unterhaltung braucht dich | {n} Unterhaltungen brauchen dich',
@@ -127,7 +127,7 @@ const de: typeof en = {
     others: 'Ein weiterer Kanal hat Neues | {n} weitere Kanäle haben Neues',
     othersRead: 'Gelesen',
     nextBackIn: '{name} in {place} kommt {when} zurück.',
-    emptyWorkspace: 'Hier hat noch niemand geschrieben. Was dich nennt oder etwas von dir will, steht dann hier.',
+    emptyWorkspace: 'Hier hat noch niemand geschrieben. Was dich erwähnt oder etwas von dir will, steht dann hier.',
     laterEmptyText: 'Später an einer Unterhaltung bringt sie hierher, bis es so weit ist.',
     doneEmptyText: 'Was du abschließt, steht hier und lässt sich zurückholen.',
     choose: 'Wähle eine Unterhaltung, um sie hier zu lesen.',
@@ -138,7 +138,7 @@ const de: typeof en = {
     decide: 'Bittet um deine Freigabe von {amount} bis {time}',
     decideOnly: 'Bittet um deine Entscheidung bis {time}',
     asks: 'Fragt: {question}',
-    named: 'Nennt dich',
+    named: 'Erwähnt dich',
     direct: '{n} Direktnachricht | {n} Direktnachrichten',
     directGuest: '{n} Direktnachricht, Gast | {n} Direktnachrichten, Gast',
     returned: 'Du wolltest es {when} wieder sehen',
@@ -157,7 +157,7 @@ const de: typeof en = {
   talk: {
     log: 'Nachrichten in {name}', thread: 'Thread in {place}, {n} Person | Thread in {place}, {n} Personen', threadIn: 'Thread in {place}', channel: '{n} Person | {n} Personen', reply: 'In diesem Thread antworten', write: 'Nachricht an {name}', replyTo: '{name} antworten', notIn: 'nicht in diesem Kanal',
     sendDone: 'Senden und erledigt', news: '{n} neu | {n} neu', replies: '{n} Antwort | {n} Antworten', last: 'zuletzt {time}', openIn: 'In {place} öffnen', back: 'Zurück', deleted: 'Nachricht gelöscht',
-    offline: 'Keine Verbindung. Nachrichten warten hier und gehen hinaus, sobald sie wieder da ist.', loadFailed: 'Die Nachrichten ließen sich nicht laden.', empty: 'Hier hat noch niemand geschrieben',
+    offline: 'Keine Verbindung. Nachrichten warten hier und werden gesendet, sobald sie wieder da ist.', loadFailed: 'Die Nachrichten ließen sich nicht laden.', empty: 'Hier hat noch niemand geschrieben',
     answer: 'In einem Thread antworten', answered: 'Haben geantwortet', closeThread: 'Thread schließen', unknown: 'Diese Unterhaltung gibt es nicht', unknownText: 'Vielleicht wurde sie entfernt, oder der Link ist nicht vollständig.', more: 'Mehr', edit: 'Bearbeiten', changed: 'Nachricht geändert', remove: 'Löschen', removed: 'Nachricht gelöscht', pin: 'An den Kanal heften', pinnedNow: 'An den Kanal geheftet', unpin: 'Lösen', unpinned: 'Nicht mehr angeheftet', pinnedBy: 'Angeheftet von {name}', copyLink: 'Link kopieren', copied: 'Link kopiert', notCopied: 'Der Link ließ sich nicht kopieren', follow: 'Diesem Thread folgen', followIt: 'Folgen', following: 'Folge ich', unfollow: 'Nicht mehr folgen', followed: 'Du folgst diesem Thread', unfollowed: 'Du folgst diesem Thread nicht mehr',
   },
   file: {
@@ -203,7 +203,7 @@ const de: typeof en = {
     replaced: 'Es gibt schon eine neuere Version.',
     hours: 'Das Ende muss nach dem Anfang liegen.',
     days: 'Mindestens ein Tag muss bleiben.',
-    talking: 'Verlasse zuerst das laufende Gespräch.',
+    talking: 'Verlasse zuerst den laufenden Huddle.',
   },
 }
 

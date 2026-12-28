@@ -33,7 +33,7 @@ describe('the settings', () => {
     expect(aloud(root)).toBe('You are told about mentions, decisions and direct messages, Mon to Fri from 07:30 to 17:30. #lunch-friday tells you nothing. What Seun sends you comes at once, at any hour.')
     expect(sum(root)).toBe('5 of 32 messages would have told you')
     expect(groups(root)).toEqual(['At once3', 'Held until 07:302', 'Would not have told you27'])
-    expect([...root.querySelectorAll('.would .ui-item__note')].map(said)).toEqual(['let through', 'let through', 'asks you', 'direct', 'names you'])
+    expect([...root.querySelectorAll('.would .ui-item__note')].map(said)).toEqual(['let through', 'let through', 'asks you', 'direct', 'mentions you'])
     expect([...root.querySelectorAll('input[name="about"]')].map((radio) => said(radio.closest('label')))).toEqual(['Every message27 of 32', 'Mentions, decisions and direct messages5 of 32', 'Nothing2 of 32'])
   })
 

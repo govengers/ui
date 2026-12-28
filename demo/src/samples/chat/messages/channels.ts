@@ -18,19 +18,19 @@ const en = {
   archive: 'Archive', reopen: 'Open it again', leave: 'Leave', leaveTitle: 'Leave #{name}?', leaveText: 'It is private. To come back you need an invitation.', leaveAction: 'Leave channel',
 }
 const de: typeof en = {
-  title: 'Kanäle', create: 'Neuer Kanal', label: 'Kanäle von {workspace}', find: 'Einen Kanal finden, oder ein Wort, das dort fiel', join: 'Beitreten', joinIt: '{name} beitreten', failed: 'Die Kanäle ließen sich nicht laden.',
+  title: 'Kanäle', create: 'Neuer Kanal', label: 'Kanäle von {workspace}', find: 'Kanal suchen oder ein Wort, das dort gefallen ist', join: 'Beitreten', joinIt: '{name} beitreten', failed: 'Die Kanäle ließen sich nicht laden.',
   tabs: { label: 'Welche Kanäle', all: 'Alle', joined: 'Beigetreten', archived: 'Archiviert' },
   column: { name: 'Kanal', said: 'Letzte Nachricht', found: 'Nachricht', people: 'Personen', last: 'Wann', archived: 'Archiviert' },
   people: '{n} Person | {n} Personen', silent: 'Hier hat noch niemand geschrieben', more: 'und in {n} weiteren Nachricht | und in {n} weiteren Nachrichten',
   named: 'Heißt so oder handelt von „{query}“', wasSaid: '„{query}“ fiel in',
-  none: 'Kein Kanal heißt „{query}“', noneText: 'Auch geschrieben hat es niemand in einem.', noneCreate: '#{name} anlegen', noneArchived: 'Hier ist nichts archiviert', noneArchivedText: 'Ein Kanal, den niemand mehr braucht, lässt sich in seinem Menü archivieren. Er bleibt lesbar.',
+  none: 'Kein Kanal heißt „{query}“', noneText: 'Und in keinem hat es jemand geschrieben.', noneCreate: '#{name} anlegen', noneArchived: 'Hier ist nichts archiviert', noneArchivedText: 'Ein Kanal, den niemand mehr braucht, lässt sich in seinem Menü archivieren. Er bleibt lesbar.',
   noneIn: 'Hier gibt es nichts zu „{query}“', noneInText: 'Gefunden in {tabs}.', noneJoined: 'Du bist noch in keinem Kanal', noneJoinedText: 'Tritt einem bei, dann steht er in deiner Liste.', showAll: 'Alle Kanäle zeigen', browse: 'Alle Kanäle',
   form: {
     name: 'Name', taken: 'Es gibt {name} schon, mit {people} Person. | Es gibt {name} schon, mit {people} Personen.', takenClosed: 'Es gibt {name} schon.', open: '#{name} öffnen', purpose: 'Was hierher gehört', purposeHint: 'Es steht neben dem Namen, damit alle wissen, was man hier fragt.',
-    who: 'Wer ihn findet', everybody: 'Alle bei {workspace}', everybodyText: 'Er lässt sich ohne Einladung lesen und betreten.', invited: 'Nur wer eingeladen ist', invitedText: 'Sonst sieht niemand, dass es ihn gibt.',
+    who: 'Wer ihn findet', everybody: 'Alle bei {workspace}', everybodyText: 'Man kann ihn ohne Einladung lesen und ihm beitreten.', invited: 'Nur wer eingeladen ist', invitedText: 'Sonst sieht niemand, dass es ihn gibt.',
     people: 'Personen', peopleHint: 'Sie finden ihn in ihrer Liste. Du bist ohnehin dabei.', submit: 'Kanal anlegen',
   },
-  wasCreated: '#{name} angelegt', wasJoined: 'Du bist {name} beigetreten', wasLeft: 'Du hast {name} verlassen', wasMuted: '{name} ist still', wasUnmuted: '{name} ist nicht mehr still', wasFollowed: 'Neues aus {name} steht in Aufholen', wasUnfollowed: 'Neues aus {name} steht nicht mehr in Aufholen',
+  wasCreated: '#{name} angelegt', wasJoined: 'Du bist {name} beigetreten', wasLeft: 'Du hast {name} verlassen', wasMuted: '{name} ist stummgeschaltet', wasUnmuted: '{name} ist nicht mehr stummgeschaltet', wasFollowed: 'Neues aus {name} steht in Aufholen', wasUnfollowed: 'Neues aus {name} steht nicht mehr in Aufholen',
   wasArchived: '{name} archiviert', wasReopened: '{name} ist wieder offen', wasMoved: '{name} verschoben: {place}', place: '{section}, Platz {n} von {total}',
   mute: 'Stumm', follow: 'Neues in Aufholen', up: 'Nach oben', down: 'Nach unten', section: 'Verschieben nach', newSection: 'Neue Überschrift', newSectionTitle: 'Neue Überschrift für {name}', newSectionAction: 'Dorthin stellen', sectionName: 'Überschrift', sectionHint: 'Sie steht nur in deiner Liste.',
   archive: 'Archivieren', reopen: 'Wieder öffnen', leave: 'Verlassen', leaveTitle: '#{name} verlassen?', leaveText: 'Der Kanal ist privat. Zurück kommst du nur mit einer Einladung.', leaveAction: 'Kanal verlassen',
