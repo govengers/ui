@@ -48,7 +48,12 @@ Do not load:
 ## A question
 
 ```ts
+import { calls } from '@/api/api'
+import { useLiveConnection } from '@/api/vue'
+import { useConfirm } from '@/ui/Dialog/confirm'
+
 const confirm = useConfirm()
+const connection = useLiveConnection()
 
 // Taken out here: what is asked about is what is voided, whatever comes into the row meanwhile.
 const voidInvoice = ({ id, number, customer }: Invoice) => confirm({
@@ -57,7 +62,7 @@ const voidInvoice = ({ id, number, customer }: Invoice) => confirm({
   action: t('invoices.void'),                   // Void invoice
   danger: true,
   call: 'voidInvoice',
-  run: () => calls.voidInvoice(id),
+  run: () => connection.value.call(calls.voidInvoice, { id }, undefined),
 })
 ```
 
@@ -165,7 +170,8 @@ A look can make its head a band (`--ui-modal-head`, with `--ui-modal-head-scheme
 | Escape | closes it; on the question about typed text it goes back to the field |
 | Arrows, Space, Page Down | in a body that is only text and longer than its place: scroll it |
 
-The first focus goes to the first field, in a question to the harmless answer, and in a long text to the text. `autofocus` on
+The first focus goes to the first field, in a question to the harmless answer, and in a long text to the text; to the dialog itself on a touch
+screen, where a field would call the keyboard, and when the first control is out of sight. `autofocus` on
 an element overrules it, see [modal](../modal.md).
 
 ## Motion
@@ -180,13 +186,14 @@ far as the panel is gone.
 
 ## Agent
 
-The button that acts carries the `data-action` of its call; the one that opens the dialog carries none, because
-opening changes nothing. The dialog is found by role `dialog` (`alertdialog` with `danger`) and its title. Its error
+The button that acts carries the `data-action` of its call. The one that opens the dialog may carry the same name, as in the recipes: a tour finds the
+way in by it, and an agent then pauses there, too. A plan aims at the one that acts with `{ selector: 'dialog[open] [data-action="voidInvoice"]' }`. The dialog is found by role `dialog` (`alertdialog` with `danger`) and its title. Its error
 is a `role="alert"`.
 
 ## Gotchas
 
-- Close it after the call went through, not before: `busy` holds it, `error` says why it did not.
+- Close it after the call went through, not before: `busy` holds it against Escape, the X and a press beside it, `error` says why it did not. The page's own
+  `open = false` closes it all the same, so its Cancel is `:disabled="busy"`.
 - Keep what it shows until it opens again. It is visible for a moment after it closed: a title that is emptied
   with the model reads "Delete 0 customers?" on the way out. `useConfirm()` takes care of that by itself. A secret is
   cleared all the same.
