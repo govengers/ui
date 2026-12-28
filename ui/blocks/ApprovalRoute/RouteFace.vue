@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // RouteFace: a person on a route. The sign at the face says where they stand, in shape as well as in
-// colour: a tick, an arrow back, a clock when it is late, a ring around whose turn it is.
+// colour: a tick, an arrow back, a clock when it is late, a ring around whose turn it is. Without colour
+// is who comes later; the one who asked has theirs.
 import { computed } from 'vue'
 import Avatar from '../../Avatar/Avatar.vue'
 import Icon from '../../Icon/Icon.vue'
@@ -9,10 +10,10 @@ import type { IconName } from '../../Icon/icons'
 const props = defineProps<{
   name: string
   src?: string | undefined
-  state: 'approved' | 'sentBack' | 'waiting' | 'late' | 'next'
+  state: 'asked' | 'approved' | 'sentBack' | 'waiting' | 'late' | 'next'
 }>()
 
-const sign = computed((): IconName | undefined => ({ approved: 'check', sentBack: 'undo-2', late: 'clock', waiting: undefined, next: undefined } as const)[props.state])
+const sign = computed((): IconName | undefined => ({ approved: 'check', sentBack: 'undo-2', late: 'clock', waiting: undefined, asked: undefined, next: undefined } as const)[props.state])
 </script>
 
 <template>

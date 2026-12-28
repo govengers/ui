@@ -48,9 +48,10 @@ export function standingOf(steps: readonly RouteStep[], askedAt?: string): Route
   return { states, at, since }
 }
 
-/** Whose answer the route waits for now. Sent back, it is the one who asked. */
-export function waitingFor(steps: readonly RouteStep[]): RoutePerson[] {
+/** Who has it now: those whose answer is missing, or, sent back, the one who asked. */
+export function waitingFor(steps: readonly RouteStep[], askedBy?: { name: string; src?: string | undefined }): RoutePerson[] {
   const { states, at } = standingOf(steps)
+  if (states[at] === 'back') return askedBy ? [askedBy] : []
   return states[at] === 'waiting' ? steps[at]!.people.filter(({ answer }) => answer !== 'approved') : []
 }
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import ApprovalRoute from './ApprovalRoute.vue'
 import { waitingFor, type RoutePerson, type RouteStep } from './route'
 import Button from '../../Button/Button.vue'
@@ -26,16 +26,19 @@ const forklift = ref<RouteStep[]>([
   { people: [{ name: 'Ruth Zellmer' }] },
 ])
 const answered = computed(() => waitingFor(forklift.value)[0])
-function answer(answer: 'approved' | 'sentBack', comment?: string): void {
+const route = ref<HTMLElement | null>(null)
+async function answer(answer: 'approved' | 'sentBack', comment?: string): Promise<void> {
   const person = answered.value
   forklift.value = forklift.value.map((step) => ({ ...step, people: step.people.map((each) => (each === person ? { ...each, answer, at: new Date().toISOString(), comment } : each)) }))
+  await nextTick()
+  if (!answered.value) route.value?.focus()
 }
 function remind(person: RoutePerson): void {
   forklift.value = forklift.value.map((step) => ({ ...step, people: step.people.map((each) => (each === person ? { ...each, remindedAt: new Date().toISOString() } : each)) }))
 }
 
 const meter: RouteStep[] = [
-  { people: [{ name: 'Jonas Eide', answer: 'approved', at: ago(6) }] },
+  { people: [{ name: 'Bo Li', answer: 'approved', at: ago(6) }] },
   { people: [{ name: 'Aylin Demir', answer: 'sentBack', at: ago(1, '16:20'), comment: 'The meter reading of hall 3 is missing. Without it 1,180 kWh stay unexplained.' }] },
   { people: [{ name: 'Ruth Zellmer' }] },
 ]
@@ -44,11 +47,11 @@ const pool: RouteStep[] = [
   { people: [{ name: 'Ruth Zellmer' }] },
 ]
 const done = (name: string, days: number): RoutePerson => ({ name, answer: 'approved', at: ago(days) })
-interface Row { id: string; what: string; steps: RouteStep[]; due: string; asked: string }
+interface Row { id: string; what: string; steps: RouteStep[]; due: string; asked: string; by?: { name: string } }
 const rows: Row[] = [
   { id: 'r1', what: 'Lease of hall 4', asked: ago(8), due: on(-2), steps: [{ people: [done('Lena Ostrowski', 8)] }, { people: [{ name: 'Henrik Falk' }] }, { people: [{ name: 'Ruth Zellmer' }] }] },
   { id: 'r2', what: 'Forklift, electric, 1.6 t', asked: ago(5), due: on(3), steps: [{ people: [lena] }, { people: [done('Tomasz Wrona', 4), { name: 'Mira Hoffmann' }] }, { people: [{ name: 'Ruth Zellmer' }] }] },
-  { id: 'r3', what: 'Electricity, November', asked: ago(6), due: on(5), steps: meter },
+  { id: 'r3', what: 'Electricity, November', asked: ago(6), due: on(5), steps: meter, by: { name: 'Jonas Eide' } },
   { id: 'r4', what: 'Safety instruction, version 7', asked: ago(1), due: on(12), steps: ['Lena Ostrowski', 'Tomasz Wrona', 'Aylin Demir', 'Jonas Eide', 'Bo Li'].map((name, index): RouteStep => ({ people: [done(name, 5 - index)] })).concat([{ people: [{ name: 'Mira Hoffmann' }] }, { people: [{ name: 'Ruth Zellmer' }] }]) },
   { id: 'r5', what: 'Cleaning, second half-year', asked: ago(9), due: on(1), steps: [{ people: [done('Jonas Eide', 7)] }, { people: [done('Ruth Zellmer', 6)] }] },
 ]
@@ -58,9 +61,9 @@ const columns = [{ key: 'what', label: 'Asks for' }, { key: 'route', label: 'Rou
 <template>
   <section>
     <h2>A new forklift, waiting for the second of two</h2>
-    <ApprovalRoute :steps="forklift" :asked-by="{ name: 'Bo Li' }" :asked-at="ago(6, '14:02')" :due="on(1)">
+    <div ref="route" tabindex="-1"><ApprovalRoute :steps="forklift" :asked-by="{ name: 'Bo Li' }" :asked-at="ago(6, '14:02')" :due="on(1)">
       <template #actions="{ person }"><Button size="sm" data-action="remindApprover" :disabled="person.remindedAt !== undefined" @click="remind(person)">Remind</Button></template>
-    </ApprovalRoute>
+    </ApprovalRoute></div>
     <div v-if="answered" class="answers">
       <Button size="sm" @click="answer('approved')">{{ answered.name }} agrees</Button>
       <Button size="sm" @click="answer('sentBack', 'Please add the offer of a second dealer.')">{{ answered.name }} sends it back</Button>
@@ -69,8 +72,8 @@ const columns = [{ key: 'what', label: 'Asks for' }, { key: 'route', label: 'Rou
   <section>
     <h2>In the cell of a table: late, waiting, sent back, a long route, finished</h2>
     <Table :rows="rows" :columns="columns" row-key="id" caption="Open approvals">
-      <template #cell-route="{ row }"><ApprovalRoute compact :steps="row.steps" :asked-at="row.asked" :due="row.due" /></template>
-      <template #cell-waits="{ row }">{{ row.id === 'r3' ? 'Jonas Eide' : waitingFor(row.steps).map(({ name }) => name).join(', ') || '-' }}</template>
+      <template #cell-route="{ row }"><ApprovalRoute compact :steps="row.steps" :asked-by="row.by" :asked-at="row.asked" :due="row.due" /></template>
+      <template #cell-waits="{ row }">{{ waitingFor(row.steps, row.by).map(({ name }) => name).join(', ') || '-' }}</template>
     </Table>
   </section>
   <section>
@@ -84,5 +87,5 @@ const columns = [{ key: 'what', label: 'Asks for' }, { key: 'route', label: 'Rou
 
 <style scoped>
 .answers { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); margin-block-start: var(--ui-space-5); }
-.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--ui-space-8); }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--ui-space-8); }
 </style>

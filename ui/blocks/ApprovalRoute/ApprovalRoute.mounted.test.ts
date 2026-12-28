@@ -46,6 +46,23 @@ test('sent back, the one who asked has it', async () => {
   expect(view.root.querySelector('[aria-current]')).toBeNull()
 })
 
+test('the row of a table says who has it when it was sent back, and only there late is a sign', async () => {
+  const back: RouteStep[] = [{ people: [{ name: 'Bo Li', answer: 'approved', at: hours(9) }] }, { people: [{ name: 'Aylin Demir', answer: 'sentBack', at: hours(2) }] }]
+  const view = mount(ApprovalRoute as Component, () => ({ compact: true, steps: back, askedBy: { name: 'Jonas Eide' }, due: day(-2) }))
+  await settle()
+  expect(view.root.querySelector('[role="img"][data-compact]')?.getAttribute('aria-label')).toBe('Step 2 of 2. Sent back by Aylin Demir. Waits for Jonas Eide')
+  expect([...view.root.querySelectorAll<HTMLElement>('.ui-route-face')].map((face) => face.dataset['state'])).toEqual(['waiting', 'approved', 'sentBack'])
+
+  const pool: RouteStep[] = [{ people: [{ name: 'Lena Ostrowski' }, { name: 'Bo Li' }], need: 'one' }]
+  const states = async (compact: boolean) => {
+    const { root } = mount(ApprovalRoute as Component, () => ({ compact, steps: pool, askedBy: { name: 'Mira Hoffmann' }, askedAt: hours(200), due: day(-2) }))
+    await settle()
+    return [...root.querySelectorAll<HTMLElement>('.ui-route-face')].map((face) => face.dataset['state'])
+  }
+  expect(await states(true)).toEqual(['late', 'late'])
+  expect(await states(false)).toEqual(['asked', 'waiting', 'waiting'])
+})
+
 test('the compact form is one picture with the whole sentence as its name; a long route folds what is done', async () => {
   const done = (name: string): RouteStep => ({ people: [{ name, answer: 'approved', at: hours(9) }] })
   const view = mount(ApprovalRoute as Component, () => ({ compact: true, steps: [...['A', 'B', 'C', 'D', 'E'].map(done), { people: [{ name: 'Lena Ostrowski' }, { name: 'Bo Li' }], need: 'one' }, { people: [{ name: 'Ruth Zellmer' }] }] }))

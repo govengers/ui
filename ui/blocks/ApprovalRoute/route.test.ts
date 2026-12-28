@@ -24,10 +24,11 @@ describe('route', () => {
     expect(standingOf(steps).since).toBe('2027-01-09T09:00:00Z')
   })
 
-  test('sent back it waits for nobody on the route', () => {
+  test('sent back it waits for nobody on the route, but for the one who asked', () => {
     const steps = [step([yes('A', '2027-01-05T09:00:00Z')]), step([{ name: 'B', answer: 'sentBack', at: '2027-01-06T09:00:00Z' }]), step([open('C')])]
     expect(standingOf(steps)).toEqual({ states: ['done', 'back', 'next'], at: 1, since: '2027-01-06T09:00:00Z' })
     expect(waitingFor(steps)).toEqual([])
+    expect(waitingFor(steps, { name: 'Jonas Eide' })).toEqual([{ name: 'Jonas Eide' }])
   })
 
   test('sent back to somebody on the route, it waits there, since then', () => {

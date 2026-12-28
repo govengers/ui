@@ -48,7 +48,7 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `steps` | `readonly RouteStep[]` | required | in their order: `{ people, need?, title? }` |
-| `askedBy` | `{ name, src? }` | - | who asked: the first line, and who has it once it was sent back |
+| `askedBy` | `{ name, src? }` | - | who asked: the first line, and who has it once it was sent back; with `compact` their face stands first then |
 | `askedAt` | `string` | - | ISO time |
 | `due` | `string` | - | until when: a date (`2027-01-15`) or an ISO time |
 | `compact` | `boolean` | `false` | one row of faces |
@@ -58,8 +58,8 @@ Do not load:
 `'one'`. `title` says what a step is about.
 
 Where it stands is worked out, never handed over: it is the first step that has not agreed. `route.ts` has the
-same rules for the page: `standingOf(steps, askedAt)` (`{ states, at, since }`), `waitingFor(steps)` (the people),
-`isDone(step)`, `namesOf(people, locale)`.
+same rules for the page: `standingOf(steps, askedAt)` (`{ states, at, since }`), `waitingFor(steps, askedBy)` (the people
+who have it now), `isDone(step)`, `namesOf(people, locale)`.
 
 ```vue
 <ApprovalRoute :steps="route.steps" :asked-by="route.askedBy" :asked-at="route.at" :due="route.due">
@@ -91,7 +91,7 @@ appears around the next face. Nothing moves on the first paint.
 ## Agent
 
 An ordered list; the step whose turn it is has `aria-current="step"`. The compact form is one picture whose name is
-the sentence: "Step 2 of 3. Waits for Henrik Falk, due 2 days ago". When the route moves on, a polite status says
+the sentence: "Step 2 of 3. Waits for Henrik Falk, due 2 days ago", or "Step 2 of 3. Sent back by Aylin Demir. Waits for Jonas Eide". When the route moves on, a polite status says
 the new sentence.
 
 ## Gotchas
