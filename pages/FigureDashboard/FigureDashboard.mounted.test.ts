@@ -4,6 +4,9 @@
 import { expect, test } from 'bun:test'
 import { nextTick, type Component } from 'vue'
 import { getOrders, getOrdersWaiting, getRevenueByCustomer, getRevenueYear } from '../../demo/src/fake/api'
+import { createFakeEngine } from '../../demo/src/fake/engine'
+import { Refusal } from '../../demo/src/fake/query'
+import { starter } from '../../demo/src/fake/starter'
 import { mount, settle } from '../../scripts/test/mount'
 import { formatCurrency } from '../../ui/format'
 import FigureDashboard from './FigureDashboard.vue'
@@ -93,8 +96,8 @@ test('one order waiting and one customer need no sum under them; without an orde
   await settle(8)
   expect(view.root.querySelector('.ui-chart')).toBeNull()
   expect(text(view.root)).toContain('No revenue yet')
-  expect(text(columns(view)[0])).toContain('No orders yet')
-  expect(text(columns(view)[1])).toContain('Nobody has paid an order yet')
+  // It is said once.
+  expect(columns(view)).toHaveLength(0)
   expect(text(view.root)).not.toMatch(/€0|0 paid/)
 })
 
@@ -106,16 +109,44 @@ test('with orders, but none open, every order is paid', async () => {
   expect(text(columns(view)[0])).not.toContain('late')
 })
 
-test('reads that fail say so in the place of each block, and one Retry brings its own block back', async () => {
+const retries = (root: Element) => [...root.querySelectorAll<HTMLButtonElement>('button')].filter(button => text(button) === 'Retry' && !button.closest('[style*="display: none"]'))
+
+test('when nothing comes at all the page says it once, and one Retry brings everything', async () => {
   const { root, engine } = mount(FigureDashboard as Component)
   engine.show('error')
   await settle(8)
-  const retries = () => [...root.querySelectorAll<HTMLButtonElement>('button')].filter(button => text(button) === 'Retry')
-  expect(retries()).toHaveLength(3)
-  expect(root.querySelector('[role="slider"]')).toBeNull()
-  expect(text(root)).not.toMatch(/paid|No orders|Connection lost/)
+  expect(retries(root)).toHaveLength(1)
+  expect(root.querySelector('.ui-chart')).toBeNull()
+  expect(text(root)).not.toMatch(/paid|Connection lost/)
   engine.show('normal')
   await settle(2)
+  const [retry] = retries(root)
+  retry!.focus()
+  retry!.click()
+  await settle(8)
+  await nextTick()
+  expect(root.querySelector('.ui-chart [role="slider"]')).not.toBeNull()
+  expect(root.querySelectorAll('.entry').length).toBeGreaterThan(6)
+  expect(root.querySelectorAll('.ui-bar-list__row')).toHaveLength(8)
+  expect(retries(root)).toHaveLength(0)
+  expect(root.contains(document.activeElement)).toBe(true)
+  expect(document.activeElement).not.toBe(document.body)
+})
+
+test('a read that fails alone says so in the place of its block, and its own Retry brings it back', async () => {
+  let refuse = true
+  const { reads } = starter.handlers
+  const read = reads['revenueYear']!
+  const revenueYear: typeof read = (...given) => {
+    if (refuse) throw new Refusal('internal')
+    return read(...given)
+  }
+  const world = { ...starter, handlers: { ...starter.handlers, reads: { ...reads, revenueYear } } }
+  const { root } = mount(FigureDashboard as Component, () => ({}), {}, createFakeEngine(world, { latency: 0 }))
+  await settle(8)
+  expect(retries(root)).toHaveLength(1)
+  expect(root.querySelectorAll('.entry').length).toBeGreaterThan(6)
+  refuse = false
   const retry = root.querySelector<HTMLButtonElement>('.ui-chart [data-action="retry"]')!
   retry.focus()
   retry.click()
@@ -123,8 +154,4 @@ test('reads that fail say so in the place of each block, and one Retry brings it
   await nextTick()
   expect(root.querySelector('.ui-chart [role="slider"]')).not.toBeNull()
   expect(root.querySelector('.ui-chart')!.contains(document.activeElement)).toBe(true)
-  expect(retries()).toHaveLength(2)
-  root.querySelector<HTMLButtonElement>('.ui-card [data-action="retry"]')!.click()
-  await settle(8)
-  expect(root.querySelectorAll('.entry').length).toBeGreaterThan(6)
 })

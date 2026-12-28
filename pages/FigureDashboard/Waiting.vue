@@ -16,7 +16,6 @@ import { dueIn } from '../../ui/due'
 import { formatCurrency, formatNumber } from '../../ui/format'
 import { useNow } from '../../ui/now'
 
-defineProps<{ /** No order was ever paid: a workspace that has just begun. */ blank?: boolean | undefined }>()
 const { t, locale } = useI18n()
 const now = useNow()
 
@@ -44,7 +43,7 @@ function retry(): void {
   orders.retry()
   if (sums.error.value) sums.retry()
 }
-defineExpose({ stale: computed(() => orders.stale.value && !orders.loading.value && orders.error.value === undefined) })
+defineExpose({ stale: computed(() => orders.stale.value && !orders.loading.value && orders.error.value === undefined), failed: computed(() => orders.error.value !== undefined && orders.items.value.length === 0), retry })
 </script>
 
 <template>
@@ -53,7 +52,7 @@ defineExpose({ stale: computed(() => orders.stale.value && !orders.loading.value
       <p v-for="row in 6" :key="row" class="entry"><Skeleton class="entry__name" :width="`${[9, 12, 8, 11, 10, 7][row - 1]}rem`" /><span class="entry__facts"><Skeleton width="4rem" /><Skeleton width="5rem" /></span><Skeleton class="entry__amount" width="4rem" /></p>
     </div>
     <EmptyState v-else-if="orders.error.value && orders.items.value.length === 0" kind="failed"><template #action><Button size="sm" data-action="retry" :loading="orders.loading.value" @click="retry">{{ t('ui.retry') }}</Button></template></EmptyState>
-    <EmptyState v-else-if="orders.items.value.length === 0" kind="all-clear" :icon="blank ? 'package' : undefined" :title="t(blank ? 'home.figure.noOrders' : 'home.figure.noneWaiting')" :description="blank ? t('home.figure.noOrdersHint') : undefined" />
+    <EmptyState v-else-if="orders.items.value.length === 0" kind="all-clear" :title="t('home.figure.noneWaiting')" />
     <template v-else>
       <!-- `role` because Safari drops a list without bullets. -->
       <TransitionGroup tag="ul" class="entries" role="list" :aria-label="t('home.figure.waiting')" name="ui-list" @leave="(_row, done) => done()">
@@ -79,7 +78,7 @@ defineExpose({ stale: computed(() => orders.stale.value && !orders.loading.value
 .entry__name { grid-area: 1 / 1; min-width: 0; overflow-wrap: anywhere; }
 .entry__facts { grid-row: 2; display: flex; flex-wrap: wrap; column-gap: var(--ui-space-3); color: var(--ui-muted); font-size: var(--ui-text-xs); }
 .entry__facts [data-late] { color: var(--ui-danger); }
-.entry__amount { grid-area: 1 / 2; justify-self: end; font-family: var(--ui-font-figures); font-size: var(--ui-table-figure-size); font-weight: var(--ui-weight-medium); white-space: nowrap; }
+.entry__amount { grid-area: 1 / 2; text-align: end; font-family: var(--ui-font-figures); font-size: var(--ui-table-figure-size); font-weight: var(--ui-weight-medium); white-space: nowrap; }
 .entry[data-rest], .entry:has(+ [data-all]) { border-block-end: 0; }
 .entry[data-rest] { color: var(--ui-muted); }
 .entry[data-rest] .entry__amount { font-weight: var(--ui-weight-normal); }
@@ -93,7 +92,9 @@ defineExpose({ stale: computed(() => orders.stale.value && !orders.loading.value
   .entry__facts { display: contents; font-size: inherit; }
   .entry__facts > * { grid-area: 1 / 2; color: var(--ui-muted); }
   .entry__facts > :last-child { grid-column: 3; }
-  .entry__amount { grid-area: 1 / 4; }
+  .entry__amount { grid-area: 1 / 4; padding-inline-start: var(--ui-space-2); }
+  /* The amounts stand behind the line the look has in its tables, from the first to the sum. */
+  .entry__amount::before { content: ""; display: block; position: absolute; inset-block: 0; margin-inline-start: calc(-1 * var(--ui-space-3)); border-inline-start: var(--ui-table-figure-rule); }
   .entry[data-rest] { min-height: var(--ui-control-h-sm); }
 }
 @media (pointer: coarse) { .entry:not([data-rest]) { min-height: var(--ui-touch-min); } }

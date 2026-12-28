@@ -53,7 +53,15 @@ const says = computed(() => {
   return [held, best && t('home.figure.best', { month: monthName(best), value: whole(best.revenue) })].filter(Boolean).join(' ')
 })
 const running = computed(() => (year.data.value?.running.orders ? year.data.value.running : undefined))
+/** Not one order was ever paid: then one sentence says what comes, and no column repeats it. */
 const blank = computed(() => year.data.value?.orders === 0 && !running.value)
+/** Nothing came at all: one notice and one Retry, not three. */
+const failed = computed(() => [year, by].every(read => read.error.value && !read.data.value) && waiting.value?.failed === true)
+function retry(): void {
+  year.retry()
+  by.retry()
+  waiting.value?.retry()
+}
 const stale = computed(() => [year, by].some(read => read.stale.value && read.data.value !== undefined) || waiting.value?.stale)
 </script>
 
@@ -65,7 +73,8 @@ const stale = computed(() => [year, by].some(read => read.stale.value && read.da
       <template v-if="stale" #actions><Badge variant="warning" dot>{{ t('ui.stale') }}</Badge></template>
     </PageHeader>
 
-    <section class="lead" :aria-label="t('home.figure.months')">
+    <EmptyState v-if="failed" kind="failed"><template #action><Button data-action="retry" @click="retry">{{ t('ui.retry') }}</Button></template></EmptyState>
+    <section v-else class="lead" :aria-label="t('home.figure.months')">
       <EmptyState v-if="year.data.value?.orders === 0" kind="first-use" class="nothing" :title="t('home.figure.nothing')" :description="t('home.figure.empty')">
         <template #action><Button to="/orders">{{ t('home.figure.first') }}</Button></template>
       </EmptyState>
@@ -81,8 +90,9 @@ const stale = computed(() => [year, by].some(read => read.stale.value && read.da
       </p>
     </section>
 
-    <div class="columns">
-      <Waiting ref="waiting" :blank="blank" />
+    <!-- Hidden, not gone: who waits reads on, or nobody would know when it is back. -->
+    <div v-if="!blank" v-show="!failed" class="columns">
+      <Waiting ref="waiting" />
       <Card as="section" :title="t('home.figure.largest')" :description="t('home.figure.share')">
         <BarList
           :label="t('home.figure.largest')" :items="by.data.value?.largest.map(({ id, name, revenue }) => ({ key: id, label: name, value: revenue, to: behind(by.data.value!, id) })) ?? []" :format="money" :total="by.data.value?.total"

@@ -62,9 +62,9 @@ Do not load:
 | State | Shown |
 |-------|-------|
 | loading | bars as high as the headline, the line and the rows that come: nothing moves when they do |
-| failure | in the place of the block, each with its own Retry; the others stay |
+| failure | in the place of the block, each with its own Retry; the others stay. When nothing came at all, one notice for the page |
 | stale | a Badge in the header, the figures stay |
-| nothing yet | "No revenue yet" with the way to the orders instead of a nought, and what will stand in each column |
+| nothing yet | "No revenue yet" with the way to the orders instead of a nought; no columns that say the same |
 | all paid | "Every order is paid" |
 | one | no sum under a single row |
 | many | six rows, "10 more orders" with their amount, the sum of all |
