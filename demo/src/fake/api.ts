@@ -5,9 +5,9 @@
 // these descriptors as props (D5).
 
 import * as runtime from '../api/runtime'
-import type { ApiKey, Currency, Customer, CustomerEvent, CustomerFacets, CustomerFigures, CustomerStatus, FileItem, FileStatus, Job, JobErrorClass, JobStatus, Message, MessageRole, Notification, Order, OrdersDay, OrdersMonth, OrderStatus, OrdersWaiting, PriceListItem, Settings, Task, TaskStatus, User, UserRole } from './data'
+import type { ApiKey, Currency, Customer, CustomerEvent, CustomerFacets, CustomerFigures, CustomerStatus, DayEvent, FileItem, FileStatus, Job, JobErrorClass, JobStatus, Message, MessageRole, Needs, Notification, Order, OrderStatus, OrdersDay, OrdersMonth, OrdersWaiting, PriceListItem, Settings, Task, TaskStatus, User, UserRole } from './data'
 
-export type { ApiKey, Currency, Customer, CustomerChange, CustomerEvent, CustomerFacets, CustomerFigures, CustomerStatus, FileItem, FileStatus, Job, JobErrorClass, JobStatus, Message, MessageRole, Notification, Order, OrderLine, OrdersDay, OrdersMonth, OrderStatus, OrdersWaiting, PriceListItem, Settings, Task, TaskStatus, User, UserRole } from './data'
+export type { ApiKey, Currency, Customer, CustomerChange, CustomerEvent, CustomerFacets, CustomerFigures, CustomerStatus, DayEvent, FileItem, FileStatus, Job, JobErrorClass, JobStatus, Message, MessageRole, Need, NeedGroup, Needs, Notification, Order, OrderLine, OrderStatus, OrdersDay, OrdersMonth, OrdersWaiting, PriceListItem, Settings, Task, TaskStatus, User, UserRole } from './data'
 
 // The generic list and filter types live in the runtime; filters.ts re-exports them (livewire D78).
 export type { FilterDocument, FilterNode, ListQuery, SearchableFilterDocument, SortTerm, TimeValue } from '../api/runtime'
@@ -160,6 +160,11 @@ export interface CustomerHistoryQuery extends ItemParameters {
   limit?: string
 }
 
+/** `owner: 'me'`: only what waits for the reader. */
+export interface NeedsQuery {
+  owner?: 'me'
+}
+
 /** The billing details: only the finance team may read them, so the demo always answers 403 forbidden. */
 export interface Billing {
   plan: string
@@ -182,6 +187,8 @@ export const reads = {
   ordersPerDay: runtime.liveRead<runtime.NoParameters, OrdersDay[]>({ target: 'ordersPerDay', path: '/orders/per-day', pathParameters: [], list: false }),
   ordersPerMonth: runtime.liveRead<runtime.NoParameters, OrdersMonth[]>({ target: 'ordersPerMonth', path: '/orders/per-month', pathParameters: [], list: false }),
   ordersWaiting: runtime.liveRead<runtime.NoParameters, OrdersWaiting>({ target: 'ordersWaiting', path: '/orders/waiting', pathParameters: [], list: false }),
+  needs: runtime.liveRead<NeedsQuery, Needs>({ target: 'needs', path: '/needs', pathParameters: [], list: false }),
+  lastDay: runtime.liveRead<runtime.NoParameters, DayEvent[]>({ target: 'lastDay', path: '/last-day', pathParameters: [], list: false }),
   me: runtime.liveRead<runtime.NoParameters, User>({ target: 'me', path: '/me', pathParameters: [], list: false }),
   users: runtime.liveRead<UsersListQuery, runtime.ListResponse<User>>({ target: 'users', path: '/users', pathParameters: [], list: true }),
   'users.item': runtime.liveRead<ItemParameters, User>({ target: 'users.item', path: '/users/{id}', pathParameters: ['id'], list: false }),
@@ -447,6 +454,16 @@ export function getTasksItem(client: runtime.Client, parameters: ItemParameters,
 /** GET /api/v1/settings (socket target 'settings'). */
 export function getSettings(client: runtime.Client, options?: runtime.RequestOptions): Promise<Settings> {
   return client.read(reads.settings, {}, options)
+}
+
+/** GET /api/v1/needs (socket target 'needs'). */
+export function getNeeds(client: runtime.Client, parameters: NeedsQuery = {}, options?: runtime.RequestOptions): Promise<Needs> {
+  return client.read(reads.needs, parameters, options)
+}
+
+/** GET /api/v1/last-day (socket target 'lastDay'). */
+export function getLastDay(client: runtime.Client, options?: runtime.RequestOptions): Promise<DayEvent[]> {
+  return client.read(reads.lastDay, {}, options)
 }
 
 /** GET /api/v1/billing (socket target 'billing'): always 403 forbidden in the demo. */

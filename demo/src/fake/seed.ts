@@ -141,7 +141,7 @@ function everythingElse(now: number, customers: readonly CustomerRow[], orders: 
   })
   const jobs: Job[] = [
     job({ id: 'job-1', kind: 'export', status: 'succeeded', progress: 100, result: { fileId: 'fil-3', rows: 1240 }, createdAt: at(2), finishedAt: at(2) }),
-    job({ id: 'job-2', kind: 'import', status: 'failed', attempt: 10, progress: 60, progressMessage: 'row 214 of 356', error: 'row 214: the customer cus-981 does not exist', errorClass: 'permanent', createdAt: at(1), finishedAt: at(1) }),
+    job({ id: 'job-2', kind: 'import', status: 'failed', attempt: 10, progress: 60, progressMessage: 'row 214 of 356', error: 'row 214: the customer cus-981 does not exist', errorClass: 'permanent', createdAt: at(0.312), finishedAt: at(0.31) }),
     job({ id: 'job-3', kind: 'report', status: 'running', progress: 40, progressMessage: 'month 5 of 12', createdAt: at(0.01) }),
   ]
   const files = ([

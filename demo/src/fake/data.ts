@@ -299,6 +299,51 @@ export interface OrdersWaiting {
   lateTotal: number
 }
 
+/** Past its date, broken off, or waiting for one of us: in this order somebody is needed. */
+export type NeedGroup = 'late' | 'stopped' | 'waiting'
+
+/** One thing somebody has to do something about, of whatever kind the record is (`needs`). */
+export interface Need {
+  /** Of the need, "order:ord-0612": two tables may use the same ids. */
+  id: string
+  group: NeedGroup
+  /** What settles it: money came in, a parcel leaves, a draft is confirmed, a job runs again, a colleague gets an answer. */
+  act: 'pay' | 'ship' | 'confirm' | 'retry' | 'answer'
+  /** The id of the order, the job or the question. */
+  record: string
+  number: string | null
+  /** The customer, the kind of the job, or what a colleague asks. */
+  name: string
+  /** Why it is so, in a person's or the server's words; "" for the normal case. */
+  note: string
+  since: string
+  /** Whose it is; null when nobody has it. */
+  owner: { id: string; name: string } | null
+  /** Net, in EUR. */
+  amount: number | null
+  /** The page of the record; null when it has none. */
+  route: string | null
+}
+
+/** What is late, stopped or waiting: the first of each group, and how many there are of it. */
+export interface Needs {
+  late: number
+  stopped: number
+  waiting: number
+  items: Need[]
+}
+
+/** One thing that happened in the last 24 hours (`lastDay`). */
+export interface DayEvent {
+  id: string
+  kind: 'placed' | 'paid' | 'shipped' | 'stopped'
+  at: string
+  name: string
+  number: string | null
+  amount: number | null
+  route: string | null
+}
+
 /** Every table of the fake database; settings is a table of one row so the store edits it like any other. */
 export interface Tables {
   customers: CustomerRow[]
