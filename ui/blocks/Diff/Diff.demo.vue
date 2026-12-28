@@ -201,8 +201,8 @@ const both = ref(false)
   <section>
     <h2>Lay any two printed versions beside each other</h2>
     <Diff paper class="terms" :before="terms[sides.from]!" :after="terms[sides.to]!">
-      <template #beforeLabel><ValuePicker v-model="sides.from" outline name="from" label="Older version" :options="others(sides.to)" /></template>
-      <template #afterLabel><ValuePicker v-model="sides.to" outline name="to" label="Newer version" :options="others(sides.from)" /></template>
+      <template #beforeLabel="{ narrow }"><ValuePicker v-model="sides.from" outline name="from" label="Older version" :options="others(sides.to)"><template v-if="narrow" #value="{ options }">{{ options[0]?.label.split(',')[0] }}</template></ValuePicker></template>
+      <template #afterLabel="{ narrow }"><ValuePicker v-model="sides.to" outline name="to" label="Newer version" :options="others(sides.from)"><template v-if="narrow" #value="{ options }">{{ options[0]?.label.split(',')[0] }}</template></ValuePicker></template>
     </Diff>
   </section>
   <section>
