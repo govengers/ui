@@ -66,6 +66,15 @@ describe('all channels', () => {
     expect(state.seats['glass-and-light']).toBeUndefined()
   })
 
+  test('one that is only read says how to write in it, and the field stands there at once', async () => {
+    const { root } = await open('/c/glass-and-light')
+    expect(said(root.querySelector('section.talk'))).toContain('Join this channel to write in it.')
+    expect(said(root.querySelector('section.talk'))).not.toContain('new message')
+    await press(root.querySelector<HTMLElement>('section.talk [data-action="joinChannel"]'))
+    expect(document.activeElement).toBe(root.querySelector('section.talk textarea'))
+    expect(state.seats['glass-and-light']).toBeTruthy()
+  })
+
   test('J joins, but only on its Button', async () => {
     const { root, router } = await open()
     await key('j', document.body)

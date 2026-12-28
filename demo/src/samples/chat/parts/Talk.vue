@@ -3,12 +3,14 @@
 // the list and as a view of its own; what differs hangs in the slots.
 import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import Button from '../../../../../ui/Button/Button.vue'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import type { MenuItem } from '../../../../../ui/Menu/Menu.vue'
 import Composer from '../../../../../ui/blocks/Composer/Composer.vue'
 import type { ComposerMessage } from '../../../../../ui/blocks/Composer/composer'
 import MessageList from '../../../../../ui/blocks/MessageList/MessageList.vue'
 import { useAct } from '../act'
+import { joinChannel } from '../commands/channels'
 import { deliver, editMessage, deleteMessage } from '../commands/write'
 import { personOf } from '../derive/places'
 import type { Loading } from '../server'
@@ -81,6 +83,13 @@ const poster = computed(() => {
 
 async function send({ text, chips: files }: ComposerMessage): Promise<void> {
   await ask(() => talk.send({ text, files: files.map(({ id }) => id) }))
+}
+/** From reading to writing: the field stands where the Button was. */
+async function join(): Promise<void> {
+  const id = props.place.conversation
+  if (!await act(t('chat.channels.wasJoined', { name: words.where(id) }), () => joinChannel({ id }))) return
+  await nextTick()
+  composer.value?.focus()
 }
 /** A refused message goes back into the field; it is not sent twice. */
 function recall(id: Id): void {
@@ -177,7 +186,9 @@ defineExpose({
       <Composer
         ref="composer" :closed="closed" :key="talk.id.value" v-model="talk.draft.value" v-model:chips="chips" :name="place.thread === undefined ? 'message' : 'reply'" :label="words.readers(talk.conversation.value, place.thread !== undefined)"
         :send="send" action="sendMessage" :triggers="signs" attach :autofocus="place.thread !== undefined && talk.messages.value.length < 2" :formats="['bold', 'italic', 'link']" :send-options="sendOptions" @files="take" @last="editLast"
-      />
+      >
+        <template v-if="talk.closed.value === 'notMember'" #closed><Button size="sm" variant="primary" data-action="joinChannel" @click="join">{{ t('chat.channels.join') }}</Button></template>
+      </Composer>
     </div>
     <FilesLarge v-model="large" :messages="talk.messages.value" :label="t('chat.file.all', { name: words.titleOf(place) })" />
   </section>

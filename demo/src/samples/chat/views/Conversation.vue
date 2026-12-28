@@ -89,7 +89,7 @@ useShortcuts(() => (main.value === undefined ? '' : words.titleOf(main.value)), 
       v-else ref="panes" v-model="pane" covers="opened" remember="chat.conversation" :list="phone ? { label: t('chat.nav.chats'), size: 16 } : undefined"
       :main="{ label: shown ? words.where(shown.conversation) : t('chat.nav.conversations'), bare: true }" :side="{ label: side ? words.titleOf(side) : '', size: 24, min: 20, bare: true, closes: true }"
     >
-      <template v-if="phone" #list><PaneHead :title="t('chat.nav.chats')" :level="main ? 2 : 1" /><ConversationList class="chats" /></template>
+      <template v-if="phone" #list><PaneHead :title="t('chat.nav.chats')" :level="main ? 2 : 1"><template #actions><Button size="sm" :to="{ name: 'channels' }">{{ t('chat.channels.browse') }}</Button></template></PaneHead><ConversationList class="chats" /></template>
       <template #main>
         <Talk v-if="shown" ref="mainTalk" :level="1" :place="shown" :loading="loading" :new-from="inMain.newFrom.value" :marked="side?.thread" :go-to="side ? undefined : meant" @read="inMain.newFrom.value = undefined" @unread="unread(shown, $event, inMain)" />
         <p v-else class="none">{{ t('chat.catchUp.choose') }}</p>

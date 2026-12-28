@@ -3,7 +3,7 @@
 import { computed, onScopeDispose, ref, watch, type Ref } from 'vue'
 import { useSample } from '../sample'
 import { readPlace } from './commands/triage'
-import { placeId, unreadAt } from './derive/places'
+import { isMine, placeId, unreadAt } from './derive/places'
 import { state } from './state'
 import type { Id, Place } from './types'
 
@@ -22,7 +22,8 @@ export function useReading(place: () => Place | undefined): Reading {
   onScopeDispose(() => stop())
 
   const id = computed(() => { const at = place(); return at && placeId(at) })
-  const unread = computed(() => { const at = place(); return at === undefined ? [] : unreadAt(state, at) })
+  // In a channel one only looks into nothing is new: one has never read it.
+  const unread = computed(() => { const at = place(); return at === undefined || !isMine(state, at.conversation) ? [] : unreadAt(state, at) })
   watch(id, () => {
     left = undefined
     newFrom.value = unread.value[0]?.id
