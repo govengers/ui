@@ -55,4 +55,13 @@ describe('index', () => {
     expect(next).toContain('| Button | primitive | def |')
     expect(withIndex(`${mine}\n## Notes\n\nThe seat map is Ida's.\n`, [row])).toEndWith('| Seatmap | block | own | seats |\n| Button | primitive | abc | submit |\n\n## Notes\n\nThe seat map is Ida\'s.\n')
   })
+
+  test('an index of the project without this table keeps every word, and other tables are left alone', () => {
+    const mine = '# Our own index\n\nSee also notes.md\n\n| Team | Room |\n|------|------|\n| Sales | 4.12 |\n'
+    const next = withIndex(mine, [row])
+    expect(next).toStartWith(mine)
+    expect(next).toContain('| Button | primitive | abc | submit |')
+    expect(next.match(/\| Sales \|/g)).toHaveLength(1)
+    expect(withIndex(next, [row])).toBe(next)
+  })
 })

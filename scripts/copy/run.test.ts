@@ -150,6 +150,48 @@ describe('copy', () => {
     expect((await copy('DetailPage', '--as', 'invoice,invoices')).said).toContain('nothing, all of it was there')
   })
 
+  test('words that a recipe uses itself, or that hold the word of the recipe, make no page that does not compile', async () => {
+    const { copy, read, has } = project({ 'package.json': '{}' })
+    // The list has `users`, who own its records.
+    const { code, said } = await copy('ListPage', '--as', 'user,users')
+    expect([code, said]).toEqual([1, expect.stringContaining('a name users of its own in ListPage.vue, beside customers')])
+    expect(has('src')).toBe(false)
+    for (const words of ['invoice,invoices', 'order,orders', 'supplier,suppliers', 'member,members']) expect((await copy('ListPage', '--as', words, '--dry')).code, words).toBe(0)
+    await copy('ListPage', '--as', 'customerGroup,customerGroups')
+    expect(read('src/pages/CustomerGroups/ListPage.vue')).toContain("from './customerGroups.list'")
+    expect(read('src/ui/INDEX.md')).toContain('| CustomerGroups/ListPage | page |')
+    expect(read('src/ui/INDEX.md')).toContain('customerGroups list')
+  })
+
+  test('--as names records: a home page has none and keeps its folder', async () => {
+    const { copy, has } = project({ 'package.json': '{}' })
+    const { said } = await copy('Dashboard', '--as', 'invoice,invoices')
+    expect(has('src/pages/Dashboard/Dashboard.vue')).toBe(true)
+    expect(said).toContain('Dashboard shows records of the samples')
+    expect(said).not.toContain('navigation')
+  })
+
+  test('a dry run says what the real one does', async () => {
+    const files = { 'package.json': '{}', 'index.html': '<p>mine</p>' }
+    const folder = (said: string): string => said.replace(/into .*/g, '')
+    for (const words of [['start', 'ledger'], ['ListPage', 'DetailPage', '--as', 'invoice,invoices']]) {
+      const [dry, real] = [project(files), project(files)]
+      const planned = await dry.copy(...words, '--dry')
+      expect(folder(planned.said)).toBe(folder((await real.copy(...words)).said))
+      expect(dry.has('src')).toBe(false)
+      expect(dry.has('index.html.new')).toBe(false)
+    }
+  })
+
+  test('a merge that somebody began outlives a second start', async () => {
+    const { root, copy, read } = project({ 'package.json': '{}', 'index.html': '<p>mine</p>' })
+    await copy('start', 'slate')
+    expect((await copy('start', 'slate')).said).not.toContain('From an earlier start')
+    writeFileSync(join(root, 'index.html.new'), '<p>half merged</p>')
+    expect((await copy('start', 'slate')).said).toContain('From an earlier start and left as they are: index.html.new')
+    expect(read('index.html.new')).toBe('<p>half merged</p>')
+  })
+
   test('the base styles for an app of its own reach no element outside the pieces', async () => {
     const { copy, read } = project({ 'package.json': '{}' })
     const { said } = await copy('pieces-base', 'Badge')

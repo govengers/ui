@@ -25,7 +25,11 @@ export class Project {
   readonly updated: string[] = []
   /** There already, and not what would be copied: older, or changed here. */
   readonly kept: string[] = []
+  /** A `.new` from an earlier start that somebody may be merging: it stays as well. */
+  readonly unfinished: string[] = []
   private readonly sums: Record<string, string>
+  /** What a dry run would have written: it reads that back, so it says what the real one does. */
+  private readonly planned = new Map<string, string | Uint8Array>()
 
   readonly root: string
   private readonly options: Options
@@ -35,26 +39,39 @@ export class Project {
     this.sums = JSON.parse(this.read(record) ?? '{}') as Record<string, string>
   }
 
-  has(path: string): boolean { return existsSync(join(this.root, path)) }
+  has(path: string): boolean { return this.planned.has(path) || existsSync(join(this.root, path)) }
 
-  read(path: string): string | undefined { return this.has(path) ? readFileSync(join(this.root, path), 'utf8') : undefined }
+  read(path: string): string | undefined {
+    const there = this.bytes(path)
+    return there === undefined || typeof there === 'string' ? there : Buffer.from(there).toString('utf8')
+  }
+
+  private bytes(path: string): string | Uint8Array | undefined {
+    return this.planned.get(path) ?? (existsSync(join(this.root, path)) ? readFileSync(join(this.root, path)) : undefined)
+  }
 
   /** Writes a file of the collection, unless there is one that somebody may have changed. */
   copy(path: string, content: string | Uint8Array): void {
     if (!this.has(path)) { this.save(path, content); this.written.push(path); return }
-    const there = readFileSync(join(this.root, path))
-    const now = sum(typeof content === 'string' ? there.toString('utf8') : there)
+    const now = sum(typeof content === 'string' ? this.read(path)! : this.bytes(path)!)
     if (now === sum(content)) return
     if (this.options.update && this.sums[path] === now) { this.save(path, content); this.updated.push(path); return }
     this.kept.push(path)
-    if (this.options.beside && !this.options.dry) writeFileSync(join(this.root, `${path}.new`), content)
+    if (!this.options.beside) return
+    const merging = this.bytes(`${path}.new`)
+    if (merging !== undefined && !Buffer.from(merging).equals(Buffer.from(content))) this.unfinished.push(path)
+    else this.put(`${path}.new`, content)
   }
 
   /** Writes a file that was put together from the project's own. It counts as a copy nobody has changed only when it was one before: what a project wrote itself is never replaced. */
   save(path: string, content: string | Uint8Array): void {
     const before = this.read(path)
     if (before === undefined || typeof content !== 'string' || this.sums[path] === sum(before)) this.sums[path] = sum(content)
-    if (this.options.dry) return
+    this.put(path, content)
+  }
+
+  private put(path: string, content: string | Uint8Array): void {
+    if (this.options.dry) { this.planned.set(path, content); return }
     mkdirSync(dirname(join(this.root, path)), { recursive: true })
     writeFileSync(join(this.root, path), content)
   }

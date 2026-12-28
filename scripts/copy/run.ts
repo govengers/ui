@@ -32,10 +32,12 @@ const help = `Copies pieces of govengers/ui into a Vue project.
   --as <one>,<many>             a page recipe for your records: --as invoice,invoices
   --name <text>                 start: the product's name
   --livewire                    start: with sign-in and data from a govengers/livewire server
-  --update                      bring copies up to date that nobody has changed
+  --update                      bring copies in src/ up to date that nobody has changed
   --dry                         say what would happen, write nothing
 
-A file that is there is never overwritten, except by --update when it is still as it was copied.
+A file of yours is never overwritten. Pieces add their missing tokens, texts and index lines to src/ui/, start adds
+what is missing to package.json, AGENTS.md, justfile and .gitignore and puts a file that differs beside yours as
+<file>.new. --update takes a newer copy where the file is still as it was copied.
 `
 
 export async function run(given: readonly string[], source: Source, print: (line: string) => void = console.log): Promise<number> {
@@ -73,8 +75,12 @@ export async function run(given: readonly string[], source: Source, print: (line
   const fill = filling(items, look, flags.get('--name') ?? '')
 
   const [one, many] = (flags.get('--as') ?? '').split(',')
+  if (many) {
+    const clash = items.filter(item => wanted.includes(item.name) && ofRecords(item)).flatMap(item => clashes(item, one!, many))
+    if (clash.length > 0) { print(`${clash.join('\n')}\nNothing is written. Take a longer word, --as salesOrder,salesOrders for orders, and shorten by hand what people read`); return 1 }
+  }
   for (const item of items) {
-    const recipe = item.meta.tier === 'page' && wanted.includes(item.name) && many
+    const recipe = many && wanted.includes(item.name) && ofRecords(item)
     const beside = recipe ? taken(project, `src/pages/${capital(many)}`, item) : []
     for (const { target, content } of item.files) {
       let path = target.replace(/^~\//, '')
@@ -84,7 +90,7 @@ export async function run(given: readonly string[], source: Source, print: (line
       else if (recipe) {
         const text = beside.reduce((all, name) => all.replaceAll(`'./${name}'`, `'./${item.name}.${name}'`), own)
         const [, file = ''] = /^src\/pages\/[^/]+\/(.+)$/.exec(path) ?? []
-        path = renamed(`src/pages/${capital(many)}/${beside.includes(file.replace(/\.ts$/, '')) ? `${item.name}.` : ''}${file}`, one!, many)
+        path = `src/pages/${capital(many)}/${beside.includes(file.replace(/\.ts$/, '')) ? `${item.name}.` : ''}${renamed(file, one!, many)}`
         project.copy(path, renamed(text, one!, many))
       }
       else project.copy(path, own)
@@ -96,9 +102,10 @@ export async function run(given: readonly string[], source: Source, print: (line
       from.set(path, item)
     }
   }
-  const added = complete(project, items, from)
+  const as = (text: string): string => (many ? renamed(text, one!, many) : text)
+  const added = complete(project, items, from, as)
   project.close()
-  report({ source, project, from, items, wanted, start, look, added, as: text => many ? renamed(text, one!, many) : text, area: many && capital(many) }, print)
+  report({ source, project, from, items, wanted, start, look, added, as, area: many && capital(many) }, print)
   return 0
 }
 
@@ -116,10 +123,25 @@ function filling(items: readonly Item[], look: string, name: string): (text: str
 /** The product's name as npm takes it: "Kontor & Buch" becomes kontor-buch. */
 const slug = (name: string): string => name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'app'
 const capital = (word: string): string => word[0]!.toUpperCase() + word.slice(1)
-/** The recipes are written for customers; "a customer" becomes "an invoice". */
+/** The recipes over one kind of record are written for customers; "a customer" becomes "an invoice". */
 function renamed(text: string, one: string, many: string): string {
   const article = /^[aeiou]/i.test(one) ? text.replace(/\b([Aa]) (?=customer\b)/g, '$1n ') : text
-  return article.replaceAll('customers', many).replaceAll('Customers', capital(many)).replaceAll('customer', one).replaceAll('Customer', capital(one))
+  const words: Record<string, string> = { customers: many, Customers: capital(many), customer: one, Customer: capital(one) }
+  return article.replace(/[Cc]ustomers?/g, word => words[word]!)
+}
+
+/** A list, a record, a form over one kind of record; a home page or the settings are not. */
+const ofRecords = ({ meta, files }: Item): boolean =>
+  meta.tier === 'page' && files.some(({ content }) => /data-page="customers\.|'customers\./.test(content)) && files.some(({ content }) => content.includes('live.customers'))
+
+/** Two names of a file that would become one: a list of customers has `users` of its own, who own them. */
+function clashes(item: Item, one: string, many: string): string[] {
+  return item.files.flatMap(({ content, target }) => {
+    const code = content.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')
+    const declared = new Set([...code.matchAll(/\b(?:const|let|function|class|type|interface)\s+(\w+)/g), ...[...code.matchAll(/\b(?:import(?: type)?|const|let)\s*[{[]([^}\]]*)[}\]]/g)].flatMap(([, list]) => [...list!.matchAll(/(\w+)\s*(?:=[^,]*)?(?:,|$)/g)])].map(([, name]) => name!))
+    return [...declared].filter(name => renamed(name, one, many) !== name && declared.has(renamed(name, one, many)))
+      .map(name => `${item.name} has a name ${renamed(name, one, many)} of its own in ${target.slice(target.lastIndexOf('/') + 1)}, beside ${name}`)
+  })
 }
 
 /** The names another recipe has taken in the folder of the records: a list and a detail page each have texts and actions. */
@@ -146,7 +168,7 @@ function manifest(project: Project, content: string): void {
 interface Added { tokens: string[]; texts: string[]; packages: string[] }
 
 /** What the copied files read and the project's own stylesheet, messages and package.json do not have. */
-function complete(project: Project, items: readonly Item[], from: ReadonlyMap<string, Item>): Added {
+function complete(project: Project, items: readonly Item[], from: ReadonlyMap<string, Item>, as: (text: string) => string): Added {
   const file = (path: string): string => items.flatMap(item => item.files).find(each => each.path === path)?.content ?? ''
   const tokens = withTokens(project.read('src/ui/tokens.css') ?? '', file('ui/tokens.css'), items.flatMap(item => item.meta.tokens))
   if (tokens.added.length > 0) project.save('src/ui/tokens.css', tokens.css)
@@ -158,7 +180,8 @@ function complete(project: Project, items: readonly Item[], from: ReadonlyMap<st
     if (!item?.meta.tier) return []
     const [, area] = /^src\/pages\/([^/]+)\//.exec(path) ?? []
     const name = area && area !== item.name ? `${area}/${item.name}` : item.name
-    return [[name, { name, tier: item.meta.tier, commit: item.meta.commit, words: item.meta.intent.slice(0, 3).join(', ') }] as const]
+    const words = item.meta.intent.slice(0, 3).join(', ')
+    return [[name, { name, tier: item.meta.tier, commit: item.meta.commit, words: name === item.name ? words : as(words) }] as const]
   })).values()]
   if (rows.length > 0) project.save('src/ui/INDEX.md', withIndex(project.read('src/ui/INDEX.md') ?? '', rows))
   const has = JSON.parse(project.read('package.json') ?? '{}') as Record<string, object | undefined>
@@ -190,8 +213,10 @@ function nextSteps(outcome: Outcome): string[] {
   const main = project.read('src/main.ts') ?? ''
   if (start) {
     if (project.kept.length > 0) steps.push(`Merge, then delete: ${project.kept.map(path => `${path}.new`).join(', ')}`)
+    if (project.unfinished.length > 0) steps.push(`From an earlier start and left as they are: ${project.unfinished.map(path => `${path}.new`).join(', ')}. Once merged and deleted, the same command puts the newest beside yours`)
     // Until its client is there, nothing of a project with a server compiles.
-    if (wanted.includes('project-livewire')) steps.push('src/api/ first: the generator of govengers/livewire writes api.ts, types.ts, filters.ts, runtime.ts and vue.ts from your server. The frame names live.notifications, live.notificationCount, calls.markNotificationRead, calls.markAllNotificationsRead and calls.createFeedback: take the piece out of src/App.vue whose reads your server has not. No server yet: start without --livewire')
+    if (wanted.includes('project-livewire')) steps.push('src/api/ first: the generator of govengers/livewire writes api.ts, types.ts, filters.ts, runtime.ts and vue.ts from your server. The frame names live.notifications, live.notificationCount, calls.markNotificationRead, calls.markAllNotificationsRead and calls.createFeedback: take the piece out of src/App.vue whose reads your server has not. No server that can do this yet: node copy.mjs start <look> into another, empty folder, for here src/LoginRoute.vue and src/session.ts would stay behind')
+    if (wanted.includes('project-livewire')) steps.push('The server runs on http://localhost:8080, or say where: BACKEND_URL=http://localhost:9000 bun run dev. It answers /auth/, /api/ with the socket at /api/v1/socket, and /version for UpdateHint')
     steps.push('bun install', 'bun run dev, open it, then bun run check and bun run lint: both are clean in a fresh project')
     steps.push('DESIGN.md is the contract of the look: fill in the lines in <angle brackets>')
     steps.push(`Pages: node copy.mjs ListPage --as invoice,invoices copies a recipe for your records${wanted.includes('project-prototype') ? `. The data stands in src/mock/data.ts, ${source.home}patterns/working-without-a-backend.md` : ''}`)
@@ -208,7 +233,7 @@ function nextSteps(outcome: Outcome): string[] {
   for (const item of items.filter(each => wanted.includes(each.name))) {
     const file = item.files.map(each => each.target.replace('~/src/', '@/')).find(path => path.endsWith(`/${item.name}.vue`))
     if (!steps.some(step => step.includes(item.meta.page))) steps.push(`Read ${source.home}${item.meta.page}${file && item.meta.tier !== 'page' ? `, then: import ${item.name} from '${file}'` : ''}`)
-    if (item.meta.tier === 'page') steps.push(`${madeOurs(outcome, item)}: "When copying" on its page says what to change. Add its route to src/router.ts and its area to the navigation in src/App.vue`)
+    if (item.meta.tier === 'page') steps.push(`${madeOurs(outcome, item)}: "When copying" on its page says what to change, which route it gets in src/router.ts and what leads to it`)
     const names = needed(item)
     if (item.meta.livewire && names.length > 0) steps.push(`${item.name} takes from @/api/api: ${names.map(as).join(', ')}. ${project.has('src/mock/data.ts') ? 'Add what is missing to src/mock/data.ts' : 'src/api/api.ts has to have them'}`)
     else if (item.meta.livewire) steps.push(`${item.name} works over livewire: its page says which reads, calls or uploads of @/api/api it takes`)
@@ -222,9 +247,8 @@ function nextSteps(outcome: Outcome): string[] {
 /** Where a recipe stands and whose records it still shows. */
 function madeOurs({ from, area }: Outcome, item: Item): string {
   const files = [...from].filter(([, each]) => each === item).map(([path]) => path)
-  if (area) return `${item.name} stands in src/pages/${area}/, renamed: ${files.map(path => path.slice(path.lastIndexOf('/') + 1)).join(', ')}. Its columns, fields and texts are still those of a customer`
-  // The recipes over one kind of record are written for customers, a home page or the settings are not.
-  return item.files.some(({ content }) => /data-page="customers\.|'customers\./.test(content)) && item.files.some(({ content }) => content.includes('live.customers'))
+  if (area && ofRecords(item)) return `${item.name} stands in src/pages/${area}/, renamed: ${files.map(path => path.slice(path.lastIndexOf('/') + 1)).join(', ')}. Its columns, fields and texts are still those of a customer`
+  return ofRecords(item)
     ? `${item.name} is written for customers (with --as invoice,invoices it comes renamed for your records)` : `${item.name} shows records of the samples`
 }
 

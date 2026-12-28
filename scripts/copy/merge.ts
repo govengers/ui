@@ -56,15 +56,16 @@ export function withTexts(project: string, texts: Texts): { ts: string; added: s
 const quoted = (text: string): string => `'${text.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n')}'`
 
 export interface IndexRow { name: string; tier: string; commit: string; words: string }
-const indexHead = '# What is in here\n\nCopied from govengers/ui and this project\'s own since then. A piece you write yourself gets a line too.\n\n| Name | Tier | Commit | Words for it |\n|------|------|--------|--------------|\n'
+const tableHead = '| Name | Tier | Commit | Words for it |\n|------|------|--------|--------------|\n'
+const indexHead = `# What is in here\n\nCopied from govengers/ui and this project's own since then. A piece you write yourself gets a line too.\n\n${tableHead}`
 
-/** `src/ui/INDEX.md` with these pieces, sorted by tier and name; a line somebody wrote stays. */
+/** `src/ui/INDEX.md` with these pieces, sorted by tier and name; a line somebody wrote stays, and so does all around the table. */
 export function withIndex(project: string, rows: readonly IndexRow[]): string {
-  const lines = new Map([...project.matchAll(/^\| (?!Name )([^|]+?) \|.*$/gm)].map(([line, name]) => [name!.replace(/`/g, ''), line]))
+  const table = /^(\| Name \|.*\n\|[- |]+\|\n)((?:\|.*(?:\n|$))*)/m.exec(project)
+  const lines = new Map([...(table?.[2] ?? '').matchAll(/^\| ([^|]+?) \|.*$/gm)].map(([line, name]) => [name!.replace(/`/g, ''), line]))
   for (const { name, tier, commit, words } of rows) lines.set(name, `| ${name} | ${tier} | ${commit} | ${words} |`)
   const tierOf = (line: string): string => line.split('|')[2]!.trim()
-  const head = /^\|[- |]+\|\n/m.exec(project)
-  // What somebody wrote under the table stays there.
-  const under = head === null ? '' : project.slice(head.index + head[0].length).replace(/^(?:\|.*(?:\n|$))*/, '')
-  return `${head === null ? indexHead : project.slice(0, head.index + head[0].length)}${[...lines].sort(([a, one], [b, two]) => tierOf(one).localeCompare(tierOf(two)) || a.localeCompare(b)).map(([, line]) => line).join('\n')}\n${under}`
+  const above = table ? project.slice(0, table.index) + table[1] : project.trim() === '' ? indexHead : `${project.trimEnd()}\n\n${tableHead}`
+  const under = table ? project.slice(table.index + table[0].length) : ''
+  return `${above}${[...lines].sort(([a, one], [b, two]) => tierOf(one).localeCompare(tierOf(two)) || a.localeCompare(b)).map(([, line]) => line).join('\n')}\n${under}`
 }
