@@ -66,7 +66,8 @@ the same rule.
   `--ui-travel*` or `--ui-scale-in`, and a pure change of place takes `--ui-duration-move` (`ui-lint` UL-016).
   A loop runs once: show a still icon and a text. Script asks the same number, not the system:
   `getComputedStyle(document.documentElement).getPropertyValue('--ui-motion').trim() !== '0'`; the person may
-  have said something else in the application (`<html data-motion="reduced|full">`).
+  have said something else in the application (`<html data-motion="reduced|full">`). For a time it reads `--ui-duration`, `-fast` or `-slow`:
+  `--ui-duration-move` and `--ui-stagger` are calculations, a script gets their text and no number, and what it moves takes 0 ms.
 - A press changes the colour in the first frame; the label may move 1px, the box never does (UL-017).
 - No animation library: CSS and `<TransitionGroup>` cover all of the above.
 

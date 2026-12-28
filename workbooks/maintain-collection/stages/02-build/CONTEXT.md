@@ -10,6 +10,8 @@ The place; the closest existing piece as the pattern.
    split by job.
 2. `<style scoped>` reads tokens and nothing else, picked by purpose. A state changes colour, never size, weight or place. What appears or goes uses a class of
    `ui/motion.css`, what a person does a hundred times a day does not move, and `prefers-reduced-motion` needs no line of its own: `--ui-motion` does it.
+   Dropped without a word: a scoped rule that ends in `:is()` or `:where()` under a part of another component (`[dir="rtl"] :is(.a, .b)`; write both
+   out), and in Chromium an `overflow-clip-margin` with one axis clipped alone or with a `calc()` for its length.
 3. Solved once already, never again in a piece: `ui/place.ts` puts what floats beside its trigger, `ui/modal.ts` holds what covers the page, `ui/focus.ts` keeps focus,
    `ui/listbox.ts` the keys of a list, `ui/fit.ts` folds what has no room, `ui/drag.ts` moves things, `ui/undo.ts` and `ui/changed.ts` what follows a change, `ui/submit.ts` a call with
    its busy state and error, `ui/format.ts` dates and money, `ui/now.ts` the clock. Label, hint and error come from `Field`.

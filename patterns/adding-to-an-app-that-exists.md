@@ -19,7 +19,7 @@ node copy.mjs pieces-base FileUpload       # the base styles for the pieces alon
 node copy.mjs mock-server                  # only for pieces with live data, and only without a server
 ```
 
-Each prints the packages to install. Three places in the app then have to know about it.
+Each prints the packages to install. Four places in the app then have to know about it.
 
 ## The alias
 
@@ -28,6 +28,16 @@ Each prints the packages to install. Three places in the app then have to know a
 ```js
 resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },   // vite.config.ts
 "paths": { "@/*": ["./src/*"] }                                                  // tsconfig.app.json, compilerOptions
+```
+
+## The build
+
+Every colour of the pieces is a `light-dark()`. For browsers that do not know it a build writes a stand-in that is settled once, on
+`<html>`: a part with a theme of its own, a toast or a band, then has dark words on a dark ground, and only in the built page.
+The first browsers that know it, in `vite.config.ts`:
+
+```js
+build: { cssTarget: ['chrome123', 'edge123', 'firefox120', 'safari17.5', 'ios17.5'] },
 ```
 
 ## The entry file

@@ -3,7 +3,7 @@ name: Showing live data
 tier: pattern
 line: Loading, failed, empty and stale data, lists and running clocks
 intent: [websocket, real-time, optimistic update, loader, live updates, subscription, stale data, presence, loading and error states, which loader]
-uses: [SearchTable, StatusTile, JobProgress, ConnectionBanner, Skeleton, Banner, EmptyState, Button, FileUpload]
+uses: [SearchTable, ItemList, StatusTile, JobProgress, ConnectionBanner, Skeleton, Banner, EmptyState, Button, FileUpload, changed, failure]
 livewire: true
 status: ready
 ---
@@ -18,7 +18,8 @@ list. The page never polls and never upserts its own writes; the push renders th
 | State | Show |
 |-------|------|
 | `!error && loading` | `Skeleton` in the shape of the content |
-| `error` | `Banner` danger with the message and Retry; branch on `error.code` (`not_found`, `forbidden`), never on an HTTP status, which live errors do not carry |
+| `error`, nothing there yet | `EmptyState` with `kind="failed"` (`not-found`, `no-access`) and Retry; branch on `error.code` (`not_found`, `forbidden`), never on an HTTP status, which live errors do not carry |
+| `error` over data that is there | `Banner` danger above it with the message and Retry. `useFailure` ([failure](../ui/failure.md)) keeps it while Retry runs: `error` is gone with the press |
 | `data` empty | `EmptyState` with the next step (create, clear filters) |
 | `stale` | the last data stays on screen under a quiet notice (`ui.stale`) |
 
@@ -45,6 +46,11 @@ success only after the answer; the runtime hides a removed row at once and retur
 else may move is in [Showing a change](showing-a-change.md). A history (chat, logs) reads
 `useLiveList(target, { mode: 'cursor', limit: 30 })`: while `hasMore` is true, `loadMore()` puts the next page under the ones that are
 there, and every page stays live. In `src/mock/data.ts` its table says `cursor: true`. Never mix REST pages with a live window.
+
+New rows by others wait behind "2 new" while somebody is in the list (the pointer, a finger or the focus is there, or it is scrolled
+down), or the row about to be pressed moves away. What the person made comes in at once. `ItemList`, `Activity` and
+`NotificationInbox` do both. A list of your own takes `useHeld` (`ui/ItemList/useHeld.ts`), which asks `isOwn()`, and runs what the
+person does in `own()` ([changed](../ui/changed.md)); `useSubmit` and `useUndo` have done so already.
 
 ## Clock-dependent values
 

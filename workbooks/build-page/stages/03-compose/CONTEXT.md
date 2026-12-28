@@ -14,7 +14,8 @@ The shape, the reads and calls.
    No page for one record yet: `hasDetail = false` in `invoices.list.ts`.
    Take out what these records do not have. Leave how it works: the watch on `item`, the undo, the order of loading and error.
 2. A page after an application: write `<Page>.vue` with `Page` and `PageHeader` first, then its parts in the order of the original. Every part
-   that is a piece is copied (`copy <Name...>`) and used as its card says. A part with its own logic goes into its own file beside the page.
+   that is a piece is copied (`copy <Name...>`) and used as its card says: what is put into a slot it does not have is dropped without
+   a word. A part with its own logic goes into its own file beside the page.
 3. Reads and calls go into the pieces as props. The page fetches nothing itself.
 4. The route in `src/router.ts`: `path`, `name: '<area>.<page>'`, the component loaded when it is opened, `meta: { page, title, intent }`. The area in `nav` of
    `src/App.vue` when it is a new one.
