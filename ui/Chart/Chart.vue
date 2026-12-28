@@ -52,7 +52,11 @@ const props = withDefaults(defineProps<{
   error?: string | undefined
 }>(), { size: 'md', ground: 'surface' })
 const emit = defineEmits<{ 'update:picked': [key: string]; retry: [] }>()
-defineSlots<{ empty?: () => unknown }>()
+defineSlots<{
+  empty?: () => unknown
+  /** After the value that is read and its category: a link to the rows behind it. */
+  reading?: (scope: { category: ChartCategory }) => unknown
+}>()
 
 const { t } = useI18n()
 const root = ref<HTMLElement | null>(null)
@@ -189,7 +193,7 @@ const steps = computed(() => (props.values ? [] : scale.value))
       <ChartReading
         v-if="known" :figure="resting ? resting.value : alone" :when="resting ? resting.label : categories[shown]?.label" :large="size === 'figure'" :lines="listed" :room="room"
         :choose="choosable" :chosen="chosen" @choose="key => (chosen = chosen === key ? undefined : key)" @point="key => (pointed = key)"
-      />
+      ><slot v-if="!resting && categories[shown]" name="reading" :category="categories[shown]!" /></ChartReading>
       <template v-else-if="loading && !error"><Skeleton class="ui-chart__awaited" :width="size === 'figure' ? 'min(16rem, 60%)' : '9rem'" /><Skeleton v-if="size === 'figure'" width="min(22rem, 90%)" /></template>
     </div>
 

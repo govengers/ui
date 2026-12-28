@@ -26,6 +26,7 @@ defineProps<{
   /** The key of the one that is pressed. */
   chosen?: string | undefined
 }>()
+defineSlots<{ default?: () => unknown }>()
 const emit = defineEmits<{ choose: [key: string]; point: [key: string | undefined] }>()
 </script>
 
@@ -33,7 +34,8 @@ const emit = defineEmits<{ choose: [key: string]; point: [key: string | undefine
   <div class="ui-chart-reading">
     <p class="ui-chart__lead">
       <b v-if="figure !== undefined" class="ui-chart__figure" :class="{ 'ui-display': large }" :style="{ minWidth: large ? undefined : room }">{{ figure }}</b>{{ ' ' }}
-      <span>{{ when }}</span>
+      <span>{{ when }}</span>{{ ' ' }}
+      <slot />
     </p>
     <ul v-if="lines.length > 0" class="ui-chart__list">
       <li v-for="line in lines" :key="line.key" :data-level="line.tone === 'level' || undefined">

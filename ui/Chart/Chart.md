@@ -108,6 +108,7 @@ A `ChartSeries`:
 | Slot | Content |
 |------|---------|
 | `empty` | instead of `ui.chartEmpty` when no series has a value |
+| `reading` | `{ category }`, the one that is read, after its value: a link to the rows behind it. Not while `rest` stands there |
 
 ## Keys
 
