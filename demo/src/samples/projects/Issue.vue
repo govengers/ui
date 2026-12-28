@@ -92,6 +92,6 @@ useShortcuts(() => t('projects.nav.issue'), () => actions.value.filter(({ primar
 .issue:not([data-wide]) :deep(:is(a, button, input)) { scroll-margin-block-end: 5rem; }
 .side { position: sticky; inset-block-start: calc(var(--ui-sticky-top) + var(--ui-page-p)); display: grid; align-content: start; gap: var(--ui-space-5); }
 /* The title is the way to change it: it looks like one until somebody comes near. */
-.title { margin: 0; padding: 0; border: 0; border-radius: var(--ui-radius-sm); background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: start; text-wrap: inherit; cursor: text; }
+.title { margin: 0; padding: 0; border: 0; border-radius: var(--ui-radius-sm); background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: start; text-wrap: balance; cursor: text; }
 .id { color: var(--ui-muted); font-family: var(--ui-font-mono); font-size: var(--ui-text-sm); }
 </style>

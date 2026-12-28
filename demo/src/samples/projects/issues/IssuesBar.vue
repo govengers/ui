@@ -20,7 +20,7 @@ const view = useIssuesView()
     <FacetFilter v-model="view.clauses" :facets="view.facets" :facets-read="live['issues.facets']" :base-filter="view.base" :search="view.search" sync-query />
     <template #end>
       <slot />
-      <SegmentedControl v-if="view.hasBoard" v-model="view.layout" name="layout" :label="t('projects.board.layout')" :options="[{ value: 'board', label: t('projects.board.board'), icon: 'columns-2' }, { value: 'list', label: t('projects.board.list'), icon: 'list' }]" />
+      <SegmentedControl v-if="view.hasBoard" v-model="view.layout" name="layout" :label="t('projects.board.layout')" :options="[{ value: 'board', label: t('projects.board.board'), icon: 'square-kanban' }, { value: 'list', label: t('projects.board.list'), icon: 'list' }]" />
     </template>
   </FilterBar>
 </template>
