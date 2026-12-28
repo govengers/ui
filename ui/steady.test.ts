@@ -46,3 +46,17 @@ test('a press that does nothing takes no focus; a field that is pressed gets it'
   await later(unread + 100)
   expect(presses('button')).toBe(true)
 })
+
+test('where nothing stood before, the first action can be pressed at once', async () => {
+  const label = ref<string>()
+  let ran = 0
+  const view = mount(defineComponent(() => {
+    const steady = useSteady(() => label.value)
+    return () => h('div', steady, label.value === undefined ? [] : [h('button', { onClick: () => { ran++ } }, label.value)])
+  }))
+  label.value = 'Cancel'
+  await nextTick()
+  await later(2)
+  view.root.querySelector('button')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }))
+  expect(ran).toBe(1)
+})

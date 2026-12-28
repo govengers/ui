@@ -8,12 +8,13 @@ export const unread = 500
 
 /**
  * For the box around the actions: `v-bind="steady"`. `what` names what stands there, for example the
- * labels; for a moment after it changed, presses in the box do nothing. Neither does the second click
+ * labels, or undefined while nothing does; for a moment after something else took its place, presses in the box do nothing. Neither does the second click
  * of a double click, nor a key that is held.
  */
 export function useSteady(what: () => unknown): { onMousedownCapture: (event: MouseEvent) => void; onClickCapture: (event: MouseEvent) => void; onKeydownCapture: (event: KeyboardEvent) => void } {
   let changed = -Infinity
-  watch(what, () => { changed = performance.now() }, { flush: 'post' })
+  // Where nothing stood, no press can have been meant for it.
+  watch(what, (_, before) => { if (before !== undefined) changed = performance.now() }, { flush: 'post' })
   function swallow(event: Event): void {
     event.preventDefault()
     event.stopPropagation()

@@ -43,7 +43,7 @@ Do not load:
 
 | Argument | What |
 |----------|------|
-| `what` | a function that names what stands there, for example the labels of the actions |
+| `what` | a function that names what stands there, for example the labels of the actions; undefined while nothing does: what comes then can be pressed at once |
 
 It gives the listeners for `v-bind` on the box:
 
