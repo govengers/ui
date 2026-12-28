@@ -298,6 +298,10 @@ function onKeydown(event: KeyboardEvent) {
   .ui-tabs__count { display: flex; align-items: baseline; gap: inherit; font-size: inherit; }
   .ui-tabs__count::before { content: ""; flex: 1; border-block-end: 1px dotted color-mix(in srgb, currentColor 55%, transparent); }
   .ui-tabs__all { display: none; }
+  @media (forced-colors: active) {
+    .ui-tabs-row { border: 0; }
+    .ui-tabs__tab:is([aria-selected="true"], [aria-current="page"])::before { border: 2px solid; }
+  }
 }
 
 /* A finger pushes the strip; a mouse has no way along it but this. */
