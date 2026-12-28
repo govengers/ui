@@ -170,7 +170,6 @@ defineExpose({ focus: () => input.value?.focus() })
         role="spinbutton"
         :inputmode="min !== undefined && min < 0 ? 'text' : digits === 0 ? 'numeric' : 'decimal'"
         autocomplete="off"
-        :style="{ '--ui-number-length': Math.max(text.length, 2) }"
         :name="name"
         :value="text"
         :placeholder="placeholder"
@@ -205,28 +204,30 @@ defineExpose({ focus: () => input.value?.focus() })
 .ui-number:is([data-block], [data-plain]) { width: 100%; }
 
 .ui-number__box { display: flex; align-items: center; cursor: text; }
-/* The number ends in the middle and the unit begins there, so the digits of fields under each other
-   stand under each other; what is too long takes the room of the unit's side. */
+/* Number and unit stand in the middle together: both are as wide as their text and share what is left. */
 .ui-number__box .ui-control__native {
-  flex: 1 1 0;
-  /* Not the 20 characters a browser gives an input. Figures of one width can be a ninth wider than `ch`. */
-  width: 0;
-  min-width: calc(var(--ui-number-length) * 1.15ch + 2 * var(--ui-space-1));
+  flex: 1 0 auto;
+  /* Where a browser cannot measure the text, room for four digits. */
+  width: 4rem;
+  field-sizing: content;
   padding-inline: var(--ui-space-1);
   text-align: center;
   font-variant-numeric: tabular-nums lining-nums;
 }
-.ui-number__box .ui-control__native:has(+ .ui-number__unit) { text-align: end; }
-@media (pointer: coarse) {
-  .ui-number__box .ui-control__native { min-width: max(var(--ui-touch-min), calc(var(--ui-number-length) * 1.15ch + 2 * var(--ui-space-1))); }
+.ui-number__box .ui-control__native:has(+ .ui-number__unit) { padding-inline-start: var(--ui-space-2); text-align: end; }
+@supports (field-sizing: content) {
+  .ui-number__box .ui-control__native { width: auto; }
 }
-.ui-number__unit { flex: 1 1 0; min-width: max-content; padding-inline-end: var(--ui-space-2); color: var(--ui-muted); white-space: nowrap; }
+@media (pointer: coarse) {
+  .ui-number__box .ui-control__native { min-width: var(--ui-touch-min); }
+}
+.ui-number__unit { flex: 1 0 auto; padding-inline-end: var(--ui-space-2); color: var(--ui-muted); white-space: nowrap; }
 .ui-number[data-plain] .ui-control__native { padding-inline-start: var(--ui-control-px); text-align: end; }
 .ui-number[data-plain] .ui-control__native:last-child { padding-inline-end: var(--ui-control-px); }
 .ui-number[data-plain] .ui-number__unit { flex-grow: 0; padding-inline-end: var(--ui-control-px); }
 .ui-number[data-plain="start"] .ui-control__native { text-align: start; }
 /* The unit follows the number, not the end of the box. */
-.ui-number[data-plain="start"] .ui-control__native:has(+ .ui-number__unit) { flex: none; width: calc(var(--ui-number-length) * 1.15ch + var(--ui-control-px) + var(--ui-space-1)); }
+.ui-number[data-plain="start"] .ui-control__native:has(+ .ui-number__unit) { flex-grow: 0; }
 .ui-number[data-plain="start"] .ui-number__unit { flex-grow: 1; }
 
 /* A square as high as the box with its border: 44px for a finger, 64 for a glove. */
