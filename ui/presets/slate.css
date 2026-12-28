@@ -14,73 +14,73 @@
   --ui-font-headline: var(--ui-font-mono);
 
   /* Two grounds: the frame and the pane. The page has the ground of its panes, a line tells them apart. */
-  --ui-chrome: light-dark(#cbd3dc, #12161c);
-  --ui-on-chrome: light-dark(#161d26, #e9eef4);
-  --ui-bg: light-dark(#f3f5f8, #20272f);
-  --ui-surface: light-dark(#f3f5f8, #20272f);
-  --ui-surface-2: light-dark(#e1e6ec, #2a333d);
-  --ui-sunk: light-dark(#e6eaef, #191f26);
-  --ui-field-ground: light-dark(#ffffff, #181d24);
+  --ui-chrome: light-dark(#b9c6d3, #121820);
+  --ui-on-chrome: light-dark(#141c26, #edf2f7);
+  --ui-bg: light-dark(#f1f4f7, #232d38);
+  --ui-surface: light-dark(#f1f4f7, #232d38);
+  --ui-surface-2: light-dark(#dbe2ea, #2f3c49);
+  --ui-sunk: light-dark(#dfe6ed, #1a222b);
+  --ui-field-ground: light-dark(#ffffff, #161d25);
   /* What has been opened lies above the pane: lighter, with a line that shows. */
-  --ui-raised: light-dark(#ffffff, #303c48);
-  --ui-raised-line: light-dark(#a3afbd, #66778d);
-  --ui-scrim: light-dark(rgb(22 29 38 / 0.42), rgb(8 10 13 / 0.66));
+  --ui-raised: light-dark(#ffffff, #354453);
+  --ui-raised-line: light-dark(#96a7b8, #73869b);
+  --ui-scrim: light-dark(rgb(20 28 38 / 0.42), rgb(8 11 15 / 0.6));
 
-  --ui-nav: light-dark(#cbd3dc, #12161c);
-  --ui-on-nav: light-dark(#37424f, #c3ccd8);
-  --ui-nav-muted: light-dark(#4a5665, #9ba8b8);
-  --ui-nav-hover: light-dark(#bcc6d1, #1b2129);
-  --ui-on-nav-hover: light-dark(#161d26, #e9eef4);
+  --ui-nav: light-dark(#b9c6d3, #121820);
+  --ui-on-nav: light-dark(#26323f, #ccd6e1);
+  --ui-nav-muted: light-dark(#3d4a58, #a3b2c2);
+  --ui-nav-hover: light-dark(#a9b8c7, #1c252f);
+  --ui-on-nav-hover: light-dark(#141c26, #edf2f7);
   /* The area one is in is a row in the ground of the pane, from edge to edge of the column. */
   --ui-nav-current: var(--ui-bg);
   --ui-on-nav-current: var(--ui-ink);
   --ui-nav-weight: var(--ui-weight-semibold);
   --ui-nav-radius: 0px;
   --ui-nav-inset: 0px;
-  --ui-nav-line: light-dark(#aab5c2, #3e4957);
+  --ui-nav-line: light-dark(#9fb0c0, #445465);
   --ui-chrome-edge: var(--ui-border-width);
-  --ui-nav-count: light-dark(#b3bfcb, #2c3540);
-  --ui-on-nav-count: light-dark(#161d26, #c3ccd8);
+  --ui-nav-count: light-dark(#a3b2c1, #2f3c49);
+  --ui-on-nav-count: light-dark(#141c26, #ccd6e1);
 
   /* BrandPanel: Four signals over time, as an analyser shows them. */
   --ui-brand-mark: color-mix(in srgb, var(--ui-on-chrome) 56%, var(--ui-chrome));
   --ui-brand-pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='480' height='224' fill='none' stroke='black'><path stroke-opacity='.6' d='M0 40.5H20V20.5H40V40.5H60V20.5H80V40.5H100V20.5H120V40.5H140V20.5H160V40.5H180V20.5H200V40.5H220V20.5H240V40.5H260V20.5H280V40.5H300V20.5H320V40.5H340V20.5H360V40.5H380V20.5H400V40.5H420V20.5H440V40.5H460V20.5H480V40.5H480M0 152.5H40V132.5H60V152.5H140V132.5H200V152.5H300V132.5H320V152.5H400V132.5H460V152.5H480M0 208.5H100V188.5H220V208.5H340V188.5H380V208.5H480'/><path stroke-width='1.5' d='M0 96H60V76H180V96H260V76H280V96H360V76H440V96H480'/></svg>") 0 100%;
 
-  --ui-ink: light-dark(#161d26, #e9eef4);
-  --ui-ink-2: light-dark(#37424f, #c3ccd8);
-  --ui-muted: light-dark(#4f5c6b, #a9b5c4);
-  --ui-placeholder: light-dark(#5f6c7b, #9eabbb);
-  --ui-disabled-ink: light-dark(#8f9baa, #66727f);
+  --ui-ink: light-dark(#141c26, #edf2f7);
+  --ui-ink-2: light-dark(#33404e, #ccd6e1);
+  --ui-muted: light-dark(#4b5a6a, #aebccb);
+  --ui-placeholder: light-dark(#5c6b7b, #a9b7c6);
+  --ui-disabled-ink: light-dark(#8a98a7, #6d7c8c);
 
-  --ui-border: light-dark(#aab5c2, #3e4957);
-  --ui-border-strong: light-dark(#6c7a8b, #8391a3);
-  --ui-divider: light-dark(#d3dae2, #303a45);
+  --ui-border: light-dark(#9fb0c0, #445465);
+  --ui-border-strong: light-dark(#66788b, #8b9bad);
+  --ui-divider: light-dark(#ccd6df, #364452);
 
-  --ui-accent: light-dark(#5443c4, #aba0ff);
-  --ui-accent-hover: light-dark(#43349f, #c3bbff);
-  --ui-on-accent: light-dark(#ffffff, #14181d);
-  --ui-accent-soft: light-dark(#dcd8f7, #36366a);
-  --ui-on-accent-soft: light-dark(#35298a, #dcd8ff);
-  --ui-focus: light-dark(#5443c4, #aba0ff);
-  --ui-selected: light-dark(#dedaf8, #303258);
+  --ui-accent: light-dark(#5140c0, #b3a9ff);
+  --ui-accent-hover: light-dark(#41329b, #cac3ff);
+  --ui-on-accent: light-dark(#ffffff, #141a22);
+  --ui-accent-soft: light-dark(#d9d4f7, #3c3c74);
+  --ui-on-accent-soft: light-dark(#332787, #e0dcff);
+  --ui-focus: light-dark(#5140c0, #b3a9ff);
+  --ui-selected: light-dark(#d9d4f7, #38386c);
   --ui-text-selection: color-mix(in srgb, var(--ui-accent) 22%, transparent);
   /* A full violet that carries white words in both themes, not a pale one with dark words. */
-  --ui-primary: light-dark(#5443c4, #6f5ee6);
-  --ui-primary-hover: light-dark(#43349f, #6250da);
-  --ui-primary-active: light-dark(#372a86, #5443c4);
+  --ui-primary: light-dark(#5140c0, #7260e8);
+  --ui-primary-hover: light-dark(#41329b, #6451dc);
+  --ui-primary-active: light-dark(#352883, #5544c6);
   --ui-on-primary: light-dark(#ffffff, #ffffff);
 
   /* In progress is cyan: violet already means chosen and press. */
-  --ui-danger: light-dark(#b4232f, #ff9594);
-  --ui-danger-fill: light-dark(#b4232f, #cb3a42);
-  --ui-success: light-dark(#1f8a55, #5cc896);
-  --ui-warning: light-dark(#a86400, #e8b04e);
-  --ui-info: light-dark(#0e7fa8, #62c4e6);
+  --ui-danger: light-dark(#b0202c, #ff9f9d);
+  --ui-danger-fill: light-dark(#b0202c, #d2424b);
+  --ui-success: light-dark(#1c7d4c, #66cf9e);
+  --ui-warning: light-dark(#935800, #ecb75a);
+  --ui-info: light-dark(#0c7299, #6ecbea);
 
   /* Neighbours in the order, and all of 1 to 3 and of 4 to 6, stay apart for colour-blind eyes. */
-  --ui-chart: light-dark(#5443c4, #9b8cff);
-  --ui-chart-quiet: light-dark(#788697, #75849a);
-  --ui-chart-1: light-dark(#5443c4, #9b8cff);
+  --ui-chart: light-dark(#5140c0, #9b8cff);
+  --ui-chart-quiet: light-dark(#74869a, #7f90a3);
+  --ui-chart-1: light-dark(#5140c0, #9b8cff);
   --ui-chart-2: light-dark(#00798e, #32c3ce);
   --ui-chart-3: light-dark(#965200, #e29937);
   --ui-chart-4: light-dark(#3d9b66, #7fe2a2);
@@ -103,8 +103,8 @@
   --ui-icon-stroke: 1.6;
 
   --ui-shadow-sm: none;
-  --ui-shadow-md: 0 6px 18px light-dark(rgb(22 29 38 / 0.16), rgb(6 8 10 / 0.45));
-  --ui-shadow-lg: 0 18px 44px light-dark(rgb(22 29 38 / 0.26), rgb(6 8 10 / 0.6));
+  --ui-shadow-md: 0 6px 18px light-dark(rgb(20 28 38 / 0.18), rgb(6 9 12 / 0.45));
+  --ui-shadow-lg: 0 18px 44px light-dark(rgb(20 28 38 / 0.28), rgb(6 9 12 / 0.6));
 
   /* Panes, and what stands in them close together. Low controls are for a mouse. */
   --ui-page-blocks: touch;
