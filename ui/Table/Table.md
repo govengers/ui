@@ -207,17 +207,16 @@ goes with the focus in it hands it on: a row to the next one, what an open row s
   [NumberField](../NumberField/NumberField.md) with `block` and `:buttons="false"`. Its name has the row in it ("Quantity of Bearing 6204"). The page saves, on `change`.
 - A cut text is shown whole in a tooltip on hover and when its row has the focus; rows without a link, a press or a
   box have no focus: `wrap`. What a `cell-` slot cuts, it explains itself. On a phone a name stands whole.
-- In a matrix the sum is the second column, seen before anybody scrolls.
 - A Button in `bulk` or `actions` may be pressed twice before the answer is there: give it `loading`.
 - Rows inside a row have no box and no key ticks them: they go with the row that holds them, and stand on its ground.
-- Give columns a `width`, or they stand elsewhere under the placeholders than under the first rows.
+- Give columns a `width`, or they move when the first rows come.
 - Tiles have no sums and no heads: the order stands over them. With `v-if` on `tile` a Button goes there and back.
 - `loading` goes with `!error` from a livewire read, else a refused read stays busy.
 - `actions` holds one Button or Menu, on the edge of the figures. On a phone all rows keep the widest one's room.
-- Ticks outlive a filter and a page, because people collect across them. The bar says so ("3 selected, 2
-  not shown"); what is done in `bulk` is done with all of them. Where that is wrong, clear `selected`.
-- `bulk` with `allMatching`: send the filter to the server, not the keys, which are only those that were here.
-- `bulk` holds two or three small Buttons, on one line with the count; more go into a Menu.
+- Ticks outlive a filter and a page: the bar says so ("3 selected, 2 not shown"), and `bulk` is done with all of
+  them. Where that is wrong, clear `selected`.
+- `bulk` with `allMatching`: send the filter, not the keys, which are only those that were here. It holds two or
+  three small Buttons; more go into a Menu.
 - About 500 rows are fine, more belong on pages ([Pagination](../Pagination/Pagination.md)); nothing is virtualised.
 - How it is drawn is the look's: `--ui-table-*`, `--ui-row-py` and `--ui-table-row-min` for the height,
   `--ui-font-figures` for figures.
