@@ -9,7 +9,7 @@ import Icon from '../../Icon/Icon.vue'
 import type { IconName } from '../../Icon/icons'
 import { rememberFocus } from '../../focus'
 import { formatSpan } from '../../format'
-import { useNow } from '../../now'
+import { now as moment, useNow } from '../../now'
 
 const props = withDefaults(defineProps<{
   /** Who or what: "Seun Adeyi", "Window frames, second coat". */
@@ -32,6 +32,8 @@ const props = withDefaults(defineProps<{
   /** What ends it: "Leave", "Stop the time". */
   endLabel?: string | undefined
   endIcon?: IconName | undefined
+  /** The call that ends it is on its way: a second press does nothing. */
+  ending?: boolean | undefined
   /** The names of the calls, for the agent. */
   actions?: { mute?: string; end?: string } | undefined
 }>(), { state: 'running', icon: 'headphones', endIcon: 'phone-off' })
@@ -43,9 +45,11 @@ defineSlots<{ lead?: () => unknown; controls?: () => unknown }>()
 const { t } = useI18n()
 const runs = computed(() => props.state === 'running')
 const now = useNow('second', runs)
+/** When it began to run here. The clock of the page may stand a moment before that: after a pause it would go back a second. */
+const began = computed(() => (runs.value ? moment().getTime() : 0))
 const span = computed(() => {
   if (!props.startedAt || props.state === 'starting') return undefined
-  const end = runs.value || !props.until ? now.value.getTime() : Date.parse(props.until)
+  const end = runs.value || !props.until ? Math.max(now.value.getTime(), began.value) : Date.parse(props.until)
   return Math.max(0, Math.floor((end - Date.parse(props.startedAt)) / 1000))
 })
 /** 2:14, 1:02:14: a clock that runs, not a duration to read. */
@@ -61,10 +65,10 @@ const instance = getCurrentInstance()
 const listens = (event: 'onOpen' | 'onEnd'): boolean => instance?.vnode.props?.[event] !== undefined
 const leads = (): boolean => listens('onOpen')
 
-/** That it goes on is said, too: whoever heard "Reconnecting" waits for it. */
+/** That somebody is there is said, and that it goes on: whoever heard "Calling" or "Reconnecting" waits for it. */
 const back = ref('')
 watch(() => props.state, (now, before) => {
-  back.value = now !== 'running' || before === 'starting' ? '' : t(before === 'lost' ? 'ui.callBack' : 'ui.callGoesOn')
+  back.value = now === 'running' ? t(before === 'starting' ? 'ui.callUp' : before === 'lost' ? 'ui.callBack' : 'ui.callGoesOn') : ''
 })
 
 // The Button that ended it goes, and a moment later the bar: the focus goes on to what is left.
@@ -104,7 +108,8 @@ onBeforeUnmount(() => {
         <slot name="controls" />
         <Button v-if="muted !== undefined" size="sm" variant="ghost" class="ui-call-bar__mute" :label="muted ? t('ui.callUnmute') : t('ui.callMute')" :data-muted="muted || undefined" :data-action="actions?.mute" @click="muted = !muted"><template #icon><Icon :name="muted ? 'mic-off' : 'mic'" /></template></Button>
         <!-- Red is the sign for hanging up, everywhere; stopping a clock is nothing to warn of. -->
-        <Button v-if="listens('onEnd')" size="sm" class="ui-call-bar__end" :variant="endIcon === 'phone-off' ? 'danger' : 'secondary'" :label="endLabel ?? t('ui.callLeave')" :data-action="actions?.end" @click="emit('end')"><template #icon><Icon :name="endIcon" /></template></Button>
+        <Button v-if="listens('onEnd')" size="sm" class="ui-call-bar__end" :variant="endIcon === 'phone-off' ? 'danger' : 'secondary'" :label="endLabel ?? t('ui.callLeave')" 
+          :data-action="actions?.end" :loading="ending" @click="emit('end')"><template #icon><Icon :name="endIcon" /></template></Button>
       </div>
       <!-- What changes is said once; the time never is. -->
       <p class="ui-visually-hidden" role="status">{{ state === 'running' ? back : line }}</p>
@@ -125,10 +130,10 @@ onBeforeUnmount(() => {
 .ui-call-bar:is([data-state="starting"], [data-state="held"], [data-state="ended"]) .ui-call-bar__lead { color: var(--_muted); }
 .ui-call-bar[data-state="lost"] .ui-call-bar__lead { color: var(--ui-warning); }
 .ui-call-bar__text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: var(--ui-leading-tight); }
-/* Both take more lines before they are cut; under the keys the name stands in full. */
+/* Both take more lines before they are cut; under the keys they stand in full. */
 .ui-call-bar__note, .ui-call-bar__title { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
 .ui-call-bar__title { -webkit-line-clamp: 3; }
-.ui-call-bar__open:focus-visible .ui-call-bar__title { -webkit-line-clamp: none; }
+.ui-call-bar__open:focus-visible :is(.ui-call-bar__title, .ui-call-bar__note) { -webkit-line-clamp: none; }
 .ui-call-bar__to { margin-inline-start: var(--ui-space-1); color: var(--_muted); vertical-align: -0.2em; }
 .ui-call-bar__title { font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); }
 .ui-call-bar__second { display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-2); min-width: 0; font-size: var(--ui-text-xs); color: var(--_muted); }

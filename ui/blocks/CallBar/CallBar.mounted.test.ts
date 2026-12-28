@@ -74,6 +74,26 @@ test('held has its own word, never the note of what ran, and that it goes on is 
   expect(text('[role="status"]')).toBe('Connected again')
 })
 
+test('while the call that ends it is on its way a second press does nothing', async () => {
+  const { heard, button, change } = await mountBar({ startedAt: ago(3) })
+  button('Leave')!.click()
+  await change({ ending: true })
+  button('Leave')!.click()
+  expect([heard, button('Leave')!.getAttribute('aria-busy')]).toEqual([['end'], 'true'])
+})
+
+test('that somebody is there is said, and after a pause the clock does not go back', async () => {
+  const beside = await mountBar({ startedAt: ago(3) }) // its clock ticks on the full second
+  const { text, change } = await mountBar({ state: 'starting' })
+  await change({ state: 'running', startedAt: ago(0) })
+  expect(text('[role="status"]')).toBe('Connected')
+  await new Promise((resolve) => setTimeout(resolve, 1050 - (Date.now() % 1000) + 600)) // well after a tick
+  await change({ state: 'held', startedAt: ago(60), until: new Date().toISOString() })
+  await change({ state: 'running', startedAt: ago(60), until: undefined })
+  expect(text('time')).toBe('1:00')
+  beside.view.unmount()
+})
+
 test('where nobody listens the name is no Button, and there is none to end it', async () => {
   const names = async (more: Record<string, unknown>) => {
     const view = mount(CallBar as Component, () => ({ title: 'Seun Adeyi', label: 'Call with Seun Adeyi', startedAt: ago(3), ...more }))

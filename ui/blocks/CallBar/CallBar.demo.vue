@@ -20,7 +20,12 @@ let turns: ReturnType<typeof setInterval> | undefined
 let next: ReturnType<typeof setTimeout> | undefined
 onMounted(() => { turns = setInterval(() => { speaker.value = (speaker.value + 1) % speakers.length }, 3500) })
 onBeforeUnmount(() => { clearInterval(turns); clearTimeout(next) })
-function leave() {
+/** The server is asked first; the Button waits for it. */
+const leaving = ref(false)
+async function leave() {
+  leaving.value = true
+  await new Promise((resolve) => setTimeout(resolve, 400))
+  leaving.value = false
   clearTimeout(next) // it may still have been ringing
   endedAt.value = new Date().toISOString()
   if (talk.value === 'starting') since.value = endedAt.value
@@ -80,7 +85,7 @@ const narrow = reactive([
         <NavList :entries="items" :current="current" label="Conversations" />
         <CallBar
           v-if="talk !== 'none'" v-model:muted="muted" class="foot" title="Morning round" label="Talk in Morning round" :state="talk" :started-at="since" :until="endedAt"
-          :note="speakers[speaker]" :speaking="speakers[speaker] !== undefined" :actions="{ mute: 'muteMe', end: 'leaveTalk' }" @open="router.push({ hash: '#round', query: route.query })" @end="leave"
+          :note="speakers[speaker]" :speaking="speakers[speaker] !== undefined" :actions="{ mute: 'muteMe', end: 'leaveTalk' }" :ending="leaving" @open="router.push({ hash: '#round', query: route.query })" @end="leave"
         />
         <Button v-else class="foot" @click="call"><template #icon><Icon name="headphones" /></template>Start a talk</Button>
       </aside>
@@ -107,7 +112,7 @@ const narrow = reactive([
     <div class="bars">
       <CallBar v-for="one in states" :key="one.title" v-model:muted="one.muted" :title="one.title" :label="`Call with ${one.title}`" :state="one.state as 'running'" :started-at="one.startedAt" :until="one.until" @end="end(one)" />
     </div>
-    <p class="under"><Button size="sm" @click="drop">{{ line.state === 'lost' ? 'The line comes back' : 'The line goes down' }}</Button></p>
+    <p class="under"><Button size="sm" :disabled="line.state === 'ended'" @click="drop">{{ line.state === 'lost' ? 'The line comes back' : 'The line goes down' }}</Button></p>
   </section>
 
   <section>
@@ -129,5 +134,5 @@ const narrow = reactive([
 .under { margin-block-start: var(--ui-space-3); }
 .bars { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: var(--ui-space-3); max-width: 62rem; }
 .narrow { display: grid; gap: var(--ui-space-3); max-width: 12.5rem; }
-@media (width < 40rem) { .app { grid-template-columns: 1fr; height: auto; } .view { display: none; } }
+@media (width < 40rem) { .app { grid-template-columns: 1fr; height: auto; } .side { border: 0; } .view { grid-row: 1; border-block-end: var(--ui-border-width) solid var(--ui-divider); } }
 </style>

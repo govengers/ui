@@ -58,6 +58,7 @@ Do not load:
 | `icon` | `IconName` | `'headphones'` | |
 | `endLabel` | `string` | `ui.callLeave` | what ends it: "Stop the time" |
 | `endIcon` | `IconName` | `'phone-off'` | with another one the Button is not red: red is for hanging up |
+| `ending` | `boolean` | `false` | the call that ends it is on its way: its Button waits and a second press does nothing |
 | `actions` | `{ mute?, end? }` | - | the names of the calls, as `data-action` |
 | `v-model:muted` | `boolean` | - | whether the reader is not heard; without a value there is no such Button |
 
@@ -85,12 +86,12 @@ It rises from below when it starts, and goes without a movement: `ended` has tol
 
 ## Texts
 
-`ui.callStarting`, `ui.callHeld`, `ui.callLost`, `ui.callEnded`, `ui.callBack`, `ui.callGoesOn`, `ui.callMute`, `ui.callUnmute`, `ui.callLeave`.
+`ui.callStarting`, `ui.callHeld`, `ui.callLost`, `ui.callEnded`, `ui.callUp`, `ui.callBack`, `ui.callGoesOn`, `ui.callMute`, `ui.callUnmute`, `ui.callLeave`.
 
 ## Agent
 
 A region with its `label`. The Button that leads back is named by the `title`; time and `note` are its description, read
-when one comes to it, because both change all the time. A change of `state` is said once, also that it goes on. `ended` leaves nothing to press but the
+when one comes to it, because both change all the time. A change of `state` is said once, also that somebody is there and that it goes on. `ended` leaves nothing to press but the
 name, and the focus of the Button that ended it goes there.
 
 ## Gotchas
