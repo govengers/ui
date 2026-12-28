@@ -4,7 +4,7 @@ import { computed, effectScope, nextTick, ref, type EffectScope } from 'vue'
 import type { Changed } from './changed'
 // Its own copy: calls that other tests left open would count as acts here.
 // @ts-expect-error a query makes it another module; TypeScript knows only the file
-const { own, useChanged } = await import('./changed.ts?alone') as typeof import('./changed')
+const { isOwn, own, useChanged } = await import('./changed.ts?alone') as typeof import('./changed')
 
 let scope: EffectScope
 let frames: FrameRequestCallback[] = []
@@ -31,6 +31,14 @@ function order() {
   const { changed, before } = scope.run(() => useChanged(total)) as Changed<number>
   return { quantity, now: () => [changed.value, before.value], add: (n = 1) => own(() => void (quantity.value += n)) }
 }
+
+test('isOwn is true while something the person did is under way', async () => {
+  expect(isOwn()).toBe(false)
+  own(() => { expect(isOwn()).toBe(true) })
+  await nextTick()
+  await nextTick()
+  expect(isOwn()).toBe(false)
+})
 
 describe('an own change', () => {
   test('is true for a moment, with what it was before', async () => {

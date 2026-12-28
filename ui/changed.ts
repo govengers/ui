@@ -38,6 +38,9 @@ export function own<T>(act: () => T): T {
   return result
 }
 
+/** Whether what changes at this moment is the person's own doing: for a list that lets it in at once. */
+export const isOwn = (): boolean => acting > 0
+
 export type Comparable = string | number | bigint | boolean | null | undefined
 
 export interface Changed<T> {
