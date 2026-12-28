@@ -6,6 +6,7 @@ import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Banner from '../../../../../ui/Banner/Banner.vue'
 import Button from '../../../../../ui/Button/Button.vue'
+import { useMedia } from '../../../../../ui/blocks/RangePicker/media'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import Input from '../../../../../ui/Input/Input.vue'
@@ -39,7 +40,9 @@ const { fetching, fetchLines, placeClearLines, placeLine, renewBank } = useBankA
 offerBankActs()
 const panes = useTemplateRef<InstanceType<typeof Panes>>('panes')
 const room = (): Room | undefined => panes.value?.room
-const narrow = computed(() => room() === 'narrow')
+/** Without anything to choose from there are no Panes to ask: then the screen says it. */
+const small = useMedia('(max-width: 53.99rem)')
+const narrow = computed(() => (panes.value ? room() === 'narrow' : small.value))
 const { at, tab, shown, groups, current, pane } = useLineList(room)
 
 const loading = computed(() => reading.value === 'loading')
@@ -99,7 +102,7 @@ const pulls = ({ line, act }: Row): ItemPulls | undefined => (act === undefined 
     </PageHeader>
 
     <div v-if="!loading && shown.length === 0 && at.q === ''" class="alone">
-      <Equation :open="toPlace.length + waiting.length" :waiting="waiting.length" :loading="false" />
+      <Equation class="proof" :open="toPlace.length + waiting.length" :waiting="waiting.length" :loading="false" />
       <EmptyState v-if="Object.keys(books.lines).length === 0" kind="first-use" :title="t('accounting.bank.noLines.title')" :description="t('accounting.bank.noLines.text')" />
       <NextWork v-else-if="tab === 'toPlace'" ref="next" />
       <EmptyState v-else :icon="tab === 'waiting' ? 'message-square' : 'inbox'" :title="t(`accounting.bank.${tab === 'waiting' ? 'noneWaiting' : 'nonePlaced'}.title`)" :description="t(`accounting.bank.${tab === 'waiting' ? 'noneWaiting' : 'nonePlaced'}.text`)" />
@@ -137,7 +140,8 @@ const pulls = ({ line, act }: Row): ItemPulls | undefined => (act === undefined 
 </template>
 
 <style scoped>
-.alone { display: grid; gap: var(--ui-space-6); align-content: start; padding-block: var(--ui-space-5); overflow-y: auto; }
+.alone > .proof { padding-inline: 0; }
+.alone { display: grid; gap: var(--ui-space-6); align-content: start; padding-block-end: var(--ui-space-5); overflow-y: auto; }
 .proof { padding: var(--ui-space-4) var(--ui-page-p); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
 /* It holds after every press, so it stays in sight while the list goes under it. */
 .proof[data-stays] { position: sticky; inset-block-start: var(--ui-pane-head-h); z-index: 2; box-sizing: border-box; block-size: calc(2 * var(--ui-space-4) + 1.5 * (var(--ui-text-sm) + var(--ui-text-2xl)) + var(--ui-space-1)); background: var(--ui-list-ground); }

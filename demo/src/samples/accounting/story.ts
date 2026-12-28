@@ -55,7 +55,8 @@ export const story: Story = {
     { target: row('t29', '.ui-item__press'), say: say('unknown', () => ({ amount: money(books.lines['t29']!.amount), party: books.lines['t29']!.party })) },
     { target: at('[data-page="bank.lines"] [data-pane="main"] .ui-pane-foot > :last-child'), say: say('ask') },
     { target: at('[data-page="bank.lines"] [data-action="askAboutLine"]'), say: say('send') },
-    { target: row('t29'), say: say('answered', () => ({ rest: money(restAfter('t29')) })) },
+    // It comes back to the first list, also to somebody who went to look where it waits.
+    { path: '/', target: row('t29'), say: say('answered', () => ({ rest: money(restAfter('t29')) })) },
     { target: at('[data-page="bank.lines"] .next a[href*="/vat"]'), say: say('agree', () => ({ statement: money(bank.value.statement) })) },
     { target: at('[data-page="vat.return"] [data-check="bills"] a'), say: say('return', () => ({ due: due() })) },
     { target: at('[data-page="bills.check"] [data-action="approveBill"]'), say: say('bill', () => ({ gross: money(billGross(bill())), vat: money(bill().vat) })) },
