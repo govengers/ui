@@ -42,7 +42,8 @@ const day = (at: Moment): string => formatDateTime(new Date(at), locale.value, {
 const groups = computed<ItemGroup[]>(() => {
   if (props.loading) return []
   const now = isNow.value ? [
-    { id: 'yours', label: t('agents.fleet.groups.yours'), items: runs.value.filter(isYours).map(runItem) },
+    // A run can ask for two things: how many decisions wait stands on the Desk.
+    { id: 'yours', label: t('agents.fleet.groups.yours'), count: false as const, items: runs.value.filter(isYours).map(runItem) },
     { id: 'working', label: t('agents.fleet.groups.working'), items: runs.value.filter((run) => !isOver(run) && !isYours(run)).map(runItem) },
   ] : []
   if (view.value === 'week') {
@@ -59,7 +60,7 @@ const nothing = computed(() => !props.loading && groups.value.every((group) => g
 </script>
 
 <template>
-  <EmptyState v-if="failed" kind="failed" :title="t('agents.fleet.laneFailed')"><template #action><Button @click="emit('retry')">{{ t('agents.desk.failed.retry') }}</Button></template></EmptyState>
+  <EmptyState v-if="failed" kind="failed" :title="t('agents.fleet.laneFailed')"><template #action><Button @click="emit('retry')">{{ t('ui.retry') }}</Button></template></EmptyState>
   <EmptyState v-else-if="nothing" kind="all-clear" :title="t('agents.fleet.groups.none')" />
   <ItemList v-else class="list" :label="t('agents.fleet.lanes')" :groups="groups" :of="`${view}-${range.from}`" :follow="false" :loading="loading" @open="(row: ListItem) => { item = row.id }">
     <template #lead="{ item: row }"><AgentMark :agent="agentOf(row.id)" /></template>

@@ -73,7 +73,7 @@ useShortcuts(() => t('agents.nav.agents'), () => (known.value ? [
 
 <template>
   <Page width="fill" data-page="agents.detail">
-    <EmptyState v-if="failed" page kind="failed" :title="t('agents.agent.failed')" :description="t('agents.desk.failed.text')"><template #action><Button @click="retry">{{ t('agents.desk.failed.retry') }}</Button></template></EmptyState>
+    <EmptyState v-if="failed" page kind="failed" :title="t('agents.agent.failed')" :description="t('agents.desk.failed.text')"><template #action><Button @click="retry">{{ t('ui.retry') }}</Button></template></EmptyState>
     <EmptyState v-else-if="agents.length === 0" page kind="first-use" :title="t('agents.agent.empty.title')" :description="t('agents.agent.empty.text')">
       <template #action><Button variant="primary" @click="creating = true">{{ t('agents.agent.create.open') }}</Button><NewAgent v-model="creating" /></template>
     </EmptyState>

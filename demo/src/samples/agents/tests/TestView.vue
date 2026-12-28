@@ -86,7 +86,7 @@ useShortcuts(() => t('agents.nav.tests'), () => (running.value ? [] : [
 
 <template>
   <Page width="fill" data-page="tests.detail">
-    <EmptyState v-if="failed" page kind="failed" :title="t('agents.test.failed')" :description="t('agents.desk.failed.text')"><template #action><Button @click="retry">{{ t('agents.desk.failed.retry') }}</Button></template></EmptyState>
+    <EmptyState v-if="failed" page kind="failed" :title="t('agents.test.failed')" :description="t('agents.desk.failed.text')"><template #action><Button @click="retry">{{ t('ui.retry') }}</Button></template></EmptyState>
     <EmptyState v-else-if="set === undefined" page kind="not-found" :title="t('agents.test.missing')"><template #action><Button :to="linkTo('tests')!">{{ t('agents.test.toList') }}</Button></template></EmptyState>
     <template v-else>
       <!-- On a phone it goes away with what is read; the cases need the room. -->

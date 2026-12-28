@@ -10,7 +10,7 @@ import Table, { type TableColumn } from '../../../../../ui/Table/Table.vue'
 import { accepted, useAct, type Refused } from '../act'
 import { runMarks } from '../marks'
 import type { Agent, Id, Run, Schedule } from '../model'
-import AgentMark from '../parts/AgentMark.vue'
+import AgentCell from '../parts/AgentCell.vue'
 import { useWords } from '../parts/words'
 import { plannedOf } from '../rules/schedule'
 import { get } from '../rules/tables'
@@ -65,8 +65,8 @@ function edit(row: Row): void { edited.value = row.schedule; open.value = true }
   <div class="rules">
     <p v-if="refused" role="alert">{{ refused.text }}</p>
     <Table :columns="columns" :rows="rows" row-key="id" :caption="t('agents.fleet.rules.caption')" :loading="loading" :loading-rows="8" v-bind="error ? { error: t('agents.fleet.rules.unread') } : {}" frameless @row-click="edit" @retry="emit('retry')">
-      <template #cell-task="{ row }"><span class="task"><AgentMark :agent="row.agent" /><span><strong>{{ row.agent.name }}</strong><span>{{ row.task }}</span></span></span></template>
-      <template #cell-when="{ row }"><span class="by">{{ row.when }}</span></template>
+      <template #cell-task="{ row }"><AgentCell :agent="row.agent" :text="row.task" /></template>
+      <template #cell-when="{ row }"><AgentCell :under="row.when" /></template>
       <template #cell-last="{ row }"><CellGrid v-if="row.last > 0" show="cells" :label="t('agents.fleet.rules.lastLabel', { n: row.last, agent: row.agent.name })" :groups="row.cells" :states="cellStates" /><span v-else class="none">{{ t('agents.fleet.rules.none') }}</span></template>
       <template #cell-on="{ row }"><Switch :model-value="row.schedule.on" size="sm" data-action="updateSchedule" :aria-label="t('agents.fleet.rules.switch', { agent: row.agent.name, task: row.task })" :save="save(row)" /></template>
       <template #actions="{ row }"><Menu :label="t('agents.fleet.rules.more', { agent: row.agent.name })" :items="[{ label: t('agents.fleet.planned.now'), icon: 'play', action: 'runNow', run: () => act('runNow', { schedule: row.id }).then((answer) => { refused = answer }) }, { label: t('agents.fleet.rules.change'), icon: 'pencil', run: () => edit(row) }]" /></template>
@@ -76,12 +76,6 @@ function edit(row: Row): void { edited.value = row.schedule; open.value = true }
 </template>
 
 <style scoped>
-.task { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--ui-space-3); align-items: start; }
-.task > span:last-child { display: grid; min-inline-size: 0; }
-strong { font-weight: var(--ui-weight-medium); }
-strong + span { color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
-/* A rule is read to its end, on a phone over two lines. */
-.by { white-space: normal; text-wrap: balance; }
 .none { color: var(--ui-muted); }
 p { margin: 0 0 var(--ui-space-3); color: var(--ui-danger); font-size: var(--ui-text-sm); }
 </style>

@@ -62,7 +62,7 @@ describe('the chat', () => {
     expect(field(root)!.value).toBe('')
     await press(pane(root, 'main').querySelector('[data-action="cancelAnswer"]'))
     expect(text(said(root).at(-1))).toContain('You stopped it before it had written anything.')
-    await press(named(said(root).at(-1)!, 'Try again'))
+    await press(named(said(root).at(-1)!, 'Retry'))
     await pass(here, 20)
     expect(text(said(root).at(-1))).toContain('Nothing I read says what that does to their hours.')
     // Both tries are there, one switch away.

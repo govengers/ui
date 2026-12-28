@@ -69,7 +69,7 @@ async function send(): Promise<void> {
     <div v-if="versions.length > 0" class="both" :data-one="versions.length === 1 || undefined">
       <section v-for="version in versions" :key="version.name">
         <h3>{{ version.name }}</h3>
-        <p class="answer" :data-wrong="!version.result.right || undefined">{{ amount(version.result.amount) }} <span>{{ how(version.result) }}</span></p>
+        <p class="answer" :data-wrong="version.result.right ? undefined : each.change">{{ amount(version.result.amount) }} <span>{{ how(version.result) }}</span></p>
         <ol>
           <li v-for="(step, at) in version.steps" :key="step" >{{ t(`agents.test.step.${step}`, { amount: amount(version.result.amount) }) }}<template v-if="at === lateAt(version.steps)">, <strong class="late">{{ t('agents.test.late') }}</strong></template></li>
         </ol>
@@ -103,7 +103,8 @@ p { margin: 0; }
 .both[data-one] { grid-template-columns: minmax(0, 1fr); }
 h3 { margin: 0 0 var(--ui-space-1); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); }
 .answer span { font-family: var(--ui-font-sans); color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
-.answer[data-wrong] { color: var(--ui-danger); font-weight: var(--ui-weight-semibold); }
+.answer[data-wrong] { color: var(--ui-warning-ink); font-weight: var(--ui-weight-semibold); }
+.answer[data-wrong="worse"] { color: var(--ui-danger); }
 ol { margin: var(--ui-space-3) 0 0; padding: 0 0 0 1.2em; display: grid; gap: var(--ui-space-1); color: var(--ui-ink-2); }
 .late { color: var(--ui-danger); }
 .edit { display: grid; gap: var(--ui-space-3); }

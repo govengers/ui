@@ -37,8 +37,8 @@ const back = async (id: string): Promise<void> => { refused.value = (await act('
 <template>
   <section v-if="says !== 'running'" class="cases">
     <Table v-if="rows.length > 0" v-model:current="open" :columns="columns" :rows="rows" row-key="id" group-by="change" :groups="groups" :caption="t('agents.test.cases.caption')" frameless>
-      <template #cell-before="{ row }"><span v-if="!row.each.fresh && !(alone && row.each.change === 'missed')" class="answer" :data-wrong="!row.each.live.right || undefined"><span v-if="how(row.each.live)" class="how">{{ how(row.each.live) }}</span>{{ amount(row.each.live.amount) }}</span></template>
-      <template #cell-after="{ row }"><span v-if="row.each.draft" class="answer" :data-wrong="!row.each.draft.right || undefined"><span v-if="how(row.each.draft)" class="how">{{ how(row.each.draft) }}</span>{{ amount(row.each.draft.amount) }}</span></template>
+      <template #cell-before="{ row }"><span v-if="!row.each.fresh && !(alone && row.each.change === 'missed')" class="answer" :data-wrong="row.each.live.right ? undefined : row.change"><span v-if="how(row.each.live)" class="how">{{ how(row.each.live) }}</span>{{ amount(row.each.live.amount) }}</span></template>
+      <template #cell-after="{ row }"><span v-if="row.each.draft" class="answer" :data-wrong="row.each.draft.right ? undefined : row.change"><span v-if="how(row.each.draft)" class="how">{{ how(row.each.draft) }}</span>{{ amount(row.each.draft.amount) }}</span></template>
     </Table>
     <p v-else class="none">{{ t(outcome === null ? 'agents.test.cases.none' : 'agents.test.cases.noneOf') }}</p>
     <div v-if="out.length > 0" class="out">
@@ -52,7 +52,8 @@ const back = async (id: string): Promise<void> => { refused.value = (await act('
 <style scoped>
 .cases { display: grid; gap: var(--ui-space-5); min-inline-size: 0; }
 .how { margin-inline-end: var(--ui-space-2); font-family: var(--ui-font-sans); font-size: var(--ui-text-xs); color: var(--ui-muted); }
-[data-wrong] { color: var(--ui-danger); font-weight: var(--ui-weight-semibold); }
+[data-wrong] { color: var(--ui-warning-ink); font-weight: var(--ui-weight-semibold); }
+[data-wrong="worse"] { color: var(--ui-danger); }
 .none { margin: 0; color: var(--ui-muted); }
 .out { display: grid; gap: var(--ui-space-1); font-size: var(--ui-text-sm); }
 h3 { margin: 0; font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); }

@@ -9,6 +9,8 @@ import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import Page from '../../../../../ui/Page/Page.vue'
 import PageHeader from '../../../../../ui/PageHeader/PageHeader.vue'
 import Table, { type TableColumn } from '../../../../../ui/Table/Table.vue'
+import { changeMarks } from '../marks'
+import AgentCell from '../parts/AgentCell.vue'
 import AgentMark from '../parts/AgentMark.vue'
 import { useWords } from '../parts/words'
 import { linkTo } from '../routes'
@@ -49,7 +51,7 @@ const rows = computed(() => state.value.sets.map((set) => {
   }
 }))
 type Row = (typeof rows.value)[number]
-const states = computed(() => [{ key: 'wrong', label: t('agents.test.only.wrong'), icon: 'x' as const, tone: 'danger' as const }, { key: 'right', label: t('agents.test.only.same'), tone: 'success' as const }])
+const states = computed(() => [{ key: 'wrong', label: t('agents.test.only.wrong'), icon: changeMarks.wrong.icon, tone: 'warning' as const }, { key: 'right', label: t('agents.test.only.same'), tone: 'success' as const }])
 const without = computed(() => state.value.agents.filter((agent) => !state.value.sets.some((set) => set.agent === agent.id)))
 async function run(row: Row): Promise<void> {
   refused.value = (await testAll(row.id))?.text ?? ''
@@ -60,14 +62,15 @@ async function run(row: Row): Promise<void> {
 <template>
   <Page data-page="tests.list">
     <PageHeader :title="t('agents.nav.tests')" :subtitle="t('agents.test.list.lead')" />
-    <EmptyState v-if="failed" kind="failed" :title="t('agents.test.failed')" :description="t('agents.desk.failed.text')"><template #action><Button @click="retry">{{ t('agents.desk.failed.retry') }}</Button></template></EmptyState>
+    <EmptyState v-if="failed" kind="failed" :title="t('agents.test.failed')" :description="t('agents.desk.failed.text')"><template #action><Button @click="retry">{{ t('ui.retry') }}</Button></template></EmptyState>
     <EmptyState v-else-if="rows.length === 0" kind="first-use" :title="t('agents.test.empty.title')" :description="t('agents.test.empty.text')"><template #action><Button :to="linkTo('agents')!">{{ t('agents.agent.toList') }}</Button></template></EmptyState>
     <template v-else>
       <p v-if="refused" class="refused" role="alert">{{ refused }}</p>
       <Table :columns="columns" :rows="loading ? [] : rows" row-key="id" :caption="t('agents.test.list.caption')" :loading="loading" :loading-rows="3" :row-to="(row) => linkTo('tests.detail', { id: row.id })">
-        <template #cell-name="{ row }"><span class="set"><AgentMark :agent="row.agent" /><span><strong>{{ row.name }}</strong><span>{{ row.agent.name }}</span></span></span></template>
+        <template #cell-name="{ row }"><AgentCell :agent="row.agent" :title="row.name" :text="row.agent.name" /></template>
         <template #cell-cells="{ row }"><CellGrid show="cells" :label="row.name" :groups="row.cells" :states="states" /></template>
         <template #cell-right="{ row }"><strong>{{ row.right }}</strong></template>
+        <template #cell-version="{ row }"><AgentCell :under="row.version" /></template>
         <template #actions="{ row }"><Button size="sm" :variant="row.untested ? 'primary' : 'secondary'" data-action="runTest" @click="run(row)">{{ t(row.untested ? 'agents.test.run.draft' : 'agents.test.run.now', { n: row.draft, cost: row.price }) }}</Button></template>
       </Table>
       <section v-if="!loading && without.length > 0" class="without">
@@ -81,10 +84,7 @@ async function run(row: Row): Promise<void> {
 
 <style scoped>
 .refused { margin: 0; color: var(--ui-danger); }
-.set { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--ui-space-3); align-items: start; }
-.set > span:last-child { display: grid; min-inline-size: 0; }
 strong { font-weight: var(--ui-weight-medium); }
-strong + span { color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
 .without { max-inline-size: var(--ui-content-max); }
 h2 { margin: 0 0 var(--ui-space-1); font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
 .without p { margin: 0; color: var(--ui-ink-2); }

@@ -67,7 +67,7 @@ async function again(): Promise<void> { problem.value = (await act('retryAnswer'
       :message="answer" :steps="stepsOf(line)" :sources="sources" :newest="goesOn" :retry="stopped || request ? undefined : 'retryAnswer'" :refused="problem"
       @retry="again" @source="open" @navigate="router.push($event)"
     >
-      <p v-if="stopped" class="aside"><Icon name="circle-stop" size="sm" /><span>{{ t(line.text === '' ? 'agents.chat.stoppedEarly' : 'agents.chat.stopped') }}</span><Button v-if="goesOn" size="sm" data-action="retryAnswer" @click="again">{{ t('agents.chat.again') }}</Button></p>
+      <p v-if="stopped" class="aside"><Icon name="circle-stop" size="sm" /><span>{{ t(line.text === '' ? 'agents.chat.stoppedEarly' : 'agents.chat.stopped') }}</span><Button v-if="goesOn" size="sm" data-action="retryAnswer" @click="again">{{ t('ui.retry') }}</Button></p>
       <p v-if="message.gap && line.now === 'done'" class="aside"><Icon name="circle-question-mark" size="sm" /><span>{{ message.gap }}</span></p>
       <FileTile
         v-if="document" class="document" :name="document.title" type="text/markdown" :to="toDocument(document.id, message.version ?? undefined)" :current="opened?.kind === 'document' && opened.id === document.id && opened.version.n === message.version"

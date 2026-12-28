@@ -107,7 +107,7 @@ describe('the agents', () => {
   })
 
   test('nothing there, not read, and an address nobody has', async () => {
-    expect(text((await open('/agents', 'error')).root)).toContain('Try again')
+    expect(text((await open('/agents', 'error')).root)).toContain('Retry')
     expect(named((await open('/agents', 'empty')).root, 'New agent')).toBeTruthy()
     expect(text((await open('/agents/nobody')).root.querySelector('main'))).toContain('There is no such agent.')
   })

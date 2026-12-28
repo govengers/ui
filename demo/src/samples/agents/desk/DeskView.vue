@@ -57,7 +57,7 @@ useShortcuts(() => t('agents.nav.desk'), () => [
 
 <template>
   <Page width="fill" data-page="desk.list">
-    <EmptyState v-if="failed" page kind="failed" :title="t('agents.desk.failed.title')" :description="t('agents.desk.failed.text')"><template #action><Button @click="retry">{{ t('agents.desk.failed.retry') }}</Button></template></EmptyState>
+    <EmptyState v-if="failed" page kind="failed" :title="t('agents.desk.failed.title')" :description="t('agents.desk.failed.text')"><template #action><Button @click="retry">{{ t('ui.retry') }}</Button></template></EmptyState>
     <DeskEmpty v-else-if="state.agents.length === 0" />
     <Panes v-else ref="panes" v-model="pane" covers="opened" remember="tillerway.desk" :list="{ label: t('agents.nav.desk'), size: 23, min: 17, max: 32 }" :main="{ label: t('agents.desk.open'), of: chosen?.key, min: 24 }">
       <template #list><DeskList ref="list" :choice="choice" :loading="loading" :single="single" /></template>

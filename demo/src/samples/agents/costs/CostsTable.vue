@@ -11,7 +11,7 @@ import Table, { type TableColumn, type TableSort } from '../../../../../ui/Table
 import { dateOf } from '../../../../../ui/dates'
 import { useAct } from '../act'
 import type { Cents, Id } from '../model'
-import AgentMark from '../parts/AgentMark.vue'
+import AgentCell from '../parts/AgentCell.vue'
 import { useWords } from '../parts/words'
 import { linkTo } from '../routes'
 import type { CostRow, OpenCosts } from './useCosts'
@@ -65,7 +65,7 @@ const heading = computed(() => (day.value === null ? t('agents.costs.caption') :
 <template>
   <Table v-model:sort="sort" :columns="columns" :rows="loading ? [] : sorted" row-key="id" :caption="heading" :loading="loading" :loading-rows="8" v-bind="isNow ? { onRowClick: (row: CostRow) => { open = row.id } } : {}">
     <template #toolbar><div class="bar"><h2 aria-live="polite">{{ heading }}</h2><Button v-if="day !== null" size="sm" @click="day = null">{{ t('agents.costs.wholeMonth') }}</Button></div></template>
-    <template #cell-agent="{ row }"><span class="agent"><AgentMark :agent="row.agent" /><span>{{ row.agent.name }}</span></span></template>
+    <template #cell-agent="{ row }"><AgentCell :agent="row.agent" /></template>
     <template #cell-spent="{ row }">{{ euro(row.spent) }}</template>
     <template #cell-meter="{ row }"><Meter class="used" show="bar" size="sm" :label="t('agents.costs.usedBy', { agent: row.agent.name })" :value="row.spent" :limit="limitOf(row)" :format="euro" :reach="reach" :warn-at="1" v-bind="row.pace === null ? {} : { mark: { value: row.pace, label: t('agents.costs.paceMark', { cost: euro(row.pace) }) } }" /></template>
     <template #cell-budget="{ row }">
@@ -84,9 +84,9 @@ const heading = computed(() => (day.value === null ? t('agents.costs.caption') :
 </template>
 
 <style scoped>
-.agent { display: inline-flex; align-items: center; gap: var(--ui-space-3); vertical-align: top; }
 .dearest { display: inline-flex; flex-wrap: wrap; column-gap: var(--ui-space-2); }
 .used { min-inline-size: 9rem; }
+@media (max-width: 48rem) { .used { margin-inline-start: calc(var(--ui-icon-md) + var(--ui-space-3)); } }
 .unit { color: var(--ui-muted); font-family: var(--ui-font-sans); }
 [data-over] { color: var(--ui-danger); font-weight: var(--ui-weight-semibold); }
 .bar { display: flex; align-items: center; gap: var(--ui-space-3); min-block-size: var(--ui-control-h-sm); }

@@ -122,7 +122,7 @@ describe('the Fleet', () => {
   test('on a phone it is one list by time', async () => {
     wide = false
     const { root, router } = await open()
-    expect(all(root, 'main h3').map(text)).toEqual(['Your turn5', 'Working5', 'Planned2', 'Finished3'])
+    expect(all(root, 'main h3').map(text)).toEqual(['Your turn', 'Working5', 'Planned2', 'Finished3'])
     await press(root.querySelector('[data-row="S-2@2026-11-19T20:00"] button'))
     expect(router.currentRoute.value.query['item']).toBe('S-2@2026-11-19T20:00')
     wide = true

@@ -45,7 +45,7 @@ function save(): void {
     <PageHeader :title="t('agents.nav.costs')" :actions="loading || failed || before || unused ? [] : [{ label: t('agents.costs.export'), icon: 'download', action: 'exportCosts', run: save }]">
       <template v-if="!unused" #actions><PeriodPicker v-model="month" :kinds="['month']" :min="firstMonth" :max="current" :label="t('agents.costs.month')" /></template>
     </PageHeader>
-    <EmptyState v-if="failed" kind="failed" :title="t('agents.costs.failed')" :description="t('agents.costs.failedText')"><template #action><Button @click="retry">{{ t('agents.desk.failed.retry') }}</Button></template></EmptyState>
+    <EmptyState v-if="failed" kind="failed" :title="t('agents.costs.failed')" :description="t('agents.costs.failedText')"><template #action><Button @click="retry">{{ t('ui.retry') }}</Button></template></EmptyState>
     <EmptyState v-else-if="unused" kind="first-use" :title="t('agents.costs.unused')" :description="t('agents.costs.unusedText')"><template #action><Button :to="linkTo('agents')!">{{ t('agents.agent.toList') }}</Button></template></EmptyState>
     <EmptyState v-else-if="before" kind="first-use" :title="t('agents.costs.before')" :description="t('agents.costs.beforeText')"><template v-if="!isNow" #action><Button @click="month = current">{{ t('agents.costs.toNow') }}</Button></template></EmptyState>
     <template v-else>

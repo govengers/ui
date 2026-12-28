@@ -14,7 +14,7 @@ export const chat = {
     tries: { label: 'Other tries', of: '{n} of {of}', before: 'The try before', after: 'The next try' },
     rate: { good: 'This helped', bad: 'This was wrong', what: 'What was wrong?', example: 'The 16:30 is missing', reads: '{name} looks after this agent and finds it in its history.', yours: 'You look after this agent. You find it in its history.', said: 'You said what was wrong: {why}', tell: 'Say it' },
     keep: { title: 'Keep as a test case', text: 'From now on every new version has to get it right.', question: 'Question', right: 'The right answer', choose: 'Choose a section', save: 'Keep the case', kept: 'Kept as case {n}' },
-    stopped: 'You stopped it here.', stoppedEarly: 'You stopped it before it had written anything.', again: 'Try again', copy: 'Copy', failed: 'The conversation could not be read',
+    stopped: 'You stopped it here.', stoppedEarly: 'You stopped it before it had written anything.', copy: 'Copy', failed: 'The conversation could not be read',
     document: {
       card: 'Version {n}, {time}', by: '{what}. {name}, {when}', version: 'Version {n}', versionOf: 'Version of {title}', compare: 'Compare with version {n}', all: 'Documents of this conversation',
       copy: 'Copy the text', menu: 'More with this document', download: 'Download', take: 'Go on from version {n}', change: 'Change this', passage: 'Name a passage', old: 'This is version {n}, not the newest.', newest: 'Go to the newest',
@@ -41,7 +41,7 @@ export const chat = {
     tries: { label: 'Andere Versuche', of: '{n} von {of}', before: 'Der Versuch davor', after: 'Der nächste Versuch' },
     rate: { good: 'Das hat geholfen', bad: 'Das war falsch', what: 'Was war falsch?', example: 'Die 16:30 fehlt', reads: '{name} betreut diesen Agenten und findet das in seinem Verlauf.', yours: 'Du betreust diesen Agenten. Du findest das in seinem Verlauf.', said: 'Du hast gesagt, was falsch war: {why}', tell: 'Sagen' },
     keep: { title: 'Als Testfall aufnehmen', text: 'Ab jetzt muss jede neue Version ihn richtig beantworten.', question: 'Frage', right: 'Die richtige Antwort', choose: 'Abschnitt wählen', save: 'Fall aufnehmen', kept: 'Als Fall {n} aufgenommen' },
-    stopped: 'Hier hast du ihn angehalten.', stoppedEarly: 'Du hast ihn angehalten, bevor er etwas geschrieben hatte.', again: 'Noch einmal', copy: 'Kopieren', failed: 'Das Gespräch ließ sich nicht laden',
+    stopped: 'Hier hast du ihn angehalten.', stoppedEarly: 'Du hast ihn angehalten, bevor er etwas geschrieben hatte.', copy: 'Kopieren', failed: 'Das Gespräch ließ sich nicht laden',
     document: {
       card: 'Version {n}, {time}', by: '{what}. {name}, {when}', version: 'Version {n}', versionOf: 'Version von {title}', compare: 'Mit Version {n} vergleichen', all: 'Dokumente dieses Gesprächs',
       copy: 'Text kopieren', menu: 'Mehr mit diesem Dokument', download: 'Herunterladen', take: 'Mit Version {n} weitermachen', change: 'Das ändern', passage: 'Eine Stelle nennen', old: 'Das ist Version {n}, nicht die neueste.', newest: 'Zur neuesten',
