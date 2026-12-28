@@ -8,13 +8,24 @@
     --_pane-below: 0 var(--ui-border-width) var(--ui-border), var(--ui-border-width) 0 var(--ui-border), calc(-1 * var(--ui-border-width)) 0 var(--ui-border);
   }
 
+  /* The panes lie in the frame: where a page ends, the frame comes out below it instead of more of the same ground. */
+  .ui-app-shell__main:has(> .ui-page) { background: var(--ui-nav); }
+  .ui-app-shell__main > .ui-page { background: var(--ui-bg); box-shadow: 0 var(--ui-border-width) var(--ui-nav-line); }
+  /* What arrives are the panes. If the whole page did, the frame would shine through it. */
+  .ui-app-shell__main > .ui-page[data-arrives] { animation: none; & > * { animation: ui-pane-arrive var(--ui-duration-fast) var(--ui-ease-out) backwards; } }
+  @keyframes ui-pane-arrive { from { opacity: 0; } }
+
   /* A pane, or a row of them: a box that holds cards and nothing else, a list of cards, or one that says so. */
   .ui-page > :is(.ui-card, .ui-detail-form, [data-panes], :has(> li > .ui-card), :has(> .ui-card):not(:has(> :not(.ui-card, .ui-detail-form, section)))) {
     margin-inline: calc(-1 * var(--ui-page-p));
     border-color: transparent;
     border-radius: 0;
     box-shadow: var(--_pane-ring);
+    /* The ring is its line. The one of the card would push the text off the edge the title stands on; without colours of its own it is the only one. */
+    @media not (forced-colors: active) { --ui-card-line-w: 0px; }
 
+    /* Nothing of the page stands below the last pane; a closed Dialog may come after it. */
+    &:not(:has(~ :not(dialog))) { margin-block-end: calc(-1 * var(--ui-page-p)); }
     /* A page without a header begins with its first pane. */
     &:first-child { margin-block-start: calc(-1 * var(--ui-page-p)); }
     & + & { margin-block-start: calc(var(--ui-border-width) - var(--ui-page-p)); }
@@ -51,6 +62,8 @@
     & > .ui-table__toolbar { padding-inline: var(--ui-page-p); }
     &:not([data-frameless]) > .ui-table__box { box-shadow: var(--_pane-ring); }
   }
+  /* Under the last row nothing of the page follows, unless there are pages to turn. */
+  .ui-page > :is(.ui-table, .ui-search-table:has(> .ui-table:last-child), .ui-detail-drawer:has(> .ui-detail-drawer__list)):not(:has(~ :not(dialog))) { margin-block-end: calc(-1 * var(--ui-page-p)); }
   /* A list and the record beside it: two panes, the record as high as the screen. */
   .ui-page > .ui-detail-drawer:has(> .ui-detail-drawer__list) {
     margin-inline: calc(-1 * var(--ui-page-p));

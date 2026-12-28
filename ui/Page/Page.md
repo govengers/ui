@@ -59,7 +59,8 @@ Do not load:
 ## Blocks that touch
 
 In a look with `--ui-page-blocks: touch` (`slate`) the blocks right under a `Page` are panes: they go over the margin to both
-edges, and one line stands between two of them. The page does nothing for it.
+edges, and one line stands between two of them. In an [AppShell](../AppShell/AppShell.md) the ground of the navigation comes out
+below the last one, as the frame they lie in; a short page is a short page. The page does nothing for it.
 
 | Under the `Page` | Becomes |
 |------------------|---------|

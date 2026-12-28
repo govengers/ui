@@ -32,6 +32,12 @@ test('what makes the blocks of a page panes is asked of the look, so nothing of 
   expect(ends).toEqual([css.length - 1])
 })
 
+// The cards had their transparent line inside the ring, and all that stands in a pane began 1px beside the title of the page.
+test('a pane has the ring as its only line, and keeps the one of the card where colours are not its own', async () => {
+  const css = await Bun.file(join(import.meta.dir, 'panes.css')).text()
+  expect(css).toMatch(/@media not \(forced-colors: active\) \{ --ui-card-line-w: 0px; \}/)
+})
+
 // A Table right under a Page had no head that stays: both called the edge --_top, on the same element.
 test('what a page sets on its children is made of names no other piece uses for itself', async () => {
   const ui = join(import.meta.dir, '..')
