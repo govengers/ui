@@ -1,0 +1,160 @@
+<script setup lang="ts">
+// MoneyInput: an amount of money. The value is a whole number of cents, never a fraction. It reads what
+// people write ("1.234,5", "1234.5", "(120.00)", "45+44.25", "2380-2%", see ui/amount.ts) and writes it as
+// the page does when they leave. No wheel, no arrows: an amount changes only when somebody types.
+// Attributes land on the <input>, class and style on the box.
+import { computed, useTemplateRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { currencyDigits, formatAmount, useTypedAmount } from '../amount'
+import { useRefusal } from '../Field/field'
+import Input from '../Input/Input.vue'
+
+const props = withDefaults(defineProps<{
+  /** In the smallest unit of the currency: 123450 is 1,234.50 euros. null: nothing entered. */
+  modelValue?: number | null | undefined
+  /** ISO 4217: `EUR`. It gives the decimals. */
+  currency?: string | undefined
+  /** More decimals than the currency has, for the price of a screw: with 4 the value counts 1/100 cents. */
+  digits?: number | undefined
+  /** In the unit of the value. Below 0 a phone shows its keyboard with a minus. */
+  min?: number | undefined
+  max?: number | undefined
+  /** What is left to settle, in the unit of the value: a button in the field takes it. */
+  rest?: number | null | undefined
+  /** The word on that button; default "Rest". */
+  restLabel?: string | undefined
+  /** The currency stands elsewhere: in the head of the column. */
+  hideCurrency?: boolean | undefined
+  name?: string | undefined
+  placeholder?: string | undefined
+  disabled?: boolean | undefined
+  readonly?: boolean | undefined
+  size?: 'sm' | 'md' | 'lg' | undefined
+}>(), { modelValue: null, currency: 'EUR', size: 'md' })
+
+const emit = defineEmits<{
+  /** With every keystroke that makes sense, so that totals follow. */
+  'update:modelValue': [units: number | null]
+  /** When somebody is done with it: they left, pressed Enter or took the rest. For what is saved at once. */
+  change: [units: number | null]
+}>()
+
+const { t, locale } = useI18n()
+const control = useTemplateRef<InstanceType<typeof Input>>('control')
+const element = (): HTMLInputElement | null | undefined => control.value?.input
+const digits = computed(() => props.digits ?? currencyDigits(props.currency))
+const written = (units: number): string => formatAmount(units, locale.value, digits.value)
+
+/** What stands in the field for the page, also before it has drawn it. */
+let current = props.modelValue
+let told = props.modelValue
+watch(() => props.modelValue, (value) => (current = value), { flush: 'sync' })
+function take(units: number | null): void {
+  current = units
+  emit('update:modelValue', units)
+}
+const { text, read, result, type, commit, put, on } = useTypedAmount({
+  units: () => props.modelValue ?? null,
+  digits: () => digits.value,
+  locale: () => locale.value,
+  take,
+  element,
+})
+useRefusal(element, () => {
+  const units = read.value
+  if (units === undefined) return t('ui.fieldAmount', { example: written(12345 * 10 ** (digits.value - 1)) })
+  if (units === null) return undefined
+  if (props.min !== undefined && units < props.min) return t('ui.fieldMin', { n: `${written(props.min)} ${props.currency}` })
+  if (props.max !== undefined && units > props.max) return t('ui.fieldMax', { n: `${written(props.max)} ${props.currency}` })
+  return undefined
+})
+
+function enter(): void {
+  current = told = props.modelValue
+  on.focus()
+}
+function done(): void {
+  commit()
+  if (current === told) return
+  told = current
+  emit('change', current)
+}
+function leave(): void {
+  done()
+  on.blur()
+}
+
+const rests = computed(() => typeof props.rest === 'number' && props.rest !== props.modelValue && result.value === undefined && !props.disabled && !props.readonly)
+function takeRest(event: MouseEvent): void {
+  told = props.modelValue
+  put(props.rest!)
+  done()
+  // The button goes with the press. A finger wants no keyboard for it, a key goes on from the field.
+  if (event.detail === 0) control.value?.focus()
+}
+
+defineExpose({ focus: () => control.value?.focus() })
+</script>
+
+<template>
+  <Input
+    ref="control"
+    class="ui-money-input"
+    :model-value="text"
+    :name="name"
+    :placeholder="placeholder"
+    :disabled="disabled"
+    :readonly="readonly"
+    :size="size"
+    align="end"
+    :inputmode="min !== undefined && min < 0 ? 'text' : 'decimal'"
+    autocomplete="off"
+    @update:model-value="type"
+    @focus="enter"
+    @blur="leave"
+    @click="on.click"
+    @keydown.enter="done"
+  >
+    <template v-if="result !== undefined || rests" #prefix>
+      <span v-if="result !== undefined" class="ui-money-input__result" role="status">= {{ written(result) }}</span>
+      <button v-else type="button" class="ui-money-input__rest" @click="takeRest">
+        <span>{{ restLabel ?? t('ui.rest') }}</span> <span>{{ written(rest!) }}</span>
+      </button>
+    </template>
+    <template v-if="!hideCurrency" #suffix>{{ currency }}</template>
+  </Input>
+</template>
+
+<style scoped>
+.ui-money-input { font-variant-numeric: tabular-nums lining-nums; }
+.ui-money-input__result { color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
+/* As high as the field with its border: a full target for a finger. Where both amounts have no room,
+   the one of the rest wraps under the edge: what somebody enters comes first. */
+.ui-money-input__rest {
+  --_h: var(--ui-control-h);
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--ui-space-1);
+  height: var(--_h);
+  overflow: hidden;
+  margin: calc(-1 * var(--ui-border-width)) calc(-1 * var(--ui-control-px));
+  padding: 0 var(--ui-control-px);
+  background: none;
+  border: 0;
+  border-radius: var(--ui-radius-control);
+  color: var(--ui-accent);
+  font-size: var(--ui-text-sm);
+  font-weight: var(--ui-weight-medium);
+  line-height: var(--_h);
+  white-space: nowrap;
+}
+.ui-money-input[data-size="sm"] .ui-money-input__rest { --_h: var(--ui-control-h-sm); }
+.ui-money-input[data-size="lg"] .ui-money-input__rest { --_h: var(--ui-control-h-lg); }
+.ui-money-input :deep(.ui-input__affix:has(> .ui-money-input__rest)) { flex: 0 1 auto; min-width: 0; }
+.ui-money-input:has(.ui-money-input__rest) :deep(.ui-control__native) { min-width: 6rem; }
+.ui-money-input__rest:focus-visible { outline-offset: calc(-3 * var(--ui-border-width)); }
+.ui-money-input__rest:active { color: var(--ui-accent-active); }
+@media (hover: hover) {
+  .ui-money-input__rest:hover { color: var(--ui-accent-hover); }
+}
+</style>

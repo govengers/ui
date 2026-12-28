@@ -1,0 +1,122 @@
+// MoneyInput, mounted: cents in, cents out, whatever is typed.
+import { expect, test } from 'bun:test'
+import { defineComponent, h, ref, type Component } from 'vue'
+import { key, mount, settle } from '../../scripts/test/mount'
+import Field from '../Field/Field.vue'
+import MoneyInput from './MoneyInput.vue'
+
+function show(props: Record<string, unknown> = {}) {
+  const value = ref<number | null>((props['modelValue'] as number | undefined) ?? null)
+  const live: (number | null)[] = []
+  const done: (number | null)[] = []
+  let sent = 0
+  const { root } = mount(defineComponent(() => () => h('form', { onSubmit: (event: Event) => (event.preventDefault(), sent++) }, [h(Field as Component, { label: 'Paid' }, () => h(MoneyInput as Component, {
+    name: 'paid', ...props, modelValue: value.value,
+    'onUpdate:modelValue': (next: number | null) => (value.value = next, live.push(next)),
+    onChange: (next: number | null) => done.push(next),
+  }))])))
+  const input = root.querySelector('input')!
+  return {
+    root, value, live, done, input,
+    sent: () => sent,
+    said: () => root.querySelector('.ui-field__error')?.textContent ?? '',
+    async type(text: string, leave = true) {
+      input.focus()
+      await settle(1)
+      input.value = text
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+      await settle(1)
+      if (leave) input.blur()
+      await settle(1)
+    },
+  }
+}
+
+test('the total follows while typing, the text is written out on leaving', async () => {
+  const { type, value, input, done } = show()
+  await type('1.234,5', false)
+  expect([value.value, input.value, done]).toEqual([123450, '1.234,5', []])
+  input.blur()
+  await settle(1)
+  expect([value.value, input.value, done]).toEqual([123450, '1,234.50', [123450]])
+})
+
+test('inside the field there are no marks between the thousands, and all of it is selected', async () => {
+  const { input } = show({ modelValue: 123450 })
+  input.focus()
+  await settle(1)
+  expect([input.value, input.selectionStart, input.selectionEnd]).toEqual(['1234.50', 0, 7])
+  input.blur()
+  await settle(1)
+  expect(input.value).toBe('1,234.50')
+})
+
+test('a small sum shows its result while it is typed; an unfinished one keeps the last value', async () => {
+  const { root, type, value, live, input } = show()
+  await type('45+44.25', false)
+  expect([value.value, root.querySelector('.ui-money-input__result')!.textContent]).toEqual([8925, '= 89.25'])
+  await type('45+44.25+', false)
+  expect([value.value, live]).toEqual([8925, [8925]])
+  input.blur()
+  await settle(1)
+  expect([value.value, input.value]).toEqual([null, '45+44.25+'])
+})
+
+test('what is no amount stays, has no value, and is refused with an example', async () => {
+  const { type, value, input, said, root, sent } = show({ modelValue: 500 })
+  await type('28.12.2026')
+  expect([value.value, input.value, said()]).toEqual([null, '28.12.2026', 'Write an amount, like 1,234.50.'])
+  root.querySelector('form')!.requestSubmit()
+  expect(sent()).toBe(0)
+  await type('28.12')
+  expect([value.value, said()]).toEqual([2812, ''])
+})
+
+test('limits in the words of the amount', async () => {
+  const { type, value, said } = show({ min: 100, max: 238000 })
+  await type('2400')
+  expect([value.value, said()]).toEqual([240000, 'At most 2,380.00 EUR.'])
+  await type('0.5')
+  expect(said()).toBe('At least 1.00 EUR.')
+})
+
+test('the rest is one press away, as long as the field holds something else', async () => {
+  const { root, value, done } = show({ rest: 113770 })
+  const button = (): HTMLButtonElement | null => root.querySelector('.ui-money-input__rest')
+  expect(button()!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Rest 1,137.70')
+  button()!.click()
+  await settle(1)
+  expect([value.value, done, button() === null]).toEqual([113770, [113770], true])
+  expect(show({ rest: 100, readonly: true }).root.querySelector('button')).toBeNull()
+})
+
+test('Enter takes the amount before the form is sent, and says it once', async () => {
+  const { type, input, done, value } = show()
+  await type('2380-2%', false)
+  key(input, 'Enter')
+  await settle(1)
+  input.blur()
+  await settle(1)
+  expect([value.value, done]).toEqual([233240, [233240]])
+})
+
+test('another record replaces what was typed', async () => {
+  const { type, value, input, said } = show()
+  await type('nonsense')
+  value.value = 990
+  await settle(1)
+  expect([input.value, said()]).toEqual(['9.90', ''])
+})
+
+test('the decimals of the currency, or finer ones', async () => {
+  const yen = show({ currency: 'JPY' })
+  await yen.type('128000')
+  expect([yen.value.value, yen.input.value]).toEqual([128000, '128,000'])
+  const screw = show({ digits: 4 })
+  await screw.type('0.0125')
+  expect([screw.value.value, screw.input.value]).toEqual([125, '0.0125'])
+})
+
+test('a phone shows the number pad, or the keyboard with a minus', () => {
+  expect([show(), show({ min: 0 }), show({ min: -100 })].map(({ input }) => input.getAttribute('inputmode'))).toEqual(['decimal', 'decimal', 'text'])
+})
