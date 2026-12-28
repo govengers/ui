@@ -30,3 +30,19 @@ test('a press right after the change, a double click and a held key do nothing; 
   click(1)
   expect(ran).toEqual(['Submit', 'Mark as paid'])
 })
+
+test('a press that does nothing takes no focus; a field that is pressed gets it', async () => {
+  const label = ref('Decline')
+  const view = mount(defineComponent(() => {
+    const steady = useSteady(() => label.value)
+    return () => h('div', steady, [h('button', label.value), h('label', 'Why not?'), h('textarea')])
+  }))
+  const presses = (selector: string): boolean => view.root.querySelector(selector)!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))
+  await later(2)
+  expect(presses('button')).toBe(true)
+  label.value = 'Send'
+  await nextTick()
+  expect([presses('button'), presses('label'), presses('textarea')]).toEqual([false, false, true])
+  await later(unread + 100)
+  expect(presses('button')).toBe(true)
+})

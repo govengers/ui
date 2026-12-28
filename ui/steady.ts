@@ -11,16 +11,22 @@ export const unread = 500
  * labels; for a moment after it changed, presses in the box do nothing. Neither does the second click
  * of a double click, nor a key that is held.
  */
-export function useSteady(what: () => unknown): { onClickCapture: (event: MouseEvent) => void; onKeydownCapture: (event: KeyboardEvent) => void } {
+export function useSteady(what: () => unknown): { onMousedownCapture: (event: MouseEvent) => void; onClickCapture: (event: MouseEvent) => void; onKeydownCapture: (event: KeyboardEvent) => void } {
   let changed = -Infinity
   watch(what, () => { changed = performance.now() }, { flush: 'post' })
   function swallow(event: Event): void {
     event.preventDefault()
     event.stopPropagation()
   }
+  const isDeaf = (): boolean => performance.now() - changed < unread
   return {
+    // A press that does nothing takes no focus either: it stays in the field that has just opened, or on
+    // the state the record has now. A field that is pressed gets it, a label only with the click.
+    onMousedownCapture: (event) => {
+      if (isDeaf() && !(event.target as Element).closest('input, textarea, select, [contenteditable]')) event.preventDefault()
+    },
     onClickCapture: (event) => {
-      if (event.detail > 1 || performance.now() - changed < unread) swallow(event)
+      if (event.detail > 1 || isDeaf()) swallow(event)
     },
     onKeydownCapture: (event) => {
       // A held Enter in a text of several lines writes; on a button it presses again and again.

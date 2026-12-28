@@ -45,7 +45,7 @@ Do not load:
 |----------|------|
 | `what` | a function that names what stands there, for example the labels of the actions |
 
-It gives two listeners for `v-bind` on the box:
+It gives the listeners for `v-bind` on the box:
 
 ```vue
 <script setup lang="ts">
@@ -67,6 +67,7 @@ What does nothing in that box:
 ## Gotchas
 
 - The box must stay when its actions change: a `v-if` on it starts anew and forgets the change.
+- A press that does nothing leaves the focus where it is: the field that a double click opened can be typed in at once.
 - `what` is compared by value: return a text, not a new array each time.
 - Put it around actions only. Around a text, the second click of a double click would no longer reach what listens for it.
 - Nothing looks disabled in that time, on purpose: a flicker of grey says more than half a second is worth.
