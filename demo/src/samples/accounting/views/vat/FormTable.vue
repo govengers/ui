@@ -42,7 +42,7 @@ const columns = computed((): TableColumn[] => [
         { key: 'now', label: t('accounting.vat.column.now'), align: 'end' as const, width: '9rem', phone: 'figure' as const },
         { key: 'difference', label: t('accounting.vat.column.difference'), align: 'end' as const, width: '10rem', hideOnPhone: true },
       ]
-    : [{ key: 'base', label: t('accounting.vat.column.base'), align: 'end' as const, width: '9rem', hideOnPhone: true }, { key: 'tax', label: t('accounting.vat.column.tax'), align: 'end' as const, width: '11.5rem', phone: 'figure' as const }]),
+    : [{ key: 'base', label: t('accounting.vat.column.base'), align: 'end' as const, width: '9rem', hideOnPhone: true }, { key: 'tax', label: t('accounting.vat.column.tax'), align: 'end' as const, width: '10rem', phone: 'figure' as const }]),
 ])
 /** The number of an invoice says what it is; every other document is named. */
 const documentOf = (entry: Entry): string => (entry.source === 'invoice' && !entry.reverses ? entry.of : source(entry))
@@ -87,7 +87,7 @@ function press({ id, kind, entry, children }: FormRow): void {
 <style scoped>
 .name { display: flex; align-items: baseline; gap: var(--ui-space-3); min-width: 0; white-space: normal; }
 /* The number of the line as the form prints it, under each other whatever its length. */
-.line { flex: none; min-width: 2.75rem; color: var(--ui-muted); font-weight: var(--ui-weight-normal); font-variant-numeric: tabular-nums; }
+.line { flex: none; min-width: 2rem; color: var(--ui-muted); font-weight: var(--ui-weight-normal); font-variant-numeric: tabular-nums; }
 .text { min-width: 0; text-wrap: pretty; }
 /* The document goes under the name as a whole where both have no room beside each other. */
 .entry { display: flex; flex-wrap: wrap; column-gap: var(--ui-space-3); }

@@ -107,7 +107,7 @@ const pulls = ({ line, act }: Row): ItemPulls | undefined => (act === undefined 
       <NextWork v-else-if="tab === 'toPlace'" ref="next" />
       <EmptyState v-else :icon="tab === 'waiting' ? 'message-square' : 'inbox'" :title="t(`accounting.bank.${tab === 'waiting' ? 'noneWaiting' : 'nonePlaced'}.title`)" :description="t(`accounting.bank.${tab === 'waiting' ? 'noneWaiting' : 'nonePlaced'}.text`)" />
     </div>
-    <Panes v-else ref="panes" v-model="pane" covers="opened" remember="strazze.bank" :list="{ label: t('accounting.bank.tabs.label'), size: 52, min: 26, max: 60 }" :main="{ label: current?.party ?? t('accounting.bank.tabs.label'), of: current?.id, min: 28 }">
+    <Panes v-else ref="panes" v-model="pane" covers="opened" remember="strazze.bank" :list="{ label: t('accounting.bank.tabs.label'), size: 52, min: 26, max: 60 }" :main="{ label: current?.party ?? t('accounting.bank.tabs.label'), of: current?.id, min: 30 }">
       <template #list="{ room }">
         <MonthDue of="lines" />
         <Banner v-if="reading === 'failed'" variant="danger">
