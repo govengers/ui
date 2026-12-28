@@ -297,6 +297,14 @@ test('the figure of a narrow row is there in two lines, though it had to leave t
   expect([await wide(700), await wide(640), await wide(390)]).toEqual([['Name', 'City', 'Owed'], ['Name', 'City'], ['Name', 'City', 'Owed']])
 })
 
+test('a row that leads nowhere is no tab stop beside rows that do; the arrow keys go to it', () => {
+  const { row } = show({ rowTo: (each: Customer) => (each.id === 'b' ? undefined : `/customers/${each.id}`) })
+  expect([row('Bo Li').getAttribute('tabindex'), row('Café Süd').getAttribute('tabindex'), row('Café Süd').querySelector('a')!.tabIndex]).toEqual(['-1', null, 0])
+  row('Alder Media').querySelector('a')!.focus()
+  key(document.activeElement!, 'ArrowDown')
+  expect(focused()).toBe('row:b')
+})
+
 test('a day at the end of a row says that it is no figure, in the head and in every row', () => {
   const { all } = show({ columns: [columns[0], { ...columns[1], align: 'end', kind: 'date' }, columns[2]] }, { 'total-owed': () => '250' })
   const days = (rows: string): (string | null)[] => all(`${rows} [data-align="end"]`).map((cell) => cell.getAttribute('data-day'))

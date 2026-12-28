@@ -110,9 +110,9 @@ const cellsOf = (line: RowLine<Row>): VNode => h(TableCells as Component, {
   selectable: props.selectable, opener: props.opens, acts: props.acts, tiles: props.tiles, drawing: props.drawing,
   onTick: (range: boolean) => props.selection[range ? 'extend' : 'toggle'](line.key), onUnfold: () => unfold(line), onDrawn: () => focus.drawnAgain(line.id),
 }, handed.value)
-/** A row without a link is a stop itself when a press does something. Beside rows that open, the arrow keys go to the others, too. */
+/** A row without a link is a stop itself when a press does something. Beside rows that open or lead somewhere, only the arrow keys go to the others. */
 function tabOf(line: RowLine<Row>): number | undefined {
-  if (pressable.value) return linkOf(line.row) ? undefined : 0
+  if (pressable.value) return linkOf(line.row) ? undefined : answers(line) || props.oneStop ? 0 : -1
   if (line.opens || (props.selectable && line.level === 0) || !props.opens) return undefined
   return props.oneStop ? 0 : -1
 }
