@@ -56,6 +56,7 @@ Do not load:
 | `orderBy` | `{ key, label, sortable?, words? }[]` | none | the columns; one with `sortable: false` is left out. `words` are its two ways, `['Oldest first', 'Newest first']`, else "Ascending" and "Descending" (`orderWords` of Table makes them from a column). Shown in the sheet only: a wide table has heads to press |
 | `total` | `number \| null` | none | how many records are left, for the button that closes the sheet. Without it: "Done" |
 | `noun` | `string` | none | what is counted, in the form that fits `total`, as Pagination's: "Show 38 customers". Without it "Show 38 results" |
+| `only` | `{ id, name }` | none | the one `FilterRow` in it, by its `id`: a narrow bar calls its button "Status" and opens that at once, not a list of one |
 
 ## Slots
 
@@ -95,7 +96,7 @@ bar.join({ words: () => (mine.value ? ['Only mine'] : []), clear: () => (mine.va
 </template>
 ```
 
-- `FilterRow`: `name`, `value`, `set` (chosen by the person, it stands out), the page as its default slot, `open()`.
+- `FilterRow`: `name`, `value`, `set` (chosen by the person, it stands out), `id` (for `only`), the page as its default slot, `open()`.
 - `FilterChip`: `name`, `words`, `title` (all of it where the words are shortened), `open` and `remove`.
 - `bar.narrow`, `bar.chips`, `bar.page`, `bar.order` (what the list is in the order of), `bar.open(page?)`, `bar.back()`, `bar.join(…)`, `bar.focus()`.
 

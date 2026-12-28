@@ -26,6 +26,8 @@ const props = defineProps<{
   total?: number | null | undefined
   /** What is counted, in the form that fits `total`: "customers". */
   noun?: string | undefined
+  /** The one FilterRow in it, by its id: a narrow bar calls its button by its name and opens it at once, not a list of one. */
+  only?: FilterPage | undefined
 }>()
 const search = defineModel<string>('search', { default: '' })
 const order = defineModel<Order | null>('order', { default: null })
@@ -54,7 +56,7 @@ function measure(): void {
   if (!box) return
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
   width.value = box.clientWidth / rem
-  const things = [filters.value, end.value, ...line.value?.querySelectorAll('.ui-filter-chip, .ui-filter-bar__clear') ?? []].flatMap((thing) => (thing && widthOf(thing)) || [])
+  const things = [box.querySelector(':scope > .ui-filter-bar__more'), filters.value, end.value, ...line.value?.querySelectorAll('.ui-filter-chip, .ui-filter-bar__clear') ?? []].flatMap((thing) => (thing && widthOf(thing)) || [])
   const widths = props.searchable ? [room * rem, ...things] : things
   under.value = howManyFit({ widths, room: box.clientWidth, gap: parseFloat(getComputedStyle(box).columnGap) || 0 }) < widths.length
 }
@@ -74,7 +76,7 @@ const head = ref<HTMLElement | null>(null)
 const chips = ref<HTMLElement | null>(null)
 function open(to?: FilterPage): void {
   const turned = opened.value
-  page.value = to ?? null
+  page.value = to ?? props.only ?? null
   opened.value = true
   if (turned) void nextTick(() => head.value?.querySelector<HTMLElement>('button')?.focus())
 }
@@ -85,7 +87,7 @@ function back(): void {
 }
 const focus = (): void => root.value?.querySelector<HTMLElement>('[data-action="filter"]')?.focus()
 // Before the next picture: a chip never stands in the row first and jumps then.
-watch(words, measure, { flush: 'post' })
+watch([words, narrow], measure, { flush: 'post' })
 provide(filterBarKey, { narrow, chips, page, order, open, back, join, focus })
 
 const orders = computed(() => props.orderBy?.filter(({ sortable }) => sortable !== false) ?? [])
@@ -96,7 +98,7 @@ const ordered = computed(() => {
   return `${column.label}, ${inSentence(order.value!.direction === 'asc' ? asc : desc, locale.value)}`
 })
 const more = computed(() => narrow.value && (orders.value.length > 0 || slots['default'] !== undefined || slots['end'] !== undefined))
-const name = computed(() => t(orders.value.length > 0 ? 'ui.filterAndSort' : 'ui.filters'))
+const name = computed(() => props.only?.name ?? t(orders.value.length > 0 ? 'ui.filterAndSort' : 'ui.filters'))
 const show = computed(() => {
   if (props.total == null) return t('ui.done')
   const count = new Intl.NumberFormat(locale.value).format(props.total)
@@ -121,14 +123,14 @@ defineExpose({ words, clear: clearAll, focus })
       <template v-if="words.length" #trailing><Badge variant="accent" size="sm" :count="words.length" /></template>
     </Button>
     <div v-show="!narrow" ref="filters" class="ui-filter-bar__filters"><Teleport :to="rows" :disabled="!narrow || !rows"><slot /></Teleport></div>
-    <div v-show="words.length > 0" ref="line" class="ui-filter-bar__line" :class="{ 'ui-fade-x': narrow }" :data-beside="(narrow && !searchable) || undefined">
+    <div v-show="words.length > 0" ref="line" class="ui-filter-bar__line" :class="{ 'ui-fade-x': narrow }" :data-beside="(narrow && !searchable && !under) || undefined">
       <div ref="chips" class="ui-filter-bar__chips" />
       <Button v-if="words.length > 1" variant="ghost" size="sm" class="ui-filter-bar__clear" @click="clearAll">{{ t('ui.clearAll') }}</Button>
     </div>
     <div v-show="!narrow" ref="end" class="ui-filter-bar__end"><Teleport :to="rows" :disabled="!narrow || !rows"><slot name="end" /></Teleport></div>
 
     <Sheet v-if="more" v-model="opened" :title="page?.name ?? name">
-      <template v-if="page" #header>
+      <template v-if="page && page.id !== only?.id" #header>
         <div ref="head" class="ui-filter-bar__head">
           <Button variant="ghost" :label="t('ui.back')" class="ui-filter-bar__back" @click="back"><template #icon><Icon name="chevron-left" /></template></Button>
           <h2 class="ui-filter-bar__title">{{ page.name }}</h2>
@@ -160,12 +162,12 @@ defineExpose({ words, clear: clearAll, focus })
 .ui-filter-bar[data-narrow] > .ui-filter-bar__search { flex: 1 1 0; max-width: none; }
 .ui-filter-bar__more { flex: none; }
 .ui-filter-bar > .ui-filter-bar__more[data-icon-only] { width: auto; padding-inline: var(--ui-space-3); }
-/* One line that is pushed sideways: the list keeps its place. Without a search it stands beside the button. */
+/* One line that is pushed sideways: the list keeps its place. Without a search it stands beside the button if all have room there. */
 .ui-filter-bar[data-narrow] > .ui-filter-bar__line { flex: 0 0 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 .ui-filter-bar[data-narrow] > .ui-filter-bar__line[data-beside] { flex: 1 1 0; }
 /* The cross of the first one is always in sight, and so is that others follow. */
-.ui-filter-bar[data-narrow] .ui-filter-bar__chips > :deep(.ui-filter-chip) { max-width: 85%; }
-.ui-filter-bar[data-narrow] .ui-filter-bar__chips > :deep(.ui-filter-chip:only-child) { max-width: 100%; }
+.ui-filter-bar[data-narrow] > .ui-filter-bar__line:not([data-beside]) > .ui-filter-bar__chips > :deep(.ui-filter-chip) { max-width: 85%; }
+.ui-filter-bar[data-narrow] > .ui-filter-bar__line:not([data-beside]) > .ui-filter-bar__chips > :deep(.ui-filter-chip:only-child) { max-width: 100%; }
 
 .ui-filter-bar__head { display: flex; align-items: center; gap: var(--ui-space-1); }
 .ui-filter-bar__back { margin-inline-start: calc((var(--ui-control-h) - var(--ui-icon-md)) / -2); margin-block: calc((var(--ui-text-lg) * var(--ui-leading-tight) - var(--ui-control-h)) / 2); }

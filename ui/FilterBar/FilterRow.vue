@@ -11,13 +11,16 @@ const props = defineProps<{
   value?: string | undefined
   /** Set by the person, not only what it starts with: the value stands out. */
   set?: boolean | undefined
+  /** Names its page, for `only` of the FilterBar. */
+  id?: string | undefined
 }>()
 defineSlots<{ default: () => unknown }>()
 
 const bar = useFilterBar()
-const id = useId()
+const own = useId()
+const id = computed(() => props.id ?? own)
 const page = computed(() => bar?.page.value)
-defineExpose({ open: () => bar?.open({ id, name: props.name }) })
+defineExpose({ open: () => bar?.open({ id: id.value, name: props.name }) })
 </script>
 
 <template>

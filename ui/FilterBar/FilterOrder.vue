@@ -14,6 +14,7 @@ const { t } = useI18n()
 
 const list = useOptions(reactive({ options: computed(() => props.columns.map(({ key, label }) => ({ value: key, label }))) }), {
   values: () => (order.value ? [order.value.key] : []),
+  standing: true,
   take: ({ value }) => {
     const column = props.columns.find(({ key }) => key === value)!
     if (order.value?.key !== value) order.value = { key: column.key, direction: column.sortable === 'desc' ? 'desc' : 'asc' }

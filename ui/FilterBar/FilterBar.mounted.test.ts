@@ -128,6 +128,24 @@ test('the chips stand in the row or, when one has no room, all of them in a line
   }
 })
 
+test('narrow and without a search the chips stand beside the button while they have room there, else whole in their own line', async () => {
+  const boxes = Element.prototype.getBoundingClientRect
+  Element.prototype.getBoundingClientRect = function (this: Element) {
+    return { ...boxes.call(this), width: this.matches('.ui-filter-chip') ? 150 : this.matches('.ui-filter-bar__more') ? 110 : 0 } as DOMRect
+  }
+  try {
+    width = 358
+    const beside = async (start: string[]): Promise<boolean> => {
+      const view = mount(FilterBar, () => ({}), { default: () => h(Tags, { start }) })
+      await settle()
+      return view.root.querySelector<HTMLElement>('.ui-filter-bar__line')!.dataset['beside'] !== undefined
+    }
+    expect([await beside(['steel']), await beside(['steel', 'wood'])]).toEqual([true, false])
+  } finally {
+    Element.prototype.getBoundingClientRect = boxes
+  }
+})
+
 test('an order is called what the column says', async () => {
   width = 358
   const view = mount(FilterBar, () => ({ orderBy: [{ key: 'due', label: 'Due', words: ['Oldest first', 'Newest first'] }, { key: 'name', label: 'Name', words: ['A to Z', 'Z to A'] }], order: { key: 'due', direction: 'desc' } }))
