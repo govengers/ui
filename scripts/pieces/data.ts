@@ -125,7 +125,7 @@ export function collect(root: string, base = '/'): Collection {
 const framing = ({ group, tier }: Pick<Entry, 'group' | 'tier'>): boolean => group === 'Frame' && tier === 'layout'
 
 /** Wide without a sign of it in their code. */
-const known = ['place', 'Dialog', 'Sheet', 'AppShell', 'AgentDock', 'Page', 'PageHeader', 'Board', 'PeriodPicker', 'RangePicker', 'Panes', 'Lanes', 'LoadGrid', 'LineItems', 'PageViewer', 'ActionBar']
+const known = ['place', 'AppShell', 'Breadcrumb', 'AgentDock', 'Page', 'PageHeader', 'Board', 'PeriodPicker', 'RangePicker', 'Panes', 'Lanes', 'LoadGrid', 'LineItems', 'PageViewer', 'ActionBar']
 
 /**
  * Pages, and what lays itself out by a container query of its own: such an element has no width to
@@ -133,7 +133,7 @@ const known = ['place', 'Dialog', 'Sheet', 'AppShell', 'AgentDock', 'Page', 'Pag
  */
 function wideOnes(root: string, contracts: readonly Contract[]): Set<string> {
   const contained = ({ files }: Contract): boolean => files.some(file => /container-type:\s*inline-size/.test(readFileSync(join(root, file), 'utf8')))
-  const out = new Set([...known, ...contracts.filter(contract => contract.tier === 'page' || contained(contract)).map(({ name }) => name)])
+  const out = new Set([...known, ...contracts.filter(contract => contract.tier === 'page' || (contract.group !== 'Overlays' && contained(contract))).map(({ name }) => name)])
   for (const { name, uses, tier, group } of contracts) if (tier === 'block' && group === 'Lists' && uses.includes('Table')) out.add(name)
   return out
 }
@@ -168,7 +168,8 @@ const still: Readonly<Record<string, readonly string[]>> = { Button: ['label'], 
 /** Menus and dialogs are what comes out of their button; a picture of the button alone says nothing. */
 function behind({ name, group, examples }: Contract): Pick<Entry, 'behind'> {
   if (['Tooltip', 'HoverCard'].includes(name)) return { behind: 'hover' }
-  const pressed = group === 'Overlays' || ['Menu', 'CommandPalette'].includes(name)
+  // A dialog that stands `inline` in its example is there without a press.
+  const pressed = (group === 'Overlays' && !new RegExp(`<${name} inline\\b`).test(examples[0]?.template ?? '')) || ['Menu', 'CommandPalette'].includes(name)
   return pressed && /<(Button|button|Menu)\b/.test(examples[0]?.template ?? '') ? { behind: 'press' } : {}
 }
 
