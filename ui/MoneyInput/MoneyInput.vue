@@ -3,7 +3,7 @@
 // people write ("1.234,5", "1234.5", "(120.00)", "45+44.25", "2380-2%", see ui/amount.ts) and writes it as
 // the page does when they leave. No wheel, no arrows: an amount changes only when somebody types.
 // Attributes land on the <input>, class and style on the box.
-import { computed, onScopeDispose, useTemplateRef, watch } from 'vue'
+import { computed, onScopeDispose, useAttrs, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { currencyDigits, formatAmount, isForeign, useTypedAmount } from '../amount'
 import { useField, useRefusal } from '../Field/field'
@@ -37,7 +37,7 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{
   /** With every keystroke that makes sense, so that totals follow. */
   'update:modelValue': [units: number | null]
-  /** When somebody is done with it: they left, pressed Enter or took the rest. For what is saved at once. */
+  /** When somebody is done with it: they left, pressed Enter or took the rest. For what is saved at once, so never for what the field refuses. */
   change: [units: number | null]
 }>()
 
@@ -49,22 +49,22 @@ const written = (units: number): string => formatAmount(units, locale.value, dig
 /** In a sentence, where no currency stands beside it. */
 const named = (units: number): string => `${written(units)} ${props.currency}`
 
-/** What stands in the field for the page, also before it has drawn it. */
-let current = props.modelValue
-let told = props.modelValue
-watch(() => props.modelValue, (value) => (current = value), { flush: 'sync' })
-function take(units: number | null): void {
-  current = units
-  emit('update:modelValue', units)
+const field = useField()
+/** What was too fine for the currency: somebody who wrote 1.234 for a thousand must not find 1.23 later. */
+function say(rounded?: number): void {
+  if (field) field.note.value = rounded === undefined ? '' : t('ui.numberRounded', { value: named(rounded) })
 }
-const { text, read, result, finer, type, commit, put, on } = useTypedAmount({
+const { text, read, result, type, finish, put, on } = useTypedAmount({
   units: () => props.modelValue ?? null,
   digits: () => digits.value,
   locale: () => locale.value,
   refuse: (typed) => isForeign(typed, props.currency),
-  take,
+  take: (units) => emit('update:modelValue', units),
+  done: (units) => emit('change', units),
+  say,
   element,
 })
+onScopeDispose(say)
 useRefusal(element, () => {
   const units = read.value
   if (units === undefined) return t('ui.fieldAmount', { example: named(12345 * 10 ** (digits.value - 1)) })
@@ -74,39 +74,13 @@ useRefusal(element, () => {
   return undefined
 })
 
-/** What was too fine for the currency: somebody who wrote 1.234 for a thousand must not find 1.23 later. */
-const field = useField()
-function say(sentence: string): void {
-  if (field) field.note.value = sentence
-}
-onScopeDispose(() => say(''))
-
-function write(value: string): void {
-  say('')
-  type(value)
-}
-function enter(): void {
-  current = told = props.modelValue
-  on.focus()
-}
-function done(): void {
-  if (finer.value) say(t('ui.numberRounded', { value: named(read.value!) }))
-  commit()
-  if (current === told) return
-  told = current
-  emit('change', current)
-}
-function leave(): void {
-  done()
-  on.blur()
-}
-
+/** What is heard of the button: with the currency, and in which field, because several may have one. */
+const attrs = useAttrs()
+const restLong = computed(() => [`${props.restLabel ?? t('ui.rest')} ${named(props.rest ?? 0)}`, field?.label.value ?? attrs['aria-label']].filter(Boolean).join(', '))
 const rests = computed(() => typeof props.rest === 'number' && props.rest !== props.modelValue && result.value === undefined && !props.disabled && !props.readonly)
 function takeRest(event: MouseEvent): void {
-  told = props.modelValue
-  say('')
   put(props.rest!)
-  done()
+  finish()
   // The button goes with the press. A finger wants no keyboard for it, a key goes on from the field.
   if (event.detail === 0) control.value?.focus()
 }
@@ -127,14 +101,15 @@ defineExpose({ focus: () => control.value?.focus() })
     :align="align"
     :inputmode="min !== undefined && min < 0 ? 'text' : 'decimal'"
     autocomplete="off"
-    @update:model-value="write"
-    @focus="enter"
-    @blur="leave"
+    @update:model-value="type"
+    @focus="on.focus"
+    @blur="on.blur"
     @mousedown="on.mousedown"
-    @keydown.enter="done"
+    @paste="on.paste"
+    @keydown.enter="finish"
   >
     <template v-if="rests" #prefix>
-      <button type="button" class="ui-money-input__rest" @click="takeRest">
+      <button type="button" class="ui-money-input__rest" :aria-label="restLong" @click="takeRest">
         <span>{{ restLabel ?? t('ui.rest') }}</span> <span>{{ written(rest!) }}</span>
       </button>
     </template>
@@ -177,6 +152,9 @@ defineExpose({ focus: () => control.value?.focus() })
   font-size: var(--ui-text-sm);
   font-weight: var(--ui-weight-medium);
   line-height: var(--_h);
+  /* Like a link: without the line it reads as an amount that stands there already. */
+  text-decoration: underline 1px;
+  text-underline-offset: 0.15em;
   white-space: nowrap;
 }
 .ui-money-input[data-size="sm"] .ui-money-input__rest { --_h: var(--ui-control-h-sm); }

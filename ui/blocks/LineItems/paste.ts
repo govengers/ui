@@ -1,7 +1,7 @@
 // paste: cells copied in a spreadsheet, and which of them belongs into which column of the lines. They
 // fill from where they are pasted, to the right and down. A column goes where its head says, else to the
 // next one that can read it, so a table without units, or with the amounts at its end, needs no rearranging.
-import { parseAmount } from '../../amount'
+import { currenciesIn, parseAmount } from '../../amount'
 import { fold } from '../../listbox'
 import type { Line, LineErrors, LineField, Tax } from './lines'
 
@@ -64,7 +64,8 @@ export function readersOf({ fields, locale, digits, units, taxes, title }: Reade
   const reads: Record<LineField, CellReader['read']> = {
     text: (cell) => ({ text: cell }),
     quantity: (cell) => {
-      const quantity = number(cell, 3)
+      // Three capitals are no currency here: "15 MIN" is not 15 of another unit.
+      const quantity = currenciesIn(cell).length > 0 ? undefined : number(cell, 3)
       if (quantity !== undefined) return { quantity }
       // "1,500 pcs" in one cell.
       const [, digitsOf, word] = /^([\d.,\s'’−-]+?)\s*(\p{L}.*)$/u.exec(cell) ?? []

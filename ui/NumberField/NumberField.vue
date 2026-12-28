@@ -3,12 +3,12 @@
 // enough apart for a glove, repeat while they are held and go by whole packs. The wheel never changes it.
 // Reads "1.234,5" and "1234.5" (ui/amount.ts). Takes id, describedby, invalid and required from a
 // surrounding Field. Attributes land on the <input>, class and style on the root.
-import { computed, onScopeDispose, ref, watch } from 'vue'
+import { computed, onScopeDispose, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { formatAmount, useTypedAmount } from '../amount'
+import { currenciesIn, formatAmount, useTypedAmount } from '../amount'
 import { fieldId, useControl, useRefusal } from '../Field/field'
 import Icon from '../Icon/Icon.vue'
-import { packed, stepped, useHold, type Grid } from './steps'
+import { gridOf, packed, stepped, useHold, type Grid } from './steps'
 
 defineOptions({ inheritAttrs: false })
 
@@ -16,7 +16,7 @@ const props = withDefaults(defineProps<{
   modelValue?: number | null | undefined
   min?: number | undefined
   max?: number | undefined
-  /** What minus, plus and the arrow keys add; default 1, or a pack. */
+  /** What minus, plus and the arrow keys add; default 1. With `pack` it is a pack, whatever stands here. */
   step?: number | undefined
   /** It comes in packs of so many: steps go by packs, a typed value becomes whole packs and says so. */
   pack?: number | undefined
@@ -43,7 +43,7 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{
   /** With every step and every keystroke that makes sense. */
   'update:modelValue': [value: number | null]
-  /** When somebody is done: they let go of the button or the key, left, or pressed Enter. For what is saved at once. */
+  /** When somebody is done: they let go of the button or the key, left, or pressed Enter. For what is saved at once, so never for what the field refuses. */
   change: [value: number | null]
 }>()
 
@@ -57,35 +57,34 @@ const digits = computed(() => props.digits ?? props.maxDigits ?? (String(props.s
 const whole = (value: number): number => Math.round(value * 10 ** digits.value)
 const real = (units: number | null): number | null => (units === null ? null : units / 10 ** digits.value)
 const units = computed(() => (typeof props.modelValue === 'number' ? whole(props.modelValue) : null))
-const grid = computed<Grid>(() => ({
-  by: whole(props.step ?? props.pack ?? 1),
-  packs: props.pack !== undefined,
-  min: props.min === undefined ? undefined : whole(props.min),
-  max: props.max === undefined ? undefined : whole(props.max),
-}))
+const grid = computed<Grid>(() => gridOf(whole(props.pack ?? props.step ?? 1), props.pack !== undefined, props.min === undefined ? undefined : whole(props.min), props.max === undefined ? undefined : whole(props.max)))
 const least = computed(() => (props.digits === undefined ? 0 : digits.value))
 const written = (value: number): string => formatAmount(value, locale.value, digits.value, false, least.value) + (props.unit ? ` ${props.unit}` : '')
 
-/** The value for this moment, also before the page has drawn it: a held button is faster than that. */
-let current = units.value
-let told = units.value
-watch(units, (value) => (current = value), { flush: 'sync' })
-function take(value: number | null): void {
-  current = value
-  emit('update:modelValue', real(value))
+/** What the field did to the value on its own: the Field says it, without one it stands under the box. */
+const alone = ref('')
+function note(sentence: string): void {
+  if (field) field.note.value = sentence
+  else alone.value = sentence
 }
-const { text, read, finer, type, commit, put, on } = useTypedAmount({
+onScopeDispose(() => note(''))
+
+const { text, read, value: now, type, finish, put, on } = useTypedAmount({
   units: () => units.value,
   digits: () => digits.value,
   least: () => least.value,
   locale: () => locale.value,
   unit: () => props.unit,
-  take,
+  // Its own unit is taken off before: what is left has none. 15 MIN are not 15 hours.
+  refuse: (typed) => currenciesIn(typed).length > 0,
+  take: (value) => emit('update:modelValue', real(value)),
   settle(value) {
-    const settled = props.pack ? packed(value, whole(props.pack), grid.value.max) : value
-    if (settled !== value) say(t('ui.packsRounded', { value: written(settled), n: props.pack! }))
+    const settled = props.pack ? packed(value, grid.value) : value
+    if (settled !== value) note(t('ui.packsRounded', { value: written(settled), n: props.pack! }))
     return settled
   },
+  done: (value) => emit('change', real(value)),
+  say: (rounded) => note(rounded === undefined ? '' : t('ui.numberRounded', { value: written(rounded) })),
   element: () => input.value,
 })
 useRefusal(() => input.value, () => {
@@ -93,58 +92,31 @@ useRefusal(() => input.value, () => {
   const { min, max } = grid.value
   if (value === undefined) return t('ui.fieldNumber')
   if (value !== null && min !== undefined && value < min) return t('ui.fieldMin', { n: written(min) })
-  if (value !== null && max !== undefined && value > max) return t('ui.fieldMax', { n: written(max) })
+  if (value !== null && max !== undefined && value > max) return max < whole(props.max!) ? t('ui.packsMost', { value: written(max), n: props.pack! }) : t('ui.fieldMax', { n: written(max) })
   return undefined
 })
 
-/** What the field did to the value on its own: the Field says it, without one it stands under the box. */
-const alone = ref('')
-function say(sentence: string): void {
-  if (field) field.note.value = sentence
-  else alone.value = sentence
-}
-onScopeDispose(() => say(''))
-
 function stepBy(steps: number): void {
   if (props.disabled || props.readonly) return
-  say('')
-  put(stepped(current ?? 0, steps, grid.value))
+  const next = stepped(now.value ?? 0, steps, grid.value)
+  // Beyond a limit already: plus never makes it less.
+  if (now.value === null || (next - now.value) * steps > 0) put(next)
 }
 const lowest = computed(() => units.value !== null && stepped(units.value, -1, grid.value) >= units.value)
 const highest = computed(() => units.value !== null && stepped(units.value, 1, grid.value) <= units.value)
 
-function done(): void {
-  if (finer.value) say(t('ui.numberRounded', { value: written(read.value!) }))
-  commit()
-  if (current === told) return
-  told = current
-  emit('change', real(current))
-}
-function enter(): void {
-  current = told = units.value
-  on.focus()
-}
-function leave(): void {
-  done()
-  on.blur()
-}
-function write(event: Event): void {
-  say('')
-  type((event.target as HTMLInputElement).value)
-}
-
 /** A button changes a value that has no focus: that is only heard when somebody says it. */
 const heard = ref('')
 const hold = useHold(stepBy, () => {
-  done()
-  heard.value = current === null ? '' : written(current)
+  finish()
+  heard.value = now.value === null ? '' : written(now.value)
 })
 onScopeDispose(hold.stop)
 
 const keys: Readonly<Record<string, number>> = { ArrowUp: 1, ArrowDown: -1, PageUp: 10, PageDown: -10 }
 function onKeydown(event: KeyboardEvent): void {
   if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return
-  if (event.key === 'Enter') return done()
+  if (event.key === 'Enter') return finish()
   let steps = keys[event.key] ?? 0
   if (event.shiftKey) steps = Math.sign(steps) * 10
   if (steps === 0) return
@@ -152,7 +124,7 @@ function onKeydown(event: KeyboardEvent): void {
   stepBy(steps)
 }
 function onKeyup(event: KeyboardEvent): void {
-  if (event.key in keys) done()
+  if (event.key in keys) finish()
 }
 
 defineExpose({ focus: () => input.value?.focus() })
@@ -177,12 +149,13 @@ defineExpose({ focus: () => input.value?.focus() })
         :readonly="readonly"
         :aria-valuenow="real(read ?? null) ?? undefined"
         :aria-valuetext="typeof read === 'number' ? written(read) : undefined"
-        :aria-valuemin="min"
-        :aria-valuemax="max"
-        @input="write"
-        @focus="enter"
-        @blur="leave"
+        :aria-valuemin="real(grid.min ?? null) ?? undefined"
+        :aria-valuemax="real(grid.max ?? null) ?? undefined"
+        @input="type(($event.target as HTMLInputElement).value)"
+        @focus="on.focus"
+        @blur="on.blur"
         @mousedown="on.mousedown"
+        @paste="on.paste"
         @keydown="onKeydown"
         @keyup="onKeyup"
       >
@@ -195,14 +168,16 @@ defineExpose({ focus: () => input.value?.focus() })
 </template>
 
 <style scoped>
-/* Fields under each other are equally wide, whatever they hold; only a long number makes one wider. */
-.ui-number { width: fit-content; min-width: 10rem; max-width: 100%; }
-.ui-number[data-size="sm"] { min-width: 7rem; }
-.ui-number[data-size="lg"] { min-width: 11rem; }
-.ui-number[data-size="xl"] { min-width: 16rem; }
-.ui-number[data-plain] { min-width: 0; }
-/* As wide as its place, also where that is narrower than a quantity needs. */
+/* Fields under each other are equally wide, whatever they hold: as wide as this empty line. Only a long
+   number makes one wider, and a place that is narrower (large letters on a phone) makes it narrower. */
+.ui-number { width: fit-content; max-width: 100%; }
+.ui-number::before { content: ''; display: block; width: 10rem; max-width: 100%; }
+.ui-number[data-size="sm"]::before { width: 7rem; }
+.ui-number[data-size="lg"]::before { width: 11rem; }
+.ui-number[data-size="xl"]::before { width: 16rem; }
+/* As wide as its place. */
 .ui-number:is([data-block], [data-plain]) { width: 100%; min-width: 0; }
+.ui-number:is([data-block], [data-plain])::before { display: none; }
 
 .ui-number__box { display: flex; align-items: center; cursor: text; }
 /* Number and unit stand in the middle together: both are as wide as their text and share what is left. */
@@ -221,6 +196,9 @@ defineExpose({ focus: () => input.value?.focus() })
 }
 @media (pointer: coarse) {
   .ui-number__box .ui-control__native { min-width: var(--ui-touch-min); }
+  /* Beside a unit a short number is no wider than it is, or the two stand off the middle. The rest of a
+     finger's width lies under the unit, where a press means the number, too. */
+  .ui-number:not([data-plain="end"]) .ui-control__native:has(+ .ui-number__unit) { min-width: 0; margin-inline-end: -2rem; padding-inline-end: calc(var(--ui-space-1) + 2rem); }
 }
 .ui-number__unit { flex: 1 0 auto; padding-inline-end: var(--ui-space-2); color: var(--ui-muted); white-space: nowrap; }
 .ui-number[data-plain] .ui-control__native { padding-inline-start: var(--ui-control-px); text-align: end; }
@@ -236,11 +214,12 @@ defineExpose({ focus: () => input.value?.focus() })
   --_h: var(--ui-control-h);
   position: relative;
   display: inline-flex;
-  flex: none;
+  /* With large letters in a narrow place the buttons give way first, down to a finger's width. */
+  flex: 0 1 var(--_h);
+  min-width: min(var(--_h), var(--ui-touch-min));
   align-items: center;
   justify-content: center;
   align-self: stretch;
-  width: var(--_h);
   margin-block: calc(-1 * var(--ui-border-width));
   padding: 0;
   background: none;

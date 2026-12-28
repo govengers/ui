@@ -3,25 +3,28 @@
 export interface Grid {
   /** One step. */
   by: number
-  /** Steps land on whole multiples of `by`: packs. */
+  /** Steps land on whole multiples of `by`: packs. The limits are such multiples, too. */
   packs: boolean
   min?: number | undefined
   max?: number | undefined
 }
 
+/** In packs the limits are whole packs, too: of 90 pieces in packs of 12 one can have 84. */
+export function gridOf(by: number, packs: boolean, min?: number, max?: number): Grid {
+  if (!packs) return { by, packs, min, max }
+  return { by, packs, min: min === undefined ? undefined : Math.ceil(min / by) * by, max: max === undefined ? undefined : Math.floor(max / by) * by }
+}
+
 /** The value so many steps on, inside the limits; from between two packs to the next whole one. */
 export function stepped(from: number, steps: number, { by, packs, min = -Infinity, max = Infinity }: Grid): number {
   const to = packs ? ((steps > 0 ? Math.floor(from / by) : Math.ceil(from / by)) + steps) * by : from + steps * by
-  const low = packs ? Math.ceil(min / by) * by : min
-  const high = packs ? Math.floor(max / by) * by : max
-  return Math.min(Math.max(to, low), high)
+  return Math.min(Math.max(to, min), max)
 }
 
-/** Whole packs for a typed quantity: upwards, because somebody needs that much, or the last one under the limit. Beyond the limit it is refused anyway. */
-export function packed(value: number, pack: number, max = Infinity): number {
-  if (value > max) return value
-  const up = Math.ceil(value / pack) * pack
-  return up > max ? Math.floor(max / pack) * pack : up
+/** Whole packs for a typed quantity: upwards, because somebody needs that much. What has no pack above it inside the limits stays, to be refused as it was typed. */
+export function packed(value: number, { by, min = -Infinity, max = Infinity }: Grid): number {
+  const up = Math.ceil(value / by) * by
+  return up > max || up < min || (value < 0 && min >= 0) ? value : up
 }
 
 /**

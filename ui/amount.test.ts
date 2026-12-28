@@ -24,6 +24,13 @@ describe('one number', () => {
     expect(['120,-', '1.200,--', '50,- €', '50,\u2013', '-50,-', '3*12,-'].map(read('de'))).toEqual([12000, 120000, 5000, 5000, -5000, 3600])
     expect(['120.-', "1'200.-", '1.234,-'].map(read('de-CH'))).toEqual([12000, 120000, 123400])
   })
+  test('with its sign where the mark stands, and never with one that is just dropped', () => {
+    expect(['12€50', '1.234€50', '3€50+4€50'].map(read('de'))).toEqual([1250, 123450, 800])
+    expect(['1€234', '12 €50', '45€ 44€'].map(read('de'))).toEqual([undefined, undefined, undefined])
+  })
+  test('one cell, not two', () => {
+    expect(['45\t125.00', '45\n125.00', '45.00\r\n'].map(read('en'))).toEqual([undefined, undefined, 4500])
+  })
   test('from a Japanese or an Arabic keyboard', () => {
     expect(['１，２３４', '＋５００', '￥1,234'].map(read('ja', 0))).toEqual([1234, 500, 1234])
     expect(['١٬٢٣٤٫٥', '۱۲٫۵', '1,234.5'].map(read('ar-EG'))).toEqual([123450, 1250, 123450])

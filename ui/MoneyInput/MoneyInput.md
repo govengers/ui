@@ -74,19 +74,22 @@ Do not load:
 | `120,-`, `120.--` | 120,00 | 120.00 |
 | `(120)`, `120-`, `-120` | -120,00 | -120.00 |
 | `28.12.2026`, `12 34` | refused | refused |
+| `12€50` | 12,50 | 12.50 |
 | `$120` in a field for euros | refused | refused |
+| two cells of a spreadsheet | refused | refused |
 
 What cannot be read stays as it was typed, is refused with an example, and the value is `null`: nobody
 guesses with money. While a sum is typed, or an amount with more decimals than the currency has, what it
 comes to stands behind it: `45+44.25 = 89.25 EUR`. An amount that was rounded is said in the Field:
-whoever means a thousand by `1.234` sees `= 1.23` at once.
+whoever means a thousand by `1.234` sees `= 1.23` at once. With `digits` 3 or more, `1,250` shows
+`= 1,250.0000`: there it could have been 1.25.
 
 ## Events
 
 | Event | Payload | When |
 |-------|---------|------|
 | `update:modelValue` | `number \| null` | with every keystroke that makes an amount, so totals follow |
-| `change` | `number \| null` | when somebody is done with it: they left, pressed Enter or took the rest. For what is saved at once |
+| `change` | `number \| null` | when somebody is done with a new amount: they left, pressed Enter or took the rest. For what is saved at once: it never comes for what the field refuses (no amount, beyond a limit, empty but `required`) |
 
 ## Exposes
 
@@ -104,6 +107,6 @@ whoever means a thousand by `1.234` sees `= 1.23` at once.
 - In a row of a table too: a `Field` with `hideLabel` around it. Without one a refused amount has a red
   line and the browser's own bubble.
 - Cents, not euros: `Math.round(euros * 100)` belongs where the data comes in, once.
-- On a phone the number pad has no minus. Where amounts below zero are normal, set `min` below 0: the
-  whole keyboard comes.
+- On a phone the number pad has no minus and no plus. Where amounts below zero are normal, set `min` below 0,
+  where people add up receipts, pass `inputmode="text"`: the whole keyboard comes.
 - Taxes are worked out with whole cents too; `amount` does not round for you except to the last decimal.

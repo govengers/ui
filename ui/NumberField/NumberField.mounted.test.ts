@@ -82,6 +82,57 @@ test('packs: a typed number becomes whole ones and the Field says so, until the 
   expect(show({ pack: 12 }).root.querySelector('.ui-number__note')).toBeNull()
 })
 
+test('packs: buttons and typing agree, whatever the step says; the most is the last whole pack', async () => {
+  const { root, value, input, type, button, done } = show({ modelValue: 24, pack: 12, step: 1, max: 90, unit: 'pcs' }, 'Castors')
+  button('Increase Castors').click()
+  await settle(1)
+  expect([value.value, input.getAttribute('aria-valuemax')]).toEqual([36, '84'])
+  await type('90')
+  expect([input.value, root.querySelector('.ui-field__error')!.textContent, done]).toEqual(['90', 'At most 84 pcs: it comes in packs of 12.', [36]])
+})
+
+test('above the limit plus does nothing, minus comes back to it', async () => {
+  const { value, input, type, button } = show({ min: 0, max: 90 })
+  await type('200')
+  button('Increase Castors').click()
+  key(input, 'ArrowUp')
+  await settle(1)
+  expect(value.value).toBe(200)
+  button('Decrease Castors').click()
+  await settle(1)
+  expect(value.value).toBe(90)
+})
+
+test('what the field refuses is never told as done: nobody saves it', async () => {
+  const { value, type, done } = show({ modelValue: 2.75, step: 0.25, min: 0, max: 24, unit: 'h' }, 'Hours')
+  await type('25')
+  await type('about 3')
+  await type('15 MIN')
+  expect([value.value, done]).toEqual([null, []])
+  // The last one that was told still counts, so emptying it is news.
+  await type('')
+  await type('3 h')
+  expect(done).toEqual([null, 3])
+})
+
+test('an empty one that is needed is not told either', async () => {
+  const { type, done, button } = show({ modelValue: 4, required: true })
+  await type('')
+  expect(done).toEqual([])
+  button('Increase Castors').click()
+  await settle(1)
+  expect(done).toEqual([1])
+})
+
+test('Discard takes away what was typed and is no value', async () => {
+  const { root, input, type } = show({}, 'Castors')
+  await type('about 40')
+  // As DetailForm says it; the value was empty before and is empty now.
+  root.querySelector('form')!.dispatchEvent(new Event('reset', { bubbles: true }))
+  await settle(1)
+  expect([input.value, root.querySelector('.ui-field__error')]).toEqual(['', null])
+})
+
 test('half a piece is rounded, and said', async () => {
   const { root, value, type } = show({}, 'Castors')
   await type('2.5')

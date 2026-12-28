@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatAmount } from '../amount'
 import Button from '../Button/Button.vue'
@@ -13,6 +13,10 @@ const items = reactive([
   { no: 'LL-12', name: 'LED light bar 1200', price: 5140, pack: 10, quantity: 10 as number | null },
 ])
 const total = computed(() => items.reduce((sum, { price, quantity }) => sum + price * (quantity ?? 0), 0))
+const count = computed(() => items.reduce((sum, { quantity }) => sum + (quantity ?? 0), 0))
+const many = (quantity: number, one: string): string => `${quantity} ${one}${quantity === 1 ? '' : 's'}`
+const placed = ref('')
+watch(items, () => (placed.value = ''))
 const { locale } = useI18n()
 const money = (cents: number): string => formatAmount(cents, locale.value)
 
@@ -20,34 +24,47 @@ const ordered = 8
 const before = ref(5)
 const good = ref<number | null>(3)
 const scrap = ref<number | null>(0)
+const now = computed(() => [good.value && `${good.value} good`, scrap.value && `${scrap.value} scrap`].filter(Boolean).join(', '))
+const reported = ref('')
+function report(): void {
+  reported.value = now.value && `Reported: ${now.value}.`
+  before.value += good.value ?? 0
+  good.value = scrap.value = 0
+}
 const castors = ref<number | null>(null)
 const supplier = ref('Brandis Antriebe')
 const days = ref<number | null>(30)
 const hours = ref<number | null>(2.75)
 const discount = ref<number | null>(2.5)
 const steel = ref<number | null>(49.6)
+const room = 90
+const bin = ref<number | null>(120)
 </script>
 
 <template>
   <section>
     <h2>Quantities of an order</h2>
-    <form class="order" @submit.prevent>
+    <form class="order" @submit.prevent="placed = count ? `Ordered ${many(count, 'piece')} for EUR ${money(total)}.` : 'Nothing is in the order yet.'">
       <div v-for="item in items" :key="item.no" class="line">
         <div class="item"><strong>{{ item.name }}</strong><span>{{ item.no }}, {{ money(item.price) }} each{{ item.pack > 1 ? `, packs of ${item.pack}` : '' }}</span></div>
         <Field :label="`Quantity of ${item.name}`" hide-label><NumberField v-model="item.quantity" :name="`quantity-${item.no}`" :min="0" :max="500" :pack="item.pack > 1 ? item.pack : undefined" /></Field>
         <span class="sum">{{ money(item.price * (item.quantity ?? 0)) }}</span>
       </div>
-      <div class="foot"><Button type="submit" variant="primary" data-action="placePurchase">Order 3 items</Button><strong class="sum">{{ money(total) }}</strong></div>
+      <div class="foot">
+        <Button type="submit" variant="primary" data-action="placePurchase">Order {{ many(count, 'piece') }}</Button>
+        <strong class="sum" aria-live="polite">EUR {{ money(total) }}</strong>
+      </div>
+      <p class="placed" role="status">{{ placed }}</p>
     </form>
   </section>
 
   <section>
     <h2>Reporting pieces with gloves on</h2>
     <div class="shop">
-      <p class="state"><strong class="ui-display">{{ before }}</strong> of {{ ordered }} pieces done</p>
+      <p class="state" role="status"><strong class="ui-display">{{ before }}</strong> of {{ ordered }} pieces done<span v-if="reported">{{ reported }}</span></p>
       <Field label="Good pieces"><NumberField v-model="good" name="good" size="xl" :min="0" :max="ordered - before" block /></Field>
-      <Field label="Scrap"><NumberField v-model="scrap" name="scrap" size="xl" :min="0" :max="ordered" block /></Field>
-      <Button size="lg" variant="primary" block data-action="reportPieces">Report {{ good ?? 0 }} {{ good === 1 ? 'piece' : 'pieces' }}</Button>
+      <Field label="Scrap"><NumberField v-model="scrap" name="scrap" size="xl" :min="0" :max="50" block /></Field>
+      <Button size="lg" variant="primary" block :disabled="!now" :reason="before === ordered ? 'All pieces are done.' : 'Count at least one piece.'" data-action="reportPieces" @click="report">Report {{ now || 'pieces' }}</Button>
     </div>
   </section>
 
@@ -66,7 +83,7 @@ const steel = ref<number | null>(49.6)
   </section>
 
   <section>
-    <h2>Among fields of words</h2>
+    <h2>Terms of a supplier</h2>
     <div class="grid">
       <Field label="Supplier"><Input v-model="supplier" name="supplier" /></Field>
       <Field label="Days to pay"><NumberField v-model="days" name="days" unit="days" :min="0" :max="120" :buttons="false" align="start" /></Field>
@@ -74,9 +91,9 @@ const steel = ref<number | null>(49.6)
   </section>
 
   <section>
-    <h2>Refused, fixed and not available</h2>
+    <h2>What was refused, and what cannot be changed here</h2>
     <div class="grid">
-      <Field label="Put into A-05-1" error="The bin has room for 90."><NumberField :model-value="120" name="bin" unit="pcs" /></Field>
+      <Field label="Put into A-05-1" :error="(bin ?? 0) > room ? `The bin has room for ${room}.` : undefined"><NumberField v-model="bin" name="bin" unit="pcs" :min="0" /></Field>
       <Field label="Booked in" hint="By Karim, today at 07:35."><NumberField :model-value="60" name="booked" unit="pcs" readonly /></Field>
       <Field label="Second delivery" hint="When the first one is complete."><NumberField :model-value="24" name="second" unit="pcs" disabled /></Field>
     </div>
@@ -89,20 +106,22 @@ const steel = ref<number | null>(49.6)
 </template>
 
 <style scoped>
-.order { display: grid; max-width: 42rem; }
+.order { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 42rem; }
 .line { display: grid; grid-template-columns: minmax(0, 1fr) auto 6rem; gap: var(--ui-space-2) var(--ui-space-4); align-items: center; padding-block: var(--ui-space-3); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
 .item { display: grid; }
 .item strong { font-weight: var(--ui-weight-medium); }
 .item span { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .sum { text-align: end; }
-.foot { display: flex; align-items: center; justify-content: space-between; padding-block-start: var(--ui-space-4); }
+.foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ui-space-3); padding-block-start: var(--ui-space-4); }
 .shop { display: grid; gap: var(--ui-space-4); max-width: 22rem; }
 .state { color: var(--ui-ink-2); }
 .state strong { color: var(--ui-ink); font-size: var(--ui-text-2xl); }
+.state span { display: block; font-size: var(--ui-text-sm); }
+.placed { padding-block-start: var(--ui-space-2); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: var(--ui-space-5); align-items: start; max-width: 48rem; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); }
 @media (max-width: 40rem) {
-  .line { grid-template-columns: minmax(0, 1fr) auto; }
-  .item { grid-column: 1 / -1; }
+  .line { display: flex; flex-wrap: wrap; justify-content: space-between; }
+  .item { width: 100%; }
 }
 </style>

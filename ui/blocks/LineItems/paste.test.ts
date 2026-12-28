@@ -57,6 +57,8 @@ describe('which cell goes where', () => {
   })
   test('number and unit in one cell', () => {
     expect(pasted('Programme\t1,500 pcs\t1.84')).toEqual([{ patch: { text: 'Programme', quantity: 1500, unit: 'pcs', price: 184 }, wrong: {} }])
+    expect(pasted('Programme\t1,500 PCS\t1.84')[0]!.patch).toEqual({ text: 'Programme', quantity: 1500, unit: 'pcs', price: 184 })
+    expect(pasted('Proof\t15 MIN\t1.84', 'text', ['text', 'quantity', 'price'])[0]!.patch.quantity).toBeUndefined()
   })
   test('German amounts, with their sign', () => {
     expect(pasted('Plakate\t1.500\t1.234,50 €\t19%', 'text', lineFields, 'de')).toEqual([{ patch: { text: 'Plakate', quantity: 1500, price: 123450, tax: 'full' }, wrong: {} }])

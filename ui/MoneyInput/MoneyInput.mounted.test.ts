@@ -93,6 +93,43 @@ test('more decimals than the currency has: what it comes to stands there while t
   expect([note(), root.querySelector('.ui-money-input__result') === null]).toEqual(['', true])
 })
 
+test('an amount that is refused is never told as done: nobody saves it', async () => {
+  const { type, value, done } = show({ modelValue: 8925, max: 100000 })
+  await type('USD 120')
+  await type('5000')
+  expect([value.value, done]).toEqual([500000, []])
+  await type('89.25')
+  expect(done).toEqual([])
+  await type('90')
+  expect(done).toEqual([9000])
+})
+
+test('two cells of a spreadsheet are not one amount', async () => {
+  const { input, said, value } = show()
+  const paste = (text: string): Event => {
+    const event = Object.assign(new Event('paste', { bubbles: true, cancelable: true }), { clipboardData: { getData: () => text } })
+    input.dispatchEvent(event)
+    return event
+  }
+  input.focus()
+  expect(paste('45.00\r\n').defaultPrevented).toBe(false)
+  // The browser would make "45 125.00" of it, or "45125.00".
+  expect(paste('45\n125.00\n').defaultPrevented).toBe(true)
+  await settle(1)
+  input.blur()
+  await settle(1)
+  expect([input.value, value.value, said()]).toEqual(['45\t125.00', null, 'Write an amount, like 1,234.50 EUR.'])
+})
+
+test('with room for three decimals 1,250 shows how it was read', async () => {
+  const { root, type } = show({ digits: 4 })
+  const reads = (): string => root.querySelector('.ui-money-input__result')?.textContent ?? ''
+  await type('1,250', false)
+  expect(reads()).toBe('= 1,250.0000')
+  await type('0.125', false)
+  expect(reads()).toBe('')
+})
+
 test('limits in the words of the amount', async () => {
   const { type, value, said } = show({ min: 100, max: 238000 })
   await type('2400')
