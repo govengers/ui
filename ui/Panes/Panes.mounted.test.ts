@@ -3,7 +3,7 @@
 // the width comes from here.
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 import { defineComponent, h, reactive, type Component } from 'vue'
-import { key, mount, settle, unmountAll } from '../../scripts/test/mount'
+import { key, mount, settle, unmountAll, wait } from '../../scripts/test/mount'
 import { TestResizeObserver } from '../../scripts/test/resize'
 import PaneHead from './PaneHead.vue'
 import Panes, { type PaneName } from './Panes.vue'
@@ -244,7 +244,7 @@ test('a double press puts a pane away once: its way back comes up in the same pl
 })
 
 /** Longer than Panes waits for the router of a page. */
-const later = () => new Promise((resolve) => setTimeout(resolve, 160))
+const later = () => wait(180)
 async function onPhone(state: Partial<State> = {}) {
   width = window.innerWidth = 390
   history.replaceState(null, '', '/jobs')
