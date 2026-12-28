@@ -22,7 +22,8 @@ language of the page has it. The browser's own time field follows the language o
 
 ## Use something else when
 
-- How long something takes: [Input](../Input/Input.md) with `type="number"` and the unit.
+- How long something takes: [NumberField](../NumberField/NumberField.md) with the unit `h` or `min`.
+- Times that come back, every weekday at 09:30: [RecurrenceField](../blocks/RecurrenceField/RecurrenceField.md).
 
 ## Load
 
