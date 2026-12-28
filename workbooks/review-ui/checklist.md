@@ -138,7 +138,8 @@ Yes is a fault. A1 to A13 are at least MAJOR.
 ## E. Code
 
 - E1  Only `var(--ui-*)` for colour, size, radius, shadow and time. `ui-lint` says it.
-- E2  Native first: `button`, `a`, `dialog`, `details`, the types of `input`. A `div` with a click handler is a BLOCKER.
+- E2  Native first: `button`, `a`, `dialog`, `details`, the types of `input`. What only a pointer can use (a `div` in place of a
+      button or a link) is a BLOCKER; a box that hears the presses of the links and buttons in it is none.
 - E3  Every control has a name; headings do not skip; `aria-current`, `aria-sort`, live regions where things change;
       `data-page`, `data-action` equal to the call, `name` on fields.
 - E4  Overflow: `min-width: 0` on flex children with text, `minmax(0, 1fr)` instead of a bare `1fr`. `overflow: hidden` on a
@@ -159,7 +160,7 @@ The lower of the two judgements, eye and code, counts. One BLOCKER caps a view a
 - **2 Correct.** Aligned, legible, no accident, and nothing leads. Most generated pages stop here. Not enough.
 - **3 Crafted.** One thing leads, no item of A, every state is drawn, both themes and the phone are designed. The least that ships.
 - **4 Reference.** Somebody would send a picture of it to a colleague. It has one decision only this product would make, and it
-  is still quick on the fiftieth use. For the start page and the main working page.
+  is still quick on the fiftieth use. What the start page and the main working page aim at.
 
 Written verdict: the level; the person's sentence from step 1; what leads and whether it should; findings by severity; the
 one thing removed; what was not looked at (theme, width, state). "Not looked at" is never left out.

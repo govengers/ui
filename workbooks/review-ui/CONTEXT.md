@@ -12,7 +12,7 @@ or as the interface part of a larger review.
 | the running project, each page at two widths in both themes | stage 01, before any code | the first impression comes once |
 | `checklist.md` (12 KB) | after the first look | what is judged, and how a verdict is written |
 | the project's `DESIGN.md`, `src/ui/INDEX.md` | stage 03 | the contract, which wins over the checklist |
-| the diff, limited to `src/pages/`, `src/ui/`, `src/App.vue`, `src/main.ts` | stage 03 | the code behind what was seen |
+| the diff of `src/pages/`, `src/ui/`, `src/App.vue`, `src/main.ts`, `src/router.ts`, `src/LoginRoute.vue`, `src/mock/data.ts` | stage 03 | the code behind what was seen |
 | the page of the recipe a view follows, its "Gotchas" and the laws it names | stage 03 | what the shape promises |
 | `docs/ui/knowledge/laws-of-ux/<law>.md` | stage 03, when a law it names is in doubt | the questions to ask |
 | `patterns/showing-figures.md` | stage 03, a page with a chart or a sum | its review questions |

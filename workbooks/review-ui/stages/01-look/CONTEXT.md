@@ -4,7 +4,7 @@
 A PR, a branch, a ref (`git diff <ref>`), or the names of pages.
 
 ## Process
-1. Which views does it touch: pages (`data-page`), pieces changed or new in `src/ui/`, overlays, states. A changed piece is looked at
+1. Which views does it touch, by the names of the changed files and the routes in `src/router.ts`: pages (`data-page`), pieces changed or new in `src/ui/`, overlays, states. A changed piece is looked at
    where it is used.
 2. Run the project and take a picture of each view at 1280 and 390 px, light and dark, and one of its states loading, empty and failed
    (data in the browser: "Seeing every state" in `patterns/working-without-a-backend.md`). Open every picture. It does not run, or a view

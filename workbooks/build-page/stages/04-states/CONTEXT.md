@@ -10,7 +10,9 @@ The page with its normal case.
    - nothing found: says so and offers to clear the filter;
    - failed: a `Banner` with what failed, what it means and Retry; a failed read never looks empty. `'code' in error ? error.code : undefined` tells what it is, for a
      lost connection has no code: `forbidden` and `not_found` say so without Retry, which would change nothing;
-   - old while reconnecting: the data stays, the frame says it.
+   - a count, a sum or a name beside a list whose own read failed: its place stays empty, never 0. The list says what failed;
+   - old while reconnecting: the data stays. The frame of a project with a server says it (`ConnectionBanner`), and so does a `SearchTable`; a project whose data
+     lives in the browser loses no connection.
    With the data in the browser each can be seen: "Seeing every state" in `patterns/working-without-a-backend.md`.
 2. After an action the page shows its result by itself: the row changes where it stands, a new one is seen. What cannot be undone asks
    first; what can, happens and offers Undo for a few seconds.

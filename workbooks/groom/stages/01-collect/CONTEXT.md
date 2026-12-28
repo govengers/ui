@@ -13,7 +13,8 @@ there is one. `journal/runs/README.md` holds the template, it is no report. It p
 3. Group by target; count recurrence across reports and `deferred.md` rows (a deferred row plus
    one fresh report = recurred). Questions a human answered more than once are the most valuable
    findings: their answers belong in a card or a stage.
-4. Drop findings already fixed in the run (`fixed now: yes`) unless they recurred afterwards.
+4. Drop findings already fixed in the run (`fixed now: yes`) unless they recurred afterwards. For each that is left look into the file it names, or run its command
+   again: reports are older than the code. What no longer holds goes, also out of `deferred.md`.
 
 ## Output
 ```
