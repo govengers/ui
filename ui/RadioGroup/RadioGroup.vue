@@ -173,7 +173,7 @@ async function choose(value: string | number): Promise<void> {
   max-width: 100%;
   padding: calc(var(--ui-space-4) - var(--ui-border-width));
   background: var(--ui-surface);
-  border: var(--ui-border-width) solid var(--ui-border);
+  border: var(--ui-border-width) solid var(--ui-choice-line);
   border-radius: var(--ui-radius-control);
 }
 .ui-radio-group[data-layout="cards"] .ui-radio-group__label { font-weight: var(--ui-weight-medium); }
@@ -195,7 +195,7 @@ async function choose(value: string | number): Promise<void> {
 .ui-radio-group[data-layout="pictures"] { --_gap: var(--ui-space-3); display: grid; grid-template-columns: repeat(auto-fill, minmax(max(5.25rem, calc((100% - 3 * var(--_gap)) / 4)), 1fr)); gap: var(--ui-space-4) var(--_gap); }
 .ui-radio-group[data-layout="pictures"] > .ui-radio-group__option { width: auto; min-height: 0; padding: 0; column-gap: var(--ui-space-2); }
 .ui-radio-group[data-layout="pictures"] .ui-radio-group__control { --_box: 1rem; }
-.ui-radio-group[data-layout="pictures"] .ui-radio-group__extra { grid-column: 1 / -1; grid-row: 1; margin: 0 0 var(--ui-space-2); overflow: hidden; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-control); }
+.ui-radio-group[data-layout="pictures"] .ui-radio-group__extra { grid-column: 1 / -1; grid-row: 1; margin: 0 0 var(--ui-space-2); overflow: hidden; border: var(--ui-border-width) solid var(--ui-choice-line); border-radius: var(--ui-radius-control); }
 .ui-radio-group[data-moves][data-layout="pictures"] .ui-radio-group__extra { transition: border-color var(--ui-duration-fast) var(--ui-ease); }
 .ui-radio-group[data-layout="pictures"] > .ui-radio-group__option:has(:checked) > .ui-radio-group__extra { border-color: var(--ui-accent); box-shadow: 0 0 0 1px var(--ui-accent); }
 .ui-radio-group[data-layout="pictures"] > .ui-radio-group__option:has(:checked) .ui-radio-group__label { font-weight: var(--ui-weight-medium); }

@@ -82,7 +82,7 @@ watch(mine, (now, before) => {
 
 <style scoped>
 .ui-reactions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1); }
-.ui-reactions__mark { display: inline-flex; align-items: center; gap: var(--ui-space-1); min-height: 1.75rem; padding: 0 var(--ui-space-2); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-control); background: var(--ui-surface); color: var(--ui-ink-2); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); line-height: 1; transition: background-color var(--ui-duration-fast) var(--ui-ease), border-color var(--ui-duration-fast) var(--ui-ease); }
+.ui-reactions__mark { display: inline-flex; align-items: center; gap: var(--ui-space-1); min-height: 1.75rem; padding: 0 var(--ui-space-2); border: var(--ui-border-width) solid var(--ui-choice-line); border-radius: var(--ui-radius-control); background: var(--ui-surface); color: var(--ui-ink-2); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); line-height: 1; transition: background-color var(--ui-duration-fast) var(--ui-ease), border-color var(--ui-duration-fast) var(--ui-ease); }
 .ui-reactions__mark[data-mine] { border-color: var(--ui-accent); background: var(--ui-selected); color: var(--ui-on-selected); }
 .ui-reactions__word { max-width: 16ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* A number beside a word is set apart from it: "Monday", and two of them. */

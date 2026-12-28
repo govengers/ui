@@ -118,6 +118,8 @@
   --ui-card-line: var(--ui-border);
   /* The line of a card that is a link as a whole. */
   --ui-card-link-line: var(--ui-card-line);
+  /* Around one of several that can be chosen: the card of a RadioGroup, a reaction. */
+  --ui-choice-line: var(--ui-border);
   --ui-card-shadow: var(--ui-shadow-sm);
   --ui-card-p: var(--ui-space-5);
   /* A card is a box (1) or a section of the page under a rule (0): no ground, no sides, its words on the
