@@ -21,7 +21,7 @@ for it gives way in the same move, and before it is dropped everything that woul
 beside it. At the pointer, or with the focus, a bar shows how far
 it may still go before it runs into a date that will not move; a column can say it of every row. Where there
 is no room for a time line, on a phone, it is a table with the same rows, dates and
-menus.
+menus; of a run it says how long each step took and from when on, and only what went otherwise than well.
 
 ## When to use it
 

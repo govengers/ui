@@ -41,11 +41,11 @@ function share(shown: Shown): { '--from': string; '--long': string } | undefined
   return { '--from': `${(at / axis.value.units) * 100}%`, '--long': `${(size / axis.value.units) * 100}%` }
 }
 const here = computed(() => (props.now >= axis.value.from && props.now <= axis.value.to ? `${(axis.value.at(props.now) / axis.value.units) * 100}%` : undefined))
-/** What lies ahead is the normal case and not said on every line of a phone. */
-const news = (shown: Shown): boolean => (shown.item.state ?? 'planned') !== 'planned' || !!shown.item.fixed
-/** Of a measured run one compares how long each took: that stands on a phone, and "done" of all of them does not. */
-const measured = computed(() => axis.value.scale === 'elapsed')
-const also = (shown: Shown): string => (measured.value ? [...(shown.item.state === 'done' ? [] : [words.state(shown)]), words.length(shown)].join(', ') : words.state(shown))
+const elapsed = computed(() => axis.value.scale === 'elapsed')
+/** The normal case is not said on every line of a phone: in a plan what lies ahead, in a run what is done. */
+const news = (shown: Shown): boolean => (shown.item.state ?? 'planned') !== (elapsed.value ? 'done' : 'planned') || !!shown.item.fixed
+/** Without the column for it a phone says of a step how long it took; of a plan, when it is. */
+const when = (shown: Shown): string => (props.narrow && elapsed.value && !shown.mark ? t('ui.lanesLongFrom', { length: words.length(shown), from: words.short(shown.start, false) }) : words.dates(shown))
 /** Several of one name in a row, the runs of a step: which one it is, said to who cannot see the line it stands in. */
 const named = (line: Line, shown: Shown): string | undefined => (line.items.some((item) => item !== shown && item.item.label === shown.item.label) ? [shown.item.label, words.dates(shown), words.length(shown), words.state(shown)].join(', ') : undefined)
 const wrong = (shown: Shown): boolean => shown.item.problem !== undefined || lanes.conflicts.value.has(shown.id)
@@ -96,7 +96,7 @@ const wrong = (shown: Shown): boolean => shown.item.problem !== undefined || lan
             <span v-for="problem in problems(shown)" :key="problem" class="ui-lanes-table__notes" data-wrong>{{ problem }}</span>
             <span v-if="refusal?.id === shown.id" class="ui-lanes-table__notes ui-lanes-table__over" data-wrong role="alert"><Icon name="ban" size="sm" />{{ refusal.text }}</span>
           </th>
-          <td class="ui-lanes-table__when">{{ words.dates(shown) }}<span v-if="narrow && (measured || news(shown))" class="ui-lanes-table__also">{{ also(shown) }}</span>
+          <td class="ui-lanes-table__when">{{ when(shown) }}<span v-if="narrow && news(shown)" class="ui-lanes-table__also">{{ words.state(shown) }}</span>
             <span v-if="share(shown)" class="ui-lanes-table__track" aria-hidden="true"><i :data-state="shown.item.state ?? 'planned'" :data-mark="shown.mark || undefined" :data-wrong="wrong(shown) || undefined" :style="share(shown)" /><b v-if="here" :style="{ insetInlineStart: here }" /></span>
           </td>
           <td data-align="end" class="ui-lanes-table__length">{{ words.length(shown) }}</td>
