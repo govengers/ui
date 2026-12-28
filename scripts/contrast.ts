@@ -15,7 +15,7 @@
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { basename, join, relative } from 'node:path'
-import { measureTokens, missing, pairs, readTokens, type Measurement } from './contrast-core'
+import { conditional, measureTokens, missing, pairs, readTokens, type Measurement } from './contrast-core'
 
 export * from './contrast-core'
 
@@ -122,9 +122,12 @@ if (import.meta.main) {
   const left = presetFiles(root).flatMap(({ preset, css }) => missing(css).map(name => `${preset}.css: ${name}`))
   for (const line of left) console.log(line)
   console.log(`${left.length} tokens missing that every preset sets itself`)
+  const hidden = presetFiles(root).flatMap(({ preset, css }) => conditional(css).map(line => `${preset}.css: ${line}`))
+  for (const line of hidden) console.log(line)
+  console.log(`${hidden.length} tokens a preset sets under a condition, where nothing here measures them`)
   const sources = styleSources(root)
   const undeclared = sources.flatMap(path => undeclaredPairs(readFileSync(path, 'utf8')).map(pair => ({ ...pair, path: relative(root, path) })))
   for (const pair of undeclared) console.log(`${pair.path}: ${pair.selector} ${pair.fg} on ${pair.bg}`)
   console.log(`${undeclared.length} undeclared pairs in ${sources.length} style sources (add the pair to \`pairs\` or, with a reason, to \`exemptPairs\`)`)
-  if (failures.length > 0 || left.length > 0 || undeclared.length > 0) process.exit(1)
+  if (failures.length > 0 || left.length > 0 || hidden.length > 0 || undeclared.length > 0) process.exit(1)
 }

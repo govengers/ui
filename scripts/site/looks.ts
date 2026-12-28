@@ -5,7 +5,7 @@
 import { addressOf, home } from '../../demo/src/site/files/prompts'
 import type { Look } from '../../demo/src/looks'
 import { inkButtons, leadingOf, ownTokens } from '../../demo/src/site/guides/own'
-import { measureTokens, readTokens, resolve, type Measurement } from '../contrast'
+import { measureTokens, pairs, readTokens, resolve, type Measurement } from '../contrast'
 import { read, relative, type Collection } from './collection'
 
 interface Pair { text: string; ground: string; light: number; dark: number; least: number }
@@ -39,7 +39,9 @@ export function lookData(collection: Collection, look: Look): LookData {
   for (const name of tokens.keys()) {
     if (/^--ui-(gray|blue|red|green|amber)-/.test(name)) continue
     try {
-      const under = (scheme: 'light' | 'dark') => resolve(tokens, '--ui-surface', scheme)
+      // What lets through is shown on what lies under it: the entry one is at on the navigation, the rest on a card.
+      const place = pairs.find(pair => pair.bg === name && pair.under)?.under ?? '--ui-surface'
+      const under = (scheme: 'light' | 'dark') => resolve(tokens, place, scheme)
       const colour = { light: hex(resolve(tokens, name, 'light', under('light'))), dark: hex(resolve(tokens, name, 'dark', under('dark'))) }
       colours[name] = named(name) === name ? colour : named(name)
     } catch { /* a length, a face, a time */ }

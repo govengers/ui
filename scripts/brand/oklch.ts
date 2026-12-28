@@ -53,6 +53,11 @@ export function oklchToHex(colour: Oklch): string {
   return toHex(toLinearRgb({ l, c, h: colour.h }).map(v => toGamma(Math.max(v, 0)) * 255))
 }
 
+/** What a browser paints for it: a channel outside sRGB is cut off, lightness and hue give. */
+export function paintedRgb(colour: Oklch): Rgb {
+  return toLinearRgb(colour).map(v => Math.min(Math.max(toGamma(Math.max(v, 0)), 0), 1) * 255) as Rgb
+}
+
 /** The distance of two hues in degrees, 0 to 180. */
 export function hueDistance(a: number, b: number): number {
   const d = Math.abs(a - b) % 360

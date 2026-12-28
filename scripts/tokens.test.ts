@@ -73,8 +73,8 @@ function amount(value: string, tokens: Map<string, string>): number {
     if (difference.length === 2) return amount(difference[0]!, tokens) - amount(difference[1]!.includes(' * ') ? `calc(${difference[1]})` : difference[1]!, tokens)
     return call[2]!.split(/ \* (?![^(]*\))/).map(factor => amount(factor, tokens)).reduce((product, factor) => product * factor)
   }
-  const literal = /^(-?\d*\.?\d+)(ms|rem)?$/.exec(text)
-  if (literal) return Number(literal[1]) * (literal[2] === 'rem' ? 16 : 1)
+  const literal = /^(-?\d*\.?\d+)(ms|s|rem)?$/.exec(text)
+  if (literal) return Number(literal[1]) * (literal[2] === 'rem' ? 16 : literal[2] === 's' ? 1000 : 1)
   throw new Error(`cannot evaluate "${value}"`)
 }
 
@@ -129,8 +129,10 @@ describe('tokens.css touch floor (D84)', () => {
     }
   })
 
-  test.each(['ui/Field/field.css'])('%s floors its text at --ui-field-text-min', file => {
-    expect(readFileSync(join(root, file), 'utf8')).toContain('max(var(--ui-field-text-min)')
+  test('every size of a field floors its text at --ui-field-text-min', () => {
+    const sizes = [...readFileSync(join(root, 'ui', 'Field', 'field.css'), 'utf8').matchAll(/font-size: ([^;}]+)/g)].map(([, size]) => size!)
+    expect(sizes).toHaveLength(3)
+    for (const size of sizes) expect(size).toStartWith('max(var(--ui-field-text-min), ')
   })
 })
 
@@ -172,8 +174,12 @@ describe('the amplitude of motion', () => {
   })
 
   test('nothing is above 400ms, the fade of a changed value aside', () => {
-    for (const file of ['tokens.css', ...readdirSync(join(root, 'ui', 'presets')).map(name => `presets/${name}`)]) {
-      for (const [, name, value] of readFileSync(join(root, 'ui', file), 'utf8').matchAll(/(--ui-duration[\w-]*):\s*(\d+)ms/g)) expect(Number(value), `${file} ${name}`).toBeLessThanOrEqual(400)
+    for (const preset of readdirSync(join(root, 'ui', 'presets'))) {
+      const own = rules(readFileSync(join(root, 'ui', 'presets', preset), 'utf8')).flatMap(rule => rule.declarations)
+      const tokens = new Map([...cascade('fine', 'comfortable'), ...own])
+      const times = [...tokens.keys()].filter(name => name.startsWith('--ui-duration'))
+      expect(times.length).toBeGreaterThan(4)
+      for (const name of times) expect(amount(tokens.get(name)!, tokens), `${preset} ${name}`).toBeLessThanOrEqual(400)
     }
   })
 })

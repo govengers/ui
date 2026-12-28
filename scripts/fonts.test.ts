@@ -16,6 +16,11 @@ const faces = (css: string): Face[] => [...css.matchAll(/@font-face \{([\s\S]*?)
   range: /unicode-range: ([^;]+);/.exec(rule!)?.[1],
   rule: rule!,
 }))
+/** The signs a face is for, as numbers: U+30-39 and U+0030-0039 say the same. */
+const signs = (range: string): Set<number> => new Set(range.split(',').flatMap(part => {
+  const [from, to] = part.trim().replace(/^U\+/i, '').split('-').map(code => parseInt(code, 16))
+  return Array.from({ length: (to ?? from!) - from! + 1 }, (_, step) => from! + step)
+}))
 /** The families a font token lists, references to other tokens followed. */
 function stack(tokens: Map<string, string>, name: string): string[] {
   return tokens.get(name)!.split(',').flatMap(family => {
@@ -69,9 +74,9 @@ describe('fonts', () => {
     })
 
     test('no sign of a family has two faces, but for the space and what both files hold', () => {
-      const figures = (face: Face): boolean => /U\+30-39/.test(face.range ?? '')
-      for (const face of declared.filter(figures)) for (const other of declared) {
-        if (other !== face && other.family === face.family && other.range) expect(other.range, other.file).not.toMatch(/U\+20-7E|U\+20AC/)
+      // Numerals lent by another file: whatever stands behind them would win them back, however its range is written.
+      for (const face of declared.filter(({ range }) => range !== undefined && signs(range).has(0x30) && !signs(range).has(0x41))) for (const other of declared) {
+        if (other !== face && other.family === face.family && other.range) expect([...signs(face.range!)].filter(sign => signs(other.range!).has(sign)), other.file).toEqual([])
       }
     })
 

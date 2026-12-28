@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { contrast, measure, measureTokens, missing, readTokens, required, resolve, undeclaredPairs } from './contrast'
+import { conditional, contrast, measure, measureTokens, missing, readTokens, required, resolve, undeclaredPairs } from './contrast'
 import { distance, toHex } from './brand/oklch'
 
 describe('contrast', () => {
@@ -57,6 +57,26 @@ describe('contrast', () => {
   test('a preset without its own states, chart colours or raised ground fails', () => {
     expect(missing(':root { --ui-bg: #ffffff; }')).toEqual([...required])
     expect(missing(`:root { ${required.map(name => `${name}: #000000;`).join(' ')} }`)).toEqual([])
+  })
+
+  test('a declaration in a comment is none, and a preset says everything on :root, where it is measured', async () => {
+    expect(readTokens(':root { --ui-bg: #000000; /* --ui-bg: #ffffff; */ }').get('--ui-bg')).toBe('#000000')
+    expect(conditional(':root { --ui-bg: #ffffff; }\n:root[data-density="compact"] { --ui-row-py: 2rem; }\n@media (pointer: coarse) { :root { --ui-ink: #ffffff } }')).toEqual(['--ui-row-py under :root[data-density="compact"]', '--ui-ink under @media (pointer: coarse) :root'])
+  })
+
+  test('the number on the chosen tab, and the words of a box that sets its own theme on its own ground', async () => {
+    const css = `${await Bun.file(`${import.meta.dir}/../ui/tokens.css`).text()}\n${await Bun.file(`${import.meta.dir}/../ui/presets/signal.css`).text()}`
+    const low = (own: string) => measureTokens(readTokens(`${css}\n:root { ${own} }`)).filter(result => !result.ok).map(({ fg, bg, scheme }) => `${fg} on ${bg} ${scheme}`)
+    expect(low('--ui-on-tab-count: var(--ui-tab-ground);')).toContain('--ui-on-tab-count on --ui-tab-ground light')
+    // By day the banner of this look is as dark as by night: its ground is the one of its own theme.
+    expect(low('--ui-chrome: light-dark(#ffffff, #101010);').filter(pair => pair.includes('--ui-banner-ground'))).toEqual([])
+    expect(low('--ui-chrome: light-dark(#101010, #ffffff);')).toContain('--ui-ink on --ui-banner-ground light')
+  })
+
+  test('a hue taken from another colour is measured as it is painted', () => {
+    const tokens = readTokens(':root { --ui-danger: #c81e1e; --ui-bg: oklch(from var(--ui-danger) 0.66 0.2 h); --ui-ink: oklch(from var(--ui-danger) 0.82 0.16 calc(h + 12)); }')
+    // What Chromium draws; the second lies outside sRGB and loses the red it has too much.
+    expect(['--ui-bg', '--ui-ink'].map(name => toHex(resolve(tokens, name, 'light')))).toEqual(['#f45248', '#ff9d71'])
   })
 
   test('chosen is quiet: a loud ground breaks the upper limit of its pair', async () => {

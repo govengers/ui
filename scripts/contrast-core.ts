@@ -2,6 +2,8 @@
 // both themes, from the text of a stylesheet alone. No file and no process in here, so the published
 // site measures a look in the browser with the same functions the gate uses (demo/src/site/guides).
 
+import { hexToOklch, paintedRgb, toHex } from './brand/oklch'
+
 export type Scheme = 'light' | 'dark'
 
 export type Rgb = [number, number, number]
@@ -22,6 +24,8 @@ export interface Pair {
   scheme?: Scheme
   /** The token that is `dark` where a look writes on this ground in its night colours by day too. */
   schemeOf?: string
+  /** The box that sets this theme paints its ground itself (a Banner), so `bg` is resolved in it, too; else the ground is the frame's. */
+  own?: boolean
   /** A look may leave it out with `transparent`: a count without a pill. Then there is nothing to see. */
   optional?: boolean
 }
@@ -63,6 +67,8 @@ export const pairs: Pair[] = [
   ...text('--ui-on-paper', '--ui-paper', '--ui-paper-mark'),
   ...seen('--ui-paper-mark', 1.1, '--ui-paper'),
   ...['--ui-surface', '--ui-bg', '--ui-raised'].flatMap(under => ['--ui-ink', '--ui-ink-2'].map(fg => ({ fg, bg: '--ui-text-selection', min: 4.5, under }))),
+  // Quiet and coloured words that are selected: for as long as that lasts they are at least seen, about 3.
+  ...['--ui-surface', '--ui-bg', '--ui-raised'].flatMap(under => ['--ui-muted', '--ui-link', '--ui-accent', '--ui-danger'].map(fg => ({ fg, bg: '--ui-text-selection', min: 2.9, under }))),
   ...seen('--ui-text-selection', 1.15, '--ui-surface', '--ui-bg', '--ui-raised'),
 
   ...text('--ui-accent', '--ui-bg', '--ui-surface', '--ui-raised'),
@@ -112,7 +118,7 @@ export const pairs: Pair[] = [
   ...text('--ui-ink', '--ui-danger-soft', '--ui-success-soft', '--ui-warning-soft', '--ui-info-soft'),
   ...text('--ui-ink-2', '--ui-danger-soft', '--ui-success-soft', '--ui-warning-soft', '--ui-info-soft'),
   // Unless its ground is a board of its own: there the title may be lit in the colour of the state. A Toast is one, too.
-  ...['--ui-ink', '--ui-ink-2', '--ui-muted', '--ui-danger', '--ui-success-ink', '--ui-warning-ink', '--ui-info-ink'].map((fg): Pair => ({ fg, bg: '--ui-banner-ground', min: 4.5, under: '--ui-surface', schemeOf: '--ui-banner-scheme' })),
+  ...['--ui-ink', '--ui-ink-2', '--ui-muted', '--ui-danger', '--ui-success-ink', '--ui-warning-ink', '--ui-info-ink'].map((fg): Pair => ({ fg, bg: '--ui-banner-ground', min: 4.5, under: '--ui-surface', schemeOf: '--ui-banner-scheme', own: true })),
 
   // The head of a Dialog or Sheet: on the panel, or on the band a look gives it.
   ...['--ui-ink', '--ui-ink-2', '--ui-muted'].map((fg): Pair => ({ fg, bg: '--ui-modal-head', min: 4.5, under: '--ui-raised', schemeOf: '--ui-modal-head-scheme' })),
@@ -129,14 +135,13 @@ export const pairs: Pair[] = [
   ...text('--ui-on-nav', '--ui-nav'),
   ...text('--ui-nav-muted', '--ui-nav'),
   ...text('--ui-on-nav-hover', '--ui-nav-hover'),
+  // The focus ring on the current entry is drawn in that entry's ink.
   { fg: '--ui-on-nav-current', bg: '--ui-nav-current', min: 4.5, under: '--ui-nav' },
   { fg: '--ui-on-sidebar-current', bg: '--ui-sidebar-current', min: 4.5, under: '--ui-nav' },
   { fg: '--ui-on-nav-count', bg: '--ui-nav-count', min: 4.5, under: '--ui-nav' },
   { fg: '--ui-nav-count', bg: '--ui-nav', min: 1.08, optional: true },
   ...text('--ui-on-nav-signal', '--ui-nav-signal'),
   ...mark('--ui-nav-focus', '--ui-nav'),
-  // The focus ring on the current entry is drawn in that entry's ink.
-  { fg: '--ui-on-nav-current', bg: '--ui-nav-current', min: 3, under: '--ui-nav' },
 
   // Without a ground of its own the current tab stands on the page or its header.
   ...text('--ui-on-tab', '--ui-tab-ground'),
@@ -147,6 +152,7 @@ export const pairs: Pair[] = [
   // `transparent` is a decision: rows that are parted by their height alone.
   { fg: '--ui-table-rule', bg: '--ui-table-ground', min: 1.15, optional: true },
   ...text('--ui-on-tab', '--ui-tab-ground').map(pair => ({ ...pair, under: '--ui-bg' })),
+  ...['--ui-surface', '--ui-bg'].map((under): Pair => ({ fg: '--ui-on-tab-count', bg: '--ui-tab-ground', min: 4.5, under })),
 
   ...mark('--ui-border-strong', '--ui-bg', '--ui-surface', '--ui-surface-2', '--ui-raised', '--ui-field-ground'),
   ...mark('--ui-field-line-hover', '--ui-bg', '--ui-surface', '--ui-raised', '--ui-field-ground'),
@@ -169,10 +175,30 @@ export const required: readonly string[] = [
 /** The required tokens a preset's stylesheet leaves out. */
 export const missing = (css: string): string[] => { const own = readTokens(css); return required.filter(name => !own.has(name)) }
 
-/** Reads `--name: value;` declarations of a stylesheet, later ones winning. */
+/** The tokens a preset sets elsewhere than on `:root`: under a density or a query the look would be another one than the measured. */
+export function conditional(css: string): string[] {
+  const text = css.replace(/\/\*[\s\S]*?\*\//g, '')
+  const open: string[] = []
+  const out: string[] = []
+  let from = 0
+  for (let index = 0; index < text.length; index += 1) {
+    if (!/[{};]/.test(text[index]!)) continue
+    const part = text.slice(from, index).trim()
+    if (text[index] === '{') open.push(part)
+    else {
+      const name = /^(--ui-[\w-]+)\s*:/.exec(part)?.[1]
+      if (name && open.join(' ') !== ':root') out.push(`${name} under ${open.join(' ')}`)
+      if (text[index] === '}') open.pop()
+    }
+    from = index + 1
+  }
+  return out
+}
+
+/** Reads the `--name: value;` declarations of a stylesheet, later ones winning: tokens.css gives its colours on `:root` alone, and so does a preset (`conditional`). */
 export function readTokens(css: string): Map<string, string> {
   const out = new Map<string, string>()
-  for (const match of css.matchAll(/(--ui-[\w-]+)\s*:\s*([^;]+);/g)) out.set(match[1]!, match[2]!.trim())
+  for (const match of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(--ui-[\w-]+)\s*:\s*([^;]+);/g)) out.set(match[1]!, match[2]!.trim())
   return out
 }
 
@@ -206,9 +232,15 @@ function parseColor(tokens: Map<string, string>, value: string, scheme: Scheme, 
     const n = parseInt(hex[1]!, 16)
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255, 1]
   }
+  // Lightness and chroma of its own, the hue from the colour, moved on at most.
+  const relative = /^oklch\(from (\S+) ([\d.]+) ([\d.]+) (?:h|calc\(h \+ ([\d.]+)\))\)$/.exec(value)
+  if (relative) {
+    const [r, g, b, alpha] = parseColor(tokens, relative[1]!, scheme, depth)
+    return [...paintedRgb({ l: Number(relative[2]), c: Number(relative[3]), h: hexToOklch(toHex([r, g, b])).h + Number(relative[4] ?? 0) }), alpha]
+  }
   const mix = /^color-mix\(\s*in srgb\s*,(.+)\)$/s.exec(value)
   if (mix) return mixColors(tokens, value, mix[1]!, scheme, depth)
-  throw new Error(`cannot measure "${value}": use a hex colour, a var() of one or color-mix(in srgb, ...) of two`)
+  throw new Error(`cannot measure "${value}": use a hex colour, a var() of one, color-mix(in srgb, ...) of two or oklch(from one, its own lightness and chroma, h)`)
 }
 
 /**
@@ -269,7 +301,7 @@ export interface Measurement extends Pair { scheme: Scheme; ratio: number; ok: b
 /** Every pair of one stylesheet (tokens.css, then the preset) in both themes: the one gate for shipped and derived presets. */
 export function measureTokens(tokens: Map<string, string>): Measurement[] {
   return (['light', 'dark'] as Scheme[]).flatMap(scheme => pairs.filter(pair => (pair.scheme === undefined || pair.scheme === scheme) && !(pair.optional && resolveAlpha(tokens, pair.fg, scheme)[3] === 0)).map(pair => {
-    const ground = resolve(tokens, pair.bg, scheme, resolve(tokens, pair.under ?? '--ui-surface', scheme))
+    const ground = resolve(tokens, pair.bg, pair.own ? inkScheme(tokens, pair, scheme) : scheme, resolve(tokens, pair.under ?? '--ui-surface', scheme))
     const inked = pair.ink ? new Map([...tokens, ['currentColor', `var(${pair.ink})`]]) : tokens
     const ratio = contrast(resolve(inked, pair.fg, inkScheme(tokens, pair, scheme), ground), ground)
     return { ...pair, scheme, ratio, ok: ratio >= pair.min && ratio <= (pair.max ?? Infinity) }
