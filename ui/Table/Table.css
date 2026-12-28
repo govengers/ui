@@ -138,7 +138,7 @@
   font-size: var(--ui-text-sm);
 }
 .ui-table__stale > p { flex: 1; min-width: 0; }
-.ui-table__stale[data-quiet] { position: static; padding-block: 0; background: none; color: var(--ui-muted); }
+.ui-table__stale[data-quiet] { position: static; padding: 0 calc(var(--ui-table-inset) - var(--_bleed)); background: none; color: var(--ui-muted); }
 
 @container (max-width: 34rem) {
   .ui-table__box, .ui-table > .ui-table__box[data-wide] { overflow: clip; }

@@ -60,7 +60,9 @@ const number = (n: number): string => new Intl.NumberFormat(locale.value).format
   .ui-selection-bar__words { flex: 1; white-space: normal; }
   .ui-selection-bar__clear { margin-inline-end: var(--ui-space-2); }
   .ui-selection-bar__actions { position: sticky; bottom: calc(var(--_bottom) + var(--ui-space-2)); z-index: calc(var(--ui-z-sticky) + 1); order: 1; gap: var(--ui-space-2); margin-block-start: var(--ui-space-2); padding: var(--ui-space-2); background: var(--ui-raised); border: var(--ui-border-width) solid var(--ui-raised-line); border-radius: var(--ui-radius-card); box-shadow: var(--ui-shadow-md); color: var(--ui-ink); }
-  .ui-selection-bar__actions > :deep(.ui-button) { flex: 1 1 auto; font-size: var(--ui-text-control); }
+  .ui-selection-bar__actions > :deep(.ui-button) { flex: 1 1 auto; }
+  /* The one that opens a menu stands in that. */
+  .ui-selection-bar__actions > :deep(.ui-button), .ui-selection-bar__actions > :deep(* > .ui-button) { font-size: var(--ui-text-control); }
   /* One card for both, so that the search over the rows stays in reach. */
   .ui-selection-bar[data-alone] { position: sticky; bottom: calc(var(--_bottom) + var(--ui-space-2)); z-index: calc(var(--ui-z-sticky) + 1); order: 1; display: grid; grid-template-columns: minmax(0, 1fr); margin-block-start: var(--ui-space-2); padding: var(--ui-space-1); background: var(--ui-raised); border: var(--ui-border-width) solid var(--ui-raised-line); border-radius: var(--ui-radius-card); box-shadow: var(--ui-shadow-md); color: var(--ui-ink); }
   .ui-selection-bar[data-alone] > .ui-selection-bar__lead { position: static; margin: 0; padding-inline-start: 0; background: none; box-shadow: none; }

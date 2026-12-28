@@ -37,6 +37,8 @@
      piece: where it has no room beside the others it goes to the next line. */
   .ui-table__cell[data-phone="detail"] { order: 4; flex: 0 1 auto; max-width: 100%; color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); text-align: start; white-space: normal; }
   .ui-table__cell[data-phone="detail"]:has(> .ui-table__text) { flex: 1 1 5.5rem; max-width: max-content; }
+  /* A figure that ends the line stands at its end: they are compared down the list. */
+  .ui-table__cell[data-phone="detail"][data-align="end"]:not(:has(~ [data-phone="detail"])) { margin-inline-start: auto; }
   /* `wrap` holds here, too: whole, on as many lines as it takes, and what has no room beside it goes under it. */
   .ui-table__cell[data-phone="detail"][data-wrap]:has(> .ui-table__text) { flex: 0 1 auto; max-width: 100%; }
   .ui-table__cell[data-phone="detail"][data-wrap] > .ui-table__text { white-space: normal; overflow-wrap: anywhere; text-wrap: pretty; }
