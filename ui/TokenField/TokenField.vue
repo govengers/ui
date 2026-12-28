@@ -281,7 +281,7 @@ defineExpose({ focus: () => input.value?.focus() })
 .ui-token-field[data-size="sm"] { --_box: var(--ui-control-h-sm); --ui-icon-md: var(--ui-icon-sm); }
 .ui-token-field[data-listing] { padding-inline-end: var(--_box); }
 /* On its way is not wrong. */
-.ui-token-field[data-waiting]:not([data-invalid]):has(> :user-invalid) { border-color: var(--ui-border-strong); }
+.ui-token-field[data-waiting]:not([data-invalid]):has(> :user-invalid) { --_line: var(--ui-border-strong); }
 /* The tokens and the text flow as one line. */
 .ui-token-field__tokens { display: contents; list-style: none; }
 

@@ -103,14 +103,14 @@ const called = computed(() => nameOf(props.line))
 /* ---- Fields that read like print, until somebody is in the line ---- */
 .ui-line-row :deep(.ui-control) { font-size: max(var(--ui-field-text-min), var(--ui-table-text)); }
 .ui-line-row :deep(:is([data-cell="quantity"], [data-cell="price"], [data-cell="discount"]) input) { font-family: var(--ui-font-figures); }
-.ui-line-row:not(:focus-within) :deep(.ui-control:not([data-invalid], [aria-invalid="true"])) { background-color: transparent; border-color: transparent; }
+.ui-line-row:not(:focus-within) :deep(.ui-control:not([data-invalid], [aria-invalid="true"])) { background-color: transparent; --_line: transparent; }
 .ui-line-row:not(:focus-within) :deep(:is(.ui-select__chevron, .ui-combobox__chevron, input:placeholder-shown + .ui-number__unit)) { opacity: 0; }
-.ui-line-row:focus-within :deep(.ui-control:not([data-invalid], [aria-invalid="true"], :focus-visible, :has(> .ui-control__native:focus-visible))) { border-color: var(--ui-border); }
+.ui-line-row:focus-within :deep(.ui-control:not([data-invalid], [aria-invalid="true"], :focus-visible, :has(> .ui-control__native:focus-visible))) { --_line: var(--ui-border); }
 /* A sum has its result behind it and needs more than the column: it goes over the field before it, as on a sheet. */
 .ui-line-row__cell[data-cell="price"] :deep(.ui-control:has(.ui-money-input__result)) { --_over: calc(var(--_quantity) + var(--_gap)); position: relative; z-index: 1; width: calc(100% + var(--_over)); margin-inline-start: calc(-1 * var(--_over)); }
 @media (hover: hover) {
   /* Only a pointer that moves: one that rests while somebody types lights up nothing. */
-  [data-pointing] .ui-line-row :deep(.ui-control:not([data-invalid], [aria-invalid="true"], :focus-visible, :has(> .ui-control__native:focus-visible)):hover) { border-color: var(--ui-field-line-hover); }
+  [data-pointing] .ui-line-row :deep(.ui-control:not([data-invalid], [aria-invalid="true"], :focus-visible, :has(> .ui-control__native:focus-visible)):hover) { --_line: var(--ui-field-line-hover); }
   [data-pointing] .ui-line-row :deep(:is(.ui-select, .ui-combobox):hover > :is(.ui-select__chevron, .ui-combobox__chevron)) { opacity: 1; }
 }
 

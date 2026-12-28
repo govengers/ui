@@ -41,7 +41,7 @@ useTravel(row, () => current.value && keyOf(current.value.item))
 </template>
 
 <style scoped>
-.ui-shell-areas { --ui-nav-list-gap: var(--ui-space-2); isolation: isolate; position: relative; flex: 1; min-width: 0; display: flex; align-items: stretch; gap: var(--ui-space-1); margin: 0; padding: 0; list-style: none; }
+.ui-shell-areas { --ui-nav-list-gap: var(--ui-space-2); --ui-nav-list-mark-h: calc(100% + var(--ui-nav-drop)); isolation: isolate; position: relative; flex: 1; min-width: 0; display: flex; align-items: stretch; gap: var(--ui-space-1); margin: 0; padding: 0; list-style: none; }
 .ui-shell-areas__area { flex: none; display: flex; align-items: center; white-space: nowrap; }
 /* Out of the row, but still as wide as it is: fit.ts measures it. */
 .ui-shell-areas__area[data-away] { position: absolute; inset-block-start: 0; inset-inline-start: 0; visibility: hidden; }

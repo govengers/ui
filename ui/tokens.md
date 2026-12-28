@@ -60,11 +60,11 @@ From the page upwards. Text on any of them is an ink token.
 | `--ui-raised`, `--ui-raised-line` | what floats over the page (Popover, Menu, Dialog, Sheet, Toast) and its line. Lighter than the surface in dark themes, where no shadow shows |
 | `--ui-selected`, `--ui-on-selected` | a chosen row, option or item. Never the hover ground |
 | `--ui-chrome`, `--ui-on-chrome` | the dark parts of the shell: top bar, brand panel, tooltip |
-| `--ui-brand-pattern`, `--ui-brand-mark` | the drawing of the look on a `BrandPanel` and its colour, 3:1 on the chrome. The first is a value for `mask`: an SVG tile as a data URI, black where it is painted, with its place and its repeat |
-| `--ui-brand-edge` | over how much of its start the drawing comes out of the ground beside words (a `BrandPanel` as a band); `0px` for solid marks |
+| `--ui-brand-pattern`, `--ui-brand-mark` | the drawing of the look on a `BrandPanel` and its colour, 3:1 on the chrome. The first is a value for `mask`: an SVG tile as a data URI, painted where it is black, with place and repeat |
+| `--ui-brand-edge` | over how much of its start the drawing comes out of the ground beside words; `0px` for solid marks |
 | `--ui-scrim` | over the page, behind a Dialog or Sheet |
 | `--ui-track` | the empty part of a bar, a ring, a meter, a slider |
-| `--ui-skeleton` | a placeholder; mixed from `currentColor`, so it shows on every ground that has an ink of its own |
+| `--ui-skeleton` | a placeholder, mixed from `currentColor`: it shows on every ground |
 | `--ui-paper`, `--ui-on-paper`, `--ui-paper-line`, `--ui-paper-mark` | a printed page on the screen, light in both themes; the mark is a highlighted passage |
 | `--ui-text-selection` | text somebody selects |
 
@@ -163,11 +163,14 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | Token | For |
 |-------|-----|
 | `--ui-card-ground`, `--ui-card-line`, `--ui-card-shadow`, `--ui-card-p` | a card |
+| `--ui-card-box`, `--ui-card-rule` | 1 is a box; 0 is a section of the page under a rule in this colour, its words on the page's edge. A card one can press stays a box |
+| `--ui-field-box` | 1 is a box; 0 leaves the line under a field, which then shows its state |
 | `--ui-grid-gap`, `--ui-grid-line` | cards side by side. A gap of 1px and a line colour make panes that touch |
 | `--ui-table-ground`, `--ui-table-stripe`, `--ui-table-frame`, `--ui-table-edge`, `--ui-table-radius`, `--ui-table-rule` | the table: its ground, every second row, the box around it, a strong line above and below it instead, its corner, the line between rows |
 | `--ui-table-head`, `--ui-on-table-head`, `--ui-on-table-head-active`, `--ui-table-head-case`, `--ui-table-head-tracking` | its head, and the head of the sorted column |
-| `--ui-table-inset`, `--ui-table-bleed`, `--ui-table-group`, `--ui-table-total`, `--ui-table-total-end` | how far the outer columns stand from its edge, how far the rows' ground reaches past their text in a Card, the ground of a group's head, the line over the sums and the one under them (`3px double`) |
-| `--ui-table-text`, `--ui-table-row-min`, `--ui-row-py` | text size and height of a row |
+| `--ui-table-inset`, `--ui-table-bleed`, `--ui-table-group`, `--ui-table-total`, `--ui-table-total-end` | how far the outer columns stand from its edge, how far the rows' ground reaches past their text in a Card, the ground of a group's head, the lines over and under the sums (`3px double`) |
+| `--ui-table-text`, `--ui-table-row-min`, `--ui-row-py` | text size and height of a row; its Button is no higher |
+| `--ui-table-figure-rule`, `--ui-table-figure-size` | the line in front of a column of figures (`3px double`), and their size to the text (a serif's are small) |
 | `--ui-header-ground`, `--ui-header-pad`, `--ui-header-lift`, `--ui-header-bleed`, `--ui-header-rule` | the page header: a band of colour, or a line under it |
 | `--ui-header-place`, `--ui-header-w` | `above` the page, or `beside` it in a margin this wide, where it stays while the page scrolls |
 | `--ui-item-inset`, `--ui-item-radius`, `--ui-item-rule` | rows of ItemList and Tree: from edge to edge with a rule between them, or plates with corners at a distance from the edges |
@@ -185,9 +188,9 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | Token | For |
 |-------|-----|
 | `--ui-sticky-top`, `--ui-sticky-bottom` | where something sticky stops, under the top bar and above the phone bar. The page scrolls a focused field clear of both |
-| `--ui-toast-lift` | what else a page has at the bottom that toasts have to clear, above `--ui-sticky-bottom`: a composer sets it on `<html>`. Toast clears a floating ActionBar and the dock by itself |
+| `--ui-toast-lift` | what else toasts have to clear at the bottom, above `--ui-sticky-bottom`: a composer sets it on `<html>`. An ActionBar and the dock they clear by themselves |
 | `--ui-topbar-h`, `--ui-tabbar-h`, `--ui-sidebar-w`, `--ui-sidebar-rail-w`, `--ui-tiles-w`, `--ui-dock-w` | the measures of its bars |
-| `--ui-pagebar-h` | the bar that holds a page's title once it has scrolled away. On phones it is as high as the top bar and lies over it |
+| `--ui-pagebar-h` | the bar with a page's title once that has scrolled away; on phones it lies over the top bar |
 | `--ui-tooltip-w` | the widest tooltip |
 | `--ui-z-sticky`, `--ui-z-drawer`, `--ui-z-overlay`, `--ui-z-toast`, `--ui-z-agent` | the order of layers inside the page. A popover or a dialog needs none: the browser puts it on top |
 
@@ -230,8 +233,7 @@ soft pair, the navigation, the letters, the radii, the shadows and `--ui-motion`
 Colours are `light-dark(<light>, <dark>)`. Run `scripts/contrast.ts` after every change: it measures each pair the pieces
 paint in both themes. Never set `--ui-touch-min` or the control heights below it.
 
-`--ui-gray-*`, `--ui-blue-*`, `--ui-red-*`, `--ui-green-*` and `--ui-amber-*` are what the defaults are made of. Pieces
-and presets do not read them.
+`--ui-gray-*`, `--ui-blue-*`, `--ui-red-*`, `--ui-green-*` and `--ui-amber-*` make the defaults; nothing else reads them.
 
 ## Fonts
 

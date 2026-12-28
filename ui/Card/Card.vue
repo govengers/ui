@@ -58,13 +58,15 @@ const id = useId()
   display: flex;
   flex-direction: column;
   min-width: 0;
-  background: var(--ui-card-ground);
-  border: var(--ui-border-width) solid var(--ui-card-line);
-  border-radius: var(--ui-radius-card);
+  /* A box, or in some looks a section under a rule (--ui-card-box). */
+  --_box: var(--ui-card-box);
+  --_inset: calc(var(--ui-card-p) * var(--_box));
+  background: color-mix(in srgb, var(--ui-card-ground) calc(var(--_box) * 100%), transparent);
+  border: calc(var(--ui-border-width) * var(--_box)) solid var(--ui-card-line);
+  border-block-start: var(--ui-border-width) solid color-mix(in srgb, var(--ui-card-line) calc(var(--_box) * 100%), var(--ui-card-rule));
+  border-radius: calc(var(--ui-radius-card) * var(--_box));
   box-shadow: var(--ui-card-shadow);
   color: var(--ui-ink);
-  /* clip, not hidden: a hidden box can still be scrolled by the focus, and holds what should stick to the page. */
-  overflow: clip;
   /* The frame of a Table in it is the card, and its text stands where the title stands; the ground of its
      rows may reach further out. */
   --ui-table-frame: 0px;
@@ -72,7 +74,11 @@ const id = useId()
   --ui-table-inset: var(--ui-table-bleed);
   --ui-table-out: var(--ui-table-bleed);
 }
-.ui-card[data-flush] { --ui-table-inset: var(--ui-card-p); --ui-table-out: 0px; }
+.ui-card[data-flush] { --ui-table-inset: var(--_inset); --ui-table-out: 0px; }
+.ui-card[data-link] { --_box: 1; }
+/* What reaches its corners is cut by them. clip, not hidden: a hidden box can still be scrolled by the focus, and
+   holds what should stick to the page. Nothing else is cut: the ring of a field stands past the edge of a section. */
+.ui-card:is([data-flush], :has(> .ui-card__media)) { overflow: clip; }
 
 /* The title takes what the actions leave, 10.5rem or 55 % at the least, and breaks inside a word if it
    has to; with less room the actions go below it. --_narrow is huge under 14rem and nothing above. A control is
@@ -84,7 +90,7 @@ const id = useId()
   flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--ui-space-2) var(--ui-space-3);
-  padding: var(--ui-card-p) var(--ui-card-p) 0;
+  padding: var(--ui-card-p) var(--_inset) 0;
   font-size: var(--ui-text-lg);
   line-height: var(--ui-leading-tight);
 }
@@ -105,20 +111,20 @@ const id = useId()
 .ui-card__actions:has(> :last-child[data-variant="ghost"], > :last-child > [data-variant="ghost"]) { margin-inline-end: calc(-1 * var(--_out)); }
 
 /* The title belongs to what follows: nearer to it than to the edge. */
-.ui-card__body { flex: 1; min-width: 0; padding: var(--ui-card-p); }
+.ui-card__body { flex: 1; min-width: 0; padding: var(--ui-card-p) var(--_inset); }
 .ui-card__header + .ui-card__body, .ui-card__header + .ui-card__link + .ui-card__body { padding-block-start: var(--ui-space-3); }
 .ui-card__header:has(.ui-card__description) ~ .ui-card__body { padding-block-start: var(--ui-space-4); }
 .ui-card[data-flush] .ui-card__header { padding-block-end: var(--ui-space-3); }
 .ui-card[data-flush] .ui-card__body { padding: 0; }
 .ui-card__header:last-child { padding-block-end: var(--ui-card-p); }
 
-.ui-card__body > :slotted(section ~ section) { margin-block-start: var(--ui-card-p); margin-inline: calc(-1 * var(--ui-card-p)); padding: var(--ui-card-p) var(--ui-card-p) 0; border-block-start: var(--ui-border-width) solid var(--ui-divider); }
+.ui-card__body > :slotted(section ~ section) { margin-block-start: var(--ui-card-p); margin-inline: calc(-1 * var(--_inset)); padding: var(--ui-card-p) var(--_inset) 0; border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 
 .ui-card__media { overflow: hidden; border-block-end: var(--ui-border-width) solid var(--ui-divider); }
 .ui-card__media > :slotted(*) { display: block; width: 100%; }
 
-.ui-card__footer { margin-block-start: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--ui-space-2) var(--ui-space-3); padding: var(--ui-space-3) var(--ui-card-p); border-block-start: var(--ui-border-width) solid var(--ui-divider); color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.ui-card__footer:has(> :last-child[data-variant="ghost"]) { padding-inline-end: calc(var(--ui-card-p) - var(--_out)); }
+.ui-card__footer { margin-block-start: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--ui-space-2) var(--ui-space-3); padding: var(--ui-space-3) var(--_inset); border-block-start: var(--ui-border-width) solid var(--ui-divider); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.ui-card__footer:has(> :last-child[data-variant="ghost"]) { padding-inline-end: calc(var(--_inset) - var(--_out)); }
 /* Words before the Buttons stand on the text's edge. */
 .ui-card__footer > :slotted(p:first-child) { flex: 1 1 8rem; }
 

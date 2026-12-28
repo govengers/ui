@@ -66,7 +66,7 @@ const arrow = (column: TableColumn, sort: TableSort | null) => ((sort?.key === c
 }
 .ui-table-head th[data-first] { padding-inline-start: var(--_name); }
 .ui-table-head th:last-child { padding-inline-end: var(--ui-table-inset); }
-.ui-table-head th[data-align="end"] { text-align: end; }
+.ui-table-head th[data-align="end"] { border-inline-start: var(--ui-table-figure-rule); text-align: end; }
 .ui-table-head th[data-align="end"] + th[data-column]:not([data-align="end"]) { padding-inline-start: var(--ui-space-6); }
 .ui-table-head th[data-column]:not([data-first]) { position: relative; }
 .ui-table-head :focus-visible { outline-color: var(--ui-on-table-head-active); outline-offset: -2px; }

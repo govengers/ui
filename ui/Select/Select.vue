@@ -154,7 +154,7 @@ defineExpose({ focus: () => select.value?.focus() })
 .ui-select__control[data-empty] { color: var(--ui-placeholder); }
 .ui-select__control option, .ui-select__group { color: var(--ui-ink); }
 .ui-select__control[data-readonly] { padding-inline-end: var(--ui-control-px); background-color: transparent; cursor: default; }
-.ui-select__control[data-readonly]:not(:focus-visible) { border-color: var(--ui-divider); }
+.ui-select__control[data-readonly]:not(:focus-visible) { --_line: var(--ui-divider); }
 
 .ui-select__chevron { position: absolute; inset-inline-end: var(--ui-control-px); display: inline-grid; color: var(--ui-muted); pointer-events: none; }
 .ui-select__chevron > * { grid-area: 1 / 1; }

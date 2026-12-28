@@ -177,7 +177,7 @@ defineExpose({ focus: () => input.value?.focus() })
 .ui-combobox { display: flex; align-items: center; }
 .ui-combobox[data-size="sm"] { --ui-icon-md: var(--ui-icon-sm); }
 /* On its way is not wrong. */
-.ui-combobox[data-waiting]:not([data-invalid]):has(> :user-invalid) { border-color: var(--ui-border-strong); }
+.ui-combobox[data-waiting]:not([data-invalid]):has(> :user-invalid) { --_line: var(--ui-border-strong); }
 .ui-combobox__face { margin-inline: var(--ui-control-px) calc(-1 * var(--ui-space-1)); cursor: text; }
 .ui-control__native:has(~ .ui-combobox__button) { padding-inline-end: var(--ui-space-1); }
 

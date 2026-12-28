@@ -101,6 +101,9 @@
   /* The line between the navigation and the page. */
   --ui-nav-edge: var(--ui-border-width);
   --ui-nav-weight: var(--ui-weight-medium);
+  /* How far the mark of the current area goes past its entry toward the page, in the top bar and in the
+     tabs of a phone. Up to the edge of the bar it is a tab cut out of it, open to the page. */
+  --ui-nav-drop: 0px;
   --ui-nav-count: var(--ui-surface-2);
   --ui-on-nav-count: var(--ui-muted);
   /* The corners of the page where it meets the bar over it and the tabs of a phone under it: with a
@@ -115,6 +118,10 @@
   --ui-card-line: var(--ui-border);
   --ui-card-shadow: var(--ui-shadow-sm);
   --ui-card-p: var(--ui-space-5);
+  /* A card is a box (1) or a section of the page under a rule (0): no ground, no sides, its words on the
+     edge of the page. A card one can press stays a box. */
+  --ui-card-box: 1;
+  --ui-card-rule: var(--ui-ink);
   --ui-grid-gap: var(--ui-space-4);
   --ui-grid-line: transparent;
 
@@ -130,6 +137,8 @@
   --ui-border: light-dark(var(--ui-gray-200), var(--ui-gray-700));
   --ui-border-strong: light-dark(#8a8a93, #72727b);
   --ui-divider: light-dark(var(--ui-gray-200), var(--ui-gray-800));
+  /* A field is a box (1) or a line to write on (0): how much of its line stands at the other three sides. */
+  --ui-field-box: 1;
   /* A field under the pointer, a step toward the ink; and the ground of one the browser filled in. */
   --ui-field-line-hover: color-mix(in srgb, var(--ui-border-strong) 50%, var(--ui-ink));
   --ui-field-autofill: color-mix(in srgb, var(--ui-accent) 9%, var(--ui-surface));
@@ -205,6 +214,10 @@
   /* The line over the sums at the foot, and the one under them: width, style, colour. */
   --ui-table-total: var(--ui-border-width) solid var(--ui-border-strong);
   --ui-table-total-end: 0 none;
+  /* The line in front of a column of figures: width, style, colour. */
+  --ui-table-figure-rule: 0 none;
+  /* Their size to the text beside them: a serif sets small figures. */
+  --ui-table-figure-size: 1em;
   --ui-table-text: var(--ui-text-sm);
   /* The least row height with a mouse; touch screens keep --ui-touch-min. */
   --ui-table-row-min: var(--ui-touch-min);

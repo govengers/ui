@@ -241,7 +241,7 @@ function shapes(brand: Brand, base: Map<string, string>, structure: ReadonlySet<
 
   // How the look draws tables, cards and page headers and how it moves is structure: it comes along as written, in the brand's
   // colours where it names another token, and without the look's own hexes.
-  for (const [name, value] of base) if (/^--ui-(table|on-table|header|row-py|card-|grid-|nav-(radius|inset|shadow|weight)|font-figures|radius-badge|motion|duration|ease)/.test(name) && structure.has(name)) out.set(name, value)
+  for (const [name, value] of base) if (/^--ui-(table|on-table|header|row-py|card-|field-box|grid-|nav-(radius|inset|shadow|weight|drop)|font-figures|text-selection|radius-badge|motion|duration|ease)/.test(name) && structure.has(name)) out.set(name, value)
 
   const { display, body } = brand.type ?? {}
   const faces = blend !== 'accent'

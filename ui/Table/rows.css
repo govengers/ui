@@ -10,7 +10,8 @@
 /* A date or a badge breaks nowhere; `wrap` lets it. */
 .ui-table__cell:not([data-wrap]) { white-space: nowrap; }
 .ui-table__cell:last-child { padding-inline-end: var(--ui-table-inset); }
-.ui-table__cell[data-align="end"] { font-family: var(--ui-font-figures); text-align: end; }
+.ui-table__cell[data-align="end"] { font-family: var(--ui-font-figures); font-size: var(--ui-table-figure-size); text-align: end; }
+@container (min-width: 34.01rem) { .ui-table__cell[data-align="end"] { border-inline-start: var(--ui-table-figure-rule); } }
 .ui-table__cell[data-first] { padding-inline-start: calc(var(--_name) + var(--_level, 0) * var(--ui-space-5)); }
 /* One name leads: that of the row, and under a group that of the group. */
 .ui-table__cell[data-phone="title"] { font-weight: var(--ui-weight-medium); }
@@ -20,7 +21,10 @@
 /* The whole cell is the target, and the box stands where the text of a first column would begin. */
 .ui-table__select .ui-table__check { justify-content: center; width: var(--ui-touch-min); min-height: var(--ui-table-row-min); margin-inline: auto 0; padding-block: calc((var(--ui-table-row-min) - 1lh) / 2); }
 .ui-table__opener { width: var(--_open); padding: 0; }
-.ui-table__actions { width: 1%; padding-block: 0; padding-inline: 0 calc(var(--ui-table-inset) - var(--ui-space-2)); text-align: end; white-space: nowrap; }
+.ui-table__actions { width: 1%; padding-block: 0; padding-inline: 0 calc(var(--ui-table-inset) - var(--ui-space-2)); text-align: end; white-space: nowrap; --_usual: var(--ui-control-h); --_low: min(var(--ui-control-h), var(--ui-table-row-min)); }
+/* Its Button is no higher than the row: a dense look keeps its rows. What it opens has the usual size. */
+.ui-table__actions > * { --ui-control-h: var(--_low); }
+.ui-table__actions :deep(:is([popover], dialog)) { --ui-control-h: var(--_usual); }
 
 .ui-table__text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @container (min-width: 34.01rem) {
