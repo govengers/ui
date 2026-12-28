@@ -401,3 +401,12 @@ test('the bar says what is ticked and not to be seen', async () => {
   now.groups = [now.groups[0]!]; await settle()
   expect(root.querySelector('.ui-item-list__words')!.textContent).toBe('2 selected, 1 not shown')
 })
+
+test('tried again, the rows that come have the focus the button had', async () => {
+  const failed = reactive({ groups: [] as { id: string; label: string; items: ListItem[] }[], error: 'No answer.' as string | undefined })
+  const { root } = mount(defineComponent(() => () => h(ItemList as unknown as Component, { label: 'Rows', groups: failed.groups, error: failed.error, onRetry: () => { failed.error = undefined; failed.groups = [{ id: 'g', label: 'G', items: [item('a'), item('b')] }] } })))
+  await settle()
+  const button = root.querySelector<HTMLElement>('.ui-item-list__none button')!
+  button.focus(); click(button); await settle(2)
+  expect(document.activeElement!.closest('[data-row]')?.getAttribute('data-row')).toBe('a')
+})

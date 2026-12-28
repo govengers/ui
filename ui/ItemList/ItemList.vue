@@ -137,6 +137,8 @@ watch([shown, order], () => {
   const another = !Object.is(list, props.of)
   list = props.of
   const held = document.activeElement
+  // Tried again, or the search cleared: the button that did it is gone when the rows are there.
+  if (now.size > 0 && held?.closest('.ui-item-list__none') && root.value?.contains(held)) return void nextTick(() => { if (document.activeElement === document.body) focusRow(stop.value) })
   const place = placeOf(held)
   const was = before.some(({ items }) => items.some(({ id }) => id === marked.value))
   const gone = marked.value != null && was && !now.has(marked.value) && !another ? marked.value : undefined
