@@ -4,7 +4,7 @@ tier: page
 group: Pages
 line: Start page around one leading figure, without cards
 intent: [headline figure, single metric, revenue page, dashboard, financial overview, editorial dashboard, start page without cards]
-uses: [Page, PageHeader, Badge, Banner, BarList, Button, EmptyState, Skeleton, TrendChart, format, agent]
+uses: [Page, PageHeader, Badge, Banner, BarList, Button, Chart, EmptyState, Skeleton, format, agent]
 livewire: true
 status: ready
 laws: [von-restorff-effect, law-of-proximity]
@@ -31,7 +31,7 @@ columns (the largest customers, the orders waiting for payment). No cards; rules
 |------|------|-----|
 | this card | always | the contract |
 | `FigureDashboard.vue`, `actions.ts`, `messages.ts` | to use it: skim; to change it: read | the behaviour |
-| the cards of `Page`, `PageHeader`, `Badge`, `Banner`, `BarList`, `Button`, `EmptyState`, `Skeleton`, `TrendChart`, `format` | when their props show up here | what the composed pieces do |
+| the cards of `Page`, `PageHeader`, `Badge`, `Banner`, `BarList`, `Button`, `Chart`, `EmptyState`, `Skeleton`, `format` | when their props show up here | what the composed pieces do |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
 Do not load:

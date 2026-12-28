@@ -1,0 +1,52 @@
+.ui-chart-marks { position: absolute; inset: 0; }
+
+/* ---- bars ---- */
+.ui-chart-marks__band { position: absolute; inset-block: 0; transform: translateX(-50%); }
+.ui-chart-marks__lanes { position: absolute; inset-block: 0; left: 50%; display: flex; gap: 2px; width: min(72%, var(--ui-chart-lanes) * 2.25rem); transform: translateX(-50%); }
+.ui-chart-marks__lane { position: relative; flex: 1; min-width: 0; }
+/* The least height keeps a small count visible; the gap to the bar under it is cut out of the bar itself. */
+.ui-chart-marks__bar { --_r: min(var(--ui-radius-sm), var(--ui-space-1)); position: absolute; inset-inline: 0; min-height: 0.1875rem; border: 0 solid transparent; background: currentColor; background-clip: padding-box; }
+.ui-chart-marks__bar:not([data-foot]) { border-bottom-width: 2px; }
+.ui-chart-marks__bar[data-under]:not([data-foot]) { border-bottom-width: 0; border-top-width: 2px; }
+/* Round where the value ends, square where it stands on the line. */
+.ui-chart-marks__bar[data-end] { border-radius: var(--_r) var(--_r) 0 0; }
+.ui-chart-marks__bar[data-end][data-under] { border-radius: 0 0 var(--_r) var(--_r); }
+.ui-chart-marks__band[data-quiet] [data-tone="main"] { color: var(--ui-chart-quiet); }
+.ui-chart-marks__band[data-quiet] [data-tone]:not([data-tone="main"]) { color: color-mix(in srgb, currentColor 45%, var(--ui-surface)); }
+
+/* What stood here without the draft: a little wider than the bar, so it shows around a taller one. */
+.ui-chart-marks__outline { position: absolute; inset-inline: -0.1875rem; border: 1px solid var(--ui-ink-2); border-bottom: 0; }
+.ui-chart-marks__outline[data-under] { border-bottom: 1px solid var(--ui-ink-2); border-top: 0; }
+
+/* Shown when the widest text fits its band; else only the highest and the last. Without a script: the
+   room left over, times a lot, is either nothing or more than any text needs. */
+.ui-chart-marks__value { position: absolute; padding-bottom: var(--ui-space-1); max-width: max(0px, (100cqi / var(--ui-chart-count) - var(--ui-chart-chars) * 0.6em - 0.25rem) * 999); overflow: clip; color: var(--ui-ink); font-weight: var(--ui-weight-medium); white-space: nowrap; transform: translateX(-50%); }
+.ui-chart-marks__value[data-under] { padding-block: var(--ui-space-1) 0; transform: translate(-50%, 100%); }
+.ui-chart-marks__value[data-key], .ui-chart-marks__value[data-read] { max-width: none; }
+.ui-chart-marks__value[data-read] { z-index: 1; background: var(--ui-surface); }
+
+/* ---- lines ---- */
+.ui-chart-marks__line { position: absolute; left: 0; width: 100%; max-width: none; overflow: hidden; }
+.ui-chart-marks__line[data-whole] { overflow: visible; }
+.ui-chart-marks__line polygon { fill: currentColor; fill-opacity: 0.12; }
+.ui-chart-marks__line polyline { fill: none; stroke: currentColor; stroke-width: 2px; stroke-linejoin: round; stroke-linecap: round; }
+.ui-chart-marks__line[data-compare] polyline { stroke-width: 0.09375rem; }
+.ui-chart-marks__line[data-dashed] polyline { stroke-dasharray: 6 5; stroke-linecap: butt; }
+/* A ring in the card's colour keeps a dot apart from a line it sits on. */
+.ui-chart-marks__dot { position: absolute; box-sizing: content-box; width: var(--ui-space-2); height: var(--ui-space-2); border: 2px solid var(--ui-surface); border-radius: var(--ui-radius-pill); background: currentColor; background-clip: padding-box; transform: translate(-50%, 50%); }
+.ui-chart-marks__dot[data-tone="quiet"] { width: var(--ui-space-1); height: var(--ui-space-1); }
+
+@media (forced-colors: active) {
+  .ui-chart-marks__outline { border-color: CanvasText; }
+  .ui-chart-marks__dot { border-color: Canvas; }
+  .ui-chart-marks__line[data-tone="3"] polyline { stroke-dasharray: 2 4; stroke-linecap: butt; }
+  .ui-chart-marks__line[data-tone="5"] polyline { stroke-dasharray: 10 3 2 3; }
+  .ui-chart-marks__line[data-tone="6"] polyline { stroke-dasharray: 14 4; }
+  /* Solid, hatched, hollow, hatched the other way, lined, dotted. */
+  .ui-chart-marks__bar { border-color: Canvas; background: currentColor; }
+  .ui-chart-marks__bar[data-tone="2"], .ui-chart-marks__bar[data-tone="warning"] { background: repeating-linear-gradient(45deg, currentColor 0 2px, Canvas 2px 0.3125rem); outline: 1px solid currentColor; outline-offset: -1px; }
+  .ui-chart-marks__bar[data-tone="3"], .ui-chart-marks__bar[data-tone="danger"] { background: Canvas; outline: 2px solid currentColor; outline-offset: -2px; }
+  .ui-chart-marks__bar[data-tone="4"] { background: repeating-linear-gradient(-45deg, currentColor 0 2px, Canvas 2px 0.3125rem); outline: 1px solid currentColor; outline-offset: -1px; }
+  .ui-chart-marks__bar[data-tone="5"] { background: repeating-linear-gradient(0deg, currentColor 0 1px, Canvas 1px 0.25rem); outline: 1px solid currentColor; outline-offset: -1px; }
+  .ui-chart-marks__bar[data-tone="6"] { background: repeating-linear-gradient(90deg, currentColor 0 1px, Canvas 1px 0.25rem); outline: 1px solid currentColor; outline-offset: -1px; }
+}

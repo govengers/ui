@@ -11,11 +11,11 @@ import Badge from '../../ui/Badge/Badge.vue'
 import BarList from '../../ui/BarList/BarList.vue'
 import Banner from '../../ui/Banner/Banner.vue'
 import Button from '../../ui/Button/Button.vue'
+import Chart from '../../ui/Chart/Chart.vue'
 import EmptyState from '../../ui/EmptyState/EmptyState.vue'
 import Page from '../../ui/Page/Page.vue'
 import PageHeader from '../../ui/PageHeader/PageHeader.vue'
 import Skeleton from '../../ui/Skeleton/Skeleton.vue'
-import TrendChart from '../../ui/TrendChart/TrendChart.vue'
 import { formatAge, formatCurrency, formatDateTime } from '../../ui/format'
 import { messages } from './messages'
 
@@ -30,7 +30,8 @@ const waiting = useLiveList(live.orders, { filter: { where: { field: 'status', o
 const months = computed(() => (perMonth.data.value ?? []).slice(0, -1).map(({ month: key, revenue }) => ({ start: new Date(`${key}-01T00:00`), value: revenue })))
 const month = (date: Date): string => formatDateTime(date, locale.value, { month: 'short', year: 'numeric' })
 const money = (value: number): string => formatCurrency(value, locale.value, 'EUR', { maximumFractionDigits: 0 })
-const points = computed(() => months.value.map(bucket => ({ label: month(bucket.start), value: bucket.value })))
+const short = (value: number): string => formatCurrency(value, locale.value, 'EUR', { notation: 'compact', maximumFractionDigits: 1 })
+const categories = computed(() => months.value.map(({ start }) => ({ key: month(start), label: formatDateTime(start, locale.value, { month: 'long', year: 'numeric' }), short: formatDateTime(start, locale.value, { month: 'short' }) })))
 const total = computed(() => months.value.reduce((sum, bucket) => sum + bucket.value, 0))
 const best = computed(() => months.value.reduce<(typeof months.value)[number] | undefined>((top, bucket) => (top === undefined || bucket.value > top.value ? bucket : top), undefined))
 
@@ -44,7 +45,7 @@ function retry(): void {
 
 <template>
   <Page data-page="home.dashboard">
-    <PageHeader :title="t('home.figure.title')" :subtitle="points.length > 0 ? t('home.figure.subtitle', { from: points[0]!.label, to: points[points.length - 1]!.label }) : undefined">
+    <PageHeader :title="t('home.figure.title')" :subtitle="months.length > 0 ? t('home.figure.subtitle', { from: month(months[0]!.start), to: month(months.at(-1)!.start) }) : undefined">
       <template v-if="stale" #actions><Badge variant="warning" dot>{{ t('ui.stale') }}</Badge></template>
     </PageHeader>
     <Banner v-if="failed" variant="danger">
@@ -52,14 +53,14 @@ function retry(): void {
       <template #action><Button size="sm" @click="retry">{{ t('ui.retry') }}</Button></template>
     </Banner>
 
-    <section class="figure" :aria-label="t('home.figure.months')">
-      <Skeleton v-if="perMonth.loading.value" shape="rect" height="20rem" width="100%" />
-      <template v-else-if="best && total > 0">
-        <p class="figure__value ui-display">{{ money(total) }}</p>
-        <p class="figure__note">{{ t('home.figure.note', { month: month(best.start), value: money(best.value) }) }}</p>
-        <TrendChart :label="t('home.figure.months')" :points="points" :format="money" />
-      </template>
-      <EmptyState v-else :title="t('home.figure.empty')" icon="list" />
+    <section :aria-label="t('home.figure.months')">
+      <Chart
+        :label="t('home.figure.months')" type="area" size="figure" :by="t('home.figure.month')" :loading="perMonth.loading.value" :categories="categories"
+        :series="total > 0 ? [{ key: 'revenue', label: t('home.figure.title'), values: months.map(({ value }) => value) }] : []" :format="money" :tick-format="short"
+        :rest="best && { value: money(total), label: t('home.figure.note', { month: month(best.start), value: money(best.value) }) }"
+      >
+        <template #empty>{{ t('home.figure.empty') }}</template>
+      </Chart>
     </section>
 
     <div class="columns">
@@ -85,9 +86,6 @@ function retry(): void {
 </template>
 
 <style scoped>
-.figure__value { font-size: clamp(var(--ui-text-2xl), 9cqi, var(--ui-text-3xl)); line-height: 1; }
-.figure { container-type: inline-size; }
-.figure__note { max-width: var(--ui-measure); margin: var(--ui-space-3) 0 var(--ui-space-6); color: var(--ui-muted); }
 .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: var(--ui-space-8) var(--ui-space-12); }
 .column { padding-top: var(--ui-space-4); border-top: 2px solid var(--ui-ink); }
 .column h2 { margin-bottom: var(--ui-space-4); font-size: var(--ui-text-lg); }

@@ -12,12 +12,12 @@ import BarList from '../../ui/BarList/BarList.vue'
 import BrandPanel from '../../ui/BrandPanel/BrandPanel.vue'
 import Button from '../../ui/Button/Button.vue'
 import Card from '../../ui/Card/Card.vue'
+import Chart from '../../ui/Chart/Chart.vue'
 import EmptyState from '../../ui/EmptyState/EmptyState.vue'
 import Page from '../../ui/Page/Page.vue'
 import PageHeader from '../../ui/PageHeader/PageHeader.vue'
 import ProgressRing from '../../ui/ProgressRing/ProgressRing.vue'
 import Skeleton from '../../ui/Skeleton/Skeleton.vue'
-import TrendChart from '../../ui/TrendChart/TrendChart.vue'
 import JobProgress from '../../ui/blocks/JobProgress/JobProgress.vue'
 import StatusTile from '../../ui/blocks/StatusTile/StatusTile.vue'
 import { formatDateTime, formatCurrency, formatNumber } from '../../ui/format'
@@ -36,7 +36,7 @@ const jobs = useLiveList(live.jobs, { filter: { where: { field: 'status', op: 'i
 // The last six whole months; the one that has just begun would look like a fall.
 const months = computed(() => (orders.data.value ?? []).slice(-7, -1))
 const nameOf = (month: string, style: 'short' | 'long'): string => formatDateTime(`${month}-01T00:00`, locale.value, { month: style })
-const points = computed(() => months.value.map(({ month, orders: value }) => ({ label: nameOf(month, 'short'), value })))
+const categories = computed(() => months.value.map(({ month }) => ({ key: month, label: nameOf(month, 'long'), short: nameOf(month, 'short') })))
 const lastMonth = computed(() => months.value.at(-1))
 const share = computed(() => (all.total.value ? (active.total.value ?? 0) / all.total.value : 0))
 const count = (value: number): string => formatNumber(value, locale.value)
@@ -69,7 +69,7 @@ function retry(): void {
           <Skeleton v-if="orders.loading.value" shape="rect" height="14rem" width="100%" />
           <template v-else-if="lastMonth && months.some(month => month.orders > 0)">
             <h2 class="mosaic__sentence">{{ t('home.mosaic.lead', { count: count(lastMonth.orders), month: nameOf(lastMonth.month, 'long') }) }}</h2>
-            <TrendChart class="mosaic__chart" variant="bars" tone="chrome" :label="t('home.mosaic.perMonth')" :points="points" :format="count" />
+            <Chart class="mosaic__chart" ground="chrome" type="bar" whole values :label="t('home.mosaic.perMonth')" :by="t('home.mosaic.month')" :categories="categories" :series="[{ key: 'orders', label: t('home.mosaic.perMonth'), values: months.map(month => month.orders) }]" :highlight="lastMonth.month" :format="count" />
           </template>
           <p v-else>{{ t('home.mosaic.empty') }}</p>
         </BrandPanel>

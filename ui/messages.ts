@@ -274,6 +274,8 @@ export const messages = {
       chartTable: 'Values as a table',
       chartCategory: 'Category',
       chartNoValue: 'No value',
+      chartTotal: 'Total',
+      chartPick: 'Enter chooses it',
       // submit: what failed, as a sentence for a person
       errorOffline: 'You are offline. Nothing is lost: try again when the connection is back.',
       errorNoAnswer: 'The server did not answer. Check the connection and try again.',
@@ -676,6 +678,8 @@ export const messages = {
       chartTable: 'Werte als Tabelle',
       chartCategory: 'Kategorie',
       chartNoValue: 'Kein Wert',
+      chartTotal: 'Summe',
+      chartPick: 'Enter wählt aus',
       // submit: was fehlschlug, als Satz für Menschen
       errorOffline: 'Du bist offline. Es geht nichts verloren: Versuch es erneut, sobald die Verbindung steht.',
       errorNoAnswer: 'Der Server hat nicht geantwortet. Verbindung prüfen und erneut versuchen.',

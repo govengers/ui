@@ -4,7 +4,7 @@ tier: page
 group: Pages
 line: Start page of unlike tiles on one grid, with one that leads
 intent: [bento grid, operations overview, dashboard, mosaic, tiles of different sizes, overview, start page]
-uses: [Page, PageHeader, Badge, Banner, BarList, BrandPanel, Button, Card, EmptyState, ProgressRing, Skeleton, TrendChart, JobProgress, StatusTile, format, agent]
+uses: [Page, PageHeader, Badge, Banner, BarList, BrandPanel, Button, Card, Chart, EmptyState, ProgressRing, Skeleton, JobProgress, StatusTile, format, agent]
 livewire: true
 status: ready
 laws: [von-restorff-effect, law-of-common-region]
@@ -31,7 +31,7 @@ a share as a ring, a count, a ranking and the running jobs.
 |------|------|-----|
 | this card | always | the contract |
 | `MosaicDashboard.vue`, `actions.ts`, `messages.ts` | to use it: skim; to change it: read | the behaviour |
-| the cards of `Page`, `PageHeader`, `Badge`, `Banner`, `BarList`, `BrandPanel`, `Button`, `Card`, `EmptyState`, `ProgressRing`, `Skeleton`, `TrendChart`, `JobProgress`, `StatusTile`, `format` | when their props show up here | what the composed pieces do |
+| the cards of `Page`, `PageHeader`, `Badge`, `Banner`, `BarList`, `BrandPanel`, `Button`, `Card`, `Chart`, `EmptyState`, `ProgressRing`, `Skeleton`, `JobProgress`, `StatusTile`, `format` | when their props show up here | what the composed pieces do |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
 Do not load:
@@ -64,4 +64,4 @@ one lead: two would cancel each other out.
 ## Gotchas
 
 - The bars come from `live.ordersPerMonth`, a read the server aggregates (D117): `{ month: '2026-12', orders, revenue }`, the running month last. The page shows the six whole months before it; one that has just begun would look like a fall.
-- The lead reads the chrome tokens: only a `TrendChart` with `tone="chrome"` and plain text belong in it.
+- The lead reads the chrome tokens: only a `Chart` with `ground="chrome"` and plain text belong in it.

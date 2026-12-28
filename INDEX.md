@@ -49,12 +49,11 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 
 ## Figures
 - ui/BarList: Ranked values as rows, each with a bar for its size (leaderboard, top list, bar list)
-- ui/Chart: Line or stacked bar chart over time, with a readout and its data table (graph, time series, counts per day)
+- ui/Chart: Lines, areas, steps or bars over time, above and below zero, with a reading and a table (graph, time series, counts per day)
 - ui/Meter: An amount against its limit as a bar, with what is too much and what a change would do (budget, quota, capacity, usage, burn)
 - ui/ProgressRing: One share of a whole as a ring with its percentage (donut, gauge, quota, completion rate)
 - ui/ShareBar: One whole divided into its parts to scale, every amount as text, each part a filter if you like (breakdown, part of a whole, donut)
 - ui/Sparkline: Small line without axes that shows the course of one number (mini chart, trend in a tile)
-- ui/TrendChart: One series over time as a line with its area, or as bars (revenue per month, graph, line chart)
 - ui/blocks/StatusTile: One key figure with its unit, change against a period, and state (kpi, stat card, metric, delta, lamp)
 
 ## Overlays

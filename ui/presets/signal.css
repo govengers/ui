@@ -63,6 +63,8 @@
 
   /* Neighbours in the order, and all of 1 to 3 and of 4 to 6, stay apart for colour-blind eyes. */
   --ui-chart: light-dark(#161616, #f4f5f5);
+  /* Lines are black here, so what steps back is a grey of its own. */
+  --ui-chart-quiet: light-dark(#7f868a, #6d7376);
   --ui-chart-1: light-dark(#161616, #f4f5f5);
   --ui-chart-2: light-dark(#2a6cba, #6db0f4);
   --ui-chart-3: light-dark(#9d3f00, #f58b4b);

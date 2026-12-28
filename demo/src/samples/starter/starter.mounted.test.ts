@@ -124,7 +124,7 @@ describe('the start pages', () => {
     const from = new Date(now.getFullYear(), now.getMonth() - 12, 1)
     const to = new Date(now.getFullYear(), now.getMonth(), 1)
     const year = engine.store.tables.orders.filter((order) => (order.status === 'paid' || order.status === 'shipped') && new Date(order.createdAt) >= from && new Date(order.createdAt) < to)
-    expect(text(root, '.figure__value')).toBe(formatCurrency(sum(year), 'en', 'EUR', { maximumFractionDigits: 0 }))
+    expect(text(root, '.ui-chart__figure')).toBe(formatCurrency(sum(year), 'en', 'EUR', { maximumFractionDigits: 0 }))
   })
 
   test('greet whoever is signed in, who is the person of the profile', async () => {

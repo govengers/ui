@@ -58,6 +58,6 @@ The pattern is hidden from assistive technology; the slot's content is read as u
 
 ## Gotchas
 
-- Text on it is `--ui-on-chrome`. Pieces that paint `--ui-ink` or `--ui-muted` themselves do not belong on it; `TrendChart` has `tone="chrome"` for it.
+- Text on it is `--ui-on-chrome`. Pieces that paint `--ui-ink` or `--ui-muted` themselves do not belong on it; `Chart` has `ground="chrome"` for it.
 - It fills its parent's height: give the parent one.
 - `stripes` is a band of its own under the content, so the marking never runs behind text.

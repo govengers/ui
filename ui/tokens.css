@@ -189,6 +189,9 @@
 
   /* ---- semantic: chart marks (one series; the 3:1 of non-text on surface and bg) ---- */
   --ui-chart: light-dark(var(--ui-blue-500), #4f8ff7);
+  /* What steps back for it: the other bars beside the one that counts, the year before as a thin
+     line. Grey, 3:1, and plainly apart from --ui-chart. */
+  --ui-chart-quiet: var(--ui-border-strong);
 
   /* ---- semantic: chart marks, never text (D115) ---- */
   /* Six slots, taken in order, never cycled, tied to the thing they show. 3:1 on bg and surface in
@@ -359,6 +362,8 @@
 
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
+/* Paper is light, whatever the screen was. */
+@media print { :root, :root[data-theme] { color-scheme: light; } }
 
 :root[data-density="compact"] {
   --ui-control-h: 2rem;

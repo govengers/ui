@@ -43,13 +43,16 @@ describe('contrast', () => {
     expect(measureTokens(tokens).filter(result => !result.ok).map(({ fg, bg, scheme }) => [fg, bg, scheme])).toContainEqual(['--ui-selected', '--ui-surface', 'light'])
   })
 
-  test('a chosen row and a hovered one are told apart in every preset', async () => {
+  test('a chosen row and a hovered one, a bar that counts and the others are told apart in every preset', async () => {
     const tokensCss = await Bun.file(`${import.meta.dir}/../ui/tokens.css`).text()
     for (const preset of [...new Bun.Glob('*.css').scanSync(`${import.meta.dir}/../ui/presets`)].sort()) {
       const tokens = readTokens(tokensCss + '\n' + await Bun.file(`${import.meta.dir}/../ui/presets/${preset}`).text())
       for (const scheme of ['light', 'dark'] as const) {
         const apart = distance(toHex(resolve(tokens, '--ui-selected', scheme)), toHex(resolve(tokens, '--ui-surface-2', scheme)))
         expect([preset, scheme, apart >= 0.03]).toEqual([preset, scheme, true])
+        // The one bar that counts beside the grey of the others.
+        const counts = distance(toHex(resolve(tokens, '--ui-chart', scheme)), toHex(resolve(tokens, '--ui-chart-quiet', scheme)))
+        expect([preset, scheme, counts >= 0.1]).toEqual([preset, scheme, true])
       }
     }
   })

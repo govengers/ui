@@ -109,6 +109,7 @@ softs are mixed from the mark; a look sets the mark and is done.
 | Token | For |
 |-------|-----|
 | `--ui-chart` | the only series of a chart |
+| `--ui-chart-quiet` | what steps back for it: the other bars beside the one that counts, a comparison |
 | `--ui-chart-1`, `--ui-chart-2`, `--ui-chart-3`, `--ui-chart-4`, `--ui-chart-5`, `--ui-chart-6` | several series, in this order and tied to the thing they show. The seventh is "Other" |
 | `--ui-chart-grid` | lines behind the marks |
 

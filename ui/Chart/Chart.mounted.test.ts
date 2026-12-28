@@ -1,5 +1,5 @@
-// Chart mounted (D69): the slider's reading by key, pointer and focus, a push under it, and what
-// stands there without data. Geometry in pixels is a browser probe's, not jsdom's.
+// Chart mounted (D69): the slider's reading by key, pointer and focus, a push under it, what is drawn
+// for which numbers, and what stands there without any. Geometry in pixels is a browser's, not jsdom's.
 import { afterEach, expect, test } from 'bun:test'
 import { nextTick, shallowRef, type Component } from 'vue'
 import { key, mount, type Mounted } from '../../scripts/test/mount'
@@ -13,17 +13,23 @@ afterEach(() => {
 })
 
 const days = (first: number, length: number) => Array.from({ length }, (_, index) => ({ key: `d${first + index}`, label: `Day ${first + index}` }))
-const paid: ChartSeries = { key: 'paid', label: 'Paid', tone: 1, values: [4, null, 6] }
-const open: ChartSeries = { key: 'open', label: 'Open', tone: 2, values: [1, 2, 0] }
+const paid: ChartSeries = { key: 'paid', label: 'Paid', values: [4, null, 6] }
+const open: ChartSeries = { key: 'open', label: 'Open', values: [1, 2, 0] }
 
 function chart(start: Record<string, unknown> = {}) {
   const props = shallowRef<Record<string, unknown>>({ label: 'Orders per day', type: 'line', categories: days(1, 3), series: [paid, open], format: (value: number) => `${value} pcs`, ...start })
   view = mount(Chart as Component, () => props.value)
   const root = view.root
+  const all = <T extends HTMLElement = HTMLElement>(selector: string) => [...root.querySelectorAll<T>(selector)]
   return {
-    root,
+    root, all,
     plot: root.querySelector<HTMLElement>('[role="slider"]')!,
-    tip: () => root.querySelector('.ui-chart__tip'),
+    /** The line above the plot. */
+    lead: () => root.querySelector('.ui-chart__lead')?.textContent?.replace(/\s+/g, ' ').trim(),
+    list: () => all('.ui-chart__list li').map(item => item.textContent!.replace(/\s+/g, ' ').trim()),
+    reading: () => root.querySelector('.ui-chart__cursor') !== null,
+    /** Bottom and height of the bars per category, in percent. */
+    bars: () => all('.ui-chart-marks__band').map(band => [...band.querySelectorAll<HTMLElement>('.ui-chart-marks__bar')].map(bar => [parseFloat(bar.style.bottom), parseFloat(bar.style.height)].map(Math.round))),
     set: async (patch: Record<string, unknown>) => { props.value = { ...props.value, ...patch }; await nextTick() },
   }
 }
@@ -36,64 +42,76 @@ async function point(plot: HTMLElement, type: string, clientX: number, pointerTy
   await nextTick()
 }
 
-test('the plot is one slider that says the category and every value, the latest first', async () => {
-  const { root, plot, tip } = chart()
-  expect(root.querySelectorAll('[role="slider"]')).toHaveLength(1)
+test('the plot is one slider that says the category and every value, the latest known first', async () => {
+  const { all, plot, lead, list, reading } = chart()
+  expect(all('[role="slider"]')).toHaveLength(1)
   expect(plot.getAttribute('aria-label')).toBe('Orders per day')
-  expect([plot.getAttribute('aria-valuemin'), plot.getAttribute('aria-valuenow'), plot.getAttribute('aria-valuemax')]).toEqual(['1', '3', '3'])
+  expect(['aria-valuemin', 'aria-valuenow', 'aria-valuemax'].map(name => plot.getAttribute(name))).toEqual(['1', '3', '3'])
   expect(text(plot)).toBe('Day 3: Paid 6 pcs, Open 0 pcs')
-  expect(tip()).toBeNull()
+  // The answer stands there before anybody touches the plot.
+  expect([lead(), list(), reading()]).toEqual(['Day 3', ['Paid 6 pcs', 'Open 0 pcs'], false])
   plot.focus()
-  await nextTick()
-  expect(tip()?.textContent).toContain('Day 3')
   const event = key(plot, 'ArrowLeft')
   await nextTick()
   expect(event.defaultPrevented).toBe(true)
   expect(text(plot)).toBe('Day 2: Paid No value, Open 2 pcs')
+  expect([lead(), list(), reading()]).toEqual(['Day 2', ['Paid No value', 'Open 2 pcs'], true])
   expect(key(plot, 'ArrowLeft', { altKey: true }).defaultPrevented).toBe(false)
 })
 
+test('the reading rests where the first series ends, not where a plan does', () => {
+  const { lead } = chart({ series: [{ ...paid, values: [4, 5, null] }, { ...open, dashed: true }] })
+  expect(lead()).toBe('Day 2')
+})
+
 test('Escape and blur end the reading and keep its place; the first Escape is the chart\'s own', async () => {
-  const { plot, tip } = chart()
+  const { plot, reading, lead } = chart()
   plot.focus()
   key(plot, 'Home')
   await nextTick()
   expect(key(plot, 'Escape').defaultPrevented).toBe(true)
   await nextTick()
-  expect(tip()).toBeNull()
+  expect([reading(), lead()]).toEqual([false, 'Day 3'])
   expect(text(plot)).toStartWith('Day 1')
   expect(key(plot, 'Escape').defaultPrevented).toBe(false)
   key(plot, 'ArrowRight')
   await nextTick()
-  expect(tip()?.textContent).toContain('Day 2')
+  expect([reading(), lead()]).toEqual([true, 'Day 2'])
   plot.blur()
   await nextTick()
-  expect(tip()).toBeNull()
+  expect(reading()).toBe(false)
 })
 
-test('the mouse reads the nearest category and ends it by leaving, unless the plot has the focus', async () => {
-  const { plot, tip } = chart()
-  await point(plot, 'pointermove', 120)
-  expect(tip()?.textContent).toContain('Day 2')
+test('the mouse reads the nearest point of a line and the band of a bar, and ends it by leaving unless the plot has the focus', async () => {
+  const { plot, lead, reading, set } = chart()
+  await point(plot, 'pointermove', 70)
+  expect(lead()).toBe('Day 1')
+  await point(plot, 'pointermove', 80)
+  expect(lead()).toBe('Day 2')
+  await set({ type: 'bar' })
+  await point(plot, 'pointermove', 99)
+  expect(lead()).toBe('Day 1')
   await point(plot, 'pointermove', 299.9)
-  expect(tip()?.textContent).toContain('Day 3')
+  expect(lead()).toBe('Day 3')
   await point(plot, 'pointerleave', 400)
-  expect(tip()).toBeNull()
+  expect(reading()).toBe(false)
   plot.focus()
   await point(plot, 'pointermove', 10)
   await point(plot, 'pointerleave', -10)
-  expect(tip()?.textContent).toContain('Day 1')
+  expect([reading(), lead()]).toEqual([true, 'Day 1'])
 })
 
-test('a finger keeps the reading when it lifts, a scroll that starts on the plot ends it', async () => {
-  const { plot, tip } = chart()
+test('a finger keeps the reading when it lifts, without the ring of the keyboard; a scroll that starts on the plot ends it', async () => {
+  const { plot, lead, reading } = chart()
   await point(plot, 'pointerdown', 10, 'touch')
   await point(plot, 'pointerup', 10, 'touch')
   await point(plot, 'pointerleave', 10, 'touch')
-  expect(tip()?.textContent).toContain('Day 1')
-  expect(document.activeElement).toBe(plot)
+  expect([lead(), document.activeElement === plot, plot.hasAttribute('data-touched')]).toEqual(['Day 1', true, true])
+  key(plot, 'ArrowRight')
+  await nextTick()
+  expect(plot.hasAttribute('data-touched')).toBe(false)
   await point(plot, 'pointercancel', 10, 'touch')
-  expect(tip()).toBeNull()
+  expect(reading()).toBe(false)
 })
 
 test('a push that moves the window keeps the category being read', async () => {
@@ -112,8 +130,6 @@ test('a day that leaves the window leaves the reading at that end, not at the la
   await nextTick()
   await set({ categories: days(2, 3) })
   expect(text(plot)).toStartWith('Day 2')
-  await set({ categories: days(3, 3) })
-  expect(text(plot)).toStartWith('Day 3')
   // Fewer categories than the place that was read: the last one there is.
   key(plot, 'End')
   await nextTick()
@@ -121,84 +137,182 @@ test('a day that leaves the window leaves the reading at that end, not at the la
   expect(text(plot)).toStartWith('Day 11')
 })
 
-test('a chart whose data goes while it is read gives Escape back', async () => {
+test('a chart that goes, or whose data goes, while it is read gives Escape back', async () => {
   const { plot, set } = chart()
   await point(plot, 'pointermove', 120)
   await set({ series: [] })
   expect(key(document.body, 'Escape').defaultPrevented).toBe(false)
-})
-
-test('a chart that goes away while it is read leaves no Escape listener behind', async () => {
-  const { plot, tip } = chart()
-  await point(plot, 'pointermove', 120)
-  expect(tip()).not.toBeNull()
+  view!.unmount()
+  const next = chart()
+  await point(next.plot, 'pointermove', 120)
+  expect(next.reading()).toBe(true)
   view!.unmount()
   expect(key(document.body, 'Escape').defaultPrevented).toBe(false)
 })
 
-test('the table holds the same numbers and is named after the chart', () => {
-  const { root } = chart()
+test('a loss hangs from the zero line, and what is below zero may take a tone of its own', () => {
+  const { bars, all, plot } = chart({ type: 'bar', series: [{ ...paid, values: [40, -20, 60], below: 'danger' }] })
+  // The scale runs from -20 to 60: zero stands at a quarter.
+  expect(bars()).toEqual([[[25, 50]], [[0, 25]], [[25, 75]]])
+  expect(all('.ui-chart-marks__bar').map(bar => [bar.dataset['tone'], bar.hasAttribute('data-under')])).toEqual([['main', false], ['danger', true], ['main', false]])
+  expect(all('.ui-chart__y span').map(tick => tick.textContent)).toEqual(['-20 pcs', '0 pcs', '20 pcs', '40 pcs', '60 pcs'])
+  expect(all('.ui-chart__grid[data-zero]').map(line => line.style.bottom)).toEqual(['25%'])
+  expect(text(plot)).toBe('Day 3: Paid 60 pcs')
+})
+
+test('bars stack to the total of the category, say it, and skip 0 and missing values', () => {
+  const { bars, list, plot, root } = chart({ type: 'bar', whole: true })
+  expect(bars()).toEqual([[[0, 67], [67, 17]], [[0, 33]], [[0, 100]]])
+  expect(list()).toEqual(['Paid 6 pcs', 'Open 0 pcs', 'Total 6 pcs'])
+  expect(text(plot)).toBe('Day 3: Paid 6 pcs, Open 0 pcs, Total 6 pcs')
+  expect([...root.querySelectorAll('tbody tr')][0]!.lastElementChild!.textContent).toBe('5 pcs')
+  // The labels, the reading and the pointer count from the left, also on a page that reads from the right.
+  expect(root.querySelector('.ui-chart__frame')).not.toBeNull()
+})
+
+test('side by side there is no total, and each series stands on the line', async () => {
+  const { bars, list, set } = chart({ type: 'bar', grouped: true })
+  expect(bars()[0]!.map(([foot]) => foot)).toEqual([0, 0])
+  expect(list()).not.toContain('Total 6 pcs')
+  await set({ grouped: false })
+  expect(list()).toContain('Total 6 pcs')
+})
+
+test('a draft shows what stands as an outline, only where it would change', async () => {
+  const { all, bars, list, set } = chart({ type: 'bar', series: [{ ...open, values: [3, -2, 4] }] })
+  await set({ series: [{ ...open, values: [3, 5, 4] }, { key: 'now', label: 'As it stands', values: [3, -2, 4], compare: 'outline' }] })
+  expect(all('.ui-chart-marks__outline')).toHaveLength(1)
+  expect(all('.ui-chart-marks__outline')[0]!.hasAttribute('data-under')).toBe(true)
+  expect(bars().map(band => band.length)).toEqual([1, 1, 1])
+  // It is no part of a sum.
+  expect(list()).toEqual(['As it stands 4 pcs'])
+})
+
+test('up to four lines carry their name and value at their end, more stand in the list alone', async () => {
+  const { all, set } = chart()
+  expect(all('.ui-chart__end').map(end => end.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['Paid 6 pcs', 'Open 0 pcs'])
+  expect(all('.ui-chart__end')[0]!.style.top).toContain('min(0%')
+  await set({ series: Array.from({ length: 5 }, (_, index) => ({ key: `s${index}`, label: `S${index}`, values: [1, 2, index] })) })
+  expect(all('.ui-chart__end')).toHaveLength(0)
+  expect(all('.ui-chart__list li')).toHaveLength(5)
+})
+
+test('marks: a day by name, in the reading too, and a level that the scale makes room for', async () => {
+  const { root, all, plot, list, set } = chart({ type: 'bar', series: [open], marks: [{ at: 'd2', label: 'Today' }, { value: 9, label: 'Limit' }] })
+  expect(root.querySelector('.ui-chart__moment')?.textContent).toBe('Today')
+  expect(list()).toEqual(['Limit 9 pcs'])
+  expect(all('.ui-chart__y span').at(-1)!.textContent).toBe('10 pcs')
+  plot.focus()
+  key(plot, 'ArrowLeft')
+  await nextTick()
+  expect(text(plot)).toBe('Day 2: Open 2 pcs, Today')
+  await set({ marks: [{ at: 'd9', label: 'Not in the window' }] })
+  expect(root.querySelector('.ui-chart__moment')).toBeNull()
+})
+
+test('picking: a press, Enter and the table choose a category; without v-model:picked nothing is chosen', async () => {
+  const chosen: string[] = []
+  const { plot, all, root, set, lead } = chart({ type: 'bar', series: [open], picked: null, 'onUpdate:picked': (each: string) => chosen.push(each) })
+  await point(plot, 'pointermove', 10)
+  plot.click()
+  plot.focus()
+  key(plot, 'End')
+  expect(key(plot, 'Enter').defaultPrevented).toBe(true)
+  root.querySelectorAll<HTMLButtonElement>('tbody button')[1]!.click()
+  expect(chosen).toEqual(['d1', 'd3', 'd2'])
+  await set({ picked: 'd2' })
+  plot.blur()
+  await nextTick()
+  expect(lead()).toBe('2 pcs Day 2')
+  expect(all('.ui-chart-marks__band').map(band => band.hasAttribute('data-quiet'))).toEqual([true, false, true])
+  expect(root.querySelector('tbody button[aria-pressed="true"]')?.textContent).toBe('Day 2')
+  await set({ picked: undefined })
+  expect(root.querySelector('tbody button')).toBeNull()
+  key(plot, 'Enter')
+  expect(chosen).toHaveLength(3)
+})
+
+test('rest: the total leads until somebody reads', async () => {
+  const { plot, lead } = chart({ series: [open], size: 'figure', rest: { value: '3 pcs', label: 'Three days' } })
+  expect(lead()).toBe('3 pcs Three days')
+  await point(plot, 'pointermove', 10)
+  expect(lead()).toBe('1 pcs Day 1')
+  await point(plot, 'pointerleave', -10)
+  expect(lead()).toBe('3 pcs Three days')
+})
+
+test('values: each bar says its own, and the axis and the line above go', () => {
+  const { all, root } = chart({ type: 'bar', values: true, series: [{ ...open, values: [1, -2, 5] }] })
+  expect(all('.ui-chart-marks__value').map(value => [value.textContent, value.hasAttribute('data-under')])).toEqual([['1 pcs', false], ['-2 pcs', true], ['5 pcs', false]])
+  expect(all('.ui-chart__y span')).toHaveLength(0)
+  expect(root.querySelector('.ui-chart__reading')).toBeNull()
+})
+
+test('the table holds the same numbers and is named after the chart', async () => {
+  const { root, set } = chart({ by: 'Day of June' })
   expect(root.querySelector('summary')?.getAttribute('aria-label')).toBe('Values as a table: Orders per day')
-  const rows = [...root.querySelectorAll('tr')].map(row => [...row.children].map(cell => cell.textContent))
-  expect(rows).toEqual([['Category', 'Paid', 'Open'], ['Day 1', '4 pcs', '1 pcs'], ['Day 2', 'No value', '2 pcs'], ['Day 3', '6 pcs', '0 pcs']])
+  const rows = () => [...root.querySelectorAll('tr')].map(row => [...row.children].map(cell => cell.textContent))
+  expect(rows()).toEqual([['Day of June', 'Paid', 'Open'], ['Day 1', '4 pcs', '1 pcs'], ['Day 2', 'No value', '2 pcs'], ['Day 3', '6 pcs', '0 pcs']])
+  await set({ by: undefined })
+  expect(rows()[0]![0]).toBe('Category')
 })
 
 test('a gap draws no line: lone values and the last value get a dot', () => {
-  const { root } = chart({ series: [paid] })
-  expect(root.querySelectorAll('polyline')).toHaveLength(0)
-  expect([...root.querySelectorAll<HTMLElement>('.ui-chart__dot')].map(dot => dot.style.bottom)).toEqual(['66.6667%', '100%'])
-  expect(root.querySelector('.ui-chart__legend')).toBeNull()
+  const { all, list } = chart({ series: [paid] })
+  expect(all('polyline')).toHaveLength(0)
+  expect(all('.ui-chart-marks__dot').map(dot => dot.style.bottom)).toEqual(['66.6667%', '100%'])
+  expect(list()).toEqual([])
 })
 
-test('the category being read marks its value on each line that has one', async () => {
-  const { root, plot } = chart()
-  const dots = () => root.querySelectorAll('.ui-chart__dot').length
-  const atRest = dots()
-  plot.focus()
-  key(plot, 'Home')
-  await nextTick()
-  expect(dots()).toBe(atRest + 2)
-  key(plot, 'ArrowRight')
-  await nextTick()
-  expect(dots()).toBe(atRest + 1)
+test('steps hold a value over its whole day, an area reaches down to the line', () => {
+  const { all, root } = chart({ type: 'step', series: [{ ...open, values: [1, 2, 0] }, { ...paid, values: [2, 2, 2], draw: 'area' }] })
+  expect(all('polyline')[0]!.getAttribute('points')).toBe('0,50 33.333,50 33.333,0 66.667,0 66.667,100 100,100')
+  expect(root.querySelector('polygon')?.getAttribute('points')).toBe('16.667,100 16.667,0 50,0 83.333,0 83.333,100')
+})
+
+test('a line that goes under zero is drawn in two tones, each on its side', () => {
+  const { all } = chart({ series: [{ ...open, values: [10, -10, 10], below: 'danger' }] })
+  expect(all('.ui-chart-marks__line').map(slice => [slice.dataset['tone'], slice.style.top, slice.style.height])).toEqual([['main', '0%', '50%'], ['danger', '50%', '50%']])
+})
+
+test('new numbers are there at once where nothing can move', async () => {
+  const { bars, set } = chart({ type: 'bar', series: [{ ...open, values: [2, 1, 4] }] })
+  await set({ series: [{ ...open, values: [4, 1, 2] }] })
+  expect(bars().map(([bar]) => bar![1])).toEqual([100, 25, 50])
 })
 
 test('the axes take tickFormat, whole and the short labels, the plot its height', () => {
-  const { root, plot } = chart({
-    type: 'bar', whole: true, height: '9rem', tickFormat: (value: number) => `${value}k`,
+  const { all, root } = chart({
+    type: 'bar', whole: true, height: '9rem', tickFormat: (value: number, top: boolean) => `${value}${top ? 'k' : ''}`,
     categories: days(1, 2).map(day => ({ ...day, short: day.key })), series: [{ ...open, values: [1, 2] }],
   })
-  expect([...root.querySelectorAll('.ui-chart__y span')].map(tick => tick.textContent)).toEqual(['0k', '1k', '2k'])
-  expect([...root.querySelectorAll('.ui-chart__x [data-width="narrow"]')].map(label => label.textContent)).toEqual(['d1', 'd2'])
-  expect(plot.style.height).toBe('9rem')
+  expect(all('.ui-chart__y span').map(tick => tick.textContent)).toEqual(['0', '1', '2k'])
+  expect(all('.ui-chart__x [data-at~="sm"]').map(label => label.textContent)).toEqual(['d1', 'd2'])
+  expect(root.querySelector<HTMLElement>('.ui-chart')!.style.getPropertyValue('--ui-chart-h')).toBe('9rem')
 })
 
-test('tones 4 to 6 are dashed lines unless told otherwise; bars never are', async () => {
-  const series = [1, 4, 5].map(tone => ({ key: `s${tone}`, label: `S${tone}`, tone, values: [1, 2, 3], ...(tone === 5 ? { dashed: false } : {}) }))
-  const { root, set } = chart({ series })
-  const dashed = () => [...root.querySelectorAll('.ui-chart__legend .ui-chart__key')].map(entry => entry.hasAttribute('data-dashed'))
-  expect(dashed()).toEqual([false, true, false])
-  await set({ type: 'bar' })
-  expect(dashed()).toEqual([false, false, false])
-})
-
-test('bars stack to the total of the category and skip 0 and missing values', () => {
-  const { root } = chart({ type: 'bar', whole: true })
-  const columns = [...root.querySelectorAll('.ui-chart__column')].map(column => [...column.querySelectorAll<HTMLElement>('.ui-chart__bar')].map(bar => Math.round(parseFloat(bar.style.height))))
-  expect(columns).toEqual([[67, 17], [33], [100]])
-  // The labels, the reading and the pointer count from the left, also on a page that reads from the right.
-  expect(root.querySelector('.ui-chart__columns')?.getAttribute('dir')).toBe('ltr')
-})
-
-test('no data: a placeholder while loading, then the empty text or slot; data while loading stays', async () => {
+test('no data: a placeholder while loading, then the empty text; data while loading stays', async () => {
   const { root, set } = chart({ categories: [], series: [], loading: true })
-  expect(root.querySelector('.ui-skeleton')).not.toBeNull()
+  expect(root.querySelector('.ui-chart__instead.ui-skeleton')).not.toBeNull()
   expect(root.querySelector('.ui-chart')!.getAttribute('aria-busy')).toBe('true')
   expect(root.querySelector('.ui-chart')!.hasAttribute('data-state')).toBe(false)
   await set({ loading: false, categories: days(1, 2), series: [{ ...paid, values: [null, null] }] })
   expect(root.querySelector('[role="slider"]')).toBeNull()
-  expect(root.querySelector('.ui-chart__empty')?.textContent).toBe('No data to show yet')
+  expect(root.querySelector('.ui-chart__none')?.textContent).toBe('No data to show yet')
   await set({ loading: true, series: [{ ...paid, values: [0, 0] }] })
   expect(root.querySelector('[role="slider"]')).not.toBeNull()
   expect(root.querySelector('.ui-chart')!.getAttribute('data-state')).toBe('refreshing')
+})
+
+test('a failed read is not an empty one: it says so and offers another try, the numbers it had stay', async () => {
+  let tries = 0
+  const { root, set } = chart({ categories: [], series: [], error: 'The figures could not be loaded.', onRetry: () => { tries += 1 } })
+  expect(root.querySelector('[role="alert"]')?.textContent).toBe('The figures could not be loaded.')
+  // Vue drops an event as old as its listener, and a person is never that fast.
+  const retry = async () => { await new Promise(resolve => setTimeout(resolve, 5)); root.querySelector<HTMLButtonElement>('[data-action="retry"]')!.click() }
+  await retry()
+  await set({ categories: days(1, 3), series: [paid] })
+  expect(root.querySelector('[role="slider"]')).not.toBeNull()
+  await retry()
+  expect(tries).toBe(2)
 })
