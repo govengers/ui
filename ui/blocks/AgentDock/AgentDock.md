@@ -90,6 +90,13 @@ Never the name of a tool, never JSON.
 `AgentApproval`: `{ writes: { title, details?, danger? }[], status: 'pending' | 'approved' | 'declined', by?, decidedAt?, error? }`. `title` names the
 act with its object ("Delete order SO-10300"), `details` the exact values, `error` why an approved write failed.
 
+```ts
+// On a phone the dock lies over what a link leads to and what a plan has made ready.
+const uncover = () => { if (document.querySelector('.ui-app-shell')?.getAttribute('data-size') === 'phone') open.value = false }
+const go = (path: string) => { void router.push(path); if (!running.value) uncover() }
+const ran = (now: boolean, ended?: 'done' | 'stopped' | 'failed') => { running.value = now; if (ended === 'done') uncover() }
+```
+
 ```vue
 <AppShell title="Ostermoor Coffee" :nav="nav" :dock-collapsed="running">
   <template #actions><Button data-agent-open :aria-expanded="open" @click="open = !open">Assistant</Button></template>
@@ -98,7 +105,7 @@ act with its object ("Delete order SO-10300"), `details` the exact values, `erro
     <AgentDock v-model:mode="mode" v-model:about="about" :conversation="live.conversation" :send="calls.sendMessage" :cancel="calls.cancelAnswer"
       :retry="calls.retryAnswer" :plan-of="(message) => message.plan" :steps-of="(message) => message.steps" :suggestions="questions"
       :approval-of="(message) => message.approval" :decide="calls.decideWrites" :unattended="design.unattended"
-      @navigate="router.push($event)" @running="running = $event" @close="open = false" />
+      @navigate="go" @running="ran" @close="open = false" />
   </template>
 </AppShell>
 ```
@@ -197,8 +204,8 @@ The dock is `data-agent-ui`: a press in it never counts as taking over, and no p
 - What the person approves is what the server stored. Send `{ confirm }` only, and never change the writes of a message that was pushed.
 - The path of a link is the whole one: under a router base strip it before `router.push`. Paths under `/api/`, other hosts and presses with a
   modifier key stay the browser's.
-- On a phone the dock covers the page a link opened, and what a plan has made ready: close it there in the `navigate` handler and when `running` ends with
-  `'done'`, where the shell says `data-size="phone"`. Opened again, the thread stands where the reader left it.
+- On a phone the dock covers the page a link opened, and the form a plan has opened: close it then, as `uncover` does in the example. Opened again, the
+  thread stands where the reader left it.
 - **Copy** takes along what the numbers in the text stand for, a line for each source that is cited. What broke off is not copied.
 - Where `renew` or a Menu of earlier conversations changes what the same read answers, give the dock the `conversationId`: a draft, a question that waits and the
   reader's place belong to it. A plan that runs ends with the answer it came from.
