@@ -186,6 +186,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-sign-in-columns` | how the brand and the sign-in beside it share the width |
 | `--ui-header-ground`, `--ui-header-pad`, `--ui-header-lift`, `--ui-header-bleed`, `--ui-header-rule` | the page header: a band of colour, or a line under it |
 | `--ui-header-place`, `--ui-header-w` | `above` the page, or `beside` it in a margin this wide |
+| `--ui-title-narrow` | the title of a page on a phone; from there on it has `--ui-text-2xl` |
 | `--ui-subtitle-text`, `--ui-subtitle-weight`, `--ui-subtitle-leading` | the line under a page's title; as large as that, the two read as one sentence |
 | `--ui-tab-line`, `--ui-tab-rule`, `--ui-tab-p` | the line under the current tab and the one under all, the room beside its words |
 | `--ui-item-inset`, `--ui-item-radius`, `--ui-item-rule` | rows of ItemList and Tree: edge to edge with a rule between them, or plates with corners |
@@ -194,6 +195,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-nav`, `--ui-on-nav`, `--ui-nav-muted`, `--ui-nav-line`, `--ui-nav-focus` | sidebar and phone bar |
 | `--ui-nav-hover`, `--ui-on-nav-hover`, `--ui-nav-current`, `--ui-on-nav-current` | an entry under the pointer, the page you are on |
 | `--ui-nav-radius`, `--ui-nav-inset`, `--ui-nav-shadow`, `--ui-tabbar-shadow`, `--ui-nav-weight` | an entry's shape, its distance to the edge, what the current one adds, also in a phone's tabs |
+| `--ui-sidebar-current`, `--ui-on-sidebar-current`, `--ui-sidebar-shadow` | the ground, the letters and the mark of the current one in a column at the side, for a look whose mark is the rule under a top bar |
 | `--ui-nav-drop`, `--ui-nav-edge` | how far the mark of the current area goes on toward the page, and the line between the two. `0px` and the ground `--ui-bg` open it to the page |
 | `--ui-nav-count`, `--ui-on-nav-count`, `--ui-nav-signal`, `--ui-on-nav-signal` | the number at an entry, at the bell (3:1) |
 | `--ui-chrome-edge` | the line under a top bar on the chrome |

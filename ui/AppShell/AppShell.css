@@ -120,6 +120,9 @@
   --ui-sticky-top: 0px;
   --_nav-in: var(--ui-nav-inset);
   --ui-nav-list-pad: calc(var(--_edge) - var(--ui-nav-inset));
+  --ui-nav-list-current: var(--ui-sidebar-current);
+  --ui-nav-list-on-current: var(--ui-on-sidebar-current);
+  --ui-nav-list-shadow: var(--ui-sidebar-shadow);
   grid-area: side;
   position: sticky;
   top: var(--_bar);

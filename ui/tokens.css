@@ -99,6 +99,10 @@
   --ui-nav-shadow: none;
   /* The same in the tabs of a phone, where the page lies above. */
   --ui-tabbar-shadow: var(--ui-nav-shadow);
+  /* The current one in a column at the side, where nothing runs under the areas. */
+  --ui-sidebar-current: var(--ui-nav-current);
+  --ui-on-sidebar-current: var(--ui-on-nav-current);
+  --ui-sidebar-shadow: var(--ui-nav-shadow);
   /* How far the mark of the current area goes past its entry toward the page: to the end in a column, down in
      the top bar, up in the tabs of a phone. Up to the edge it is a tab cut out of the bar, open to the page. */
   --ui-nav-drop: 0px;
@@ -313,6 +317,8 @@
      page scrolls. AppShell grants it where it has the room, else the head stands above. */
   --ui-header-place: above;
   --ui-header-w: 17rem;
+  /* The title of a page where the page is as narrow as a phone. */
+  --ui-title-narrow: var(--ui-text-xl);
   /* The line under a page's title. As large as the title the two read as one sentence, the second half muted. */
   --ui-subtitle-text: var(--ui-text-md);
   --ui-subtitle-weight: var(--ui-weight-normal);

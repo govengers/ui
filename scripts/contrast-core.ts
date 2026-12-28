@@ -103,6 +103,7 @@ export const pairs: Pair[] = [
   ...text('--ui-nav-muted', '--ui-nav'),
   ...text('--ui-on-nav-hover', '--ui-nav-hover'),
   ...text('--ui-on-nav-current', '--ui-nav-current'),
+  ...text('--ui-on-sidebar-current', '--ui-sidebar-current'),
   { fg: '--ui-on-nav-count', bg: '--ui-nav-count', min: 4.5, under: '--ui-nav' },
   { fg: '--ui-nav-count', bg: '--ui-nav', min: 1.08, optional: true },
   ...text('--ui-on-nav-signal', '--ui-nav-signal'),
