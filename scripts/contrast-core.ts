@@ -12,8 +12,6 @@ export interface Pair {
   bg: string
   /** 4.5 for text, 3 for non-text (borders, focus rings, icons), a little over 1 for a ground that must be seen on another. */
   min: number
-  /** Another colour that does the same on `bg`: rows are told apart by a line or by a stripe. The better one counts. */
-  or?: string
   /** For a ground that has to stay quiet. */
   max?: number
   /** What lies under a translucent `bg`; the surface when left out. */
@@ -99,7 +97,7 @@ export const pairs: Pair[] = [
   ...text('--ui-on-table-head-active', '--ui-table-head'),
   ...text('--ui-ink', '--ui-table-ground', '--ui-table-stripe', '--ui-table-group', '--ui-header-ground'),
   ...text('--ui-muted', '--ui-header-ground', '--ui-table-ground', '--ui-table-stripe', '--ui-table-group'),
-  { fg: '--ui-table-rule', bg: '--ui-table-ground', min: 1.15, or: '--ui-table-stripe' },
+  ...seen('--ui-table-rule', 1.15, '--ui-table-ground'),
 
   ...mark('--ui-border-strong', '--ui-bg', '--ui-surface', '--ui-surface-2', '--ui-raised'),
   ...mark('--ui-field-line-hover', '--ui-bg', '--ui-surface', '--ui-raised'),
@@ -217,7 +215,7 @@ export function measureTokens(tokens: Map<string, string>): Measurement[] {
   return (['light', 'dark'] as Scheme[]).flatMap(scheme => pairs.filter(pair => pair.scheme === undefined || pair.scheme === scheme).map(pair => {
     const ground = resolve(tokens, pair.bg, scheme, resolve(tokens, pair.under ?? '--ui-surface', scheme))
     const inked = pair.ink ? new Map([...tokens, ['currentColor', `var(${pair.ink})`]]) : tokens
-    const ratio = Math.max(...[pair.fg, pair.or ?? pair.fg].map(name => contrast(resolve(inked, name, scheme, ground), ground)))
+    const ratio = contrast(resolve(inked, pair.fg, scheme, ground), ground)
     return { ...pair, scheme, ratio, ok: ratio >= pair.min && ratio <= (pair.max ?? Infinity) }
   }))
 }

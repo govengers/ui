@@ -59,6 +59,7 @@
   --ui-focus: light-dark(#0a5680, #86c9ec);
   --ui-selected: light-dark(#c4e3f8, #153f5b);
 
+  --ui-scrim: light-dark(rgb(8 32 50 / 0.5), rgb(3 6 8 / 0.66));
   --ui-raised: light-dark(#ffffff, #29343c);
   --ui-raised-line: light-dark(#9fb3be, #4e5e69);
 
@@ -97,10 +98,11 @@
   --ui-card-line: transparent;
   --ui-grid-gap: var(--ui-space-3);
 
-  /* Many rows compared at a glance, all day: striped, without a line and without a box. */
+  /* Many rows compared at a glance, all day: striped, without a box. The line has the tone of the page: between
+     two stripes nobody sees it, between two chosen rows it parts them. */
   --ui-table-frame: 0px;
   --ui-table-stripe: light-dark(#e6edf1, #141b1f);
-  --ui-table-rule: transparent;
+  --ui-table-rule: light-dark(#dbe4e9, #0e1417);
   --ui-table-bleed: var(--ui-space-3);
   --ui-table-head: var(--ui-table-ground);
   --ui-on-table-head: var(--ui-ink-2);
