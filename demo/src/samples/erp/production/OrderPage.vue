@@ -45,6 +45,8 @@ const read = useLive(live.making, () => ({ id: props.id }))
 /** Undefined while it loads, null when there is no such order. */
 const making = computed(() => (read.data.value?.row.id === props.id || read.data.value === null ? read.data.value : undefined))
 const row = computed(() => making.value?.row)
+/** What is made is its name: "MO-2207, 8 Lift bench 1500 × 750", the size on one line. */
+const title = computed(() => (row.value === undefined ? props.id : `${props.id}, ${t('erp.production.makes', { quantity: row.value.quantity, name: row.value.name.replaceAll(' × ', '\u00a0×\u00a0') })}`))
 const mark = computed(() => row.value && makingMarks[row.value.state])
 
 // ---- which step is looked at ----
@@ -97,7 +99,7 @@ const failed = computed(() => read.error.value !== undefined)
 
 <template>
   <Page width="page" data-page="production.detail">
-    <PageHeader :title="row ? `${id}, ${t('erp.production.makes', { quantity: row.quantity, name: row.name })}` : id" :back="backTo('production', '/production', id)" :back-label="t('erp.production.at.back')" :facts="making === null || failed && !making ? [] : facts" :actions="actions" :loading="making === undefined && !failed">
+    <PageHeader :title="title" :back="backTo('production', '/production', id)" :back-label="t('erp.production.at.back')" :facts="making === null || failed && !making ? [] : facts" :actions="actions" :loading="making === undefined && !failed">
       <template #nav><RecordNav of="production" :id="id" :target="live.production" :to="(other: string) => ({ name: 'production.detail', params: { id: other } })" /></template>
       <template v-if="mark" #status><Badge :variant="mark.tone"><template #icon><Icon :name="mark.icon" size="sm" /></template>{{ t(mark.word) }}</Badge></template>
     </PageHeader>
