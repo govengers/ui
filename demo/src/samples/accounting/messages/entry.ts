@@ -28,7 +28,7 @@ const de: typeof en = {
   reversed: 'Storniert am {date}', reverses: 'Storniert die Buchung vom {date}', corrects: 'Ersetzt die Buchung vom {date}', show: 'Zeigen',
   before: 'Was hier bis {date}, {time} stand',
   invoice: 'Diese Buchung folgt aus der Rechnung. Um sie zu ändern, storniere die Rechnung und schreib eine neue.', toInvoice: 'Rechnung öffnen', toBill: 'Beleg öffnen',
-  line: 'Diese Buchung kam mit einer Bankzeile und wird dort geändert.', toLine: 'Bankzeile öffnen',
+  line: 'Diese Buchung kam mit einem Bankumsatz und wird dort geändert.', toLine: 'Bankumsatz öffnen',
   total: 'Das ist eine Monatssumme. Die Belege dazu liegen im Vorsystem.',
   change: 'Buchung ändern', reverse: 'Buchung stornieren', split: 'Buchung aufteilen',
   form: {

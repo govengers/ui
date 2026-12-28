@@ -1,10 +1,13 @@
 <script setup lang="ts">
-// One line in full: what it settles, why that is proposed, the entry it becomes, and what can be done
-// with it. The same in the pane beside the list and in the sheet of a tablet or a phone.
-import { computed, ref } from 'vue'
+// One line in full: what it settles, why that is proposed, the entry it becomes, and at its foot what
+// can be done with it. It stands in the main pane beside the list, and on a phone over it.
+import { computed, nextTick, ref, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../../../ui/Button/Button.vue'
 import Icon from '../../../../../../ui/Icon/Icon.vue'
+import PaneFoot from '../../../../../../ui/Panes/PaneFoot.vue'
+import PaneHead from '../../../../../../ui/Panes/PaneHead.vue'
+import { useShortcuts } from '../../../../../../ui/shortcuts'
 import { inFiledMonth, useBankActs } from '../../acts/bank'
 import { hasAccount } from '../../commands/bank'
 import EntryTable from '../../parts/EntryTable.vue'
@@ -21,10 +24,10 @@ import SettlementTable from './SettlementTable.vue'
 
 const props = defineProps<{
   line: Line
-  /** Confirm is the main action here: the bulk action of the page is done, or covered by the sheet. */
+  /** Confirm is the main action here: the bulk action of the page is done, or out of sight. */
   leads: boolean
-  /** The sheet around it says the name already. */
-  titled?: boolean
+  /** There is a keyboard: the main button says its keys. */
+  keyed: boolean
 }>()
 const mode = defineModel<'match' | 'find' | 'ask' | 'rule' | 'account'>('mode', { default: 'match' })
 const emit = defineEmits<{ confirm: [] }>()
@@ -43,18 +46,27 @@ const postings = computed(() => {
   if (line.match.kind === 'receipt') return (books.entries[`e-${line.match.id}`] ?? postReceipt(books.receipts[line.match.id]!)).postings
   return (books.entries[`e-${line.id}`] ?? postLine(line, line.match)).postings
 })
+/** The foot of the pane; a form brings its own buttons. */
+const acts = computed(() => mode.value === 'match' && !(filed.value && props.line.placed))
+useShortcuts(() => t('accounting.bank.tabs.label'), () => (acts.value && fits.value && !props.line.placed && !waiting.value ? [{ keys: 'mod+enter', label: t('accounting.bank.confirm'), run: () => emit('confirm') }] : []))
+
+const head = useTemplateRef<ComponentPublicInstance>('head')
 const body = ref<HTMLElement | null>(null)
-/** The main button, or in a form the first thing to choose. */
-defineExpose({ focus: () => (body.value?.querySelector<HTMLElement>('[data-first]') ?? body.value?.querySelector<HTMLElement>('button, input'))?.focus() })
+/** In a form the first thing to choose, else the name: a second Enter must not confirm what nobody has seen. */
+const focus = (): void => (mode.value === 'match' ? (head.value?.$el as HTMLElement | undefined)?.querySelector<HTMLElement>('h2') : body.value?.querySelector<HTMLElement>('form :is(input:not([type="search"]), textarea, [role="tab"][aria-selected="true"])'))?.focus({ preventScroll: true })
+defineExpose({ focus })
+// A form takes the place of the buttons it was opened with, and gives it back: the focus goes along. Not when another line did it, which the list was used for.
+watch(mode, async (now, was) => {
+  const { id } = props.line
+  await nextTick()
+  if (props.line.id === id && now !== was) focus()
+})
 </script>
 
 <template>
-  <article ref="body" class="detail" :aria-label="line.party">
-    <header class="head">
-      <h2 v-if="!titled" class="party">{{ line.party }}</h2>
-      <p class="amount ui-display">{{ money(line.amount) }}</p>
-      <p class="meta">{{ date(line.date) }}, <span lang="de">{{ line.text }}</span></p>
-    </header>
+  <PaneHead ref="head" :title="line.party"><template #subtitle><span lang="de">{{ line.text }}</span></template></PaneHead>
+  <div ref="body" class="detail">
+    <p class="amount"><span class="ui-display">{{ money(line.amount) }}</span> {{ t(line.amount < 0 ? 'accounting.bank.wentOut' : 'accounting.bank.cameIn', { date: date(line.date) }) }}</p>
 
     <FindMatch v-if="mode === 'find'" :line="line" @done="mode = 'match'" @back="mode = 'match'" />
     <AskForm v-else-if="mode === 'ask'" :line="line" @done="mode = 'match'" @back="mode = 'match'" />
@@ -66,41 +78,37 @@ defineExpose({ focus: () => (body.value?.querySelector<HTMLElement>('[data-first
         <li v-for="note in notes" :key="note.id"><p class="by">{{ t('accounting.bank.asking.said', { person: person(note.from), time: time(note.at) }) }}</p><p>{{ said(note) }}</p></li>
       </ul>
       <p v-else class="reason">{{ say('accounting.bank.reason', reasonOf(line)) }} <button v-if="fits && !line.placed && line.how !== 'hand'" type="button" class="link" data-action="setProposalAside" @click="setProposalAside(line)">{{ t('accounting.bank.notThis') }}</button></p>
-      <EntryTable v-if="postings.length > 0 && !waiting" :postings="postings" :title="t('accounting.bank.entry.title')" />
-
+      <EntryTable v-if="postings.length > 0 && !waiting" :postings="postings" :title="t('accounting.bank.entry.title')" :date="line.date" />
       <p v-if="filed && line.placed" class="closed"><Icon name="lock" size="sm" />{{ t('accounting.filed', { month: month(line.date.slice(0, 7)) }) }}</p>
-      <div v-else class="buttons">
-        <template v-if="line.placed">
-          <Button data-action="unplaceLine" data-first @click="unplaceLine(line)">{{ t('accounting.bank.undo') }}</Button>
-          <Button v-if="hasAccount(line)" variant="ghost" @click="mode = 'account'">{{ t('accounting.bank.changeAccount') }}</Button>
-          <Button v-if="line.how === 'hand' && hasAccount(line)" variant="ghost" @click="mode = 'rule'">{{ t('accounting.bank.always') }}</Button>
-        </template>
-        <Button v-else-if="waiting" data-action="withdrawQuestion" data-first @click="withdrawQuestion(line)">{{ t('accounting.bank.asking.withdraw') }}</Button>
-        <template v-else>
-          <Button v-if="fits" :variant="leads ? 'primary' : 'secondary'" data-action="placeLine" data-first @click="emit('confirm')">{{ t('accounting.bank.confirm') }}</Button>
-          <Button :variant="fits ? 'ghost' : leads ? 'primary' : 'secondary'" :data-first="fits ? undefined : ''" data-action="findMatch" @click="mode = 'find'">{{ t(fits ? 'accounting.bank.elsewhere' : 'accounting.bank.choose') }}</Button>
-          <Button variant="ghost" @click="mode = 'ask'">{{ t('accounting.bank.ask') }}</Button>
-        </template>
-      </div>
     </template>
-  </article>
+  </div>
+  <PaneFoot v-if="acts" class="foot" :data-keyed="keyed || undefined">
+    <template v-if="line.placed">
+      <Button data-action="unplaceLine" @click="unplaceLine(line)">{{ t('accounting.bank.undo') }}</Button>
+      <Button v-if="hasAccount(line)" variant="ghost" @click="mode = 'account'">{{ t('accounting.bank.changeAccount') }}</Button>
+      <Button v-if="line.how === 'hand' && hasAccount(line)" variant="ghost" @click="mode = 'rule'">{{ t('accounting.bank.always') }}</Button>
+    </template>
+    <Button v-else-if="waiting" data-action="withdrawQuestion" @click="withdrawQuestion(line)">{{ t('accounting.bank.asking.withdraw') }}</Button>
+    <template v-else>
+      <Button v-if="fits" class="main" :variant="leads ? 'primary' : 'secondary'" data-action="placeLine" :keys="keyed ? 'mod+enter' : undefined" @click="$event.detail < 2 && emit('confirm')">{{ t('accounting.bank.confirm') }}</Button>
+      <Button :class="{ main: !fits }" :variant="fits ? 'ghost' : leads ? 'primary' : 'secondary'" data-action="findMatch" @click="mode = 'find'">{{ t(fits ? 'accounting.bank.elsewhere' : 'accounting.bank.choose') }}</Button>
+      <Button variant="ghost" @click="mode = 'ask'">{{ t('accounting.bank.ask') }}</Button>
+    </template>
+  </PaneFoot>
 </template>
 
 <style scoped>
-.detail { display: grid; gap: var(--ui-space-5); align-content: start; }
-.head { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--ui-space-4); align-items: baseline; }
-.head > * { margin: 0; }
-.party { font-size: var(--ui-text-lg); text-wrap: balance; }
-.amount { font-size: var(--ui-text-xl); white-space: nowrap; }
-.meta:nth-child(3) { grid-column: 1 / -1; }
-.meta:nth-child(2) { order: -1; }
-.meta { color: var(--ui-muted); font-size: var(--ui-text-sm); overflow-wrap: anywhere; }
+/* A line of a table one can follow from the name to the figure. */
+.detail { display: grid; gap: var(--ui-space-5); align-content: start; max-inline-size: 40rem; padding-block-end: var(--ui-space-6); }
+.amount { margin: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.amount .ui-display { margin-inline-end: var(--ui-space-2); color: var(--ui-ink); font-size: var(--ui-text-xl); white-space: nowrap; }
 .reason { margin: 0; color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 .closed { margin: 0; display: flex; align-items: center; gap: var(--ui-space-2); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 .link { all: unset; cursor: pointer; color: var(--ui-link); text-decoration: underline; }
 .link:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+.foot .main { flex: 1; }
+.foot[data-keyed] .main { flex: none; }
 .notes { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ui-space-3); }
 .notes p { margin: 0; }
 .notes .by { color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.buttons { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
 </style>

@@ -59,7 +59,7 @@ describe('the list', () => {
 
   test('a bank line that is confirmed settles its invoice here', async () => {
     const { root, go } = await open('/?line=t32')
-    await press(root.querySelector<HTMLElement>('[data-line="t32"] [data-main]'))
+    await press(root.querySelector<HTMLElement>('[data-row="t32"] [data-action="placeLine"]'))
     await go('/invoices?tab=paid')
     expect(rows(root)[0]).toContain('Harmsen Fährdienst KGRE-2026-019227.11.202604.12.20263,570.00')
     await go('/invoices?tab=all&id=RE-2026-0192')

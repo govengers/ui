@@ -3,8 +3,9 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { heirOf, type ItemGroup, type ListItem } from '../../../../../../ui/ItemList/items'
+import type { Room } from '../../../../../../ui/Panes/panes'
 import type { BillChange } from '../../commands/bills'
-import { useAddress } from '../../parts/address'
+import { paneOf, useAddress } from '../../parts/address'
 import { useWords } from '../../parts/words'
 import { monthOf } from '../../rules/money'
 import { atReset } from '../../state/books'
@@ -17,10 +18,11 @@ export interface Row extends ListItem { document: Document; look: string }
 export const typed = reactive<Record<string, BillChange>>({})
 atReset(() => { for (const id of Object.keys(typed)) delete typed[id] })
 
-export function useDesk() {
+export function useDesk(room: () => Room | undefined) {
   const { t } = useI18n()
   const { money, about, due, shortDate, monthYear, say } = useWords()
-  const at = useAddress('bills', { id: '' })
+  const opens = { key: 'id', room } as const
+  const at = useAddress('bills', { id: '' }, opens)
 
   /** "Thursday", and further away "17.12.". */
   const when = (day: string): string => (daysLate(day) > -7 ? due(day) : shortDate(day))
@@ -79,5 +81,5 @@ export function useDesk() {
     at.id = back
   })
 
-  return { at, groups, current, dealWith, rowOf }
+  return { at, groups, current, pane: paneOf(at, opens, () => current.value?.id), dealWith, rowOf }
 }

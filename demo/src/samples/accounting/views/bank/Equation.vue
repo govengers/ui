@@ -21,7 +21,7 @@ const moved = computed(() => (before.value === undefined ? undefined : bank.valu
 </script>
 
 <template>
-  <div class="equation" role="group" :aria-label="t('accounting.bank.sum.label')" :aria-busy="loading || undefined">
+  <div class="proof"><div class="equation" role="group" :aria-label="t('accounting.bank.sum.label')" :aria-busy="loading || undefined">
     <p class="term">
       <span class="name">{{ t('accounting.bank.sum.ledger') }}</span>
       <span v-if="loading" class="value ui-display wait">&nbsp;<Skeleton width="7ch" /></span>
@@ -39,10 +39,11 @@ const moved = computed(() => (before.value === undefined ? undefined : bank.valu
       <span v-if="loading" class="value ui-display wait">&nbsp;<Skeleton width="7ch" /></span>
       <span v-else class="value ui-display sum">{{ money(bank.statement) }}</span>
     </p>
-  </div>
+  </div></div>
 </template>
 
 <style scoped>
+.proof { container: proof / inline-size; }
 .equation { display: flex; align-items: last baseline; column-gap: var(--ui-space-6); }
 .term { margin: 0; display: grid; gap: var(--ui-space-1); position: relative; }
 .name { font-size: var(--ui-text-sm); color: var(--ui-muted); white-space: nowrap; }
@@ -52,12 +53,12 @@ const moved = computed(() => (before.value === undefined ? undefined : bank.valu
 .wait > :deep(*) { position: absolute; inset-block: 0; inset-inline-start: 0; }
 .wait { min-width: 7ch; }
 /* The total of a page in a ledger: closed with two lines. */
-.sum { justify-self: start; border-block-end: 0.1875rem double currentColor; }
+.sum { justify-self: start; border-block-end: calc(3 * var(--ui-border-width)) double currentColor; }
 .moved { position: absolute; inset-block-start: 100%; inset-inline-end: 0; font-family: var(--ui-font-sans); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); color: var(--ui-ink-2); animation: moved var(--ui-duration) var(--ui-ease-out) backwards; }
 @keyframes moved { from { opacity: 0; translate: var(--ui-travel-lg) 0; } }
 [data-done] .value { color: var(--ui-muted); }
 /* On a phone it is added up the way it is on paper: one under the other, the line, the sum. */
-@container view (max-width: 40rem) {
+@container proof (max-width: 33rem) {
   .equation { display: grid; row-gap: var(--ui-space-2); }
   .sign { display: none; }
   .term { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; }

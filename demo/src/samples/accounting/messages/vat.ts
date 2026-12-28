@@ -57,7 +57,7 @@ const de: typeof en = {
   marks: { filed: 'Übermittelt am {date}', due: 'Fällig am {date}', running: 'Läuft noch' },
   lead: { pay: 'Zu zahlen', back: 'Erstattung', nothing: 'Nichts zu zahlen', soFar: 'Bisher zu zahlen', before: 'im {month}', first: 'Die erste Voranmeldung' },
   form: 'Vordruck USt 1 A 2026', caption: 'Umsatzsteuer-Voranmeldung für {month}, Zeile für Zeile',
-  column: { on: 'auf {amount}', was: 'Übermittelt {amount}, seitdem {difference}', base: 'Bemessung, EUR', tax: 'Steuer, EUR', sent: 'Übermittelt, EUR', now: 'Jetzt, EUR', difference: 'Unterschied, EUR' },
+  column: { on: 'auf {amount}', was: 'Übermittelt {amount}, seitdem {difference}', base: 'Bemessungsgrundlage, EUR', tax: 'Steuer, EUR', sent: 'Übermittelt, EUR', now: 'Jetzt, EUR', difference: 'Unterschied, EUR' },
   field: 'Kennzahl {field}', line: 'Zeile {line}', since: '{amount} seit deinem letzten Blick',
   blank: 'Leere Zeilen zeigen',
   rounded: 'Der Vordruck nimmt volle Euro',
@@ -73,7 +73,7 @@ const de: typeof en = {
   sum: 'Umsatzsteuer',
   check: {
     title: 'Vor dem Übermitteln', gone: 'Vor der Berichtigung',
-    lines: '{n} Bankzeile ist noch nicht zugeordnet | {n} Bankzeilen sind noch nicht zugeordnet', linesDone: 'Jede Bankzeile vom {month} ist zugeordnet', linesText: 'Sie gehört in den {month}. Ohne sie fehlt etwas in den Zahlen. | Sie gehören in den {month}. Ohne sie fehlt etwas in den Zahlen.', linesTo: 'Zuordnen | Zuordnen',
+    lines: '{n} Bankumsatz ist noch nicht zugeordnet | {n} Bankumsätze sind noch nicht zugeordnet', linesDone: 'Jeder Bankumsatz vom {month} ist zugeordnet', linesText: 'Er gehört in den {month}. Ohne ihn fehlt etwas in den Zahlen. | Sie gehören in den {month}. Ohne sie fehlt etwas in den Zahlen.', linesTo: 'Zuordnen | Zuordnen',
     bills: '{n} Beleg ist nicht geprüft | {n} Belege sind nicht geprüft', billsDone: 'Jeder Beleg vom {month} ist geprüft', billsText: '{supplier}, {amount}, davon {tax} Vorsteuer', billsMany: '{amount}, davon {tax} Vorsteuer', billsTo: 'Prüfen | Prüfen',
     question: '{person} fragt zu „{what}“', questionDone: '{person} hat die Antwort zu „{what}“', questionTo: 'Antworten',
     before: 'Die Voranmeldung für {month} ging am {date} raus', beforeOpen: 'Die Voranmeldung für {month} ist noch offen', beforeTo: 'Öffnen',
@@ -97,10 +97,10 @@ const de: typeof en = {
   },
   changed: { title: 'Der {month} hat sich seit der Übermittlung geändert', text: 'Etwas, das in den {month} gehört, wurde storniert. Das Finanzamt hat noch {amount}.' },
   running: { title: 'Der {month} läuft noch', text: 'Die Voranmeldung lässt sich ab dem {from} übermitteln und ist am {day}, {date}, fällig.' },
-  none: { title: 'Im {month} gibt es noch nichts anzumelden', text: 'Der Vordruck füllt sich, während Rechnungen, Belege und Bankzeilen kommen.', still: 'Im {month} gibt es nichts anzumelden', due: 'Eine Voranmeldung ist trotzdem fällig.' },
+  none: { title: 'Im {month} gibt es noch nichts anzumelden', text: 'Der Vordruck füllt sich, während Rechnungen, Belege und Bankumsätze kommen.', still: 'Im {month} gibt es nichts anzumelden', due: 'Eine Voranmeldung ist trotzdem fällig.' },
   outside: { title: 'Für {month} gibt es keine Voranmeldung', before: 'Die Bücher beginnen im {month}.', after: 'Der {month} hat noch nicht begonnen.', to: 'Zum {month}' },
   keys: { group: 'Voranmeldung', previous: 'Monat davor', next: 'Monat danach', file: 'Voranmeldung übermitteln' },
-  protocol: { title: 'Umsatzsteuer-Voranmeldung, Vordruck USt 1 A 2026', company: 'Unternehmen', taxNo: 'Steuernummer', period: 'Zeitraum', sent: 'Übermittelt', ticket: 'Transferticket', line: 'Zeile', field: 'Kennzahl', base: 'Bemessung', tax: 'Steuer', demo: 'Von einer Demo erstellt. Nichts wurde an ein Finanzamt übermittelt.', file: 'voranmeldung-{month}.txt' },
+  protocol: { title: 'Umsatzsteuer-Voranmeldung, Vordruck USt 1 A 2026', company: 'Unternehmen', taxNo: 'Steuernummer', period: 'Zeitraum', sent: 'Übermittelt', ticket: 'Transferticket', line: 'Zeile', field: 'Kennzahl', base: 'Bemessungsgrundlage', tax: 'Steuer', demo: 'Von einer Demo erstellt. Nichts wurde an ein Finanzamt übermittelt.', file: 'voranmeldung-{month}.txt' },
 }
 
 export const vat = { en, de }

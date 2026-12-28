@@ -1,43 +1,65 @@
 // Which lines are on the screen and which one is meant, from the address: ?tab=placed&q=eider&line=t15.
+// And what a row says about its line: when, who, what it belongs to, how much.
 import { computed, watch } from 'vue'
-import { useAddress } from '../../parts/address'
+import { useI18n } from 'vue-i18n'
+import { heirOf, type ItemGroup, type ListItem } from '../../../../../../ui/ItemList/items'
+import type { Room } from '../../../../../../ui/Panes/panes'
+import { paneOf, useAddress } from '../../parts/address'
 import { useWords } from '../../parts/words'
 import { monthOf } from '../../rules/money'
 import type { Line } from '../../rules/types'
 import { holds } from '../../search'
 import { books } from '../../state/books'
-import { customerOf, placed, toPlace, waiting } from '../../state/derived'
+import { customerOf, isWaiting, notesOn, placed, settles, toPlace, waiting } from '../../state/derived'
+import { proposalOf } from '../../state/reason'
 
 export const tabs = ['toPlace', 'waiting', 'placed'] as const
 export type Tab = (typeof tabs)[number]
 const lists = { toPlace, waiting, placed }
 
-export function useLineList() {
-  const { money, date } = useWords()
-  const at = useAddress('bank', { tab: 'toPlace', q: '', line: '' })
+/** `act`: what its button does, for a line that waits for the visitor. `look`: there is no proposal. */
+export interface Row extends ListItem { line: Line; act?: 'confirm' | 'choose'; look: boolean }
+
+export function useLineList(room: () => Room | undefined) {
+  const { t } = useI18n()
+  const { money, date, monthYear, person, time, say } = useWords()
+  const opens = { key: 'line', room } as const
+  const at = useAddress('bank', { tab: 'toPlace', q: '', line: '' }, opens)
   const tab = computed((): Tab => tabs.find((each) => each === at.tab) ?? 'toPlace')
+
+  /** The proposal, or who was asked; for a proposal that no longer fits, why. */
+  function rowOf(line: Line): Row {
+    const asked = isWaiting(line) ? notesOn('lines', line.id).at(-1) : undefined
+    const fits = settles(line)
+    const { match } = line
+    const text = asked ? t('accounting.bank.asking.waiting', { person: person(asked.to!), time: time(asked.at) })
+      : !line.placed && match?.kind === 'items' && !fits ? t('accounting.refused.paidMeanwhile', { number: match.items[0]?.id ?? '' })
+        : say('accounting.bank.proposal', proposalOf(line))
+    return { id: line.id, line, title: line.party, end: money(line.amount), text, look: !match && !asked, ...(line.placed || asked ? {} : { act: fits ? 'confirm' as const : 'choose' as const }) }
+  }
 
   const matches = (line: Line): boolean => (at.q.trim() === '' || holds(at.q, line.party, line.text, money(line.amount), date(line.date), ...namesBehind(line)))
   const shown = computed(() => lists[tab.value].value.filter(matches))
-  const groups = computed(() => {
-    const all = new Map<string, Line[]>()
-    for (const line of shown.value) all.set(monthOf(line.date), [...(all.get(monthOf(line.date)) ?? []), line])
-    return [...all].map(([month, lines]) => ({ month, lines }))
+  const groups = computed((): ItemGroup<Row>[] => [...new Set(shown.value.map((line) => monthOf(line.date)))]
+    .map((month) => ({ id: month, label: monthYear(month), items: shown.value.filter((line) => monthOf(line.date) === month).map(rowOf) })))
+
+  /** The line of the address, or the first one: beside the list there is always one to work on. */
+  const current = computed(() => shown.value.find((line) => line.id === at.line) ?? shown.value[0])
+  const idsOf = (all: readonly ItemGroup<Row>[]): Set<string> => new Set(all.flatMap(({ items }) => items.map(({ id }) => id)))
+  // The open line leaves the list: the next one takes its place.
+  watch(groups, (now, before) => {
+    const here = idsOf(now)
+    if (!here.has(at.line) && idsOf(before).has(at.line)) at.line = heirOf(at.line, before, (id) => here.has(id)) ?? ''
+  }, { flush: 'sync' })
+  // Taken back, a line is up again: that is what one wants to see then. An answer comes back by itself and takes nothing away.
+  const done = new Set<string>()
+  watch(toPlace, (now, before) => {
+    for (const { id } of before) if (!now.some((line) => line.id === id)) done.add(id)
+    const back = now.filter(({ id, how }) => done.delete(id) && how !== 'answer')
+    if (back[0] && tab.value === 'toPlace' && room() !== 'narrow') at.line = back[0].id
   })
 
-  /** The line of the address, or the first one: there is always one to work on. */
-  const current = computed(() => shown.value.find((line) => line.id === at.line) ?? shown.value[0])
-  // When the line leaves the list, the next one takes its place, or at the end the one before.
-  watch(shown, (now, before) => {
-    const index = before.findIndex((line) => line.id === at.line)
-    if (index < 0 || now.some((line) => line.id === at.line)) return
-    const stays = (line: Line): boolean => now.some((other) => other.id === line.id)
-    at.line = (before.slice(index + 1).find(stays) ?? before.slice(0, index).reverse().find(stays))?.id ?? ''
-  }, { flush: 'sync' })
-  function beside(id: string, step: 1 | -1): Line | undefined {
-    return shown.value[shown.value.findIndex((line) => line.id === id) + step]
-  }
-  return { at, tab, shown, groups, current, beside }
+  return { at, tab, shown, groups, current, pane: paneOf(at, opens, () => current.value?.id) }
 }
 
 /** An invoice is also found by its number, and by the customer when somebody else paid. */

@@ -15,13 +15,13 @@ import Page from '../../../../../ui/Page/Page.vue'
 import PaneFoot from '../../../../../ui/Panes/PaneFoot.vue'
 import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
 import Panes from '../../../../../ui/Panes/Panes.vue'
-import type { PaneName } from '../../../../../ui/Panes/panes'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
 import Textarea from '../../../../../ui/Textarea/Textarea.vue'
 import { offerBillActs } from '../acts/agent'
 import { useBillActs } from '../acts/bills'
 import { lineOfReceipt, originalOf, type BillChange } from '../commands/bills'
+import MonthDue from '../parts/MonthDue.vue'
 import DocumentPaper from '../parts/papers/DocumentPaper.vue'
 import { pageOf } from '../parts/papers/page'
 import ReadFailed from '../parts/ReadFailed.vue'
@@ -36,7 +36,6 @@ import CopyDesk from './bills/CopyDesk.vue'
 import { typed, useDesk } from './bills/desk'
 import DocumentForm from './bills/DocumentForm.vue'
 import DocumentPages from './bills/DocumentPages.vue'
-import MonthDue from './bills/MonthDue.vue'
 import NoBills from './bills/NoBills.vue'
 import { running } from './bills/upload'
 import PaneForm from './bank/PaneForm.vue'
@@ -46,7 +45,8 @@ const router = useRouter()
 const { about, came, time, say } = useWords()
 const acts = useBillActs()
 offerBillActs(typed)
-const { at, groups, current, dealWith: onDesk } = useDesk()
+const panes = useTemplateRef('panes')
+const { at, groups, current, pane, dealWith: onDesk } = useDesk(() => panes.value?.room)
 
 const loading = computed(() => reading.value === 'loading')
 const nothing = computed(() => Object.keys(books.bills).length === 0 && Object.keys(books.receipts).length === 0)
@@ -54,7 +54,6 @@ const nothing = computed(() => Object.keys(books.bills).length === 0 && Object.k
 onMounted(() => { if (at.id !== '' && books.bills[at.id]?.stage === 'approved') void router.replace({ name: 'bills.all', query: { id: at.id } }) })
 
 const page = useTemplateRef<InstanceType<typeof BillsHead>>('page')
-const pane = ref<PaneName>(at.id === '' ? 'list' : 'main')
 const link = useMarkLink()
 const form = ref<InstanceType<typeof DocumentForm> | null>(null)
 const row = computed(() => current.value?.row)
@@ -114,9 +113,9 @@ useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value || mode.v
     <BillsHead ref="page" view="bills" />
     <div v-if="nothing && !loading && !running" class="alone"><NoBills @upload="page?.open()" /></div>
     <div v-else-if="!loading && !running && groups.every(({ items }) => items.length === 0)" class="alone"><AllChecked ref="cleared" /></div>
-    <Panes v-else v-model="pane" class="desk" covers="opened" remember="strazze.bills" :list="{ label: t('accounting.bills.list.label'), size: 21, min: 15, max: 28, folds: true }" :main="{ label: current ? senderOf(current) : t('accounting.bills.title'), of: current?.id, bare: true, min: 26 }">
+    <Panes v-else ref="panes" v-model="pane" class="desk" covers="opened" remember="strazze.bills" :list="{ label: t('accounting.bills.list.label'), size: 21, min: 15, max: 28, folds: true }" :main="{ label: current ? senderOf(current) : t('accounting.bills.title'), of: current?.id, bare: true, min: 26 }">
       <template #list="{ room }">
-        <MonthDue />
+        <MonthDue of="documents" />
         <ReadFailed />
         <div v-if="running" class="reading">
           <JobProgress :job="running" variant="inline" :title="t('accounting.bills.upload.title', { name: running.name })" />
@@ -124,7 +123,7 @@ useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value || mode.v
           <Button v-if="running.status === 'failed'" size="sm" @click="running = undefined">{{ t('accounting.bills.upload.dismiss') }}</Button>
         </div>
         <!-- Beside the list the first one is open; on a phone none is until somebody opens one. -->
-        <ItemList :model-value="(room === 'narrow' ? at.id : current?.id) || null" :label="t('accounting.bills.list.label')" :groups="loading ? [] : groups" :loading="loading" @update:model-value="at.id = $event ?? ''" @open="pane = 'main'">
+        <ItemList :model-value="(room === 'narrow' ? at.id : current?.id) || null" :label="t('accounting.bills.list.label')" :groups="loading ? [] : groups" :loading="loading" :follow="room !== 'narrow'" @update:model-value="at.id = $event ?? ''">
           <template #lead="{ item }"><span class="thumb" :data-slip="item.document.kind === 'receipt' || undefined"><PagePaper :page="pageOf(item.document)" thumb><DocumentPaper :document="item.document" /></PagePaper></span></template>
           <template #text="{ item }"><span v-if="item.look" class="look">{{ item.look }}</span><template v-else>{{ item.text }}</template></template>
         </ItemList>

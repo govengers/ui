@@ -41,7 +41,7 @@ const de: typeof en = {
     what: { wageTax: 'Lohnsteuer November', loan: 'Rate des Darlehens', telephone: 'Internet und Telefon', social: 'Sozialversicherung', wages: 'Löhne Dezember', rent: 'Werkstattmiete Januar', vat: 'Umsatzsteuer {month}', vatOpen: 'Umsatzsteuer {month}, nach heutigem Stand' },
   },
   cash: {
-    title: 'Auf dem Konto bis {date}', now: 'Kontoauszug vom {date}: {amount}', lowest: 'Tiefster Kontostand', on: 'am {date}, wenn {what} abgehen', onDay: 'am {date}', today: 'heute', wages: 'Löhne und Miete',
+    title: 'Auf dem Konto bis {date}', now: 'Kontoauszug vom {date}: {amount}', lowest: 'Niedrigster Kontostand', on: 'am {date}, wenn {what} abgehen', onDay: 'am {date}', today: 'heute', wages: 'Löhne und Miete',
     count: 'Offene Rechnungen zählen, wenn sie fällig sind', committed: 'Was feststeht', withInvoices: 'Mit offenen Rechnungen', chart: 'Kontostand je Tag bis {date}', by: 'Tag',
     short: 'Werden keine Rechnungen bezahlt, fehlen am {date} {amount}.', shortAnyway: 'Selbst wenn jede Rechnung pünktlich bezahlt wird, fehlen am {date} {amount}.',
     overdue: '{amount} sind überfällig.', remind: 'Kunden erinnern',

@@ -18,9 +18,6 @@ const en = {
   },
   list: {
     label: 'Documents to check', returned: 'With Jonas',
-    due: 'VAT for {month}, due {day}',
-    missing: '{n} document of {month} to check | {n} documents of {month} to check',
-    lines: 'All documents are in, {n} bank line to place | All documents are in, {n} bank lines to place', complete: '{month} is complete, check the return', filed: 'The return is out',
     dueOn: 'due {day}', debitOn: 'debit {day}', receipt: 'paid',
   },
   look: {
@@ -89,9 +86,6 @@ const de: typeof en = {
   },
   list: {
     label: 'Belege zu prüfen', returned: 'Bei Jonas',
-    due: 'USt {month}, fällig {day}',
-    missing: '{n} Beleg vom {month} zu prüfen | {n} Belege vom {month} zu prüfen',
-    lines: 'Alle Belege sind da, {n} Bankzeile ist offen | Alle Belege sind da, {n} Bankzeilen sind offen', complete: 'Der {month} ist vollständig, prüf die Voranmeldung', filed: 'Die Voranmeldung ist raus',
     dueOn: 'fällig {day}', debitOn: 'Einzug {day}', receipt: 'bezahlt',
   },
   look: {
@@ -109,8 +103,8 @@ const de: typeof en = {
   approve: 'Freigeben', approveNext: 'Freigeben und weiter', ask: 'Jonas fragen', discard: 'Diesen Beleg verwerfen',
   paper: { label: 'Seite von {name}', taller: 'Ganze Seite', shorter: 'Seite und Felder', failed: 'Die Belegablage hat nicht geantwortet.' },
   receipt: {
-    line: 'Bezahlt mit der Bankzeile vom {date}, {party}, {amount}.', none: 'Zu diesem Beleg passt noch keine Bankzeile.', toBank: 'Auf der Bankseite zeigen',
-    place: 'Der Bankzeile zuordnen', placeNext: 'Der Bankzeile zuordnen',
+    line: 'Bezahlt mit dem Bankumsatz vom {date}, {party}, {amount}.', none: 'Zu diesem Beleg passt noch kein Bankumsatz.', toBank: 'Auf der Bankseite zeigen',
+    place: 'Dem Bankumsatz zuordnen', placeNext: 'Dem Bankumsatz zuordnen',
   },
   copy: {
     title: 'Zweimal derselbe Beleg?', this: 'Dieser', other: 'Der andere', came: 'Eingang',
@@ -122,7 +116,7 @@ const de: typeof en = {
   },
   returned: { title: 'Jonas hat ihn seit {time}', takeBack: 'Selbst prüfen' },
   done: {
-    approved: 'Freigegeben: {party}, {amount}', placed: 'Der Bankzeile zugeordnet: {party}, {amount}', returned: 'Jonas ist gefragt: {party}', takenBack: 'Wieder in der Liste: {party}',
+    approved: 'Freigegeben: {party}, {amount}', placed: 'Dem Bankumsatz zugeordnet: {party}, {amount}', returned: 'Jonas ist gefragt: {party}', takenBack: 'Wieder in der Liste: {party}',
     discarded: 'Verworfen: {party}, {number}', kept: '{number} zählt als eigener Beleg', reopened: 'Wieder zu prüfen: {party}, {number}', orderCancelled: 'Auftrag storniert: {party}, {amount}',
   },
   clear: {
@@ -131,12 +125,12 @@ const de: typeof en = {
   },
   none: { title: 'Noch keine Belege', text: 'Zieh ein PDF, ein Foto oder eine E-Rechnung irgendwo auf diese Seite. Sie wird gelesen, und du prüfst, was gelesen wurde.' },
   all: {
-    search: 'Lieferant, Nummer, Betrag suchen', caption: 'Alle Belege', debit: 'Einzug', column: { supplier: 'Lieferant', about: 'Wofür', number: 'Beleg', date: 'Datum', state: 'Stand', gross: 'EUR' },
+    search: 'Lieferant, Nummer, Betrag suchen', caption: 'Alle Belege', debit: 'Einzug', column: { supplier: 'Lieferant', about: 'Wofür', number: 'Beleg', date: 'Datum', state: 'Status', gross: 'EUR' },
   },
   detail: {
     check: 'Wartet auf die Prüfung', toPay: 'Zu bezahlen am {date}', debit: 'Der Lieferant bucht am {date} ab', ordered: 'Geht am {date} vom Konto ab', paid: 'Bezahlt am {date}',
     toCheck: 'Prüfen', saves: 'Bis zum {date} spart das Skonto {amount}.', reopen: 'Noch einmal prüfen', cancelOrder: 'Auftrag stornieren', history: 'Bisher', entry: 'Buchung', facts: 'So freigegeben', read: 'Auf dem Papier steht {was}',
-    happened: { came: { mail: 'Per Mail gekommen', scan: 'Gescannt', upload: 'Hochgeladen' }, posted: 'Gebucht', approved: 'Freigegeben', ordered: '{amount} beauftragt für den {date}', paid: '{amount} bezahlt', discount: '{amount} durch Skonto gespart', fromBank: 'Bankzeile' },
+    happened: { came: { mail: 'Per Mail gekommen', scan: 'Gescannt', upload: 'Hochgeladen' }, posted: 'Gebucht', approved: 'Freigegeben', ordered: '{amount} beauftragt für den {date}', paid: '{amount} bezahlt', discount: '{amount} durch Skonto gespart', fromBank: 'Bankumsatz' },
   },
   keys: { group: 'Belege', approve: 'Freigeben und weiter' },
 }
