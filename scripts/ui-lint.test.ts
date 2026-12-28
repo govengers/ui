@@ -34,10 +34,20 @@ describe('ui-lint', () => {
       mkdirSync(join(root, 'ui', 'X'), { recursive: true })
       writeFileSync(join(root, 'ui', 'X', 'X.phone.css'), '/* X phone layout. */\n.a {\n  color: #fff;\n}\n')
       writeFileSync(join(root, 'ui', 'tokens.css'), ':root { --ui-x: #fff; }\n')
-      expect(lintDirectories(root, ['ui'], { strict: false, uiDirectory: 'ui' }).map(finding => `${finding.file}:${finding.line} ${finding.rule}`)).toEqual([`${join('ui', 'X', 'X.phone.css')}:3 UL-001`])
+      // Only tokens.css and base.css themselves declare values, not a name that ends like one.
+      writeFileSync(join(root, 'ui', 'X', 'database.css'), '.a { color: #fff; }\n')
+      expect(lintDirectories(root, ['ui'], { strict: false, uiDirectory: 'ui' }).map(finding => `${finding.file}:${finding.line} ${finding.rule}`).sort()).toEqual([`${join('ui', 'X', 'X.phone.css')}:3 UL-001`, `${join('ui', 'X', 'database.css')}:1 UL-001`])
     } finally {
       rmSync(root, { recursive: true, force: true })
     }
+  })
+
+  test.each([
+    ['a name on a part, a header in a comment, a submit in single quotes', "<Page>\n<i data-page='orders'/>\n<!-- <PageHeader/> -->\n<Button type='submit'>Save</Button>\n</Page>", ['UL-010@1', 'UL-011@1', 'UL-012@5']],
+    ['a bound variant and type', `<Page data-page="x.list">\n<PageHeader />\n<Button :variant="'danger'">Delete</Button>\n<Button :type="'submit'">Save</Button>\n</Page>`, ['UL-012@4', 'UL-012@5']],
+    ['spaces around the sign, a larger-than before the name', `<Page data-page = 'orders'>\n<PageHeader />\n<Button type="submit" :disabled="n > 1" data-action="save">Save</Button>\n<Button type="submit" :data-action="act">Save</Button>\n</Page>`, []],
+  ])('page rules read the elements, not their spelling: %s', (_name, markup, expected) => {
+    expect(lintSource('pages/X/X.vue', `<template>\n${markup}\n</template>`, { ...options, page: true }).map(finding => `${finding.rule}@${finding.line}`)).toEqual(expected)
   })
 
   test('page rules see past nested slot templates', () => {
@@ -49,6 +59,22 @@ describe('ui-lint', () => {
     const source = `<template><div /></template>\n<style scoped>\n.a { gap: var(--ui-space-2); }\n</style>`
     expect(lintSource('src/pages/X/X.vue', source, { page: false, strict: true, insideUi: false }).map(finding => finding.rule)).toEqual(['UL-020'])
     expect(lintSource('src/pages/X/X.vue', source, { page: false, strict: false, insideUi: false })).toEqual([])
+  })
+
+  test('a directory that is missing or holds nothing to read is no clean one', () => {
+    const root = mkdtempSync(join(tmpdir(), 'ui-lint-'))
+    try {
+      expect(() => lintDirectories(root, ['uii'], { strict: false, uiDirectory: 'ui' })).toThrow('uii')
+      mkdirSync(join(root, 'ui'))
+      writeFileSync(join(root, 'ui', 'dates.ts'), 'export {}\n')
+      expect(() => lintDirectories(root, ['ui'], { strict: false, uiDirectory: 'ui' })).toThrow('ui holds no .vue or .css file')
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
+  test('a file Vue cannot read says so', () => {
+    expect(lintSource('x.vue', '<template>\n<div>\n</template>', options).map(finding => finding.rule)).toEqual(['UL-000'])
   })
 
   test('comments are prose, not values', () => {
@@ -66,6 +92,10 @@ describe('ui-lint', () => {
     ['UL-004 oklch', '.a { color: OKLCH(70% 0.1 200); }', ['UL-004@3']],
     ['UL-004 token', '.a { box-shadow: var(--ui-shadow-md); }', []],
     ['UL-004 color-mix of tokens', '.a { background: color-mix(in srgb, var(--ui-x) 50%, var(--ui-y)); }', []],
+    ['UL-001 a colour, not an id or an address', '.a { fill: url(#abc); }\n#abc { color: #ABC; }', ['UL-001@4']],
+    ['UL-002 and UL-006 in capitals', '.a { width: 32PX; }\n.b { height: 100VH; }\n.c { height: 100lvh; }', ['UL-002@3', 'UL-006@4', 'UL-006@5']],
+    ['UL-002 a hairline however it is written', '.a { border-width: 1.0px; margin: -2.0px; }', []],
+    ['UL-002 in a query', '@media (max-width: 600px) { .a { gap: 0; } }', ['UL-002@3']],
     ['UL-005 rem', '.a { font-size: 0.875rem; }', ['UL-005@3']],
     ['UL-005 pt', '.a { font-size: 10pt; }', ['UL-005@3']],
     ['UL-005 token, em, %, inherit and the field floor', '.a { font-size: var(--ui-text-sm); }\n.b { font-size: 1.25em; }\n.c { font-size: 90%; }\n.d { font-size: inherit; }\n.e { font-size: max(var(--ui-field-text-min), 1em); }', []],
@@ -109,6 +139,8 @@ describe('ui-lint', () => {
     ['a selected tab in bold', '.a[aria-selected="true"] { font-weight: var(--ui-weight-semibold); }', ['UL-009@4']],
     ['the current row with more padding', '.a[aria-current] {\n  color: var(--ui-ink);\n  padding-inline-start: var(--ui-space-4);\n}', ['UL-009@6']],
     ['a hover margin, a focus size, an active spacing', '.a:hover { margin: 0; }\n.a:focus-within { font-size: 1em; }\n.a:active { letter-spacing: 0; }', ['UL-009@4', 'UL-009@5', 'UL-009@6']],
+    ['a border that appears', '.a:focus { border: 1px solid var(--ui-focus); }\n.b:hover { border-block-end: 1px solid var(--ui-ink); }', ['UL-009@4', 'UL-009@5']],
+    ['a border where colours are forced', '@media (forced-colors: active) { .a[aria-current] { border: 1px solid Highlight; } }', []],
     ['a thicker border on focus', '.a:focus-visible { border-width: 2px; }\n.b:focus { border-inline-start-width: 2px; }', ['UL-009@4', 'UL-009@5']],
     ['a hover lift', '.a[data-x]:hover { transform: translateY(-0.125rem); }', ['UL-009@4']],
     ['a hover lift by position', '.a:hover { top: -1px; }\n.b:hover { inset-block-start: 1px; }\n.c:hover { scale: 1.02; }', ['UL-009@4', 'UL-009@5', 'UL-009@6']],
@@ -138,6 +170,8 @@ describe('ui-lint', () => {
   test.each([
     ['tokens', '.a { transition: color var(--ui-duration-fast) var(--ui-ease), opacity calc(var(--ui-duration) * 2); }', []],
     ['all', '.a { transition: all var(--ui-duration-fast); }\n.b { transition-property: color, all; }', ['UL-014@3', 'UL-014@4']],
+    ['all, left out', '.a { transition: var(--ui-duration) var(--ui-ease); }\n.b { transition: color var(--ui-duration), calc(var(--ui-duration) * 2) ease-out; }', ['UL-014@3', 'UL-014@4']],
+    ['a transition kept in a property', '.a { transition: var(--x-transition); }', []],
     ['a literal time', '.a { transition: color 150ms var(--ui-ease); }\n.b { transition-duration: .2s; }', ['UL-014@3', 'UL-014@4']],
     ['a literal time over several lines', '.a {\n  transition:\n    color var(--ui-duration-fast),\n    opacity 200ms;\n}', ['UL-014@4']],
     ['all with a literal time', '.a { transition: all 0.2s; }', ['UL-014@3', 'UL-014@3']],
@@ -160,15 +194,25 @@ describe('ui-lint', () => {
     ['UL-003 a font token', '.a { font-family: var(--ui-font-figures); }\n.b { font-family: inherit }', []],
     ['UL-003 a font token with another behind it', '.a { font-family: var(--ui-font-diff, var(--ui-font-sans)); }\n.b { font-family: var(--ui-font-diff, Georgia); }', ['UL-003@4']],
     ['UL-003 a face by name', '.a { font-family: Inter, var(--ui-font-sans); }\n.b { font-family: var(--x); }', ['UL-003@3', 'UL-003@4']],
+    ['UL-003 a face by name in the shorthand', '.a { font: var(--ui-text-sm) Inter; }\n.b { font: inherit; }\n.c { font: 600 var(--ui-text-sm)/1.2 var(--ui-font-sans); }', ['UL-003@3']],
+    ['UL-003 a value on the next line', '.a {\n  font-family:\n    var(--ui-font-sans);\n}', []],
+    ['UL-016 a nested way in', '.a {\n  translate: none;\n  @starting-style { translate: 0 1rem }\n}', ['UL-016@5']],
+    ['UL-016 an entrance in one list with a loop', '.b { animation: enter var(--ui-duration), spin 1s infinite }\n@keyframes enter { from { transform: translateY(1rem) } }\n@keyframes spin { to { rotate: 1turn } }', ['UL-016@4']],
+    ['UL-016 a loop whose count stands on its own', '.b { animation-name: spin; animation-iteration-count: infinite }\n@keyframes spin { to { rotate: 1turn } }', []],
+    ['UL-016 out of nothing', '.x-enter-from { scale: 0; }', ['UL-016@3']],
     ['UL-016 a literal way in', '@starting-style { .a { opacity: 0; translate: 0 var(--ui-space-2); } }\n.x-enter-from { transform: translateY(-1rem); }\n.x-leave-to { scale: 0.9; }', ['UL-016@3', 'UL-016@4', 'UL-016@5']],
     ['UL-016 a literal keyframe', '.a { animation: rise var(--ui-duration); }\n@keyframes rise {\n  from { transform: translateY(1rem); }\n}', ['UL-016@5']],
     ['UL-016 the amplitude', '@starting-style { .a { translate: 0 var(--ui-travel); scale: var(--ui-scale-in); } }\n.x-enter-from { transform: translateX(calc(-1 * var(--ui-travel-lg))); }\n@keyframes in { from { translate: calc(var(--ui-moves) * 100%) 0; } }', []],
     ['UL-016 a loop, a resting place, a place in the page', '.a { animation: spin 0.8s linear infinite; }\n@keyframes spin { to { transform: rotate(360deg); } }\n.x-enter-from { translate: 0 0; scale: 1; transform: none; }\n.b { translate: 0 1rem; }', []],
     ['UL-017 a press that shrinks', '.a:active { scale: 0.97; }\n.b:is(.c, :active) { transform: translateY(1px); }', ['UL-017@3', 'UL-017@4']],
+    ['UL-017 a press that is gone', '.a:active { scale: 0 }', ['UL-017@3']],
+    ['UL-017 a press that is where it was', '.a:active { transform: translateY(0) scale(1); translate: 0 0; rotate: 0deg; scale: 1; }', []],
     ['UL-017 a part inside, or nothing', '.a:active > .label { translate: 0 1px; }\n.a:active { transform: none; background: var(--ui-surface-3); }', []],
     ['UL-018 tracked capitals', '.a { text-transform: uppercase; letter-spacing: 0.04em; }\n.b { letter-spacing: 1px; }', ['UL-018@3', 'UL-018@3', 'UL-018@4']],
+    ['UL-018 worked out', '.a { letter-spacing: calc(0.1em); }\n.b { letter-spacing: calc(var(--x) - 1ch); }\n.c { letter-spacing: calc(-1 * 0.02em); }', ['UL-018@3']],
     ['UL-018 what stays', '.a { text-transform: none; letter-spacing: normal; }\n.b { letter-spacing: 0; text-transform: capitalize; }\n.c { letter-spacing: -0.01em; }\n.d { letter-spacing: var(--ui-tracking-display); }', []],
     ['UL-019 a stripe', '.a { border-inline-start: 2px solid var(--ui-accent); }\n.b { border-left: 0.25rem solid currentColor; }\n.c {\n  border-inline-start-width: 2px;\n  border-inline-start-color: var(--ui-danger);\n}\n.d { box-shadow: inset 2px 0 0 var(--ui-info); }', ['UL-019@3', 'UL-019@4', 'UL-019@6', 'UL-019@9']],
+    ['UL-019 a stripe in the colour of the text', '.a {\n  border-left-style: solid;\n  border-left-width: 2px;\n  color: var(--ui-danger);\n}', ['UL-019@5']],
     ['UL-019 a line', '.a { border-inline-start: 2px solid var(--ui-divider); }\n.b { border-left: var(--ui-border-width) solid var(--ui-accent); }\n.c { border-right: 1px solid var(--ui-danger); }\n.d { border: 2px solid var(--ui-accent); border-inline-end-width: 2px; }\n.e { box-shadow: inset 0 -2px 0 var(--ui-accent), inset 0 0 0 2px var(--ui-focus); }\n.f { border-inline-start: 2px solid var(--ui-border-strong); }', []],
     ['UL-021 glass and gradient text', '.a { backdrop-filter: blur(2px); }\n.b { background-clip: text; }\n.c { -webkit-background-clip: text; }', ['UL-021@3', 'UL-021@4', 'UL-021@5']],
     ['UL-021 what stays', '.a { backdrop-filter: none; background-clip: padding-box; }\n.b { background: var(--ui-text-selection); }', []],
@@ -179,6 +223,7 @@ describe('ui-lint', () => {
 
   test.each([
     ['icon only, no label', '<Button variant="ghost">\n  <template #icon><Icon name="x" /></template>\n</Button>', ['UL-013@2']],
+    ['icon only, with a condition before the slot', '<Button>\n  <template v-if="open" #icon><Icon name="x" /></template>\n</Button>', ['UL-013@2']],
     ['icon only, aria-label only', '<Button aria-label="Close"><template #icon><Icon name="x" /></template></Button>', ['UL-013@2']],
     ['icon only, label', '<Button label="Close"><template #icon><Icon name="x" /></template></Button>', []],
     ['icon only, bound label', `<Button :label="t('ui.close')"><template #icon><Icon name="x" /></template></Button>`, []],
@@ -195,6 +240,10 @@ describe('ui-lint', () => {
   ])('UL-013 %s', (_name, markup, expected) => {
     const source = `<template>\n${markup}\n</template>`
     expect(lintSource('ui/X/X.demo.vue', source, options).map(finding => `${finding.rule}@${finding.line}`)).toEqual(expected)
+  })
+
+  test('UL-013 in a template on one line', () => {
+    expect(lintSource('ui/X/X.vue', '<template><Button><template #icon><Icon name="x" /></template></Button></template>', options).map(finding => `${finding.rule}@${finding.line}`)).toEqual(['UL-013@1'])
   })
 
   test.each([
@@ -260,7 +309,7 @@ describe('ui-lint', () => {
       writeFileSync(join(root, 'src/pages/Invoices/NewInvoice.vue'), `<!-- govengers/ui ListPage @ abc -->\n${bare}`)
       writeFileSync(join(root, 'src/pages/Invoices/Overdue.vue'), bare)
       writeFileSync(join(root, 'src/pages/Invoices/Reminder.vue'), bare)
-      const found = lintDirectories(root, ['src/ui', 'src/pages'], { strict: false, uiDirectory: 'src/ui' }).filter(({ rule }) => rule === 'UL-010').map(({ file }) => file.split('/').at(-1)!)
+      const found = lintDirectories(root, ['src/pages'], { strict: false, uiDirectory: 'src/ui' }).filter(({ rule }) => rule === 'UL-010').map(({ file }) => file.split('/').at(-1)!)
       expect(found.sort()).toEqual(['Home.vue', 'ListPage.vue', 'Overdue.vue'])
     } finally {
       rmSync(root, { recursive: true, force: true })

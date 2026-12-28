@@ -13,12 +13,13 @@
 //          a query with `not`, or a comma or `or` branch without the feature, is no guard
 //   UL-009 a state does not change geometry. On the element that has the state (not a descendant or a pseudo-element of it):
 //          :hover, :focus, :active, aria-selected and aria-current set no font-weight, font-size, letter-spacing, padding,
-//          margin or border width; :hover also no transform, translate, scale, rotate or inset, for the element would
-//          leave the pointer (D122). A rule with clip or clip-path is a skip link that appears, and passes;
-//          so does the box of one that turns absolute, fixed or static
-//   UL-014 a transition or animation names what it changes and takes its time from a token: no `all`, no literal
-//          time over 1 ms (a reduced-motion cut passes); a delay property and an infinite animation are free,
-//          also an animation-duration set on its own in a <style> that holds an infinite animation
+//          margin, border or border width (border-color passes, and a border in forced colours); :hover also no transform,
+//          translate, scale, rotate or inset, for the element would leave the pointer (D122). A rule with clip or clip-path is
+//          a skip link that appears, and passes; so does the box of one that turns absolute, fixed or static
+//   UL-014 a transition or animation names what it changes and takes its time from a token: no `all`, said or left
+//          out (a time without a property is `all`), no literal time over 1 ms (a reduced-motion cut passes); a delay
+//          property and an infinite animation are free, also an animation-duration set on its own in a <style> that holds
+//          an infinite animation
 //   UL-016 what travels, grows or turns on its way in or out (@starting-style, *-enter-from, *-leave-to, a keyframe of an
 //          animation that ends) reads --ui-travel*, --ui-scale-in, --ui-motion or --ui-moves: reduced motion turns those to 0
 //   UL-017 a pressed element keeps its place: :active sets no transform, translate, scale or rotate on it, or a click at its
@@ -33,20 +34,23 @@
 //          names --ui-x: CSS drops such a declaration without a word; off when none of them holds a tokens.css
 //   UL-015 no :dir(): Vite's CSS build rewrites it to :lang() with a list of languages, so right to left in
 //          another language, or without lang, is missed; match [dir="rtl"] on an ancestor
-// Rules on the template of every .vue file, demos included (HTML comments are not read):
+// Rules on the template of every .vue file, demos included, read by Vue's own compiler:
 //   UL-013 an icon-only Button (content only its icon slot) carries label; aria-label shows no tooltip
 //   UL-023 a Field around a RadioGroup, a CheckboxGroup, a SegmentedControl or several Checkboxes carries group: its label
 //          belongs to one control otherwise, and names none of them
 // Rules on a page (under a pages directory <Name>/<Name>.vue, a recipe copied for other records, Invoices/ListPage.vue,
 // and what a route in a .ts beside that directory imports):
-//   UL-010 the root carries data-page
+//   UL-010 the root, or the Page in it, carries data-page
 //   UL-011 the page uses Page and PageHeader; where something else holds the h1, a comment says so: <!-- No PageHeader: why -->
 //   UL-012 a submit or danger Button carries data-action
 // With --strict: UL-020 no <style> block outside the ui directory (D47).
 // tokens.css, base.css, the presets and fonts/ declare the values and are exempt from all but UL-008.
+// UL-000: a file Vue cannot read has no rule checked, and says so. A directory that is not there, or one without a
+// .vue or .css file, ends the run with 2: nothing looked at is not clean.
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, dirname, join, relative, sep } from 'node:path'
+import { parse } from 'vue/compiler-sfc'
 
 export interface Finding { file: string; line: number; rule: string; message: string }
 
@@ -55,64 +59,64 @@ export interface LintOptions { page: boolean; strict: boolean; insideUi: boolean
 
 export function lintSource(file: string, source: string, options: LintOptions): Finding[] {
   const findings: Finding[] = options.known ? unknownTokens(file, source, options.known) : []
-  for (const [start, , content] of blocks(source, 'style')) {
-    if (options.strict && !options.insideUi) findings.push({ file, line: start + 1, rule: 'UL-020', message: 'no <style> outside the ui directory (--strict)' })
+  // A .css file next to a component (<style scoped src>) is one style block that begins on its first line.
+  const { descriptor, errors } = file.endsWith('.css') ? { descriptor: { styles: [{ content: source, loc: { start: { line: 1 } } }], template: null }, errors: [] } : parse(source, { filename: file, sourceMap: false })
+  if (errors.length > 0) findings.push({ file, line: 1, rule: 'UL-000', message: `not read: ${errors[0]!.message}` })
+  for (const { content, loc } of descriptor.styles) {
+    const first = loc.start.line
+    const say = (line: number, rule: string, message: string) => findings.push({ file, line, rule, message })
+    if (options.strict && !options.insideUi) say(first, 'UL-020', 'no <style> outside the ui directory (--strict)')
     // A comment or a quoted string is prose ("16 px on touch", content: "{"), not a value: blank it, keep the line numbers.
     const css = content.replace(/\/\*[\s\S]*?\*\/|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g, prose => prose.startsWith('/*') ? blank(prose) : prose[0] + ' '.repeat(prose.length - 2) + prose[0])
-    css.split('\n').forEach((text, offset) => {
-      const line = start + offset + 1
-      if (/#[0-9a-f]{3,8}\b/i.test(text)) findings.push({ file, line, rule: 'UL-001', message: 'hex colour: use a var(--ui-*) token' })
-      const px = [...text.matchAll(/(-?\d*\.?\d+)px\b/g)].map(match => match[1]).filter(value => !['0', '1', '2', '-1', '-2'].includes(value!))
-      if (px.length > 0) findings.push({ file, line, rule: 'UL-002', message: `${px.join('px, ')}px: use a token or rem` })
-      if (/font-family\s*:(?!\s*(var\(\s*--ui-font-[\w-]+\s*(,\s*var\(\s*--ui-font-[\w-]+\s*\)\s*)?\)|inherit)\s*(;|\}|$))/.test(text)) findings.push({ file, line, rule: 'UL-003', message: 'font-family: use a var(--ui-font-*) token' })
-      if (/\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/i.test(text)) findings.push({ file, line, rule: 'UL-004', message: 'colour literal: use a var(--ui-*) token' })
-      if (/\dvh\b/.test(text)) findings.push({ file, line, rule: 'UL-006', message: 'vh: use dvh (svh for a fixed height)' })
-      if (/:dir\(/.test(text)) findings.push({ file, line, rule: 'UL-015', message: ':dir(): the build rewrites it to :lang(); match [dir="rtl"] on an ancestor' })
-    })
-    // Per declaration, so a value broken over lines counts; the font shorthand carries a size too.
-    for (const match of css.matchAll(/(?<![\w-])font(-size)?\s*:([^;{}]*)/g)) {
-      if (/\d(px|rem|pt|vw)\b/i.test(match[2]!)) findings.push({ file, line: start + lineOf(css, match.index!), rule: 'UL-005', message: 'literal font size: use var(--ui-text-*)' })
-    }
     const rules = rulesOf(css)
-    const report = (offset: number, rule: string, message: string) => findings.push({ file, line: start + lineOf(css, offset), rule, message })
-    for (const offset of unguardedHover(rules)) report(offset, 'UL-007', 'unguarded :hover: wrap the rule in @media (hover: hover)')
-    for (const { offset, message } of geometryOfStates(rules)) report(offset, 'UL-009', message)
-    for (const { offset, message } of motion(rules)) report(offset, 'UL-014', message)
-    for (const { offset, message } of travels(rules)) report(offset, 'UL-016', message)
-    for (const { offset, message } of pressed(rules)) report(offset, 'UL-017', message)
-    for (const { offset, rule, message } of looks(rules)) report(offset, rule, message)
+    for (const { offset, rule, message } of [...literals(rules), ...unguardedHover(rules), ...geometryOfStates(rules), ...motion(rules), ...travels(rules), ...pressed(rules), ...looks(rules)]) say(first + lineOf(css, offset) - 1, rule, message)
   }
-  const template = blocks(source, 'template')[0]
-  // A commented-out Button is not a Button: blank HTML comments, keep the line numbers.
-  const [start, , body] = template ? [template[0], template[1], template[2].replace(/<!--[\s\S]*?-->/g, blank)] : [0, 0, '']
-  for (const match of body.matchAll(/<Button\b((?:[^>"']|"[^"]*"|'[^']*')*)>/g)) {
-    const close = body.indexOf('</Button>', match.index!)
-    const rest = close < 0 ? null : withoutIconSlot(body.slice(match.index! + match[0].length, close))
-    const named = /\s(:|v-bind:)?label\s*=/.test(match[1]!.replace(/"[^"]*"|'[^']*'/g, '""'))
-    if (rest?.trim() === '' && !named) findings.push({ file, line: start + lineOf(body, match.index!), rule: 'UL-013', message: 'an icon-only Button carries label' })
+  if (descriptor.template?.ast) findings.push(...markup(file, source, descriptor.template.ast as unknown as Node, options.page))
+  return findings.sort((one, other) => one.line - other.line)
+}
+
+/** What of the compiler's tree the rules read: elements are type 1, texts 2, comments 3, attributes 6, directives 7. */
+interface Node { type: number; tag?: string; content?: unknown; props?: Prop[]; children?: Node[]; loc: { start: { line: number } } }
+interface Prop { type: number; name: string; arg?: { content: string }; exp?: { content: string }; value?: { content: string } }
+
+/** UL-010 to UL-013 and UL-023: the names a page, its Buttons and its Fields carry. */
+function markup(file: string, source: string, ast: Node, page: boolean): Finding[] {
+  const within = (node: Node): Node[] => [...node.type === 1 ? [node] : [], ...(node.children ?? []).flatMap(within)]
+  const elements = within(ast)
+  const findings: Finding[] = []
+  const say = (line: number, rule: string, message: string) => findings.push({ file, line, rule, message })
+  /** An attribute as it is written: its text, the expression bound to it, or undefined without one. */
+  const read = ({ props = [] }: Node, name: string): string | undefined => {
+    const prop = props.find(prop => prop.type === 6 ? prop.name === name : prop.name === 'bind' && prop.arg?.content === name)
+    return prop && (prop.value?.content ?? prop.exp?.content.replace(/^(['"`])(.*)\1$/, '$2') ?? '')
   }
-  for (const match of body.matchAll(/<Field\b((?:[^>"']|"[^"]*"|'[^']*')*)(?<!\/)>/g)) {
-    const held = body.slice(match.index! + match[0].length, body.indexOf('</Field>', match.index!))
-    const several = /<(RadioGroup|CheckboxGroup|SegmentedControl)\b/.exec(held)?.[1] ?? ((held.match(/<Checkbox\b/g)?.length ?? 0) > 1 ? 'several Checkboxes' : undefined)
-    const grouped = /\s(:|v-bind:)?group(?=[\s=]|$)/.test(match[1]!.replace(/"[^"]*"|'[^']*'/g, '""'))
-    if (several && !grouped) findings.push({ file, line: start + lineOf(body, match.index!), rule: 'UL-023', message: `a Field around ${several} carries group, or its label names nothing` })
+  for (const field of elements.filter(({ tag }) => tag === 'Field')) {
+    const held = within(field).slice(1).map(({ tag }) => tag!)
+    const several = held.find(tag => ['RadioGroup', 'CheckboxGroup', 'SegmentedControl'].includes(tag)) ?? (held.filter(tag => tag === 'Checkbox').length > 1 ? 'several Checkboxes' : undefined)
+    if (several && read(field, 'group') === undefined) say(field.loc.start.line, 'UL-023', `a Field around ${several} carries group, or its label names nothing`)
   }
-  if (options.page) {
-    if (!/data-page=/.test(body)) findings.push({ file, line: 1, rule: 'UL-010', message: 'a page root carries data-page="<area>.<page>"' })
-    if (!/<Page\b/.test(body) || !/<PageHeader\b|<!-- No PageHeader: \S/.test(source)) findings.push({ file, line: 1, rule: 'UL-011', message: 'a page uses Page and PageHeader, or says what holds its h1: <!-- No PageHeader: why -->' })
-    for (const match of body.matchAll(/<Button\b[^>]*>/g)) {
-      const tag = match[0]
-      if ((/type="submit"/.test(tag) || /variant="danger"/.test(tag)) && !/data-action=/.test(tag)) {
-        findings.push({ file, line: start + lineOf(body, match.index!), rule: 'UL-012', message: 'a submit or danger Button carries data-action' })
-      }
-    }
+  const buttons = elements.filter(({ tag }) => tag === 'Button')
+  for (const button of buttons) {
+    const icon = (node: Node) => node.tag === 'template' && node.props?.some(({ name, arg }) => name === 'slot' && arg?.content === 'icon') === true
+    const others = button.children!.filter(node => !icon(node) && node.type !== 3 && !(node.type === 2 && String(node.content).trim() === ''))
+    if (button.children!.some(icon) && others.length === 0 && read(button, 'label') === undefined) say(button.loc.start.line, 'UL-013', 'an icon-only Button carries label')
+  }
+  if (!page) return findings
+  if (!elements.some(node => (node.tag === 'Page' || ast.children!.includes(node)) && read(node, 'data-page') !== undefined)) say(1, 'UL-010', 'a page root carries data-page="<area>.<page>"')
+  if (!elements.some(({ tag }) => tag === 'Page') || !(elements.some(({ tag }) => tag === 'PageHeader') || /<!-- No PageHeader: \S/.test(source))) say(1, 'UL-011', 'a page uses Page and PageHeader, or says what holds its h1: <!-- No PageHeader: why -->')
+  for (const button of buttons) {
+    if ((read(button, 'type') === 'submit' || read(button, 'variant') === 'danger') && read(button, 'data-action') === undefined) say(button.loc.start.line, 'UL-012', 'a submit or danger Button carries data-action')
   }
   return findings
 }
 
 /** One declaration block: its selector or at-rule, the offset where that starts, the heads around it, and what it declares itself. */
 interface Rule { head: string; offset: number; around: string[]; declarations: Declaration[] }
-interface Declaration { property: string; value: string; offset: number }
+/** `within` holds the at-rules between the rule and the declaration: `.a { @starting-style { ... } }`. */
+interface Declaration { property: string; value: string; offset: number; within: string[] }
+interface Said { offset: number; rule: string; message: string }
+
+const isAt = (head: string): boolean => head.trim().startsWith('@')
 
 /** Every block of a stylesheet whose comments and strings are blanked, read by brace depth, so nested at-rules and nested rules count. */
 function rulesOf(css: string): Rule[] {
@@ -130,9 +134,10 @@ function rulesOf(css: string): Rule[] {
       open.push(rule)
     } else if (char === '}' || (char === ';' && depth === 0)) {
       const declaration = /^(\s*)([\w-]+)\s*:([\s\S]*)$/.exec(css.slice(from, index))
-      // Inside a nested @media a declaration belongs to the rule around it.
-      const owner = [...open].reverse().find(rule => !rule.head.trim().startsWith('@'))
-      if (declaration) owner?.declarations.push({ property: declaration[2]!, value: declaration[3]!.trim(), offset: from + declaration[1]!.length })
+      // Inside a nested @media a declaration belongs to the rule around it; in @font-face to that at-rule.
+      const at = open.reduce((last, rule, place) => isAt(rule.head) ? last : place, -1)
+      const owner = open[at] ?? open.at(-1)
+      if (declaration) owner?.declarations.push({ property: declaration[2]!.startsWith('--') ? declaration[2]! : declaration[2]!.toLowerCase(), value: declaration[3]!.trim(), offset: from + declaration[1]!.length, within: open.slice(at + 1).map(rule => rule.head.trim()) })
       if (char === '}') open.pop()
     } else continue
     from = index + 1
@@ -141,35 +146,69 @@ function rulesOf(css: string): Rule[] {
   return found
 }
 
-/** Offsets of every selector holding :hover that no enclosing @media with `hover: hover` guards. */
-function unguardedHover(rules: Rule[]): number[] {
+/** UL-001 to UL-006 and UL-015: what is written out where a token belongs. Heads are read for lengths, as in @media. */
+function literals(rules: Rule[]): Said[] {
+  const lengths = (offset: number, text: string): Said[] => {
+    const px = [...text.matchAll(/(-?\d*\.?\d+)px\b/gi)].map(match => match[1]!).filter(value => Math.abs(Number(value)) !== 0 && Math.abs(Number(value)) !== 1 && Math.abs(Number(value)) !== 2)
+    return [
+      ...(px.length > 0 ? [{ offset, rule: 'UL-002', message: `${px.join('px, ')}px: use a token or rem` }] : []),
+      ...(/\dl?vh\b/i.test(text) ? [{ offset, rule: 'UL-006', message: 'vh: use dvh (svh for a fixed height)' }] : []),
+    ]
+  }
+  const font = /^(var\(\s*--ui-font-[\w-]+\s*(,\s*var\(\s*--ui-font-[\w-]+\s*\)\s*)?\)|inherit)(\s*!important)?$/
+  return rules.flatMap(({ head, offset, declarations }) => {
+    const heads = offset + head.search(/\S/)
+    return [
+      ...(isAt(head) ? lengths(heads, head) : []),
+      ...(/:dir\(/.test(head) ? [{ offset: heads, rule: 'UL-015', message: ':dir(): the build rewrites it to :lang(); match [dir="rtl"] on an ancestor' }] : []),
+      ...declarations.flatMap(({ property, value, offset }) => {
+        const found: Said[] = lengths(offset, value)
+        const say = (rule: string, message: string) => found.push({ offset, rule, message })
+        if (/#[0-9a-f]{3,8}\b/i.test(replaceCalls(value, /(?<![\w-])url$/i, () => ''))) say('UL-001', 'hex colour: use a var(--ui-*) token')
+        if (/\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/i.test(value)) say('UL-004', 'colour literal: use a var(--ui-*) token')
+        if (property === 'font-family' && !font.test(value)) say('UL-003', 'font-family: use a var(--ui-font-*) token')
+        if (property === 'font' && !/var\(\s*--ui-font-[\w-]+[^)]*\)$|^(inherit|unset|initial|revert)$/.test(value)) say('UL-003', 'font: its family is a var(--ui-font-*) token, or inherit')
+        if (/^font(-size)?$/.test(property) && /\d(px|rem|pt|vw)\b/i.test(value)) say('UL-005', 'literal font size: use var(--ui-text-*)')
+        return found
+      }),
+    ]
+  })
+}
+
+/** UL-007: every selector holding :hover that no enclosing @media with `hover: hover` guards. */
+function unguardedHover(rules: Rule[]): Said[] {
   return rules
-    .filter(rule => /:hover\b/.test(rule.head) && !rule.head.trim().startsWith('@') && !rule.around.some(guards))
-    .map(rule => rule.offset + rule.head.search(/:hover\b/))
+    .filter(rule => /:hover\b/.test(rule.head) && !isAt(rule.head) && !rule.around.some(guards))
+    .map(rule => ({ offset: rule.offset + rule.head.search(/:hover\b/), rule: 'UL-007', message: 'unguarded :hover: wrap the rule in @media (hover: hover)' }))
 }
 
 /** UL-009: a layout property set by a state on the element that has it, and a move of a hovered element. */
-function geometryOfStates(rules: Rule[]): { offset: number; message: string }[] {
-  const boxes = /^(font-weight|font-size|letter-spacing|(padding|margin)(-[\w-]+)?|border(-[\w-]+)?-width)$/
+function geometryOfStates(rules: Rule[]): Said[] {
+  const boxes = /^(font-weight|font-size|letter-spacing|(padding|margin)(-[\w-]+)?|border(-(top|right|bottom|left|block|inline)(-(start|end))?)?(-width)?)$/
   const moves = /^(transform|translate|scale|rotate|inset(-[\w-]+)?|top|right|bottom|left)$/
-  return rules.flatMap(({ head, declarations }) => {
-    if (head.trim().startsWith('@') || declarations.some(({ property }) => /^clip(-path)?$/.test(property))) return []
+  return rules.flatMap(({ head, around, declarations }) => {
+    if (isAt(head) || declarations.some(({ property }) => /^clip(-path)?$/.test(property))) return []
     const hovered = hasState(head, /:hover\b/)
     // Taken out of the flow or put back into it: a link that appears, not a box that grows.
     const placed = declarations.some(({ property, value }) => property === 'position' && /^(absolute|fixed|static)\b/.test(value))
     const stateful = !placed && (hovered || hasState(head, /:focus(-within|-visible)?\b|:active\b(?!-)|\[aria-(selected|current)\b/))
+    // Forced colours drop every ground: a line is what is left to mark the state with.
+    const forced = around.some(outer => /forced-colors:\s*active/.test(outer))
     return declarations.flatMap(({ property, value, offset }) => {
-      if (stateful && boxes.test(property)) return [{ offset, message: `${property} on a state shifts what is around it: use a colour, an outline or a shadow` }]
-      if (hovered && moves.test(property) && !/^none\b/.test(value)) return [{ offset, message: `${property} moves the hovered element away from the pointer: move a part inside it, or nothing` }]
+      if (stateful && boxes.test(property) && !(forced && property.startsWith('border'))) return [{ offset, rule: 'UL-009', message: `${property} on a state shifts what is around it: use a colour, an outline or a shadow` }]
+      if (hovered && moves.test(property) && !/^none\b/i.test(value)) return [{ offset, rule: 'UL-009', message: `${property} moves the hovered element away from the pointer: move a part inside it, or nothing` }]
       return []
     })
   })
 }
 
 /** UL-014: `all` in a transition, and a time written out instead of read from a token. */
-function motion(rules: Rule[]): { offset: number; message: string }[] {
+function motion(rules: Rule[]): Said[] {
   const loops = (declarations: Declaration[], from: RegExp) => declarations.some(({ property, value }) => from.test(property) && /\binfinite\b/.test(value))
   const looping = rules.some(rule => loops(rule.declarations, /^animation(-iteration-count)?$/))
+  // What a part of `transition` holds beside the property: numbers with their unit, curves, `allow-discrete`.
+  const timing = /(?<![\w-])(-?\d*\.?\d+(ms|s)?|ease(-in|-out|-in-out)?|linear|step-(start|end)|normal|allow-discrete|!important)(?![\w-])/gi
+  const every = (part: string): boolean => /\d(ms|s)\b|--ui-duration/i.test(part) && replaceCalls(part, /[\w-]+$/, () => ' ').replace(timing, '').trim() === ''
   return rules.flatMap(({ declarations }) => {
     // A rule that sets only the duration (a slower spinner) changes an animation named elsewhere.
     const alone = looping && !declarations.some(({ property }) => /^animation(-name)?$/.test(property))
@@ -180,49 +219,65 @@ function motion(rules: Rule[]): { offset: number; message: string }[] {
       const parts = split(value, /,/).map(part => replaceCalls(part, /(?<![\w-])var$/, () => ' '))
       const timed = kind === 'animation' ? parts.filter(part => !infinite(property) && !/\binfinite\b/.test(part)) : parts
       const times = timed.flatMap(part => [...part.matchAll(/(?<![\w.-])(\d*\.?\d+)(ms|s)\b/gi)]).filter(match => Number(match[1]) * (match[2]!.toLowerCase() === 's' ? 1000 : 1) > 1)
+      const all = kind === 'transition' && (parts.some(part => /(?<![\w-])all(?![\w-])/i.test(part)) || (property === 'transition' && split(value, /,/).some(every)))
       return [
-        ...(kind === 'transition' && parts.some(part => /(?<![\w-])all(?![\w-])/.test(part)) ? [{ offset, message: 'transition of all: name the properties that change' }] : []),
-        ...(times.length > 0 ? [{ offset, message: `${times.map(match => match[0]).join(', ')}: use a var(--ui-duration-*) token` }] : []),
+        ...(all ? [{ offset, rule: 'UL-014', message: 'transition of all: name the properties that change' }] : []),
+        ...(times.length > 0 ? [{ offset, rule: 'UL-014', message: `${times.map(match => match[0]).join(', ')}: use a var(--ui-duration-*) token` }] : []),
       ]
     })
   })
 }
 
 const moving = /^(transform|translate|scale|rotate)$/
-/** Values that stand still: none, or the resting place written out. */
-const still = /^(none|0(px)?( 0(px)?)*|1|1 1)$/
+const resting = {
+  transform: /^(none|(\s*((translate|rotate|skew)([XYZ]|3d)?\((\s*,?\s*0(\w+|%)?)+\s*\)|scale([XYZ]|3d)?\((\s*,?\s*1)+\s*\)))+)$/i,
+  translate: /^(none|0(\w+|%)?(\s+0(\w+|%)?)*)$/i,
+  scale: /^(none|(1|100%)(\s+(1|100%))*)$/i,
+  rotate: /^(none|0([a-z]+)?)$/i,
+}
+/** The place the box rests in: no move, no turn, its own size. */
+const still = (property: string, value: string): boolean => resting[property as keyof typeof resting].test(value.replace(/\s*!important$/, ''))
 
 /** UL-016: a start or an end off the resting place that the amplitude does not reach. */
-function travels(rules: Rule[]): { offset: number; message: string }[] {
-  const endless = new Set(rules.flatMap(rule => rule.declarations).filter(({ property, value }) => /^animation(-name)?$/.test(property) && (/\binfinite\b/.test(value))).flatMap(({ value }) => value.match(/[\w-]+/g) ?? []))
+function travels(rules: Rule[]): Said[] {
+  const names = new Set(rules.map(({ head }) => /^\s*@keyframes\s+([\w-]+)/.exec(head)?.[1]))
+  // Of the names in one list only those that say `infinite` themselves, or whose rule says it for all, loop; one that also runs once does not.
+  const uses = rules.flatMap(({ declarations }) => declarations.filter(({ property }) => /^animation(-name)?$/.test(property)).flatMap(({ value }) => split(value, /,/).flatMap(part => {
+    const endless = /\binfinite\b/.test(part) || declarations.some(({ property, value }) => property === 'animation-iteration-count' && /\binfinite\b/.test(value))
+    return (part.match(/[\w-]+/g) ?? []).filter(word => names.has(word)).map(name => ({ name, endless }))
+  })))
+  const loops = (name: string) => uses.some(use => use.name === name) && uses.every(use => use.name !== name || use.endless)
   return rules.flatMap(({ head, around, declarations }) => {
     const keyframes = around.map(outer => /^@keyframes\s+([\w-]+)/.exec(outer)?.[1]).find(name => name !== undefined)
-    const way = around.some(outer => outer.startsWith('@starting-style')) || /-(enter-from|leave-to)\b/.test(head) || (keyframes !== undefined && !endless.has(keyframes))
-    if (!way) return []
-    return declarations.filter(({ property, value }) => moving.test(property) && !still.test(value) && !/--ui-(travel(-sm|-lg)?|scale-in|motion|moves)\b/.test(value))
-      .map(({ property, offset }) => ({ offset, message: `${property} on the way in or out: use var(--ui-travel*), var(--ui-scale-in) or a multiple of var(--ui-motion), so reduced motion stands still` }))
+    const way = around.some(outer => outer.startsWith('@starting-style')) || /-(enter-from|leave-to)\b/.test(head) || (keyframes !== undefined && !loops(keyframes))
+    return declarations.filter(({ property, value, within }) => (way || within.some(at => at.startsWith('@starting-style'))) && moving.test(property) && !still(property, value) && !/--ui-(travel(-sm|-lg)?|scale-in|motion|moves)\b/.test(value))
+      .map(({ property, offset }) => ({ offset, rule: 'UL-016', message: `${property} on the way in or out: use var(--ui-travel*), var(--ui-scale-in) or a multiple of var(--ui-motion), so reduced motion stands still` }))
   })
 }
 
 /** UL-017: the box that takes the pointer moves away under it. */
-function pressed(rules: Rule[]): { offset: number; message: string }[] {
-  return rules.filter(({ head }) => !head.trim().startsWith('@') && hasState(head, /:active\b(?!-)/)).flatMap(({ declarations }) => declarations
-    .filter(({ property, value }) => moving.test(property) && !still.test(value))
-    .map(({ property, offset }) => ({ offset, message: `${property} on :active moves the box under the pointer and loses clicks at its edge: move a part inside it` })))
+function pressed(rules: Rule[]): Said[] {
+  return rules.filter(({ head }) => !isAt(head) && hasState(head, /:active\b(?!-)/)).flatMap(({ declarations }) => declarations
+    .filter(({ property, value }) => moving.test(property) && !still(property, value))
+    .map(({ property, offset }) => ({ offset, rule: 'UL-017', message: `${property} on :active moves the box under the pointer and loses clicks at its edge: move a part inside it` })))
 }
 
 /** UL-018, UL-019, UL-021, UL-022: marks of a page nobody designed, and curves that are not the look's. */
-function looks(rules: Rule[]): { offset: number; rule: string; message: string }[] {
+function looks(rules: Rule[]): Said[] {
+  // A length above 0, in calc() as well. One worked out from a token or taken away from is not known here.
+  const wider = (value: string): boolean => /(?<![\w.-])\+?(?=[\d.]*[1-9])\d*\.?\d+[a-z]+/i.test(value) && !/var\(|-[\d.\s]/.test(value)
   const line = /var\(\s*--ui-(divider|border|border-strong|chart-grid|[a-z]+-(line|rule))\s*[,)]|\btransparent\b/
   const thick = (value: string): boolean => [...value.matchAll(/(?<![\w.-])(\d*\.?\d+)(px|rem|em)\b/g)].some(match => Number(match[1]) * (match[2] === 'px' ? 1 : 16) >= 2)
   return rules.flatMap(({ declarations }) => declarations.flatMap(({ property, value, offset }) => {
-    const found: { offset: number; rule: string; message: string }[] = []
+    const found: Said[] = []
     const say = (rule: string, message: string) => found.push({ offset, rule, message })
-    if (property === 'text-transform' && /\buppercase\b/.test(value)) say('UL-018', 'capitals: write the words in sentence case and set them apart by weight or ink')
-    if (property === 'letter-spacing' && /^\+?(?=[\d.]*[1-9])\d*\.?\d+[a-z]+/.test(value)) say('UL-018', 'letter-spacing above 0: leave it normal; tighten only display sizes, through --ui-tracking-display')
+    if (property === 'text-transform' && /\buppercase\b/i.test(value)) say('UL-018', 'capitals: write the words in sentence case and set them apart by weight or ink')
+    if (property === 'letter-spacing' && wider(value)) say('UL-018', 'letter-spacing above 0: leave it normal; tighten only display sizes, through --ui-tracking-display')
     const side = /^border-(left|right|inline|inline-start|inline-end)(-width)?$/.exec(property)
     if (side && thick(value)) {
-      const colour = side[2] ? declarations.filter(other => /^border(-[a-z-]+)?-color$/.test(other.property)).map(other => other.value).join(' ') || 'transparent' : value
+      // A width on its own takes the colour the rule names, the ink where it draws the line without one, and is a line drawn elsewhere otherwise.
+      const named = declarations.filter(other => (/^border(-[a-z-]+)?-color$/.test(other.property) || /^border-(left|right|inline)(-(start|end))?$/.test(other.property))).map(other => other.value).join(' ')
+      const colour = side[2] ? named || (declarations.some(other => /^border(-[a-z-]+)?-style$/.test(other.property)) ? 'currentcolor' : 'transparent') : value
       if (!line.test(colour)) say('UL-019', `${property}: a coloured stripe at the side of a box; mark it with a ground, weight or an icon`)
     }
     if (property === 'box-shadow' && split(value, /,/).some(part => /\binset\b/.test(part) && /(^|\binset)\s*-?\d*\.?\d+(px|rem|em)\s+0(px)?\b/.test(part) && thick(part.replace(/-(?=\d)/g, '')) && !line.test(part))) say('UL-019', 'an inset shadow as a coloured stripe: mark the box with a ground, weight or an icon')
@@ -290,20 +345,6 @@ function guards(head: string): boolean {
   return /^@media\b/.test(head) && head.slice(6).split(/,|\bor\b/).every(branch => /(?<![\w-])hover\s*:\s*hover\b/.test(branch) && !/\bnot\b/.test(branch))
 }
 
-/** The content of a Button without its icon slot (`#icon` or `v-slot:icon`, to its balanced closing tag); null without one. */
-function withoutIconSlot(content: string): string | null {
-  const slot = /<template\s+(#|v-slot:)icon\b[^>]*>/.exec(content)
-  if (!slot) return null
-  const tags = /<template\b[^>]*>|<\/template>/g
-  tags.lastIndex = slot.index + slot[0].length
-  let depth = 1
-  for (let tag = tags.exec(content); tag; tag = tags.exec(content)) {
-    depth += tag[0].startsWith('</') ? -1 : 1
-    if (depth === 0) return content.slice(0, slot.index) + content.slice(tag.index + tag[0].length)
-  }
-  return null
-}
-
 /** UL-008: every token read without a fallback that nothing declares, in the styles, the template and the script alike. */
 function unknownTokens(file: string, source: string, known: ReadonlySet<string>): Finding[] {
   const text = withoutComments(source)
@@ -327,25 +368,17 @@ function blank(text: string): string {
   return text.replace(/[^\n]/g, ' ')
 }
 
-/** [start, end, content] of every <tag> block: start is the 0-based line of the opening tag's `>`, where content begins; end is exclusive. The root template runs to the last closing tag at column 0 (nested templates inside). */
-function blocks(source: string, tag: string): [number, number, string][] {
-  const out: [number, number, string][] = []
-  const pattern = tag === 'template'
-    ? new RegExp(`^<${tag}\\b[^>]*>([\\s\\S]*)^</${tag}>`, 'gm')
-    : new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)</${tag}>`, 'g')
-  for (const match of source.matchAll(pattern)) {
-    const start = lineOf(source, match.index! + match[0].indexOf('>') + 1) - 1
-    out.push([start, start + match[1]!.split('\n').length, match[1]!])
-  }
-  return out
-}
-
 function lineOf(source: string, offset: number): number {
   return source.slice(0, offset).split('\n').length
 }
 
+/** Throws where a directory is missing or holds nothing to lint: a misspelt one would be clean for ever. */
 export function lintDirectories(root: string, directories: string[], options: { strict: boolean; uiDirectory: string }): Finding[] {
-  const files = directories.flatMap(directory => walk(join(root, directory))).filter(file => /\.(vue|css|ts)$/.test(file))
+  const files = directories.flatMap(directory => {
+    const found = walk(join(root, directory)).filter(file => /\.(vue|css|ts)$/.test(file))
+    if (!found.some(file => !file.endsWith('.ts'))) throw new Error(`${directory} holds no .vue or .css file`)
+    return found
+  })
   const known = files.some(file => file.endsWith(`${sep}tokens.css`)) ? new Set(files.flatMap(file => tokenNames(readFileSync(file, 'utf8')))) : undefined
   const routed = new Set(directories.filter(directory => basename(directory) === 'pages').flatMap(directory => pagesOfRoutes(dirname(join(root, directory)))))
   return files.filter(file => !file.endsWith('.ts')).flatMap(file => {
@@ -357,11 +390,9 @@ export function lintDirectories(root: string, directories: string[], options: { 
     // project, Invoices/ListPage.vue, says so in its first line, and any other is known by its route.
     const own = basename(file, '.vue')
     const page = file.endsWith('.vue') && parts.includes('pages') && (own === parts.at(-2) || routed.has(file) || source.startsWith(`<!-- govengers/ui ${own} @`))
-    // A .css file next to a component (<style scoped src>) is one style block; tokens.css and presets declare the values and are exempt.
-    // No newline after <style>: a finding's line is the line in the .css file.
-    const wrapped = file.endsWith('.css') ? `<style>${source}</style>` : source
-    if (file.endsWith('.css') && (parts.includes('presets') || parts.includes('fonts') || file.endsWith('tokens.css') || file.endsWith('base.css'))) return known ? unknownTokens(path, source, known) : []
-    return lintSource(path, wrapped, { page, strict: options.strict, insideUi, known })
+    // tokens.css and presets declare the values and are exempt.
+    if (file.endsWith('.css') && (parts.includes('presets') || parts.includes('fonts') || ['tokens.css', 'base.css'].includes(basename(file)))) return known ? unknownTokens(path, source, known) : []
+    return lintSource(path, source, { page, strict: options.strict, insideUi, known })
   })
 }
 
@@ -372,7 +403,6 @@ function pagesOfRoutes(folder: string): string[] {
 }
 
 function walk(dir: string): string[] {
-  try { statSync(dir) } catch { return [] }
   return readdirSync(dir).flatMap(entry => {
     const path = join(dir, entry)
     return statSync(path).isDirectory() ? walk(path) : [path]
@@ -387,7 +417,13 @@ if (import.meta.main) {
     process.exit(2)
   }
   const uiDirectory = directories.find(directory => directory === 'ui' || directory.endsWith('/ui')) ?? 'ui'
-  const findings = lintDirectories(process.cwd(), directories, { strict, uiDirectory })
+  let findings: Finding[]
+  try {
+    findings = lintDirectories(process.cwd(), directories, { strict, uiDirectory })
+  } catch (problem) {
+    console.error(`ui-lint: ${(problem as Error).message}`)
+    process.exit(2)
+  }
   for (const finding of findings) console.log(`${finding.file}:${finding.line}: ${finding.rule} ${finding.message}`)
   console.log(findings.length === 0 ? 'ui-lint: clean' : `ui-lint: ${findings.length} finding(s)`)
   if (findings.length > 0) process.exit(1)
