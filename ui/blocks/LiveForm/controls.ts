@@ -1,5 +1,6 @@
 // Where a field of the record stands on the page: the name in the patch is the `name` of its control.
 import { formatDate, formatNumber } from '../../format'
+import { unfold } from '../../focus'
 import type { Translate } from '../../submit'
 
 /** The control of a field, the first one of a group; a Switch has `data-field`. */
@@ -68,6 +69,7 @@ export function goTo(form: HTMLElement, name: string, how: ScrollBehavior = 'smo
   const control = controlOf(form, name)
   // Nobody can be led into a part that is turned off.
   if (control?.closest('[inert]')) return
+  if (control) unfold(control)
   control?.focus({ preventScroll: true })
   const field = control?.closest('.ui-field') ?? control ?? form.querySelector(`[data-conflict="${CSS.escape(name)}"]`)
   const box = field?.getBoundingClientRect()

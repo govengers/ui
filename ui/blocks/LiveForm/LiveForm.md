@@ -118,10 +118,11 @@ The `name` of each control is the name of its field in the patch: errors, confli
 | `conflicts` | `LiveConflict[]` | `{ name, theirs, by }` of each field both have changed |
 | `take(name)`, `keep(name)` | | settles a conflict: with the other value, or with the person's own. `take` also puts one changed field back |
 | `pushed` | `string[]` | the untouched fields the last push has changed |
-| `save(form?)` | `Promise<boolean>` | sends the touched fields; true when saved, also when nothing was touched. What was typed while it ran is not saved: ask `dirty` before the form goes away |
+| `save(form?)` | `Promise<boolean>` | sends the touched fields; true when saved, also when nothing was touched; false when another record stands here by then. What was typed while it ran is not saved: ask `dirty` before the form goes away |
 | `reset()` | `() => void` | drops every edit; the answer brings them back, and with them a conflict that was open |
 | `settle(name)` | | the person left the field; `form` calls it |
 | `leave` | ref | who asks before leaving; `LeaveDialog` puts itself there, else the browser asks |
+| `asks` | ref | where conflicts are asked about; `LiveChanges` puts its `<form>` there, so that `save()` from any button stops for them |
 
 `useLeaveGuard(dirty, question?)` in `leaveGuard.ts` is the guard alone, for a state that is not a LiveForm.
 
@@ -130,12 +131,13 @@ The `name` of each control is the name of its field in the patch: errors, confli
 | Moment | What happens |
 |--------|--------------|
 | somebody saves a field you have not touched | it takes the new value, its box is tinted for a moment |
-| somebody saves a field you are changing | your text stays; under it stands who changed it to what, with "Use this" and "Keep mine" |
+| somebody saves a field you are changing | your text stays; under it stands who changed it to what, with "Use theirs" and "Keep mine" |
 | you press Save before that is settled | nothing is sent, that line lights up, begins with "Not saved." and its first Button has the focus |
 | the field is folded away, or goes from the page | the line stands where `LiveChanges` is, and Save still stops for it: put it over the Buttons |
 | what they chose cannot be told in words | "changed this too", without a value: see `show` |
 | you put your old text back by hand | the question stays: Save would write it over theirs |
 | the other person comes to the same value, or takes theirs back | there is nothing left to settle |
+| you write their value by hand and leave the field | the same |
 | somebody else changes another field afterwards | the line still names who changed this one |
 
 ## Keys
@@ -143,9 +145,9 @@ The `name` of each control is the name of its field in the patch: errors, confli
 | Key | Does |
 |-----|------|
 | Tab | goes from field to field, past "was ..." beside a label |
-| Shift and Tab | from a changed field to its "was ..."; Enter puts that back |
+| Shift and Tab | from a changed field to its "was ...", which shows all of its words then; Enter puts that back |
 | a finger on "was ..." | puts it back; where the words are cut, or have no room, the first press shows them |
-| Ctrl or Cmd and Z | in a text: what was typed, also after "Use this" or a press on "was ..." |
+| Ctrl or Cmd and Z | in a text: what was typed, also after "Use theirs" or a press on "was ..." |
 
 ## Events
 
@@ -182,7 +184,8 @@ changed field is a button with `data-before="<name>"`, called "Put back Street. 
 - A value is only told as the page shows it. A `MoneyInput` holds cents and a `Combobox` a code: without `show` the
   line says that something changed, and not "200,000" for 2,000.00.
 - Touched means "differs from what the server has", not "was typed in": typing it back ends the edit.
-- Another record in the same form starts it anew: an answer about the one before changes nothing here.
+- Another record in the same form starts it anew: `item` and `fields` are empty and `loading` is true until it is here,
+  and an answer about the one before changes nothing.
 - Two who press Save in the same moment, before either push is here: the server keeps the later one, and the field of
   the other person shows it, tinted. A form cannot see that before it sends.
 - `fields` is empty until `item` arrives: render the controls behind `loading`.

@@ -62,15 +62,15 @@ test('the other value stands in the Field, in the words of the control, and is r
   expect(root.querySelector('.ui-live-changes [role="status"]')?.textContent).toBe('Country: Mirela Popescu changed this to Austria')
 })
 
-test('Save stops at the conflict; "Use this" takes the other value and there is nothing to save', async () => {
+test('Save stops at the conflict; "Use theirs" takes the other value and there is nothing to save', async () => {
   const root = await open()
   form.fields.name = 'Mine'
   await push({ name: 'Theirs' })
   root.querySelector('form')!.requestSubmit()
   await settle()
   expect(stored().name).toBe('Theirs')
-  expect(document.activeElement).toBe(button(root, 'Use this'))
-  button(root, 'Use this').click()
+  expect(document.activeElement).toBe(button(root, 'Use theirs'))
+  button(root, 'Use theirs').click()
   await settle()
   const input = root.querySelector<HTMLInputElement>('[name="name"]')!
   expect([input.value, form.dirty.value, document.activeElement === input, root.querySelectorAll('[data-conflict]').length]).toEqual(['Theirs', false, true, 0])
@@ -191,6 +191,38 @@ test('a Field that goes leaves its question behind: Save does not write over wha
   await settle()
   expect(root.querySelector('.ui-field [data-conflict="country"]')).not.toBeNull()
 })
+
+test('Save stops for an open question also from a button that names no form', async () => {
+  const root = await open()
+  form.fields.name = 'Mine'
+  await push({ name: 'Theirs' })
+  expect(await form.save()).toBe(false)
+  expect([stored().name, document.activeElement]).toEqual(['Theirs', button(root, 'Use theirs')])
+})
+
+test('to the keyboard words that are cut are shown when it comes there, and the first press puts back', async () => {
+  const root = await open()
+  const name = form.fields.name
+  form.fields.name = 'Mine'
+  await settle()
+  const before = root.querySelector<HTMLButtonElement>('[data-before="name"]')!
+  const matches = before.matches.bind(before)
+  before.matches = (query: string) => query === ':focus-visible' || matches(query)
+  root.querySelector<HTMLInputElement>('input[name="name"]')!.focus()
+  await settle(1)
+  before.focus()
+  await settle(1)
+  expect(before.dataset['opened']).toBe('true')
+  root.querySelector<HTMLInputElement>('input[name="name"]')!.focus()
+  await settle(1)
+  expect(before.dataset['opened']).toBeUndefined()
+  before.focus()
+  await settle(1)
+  before.click()
+  await settle(1)
+  expect(form.fields.name).toBe(name!)
+})
+
 test('under a finger words that are cut are shown first, and put back by the second press', async () => {
   const root = await open()
   const name = form.fields.name

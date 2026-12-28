@@ -45,7 +45,10 @@ function find(): void {
   const fresh = places.value.filter(({ name, value }) => !before.has(`${name} ${value}`))
   said.value = fresh.map(({ label, lead, value }) => `${label}: ${lead} ${value}`).join(' ')
 }
-onMounted(find)
+onMounted(() => {
+  props.form.asks.value = formElement
+  find()
+})
 watch(() => [props.form.conflicts.value, locale.value], find, { flush: 'post' })
 /** While a question is open its field may go, or come back: the line goes along, or stands here. */
 const watcher = new MutationObserver(() => {
@@ -56,7 +59,14 @@ watch(() => places.value.length > 0, (open) => {
   watcher.disconnect()
   if (open) watcher.observe(formElement()!, { childList: true, subtree: true, attributeFilter: ['hidden', 'style', 'class', 'open', 'data-folded'] })
 })
-onBeforeUnmount(() => watcher.disconnect())
+onBeforeUnmount(() => {
+  watcher.disconnect()
+  if (props.form.asks.value === formElement) props.form.asks.value = undefined
+})
+watch(() => props.form.asks, (now, before) => {
+  if (before.value === formElement) before.value = undefined
+  now.value = formElement
+})
 
 async function take({ name, theirs }: Place): Promise<void> {
   typeOver(formElement(), name, theirs, current(name))
@@ -107,9 +117,8 @@ watch(() => props.form.pushed.value, tint, { flush: 'post' })
 /* Nothing to say: no gap of the form around it either. */
 .ui-live-changes:not(:has(.ui-live-changes__conflict)) { position: absolute; }
 /* In a Field: its last line, over both columns. */
+.ui-field > .ui-live-changes__conflict { grid-column: 1 / -1; grid-row: 6; }
 .ui-live-changes__conflict {
-  grid-column: 1 / -1;
-  grid-row: 6;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

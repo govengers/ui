@@ -48,7 +48,7 @@ function find(): void {
  * a form stops at every field twice. Back from the control (Shift and Tab) it is the first stop.
  */
 const inside = ref<string>()
-/** Under a finger words that are cut, or have no room at all, are shown by the first press: they say what the second one does. */
+/** Words that are cut, or have no room at all, are shown to the keyboard when it comes here, and under a finger by the first press: they say what the next one does. */
 const opened = ref<string>()
 function enter(): void {
   inside.value = places.value.find(({ field }) => field.contains(document.activeElement))?.name
@@ -69,13 +69,17 @@ watch(() => [props.form.changes.value, locale.value], find, { flush: 'post' })
 const name = ({ label }: Place): string => t('ui.formPutBack', { field: label })
 const words = ({ reading }: Place): string => (reading === undefined ? '' : reading === '' ? t('ui.formWasEmpty') : t('ui.formWas', { value: reading }))
 
-/** Not all of it can be read, and there is no pointer that could rest on it. */
+/** Not all of it can be read. */
 function isCut({ host }: Place): boolean {
   const text = host.querySelector<HTMLElement>('.ui-live-before__was')
-  return !!text?.textContent && (text.clientWidth === 0 || text.scrollWidth > text.clientWidth) && matchMedia('(hover: none)').matches
+  return !!text?.textContent && (text.clientWidth === 0 || text.scrollWidth > text.clientWidth)
+}
+function reach(event: FocusEvent, place: Place): void {
+  if ((event.target as HTMLElement).matches(':focus-visible') && isCut(place)) opened.value = place.name
 }
 function press(place: Place): void {
-  if (opened.value !== place.name && isCut(place)) opened.value = place.name
+  // A mouse rests on it and reads the title.
+  if (opened.value !== place.name && matchMedia('(hover: none)').matches && isCut(place)) opened.value = place.name
   else void putBack(place)
 }
 async function putBack({ name, was }: Place): Promise<void> {
@@ -88,7 +92,7 @@ async function putBack({ name, was }: Place): Promise<void> {
 
 <template>
   <Teleport v-for="place in places" :key="place.name" :to="place.host">
-    <button type="button" :tabindex="place.name === inside ? undefined : -1" class="ui-live-before" :data-before="place.name" :data-opened="place.name === opened || undefined" :title="words(place) || name(place)" :aria-label="[name(place), words(place)].filter(Boolean).join('. ')" @click="press(place)">
+    <button type="button" :tabindex="place.name === inside ? undefined : -1" class="ui-live-before" :data-before="place.name" :data-opened="place.name === opened || undefined" :title="words(place) || name(place)" :aria-label="[name(place), words(place)].filter(Boolean).join('. ')" @focus="reach($event, place)" @blur="opened = undefined" @click="press(place)">
       <span class="ui-live-before__was">{{ words(place) }}</span><Icon name="undo-2" size="sm" />
     </button>
   </Teleport>
@@ -130,7 +134,7 @@ async function putBack({ name, was }: Place): Promise<void> {
 /* As high as a pointer needs it, upwards into the gap over the label: below it is the field somebody is typing in. A finger needs more. */
 .ui-live-before::after { content: ""; position: absolute; inset: calc(100% - 1.5rem) 0 0; min-width: 1.5rem; }
 @media (pointer: coarse) { .ui-live-before::after { inset-block-start: calc(100% - var(--ui-touch-min)); min-width: var(--ui-touch-min); } }
-/* Opened by a finger: all of it, over the label. */
+/* Opened by the keyboard or a finger: all of it, over the label. */
 .ui-field:has(> .ui-live-before-place > [data-opened]) > .ui-field__label { opacity: 0; }
 .ui-field > .ui-live-before-place > .ui-live-before[data-opened] { grid-column: 1 / -1; max-width: 100%; height: auto; color: var(--ui-ink); text-align: end; }
 .ui-live-before[data-opened] > .ui-live-before__was { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; white-space: normal; overflow-wrap: anywhere; }

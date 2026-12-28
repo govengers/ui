@@ -81,9 +81,9 @@ export interface LiveFormState<Item, Patch extends object> {
   /** When the last save went through, in ms; nothing before the first one and while something is changed. */
   savedAt: Readonly<Ref<number | undefined>>
   /**
-   * Sends the touched fields; true when saved (or nothing to save). With the <form> it does not send
-   * over an open conflict that is shown in it, and a refusal puts the focus on the first wrong field, unless
-   * somebody types on elsewhere. What they typed meanwhile is not saved: ask `dirty` before the form goes away.
+   * Sends the touched fields; true when saved (or nothing to save), false when another record stands here by then. It does
+   * not send over an open conflict that is shown in the <form> (that of LiveChanges, or the one given), and a refusal
+   * puts the focus on the first wrong field, unless somebody types on elsewhere. What they typed meanwhile is not saved: ask `dirty` before the form goes away.
    */
   save(form?: HTMLFormElement | null): Promise<boolean>
   /** Drops every edit: the fields take the server's values again. The answer brings the edits back. */
@@ -93,6 +93,8 @@ export interface LiveFormState<Item, Patch extends object> {
   retry(): void
   /** Who asks before unsaved edits are lost: DetailForm puts its Dialog here, without it the browser asks. */
   leave: ShallowRef<LeaveQuestion | undefined>
+  /** Where the conflicts are asked about: LiveChanges puts its <form> here. Without it `save()` cannot stop for them. */
+  asks: ShallowRef<(() => HTMLFormElement | null) | undefined>
 }
 
 const json = (value: unknown): string | undefined => JSON.stringify(value)
@@ -101,6 +103,10 @@ export function useLiveForm<Params extends object, Item, Patch extends object>(o
   const pick = options.pick ?? ((item: Item) => ({ ...item }) as unknown as Patch)
   const connection = useLiveConnection(options.connection)
   const live = useLive(options.target, options.params, { connection })
+  /** The read still says what the last record was: nothing of it stands here, or is typed in, under the next one's name. */
+  const behind = ref(false)
+  const item = computed(() => (behind.value ? undefined : live.data.value))
+  const loading = computed(() => live.loading.value || (behind.value && live.error.value === undefined))
 
   const fields = reactive({}) as Patch
   const values = fields as Record<string, unknown>
@@ -113,12 +119,14 @@ export function useLiveForm<Params extends object, Item, Patch extends object>(o
   let refused: Record<string, string | undefined> = {}
   const saving = ref(false)
   const saveError = shallowRef<ApiError | NetworkError>()
+  /** What was sent for each field while a save is on its way (as JSON). */
+  let going: Record<string, string | undefined> = {}
   /** The patch on its way or failed, so a retry of the same patch keeps its Idempotency-Key. */
   let prepared: { key: string; call: PreparedCall<Patch> } | undefined
   /** Counts the records: an answer about the last one says nothing about this one. */
   let record = 0
 
-  const server = computed(() => (live.data.value === undefined ? undefined : (pick(live.data.value) as Record<string, unknown>)))
+  const server = computed(() => (item.value === undefined ? undefined : (pick(item.value) as Record<string, unknown>)))
   const parse = (value: string | undefined): unknown => (value === undefined ? undefined : JSON.parse(value))
   /** What the server holds, as far as this form has seen it. A field that says something else is touched, also one that somebody put back to what it once was. */
   const known = (name: string): string | undefined => (contested.has(name) ? contested.get(name)!.theirs : base[name])
@@ -132,7 +140,7 @@ export function useLiveForm<Params extends object, Item, Patch extends object>(o
     const open = new Set(conflicts.value.map(({ name }) => name))
     return touched.value.filter((name) => !open.has(name)).map((name) => ({ name, was: parse(base[name]) }))
   })
-  const changedBy = (): string | undefined => (live.data.value === undefined ? undefined : options.by?.(live.data.value) ?? undefined)
+  const changedBy = (): string | undefined => (item.value === undefined ? undefined : options.by?.(item.value) ?? undefined)
   const pushed = shallowRef<readonly string[]>([])
   const saved = ref<number>()
 
@@ -160,7 +168,12 @@ export function useLiveForm<Params extends object, Item, Patch extends object>(o
     for (const name of settling) dropStale(name)
     settling.clear()
   }
+  /** The person wrote what the other one did, and left it at that: no question any more, whatever they write next. */
+  function agree(name: string): void {
+    if (contested.has(name) && json(values[name]) === known(name)) keep(name)
+  }
   function settle(name: string): void {
+    agree(name)
     if (!(name in errors)) return
     settling.add(name)
     afterPress(settleWaiting)
@@ -174,7 +187,14 @@ export function useLiveForm<Params extends object, Item, Patch extends object>(o
     for (const [name, value] of Object.entries(next)) {
       const mine = json(values[name])
       const theirs = json(value)
-      if (name in base && mine !== known(name) && mine !== theirs) {
+      // What the person has just sent comes back while they type on: theirs is what stands there now, also when it is the old text again.
+      const typedOn = name in going && mine !== going[name]
+      if (typedOn && theirs === going[name]) {
+        base[name] = theirs
+        contested.delete(name)
+        continue
+      }
+      if (name in base && (typedOn || mine !== known(name)) && mine !== theirs) {
         // Whoever changes something else of the record later is not the one who changed this.
         if (theirs === base[name]) contested.delete(name)
         else if (theirs !== contested.get(name)?.theirs) contested.set(name, { theirs, by: changedBy() })
@@ -187,17 +207,21 @@ export function useLiveForm<Params extends object, Item, Patch extends object>(o
     if (changed.length > 0) pushed.value = changed
   }, { immediate: true })
 
-  // Another record: every field refills from it, nothing of the last one is kept.
+  // Another record: every field refills from it, nothing of the last one is kept. At once, before the read asks for it.
   watch(() => json(toValue(options.params)), () => {
     record += 1
+    behind.value = true
+    going = {}
     for (const name of Object.keys(base)) delete base[name]
+    for (const name of Object.keys(values)) delete values[name]
     contested.clear()
     clearErrors()
     saved.value = undefined
     prepared = undefined
     running = undefined
     saving.value = false
-  })
+  }, { flush: 'sync' })
+  watch([live.data, live.stale], ([data, stale], [before]) => { if (!stale || data !== before) behind.value = false }, { flush: 'sync' })
 
   function take(name: string): void {
     fill(name, parse(known(name)))
@@ -216,7 +240,10 @@ export function useLiveForm<Params extends object, Item, Patch extends object>(o
     running = mine
     return mine
   }
-  async function settleAndSend(form?: HTMLFormElement | null): Promise<boolean> {
+  async function settleAndSend(given?: HTMLFormElement | null): Promise<boolean> {
+    // An own button that names no form: the questions stand in one all the same.
+    const form = given ?? asks.value?.()
+    for (const name of [...contested.keys()]) agree(name)
     const open = form?.querySelector<HTMLElement>('[data-conflict]')
     if (form && open) {
       ask(form, open)
@@ -233,7 +260,8 @@ export function useLiveForm<Params extends object, Item, Patch extends object>(o
       // Whoever types on somewhere else is not pulled away: the bar names the field.
       if (waiting) form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
     }
-    return refusal === undefined
+    // Of a record that is not here any more nobody waits to hear it.
+    return refusal === undefined && about === record
   }
 
   /** Nothing is sent, and the press has to show why: the page goes to the field and its question lights up, also for a pointer. */
@@ -251,7 +279,6 @@ export function useLiveForm<Params extends object, Item, Patch extends object>(o
     if (names.length === 0) return undefined
     const params = toValue(options.params)
     const patch = JSON.parse(json(Object.fromEntries(names.map((name) => [name, values[name]]))) ?? '{}') as Patch
-    const sent = patch as Record<string, unknown>
     const about = record
     /** What the server held and what every field said when the patch went out; a push or the person may change it meanwhile. */
     const before = Object.fromEntries(Object.keys(base).map((name) => [name, known(name)]))
@@ -261,6 +288,7 @@ export function useLiveForm<Params extends object, Item, Patch extends object>(o
     prepared = prepared?.key === key ? prepared : { key, call: prepareCall(options.call, patch) }
     const { body, idempotencyKey } = prepared.call
     saving.value = true
+    going = Object.fromEntries(names.map((name) => [name, held[name]]))
     clearErrors()
     try {
       // What follows from it elsewhere on the page is the person's own change.
@@ -268,11 +296,12 @@ export function useLiveForm<Params extends object, Item, Patch extends object>(o
       if (about !== record) return undefined
       prepared = undefined
       for (const name of names) {
-        base[name] = json(sent[name])
         contested.delete(name)
-        // Its push may have been here before the answer: then the field shows what the server keeps.
-        const kept = server.value?.[name]
-        if (json(kept) !== before[name] && json(values[name]) === base[name]) fill(name, kept)
+        // Its push may have been here before the answer: then the field shows what the server keeps, unless somebody typed on.
+        const kept = server.value ? json(server.value[name]) : before[name]
+        const untouched = json(values[name]) === held[name]
+        base[name] = kept === before[name] ? held[name] : kept
+        if (untouched && base[name] !== held[name]) fill(name, parse(base[name]))
       }
       saved.value = now().getTime()
       return undefined
@@ -290,7 +319,10 @@ export function useLiveForm<Params extends object, Item, Patch extends object>(o
       if (failed.length === 0 || failed.some((name) => !(name in base) || !(name in errors))) saveError.value = failure as ApiError | NetworkError
       return failure as ApiError | NetworkError
     } finally {
-      if (about === record) saving.value = false
+      if (about === record) {
+        saving.value = false
+        going = {}
+      }
     }
   }
 
@@ -319,6 +351,7 @@ export function useLiveForm<Params extends object, Item, Patch extends object>(o
   watch(dirty, (edited) => { if (!edited && !saving.value) saveError.value = undefined })
   const savedAt = computed(() => (dirty.value ? undefined : saved.value))
   const leave = shallowRef<LeaveQuestion>()
+  const asks = shallowRef<() => HTMLFormElement | null>()
   if (options.leaveGuard !== false) useLeaveGuard(dirty, leave)
 
   const form = {
@@ -333,9 +366,7 @@ export function useLiveForm<Params extends object, Item, Patch extends object>(o
   }
 
   return {
-    form, fields, errors, saving, saveError, touched, dirty, changes, conflicts, take, keep, pushed, savedAt, save, reset, settle, leave,
-    item: live.data,
-    loading: live.loading,
+    form, fields, errors, saving, saveError, touched, dirty, changes, conflicts, take, keep, pushed, savedAt, save, reset, settle, leave, asks, item, loading,
     error: live.error,
     retry: live.retry,
   }

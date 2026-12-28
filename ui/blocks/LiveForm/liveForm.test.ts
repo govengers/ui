@@ -182,6 +182,61 @@ describe('useLiveForm', () => {
     stop()
   })
 
+  test('the old text typed again while a save runs is an edit, also when the push is here before the answer', async () => {
+    const { engine, form, id, stop } = await setup((frame) => {
+      if (frame.op !== 'call') return false
+      engine.store.update('customers', id, { name: 'Sent' })
+      return true
+    })
+    const old = form.fields.name!
+    form.fields.name = 'Sent'
+    const saved = form.save()
+    form.fields.name = old
+    await eventually('the push is here', () => (form.item.value as Customer).name === 'Sent')
+    expect([form.fields.name, form.touched.value]).toEqual([old, ['name']])
+    expect(await saved).toBe(false)
+    // No answer, but what stands there is their own: no question about a second person.
+    expect([form.fields.name, form.changes.value, form.conflicts.value]).toEqual([old, [{ name: 'name', was: 'Sent' }], []])
+    stop()
+  })
+
+  test('nothing of the last record stands under the name of the next one, or can be typed in', async () => {
+    let hold = false
+    const other = ref('')
+    const { engine, form, stop } = await setup((frame) => hold && frame.op === 'subscribe', undefined, other)
+    hold = true
+    other.value = (engine.store.tables.customers[1] as Customer).id
+    expect([form.item.value, form.loading.value, { ...form.fields }]).toEqual([undefined, true, {}])
+    await tick()
+    expect([form.item.value, form.loading.value]).toEqual([undefined, true])
+    stop()
+  })
+
+  test('back to a record before the other one came: it stands there again', async () => {
+    const other = ref('')
+    const { engine, form, id, stop } = await setup(undefined, undefined, other)
+    other.value = (engine.store.tables.customers[1] as Customer).id
+    other.value = id
+    await eventually('the first one is back', () => form.item.value?.id === id)
+    expect(form.fields.name).toBe((engine.store.tables.customers[0] as Customer).name)
+    stop()
+  })
+
+  test('who writes the other value by hand and leaves the field has agreed: what they write next raises no old question', async () => {
+    const { engine, form, id, stop } = await setup()
+    form.fields.name = 'Mine'
+    engine.store.update('customers', id, { name: 'Theirs' })
+    await eventually('it is asked about', () => form.conflicts.value.length === 1)
+    form.fields.name = 'Theirs'
+    form.fields.name = 'Theirs too'
+    expect(form.conflicts.value).toHaveLength(1) // Typed past it: nobody has agreed to anything.
+    form.fields.name = 'Theirs'
+    form.settle('name')
+    form.fields.name = 'Theirs too'
+    expect([form.conflicts.value, form.touched.value]).toEqual([[], ['name']])
+    stop()
+  })
+
   test('a failure goes with the last edit it was about', async () => {
     const { form, stop } = await setup((frame) => frame.op === 'call')
     form.fields.name = 'Ada'
