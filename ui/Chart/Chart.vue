@@ -140,6 +140,12 @@ const { open, index, shown, touched, on, onLeave } = useReading({
   pick: () => (props.picked === undefined ? undefined : choose),
   beside: () => above.value, holds: () => slots.reading !== undefined,
 })
+/** What stands out in the plot: what is read, else among lines what was picked. A bar says that by its own colour. */
+const stands = computed(() => {
+  if (open.value) return index.value
+  const chosen = own.value.some(entry => entry.draw === 'bar') ? -1 : props.categories.findIndex(category => category.key === props.picked)
+  return chosen < 0 ? undefined : chosen
+})
 const totals = computed(() => (own.value.length > 1 && !props.grouped && own.value.every(entry => entry.draw === 'bar') ? sumsOf(own.value, count.value) : undefined))
 const sayTotal = (at: number): string => { const total = totals.value?.[at] ?? null; return total === null ? t('ui.chartIncomplete') : props.format(total) }
 /** A series says nothing before it begins and after it ends, and a forecast nothing where it leaves the line it goes on from. */
@@ -147,7 +153,7 @@ const spans = computed(() => new Map(drawn.value.map(entry => [entry.key, spanOf
 const silent = (entry: (typeof drawn.value)[number], at: number): boolean => {
   const span = spans.value.get(entry.key)
   if (!span || at < span.first || at > span.last) return true
-  return entry.dashed && at === span.first && own.value.some(other => other.key !== entry.key && spans.value.get(other.key)?.last === at && valueAt(other, at) === valueAt(entry, at))
+  return entry.dashed && at === span.first && own.value.some(other => other.key !== entry.key && (spans.value.get(other.key)?.last === at || (other.tone === entry.tone && !other.dashed)) && valueAt(other, at) === valueAt(entry, at))
 }
 /** What lies under zero may have a tone of its own, at the name too. */
 const toneAt = (entry: (typeof drawn.value)[number], value: number | null) => (entry.below !== undefined && value !== null && value < 0 ? entry.below : entry.tone)
@@ -247,10 +253,10 @@ const hints = computed(() => [...levels.value.map(mark => `${mark.label} ${props
         <span v-for="tick in steps" :key="tick" class="ui-chart__grid" :data-zero="tick === 0 || undefined" :style="{ bottom: `${up(tick)}%` }" />
         <span v-if="steps.length === 0" class="ui-chart__grid" data-zero :style="{ bottom: `${zero}%` }" />
         <span v-for="moment in moments" :key="moment.label" class="ui-chart__moment" :data-side="moment.left > 60 ? 'before' : 'after'" :style="{ left: `${moment.left}%` }"><span>{{ moment.label }}</span></span>
-        <span v-if="open" class="ui-chart__cursor" :data-band="!edges || undefined" :style="{ left: `${across(index)}%`, width: edges ? undefined : `${100 / count}%` }" />
+        <span v-if="stands !== undefined" class="ui-chart__cursor" :data-band="!edges || undefined" :style="{ left: `${across(stands)}%`, width: edges ? undefined : `${100 / count}%` }" />
         <ChartMarks
           :key="scene" class="ui-chart__marks" :data-fresh="scene > 0 || undefined" :data-waiting="loading || undefined" :style="behind === 0 ? undefined : { transform: `translateX(${behind * (across(1) - across(0))}%)` }"
-          :categories="categories" :series="drawn" :places="places" :zero="zero" :across="across" :grouped="grouped" :reading="open ? index : undefined" :highlight="picked ?? highlight" :followed="followed" :values="texts"
+          :categories="categories" :series="drawn" :places="places" :zero="zero" :across="across" :grouped="grouped" :reading="stands" :highlight="picked ?? highlight" :followed="followed" :values="texts"
         />
         <span v-if="bracket" class="ui-chart__gap" :data-side="bracket.left > 60 ? 'before' : 'after'" :data-tall="bracket.height > 13 || undefined" :style="{ left: `${bracket.left}%`, bottom: `${bracket.low}%`, height: `${bracket.height}%` }"><span>{{ bracket.label }}</span></span>
         <span v-for="mark in levels" :key="mark.label" class="ui-chart__at" :style="{ bottom: `${up(mark.value)}%` }" />

@@ -62,12 +62,22 @@ export function useReading(options: {
     const at = options.edges() ? Math.round(share * (count.value - 1)) : Math.floor(share * count.value)
     read(Math.min(count.value - 1, Math.max(0, at)))
   }
+  /** Where a finger came down, and when the last one lifted. */
+  let from: { x: number; y: number } | undefined
+  let lifted = -Infinity
   // A finger leaves the plot when it lifts: the reading stays, and the focus makes the next tap elsewhere end it.
+  // A tap chooses as well, a finger that slid has only read.
   function onPointerup(event: PointerEvent): void {
     held = event.pointerType !== 'touch' && options.holds() && !options.pick()
     if (event.pointerType !== 'touch' && !held) return
     touched.value = true
+    lifted = event.timeStamp
     slider.value?.focus({ preventScroll: true })
+    if (from !== undefined && Math.hypot(event.clientX - from.x, event.clientY - from.y) < 10) options.pick()?.(index.value)
+  }
+  // Some browsers send a click after the tap on a slider, some keep it to themselves.
+  function onClick(event: MouseEvent): void {
+    if (event.timeStamp - lifted > 700) options.pick()?.(index.value)
   }
   // Keyboard focus, or a click, holds the reading until the focus goes elsewhere or Escape.
   function onLeave(event: FocusEvent): void {
@@ -77,10 +87,10 @@ export function useReading(options: {
     touched.value = false
   }
   // Where one is picked the reading goes back to that one: what the pointer crossed on its way to a link beside the figures is
-  // not what was chosen.
-  function onPointerleave(): void {
+  // not what was chosen. A finger leaves by lifting.
+  function onPointerleave(event: PointerEvent): void {
     if (document.activeElement !== slider.value) open.value = false
-    else if (options.pick()) readKey.value = keys()[Math.max(0, rest())]
+    else if (options.pick() && event.pointerType !== 'touch') readKey.value = keys()[Math.max(0, rest())]
   }
   function onKeydown(event: KeyboardEvent): void {
     touched.value = false
@@ -119,11 +129,11 @@ export function useReading(options: {
     on: {
       pointermove: onPointer,
       // Captured, so that the button's release is heard wherever it happens.
-      pointerdown: (event: PointerEvent) => { pressed = true; slider.value?.setPointerCapture?.(event.pointerId); onPointer(event) },
+      pointerdown: (event: PointerEvent) => { pressed = true; from = { x: event.clientX, y: event.clientY }; slider.value?.setPointerCapture?.(event.pointerId); onPointer(event) },
       pointerup: (event: PointerEvent) => { pressed = false; onPointerup(event) },
       pointerleave: onPointerleave,
       pointercancel: () => { pressed = false; open.value = false },
-      click: () => options.pick()?.(index.value),
+      click: onClick,
       focus: () => { open.value = true },
       blur: onLeave,
       keydown: onKeydown,

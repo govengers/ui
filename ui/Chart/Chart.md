@@ -75,7 +75,7 @@ Do not load:
 | `marks` | `({ at, label } \| { value, label })[]` | none | "Today" at the key of a category, whose name then stands on the axis at every width; "Minimum" at a value, which the scale then includes |
 | `gap` | `{ at, from, to, label }` | none | what is missing between two series at a category, "16 days stay open": `from` and `to` are their keys. It glides with them and goes when both are the same |
 | `highlight` | `string` | none | the key of the one category that counts: it has `--ui-chart-mark` and its name on the axis at every width, the other bars turn grey |
-| `picked` | `string \| null` | none | `v-model:picked`: a press or Enter chooses a category, `null` for none yet; the reading rests on it and the other bars turn grey |
+| `picked` | `string \| null` | none | `v-model:picked`: a press or Enter chooses a category, `null` for none yet; the reading rests on it, the other bars turn grey, and among lines its place stays marked |
 | `grouped` | `boolean` | `false` | bars of several series side by side; without it they stack and the reading adds a total, "Incomplete" where one of them is missing; the stack is open at the top there, with a dashed edge |
 | `values` | `boolean` | `false` | bars: each says its value and the axis goes; up to about twelve. Where they do not fit, the highest and the last do |
 | `whole` | `boolean` | `false` | counts: no axis step below 1 |
@@ -90,7 +90,7 @@ A `ChartSeries`:
 | Field | Type | Notes |
 |-------|------|-------|
 | `key`, `label` | `string` | the key is stable: its marks glide to their new value |
-| `values` | `(number \| null)[]` | one per category, below zero too; `null` between two values is missing and said, before the first and after the last there is nothing to say. A `dashed` one that begins with the last value of another goes on from it and is silent there |
+| `values` | `(number \| null)[]` | one per category, below zero too; `null` between two values is missing and said, before the first and after the last there is nothing to say. A `dashed` one that begins with the last value of another, or on a line of its own `tone`, goes on from it and is silent there |
 | `tone` | `1..6`, `main`, `quiet`, `success`, `warning`, `danger`, `neutral` | left out: `main` for the only series, else 1 to 6 in order |
 | `draw` | `line \| area \| step \| bar` | when it differs from `type`: a line over bars, the plan as steps |
 | `dashed` | `boolean` | lines: a forecast, a plan |
@@ -160,5 +160,6 @@ with `aria-pressed`. Retry is `data-action="retry"`, named "Retry: <label>".
 - At rest it reads the last category the first series knows, so put what is measured first and the plan after it.
 - Up to four lines carry their name at their end from 30rem on. The values are all in one place, above the plot: beside the
   end of a line the value of another day would be read as its last one.
+- With `picked` a tap chooses, and a finger that slides over the plot only reads.
 - Categories run from left to right on a right-to-left page too. Unordered names belong in a BarList.
 - Copying it copies `chart.ts`, `glide.ts`, `reading.ts`, `ui/focus.ts`, three more components and four stylesheets.

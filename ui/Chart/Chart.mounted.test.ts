@@ -236,7 +236,7 @@ test('a part that is missing makes the total incomplete, not smaller', async () 
 })
 
 test('before a series begins and after it ends it says nothing, and a forecast nothing where it leaves its line', async () => {
-  const { root, plot, lead, list } = chart({ categories: days(1, 4), series: [{ key: 'done', label: 'Done', values: [4, 9, null, null] }, { key: 'pace', label: 'At this pace', values: [null, 9, 12, 16], dashed: true }] })
+  const { root, plot, lead, list, set } = chart({ categories: days(1, 4), series: [{ key: 'done', label: 'Done', values: [4, 9, null, null] }, { key: 'pace', label: 'At this pace', values: [null, 9, 12, 16], dashed: true }] })
   expect([lead(), list()]).toEqual(['Day 2', ['Done 9 pcs', 'At this pace']])
   expect(text(plot)).toBe('Day 2: Done 9 pcs')
   plot.focus()
@@ -245,6 +245,9 @@ test('before a series begins and after it ends it says nothing, and a forecast n
   expect(list()).toEqual(['Done', 'At this pace 16 pcs'])
   expect(text(plot)).toBe('Day 4: At this pace 16 pcs')
   expect([...root.querySelectorAll('tbody tr')].map(row => [...row.querySelectorAll('td')].map(cell => cell.textContent))).toEqual([['4 pcs', ''], ['9 pcs', ''], ['', '12 pcs'], ['', '16 pcs']])
+  // It leaves the line where the last full day ended, and the line goes on with today beside it.
+  await set({ series: [{ key: 'done', label: 'Done', values: [4, 9, 9, null], tone: 1 }, { key: 'pace', label: 'At this pace', values: [null, 9, 12, 16], tone: 1, dashed: true }] })
+  expect([...root.querySelectorAll('tbody tr')].map(row => row.querySelectorAll('td')[1]!.textContent)).toEqual(['', '', '12 pcs', '16 pcs'])
 })
 
 test('one series says how far it is from the line it is held against', async () => {
@@ -368,6 +371,33 @@ test('picking: a press, Enter and the table choose a category; without v-model:p
   expect(root.querySelector('tbody button')).toBeNull()
   key(plot, 'Enter')
   expect(chosen).toHaveLength(3)
+})
+
+test('a picked point of a line stays marked while nobody reads, a picked bar has its own colour', async () => {
+  const { plot, reading, set, all } = chart({ picked: 'd2' })
+  expect([reading(), all('.ui-chart__cursor')[0]!.style.left]).toEqual([true, '50%'])
+  plot.focus()
+  key(plot, 'Home')
+  await nextTick()
+  expect(all('.ui-chart__cursor')[0]!.style.left).not.toBe('50%')
+  plot.blur()
+  await set({ picked: null })
+  expect(reading()).toBe(false)
+  await set({ picked: 'd2', type: 'bar' })
+  expect(reading()).toBe(false)
+})
+
+// Chrome keeps the click of a finger on a slider to itself, Safari sends it.
+test('picking with a finger: a tap chooses once, with or without a click after it, and one that slides only reads', async () => {
+  const chosen: string[] = []
+  const { plot, lead } = chart({ type: 'bar', series: [open], picked: 'd3', 'onUpdate:picked': (each: string) => chosen.push(each) })
+  const lift = async (from: number, to: number) => { for (const [type, at] of [['pointerdown', from], ['pointermove', to], ['pointerup', to], ['pointerleave', to]] as const) await point(plot, type, at, 'touch') }
+  await lift(10, 12)
+  expect(chosen).toEqual(['d1'])
+  plot.click()
+  expect(chosen).toEqual(['d1'])
+  await lift(10, 150)
+  expect([chosen, lead()]).toEqual([['d1'], '2 pcs Day 2'])
 })
 
 test('rest: the total leads until somebody reads', async () => {
