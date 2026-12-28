@@ -4,7 +4,7 @@ tier: block
 group: Records
 line: Who did what when on a record, by day, with old and new values and comments
 intent: [new since last visit, activity feed, history, timeline, audit trail, audit log, change log of a record, comments, who changed this, agent run log, events]
-uses: [Avatar, Banner, beyond, Button, changed, due, format, Icon, now, Skeleton]
+uses: [Avatar, Banner, beyond, Button, changed, Disclosure, due, format, Icon, now, Skeleton]
 livewire: false
 status: ready
 laws: [serial-position-effect, law-of-similarity]

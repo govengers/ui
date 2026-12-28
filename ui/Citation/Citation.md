@@ -4,7 +4,7 @@ tier: primitive
 group: Agents
 line: A number behind a sentence that opens its source, also in an agent's text
 intent: [citations, sources, references, footnotes, inline citation, source preview, grounding, where does this come from, agent answer with sources]
-uses: [Button, focus, Icon, place, Popover]
+uses: [Button, Disclosure, focus, Icon, place, Popover]
 livewire: false
 status: ready
 laws: [cognitive-load, law-of-proximity]
@@ -84,7 +84,7 @@ arrows scroll, to Open, and then on in the text behind the number, Escape and Sh
 
 ## Motion
 
-The card stands at once; the list under the text opens with its chevron.
+The card stands at once; the list under the text opens like every [Disclosure](../Disclosure/Disclosure.md).
 
 ## Texts
 

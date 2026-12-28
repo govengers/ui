@@ -4,7 +4,7 @@
 // Under it, on request, all sources in a list that opens.
 import { getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import Icon from '../Icon/Icon.vue'
+import Disclosure from '../Disclosure/Disclosure.vue'
 import { controlsIn } from '../focus'
 import { follow } from '../place'
 import CitationCard from './CitationCard.vue'
@@ -130,8 +130,7 @@ function open(n: number): void {
 <template>
   <div class="ui-citation-text" @pointerdown="onPress" @keydown="escaped = $event.key === 'Escape'" @click="onClick" @focusout="onLeave">
     <div ref="text" @focusin="onFocusin" @focusout="onFocusout"><slot /></div>
-    <details v-if="list && sources.length > 0" class="ui-citation-text__sources" data-citations="off" data-unspoken>
-      <summary>{{ t('ui.sources', { n: sources.length }, sources.length) }}<Icon name="chevron-right" size="sm" /></summary>
+    <Disclosure v-if="list && sources.length > 0" quiet class="ui-citation-text__sources" :label="t('ui.sources', { n: sources.length }, sources.length)" data-citations="off" data-unspoken>
       <ol role="list">
         <li v-for="(source, index) in sources" :key="index">
           <component
@@ -142,7 +141,7 @@ function open(n: number): void {
           </component>
         </li>
       </ol>
-    </details>
+    </Disclosure>
     <div ref="panel" popover role="dialog" tabindex="-1" class="ui-citation-text__card ui-panel" :aria-label="shown ? sources[shown - 1]?.title : undefined" @toggle="onToggle" @keydown.tab="onTab">
       <CitationCard v-if="shown && sources[shown - 1]" :key="shown" :source="sources[shown - 1]!" :can-open="canOpen()" @open="open(shown)" />
     </div>
@@ -153,22 +152,16 @@ function open(n: number): void {
 <style scoped>
 .ui-citation-text__card { inset: auto; margin: 0; padding: 0; overflow: auto; border: var(--ui-border-width) solid var(--ui-raised-line); border-radius: var(--ui-radius-card); background: var(--ui-raised); color: var(--ui-ink); box-shadow: var(--ui-shadow-md); }
 .ui-citation-text__sources { margin-block-start: var(--ui-space-2); font-size: var(--ui-text-sm); }
-.ui-citation-text__sources > summary { display: flex; align-items: center; gap: var(--ui-space-1); width: fit-content; min-height: 1.5rem; border-radius: var(--ui-radius-sm); color: var(--ui-muted); cursor: pointer; list-style: none; }
-.ui-citation-text__sources > summary::-webkit-details-marker { display: none; }
-.ui-citation-text__sources > summary > .ui-icon { transition: rotate var(--ui-duration-move) var(--ui-ease); }
-.ui-citation-text__sources[open] > summary > .ui-icon { rotate: 90deg; }
-.ui-citation-text__sources > ol { margin: var(--ui-space-1) 0 0; padding: 0; list-style: none; }
-.ui-citation-text__sources[open] > ol { animation: ui-citation-list var(--ui-duration) var(--ui-ease-out) backwards; }
-@keyframes ui-citation-list { from { opacity: 0; translate: 0 calc(-1 * var(--ui-travel-sm)); } }
+.ui-citation-text__sources :deep(.ui-disclosure__label) { font-weight: var(--ui-weight-normal); color: var(--ui-muted); }
+.ui-citation-text__sources ol { margin: 0; padding: 0; list-style: none; }
 .ui-citation-text__source { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); column-gap: var(--ui-space-1); width: 100%; padding: var(--ui-space-1) var(--ui-space-2) var(--ui-space-1) 0; border: 0; border-radius: var(--ui-radius-sm); background: none; color: var(--ui-ink); text-align: start; text-decoration: none; }
 .ui-citation-text__n { color: var(--ui-muted); text-align: center; }
 .ui-citation-text__title { overflow-wrap: anywhere; }
 .ui-citation-text__place { grid-column: 2; color: var(--ui-muted); font-size: var(--ui-text-xs); overflow-wrap: anywhere; }
 @media (hover: hover) {
-  .ui-citation-text__sources > summary:hover { color: var(--ui-ink); }
   .ui-citation-text__source:is(a, button):hover { background: var(--ui-surface-2); }
 }
 @media (pointer: coarse) {
-  .ui-citation-text__sources > summary, .ui-citation-text__source { min-height: var(--ui-touch-min); align-content: center; }
+  .ui-citation-text__source { min-height: var(--ui-touch-min); align-content: center; }
 }
 </style>

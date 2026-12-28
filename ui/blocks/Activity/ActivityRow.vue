@@ -5,6 +5,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import Avatar from '../../Avatar/Avatar.vue'
+import Disclosure from '../../Disclosure/Disclosure.vue'
 import Icon from '../../Icon/Icon.vue'
 import { formatDate, formatDateTime, formatSpan, formatTime } from '../../format'
 import { useNow } from '../../now'
@@ -67,10 +68,9 @@ const exact = computed(() => (isDay(props.entry.at) ? formatDate(`${props.entry.
         </li>
       </ul>
       <div v-if="said" class="ui-activity-row__text" :data-plain="!$slots.text || undefined"><slot name="text">{{ entry.text }}</slot></div>
-      <details v-if="entry.detail" class="ui-activity-row__detail">
-        <summary><Icon name="chevron-right" size="sm" />{{ entry.detail.label }}</summary>
-        <div class="ui-activity-row__behind"><slot name="detail"><pre tabindex="0">{{ entry.detail.text }}</pre></slot></div>
-      </details>
+      <Disclosure v-if="entry.detail" quiet class="ui-activity-row__detail" :label="entry.detail.label">
+        <slot name="detail"><pre class="ui-activity-row__behind" tabindex="0">{{ entry.detail.text }}</pre></slot>
+      </Disclosure>
     </div>
   </div>
 </template>
@@ -113,18 +113,10 @@ a.ui-activity-row__object { text-decoration-color: var(--ui-border-strong); }
 /* The line breaks of what was typed; Markdown has its own. */
 .ui-activity-row__text[data-plain] { white-space: pre-line; }
 
-.ui-activity-row__detail > summary { display: inline-flex; align-items: center; gap: var(--ui-space-1); min-height: 1.5rem; color: var(--ui-muted); list-style: none; cursor: pointer; }
-.ui-activity-row__detail > summary::-webkit-details-marker { display: none; }
-.ui-activity-row__detail > summary > .ui-icon { margin-inline-start: -0.125rem; transition: rotate var(--ui-duration-move) var(--ui-ease); }
-[dir="rtl"] .ui-activity-row__detail > summary > .ui-icon { rotate: 180deg; }
-.ui-activity-row__detail[open] > summary > .ui-icon { rotate: 90deg; }
-@media (hover: hover) { .ui-activity-row__detail > summary:hover { color: var(--ui-ink); } }
-@media (pointer: coarse) { .ui-activity-row__detail > summary { min-height: var(--ui-touch-min); } }
-.ui-activity-row__detail[open] > .ui-activity-row__behind { animation: ui-activity-open var(--ui-duration) var(--ui-ease-out) backwards; }
-@keyframes ui-activity-open { from { opacity: 0; translate: 0 calc(-1 * var(--ui-travel-sm)); } }
-.ui-activity-row__behind > pre {
+.ui-activity-row__detail :deep(.ui-disclosure__label) { font-weight: var(--ui-weight-normal); color: var(--ui-muted); }
+.ui-activity-row__behind {
   max-height: 16rem;
-  margin: var(--ui-space-1) 0 0;
+  margin: 0;
   padding: var(--ui-space-3);
   overflow: auto;
   overscroll-behavior: contain;
