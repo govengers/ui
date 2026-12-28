@@ -32,6 +32,8 @@ export interface Words {
   /** The whole date and time, for a tooltip. */
   exact(at: string): string
   weekday(day: Day): string
+  /** The week that begins on this Monday, in a sentence: "this week", "next week", "in the week of Feb 22". */
+  week(monday: Day): string
   /** When something happens, in a sentence: "today", "tomorrow", "on Friday" in this week, "on Feb 26". */
   on(day: Day): string
   /** "Tuesday, February 9": a day that is looked at. */
@@ -118,6 +120,10 @@ export function useWords(directory: Directory = useDirectory()): Words {
     },
     full: (given) => intl({ weekday: 'long', day: 'numeric', month: 'long' }).format(dateOf(given)),
     tick: (given) => `${intl({ weekday: 'short' }).format(dateOf(given))}\u00a0${intl({ day: 'numeric' }).format(dateOf(given))}`,
+    week(monday) {
+      const weeks = Math.round(distance(monday) / 7 - distance(mondayOf(today.value)) / 7)
+      return weeks === 0 ? t('projects.thisWeek') : weeks === 1 ? t('projects.nextWeek') : t('projects.weekOf', { day: short(monday) })
+    },
     weekday: (given) => intl({ weekday: 'long' }).format(dateOf(given)),
     filled: (text) => text.replace(/\{(\d{4}-\d{2}-\d{2})\}/g, (_, given: Day) => short(given)),
   }
