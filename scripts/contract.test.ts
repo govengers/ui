@@ -130,6 +130,13 @@ const menu = ref()
 onMounted(() => menu.value?.toggle())`)
   })
 
+  test('one that drives the fake server says so', () => {
+    const [example] = readExamples(`<script setup lang="ts">\nimport { engine } from '@/fake/live'\n</script>\n<template><section><h2>A</h2><button @click="engine.store.tick()">Change</button></section></template>`, 'ui/A/A.demo.vue')
+    expect(example!.demoOnly).toBe(true)
+    // The descriptors are the generated client's in a project.
+    expect(readExamples(demo.replace('<Menu ref', '<p>{{ live }}</p><Menu ref'), 'ui/Button/Button.demo.vue')[1]).toMatchObject({ demoOnly: false, script: expect.stringContaining("import { live } from '@/api/api'") })
+  })
+
   test('every example of every demo compiles alone: no name of the demo is missing in it', () => {
     const problems = contracts.flatMap(({ name, examples }) => examples.flatMap(example => {
       const { descriptor, errors } = parse(source(example), { filename: join(root, `${name}.vue`) })

@@ -14,6 +14,8 @@ export interface Example {
   script: string
   /** The rules of the demo's own style that the markup's classes need. */
   style: string
+  /** It drives the demonstrator's fake server (`@/fake/`), which a project does not have: to look at, not to paste. */
+  demoOnly: boolean
 }
 
 /** The nodes of a template that matter here: elements, interpolations, and the expressions of directives. */
@@ -47,12 +49,14 @@ export function readExamples(text: string, file: string): Example[] {
     // The first line starts behind its own indentation: give it back before taking all of it away.
     const lead = /[ \t]*$/.exec(text.slice(0, inner[0]?.loc.start.offset ?? 0))![0]
     const classes = new Set(inner.flatMap(classesInMarkup))
+    const script = needed(statements, new Set(inner.flatMap(namesInMarkup)))
     return {
       // A count in a heading is no part of its name.
       title: (heading?.children ?? []).map(child => child.loc.source).join('').replace(/\s*\(?\{\{.*?\}\}\)?/g, '').trim(),
       template: dedent(lead + markup),
-      script: needed(statements, new Set(inner.flatMap(namesInMarkup))),
+      script,
       style: rules.filter(rule => [...rule.slice(0, rule.lastIndexOf('{')).matchAll(/\.([A-Za-z_][\w-]*)/g)].some(([, name]) => classes.has(name!))).join('\n'),
+      demoOnly: script.includes(" from '@/fake/"),
     }
   })
 }
