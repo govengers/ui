@@ -126,7 +126,7 @@ const slowly: PaletteGroup[] = [
 </template>
 
 <style scoped>
-.low { --ui-palette-h: 18rem; }
+.low { --ui-palette-h: 18rem; width: min(40rem, 90vw); }
 .person { display: grid; justify-items: start; align-content: start; gap: var(--ui-space-3); padding: var(--ui-space-6); }
 .person strong { font-size: var(--ui-text-lg); font-weight: var(--ui-weight-semibold); line-height: var(--ui-leading-tight); }
 .person dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--ui-space-1) var(--ui-space-4); margin: 0; font-size: var(--ui-text-sm); }
