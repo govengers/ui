@@ -1,16 +1,19 @@
 <script setup lang="ts">
-import { computed, shallowRef, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DetailForm from './DetailForm.vue'
 import FormRow from './FormRow.vue'
 import FormSection from './FormSection.vue'
 import Button from '../../Button/Button.vue'
+import Dialog from '../../Dialog/Dialog.vue'
 import Field from '../../Field/Field.vue'
 import Input from '../../Input/Input.vue'
 import Select from '../../Select/Select.vue'
 import Textarea from '../../Textarea/Textarea.vue'
 import { countryOptions, formatCountry, formatDate } from '../../format'
 import { useLiveForm } from '../LiveForm/liveForm'
+import { useSubmit } from '../../submit'
+import { useLiveConnection } from '@/api/vue'
 import { calls, live, type Customer, type UpdateCustomer } from '@/fake/api'
 import { engine } from '@/fake/live'
 
@@ -43,6 +46,15 @@ const both = edit('cus-010', ({ contact, country }) => ({ contact, country }), (
 
 const whole = edit('cus-005', ({ name, contact, email, street, postalCode, city, country, note }) => ({ name, contact, email, street, postalCode, city, country, note }))
 const since = computed(() => (whole.item.value ? `Customer since ${formatDate(whole.item.value.createdAt, locale.value)}` : undefined))
+
+const connection = useLiveConnection()
+const asking = ref(false)
+const deleted = ref(false)
+const remove = useSubmit(async () => {
+  await connection.value.call(calls.deleteCustomer, { id: 'cus-005' }, undefined)
+  asking.value = false
+  deleted.value = true
+})
 
 const slow = { ...edit('cus-002', ({ name, email }) => ({ name, email })), loading: computed(() => true), item: shallowRef(undefined) }
 const missing = edit('cus-missing', ({ name }) => ({ name }))
@@ -87,14 +99,13 @@ const missing = edit('cus-missing', ({ name }) => ({ name }))
 
   <section class="wide">
     <h2>A longer form in parts</h2>
-    <DetailForm :form="whole" title="Brouwer & Zoon Koffiehuis" :description="since" action="updateCustomer">
+    <p v-if="deleted" role="status">Brouwer &amp; Zoon Koffiehuis is deleted, with its orders.</p>
+    <DetailForm v-else :form="whole" title="Brouwer & Zoon Koffiehuis" :description="since" action="updateCustomer">
       <template #default="{ fields, errors }">
         <FormSection title="Contact" description="Who we call when an order cannot leave.">
           <Field label="Name" :error="errors['name']" required><Input v-model="fields.name" name="name" autocomplete="organization" /></Field>
-          <FormRow>
-            <Field label="Contact person" :error="errors['contact']"><Input v-model="fields.contact" name="contact" autocomplete="name" /></Field>
-            <Field label="Email for orders" :error="errors['email']" required><Input v-model="fields.email" type="email" name="email" autocomplete="email" /></Field>
-          </FormRow>
+          <Field label="Contact person" :error="errors['contact']"><Input v-model="fields.contact" name="contact" autocomplete="name" /></Field>
+          <Field label="Email for orders" :error="errors['email']" required><Input v-model="fields.email" type="email" name="email" autocomplete="email" /></Field>
         </FormSection>
         <FormSection title="Delivery address" description="Printed on every parcel.">
           <Field label="Street" :error="errors['street']"><Input v-model="fields.street" name="street" autocomplete="street-address" /></Field>
@@ -108,8 +119,15 @@ const missing = edit('cus-missing', ({ name }) => ({ name }))
           <Field label="Note for the team" hide-label :error="errors['note']"><Textarea v-model="fields.note" name="note" :rows="3" :limit="200" placeholder="Rings at the back door, opens at seven" /></Field>
         </FormSection>
       </template>
-      <template #danger><Button variant="danger-quiet" data-action="deleteCustomer">Delete</Button></template>
+      <template #danger><Button variant="danger-quiet" @click="asking = true">Delete</Button></template>
     </DetailForm>
+    <Dialog v-model="asking" variant="danger" size="sm" title="Delete Brouwer &amp; Zoon Koffiehuis?" :busy="remove.busy.value" :error="remove.error.value">
+      <p>Their orders go with them. This cannot be undone.</p>
+      <template #actions="{ close }">
+        <Button @click="close">Cancel</Button>
+        <Button variant="danger" data-action="deleteCustomer" :loading="remove.busy.value" @click="remove.submit">Delete customer</Button>
+      </template>
+    </Dialog>
   </section>
 
   <section class="narrow">

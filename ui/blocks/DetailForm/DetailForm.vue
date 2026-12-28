@@ -10,6 +10,7 @@ import Button from '../../Button/Button.vue'
 import Card from '../../Card/Card.vue'
 import EmptyState from '../../EmptyState/EmptyState.vue'
 import Skeleton from '../../Skeleton/Skeleton.vue'
+import { stillWaiting } from '../../focus'
 import { ariaKeys, useShortcuts } from '../../shortcuts'
 import LeaveDialog from '../LiveForm/LeaveDialog.vue'
 import LiveChanges from '../LiveForm/LiveChanges.vue'
@@ -44,7 +45,6 @@ const slots = defineSlots<{
 
 const { t } = useI18n()
 const element = useTemplateRef<HTMLFormElement>('element')
-const { dirty, saving, loading, item, error, saveError, touched, conflicts } = props.form
 
 // ---- Refused: which fields still are, in the order of the page ----
 const refused = ref(false)
@@ -56,13 +56,13 @@ function look(): void {
   if (before > 0 && wrong.value.length === 0) refused.value = false
 }
 /** By the browser before it was sent, or by the server. The Fields say it with the next drawing, which the observer sees; some said it before. */
-function refuse(): void {
+function refuse(waiting: boolean): void {
   if (refused.value) return
   refused.value = true
   setTimeout(() => {
     look()
     // The Field has the focus already, but the browser scrolls to the control and leaves its label out.
-    if (element.value && wrong.value[0]) goTo(element.value, wrong.value[0], 'instant')
+    if (waiting && element.value && wrong.value[0]) goTo(element.value, wrong.value[0], 'instant')
   })
 }
 let watcher: MutationObserver | undefined
@@ -76,11 +76,13 @@ onBeforeUnmount(() => watcher?.disconnect())
 const nothing = ref(false)
 /** Save had to stop: a colleague's value is not decided on yet. */
 const undecided = ref(false)
-watch(conflicts, (open) => { if (open.length === 0) undecided.value = false })
+watch(() => props.form.conflicts.value, (open) => { if (open.length === 0) undecided.value = false })
+/** The focus is in the bar. */
+const reached = ref(false)
 let pause: ReturnType<typeof setTimeout> | undefined
 async function submit(): Promise<boolean> {
-  if (saving.value) return props.form.save()
-  if (!dirty.value) {
+  if (props.form.saving.value) return props.form.save()
+  if (!props.form.dirty.value) {
     nothing.value = true
     clearTimeout(pause)
     pause = setTimeout(() => (nothing.value = false), 2000)
@@ -88,10 +90,12 @@ async function submit(): Promise<boolean> {
   }
   forget()
   refused.value = false
+  const waits = stillWaiting()
   const saved = await props.form.save(element.value)
-  undecided.value = conflicts.value.length > 0
+  const waiting = waits()
+  undecided.value = props.form.conflicts.value.length > 0
   if (saved) emit('saved')
-  else if (Object.keys(props.form.errors).length > 0) refuse()
+  else if (Object.keys(props.form.errors).length > 0) refuse(waiting)
   return saved
 }
 useShortcuts(() => props.title ?? t('ui.save'), () => [
@@ -110,7 +114,7 @@ function forget(): void {
 const undoButton = (): HTMLElement | null | undefined => element.value?.querySelector<HTMLElement>('[data-undo]')
 async function discard(): Promise<void> {
   forget()
-  const count = touched.value.length
+  const count = props.form.touched.value.length
   back = props.form.reset()
   // Said, not done: what stands in a field and is no value goes, too.
   element.value?.dispatchEvent(new Event('reset', { bubbles: true }))
@@ -135,27 +139,30 @@ async function undo(): Promise<void> {
   await nextTick()
   element.value?.querySelector<HTMLElement>('[type="submit"]')?.focus({ preventScroll: true })
 }
-watch(dirty, (edited) => { if (edited) forget() })
+watch(() => props.form.dirty.value, (edited) => { if (edited) forget() })
 
 onBeforeUnmount(() => {
   clearTimeout(pause)
   clearTimeout(offer)
 })
 
-const state = computed(() => (saving.value ? 'saving' : saveError.value || error.value || wrong.value.length > 0 ? 'error' : dirty.value || discarded.value > 0 ? 'dirty' : 'clean'))
+const state = computed(() => {
+  const { saving, saveError, error, dirty } = props.form
+  return saving.value ? 'saving' : saveError.value || error.value || wrong.value.length > 0 ? 'error' : dirty.value || discarded.value > 0 ? 'dirty' : 'clean'
+})
 const failure = computed(() => {
-  const code = (error.value as { code?: unknown } | undefined)?.code
+  const code = (props.form.error.value as { code?: unknown } | undefined)?.code
   return code === 'not_found' ? 'not-found' as const : code === 'forbidden' ? 'no-access' as const : 'failed' as const
 })
 </script>
 
 <template>
-  <form ref="element" class="ui-detail-form" @submit.prevent="submit" @focusout="form.form.onFocusout" @invalid.capture="refuse">
+  <form ref="element" class="ui-detail-form" @submit.prevent="submit" @focusout="form.form.onFocusout" @invalid.capture="refuse(true)">
     <component :is="title ? Card : 'div'" v-bind="title ? { title, description, as: 'section' } : {}">
-      <EmptyState v-if="error && item === undefined" :kind="failure">
+      <EmptyState v-if="form.error.value && form.item.value === undefined" :kind="failure">
         <template v-if="failure === 'failed'" #action><Button @click="form.retry()">{{ t('ui.retry') }}</Button></template>
       </EmptyState>
-      <Skeleton v-else :loading="loading">
+      <Skeleton v-else :loading="form.loading.value">
         <template #shape>
           <div class="ui-detail-form__fields" :data-row="row || undefined">
             <div v-for="nth in rows" :key="nth" class="ui-detail-form__shape"><Skeleton width="6rem" /><Skeleton shape="rect" height="var(--ui-control-h)" /></div>
@@ -163,22 +170,26 @@ const failure = computed(() => {
         </template>
         <div class="ui-detail-form__fields"><slot :fields="form.fields" :errors="form.errors" /></div>
       </Skeleton>
+      <!-- Before the bar: a conflict of a field that has no place on the page stands here. -->
+      <LiveChanges class="ui-detail-form__changes" :form="form" :show="show" />
+      <ActionBar v-if="!form.error.value || form.item.value !== undefined" class="ui-detail-form__bar" :state="state" :sticky="sticky" @focusin="reached = true" @focusout="reached = false">
+        <template v-if="slots.danger" #danger><slot name="danger" /></template>
+        <template #lead><FormState :form="form" :element="element" :wrong="wrong" :discarded="discarded" :nothing="nothing" :undecided="undecided" :reached="reached" @undo="undo" /></template>
+        <Button v-if="form.dirty.value" :disabled="form.saving.value" @click="discard">{{ t('ui.discard') }}</Button>
+        <Button type="submit" :variant="form.dirty.value ? 'primary' : 'secondary'" :data-action="action" :disabled="form.loading.value" :loading="form.saving.value" :aria-keyshortcuts="ariaKeys('mod+s')">{{ saveLabel ?? t('ui.save') }}</Button>
+      </ActionBar>
     </component>
-    <!-- Before the bar: a conflict of a field that has no place on the page stands here. -->
-    <LiveChanges :form="form" :show="show" />
-    <ActionBar v-if="!error || item !== undefined" :state="state" :sticky="sticky">
-      <template v-if="slots.danger" #danger><slot name="danger" /></template>
-      <template #lead><FormState :form="form" :element="element" :wrong="wrong" :discarded="discarded" :nothing="nothing" :undecided="undecided" @undo="undo" /></template>
-      <Button v-if="dirty" :disabled="saving" @click="discard">{{ t('ui.discard') }}</Button>
-      <Button type="submit" :variant="dirty ? 'primary' : 'secondary'" :data-action="action" :disabled="loading" :loading="saving" :aria-keyshortcuts="ariaKeys('mod+s')">{{ saveLabel ?? t('ui.save') }}</Button>
-    </ActionBar>
     <LeaveDialog :form="form" :action="action" :save="submit" />
   </form>
 </template>
 
 <style scoped>
-/* The bar brings its own padding above the Buttons. */
-.ui-detail-form { display: flex; flex-direction: column; gap: var(--ui-space-1); }
+/* A form in parts has their names beside the fields: its own title stands above them, not in a third column. */
+.ui-detail-form:has(.ui-form-section) { --ui-card-title: above; }
+.ui-detail-form__changes { margin-block-start: var(--ui-space-4); }
+/* The bar is the end of the card, whose padding it brings itself: over the fields it reaches from edge to edge. */
+.ui-detail-form__bar { margin-block-start: var(--ui-space-1); }
+.ui-detail-form :deep(.ui-card) .ui-detail-form__bar { --_pad: max(min(var(--ui-space-4), var(--ui-page-p)), var(--ui-card-p) * var(--ui-card-box)); margin-block-end: calc(-1 * var(--ui-space-3)); }
 /* A container: a Field in a `row` asks how wide its column is, not how wide the screen. */
 .ui-detail-form__fields { container-type: inline-size; display: flex; flex-direction: column; gap: var(--ui-space-4); }
 /* A label and its control. */

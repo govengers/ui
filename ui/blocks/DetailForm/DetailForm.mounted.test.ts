@@ -3,7 +3,7 @@
 // not while the press that took the focus away is still down. The bar says where the form stands,
 // takes a discard back, and leaving with unsaved edits asks in the page.
 import { afterEach, expect, test } from 'bun:test'
-import { defineComponent, h, type Component } from 'vue'
+import { defineComponent, h, nextTick, ref, type Component } from 'vue'
 import { useRouter, type Router } from 'vue-router'
 import { calls, live, type Customer, type UpdateCustomer } from '../../../demo/src/fake/api'
 import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
@@ -143,7 +143,67 @@ test('the names of several wrong fields lead to them; one that is right again le
   type(input(root, 'name'), 'Bea')
   input(root, 'name').dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
   await settle()
-  expect(lead(root)).toBe('Not saved')
+  expect(lead(root)).toBe('Still to correct: Country')
+})
+
+test('a refusal that comes late takes the focus from nobody who types on, and the bar names the field', async () => {
+  const root = await open()
+  input(root, 'name').focus()
+  type(input(root, 'name'), '')
+  await settle(1)
+  key(input(root, 'name'), 's', { ctrlKey: true })
+  input(root, 'country').focus()
+  type(input(root, 'country'), 'AT')
+  await settle()
+  expect([document.activeElement, lead(root)]).toEqual([input(root, 'country'), 'Still to correct: Name'])
+})
+
+test('more than three names are a press away', async () => {
+  const names = ['name', 'contact', 'email', 'street', 'city'] as const
+  view = mount(defineComponent({
+    setup() {
+      const form = useLiveForm({ target: live['customers.item'], params: { id: 'cus-001' }, call: calls.updateCustomer, pick: ({ name, contact, email, street, city }: Customer): UpdateCustomer => ({ name, contact, email, street, city }) })
+      const fields = form.fields as Fields
+      return () => h(DetailForm as Component, { form, action: 'updateCustomer' }, { default: () => names.map((name) => h(Field, { label: name }, () => h(Input, { name, modelValue: fields[name], 'onUpdate:modelValue': (value: string) => (fields[name] = value) }))) })
+    },
+  }))
+  await settle()
+  const { root } = view
+  for (const name of names) type(input(root, name), `${name}@new.example`)
+  await settle()
+  expect(lead(root)).toBe('Changed: name, contact, email, and 2 more')
+  // Passed on the way to Save, a stop on the way back from it.
+  expect(button(root, '2 more')?.tabIndex).toBe(-1)
+  button(root, 'Save')?.focus()
+  await settle(1)
+  expect(button(root, '2 more')?.tabIndex).toBe(0)
+  button(root, '2 more')?.click()
+  await settle()
+  expect([lead(root), document.activeElement?.textContent]).toEqual(['Changed: name, contact, email, street, and city', 'street'])
+})
+
+test('another form in its place is the one that is saved', async () => {
+  const second = ref(false)
+  view = mount(defineComponent({
+    setup() {
+      const forms = ['cus-001', 'cus-002'].map((id) => useLiveForm({ target: live['customers.item'], params: { id }, call: calls.updateCustomer, pick: ({ name }: Customer): UpdateCustomer => ({ name }) }))
+      return () => {
+        const form = forms[second.value ? 1 : 0]!
+        const fields = form.fields as Fields
+        return h(DetailForm as Component, { form, action: 'updateCustomer' }, { default: () => h(Field, { label: 'Name' }, () => h(Input, { name: 'name', modelValue: fields['name'], 'onUpdate:modelValue': (value: string) => (fields['name'] = value) })) })
+      }
+    },
+  }))
+  await settle()
+  const { root, engine } = view
+  second.value = true
+  await settle()
+  type(input(root, 'name'), 'Second')
+  await settle(1)
+  expect(lead(root)).toBe('Changed: Name')
+  button(root, 'Save')?.click()
+  await settle()
+  expect(engine.store.tables.customers.find(({ id }) => id === 'cus-002')?.name).toBe('Second')
 })
 
 test('Save over a conflict says what is to be decided first', async () => {
@@ -194,6 +254,20 @@ test('Ctrl and S saves from inside a field', async () => {
   const pressed = key(input(root, 'name'), 's', { ctrlKey: true })
   await settle()
   expect([pressed.defaultPrevented, stored().name]).toEqual([true, 'Kranichhof'])
+})
+
+test('what is typed while "Save and leave" saves keeps the page', async () => {
+  const root = await open()
+  type(input(root, 'name'), 'Kranichhof')
+  await settle(1)
+  const gone = router.push('/orders')
+  await settle()
+  button(root.querySelector('dialog')!, 'Save and leave')?.click()
+  await nextTick()
+  type(input(root, 'country'), 'AT')
+  await settle()
+  await gone
+  expect([router.currentRoute.value.path, stored().name, lead(root)]).toEqual(['/', 'Kranichhof', 'Changed: Country'])
 })
 
 test('leaving with unsaved edits asks in the page: stay, drop, or save and go', async () => {

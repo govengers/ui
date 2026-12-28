@@ -4,7 +4,7 @@ tier: block
 group: Input
 line: Edit form of one record, with a bar that names what changed, saves it, or takes a discard back
 intent: [edit record, unsaved changes, record form, detail form, edit form, form card, save and cancel, save bar, live edit form, form section, form layout, discard changes, error summary]
-uses: [ActionBar, Button, Card, EmptyState, Icon, LiveForm, Skeleton, format, shortcuts, submit]
+uses: [ActionBar, Button, Card, EmptyState, Icon, LiveForm, Skeleton, focus, format, shortcuts, submit]
 livewire: false
 status: ready
 laws: [flow, law-of-proximity, parkinsons-law, peak-end-rule, serial-position-effect, zeigarnik-effect]
@@ -12,7 +12,7 @@ laws: [flow, law-of-proximity, parkinsons-law, peak-end-rule, serial-position-ef
 
 # DetailForm
 
-The edit form of a record that exists: your Fields on a card and a bar under them that says where the
+The edit form of a record that exists: your Fields on a card and a bar at its end that says where the
 form stands. It comes into view with the first change and names it, leads to every field that was refused,
 says when it was saved, and brings discarded edits back. Beside the label of a changed field stands what it
 was, and a press puts that back. What a colleague changes meanwhile stands at the field it is about. The state is a `useLiveForm` result.
@@ -96,8 +96,8 @@ columns (`7rem 1fr`); under 14rem of its own width one stands below the other.
 | State | Words | Buttons |
 |-------|-------|---------|
 | untouched | nothing; its line keeps its place | Save, quiet. A press says "Nothing has changed" |
-| changed | "Changed: Street and Town": a press on a name goes there; more than three are counted | Discard, Save |
-| refused | "Still to correct: Name and Email" | Discard, Save |
+| changed | "Changed: Street and Town": a press on a name goes there; of more than three the rest is "3 more", and a press shows their names | Discard, Save |
+| refused | "Still to correct: Name and Email", also of one alone | Discard, Save |
 | a colleague changed the same field | "Also changed by somebody else: Country"; after a press on Save "Not saved. Choose first: Country" | Discard, Save |
 | deleted meanwhile | "This is no longer there." and what was typed stays on the page | Discard, Save |
 | not sent | why, in a sentence | Discard, Save |
@@ -110,7 +110,7 @@ columns (`7rem 1fr`); under 14rem of its own width one stands below the other.
 |-----|------|
 | Enter | in a field of one line: saves |
 | Ctrl or Cmd and S | saves, while the focus is in the form |
-| Tab | from field to field, then Discard and Save; the names of wrong and contested fields in the bar are on its way, those of changed ones are not |
+| Tab | from field to field, then Discard and Save; the names of wrong and contested fields in the bar are on its way, those of changed ones only on the way back (Shift and Tab) |
 
 ## Motion
 
@@ -119,7 +119,7 @@ Its words fade over. Nothing on the page moves for it.
 
 ## Texts
 
-`ui.save`, `ui.discard`, `ui.undo`, `ui.retry`, `ui.barSaving`, `ui.barFailed`, `ui.formChanged`, `ui.formNothing`, `ui.formSavedAt`,
+`ui.save`, `ui.discard`, `ui.undo`, `ui.retry`, `ui.barSaving`, `ui.formChanged`, `ui.formNothing`, `ui.formSavedAt`,
 `ui.formDiscarded`, `ui.formCheck`, `ui.formBoth`, `ui.formDecide`, `ui.formMore`; at the fields those of `LiveForm`.
 
 ## Agent
@@ -134,4 +134,7 @@ there (D27). Discard has no `data-action`: it changes nothing on the server. The
 - A refusal shows at the Field of the same `name`. One without a control on the page is said in the bar.
 - Leaving with unsaved edits asks in a dialog that names them, with "Save and leave". Nobody is asked with
   `leaveGuard: false`, for a change of the query, or after `form.reset()`.
-- The bar stands after the card, not in it: a sticky bar in a Card would stop at its edge.
+- The bar is the end of the card and brings its padding: over the fields it reaches from edge to edge. With a
+  FormSection inside, the title stands above the parts, whatever the look does with card titles.
+- What is typed while "Save and leave" runs is not lost: the page stays until that is saved, too.
+- `form` may become another one while the form stands: nothing of the last one is kept.

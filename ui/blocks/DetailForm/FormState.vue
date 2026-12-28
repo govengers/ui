@@ -2,7 +2,7 @@
 // FormState: where a form stands, in words, for the bar under it: what is changed, what is wrong or was
 // changed by somebody else, each name a way to its field, why a save failed, and when the last one went
 // through. One thing at a time, the most pressing.
-import { computed } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '../../Icon/Icon.vue'
 import type { IconName } from '../../Icon/icons'
@@ -23,12 +23,16 @@ const props = defineProps<{
   nothing: boolean
   /** Save was pressed over a conflict. */
   undecided: boolean
+  /** The focus is in the bar. */
+  reached: boolean
 }>()
 const emit = defineEmits<{ undo: [] }>()
 const { t, locale } = useI18n()
 
-/** As many names as stand on one line; the next ones come up as these are settled. */
+/** As many names as stand on one line; the others are a press away. */
 const most = 3
+const all = ref(false)
+const root = useTemplateRef<HTMLElement>('root')
 const label = (name: string): string => (props.element ? labelOf(props.element, name) : name)
 interface Say { kind: string; text: string; sign?: IconName; names?: readonly string[] }
 const say = computed((): Say => {
@@ -37,9 +41,7 @@ const say = computed((): Say => {
   // It was deleted, or is no longer ours to see, while somebody is still typing.
   if (form.error.value) return { kind: 'error', sign: 'circle-exclamation-point', text: errorText(form.error.value, t) }
   if (form.saveError.value) return { kind: 'error', sign: 'circle-exclamation-point', text: errorText(form.saveError.value, t) }
-  // One wrong field has the focus and says it itself.
-  if (wrong.length === 1) return { kind: 'error', sign: 'circle-exclamation-point', text: t('ui.barFailed') }
-  if (wrong.length > 1) return { kind: 'error', sign: 'circle-exclamation-point', text: t('ui.formCheck'), names: wrong }
+  if (wrong.length > 0) return { kind: 'error', sign: 'circle-exclamation-point', text: t('ui.formCheck'), names: wrong }
   if (form.conflicts.value.length > 0) return { kind: 'both', sign: 'users', text: t(undecided ? 'ui.formDecide' : 'ui.formBoth'), names: form.conflicts.value.map(({ name }) => name) }
   if (discarded > 0) return { kind: 'discarded', text: t('ui.formDiscarded', { n: discarded }, discarded) }
   if (form.dirty.value) return { kind: 'dirty', text: t('ui.formChanged'), names: form.touched.value }
@@ -48,15 +50,23 @@ const say = computed((): Say => {
   return { kind: 'clean', text: '' }
 })
 
-/** "Name, Street and 2 more" in pieces: a name leads to its field, what stands between them is said as the language does. */
+watch(() => say.value.kind, () => (all.value = false))
+/** "Name, Street and 2 more" in pieces: a name leads to its field, "2 more" to their names; what stands between them is said as the language does. */
 const list = computed(() => {
   const names = say.value.names ?? []
-  const shown = names.slice(0, most)
-  const words = names.length > most ? [...shown.map(label), t('ui.formMore', { n: names.length - most })] : shown.map(label)
+  const shown = all.value ? names : names.slice(0, most)
+  const more = names.length - shown.length
+  const words = [...shown.map(label), ...(more > 0 ? [t('ui.formMore', { n: more })] : [])]
   let at = 0
-  return new Intl.ListFormat(locale.value).formatToParts(words).map(({ type, value }) => ({ value, name: type === 'element' ? shown[at++] : undefined }))
+  return new Intl.ListFormat(locale.value).formatToParts(words).map(({ type, value }) => ({ value, act: type === 'literal' ? undefined : at < shown.length ? go.bind(null, shown[at++]!) : showAll }))
 })
 
+async function showAll(): Promise<void> {
+  all.value = true
+  await nextTick()
+  // Where "2 more" stood.
+  root.value?.querySelectorAll<HTMLElement>('.ui-form-state__go')[most]?.focus({ preventScroll: true })
+}
 function go(name: string): void {
   if (!props.element) return
   goTo(props.element, name)
@@ -65,12 +75,12 @@ function go(name: string): void {
 </script>
 
 <template>
-  <span :key="say.kind" class="ui-form-state" :data-kind="say.kind">
+  <span ref="root" :key="say.kind" class="ui-form-state" :data-kind="say.kind">
     <Icon v-if="say.sign" :name="say.sign" size="sm" class="ui-form-state__sign" />
     <span class="ui-form-state__words">
       {{ say.text }}
-      <!-- What is only changed is on nobody's way to Save: the Tab key passes it. -->
-      <template v-for="({ value, name }, at) in list" :key="at"><button v-if="name" type="button" class="ui-form-state__go" :tabindex="say.kind === 'dirty' ? -1 : undefined" @click="go(name)">{{ value }}</button><template v-else>{{ value }}</template></template>
+      <!-- What is only changed is on nobody's way to Save: the Tab key passes it, and stops there on the way back from the Buttons. -->
+      <template v-for="({ value, act }, at) in list" :key="at"><button v-if="act" type="button" class="ui-form-state__go" :tabindex="say.kind === 'dirty' && !reached ? -1 : undefined" @click="act">{{ value }}</button><template v-else>{{ value }}</template></template>
       <button v-if="say.kind === 'discarded'" type="button" class="ui-form-state__go" data-undo @click="emit('undo')">{{ t('ui.undo') }}</button>
     </span>
   </span>
