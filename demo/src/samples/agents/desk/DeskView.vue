@@ -12,6 +12,7 @@ import { useShortcuts } from '../../../../../ui/shortcuts'
 import { useAct } from '../act'
 import type { Request } from '../model'
 import { useWords } from '../parts/words'
+import { linkTo } from '../routes'
 import { byDue } from '../rules/desk'
 import { useReading, useStore } from '../store'
 import DeskEmpty from './DeskEmpty.vue'
@@ -62,6 +63,7 @@ const find = useTemplateRef<InstanceType<typeof Input>>('find')
 useShortcuts(() => t('agents.nav.desk'), () => [
   { keys: ['j', 'arrowdown'], label: t('agents.desk.keys.next'), run: () => step(1), repeat: true },
   { keys: ['k', 'arrowup'], label: t('agents.desk.keys.previous'), run: () => step(-1), repeat: true },
+  { keys: 'o', label: t('agents.desk.keys.open'), run: () => { if (chosen.value) void router.push(linkTo('runs.detail', { id: chosen.value.run.id })!) } },
   { keys: '/', label: t('agents.desk.keys.find'), run: () => find.value?.focus() },
 ])
 </script>
@@ -83,7 +85,7 @@ useShortcuts(() => t('agents.nav.desk'), () => [
       <div v-if="!nothing && (wide || alone)" class="right">
         <Button v-if="alone" class="back" variant="ghost" :to="choice.to(null)"><template #icon><Icon name="arrow-left" /></template>{{ t('agents.desk.back') }}</Button>
         <DeskLoading v-if="loading" part="request" />
-        <EmptyState v-else-if="desk.yours.length === 0 && route.query['item'] === undefined && rows.length > 0 && !search" class="clear" kind="first-use" :title="paused ? t('agents.desk.empty.paused', { time: time(paused.at) }) : t('agents.desk.empty.yours')" :description="paused ? undefined : t('agents.desk.empty.yoursText', { n: desk.working.length }, desk.working.length)">
+        <EmptyState v-else-if="desk.yours.length === 0 && route.query['item'] === undefined && rows.length > 0 && !search" class="clear" kind="all-clear" :title="paused ? t('agents.desk.empty.paused', { time: time(paused.at) }) : t('agents.desk.empty.yours')" :description="paused ? undefined : t('agents.desk.empty.yoursText', { n: desk.working.length }, desk.working.length)">
           <template v-if="paused" #action><Button data-action="resumeFleet" @click="act('resumeFleet', {})">{{ t('agents.desk.empty.resume') }}</Button></template>
         </EmptyState>
         <RequestPane v-else-if="chosen?.request" :key="chosen.id" :row="(chosen as never)" @decided="goOn" />

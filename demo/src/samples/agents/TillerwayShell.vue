@@ -4,7 +4,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import type { Account } from '../../../../ui/AppShell/AppShell.vue'
+import AppShell, { type Account, type NavItem } from '../../../../ui/AppShell/AppShell.vue'
 import Banner from '../../../../ui/Banner/Banner.vue'
 import Button from '../../../../ui/Button/Button.vue'
 import Icon from '../../../../ui/Icon/Icon.vue'
@@ -12,7 +12,6 @@ import ConnectionBanner from '../../../../ui/blocks/ConnectionBanner/ConnectionB
 import CommandPalette from '../../../../ui/blocks/CommandPalette/CommandPalette.vue'
 import { ariaKeys, useShortcuts, type Keys } from '../../../../ui/shortcuts'
 import { useSample, type SampleNavItem } from '../sample'
-import SampleShell from '../SampleShell.vue'
 import { useAct } from './act'
 import NewTask from './parts/NewTask.vue'
 import { useWords } from './parts/words'
@@ -34,7 +33,12 @@ const { state, held, hold, lostSince } = useStore()
 const { act } = useAct()
 const { time, when, name } = useWords()
 
-const counts = computed(() => (sample.show.value === 'loading' || sample.show.value === 'error' ? {} : { desk: yourTurn(state.value) }))
+const isRead = computed(() => sample.show.value !== 'loading' && sample.show.value !== 'error')
+const items = computed<NavItem[]>(() => props.nav.map(({ name: area, label, icon }) => ({
+  label, icon, to: { name: area },
+  // A run is opened from the Desk and leads back to it.
+  ...(area === 'desk' ? { match: '/runs', count: isRead.value ? yourTurn(state.value) : 0 } : {}),
+})))
 const paused = computed(() => state.value.fleet[0]!.paused)
 
 // The state here is the application's own, so the shell tells the banner what a live connection would.
@@ -77,7 +81,7 @@ const desk = linkTo('desk')!
 </script>
 
 <template>
-  <SampleShell :title="title" :nav="nav" :counts="counts" :account="account">
+  <AppShell :title="title" :nav="items" :account="account" :layout="sample.look.value.shell">
     <template #actions>
       <Button v-if="held" variant="ghost" :label="t('agents.live.go')" @click="hold(false)"><template #icon><Icon name="play" /></template></Button>
       <Button v-if="state.agents.length > 0" variant="ghost" :label="t('agents.task.new')" :aria-keyshortcuts="ariaKeys('c')" @click="asking = true"><template #icon><Icon name="plus" /></template></Button>
@@ -88,7 +92,7 @@ const desk = linkTo('desk')!
       <Banner v-if="paused" variant="warning">{{ t('agents.desk.empty.paused', { time: time(paused.at) }) }}<template #action><Button size="sm" data-action="resumeFleet" @click="act('resumeFleet', {})">{{ t('agents.desk.empty.resume') }}</Button></template></Banner>
     </template>
     <slot />
-  </SampleShell>
+  </AppShell>
   <NewTask v-model="asking" />
   <CommandPalette v-model:open="searching" :groups="groups" :placeholder="t('agents.search.placeholder')" storage-key="tillerway.recent" @select="go" />
   <p class="news" role="status">{{ news }}</p>

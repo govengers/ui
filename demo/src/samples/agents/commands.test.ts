@@ -120,6 +120,15 @@ describe('steering a run', () => {
     expect(cut.steps.filter((step) => step.run === 'R-2419').at(-1)).toMatchObject({ state: 'stopped', done: 'Ran the checkout tests: interrupted at 131 of 218' })
     expect(refused(start, 'steerRun', { run: 'R-2414', text: 'Too late' })).toMatchObject({ key: 'agents.refused.over' })
   })
+  test('it is read when the step ends, and an interrupted step is taken up again', () => {
+    const kinds = (state: State): string[] => state.steps.filter((step) => step.run === 'R-2419').slice(5).map((step) => `${step.kind}: ${step.state === 'running' ? step.doing : step.done}`)
+    const patient = advance(run(start, 'steerRun', { run: 'R-2419', text: 'Keep the old names' }).state, opening + 30_000)
+    expect(kinds(patient)).toEqual(['message: Keep the old names', 'thought: Worked it into the plan', 'action: Changing refund.ts'])
+    expect(get(patient, 'runs', 'R-2419').told).toBeNull()
+    const cut = advance(run(start, 'steerRun', { run: 'R-2419', text: 'Wait', now: true }).state, opening + 6_000)
+    expect(kinds(cut)).toEqual(['message: Wait', 'thought: Worked it into the plan', 'action: Running the checkout tests'])
+    expect(get(cut, 'runs', 'R-2419')).toMatchObject({ line: 'Running the checkout tests', told: null })
+  })
   test('only what has not begun can be changed in the plan', () => {
     const steps = get(start, 'runs', 'R-2419').plan
     expect(refused(start, 'editPlan', { run: 'R-2419', drop: steps[4]!.id })).toMatchObject({ key: 'agents.refused.begun' })

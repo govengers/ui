@@ -8,7 +8,7 @@ import { testTakes } from '../data/cases'
 import type { Cue, Moment, RefundLine, State } from '../model'
 import { kept, sumOf } from '../rules/fares'
 import { changeOf } from '../rules/lines'
-import { charge, endStep, finish, lastStep, nextStep, planTo, turn } from '../rules/runs'
+import { charge, endStep, finish, hear, lastStep, nextStep, planTo, turn } from '../rules/runs'
 import { add, find, get, nextId, set } from '../rules/tables'
 import { minute, second } from '../rules/time'
 import { count, euros, refunds } from '../rules/words'
@@ -120,12 +120,10 @@ export const handlers: Record<string, Handler> = {
     const again = add(next, 'requests', { ...before, id: nextId(state, 'requests', 'A-'), askedAt: at, lead: `Changed as you asked: "${String(given['text'])}"`, state: 'pending', decidedBy: null, decidedAt: null, answer: null })
     return turn(again, run!, 'yours', 'Changed as you asked, waits for a review', at)
   },
-  /** What a person told a run reaches it when its step ends. */
-  told(state, { at, run }) {
-    const { told } = get(state, 'runs', run!)
-    if (told === null) return state
-    const heard = nextStep(state, run!, { at, seconds: 0, kind: 'message', doing: told.text, by: told.by })
-    return nextStep(set(heard, 'runs', run!, { told: null }), run!, { at: at + second, seconds: null, cents: 3, kind: 'thought', doing: 'Working it into the plan', done: 'Worked it into the plan' })
+  /** After an interruption: it has read the message and takes up again what it was doing. */
+  resume(state, { at, run, given }) {
+    const line = set(state, 'runs', run!, { line: String(given['line']) })
+    return given['doing'] === undefined ? hear(line, run!, at) : nextStep(line, run!, { at, seconds: null, doing: String(given['doing']), done: String(given['done']), asked: String(given['asked']) })
   },
   /** A run somebody or the clock has started: reads, works, is done. */
   work(state, { at, run, given }) {

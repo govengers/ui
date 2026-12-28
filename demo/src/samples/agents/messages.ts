@@ -3,8 +3,9 @@
 import { answers } from './messages/answers'
 import { desk } from './messages/desk'
 import { frame } from './messages/frame'
+import { run } from './messages/run'
 
 export const messages = {
-  en: { agents: { ...frame.en, ...answers.en, desk: desk.en } },
-  de: { agents: { ...frame.de, ...answers.de, desk: desk.de } },
+  en: { agents: { ...frame.en, ...answers.en, desk: desk.en, run: run.en } },
+  de: { agents: { ...frame.de, ...answers.de, desk: desk.de, run: run.de } },
 }

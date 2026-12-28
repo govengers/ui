@@ -12,19 +12,27 @@ const running = (state: State, id: Id): Run | undefined => {
   return run !== undefined && isWorking(run) ? run : undefined
 }
 
+/** How the line about a message begins; the activity of a run shows the message itself instead. */
+export const toldIt = 'Told it: '
 /** A message to a running run: after its present step, or at once, which ends that step. */
 export const steerRun: Command<{ run: Id; text: string; now?: boolean }> = (state, { run: id, text, now = false }, at) => {
   if (text.trim() === '') return refuse('empty', undefined, 'message')
   const run = running(state, id)
   if (run === undefined) return refuse('over')
-  const told = log(set(state, 'runs', id, { told: { text: text.trim(), by: you(state), at } }), at, `Told it: ${text.trim()}`, { run: id })
-  if (!now) return done(cue(told, at + 20 * second, 'told', id), 'told')
-  const cut = run.progress === null ? {} : { done: `${lastStep(state, id)?.done ?? run.line}: interrupted at ${run.progress.done} of ${run.progress.of}` }
-  return done(cue(endStep(told, id, at, { state: 'stopped', ...cut }), at + second, 'told', id), 'interrupted')
+  const told = log(set(state, 'runs', id, { told: { text: text.trim(), by: you(state), at } }), at, `${toldIt}${text.trim()}`, { run: id })
+  // Read as soon as a step ends (rules/runs.ts, hear).
+  if (!now) return done(told, 'told')
+  const step = lastStep(state, id)
+  const cut = step?.state === 'running' ? step : undefined
+  const ended = cut === undefined ? told : endStep(told, id, at, { state: 'stopped', done: run.progress === null ? `${cut.done}: interrupted` : `${cut.done}: interrupted at ${run.progress.done} of ${run.progress.of}` })
+  // Two seconds to read it; everything else of this run comes that much later.
+  const reads = set(delay(ended, reading, (each) => each === id), 'runs', id, { line: 'Reads your message', progress: null })
+  return done(cue(reads, at + reading, 'resume', id, { line: run.line, ...(cut === undefined ? {} : { doing: cut.doing, done: cut.done, asked: cut.asked }) }), 'interrupted')
 }
+const reading = 2 * second
 export const takeBackMessage: Command<{ run: Id }> = (state, { run: id }) => {
   if (find(state, 'runs', id)?.told == null) return refuse('read')
-  return done(drop(set(state, 'runs', id, { told: null }), 'cues', (each) => each.kind === 'told' && each.run === id))
+  return done(set(state, 'runs', id, { told: null }))
 }
 
 /** Its cues rest from now on; continueRun shifts them. */

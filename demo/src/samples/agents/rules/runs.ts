@@ -26,9 +26,16 @@ export function endStep(state: State, run: Id, at: Moment, patch: Partial<Step> 
   return set(state, 'steps', step.id, { state: 'done', seconds: Math.max(1, Math.round((at - step.at) / 1000)), ...patch })
 }
 /** The next step; the one before it ends with it. `seconds: null` runs on. */
+/** What a person told a run is read when a step of it has ended: their words, then what it made of them. */
+export function hear(state: State, id: Id, at: Moment): State {
+  const { told } = get(state, 'runs', id)
+  if (told === null) return state
+  const heard = nextStep(set(state, 'runs', id, { told: null }), id, { at, seconds: 0, kind: 'message', doing: told.text, by: told.by })
+  return nextStep(heard, id, { at, seconds: 2, cents: 2, kind: 'thought', doing: 'Working it into the plan', done: 'Worked it into the plan' })
+}
 export function nextStep(state: State, run: Id, step: Parameters<typeof stepsFor>[2][number], ended: Partial<Step> = {}): State {
   const { model } = get(state, 'agents', get(state, 'runs', run).agent)
-  const closed = endStep(state, run, step.at, ended)
+  const closed = hear(endStep(state, run, step.at, ended), run, step.at)
   const count = closed.steps.filter((each) => each.run === run).length
   const next = add(closed, 'steps', ...stepsFor(run, step.model ?? model, [{ ...step, cents: 0 }], count + 1))
   return step.cents === undefined ? next : charge(next, run, step.cents)
@@ -52,7 +59,7 @@ export function planTo(state: State, id: Id, text?: string): State {
 /** The end of a run that has made something. */
 export function finish(state: State, id: Id, line: string, at: Moment, results = 0): State {
   const run = get(state, 'runs', id)
-  return turn(planTo(endStep(state, id, at), id), id, 'done', line, at, { results: run.results + results, told: null })
+  return turn(planTo(hear(endStep(state, id, at), id, at), id), id, 'done', line, at, { results: run.results + results })
 }
 
 /** One line of history. */

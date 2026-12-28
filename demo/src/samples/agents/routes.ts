@@ -5,7 +5,13 @@ import type { SampleNavItem } from '../sample'
 
 // A new view: its line here, its folder beside desk/, its texts in messages/. Records are children of their area.
 export const routes: RouteRecordRaw[] = [
-  { path: '/', name: 'desk', component: () => import('./desk/DeskView.vue'), meta: { title: 'agents.nav.desk' } },
+  {
+    path: '/',
+    children: [
+      { path: '', name: 'desk', component: () => import('./desk/DeskView.vue'), meta: { title: 'agents.nav.desk' } },
+      { path: 'runs/:id', name: 'runs.detail', component: () => import('./run/RunView.vue') },
+    ],
+  },
 ]
 
 const areas: { name: string; label: string; icon: SampleNavItem['icon'] }[] = [
