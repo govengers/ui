@@ -194,6 +194,8 @@ function onKeydown(event: KeyboardEvent) {
   --_mark: var(--ui-tab-line);
   /* What a tab has around its words, for the pointer and its ground. */
   --_around: var(--ui-tab-p);
+  /* The ground of the current one ends where the tab ends, also in a small row. */
+  --_reach: min(var(--ui-tab-reach), var(--_around));
   display: flex;
   align-items: center;
   min-width: 0;
@@ -269,9 +271,9 @@ function onKeydown(event: KeyboardEvent) {
   position: absolute;
   z-index: -1;
   inset-block: var(--ui-tab-inset);
-  left: calc(-1 * var(--ui-tab-reach));
+  left: calc(-1 * var(--_reach));
   /* Without a current tab there is nothing, whatever the reach. */
-  width: calc(var(--ui-tabs-w, -2 * var(--ui-tab-reach)) + 2 * var(--ui-tab-reach));
+  width: calc(var(--ui-tabs-w, -2 * var(--_reach)) + 2 * var(--_reach));
   translate: var(--ui-tabs-x, 0) 0;
   background: var(--ui-tab-ground);
   border-block-end: var(--_mark) solid var(--ui-accent);
