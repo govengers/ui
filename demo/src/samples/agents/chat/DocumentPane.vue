@@ -100,7 +100,7 @@ const points = computed(() => (doc.value.kind === 'fuel' ? pointsOf(version.valu
       v-if="isNewest" ref="field" v-model:chips="chips" class="wish" name="wish" :label="placeholder" :send="wish" action="reviseDocument" :answering="answering" :stop="() => act('cancelAnswer', { thread: thread.id })" stop-action="cancelAnswer" :offline="lostSince !== null"
       :triggers="doc.kind === 'notice' || doc.kind === 'text' ? passages : []" :draft-key="`tillerway.${doc.id}`" :closed="agent.paused === null ? undefined : t('agents.chat.document.paused', { name: agent.name })"
     />
-    <p v-else>{{ t('agents.chat.document.old', { n: version.n }) }} <Button size="sm" @click="picked = doc.versions.at(-1)!.n">{{ t('agents.chat.document.newest') }}</Button></p>
+    <p v-else>{{ t('agents.chat.document.old', { n: version.n }) }}<Button size="sm" @click="picked = doc.versions.at(-1)!.n">{{ t('agents.chat.document.newest') }}</Button></p>
   </PaneFoot>
 </template>
 
@@ -109,5 +109,6 @@ const points = computed(() => (doc.value.kind === 'fuel' ? pointsOf(version.valu
 .sent, .chart { margin-block-end: var(--ui-space-4); }
 .problem { color: var(--ui-danger); font-size: var(--ui-text-sm); }
 .wish { flex: 1 1 100%; min-inline-size: 0; }
-.foot :is(p, span:not(.ui-button *)) { margin: 0; color: var(--ui-muted); }
+.foot > :is(p, span) { margin: 0; color: var(--ui-muted); }
+.foot > p { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ui-space-2); }
 </style>

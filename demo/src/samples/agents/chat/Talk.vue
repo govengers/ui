@@ -98,7 +98,7 @@ defineExpose({ focus: () => field.value?.focus() })
         <CopyButton v-else-if="!line.newest && line.text !== ''" :value="line.text" :label="t('agents.chat.copy')" icon-only />
       </template>
     </MessageList>
-    <div class="field"><TalkField ref="field" :thread="thread" :agent="agent" :chat="chat" @last="edit(lastWords?.id)" @task="taskText = $event; task = true" /></div>
+    <div v-if="!reading.failed.value" class="field"><TalkField ref="field" :thread="thread" :agent="agent" :chat="chat" @last="edit(lastWords?.id)" @task="taskText = $event; task = true" /></div>
     <RenameDialog v-model="renaming" :thread="thread" />
     <NewTask v-model="task" :agent="thread.agent" :text="taskText" />
   </section>
@@ -109,6 +109,8 @@ defineExpose({ focus: () => field.value?.focus() })
 /* A line of text is as long in a wide pane as in a narrow one, and the field is as wide as what is written above it. */
 .talk > .messages, .field { --ui-messages-p: max(var(--ui-page-p), calc((100cqi - 46rem) / 2)); }
 .messages { flex: 1; min-block-size: 0; }
+/* Also where the list is narrow and would take a smaller room of its own. */
+.messages :deep(.ui-messages__box) { --ui-messages-p: inherit; }
 .field { flex: none; padding: var(--ui-space-2) var(--ui-messages-p) max(var(--ui-space-4), env(safe-area-inset-bottom, 0px)); }
 .problem { margin: 0; padding: var(--ui-space-2) var(--ui-page-p); color: var(--ui-danger); font-size: var(--ui-text-sm); }
 </style>

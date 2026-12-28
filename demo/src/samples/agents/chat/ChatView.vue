@@ -7,8 +7,10 @@ import { useRouter } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import Page from '../../../../../ui/Page/Page.vue'
+import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
 import Panes from '../../../../../ui/Panes/Panes.vue'
 import type { PaneName } from '../../../../../ui/Panes/panes'
+import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import { linkTo } from '../routes'
 import { useReading, useStore } from '../store'
@@ -24,7 +26,9 @@ const router = useRouter()
 const { state } = useStore()
 const reading = useReading()
 const chat = useChat()
-const { thread, opened, beginning, named, unknown } = chat
+const { thread, beginning, named, unknown } = chat
+/** Beside a conversation that could not be read nothing stands. */
+const opened = computed(() => (reading.failed.value ? undefined : chat.opened.value))
 const panes = useTemplateRef<InstanceType<typeof Panes>>('panes')
 const talk = useTemplateRef<InstanceType<typeof Talk>>('talk')
 const single = computed(() => panes.value?.room === 'narrow')
@@ -67,7 +71,8 @@ watch(() => thread.value?.id, async (now, was) => { if (was === undefined && now
       <template #list><ThreadList :chat="chat" :reading="reading" :alone="single && !named" /></template>
       <template #main><NewTalk v-if="beginning" :chat="chat" /><Talk v-else-if="thread" ref="talk" :key="thread.id" :thread="thread" :chat="chat" :reading="reading" /></template>
       <template v-if="opened && thread" #side>
-        <DocumentPane v-if="opened.kind === 'document'" :key="opened.id" :opened="opened" :thread="thread" :chat="chat" />
+        <template v-if="reading.loading.value"><PaneHead :title="sideLabel" /><Skeleton :lines="6" /></template>
+        <DocumentPane v-else-if="opened.kind === 'document'" :key="opened.id" :opened="opened" :thread="thread" :chat="chat" />
         <SourcePane v-else :opened="opened" :thread="thread" :chat="chat" />
       </template>
     </Panes>

@@ -45,16 +45,17 @@ useShortcuts(() => t('agents.nav.chat'), () => [{ keys: '/', label: t('agents.ch
     <template #actions><Button size="sm" :to="linkTo('chat.thread', { id: 'new' })!"><template #icon><Icon name="plus" /></template>{{ t('agents.chat.list.new') }}</Button></template>
   </PaneHead>
   <div v-if="some && !reading.failed.value" class="find"><Input ref="find" v-model="search" type="search" name="find" size="sm" :aria-label="t('agents.chat.list.find')" :placeholder="t('agents.chat.list.find')"><template #prefix><Icon name="search" size="sm" /></template></Input></div>
-  <ItemList :model-value="current" :label="t('agents.nav.chat')" :groups="reading.loading.value || reading.failed.value ? [] : groups" :of="search" :loading="reading.loading.value" :error="reading.failed.value ? t('agents.chat.list.failed') : undefined" @retry="reading.retry">
+  <ItemList :model-value="current" :label="t('agents.nav.chat')" :groups="reading.loading.value || reading.failed.value ? [] : groups" :of="search" :loading="reading.loading.value" :error="reading.failed.value && alone ? t('agents.chat.list.failed') : undefined" @retry="reading.retry">
     <template #lead="{ item }"><AgentMark :agent="agentOf(item.id)" /></template>
     <template #empty>
       <EmptyState v-if="search" :query="search"><template #action><Button size="sm" @click="search = ''">{{ t('agents.desk.empty.clear') }}</Button></template></EmptyState>
-      <p v-else class="none">{{ t('agents.chat.list.none') }}</p>
+      <!-- That nothing could be read stands beside it, once. -->
+      <p v-else-if="!reading.failed.value" class="none">{{ t('agents.chat.list.none') }}</p>
     </template>
   </ItemList>
 </template>
 
 <style scoped>
 .find { padding: var(--ui-space-3) var(--ui-page-p) var(--ui-space-1); }
-.none { margin: 0; color: var(--ui-muted); }
+.none { margin: 0; padding: var(--ui-space-3) var(--ui-page-p); color: var(--ui-muted); }
 </style>
