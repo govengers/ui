@@ -31,7 +31,14 @@ const known = (key: string): boolean => cycles.value.some(({ number, issues }) =
 <template>
   <Card :title="average === null ? t('projects.flow.chart') : t('projects.flow.cycles', { days: words.days(average) })" :description="average === null ? undefined : t('projects.flow.cyclesText')">
     <Chart type="bar" whole :label="t('projects.flow.chart')" :by="t('projects.nav.cycle')" :categories="categories" :series="series" :marks="marks" :format="words.days" :tick-format="(value) => formatNumber(value, locale)" :loading="flow === undefined">
-      <template #reading="{ category }"><RouterLink v-if="to('cycle') && known(category.key)" :to="to('cycle', { params: { number: category.key } })!">{{ t('projects.flow.toCycle', { number: category.short ?? '' }) }}</RouterLink></template>
+      <template #reading="{ category }"><RouterLink v-if="to('cycle') && known(category.key)" class="to" :to="to('cycle', { params: { number: category.key } })!">{{ t('projects.flow.toCycle', { number: category.short ?? '' }) }}</RouterLink></template>
     </Chart>
   </Card>
 </template>
+
+<style scoped>
+/* A finger finds the link without the line above the bars getting higher. */
+@media (pointer: coarse) {
+  .to { display: inline-flex; align-items: center; min-height: var(--ui-touch-min); margin-block: calc((1lh - var(--ui-touch-min)) / 2); }
+}
+</style>
