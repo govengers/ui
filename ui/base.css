@@ -55,14 +55,15 @@ img, svg { display: block; max-width: 100%; }
 /* A box that scrolls fades on the side where it goes on, so that a list which ends at a whole row does
    not look complete: .ui-fade-y at both ends, .ui-fade-end at its foot only (something in it sticks to
    its head), .ui-fade-x at both ends of a row. The ground has to belong to the box around it, for this
-   one fades with all it has. Without scroll timelines the edge is plain. */
+   one fades with all it has. Without scroll timelines the edge is plain. The scrolling is the clock, but a
+   duration has to stand there: a minifier writes a missing one as 0s, and then the head fades at rest, too. */
 @property --_fade-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --_fade-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @supports (animation-timeline: scroll(self)) {
   /* What gets the focus is scrolled clear of the fade. */
-  .ui-fade-end { scroll-padding-block-end: 2.25rem; --_fade-to: bottom; animation: ui-fade-end linear both; animation-timeline: scroll(self block); animation-range: calc(100% - 2rem) 100%; }
-  .ui-fade-y { scroll-padding-block: 2.25rem; --_fade-to: bottom; animation: ui-fade-start linear both, ui-fade-end linear both; animation-timeline: scroll(self block); animation-range: 0 2rem, calc(100% - 2rem) 100%; }
-  .ui-fade-x { scroll-padding-inline: 2.25rem; --_fade-to: right; animation: ui-fade-start linear both, ui-fade-end linear both; animation-timeline: scroll(self inline); animation-range: 0 2rem, calc(100% - 2rem) 100%; }
+  .ui-fade-end { scroll-padding-block-end: 2.25rem; --_fade-to: bottom; animation: ui-fade-end 1ms linear both; animation-timeline: scroll(self block); animation-range: calc(100% - 2rem) 100%; }
+  .ui-fade-y { scroll-padding-block: 2.25rem; --_fade-to: bottom; animation: ui-fade-start 1ms linear both, ui-fade-end 1ms linear both; animation-timeline: scroll(self block); animation-range: 0 2rem, calc(100% - 2rem) 100%; }
+  .ui-fade-x { scroll-padding-inline: 2.25rem; --_fade-to: right; animation: ui-fade-start 1ms linear both, ui-fade-end 1ms linear both; animation-timeline: scroll(self inline); animation-range: 0 2rem, calc(100% - 2rem) 100%; }
   [dir="rtl"] .ui-fade-x { --_fade-to: left; }
   :is(.ui-fade-end, .ui-fade-y, .ui-fade-x) { mask-image: linear-gradient(to var(--_fade-to), transparent, black var(--_fade-start), black calc(100% - var(--_fade-end)), transparent); }
 }
