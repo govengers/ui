@@ -9,7 +9,7 @@ import Icon from '../Icon/Icon.vue'
 import type { MenuEntry } from '../Menu/menu'
 import Menu from '../Menu/Menu.vue'
 import { nextSort, type TableColumn, type TableSort } from './table'
-import type { Ticked } from './useSelection'
+import type { Ticked } from '../selection'
 
 const props = defineProps<{ columns: readonly TableColumn[]; sort: TableSort | null; selectable: boolean; ticked: Ticked; disabled: boolean }>()
 const emit = defineEmits<{ sort: [sort: TableSort]; all: [] }>()

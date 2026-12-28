@@ -4,7 +4,7 @@ import type { Ref } from 'vue'
 import type { GroupLine, Line, RowLine } from './lines'
 import type { TableKey } from './table'
 import type { useRowFocus } from './useRowFocus'
-import type { useSelection } from './useSelection'
+import type { useSelection } from '../selection'
 
 export interface RowActOptions<Row> {
   lines: () => readonly Line<Row>[]

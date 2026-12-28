@@ -5,7 +5,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Checkbox from '../Checkbox/Checkbox.vue'
-import type { Ticked } from './useSelection'
+import type { Ticked } from '../selection'
 
 const props = defineProps<{
   count: number

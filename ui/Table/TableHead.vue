@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import Checkbox from '../Checkbox/Checkbox.vue'
 import Icon from '../Icon/Icon.vue'
 import { nextSort, type TableColumn, type TableSort } from './table'
-import type { Ticked } from './useSelection'
+import type { Ticked } from '../selection'
 
 defineProps<{
   columns: readonly TableColumn[]

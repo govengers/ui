@@ -13,7 +13,7 @@ import { follows } from './moves'
 import { phoneRoles, textOf, valueOf, type TableColumn, type TableGroup, type TableKey } from './table'
 import { tickBox, useRowActs } from './useRowActs'
 import { useRowFocus } from './useRowFocus'
-import type { useSelection } from './useSelection'
+import type { useSelection } from '../selection'
 
 const props = defineProps<{
   columns: readonly TableColumn[]

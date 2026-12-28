@@ -1,11 +1,13 @@
+// selection: ranges as people know them from their files, and what a filter or another page leaves alone.
 import { expect, test } from 'bun:test'
 import { ref } from 'vue'
-import type { TableKey } from './table'
-import { useSelection } from './useSelection'
+import { useSelection } from './selection'
+
+type Key = string | number
 
 const order = ['a', 'b', 'c', 'd', 'e', 'f']
-const ticked = (start: TableKey[] = []) => {
-  const selected = ref<TableKey[]>(start)
+const ticked = (start: Key[] = []) => {
+  const selected = ref<Key[]>(start)
   return { selected, ...useSelection(selected, () => order) }
 }
 

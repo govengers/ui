@@ -4,7 +4,7 @@ tier: primitive
 group: Lists
 line: Rows to compare: sort, group, sum, open, tick and edit in place, in two lines on a phone
 intent: [data grid, sortable columns, bulk actions, sticky header, table, data table, list, row selection, row actions, responsive table, two line rows on phone, loading rows, empty state, grouped rows, subtotals, totals row, expandable rows, tree table, master detail list, frozen column, resizable columns, shift select, inline editing, statement, ledger]
-uses: [Button, Checkbox, Icon, Menu, Skeleton, Tooltip, focus]
+uses: [Button, Checkbox, Icon, Menu, Skeleton, Tooltip, focus, selection]
 livewire: false
 status: ready
 laws: [fittss-law, law-of-common-region, law-of-similarity, occams-razor]
@@ -47,9 +47,9 @@ two lines: name left, figure right, the rest muted under them.
 | this card | always | the contract |
 | `table.ts` | to describe columns and groups | the types |
 | `Table.vue`, `TableHead.vue`, `TableRows.vue`, `SelectionBar.vue`, `TablePhoneBar.vue`, `TableTip.vue` | to change what is drawn | the frame, the head, the rows, the bars, the tooltip |
-| `lines.ts`, `useSelection.ts`, `useRowActs.ts`, `useRowFocus.ts`, `useWidths.ts`, `moves.ts` | to change what it does | one job each |
+| `lines.ts`, `useRowActs.ts`, `useRowFocus.ts`, `useWidths.ts`, `moves.ts` | to change what it does | one job each |
 | `Table.css`, `rows.css`, `rows.phone.css` | to change the layout | frame, rows, rows in two lines |
-| the cards of `Checkbox`, `Menu`, `Tooltip`, `focus` | when their props show up here | what the composed pieces do |
+| the cards of `Checkbox`, `Menu`, `Tooltip`, `focus`, `selection` | when their props show up here | what the composed pieces do |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
 Do not load:

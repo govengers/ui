@@ -19,7 +19,7 @@ import TableHead from './TableHead.vue'
 import TablePhoneBar from './TablePhoneBar.vue'
 import TableRows from './TableRows.vue'
 import TableTip from './TableTip.vue'
-import { useSelection } from './useSelection'
+import { useSelection } from '../selection'
 import { useWidths, type Widths } from './useWidths'
 
 const props = withDefaults(defineProps<{
