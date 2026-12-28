@@ -1,65 +1,213 @@
-// Menu mounted (D69): type-ahead moves focus to the next item starting with the typed letter,
-// wrapping and skipping disabled items; Space still activates a link item.
-import { afterEach, expect, test } from 'bun:test'
-import { mount, key, type Mounted } from '../../scripts/test/mount'
-import Menu, { type MenuItem } from './Menu.vue'
+// Menu mounted (D69): what has the mark after a key, the pointer or a letter, what closes the menu
+// and what leaves it open, and the menu behind an entry, beside it or in its place.
+import { afterEach, beforeEach, expect, jest, test } from 'bun:test'
+import { h, nextTick, ref } from 'vue'
+import { key, mount, type Mounted } from '../../scripts/test/mount'
+import { isShown, usePopovers } from '../../scripts/test/popover'
+import ContextMenu from './ContextMenu.vue'
+import Menu, { type MenuEntry } from './Menu.vue'
 
+usePopovers()
 let view: Mounted | undefined
+const media = window.matchMedia
+beforeEach(() => jest.useFakeTimers())
 afterEach(() => {
+  jest.useRealTimers()
   view?.unmount()
   view = undefined
+  window.matchMedia = globalThis.matchMedia = media
 })
 
 const ran: string[] = []
-const items: MenuItem[] = [
-  { label: 'Open', to: { path: '/customers/1' }, run: () => void ran.push('Open') },
-  { label: 'Edit', icon: 'pencil', run: () => void ran.push('Edit') },
-  { label: 'Duplicate', icon: 'copy', run: () => void ran.push('Duplicate') },
-  { label: '-' },
-  { label: 'Archive', disabled: true },
-  { label: 'Delete', icon: 'trash', danger: true, run: () => void ran.push('Delete') },
+const state = ref('Waiting')
+const paid = ref(false)
+const run = (label: string) => () => void ran.push(label)
+const items = (): MenuEntry[] => [
+  { label: 'Open', to: { path: '/invoices/1' }, run: run('Open') },
+  { label: 'Edit', icon: 'pencil', disabled: true, hint: 'A sent invoice is corrected by a credit note', run: run('Edit') },
+  { label: 'Duplicate', keys: 'mod+d', run: run('Duplicate') },
+  { label: 'Paid', checked: paid.value, run: () => { paid.value = !paid.value } },
+  { label: 'State', detail: state.value, items: [{ single: true, items: ['Waiting', 'Disputed'].map(label => ({ label, checked: state.value === label, run: () => { state.value = label } })) }] },
+  { label: 'Delete', danger: true, run: run('Delete') },
 ]
-
-function setup(): HTMLElement {
-  view = mount(Menu, () => ({ items }))
-  // jsdom hides a closed popover and the harness stubs showPopover(): show the panel by hand, or
-  // its items cannot take focus.
-  view.root.querySelector<HTMLElement>('[popover]')?.style.setProperty('display', 'block')
-  const first = view.root.querySelector<HTMLElement>('[role="menuitem"]')
-  first?.focus()
-  return first as HTMLElement
-}
-const focused = () => document.activeElement?.textContent?.trim()
-
-test('a letter moves to the next item starting with it, again to the next, wrapping', () => {
-  setup()
-  key(document.activeElement as Element, 'd')
-  expect(focused()).toBe('Duplicate')
-  key(document.activeElement as Element, 'd')
-  expect(focused()).toBe('Delete')
-  key(document.activeElement as Element, 'D')
-  expect(focused()).toBe('Duplicate')
-  key(document.activeElement as Element, 'o')
-  expect(focused()).toBe('Open')
-})
-
-test('a disabled item, an unknown letter and a modified key leave focus where it is', () => {
-  setup()
-  key(document.activeElement as Element, 'a')
-  expect(focused()).toBe('Open')
-  key(document.activeElement as Element, 'z')
-  expect(focused()).toBe('Open')
-  key(document.activeElement as Element, 'd', { ctrlKey: true })
-  key(document.activeElement as Element, 'd', { metaKey: true })
-  key(document.activeElement as Element, 'd', { altKey: true })
-  expect(focused()).toBe('Open')
-})
-
-test('Space still activates a link item', () => {
+function show(): void {
   ran.length = 0
-  const open = setup()
-  expect(open).toBeInstanceOf(HTMLAnchorElement)
-  const event = key(open, ' ')
-  expect(event.defaultPrevented).toBe(true)
-  expect(ran).toEqual(['Open'])
+  state.value = 'Waiting'
+  paid.value = false
+  view = mount(Menu, () => ({ items: items(), label: 'Actions' }))
+  // Vue drops a click in the same millisecond in which its listener came.
+  jest.advanceTimersByTime(1)
+}
+const trigger = (): HTMLButtonElement => document.querySelector('.ui-button')!
+const panel = (): HTMLElement => document.querySelector('.ui-popover__panel')!
+const beside = (): HTMLElement => document.querySelector('.ui-menu__beside')!
+const row = (label: string): HTMLElement => [...document.querySelectorAll<HTMLElement>('.ui-menu__item')].find(each => each.textContent!.includes(label))!
+const marked = (): string | undefined => document.activeElement?.closest('.ui-menu__item')?.querySelector('.ui-menu__text > span')?.textContent ?? undefined
+const press = (name: string): KeyboardEvent => key(document.activeElement!, name)
+const point = (element: Element, type = 'pointermove', pointerType = 'mouse'): void => void element.dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true, clientX: 10, clientY: 10 }), { pointerType, isPrimary: true }))
+async function flush(): Promise<void> {
+  for (let round = 0; round < 4; round++) await nextTick()
+}
+function openBy(name: 'Enter' | 'ArrowDown' | 'ArrowUp'): void {
+  trigger().focus()
+  press(name)
+  if (name === 'Enter') trigger().click()
+}
+
+test('by key it opens on the first entry, by arrow up on the last, by pointer on none', async () => {
+  show()
+  openBy('Enter')
+  expect([isShown(panel()), marked()]).toEqual([true, 'Open'])
+  press('Escape')
+  panel().hidePopover()
+  await flush()
+  openBy('ArrowUp')
+  expect(marked()).toBe('Delete')
+  panel().hidePopover()
+  await flush()
+  trigger().dispatchEvent(new Event('pointerdown', { bubbles: true }))
+  trigger().click()
+  expect([isShown(panel()), marked(), panel().contains(document.activeElement)]).toEqual([true, undefined, true])
+  press('ArrowDown')
+  expect(marked()).toBe('Open')
+})
+
+test('arrows go through all and round; a disabled one can be read and does nothing', async () => {
+  show()
+  openBy('ArrowDown')
+  press('ArrowDown')
+  expect(marked()).toBe('Edit')
+  const edit = row('Edit')
+  expect([edit.getAttribute('aria-disabled'), document.getElementById(edit.getAttribute('aria-describedby')!)?.textContent]).toEqual(['true', 'A sent invoice is corrected by a credit note'])
+  edit.click()
+  expect([ran, isShown(panel())]).toEqual([[], true])
+  press('End')
+  press('ArrowDown')
+  expect(marked()).toBe('Open')
+})
+
+test('letters within half a second are one word, and one letter again goes to the next', () => {
+  show()
+  openBy('ArrowDown')
+  for (const letter of 'de') press(letter)
+  expect(marked()).toBe('Delete')
+  jest.advanceTimersByTime(500)
+  press('d')
+  expect(marked()).toBe('Duplicate')
+  press('d')
+  expect(marked()).toBe('Delete')
+  key(document.activeElement!, 'o', { ctrlKey: true })
+  expect(marked()).toBe('Delete')
+})
+
+test('the name of an entry is its label and what is set, never the reason or the keys', () => {
+  show()
+  const name = (label: string) => row(label).getAttribute('aria-labelledby')!.split(' ').map(id => document.getElementById(id)!.textContent).join(' ')
+  expect([name('Edit'), name('Duplicate'), name('State')]).toEqual(['Edit', 'Duplicate', 'State Waiting'])
+  expect(row('Duplicate').getAttribute('aria-keyshortcuts')).toBe('Control+D')
+})
+
+test('an action closes first and then runs; a tick stays open; a link takes the space bar', async () => {
+  show()
+  openBy('ArrowDown')
+  press(' ')
+  expect([ran, isShown(panel()), document.activeElement === trigger()]).toEqual([['Open'], false, true])
+  await flush()
+  openBy('ArrowDown')
+  row('Paid').focus()
+  row('Paid').click()
+  await flush()
+  expect([row('Paid').getAttribute('role'), row('Paid').getAttribute('aria-checked'), isShown(panel()), marked()]).toEqual(['menuitemcheckbox', 'true', true, 'Paid'])
+})
+
+test('the pointer brings the one mark along and takes it away again; one set by a key stays', () => {
+  show()
+  openBy('ArrowDown')
+  const list = document.querySelector('.ui-menu__list')!
+  list.dispatchEvent(Object.assign(new MouseEvent('pointerleave', { relatedTarget: document.body }), { pointerType: 'mouse' }))
+  expect(marked()).toBe('Open')
+  point(row('Duplicate'))
+  expect(marked()).toBe('Duplicate')
+  list.dispatchEvent(Object.assign(new MouseEvent('pointerleave', { relatedTarget: document.body }), { pointerType: 'mouse' }))
+  expect([marked(), panel().contains(document.activeElement)]).toEqual([undefined, true])
+})
+
+test('the menu behind an entry stands beside it: after a rest, or by arrow, and Escape goes one step back', async () => {
+  show()
+  openBy('ArrowDown')
+  point(row('State'))
+  jest.advanceTimersByTime(119)
+  expect(isShown(beside())).toBe(false)
+  jest.advanceTimersByTime(1)
+  await flush()
+  expect([isShown(beside()), marked()]).toEqual([true, 'State'])
+  press('ArrowRight')
+  await flush()
+  expect([marked(), row('State').getAttribute('aria-expanded')]).toEqual(['Waiting', 'true'])
+  expect(press('Escape').defaultPrevented).toBe(true)
+  await flush()
+  expect([isShown(beside()), isShown(panel()), marked()]).toEqual([false, true, 'State'])
+  press('ArrowRight')
+  await flush()
+  press('ArrowDown')
+  ;(document.activeElement as HTMLElement).click()
+  await flush()
+  expect([state.value, isShown(panel()), isShown(beside()), document.activeElement === trigger()]).toEqual(['Disputed', false, false, true])
+})
+
+test('where a finger points it takes the place of the list, with a way back', async () => {
+  window.matchMedia = globalThis.matchMedia = ((query: string) => ({ ...media(query), matches: query.includes('coarse') })) as typeof matchMedia
+  show()
+  trigger().dispatchEvent(new Event('pointerdown', { bubbles: true }))
+  trigger().click()
+  row('State').click()
+  await flush()
+  const back = document.querySelector<HTMLElement>('.ui-menu__back')!
+  expect([back.getAttribute('aria-label'), document.querySelector('.ui-menu__beside'), panel().contains(document.activeElement)]).toEqual(['Back: State', null, true])
+  back.click()
+  await flush()
+  expect([document.querySelector('.ui-menu__back'), marked()]).toEqual([null, 'State'])
+})
+
+test('ContextMenu opens where the right button was pressed, by the menu key on the first entry, never in a field', async () => {
+  view = mount(ContextMenu, () => ({ items: items(), label: 'Actions' }), { default: () => h('div', { id: 'file' }, [h('button', { id: 'name' }, 'Soil report'), h('input')]) })
+  const right = (element: Element): MouseEvent => {
+    const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 40, clientY: 30 })
+    element.dispatchEvent(event)
+    return event
+  }
+  const name = document.querySelector<HTMLElement>('#name')!
+  expect([right(document.querySelector('input')!).defaultPrevented, isShown(panel())]).toEqual([false, false])
+  name.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+  expect([right(name).defaultPrevented, isShown(panel()), marked(), panel().getAttribute('popover')]).toEqual([true, true, undefined, 'manual'])
+  document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+  expect(isShown(panel())).toBe(false)
+  await flush()
+  name.focus()
+  key(name, 'ContextMenu')
+  right(name)
+  expect([isShown(panel()), marked()]).toEqual([true, 'Open'])
+  press('Escape')
+  expect([isShown(panel()), document.activeElement === name]).toEqual([false, true])
+})
+
+test('ContextMenu opens for a finger that rests, not for one that scrolls', () => {
+  view = mount(ContextMenu, () => ({ items: items() }), { default: () => h('div', { id: 'file' }, 'Soil report') })
+  const file = document.querySelector('#file')!
+  point(file, 'pointerdown', 'touch')
+  file.dispatchEvent(Object.assign(new MouseEvent('pointermove', { bubbles: true, clientX: 10, clientY: 40 }), { pointerType: 'touch' }))
+  jest.advanceTimersByTime(600)
+  expect(isShown(panel())).toBe(false)
+  point(file, 'pointerdown', 'touch')
+  jest.advanceTimersByTime(500)
+  expect(isShown(panel())).toBe(true)
+  // The finger lifts: that press opens nothing under it, the next one works again.
+  const pressed: string[] = []
+  file.addEventListener('click', () => pressed.push('file'))
+  point(file, 'pointerup', 'touch')
+  ;(file as HTMLElement).click()
+  expect(pressed).toEqual([])
+  jest.advanceTimersByTime(100)
+  ;(file as HTMLElement).click()
+  expect(pressed).toEqual(['file'])
 })

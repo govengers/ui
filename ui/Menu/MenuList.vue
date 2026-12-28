@@ -1,0 +1,301 @@
+<script setup lang="ts">
+// MenuList: the entries of a menu and the one mark that goes over them, by arrows, letters or the
+// pointer. The menu behind an entry opens beside it; where a finger points or there is no room beside,
+// it takes the place of the list, with a way back.
+import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Icon from '../Icon/Icon.vue'
+import { follow } from '../place'
+import { sectionsOf, towards, typedEntry, type MenuEntry, type MenuItem, type Point } from './menu'
+import MenuRow from './MenuRow.vue'
+
+const props = defineProps<{
+  entries: readonly MenuEntry[]
+  /** The entry this list stands behind, where it took its place. */
+  back?: string | undefined
+}>()
+/** `stays`: something was turned on or off, and more may follow. */
+const emit = defineEmits<{ choose: [item: MenuItem, stays: boolean]; back: [] }>()
+
+/** What a list lets the one above it do. */
+interface Level { enter: (at?: 'first' | 'last') => void; key: (event: KeyboardEvent) => void; holds: () => boolean }
+
+const { t } = useI18n()
+const root = ref<HTMLElement | null>(null)
+const list = ref<HTMLElement | null>(null)
+const sections = computed(() => sectionsOf(props.entries))
+const flat = computed(() => sections.value.flatMap(({ items }) => items))
+const signs = computed(() => flat.value.some(({ icon, checked, items }) => icon !== undefined || (checked !== undefined && !items)))
+
+const rows = (): HTMLElement[] => [...list.value?.querySelectorAll<HTMLElement>('.ui-menu__item, .ui-menu__back') ?? []]
+/** The row of an entry; the way back stands before the first. */
+const rowOf = (label: string): HTMLElement | undefined => rows()[flat.value.findIndex((item) => item.label === label) + (props.back ? 1 : 0)]
+const itemOf = (row: Element): MenuItem | undefined => flat.value[rows().indexOf(row as HTMLElement) - (props.back ? 1 : 0)]
+
+// ---- the menu behind an entry
+
+const opened = ref<string>()
+/** It takes the place of this list instead of standing beside it. */
+const inPlace = ref(false)
+const width = ref<number>()
+// The last one that came: a list that goes in the same moment tells of it later.
+const levels = new Map<string, Level>()
+const panels = new Map<string, HTMLElement>()
+let leave = (): void => undefined
+
+async function openBehind(label: string, mark: boolean): Promise<void> {
+  clearTimeout(soon)
+  if (opened.value !== label) {
+    closeBehind()
+    inPlace.value = matchMedia('(pointer: coarse), (max-width: 48rem)').matches
+    width.value = root.value?.offsetWidth
+    opened.value = label
+    // The list that comes in is there after the render.
+    if (inPlace.value) await nextTick()
+    else beside(label)
+  }
+  if (mark) levels.get(label)?.enter('first')
+  else if (inPlace.value) levels.get(label)?.enter()
+}
+
+function beside(label: string): void {
+  const panel = panels.get(label)
+  const row = rowOf(label)
+  if (!panel || !row) return
+  panel.showPopover()
+  // Its first row stands level with this one: the panel is higher by what it has above the row.
+  const above = panel.clientTop + (panel.querySelector<HTMLElement>('.ui-menu__item')?.offsetTop ?? 0)
+  leave = follow(() => {
+    if (!row.isConnected) return null
+    const { left, top, width, height } = row.getBoundingClientRect()
+    return { left, top: top - above, width, height }
+  }, panel, () => ({ placement: 'end', gap: 2 }), () => closeBehind())
+}
+
+function closeBehind(): void {
+  clearTimeout(soon)
+  if (opened.value === undefined) return
+  leave()
+  const panel = panels.get(opened.value)
+  if (panel?.matches(':popover-open')) panel.hidePopover()
+  opened.value = undefined
+}
+
+async function goBack(): Promise<void> {
+  const from = opened.value
+  closeBehind()
+  if (inPlace.value) await nextTick()
+  if (from) rowOf(from)?.focus({ preventScroll: true })
+}
+
+function press(item: MenuItem, single: boolean, event: MouseEvent): void {
+  if (item.disabled) return event.preventDefault()
+  if (item.items) return void openBehind(item.label, event.detail === 0)
+  emit('choose', item, item.checked !== undefined && !single)
+}
+
+// ---- the pointer: the row under it has the focus, so there is only one mark
+
+let soon: ReturnType<typeof setTimeout> | undefined
+let from: Point = { x: 0, y: 0 }
+/** A pointer that rests for this long on a row means it, in ms. */
+const rest = 120
+
+/** The mark is the pointer's: it goes with it. One that a key has set stays when the pointer happens to leave. */
+let pointed = false
+
+function onMove(event: PointerEvent): void {
+  if (event.pointerType === 'touch') return
+  const row = (event.target as Element).closest<HTMLElement>('.ui-menu__item, .ui-menu__back')
+  if (!row) return
+  const now = { x: event.clientX, y: event.clientY }
+  const behind = opened.value === undefined ? undefined : panels.get(opened.value)
+  if (behind && row !== rowOf(opened.value!) && towards(from, now, behind.getBoundingClientRect())) {
+    clearTimeout(soon)
+    soon = setTimeout(() => mark(row), rest)
+    return
+  }
+  from = now
+  mark(row)
+}
+
+function mark(row: HTMLElement): void {
+  pointed = true
+  if (document.activeElement !== row) row.focus({ preventScroll: true })
+  const item = itemOf(row)
+  if (item?.label === opened.value) return
+  if (opened.value !== undefined) closeBehind()
+  clearTimeout(soon)
+  if (item?.items && !item.disabled) soon = setTimeout(() => void openBehind(item.label, false), rest)
+}
+
+function onLeave(event: PointerEvent): void {
+  if (event.pointerType === 'touch') return
+  clearTimeout(soon)
+  const next = event.relatedTarget as Node | null
+  // On the way into the menu behind it, or out of the window, the mark stays.
+  if (pointed && next && opened.value === undefined) root.value?.focus({ preventScroll: true })
+}
+
+// ---- keys
+
+let typed = ''
+let typing: ReturnType<typeof setTimeout> | undefined
+
+function key(event: KeyboardEvent): void {
+  pointed = false
+  const behind = opened.value === undefined ? undefined : levels.get(opened.value)
+  const rtl = root.value !== null && getComputedStyle(root.value).direction === 'rtl'
+  if (behind && (inPlace.value || behind.holds())) {
+    if (event.key !== (rtl ? 'ArrowRight' : 'ArrowLeft') && event.key !== 'Escape') return behind.key(event)
+    event.preventDefault()
+    return void goBack()
+  }
+  const all = rows()
+  const at = all.indexOf(document.activeElement as HTMLElement)
+  const go = (index: number): void => {
+    event.preventDefault()
+    closeBehind()
+    all[(index + all.length) % all.length]?.focus()
+  }
+  const item = at < 0 ? undefined : itemOf(all[at]!)
+  if (event.key === 'ArrowDown') go(at + 1)
+  else if (event.key === 'ArrowUp') go(at < 0 ? -1 : at - 1)
+  else if (event.key === 'Home') go(0)
+  else if (event.key === 'End') go(-1)
+  else if (event.key === (rtl ? 'ArrowLeft' : 'ArrowRight')) {
+    if (!item?.items || item.disabled) return
+    event.preventDefault()
+    void openBehind(item.label, true)
+  } else if (event.key === ' ' && typed === '') {
+    // A link does with the space bar what a button does.
+    if (!(document.activeElement instanceof HTMLAnchorElement)) return
+    event.preventDefault()
+    document.activeElement.click()
+  } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    event.preventDefault()
+    clearTimeout(typing)
+    typing = setTimeout(() => (typed = ''), 500)
+    typed += event.key
+    const lead = props.back ? 1 : 0
+    const found = typedEntry(flat.value.map(({ label }) => label), typed, at - lead)
+    if (found >= 0) all[found + lead]?.focus()
+  }
+}
+
+function enter(where?: 'first' | 'last'): void {
+  pointed = false
+  const all = rows()
+  // A list to choose one from starts at the one that is chosen.
+  const [only, more] = sections.value
+  const nth = only?.single && !more ? only.items.findIndex(({ checked }) => checked) : -1
+  const chosen = nth < 0 ? undefined : all[nth + (props.back ? 1 : 0)]
+  if (where === undefined) root.value?.focus({ preventScroll: true })
+  const target = where === 'last' ? all.at(-1) : chosen ?? all[props.back ? 1 : 0]
+  if (where !== undefined) target?.focus()
+  else chosen?.scrollIntoView({ block: 'nearest' })
+}
+/** Before it opens: its first level, whatever it showed last. A promise when there is something to wait for. */
+function reset(): Promise<void> | undefined {
+  typed = ''
+  if (opened.value === undefined) return undefined
+  closeBehind()
+  return nextTick()
+}
+/** The menu closed. What stood beside it goes too, what stood in its place stays while the panel fades. */
+function closed(): void {
+  clearTimeout(soon)
+  if (!inPlace.value) closeBehind()
+}
+onBeforeUnmount(() => {
+  clearTimeout(soon)
+  clearTimeout(typing)
+  leave()
+})
+
+defineExpose({ enter, key, holds: () => root.value?.contains(document.activeElement) ?? false, reset, closed })
+</script>
+
+<template>
+  <div ref="root" class="ui-menu__level" tabindex="-1" :style="inPlace && opened !== undefined ? { minWidth: `${width}px` } : undefined">
+    <div v-show="!(inPlace && opened !== undefined)" ref="list" class="ui-menu__list" @pointermove="onMove" @pointerleave="onLeave">
+      <button v-if="back" type="button" role="menuitem" tabindex="-1" class="ui-menu__back" :aria-label="`${t('ui.back')}: ${back}`" @click="emit('back')"><Icon name="chevron-left" size="sm" />{{ back }}</button>
+      <template v-for="({ heading, single, items }, nth) in sections" :key="nth">
+        <div v-if="nth > 0 || back" role="separator" class="ui-menu__line" />
+        <div :role="heading ? 'group' : 'none'" :aria-label="heading">
+          <div v-if="heading" class="ui-menu__heading" aria-hidden="true">{{ heading }}</div>
+          <MenuRow v-for="(item, index) in items" :key="index" :item="item" :single="single" :signs="signs" :expanded="opened === item.label" @click="press(item, single, $event)" />
+        </div>
+      </template>
+    </div>
+    <template v-for="item in flat.filter(({ items }) => items)" :key="item.label">
+      <MenuList
+        v-if="inPlace && opened === item.label"
+        :ref="(level) => { if (level) levels.set(item.label, level as unknown as Level) }"
+        class="ui-turn"
+        data-turn="next"
+        :entries="item.items!"
+        :back="item.label"
+        @choose="(chosen, stays) => emit('choose', chosen, stays)"
+        @back="goBack"
+      />
+      <div v-if="!inPlace" :ref="(panel) => { if (panel) panels.set(item.label, panel as HTMLElement) }" popover="manual" role="menu" :aria-label="item.label" class="ui-menu__beside ui-panel">
+        <div class="ui-menu__scroll ui-fade-end">
+          <MenuList
+            :ref="(level) => { if (level) levels.set(item.label, level as unknown as Level) }"
+            :entries="item.items!"
+            @choose="(chosen, stays) => emit('choose', chosen, stays)"
+          />
+        </div>
+      </div>
+    </template>
+  </div>
+</template>
+
+<style scoped>
+/* A list that comes from the side is not seen beside the menu. */
+.ui-menu__level { overflow-x: clip; }
+.ui-menu__level:focus-visible { outline: none; }
+.ui-menu__list { min-width: 12rem; max-width: 22rem; padding: var(--ui-space-1); }
+
+.ui-menu__heading { padding: var(--ui-space-2) var(--ui-space-2) var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); }
+/* A border, because forced colours draw it. */
+.ui-menu__line { margin: var(--ui-space-1) calc(var(--ui-space-1) * -1); border-block-end: var(--ui-border-width) solid var(--ui-raised-line); }
+
+.ui-menu__back {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  width: 100%;
+  min-height: var(--ui-control-h-sm);
+  padding: var(--ui-space-1) var(--ui-space-2);
+  border: 0;
+  border-radius: max(0px, calc(var(--ui-radius-card) - var(--ui-border-width) - var(--ui-space-1)));
+  background: none;
+  font-size: var(--ui-text-sm);
+  font-weight: var(--ui-weight-medium);
+  text-align: start;
+}
+.ui-menu__back:is(:focus, :active) { background: color-mix(in srgb, var(--ui-ink) 7%, transparent); }
+.ui-menu__back:focus-visible { outline-offset: -2px; }
+[dir="rtl"] .ui-menu__back > svg { scale: -1 1; }
+
+/* The menu beside an entry: a panel like the one it hangs on. */
+.ui-menu__beside {
+  inset: auto;
+  z-index: var(--ui-z-overlay);
+  flex-direction: column;
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--ui-space-2));
+  margin: 0;
+  padding: 0;
+  overflow: clip;
+  background: var(--ui-raised);
+  color: var(--ui-ink);
+  border: var(--ui-border-width) solid var(--ui-raised-line);
+  border-radius: var(--ui-radius-card);
+  box-shadow: var(--ui-shadow-md);
+}
+.ui-menu__beside:popover-open { display: flex; }
+.ui-menu__scroll { flex: 0 1 auto; min-height: 0; max-height: var(--ui-popover-h, none); overflow: auto; overscroll-behavior: contain; }
+</style>
