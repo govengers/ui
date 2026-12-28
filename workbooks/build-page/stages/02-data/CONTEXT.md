@@ -12,10 +12,11 @@ The records the page shows and what happens to them.
    fields, its calls, the exported types (`Invoice`, `InvoiceStatus`, `InvoicesFilter`, `CreateInvoice`). `ListPage --as invoice,invoices` asks for exactly these
    names. Keep `me` and `users`, the frame and the names of people read them.
 3. States are named after what happened, not after a colour: `draft`, `sent`, `paid`. What follows from other fields is computed when it is
-   read, never stored: an invoice is overdue because its due date has passed.
+   read, never stored: an invoice is overdue when it was sent, something of it is still owed and its due date has passed.
 4. Rows somebody can believe: twenty to sixty, names and amounts of the trade, dates counted from `now`, states that fit their dates, sums
    that add up. One long name, one empty optional field, one large amount, two umlauts.
-5. `bun run check`: clean before the page starts.
+5. `bun run check`: clean before the page starts. The recipe stands in `src/pages/` already, copied earlier: it still asks for a customer's fields, so change
+   the two together in stage 03 and check then. Never give a record a field or a state only to make the check pass.
 
 ## Output
 ```

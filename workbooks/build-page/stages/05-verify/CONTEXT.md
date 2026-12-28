@@ -10,8 +10,8 @@ The page in the project.
 3. Hard rows, while the data lives in the browser: a name of 60 characters without a space, one of 120 with, every optional field empty,
    the largest amount, no row, one row, more than a page of rows; German; 320 px wide; 200 percent zoom. A fault of the page is
    fixed here. A fault of a piece is reported to govengers/ui, not worked around in the page.
-4. Walk through the page's job once with the keyboard: find, open, change, create, delete, undo; Escape closes what is open; the
-   address leads back to the same view after a reload.
+4. Walk through the page's job once with the keyboard, what it offers of this: find, open, change, create, hand over and take back with Undo, delete (cancel
+   once, then confirm: that has no Undo) and see where the focus goes. Escape closes what is open; the address leads back to the same view after a reload.
 5. Open the page before it in the product beside this one: same place of title and actions, same density, same words for the same thing.
 6. The card names laws: read their review questions and answer them for this page.
 

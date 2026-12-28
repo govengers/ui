@@ -17,7 +17,7 @@ in, nothing else.
 2. A piece is copied (`node copy.mjs <Name>`, fetched from https://govengers.github.io/ui/copy.mjs) before one is written. One that has to be written stands in
    `src/ui/<Name>/`, in the same manner, with a line in `src/ui/INDEX.md`.
 3. Colours, distances, sizes, times: `var(--ui-*)`. `bun run lint` names what is not.
-4. Data comes through `@/api/api`: descriptors go into the pieces as props, a page fetches nothing itself. Loading is `!error && loading`; an error is told by
-   `error.code`. While there is `src/mock/`, the data and its calls are written in `src/mock/data.ts`.
+4. Data comes through `@/api/api`: a piece gets its reads and calls as props, what a page needs beside them it reads with `useLive`, `useLiveList` and
+   `useLiveConnection` from `@/api/vue`, never with a `fetch` of its own. Loading is `!error && loading`. While there is `src/mock/`, the data and its calls are written in `src/mock/data.ts`.
 5. Texts stand in the `messages.ts` of the page's folder, those of the pieces in `src/ui/messages.ts`.
 6. Done means: `bun run check`, `bun run lint`, and the page looked at in light and dark at 1280 and 390 pixels.

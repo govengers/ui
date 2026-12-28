@@ -28,7 +28,7 @@ paths. Without one, the same texts are published: `pages/<Recipe>.md`, `ui/<Name
 | Resource | Why |
 |----------|-----|
 | a second recipe, a second application | one shape per page; two make a page that is neither |
-| the source of the pieces, `src/mock/engine.ts` and what lies beside it, `src/api/runtime.ts` | their cards and the pattern say all a page needs |
+| the source of the pieces, `src/mock/` but for `data.ts`, `src/api/runtime.ts` | their cards and the pattern say all a page needs |
 | `scripts/ui-lint.ts` | it names rule, line and remedy when it runs |
 | `ui/tokens.css`, presets | a page changes no token |
 

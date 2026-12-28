@@ -8,7 +8,8 @@ The page with its normal case.
    - loading: a `Skeleton` in the shape and size of what comes, never a spinner in an empty page;
    - nothing there yet: an `EmptyState` that says what will stand here and has the one action that starts it;
    - nothing found: says so and offers to clear the filter;
-   - failed: a `Banner` with what failed, what it means and Retry, decided by `error.code`; a failed read never looks empty;
+   - failed: a `Banner` with what failed, what it means and Retry; a failed read never looks empty. `'code' in error ? error.code : undefined` tells what it is, for a
+     lost connection has no code: `forbidden` and `not_found` say so without Retry, which would change nothing;
    - old while reconnecting: the data stays, the frame says it.
 2. After an action the page shows its result by itself: the row changes where it stands, a new one is seen. What cannot be undone asks
    first; what can, happens and offers Undo for a few seconds.
