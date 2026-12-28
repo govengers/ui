@@ -14,6 +14,7 @@ import ProgressBar from '../../ProgressBar/ProgressBar.vue'
 import Skeleton from '../../Skeleton/Skeleton.vue'
 import { formatDateTime, formatPercent, formatSpan, formatTime } from '../../format'
 import { useNow } from '../../now'
+import { useSteady } from '../../steady'
 import { actionsOf, errorClassKey, finished, remaining, shareOf, show, silence, wordsOf, type JobLike } from './job'
 import { useJob, type JobCall, type JobRead } from './useJob'
 
@@ -123,7 +124,7 @@ const figures = computed(() => {
   if (!job) return ''
   if (state.value === 'running') {
     const spent = since(began.value, clock.value)
-    return [share.value === undefined ? undefined : formatPercent(share.value, locale.value), left.value ?? (spent === undefined || spent < 1 ? undefined : formatSpan(spent))].filter(Boolean).join(', ')
+    return [share.value === undefined ? undefined : formatPercent(share.value, locale.value), left.value ?? (spent === undefined || spent < 1 ? undefined : t('ui.jobSoFar', { time: formatSpan(spent) }))].filter(Boolean).join(', ')
   }
   if (!finished(job) || !job.finishedAt) return ''
   const today = new Date(job.finishedAt).toDateString() === clock.value.toDateString()
@@ -138,13 +139,7 @@ const route = computed(() => (result.value === undefined || current.value === un
 const actions = computed(() => (current.value === undefined ? { cancel: false, retry: false } : actionsOf(current.value)))
 const offered = computed(() => (resultError.value ? 'read' : props.cancel && actions.value.cancel ? 'cancel' : props.retry && actions.value.retry ? 'retry' : route.value ? 'open' : undefined))
 /** One Button takes the place of the other: a press meant for Cancel must not open the result that just came. */
-let changedAt = 0
-watch(offered, () => { changedAt = performance.now() })
-function guard(event: MouseEvent): void {
-  if (event.detail < 1 || performance.now() - changedAt > 500) return
-  event.preventDefault()
-  event.stopPropagation()
-}
+const steady = useSteady(() => offered.value)
 
 /** In a row a long reason is three lines, and all of it on a press. */
 const more = ref(false)
@@ -168,15 +163,15 @@ watch(() => current.value?.id, (id, _, cleanup) => { more.value = false; if (id 
       <template v-else>
         <div class="ui-job__name">
           <span>{{ name }}</span>
-          <Badge v-if="state === 'failed'" variant="danger">{{ t('ui.failed') }}</Badge>
-          <Badge v-else-if="!known.includes(state ?? '')">{{ state }}</Badge>
+          <Badge v-if="!known.includes(state ?? '')">{{ state }}</Badge>
         </div>
         <div class="ui-job__state">
           <ProgressBar v-if="!inline || ['running', 'cancelling', 'silent'].includes(state ?? '')" class="ui-job__bar" :label="name" :value="share" :still="state !== 'running' && state !== 'succeeded'" />
           <p v-if="now" :key="state" class="ui-job__line">
             <span class="ui-job__now" :data-more="more || undefined">
               <Icon v-if="state === 'succeeded'" :name="cameOut?.warning ? 'triangle-alert' : 'check'" size="sm" :data-warning="cameOut?.warning || undefined" />
-              <Icon v-else-if="inline && state === 'silent'" name="triangle-alert" size="sm" data-warning />
+              <Icon v-else-if="state === 'silent'" name="triangle-alert" size="sm" data-warning />
+              <Icon v-else-if="state === 'failed'" name="circle-exclamation-point" size="sm" data-failed :label="t('ui.failed')" />
               <span ref="reason">{{ now }}</span>
             </span>
             <span v-if="figures" class="ui-job__figures">{{ figures }}</span>
@@ -187,7 +182,7 @@ watch(() => current.value?.id, (id, _, cleanup) => { more.value = false; if (id 
           <div v-if="result !== undefined && $slots.result" class="ui-job__own"><slot name="result" :result="result" :job="current" /></div>
           <p v-if="resultError || refusal" class="ui-job__refusal" role="alert">{{ resultError ?? refusal }}</p>
         </div>
-        <div class="ui-job__action" @click.capture="guard">
+        <div class="ui-job__action" v-bind="steady">
           <Button v-if="offered === 'read'" variant="ghost" size="sm" data-action="retryResult" @click="readResult()">{{ t('ui.retry') }}</Button>
           <Button v-else-if="offered === 'cancel'" variant="ghost" size="sm" :data-action="cancel!.name" :loading="acting === 'cancel'" :aria-label="`${t('ui.cancel')}: ${name}`" @click="act('cancel')">{{ t('ui.cancel') }}</Button>
           <Button v-else-if="offered === 'retry'" :variant="inline || current.errorClass === 'permanent' ? 'ghost' : 'secondary'" size="sm" :data-action="retry!.name" :loading="acting === 'retry'" :aria-label="`${t('ui.retryJob')}: ${name}`" @click="act('retry')">{{ t('ui.retryJob') }}</Button>
@@ -211,12 +206,16 @@ watch(() => current.value?.id, (id, _, cleanup) => { more.value = false; if (id 
 .ui-job__line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--ui-space-4); min-block-size: 1.5em; margin: 0; color: var(--ui-ink-2); animation: ui-job-line var(--ui-duration) var(--ui-ease-out); }
 @keyframes ui-job-line { from { opacity: 0; } }
 .ui-job__now { display: flex; align-items: baseline; gap: var(--ui-space-2); min-inline-size: 0; overflow-wrap: anywhere; }
-.ui-job__now > :deep(svg) { flex: none; align-self: center; color: var(--ui-success-ink); }
+/* The sign of how it ended stands beside the first line of the words, in every row in the same place. */
+.ui-job__now > :deep(svg) { flex: none; align-self: start; block-size: 1.5em; color: var(--ui-success-ink); }
 .ui-job__now > :deep([data-warning]) { color: var(--ui-warning-ink); }
+.ui-job__now > :deep([data-failed]) { color: var(--ui-danger); }
 .ui-job__figures { flex: none; color: var(--ui-muted); font-variant-numeric: tabular-nums; }
 .ui-job__advice { margin: 0; color: var(--ui-muted); }
 .ui-job__own { margin-block-start: var(--ui-space-1); }
 .ui-job__own:empty { display: none; }
+/* What follows a sign begins under the words, not under the sign. */
+.ui-job__line:has(.ui-job__now > svg) > .ui-job__figures, .ui-job__line:has(.ui-job__now > svg) ~ :is(.ui-job__advice, .ui-job__own, .ui-job__more) { margin-inline-start: calc(var(--ui-icon-sm) + var(--ui-space-2)); }
 .ui-job__refusal { margin: 0; color: var(--ui-danger); overflow-wrap: anywhere; }
 .ui-job__more { appearance: none; justify-self: start; padding: 0; border: 0; background: none; color: var(--ui-link, var(--ui-accent)); font: inherit; text-decoration: underline; cursor: pointer; }
 .ui-job__wait { grid-column: 1 / -1; display: grid; gap: var(--ui-space-4); align-content: center; min-block-size: 4.5rem; }

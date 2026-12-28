@@ -4,7 +4,7 @@ tier: block
 group: Messages
 line: Work in the background: how far, how long still, its result; a tray for the top bar
 intent: [progress bar, long running task, export progress, job progress, background job, import status, async result, cancel job, retry job, time remaining, job tray, activity indicator]
-uses: [Badge, Banner, Button, Icon, Popover, ProgressBar, Skeleton, Toast, focus, format, now, submit]
+uses: [Badge, Banner, Button, Icon, Popover, ProgressBar, Skeleton, Toast, focus, format, now, steady, submit]
 livewire: true
 status: ready
 laws: [doherty-threshold, goal-gradient-effect, peak-end-rule, teslers-law, zeigarnik-effect]
@@ -82,18 +82,19 @@ application lists it in `generate.Options.Enums`. A status it does not know show
 | `title` | `(job) => string` | required | |
 | `target`, `cancel`, `retry`, `resultRoute`, `resultLabel`, `outcome` | as above | none | handed to its rows; the Toast leads to the result, too |
 
-It is there only while something runs or ended since one last looked.
+It is there only while something runs or ended since one last looked, in its list or on a page that shows the job.
 
 ## What it says
 
 | State | Line |
 |-------|------|
 | queued | "Waiting to start", the bar empty and still |
-| running, nothing reported | "Running", a part of the bar travels, the time so far |
-| running | "Row 214 of 476" and "45%, about 2 min left". The time left only from a tenth and ten seconds on; it is reckoned at each report and never grows in between |
+| running, nothing reported | "Running", a part of the bar travels, the time so far, "12s so far" |
+| running | "Row 214 of 476" and "45%, about 2 min left". The time left only from a tenth and ten seconds on; it is reckoned at each report and never grows in between; when that runs out the time so far stands there and says so |
+| running, its worker silent | a warning sign, "No sign of life for 1m 15s" |
 | running, a cancel asked for | "Stopping at the next step" |
 | succeeded | "Done in 3m 40s" or the `outcome`, and when; the bar runs to its end |
-| failed | the `error` first, as dark as the name, then what its class means |
+| failed | the sign of a failure where the tick of a success stands, the `error` as dark as the name, then what its class means |
 | cancelled | "Cancelled at 45%" |
 
 ## Slots
@@ -144,5 +145,6 @@ bar is a native `<progress>` named by the title. The panel says aloud when it st
 - The result is the handler's JSON (`jobs.SetResult`, at most 64 KiB): a reference and a summary, never shown raw. The
   retention deletes finished jobs (7 days by default), and with them the result: a refused item read shows none.
 - `progress` is `null` until the attempt's first report and again after a claim. A failed job keeps the progress of its last attempt.
-- For half a second after Cancel gave way to another Button a press does nothing: it was meant for Cancel.
+- For half a second after a Button took the place of another a press does nothing: it was meant for the one before
+  ([steady](../../steady.md)).
 - `JobTray` needs [Toast](../../Toast/Toast.md) mounted in the frame.

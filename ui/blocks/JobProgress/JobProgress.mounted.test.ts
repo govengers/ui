@@ -5,6 +5,7 @@ import { defineComponent, h, ref, type Component } from 'vue'
 import { useLive } from '../../../demo/src/api/vue'
 import { calls, live, type Job } from '../../../demo/src/fake/api'
 import { mount, settle, type Mounted } from '../../../scripts/test/mount'
+import { unread } from '../../steady'
 import { toasts } from '../../Toast/toast'
 import type { JobLike } from './job'
 import JobProgress from './JobProgress.vue'
@@ -16,6 +17,8 @@ afterEach(() => {
   view = undefined
 })
 
+/** As long as somebody needs to read a new Button. */
+const reading = () => new Promise((resolve) => setTimeout(resolve, unread + 20))
 const button = (action: string) => view?.root.querySelector<HTMLButtonElement>(`[data-action="${action}"]`) ?? null
 const resultRoute = () => '/files'
 
@@ -34,7 +37,7 @@ test('without the item read a list row offers no result', async () => {
   expect(button('openResult')).toBeNull()
 })
 
-test('Retry runs a dead job again; Cancel then stops it; done fires for each run', async () => {
+test('Retry runs a dead job again, and done fires for each run', async () => {
   const done: unknown[] = []
   view = mount(JobProgress as Component, () => ({ target: live['jobs.item'], id: 'job-2', cancel: calls.cancelJob, retry: calls.retryJob, onDone: (job: Job, seen: boolean) => done.push([job.status, seen]) }))
   await settle()
@@ -44,13 +47,27 @@ test('Retry runs a dead job again; Cancel then stops it; done fires for each run
   await settle()
   expect(['queued', 'running']).toContain(view.engine.store.tables.jobs.find((job) => job.id === 'job-2')?.status ?? '')
   expect(button('retryJob')).toBeNull()
+  // Cancel stands where Run again stood: a second press was meant for that one.
   button('cancelJob')?.click()
+  await reading()
   await settle(8)
-  expect(view.engine.store.tables.jobs.find((job) => job.id === 'job-2')?.status).toBe('cancelled')
+  // The first had failed before anybody looked.
+  expect(done).toEqual([['failed', false], ['succeeded', true]])
+})
+
+test('Cancel stops a running job', async () => {
+  const id = ref('job-1')
+  view = mount(JobProgress as Component, () => ({ target: live['jobs.item'], id: id.value, cancel: calls.cancelJob, retry: calls.retryJob }))
+  const jobs = view.engine.store.tables.jobs
+  // One that nothing runs in the fake, so that it does not end by itself on the way.
+  view.engine.context.insert('jobs', { ...jobs.find((job) => job.id === 'job-1')!, id: 'job-9', status: 'running', progress: 10, result: null, finishedAt: null })
+  id.value = 'job-9'
+  await settle()
+  button('cancelJob')?.click()
+  await settle()
+  expect(jobs.find((job) => job.id === 'job-9')?.status).toBe('cancelled')
   expect(view.root.textContent).toContain('Cancelled')
   expect(button('cancelJob')).toBeNull()
-  // The first had failed before anybody looked.
-  expect(done).toEqual([['failed', false], ['cancelled', true]])
 })
 
 test('a refused call says so beside the job', async () => {
@@ -133,13 +150,13 @@ test('it says what it was told and no more: waiting, running, how long still, wh
   job.value = row({ startedAt: ago(5), progress: 50, progressMessage: 'row 5 of 10' })
   await settle()
   // Five seconds are nothing to reckon with.
-  expect(text()).toBe('Row 5 of 1050%, 5s')
+  expect(text()).toBe('Row 5 of 1050%, 5s so far')
   job.value = row({ startedAt: ago(120), progress: 51, progressMessage: 'row 6 of 10', attempt: 2, maximumAttempts: 10 })
   await settle()
   expect(text()).toBe('Row 6 of 10, attempt 2 of 1051%, about 2 min left')
   job.value = row({ startedAt: ago(120), heartbeatAt: ago(60), progress: 51 })
   await settle()
-  expect(text()).toStartWith('Not heard of for 1m 00s')
+  expect(text()).toStartWith('No sign of life for 1m 00s')
   job.value = row({ status: 'cancelled', progress: 51, finishedAt: ago(0) })
   await settle()
   expect(text()).toStartWith('Cancelled at 51%')
@@ -150,6 +167,8 @@ test('a failure begins with its cause; what came out of a success stands in its 
   view = mount(JobProgress as Component, () => ({ job: job.value, variant: 'inline', outcome: () => ({ text: '471 of 476 rows', warning: true }) }))
   await settle()
   expect(view.root.querySelector('.ui-job__state')!.textContent).toBe('Row 214: no such customerRunning it again fails the same way until the cause is fixed.')
+  // Its sign stands at the start of the line like the others, and says so.
+  expect(view.root.querySelector('.ui-job__now > svg')!.getAttribute('aria-label')).toBe('Failed')
   expect(view.root.querySelector('[role=status]')).toBeNull()
   job.value = row({ status: 'succeeded', result: { rows: 471 } })
   await settle()
@@ -170,11 +189,16 @@ test('JobTray counts what runs, says once what ended off the screen, and leads t
   expect(toasts.map(({ message }) => message)).toEqual(['Report job-1 is ready'])
   expect(toasts[0]!.action?.label).toBe('Open result')
   expect(view.root.querySelector('button')!.textContent).toContain('1 finished')
-  // One that is on the screen says it itself.
+  // A page that shows it is as good as the list: nothing is left to be looked at.
   watching.value = true
+  await settle()
+  expect(view.root.querySelector('button')).toBeNull()
+  // One that is on the screen says it itself.
   jobs.value = [row({ id: 'c' })]
   await settle()
+  expect(view.root.querySelector('button')!.textContent).toContain('1 running')
   jobs.value = [row({ id: 'c', status: 'failed' })]
   await settle()
   expect(toasts).toHaveLength(1)
+  expect([...view.root.querySelectorAll('button')].map(({ textContent }) => textContent)).not.toContain('1 finished')
 })

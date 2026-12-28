@@ -34,6 +34,8 @@ const running = computed(() => props.jobs.filter((job) => !finished(job)))
 const fresh = ref(new Set<string>())
 const failed = computed(() => props.jobs.some((job) => fresh.value.has(job.id) && job.status === 'failed'))
 watch(open, (now) => { if (!now) fresh.value = new Set() })
+// A page that shows it is as good as the list in here.
+watch(() => !open.value && [...fresh.value].some((id) => onScreen.has(id)), (seen) => { if (seen) fresh.value = new Set([...fresh.value].filter((id) => !onScreen.has(id))) })
 
 let before = new Map<string, boolean>()
 watch(() => props.jobs, (jobs) => {
@@ -41,8 +43,8 @@ watch(() => props.jobs, (jobs) => {
   before = new Map(jobs.map((job) => [job.id, finished(job)]))
   for (const job of jobs) {
     if (old.get(job.id) !== false || !finished(job) || job.status === 'cancelled') continue
-    fresh.value = new Set([...fresh.value, job.id])
     if (open.value || onScreen.has(job.id)) continue
+    fresh.value = new Set([...fresh.value, job.id])
     const name = props.title(job)
     toast(job.status === 'failed'
       ? { key: `job:${job.id}`, message: t('ui.jobFailed', { name }), detail: job.error ?? undefined, variant: 'danger', action: { label: t('ui.details'), run: () => { open.value = true } } }

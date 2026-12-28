@@ -54,6 +54,11 @@ async function start(): Promise<void> {
     starting.value = false
   }
 }
+/** The Button goes with the job: on to the one that starts another. */
+function leave(): void {
+  mine.value = undefined
+  document.querySelector<HTMLElement>('[data-action=startJob]')?.focus()
+}
 </script>
 
 <template>
@@ -87,7 +92,7 @@ async function start(): Promise<void> {
       </div>
       <div class="start">
         <Button data-action="startJob" :loading="starting" @click="start">Make the revenue report</Button>
-        <Button v-if="mine" variant="ghost" @click="mine = undefined">Leave the page</Button>
+        <Button v-if="mine" variant="ghost" @click="leave">Leave the page</Button>
       </div>
       <Toast />
       <JobProgress v-if="mine" :id="mine" :key="mine" class="one" title="Revenue by customer, November" :target="live['jobs.item']" :cancel="calls.cancelJob" :retry="calls.retryJob" :result-route="resultRoute" />
