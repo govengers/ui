@@ -80,6 +80,7 @@
   .ui-table__row > .ui-table__select { inset-inline-start: 0; }
   .ui-table__row > .ui-table__opener { inset-inline-start: var(--_select); }
   .ui-table__row > .ui-table__actions { inset-inline-end: 0; justify-content: center; padding-inline: var(--ui-space-2) var(--ui-space-1); width: auto; min-width: calc(var(--ui-touch-min) + var(--ui-space-2)); }
+  .ui-table__row > .ui-table__actions:has(> :is([data-variant="primary"], [data-variant="secondary"])) { padding-inline-end: var(--ui-table-inset); }
   .ui-table__open { min-height: var(--ui-touch-min); }
 
   .ui-table__group { top: calc(var(--_top) + var(--_under)); flex-wrap: wrap; align-items: center; font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); column-gap: var(--ui-space-3); min-height: var(--ui-touch-min); padding-inline-end: var(--ui-table-inset); border-block-end: var(--ui-border-width) solid var(--ui-table-rule); }

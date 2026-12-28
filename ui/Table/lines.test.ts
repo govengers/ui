@@ -55,6 +55,13 @@ test('a head turns its own order round, another one starts the way its column sa
   expect(nextSort({ key: 'total', label: '', sortable: 'desc' }, { key: 'total', direction: 'desc' })).toEqual({ key: 'total', direction: 'asc' })
 })
 
+test('a Button with a line or a ground in a row ends where the text of the table ends', async () => {
+  for (const file of ['rows.css', 'rows.phone.css']) {
+    const css = await Bun.file(new URL(file, import.meta.url)).text()
+    expect(css).toMatch(/\.ui-table__actions:has\(> :is\(\[data-variant="primary"\], \[data-variant="secondary"\]\)\) \{ padding-inline-end: var\(--ui-table-inset\); \}/)
+  }
+})
+
 test('a column with fields that a narrow row leaves out stays out: what gives a field its place asks for its role', async () => {
   const css = await Bun.file(new URL('rows.phone.css', import.meta.url)).text()
   const rules = css.split('\n').filter((line) => line.includes('.ui-table__cell') && line.includes('[data-edit]') && !line.includes(':not([data-edit])') && line.includes('{'))
