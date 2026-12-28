@@ -9,7 +9,7 @@ import LookMark from '../frame/LookMark.vue'
 const props = defineProps<{ pick: { group: string; id: string; label: string; hint?: string | undefined } | undefined }>()
 
 const piece = computed(() => (props.pick?.group === 'pieces' ? pieces.find((each) => each.to === props.pick!.id) : undefined))
-const instead = computed(() => (props.pick?.group === 'elsewhere' ? elsewhere.find((each) => each.words.includes(props.pick!.label)) : undefined))
+const instead = computed(() => (props.pick?.group === 'elsewhere' ? elsewhere.find((each) => each.words.includes(props.pick!.label.toLowerCase())) : undefined))
 const look = computed(() => (props.pick?.group === 'looks' ? looks.find((each) => titleOf(each.preset) === props.pick!.label) : undefined))
 const app = computed(() => (props.pick?.group === 'apps' ? apps.find((each) => each.id === props.pick!.id) : undefined))
 </script>
@@ -22,8 +22,8 @@ const app = computed(() => (props.pick?.group === 'apps' ? apps.find((each) => e
       <p v-if="piece.intent.length > 0" class="words">Also called {{ piece.intent.slice(0, 5).join(', ') }}.</p>
     </template>
     <template v-else-if="instead">
-      <h2>There is no {{ pick!.label }} here</h2>
-      <p>Take this: {{ instead.use }}.</p>
+      <h2>{{ pick!.label }} is not in the collection</h2>
+      <p>Take instead: {{ instead.use }}.</p>
     </template>
     <template v-else-if="look">
       <div class="mark"><LookMark :look="look.preset" /></div>

@@ -77,7 +77,7 @@ const menu = ref(false)
   .bar { gap: var(--ui-space-2); }
   .areas, .search .word { display: none; }
   .tools { gap: 0; }
-  .search { border-color: transparent; color: var(--ui-on-nav); }
+  .search { min-width: var(--ui-touch-min); border-color: transparent; color: var(--ui-on-nav); }
   .menu { display: inline-flex; }
 }
 </style>

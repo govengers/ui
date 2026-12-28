@@ -19,7 +19,7 @@ const group = (key: string, label: string, search: (text: string) => PaletteResu
 
 const groups: PaletteGroup[] = [
   group('pieces', 'Pieces', (text) => findPieces(there, text).map(({ thing, by }) => ({ id: thing.to, label: thing.name, hint: by ? `${thing.line} (${by})` : thing.line }))),
-  group('elsewhere', 'Not in the collection', (text) => findElsewhere(elsewhere, text).map(({ thing, by }) => ({ id: `${thing.pieces[0] ?? ''}:${by}`, label: by!, hint: thing.use }))),
+  group('elsewhere', 'Not in the collection', (text) => findElsewhere(elsewhere, text).map(({ thing, by }) => ({ id: `${thing.pieces[0] ?? ''}:${by}`, label: by!.charAt(0).toUpperCase() + by!.slice(1), hint: `Take instead: ${thing.use}` }))),
   group('looks', 'Looks', (text) => find(looks, (look) => ({ name: look.preset, words: [], line: look.suits }), text, 3).map(({ thing }) => ({ id: reach(`/looks/${thing.preset}`) ? `/looks/${thing.preset}` : '/looks', label: titleOf(thing.preset), hint: thing.suits }))),
   group('apps', 'Applications', (text) => find(apps, (app) => ({ name: app.name, words: [app.id], line: app.job }), text, 3).map(({ thing }) => ({ id: thing.id, label: thing.name, hint: thing.job }))),
   group('areas', 'Pages', (text) => find(areas.filter((area) => reach(area.to)), (area) => ({ name: area.label, words: [], line: '' }), text, 3).map(({ thing }) => ({ id: thing.to, label: thing.label }))),

@@ -9,7 +9,7 @@ const site = 'govengers/ui'
 export function titleFor(route: RouteLocationNormalized): string {
   const { title } = route.meta
   const own = typeof title === 'function' ? title(route) : title
-  return own ? `${own} - ${site}` : `${site}: Vue components to copy`
+  return own ? `${own} - ${site}` : `${site}: Vue components you copy into your project`
 }
 
 export const scroll: RouterScrollBehavior = (to, from, saved) => {
