@@ -44,3 +44,11 @@ test('a large count says that much waits, not how much', () => {
   expect([7, 999, 1000].map(count => countText(count))).toEqual(['7', '999', '999+'])
   expect(countText(100, 99)).toBe('99+')
 })
+
+test('sections of one page: an entry with a hash is current for its own alone', () => {
+  const sections: NavItem[] = [{ label: 'Company', to: '/settings#company' }, { label: 'People', to: '/settings#people' }]
+  expect(at('/settings#people', sections)).toBe('People')
+  expect(at('/settings', sections)).toBeUndefined()
+  expect(at('/settings#people', [{ label: 'Settings', to: '/settings' }, ...sections])).toBe('People')
+  expect(at('/settings#printers', [{ label: 'Settings', to: '/settings' }, ...sections])).toBe('Settings')
+})

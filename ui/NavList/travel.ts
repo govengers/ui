@@ -5,8 +5,11 @@ import { nextTick, onMounted, watch, type Ref } from 'vue'
 
 const mark = '[data-nav-mark]'
 
-/** Watches `current` in `root`; the mark is the one element in it with `data-nav-mark`. */
-export function useTravel(root: Readonly<Ref<HTMLElement | null>>, current: () => unknown): void {
+/**
+ * Watches `current` in `root`; the mark is the one element in it with `data-nav-mark`. `form` is what the
+ * list is drawn as: in another one the entry stands elsewhere and has to be seen again.
+ */
+export function useTravel(root: Readonly<Ref<HTMLElement | null>>, current: () => unknown, form?: () => unknown): void {
   // The router may answer only after the first render: the first entry that is current is no change.
   let seen = current() !== undefined
   // Runs before the render: the mark still stands at the old entry, or is on its way to it.
@@ -24,10 +27,12 @@ export function useTravel(root: Readonly<Ref<HTMLElement | null>>, current: () =
     } else if (seen) element.dataset['arrives'] = ''
     seen ||= now !== undefined
   })
-  onMounted(() => {
+  function show(): void {
     const element = root.value?.querySelector(mark)
     if (element) reveal(element.parentElement!)
-  })
+  }
+  onMounted(show)
+  if (form) watch(form, show, { flush: 'post' })
 }
 
 /** Where it stands, or nothing when it is not drawn. */
@@ -40,7 +45,8 @@ function boxOf(element: Element | null | undefined): DOMRect | undefined {
 function reveal(entry: Element): void {
   let scroller = entry.parentElement
   while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement
-  if (!scroller || scroller === document.scrollingElement || scroller === document.body) return
+  // In a frame the page scrolls in a box, too: the one that holds the main part is no list.
+  if (!scroller || scroller === document.scrollingElement || scroller === document.body || scroller.querySelector('main')) return
   const inner = entry.getBoundingClientRect()
   const outer = scroller.getBoundingClientRect()
   const room = inner.height / 2

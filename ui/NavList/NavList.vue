@@ -45,7 +45,7 @@ const found = computed(() => props.current === undefined
   ? currentOf(itemsOf(props.entries), route, router)
   : props.current ? { item: props.current, exact: true } : undefined)
 const stateOf = (item: NavItem): 'page' | 'true' | undefined => item === found.value?.item ? (found.value.exact ? 'page' : 'true') : undefined
-useTravel(root, () => found.value && keyOf(found.value.item))
+useTravel(root, () => found.value && keyOf(found.value.item), () => props.shape)
 
 /** Loose entries that follow one another share a list; a group has its own. On the rail a group whose entries have no icons is one entry. */
 interface Part { key: string; group?: NavGroup; items: readonly NavItem[]; flyout?: boolean }
@@ -93,7 +93,7 @@ function write(): void {
 /** Arrow keys walk the list beside Tab, over folded entries and flyouts alike. */
 function onKeydown(event: KeyboardEvent): void {
   if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key) || event.altKey || event.ctrlKey || event.metaKey) return
-  const stops = [...root.value?.querySelectorAll<HTMLElement>('.ui-nav-list__head, .ui-nav-entry') ?? []].filter(stop => !stop.closest('[data-away], [popover]'))
+  const stops = [...root.value?.querySelectorAll<HTMLElement>('.ui-nav-list__head, .ui-nav-entry') ?? []].filter(stop => !stop.closest('[data-away]') && stop.closest('.ui-nav-list') === root.value)
   const at = stops.indexOf(event.target as HTMLElement)
   if (at < 0) return
   event.preventDefault()
@@ -105,7 +105,7 @@ function onKeydown(event: KeyboardEvent): void {
 <template>
   <component :is="label ? 'nav' : 'div'" ref="root" class="ui-nav-list" :aria-label="label" :data-shape="shape" :data-size="size" @keydown="onKeydown">
     <template v-for="(part, nth) in parts" :key="part.key">
-      <NavFlyout v-if="part.flyout" :label="part.group!.label" :icon="part.group!.icon ?? 'layers'" :entries="part.items" :current="part.items.some(item => stateOf(item))" :shape="entryShape" />
+      <NavFlyout v-if="part.flyout" :label="part.group!.label" :icon="part.group!.icon ?? 'layers'" :entries="part.items" :current="part.items.some(item => stateOf(item))" :shape="entryShape" :at="current" :remember="remember" />
       <div v-else :class="part.group ? 'ui-nav-list__group' : 'ui-nav-list__loose'" :data-moving="moving === part.key || undefined">
         <div v-if="part.group && shape === 'list'" class="ui-nav-list__title">
           <button type="button" class="ui-nav-list__head" :aria-expanded="!isFolded(part.group)" :aria-controls="`${id}-${nth}`" @click="fold(part, $event)">
@@ -176,7 +176,8 @@ function onKeydown(event: KeyboardEvent): void {
 .ui-nav-list__chevron { transition: rotate var(--ui-duration-move) var(--ui-ease); }
 .ui-nav-list__head[aria-expanded="false"] > .ui-nav-list__chevron { rotate: -90deg; }
 [dir="rtl"] .ui-nav-list__head[aria-expanded="false"] > .ui-nav-list__chevron { rotate: 90deg; }
-.ui-nav-list__waiting { margin-inline-start: auto; }
+/* The number of an entry, for those that are folded away. */
+.ui-nav-list__waiting { flex: none; min-width: 1.25rem; margin-inline-start: auto; padding: 0 0.375rem; border-radius: min(var(--ui-radius-pill), calc(var(--ui-radius-badge) * 999)); background: var(--ui-nav-list-count, var(--ui-surface-2)); color: var(--ui-nav-list-on-count, var(--ui-muted)); line-height: 1.25rem; text-align: center; }
 
 /* The name under the icon: groups are parted by a line, their heading has no room. */
 .ui-nav-list:is([data-shape="rail"], [data-shape="tiles"]) { gap: 0; }

@@ -5,6 +5,7 @@ import { afterEach, expect, test } from 'bun:test'
 import { defineComponent, h, type Component } from 'vue'
 import { useRouter, type Router } from 'vue-router'
 import { key, mount, settle, type Mounted } from '../../scripts/test/mount'
+import { usePopovers } from '../../scripts/test/popover'
 import type { NavEntry, NavGroup } from './nav'
 import NavList from './NavList.vue'
 
@@ -17,6 +18,7 @@ const entries: NavEntry[] = [
     { label: 'lunch', to: '/c/lunch', count: 2, mark: { icon: 'bell-off', label: 'Muted' } },
   ] },
 ]
+usePopovers()
 let view: Mounted | undefined
 let router: Router
 const rect = Element.prototype.getBoundingClientRect
@@ -127,6 +129,46 @@ test('on the rail a group without icons is one entry that opens its list; one wi
   expect(group.querySelector('.ui-nav-entry__count')?.textContent).toBe('5')
   expect(root.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toBe('Channels')
   expect(entry(root, 'Articles').closest('[role="dialog"]')).toBeNull()
+})
+
+test('in the panel of a group the arrow keys walk its entries, and the chosen one is the one of the list', async () => {
+  const chosen = (entries[2] as NavGroup).items[1]!
+  const root = await list('/files', { shape: 'rail', current: chosen })
+  entry(root, 'Channels').click()
+  await settle()
+  const panel = root.querySelector<HTMLElement>('[role="dialog"]')!
+  const [first, second] = [...panel.querySelectorAll<HTMLElement>('.ui-nav-entry')]
+  first!.focus()
+  key(first!, 'ArrowDown')
+  expect(document.activeElement).toBe(second!)
+  expect([...panel.querySelectorAll('[aria-current]')].map(each => each.querySelector('.ui-nav-entry__label')!.textContent)).toEqual(['general'])
+  // The list outside goes past the panel.
+  key(entry(root, 'Files'), 'End')
+  expect(document.activeElement).toBe(entry(root, 'Channels'))
+})
+
+test('what the eye sees in the weight and in a sign is said, and shown to the keyboard', async () => {
+  const root = await list()
+  const words = (label: string) => [...entry(root, label).querySelectorAll('.ui-visually-hidden')].map(each => each.textContent)
+  expect([words('general'), words('workshop'), words('lunch')]).toEqual([['Unread'], [], ['Muted']])
+  expect(entry(root, 'lunch').querySelector('.ui-tooltip')).not.toBeNull()
+})
+
+test('a page that scrolls in a box stays where it is: only a list scrolls to its entry', async () => {
+  const boxes: HTMLElement[] = []
+  const height = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollHeight')!
+  Object.defineProperty(Element.prototype, 'scrollHeight', { configurable: true, get(this: Element) { return this.matches('.box') ? 900 : 0 } })
+  try {
+    for (const inside of [true, false]) {
+      const Host = defineComponent({ setup() { router = useRouter(); return () => h('div', { class: 'box', style: 'overflow: auto', ref: (box) => { if (box) boxes.push(box as HTMLElement) } }, [h(NavList as Component, { entries }), inside ? h('main') : null]) } })
+      Element.prototype.getBoundingClientRect = function (this: Element) { return { left: 0, top: this.matches('.box') ? 0 : 700, bottom: this.matches('.box') ? 300 : 740, width: 200, height: this.matches('.box') ? 300 : 40 } as DOMRect }
+      view = mount(Host)
+      await router.push('/files')
+      await settle()
+      expect([inside, boxes.at(-1)!.scrollTop > 0]).toEqual([inside, !inside])
+      view.unmount()
+    }
+  } finally { Object.defineProperty(Element.prototype, 'scrollHeight', height) }
 })
 
 test('what `rowAttrs` gives lands on the link of its entry, beside what the entry says itself', async () => {

@@ -6,7 +6,7 @@ import { useRoute } from 'vue-router'
 import Icon from '../Icon/Icon.vue'
 import type { IconName } from '../Icon/icons'
 import Popover from '../Popover/Popover.vue'
-import { itemsOf, type NavEntry as Entry } from './nav'
+import { itemsOf, type NavEntry as Entry, type NavItem } from './nav'
 import NavEntry from './NavEntry.vue'
 import NavList from './NavList.vue'
 
@@ -18,7 +18,10 @@ const props = withDefaults(defineProps<{
   current?: boolean | undefined
   shape?: 'row' | 'stack' | 'tile' | undefined
   align?: 'start' | 'end' | undefined
-}>(), { shape: 'row', align: 'start' })
+  /** The two of the list it stands in (NavList). */
+  at?: NavItem | null | undefined
+  remember?: string | undefined
+}>(), { shape: 'row', align: 'start', at: undefined })
 
 const open = ref(false)
 const route = useRoute()
@@ -39,7 +42,7 @@ function onClick(event: MouseEvent): void {
         <template v-if="shape === 'row'" #end><Icon name="chevron-down" size="sm" /></template>
       </NavEntry>
     </template>
-    <div class="ui-nav-flyout" @click="onClick"><NavList :entries="entries" /></div>
+    <div class="ui-nav-flyout" @click="onClick"><NavList :entries="entries" :current="at" :remember="remember" /></div>
   </Popover>
 </template>
 

@@ -58,7 +58,8 @@ Do not load:
 | `rowAttrs` | `(item) => attributes` | - | on the link of an entry: what [`useDrag`](../drag.md) binds, `item(id, { keys: true })`, for an order people make themselves |
 
 Current is the entry whose path the address has, or the longest one above it: at `/customers/42` it is
-`/customers`. `/` counts only for itself. An entry with a query needs the same values in the address.
+`/customers`. `/` counts only for itself. An entry with a query needs the same values in the address, one with
+a hash (`/settings#people`, a section of a page) the same hash.
 `match` names paths that belong to an entry without lying under it. `mark` is a sign with a name:
 `{ icon: 'circle-exclamation-point', label: 'Failed', tone: 'danger' }`.
 
@@ -79,7 +80,7 @@ None. An entry is a link.
 | Keys | What |
 |------|------|
 | `Tab` | through headings and entries |
-| `ArrowDown`, `ArrowUp` | the next one, over headings and entries alike |
+| `ArrowDown`, `ArrowUp` | the next one, over headings and entries alike, in the panel of a group too |
 | `Home`, `End` | the first, the last |
 | `Enter` | opens the entry; on a heading folds or unfolds the group |
 
@@ -93,12 +94,14 @@ reduced motion nothing travels.
 
 ## Texts
 
-None of its own; labels come from the entries.
+`ui.unread`, read with the name of an entry in strong ink; all other words come from the entries.
 
 ## Agent
 
 Entries are links with their labels; `aria-current` is `page` on this page and `true` on the area a
 record belongs to. A group's heading is a button with `aria-expanded`.
+
+A name that is cut and the `label` of a sign stand in a tooltip, under the pointer and with the focus.
 
 ## Look
 
@@ -118,4 +121,6 @@ and `-mark-h` are the size of the mark where it is not that of the entry, `-mark
   translated, or it opens again with the other language.
 - `count` is what waits for the person, not how many there are.
 - On the rail a group whose entries have no icons is one entry that opens beside it: give the group an `icon`.
+- A list scrolls to its current entry, once. In a preview whose page scrolls in a box the page stays: a box with a `main`
+  in it is no list.
 - Under an icon a sign and a number hang at its two corners. A sign without a `tone` is easily missed there.

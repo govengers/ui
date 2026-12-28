@@ -3,6 +3,7 @@
 // rail, "More"). NavList and AppShell draw every entry with it, in three shapes: `row` in a list,
 // `stack` (icon over name) on the rail and in the phone's tabs, `tile` for hands with gloves.
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { useCut } from '../fit'
 import Icon from '../Icon/Icon.vue'
@@ -21,13 +22,19 @@ const props = withDefaults(defineProps<{
   /** `page`: this page. `true`: one above it. */
   current?: 'page' | 'true' | undefined
   shape?: 'row' | 'stack' | 'tile' | undefined
-}>(), { shape: 'row', unread: undefined })
+  /** Where its tooltip stands: beside an entry of a column, `auto` under one of a bar. */
+  tip?: 'end' | 'auto' | undefined
+}>(), { shape: 'row', unread: undefined, tip: 'end' })
+const slots = defineSlots<{ lead?: () => unknown; trail?: () => unknown; end?: () => unknown }>()
+const { t } = useI18n()
 
 const tag = computed(() => props.to === undefined ? 'button' : RouterLink)
 
-// A name that is cut says the whole of itself in a tooltip.
+// What the entry cannot show stands in a tooltip, under the pointer and with the focus: the whole of a name
+// that is cut, and what its sign means.
 const name = ref<HTMLElement | null>(null)
-const cut = useCut(name)
+const cut = useCut(name, true)
+const more = computed(() => [cut.value ? props.label : '', slots.trail ? '' : props.mark?.label ?? ''].filter(Boolean).join('. '))
 </script>
 
 <template>
@@ -43,9 +50,11 @@ const cut = useCut(name)
     <span v-if="current" class="ui-nav-entry__mark" data-nav-mark aria-hidden="true" />
     <span v-if="icon || $slots.lead" class="ui-nav-entry__lead"><slot name="lead"><Icon :name="icon!" /></slot></span>
     <span ref="name" class="ui-nav-entry__label" :data-text="label">{{ label }}</span>
-    <Tooltip v-if="cut && shape === 'row'" :text="label" kind="label" placement="end" />
+    <!-- The weight says it to the eye alone. -->
+    <span v-if="unread" class="ui-visually-hidden">{{ t('ui.unread') }}</span>
+    <Tooltip v-if="more" :text="more" kind="label" :placement="tip" />
     <slot name="trail">
-      <Tooltip v-if="mark" :text="mark.label" kind="label"><span class="ui-nav-entry__sign ui-nav-entry__corner" :data-tone="mark.tone"><Icon :name="mark.icon" size="sm" /><span class="ui-visually-hidden">{{ mark.label }}</span></span></Tooltip>
+      <span v-if="mark" class="ui-nav-entry__sign ui-nav-entry__corner" :data-tone="mark.tone"><Icon :name="mark.icon" size="sm" /><span class="ui-visually-hidden">{{ mark.label }}</span></span>
       <span v-if="count" class="ui-nav-entry__count ui-nav-entry__corner">{{ countText(count, shape === 'row' ? 999 : 99) }}</span>
     </slot>
     <slot name="end" />
@@ -172,7 +181,7 @@ const cut = useCut(name)
 /* The number hangs at the corner of the icon and leaves its shape alone; a line of the ground keeps the
    two apart. A sign beside a number takes the other corner. */
 .ui-nav-entry:is([data-shape="stack"], [data-shape="tile"]) .ui-nav-entry__corner { --_from: calc(50% + var(--ui-icon-md) / 2 - 0.0625rem); position: absolute; inset-block-start: 0.125rem; inset-inline-start: var(--_from); }
-.ui-nav-entry:is([data-shape="stack"], [data-shape="tile"]) :has(+ .ui-nav-entry__count) > .ui-nav-entry__corner { inset-inline: auto var(--_from); }
+.ui-nav-entry:is([data-shape="stack"], [data-shape="tile"]) .ui-nav-entry__sign:has(+ .ui-nav-entry__count) { inset-inline: auto var(--_from); }
 .ui-nav-entry:is([data-shape="stack"], [data-shape="tile"]) > .ui-nav-entry__count { min-width: 1.125rem; padding: 0 0.25rem; line-height: 1.125rem; box-shadow: 0 0 0 2px var(--ui-nav-list-ground, var(--ui-bg)); }
 .ui-nav-entry[data-current]:is([data-shape="stack"], [data-shape="tile"]) > .ui-nav-entry__count { box-shadow: 0 0 0 2px var(--ui-nav-list-current, var(--ui-selected-page)); }
 .ui-nav-entry[data-shape="tile"] { --ui-icon-md: 1.75rem; gap: var(--ui-space-2); min-height: 5.5rem; font-size: var(--ui-text-control); }

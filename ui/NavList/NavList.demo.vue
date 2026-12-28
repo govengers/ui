@@ -14,9 +14,9 @@ const chat = (id: string, label: string, more: Partial<NavItem> = {}): NavItem =
 const history: NavEntry[] = [
   { label: 'Pinned', items: [chat('dock', 'Dock plan for week 1'), chat('returns', 'Rules for damaged returns')] },
   { label: 'Today', items: [
-    chat('count', 'Stock count hall 3, differences over 5 units'),
+    chat('count', 'Stock count in hall 3'),
     chat('late', 'Why were three trucks late?', { mark: { icon: 'clock', label: 'Still working' } }),
-    chat('labels', 'Reprint the labels of order 20418', { unread: true, mark: { icon: 'circle-exclamation-point', label: 'Failed: no printer answered', tone: 'danger' } }),
+    chat('labels', 'Labels of order 20418', { unread: true, mark: { icon: 'circle-exclamation-point', label: 'Failed: no printer answered', tone: 'danger' } }),
   ] },
   { label: 'Last week', folded: true, items: [
     chat('shift', 'Shift plan over the holidays'), chat('oil', 'Oil change of the two forklifts', { unread: true, count: 1 }),
