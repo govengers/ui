@@ -224,7 +224,8 @@ describe('fake engine', () => {
   test('the jobs list leaves the result out; the item read carries it', async () => {
     const { pair } = setup()
     const page = await getJobs(pair.client)
-    expect(page.items.every((job) => job.result === null)).toBe(true)
+    expect(page.items.map(({ id }) => id)).toContain('job-1')
+    expect(page.items.filter((job) => job.result !== null)).toEqual([])
     expect((await getJobsItem(pair.client, { id: 'job-1' })).result).toEqual({ fileId: 'fil-3', rows: 1240 })
     expect((await refusal(cancelJob(pair.client, { id: 'job-1' }))).code).toBe('conflict')
     expect((await refusal(retryJob(pair.client, { id: 'job-3' }))).code).toBe('conflict')

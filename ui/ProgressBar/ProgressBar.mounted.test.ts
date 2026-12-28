@@ -28,4 +28,6 @@ test('with animations off the travelling part rests in the middle, pale: at the 
   const css = readFileSync(join(import.meta.dir, 'ProgressBar.vue'), 'utf8')
   const rest = css.slice(css.indexOf('[data-state="unknown"] >'), css.indexOf('@keyframes'))
   expect([rest.includes('translate: calc(var(--_way) * 150%) 0;'), rest.includes('opacity: 0.35;')]).toEqual([true, true])
+  // And no other rule has a say in it.
+  expect(css.match(/\[data-state="unknown"\]/g)).toHaveLength(1)
 })

@@ -142,8 +142,9 @@ test('NotificationInbox counts, takes what is pushed, and marks read', async () 
   expect(bell.getAttribute('aria-label')).toContain('2')
   await press(bell)
   expect(root.textContent).toContain('A reader asks for "Winter Bread"')
+  const there = engine.store.tables.reminders.map(({ id }) => id)
   await press(root.querySelector('[data-action="markAllRead"]') ?? [...root.querySelectorAll('button')].find((button) => /read/i.test(button.textContent ?? '')))
-  expect(engine.store.tables.reminders.every((reminder) => reminder.readAt !== null)).toBe(true)
+  expect(engine.store.tables.reminders.filter((reminder) => reminder.readAt !== null).map(({ id }) => id)).toEqual(there)
 })
 
 test('JobProgress follows a run and stops it', async () => {

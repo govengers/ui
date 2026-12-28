@@ -342,9 +342,12 @@ test('the demo form does not start again while it runs, also through requestSubm
   const said = () => [form.querySelector('[role="status"]')?.textContent, button.dataset['state']]
   form.requestSubmit()
   await flush()
+  // One request is one timer: a second start would be another.
+  const running = jest.getTimerCount()
   form.requestSubmit()
   await flush()
   expect(said()).toEqual(['', 'loading'])
+  expect(jest.getTimerCount()).toBe(running)
   jest.advanceTimersByTime(1200)
   await flush()
   expect(said()).toEqual(['The driver has it.', 'done'])

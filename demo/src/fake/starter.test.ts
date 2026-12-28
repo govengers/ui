@@ -230,7 +230,7 @@ test('a change and a note stay in the history, a status with its reason, and an 
   await client.call(calls.payOrders, {}, { ids: [late!.id] })
   expect(await client.read(live.customerFigures, { id: 'cus-006' })).toMatchObject({ lateDays: 0 })
   await deleteCustomer(client, { id: 'cus-006' })
-  expect(client.read(live.customerHistory, { id: 'cus-006' })).rejects.toThrow()
+  await expect(client.read(live.customerHistory, { id: 'cus-006' })).rejects.toThrow()
   pair.end()
 })
 

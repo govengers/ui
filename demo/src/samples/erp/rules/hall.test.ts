@@ -28,8 +28,12 @@ describe('releasing', () => {
     expect([why('MO-2207'), why('MO-2212')]).toEqual(['released', 'tooSoon'])
   })
   test('several at once are all released, or none', () => {
-    expect(releaseProduction(opening(), { ids: ['MO-2209', 'MO-2211'] }).state.production.filter((order) => ['MO-2209', 'MO-2211'].includes(order.id)).every((order) => order.released)).toBe(true)
-    expect(() => releaseProduction(opening(), { ids: ['MO-2209', 'MO-2212'] })).toThrow()
+    const { state } = releaseProduction(opening(), { ids: ['MO-2209', 'MO-2211'] })
+    expect(['MO-2209', 'MO-2211'].map((id) => orderIn(state, id).released)).toEqual([true, true])
+    expect(state.production.map(({ id }) => id)).toEqual(opening().production.map(({ id }) => id))
+    const refused = opening()
+    expect(() => releaseProduction(refused, { ids: ['MO-2209', 'MO-2212'] })).toThrow()
+    expect(refused).toEqual(opening())
   })
 })
 
