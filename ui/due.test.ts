@@ -1,0 +1,27 @@
+import { describe, expect, test } from 'bun:test'
+import { dueIn } from './due'
+
+/** Tuesday, 12 January 2027, 09:42 by the reader's clock. */
+const now = new Date(2027, 0, 12, 9, 42)
+const at = (day: number, hours: number, minutes = 0): string => new Date(2027, 0, day, hours, minutes).toISOString()
+
+describe('dueIn', () => {
+  test('a date counts to the end of its day', () => {
+    expect(dueIn('2027-01-12', 'en', now)).toEqual({ text: 'today', state: 'soon' })
+    expect(dueIn('2027-01-12', 'en', new Date(2027, 0, 12, 23, 59)).state).toBe('soon')
+    expect(dueIn('2027-01-12', 'en', new Date(2027, 0, 13, 0, 1))).toEqual({ text: 'yesterday', state: 'late' })
+    expect(dueIn('2027-01-13', 'de', now)).toEqual({ text: 'morgen', state: 'ahead' })
+    expect(dueIn('2027-01-15', 'en', now).text).toBe('in 3 days')
+    expect(dueIn('2027-01-22', 'en', now).text).toBe('Jan 22, 2027')
+    expect(dueIn('2026-12-30', 'de', now)).toEqual({ text: '30.12.2026', state: 'late' })
+  })
+
+  test('a time counts to the minute, in minutes only when it is close', () => {
+    expect(dueIn(at(12, 10), 'en', now)).toEqual({ text: 'in 18 minutes', state: 'soon' })
+    expect(dueIn(at(12, 9, 30), 'en', now)).toEqual({ text: '12 minutes ago', state: 'late' })
+    expect(dueIn(at(12, 16), 'de', now)).toEqual({ text: '16:00', state: 'ahead' })
+    expect(dueIn(at(13, 10), 'de', now).text).toBe('morgen, 10:00')
+    expect(dueIn(at(11, 10), 'de', now)).toEqual({ text: 'gestern, 10:00', state: 'late' })
+    expect(dueIn(at(20, 10), 'de', now).text).toBe('20.01.2027, 10:00')
+  })
+})

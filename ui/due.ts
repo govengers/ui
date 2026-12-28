@@ -1,0 +1,31 @@
+// due: until when something has to be done, in the words a person uses, and whether it is late. A date
+// without a time counts to the end of that day; with a time it counts to the minute.
+import { formatAge, formatDate, formatDateTime, formatTime } from './format'
+import { now } from './now'
+
+export interface Due {
+  /** To stand after "due" or "until": "today", "in 18 minutes", "10:00", "tomorrow, 10:00", "Jan 22, 2027". */
+  text: string
+  /** `soon`: today, or with a time within the hour. */
+  state: 'ahead' | 'soon' | 'late'
+}
+
+const minute = 60_000
+const hour = 60 * minute
+const day = (date: Date): number => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / (24 * hour)
+
+/** `due` as `2027-01-15` or as an ISO time. Pass `useNow()`, so that it goes on while the page stays open. */
+export function dueIn(due: string, locale: string, at: Date = now()): Due {
+  const whole = /^\d{4}-\d{2}-\d{2}$/.test(due)
+  const date = new Date(whole ? `${due}T00:00` : due)
+  const days = day(date) - day(at)
+  const near = Math.abs(days) < 7
+  const named = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(days, 'day')
+  if (whole) return { text: near ? named : formatDate(date, locale), state: days < 0 ? 'late' : days === 0 ? 'soon' : 'ahead' }
+  const left = date.getTime() - at.getTime()
+  const state = left < 0 ? 'late' : left < hour ? 'soon' : 'ahead'
+  if (Math.abs(left) < hour) return { text: formatAge(date, locale, at), state }
+  if (days === 0) return { text: formatTime(date, locale), state }
+  if (Math.abs(days) === 1) return { text: `${named}, ${formatTime(date, locale)}`, state }
+  return { text: formatDateTime(date, locale), state }
+}

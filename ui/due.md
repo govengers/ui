@@ -1,0 +1,68 @@
+---
+name: due
+tier: primitive
+group: Modules
+line: Until when something has to be done, in a person's words, and whether it is late
+intent: [due date, deadline, overdue, until when, late, remaining time]
+uses: [format, now]
+livewire: false
+status: ready
+laws: [cognitive-load]
+---
+
+# due
+
+`dueIn(due, locale, now)` answers `{ text, state }`: "today", "in 18 minutes", "tomorrow, 10:00", "2 days
+ago", "Jan 22, 2027", and `ahead`, `soon` or `late`. A single file, `ui/due.ts`.
+
+## When to use it
+
+- A date by which somebody has to answer, pay, deliver or decide, in a row, on a card or in a sentence.
+
+## Use something else when
+
+- Something that has happened: `formatAge` of [format](format.md).
+- A time that runs while one watches: `useNow('second')` of [now](now.md) with `formatSpan`.
+
+## Load
+
+| Read | When | Why |
+|------|------|-----|
+| this card | always | the contract |
+| `due.ts` | to change it | the rules |
+
+Do not load:
+
+| Skip | Why |
+|------|-----|
+| `due.test.ts` | tests are not copied and not needed to use it |
+
+## dueIn
+
+| Argument | What |
+|----------|------|
+| `due` | a date, `2027-01-15`, or an ISO time |
+| `locale` | the language of the page |
+| `at` | the moment to count from; pass `useNow().value`, so that it goes on while the page stays open |
+
+| `state` | When |
+|---------|------|
+| `ahead` | there is time |
+| `soon` | a date: today. A time: within the hour |
+| `late` | a date: its day is over. A time: it has passed |
+
+```ts
+const now = useNow()
+const until = computed(() => dueIn(order.due, locale.value, now.value))
+// t('ui.due', { when: until.value.text }) says "due in 3 days"
+```
+
+## Texts
+
+`ui.due`, "due {when}", for the piece that shows it; `due.ts` itself says none.
+
+## Gotchas
+
+- A date is a day of the reader, not midnight in UTC: hand it over as `2027-01-15`, not as `2027-01-15T00:00:00Z`.
+- Late is red and `soon` is not: today is the normal case for somebody who works by the day.
+- Do not say it twice: "Overdue" beside "2 days ago" is the same fact.
