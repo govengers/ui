@@ -200,6 +200,10 @@ onBeforeUnmount(() => parts?.disconnect())
 .ui-page-header__actions[data-below] :deep(.ui-page-actions__primary) { flex: 1; }
 .ui-page-header__actions[data-below] :deep(.ui-page-actions__primary > .ui-button) { width: 100%; }
 .ui-page-header__own { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); }
+/* A PeriodPicker ends in signs without a box: at the edge of the header the sign stands on it, not the room around it. */
+.ui-page-header__own > :deep(.ui-period-picker) { --_beyond: calc((var(--ui-control-h) - var(--ui-icon-md)) / 2); --_before: 0px; --_after: 0px; max-width: calc(100% + var(--_before) + var(--_after)); margin-inline: calc(-1 * var(--_before)) calc(-1 * var(--_after)); }
+.ui-page-header__own > :deep(.ui-period-picker:first-child) { --_before: var(--_beyond); }
+.ui-page-header__own:last-child > :deep(.ui-period-picker:last-child) { --_after: var(--_beyond); }
 
 /* A line of the text to come: the no-break space gives it the line's height, the bar sits across it. */
 .ui-page-header__pending { position: relative; display: inline-block; max-width: 100%; }
