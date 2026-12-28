@@ -120,6 +120,13 @@ test('five areas are five tabs; a sixth, a group, a list or a footer makes four 
   }
 })
 
+test('one area alone is no choice and has no tabs; with a list beside it there is More', async () => {
+  const root = await shell(areas(1), { at: phone })
+  expect(root.querySelector('.ui-app-shell__tabs')).toBeNull()
+  view!.unmount()
+  expect(labels((await shell(areas(1), { at: phone, slots: ['navList'] })).querySelector('.ui-shell-tabs')!)).toEqual(['Area 1', 'More'])
+})
+
 test('More holds the rest, the group, the list and the footer, says what waits there, and a link closes it', async () => {
   const root = await shell([...areas(6), projects], { at: phone, slots: ['navList', 'navFooter'] })
   expect(more(root)!.querySelector('.ui-nav-entry__count')?.textContent).toBe('5')

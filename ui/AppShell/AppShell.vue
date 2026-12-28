@@ -11,7 +11,7 @@ import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '../Icon/Icon.vue'
 import NavList from '../NavList/NavList.vue'
-import type { NavEntry } from '../NavList/nav'
+import { itemsOf, type NavEntry } from '../NavList/nav'
 import { ariaKeys, useShortcuts } from '../shortcuts'
 import Tooltip from '../Tooltip/Tooltip.vue'
 import ShellAccount, { type Account } from './ShellAccount.vue'
@@ -40,7 +40,7 @@ const props = withDefaults(defineProps<{
   remember?: string | undefined
 }>(), { nav: () => [], layout: 'bar', tabs: true })
 
-defineSlots<{
+const slots = defineSlots<{
   brand?: () => unknown
   actions?: () => unknown
   navList?: () => unknown
@@ -58,6 +58,8 @@ const foldWord = computed(() => t(folded.value ? 'ui.navUnfold' : 'ui.navFold'))
 useShortcuts(() => t('ui.shortcutsEverywhere'), () => canFold.value ? [{ keys: 'mod+b', label: foldWord.value, run: foldColumn }] : [])
 
 const phone = computed(() => size.value === 'phone')
+/** One area and nothing else is no choice: it needs no tabs. */
+const hasTabs = computed(() => phone.value && !props.bare && props.tabs && (itemsOf(props.nav).length > 1 || !!slots.navList || !!slots.navFooter))
 /** The areas stand in the top bar. */
 const inBar = computed(() => props.layout === 'top' && !phone.value)
 const shape = computed(() => props.layout === 'tiles' ? 'tiles' : size.value === 'rail' ? 'rail' : 'list')
@@ -131,7 +133,7 @@ function skip(): void {
     </div>
     <Transition name="ui-app-shell-dock"><aside v-if="$slots.dock" class="ui-app-shell__dock" data-sticks><slot name="dock" /></aside></Transition>
     <Transition name="ui-app-shell-tabs">
-      <div v-if="phone && !bare && tabs && nav.length > 0" class="ui-app-shell__tabs" data-sticks>
+      <div v-if="hasTabs" class="ui-app-shell__tabs" data-sticks>
         <ShellTabs :nav="nav">
           <template v-if="$slots.navList" #list><slot name="navList" /></template>
           <template v-if="$slots.navFooter" #footer><slot name="navFooter" /></template>
