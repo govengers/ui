@@ -32,7 +32,7 @@ const steps = computed((): StepItem[] => [
     summary: [{ label: 'VAT number', value: supplier.vat }, { label: 'Payment terms', value: `${supplier.days} days` }],
   },
   {
-    key: 'bank', title: 'Bank account', optional: true, text: 'Bills from this supplier cannot be paid without it.',
+    key: 'bank', title: 'Bank account', optional: true, text: 'This supplier can only be paid once the IBAN is on file. It can be added later.',
     summary: [{ label: 'IBAN', value: supplier.iban }, { label: 'Account holder', value: supplier.holder }],
   },
   {
@@ -62,8 +62,16 @@ const what = ref('Orders 2026')
 const paid = ref(true)
 const rows = computed(() => (paid.value ? 1240 : 38))
 const jobId = ref<string>()
-let through = (_job: JobLike): void => undefined
-const ended = new Promise<JobLike>((resolve) => { through = resolve })
+/** How the job ended; a new one starts at the Orders again. */
+const ended = ref<JobLike['status']>()
+let onward: (() => void) | undefined
+function onEnd({ status }: JobLike): void {
+  ended.value = status
+  onward?.()
+  if (status !== 'cancelled') return
+  jobId.value = undefined
+  part.value = 'rows'
+}
 function download(): void {
   const lines = Array.from({ length: rows.value }, (_, index) => `SO-${20418 - index}`)
   const url = URL.createObjectURL(new Blob([['Order', ...lines].join('\n')], { type: 'text/csv' }))
@@ -76,14 +84,17 @@ const parts = computed((): StepItem[] => [
   { key: 'what', title: 'Name', locked: jobId.value !== undefined },
   {
     key: 'rows', title: 'Orders', locked: jobId.value !== undefined, continueLabel: 'Start export', action: 'startJob',
-    run: async () => { jobId.value ??= (await connection.value.call(calls.startJob, {}, { kind: what.value })).id },
+    run: async () => {
+      ended.value = undefined
+      jobId.value ??= (await connection.value.call(calls.startJob, {}, { kind: what.value })).id
+    },
   },
   {
-    // Pressed early, it waits for the file.
-    key: 'file', title: 'Download', continueLabel: 'Download file', action: 'downloadExport',
+    // Pressed early, it waits for the file, and says so.
+    key: 'file', title: 'Download', continueLabel: ended.value ? 'Download file' : 'Download when ready', action: 'downloadExport',
     run: async () => {
-      const { status } = await ended
-      if (status !== 'succeeded') throw Object.assign(new Error('The export failed, there is no file. Start it again.'), { status: 409 })
+      if (!ended.value) await new Promise<void>((resolve) => { onward = resolve })
+      if (ended.value !== 'succeeded') throw Object.assign(new Error(ended.value === 'failed' ? 'The export failed. Run it again to get the file.' : 'The export was cancelled, there is no file.'), { status: 409 })
       download()
     },
   },
@@ -104,10 +115,12 @@ const typed = (): Record<string, string> => ({ company: 'Lindqvist Boats', city:
 const page = reactive(typed())
 const drawer = reactive(typed())
 const seven = (values: Record<string, string>): StepItem[] => asks.map(({ title, text, fields }) => ({
-  key: title, title, text, review: title === 'Review', ...(fields.length > 0 ? { summary: fields.map(({ name, label }) => ({ label, value: values[name] })) } : {}),
+  key: title, title, text, ...(title === 'Review' ? { review: true, continueLabel: 'Complete setup' } : {}), ...(fields.length > 0 ? { summary: fields.map(({ name, label }) => ({ label, value: values[name] })) } : {}),
 }))
-const wide = ref('Tax settings')
-const narrow = ref('Tax settings')
+const wide = ref<string>()
+const narrow = ref<string>()
+const reopen = (): void => { wide.value ??= 'Tax settings'; narrow.value ??= 'Tax settings' }
+reopen()
 const fieldsOf = (key: string): Ask[] => asks.find(({ title }) => title === key)?.fields ?? []
 </script>
 
@@ -140,7 +153,7 @@ const fieldsOf = (key: string): Ask[] => asks.find(({ title }) => title === key)
       <template #default="{ step, errors }">
         <Field v-if="step.key === 'what'" label="Name of the file" required :error="errors['file']"><Input v-model="what" name="file" autocomplete="off" /></Field>
         <Checkbox v-else-if="step.key === 'rows'" v-model="paid" name="paid" label="Include paid orders" description="1,240 orders instead of 38" />
-        <JobProgress v-else-if="jobId" :id="jobId" :target="live['jobs.item']" :title="what" :outcome="() => `${rows.toLocaleString('en')} orders`" @done="through" />
+        <JobProgress v-else-if="jobId" :id="jobId" :target="live['jobs.item']" :title="what" :outcome="() => `${rows.toLocaleString('en')} orders`" :cancel="calls.cancelJob" :retry="calls.retryJob" @done="onEnd" />
       </template>
     </Stepper>
   </section>
@@ -148,11 +161,13 @@ const fieldsOf = (key: string): Ask[] => asks.find(({ title }) => title === key)
   <section>
     <h2>Seven steps, on a page and in a drawer</h2>
     <div class="both">
-      <Stepper v-model="wide" label="First-time setup" :steps="seven(page)" drafts>
+      <p v-if="wide === undefined" class="done">Setup is complete. <Button size="sm" @click="reopen">Open it again</Button></p>
+      <Stepper v-else v-model="wide" label="First-time setup" :steps="seven(page)" drafts @finish="wide = undefined">
         <template #default="{ step }"><Field v-for="{ name, label, hint } in fieldsOf(step.key)" :key="name" :label="label" :hint="hint"><Input v-model="page[name]" :name="name" autocomplete="off" /></Field></template>
       </Stepper>
       <div class="drawer">
-        <Stepper v-model="narrow" label="First-time setup" :steps="seven(drawer)" drafts>
+        <p v-if="narrow === undefined" class="done">Setup is complete. <Button size="sm" @click="reopen">Open it again</Button></p>
+        <Stepper v-else v-model="narrow" label="First-time setup" :steps="seven(drawer)" drafts @finish="narrow = undefined">
           <template #default="{ step }"><Field v-for="{ name, label, hint } in fieldsOf(step.key)" :key="name" :label="label" :hint="hint"><Input v-model="drawer[name]" :name="name" autocomplete="off" /></Field></template>
         </Stepper>
       </div>

@@ -215,9 +215,54 @@ test('Skip passes over what is empty; the review says so and what that means, an
   expect([at.value, states()[1]]).toEqual(['review', 'skipped'])
 })
 
+test('past the step one came from nothing leads back, and a Button that sends says so', async () => {
+  const sent: string[] = []
+  const { at, press, root, type, button } = await setup(three.map((step) => (step.review ? { ...step, run: async () => { sent.push('sent') } } : step)))
+  const list = async (nth: number): Promise<void> => {
+    root.querySelectorAll<HTMLElement>('.ui-steps__step button')[nth]!.click()
+    await settle()
+    await read()
+  }
+  await type('name', 'Nordhavn Rope')
+  await press('Continue')
+  await read()
+  await press('Skip')
+  await read()
+  await press('Back')
+  expect(at.value).toBe('bank')
+  await read()
+  await list(0)
+  expect(button('Back to Bank account')).toBeDefined()
+  await list(1) // over the list, past the bank account
+  expect(at.value).toBe('review')
+  expect(button('Create supplier')).toBeDefined()
+  expect(button('Back')).toBeDefined()
+  expect(sent).toEqual([])
+})
+
+test('what the server refused and nobody changed keeps its mark, and does not stand in the way', async () => {
+  let taken = true
+  const { at, events, press, states, type } = await setup(three.map((step) => (step.review
+    ? { ...step, run: async () => { if (taken) throw new ApiError(422, { code: 'invalid', message: 'invalid', fields: { name: 'This name is taken.' } }) } }
+    : step)))
+  await type('name', 'Nordhavn Rope')
+  await press('Continue')
+  await read()
+  await press('Skip')
+  await read()
+  await press('Create supplier')
+  expect(at.value).toBe('name')
+  await read()
+  await press('Back to Review')
+  expect([at.value, states()[0]]).toEqual(['review', 'failed'])
+  taken = false
+  await read()
+  await press('Create supplier')
+  expect(events).toEqual(['skip bank', 'finish'])
+})
+
 test('leaving the page asks once something was typed, and no longer when it is finished or kept as a draft', async () => {
-  const steps: StepItem[] = [{ key: 'name', title: 'Name' }]
-  const asked = async (drafts: boolean) => {
+  const asked = async (drafts: boolean | 'steps', steps: StepItem[] = [{ key: 'name', title: 'Name' }]) => {
     let router: Router | undefined
     const at = ref('name')
     const Page = defineComponent({ setup: () => { router = useRouter(); return () => h(Stepper as Component, { steps, 'modelValue': at.value, drafts, 'onUpdate:modelValue': (key: string) => { at.value = key } }, { default: () => h('input', { name: 'name' }) }) } })
@@ -249,6 +294,15 @@ test('leaving the page asks once something was typed, and no longer when it is f
   const kept = await asked(true)
   await kept.type()
   expect(await kept.go('/d')).toBe('/d')
+
+  // Saved when a step is left: only what was typed since is asked for.
+  const saved = await asked('steps', [{ key: 'name', title: 'Name' }, { key: 'more', title: 'More' }])
+  await saved.type()
+  saved.root.querySelector<HTMLElement>('button[type="submit"]')!.click()
+  await settle()
+  expect(await saved.go('/e')).toBe('/e')
+  await saved.type()
+  expect(await saved.go('/f')).toBe('asks')
 })
 
 test('behind a locked step there is no way back', async () => {

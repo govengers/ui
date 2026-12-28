@@ -56,7 +56,7 @@ Do not load:
 | `steps` | `readonly StepItem[]` | required | in their order (below) |
 | `modelValue` | `string` | required | the key of the step one is on, `v-model` |
 | `label` | `string` | `ui.stepsOf` | what the steps lead to: "New supplier" |
-| `drafts` | `boolean` | `false` | the page keeps what is typed (below): leaving asks nothing |
+| `drafts` | `boolean \| 'steps'` | `false` | the page keeps what is typed (below): `true` as it is typed, leaving asks nothing; `'steps'` when a step is left, leaving asks for what was typed since |
 
 | `StepItem` | What |
 |------------|------|
@@ -106,10 +106,11 @@ const steps = computed((): StepItem[] => [
 
 **Save, then watch** (D33): the step that starts a job has `run: async () => { jobId.value = (await call(calls.startJob, ...)).id }`,
 the next one shows a [JobProgress](../JobProgress/JobProgress.md) on it, and once `jobId` is set the steps before are `locked`. Its own
-Button must not promise what is not there yet: "Download file" with a `run` that waits for the job's `done`, or no step after it.
+Button must not promise what is not there yet: "Download when ready" with a `run` that waits for the job's `done`, "Download file"
+once it is there. A job that was cancelled leads back: clear `jobId`, so the steps open again, and set the step.
 
-**A draft**: with `drafts` the page saves the values and the step, on the server in each `run`, or in the browser, and hands both in
-again. The steps before that step then count as done, except those with `skipped`; their fields are checked before the last step runs.
+**A draft**: the page saves the values and the step and hands both in again: in the browser as they are typed (`drafts`, below), or on
+the server in each `run` (`drafts="steps"`: what was typed since the last Continue is not saved yet, and leaving asks). The steps before that step then count as done, except those with `skipped`; their fields are checked before the last step runs.
 
 ```ts
 const draft = JSON.parse(localStorage.getItem('supplier') ?? '{}') as { step?: string; supplier?: Supplier }

@@ -25,8 +25,8 @@ const props = defineProps<{
   modelValue: string
   /** What the steps lead to: "New supplier". */
   label?: string | undefined
-  /** The page keeps what is typed, as a draft: then leaving asks nothing. */
-  drafts?: boolean | undefined
+  /** The page keeps what is typed, as a draft: then leaving asks nothing. `steps`: only when a step is left, so what was typed since is asked for. */
+  drafts?: boolean | 'steps' | undefined
 }>()
 const emit = defineEmits<{
   'update:modelValue': [key: string]
@@ -65,7 +65,7 @@ function onChange(event: Event): void {
   if (current.value) skipped.delete(current.value.key)
 }
 const leave = ref<InstanceType<typeof LeaveSteps> | null>(null)
-useLeaveGuard(computed(() => typed.value && !props.drafts), computed(() => leave.value?.ask))
+useLeaveGuard(computed(() => typed.value && props.drafts !== true), computed(() => leave.value?.ask))
 
 // ---- leaving a step ----
 /** Steps before this position that are not right: somebody went back from them in the middle of a change. */
@@ -95,6 +95,7 @@ const { form, busy, error, errors, clear } = useSubmit(async () => {
   }
   skipped.delete(step.key)
   elsewhere.settle(step.key)
+  if (props.drafts === 'steps') typed.value = false
   goOn(target)
 })
 /** To the next step that has to be corrected, back to where one came from, or on. */
@@ -102,7 +103,7 @@ function goOn(target?: string): void {
   const goal = target ?? from.value ?? props.steps[index.value + 1]?.key
   const gap = gapBefore(goal === undefined ? props.steps.length : props.steps.findIndex(({ key }) => key === goal))
   if (gap !== undefined) from.value = goal ?? props.modelValue
-  const next = gap ?? (target === undefined ? props.steps.find(({ key }) => elsewhere.in(key))?.key : undefined) ?? goal
+  const next = gap ?? (target === undefined ? props.steps.find(({ key }) => elsewhere.open(key))?.key : undefined) ?? goal
   if (next === undefined) {
     // It is on its way: what follows, another page as a rule, asks nothing.
     typed.value = false
@@ -128,7 +129,7 @@ function skip(): void {
   if (!step || busy.value) return
   clear()
   // What was refused in it is not sent.
-  elsewhere.settle(step.key)
+  elsewhere.drop(step.key)
   skipped.add(step.key)
   emit('skip', step.key)
   goOn()
@@ -141,7 +142,8 @@ watch([index, () => props.modelValue], async ([at, key], [before, previous]) => 
   // A list that grows before the current step changes its number, not its content.
   if (key === previous) return
   turn.value = at > before ? 'next' : 'back'
-  if (key === from.value) from.value = undefined
+  // There again, or past it by the list: nothing leads back any more.
+  if (at >= props.steps.findIndex((step) => step.key === from.value)) from.value = undefined
   await nextTick()
   const panel = root.value?.querySelector<HTMLElement>(`[data-step="${CSS.escape(key)}"]`)
   const wrong = [...panel?.querySelectorAll<HTMLElement>('[name]') ?? []].find((control) => elsewhere.has(control))
@@ -162,11 +164,11 @@ const marks = computed((): Step[] => props.steps.map((step, position) => {
 const errorsIn = (key: string): Record<string, string> => ({ ...elsewhere.errors(key), ...(key === props.modelValue ? errors : {}) })
 const before = computed(() => (from.value === undefined ? props.steps[index.value - 1] : undefined))
 const goesOn = computed(() => {
-  // Another one is wrong, too: that one comes first.
-  if (props.steps.some(({ key }) => key !== props.modelValue && elsewhere.in(key))) return t('ui.continue')
-  const origin = props.steps.find(({ key }) => key === from.value)
-  if (origin) return t('ui.backTo', { step: origin.title })
-  return current.value?.continueLabel ?? t(last.value ? 'ui.finish' : 'ui.continue')
+  const wrong = props.steps.findIndex(({ key }) => key !== props.modelValue && elsewhere.open(key))
+  // What its `run` does is on the Button whenever it is done; only one that is wrong before it comes first, and nothing runs.
+  if (current.value?.continueLabel && (wrong === -1 || wrong > index.value)) return current.value.continueLabel
+  const origin = wrong === -1 ? props.steps.find(({ key }) => key === from.value) : undefined
+  return origin ? t('ui.backTo', { step: origin.title }) : t(last.value && wrong === -1 ? 'ui.finish' : 'ui.continue')
 })
 const steady = useSteady(() => props.modelValue)
 
