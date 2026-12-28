@@ -29,6 +29,9 @@ describe('the address of a sample', () => {
     expect(differing({ look: 'slate', theme: 'dark' }, { look: 'slate', theme: 'dark', density: 'comfortable' })).toEqual({})
     expect(differing({ look: 'slate', theme: 'dark' }, { look: 'soft', theme: 'light', density: 'compact' })).toEqual({ look: 'soft', theme: 'light', density: 'compact' })
     expect(differing({ look: 'neutral' }, { look: 'neutral', theme: 'auto', density: 'comfortable' })).toEqual({})
+    // Without a theme of its own it takes the one that is kept for the site: then "as the system" has to be said.
+    expect(['auto', 'dark'].map((theme) => differing({ look: 'neutral' }, { look: 'neutral', theme: theme as 'auto', density: 'comfortable' }, 'dark'))).toEqual([{ theme: 'auto' }, {}])
+    expect(differing({ look: 'neutral', theme: 'light' }, { look: 'neutral', theme: 'light', density: 'comfortable' }, 'dark')).toEqual({})
   })
 
   test('the old address of a look leads to the same page of the starter application', () => {

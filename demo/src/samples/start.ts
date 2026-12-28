@@ -32,7 +32,7 @@ export async function start(entry: SampleEntry, place: Place): Promise<void> {
 
   const show = ref<Showing>(showings.find((state) => state === place.settings.show) ?? 'normal')
   const settings = (): Settings => ({
-    ...differing(entry, { look: preset.value, theme: theme.value, density: density.value }),
+    ...differing(entry, { look: preset.value, theme: theme.value, density: density.value }, stored('theme')),
     ...(show.value === 'normal' ? {} : { show: show.value }),
     ...(still ? { still: '1' } : {}),
     bare: '1',
@@ -46,12 +46,16 @@ export async function start(entry: SampleEntry, place: Place): Promise<void> {
   let leaving = false
   // First of all listeners: whoever starts over has decided about unsaved input.
   window.addEventListener('beforeunload', (event) => { if (leaving) event.stopImmediatePropagation() })
+  let tell = (): void => undefined
   /** The application from its first moment, in a new document: nothing of the old one can be left over. */
   function restart(path: string, change: Settings, forget: boolean): void {
-    leaving = true
+    // Whoever only wants to see another state has not: there the browser asks, as on every way out.
+    leaving = forget
     if (forget) forgetAll()
     const { show: _show, ...rest } = settings()
     location.replace(dressed(`${home}${path.replace(/^\//, '')}`, { ...rest, ...change }))
+    // Somebody stayed: the bar hears that nothing has changed.
+    setTimeout(() => tell(), 1000)
   }
 
   const all = [...brandLooks, ...looks]
@@ -114,13 +118,12 @@ export async function start(entry: SampleEntry, place: Place): Promise<void> {
       document.head.append(tokens)
     }
   })
-  watchEffect(() => {
-    const told: Told = {
-      kind: 'told', path: router.currentRoute.value.fullPath, title: title.value, look: preset.value, theme: theme.value, density: density.value,
-      show: show.value, story: story === undefined ? 'none' : story.running.value ? 'running' : 'ready',
-    }
-    say(window.parent, told)
-  })
+  const told = computed((): Told => ({
+    kind: 'told', path: router.currentRoute.value.fullPath, title: title.value, look: preset.value, theme: theme.value, density: density.value,
+    show: show.value, story: story === undefined ? 'none' : story.running.value ? 'running' : 'ready',
+  }))
+  tell = () => say(window.parent, told.value)
+  watchEffect(tell)
 }
 
 /** What the application kept in this browser: widths, columns, a sentence that was not sent. What the site keeps, and whether a person wants keys without Ctrl, stays. */

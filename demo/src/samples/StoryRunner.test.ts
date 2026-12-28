@@ -1,7 +1,8 @@
 // The story of a sample as the page runs it: the Tour block leads through it, and its end is the story's.
 import { afterEach, expect, test } from 'bun:test'
 import { defineComponent, h, nextTick } from 'vue'
-import { mount, type Mounted } from '../../../scripts/test/mount'
+import { mount, settle, wait, type Mounted } from '../../../scripts/test/mount'
+import RealTour from '../../../ui/blocks/Tour/Tour.vue'
 import { toasts } from '../../../ui/Toast/toast'
 import type { StoryRun } from './story'
 import { createStory } from './story'
@@ -30,4 +31,27 @@ test('run by the Tour block, its last step ends the story as done; closed before
   tour('done')
   await nextTick()
   expect([run.running.value, run.done.value, toasts.length - before]).toEqual([false, true, 1])
+})
+
+test('the Tour of the page itself leads through it: every step is said, a press on its target goes on, the last one ends the story', async () => {
+  const { showPopover } = HTMLElement.prototype
+  HTMLElement.prototype.showPopover = function () { this.removeAttribute('popover') }
+  try {
+    document.body.append(Object.assign(document.createElement('main'), { innerHTML: '<button data-action="open">Open</button><button data-action="pay">Pay</button>' }))
+    const story = { goal: 'Pay', steps: [{ target: { action: 'open' }, say: 'Open it' }, { target: { action: 'pay' }, say: 'Pay it' }] }
+    const run: StoryRun = createStory(story, { router: { currentRoute: { value: { fullPath: '/' } }, push: async () => undefined } as never, clock: { now: Date.now, set: () => undefined } })
+    view = mount(StoryRunner, () => ({ run, story, tour: RealTour }))
+    await run.start()
+    const said: (string | undefined)[] = []
+    for (const action of ['open', 'pay']) {
+      await wait(460)
+      said.push(document.querySelector('.ui-spotlight__text')?.textContent ?? undefined)
+      document.querySelector<HTMLElement>(`[data-action="${action}"]`)!.click()
+    }
+    await wait(460)
+    await settle()
+    expect([said, run.done.value, run.running.value]).toEqual([['Open it', 'Pay it'], true, false])
+  } finally {
+    HTMLElement.prototype.showPopover = showPopover
+  }
 })

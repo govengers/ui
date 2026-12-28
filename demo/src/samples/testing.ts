@@ -55,6 +55,11 @@ export async function openSample<Tables = any, Shown = any>(id: string, path = '
   title.run(() => followTitle(router, sample, i18n.global.t))
   app.mount(root)
   await settle(8)
+  // As on the page (start.ts): the views load first, then the line is cut.
+  if (show === 'offline') {
+    context.engine?.show('offline')
+    await settle(2)
+  }
   return {
     root, sample, router, context, engine: context.engine, story,
     async go(to) {

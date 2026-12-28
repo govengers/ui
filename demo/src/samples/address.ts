@@ -70,11 +70,11 @@ export function moved(place: Place, samples: readonly Pick<SampleEntry, 'id'>[],
   return dressed(`app/starter${path}`, { look: id, ...settings })
 }
 
-/** What the address says and the sample's own choice does not say already. */
-export function differing(entry: Pick<SampleEntry, 'look' | 'theme' | 'density'>, now: { look: string; theme: Theme; density: Density }): Settings {
+/** What the address says and the sample's own choice does not say already. A sample without a theme of its own takes the one the visitor chose for the site (`kept`, as in first.ts): there `auto` is said, too. */
+export function differing(entry: Pick<SampleEntry, 'look' | 'theme' | 'density'>, now: { look: string; theme: Theme; density: Density }, kept: string | null = null): Settings {
   return {
     ...(now.look === entry.look ? {} : { look: now.look }),
-    ...(now.theme === (entry.theme ?? 'auto') ? {} : { theme: now.theme }),
+    ...(now.theme === (entry.theme ?? kept ?? 'auto') ? {} : { theme: now.theme }),
     ...(now.density === (entry.density ?? 'comfortable') ? {} : { density: now.density }),
   }
 }

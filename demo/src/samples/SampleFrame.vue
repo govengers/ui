@@ -2,14 +2,14 @@
 // A sample application with the site's bar over it. The application runs in a frame, so its phone
 // and tablet layouts answer to the width chosen here; look, theme and state change while it runs,
 // and the address always names what is on the screen.
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef } from 'vue'
 import Button from '../../../ui/Button/Button.vue'
 import EmptyState from '../../../ui/EmptyState/EmptyState.vue'
 import Icon from '../../../ui/Icon/Icon.vue'
 import Menu from '../../../ui/Menu/Menu.vue'
 import Sheet from '../../../ui/Sheet/Sheet.vue'
 import { looks } from '../looks'
-import { brandLooks, theme as ownTheme } from '../presets'
+import { brandLooks, stored, theme as ownTheme } from '../presets'
 import { overview, samples } from '.'
 import { differing, dressed, settingsOf, widths, type Place, type Width } from './address'
 import BarChoice from './BarChoice.vue'
@@ -39,7 +39,11 @@ function wait(): void {
 }
 wait()
 
-function ask(change: Omit<Asked, 'kind'>, fresh = false): void {
+type Wish = Omit<Asked, 'kind'>
+/** What was asked for before the application could hear it: the bar shows it, and it is said as soon as somebody listens. */
+const early = shallowRef<Wish>({})
+function ask(change: Wish, fresh = false): void {
+  if (waiting.value) return void (early.value = { ...early.value, ...change })
   if (fresh) wait()
   say(frame.value?.contentWindow, { kind: 'asked', ...change })
 }
@@ -49,28 +53,42 @@ function set(change: Partial<Pick<Told, 'look' | 'theme' | 'density' | 'show'>>,
   ask(change, fresh)
 }
 const startsAnew = (state: Showing | undefined): boolean => state === 'loading' || state === 'empty' || state === 'error'
-const look = computed({ get: () => told.value?.look ?? props.entry.look, set: (value) => set({ look: value }) })
-const theme = computed({ get: (): Theme => told.value?.theme ?? 'auto', set: (value) => set({ theme: value }) })
-const density = computed({ get: (): Density => told.value?.density ?? 'comfortable', set: (value) => set({ density: value }) })
-const show = computed({ get: (): Showing => told.value?.show ?? 'normal', set: (value) => set({ show: value }, startsAnew(value) || startsAnew(told.value?.show)) })
+const shown = computed(() => ({ ...told.value, ...early.value }))
+const look = computed({ get: () => shown.value.look ?? props.entry.look, set: (value) => set({ look: value }) })
+const theme = computed({ get: (): Theme => shown.value.theme ?? 'auto', set: (value) => set({ theme: value }) })
+const density = computed({ get: (): Density => shown.value.density ?? 'comfortable', set: (value) => set({ density: value }) })
+const show = computed({ get: (): Showing => shown.value.show ?? 'normal', set: (value) => set({ show: value }, startsAnew(value) || startsAnew(told.value?.show)) })
 
 /** The address names what is on the screen: copied, it brings the next person to the same view. */
 function address(): void {
   if (!told.value) return
-  const keep = { ...differing(props.entry, told.value), ...(told.value.show === 'normal' ? {} : { show: told.value.show }), ...(width.value === 'full' ? {} : { width: width.value }), ...(settings.still ? { still: settings.still } : {}) }
+  const keep = { ...differing(props.entry, told.value, stored('theme')), ...(told.value.show === 'normal' ? {} : { show: told.value.show }), ...(width.value === 'full' ? {} : { width: width.value }), ...(settings.still ? { still: settings.still } : {}) }
   history.replaceState(history.state, '', dressed(`${home}${told.value.path}`, keep))
 }
-const chosenWidth = computed({ get: () => width.value, set: (value) => { width.value = value; address() } })
+/** A phone has no width to choose, unless the address came with one: then there is a way out of it. */
+const sized = ref(width.value !== 'full')
+const chosenWidth = computed({ get: () => width.value, set: (value) => { width.value = value; sized.value = true; address() } })
 const stop = hear<Told>('told', () => frame.value?.contentWindow, (message) => {
   // The first word of a fresh document: whoever pressed nothing since is in the application, its keys work at once.
-  if (waiting.value && document.activeElement === document.body) frame.value?.contentWindow?.focus()
+  if (waiting.value && [document.body, stage.value].includes(document.activeElement as HTMLElement)) void nextTick(() => frame.value?.contentWindow?.focus())
   told.value = message
   waiting.value = failed.value = false
   clearTimeout(patience)
   ownTheme.value = message.theme
   if (message.title) document.title = message.title
   address()
+  const wish = early.value
+  early.value = {}
+  if (Object.keys(wish).length === 0) return
+  const { story: _story, startOver: _startOver, path: _path, tokens: _tokens, ...settings } = wish
+  told.value = { ...message, ...settings }
+  ask(wish, startsAnew(wish.show) || wish.story === 'start' || wish.startOver === true)
 })
+/** Nothing in the frame can be reached before it stands there. */
+function skip(): void {
+  if (waiting.value) stage.value?.focus()
+  else frame.value?.contentWindow?.focus()
+}
 function again(): void {
   wait()
   try {
@@ -138,7 +156,7 @@ function startOver(): void {
 
 <template>
   <div class="document">
-    <a class="skip" href="#application" @click.prevent="frame?.contentWindow?.focus()">Skip to the application</a>
+    <a class="skip" href="#application" @click.prevent="skip">Skip to the application</a>
     <header class="bar">
       <Button size="sm" variant="ghost" :href="`${base}${overview}`" label="All applications"><template #icon><Icon name="arrow-left" size="sm" /></template></Button>
       <Menu v-if="samples.length > 1" :items="others" label="Applications" align="start">
@@ -160,9 +178,9 @@ function startOver(): void {
       <Button class="options" size="sm" variant="ghost" aria-haspopup="dialog" :aria-expanded="options" @click="options = true"><template #icon><Icon name="sliders-horizontal" size="sm" /></template>Options</Button>
     </header>
 
-    <main ref="stage" class="stage" :data-width="width === 'full' ? undefined : width" :aria-busy="waiting || undefined">
+    <main ref="stage" class="stage" tabindex="-1" :data-width="width === 'full' ? undefined : width" :aria-busy="waiting || undefined">
       <div class="box" :style="outline">
-        <iframe id="application" ref="frame" :src="src" :title="`${entry.name}, the application`" :style="style" :data-waiting="waiting || undefined" allow="clipboard-write; fullscreen" />
+        <iframe id="application" ref="frame" :src="src" :title="`${entry.name}, the application`" :style="style" :data-waiting="waiting || undefined" :inert="waiting" allow="clipboard-write; fullscreen" />
       </div>
       <div v-if="failed" class="failed">
         <EmptyState kind="failed" title="The application did not start" description="Its files did not arrive. Check the connection, then load it again.">
@@ -178,6 +196,7 @@ function startOver(): void {
           <Button v-if="story !== 'none'" block @click="toggleStory">{{ story === 'running' ? 'Stop the tour' : 'Take the tour' }}</Button>
           <Button block @click="startOver">Start over</Button>
         </div>
+        <BarGroup v-if="sized" v-model="chosenWidth" title="Width" name="width" :options="widthOptions" />
         <BarGroup v-model="look" title="Look" name="look" :options="lookOptions" />
         <BarGroup v-model="theme" title="Theme" name="theme" :options="themeOptions" />
         <BarGroup v-model="density" title="Density" name="density" :options="densityOptions" />
@@ -205,7 +224,7 @@ function startOver(): void {
 .tools { display: flex; gap: var(--ui-space-1); margin-inline-start: auto; }
 .options { display: none; margin-inline-start: auto; }
 
-.stage { position: relative; display: grid; justify-items: center; align-items: start; min-height: 0; overflow: hidden; }
+.stage { position: relative; display: grid; outline: 0; justify-items: center; align-items: start; min-height: 0; overflow: hidden; }
 .box { width: 100%; height: 100%; }
 iframe { display: block; width: 100%; height: 100%; border: 0; transform-origin: 0 0; transition: opacity var(--ui-duration-fast) var(--ui-ease-out); }
 iframe[data-waiting] { opacity: 0; }
