@@ -242,6 +242,12 @@ test('the price list names an article once, with its price', async () => {
   pair.end()
 })
 
+test('a report goes through, also one about an error that is named', async () => {
+  const { pair, client } = world('2027-01-14T09:40')
+  expect(await client.call(calls.createFeedback, {}, { type: 'bug', text: 'It does not save', about: 'The customer was not saved', severity: 'high', environment: null, entries: [], screenshot: null })).toMatchObject({ id: expect.any(String) })
+  pair.end()
+})
+
 test('two worlds of one kind do not mix up their running jobs', async () => {
   const one = createFakeEngine(starter, { latency: 5 })
   const two = createFakeEngine(starter, { latency: 5 })

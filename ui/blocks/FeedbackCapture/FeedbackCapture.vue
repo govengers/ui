@@ -6,7 +6,7 @@
 // socket is down, and without any connection it is kept and goes when there is one: outbox.ts.
 import { computed, nextTick, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { idempotencyKey, type MutationTarget, type NoParameters } from '@/api/runtime'
+import { idempotencyKey, type LivePair, type MutationTarget, type NoParameters } from '@/api/runtime'
 import { useLivePair } from '@/api/vue'
 import Button from '../../Button/Button.vue'
 import Checkbox from '../../Checkbox/Checkbox.vue'
@@ -21,6 +21,7 @@ import { errorText, isTemporary, useSubmit } from '../../submit'
 import { buildReport, collectEnvironment, feedbackBuffer, runScreenshotHook, type FeedbackBuffer, type FeedbackReport, type FeedbackSeverity, type FeedbackSnapshot, type FeedbackType } from './feedback'
 import FeedbackDetails from './FeedbackDetails.vue'
 import FeedbackShot from './FeedbackShot.vue'
+import { deskOf, takeFrom, type Desk, type Draft } from './drafts'
 import { useOutbox } from './outbox'
 
 const props = defineProps<{
@@ -69,39 +70,57 @@ const asks = computed(() => t({ bug: 'ui.feedbackBugText', idea: 'ui.feedbackIde
 let given = ''
 /** The last report has gone: what is still to be seen while the dialog closes is no draft. */
 let over = true
-/** Somebody has begun a report: words, or a choice about what goes along. All of it is there again, as it was left. */
-const begun = (): boolean => !over && (form.text !== given || technical.value !== undefined || left.value.size > 0 || leftOut.value || picture.value !== (snapshot.value?.screenshot ?? undefined))
+/** Somebody has begun a report: words, how bad it is, or a choice about what goes along. All of it is there again, as it was left. */
+const begun = (): boolean => !over && (form.text !== given || form.severity !== 'medium' || technical.value !== undefined || left.value.size > 0 || leftOut.value || picture.value !== (snapshot.value?.screenshot ?? undefined))
 /** One opens it and finds what one had begun: it says so, for the errors and the picture in it are of then. */
 const again = ref(false)
 
 let turn = 0
-/** Freezes what a developer needs, as it is now. A sentence that was begun stays. */
-async function take(): Promise<void> {
+/** The last time the page was looked at: nothing goes before that is over, or it would go with the picture from before. */
+let taking: Promise<void> = Promise.resolve()
+const take = (): Promise<void> => (taking = freeze())
+/** An empty report, with what a developer needs as it is now. */
+async function freeze(): Promise<void> {
   const mine = ++turn
   capturing.value = true
   const frozen: FeedbackSnapshot = { environment: collectEnvironment(props.version), entries: (props.buffer ?? feedbackBuffer())?.entries() ?? [], screenshot: null }
-  if (props.screenshot) frozen.screenshot = await runScreenshotHook(props.screenshot)
-  if (mine !== turn) return
-  snapshot.value = frozen
-  picture.value = frozen.screenshot ?? undefined
-  taken.value = mine
-  leftOut.value = false
-  left.value = new Set()
   about.value = props.prefill?.about
-  if (props.prefill?.type) form.type = props.prefill.type
-  if (over || form.text === given) form.text = given = props.prefill?.text ?? ''
+  form.type = props.prefill?.type ?? 'bug'
+  form.text = given = props.prefill?.text ?? ''
   over = false
+  left.value = new Set()
+  leftOut.value = false
+  snapshot.value = frozen
+  picture.value = undefined
+  if (props.screenshot) {
+    // A form in the page is there meanwhile, and the picture comes to it.
+    const screenshot = await runScreenshotHook(props.screenshot)
+    if (mine !== turn) return
+    snapshot.value = { ...frozen, screenshot }
+    picture.value = screenshot ?? undefined
+    taken.value = mine
+  }
   capturing.value = false
 }
-/** Set by a report that came back: it is not taken anew when it opens. */
+/** What lies aside for whoever is signed in; it comes back before something new is begun. */
+let desk = deskOf(pair.value, props.send.name)
+/** Set by a report that is opened from outside: it is there already when it opens. */
 let back = false
-watch(() => props.modelValue || props.inline, (now) => {
-  if (!now) return
-  again.value = back || begun()
-  // About another error it is another report: only the words come along.
-  if (!back && !(again.value && about.value === props.prefill?.about)) void take()
-  back = false
-}, { immediate: true })
+function begin(): void {
+  if (back) return void (back = false)
+  const wanted = props.prefill?.about
+  // About another error it is another report: the one that was begun waits for its turn.
+  if (begun() && wanted !== undefined && wanted !== about.value) {
+    desk.aside.push(draft())
+    clear()
+  }
+  const kept = begun()
+  const waiting = kept ? undefined : takeFrom(desk, { about: wanted })
+  again.value = kept || waiting !== undefined
+  if (waiting) restore(waiting)
+  else if (!kept) void take()
+}
+watch(() => props.modelValue || props.inline, (now) => { if (now) begin() }, { immediate: true })
 /** An empty form. */
 function clear(): void {
   over = true
@@ -120,6 +139,9 @@ async function startOver(): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, leaving))
   }
   await take()
+  await toText()
+}
+async function toText(): Promise<void> {
   await nextTick()
   body.value?.querySelector('textarea')?.focus()
 }
@@ -145,52 +167,86 @@ function leave(index: number, out: boolean): void {
   left.value = next
 }
 
+const draft = (): Draft => ({ form: { ...form }, technical: technical.value, left: left.value, about: about.value, snapshot: snapshot.value!, picture: leftOut.value ? undefined : picture.value })
+function restore(one: Draft): void {
+  Object.assign(form, one.form)
+  technical.value = one.technical
+  left.value = one.left
+  leftOut.value = false
+  about.value = one.about
+  // What was covered is the picture now: what lay under it does not come back.
+  snapshot.value = { ...one.snapshot, screenshot: one.picture ?? null }
+  picture.value = one.picture
+  taken.value = ++turn
+  capturing.value = false
+  given = ''
+  over = false
+}
+/** One that lies aside, into this form. What is begun in it makes room, and is there again the next time: two reports stay two. */
+function show(one: Draft): void {
+  if (busy.value) return
+  const found = takeFrom(desk, one)
+  if (found) {
+    if (begun()) desk.aside.push(draft())
+    generation.value++
+    restore(found)
+    again.value = true
+    if (props.modelValue || props.inline) void toText()
+    else back = true
+  }
+  emit('update:modelValue', true)
+}
+let gone = false
+// At once, also when the page goes with the one who was signed in: what they began stays theirs.
+watch(pair, (now, before, cleanup) => {
+  if (before && begun()) {
+    desk.aside.push(draft())
+    clear()
+    if (props.modelValue || props.inline) void take()
+  }
+  const { forms } = (desk = deskOf(now, props.send.name))
+  forms.push(show)
+  cleanup(() => { forms.splice(forms.indexOf(show), 1) })
+}, { immediate: true, flush: 'sync' })
+onBeforeUnmount(() => {
+  gone = true
+  // One on its way is told by its answer.
+  if (begun() && snapshot.value && !busy.value) desk.aside.push(draft())
+})
+
 // ---- Sending ----
 interface Letter {
   body: FeedbackReport
   /** The same for every try: a server whose answer was lost does not take one report for two. */
   key: string
   /** To open it again when the server does not want it. */
-  draft: { form: typeof form; technical: boolean | undefined; left: ReadonlySet<number>; about: string | undefined; snapshot: FeedbackSnapshot; picture: string | undefined }
+  draft: Draft
+  /** Who wrote it, also when somebody else is signed in by the time it goes. */
+  by: LivePair
+  desk: Desk
 }
-let gone = false
-onBeforeUnmount(() => { gone = true })
 /** The last one that was tried: pressed again with the same words, it is the same report. */
 let tried: Letter | undefined
-const deliver = ({ body: report, key }: Letter): Promise<Answer> => pair.value.client.call(props.send, {}, report, { idempotencyKey: key })
+const deliver = ({ body: report, key, by }: Letter): Promise<Answer> => by.client.call(props.send, {}, report, { idempotencyKey: key })
 function thank({ body: report, key }: Letter, answer: Answer): void {
   const number = props.receipt?.(answer)
   toast({ key: `ui:feedback:${key}`, message: number ? t('ui.feedbackSentAs', { number }) : t('ui.feedbackSent'), variant: 'success' })
   emit('sent', report, answer)
 }
-/** Written without a connection: it goes by itself as soon as there is one, for as long as the tab is open. */
-const outbox = useOutbox<Letter>({
-  send: deliver,
-  sent: (letter, answer) => thank(letter, answer as Answer),
-  failed(letter, error, retry) {
-    const edits = !gone && !isTemporary(error)
-    toast({ key: `ui:feedback:${letter.key}`, message: t('ui.feedbackNotSent'), detail: errorText(error, t), variant: 'danger', action: edits ? { label: t('ui.feedbackOpen'), run: () => reopen(letter) } : { label: t('ui.retry'), run: retry } })
-  },
-})
-/** Back into the form, to say it in another way. Into one that is begun go its words, so that neither is lost. */
-function reopen({ draft }: Letter): void {
-  if (begun()) form.text = [form.text, draft.form.text].filter(Boolean).join('\n\n')
-  else {
-    Object.assign(form, draft.form)
-    technical.value = draft.technical
-    left.value = draft.left
-    leftOut.value = false
-    about.value = draft.about
-    // What was covered is the picture now: what lay under it does not come back.
-    snapshot.value = { ...draft.snapshot, screenshot: draft.picture ?? null }
-    picture.value = draft.picture
-    taken.value = ++turn
-    given = ''
-    over = false
-  }
-  back = true
-  emit('update:modelValue', true)
+/** It did not go, and the dialog is closed. The server is asked again, or one says it in another way: in the form it
+ *  came from, else in one that is on the page now, else in the next that opens. */
+function failed(letter: Letter, error: unknown, retry: () => void): void {
+  const tell = { key: `ui:feedback:${letter.key}`, message: t('ui.feedbackNotSent'), variant: 'danger' } as const
+  const why = errorText(error, t)
+  if (isTemporary(error)) return void toast({ ...tell, detail: why, action: { label: t('ui.retry'), run: retry } })
+  const { aside, forms } = letter.desk
+  aside.push(letter.draft)
+  const kept = (): unknown => toast({ ...tell, detail: `${why} ${t('ui.feedbackAside')}` })
+  if (forms.length === 0) return void kept()
+  toast({ ...tell, detail: why, action: { label: t('ui.feedbackOpen'), run: () => { (forms.includes(show) ? show : forms.at(-1) ?? kept)(letter.draft) } } })
 }
+/** Written without a connection: it goes by itself as soon as there is one, for as long as the tab is open. */
+const outbox = useOutbox<Letter>({ send: deliver, sent: (letter, answer) => thank(letter, answer as Answer), failed })
 const shot = ref<InstanceType<typeof FeedbackShot>>()
 const body = ref<HTMLElement | null>(null)
 const around = ref<HTMLElement | null>(null)
@@ -201,6 +257,7 @@ async function leavePicture(out: boolean): Promise<void> {
   controlsIn(around.value!).at(-1)?.focus()
 }
 const submission = useSubmit(async () => {
+  await taking
   // Somebody wanted something hidden, and it is not: nothing goes, and the picture says why.
   if (!leftOut.value && shot.value && !await shot.value.settled()) {
     void nextTick(() => shot.value?.focus())
@@ -208,22 +265,28 @@ const submission = useSubmit(async () => {
   }
   const now = report.value
   if (now === undefined || snapshot.value === undefined) return
-  const same = tried !== undefined && JSON.stringify(tried.body) === JSON.stringify(now)
-  const letter: Letter = same ? tried! : { body: now, key: idempotencyKey(), draft: { form: { ...form }, technical: technical.value, left: left.value, about: about.value, snapshot: snapshot.value, picture: leftOut.value ? undefined : picture.value } }
+  const same = tried !== undefined && tried.by === pair.value && JSON.stringify(tried.body) === JSON.stringify(now)
+  const letter: Letter = same ? tried! : { body: now, key: idempotencyKey(), draft: draft(), by: pair.value, desk }
+  // The page was left meanwhile, and what was to be hidden never came here: it waits, as it was.
+  if (gone) return void desk.aside.push(letter.draft)
   tried = letter
   try {
     thank(letter, await deliver(letter))
   } catch (error) {
-    if (navigator.onLine !== false) throw error
-    toast({ key: `ui:feedback:${letter.key}`, message: t('ui.feedbackKept'), detail: t('ui.feedbackKeptHint'), busy: true })
-    outbox.add(letter)
+    if (navigator.onLine === false) {
+      toast({ key: `ui:feedback:${letter.key}`, message: t('ui.feedbackKept'), detail: t('ui.feedbackKeptHint'), busy: true })
+      outbox.add(letter)
+    } else if (gone) failed(letter, error, () => outbox.add(letter))
+    else throw error
   }
   tried = undefined
   clear()
   emit('update:modelValue', false)
-  if (props.inline) await take()
+  if (props.inline && !gone) begin()
 })
 const { busy, error, errors } = submission
+/** The server's own words where it had some: only an empty field needs to be told what belongs in it. */
+const missing = computed(() => (errors['text'] && form.text.trim() === '' ? t('ui.feedbackTextMissing') : errors['text']))
 </script>
 
 <template>
@@ -231,7 +294,7 @@ const { busy, error, errors } = submission
     <div v-if="report && snapshot" ref="body" :key="generation" class="ui-feedback__body" :inert="busy || undefined">
       <p v-if="again" class="ui-feedback__again"><span>{{ t('ui.feedbackAgain') }}</span><Button size="sm" variant="ghost" @click="startOver">{{ t('ui.startOver') }}</Button></p>
       <SegmentedControl v-model="form.type" name="type" block :label="t('ui.feedbackType')" :options="types" />
-      <Field :label="asks" :error="errors['text'] ? t('ui.feedbackTextMissing') : undefined" :hint="about ? t('ui.feedbackAbout', { about }) : undefined" required>
+      <Field :label="asks" :error="missing" :hint="about ? t('ui.feedbackAbout', { about }) : undefined" required>
         <Textarea v-model="form.text" name="text" :rows="4" :max-rows="10" :autofocus="!inline" />
       </Field>
       <Transition name="ui-swap">
@@ -249,7 +312,7 @@ const { busy, error, errors } = submission
       </div>
     </div>
     <template #actions="{ close }">
-      <Button :disabled="busy" @click="inline ? startOver() : close()">{{ t(inline ? 'ui.startOver' : 'ui.cancel') }}</Button>
+      <Button :disabled="busy || (inline && !begun())" @click="inline ? startOver() : close()">{{ t(inline ? 'ui.startOver' : 'ui.cancel') }}</Button>
       <Button variant="primary" type="submit" :loading="busy" :data-action="send.name">{{ t('ui.sendReport') }}</Button>
     </template>
   </Dialog>

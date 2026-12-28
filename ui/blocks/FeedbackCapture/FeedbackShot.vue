@@ -182,7 +182,8 @@ const place = ({ x, y, width, height }: Cover): Record<string, string> => ({ lef
 <style scoped>
 .ui-feedback-shot { display: flex; align-items: center; gap: var(--ui-space-4); }
 .ui-feedback-shot__small { appearance: none; flex: none; inline-size: min(9rem, 32%); padding: 0; border: 1px solid var(--ui-border-strong); border-radius: var(--ui-radius-sm); background: none; overflow: clip; cursor: zoom-in; animation: ui-feedback-shot var(--ui-duration) var(--ui-ease-out); }
-.ui-feedback-shot__small > img { display: block; inline-size: 100%; max-block-size: 9rem; object-fit: cover; object-position: top; }
+/* All of it: what is cut off here would go along unseen. */
+.ui-feedback-shot__small > img { display: block; max-inline-size: 100%; max-block-size: 9rem; margin-inline: auto; }
 .ui-feedback-shot__small:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 @keyframes ui-feedback-shot { from { opacity: 0; scale: calc(1 - var(--ui-motion) * .04); } }
 .ui-feedback-shot__words { display: grid; gap: var(--ui-space-2); min-inline-size: 0; font-size: var(--ui-text-sm); }

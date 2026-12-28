@@ -303,7 +303,7 @@ const calls = {
   createFeedback: call({
     body: {
       type: oneOf(['bug', 'idea', 'question']), text: nonEmpty, severity: optional(nullable(oneOf(['low', 'medium', 'high', 'critical']))),
-      environment: optional(anything<object | null>()), entries: optional(anything<object[]>()), screenshot: optional(anything<string | null>()),
+      environment: optional(anything<object | null>()), entries: optional(anything<object[]>()), screenshot: optional(anything<string | null>()), about: optional(text),
     },
     run: (context) => ({ id: context.id(), createdAt: context.now() }), // the demo keeps no feedback table
   }),

@@ -36,7 +36,7 @@ amounts, closer on a phone. "Raw data" prints the very report that is sent. Cred
 |------|------|-----|
 | this card | always | the contract |
 | `feedback.ts` | to use it: the types and `installFeedbackBuffer` | what a report is |
-| `FeedbackCapture.vue`, `FeedbackShot.vue`, `FeedbackDetails.vue`, `outbox.ts`, `describe.ts`, `redact.ts` | only to change it | the form, the picture, the lines, what waits for a connection, the words, what is masked |
+| `FeedbackCapture.vue`, `FeedbackShot.vue`, `FeedbackDetails.vue`, `drafts.ts`, `outbox.ts`, `describe.ts`, `redact.ts` | only to change it | the form, the picture, the lines, what was begun and lies aside, what waits for a connection, the words, what is masked |
 | `@/api/runtime`, `@/api/vue` types named under "With livewire" | when wiring it | the descriptor props |
 
 Do not load:
@@ -58,7 +58,7 @@ Do not load:
 | `modelValue` | `boolean` | `false` | open state, `v-model` |
 | `send` | `MutationTarget<NoParameters, FeedbackReport, Answer>` | required | the create call, `calls.createFeedback`; the report is its body |
 | `receipt` | `(answer: Answer) => string \| undefined` | none | how it can be asked for later, from what the server answers, typed by `send`: "Thank you. Your report number is FB-214." |
-| `prefill` | `{ type?, text?, about? }` | none | for "Report this": `about` stands under the field and goes along, `text` never replaces a sentence somebody began, and goes when nobody touched it and the next error comes |
+| `prefill` | `{ type?, text?, about? }` | none | for "Report this": `about` stands under the field and goes along, `text` is a first sentence for it. With another `about` it is another report, and the one that was begun waits |
 | `buffer` | `FeedbackBuffer \| undefined` | the installed one | where the entries come from; none installed means no entries |
 | `screenshot` | `() => Promise<string \| null \| undefined>` | none | the page as a data URL; runs before the dialog shows; after a failure or 3 s it opens without a picture |
 | `version` | `string \| undefined` | none | the build, for the environment |
@@ -86,10 +86,11 @@ button can show it as loading.
 | Send, and while it runs | nothing in it can be changed: what is there goes |
 | no connection | keeps the report, says so in a Toast, and sends it when there is one, also from another page of the application. The browser asks before the tab is closed, which loses it |
 | the server is busy then | asks it again after 5, 15 and 60 s, then says so with Retry |
-| the server refuses it then | says why in a Toast, and "Open the report" brings it back into the form |
-| the server refuses at once | stays open, with everything in it and the reason |
+| the server refuses it then | says why in a Toast, and "Open the report" brings it back into the form: the one it came from, or another for the same `send` that is on the page. With none there the Toast says that the draft is kept, and the next form that opens has it. A report that was begun meanwhile makes room and comes after it |
+| the server refuses at once | stays open, with everything in it and the reason; what it says about `text` stands at the field |
+| Start over in the page, and Send | waits for the new picture: the old one never goes with the new words |
 | no answer, and Send again | sends the same Idempotency-Key as long as nothing was changed: one report, not two |
-| Cancel | keeps all of it: the words, what was left out, the picture and what is hidden in it. Opened again it says so and offers "Start over", which takes everything anew. About another error only the words stay |
+| Cancel | keeps all of it: the words, what was left out, the picture and what is hidden in it. Opened again it says so and offers "Start over", which takes everything anew. The page may be left meanwhile; it is kept for whoever is signed in, as long as the tab is open |
 
 ## The modules
 
@@ -146,7 +147,7 @@ const picture = async () => (await html2canvas(document.body, {
 | `+` `-` `0` | the large picture | larger, smaller, the whole picture |
 
 By pointer one drags over a place, or presses once and about a line is hidden. Two fingers or the Buttons make the picture
-larger; "Move the picture" turns the finger and the mouse into a hand that moves it.
+larger; "Move the screenshot" turns the finger and the mouse into a hand that moves it.
 
 ## Agent
 

@@ -1,7 +1,7 @@
 // FeedbackCapture mounted (D69): what the dialog shows is what is sent, no more; an empty report is
 // refused at its field; one written without a connection is kept and goes when there is one.
 import { afterEach, expect, test } from 'bun:test'
-import { ref, shallowRef, type Component } from 'vue'
+import { h, ref, shallowRef, type Component } from 'vue'
 import { createLivePair } from '../../../demo/src/api/runtime'
 import { calls } from '../../../demo/src/fake/api'
 import { mount, settle } from '../../../scripts/test/mount'
@@ -22,19 +22,21 @@ afterEach(() => { online(true); toasts.length = 0 })
 /** The dialog opened, on a pair that keeps the body of every report; `network.down`: no answer. */
 async function opened(props: Record<string, unknown> = {}) {
   const open = ref(true)
+  /** The page it stands on is there. */
+  const there = ref(true)
   const sent: FeedbackReport[] = []
   /** The Idempotency-Key of every try. */
   const keys: string[] = []
-  const network: { down: boolean; refuses: number; slow?: Promise<void> } = { down: false, refuses: 0 }
+  const network: { down: boolean; refuses: number; says?: object; slow?: Promise<void> } = { down: false, refuses: 0 }
   const more = shallowRef(props)
-  const view = mount(FeedbackCapture as Component, () => ({ 'modelValue': open.value, 'onUpdate:modelValue': (now: boolean) => { open.value = now }, 'send': calls.createFeedback, buffer, ...more.value }))
+  const view = mount(((given: Record<string, unknown>) => (there.value ? h(FeedbackCapture as Component, given) : null)) as Component, () => ({ 'modelValue': open.value, 'onUpdate:modelValue': (now: boolean) => { open.value = now }, 'send': calls.createFeedback, buffer, ...more.value }))
   view.pair.value = createLivePair({
     identity: () => 'test:ada',
     client: { baseURL: '/api/v1', fetch: (async (_: unknown, init?: RequestInit) => {
       keys.push((init!.headers as Record<string, string>)['Idempotency-Key']!)
       if (network.down) throw new TypeError('Failed to fetch')
       await network.slow
-      if (network.refuses) return Response.json({ code: 'too_large' }, { status: network.refuses })
+      if (network.refuses) return Response.json(network.says ?? { code: 'too_large' }, { status: network.refuses })
       sent.push(JSON.parse(String(init?.body)) as FeedbackReport)
       return Response.json({ id: 'f-1', createdAt: 'x' }, { status: 201 })
     }) as unknown as typeof fetch },
@@ -52,7 +54,7 @@ async function opened(props: Record<string, unknown> = {}) {
     field().dispatchEvent(new Event('input', { bubbles: true }))
     await settle(1)
   }
-  return { view, open, sent, keys, network, more, field, press, write }
+  return { view, open, there, sent, keys, network, more, field, press, write }
 }
 
 test('a report goes with its details, says thank you with its number, and leaves an empty form', async () => {
@@ -164,8 +166,8 @@ test('what was covered stays covered however the picture is closed, and what cou
     await settle()
     press('Remove')
     await settle()
-    expect((document.activeElement as HTMLElement).textContent?.trim()).toBe('Add the picture of the page')
-    press('Add the picture of the page')
+    expect((document.activeElement as HTMLElement).textContent?.trim()).toBe('Add the screenshot again')
+    press('Add the screenshot again')
     await settle(1)
     expect(view.root.textContent).toContain('2 areas hidden')
     // One place was to be hidden and is not: the report does not go before that is settled, and the picture says so.
@@ -214,12 +216,12 @@ test('a report that was begun is there again as it was left, and can be begun an
   open.value = true
   await settle()
   expect(field().value).toBe('The list')
-  expect(view.root.textContent).toContain('You are back in the report you began.')
+  expect(view.root.textContent).toContain('We kept your draft.')
   expect(view.root.textContent).toContain('Includes the page and your browser, 1 error message.')
   press('Start over')
   await settle()
   expect([field().value, document.activeElement === field()]).toEqual(['', true])
-  expect(view.root.textContent).not.toContain('You are back')
+  expect(view.root.textContent).not.toContain('We kept your draft')
   await write('Another one')
   press('Send report')
   await settle()
@@ -236,7 +238,46 @@ test('a sentence that only stood there does not go along with the next error', a
   await settle()
   expect(field().value).toBe('The customer was not saved.')
   expect(view.root.textContent).toContain('About: Error 2')
-  expect(view.root.textContent).not.toContain('You are back')
+  expect(view.root.textContent).not.toContain('We kept your draft')
+})
+
+/** The severity that is chosen, by its label. */
+const severity = (root: HTMLElement): string | undefined => root.querySelector<HTMLInputElement>('input[name=severity]:checked')?.value
+
+test('about another error it is another report, and the one that was begun waits', async () => {
+  const { open, more, sent, field, press, write, view } = await opened({ prefill: { about: 'Error 1' } })
+  await write('The first')
+  view.root.querySelector<HTMLInputElement>('input[name=severity][value=critical]')!.click()
+  await settle()
+  expect(severity(view.root)).toBe('critical')
+  open.value = false
+  await settle()
+  more.value = { prefill: { about: 'Error 2' } }
+  open.value = true
+  await settle()
+  expect([field().value, severity(view.root)]).toEqual(['', 'medium'])
+  expect(view.root.textContent).toContain('About: Error 2')
+  await write('The second')
+  press('Send report')
+  await settle()
+  expect(sent[0]).toMatchObject({ text: 'The second', severity: 'medium', about: 'Error 2' })
+  // Opened for nothing in particular it finds what waits.
+  more.value = {}
+  open.value = true
+  await settle()
+  expect([field().value, severity(view.root)]).toEqual(['The first', 'critical'])
+  expect(view.root.textContent).toContain('About: Error 1')
+})
+
+test('what the server says about the text stands at the text', async () => {
+  const { network, press, write, view } = await opened()
+  network.refuses = 422
+  network.says = { code: 'validation_failed', message: 'x', fields: { text: 'At most 4000 characters.' } }
+  await write('Much too long')
+  press('Send report')
+  await settle()
+  expect(view.root.textContent).not.toContain('Tell us in a sentence')
+  expect(view.root.querySelector('.ui-field__error')!.textContent).toContain('At most 4000 characters.')
 })
 
 test('sent again because no answer came, it is the same report; with other words it is another', async () => {
@@ -271,6 +312,123 @@ test('one that was kept and is refused comes back into the form', async () => {
   toasts[0]!.action!.run()
   await settle()
   expect([open.value, field().value]).toEqual([true, 'Too much of it'])
+})
+
+/** A report that was written without a connection, and that the server does not take. */
+async function refused(props: Record<string, unknown> = {}) {
+  const all = await opened(props)
+  all.network.down = true
+  online(false)
+  await all.write('Too much of it')
+  all.press('Send report')
+  await settle()
+  return { ...all, async answered() {
+    all.network.down = false
+    all.network.refuses = 413
+    online(true)
+    window.dispatchEvent(new Event('online'))
+    await settle()
+    all.network.refuses = 0
+  } }
+}
+
+test('one that comes back does not mix with the one that was begun meanwhile: two reports stay two', async () => {
+  const { open, sent, press, write, field, view, answered } = await refused()
+  open.value = true
+  await settle()
+  await write('Another one')
+  open.value = false
+  await answered()
+  toasts[0]!.action!.run()
+  await settle()
+  expect(field().value).toBe('Too much of it')
+  press('Send report')
+  await settle()
+  expect([open.value, sent.map(({ text }) => text)]).toEqual([false, ['Too much of it']])
+  open.value = true
+  await settle()
+  expect(field().value).toBe('Another one')
+  expect(view.root.textContent).toContain('We kept your draft.')
+  press('Start over')
+  await settle()
+  open.value = false
+  await settle()
+  open.value = true
+  await settle()
+  expect(field().value).toBe('')
+})
+
+test('the page was left: the one that was refused opens in a form that is there, or in the next', async () => {
+  const { open, there, field, answered } = await refused()
+  there.value = false
+  await answered()
+  expect(toasts.map(({ detail, action }) => [detail?.includes('Your draft is kept.'), action])).toEqual([[true, undefined]])
+  there.value = true
+  await settle()
+  open.value = true
+  await settle()
+  expect(field().value).toBe('Too much of it')
+})
+
+test('begun, and the page was left: the next form has it, but not the one of somebody else', async () => {
+  const { there, view, write, field } = await opened()
+  await write('By Ada')
+  there.value = false
+  await settle()
+  there.value = true
+  await settle()
+  expect(field().value).toBe('By Ada')
+  const ada = view.pair.value
+  view.pair.value = view.pairFor('test:bob')
+  await settle()
+  expect(field().value).toBe('')
+  view.pair.value = ada
+  there.value = false
+  await settle()
+  there.value = true
+  await settle()
+  expect(field().value).toBe('By Ada')
+})
+
+test('the page is left while a report goes: refused, it is not lost', async () => {
+  const { there, network, write, press, field } = await opened()
+  let answer!: () => void
+  network.slow = new Promise((resolve) => { answer = resolve })
+  network.refuses = 413
+  await write('On its way')
+  press('Send report')
+  await settle(1)
+  there.value = false
+  await settle(1)
+  answer()
+  await settle()
+  expect(toasts.map(({ message }) => message)).toEqual(['Your report was not sent'])
+  there.value = true
+  await settle()
+  expect(field().value).toBe('On its way')
+})
+
+test('started over in the page, nothing goes before the new picture is there', async () => {
+  let shot = 1
+  let taken = Promise.resolve()
+  const { sent, press, write, view } = await opened({ inline: true, screenshot: async () => { await taken; return `data:image/jpeg,${shot}` } })
+  const over = () => [...view.root.querySelectorAll('button')].filter((one) => one.textContent?.trim() === 'Start over')
+  // Nothing is begun: there is nothing to start over.
+  expect(over().map((one) => one.disabled)).toEqual([true])
+  await write('First')
+  expect(over().map((one) => one.disabled)).toEqual([false])
+  let done!: () => void
+  taken = new Promise((resolve) => { done = resolve })
+  shot = 2
+  press('Start over')
+  await settle()
+  await write('Second')
+  press('Send report')
+  await settle()
+  expect(sent).toEqual([])
+  done()
+  await settle()
+  expect(sent.map(({ text, screenshot }) => [text, screenshot])).toEqual([['Second', 'data:image/jpeg,2']])
 })
 
 test('while it goes nothing in it can be changed', async () => {

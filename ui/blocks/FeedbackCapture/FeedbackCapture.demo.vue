@@ -6,6 +6,7 @@ import Button from '../../Button/Button.vue'
 import Toast from '../../Toast/Toast.vue'
 import FeedbackCapture from './FeedbackCapture.vue'
 import type { FeedbackBuffer, FeedbackEntry } from './feedback'
+import customersPhone from '@/pictures/page-customers-phone.webp'
 import customers from '@/pictures/page-customers.webp'
 
 // What the page logged and asked for before somebody had enough. The buffer of main.ts collects it; here it is written down.
@@ -15,10 +16,10 @@ const entries: FeedbackEntry[] = [
 ]
 const buffer: FeedbackBuffer = { entries: () => entries, push: () => undefined, clear: () => undefined, uninstall: () => undefined }
 
-/** In a project html2canvas-pro draws the page; here it is a picture of one. */
+/** In a project html2canvas-pro draws the page; here it is a picture of one, as wide as the page would be. */
 async function screenshot(): Promise<string> {
   const image = new Image()
-  image.src = customers
+  image.src = matchMedia('(max-width: 40rem)').matches ? customersPhone : customers
   await image.decode()
   const canvas = document.createElement('canvas')
   canvas.width = image.naturalWidth
