@@ -35,7 +35,7 @@ const en = {
   },
   entry: 'Entry', entryLate: '{month} is filed. The entry carries today\'s date, {date}.',
   debit: 'The supplier collects it on {date}.',
-  approve: 'Approve', approveNext: 'Approve and next', ask: 'Return to Jonas', discard: 'Discard this document',
+  approve: 'Approve', approveNext: 'Approve and next', ask: 'Ask Jonas', discard: 'Discard this document',
   paper: { label: 'Page of {name}', taller: 'Whole page', shorter: 'Page and fields', failed: 'The document store did not answer.' },
   receipt: {
     line: 'Paid by the bank line of {date}, {party}, {amount}.', none: 'No bank line fits this receipt yet.', toBank: 'Show it on the bank page',
@@ -46,12 +46,12 @@ const en = {
     otherState: { check: 'The other one still has to be checked.', returned: 'Jonas has the other one.', approved: 'The other one is approved.', ordered: 'The other one is ordered to be paid.', paid: 'The other one is paid.' }, discard: 'Discard this copy', another: 'It is another bill',
   },
   returning: {
-    title: 'Return to Jonas', what: 'What should he find out?', send: 'Return to Jonas',
+    title: 'Ask Jonas', what: 'What should he find out?', send: 'Ask Jonas',
     noDue: 'There is no due date on it. When do they want the money?', price: 'They took {before} {unit} last time and {now} now. Did we agree to that?', none: '',
   },
   returned: { title: 'Jonas has it since {time}', takeBack: 'Check it myself' },
   done: {
-    approved: 'Approved: {party}, {amount}', placed: 'Placed with its bank line: {party}, {amount}', returned: 'Returned to Jonas: {party}', takenBack: 'Back in the list: {party}',
+    approved: 'Approved: {party}, {amount}', placed: 'Placed with its bank line: {party}, {amount}', returned: 'Jonas was asked: {party}', takenBack: 'Back in the list: {party}',
     discarded: 'Discarded: {party}, {number}', kept: '{number} counts as a bill of its own', reopened: 'Back to checking: {party}, {number}', orderCancelled: 'Order cancelled: {party}, {amount}',
   },
   clear: {
@@ -106,7 +106,7 @@ const de: typeof en = {
   },
   entry: 'Buchung', entryLate: '{month} ist übermittelt. Die Buchung trägt das Datum von heute, {date}.',
   debit: 'Der Lieferant bucht am {date} ab.',
-  approve: 'Freigeben', approveNext: 'Freigeben und weiter', ask: 'Zurück an Jonas', discard: 'Diesen Beleg verwerfen',
+  approve: 'Freigeben', approveNext: 'Freigeben und weiter', ask: 'Jonas fragen', discard: 'Diesen Beleg verwerfen',
   paper: { label: 'Seite von {name}', taller: 'Ganze Seite', shorter: 'Seite und Felder', failed: 'Die Belegablage hat nicht geantwortet.' },
   receipt: {
     line: 'Bezahlt mit der Bankzeile vom {date}, {party}, {amount}.', none: 'Zu diesem Beleg passt noch keine Bankzeile.', toBank: 'Auf der Bankseite zeigen',
@@ -117,12 +117,12 @@ const de: typeof en = {
     otherState: { check: 'Der andere ist noch zu prüfen.', returned: 'Den anderen hat Jonas.', approved: 'Der andere ist freigegeben.', ordered: 'Für den anderen ist die Zahlung beauftragt.', paid: 'Der andere ist bezahlt.' }, discard: 'Diese Kopie verwerfen', another: 'Es ist ein eigener Beleg',
   },
   returning: {
-    title: 'Zurück an Jonas', what: 'Was soll er herausfinden?', send: 'Zurück an Jonas',
+    title: 'Jonas fragen', what: 'Was soll er herausfinden?', send: 'Jonas fragen',
     noDue: 'Es steht kein Fälligkeitstag darauf. Bis wann wollen sie das Geld?', price: 'Letztes Mal waren es {before} {unit}, jetzt sind es {now}. War das so vereinbart?', none: '',
   },
   returned: { title: 'Jonas hat ihn seit {time}', takeBack: 'Selbst prüfen' },
   done: {
-    approved: 'Freigegeben: {party}, {amount}', placed: 'Der Bankzeile zugeordnet: {party}, {amount}', returned: 'Zurück an Jonas: {party}', takenBack: 'Wieder in der Liste: {party}',
+    approved: 'Freigegeben: {party}, {amount}', placed: 'Der Bankzeile zugeordnet: {party}, {amount}', returned: 'Jonas ist gefragt: {party}', takenBack: 'Wieder in der Liste: {party}',
     discarded: 'Verworfen: {party}, {number}', kept: '{number} zählt als eigener Beleg', reopened: 'Wieder zu prüfen: {party}, {number}', orderCancelled: 'Auftrag storniert: {party}, {amount}',
   },
   clear: {

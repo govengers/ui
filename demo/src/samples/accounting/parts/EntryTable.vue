@@ -21,6 +21,8 @@ const sheetOf = (no: string) => linkTo('reports.account', { no }, props.date ? {
 const { t } = useI18n()
 const { money, accountName } = useWords()
 const rows = computed(() => [...props.postings].sort((a, b) => Number(a.amount < 0) - Number(b.amount < 0)))
+/** In a narrow drawer "19 %" goes to the next line as one. */
+const nameOf = (no: string): string => accountName(no).replace(/ %/g, '\u00A0%')
 const debit = computed(() => sum(props.postings.map(({ amount }) => Math.max(amount, 0))))
 </script>
 
@@ -31,7 +33,7 @@ const debit = computed(() => sum(props.postings.map(({ amount }) => Math.max(amo
     </thead>
     <tbody>
       <tr v-for="(row, index) in rows" :key="index">
-        <th scope="row"><span class="no">{{ row.no }}</span><component :is="sheetOf(row.no) ? RouterLink : 'span'" :to="sheetOf(row.no)">{{ accountName(row.no) }}</component></th>
+        <th scope="row"><span class="no">{{ row.no }}</span><component :is="sheetOf(row.no) ? RouterLink : 'span'" :to="sheetOf(row.no)">{{ nameOf(row.no) }}</component></th>
         <td class="figure">{{ row.amount > 0 ? money(row.amount) : '' }}</td>
         <td class="figure">{{ row.amount < 0 ? money(-row.amount) : '' }}</td>
       </tr>

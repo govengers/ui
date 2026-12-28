@@ -8,7 +8,6 @@ import Card from '../../../../../../ui/Card/Card.vue'
 import Chart from '../../../../../../ui/Chart/Chart.vue'
 import Checkbox from '../../../../../../ui/Checkbox/Checkbox.vue'
 import { own } from '../../../../../../ui/changed'
-import { formatNumber } from '../../../../../../ui/format'
 import Icon from '../../../../../../ui/Icon/Icon.vue'
 import { useWords } from '../../parts/words'
 import { linkTo } from '../../routes'
@@ -19,7 +18,7 @@ import { counted, type Payments } from './payments'
 
 const props = defineProps<{ payments: Payments }>()
 const { t } = useI18n()
-const { money, date, shortDate, locale } = useWords()
+const { money, euros, date, shortDate } = useWords()
 const { days, lowestSure, lowestHoped, horizon } = props.payments
 
 const euro = (value: number): string => money(Math.round(value * 100))
@@ -44,7 +43,7 @@ const remind = computed(() => (overdueSum.value > 0 ? linkTo('invoices') : undef
     <div class="ahead">
       <Checkbox :model-value="counted" name="countInvoices" :label="t('accounting.pay.cash.count')" @update:model-value="own(() => { counted = $event === true })" />
       <Chart
-        type="step" :label="t('accounting.pay.cash.chart', { date: date(horizon) })" :categories="categories" :series="series" :format="euro" :tick-format="(value) => formatNumber(value, locale)" :by="t('accounting.pay.cash.by')"
+        type="step" :label="t('accounting.pay.cash.chart', { date: date(horizon) })" :categories="categories" :series="series" :format="euro" :tick-format="(value) => euros(value * 100)" :by="t('accounting.pay.cash.by')"
         :loading="reading === 'loading'"
       />
       <p v-if="warning && reading !== 'loading'" class="short" :data-anyway="warning.anyway || undefined">
