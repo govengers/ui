@@ -348,6 +348,7 @@ function asked(row: Row<Node>): unknown[] {
   const { lift } = drag
   return [...same, row.node, row.place, row.of, row.opens, row.open, marked.value === key, holder.value === key, lands.value === key, renaming.value === key, lift.value?.ids.includes(key) ? lift.value.by : undefined, props.move !== undefined, row.node.locked === undefined]
 }
+void asked // Only the v-memo below reads it, where the type check does not look.
 
 defineExpose({ rename, add, show, at, move: drag.move, focus: (id = stop.value) => focusRow(id) })
 </script>

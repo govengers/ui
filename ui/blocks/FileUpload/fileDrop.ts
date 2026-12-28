@@ -1,7 +1,7 @@
 // fileDrop: files that are dragged in from the computer or pasted. One set of listeners for the whole
 // page: every place that takes files knows when some are over the window, not only over itself, and a file
 // let go beside all of them is caught, where the browser would otherwise leave the page and open it.
-import { computed, onBeforeUnmount, onMounted, readonly, ref, shallowReactive, shallowRef, toValue, type ComputedRef, type MaybeRefOrGetter, type Ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, readonly, shallowReactive, shallowRef, toValue, type ComputedRef, type MaybeRefOrGetter, type Ref } from 'vue'
 import { topModal } from '../../modal'
 
 export interface FileTarget {

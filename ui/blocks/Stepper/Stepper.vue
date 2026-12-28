@@ -68,7 +68,7 @@ useLeaveGuard(computed(() => typed.value && !props.drafts), computed(() => leave
 // ---- leaving a step ----
 /** A later step that was pressed in the list; Continue has none. */
 let wanted: string | undefined
-const { form, submit, busy, error, errors, clear } = useSubmit(async () => {
+const { form, busy, error, errors, clear } = useSubmit(async () => {
   const step = current.value
   if (!step) return
   const target = wanted

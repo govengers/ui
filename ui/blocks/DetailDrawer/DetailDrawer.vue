@@ -138,7 +138,7 @@ const link = computed(() => (props.modelValue === null || refused.value ? undefi
 
 // From the lower edge of a phone it is as high as the highest it has shown: what was pressed to go on stays under the finger.
 const least = ref(0)
-watch(() => shown.value?.id, (id, before) => {
+watch(() => shown.value?.id, (_, before) => {
   if (before !== undefined && beside.value === false && !props.inline) least.value = Math.max(least.value, record.value?.offsetHeight ?? 0)
 })
 watch([() => props.modelValue === null, beside], () => (least.value = 0))

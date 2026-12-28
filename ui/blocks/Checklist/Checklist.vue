@@ -57,7 +57,7 @@ const quiet = computed(() => props.loading || stand.value.total === 0 || (!props
 
 /** Says aloud what was settled or went wrong while one was here; a plan is told by its Activity. */
 const news = ref('')
-watch(() => props.checks.map(({ key, state }) => [key, state] as const), (after, before) => {
+watch(() => props.checks.map(({ key, state }) => [key, state] as const), (_, before) => {
   const old = new Map(before)
   const moved = props.checks.filter(({ key, state, manual }) => !manual && old.has(key) && old.get(key) !== state && (state === 'done' || state === 'failed'))
   if (!props.plan && moved.length > 0) news.value = [...moved.map(({ label, state }) => `${label}: ${t(state === 'done' ? 'ui.done' : 'ui.checkFailed')}`), count.value].join('. ')

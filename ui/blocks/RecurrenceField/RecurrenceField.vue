@@ -34,7 +34,7 @@ const props = withDefaults(defineProps<{
 }>(), { units: () => ['day', 'week', 'month', 'year'], times: true, next: 3 })
 const emit = defineEmits<{ 'update:modelValue': [rule: Recurrence] }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const now = useNow()
 const today = computed(() => dayOf(now.value))
 const rule = computed(() => props.modelValue)

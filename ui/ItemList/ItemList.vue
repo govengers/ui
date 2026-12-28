@@ -134,7 +134,7 @@ watch(current, (id) => { if (!placeOf(document.activeElement)) show(id) }, { flu
 
 // ---- A row that is gone hands on what it had ----
 let list = props.of
-watch(shown, (groups, before) => {
+watch(shown, (_, before) => {
   const now = new Set(order.value)
   const another = !Object.is(list, props.of)
   list = props.of
