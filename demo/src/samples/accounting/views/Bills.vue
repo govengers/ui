@@ -114,7 +114,7 @@ useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value || mode.v
     <BillsHead ref="page" view="bills" />
     <div v-if="nothing && !loading && !running" class="alone"><NoBills @upload="page?.open()" /></div>
     <div v-else-if="!loading && !running && groups.every(({ items }) => items.length === 0)" class="alone"><AllChecked ref="cleared" /></div>
-    <Panes v-else v-model="pane" class="desk" covers="opened" remember="strazze.bills" :list="{ label: t('accounting.bills.list.label'), size: 20, min: 15, max: 28, folds: true }" :main="{ label: current ? senderOf(current) : t('accounting.bills.title'), of: current?.id, bare: true, min: 26 }">
+    <Panes v-else v-model="pane" class="desk" covers="opened" remember="strazze.bills" :list="{ label: t('accounting.bills.list.label'), size: 21, min: 15, max: 28, folds: true }" :main="{ label: current ? senderOf(current) : t('accounting.bills.title'), of: current?.id, bare: true, min: 26 }">
       <template #list="{ room }">
         <MonthDue />
         <ReadFailed />
