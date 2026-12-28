@@ -25,6 +25,7 @@ more plain numbers.
 | better than last year, than the plan | the same `Chart` with a series that has `compare: 'line'` |
 | what would this change do | `compare: 'outline'` for how it stands now; for one amount and its limit `Meter` with `preview` |
 | which are the largest | `BarList` for five to ten of them; a `Table` sorted by the figure when the rows matter |
+| how much for each of them, and together | a `Table` in groups, with sums in their heads and at the foot |
 | what is it made of | `ShareBar` for one moment, stacked bars over periods; never a pie |
 | how much of it is done | `ProgressRing`, `size="sm"` in a table; a running task is a `JobProgress` |
 | is it within the limit | `Meter` |

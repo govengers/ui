@@ -117,8 +117,7 @@ both calls for the record on screen; the page binds them with `useAgentAction`.
   real history when the API has one.
 - The orders `SearchTable` shows its own stale line under the page's stale Banner while the
   socket is down.
-- Width `page`, not `content`: a `Table` below 48rem of its own width shows its rows as cards,
-  and a card inside a 48rem column is always below that. A detail page without a related list
-  can take `content`.
+- Width `page`, not `content`: the columns of the related list need more than the 48rem of a column
+  for reading. A detail page without a related list can take `content`.
 - The back link and "All orders" need the `customers.list` and `orders.list` routes; without
   them the router throws while resolving the link.

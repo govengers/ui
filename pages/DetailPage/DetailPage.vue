@@ -177,6 +177,6 @@ useAgentAction(deleteCustomer, () => remove())
 </template>
 
 <style scoped>
-/* Form and status side by side, the related list below at full width: a Table under 48rem of its own width turns into cards. */
+/* Form and status side by side, the related list below at full width: its columns need it. */
 .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--ui-space-6); align-items: start; }
 </style>
