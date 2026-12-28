@@ -1,36 +1,53 @@
 <script setup lang="ts">
-import { nextTick, ref } from 'vue'
+import { computed, nextTick, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import Button from './Button/Button.vue'
+import DateField from './DateField/DateField.vue'
 import Dialog from './Dialog/Dialog.vue'
 import Field from './Field/Field.vue'
 import Icon from './Icon/Icon.vue'
-import Input from './Input/Input.vue'
+import Select from './Select/Select.vue'
 import Sheet from './Sheet/Sheet.vue'
+import { formatCurrency, formatDate } from './format'
+import { useSubmit } from './submit'
 
-interface Booking { id: string; guest: string; room: string; from: string; to: string; total: string }
+const { locale } = useI18n()
+const day = (date: string) => formatDate(date, locale.value)
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+interface Booking { id: string; guest: string; room: string; from: string; to: string; total: number }
 const bookings = ref<Booking[]>([
-  { id: 'B-2291', guest: 'Aleksandra Wiśniewska-Kowalczyk', room: 'Room 12, garden side', from: '14.01.', to: '17.01.', total: '387.00' },
-  { id: 'B-2294', guest: 'Bo Li', room: 'Room 3', from: '14.01.', to: '15.01.', total: '96.50' },
-  { id: 'B-2297', guest: 'Henrike Aldag', room: 'Room 7, two beds', from: '15.01.', to: '19.01.', total: '498.40' },
-  { id: 'B-2301', guest: 'Matteo Brisk', room: 'Room 4', from: '16.01.', to: '18.01.', total: '204.00' },
+  { id: 'B-2291', guest: 'Aleksandra Wiśniewska-Kowalczyk', room: 'Room 12, garden side', from: '2027-01-14', to: '2027-01-17', total: 387 },
+  { id: 'B-2294', guest: 'Bo Li', room: 'Room 3', from: '2027-01-14', to: '2027-01-15', total: 96.5 },
+  { id: 'B-2297', guest: 'Henrike Aldag', room: 'Room 7, two beds', from: '2027-01-15', to: '2027-01-19', total: 498.4 },
+  { id: 'B-2301', guest: 'Matteo Brisk', room: 'Room 4', from: '2027-01-16', to: '2027-01-18', total: 204 },
 ])
+const rooms = computed(() => [...bookings.value.map(({ room }) => room), 'Room 5'].map((room) => ({ value: room, label: room })))
+
 const details = ref(false)
-const asking = ref(false)
-const busy = ref(false)
-const chosen = ref<Booking>()
+const draft = reactive<Booking>({ ...bookings.value[0]! })
+const { form, busy, error, errors, clear } = useSubmit(async () => {
+  await wait(700)
+  Object.assign(bookings.value.find(({ id }) => id === draft.id)!, draft)
+  details.value = false
+})
 function open(booking: Booking) {
-  chosen.value = booking
+  Object.assign(draft, booking)
+  clear()
   details.value = true
 }
+
+const asking = ref(false)
+const leaving = ref(false)
 /** A call that takes its time: nothing closes the question meanwhile. */
 async function cancel() {
-  busy.value = true
-  await new Promise((resolve) => setTimeout(resolve, 1400))
-  busy.value = false
+  leaving.value = true
+  await wait(1400)
+  leaving.value = false
   asking.value = false
   details.value = false
   await nextTick()
-  bookings.value = bookings.value.filter((booking) => booking !== chosen.value)
+  bookings.value = bookings.value.filter(({ id }) => id !== draft.id)
 }
 </script>
 
@@ -43,35 +60,35 @@ async function cancel() {
           <span class="guest">{{ booking.guest }}</span>
           <span class="muted">{{ booking.room }}</span>
         </button>
-        <span class="muted dates">{{ booking.from }} to {{ booking.to }}</span>
-        <span class="total">€{{ booking.total }}</span>
+        <span class="muted dates">{{ day(booking.from) }} to {{ day(booking.to) }}</span>
+        <span class="total">{{ formatCurrency(booking.total, locale, 'EUR') }}</span>
         <Icon name="chevron-right" size="sm" class="muted" />
       </li>
     </ul>
     <p v-else class="muted">No arrivals this week.</p>
 
-    <Sheet v-model="details" :title="chosen?.guest ?? ''">
+    <Sheet v-model="details" :title="draft.guest" :description="`Booking ${draft.id}, ${formatCurrency(draft.total, locale, 'EUR')}`" :form="form" :busy="busy" :error="error">
       <div class="fields">
-        <Field label="Arrival"><Input :model-value="`${chosen?.from}2027`" name="from" /></Field>
-        <Field label="Departure"><Input :model-value="`${chosen?.to}2027`" name="to" /></Field>
-        <Field label="Room"><Input :model-value="chosen?.room" name="room" /></Field>
+        <Field label="Arrival" :error="errors['from']" required><DateField v-model="draft.from" name="from" min="2026-12-28" /></Field>
+        <Field label="Departure" :error="errors['to']" required><DateField v-model="draft.to" name="to" :min="draft.from" /></Field>
+        <Field label="Room"><Select v-model="draft.room" name="room" :options="rooms" /></Field>
+        <div><Button variant="danger-quiet" @click="asking = true">Cancel this booking</Button></div>
       </div>
       <template #actions>
-        <Button @click="asking = true">Cancel booking</Button>
-        <Button variant="primary" @click="details = false">Save</Button>
+        <Button type="submit" variant="primary" data-action="updateBooking" :loading="busy">Save booking</Button>
       </template>
     </Sheet>
-    <Dialog v-model="asking" size="sm" variant="danger" :busy="busy" :title="`Cancel booking ${chosen?.id}?`" :description="`${chosen?.guest} gets a mail, and ${chosen?.room.split(',')[0]} is free again from ${chosen?.from}2027.`">
+    <Dialog v-model="asking" size="sm" variant="danger" :busy="leaving" :title="`Cancel booking ${draft.id}?`" :description="`${draft.guest} hears of it by mail. ${draft.room.split(',')[0]} is free again from ${day(draft.from)}.`">
       <template #actions>
-        <Button :disabled="busy" @click="asking = false">Keep it</Button>
-        <Button variant="danger" data-action="cancelBooking" :loading="busy" @click="cancel">Cancel booking</Button>
+        <Button :disabled="leaving" @click="asking = false">Keep it</Button>
+        <Button variant="danger" data-action="cancelBooking" :loading="leaving" @click="cancel">Cancel booking</Button>
       </template>
     </Dialog>
   </section>
 </template>
 
 <style scoped>
-.list { margin: 0; padding: 0; list-style: none; border-block: var(--ui-border-width) solid var(--ui-divider); }
+.list { max-width: 56rem; margin: 0; padding: 0; list-style: none; border-block: var(--ui-border-width) solid var(--ui-divider); }
 .row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto 5.5rem auto; align-items: center; gap: var(--ui-space-4); padding: var(--ui-space-3) var(--ui-space-2); }
 .row + .row { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 .open { display: grid; min-width: 0; padding: 0; border: 0; background: none; text-align: start; }

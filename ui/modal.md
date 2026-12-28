@@ -14,7 +14,7 @@ laws: [flow, postels-law]
 
 What every modal `<dialog>` needs beside the platform. `useModal(dialog, open, options)` drives
 `showModal()` and `close()` from a model, plays the way out in every browser, keeps the page from
-scrolling, lets one press act once and hands the focus back. A single file, `ui/modal.ts`; `Dialog` and
+scrolling, lets one press act once and hands the focus back. A file, `ui/modal.ts`, with [focus](focus.md) beside it; `Dialog` and
 `Sheet` are its parts and looks.
 
 ## When to use it
@@ -51,8 +51,8 @@ ref, in a piece `defineModel<boolean>({ default: false })`.
 | `busy` | a call runs: Escape, a press on the ground and `close()` do nothing until it is over. The page can still close it through the model |
 | `persistent` | Escape and the ground do nothing; the buttons are the only way out |
 | `inline` | stands open in the page, no modal: a preview |
-| `mayClose` | asked when the person closes it; `false`, or a promise of it, keeps it open (unsaved text) |
-| `closed` | it closed, whoever did it |
+| `mayClose` | asked when the person closes it; `false`, or a promise of it, keeps it open (unsaved text). So does one that throws, and an answer that comes after it was closed and opened again counts for nothing |
+| `closed` | it closed, whoever did it; not when the component that holds it goes |
 
 `busy`, `persistent` and `inline` take a value, a ref or a function. The answer:
 
@@ -77,12 +77,15 @@ const { bind, close } = useModal(dialog, open, { busy: () => props.busy })
 `topModal` is the `<dialog>` on top, or null. What has to stay usable over a modal (a toast) must stand
 inside it: the rest of the page is inert. `modalUnder(dialog)` is the one that lies below it, or undefined. `onKeyboard(run)` says how many pixels of the bottom the keyboard
 of a phone covers, now and whenever that changes, and answers with what ends it. `swallowRest()` drops the
-repeats of the key that is down and the rest of a double click, when the focus has just moved.
+repeats of the key that is down and the rest of a double click or a double tap, when the focus has just moved. `followPresses()`,
+in the setup of a component that makes its modal only when it is asked for (`useConfirm`), remembers the pressed button: Safari
+gives it no focus.
 
 ## Keys
 
 - Escape and the back gesture of a phone close the upper modal.
-- The first focus: an element with `autofocus`; else the first control that is not the X
+- The first focus: an element with `autofocus`; else a box with `data-modal-text` that scrolls and holds no control, so that the
+  arrow keys move the text; else the first control that is not the X
   (`data-modal-close`); the dialog itself when that control is out of sight, or is a text field on a
   touch screen, whose keyboard would cover what just opened.
 - On closing the focus returns to the opener; when that is gone, to the next sensible element
@@ -101,6 +104,7 @@ half way it turns round.
 - A press on the ground counts when it began and ended there: selecting text in a field and letting go
   outside closes nothing.
 - A modal that stands inside another closes with it.
+- A button of a `<form method="dialog">` closes like the X: not while `busy`, and `mayClose` is asked.
 - `--ui-keyboard` on the open dialog is how much of the screen the keyboard of a phone covers: a panel at the
   bottom adds it to its distance and takes it off its height.
 - A modal under another one has `data-under`, with the `data-side` of the upper one as its value. Only the top one has a ground.

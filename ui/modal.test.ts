@@ -108,7 +108,87 @@ describe('one press acts once', () => {
   })
 })
 
+describe('a double tap that a phone counts as two', () => {
+  const tap = (target: Element, x: number, y: number): MouseEvent => {
+    target.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: x, clientY: y, pointerType: 'touch' }))
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: x, clientY: y })
+    target.dispatchEvent(click)
+    return click
+  }
+  test('presses nothing in what the first tap opened; a tap elsewhere does, and so does one later', async () => {
+    const open = ref(false)
+    const pressed: string[] = []
+    const { opener, find } = show(open, {}, () => ['void', 'keep'].map((name) => h('button', { class: name, onClick: () => pressed.push(name) }, name)))
+    tap(opener, 200, 700)
+    await settle(1)
+    // Vue drops an event that is as old as its listener.
+    await Bun.sleep(2)
+    expect(tap(find('.void'), 204, 706).defaultPrevented).toBe(true)
+    tap(find('.keep'), 60, 706)
+    expect(pressed).toEqual(['keep'])
+    await Bun.sleep(360)
+    tap(find('.void'), 204, 706)
+    expect(pressed).toEqual(['keep', 'void'])
+  })
+})
+
 describe('closing by the person', () => {
+  test('an answer that comes late is about what was open then, not about what is open now', async () => {
+    const open = ref(true)
+    const answers: ((may: boolean) => void)[] = []
+    const { find } = show(open, { mayClose: () => new Promise((resolve) => answers.push(resolve)) })
+    await settle(1)
+    escape(find('dialog'))
+    open.value = false
+    await settle(1)
+    open.value = true
+    await settle(1)
+    // The first one is still unanswered, and does not keep the second from being asked.
+    escape(find('dialog'))
+    expect(answers.length).toBe(2)
+    answers[0]!(true)
+    await settle(1)
+    expect(open.value).toBe(true)
+    answers[1]!(true)
+    await settle(1)
+    expect(open.value).toBe(false)
+  })
+  test('a question that fails leaves it open and can be asked again', async () => {
+    const open = ref(true)
+    let asked = 0
+    let close!: () => void
+    const failures: unknown[] = []
+    const { reportError } = globalThis
+    globalThis.reportError = (failure) => void failures.push(failure)
+    const view = mount(defineComponent(() => {
+      const dialog = ref<HTMLDialogElement | null>(null)
+      const modal = useModal(dialog, open, { mayClose: () => { if (asked++ === 0) throw new Error('no draft'); return true } })
+      close = modal.close
+      return () => h('dialog', { ref: dialog, ...modal.bind.value })
+    }))
+    views.push(view)
+    await settle(1)
+    close()
+    await settle(1)
+    expect([open.value, failures.length]).toEqual([true, 1])
+    close()
+    await settle(1)
+    globalThis.reportError = reportError
+    expect(open.value).toBe(false)
+  })
+  test('a button of a form with method="dialog" closes it like the X: not while a call runs', async () => {
+    const [open, busy] = [ref(true), ref(true)]
+    const { find } = show(open, { busy }, () => h('form', { method: 'dialog' }, h('button', { class: 'done' }, 'Done')))
+    await settle(1)
+    const send = (): void => find<HTMLFormElement>('form').requestSubmit(find('.done'))
+    send()
+    await settle(1)
+    expect(open.value).toBe(true)
+    busy.value = false
+    send()
+    await settle(1)
+    expect([open.value, closed]).toEqual([false, 1])
+  })
   test('Escape and a press on the ground close it; one that began in a field does not', async () => {
     const open = ref(true)
     const { dialog, find } = show(open)
@@ -375,6 +455,31 @@ describe('a second modal over a first', () => {
     await settle(2)
     expect([upper.value, find<HTMLDialogElement>('.inner').open, topModal.value, page.style.overflow]).toEqual([false, false, null, ''])
   })
+})
+
+test('a <dialog> that goes from the page by itself takes the lock and the focus with it', async () => {
+  const open = ref(false)
+  const at = ref(0)
+  const view = mount(defineComponent(() => {
+    const dialog = ref<HTMLDialogElement | null>(null)
+    const modal = useModal(dialog, open, { closed: () => closed++ })
+    return () => h('div', [h('button', { class: 'opener' }, 'Open'), open.value ? h('dialog', { key: at.value, ref: dialog, ...modal.bind.value }, h('input')) : null])
+  }))
+  views.push(view)
+  const opener = view.root.querySelector<HTMLElement>('.opener')!
+  opener.focus()
+  open.value = true
+  await settle(1)
+  const first = view.root.querySelector('dialog')!
+  expect([topModal.value === first, page.style.overflow]).toEqual([true, 'hidden'])
+  // Another element in its place is another opening.
+  at.value = 1
+  await settle(1)
+  const second = view.root.querySelector('dialog')!
+  expect([second !== first, second.open, topModal.value === second, page.style.overflow]).toEqual([true, true, true, 'hidden'])
+  open.value = false
+  await settle(1)
+  expect([topModal.value, page.style.overflow, document.activeElement === opener, closed]).toEqual([null, '', true, 1])
 })
 
 test('unmounted while open it leaves nothing behind', async () => {

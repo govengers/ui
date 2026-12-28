@@ -3,7 +3,7 @@
 // that is seen in every browser, a page that does not scroll underneath, one press that acts once,
 // a running call that cannot be closed over, and focus that always finds a place.
 import { computed, onBeforeUnmount, onMounted, shallowReactive, toValue, watch, type ComputedRef, type MaybeRefOrGetter, type Ref } from 'vue'
-import { firstStop, rememberFocus } from './focus'
+import { controlsIn, firstStop, hold, rememberFocus } from './focus'
 
 type Flag = MaybeRefOrGetter<boolean | undefined>
 
@@ -61,7 +61,8 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
   const busy = (): boolean => toValue(options.busy) === true
   let entry: Entry | undefined
   let openedAt = 0
-  let asking = false
+  /** The opening whose question to the person is out. */
+  let asking: Entry | undefined
   let pressedGround = false
   let offKeyboard = (): void => undefined
 
@@ -87,7 +88,9 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
     dialog.showModal()
     if (!chosen) {
       dialog.autofocus = false
-      ;(firstStop(dialog) ?? dialog).focus({ preventScroll: true })
+      const first = longText(dialog) ?? firstStop(dialog)
+      if (first) hold(first, true)
+      else dialog.focus({ preventScroll: true })
     }
     openedAt = performance.now()
     swallowRest()
@@ -95,8 +98,11 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
   }
 
   async function leave(): Promise<void> {
-    const dialog = element.value
-    if (!dialog?.open || !entry || dialog.dataset['closing'] !== undefined) return
+    if (!entry) return
+    const { dialog } = entry
+    // Taken off the page in the same moment (`v-if` on the <dialog>): there is nothing left to play.
+    if (!dialog.isConnected || !dialog.open) return gone()
+    if (dialog.dataset['closing'] !== undefined) return
     // A modal inside this one would stay on top unseen and block the page.
     for (const inner of stack.filter((other) => other !== entry && dialog.contains(other.dialog))) inner.close()
     if (!CSS.supports('overlay', 'auto')) {
@@ -142,11 +148,19 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
   }
 
   async function close(): Promise<void> {
-    if (inline() || busy() || asking || !entry) return
+    if (inline() || busy() || !entry || asking === entry) return
     if (options.mayClose) {
-      asking = true
-      const answer = await Promise.resolve(options.mayClose()).finally(() => (asking = false))
-      if (!answer || busy()) return
+      const asked = (asking = entry)
+      let answer = false
+      try {
+        answer = await options.mayClose()
+      } catch (failure) {
+        // It could not find out: nothing is lost, it stays open, and the next try asks again.
+        reportError(failure)
+      }
+      if (asking === asked) asking = undefined
+      // The answer is about what was open then, not about what stands there now.
+      if (!answer || busy() || entry !== asked) return
     }
     open.value = false
   }
@@ -173,17 +187,24 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
     pressedGround = false
   }
 
-  const sync = (): void => void (open.value ? enter() : leave())
-  // After the render, so that what it shows is there when the first focus is chosen.
-  watch(open, sync, { flush: 'post' })
-  onMounted(() => {
-    if (users++ === 0) window.addEventListener('pointerdown', onPress, true)
-    if (open.value) enter()
-  })
-  onBeforeUnmount(() => {
-    if (--users === 0) window.removeEventListener('pointerdown', onPress, true)
-    release()
-  })
+  // A button of a <form method="dialog"> in it closes like the X: not while a call runs, and it asks.
+  function onSubmit(event: SubmitEvent): void {
+    const [form, button] = [event.target as HTMLFormElement, event.submitter as HTMLButtonElement | null]
+    if ((button?.getAttribute('formmethod') ?? form.getAttribute('method')) !== 'dialog') return
+    event.preventDefault()
+    void close()
+  }
+
+  // After the render, so that what it shows is there when the first focus is chosen. Another <dialog> in
+  // the place of the first is another opening.
+  watch([open, element], ([now, dialog]) => {
+    if (entry && dialog && dialog !== entry.dialog) release()
+    if (now) enter()
+    else void leave()
+  }, { flush: 'post' })
+  followPresses()
+  onMounted(() => { if (open.value) enter() })
+  onBeforeUnmount(release)
 
   const bind = computed(() => ({
     open: inline() || undefined,
@@ -193,15 +214,37 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
     onClose,
     onPointerdown,
     onClick,
+    onSubmit,
   }))
   return { bind, close: () => void close() }
 }
 
-// The control pressed last, listened for while a modal is mounted that may need it.
+// The last press, listened for while there is something that a press may open.
 let users = 0
 let pressed: Element | null = null
+interface Point { x: number; y: number; at: number }
+let point: Point | undefined
 function onPress(event: PointerEvent): void {
   pressed = event.target instanceof Element ? event.target.closest('a[href], button, summary, [tabindex]') : null
+  point = { x: event.clientX, y: event.clientY, at: performance.now() }
+}
+/** In the setup of what makes its modal only when it is pressed: the press before it has to be known. */
+export function followPresses(): void {
+  onMounted(() => { if (users++ === 0) window.addEventListener('pointerdown', onPress, true) })
+  onBeforeUnmount(() => { if (--users === 0) window.removeEventListener('pointerdown', onPress, true) })
+}
+
+/** The time and the way between two taps that are one double tap, in ms and px. */
+const twice = { within: 350, near: 24 }
+/** The same place again at once: some phones report a double tap as two single ones. A press by keyboard counts as none, and one that a script makes has no place. */
+function repeats({ detail, clientX, clientY }: MouseEvent, first: Point | undefined): boolean {
+  return first !== undefined && detail === 1 && (clientX !== 0 || clientY !== 0) && performance.now() - first.at < twice.within && Math.hypot(clientX - first.x, clientY - first.y) < twice.near
+}
+
+/** A text to read that is longer than its place (`data-modal-text` on the box that scrolls) takes the focus, so that the arrow keys and Space move it. */
+function longText(dialog: HTMLElement): HTMLElement | undefined {
+  const text = dialog.querySelector<HTMLElement>('[data-modal-text]')
+  return text && text.scrollHeight > text.clientHeight + 1 && controlsIn(text).every((control) => control === text) ? text : undefined
 }
 
 /**
@@ -244,9 +287,10 @@ function unlock(): void {
 let ended = (): void => undefined
 export function swallowRest(): void {
   ended()
+  const first = point
   const guard = (event: Event): void => {
     if (event.type === 'keyup' && !['Enter', ' '].includes((event as KeyboardEvent).key)) return
-    if (event instanceof KeyboardEvent ? event.repeat : (event as MouseEvent).detail > 1) {
+    if (event instanceof KeyboardEvent ? event.repeat : (event as MouseEvent).detail > 1 || repeats(event as MouseEvent, first)) {
       event.preventDefault()
       event.stopImmediatePropagation()
     } else ended()
