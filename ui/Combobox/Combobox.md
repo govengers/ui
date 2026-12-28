@@ -14,7 +14,7 @@ laws: [hicks-law, jakobs-law, postels-law, doherty-threshold]
 
 One value out of many, found by typing: the list is given (`options`) or asked from the server
 (`search`). Rows can have a group, a person's picture or an icon, a hint and a second line. It holds
-one listed value; with `create` what is typed and not there is offered as a new one. The list opens on
+one listed value, by its `value`, a number or a text that is not empty; with `create` what is typed and not there is offered as a new one. The list opens on
 a click, on typing and on the up and down arrows, never on focus. On a phone a long list is a sheet
 from the bottom with its own search field.
 
@@ -107,7 +107,7 @@ list does not open.
 |-----|-------------|-----------|
 | up, down | opens it | move, wrap, skip disabled options; nothing while it loads |
 | Enter | submits the form | chooses the active option; before the answer, the first one when it is there; searches again after a failure |
-| Tab | moves on | after typing, chooses the active option, or the first one when the answer is there; moves on |
+| Tab | moves on | after typing, chooses the active option, or the first one when the answer is there; moves on. With `create` and nothing that matches that is "Add" |
 | Escape | takes back what was typed and left; else not handled, a dialog closes | closes the list and restores the label |
 | Page up, Page down | the page's | go on by six rows |
 | Home, End, left, right | the caret | the caret |
@@ -136,12 +136,11 @@ came. The rows change at once. The sheet slides up.
 
 ## Agent
 
-A plan fills the field, then clicks the option by its value; the driver waits up to two seconds
-for a target, so an answer from the server may take that long:
+One step: `fill` writes the text, waits for the list, also from a server, chooses the option of that name or `value` and leaves the field. An option it cannot
+find stops the plan and says so.
 
 ```ts
-{ kind: 'fill', target: { field: 'customerId' }, value: 'Anna' },
-{ kind: 'click', target: { selector: '[role=option][data-value="11"]' } },
+{ kind: 'fill', target: { field: 'customerId' }, value: 'Nordlicht Maschinenservice' },
 ```
 
 ## Gotchas
@@ -168,6 +167,7 @@ for a target, so an answer from the server may take that long:
 - X and Retry are not tab stops: emptying the field and Enter do the same from the keyboard.
 - What the field says about a text stands in the [Field](../Field/Field.md) around it. Without one there is
   only the red line, so give a Combobox in a filter bar a Field with `hide-label`.
+- `create` makes what somebody typed and left with Tab: leave it out where a new record must not come by the way.
 - A `create` that asks the server may be left, too: the value comes with the answer. Escape calls it off;
   the new option is there then, and not chosen.
 - The list is a manual popover inside the piece, so it lies over a `Dialog` it stands in and is
