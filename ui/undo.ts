@@ -70,10 +70,10 @@ export function provideUndo(): Undo {
     say(message, isTemporary(failure) ? { label: t('ui.retry'), run: again } : undefined, true)
   }
   function offerUndo(step: Step): void {
-    say(step.text, { label: t('ui.undo'), run: undo })
+    say(step.text, { label: t('ui.undo'), run: () => move('back', step) })
     about = step
   }
-  const offerRedo = (step: Step): void => say(t('ui.undone', { change: step.text }), { label: t('ui.redo'), run: redo })
+  const offerRedo = (step: Step): void => say(t('ui.undone', { change: step.text }), { label: t('ui.redo'), run: () => move('forward', step) })
 
   async function change<T>(wanted: Change<T>): Promise<boolean> {
     const modal = topModal.value
@@ -111,14 +111,17 @@ export function provideUndo(): Undo {
   }
 
   const moving = shallowRef<Step>()
-  /** The last step of one pile goes its way and lands on the other. Three presses are three steps, one after the other. */
-  function move(way: 'back' | 'forward'): Promise<void> {
+  /**
+   * The last step of one pile goes its way and lands on the other. Three presses are three steps, one after the other. An offer
+   * names its step: that one goes, whatever was begun since, or nothing when it is gone.
+   */
+  function move(way: 'back' | 'forward', named?: Step): Promise<void> {
     const [from, to] = way === 'back' ? [done, undone] : [undone, done]
     const job = async (): Promise<void> => {
       // A change that is still on its way is the last one as soon as it arrives.
-      await Promise.allSettled(running)
-      const step = from.at(-1)
-      if (!step) return
+      if (!named) await Promise.allSettled(running)
+      const step = named ?? from.at(-1)
+      if (!step || !from.includes(step)) return
       const before = changes
       moving.value = step
       try {
@@ -127,7 +130,7 @@ export function provideUndo(): Undo {
         // The server said no and would say it again; the steps before this one are still good.
         if (!isTemporary(failure)) drop(from, step)
         const message = t(way === 'back' ? 'ui.undoFailed' : 'ui.redoFailed', { change: step.text, reason: errorText(failure, t) })
-        return sayFailed(message, failure, () => move(way))
+        return sayFailed(message, failure, () => move(way, step))
       } finally {
         moving.value = undefined
       }

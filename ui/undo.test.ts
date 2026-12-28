@@ -115,6 +115,20 @@ describe('a change', () => {
     await Promise.all([slow, back])
     expect([calls.at(-1), history.undoable.value]).toEqual(['back slow', 'R-1 archived'])
   })
+  test('is taken back by its own offer, also while another one is on its way', async () => {
+    const { history, put, calls, archived } = app()
+    await put('R-1')
+    let arrive!: () => void
+    const slow = history.change({ text: 'slow', do: () => new Promise<void>((resolve) => (arrive = resolve)), undo: () => void calls.push('back slow') })
+    toasts[0]!.action!.run()
+    await settle(2)
+    expect(archived.value).toEqual([])
+    arrive()
+    await slow
+    await settle(2)
+    expect(calls).toEqual(['archive R-1', 'restore R-1'])
+    expect(history.undoable.value).toBe('slow')
+  })
 })
 
 test('a change that takes its own button away leaves the focus on the next one', async () => {

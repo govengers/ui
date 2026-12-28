@@ -95,6 +95,7 @@ const archiveAll = (receipts: Receipt[]) => change({
   template refs, no `emit`.
 - A new change ends what could be done again.
 - Text in a field has the browser's own history; the keys leave it alone.
-- Presses are worked off one after the other; one that comes while a change is still on its way takes that one back.
+- Presses of the keys are worked off one after the other; one that comes while a change is still on its way takes that
+  one back. The button in a toast takes back what its toast names, whatever was begun since.
 - The pressed button often leaves with its row: the focus goes on to the next one ([focus](focus.md)).
 - The history is this page's, of this person, and ends with a reload. A record's own history is the server's.
