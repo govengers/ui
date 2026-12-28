@@ -48,7 +48,7 @@ Do not load:
 |------|------|---------|-------|
 | `modelValue` | `Period` | required | v-model. `2026-11`, `2026-Q4` or `2026` |
 | `kinds` | `PeriodKind[]` | all three | what can be chosen: `month`, `quarter`, `year`. Years alone stand twelve on a page |
-| `marks` | `(period) => { label, closed?, tone? } \| undefined` | none | `closed` draws a lock, else a dot in the `tone`. A closed period can still be chosen |
+| `marks` | `(period) => { label, closed?, tone? } \| undefined` | none | `closed` lies on a quiet ground with a lock where it ends, else a dot in the `tone`. A closed period can still be chosen |
 | `min`, `max` | `Period` | none | the first and the last one there is, of any kind. A quarter that has begun counts as reached |
 | `comparison` | `none \| previous \| year` | not offered | v-model:comparison: what the period is compared with |
 | `yearStarts` | `1` to `12` | `1` | the month a year of the books begins in |

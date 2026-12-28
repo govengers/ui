@@ -74,11 +74,20 @@ const span = computed(() => {
 })
 /** The shortest kind there is to choose; the others are sums of it. */
 const smallest = computed(() => (['month', 'quarter', 'year'] as const).find((kind) => props.kinds.includes(kind)))
+const closed = (period: Period | undefined): boolean => period !== undefined && props.marks?.(period)?.closed === true
+/** Closed months are the normal case and lie on one quiet ground; the lock stands where they end, or the year, and on the chosen one. */
+function shutOf(period: Period, row: readonly Period[]) {
+  if (!closed(period)) return undefined
+  const beside = (by: number): boolean => row.some((each) => each === shiftPeriod(period, by)) && closed(shiftPeriod(period, by))
+  const next = shiftPeriod(period, 1)
+  return { begins: !beside(-1), ends: !beside(1), lock: !closed(next) || !flat.value.includes(next) || period === props.modelValue }
+}
 const cells = computed(() => rows.value.map((row) => row.map((period) => {
   const { from, to } = daysOf(period, props.starts)
   const [mark, reason, kind] = [props.marks?.(period), reasonOf(period), kindOf(period)]
   return {
     period, mark, reason, kind,
+    shut: shutOf(period, row),
     text: kind === 'month' ? monthNames(locale.value, 'short')[Number(period.slice(5)) - 1] : kind === 'quarter' ? period.slice(-2) : page.value > 1 ? yearName(period, props.starts) : t('ui.wholeYear', { year: yearName(period, props.starts) }),
     label: [name(period), mark?.label, reason].filter(Boolean).join(', '),
     chosen: period === props.modelValue,
@@ -178,7 +187,7 @@ defineExpose({
       <div class="ui-period-panel__clip">
         <div :key="year" class="ui-period-panel__rows ui-turn" :data-turn="turn">
           <div v-for="row in cells" :key="row[0]!.period" class="ui-period-panel__row">
-            <div v-for="cell in row" :key="cell.period" class="ui-period-panel__cell" :data-within="cell.within || undefined">
+            <div v-for="cell in row" :key="cell.period" class="ui-period-panel__cell" :data-within="cell.within || undefined" :data-closed="cell.shut ? '' : undefined" :data-begins="cell.shut?.begins || undefined" :data-ends="cell.shut?.ends || undefined">
               <button
                 type="button"
                 class="ui-period-panel__period"
@@ -191,7 +200,7 @@ defineExpose({
                 :aria-label="cell.label"
                 :tabindex="cell.period === stop ? 0 : -1"
                 @click="press(cell.period, cell.reason)"
-              >{{ cell.text }}<span v-if="cell.mark" class="ui-period-panel__mark"><Icon v-if="cell.mark.closed" name="lock" size="sm" /><span v-else class="ui-period-panel__dot" :data-tone="cell.mark.tone" /></span></button>
+              >{{ cell.text }}<span v-if="cell.mark" class="ui-period-panel__mark" :data-quiet="(cell.shut && !cell.shut.lock) || undefined"><Icon v-if="cell.mark.closed" name="lock" size="sm" /><span v-else class="ui-period-panel__dot" :data-tone="cell.mark.tone" /></span></button>
             </div>
           </div>
         </div>
@@ -214,6 +223,10 @@ defineExpose({
 .ui-period-panel__rows { display: grid; gap: var(--ui-border-width); }
 .ui-period-panel__row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 
+/* What is closed lies on one ground, so the eye finds what is open. */
+.ui-period-panel__cell[data-closed] { background: var(--ui-sunk); }
+.ui-period-panel__cell[data-begins] { border-start-start-radius: var(--ui-radius-control); border-end-start-radius: var(--ui-radius-control); }
+.ui-period-panel__cell[data-ends] { border-start-end-radius: var(--ui-radius-control); border-end-end-radius: var(--ui-radius-control); }
 /* The months of a quarter are one strip that runs into it. */
 .ui-period-panel__cell[data-within] { background: color-mix(in srgb, var(--ui-primary) 16%, transparent); }
 .ui-period-panel__cell:first-child { border-start-start-radius: var(--ui-radius-control); border-end-start-radius: var(--ui-radius-control); }
@@ -251,6 +264,7 @@ defineExpose({
 
 /* Every mark of a column on one line, whatever the length of the name before it. */
 .ui-period-panel__mark { display: flex; }
+.ui-period-panel__mark[data-quiet] { display: none; }
 .ui-period-panel__period:not([data-kind="year"]) > .ui-period-panel__mark { position: absolute; inset-inline-start: calc(50% + 1.4em); }
 .ui-period-panel__dot { width: 0.3125rem; height: 0.3125rem; background: var(--ui-accent); border-radius: var(--ui-radius-pill); }
 .ui-period-panel__dot[data-tone="success"] { background: var(--ui-success); }
@@ -267,5 +281,9 @@ defineExpose({
   .ui-period-panel__period[aria-pressed="true"] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
   .ui-period-panel__cell[data-within] { outline: 1px solid Highlight; outline-offset: -1px; }
   .ui-period-panel__dot { background: CanvasText; }
+  /* No grounds here: every closed one has its lock, and only the current one a box. */
+  .ui-period-panel__mark[data-quiet] { display: flex; }
+  .ui-period-panel__period:not([data-current]) { border-color: Canvas; }
+  .ui-period-panel__period[aria-disabled] { color: GrayText; }
 }
 </style>

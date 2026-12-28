@@ -62,6 +62,18 @@ test('a closed month says so in the button and in the panel, and can still be op
   expect(trigger.getAttribute('aria-label')).toContain('Filed on 09.11.2026')
 })
 
+test('closed months are one ground with one lock where it ends, or the year', async () => {
+  const { trigger, press, root } = await picker('2026-11', { marks: (period: Period) => (period.length === 7 && !period.includes('Q') ? marks(period) : undefined) })
+  await press(trigger)
+  const cells = (selector: string): (string | undefined)[] => [...root.querySelectorAll<HTMLElement>(`${selector} [data-period]`)].map((each) => each.dataset['period'])
+  const locks = (): (string | undefined)[] => [...root.querySelectorAll('.ui-period-panel__mark:not([data-quiet]):has(svg)')].map((each) => each.closest<HTMLElement>('[data-period]')!.dataset['period'])
+  expect(cells('[data-closed]')).toHaveLength(10)
+  // A row ends at its quarter, which has no mark of its own.
+  expect([cells('[data-begins]'), cells('[data-ends]'), locks()]).toEqual([['2026-01', '2026-04', '2026-07', '2026-10'], ['2026-03', '2026-06', '2026-09', '2026-10'], ['2026-10']])
+  await press(root.querySelector<HTMLButtonElement>('[aria-label="Previous year"]')!)
+  expect(locks()).toEqual(['2025-12'])
+})
+
 test('a quarter shows its months, and an arrow after it goes by quarters', async () => {
   const { value, trigger, cell, press, back, root } = await picker('2026-11')
   await press(trigger)

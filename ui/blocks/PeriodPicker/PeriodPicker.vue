@@ -41,6 +41,11 @@ const versus = computed(() => {
   const period = props.comparison && comparedPeriod(props.modelValue, props.comparison)
   return period && { period, text: labelOf(period, t, locale.value, { ...names.value, short: true }) }
 })
+/** The longest pair of names a neighbour can have: the button is as wide, at its end, and the arrow stays under the pointer. */
+const room = computed(() => [
+  longestLabel(props.modelValue, t, locale.value, names.value),
+  versus.value && t('ui.versus', { range: longestLabel(versus.value.period, t, locale.value, { ...names.value, short: true }) }),
+].filter(Boolean).join('  '))
 const said = computed(() => [text.value, mark.value?.label, versus.value && t('ui.comparedWith', { range: versus.value.text })].filter(Boolean).join(', '))
 const name = computed(() => props.label ?? t('ui.period'))
 
@@ -90,10 +95,11 @@ defineExpose({
     <Popover ref="popover" :label="name" @open="panel?.focus()">
       <template #trigger="{ expanded }">
         <Button v-bind="expanded" class="ui-period-picker__trigger" :aria-label="`${name}: ${said}`" @click="open">
-          <template #icon><Icon :name="mark?.closed ? 'lock' : 'calendar'" /></template>
+          <template #icon><Icon v-if="mark?.closed" name="lock" /><Icon v-else name="calendar" class="ui-period-picker__sign" /></template>
           <span class="ui-period-picker__text">
-            <span class="ui-period-picker__name" :data-longest="longestLabel(modelValue, t, locale, names)"><span :key="modelValue" class="ui-turn" :data-turn="turn">{{ text }}</span></span>
-            <span v-if="versus" class="ui-period-picker__name ui-period-picker__versus" :data-longest="t('ui.versus', { range: longestLabel(versus.period, t, locale, { ...names, short: true }) })"><span>{{ t('ui.versus', { range: versus.text }) }}</span></span>
+            <span class="ui-period-picker__names" :data-longest="room">
+              <span class="ui-period-picker__pair"><span :key="modelValue" class="ui-period-picker__name ui-turn" :data-turn="turn">{{ text }}</span><span v-if="versus" class="ui-period-picker__versus">{{ t('ui.versus', { range: versus.text }) }}</span></span>
+            </span>
             <Icon name="chevron-down" size="sm" />
           </span>
         </Button>
@@ -124,10 +130,15 @@ defineExpose({
 .ui-period-picker__text { display: flex; align-items: center; gap: var(--ui-space-2); line-height: var(--ui-leading-tight); }
 .ui-period-picker__text > * { flex: none; }
 /* As wide as the longest month, so the arrow stays under the pointer from May to September. */
-.ui-period-picker__name { display: grid; grid-template-columns: minmax(0, auto); overflow-x: clip; }
-.ui-period-picker__name::after { height: 0; visibility: hidden; content: attr(data-longest); }
-/* On a very narrow phone the comparison gives way; the panel has it in full. */
-.ui-period-picker__text > .ui-period-picker__versus { flex: 0 1 auto; min-width: 0; color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
-.ui-period-picker__versus > span { overflow: hidden; text-overflow: ellipsis; }
+.ui-period-picker__text > .ui-period-picker__names { display: grid; flex: 0 1 auto; grid-template-columns: minmax(0, auto); min-width: 0; overflow-x: clip; }
+.ui-period-picker__names::after { height: 0; visibility: hidden; content: attr(data-longest); white-space: pre; }
+/* Without room the comparison goes to a second line, out of sight; the panel has it in full. */
+.ui-period-picker__pair { display: flex; flex-wrap: wrap; column-gap: var(--ui-space-2); height: 1lh; min-width: 0; overflow: hidden; }
+.ui-period-picker__name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.ui-period-picker__versus { color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
+/* The sign gives its place to the name on the smallest phones, and where the letters are twice as big. */
+@media (max-width: 22rem) {
+  .ui-period-picker__sign { display: none; }
+}
 [dir="rtl"] .ui-period-picker__arrow { scale: -1 1; }
 </style>

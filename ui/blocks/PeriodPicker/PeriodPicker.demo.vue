@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatDay, plus, today } from '../../dates'
 import Figure from '../../Figure/Figure.vue'
-import { formatCurrency } from '../../format'
+import { formatCurrency, formatPercent } from '../../format'
 import { comparedPeriod, daysOf, kindOf, labelOf, monthsOf, periodOf, shiftPeriod, type Comparison, type Period, type PeriodMark } from './period'
 import PeriodPicker from './PeriodPicker.vue'
 
@@ -32,7 +32,6 @@ function stateOf(month: Period): PeriodMark | undefined {
 const picker = ref<InstanceType<typeof PeriodPicker> | null>(null)
 const month = ref(shiftPeriod(running, -1))
 const vat = computed(() => sum(month.value) * 0.19)
-const note = computed(() => (month.value === running ? 'This month is not over yet.' : stateOf(month.value)!.label))
 
 // ---- a report ----
 const period = ref<Period>(periodOf(plus(`${running}-01`, { months: -3 }), 'quarter'))
@@ -53,7 +52,7 @@ onMounted(() => setTimeout(() => matchMedia('(min-width: 48rem)').matches && voi
     <h2>The VAT return, month by month</h2>
     <div class="return">
       <PeriodPicker ref="picker" v-model="month" label="Month of the return" :kinds="['month']" :marks="stateOf" :min="first" :max="running" />
-      <Figure size="lg" label="To pay" :value="vat" :format="money" :note="note" still />
+      <Figure size="lg" label="To pay" :value="vat" :format="money" :note="`${formatPercent(0.19, locale)} of ${money(sum(month))} in sales`" still />
     </div>
   </section>
   <section>

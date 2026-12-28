@@ -123,7 +123,7 @@ if (props.syncQuery) {
       <template #trigger="{ expanded }">
         <span class="ui-range-picker__box">
           <Button v-bind="phone ? { 'aria-haspopup': 'dialog', 'aria-expanded': sheet } : expanded" class="ui-range-picker__trigger" :data-clearable="clearable || undefined" :aria-label="said" @click="open">
-            <template #icon><Icon name="calendar" /></template>
+            <template #icon><Icon name="calendar" class="ui-range-picker__sign" /></template>
             <span class="ui-range-picker__text">
               <span v-if="label" class="ui-range-picker__of">{{ label }}</span>
               <span class="ui-range-picker__names" :data-longest="room">
@@ -160,6 +160,10 @@ if (props.syncQuery) {
 /* Without room the comparison goes to a second line, out of sight, and is in full in the panel; then the range is cut. */
 .ui-range-picker__pair { display: flex; flex-wrap: wrap; column-gap: var(--ui-space-2); height: 1lh; min-width: 0; overflow: hidden; }
 .ui-range-picker__range { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+/* The sign gives its place to the name on the smallest phones, and where the letters are twice as big. */
+@media (max-width: 22rem) {
+  .ui-range-picker__sign { display: none; }
+}
 .ui-range-picker__clear {
   position: absolute;
   inset-block: 0;
