@@ -8,6 +8,7 @@ import { looks, type Look } from '../../demo/src/looks'
 import { samples } from '../../demo/src/samples'
 import type { SampleEntry } from '../../demo/src/samples/sample'
 import { addressOf, repository } from '../../demo/src/site/files/prompts'
+import { withoutNumbers } from '../numbers'
 import { readCards, readContract, type Contract } from '../cards'
 
 /** What is written, by its address below the site's root. */
@@ -60,17 +61,6 @@ export function published(collection: Collection, text: string, path: string, ad
       return `](${page === undefined ? sourceOf(collection, target) : relative(address, page)}${hash === undefined ? '' : `#${hash}`})`
     })
 }
-
-/** Without the numbers of the design decisions of this repository, "(D41, D42)": nobody out here can look them up. */
-export const withoutNumbers = (text: string): string => text
-  .replace(/ *\((?:livewire |auth )?D\d+(?:(?:,| and| to) (?:livewire )?D\d+)*\)/g, '')
-  .replace(/[,;] (?:livewire |auth )?D\d+(?:, D\d+)*(?=[),;:. ]|$)/gm, '')
-  .replace(/\((?:livewire |auth )?D\d+[,;:] /g, '(')
-  .replace(/\b(livewire|auth) D\d+/g, '$1')
-
-/** The same for code: only what its comments say, never an expression or a text of the application. */
-export const withoutNumbersInComments = (code: string): string => code
-  .replace(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|\/\/[^\n]*/g, part => (/^(\/|<!--)/.test(part) ? withoutNumbers(part) : part))
 
 /** A file of the repository as plain text, or a folder, at the commit the site was built from. */
 export function sourceOf(collection: Collection, path: string): string {

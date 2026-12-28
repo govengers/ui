@@ -5,7 +5,8 @@ import { parse } from 'vue/compiler-sfc'
 import { around, sections } from '../markdown'
 import { collect, leading, listens, overrides } from './data'
 import { highlight } from './highlight'
-import { addressOf, prose, withoutDecisions } from './prose'
+import { addressOf, prose } from './prose'
+import { withoutNumbers } from '../numbers'
 
 const root = join(import.meta.dir, '..', '..')
 const all = collect(root)
@@ -42,9 +43,10 @@ describe('words', () => {
     expect(leading('One statement alone.')).toBe('One statement alone.')
   })
   test('numbers of decisions go, the sentence stays', () => {
-    expect(withoutDecisions('slides in (D23). Two (D93, D120), three (see D4 to D6).')).toBe('slides in. Two, three.')
-    expect(withoutDecisions('16 px (`--ui-field-text-min`, D84), from the runtime (livewire D66)')).toBe('16 px (`--ui-field-text-min`), from the runtime (livewire)')
-    expect(withoutDecisions('walks (D28: plans come from the server)')).toBe('walks (plans come from the server)')
+    expect(withoutNumbers('slides in (D23). Two (D93, D120), three (see D4 to D6).')).toBe('slides in. Two, three.')
+    expect(withoutNumbers('16 px (`--ui-field-text-min`, D84), from the runtime (livewire D66)')).toBe('16 px (`--ui-field-text-min`), from the runtime')
+    expect(withoutNumbers('One way per job (P2, D22): one Button (P9). From app-map\n(D28). A tour, livewire D66 says')).toBe('One way per job: one Button. From app-map. A tour, livewire says')
+    expect(withoutNumbers('walks (D28: plans come from the server)')).toBe('walks (plans come from the server)')
   })
 })
 
@@ -93,7 +95,7 @@ describe('the page of a piece', () => {
       const all = new Set(words(JSON.stringify([page.props, page.events, page.slots, page.keys, page.notes, page.noEvents, page.more]).replaceAll('\\n', ' ')))
       for (const title of ['Props', 'Events', 'Slots']) {
         const { before, after } = around(source.get(title))
-        const lost = words(withoutDecisions(source.get(title)?.includes('|') ? `${before} ${after}` : '').replace(/\]\([^)]*\)/g, ']').replace(/^#+ .*$/gm, '')).filter(word => !all.has(word))
+        const lost = words(withoutNumbers(source.get(title)?.includes('|') ? `${before} ${after}` : '').replace(/\]\([^)]*\)/g, ']').replace(/^#+ .*$/gm, '')).filter(word => !all.has(word))
         expect({ card: page.card, title, lost }).toEqual({ card: page.card, title, lost: [] })
       }
     }

@@ -1,9 +1,9 @@
 // The words of a card as HTML (site): Markdown read while the site is built. Links between cards
-// become addresses of the site, other files lead to the repository, and numbers of decisions
-// ("(D23)") go: they say nothing to somebody who does not have docs/design.md beside him.
+// become addresses of the site, other files lead to the repository, and numbers of decisions go.
 
 import { posix } from 'node:path'
 import { Marked } from 'marked'
+import { withoutNumbers } from '../numbers'
 import { escape, highlight, languageOf, type Language } from './highlight'
 
 export const repository = 'https://github.com/govengers/ui'
@@ -13,13 +13,6 @@ export function addressOf(card: string): string {
   const parts = card.replace(/\.md$/, '').split('/')
   return parts.at(-1) === parts.at(-2) ? parts.slice(0, -1).join('/') : parts.join('/')
 }
-
-const numbers = 'D\\d+(?:(?:,| and| to)\\s*D\\d+)*'
-const alone = new RegExp(`\\s*\\((?:see )?${numbers}\\)`, 'g')
-const last = new RegExp(`,\\s*${numbers}(?=\\))`, 'g')
-const first = new RegExp(`(?<=\\()${numbers}[:;,]\\s*`, 'g')
-const foreign = new RegExp(`\\b(livewire|auth) ${numbers}`, 'g')
-export const withoutDecisions = (text: string): string => text.replace(alone, '').replace(last, '').replace(first, '').replace(foreign, '$1')
 
 /** Reads the Markdown of one card; `known` are the paths of all cards, `base` is where the site stands. */
 export function prose(card: string, known: ReadonlySet<string>, base = '/'): { block: (text: string) => string; inline: (text: string) => string } {
@@ -50,7 +43,7 @@ export function prose(card: string, known: ReadonlySet<string>, base = '/'): { b
     },
   })
   return {
-    block: text => marked.parse(withoutDecisions(text), { async: false }).trim(),
-    inline: text => marked.parseInline(withoutDecisions(text), { async: false }).trim(),
+    block: text => marked.parse(withoutNumbers(text), { async: false }).trim(),
+    inline: text => marked.parseInline(withoutNumbers(text), { async: false }).trim(),
   }
 }

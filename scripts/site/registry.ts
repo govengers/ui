@@ -10,7 +10,8 @@ import { foundation, type Contract, type Message } from '../contract'
 import { startPage, type Look } from '../../demo/src/looks'
 import { stillMissing } from '../not-here'
 import { lookData } from './looks'
-import { isPiece, read, withoutNumbers, withoutNumbersInComments, type Collection, type Files } from './collection'
+import { withoutNumbers, withoutNumbersInComments } from '../numbers'
+import { isPiece, read, type Collection, type Files } from './collection'
 
 export interface ItemFile { path: string; type: 'registry:file'; target: string; content: string }
 /** A file that is no text: fetched from its address. */

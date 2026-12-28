@@ -8,7 +8,8 @@ import { forProject, readCards, readContract, source, type Card, type Contract, 
 import { besides } from '../contract'
 import { around, table } from '../markdown'
 import { highlight } from './highlight'
-import { addressOf, prose, withoutDecisions } from './prose'
+import { addressOf, prose } from './prose'
+import { withoutNumbers } from '../numbers'
 
 /** One piece in a list: enough to find it and to show it. */
 export interface Entry {
@@ -209,7 +210,7 @@ function page(root: string, base: string, contract: Contract, contracts: readonl
       // Its props stand among the props.
       .map(([title, text]) => [title, Object.keys(table(text)[0] ?? {})[0] === 'Prop' ? Object.values(around(text)).filter(Boolean).join('\n\n') : text] as const)
       .filter(([, text]) => text !== '')
-      .map(([title, text]) => ({ title: withoutDecisions(title), html: block(text) })),
+      .map(([title, text]) => ({ title: withoutNumbers(title), html: block(text) })),
     ...(contract.events.length === 0 && says(contract.sections['Events']) ? { noEvents: block(contract.sections['Events']!) } : {}),
     examples: contract.examples.map(example => ({ ...shownExample(example), alone: alone(root, contract, example), also: besides(contract, example.script, contracts) })),
     ...(target ? { target } : {}),
