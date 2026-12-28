@@ -23,8 +23,8 @@ export const about: Readonly<Record<string, About>> = {
   },
   erp: {
     kind: 'ERP',
-    scene: 'A supplier moved one delivery, and five customer orders worth 46,333.00 EUR would ship late.',
-    attempt: 'Pick the cheapest fix: three changes for 186.00 EUR bring four orders back to their date.',
+    scene: 'Five customer orders worth €46,333.00 would ship late, four of them because one supplier moved a delivery.',
+    attempt: 'Pick the cheapest fix: €186.00 bring all four back to the date they were promised for.',
     pieces: ['AppShell', 'Table', 'Chart', 'Checkbox', 'Board', 'NotificationInbox'],
   },
   documents: {
@@ -36,7 +36,7 @@ export const about: Readonly<Record<string, About>> = {
   projects: {
     kind: 'Projects',
     scene: 'Three working days before the cycle ends, four things wait for the firmware lead.',
-    attempt: 'Approve the first one, then drag FW-214 to In review on the board.',
+    attempt: 'Approve the first one: the next question takes its place, and Undo is in reach.',
     pieces: ['AppShell', 'Board', 'Avatar', 'Popover', 'Chart', 'Markdown'],
   },
   chat: {

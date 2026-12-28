@@ -3,18 +3,17 @@
 import { RouterLink } from 'vue-router'
 import { pieces } from 'virtual:catalog'
 import { useReach } from '../frame/reach'
+import { anchorOf, groupTitle } from '../pieces/groups'
 import { phone } from '../screen'
 import { openSearch } from '../search/open'
 
 const reach = useReach()
 
-/** The groups of the cards in the words of somebody who needs something. */
-const needs: Record<string, string> = {
-  Frame: 'Frame and navigation', Actions: 'Buttons and actions', Input: 'Fields and forms', Lists: 'Lists and tables', Figures: 'Figures and charts', Overlays: 'Dialogs and panels',
-  Messages: 'Messages and states', Surfaces: 'Surfaces and marks', Records: 'Records and approvals', Conversation: 'Conversation', Files: 'Files', Agents: 'Agents', Accounts: 'Sign-in and accounts',
-  Pages: 'Whole pages', Patterns: 'Guides', Modules: 'Helpers in code',
-}
-const groups = Object.entries(needs).map(([group, title]) => ({ title, pieces: pieces.filter((piece) => piece.group === group && reach(piece.to)) })).filter((group) => group.pieces.length > 0)
+const groups = [...new Set(pieces.map((piece) => piece.group))].map((group) => ({
+  title: groupTitle(group),
+  to: group === 'Patterns' ? '/patterns' : `/components#${anchorOf(group)}`,
+  pieces: pieces.filter((piece) => piece.group === group && reach(piece.to)),
+})).filter((group) => group.pieces.length > 0)
 const examples = ['side panel', 'kanban', 'kpi', 'date range']
 </script>
 
@@ -35,7 +34,7 @@ const examples = ['side panel', 'kanban', 'kpi', 'date range']
     </div>
     <div v-else class="columns">
       <section v-for="group in groups" :key="group.title">
-        <h3>{{ group.title }}</h3>
+        <h3><RouterLink :to="group.to">{{ group.title }}</RouterLink></h3>
         <ul>
           <li v-for="piece in group.pieces" :key="piece.to"><RouterLink :to="piece.to" :title="piece.line">{{ piece.name }}</RouterLink></li>
         </ul>
@@ -58,7 +57,8 @@ summary { display: flex; align-items: center; justify-content: space-between; mi
 summary span { color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
 details ul { columns: 2; padding-block-end: var(--ui-space-4); }
 ul { margin: 0; padding: 0; list-style: none; }
+h3 a { color: inherit; text-decoration: none; }
 li a { display: inline-flex; align-items: center; min-height: 1.75rem; color: var(--ui-ink-2); font-size: var(--ui-text-sm); text-decoration: none; }
-@media (hover: hover) { li a:hover { color: var(--ui-accent); text-decoration: underline; } }
+@media (hover: hover) { :is(h3, li) a:hover { color: var(--ui-accent); text-decoration: underline; } }
 @media (pointer: coarse) { li a { min-height: var(--ui-touch-min); } }
 </style>
