@@ -106,6 +106,7 @@ by the component it was begun in.
 ## Gotchas
 
 - Mount [ShortcutSheet](ShortcutSheet/ShortcutSheet.md) once in the app: it holds the switch WCAG 2.1.4 asks for.
+- The list of keys belongs to the page: two applications in one document (two `createApp`) share it, and each hears the keys of both.
 - Every shortcut has a button that does the same: a key alone is found by nobody.
 - Nothing waits for what `run` answers: a call goes through [useSubmit](submit.md) or `change` of [undo](undo.md), which show a
   refusal. Two quick presses are two; only a held key is one.

@@ -124,6 +124,7 @@ All of it, with a server, new options and a sheet on phones, is [OptionList](Opt
   index, ids, `aria-activedescendant`, counts the drawn order: the `index` of `grouped`.
 - Groups win over the order of `matchOptions`: the exact label may stand below another one. Make it the active
   one by its value, wherever it is drawn.
+- An `id` holds no space: where the values are words of people, build it from the `index`, or `aria-activedescendant` names nothing.
 - `typeAhead` keeps no letters: the piece forgets them after a pause of about 700 ms.
 - `highlight` answers text, never HTML: render the runs as text nodes.
 - A `role="listbox"` may own options and groups of options only. "No results", a failure and a

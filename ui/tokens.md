@@ -249,7 +249,7 @@ Use the class; do not write a second transition beside it.
 | `--ui-travel-sm`, `--ui-travel`, `--ui-travel-lg`, `--ui-scale-in` | how far something comes: a digit, a dialog, a step; the size a panel starts at |
 | `--ui-stagger` | between the parts of `.ui-arrive` |
 | `--ui-loading-delay` | how long a spinner or a Skeleton waits |
-| `--ui-motion`, `--ui-moves` | how much the look moves, 0 to 1; whether anything travels, 0 or 1 |
+| `--ui-motion`, `--ui-moves` | how much the look moves: 0 stands still, 1 is the usual, a lively look goes to 1.25; whether anything travels, 0 or 1 |
 
 Reduced motion is `--ui-motion: 0`: no distances, fades stay. The person's system sets it, or
 `data-motion="reduced"` on `<html>` (`full` overrules the system). CSS of your own uses the travel
