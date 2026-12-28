@@ -158,7 +158,8 @@ make a day of the day before out of it.
   is in the hand and after it went back. With `across` the rows that would say no at this time step back, up to 60 rows.
 - The dialog waits for the answer of `move` and `link` and stays open with the reason when it was no, what was put in still there;
   meanwhile it cannot be cancelled, because the move could not. A day off that was put in is the next working day,
-  and the dialog says so before it is saved.
+  and the dialog says so before it is saved. Links go first, each by its own call, then the move: when one is refused,
+  what went stays and is not sent again.
 
 ## Links
 
@@ -171,7 +172,7 @@ is drawn as a contradiction, and the person decides what goes.
 
 ## Keys
 
-All of it is one tab stop.
+The rows and their bars are one tab stop; the buttons over them are their own.
 
 | Key | Does |
 |-----|------|
