@@ -51,6 +51,11 @@ function menu({ id: node }: TreeNode): MenuEntry[] {
     { label: t('documents.library.deleteFolder'), icon: 'trash', danger: true, action: 'deleteFolder', disabled: !empty, ...(empty ? {} : { hint: t('documents.library.onlyEmpty') }), run: () => void remove(node) },
   ]
 }
+/** One whose last folder is gone is closed again, or it would say that it is empty while it holds documents. */
+watch(folders, (now, was) => {
+  const hold = (all: typeof now, id: string): boolean => all.some(({ parent }) => parent === id)
+  if (opened.value.some((each) => hold(was, each) && !hold(now, each))) opened.value = opened.value.filter((each) => !hold(was, each) || hold(now, each))
+})
 defineExpose({
   add: () => void nextTick(() => tree.value?.add(here())),
   /** The folder, or the trash, under a point: where documents would land. */

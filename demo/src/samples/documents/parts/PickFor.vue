@@ -15,7 +15,7 @@ const emit = defineEmits<{ take: [value: string]; change: [add: string[], remove
 
 const anchor = ref<HTMLElement | null>(null)
 const chosen = ref<OptionValue[]>([])
-/** What only some of them have. */
+/** What only some of them have. A press gives it to all, the next one takes it from all. */
 const partly = ref<OptionValue[]>([])
 let before: { all: OptionValue[]; some: OptionValue[] } = { all: [], some: [] }
 const view = useTemplateRef<{ focus: () => void; select: () => void }>('view')
@@ -27,9 +27,8 @@ const list = useOptions(props, {
       close()
       return emit('take', String(value))
     }
-    const wasPartly = partly.value.includes(value)
     partly.value = partly.value.filter((other) => other !== value)
-    chosen.value = chosen.value.includes(value) && !wasPartly ? chosen.value.filter((other) => other !== value) : [...new Set([...chosen.value, value])]
+    chosen.value = chosen.value.includes(value) ? chosen.value.filter((other) => other !== value) : [...chosen.value, value]
     void nextTick(() => view.value?.select())
   },
 })
@@ -41,7 +40,7 @@ function show(at: HTMLElement | null, { all = [], some = [] }: { all?: OptionVal
   if (at === null || open.value) return
   anchor.value = at
   before = { all, some }
-  chosen.value = [...all, ...some]
+  chosen.value = [...all]
   partly.value = [...some]
   giveBack = rememberFocus()
   list.show()
@@ -52,8 +51,8 @@ function close(): void {
   ;(document.activeElement as HTMLElement | null)?.blur()
   giveBack()
   if (!props.several) return
-  const full = chosen.value.filter((value) => !partly.value.includes(value))
-  const [add, remove] = [full.filter((value) => !before.all.includes(value)), [...before.all, ...before.some].filter((value) => !chosen.value.includes(value))]
+  const add = chosen.value.filter((value) => !before.all.includes(value))
+  const remove = [...before.all, ...before.some].filter((value) => !chosen.value.includes(value) && !partly.value.includes(value))
   if (add.length > 0 || remove.length > 0) emit('change', add.map(String), remove.map(String))
 }
 function onKeydown(event: KeyboardEvent): void {
