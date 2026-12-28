@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, jest, test } from 'bun:test'
 import { h, nextTick, ref } from 'vue'
 import { key, mount, type Mounted } from '../../scripts/test/mount'
 import { isShown, usePopovers } from '../../scripts/test/popover'
+import { singleKeys } from '../shortcuts'
 import ContextMenu from './ContextMenu.vue'
 import Menu, { type MenuEntry } from './Menu.vue'
 
@@ -212,13 +213,20 @@ test('what is behind an entry goes when that can no longer be used', async () =>
   expect(isShown(beside())).toBe(false)
 })
 
-test('a letter that stands at an entry does what it says, before the search by letters', () => {
+test('a letter that stands at an entry does what it says, before the search by letters', async () => {
   const compact = ref(false)
   view = mount(Menu, () => ({ items: [{ label: 'Customer', checked: true }, { label: 'Compact rows', keys: 'c', checked: compact.value, run: () => { compact.value = !compact.value } }], label: 'Display' }))
   jest.advanceTimersByTime(1)
   openBy('ArrowDown')
   press('c')
   expect([compact.value, isShown(panel()), marked()]).toEqual([true, true, 'Customer'])
+  // Turned off by the person: a letter only searches, and the entry promises nothing.
+  singleKeys.value = false
+  try {
+    await nextTick()
+    press('c')
+    expect([compact.value, marked(), row('Compact rows').getAttribute('aria-keyshortcuts')]).toEqual([true, 'Compact rows', null])
+  } finally { singleKeys.value = true }
 })
 
 test('a window that was narrow and is wide now: what is behind State stands beside it', async () => {

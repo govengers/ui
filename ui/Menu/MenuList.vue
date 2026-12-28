@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n'
 import { useKeptFocus } from '../focus'
 import Icon from '../Icon/Icon.vue'
 import { follow } from '../place'
+import { worksNow } from '../shortcuts'
 import { sectionsOf, towards, typedEntry, type MenuEntry, type MenuItem, type Point } from './menu'
 import MenuRow from './MenuRow.vue'
 
@@ -200,8 +201,8 @@ function key(event: KeyboardEvent): void {
     document.activeElement.click()
   } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
     event.preventDefault()
-    // A key that stands at an entry does what it says. A chord is the page's, here as elsewhere.
-    const meant = typed === '' ? flat.value.find(({ keys, items, disabled }) => keys === event.key.toLowerCase() && !items && !disabled) : undefined
+    // A key that stands at an entry does what it says, unless the person turned such keys off. A chord is the page's, here as elsewhere.
+    const meant = typed === '' ? flat.value.find(({ keys, items, disabled }) => keys === event.key.toLowerCase() && worksNow(keys) && !items && !disabled) : undefined
     if (meant) return rowOf(meant.label)?.click()
     clearTimeout(typing)
     typing = setTimeout(() => (typed = ''), 500)

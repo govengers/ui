@@ -7,7 +7,7 @@ import { RouterLink } from 'vue-router'
 import { formatNumber } from '../format'
 import Icon from '../Icon/Icon.vue'
 import Kbd from '../Kbd/Kbd.vue'
-import { ariaKeys } from '../shortcuts'
+import { ariaKeys, worksNow } from '../shortcuts'
 import type { MenuItem } from './menu'
 
 const props = defineProps<{
@@ -45,7 +45,7 @@ const detail = computed(() => typeof props.item.detail === 'number' ? formatNumb
     :aria-checked="toggles ? item.checked === true : undefined"
     :aria-haspopup="item.items ? 'menu' : undefined"
     :aria-expanded="item.items ? expanded === true : undefined"
-    :aria-keyshortcuts="item.keys ? ariaKeys(item.keys) : undefined"
+    :aria-keyshortcuts="item.keys && worksNow(item.keys) ? ariaKeys(item.keys) : undefined"
   >
     <span v-if="signs" class="ui-menu__sign">
       <Icon v-if="item.icon" :name="item.icon" size="sm" />

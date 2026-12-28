@@ -85,7 +85,7 @@ takes one element, the thing itself, and says while the menu is open, so that th
 | `label` | the text; `'-'` draws a line |
 | `icon` | an `IconName`. As soon as one item has one, all texts stand behind that column |
 | `hint` | a second line: what it does, or on a disabled item why it cannot be done now |
-| `keys` | its shortcut in the notation of `shortcuts`, drawn at the end; register it with `useShortcuts`. One that is a single letter also works in the open menu, before the search by letters |
+| `keys` | its shortcut in the notation of `shortcuts`, drawn at the end; register it with `useShortcuts`. One that is a single letter also works in the open menu, before the search by letters, unless the person turned such keys off |
 | `detail` | at the end of the row: a count, or what is set now ("State, Waiting") |
 | `danger` | it destroys something: red, and a line sets it apart, also in a group; not among the values of a `single` one |
 | `disabled` | can be reached and read, does nothing |
