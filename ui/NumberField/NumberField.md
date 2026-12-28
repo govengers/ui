@@ -54,6 +54,7 @@ Do not load:
 | `step` | `number` | `1`, or `pack` | what minus, plus and the arrow keys add |
 | `pack` | `number` | none | it comes in packs of so many: steps go by packs, a typed number becomes whole packs, upwards, and the Field says so |
 | `digits` | `number` | those of `step` | decimals. Given, they always stand there: `2.50` in a column. Without it as many as the number needs: `2.5`. A finer number is rounded, and the Field says so |
+| `maxDigits` | `number` | none | decimals somebody may type where `step` has fewer: whole pieces with plus, `2.5` by hand |
 | `unit` | `string` | none | `pcs`, `h`, `%`, behind the number |
 | `buttons` | `boolean` | `true` | `false`: only the number, for a column of hours or a percentage |
 | `align` | `start \| end` | `end` | where the number stands without buttons: at the end, so that figures stand under each other, or at the start among fields of words |

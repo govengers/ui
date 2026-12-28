@@ -90,6 +90,17 @@ test('half a piece is rounded, and said', async () => {
   expect(root.querySelector('.ui-field__note')).toBeNull()
 })
 
+test('whole pieces by button, a part of one by hand', async () => {
+  const { value, input, type, button } = show({ maxDigits: 3 })
+  await type('2.5')
+  expect([value.value, input.value]).toEqual([2.5, '2.5'])
+  button('Increase Castors').click()
+  await settle(1)
+  expect([value.value, input.value]).toEqual([3.5, '3.5'])
+  await type('7')
+  expect(input.value).toBe('7')
+})
+
 test('beyond a limit it stays as typed and is refused; no number is no value', async () => {
   const { root, value, input, type } = show({ min: 0, max: 90, unit: 'pcs' }, 'Castors')
   const said = (): string => root.querySelector('.ui-field__error')?.textContent ?? ''

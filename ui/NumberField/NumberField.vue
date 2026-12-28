@@ -22,6 +22,8 @@ const props = withDefaults(defineProps<{
   pack?: number | undefined
   /** Decimals, always shown. Without it as many as the number needs, at most those of `step`. */
   digits?: number | undefined
+  /** Decimals somebody may type where `step` has fewer: whole pieces by button, 2.5 by hand. */
+  maxDigits?: number | undefined
   /** `pcs`, `h`, `%`: stands behind the number and is read out with it. */
   unit?: string | undefined
   /** `false`: only the number, for a column of hours or a percentage. */
@@ -50,7 +52,7 @@ const input = ref<HTMLInputElement | null>(null)
 const id = fieldId()
 const { field, native, box, name: called } = useControl(() => [props.unit && `${id}-unit`])
 
-const digits = computed(() => props.digits ?? (String(props.step ?? props.pack ?? 1).split('.')[1]?.length ?? 0))
+const digits = computed(() => props.digits ?? props.maxDigits ?? (String(props.step ?? props.pack ?? 1).split('.')[1]?.length ?? 0))
 /** Counted in whole numbers of the last decimal: 0.1 + 0.2 is 0.3. */
 const whole = (value: number): number => Math.round(value * 10 ** digits.value)
 const real = (units: number | null): number | null => (units === null ? null : units / 10 ** digits.value)
