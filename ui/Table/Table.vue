@@ -100,7 +100,8 @@ const lines = computed(() => linesOf<Row>({
   hasDetail: slots.detail && ((row) => props.hasDetail?.(row) ?? true),
 }))
 const opens = computed(() => slots.detail !== undefined || props.children !== undefined)
-const acts = computed(() => slots.actions !== undefined || slots['group-actions'] !== undefined)
+/** Asked in the template: a slot that goes, or comes, is nothing a computed hears of. */
+const acts = (): boolean => slots.actions !== undefined || slots['group-actions'] !== undefined
 
 // ---- The ticked rows ----
 const body = useTemplateRef('body')
@@ -184,11 +185,11 @@ watch(() => props.error, (now) => {
           <col v-if="selectable" class="ui-table__col-select">
           <col v-if="opens" class="ui-table__col-open">
           <col v-for="(column, index) in shown" :key="column.key" :style="{ width: widthOf(column, index) }">
-          <col v-if="acts" class="ui-table__col-actions">
+          <col v-if="acts()" class="ui-table__col-actions">
         </colgroup>
-        <TableHead :columns="shown" :sort :selectable="!!selectable" :ticked :disabled="rows.length === 0" :opens :actions="acts" :resizable="!!resizable" :inert="(selecting && !$slots.toolbar) || undefined"
+        <TableHead :columns="shown" :sort :selectable="!!selectable" :ticked :disabled="rows.length === 0" :opens :actions="acts()" :resizable="!!resizable" :inert="(selecting && !$slots.toolbar) || undefined"
           @sort="sort = $event" @all="toggleAll" @drag="drag" @press="press" @reset="reset" />
-        <TableRows ref="body" v-model:folded="folded" v-model:opened="opened" v-model:current="current" :columns="shown" :sorted-by="sort?.key" :rows :lines :key-of="keyOf" :selection :selectable="!!selectable" :opens :acts :one-stop="!!oneStop"
+        <TableRows ref="body" v-model:folded="folded" v-model:opened="opened" v-model:current="current" :columns="shown" :sorted-by="sort?.key" :rows :lines :key-of="keyOf" :selection :selectable="!!selectable" :opens :acts="acts()" :one-stop="!!oneStop"
           :no-total="!!groupTotalsOnly" :loading="!!loading" :loading-rows="loadingRows" :error :on-retry="onRetry" :on-row-click="onRowClick" :row-to="rowTo" :row-attrs="rowAttrs">
           <template v-for="name in cells()" :key="name" #[name]="scope"><slot :name="name" v-bind="scope" /></template>
           <template v-if="$slots.actions" #actions="scope"><slot name="actions" v-bind="scope" /></template>

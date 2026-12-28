@@ -431,3 +431,12 @@ test('the order is called by what the column holds, figures at the end are numbe
     ['oldestFirst', 'newestFirst'], ['firstToLast', 'lastToFirst'], ['smallestFirst', 'largestFirst'], ['oldestFirst', 'newestFirst'], ['sortAscending', 'sortDescending'],
   ])
 })
+
+test('the column of the menus goes with its slot', async () => {
+  const state = reactive({ menus: true })
+  const view = mount({ render: () => h(Table as Component, { columns, rows: customers, rowKey: 'id' }, state.menus ? { actions: () => h('button', 'More') } : {}) })
+  expect(view.root.querySelectorAll('.ui-table__actions').length).toBeGreaterThan(customers.length - 1)
+  state.menus = false
+  await nextTick()
+  expect(view.root.querySelectorAll('.ui-table__actions, .ui-table__col-actions')).toHaveLength(0)
+})
