@@ -111,9 +111,9 @@ Each state has the same parts. A state is never colour alone: a word or an icon 
 | `--ui-danger-soft`, `--ui-success-soft`, `--ui-warning-soft`, `--ui-info-soft` | a tinted ground |
 | `--ui-on-danger-soft`, `--ui-on-success-soft`, `--ui-on-warning-soft`, `--ui-on-info-soft` | text on that ground |
 | `--ui-danger-fill`, `--ui-danger-fill-hover`, `--ui-danger-fill-active`, `--ui-on-danger-fill` | the filled Delete button and a count that needs somebody |
-| `--ui-banner-ground`, `--ui-banner-scheme` | under the tint of a Banner; without one it is mixed into the page. `dark`: also by day |
-| `--ui-banner-lit` | 1: no tint, sign and title in the state's colour |
-| `--ui-banner-warning`, `--ui-banner-danger` | the tint of these two, laid over the page: amber and red also on a green or a beige one |
+| `--ui-banner-ground`, `--ui-banner-scheme` | under the tint of a Banner; else the page. `dark`: also by day |
+| `--ui-banner-lit` | 1: no tint, sign and title lit |
+| `--ui-banner-warning`, `--ui-banner-danger` | their tint, apart on every page |
 
 `info` is work in progress, apart from the accent, so that "running" never looks like "chosen". The inks and
 softs are mixed from the mark.
