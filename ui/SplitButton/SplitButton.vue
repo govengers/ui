@@ -1,0 +1,66 @@
+<script setup lang="ts">
+// SplitButton: the usual way to do something, and the other ways to do the same thing behind the
+// chevron beside it. Two Buttons that look like one, a tab stop each. It takes Button's props, and what
+// is not a prop (`data-action`, `@click`, `aria-keyshortcuts`) goes to the main one; class and style
+// stay on the whole. While it runs, whichever way was taken, the main one says so and both wait.
+import { computed, useAttrs } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Button from '../Button/Button.vue'
+import Icon from '../Icon/Icon.vue'
+import Menu, { type MenuItem } from '../Menu/Menu.vue'
+
+defineOptions({ inheritAttrs: false })
+withDefaults(defineProps<{
+  /** The other ways, in Menu's own form. Without any it is a Button. */
+  items: MenuItem[]
+  variant?: 'primary' | 'secondary' | undefined
+  size?: 'sm' | 'md' | 'lg' | undefined
+  type?: 'button' | 'submit' | undefined
+  disabled?: boolean | undefined
+  /** Why it is disabled, as at Button. */
+  reason?: string | undefined
+  loading?: boolean | undefined
+  done?: boolean | undefined
+  block?: boolean | undefined
+  /** The name of the chevron and its menu: "Other ways to issue" says more than the default. */
+  menuLabel?: string | undefined
+}>(), { variant: 'primary', size: 'md', type: 'button' })
+
+const { t } = useI18n()
+const attrs = useAttrs()
+const mainAttrs = computed(() => Object.fromEntries(Object.entries(attrs).filter(([key]) => key !== 'class' && key !== 'style')))
+</script>
+
+<template>
+  <span class="ui-split-button" :class="attrs['class']" :style="attrs['style'] as string | undefined" :data-variant="variant" :data-block="block || undefined" :data-waiting="loading || undefined">
+    <Button v-bind="mainAttrs" :variant="variant" :size="size" :type="type" :disabled="disabled" :reason="reason" :loading="loading" :done="done" :block="block" :class="{ 'ui-split-button__main': items.length > 0 }">
+      <template v-if="$slots.icon" #icon><slot name="icon" /></template>
+      <slot />
+    </Button>
+    <Menu v-if="items.length > 0" :items="items" :label="menuLabel ?? t('ui.otherWays')" align="end">
+      <template #trigger="{ toggle, expanded }">
+        <Button :variant="variant" :size="size" :disabled="disabled || loading" :label="menuLabel ?? t('ui.otherWays')" class="ui-split-button__more" v-bind="expanded" @click="toggle">
+          <template #icon><Icon name="chevron-down" /></template>
+        </Button>
+      </template>
+    </Menu>
+  </span>
+</template>
+
+<style scoped>
+.ui-split-button { display: inline-flex; flex-shrink: 0; }
+.ui-split-button[data-block] { display: flex; width: 100%; }
+/* One shape: the inner corners are square, one line stands between the two. */
+.ui-split-button > .ui-split-button__main { border-inline-end-width: 0; border-start-end-radius: 0; border-end-end-radius: 0; }
+.ui-split-button .ui-split-button__more { min-width: calc(var(--_h) * 0.85); border-start-start-radius: 0; border-end-start-radius: 0; }
+.ui-split-button[data-variant="primary"] .ui-split-button__more { border-inline-start-color: color-mix(in srgb, currentColor 32%, transparent); }
+/* The ring of the one that has the focus lies over the other. */
+.ui-split-button :is(.ui-split-button__main, .ui-split-button__more):focus-visible { z-index: 1; }
+/* It waits for the other one and is not off by itself: no other look for a moment. */
+.ui-split-button[data-waiting] .ui-split-button__more { --ui-disabled-opacity: 1; cursor: progress; }
+.ui-split-button .ui-split-button__more :deep(.ui-icon) { transition: rotate var(--ui-duration-move) var(--ui-ease), translate var(--ui-duration-fast) var(--ui-ease-out); }
+.ui-split-button .ui-split-button__more[aria-expanded="true"] :deep(.ui-icon) { rotate: calc(var(--ui-moves) * 180deg); }
+@media (pointer: coarse) {
+  .ui-split-button .ui-split-button__more { min-width: var(--ui-touch-min); }
+}
+</style>

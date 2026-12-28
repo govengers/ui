@@ -14,7 +14,6 @@ export interface Missing {
 
 export const notHere: readonly Missing[] = [
   { words: ['accordion', 'collapsible', 'disclosure'], use: 'the native `<details>` and `<summary>`' },
-  { words: ['split button'], use: 'a `Button` beside a `Menu`' },
   { words: ['slider', 'range slider'], use: '`Input` with `type="number"`' },
   { words: ['tags input', 'multi combobox', 'token field'], use: 'Checkboxes in a `Field` with `group`, above a list `FacetFilter`' },
   { words: ['color picker', 'colour picker'], use: 'the native `<input type="color">`' },

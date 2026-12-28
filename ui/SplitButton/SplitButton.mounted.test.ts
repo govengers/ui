@@ -1,0 +1,72 @@
+// SplitButton mounted (D69): what goes to the main Button and what to the whole, two tab stops with a
+// name each, both wait while it runs, and a way that was chosen does not become the main one.
+import { afterEach, expect, test } from 'bun:test'
+import { reactive, type Component } from 'vue'
+import { mount, settle, type Mounted } from '../../scripts/test/mount'
+import SplitButton from './SplitButton.vue'
+
+let view: Mounted | undefined
+afterEach(() => {
+  view?.unmount()
+  view = undefined
+})
+
+async function shown(initial: Record<string, unknown> = {}) {
+  const pressed: string[] = []
+  const props = reactive<Record<string, unknown>>({ items: [{ label: 'Issue without sending', action: 'issueInvoice', run: () => pressed.push('without') }], ...initial })
+  view = mount(SplitButton as Component, () => ({ ...props, onClick: () => pressed.push('main') }), { default: () => 'Issue and send' })
+  // Vue drops a click stamped in the millisecond its listener was attached.
+  await new Promise(resolve => setTimeout(resolve, 2))
+  const root = view.root.querySelector<HTMLElement>('.ui-split-button')!
+  const [main, more] = [...root.querySelectorAll<HTMLButtonElement>('.ui-button')]
+  return { props, pressed, root, main: main!, more, items: () => [...root.querySelectorAll<HTMLElement>('[role="menuitem"]')] }
+}
+
+test('attributes and a press belong to the main Button, class and style to the whole, and the chevron has a name of its own', async () => {
+  const { root, main, more, pressed } = await shown({ class: 'mine', style: 'margin: 1px', 'data-action': 'issueInvoice', menuLabel: 'Other ways to issue', type: 'submit' })
+  expect([root.classList.contains('mine'), root.style.margin, main.classList.contains('mine')]).toEqual([true, '1px', false])
+  expect([main.type, main.dataset['action'], more!.type, more!.dataset['action']]).toEqual(['submit', 'issueInvoice', 'button', undefined])
+  expect([main.textContent!.trim(), more!.getAttribute('aria-label'), more!.getAttribute('aria-haspopup')]).toEqual(['Issue and send', 'Other ways to issue', 'menu'])
+  expect([main.tabIndex, more!.tabIndex]).toEqual([0, 0])
+  main.click()
+  more!.click()
+  expect(pressed).toEqual(['main'])
+})
+
+test('a way does its own thing once and stays where it is', async () => {
+  const { main, more, items, pressed } = await shown()
+  more!.click()
+  await settle(1)
+  items()[0]!.click()
+  await settle(1)
+  expect(pressed).toEqual(['without'])
+  expect(main.textContent!.trim()).toBe('Issue and send')
+})
+
+test('while it runs the main one is busy, neither can be pressed, and both come back', async () => {
+  const { props, main, more, pressed } = await shown()
+  more!.focus()
+  props['loading'] = true
+  await settle(1)
+  expect([main.getAttribute('aria-busy'), main.getAttribute('aria-disabled'), more!.getAttribute('aria-disabled')]).toEqual(['true', 'true', 'true'])
+  expect(document.activeElement === more).toBe(true)
+  main.click()
+  more!.click()
+  await settle(1)
+  expect([pressed, more!.getAttribute('aria-expanded')]).toEqual([[], 'false'])
+  props['loading'] = false
+  props['done'] = true
+  await settle(1)
+  expect([main.dataset['state'], more!.dataset['state'], more!.getAttribute('aria-disabled')]).toEqual(['done', undefined, null])
+})
+
+test('disabled with a reason it says why, on the main one', async () => {
+  const { main, more } = await shown({ disabled: true, reason: 'November is filed.' })
+  expect(document.getElementById(main.getAttribute('aria-describedby')!)?.textContent).toBe('November is filed.')
+  expect([main.disabled, more!.disabled]).toEqual([false, true])
+})
+
+test('without other ways it is one Button', async () => {
+  const { root, main, more } = await shown({ items: [] })
+  expect([more, root.querySelector('[role="menu"]'), main.classList.contains('ui-split-button__main')]).toEqual([undefined, null, false])
+})

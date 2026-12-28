@@ -25,6 +25,7 @@ mark while it works and into a tick when it went through, and keeps its width an
 
 ## Use something else when
 
+- One action and its variants: [SplitButton](../SplitButton/SplitButton.md).
 - Several actions behind one trigger: [Menu](../Menu/Menu.md).
 - Copying a value: [CopyButton](../CopyButton/CopyButton.md).
 - A setting that applies at once: [Switch](../Switch/Switch.md).
