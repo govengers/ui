@@ -159,6 +159,11 @@ test('an action runs from its Button and from the menu, and its name is in the p
   expect(pressed).toEqual(['Approve', 'Edit'])
 })
 
+test('in the menu an action keeps what it says about itself: why it cannot be done, its key', async () => {
+  const root = await wide(330, { actions: [action('Approve', { primary: true }), action('Rename', { folded: true, keys: 'f2' }), action('Delete', { danger: true, disabled: true, hint: 'Kept until 2032' })] })
+  expect(await menu(root)).toEqual(['RenameF2', '-', 'DeleteKept until 2032'])
+})
+
 test('the bar with the title: on a page below another one, out of reach until the title has scrolled away', async () => {
   let see: ((entries: Partial<IntersectionObserverEntry>[]) => void) | undefined
   ;(globalThis as Record<string, unknown>)['IntersectionObserver'] = class {

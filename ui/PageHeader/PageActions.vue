@@ -34,7 +34,7 @@ const danger = computed(() => props.actions.filter(action => !action.primary && 
 const menu = computed<MenuItem[]>(() => {
   const calm = [...beside.value.slice(props.count), ...always.value]
   return [...calm, ...(calm.length > 0 && danger.value.length > 0 ? [{ label: '-' }] : []), ...danger.value]
-    .map(({ label, icon, danger, disabled, loading, action, to, run }: PageAction) => ({ label, icon, danger, action, to, run, disabled: disabled || loading }))
+    .map(({ primary: _, folded: __, loading, ...item }: PageAction): MenuItem => ({ ...item, disabled: item.disabled || loading }))
 })
 </script>
 
