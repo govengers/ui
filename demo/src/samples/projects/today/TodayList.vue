@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import { useDirectory } from '../directory'
 import Mark from '../Mark.vue'
+import Said from '../parts/Said.vue'
 import Who from '../parts/Who.vue'
 import { daysOf } from '../rules/issues'
 import type { Request } from '../rules/today'
@@ -64,7 +65,7 @@ function waiting(id: string): string {
         <li v-for="item in of('blocked')" :key="item.key">
           <RouterLink :to="{ query: { item: item.key } }" class="row" :data-row="item.key" :aria-current="item.key === current || undefined" :tabindex="current === undefined || item.key === current ? 0 : -1" @click.capture.prevent.stop="$emit('pick', item.key)">
             <Mark kind="blocked" value="blocked" bare />
-            <span class="what"><span>{{ item.issue!.title }}</span><span class="title">{{ waiting(item.issue!.id) }}</span></span>
+            <span class="what"><span>{{ item.issue!.title }}</span><span class="title"><Said :text="waiting(item.issue!.id)" /></span></span>
           </RouterLink>
         </li>
       </TransitionGroup>

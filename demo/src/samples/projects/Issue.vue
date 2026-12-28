@@ -26,6 +26,7 @@ import IssueLinks from './issue/IssueLinks.vue'
 import IssuePlan from './issue/IssuePlan.vue'
 import { provideTalk } from './issue/talk'
 import IssueHistory from './parts/IssueHistory.vue'
+import Said from './parts/Said.vue'
 import { useStanding } from './parts/standing'
 import { titled } from './parts/text'
 import { useRoom } from './room'
@@ -59,6 +60,7 @@ useShortcuts(() => t('projects.nav.issue'), () => actions.value.filter(({ primar
     <PageHeader :title="gone ? t('projects.nav.issue') : issue?.title ?? id" :back="up" :back-label="t('projects.nav.issues')" :subtitle="issue && sentenceOf(issue)" :loading="!issue && !error" :actions="actions">
       <template #nav><RecordNav of="issues" :id="id" :to="(other) => to('issue', { params: { id: other } })!" /></template>
       <template v-if="issue" #title><button type="button" class="title" @click="talk.editing = 'title'">{{ titled(issue.title) }}</button></template>
+      <template v-if="issue" #subtitle><Said :text="sentenceOf(issue)" /></template>
       <template v-if="issue" #status><span class="id">{{ id }}</span><CopyButton v-if="wide" :value="id" :label="t('projects.issue.copyId')" icon-only /></template>
     </PageHeader>
     <EmptyState v-if="gone" kind="not-found" :title="t('projects.issue.gone', { id })" :description="t('projects.issue.goneText')"><template #action><Button :to="up">{{ t('projects.nav.issues') }}</Button></template></EmptyState>
