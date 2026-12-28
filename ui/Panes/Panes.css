@@ -83,6 +83,12 @@
 :global(.ui-page[data-width="fill"] > .ui-panes:first-child) { margin-block-start: calc(-1 * var(--ui-page-p)); border-block-start: 0; }
 /* Under a title its text stands on the line of the title. */
 :global(.ui-page[data-width="fill"] > .ui-page-header + .ui-panes) { --_p: var(--ui-page-p); margin-block-start: calc(-1 * var(--ui-header-lift)); }
+/* Where tabs stand on a line, that is the line: it reaches both edges, too. Two of them, one a little under the other, belong to nothing. */
+@container not style(--ui-tab-rule: 0px) {
+  :global(.ui-page[data-width="fill"] > .ui-page-header:has(> .ui-page-header__tabs) + .ui-panes) { margin-block-start: calc(-1 * var(--ui-page-p)); border-block-start: 0; }
+  :global(.ui-page[data-width="fill"] > .ui-page-header:has(+ .ui-panes) > .ui-page-header__tabs) { margin-inline: calc(-1 * var(--ui-page-p)); }
+  :global(.ui-page[data-width="fill"] > .ui-page-header:has(+ .ui-panes) > .ui-page-header__tabs > .ui-tabs-row) { padding-inline: var(--ui-page-p); }
+}
 
 /* ---- on a phone: over the whole screen, wherever it stands; what it came from stays where it was ---- */
 :is(.ui-panes, #_)[data-covers] { position: fixed; inset: 0; z-index: calc(var(--ui-z-sticky) + 1); width: auto; height: auto; margin: 0; border: 0; background: none; }
