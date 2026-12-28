@@ -96,7 +96,7 @@ const word = computed(() => cause.value === 'session' ? t('ui.signIn') : cause.v
 
 <style scoped>
 /* A place of no height under what sticks at the top: the notice hangs over the page from there. */
-.ui-connection { position: sticky; top: var(--ui-sticky-top); z-index: calc(var(--ui-z-sticky) + 2); height: 0; display: flex; justify-content: center; align-items: flex-start; pointer-events: none; }
+.ui-connection { container-type: inline-size; position: sticky; top: var(--ui-sticky-top); z-index: calc(var(--ui-z-sticky) + 2); height: 0; display: flex; justify-content: center; align-items: flex-start; pointer-events: none; }
 .ui-connection__notice {
   display: flex;
   align-items: center;
@@ -118,6 +118,11 @@ const word = computed(() => cause.value === 'session' ? t('ui.signIn') : cause.v
 .ui-connection__text { min-width: 0; flex: 1; }
 .ui-connection__text > strong { font-weight: var(--ui-weight-semibold); }
 .ui-connection__text > p { margin: var(--ui-space-1) 0 0; color: var(--ui-ink-2); text-wrap: pretty; }
+/* Narrow: a long word on the Button goes under the sentence before it presses it into a column. */
+@container (max-width: 30rem) {
+  .ui-connection__notice { flex-wrap: wrap; justify-content: flex-end; }
+  .ui-connection__text { flex-basis: 10rem; }
+}
 
 /* The sign may stay for an hour: it sits across the lower edge of the top bar and leaves the page's title
    free. Where nothing sticks at the top it stands just under the edge. */

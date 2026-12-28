@@ -70,5 +70,5 @@ const refuse = (): Promise<void> => new Promise((_, reject) => setTimeout(() => 
 .screen { height: 100%; overflow: auto; }
 .choice { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
 .states { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: var(--ui-space-2); }
-.state { min-height: 7.5rem; }
+.state { --ui-sticky-top: 0rem; min-height: 9.5rem; }
 </style>
