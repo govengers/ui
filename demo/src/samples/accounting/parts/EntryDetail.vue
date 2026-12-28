@@ -100,6 +100,8 @@ async function stop(): Promise<void> {
 .stands, .way { margin: 0; color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 .link { all: unset; cursor: pointer; color: var(--ui-link); text-decoration: underline; }
 .link:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+/* What leads on from here needs the reach of a finger. */
+@media (pointer: coarse) { .link, .way > a { display: inline-flex; align-items: center; min-height: var(--ui-touch-min); } }
 .paper { display: block; width: 12rem; outline-offset: 0.1875rem; box-shadow: var(--ui-shadow-sm); }
 .buttons { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
 .buttons:empty { display: none; }
