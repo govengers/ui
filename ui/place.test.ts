@@ -195,6 +195,10 @@ describe('beside its anchor', () => {
     expect(run({ left: 10, top: 100, width: 44, height: 44 }, small, { placement: 'end' }, 'direction: rtl')).toMatchObject({ side: 'start', left: '58px' })
     expect(run({ left: 10, top: 100, width: 44, height: 44 }, small, { placement: 'start' })).toMatchObject({ side: 'end', left: '58px' })
   })
+  test('where neither side has room it goes below or above, and covers its anchor on no phone', () => {
+    expect(run({ left: 400, top: 100, width: 200, height: 40 }, [500, 200], { placement: 'end' })).toMatchObject({ side: 'bottom', top: '144px' })
+    expect(run({ left: 400, top: 700, width: 200, height: 40 }, [500, 200], { placement: 'start' })).toMatchObject({ side: 'top', top: '496px' })
+  })
 })
 
 test('a display: contents anchor is looked through to its first element with a box', () => {

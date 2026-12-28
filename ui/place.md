@@ -54,7 +54,7 @@ Do not load:
 
 | Option | Default | What |
 |--------|---------|------|
-| `placement` | `auto` | `auto` below or above; `bottom`, `top` are kept while the panel fits there or has 16rem to scroll in, else as `auto`; `end`, `start` beside the anchor, on the other side when only that has room |
+| `placement` | `auto` | `auto` below or above; `bottom`, `top` are kept while the panel fits there or has 16rem to scroll in, else as `auto`; `end`, `start` beside the anchor, on the other side when only that has room, as `auto` when neither has |
 | `align` | `start` | `start`, `center`, `end`: what lines up with the anchor. In a right-to-left page `start` is the right edge |
 | `gap` | `4` | px between anchor and panel |
 | `matchWidth` | `false` | the panel is at least as wide as the anchor, as far as the screen goes |

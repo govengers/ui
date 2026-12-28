@@ -99,14 +99,13 @@ function lay(anchor: Element | Box, panel: HTMLElement, options: PlaceOptions, b
   const tallest = Math.max(0, floor - roof - 2 * screenEdge)
   let room = tallest
 
-  if (placement === 'end' || placement === 'start') {
-    // Beside the anchor. Where only the other side has room it goes there, so it never covers its
-    // own anchor; where neither has, the screen's edge holds it.
-    const at = { right: right + gap, left: box.left - gap - width }
-    const fits = (x: number) => x >= screenEdge && x + width <= screen - screenEdge
-    const wanted = (placement === 'end') === rtl ? 'left' : 'right'
-    const other = wanted === 'left' ? 'right' : 'left'
-    const went = !fits(at[wanted]) && fits(at[other]) ? other : wanted
+  // Beside the anchor: where only the other side has room there, and where neither has below or above
+  // it, so that it never covers its own anchor.
+  const beside = placement === 'end' || placement === 'start'
+  const at = { right: right + gap, left: box.left - gap - width }
+  const ways = (placement === 'end') === rtl ? ['left', 'right'] as const : ['right', 'left'] as const
+  const went = beside ? ways.find((way) => (way === 'left' ? at.left >= screenEdge : at.right + width <= screen - screenEdge)) : undefined
+  if (went) {
     side = (went === 'right') === rtl ? 'start' : 'end'
     left = at[went]
     top = line(box.top, box.height, height, align, false)
@@ -118,7 +117,7 @@ function lay(anchor: Element | Box, panel: HTMLElement, options: PlaceOptions, b
     const needs = options.height ?? height
     const choose = (): keyof typeof rooms => {
       // A side that is asked for is kept while the panel fits there or can be worked in.
-      if (placement !== 'auto' && (needs <= rooms[placement] || rooms[placement] >= least * rem)) return placement
+      if (placement !== 'auto' && !beside && (needs <= rooms[placement] || rooms[placement] >= least * rem)) return placement
       // The side it once took, also when the content got shorter or longer: a panel that changes sides
       // under the pointer takes away what one was about to press. Over its anchor only until the screen
       // changes: the keyboard went, and there is room beside it again.
@@ -140,16 +139,15 @@ function lay(anchor: Element | Box, panel: HTMLElement, options: PlaceOptions, b
   }
 
   left = Math.round(clamp(left, screenEdge, Math.max(screenEdge, screen - width - screenEdge)))
-  if (side === 'end' || side === 'start') top = clamp(top, roof + screenEdge, Math.max(roof + screenEdge, floor - height - screenEdge))
+  if (went) top = clamp(top, roof + screenEdge, Math.max(roof + screenEdge, floor - height - screenEdge))
   top = Math.round(top)
   panel.dataset['placement'] = side
   panel.dataset['align'] = align
   set(style, 'max-height', `${room}px`)
   set(style, 'top', `${top}px`)
   set(style, 'left', `${left}px`)
-  const beside = side === 'end' || side === 'start'
-  const across = beside || side === 'over'
-  set(style, '--ui-origin-x', beside ? (left < box.left ? '100%' : '0%') : `${Math.round(clamp(box.left + box.width / 2 - left, 0, width))}px`)
+  const across = went !== undefined || side === 'over'
+  set(style, '--ui-origin-x', went ? (left < box.left ? '100%' : '0%') : `${Math.round(clamp(box.left + box.width / 2 - left, 0, width))}px`)
   set(style, '--ui-origin-y', across ? `${Math.round(clamp(box.top + box.height / 2 - top, 0, height))}px` : side === 'top' ? '100%' : '0%')
   return { side, room }
 }
