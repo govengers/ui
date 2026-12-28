@@ -3,7 +3,7 @@
 // (D58). Development only: the page imports it behind `import.meta.env.DEV` so production bundles
 // never carry it, and it renders nothing when the server has no dev login (no users). It looks like a
 // tool on the page and not like a part of the product: dashed, on the bare ground.
-import { computed, onMounted, ref, useId } from 'vue'
+import { computed, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Avatar from '../../Avatar/Avatar.vue'
 import Button from '../../Button/Button.vue'
@@ -11,6 +11,7 @@ import Icon from '../../Icon/Icon.vue'
 import Input from '../../Input/Input.vue'
 import Kbd from '../../Kbd/Kbd.vue'
 import Skeleton from '../../Skeleton/Skeleton.vue'
+import { fold } from '../../listbox'
 import type { DevUser } from '../../session'
 
 const props = defineProps<{
@@ -27,7 +28,7 @@ const loading = ref(false)
 /** What a developer wants to read as it is: the route and its answer. */
 const loadError = ref<string>()
 const signingIn = ref<string>()
-const refused = ref<{ id: string; name: string; why: string }>()
+const refused = ref<{ id: string; why: string }>()
 
 const textOf = (failure: unknown): string => (failure instanceof Error && failure.message) || String(failure)
 
@@ -52,11 +53,19 @@ const last = ((): string | null => {
 /** More than one look finds: a field to filter, and the list scrolls. */
 const many = computed(() => (list.value?.length ?? 0) > 8)
 const wanted = ref('')
+/** What tells two of one name apart: their ids. */
+const about = ({ id, name, description }: DevUser): string => [description, list.value!.filter((user) => user.name === name).length > 1 && id].filter(Boolean).join(', ')
 const shown = computed(() => {
-  const words = wanted.value.toLowerCase().split(/\s+/).filter(Boolean)
+  const words = fold(wanted.value).split(/\s+/).filter(Boolean)
   return (list.value ?? [])
-    .filter((user) => words.every((word) => `${user.name} ${user.description ?? ''}`.toLowerCase().includes(word)))
+    .filter(({ id, name, description }) => words.every((word) => fold(`${name} ${description ?? ''} ${id}`).includes(word)))
     .sort((a, b) => Number(b.id === last) - Number(a.id === last))
+})
+const rows = useTemplateRef<HTMLElement>('rows')
+// Another question: the last refusal is no answer to it, and the best match is at the top.
+watch(wanted, () => {
+  refused.value = undefined
+  rows.value?.scrollTo?.(0, 0)
 })
 /** The one that Enter in the filter signs in. Its row says so. */
 const next = computed(() => (wanted.value.trim() && signingIn.value === undefined ? shown.value[0] : undefined))
@@ -64,7 +73,11 @@ function enter(event: KeyboardEvent): void {
   // The end of a composition, and a key that is held down, choose nobody.
   if (event.key !== 'Enter' || event.isComposing) return
   event.preventDefault()
-  if (!event.repeat) void pick(next.value)
+  if (event.repeat) return
+  // Scrolled away: whoever presses Enter sees first who it is.
+  const [row, list] = [rows.value?.querySelector('button')?.getBoundingClientRect(), rows.value?.getBoundingClientRect()]
+  if (row && list && row.top + row.height / 2 < list.top) return rows.value?.scrollTo(0, 0)
+  void pick(next.value)
 }
 
 async function pick(user: DevUser | undefined): Promise<void> {
@@ -75,7 +88,7 @@ async function pick(user: DevUser | undefined): Promise<void> {
     await props.login(user.id)
     try { localStorage.setItem(key, user.id) } catch { /* it is a convenience */ }
   } catch (failure) {
-    refused.value = { id: user.id, name: user.name, why: textOf(failure) }
+    refused.value = { id: user.id, why: textOf(failure) }
   } finally {
     signingIn.value = undefined
   }
@@ -101,9 +114,9 @@ async function pick(user: DevUser | undefined): Promise<void> {
           <span class="ui-dev-login__who"><Skeleton :width="`${10 - row}rem`" /><Skeleton :width="`${5 + row * 2}rem`" /></span>
         </div>
       </template>
-      <Input v-if="many" v-model="wanted" class="ui-dev-login__filter" type="search" name="devUser" :aria-label="t('ui.devLoginFind', { n: list?.length })" :placeholder="t('ui.devLoginFind', { n: list?.length })" @keydown="enter" />
+      <Input v-if="many" v-model="wanted" class="ui-dev-login__filter" type="search" name="devUser" :aria-label="t('ui.devLoginFind', { n: list?.length })" :placeholder="t('ui.devLoginFind', { n: list?.length })" :readonly="signingIn !== undefined" @keydown="enter" />
       <p class="ui-visually-hidden" role="status">{{ next ? t('ui.devLoginEnter', { name: next.name }) : '' }}</p>
-      <ul class="ui-dev-login__list" :data-scrolls="many || undefined">
+      <ul ref="rows" class="ui-dev-login__list" :data-scrolls="many || undefined">
         <li v-for="user in shown" :key="user.id">
           <button
             type="button"
@@ -120,7 +133,7 @@ async function pick(user: DevUser | undefined): Promise<void> {
             <span class="ui-dev-login__who">
               <span class="ui-dev-login__name">{{ user.name }}</span>
               <span v-if="refused?.id === user.id" :id="`${id}-${user.id}`" class="ui-dev-login__why" role="alert">{{ refused?.why }}</span>
-              <span v-else-if="user.description" :id="`${id}-${user.id}`" class="ui-dev-login__description">{{ user.description }}</span>
+              <span v-else-if="about(user)" :id="`${id}-${user.id}`" class="ui-dev-login__description">{{ about(user) }}</span>
             </span>
             <Icon v-if="signingIn === user.id" name="loader-circle" busy class="ui-dev-login__end" />
             <Kbd v-else-if="user.id === next?.id" keys="enter" hint class="ui-dev-login__end" />
@@ -129,8 +142,6 @@ async function pick(user: DevUser | undefined): Promise<void> {
         </li>
       </ul>
       <p v-if="shown.length === 0" class="ui-dev-login__none" role="status">{{ t('ui.noOptionFor', { text: wanted.trim() }) }}</p>
-      <!-- The filter has moved on, and the row that would say it is not there. -->
-      <p v-if="refused && !shown.some((user) => user.id === refused?.id)" class="ui-dev-login__none ui-dev-login__why" role="alert">{{ refused.name }}: {{ refused.why }}</p>
     </Skeleton>
   </section>
 </template>
@@ -177,6 +188,5 @@ async function pick(user: DevUser | undefined): Promise<void> {
 .ui-dev-login__description { color: var(--ui-muted); overflow-wrap: anywhere; text-wrap: pretty; }
 .ui-dev-login__why { color: var(--ui-danger); overflow-wrap: anywhere; }
 .ui-dev-login__end { flex: none; color: var(--ui-muted); font-size: var(--ui-text-xs); }
-.ui-dev-login__none { padding: var(--ui-space-3) var(--ui-space-4) var(--ui-space-4); font-size: var(--ui-text-sm); overflow-wrap: anywhere; }
-.ui-dev-login__none:not(.ui-dev-login__why) { color: var(--ui-muted); }
+.ui-dev-login__none { padding: var(--ui-space-3) var(--ui-space-4) var(--ui-space-4); color: var(--ui-muted); font-size: var(--ui-text-sm); overflow-wrap: anywhere; }
 </style>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { reactive } from 'vue'
 import DevLogin from './DevLogin.vue'
 import type { DevUser } from '../../session'
 
@@ -19,12 +19,13 @@ const more: DevUser[] = [
   { id: 'left', name: 'Henrike Olsson', description: 'Left the company, locked' },
   { id: 'agent', name: 'Order importer' },
 ]
-const signedIn = ref<string>()
-async function login(id: string): Promise<void> {
-  signedIn.value = undefined
+/** Who is signed in, for each list on this page. */
+const signedIn = reactive<Record<string, string>>({})
+const loginOf = (list: string) => async (id: string): Promise<void> => {
+  delete signedIn[list]
   await wait(900)
   if (id === 'left') throw new Error('POST /auth/dev/login answered 403: account_locked')
-  signedIn.value = id
+  signedIn[list] = more.find((user) => user.id === id)!.name
 }
 const answer = (users: DevUser[]) => async (): Promise<DevUser[]> => {
   await wait(300)
@@ -40,20 +41,21 @@ const failing = async (): Promise<DevUser[]> => {
 <template>
   <section>
     <h2>Pick who you are</h2>
-    <DevLogin :users="answer(people)" :login="login" />
-    <p class="note" role="status">{{ signedIn ? `${signedIn} is signed in.` : 'Nobody is signed in.' }}</p>
+    <DevLogin :users="answer(people)" :login="loginOf('few')" />
+    <p class="note" role="status">{{ signedIn['few'] ?? 'Nobody' }} is signed in.</p>
   </section>
   <section>
     <h2>Many users</h2>
-    <DevLogin :users="answer(more)" :login="login" />
+    <DevLogin :users="answer(more)" :login="loginOf('many')" />
+    <p class="note" role="status">{{ signedIn['many'] ?? 'Nobody' }} is signed in.</p>
   </section>
   <section>
     <h2>The server is not there yet</h2>
-    <DevLogin :users="failing" :login="login" />
+    <DevLogin :users="failing" :login="loginOf('failing')" />
   </section>
   <section>
     <h2>Asking who there is</h2>
-    <DevLogin :users="never" :login="login" />
+    <DevLogin :users="never" :login="loginOf('never')" />
   </section>
 </template>
 

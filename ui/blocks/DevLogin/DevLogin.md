@@ -4,7 +4,7 @@ tier: block
 group: Accounts
 line: Sign in as a test user with one press, for development builds only
 intent: [seed users, switch test user, dev login, development login, one click login, log in as user, local login]
-uses: [Avatar, Button, Icon, Input, Kbd, Skeleton, session]
+uses: [Avatar, Button, Icon, Input, Kbd, Skeleton, listbox, session]
 livewire: false
 status: ready
 laws: [fittss-law, doherty-threshold]
@@ -58,7 +58,7 @@ Do not load:
 | Key | What |
 |-----|------|
 | `Tab`, `Enter` | from user to user, signs in |
-| `Enter` in the filter | signs in the first match, whose row shows the key; nothing while the filter is empty, or while an input method still writes |
+| `Enter` in the filter | signs in the first match, whose row shows the key; scrolled away it is shown first. Nothing while the filter is empty, or while an input method still writes |
 
 ## Texts
 
@@ -98,9 +98,10 @@ Like `login`, it is never bound: drive mode pauses on it (D52).
 
 - The list loads once on mount; a failed load says what to look at, the server's line and Retry.
 - While one login runs the others are `aria-disabled` and pale, the pressed one is `aria-busy` and keeps
-  the focus. A refusal stands in its row, so that no other user slides under the pointer; when the filter takes
-  that row away, it stands under the list with the name.
-- More than 8 users: a filter over name and description, and the list scrolls at 24rem. The card is
+  the focus. A refusal stands in its row, so that no other user slides under the pointer, until
+  something else is looked for. The filter waits with the others.
+- More than 8 users: a filter over name, description and id, without accents, and the list scrolls at 24rem. Two of one
+  name show their ids. The card is
   26rem wide, or as wide as its place, and keeps that width while the filter takes rows away.
 - The last one is kept in `localStorage` as `ui.dev-login-last`, after a sign-in that went through.
 - `GET /auth/dev/users` answers `{ "users": [{ "id", "name", "description" }] }` (govengers/auth

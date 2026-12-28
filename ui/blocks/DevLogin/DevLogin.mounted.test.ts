@@ -76,17 +76,34 @@ test('Enter that ends a composition, or is held down, signs nobody in', async ()
   expect(asked).toEqual([])
 })
 
-test('a refusal is said under the list when the filter has moved on from its row', async () => {
+test('the filter waits while one signs in, so its row stays; a new search forgets the last refusal', async () => {
   let end = (): void => undefined
   await show(async () => people(9), () => new Promise((_, reject) => (end = () => reject(new Error('answered 403')))))
-  rows()[0]!.click()
   const input = view!.root.querySelector('input')!
-  input.value = 'acc'
-  input.dispatchEvent(new Event('input', { bubbles: true }))
+  rows()[0]!.click()
   await settle(1)
+  expect(input.readOnly).toBe(true)
   end()
   await settle(2)
-  expect([...view!.root.querySelectorAll('[role="alert"]')].map((line) => line.textContent)).toEqual(['Person 0: answered 403'])
+  expect([input.readOnly, rows()[0]!.querySelector('[role="alert"]')?.textContent]).toEqual([false, 'answered 403'])
+  input.value = 'person'
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+  await settle(1)
+  expect(view!.root.querySelector('[role="alert"]')).toBeNull()
+})
+
+test('two of one name say their ids, a name is found without its accents, and by its id', async () => {
+  const twins = [{ id: 'a1', name: 'Alex Meyer' }, { id: 'a2', name: 'Alex Meyer', description: 'Read only' }, { id: 'w', name: 'Aleksandra Wi\u015bniewska' }]
+  await show(async () => [...twins, ...people(7)])
+  expect(rows().slice(0, 3).map((row) => row.querySelector('.ui-dev-login__description')?.textContent)).toEqual(['a1', 'Read only, a2', undefined])
+  const input = view!.root.querySelector('input')!
+  const found = async (text: string): Promise<(string | undefined)[]> => {
+    input.value = text
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await settle(1)
+    return rows().map((row) => row.dataset['user'])
+  }
+  expect([await found('wisniewska'), await found('a2')]).toEqual([['w'], ['a2']])
 })
 
 test('a list that fails without a word has its Retry, too', async () => {
