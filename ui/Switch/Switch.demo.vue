@@ -43,10 +43,12 @@ const refuse = () => Promise.reject(Object.assign(new Error('Only the owner may 
     <h2>In rows under one heading, and over a list</h2>
     <Switch :model-value="free !== undefined" size="sm" label="Only docks that take bookings" @update:model-value="narrow" />
     <p v-if="shown.length === 0" class="use none">No dock takes bookings now.</p>
-    <ul v-else class="docks">
-      <li class="names"><span>Dock</span><span>For</span><span class="open">Takes bookings</span></li>
-      <li v-for="dock in shown" :key="dock.name"><span>{{ dock.name }}</span><span class="use">{{ dock.use }}</span><Switch v-model="dock.open" size="sm" label-side="start" :aria-label="`${dock.name} takes bookings`" /></li>
-    </ul>
+    <table v-else class="docks">
+      <thead><tr><th scope="col">Dock</th><th scope="col">For</th><th scope="col" class="open">Takes bookings</th></tr></thead>
+      <tbody>
+        <tr v-for="dock in shown" :key="dock.name"><th scope="row">{{ dock.name }}</th><td class="use">{{ dock.use }}</td><td><Switch v-model="dock.open" size="sm" label-side="start" :aria-label="`${dock.name} takes bookings`" /></td></tr>
+      </tbody>
+    </table>
     <p class="use none" role="status">{{ closed.length > 0 ? `Closed: ${closed.join(', ')}. Not in this list when the filter is set again.` : '' }}</p>
   </section>
   <section>
@@ -68,10 +70,11 @@ const refuse = () => Promise.reject(Object.assign(new Error('Only the owner may 
 
 <style scoped>
 .card { max-width: 32rem; }
-.docks { max-width: 24rem; margin: 0; padding: 0; list-style: none; font-size: var(--ui-text-sm); }
-.docks li { display: grid; grid-template-columns: 5rem minmax(0, 1fr) auto; align-items: center; border-bottom: var(--ui-border-width) solid var(--ui-divider); }
-.docks .names { min-height: var(--ui-control-h-sm); color: var(--ui-muted); font-size: var(--ui-text-xs); }
-.open { text-align: end; }
+.docks { width: min(24rem, 100%); border-collapse: collapse; font-size: var(--ui-text-sm); }
+.docks tr { border-bottom: var(--ui-border-width) solid var(--ui-divider); }
+.docks :is(th, td) { padding: 0; font-weight: inherit; text-align: start; }
+.docks thead th { height: var(--ui-control-h-sm); color: var(--ui-muted); font-size: var(--ui-text-xs); }
+.docks thead .open { text-align: end; }
 .none { margin-top: var(--ui-space-2); font-size: var(--ui-text-sm); }
 .use { color: var(--ui-muted); }
 .row { display: flex; flex-wrap: wrap; gap: var(--ui-space-2) var(--ui-space-6); align-items: flex-start; }
