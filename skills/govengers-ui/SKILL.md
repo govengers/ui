@@ -94,14 +94,15 @@ places to change and leaves the page around it as it is.
    `src/App.vue`; a record is reached from its list, a dashboard takes the place of `pages/Home` at `/` and keeps the route's name `home`,
    a sign-in is `public: true` and stands outside the frame.
 6. Every state: loading is a skeleton in the shape of the result, an error a `Banner` with Retry, empty says what will
-   stand here and gives one action, a filter without result offers to clear it. A failed read never looks empty.
+   stand here and gives one action, a filter without result offers to clear it. A failed read never looks empty. "Seeing every
+   state" in `patterns/working-without-a-backend.md` shows each on the screen.
 
 ## Rules
 
 1. Colours, distances, sizes, times: `var(--ui-*)`, chosen by purpose (`ui/tokens.md`), never by value. Nothing is restyled for
    one page.
-2. One primary action in view at a time: in `PageHeader`, before the first record in the `EmptyState` instead, in a dialog or a form its own. `danger` only for what destroys. Verb and object on a Button:
-   "Send invoice".
+2. One primary action in view at a time: in `PageHeader`, before the first record in the `EmptyState` instead, in a dialog or a form its
+   own. `danger` only for what destroys. Verb and object on a Button: "Send invoice".
 3. The page root is `Page` with `data-page`, then `PageHeader`. Buttons that change something carry `data-action` with the
    name of the call, fields a `name`: an agent finds them by these.
 4. The page's own `<style scoped>` holds grid and gap, no new component. A piece that is missing is written in

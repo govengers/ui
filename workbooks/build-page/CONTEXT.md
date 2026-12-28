@@ -15,7 +15,7 @@ paths. Without one, the same texts are published: `pages/<Recipe>.md`, `ui/<Name
 | `stages/<current>/CONTEXT.md` | always | contract |
 | the project's `DESIGN.md`, `src/ui/INDEX.md`, `src/router.ts` | stage 01 | the contract, what is there |
 | the recipe's card, or the page of one sample application | stage 01 | shape and reasons |
-| `patterns/working-without-a-backend.md` | stage 02, while the data lives in the browser | one kind of record from end to end |
+| `patterns/working-without-a-backend.md` | stages 02 and 04, while the data lives in the browser | one kind of record from end to end; how to see every state |
 | `src/api/api.ts` | stage 02, with a server | its reads and calls |
 | the copied recipe, all its files | stage 03 | what is changed |
 | the card of a piece you use yourself | stage 03 | props, slots, gotchas |

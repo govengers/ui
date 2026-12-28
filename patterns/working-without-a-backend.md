@@ -135,6 +135,18 @@ Twenty to sixty per table, so that paging and filters have something to do. Name
 "Test 1", no round numbers everywhere; one very long name, one empty optional field, one large amount. The numbers add
 up: the lines to the total, the totals to the start page. States fit their dates: what is overdue has a due date in the past.
 
+## Seeing every state
+
+The server in the browser can be told to fail, to wait or to have nothing. While `bun run dev` runs, in the console of the page:
+
+```js
+(await import('/src/api/pair.ts')).server.show('error')
+```
+
+Then open the page again from the navigation: a view that is open keeps what it has. `loading` never answers, `slow` takes two and a half
+seconds, `error` fails every read, `empty` has no rows but those in `keep`, `refuse` turns down every change, `offline` cuts the
+connection. `normal`, or a reload, is the start again.
+
 ## When the server comes
 
 livewire's generator writes `api.ts`, `types.ts`, `filters.ts`, `runtime.ts` and `vue.ts` into `src/api/`. A page finds everything

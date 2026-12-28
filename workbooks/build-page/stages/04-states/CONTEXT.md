@@ -11,6 +11,7 @@ The page with its normal case.
    - failed: a `Banner` with what failed, what it means and Retry; a failed read never looks empty. `'code' in error ? error.code : undefined` tells what it is, for a
      lost connection has no code: `forbidden` and `not_found` say so without Retry, which would change nothing;
    - old while reconnecting: the data stays, the frame says it.
+   With the data in the browser each can be seen: "Seeing every state" in `patterns/working-without-a-backend.md`.
 2. After an action the page shows its result by itself: the row changes where it stands, a new one is seen. What cannot be undone asks
    first; what can, happens and offers Undo for a few seconds.
 3. What an agent finds, in the application or in a browser: `data-page` on `Page`, `data-action` with the name of the call on every button that
