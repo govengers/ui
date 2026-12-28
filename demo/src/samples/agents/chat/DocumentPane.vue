@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // A document an agent wrote: any of its versions, two of them beside each other, and below it the field
 // for what is to be different. A notice is sent from here, which is a request on the Desk.
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
@@ -55,6 +55,13 @@ function download(): void {
 }
 const problem = ref<string>()
 const run = async (call: ReturnType<typeof act>): Promise<void> => { problem.value = (await call)?.text }
+/** The way to the Desk takes the place of the button, and the focus. */
+const sent = useTemplateRef<InstanceType<typeof SentNote>>('sent')
+async function ask(): Promise<void> {
+  await run(act('requestSend', { document: doc.value.id }))
+  await nextTick()
+  if (!problem.value) sent.value?.focus()
+}
 const menu = computed<MenuEntry[]>(() => [
   { label: t('agents.chat.document.download'), icon: 'download', run: download },
   ...(mine.value && !isNewest.value ? [{ label: t('agents.chat.document.take', { n: version.value.n }), icon: 'undo-2' as const, action: 'takeVersion', run: async () => { await run(act('takeVersion', { document: doc.value.id, version: version.value.n })); if (!problem.value) picked.value = doc.value.versions.at(-1)!.n } }] : []),
@@ -87,7 +94,7 @@ const points = computed(() => (doc.value.kind === 'fuel' ? pointsOf(version.valu
     <ValuePicker v-model="picked" outline :label="t('agents.chat.document.versionOf', { title: doc.title })" :options="versions" />
     <Button v-if="before" size="sm" variant="ghost" :aria-pressed="opened.compare" @click="compare(!opened.compare)">{{ t('agents.chat.document.compare', { n: before.n }) }}</Button>
   </div>
-  <SentNote v-if="request" class="sent" :request="request" />
+  <SentNote v-if="request" ref="sent" class="sent" :request="request" />
   <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
   <Diff v-if="opened.compare && before" :before="blocksOf(before.markdown)" :after="blocksOf(version.markdown)" :before-label="versionName(before.n)" :after-label="versionName(version.n)" layout="unified" :list="false" />
   <template v-else>
@@ -95,7 +102,7 @@ const points = computed(() => (doc.value.kind === 'fuel' ? pointsOf(version.valu
     <DocumentText :version="version" :before="before" :picks="mine && isNewest" @pick="pick" />
   </template>
   <PaneFoot v-if="mine" class="foot">
-    <template v-if="canSend"><Button data-action="requestSend" :disabled="answering" @click="run(act('requestSend', { document: doc.id }))">{{ t('agents.chat.document.send', { n: riskSum('bookings') }) }}</Button><span>{{ t('agents.chat.document.sendFirst') }}</span></template>
+    <template v-if="canSend"><Button data-action="requestSend" :disabled="answering" @click="ask">{{ t('agents.chat.document.send', { n: riskSum('bookings') }) }}</Button><span>{{ t('agents.chat.document.sendFirst') }}</span></template>
     <Composer
       v-if="isNewest" ref="field" v-model:chips="chips" class="wish" name="wish" :label="placeholder" :send="wish" action="reviseDocument" :answering="answering" :stop="() => act('cancelAnswer', { thread: thread.id })" stop-action="cancelAnswer" :offline="lostSince !== null"
       :triggers="doc.kind === 'notice' || doc.kind === 'text' ? passages : []" :draft-key="`tillerway.${doc.id}`" :closed="agent.paused === null ? undefined : t('agents.chat.document.paused', { name: agent.name })"

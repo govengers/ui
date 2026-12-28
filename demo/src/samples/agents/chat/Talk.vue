@@ -109,6 +109,8 @@ defineExpose({ focus: () => field.value?.focus() })
 /* A line of text is as long in a wide pane as in a narrow one, and the field is as wide as what is written above it. */
 .talk > .messages, .field { --ui-messages-p: max(var(--ui-page-p), calc((100cqi - 46rem) / 2)); }
 .messages { flex: 1; min-block-size: 0; }
+/* Two answers after another are two things. */
+.messages[data-variant="turns"] :deep(.ui-message:not([data-first])) { margin-block-start: var(--ui-space-4); }
 /* Also where the list is narrow and would take a smaller room of its own. */
 .messages :deep(.ui-messages__box) { --ui-messages-p: inherit; }
 .field { flex: none; padding: var(--ui-space-2) var(--ui-messages-p) max(var(--ui-space-4), env(safe-area-inset-bottom, 0px)); }

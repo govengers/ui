@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // What has become of a request to send something: it waits on the Desk, was sent, or was declined and why.
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
 import { runMarks } from '../marks'
@@ -19,10 +19,12 @@ const run = computed(() => get(state.value, 'runs', props.request.run))
 const waits = computed(() => props.request.state === 'pending')
 const line = computed(() => (waits.value ? t('agents.chat.send.waits') : t(`agents.chat.send.${props.request.state === 'approved' ? 'approved' : 'declined'}`, { name: name(props.request.decidedBy), when: when(props.request.decidedAt ?? 0), line: run.value.line })))
 const to = computed(() => (waits.value ? linkTo('desk', {}, { item: props.request.id }) : linkTo('runs.detail', { id: run.value.id })))
+const note = useTemplateRef<HTMLElement>('note')
+defineExpose({ focus: () => note.value?.querySelector('a')?.focus() })
 </script>
 
 <template>
-  <p class="sent"><StateMark :mark="runMarks[run.state]" /><span>{{ line }}</span><Button v-if="to" size="sm" :to="to">{{ t(waits ? 'agents.chat.send.decide' : 'agents.chat.send.run') }}</Button></p>
+  <p ref="note" class="sent"><StateMark :mark="runMarks[run.state]" /><span>{{ line }}</span><Button v-if="to" size="sm" :to="to">{{ t(waits ? 'agents.chat.send.decide' : 'agents.chat.send.run') }}</Button></p>
 </template>
 
 <style scoped>
