@@ -38,10 +38,17 @@ describe('format', () => {
     const ago = (seconds: number, locale = 'en') => formatAge(now.getTime() - seconds * 1000, locale, now)
     expect([ago(1), ago(59), ago(60), ago(119)]).toEqual(['now', 'now', '1 minute ago', '1 minute ago'])
     expect([ago(100 * 60), ago(24 * 3600 - 1), ago(24 * 3600)]).toEqual(['1 hour ago', '23 hours ago', 'yesterday'])
-    expect([ago(6.9 * 86400), ago(7 * 86400), ago(35 * 86400)]).toEqual(['6 days ago', 'Nov 17, 2026', 'Oct 20, 2026'])
+    expect([ago(6 * 86400), ago(7 * 86400), ago(35 * 86400)]).toEqual(['6 days ago', 'Nov 17, 2026', 'Oct 20, 2026'])
     expect([ago(5, 'de'), ago(2 * 86400, 'de'), ago(35 * 86400, 'de')]).toEqual(['jetzt', 'vorgestern', '20.10.2026'])
     expect([ago(-30), ago(-90 * 60), ago(-90 * 86400)]).toEqual(['now', 'in 1 hour', 'Feb 22, 2027'])
   })
+})
+
+test('formatAge counts days by the calendar: what happened on Sunday evening is not "yesterday" on Tuesday', () => {
+  const tuesday = new Date('2026-12-29T16:00:00')
+  const say = (at: string, locale = 'en'): string => formatAge(new Date(at), locale, tuesday)
+  expect([say('2026-12-28T17:00:00'), say('2026-12-28T09:00:00'), say('2026-12-27T17:00:00'), say('2026-12-27T17:00:00', 'de')]).toEqual(['23 hours ago', 'yesterday', '2 days ago', 'vorgestern'])
+  expect([say('2026-12-31T09:00:00'), say('2026-12-22T17:00:00'), say('2026-12-23T01:00:00')]).toEqual(['in 2 days', 'Dec 22, 2026', '6 days ago'])
 })
 
 test('inSentence: a word that began a line goes on small, a letter, a code and a name in capitals stay', () => {

@@ -1,6 +1,6 @@
 // The formatting helpers every page uses (D34): Intl for display, date-fns for arithmetic (D20).
 // Pass the app locale; never format in a component with a hard-coded locale.
-import { differenceInSeconds, parseISO } from 'date-fns'
+import { differenceInCalendarDays, differenceInSeconds, parseISO } from 'date-fns'
 import { now } from './now'
 
 export type DateInput = Date | string | number
@@ -32,11 +32,14 @@ const day = 24 * hour
  * "5 weeks ago". Never rounded up: 100 minutes are 1 hour. Pass `useNow()` so that it goes on.
  */
 export function formatAge(value: DateInput, locale: string, at: Date = now()): string {
-  const seconds = differenceInSeconds(toDate(value), at)
+  const date = toDate(value)
+  const seconds = differenceInSeconds(date, at)
   const age = Math.abs(seconds)
-  if (age >= 7 * day) return formatDate(value, locale)
-  const [unit, size] = age >= day ? ['day', day] as const : age >= hour ? ['hour', hour] as const : age >= minute ? ['minute', minute] as const : ['second', Infinity] as const
-  return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(Math.trunc(seconds / size) || 0, unit)
+  // Days by the calendar, as people count them: Sunday evening is not "yesterday" on Tuesday afternoon, 46 hours later.
+  const days = age >= day ? differenceInCalendarDays(date, at) : 0
+  if (Math.abs(days) >= 7) return formatDate(date, locale)
+  const [unit, count] = days !== 0 ? ['day', days] as const : age >= hour ? ['hour', seconds / hour] as const : age >= minute ? ['minute', seconds / minute] as const : ['second', 0] as const
+  return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(Math.trunc(count) || 0, unit)
 }
 
 /** "1h 05m", "12s": a duration in seconds, compact. */

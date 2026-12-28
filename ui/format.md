@@ -45,8 +45,8 @@ Do not load:
 
 - `inSentence(text, locale)`: words that stood alone go on in a sentence, "This month" as "this month"; "A to Z" and "Q3 2026" stay.
 - Always pass the app locale; never format with a hard-coded one in a component.
-- `formatAge` says "now" under a minute, never more than has passed (100 minutes are "1 hour ago"), days
-  up to a week, then the date. It changes only when its third argument does: on a page that stays open
+- `formatAge` says "now" under a minute, never more than has passed (100 minutes are "1 hour ago"), from 24 hours on
+  days by the calendar ("yesterday" is the day before, not 47 hours ago), from a week on the date. It changes only when its third argument does: on a page that stays open
   that is [`useNow()`](now.md), with the exact time one step away:
   `<time :datetime="iso" :title="formatDateTime(at, locale)">{{ formatAge(at, locale, minute) }}</time>`.
 - `formatCurrency` takes `Intl.NumberFormatOptions` last; `{ signDisplay: 'exceptZero' }` signs a
