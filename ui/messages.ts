@@ -47,6 +47,7 @@ export const messages = {
       addFilter: 'Add filter',
       filters: 'Filters',
       clearFilters: 'Clear filters',
+      clearBoth: 'Clear search and filters',
       is: 'is',
       isNot: 'is not',
       andMore: '{n} more',
@@ -377,6 +378,7 @@ export const messages = {
       notSaved: '{field} was not saved',
       notSavedText: '“{text}”: {why}',
       draftKept: 'It stays in the field until you come back.',
+      changedMeanwhile: 'Somebody else has changed it to “{text}”. Saving replaces that.',
       copyNamed: 'Copy {name}',
       changeNamed: 'Change {name}',
       // EmptyState
@@ -1185,6 +1187,8 @@ export const messages = {
       recordAfter: 'Next one',
       openAsPage: 'Open as a page',
       leftList: 'No longer in the list',
+      notInRows: 'Not on this page of the list',
+      stepFailed: 'The next page of the list did not come.',
       // Tree
       treeNew: 'Name of the new one',
       treeRename: 'New name of {name}',
@@ -1251,6 +1255,7 @@ export const messages = {
       addFilter: 'Filter hinzufügen',
       filters: 'Filter',
       clearFilters: 'Filter zurücksetzen',
+      clearBoth: 'Suche und Filter zurücksetzen',
       is: 'ist',
       isNot: 'ist nicht',
       andMore: '{n} weitere',
@@ -1581,6 +1586,7 @@ export const messages = {
       notSaved: '{field} wurde nicht gespeichert',
       notSavedText: '„{text}“: {why}',
       draftKept: 'Es steht im Feld, bis du wieder hier bist.',
+      changedMeanwhile: 'Jemand anderes hat es in „{text}“ geändert. Speichern ersetzt das.',
       copyNamed: '{name} kopieren',
       changeNamed: '{name} ändern',
       // EmptyState
@@ -2389,6 +2395,8 @@ export const messages = {
       recordAfter: 'Nächster Eintrag',
       openAsPage: 'Als Seite öffnen',
       leftList: 'Nicht mehr in der Liste',
+      notInRows: 'Nicht auf dieser Seite der Liste',
+      stepFailed: 'Die nächste Seite der Liste kam nicht an.',
       // Tree
       treeNew: 'Name des Neuen',
       treeRename: 'Neuer Name von {name}',
