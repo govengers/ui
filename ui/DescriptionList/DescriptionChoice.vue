@@ -44,7 +44,8 @@ async function take(value: string | number | null): Promise<void> {
 </template>
 
 <style scoped>
-.ui-description-choice { min-width: 0; margin-block: calc((2rem - var(--ui-control-h-sm)) / 2); }
+/* A column: beside other words of its line the picker would stand on their middle, a pixel lower. */
+.ui-description-choice { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; margin-block: calc((2rem - var(--ui-control-h-sm)) / 2); }
 /* As a value that is typed says it: it can be changed. */
 @media (hover: hover) {
   /* The words are cut where they are too long, and their line with them: it gets room below. */
