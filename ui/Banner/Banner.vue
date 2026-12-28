@@ -87,7 +87,7 @@ function dismiss(): void {
 </template>
 
 <style scoped>
-.ui-banner { --_line: calc(var(--ui-leading) * var(--ui-text-sm)); font-size: var(--ui-text-sm); line-height: var(--ui-leading); transition: margin-block-end var(--ui-duration-move) var(--ui-ease); }
+.ui-banner { --_tint: calc(1 - var(--ui-banner-lit)); --_line: calc(var(--ui-leading) * var(--ui-text-sm)); font-size: var(--ui-text-sm); line-height: var(--ui-leading); transition: margin-block-end var(--ui-duration-move) var(--ui-ease); }
 /* Closed it keeps no place, not even the gap of its parent, but stays there: a region that was there
    before its words came is the one that is read out. */
 .ui-banner:empty { position: absolute; }
@@ -96,12 +96,13 @@ function dismiss(): void {
 
 /* Mixed into the ground it lies on, a card or the page: the soft tones are mixed into the card's, and on
    a grey or a beige page that is the colour of the page. */
-.ui-banner[data-variant="info"] { --_sign: var(--ui-info-ink); --_ground: light-dark(color-mix(in srgb, var(--ui-info) 12%, transparent), color-mix(in srgb, var(--ui-info) 20%, transparent)); }
-.ui-banner[data-variant="success"] { --_sign: var(--ui-success-ink); --_ground: light-dark(color-mix(in srgb, var(--ui-success) 15%, transparent), color-mix(in srgb, var(--ui-success) 18%, transparent)); }
-.ui-banner[data-variant="warning"] { --_sign: var(--ui-warning-ink); --_ground: color-mix(in srgb, var(--ui-warning) 18%, transparent); }
-.ui-banner[data-variant="danger"] { --_sign: var(--ui-danger); --_ground: light-dark(color-mix(in srgb, var(--ui-danger) 12%, transparent), color-mix(in srgb, var(--ui-danger) 18%, transparent)); }
+.ui-banner[data-variant="info"] { --_sign: var(--ui-info-ink); --_ground: light-dark(color-mix(in srgb, var(--ui-info) calc(12% * var(--_tint)), transparent), color-mix(in srgb, var(--ui-info) calc(20% * var(--_tint)), transparent)); }
+.ui-banner[data-variant="success"] { --_sign: var(--ui-success-ink); --_ground: light-dark(color-mix(in srgb, var(--ui-success) calc(15% * var(--_tint)), transparent), color-mix(in srgb, var(--ui-success) calc(18% * var(--_tint)), transparent)); }
+.ui-banner[data-variant="warning"] { --_sign: var(--ui-warning-ink); --_ground: color-mix(in srgb, var(--ui-warning) calc(18% * var(--_tint)), transparent); }
+.ui-banner[data-variant="danger"] { --_sign: var(--ui-danger); --_ground: light-dark(color-mix(in srgb, var(--ui-danger) calc(12% * var(--_tint)), transparent), color-mix(in srgb, var(--ui-danger) calc(18% * var(--_tint)), transparent)); }
 
 .ui-banner__box {
+  color-scheme: var(--ui-banner-scheme);
   --ui-focus: var(--ui-ink);
   /* A Button is higher than a line of words: so far it reaches over the line it stands beside. */
   --_raise: calc((var(--_line) - var(--ui-control-h-sm)) / 2);
@@ -129,7 +130,7 @@ function dismiss(): void {
    banner shrink to nothing in a box as wide as its content. */
 .ui-banner__text, .ui-banner__action { --_narrow: calc((28rem - 100%) * 999); }
 .ui-banner__text { flex: 1 1 clamp(12rem, var(--_narrow), 100%); min-width: 0; max-width: 46rem; overflow-wrap: break-word; text-wrap: pretty; }
-.ui-banner__title { display: block; font-weight: var(--ui-weight-semibold); }
+.ui-banner__title { display: block; color: color-mix(in srgb, var(--_sign) calc(100% * var(--ui-banner-lit)), var(--ui-ink)); font-weight: var(--ui-weight-semibold); }
 .ui-banner__action { flex: none; max-width: 100%; display: flex; flex-wrap: wrap; gap: var(--ui-space-2); margin-block: var(--_raise) clamp(var(--_raise), var(--_narrow), 0px); }
 .ui-banner__close {
   --ui-button-ghost-ink: var(--ui-ink-2);

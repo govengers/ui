@@ -95,7 +95,8 @@ A `role="alert"` or `role="status"` region. The Button carries `data-action` whe
 - Bind `open` rather than `v-if`: the region that is read out is then on the page before its words are, which is what
   screen readers need, and what stands below slides back up.
 - Its ground is a tint of what it lies on, so it shows on a card as on the page. `wide` it is opaque, on `--ui-bg`: it can
-  stick over the page.
+  stick over the page. A look may make it a dark board with a lit title (`--ui-banner-lit`, `signal`): what you put into
+  the slots then takes the night half of every token, so use tokens there and no colour of your own.
 - When it goes with the focus in it (on its X, on "Try again"), the next control of the page takes the focus.
 - One at a time in one place. Two causes at once: show the worse one.
 - Say what to do, not only what is wrong: "Check the last four digits", not "Invalid input".
