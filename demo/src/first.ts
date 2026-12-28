@@ -11,8 +11,9 @@ export interface First {
   motion: 'system' | 'reduced' | 'full'
   /** Somebody asked for this look, by a press or by a link. */
   chosen: boolean
-  /** The same for the theme. */
+  /** The same for the theme and the density. */
   themeChosen: boolean
+  densityChosen: boolean
 }
 
 export interface Known {
@@ -43,13 +44,16 @@ export function first(path: string, search: string, stored: (key: string) => str
   const wish = [asked.get('look'), memory('preset')]
   const themes = ['auto', 'light', 'dark'] as const
   const light = [asked.get('theme'), memory('theme')]
+  const dense = [asked.get('density'), memory('density')]
+  const densities = ['comfortable', 'compact'] as const
   return {
     // The bar around a sample application is the site's own and always looks the same.
     look: bar ? known.looks[0]! : pick(known.looks, [...wish, own?.look]),
     theme: pick(themes, [...light, own?.theme, stored('theme')]),
-    density: bar ? 'compact' : pick(['comfortable', 'compact'], [asked.get('density'), sample?.density, memory('density')]),
+    density: bar ? 'compact' : pick(densities, [dense[0], sample?.density, dense[1]]),
     motion: pick(['system', 'reduced', 'full'], [stored('motion')]),
     chosen: wish.some((look) => known.looks.includes(look as string)),
     themeChosen: light.some((theme) => themes.includes(theme as 'auto')),
+    densityChosen: dense.some((density) => densities.includes(density as 'compact')),
   }
 }

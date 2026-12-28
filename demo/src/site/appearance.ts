@@ -3,13 +3,13 @@
 // bring the same picture; the router never sees these keys.
 import { looks as shipped, type Look } from '../looks'
 import { applications } from '../first'
-import { brandLooks, chosen, density, preset, theme, themeChosen, wanted } from '../presets'
+import { brandLooks, chosen, density, densityChosen, preset, theme, themeChosen, wanted } from '../presets'
 import { samples } from '../samples'
 import type { Theme } from '../../../ui/theme'
 import { clean, differing, dressed, type Settings } from '../samples/address'
 import type { Density } from '../samples/sample'
 
-export { choose, chosen, density, motion, preset as look, theme, themeChosen, wanted } from '../presets'
+export { choose, chosen, density, missed, motion, preset as look, theme, themeChosen, wanted } from '../presets'
 
 /** Looks derived from a brand (scripts/brand) come first. */
 export const looks: readonly Look[] = [...brandLooks, ...shipped]
@@ -49,7 +49,7 @@ export function dressOf(app: { look: string; theme?: Theme | undefined; density?
   return {
     look: chosen.value ? wanted.value : app.look,
     theme: themeChosen.value ? theme.value : app.theme ?? theme.value,
-    density: density.value === 'compact' ? density.value : app.density ?? density.value,
+    density: densityChosen.value ? density.value : app.density ?? density.value,
   }
 }
 

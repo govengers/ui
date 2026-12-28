@@ -47,6 +47,7 @@ motion.value = begin.motion
 /** Somebody asked for the look on screen. Until then an application brings its own (site/appearance.ts). */
 export const chosen = ref(begin.chosen)
 export const themeChosen = ref(begin.themeChosen)
+export const densityChosen = ref(begin.densityChosen)
 
 // Only the faces of the look on screen are fetched: ui/fonts/<look>.css and the files it names.
 const fontUrls = import.meta.glob<string>('../../ui/fonts/*.css', { query: '?url', import: 'default', eager: true })
@@ -59,13 +60,15 @@ function sheet(href: string, media: string): Promise<HTMLLinkElement> {
   if (known) return known
   // The head wrote the first look's links before anything was painted (demo/plugins/head.ts).
   const written = [...document.querySelectorAll<HTMLLinkElement>('link[data-first]')].find(link => link.getAttribute('href') === href)
-  const loaded = written !== undefined ? Promise.resolve(written) : new Promise<HTMLLinkElement>(resolve => {
+  const loaded = written !== undefined ? Promise.resolve(written) : new Promise<HTMLLinkElement>((resolve, reject) => {
     const link = document.createElement('link')
     link.rel = 'stylesheet'
     link.href = href
     // A media that never matches still loads the file; `disabled` would not.
     link.media = media
-    link.onload = link.onerror = () => resolve(link)
+    link.onload = () => resolve(link)
+    // Not kept: the next press asks for it again.
+    link.onerror = () => { link.remove(); links.delete(href); reject(new Error(`no stylesheet at ${href}`)) }
     document.head.append(link)
   })
   links.set(href, loaded)
@@ -76,7 +79,8 @@ function sheet(href: string, media: string): Promise<HTMLLinkElement> {
 async function faces(name: string): Promise<void> {
   const href = fontsOf(name)
   if (!href) return
-  const rules = [...(await sheet(href, 'all')).sheet?.cssRules ?? []].filter((rule): rule is CSSFontFaceRule => rule instanceof CSSFontFaceRule)
+  // Without its faces a look falls back to a face of the system.
+  const rules = [...(await sheet(href, 'all').catch(() => undefined))?.sheet?.cssRules ?? []].filter((rule): rule is CSSFontFaceRule => rule instanceof CSSFontFaceRule)
   const wanted = new Set(rules.map(rule => rule.style.fontFamily).filter(family => !family.includes('Fallback')))
   await Promise.all([...wanted].map(family => document.fonts.load(`1em ${family}`, 'Aa0').catch(() => [])))
 }
@@ -91,6 +95,8 @@ export function still(): boolean {
 const worn = ref(begin.look)
 /** The look that was asked for last. It is worn a moment later, when its files are here. */
 export const wanted = ref(begin.look)
+/** The look that was asked for and could not be loaded; the one before is still worn. */
+export const missed = ref<string>()
 let link: HTMLLinkElement | undefined
 let turn = 0
 
@@ -101,8 +107,14 @@ let turn = 0
 async function wear(name: string, fade: boolean): Promise<void> {
   const mine = ++turn
   wanted.value = name
-  const [next] = await Promise.all([sheet(presetUrls[Object.keys(presetUrls).find(path => nameOf(path) === name)!]!, 'not all'), Promise.race([faces(name), wait(1000)])])
+  missed.value = undefined
+  const [next] = await Promise.all([sheet(presetUrls[Object.keys(presetUrls).find(path => nameOf(path) === name)!]!, 'not all').catch(() => undefined), Promise.race([faces(name), wait(1000)])])
   if (mine !== turn) return
+  if (!next) {
+    wanted.value = worn.value
+    missed.value = name
+    return
+  }
   const change = async (): Promise<void> => {
     next.media = 'all'
     if (link && link !== next) link.media = 'not all'
@@ -132,7 +144,7 @@ export function choose(change: { look?: string; theme?: First['theme']; density?
     keep('preset', change.look)
   }
   if (change.theme !== undefined) { theme.value = change.theme; themeChosen.value = true; keep('theme', change.theme) }
-  if (change.density !== undefined) { density.value = change.density; keep('density', change.density) }
+  if (change.density !== undefined) { density.value = change.density; densityChosen.value = true; keep('density', change.density) }
   if (change.motion !== undefined) { motion.value = change.motion; keep('motion', change.motion) }
 }
 

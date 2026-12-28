@@ -29,7 +29,8 @@ export const notHereMarkdown = (collection: Collection): string => `# Not here, 
 function llmsWith(collection: Collection, missing: string, short: readonly Group[] = [], bare = false): string {
   const { cards, looks, samples } = collection
   const pieces = cards.filter(isPiece)
-  const count = (tier: string): number => pieces.filter(card => card.tier === tier).length
+  // As the start page counts: the modules come along with the pieces that need them.
+  const count = (tier: string): number => pieces.filter(card => card.tier === tier && card.group !== 'Modules').length
   return `${[
     '# govengers/ui',
     `> Vue 3 and TypeScript for business applications: ${count('primitive') + count('layout')} components, ${count('block')} blocks and ${count('page')} whole pages that are copied into a project and are its own from then on. No npm package, no Tailwind. ${looks.length} looks, made of CSS custom properties \`--ui-*\` only.`,

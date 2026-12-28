@@ -10,9 +10,10 @@ const nothing = (): null => null
 const kept = (values: Record<string, string>) => (key: string): string | null => values[key] ?? null
 
 test('the address counts first, then what the person chose, then what the page stands in', () => {
-  expect(first('ui/Button', '', nothing, known)).toEqual({ look: 'neutral', theme: 'auto', density: 'comfortable', motion: 'system', chosen: false, themeChosen: false })
+  expect(first('ui/Button', '', nothing, known)).toEqual({ look: 'neutral', theme: 'auto', density: 'comfortable', motion: 'system', chosen: false, themeChosen: false, densityChosen: false })
   expect(first('ui/Button', '', kept({ preset: 'soft', theme: 'dark' }), known)).toMatchObject({ look: 'soft', theme: 'dark', chosen: true })
-  expect(first('ui/Button', '?look=slate&theme=light&density=compact', kept({ preset: 'soft', theme: 'dark' }), known)).toMatchObject({ look: 'slate', theme: 'light', density: 'compact', chosen: true })
+  expect(first('ui/Button', '?look=slate&theme=light&density=compact', kept({ preset: 'soft', theme: 'dark' }), known)).toMatchObject({ look: 'slate', theme: 'light', density: 'compact', chosen: true, densityChosen: true })
+  expect(first('ui/Button', '', kept({ density: 'comfortable' }), known)).toMatchObject({ density: 'comfortable', densityChosen: true })
   expect(first('ui/Button', '?look=nothing', kept({ preset: 'gone' }), known)).toMatchObject({ look: 'neutral', chosen: false })
 })
 
