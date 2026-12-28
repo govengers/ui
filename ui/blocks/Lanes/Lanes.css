@@ -42,7 +42,7 @@
 }
 @media (max-width: 64rem) {
   .ui-lanes { --_name: 12rem; }
-  .ui-lanes[data-tall] { --_name: 9rem; }
+  .ui-lanes[data-tall] { --_name: 10rem; }
 }
 @media (max-width: 40rem) {
   .ui-lanes { --_name: 9rem; --_value: 4.5rem; }
