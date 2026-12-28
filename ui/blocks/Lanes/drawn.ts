@@ -23,7 +23,7 @@ export interface Drawn {
   beside: string
   /** After the name behind the bar, or alone there: what is wrong, or where it was. */
   extra: string
-  /** Too narrow for a border on both sides. */
+  /** Too narrow for a border on both sides, or as short as such a one of the same state in its row: they look the same. */
   thin: boolean
   /** It goes on outside of the range. */
   cutStart: boolean
@@ -34,6 +34,9 @@ export interface Drawn {
 const pad = 18
 const behind = 10
 const iconRoom = 20
+/** Below the first a bar has no room for its border; below the second it carries nothing yet, no icon either. */
+const bare = 12
+const short = iconRoom + 6
 /** Before a bar that waits for another: there the line of its link turns, and its arrow stands. */
 const arrow = 14
 /** Less of a name says nothing. */
@@ -64,6 +67,8 @@ export function stand(item: Pick<Shown, 'start' | 'end' | 'mark' | 'days' | 'ear
 
 export function drawnOf({ items, trackOf, axis, px, rowLabel, rowFixed = false, away = [], textWidth, extraOf }: DrawOptions): Drawn[] {
   const places = items.filter((shown) => isWithin(shown, axis)).map((shown) => ({ shown, ...stand(shown, axis), track: trackOf.get(shown.id) ?? 0 }))
+  // Steps of 11 and of 13 px beside each other: one solid and one with a border would look like two things.
+  const solid = new Set(places.filter(({ shown, size }) => !shown.mark && size * px < bare).map(({ shown }) => shown.item.state))
   return places.map(({ shown, at, size, track }) => {
     const { item } = shown
     const name = item.text ?? (item.label === rowLabel ? '' : item.label)
@@ -77,7 +82,7 @@ export function drawnOf({ items, trackOf, axis, px, rowLabel, rowFixed = false, 
     const need = (name === '' ? 0 : textWidth(name)) + (icon ? iconRoom : 0) + pad
     const fits = !shown.mark && need <= width
     // In a mark there is no room for a sign: it stands before the name.
-    const iconBeside = icon !== undefined && (shown.mark || width < iconRoom + 6)
+    const iconBeside = icon !== undefined && (shown.mark || width < short)
     const taken = iconBeside ? iconRoom : 0
     const reaches = (...texts: string[]): boolean => {
       const all = texts.filter((text) => text !== '').join('  ')
@@ -98,7 +103,7 @@ export function drawnOf({ items, trackOf, axis, px, rowLabel, rowFixed = false, 
       detail: inside === '' ? '' : item.detail ?? '',
       beside: (long && !fits) || nameOnly ? name : '',
       extra: long || extraOnly ? extra : '',
-      thin: !shown.mark && width < 12,
+      thin: !shown.mark && width < (solid.has(item.state) ? short : bare),
       cutStart: shown.start < axis.from,
       cutEnd: shown.end > axis.to,
     }
