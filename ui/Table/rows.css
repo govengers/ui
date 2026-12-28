@@ -117,5 +117,7 @@ tr > .ui-table__cell[data-align="end"] .ui-table__bone { width: var(--ui-space-1
 @media print {
   .ui-table__group, .ui-table__foot { position: static; }
   .ui-table__check, .ui-table__open, .ui-table__actions > * { visibility: hidden; }
-  .ui-table__cell .ui-table__text.ui-table__text { display: block; white-space: normal; word-break: normal; }
+  .ui-table__row .ui-table__cell .ui-table__text.ui-table__text { display: block; overflow: visible; -webkit-line-clamp: none; line-clamp: none; }
+  /* Short ones, a number or a date, stay in one line. */
+  .ui-table__row .ui-table__cell .ui-table__text.ui-table__text[data-long] { white-space: normal; word-break: normal; overflow-wrap: break-word; }
 }
