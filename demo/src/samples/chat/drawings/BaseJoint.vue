@@ -1,6 +1,8 @@
 <script setup lang="ts">
 // HM-311, the section through the base joint of showcase 7: how the pane stands in the base, and where
 // the label rail sits. One unit is a tenth of a millimetre of the thing. Ink on paper in both themes.
+import { useId } from 'vue'
+
 const u = 10 // units per millimetre
 const glass = { x: 620, width: 12.76 * u, top: 130, foot: 1010 }
 const outer = { layer: 6 * u }
@@ -10,19 +12,23 @@ const base = { top: 890, left: 250, right: 1190, bottom: 1500 }
 /** The pane stands this deep in its channel. */
 const pocket = glass.foot - base.top
 const right = glass.x + glass.width
+
+// Each copy of the drawing has its own patterns and marks: another one may stand in a part of the page that is not shown.
+const id = useId()
+const ink = (name: string): string => `url(#${id}-${name})`
 </script>
 
 <template>
-  <svg class="joint" viewBox="0 0 2100 1485" role="img" aria-label="HM-311 base joint of showcase 7, section, 1:1">
+  <svg class="joint" :style="{ '--_metal': ink('metal'), '--_wood': ink('wood') }" viewBox="0 0 2100 1485" role="img" aria-label="HM-311 base joint of showcase 7, section, 1:1">
     <defs>
-      <pattern id="joint-metal" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M 0 0 V 16" class="hatch" /></pattern>
-      <pattern id="joint-wood" width="60" height="26" patternUnits="userSpaceOnUse"><path d="M 0 8 Q 15 2 30 8 T 60 8 M 0 21 Q 15 15 30 21 T 60 21" class="hatch" /></pattern>
-      <marker id="joint-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 1.5 L 9.5 5 L 0 8.5 Z" class="solid" /></marker>
-      <clipPath id="joint-cut"><rect x="60" y="150" width="1290" height="1180" /></clipPath>
+      <pattern :id="`${id}-metal`" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M 0 0 V 16" class="hatch" /></pattern>
+      <pattern :id="`${id}-wood`" width="60" height="26" patternUnits="userSpaceOnUse"><path d="M 0 8 Q 15 2 30 8 T 60 8 M 0 21 Q 15 15 30 21 T 60 21" class="hatch" /></pattern>
+      <marker :id="`${id}-arrow`" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 0 1.5 L 9.5 5 L 0 8.5 Z" class="solid" /></marker>
+      <clipPath :id="`${id}-cut`"><rect x="60" y="150" width="1290" height="1180" /></clipPath>
     </defs>
     <rect width="2100" height="1485" class="paper" />
 
-    <g clip-path="url(#joint-cut)">
+    <g :clip-path="ink('cut')">
       <!-- base: a bronze profile around a wooden core -->
       <path class="wood" :d="`M ${base.left + 40} ${base.top + 40} H ${glass.x - 60} V ${glass.foot + 80} H ${right + 60} V ${base.top + 40} H ${base.right} V ${base.bottom} H ${base.left + 40} Z`" />
       <path class="metal" fill-rule="evenodd" :d="`M ${base.left} ${base.top} H ${glass.x - 24} V ${glass.foot + 44} H ${right + 24} V ${base.top} H ${base.right + 60} V ${base.top + 40} H ${right + 60} V ${glass.foot + 80} H ${glass.x - 60} V ${base.top + 40} H ${base.left + 40} V ${base.bottom} H ${base.left} Z`" />
@@ -44,15 +50,15 @@ const right = glass.x + glass.width
     <!-- three dimensions -->
     <g>
       <path class="thin" :d="`M ${rail.x + rail.width} ${rail.top + 40} V 540 M ${glass.x} 520 V 600`" />
-      <path class="thin" :d="`M ${rail.x + rail.width} 570 H ${glass.x}`" marker-start="url(#joint-arrow)" marker-end="url(#joint-arrow)" />
+      <path class="thin" :d="`M ${rail.x + rail.width} 570 H ${glass.x}`" :marker-start="ink('arrow')" :marker-end="ink('arrow')" />
       <text class="dimension" :x="(rail.x + rail.width + glass.x) / 2" y="548" text-anchor="middle">25</text>
 
-      <path class="thin" :d="`M ${glass.x - 130} 330 H ${glass.x}`" marker-end="url(#joint-arrow)" />
-      <path class="thin" :d="`M ${right + 150} 330 H ${right}`" marker-end="url(#joint-arrow)" />
+      <path class="thin" :d="`M ${glass.x - 130} 330 H ${glass.x}`" :marker-end="ink('arrow')" />
+      <path class="thin" :d="`M ${right + 150} 330 H ${right}`" :marker-end="ink('arrow')" />
       <text class="dimension" :x="right + 170" y="345">12.76</text>
 
       <path class="thin" :d="`M ${right + 40} ${base.top} H 1440 M ${right + 20} ${glass.foot} H 1440`" />
-      <path class="thin" :d="`M 1410 ${base.top} V ${glass.foot}`" marker-start="url(#joint-arrow)" marker-end="url(#joint-arrow)" />
+      <path class="thin" :d="`M 1410 ${base.top} V ${glass.foot}`" :marker-start="ink('arrow')" :marker-end="ink('arrow')" />
       <text class="dimension" x="1450" :y="base.top + pocket / 2 + 15">{{ pocket / u }}</text>
     </g>
 
@@ -76,8 +82,8 @@ const right = glass.x + glass.width
 <style scoped>
 .joint { display: block; width: 100%; height: auto; color: var(--ui-on-paper); font-family: var(--ui-font-sans); }
 .paper { fill: var(--ui-paper); }
-.metal { fill: url(#joint-metal); stroke: currentColor; stroke-width: 6; }
-.wood { fill: url(#joint-wood); stroke: currentColor; stroke-width: 3; }
+.metal { fill: var(--_metal); stroke: currentColor; stroke-width: 6; }
+.wood { fill: var(--_wood); stroke: currentColor; stroke-width: 3; }
 .pane { fill: var(--ui-paper); stroke: currentColor; stroke-width: 6; }
 .hatch { fill: none; stroke: currentColor; stroke-width: 2.5; opacity: 0.6; }
 .solid { fill: currentColor; }

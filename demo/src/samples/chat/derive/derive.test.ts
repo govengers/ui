@@ -1,7 +1,10 @@
 // What the application works out for the reader: who waits and why, what would have told them, what a search finds.
+import { existsSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
 import { following, keepOrder, others, putAside, waiting } from './catchup'
 import { findRooms, isIn, roomsOf } from './channels'
+import { byVersion, filesOf, findFiles, heldBack, validOf } from './files'
 import { laterTimes } from './later'
 import { beforeAt, sectionsOf, spotOf, spotsFor } from './list'
 import { preview } from './notify'
@@ -10,6 +13,8 @@ import { around, costliestFilter, passageOf, search, searchMessages } from './se
 import { firstSentence, hasWord, mentioned, questionIn, sentencesOf } from './text'
 import { moveChannel } from '../commands/channels'
 import { setChannelLevel, setNotificationRule, rulesOf } from '../commands/settings'
+import { papers, totalOf } from '../data/papers'
+import { canShow, hrefOf } from '../pictures'
 import { state } from '../state'
 import { stand, type Stand } from '../testing'
 import { dayAt, daysBefore, nextMonday, on } from '../time'
@@ -165,5 +170,43 @@ describe('your list of channels', () => {
       expect(spotOf(state, last)).toEqual(spot)
       expect(sectionsOf(state).map(({ section }) => section)).toEqual(['Harbour Museum', 'Channels'])
     }
+  })
+})
+
+describe('files', () => {
+  const names = (files: readonly { name: string }[]) => files.map(({ name }) => name)
+  test('an old plan stands inside the one that counts, and only where both are asked for', () => {
+    const all = filesOf(state)
+    const versions = byVersion(state, all)
+    expect(all).toHaveLength(14)
+    expect(versions).toHaveLength(13)
+    expect(names(versions.find(({ file }) => file.id === 'f1')!.older)).toEqual(['HM-204_floor-plan_rev-C.pdf'])
+    expect(validOf(state, state.files['f2']!).id).toBe('f1')
+  })
+  test('are found by name, by sender, by what they show and by where they were posted', () => {
+    expect(names(findFiles(state, { text: 'floor plan' }))).toEqual(['HM-204_floor-plan_rev-D.pdf', 'HM-204_floor-plan_rev-C.pdf'])
+    expect(names(findFiles(state, { text: 'splintered' }))).toEqual(['crate-2-corner.webp'])
+    expect(names(findFiles(state, { from: ['wiebke'] }))).toEqual(['climate-log_01-06.csv'])
+    expect(findFiles(state, { except: { from: ['wiebke'] } })).toHaveLength(13)
+    expect(names(findFiles(state, { in: ['deliveries'] }))).toEqual(['truck-2_load-list.xlsx'])
+    expect(findFiles(state, { since: on(19, '00:00') })).toHaveLength(5)
+  })
+  test('the quote is held back by a private channel, the plan by none', () => {
+    expect(heldBack(state, 'f12')?.id).toBe('quotes')
+    expect(heldBack(state, 'f1')).toBeUndefined()
+  })
+  test('each can be had, and each but the load list shows what is in it', () => {
+    for (const { id, name } of filesOf(state)) {
+      const address = hrefOf({ id, name })
+      expect(address).toBeTruthy()
+      if (address!.startsWith('file:')) expect(existsSync(fileURLToPath(address!))).toBe(true)
+    }
+    expect(names(filesOf(state).filter(({ id }) => !canShow(id)))).toEqual(['truck-2_load-list.xlsx'])
+  })
+  test('the documents add up to what is said about them', () => {
+    const totals = (id: string) => papers[id]!.pages.flat().flatMap((block) => (block.kind === 'sum' ? [totalOf(block.lines)] : []))
+    expect(totals('f9')).toEqual([184_000, 133_500])
+    expect(totals('f12')).toEqual([4_826_000])
+    expect(Object.values(state.messages).find(({ files }) => files?.includes('f12'))!.text).toContain('48,260')
   })
 })

@@ -10,6 +10,7 @@ import Page from '../../../../../ui/Page/Page.vue'
 import PageHeader from '../../../../../ui/PageHeader/PageHeader.vue'
 import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
 import Panes from '../../../../../ui/Panes/Panes.vue'
+import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
 import Tabs from '../../../../../ui/Tabs/Tabs.vue'
 import { useTab } from '../../../../../ui/Tabs/tabs'
 import { textIn, useAddress } from '../../../../../ui/address'
@@ -57,6 +58,8 @@ const found = computed(() => findFiles(state, {
 const files = computed(() => ofKind(found.value, kind.value))
 const waits = computed(() => loading.state.value === 'loading')
 const nothing = computed(() => !waits.value && files.value.length === 0)
+/** Nobody has shared anything yet: there is nothing to look through. */
+const fresh = computed(() => loading.state.value === 'ready' && everything.value.length === 0)
 const versions = computed(() => byVersion(state, files.value))
 const tabs = computed(() => kinds.map((value) => ({ value, label: t(`chat.files.kinds.${value}`), ...(loading.state.value === 'ready' ? { count: ofKind(found.value, value).length } : {}) })))
 
@@ -98,14 +101,14 @@ useShortcuts(() => t('chat.nav.files'), () => [
 
 <template>
   <Page width="fill" data-page="chat.files">
-    <PageHeader :title="t('chat.nav.files')" :actions="[{ label: t('chat.upload.open'), icon: 'upload', run: () => upload() }]">
-      <template #tabs><Tabs v-model="kind" :items="tabs" :label="t('chat.files.show')" /></template>
+    <PageHeader :title="t('chat.nav.files')" :actions="fresh ? [] : [{ label: t('chat.upload.open'), icon: 'upload', run: () => upload() }]">
+      <template v-if="!fresh" #tabs><Tabs v-model="kind" :items="tabs" :label="t('chat.files.show')" /></template>
     </PageHeader>
     <Panes ref="panes" remember="chat.files" :main="{ label: t('chat.nav.files'), min: 27 }" :side="{ label: t('chat.files.details'), size: 24, min: 18, max: 40, folds: true, of: current }">
       <template #main>
-        <FilterBar v-model:search="text" class="bar" searchable :search-label="t('chat.files.search')" :total="files.length" @clear="clear"><FacetFilter v-model="clauses" :facets="facets" sync-query /></FilterBar>
+        <FilterBar v-if="!fresh" v-model:search="text" class="bar" searchable :search-label="t('chat.files.search')" :total="files.length" @clear="clear"><FacetFilter v-model="clauses" :facets="facets" sync-query /></FilterBar>
         <EmptyState v-if="loading.state.value === 'failed'" kind="failed" :title="t('chat.files.failed')"><template #action><Button @click="loading.retry">{{ t('ui.retry') }}</Button></template></EmptyState>
-        <EmptyState v-else-if="nothing && everything.length === 0" kind="first-use" :title="t('chat.files.none')" :description="t('chat.files.noneText')"><template #action><Button variant="primary" @click="upload()">{{ t('chat.upload.open') }}</Button></template></EmptyState>
+        <EmptyState v-else-if="fresh" kind="first-use" :title="t('chat.files.none')" :description="t('chat.files.noneText')"><template #action><Button variant="primary" @click="upload()">{{ t('chat.upload.open') }}</Button></template></EmptyState>
         <EmptyState v-else-if="nothing" :query="text || undefined" :filters="narrowed"><template #action><Button @click="clear">{{ t('chat.files.clear') }}</Button></template></EmptyState>
         <FileTiles v-else-if="kind === 'image'" :files="files" :label="t('chat.files.kinds.image')" :loading="waits" @large="enlarge" />
         <FileList v-else-if="alone" :files="files" :label="t('chat.nav.files')" :loading="waits" @large="enlarge" />
@@ -115,9 +118,10 @@ useShortcuts(() => t('chat.nav.files'), () => [
         <UploadFiles v-model="uploading" :files="dropped" />
         <DropOverlay :title="t('chat.files.drop')" :disabled="uploading" @files="upload" />
       </template>
-      <template v-if="file && !alone && kind !== 'image' && loading.state.value === 'ready'" #side>
-        <PaneHead :title="file.name" />
-        <FileDetails :file="file" :work="work" @large="enlarge" @show="show" />
+      <template v-if="file && !alone && kind !== 'image' && loading.state.value !== 'failed'" #side>
+        <PaneHead :title="waits ? t('chat.files.details') : file.name" />
+        <div v-if="waits" class="shape"><Skeleton shape="rect" height="14rem" /><Skeleton :lines="4" /></div>
+        <FileDetails v-else :file="file" :work="work" @large="enlarge" @show="show" />
       </template>
     </Panes>
   </Page>
@@ -125,4 +129,5 @@ useShortcuts(() => t('chat.nav.files'), () => [
 
 <style scoped>
 .bar { margin-block-end: var(--ui-space-4); }
+.shape { display: grid; gap: var(--ui-space-6); }
 </style>

@@ -1,0 +1,76 @@
+// Files: the marked one beside the list, an old version that says so, and that sharing, uploading and
+// removing change the conversations and can be taken back.
+import { describe, expect, test } from 'bun:test'
+import { settle } from '../../../../../scripts/test/mount'
+import { openSample } from '../../testing'
+import { filesOf, postedIn } from '../derive/files'
+import { state } from '../state'
+
+const open = (query = '', options: Parameters<typeof openSample>[2] = {}) => openSample('chat', `/files${query}`, options)
+const said = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
+const button = (root: ParentNode, name: string): HTMLButtonElement => [...root.querySelectorAll('button')].find((each) => said(each) === name || each.getAttribute('aria-label') === name)!
+const dialog = (): HTMLElement => document.querySelector<HTMLElement>('dialog[open]')!
+const rows = (root: ParentNode): string[] => [...root.querySelectorAll('tr.ui-table__row')].map(said)
+async function press(element: HTMLElement): Promise<void> {
+  element.click()
+  await settle(12)
+}
+
+describe('files', () => {
+  test('the newest is marked and beside the list, with where it was posted', async () => {
+    const { root } = await open()
+    expect(rows(root)).toHaveLength(13)
+    expect(said(root.querySelector('tr[aria-current="true"]'))).toContain('gallery-2-morning.webp')
+    expect(said(root.querySelector('.file'))).toContain('Posted in')
+    expect(root.querySelector('.file a[href*="/d/seun"]')).toBeTruthy()
+  })
+
+  test('an address with an old plan opens it inside the one that counts and says what replaced it', async () => {
+    const { root } = await open('?file=f2')
+    expect(rows(root)).toHaveLength(14)
+    expect(said(root.querySelector('.file'))).toContain('Replaced by rev D')
+    await press(button(root.querySelector('.file')!, 'Show rev D'))
+    expect(said(root.querySelector('tr[aria-current="true"]'))).toContain('rev-D')
+  })
+
+  test('sharing asks for a place, posts there, and Undo takes it back', async () => {
+    const { root } = await open('?file=f1')
+    await press(button(root.querySelector('.file')!, 'Share'))
+    const field = dialog().querySelector<HTMLInputElement>('input[role=combobox]')!
+    field.focus()
+    field.value = 'wieb'
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+    await settle(12)
+    const option = [...document.querySelectorAll<HTMLElement>('[role=option]')].find((each) => said(each).includes('Wiebke'))!
+    option.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    await press(option)
+    const before = postedIn(state, 'f1').length
+    await press(dialog().querySelector<HTMLElement>('[data-action=shareFile]')!)
+    expect(postedIn(state, 'f1')).toHaveLength(before + 1)
+    expect(postedIn(state, 'f1').some((message) => message.in === 'wiebke')).toBe(true)
+    await press(button(document, 'Undo'))
+    expect(postedIn(state, 'f1')).toHaveLength(before)
+  })
+
+  test('only your own file can be removed, and Undo brings it back', async () => {
+    const { root } = await open('?file=f11')
+    await press(root.querySelector<HTMLElement>('.acts [aria-haspopup]')!)
+    await press([...document.querySelectorAll<HTMLElement>('[role=menuitem]')].find((each) => said(each) === 'Remove')!)
+    expect(filesOf(state).some(({ id }) => id === 'f11')).toBe(false)
+    await press(button(document, 'Undo'))
+    expect(filesOf(state).some(({ id }) => id === 'f11')).toBe(true)
+  })
+
+  test('nothing found says so and shows all again with one press', async () => {
+    const { root } = await open('?q=zeppelin')
+    expect(said(root.querySelector('main'))).toContain('Nothing matches')
+    await press(button(root, 'Show all files'))
+    expect(rows(root)).toHaveLength(13)
+  })
+
+  test('before the first file there is one Button, to upload one', async () => {
+    const { root } = await open('', { show: 'empty' })
+    expect(said(root.querySelector('main'))).toContain('No files yet')
+    expect([...root.querySelectorAll('main button')].filter((each) => each.closest('dialog') === null).map(said)).toEqual(['Upload'])
+  })
+})

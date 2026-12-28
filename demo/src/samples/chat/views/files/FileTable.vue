@@ -71,7 +71,7 @@ const newer = (file: FileItem): FileItem | undefined => replacedBy(state, file.i
 
 <style scoped>
 .name { display: flex; align-items: center; gap: var(--ui-space-3); min-width: 0; }
-.thumb { flex: none; display: block; width: 2.25rem; height: 1.75rem; overflow: hidden; border-radius: var(--ui-radius-sm); background: var(--ui-sunk); }
+.thumb { flex: none; display: block; width: 2.25rem; height: 1.75rem; overflow: hidden; border-radius: var(--ui-radius-sm); }
 .words { display: flex; min-width: 0; white-space: pre; }
 .words[data-old] { color: var(--ui-muted); }
 .start { min-width: 0; overflow: hidden; text-overflow: ellipsis; }

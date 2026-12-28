@@ -80,7 +80,8 @@ const facts = computed((): Description[] => {
 
 <style scoped>
 .file { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-5); font-size: var(--ui-text-sm); }
-.look { display: block; width: 100%; padding: 0; overflow: hidden; border: 0; border-radius: var(--ui-radius-control); background: var(--ui-sunk); }
+/* Of an upright page the upper part is enough to know it by: who sent it when stands below without scrolling. */
+.look { display: block; width: 100%; max-height: 22rem; padding: 0; overflow: hidden; border: 0; border-radius: var(--ui-radius-control); background: var(--ui-sunk); }
 button.look { cursor: zoom-in; }
 button.look:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 .acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); }

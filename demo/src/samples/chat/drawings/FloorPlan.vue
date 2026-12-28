@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // HM-204, the floor plan of the exhibition: page 1 is the sheet with title block and detail, pages 2
 // and 3 are the galleries from closer by. Ink on paper in both themes.
-import { computed } from 'vue'
+import { computed, useId } from 'vue'
 import { building, casesOf, entrance, moved, pages, partition, ramp, route, sevenAt, sheet, size, windows, type Revision } from './plan'
 
 const props = withDefaults(defineProps<{ revision: Revision; page?: number }>(), { page: 1 })
@@ -25,15 +25,19 @@ const changes = [
 const listed = computed(() => changes.filter(({ rev }) => rev <= props.revision))
 const block = { x: 2820, y: 2130, width: 1280, height: 740 }
 const dimensions = [{ from: building.x, to: partition.x, text: '12,400' }, { from: partition.x, to: building.x + building.width, text: '20,000' }]
+
+// Each copy of the drawing has its own patterns and marks: another one may stand in a part of the page that is not shown.
+const id = useId()
+const ink = (name: string): string => `url(#${id}-${name})`
 </script>
 
 <template>
-  <svg class="plan" :viewBox="`${view.x} ${view.y} ${view.width} ${view.height}`" role="img" :aria-label="`HM-204 floor plan, revision ${revision}, ${page.title}, ${page.scale}`">
+  <svg class="plan" :style="{ '--_wall': ink('wall') }" :viewBox="`${view.x} ${view.y} ${view.width} ${view.height}`" role="img" :aria-label="`HM-204 floor plan, revision ${revision}, ${page.title}, ${page.scale}`">
     <defs>
-      <pattern id="plan-wall" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M 0 0 V 24" class="hatch" /></pattern>
-      <marker id="plan-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 Z" class="solid" /></marker>
-      <marker id="plan-tick" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="9" markerHeight="9"><path d="M 1 9 L 9 1" class="tick" /></marker>
-      <clipPath id="plan-detail"><circle :cx="detail.x" :cy="detail.y" :r="detail.r" /></clipPath>
+      <pattern :id="`${id}-wall`" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M 0 0 V 24" class="hatch" /></pattern>
+      <marker :id="`${id}-arrow`" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 Z" class="solid" /></marker>
+      <marker :id="`${id}-tick`" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="9" markerHeight="9"><path d="M 1 9 L 9 1" class="tick" /></marker>
+      <clipPath :id="`${id}-detail`"><circle :cx="detail.x" :cy="detail.y" :r="detail.r" /></clipPath>
     </defs>
     <rect :x="view.x" :y="view.y" :width="view.width" :height="view.height" class="paper" />
 
@@ -51,7 +55,7 @@ const dimensions = [{ from: building.x, to: partition.x, text: '12,400' }, { fro
     <rect class="gap" :x="entrance.x - 2" :y="entrance.y" :width="building.wall + 4" :height="entrance.height" />
     <path class="thin" :d="`M ${entrance.x + building.wall} ${entrance.y} h ${entrance.height} A ${entrance.height} ${entrance.height} 0 0 1 ${entrance.x + building.wall} ${entrance.y + entrance.height}`" />
 
-    <path class="route" :d="route" marker-end="url(#plan-arrow)" />
+    <path class="route" :d="route" :marker-end="ink('arrow')" />
 
     <!-- the showcases; where 7 stood before is a broken line -->
     <rect v-if="revision === 'D'" class="former" :x="before.x" :y="before.y" :width="size" :height="size" />
@@ -67,7 +71,7 @@ const dimensions = [{ from: building.x, to: partition.x, text: '12,400' }, { fro
     <template v-if="page === pages[0]">
       <g v-for="{ from, to, text } in dimensions" :key="text">
         <path class="thin" :d="`M ${from} ${south + 40} v 90 M ${to} ${south + 40} v 90`" />
-        <path class="thin" :d="`M ${from} ${south + 100} H ${to}`" marker-start="url(#plan-tick)" marker-end="url(#plan-tick)" />
+        <path class="thin" :d="`M ${from} ${south + 100} H ${to}`" :marker-start="ink('tick')" :marker-end="ink('tick')" />
         <text class="small" :x="(from + to) / 2" :y="south + 76" text-anchor="middle">{{ text }}</text>
       </g>
 
@@ -75,7 +79,7 @@ const dimensions = [{ from: building.x, to: partition.x, text: '12,400' }, { fro
       <circle class="thin" :cx="before.x + size / 2 + 6" :cy="before.y + size / 2" r="105" />
       <text class="small" :x="before.x + size + 50" :y="before.y + size + 60">A</text>
       <circle class="paper thin" :cx="detail.x" :cy="detail.y" :r="detail.r" />
-      <g clip-path="url(#plan-detail)">
+      <g :clip-path="ink('detail')">
         <rect class="wall" :x="detail.x - detail.r" :y="detail.y - detail.r" :width="2 * detail.r" height="52" />
         <rect v-if="revision === 'D'" class="former" :x="inDetail(before.x)" :y="detail.y - 170" :width="size * zoom" height="600" />
         <rect class="case" :x="inDetail(now.x)" :y="detail.y - 170" :width="size * zoom" height="600" />
@@ -84,15 +88,15 @@ const dimensions = [{ from: building.x, to: partition.x, text: '12,400' }, { fro
       </g>
       <template v-if="revision === 'D'">
         <path class="thin" :d="`M ${inDetail(before.x)} ${detail.y - 186} v -60 M ${inDetail(now.x)} ${detail.y - 186} v -60`" />
-        <path class="thin" :d="`M ${inDetail(before.x) - 70} ${detail.y - 222} H ${inDetail(before.x)}`" marker-end="url(#plan-arrow)" />
-        <path class="thin" :d="`M ${inDetail(now.x) + 70} ${detail.y - 222} H ${inDetail(now.x)}`" marker-end="url(#plan-arrow)" />
+        <path class="thin" :d="`M ${inDetail(before.x) - 70} ${detail.y - 222} H ${inDetail(before.x)}`" :marker-end="ink('arrow')" />
+        <path class="thin" :d="`M ${inDetail(now.x) + 70} ${detail.y - 222} H ${inDetail(now.x)}`" :marker-end="ink('arrow')" />
         <text class="small strong" :x="inDetail(now.x) + 84" :y="detail.y - 206">120</text>
       </template>
       <text class="small" :x="detail.x" :y="detail.y + detail.r + 64" text-anchor="middle">Detail A, 1:20</text>
 
       <!-- legend and notes -->
       <g class="legend">
-        <path class="route" d="M 420 2280 H 660" marker-end="url(#plan-arrow)" /><text class="small" x="700" y="2296">Trolley route, 1,400 mm clear</text>
+        <path class="route" d="M 420 2280 H 660" :marker-end="ink('arrow')" /><text class="small" x="700" y="2296">Trolley route, 1,400 mm clear</text>
         <rect class="case" x="420" y="2336" width="60" height="60" /><text class="small" x="700" y="2380">Showcase, 1,200 x 1,200 mm</text>
         <template v-if="revision === 'D'"><rect class="former" x="420" y="2430" width="60" height="60" /><text class="small" x="700" y="2474">Position in revision C</text></template>
       </g>
@@ -120,7 +124,7 @@ const dimensions = [{ from: building.x, to: partition.x, text: '12,400' }, { fro
 .plan { display: block; width: 100%; height: auto; color: var(--ui-on-paper); font-family: var(--ui-font-sans); }
 .paper { fill: var(--ui-paper); }
 .gap { fill: var(--ui-paper); }
-.wall { fill: url(#plan-wall); stroke: currentColor; stroke-width: 7; }
+.wall { fill: var(--_wall); stroke: currentColor; stroke-width: 7; }
 .hatch { stroke: currentColor; stroke-width: 5; opacity: 0.55; }
 .line { fill: none; stroke: currentColor; stroke-width: 5; }
 .thin { fill: none; stroke: currentColor; stroke-width: 3.5; }

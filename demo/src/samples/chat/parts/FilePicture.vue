@@ -23,8 +23,9 @@ const rows = computed(() => rowsOf(props.file.id))
 <style scoped>
 .photo { display: block; width: 100%; height: auto; }
 .photo[data-fills] { height: 100%; object-fit: cover; }
-.page { display: block; }
-:is(.page, .sheet)[data-fills] { container-type: size; display: grid; place-items: center; width: 100%; height: 100%; overflow: clip; }
+/* A page is written from its own edge, also inside a button. */
+.page { display: block; text-align: start; }
+:is(.page, .sheet)[data-fills] { container-type: size; display: grid; place-items: center; width: 100%; height: 100%; overflow: clip; background: var(--ui-sunk); }
 /* An upright page stands whole in the box, one on its side fills it from edge to edge. */
 .page[data-fills][data-upright] > * { inline-size: auto; block-size: 100cqb; }
 .sheet:not([data-fills]) { display: grid; place-items: center; padding-block: var(--ui-space-8); }

@@ -17,7 +17,7 @@ one file your change is about.
 | Time a call takes, no connection, refusals (`?show=`) | `server.ts`: `answered()`, `mayChange()`, `useLoading()` |
 | Interface words, both languages | `messages.ts`; rows as sentences: `words.ts` |
 | State to icon | `marks.ts` |
-| Photographs and drawings (`drawings/`) behind a file | `pictures.ts` |
+| What a file shows and where it can be saved from | `pictures.ts`: photographs, drawings (`drawings/`), documents set from `data/papers.ts`, the climate log as rows; the files themselves in `documents/` |
 | Addresses | `places.ts`: `addressOf(place, message)` |
 | Frame, list of conversations, search over everything | `ChatShell.vue`, `ConversationList.vue`, `find.ts` |
 | What a conversation needs on the screen, without markup | `talk.ts` (messages, draft, send), `reading.ts` (where the new ones begin, read after a second) |
@@ -42,7 +42,10 @@ It exposes `write()` (into the field), `submit()` and `toNew()`. What it is made
 | `MessageText.vue`, `names.ts` | text with links, `@Ines` and `#drawings` made into what they name |
 | `MessageExtras.vue` | below a message: files, the question, reactions, replies, what the thread led to |
 | `MessageFiles.vue`, `Question.vue`, `reactions.ts` | the three of them that decide something themselves |
-| `FilesLarge.vue` | the photographs and drawings of the conversation, large, one after the other |
+| `FilesLarge.vue` | files large, one after the other, with what can be done beside them |
+| `FilePicture.vue`, `FileDetails.vue` | what a file looks like, small; one file with its sender, its places, its versions |
+| `fileWork.ts`, `FileDialogs.vue`, `ShareFile.vue`, `NewVersion.vue`, `UploadFiles.vue` | what is done with a file: share, renew, remove, add |
+| `recipients.ts`, `narrow.ts` | where something can be posted; the filters by person, place and time |
 | `MessageActions.vue` | react, reply, later, edit, mark unread, delete |
 | `PersonName.vue` | a name with the person behind it |
 | `LaterMenu.vue` | when something comes back |
@@ -59,6 +62,12 @@ It exposes `write()` (into the field), `submit()` and `toNew()`. What it is made
 - Times are the office's wall clock as text ("2027-01-19T08:52:00.000"): they compare as they stand. `Date`
   is the sample's clock; what somebody else does later is planned with `clock.after`.
 - Unread is worked out from how far you have read. A thread's replies count for the thread, not its channel.
+
+## The documents
+
+`documents/` holds what the Button Download saves: the pages of `drawings/`, printed to PDF by a browser at 100%, and a
+small workbook. Is a drawing or `data/papers.ts` changed, print them again: open the file large, move its `.ui-paper` pages
+alone into the body with animations off, and print each on a page of its own size.
 
 ## Check
 
