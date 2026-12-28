@@ -13,14 +13,16 @@ laws: [goal-gradient-effect, chunking]
 # Steps
 
 What is behind one, where one is and what comes: a bar in equal segments, the name of each step under
-its own, with a line for the date or the person. Where the names have no room it is one line, the bar
-with the current name and "3 of 7", which opens into the whole list. It shows and leads back; it decides
-nothing.
+its own, with a line for the date or the person. The current segment is thicker than the others, so it stands
+out without its colour, too. Where the names have no room it is one line, the bar with the current name and
+"3 of 7", which opens into the whole list; a step that is wrong stands under it by its name. It shows and leads
+back; it decides nothing.
 
 ## When to use it
 
 - As the head of something that goes in steps: a booking, a delivery, an application.
 - `compact` in the row of a table: the bar and the current name.
+- `list` at the side of what the steps belong to: one under the other, each with its sign.
 
 ## Use something else when
 
@@ -36,7 +38,7 @@ nothing.
 |------|------|-----|
 | this card | always | the contract |
 | `steps.ts` | always | the type of a step |
-| `Steps.vue` | to change it | the bar, both forms |
+| `Steps.vue` | to change it | the bar, the line and the list |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
 Do not load:
@@ -53,6 +55,7 @@ Do not load:
 | `steps` | `readonly Step[]` | required | `{ key, label, state, text?, tone?, open? }`, two to about nine |
 | `label` | `string` | required | what the steps belong to: "Status of the order" |
 | `compact` | `boolean` | `false` | the bar and the current name, nothing to press: one picture whose name says it all |
+| `list` | `boolean` | `false` | one under the other with a sign each, without the bar; give it 12rem or more |
 
 `state` is `done`, `current`, `upcoming`, `failed` or `skipped`. `tone` colours the current segment when it says more
 than "here": `success`, `warning`, `danger`, `neutral`. `open` makes a step a button.
@@ -81,7 +84,7 @@ behind one. Nothing moves on the first paint.
 ## Agent
 
 An ordered list with `label` as its name; the current step has `aria-current="step"`. The narrow line is a button
-whose name says all of it: "Steps: Tax settings, 3 of 7".
+whose name says all of it: "Steps: Tax settings, 3 of 7"; `compact` also names what failed.
 
 ## Gotchas
 

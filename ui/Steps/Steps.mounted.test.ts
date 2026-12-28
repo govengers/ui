@@ -38,6 +38,10 @@ test('narrow: one button that says it all and opens the list; a step taken there
   const brief = root.querySelector<HTMLButtonElement>('button')!
   expect(brief.getAttribute('aria-label')).toBe('First set-up: People, 4 of 5')
   expect(root.querySelector('ol')).toBeNull()
+  // Not only a red segment: which one, and why, and the way there.
+  expect(text(root.querySelector('.ui-steps__wrong'))).toBe('Tax settings, Failed The number is not valid')
+  root.querySelector<HTMLButtonElement>('.ui-steps__wrong button')!.click()
+  expect(went.splice(0)).toEqual(['tax'])
   brief.click()
   await settle()
   expect(brief.getAttribute('aria-expanded')).toBe('true')
@@ -55,4 +59,19 @@ test('compact: a picture with a name, nothing to press', async () => {
   await settle()
   expect(root.querySelector('[role="img"]')?.getAttribute('aria-label')).toBe('SO-10421: People, 1 of 2')
   expect(root.querySelector('button, ol')).toBeNull()
+})
+
+test('compact: what is wrong elsewhere is in the name', async () => {
+  const { root } = mount(Steps as Component, () => ({ steps, label: 'SO-10421', compact: true }))
+  await settle()
+  expect(root.querySelector('[role="img"]')?.getAttribute('aria-label')).toBe('SO-10421: People, 4 of 5, Tax settings, Failed')
+})
+
+test('as a list every step stands there with its sign, however narrow its place is', async () => {
+  wide(220)
+  const { root } = mount(Steps as Component, () => ({ steps, label: 'First set-up', list: true }))
+  await settle()
+  expect(root.querySelector('.ui-steps__brief')).toBeNull()
+  expect(root.querySelectorAll('li .ui-steps__sign')).toHaveLength(5)
+  expect(root.querySelectorAll('.ui-steps__bar')).toHaveLength(0)
 })
