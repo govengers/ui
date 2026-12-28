@@ -173,7 +173,7 @@ useShortcuts(() => t('chat.results.title'), () => [{ keys: '/', label: t('chat.r
           >
             <template #empty><p class="hint begin">{{ t('chat.results.begin') }}</p></template>
             <template #lead="{ item }"><span v-if="item.file" class="thumb"><FilePicture :file="item.file" fills /></span><Avatar v-else-if="item.face" v-bind="item.face" size="sm" /><Icon v-else :name="item.sign!" /></template>
-            <template #title="{ item }"><Marked :text="item.title" :query="item.kind === 'message' || item.kind === 'recent' ? '' : query" /><span v-if="item.place" class="place">{{ item.place }}</span></template>
+            <template #title="{ item }"><span class="by"><span class="named"><Marked :text="item.title" :query="item.kind === 'message' || item.kind === 'recent' ? '' : query" /></span><span v-if="item.place" class="place">{{ item.place }}</span></span></template>
             <template #text="{ item }"><span v-if="item.said" class="said"><Marked :text="item.said" :query="query" /></span></template>
           </ItemList>
           <p v-if="!looks && !waits && !phone" class="hint">{{ t('chat.results.hint') }}</p>
@@ -202,7 +202,10 @@ useShortcuts(() => t('chat.results.title'), () => [{ keys: '/', label: t('chat.r
 .order { width: 11rem; }
 /* The rows begin where the words of the field begin, their ground reaches to the edge of the pane. */
 .rows { --ui-row-py: var(--ui-space-3); margin-inline: calc(-1 * var(--ui-space-4)); }
-.place { display: inline-block; max-width: 100%; margin-inline-start: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
+/* A place that takes a line of its own begins where the name does. */
+.by { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--ui-space-2); }
+.named { min-width: 0; overflow-wrap: anywhere; }
+.place { max-width: 100%; color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
 .said { display: -webkit-box; overflow: hidden; color: var(--ui-ink-2); line-height: 1.4; white-space: normal; text-wrap: pretty; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .thumb { display: block; width: 2.25rem; height: 1.75rem; overflow: hidden; border-radius: var(--ui-radius-sm); }
 .none { padding-block: var(--ui-space-4); }
