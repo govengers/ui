@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // The root of a sample's document: the view in its shell, the toasts, the story.
-import { inject, type Component } from 'vue'
+import { inject, nextTick, ref, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterView, useRoute } from 'vue-router'
+import { RouterView, useRoute, useRouter } from 'vue-router'
 import Toast from '../../../ui/Toast/Toast.vue'
 import type { Sample } from './sample'
 import SampleShell from './SampleShell.vue'
@@ -11,15 +11,32 @@ import StoryRunner from './StoryRunner.vue'
 
 defineProps<{ sample: Sample; tour?: Component | undefined }>()
 const route = useRoute()
+const router = useRouter()
 const { t } = useI18n()
 const story = inject<StoryRun | undefined>('story', undefined)
+
+// Another view fades in; the first one stands at once. What was pressed is often gone with the old
+// view (a row, the way back): then the main part takes the focus, not the document.
+const moved = ref(false)
+router.beforeResolve((to, from) => {
+  if (from.matched.length > 0 && to.matched.at(-1) !== from.matched.at(-1)) moved.value = true
+})
+router.afterEach(async () => {
+  await nextTick()
+  if (moved.value && (document.activeElement ?? document.body) === document.body) document.querySelector('main')?.focus({ preventScroll: true })
+})
 </script>
 
 <template>
   <RouterView v-if="route.meta['bare']" />
   <component :is="sample.shell ?? SampleShell" v-else :nav="sample.navigation(t)" :title="typeof sample.company === 'string' ? sample.company : sample.company()">
-    <RouterView />
+    <RouterView v-slot="{ Component: View }"><component :is="View" :key="route.matched.at(-1)?.path" :class="{ arrives: moved }" /></RouterView>
   </component>
   <Toast />
   <StoryRunner v-if="story && sample.story" :run="story" :story="sample.story" :tour="tour" />
 </template>
+
+<style scoped>
+.arrives { animation: arrive var(--ui-duration-fast) var(--ui-ease-out) backwards; }
+@keyframes arrive { from { opacity: 0; } }
+</style>
