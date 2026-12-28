@@ -26,7 +26,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 const first = computed(() => took.value === undefined && loading.value)
 const about = computed(() => {
   if (took.value === undefined) return first.value ? 'This is what somebody sees until the answer is there.' : 'The answer came: nothing moved, the list faded in.'
-  return took.value < 400 ? 'Too quick for a placeholder: the old list goes, the new one is simply there.' : 'Long enough to be seen: the list fades in over it.'
+  return took.value < 400 ? 'Too quick for a placeholder: the list is simply there.' : 'Long enough to be seen: the list fades in over it.'
 })
 /** What the page says to somebody who does not see the list come. */
 const said = computed(() => (loading.value ? '' : `${deliveries.length} deliveries`))
@@ -41,8 +41,8 @@ const grounds = [
   <section>
     <h2>A page while its data is on the way</h2>
     <div class="bar">
-      <Button size="sm" @click="first ? (loading = false) : load(1600)">{{ first ? 'Let the answer come' : 'Load again in 1.6 s' }}</Button>
-      <Button v-if="!first" size="sm" @click="load(250)">In 0.25 s</Button>
+      <Button size="sm" @click="first ? (loading = false) : load(1600)">{{ first ? 'Let the answer come' : 'From the start, in 1.6 s' }}</Button>
+      <Button v-if="!first" size="sm" @click="load(250)">From the start, in 0.25 s</Button>
       <p>{{ about }}</p>
     </div>
     <div class="page">
@@ -60,10 +60,6 @@ const grounds = [
         <span class="ui-visually-hidden" role="status">{{ said }}</span>
       </Card>
     </div>
-  </section>
-  <section>
-    <h2>Key figures</h2>
-    <Skeleton shape="figure" :count="4" />
   </section>
   <section>
     <h2>Words, as many lines as they will have</h2>

@@ -123,6 +123,8 @@ watch(() => props.loading, (loading) => {
 /* The frame of a card is there and stands still, what will be written in it is not. A box, or in some looks a
    section under a rule, as Card.vue reckons it (--ui-card-box). */
 .ui-skeleton[data-shape="card"] { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr)); gap: var(--ui-grid-gap); }
+/* One alone is as wide as the Card it stands for. */
+.ui-skeleton[data-shape="card"]:not(:has(> :nth-child(2))) { grid-template-columns: minmax(0, 1fr); }
 .ui-skeleton__card { display: grid; gap: var(--ui-space-3); padding: calc(var(--ui-card-lead) + (var(--ui-card-p) - var(--ui-card-lead)) * var(--ui-card-box)) calc(var(--ui-card-p) * var(--ui-card-box)); background: color-mix(in srgb, var(--ui-card-ground) calc(var(--ui-card-box) * 100%), transparent); border: calc(var(--ui-card-line-w) * var(--ui-card-box)) solid var(--ui-card-line); border-block-start: calc(var(--ui-card-line-w) * var(--ui-card-box) + var(--ui-border-width) * (1 - var(--ui-card-box))) solid color-mix(in srgb, var(--ui-card-line) calc(var(--ui-card-box) * 100%), var(--ui-card-rule)); border-radius: calc(var(--ui-radius-card) * var(--ui-card-box)); box-shadow: var(--ui-card-shadow); color: var(--ui-ink); }
 .ui-skeleton__line[data-part="title"] { width: 55%; font-size: var(--ui-text-lg); line-height: var(--ui-leading-tight); }
 
@@ -138,6 +140,9 @@ watch(() => props.loading, (loading) => {
 .ui-skeleton__fill,
 .ui-skeleton__line,
 .ui-skeleton__lead { background: var(--ui-skeleton); outline: 1px solid transparent; outline-offset: -1px; }
+
+/* Printed before the answer came: a paper without grounds would show nothing at all, as if there were nothing. */
+@media print { .ui-skeleton__fill, .ui-skeleton__line, .ui-skeleton__lead { outline-color: currentColor; } }
 
 /* One movement for the whole shape: it comes after the delay, its place held from the start, and then
    breathes slowly. The two are on different elements: with both on one the browser works in every

@@ -76,14 +76,14 @@ Do not load:
 ## Keys
 
 Is the result loaded anew while the focus is in it ("Try again"), its place holds the focus and gives it to the first
-control of what comes.
+control of what comes. On a touch screen it keeps it where that is a text field, whose keyboard nobody asked for.
 
 ## Motion
 
 - It comes after `--ui-loading-delay` with a fade, its place held from the start: nothing moves when it shows.
 - One slow beat for the whole shape, opacity only. Reduced motion takes the beat, not the delay.
-- The result fades in over the leaving shape in `--ui-duration-fast`. Was the shape never seen, the result is there in
-  one frame.
+- The result fades in over the leaving shape in `--ui-duration-fast`. It can be read and pressed from its first frame, nothing
+  waits for the fade. Was the shape never seen, the result is there in one frame.
 
 ## Texts
 
@@ -100,6 +100,7 @@ in one `role="status"` of its own that is there from the start: "4 deliveries", 
 ## Gotchas
 
 - Only for the first load. A refetch keeps the old data on screen, as in the example.
+- Where one figure leads and others support it, give each [Figure](../Figure/Figure.md) its `loading`: it knows its own size.
 - Four figures stand in one line or two by two. Where the page breaks its own differently, give `shape` its grid.
 - A failed read is neither loading nor a result: show the [Banner](../Banner/Banner.md) or
   [EmptyState](../EmptyState/EmptyState.md) with `kind="failed"` instead of this piece.
