@@ -23,11 +23,10 @@ const card = useLive(live.stockCard, () => ({ item: props.item.id }))
 const shown = computed(() => (card.data.value?.item === props.item.id ? card.data.value : undefined))
 const bins = useLive(live.bins, () => ({ filter: { where: { and: [{ field: 'item', op: 'eq' as const, value: props.item.id }] } } as FilterOf<'bins'>, limit: 20 }))
 const lead = computed(() => {
-  const { lastsUntil, outlook } = props.item
+  const { lastsUntil, lowFrom, outlook } = props.item
   if (outlook[0] === 'short') return { text: t('erp.stock.sayNone'), short: true }
   if (lastsUntil !== null) return { text: words.value.say('erp.stock.sayShort', { day: lastsUntil }), short: true }
-  const low = outlook.indexOf('low')
-  return { text: low >= 0 && shown.value ? words.value.say('erp.stock.sayLow', { day: shown.value.days[low]! }) : t('erp.stock.sayEnough'), short: false }
+  return { text: lowFrom === null ? t('erp.stock.sayEnough') : words.value.say('erp.stock.sayLow', { day: lowFrom }), short: false }
 })
 const amount = (value: number): string => words.value.quantity(value, props.item.unit)
 const columns = computed((): TableColumn[] => [

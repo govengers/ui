@@ -9,9 +9,9 @@ import { visitCalendar } from './rows'
 
 interface Context { tables: Tables }
 
-export interface StockFigures { items: number; bins: number; value: number; /** Lots that wait for their release. */ inspection: number }
+export interface StockFigures { items: number; bins: number; value: number; /** The places of the lots that wait for their release. */ waiting: string[] }
 export function stock({ tables: { bins } }: Context): StockFigures {
-  return { items: new Set(bins.map((bin) => bin.item)).size, bins: bins.length, value: round(sum(bins, (bin) => round(bin.quantity * itemOf(bin.item).cost))), inspection: bins.filter((bin) => bin.state === 'inspection').length }
+  return { items: new Set(bins.map((bin) => bin.item)).size, bins: bins.length, value: round(sum(bins, (bin) => round(bin.quantity * itemOf(bin.item).cost))), waiting: bins.filter((bin) => bin.state === 'inspection').map((bin) => bin.id).sort() }
 }
 
 export interface Movement {

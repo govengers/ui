@@ -2,18 +2,16 @@
 export const sales = {
   en: {
     why: {
-      title: 'Why this date', label: 'What {id} waits for', lines: 'Items', facts: 'Delivery',
-      late: '{id} ships {n} working day late. | {id} ships {n} working days late.',
+      label: 'What {id} waits for', lines: 'Items', facts: 'Delivery',
       missing: '{name}: {missing} of {needed} missing until {day}.', missingOpen: '{name}: {missing} of {needed} missing and on no order. Ordered today, they are here on {day}.', was: 'was {was}', tooLate: 'too late',
       moved: '{supplier} moved {id} from {was}.', atDock: '{id} stands at dock {dock} and is not booked in.',
       help: 'See what helps',
-      work: 'Work and parts', truck: 'Truck', promised: 'Promised', ships: 'Ships', leaves: 'Leaves as promised',
-      waits: 'waits for {name}', stepNote: '{made} of {quantity} done', hours: '{hours} h', short: '{missing} of {needed} missing', notOrdered: 'not ordered yet',
-      others: 'The other part is here | All {n} other parts are here', from: 'From', inHall: 'In the hall', from_none: 'Not in stock',
+      work: 'Work and parts', truck: 'Truck', promised: 'Promised', ships: 'Ships',
+      stepNote: '{made} of {quantity} done', hours: '{hours} h', short: '{missing} of {needed} missing', notOrdered: 'not ordered yet',
+      from: 'From', from_none: 'Not in stock',
       quantity: 'Quantity', price: 'Price', sum: 'Sum', change: 'Change quantities', again: 'Order again',
       failed: 'The order could not be read', failedText: 'Nothing is lost. Try it again in a moment.', chainFailed: 'What the order waits for could not be read.', goneText: 'The number may be mistyped, or the draft was discarded.', toList: 'All sales orders',
-      shipped: 'Shipped, promised for {day}.', cancelled: 'Cancelled. What was begun for it is made for stock.',
-      openDraft: 'Go on with the draft', earliest: 'Confirmed now it ships on {day}.', earliestHead: 'Could ship', after: '{n} day after the wish | {n} days after the wish',
+      earliest: 'Confirmed now it ships on {day}.', earliestHead: 'Could ship', after: '{n} day after the wish | {n} days after the wish',
     },
     change: {
       title: 'Change the quantities of {id}', begun: '{quantity}, begun in {order}', ship: 'It ships on {day}, as promised.', late: 'It ships on {day}, {n} day late. | It ships on {day}, {n} days late.',
@@ -35,18 +33,16 @@ export const sales = {
   },
   de: {
     why: {
-      title: 'Warum dieser Termin', label: 'Worauf {id} wartet', lines: 'Artikel', facts: 'Lieferung',
-      late: '{id} geht {n} Arbeitstag zu spät raus. | {id} geht {n} Arbeitstage zu spät raus.',
+      label: 'Worauf {id} wartet', lines: 'Artikel', facts: 'Lieferung',
       missing: '{name}: {missing} von {needed} fehlen bis {day}.', missingOpen: '{name}: {missing} von {needed} fehlen und sind nicht bestellt. Heute bestellt, sind sie am {day} da.', was: 'war {was}', tooLate: 'zu spät',
       moved: '{supplier} hat {id} vom {was} verschoben.', atDock: '{id} steht an Tor {dock} und ist nicht eingebucht.',
       help: 'Was hilft',
-      work: 'Arbeit und Teile', truck: 'Lkw', promised: 'Zugesagt', ships: 'Versand', leaves: 'Geht wie zugesagt raus',
-      waits: 'wartet auf {name}', stepNote: '{made} von {quantity} fertig', hours: '{hours} h', short: '{missing} von {needed} fehlen', notOrdered: 'nicht bestellt',
-      others: 'Das andere Teil ist da | Alle {n} anderen Teile sind da', from: 'Woher', inHall: 'In der Halle', from_none: 'Nicht am Lager',
+      work: 'Arbeit und Teile', truck: 'Lkw', promised: 'Zugesagt', ships: 'Versand',
+      stepNote: '{made} von {quantity} fertig', hours: '{hours} h', short: '{missing} von {needed} fehlen', notOrdered: 'nicht bestellt',
+      from: 'Woher', from_none: 'Nicht am Lager',
       quantity: 'Menge', price: 'Preis', sum: 'Summe', change: 'Mengen ändern', again: 'Noch einmal bestellen',
       failed: 'Der Auftrag ließ sich nicht laden', failedText: 'Nichts ist verloren. Versuch es gleich noch einmal.', chainFailed: 'Worauf der Auftrag wartet, ließ sich nicht laden.', goneText: 'Vielleicht ist die Nummer vertippt, oder der Entwurf wurde verworfen.', toList: 'Alle Kundenaufträge',
-      shipped: 'Versendet, zugesagt für {day}.', cancelled: 'Storniert. Was dafür begonnen wurde, wird für das Lager gefertigt.',
-      openDraft: 'Am Entwurf weiterarbeiten', earliest: 'Jetzt bestätigt geht er am {day} raus.', earliestHead: 'Möglich', after: '{n} Tag nach dem Wunsch | {n} Tage nach dem Wunsch',
+      earliest: 'Jetzt bestätigt geht er am {day} raus.', earliestHead: 'Möglich', after: '{n} Tag nach dem Wunsch | {n} Tage nach dem Wunsch',
     },
     change: {
       title: 'Mengen von {id} ändern', begun: '{quantity}, begonnen in {order}', ship: 'Er geht am {day} raus, wie zugesagt.', late: 'Er geht am {day} raus, {n} Tag zu spät. | Er geht am {day} raus, {n} Tage zu spät.',

@@ -161,6 +161,8 @@ export interface ItemRow { id: string; name: string; unit: Item['unit']; inStock
   places: string[]
   /** The next working days, today first: enough, less than the safety stock, or not enough. */
   outlook: ('enough' | 'low' | 'short')[]
+  /** The day from which less than the safety stock is left; null when it never is. */
+  lowFrom: string | null
 }
 export function showItem({ tables }: Context): (item: Item) => ItemRow {
   const { dateOf } = visitCalendar()
@@ -171,10 +173,11 @@ export function showItem({ tables }: Context): (item: Item) => ItemRow {
     const free = own.filter((bin) => bin.state === 'free')
     const [hall, inStock] = [sum(free.filter((bin) => bin.warehouse === 'hall2'), (bin) => bin.quantity), sum(free, (bin) => bin.quantity)]
     const reserved = sum(cover.demands, (demand) => demand.quantity)
+    const low = cover.balance.findIndex((left) => left < item.safety)
     return {
       id: item.id, name: item.name, unit: item.unit, inStock, hall, dockside: round(inStock - hall), inspection: sum(own, (bin) => bin.quantity) - inStock, reserved, free: Math.max(0, round(inStock - reserved)),
       onOrder: sum(cover.supplies, (supply) => supply.quantity), lastsUntil: cover.firstShort === null ? null : dateOf(cover.firstShort - 1), safety: item.safety, value: sum(own, (bin) => bin.quantity * item.cost), made: item.supplier === undefined, price: item.price ?? null,
-      places: own.map((bin) => bin.id).sort(), outlook: cover.balance.map((left) => (left < 0 ? 'short' : left < item.safety ? 'low' : 'enough')),
+      places: own.map((bin) => bin.id).sort(), outlook: cover.balance.map((left) => (left < 0 ? 'short' : left < item.safety ? 'low' : 'enough')), lowFrom: low < 0 ? null : dateOf(low),
     }
   }
 }

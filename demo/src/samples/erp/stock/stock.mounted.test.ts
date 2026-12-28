@@ -32,11 +32,14 @@ function fill(name: string, value: string): void {
 describe('items', () => {
   test('one row each with what is free of it, and the head adds them up', async () => {
     const { root } = await open('/stock')
-    expect(read(root.querySelector('.ui-page-header__subtitle'))).toBe('17 items in 21 places, worth €25,545.60. One lot waits for its release.')
+    expect(read(root.querySelector('.ui-page-header__subtitle'))).toBe('17 items in 21 places, worth €25,545.60. One lot waits for its release: C-03-1')
+    expect(root.querySelector<HTMLAnchorElement>('.ui-page-header__subtitle a')!.href).toContain('/stock?view=places&item=C-03-1')
     expect(root.querySelectorAll('tbody tr')).toHaveLength(19)
     const column = [...root.querySelectorAll('tbody tr')].find((row) => read(row).includes('AC-650'))!
     expect(read(column)).toContain('28 pcs92 pcs0 pcs80 pcs')
     expect(read(column)).toContain('14 Jan')
+    // More than enough for the orders, less than there should be.
+    expect(read([...root.querySelectorAll('tbody tr')].find((row) => read(row).includes('HS-4')))).toMatch(/Low from \d+ Jan/)
   })
   test('an open one says how long it lasts, where it lies, and what comes and goes', async () => {
     const { router } = await open('/stock?item=AC-650')

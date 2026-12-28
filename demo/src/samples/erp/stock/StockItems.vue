@@ -44,7 +44,7 @@ const strip = (item: ItemRow) => [{ key: item.id, cells: item.outlook.map((state
         <template #cell-free="{ row }"><span :class="{ none: row.free === 0 }">{{ words.quantity(row.free, row.unit) }}</span></template>
         <template #cell-onOrder="{ row }"><span :class="{ none: row.onOrder === 0 }">{{ words.quantity(row.onOrder, row.unit) }}</span></template>
         <template #cell-outlook="{ row }"><CellGrid show="cells" :label="t('erp.stock.next')" :groups="strip(row)" :states="states" /></template>
-        <template #cell-lastsUntil="{ row }"><span v-if="row.lastsUntil" class="ends"><span class="named">{{ t('erp.stock.lasts') }}</span> {{ words.day(row.lastsUntil) }}</span><span v-else class="none">{{ t('erp.stock.lastsAll') }}</span></template>
+        <template #cell-lastsUntil="{ row }"><span v-if="row.lastsUntil" class="ends"><span class="named">{{ t('erp.stock.lasts') }}</span> {{ words.day(row.lastsUntil) }}</span><template v-else-if="row.lowFrom">{{ words.say('erp.stock.lastsLow', { day: row.lowFrom }) }}</template><span v-else class="none">{{ t('erp.stock.lastsAll') }}</span></template>
         <template #cell-value="{ row }"><span :class="{ none: row.value === 0 }">{{ words.money(row.value) }}</span></template>
         <template #empty><EmptyState kind="first-use" :title="t('erp.stock.noItems')" /></template>
       </SearchTable>

@@ -9,6 +9,7 @@ import Page from '../../../../../ui/Page/Page.vue'
 import PageHeader from '../../../../../ui/PageHeader/PageHeader.vue'
 import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
 import Tabs from '../../../../../ui/Tabs/Tabs.vue'
+import RecordLink from '../RecordLink.vue'
 import { useWords } from '../words'
 import { live } from '../world'
 import StockItems from './StockItems.vue'
@@ -21,16 +22,17 @@ const figures = useLive(live.stock)
 const view = computed(() => (route.query['view'] === 'places' ? 'places' : 'items'))
 const line = computed(() => {
   if (figures.data.value === undefined) return undefined
-  const { items, bins, value, inspection } = figures.data.value
-  return `${words.value.say('erp.stock.line', { items: String(items), bins: String(bins), total: value })}${inspection > 0 ? ` ${words.value.say('erp.stock.waits', {}, inspection)}` : ''}`
+  const { items, bins, value } = figures.data.value
+  return words.value.say('erp.stock.line', { items: String(items), bins: String(bins), total: value })
 })
+const waiting = computed(() => figures.data.value?.waiting ?? [])
 const tabs = computed(() => [{ value: 'items', label: t('erp.stock.tab.items'), to: { query: {} } }, { value: 'places', label: t('erp.stock.tab.places'), to: { query: { view: 'places' } } }])
 </script>
 
 <template>
   <Page data-page="stock">
     <PageHeader :title="t('erp.stock.title')">
-      <template v-if="line || !figures.error.value" #subtitle>{{ line }}<Skeleton v-if="!line" width="min(100%, 26rem)" /></template>
+      <template v-if="line || !figures.error.value" #subtitle>{{ line }} <span v-if="waiting.length > 0">{{ t('erp.stock.waits', waiting.length) }} <RecordLink v-for="place in waiting" :id="place" :key="place" /></span><Skeleton v-if="!line" width="min(100%, 26rem)" /></template>
       <template #tabs><Tabs :items="tabs" :model-value="view" :label="t('erp.stock.title')" /></template>
     </PageHeader>
     <StockPlaces v-if="view === 'places'" />
