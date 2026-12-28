@@ -153,9 +153,11 @@ test('what was covered stays covered however the picture is closed, and what cou
     expect(view.root.querySelectorAll('.ui-feedback-shot__place')).toHaveLength(2)
     expect(view.root.textContent).toContain('This could not be covered.')
     // Closed by the X, never by Done; left out and added again, it is as black as it was.
-    press('Close')
+    // The X of the picture, not that of the whole question, which stands before it and has the same name.
+    layer().closest('dialog')!.querySelector<HTMLElement>('.ui-dialog__close')!.click()
+    await settle()
     press('Remove')
-    await settle(1)
+    await settle()
     expect((document.activeElement as HTMLElement).textContent?.trim()).toBe('Add the picture of the page')
     press('Add the picture of the page')
     await settle(1)
