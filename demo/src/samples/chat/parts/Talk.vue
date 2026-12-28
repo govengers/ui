@@ -15,11 +15,14 @@ import { deliver, editMessage, deleteMessage } from '../commands/write'
 import { personOf } from '../derive/places'
 import type { Loading } from '../server'
 import { addressOf } from '../places'
+import { usePhone } from '../room'
 import { state } from '../state'
 import { useTalk } from '../talk'
 import type { Id, Message, Place } from '../types'
 import { useWords } from '../words'
 import Beginning from './Beginning.vue'
+import FirstWords from './FirstWords.vue'
+import HuddleBar from './HuddleBar.vue'
 import { useArrival, useNews } from './arrival'
 import { useLetters } from './letters'
 import { useLift } from './lift'
@@ -62,6 +65,9 @@ useLift(useTemplateRef<HTMLElement>('foot'))
 
 const authorOf = (from: Id): { name: string } => ({ name: personOf(state, from).name })
 const channel = computed(() => { const at = talk.conversation.value; return at?.kind === 'channel' && props.place.thread === undefined ? at : undefined })
+/** The one other person of a direct conversation. */
+const person = computed(() => { const at = talk.conversation.value; return at?.kind === 'direct' && at.people.length === 1 && props.place.thread === undefined ? state.people[at.people[0]!] : undefined })
+const phone = usePhone()
 const page = useTemplateRef<HTMLElement>('page')
 const { news, passed } = useNews({ talk, page, loading: () => props.loading.state.value, newFrom: () => props.newFrom })
 const older = computed(() => (talk.fetching.value ? 'loading' : talk.hidden.value > 0 ? 'more' : undefined))
@@ -151,9 +157,11 @@ defineExpose({
       </template>
       <template #extras="{ message }"><MessageExtras :message="message" :thread="place.thread" :before-new="talk.messages.value[1]?.id === newFrom" @open="large = $event" /></template>
       <template #actions="{ message }"><MessageActions :ref="keep(message.id)" :message="message" :thread="place.thread" @edit="edit(message)" @unread="emit('unread', message.id)" /></template>
-      <template #empty><Beginning v-if="channel" :channel="channel" :closed="talk.closed.value !== undefined" @attach="field?.attach()" @write="field?.focus()" /><EmptyState v-else icon="message-square" :title="t('chat.talk.empty')" /></template>
+      <template #empty><Beginning v-if="channel" :channel="channel" :closed="talk.closed.value !== undefined" @attach="field?.attach()" @write="field?.focus()" /><FirstWords v-else-if="person" :person="person" /><EmptyState v-else icon="message-square" :title="t('chat.talk.empty')" /></template>
     </MessageList>
     <div ref="foot" class="write">
+      <!-- On a phone the conversation covers the frame, and the talk that runs stands over the field. -->
+      <HuddleBar v-if="phone" class="talking" />
       <Write ref="field" :talk="talk" :place="place" :signs="signs" :send-options="sendOptions" @last="editLast" />
     </div>
     <FilesLarge v-model="large" :files="talk.messages.value.flatMap(({ files }) => files ?? [])" :label="t('chat.file.all', { name: words.titleOf(place) })" />
@@ -165,5 +173,6 @@ defineExpose({
 .from { margin: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .from :deep(a) { color: inherit; }
 .messages { --ui-messages-p: var(--ui-page-p); flex: 1; min-height: 0; }
+.talking { margin-block-end: var(--ui-space-2); }
 .write { flex: none; padding: var(--ui-space-2) var(--ui-page-p) calc(var(--ui-space-4) + env(safe-area-inset-bottom, 0px)); }
 </style>

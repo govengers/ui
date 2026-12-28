@@ -15,11 +15,12 @@ import { searchMessages } from '../derive/search'
 import { placeIcon } from '../marks'
 import { addressOf } from '../places'
 import { state } from '../state'
+import { useTalking } from '../talking'
 import { later, momentOf } from '../time'
 import type { Person } from '../types'
 import { useWords } from '../words'
 
-const props = defineProps<{ person: Person }>()
+const props = defineProps<{ person: Person; /** The conversation with them is on the screen: who that is stands at its head. */ here?: boolean }>()
 const { t } = useI18n()
 const router = useRouter()
 const words = useWords()
@@ -29,24 +30,29 @@ const facts = computed((): Description[] => {
   const { status, presence, hours, hoursAhead } = props.person
   return [
     { key: 'now', label: t('chat.person.now'), value: [t(`ui.${presence}`), status].filter(Boolean).join('. ') },
-    ...(hoursAhead === 0 ? [] : [{ key: 'time', label: t('chat.person.time'), value: words.clock(later(momentOf(minute.value), hoursAhead * 60)) }]),
+    ...(hoursAhead === 0 || props.here ? [] : [{ key: 'time', label: t('chat.person.time'), value: words.clock(later(momentOf(minute.value), hoursAhead * 60)) }]),
     { key: 'hours', label: t('chat.person.hours'), value: t('chat.person.fromTo', { from: hours[0], to: hours[1] }) },
   ]
 })
 const together = computed(() => mine(state).filter((each) => each.kind === 'channel' && each.members.includes(props.person.id)))
 const messages = computed(() => searchMessages(state, '', { from: [props.person.id] }).length)
 const files = computed(() => filesOf(state).filter(({ from }) => from === props.person.id).length)
+const talking = useTalking()
+/** The conversation comes with the call. */
+const call = (): void => void talking.start(openDirect({ people: [props.person.id] }).id)
 const write = (): void => void router.push(addressOf({ conversation: openDirect({ people: [props.person.id] }).id }))
 </script>
 
 <template>
   <div class="person">
-    <div class="who"><Avatar :name="person.name" :status="person.presence" size="lg" aria-hidden="true" /><p>{{ person.role }}<span v-if="person.guest" class="guest">{{ t('chat.person.guest') }}</span></p></div>
-    <div class="acts"><Button variant="primary" data-action="openDirect" @click="write"><template #icon><Icon name="message-square" /></template>{{ t('chat.person.write') }}</Button><slot /></div>
+    <template v-if="!here">
+      <div class="who"><Avatar :name="person.name" :status="person.presence" size="lg" aria-hidden="true" /><p>{{ person.role }}<span v-if="person.guest" class="guest">{{ t('chat.person.guest') }}</span></p></div>
+      <div class="acts"><Button variant="primary" data-action="openDirect" @click="write"><template #icon><Icon name="message-square" /></template>{{ t('chat.person.write') }}</Button><Button data-action="startHuddle" @click="call"><template #icon><Icon name="headphones" /></template>{{ t('chat.huddle.start') }}</Button></div>
+    </template>
     <DescriptionList :items="facts" stacked />
     <ul v-if="messages + files > 0">
-      <li v-if="messages > 0"><RouterLink :to="{ name: 'search', query: { from: person.id } }"><Icon name="message-square" size="sm" /><span class="name">{{ t('chat.results.kinds.messages') }}</span><span class="end">{{ messages }}</span></RouterLink></li>
-      <li v-if="files > 0"><RouterLink :to="{ name: 'files', query: { from: person.id } }"><Icon name="paperclip" size="sm" /><span class="name">{{ t('chat.nav.files') }}</span><span class="end">{{ files }}</span></RouterLink></li>
+      <li v-if="messages > 0"><RouterLink :to="{ name: 'search', query: { from: person.id } }"><Icon name="message-square" size="sm" /><span class="name">{{ t('chat.person.wrote', { name: words.short(person.id) }) }}</span><span class="end">{{ messages }}</span></RouterLink></li>
+      <li v-if="files > 0"><RouterLink :to="{ name: 'files', query: { from: person.id } }"><Icon name="paperclip" size="sm" /><span class="name">{{ t('chat.person.posted', { name: words.short(person.id) }) }}</span><span class="end">{{ files }}</span></RouterLink></li>
     </ul>
     <section v-if="together.length > 0">
       <h3>{{ t('chat.person.together') }}</h3>

@@ -31,6 +31,7 @@ import { lines } from '../store'
 import type { Id, Place } from '../types'
 import { useWords } from '../words'
 import About from './about/About.vue'
+import AboutDirect from './about/AboutDirect.vue'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -98,6 +99,8 @@ function unread(place: Place, from: Id, reading: typeof inMain): void {
 // ---- beside the channel ----
 /** A thread, else what there is to know about the channel. The person puts that away, and it stays so. */
 const channel = computed(() => { const at = state.conversations[shown.value?.conversation ?? '']; return at?.kind === 'channel' ? at : undefined })
+/** With whom one writes here. */
+const direct = computed(() => { const at = state.conversations[shown.value?.conversation ?? '']; return at?.kind === 'direct' ? at : undefined })
 const about = useTemplateRef<InstanceType<typeof About>>('about')
 /** Where it does not fit beside the messages it was asked for. */
 const looking = ref(false)
@@ -105,6 +108,7 @@ watch(known, () => { looking.value = false })
 const beside = computed<SidePane | undefined>(() => {
   if (side.value !== undefined) return { label: words.titleOf(side.value), of: side.value.thread, size: 24, min: 20, bare: true, closes: true }
   if (huddling.value) return { label: t('chat.huddle.huddle'), of: known.value, size: 24, min: 20, closes: true }
+  if (direct.value) return { label: t('chat.about.short'), of: direct.value.id, size: 24, min: 20, folds: true }
   return channel.value && { label: t('chat.about.short'), of: channel.value.id, size: 24, min: 20, folds: true }
 })
 async function toPeople(): Promise<void> {
@@ -171,6 +175,7 @@ useShortcuts(() => (main.value === undefined ? '' : words.titleOf(main.value)), 
           <template #actions><Button variant="ghost" :label="t(follows ? 'chat.thread.follow' : 'chat.thread.followNot')" :data-off="!follows || undefined" data-action="followThread" @click="follow"><template #icon><Icon :name="follows ? 'bell' : 'bell-off'" /></template></Button></template>
         </Talk>
         <HuddlePane v-else-if="huddling" @write="talks.main.value?.write()" />
+        <AboutDirect v-else-if="direct" :key="direct.id" :conversation="direct" />
         <About v-else-if="channel" ref="about" :key="channel.id" :channel="channel" />
       </template>
     </Panes>

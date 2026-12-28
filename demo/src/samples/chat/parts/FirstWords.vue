@@ -13,7 +13,7 @@ const props = defineProps<{ person: Person }>()
 const { t } = useI18n()
 const words = useWords()
 const minute = useNow('minute')
-const now = computed(() => [props.person.status ?? t(`ui.${props.person.presence}`), t('chat.person.theirTime', { time: words.clock(clockFor(props.person, momentOf(minute.value))) })].join('. '))
+const now = computed(() => [t(`ui.${props.person.presence}`), props.person.status, props.person.hoursAhead !== 0 && t('chat.person.theirTime', { time: words.clock(clockFor(props.person, momentOf(minute.value))) })].filter(Boolean).join('. '))
 </script>
 
 <template>

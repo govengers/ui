@@ -17,12 +17,14 @@ import { scheduleMessage } from '../commands/write'
 import { laterTimes } from '../derive/later'
 import { memberCount, placeId } from '../derive/places'
 import { usePhone } from '../room'
+import { state } from '../state'
 import type { Talk } from '../talk'
 import { momentOf } from '../time'
 import type { Channel, Moment, Place } from '../types'
 import { useWords } from '../words'
 import AskDecision from './AskDecision.vue'
 import { useAttached } from './attached'
+import OffHours from './OffHours.vue'
 import PickTime from './PickTime.vue'
 import ScheduledRows from './ScheduledRows.vue'
 
@@ -39,6 +41,9 @@ const draft = computed({ get: () => props.talk.draft.value, set: (text) => { pro
 const phone = usePhone()
 const inThread = computed(() => props.place.thread !== undefined)
 const channel = computed<Channel | undefined>(() => { const at = props.talk.conversation.value; return at?.kind === 'channel' ? at : undefined })
+
+/** Whoever reads this alone: it matters whether they work now. */
+const person = computed(() => { const at = props.talk.conversation.value; return at?.kind === 'direct' && at.people.length === 1 ? state.people[at.people[0]!] : undefined })
 
 /** Off by itself again after each reply: who ticks it means this one. */
 const inChannel = ref(false)
@@ -85,11 +90,11 @@ defineExpose({
 
 <template>
   <Composer
-    ref="composer" :key="talk.id.value" v-model="draft" v-model:chips="chips" :closed="closed" :name="inThread ? 'reply' : 'message'" :label="words.readers(talk.conversation.value, inThread)"
+    ref="composer" :key="talk.id.value" v-model="draft" v-model:chips="chips" :closed="closed" :name="inThread ? 'reply' : 'message'" :label="words.readers(talk.conversation.value, inThread, talk.messages.value.length === 0)"
     :send="send" action="sendMessage" :triggers="signs" attach :autofocus="inThread && talk.messages.value.length < 2" :formats="phone ? [] : ['bold', 'italic', 'link']" :send-options="options" @files="take" @last="emit('last')"
   >
     <template v-if="talk.closed.value === 'notMember'" #closed><Button size="sm" variant="primary" data-action="joinChannel" @click="join">{{ t('chat.channels.join') }}</Button></template>
-    <template #above><ScheduledRows :place="place" @back="draft = $event; composer?.focus()" /></template>
+    <template #above><OffHours v-if="person" :person="person" :ready="!empty" @send="sendAt" /><ScheduledRows :place="place" @back="draft = $event; composer?.focus()" /></template>
     <template #tools><Button size="sm" variant="ghost" class="ask" data-action="requestDecision" @mousedown.prevent @click="asking = true"><template #icon><Icon name="circle-question-mark" /></template><span class="word">{{ t('chat.ask.open') }}</span><Tooltip :text="t('chat.ask.hint')" /></Button></template>
     <template v-if="inThread && channel" #below><Checkbox v-model="inChannel" class="also" size="sm" name="alsoInChannel" :label="t('chat.send.also', { name: `#${channel.name}` })" :description="inChannel ? t('chat.send.alsoRead', memberCount(channel)) : undefined" /></template>
   </Composer>

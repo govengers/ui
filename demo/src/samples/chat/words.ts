@@ -55,11 +55,11 @@ export function useWords() {
   /** What a place is called: the thread's title, the person, "#drawings". */
   const titleOf = (place: Place): string => (place.thread === undefined ? where(place.conversation) : threadTitle(state, place.thread) || t('chat.talk.deleted'))
 
-  /** What the composer says about who reads it. */
-  function readers(conversation: Conversation | undefined, thread: boolean): string {
+  /** What the composer says about who reads it. `first`: nobody has written there yet, so it is no reply. */
+  function readers(conversation: Conversation | undefined, thread: boolean, first = false): string {
     if (conversation === undefined) return ''
     if (thread) return t('chat.talk.reply')
-    return conversation.kind === 'direct' ? t('chat.talk.replyTo', { name: where(conversation.id) }) : t('chat.talk.write', { name: where(conversation.id) })
+    return t(conversation.kind === 'direct' && !first ? 'chat.talk.replyTo' : 'chat.talk.write', { name: where(conversation.id) })
   }
 
   /** Why it waits: "Asks you to approve 1,840.00 EUR by 10:00". */

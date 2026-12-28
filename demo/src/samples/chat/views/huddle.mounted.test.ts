@@ -2,6 +2,8 @@
 // and the notes.
 import { describe, expect, test } from 'bun:test'
 import { settle } from '../../../../../scripts/test/mount'
+import type { Ref } from 'vue'
+import type { Showing } from '../../sample'
 import { openSample } from '../../testing'
 import { state } from '../state'
 
@@ -54,5 +56,19 @@ describe('a huddle', () => {
     await press(root, '[data-huddle] button')
     expect(Object.keys(state.huddles)).toEqual([])
     expect(document.activeElement?.tagName).toBe('TEXTAREA')
+  })
+
+  test('without a connection connects again, and its clock stands', async () => {
+    const { root, context: { clock, show } } = await call('seun')
+    clock.set(clock.now() + 5000)
+    await settle(12)
+    ;(show as Ref<Showing>).value = 'offline' // what the bar of the samples does
+    await settle(12)
+    const bar = (): string => said(root.querySelector('.ui-call-bar'))
+    const lost = bar()
+    expect(lost).toContain('Reconnecting')
+    clock.set(clock.now() + 20_000)
+    await settle(12)
+    expect(bar()).toBe(lost)
   })
 })
