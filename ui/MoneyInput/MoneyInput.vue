@@ -165,8 +165,11 @@ defineExpose({ focus: () => control.value?.focus() })
   column-gap: var(--ui-space-1);
   height: var(--_h);
   overflow: hidden;
-  margin: calc(-1 * var(--ui-border-width)) calc(-1 * var(--ui-control-px));
-  padding: 0 var(--ui-control-px);
+  /* Its end is where the amount begins: the focus ring must not lie over the first digit. */
+  margin-block: calc(-1 * var(--ui-border-width));
+  margin-inline: calc(-1 * var(--ui-control-px)) 0;
+  padding-block: 0;
+  padding-inline: var(--ui-control-px) var(--ui-space-1);
   background: none;
   border: 0;
   border-radius: var(--ui-radius-control);
