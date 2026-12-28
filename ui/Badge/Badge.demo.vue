@@ -109,7 +109,7 @@ const tags = ref([...all])
 .row { display: flex; flex-wrap: wrap; gap: var(--ui-space-3); align-items: center; }
 .row + .row { margin-block-start: var(--ui-space-3); }
 .says { display: grid; max-width: 32rem; margin: 0; font-size: var(--ui-text-sm); }
-.says div { display: grid; grid-template-columns: 8rem 1fr; align-items: baseline; padding-block: var(--ui-space-2); }
+.says div { display: grid; grid-template-columns: 7rem 1fr; align-items: baseline; padding-block: var(--ui-space-2); }
 .says div + div { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 .says dd { margin: 0; color: var(--ui-muted); }
 .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--ui-space-2); margin: 0; font-size: var(--ui-text-lg); }

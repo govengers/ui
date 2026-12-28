@@ -72,5 +72,11 @@ onMounted(() => {
 .facts div + div { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 .facts dt { flex: none; width: 5rem; color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .facts dd { margin: 0; font-weight: var(--ui-weight-medium); }
-.facts dd:last-child { margin-inline-start: auto; }
+/* The icon ends where the line ends, not the room around it. */
+.facts dd:last-child { margin-inline: auto calc(-1 * var(--ui-space-2)); }
+@media (width < 30rem) {
+  .facts div { display: grid; grid-template-columns: 1fr auto; column-gap: var(--ui-space-3); row-gap: 0; }
+  .facts dt { width: auto; }
+  .facts dd:last-child { grid-area: 1 / 2 / span 2; }
+}
 </style>
