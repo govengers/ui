@@ -27,6 +27,7 @@ async function check(shape: 'prototype' | 'livewire', prepare: (target: string) 
     symlinkSync(join(root, 'node_modules'), join(target, 'node_modules'))
     await prepare(target)
     gate('bunx', 'vue-tsc', '--noEmit')
+    if (shape === 'prototype') gate('bunx', 'vue-tsc', '--noEmit', '-p', 'tsconfig.vite.json')
     gate('bun', 'scripts/ui-lint.ts', 'src/ui', 'src/pages')
     gate('bun', 'scripts/app-map.ts')
     gate('bunx', 'vite', 'build', '--logLevel', 'error')
@@ -39,10 +40,13 @@ async function check(shape: 'prototype' | 'livewire', prepare: (target: string) 
 await Promise.all([
   check('prototype', async target => {
     const copy = async (...words: string[]): Promise<void> => { if (await run([...words, '--to', target], source, () => undefined) !== 0) throw new Error(`prototype: ${words.join(' ')} does not copy`) }
-    // Every piece, under the settings of Vite's own templates, which are stricter than ours.
+    // Every piece, also under the settings of Vite's own templates: stricter than ours, and without Bun's
+    // types, which know more of the language than a browser project asks for.
     await copy(...readCollection(root).cards.filter(card => isPiece(card) && card.tier !== 'page' && card.files.length > 0).map(({ name }) => name))
-    const settings = JSON.parse(readFileSync(join(target, 'tsconfig.json'), 'utf8')) as { compilerOptions: object }
-    writeFileSync(join(target, 'tsconfig.json'), JSON.stringify({ ...settings, compilerOptions: { ...settings.compilerOptions, noUnusedLocals: true, noUnusedParameters: true, erasableSyntaxOnly: true, noFallthroughCasesInSwitch: true } }))
+    writeFileSync(join(target, 'tsconfig.vite.json'), JSON.stringify({
+      extends: './tsconfig.json', include: ['src/**/*', 'env.d.ts'],
+      compilerOptions: { types: ['vite/client'], noUnusedLocals: true, noUnusedParameters: true, erasableSyntaxOnly: true, noFallthroughCasesInSwitch: true },
+    }))
     // The guide's kind of record is what a list page renamed for it asks for.
     const guide = readFileSync(join(root, 'patterns/working-without-a-backend.md'), 'utf8')
     writeFileSync(join(target, 'src/mock/data.ts'), /```ts\n([\s\S]*?)```/.exec(guide)![1]!)
