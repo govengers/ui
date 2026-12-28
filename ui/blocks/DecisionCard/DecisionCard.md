@@ -1,0 +1,126 @@
+---
+name: DecisionCard
+tier: block
+group: Records
+line: A question one person has to answer, its values, who asks and until when, what follows, and the answer
+intent: [approve, decline, decision, approval request, yes or no, confirm a request, sign off, ask for permission, reason for refusal]
+uses: [Avatar, Button, due, Field, format, Icon, now, RadioGroup, steady, submit, Textarea]
+livewire: false
+status: ready
+laws: [hicks-law, von-restorff-effect, peak-end-rule]
+---
+
+# DecisionCard
+
+One thing one person has to decide. The question comes first, then the exact values, and under each
+answer what follows from it. Decline can ask why. The answer then stands where the Buttons were, with
+who gave it and when, and the values stay above it.
+
+## When to use it
+
+- Somebody asks for a yes: an order, a payment, a deletion, days off, a release.
+- A question with two to five answers that each lead somewhere else: `choices`.
+- What an agent wants to do: AgentApproval of [AgentDock](../AgentDock/AgentDock.md) is this card.
+- Many requests of one kind: a list, and this card in its detail pane with `bare`.
+
+## Use something else when
+
+- Several people have to agree, in an order: [ApprovalRoute](../ApprovalRoute/ApprovalRoute.md), with this card for the one whose turn it is.
+- The person pressed something themselves and has to confirm it: a question in a [Dialog](../../Dialog/Dialog.md).
+
+## Load
+
+| Read | When | Why |
+|------|------|-----|
+| this card | always | the contract |
+| `decision.ts` | always | the types |
+| `DecisionCard.vue`, `DecisionAbout.vue`, `DecisionCard.css` | to change it | the card, what it is about, its look |
+| `ui/tokens.css` | only when changing the look | the tokens it reads |
+
+Do not load:
+
+| Skip | Why |
+|------|-----|
+| `DecisionCard.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
+| other pieces | one piece per need |
+
+## Props
+
+| Prop | Type | Default | Notes |
+|------|------|---------|-------|
+| `title` | `string` | required | the question, or the act as an order: "Order the battery by express?" |
+| `text` | `string` | - | why it is asked, in a sentence or two |
+| `values` | `readonly DecisionValue[]` | - | `{ label, value, was?, lead? }`: exactly what will be done; `was` is struck out before it, `lead` is the one it is about, in large |
+| `by` | `string \| { name, src? }` | - | who asks |
+| `askedAt` | `string` | - | ISO time |
+| `due` | `string` | - | until when: a date or an ISO time |
+| `approveLabel`, `declineLabel` | `string` | "Approve", "Decline" | name the act and its object: "Approve 1,840.00 EUR" |
+| `ifApproved`, `ifDeclined` | `string` | - | what follows from each answer, in a sentence |
+| `choices` | `readonly DecisionChoice[]` | - | `{ key, label, description? }`: several answers instead of a yes; Decline stands beside Send only with a `declineLabel` |
+| `danger` | `boolean` | `false` | it cannot be undone: the Button is red |
+| `reason` | `'none' \| 'optional' \| 'required'` | `'optional'` | whether Decline asks why |
+| `reasonLabel` | `string` | "Why not?" | the question it asks then |
+| `reasons` | `readonly string[]` | - | answers to it that are often given; a press writes one into the field |
+| `decide` | `(decision: Decision) => Promise<unknown>` | - | sends `{ approved, reason?, choice? }`; rejects when it was not taken. Without it the reader cannot decide |
+| `action` | `string` | - | `data-action` of the Buttons that send: the name of the call |
+| `waitsFor` | `string` | - | who can decide, when the reader cannot |
+| `status` | `'open' \| 'approved' \| 'declined' \| 'expired' \| 'withdrawn'` | `'open'` | |
+| `answer` | `{ by?, at?, reason?, choice? }` | - | the answer as it stands; without it the card shows the one it sent |
+| `error` | `string` | - | why what was approved did not work |
+| `takeBack` | `() => Promise<unknown>` | - | takes the answer back; leave it out once that is not possible any more |
+| `bare` | `boolean` | `false` | no frame of its own: in a pane, a Dialog or a Card |
+
+```vue
+<DecisionCard
+  title="Order the battery for forklift 3 by express?"
+  :by="{ name: order.askedBy.name }" :asked-at="order.askedAt" :due="order.due"
+  :values="[{ label: 'Amount', value: money(order.total), lead: true }, { label: 'Supplier', value: order.supplier }]"
+  approve-label="Order for 1,840.00 EUR" if-approved="It leaves tonight and cannot be returned."
+  :status="order.status" :answer="order.answer"
+  :decide="({ approved, reason }) => connection.call(calls.decideRequest, { id: order.id }, { approved, reason })" action="decideRequest"
+/>
+```
+
+## Events
+
+None: `decide` and `takeBack` are functions, so that the card knows whether the answer was taken.
+
+## Slots
+
+| Slot | Props | Content |
+|------|-------|---------|
+| `default` | - | in place of the values: a table, a list to tick, a comparison |
+| `extra` | - | after the answers, away from them: ask about it, open the record |
+
+## Motion
+
+The field for the reason and the line with the answer fade in where the Buttons were (`--ui-duration`);
+nothing moves on the first paint.
+
+## Texts
+
+`ui.approve`, `ui.decline`, `ui.sendAnswer`, `ui.whyNot`, `ui.back`, `ui.asks`, `ui.asksWhen`, `ui.answerDue`, `ui.answerWasDue`,
+`ui.approved`, `ui.approvedBy`, `ui.declined`, `ui.declinedBy`, `ui.withdrawn`, `ui.withdrawnBy`, `ui.decisionExpired`,
+`ui.takeBack`, `ui.routeWaits`, `ui.fieldChoose`, `ui.details`.
+
+## Agent
+
+A `group` with the question as its name. `action` stands on the Button that approves and on the one that
+sends a refusal, never on the Decline that only opens the field.
+
+## Accessibility
+
+What follows is the description of its Button. Decline moves the focus into the field, Back returns it, and
+once answered it goes to the line that says so, but only when the card held it. A polite status says the
+answer. The card takes no focus when it appears.
+
+## Gotchas
+
+- `decide` shows its answer as soon as it resolves. Where a push decides, let it resolve with the push (AgentApproval does).
+- Refused by the server (`throw`), the reason stays in the field and the sentence stands over the Buttons. Errors by
+  field: the reason is the field `reason`.
+- No key approves, nothing counts down, and nothing is approved from now on: each decision is one press.
+- For half a second after Decline opened its field nothing can be sent ([steady](../../steady.md)).
+- A card that was answered before it was shown folds its values away; one answered while it is on the screen
+  keeps them, so nothing under it jumps.
+- Expired or withdrawn: say it with `status`, never by taking the card away under the reader.

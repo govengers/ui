@@ -1,0 +1,135 @@
+// DecisionCard mounted: what goes out with an answer, what stays when it is refused, and where the focus goes.
+import { expect, test } from 'bun:test'
+import { nextTick, ref, type Component } from 'vue'
+import { mount, settle } from '../../../scripts/test/mount'
+import { unread } from '../../steady'
+import DecisionCard from './DecisionCard.vue'
+import type { Decision, DecisionStatus } from './decision'
+
+/** As long as a person needs to read what changed. */
+const read = () => new Promise((resolve) => setTimeout(resolve, unread + 100))
+const text = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
+const button = (root: Element, name: string): HTMLButtonElement => {
+  const found = [...root.querySelectorAll('button')].find((each) => text(each) === name)
+  if (!found) throw new Error(`no button "${name}" in: ${text(root)}`)
+  return found
+}
+async function setup(props: Record<string, unknown> = {}) {
+  const sent: Decision[] = []
+  const view = mount(DecisionCard as Component, () => ({ title: 'Order the battery by express?', values: [{ label: 'Amount', value: '1,840.00 EUR' }], decide: async (decision: Decision) => { sent.push(decision) }, action: 'decideRequest', ...props }))
+  await settle() // Vue drops a click in the millisecond its listener was attached
+  return { ...view, sent }
+}
+
+test('approved once, however often it is pressed, and the focus goes to the line that says so', async () => {
+  const { root, sent } = await setup({ ifApproved: 'It leaves tonight.' })
+  const approve = button(root, 'Approve')
+  expect(document.getElementById(approve.getAttribute('aria-describedby')!)?.textContent).toBe('It leaves tonight.')
+  expect(root.querySelector('[role="group"]')?.getAttribute('aria-labelledby')).toBe(root.querySelector('.ui-decision-card__title')!.id)
+  approve.focus()
+  approve.click()
+  approve.click()
+  await settle()
+  expect(sent).toEqual([{ approved: true }])
+  expect(root.querySelectorAll('button')).toHaveLength(0)
+  expect(text(document.activeElement)).toStartWith('Approved, ')
+  expect(text(root.querySelector('[role="status"]'))).toStartWith('Approved, ')
+  expect(text(root)).toContain('1,840.00 EUR')
+})
+
+test('declining asks why; a reason that is often given fills the field, Back returns to where one was', async () => {
+  const { root, sent } = await setup({ reasons: ['Too expensive'], declineLabel: 'Not by express' })
+  button(root, 'Not by express').focus()
+  button(root, 'Not by express').click()
+  await settle()
+  expect(document.activeElement).toBe(root.querySelector('textarea'))
+  expect(sent).toEqual([])
+  await read()
+  button(root, 'Back').click()
+  await settle()
+  expect(text(document.activeElement)).toBe('Not by express')
+  await read()
+  button(root, 'Not by express').click()
+  await read()
+  button(root, 'Too expensive').click()
+  await nextTick()
+  expect(root.querySelector('textarea')?.value).toBe('Too expensive')
+  root.querySelector('form')!.requestSubmit()
+  await settle()
+  expect(sent).toEqual([{ approved: false, reason: 'Too expensive' }])
+  expect(text(root.querySelector('.ui-decision-card__outcome'))).toContain('Too expensive')
+})
+
+test('the press that opened the question cannot also answer it', async () => {
+  const { root, sent } = await setup()
+  button(root, 'Decline').click()
+  await settle()
+  button(root, 'Decline').click()
+  await settle()
+  expect(sent).toEqual([])
+  expect(root.querySelector('textarea')).not.toBeNull()
+})
+
+test('a reason that has to be given is asked for at its field; a refusal of the server keeps what was written', async () => {
+  let refused = true
+  const { root } = await setup({ reason: 'required', decide: async () => { if (refused) throw Object.assign(new Error('The offer changed.'), { status: 409 }) } })
+  button(root, 'Decline').click()
+  await read()
+  button(root, 'Decline').click()
+  await settle()
+  const field = root.querySelector('textarea')!
+  expect(field.getAttribute('aria-invalid')).toBe('true')
+  expect(document.activeElement).toBe(field)
+  field.value = 'Halvorsen is late.'
+  field.dispatchEvent(new Event('input', { bubbles: true }))
+  await nextTick()
+  button(root, 'Decline').click()
+  await settle()
+  expect(text(root.querySelector('[role="alert"]'))).toContain('The offer changed.')
+  expect(root.querySelector('textarea')?.value).toBe('Halvorsen is late.')
+  refused = false
+  button(root, 'Decline').click()
+  await settle()
+  expect(text(root.querySelector('.ui-decision-card__result'))).toStartWith('Declined, ')
+})
+
+test('several answers: nothing is sent before one is chosen', async () => {
+  const { root, sent } = await setup({ choices: [{ key: 'noon', label: 'Close at 12:00' }, { key: 'closed', label: 'Stay closed' }] })
+  button(root, 'Send answer').click()
+  await settle()
+  expect(sent).toEqual([])
+  expect(text(root)).toContain('Choose one of these.')
+  root.querySelector<HTMLInputElement>('input[value="noon"]')!.click()
+  await nextTick()
+  button(root, 'Send answer').click()
+  await settle()
+  expect(sent).toEqual([{ approved: true, choice: 'noon' }])
+  expect(text(root.querySelector('.ui-decision-card__result'))).toStartWith('Close at 12:00, ')
+})
+
+test('answered long ago the details are folded; taken back they are open and it can be answered again', async () => {
+  const status = ref<DecisionStatus>('approved')
+  const view = mount(DecisionCard as Component, () => ({ title: 'Pay invoice RE-2291', values: [{ label: 'Amount', value: '418.60 EUR' }], status: status.value, answer: status.value === 'open' ? undefined : { by: 'Ruth Zellmer' }, decide: async () => {}, takeBack: async () => { status.value = 'open' } }))
+  await settle()
+  expect(text(view.root.querySelector('.ui-decision-card__result'))).toBe('Approved by Ruth Zellmer')
+  expect(view.root.querySelector('details')?.open).toBe(false)
+  button(view.root, 'Take back').focus()
+  button(view.root, 'Take back').click()
+  await settle()
+  expect(view.root.querySelector('details')).toBeNull()
+  expect(text(view.root)).toContain('418.60 EUR')
+  expect(text(document.activeElement)).toBe('Approve')
+})
+
+test('who only looks sees who it waits for, and an answer from elsewhere takes no focus', async () => {
+  const status = ref<DecisionStatus>('open')
+  const view = mount(DecisionCard as Component, () => ({ title: 'Order the battery?', waitsFor: 'Ruth Zellmer', status: status.value }))
+  expect(view.root.querySelectorAll('button')).toHaveLength(0)
+  expect(text(view.root)).toContain('Waits for Ruth Zellmer')
+  const outside = document.body.appendChild(document.createElement('input'))
+  outside.focus()
+  status.value = 'approved'
+  await settle()
+  expect(document.activeElement).toBe(outside)
+  outside.remove()
+})

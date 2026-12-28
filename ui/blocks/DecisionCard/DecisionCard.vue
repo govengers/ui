@@ -1,0 +1,219 @@
+<script setup lang="ts">
+// DecisionCard: something one person has to decide: the question, the exact values, who asks and until
+// when, and under each answer what follows from it. The answer takes the place of the Buttons.
+import { computed, nextTick, ref, shallowRef, useId, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Avatar from '../../Avatar/Avatar.vue'
+import Button from '../../Button/Button.vue'
+import Field from '../../Field/Field.vue'
+import Icon from '../../Icon/Icon.vue'
+import RadioGroup from '../../RadioGroup/RadioGroup.vue'
+import Textarea from '../../Textarea/Textarea.vue'
+import { dueIn } from '../../due'
+import { formatAge, formatDateTime, formatTime } from '../../format'
+import { useNow } from '../../now'
+import { useSteady } from '../../steady'
+import { useSubmit } from '../../submit'
+import DecisionAbout from './DecisionAbout.vue'
+import type { Decision, DecisionAnswer, DecisionChoice, DecisionPerson, DecisionStatus, DecisionValue } from './decision'
+
+const props = withDefaults(defineProps<{
+  /** The question, or the act as an order: "Order the pane by express?" */
+  title: string
+  /** Why it is asked, in a sentence or two. */
+  text?: string | undefined
+  values?: readonly DecisionValue[] | undefined
+  /** Who asks. */
+  by?: string | DecisionPerson | undefined
+  /** ISO time. */
+  askedAt?: string | undefined
+  /** Until when: a date, or an ISO time. */
+  due?: string | undefined
+  /** On the Buttons: the act and its object, "Approve 1,840.00 EUR". */
+  approveLabel?: string | undefined
+  declineLabel?: string | undefined
+  /** What follows from each answer, in words. */
+  ifApproved?: string | undefined
+  ifDeclined?: string | undefined
+  /** Several answers instead of yes: one is chosen, then sent. */
+  choices?: readonly DecisionChoice[] | undefined
+  /** It cannot be undone. */
+  danger?: boolean | undefined
+  /** Whether Decline asks why. */
+  reason?: 'none' | 'optional' | 'required' | undefined
+  /** The question it asks then. */
+  reasonLabel?: string | undefined
+  /** Answers to it that are often given; a press writes one into the field. */
+  reasons?: readonly string[] | undefined
+  /** Sends the answer; rejects when it was not taken. Without it the reader cannot decide. */
+  decide?: ((decision: Decision) => Promise<unknown>) | undefined
+  /** `data-action` of the Buttons that send: the name of the call. */
+  action?: string | undefined
+  /** Who can decide, when the reader cannot. */
+  waitsFor?: string | undefined
+  status?: DecisionStatus | undefined
+  answer?: DecisionAnswer | undefined
+  /** Why what was approved did not work. */
+  error?: string | undefined
+  /** Takes the answer back, for as long as that is possible. */
+  takeBack?: (() => Promise<unknown>) | undefined
+  /** No frame of its own: in a pane, a Dialog or a Card. */
+  bare?: boolean | undefined
+}>(), { reason: 'optional', status: 'open' })
+const slots = defineSlots<{
+  /** In place of the values: a table, a list to tick, a comparison. */
+  default?: () => unknown
+  /** After the Buttons, far from them: ask about it, open the record. */
+  extra?: () => unknown
+}>()
+
+const { t, locale } = useI18n()
+const id = useId()
+const root = ref<HTMLElement | null>(null)
+const outcome = ref<HTMLElement | null>(null)
+const now = useNow()
+
+const asker = computed(() => (typeof props.by === 'string' ? { name: props.by } : props.by))
+const until = computed(() => (props.due ? dueIn(props.due, locale.value, now.value) : undefined))
+
+/** The answer that was taken, until the page says it itself. */
+const taken = shallowRef<Decision & { at: string }>()
+const state = computed<DecisionStatus>(() => (props.status !== 'open' ? props.status : taken.value ? (taken.value.approved ? 'approved' : 'declined') : 'open'))
+const given = computed<DecisionAnswer>(() => props.answer ?? taken.value ?? {})
+watch([() => props.status, () => props.title], () => { taken.value = undefined })
+/** Decided before it was shown here: what it was about is folded away. */
+const early = props.status !== 'open'
+const past = computed(() => early && state.value !== 'open')
+const about = computed(() => props.text !== undefined || (props.values?.length ?? 0) > 0 || slots.default !== undefined)
+
+// ---- answering ----
+const refusing = ref(false)
+const why = ref('')
+const chosen = ref<string | null>(null)
+/** Which answer was pressed. */
+const sends = ref<'approve' | 'decline'>()
+const { form, submit, busy, error: failure, errors, clear } = useSubmit(async () => {
+  if (refusing.value) sends.value = 'decline'
+  const reason = why.value.trim()
+  const decision: Decision = sends.value === 'decline'
+    ? { approved: false, ...(reason ? { reason } : {}) }
+    : { approved: true, ...(chosen.value === null ? {} : { choice: chosen.value }) }
+  await props.decide?.(decision)
+  taken.value = { ...decision, at: new Date().toISOString() }
+  refusing.value = false
+})
+const unchosen = ref(false)
+function send(answer: 'approve' | 'decline'): void {
+  if (busy.value) return
+  sends.value = answer
+  void submit()
+}
+function approve(): void {
+  unchosen.value = props.choices !== undefined && chosen.value === null
+  if (unchosen.value) root.value?.querySelector<HTMLElement>('input[type="radio"]')?.focus()
+  else send('approve')
+}
+async function decline(): Promise<void> {
+  clear()
+  if (props.reason === 'none') return send('decline')
+  refusing.value = true
+  await nextTick()
+  root.value?.querySelector('textarea')?.focus()
+}
+async function goBack(): Promise<void> {
+  refusing.value = false
+  clear()
+  await nextTick()
+  root.value?.querySelector<HTMLElement>('[data-answer="decline"]')?.focus()
+}
+const back = useSubmit(async () => {
+  await props.takeBack?.()
+  taken.value = undefined
+})
+
+/** The Buttons are gone with the answer: a focus they held goes on to the line that says it, a reader elsewhere keeps theirs. */
+watch(state, async (after, before) => {
+  const held = document.activeElement === document.body || (root.value?.contains(document.activeElement) ?? false)
+  const pressed = sends.value !== undefined || before !== 'open'
+  sends.value = undefined
+  await nextTick()
+  if (!held || !pressed) return
+  if (after === 'open') root.value?.querySelector<HTMLElement>('[data-answer]')?.focus()
+  else outcome.value?.focus()
+})
+const steady = useSteady(() => [state.value, refusing.value])
+
+function when(at: string): string {
+  const [date, today] = [new Date(at), now.value]
+  if (date.toDateString() === today.toDateString()) return formatTime(at, locale.value)
+  return formatDateTime(at, locale.value, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', ...(date.getFullYear() === today.getFullYear() ? {} : { year: 'numeric' }) })
+}
+const result = computed(() => {
+  const { by, at, choice } = given.value
+  const label = props.choices?.find(({ key }) => key === choice)?.label
+  const words = {
+    open: '',
+    approved: label ? [label, by].filter(Boolean).join(', ') : by ? t('ui.approvedBy', { by }) : t('ui.approved'),
+    declined: by ? t('ui.declinedBy', { by }) : t('ui.declined'),
+    expired: t('ui.decisionExpired'),
+    withdrawn: by ? t('ui.withdrawnBy', { by }) : t('ui.withdrawn'),
+  }[state.value]
+  return at ? `${words}, ${when(at)}` : words
+})
+const signs = { open: 'clock', approved: 'check', declined: 'x', expired: 'clock', withdrawn: 'undo-2' } as const
+const options = computed(() => props.choices?.map(({ key, label, description }) => ({ value: key, label, ...(description ? { description } : {}) })) ?? [])
+</script>
+
+<template>
+  <div ref="root" class="ui-decision-card" role="group" :aria-labelledby="`${id}-title`" :data-state="state" :data-bare="bare || undefined" :data-past="past || undefined">
+    <header class="ui-decision-card__head">
+      <p :id="`${id}-title`" class="ui-decision-card__title">{{ title }}</p>
+      <div v-if="state === 'open' && (asker || until)" class="ui-decision-card__facts">
+        <span v-if="asker" class="ui-decision-card__asker"><Avatar :name="asker.name" :src="asker.src" size="sm" aria-hidden="true" />{{ askedAt ? t('ui.asksWhen', { by: asker.name, when: formatAge(askedAt, locale, now) }) : t('ui.asks', { by: asker.name }) }}</span>
+        <span v-if="until" class="ui-decision-card__due" :data-state="until.state"><Icon name="clock" size="sm" />{{ t(until.state === 'late' ? 'ui.answerWasDue' : 'ui.answerDue', { when: until.text }) }}</span>
+      </div>
+    </header>
+    <DecisionAbout v-if="!past && about" :text="text" :values="values"><template v-if="$slots.default" #default><slot /></template></DecisionAbout>
+
+    <!-- One place for all of it: what one can do, and then what was done. -->
+    <div class="ui-decision-card__foot" v-bind="steady">
+      <div v-if="state !== 'open'" key="outcome" class="ui-decision-card__outcome">
+        <p ref="outcome" class="ui-decision-card__result" tabindex="-1"><Icon :name="signs[state]" size="sm" /><span>{{ result }}</span></p>
+        <Button v-if="takeBack && (state === 'approved' || state === 'declined')" size="sm" variant="ghost" :loading="back.busy.value" @click="back.submit">{{ t('ui.takeBack') }}</Button>
+        <p v-if="given.reason" class="ui-decision-card__given">{{ given.reason }}</p>
+        <p v-if="error || back.error.value" class="ui-decision-card__error" :role="back.error.value ? 'alert' : undefined"><Icon name="circle-exclamation-point" size="sm" />{{ back.error.value || error }}</p>
+      </div>
+      <form v-else-if="refusing && decide" key="reason" class="ui-decision-card__reason" v-bind="form" @submit.stop>
+        <Field :label="reasonLabel ?? t('ui.whyNot')" :required="reason === 'required'" :error="errors['reason']"><Textarea v-model="why" name="reason" :rows="2" :disabled="busy" /></Field>
+        <div v-if="reasons?.length" class="ui-decision-card__often" role="group" :aria-label="reasonLabel ?? t('ui.whyNot')">
+          <Button v-for="each in reasons" :key="each" size="sm" :aria-pressed="why === each" :disabled="busy" @click="why = why === each ? '' : each">{{ each }}</Button>
+        </div>
+        <p v-if="failure" class="ui-decision-card__error" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ failure }}</p>
+        <div class="ui-decision-card__actions">
+          <Button type="submit" variant="primary" :data-action="action" :loading="busy">{{ declineLabel ?? t('ui.decline') }}</Button>
+          <Button variant="ghost" :disabled="busy" @click="goBack">{{ t('ui.back') }}</Button>
+        </div>
+      </form>
+      <div v-else-if="decide" key="answers" class="ui-decision-card__open">
+        <Field v-if="choices" group hide-label :label="title" :error="unchosen ? t('ui.fieldChoose') : undefined"><RadioGroup v-model="chosen" :options="options" :name="`${id}-choice`" :disabled="busy" @update:model-value="unchosen = false" /></Field>
+        <p v-if="failure" class="ui-decision-card__error" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ failure }}</p>
+        <div class="ui-decision-card__answers">
+          <div class="ui-decision-card__answer">
+            <Button data-answer="approve" :variant="danger ? 'danger' : 'primary'" :data-action="action" :loading="busy && sends === 'approve'" :disabled="busy && sends === 'decline'" :aria-describedby="ifApproved ? `${id}-yes` : undefined" @click="approve">{{ approveLabel ?? t(choices ? 'ui.sendAnswer' : 'ui.approve') }}</Button>
+            <p v-if="ifApproved" :id="`${id}-yes`" class="ui-decision-card__then" :data-danger="danger || undefined">{{ ifApproved }}</p>
+          </div>
+          <div v-if="!choices || declineLabel" class="ui-decision-card__answer">
+            <Button data-answer="decline" :loading="busy && sends === 'decline'" :disabled="busy && sends === 'approve'" :aria-describedby="ifDeclined ? `${id}-no` : undefined" @click="decline">{{ declineLabel ?? t('ui.decline') }}</Button>
+            <p v-if="ifDeclined" :id="`${id}-no`" class="ui-decision-card__then">{{ ifDeclined }}</p>
+          </div>
+          <div v-if="$slots.extra" class="ui-decision-card__extra"><slot name="extra" /></div>
+        </div>
+      </div>
+      <p v-else-if="waitsFor" key="waits" class="ui-decision-card__waits">{{ t('ui.routeWaits', { who: waitsFor }) }}</p>
+    </div>
+    <DecisionAbout v-if="past && about" past :text="text" :values="values"><template v-if="$slots.default" #default><slot /></template></DecisionAbout>
+    <p class="ui-visually-hidden" role="status">{{ past ? '' : result }}</p>
+  </div>
+</template>
+
+<style scoped src="./DecisionCard.css"></style>

@@ -23,6 +23,7 @@ asked. `compact` is one row of faces for the cell of a table.
 
 ## Use something else when
 
+- One person decides, here and now: [DecisionCard](../DecisionCard/DecisionCard.md).
 - The states of a thing, not people: [WorkflowStatus](../WorkflowStatus/WorkflowStatus.md).
 - Everything that happened, not only the decisions: [Activity](../Activity/Activity.md).
 
@@ -70,7 +71,7 @@ same rules for the page: `standingOf(steps, askedAt)` (`{ states, at, since }`),
 
 ## Events
 
-None: the decision itself is the page's own.
+None: the decision itself is a [DecisionCard](../DecisionCard/DecisionCard.md) beside it.
 
 ## Slots
 
