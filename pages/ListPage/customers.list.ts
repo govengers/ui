@@ -33,17 +33,17 @@ export type CustomerColumn = TableColumn & ColumnOption
 /** What is `optional` is off until somebody picks it in the ColumnsPicker, which remembers the choice. */
 export function columns(t: Translate): CustomerColumn[] {
   return [
-    { key: 'name', label: t('customers.list.fields.name'), sortable: true, required: true },
-    { key: 'city', label: t('customers.list.fields.city'), sortable: true, from: 52 },
-    { key: 'contact', label: t('customers.list.fields.contact'), sortable: true, optional: true },
-    { key: 'email', label: t('customers.list.fields.email'), sortable: true, optional: true },
-    { key: 'country', label: t('customers.list.fields.country'), sortable: true, optional: true },
-    { key: 'owner', label: t('customers.list.fields.owner'), sortable: true, optional: true },
-    { key: 'activeAt', label: t('customers.list.fields.activeAt'), sortable: 'desc', phone: 'detail' },
+    { key: 'name', label: t('customers.list.fields.name'), sortable: true, kind: 'text', required: true },
+    { key: 'city', label: t('customers.list.fields.city'), sortable: true, kind: 'text', from: 52 },
+    { key: 'contact', label: t('customers.list.fields.contact'), sortable: true, kind: 'text', optional: true },
+    { key: 'email', label: t('customers.list.fields.email'), sortable: true, kind: 'text', optional: true },
+    { key: 'country', label: t('customers.list.fields.country'), sortable: true, kind: 'text', optional: true },
+    { key: 'owner', label: t('customers.list.fields.owner'), sortable: true, kind: 'text', optional: true },
+    { key: 'activeAt', label: t('customers.list.fields.activeAt'), sortable: 'desc', kind: 'date', phone: 'detail' },
     { key: 'status', label: t('customers.list.fields.status'), sortable: true, phone: 'detail' },
     { key: 'waiting', label: t('customers.list.fields.waiting'), sortable: 'desc', align: 'end', phone: 'detail' },
     { key: 'revenue', label: t('customers.list.fields.revenue'), sortable: 'desc', align: 'end', from: 42 },
-    { key: 'createdAt', label: t('customers.list.fields.createdAt'), figures: true, sortable: 'desc', optional: true },
+    { key: 'createdAt', label: t('customers.list.fields.createdAt'), figures: true, sortable: 'desc', kind: 'date', optional: true },
   ]
 }
 
