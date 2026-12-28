@@ -3,7 +3,9 @@
 .ui-messages__day::before { content: ""; position: absolute; inset: calc(var(--ui-space-3) + 0.75rem) var(--ui-messages-p) auto; border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 .ui-messages__date { position: relative; display: flex; justify-content: center; height: 1.5rem; }
 .ui-messages__date > * { padding-inline: var(--ui-space-3); border: var(--ui-border-width) solid var(--ui-divider); border-radius: var(--ui-radius-badge); background: var(--ui-surface); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); line-height: calc(1.5rem - 2 * var(--ui-border-width)); color: var(--ui-ink-2); }
-.ui-messages__date--passing { position: sticky; inset-block-start: var(--ui-space-2); z-index: 1; margin-block-end: -1.5rem; opacity: 0; transition: opacity var(--ui-duration-move) var(--ui-ease); pointer-events: none; }
+.ui-messages__date--passing { position: sticky; inset-block-start: var(--ui-space-2); z-index: 1; opacity: 0; transition: opacity var(--ui-duration-move) var(--ui-ease); pointer-events: none; }
+/* Its own line lies over the one that stays. The pull is on that one: with it at its end the label would reach into the next day, over that one's. */
+.ui-messages__date--passing + .ui-messages__date { margin-block-start: -1.5rem; }
 .ui-messages__date--passing > * { box-shadow: var(--ui-shadow-sm); }
 .ui-messages__box[data-moving] .ui-messages__date--passing { opacity: 1; }
 .ui-messages__day[data-plain] { padding: 0; }
