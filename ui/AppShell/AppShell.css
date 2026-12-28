@@ -44,7 +44,8 @@
   grid-area: top;
   position: sticky;
   top: 0;
-  z-index: var(--ui-z-sticky);
+  /* Over whatever sticks below it, a table's head or a page's tools: its corners stand on them. */
+  z-index: calc(var(--ui-z-sticky) + 2);
   display: flex;
   padding-block-start: env(safe-area-inset-top, 0px);
   background: var(--ui-chrome);
@@ -304,7 +305,7 @@
   grid-area: tabs;
   position: sticky;
   bottom: 0;
-  z-index: var(--ui-z-sticky);
+  z-index: calc(var(--ui-z-sticky) + 2);
   height: calc(var(--ui-tabbar-h) + env(safe-area-inset-bottom, 0px));
   padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) var(--_start);
   background: var(--ui-nav);
