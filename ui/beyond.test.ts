@@ -67,3 +67,20 @@ test('another edge after the box changed its size is observed anew', async () =>
   TestResizeObserver.last!.report()
   expect(options.map(({ rootMargin }) => rootMargin)).toEqual(['0px 0px 0px', '-56px 0px 0px'])
 })
+
+test('a box that was not drawn (a closed dialog) is asked again when it opens', async () => {
+  const box = Element.prototype as { checkVisibility?: () => boolean }
+  box.checkVisibility = () => false
+  try {
+    show('bottom', () => 0)
+    await settle(1)
+    TestResizeObserver.last!.report()
+    expect(options).toHaveLength(1)
+    box.checkVisibility = () => true
+    TestResizeObserver.last!.report()
+    TestResizeObserver.last!.report()
+    expect(options).toHaveLength(2)
+  } finally {
+    delete box.checkVisibility
+  }
+})

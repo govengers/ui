@@ -16,12 +16,13 @@ export function useBeyond(element: Readonly<Ref<HTMLElement | null>>, side: 'top
   let size: ResizeObserver | undefined
   let at = NaN
 
-  function look(): void {
+  /** `anew`: observed from the start again, although the edge is where it was. */
+  function look(anew = false): void {
     if (!element.value) return
     const box = scroller(element.value)
     // Something sticky stands inside the padding of the box it scrolls in.
     const now = edge() + (box ? parseFloat(getComputedStyle(box)[side === 'top' ? 'paddingTop' : 'paddingBottom']) || 0 : 0)
-    if (now === at) return
+    if (now === at && !anew) return
     at = now
     sight?.disconnect()
     sight = new IntersectionObserver(([entry]) => {
@@ -36,7 +37,15 @@ export function useBeyond(element: Readonly<Ref<HTMLElement | null>>, side: 'top
     stop()
     if (!element.value || typeof IntersectionObserver === 'undefined') return
     look()
-    size = new ResizeObserver(look)
+    // A dialog that opens: an element that was not drawn and one that lies below are the same to the
+    // observer, so it has to be asked again.
+    const isDrawn = (): boolean => element.value?.checkVisibility?.() ?? true
+    let drawn = isDrawn()
+    size = new ResizeObserver(() => {
+      const before = drawn
+      drawn = isDrawn()
+      look(drawn && !before)
+    })
     size.observe(scroller(element.value) ?? document.documentElement)
   }
   function stop(): void {
