@@ -27,7 +27,7 @@ const figures = (item: Entry) => [{
 </script>
 
 <template>
-  <DetailDrawer :model-value="id || null" :ids="ids.length > 1 ? ids : undefined" :item="entry" :title="title" :figures="figures" :gone="t('accounting.entry.none')" @update:model-value="id = String($event ?? '')">
+  <DetailDrawer :model-value="entry ? id : null" :ids="ids.length > 1 ? ids : undefined" :item="entry" :title="title" :figures="figures" @update:model-value="id = String($event ?? '')">
     <template v-if="slots.list" #list><slot name="list" /></template>
     <template #default="{ item }"><EntryDetail v-if="item" :entry="item" @open="id = $event" /></template>
   </DetailDrawer>

@@ -62,6 +62,8 @@ export function accountSheet(entries: readonly Entry[], no: string, period: stri
 }
 
 function otherSide(entry: Entry, no: string, amount: number): string {
+  // A total holds a whole month: nothing in it stands against anything else.
+  if (entry.total) return ''
   const others = entry.postings.filter((posting) => posting.no !== no && Math.sign(posting.amount) !== Math.sign(amount))
   return others.sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount))[0]?.no ?? ''
 }

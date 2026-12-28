@@ -18,7 +18,6 @@ const en = {
   },
   notes: { title: 'Questions', reply: 'Answer {person}', ask: 'Ask {person}', who: 'Who may know?', text: 'Question', answer: 'Answer', send: 'Send', open: 'Ask about it', waiting: 'Waits for {person}' },
   done: { changed: 'Changed: {what}', reversed: 'Reversed: {what}', said: 'Sent to {person}' },
-  none: 'There is no such entry',
 }
 
 const de: typeof en = {
@@ -40,7 +39,6 @@ const de: typeof en = {
   },
   notes: { title: 'Fragen', reply: '{person} antworten', ask: '{person} fragen', who: 'Wer weiß es?', text: 'Frage', answer: 'Antwort', send: 'Senden', open: 'Dazu fragen', waiting: 'Wartet auf {person}' },
   done: { changed: 'Geändert: {what}', reversed: 'Storniert: {what}', said: 'An {person} gesendet' },
-  none: 'Diese Buchung gibt es nicht',
 }
 
 export const entry = { en, de }

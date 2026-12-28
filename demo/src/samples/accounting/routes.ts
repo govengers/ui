@@ -17,10 +17,10 @@ export const views: Record<ViewName, { path: string; title?: string; view?: View
   'bills.pay': { path: '/bills/pay', title: 'accounting.title.pay' },
   // /vat/2026-11; without a month the one that is due.
   vat: { path: '/vat/:month?', title: 'accounting.title.vat', view: () => import('./views/Vat.vue') },
-  reports: { path: '/reports', title: 'accounting.title.reports' },
-  'reports.accounts': { path: '/reports/accounts', title: 'accounting.title.accounts' },
-  // ?month=2026-11
-  'reports.account': { path: '/reports/accounts/:no' },
+  // ?period=2026-11, 2026-Q4 or 2026 goes along from page to page. One component holds both tabs, so the mark under them slides.
+  reports: { path: '/reports', title: 'accounting.title.reports', view: () => import('./views/Reports.vue') },
+  'reports.accounts': { path: '/reports/accounts', title: 'accounting.title.accounts', view: () => import('./views/Reports.vue') },
+  'reports.account': { path: '/reports/accounts/:no', view: () => import('./views/Account.vue') },
 }
 
 export const routes: RouteRecordRaw[] = Object.entries(views).flatMap(([name, { path, title, view }]) => (view ? [{ path, name, component: view, ...(title ? { meta: { title } } : {}) } as RouteRecordRaw] : []))

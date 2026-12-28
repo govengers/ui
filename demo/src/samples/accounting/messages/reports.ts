@@ -1,0 +1,62 @@
+// Profit and loss, the accounts, and the sheet of one account.
+const en = {
+  title: 'Reports', picker: 'Period', export: 'Export', month: 'Month',
+  keys: { previous: 'Period before', next: 'Period after' },
+  outside: { title: 'No entries in {year}', before: 'The books start on {date}.', after: 'This period has not begun yet.', to: 'Go to {month}' },
+  left: 'Result in {month}', leftSoFar: 'Result in {month} so far', than: 'in {month}', against: 'against {month}', legend: '{month}, and below it the change against {before}',
+  driver: { moreFor: 'What moved it most: {amount} more for', lessFor: 'What moved it most: {amount} less for', moreFrom: 'What moved it most: {amount} more from', lessFrom: 'What moved it most: {amount} less from' },
+  missing: {
+    lines: '{n} bank line | {n} bank lines', bills: '{n} bill | {n} bills',
+    text: '{what} of {month} is missing here, so the result will still change. | {what} of {month} are missing here, so the result will still change.',
+    toBank: 'Place it | Place them', toBills: 'Check it | Check them',
+  },
+  chart: 'Result per month {year}, EUR', result: 'Result', soFar: '{month} so far',
+  caption: 'Profit and loss, {month}',
+  column: { no: 'Number', name: 'Account', change: 'Change', total: '{from} to {to}', year: 'Year', average: 'Average', share: 'Of revenue', balance: 'Balance {date}', debit: 'Debit', credit: 'Credit', date: 'Date', text: 'Text', document: 'Document', against: 'Against', sheetBalance: 'Balance' },
+  side: { debit: 'Dr', credit: 'Cr' },
+  group: { Revenue: 'Revenue', Materials: 'Materials', Staff: 'Staff', Premises: 'Premises', 'Van and travel': 'Van and travel', Selling: 'Selling', Office: 'Office', Depreciation: 'Depreciation', 'Interest and taxes': 'Interest and taxes', 'Fixed assets': 'Fixed assets', 'Current assets': 'Current assets', VAT: 'VAT', Liabilities: 'Liabilities', Equity: 'Equity', 'Carried forward': 'Carried forward' },
+  class: { 0: '{key} Fixed assets and capital', 1: '{key} Money, open items and VAT', 2: '{key} Interest and other', 3: '{key} Purchases and stock', 4: '{key} Running costs', 8: '{key} Revenue', 9: '{key} Carried forward' },
+  none: { title: 'Nothing earned or spent in {month} yet', text: 'The result builds itself from invoices, bills and bank lines.' },
+  noAccounts: { title: 'Nothing on any account yet', text: 'An account is listed with its first entry.' },
+  trial: 'Accounts from {from} to {to}', search: 'Number or name', sum: 'Sum',
+  totalsOnly: 'Until 31.10.2026 the accounts hold monthly totals of the previous software; its balances arrive on that day.',
+  file: { result: 'result-{month}.csv', accounts: 'accounts-{period}.csv', sheet: 'account-{no}-{period}.csv' },
+  sheet: {
+    back: 'Accounts', opening: 'Balance on {date}', caption: 'Account {account}, {from} to {to}', reversed: 'Reversed', sums: 'Debit {debit}, credit {credit}',
+    none: 'No entries in {period}', unchanged: 'The balance is unchanged at {amount}.', empty: 'Nothing has been booked on it.',
+    unknown: { title: 'There is no account {no}', text: 'The nearest ones:' },
+    keys: { group: 'Account sheet' },
+  },
+}
+
+const de: typeof en = {
+  title: 'Berichte', picker: 'Zeitraum', export: 'Exportieren', month: 'Monat',
+  keys: { previous: 'Zeitraum davor', next: 'Zeitraum danach' },
+  outside: { title: 'Keine Buchungen in {year}', before: 'Die Bücher beginnen am {date}.', after: 'Dieser Zeitraum hat noch nicht begonnen.', to: 'Zum {month}' },
+  left: 'Ergebnis im {month}', leftSoFar: 'Ergebnis im {month} bisher', than: 'im {month}', against: 'gegenüber {month}', legend: '{month}, darunter die Veränderung gegenüber {before}',
+  driver: { moreFor: 'Am meisten bewegt: {amount} mehr für', lessFor: 'Am meisten bewegt: {amount} weniger für', moreFrom: 'Am meisten bewegt: {amount} mehr aus', lessFrom: 'Am meisten bewegt: {amount} weniger aus' },
+  missing: {
+    lines: '{n} Bankzeile | {n} Bankzeilen', bills: '{n} Beleg | {n} Belege',
+    text: '{what} vom {month} fehlt hier noch, das Ergebnis ändert sich also. | {what} vom {month} fehlen hier noch, das Ergebnis ändert sich also.',
+    toBank: 'Zuordnen | Zuordnen', toBills: 'Prüfen | Prüfen',
+  },
+  chart: 'Ergebnis je Monat {year}, EUR', result: 'Ergebnis', soFar: '{month} bisher',
+  caption: 'Gewinn und Verlust, {month}',
+  column: { no: 'Nummer', name: 'Konto', change: 'Veränderung', total: '{from} bis {to}', year: 'Jahr', average: 'Durchschnitt', share: 'Vom Umsatz', balance: 'Saldo {date}', debit: 'Soll', credit: 'Haben', date: 'Datum', text: 'Text', document: 'Beleg', against: 'Gegenkonto', sheetBalance: 'Saldo' },
+  side: { debit: 'S', credit: 'H' },
+  group: { Revenue: 'Umsatzerlöse', Materials: 'Material und Fremdleistungen', Staff: 'Personal', Premises: 'Raumkosten', 'Van and travel': 'Fahrzeug und Reisen', Selling: 'Vertrieb', Office: 'Büro und Verwaltung', Depreciation: 'Abschreibungen', 'Interest and taxes': 'Zinsen und Steuern', 'Fixed assets': 'Anlagevermögen', 'Current assets': 'Umlaufvermögen', VAT: 'Umsatzsteuer', Liabilities: 'Verbindlichkeiten', Equity: 'Eigenkapital', 'Carried forward': 'Vorträge' },
+  class: { 0: '{key} Anlage- und Kapitalkonten', 1: '{key} Finanz- und Privatkonten', 2: '{key} Abgrenzungskonten', 3: '{key} Wareneingang und Bestand', 4: '{key} Betriebliche Aufwendungen', 8: '{key} Erlöskonten', 9: '{key} Vortragskonten' },
+  none: { title: 'Im {month} noch nichts verdient oder ausgegeben', text: 'Das Ergebnis entsteht aus Rechnungen, Belegen und Bankzeilen.' },
+  noAccounts: { title: 'Noch nichts auf einem Konto', text: 'Ein Konto steht hier mit seiner ersten Buchung.' },
+  trial: 'Summen und Salden vom {from} bis {to}', search: 'Nummer oder Name', sum: 'Summe',
+  totalsOnly: 'Bis zum 31.10.2026 stehen auf den Konten Monatssummen aus dem Vorsystem; seine Salden kommen an diesem Tag.',
+  file: { result: 'ergebnis-{month}.csv', accounts: 'konten-{period}.csv', sheet: 'konto-{no}-{period}.csv' },
+  sheet: {
+    back: 'Konten', opening: 'Saldo am {date}', caption: 'Konto {account}, {from} bis {to}', reversed: 'Storniert', sums: 'Soll {debit}, Haben {credit}',
+    none: 'Keine Buchungen im Zeitraum {period}', unchanged: 'Der Saldo bleibt {amount}.', empty: 'Auf dem Konto wurde noch nichts gebucht.',
+    unknown: { title: 'Es gibt kein Konto {no}', text: 'Die nächsten:' },
+    keys: { group: 'Kontoblatt' },
+  },
+}
+
+export const reports = { en, de }

@@ -1,0 +1,64 @@
+<script setup lang="ts">
+// Profit and loss, and every account with what moved on it: two ways to ask the same months, so the
+// one that was chosen goes along from tab to tab.
+import { computed, useTemplateRef } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
+import Button from '../../../../../ui/Button/Button.vue'
+import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
+import Page from '../../../../../ui/Page/Page.vue'
+import PageHeader from '../../../../../ui/PageHeader/PageHeader.vue'
+import ColumnsPicker from '../../../../../ui/blocks/ColumnsPicker/ColumnsPicker.vue'
+import type { ColumnChoice } from '../../../../../ui/blocks/ColumnsPicker/columns'
+import PeriodPicker from '../../../../../ui/blocks/PeriodPicker/PeriodPicker.vue'
+import { useMedia } from '../../../../../ui/blocks/RangePicker/media'
+import { useShortcuts } from '../../../../../ui/shortcuts'
+import Tabs from '../../../../../ui/Tabs/Tabs.vue'
+import { firstMonth, runningMonth, useBookPeriod, usePeriodMarks, workingMonth } from '../parts/period'
+import ReadFailed from '../parts/ReadFailed.vue'
+import { useWords } from '../parts/words'
+import { linkTo } from '../routes'
+import { books } from '../state/books'
+import { reading } from '../state/start'
+import AccountsView from './reports/AccountsView.vue'
+import ResultView from './reports/ResultView.vue'
+
+const { t } = useI18n()
+const route = useRoute()
+const { date, monthYear } = useWords()
+const marks = usePeriodMarks()
+
+const tab = computed(() => (route.name === 'reports.accounts' ? 'reports.accounts' : 'reports'))
+const kinds = computed(() => (tab.value === 'reports' ? ['month'] as const : ['month', 'quarter', 'year'] as const))
+const { period, known, go } = useBookPeriod(() => kinds.value)
+const tabs = computed(() => (['reports', 'reports.accounts'] as const).map((value) => ({
+  value, label: t(`accounting.title.${value === 'reports' ? 'reports' : 'accounts'}`), to: linkTo(value, undefined, period.value === workingMonth() ? undefined : { period: period.value })!,
+})))
+
+const picker = useTemplateRef('picker')
+const view = useTemplateRef<{ save: () => void; choice?: ColumnChoice }>('view')
+/** On a phone the table has one column of figures. */
+const wide = useMedia('(min-width: 40rem)')
+useShortcuts(() => t('accounting.reports.title'), () => [
+  { keys: 'alt+arrowleft', label: t('accounting.reports.keys.previous'), run: () => picker.value?.step(-1) },
+  { keys: 'alt+arrowright', label: t('accounting.reports.keys.next'), run: () => picker.value?.step(1) },
+])
+</script>
+
+<template>
+  <Page :data-page="tab === 'reports' ? 'reports.result' : 'reports.accounts'">
+    <PageHeader :title="t('accounting.reports.title')" :actions="known ? [{ label: t('accounting.reports.export'), icon: 'download', disabled: reading === 'loading' || Object.keys(books.entries).length === 0, run: () => view?.save() }] : []">
+      <template #actions>
+        <PeriodPicker ref="picker" :model-value="period" :kinds="kinds" :marks="marks" :min="firstMonth()" :max="runningMonth()" :label="t('accounting.reports.picker')" @update:model-value="go($event)" />
+        <ColumnsPicker v-if="view?.choice && wide" :choice="view.choice" />
+      </template>
+      <template #tabs><Tabs :items="tabs" :model-value="tab" /></template>
+    </PageHeader>
+    <ReadFailed />
+    <EmptyState v-if="!known" :title="t('accounting.reports.outside.title', { year: period.slice(0, 4) })" :description="period.slice(0, 7) < firstMonth() ? t('accounting.reports.outside.before', { date: date(`${firstMonth()}-01`) }) : t('accounting.reports.outside.after')">
+      <template #action><Button @click="go(workingMonth())">{{ t('accounting.reports.outside.to', { month: monthYear(workingMonth()) }) }}</Button></template>
+    </EmptyState>
+    <ResultView v-else-if="tab === 'reports'" ref="view" :month="period" @month="go($event)" />
+    <AccountsView v-else ref="view" :period="period" />
+  </Page>
+</template>

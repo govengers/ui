@@ -40,6 +40,8 @@ export function useWords() {
   const month = (id: string): string => monthText(id, { month: 'long' })
   /** November 2026 */
   const monthYear = (id: string): string => monthText(id, { month: 'long', year: 'numeric' })
+  /** Nov */
+  const monthShort = (id: string): string => monthText(id, { month: 'short' })
   const weekday = (day: string): string => new Intl.DateTimeFormat(locale.value, { weekday: 'long' }).format(new Date(`${day}T12:00`))
   /** "67 days late", "today", "tomorrow", "Thursday", then the date. */
   const due = (day: string): string => {
@@ -56,9 +58,10 @@ export function useWords() {
   const said = (note: Note): string => (note.key === undefined ? note.text : t(`accounting.said.${note.key}`))
 
   /** Where an entry comes from, as the column "Document" says it. */
-  const source = (entry: Entry): string => t(`accounting.source.${entry.source}`, {
+  const source = (entry: Entry): string => t(`accounting.source.${entry.reverses ? 'reversal' : entry.source}`, {
     number: entry.source === 'bill' ? (books.bills[entry.of]?.no ?? entry.of) : entry.of,
     date: date(entry.date),
+    of: shortDate(books.entries[entry.of]?.date ?? entry.date),
   })
 
   const named = (values: Record<string, string | number> = {}): Record<string, string | number> => Object.fromEntries(Object.entries(values).map(([key, value]) => [
@@ -79,6 +82,6 @@ export function useWords() {
     named: { ...values, ...(reason === 'filedDate' ? { next: date(`${addMonths(String(values['month']), 1)}-01`) } : {}) },
   })
 
-  return { money, euros, unit, quantity, country, date, shortDate, time, month, monthYear, weekday, due, account, accountName, person, said, source, say, refusal, locale: computed(() => locale.value) }
+  return { money, euros, unit, quantity, country, date, shortDate, time, month, monthYear, monthShort, weekday, due, account, accountName, person, said, source, say, refusal, locale: computed(() => locale.value) }
 }
 export type Words = ReturnType<typeof useWords>

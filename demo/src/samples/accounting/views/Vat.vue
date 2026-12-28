@@ -13,13 +13,13 @@ import Page from '../../../../../ui/Page/Page.vue'
 import PageHeader from '../../../../../ui/PageHeader/PageHeader.vue'
 import PeriodPicker from '../../../../../ui/blocks/PeriodPicker/PeriodPicker.vue'
 import { isPeriod, kindOf } from '../../../../../ui/blocks/PeriodPicker/period'
+import { useMedia } from '../../../../../ui/blocks/RangePicker/media'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import Switch from '../../../../../ui/Switch/Switch.vue'
 import { useAddress } from '../parts/address'
 import EntryDrawer from '../parts/EntryDrawer.vue'
 import { firstMonth, runningMonth, usePeriodMarks, workingMonth } from '../parts/period'
 import ReadFailed from '../parts/ReadFailed.vue'
-import { useNarrow } from '../parts/room'
 import { useWords } from '../parts/words'
 import { addMonths } from '../rules/money'
 import { entriesBehind, vatDueOf, wholeForm } from '../rules/vat'
@@ -69,7 +69,7 @@ const ids = computed(() => {
   return open.includes(at.entry) || at.entry === '' ? [...new Set(open)] : [at.entry]
 })
 
-const narrow = useNarrow()
+const narrow = useMedia('(max-width: 39.99rem)')
 const picker = useTemplateRef('picker')
 const panel = useTemplateRef('panel')
 useShortcuts(() => t('accounting.vat.keys.group'), () => [

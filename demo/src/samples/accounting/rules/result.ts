@@ -24,11 +24,11 @@ export const monthsOf = (year: string, until: string): string[] => Array.from({ 
 
 export interface ResultRow { key: string; name: string; months: number[]; total: number; average: number; accounts: ResultRow[] }
 
-/** The table: a row per group with its accounts, for `shown` months; total and average over `over`. Accounts nothing was booked on are left out. */
-export function resultTable(all: Results, shown: readonly string[], over: readonly string[]): { groups: ResultRow[]; result: ResultRow } {
+/** The table: a row per group with its accounts, for `shown` months; the total over `over`, the average over the months of it that have ended. Accounts nothing was booked on are left out. */
+export function resultTable(all: Results, shown: readonly string[], over: readonly string[], ended: readonly string[] = over): { groups: ResultRow[]; result: ResultRow } {
   const row = (key: string, name: string, nos: readonly string[], inner: ResultRow[] = []): ResultRow => {
-    const total = sum(over.map((month) => sum(nos.map((no) => of(all, no, month)))))
-    return { key, name, months: shown.map((month) => sum(nos.map((no) => of(all, no, month)))), total, average: over.length === 0 ? 0 : Math.round(total / over.length), accounts: inner }
+    const totalOf = (months: readonly string[]): number => sum(months.map((month) => sum(nos.map((no) => of(all, no, month)))))
+    return { key, name, months: shown.map((month) => sum(nos.map((no) => of(all, no, month)))), total: totalOf(over), average: ended.length === 0 ? 0 : Math.round(totalOf(ended) / ended.length), accounts: inner }
   }
   const groups = resultGroups.map((group) => {
     const mine = resultAccounts.filter((account) => account.group === group && over.some((month) => of(all, account.no, month) !== 0))
