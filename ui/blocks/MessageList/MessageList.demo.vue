@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, useTemplateRef } from 'vue'
 import Banner from '../../Banner/Banner.vue'
 import Button from '../../Button/Button.vue'
 import CopyButton from '../../CopyButton/CopyButton.vue'
@@ -78,35 +78,49 @@ function editLast() {
   if (mine) startEdit(mine)
 }
 
-// A conversation somebody reads further up while it goes on below, with earlier pages above.
-const lines = ['Stop 4 is done.', 'The bridge at the harbour is closed, I take the ring road.', 'Then the school gets theirs first, I told them.', 'The café on Kelder Street has a new bell, it is behind the drainpipe. I leave a note for whoever comes tomorrow.', 'They ask for two loaves more from Monday on.', 'Signed and stamped, the empty crates are back in the van.', 'Nobody opens at the side door. I ring the bell at the front.', 'The cooling holds 8 degrees now.']
-const drivers = ['tomasz', 'leyla', 'bo']
-const page = (from: number, size: number): Message[] => Array.from({ length: size }, (_, nth) => {
-  const index = from + nth
-  // Most write twice before somebody else does.
-  return { id: `p${index}`, from: drivers[Math.abs(Math.floor(index / 2) * 7) % 5 % 3]!, at: new Date(Date.now() - ((60 - index) * 7 + (index % 2 ? 0 : -5)) * 60_000).toISOString(), text: lines[Math.abs(index * 5) % lines.length]! }
-})
-const long = ref(page(0, 40))
+// A conversation somebody reads further up while it goes on below, with earlier pages above: the round of two vans, stop by stop.
+const drive: readonly [from: string, text: string][] = [
+  ['leyla', 'Good morning. 31 stops today, the hospital comes first.'], ['tomasz', 'Van 3 is loaded, 412 pieces.'], ['bo', 'Van 1, too. I take the harbour side, stops 17 to 31.'], ['tomasz', 'Leaving now.'],
+  ['tomasz', 'City Hospital: 220 rolls, at the ramp. Ms Auer signed.'], ['tomasz', 'They gave back 11 crates, one is broken.'], ['bo', 'Harbour kiosk is done, 60 rolls.'], ['leyla', 'The broken crate goes on the list.'],
+  ['tomasz', 'Lindenhof school: the caretaker lets me in at the side.'], ['bo', 'Ferry café: 45 croissants. They ask for ten more from Monday on.'], ['leyla', 'Ten more for the ferry café from Monday, noted.'], ['tomasz', 'Station bakery: 90 pretzels, all of them.'],
+  ['bo', 'The bridge at the harbour is closed, I take the ring road.'], ['leyla', 'Then the boat club gets theirs a quarter of an hour later. I call them.'], ['tomasz', 'Café on Kelder Street: the new bell is behind the drainpipe. I left a note for whoever comes tomorrow.'], ['tomasz', 'Kindergarten on Birch Lane, 32 rolls without seeds.'],
+  ['bo', 'Boat club done, nobody minded.'], ['bo', 'The market hall wants the invoice by mail and no longer on paper.'], ['leyla', 'Changed for the market hall.'], ['tomasz', 'Town hall canteen: 2 trays of plum cake. One corner is squashed, they took it for half.'],
+  ['leyla', 'I write a credit note for that corner.'], ['bo', 'Fish hall: 80 bread rolls. The lift is out of order, so I carried.'], ['tomasz', 'Fire station: 24 loaves, and they had coffee for me.'], ['tomasz', 'The cooling holds 6 degrees now.'],
+  ['bo', 'Hotel at the pier: 130 rolls, 40 croissants, 12 baguettes.'], ['bo', 'Their kitchen asks whether we bake gluten free.'], ['leyla', 'Not before summer. I send them the address of the mill.'], ['tomasz', 'Music school is closed for the holidays. The 30 rolls are back in the van.'],
+  ['leyla', 'Can the retirement home take them? I ask.'], ['leyla', 'They do. It is on your way, second door.'], ['tomasz', 'Retirement home: their own 75 and the 30 from the music school.'], ['bo', 'Sailmaker: 14 rolls, paid in cash, 11.20 EUR.'],
+  ['bo', 'Two more, then I have a break.'], ['tomasz', 'Garden centre: they moved the entrance to the car park.'], ['leyla', 'The new entrance is on the map now.'], ['bo', 'Customs office: 26 rolls, left with the guard.'],
+  ['bo', 'Shipyard canteen: 190 rolls. They counted twice, it was right both times.'], ['tomasz', 'Library café: 20 slices of apple cake.'], ['tomasz', 'Three stops left on my side.'], ['leyla', 'The bakery on the square rings: they are short of 40 rolls. Does anybody have some?'],
+  ['bo', 'I have 25 spare ones.'], ['tomasz', 'And I have 18.'], ['leyla', 'That is enough. Bo, please go first.'], ['bo', 'Bakery on the square has 25 of them.'],
+  ['tomasz', 'And my 18. They say thank you.'], ['tomasz', 'Dental practice: 12 rolls, at the reception.'], ['bo', 'Lighthouse: 8 rolls, and a very long staircase.'], ['tomasz', 'Last one, the riding school. 36 rolls and a bag of old bread for the horses.'],
+  ['bo', 'All done on the harbour side at 10:35.'], ['tomasz', 'Me too. 31 of 31.'], ['leyla', 'Thank you both. 64 crates are back, 5 are missing at the market hall.'], ['bo', 'I bring those five tomorrow.'],
+]
+const begun = Date.now() - 170 * 60_000
+const page = (from: number, to: number): Message[] => drive.slice(from, to).map(([who, words], nth) => ({ id: `p${from + nth}`, from: who, at: new Date(begun + (from + nth) * 5 * 60_000).toISOString(), text: words }))
+/** Read so far; the first ones are earlier pages, the last ones come in. */
+const [loaded, there] = [ref(16), ref(32)]
+const long = computed(() => [...page(loaded.value, 32), ...late.value])
+const late = ref<Message[]>([])
 const older = ref<'more' | 'loading' | 'failed' | undefined>('more')
-let pages = 0
 let refused = false
 function loadOlder() {
   older.value = 'loading'
   later(900, () => {
     // The second page fails once, so that the way back shows.
-    if (pages === 1 && !refused) {
+    if (loaded.value === 8 && !refused) {
       refused = true
       older.value = 'failed'
       return
     }
-    pages += 1
-    long.value = [...page(-20 * pages, 20), ...long.value]
-    older.value = pages < 4 ? 'more' : undefined
+    loaded.value -= 8
+    older.value = loaded.value > 0 ? 'more' : undefined
   })
 }
-let next = 40
 function arrive(many: number) {
-  for (let nth = 0; nth < many; nth++) later(nth * 120, () => { long.value = [...long.value, { ...page(next, 1)[0]!, at: new Date().toISOString() }]; next += 1 })
+  for (let nth = 0; nth < many; nth++) later(nth * 120, () => {
+    if (there.value === drive.length) return
+    late.value = [...late.value, { ...page(there.value, there.value + 1)[0]!, at: new Date().toISOString() }]
+    there.value += 1
+  })
 }
 
 // What became of a message.
@@ -120,6 +134,19 @@ const fates = ref<Message[]>([
 function sendAgain(id: string) {
   fates.value = edit(fates.value, id, { state: 'sending', error: undefined })
   later(900, () => { fates.value = edit(fates.value, id, { state: undefined }) })
+}
+/** The refused one is changed in the field below; it goes when the changed one has gone out. */
+const again = ref('')
+const recalled = ref<string>()
+const office = useTemplateRef('office')
+function recall(id: string) {
+  recalled.value = id
+  again.value = fates.value.find((message) => message.id === id)!.text
+  office.value?.focus()
+}
+function sendChanged({ text }: ComposerMessage) {
+  fates.value = [...fates.value.filter((message) => message.id !== recalled.value), say(new Date().toISOString(), 'ines', text)]
+  recalled.value = undefined
 }
 
 // Two who talk.
@@ -142,7 +169,7 @@ const state = ref<'empty' | 'loading' | 'failed'>('empty')
           <Composer v-if="editing === message.id" v-model="changed" label="Change the message" name="change" editing autofocus :send="save" @cancel="editing = undefined" />
           <template v-else>{{ message.text }}</template>
         </template>
-        <template #extras="{ message }"><ReactionBar class="under" :reactions="message.reactions ?? []" action="toggleReaction" @toggle="react(message, $event)" /></template>
+        <template #extras="{ message }"><ReactionBar v-if="!message.deletedAt" class="under" :reactions="message.reactions ?? []" action="toggleReaction" @toggle="react(message, $event)" /></template>
         <template #actions="{ message }"><template v-if="editing !== message.id">
           <ReactionPicker :chosen="message.reactions?.filter((reaction) => reaction.mine).map((reaction) => reaction.mark)" action="toggleReaction" @pick="react(message, $event)" />
           <CopyButton :value="message.text" size="sm" />
@@ -158,18 +185,19 @@ const state = ref<'empty' | 'loading' | 'failed'>('empty')
 
   <section>
     <h2>Reading further up while more comes in</h2>
-    <p class="tools"><Button size="sm" @click="arrive(1)">One message</Button><Button size="sm" @click="arrive(20)">Twenty messages</Button></p>
+    <p class="tools"><Button size="sm" :disabled="there === drive.length" @click="arrive(1)">One more comes in</Button><Button size="sm" :disabled="there === drive.length" @click="arrive(20)">All of them</Button></p>
     <div class="window">
       <MessageList :messages="long" :author-of="authorOf" me="ines" label="Messages of the drivers" :older="older" @older="loadOlder">
-        <template #start><div class="start"><strong>Drivers</strong><p>Leyla made this conversation on 03.02.2025, for everything that happens between the ramp and the last stop.</p></div></template>
+        <template #start><div class="start"><strong>Drivers</strong><p>For everything that happens between the ramp and the last stop.</p></div></template>
       </MessageList>
     </div>
   </section>
 
   <section>
     <h2>Edited, deleted, not sent, waiting</h2>
-    <div class="window short">
-      <MessageList :messages="fates" :author-of="authorOf" me="ines" label="Messages of the office" @retry="sendAgain" @recall="fates = fates.filter((message) => message.id !== $event)" />
+    <div class="window">
+      <MessageList :messages="fates" :author-of="authorOf" me="ines" label="Messages of the office" @retry="sendAgain" @recall="recall" />
+      <Composer ref="office" v-model="again" class="foot" label="Message Office" :send="sendChanged" />
     </div>
   </section>
 

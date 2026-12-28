@@ -90,7 +90,7 @@ It fills the height of its place and scrolls inside: give it a column with a hei
 | `older` | none | one screen before the first message, once per page, or by hand after a failure |
 | `reload` | none | Try again beside `error` |
 | `read` | none | Mark read, on the line of the new ones |
-| `seen` | `id` | the newest message has stood in front of the reader for a second, in a window that is visible: mark it read at the server |
+| `seen` | `id` | the end of the list has stood in front of the reader for a second, on the screen and in a window that is visible: mark the newest one read at the server |
 | `retry` | `id` | Send again under a refused message: send it with the same `id` |
 | `recall` | `id` | Edit under a refused message: back into the composer. The Button is there only when the page listens |
 | `leave` | none | Escape on a message: the focus belongs to the composer |
@@ -103,17 +103,17 @@ It fills the height of its place and scrolls inside: give it a column with a hei
 |------|-------|---------|
 | `author` | `{ author, message }` | the name at the head of a group, for a profile behind it: a button or link in it reaches over the picture, too |
 | `text` | `{ message }` | the message: a MarkdownView. When it draws more than words, `data-spoken` on what is to be read when the message arrives |
-| `extras` | `{ message }` | under the text: reactions, files, "4 replies" |
+| `extras` | `{ message }` | under the text: reactions, files, "4 replies". Also under a deleted one, whose replies stay: leave out what can no longer be done there |
 | `actions` | `{ message }` | while the message is under the pointer, the keys or a tap: small ghost Buttons above its upper corner, in `turns` beside your own. With a message that is longer than the list they stay at the edge of the list |
 | `start` | none | above the first message once everything is loaded: what this conversation is |
 | `empty` | none | in place of the sentence when nobody wrote yet |
-| `end` | none | after the last message |
+| `end` | none | after the last message, and the next stop of the Tab key after it: answers to choose from |
 
 ## Keys
 
 | Key | What |
 |-----|------|
-| Tab | into the list, onto the message the keys were on, else the newest; again through what is in it, then past the list |
+| Tab | into the list, onto the message the keys were on, else the newest; again through what is in it, then through `end`, then past the list |
 | Up, Down, Home, End | from message to message |
 | Escape | from a button of a message to the message, from there `leave` |
 
@@ -123,19 +123,19 @@ On a touch screen a tap on a message shows its actions.
 
 One message that arrives where the reader is looking fades in and rises by a line's edge; several at once stand there. The
 list goes along with it, and with an answer that grows, never upwards and never by a jump. The way back to the end
-glides over up to one screen and jumps beyond. With reduced motion everything stands at once.
+glides over up to one screen and jumps beyond; it stands on a line of its own under the messages, more than a screen above the end, in `turns` as soon as more than a line is out of sight. With reduced motion everything stands at once.
 
 ## Texts
 
 `ui.message*` (`messageToday`, `messageYou`, `messageEdited`, `messageDeleted`, `messageWaits`, `messageNotSent`, `messageRetry`,
-`messageRecall`, `messageTyping`), `ui.messages*` (`messagesNew`, `messagesRead`, `messagesEmpty`, `messagesOlderFailed`), `ui.jumpToLatest`,
+`messageRecall`, `messageTyping`), `ui.messages*` (`messagesNew`, `messagesRead`, `messagesEmpty`, `messagesOlderFailed`), `ui.messageTable`, `ui.jumpToLatest`,
 `ui.retry`, `ui.actions`.
 
 ## Agent
 
 A `role="log"` with the name of the conversation; every message an article "name, time" with `data-message="<id>"`
 and `data-state`. What arrives is said once by a polite region of its own, a growing answer when it is whole, more
-than three together as a number. A conversation that is opened is not read out; the first words in one that stood there empty are.
+than three together as a number, a table of more than three rows as "A table with 12 rows". A conversation that is opened is not read out; the first words in one that stood there empty are.
 
 ## Gotchas
 
@@ -149,4 +149,5 @@ than three together as a number. A conversation that is opened is not read out; 
   the reader ask for more; past some thousand cut the far end off.
 - Measured: with 20 messages arriving under the reader the line moves by 0 px, with 20 older ones above by 0.5 px,
   while a message above it grows by 0 px. The browser's own `overflow-anchor` is off, because Safari has none.
+- Mark read, Send again and Delete go with what they did; the message they stood at has the focus then.
 - Put nothing around it that scrolls. The focus ring and the actions reach over its rows, not over its edges.

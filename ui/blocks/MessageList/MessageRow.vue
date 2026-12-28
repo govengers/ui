@@ -3,7 +3,8 @@
 // of it (on its way, not sent, edited, deleted), what hangs on it and, while the row is under the
 // pointer, the keys or a tap, its actions above its upper corner, so that nothing moves for them and
 // its own words stay free. They come along at the edge of the list with a message that is longer.
-import { computed, inject } from 'vue'
+// The line of the new ones stands with the first of them, so that no row is drawn anew when it goes.
+import { computed, inject, onBeforeUpdate, onUpdated, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Avatar from '../../Avatar/Avatar.vue'
 import Button from '../../Button/Button.vue'
@@ -16,13 +17,15 @@ const props = defineProps<{
   author: MessageAuthor
   /** The head of a group. */
   first: boolean
+  /** The new ones begin here, and how many they are. */
+  news: number | undefined
   own: boolean
   turns: boolean
   time: string
   hasActions: boolean
   canRecall: boolean
 }>()
-const emit = defineEmits<{ retry: []; recall: [] }>()
+const emit = defineEmits<{ read: []; retry: []; recall: [] }>()
 defineSlots<{
   author?: (scope: { author: MessageAuthor; message: Message }) => unknown
   text?: (scope: { message: Message }) => unknown
@@ -37,11 +40,28 @@ const active = computed(() => list.isActive(props.message.id))
 const stop = computed(() => list.stop.value === props.message.id)
 const marked = computed(() => list.marked.value === props.message.id)
 const fresh = computed(() => list.fresh.value === props.message.id)
+
+/** Mark read, Send again and Delete go with what they did: the message they stood at keeps the focus. */
+const row = ref<HTMLElement | null>(null)
+const line = ref<HTMLElement | null>(null)
+let held = false
+onBeforeUpdate(() => {
+  const at = document.activeElement
+  held = at !== null && at !== row.value && [row, line].some(({ value }) => value?.contains(at))
+})
+onUpdated(() => {
+  if (held && document.activeElement === document.body) row.value?.focus({ preventScroll: true })
+  held = false
+})
 </script>
 
 <template>
+  <div v-if="news" ref="line" class="ui-messages__news" data-news data-messages-line>
+    <span>{{ t('ui.messagesNew', { n: news }, news) }}</span>
+    <Button size="sm" variant="ghost" @click="emit('read')">{{ t('ui.messagesRead') }}</Button>
+  </div>
   <article
-    class="ui-message" :data-message="message.id" :data-first="first || undefined" :data-own="own || undefined" :data-fresh="fresh || undefined"
+    ref="row" class="ui-message" :data-message="message.id" :data-first="first || undefined" :data-own="own || undefined" :data-fresh="fresh || undefined"
     :data-state="message.deletedAt ? 'deleted' : message.state" :data-active="active || undefined" :aria-current="marked ? 'true' : undefined"
     :aria-label="`${own ? t('ui.messageYou') : author.name}, ${time}`" :tabindex="stop ? 0 : -1"
   >

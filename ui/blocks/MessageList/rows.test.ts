@@ -5,11 +5,11 @@ import { arrivals, byDay, dayOf, type ListMessage } from './rows'
 const message = (id: string, from: string, at: string): ListMessage => ({ id, from, at, text: id })
 /** The groups of a conversation as ids, one string per group, `|` before the new ones. */
 function groups(messages: readonly ListMessage[], options?: Parameters<typeof byDay>[1]): Record<string, string[]> {
-  return Object.fromEntries(byDay(messages, options).map((day) => [day.key, day.parts.flatMap((part) => part.rows.reduce<string[]>((all, { message: { id }, first }, index) => {
-    if (first) all.push((part.news && index === 0 ? '|' : '') + id)
+  return Object.fromEntries(byDay(messages, options).map((day) => [day.key, day.rows.reduce<string[]>((all, { message: { id }, first, news }) => {
+    if (first) all.push((news ? '|' : '') + id)
     else all[all.length - 1] += `+${id}`
     return all
-  }, []))]))
+  }, [])]))
 }
 
 describe('the rows of a conversation', () => {

@@ -2,11 +2,12 @@
 // the harness's ResizeObserver reports them, as the browser does before it paints. That the line does
 // not move on a real screen is measured in Chromium (the card, "Gotchas").
 import { afterEach, expect, jest, spyOn, test } from 'bun:test'
-import { h, nextTick, shallowRef, type Component } from 'vue'
+import { h, nextTick, reactive, shallowRef, type Component } from 'vue'
 import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
 import { TestResizeObserver } from '../../../scripts/test/resize'
 import MessageList from './MessageList.vue'
 import type { ListMessage } from './rows'
+import { spokenText } from './said'
 
 const names: Record<string, string> = { ines: 'Ines Halvorsen', bo: 'Bo Li' }
 const say = (id: string, from: string, more: Partial<ListMessage> = {}): ListMessage => ({ id, from, at: `2027-01-19T08:${id.replace(/\D/g, '').padStart(2, '0')}:00`, text: `text ${id}`, ...more })
@@ -222,7 +223,7 @@ test('a question is read from the top: an answer longer than the list goes on be
   screen.report()
   await settle()
   expect(screen.place('m7')).toBe(0)
-  expect(jump(view)?.getAttribute('aria-label')).toBe('Jump to latest')
+  expect(jump(view)?.textContent).toBe('Jump to latest')
   jump(view)?.click()
   await settle()
   expect(screen.place('m8')).toBe(300)
@@ -456,4 +457,94 @@ test('a day that begins with new messages is marked: one line can say both', asy
   props.value = { newFrom: 'm3' }
   await settle()
   expect(marked()).toEqual([false, false])
+})
+
+test('Mark read takes the line away and no message with it, and the focus goes to the first that was new', async () => {
+  const { view, props } = await mountList(many(1, 4), { newFrom: 'm3' })
+  const before = ['m2', 'm3', 'm4'].map((id) => row(view, id))
+  const read = [...view.root.querySelectorAll('button')].find((control) => control.textContent === 'Mark read')!
+  read.focus()
+  props.value = {}
+  await settle()
+  expect(read.isConnected).toBe(false)
+  expect(['m2', 'm3', 'm4'].map((id) => row(view, id))).toEqual(before)
+  expect(document.activeElement).toBe(row(view, 'm3'))
+})
+
+test('a message sent again keeps the focus that was on its Button', async () => {
+  const { view, list } = await mountList([say('m1', 'bo'), say('m2', 'ines', { state: 'failed' })])
+  row(view, 'm2').querySelector('button')!.focus()
+  list.value = [list.value[0]!, say('m2', 'ines', { state: 'sending' })]
+  await settle()
+  expect(document.activeElement).toBe(row(view, 'm2'))
+})
+
+test('Tab goes from the newest message to what stands behind it, and back into it; without a message it is the browser\'s', async () => {
+  const slots = { end: () => [button('Yes, check'), button('No')], empty: () => [button('Which orders are late?'), button('Who is on hold?')] }
+  const { view, list } = await mountList(many(1, 3), {}, slots as never)
+  row(view, 'm3').focus()
+  key(row(view, 'm3'), 'Tab')
+  expect(document.activeElement?.textContent).toBe('Yes, check')
+  key(document.activeElement!, 'Tab')
+  expect(document.activeElement?.textContent).toBe('No')
+  expect(key(document.activeElement!, 'Tab').defaultPrevented).toBe(false)
+  const last = [...view.root.querySelectorAll('button')].find((control) => control.textContent === 'Yes, check')!
+  last.focus()
+  key(last, 'Tab', { shiftKey: true })
+  expect(document.activeElement).toBe(row(view, 'm3'))
+
+  list.value = []
+  await settle()
+  document.dispatchEvent(new PointerEvent('pointerdown')) // the hand, and no longer the Tab key
+  const first = view.root.querySelector<HTMLElement>('button')!
+  first.focus()
+  expect(key(first, 'Tab').defaultPrevented).toBe(false)
+  expect(document.activeElement?.textContent).toBe('Which orders are late?') // the browser goes on from here, to the next question
+})
+
+test('a message put into the list that was given is counted and said like one in a new list', async () => {
+  const messages = reactive(many(1, 20))
+  const view = mount(MessageList as Component, () => ({ messages, authorOf: (id: string) => ({ name: names[id] ?? id }), label: 'Messages', me: 'ines' }))
+  await settle()
+  layout(view).wheel(700)
+  messages.push(say('m30', 'bo'))
+  await settle()
+  expect(region(view).textContent).toBe('Bo Li: text m30')
+  expect(jump(view)?.textContent).toBe('1 new message')
+})
+
+test('a list that is not on the screen counts nothing as seen', async () => {
+  const looks: ((entries: { isIntersecting: boolean }[]) => void)[] = []
+  const original = globalThis.IntersectionObserver
+  globalThis.IntersectionObserver = class { constructor(look: (entries: { isIntersecting: boolean }[]) => void) { looks.push(look) } observe() {} unobserve() {} disconnect() {} takeRecords() { return [] } } as never
+  jest.useFakeTimers()
+  try {
+    const seen: string[] = []
+    mount(MessageList as Component, () => ({ messages: many(1, 3), authorOf: (id: string) => ({ name: id }), label: 'Messages', onSeen: (id: string) => seen.push(id) }))
+    const wait = async (ms: number) => { for (let round = 0; round < 6; round++) await Promise.resolve(); jest.advanceTimersByTime(ms) }
+    looks[0]!([{ isIntersecting: false }])
+    await wait(5000)
+    expect(seen).toEqual([])
+    looks[0]!([{ isIntersecting: true }])
+    await wait(600)
+    looks[0]!([{ isIntersecting: false }])
+    await wait(5000)
+    expect(seen).toEqual([])
+    looks[0]!([{ isIntersecting: true }])
+    await wait(1100)
+    expect(seen).toEqual(['m3'])
+  } finally {
+    globalThis.IntersectionObserver = original
+  }
+})
+
+test('the cells of a table are said apart, and a long table by its rows only', () => {
+  const article = (rows: number) => {
+    const element = document.createElement('article')
+    element.innerHTML = `<div data-spoken><p>Two are late.</p><table><thead><tr><th>Order</th><th>Net</th></tr></thead><tbody>${'<tr><td>SO-1</td><td>€5</td></tr>'.repeat(rows)}</tbody></table><p>Shall I write?</p></div>`
+    return element
+  }
+  const table = (rows: number) => `A table with ${rows} rows.`
+  expect(spokenText(article(1), table)).toBe('Two are late. Order, Net SO-1, €5 Shall I write?')
+  expect(spokenText(article(12), table)).toBe('Two are late. A table with 12 rows. Shall I write?')
 })

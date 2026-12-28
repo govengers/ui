@@ -92,7 +92,7 @@ const room = ref<HTMLElement | null>(null)
 const before = ref<HTMLElement | null>(null)
 const after = ref<HTMLElement | null>(null)
 const live = shallowRef<HTMLCollectionOf<Element>>()
-const { atEnd, far, onScroll, toEnd, toRow, toTop, settle } = useReading({ box, content, room, rows: () => (live.value ??= box.value?.getElementsByClassName('ui-message')), settled: () => ask() })
+const { atEnd, far, onScroll, toEnd, toRow, toTop, settle } = useReading({ box, content, room, whole: () => props.variant === 'turns', rows: () => (live.value ??= box.value?.getElementsByClassName('ui-message')), settled: () => ask() })
 // At once, not when the browser has laid it out: where a line goes before another comes it moves the place up, and that would look like a reader.
 onUpdated(settle)
 const { isActive, row, on } = useWalk({ box, edges: { before, after }, current, leave: () => emit('leave') })
@@ -123,7 +123,8 @@ async function open(): Promise<void> {
   if (line && box.value && line.getBoundingClientRect().top < box.value.getBoundingClientRect().top + 16) toRow(line, 0.1)
 }
 
-watch([() => props.messages, () => props.loading], async ([messages], [, loaded]) => {
+// A copy of the list: an application may put a message into the one it has given.
+watch([() => props.messages.slice(), () => props.loading], async ([messages], [, loaded]) => {
   // The first words in a conversation that stood here empty; more at once is one that was opened.
   const begins = ids.length === 0 && loaded === false && messages.length > 0 && messages.length <= mostSaid
   const came = begins ? messages : arrivals(ids, messages)
@@ -146,22 +147,28 @@ watch([() => props.messages, () => props.loading], async ([messages], [, loaded]
     else toEnd()
   }
   // Whole now, and not before: each is said once. More than a few are counted.
+  const table = (n: number): string => t('ui.messageTable', { n })
   const whole = messages.filter((message) => !own(message) && message.streaming !== true && was.get(message.id)?.whole !== true && (was.has(message.id) || came.includes(message)))
   const refused = messages.filter((message) => message.state === 'failed' && was.get(message.id)?.failed === false)
   if (whole.length > mostSaid) said.value = t('ui.messagesNew', { n: whole.length }, whole.length)
   else if (whole.length + refused.length > 0) {
-    said.value = [...refused, ...whole].map((message) => (props.variant === 'turns' || own(message) ? spokenText(row(message.id)) : `${props.authorOf(message.from).name}: ${spokenText(row(message.id))}`)).join(' ')
+    said.value = [...refused, ...whole].map((message) => (props.variant === 'turns' || own(message) ? spokenText(row(message.id), table) : `${props.authorOf(message.from).name}: ${spokenText(row(message.id), table)}`)).join(' ')
   }
 }, { immediate: true, flush: 'post' })
 watch(atEnd, (there) => { if (there) unseen.value = 0 })
 
-// Seen: the newest one, a second in front of somebody.
+// Seen: the newest one, a second in front of somebody. A list in a tab that is not shown, or further down the page, is in front of nobody.
 let timer: ReturnType<typeof setTimeout> | undefined
 let told: string | undefined
+let inSight = typeof IntersectionObserver === 'undefined'
+const sight = inSight ? undefined : new IntersectionObserver((entries) => {
+  inSight = entries.at(-1)?.isIntersecting ?? false
+  look()
+})
 function look(): void {
   clearTimeout(timer)
   const id = last.value
-  if (id === undefined || id === told || !atEnd.value || document.hidden) return
+  if (id === undefined || id === told || !atEnd.value || !inSight || document.hidden) return
   timer = setTimeout(() => {
     told = id
     emit('seen', id)
@@ -170,6 +177,7 @@ function look(): void {
 watch([atEnd, last], look)
 onMounted(() => {
   look()
+  if (after.value) sight?.observe(after.value)
   document.addEventListener('visibilitychange', look)
   narrow.value = (box.value?.clientWidth ?? slim) < slim
 })
@@ -177,6 +185,7 @@ onBeforeUnmount(() => {
   clearTimeout(timer)
   clearTimeout(rest)
   document.removeEventListener('visibilitychange', look)
+  sight?.disconnect()
 })
 
 // Earlier messages: asked for one screen before the first one comes into sight, once per page.
@@ -257,14 +266,15 @@ defineExpose({
           </MessageDays>
         </template>
         <div v-else-if="!error" class="ui-messages__empty"><slot name="empty"><EmptyState icon="message-square" :title="t('ui.messagesEmpty')" /></slot></div>
-        <slot name="end" />
-        <p class="ui-messages__typing"><template v-if="typists"><span class="ui-messages__dots" aria-hidden="true"><span /><span /><span /></span>{{ typists }}</template></p>
+        <div data-messages-end><slot name="end" /></div>
+        <p v-if="variant === 'rows' || typists" class="ui-messages__typing"><template v-if="typists"><span class="ui-messages__dots" aria-hidden="true"><span /><span /><span /></span>{{ typists }}</template></p>
       </div></div>
     </div>
     <Transition name="ui-messages-jump">
-      <Button v-if="unseen > 0 || far" size="sm" class="ui-messages__jump" :label="unseen > 0 ? undefined : t('ui.jumpToLatest')" @click="jump">
-        <template #icon><Icon name="arrow-down" /></template><template v-if="unseen > 0" #default>{{ t('ui.messagesNew', { n: unseen }, unseen) }}</template>
-      </Button>
+      <!-- A line of its own: over the messages it covered the words and the buttons that stand last. -->
+      <div v-if="unseen > 0 || far" class="ui-messages__below">
+        <Button size="sm" variant="ghost" class="ui-messages__jump" @click="jump"><template #icon><Icon name="arrow-down" /></template>{{ unseen > 0 ? t('ui.messagesNew', { n: unseen }, unseen) : t('ui.jumpToLatest') }}</Button>
+      </div>
     </Transition>
     <span ref="after" tabindex="-1" class="ui-messages__edge" />
     <p class="ui-visually-hidden" aria-live="polite">{{ said }}</p>

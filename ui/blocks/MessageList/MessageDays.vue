@@ -1,9 +1,8 @@
 <script setup lang="ts" generic="Message extends ListMessage">
-// MessageDays: the days of a MessageList with their rows and the line of the new ones. Apart from the
+// MessageDays: the days of a MessageList with their rows. Apart from the
 // list, so that somebody who starts to write or a scroll does not draw a thousand rows again.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import Button from '../../Button/Button.vue'
 import { useNow } from '../../now'
 import MessageRows from './MessageRows.vue'
 import { byDay, dayOf, type ListMessage, type MessageAuthor } from './rows'
@@ -64,21 +63,15 @@ const plain = computed(() => props.turns && days.value.length === 1 && days.valu
 </script>
 
 <template>
-  <div v-for="day in days" :key="day.key" class="ui-messages__day" :data-plain="plain || undefined" :data-new="day.parts[0]?.news || undefined">
+  <div v-for="day in days" :key="day.key" class="ui-messages__day" :data-plain="plain || undefined" :data-new="day.rows[0]?.news">
     <p class="ui-messages__date ui-messages__date--passing" aria-hidden="true"><span>{{ dayName(day.key) }}</span></p>
     <p class="ui-messages__date"><time :datetime="day.key">{{ dayName(day.key) }}</time></p>
-    <template v-for="part in day.parts" :key="part.news ? 'news' : 'rows'">
-      <div v-if="part.news" class="ui-messages__news" data-news data-messages-line>
-        <span>{{ t('ui.messagesNew', { n: news }, news) }}</span>
-        <Button size="sm" variant="ghost" @click="emit('read')">{{ t('ui.messagesRead') }}</Button>
-      </div>
-      <MessageRows :rows="part.rows" :authors="authors" :me="me" :turns="turns" :has-actions="hasActions" :can-recall="canRecall" @retry="emit('retry', $event)" @recall="emit('recall', $event)">
-        <template #author="scope"><slot name="author" v-bind="scope">{{ scope.author.name }}</slot></template>
-        <template #text="scope"><slot name="text" v-bind="scope">{{ scope.message.text }}</slot></template>
-        <template #extras="scope"><slot name="extras" v-bind="scope" /></template>
-        <template #actions="scope"><slot name="actions" v-bind="scope" /></template>
-      </MessageRows>
-    </template>
+    <MessageRows :rows="day.rows" :authors="authors" :me="me" :turns="turns" :news="news" :has-actions="hasActions" :can-recall="canRecall" @read="emit('read')" @retry="emit('retry', $event)" @recall="emit('recall', $event)">
+      <template #author="scope"><slot name="author" v-bind="scope">{{ scope.author.name }}</slot></template>
+      <template #text="scope"><slot name="text" v-bind="scope">{{ scope.message.text }}</slot></template>
+      <template #extras="scope"><slot name="extras" v-bind="scope" /></template>
+      <template #actions="scope"><slot name="actions" v-bind="scope" /></template>
+    </MessageRows>
   </div>
 </template>
 

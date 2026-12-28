@@ -20,6 +20,9 @@ export interface WalkOptions {
 const typing = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="menu"], [role="listbox"], [popover]'
 const pressable = 'a, button, input, textarea, select, summary, label, video, audio, [role="button"], [contenteditable]'
 
+/** What the Tab key stops at: of a group with one stop, a row of tools, only that one. */
+const stopsIn = (element: Element): HTMLElement[] => controlsIn(element).filter((control) => control.tabIndex >= 0)
+
 const rowOf = (target: EventTarget | null): HTMLElement | null => (target instanceof Element ? target.closest<HTMLElement>('[data-message]') : null)
 
 export function useWalk({ box, edges, current, leave }: WalkOptions) {
@@ -31,7 +34,9 @@ export function useWalk({ box, edges, current, leave }: WalkOptions) {
   const row = (id: string): HTMLElement | null => box.value?.querySelector<HTMLElement>(`[data-message="${CSS.escape(id)}"]`) ?? null
 
   /** Buttons that stand between the messages: Mark read, Retry of the earlier ones. */
-  const between = (): HTMLElement[] => [...(box.value?.querySelectorAll('[data-messages-line]') ?? [])].flatMap(controlsIn)
+  const between = (): HTMLElement[] => [...(box.value?.querySelectorAll('[data-messages-line]') ?? [])].flatMap(stopsIn)
+  /** Those after the last message: answers to choose from. */
+  const behind = (): HTMLElement[] => [...(box.value?.querySelectorAll('[data-messages-end]') ?? [])].flatMap(stopsIn)
   /** The message the Tab key comes to. */
   const home = (): HTMLElement | null => box.value?.querySelector<HTMLElement>('[data-message][tabindex="0"]') ?? null
 
@@ -68,11 +73,12 @@ export function useWalk({ box, edges, current, leave }: WalkOptions) {
     return key === 'ArrowDown' ? inner.bottom > outer.bottom + 1 : inner.top < outer.top - 1
   }
 
-  /** In the order: the buttons between the messages, the one message, what is inside it. */
+  /** In the order: the buttons between the messages, the one message, what is inside it, what stands behind the last. */
   function onTab(event: KeyboardEvent, from: HTMLElement | null): void {
-    const lines = between()
-    const inside = from ? [from, ...controlsIn(from).filter((control) => control !== from)] : [home()].filter((element) => element !== null)
-    const order = [...lines, ...inside]
+    // Without a message, and in a panel that is open, the browser's own order is the right one.
+    if (!home() || (event.target instanceof Element && event.target.closest('[popover]'))) return
+    const inside = from ? [from, ...stopsIn(from).filter((control) => control !== from)] : [home()].filter((element) => element !== null)
+    const order = [...between(), ...inside, ...behind()]
     const next = order[order.indexOf(event.target as HTMLElement) + (event.shiftKey ? -1 : 1)]
     if (next) {
       event.preventDefault()
@@ -91,7 +97,7 @@ export function useWalk({ box, edges, current, leave }: WalkOptions) {
   /** Tab from outside would come to the first link of the oldest message. */
   function enter(event: FocusEvent): boolean {
     if (!tabbing || box.value?.contains(event.relatedTarget as Node | null)) return false
-    const target = (tabbing === 'on' ? between()[0] : undefined) ?? home()
+    const target = (tabbing === 'on' ? between()[0] : behind().at(-1)) ?? home()
     if (!target || target === event.target) return false
     target.focus()
     return true

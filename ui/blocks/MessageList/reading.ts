@@ -13,6 +13,8 @@ export interface ReadingOptions {
   rows: () => HTMLCollectionOf<Element> | undefined
   /** The element around `content`: it is made as high as a row that was sent to the top needs to stand there (`toTop`). */
   room?: Ref<HTMLElement | null> | undefined
+  /** Something to press may stand at the end, as under an answer: tell of whatever is below, and not only of more than a screen. */
+  whole?: (() => boolean) | undefined
   /** After something changed its size and the reader's place was put right. */
   settled?: (() => void) | undefined
 }
@@ -49,10 +51,10 @@ const meant = 1000
 /** A row that was sent to the top keeps this share of the box at most; of a longer one the end stays in sight. */
 const tallest = 0.4
 
-export function useReading({ box, content, rows, room, settled }: ReadingOptions) {
+export function useReading({ box, content, rows, room, whole, settled }: ReadingOptions) {
   /** The reader is at the end, so what comes in is seen. */
   const atEnd = ref(true)
-  /** More than a screen above the end. */
+  /** The end is out of sight: more than a screen below, or with `whole` more than a line. */
   const far = ref(false)
   let lastTop = 0
   /** How high everything was when the list last looked. */
@@ -116,8 +118,7 @@ export function useReading({ box, content, rows, room, settled }: ReadingOptions
   }
 
   function measure(element: HTMLElement): void {
-    // Below a row that was sent to the top there may be the rest of an answer, and something to press at its end.
-    far.value = !nearEnd(element.scrollTop, element.scrollHeight, element.clientHeight, element.clientHeight / (sent && !atEnd.value ? 4 : 1))
+    far.value = !atEnd.value && !nearEnd(element.scrollTop, element.scrollHeight, element.clientHeight, whole?.() ? lineHeight(element) : element.clientHeight)
     lastHeight = element.scrollHeight
   }
 

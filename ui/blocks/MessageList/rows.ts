@@ -29,13 +29,14 @@ export interface Row<Message> {
   message: Message
   /** The first of a group: it carries the name, the picture and the time for those after it. */
   first: boolean
+  /** The new ones begin here: their line stands above it. */
+  news?: true
 }
 
 export interface Day<Message> {
   /** `2027-01-19`, on the reader's own clock. */
   key: string
-  /** The day's rows, cut in two where the new messages begin; without new ones there is one part. */
-  parts: { news: boolean; rows: Row<Message>[] }[]
+  rows: Row<Message>[]
 }
 
 /** The calendar day of a moment, on the reader's own clock. */
@@ -58,14 +59,12 @@ export function byDay<Message extends ListMessage>(messages: readonly Message[],
     const key = dayOf(message.at)
     const news = message.id === newFrom
     const newDay = days.at(-1)?.key !== key
-    if (newDay) days.push({ key, parts: [] })
-    const { parts } = days.at(-1)!
-    if (newDay || news) parts.push({ news, rows: [] })
+    if (newDay) days.push({ key, rows: [] })
     const at = Date.parse(message.at)
     const first = newDay || news || message.from !== writer || at >= until
     if (first) until = at + minutes * 60_000
     writer = message.id === opening ? undefined : message.from
-    parts.at(-1)!.rows.push({ message, first })
+    days.at(-1)!.rows.push(news ? { message, first, news } : { message, first })
   }
   return days
 }

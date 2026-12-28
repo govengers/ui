@@ -666,6 +666,7 @@ export const messages = {
       messagesRead: 'Mark read',
       messagesEmpty: 'No messages yet',
       messagesOlderFailed: 'Earlier messages did not load.',
+      messageTable: 'A table with {n} rows.',
       // ReactionBar
       reactions: 'Reactions',
       reactionAdd: 'Add a reaction',
@@ -1828,6 +1829,7 @@ export const messages = {
       messagesRead: 'Als gelesen markieren',
       messagesEmpty: 'Noch keine Nachrichten',
       messagesOlderFailed: 'Frühere Nachrichten wurden nicht geladen.',
+      messageTable: 'Eine Tabelle mit {n} Zeilen.',
       // ReactionBar
       reactions: 'Reaktionen',
       reactionAdd: 'Reaktion hinzufügen',
