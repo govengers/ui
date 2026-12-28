@@ -10,7 +10,7 @@ function tokenRules(css: string): { around: string; selector: string; declaratio
   const rules: { around: string; selector: string; declarations: Map<string, string> }[] = []
   const read = (text: string, around: string): void => {
     for (const [, selector = '', body = ''] of text.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-      const declarations = new Map([...body.matchAll(/(--ui-[\w-]+)\s*:\s*([^;]+);/g)].map(([, name, value]) => [name!, value!.replace(/\s+/g, ' ').trim()]))
+      const declarations = new Map([...body.matchAll(/(--ui-[\w-]+)\s*:\s*([^;]+)(?:;|$)/g)].map(([, name, value]) => [name!, value!.replace(/\s+/g, ' ').trim()]))
       if (declarations.size > 0) rules.push({ around, selector: selector.trim(), declarations })
     }
   }
@@ -40,17 +40,28 @@ export function withTokens(project: string, collection: string, names: readonly 
   return { css: `${project.trimEnd()}\n\n/* Added with a later copy from govengers/ui. */\n${blocks.join('\n')}\n`, added: added.sort() }
 }
 
-/** The project's messages.ts with the texts it lacks, in every language it has, at the end of each `ui` block. */
-export function withTexts(project: string, texts: Texts): { ts: string; added: string[] } {
+/** The project's messages.ts with the texts it lacks, in every language it has, at the end of each `ui` block. `unplaced`: there are texts, and no such block to put them into. */
+export function withTexts(project: string, texts: Texts): { ts: string; added: string[]; unplaced: boolean } {
   const added = new Set<string>()
-  const ts = project.replace(/(\n {2}(\w+): \{\n {4}ui: \{\n)([\s\S]*?)(\n {4}\})/g, (whole, head: string, language: string, body: string, end: string) => {
-    const lines = Object.entries(texts).filter(([key]) => !new RegExp(`^\\s*${key.replace('ui.', '')}:`, 'm').test(body)).map(([key, text]) => {
+  let blocks = 0
+  const ts = project.replace(/(\n[ \t]+['"]?(\w+)['"]?: \{\r?\n([ \t]+)['"]?ui['"]?: \{)(\r?\n)([\s\S]*?)(\r?\n\3\})/g, (whole, head: string, language: string, indent: string, line: string, body: string, end: string) => {
+    blocks += 1
+    const lines = Object.entries(texts).filter(([key]) => !new RegExp(`(?:^|,)\\s*['"]?${key.replace('ui.', '')}['"]?\\s*:`, 'm').test(body)).map(([key, text]) => {
       added.add(key)
-      return `      ${key.replace('ui.', '')}: ${quoted(language === 'de' ? text.de : text.en)},`
+      return `${indent}${indent.startsWith('\t') ? '\t' : '  '}${key.replace('ui.', '')}: ${quoted(language === 'de' ? text.de : text.en)},`
     })
-    return lines.length === 0 ? whole : `${head}${[body, ...lines].join('\n')}${end}`
+    return lines.length === 0 ? whole : `${head}${line}${[closed(body), ...lines].join(line)}${end}`
   })
-  return { ts, added: [...added].sort() }
+  return { ts, added: [...added].sort(), unplaced: blocks === 0 && Object.keys(texts).length > 0 }
+}
+
+/** The entries with a comma behind the last one: not every project writes it. */
+function closed(body: string): string {
+  const lines = body.split('\n')
+  let last = lines.length - 1
+  while (last >= 0 && /^\s*(?:$|\/\/|\/?\*)/.test(lines[last]!)) last -= 1
+  if (last >= 0) lines[last] = lines[last]!.replace(/^(.*?[^\s,])(\s*(?:\/\/[^'"`]*)?)$/, '$1,$2')
+  return lines.join('\n')
 }
 
 const quoted = (text: string): string => `'${text.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n')}'`
@@ -64,8 +75,12 @@ export function withIndex(project: string, rows: readonly IndexRow[]): string {
   const table = /^\| Name \|.*\n\|[- |:]+\|(?:\n|$)((?:\|.*(?:\n|$))*)/m.exec(project)
   const before = table ? project.slice(0, table.index + table[0].length - table[1]!.length) : project.trim() === '' ? indexHead : `${project.trimEnd()}\n\n${tableHead}`
   const after = table ? project.slice(table.index + table[0].length) : ''
-  const lines = new Map([...(table?.[1] ?? '').matchAll(/^\| ([^|]+?) \|.*$/gm)].map(([line, name]) => [name!.replace(/`/g, ''), line]))
+  const lines = new Map<string, string>()
+  for (const line of (table?.[1] ?? '').split(/\r?\n/).filter(Boolean)) {
+    const name = line.split('|')[1]!.trim().replace(/`/g, '')
+    lines.set(name === '' || lines.has(name) ? line : name, line)
+  }
   for (const { name, tier, commit, words } of rows) lines.set(name, `| ${name} | ${tier} | ${commit} | ${words} |`)
-  const tierOf = (line: string): string => line.split('|')[2]!.trim()
+  const tierOf = (line: string): string => line.split('|')[2]?.trim() ?? ''
   return `${before}${[...lines].sort(([a, one], [b, two]) => tierOf(one).localeCompare(tierOf(two)) || a.localeCompare(b)).map(([, line]) => line).join('\n')}\n${after}`
 }

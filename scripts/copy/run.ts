@@ -3,7 +3,7 @@
 
 import { resolve } from 'node:path'
 import type { Item } from '../site/registry'
-import { withIndex, withTexts, withTokens } from './merge'
+import { withIndex, withTexts, withTokens, type Texts } from './merge'
 import { Project } from './project'
 
 export interface Source {
@@ -172,14 +172,15 @@ function manifest(project: Project, content: string): void {
   if (text !== project.read('package.json')) { project.save('package.json', text); project.written.push('package.json') }
 }
 
-interface Added { tokens: string[]; texts: string[]; packages: string[] }
+interface Added { tokens: string[]; texts: string[]; packages: string[]; unplaced: Texts }
 
 /** What the copied files read and the project's own stylesheet, messages and package.json do not have. */
 function complete(project: Project, items: readonly Item[], from: ReadonlyMap<string, Item>, as: (text: string) => string): Added {
   const file = (path: string): string => items.flatMap(item => item.files).find(each => each.path === path)?.content ?? ''
   const tokens = withTokens(project.read('src/ui/tokens.css') ?? '', file('ui/tokens.css'), items.flatMap(item => item.meta.tokens))
   if (tokens.added.length > 0) project.save('src/ui/tokens.css', tokens.css)
-  const texts = withTexts(project.read('src/ui/messages.ts') ?? '', Object.assign({}, ...items.map(item => item.meta.messages)))
+  const wanted = Object.assign({}, ...items.map(item => item.meta.messages)) as Texts
+  const texts = withTexts(project.read('src/ui/messages.ts') ?? '', wanted)
   if (texts.added.length > 0) project.save('src/ui/messages.ts', texts.ts)
   // A recipe for records of the project stands under its folder: `Invoices/ListPage` beside `Orders/ListPage`.
   const rows = [...new Map([...project.written, ...project.updated].flatMap(path => {
@@ -193,7 +194,7 @@ function complete(project: Project, items: readonly Item[], from: ReadonlyMap<st
   if (rows.length > 0) project.save('src/ui/INDEX.md', withIndex(project.read('src/ui/INDEX.md') ?? '', rows))
   const has = JSON.parse(project.read('package.json') ?? '{}') as Record<string, object | undefined>
   const installed = new Set([...Object.keys(has['dependencies'] ?? {}), ...Object.keys(has['devDependencies'] ?? {})])
-  return { tokens: tokens.added, texts: texts.added, packages: [...new Set(items.flatMap(item => item.dependencies))].filter(name => !installed.has(name.replace(/(.)@.*$/, '$1'))) }
+  return { tokens: tokens.added, texts: texts.added, unplaced: texts.unplaced ? wanted : {}, packages: [...new Set(items.flatMap(item => item.dependencies))].filter(name => !installed.has(name.replace(/(.)@.*$/, '$1'))) }
 }
 
 interface Outcome { source: Source; project: Project; from: ReadonlyMap<string, Item>; items: Item[]; wanted: string[]; start: boolean; look: string; added: Added; as: (text: string) => string; area: string | undefined }
@@ -230,6 +231,8 @@ function nextSteps(outcome: Outcome): string[] {
     return steps
   }
   if (added.packages.length > 0) steps.push(`${tool} ${added.packages.join(' ')}`)
+  const unplaced = Object.keys(added.unplaced)
+  if (unplaced.length > 0) steps.push(`src/ui/messages.ts has no \`ui: {\` block that could be read: add these texts by hand, else the pieces show their keys: ${unplaced.join(' ')}`)
   const bare = !main.includes('ui/tokens.css')
   if (bare) steps.push(`src/main.ts does not load the styles yet. Only these pieces in an app with styles of its own: ${source.home}patterns/adding-to-an-app-that-exists.md has the lines, pieces-base the styles that leave the app alone. The whole app in one look: node copy.mjs start <look>, which leaves what is there`)
   if (wanted[0] === 'look') return steps

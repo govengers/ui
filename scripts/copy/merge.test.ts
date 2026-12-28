@@ -23,6 +23,10 @@ describe('tokens', () => {
     expect(withTokens(':root { --ui-b: 9px; }', css, ['--ui-b', '--ui-nowhere'])).toEqual({ css: ':root { --ui-b: 9px; }', added: [] })
   })
 
+  test('one that ends its block without a semicolon is there, too', () => {
+    expect(withTokens(':root { --ui-a: hotpink }', ':root { --ui-a: red; --ui-b: var(--ui-a) }', ['--ui-b'])).toEqual({ css: ':root { --ui-a: hotpink }\n\n/* Added with a later copy from govengers/ui. */\n:root {\n  --ui-b: var(--ui-a);\n}\n', added: ['--ui-b'] })
+  })
+
   test('the collection itself lacks nothing', () => {
     expect(withTokens(tokens, tokens, tokens.match(/--ui-[\w-]+/g)!).added).toEqual([])
     const less = tokens.replace(/^ {2}--ui-control-h:.*\n/gm, '').replace(/^ {4}--ui-control-h:.*\n/gm, '')
@@ -40,6 +44,20 @@ describe('texts', () => {
     expect(ts).toContain("odd: 'it\\'s',")
     expect(() => new Bun.Transpiler({ loader: 'ts' }).transformSync(ts)).not.toThrow()
     expect(withTexts(ts, { 'ui.odd': { en: 'y', de: 'y' } }).added).toEqual([])
+  })
+  test('in the hand of the project: no comma behind the last one, tabs, quoted names, the lines of Windows', () => {
+    const texts = { 'ui.close': { en: 'Close', de: 'Zu' }, 'ui.ok': { en: 'x', de: 'x' } }
+    const read = (ts: string): unknown => new Function(`return ${new Bun.Transpiler({ loader: 'ts' }).transformSync(ts.replace('export const messages = ', 'globalThis.read = '))}; return globalThis.read`)
+    for (const last of ['ok: "OK"', "ok: 'OK' // as on the button", "'ok': 'a // b'", 'ok: `OK`,']) for (const [unit, line] of [['  ', '\n'], ['\t', '\n'], ['    ', '\r\n']] as const) {
+      const project = ['export const messages = {', `${unit}en: {`, `${unit}${unit}ui: {`, `${unit.repeat(3)}${last}`, `${unit}${unit}}`, `${unit}}`, '}', ''].join(line)
+      const { ts, added, unplaced } = withTexts(project, texts)
+      expect([added, unplaced]).toEqual([['ui.close'], false])
+      expect(read(ts)).toBeFunction()
+      expect(ts.split(line)[4]).toMatch(/^\s+close: 'Close',$/)
+    }
+  })
+  test('a file with no place for them says so', () => {
+    expect(withTexts('export default defineMessages()\n', { 'ui.close': { en: 'Close', de: 'Zu' } })).toEqual({ ts: 'export default defineMessages()\n', added: [], unplaced: true })
   })
 })
 
@@ -63,6 +81,11 @@ describe('index', () => {
     expect(next).toContain('| Button | primitive | abc | submit |')
     expect(next.match(/\| Sales \|/g)).toHaveLength(1)
     expect(withIndex(next, [row])).toBe(next)
+  })
+  test('a line written without spaces, with a tier missing, or twice for one name: none of them is lost', () => {
+    const mine = `${withIndex('', [row])}|Mine|block|own|things|\n| Other |\n| Twice | block | own | a |\n| Twice | block | own | b |\n`
+    const next = withIndex(mine, [{ ...row, name: 'Badge' }])
+    for (const line of ['|Mine|block|own|things|', '| Other |', '| Twice | block | own | a |', '| Twice | block | own | b |', '| Badge | primitive | abc | submit |']) expect(next.split('\n')).toContain(line)
   })
   test('what somebody wrote around the table stays, and a file without one gets it at its end', () => {
     const mine = '# Our pieces\n\nAsk Ada first.\n'
