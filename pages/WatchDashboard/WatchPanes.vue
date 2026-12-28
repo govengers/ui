@@ -74,6 +74,8 @@ const panes = computed<Pane[]>(() => {
    card has none. */
 .pane { --ui-list-p: calc(var(--ui-card-p) * var(--ui-card-box)); --ui-list-ground: color-mix(in srgb, var(--ui-card-ground) calc(var(--ui-card-box) * 100%), var(--ui-bg)); min-width: 0; }
 .amount { color: var(--ui-muted); }
+/* The rows that will come have a head over them. */
+.pane :deep(.ui-item-list__wait) { padding-block-start: 2.5rem; }
 /* A name is worth more than an amount: on a phone it has the room of both. */
 @container ui-item-list (max-width: 26rem) { .amount { display: none; } }
 /* The amounts stand under each other, however long the wait beside them is. */

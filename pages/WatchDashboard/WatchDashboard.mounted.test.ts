@@ -187,6 +187,8 @@ test('in panes a failure and nothing to do are said once', async () => {
   await settle(8)
   expect(root.querySelectorAll('.ui-item-list')).toHaveLength(1)
   expect(text(root.querySelector('.ui-item-list__none'))).toContain('could not be loaded')
+  // It said below that the last known data was shown, and there was none.
+  expect(root.textContent).not.toContain('last known data')
   engine.show('empty')
   await settle(2)
   for (const again of root.querySelectorAll<HTMLButtonElement>('.ui-item-list__none button, .day__words button')) again.click()

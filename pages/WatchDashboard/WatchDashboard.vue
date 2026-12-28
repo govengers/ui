@@ -49,7 +49,8 @@ const shown = shallowRef<Needs>()
 watch(needs.data, (data) => { if (data) shown.value = data }, { immediate: true })
 const reading = computed(() => needs.loading.value && needs.error.value === undefined)
 const failed = computed(() => needs.error.value !== undefined)
-const stale = computed(() => (needs.stale.value && !needs.loading.value ? t('ui.stale') : undefined))
+// Of rows that are there: a failure shows none, so there is nothing that could be old.
+const stale = computed(() => (needs.stale.value && !needs.loading.value && !failed.value ? t('ui.stale') : undefined))
 
 const counts = computed(() => ({ late: shown.value?.late ?? 0, stopped: shown.value?.stopped ?? 0, waiting: shown.value?.waiting ?? 0 }))
 const total = computed(() => (shown.value ? counts.value.late + counts.value.stopped + counts.value.waiting : undefined))
