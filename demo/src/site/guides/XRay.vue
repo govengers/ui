@@ -1,15 +1,17 @@
 <script setup lang="ts">
-// Point at anything in the running application and read which tokens it wears. The buttons lead to
-// the same answers without a pointer.
+// Point at anything in the running application and read which tokens it wears. Without a pointer the
+// two arrows go from one part to the next, through all of them; the words lead to the ones most asked for.
 import { computed, ref, shallowRef, useTemplateRef } from 'vue'
 import Button from '../../../../ui/Button/Button.vue'
+import Icon from '../../../../ui/Icon/Icon.vue'
+import { tokensOf } from './presets'
+import { hex, takes } from './values'
 import { density, look, theme } from '../appearance'
 import { phone } from '../screen'
 import { reader, type Worn } from './inspect'
 import LiveView from './LiveView.vue'
 import { groundOf } from './presets'
 import TokenName from './TokenName.vue'
-import { hex } from './values'
 
 const spots = [
   { label: 'Page title', at: 'main h1' },
@@ -17,14 +19,43 @@ const spots = [
   { label: 'Main button', at: '[data-action="createCustomer"]' },
   { label: 'Search field', at: 'main input[type="search"]' },
   { label: 'Head of a column', at: 'main thead th:nth-child(2)' },
-  { label: 'A row', at: 'main tbody tr:nth-child(3) td:nth-child(2)' },
+  { label: 'A row', at: 'main tbody tr:nth-child(3), main .ui-table [data-row]:nth-child(3)' },
+  { label: 'A card', at: '.directory__cards article, .directory__cards .ui-entry' },
+  { label: 'A name', at: '.directory__cards h3, .directory__cards a' },
 ]
 const live = useTemplateRef('live')
 const read = shallowRef<(element: Element) => Worn[]>()
 const worn = shallowRef<Worn[]>([])
 const box = ref<{ left: string; top: string; width: string; height: string }>()
-const kept = ref<Element>()
+/** What stays when the pointer leaves: the part, and its word when one of the buttons led to it. */
+const kept = shallowRef<{ element: Element; label?: string | undefined }>()
 const name = ref('')
+/** Somebody chose a part: a page that goes on loading does not take it away. */
+let pressed = false
+
+/** To be seen in the frame, not cut off below it and not only there for a screen reader. */
+function seen(element: Element): boolean {
+  const { width, height, top, left } = element.getBoundingClientRect()
+  const view = element.ownerDocument.defaultView!
+  return width > 4 && height > 4 && top >= 0 && left >= 0 && top < view.innerHeight - 8 && left < view.innerWidth - 8 && element.checkVisibility({ visibilityProperty: true, opacityProperty: true })
+}
+const find = (at: string): Element | undefined => [...live.value?.inside()?.querySelectorAll(at) ?? []].find(seen)
+/** The buttons of what this look shows: a directory has cards and no columns, a phone has no head of a column. */
+const there = shallowRef<(typeof spots)[number][]>([])
+
+/** Everything somebody could point at, in the order of the page. */
+const every = (): Element[] => [...live.value?.inside()?.querySelectorAll('h1, h2, h3, a, button, input, select, label, th, td, p, dt, dd, img, .ui-badge') ?? []].filter(seen)
+const at = ref<{ now: number; of: number }>()
+function step(by: 1 | -1): void {
+  const all = every()
+  if (all.length === 0) return
+  pressed = true
+  const from = all.indexOf(kept.value?.element as Element)
+  const next = from < 0 ? (by === 1 ? 0 : all.length - 1) : (from + by + all.length) % all.length
+  kept.value = { element: all[next]! }
+  at.value = { now: next + 1, of: all.length }
+  show(all[next]!)
+}
 
 function show(element: Element, label = ''): void {
   if (!read.value || !live.value) return
@@ -32,7 +63,8 @@ function show(element: Element, label = ''): void {
   const by = live.value.scale
   box.value = { left: `${left * by}px`, top: `${top * by}px`, width: `${width * by}px`, height: `${height * by}px` }
   worn.value = read.value(element)
-  name.value = label || (element.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 40)
+  const words = [element.textContent, element.getAttribute('aria-label'), element.getAttribute('placeholder'), element.getAttribute('alt')].map((text) => (text ?? '').trim().replace(/\s+/g, ' ')).find(Boolean)
+  name.value = label || (words ?? 'A part without words').slice(0, 40)
 }
 function under(event: PointerEvent): Element | undefined {
   const { left, top } = (event.currentTarget as HTMLElement).getBoundingClientRect()
@@ -47,14 +79,17 @@ function move(event: PointerEvent): void {
 function keep(event: PointerEvent): void {
   const element = under(event)
   if (!element) return
-  kept.value = element
+  pressed = true
+  kept.value = { element }
+  at.value = undefined
   show(element)
 }
-function back(): void { if (kept.value?.isConnected) show(kept.value) }
+function back(): void { if (kept.value?.element.isConnected) show(kept.value.element, kept.value.label) }
 function go(spot: (typeof spots)[number]): void {
-  const element = live.value?.inside()?.querySelector(spot.at)
+  const element = find(spot.at)
   if (!element) return
-  kept.value = element
+  kept.value = { element, label: spot.label }
+  at.value = undefined
   show(element, spot.label)
 }
 /** The application stands, or wears something else now: read its rules again. */
@@ -64,11 +99,13 @@ function again(): void {
     const document = live.value?.inside()
     if (!document) return
     read.value = reader(document)
-    if (kept.value?.isConnected) show(kept.value, name.value)
-    else go(spots.find(({ label }) => label === name.value) ?? spots[2]!)
+    there.value = spots.filter((spot) => find(spot.at) !== undefined)
+    if (pressed && kept.value?.element.isConnected && seen(kept.value.element)) back()
+    else go((pressed ? there.value.find(({ label }) => label === kept.value?.label) : undefined) ?? there.value.find(({ label }) => label === 'Main button') ?? there.value[0] ?? spots[2]!)
   }, wait)
 }
-const shown = computed(() => worn.value.map(({ part, token, value }) => ({ part, token, text: part === 'Letters' ? value.split(',')[0]!.replaceAll('"', '') : hex(value).replace(/^([\d.]+)px$/, '$1 px').replace(/^#.*0px 0px.*$/, ''), colour: ['Ground', 'Ink', 'Line'].includes(part) ? value : undefined })))
+const written = computed(() => tokensOf(look.value))
+const shown = computed(() => worn.value.map(({ part, token, value }) => ({ part, token, from: takes(written.value.get(token)), text: part === 'Letters' ? value.split(',')[0]!.replaceAll('"', '') : hex(value).replace(/^([\d.]+)px$/, '$1 px').replace(/^#.*0px 0px.*$/, ''), colour: ['Ground', 'Ink', 'Line'].includes(part) ? value : undefined })))
 </script>
 
 <template>
@@ -79,12 +116,17 @@ const shown = computed(() => worn.value.map(({ part, token, value }) => ({ part,
     </div>
     <div class="reading">
       <div class="spots" role="group" aria-label="Part of the application">
-        <Button v-for="spot in spots" :key="spot.label" size="sm" :aria-pressed="name === spot.label" @click="go(spot)">{{ spot.label }}</Button>
+        <Button v-for="spot in there" :key="spot.label" size="sm" :aria-pressed="kept?.label === spot.label" @click="pressed = true; go(spot)">{{ spot.label }}</Button>
+      </div>
+      <div class="walk">
+        <Button size="sm" label="Part before" @click="step(-1)"><template #icon><Icon name="chevron-left" /></template></Button>
+        <Button size="sm" label="Next part" @click="step(1)"><template #icon><Icon name="chevron-right" /></template></Button>
+        <span>{{ at ? `Part ${at.now} of ${at.of}` : 'Every part, one after the other' }}</span>
       </div>
       <div aria-live="polite">
         <h3 v-if="name">{{ name }}</h3>
         <dl>
-          <div v-for="each in shown" :key="each.part"><dt>{{ each.part }}</dt><dd><TokenName :name="each.token" /><span class="value"><i v-if="each.colour" :style="{ background: each.colour }" />{{ each.text }}</span></dd></div>
+          <div v-for="each in shown" :key="each.part"><dt>{{ each.part }}</dt><dd><TokenName :name="each.token" /><span class="value"><i v-if="each.colour" :style="{ background: each.colour }" />{{ each.text }}<template v-if="each.from">, from <code>{{ each.from }}</code></template></span></dd></div>
         </dl>
       </div>
     </div>
@@ -100,13 +142,15 @@ const shown = computed(() => worn.value.map(({ part, token, value }) => ({ part,
 .reading { display: grid; gap: var(--ui-space-4); min-height: 22rem; align-content: start; }
 .spots { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
 .spots [aria-pressed="true"] { background: var(--ui-selected); color: var(--ui-on-selected); }
+.walk { display: flex; align-items: center; gap: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 h3 { overflow: hidden; font-size: var(--ui-text-lg); text-overflow: ellipsis; white-space: nowrap; }
 dl { display: grid; margin: var(--ui-space-2) 0 0; }
 dl > div { display: grid; grid-template-columns: 4rem minmax(0, 1fr); gap: var(--ui-space-2); padding-block: var(--ui-space-2); border-block-start: var(--ui-border-width) solid var(--ui-divider); font-size: var(--ui-text-sm); }
 dt { color: var(--ui-muted); line-height: 1.5rem; }
 dd { display: grid; margin: 0; }
-.value { display: inline-flex; align-items: center; gap: var(--ui-space-1); color: var(--ui-muted); }
-i { width: 0.875rem; height: 0.875rem; border: var(--ui-border-width) solid var(--ui-border-strong); border-radius: var(--ui-radius-sm); }
+.value { color: var(--ui-muted); overflow-wrap: anywhere; }
+.value code { color: var(--ui-ink-2); }
+i { display: inline-block; margin-inline-end: var(--ui-space-1); vertical-align: -0.1em; width: 0.875rem; height: 0.875rem; border: var(--ui-border-width) solid var(--ui-border-strong); border-radius: var(--ui-radius-sm); }
 @media (max-width: 64rem) { .xray { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 48rem) { .screen { aspect-ratio: 39 / 60; } }
 </style>

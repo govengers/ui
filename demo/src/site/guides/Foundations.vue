@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // /foundations: the tokens of the look on screen. First the running application, which says what each
 // of its parts wears, then every token by its purpose, drawn, with its value here and now.
-import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { tokenGroups } from 'virtual:token-groups'
 import EmptyState from '../../../../ui/EmptyState/EmptyState.vue'
 import Button from '../../../../ui/Button/Button.vue'
@@ -10,21 +11,35 @@ import { density, look } from '../appearance'
 import { phone } from '../screen'
 import { darkNow } from './dark'
 import TokenGroup from './TokenGroup.vue'
-import { kindOf } from './values'
+import { kindOf, type Kind } from './values'
 import XRay from './XRay.vue'
 
-const search = ref('')
+// What somebody looks for stands in the address: "every token with radius" can be sent.
+const route = useRoute()
+const router = useRouter()
+const asked = (): string => String(route.query['q'] ?? '')
+const search = ref(asked())
+watch(search, (text) => { if (text.trim() !== asked().trim()) void router.replace({ query: { ...route.query, q: text.trim() ? text : undefined } }) })
+watch(asked, (text) => { if (text.trim() !== search.value.trim()) search.value = text })
+const field = useTemplateRef<InstanceType<typeof Input>>('field')
+/** The button goes with the empty result: the field has the focus again. */
+function all(): void {
+  search.value = ''
+  void nextTick(() => field.value?.focus())
+}
 /** Without its tags, for the search. */
 const words = (html: string): string => html.replace(/<[^>]+>/g, '')
 const groups = computed(() => {
-  const asked = search.value.toLowerCase().trim().split(/\s+/).filter(Boolean)
-  const fits = (text: string): boolean => asked.every((word) => text.toLowerCase().includes(word))
+  const wanted = search.value.toLowerCase().trim().split(/\s+/).filter(Boolean)
+  const fits = (text: string): boolean => wanted.every((word) => text.toLowerCase().includes(word))
   return tokenGroups.map((group) => ({ ...group, id: group.title.toLowerCase().replace(/\W+/g, '-'), rows: group.rows.filter((row) => fits(`${group.title} ${row.names.join(' ')} ${words(row.use)}`)) })).filter(({ rows }) => rows.length > 0)
 })
 const total = tokenGroups.reduce((sum, { rows }) => sum + rows.reduce((all, { names }) => all + names.length, 0), 0)
 
 // What each token is worth on this screen: asked of the browser, so look, theme, density and pointer count.
-const values = shallowRef<Record<string, string>>({})
+// A token that is no colour leaves the letters of the probe in the colour of what is around it, and nobody uses that one.
+const values = shallowRef<Record<string, { text: string; kind: Kind }>>({})
+const nobody = 'rgb(1, 2, 3)'
 const probe = ref<HTMLElement>()
 function read(): void {
   if (!probe.value) return
@@ -32,10 +47,9 @@ function read(): void {
   const own = getComputedStyle(probe.value)
   values.value = Object.fromEntries(tokenGroups.flatMap(({ rows }) => rows.flatMap(({ names }) => names)).map((name) => {
     const raw = root.getPropertyValue(name).trim()
-    if (!['ground', 'ink', 'line'].includes(kindOf(name))) return [name, raw]
-    probe.value!.style.color = ''
     probe.value!.style.color = `var(${name})`
-    return [name, own.color]
+    const colour = own.color !== nobody
+    return [name, { text: colour ? own.color : raw, kind: kindOf(name, colour) }]
   }))
 }
 onMounted(read)
@@ -52,16 +66,16 @@ watch([look, density, darkNow], () => void nextTick(read))
 
     <div class="body">
       <div class="aside">
-        <Input v-model="search" type="search" name="token" aria-label="Find a token" :placeholder="`Find one of ${total} tokens`" />
-        <nav aria-label="Groups of tokens"><a v-for="group in groups" :key="group.id" :href="`#${group.id}`">{{ group.title }}</a></nav>
+        <Input ref="field" v-model="search" type="search" name="token" aria-label="Find a token" :placeholder="`Find one of ${total} tokens`" />
+        <nav aria-label="Groups of tokens"><RouterLink v-for="group in groups" :key="group.id" :to="{ query: route.query, hash: `#${group.id}` }">{{ group.title }}</RouterLink></nav>
       </div>
       <div class="groups">
         <EmptyState v-if="groups.length === 0" icon="search" :title="`No token fits “${search}”`" description="Try what it is for: hover, title, table, corner.">
-          <template #action><Button @click="search = ''">Show all of them</Button></template>
+          <template #action><Button @click="all">Show all of them</Button></template>
         </EmptyState>
         <!-- On a phone two hundred tokens are twenty screens: there each group opens by itself. -->
         <template v-if="phone && !search">
-          <details v-for="group in groups" :key="group.id">
+          <details v-for="group in groups" :id="group.id" :key="group.id" :open="route.hash === `#${group.id}`">
             <summary><h2>{{ group.title }}</h2><span>{{ group.rows.reduce((sum, { names }) => sum + names.length, 0) }}</span></summary>
             <TokenGroup :group="group" :values="values" whole />
           </details>
@@ -74,7 +88,7 @@ watch([look, density, darkNow], () => void nextTick(read))
         </template>
       </div>
     </div>
-    <span ref="probe" class="ui-visually-hidden" aria-hidden="true" />
+    <span class="ui-visually-hidden" :style="{ color: nobody }" aria-hidden="true"><i ref="probe" /></span>
   </article>
 </template>
 
@@ -82,13 +96,13 @@ watch([look, density, darkNow], () => void nextTick(read))
 .foundations { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-6); }
 h1 { font-size: var(--ui-text-2xl); }
 header p { max-width: var(--ui-measure); margin-block-start: var(--ui-space-2); color: var(--ui-ink-2); }
-.body { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: var(--ui-space-8); margin-block-start: var(--ui-space-8); }
-.aside { position: sticky; top: calc(var(--ui-sticky-top) + var(--ui-space-4)); align-self: start; display: grid; gap: var(--ui-space-3); }
+.body { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: var(--ui-space-8); margin-block-start: var(--ui-space-8); }
+.aside { position: sticky; top: calc(var(--ui-sticky-top) + var(--ui-space-4)); align-self: start; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-3); min-width: 0; }
 nav { display: grid; }
 nav a { padding-block: var(--ui-space-1); color: var(--ui-ink-2); font-size: var(--ui-text-sm); text-decoration: none; }
 @media (hover: hover) { nav a:hover { color: var(--ui-link); text-decoration: underline; } }
 .groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-12); min-width: 0; }
-section { scroll-margin-block-start: calc(var(--ui-sticky-top) + var(--ui-space-4)); }
+:is(section, details) { scroll-margin-block-start: var(--ui-space-2); }
 h2 { font-size: var(--ui-text-xl); }
 details { border-block-end: var(--ui-border-width) solid var(--ui-divider); }
 summary { display: flex; align-items: center; justify-content: space-between; min-height: 3rem; cursor: pointer; }

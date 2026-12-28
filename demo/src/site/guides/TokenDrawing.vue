@@ -2,10 +2,9 @@
 // One token, drawn as what it is: a ground, letters on their ground, a line, a length, a curve.
 import { computed, ref } from 'vue'
 import Icon from '../../../../ui/Icon/Icon.vue'
-import { groundFor, kindOf, points } from './values'
+import { groundFor, points, type Kind } from './values'
 
-const props = defineProps<{ name: string; value: string }>()
-const kind = computed(() => kindOf(props.name))
+const props = defineProps<{ name: string; value: string; kind: Kind }>()
 const token = computed(() => `var(${props.name})`)
 const line = computed(() => points(props.value).map(([x, y]) => `${(x * 60).toFixed(1)},${(44 - y * 40).toFixed(1)}`).join(' '))
 const run = ref(0)

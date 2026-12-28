@@ -18,7 +18,7 @@ const corners = [
   { token: '--ui-radius-badge', use: 'badge' },
 ]
 /** What has the same corner is one drawing: five square ones say it once. */
-const shown = computed(() => [...Map.groupBy(corners, ({ token }) => said(token))].map(([size, same]) => ({ size, token: same[0]!.token, same })))
+const shown = computed(() => [...new Set(corners.map(({ token }) => said(token)))].map((size) => { const same = corners.filter(({ token }) => said(token) === size); return { size, token: same[0]!.token, same } }))
 const depth = (name: string): string => (value(name) === 'none' ? 'no shadow' : 'shadow')
 </script>
 

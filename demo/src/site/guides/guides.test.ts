@@ -7,7 +7,7 @@ import { readTokens } from '../../../../scripts/contrast-core'
 import { looks } from '../../looks'
 import { figures } from './figures'
 import { order, situations } from './situations'
-import { hex, kindOf, points } from './values'
+import { hex, kindOf, points, takes } from './values'
 import { words } from './words'
 
 const root = join(import.meta.dir, '..', '..', '..', '..')
@@ -32,6 +32,11 @@ describe('what the guides know at build time', () => {
   })
   test('a colour is drawn as a colour, a time as a time', () => {
     expect(['--ui-bg', '--ui-on-primary', '--ui-border', '--ui-radius-card', '--ui-duration', '--ui-ease', '--ui-space-4', '--ui-z-toast'].map(kindOf)).toEqual(['ground', 'ink', 'line', 'radius', 'time', 'curve', 'space', 'plain'])
+  })
+  test('the browser says whether it is a colour, whatever the name sounds like', () => {
+    expect(['--ui-chrome-scheme', '--ui-nav-edge', '--ui-nav-drop', '--ui-nav-corner'].map((name) => kindOf(name, false))).toEqual(['plain', 'plain', 'plain', 'radius'])
+    expect(['--ui-link', '--ui-field-ground', '--ui-button-word', '--ui-bg', '--ui-border'].map((name) => kindOf(name, true))).toEqual(['ink', 'ground', 'ink', 'ground', 'line'])
+    expect([takes('var(--ui-accent)'), takes('light-dark(var(--ui-ink), #fff)'), takes(undefined)]).toEqual(['--ui-accent', undefined, undefined])
   })
   test('values read as a person writes them', () => {
     expect(hex('rgb(28, 98, 64)')).toBe('#1c6240')

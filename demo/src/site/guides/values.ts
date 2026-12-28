@@ -1,7 +1,22 @@
 // How a token's value reads for a person, and how it is drawn.
 export type Kind = 'ground' | 'ink' | 'line' | 'space' | 'height' | 'radius' | 'shadow' | 'face' | 'size' | 'weight' | 'time' | 'curve' | 'icon' | 'plain'
 
-export function kindOf(name: string): Kind {
+/**
+ * How a token is drawn. Its name says most of it; whether it is a colour at all says the browser
+ * (`colour`): `--ui-chrome-scheme` is a word, `--ui-nav-edge` a length, `--ui-link` a colour.
+ */
+export function kindOf(name: string, colour?: boolean): Kind {
+  const kind = byName(name)
+  const painted = kind === 'ground' || kind === 'ink' || kind === 'line'
+  if (colour === false && painted) return /corner/.test(name) ? 'radius' : 'plain'
+  if (colour === true && !painted) return /link|-word/.test(name) ? 'ink' : /-(edge|border|rule)$/.test(name) ? 'line' : 'ground'
+  return kind
+}
+
+/** The token another one takes its value from: `var(--ui-accent)` to `--ui-accent`. */
+export const takes = (raw: string | undefined): string | undefined => /^var\((--ui-[\w-]+)\)$/.exec(raw ?? '')?.[1]
+
+function byName(name: string): Kind {
   const own = name.slice('--ui-'.length)
   if (/^(ease)/.test(own)) return 'curve'
   if (/^duration|^stagger|^loading-delay/.test(own)) return 'time'
