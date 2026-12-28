@@ -15,9 +15,8 @@ describe('looks', () => {
     const card = readFileSync(join(root, 'patterns', 'choosing-a-look.md'), 'utf8')
     for (const look of looks) expect(card).toContain(`| \`${look.preset}\` | ${look.suits} | ${look.shell} | ${look.pattern} | ${look.dashboard} | ${look.list} |`)
   })
-  test('the instruction names the preset, the login and both recipes', () => {
+  test('the instruction leads to the page of the look and its one command', () => {
     const text = instruction(looks.find(look => look.preset === 'ledger')!)
-    for (const part of ['ui/presets/ledger.css', 'ui/fonts/ledger.css', 'layout="top"', 'pattern "ruled"', 'FigureDashboard', 'ListPage']) expect(text).toContain(part)
-    expect(instruction(looks[0]!)).toContain('without an aside')
+    for (const part of ['/looks/ledger.md', 'node copy.mjs start ledger']) expect(text).toContain(part)
   })
 })
