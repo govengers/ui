@@ -44,9 +44,9 @@ const address = (file: string): string => `${import.meta.env.BASE_URL}${file}`
 .reader { display: grid; grid-template-rows: auto minmax(0, 1fr); margin: 0; border: var(--ui-border-width) solid var(--ui-border); border-radius: min(var(--ui-radius-card), 0.75rem); background: var(--ui-surface); overflow: hidden; }
 figcaption { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-4); padding: var(--ui-space-2) var(--ui-space-4); border-block-end: var(--ui-border-width) solid var(--ui-divider); font-size: var(--ui-text-sm); }
 figcaption code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-figcaption a { flex: none; }
+figcaption a { flex: none; display: inline-flex; align-items: center; min-height: var(--ui-space-6); }
 .waits { height: 27rem; padding: var(--ui-space-4); }
 pre { height: 27rem; margin: 0; padding: var(--ui-space-4); overflow: auto; font-size: var(--ui-text-sm); line-height: var(--ui-leading); overflow-wrap: anywhere; white-space: pre-wrap; }
-@media (pointer: coarse) { figcaption a { display: inline-flex; align-items: center; min-height: var(--ui-touch-min); } }
+@media (pointer: coarse) { figcaption a { min-height: var(--ui-touch-min); } }
 @media (max-width: 48rem) { pre, .waits { height: 20rem; } }
 </style>

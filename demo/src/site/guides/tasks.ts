@@ -69,7 +69,7 @@ export function useTask(kind: Ref<Kind>, choice: Ref<string>): { prompt: Compute
     ]
     if (kind.value === 'look') return [
       { does: `It reads what ${titleOf(choice.value)} is for: its frame, its start page, its colours with their measured contrast.`, file: `looks/${choice.value}.md` },
-      start(choice.value),
+      { ...start(choice.value), does: `${start(choice.value).does} A project that uses the collection already changes its look alone, with \`look ${choice.value}\`.` },
       { does: 'That writes the frame, the look with its letters, the rules and a first page. Then it starts the application and looks at it, light and dark, wide and narrow.', file: 'r/project-prototype.json' },
     ]
     if (kind.value === 'app') return [
