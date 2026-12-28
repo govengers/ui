@@ -41,7 +41,7 @@ const takeBack = (): Promise<unknown> => ask(() => withdrawDecision({ id: id() }
   <DecisionCard
     class="question" :title="decision.title" :values="values" :due="decision.until" :status="decision.status" :answer="answer"
     :approve-label="decision.amount === undefined ? t('chat.decision.approve') : t('chat.decision.approveAmount', { amount: words.money(decision.amount) })" :decline-label="t('chat.decision.decline')"
-    :decide="mine ? decide : undefined" :waits-for="mine ? undefined : words.who(decision.of)" :take-back="canWithdraw(state, message) ? takeBack : undefined" action="decideRequest"
+    :decide="mine ? decide : undefined" :waits-for="mine ? undefined : words.who(decision.of)" :take-back="canWithdraw(state, message) ? takeBack : undefined" action="decideRequest" take-back-action="withdrawDecision"
   />
 </template>
 
