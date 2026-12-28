@@ -424,8 +424,15 @@ test('what came while a finger holds the list is below, and not seen', async () 
   list.value = [...list.value, say('m9', 'bo')]
   await wait(3000)
   expect(seen()).toEqual([])
-  box(view).scrollTop = 300
-  await wait(1100)
+  // The second begins when it is in sight, and begins anew when it was out of it.
+  screen.scroll(300)
+  await wait(900)
+  screen.wheel(100)
+  await wait(200)
+  screen.wheel(300)
+  await wait(900)
+  expect(seen()).toEqual([])
+  await wait(200)
   expect(seen()).toEqual(['m9'])
 })
 
@@ -639,4 +646,37 @@ test('a conversation that is opened again stands where the reader left it, and a
 test('an agent among people has a square sign with its job', async () => {
   const { view } = await mountList([say('m1', 'bo'), say('m2', 'desk')], { authorOf: (id: string) => (id === 'desk' ? { name: 'Desk', kind: 'agent', icon: 'receipt-text' } : { name: 'Bo Li' }) })
   expect([...view.root.querySelectorAll<HTMLElement>('.ui-avatar')].map((sign) => [sign.dataset['kind'], sign.querySelector('svg') !== null])).toEqual([['person', false], ['agent', true]])
+})
+
+test('another conversation whose messages are counted alike is opened, not read out, and its newest is seen, too', async () => {
+  const { view, list, props, heard } = await mountList([say('m1', 'bo'), say('m2', 'bo')], { placeKey: 'orders' })
+  jest.useFakeTimers()
+  const wait = async (ms: number) => { for (let round = 0; round < 6; round++) await Promise.resolve(); jest.advanceTimersByTime(ms); for (let round = 0; round < 6; round++) await Promise.resolve() }
+  const seen = () => heard.filter(([name]) => name === 'seen').map(([, id]) => id)
+  list.value = [...list.value] // the second begins with a look
+  await wait(1100)
+  props.value = { placeKey: 'vans' }
+  list.value = [say('m1', 'ines'), say('m2', 'bo', { text: 'Van 3 is back' }), say('m3', 'bo')]
+  await wait(1100)
+  expect(region(view).textContent).toBe('')
+  props.value = { placeKey: 'hall' }
+  list.value = [say('m2', 'bo'), say('m3', 'bo')]
+  await wait(1100)
+  expect(seen().slice(-2)).toEqual(['m3', 'm3'])
+  expect(region(view).textContent).toBe('')
+})
+
+test('with new ones to read the way down stands as soon as one of them is out of sight', async () => {
+  const messages = many(1, 9)
+  const { view, props } = await mountList(messages)
+  const screen = layout(view)
+  screen.report()
+  screen.wheel(400) // the last one of 100 is below
+  await settle()
+  expect(jump(view)).toBeNull()
+  props.value = { newFrom: 'm7' }
+  await settle()
+  screen.report()
+  await settle()
+  expect(jump(view)?.textContent).toBe('Jump to latest')
 })

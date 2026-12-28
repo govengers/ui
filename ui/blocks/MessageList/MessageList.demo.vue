@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, useTemplateRef } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, useTemplateRef } from 'vue'
 import Banner from '../../Banner/Banner.vue'
 import Button from '../../Button/Button.vue'
 import CopyButton from '../../CopyButton/CopyButton.vue'
@@ -48,14 +48,18 @@ const round = ref<Message[]>([
 const newFrom = ref<string | undefined>(round.value[4]!.id)
 const typing = ref<string[]>([])
 const editing = ref<string>()
-const changed = ref('')
+/** What was changed and not saved, by message: one that is opened after another keeps its own words. */
+const drafts = reactive(new Map<string, string>())
+const changed = computed({ get: () => drafts.get(editing.value!) ?? said(editing.value!)?.text ?? '', set: (text) => void drafts.set(editing.value!, text) })
 const edit = (list: Message[], id: string, change: Partial<Message>) => list.map((message) => (message.id === id ? { ...message, ...change } : message))
 
 const said = (id: string) => round.value.find((message) => message.id === id)
 const nameOf = (id: string) => (said(id)?.from === 'ines' ? 'You' : authorOf(said(id)?.from ?? '').name)
+/** What an answer shows of the message it is about; a deleted one is gone there, too. */
+const quoted = (id: string) => (said(id)?.deletedAt ? 'Message deleted' : `${nameOf(id)}: ${said(id)?.text}`)
 /** The message the next one answers. */
 const answering = ref<string>()
-const [writer, morning] = [useTemplateRef('writer'), useTemplateRef('morning')]
+const [writer, morning, desk] = [useTemplateRef('writer'), useTemplateRef('morning'), useTemplateRef('desk')]
 function answer(message: Message) {
   answering.value = message.id
   writer.value?.focus()
@@ -81,10 +85,13 @@ function react(message: Message, mark: string) {
 }
 function startEdit(message: Message) {
   editing.value = message.id
-  changed.value = message.text
 }
 function save({ text }: ComposerMessage) {
   round.value = edit(round.value, editing.value!, { text, editedAt: new Date().toISOString() })
+  endEdit()
+}
+function endEdit() {
+  drafts.delete(editing.value!)
   editing.value = undefined
 }
 function editLast() {
@@ -108,8 +115,11 @@ const drive: readonly [from: string, text: string][] = [
   ['tomasz', 'And my 18. They say thank you.'], ['tomasz', 'Dental practice: 12 rolls, at the reception.'], ['bo', 'Lighthouse: 8 rolls, and a very long staircase.'], ['tomasz', 'Last one, the riding school. 36 rolls and a bag of old bread for the horses.'],
   ['bo', 'All done on the harbour side at 10:35.'], ['tomasz', 'Me too. 31 of 31.'], ['leyla', 'Thank you both. 64 crates are back, 5 are missing at the market hall.'], ['bo', 'I bring those five tomorrow.'],
 ]
-const begun = Date.now() - 170 * 60_000
-const page = (from: number, to: number): Message[] => drive.slice(from, to).map(([who, words], nth) => ({ id: `p${from + nth}`, from: who, at: new Date(begun + (from + nth) * 5 * 60_000).toISOString(), text: words }))
+/** Minutes since the first one: who goes on writing does it at once, others when they get there. */
+const minutes = drive.map(() => 0)
+for (let nth = 1; nth < drive.length; nth++) minutes[nth] = minutes[nth - 1]! + (drive[nth]![0] === drive[nth - 1]![0] ? 1 : 3 + (nth * 5) % 7)
+const begun = Date.now() - (minutes[31]! + 4) * 60_000
+const page = (from: number, to: number): Message[] => drive.slice(from, to).map(([who, words], nth) => ({ id: `p${from + nth}`, from: who, at: new Date(begun + minutes[from + nth]! * 60_000).toISOString(), text: words }))
 /** Read so far; the first ones are earlier pages, the last ones come in. */
 const [loaded, there] = [ref(16), ref(32)]
 const long = computed(() => [...page(loaded.value, 32), ...late.value])
@@ -179,10 +189,10 @@ const state = ref<'empty' | 'loading' | 'failed'>('empty')
     <h2>A morning round, read and answered</h2>
     <div class="window">
       <header class="head"><strong>Morning round</strong><span>Leyla, Tomasz, Bo and you</span></header>
-      <MessageList ref="morning" :messages="round" :author-of="authorOf" me="ines" label="Messages in Morning round" :new-from="newFrom" :typing="typing" @read="newFrom = undefined">
+      <MessageList ref="morning" :messages="round" :author-of="authorOf" me="ines" label="Messages in Morning round" :new-from="newFrom" :typing="typing" @read="newFrom = undefined" @leave="writer?.focus()">
         <template #text="{ message }">
-          <Composer v-if="editing === message.id" v-model="changed" label="Change the message" name="change" editing autofocus :send="save" @cancel="editing = undefined" />
-          <template v-else><button v-if="message.answers" type="button" class="quote" @click="morning?.show(message.answers)"><Icon name="reply" size="sm" /><span>{{ nameOf(message.answers) }}: {{ said(message.answers)?.text }}</span></button>{{ message.text }}</template>
+          <Composer v-if="editing === message.id" v-model="changed" label="Change the message" name="change" editing autofocus :send="save" @cancel="endEdit" />
+          <template v-else><button v-if="message.answers" type="button" class="quote" @click="morning?.show(message.answers)"><Icon name="reply" size="sm" /><span>{{ quoted(message.answers) }}</span></button>{{ message.text }}</template>
         </template>
         <template #extras="{ message }"><ReactionBar v-if="!message.deletedAt" class="under" :reactions="message.reactions ?? []" action="toggleReaction" @toggle="react(message, $event)" /></template>
         <template #actions="{ message }"><template v-if="editing !== message.id">
@@ -191,13 +201,13 @@ const state = ref<'empty' | 'loading' | 'failed'>('empty')
           <CopyButton :value="message.text" size="sm" icon-only />
           <template v-if="message.from === 'ines'">
             <Button size="sm" variant="ghost" label="Edit" data-action="editMessage" @click="startEdit(message)"><template #icon><Icon name="pencil" /></template></Button>
-            <Button size="sm" variant="ghost" label="Delete" data-action="deleteMessage" @click="round = edit(round, message.id, { deletedAt: message.at })"><template #icon><Icon name="trash" /></template></Button>
+            <Button size="sm" variant="ghost" label="Delete" data-action="deleteMessage" @click="round = edit(round, message.id, { text: '', deletedAt: new Date().toISOString() })"><template #icon><Icon name="trash" /></template></Button>
           </template>
         </template></template>
       </MessageList>
       <Composer ref="writer" class="foot" label="Message Morning round" :send="send" action="sendMessage" @last="editLast">
         <template #above>
-          <div v-if="answering" class="answers"><Icon name="reply" size="sm" /><p>{{ nameOf(answering) }}: {{ said(answering)?.text }}</p><Button size="sm" variant="ghost" label="Do not answer this one" @click="answering = undefined; writer?.focus()"><template #icon><Icon name="x" /></template></Button></div>
+          <div v-if="answering" class="answers"><Icon name="reply" size="sm" /><p>{{ quoted(answering) }}</p><Button size="sm" variant="ghost" label="Do not answer this one" @click="answering = undefined; writer?.focus()"><template #icon><Icon name="x" /></template></Button></div>
         </template>
       </Composer>
     </div>
@@ -216,13 +226,13 @@ const state = ref<'empty' | 'loading' | 'failed'>('empty')
   <section>
     <h2>Edited, deleted, not sent, waiting</h2>
     <div class="window">
-      <MessageList :messages="office" :author-of="authorOf" me="ines" label="Messages of the office" @retry="sendAgain" @recall="recall">
+      <MessageList :messages="office" :author-of="authorOf" me="ines" label="Messages of the office" @retry="sendAgain" @recall="recall" @leave="desk?.focus()">
         <template #text="{ message }">
           <Composer v-if="recalled === message.id" v-model="again" label="Change the message" name="again" editing autofocus :send="sendChanged" @cancel="recalled = undefined" />
           <template v-else>{{ message.text }}</template>
         </template>
       </MessageList>
-      <Composer class="foot" label="Message Office" :send="({ text }) => { fates = [...fates, say(new Date().toISOString(), 'ines', text)] }" />
+      <Composer ref="desk" class="foot" label="Message Office" :send="({ text }) => { fates = [...fates, say(new Date().toISOString(), 'ines', text)] }" />
     </div>
   </section>
 

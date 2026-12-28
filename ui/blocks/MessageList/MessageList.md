@@ -64,7 +64,7 @@ Do not load:
 | `error` | `string` | - | why nothing could be read; what is there stays under it |
 | `marked` | `string` | - | the message that is meant: its thread is open, a search led here |
 | `opening` | `string` | - | the first message of a thread: an answer of the same person does not continue it |
-| `placeKey` | `string` | - | the conversation: closed and opened again, or after another one, it stands where the reader left it, as long as nothing came since |
+| `placeKey` | `string` | - | the conversation: closed and opened again, or after another one, it stands where the reader left it, as long as nothing came since. Change it together with `messages`; without it give the list a `:key` per conversation |
 | `groupMinutes` | `number` | `5` | how long one name and time stand for what follows |
 | `v-model:current` | `string` | - | the message the keys are on, for shortcuts of the page |
 
@@ -72,7 +72,7 @@ Do not load:
 `error?` (why, as a sentence), `editedAt?`, `deletedAt?`, `streaming?` (its text still grows), `broken?` (it broke off: what replaces it under the same `id` is read out, too). A row of yours that has them fits as it is.
 
 ```vue
-<MessageList :messages="messages" :author-of="(id) => people[id]" me="ines" label="Morning round" :older="older" @older="page()" @retry="send">
+<MessageList :messages="messages" :author-of="(id) => people[id]" me="ines" label="Morning round" :older="older" @older="page()" @retry="send" @leave="composer?.focus()">
   <template #text="{ message }"><MarkdownView :source="message.text" /></template>
 </MessageList>
 ```
@@ -105,7 +105,7 @@ It fills the height of its place and scrolls inside: give it a column with a hei
 | `author` | `{ author, message }` | the name at the head of a group, for a profile behind it: a button or link in it reaches over the picture, too |
 | `text` | `{ message }` | the message: a MarkdownView. When it draws more than words, `data-spoken` on what is to be read when the message arrives |
 | `extras` | `{ message }` | under the text: reactions, files, "4 replies". Also under a deleted one, whose replies stay: leave out what can no longer be done there |
-| `actions` | `{ message }` | while the message is under the pointer, the keys or a tap: small ghost Buttons above its upper corner, in `turns` beside your own. With a message that is longer than the list they stay at the edge of the list |
+| `actions` | `{ message }` | while the message is under the pointer, the keys or a tap: small ghost Buttons above its upper corner, in `turns` beside your own, where a side pane has room for one. With a message that is longer than the list they stay at the edge of the list |
 | `start` | none | above the first message once everything is loaded: what this conversation is |
 | `empty` | none | in place of the sentence when nobody wrote yet |
 | `end` | none | after the last message, and the next stop of the Tab key after it: answers to choose from |
@@ -124,7 +124,7 @@ On a touch screen a tap on a message shows its actions.
 
 One message that arrives where the reader is looking fades in and rises by a line's edge; several at once stand there. The
 list goes along with it, and with an answer that grows, never upwards and never by a jump. The way back to the end
-glides over up to one screen and jumps beyond; it stands on a line of its own under the messages, more than a screen above the end, in `turns` as soon as more than a line is out of sight. With reduced motion everything stands at once.
+glides over up to one screen and jumps beyond; it stands on a line of its own under the messages, more than a screen above the end, in `turns` and while there are new ones (`newFrom`) as soon as more than a line is out of sight. With reduced motion everything stands at once.
 
 ## Texts
 

@@ -96,7 +96,7 @@ const room = ref<HTMLElement | null>(null)
 const before = ref<HTMLElement | null>(null)
 const after = ref<HTMLElement | null>(null)
 const live = shallowRef<HTMLCollectionOf<Element>>()
-const { atEnd, far, onScroll, toEnd, toRow, toTop, settle } = useReading({ box, content, room, whole: () => props.variant === 'turns', rows: () => (live.value ??= box.value?.getElementsByClassName('ui-message')), settled: () => ask() })
+const { atEnd, far, onScroll, toEnd, toRow, toTop, settle } = useReading({ box, content, room, whole: () => props.variant === 'turns' || props.newFrom !== undefined, rows: () => (live.value ??= box.value?.getElementsByClassName('ui-message')), settled: () => { ask(); look() } })
 // At once, not when the browser has laid it out: where a line goes before another comes it moves the place up, and that would look like a reader.
 onUpdated(settle)
 const { isActive, row, on } = useWalk({ box, edges: { before, after }, current, leave: () => emit('leave') })
@@ -131,15 +131,24 @@ async function open(): Promise<void> {
   if (line && box.value && line.getBoundingClientRect().top < box.value.getBoundingClientRect().top + 16) toRow(line, 0.1)
 }
 
-watch(() => props.placeKey, (_, before) => leavePlace(before, box.value, ids.at(-1), atEnd.value), { flush: 'sync' })
+/** Another conversation comes: whatever its messages are called, it is opened and not read out. */
+let another = false
+watch(() => props.placeKey, (_, before) => {
+  leavePlace(before, box.value, ids.at(-1), atEnd.value)
+  another = true
+  ids = []
+  known = new Map()
+  told = undefined
+}, { flush: 'sync' })
 onBeforeUnmount(() => leavePlace(props.placeKey, box.value, ids.at(-1), atEnd.value))
 
 // A copy of the list: an application may put a message into the one it has given.
 watch([() => props.messages.slice(), () => props.loading], async ([messages], [, loaded]) => {
   // The first words in a conversation that stood here empty; more at once is one that was opened.
-  const begins = ids.length === 0 && loaded === false && messages.length > 0 && messages.length <= mostSaid
+  const begins = !another && ids.length === 0 && loaded === false && messages.length > 0 && messages.length <= mostSaid
   const came = begins ? messages : arrivals(ids, messages)
   const was = known
+  another = false
   ids = messages.map((message) => message.id)
   known = new Map(messages.map((message) => [message.id, { whole: message.streaming !== true, broken: message.broken === true, failed: message.state === 'failed' }]))
   if (came === undefined) return open()
@@ -173,6 +182,8 @@ const whole = computed(() => { const newest = props.messages.at(-1); return newe
 /** So much of the newest may be out of sight, in px: its lower padding. */
 const edge = 16
 let timer: ReturnType<typeof setTimeout> | undefined
+/** The message whose second runs. */
+let looked: string | undefined
 let told: string | undefined
 let inSight = typeof IntersectionObserver === 'undefined'
 const sight = inSight ? undefined : new IntersectionObserver((entries) => {
@@ -180,17 +191,20 @@ const sight = inSight ? undefined : new IntersectionObserver((entries) => {
   look()
 })
 function look(): void {
-  clearTimeout(timer)
   const id = whole.value
-  if (id === undefined || id === told || !atEnd.value || !inSight || document.hidden) return
-  timer = setTimeout(() => {
-    // The list does not go along while a finger holds it: what came is still below.
-    if (!box.value || !nearEnd(box.value.scrollTop, box.value.scrollHeight, box.value.clientHeight, edge)) return look()
+  const element = box.value
+  // Where the end stands, not whether the list goes along: a finger may hold it, and what came is still below.
+  const there = id !== undefined && id !== told && atEnd.value && inSight && !document.hidden && element !== null && nearEnd(element.scrollTop, element.scrollHeight, element.clientHeight, edge)
+  if (there && looked === id) return
+  clearTimeout(timer)
+  looked = there ? id : undefined
+  if (there) timer = setTimeout(() => {
+    looked = undefined
     told = id
     emit('seen', id)
   }, 1000)
 }
-watch([atEnd, whole], look)
+watch([atEnd, whole, () => props.placeKey], look, { flush: 'post' })
 onMounted(() => {
   look()
   if (after.value) sight?.observe(after.value)
@@ -227,6 +241,7 @@ function moving(): void {
 function onScrolled(): void {
   if (onScroll()) moving()
   ask()
+  look()
   if (box.value) narrow.value = box.value.clientWidth < slim
 }
 
