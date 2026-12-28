@@ -28,9 +28,10 @@ measures it, and copies the instruction for a coding agent.
 | `harbour` | Operations, dispatch and monitoring: open all day, what waits for somebody comes first. | sidebar | depth lines | WatchDashboard | ListPage |
 | `orchard` | Clubs, communities and shops, where people look for a face or a place. | top | planting plan | MosaicDashboard | Directory |
 
-`signal` has three rules, and a page of yours keeps them: a strong line of 2 px stands around what can be pressed and
-around nothing else, only headings and what can be pressed are set in the condensed bold face, and yellow says "here"
-or "press this", never "attention" (that is orange). Its rows are high and its letters large; in
+`signal` has four rules, and a page of yours keeps them: a strong line of 2 px stands around what can be pressed and
+around nothing else; only headings and what can be pressed are set in the condensed bold face; yellow says "here"
+or "press this", never "attention" (that is orange); and a state is a sign, solid in its colour, so colour stands
+nowhere else and what is normal has none. What the application itself says is a black board with a lit title. Its rows are high and its letters large; in
 `data-density="compact"` it holds as many rows as the others and still reads as a sign.
 
 `soft` keeps colour for messages: late, paid, running, somebody's face. The brand's colour goes into the one block of

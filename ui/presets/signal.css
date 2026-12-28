@@ -1,8 +1,8 @@
 /*
- * preset: signal. A hall, read from a step away: concrete, white plates, black heads, and one yellow.
- * Three rules make the look. A line of 2 px stands around what can be pressed and around nothing else;
- * what can be pressed is lettered like a sign, in condensed 700; yellow says "here" or "press this".
- * By day the ground is concrete, at night asphalt with white lines, never black.
+ * preset: signal. A hall, read from a step away: concrete, white plates, black heads, one yellow.
+ * Four rules: a line of 2 px stands around what can be pressed and nothing else; that is lettered like a
+ * sign, in condensed 700; yellow says "here" or "press this"; a state is a sign, solid in its colour, and
+ * what the application says stands on a black board. At night the ground is asphalt, never black.
  */
 :root {
   --ui-preset: "signal";
@@ -11,7 +11,7 @@
   --ui-font-display: "DINish Condensed", "DINish Condensed Fallback", "Avenir Next Condensed", Bahnschrift, "Arial Narrow", "Roboto Condensed", "Liberation Sans Narrow", sans-serif;
   --ui-font-mono: "M PLUS 1 Code", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 
-  /* A DIN face is narrow and looks a size smaller than it is, so every step is one larger. */
+  /* A DIN face looks a size smaller than it is, so every step is one larger. */
   --ui-weight-display: 700;
   --ui-text-xs: 0.8125rem;
   --ui-text-sm: 0.9375rem;
@@ -36,7 +36,14 @@
   --ui-sunk: light-dark(#c9cdcc, #1b1d1e);
   --ui-raised: light-dark(#ffffff, #3b4043);
   --ui-raised-line: var(--ui-border-strong);
-  --ui-selected: light-dark(#ffe683, #524722);
+  /* In the shade: many rows can be chosen. */
+  --ui-selected: light-dark(#ffe683, #554600);
+  /* One of a few is "here": as full as the current area. */
+  --ui-current: var(--ui-primary);
+  --ui-on-current: var(--ui-on-primary);
+  --ui-on-current-count: var(--ui-on-primary);
+  --ui-current-line: var(--ui-border-strong);
+  --ui-button-on-line: var(--ui-border-strong);
   --ui-text-selection: light-dark(color-mix(in srgb, #f2b200 80%, transparent), color-mix(in srgb, #ffcc00 20%, transparent));
 
   --ui-ink: light-dark(#141414, #f7f8f8);
@@ -44,13 +51,14 @@
   --ui-muted: light-dark(#4a5053, #bcc3c6);
   --ui-placeholder: light-dark(#52585b, #b4bbbe);
 
-  /* Black paint by day, white paint at night, on what can be pressed. Every other line is grey. */
+  /* Black paint by day, white at night, on what can be pressed. Every other line is grey. */
   --ui-border-strong: light-dark(#141414, #e4e8e9);
   --ui-choice-line: var(--ui-border-strong);
+  --ui-choice-on: light-dark(var(--ui-ink), var(--ui-primary));
   --ui-border: light-dark(#a4abaa, #646b70);
-  /* The line at rest is the ink already. */
   --ui-field-line-hover: light-dark(#5a6063, #ffffff);
-  --ui-field-focus: light-dark(color-mix(in srgb, var(--ui-primary) 18%, var(--ui-surface)), var(--ui-selected));
+  /* At night a yellow ground is brown: there a black one in a yellow line. */
+  --ui-field-focus: light-dark(color-mix(in srgb, var(--ui-primary) 18%, var(--ui-surface)), #0f1011);
   --ui-divider: light-dark(#ccd1d0, #4e5458);
   --ui-border-width: 2px;
 
@@ -59,9 +67,11 @@
   --ui-accent-hover: light-dark(#474d50, #e6eaeb);
   --ui-accent-active: light-dark(#5c6366, #ffffff);
   --ui-on-accent: light-dark(#ffffff, #141414);
-  --ui-accent-soft: var(--ui-selected);
-  --ui-on-accent-soft: light-dark(#141414, #ffe683);
-  --ui-focus: light-dark(#141414, #ffffff);
+  --ui-accent-soft: light-dark(#ffe683, #ffcc00);
+  --ui-on-accent-soft: light-dark(#141414, #141414);
+  /* The black ring by day is the line a Button has anyway: a yellow band inside it says which. */
+  --ui-focus: light-dark(#141414, #ffcc00);
+  --ui-focus-band: 0 0 0 2px light-dark(var(--ui-primary), transparent);
 
   --ui-nav-signal: var(--ui-primary);
   --ui-on-nav-signal: var(--ui-on-primary);
@@ -74,10 +84,11 @@
   /* The black parts: the bar, the tiles, the lead block, the heads of tables. */
   --ui-chrome: light-dark(#141414, #0f1011);
   --ui-on-chrome: light-dark(#ffffff, #f7f8f8);
-  /* BrandPanel: loading bays as they are painted on the floor, behind the marking one does not step over. The digits
-     are outlines of DINish Condensed (OFL-1.1). */
+  /* BrandPanel: loading bays behind the marking one does not step over. The digits are outlines of DINish Condensed
+     (OFL-1.1). */
   --ui-brand-pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='960' height='720'><path stroke='black' stroke-width='48' stroke-dasharray='24' transform='skewX(-45)' d='M672 696h1056'/><path d='M0 658h960v6h-960z'/><path fill-opacity='.55' d='M40 0h6v624h18v6h-42v-6h18zm184 0h6v624h18v6h-42v-6h18zm184 0h6v624h18v6h-42v-6h18zm184 0h6v624h18v6h-42v-6h18zm184 0h6v624h18v6h-42v-6h18zM130 568V393L100 418V372L130 347H170V568ZM266 568V534L322 443Q328 433 330 427Q333 420 333 409V397Q333 379 319 379Q306 379 306 398V413H268V394Q268 371 282 357Q296 344 320 344Q344 344 358 358Q372 371 372 395V411Q372 425 368 436Q364 446 356 460L310 532H372V568ZM503 571Q477 571 464 558Q451 544 451 520V504H489V518Q489 535 502 536Q510 536 513 531Q516 526 516 516V493Q516 481 513 477Q510 472 500 472H492V437H501Q510 437 513 432Q516 427 516 417V399Q516 389 513 384Q510 380 502 380Q489 380 489 397V410H451V395Q451 371 464 358Q478 344 503 344Q528 344 542 358Q555 371 555 397V412Q555 428 551 438Q546 447 533 453Q547 458 551 468Q555 478 555 496V518Q555 543 541 557Q527 571 503 571ZM694 568V531H627V496L671 347H710L667 496H694V447H733V496H747V531H733V568ZM871 571Q845 571 832 557Q818 544 818 517V507H857V516Q857 527 860 532Q864 536 871 536Q878 536 881 532Q884 527 884 516V477Q884 458 871 458Q865 458 862 461Q859 464 857 470H821V347H924V383H857V432Q866 424 882 424Q924 424 924 476V516Q924 544 910 557Q897 571 871 571Z'/></svg>") 0 100% repeat-x;
   --ui-brand-edge: 0px;
+  --ui-brand-band: 0.46;
   --ui-nav: var(--ui-chrome);
   --ui-on-nav: var(--ui-on-chrome);
   --ui-nav-muted: light-dark(#b4babc, #b4babc);
@@ -90,6 +101,7 @@
   --ui-nav-count: light-dark(#ffffff, #ffffff);
   --ui-on-nav-count: light-dark(#141414, #141414);
   /* The current area is a slab from edge to edge. */
+  --ui-nav-edge: 0px;
   --ui-nav-inset: 0px;
   --ui-nav-radius: 0px;
   --ui-nav-weight: 700;
@@ -106,7 +118,7 @@
   --ui-warning: light-dark(#c84e00, #ffa040);
   --ui-info: light-dark(#0a5ca8, #8fc8fb);
 
-  /* Neighbours in the order, and all of 1 to 3 and of 4 to 6, stay apart for colour-blind eyes. */
+  /* Neighbours, all of 1 to 3 and all of 4 to 6 stay apart for colour-blind eyes. */
   --ui-chart: light-dark(#141414, #f7f8f8);
   /* Yellow on white is no mark; at night it is, and says "here". */
   --ui-chart-mark: light-dark(#141414, #ffcc00);
@@ -130,6 +142,7 @@
   --ui-icon-stroke: 2.25;
   --ui-control-h: 3rem;
   --ui-control-h-lg: 3.5rem;
+  --ui-control-h-sm: max(2.5rem, var(--ui-touch-floor));
 
   --ui-card-line: transparent;
   --ui-card-line-w: 0px;
@@ -137,7 +150,19 @@
   --ui-card-p: min(var(--ui-space-6), 5vw);
 
   --ui-menu-h: var(--ui-control-h);
-  --ui-banner-ground: var(--ui-surface);
+  --ui-font-menu: var(--ui-font-control);
+  --ui-menu-weight: var(--ui-weight-control);
+  --ui-menu-text: var(--ui-text-control);
+
+  /* A board as over a motorway: the sign on it is lit in the colour of the state. */
+  --ui-banner-ground: var(--ui-chrome);
+  --ui-banner-scheme: dark;
+  --ui-banner-lit: 1;
+  --ui-badge-tint: 100%;
+  --ui-badge-danger: var(--ui-danger-fill);
+  --ui-on-badge: var(--ui-on-danger-fill);
+  --ui-avatar-tint: 38%;
+  --ui-avatar-hue: 0%;
 
   --ui-tab-ground: var(--ui-nav-current);
   --ui-on-tab: var(--ui-on-nav-current);
@@ -157,14 +182,14 @@
   --ui-table-text: var(--ui-text-md);
   --ui-table-row-min: 3.25rem;
   --ui-table-inset: var(--ui-space-4);
-  --ui-table-bleed: var(--ui-space-3);
+  --ui-table-bleed: var(--ui-card-p);
   --ui-table-total: 4px solid var(--ui-ink);
   --ui-header-ground: var(--ui-surface);
   --ui-header-pad: var(--ui-space-5);
   --ui-header-lift: var(--ui-page-p);
   --ui-header-bleed: 100vmax;
 
-  /* Machines are on or off: short ways, no spring. */
+  /* Machines are on or off. */
   --ui-motion: 0.5;
   --ui-duration-fast: 80ms;
   --ui-duration: 120ms;
