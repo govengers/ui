@@ -63,7 +63,7 @@ const drawnAs = { doing: 'running', review: 'running', done: 'done' } as Record<
 const items = computed(() => [...issues.value.values()].map((issue): LoadItem => {
   const waits = issue.blocked ? issue.blockedBy.filter((id) => issues.value.get(id)?.status !== 'done') : []
   return {
-    id: issue.id, label: `${issue.id} ${issue.title}`, text: issue.id, amount: issue.estimate ?? 0, row: issue.assignee, period: issue.week, state: drawnAs[issue.status],
+    id: issue.id, label: `${issue.id} ${issue.title}`, text: issue.id, number: issue.id.split('-')[1], amount: issue.estimate ?? 0, row: issue.assignee, period: issue.week, state: drawnAs[issue.status],
     problem: waits.length > 0 ? t('projects.workload.waits', { others: waits.join(', ') }) : undefined, note: issue.project === null ? undefined : projectOf(issue.project),
   }
 }))
