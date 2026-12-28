@@ -1,7 +1,7 @@
 // focus: where it goes when the element that had it is gone (jsdom has no layout: every element counts as drawn).
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { createApp, h, nextTick, ref } from 'vue'
-import { handFocusOn, rememberFocus, useKeptFocus } from './focus'
+import { goOnAt, handFocusOn, rememberFocus, useKeptFocus } from './focus'
 
 const at = (selector: string): HTMLElement => document.querySelector<HTMLElement>(selector)!
 const active = (): string => (document.activeElement as HTMLElement).id || document.activeElement!.tagName
@@ -183,5 +183,16 @@ describe('a part that takes itself away', () => {
     at('#list').outerHTML = '<p id="none">Nothing left <button id="write">Write one</button></p>'
     go()
     expect(active()).toBe('write')
+  })
+})
+
+describe('goOnAt', () => {
+  test('the first control in it; a row without one takes the focus while it holds it', () => {
+    expect([goOnAt(at('#row2')), active()]).toEqual([true, 'open2'])
+    at('#row3').replaceChildren('Invoice 3')
+    expect([goOnAt(at('#row3')), active(), at('#row3').tabIndex]).toEqual([true, 'row3', -1])
+    at('#row3').blur()
+    expect(at('#row3').hasAttribute('tabindex')).toBe(false)
+    expect(goOnAt(null)).toBe(false)
   })
 })

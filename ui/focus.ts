@@ -5,6 +5,9 @@ import { nextTick, onBeforeUpdate, type Ref } from 'vue'
 
 const controls = 'a[href], button:not(:disabled), input:not(:disabled, [type="hidden"]), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]:not([tabindex="-1"]), [contenteditable]:not([contenteditable="false"])'
 
+/** Those that open the keyboard of a touch screen. */
+const texts = 'textarea, [contenteditable], input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="button"], [type="submit"])'
+
 /** On the page, drawn, and not in a part that is inert or on its way out. */
 function usable(element: Element): element is HTMLElement {
   if (!(element instanceof HTMLElement) || !element.isConnected || element.matches(':disabled')) return false
@@ -26,20 +29,32 @@ export function controlsIn(element: Element): HTMLElement[] {
 export function firstStop(box: HTMLElement): HTMLElement | undefined {
   const first = controlsIn(box).find((control) => control !== box && !control.hasAttribute('data-modal-close'))
   if (!first) return undefined
-  const text = first.matches('textarea, [contenteditable], input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="button"], [type="submit"])')
+  const text = first.matches(texts)
   if (text && matchMedia('(pointer: coarse)').matches) return undefined
   const { top, bottom } = first.getBoundingClientRect()
   const panel = box.getBoundingClientRect()
   return top >= panel.top && bottom <= panel.bottom ? first : undefined
 }
 
-/** Focuses it; a heading, a box or the main part takes the focus only while it holds it. */
-function hold(target: HTMLElement): void {
+/** Focuses it; a heading, a box or the main part takes the focus only while it holds it. `still`: the page does not scroll to it. */
+function hold(target: HTMLElement, still = false): void {
   if (!target.matches(controls) && !target.hasAttribute('tabindex')) {
     target.tabIndex = -1
     target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true })
   }
-  target.focus()
+  target.focus({ preventScroll: still })
+}
+
+/**
+ * Where a person goes on: the first control in `element`, else the element itself. Not a text field on
+ * a touch screen, whose keyboard nobody asked for. False when the focus stayed where it was.
+ */
+export function goOnAt(element: Element | null | undefined): boolean {
+  if (!(element instanceof HTMLElement) || !element.isConnected) return false
+  const control = controlsIn(element)[0]
+  if (control?.matches(texts) && matchMedia('(pointer: coarse)').matches) return false
+  hold(control ?? element, true)
+  return true
 }
 
 /** After the focus went back: how long it still follows an element that goes away, in ms. A deleted row often leaves with the push. */

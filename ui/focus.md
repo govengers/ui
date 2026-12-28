@@ -48,6 +48,7 @@ Do not load:
 | `rememberFocus(from?)` | call it before the change; `from` is the element that holds the focus unless you name another. The answer is a function: call it after the change was rendered |
 | `useKeptFocus(piece, to?)` | in the `setup` of a piece that takes its own control away, like Retry once the numbers have come: the focus goes to what `to` answers, else to the piece itself, and Tab goes on from there. It waits as long as the read takes |
 | `handFocusOn(part)` | for a part that takes itself off the page: a banner, an empty list. Call it before it goes; when the focus was in it you get a function to call once it is gone, else undefined. Never on a touch screen |
+| `goOnAt(element)` | where a person goes on: the first control in it, else the element itself while it holds the focus. Not a text field on a touch screen; false then |
 | `controlsIn(element)` | the controls inside an element that a person can reach, in their order |
 | `firstStop(box)` | where the focus belongs in something that opens: its first control that is not the X. Undefined where the box itself should take it: that control is out of sight, or a text field on a touch screen |
 
