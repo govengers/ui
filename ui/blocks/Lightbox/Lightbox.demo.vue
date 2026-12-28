@@ -13,6 +13,8 @@ import sill from '@/pictures/sill-rot.webp'
 
 // What belongs to a job: photographs of the visit, the offer, a drawing.
 const facts: Record<string, { by: string; when: string; note: string }> = {
+  offer: { by: 'Per Akselsen', when: '16.11.2026 17:20', note: '6,355.79 EUR for six box windows. Valid until 15.01.2027.' },
+  section: { by: 'Per Akselsen', when: '20.11.2026 11:05', note: 'The rebate is 2 mm wider than on the old sash.' },
   before: { by: 'Per Akselsen', when: '03.11.2026 08:40', note: 'Street side, before we began. The lower rails are gone on all six.' },
   sill: { by: 'Per Akselsen', when: '03.11.2026 08:52', note: 'Rot under the paint, two fingers deep. The frame behind it is sound.' },
   bench: { by: 'Ida Holm', when: '09.03.2027 14:05', note: 'New rail in larch, scarfed in one to eight.' },
@@ -20,11 +22,11 @@ const facts: Record<string, { by: string; when: string; note: string }> = {
 }
 const items: LightboxItem[] = [
   { id: 'before', name: 'street-side-before.jpg', src: before, alt: 'An old box window with flaking paint', width: 1200, height: 800, size: 2_914_304, href: before },
-  { id: 'sill', name: 'sill-rot.jpg', src: sill, alt: 'Rotten wood under a window sill, opened with a chisel', width: 1200, height: 800, size: 3_402_112, href: sill },
-  { id: 'bench', name: 'sash-on-bench.jpg', src: bench, alt: 'A window sash on a workbench with a new lower rail', width: 1200, height: 800, size: 2_650_880, href: bench },
-  { id: 'after', name: 'street-side-after.jpg', src: after, alt: 'The same window, repaired and painted', width: 1200, height: 800, size: 2_214_002, href: after },
-  { id: 'offer', name: 'Offer 2214.pdf', size: 184_320, type: 'application/pdf', href: '#offer' },
-  { id: 'section', name: 'window-section.dwg', size: 812_400, href: '#section' },
+  { id: 'sill', name: 'sill-second-floor-left.jpg', src: sill, alt: 'Rotten wood under a window sill, opened with a chisel', width: 1200, height: 800, size: 3_187_712, href: sill },
+  { id: 'bench', name: 'sash-7-new-corner.jpg', src: bench, alt: 'A window sash on a workbench with a new lower rail', width: 1200, height: 800, size: 2_402_816, href: bench },
+  { id: 'after', name: 'street-side-after.jpg', src: after, alt: 'The same window, repaired and painted', width: 1200, height: 800, size: 2_610_176, href: after },
+  { id: 'offer', name: 'Offer 2214 box windows.pdf', size: 184_320, type: 'application/pdf', href: '#offer' },
+  { id: 'section', name: 'profile-1905-rev-C.dwg', size: 921_600, href: '#section' },
 ]
 const shown = ref<string>()
 
@@ -44,16 +46,12 @@ const alone = ref<string>()
       <Lightbox v-model="shown" :items="items" label="Files of job 2214">
         <template #item="{ item }">
           <PageViewer v-if="item.id === 'offer'" :title="item.name" :pages="3" searchable main><template #page="{ number }"><OfferPage :number="number" /></template></PageViewer>
-          <div v-else class="none"><FileTile :name="item.name" :size="item.size" :href="item.href" download /></div>
         </template>
         <template #aside="{ item }">
           <div class="facts">
-            <template v-if="facts[item.id]">
-              <p>{{ facts[item.id]!.note }}</p>
-              <p class="quiet">{{ facts[item.id]!.by }}<br>{{ facts[item.id]!.when }}</p>
-            </template>
-            <p v-else class="quiet">Belongs to job 2214.</p>
-            <Button size="sm">Use in the offer</Button>
+            <p>{{ facts[item.id]!.note }}</p>
+            <p class="quiet">{{ facts[item.id]!.by }}<br>{{ facts[item.id]!.when }}</p>
+            <Button v-if="item.src" size="sm">Use in the offer</Button>
           </div>
         </template>
       </Lightbox>
@@ -72,7 +70,6 @@ const alone = ref<string>()
 h2 { margin-block-end: var(--ui-space-4); font-size: var(--ui-text-md); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: var(--ui-space-4); }
 .page { align-self: start; inline-size: 62%; margin-block-start: var(--ui-space-4); }
-.none { display: grid; place-content: center; block-size: 100%; }
 .facts { display: grid; justify-items: start; gap: var(--ui-space-3); }
 .quiet { color: var(--ui-muted); }
 </style>

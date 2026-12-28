@@ -1,7 +1,7 @@
 // Lightbox mounted: from one to the next by keys, what happens when the one that is shown goes, what
 // stands there without a picture, and where the focus is afterwards. The flight is arithmetic.
 import { afterEach, expect, test } from 'bun:test'
-import { defineComponent, h, ref, type Component } from 'vue'
+import { createCommentVNode, defineComponent, h, ref, type Component } from 'vue'
 import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
 import { covering } from './flight'
 import Lightbox, { type LightboxItem } from './Lightbox.vue'
@@ -16,12 +16,12 @@ const files: LightboxItem[] = [
 ]
 const items = ref<LightboxItem[]>(files)
 const shown = ref<string>()
-function mountPage(): Mounted {
+function mountPage(slots: Record<string, unknown> = {}): Mounted {
   items.value = files
   shown.value = undefined
   view = mount(defineComponent(() => () => h('div', [
     ...items.value.map((item) => h('button', { 'data-lightbox': item.id, onClick: () => { shown.value = item.id } }, item.name)),
-    h(Lightbox as Component, { items: items.value, label: 'Job 2214', modelValue: shown.value, 'onUpdate:modelValue': (id?: string) => { shown.value = id } }),
+    h(Lightbox as Component, { items: items.value, label: 'Job 2214', modelValue: shown.value, 'onUpdate:modelValue': (id?: string) => { shown.value = id } }, slots as never),
   ])))
   return view
 }
@@ -78,6 +78,44 @@ test('a picture that does not load says so and is asked for again', async () => 
   ;[...dialog().querySelectorAll('button')].find(({ textContent }) => textContent?.trim() === 'Retry')!.click()
   await settle()
   expect(dialog().querySelector('.ui-lightbox__picture > img')!.getAttribute('src')).toBe('/c.jpg')
+})
+
+test('a press beside the picture closes, one on it or the end of a pull does not', async () => {
+  mountPage()
+  shown.value = 'a'
+  await settle()
+  const stage = dialog().querySelector<HTMLElement>('.ui-lightbox__stage')!
+  const press = async (target: Element, to = 0): Promise<void> => {
+    target.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, clientX: 5, clientY: 5 }))
+    target.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 5 + to, clientY: 5 }))
+    await settle()
+  }
+  await press(stage.querySelector('.ui-lightbox__picture')!)
+  await press(stage, 40)
+  expect(shown.value).toBe('a')
+  await press(stage)
+  expect(shown.value).toBeUndefined()
+})
+
+test('a slot that draws nothing for a file leaves the place to what the file is', async () => {
+  mountPage({ item: ({ item }: { item: LightboxItem }) => [item.id === 'b' ? createCommentVNode('v-if') : h('p', 'A film')] })
+  shown.value = 'b'
+  await settle()
+  expect(dialog().querySelector('.ui-lightbox__face')?.textContent).toContain('No preview')
+  expect(dialog().querySelector('.ui-lightbox__strip .ui-file-sheet')?.textContent).toBe('DWG')
+})
+
+test('after the flight home a document is cut off at the edge of its room again', async () => {
+  mountPage()
+  shown.value = 'a'
+  await settle()
+  shown.value = undefined
+  await settle()
+  const stage = dialog().querySelector<HTMLElement>('.ui-lightbox__stage')!
+  stage.dataset['flying'] = ''
+  shown.value = 'b'
+  await settle()
+  expect(stage.dataset['flying']).toBeUndefined()
 })
 
 test('a large picture covers its tile as the tile covers itself: the middle, the rest cut off', () => {

@@ -73,7 +73,7 @@ there. `width` and `height` at 100%, where the server knows them, say its size b
 
 | Slot | Props | Content |
 |------|-------|---------|
-| `item` | `{ item }` | an item without `src`: a PageViewer, a film. Without the slot its name, its size and Download stand there |
+| `item` | `{ item }` | an item without `src`: a PageViewer, a film. Where it draws nothing (`v-if` for the one kind you know), its type, its name, its size and Download stand there |
 | `aside` | `{ item }` | beside it, below it on a phone: who, when, what can be done. Open from 64rem on, else behind Details |
 | `actions` | `{ item }` | ghost Buttons at the top, before Download |
 
@@ -85,8 +85,9 @@ there. `width` and `height` at 100%, where the server knows them, say its size b
 | `+` `-` `0` | larger, smaller, the whole picture |
 | Escape | closes; the focus goes to the tile of the one that was shown last |
 
-A double click or two taps go to 100% where one pointed, and back. Ctrl or Cmd with the wheel and a pinch zoom, a mouse
-pulls. On a phone a swipe to the side goes on, one down closes; the strip below does the same with taps.
+A press on the dark ground beside the picture closes; at the sides the whole height is the step to the one before and
+after. A double click or two taps go to 100% where one pointed, and back. Ctrl or Cmd with the wheel and a pinch zoom, a
+mouse pulls. On a phone a swipe to the side goes on, one down closes; the strip below does the same with taps.
 
 ## Motion
 

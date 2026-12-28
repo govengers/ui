@@ -2,11 +2,12 @@
 // Lightbox: a picture, a page or a file large, over the page it stands on, and the way to the next one.
 // It is dark in every theme, so that only the picture has a colour. It grows out of its tile and goes
 // back into it. What is not a picture comes from the slot, or says what it is and offers itself to save.
-import { computed, nextTick, ref, useSlots, watch } from 'vue'
+import { Comment, computed, Fragment, nextTick, ref, useSlots, watch, type VNode } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../Button/Button.vue'
 import FileFace from '../../FileTile/FileFace.vue'
-import { drawable, kindIcon, kindOf } from '../../FileTile/file'
+import FileSheet from '../../FileTile/FileSheet.vue'
+import { drawable, kindOf } from '../../FileTile/file'
 import Icon from '../../Icon/Icon.vue'
 import { formatPercent } from '../../format'
 import { controlsIn } from '../../focus'
@@ -44,7 +45,7 @@ const props = defineProps<{
 /** The `id` of the one that is shown; undefined: closed. */
 const shown = defineModel<string | undefined>()
 defineSlots<{
-  /** What is not a picture: a PageViewer with the document, a film. */
+  /** What is not a picture: a PageViewer with the document, a film. Where it draws nothing the file says what it is. */
   item?: (scope: { item: LightboxItem }) => unknown
   /** Beside it: who took it and when, and what can be done with it. */
   aside?: (scope: { item: LightboxItem }) => unknown
@@ -86,6 +87,8 @@ const size = computed<Size | undefined>(() => {
   return now.width && now.height ? { width: now.width, height: now.height } : sizes.value[now.id] ?? guesses.value[now.id]
 })
 const face = computed(() => ({ name: item.value?.name ?? '', size: item.value?.size, type: item.value?.type, href: item.value?.href }))
+/** A slot for documents knows nothing of a drawing: with only comments in it there is nothing to see. */
+const drawn = (nodes: unknown): boolean => Array.isArray(nodes) && (nodes as VNode[]).some((node) => node.type !== Comment && (node.type !== Fragment || drawn(node.children)))
 const placeholder = computed(() => item.value && (item.value.thumb ?? guesses.value[item.value.id]?.src))
 const state = ref<'loading' | 'there' | 'failed'>('loading')
 const tries = ref(0)
@@ -139,7 +142,11 @@ let pulled: Frame | undefined
 watch(open, async (on) => {
   const id = on ? shown.value : last.value?.id
   const tile = id === undefined ? undefined : tileOf(id)
-  if (on) await nextTick()
+  if (on) {
+    await nextTick()
+    // Left over from the last flight, home into its tile.
+    if (stage.value) delete stage.value.dataset['flying']
+  }
   const large = picture()
   if (!tile || !large || (!on && zoom.beyond.value)) return
   // What scrolls cuts off: not while it flies over the edge of its box.
@@ -153,7 +160,14 @@ watch(open, async (on) => {
 /** Closed for good: the last flight is taken off, or the picture would stay small. */
 watch(open, (on) => { if (on) { for (const motion of picture()?.getAnimations?.() ?? []) motion.cancel(); pulled = undefined } }, { flush: 'post' })
 
+/** Where a press on the dark ground began. */
+let ground: PointerEvent | undefined
+/** A press beside the picture closes: it is what everybody tries first. Not the end of a pull, and not while something larger than the screen is moved about. */
+function beside(event: MouseEvent): void {
+  if (event.target === stage.value && ground && Math.hypot(event.clientX - ground.clientX, event.clientY - ground.clientY) < 8 && !(isPicture.value && zoom.beyond.value)) modal.close()
+}
 function press(event: PointerEvent): void {
+  ground = event.target === stage.value ? event : undefined
   const element = picture() ?? stage.value?.querySelector<HTMLElement>('.ui-lightbox__face')
   if (event.pointerType === 'mouse' || !element || zoom.beyond.value) return
   const rtl = getComputedStyle(element).direction === 'rtl'
@@ -212,7 +226,7 @@ useShortcuts(() => props.label, computed<Shortcut[]>(() => {
         <div class="ui-lightbox__view">
           <div
             ref="stage" class="ui-lightbox__stage" :data-beyond="(isPicture && zoom.beyond.value) || undefined" :data-turn="flying ? undefined : turn" :data-ring="byKey || undefined" :tabindex="isPicture ? 0 : -1" autofocus role="region" :aria-label="item.name"
-            v-on="isPicture ? zoom.on : {}" @pointerdown="press" @pointerup.capture="release" @dblclick="twice"
+            v-on="isPicture ? zoom.on : {}" @pointerdown="press" @pointerup.capture="release" @click="beside" @dblclick="twice"
           >
             <div v-if="isPicture && state === 'failed'" :key="`failed:${item.id}`" class="ui-lightbox__face">
               <FileFace v-bind="face" :why="t('ui.pictureNotLoaded')"><Button @click="tries++; state = 'loading'">{{ t('ui.retry') }}</Button></FileFace>
@@ -222,7 +236,7 @@ useShortcuts(() => props.label, computed<Shortcut[]>(() => {
               <img :key="tries" :src="item.src" :alt="item.alt ?? item.name" draggable="false" :data-state="state" @load="loaded" @error="state = 'failed'">
               <span v-if="state === 'loading'" class="ui-lightbox__wait"><Icon name="loader-circle" busy /></span>
             </div>
-            <div v-else-if="$slots.item" :key="`item:${item.id}`" class="ui-lightbox__own"><slot name="item" :item="item" /></div>
+            <div v-else-if="drawn($slots.item?.({ item }))" :key="`item:${item.id}`" class="ui-lightbox__own"><slot name="item" :item="item" /></div>
             <div v-else :key="`face:${item.id}`" class="ui-lightbox__face"><FileFace v-bind="face" /></div>
           </div>
           <template v-if="items.length > 1">
@@ -237,7 +251,7 @@ useShortcuts(() => props.label, computed<Shortcut[]>(() => {
         <li v-for="one in items" :key="one.id">
           <button type="button" class="ui-lightbox__small" :aria-current="one.id === item.id || undefined" :aria-label="one.name" @click="shown = one.id">
             <img v-if="one.thumb ?? one.src" :src="one.thumb ?? one.src" alt="" loading="lazy" decoding="async" draggable="false">
-            <Icon v-else :name="kindIcon[kindOf(one.name, one.type)]" />
+            <FileSheet v-else :name="one.name" :type="one.type" />
           </button>
         </li>
       </ol>
@@ -275,7 +289,7 @@ useShortcuts(() => props.label, computed<Shortcut[]>(() => {
 .ui-lightbox__picture > .ui-lightbox__placeholder { object-fit: cover; }
 .ui-lightbox__wait { position: absolute; inset: 0; display: grid; place-content: center; animation: ui-lightbox-in var(--ui-duration) var(--ui-loading-delay) both; }
 .ui-lightbox__own { inline-size: 100%; block-size: 100%; }
-.ui-lightbox__stage:has(> .ui-lightbox__own) { padding-inline: var(--ui-space-16); touch-action: auto; }
+.ui-lightbox__stage:has(> .ui-lightbox__own) { grid-template-rows: minmax(0, 1fr); padding-inline: var(--ui-space-16); touch-action: auto; }
 /* The next one comes from its side; the first one out of its tile. */
 .ui-lightbox__stage[data-turn] > * { animation: ui-lightbox-turn var(--ui-duration) var(--ui-ease-out); }
 .ui-lightbox__stage[data-turn="back"] { --_side: -1; }
@@ -285,6 +299,8 @@ useShortcuts(() => props.label, computed<Shortcut[]>(() => {
 @keyframes ui-lightbox-in { from { opacity: 0; } }
 
 .ui-lightbox__step { position: absolute; inset-block-start: 50%; translate: 0 -50%; }
+/* Beside a fitted picture the whole height at its side is the step: who just misses the button does not close everything. */
+.ui-lightbox__stage:not([data-beyond]) ~ .ui-lightbox__step::before { content: ''; position: absolute; inset: -50dvh calc(-1 * var(--ui-space-3)); }
 .ui-lightbox__step[data-way="back"] { inset-inline-start: var(--ui-space-3); }
 .ui-lightbox__step[data-way="on"] { inset-inline-end: var(--ui-space-3); }
 [dir="rtl"] .ui-lightbox__step { scale: -1 1; }
@@ -293,7 +309,7 @@ useShortcuts(() => props.label, computed<Shortcut[]>(() => {
 
 .ui-lightbox__strip { position: relative; z-index: 1; flex: none; display: flex; justify-content: safe center; gap: var(--ui-space-2); margin: 0; padding: var(--ui-space-3) var(--ui-space-4) calc(var(--ui-space-3) + env(safe-area-inset-bottom)); overflow-x: auto; list-style: none; scrollbar-width: none; }
 .ui-lightbox__small { appearance: none; display: grid; place-items: center; inline-size: 4rem; block-size: 3rem; padding: 0; border: 0; border-radius: var(--ui-radius-sm); background: var(--ui-surface); color: var(--ui-muted); overflow: clip; opacity: .55; cursor: pointer; transition: opacity var(--ui-duration-fast) var(--ui-ease-out); }
-.ui-lightbox__small > img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.ui-lightbox__small > :is(img, .ui-file-sheet) { inline-size: 100%; block-size: 100%; aspect-ratio: auto; object-fit: cover; }
 .ui-lightbox__small[aria-current] { opacity: 1; outline: 2px solid var(--ui-ink); outline-offset: 2px; }
 .ui-lightbox__small:focus-visible { opacity: 1; outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 @media (hover: hover) { .ui-lightbox__small:hover { opacity: 1; } }
