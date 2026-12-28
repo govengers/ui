@@ -244,3 +244,14 @@ test('cells that go to another row because the page got narrower do not come in 
   expect([root.querySelectorAll('[role=rowgroup]')[0]!.querySelectorAll('[role=row]').length, grid.dataset['ready']]).toEqual([2, undefined])
   await still()
 })
+
+test('two lines where a cell has room for them, and what somebody drags on its element', async () => {
+  const bins: CellGroup[] = [{ key: 'bins', cells: [{ key: 'a', label: 'A-03-2, lifting column', text: '12', note: 'AC-650' }, { key: 'b', label: 'A-03-3' }] }]
+  const { root, props, all } = show({ states: [], groups: bins, size: 'lg', cellAttrs: ({ key }: Cell) => ({ 'data-drag-item': key }), target: 'b' })
+  expect(all().map(each => [each.textContent!.trim(), each.dataset['dragItem'], 'target' in each.dataset])).toEqual([['12AC-650', 'a', false], ['', 'b', true]])
+  props['target'] = undefined
+  props['size'] = 'md'
+  await settle()
+  expect(all().map(each => [each.textContent!.trim(), 'target' in each.dataset])).toEqual([['12', false], ['', false]])
+  expect(root.querySelector('[data-noted]')).toBeNull()
+})

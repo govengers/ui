@@ -1,6 +1,13 @@
 .ui-cell-grid { --_w: 2.5rem; --_gap: var(--ui-space-1); --_h: var(--_w); container-type: inline-size; min-width: 0; width: 100%; font-size: var(--ui-text-xs); color: var(--ui-ink-2); }
 .ui-cell-grid[data-size="sm"] { --_w: var(--ui-space-6); --_gap: 0.1875rem; }
 .ui-cell-grid[data-size="lg"] { --_w: 4.5rem; --_h: 3rem; --_gap: 0.375rem; font-size: var(--ui-text-sm); }
+/* Two lines in a cell: how much, and of what. The sign of its state goes into the corner. */
+.ui-cell-grid[data-noted] { --_h: 3.25rem; }
+.ui-cell-grid__cell:has(> .ui-cell-grid__note) { flex-direction: column; gap: var(--ui-space-1); }
+.ui-cell-grid__cell:has(> .ui-cell-grid__note) > .ui-cell-grid__mark { position: absolute; inset-block-start: 0.1875rem; inset-inline-end: 0.1875rem; }
+.ui-cell-grid__note { max-width: 100%; overflow: hidden; color: var(--ui-muted); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); white-space: nowrap; }
+[data-tone]:not([data-tone="neutral"]) > .ui-cell-grid__note { color: inherit; }
+@container (max-width: 30rem) { .ui-cell-grid__note { display: none; } }
 @media (pointer: coarse) {
   .ui-cell-grid[data-opens]:is([data-size="sm"], [data-size="md"]) { --_w: var(--ui-touch-min); }
 }
@@ -80,6 +87,8 @@ button.ui-cell-grid__cell { cursor: pointer; }
 /* Rings around the state, which keeps its colour; a rim of the ground parts the two. */
 .ui-cell-grid__cell[data-found] { box-shadow: inset 0 0 0 2px var(--ui-ink), inset 0 0 0 0.1875rem var(--ui-surface); font-weight: var(--ui-weight-semibold); }
 .ui-cell-grid__cell[aria-selected="true"] { box-shadow: inset 0 0 0 2px var(--ui-accent), inset 0 0 0 0.1875rem var(--ui-surface); }
+.ui-cell-grid__cell[data-drag-item] { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.ui-cell-grid__cell[data-target] { box-shadow: none; outline: 2px dashed var(--ui-accent); outline-offset: 1px; background: var(--ui-selected); color: var(--ui-on-selected); }
 .ui-cell-grid__cell:focus-visible { z-index: 1; outline-offset: 1px; }
 
 /* What the pointer or the focus is on, in line with that cell; else the open cell. Its room is there before it speaks,

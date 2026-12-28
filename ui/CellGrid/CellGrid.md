@@ -56,13 +56,16 @@ Do not load:
 | `state` | `string \| null` | none | with `v-model:state`: the state the legend filters by, `null` for none, `''` for "Not known yet"; one that is not among `states` counts as none |
 | `found` | `readonly string[] \| null` | `null` | the keys a search found: marked, the others lose their ground. With a `state` only what fits both is lit and counted. `null`: nobody searches |
 | `size` | `sm \| md \| lg` | `md` | 24, 40 or 72 px wide; `lg` has room for an amount |
+| `cellAttrs` | `(cell) => attributes` | none | on the element of a cell: what [`useDrag`](../drag.md) binds, `item(cell.key, { keys: true })`. While something is in the hand, `found` with the cells that have room lets the others fade |
+| `target` | `string` | none | the key of the cell something would land in |
 | `show` | `all \| cells` | `all` | `cells`: one row of small marks for a table, named by its counts |
 | `loading` | `boolean` | `false` | empty places while there are no cells; cells that are there stay and lose their ground after a moment, but for `danger` |
 | `loadingCells` | `number` | `40` | how many places |
 | `error` | `string` | none | why it could not be read, with a button to try again; under the cells when some are there |
 
-A cell is `{ key, label, text?, state?, level? }`. `key` is its own in the whole grid, not only in its group: two racks
+A cell is `{ key, label, text?, note?, state?, level? }`. `key` is its own in the whole grid, not only in its group: two racks
 with a bin "1" each need "A-1" and "B-1". `label` is its whole name and says the `text` too, which is the number or short code inside it; a longer one ends in an ellipsis.
+`note` is a quieter second line in cells that are `lg`: how much, and of what. In a narrow place it is left out.
 `level` is how full it is, 0 to 1; more than 1 is too much, red behind a line at the limit; below 0 it is a fault and not drawn. `null` in `cells` is a place
 without a cell. A cell without one of the `states` is dashed and says "Not known yet". With `level` 0 it is empty:
 an outline without a ground. A state that only empty cells have ("Free place") says so by its own name, and its key in

@@ -30,6 +30,10 @@ const props = withDefaults(defineProps<{
   /** The keys a search found; the others fade. `null`: nobody searches. */
   found?: readonly string[] | null | undefined
   size?: 'sm' | 'md' | 'lg' | undefined
+  /** On the element of a cell: what `useDrag` binds. */
+  cellAttrs?: ((cell: Cell) => Record<string, unknown>) | undefined
+  /** The key of the cell something would land in. */
+  target?: string | undefined
   /** `cells`: one row of small marks without words, for a table; named by its counts. */
   show?: 'all' | 'cells' | undefined
   /** Placeholders in place of the cells that are not there yet. */
@@ -177,7 +181,7 @@ const heading = (group: CellGroup, index: number): string | undefined => group.d
     <span v-for="cell in cells" :key="cell.key" class="ui-cell-strip__mark" :data-tone="stateOf(cell)?.tone" :data-unknown="unknown(cell) || undefined" />
     <Tooltip kind="label" :text="summary" />
   </div>
-  <div v-else ref="root" class="ui-cell-grid" :data-size="size" :data-opens="opens || undefined" :data-levels="cells.some(({ level }) => level !== undefined) || undefined" :data-ready="ready || undefined" :data-state="loading && cells.length > 0 ? 'refreshing' : undefined" :aria-busy="loading || undefined">
+  <div v-else ref="root" class="ui-cell-grid" :data-size="size" :data-opens="opens || undefined" :data-levels="cells.some(({ level }) => level !== undefined) || undefined" :data-noted="(size === 'lg' && cells.some(({ note }) => note !== undefined)) || undefined" :data-ready="ready || undefined" :data-state="loading && cells.length > 0 ? 'refreshing' : undefined" :aria-busy="loading || undefined">
     <div v-if="error && cells.length === 0" class="ui-cell-grid__instead" role="alert">{{ error }} <Button size="sm" data-action="retry" :loading="loading" @click="emit('retry')">{{ t('ui.retry') }}</Button></div>
     <div v-else-if="loading && cells.length === 0" class="ui-cell-grid__waiting" aria-hidden="true"><span v-for="cell in loadingCells" :key="cell" /></div>
     <p v-else-if="cells.length === 0" class="ui-cell-grid__instead"><slot name="empty">{{ t('ui.chartEmpty') }}</slot></p>
@@ -212,11 +216,12 @@ const heading = (group: CellGroup, index: number): string | undefined => group.d
               <template v-for="(cell, column) in row.cells" :key="cell?.key ?? column">
                 <span v-if="cell === null" role="gridcell" />
                 <component
-                  :is="opens ? 'button' : 'span'" v-else role="gridcell" class="ui-cell-grid__cell" :type="opens ? 'button' : undefined"
+                  :is="opens ? 'button' : 'span'" v-else v-bind="cellAttrs?.(cell)" role="gridcell" class="ui-cell-grid__cell" :type="opens ? 'button' : undefined"
                   :data-key="cell.key" :tabindex="stop === cell.key ? 0 : -1" :aria-label="nameOf(cell)" :aria-selected="opens ? modelValue === cell.key : undefined"
-                  :data-tone="stateOf(cell)?.tone ?? 'neutral'" :data-unknown="unknown(cell) || undefined" :data-vacant="vacant(cell) || undefined" :data-off="off(cell) || undefined" :data-found="(matches?.has(cell.key) && !off(cell)) || undefined"
+                  :data-tone="stateOf(cell)?.tone ?? 'neutral'" :data-unknown="unknown(cell) || undefined" :data-vacant="vacant(cell) || undefined" :data-off="off(cell) || undefined" :data-found="(matches?.has(cell.key) && !off(cell)) || undefined" :data-target="target === cell.key || undefined"
                 >
                   <span v-if="cell.text">{{ cell.text }}</span>
+                  <span v-if="cell.note && size === 'lg'" class="ui-cell-grid__note">{{ cell.note }}</span>
                   <Icon v-if="stateOf(cell)?.icon" :key="cell.state ?? ''" class="ui-cell-grid__mark" :name="stateOf(cell)!.icon!" size="sm" />
                   <span v-if="!vacant(cell) && levelOf(cell) !== undefined" class="ui-cell-grid__level" :data-over="levelOf(cell)! > 1 || undefined"><i :style="{ '--level': Math.min(1, levelOf(cell)!), '--limit': levelOf(cell)! > 1 ? 1 / levelOf(cell)! : undefined }" /></span>
                 </component>

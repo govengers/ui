@@ -9,6 +9,8 @@ export interface Cell {
   label: string
   /** Inside the cell: a number, a short code. */
   text?: string | undefined
+  /** Under `text`, quieter, where cells are `lg`: the number of what lies there. */
+  note?: string | undefined
   /** The key of one of the grid's states. Left out: not known yet. */
   state?: string | undefined
   /** How full it is, 0 to 1; more than 1 is too much. */
