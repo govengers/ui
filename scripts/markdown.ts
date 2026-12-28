@@ -8,7 +8,8 @@ export function frontMatter(text: string): { fields: Record<string, string>; bod
   const fields: Record<string, string> = {}
   for (const line of match[1]!.split('\n')) {
     const colon = line.indexOf(':')
-    if (colon > 0) fields[line.slice(0, colon).trim()] = line.slice(colon + 1).trim()
+    // A value with a colon in it may stand in quotes, as YAML wants it.
+    if (colon > 0) fields[line.slice(0, colon).trim()] = line.slice(colon + 1).trim().replace(/^(["'])(.*)\1$/, '$2')
   }
   return { fields, body: match[2]! }
 }

@@ -32,6 +32,11 @@ describe('cards', () => {
     expect(cards[0]).toMatchObject({ group: 'Actions', line: 'Button in four variants', intent: ['button', 'submit', 'call to action'], uses: ['Menu'], component: 'ui/Button/Button.vue', summary: 'The one button. Two lines.' })
   })
 
+  test('a line in quotes is read without them', () => {
+    const [found] = readCards(collection({ 'ui/Menu/Menu.md': card(menu.map(field => (field.startsWith('line:') ? 'line: "A menu: its actions"' : field))) }))
+    expect(found!.line).toBe('A menu: its actions')
+  })
+
   test('one error names every card that lacks something', () => {
     const root = collection({
       'ui/A/A.md': card(['name: A', 'tier: widget', 'line: Fine']),

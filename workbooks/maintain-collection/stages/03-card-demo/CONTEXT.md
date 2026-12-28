@@ -5,7 +5,7 @@ The built files.
 
 ## Process
 1. The card `<Name>.md` is the contract, the page on the site and the row in every list. Its front matter:
-   `name`, `tier`, `group` (one of `groups` in `scripts/cards.ts`), `line` (what it is, 110 characters at most, no colon followed by a space), `intent` (the words a
+   `name`, `tier`, `group` (one of `groups` in `scripts/cards.ts`), `line` (what it is, 110 characters at most), `intent` (the words a
    person would say, the most telling first), `uses` (every piece and module the code imports), `livewire`, `status`, `laws` (0 to 4 slugs).
 2. Its body, in this order: one paragraph; `## When to use it`, one to three lines; `## Use something else when`, a condition per line with a link to the better
    piece; `## Load`, with a "Do not load" table whose `Skip` column names the files a project does not get; Props; Slots; Events; "With livewire" for a block;
