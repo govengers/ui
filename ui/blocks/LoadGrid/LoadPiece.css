@@ -49,11 +49,13 @@
 .ui-load__words > * { flex: none; }
 .ui-load__words > :deep(svg) { align-self: center; block-size: 100%; }
 .ui-load__words > span { padding-inline-end: var(--ui-space-1); white-space: nowrap; unicode-bidi: plaintext; }
-.ui-load__long { display: none; }
+.ui-load__long, .ui-load__number { display: none; }
 /* A short thing gives its margins to its number. */
 @container ui-load-text (inline-size < 3.5rem) {
   .ui-load__words { justify-content: center; padding-inline-start: 0; }
   .ui-load__words > span { padding-inline-end: 0; }
+  .ui-load__number { display: block; }
+  .ui-load__number + .ui-load__short { display: none; }
 }
 /* Longer, its name stands there, as much of it as there is room for. */
 @container ui-load-text (inline-size >= 4.5rem) {
@@ -67,9 +69,16 @@
   .ui-load__words:has(> svg) > .ui-load__short { display: block; }
   .ui-load__words:has(> svg) > .ui-load__long { display: none; }
 }
+@container ui-load-text (inline-size < 5rem) {
+  .ui-load__words:has(> svg) > .ui-load__number { display: block; }
+  .ui-load__words:has(> svg) > .ui-load__number + .ui-load__short { display: none; }
+}
 /* On the hatching a word and a mark need a ground. */
 .ui-load__piece[data-over="text"]:not([data-way="went"], [data-lifted="pointer"]) .ui-load__words { gap: 0; padding-inline: var(--ui-space-1); }
 .ui-load__piece[data-over="text"]:not([data-way="went"], [data-lifted="pointer"]) .ui-load__words > :is(span, :deep(svg)) { padding-inline: calc(var(--ui-space-1) / 2); background: linear-gradient(var(--_ground), var(--_ground)) center / 100% 1.25em no-repeat; }
+@container ui-load-text (inline-size < 2.25rem) {
+  .ui-load__piece[data-over="text"]:not([data-way="went"], [data-lifted="pointer"]) .ui-load__words:not(:has(> svg)), .ui-load__piece[data-over="text"]:not([data-way="went"], [data-lifted="pointer"]) .ui-load__words:not(:has(> svg)) > span { padding-inline: 0; }
+}
 
 /* With its whole name, where nothing is to scale. */
 .ui-load__piece[data-whole] { --_high: 2rem; inline-size: auto; max-inline-size: 100%; border-radius: var(--ui-radius-control); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }

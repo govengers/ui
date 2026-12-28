@@ -54,6 +54,12 @@ describe('what stands there', () => {
   test('every thing says all of it, where it stands included', () => {
     expect(show().piece('b').getAttribute('aria-label')!.replace(/\s/g, ' ')).toBe('219 Table, 2 d, Planned, Tomasz, This week')
   })
+  test('with a number of its own a short strip can say that alone; its sentence keeps the whole name', () => {
+    const grid = show({ items: [{ id: 'FW-9', label: 'FW-9 Hinge', text: 'FW-9', number: '9', amount: 1, row: 'tom', period: 'w6' }, ...items] })
+    expect(grid.piece('FW-9').querySelector('.ui-load__number')!.textContent).toBe('9')
+    expect(grid.piece('FW-9').getAttribute('aria-label')).toContain('FW-9 Hinge')
+    expect(grid.piece('a').querySelector('.ui-load__number')).toBeNull()
+  })
   test('one tab stop; arrows go along a row, to the next one and to what is not planned', async () => {
     const { root, piece, at } = show()
     expect(root.querySelectorAll('button[data-load-item][tabindex="0"]').length).toBe(1)

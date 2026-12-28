@@ -31,6 +31,8 @@ export interface LoadItem {
   label: string
   /** What is written on it, "FW-219"; without it the name, where there is room. */
   text?: string | undefined
+  /** On the shortest strips instead of `text`: "219", where the row says the rest. */
+  number?: string | undefined
   /** How much of the capacity it takes. */
   amount: number
   /** Where it stands. Without a row or a period it is not planned yet. */

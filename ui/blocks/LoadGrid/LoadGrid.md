@@ -75,9 +75,11 @@ Do not load:
 | `error` | `string` | none | nothing could be loaded: a sentence over it, with another try |
 | `v-model:period` | `string` | the one with `now` | where there is room for one period only, its key |
 
-A thing is `{ id, label, amount, row?, period?, text?, state?, fixed?, problem?, note?, icon? }`. From 4.5 rem on
+A thing is `{ id, label, amount, row?, period?, text?, number?, state?, fixed?, problem?, note?, icon? }`. From 4.5 rem on
 its `label` stands on it, cut with an ellipsis, so let it begin with what tells it apart; on a shorter one stands
-`text`, a number or a short name, and where not even that fits nothing, never half of it. `state` is
+`text`, a number or a short name, and where not even that fits nothing, never half of it. Is `text` a key with a
+part the row says anyway, "FW-214" among the people of the firmware, give the rest as `number`, "214": under
+3.5 rem, and beside a mark under 5, it stands there alone. `state` is
 `planned` (hollow), `running` (the colour of work in progress) or `done` (filled). `fixed` is true, or why:
 "The hotel is closed only in that week". What is fixed or done cannot be moved. Without a `row` or a `period`
 it is not planned yet.
