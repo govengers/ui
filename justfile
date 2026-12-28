@@ -64,6 +64,14 @@ brand-read name +urls:
 brand name *args:
     bun scripts/brand/derive.ts brands/{{name}}/brand.json {{args}}
 
-# See demo pages as pictures, with script errors and overflow per page: just look ui/Button --widths=1280,390 --themes=light,dark
+# Pictures of demo pages, with what a picture hides in one line each: just look ui/Button --widths=1280,390 --themes=light,dark --looks=neutral,ledger. Without a page it lists its flags.
 look *args:
-    bun scripts/look.ts {{args}}
+    @bun scripts/look.ts {{ args }}
+
+# How much the looks differ in structure, not only in colour: just look-distance neutral ledger. Without looks every pair.
+look-distance *args:
+    @bun scripts/look-distance.ts {{ args }}
+
+# The browser of look, look-distance, screenshots and touch-probe in a container, with the same fonts everywhere: eval "$(just browser)", then just browser stop. macOS on Apple silicon only.
+browser *args:
+    @bun scripts/browser.ts {{ args }}
