@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { createI18n } from 'vue-i18n'
 import { messages } from '../../messages'
-import { anyTime, calendarKeys, calendarRange, comparedRange, fromQuery, instantOf, labelOf, rangeToConditions, rangeToDays, relativeRange, sameRange, shiftRange, toQuery, type CalendarKey, type TimeRange } from './range'
+import { anyTime, calendarKeys, calendarRange, clipRange, comparedRange, fromQuery, instantOf, isSkipped, labelOf, rangeToConditions, rangeToDays, relativeRange, sameRange, shiftRange, toQuery, type CalendarKey, type TimeRange } from './range'
 
 const { t } = createI18n({ legacy: false, locale: 'en', messages }).global
 const translate = t as unknown as Parameters<typeof labelOf>[1]
@@ -108,4 +108,26 @@ test('instantOf and sameRange', () => {
   expect([instantOf('', now), instantOf({ relative: '-2h' }, now).getTime(), instantOf({ relative: '+1w' }, now).getTime(), instantOf('2026-12-28', now).getHours()]).toEqual([now, now.getTime() - 7_200_000, now.getTime() + 604_800_000, 0])
   // The name counts: this month is another range in January, December is not.
   expect([sameRange(named('thisMonth'), named('thisMonth')), sameRange(named('thisMonth'), { from: '2026-12-01', to: '2026-12-31' })]).toEqual([true, false])
+})
+
+test('moments are kept between the limits, too', () => {
+  const moment = (day: number, hour = 0): string => new Date(2026, 11, day, hour).toISOString()
+  expect(clipRange({ from: moment(1, 10), to: moment(2, 10) }, '2026-12-28')).toBeUndefined()
+  expect(clipRange({ from: moment(27, 10), to: moment(28, 10) }, '2026-12-28')).toEqual({ from: moment(28), to: moment(28, 10) })
+  expect(clipRange({ from: moment(27, 10), to: '' }, undefined, '2026-12-28')).toEqual({ from: moment(27, 10), to: moment(29) })
+  expect(clipRange({ from: moment(28, 9), to: moment(28, 10) }, '2026-12-28', '2026-12-28')).toEqual({ from: moment(28, 9), to: moment(28, 10) })
+  // The last hour moves on: it is there as long as it touches what may be.
+  const hour = { from: { relative: '-1h' }, to: '' }
+  const now = new Date(2026, 11, 28, 10)
+  expect([clipRange(hour, '2026-12-28', undefined, now), clipRange(hour, '2026-12-29', undefined, now), clipRange(hour, undefined, '2026-12-27', now)]).toEqual([hour, undefined, undefined])
+})
+
+test('the hour the clocks jump over does not exist', () => {
+  process.env['TZ'] = 'Europe/Berlin'
+  try {
+    expect([isSkipped('2026-03-29', '02:30'), isSkipped('2026-03-29', '03:00'), isSkipped('2026-03-28', '02:30')]).toEqual([true, false, false])
+  } finally {
+    // What bun test runs in.
+    process.env['TZ'] = 'UTC'
+  }
 })

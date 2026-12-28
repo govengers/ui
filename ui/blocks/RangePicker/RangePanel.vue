@@ -6,15 +6,15 @@ import { useI18n } from 'vue-i18n'
 import Calendar from '../../Calendar/Calendar.vue'
 import type { Month } from '../../Calendar/calendar'
 import DateField from '../../DateField/DateField.vue'
-import { dateOf, dayOf, firstWeekday, formatDay, formatDays, plus, startOf, type Day, type Days, type Weekday } from '../../dates'
+import { dateOf, dayOf, firstWeekday, formatBetween, formatDay, formatDays, plus, startOf, type Day, type Days, type Weekday } from '../../dates'
 import Field from '../../Field/Field.vue'
 import Icon from '../../Icon/Icon.vue'
-import { moveActive } from '../../listbox'
+import { fold, moveActive } from '../../listbox'
 import { useNow } from '../../now'
 import RadioGroup from '../../RadioGroup/RadioGroup.vue'
 import SegmentedControl from '../../SegmentedControl/SegmentedControl.vue'
 import TimeField from '../../TimeField/TimeField.vue'
-import { anyTime, calendarRange, clipRange, comparedRange, inOrder, instantOf, isAnyTime, labelOf, rangeToDays, relativeRange, sameRange, type Comparison, type RangePreset, type TimeRange } from './range'
+import { anyTime, calendarRange, clipRange, comparedRange, inOrder, instantOf, isAnyTime, isSkipped, labelOf, rangeToDays, relativeRange, sameRange, type Comparison, type RangePreset, type TimeRange } from './range'
 
 const props = defineProps<{
   modelValue: TimeRange
@@ -50,6 +50,8 @@ const half = ref<Partial<Days>>()
 const part = computed(() => (begun.value ? { from: begun.value } : half.value))
 /** While somebody types, the calendar shows the day it would be: the proof that "1.3." was read as they meant it. */
 const typing = ref<Partial<Days>>({})
+/** The end that fell out because the other one was set beyond it: Enter asks for it. */
+const dropped = ref<'from' | 'to'>()
 /** Neither half a range nor a day that is being typed. */
 const holds = computed(() => !part.value && !typing.value.from && !typing.value.to)
 
@@ -61,7 +63,7 @@ function daysOf(range: TimeRange): string {
   if (!from || !to) return ''
   if (from === to) return formatDay(from, locale.value, short)
   if (from === startOf(from, 'year') && to.slice(5) === '12-31') return from.slice(0, 4)
-  return new Intl.DateTimeFormat(locale.value, short).formatRange(dateOf(from), dateOf(to))
+  return formatBetween({ from, to }, locale.value, short)
 }
 const choices = computed(() => [...(props.required ? [] : [{ key: 'any', label: t('ui.anyTime'), range: anyTime }]), ...props.presets.map((preset) => {
   if (typeof preset !== 'string') return preset
@@ -93,14 +95,17 @@ const clock = (value: TimeRange['from']): string | null => {
   const at = instantOf(value, now.value)
   return at.getHours() + at.getMinutes() === 0 ? null : `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`
 }
+const moves = computed(() => typeof props.modelValue.from !== 'string')
 const form = computed(() => ({
   from: (part.value ?? days.value).from ?? null,
   // "The last hour" goes on: its end stays empty where times can be set, and says "now".
   to: (part.value ? part.value.to : props.minutes && props.modelValue.to === '' ? undefined : days.value.to) ?? null,
-  fromTime: part.value ? null : clock(props.modelValue.from),
-  toTime: part.value ? null : clock(props.modelValue.to),
+  // Other days keep the times of a range that stands still; "the last hour" gives way to whole days.
+  fromTime: part.value && moves.value ? null : clock(props.modelValue.from),
+  toTime: part.value && moves.value ? null : clock(props.modelValue.to),
 }))
-const moving = computed(() => !part.value && typeof props.modelValue.from !== 'string' && props.modelValue.to === '')
+/** It has a beginning and goes on: its end is now, and has no time to fill in. */
+const open = computed(() => props.minutes && !part.value && props.modelValue.from !== '' && props.modelValue.to === '')
 /** Whose clock it is. */
 const zone = computed(() => new Intl.DateTimeFormat(locale.value, { timeZoneName: 'longGeneric' }).formatToParts(now.value).find(({ type }) => type === 'timeZoneName')?.value)
 watch(() => props.modelValue, () => (begun.value = half.value = undefined))
@@ -120,12 +125,20 @@ const at = (day: Day, time: string | null): string => {
 }
 /** What cannot be taken stays in its field and says why; the range stays as it is. */
 function take(side: 'from' | 'to', day: Day | null): void {
-  if (day || box.value?.querySelector<HTMLInputElement>(`[name="${side}"]`)?.validity.valid !== false) put({ [side]: day })
+  const field = box.value?.querySelector<HTMLInputElement>(`[name="${side}"]`)
+  if (field && !goesOn(field) && (day || field.validity.valid)) put({ [side]: day })
 }
+/** "now" as the end is no day, but the moment that goes on. The field itself would read today. */
+const goesOn = (field: HTMLInputElement): boolean => props.minutes && field.name === 'to' && [t('ui.now'), 'now'].some((word) => fold(word) === fold(field.value.trim()))
+function goOn(event: Event): void {
+  if (goesOn(event.target as HTMLInputElement) && !open.value) put({ to: null, toTime: null })
+}
+const skipped = (day: Day | null) => (time: string): string | undefined => (day && isSkipped(day, time) ? t('ui.timeSkipped') : undefined)
 function put(change: Partial<typeof form.value>, done = false): void {
   const next = { ...form.value, ...change }
   // A first day after the last one: the last one is of the range before, and is typed next. The same the other way round.
-  if (next.from && next.to && next.from > next.to) next[change.from ? 'to' : 'from'] = null
+  if (dropped.value && change[dropped.value]) dropped.value = undefined
+  if (next.from && next.to && next.from > next.to) next[dropped.value = change.from ? 'to' : 'from'] = null
   const { from, to, fromTime, toTime } = next
   // A report has both ends: the one that is there waits for the other.
   if (props.required && !(from && (to || props.minutes))) {
@@ -152,11 +165,15 @@ async function finish(event: KeyboardEvent): Promise<void> {
   await nextTick()
   if (!field.validity.valid) return
   const fields = [...box.querySelectorAll<HTMLInputElement>('input:enabled')]
-  const next = fields[fields.indexOf(field) + 1]
+  // After the last one: the end that is missing, else it is done.
+  const missing = dropped.value ?? (half.value && (half.value.from ? 'to' : 'from'))
+  const next = fields[fields.indexOf(field) + 1] ?? fields.find(({ name }) => name === missing)
+  dropped.value = undefined
   if (next) next.focus()
   else emit('choose', props.modelValue, true)
 }
 function press(range: Days): void {
+  dropped.value = undefined
   if (sameRange({ ...range }, props.modelValue)) emit('choose', props.modelValue, !props.minutes)
   else put({ ...range }, !props.minutes)
 }
@@ -185,7 +202,7 @@ const round = ref(0)
 defineExpose({
   /** The panel opens: what was begun and not finished the last time is over. */
   reset: () => {
-    begun.value = half.value = undefined
+    begun.value = half.value = dropped.value = undefined
     typing.value = {}
     calendar.value?.cancel()
     round.value++
@@ -224,11 +241,11 @@ defineExpose({
       <Field v-else :label="t('ui.compareWith')" group><RadioGroup :model-value="comparison" :options="comparisons" @update:model-value="emit('update:comparison', $event as Comparison)" /></Field>
     </div>
     <div class="ui-range-panel__when">
-      <div :key="round" class="ui-range-panel__fields" @keydown.enter="finish">
+      <div :key="round" class="ui-range-panel__fields" @blur.capture="goOn" @keydown.enter.capture="goOn" @keydown.enter="finish">
         <Field :label="t('ui.from')"><DateField :model-value="form.from" name="from" :calendar="false" :min="min" :max="max" :before="form.to ?? (min ? undefined : today)" :placeholder="half?.to ? t('ui.firstDay') : undefined" @understood="understood('from', $event)" @update:model-value="take('from', $event)" /></Field>
-        <Field v-if="minutes" :label="t('ui.fromClock')" hide-label class="ui-range-panel__clock"><TimeField :model-value="form.fromTime" name="fromTime" :disabled="!form.from" @update:model-value="put({ fromTime: $event })" /></Field>
-        <Field :label="t('ui.to')" :data-wide="(minutes && moving) || undefined"><DateField :model-value="form.to" name="to" :calendar="false" :min="min" :max="max" :placeholder="part?.from ? t('ui.lastDay') : moving ? t('ui.now') : undefined" :after="form.from ?? undefined" @understood="understood('to', $event)" @update:model-value="take('to', $event)" /></Field>
-        <Field v-if="minutes && !moving" :label="t('ui.toClock')" hide-label class="ui-range-panel__clock"><TimeField :model-value="form.toTime" name="toTime" :disabled="!form.to" @update:model-value="put({ toTime: $event })" /></Field>
+        <Field v-if="minutes" :label="t('ui.fromClock')" hide-label class="ui-range-panel__clock"><TimeField :model-value="form.fromTime" name="fromTime" :disabled="!form.from" :blocked="skipped(form.from)" @update:model-value="put({ fromTime: $event })" /></Field>
+        <Field :label="t('ui.to')" :data-wide="open || undefined"><DateField :model-value="form.to" name="to" :calendar="false" :min="min" :max="max" :placeholder="part?.from ? t('ui.lastDay') : open ? t('ui.now') : undefined" :after="form.from ?? undefined" @understood="understood('to', $event)" @update:model-value="take('to', $event)" /></Field>
+        <Field v-if="minutes && !open" :label="t('ui.toClock')" hide-label class="ui-range-panel__clock"><TimeField :model-value="form.toTime" name="toTime" :disabled="!form.to" :after="form.from === form.to ? form.fromTime : undefined" :blocked="skipped(form.to)" @update:model-value="put({ toTime: $event })" /></Field>
         <p v-if="minutes" class="ui-range-panel__zone">{{ zone }}</p>
       </div>
       <Calendar ref="calendar" v-model:month="month" class="ui-range-panel__calendar" mode="range" :range="drawn" :months="months" :min="min" :max="max" :first-day="firstDay" :count="!minutes" @begin="begun = $event" @cancel="begun = undefined" @update:range="press" />
@@ -280,7 +297,9 @@ defineExpose({
 @media (max-width: 48rem) {
   .ui-range-panel { display: flex; flex-direction: column; gap: var(--ui-space-4); }
   .ui-range-panel__choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ui-space-1); padding: 0; }
-  .ui-range-panel__days { display: none; }
+  /* Its days under the name: the panel closes with the choice, and nobody could look them up. */
+  .ui-range-panel__choice { flex-wrap: wrap; align-content: center; row-gap: 0; min-height: 3.25rem; }
+  .ui-range-panel__days { flex-basis: 100%; }
   .ui-range-panel__when { padding: 0; border: 0; }
   .ui-range-panel__calendar { width: 100%; }
   .ui-range-panel__comparison { margin: 0; padding: 0; border: 0; }

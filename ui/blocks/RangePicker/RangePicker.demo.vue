@@ -26,7 +26,13 @@ const total = computed(() => sum(range.value))
 const report = ref<TimeRange>(calendarRange('lastMonth'))
 const comparison = ref<Comparison>('previous')
 const before = computed(() => comparedRange(report.value, comparison.value))
-const change = computed(() => (before.value ? sum(report.value) / sum(before.value) - 1 : 0))
+/** A share of nothing is no number: a day after one without a payment is told in words. */
+const change = computed(() => {
+  if (!before.value) return ''
+  const [is, was] = [sum(report.value), sum(before.value)]
+  if (was === 0) return is === 0 ? ', nothing the time before either' : ', nothing the time before'
+  return is === was ? ', the same as before' : `, ${is > was ? 'up' : 'down'} ${formatPercent(Math.abs(is / was - 1), locale.value, 1)} from ${money(was)}`
+})
 
 const events = ref<TimeRange>({ from: { relative: '-1h' }, to: '' })
 const created = ref<TimeRange>({ ...anyTime })
@@ -62,7 +68,7 @@ onMounted(() => setTimeout(() => matchMedia('(min-width: 62rem)').matches && doc
     <h2>A report: always a range, step by step, compared with another</h2>
     <div class="head">
       <RangePicker v-model="report" v-model:comparison="comparison" required steps />
-      <p class="sum"><strong>{{ money(sum(report)) }}</strong>{{ before ? `, ${change > 0 ? 'up' : 'down'} ${formatPercent(Math.abs(change), locale, 1)} from ${money(sum(before))}` : '' }}</p>
+      <p class="sum"><strong>{{ money(sum(report)) }}</strong>{{ change }}</p>
     </div>
   </section>
   <section>
@@ -88,7 +94,8 @@ onMounted(() => setTimeout(() => matchMedia('(min-width: 62rem)').matches && doc
 
 <style scoped>
 @media (min-width: 62rem) {
-  .preview { min-height: 33rem; }
+  /* While it is open the examples below stand under it. */
+  .preview:has(:popover-open) { min-height: 33rem; }
 }
 .head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3) var(--ui-space-4); }
 .sum { color: var(--ui-ink-2); }

@@ -302,3 +302,41 @@ test('in a narrow bar it is a row of the sheet and a chip, and goes with all the
     Object.defineProperty(Element.prototype, 'clientWidth', own)
   }
 })
+
+const moment = (day: number, hour: number, minute = 0): string => new Date(2026, 11, day, hour, minute).toISOString()
+
+test('other days keep the times of a range that stands still, the last hour gives way to whole days', async () => {
+  const view = await open({ granularity: 'minute' }, { from: moment(28, 15), to: moment(28, 17) })
+  await panel(view)
+  for (let press = 0; press < 2; press++) { day(view, '2026-12-27').click(); await settle(1) }
+  expect(view.range.value).toEqual({ from: moment(27, 15), to: moment(27, 17) })
+  view.range.value = relativeRange('-1h')
+  await settle(1)
+  for (let press = 0; press < 2; press++) { day(view, '2026-12-27').click(); await settle(1) }
+  expect(view.range.value).toEqual({ from: '2026-12-27', to: '2026-12-27' })
+})
+
+test('"now" is the end that goes on', async () => {
+  const view = await open({ granularity: 'minute' }, relativeRange('-1h'))
+  await panel(view)
+  await type(view, 'to', 'now')
+  expect(view.sent).toEqual([])
+  view.range.value = { from: moment(28, 8), to: moment(28, 9) }
+  await settle(1)
+  await type(view, 'to', 'now')
+  expect(view.range.value).toEqual({ from: moment(28, 8), to: '' })
+})
+
+test('Enter after an end before the beginning asks for the beginning, and closes nothing', async () => {
+  const view = await open({ required: true }, calendarRange('lastMonth', '2026-12-28'))
+  await panel(view)
+  const focused: string[] = []
+  for (const field of view.root.querySelectorAll<HTMLInputElement>('.ui-range-panel__fields input')) field.focus = () => void focused.push(field.name)
+  const to = view.root.querySelector<HTMLInputElement>('[name="to"]')!
+  to.value = '10/31/2026'
+  to.dispatchEvent(new Event('input', { bubbles: true }))
+  await settle(1)
+  to.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+  await settle(2)
+  expect([focused, view.sent, fields(view)]).toEqual([['from'], [], ['', '10/31/2026']])
+})

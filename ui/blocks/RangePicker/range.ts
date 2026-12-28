@@ -63,13 +63,33 @@ export function calendarRange(key: CalendarKey, at: Day = today(), firstDay: Wee
   return { ...days[key](), calendar: key }
 }
 
-/** What of a range of days lies between two days: without its name when it is shorter, undefined when nothing does. */
-export function clipRange(range: TimeRange, min?: Day | undefined, max?: Day | undefined): TimeRange | undefined {
+/** What of a range lies between two days: without its name when it is shorter, undefined when nothing does. */
+export function clipRange(range: TimeRange, min?: Day | undefined, max?: Day | undefined, now: Date = clock()): TimeRange | undefined {
   const { from, to } = range
-  if ((!min && !max) || isAnyTime(range) || [from, to].some((side) => side !== '' && !isDay(side))) return range
+  if ((!min && !max) || isAnyTime(range)) return range
+  if ([from, to].some((side) => side !== '' && !isDay(side))) return clipMoments(range, min ? midnight(min) : undefined, max ? midnight(plus(max, { days: 1 })) : undefined, now)
   const [first, last] = [min && String(from) < min ? min : String(from), max && (to === '' || String(to) > max) ? max : String(to)]
   if ((max && first > max) || (min && last !== '' && last < min)) return undefined
   return first === from && last === to ? range : { from: first, to: last }
+}
+
+/** The same between two midnights. One that moves is kept as long as it touches what may be. */
+function clipMoments(range: TimeRange, first: Date | undefined, last: Date | undefined, now: Date): TimeRange | undefined {
+  const { from, to } = range
+  const moves = [from, to].some((side) => typeof side !== 'string')
+  const start = from === '' ? undefined : instantOf(from, now)
+  const end = to === '' ? (moves ? now : undefined) : typeof to === 'string' && isDay(to) ? midnight(plus(to, { days: 1 })) : instantOf(to, now)
+  if ((last && start && start >= last) || (first && end && end <= first)) return undefined
+  if (moves) return range
+  return { from: first && (!start || start < first) ? first.toISOString() : from, to: last && (!end || end > last) ? last.toISOString() : to }
+}
+
+/** Whether the clocks jump over a time on that day: 02:30 in the night in which summer begins. */
+export function isSkipped(day: Day, time: string): boolean {
+  const [hours, minutes] = time.split(':').map(Number) as [number, number]
+  const at = dateOf(day)
+  at.setHours(hours, minutes, 0, 0)
+  return at.getHours() !== hours || at.getMinutes() !== minutes
 }
 
 export function sameRange(left: TimeRange, right: TimeRange): boolean {
