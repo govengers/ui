@@ -170,7 +170,7 @@ onBeforeUnmount(() => parts?.disconnect())
         <PageActions v-if="actions.length > 0" :actions="actions" :count="count" />
       </div>
       <!-- The texts in one line each, unseen: how wide they would like to be. -->
-      <div class="ui-page-header__twin" data-fit="title" aria-hidden="true"><span class="ui-page-header__title ui-display">{{ title }}</span><span v-if="unsaid" class="ui-page-header__pending" data-width="subtitle" /><span v-else>{{ subtitle }}</span></div>
+      <div class="ui-page-header__twin" data-fit="title" aria-hidden="true"><span v-if="untitled" class="ui-page-header__pending" data-width="title" /><span v-else class="ui-page-header__title ui-display">{{ title }}</span><span v-if="unsaid" class="ui-page-header__pending" data-width="subtitle" /><span v-else>{{ subtitle }}</span></div>
     </div>
     <dl v-if="facts.length > 0" class="ui-page-header__facts">
       <div v-for="fact in facts" :key="fact.label" class="ui-page-header__fact">
