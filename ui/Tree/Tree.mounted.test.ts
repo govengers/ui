@@ -174,6 +174,39 @@ test('lifted with Space it goes only where it may, and is put there', async () =
   expect(row('contracts').dataset['lifted']).toBeUndefined()
 })
 
+test('aimed at a folder that was locked or taken away meanwhile, it stays where it is', async () => {
+  const moves: unknown[] = []
+  const { now, row, press } = await tree({ move: (...move: unknown[]) => { moves.push(move) } })
+  const aim = async () => { row('maps').focus(); await press(' '); await press('End') }
+  await aim()
+  expect('target' in row('old').dataset).toBe(true)
+  now.nodes = now.nodes.map((node) => (node.id === 'old' ? { ...node, locked: 'Closed' } : node))
+  await settle(); await press(' ')
+  now.nodes = now.nodes.map((node) => (node.id === 'old' ? { ...node, locked: undefined } : node))
+  await settle(); await aim()
+  now.nodes = now.nodes.filter((node) => node.id !== 'old')
+  await settle(); await press(' ')
+  expect(moves).toEqual([])
+})
+
+test('read from right to left, a lifted one opens a folder to the left', async () => {
+  const own = globalThis.getComputedStyle
+  globalThis.getComputedStyle = ((element: Element) => new Proxy(own(element), { get: (style, name) => (name === 'direction' ? 'rtl' : Reflect.get(style, name)) })) as typeof globalThis.getComputedStyle
+  try {
+    const { now, row, at, press } = await tree({ move: () => undefined }, { open: ['books', 'moss'] })
+    row('lights').focus()
+    await press(' '); await press('ArrowDown'); await press('ArrowRight')
+    expect(now.open).toEqual(['books'])
+    await press('ArrowLeft')
+    expect(now.open).toEqual(['books', 'moss'])
+    // The folder it lies in stays open: closed it would take the lifted one, and the focus, out of sight.
+    await press('ArrowUp'); await press('ArrowRight')
+    expect([now.open, at()]).toEqual([['books', 'moss'], 'lights'])
+  } finally {
+    globalThis.getComputedStyle = own
+  }
+})
+
 test('one that is gone hands on the mark and the focus: to the next beside it, the one before, the one it was in', async () => {
   const { now, row, at } = await tree({}, { current: 'moss' })
   const drop = async (id: string) => { const list = now.nodes[0]!.children!; list.splice(list.findIndex((each) => each.id === id), 1); await settle() }

@@ -231,7 +231,8 @@ const parentOf = (id: string): string | null | undefined => {
 function takes(id: string, to: string | null): boolean {
   if (to === parentOf(id)) return true
   const way = to === null ? [] : wayTo(props.nodes, to) ?? []
-  if (way.some((node) => node.id === id) || way.at(-1)?.locked) return false
+  // Not in the tree any more, itself or in itself, or locked.
+  if ((to !== null && way.length === 0) || way.some((node) => node.id === id) || way.at(-1)?.locked) return false
   return props.accepts ? props.accepts(id, to) : to === null || isFolder(way.at(-1)!)
 }
 /** Which one lies under a point: the one that takes it, else the one that one is in; null is the top. */
@@ -251,15 +252,21 @@ const drag = useDrag<string | null>({
   step: (key, { ids: [id], spot }) => {
     const places: (string | null)[] = [null, ...rows.value.flatMap((row) => (row.kind === 'node' ? [row.key] : []))]
     const from = places.indexOf(spot ?? null)
-    if (key === 'ArrowRight' && spot != null) { setOpen([spot], true); return spot }
-    if (key === 'ArrowLeft' && spot != null) { setOpen([spot], false); return spot }
+    const inward = getComputedStyle(root.value!).direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight'
+    if ((key === 'ArrowRight' || key === 'ArrowLeft') && spot != null) {
+      // Never the one it lies in: closed, that would take it and the focus out of sight.
+      if (key === inward || !wayTo(props.nodes, id)?.some((node) => node.id === spot)) setOpen([spot], key === inward)
+      return spot
+    }
     const way = { ArrowDown: places.slice(from + 1), ArrowUp: places.slice(0, Math.max(0, from)).reverse(), Home: places, End: [...places].reverse() }[key as string]
     // Null is a place, too: the top.
     return way && [...way.filter((to) => takes(id, to)), spot][0]
   },
-  drop: ({ ids: [id], spot }) => (spot === parentOf(id) ? false : props.move!(id, spot)),
+  // Asked once more: a push may have locked or taken away what it was aimed at.
+  drop: ({ ids: [id], spot }) => (spot === parentOf(id) || !takes(id, spot) ? false : props.move!(id, spot)),
   name: ([id]) => nameOf(id!),
   where: (spot) => nameOf(spot),
+  target: (spot) => (spot === null ? null : rowOf(spot)),
   ghost: 'label',
 })
 const lands = computed(() => (drag.lift.value ? (drag.lift.value.moved ? drag.lift.value.spot : undefined) : props.target))
