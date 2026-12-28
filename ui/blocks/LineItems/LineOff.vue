@@ -7,9 +7,9 @@ import MoneyInput from '../../MoneyInput/MoneyInput.vue'
 import NumberField from '../../NumberField/NumberField.vue'
 import Select from '../../Select/Select.vue'
 import { useLinesContext } from './context'
-import type { Line } from './lines'
+import { isUnplaced, type Line } from './lines'
 
-const props = defineProps<{ line: Line; index: number; error?: string | undefined; labelled?: boolean | undefined }>()
+const props = defineProps<{ line: Line; index: number; /** What it is taken off. */ above?: number | undefined; error?: string | undefined; labelled?: boolean | undefined }>()
 
 const { t } = useI18n()
 const { settings, put } = useLinesContext()
@@ -18,6 +18,7 @@ const wanted = ref<'percent' | 'amount'>('percent')
 const kind = computed(() => (typeof props.line.price === 'number' ? 'amount' : typeof props.line.discount === 'number' ? 'percent' : wanted.value))
 const kinds = computed(() => [{ value: 'percent', label: '%' }, { value: 'amount', label: settings.currency }])
 const align = computed(() => (props.labelled ? 'start' : 'end'))
+const wrong = computed(() => props.error ?? (isUnplaced(props.line, props.above) ? t('ui.lineDiscountFirst') : undefined))
 const name = computed(() => `${settings.name}.${props.index}.${kind.value === 'percent' ? 'discount' : 'price'}`)
 
 function change(next: string): void {
@@ -28,7 +29,7 @@ function change(next: string): void {
 
 <template>
   <div class="ui-line-off" :data-labelled="labelled || undefined">
-    <Field :label="t('ui.lineDiscount')" :hide-label="!labelled" :error="error" required>
+    <Field :label="t('ui.lineDiscount')" :hide-label="!labelled" :error="wrong" required>
       <NumberField v-if="kind === 'percent'" size="sm" :buttons="false" :align="align" :step="0.01" :min="0" :max="100" :name="name" :model-value="line.discount" @update:model-value="(discount) => put(line.id, { discount })" />
       <MoneyInput v-else size="sm" hide-currency :align="align" :min="0" :currency="settings.currency" :name="name" :model-value="line.price" @update:model-value="(price) => put(line.id, { price })" />
     </Field>

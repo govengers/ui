@@ -1108,6 +1108,10 @@ export const messages = {
       lineDeleted: '“{line}” deleted',
       lineUnread: '“{text}” cannot be read here.',
       lineNotListed: '“{text}” is not in the list.',
+      lineNoQuantity: 'No quantity',
+      lineNoPrice: 'No price',
+      lineNoDiscount: 'No discount',
+      lineDiscountFirst: 'Nothing above it to take this off.',
       // ApiKeyManager (the older ones stand with session)
       keysFailed: 'Your API keys could not be loaded',
       keyNameHint: 'What uses it, so that you know it again later.',
@@ -2372,6 +2376,10 @@ export const messages = {
       lineDeleted: '„{line}“ gelöscht',
       lineUnread: '„{text}“ ist hier nicht lesbar.',
       lineNotListed: '„{text}“ steht nicht in der Liste.',
+      lineNoQuantity: 'Keine Menge',
+      lineNoPrice: 'Kein Preis',
+      lineNoDiscount: 'Kein Rabatt',
+      lineDiscountFirst: 'Darüber steht nichts, wovon er abgeht.',
       // ApiKeyManager (the older ones stand with session)
       keysFailed: 'Deine API-Schlüssel konnten nicht geladen werden',
       keyNameHint: 'Was ihn benutzt, damit du ihn später wiedererkennst.',

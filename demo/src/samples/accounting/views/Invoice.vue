@@ -135,7 +135,7 @@ const status = computed(() => (issued.value ? '' : draft.savedAt.value ? t('acco
           <template v-if="!issued && !loading && !isBlank" #actions><Button variant="ghost" :label="t('accounting.invoice.discard')" data-action="discardDraft" @click="discard"><template #icon><Icon name="trash" /></template></Button></template>
         </PaneHead>
         <IssuedInvoice v-if="issued" :invoice="issued" :actions="alone ? doings : []" :narrow="alone" />
-        <DraftForm v-else ref="form" v-model:lines="draft.lines.value" :invoice="draft.row.value" :link="link" :loading="loading" @change="draft.change" />
+        <DraftForm v-else ref="form" v-model:lines="draft.lines.value" :invoice="draft.row.value" :paper="draft.paper.value" :link="link" :loading="loading" @change="draft.change" />
         <PaneFoot v-if="alone && !issued && !loading" class="foot">
           <p class="sum"><span>{{ t('accounting.invoice.total') }}</span><strong>{{ money(total) }}</strong></p>
           <SplitButton :items="ways" :menu-label="t('accounting.invoice.issue.other')" data-action="issueInvoice" @click="ask('send')">{{ t('accounting.invoice.issue.send') }}</SplitButton>

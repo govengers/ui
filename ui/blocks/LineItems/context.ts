@@ -7,6 +7,8 @@ import type { Line, LineField, LineOption, Tax } from './lines'
 
 /** The props of LineItems that its parts read. */
 export interface LineSettings {
+  /** What these are the lines of. */
+  of?: string | number | undefined
   name: string
   currency: string
   digits?: number | undefined

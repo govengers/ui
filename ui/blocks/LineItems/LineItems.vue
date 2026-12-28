@@ -24,7 +24,7 @@ import LineCard from './LineCard.vue'
 import LineRow from './LineRow.vue'
 import LineTotals from './LineTotals.vue'
 import LinesRead from './LinesRead.vue'
-import { lineFields, sumLines, type Line, type LineField, type LineOption, type Tax } from './lines'
+import { isBlank, lacking, lineFields, sumLines, type Line, type LineField, type LineOption, type Tax } from './lines'
 import { slideRows } from './slide'
 import { useLineEdits } from './useLineEdits'
 import { useLineErrors } from './useLineErrors'
@@ -33,6 +33,8 @@ import { wordsOf } from './words'
 
 const props = withDefaults(defineProps<{
   modelValue: readonly Line[]
+  /** What these are the lines of: the id of the invoice. With another one no step of the one before counts any more. */
+  of?: string | number | undefined
   /** ISO 4217. Amounts are in its smallest unit. */
   currency?: string | undefined
   /** The rates to choose from; without them there is no column and one total. */
@@ -109,18 +111,32 @@ const tooNarrow = (width: number): boolean => width < needed.value * parseFloat(
 const narrow = ref(tooNarrow(window.innerWidth))
 /** Heard, not seen: a line on its way, and the total when it has come to rest. */
 const said = ref('')
-/** The line somebody is in: what is still missing there is on its way. */
-const within = ref<string>()
+/** The line somebody has just begun, until they leave it: what is missing there is on its way. In any other it is missing. */
+const begun = ref<string>()
 function onFocusin(event: FocusEvent): void {
-  within.value = (event.target as Element).closest<HTMLElement>('[data-line]')?.dataset['line']
+  const id = (event.target as Element).closest<HTMLElement>('[data-line]')?.dataset['line']
+  if (id !== begun.value) {
+    const line = props.modelValue.find((each) => each.id === id)
+    begun.value = !line || isBlank(line) ? id : undefined
+  }
   keys.onFocusin()
 }
 function onFocusout(event: FocusEvent): void {
-  if (!root.value?.contains(event.relatedTarget as Node | null)) within.value = undefined
+  if (!root.value?.contains(event.relatedTarget as Node | null)) begun.value = undefined
   keys.onFocusout(event)
 }
 /** What the total does not hold, but for the line that is being written. */
-const missing = computed(() => ({ open: sums.value.open.filter((id) => id !== within.value).length, untaxed: sums.value.untaxed.filter((id) => id !== within.value).length }))
+const missing = computed(() => {
+  const { open, untaxed } = sums.value
+  const waits = props.modelValue.some((line) => line.id === begun.value && lacking(line))
+  return { open: open.length - (waits && open.includes(begun.value!) ? 1 : 0), untaxed: untaxed.filter((id) => id !== begun.value).length }
+})
+const lack = { quantity: 'ui.lineNoQuantity', price: 'ui.lineNoPrice', discount: 'ui.lineNoDiscount' } as const
+/** Said where the amount would stand, unless the field says already what is wrong with it. */
+function lacks(line: Line): string | undefined {
+  const field = lacking(line)
+  return field && line.id !== begun.value && !errorsOf.value[line.id]?.[field] ? t(lack[field]) : undefined
+}
 const keys = useLineKeys(root, edits, { lines: () => props.modelValue, narrow: () => narrow.value, open: (id) => (opened.value = id) })
 const { goTo } = keys
 /** The pointer is in use. It rests where it is while somebody types, and must light up no row. */
@@ -167,7 +183,7 @@ const rows = computed(() => {
   return [
     ...drawn.value.map((entry) => entry.kind === 'gap'
       ? { key: 'gap', is: 'div', of: { class: 'ui-lines__gap', style: { height: `${drag.lift.value?.size.height}px` }, 'aria-hidden': true } }
-      : { key: entry.item.id, is, of: { line: entry.item, ...places.value.get(entry.item.id), amount: amounts[entry.item.id], above: above[entry.item.id], errors: errorsOf.value[entry.item.id] } }),
+      : { key: entry.item.id, is, of: { line: entry.item, ...places.value.get(entry.item.id), amount: amounts[entry.item.id], above: above[entry.item.id], errors: errorsOf.value[entry.item.id], lacks: lacks(entry.item) } }),
     { key: next.value, is, of: { line: blank.value, index: props.modelValue.length, blank: true } },
   ]
 })
@@ -199,7 +215,10 @@ function menuOf(id: string): MenuItem[] {
     { label: t('ui.lineDelete'), icon: 'trash', keys: 'mod+backspace', danger: true, run: () => remove(id) },
   ]
 }
-const extra = (kind: 'text' | 'discount'): void => goTo(edits.add({ kind }), kind === 'text' ? 'text' : 'quantity')
+function extra(kind: 'text' | 'discount'): void {
+  begun.value = edits.add({ kind })
+  goTo(begun.value, kind === 'text' ? 'text' : 'quantity')
+}
 
 /** Two of a kind differ in what they cost: the price stands behind the number of an article. */
 const priced = (option: LineOption): LineOption => (typeof option.price === 'number' ? { ...option, hint: [option.hint, words.value.cell({ id: '', text: '', price: option.price }, 'price')].filter(Boolean).join('\u2003') } : option)
@@ -277,11 +296,11 @@ const read = computed(() => ({
 // ---- What is heard ----
 const { changed } = useChanged(() => sums.value.total)
 let pause: ReturnType<typeof setTimeout> | undefined
-watch(() => sums.value.total, (total) => {
+watch([() => sums.value.total, () => missing.value.open, () => missing.value.untaxed], () => {
   clearTimeout(pause)
   pause = setTimeout(() => {
-    const { open } = missing.value
-    said.value = [`${t('ui.linesTotal')} ${money(total)} ${props.currency}`, open > 0 && t('ui.linesOpen', { n: open }, open)].filter(Boolean).join('. ')
+    const { open, untaxed } = missing.value
+    said.value = [`${t('ui.linesTotal')} ${money(sums.value.total)} ${props.currency}`, open > 0 && t('ui.linesOpen', { n: open }, open), untaxed > 0 && t('ui.linesUntaxed', { n: untaxed, tax: title('tax') }, untaxed)].filter(Boolean).join('. ')
   }, 1000)
 })
 onBeforeUnmount(() => clearTimeout(pause))

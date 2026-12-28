@@ -20,7 +20,7 @@ import { customerOf, openInvoicesOf } from '../../state/derived'
 import CustomerDialog from './CustomerDialog.vue'
 import { useLineChoices } from './lines'
 
-const props = defineProps<{ invoice: Invoice; link: MarkLink; loading: boolean }>()
+const props = defineProps<{ invoice: Invoice; /** Another number with each draft. */ paper: number; link: MarkLink; loading: boolean }>()
 const emit = defineEmits<{ change: [what: DraftChange] }>()
 const lines = defineModel<Line[]>('lines', { required: true })
 const { t } = useI18n()
@@ -139,7 +139,7 @@ onMounted(() => { if (props.invoice.id === 'new' && !props.loading && matchMedia
     </div>
 
     <div class="lines" @focusin="lit($event, true)" @input="onType" @focusout="link.lit.value = undefined" @pointerover="lit($event, false)" @pointerleave="link.lit.value = focused()">
-      <LineItems v-model="lines" :units="units" :taxes="taxes" :items="items" :defaults="defaults" :errors="errors" :label="t('accounting.invoice.lines')" :loading="loading" />
+      <LineItems v-model="lines" :of="paper" :units="units" :taxes="taxes" :items="items" :defaults="defaults" :errors="errors" :label="t('accounting.invoice.lines')" :loading="loading" />
       <p v-if="errors['lines'] || error" class="error" role="alert">{{ errors['lines'] ?? error }}</p>
     </div>
 

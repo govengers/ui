@@ -3,7 +3,7 @@
 // next one that can read it, so a table without units, or with the amounts at its end, needs no rearranging.
 import { currenciesIn, isForeign, parseAmount } from '../../amount'
 import { fold } from '../../listbox'
-import type { Line, LineErrors, LineField, Tax } from './lines'
+import { amountOf, type Line, type LineErrors, type LineField, type Tax } from './lines'
 
 /** Reads the cells of one column. What it cannot read is undefined. */
 export interface CellReader { field: LineField; /** The head of the column. */ title?: string | undefined; read: (cell: string) => Partial<Line> | undefined; /** It belongs here, and still nobody may take it: a price in another currency. */ meant?: ((cell: string) => boolean) | undefined }
@@ -125,6 +125,16 @@ function named(head: readonly string[], readers: readonly CellReader[]): Map<num
   return new Map(found.length > 1 ? found : [])
 }
 
+/** Whether a column is what the rows come to: quantity times price, as far as they are read. */
+function isAmounts(rows: readonly string[][], at: number, plan: readonly { at: number; reader: CellReader }[], price: CellReader | undefined): boolean {
+  const right = rows.filter((row) => {
+    const line: Partial<Line> = Object.assign({}, ...plan.map((column) => column.reader.read(row[column.at] ?? '')))
+    const [amount, stands] = [amountOf(line), price?.read(row[at] ?? '')?.price]
+    return amount !== null && stands != null && Math.abs(amount - stands) <= Math.max(1, Math.abs(amount) * 0.005)
+  })
+  return right.length > 0 && right.length * 2 >= rows.filter((row) => numeric(row[at])).length
+}
+
 /** The rows as changes to lines, for the columns from the pasted one on. `worked`: the head over amounts, which are worked out here. */
 export function fitTable(table: readonly string[][], readers: readonly CellReader[], worked?: string): PastedLine[] {
   const rows = table.filter((row) => !isEmpty(row))
@@ -143,12 +153,18 @@ export function fitTable(table: readonly string[][], readers: readonly CellReade
     if (!reader) continue
     // One column of percentages that are all rates of a tax is the tax and no discount.
     if (reader.field === 'discount' && !names.has(at) && tax && !taken.includes(tax) && reads(tax, at) && !range(at + 1, width).some((later) => cellsAt(later).length > 0 && reads(tax, later))) reader = tax
+    // Bare numbers after the price are mostly what the row comes to. Read as a discount or a rate they would change
+    // every amount, and nobody would see why: only a head, a % or the cell they are pasted into says that they are one.
+    if ((reader.field === 'discount' || reader.field === 'tax') && !names.has(at) && at !== from && !cellsAt(at).some((cell) => cell.includes('%'))) {
+      if (isAmounts(rows, at, plan, readers.find(({ field }) => field === 'price'))) continue
+      if (reader.field === 'discount') reader = { ...reader, read: () => undefined }
+    }
     plan.push({ at, reader })
-    next = Math.max(next, readers.indexOf(reader) + 1)
+    next = Math.max(next, readers.findIndex(({ field }) => field === reader.field) + 1)
   }
-  // One row with names over columns of numbers: the head of the table came along.
+  // One row with names over columns of numbers: the head of the table came along. "USD 12" and "ca. 3" are no names.
   const numbers = plan.filter(({ reader }) => reader.field !== 'text' && reader.field !== 'unit')
-  const headed = names.size > 0 || (rows.length > 1 && numbers.length > 0 && numbers.every(({ at, reader }) => (rows[0]![at] ?? '') === '' || reader.read(rows[0]![at]!) === undefined) && numbers.some(({ at }) => rows[0]![at]))
+  const headed = names.size > 0 || (rows.length > 1 && numbers.length > 0 && numbers.every(({ at, reader }) => !/\d/.test(rows[0]![at] ?? '') && reader.read(rows[0]![at] ?? '') === undefined) && numbers.some(({ at }) => rows[0]![at]))
   // A gap between the head and what stands under it is no line.
   const body = headed ? table.slice(table.indexOf(rows[1]!)) : table
   return body.map((row) => {

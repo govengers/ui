@@ -18,6 +18,8 @@ export function useDraft(at: () => string, named: (id: string) => void) {
   const { run, sentence } = useActs()
   const row = shallowRef<Invoice>(newDraft('new'))
   const lines = shallowRef<Line[]>([])
+  /** Another one with each draft that is loaded, not when a blank one gets its id. */
+  const paper = ref(0)
   const savedAt = ref('')
   const failed = ref('')
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -28,6 +30,7 @@ export function useDraft(at: () => string, named: (id: string) => void) {
     clearTimeout(timer)
     timer = undefined
     const known = books.invoices[at()]
+    paper.value += 1
     row.value = known && known.no === '' ? known : newDraft('new')
     lines.value = toFields(row.value.lines, `${row.value.id}-${Date.now()}`)
     savedAt.value = failed.value = ''
@@ -73,7 +76,7 @@ export function useDraft(at: () => string, named: (id: string) => void) {
 
   return {
     /** What the paper shows. */
-    row, savedAt, failed, change, save,
+    row, paper, savedAt, failed, change, save,
     /** Nothing of it is in the books any more: what waits to be saved is let go. */
     drop: (): void => { clearTimeout(timer); timer = undefined },
     lines: computed({ get: () => lines.value, set: (next) => { lines.value = next; change({ lines: next.map(toRow) }) } }),

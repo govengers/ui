@@ -67,7 +67,7 @@ test('the amounts and the total follow every key', async () => {
   await type(field('0.quantity'), '1000')
   expect([amounts()[0], totals().at(-1)]).toEqual(['1,700.00', '2,069.55'])
   await type(field('0.price'), '')
-  expect([amounts()[0], totals().at(-1)]).toEqual(['', '46.55'])
+  expect([amounts()[0], totals().at(-1)]).toEqual(['No price', '46.55'])
 })
 
 test('the first letter in the empty row makes a line, in the same field, and there is a new empty row', async () => {
@@ -201,6 +201,22 @@ test('a deleted line goes back into its own paper only', async () => {
   }
 })
 
+test('two invoices without a line are two papers when the page says so', async () => {
+  const { blank, paste, lines, more } = show({ modelValue: [], of: 'A' })
+  blank().focus()
+  await paste('Posters\t800\nBooks\t3')
+  toasts.at(-1)!.action!.run()
+  await settle()
+  expect(lines.value).toEqual([])
+  const again = blank()
+  more.value = { of: 'B' }
+  await settle()
+  again.focus()
+  key(again, 'z', { ctrlKey: true, shiftKey: true })
+  await settle(2)
+  expect(lines.value).toEqual([])
+})
+
 test('a double click on the bin deletes one line; the next bin has the focus, never a field', async () => {
   const { root, texts } = show()
   const bin = () => root.querySelector<HTMLElement>('[data-remove]')!
@@ -298,6 +314,30 @@ test('what was pasted while a catalogue took its time lands on no other invoice,
   expect(lines.value.length).toBe(1)
 })
 
+test('what was written while a catalogue took its time stays: the pasted rows go in before it', async () => {
+  let answer = (): void => undefined
+  const search = () => new Promise((resolve) => { answer = () => resolve({ options: items }) })
+  const { blank, paste, type, texts, lines, field } = show({ search })
+  blank().focus()
+  await paste('Assembly\t2')
+  await type(blank(), 'Freight')
+  await type(field('2.price'), '90')
+  answer(); await settle(3)
+  expect(texts()).toEqual(['Posters', 'Books', 'Assembly', 'Freight'])
+  expect(lines.value.at(-1)).toMatchObject({ quantity: 1, price: 9000 })
+})
+
+test('Ctrl Enter is the page\'s: it takes no article that is only highlighted', async () => {
+  const { blank, type, press, lines } = show({ items })
+  await type(blank(), 'Drawer')
+  await settle()
+  await press('ArrowDown')
+  await press('Enter', { ctrlKey: true })
+  expect(lines.value[2]).toMatchObject({ text: 'Drawer', price: null })
+  await press('Enter')
+  expect(lines.value[2]).toMatchObject({ item: 'DU-4', price: 18900 })
+})
+
 test('what was taken back on one paper is not done again on another', async () => {
   let history: ReturnType<typeof provideUndo> | undefined
   const lines = ref<Line[]>(two())
@@ -318,16 +358,22 @@ test('what was taken back on one paper is not done again on another', async () =
   expect(lines.value.map(({ text }) => text)).toEqual(['Another invoice'])
 })
 
-test('what the total does not hold is said under it, but not for the line somebody is in', async () => {
-  const { root, field, lines } = show({ modelValue: [...two(), { id: 'cards', text: 'Envelopes', quantity: 120, unit: 'pcs', price: null, tax: 'full' }] })
+test('what the total does not hold is said under it and in the line, also to whoever goes there, but not of a line just begun', async () => {
+  const { root, field, lines, blank, type, amounts } = show({ modelValue: [...two(), { id: 'cards', text: 'Envelopes', quantity: 120, unit: 'pcs', price: null, tax: 'full' }] })
   const missing = () => [...root.querySelectorAll('.ui-line-totals__missing')].map((each) => each.textContent)
   expect(missing()).toEqual(['Not in the total: 1 line without an amount'])
+  expect(amounts()).toEqual(['1,360.00', '43.50', 'No price'])
   field('2.price').focus()
   await settle(1)
-  expect(missing()).toEqual([])
-  field('0.price').focus()
+  expect(missing()).toEqual(['Not in the total: 1 line without an amount'])
+  await type(blank(), 'Courier')
+  field('3.price').focus()
   await settle(1)
   expect(missing()).toEqual(['Not in the total: 1 line without an amount'])
+  expect(amounts()[3]).toBe('')
+  field('0.price').focus()
+  await settle(1)
+  expect(missing()).toEqual(['Not in the total: 2 lines without an amount'])
   lines.value = [{ id: 'old', text: 'From last year', quantity: 1, unit: 'pcs', price: 10000, tax: 'gone' }]
   await settle(1)
   expect(missing()).toEqual(['No VAT added for 1 line: its rate is missing'])
@@ -423,6 +469,11 @@ test('a discount says what it is taken off, and starts at its value', async () =
   expect(lines.value[2]).toMatchObject({ discount: null, price: null })
   await type(field('2.price'), '3.50')
   expect(totals()[0]).toBe('1,400.00')
+  // Above everything it would take off nothing, and the total would keep quiet about it.
+  lines.value = [lines.value[2]!, ...lines.value.slice(0, 2)]
+  await settle(1)
+  expect(root.querySelector('[data-kind="discount"]')!.textContent).toContain('Nothing above it to take this off.')
+  expect(root.textContent).toContain('Not in the total: 1 line without an amount')
 })
 
 test('to read it is a table without a field', () => {

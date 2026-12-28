@@ -22,6 +22,8 @@ const props = defineProps<{
   /** What a discount is taken off. */
   above?: number | undefined
   errors?: LineErrors | undefined
+  /** In the place of an amount: what is missing. */
+  lacks?: string | undefined
   /** The empty row after the last line: writing in it makes the next one. */
   blank?: boolean | undefined
 }>()
@@ -52,13 +54,13 @@ const called = computed(() => nameOf(props.line))
     </div>
     <div class="ui-line-row__cell" role="cell" :aria-colspan="line.kind === 'text' ? fields.length + 1 : undefined" data-cell="text"><LineCell field="text" :line="line" :index="index" :number="number" :error="errors?.text" :blank="blank" /></div>
     <div v-if="line.kind === 'discount'" class="ui-line-row__off" role="cell" :aria-colspan="fields.length - 1" data-cell="quantity">
-      <LineOff :line="line" :index="index" :error="errors?.discount ?? errors?.price" />
+      <LineOff :line="line" :index="index" :above="above" :error="errors?.discount ?? errors?.price" />
       <bdi v-if="above !== undefined" class="ui-line-row__above">{{ t('ui.lineOff', { amount: money(above) }) }}</bdi>
     </div>
     <div v-for="field in rest" :key="field" class="ui-line-row__cell" role="cell" :data-cell="field">
       <LineCell :field="field" :line="line" :index="index" :number="number" :error="errors?.[field]" />
     </div>
-    <div v-if="line.kind !== 'text' && !blank" class="ui-line-row__amount" role="cell"><bdi>{{ amount == null ? '' : money(amount) }}</bdi></div>
+    <div v-if="line.kind !== 'text' && !blank" class="ui-line-row__amount" role="cell"><span v-if="lacks" class="ui-line-row__lacks">{{ lacks }}</span><bdi v-else>{{ amount == null ? '' : money(amount) }}</bdi></div>
     <div class="ui-line-row__end" role="cell">
       <button v-if="!blank" type="button" class="ui-line-row__remove" data-remove tabindex="-1" :aria-label="t('ui.lineDeleteThis', { line: called })" :title="t('ui.lineDelete')" @click="remove(line.id, $event)"><Icon name="trash" size="sm" /></button>
     </div>
@@ -92,6 +94,7 @@ const called = computed(() => nameOf(props.line))
 .ui-line-row[data-blank] > .ui-line-row__cell { grid-column: 2 / -2; }
 .ui-line-row > .ui-line-row__end { grid-column: -2; }
 :is(.ui-line-row__amount, .ui-line-row__above) { display: flex; align-items: center; justify-content: flex-end; min-height: var(--ui-control-h-sm); padding-inline: calc(var(--ui-space-2) + var(--ui-border-width)); font-family: var(--ui-font-figures); font-size: max(var(--ui-field-text-min), var(--ui-table-text)); white-space: nowrap; }
+.ui-line-row__lacks { color: var(--ui-warning-ink); font-family: var(--ui-font-sans); font-size: var(--ui-text-sm); }
 /* Under the prices; a longer one goes on into the empty columns beside it. */
 .ui-line-row__above { min-width: var(--_price); padding-inline-start: 0; color: var(--ui-muted); }
 

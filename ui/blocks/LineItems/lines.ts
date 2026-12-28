@@ -44,7 +44,7 @@ export interface SumRules {
 export interface TaxSum { tax: Tax; /** What it is worked out on. */ net: number; amount: number }
 
 export interface Sums {
-  /** What each line comes to; null while its quantity or price is missing, or more is taken off than there is. */
+  /** What each line comes to; null while its quantity or price is missing, more than all of it is taken off, or an amount is taken off nothing. */
   amounts: Readonly<Record<string, number | null>>
   /** What each discount is taken off. */
   above: Readonly<Record<string, number>>
@@ -130,7 +130,7 @@ export function sumLines(lines: readonly Line[], { taxes = [], gross = false, fi
     if (line.kind === 'discount') {
       const before = [...bases.values()]
       const all = (above[line.id] = sum(before))
-      const off = typeof line.discount !== 'number' ? line.price ?? null : isPart(line.discount) ? percentOf(all, line.discount) : null
+      const off = typeof line.discount === 'number' ? (isPart(line.discount) ? percentOf(all, line.discount) : null) : isUnplaced(line, all) ? null : line.price ?? null
       const parts = dealt(off ?? 0, before)
       amounts[line.id] = off === null ? null : 0 - sum(parts)
       if (off === null) open.push(line.id)
@@ -151,6 +151,16 @@ export function sumLines(lines: readonly Line[], { taxes = [], gross = false, fi
   const tax = sum(sums.map(({ amount }) => amount))
   const net = sum(bases.values()) - (gross ? tax : 0)
   return { amounts, above, net, taxes: sums, tax, total: net + tax, open, untaxed }
+}
+
+/** A discount of so much with nothing above it to take it off: as a 0 it would be granted and never given. */
+export const isUnplaced = ({ kind, discount, price }: Line, above: number | undefined): boolean => kind === 'discount' && typeof discount !== 'number' && Boolean(price) && !above
+
+/** What a line needs before it has an amount; none where something stands there that cannot be. */
+export function lacking({ kind, quantity, price, discount }: Line): 'quantity' | 'price' | 'discount' | undefined {
+  if (kind === 'text') return undefined
+  if (kind === 'discount') return typeof discount === 'number' || typeof price === 'number' ? undefined : 'discount'
+  return typeof quantity !== 'number' ? 'quantity' : typeof price !== 'number' ? 'price' : undefined
 }
 
 /** Nothing was entered: such a line is none, and goes when somebody leaves it. */

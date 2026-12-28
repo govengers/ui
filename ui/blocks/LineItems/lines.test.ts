@@ -101,9 +101,10 @@ describe('sumLines', () => {
     expect([amounts['one'], amounts['two'], net]).toEqual([-1000, -900, 8100])
   })
   test('a discount with nothing above it, or without a value', () => {
-    const { amounts, net } = sumLines([{ id: 'd', kind: 'discount', text: '', price: 500 }, line('a', 1, 10000), { id: 'e', kind: 'discount', text: '' }], { taxes })
-    expect([amounts['d'], amounts['e'], net]).toEqual([0, null, 10000])
-    expect(Object.is(amounts['d'], -0)).toBe(false)
+    const { amounts, net, open } = sumLines([{ id: 'p', kind: 'discount', text: '', discount: 5 }, { id: 'd', kind: 'discount', text: '', price: 500 }, line('a', 1, 10000), { id: 'e', kind: 'discount', text: '' }], { taxes })
+    // So much off nothing is not granted and forgotten: it is one more line that is not in the total.
+    expect([amounts['p'], amounts['d'], amounts['e'], net, open]).toEqual([0, null, null, 10000, ['d', 'e']])
+    expect(Object.is(amounts['p'], -0)).toBe(false)
   })
   test('more than everything off is a slip and not worked out', () => {
     const { amounts, net } = sumLines([{ ...line('a', 1, 10000), discount: 101 }, line('b', 1, 5000), { id: 'd', kind: 'discount', text: '', discount: 250 }], { taxes })

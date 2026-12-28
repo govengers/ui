@@ -69,7 +69,8 @@ function write(event: Event): void {
   else list.type(value)
 }
 function onKeydown(event: KeyboardEvent): void {
-  if (!listed.value || event.isComposing) return
+  // With Ctrl or Cmd it is the page's: it sends, and takes no article on the way.
+  if (!listed.value || event.isComposing || (event.key === 'Enter' && (event.ctrlKey || event.metaKey))) return
   if (event.key === 'Escape') list.keydown(event)
   // Nothing to go to: the keys go through the lines.
   else if (list.rows.value.length === 0) return

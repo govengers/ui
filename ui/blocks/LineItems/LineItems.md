@@ -69,6 +69,7 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `modelValue` | `Line[]` | required | see below. It never changes the array it got |
+| `of` | `string \| number` | none | what these are the lines of: the id of the invoice. Needed where another one can come into the same place |
 | `currency` | `string` | `EUR` | ISO 4217; amounts are in its smallest unit. It stands at the total, not on every line |
 | `taxes` | `Tax[]` | none | `{ value, label, rate, note? }`. Without it there is no column and one total |
 | `taxLabel` | `string` | `VAT` | "Sales tax", "GST" |
@@ -109,8 +110,9 @@ server that does the same gets the same cents.
 1. Quantity times price less discount, rounded once per line, half a cent up.
 2. A discount is taken off the sum of the lines above it, and each tax rate bears its part to the last cent.
 3. The tax is rounded once per rate, on the sum of its lines, never per line.
-4. A line without a quantity or a price has no amount and counts nothing. Its id is in `open`, and under the total
-   stands how many there are, on paper too; not for the line somebody is in.
+4. A line without a quantity or a price has no amount and counts nothing. Its id is in `open`: what is missing stands
+   in the place of its amount, and under the total how many there are, on paper too. A line that was just begun is
+   given the time to be written. The same for a discount of so much with nothing above it to take it off.
 5. A line whose `tax` is none of `taxes` counts without tax. Its id is in `untaxed`, and both the line and the
    total say so.
 
@@ -147,7 +149,9 @@ None: what else belongs to the paper stands around it.
 
 Cells copied in a spreadsheet go in from the field that has the focus, to the right and down, over lines that
 are there and on into new ones. A head that names the columns decides what is what; without one a column
-goes to the next field that can read it. Position numbers, a head and worked out amounts stay out. An empty row
+goes to the next field that can read it. Position numbers, a head and worked out amounts stay out. Bare numbers are a
+discount only under a head that says so, with a % or pasted into that field: anywhere else they are marked. A line
+that was changed while `search` took its time is not gone over: the rows go in before it. An empty row
 passes over the line in its place, an empty cell leaves what stands there. With
 `items` or `search` a text that is an article becomes it. A cell that cannot be read, a price in another
 currency too, stays empty, is marked with what stood there, and the first of them has the focus. All of it is one
@@ -170,8 +174,9 @@ place of a line in the array is the number in the name, words and discounts coun
   finds the first field, also in a closed card. Empty lines are no lines and stop nobody.
 - `provideUndo()` in the root gives deleting, dragging and pasting a place in the history of the application, and
   needs a `<Toast />`. Without it the toast alone has the button. What is in sight anyway has no toast.
-- Another invoice in the same place, that is lines of which none was there before, ends all steps: nothing of
-  one paper can come back on another, and a paste that waited for `search` lands on none. The same once it is `readonly`.
+- Another invoice in the same place needs another `of`, or a `:key`: it ends all steps, so that nothing of one paper can
+  come back on another, and a paste that waited for `search` lands on none. Lines of which none was there before do the
+  same without it, but two invoices without a line look alike. The same once it is `readonly`.
 - An error belongs to the line that stood in its place when it came, and stays with it when others go or move.
   Pass the `errors` of `useSubmit` or `useLiveForm` as they are; your own as a new object for each answer.
 - What it shows is not proof: a server works the lines out again, with `lines.ts` or by the same rules.

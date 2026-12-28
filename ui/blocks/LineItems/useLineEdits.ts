@@ -63,6 +63,8 @@ export function useLineEdits(source: EditSource): LineEdits {
     if (lines.length + now.length > 0 && !lines.some(({ id }) => at(id) >= 0)) steps.renew()
     now = lines
   }, { flush: 'sync' })
+  // Two papers without a line look the same: only the page knows that it is another one.
+  watch(() => settings.of, steps.renew, { flush: 'sync' })
   function set(lines: readonly Line[]): void {
     now = lines
     source.emit([...lines])
@@ -210,6 +212,7 @@ export function useLineEdits(source: EditSource): LineEdits {
   async function paste(rows: readonly string[][], id: string, field: LineField): Promise<{ id: string; field: LineField } | undefined> {
     const fields = source.fields()
     const here = steps.same()
+    const seen = now
     const read = await readLines(rows, settings, { fields: fields.slice(fields.indexOf(field)), locale: locale.value, digits: source.digits(), title: source.title, amount: t('ui.lineAmount') })
     // A catalogue may take its time, and another paper lies here by now.
     if (!here()) return undefined
@@ -225,7 +228,7 @@ export function useLineEdits(source: EditSource): LineEdits {
     const said = t('ui.linesPasted', { n: count }, count) + (doubts > 0 ? `, ${t('ui.linesCheck', { n: doubts }, doubts)}` : '')
     let first: { id: string; field: LineField } | undefined
     steps.loud(said, () => {
-      const { lines, before, added, wrong } = layOver(now, at(id) >= 0 ? at(id) : now.length, table, ids, fresh)
+      const { lines, before, added, wrong } = layOver(now, at(id) >= 0 ? at(id) : now.length, table, ids, fresh, seen)
       first = undefined
       for (const [of, cells] of Object.entries(wrong)) {
         const texts = Object.entries(cells) as [LineField, string][]

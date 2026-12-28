@@ -36,14 +36,16 @@ export async function readLines(rows: readonly string[][], settings: LineSetting
 
 export interface LaidOver { lines: Line[]; /** The ones it went over, as they were. */ before: Line[]; added: string[]; wrong: Record<string, LineErrors> }
 
-/** The table laid over the lines from `start` on. `ids` for the new ones; words and discounts between the lines stay. An empty row passes over a line, and makes none. */
-export function layOver(all: readonly Line[], start: number, table: readonly PastedLine[], ids: readonly string[], fresh: (index: number, lines: readonly Line[]) => Omit<Line, 'id'>): LaidOver {
+const isSame = (a: Line, b: Line): boolean => (Object.keys({ ...a, ...b }) as (keyof Line)[]).every((key) => a[key] === b[key])
+
+/** The table laid over the lines from `start` on. `ids` for the new ones; words and discounts between the lines stay, and so does a line that is no longer as it was in `seen`, when it was pasted. An empty row passes over a line, and makes none. */
+export function layOver(all: readonly Line[], start: number, table: readonly PastedLine[], ids: readonly string[], fresh: (index: number, lines: readonly Line[]) => Omit<Line, 'id'>, seen: readonly Line[]): LaidOver {
   const lines = [...all]
   const laid: LaidOver = { lines, before: [], added: [], wrong: {} }
   let at = start
   table.forEach(({ patch, wrong, blank }, index) => {
     const there = lines[at]
-    const over = there !== undefined && !there.kind && laid.added.length === 0
+    const over = there !== undefined && !there.kind && laid.added.length === 0 && seen.some((line) => isSame(line, there))
     if (blank) {
       if (over) at += 1
       return

@@ -10,7 +10,7 @@ import Icon from '../../Icon/Icon.vue'
 import Menu from '../../Menu/Menu.vue'
 import { useLinesContext } from './context'
 import LineCell from './LineCell.vue'
-import type { Line, LineErrors, LineField } from './lines'
+import { isUnplaced, type Line, type LineErrors, type LineField } from './lines'
 import LineOff from './LineOff.vue'
 
 const props = defineProps<{
@@ -22,6 +22,7 @@ const props = defineProps<{
   amount?: number | null | undefined
   above?: number | undefined
   errors?: LineErrors | undefined
+  lacks?: string | undefined
   blank?: boolean | undefined
 }>()
 
@@ -41,7 +42,7 @@ const sum = computed(() => (props.amount == null ? '' : money(props.amount)))
 const rate = computed(() => (props.line.kind ? undefined : settings.taxes?.find(({ value }) => value === props.line.tax)?.label))
 /** Which field it is, for the closed card shows none. */
 const wrong = computed(() => {
-  const [field, text] = Object.entries(props.errors ?? {})[0] ?? []
+  const [field, text] = Object.entries(props.errors ?? {})[0] ?? (isUnplaced(props.line, props.above) ? ['discount', t('ui.lineDiscountFirst')] : [])
   return field && `${title(props.line.kind === 'discount' ? 'discount' : field as LineField)}: ${text}`
 })
 
@@ -74,14 +75,15 @@ function done(): void {
     <button v-if="!blank" ref="main" type="button" class="ui-line-card__main" data-main aria-expanded="false" :hidden="open" @click="show">
       <span class="ui-line-card__top">
         <span class="ui-line-card__words">{{ words }}</span>
-        <bdi v-if="line.kind !== 'text'" class="ui-line-card__amount">{{ sum }}</bdi>
+        <span v-if="lacks" class="ui-line-card__lacks">{{ lacks }}</span>
+        <bdi v-else-if="line.kind !== 'text'" class="ui-line-card__amount">{{ sum }}</bdi>
       </span>
       <span v-if="wrong" class="ui-line-card__wrong"><Icon name="circle-exclamation-point" size="sm" />{{ wrong }}</span>
       <span v-else-if="how || rate" class="ui-line-card__how"><bdi>{{ how }}</bdi><bdi v-if="rate">{{ rate }}</bdi></span>
     </button>
     <div ref="form" class="ui-line-card__fields" :role="blank ? undefined : 'group'" :aria-label="blank ? undefined : called" tabindex="-1" :hidden="!open">
       <div class="ui-line-card__text" data-cell="text"><LineCell field="text" :line="line" :index="index" :number="number" :error="errors?.text" :blank="blank" placeholder /></div>
-      <div v-if="line.kind === 'discount'" class="ui-line-card__more ui-line-card__text" data-cell="quantity"><LineOff :line="line" :index="index" :error="errors?.discount ?? errors?.price" labelled /></div>
+      <div v-if="line.kind === 'discount'" class="ui-line-card__more ui-line-card__text" data-cell="quantity"><LineOff :line="line" :index="index" :above="above" :error="errors?.discount ?? errors?.price" labelled /></div>
       <div v-for="field in rest" :key="field" class="ui-line-card__more" :data-cell="field"><LineCell :field="field" :line="line" :index="index" :number="number" :error="errors?.[field]" labelled /></div>
       <p v-if="!blank && line.kind !== 'text'" class="ui-line-card__more ui-line-card__sum"><span>{{ t('ui.lineAmount') }}</span><bdi class="ui-line-card__amount">{{ sum }}</bdi></p>
       <div v-if="!blank" class="ui-line-card__more ui-line-card__acts">
@@ -108,6 +110,7 @@ function done(): void {
 /* Words between the lines head those under them. */
 .ui-line-card[data-kind="text"] .ui-line-card__words { font-weight: var(--ui-weight-semibold); }
 .ui-line-card__amount { margin-inline-start: auto; font-family: var(--ui-font-figures); font-weight: var(--ui-weight-medium); white-space: nowrap; }
+.ui-line-card__lacks { margin-inline-start: auto; color: var(--ui-warning-ink); font-size: var(--ui-text-sm); }
 .ui-line-card__how { color: var(--ui-muted); }
 .ui-line-card__wrong { display: flex; align-items: center; gap: var(--ui-space-1); color: var(--ui-danger); }
 

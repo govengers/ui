@@ -63,6 +63,21 @@ describe('which cell goes where', () => {
     ])
     expect(fitTable(readTable('Price\tQuantity\tText\n1.70\t800\tPosters'), named, 'Amount')).toEqual([{ patch: { text: 'Posters', quantity: 800, price: 170 }, wrong: {} }])
   })
+  test('what a row comes to is no discount and no rate, with or without a tax behind it', () => {
+    expect(pasted('Labour\t2\t10\t20')).toEqual([{ patch: { text: 'Labour', quantity: 2, price: 1000 }, wrong: {} }])
+    expect(pasted('Labour\t2\t10\t20\t19 %')).toEqual([{ patch: { text: 'Labour', quantity: 2, price: 1000, tax: 'full' }, wrong: {} }])
+    expect(pasted('Labour\t2\t10\t5 %\t19')).toEqual([{ patch: { text: 'Labour', quantity: 2, price: 1000, discount: 5 }, wrong: {} }])
+    expect(pasted('Freight\t1\t19.00\t19.00', 'text', ['text', 'quantity', 'price', 'tax'])).toEqual([{ patch: { text: 'Freight', quantity: 1, price: 1900 }, wrong: {} }])
+  })
+  test('bare numbers after the price are marked and take nothing off, unless something says that they are a discount', () => {
+    expect(pasted('Labour\t2\t10\t15')).toEqual([{ patch: { text: 'Labour', quantity: 2, price: 1000 }, wrong: { discount: '15' } }])
+    expect(pasted('Labour\t2\t10\t15 %')).toEqual([{ patch: { text: 'Labour', quantity: 2, price: 1000, discount: 15 }, wrong: {} }])
+    expect(pasted('15\n5', 'discount').map(({ patch }) => patch)).toEqual([{ discount: 15 }, { discount: 5 }])
+  })
+  test('a first row with a number that cannot be taken is no head', () => {
+    expect(pasted('USD 12\n15.00', 'price')).toEqual([{ patch: {}, wrong: { price: 'USD 12' } }, { patch: { price: 1500 }, wrong: {} }])
+    expect(pasted('Proof\tca. 3\nPosters\t800')).toEqual([{ patch: { text: 'Proof' }, wrong: { quantity: 'ca. 3' } }, { patch: { text: 'Posters', quantity: 800 }, wrong: {} }])
+  })
   test('texts that are numbers are texts', () => {
     expect(pasted('4711\t3\n0815\t5').map(({ patch }) => patch)).toEqual([{ text: '4711', quantity: 3 }, { text: '0815', quantity: 5 }])
   })
