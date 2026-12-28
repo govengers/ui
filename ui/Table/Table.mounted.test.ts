@@ -297,6 +297,12 @@ test('the figure of a narrow row is there in two lines, though it had to leave t
   expect([await wide(700), await wide(640), await wide(390)]).toEqual([['Name', 'City', 'Owed'], ['Name', 'City'], ['Name', 'City', 'Owed']])
 })
 
+test('a day at the end of a row says that it is no figure, in the head and in every row', () => {
+  const { all } = show({ columns: [columns[0], { ...columns[1], align: 'end', kind: 'date' }, columns[2]] }, { 'total-owed': () => '250' })
+  const days = (rows: string): (string | null)[] => all(`${rows} [data-align="end"]`).map((cell) => cell.getAttribute('data-day'))
+  expect([days('thead'), days('tbody tr:first-child')]).toEqual([['true', null], ['true', null]])
+})
+
 test('it knows its room before the first frame, so a column that has none is never drawn', async () => {
   const own = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!
   Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => 320 })

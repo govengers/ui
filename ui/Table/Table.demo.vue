@@ -69,7 +69,7 @@ const requests: Request[] = [
 const requestColumns: TableColumn[] = [
   { key: 'text', label: 'Request' },
   { key: 'from', label: 'From' },
-  { key: 'since', label: 'Since', align: 'end', width: '7.5rem' },
+  { key: 'since', label: 'Since', kind: 'date', align: 'end', width: '7.5rem' },
 ]
 const reading = ref<TableKey>('R-418')
 const request = computed(() => requests.find((each) => each.id === reading.value)!)

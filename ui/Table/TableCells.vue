@@ -7,7 +7,7 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import Checkbox from '../Checkbox/Checkbox.vue'
 import Icon from '../Icon/Icon.vue'
-import { textOf, valueOf, type PhoneRole, type TableColumn } from './table'
+import { isDay, textOf, valueOf, type PhoneRole, type TableColumn } from './table'
 
 const props = defineProps<{
   row: Row
@@ -63,7 +63,7 @@ const tick = (): void => { if (box.value) emit('tick', shift) }
   </td>
   <td v-if="tiles" class="ui-table__tile" role="cell"><slot name="tile" :row="row" /></td>
   <component :is="column.key === title ? 'th' : 'td'" v-for="(column, index) in columns" :key="column.key" class="ui-table__cell" :role="column.key === title ? 'rowheader' : 'cell'" :scope="column.key === title ? 'row' : undefined"
-    :data-first="index === 0 || undefined" :data-label="column.label" :data-unit="column.unit" :data-align="column.align" :data-figures="column.figures || undefined" :data-phone="roles[column.key]" :data-edit="column.edit || undefined" :data-wrap="column.wrap || undefined">
+    :data-first="index === 0 || undefined" :data-label="column.label" :data-unit="column.unit" :data-align="column.align" :data-day="isDay(column)" :data-figures="column.figures || undefined" :data-phone="roles[column.key]" :data-edit="column.edit || undefined" :data-wrap="column.wrap || undefined">
     <RouterLink v-if="column.key === title && to" :to="to" class="ui-table__link" data-stop>
       <slot :name="`cell-${column.key}`" :row="row" :value="valueOf(row, column.key)"><span class="ui-table__text" :data-long="long(name)">{{ textOf(valueOf(row, column.key)) || name }}</span></slot>
     </RouterLink>

@@ -47,6 +47,9 @@ export function phoneRoles(columns: readonly TableColumn[], sortedBy?: string): 
   return Object.fromEntries(columns.map((column) => [column.key, column.hideOnPhone ? (column.key === sortedBy ? 'detail' : 'none') : column === title ? 'title' : column === figure ? 'figure' : 'detail']))
 }
 
+/** A day at the end of a row is no figure: the line in front of the money (`--ui-table-figure-rule`) is not for it. For an attribute. */
+export const isDay = (column: TableColumn): true | undefined => column.kind === 'date' || undefined
+
 /** The order after a press on a head: the other way round, or the way the column starts with. */
 export function nextSort(column: TableColumn, sort: TableSort | null | undefined): TableSort {
   if (sort?.key === column.key) return { key: column.key, direction: sort.direction === 'asc' ? 'desc' : 'asc' }

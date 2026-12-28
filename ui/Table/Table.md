@@ -102,7 +102,7 @@ A model works unbound too: the table then keeps it.
 | Field | Notes |
 |-------|-------|
 | `sortable` | `true`, or `'desc'` where the largest or latest comes first |
-| `kind` | `'text'`, `'number'` or `'date'`: what its order is called where a narrow table offers it, "A to Z", "Largest first", "Newest first". Figures at the end are numbers without it, everything else is "Ascending" |
+| `kind` | `'text'`, `'number'` or `'date'`: what its order is called where a narrow table offers it, "A to Z", "Largest first", "Newest first". Figures at the end are numbers without it, everything else is "Ascending". A `date` at the end gets no line of the look in front, as figures do |
 | `align` | `'end'` for figures: one line, in `--ui-font-figures`, the head on the same edge |
 | `figures` | a date or a number that stands at the start: in `--ui-font-figures` as well |
 | `width` | a CSS length; without one the content decides and a long text gives way |

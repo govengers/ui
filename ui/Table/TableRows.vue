@@ -11,7 +11,7 @@ import Skeleton from '../Skeleton/Skeleton.vue'
 import { idOf, type GroupLine, type Line, type RowLine } from './lines'
 import { isOwn } from '../changed'
 import { arrivals, follows, limit } from './moves'
-import { phoneRoles, textOf, valueOf, type PhoneRole, type TableColumn, type TableGroup, type TableKey } from './table'
+import { isDay, phoneRoles, textOf, valueOf, type PhoneRole, type TableColumn, type TableGroup, type TableKey } from './table'
 import TableCells from './TableCells.vue'
 import { useRowActs } from './useRowActs'
 import { tickBox, useRowFocus } from './useRowFocus'
@@ -183,7 +183,7 @@ onScopeDispose(() => clearTimeout(timer))
         <td v-if="selectable" class="ui-table__select" role="cell" />
         <td v-if="opens" class="ui-table__opener" role="cell" />
         <td v-if="tiles" class="ui-table__tile" role="cell"><Skeleton shape="rect" height="100%" /></td>
-        <td v-for="(column, index) in columns" :key="column.key" class="ui-table__cell" role="cell" :data-first="index === 0 || undefined" :data-phone="roles[column.key]" :data-align="column.align"><Skeleton class="ui-table__bone" /></td>
+        <td v-for="(column, index) in columns" :key="column.key" class="ui-table__cell" role="cell" :data-first="index === 0 || undefined" :data-phone="roles[column.key]" :data-align="column.align" :data-day="isDay(column)"><Skeleton class="ui-table__bone" /></td>
         <td v-if="acts" class="ui-table__actions" role="cell" />
       </tr>
     </template>
@@ -210,7 +210,7 @@ onScopeDispose(() => clearTimeout(timer))
             <Icon name="chevron-right" size="sm" class="ui-table__chevron" />
           </button>
         </th>
-        <td v-for="column in columns.slice(before)" :key="column.key" class="ui-table__cell" role="cell" :data-align="column.align" :data-phone="roles[column.key]" :data-label="column.label">
+        <td v-for="column in columns.slice(before)" :key="column.key" class="ui-table__cell" role="cell" :data-align="column.align" :data-day="isDay(column)" :data-phone="roles[column.key]" :data-label="column.label">
           <slot v-if="hasSum(column)" :name="`total-${column.key}`" :rows="line.rows" :group="line.group" />
         </td>
         <td v-if="acts" class="ui-table__actions" role="cell"><slot name="group-actions" :group="line.group" :rows="line.rows" /></td>
@@ -232,7 +232,7 @@ onScopeDispose(() => clearTimeout(timer))
       <td v-if="selectable" class="ui-table__select" role="cell" />
       <td v-if="opens" class="ui-table__opener" role="cell" />
       <th :colspan="beforeFoot" class="ui-table__name" role="rowheader" scope="row"><slot v-if="hasSum(columns[0]!)" :name="`total-${columns[0]!.key}`" :rows="rows" :group="undefined" /><template v-else>{{ t('ui.tableTotal') }}</template></th>
-      <td v-for="column in columns.slice(beforeFoot)" :key="column.key" class="ui-table__cell" role="cell" :data-align="column.align" :data-phone="roles[column.key]" :data-label="column.label" :data-unit="hasSum(column) ? column.unit : undefined">
+      <td v-for="column in columns.slice(beforeFoot)" :key="column.key" class="ui-table__cell" role="cell" :data-align="column.align" :data-day="isDay(column)" :data-phone="roles[column.key]" :data-label="column.label" :data-unit="hasSum(column) ? column.unit : undefined">
         <slot v-if="hasSum(column)" :name="`total-${column.key}`" :rows="rows" :group="undefined" />
       </td>
       <td v-if="acts" class="ui-table__actions" role="cell" />

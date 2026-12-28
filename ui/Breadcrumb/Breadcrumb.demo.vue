@@ -13,7 +13,7 @@ const folder: Crumb[] = [
   { label: 'Structural work', to: here }, { label: 'Approvals 2026', to: here }, { label: 'Fire protection', to: here },
   { label: 'Second floor and roof' },
 ]
-const columns: TableColumn[] = [{ key: 'name', label: 'Drawing' }, { key: 'by', label: 'By' }, { key: 'day', label: 'Changed', align: 'end' }]
+const columns: TableColumn[] = [{ key: 'name', label: 'Drawing' }, { key: 'by', label: 'By' }, { key: 'day', label: 'Changed', kind: 'date', align: 'end' }]
 const drawings = [['Escape routes', 'Tomasz Wrona', '2026-12-09'], ['Smoke vents and shutters', 'Aylin Demir', '2026-12-11'], ['Extinguishers and hydrants', 'Aylin Demir', '2026-12-11'], ['Doors that close by themselves', 'Tomasz Wrona', '2026-12-14']] as const
 const rows = computed(() => drawings.map(([name, by, day]) => ({ name, by, day: formatDate(day, locale.value) })))
 </script>

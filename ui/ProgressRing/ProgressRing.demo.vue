@@ -13,7 +13,7 @@ const teams = [
   { team: 'Workshop', done: 14, people: 14 },
 ]
 
-const columns: TableColumn[] = [{ key: 'project', label: 'Project' }, { key: 'done', label: 'Tasks done', width: '11rem' }, { key: 'due', label: 'Due', align: 'end' }]
+const columns: TableColumn[] = [{ key: 'project', label: 'Project' }, { key: 'done', label: 'Tasks done', width: '11rem' }, { key: 'due', label: 'Due', kind: 'date', align: 'end' }]
 const projects = [
   { project: 'Move to the new hall', done: 7, tasks: 12, due: '30.01.2027' },
   { project: 'Price list for spring', done: 18, tasks: 19, due: '15.01.2027' },
