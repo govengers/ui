@@ -36,6 +36,8 @@ export interface Context<Tables, Shown = unknown> extends Store<Tables> {
   get<Table extends Name<Tables>>(table: Table, id: string | undefined): RowOf<Tables, Table>
   /** Every row of a table as the reads show it, joins and sums included. */
   rows<Table extends Name<Tables>>(table: Table): ShownOf<Tables, Shown, Table>[]
+  /** The rows under the filter a read was given (`filter` or `filterId`), of every page. */
+  matching<Table extends Name<Tables>>(table: Table, parameters: { filter?: string | undefined; filterId?: string | undefined }): ShownOf<Tables, Shown, Table>[]
   /** One row as the reads show it; 404 when there is none. */
   shown<Table extends Name<Tables>>(table: Table, id: string | undefined): ShownOf<Tables, Shown, Table>
   /** The id of the signed-in person. */

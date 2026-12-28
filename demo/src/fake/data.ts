@@ -313,6 +313,45 @@ export interface Sales {
   before: number
 }
 
+/** One month of revenue, first and last day as "yyyy-MM-dd"; `orders` counts those the revenue is of. */
+export interface RevenueMonth {
+  from: string
+  to: string
+  orders: number
+  revenue: number
+  /** The whole month a year earlier; null when nobody knows. */
+  before: number | null
+}
+
+/** The twelve whole months before this one and the one that runs (`revenueYear`): paid and shipped orders, net. */
+export interface RevenueYear {
+  from: string
+  to: string
+  orders: number
+  total: number
+  /** The twelve months before them; null when nobody knows. */
+  before: number | null
+  /** Oldest first. */
+  months: RevenueMonth[]
+  running: RevenueMonth
+}
+
+/** Who the same twelve months came from (`revenueByCustomer`), the largest first. */
+export interface RevenueByCustomer {
+  from: string
+  to: string
+  total: number
+  /** How many bought something. */
+  customers: number
+  largest: { id: string; name: string; orders: number; revenue: number }[]
+}
+
+/** What the orders under a filter come to (`ordersSum`). */
+export interface OrdersSum {
+  orders: number
+  total: number
+}
+
 /** The orders that wait for their payment (`ordersWaiting`), and those of them whose due date has passed. */
 export interface OrdersWaiting {
   orders: number

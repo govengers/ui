@@ -112,6 +112,7 @@ export function createFakeEngine<Tables, Shown>(world: World<Tables, Shown, any>
     insert: store.insert, update: store.update, remove: store.remove,
     get: (table: string, id: string | undefined) => store.tables[table]?.find((row) => row.id === id) ?? notFound(),
     rows,
+    matching,
     shown: (table: string, id: string | undefined) => rows(table).find((row) => row.id === id) ?? notFound(),
     get user() {
       return user
@@ -178,13 +179,17 @@ export function createFakeEngine<Tables, Shown>(world: World<Tables, Shown, any>
     }
   }
 
+  function matching(table: string, parameters: Record<string, string>): Row[] {
+    return rows(table).filter(parseFilter(fieldsFor(table), filterOf(table, parameters), clock.now()))
+  }
+
   /** The distinct read (livewire D15): one filterable scalar field under the filter, most frequent value first. */
   function distinct(table: string, parameters: Record<string, string>): DistinctValue[] {
     const name = parameters['field']
     if (name === undefined || name === '') throw new Refusal('invalid_request', { field: 'required' })
     const meta = fieldsFor(table).find((candidate) => candidate.name === name)
     if (meta === undefined || !meta.filter || meta.type === 'stringArray') throw new Refusal('invalid_request', { field: 'must be a filterable scalar field' })
-    return distinctValues(rows(table).filter(parseFilter(fieldsFor(table), filterOf(table, parameters), clock.now())), name).slice(0, 1000)
+    return distinctValues(matching(table, parameters), name).slice(0, 1000)
   }
 
   /**

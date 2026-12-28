@@ -4,7 +4,7 @@
 import { describe, expect, test } from 'bun:test'
 import { addDays, format, parseISO } from 'date-fns'
 import { createLivePair, type ListResponse } from '../api/runtime'
-import { calls, cancelJob, deleteCustomer, getCustomerFacets, getCustomers, getCustomersItem, getMe, getOrders, getOrdersItem, getOrdersPerMonth, getOrdersWaiting, getSales, getSettings, live, updateCustomer, type Customer, type Order } from './api'
+import { calls, cancelJob, deleteCustomer, getCustomerFacets, getCustomers, getCustomersItem, getMe, getOrders, getOrdersItem, getOrdersPerMonth, getOrdersSum, getOrdersWaiting, getRevenueByCustomer, getRevenueYear, getSales, getSettings, live, updateCustomer, type Customer, type Order, type OrdersCondition } from './api'
 import { createClock } from './clock'
 import { createFakeEngine } from './engine'
 import { company, left, newcomers, onHold, regulars } from './people'
@@ -95,6 +95,27 @@ describe.each(['2027-01-14T09:40', '2026-11-01T18:20', '2027-02-28T07:55'])('the
     expect(await getOrdersWaiting(client)).toEqual({ orders: open.length, total: sum(open, (order) => order.total), late: late.length, lateTotal: sum(late, (order) => order.total) })
     expect(open.length).toBeGreaterThan(late.length)
     expect(late.length).toBeGreaterThanOrEqual(onHold.length)
+  })
+
+  test('the year is the sum of its months and of its customers, and every link opens the orders its figure is made of', async () => {
+    const [year, by, months] = [await getRevenueYear(client), await getRevenueByCustomer(client, { limit: 6 }), await getOrdersPerMonth(client)]
+    /** The filter of `/orders?status=paid,shipped&t=<from>..<to>`. */
+    const behind = (from: string, to: string, more: OrdersCondition[] = []) => getOrdersSum(client, { filter: { where: { and: [
+      { field: 'status', op: 'in', value: ['paid', 'shipped'] }, { field: 'createdAt', op: 'gte', value: parseISO(from).toISOString() }, { field: 'createdAt', op: 'lt', value: addDays(parseISO(to), 1).toISOString() }, ...more,
+    ] } } })
+    expect(await behind(year.from, year.to)).toEqual({ orders: year.orders, total: year.total })
+    expect([sum(year.months, (month) => month.revenue), sum(year.months, (month) => month.orders)]).toEqual([year.total, year.orders])
+    expect([...year.months, year.running].map((month) => [month.from.slice(0, 7), month.revenue])).toEqual(months.map((month) => [month.month, month.revenue]))
+    for (const month of [...year.months, year.running]) expect(await behind(month.from, month.to)).toEqual({ orders: month.orders, total: month.revenue })
+    expect(year.before).not.toBeNull()
+    expect(year.before).toBe(sum(year.months, (month) => month.before!))
+    expect(year.running.before).toBe(year.months[0]!.revenue)
+    expect([by.from, by.to, by.total]).toEqual([year.from, year.to, year.total])
+    expect(by.largest).toHaveLength(6)
+    for (const { id, orders: count, revenue } of by.largest) expect(await behind(by.from, by.to, [{ field: 'customerId', op: 'eq', value: id }])).toEqual({ orders: count, total: revenue })
+    const everybody = (await getRevenueByCustomer(client, { limit: 100 })).largest
+    expect(everybody).toHaveLength(by.customers)
+    expect(sum(everybody, (customer) => customer.revenue)).toBe(by.total)
   })
 
   test('every customer is there for a reason', async () => {
