@@ -128,7 +128,7 @@ tr:target { background: var(--ui-selected); }
   tbody th { white-space: normal; overflow-wrap: anywhere; }
   .type:not(:has(code)), .usual:not(:has(*)), .usual[data-none] { display: none; }
   .usual:has(code)::before { content: "without it "; color: var(--ui-muted); }
-  .type { max-width: 100%; }
+  .type { min-width: 0; max-width: 100%; }
   .words { flex: 1 0 100%; }
 }
 </style>

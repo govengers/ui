@@ -26,6 +26,7 @@
 .site-prose :is(th, td) { padding: var(--ui-space-2) var(--ui-space-4) var(--ui-space-2) 0; border-block-end: var(--ui-border-width) solid var(--ui-divider); text-align: start; vertical-align: top; }
 .site-prose th { color: var(--ui-muted); font-weight: var(--ui-weight-medium); }
 .site-prose pre { overflow-x: auto; padding: var(--ui-space-3) var(--ui-space-4); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-control); }
+@media (max-width: 48rem) { .site-prose pre { white-space: pre-wrap; } }
 
 /* A name out of the code inside a sentence. */
 .site-words code { color: var(--ui-ink); overflow-wrap: break-word; }
