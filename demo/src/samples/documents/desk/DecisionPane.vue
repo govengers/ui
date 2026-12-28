@@ -78,7 +78,10 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [
 
 <template>
   <div class="decision">
-    <PaneHead v-if="!narrow" :title="title" />
+    <!-- What else can be done with it stands at the name of the decision: the foot has the answers, in one line. -->
+    <PaneHead v-if="!narrow" :title="title">
+      <template v-if="kind === 'approve' || kind === 'file'" #actions><Menu v-if="!gone" :items="more" align="end" :label="t('documents.desk.more')" /></template>
+    </PaneHead>
     <component :is="narrow ? Sheet : 'div'" v-bind="narrow ? { modelValue: details, title, 'onUpdate:modelValue': (now: boolean) => { details = now } } : { class: 'body' }">
       <p v-if="kind === 'reading'" class="reading" role="status"><Icon name="loader-circle" busy />{{ t('documents.parts.reading') }}</p>
       <ApprovePane v-else-if="kind === 'approve'" :item="item" @open="openOther" @shown="details = false" />
@@ -93,7 +96,7 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [
       <Banner v-if="refusal || gone" :variant="gone ? 'info' : 'danger'">{{ refusal || t('documents.desk.gone') }}<template v-if="gone" #action><Button size="sm" @click="$emit('next')">{{ t('documents.desk.goNext') }}</Button></template></Banner>
       <button v-if="narrow && finding && !gone" type="button" class="finding" @click="details = true"><Icon :name="finding.icon" :class="{ warns: finding.warns }" /><span>{{ finding.text }}</span><Icon name="chevron-up" /></button>
       <ActionBar v-if="!gone" :sticky="false" class="actions">
-        <template v-if="kind !== 'duplicate'" #danger>
+        <template v-if="narrow && kind !== 'duplicate'" #danger>
           <Menu :items="more" align="start" :label="t('documents.desk.more')" />
         </template>
         <AnswerButtons v-if="kind === 'approve'" keys :busy="approval.busy.value" @approve="approval.submit" @send-back="sendingBack = true" />
