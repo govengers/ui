@@ -71,6 +71,9 @@
   /* Selected text (::selection). The caret and accent-color use --ui-accent. */
   --ui-text-selection: color-mix(in srgb, var(--ui-accent) 26%, transparent);
   --ui-chrome: light-dark(var(--ui-gray-900), var(--ui-gray-900));
+  /* The top bar of a page without navigation, as the sign-in is one. */
+  --ui-bare: var(--ui-chrome);
+  --ui-on-bare: var(--ui-on-chrome);
   --ui-on-chrome: light-dark(var(--ui-gray-50), var(--ui-gray-50));
   /* The drawing on a BrandPanel: a tile as the layers of `mask` (image, position / size, repeat), and
      what it is painted with. This one draws nothing. */
@@ -119,6 +122,9 @@
      edge of the page. A card one can press stays a box. */
   --ui-card-box: 1;
   --ui-card-rule: var(--ui-ink);
+  /* Its title: above the body, or `beside` it in a margin this wide, where there is room. */
+  --ui-card-title: above;
+  --ui-card-title-w: 11rem;
   --ui-grid-gap: var(--ui-space-4);
   --ui-grid-line: transparent;
 
@@ -246,6 +252,8 @@
   /* What steps back for it: the other bars beside the one that counts, the year before as a thin
      line. Grey, 3:1, and plainly apart from --ui-chart. */
   --ui-chart-quiet: var(--ui-border-strong);
+  /* The one that counts while the others step back: today among the days, the month one looks at. */
+  --ui-chart-mark: var(--ui-chart);
 
   /* ---- semantic: chart marks, never text (D115) ---- */
   /* Six slots, taken in order, never cycled, tied to the thing they show. 3:1 on bg and surface in

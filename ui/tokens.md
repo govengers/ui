@@ -60,6 +60,7 @@ From the page upwards. Text on any of them is an ink token.
 | `--ui-raised`, `--ui-raised-line` | what floats over the page (Popover, Menu, Dialog, Sheet, Toast) and its line. Lighter than the surface in dark themes, where no shadow shows |
 | `--ui-selected`, `--ui-on-selected` | a chosen row, option or item. Never the hover ground |
 | `--ui-chrome`, `--ui-on-chrome` | the dark parts of the shell: top bar, brand panel, tooltip |
+| `--ui-bare`, `--ui-on-bare` | the top bar of a page without navigation: the sign-in |
 | `--ui-brand-pattern`, `--ui-brand-mark` | the drawing of the look on a `BrandPanel` and its colour, 3:1 on the chrome. The first is a value for `mask`: an SVG tile as a data URI, painted where it is black, with place and repeat |
 | `--ui-brand-edge` | over how much of its start the drawing comes out of the ground beside words; `0px` for solid marks |
 | `--ui-scrim` | over the page, behind a Dialog or Sheet |
@@ -113,6 +114,7 @@ softs are mixed from the mark; a look sets the mark and is done.
 | Token | For |
 |-------|-----|
 | `--ui-chart` | the only series of a chart |
+| `--ui-chart-mark` | the one that counts while the others step back: today among the days, the last bar of a Sparkline |
 | `--ui-chart-quiet` | what steps back for it: the other bars beside the one that counts, a comparison |
 | `--ui-chart-1`, `--ui-chart-2`, `--ui-chart-3`, `--ui-chart-4`, `--ui-chart-5`, `--ui-chart-6` | several series, in this order and tied to the thing they show. The seventh is "Other" |
 | `--ui-chart-grid` | lines behind the marks |
@@ -165,6 +167,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-card-ground`, `--ui-card-line`, `--ui-card-shadow`, `--ui-card-p` | a card |
 | `--ui-card-box`, `--ui-card-rule` | 1 is a box, 0 a section of the page under a rule in this colour. A card one can press stays a box |
 | `--ui-field-box` | 1 is a box; 0 leaves the line under a field, which then shows its state |
+| `--ui-card-title`, `--ui-card-title-w` | its title `above` the body, or `beside` it in a margin this wide if the body keeps 26rem |
 | `--ui-grid-gap`, `--ui-grid-line` | cards side by side. A gap of 1px and a line colour make panes that touch |
 | `--ui-table-ground`, `--ui-table-stripe`, `--ui-table-frame`, `--ui-table-edge`, `--ui-table-radius`, `--ui-table-rule` | the table: its ground, every second row, the box around it, a strong line above and below it instead, its corner, the line between rows |
 | `--ui-table-head`, `--ui-on-table-head`, `--ui-on-table-head-active`, `--ui-table-head-case`, `--ui-table-head-tracking` | its head, and the head of the sorted column |

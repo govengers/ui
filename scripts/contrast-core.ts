@@ -20,6 +20,8 @@ export interface Pair {
   ink?: string
   /** One theme only: raised is lighter than the surface in the dark, in the light a line and a shadow do it. */
   scheme?: Scheme
+  /** A look may leave it out with `transparent`: a count without a pill. Then there is nothing to see. */
+  optional?: boolean
 }
 
 const text = (fg: string, ...grounds: string[]): Pair[] => grounds.map(bg => ({ fg, bg, min: 4.5 }))
@@ -81,13 +83,14 @@ export const pairs: Pair[] = [
   ...text('--ui-ink-2', '--ui-danger-soft', '--ui-success-soft', '--ui-warning-soft', '--ui-info-soft'),
 
   ...text('--ui-on-chrome', '--ui-chrome'),
+  ...text('--ui-on-bare', '--ui-bare'),
   ...mark('--ui-brand-mark', '--ui-chrome'),
   ...text('--ui-on-nav', '--ui-nav'),
   ...text('--ui-nav-muted', '--ui-nav'),
   ...text('--ui-on-nav-hover', '--ui-nav-hover'),
   ...text('--ui-on-nav-current', '--ui-nav-current'),
-  ...text('--ui-on-nav-count', '--ui-nav-count'),
-  ...seen('--ui-nav-count', 1.08, '--ui-nav'),
+  { fg: '--ui-on-nav-count', bg: '--ui-nav-count', min: 4.5, under: '--ui-nav' },
+  { fg: '--ui-nav-count', bg: '--ui-nav', min: 1.08, optional: true },
   ...text('--ui-on-nav-signal', '--ui-nav-signal'),
   ...mark('--ui-nav-focus', '--ui-nav'),
   // The focus ring on the current entry is drawn in that entry's ink.
@@ -106,6 +109,7 @@ export const pairs: Pair[] = [
   ...mark('--ui-chart', '--ui-surface', '--ui-bg'),
   { fg: '--ui-chart', bg: '--ui-track', min: 2.5 },
   ...mark('--ui-chart-quiet', '--ui-surface', '--ui-bg'),
+  ...mark('--ui-chart-mark', '--ui-surface', '--ui-bg'),
   ...[1, 2, 3, 4, 5, 6].flatMap(slot => mark(`--ui-chart-${slot}`, '--ui-surface', '--ui-bg')),
 ]
 
@@ -212,7 +216,7 @@ export interface Measurement extends Pair { scheme: Scheme; ratio: number; ok: b
 
 /** Every pair of one stylesheet (tokens.css, then the preset) in both themes: the one gate for shipped and derived presets. */
 export function measureTokens(tokens: Map<string, string>): Measurement[] {
-  return (['light', 'dark'] as Scheme[]).flatMap(scheme => pairs.filter(pair => pair.scheme === undefined || pair.scheme === scheme).map(pair => {
+  return (['light', 'dark'] as Scheme[]).flatMap(scheme => pairs.filter(pair => (pair.scheme === undefined || pair.scheme === scheme) && !(pair.optional && resolveAlpha(tokens, pair.fg, scheme)[3] === 0)).map(pair => {
     const ground = resolve(tokens, pair.bg, scheme, resolve(tokens, pair.under ?? '--ui-surface', scheme))
     const inked = pair.ink ? new Map([...tokens, ['currentColor', `var(${pair.ink})`]]) : tokens
     const ratio = contrast(resolve(inked, pair.fg, scheme, ground), ground)
