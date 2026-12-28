@@ -42,6 +42,8 @@ const comparison = ref<Comparison>('previous')
 const against = computed(() => comparedPeriod(period.value, comparison.value, { min: first }))
 /** The sum of a quarter that is not over is no answer to the one before: it says until when it counts. */
 const unfinished = computed(() => daysOf(period.value).to > now)
+/** Until when a sum counts whose period is not over. */
+const soFar = (until: string): string => (until > now ? ` until ${long(now)}` : '')
 /** The books begin in the middle of a quarter: it has what is in them, and says since when. */
 const begins = computed(() => daysOf(period.value).from < daysOf(first).from)
 const revenue = computed(() => sum(period.value) - (begins.value ? monthsOf(period.value.slice(0, 4)).filter((each) => each < first && each >= daysOf(period.value).from.slice(0, 7)).reduce((total, each) => total + taken(each), 0) : 0))
@@ -49,7 +51,7 @@ const long = (day: string): string => formatDay(day, locale.value, { day: 'numer
 
 // ---- a year that begins in April ----
 const season = ref<Period>(periodOf(now, 'year', 4))
-const budget = ref<Period>(periodOf(now, 'quarter'))
+const advance = ref<Period>(periodOf(now, 'quarter'))
 const lastYear = String(Number(now.slice(0, 4)) - 1)
 const accounts = ref<Period>(lastYear)
 /** The accountant has approved everything before last year. */
@@ -70,20 +72,20 @@ onMounted(() => setTimeout(() => matchMedia('(min-width: 48rem)').matches && doc
   <section>
     <h2>A report, compared with the period before or a year earlier</h2>
     <PeriodPicker v-model="period" v-model:comparison="comparison" :min="first" :max="running" />
-    <Figure :label="unfinished ? `Revenue until ${long(now)}` : begins ? `Revenue since the books began on ${long(daysOf(first).from)}` : 'Revenue'" :value="revenue" :format="money" :compare="against ? { value: sum(against), label: `in ${unfinished ? 'all of ' : ''}${labelOf(against, t, locale)}` } : undefined" relative better="more" still />
+    <Figure :label="unfinished ? `Revenue until ${long(now)}` : begins ? `Revenue since the books began on ${long(daysOf(first).from)}` : 'Revenue'" :value="revenue" :format="money" :compare="against ? { value: sum(against), label: `in ${unfinished ? 'all of ' : ''}${labelOf(against, t, locale)}` } : undefined" :note="against || comparison === 'none' ? undefined : `Nothing to compare with: the books begin in ${labelOf(first, t, locale)}`" relative better="more" still />
   </section>
   <section>
     <h2>A year of the books that begins in April</h2>
-    <PeriodPicker v-model="season" :year-starts="4" />
-    <p>{{ formatDay(daysOf(season, 4).from, locale) }} to {{ formatDay(daysOf(season, 4).to, locale) }}, {{ money(sum(season, 4)) }}</p>
+    <PeriodPicker v-model="season" :year-starts="4" :max="running" />
+    <p>{{ formatDay(daysOf(season, 4).from, locale) }} to {{ formatDay(daysOf(season, 4).to, locale) }}: {{ money(sum(season, 4)) }}{{ soFar(daysOf(season, 4).to) }}</p>
   </section>
   <section>
-    <h2>Quarters for a budget, years for the annual accounts</h2>
+    <h2>Quarters for the advance tax, years for the annual accounts</h2>
     <div class="head">
-      <PeriodPicker v-model="budget" label="Quarter of the budget" :kinds="['quarter', 'year']" />
+      <PeriodPicker v-model="advance" label="Quarter of the advance tax" :kinds="['quarter']" :max="running" />
       <PeriodPicker v-model="accounts" label="Year of the accounts" :kinds="['year']" :max="now.slice(0, 4)" :marks="approved" />
     </div>
-    <p>{{ labelOf(budget, t, locale) }}: {{ money(sum(budget)) }}. {{ accounts }}: {{ money(sum(accounts)) }}{{ approved(accounts) ? ', approved' : ', not approved yet' }}.</p>
+    <p>{{ labelOf(advance, t, locale) }}: {{ money(sum(advance)) }}{{ soFar(daysOf(advance).to) }}. {{ accounts }}: {{ money(sum(accounts)) }}{{ soFar(daysOf(accounts).to) }}{{ approved(accounts) ? ', approved' : ', not approved yet' }}.</p>
   </section>
 </template>
 

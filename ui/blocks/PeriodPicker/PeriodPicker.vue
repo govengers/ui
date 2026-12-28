@@ -6,7 +6,7 @@ import { useI18n } from 'vue-i18n'
 import Button from '../../Button/Button.vue'
 import Icon from '../../Icon/Icon.vue'
 import Popover from '../../Popover/Popover.vue'
-import { comparedPeriod, daysOf, kindOf, labelOf, longestLabel, shiftPeriod, type Comparison, type Period, type PeriodKind, type PeriodMark } from './period'
+import { comparedPeriod, daysOf, kindOf, labelOf, longestLabel, shiftPeriod, wordsOf, type Comparison, type Period, type PeriodKind, type PeriodMark } from './period'
 import PeriodPanel from './PeriodPanel.vue'
 
 const props = withDefaults(defineProps<{
@@ -46,7 +46,12 @@ const room = computed(() => [
   longestLabel(props.modelValue, t, locale.value, names.value),
   versus.value && t('ui.versus', { range: longestLabel(versus.value.period, t, locale.value, { ...names.value, short: true }) }),
 ].filter(Boolean).join('  '))
-const said = computed(() => [text.value, mark.value?.label, versus.value && t('ui.comparedWith', { range: versus.value.text })].filter(Boolean).join(', '))
+/** What was asked for and cannot be for this period is not left out in silence; with the next one it is back. */
+const missing = computed(() => {
+  const period = props.comparison && !versus.value && comparedPeriod(props.modelValue, props.comparison)
+  return period ? t('ui.compareMissing', { period: labelOf(period, t, locale.value, { ...names.value, short: true }), first: labelOf(props.min!, t, locale.value, names.value) }) : undefined
+})
+const said = computed(() => [text.value, ...wordsOf(mark.value, t), versus.value ? t('ui.comparedWith', { range: versus.value.text }) : missing.value].filter(Boolean).join(', '))
 const name = computed(() => props.label ?? t('ui.period'))
 
 // ---- one period on or back ----
@@ -114,6 +119,7 @@ defineExpose({
         :min="min"
         :max="max"
         :starts="yearStarts"
+        :missing="missing"
         @choose="choose"
         @update:comparison="emit('update:comparison', $event)"
       />
@@ -125,16 +131,16 @@ defineExpose({
 
 <style scoped>
 .ui-period-picker { display: inline-flex; align-items: center; gap: var(--ui-space-1); min-width: 0; max-width: 100%; }
-.ui-period-picker__trigger { flex-shrink: 1; min-width: 0; max-width: 100%; }
+.ui-period-picker__trigger { flex-shrink: 1; min-width: 0; max-width: 100%; scroll-margin-block: var(--ui-space-4); }
 .ui-period-picker__trigger :deep(.ui-button__label) { min-width: 0; }
 .ui-period-picker__text { display: flex; align-items: center; gap: var(--ui-space-2); line-height: var(--ui-leading-tight); }
 .ui-period-picker__text > * { flex: none; }
 /* As wide as the longest month, so the arrow stays under the pointer from May to September. */
 .ui-period-picker__text > .ui-period-picker__names { display: grid; flex: 0 1 auto; grid-template-columns: minmax(0, auto); min-width: 0; overflow-x: clip; }
 .ui-period-picker__names::after { height: 0; visibility: hidden; content: attr(data-longest); white-space: pre; }
-/* Without room the comparison goes to a second line, out of sight; the panel has it in full. */
-.ui-period-picker__pair { display: flex; flex-wrap: wrap; column-gap: var(--ui-space-2); height: 1lh; min-width: 0; overflow: hidden; }
-.ui-period-picker__name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+/* Without room the comparison goes to a line of its own; what is still too long is cut. */
+.ui-period-picker__pair { display: flex; flex-wrap: wrap; column-gap: var(--ui-space-2); min-width: 0; }
+.ui-period-picker__pair > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .ui-period-picker__versus { color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
 /* The sign gives its place to the name on the smallest phones, and where the letters are twice as big; a button after it still
    finds room in the row. */

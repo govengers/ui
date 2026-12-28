@@ -6,7 +6,7 @@ const t = (_: string, { n, year }: Record<string, unknown>) => `Q${n} ${year}`
 test('a period is a text that says what it is; anything else from an address is refused', () => {
   expect(['2026-11', '2026-Q4', '2026'].map(kindOf)).toEqual(['month', 'quarter', 'year'])
   expect(['2026-11', '2026-Q4', '2026'].every(isPeriod)).toBe(true)
-  expect(['2026-13', '2026-00', '2026-Q5', '26', '2026-1', '2026-11-01', '', undefined, 2026].some(isPeriod)).toBe(false)
+  expect(['2026-13', '2026-00', '2026-Q5', '26', '2026-1', '2026-11-01', '0026-11', '', undefined, 2026].some(isPeriod)).toBe(false)
 })
 
 test('its days, the last of February among them', () => {

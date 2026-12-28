@@ -180,8 +180,25 @@ test('a comparison that cannot be is explained, and comes back', async () => {
   const { trigger, press, root, value } = await picker('2024-Q3', { min: '2024-05', comparison: 'previous' })
   await press(trigger)
   const field = (): string => root.querySelector('.ui-period-panel > .ui-field')!.textContent!
-  expect(field()).toContain('Q2 2024 cannot be compared with. Not before May 2024.')
+  expect(field()).toContain('Not compared with Q2 2024: it begins before May 2024.')
+  // The step says it, too, to those who do not see that the button leaves it out.
+  expect(trigger.getAttribute('aria-label')).toBe('Period: Q3 2024, Not compared with Q2 2024: it begins before May 2024.')
   value.value = '2024-Q4'
   await drawn()
-  expect([field().includes('cannot be'), trigger.textContent!.includes('vs. Q3 2024')]).toEqual([false, true])
+  expect([field().includes('Not compared'), trigger.textContent!.includes('vs. Q3 2024')]).toEqual([false, true])
+})
+
+test('under a chosen quarter a closed month keeps its lock, and one before the books is no part of it', async () => {
+  const { trigger, press, root, value } = await picker('2026-Q4', { marks: (period: Period) => (period.length === 7 && !period.includes('Q') ? marks(period) : undefined), min: '2026-05' })
+  await press(trigger)
+  const cells = (selector: string): (string | undefined)[] => [...root.querySelectorAll<HTMLElement>(`${selector} [data-period]`)].map((each) => each.dataset['period'])
+  const locks = (): (string | undefined)[] => [...root.querySelectorAll('.ui-period-panel__mark:not([data-quiet]):has(svg)')].map((each) => each.closest<HTMLElement>('[data-period]')!.dataset['period'])
+  expect([cells('[data-within]'), locks()]).toEqual([['2026-10', '2026-11', '2026-12', '2026-Q4'], ['2026-10']])
+  value.value = '2026-Q2'
+  await drawn()
+  expect(cells('[data-within]')).toEqual(['2026-05', '2026-06', '2026-Q2'])
+  expect(root.querySelector('.ui-period-panel__line')!.textContent).toBe('Q2 2026Not before May 2026')
+  value.value = '2026-10'
+  await drawn()
+  expect(trigger.getAttribute('aria-label')).toBe('Period: October 2026, Filed on 09.11.2026, Closed')
 })

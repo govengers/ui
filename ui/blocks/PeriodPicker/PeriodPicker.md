@@ -50,7 +50,7 @@ Do not load:
 | `kinds` | `PeriodKind[]` | all three | what can be chosen: `month`, `quarter`, `year`. Years alone stand twelve on a page |
 | `marks` | `(period) => { label, closed?, tone? } \| undefined` | none | `closed` lies on a quiet ground that is named beside the year, else a dot in the `tone`. A closed period can still be chosen |
 | `min`, `max` | `Period` | none | the first and the last one there is, of any kind. A quarter that has begun counts as reached |
-| `comparison` | `none \| previous \| year` | not offered | v-model:comparison: what the period is compared with. What begins before `min` cannot be chosen; where it was chosen before, the panel says why nothing is compared |
+| `comparison` | `none \| previous \| year` | not offered | v-model:comparison: what the period is compared with. What begins before `min` cannot be chosen; where it was chosen before, the panel and the name of the button say why nothing is compared |
 | `yearStarts` | `1` to `12` | `1` | the month a year of the books begins in |
 | `label` | `string` | "Period" | what the period is of, in the name of the button |
 
@@ -115,7 +115,7 @@ After an arrow the new name, and in the panel the new year, comes in from its si
 
 ## Agent
 
-The button is named "Period: November 2026, Filed on 09.11.2026". Each cell has its period in `data-period="2026-11"`, and
+The button is named "Period: November 2026, Filed on 09.11.2026, Closed". Each cell has its period in `data-period="2026-11"`, and
 `aria-pressed` on the chosen one. An agent can set the v-model instead.
 
 ## Gotchas
@@ -125,5 +125,7 @@ The button is named "Period: November 2026, Filed on 09.11.2026". Each cell has 
 - `marks` is asked for quarters and years, too. Answer `undefined` for a kind that has none. The line under the year puts the
   name in front: "Oct 2026 Filed on 09.11.2026".
 - A period that is not over is smaller than the whole one before it. Say until when the figure counts.
-- The ground tells, and the lock on the chosen one; they do not forbid: closed months are opened to be read. What cannot be changed in them, the page says.
+- A quarter or a year in which `min` lies can be chosen and has less in it than its name says: its name and the line under the years
+  say "Not before May 2024", and the months before that are not shown as part of it.
+- The ground tells, and the lock where another ground lies over it: on the chosen one, on the months of a chosen quarter. They do not forbid: closed months are opened to be read. What cannot be changed in them, the page says.
 - On paper it is the name of the period: no arrows, no box.

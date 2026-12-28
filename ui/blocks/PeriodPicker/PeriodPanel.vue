@@ -9,7 +9,7 @@ import Field from '../../Field/Field.vue'
 import Icon from '../../Icon/Icon.vue'
 import { useNow } from '../../now'
 import SegmentedControl from '../../SegmentedControl/SegmentedControl.vue'
-import { comparedPeriod, daysOf, kindOf, labelOf, monthsOf, periodOf, shiftPeriod, yearName, type Comparison, type Period, type PeriodKind, type PeriodMark } from './period'
+import { comparedPeriod, daysOf, kindOf, labelOf, monthsOf, periodOf, shiftPeriod, wordsOf, yearName, type Comparison, type Period, type PeriodKind, type PeriodMark } from './period'
 
 const props = defineProps<{
   modelValue: Period
@@ -19,6 +19,8 @@ const props = defineProps<{
   min: Period | undefined
   max: Period | undefined
   starts: number
+  /** Why nothing is compared, although it was asked for. */
+  missing: string | undefined
 }>()
 const emit = defineEmits<{ choose: [period: Period]; 'update:comparison': [comparison: Comparison] }>()
 
@@ -54,6 +56,8 @@ const limit = (side: 'min' | 'max'): string => name(periodOf(daysOf(props[side]!
 function reasonOf(period: Period): string | undefined {
   return early(period) ? t('ui.notBefore', { day: limit('min') }) : late(period) ? t('ui.notAfter', { day: limit('max') }) : undefined
 }
+/** The books begin in the middle of it: it can be chosen, and has less in it than its name says. */
+const begun = (period: Period): string | undefined => (props.min && daysOf(period, props.starts).from < daysOf(props.min, props.starts).from ? t('ui.notBefore', { day: limit('min') }) : undefined)
 const reaches = (by: number): boolean => (by < 0 ? !early(String(year.value - 1)) : !late(String(year.value + page.value)))
 
 function show(by: number, moves = false): boolean {
@@ -75,24 +79,25 @@ const span = computed(() => {
 /** The shortest kind there is to choose; the others are sums of it. */
 const smallest = computed(() => (['month', 'quarter', 'year'] as const).find((kind) => props.kinds.includes(kind)))
 const closed = (period: Period | undefined): boolean => period !== undefined && props.marks?.(period)?.closed === true
-/** Closed months are the normal case and lie on one quiet ground, which has its word beside the year. Only the chosen one, which has another
-    ground, carries the lock itself: one at the end of the row was read as the only month that is closed. */
-function shutOf(period: Period, row: readonly Period[]) {
+/** Closed months are the normal case and lie on one quiet ground, which has its word beside the year. Where another ground lies over it, on the
+    chosen one and on the months of a quarter, they carry the lock itself. */
+function shutOf(period: Period, row: readonly Period[], covered: boolean) {
   if (!closed(period)) return undefined
   const beside = (by: number): boolean => row.some((each) => each === shiftPeriod(period, by)) && closed(shiftPeriod(period, by))
-  return { begins: !beside(-1), ends: !beside(1), lock: period === props.modelValue }
+  return { begins: !beside(-1), ends: !beside(1), lock: covered }
 }
 const shuts = computed(() => flat.value.some(closed))
 const cells = computed(() => rows.value.map((row) => row.map((period) => {
   const { from, to } = daysOf(period, props.starts)
   const [mark, reason, kind] = [props.marks?.(period), reasonOf(period), kindOf(period)]
+  // What is not there is no part of the sum: of a quarter in which the books begin only the months from then on.
+  const within = span.value !== undefined && from >= span.value.from && to <= span.value.to && reason === undefined
   return {
-    period, mark, reason, kind,
-    shut: shutOf(period, row),
+    period, mark, reason, kind, within,
+    shut: shutOf(period, row, within || period === props.modelValue),
     text: kind === 'month' ? monthNames(locale.value, 'short')[Number(period.slice(5)) - 1] : kind === 'quarter' ? period.slice(-2) : page.value > 1 ? yearName(period, props.starts) : t('ui.wholeYear', { year: yearName(period, props.starts) }),
-    label: [name(period), mark?.label, mark?.closed && mark.label !== t('ui.periodClosed') && t('ui.periodClosed'), reason].filter(Boolean).join(', '),
+    label: [name(period), ...wordsOf(mark, t), reason ?? begun(period)].filter(Boolean).join(', '),
     chosen: period === props.modelValue,
-    within: span.value !== undefined && from >= span.value.from && to <= span.value.to,
     sum: kind !== smallest.value,
     current: kind === smallest.value && period === periodOf(dayOf(now.value), kind, props.starts),
   }
@@ -156,7 +161,7 @@ const line = computed(() => {
   // The chosen one as long as it is on the screen.
   const period = [pointed.value, focused.value, told.value, props.modelValue].find((each) => each !== undefined && flat.value.includes(each))
   const mark = period === undefined ? undefined : props.marks?.(period)
-  const about = period === undefined ? '' : [mark?.label, reasonOf(period)].filter(Boolean).join('. ')
+  const about = period === undefined ? '' : [mark?.label, reasonOf(period) ?? begun(period)].filter(Boolean).join('. ')
   // At rest: from when, or until when.
   return { mark, period: about && name(period!, true), text: about || (props.min ? t('ui.notBefore', { day: limit('min') }) : props.max ? t('ui.notAfter', { day: limit('max') }) : '') }
 })
@@ -166,12 +171,6 @@ const comparisons = computed(() => (['none', 'previous', 'year'] as const)
   .filter((value) => value !== 'year' || kindOf(props.modelValue) !== 'year')
   .map((value) => ({ value, label: value === 'none' ? t('ui.compareNone') : name(comparedPeriod(props.modelValue, value)!, true), disabled: value !== 'none' && !comparedPeriod(props.modelValue, value, { min: props.min, starts: props.starts }) })))
 const compared = computed(() => (props.comparison === 'year' && kindOf(props.modelValue) === 'year' ? 'previous' : props.comparison))
-
-/** What was chosen and cannot be for this period is not left out in silence; with the next one it is back. */
-const missing = computed(() => {
-  const chosen = comparisons.value.find(({ value }) => value === compared.value)
-  return chosen?.disabled ? `${t('ui.compareMissing', { period: chosen.label })} ${t('ui.notBefore', { day: limit('min') })}.` : undefined
-})
 
 const title = computed(() => (page.value > 1 ? `${year.value} – ${year.value + 11}` : yearName(String(year.value), props.starts)))
 const turns = computed(() => (page.value > 1 ? [t('ui.earlierYears'), t('ui.laterYears')] : [t('ui.previousYear'), t('ui.nextYear')]))
@@ -294,9 +293,10 @@ defineExpose({
 .ui-period-panel__legend::before { width: 0.875rem; height: 0.875rem; background: var(--ui-sunk); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-sm); content: ""; }
 .ui-period-panel__which { margin-inline-end: var(--ui-space-2); color: var(--ui-muted); white-space: nowrap; }
 @media (forced-colors: active) {
-  .ui-period-panel__period[aria-pressed="true"] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+  .ui-period-panel__period[aria-pressed="true"][aria-pressed] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
   .ui-period-panel__cell[data-within] { outline: 1px solid Highlight; outline-offset: -1px; }
-  .ui-period-panel__dot { background: CanvasText; }
+  .ui-period-panel__dot, .ui-period-panel__dot[data-tone] { background: CanvasText; }
+  [aria-pressed="true"] .ui-period-panel__dot[data-tone] { background: HighlightText; }
   /* No grounds here: every closed one has its lock, and only the current one a box. */
   .ui-period-panel__legend { display: none; }
   .ui-period-panel__mark[data-quiet] { display: flex; }

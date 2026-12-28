@@ -20,11 +20,17 @@ export interface PeriodMark {
 /** The translate function of vue-i18n, as far as the names need it. */
 type Translate = (key: string, named: Record<string, unknown>) => string
 
-const shape = /^(\d{4})(?:-(?:(0[1-9]|1[0-2])|Q([1-4])))?$/
+const shape = /^([1-9]\d{3})(?:-(?:(0[1-9]|1[0-2])|Q([1-4])))?$/
 
 /** For what comes from outside: an address, a stored view. */
 export function isPeriod(value: unknown): value is Period {
   return typeof value === 'string' && shape.test(value)
+}
+
+/** What a mark says to those who do not see the ground or the lock: its words, and that the period is closed. */
+export function wordsOf(mark: PeriodMark | undefined, t: Translate): string[] {
+  const closed = t('ui.periodClosed', {})
+  return mark ? [mark.label, ...(mark.closed && mark.label !== closed ? [closed] : [])] : []
 }
 
 export function kindOf(period: Period): PeriodKind {
