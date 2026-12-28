@@ -61,7 +61,8 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `modelValue` | `number \| [number, number]` | required | a pair makes two thumbs, from and to |
-| `min`, `max` | `number` | `0`, `100` | |
+| `min` | `number` | `0` | where the track begins |
+| `max` | `number` | `100` | where it ends |
 | `step` | `number` | `1` | |
 | `ticks` | `(number \| { value: number; label: string })[]` | none | marks under the track; a number is written by `format`. Five at most, fewer on a phone |
 | `bins` | `number[]` | none | how many lie in each of so many equal parts from `min` to `max`, drawn over the track, those in the chosen part in the accent; 10 to 30 of them, counted by the server |

@@ -254,7 +254,9 @@ function letGo(): void {
   .ui-slider__tick::before { background: ButtonText; }
   .ui-slider__fill, .ui-slider__thumb, .ui-slider__bins > i { forced-color-adjust: none; }
   .ui-slider__bins > i { background: GrayText; }
-  .ui-slider__fill, .ui-slider__bins[data-kind="chosen"] > i { background: Highlight; }
+  .ui-slider__fill { background: Highlight; }
+  /* The system's Highlight may let through what lies under it. */
+  .ui-slider__bins[data-kind="chosen"] > i { background: linear-gradient(Highlight, Highlight) Canvas; }
   .ui-slider__thumb { background: Canvas; border-color: Highlight; }
   .ui-slider[data-disabled] > .ui-slider__value { color: GrayText; }
 }
