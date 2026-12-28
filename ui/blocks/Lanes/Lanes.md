@@ -19,9 +19,8 @@ the row, or when marks stand on one spot. What is over is filled, what lies ahea
 colour of work in progress and shows how far it is. A bar moves with the mouse, a finger, the keys, its menu or
 two date fields; what waits for it gives way in the same move, and before it is dropped all that would follow is
 drawn and written beside it. At the pointer, or with the focus, a bar shows how far
-it may still go before it runs into a date that will not move; a column can say it of every row. Where there
-is no room for a time line, on a phone, it is a table with the same rows, dates and
-menus; of a run, how long each step took and what failed.
+it may still go before it runs into a date that will not move; a column can say it of every row. On a phone it is a
+table with the same rows, dates and menus; of a run, how long each step took and what failed.
 
 ## When to use it
 
@@ -72,7 +71,7 @@ Do not load:
 | `workedOnly` | `boolean` | `false` | days, in hours also hours, that are not worked take no room; a line stands where some are left out, from afar at each month |
 | `weekNumbers` | `boolean` | `false` | over the days stands their week: "Wk 3, January 2027", as a plant counts |
 | `step` | `number` | by the scale | minutes of one step of a move: 15 in hours, a day in days and weeks, a week in months |
-| `columns` | `LaneColumn[]` | none | `{ key, label, of? }` behind the time; their texts are in `values` of a row; with a number from 0 to 1 in its `shares` a line under the figure says how much of the most it is, and the most itself stands out. `of: 'spare'` is counted here instead: how far the row may still slip, "5 days", the least of all in it, red below zero, also when what is `fixed` in it lacks days, and live while something is in the hand. A phone shows them in the table only |
+| `columns` | `LaneColumn[]` | none | `{ key, label, of? }` behind the time; the texts are in `values` of a row; a number from 0 to 1 in its `shares` draws a line under the figure, and the most stands out. `of: 'spare'` is counted here: how far the row may still slip, "5 days", the least of all in it, what is `fixed` included; red below zero, live while something is in the hand. A phone shows them in the table only |
 | `selected` | `string` | none | the id of the bar or the row that is open beside it |
 | `marked` | `string[]` | none | only these bars stand out: what a search found |
 | `links` | `'near' \| 'all'` | `'near'` | the links of the bar at the pointer and every broken one, or all of them |
@@ -94,7 +93,7 @@ Do not load:
 | `v-model:view` | `'lanes' \| 'table'` | by the room | under 40 rem a table, until somebody asks for the lanes |
 
 `--ui-lanes-name` on it or around it sets the width of the names, 15rem; under 64 rem of window it is 12, and 15 at most.
-For a finger it is 12.5, or what you set above that, except on a phone: the buttons over the names need that much.
+For a finger it is 12.5 at least, except on a phone.
 
 A bar is `{ id, label, start, end? }`, a diamond `{ id, label, at, early? }`: on a whole day it stands for its end, with
 `early` for its beginning, like a delivery whose parts are used the same day. Both take `state` (`planned`, `running`,
@@ -131,7 +130,7 @@ make a day of the day before out of it.
 | Method | What |
 |--------|------|
 | `toNow()` | scrolls to this moment |
-| `goTo(id)` | scrolls to a bar, in the table to its name, and gives it the focus: from the card of a day to one of its orders |
+| `goTo(id)` | scrolls to a bar, also in the table, and gives it the focus: from the card of a day to one of its orders |
 
 ## Moving
 
@@ -147,20 +146,16 @@ make a day of the day before out of it.
   its old place stays dashed. Let go of more than 48 px beside the rows it goes back. By hand it never leaves the
   time that is shown; the dialog reaches further.
 - `move` answers with a promise: the bars stand at their new places until the answer, and then until `rows` have it,
-  two seconds at most. A no puts them back with its reason, at the bar or, in the table, in its row.
-- A no to an earlier move while a later one is on its way puts back only what was not moved again, and stands at the
-  first of those.
-- What a move would overload beyond the time that is shown stands on the card: "Press, Mar 9: 12 of 8 h".
+  two seconds at most. A no puts back what was not moved again since, with its reason at the bar or in its row of the table.
+- What a move would overload out of sight stands on its card: "Press, Mar 9: 12 of 8 h".
 - With Ctrl or Cmd held it moves alone and nothing gives way.
 - What waits, directly or through others, for something `fixed`, done or running has room to spare: a dotted
   line from its end to the last day it may have, and "5 working days to spare before Inspection" on its card. It
-  counts what stands between them, and is only told to who can move.
+  is only told to who can move.
 - `refuse` says no with a reason: "Door 3 is closed from 11:00 to 13:00." The reason stands at the bar while it
   is in the hand and after it went back. With `across` the rows that would say no at this time step back, up to 60 rows.
-- The dialog waits for the answer of `move` and `link` and stays open with the reason when it was no, what was put in still there;
-  meanwhile it cannot be cancelled, because the move could not. A day off that was put in is the next working day,
-  and the dialog says so before it is saved. Links go first, each by its own call, then the move: when one is refused,
-  what went stays and is not sent again.
+- The dialog sends its links first, each by its own call, then the move. Until the answers it cannot be cancelled; after
+  a no it stays open with the reason and what was put in, and what went is not sent again. A day off is the next working day.
 
 ## Links
 
@@ -214,18 +209,13 @@ in an assertive live region.
 - `refuse` and `move` get the whole move: check every shift that lands somewhere, not only the first.
 - Times are those of the browser. A site in another time zone needs its times moved before they come in here.
 - From 40 rows on, a row more than 600 px out of sight keeps its name and its height and leaves out its bars. Find in
-  the page and printing miss them there; the table has them all. A hundred rows with 400 bars over 189 days scroll
-  and drag at 60 frames a second, and the wheel zooms them at 30 to 60 (measured on a busy laptop).
+  the page and printing miss them there; the table has them all.
 - A name behind a small bar is part of the bar: pressed, dragged and pointed at like it. With room for only one of
   the two, what is wrong comes before the name and the name before "was Jan 18".
-- A row whose bars are all scrolled out of sight has an arrow at that edge with the date of the nearest one: "Apr 6".
-- A diamond that will not move has a core, also where there is no room for its lock.
-- A sum with too little room says what is too much, "+2.8 h", and with less only the sign.
-- A link leaves at the foot of a bar, so a name behind a bar ends 14 px before the next one that waits for something.
-- Names go over two lines, with a second line on the bars over one. Under 64 rem of window they take less room.
+- Names go over two lines, with a second line on the bars over one.
 - A finger lifts a bar after resting on it; moving before that scrolls. The ends and the foot have no handle for a
-  finger: the menu and the dialog do that. Every line of bars and every sum is 44 px high for it; a short bar is as
-  narrow as its time, so the free room beside it belongs to it.
-- On a phone "Today" stands in the head in place of `heading`, on a line of its own.
+  finger: the menu and the dialog do that. Every line of bars and every sum is 44 px high for it, and the free room beside
+  a short bar belongs to it.
+- On a phone, and for a finger where bars have two lines, "Today" stands in the head in place of `heading`.
 - While a pointer holds a bar over another row, the bar itself stays in its own, dashed, and a copy without a name
-  (`[data-lane-comes]`) stands where it would go: a finger's events end with the element they began on.
+  (`[data-lane-comes]`) stands where it would go.
