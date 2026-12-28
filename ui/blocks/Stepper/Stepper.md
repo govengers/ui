@@ -137,7 +137,8 @@ not right ends at the field, for an agent as for a person.
 
 ## Accessibility
 
-A new step takes the focus as a group, so a screen reader hears its name and Tab reaches its first field; a step that was opened
+A new step takes the focus as a group, so a screen reader hears its name and Tab reaches its first field; whoever came by keys sees the ring
+around that name in the list of steps; a step that was opened
 because of a refused field gives the focus to that field. Enter in a field continues.
 
 ## Gotchas

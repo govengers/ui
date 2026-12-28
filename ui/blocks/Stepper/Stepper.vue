@@ -242,8 +242,9 @@ onBeforeUnmount(() => sizes?.disconnect())
 @supports (overflow-clip-margin: 1px) { .ui-stepper__way { overflow: clip; overflow-clip-margin: var(--ui-space-4); } }
 .ui-stepper__panel { display: grid; gap: var(--ui-space-5); min-width: 0; margin: 0; padding: 0; border: 0; }
 .ui-stepper__panel[hidden] { display: none; }
-/* It is no control: it has just come in, and Tab goes on to its first field. */
+/* Arrived by keys, the ring stands around the name of the step, which is what is heard; a frame around all of its fields would say "field". */
 .ui-stepper__panel:focus { outline: none; }
+.ui-stepper:has(.ui-stepper__panel:focus-visible) > .ui-stepper__steps :deep(:is([aria-current="step"], .ui-steps__here) .ui-steps__name) { outline: 2px solid var(--ui-focus); outline-offset: var(--ui-space-1); border-radius: var(--ui-radius-sm); }
 .ui-stepper__text { max-width: var(--ui-measure); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 .ui-stepper__error { display: flex; gap: var(--ui-space-2); color: var(--ui-danger); font-size: var(--ui-text-sm); }
 .ui-stepper__error > .ui-icon { margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); }
