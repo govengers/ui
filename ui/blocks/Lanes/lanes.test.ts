@@ -40,6 +40,18 @@ describe('rows', () => {
   })
 })
 
+test('marks on one spot, as in a closed row, have no name beside them, unless one says what is wrong', () => {
+  const beside = (...marks: { text: string; problem?: string }[]): string[] => {
+    const items = marks.map((mark, index) => placed({ id: `m${index}`, label: 'Delivery', at: '2027-02-10', early: true, ...mark }, 'x', now))
+    const axis = axisOf({ scale: 'days', from: momentOf('2027-02-08'), to: momentOf('2027-02-20'), calendar: calendarOf() })
+    return drawnOf({ items, trackOf: new Map(), axis, px: 40, rowLabel: '', textWidth: (text) => text.length * 6, extraOf: () => ({ text: '' }) }).map((drawn) => [drawn.beside, drawn.extra].filter(Boolean).join(' '))
+  }
+  expect(beside({ text: '48 pcs' })).toEqual(['48 pcs'])
+  expect(beside({ text: '48 pcs' }, { text: '' })).toEqual(['48 pcs', ''])
+  expect(beside({ text: '48 pcs' }, { text: '12 pcs' })).toEqual(['', ''])
+  expect(beside({ text: '48 pcs' }, { text: 'PO-1', problem: 'too late' })).toEqual(['', 'PO-1 too late'])
+})
+
 describe('arrow keys', () => {
   const step = (row: string, item: string | undefined, key: string, ends = false, folded: string[] = []) => stepTo(lines(folded), { row, item }, key, ends)
   test('along a row: from its name through its bars and back', () => {

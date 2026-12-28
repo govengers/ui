@@ -15,7 +15,7 @@ laws: [law-of-continuity, law-of-common-region, fittss-law, postels-law]
 Rows, and on each of them what happens when. The same piece is the plan of a project over months, the doors
 of a warehouse today, the orders of a week at each machine and the steps of a run in seconds: only `scale`
 differs. A name stands on its bar, beside it when the bar is too short, and not at all when it is the name of
-the row. What is over is filled, what lies ahead is hollow, what runs has the colour of work in progress and
+the row; of marks on one spot, as a closed row has them, only what is wrong is written. What is over is filled, what lies ahead is hollow, what runs has the colour of work in progress and
 shows how far it is. A bar moves with the mouse, a finger, the keys, its menu or two date fields; what waits
 for it gives way in the same move, and before it is dropped everything that would follow is drawn and written
 beside it. At the pointer, or with the focus, a bar shows how far

@@ -69,16 +69,24 @@ export function drawnOf({ items, trackOf, axis, px, rowLabel, rowFixed = false, 
   const places = items.filter((shown) => isWithin(shown, axis)).map((shown) => ({ shown, ...stand(shown, axis), track: trackOf.get(shown.id) ?? 0 }))
   // Steps of 11 and of 13 px beside each other: one solid and one with a border would look like two things.
   const solid = new Set(places.filter(({ shown, size }) => !shown.mark && size * px < bare).map(({ shown }) => shown.item.state))
-  return places.map(({ shown, at, size, track }) => {
+  const nameOf = ({ item }: Shown): string => item.text ?? (item.label === rowLabel ? '' : item.label)
+  const reasonOf = (shown: Shown): ReturnType<DrawOptions['extraOf']> => (shown.item.problem === undefined ? extraOf(shown) : { text: shown.item.problem, wrong: true })
+  /** Marks on one spot, as in a closed row: their names would lie on each other. What is wrong is said, else none of them. */
+  const speaks = ({ shown, at, track }: (typeof places)[number]): boolean => {
+    const heap = !shown.mark ? [] : places.filter((other) => other.shown.mark && other.track === track && other.at === at && nameOf(other.shown) + reasonOf(other.shown).text !== '')
+    return heap.length < 2 || heap.find((other) => reasonOf(other.shown).text !== '')?.shown === shown
+  }
+  return places.map((place) => {
+    const { shown, at, size, track } = place
     const { item } = shown
-    const name = item.text ?? (item.label === rowLabel ? '' : item.label)
-    const { text: extra, wrong } = item.problem === undefined ? extraOf(shown) : { text: item.problem, wrong: true }
+    const name = nameOf(shown)
+    const { text: extra, wrong } = reasonOf(shown)
     const icon = item.problem === undefined ? (item.fixed && !rowFixed ? 'lock' : item.icon ?? stateIcon[item.state ?? 'planned']) : 'triangle-exclamation-point'
     const width = size * px
     const end = at + size
     // Up to the next one on its line; a mark on top of a bar has none.
     const next = Math.min(axis.units, ...places.filter((other) => other.shown !== shown && other.track === track && other.at + other.size > end).map((other) => Math.max(other.at - (other.shown.after.length > 0 ? arrow / px : 0), end)), ...away.filter((stretch) => (stretch.track ?? track) === track && stretch.at + stretch.size > end).map((stretch) => Math.max(stretch.at, end)))
-    const room = (next - end) * px - behind - (shown.mark ? 8 : 0)
+    const room = speaks(place) ? (next - end) * px - behind - (shown.mark ? 8 : 0) : -1
     const need = (name === '' ? 0 : textWidth(name)) + (icon ? iconRoom : 0) + pad
     const fits = !shown.mark && need <= width
     // In a mark there is no room for a sign: it stands before the name.
