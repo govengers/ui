@@ -2,7 +2,7 @@
 name: PeriodPicker
 tier: block
 group: Input
-line: A month, a quarter or a year of the books, with arrows, and a lock on closed ones
+line: A month, a quarter or a year of the books, with a lock on closed ones
 intent: [accounting period, month picker, quarter picker, year picker, fiscal year, previous month, next month, closed month, billing month, reporting period]
 uses: [Button, dates, Field, Icon, now, Popover, SegmentedControl]
 livewire: false

@@ -24,7 +24,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/ActionBar: Save and Cancel of a form, in reach at the bottom while there is something to save (save bar)
 
 ## Input
-- ui/Calendar: A month or two to choose a day or a range from, with marks and closed days (date picker)
+- ui/Calendar: One or two months to choose a day or a range from (date picker)
 - ui/Checkbox: A box to tick, with its label and an optional line under it; one yes or no, or any number of a few (tick box)
 - ui/Combobox: One value out of a long list, found by typing, also on the server or made on the spot (autocomplete)
 - ui/DateField: A date typed the way people write it, or chosen in a calendar (date field)
@@ -37,13 +37,13 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/Slider: A number between two ends set by dragging, or two of them for a range, with its value beside it (range slider)
 - ui/Switch: On and off for a setting that applies at once, with the wait and the refusal of the server (toggle)
 - ui/Textarea: Multi-line text field that grows with its content (comment box)
-- ui/TimeField: A time of the day typed the way people write it, in the notation of the page (time field)
+- ui/TimeField: A time of the day, typed the way people write it (time field)
 - ui/ValuePicker: A value changed where it stands, in a cell or a row of facts: text at rest, a list on a press or a key (inline edit)
 - ui/blocks/DetailForm: Edit form of one record as a card, with loading, errors, Cancel and Save (edit record)
 - ui/blocks/LiveForm*: State of an edit form over a live record that saves only touched fields (useLiveForm)
 - ui/blocks/Markdown*: Markdown editor with toolbar, images and mentions, and a safe viewer (rich text)
-- ui/blocks/PeriodPicker: A month, a quarter or a year of the books, with arrows, and a lock on closed ones (month picker)
-- ui/blocks/RangePicker: A span of time for a list or a report: a quick choice, typed or in a calendar (date range)
+- ui/blocks/PeriodPicker: A month, a quarter or a year of the books, with a lock on closed ones (month picker)
+- ui/blocks/RangePicker: From one day to another: a quick choice, typed or in a calendar (date range)
 - ui/blocks/Stepper: Form in several steps with a step list, Back, Continue and Finish (wizard)
 
 ## Lists

@@ -2,7 +2,7 @@
 name: RangePicker
 tier: block
 group: Input
-line: A span of time for a list or a report: a quick choice, typed or in a calendar
+line: From one day to another: a quick choice, typed or in a calendar
 intent: [date range, period, time filter, last 7 days, this month, time range, range picker, quick ranges, from to, created between, compare with previous period]
 uses: [Button, Calendar, DateField, dates, Field, Icon, listbox, now, Popover, RadioGroup, Sheet, TimeField]
 livewire: false

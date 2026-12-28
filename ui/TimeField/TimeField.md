@@ -2,7 +2,7 @@
 name: TimeField
 tier: primitive
 group: Input
-line: A time of the day typed the way people write it, in the notation of the page
+line: A time of the day, typed the way people write it
 intent: [time field, time input, time picker, clock time, start time, opening hours, hours and minutes, appointment time]
 uses: [DateField, dates, Input]
 livewire: false
