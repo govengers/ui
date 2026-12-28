@@ -2,7 +2,7 @@
 // read or press, so all of them stand while a mouse is over them, a finger rests on one, the focus is
 // inside, or the tab is in the back.
 import { onBeforeUnmount, watch, type Ref } from 'vue'
-import { dismiss, type ToastItem } from './toast'
+import { dismiss, toasts, type ToastItem } from './toast'
 
 export interface Clock {
   /** Something that may hold the time has changed: looks again. */
@@ -30,7 +30,8 @@ export function useClock(host: Readonly<Ref<HTMLElement | null>>, shown: Readonl
   function count(): void {
     stop()
     if (hovered || held || reads() || document.hidden || host.value?.contains(document.activeElement)) return
-    for (const item of counting) if (item.remaining <= 0) dismiss(item.id)
+    // One whose place was taken in the meantime is not on the list any more, though its id is.
+    for (const item of counting) if (item.remaining <= 0 && toasts.includes(item)) dismiss(item.id)
     counting = shown.value.filter((item) => item.remaining !== Infinity)
     if (counting.length === 0) return
     since = performance.now()

@@ -5,7 +5,7 @@ import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
 import Sheet from '../Sheet/Sheet.vue'
 import Switch from '../Switch/Switch.vue'
-import { formatCurrency, formatDate } from '../format'
+import { formatBytes, formatCurrency, formatDate } from '../format'
 import { provideUndo } from '../undo'
 import Toast from './Toast.vue'
 import { dismiss, toast } from './toast'
@@ -18,7 +18,7 @@ const invoices = ref([
   { id: '2026-0118', customer: 'Holm Optik', due: '2026-12-18', amount: 1284.5, sent: false, archived: false },
   { id: '2026-0121', customer: 'Kern & Voss', due: '2026-12-21', amount: 640, sent: false, archived: false },
   { id: '2026-0124', customer: 'Bakery Aldana', due: '2027-01-04', amount: 219.9, sent: false, archived: false },
-  { id: '2026-0125', customer: 'Studio Marek', due: '2027-01-08', amount: 3570, sent: false, archived: false },
+  { id: '2026-0125', customer: 'Studio Marek', due: '2027-01-08', amount: 3568.1, sent: false, archived: false },
 ])
 type Invoice = (typeof invoices.value)[number]
 const open = computed(() => invoices.value.filter((invoice) => !invoice.archived))
@@ -26,25 +26,42 @@ const open = computed(() => invoices.value.filter((invoice) => !invoice.archived
 const down = ref(false)
 function send(invoice: Invoice) {
   const key = `send ${invoice.id}`
-  if (down.value) return void toast({ key, message: `Invoice ${invoice.id} was not sent`, detail: 'The mail server does not answer.', variant: 'danger', action: { label: 'Try again', run: () => send(invoice) } })
+  if (down.value) return void toast({ key, message: `Invoice ${invoice.id} was not sent`, detail: 'The server does not answer.', variant: 'danger', action: { label: 'Try again', run: () => send(invoice) } })
   invoice.sent = true
   toast({ key, message: `Invoice ${invoice.id} sent to ${invoice.customer}`, variant: 'success' })
 }
 
 const { change } = provideUndo()
 function archive(invoice: Invoice) {
-  return change({ text: `Invoice ${invoice.id} archived`, do: () => { invoice.archived = true }, undo: () => { invoice.archived = false } })
+  return change({ text: `Invoice ${invoice.id} archived`, undone: `Invoice ${invoice.id} is back`, do: () => { invoice.archived = true }, undo: () => { invoice.archived = false } })
 }
 
+function save(file: File) {
+  const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: file.name })
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href))
+}
+const exporting = ref(false)
 async function exportAll() {
-  toast({ key: 'export', message: 'Exporting 128 invoices', busy: true })
+  exporting.value = true
+  const key = 'export'
+  const { length } = open.value
+  toast({ key, message: `Exporting ${length} invoices`, busy: true })
   await wait(2500)
-  toast({ key: 'export', message: 'The export is ready', detail: '128 invoices, 2.4 MB', variant: 'success', action: { label: 'Download', run: nothing } })
+  exporting.value = false
+  if (down.value) return void toast({ key, message: 'The invoices were not exported', detail: 'The server does not answer.', variant: 'danger', action: { label: 'Try again', run: () => void exportAll() } })
+  const file = new File([['number;customer;due;amount', ...open.value.map(({ id, customer, due, amount }) => [id, customer, due, amount.toFixed(2)].join(';'))].join('\n')], 'invoices.csv', { type: 'text/csv' })
+  toast({ key, message: 'The export is ready', detail: `${length} invoices, ${formatBytes(file.size, locale.value)}`, variant: 'success', action: { label: 'Download', run: () => save(file) } })
 }
 
 const shown = ref(false)
-function copyLink() {
-  toast({ message: 'Link copied', variant: 'success' })
+async function copyLink() {
+  try {
+    await navigator.clipboard.writeText(`${location.origin}/invoices/2026-0125`)
+    toast({ message: 'Link copied', variant: 'success' })
+  } catch {
+    toast({ message: 'The link was not copied', detail: 'This browser does not let the page write to the clipboard.', variant: 'danger' })
+  }
 }
 
 const scans = ['Rent January.pdf', 'Phone 12-2026.pdf', 'Fuel 2026-12-19.jpg', 'Printer lease.pdf', 'Parking.heic']
@@ -77,8 +94,8 @@ function closing() {
   <section>
     <h2>Send, archive, export</h2>
     <div class="tools">
-      <Button data-action="exportInvoices" @click="exportAll"><template #icon><Icon name="download" /></template>Export</Button>
-      <Switch v-model="down" label="The mail server is down" />
+      <Button data-action="exportInvoices" :disabled="exporting" @click="exportAll"><template #icon><Icon name="download" /></template>Export</Button>
+      <Switch v-model="down" label="The server is down" />
     </div>
     <TransitionGroup tag="ul" name="ui-list" class="invoices">
       <li v-for="invoice in open" :key="invoice.id" class="invoice">
@@ -95,10 +112,10 @@ function closing() {
     <Button data-action="openInvoice" @click="shown = true">Invoice 2026-0125</Button>
     <Sheet v-model="shown" title="Invoice 2026-0125" :description="`Studio Marek, due ${formatDate('2027-01-08', locale)}`">
       <dl class="facts">
-        <div><dt>Shelving, 6 m</dt><dd>{{ formatCurrency(2400, locale, 'EUR') }}</dd></div>
-        <div><dt>Mounting</dt><dd>{{ formatCurrency(600, locale, 'EUR') }}</dd></div>
-        <div><dt>VAT 19%</dt><dd>{{ formatCurrency(570, locale, 'EUR') }}</dd></div>
-        <div class="total"><dt>Total</dt><dd>{{ formatCurrency(3570, locale, 'EUR') }}</dd></div>
+        <div><dt>Shelving, 6 m</dt><dd>{{ formatCurrency(2386.4, locale, 'EUR') }}</dd></div>
+        <div><dt>Mounting</dt><dd>{{ formatCurrency(612, locale, 'EUR') }}</dd></div>
+        <div><dt>VAT 19%</dt><dd>{{ formatCurrency(569.7, locale, 'EUR') }}</dd></div>
+        <div class="total"><dt>Total</dt><dd>{{ formatCurrency(3568.1, locale, 'EUR') }}</dd></div>
       </dl>
       <template #actions>
         <Button data-action="copyLink" @click="copyLink"><template #icon><Icon name="link" /></template>Copy link</Button>

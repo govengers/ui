@@ -47,16 +47,22 @@ Do not load:
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `preview` | `ToastOptions[]` | none | shows these in the page flow, for good, beside the queue; docs and previews only |
+| `preview` | `ToastOptions[]` | none | shows these in the page flow, without a time, beside the queue; the X takes one away, after the last all are back. Docs and previews only |
 
 ## toast.ts
 
 ```ts
 toast({ message: `Invoice ${id} sent`, variant: 'success' })
 
-toast({ key: 'export', message: 'Exporting 128 invoices', busy: true })
-const file = await exportInvoices()
-toast({ key: 'export', message: 'The export is ready', variant: 'success', action: { label: 'Download', run: () => save(file) } })
+const key = `export-${jobId}` // one job, one toast: two exports at once are two
+toast({ key, message: 'Exporting 128 invoices', busy: true })
+try {
+  const file = await exportInvoices()
+  toast({ key, message: 'The export is ready', variant: 'success', action: { label: 'Download', run: () => save(file) } })
+} catch (failure) {
+  // Without this the turning mark never stops.
+  toast({ key, message: 'The export failed', detail: errorText(failure, t), variant: 'danger' })
+}
 ```
 
 | Option | Type | Default | Notes |
@@ -65,8 +71,8 @@ toast({ key: 'export', message: 'The export is ready', variant: 'success', actio
 | `detail` | `string` | none | a second line: the reason, the part that did not work |
 | `variant` | `neutral \| success \| warning \| danger` | `neutral` | the mark in front; `danger` is read out at once |
 | `busy` | `boolean` | `false` | it goes on: a turning mark, until a toast with the same `key` says how it ended |
-| `key` | `string` | the text itself | one thing, one toast: the next one with this key takes the place of the last. Without a key the same text said twice stands there once, a refusal with "2 times" |
-| `duration` | `number` | see Time | milliseconds |
+| `key` | `string` | see Notes | one thing, one toast: the next one with this key takes the place of the last. Without a key, the same `variant`, `message` and `detail` said twice stand there once, a refusal with "2 times"; one with an `action` never, because each Undo takes back something else |
+| `duration` | `number` | see Time | milliseconds; also for one that would stay |
 | `action` | `{ label, run }` | none | one follow-up; running it closes the toast |
 
 `toast()` answers with an id; `dismiss(id)` closes that one when its cause is gone. `toasts` is the queue, to read.
@@ -74,14 +80,14 @@ toast({ key: 'export', message: 'The export is ready', variant: 'success', actio
 ## Time
 
 Five seconds, longer for a long text (70 ms per character). One that is busy, has an action, warns or is an error stays
-until it is closed (WCAG 2.2.1). The time stands under a mouse, under a finger, with the focus inside and in a tab nobody
+until it is closed (WCAG 2.2.1), unless `duration` says otherwise. The time stands under a mouse, under a finger, with the focus inside and in a tab nobody
 sees, and starts anew with news in its place.
 
 ## How many
 
 Three are on the screen, two on a phone, fewer where they would take more than 60 percent of its height (large text, long
 reasons): the newest always, then errors, then the others. The rest waits, loses no time, and is counted in a row over them that
-shows them all or closes them all.
+shows them all or closes them all. One that is higher than the screen, or than what the keyboard of a phone leaves, scrolls.
 
 ## Where
 
@@ -95,11 +101,12 @@ edge that the panel leaves free.
 
 ## Keys
 
-- F6 goes to the newest one and back, also out of a field. It stands in the list of [shortcuts](../shortcuts.md).
+- F6 goes to the newest one that has an action, else to the newest, and back; also out of a field. It stands in the list of [shortcuts](../shortcuts.md).
 - Escape goes back and closes nothing, neither the toast nor the dialog around it.
 - Closed by keyboard, the next toast takes the focus as a whole, so a second Enter closes nothing; after the last one, and
   after an action, it returns to where it was.
-- A finger pushes a toast to either side. A double click is one press: it does not reach the toast that slides after.
+- A finger pushes a toast to either side. A double click is one press: it does not reach the toast that slides after,
+  nor an action that came into the place of the pressed one less than half a second ago.
 
 ## Slots
 

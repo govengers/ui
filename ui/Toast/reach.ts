@@ -1,4 +1,4 @@
-// The keyboard at the toasts. F6 goes to the newest one and back, Escape goes back; what is closed hands
+// The keyboard at the toasts. F6 goes to the newest one that offers something, and back, Escape goes back; what is closed hands
 // the focus on, so that it never falls to the page.
 import { type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -31,7 +31,9 @@ export function useReach(host: Readonly<Ref<HTMLElement | null>>, shown: Readonl
   }
   function onF6(): void {
     if (host.value?.contains(document.activeElement)) return goBack(true)
-    const newest = shown.value.reduce((one, other) => (one.turn > other.turn ? one : other))
+    // "Undo: F6" was said, and stays true when "Link copied" comes after it.
+    const offers = shown.value.filter(({ action }) => action)
+    const newest = (offers.length > 0 ? offers : shown.value).reduce((one, other) => (one.turn > other.turn ? one : other))
     const element = host.value?.querySelector(`[data-toast="${newest.id}"]`)
     if (element) controlsIn(element)[0]?.focus()
   }

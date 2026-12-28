@@ -36,6 +36,8 @@ export interface ToastItem {
   times: number
   /** It took the place of another one: what it says now comes in, the toast itself stands. */
   again: boolean
+  /** When it began to say this: the clock of `performance.now()`. */
+  since: number
   /** Grows with every toast(), also when it takes the place of an older one: the highest is the newest. */
   turn: number
 }
@@ -62,7 +64,7 @@ export function toastItem(options: ToastOptions, id: number): ToastItem {
   const remaining = duration ?? (stays ? Infinity : Math.max(5000, perCharacter * `${message}${detail ?? ''}`.length))
   // Said twice it is one toast. One with an action is not: each Undo takes back something else.
   const key = options.key ?? (action ? undefined : [variant, message, detail].join('\n'))
-  return { id, key, message, detail, variant, busy, action, remaining, times: 1, again: false, turn: 0 }
+  return { id, key, message, detail, variant, busy, action, remaining, times: 1, again: false, since: performance.now(), turn: 0 }
 }
 
 /** Queues a toast and returns its id for dismiss(). */

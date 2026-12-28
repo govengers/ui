@@ -3,7 +3,7 @@
 // toast() from anywhere. It stands above whatever else is at the bottom of the screen, moves into the
 // dialog that is open, where it can still be pressed, and says its messages to a screen reader. F6 goes
 // there and back. How one of them looks: ToastStrip.vue.
-import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, shallowReactive, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
@@ -17,7 +17,7 @@ import { dismiss, hosts, onScreen, toastItem, toasts, type ToastItem, type Toast
 import { useVoice } from './voice'
 
 const props = defineProps<{
-  /** Renders these in the page flow instead of the queue, without timers. Docs and previews only. */
+  /** Renders these in the page flow instead of the queue, without timers. The X takes one away; after the last one all are back. Docs and previews only. */
   preview?: ToastOptions[] | undefined
 }>()
 
@@ -34,8 +34,11 @@ const queue = computed(() => (speaks.value ? [...toasts] : []))
 
 /** The person asked for those that wait, too. */
 const all = ref(false)
-const room = props.preview ? ref(Infinity) : useRoom(host, () => queue.value.length, all)
-const shown = computed<readonly ToastItem[]>(() => props.preview?.map((options, index) => toastItem(options, -1 - index)) ?? (all.value ? queue.value : onScreen(queue.value, room.value)))
+const { room, tall } = props.preview ? { room: ref(Infinity), tall: ref(false) } : useRoom(host, () => queue.value.length, all)
+/** The ones of a preview that were closed. */
+const away = shallowReactive(new Set<number>())
+const examples = computed(() => props.preview?.map((options, index) => toastItem(options, -1 - index)))
+const shown = computed<readonly ToastItem[]>(() => examples.value?.filter(({ id: one }) => !away.has(one)) ?? (all.value ? queue.value : onScreen(queue.value, room.value)))
 /** How many wait, or would. */
 const more = computed(() => Math.max(0, queue.value.length - room.value))
 watch(more, (now) => { if (now === 0) all.value = false })
@@ -60,20 +63,26 @@ function onPointerdown(item: ToastItem, event: PointerEvent): void {
 
 const { onFocusin, onEscape, goBack, handOn } = useReach(host, shown, speaks)
 function close(item: ToastItem, event: MouseEvent, acted = false): void {
-  if (props.preview) return
   handOn(event, acted)
-  dismiss(item.id)
+  if (!props.preview) return dismiss(item.id)
+  away.add(item.id)
+  if (shown.value.length === 0) away.clear()
 }
-/** A double click acts once: its second half is over the toast that slid or came into the place of the first. */
+/**
+ * A double click acts once: its second half is over the toast that slid or came into the place of the
+ * first. What came after the last press, Redo where Undo stood, nobody has read half a second later,
+ * however a phone counts its taps.
+ */
 let pressedAt = -Infinity
-function presses(event: MouseEvent): boolean {
-  const second = event.detail > 1 && event.timeStamp - pressedAt < 250
+function presses(item: ToastItem, event: MouseEvent): boolean {
+  const since = event.timeStamp - pressedAt
+  const second = event.detail > 0 && ((event.detail > 1 && since < 250) || (item.since > pressedAt && since < 500))
   pressedAt = event.timeStamp
   return !second
 }
 function run(item: ToastItem, event: MouseEvent): void {
   // On its way out it can still be under the pointer.
-  if (!presses(event) || (!props.preview && !toasts.includes(item))) return
+  if (!presses(item, event) || (!props.preview && !toasts.includes(item))) return
   close(item, event, true)
   item.action?.run()
 }
@@ -104,7 +113,7 @@ function pin(element: Element): void {
       :data-spot="spot"
       :data-modal="modal ? '' : undefined"
       :data-moved="moved || undefined"
-      :data-all="all || undefined"
+      :data-all="all || tall || undefined"
       role="region"
       :aria-label="t('ui.notifications')"
       @pointerenter="onPointerenter"
@@ -125,7 +134,7 @@ function pin(element: Element): void {
       <TransitionGroup tag="div" name="ui-toast" class="ui-toast__list" @before-leave="pin" @after-leave="lower">
         <ToastStrip
           v-for="item in shown" :id="`${id}-${item.id}`" :key="item.id" :item="item"
-          @pointerdown="onPointerdown(item, $event)" @act="run(item, $event)" @close="presses($event) && close(item, $event)"
+          @pointerdown="onPointerdown(item, $event)" @act="run(item, $event)" @close="presses(item, $event) && close(item, $event)"
         />
       </TransitionGroup>
     </div>
@@ -218,7 +227,7 @@ function pin(element: Element): void {
 .ui-toast__item[data-gone="right"] { translate: calc(var(--ui-moves) * (100% + 2 * var(--_gap))) 0; }
 .ui-toast__item[data-gone="left"] { translate: calc(var(--ui-moves) * (-100% - 2 * var(--_gap))) 0; }
 
-/* All of them: as high as the screen lets them, then they scroll. The edge of the box is further out, so
+/* All of them, or a single one that is too long: as high as the screen lets them, then they scroll. The edge of the box is further out, so
    that it does not cut the shadows. */
 .ui-toast[data-all] { max-height: calc(100dvh - 2 * var(--_gap) - var(--_below)); }
 .ui-toast[data-all] .ui-toast__list {

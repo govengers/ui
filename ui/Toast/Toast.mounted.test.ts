@@ -203,6 +203,18 @@ describe('its action', () => {
     await pass()
     expect(messages()).toEqual(['Undone'])
   })
+  test('that came after the last press is not pressed half a second later, also where a phone counts each tap as a first one', async () => {
+    let redone = 0
+    const at = performance.now()
+    const tap = (target: Element, after: number) => target.dispatchEvent(Object.defineProperty(new MouseEvent('click', { bubbles: true, detail: 1 }), 'timeStamp', { value: at + after }))
+    await said({ key: 'undo', message: 'Archived', action: undo(() => void toast({ key: 'undo', message: 'Undone', action: { label: 'Redo', run: () => { redone += 1 } } })) })
+    tap(button('Undo'), -100)
+    await pass()
+    tap(button('Redo'), 300)
+    expect(redone).toBe(0)
+    tap(button('Redo'), 900)
+    expect(redone).toBe(1)
+  })
   test('gives the focus back to the page, not to the next toast', async () => {
     const control = onPage()
     await said({ message: 'Not sent', variant: 'danger' }, { message: 'Archived', action: undo() })
@@ -213,14 +225,14 @@ describe('its action', () => {
 })
 
 describe('the keyboard', () => {
-  test('F6 goes to the newest and back, also out of a field', async () => {
+  test('F6 goes to the newest that offers something and back, also out of a field', async () => {
     const field = document.createElement('input')
     view.root.prepend(field)
     field.focus()
     expect(key(field, 'F6').defaultPrevented).toBe(false)
     await said({ message: 'A archived', action: undo() }, { message: 'Saved' })
     expect(key(field, 'F6').defaultPrevented).toBe(true)
-    expect(document.activeElement).toBe(closeOf('Saved'))
+    expect(document.activeElement).toBe(button('Undo'))
     key(document.activeElement!, 'F6')
     expect(document.activeElement).toBe(field)
   })
@@ -416,6 +428,16 @@ test('mounted twice, one speaks, and the other takes over when it goes', async (
   expect(messages()).toEqual(['Saved'])
 })
 
+test('one whose time ran out in the moment its place was taken leaves the new one alone', async () => {
+  toast({ key: 'export', message: 'Exporting', duration: 1000 })
+  await nextTick()
+  // The page was busy: the timer comes late, and with it the news.
+  toasts[0]!.remaining = -1
+  toast({ key: 'export', message: 'Not exported', variant: 'danger' })
+  await pass(2000)
+  expect(messages()).toEqual(['Not exported'])
+})
+
 test('a preview shows all it is given, for good, and leaves the queue alone', async () => {
   view.unmount()
   mount(Toast, () => ({ preview: ['A', 'B', 'C', 'D'].map((message) => ({ message })) }))
@@ -423,4 +445,11 @@ test('a preview shows all it is given, for good, and leaves the queue alone', as
   await pass(60_000)
   expect(messages()).toEqual(['A', 'B', 'C', 'D'])
   expect(host().hasAttribute('popover')).toBe(false)
+  // What can be pressed answers; an empty preview would show nothing.
+  press(closeOf('B'), 1)
+  await pass()
+  expect(messages()).toEqual(['A', 'C', 'D'])
+  for (const message of ['A', 'C', 'D']) press(closeOf(message), 0)
+  await pass()
+  expect(messages()).toEqual(['A', 'B', 'C', 'D'])
 })

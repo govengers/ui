@@ -1,7 +1,7 @@
 // Where the toasts stand. Over everything else: in the top layer, and raised again for each new one.
 // While a dialog is open they are inside it, because the page around it is inert, and cover neither its
 // title nor its buttons. On the page they stand above the buttons at the end of a form or a pane.
-import { computed, onBeforeUnmount, onMounted, ref, watch, type ComputedRef, type Ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type ComputedRef, type Ref } from 'vue'
 import { onKeyboard, topModal } from '../modal'
 import type { ToastItem } from './toast'
 
@@ -40,6 +40,8 @@ export function useStand(host: Readonly<Ref<HTMLElement | null>>, shown: Readonl
   const spot = ref<Spot>('end')
   const moved = ref(false)
   let up = false
+  /** By the keyboard of a phone. */
+  let covered = 0
 
   function raise(): void {
     const box = host.value
@@ -64,7 +66,7 @@ export function useStand(host: Readonly<Ref<HTMLElement | null>>, shown: Readonl
     const { offsetLeft: left, offsetTop: top, offsetWidth: width, offsetHeight: height } = dialog
     const { clientWidth, clientHeight } = document.documentElement
     const rtl = getComputedStyle(box).direction === 'rtl'
-    go(spotOf({ left, top, width, height }, { width: box.offsetWidth, height: box.offsetHeight }, { width: clientWidth, height: clientHeight }, 16, rtl))
+    go(spotOf({ left, top, width, height }, { width: box.offsetWidth, height: box.offsetHeight }, { width: clientWidth, height: clientHeight - covered }, 16, rtl))
     const actions = dialog.querySelector('.ui-dialog__foot')?.getBoundingClientRect()
     box.style.setProperty('--ui-toast-over', `${actions ? Math.round(clientHeight - top - (actions.top - dialog.getBoundingClientRect().top)) : 0}px`)
     box.style.setProperty('--ui-toast-side', `${rtl ? left : clientWidth - left - width}px`)
@@ -117,7 +119,12 @@ export function useStand(host: Readonly<Ref<HTMLElement | null>>, shown: Readonl
 
   let offKeyboard = (): void => undefined
   onMounted(() => {
-    offKeyboard = onKeyboard((covered) => host.value?.style.setProperty('--ui-keyboard', `${covered}px`))
+    offKeyboard = onKeyboard((now) => {
+      covered = now
+      host.value?.style.setProperty('--ui-keyboard', `${now}px`)
+      // The panel moved up with it.
+      void nextTick(stand)
+    })
     raise()
     document.addEventListener('scrollend', makeWay, true)
     host.value?.addEventListener('transitionend', onArrived)
