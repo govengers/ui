@@ -89,7 +89,7 @@ const missing = computed(() => (read.error.value as { status?: number } | undefi
       >
         <template v-for="(slot, side) in ({ from: 'beforeLabel', to: 'afterLabel' } as const)" :key="side" #[slot]="{ narrow }">
           <VersionChoice v-if="data && from && to" :side="side" :short="narrow" :versions="data.versions" :model-value="side === 'from' ? from : to" :other="side === 'from' ? to : from" @update:model-value="({ number }) => choose(side, number)" />
-          <Skeleton v-else width="12rem" />
+          <Skeleton v-else shape="rect" :width="narrow ? '6rem' : '16rem'" height="var(--ui-control-h)" />
         </template>
         <template v-if="from && to" #same>{{ t('documents.compare.same', { a: from.number, b: to.number }) }} {{ from.size === to.size ? '' : t('documents.compare.sizes', { a: formatBytes(from.size, locale), b: formatBytes(to.size, locale) }) }} <template v-if="to.note">{{ t('documents.compare.why', { person: to.byName, text: to.note }) }}</template></template>
       </Diff>
