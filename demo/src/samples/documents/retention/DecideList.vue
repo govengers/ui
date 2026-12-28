@@ -53,12 +53,12 @@ const chosen = (keys: readonly TableKey[]): ShownDocument[] => props.data.decide
     <template #bulk="{ selected: keys }">
       <Button size="sm" data-action="extendRetention" @click="emit('keep', 'longer', chosen(keys))">{{ t('documents.retention.keepLonger') }}</Button>
       <Button size="sm" data-action="placeHold" @click="emit('keep', 'hold', chosen(keys))">{{ t('documents.retention.placeHold') }}</Button>
-      <Button size="sm" variant="danger" data-action="destroyDocuments" @click="emit('destroy', chosen(keys))">{{ t('documents.retention.destroyMany', { n: keys.length }) }}</Button>
+      <Button size="sm" variant="danger-quiet" data-action="destroyDocuments" @click="emit('destroy', chosen(keys))">{{ t('documents.retention.destroyMany', { n: keys.length }) }}</Button>
     </template>
   </Table>
   <ActionBar v-if="data.decide.length > 0 && selected.length === 0">
     <template #lead>{{ t('documents.retention.advice') }}</template>
-    <Button variant="danger" data-action="destroyDocuments" @click="emit('destroy', data.decide)">{{ t('documents.retention.destroyMany', { n: data.decide.length }) }}</Button>
+    <Button variant="danger-quiet" data-action="destroyDocuments" @click="emit('destroy', data.decide)">{{ t('documents.retention.destroyMany', { n: data.decide.length }) }}</Button>
   </ActionBar>
 </template>
 
