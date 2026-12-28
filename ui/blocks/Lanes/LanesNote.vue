@@ -55,7 +55,7 @@ const length = computed(() => props.item && words.length(props.draft ? { ...prop
     <p v-if="tie && refused === undefined" class="ui-lanes__note-dates">{{ t('ui.lanesAfterLine', { names: names([tie.after]) }) }}</p>
     <p v-if="!tie && !(refusal && !draft)" class="ui-lanes__note-dates">{{ dates }}<span v-if="length" class="ui-lanes__note-quiet">{{ length }}</span></p>
     <template v-if="!draft && !tie && !refusal">
-      <p class="ui-lanes__note-line">{{ words.state(item) }}<template v-if="item.item.load !== undefined">, {{ lanes.loadText(item.item.load) }}</template><template v-if="item.item.note">, {{ item.item.note }}</template></p>
+      <p class="ui-lanes__note-line ui-lanes__note-state">{{ words.state(item) }}<template v-if="item.item.load !== undefined">, {{ lanes.loadText(item.item.load) }}</template><span v-if="item.item.note" class="ui-lanes__note-quiet">{{ item.item.note }}</span></p>
       <p v-if="typeof item.item.fixed === 'string'" class="ui-lanes__note-line">{{ item.item.fixed }}</p>
       <p v-if="names(item.after)" class="ui-lanes__note-line">{{ t('ui.lanesAfterLine', { names: names(item.after) }) }}</p>
       <p v-if="names(waiting)" class="ui-lanes__note-line">{{ t('ui.lanesHoldsUpLine', { names: names(waiting) }) }}</p>
@@ -88,7 +88,7 @@ const length = computed(() => props.item && words.length(props.draft ? { ...prop
   pointer-events: none;
 }
 .ui-lanes__note-name { font-weight: var(--ui-weight-semibold); }
-.ui-lanes__note-name, .ui-lanes__note-dates { display: flex; flex-wrap: wrap; column-gap: var(--ui-space-2); }
+.ui-lanes__note-name, .ui-lanes__note-dates, .ui-lanes__note-state { display: flex; flex-wrap: wrap; column-gap: var(--ui-space-2); }
 .ui-lanes__note-quiet { unicode-bidi: plaintext; color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
 .ui-lanes__note[data-draft] .ui-lanes__note-dates { font-weight: var(--ui-weight-medium); }
 .ui-lanes__note[data-draft] .ui-lanes__note-name { color: var(--ui-ink-2); font-weight: var(--ui-weight-normal); }
