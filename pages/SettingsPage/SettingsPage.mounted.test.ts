@@ -32,6 +32,14 @@ async function type(input: HTMLInputElement, value: string): Promise<void> {
 }
 const asks = (): boolean => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
 
+test('the parts may become panes however they are chosen: with the list beside them they kept their frames', async () => {
+  const { root, props } = await open({ sections: 'list' })
+  expect(root.querySelector('.settings-page__body')!.hasAttribute('data-panes')).toBe(true)
+  props['sections'] = 'tabs'
+  await nextTick()
+  expect(root.querySelector('.settings-page__body')!.hasAttribute('data-panes')).toBe(true)
+})
+
 test('the email a customer reads follows the form, marks what the field changes, and speaks its own language', async () => {
   const { root } = await open()
   const name = at<HTMLInputElement>(root, 'input[name="companyName"]')

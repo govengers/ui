@@ -61,7 +61,7 @@ part, and leaving the page asks first.
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `tab` | `company \| profile \| appearance \| mails \| keys` | `?tab=` | pins the part; leave it out in the router, so that the address decides |
-| `sections` | `list \| tabs` | `list` | `list`: the parts stand in a column beside their content from 56rem of the page on, for a shell whose navigation is in the bar. `tabs`: always above it, for a shell that has a column already. In a look with the head of the page in the margin (`--ui-header-place`) the tabs stand there as a list, whatever is asked for |
+| `sections` | `list \| tabs` | `list` | `list`: the parts stand in a column beside their content from 56rem of the page on, for a shell whose navigation is in the bar. `tabs`: always above it, for a shell that has a column already. In a look with the head of the page in the margin (`--ui-header-place`) the tabs stand there as a list, whatever is asked for; where the blocks of a page touch (`--ui-page-blocks`) they are tabs, and their line is the edge of the panes |
 | `looks` | `readonly { value: string; label: string }[]` | - | the looks a person may choose from; without it, or with one, there is no such choice |
 | `look` | `string` | - | the chosen one, with `v-model:look` |
 

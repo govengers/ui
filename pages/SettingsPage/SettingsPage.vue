@@ -85,7 +85,7 @@ useAgentAction(updateMe, (params) => connection.value.call(calls.updateMe, {}, p
     <PageHeader :title="t('settings.title')">
       <template #tabs><Tabs :items="tabs" :model-value="active" :label="t('settings.title')" /></template>
     </PageHeader>
-    <div class="settings-page__body" :data-panes="sections === 'tabs' ? '' : undefined">
+    <div class="settings-page__body" data-panes>
       <div v-if="sections === 'list'" class="settings-page__list"><NavList :entries="entries" :current="entries.find(({ id }) => id === active) ?? null" :label="t('settings.title')" /></div>
       <CompanySettings v-if="active === 'company'" :form="company" @deleted="gone" />
       <ProfileSettings v-else-if="active === 'profile'" :form="profile" />
@@ -118,8 +118,9 @@ useAgentAction(updateMe, (params) => connection.value.call(calls.updateMe, {}, p
     @media (forced-colors: none) { --ui-card-lead: 0px; }
   }
 }
-/* A look with the head of the page in the margin has the tabs under the title there, one below the other: that is the list. */
-@container style(--ui-page-head: beside) {
+/* A look with the head of the page in the margin has the tabs under the title there, one below the other: that is the list.
+   Where blocks touch, the line under the tabs is the upper edge of the panes. */
+@container style(--ui-page-head: beside) or style(--ui-page-blocks: touch) {
   .settings-page[data-sections="list"] .settings-page__body { grid-template-columns: minmax(0, 1fr); }
   .settings-page[data-sections="list"] .settings-page__list { display: none; }
   .settings-page[data-sections="list"] :deep(.ui-page-header__tabs) { display: block; }
