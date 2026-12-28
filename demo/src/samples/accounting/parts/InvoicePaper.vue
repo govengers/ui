@@ -86,7 +86,7 @@ const facts = computed(() => [
 
 <style scoped>
 /* A letter by DIN 5008: the address where the window is, the fold marks at a third and two thirds. */
-.invoice { --_line: max(0.5px, calc(0.5 * var(--pt))) solid; box-sizing: border-box; position: relative; block-size: 100%; display: flex; flex-direction: column; padding: calc(14 * var(--mm)) calc(20 * var(--mm)) calc(34 * var(--mm)) calc(24 * var(--mm)); font-family: var(--ui-font-sans); font-size: calc(9.5 * var(--pt)); line-height: 1.45; text-align: start; font-variant-numeric: lining-nums; }
+.invoice { --_line: calc(0.5 * var(--pt)) solid; box-sizing: border-box; position: relative; block-size: 100%; display: flex; flex-direction: column; padding: calc(14 * var(--mm)) calc(20 * var(--mm)) calc(34 * var(--mm)) calc(24 * var(--mm)); font-family: var(--ui-font-sans); font-size: calc(9.5 * var(--pt)); line-height: 1.45; text-align: start; font-variant-numeric: lining-nums; }
 .invoice :is(p, dl, dd) { margin: 0; }
 .head { display: flex; align-items: baseline; justify-content: space-between; padding-block-end: calc(2.4 * var(--mm)); border-block-end: calc(1.6 * var(--pt)) solid; }
 /* The second, thin rule of a printer's double one. */

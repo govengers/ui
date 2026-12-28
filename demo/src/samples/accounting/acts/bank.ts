@@ -3,6 +3,7 @@
 import { ref } from 'vue'
 import { toast } from '../../../../../ui/Toast/toast'
 import * as command from '../commands/bank'
+import { askAboutLine } from '../commands/questions'
 import { useWords } from '../parts/words'
 import { sum } from '../rules/money'
 import type { Line, Match, Person, Tax } from '../rules/types'
@@ -31,7 +32,7 @@ export function useBankActs() {
     unplaceLine: (line: Line) => change(say('unplaced', about(line)), () => command.unplaceLine(line.id)),
     changeLineAccount: (line: Line, no: string, tax: Tax) => change(say('changed', { party: line.party, account: account(no) }), () => command.changeLineAccount(line.id, no, tax), 'throw'),
     setProposalAside: (line: Line) => change(say('aside', about(line)), () => command.setProposalAside(line.id)),
-    askAboutLine: (line: Line, to: Person, text: string) => change(say('asked', { person: person(to), party: line.party }), () => command.askAboutLine(line.id, to, text), 'throw'),
+    askAboutLine: (line: Line, to: Person, text: string) => change(say('asked', { person: person(to), party: line.party }), () => askAboutLine(line.id, to, text), 'throw'),
     withdrawQuestion: (line: Line) => change(say('withdrawn', about(line)), () => command.withdrawQuestion(line.id)),
     addRule: (contains: string, no: string, tax: Tax) => change(say('rule', { contains, account: account(no) }), () => command.addRule(contains, no, tax), 'throw'),
     renewBank: () => change(say('renewed', { date: date(command.renewedUntil()) }), command.renewBank),

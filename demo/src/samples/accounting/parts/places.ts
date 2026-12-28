@@ -1,0 +1,21 @@
+// Where a record stands at the moment. The search, the notices, the toasts and every link from one record
+// to another ask here, so none of them leads to a list the record has left.
+import type { RouteLocationRaw } from 'vue-router'
+import { invoiceLink, linkTo } from '../routes'
+import { monthOf } from '../rules/money'
+import { books } from '../state/books'
+import { isWaiting } from '../state/derived'
+
+export const placeOf = {
+  invoices: invoiceLink,
+  lines(id: string): RouteLocationRaw {
+    const line = books.lines[id]
+    const tab = line?.placed ? { tab: 'placed' } : line && isWaiting(line) ? { tab: 'waiting' } : {}
+    return linkTo('bank', {}, { ...tab, line: id })
+  },
+  /** On the desk until it is approved, then among all the others. */
+  bills: (id: string): RouteLocationRaw => linkTo(books.bills[id]?.stage === 'approved' ? 'bills.all' : 'bills', {}, { id }),
+  /** In the return its month goes into: that is where somebody asks about it. */
+  entries: (id: string): RouteLocationRaw => linkTo('vat', { month: monthOf(books.entries[id]?.date ?? '') }, { entry: id }),
+  accounts: (no: string): RouteLocationRaw => linkTo('reports.account', { no }),
+}

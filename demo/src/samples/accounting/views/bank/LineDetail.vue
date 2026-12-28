@@ -11,6 +11,7 @@ import { useShortcuts } from '../../../../../../ui/shortcuts'
 import { inFiledMonth, useBankActs } from '../../acts/bank'
 import { hasAccount } from '../../commands/bank'
 import EntryTable from '../../parts/EntryTable.vue'
+import Talk from '../../parts/Talk.vue'
 import { useWords } from '../../parts/words'
 import { postLine, postReceipt } from '../../rules/posting'
 import type { Line } from '../../rules/types'
@@ -32,7 +33,7 @@ const props = defineProps<{
 const mode = defineModel<'match' | 'find' | 'ask' | 'rule' | 'account'>('mode', { default: 'match' })
 const emit = defineEmits<{ confirm: [] }>()
 const { t } = useI18n()
-const { money, date, time, month, person, said, say } = useWords()
+const { money, date, month, say } = useWords()
 const { setProposalAside, unplaceLine, withdrawQuestion } = useBankActs()
 
 const notes = computed(() => notesOn('lines', props.line.id))
@@ -74,9 +75,7 @@ watch(mode, async (now, was) => {
 
     <template v-else>
       <SettlementTable v-if="line.match?.kind === 'items'" :line="line" :match="line.match" />
-      <ul v-if="notes.length > 0" class="notes">
-        <li v-for="note in notes" :key="note.id"><p class="by">{{ t('accounting.bank.asking.said', { person: person(note.from), time: time(note.at) }) }}</p><p>{{ said(note) }}</p></li>
-      </ul>
+      <Talk v-if="notes.length > 0" :notes="notes" />
       <p v-else class="reason">{{ say('accounting.bank.reason', reasonOf(line)) }} <button v-if="fits && !line.placed && line.how !== 'hand'" type="button" class="link" data-action="setProposalAside" @click="setProposalAside(line)">{{ t('accounting.bank.notThis') }}</button></p>
       <EntryTable v-if="postings.length > 0 && !waiting" :postings="postings" :title="t('accounting.bank.entry.title')" :date="line.date" />
       <p v-if="filed && line.placed" class="closed"><Icon name="lock" size="sm" />{{ t('accounting.filed', { month: month(line.date.slice(0, 7)) }) }}</p>
@@ -108,7 +107,4 @@ watch(mode, async (now, was) => {
 .link:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 .foot .main { flex: 1; }
 .foot[data-keyed] .main { flex: none; }
-.notes { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ui-space-3); }
-.notes p { margin: 0; }
-.notes .by { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 </style>

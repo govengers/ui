@@ -7,7 +7,7 @@ import { RouterLink } from 'vue-router'
 import { useWords } from '../../parts/words'
 import { addDays, sum } from '../../rules/money'
 import type { Line, Match } from '../../rules/types'
-import { invoiceLink, linkTo } from '../../routes'
+import { placeOf } from '../../parts/places'
 import { books } from '../../state/books'
 import { customerOf, openOf, owedOn } from '../../state/derived'
 
@@ -15,7 +15,7 @@ const props = defineProps<{ line: Line; match: Extract<Match, { kind: 'items' }>
 const { t } = useI18n()
 const { money, date } = useWords()
 
-const items = computed(() => props.match.items.map(({ of, id, amount }) => ({ id, amount, to: of === 'invoice' ? invoiceLink(id) : linkTo('bills', undefined, { id }), name: t(`accounting.bank.pays.${of}`, { number: of === 'invoice' ? id : (books.bills[id]?.no ?? id) }) })))
+const items = computed(() => props.match.items.map(({ of, id, amount }) => ({ id, amount, to: of === 'invoice' ? placeOf.invoices(id) : placeOf.bills(id), name: t(`accounting.bank.pays.${of}`, { number: of === 'invoice' ? id : (books.bills[id]?.no ?? id) }) })))
 const waived = computed(() => sum((props.match.rest?.postings ?? []).map(({ amount }) => amount)))
 const waivedAs = computed(() => {
   if (props.match.rest?.why === 'fee') return t('accounting.bank.pays.fee')

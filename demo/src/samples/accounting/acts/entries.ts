@@ -1,5 +1,6 @@
 // What can be done with an entry: put it right, reverse it, ask and answer. Each with the words of its toast.
 import * as command from '../commands/entries'
+import { ask } from '../commands/questions'
 import { useEntries } from '../parts/entries'
 import { useWords } from '../parts/words'
 import { postParts, type Part } from '../rules/parts'
@@ -34,7 +35,7 @@ export function useEntryActs() {
       const on = { table: 'entries' as const, id: entry.id }
       return change(t('accounting.entry.done.changed', { what: title(entry) }), () => together([
         () => command.changeEntry(entry.id, postParts(kept, parts)),
-        ...(asks ? [() => command.say(on, answerOf(parts), asks)] : []),
+        ...(asks ? [() => ask(on, answerOf(parts), asks)] : []),
       ]), onFailure)
     },
     /** The mirrored entry of today and, with parts, the one that should have been. */
@@ -42,10 +43,10 @@ export function useEntryActs() {
       const asks = askedBy(entry.id)
       return change(t('accounting.entry.done.reversed', { what: title(entry) }), () => together([
         () => command.reverseEntry(entry.id, right && { text: entry.text, postings: postParts(right.kept, right.parts) }),
-        ...(right && asks ? [() => command.say({ table: 'entries', id: entry.id }, answerOf(right.parts), asks)] : []),
+        ...(right && asks ? [() => ask({ table: 'entries', id: entry.id }, answerOf(right.parts), asks)] : []),
       ]), onFailure)
     },
     say: (entry: Entry, to: Person, text: string, onFailure: 'toast' | 'throw' = 'throw') =>
-      change(t('accounting.entry.done.said', { person: person(to) }), () => command.say({ table: 'entries', id: entry.id }, text, to), onFailure),
+      change(t('accounting.entry.done.said', { person: person(to) }), () => ask({ table: 'entries', id: entry.id }, text, to), onFailure),
   }
 }

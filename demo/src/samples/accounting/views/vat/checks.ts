@@ -3,6 +3,7 @@
 import { useI18n } from 'vue-i18n'
 import type { Check } from '../../../../../../ui/blocks/Checklist/checklist'
 import { useEntries } from '../../parts/entries'
+import { placeOf } from '../../parts/places'
 import { useWords } from '../../parts/words'
 import { addMonths, monthOf, sum } from '../../rules/money'
 import { billGross } from '../../rules/posting'
@@ -48,7 +49,7 @@ export function useChecks() {
         ? { key: 'bills', state: 'done', label: t(`${under}.billsDone`, { month: nameOf(month) }) }
         : {
             key: 'bills', state: 'warning', label: t(`${under}.bills`, { n: open.length }, open.length), text: open.length === 1 ? t(`${under}.billsText`, { ...named, supplier: supplierOf(open[0]!.supplier)?.name ?? '' }) : t(`${under}.billsMany`, named),
-            ...(linkTo('bills') ? { action: t(`${under}.billsTo`, open.length), to: linkTo('bills', undefined, { id: open[0]!.id }) } : {}),
+            action: t(`${under}.billsTo`, open.length), to: placeOf.bills(open[0]!.id),
           },
       ...asked.map(({ entry, first, waits }): Check => {
         const who = { person: person(first.from), what: about(entry) }

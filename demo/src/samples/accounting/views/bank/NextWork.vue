@@ -18,7 +18,7 @@ const { money, date } = useWords()
 interface Way { label: string; to: RouteLocationRaw | undefined }
 const next = computed((): { text: string; ways: Way[] } => {
   const asked = waiting.value.length
-  if (asked > 0) return { text: t('accounting.bank.agree.back', asked), ways: [{ label: t('accounting.bank.agree.show', asked), to: linkTo('bank', undefined, { tab: 'waiting' }) }] }
+  if (asked > 0) return { text: t('accounting.bank.agree.back', asked), ways: [{ label: t('accounting.bank.agree.show', asked), to: linkTo('bank', {}, { tab: 'waiting' }) }] }
   const month = Object.values(books.periods).filter((period) => period.state === 'open').map(({ id }) => id).sort()[0] ?? ''
   if (month !== '2026-11') return { text: t('accounting.bank.agree.filed'), ways: [] }
   const { bills } = missingIn(month)

@@ -17,7 +17,7 @@ const props = defineProps<{
   date?: string
 }>()
 /** The sheet of an account, with this entry in it. */
-const sheetOf = (no: string) => linkTo('reports.account', { no }, props.date ? { period: monthOf(props.date) } : undefined)
+const sheetOf = (no: string) => linkTo('reports.account', { no }, props.date ? { period: monthOf(props.date) } : {})
 const { t } = useI18n()
 const { money, accountName } = useWords()
 const rows = computed(() => [...props.postings].sort((a, b) => Number(a.amount < 0) - Number(b.amount < 0)))
@@ -33,7 +33,7 @@ const debit = computed(() => sum(props.postings.map(({ amount }) => Math.max(amo
     </thead>
     <tbody>
       <tr v-for="(row, index) in rows" :key="index">
-        <th scope="row"><span class="no">{{ row.no }}</span><component :is="sheetOf(row.no) ? RouterLink : 'span'" :to="sheetOf(row.no)">{{ nameOf(row.no) }}</component></th>
+        <th scope="row"><span class="no">{{ row.no }}</span><RouterLink :to="sheetOf(row.no)">{{ nameOf(row.no) }}</RouterLink></th>
         <td class="figure">{{ row.amount > 0 ? money(row.amount) : '' }}</td>
         <td class="figure">{{ row.amount < 0 ? money(-row.amount) : '' }}</td>
       </tr>

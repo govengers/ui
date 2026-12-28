@@ -95,19 +95,6 @@ export function setProposalAside(id: string): Back {
   return write((to) => to.patch('lines', id, { match: undefined, how: 'aside' }))
 }
 
-/** Asks a colleague. The line waits for the answer; taking it back takes the answer back too. */
-export function askAboutLine(id: string, to: Person, text: string): Back {
-  const line = need('lines', id)
-  if (line.placed) throw new Refused('placedAlready')
-  if (text.trim() === '') throw new Refused('noText')
-  const known = new Set(notesOn('lines', id).map((note) => note.id))
-  write((books) => books.put('notes', { id: freshId('note'), on: { table: 'lines', id }, from: 'nele', to, at: stamp(), text: text.trim() }))
-  return () => void write((books) => {
-    for (const later of notesOn('lines', id)) if (!known.has(later.id)) books.drop('notes', later.id)
-    books.put('lines', line)
-  })
-}
-
 /** Nobody has answered yet: the question goes and the line is back in the list. */
 export function withdrawQuestion(id: string): Back {
   const last = notesOn('lines', id).at(-1)

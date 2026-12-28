@@ -30,7 +30,7 @@ export function useInvoiceDoings(of: () => Invoice | undefined = () => undefined
       ...(sent === undefined ? [{ label: say('send'), icon: 'send' as const, action: 'sendInvoice', primary: true, run: () => void sendInvoice(id) }] : []),
       ...(state === 'overdue' ? [{ label: say('remindOne'), icon: 'send' as const, action: 'sendReminder', primary: sent !== undefined, run: () => remind([id]) }] : []),
       ...(owes ? [{ label: say('paidCash'), icon: 'wallet' as const, action: 'recordPayment', run: () => dialogs.value?.pay(invoice) }] : []),
-      ...(cancels ? [] : [{ label: say('duplicate'), icon: 'copy' as const, action: 'duplicateInvoice', run: () => void router.push(invoiceLink(duplicateInvoice(id))!) }]),
+      ...(cancels ? [] : [{ label: say('duplicate'), icon: 'copy' as const, action: 'duplicateInvoice', run: () => void router.push(invoiceLink(duplicateInvoice(id))) }]),
       ...(owes && openOf(invoice) === invoiceTotals(invoice).gross ? [{ label: say('cancel'), icon: 'ban' as const, danger: true, action: 'cancelInvoice', run: () => dialogs.value?.cancel(invoice) }] : []),
     ]
   }

@@ -25,6 +25,7 @@ import MonthDue from '../parts/MonthDue.vue'
 import DocumentPaper from '../parts/papers/DocumentPaper.vue'
 import { pageOf } from '../parts/papers/page'
 import ReadFailed from '../parts/ReadFailed.vue'
+import Talk from '../parts/Talk.vue'
 import { useWords } from '../parts/words'
 import { books } from '../state/books'
 import { notesOn } from '../state/derived'
@@ -42,7 +43,7 @@ import PaneForm from './bank/PaneForm.vue'
 
 const { t } = useI18n()
 const router = useRouter()
-const { about, came, time, say } = useWords()
+const { about, came, say } = useWords()
 const acts = useBillActs()
 offerBillActs(typed)
 const panes = useTemplateRef('panes')
@@ -59,7 +60,8 @@ const form = ref<InstanceType<typeof DocumentForm> | null>(null)
 const row = computed(() => current.value?.row)
 const bill = computed(() => (current.value?.kind === 'bill' ? current.value.row : undefined))
 const original = computed(() => bill.value && originalOf(bill.value))
-const returned = computed(() => (bill.value?.stage === 'returned' ? notesOn('bills', bill.value.id).at(-1) : undefined))
+const notes = computed(() => (bill.value ? notesOn('bills', bill.value.id) : []))
+const returned = computed(() => bill.value?.stage === 'returned')
 const mode = ref<'check' | 'return'>('check')
 watch(() => current.value?.id, () => { mode.value = 'check'; tall.value = false })
 /** On a phone the paper is a strip over the fields, or all there is. */
@@ -143,7 +145,8 @@ useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value || mode.v
                 <Field :label="t('accounting.bills.returning.what')"><Textarea v-model="question" name="question" :rows="4" autofocus /></Field>
               </PaneForm>
               <template v-else>
-                <div v-if="returned" class="with"><p>{{ t('accounting.bills.returned.title', { time: time(returned.at) }) }}</p><blockquote>{{ returned.text }}</blockquote></div>
+                <Talk v-if="notes.length > 0" class="talk" :notes="notes" />
+                <p v-if="returned" class="with">{{ t('accounting.bills.returned.title') }}</p>
                 <DocumentForm v-else ref="form" :key="current.id" :document="current" :link="link" :send="approve" />
               </template>
             </div>
@@ -189,7 +192,6 @@ useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value || mode.v
   .foot { padding-inline: var(--ui-page-p); }
   .foot .main { flex: 1; }
 }
-.with { display: grid; gap: var(--ui-space-2); }
-.with p { margin: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.with blockquote { margin: 0; }
+.talk { margin-block-end: var(--ui-space-4); }
+.with { margin: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); }
 </style>

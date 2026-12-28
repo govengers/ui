@@ -32,7 +32,7 @@ const tab = computed(() => (route.name === 'reports.accounts' ? 'reports.account
 const kinds = computed(() => (tab.value === 'reports' ? ['month'] as const : ['month', 'quarter', 'year'] as const))
 const { period, known, go } = useBookPeriod(() => kinds.value)
 const tabs = computed(() => (['reports', 'reports.accounts'] as const).map((value) => ({
-  value, label: t(`accounting.title.${value === 'reports' ? 'reports' : 'accounts'}`), to: linkTo(value, undefined, period.value === workingMonth() ? undefined : { period: period.value })!,
+  value, label: t(`accounting.title.${value === 'reports' ? 'reports' : 'accounts'}`), to: linkTo(value, {}, period.value === workingMonth() ? {} : { period: period.value }),
 })))
 
 const picker = useTemplateRef('picker')

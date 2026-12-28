@@ -129,7 +129,7 @@ defineExpose({ send, /** The words of the one button, while there is something t
         <DescriptionList :items="facts" :columns="1" />
         <div v-if="period" class="after">
           <Button @click="protocol(period)"><template #icon><Icon name="download" /></template>{{ t('accounting.vat.receipt.protocol') }}</Button>
-          <RouterLink v-if="linkTo('bills.pay') && due > 0 && vatDueOf(month) >= today()" :to="linkTo('bills.pay')!">{{ t('accounting.vat.receipt.next') }}</RouterLink>
+          <RouterLink v-if="due > 0 && vatDueOf(month) >= today()" :to="linkTo('bills.pay')">{{ t('accounting.vat.receipt.next') }}</RouterLink>
         </div>
       </div>
     </template>

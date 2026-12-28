@@ -10,6 +10,7 @@ import Textarea from '../../../../../ui/Textarea/Textarea.vue'
 import { useSubmit } from '../../../../../ui/submit'
 import type { Note, Person } from '../rules/types'
 import { notesOn } from '../state/derived'
+import Talk from './Talk.vue'
 import { useWords } from './words'
 
 const props = defineProps<{
@@ -17,7 +18,7 @@ const props = defineProps<{
   send: (to: Person, text: string) => Promise<unknown>
 }>()
 const { t } = useI18n()
-const { person, date, time, said } = useWords()
+const { person } = useWords()
 
 const notes = computed(() => notesOn(props.on.table, props.on.id))
 const last = computed(() => notes.value.at(-1))
@@ -48,12 +49,7 @@ defineExpose({
 <template>
   <section v-if="notes.length > 0 || writing" class="notes">
     <h3>{{ t('accounting.entry.notes.title') }}</h3>
-    <ol v-if="notes.length > 0">
-      <li v-for="note in notes" :key="note.id">
-        <p class="by">{{ person(note.from) }}, {{ date(note.at) }}, {{ time(note.at) }}</p>
-        <p class="said">{{ said(note) }}</p>
-      </li>
-    </ol>
+    <Talk v-if="notes.length > 0" :notes="notes" />
     <p v-if="waitsFor && !writing" class="by">{{ t('accounting.entry.notes.waiting', { person: person(waitsFor) }) }}</p>
     <form v-if="writing" ref="composer" v-bind="form" @keydown.escape.stop.prevent="writing = false">
       <Field v-if="!asks" :label="t('accounting.entry.notes.who')" group>
@@ -73,9 +69,7 @@ defineExpose({
 .notes { display: grid; gap: var(--ui-space-3); }
 .notes p { margin: 0; }
 h3 { margin: 0; font-family: var(--ui-font-sans); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); }
-ol { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ui-space-3); }
 .by { color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.said { overflow-wrap: anywhere; }
 form { display: grid; gap: var(--ui-space-3); }
 .buttons { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
 .error { color: var(--ui-danger); font-size: var(--ui-text-sm); }

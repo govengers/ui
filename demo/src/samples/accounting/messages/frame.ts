@@ -29,8 +29,20 @@ const en = {
   said: {
     r3: 'Stamps carry no VAT. Which part of the 89.25 is boxes?',
     t29: 'Marten Ahlers runs Café Zwieback. He pays for the menus from his own account.',
+    asProposed: 'It belongs to what is proposed there.',
+    notKnown: 'I do not know it either. There was nothing about it in the post.',
+    askJonas: 'I only see what is in the books. Jonas may know more.',
+    entryRight: 'I looked at the paper again. The entry is right as it is.',
+    priceRose: 'I called them. The new price is right, they told us in October.',
+    dueKnown: 'I called them. 14 days from the date of the bill, as always.',
+    sameBill: 'It is the same bill. It came by mail first and then by post.',
+    billRight: 'I looked into it. The bill is right.',
   },
-  answered: '{person} answered about {party}.',
+  notice: {
+    asked: '{person} asks about {what}', answered: '{person} answered about {what}',
+    vatDue: 'The VAT return for {month} is due', bankEnds: 'The bank connection ends on {date}', bankEndsText: 'Renew it, and new bank lines keep coming in.',
+    arrived: '{n} document came in | {n} documents came in', overdue: 'Invoice {number} is overdue', overdueText: '{customer}, {open} open, due on {date}',
+  },
   show: 'Show',
   filed: '{month} is filed',
   /** Over the two lists of work: what the month whose return is due still misses. */
@@ -135,8 +147,20 @@ const de: typeof en = {
   said: {
     r3: 'Auf Briefmarken ist keine Umsatzsteuer. Welcher Teil der 89,25 sind Kartons?',
     t29: 'Marten Ahlers betreibt das Café Zwieback. Er bezahlt die Speisekarten von seinem eigenen Konto.',
+    asProposed: 'Das gehört zu dem, was dort vorgeschlagen ist.',
+    notKnown: 'Das kenne ich auch nicht. In der Post war nichts dazu.',
+    askJonas: 'Ich sehe nur, was gebucht ist. Vielleicht weiß Jonas mehr.',
+    entryRight: 'Ich habe mir den Beleg noch einmal angesehen. Die Buchung stimmt so.',
+    priceRose: 'Ich habe angerufen. Der neue Preis stimmt, das stand im Oktober in einem Schreiben.',
+    dueKnown: 'Ich habe angerufen. 14 Tage ab Rechnungsdatum, wie immer.',
+    sameBill: 'Es ist dieselbe Rechnung. Sie kam erst per Mail und dann mit der Post.',
+    billRight: 'Ich habe nachgesehen. Die Rechnung stimmt.',
   },
-  answered: '{person} hat zu {party} geantwortet.',
+  notice: {
+    asked: '{person} fragt zu {what}', answered: '{person} hat zu {what} geantwortet',
+    vatDue: 'Die USt-Voranmeldung für {month} ist fällig', bankEnds: 'Die Bankverbindung endet am {date}', bankEndsText: 'Verlängere sie, dann kommen weiter neue Bankumsätze.',
+    arrived: '{n} Beleg ist eingegangen | {n} Belege sind eingegangen', overdue: 'Rechnung {number} ist überfällig', overdueText: '{customer}, {open} offen, fällig am {date}',
+  },
   show: 'Zeigen',
   filed: '{month} ist übermittelt',
   monthDue: {

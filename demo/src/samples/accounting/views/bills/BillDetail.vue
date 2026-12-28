@@ -15,7 +15,7 @@ import { pageOf } from '../../parts/papers/page'
 import { useWords } from '../../parts/words'
 import { billGross } from '../../rules/posting'
 import type { Bill, BillField } from '../../rules/types'
-import { linkTo } from '../../routes'
+import { placeOf } from '../../parts/places'
 import { books } from '../../state/books'
 import { bankingDay, billState, daysLate, notesOn, paymentOf } from '../../state/derived'
 import { billHistory, type BillHappened } from '../../state/history'
@@ -65,7 +65,7 @@ const entry = computed(() => books.entries[`e-${props.bill.id}`])
     </div>
     <Field v-if="state === 'approved' && bill.via === undefined && !onStatement(bill.id)" class="day-field" :label="t('accounting.pay.column.payOn')" :hint="saves"><PayDay :bill="bill" /></Field>
     <div v-if="state !== 'paid'" class="acts">
-      <Button v-if="state === 'check' || state === 'returned'" :variant="state === 'check' ? 'primary' : 'secondary'" :to="linkTo('bills', undefined, { id: bill.id })">{{ t('accounting.bills.detail.toCheck') }}</Button>
+      <Button v-if="state === 'check' || state === 'returned'" :variant="state === 'check' ? 'primary' : 'secondary'" :to="placeOf.bills(bill.id)">{{ t('accounting.bills.detail.toCheck') }}</Button>
       <Button v-else-if="order" data-action="cancelOrder" @click="cancelOrders([bill.id])">{{ t('accounting.bills.detail.cancelOrder') }}</Button>
       <Button v-else-if="!onStatement(bill.id)" data-action="reopenBill" @click="reopenBill(bill.id)">{{ t('accounting.bills.detail.reopen') }}</Button>
     </div>
@@ -74,7 +74,7 @@ const entry = computed(() => books.entries[`e-${props.bill.id}`])
       <ol class="history">
         <li v-for="(each, index) in history" :key="index">
           <span class="day">{{ date(each.on) }}</span>
-          <span>{{ says(each) }}<template v-if="each.what === 'paid' && each.from">, <RouterLink :to="linkTo('bank', undefined, { tab: 'placed', line: each.from })!">{{ t('accounting.bills.detail.happened.fromBank') }}</RouterLink></template><template v-if="each.by">, {{ person(each.by) }}</template></span>
+          <span>{{ says(each) }}<template v-if="each.what === 'paid' && each.from">, <RouterLink :to="placeOf.lines(each.from)">{{ t('accounting.bills.detail.happened.fromBank') }}</RouterLink></template><template v-if="each.by">, {{ person(each.by) }}</template></span>
         </li>
       </ol>
     </section>

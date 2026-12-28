@@ -51,7 +51,7 @@ const loading = computed(() => reading.value === 'loading')
 const sheet = computed(() => accountSheet(entries.value, no.value, period.value))
 const periodName = computed(() => labelOf(period.value, t, locale.value))
 const subtitle = computed(() => [t(`accounting.reports.group.${known.value?.group}`), known.value?.tax && known.value.tax !== 'none' ? t(`accounting.tax.${known.value.tax}`) : ''].filter(Boolean).join(', '))
-const sheetOf = (other: string) => linkTo('reports.account', { no: other }, period.value === workingMonth() ? undefined : { period: period.value })!
+const sheetOf = (other: string) => linkTo('reports.account', { no: other }, period.value === workingMonth() ? {} : { period: period.value })
 
 // Opened by a link or the search there is no list to go on in: then it goes through all accounts of the year.
 watch(no, (id) => {

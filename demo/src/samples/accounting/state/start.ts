@@ -1,13 +1,13 @@
 // How the books are opened: at once, or in the state the visitor wants to see. And what the outside
 // world does: the bank and the tax office need a moment, colleagues answer when they have time.
 import { ref, watch } from 'vue'
-import { emptyRows, startRows, answers } from '../rules/opening'
-import type { Line, Person } from '../rules/types'
+import { emptyRows, startRows } from '../rules/opening'
+import type { Note } from '../rules/types'
 import { wait } from '../../../fake/clock'
 import type { SampleContext } from '../../sample'
-import { hearAboutLine } from '../commands/bank'
-import { books, Refused, reset } from './books'
-import { notesOn, waiting } from './derived'
+import { hear } from '../commands/questions'
+import { Refused, reset } from './books'
+import { asked } from './derived'
 import { filing } from './filing'
 import { forgetSeen } from './seen'
 
@@ -39,19 +39,17 @@ export async function readAgain(): Promise<void> {
   reading.value = 'ready'
 }
 
-/** Jonas knows who Marten Ahlers is; he needs 1.8 seconds to say so. `heard` tells the visitor. */
-export function listen(heard: (line: Line, from: Person) => void): () => void {
+/** Colleagues need 1.8 seconds to say what they know. `heard` tells the visitor. */
+export function listen(heard: (question: Note) => void): () => void {
   const planned = new Map<string, () => void>()
-  const stop = watch(waiting, (lines) => {
-    for (const [id, cancel] of planned) if (!lines.some((line) => line.id === id)) { cancel(); planned.delete(id) }
-    for (const line of lines) {
-      const answer = answers[line.id]
-      if (answer === undefined || planned.has(line.id) || notesOn('lines', line.id).at(-1)?.to !== answer.from) continue
-      planned.set(line.id, context!.clock.after(1800, () => {
-        planned.delete(line.id)
-        if (!books.lines[line.id]) return
-        hearAboutLine(line.id)
-        heard(line, answer.from)
+  const stop = watch(asked, (questions) => {
+    for (const [id, cancel] of planned) if (!questions.some((question) => question.id === id)) { cancel(); planned.delete(id) }
+    for (const question of questions) {
+      if (planned.has(question.id)) continue
+      planned.set(question.id, context!.clock.after(1800, () => {
+        planned.delete(question.id)
+        hear(question)
+        heard(question)
       }))
     }
   }, { immediate: true })

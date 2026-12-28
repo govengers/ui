@@ -73,7 +73,7 @@ const current = computed({ get: () => at.id || undefined, set: (id) => { at.id =
 const drawer = useTemplateRef<{ beside: boolean }>('drawer')
 /** A draft is not looked at but written on: it opens its page. */
 function open(row: Row): void {
-  if (row.state === 'draft') void router.push(invoiceLink(row.id)!)
+  if (row.state === 'draft') void router.push(invoiceLink(row.id))
   else at.id = row.id
 }
 function menuOf({ id, state }: Row): MenuItem[] {
@@ -121,7 +121,7 @@ const nextDue = computed(() => {
       </div></section>
 
       <DetailDrawer
-        ref="drawer" :model-value="opened ? at.id : null" :ids="rows.map(({ id }) => id)" :item="opened" :to="(id) => invoiceLink(String(id))!"
+        ref="drawer" :model-value="opened ? at.id : null" :ids="rows.map(({ id }) => id)" :item="opened" :to="(id) => invoiceLink(String(id))"
         :title="(item) => [item.no || t('accounting.state.invoice.draft'), customerOf(item.customer)?.name].filter(Boolean).join(', ')" @update:model-value="at.id = String($event ?? '')"
       >
         <template #list>

@@ -34,7 +34,7 @@ const all = computed(() => {
   const rows = openInvoicesOf(props.invoice.customer)
   return open.value === 0 || rows.length < 2 ? undefined : {
     text: t('accounting.invoices.detail.owesInAll', { n: rows.length, amount: money(sum(rows.map((row) => row.open))) }),
-    to: linkTo('invoices', undefined, { tab: 'open', q: customerOf(props.invoice.customer)?.name ?? '' })!,
+    to: linkTo('invoices', {}, { tab: 'open', q: customerOf(props.invoice.customer)?.name ?? '' }),
   }
 })
 </script>

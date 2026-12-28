@@ -7,7 +7,7 @@ import DropOverlay from '../../../../../../ui/blocks/FileUpload/DropOverlay.vue'
 import PageHeader from '../../../../../../ui/PageHeader/PageHeader.vue'
 import type { PageAction } from '../../../../../../ui/PageHeader/PageActions.vue'
 import Tabs from '../../../../../../ui/Tabs/Tabs.vue'
-import { linkTo, type ViewName } from '../../routes'
+import { linkTo } from '../../routes'
 import { billRows, toPay } from '../../state/derived'
 import { waitingDocuments } from '../../state/documents'
 import { reading } from '../../state/start'
@@ -20,10 +20,7 @@ const { upload } = useUpload()
 const loading = computed(() => reading.value === 'loading')
 const counts = computed(() => ({ bills: waitingDocuments.value.length, 'bills.pay': toPay.value.length, 'bills.all': billRows.value.length }))
 const words = { bills: 'check', 'bills.pay': 'pay', 'bills.all': 'all' } as const
-const tabs = computed(() => (Object.keys(words) as (keyof typeof words)[]).flatMap((value) => {
-  const to = linkTo(value as ViewName)
-  return to ? [{ value, label: t(`accounting.bills.tabs.${words[value]}`), to, ...(loading.value ? {} : { count: counts.value[value] }) }] : []
-}))
+const tabs = computed(() => (Object.keys(words) as (keyof typeof words)[]).map((value) => ({ value, label: t(`accounting.bills.tabs.${words[value]}`), to: linkTo(value), ...(loading.value ? {} : { count: counts.value[value] }) })))
 
 const picker = ref<HTMLInputElement | null>(null)
 const open = (): void => picker.value?.click()

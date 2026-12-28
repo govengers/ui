@@ -1,9 +1,8 @@
-// Corrections of entries: changed while the month is open, reversed once it is filed. And the
-// questions on them.
+// Corrections of entries: changed while the month is open, reversed once it is filed.
 import { monthOf, sum } from '../rules/money'
 import { mirror } from '../rules/posting'
-import type { Entry, Note, Person, Posting } from '../rules/types'
-import { books, freshId, isFiled, need, Refused, stamp, today, write, type Back } from '../state/books'
+import type { Entry, Posting } from '../rules/types'
+import { books, isFiled, need, Refused, stamp, today, write, type Back } from '../state/books'
 import { accountOf } from '../state/derived'
 
 function mustAddUp(postings: readonly Posting[]): void {
@@ -41,11 +40,4 @@ export function reverseEntry(id: string, right?: { text: string; postings: reado
     to.put('entries', { ...mirror(entry, today()), ...mine })
     if (right) to.put('entries', { id: `c-${id}`, date: today(), text: right.text, source: 'correction', of: id, taxMonth, postings: right.postings, ...mine })
   })
-}
-
-/** A question on an entry, or the visitor's answer to one. */
-export function say(on: Note['on'], text: string, to?: Person): Back {
-  if (text.trim() === '') throw new Refused('noText')
-  need(on.table, on.id)
-  return write((writer) => writer.put('notes', { id: freshId('note'), on, from: 'nele', ...(to ? { to } : {}), at: stamp(), text: text.trim() }))
 }

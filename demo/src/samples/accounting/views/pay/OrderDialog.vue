@@ -56,5 +56,5 @@ tbody tr { border-block-end: var(--ui-border-width) solid var(--ui-table-rule); 
 .no { display: block; color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .day { padding-inline: var(--ui-space-3); color: var(--ui-ink-2); white-space: nowrap; }
 .figure { text-align: end; font-family: var(--ui-font-figures); white-space: nowrap; }
-.sum { font-weight: var(--ui-weight-semibold); border-block-end: 3px double var(--ui-ink); }
+.sum { font-weight: var(--ui-weight-semibold); border-block-end: calc(3 * var(--ui-border-width)) double var(--ui-ink); }
 </style>

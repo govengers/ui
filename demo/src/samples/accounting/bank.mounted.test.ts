@@ -162,7 +162,7 @@ describe('the states', () => {
     const { root } = await open('/', { show: 'error' })
     expect(words(root.querySelector('.ui-banner'))).toContain('The bank did not answer. You see the lines of 08.12.2026, 07:10.')
     expect(all(root, '.ui-item')).toHaveLength(10)
-    await press(button(root, 'Retry'))
+    await press(button(root.querySelector('.ui-banner')!, 'Retry'))
     await new Promise((resolve) => setTimeout(resolve, 950))
     await settle(8)
     expect(all(root, '.ui-banner')).toHaveLength(0)

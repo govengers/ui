@@ -9,10 +9,13 @@ import { paneOf, useAddress } from '../../parts/address'
 import { useWords } from '../../parts/words'
 import { monthOf } from '../../rules/money'
 import { atReset } from '../../state/books'
-import { bankingDay, daysLate } from '../../state/derived'
+import { bankingDay, daysLate, notesOn } from '../../state/derived'
 import { documentOf, grossOf, lookAt, returnedBills, senderOf, waitingDocuments, type Document } from '../../state/documents'
 
 export interface Row extends ListItem { document: Document; look: string }
+
+/** Jonas had it and it is back with what he found out. */
+const isAnswered = (id: string): boolean => notesOn('bills', id).at(-1)?.from === 'jonas'
 
 /** What somebody typed and has not approved yet, by document: going on to the next one loses nothing. */
 export const typed = reactive<Record<string, BillChange>>({})
@@ -30,8 +33,9 @@ export function useDesk(room: () => Room | undefined) {
     const { id, row } = document
     const look = document.kind === 'bill' ? lookAt(document.row) : undefined
     const late = document.kind === 'bill' && daysLate(document.row.due) > 0
+    const heard = document.kind === 'bill' && isAnswered(id)
     return {
-      id, document, title: senderOf(document), end: money(grossOf(document)), text: about(row), look: look ? say('accounting.bills.look.short', look) : '',
+      id, document, title: senderOf(document), end: money(grossOf(document)), text: heard ? t('accounting.bills.list.answered') : about(row), look: look && !heard ? say('accounting.bills.look.short', look) : '',
       note: document.kind === 'receipt' ? t('accounting.bills.list.receipt') : late ? due(document.row.due) : t(`accounting.bills.list.${document.row.via === 'debit' ? 'debitOn' : 'dueOn'}`, { day: when(document.row.via === 'debit' ? bankingDay(document.row.due) : document.row.due) }),
       ...(late ? { tone: 'danger' as const } : {}),
     }
@@ -72,13 +76,11 @@ export function useDesk(room: () => Room | undefined) {
       leaving.value = undefined
     }
   }
-  // Taken back, the document is up again: that is what one wants to see then.
+  // Taken back, the document is up again: that is what one wants to see then. An answer comes back by itself and takes nothing away.
   const done = new Set<string>()
   watch(waits, (now, before) => {
-    const back = [...now].find((id) => done.has(id) && !before.has(id))
-    if (back === undefined) return
-    done.delete(back)
-    at.id = back
+    const back = [...now].find((id) => !before.has(id) && done.delete(id))
+    if (back !== undefined && !isAnswered(back)) at.id = back
   })
 
   return { at, groups, current, pane: paneOf(at, opens, () => current.value?.id), dealWith, rowOf }

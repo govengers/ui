@@ -26,6 +26,13 @@ export const notesOn = (table: Note['on']['table'], id: string): Note[] => Objec
 /** The visitor asked and nobody has answered yet. */
 export const isWaiting = (line: Line): boolean => !line.placed && notesOn('lines', line.id).at(-1)?.from === 'nele'
 
+/** What the visitor asked, nobody has answered, and still matters. Their own answer to somebody waits for nobody. */
+export const asked = computed((): Note[] => Object.values(books.notes).filter(({ from, to, id, on }) => {
+  if (from !== 'nele' || to === undefined) return false
+  const talk = notesOn(on.table, on.id)
+  if (talk.at(-1)?.id !== id || talk.at(-2)?.to === 'nele') return false
+  return on.table === 'lines' ? books.lines[on.id]?.placed === false : on.table === 'bills' ? books.bills[on.id]?.stage === 'returned' : books.entries[on.id] !== undefined
+}))
 export const waiting = computed(() => lines.value.filter(isWaiting))
 export const toPlace = computed(() => lines.value.filter((line) => !line.placed && !isWaiting(line)))
 export const placed = computed(() => lines.value.filter((line) => line.placed).reverse())

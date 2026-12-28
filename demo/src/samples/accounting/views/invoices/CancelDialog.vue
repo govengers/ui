@@ -27,7 +27,7 @@ const { form, busy, error, clear } = useSubmit(async () => {
   const { number } = asked.value
   cancelInvoice(number)
   open.value = false
-  if (again.value) await router.push(invoiceLink(duplicateInvoice(number))!)
+  if (again.value) await router.push(invoiceLink(duplicateInvoice(number)))
 })
 defineExpose({
   show(invoice: Invoice): void {

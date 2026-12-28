@@ -17,7 +17,7 @@ const en = {
     read: 'Read: {party}, {amount}', demo: 'This is a sample: your file stays in the browser and is not read.', dismiss: 'Take it off the list',
   },
   list: {
-    label: 'Documents to check', returned: 'With Jonas',
+    label: 'Documents to check', returned: 'With Jonas', answered: 'Jonas answered',
     dueOn: 'due {day}', debitOn: 'debit {day}', receipt: 'paid',
   },
   look: {
@@ -46,7 +46,7 @@ const en = {
     title: 'Ask Jonas', what: 'What should he find out?', send: 'Ask Jonas',
     noDue: 'There is no due date on it. When do they want the money?', price: 'They took {before} {unit} last time and {now} now. Did we agree to that?', none: '',
   },
-  returned: { title: 'Jonas has it since {time}', takeBack: 'Check it myself' },
+  returned: { title: 'Waits for Jonas Wirth', takeBack: 'Check it myself' },
   done: {
     approved: 'Approved: {party}, {amount}', placed: 'Placed with its bank line: {party}, {amount}', returned: 'Jonas was asked: {party}', takenBack: 'Back in the list: {party}',
     discarded: 'Discarded: {party}, {number}', kept: '{number} counts as a bill of its own', reopened: 'Back to checking: {party}, {number}', orderCancelled: 'Order cancelled: {party}, {amount}',
@@ -85,7 +85,7 @@ const de: typeof en = {
     read: 'Gelesen: {party}, {amount}', demo: 'Das ist ein Beispiel: Deine Datei bleibt im Browser und wird nicht gelesen.', dismiss: 'Aus der Liste nehmen',
   },
   list: {
-    label: 'Belege zu prüfen', returned: 'Bei Jonas',
+    label: 'Belege zu prüfen', returned: 'Bei Jonas', answered: 'Jonas hat geantwortet',
     dueOn: 'fällig {day}', debitOn: 'Einzug {day}', receipt: 'bezahlt',
   },
   look: {
@@ -114,7 +114,7 @@ const de: typeof en = {
     title: 'Jonas fragen', what: 'Was soll er herausfinden?', send: 'Jonas fragen',
     noDue: 'Es steht kein Fälligkeitstag darauf. Bis wann wollen sie das Geld?', price: 'Letztes Mal waren es {before} {unit}, jetzt sind es {now}. War das so vereinbart?', none: '',
   },
-  returned: { title: 'Jonas hat ihn seit {time}', takeBack: 'Selbst prüfen' },
+  returned: { title: 'Wartet auf Jonas Wirth', takeBack: 'Selbst prüfen' },
   done: {
     approved: 'Freigegeben: {party}, {amount}', placed: 'Dem Bankumsatz zugeordnet: {party}, {amount}', returned: 'Jonas ist gefragt: {party}', takenBack: 'Wieder in der Liste: {party}',
     discarded: 'Verworfen: {party}, {number}', kept: '{number} zählt als eigener Beleg', reopened: 'Wieder zu prüfen: {party}, {number}', orderCancelled: 'Auftrag storniert: {party}, {amount}',

@@ -8,7 +8,7 @@ import { RouterLink } from 'vue-router'
 import Popover from '../../../../../../ui/Popover/Popover.vue'
 import { useWords } from '../../parts/words'
 import type { Invoice } from '../../rules/types'
-import { invoiceLink, linkTo } from '../../routes'
+import { placeOf } from '../../parts/places'
 import { historyOf, type Happened } from '../../state/history'
 import { useLetters } from './letter'
 
@@ -33,7 +33,7 @@ const says = (each: Happened): string => t(`accounting.invoices.happened.${each.
           <p class="letter">{{ letterOf(invoice, each.on) }}</p>
         </Popover>
         <span v-else>
-          <RouterLink v-if="each.what === 'cancelled'" :to="invoiceLink(each.with)!">{{ says(each) }}</RouterLink><template v-else>{{ says(each) }}</template><template v-if="each.what === 'paid' && each.from">, <RouterLink :to="linkTo('bank', undefined, { tab: 'placed', line: each.from })!">{{ t('accounting.invoices.happened.fromBank') }}</RouterLink></template><template v-if="each.by">, {{ person(each.by) }}</template>
+          <RouterLink v-if="each.what === 'cancelled'" :to="placeOf.invoices(each.with)">{{ says(each) }}</RouterLink><template v-else>{{ says(each) }}</template><template v-if="each.what === 'paid' && each.from">, <RouterLink :to="placeOf.lines(each.from)">{{ t('accounting.invoices.happened.fromBank') }}</RouterLink></template><template v-if="each.by">, {{ person(each.by) }}</template>
         </span>
       </li>
     </ol>

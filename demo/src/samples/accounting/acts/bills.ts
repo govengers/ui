@@ -1,6 +1,7 @@
 // What can be done with bills and slips, each with the words of its toast. The names are the
 // `data-action` of the buttons and what an agent calls.
 import * as command from '../commands/bills'
+import { returnBill } from '../commands/questions'
 import { useWords } from '../parts/words'
 import { sum } from '../rules/money'
 import { books, need } from '../state/books'
@@ -22,7 +23,7 @@ export function useBillActs() {
       return change(t('accounting.bills.done.approved', { party: senderOf(documentOf(id)!), amount: money((net ?? 0) + (vat ?? 0)) }), () => command.approveBill(id, fields), 'throw')
     },
     placeReceipt: (id: string, fields: Parameters<typeof command.placeReceipt>[1] = {}) => change(say('placed', id), () => command.placeReceipt(id, fields), 'throw'),
-    returnBill: (id: string, text: string) => change(say('returned', id), () => command.returnBill(id, text), 'throw'),
+    returnBill: (id: string, text: string) => change(say('returned', id), () => returnBill(id, text), 'throw'),
     takeBackBill: (id: string) => change(say('takenBack', id), () => command.takeBackBill(id)),
     discardBill: (id: string) => change(say('discarded', id), () => command.discardBill(id)),
     isAnotherBill: (id: string) => change(say('kept', id), () => command.isAnotherBill(id)),

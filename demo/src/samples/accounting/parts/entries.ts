@@ -2,9 +2,9 @@
 import type { RouteLocationRaw } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import type { Entry } from '../rules/types'
-import { invoiceLink, linkTo } from '../routes'
 import { books } from '../state/books'
 import { customerOf, supplierOf } from '../state/derived'
+import { placeOf } from './places'
 import { useWords } from './words'
 
 /** Customer or supplier; a slip and a month end entry have none. */
@@ -17,9 +17,9 @@ export function partyOf({ source, of }: Entry): string | undefined {
 
 /** Where the document of an entry stands. A correction leads to nothing of its own: it names the entry it is about. */
 export function documentLink({ source, of }: Entry): RouteLocationRaw | undefined {
-  if (source === 'invoice') return invoiceLink(of)
-  if (source === 'bill') return linkTo('bills.all', undefined, { id: of })
-  if (source === 'line') return linkTo('bank', undefined, { tab: 'placed', line: of })
+  if (source === 'invoice') return placeOf.invoices(of)
+  if (source === 'bill') return placeOf.bills(of)
+  if (source === 'line') return placeOf.lines(of)
   return undefined
 }
 

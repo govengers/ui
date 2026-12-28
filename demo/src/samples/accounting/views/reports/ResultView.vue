@@ -49,10 +49,9 @@ const missing = computed(() => {
   const { lines, bills } = missingIn(props.month)
   if (loading.value || lines + bills === 0) return undefined
   const parts = [lines > 0 ? t('accounting.reports.missing.lines', { n: lines }, lines) : '', bills > 0 ? t('accounting.reports.missing.bills', { n: bills }, bills) : ''].filter(Boolean)
-  const to = lines > 0 ? linkTo('bank') : linkTo('bills')
   return {
     text: t('accounting.reports.missing.text', { what: new Intl.ListFormat(locale.value).format(parts), month: nameOf(props.month) }, lines + bills),
-    ...(to ? { to, action: t(`accounting.reports.missing.${lines > 0 ? 'toBank' : 'toBills'}`, lines || bills) } : {}),
+    to: linkTo(lines > 0 ? 'bank' : 'bills'), action: t(`accounting.reports.missing.${lines > 0 ? 'toBank' : 'toBills'}`, lines || bills),
   }
 })
 
@@ -92,7 +91,7 @@ defineExpose({
     <section class="top" :aria-label="t('accounting.reports.result')">
       <div class="left">
         <Figure :key="month" size="lg" :label="t(running ? 'accounting.reports.leftSoFar' : 'accounting.reports.left', { month: nameOf(month) })" :value="sums.figures.month ?? 0" :format="money" :compare="compare" :loading="loading" />
-        <p v-if="driver && !loading" class="driver">{{ driver.text }} <component :is="linkTo('reports.account') ? RouterLink : 'span'" :to="linkTo('reports.account', { no: driver.no }, { period: month })">{{ account(driver.no) }}</component></p>
+        <p v-if="driver && !loading" class="driver">{{ driver.text }} <RouterLink :to="linkTo('reports.account', { no: driver.no }, { period: month })">{{ account(driver.no) }}</RouterLink></p>
       </div>
       <Chart
         class="months" type="bar" size="sm" values :label="t('accounting.reports.chart', { year: month.slice(0, 4) })" :by="t('accounting.reports.month')" :categories="categories" :series="series" :format="rounded"

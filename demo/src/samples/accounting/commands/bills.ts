@@ -3,7 +3,7 @@ import { accountOf, billState, isBankingDay, notesOn, paymentOf, supplierOf } fr
 import { books, freshId, isFiled, need, Refused, stamp, today, together, write, type Back } from '../state/books'
 import { addDays, monthOf, percentOf } from '../rules/money'
 import { discountFrom, postBill, rateOf } from '../rules/posting'
-import type { Bill, BillField, Person, Receipt } from '../rules/types'
+import type { Bill, BillField, Receipt } from '../rules/types'
 import { placeLine } from './bank'
 
 export type BillChange = Partial<Pick<Bill, 'no' | 'date' | 'due' | 'net' | 'vat' | 'account'>>
@@ -56,16 +56,6 @@ export function reopenBill(id: string): Back {
 export function isAnotherBill(id: string): Back {
   if (originalOf(need('bills', id)) === undefined) throw new Refused('gone')
   return write((to) => to.patch('bills', id, { duplicateOf: undefined }))
-}
-
-/** Back to Jonas with a sentence. */
-export function returnBill(id: string, text: string, to: Person = 'jonas'): Back {
-  if (need('bills', id).stage === 'approved') throw new Refused('approvedAlready', { number: need('bills', id).no })
-  if (text.trim() === '') throw new Refused('noText')
-  return write((write_) => {
-    write_.patch('bills', id, { stage: 'returned' })
-    write_.put('notes', { id: freshId('note'), on: { table: 'bills', id }, from: 'nele', to, at: stamp(), text: text.trim() })
-  })
 }
 
 /** Jonas has it, and the visitor wants to look at it after all. */

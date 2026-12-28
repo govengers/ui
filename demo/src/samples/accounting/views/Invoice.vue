@@ -85,7 +85,7 @@ async function ask(way: Way): Promise<void> {
   issue.value?.show(draft.row.value, way)
 }
 async function done(number: string, way: Way): Promise<void> {
-  await router.replace(way === 'another' ? { params: { id: 'new' } } : invoiceLink(number)!)
+  await router.replace(way === 'another' ? { params: { id: 'new' } } : invoiceLink(number))
   if (way !== 'another') return
   await nextTick()
   form.value?.focus('customer')

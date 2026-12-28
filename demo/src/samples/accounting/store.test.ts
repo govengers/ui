@@ -6,6 +6,7 @@ import * as bank from './commands/bank'
 import * as bills from './commands/bills'
 import * as entries from './commands/entries'
 import * as invoices from './commands/invoices'
+import * as questions from './commands/questions'
 import * as vat from './commands/vat'
 import { lowest } from './rules/cash'
 import { sum } from './rules/money'
@@ -54,7 +55,7 @@ function story(): Back[] {
   expect([...figures(), is.documentsToCheck.value]).toEqual([1388587, 382843, 3, 4])
   done.push(bank.placeLine('t32'), bank.placeLine('t34'))
   expect(figures()).toEqual([1721430, 50000, 1])
-  done.push(bank.askAboutLine('t29', 'jonas', 'Who is Marten Ahlers?'))
+  done.push(questions.askAboutLine('t29', 'jonas', 'Who is Marten Ahlers?'))
   expect([is.toPlace.value.length, is.waiting.value.map((line) => line.id)]).toEqual([0, ['t29']])
   bank.hearAboutLine('t29')
   expect([is.toPlace.value.length, is.waiting.value.length, proposalOf(books.lines['t29']!).key]).toEqual([1, 0, 'invoicePart'])
@@ -128,8 +129,8 @@ test('several lines are one step: refused together, taken back together', () => 
 
 test('asking takes the line out of the list; taking the question back takes the answer along', () => {
   const start = snapshot()
-  expect(reason(() => bank.askAboutLine('t29', 'jonas', '  '))[0]).toBe('noText')
-  const back = bank.askAboutLine('t29', 'jonas', 'Who is this?')
+  expect(reason(() => questions.askAboutLine('t29', 'jonas', '  '))[0]).toBe('noText')
+  const back = questions.askAboutLine('t29', 'jonas', 'Who is this?')
   bank.hearAboutLine('t29')
   back()
   expect(snapshot()).toEqual(start)
@@ -188,7 +189,7 @@ test('before that, an entry is changed in place and keeps what it was', () => {
   expect(reason(() => entries.changeEntry('e-r3', splitOfR3))).toEqual(['unbalanced', { rest: 8925 }])
   expect(reason(() => entries.reverseEntry('e-r3'))[0]).toBe('changeInstead')
   expect(reason(() => entries.changeEntry('m-2026-10', []))[0]).toBe('imported')
-  const back = [bank.placeLine('t26'), entries.changeEntry('e-r3', [...splitOfR3, { no: '1730', amount: -8925 }]), entries.say({ table: 'entries', id: 'e-r3' }, 'The boxes were 44.25.')]
+  const back = [bank.placeLine('t26'), entries.changeEntry('e-r3', [...splitOfR3, { no: '1730', amount: -8925 }]), questions.ask({ table: 'entries', id: 'e-r3' }, 'The boxes were 44.25.')]
   expect(books.entries['e-r3']!.before).toHaveLength(1)
   expect(is.openQuestions.value).toHaveLength(0)
   for (const undo of back.reverse()) undo()
@@ -256,7 +257,7 @@ test('a bill: checked, corrected, sent back, copied, discarded', () => {
   const start = snapshot()
   expect(reason(() => bills.approveBill('b15'))).toEqual(['copy', { number: 'L-20417' }])
   expect(reason(() => bills.approveBill('b14', { vat: 9000 }))).toEqual(['totalWrong', { should: 60976 }])
-  const done = [bills.discardBill('b15'), bills.approveBill('b14', { net: 46320, vat: 8801 }), bills.returnBill('b16', 'There is no due date. Please ask them.'), bills.placeReceipt('r5')]
+  const done = [bills.discardBill('b15'), bills.approveBill('b14', { net: 46320, vat: 8801 }), questions.returnBill('b16', 'There is no due date. Please ask them.'), bills.placeReceipt('r5')]
   expect(books.bills['b14']!.read).toEqual({ net: 51240, vat: 9736 })
   expect([books.lines['t26']!.placed, is.documentsToCheck.value]).toEqual([true, 1])
   bills.receiveBill('b99')()
@@ -273,7 +274,7 @@ test('an approval can be taken back until money is on its way, and what Jonas ha
   // The rent stands on the statement already, placed or not.
   expect(reason(() => bills.reopenBill('b13'))).toEqual(['leftAlready', { number: 'M-12/26' }])
   expect(reason(() => bills.reopenBill('b07'))).toEqual(['paidMeanwhile', { number: 'L-20388' }])
-  done.push(bills.cancelOrders(['b12']), bills.returnBill('b16', 'When do they want the money?'), bills.takeBackBill('b16'), bills.isAnotherBill('b15'))
+  done.push(bills.cancelOrders(['b12']), questions.returnBill('b16', 'When do they want the money?'), bills.takeBackBill('b16'), bills.isAnotherBill('b15'))
   expect([books.bills['b16']!.stage, is.notesOn('bills', 'b16'), books.bills['b15']!.duplicateOf]).toEqual(['check', [], undefined])
   for (const back of done.reverse()) back()
   expect(snapshot()).toEqual(start)

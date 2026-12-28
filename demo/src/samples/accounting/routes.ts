@@ -1,5 +1,5 @@
-// The eight views of Strazze and their addresses. A view that is not built yet has no `view`: then it
-// has no route, no area and no link anywhere, and with it all of them appear.
+// The views of Strazze and their addresses. Every link is made by `linkTo`, or by `placeOf`
+// (parts/places.ts) where a record is meant: then it leads to where that record stands at the moment.
 import type { RouteLocationRaw, RouteRecordRaw } from 'vue-router'
 import type { SampleNavItem } from '../sample'
 import { areaIcons } from './marks'
@@ -7,7 +7,7 @@ import { areaIcons } from './marks'
 type View = () => Promise<unknown>
 export type ViewName = 'bank' | 'invoices' | 'invoices.detail' | 'bills' | 'bills.pay' | 'bills.all' | 'vat' | 'reports' | 'reports.accounts' | 'reports.account'
 
-export const views: Record<ViewName, { path: string; title?: string; view?: View }> = {
+export const views: Record<ViewName, { path: string; title?: string; view: View }> = {
   bank: { path: '/', title: 'accounting.title.bank', view: () => import('./views/Bank.vue') },
   // ?tab=all&id=RE-2026-0169 opens the drawer
   invoices: { path: '/invoices', title: 'accounting.title.invoices', view: () => import('./views/Invoices.vue') },
@@ -25,15 +25,10 @@ export const views: Record<ViewName, { path: string; title?: string; view?: View
   'reports.account': { path: '/reports/accounts/:no', view: () => import('./views/Account.vue') },
 }
 
-export const routes: RouteRecordRaw[] = Object.entries(views).flatMap(([name, { path, title, view }]) => (view ? [{ path, name, component: view, ...(title ? { meta: { title } } : {}) } as RouteRecordRaw] : []))
+export const routes: RouteRecordRaw[] = Object.entries(views).map(([name, { path, title, view }]) => ({ path, name, component: view, ...(title ? { meta: { title } } : {}) }))
 
-/** Where a view is, or undefined while it does not exist: then the text stands without a link. */
-export function linkTo(name: ViewName, params?: Record<string, string>, query?: Record<string, string>): RouteLocationRaw | undefined {
-  return views[name].view && { name, ...(params ? { params } : {}), ...(query ? { query } : {}) }
-}
-
-/** An invoice: its own page, and until there is one the list with its drawer open. */
-export const invoiceLink = (id: string): RouteLocationRaw | undefined => linkTo('invoices.detail', { id }) ?? linkTo('invoices', undefined, { tab: 'all', id })
+export const linkTo = (name: ViewName, params: Record<string, string> = {}, query: Record<string, string> = {}): RouteLocationRaw => ({ name, params, query })
+export const invoiceLink = (id: string): RouteLocationRaw => linkTo('invoices.detail', { id })
 
 export const areas = ['bank', 'invoices', 'bills', 'vat', 'reports'] as const
-export const navigation = (t: (key: string) => string): SampleNavItem[] => areas.filter((name) => views[name].view).map((name) => ({ name, label: t(`accounting.nav.${name}`), icon: areaIcons[name] }))
+export const navigation = (t: (key: string) => string): SampleNavItem[] => areas.map((name) => ({ name, label: t(`accounting.nav.${name}`), icon: areaIcons[name] }))

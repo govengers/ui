@@ -3,7 +3,8 @@
 // figure comes from the specification, not from the page.
 import { describe, expect, test } from 'bun:test'
 import { settle } from '../../../../scripts/test/mount'
-import { askAboutLine, hearAboutLine, placeLine } from './commands/bank'
+import { hearAboutLine, placeLine } from './commands/bank'
+import { askAboutLine } from './commands/questions'
 import { approveBill } from './commands/bills'
 import { reverseEntry } from './commands/entries'
 import { fileReturn } from './commands/vat'

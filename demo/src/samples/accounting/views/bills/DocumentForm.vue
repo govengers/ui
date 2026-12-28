@@ -15,11 +15,11 @@ import { useSubmit } from '../../../../../../ui/submit'
 import { lineOfReceipt, postingDay, type BillChange } from '../../commands/bills'
 import { useAccountOptions } from '../../parts/accounts'
 import EntryTable from '../../parts/EntryTable.vue'
+import { placeOf } from '../../parts/places'
 import { useWords } from '../../parts/words'
 import { monthOf, percentOf } from '../../rules/money'
 import { postBill, postReceipt, rateOf } from '../../rules/posting'
 import type { Bill, BillField } from '../../rules/types'
-import { linkTo } from '../../routes'
 import { bankingDay } from '../../state/derived'
 import { lastBillOf, lookAt, type Document } from '../../state/documents'
 import { typed } from './desk'
@@ -109,7 +109,7 @@ defineExpose({ submit: () => { (root.value as HTMLFormElement | null)?.requestSu
       <p v-if="late" class="note"><Icon name="lock" size="sm" /><span>{{ t('accounting.bills.entryLate', { month: month(monthOf(row.date)), date: date(postingDay(row)) }) }}</span></p>
       <p v-if="bill?.via === 'debit'" class="note">{{ t('accounting.bills.debit', { date: date(bankingDay(row.due)) }) }}</p>
       <p v-if="document.kind === 'receipt'" class="note">
-        <template v-if="line">{{ t('accounting.bills.receipt.line', { date: date(line.date), party: line.party, amount: money(line.amount) }) }} <RouterLink :to="linkTo('bank', undefined, { line: line.id })!">{{ t('accounting.bills.receipt.toBank') }}</RouterLink></template>
+        <template v-if="line">{{ t('accounting.bills.receipt.line', { date: date(line.date), party: line.party, amount: money(line.amount) }) }} <RouterLink :to="placeOf.lines(line.id)">{{ t('accounting.bills.receipt.toBank') }}</RouterLink></template>
         <template v-else>{{ t('accounting.bills.receipt.none') }}</template>
       </p>
     </div>
@@ -128,7 +128,7 @@ defineExpose({ submit: () => { (root.value as HTMLFormElement | null)?.requestSu
 .total, .given { display: grid; gap: var(--ui-space-1); }
 .total { justify-items: end; }
 .name { font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); line-height: var(--ui-leading); }
-.sum { display: flex; align-items: center; min-height: var(--ui-control-h); font-family: var(--ui-font-figures); font-size: var(--ui-text-lg); font-weight: var(--ui-weight-semibold); border-block-end: 3px double var(--ui-ink); }
+.sum { display: flex; align-items: center; min-height: var(--ui-control-h); font-family: var(--ui-font-figures); font-size: var(--ui-text-lg); font-weight: var(--ui-weight-semibold); border-block-end: calc(3 * var(--ui-border-width)) double var(--ui-ink); }
 .note { grid-column: 1 / -1; display: flex; gap: var(--ui-space-2); margin: 0; font-size: var(--ui-text-sm); color: var(--ui-ink-2); }
 .note > .ui-icon { flex: none; margin-block-start: .15em; }
 .note:not(:has(> .ui-icon)) { display: block; }

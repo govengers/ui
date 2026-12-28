@@ -37,18 +37,16 @@ export function useInvoiceActs() {
       const number = command.nextNumber()
       const name = customer(id)
       final(() => command.issueInvoice(id, { send: way !== 'keep' }))
-      const link = invoiceLink(number)
-      toast({ message: say(way === 'keep' ? 'issued' : 'issuedSent', { number, customer: name }), ...(way === 'another' && link ? { action: { label: t('accounting.show'), run: () => void router.push(link) } } : {}) })
+      toast({ message: say(way === 'keep' ? 'issued' : 'issuedSent', { number, customer: name }), ...(way === 'another' ? { action: { label: t('accounting.show'), run: () => void router.push(invoiceLink(number)) } } : {}) })
       return number
     },
     sendInvoice: (id: string) => change(say('sent', { number: id, customer: customer(id) }), () => command.sendInvoice(id)),
     /** Undo leads back to the page it was written on. */
     discardDraft(id: string) {
       const name = customer(id)
-      const link = invoiceLink(id)
       return change(name ? say('discarded', { customer: name }) : say('discardedBlank'), () => {
         const back = command.discardDraft(id)
-        return () => { back(); if (link) void router.push(link) }
+        return () => { back(); void router.push(invoiceLink(id)) }
       })
     },
     /** A draft with today's date and the lines of this one; answers its id. */

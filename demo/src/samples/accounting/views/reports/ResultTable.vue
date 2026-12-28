@@ -28,9 +28,8 @@ const sheet = (row: Row, key: FigureKey) => {
   return row.no && month && row.figures[key] ? linkTo('reports.account', { no: row.no }, { period: month }) : undefined
 }
 function press({ key, no }: Row): void {
-  const to = no && linkTo('reports.account', { no }, { period: props.month })
-  if (to) void router.push(to)
-  else if (!no) opened.value = opened.value.includes(key) ? opened.value.filter((other) => other !== key) : [...opened.value, key]
+  if (no) void router.push(linkTo('reports.account', { no }, { period: props.month }))
+  else opened.value = opened.value.includes(key) ? opened.value.filter((other) => other !== key) : [...opened.value, key]
 }
 </script>
 

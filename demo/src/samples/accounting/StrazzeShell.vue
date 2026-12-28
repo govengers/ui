@@ -1,25 +1,28 @@
 <script setup lang="ts">
 // The frame of Strazze: the counts of what waits, search over everything, whoever is signed in, and
 // the keys that lead from area to area. It opens the books before any view asks for them.
-import { computed, onScopeDispose, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import type { Account } from '../../../../ui/AppShell/AppShell.vue'
 import Button from '../../../../ui/Button/Button.vue'
 import Icon from '../../../../ui/Icon/Icon.vue'
 import CommandPalette from '../../../../ui/blocks/CommandPalette/CommandPalette.vue'
+import NotificationInbox from '../../../../ui/blocks/NotificationInbox/NotificationInbox.vue'
 import { ariaKeys, useShortcuts, type Keys } from '../../../../ui/shortcuts'
-import { toast } from '../../../../ui/Toast/toast'
 import { useAgentAction } from '../../../../ui/agent/registry'
 import { useUndo } from '../../../../ui/undo'
 import { undo } from './actions'
 import { commandsIn, placesIn } from '../palette'
 import { useSample, type SampleNavItem } from '../sample'
 import SampleShell from '../SampleShell.vue'
+import { useAnswers } from './parts/answers'
+import { signsOf, useNotices } from './parts/notices'
 import { useWords } from './parts/words'
 import { resultLink, searchGroups } from './search'
 import { documentsToCheck, overdue, toPlace } from './state/derived'
-import { listen, openBooks, reading } from './state/start'
+import { openBooks, reading } from './state/start'
+import { bring, calls, live } from './world'
 
 const props = defineProps<{ nav: SampleNavItem[]; title: string }>()
 const { t, locale } = useI18n()
@@ -28,10 +31,9 @@ const sample = useSample()
 const words = useWords()
 
 openBooks(sample)
-onScopeDispose(listen((line, from) => toast({
-  message: t('accounting.answered', { person: words.person(from), party: line.party }), duration: 10_000,
-  action: { label: t('accounting.show'), run: () => void router.push({ name: 'bank', query: { line: line.id } }) },
-})))
+useAnswers()
+const { rows: notices } = useNotices()
+watch(notices, (now) => bring(sample.engine, now), { immediate: true })
 
 const history = useUndo()
 useAgentAction(undo, () => history.undo())
@@ -41,8 +43,7 @@ const counts = computed(() => (reading.value === 'loading' ? {} : { bank: toPlac
 const searching = ref(false)
 const groups = computed(() => searchGroups((key) => t(`accounting.search.${key}`), words))
 function go({ group, id }: { group: string; id: string }): void {
-  const to = resultLink(group, id)
-  if (to) void router.push(to)
+  void router.push(resultLink(group, id))
 }
 
 const letters: Record<string, Keys> = { bank: 'g b', invoices: 'g i', bills: 'g d', vat: 'g v', reports: 'g r' }
@@ -65,6 +66,7 @@ const account = computed<Account>(() => ({ name: words.person('nele'), detail: t
   <SampleShell :title="title" :nav="nav" :counts="counts" :account="account">
     <template #actions>
       <Button variant="ghost" :label="t('accounting.search.open')" :aria-keyshortcuts="ariaKeys('mod+k')" @click="searching = true"><template #icon><Icon name="search" /></template></Button>
+      <NotificationInbox :target="live.notices" :count="live.noticeCount" :needs-you="({ waits }) => waits" :signs="signsOf" :mark-read="calls.markNoticeRead" :mark-unread="calls.markNoticeUnread" :mark-all-read="calls.markAllNoticesRead" />
     </template>
     <slot />
   </SampleShell>
