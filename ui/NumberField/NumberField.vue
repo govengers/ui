@@ -201,7 +201,8 @@ defineExpose({ focus: () => input.value?.focus() })
 .ui-number[data-size="lg"] { min-width: 11rem; }
 .ui-number[data-size="xl"] { min-width: 16rem; }
 .ui-number[data-plain] { min-width: 0; }
-.ui-number:is([data-block], [data-plain]) { width: 100%; }
+/* As wide as its place, also where that is narrower than a quantity needs. */
+.ui-number:is([data-block], [data-plain]) { width: 100%; min-width: 0; }
 
 .ui-number__box { display: flex; align-items: center; cursor: text; }
 /* Number and unit stand in the middle together: both are as wide as their text and share what is left. */
