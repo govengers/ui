@@ -80,7 +80,8 @@ const lines = computed(() => {
   const drawn = props.marks.flatMap((mark, index) => {
     const at = places[index]
     // Between rows a line stands at the end that is nearer; its words say the value.
-    return at === undefined ? [] : [{ ...mark, at, after: Math.round((at / 100) * props.bins.length) }]
+    const place = ((at ?? 0) / 100) * props.bins.length
+    return at === undefined ? [] : [{ ...mark, at, after: Math.round(place), through: Math.abs(place - Math.round(place)) > 0.05 }]
   })
   return drawn.map((line, index) => ({ ...line, below: drawn.slice(0, index).filter(({ after }) => after === line.after).length }))
 })
@@ -106,7 +107,7 @@ const selectable = computed(() => props.modelValue !== undefined)
 /** The longest count, in signs: the lying bars leave room for it. */
 const widest = computed(() => Math.max(1, ...known.value.map(({ count }) => (count === null ? 1 : say(count).length))))
 /** A line through a bar and not at its end: the counts beside it step aside, and need twice the room for that. */
-const crossed = computed(() => lines.value.some(({ at }) => { const place = (at / 100) * props.bins.length; return Math.abs(place - Math.round(place)) > 0.05 }))
+const crossed = computed(() => lines.value.some(({ through }) => through))
 /** Rows where it is narrow: for something to press or to read at each bar, for counts that have no room beside each other in 18rem, and for a line with a long name. */
 const lies = computed(() => selectable.value || props.openLabel !== '' || props.bins.length * (crossed.value ? widest.value * 1.05 + 0.75 : widest.value * 0.45 + 0.25) > 18 || lines.value.some(({ label }) => label.length > 36))
 const list = useTemplateRef<HTMLElement>('list')
@@ -135,7 +136,7 @@ function onKey(event: KeyboardEvent): void {
 
       <!-- `role` because Safari drops a list without bullets. -->
       <ul v-if="lines.length > 0" class="ui-distribution__marks" role="list">
-        <li v-for="(line, index) in lines" :key="line.label" class="ui-distribution__mark" :style="{ '--at': line.at, '--row': index, '--after': line.after, '--below': line.below }"><span>{{ line.label }}</span></li>
+        <li v-for="(line, index) in lines" :key="line.label" class="ui-distribution__mark" :data-through="line.through || undefined" :style="{ '--at': line.at, '--row': index, '--after': line.after, '--below': line.below }"><span>{{ line.label }}</span></li>
       </ul>
 
       <ol ref="list" class="ui-distribution__bins" role="list" :aria-label="label" @keydown="onKey">
