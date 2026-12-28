@@ -107,8 +107,8 @@ const statuses = [{ value: 'online', label: 'Online' }, { value: 'busy', label: 
 .pairs { margin-top: var(--ui-space-4); }
 .pairs { display: flex; flex-wrap: wrap; gap: var(--ui-space-4) var(--ui-space-8); }
 .pairs > .row { flex-wrap: nowrap; margin: 0; }
-.names { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--ui-space-3) var(--ui-space-6); max-width: 40rem; margin: 0; padding: 0; list-style: none; }
-.names li { display: flex; align-items: center; gap: var(--ui-space-3); }
+.names { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--ui-space-3) var(--ui-space-6); max-width: 40rem; margin: 0; padding: 0; list-style: none; }
+.names li { display: flex; align-items: center; gap: var(--ui-space-3); min-width: 0; overflow-wrap: anywhere; }
 .sizes { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: var(--ui-space-4) var(--ui-space-5); margin: 0; }
 .sizes dd { margin: 0; }
 .use { color: var(--ui-muted); font-size: var(--ui-text-sm); }

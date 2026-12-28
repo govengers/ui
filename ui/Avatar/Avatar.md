@@ -90,7 +90,8 @@ The root is `role="img"` with `aria-label` "<alt>, <status>", e.g. "Ada Lovelace
 - The mark stands in a notch cut out of the disc and needs no ring: it is right on a hovered row, on the
   bar at the side and on a photo. On a ground of your own that is dark by day too, set `--ui-avatar-scheme: dark` around it, and the
   mark takes its night colour (AppShell does it for its navigation). A shadow or an outline of your own on the disc is cut too.
-- A company's picture is shown whole, on `--ui-paper`; a person's is cropped to the disc. Give people square
+- A company's picture is shown whole, on `--ui-paper`, but for the round corners of the square and the notch of a mark: a logo
+  needs a margin in its file. A person's is cropped to the disc. Give people square
   pictures with the face in the middle, twice the size they are shown in.
 - Something of yours lies over its end: set `--ui-avatar-covered` to that width around it, and the initials
   stand in the middle of what is left (AvatarGroup does).

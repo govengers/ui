@@ -60,7 +60,7 @@ test('initials: first and last word that is a name', () => {
     'Ludwig van Beethoven': 'LB', 'van Beethoven': 'B', 'von der Leyen, Ursula': 'UL', 'Weber, Anna': 'AW',
     'Dr. Anna Weber': 'AW', 'Prof. Dr. med. Karin von Stein': 'KS', 'Dipl.-Ing. Jonas Kraus': 'JK', 'J. R. R. Tolkien': 'JT',
     '(Extern) Jonas Kraus': 'JK', 'Jonas Kraus (external)': 'JK', 'aylin.demir@example.com': 'AD',
-    'Müller & Söhne GmbH & Co. KG': 'MS', 'Sundpapir ApS': 'S', 'Kestrel, Inc.': 'K', 'AG': 'A', '3M': '3', 'Lager 2': 'L2', '-': '', '': '',
+    'Müller & Söhne GmbH & Co. KG': 'MS', 'Sundpapir ApS': 'S', 'Kestrel, Inc.': 'K', 'AG': 'A', 'Volvo AB': 'V', 'Jan van As': 'JA', 'Sven Ek': 'SE', 'Ana Sa': 'AS', '3M': '3', 'Lager 2': 'L2', '-': '', '': '',
   }
   expect(Object.fromEntries(Object.keys(all).map(name => [name, initialsOf(name)]))).toEqual(all)
 })

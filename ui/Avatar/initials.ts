@@ -4,7 +4,10 @@
 const letter = /[\p{L}\p{N}]/u
 /** "Dr.", "Prof.", "Dipl.-Ing.", "med.", "Fa.", also without the full stop where nobody is called that. */
 const title = /^(\p{L}{2,}\.\S*|h\.c\.|dr|prof|mr|mrs|ms|herr|frau)$/iu
-const legalForm = /^(&|\+|und|and|co\.?|gmbh|mbh|ag|se|kg|kgaa|ohg|gbr|ug|e\.?\s?k\.?|e\.?v\.?|eg|ltd\.?|llc|inc\.?|plc|corp\.?|b\.?v\.?|n\.?v\.?|s\.?a\.?|sarl|s\.?r\.?l\.?|s\.?p\.?a\.?|oy|ab|as|a\/s|aps)$/iu
+const legalWord = /^(&|\+|und|and|co\.?|gmbh|mbh|kg|kgaa|ohg|gbr|e\.\s?k\.?|e\.v\.?|ltd\.?|llc|inc\.?|plc|corp\.?|b\.?v\.?|n\.?v\.?|s\.a\.?|sarl|s\.?r\.?l\.?|s\.?p\.?a\.?|a\/s|aps)$/iu
+/** Two letters that are a family name as well ("Jan van As", "Sven Ek"): a form of company only as companies write them. */
+const legalSign = /^(AG|SE|UG|eG|eK|eV|SA|AB|AS|OY|Oy)$/u
+const legalForm = { test: (word: string): boolean => legalWord.test(word) || legalSign.test(word) }
 /** Before a family name, and no name of its own: "van Beethoven" is a B. */
 const particle = /^(van|von|vom|zu|zur|zum|der|den|de|di|da|do|dos|das|del|della|du|la|le|les|ten|ter|af|av|al|el|bin|ibn|y)$/u
 

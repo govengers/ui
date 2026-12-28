@@ -63,7 +63,8 @@ const label = computed(() => [props.alt?.trim() || props.name.trim() || unknown.
   font-size: var(--ui-text-sm);
   vertical-align: middle;
 }
-.ui-avatar[data-size="xs"] { --_size: 1.25rem; --_mark: 0.375rem; --_out: 1px; font-size: var(--ui-text-xs); }
+/* No smaller mark: a ring and a dot with a bar would be the same few pixels. */
+.ui-avatar[data-size="xs"] { --_size: 1.25rem; --_mark: 0.5rem; --_out: 1px; font-size: var(--ui-text-xs); }
 .ui-avatar[data-size="sm"] { --_size: 1.75rem; --_mark: 0.5rem; font-size: var(--ui-text-xs); }
 .ui-avatar[data-size="lg"] { --_size: 3.5rem; --_mark: 0.875rem; --_out: -1px; font-size: var(--ui-text-lg); }
 .ui-avatar:not([data-kind="person"]) { --_out: 2px; }
