@@ -63,7 +63,7 @@ const label = (key: FieldKey, kind: FieldKind): string => {
   const field = t(`documents.words.field.${key}`)
   return kind === 'money' ? t('documents.desk.inEuro', { field }) : field
 }
-const hintOf = (key: FieldKey, unsure: boolean): string | undefined => (unsure ? t('documents.desk.unsure', { value: values[key] ? values[key]!.slice(0, 4) : '' }) : undefined)
+const doubt = (key: FieldKey): string => t('documents.desk.unsure', { value: values[key] ? values[key]!.slice(0, 4) : '' })
 </script>
 
 <template>
@@ -79,7 +79,7 @@ const hintOf = (key: FieldKey, unsure: boolean): string | undefined => (unsure ?
     <Field :label="t('documents.desk.folder')" :error="errors['folder']" required><Combobox v-model="folder" name="folder" :options="open" :placeholder="t('documents.desk.noFolder')" /></Field>
     <div v-if="asked.length > 0" class="two">
       <div v-for="{ key, kind, anchor, unsure } in asked" :key="key" :class="{ unsure, wide: unsure || kind === 'text' && key !== 'places' }" @focusin="use(key, anchor, $event)">
-        <Field :label="label(key, kind)" :error="errors[key]" :hint="hintOf(key, unsure !== undefined)" :required="key === 'amount'">
+        <Field :label="label(key, kind)" :error="errors[key]" :warning="unsure && doubt(key)" :required="key === 'amount'">
           <MoneyInput v-if="kind === 'money'" hide-currency :model-value="values[key] ? Number(values[key]) : null" :name="key" @update:model-value="(cents) => { values[key] = cents === null ? '' : String(cents) }" />
           <DateField v-else-if="kind === 'day'" :model-value="values[key] || null" :name="key" @update:model-value="(day) => { values[key] = day ?? ''; checked(key) }" />
           <Input v-else v-model="values[key]!" :name="key" />
@@ -99,6 +99,4 @@ const hintOf = (key: FieldKey, unsure: boolean): string | undefined => (unsure ?
 .beside > div { flex: 1 1 11rem; min-inline-size: 0; }
 .two { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: var(--ui-space-4) var(--ui-space-3); }
 .wide { grid-column: 1 / -1; }
-/* The one field to look at: its hint and its line take the colour of attention. */
-.unsure { --ui-muted: var(--ui-warning); --ui-border-strong: var(--ui-warning); }
 </style>
