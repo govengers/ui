@@ -62,7 +62,7 @@ const selected = defineModel<TableKey[]>('selected', { default: () => [] })
 const search = defineModel<string>('search', { default: '' })
 const allMatching = defineModel<boolean>('allMatching', { default: false })
 /** The row in the pane beside the list; bound, with null for none yet. */
-const current = defineModel<TableKey | null>('current')
+const current = defineModel<TableKey | null | undefined>('current')
 
 const slots = defineSlots<{
   [cell: `cell-${string}`]: (props: { row: Item; value: unknown }) => unknown
