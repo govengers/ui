@@ -24,5 +24,6 @@ const choose = (by: 1 | -1): void => { void act('chooseTry', { message: props.tr
 </template>
 
 <style scoped>
-.tries { display: inline-flex; align-items: center; color: var(--ui-muted); font-size: var(--ui-text-xs); }
+/* The arrows stand on the edge of the words over them. */
+.tries { display: inline-flex; margin-inline: calc((var(--ui-icon-sm) - var(--ui-control-h-sm)) / 2); align-items: center; color: var(--ui-muted); font-size: var(--ui-text-xs); }
 </style>

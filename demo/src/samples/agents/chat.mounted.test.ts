@@ -190,7 +190,7 @@ test('on a phone one of the three stands there at a time, and it heads the page'
   const own = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!
   Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => 390 })
   try {
-    for (const [path, title] of [['/chat', 'Chat'], ['/chat/T-1', 'Storm on Saturday'], ['/chat/T-1?open=D-1', 'Saturday, 21 Nov: sailings at risk'], ['/chat/T-1?open=manual&at=M-2.2', 'Operations manual']]) {
+    for (const [path, title] of [['/chat', 'Chat'], ['/chat/T-1', 'Storm on Saturday'], ['/chat/T-1?open=D-1', 'Saturday, 21 Nov: sailings at risk'], ['/chat/T-1?open=manual&at=M-5.2', 'Operations manual']]) {
       const { root } = await open(path)
       expect(all(root, 'h1').filter((each) => each.closest('[inert]') === null).map(text)).toEqual([title!])
     }

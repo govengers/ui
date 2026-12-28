@@ -40,7 +40,8 @@ export const answerOf = (line: Line): ChatMessage => ({
 export const stepsOf = ({ message, now }: Line): AgentStep[] => message.steps.map((label, at) => ({
   id: String(at), label, doing: doingOf(label), status: at < message.step ? 'done' : at === message.step && now === 'thinking' ? 'running' : 'waiting',
 }))
-export const sourcesOf = (state: State, { cites }: Message): CitationSource[] => cites.map((cite) => {
+/** What it stands on; one that was stopped only names what it had come to. */
+export const sourcesOf = (state: State, { message: { cites }, now, text }: Line): CitationSource[] => cites.filter(({ n }) => now !== 'stopped' || text.includes(`[${n}]`)).map((cite) => {
   const source = get(state, 'sources', cite.source)
   return { title: source.name, place: placeOf(source, cite), quote: passageOf(source, cite.quote) }
 })

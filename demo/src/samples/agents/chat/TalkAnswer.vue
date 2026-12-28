@@ -33,7 +33,7 @@ const { name, time } = useWords()
 
 const message = computed(() => props.line.message)
 const answer = computed(() => answerOf(props.line))
-const sources = computed(() => sourcesOf(state.value, message.value))
+const sources = computed(() => sourcesOf(state.value, props.line))
 const document = computed(() => (isUnderWay(props.line) && message.value.version === null ? undefined : find(state.value, 'docs', message.value.opens)))
 const request = computed(() => find(state.value, 'requests', message.value.request))
 const goesOn = computed(() => props.line.newest && !props.reading)
@@ -76,5 +76,8 @@ async function again(): Promise<void> { problem.value = (await act('retryAnswer'
 .answer { display: grid; gap: var(--ui-space-3); }
 .aside { display: flex; align-items: flex-start; gap: var(--ui-space-2); margin: 0; color: var(--ui-ink-2); }
 .aside > .ui-icon { flex: none; margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); color: var(--ui-muted); }
+/* One line with a button in it. */
+.aside:has(button) { align-items: center; }
+.aside:has(button) > .ui-icon { margin-block-start: 0; }
 .document { max-inline-size: 26rem; }
 </style>

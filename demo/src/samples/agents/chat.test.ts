@@ -6,6 +6,7 @@ import { startState } from './data/start'
 import type { Message, State } from './model'
 import { advance } from './play/advance'
 import { claimOf, doingOf, headingOf, isAnswering, isUnread, passageOf, pathOf, shownOf, stateOf, threadRows } from './rules/chat'
+import { sourcesOf } from './chat/lines'
 import { deskOf } from './rules/desk'
 import { blocksOf } from './rules/documents'
 import { answerTo } from './rules/reply'
@@ -174,6 +175,14 @@ test('the list: by day, newest first, found by what was written in it', () => {
   expect(threadRows(start, opening, '').map(({ key, rows }) => [key, rows.map(({ thread }) => thread.id)])).toEqual([['today', ['T-2', 'T-1']], ['yesterday', ['T-3']]])
   expect(threadRows(start, opening, 'north-west').flatMap(({ rows }) => rows.map(({ thread }) => thread.id))).toEqual(['T-1'])
   expect(threadRows(start, nov(23, '08:00'), '')[0]!.key).toBe('before')
+})
+
+test('an answer that was stopped names the sources it had come to, and no others', () => {
+  const message = get(start, 'messages', 'M-5')
+  const text = message.text.slice(0, message.text.indexOf('[2]'))
+  const line = { id: message.id, from: message.from, at: '', text, message, tries: [message], newest: true }
+  expect(sourcesOf(start, { ...line, now: 'stopped' }).map(({ title }) => title)).toEqual(['Wind forecast'])
+  expect(sourcesOf(start, { ...line, now: 'writing' })).toHaveLength(3)
 })
 
 test('the example in the field for a change is one that has not been done yet, and works', () => {
