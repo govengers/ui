@@ -91,6 +91,25 @@ test('off by a reason or while it runs, its menu opens by no key either, and one
 })
 
 test('without other ways it is one Button', async () => {
-  const { root, main, more } = await shown({ items: [] })
-  expect([more, root.querySelector('[role="menu"]'), main.classList.contains('ui-split-button__main')]).toEqual([undefined, null, false])
+  for (const items of [[], [{ heading: 'Not for you', items: [] }], [{ label: '-' }]]) {
+    const { root, main, more } = await shown({ items })
+    expect([more, root.querySelector('[role="menu"]'), main.classList.contains('ui-split-button__main')]).toEqual([undefined, null, false])
+    view!.unmount()
+  }
+})
+
+test('when the last other way goes, the focus goes from the chevron, or from its menu, to the main one', async () => {
+  for (const opened of [false, true]) {
+    const { props, main, more, items } = await shown()
+    more!.focus()
+    if (opened) {
+      key(more!, 'ArrowDown')
+      await settle(2)
+      expect(document.activeElement === items()[0]).toBe(true)
+    }
+    props['items'] = []
+    await settle(2)
+    expect(document.activeElement === main).toBe(true)
+    view!.unmount()
+  }
 })

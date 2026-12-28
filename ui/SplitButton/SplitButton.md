@@ -4,7 +4,7 @@ tier: primitive
 group: Actions
 line: Button for the usual way to do something, with the other ways to do it behind a chevron
 intent: [split button, button with menu, button dropdown, action variants, dropdown button, more ways, post and print, send later]
-uses: [Button, Icon, Menu, shortcuts]
+uses: [Button, focus, Icon, Menu, shortcuts]
 livewire: false
 status: ready
 laws: [hicks-law, law-of-proximity, pareto-principle]
@@ -101,4 +101,5 @@ names tell them apart. While it runs, the main one is `aria-busy` and `aria-disa
   what a practised hand does without looking.
 - What destroys is not a way of saving. It stands apart as a `danger-quiet` Button.
 - In a form, `type="submit"` sends it the usual way, also by Enter in a field. A `run` that sends as well sets
-  what differs first and then calls the same `submit`.
+  what differs, calls `requestSubmit()` on the form, so that the same fields are checked (`submit()` of `useSubmit`
+  checks none), and sets it back at once: after a refused text, Ctrl and Enter go the usual way again.

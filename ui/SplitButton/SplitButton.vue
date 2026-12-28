@@ -6,7 +6,9 @@
 import { computed, useAttrs, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
+import { useKeptFocus } from '../focus'
 import Icon from '../Icon/Icon.vue'
+import { sectionsOf } from '../Menu/menu'
 import Menu, { type MenuEntry } from '../Menu/Menu.vue'
 import type { Keys } from '../shortcuts'
 
@@ -30,20 +32,25 @@ const props = withDefaults(defineProps<{
 }>(), { variant: 'primary', size: 'md', type: 'button' })
 
 const { t } = useI18n()
+/** A group with nothing in it, or a line alone, is no other way. */
+const others = computed(() => sectionsOf(props.items).length > 0)
 const attrs = useAttrs()
 /** Off while its menu is open (the shortcut of the main one, a push): what it offers cannot be done now. */
 const menu = useTemplateRef<InstanceType<typeof Menu>>('menu')
 watch(() => props.disabled || props.loading, (off) => { if (off) menu.value?.close() })
+/** Its last other way went while the chevron had the focus: the main one takes it. */
+const root = useTemplateRef<HTMLElement>('root')
+useKeptFocus(root, () => root.value?.querySelector('button'))
 const mainAttrs = computed(() => Object.fromEntries(Object.entries(attrs).filter(([key]) => key !== 'class' && key !== 'style')))
 </script>
 
 <template>
-  <span class="ui-split-button" :class="attrs['class']" :style="attrs['style'] as string | undefined" :data-variant="variant" :data-block="block || undefined" :data-waiting="loading || undefined">
-    <Button v-bind="mainAttrs" :variant="variant" :size="size" :type="type" :disabled="disabled" :reason="reason" :loading="loading" :done="done" :block="block" :keys="keys" :class="{ 'ui-split-button__main': items.length > 0 }">
+  <span ref="root" class="ui-split-button" :class="attrs['class']" :style="attrs['style'] as string | undefined" :data-variant="variant" :data-block="block || undefined" :data-waiting="loading || undefined">
+    <Button v-bind="mainAttrs" :variant="variant" :size="size" :type="type" :disabled="disabled" :reason="reason" :loading="loading" :done="done" :block="block" :keys="keys" :class="{ 'ui-split-button__main': others }">
       <template v-if="$slots.icon" #icon><slot name="icon" /></template>
       <slot />
     </Button>
-    <Menu v-if="items.length > 0" ref="menu" :items="items" :label="menuLabel ?? t('ui.otherWays')" align="end">
+    <Menu v-if="others" ref="menu" :items="items" :label="menuLabel ?? t('ui.otherWays')" align="end">
       <template #trigger="{ toggle, expanded }">
         <Button :variant="variant" :size="size" :disabled="disabled || loading" :reason="loading ? undefined : reason" :label="menuLabel ?? t('ui.otherWays')" class="ui-split-button__more" v-bind="expanded" @click="toggle">
           <template #icon><Icon name="chevron-down" /></template>
@@ -73,7 +80,7 @@ const mainAttrs = computed(() => Object.fromEntries(Object.entries(attrs).filter
 .ui-split-button[data-waiting] .ui-split-button__more { --ui-disabled-opacity: 1; cursor: progress; }
 @media (forced-colors: active) { .ui-split-button[data-waiting] .ui-split-button__more.ui-button { color: ButtonText; border-color: ButtonText; } }
 .ui-split-button .ui-split-button__more :deep(.ui-icon) { transition: rotate var(--ui-duration-move) var(--ui-ease), translate var(--ui-duration-fast) var(--ui-ease-out); }
-.ui-split-button .ui-split-button__more[aria-expanded="true"] :deep(.ui-icon) { rotate: calc(var(--ui-moves) * 180deg); }
+.ui-split-button .ui-split-button__more[aria-expanded="true"] :deep(.ui-icon) { rotate: 180deg; }
 @media (pointer: coarse) {
   .ui-split-button .ui-split-button__more { min-width: var(--ui-touch-min); }
 }
