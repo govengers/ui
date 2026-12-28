@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // One part that runs out, from top to bottom: how much is missing and why, the days it is missing
 // on, what helps, who waits for it, and the one button that settles it.
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ActionBar from '../../../../../ui/ActionBar/ActionBar.vue'
 import Button from '../../../../../ui/Button/Button.vue'
@@ -52,6 +52,9 @@ async function run(work: () => Promise<boolean>): Promise<void> {
   waited.value = props.detail.orders.length
   if (await work()) picks.value = []
   busy.value = false
+  // What was pressed is gone with the shortage: the focus stays in the part.
+  await nextTick()
+  if (document.activeElement === document.body) root.value?.focus({ preventScroll: true })
 }
 const apply = (keys: readonly FixKind[]): Promise<void> => run(() => send('applyFixes', { body: { item: props.detail.item, fixes: keys.map((key) => ({ key })) }, facts: { name: props.detail.name }, count: keys.length }))
 /** The delivery is counted at the dock; until that view is there it is booked in as announced. */
@@ -80,10 +83,10 @@ defineExpose({ focus: () => root.value?.focus({ preventScroll: true }), isHidden
         <div class="name"><h2 class="ui-display">{{ detail.name }}</h2><code>{{ detail.item }}</code></div>
         <dl><div v-for="place in places" :key="place.key"><dt>{{ t(`erp.shortages.${place.key}`) }}</dt><dd>{{ words.quantity(place.amount, detail.unit) }}</dd></div></dl>
         <div v-if="detail.cause" class="why"><strong>{{ missing }}</strong> <CauseLine :cause="detail.cause" /></div>
-        <template v-else>
-          <p class="why covered" role="status"><Icon name="circle-check" />{{ waited > 0 ? t('erp.shortages.coveredAll', { n: waited }, waited) : t('erp.shortages.coveredHall') }}</p>
-          <Button v-if="next" class="next" :to="{ query: { part: next.item } }">{{ t('erp.shortages.next', { name: next.name }) }}</Button>
-        </template>
+        <div v-else class="why covered">
+          <p role="status"><Icon name="circle-check" />{{ waited > 0 ? t('erp.shortages.coveredAll', { n: waited }, waited) : t('erp.shortages.coveredHall') }}</p>
+          <Button v-if="next" size="sm" :to="{ query: { part: next.item } }">{{ t('erp.shortages.next', { name: next.name }) }}</Button>
+        </div>
       </header>
 
       <section :aria-label="t('erp.shortages.balance')">
@@ -133,11 +136,11 @@ section > h3 { margin-block-end: var(--ui-space-3); }
 dl { display: flex; gap: var(--ui-space-5); margin: 0; }
 dt { color: var(--ui-muted); font-size: var(--ui-text-xs); }
 dd { margin: 0; font-weight: var(--ui-weight-medium); font-variant-numeric: tabular-nums lining-nums; }
-.why, .next { grid-column: 1 / -1; margin: 0; }
-.next { justify-self: start; margin-block-start: var(--ui-space-2); }
-.why :deep(p) { display: inline; }
+.why { grid-column: 1 / -1; margin: 0; }
+.why:not(.covered) :deep(p) { display: inline; }
 .why strong { color: var(--ui-danger); }
-.covered { display: flex; align-items: center; gap: var(--ui-space-2); color: var(--ui-success-ink); font-weight: var(--ui-weight-medium); }
+.covered { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-4); }
+.covered p { display: flex; align-items: center; gap: var(--ui-space-2); margin: 0; color: var(--ui-success-ink); font-weight: var(--ui-weight-medium); }
 .bar { padding-inline: var(--ui-page-p); background: var(--ui-surface); }
 
 /* The sentence over its buttons, which share the row. */

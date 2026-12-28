@@ -21,6 +21,6 @@ const series = computed(() => [
 </script>
 
 <template>
-  <Chart :label="t('erp.shortages.balanceOf', { name: detail.name })" type="bar" height="9rem" :categories="categories" :series="series"
+  <Chart :label="t('erp.shortages.balanceOf', { name: detail.name })" type="bar" height="8rem" :categories="categories" :series="series"
     :format="(value: number) => words.quantity(value, detail.unit)" :tick-format="(value: number) => formatNumber(value, locale)" />
 </template>

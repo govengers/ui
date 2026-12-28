@@ -23,7 +23,7 @@ import { useSearchGroups } from './search'
 const props = defineProps<{ nav: SampleNavItem[]; title: string }>()
 const { t, locale } = useI18n()
 const router = useRouter()
-const { theme, shortcutsOpen, startOver } = useSample()
+const { look, theme, shortcutsOpen, startOver } = useSample()
 const { undo, undoable } = useUndo()
 
 const me = useLive(live.me)
@@ -66,7 +66,7 @@ const account = computed<Account>(() => ({
   <SampleShell :title="title" :nav="nav" :counts="counts" :account="account">
     <template #brand><span class="brand"><strong class="ui-display">Stillage</strong><span>Tarnholt</span></span></template>
     <template #actions>
-      <Button class="search" variant="ghost" :aria-keyshortcuts="ariaKeys('mod+k')" @click="searching = true"><template #icon><Icon name="search" /></template><span class="wide">{{ t('erp.search.open') }}</span> <Kbd class="wide" keys="mod+k" hint /></Button>
+      <Button class="search" variant="ghost" :aria-keyshortcuts="ariaKeys('mod+k')" @click="searching = true"><template #icon><Icon name="search" /></template><span class="wide">{{ t('erp.search.open') }}</span> <Kbd v-if="look.shell !== 'sidebar'" class="wide" keys="mod+k" hint /></Button>
       <Button class="undo" variant="ghost" :disabled="undoable === undefined" :label="undoable === undefined ? t('ui.undo') : t('ui.undoOf', { change: undoable })" @click="undo"><template #icon><Icon name="undo-2" /></template></Button>
       <NotificationInbox :target="live.notices" :count="live.noticeCount" :mark-read="calls.markNoticeRead" :mark-all-read="calls.markAllNoticesRead" />
     </template>

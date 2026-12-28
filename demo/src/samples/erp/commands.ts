@@ -35,12 +35,14 @@ export function useCommands(): (name: Name, given?: Send) => Promise<boolean> {
 
   async function message(name: Name, { id, facts, count }: Send, { done, effect }: Done): Promise<string> {
     const { say, list } = words.value
+    /** Two orders by name, more of them as a number: it is read in passing. */
+    const orders = (ids: readonly string[]): string => (ids.length > 2 ? t('erp.done.orders', { n: ids.length }) : list(ids))
     const sentences = [say(`erp.done.${name}`, { order: id ?? '', ...done[0]?.data, ...facts }, count)]
     if (effect.onTime.length > 0) {
       const { late } = await connection.value.query(live.overview, {})
-      sentences.push(late.orders === 0 ? t('erp.done.allOnTime') : say('erp.done.onTime', { orders: list(effect.onTime) }, effect.onTime.length))
+      sentences.push(late.orders === 0 ? t('erp.done.allOnTime') : say('erp.done.onTime', { orders: orders(effect.onTime) }, effect.onTime.length))
     }
-    if (effect.late.length > 0) sentences.push(say('erp.done.late', { orders: list(effect.late) }, effect.late.length))
+    if (effect.late.length > 0) sentences.push(say('erp.done.late', { orders: orders(effect.late) }, effect.late.length))
     if (effect.runsOut.length > 0) sentences.push(say('erp.done.short', { items: list(effect.runsOut) }, effect.runsOut.length))
     return sentences.join(' ')
   }

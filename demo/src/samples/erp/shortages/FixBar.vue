@@ -12,12 +12,12 @@ const { t } = useI18n()
 const words = useWords()
 
 const sentence = computed(() => {
-  const { shortage, orders, draft, unit } = props.detail
+  const { shortage, orders, fixes, draft, unit } = props.detail
   const say = (key: string, facts = {}, count?: number): string => words.value.say(`erp.shortages.${key}`, facts, count)
   if (shortage === null) return ''
   if (draft === null) {
     const total = orders.reduce((sum, order) => sum + order.total, 0)
-    if (orders.length > 0) return say('noPick', { total }, orders.length)
+    if (orders.length > 0) return say(fixes.length > 0 ? 'noPick' : 'someLate', { total }, orders.length)
     return shortage.waits.length > 0 ? say('noPickHall', { orders: words.value.list(shortage.waits) }, shortage.waits.length) : say('noPickSoon')
   }
   return orders.length === 0 ? draft.short === 0 ? say('covers') : say('stillShort', { quantity: draft.short, unit }) : draft.late === 0 ? say('allBack', {}, orders.length) : say('someLate', { total: draft.lateTotal }, draft.late)
@@ -40,7 +40,7 @@ const over = computed(() => props.detail.draft?.overload[0])
 </template>
 
 <style scoped>
-.sum { margin: 0; color: var(--ui-ink-2); }
+.sum { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--ui-space-2); margin: 0; color: var(--ui-ink-2); }
 strong { color: var(--ui-ink); }
 .over { display: flex; align-items: center; gap: var(--ui-space-1); color: var(--ui-warning-ink); }
 </style>

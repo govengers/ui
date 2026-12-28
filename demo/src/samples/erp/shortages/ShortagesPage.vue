@@ -10,6 +10,7 @@ import Button from '../../../../../ui/Button/Button.vue'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import Page from '../../../../../ui/Page/Page.vue'
 import PageHeader from '../../../../../ui/PageHeader/PageHeader.vue'
+import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
 import type { FixKind } from '../rules/fixes'
 import { useWords } from '../words'
 import { live } from '../world'
@@ -72,7 +73,9 @@ async function leave(): Promise<void> {
 
 <template>
   <Page width="fill" data-page="shortages" class="shortages" :data-open="asked !== undefined || undefined">
-    <PageHeader class="head" :title="t('erp.shortages.title')" :subtitle="line" :loading="line === undefined && !broken" />
+    <PageHeader class="head" :title="t('erp.shortages.title')">
+      <template v-if="line || !broken" #subtitle>{{ line }}<Skeleton v-if="!line" width="min(100%, 26rem)" /></template>
+    </PageHeader>
     <Banner v-if="broken && list.data.value" variant="danger">{{ t('erp.shortages.failed', { time: planned }) }}<template #action><Button size="sm" @click="again">{{ t('ui.retry') }}</Button></template></Banner>
 
     <EmptyState v-if="broken && !list.data.value" icon="triangle-exclamation-point" :title="t('erp.shortages.failedFirst')" :description="t('erp.shortages.failedText')">
@@ -93,7 +96,7 @@ async function leave(): Promise<void> {
 
 <style scoped>
 .shortages { container: shortages / inline-size; }
-.panes { display: grid; grid-template-columns: clamp(17rem, 27cqi, 22rem) minmax(0, 1fr); min-height: 0; margin: 0 calc(-1 * var(--ui-page-p)) calc(-1 * var(--ui-page-p)); border-block-start: var(--ui-border-width) solid var(--ui-border); background: var(--ui-surface); }
+.panes { display: grid; grid-template-columns: clamp(20.5rem, 30cqi, 23rem) minmax(0, 1fr); min-height: 0; margin: 0 calc(-1 * var(--ui-page-p)) calc(-1 * var(--ui-page-p)); border-block-start: var(--ui-border-width) solid var(--ui-border); background: var(--ui-surface); }
 /* A look whose header is a band ends it at the panes. */
 .head + .panes { margin-block-start: calc(-1 * var(--ui-header-lift)); }
 .list { border-inline-end: var(--ui-border-width) solid var(--ui-border); }

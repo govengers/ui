@@ -13,8 +13,8 @@ const { t } = useI18n()
 const words = useWords()
 const columns = computed<TableColumn[]>(() => [
   { key: 'customer', label: t('erp.shortages.customer') },
-  { key: 'id', label: t('erp.shortages.order') },
-  { key: 'promised', label: t('erp.shortages.promised') },
+  { key: 'id', label: t('erp.shortages.order'), hideOnPhone: true },
+  { key: 'promised', label: t('erp.shortages.promised'), hideOnPhone: true },
   { key: 'ships', label: t('erp.shortages.ships') },
   { key: 'total', label: t('erp.shortages.total'), align: 'end' },
 ])
@@ -22,7 +22,7 @@ const columns = computed<TableColumn[]>(() => [
 
 <template>
   <Table :columns="columns" :rows="orders" row-key="id" :caption="t('erp.shortages.held')" frameless>
-    <template #cell-customer="{ row }"><span class="customer">{{ row.customer }}</span></template>
+    <template #cell-customer="{ row }"><span class="who"><strong>{{ row.customer }}</strong><span class="short"><RecordLink :id="row.id" /></span></span></template>
     <template #cell-id="{ row }"><RecordLink :id="row.id" /></template>
     <template #cell-promised="{ row }">{{ words.day(row.promised) }}</template>
     <template #cell-ships="{ row }">
@@ -38,8 +38,11 @@ const columns = computed<TableColumn[]>(() => [
 </template>
 
 <style scoped>
-.customer { font-weight: var(--ui-weight-medium); }
-.ships { display: inline-flex; flex-wrap: wrap; column-gap: var(--ui-space-2); }
+strong { font-weight: var(--ui-weight-medium); }
+/* As cards the order stands beside its customer; its promise is in "7 days late". */
+.short { display: none; }
+@container (max-width: 48rem) { .short { display: inline; color: var(--ui-muted); } }
+.who, .ships { display: inline-flex; flex-wrap: wrap; column-gap: var(--ui-space-2); }
 s { color: var(--ui-muted); }
 .late { color: var(--ui-danger); }
 .kept { color: var(--ui-success-ink); }

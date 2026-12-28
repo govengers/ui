@@ -55,7 +55,7 @@ legend { display: flex; align-items: center; justify-content: space-between; gap
 .head, .line { display: grid; grid-template-columns: var(--_cells); column-gap: var(--ui-space-4); }
 .head { padding-inline-start: calc(var(--ui-space-5) + var(--ui-space-3)); padding-block-end: var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-xs); }
 .head > :nth-child(n + 3), .cost, .effect { text-align: end; }
-.fix { width: 100%; padding-block: var(--ui-space-2); border-block-start: var(--ui-border-width) solid var(--ui-divider); font-size: var(--ui-text-md); transition: background-color var(--ui-duration-fast) var(--ui-ease); }
+.fix { width: 100%; padding-block: var(--ui-space-2); border-block-start: var(--ui-border-width) solid var(--ui-divider); font-size: var(--ui-text-md); }
 .fix :deep(.ui-checkbox__text), .fix :deep(.ui-checkbox__label) { flex: 1; min-width: 0; }
 .line { align-items: baseline; }
 .what { display: grid; min-width: 0; }
@@ -64,7 +64,6 @@ legend { display: flex; align-items: center; justify-content: space-between; gap
 .over { flex-basis: 100%; display: flex; align-items: center; gap: var(--ui-space-1); color: var(--ui-warning-ink); }
 .day, .cost, .effect { font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
 .effect[data-none] { color: var(--ui-muted); }
-@media (hover: hover) { .fix:hover { background: var(--ui-surface-2); } }
 /* Room for the fix and its note in one line. */
 @container (min-width: 48rem) { .what { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--ui-space-3); } }
 /* Too narrow for columns: the facts stand under the sentence, each with room of its own. */
