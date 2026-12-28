@@ -43,6 +43,35 @@ Do not load:
 |------|-----|
 | `Toast.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
 
+## Example
+
+```vue
+<script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+import Button from '@/ui/Button/Button.vue'
+import { errorText } from '@/ui/submit'
+import { toast } from '@/ui/Toast/toast'
+import Toast from '@/ui/Toast/Toast.vue'
+
+const { t } = useI18n()
+const link = '/invoices/2026-0125'
+async function copyLink(): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(location.origin + link)
+    toast({ message: 'Link copied', variant: 'success' })
+  } catch (failure) {
+    toast({ message: 'The link was not copied', detail: errorText(failure, t), variant: 'danger' })
+  }
+}
+</script>
+
+<template>
+  <Button @click="copyLink">Copy link</Button>
+  <!-- Once, in src/App.vue beside the RouterView. A project made with start has it there. -->
+  <Toast />
+</template>
+```
+
 ## Props
 
 | Prop | Type | Default | Notes |
@@ -76,7 +105,8 @@ try {
 | `link` | `{ text, to }` | none | these words of the message lead there: the folder it was filed in, the record that was made. The toast stays |
 | `action` | `{ label, run }` | none | one follow-up; running it closes the toast |
 
-`toast()` answers with an id; `dismiss(id)` closes that one when its cause is gone. `toasts` is the queue, to read.
+`toast()` answers with an id; `dismiss(id)` closes that one when its cause is gone. News with the same `key` keeps the id: who dismisses the busy one in a
+`finally` takes the result away as well. `toasts` is the queue, to read.
 
 ## Time
 
@@ -126,7 +156,7 @@ None; an action runs its own `run`.
 ## Agent
 
 Its words are read out: `role="alert"` for errors, `role="status"` for the rest. The driver reads the outcome of an action
-there. The toasts themselves are groups in the region "Notifications". Whatever an action in a toast does has to be
+there while it is said, for four seconds; one that still stands is a group in the region "Notifications", with its Buttons. Whatever an action in a toast does has to be
 possible elsewhere, too.
 
 ## Gotchas
