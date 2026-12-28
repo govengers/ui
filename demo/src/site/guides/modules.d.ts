@@ -6,4 +6,5 @@ declare module 'virtual:token-groups' {
 }
 declare module 'virtual:patterns' {
   export const guides: import('./virtual').Guide[]
+  export const pages: Record<string, () => Promise<{ page: import('./virtual').GuidePage }>>
 }

@@ -1,10 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { guides, lookFiles, tokenGroups } from '../../../plugins/guides'
+import { guidePage, guides, lookFiles, tokenGroups } from '../../../plugins/guides'
 import { readTokens } from '../../../../scripts/contrast-core'
 import { looks } from '../../looks'
-import { plainly } from './text'
+import { figures } from './figures'
+import { order } from './situations'
 import { hex, kindOf, points } from './values'
 import { words } from './words'
 
@@ -41,9 +42,20 @@ describe('what the guides know at build time', () => {
   })
   test('patterns have a title and a line, and no word for the maintainer reaches the page', () => {
     for (const { slug, title, line } of guides(root)) {
-      expect([slug, title !== '', line !== '']).toEqual([slug, true, true])
-      const left = plainly(readFileSync(join(root, 'patterns', `${slug}.md`), 'utf8')).match(/\([^)]*\bD\d+[^)]*\)/g)
-      expect([slug, left]).toEqual([slug, null])
+      const { lead, chapters, pieces } = guidePage(root, slug)
+      const text = [lead, ...chapters.map(({ html }) => html)].join('\n').replace(/<[^>]+>/g, '')
+      expect([slug, title !== '', line !== '', chapters.length > 0, pieces.length > 0]).toEqual([slug, true, true, true, true])
+      expect([slug, text.match(/\bD\d+\b|\(P\d+\)/g)]).toEqual([slug, null])
+    }
+  })
+  test('every guide has its place in the list, once', () => {
+    expect([...order].sort()).toEqual(guides(root).map(({ slug }) => slug))
+  })
+  test('every figure stands at a chapter that is there, and takes the place of a table that is there', () => {
+    for (const [at, { instead }] of Object.entries(figures)) {
+      const [slug, id] = at.split('/') as [string, string]
+      const chapter = guidePage(root, slug).chapters.find((each) => each.id === id)
+      expect([at, chapter !== undefined, !instead || chapter!.html.includes('<table')]).toEqual([at, true, true])
     }
   })
 })

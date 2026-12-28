@@ -63,7 +63,7 @@ empty list that says why it is empty:
 
 - Reversible (the backend soft-deletes and offers a restore call): delete at once and toast with
   an Undo action that calls restore. No confirm: the undo is the safety net.
-- Irreversible: a `Dialog variant="danger"` that names the item ("Delete Acme?") or the count
+- Irreversible: a `Dialog variant="danger"` that names the item ("Delete Café Morgenrot?") or the count
   ("Delete 3 customers?"), with "Cancel" and the verb "Delete" naming the same item or count on
   the confirm button. The title keeps its text while the dialog leaves.
 - Rare and very destructive (a workspace, an account): the dialog also asks for the typed name.

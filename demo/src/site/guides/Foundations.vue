@@ -10,17 +10,18 @@ import { density, look, titleOf } from '../appearance'
 import { darkNow } from './dark'
 import MotionBoard from './MotionBoard.vue'
 import { tokensOf } from './presets'
-import { inline } from './text'
 import TokenDrawing from './TokenDrawing.vue'
 import TokenName from './TokenName.vue'
 import { hex, kindOf } from './values'
 import XRay from './XRay.vue'
 
 const search = ref('')
+/** Without its tags, for the search. */
+const words = (html: string): string => html.replace(/<[^>]+>/g, '')
 const groups = computed(() => {
-  const words = search.value.toLowerCase().trim().split(/\s+/).filter(Boolean)
-  const fits = (text: string): boolean => words.every((word) => text.toLowerCase().includes(word))
-  return tokenGroups.map((group) => ({ ...group, id: group.title.toLowerCase().replace(/\W+/g, '-'), rows: group.rows.filter((row) => fits(`${group.title} ${row.names.join(' ')} ${row.use}`)) })).filter(({ rows }) => rows.length > 0)
+  const asked = search.value.toLowerCase().trim().split(/\s+/).filter(Boolean)
+  const fits = (text: string): boolean => asked.every((word) => text.toLowerCase().includes(word))
+  return tokenGroups.map((group) => ({ ...group, id: group.title.toLowerCase().replace(/\W+/g, '-'), rows: group.rows.filter((row) => fits(`${group.title} ${row.names.join(' ')} ${words(row.use)}`)) })).filter(({ rows }) => rows.length > 0)
 })
 const total = tokenGroups.reduce((sum, { rows }) => sum + rows.reduce((all, { names }) => all + names.length, 0), 0)
 
@@ -81,7 +82,7 @@ const scale = (names: string[]): boolean => names.length > 4 && names.every((nam
         </EmptyState>
         <section v-for="group in groups" :id="group.id" :key="group.id">
           <h2>{{ group.title }}</h2>
-          <p v-if="group.intro && !search" class="intro" v-html="inline(group.intro)" />
+          <p v-if="group.intro && !search" class="intro" v-html="group.intro" />
           <MotionBoard v-if="group.title === 'Movements' && !search" :key="look" class="board" :tokens="tokensOf(look)" />
           <div v-for="row in group.rows" :key="row.names[0]" class="row" :data-scale="scale(row.names) || undefined">
             <ul>
@@ -91,7 +92,7 @@ const scale = (names: string[]): boolean => names.length > 4 && names.every((nam
                 <span class="value">{{ said(name) }}</span>
               </li>
             </ul>
-            <p class="use" v-html="inline(row.use.charAt(0).toUpperCase() + row.use.slice(1))" />
+            <p class="use" v-html="row.use" />
           </div>
         </section>
       </div>

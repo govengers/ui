@@ -3,7 +3,7 @@ name: Showing figures
 tier: pattern
 line: Which figure answers which question, and where its numbers come from
 intent: [kpi, which chart, pie chart, report page, figures on a page, statistics page, chart or table, trend, percentage]
-uses: [StatusTile, Sparkline, Chart, Table, JobProgress, Dashboard, Card]
+uses: [StatusTile, Sparkline, Chart, BarList, Table, JobProgress, Dashboard, Card]
 livewire: true
 status: ready
 ---
@@ -21,7 +21,7 @@ more plain numbers.
 | how much, and up or down lately | `StatusTile` with a `Sparkline` in its slot |
 | how did it develop | `Chart type="line"` |
 | how many in each period | `Chart type="bar"`, `whole` for counts |
-| which are the largest, or what exactly | `Table`, sorted by the figure |
+| which are the largest | `BarList` for five to seven of them; a `Table` sorted by the figure when the rows matter |
 | how far is the running job | `JobProgress` |
 | what is it made of | stacked bars over periods; for one moment a `Table` with a percent column; never a pie |
 

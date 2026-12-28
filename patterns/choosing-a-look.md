@@ -11,9 +11,9 @@ status: ready
 # Choosing a look
 
 Every project keeps one look on all its pages (P3), and two projects need not share it. A look is a
-preset plus the recipes that suit it. The demo's Looks page (`/looks`) shows them side by side as
-live thumbnails, opens each as a whole application (`/app/starter/?look=<preset>`) and copies the instruction for a
-coding agent.
+preset plus the recipes that suit it. The site compares them on one running application (`/looks`);
+the page of each look (`/looks/<preset>`) says what it is for and what not, takes your own accent and
+measures it, and copies the instruction for a coding agent.
 
 ## The looks
 

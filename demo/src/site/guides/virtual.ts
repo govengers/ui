@@ -7,14 +7,24 @@ export interface LookFiles {
   families: { family: string; version: string; licence: string; source: string }[]
   preset: SizedFile
 }
-export interface TokenRow { names: string[]; /** Markdown, one line. */ use: string }
-export interface TokenGroup { title: string; intro: string; rows: TokenRow[] }
+export interface TokenRow { names: string[]; /** HTML, one line. */ use: string }
+export interface TokenGroup { title: string; /** HTML */ intro: string; rows: TokenRow[] }
 export interface Guide {
   slug: string
   title: string
   line: string
-  /** The pieces it is about. */
-  uses: string[]
-  chapters: string[]
-  rules: number
+  /** How many pieces it is about. */
+  uses: number
+}
+export interface Chapter { id: string; title: string; html: string }
+export interface GuidePage {
+  slug: string
+  title: string
+  line: string
+  /** Of its Markdown. */
+  bytes: number
+  /** What stands before the first chapter. */
+  lead: string
+  chapters: Chapter[]
+  pieces: { name: string; to: string; line: string }[]
 }
