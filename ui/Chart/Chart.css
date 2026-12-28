@@ -91,6 +91,8 @@
   /* GrayText is also what a comparison is drawn in. */
   .ui-chart__grid:not([data-zero]) { opacity: 0.4; }
   .ui-chart__cursor[data-band] { outline: 1px solid CanvasText; }
+  /* There a Skeleton is an outline: cut to a shape, two corners of it would be left. */
+  .ui-chart .ui-chart__instead.ui-skeleton { clip-path: none; }
 }
 @media print {
   .ui-chart__cursor { display: none; }

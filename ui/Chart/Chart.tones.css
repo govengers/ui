@@ -15,11 +15,17 @@
 /* The colour is the data: a printer keeps it. */
 [data-tone] { print-color-adjust: exact; }
 
-/* A contrast theme brings its own few colours, which may be alike: what tells the tones apart there
-   is a pattern in a bar (ChartMarks.css) and the dashes of a line. */
+/* A contrast theme brings its own few colours, which may be alike: what tells the tones apart there is a
+   pattern, in a bar and in its key, and the dashes of a line (ChartMarks.css, Chart.key.css). */
 @media (forced-colors: active) {
-  [data-tone] { forced-color-adjust: none; color: CanvasText; }
+  [data-tone] { --_fill: currentColor; --_edge: 1px; forced-color-adjust: none; color: CanvasText; }
   [data-tone="2"], [data-tone="success"] { color: LinkText; }
   [data-tone="danger"], [data-tone="5"] { color: Highlight; }
   [data-tone="quiet"] { color: GrayText; }
+  /* Solid, hatched, hollow, hatched the other way, lined across, lined down. */
+  [data-tone="2"], [data-tone="warning"] { --_fill: repeating-linear-gradient(45deg, currentColor 0 2px, Canvas 2px 0.3125rem); }
+  [data-tone="3"], [data-tone="danger"] { --_fill: Canvas; --_edge: 2px; }
+  [data-tone="4"] { --_fill: repeating-linear-gradient(-45deg, currentColor 0 2px, Canvas 2px 0.3125rem); }
+  [data-tone="5"] { --_fill: repeating-linear-gradient(0deg, currentColor 0 1px, Canvas 1px 0.25rem); }
+  [data-tone="6"] { --_fill: repeating-linear-gradient(90deg, currentColor 0 1px, Canvas 1px 0.25rem); }
 }

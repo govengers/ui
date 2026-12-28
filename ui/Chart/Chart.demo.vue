@@ -12,7 +12,7 @@ import type { ChartCategory, ChartSeries } from './chart'
 const { locale } = useI18n()
 const count = (value: number) => formatNumber(value, locale.value)
 const euro = (value: number) => formatCurrency(value, locale.value, 'EUR', { maximumFractionDigits: 0 })
-const euroShort = (value: number) => formatCurrency(value, locale.value, 'EUR', { notation: 'compact', maximumFractionDigits: 1 })
+const euroShort = (value: number) => formatCurrency(value, locale.value, 'EUR', { notation: 'compact', maximumFractionDigits: 1, useGrouping: true })
 const minutes = (value: number) => formatNumber(value, locale.value, { style: 'unit', unit: 'minute' })
 
 /** Months of a year, and days from a date on, as categories. */

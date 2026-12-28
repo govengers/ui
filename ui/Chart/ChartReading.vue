@@ -52,6 +52,8 @@ const emit = defineEmits<{ choose: [key: string]; point: [key: string | undefine
 .ui-chart-reading { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--ui-space-1) var(--ui-space-5); }
 /* A minus sign stays in front of its figure on a right-to-left page. */
 .ui-chart-reading b { display: inline-block; color: var(--ui-ink); font-weight: var(--ui-weight-semibold); unicode-bidi: plaintext; }
+/* A paragraph of its own starts at its own side, which is the left. */
+[dir="rtl"] .ui-chart-reading b { text-align: right; }
 .ui-chart__lead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--ui-space-2); }
 .ui-chart__lead .ui-chart__figure { font-size: var(--ui-text-md); }
 .ui-chart__list { display: flex; flex-wrap: wrap; gap: var(--ui-space-1) var(--ui-space-5); margin: 0; padding: 0; list-style: none; }
@@ -66,7 +68,7 @@ button.ui-chart__name[aria-pressed="true"] b { color: inherit; }
 @media (pointer: coarse) { button.ui-chart__name { margin-block: 0; align-items: center; min-height: var(--ui-touch-min); } }
 
 /* The one chart that leads a page. */
-.ui-chart[data-size="figure"] .ui-chart__lead { flex-direction: column; font-size: var(--ui-text-sm); }
+.ui-chart[data-size="figure"] .ui-chart__lead { flex-direction: column; align-items: flex-start; font-size: var(--ui-text-sm); }
 .ui-chart[data-size="figure"] .ui-chart__lead .ui-chart__figure { font-size: clamp(var(--ui-text-2xl), 9cqi, var(--ui-text-3xl)); line-height: 1.1; }
 
 /* The total of the period leads: the value of one month beside it would be read as a part of the same sentence. */
@@ -74,5 +76,8 @@ button.ui-chart__name[aria-pressed="true"] b { color: inherit; }
 /* Names stand at the lines where there is room. */
 @container (min-width: 30rem) { .ui-chart__list [data-level] { display: none; } .ui-chart[data-named] .ui-chart__list { display: none; } }
 
-@media (forced-colors: active) { button.ui-chart__name[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; } }
+@media (forced-colors: active) {
+  button.ui-chart__name[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  button.ui-chart__name[aria-pressed="true"] .ui-chart__key { color: inherit; }
+}
 </style>

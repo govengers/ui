@@ -47,11 +47,5 @@
   .ui-chart-marks__line[data-tone="3"] polyline { stroke-dasharray: 2 4; stroke-linecap: butt; }
   .ui-chart-marks__line[data-tone="5"] polyline { stroke-dasharray: 10 3 2 3; }
   .ui-chart-marks__line[data-tone="6"] polyline { stroke-dasharray: 14 4; }
-  /* Solid, hatched, hollow, hatched the other way, lined, dotted. */
-  .ui-chart-marks__bar { border-color: Canvas; background: currentColor; }
-  .ui-chart-marks__bar[data-tone="2"], .ui-chart-marks__bar[data-tone="warning"] { background: repeating-linear-gradient(45deg, currentColor 0 2px, Canvas 2px 0.3125rem); outline: 1px solid currentColor; outline-offset: -1px; }
-  .ui-chart-marks__bar[data-tone="3"], .ui-chart-marks__bar[data-tone="danger"] { background: Canvas; outline: 2px solid currentColor; outline-offset: -2px; }
-  .ui-chart-marks__bar[data-tone="4"] { background: repeating-linear-gradient(-45deg, currentColor 0 2px, Canvas 2px 0.3125rem); outline: 1px solid currentColor; outline-offset: -1px; }
-  .ui-chart-marks__bar[data-tone="5"] { background: repeating-linear-gradient(0deg, currentColor 0 1px, Canvas 1px 0.25rem); outline: 1px solid currentColor; outline-offset: -1px; }
-  .ui-chart-marks__bar[data-tone="6"] { background: repeating-linear-gradient(90deg, currentColor 0 1px, Canvas 1px 0.25rem); outline: 1px solid currentColor; outline-offset: -1px; }
+  .ui-chart-marks__bar { border-color: Canvas; background: var(--_fill); outline: var(--_edge) solid currentColor; outline-offset: calc(-1 * var(--_edge)); }
 }

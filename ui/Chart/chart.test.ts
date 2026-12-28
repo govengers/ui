@@ -112,3 +112,11 @@ test('moved: a window that went on slides, the same categories glide, another mo
   expect(moved(days(1, 30), days(24, 7))).toBeUndefined()
   expect(moved([], days(1))).toBeUndefined()
 })
+
+test('in a contrast theme the key beside a name shows the pattern of its mark', async () => {
+  const [marks, key] = await Promise.all(['ChartMarks.css', 'Chart.key.css'].map(name => Bun.file(`${import.meta.dir}/${name}`).text())) as [string, string]
+  for (const css of [marks, key]) expect(css).toContain('background: var(--_fill)')
+  const dashed = [...marks.matchAll(/__line\[data-tone="(\d)"\]/g)].map(match => match[1])
+  expect(dashed).toEqual(['3', '5', '6'])
+  for (const tone of dashed) expect(key).toContain(`[data-tone="${tone}"]`)
+})
