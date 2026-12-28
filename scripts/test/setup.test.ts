@@ -65,3 +65,12 @@ test('a failed comparison says which element it was, in a few lines and not with
   expect(lists).toContain('HTMLButtonElement')
   expect([alone.length < 200, lists.length < 400]).toEqual([true, true])
 })
+
+test('a press right after the render reaches every listener on its way, also in the millisecond they were attached', () => {
+  let heard = 0
+  const Pressed = defineComponent({ setup: () => () => h('div', { onClick: () => heard++ }, h('button', { onClick: () => heard++ }, 'x')) })
+  const now = Date.now
+  Date.now = () => 1_800_000_000_000
+  try { mount(Pressed).root.querySelector('button')!.click() } finally { Date.now = now }
+  expect(heard).toBe(2)
+})

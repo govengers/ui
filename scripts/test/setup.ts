@@ -21,6 +21,18 @@ for (const name of [
 ]) {
   if (view[name] !== undefined) globals[name] = view[name]
 }
+// Vue leaves out a listener that was attached in the millisecond of the event, or later: a click must not reach what it
+// has only just made appear. A test clicks right after the render, often within that millisecond, and then its press got
+// lost now and then on a loaded machine. No update can run between two listeners of an event a script dispatches, so
+// here an event counts as one millisecond younger than Vue noted.
+{
+  const noted = new WeakMap<object, number>()
+  Object.defineProperty(dom.window.Event.prototype, '_vts', {
+    configurable: true,
+    get(this: Event) { const at = noted.get(this); return at === undefined ? undefined : at + 1 },
+    set(this: Event, at: number) { noted.set(this, at) },
+  })
+}
 // How a failed `expect(element)` names what it got. Without this the runner prints the element with
 // everything Vue and jsdom hang on it: one failure ran for minutes and took more than 100 GB.
 Object.defineProperty(dom.window.Node.prototype, Symbol.for('nodejs.util.inspect.custom'), {
