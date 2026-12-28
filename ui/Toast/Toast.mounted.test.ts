@@ -152,12 +152,28 @@ describe('more than fit', () => {
     button('1 more').focus()
     press(button('1 more'))
     await pass()
-    expect(messages().length).toBe(4)
+    expect([messages().length, button('Show fewer').getAttribute('aria-expanded')]).toEqual([4, 'true'])
     press(button('Close all'))
     await pass()
     expect([toasts.length, messages()]).toEqual([0, []])
     expect(document.activeElement).toBe(control)
   })
+})
+
+test('where they are high fewer are on the screen, the newest always, and three again once those have gone', async () => {
+  const high = (value: number): void => {
+    Object.defineProperty(host(), 'offsetHeight', { configurable: true, value })
+    window.dispatchEvent(new Event('resize'))
+  }
+  await said(...['A', 'B', 'C'].map((message) => ({ message, variant: 'danger' as const })))
+  high(window.innerHeight * 0.7)
+  await pass()
+  expect([messages(), button('1 more') !== undefined]).toEqual([['B', 'C'], true])
+  high(100)
+  press(button('Close all'))
+  await pass()
+  await said(...['D', 'E', 'F'].map((message) => ({ message })))
+  expect(messages()).toEqual(['D', 'E', 'F'])
 })
 
 describe('its action', () => {
@@ -317,6 +333,29 @@ test('while a dialog is open it stands inside, stays there for the keyboard, and
   open.value = false
   await pass()
   expect([dialog.contains(host()), messages()]).toEqual([false, ['Link copied']])
+})
+
+test('it stands above the buttons that rest at the end of a form, not above a bar with nothing to save', async () => {
+  const at = (element: Element, top: number, bottom: number): void => void (element.getBoundingClientRect = () => ({ left: 16, right: 374, top, bottom, width: 358, height: bottom - top }) as DOMRect)
+  const bar = document.createElement('div')
+  bar.className = 'ui-action-bar'
+  bar.dataset['state'] = 'clean'
+  view.root.append(bar)
+  at(bar, 700, 760)
+  at(host(), 680, 744)
+  const rest = () => host().style.getPropertyValue('--ui-toast-rest')
+  await said({ message: 'A', variant: 'danger' })
+  expect(rest()).toBe('0px')
+  bar.dataset['state'] = 'dirty'
+  document.dispatchEvent(new Event('scrollend'))
+  expect(rest()).toBe('44px')
+  // Lifted, and asked again: it counts from where it would stand.
+  at(host(), 636, 700)
+  document.dispatchEvent(new Event('scrollend'))
+  expect(rest()).toBe('44px')
+  at(bar, 900, 960)
+  document.dispatchEvent(new Event('scrollend'))
+  expect(rest()).toBe('0px')
 })
 
 test('a dialog that is taken off the page takes no toast with it', async () => {

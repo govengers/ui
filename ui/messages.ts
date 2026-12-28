@@ -445,6 +445,7 @@ export const messages = {
       // Toast
       toastsGo: 'Go to the messages',
       toastsClose: 'Close all',
+      toastsFewer: 'Show fewer',
       toastTimes: '{n} times',
       pastLine: 'past the line "{label}"',
       beyondAxis: '{what} beyond the axis: {names}',
@@ -1331,6 +1332,7 @@ export const messages = {
       // Toast
       toastsGo: 'Zu den Meldungen',
       toastsClose: 'Alle schließen',
+      toastsFewer: 'Weniger zeigen',
       toastTimes: '{n}-mal',
       pastLine: 'hinter der Linie „{label}“',
       beyondAxis: '{what} jenseits der Achse: {names}',

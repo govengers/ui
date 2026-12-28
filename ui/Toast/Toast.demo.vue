@@ -47,7 +47,7 @@ function copyLink() {
   toast({ message: 'Link copied', variant: 'success' })
 }
 
-const scans = ['Rent January.pdf', 'Phone 12-2026.pdf', 'Fuel 19.12.2026.jpg', 'Printer lease.pdf', 'Parking.heic']
+const scans = ['Rent January.pdf', 'Phone 12-2026.pdf', 'Fuel 2026-12-19.jpg', 'Printer lease.pdf', 'Parking.heic']
 async function upload(name: string, place: number) {
   const read = !name.endsWith('.heic')
   toast({ key: name, message: `Reading ${name}`, busy: true })
@@ -93,7 +93,7 @@ function closing() {
   <section>
     <h2>While a panel is open</h2>
     <Button data-action="openInvoice" @click="shown = true">Invoice 2026-0125</Button>
-    <Sheet v-model="shown" title="Invoice 2026-0125" description="Studio Marek, due 08.01.2027">
+    <Sheet v-model="shown" title="Invoice 2026-0125" :description="`Studio Marek, due ${formatDate('2027-01-08', locale)}`">
       <dl class="facts">
         <div><dt>Shelving, 6 m</dt><dd>{{ formatCurrency(2400, locale, 'EUR') }}</dd></div>
         <div><dt>Mounting</dt><dd>{{ formatCurrency(600, locale, 'EUR') }}</dd></div>

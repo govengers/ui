@@ -34,7 +34,8 @@ is the host that shows it. **Mount the host once, in the application's frame**, 
 |------|------|-----|
 | this card | always | the contract |
 | `toast.ts` | to use it: skim | the options |
-| `Toast.vue`, `clock.ts`, `stand.ts`, `voice.ts` | to change it: read | the host; the time; the place; the screen reader |
+| `Toast.vue`, `ToastStrip.vue` | to change it: read | the host; one toast |
+| `clock.ts`, `room.ts`, `stand.ts`, `reach.ts`, `voice.ts` | to change it: read | the time; how many; the place; the keyboard; the screen reader |
 
 Do not load:
 
@@ -78,13 +79,15 @@ sees, and starts anew with news in its place.
 
 ## How many
 
-Three are on the screen, two on a phone: the newest always, then errors, then the others. The rest waits, loses no time,
-and is counted in a row over them that shows them all or closes them all.
+Three are on the screen, two on a phone, fewer where they would take more than 60 percent of its height (large text, long
+reasons): the newest always, then errors, then the others. The rest waits, loses no time, and is counted in a row over them that
+shows them all or closes them all.
 
 ## Where
 
 Bottom right, on phones over the whole width, above the phone bar (`--ui-sticky-bottom`), an `ActionBar` that floats, a
-dock and the keyboard. What a page has there of its own it adds to `--ui-toast-lift` on `<html>`. Over everything else, in
+dock, the keyboard, and the Buttons of an `ActionBar` that rest at the end of a form there. What a page has there of its own it adds to
+`--ui-toast-lift` on `<html>`. Over everything else, in
 the top layer. While a `Dialog` or `Sheet` is open the toasts are inside it, can be pressed, and go to the corner or the
 edge that the panel leaves free.
 
@@ -114,5 +117,4 @@ possible elsewhere, too.
 
 - `toast.ts` translates nothing: the message comes from the page's `messages.ts`.
 - Name the thing and the outcome, not "Done"; an error says what failed and what to do.
-- An `ActionBar` at rest at the end of its form is part of the page: a toast can lie on it.
 - A modal that does not open through [`useModal`](../modal.md) covers the toasts, and they cannot be pressed.

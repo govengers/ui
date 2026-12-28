@@ -1,6 +1,6 @@
 // Where the toasts stand. Over everything else: in the top layer, and raised again for each new one.
 // While a dialog is open they are inside it, because the page around it is inert, and cover neither its
-// title nor its buttons.
+// title nor its buttons. On the page they stand above the buttons at the end of a form.
 import { computed, onBeforeUnmount, onMounted, ref, watch, type ComputedRef, type Ref } from 'vue'
 import { onKeyboard, topModal } from '../modal'
 import type { ToastItem } from './toast'
@@ -29,6 +29,8 @@ export interface Stand {
   /** The dialog they are in, or null. */
   modal: ComputedRef<HTMLDialogElement | null>
   spot: Ref<Spot>
+  /** They stand somewhere else than a moment ago: they fade in there. */
+  moved: Ref<boolean>
   /** One has faded out: with the last one they leave the top layer. */
   lower: () => void
 }
@@ -36,6 +38,7 @@ export interface Stand {
 export function useStand(host: Readonly<Ref<HTMLElement | null>>, shown: Readonly<Ref<readonly ToastItem[]>>): Stand {
   const modal = computed(() => topModal.value)
   const spot = ref<Spot>('end')
+  const moved = ref(false)
   let up = false
 
   function raise(): void {
@@ -47,16 +50,46 @@ export function useStand(host: Readonly<Ref<HTMLElement | null>>, shown: Readonl
     if (up) box.showPopover?.()
   }
 
+  function go(to: Spot): void {
+    if (to === spot.value) return
+    spot.value = to
+    moved.value = up
+  }
   function stand(): void {
     const [box, dialog] = [host.value, modal.value]
-    if (!box || !dialog) return void (spot.value = 'end')
+    if (!box || !dialog) return go('end')
     // As they stand in the layout: the dialog may still be on its way in.
     const { offsetLeft: left, offsetTop: top, offsetWidth: width, offsetHeight: height } = dialog
     const { clientWidth, clientHeight } = document.documentElement
-    spot.value = spotOf({ left, top, width, height }, { width: box.offsetWidth, height: box.offsetHeight }, { width: clientWidth, height: clientHeight }, 16, getComputedStyle(box).direction === 'rtl')
+    const rtl = getComputedStyle(box).direction === 'rtl'
+    go(spotOf({ left, top, width, height }, { width: box.offsetWidth, height: box.offsetHeight }, { width: clientWidth, height: clientHeight }, 16, rtl))
     const actions = dialog.querySelector('.ui-dialog__foot')?.getBoundingClientRect()
     box.style.setProperty('--ui-toast-over', `${actions ? Math.round(clientHeight - top - (actions.top - dialog.getBoundingClientRect().top)) : 0}px`)
+    box.style.setProperty('--ui-toast-side', `${rtl ? left : clientWidth - left - width}px`)
   }
+
+  /**
+   * The Buttons at the end of a form, where they rest in the page. An ActionBar that floats is known to
+   * the styles; where this one stands changes with every scroll, so it is measured when a toast comes
+   * and when the page has come to rest.
+   */
+  function makeWay(): void {
+    const box = host.value
+    if (!box) return
+    let rest = 0
+    if (!modal.value && up) {
+      const was = parseFloat(box.style.getPropertyValue('--ui-toast-rest')) || 0
+      const own = box.getBoundingClientRect()
+      const [top, bottom] = [own.top + was, own.bottom + was]
+      for (const bar of document.querySelectorAll('.ui-action-bar:not([data-over], [data-state="clean"], [data-state="saved"])')) {
+        const at = bar.getBoundingClientRect()
+        if (at.height > 0 && at.left < own.right && at.right > own.left && at.top < bottom && at.bottom > top) rest = Math.max(rest, Math.round(bottom - at.top))
+      }
+    }
+    box.style.setProperty('--ui-toast-rest', `${rest}px`)
+  }
+  /** Its own way there has ended. */
+  const onArrived = (event: TransitionEvent): void => { if (event.target === host.value && event.propertyName === 'translate') makeWay() }
 
   const sizes = new ResizeObserver(stand)
   const newest = computed(() => Math.max(0, ...shown.value.map(({ turn }) => turn)))
@@ -69,16 +102,20 @@ export function useStand(host: Readonly<Ref<HTMLElement | null>>, shown: Readonl
     } else if (turn <= turnBefore) return
     raise()
     stand()
+    makeWay()
   }, { flush: 'post' })
 
   let offKeyboard = (): void => undefined
   onMounted(() => {
     offKeyboard = onKeyboard((covered) => host.value?.style.setProperty('--ui-keyboard', `${covered}px`))
     raise()
+    document.addEventListener('scrollend', makeWay, true)
+    host.value?.addEventListener('transitionend', onArrived)
   })
   onBeforeUnmount(() => {
+    document.removeEventListener('scrollend', makeWay, true)
     sizes.disconnect()
     offKeyboard()
   })
-  return { modal, spot, lower: () => { if (up && shown.value.length === 0) raise() } }
+  return { modal, spot, moved, lower: () => { if (up && shown.value.length === 0) raise() } }
 }
