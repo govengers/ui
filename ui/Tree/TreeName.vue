@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The name of a node while it is typed: in the place of the label, saved with Enter or by going on, left
 // with Escape. When it does not go through, what was typed stays and the reason stands under it.
-import { onMounted, ref, useId, useTemplateRef } from 'vue'
+import { onMounted, ref, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Input from '../Input/Input.vue'
 import { errorText } from '../submit'
@@ -24,6 +24,8 @@ const field = useTemplateRef<InstanceType<typeof Input>>('field')
 const name = ref(props.value)
 const error = ref<string>()
 const saving = ref(false)
+const reason = useTemplateRef<HTMLElement>('reason')
+watch(reason, (element) => element?.scrollIntoView?.({ block: 'nearest' }))
 let left = false
 
 onMounted(() => {
@@ -75,7 +77,7 @@ function type(text: string | null): void {
 <template>
   <span class="ui-tree-name" @keydown="onKeydown" @click.stop @dblclick.stop @pointerdown.stop>
     <Input ref="field" size="sm" name="name" autocomplete="off" spellcheck="false" :model-value="name" :aria-label="label" :aria-invalid="error !== undefined || undefined" :aria-describedby="error === undefined ? undefined : `${uid}-why`" :readonly="saving" :loading="saving" @update:model-value="type" @blur="finish(false)" />
-    <span v-if="error" :id="`${uid}-why`" class="ui-tree-name__why" role="alert">{{ error }}</span>
+    <span v-if="error" ref="reason" :id="`${uid}-why`" class="ui-tree-name__why" role="alert">{{ error }}</span>
   </span>
 </template>
 

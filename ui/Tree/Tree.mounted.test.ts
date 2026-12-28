@@ -136,6 +136,16 @@ test('a new one is typed in its folder and chosen when it is there; left empty i
   expect(keys()).not.toContain('new')
 })
 
+test('a new one that the list brings only later has the focus when it comes', async () => {
+  const { now, at, press, type, tree: exposed } = await tree({ create: async () => 'fresh' }, { open: [] })
+  exposed().add('books'); await settle()
+  await type('Prizes'); await press('Enter')
+  expect([now.current, at()]).not.toEqual(['fresh', 'fresh'])
+  now.nodes[0]!.children!.unshift({ id: 'fresh', label: 'Prizes' })
+  await settle()
+  expect([now.current, at()]).toEqual(['fresh', 'fresh'])
+})
+
 test('what is late is read when it is opened; a failure stands there and is tried again', async () => {
   let tries = 0
   const { now, row, keys, press, at } = await tree({ load: async (id: string) => {

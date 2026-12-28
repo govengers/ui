@@ -87,7 +87,7 @@ Do not load:
 | Slot | Props | What |
 |------|-------|------|
 | `lead` | `{ node, open }` | instead of the icon |
-| `end` | `{ node }` | its own controls, a Menu; with a mouse they come with the pointer |
+| `end` | `{ node }` | its own controls, a Menu; with a mouse they come with the pointer, in the place of the count |
 | `cell` | `{ node, column }` | what stands in a column, where it is more than text |
 | `empty` | - | instead of "Empty" |
 

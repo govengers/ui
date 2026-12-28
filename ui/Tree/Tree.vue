@@ -175,6 +175,11 @@ watch(rows, (now, was) => {
   const held = document.activeElement?.closest<HTMLElement>('[data-row]')
   const key = held && root.value?.contains(held) ? held.dataset['row'] : undefined
   const here = (id: string): boolean => now.some((row) => row.key === id)
+  if (awaited !== undefined && here(awaited)) {
+    const made = awaited
+    awaited = undefined
+    if (key !== undefined || document.activeElement === document.body) void nextTick(() => focusRow(made))
+  }
   const next = (id: string): string | undefined => {
     // Closed over, or moved into one that is closed: the one that it can be seen in has it now.
     const way = wayTo(props.nodes, id)
@@ -209,6 +214,7 @@ function add(parent: string | null = null): void {
   if (parent !== null) { show(parent); setOpen([parent], true) }
   adding.value = parent
 }
+let awaited: string | undefined
 async function make(name: string): Promise<void> {
   const id = await props.create!(adding.value ?? null, name)
   if (typeof id !== 'string') return
@@ -217,6 +223,8 @@ async function make(name: string): Promise<void> {
 }
 function over(key: string | undefined, byKey: boolean): void {
   const back = key ?? visited.value ?? adding.value ?? undefined
+  // Made, and not in the list yet: the focus goes to it when it comes.
+  awaited = byKey && back !== undefined && !rowOf(back) ? back : undefined
   renaming.value = undefined
   adding.value = undefined
   if (byKey) void nextTick(() => focusRow(back !== undefined && rowOf(back) ? back : stop.value))

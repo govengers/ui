@@ -48,6 +48,13 @@
 @media (hover: hover) and (pointer: fine) {
   .ui-tree-row__end { opacity: 0; }
   .ui-tree-row:is(:hover, :focus-within, [data-current]) > .ui-tree-row__end, .ui-tree-row__end:has([aria-expanded="true"]) { opacity: 1; }
+  /* Without columns they come in the place of the count, so that the names have the room and the counts stand at the edge. */
+  @container (min-width: 16.01rem) {
+    .ui-tree-row:not([role="row"]):has(> .ui-tree-row__end) .ui-tree-row__count { min-width: var(--ui-control-h-sm); text-align: end; }
+    .ui-tree-row:not([role="row"]) > .ui-tree-row__end { position: absolute; inset-block: 2px auto; inset-inline-end: calc(var(--_pad) - var(--ui-item-inset)); height: calc(var(--_h) - var(--ui-space-1)); margin-inline-start: 0; }
+    .ui-tree-row:not([role="row"]):is(:hover, :focus-within, :has(> .ui-tree-row__end [aria-expanded="true"])):has(> .ui-tree-row__end:not(:empty)) .ui-tree-row__count { visibility: hidden; }
+    .ui-tree-row:not([role="row"])[data-current]:not(:hover, :focus-within) > .ui-tree-row__end:not(:has([aria-expanded="true"])) { opacity: 0; }
+  }
 }
 
 /* ---- chosen, aimed at, lifted ---- */
@@ -75,7 +82,7 @@
   .ui-tree-row__count { flex-basis: 100%; margin-inline-start: calc(var(--_fold) + var(--ui-space-1)); padding-block: 0 var(--ui-space-2); }
   .ui-tree-row__cell[data-last] { grid-column: 1 / -1; grid-row: 3; padding-block: 0 var(--ui-space-2); padding-inline-start: calc(var(--_start) + var(--_level) * var(--_step) + var(--_fold) + var(--ui-space-1)); text-align: start; }
   .ui-tree-row__end { display: none; grid-column: 1 / -1; grid-row: 4; margin-inline: 0; padding-inline-start: calc(var(--_start) + var(--_level) * var(--_step) + var(--_fold) + var(--ui-space-1) + (var(--ui-icon-md) - var(--ui-control-h)) / 2); }
-  .ui-tree-row:is([data-current], :focus, :focus-within) > .ui-tree-row__end { display: flex; }
+  .ui-tree-row:is([data-current], :focus, :focus-within) > .ui-tree-row__end:not(:empty) { display: flex; }
 }
 @media (pointer: coarse) {
   .ui-tree-row { --_h: var(--ui-touch-min); }
