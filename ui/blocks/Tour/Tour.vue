@@ -53,13 +53,13 @@ const { stops, index, stop, sight, going, waits, passable, needed, holds, straye
 /** A field the page insists on, still empty: the sentence says what to do, and passing over it would only end in its complaint. */
 const asked = computed(() => needed.value && !holds.value && !does.value && sight.value === 'there' && stop.value?.until === 'value')
 /** Passing over it would lead to nothing that can be shown: a form that was not opened, a row that was not made. */
-const sole = computed(() => sight.value === 'there' && stop.value?.until === 'press' && !does.value && !passable.value)
+const sole = computed(() => sight.value === 'there' && ['press', 'done'].includes(stop.value?.until ?? '') && !does.value && !passable.value)
 const answers = computed(() => stop.value !== undefined && sight.value !== 'looking' && (stop.value.until !== 'there' || sight.value === 'gone') && !waits.value && !asked.value && !sole.value)
 const count = computed(() => countOf(stops.value, index.value ?? 0))
 
 const words = computed(() => (over.value ? props.closing ?? '' : waits.value ? t('ui.tourWaits') : strayed.value ? t('ui.tourElsewhere') : refused.value || (stop.value?.text ?? '')))
 const missing = computed(() => {
-  if (stop.value?.until === 'there' && sight.value !== 'gone' && stop.value.text !== '') return stop.value.text
+  if (['there', 'done'].includes(stop.value?.until ?? '') && sight.value !== 'gone' && stop.value?.text) return stop.value.text
   if (waits.value) return t('ui.tourWaits')
   if (sight.value !== 'gone') return t('ui.planLooking')
   return elsewhere.value === undefined ? t('ui.notHereYet') : t('ui.tourElsewhere')
@@ -110,7 +110,7 @@ watch([index, over, sight, nextLabel], async () => {
 <template>
   <Spotlight
     ref="spotlight" :open="over || stop !== undefined" :target="strayed ? null : stop?.target ?? null" :text="words" :missing-text="missing"
-    :step="stop && stop.until !== 'there' && count.total > 1 ? count.step : undefined" :total="count.total" :close-label="t(over ? 'ui.close' : 'ui.tourLeave')"
+    :step="stop && stop.until !== 'there' && count.total > 1 ? count.step : undefined" :total="count.total" :wide="stop?.until === 'done'" :close-label="t(over ? 'ui.close' : 'ui.tourLeave')"
     :can-next="answers" :can-back="back !== undefined && !waits" @next="next" @back="goBack" @close="close" @acted="acted" @found="found"
   >
     <template #actions>

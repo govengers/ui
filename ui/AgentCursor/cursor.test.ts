@@ -26,6 +26,7 @@ function screen(present: string[], answer: 'go' | 'target' = 'go', facts: Record
     click: async element => { log.push(`click ${element}`); return undefined },
     spelled: () => true,
     spell: (element, text) => log.push(`spell ${element} ${text}`),
+    strike: async (element, { keys }) => { log.push(`strike ${element} ${keys.join(' ')}`); return undefined },
     fill: async (element, value) => { log.push(`fill ${element} ${value}`); return undefined },
     navigate: async path => { log.push(`navigate ${path}`) },
     pause: (element, { say }) => {
@@ -82,6 +83,19 @@ describe('drive engine', () => {
       `sleep ${said.length * pace.said}`, 'click [data-action="filter"]',
       `sleep ${pace.click}`, 'click [data-action="filter"]',
     ])
+  })
+
+  test('keys wait for a yes, whatever they are pressed on; done by hand nothing is pressed any more', async () => {
+    const steps: DrivePlan = { goal: 'move it', steps: [{ kind: 'keys', target: { selector: '#card' }, keys: ['Space', 'ArrowRight', 'Space'], until: { selector: '#there' }, say: 'Move it' }] }
+    const agreed = screen(['#card'])
+    expect(await createDriver(agreed.effects, { unattended: ['moveIssue'] }).run(steps)).toEqual({ kind: 'done' })
+    expect(agreed.log).toEqual(['point #card keys', 'pause #card Move it', 'strike #card Space ArrowRight Space'])
+    const own = screen(['#card'], 'target')
+    const outcome = createDriver(own.effects).run(steps)
+    await new Promise(resolve => setTimeout(resolve))
+    own.release()
+    expect(await outcome).toEqual({ kind: 'done' })
+    expect(own.log).toEqual(['point #card keys', 'pause #card Move it'])
   })
 
   test('an unattended action is clicked without a pause', async () => {

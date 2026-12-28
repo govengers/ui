@@ -51,6 +51,11 @@ export type DriveStep =
   | ({ kind: 'pause'; target: DriveTarget; say: string } & Said)
   /** Until the target is there: the answer of a call, a row that has to arrive. */
   | ({ kind: 'wait'; target: DriveTarget } & Said)
+  /**
+   * Keys on the target, for what has no button: a card that is moved, Undo. Named as `KeyboardEvent.key` has them, `Space`
+   * for the space bar, `Shift+` and `Mod+` (Ctrl, on a Mac Command) before one. Done once `until` is there, by whatever way.
+   */
+  | ({ kind: 'keys'; target: DriveTarget; keys: readonly string[]; until: DriveTarget } & Said)
 
 /** A step that stands at a place on the page. */
 export type PlacedStep = Exclude<DriveStep, { kind: 'navigate' }>
@@ -86,6 +91,9 @@ function visible(element: Element): boolean {
 export function openDialog(): HTMLElement | null {
   return topModal.value ?? [...document.querySelectorAll<HTMLElement>('dialog:modal')].at(-1) ?? null
 }
+
+/** What a step was to bring is there. Not while something is in the hand still: a card is drawn where it would land. */
+export const came = (until: DriveTarget): boolean => document.querySelector('[data-lifted]') === null && resolveTarget(until) !== null
 
 /**
  * The element a target means on screen: the first one a person can see and reach. A list page has one

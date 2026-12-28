@@ -9,11 +9,11 @@ import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
 import Spotlight from '../Spotlight/Spotlight.vue'
 import { goOnAt } from '../focus'
-import { blocked, fill, press, pressed, spell, spelled, valueOf } from '../agent/act'
+import { blocked, fill, press, pressed, spell, spelled, strike, valueOf } from '../agent/act'
 import { controlOf, isSubmit, nameOf } from '../agent/control'
 import { refusalText, type Failure } from '../agent/refusal'
 import { findAction } from '../agent/registry'
-import { placeOf, resolveTarget, type DrivePlan, type DriveTarget, type PlacedStep } from '../agent/types'
+import { came, placeOf, resolveTarget, type DrivePlan, type DriveTarget, type PlacedStep } from '../agent/types'
 import { createDriver, type DriveEffects, type Driver } from './cursor'
 import { takesOver } from './takeover'
 
@@ -55,6 +55,8 @@ let plan: DrivePlan | undefined
 let driver: Driver | undefined
 /** The button it waits at, and what the plan named it by: a word in it, its label. */
 let pausedOn: readonly HTMLElement[] = []
+/** It asks for something done by hand or by keys, which goes over half the page: only Escape and Stop end it then. */
+let byHand = false
 let release = (): void => {}
 let go = (): void => {}
 let farewell: ReturnType<typeof setTimeout> | undefined
@@ -103,6 +105,10 @@ const effects: DriveEffects<HTMLElement> = {
     // Taken over while the pointer dipped: nothing is pressed any more.
     return live() ? told(press(element)) : undefined
   },
+  async strike(element, step, live) {
+    await spotlight.value?.press()
+    return live() ? told(strike(element, step.keys, step.until, live)) : undefined
+  },
   mark(element) {
     const was = recordOf(element)
     return now => (now === element || !element.isConnected) && recordOf(now) === was
@@ -147,20 +153,27 @@ const effects: DriveEffects<HTMLElement> = {
       const listenAt = (now: HTMLElement | null) => {
         for (const node of pausedOn) node.removeEventListener('click', onClick, true)
         pausedOn = now ? [now, controlOf(now)] : []
-        for (const node of pausedOn) node.addEventListener('click', onClick, true)
+        // What is moved by keys is not done by a press: a card would open.
+        if (step.kind !== 'keys') for (const node of pausedOn) node.addEventListener('click', onClick, true)
         if (now) stands = now
       }
       // The page goes on while the person thinks: the same button drawn anew is asked about still, another record is not.
       const watcher = setInterval(() => {
+        if (step.kind === 'keys') {
+          if (came(step.until)) finish(async () => undefined)
+          return
+        }
         const now = resolveTarget(step.target)
         if (!now || (now === stands && isIt(now))) return
         if (isIt(now)) listenAt(now)
         else moved()
       }, 100)
       listenAt(element)
+      byHand = step.kind === 'keys'
       go = () => finish('go')
       release = () => {
         clearInterval(watcher)
+        byHand = false
         listenAt(null)
         go = release = () => {}
       }
@@ -196,7 +209,7 @@ function show(step: PlacedStep): void {
 }
 
 /** A person's press or key anywhere but in the agent's own controls: from now on it is theirs. */
-const listener = takesOver(stop, node => node.closest('[data-agent-ui]') !== null || pausedOn.some(each => each.contains(node)))
+const listener = takesOver(stop, node => node.closest('[data-agent-ui]') !== null || byHand || pausedOn.some(each => each.contains(node)))
 
 async function start(next: DrivePlan, from: number): Promise<void> {
   driver?.stop()

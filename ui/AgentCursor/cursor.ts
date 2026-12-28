@@ -34,6 +34,8 @@ export interface DriveEffects<Element> {
   spelled(element: Element): boolean
   /** Shows the part of the text that is written so far. */
   spell(element: Element, text: string): void
+  /** Presses the keys of the step one after the other, and waits for what it says comes of them. */
+  strike(element: Element, step: Extract<DriveStep, { kind: 'keys' }>, live: () => boolean): Promise<Answer>
   /** Gives the control its whole value and reads it back; no further once `live` says no. */
   fill(element: Element, value: string, live: () => boolean): Promise<Answer>
   /** Pushes the route; resolves once the new page had a frame to render. */
@@ -158,6 +160,12 @@ export function createDriver<Element>(effects: DriveEffects<Element>, options: D
       case 'pause': {
         const answer = await guard(effects.pause(element, step))
         return answer === halted ? halted : answer === 'go' ? undefined : guard(answer())
+      }
+      case 'keys': {
+        // Nobody can have declared what keys do: it asks, and the person may as well do it themselves.
+        const answer = await guard(effects.pause(element, step))
+        if (answer === halted) return halted
+        return guard(answer === 'go' ? effects.strike(element, step, live()) : answer())
       }
       case 'click': {
         const asks = needsPause(effects.inspect(element), effects.bound, options.unattended)

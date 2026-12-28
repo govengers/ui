@@ -1,8 +1,10 @@
 // act: does on the page what a step asks for, the way a press or typing would, and says when it could
 // not. A step that did nothing must never count as done: the person watching has only the agent's word.
+import { isApple } from '../shortcuts'
 import { answerTo, fieldRefusal, settled } from './answer'
 import { controlOf, isSubmit, nameOf, short } from './control'
 import type { Refusal } from './refusal'
+import { came, type DriveTarget } from './types'
 
 type Texted = HTMLInputElement | HTMLTextAreaElement
 /** A button that opens a list of values, as ValuePicker is one. */
@@ -51,6 +53,46 @@ export async function press(element: HTMLElement): Promise<Refusal | undefined> 
   control.focus({ preventScroll: true })
   element.click()
   return answer()
+}
+
+/** From one key to the next, so that each can be seen, and how long the page has to follow the last one, in ms. */
+export const stroke = 300
+const follows = 2000
+
+/**
+ * Keys as a person presses them: on the control that is meant, then wherever the focus is by then, as the thing in the hand
+ * takes it along. What has none, a heading or a page, hears them as it is. Answers once `until` is there, or that nothing came of them.
+ */
+export async function strike(element: HTMLElement, keys: readonly string[], until: DriveTarget, live = (): boolean => true, beat = stroke): Promise<Refusal | undefined> {
+  const control = element.matches('[data-page]') ? element : controlOf(element)
+  const name = nameOf(control)
+  if (control.matches(':disabled, [aria-disabled="true"]')) return { why: 'disabled', name }
+  control.focus({ preventScroll: true })
+  const carries = document.activeElement === control
+  for (const each of keys) {
+    if (!live()) return undefined
+    hit(carries && document.activeElement !== document.body ? document.activeElement as HTMLElement : control, each)
+    await settled()
+    await new Promise(resolve => setTimeout(resolve, beat))
+  }
+  for (let waited = 0; !came(until); waited += 50) {
+    if (!live()) return undefined
+    if (waited >= follows) return { why: 'still', name }
+    await new Promise(resolve => setTimeout(resolve, 50))
+  }
+  return undefined
+}
+
+/** One key, down and up. Of a made event the browser makes nothing: Enter and Space press a button here. */
+function hit(on: HTMLElement, name: string): void {
+  const parts = name.split('+')
+  const last = parts.pop()!
+  const key = last === 'Space' ? ' ' : last
+  const [mod, shiftKey] = [parts.includes('Mod'), parts.includes('Shift')]
+  const init = { key, shiftKey, ctrlKey: mod && !isApple(), metaKey: mod && isApple(), bubbles: true, cancelable: true }
+  const goes = on.dispatchEvent(new KeyboardEvent('keydown', init))
+  if (goes && !mod && (key === 'Enter' || key === ' ') && on.matches('button, summary, [role="button"], a[href]')) on.click()
+  on.dispatchEvent(new KeyboardEvent('keyup', init))
 }
 
 /** Past the property a framework may have wrapped, then the event it listens to. */

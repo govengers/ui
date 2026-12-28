@@ -74,6 +74,7 @@ None.
 | `spotlight` | a sentence and Next |
 | `click`, `pause` | a sentence and a quiet Skip; a press on the target goes on, and so does another way that brings what the next stop shows. Skip goes past everything that only this press would have opened, and is not there where nothing lies behind it |
 | `fill` | a sentence, the focus in the field; a value goes on, for a tick or a switch the state the plan names. Next stands there as soon as the field holds it, Skip before that, but not where the field is `required`: the form would only refuse later. A message field that the page empties because it was sent, by Enter or its button, is done, and so is what the plan still says about its form |
+| `keys` | a sentence and a quiet Skip; goes on as soon as `until` is there, by mouse, finger or keys: a card that was dragged, a change that was undone. Not while the thing is in the hand. With `acts` the button presses the `keys` |
 | `wait` | the sentence, no button; goes on as soon as the target is there, and is not counted. After 15 s the card says that it is not on the page yet, and offers Skip and Back |
 
 The sentence is the step's `ask`, else its `say`. It says what to do, not that it is easy: "Press Take in: the
@@ -91,7 +92,8 @@ bike goes on the list". A tour of one stop is a hint: no count, and "Got it" in 
 ## Motion
 
 Spotlight's: ring and light travel to the next target, the card fades out and in beside it. What the person
-did stays in sight for 400 ms before the tour goes on. Under reduced motion nothing travels.
+did stays in sight for 400 ms before the tour goes on, and for 1.5 s where it leaves the page. Where something is to be
+moved the page stays bright and the card stands at its edge. Under reduced motion nothing travels.
 
 ## Agent
 

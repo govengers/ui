@@ -8,13 +8,16 @@ export interface TourStop {
   text: string
   /** The page to open first. The stops after it stand wherever the person has come to by then. */
   path?: string | undefined
-  /** What moves on: Next, a press on the target, a value in the field, or the target itself as soon as it is there. */
-  until: 'next' | 'press' | 'value' | 'there'
+  /** What moves on: Next, a press on the target, a value in the field, the target itself as soon as it is there, or what the step `brings`. */
+  until: 'next' | 'press' | 'value' | 'there' | 'done'
+  /** For what is done by hand or by keys: what is there afterwards, and the keys that do it. */
+  brings?: DriveTarget | undefined
+  keys?: readonly string[] | undefined
   /** For a field: what the plan would write. */
   value?: string | undefined
 }
 
-const untils: Record<PlacedStep['kind'], TourStop['until']> = { spotlight: 'next', pause: 'press', click: 'press', fill: 'value', wait: 'there' }
+const untils: Record<PlacedStep['kind'], TourStop['until']> = { spotlight: 'next', pause: 'press', click: 'press', fill: 'value', wait: 'there', keys: 'done' }
 
 export function stopsOf(plan: DrivePlan): TourStop[] {
   const stops: TourStop[] = []
@@ -22,7 +25,7 @@ export function stopsOf(plan: DrivePlan): TourStop[] {
   for (const step of plan.steps) {
     if (step.kind === 'navigate') path = step.path
     else {
-      stops.push({ target: step.target, text: step.ask ?? step.say ?? '', until: untils[step.kind], ...(path === undefined ? {} : { path }), ...(step.kind === 'fill' ? { value: step.value } : {}) })
+      stops.push({ target: step.target, text: step.ask ?? step.say ?? '', until: untils[step.kind], ...(path === undefined ? {} : { path }), ...(step.kind === 'fill' ? { value: step.value } : step.kind === 'keys' ? { brings: step.until, keys: step.keys } : {}) })
       path = undefined
     }
   }

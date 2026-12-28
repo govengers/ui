@@ -540,6 +540,7 @@ export const messages = {
       planNotEmptied: '{name} could not be emptied.',
       planInvalid: '{name}: {hint}',
       planUnanswered: 'There is no answer to {name} yet.',
+      planStill: 'The keys did nothing to {name}.',
       planBroke: 'This step did not work here.',
       notHereYet: 'This is not on the page yet.',
       // RangePicker
@@ -1795,6 +1796,7 @@ export const messages = {
       planNotEmptied: '{name} lässt sich nicht leeren.',
       planInvalid: '{name}: {hint}',
       planUnanswered: 'Auf {name} gibt es noch keine Antwort.',
+      planStill: 'Die Tasten haben bei {name} nichts bewirkt.',
       planBroke: 'Dieser Schritt hat hier nicht geklappt.',
       notHereYet: 'Das ist noch nicht auf der Seite.',
       // RangePicker

@@ -2,7 +2,7 @@
 
 /** Why a control did not take it. */
 export interface Refusal {
-  why: 'disabled' | 'readOnly' | 'option' | 'unsupported' | 'unchanged' | 'invalid' | 'unanswered'
+  why: 'disabled' | 'readOnly' | 'option' | 'unsupported' | 'unchanged' | 'invalid' | 'unanswered' | 'still'
   /** The control by its label. */
   name: string
   /** The value it did not take. */
@@ -28,6 +28,7 @@ const sentences: Record<Failure['why'], string> = {
   unchanged: 'ui.planUnchanged',
   invalid: 'ui.planInvalid',
   unanswered: 'ui.planUnanswered',
+  still: 'ui.planStill',
 }
 
 export function refusalText(failure: Failure, t: (key: string, named: Record<string, unknown>) => string): string {

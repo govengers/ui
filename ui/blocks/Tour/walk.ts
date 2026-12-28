@@ -3,15 +3,16 @@
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { blocked, fill, press, valueOf, wantsOn } from '../../agent/act'
+import { blocked, fill, press, strike, stroke, valueOf, wantsOn } from '../../agent/act'
 import { answerTo, fieldRefusal } from '../../agent/answer'
 import { controlOf, nameOf } from '../../agent/control'
 import { refusalText, type Failure } from '../../agent/refusal'
-import { openDialog, resolveTarget } from '../../agent/types'
+import { came, openDialog, resolveTarget } from '../../agent/types'
 import type { TourStop } from './tour'
 
-/** What the person did stays in sight before the tour goes on, in ms. */
+/** What the person did stays in sight before the tour goes on, in ms: longer where it leaves the page they did it on. */
 const beat = 400
+const farewell = 1500
 /** From then on the card says that the page still answers, in ms. */
 const slow = 700
 /** From then on a target that has not come is not just late, in ms. */
@@ -112,26 +113,33 @@ export function useWalk(options: WalkOptions) {
     // Two waits for the same thing: nothing changes on the page that could be told.
     const mine = turn
     if (next.until === 'there') void nextTick(() => { if (mine === turn && resolveTarget(next.target) !== null) found(true) })
-    if (next.until === 'press') watcher = setInterval(() => {
-      if (sight.value !== 'there') return
+    if (next.until === 'press' || next.until === 'done') watcher = setInterval(() => {
+      if (sight.value === 'looking') return
       passable.value = beyond() < stops.value.length
-      if (ahead() === to + 1) void advance()
+      if (next.brings ? came(next.brings) : sight.value === 'there' && ahead() === to + 1) void advance()
     }, again)
     if (next.until === 'value') watcher = setInterval(() => { if (sight.value === 'there' && taken()) void advance() }, again)
   }
 
   /** On to a stop, the next one, after a beat and once the page has answered; not when it sent the person back. */
-  async function advance(after = beat, answered: () => Promise<Failure | undefined> = async () => undefined, to = index.value! + 1): Promise<void> {
+  async function advance(after = beat, answered: () => Promise<Failure | undefined> = async () => undefined, to = index.value! + 1, takes = slow): Promise<void> {
     rest()
     going.value = true
     refused.value = ''
     const mine = turn
-    const long = setTimeout(() => { if (mine === turn) waits.value = true }, slow)
-    const [refusal] = await Promise.all([answered(), new Promise(resolve => { timer = setTimeout(resolve, after) })])
+    const long = setTimeout(() => { if (mine === turn) waits.value = true }, takes)
+    const rests = (ms: number) => new Promise(resolve => { timer = setTimeout(resolve, ms) })
+    const [refusal] = await Promise.all([answered(), rests(after)])
     clearTimeout(long)
     if (mine !== turn) return
-    if (refusal) refuse(refusal)
-    else go(taken() ? past() : to)
+    if (refusal) return refuse(refusal)
+    const next = taken() ? past() : to
+    const page = pathOf(next)
+    if (after > 0 && page !== undefined && page !== here()) {
+      await rests(farewell - after)
+      if (mine !== turn) return
+    }
+    go(next)
   }
   /** Back to the field the page complains about, where the tour has asked for it; else it says why at the button. */
   function refuse(refusal: Failure): void {
@@ -201,6 +209,8 @@ export function useWalk(options: WalkOptions) {
 
   /** The target was there and is not any more, or has not come. */
   function lost(): void {
+    // In the hand it is drawn elsewhere, or not at all.
+    if (stop.value?.until === 'done' && document.querySelector('[data-lifted]')) return
     back.value = behind()
     const was = sight.value === 'there'
     if (!was && !(stays && elsewhere.value !== undefined)) return
@@ -230,16 +240,19 @@ export function useWalk(options: WalkOptions) {
 
   /** The person used the target. An empty field is no answer yet, and a form may have sent them back. */
   function acted(): void {
-    if (going.value || stop.value?.until === 'next' || (stop.value?.until === 'value' && !done(control()))) return
+    if (going.value || stop.value?.until === 'next' || stop.value?.until === 'done' || (stop.value?.until === 'value' && !done(control()))) return
     const refusal = fieldRefusal(sentBack)
     if (refusal) return refuse(refusal)
     void advance(beat, stop.value?.until === 'press' ? answer : undefined)
   }
 
+  /** Only doing it goes on: a press, or something done by hand. */
+  const asks = (): boolean => stop.value?.until === 'press' || stop.value?.until === 'done'
+
   /** The button does the step, and does not only pass over it. */
-  const does = computed(() => options.acts() && sight.value === 'there' && (stop.value?.until === 'press' || (stop.value?.until === 'value' && !holds.value)))
+  const does = computed(() => options.acts() && sight.value === 'there' && (asks() || (stop.value?.until === 'value' && !holds.value)))
   /** The step is not done yet: the button passes over it. */
-  const skips = computed(() => !does.value && (sight.value !== 'there' || stop.value?.until === 'press' || (stop.value?.until === 'value' && !holds.value)))
+  const skips = computed(() => !does.value && (sight.value !== 'there' || asks() || (stop.value?.until === 'value' && !holds.value)))
 
   /** The button, once at a time: a second press would do the step twice, or run away from the page's answer. */
   function next(): void {
@@ -247,7 +260,9 @@ export function useWalk(options: WalkOptions) {
     if (sight.value === 'gone' && elsewhere.value !== undefined) return go(index.value!)
     const target = resolveTarget(stop.value.target)
     if (!target || !does.value) return go(skips.value ? beyond() : index.value! + 1)
-    const { until, value = '' } = stop.value
+    const { until, value = '', keys, brings } = stop.value
+    // The keys go one after the other, so that they can be seen: that is not yet a page that takes its time.
+    if (keys && brings) return void advance(beat, () => { const mine = turn; return strike(target, keys, brings, () => mine === turn) }, undefined, slow + (keys.length + 1) * stroke)
     // As for the agent: its own buttons are not pressed, and one that is out of use is no step done.
     const own = controlOf(target)
     if (own.closest('[data-agent-ui]')) return refuse({ why: 'own', name: nameOf(own) })

@@ -4,7 +4,7 @@ tier: primitive
 group: Agents
 line: Names the actions of a page, finds a target on screen and acts on it
 intent: [action registry, app map, useAgentAction, agent actions, drive plan, drive step, agent surface]
-uses: [modal]
+uses: [modal, shortcuts]
 livewire: false
 status: ready
 laws: [mental-model]
@@ -53,9 +53,9 @@ Do not load:
 
 | File | Gives |
 |------|-------|
-| `types.ts` | `AgentAction`, `AgentPage`, `AppMap`, `DriveTarget`, `DriveStep`, `DrivePlan`, `PlacedStep`; `selectorOf`, `resolveTarget`, `openDialog` |
+| `types.ts` | `AgentAction`, `AgentPage`, `AppMap`, `DriveTarget`, `DriveStep`, `DrivePlan`, `PlacedStep`; `selectorOf`, `resolveTarget`, `came`, `openDialog` |
 | `registry.ts` | `useAgentAction`, `boundActions`, `findAction` |
-| `act.ts` | `press` and `fill`, which answer a `Refusal` when it did not go through; `blocked` |
+| `act.ts` | `press`, `fill` and `strike` (keys), which answer a `Refusal` when it did not go through; `blocked` |
 | `answer.ts` | `answerTo(control)`: what the page makes of a press; `fieldRefusal` |
 | `control.ts` | `controlOf`, `nameOf`: the control of an element, and what a person calls it |
 | `refusal.ts` | `Refusal`, `Failure` and `refusalText`, the sentence about it (`ui.plan…`) |
@@ -74,6 +74,9 @@ Do not load:
   at all, or in a Toast. What goes wrong in another part is not the answer to this press.
 - The same refusal that is still standing after another press is a refusal again. A Toast from before is none.
 - `answerTo(control)` gives the same for a press of the person: call it before the press, its answer after.
+- What has no button is a step of `keys` with `until`, what is there afterwards: `['Space', 'ArrowRight', 'Space']` on a card and
+  `[data-board-column="review"] [data-board-card="12"]`. The keys are those of the piece's card; while a thing is lifted
+  (`data-lifted`) nothing counts as there.
 - `press` asks once more at the last moment: a button that was taken out of use meanwhile is not pressed.
 - `fill` leaves the field afterwards, as a person does, so that a rule on blur runs.
 - The browser lets no script choose a file; `fill` says so.

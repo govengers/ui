@@ -67,6 +67,39 @@ test('a message that is sent leaves its field empty: the tour goes past its butt
   }
 })
 
+test('something without a button is done by hand or by keys, and is done when it is there', async () => {
+  const move = (n: number): DriveStep => ({ kind: 'keys', target: at('card'), keys: ['Space', 'ArrowRight', 'Space'], until: { selector: `ul[data-at="${n}"] #card` }, say: `move ${n}` })
+  const { heard, by, page, end } = stage('<ul data-at="0"><li id="card" tabindex="0">Card</li></ul>', [move(1), move(2)], { acts: true })
+  const list = page.querySelector('ul')!
+  by('card').addEventListener('keydown', ({ key: pressed }) => { if (pressed === 'ArrowRight') list.dataset['at'] = String(Number(list.dataset['at']) + 1) })
+  await wait(40)
+  expect([words(), buttons()]).toEqual(['move 1', ['Do it for me']])
+  // A press on it is not what was asked for, and in the hand it is not there yet.
+  by('card').click()
+  list.dataset['at'] = '1'
+  by('card').dataset['lifted'] = 'pointer'
+  await wait(700)
+  expect(heard).toEqual(['step 0'])
+  delete by('card').dataset['lifted']
+  await wait(700)
+  expect([words(), buttons()]).toEqual(['move 2', ['Back', 'Do it for me']])
+  button('Do it for me')!.click()
+  await wait(1700)
+  expect([list.dataset['at'], heard]).toEqual(['2', ['step 0', 'step 1', 'done']])
+  end()
+})
+
+test('what was done stays in sight a while before the tour leaves the page it was done on', async () => {
+  const { by, router, end } = stage('<button id="a" type="button">A</button><button id="b" type="button">B</button>', [press('a'), { kind: 'navigate', path: '/later' }, press('b')])
+  await wait(40)
+  by('a').click()
+  await wait(700)
+  expect([router().currentRoute.value.path, words()]).toEqual(['/', 'press a'])
+  await wait(1000)
+  expect([router().currentRoute.value.path, words()]).toEqual(['/later', 'press b'])
+  end()
+})
+
 test('a form that sends the person back keeps the tour at its button and says why', async () => {
   const { heard, by, end } = stage('<form><input id="n" name="Name" required><button id="s">Save</button></form>', [press('s'), look('n')])
   await wait(40)

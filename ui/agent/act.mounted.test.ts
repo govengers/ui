@@ -15,8 +15,8 @@ import ValuePicker from '../ValuePicker/ValuePicker.vue'
 import { answerTo } from './answer'
 import { refusalText } from './refusal'
 import { controlOf, nameOf } from './control'
-import { blocked, fill, press, spelled } from './act'
-import { resolveTarget } from './types'
+import { blocked, fill, press, spelled, strike } from './act'
+import { came, resolveTarget } from './types'
 
 const customer = () => reactive({ name: '', note: '', terms: null as string | null, statement: false, reminders: true, channel: 'letter', country: null as string | null, since: '' })
 type Customer = ReturnType<typeof customer>
@@ -232,4 +232,27 @@ test('press: the button has the focus, as under a finger', async () => {
   open.addEventListener('click', () => { held = document.activeElement })
   await press(open)
   expect(held === open).toBe(true)
+})
+
+test('keys go to the control in the target, then to what holds the focus, and to a page as it is; nothing that comes of them is said', async () => {
+  const heard: string[] = []
+  document.body.innerHTML = '<main data-page="board"><p id="card"><button id="a">Card</button></p><button id="b">Later</button><i id="there" hidden></i></main>'
+  const by = (id: string) => document.getElementById(id)!
+  document.querySelector('main')!.addEventListener('keydown', ({ target, key, shiftKey, ctrlKey, metaKey }) => {
+    heard.push(`${(target as HTMLElement).id || 'page'} ${shiftKey ? 'shift ' : ''}${ctrlKey || metaKey ? 'mod ' : ''}${key}`)
+    if (key === 'ArrowRight') by('b').focus()
+    if (key === 'z') by('there').hidden = false
+  })
+  by('b').addEventListener('click', () => heard.push('pressed'))
+  const until = { selector: '#there:not([hidden])' }
+  expect(await strike(by('card'), ['Space', 'Shift+ArrowRight', 'Enter'], until, () => true, 0)).toEqual({ why: 'still', name: 'Card' })
+  expect(heard).toEqual(['a  ', 'a shift ArrowRight', 'b Enter', 'pressed'])
+  heard.length = 0
+  ;(document.activeElement as HTMLElement).blur()
+  expect(await strike(document.querySelector('main')!, ['Mod+z'], until, () => true, 0)).toBeUndefined()
+  expect(heard).toEqual(['page mod z'])
+  // What is in the hand still is not there yet.
+  by('a').dataset['lifted'] = 'keyboard'
+  expect(came(until)).toBe(false)
+  document.body.replaceChildren()
 })
