@@ -11,6 +11,7 @@ import { changesBetween, type Change } from '../rules/compare'
 import { classOf, isDue, keepUntil, nextDue, retentionClasses } from '../rules/retention'
 import { sheetsOf } from '../papers'
 import { hasWords, matches, passagesOf, wordsOf, type Passage } from '../rules/search'
+import { tagNames } from '../seed/sharing'
 import { historyOf, type HistoryEntry } from './history'
 import { customersOf, showDocument, showRoute, today, visible, type Context, type Shown, type ShownDocument, type ShownRoute, type ShownShare } from './shown'
 
@@ -150,6 +151,8 @@ export const reads = {
       return { ...folder, locked, own: own.get(folder.id) ?? 0, count: locked ? null : [...below(tables.folders, folder.id)].reduce((sum, id) => sum + (own.get(id) ?? 0), 0) }
     })
   }),
+  /** Every tag there is, in use or proposed. */
+  tags: read(({ tables }) => [...new Set([...tagNames, ...tables.documents.flatMap(({ tags }) => tags)])].sort((one, other) => one.localeCompare(other))),
   /** Everything about one document. */
   document: read((context, { id }: { id: string }): DocumentData => {
     const document = context.shown('documents', id)

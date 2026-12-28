@@ -9,6 +9,7 @@ import { partners } from './model/partners'
 import { me } from './model/people'
 import { dayOf, daysBetween } from './model/time'
 import type { Cents, Day, Field, Id, Moment, Person } from './model/types'
+import type { Effect } from './rules/compare'
 
 export interface Words {
   money(cents: Cents): string
@@ -27,6 +28,8 @@ export interface Words {
   person(person: Pick<Person, 'id' | 'name'>): string
   /** "Henrik Aldag, you and Marta Wieczorek", inside a sentence. */
   people(people: readonly Pick<Person, 'id' | 'name'>[]): string
+  /** "€736.00 more a month (+4.0%)", "6 months shorter": what a changed clause comes to. */
+  effect(effect: Effect): string
   /** A value as people write it: a company's name for its id, a title for a document's. */
   value(field: Field, names?: Record<Id, string>): string
 }
@@ -70,6 +73,16 @@ export function useWords(): ComputedRef<Words> {
       late: (day) => day < today,
       person: ({ id, name }) => (id === me ? word('you') : name),
       people: (people) => new Intl.ListFormat(lang, { type: 'conjunction' }).format(people.map(({ id, name }) => (id === me ? word('youToo') : name))),
+      effect(effect) {
+        if (effect.kind === 'money') {
+          const share = new Intl.NumberFormat(lang, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: 'always' }).format(effect.share)
+          return word(`effect.${effect.by > 0 ? 'more' : 'less'}${effect.monthly ? 'Monthly' : 'Money'}`, { amount: words.money(Math.abs(effect.by)), share })
+        }
+        const months = Math.abs(effect.months)
+        const [count, unit] = months % 12 === 0 ? [months / 12, 'year'] : [months, 'month']
+        const span = new Intl.NumberFormat(lang, { style: 'unit', unit, unitDisplay: 'long' }).format(count)
+        return word(`effect.${effect.kind === 'later' ? (effect.months > 0 ? 'later' : 'earlier') : effect.months > 0 ? 'longer' : 'shorter'}`, { span })
+      },
       value({ key, value }, names = {}) {
         const kind = fieldKind(key)
         if (kind === 'money') return words.money(Number(value))

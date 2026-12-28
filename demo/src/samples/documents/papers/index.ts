@@ -66,3 +66,9 @@ export function textOf(key: string): PlacedBlock[] {
   placed.set(key, blocks)
   return blocks
 }
+/** "4 Notice": the clause or section a block belongs to; empty where the page has none. */
+export function headingOf(key: string | null | undefined, block: string): string {
+  if (!key) return ''
+  const blocks = textOf(key)
+  return blocks.slice(0, blocks.findIndex(({ id }) => id === block) + 1).filter(({ heading }) => heading).at(-1)?.text ?? ''
+}

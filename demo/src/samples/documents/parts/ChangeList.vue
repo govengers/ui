@@ -1,26 +1,34 @@
 <script setup lang="ts">
 // What another version of a document says differently, clause by clause: the old words struck, the new
-// ones beside them. What was taken out has no place on the page any more.
+// ones beside them, and what it comes to. What was taken out has no place on the page any more.
 import { useI18n } from 'vue-i18n'
-import type { DeskItem } from '../world'
+import { RouterLink } from 'vue-router'
+import type { Id } from '../model/types'
+import { useWords } from '../words'
+import type { Changes } from '../world'
 import PlaceRow from './PlaceRow.vue'
 
-defineProps<{ changes: NonNullable<DeskItem['changes']> }>()
+defineProps<{ document: Id; changes: Changes }>()
 defineEmits<{ shown: [] }>()
 const { t } = useI18n()
+const words = useWords()
 </script>
 
 <template>
   <div>
-    <h3>{{ t('documents.desk.changes.title', { n: changes.list.length, from: changes.from }, changes.list.length) }}</h3>
+    <div class="head">
+      <h3>{{ changes.list.length === 0 ? t('documents.parts.changes.none', { from: changes.from }) : t('documents.parts.changes.title', { n: changes.list.length, from: changes.from }, changes.list.length) }}</h3>
+      <RouterLink v-if="changes.list.length > 0" :to="{ name: 'compare', params: { id: document }, query: { from: changes.from, to: changes.to } }">{{ t('documents.parts.changes.compare') }}</RouterLink>
+    </div>
     <ol>
       <li v-for="change in changes.list" :key="change.id">
-        <PlaceRow :block="change.kind === 'removed' ? null : change.block" :label="t('documents.desk.showOnPage', { field: change.heading })" @shown="$emit('shown')">
+        <PlaceRow :block="change.kind === 'removed' ? null : change.block" :label="t('documents.parts.showOnPage', { field: change.heading })" @shown="$emit('shown')">
           <span class="heading">{{ change.heading }}</span>
-          <span class="words">
-            <template v-if="change.kind !== 'changed'">{{ t(`documents.desk.changes.${change.kind}`) }} </template>
-            {{ change.lead }} <del v-if="change.before">{{ change.before }}</del> <ins v-if="change.after">{{ change.after }}</ins> {{ change.tail }}
+          <span v-for="({ before, after, lead, tail }, index) in change.places" :key="index" class="words">
+            <template v-if="change.kind !== 'changed'">{{ t(`documents.parts.changes.${change.kind}`) }} </template>
+            {{ lead }} <del v-if="before">{{ before }}</del> <ins v-if="after">{{ after }}</ins> {{ tail }}
           </span>
+          <span v-if="change.effect" class="effect">{{ words.effect(change.effect) }}</span>
         </PlaceRow>
       </li>
     </ol>
@@ -28,10 +36,13 @@ const { t } = useI18n()
 </template>
 
 <style scoped>
-h3 { margin: 0 0 var(--ui-space-1); font-size: var(--ui-text-md); }
+.head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ui-space-3); margin-block-end: var(--ui-space-1); }
+h3 { margin: 0; font-size: var(--ui-text-md); }
+a { flex: none; }
 ol { display: grid; gap: var(--ui-space-1); margin: 0; padding: 0; list-style: none; }
 .heading { display: block; color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .words { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; text-wrap: pretty; }
+.effect { display: block; color: var(--ui-ink-2); }
 del { color: var(--ui-muted); }
 ins { font-weight: 600; text-decoration: none; }
 </style>

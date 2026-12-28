@@ -38,8 +38,10 @@ export const documentCalls = {
     run(context, { id }: { id: string }, { fields = {}, tags, ...own }) {
       const before = editable(context, id)
       const kept = classOf(own.type ?? before.type)
+      // The company of the document is what was read as its supplier, its landlord, its sender.
+      const named = own.partner ? before.fields.filter(({ value }) => value === before.partner).map(({ key }) => [key, own.partner!]) : []
       context.update('documents', id, {
-        ...own, ...(tags === undefined ? {} : { tags }), fields: withValues(before.fields, fields),
+        ...own, ...(tags === undefined ? {} : { tags }), fields: withValues(before.fields, { ...Object.fromEntries(named), ...fields }),
         // Two values the archive reckons with stand on the row as well.
         ...(fields.amount === undefined ? {} : { amount: fields.amount === '' ? null : Number(fields.amount) }),
         ...(fields.term === undefined || kept?.starts !== 'contractEnd' ? {} : { endsOn: fields.term === '' ? null : fields.term }),

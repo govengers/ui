@@ -1,5 +1,6 @@
 // Two versions of a document, clause by clause. Blocks find each other by their id, "2.1" belongs to
 // the clause "2"; what differs inside a clause is said in words that went and words that came.
+import { diffWords, type Segment } from '../../../../../ui/blocks/Diff/diff'
 import { monthNames } from '../model/time'
 import type { Cents } from '../model/types'
 import { textOf, type PlacedBlock } from '../papers'
@@ -9,17 +10,21 @@ export type Effect =
   | { kind: 'money'; by: Cents; /** Of what it was. */ share: number; monthly: boolean }
   | { kind: 'later' | 'longer'; /** Below zero: earlier, shorter. */ months: number }
 
-export interface Change {
-  /** The clause or section. */
-  id: string
-  heading: string
-  kind: 'changed' | 'added' | 'removed'
+/** One stretch that differs. */
+export interface Place {
   /** Only the words that differ, or the whole text when it came or went. */
   before: string
   after: string
   /** What a small difference needs to be understood: "31 March" before 2030 and 2032, "EUR" after an amount. */
   lead: string
   tail: string
+}
+export interface Change {
+  /** The clause or section. */
+  id: string
+  heading: string
+  kind: 'changed' | 'added' | 'removed'
+  places: Place[]
   /** Where the first difference stands in the newer version, for the mark; in the older one when it went. */
   block: string
   page: number
@@ -29,15 +34,27 @@ export interface Change {
 const months: ReadonlySet<string> = new Set(monthNames)
 const units: ReadonlySet<string> = new Set(['EUR', 'months', 'years', 'days', 'weeks', 'pallet', 'per'])
 
-/** The one stretch in the middle that differs, cut at whole words. */
-export function differing(before: string, after: string): { before: string; after: string; lead: string; tail: string } {
-  const [left, right] = [before.split(' '), after.split(' ')]
-  let start = 0
-  while (start < left.length && start < right.length && left[start] === right[start]) start++
-  let end = 0
-  while (end < left.length - start && end < right.length - start && left.at(-1 - end) === right.at(-1 - end)) end++
-  const middle = (words: string[]): string => words.slice(start, words.length - end).join(' ').replace(/[.,;:]$/, '')
-  return { before: middle(left), after: middle(right), lead: months.has(right[start - 1] ?? '') ? right.slice(Math.max(0, start - 2), start).join(' ') : '', tail: units.has(right.at(-end) ?? '') && end > 0 ? right.at(-end)! : '' }
+/** So few that each can be said by itself; more of them read better as one stretch that was rewritten. */
+const most = 3
+/** Words that stayed between two that changed: with so few of them it is one change. */
+const between = 3
+export function placesOf(before: string, after: string): Place[] {
+  const segments = diffWords(before, after)
+  const wordsIn = (index: number): string[] => segments[index]?.text.trim().split(' ') ?? []
+  // Each stretch as the first and the last segment of it.
+  const stretches: [number, number][] = []
+  for (const [index, { kind }] of segments.entries()) {
+    if (kind === 'same') continue
+    const last = stretches.at(-1)
+    if (last && (last[1] === index - 1 || (last[1] === index - 2 && wordsIn(index - 1).length <= between))) last[1] = index
+    else stretches.push([index, index])
+  }
+  const place = ([from, to]: [number, number]): Place => {
+    const text = (kind: Segment['kind']): string => segments.slice(from, to + 1).filter((each) => each.kind === kind || each.kind === 'same').map((each) => each.text).join('')
+    const [lead, [tail = '']] = [wordsIn(from - 1), wordsIn(to + 1)]
+    return { before: text('removed'), after: text('added'), lead: months.has(lead.at(-1) ?? '') ? lead.slice(-2).join(' ') : '', tail: units.has(tail) ? tail : '' }
+  }
+  return stretches.length > most ? [place([stretches[0]![0], stretches.at(-1)![1]])] : stretches.map(place)
 }
 
 const amounts = /\d{1,3}(?:,\d{3})*\.\d\d(?!\d)/g
@@ -84,10 +101,9 @@ export function changesBetween(older: string, newer: string): Change[] {
     const [first] = pairs
     if (first === undefined) return []
     const place = first.now ?? at(right, id) ?? first.old!
-    const texts = pairs.map(({ old, now }) => (old && now && old.label === undefined ? differing(old.text, now.text) : { before: valueOf(old), after: valueOf(now), lead: '', tail: '' }))
-    const around = texts.length === 1 && texts[0]!.before !== '' && texts[0]!.after !== '' ? texts[0]! : { lead: '', tail: '' }
-    const [before, after] = [texts.map((text) => text.before).filter(Boolean).join(' '), texts.map((text) => text.after).filter(Boolean).join(' ')]
+    const places = pairs.flatMap(({ old, now }) => (old && now && old.label === undefined ? placesOf(old.text, now.text) : [{ before: valueOf(old), after: valueOf(now), lead: '', tail: '' }]))
+    const kind = places.every((each) => each.before === '') ? 'added' : places.every((each) => each.after === '') ? 'removed' : 'changed'
     const heading = place.label ?? (at(left, id)?.heading ? at(left, id) : at(right, id))?.text.replace(/^\d+ /, '') ?? ''
-    return [{ id, heading, kind: before === '' ? 'added' : after === '' ? 'removed' : 'changed', before, after, lead: around.lead, tail: around.tail, block: place.id, page: place.page, effect: pairs.map(({ old, now }) => (old && now ? effectOf(old.text, now.text) : null)).find((effect) => effect !== null) ?? null }]
+    return [{ id, heading, kind, places, block: place.id, page: place.page, effect: pairs.map(({ old, now }) => (old && now ? effectOf(old.text, now.text) : null)).find((effect) => effect !== null) ?? null }]
   })
 }

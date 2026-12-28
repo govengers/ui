@@ -18,6 +18,8 @@ const sample: Sample = {
     { path: '/', redirect: { name: 'desk' } },
     { path: '/desk', name: 'desk', component: () => import('./desk/DeskView.vue'), meta: { title: 'documents.shell.nav.desk' } },
     { path: '/approvals', name: 'approvals', component: () => import('./approvals/ApprovalsView.vue'), meta: { title: 'documents.shell.nav.approvals' } },
+    { path: '/documents/:id', name: 'document', component: () => import('./document/DocumentView.vue'), props: true },
+    { path: '/documents/:id/compare', name: 'compare', component: () => import('./compare/CompareView.vue'), props: true },
   ],
   messages,
   world: archive,

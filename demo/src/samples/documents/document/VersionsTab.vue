@@ -1,0 +1,65 @@
+<script setup lang="ts">
+// All versions, the newest first. The chosen one is on the page, and below the list stands what it
+// changed against the one before. An older one can become the current one again: as a copy on top.
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { RouterLink } from 'vue-router'
+import Button from '../../../../../ui/Button/Button.vue'
+import { formatBytes } from '../../../../../ui/format'
+import ItemList, { type ListItem } from '../../../../../ui/ItemList/ItemList.vue'
+import ChangeList from '../parts/ChangeList.vue'
+import { useCommand } from '../useCommand'
+import { useWords } from '../words'
+import { calls, type DocumentData, type ShownVersion } from '../world'
+
+const props = defineProps<{ data: DocumentData; version: ShownVersion }>()
+const emit = defineEmits<{ show: [version: number]; shown: []; add: [] }>()
+const { t, locale } = useI18n()
+const words = useWords()
+const { run } = useCommand()
+
+const current = computed(() => props.data.document.version)
+const items = computed(() => props.data.versions.map(({ number, at, note, copyOf }): ListItem => ({
+  id: String(number), title: t('documents.words.version', { n: number }), end: words.value.soon(at.slice(0, 10)),
+  text: copyOf === undefined ? note || (number === props.data.versions.at(-1)!.number ? t('documents.document.versions.first') : '') : t('documents.document.versions.copy', { n: copyOf }),
+})))
+const older = computed(() => props.version.number !== current.value)
+const fixed = computed(() => props.data.document.state === 'inApproval' || props.data.document.trashedAt !== null)
+const facts = computed(() => [props.version.byName, t('documents.document.versions.pages', { n: props.version.pages }, props.version.pages), formatBytes(props.version.size, locale.value)].join(', '))
+
+const restore = (): Promise<boolean> => {
+  const { number } = props.version
+  const { id, title } = props.data.document
+  return run({
+    text: t('documents.document.versions.madeCurrent', { n: number, title, next: current.value + 1 }), call: calls.restoreVersion, params: { id }, body: { number },
+    answered: () => emit('show', current.value + 1),
+  })
+}
+</script>
+
+<template>
+  <div class="versions">
+    <ItemList :model-value="String(version.number)" :items="items" :label="t('documents.document.versions.list', { title: data.document.title })" @update:model-value="(id) => id && emit('show', Number(id))" @open="emit('shown')">
+      <template #text="{ item }"><span class="said">{{ item.text }}</span></template>
+    </ItemList>
+    <section class="one" :aria-label="t('documents.document.versions.whole', { n: version.number })">
+      <p class="facts">{{ facts }}</p>
+      <ChangeList v-if="version.changes" :document="data.document.id" :changes="version.changes" @shown="emit('shown')" />
+      <p v-else-if="version.paper === null && data.versions.length > 1" class="facts">{{ t('documents.document.versions.noText') }}</p>
+      <div v-if="older && !fixed" class="restore">
+        <p>{{ t('documents.document.versions.makeCurrentHint', { n: version.number, next: current + 1 }) }}</p>
+        <Button data-action="restoreVersion" @click="restore">{{ t('documents.document.versions.makeCurrent') }}</Button>
+      </div>
+    </section>
+  </div>
+</template>
+
+<style scoped>
+/* The rows go from edge to edge of the pane, their words stand under those of the tabs. */
+.versions { --ui-list-p: var(--_edge, var(--ui-space-5)); display: grid; gap: var(--ui-space-4); }
+.versions > :first-child { margin: calc(-1 * var(--_top, 0px)) calc(-1 * var(--_edge, var(--ui-space-5))) 0; }
+.said { display: block; white-space: normal; text-wrap: pretty; }
+.one { display: grid; gap: var(--ui-space-3); }
+.facts, .restore p { margin: 0; color: var(--ui-ink-2); }
+.restore { display: grid; justify-items: start; gap: var(--ui-space-2); padding-block-start: var(--ui-space-3); border-block-start: 1px solid var(--ui-divider); text-wrap: pretty; }
+</style>

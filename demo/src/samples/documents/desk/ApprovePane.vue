@@ -10,12 +10,12 @@ import type { Id } from '../model/types'
 import { routeSteps } from '../parts/route'
 import { useWords } from '../words'
 import type { DeskItem } from '../world'
-import ChangeList from './ChangeList.vue'
+import ChangeList from '../parts/ChangeList.vue'
 import FactList from './FactList.vue'
 import { useCheckText } from './findings'
-import PlaceRow from './PlaceRow.vue'
+import PlaceRow from '../parts/PlaceRow.vue'
 
-const props = defineProps<{ item: DeskItem }>()
+const props = defineProps<{ item: DeskItem; /** On the page of the document: its head says until when, its details hold the facts. */ within?: boolean }>()
 const emit = defineEmits<{ open: [id: Id, marked: string[]]; shown: [] }>()
 const { t } = useI18n()
 const words = useWords()
@@ -42,16 +42,16 @@ const facts = computed(() => {
 <template>
   <div class="asked">
     <div class="who">
-      <p>{{ t('documents.desk.asked', { person: route.askedByName, when: words.since(route.at) }) }} <span :class="{ late: route.overdue }">{{ t('documents.desk.dueLine', { due: words.due(route.due) }) }}</span></p>
+      <p>{{ t('documents.desk.asked', { person: route.askedByName, when: words.since(route.at) }) }} <span v-if="!within" :class="{ late: route.overdue }">{{ t('documents.desk.dueLine', { due: words.due(route.due) }) }}</span></p>
       <p v-if="route.message" class="message">{{ route.message }}</p>
     </div>
     <Checklist v-if="checks.length > 0" :title="t('documents.desk.checks.title')" :checks="checks" @settle="openOther">
       <template #detail="{ check }">
-        <PlaceRow v-for="line in linesOf(check.key)" :key="line.block" :block="line.block" :label="t('documents.desk.showOnPage', { field: line.text })" @shown="$emit('shown')">{{ t('documents.desk.checks.offerLine', { text: line.text, billed: `${line.billed} ${line.unit}`, offered: `${line.offered} ${line.unit}` }) }}</PlaceRow>
+        <PlaceRow v-for="line in linesOf(check.key)" :key="line.block" :block="line.block" :label="t('documents.parts.showOnPage', { field: line.text })" @shown="$emit('shown')">{{ t('documents.desk.checks.offerLine', { text: line.text, billed: `${line.billed} ${line.unit}`, offered: `${line.offered} ${line.unit}` }) }}</PlaceRow>
       </template>
     </Checklist>
-    <ChangeList v-if="item.changes && item.changes.list.length > 0" :changes="item.changes" @shown="$emit('shown')" />
-    <FactList v-if="facts.length > 0" :fields="facts" :names="item.names" @shown="$emit('shown')" />
+    <ChangeList v-if="item.changes && item.changes.list.length > 0" :document="item.document.id" :changes="item.changes" @shown="$emit('shown')" />
+    <FactList v-if="!within && facts.length > 0" :fields="facts" :names="item.names" @shown="$emit('shown')" />
     <section :aria-label="t('documents.desk.people')"><ApprovalRoute :steps="routeSteps(route)" :asked-at="route.at" /></section>
   </div>
 </template>

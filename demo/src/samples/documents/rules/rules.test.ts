@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'bun:test'
 import { openArchive } from '../testing'
 import { checksOf } from './checks'
-import { changesBetween, differing, effectOf } from './compare'
+import { changesBetween, effectOf, placesOf } from './compare'
 import { recognise } from './recognise'
 import { keepUntil } from './retention'
 import { passagesOf, wordsOf } from './search'
@@ -45,13 +45,16 @@ describe('comparing versions', () => {
   test('the landlord changed five clauses', () => {
     const { from, to, list } = item('DOC-0412').changes!
     expect([from, to]).toEqual([3, 4])
-    expect(list.map(({ heading, kind, before, after }) => (kind === 'changed' ? `${heading}: ${before} to ${after}` : `${heading}: ${kind}`))).toEqual(['Rent: 18,400.00 to 19,136.00', 'Term: 2030 to 2032', 'Notice: twelve to six', 'Option to extend: removed', 'Roof: added'])
+    expect(list.map(({ heading, kind, places: [place] }) => (kind === 'changed' ? `${heading}: ${place!.before} to ${place!.after}` : `${heading}: ${kind}`))).toEqual(['Rent: 18,400.00 to 19,136.00', 'Term: 2030 to 2032', 'Notice: twelve to six', 'Option to extend: removed', 'Roof: added'])
     expect(list.map(({ effect }) => effect)).toEqual([{ kind: 'money', by: 73_600, share: 0.04, monthly: true }, { kind: 'later', months: 24 }, { kind: 'longer', months: -6 }, null, null])
   })
-  test('the instruction has a new assembly point and a new number', () => expect(item('DOC-0988').changes!.list.map(({ heading, after }) => `${heading}: ${after.slice(0, 18)}`)).toEqual(['When the alarm sounds: car park at gate 2', 'Technician on duty: +49 4931 80447-99']))
+  test('the instruction has a new assembly point and a new number', () => expect(item('DOC-0988').changes!.list.map(({ heading, places }) => `${heading}: ${places.map(({ after }) => after).join(', ').slice(0, 18)}`)).toEqual(['When the alarm sounds: car park at gate 2', 'Technician on duty: +49 4931 80447-99']))
   test('the same text has no changes, one word is one word', () => {
     expect(changesBetween('instruction:power', 'instruction:power')).toEqual([])
-    expect(differing('until 31 March 2030.', 'until 31 March 2032.')).toEqual({ before: '2030', after: '2032', lead: '31 March', tail: '' })
+    expect(placesOf('until 31 March 2030.', 'until 31 March 2032.')).toEqual([{ before: '2030', after: '2032', lead: '31 March', tail: '' }])
+  })
+  test('two places in a clause stay two', () => {
+    expect(placesOf('The rent is 17,650.00 EUR from 1 April 2022.', 'The rent is 17,900.00 EUR from 1 April 2027.')).toEqual([{ before: '17,650.00', after: '17,900.00', lead: '', tail: 'EUR' }, { before: '2022', after: '2027', lead: '1 April', tail: '' }])
   })
 })
 

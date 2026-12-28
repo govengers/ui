@@ -22,7 +22,10 @@ export interface Command<Parameters, Body> {
   onFailure?: 'toast' | 'throw'
 }
 
-export function useCommand(): { run<Parameters extends object, Body>(command: Command<Parameters, Body>): Promise<boolean>; explain(failure: unknown): unknown } {
+/** Something that is no call and can be taken back all the same: an upload. */
+export interface Act extends Pick<Command<never, never>, 'text' | 'answered' | 'undone' | 'onFailure'> { do: () => Promise<unknown> }
+
+export function useCommand(): { run<Parameters extends object, Body>(command: Command<Parameters, Body>): Promise<boolean>; act(act: Act): Promise<boolean>; explain(failure: unknown): unknown } {
   const { t, te } = useI18n()
   const connection = useLiveConnection()
   const words = useWords()
@@ -45,19 +48,17 @@ export function useCommand(): { run<Parameters extends object, Body>(command: Co
       throw explain(failure)
     }
   }
-  return {
-    explain,
-    run: ({ text, call, params, body, answered, undone, onFailure = 'toast' }) => change({
-      text, onFailure,
-      async do() {
-        const answer = await send(call, params, body)
-        answered?.(answer)
-        return answer
-      },
-      async undo({ undo }) {
-        await send(calls.undo, {}, { undo: String(undo) })
-        undone?.()
-      },
-    }),
-  }
+  const act = ({ text, do: go, answered, undone, onFailure = 'toast' }: Act): Promise<boolean> => change({
+    text, onFailure,
+    async do() {
+      const answer = await go() as Answer
+      answered?.(answer)
+      return answer
+    },
+    async undo({ undo }) {
+      await send(calls.undo, {}, { undo: String(undo) })
+      undone?.()
+    },
+  })
+  return { explain, act, run: ({ call, params, body, ...said }) => act({ ...said, do: () => send(call, params, body) }) }
 }

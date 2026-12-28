@@ -16,6 +16,8 @@ runs by. `index.ts` puts it together; this page says where a new view finds what
 | `parts/` | what several views share | below |
 | `messages/` | one file for each view, English and German side by side | `messages/index.ts` lists them |
 | `desk/` | the first view, and the pattern for the others | |
+| `document/` | one document: pages, details, versions, approval, activity | `documentAt(id, { tab, version, note, find })` in `address.ts`: the way to it, or to a place in it |
+| `compare/` | two versions against each other | the route `compare` with `from` and `to` |
 | `approvals/` | who has what and since when | `AskDialog.vue`: asking for an approval, of one `document` or of one that is chosen in it |
 
 ## State and commands
@@ -37,8 +39,11 @@ runs by. `index.ts` puts it together; this page says where a new view finds what
 |------|------|
 | `words.ts`, `useWords()` | money, days, "yesterday, 15:42", "Due Friday", people ("You"), the value of a field. No view formats by itself |
 | `marks.ts` | one icon, tone and word for each state and type |
+| `parts/DocumentPages.vue` | the pages of one version in the block PageViewer: marks, pins, words; a photo, a PDF or a file as they are |
+| `parts/ChangeList.vue` | what a version says differently, clause by clause, and what that comes to; each line leads to its place |
+| `parts/facts.ts` | `useFacts(fields, names)`: what was read from a page, as it is said beside it |
 | `parts/PagePane.vue` | the pages of a document with zoom, page keys and text; shows what `place.ts` points at |
-| `parts/place.ts` | `providePlace()` in the view, `usePlace()` in what stands beside the page: `point(block)`, `show(block)` |
+| `parts/place.ts` | `providePlace()` in the view, `usePlace()` in what stands beside the page: `point(block)`, `show(block)`. Beside a DocumentPages `providePlaceOf(link)` |
 | `parts/PageThumb.vue` | the first page in small, for rows and previews |
 | `parts/PageButton.vue`, `parts/DocumentCell.vue` | the first page beside the facts, a press reads it; a document in a row of a table: page, name, whom from |
 | `parts/HandOverDialog.vue` | a step of a route goes to somebody else |

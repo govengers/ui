@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // A line that knows where on the page it comes from: under the pointer it marks the place, pressed it
 // brings it into sight. Without a place it is only text.
-import { usePlace } from '../parts/place'
+import { usePlace } from './place'
 
 const props = defineProps<{ block: string | null; label: string }>()
 const emit = defineEmits<{ shown: [] }>()

@@ -33,7 +33,7 @@ export function useFinding(item: () => DeskItem): ComputedRef<Finding | undefine
     const { checks, changes, document, names, task } = item()
     const failed = checks.find(({ ok }) => !ok)
     if (failed) return { text: textOf(failed, names), icon: 'triangle-alert', warns: true }
-    if (changes && changes.list.length > 0) return { text: t('documents.desk.changes.title', { n: changes.list.length, from: changes.from }, changes.list.length), icon: 'file-diff' }
+    if (changes && changes.list.length > 0) return { text: t('documents.parts.changes.title', { n: changes.list.length, from: changes.from }, changes.list.length), icon: 'file-diff' }
     if (checks.length > 0) return { text: t('documents.desk.checks.allPassed', { n: checks.length }, checks.length), icon: 'check' }
     if (task !== 'file') return { text: t('documents.desk.details'), icon: 'info' }
     if (document.duplicateOf !== null) return { text: t('documents.desk.duplicate'), icon: 'triangle-alert', warns: true }
