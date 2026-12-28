@@ -31,7 +31,7 @@ const open = ref<TableKey | null>(null)
 <template>
   <DetailDrawer v-model="open" :walk="list?.walk" :item="list?.walk.row" :target="live['customers.item']" sync-query
     :title="(customer) => customer.name" :to="(id: TableKey) => ({ name: 'customers.detail', params: { id } })"
-    :figures="(customer) => [{ label: 'Still to pay', value: customer.waiting, format: euros }]">
+    :figures="(customer) => [{ label: 'Still to pay, net', value: customer.waiting, format: euros }]">
     <template #list>
       <SearchTable ref="list" v-model:open="open" :target="live.customers" :columns="columns" row-key="id" sync-query />
     </template>

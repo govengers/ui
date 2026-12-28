@@ -78,8 +78,8 @@ export function facets(t: Translate, names: Names): FacetDefinition[] {
 
 /** What the preview leads with: do they owe something, and what are they worth. At most two, and none of one who has not ordered yet: their note leads. */
 export const figures = (t: Translate, names: Names) => (row: Customer): InstanceType<typeof Figure>['$props'][] => (row.waiting === 0 && row.revenue === 0 ? [] : [
-  { label: t('customers.list.fields.waiting'), value: row.waiting, format: names.exact, note: row.late ? t('customers.list.lateNote') : undefined },
-  { label: t('customers.list.fields.revenue'), value: row.revenue, format: names.exact },
+  { label: t('customers.list.net', { what: t('customers.list.fields.waiting') }), value: row.waiting, format: names.exact, note: row.late ? t('customers.list.lateNote') : undefined },
+  { label: t('customers.list.net', { what: t('customers.list.fields.revenue') }), value: row.revenue, format: names.exact },
 ])
 
 /** What the preview says about one, and what of it can be changed there. A note goes first: for one on hold it is the reason. */

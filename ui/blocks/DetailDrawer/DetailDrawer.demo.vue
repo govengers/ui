@@ -35,8 +35,8 @@ const hold = (customer: Customer, on: boolean) => turn({
   do: () => change(customer, { status: on ? 'onHold' : 'active' }), undo: () => change(customer, { status: customer.status }),
 })
 const figures = (customer: Customer) => [
-  { label: 'Still to pay', value: customer.waiting, format: euros, note: customer.late ? 'One order is past its date' : undefined },
-  { label: 'Paid so far', value: customer.revenue, format: euros },
+  { label: 'Still to pay, net', value: customer.waiting, format: euros, note: customer.late ? 'One order is past its date' : undefined },
+  { label: 'Paid so far, net', value: customer.revenue, format: euros },
 ]
 
 const list = useTemplateRef('list')
@@ -49,7 +49,7 @@ onMounted(() => setTimeout(() => {
 const columns: TableColumn[] = [
   { key: 'name', label: 'Customer', sortable: true, kind: 'text' },
   { key: 'city', label: 'City', from: 40 },
-  { key: 'waiting', label: 'Still to pay', align: 'end', sortable: 'desc' },
+  { key: 'waiting', label: 'Still to pay, net', align: 'end', sortable: 'desc' },
 ]
 
 // Quotes that are nowhere but in this list: the page has them whole, nothing is read.
