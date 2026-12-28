@@ -36,6 +36,7 @@
   --ui-on-nav-current: var(--ui-ink);
   --ui-nav-line: transparent;
   --ui-nav-edge: 0px;
+  --ui-nav-scheme: dark;
   --ui-nav-focus: var(--ui-on-chrome);
   --ui-nav-drop: var(--ui-nav-inset);
   --ui-nav-weight: var(--ui-weight-semibold);

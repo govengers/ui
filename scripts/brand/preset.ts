@@ -163,6 +163,8 @@ export function derive(brand: Brand, tokensCss: string, baseCss: string, blend: 
     const darkNav = lookNav.l < 0.45 && !dark ? true : own !== undefined && blend === 'brand'
     const navGround = !dark && darkNav ? get('--ui-chrome', scheme) : written.get('--ui-nav') === 'var(--ui-bg)' ? get('--ui-bg', scheme) : at(lookNav, { h: hue, c: Math.min(lookNav.c, 0.05) * tint })
     const lightInk = dark || darkNav
+    // Whose colours the marks on it have by day: `repair` measures them there.
+    if (!dark) base.set('--ui-nav-scheme', darkNav ? 'dark' : 'inherit').set('--ui-chrome-scheme', 'dark')
     set('--ui-nav', scheme, navGround)
     set('--ui-on-nav', scheme, lightInk ? at({ l: 0.9, c: 0.015, h: hue }, {}) : get('--ui-ink-2', scheme))
     set('--ui-nav-muted', scheme, standOff(lightInk ? at({ l: 0.75, c: 0.02, h: hue }, {}) : get('--ui-muted', scheme), [navGround], 4.5, lightInk ? 'dark' : 'light')!)
@@ -214,6 +216,8 @@ export function derive(brand: Brand, tokensCss: string, baseCss: string, blend: 
   const plain = shapes(brand, base, blend, notes)
   for (const [name, value] of written) if (!tokens.has(name) && !plain.has(name) && !value.replace(/url\("[^"]*"\)/g, '').includes('#')) plain.set(name, value)
   for (const name of ['--ui-nav-current', '--ui-nav-line']) if (written.get(name) === 'transparent') plain.set(name, 'transparent')
+  // Its bar is dark by day whatever the look's is, and its navigation where that was worked out so.
+  for (const name of ['--ui-nav-scheme', '--ui-chrome-scheme']) plain.set(name, base.get(name)!)
   return { tokens, plain, notes }
 }
 

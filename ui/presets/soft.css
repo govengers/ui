@@ -127,6 +127,9 @@
   --ui-radius-control: 20px;
   --ui-radius-button: var(--ui-radius-pill);
   --ui-radius-card: 28px;
+  /* The accent is the ink here, so what is new or chosen is the one filled Badge. */
+  --ui-badge-accent: var(--ui-accent);
+  --ui-on-badge-accent: var(--ui-on-accent);
   --ui-radius-badge: var(--ui-radius-pill);
   /* Room for the round end. */
   --ui-control-px: var(--ui-space-4);

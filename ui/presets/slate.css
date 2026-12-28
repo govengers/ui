@@ -85,7 +85,7 @@
   /* In progress is cyan: violet already means chosen and press. */
   --ui-danger: light-dark(#b0202c, #ff9f9d);
   --ui-danger-fill: light-dark(#b0202c, #d2424b);
-  --ui-success: light-dark(#1c7d4c, #66cf9e);
+  --ui-success: light-dark(#146a3f, #66cf9e);
   --ui-warning: light-dark(#935800, #ecb75a);
   /* Amber laid thinly on a blue ground is beige by day and mud by night: what waits has grounds of its own, a quiet one for a
      Banner and a full one for the Badge. */

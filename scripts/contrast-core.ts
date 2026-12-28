@@ -69,6 +69,7 @@ export const pairs: Pair[] = [
   ...text('--ui-on-accent', '--ui-accent', '--ui-accent-hover', '--ui-accent-active'),
   ...text('--ui-on-primary', '--ui-primary', '--ui-primary-hover', '--ui-primary-active'),
   ...text('--ui-on-accent-soft', '--ui-accent-soft'),
+  ...text('--ui-on-badge-accent', '--ui-badge-accent'),
   ...text('--ui-ink', '--ui-field-focus'),
   ...text('--ui-field-ink', '--ui-surface', '--ui-field-ground', '--ui-raised', '--ui-field-focus', '--ui-field-autofill'),
   ...text('--ui-placeholder', '--ui-field-focus'),
@@ -112,6 +113,9 @@ export const pairs: Pair[] = [
   // The strip at the foot of the screen: words, hours, the marks of a day, a ring.
   ...[...text('--ui-ink', '--ui-strip'), ...text('--ui-ink-2', '--ui-strip'), ...text('--ui-muted', '--ui-strip'), ...mark('--ui-chart', '--ui-strip'), ...mark('--ui-danger', '--ui-strip'), ...mark('--ui-focus', '--ui-strip')]
     .map((pair): Pair => ({ ...pair, schemeOf: '--ui-strip-scheme' })),
+  // Who is there: the mark of an Avatar in the frame, in its night colour where the ground is dark by day.
+  ...[...mark('--ui-success', '--ui-nav'), ...mark('--ui-danger', '--ui-nav')].map((pair): Pair => ({ ...pair, schemeOf: '--ui-nav-scheme' })),
+  ...[...mark('--ui-success', '--ui-chrome'), ...mark('--ui-danger', '--ui-chrome')].map((pair): Pair => ({ ...pair, schemeOf: '--ui-chrome-scheme' })),
   ...text('--ui-on-nav', '--ui-nav'),
   ...text('--ui-nav-muted', '--ui-nav'),
   ...text('--ui-on-nav-hover', '--ui-nav-hover'),

@@ -162,7 +162,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-page-blocks` | the cards and tables of a page: `apart`, or `touch` as panes with one line between two |
 | `--ui-radius-sm`, `--ui-radius-control`, `--ui-radius-button`, `--ui-radius-card`, `--ui-radius-badge`, `--ui-radius-pill` | by what has the corner. Inside another corner: the outer radius less the distance, `max(0px, calc(...))` |
 | `--ui-avatar-ground`, `--ui-avatar-tint` | a person without a picture: the disc, the share of a colour from the name in it |
-| `--ui-badge-tint`, `--ui-badge-line`, `--ui-badge-warning`, `--ui-on-badge-warning`, `--ui-badge-danger` | the share of its state's colour in a Badge's ground, in the line of a stamp; ground and ink of a filled one |
+| `--ui-badge-tint`, `--ui-badge-line`, `--ui-badge-warning`, `--ui-on-badge-warning`, `--ui-badge-danger`, `--ui-badge-accent`, `--ui-on-badge-accent` | the share of its state's colour in a Badge's ground, in the line of a stamp; ground and ink of a filled one |
 | `--ui-on-badge` | the words of all states at a tint of 100%, else no value |
 | `--ui-border-width` | every line around something |
 | `--ui-shadow-sm` | what lies on the page: a card, the thumb of a switch |
@@ -201,7 +201,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-segments` | a SegmentedControl: `frame`, or `trough` with that plate in it |
 | `--ui-item-inset`, `--ui-item-radius`, `--ui-item-rule` | rows of ItemList and Tree: edge to edge with rules, or plates with corners |
 | `--ui-sheet-inset` | how far a Sheet, a dock and the panel of a sign-in stand from the edges; then they have corners |
-| `--ui-nav`, `--ui-on-nav`, `--ui-nav-muted`, `--ui-nav-line`, `--ui-nav-focus` | sidebar and phone bar |
+| `--ui-nav`, `--ui-on-nav`, `--ui-nav-muted`, `--ui-nav-line`, `--ui-nav-focus`, `--ui-nav-scheme` | sidebar and phone bar; the scheme as at the chrome |
 | `--ui-nav-hover`, `--ui-on-nav-hover`, `--ui-nav-current`, `--ui-on-nav-current` | an entry under the pointer, the page you are on |
 | `--ui-nav-radius`, `--ui-nav-inset`, `--ui-nav-shadow`, `--ui-tabbar-shadow`, `--ui-nav-weight` | an entry's shape, distance to the edge, what the current one adds, also in a phone's tabs |
 | `--ui-sidebar-current`, `--ui-on-sidebar-current`, `--ui-sidebar-shadow` | the current one in a column, for a look whose mark is the rule under a top bar |

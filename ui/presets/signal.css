@@ -96,6 +96,7 @@
   --ui-nav-current: var(--ui-primary);
   --ui-on-nav-current: var(--ui-on-primary);
   --ui-nav-line: var(--ui-chrome);
+  --ui-nav-scheme: dark;
   --ui-nav-focus: light-dark(#ffffff, #ffffff);
   --ui-nav-count: light-dark(#ffffff, #ffffff);
   --ui-on-nav-count: light-dark(#141414, #141414);

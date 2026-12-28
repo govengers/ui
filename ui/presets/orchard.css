@@ -48,6 +48,7 @@
   --ui-nav-current: light-dark(#cde59a, #bcd985);
   --ui-on-nav-current: light-dark(#22330c, #1c2b09);
   --ui-nav-line: var(--ui-nav);
+  --ui-nav-scheme: dark;
   --ui-nav-focus: light-dark(#cde59a, #bcd985);
   --ui-nav-radius: var(--ui-radius-pill);
   --ui-nav-weight: var(--ui-weight-semibold);

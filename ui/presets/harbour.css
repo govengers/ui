@@ -31,6 +31,7 @@
   --ui-nav-hover: light-dark(#1a4968, #1a4968);
   --ui-on-nav-hover: light-dark(#ffffff, #ffffff);
   --ui-nav-line: light-dark(#1f4e6e, #1f4e6e);
+  --ui-nav-scheme: dark;
   --ui-nav-focus: light-dark(#ffffff, #ffffff);
   /* The berth: the current area lies on the ground of the page and is open to it. */
   --ui-nav-current: var(--ui-bg);
