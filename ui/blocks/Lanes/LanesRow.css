@@ -162,6 +162,8 @@ span.ui-lanes__title { cursor: default; }
   text-shadow: 0 0 2px var(--ui-table-ground), 0 0 2px var(--ui-table-ground), 0 0 2px var(--ui-table-ground);
 }
 .ui-lanes__beside > :deep(svg) { flex: none; margin-inline-end: calc(-1 * var(--ui-space-1)); }
+/* The line of this moment, or of a link, may pass behind a name: around the letters it stops. */
+.ui-lanes__beside > span { -webkit-text-stroke: 0.25rem var(--ui-table-ground); paint-order: stroke fill; }
 .ui-lanes__beside[data-mark] { padding-inline-start: var(--ui-space-1); }
 .ui-lanes__beside > :last-child:not(:only-child), .ui-lanes__beside > :only-child:not([data-problem]) { color: var(--ui-muted); }
 .ui-lanes__beside > [data-problem] { color: var(--ui-danger); font-weight: var(--ui-weight-medium); }
