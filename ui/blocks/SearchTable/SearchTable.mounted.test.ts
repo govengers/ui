@@ -392,6 +392,22 @@ test('a search says what it found, also to those who do not see it: a number, or
   expect(said()).toBe('1 result')
 })
 
+test('Down in the search leads to the first row, not in a word that is still being composed, and nowhere without rows', async () => {
+  const search = ref('')
+  table = mount(SearchTable as Component, () => ({ target: live.customers, columns: sortable, rowKey: 'id', searchable: true, search: search.value, rowTo: (row: { id: string }) => `/customers/${row.id}` }))
+  await settle()
+  const box = table.root.querySelector<HTMLInputElement>('input[type="search"]')!
+  const down = (init: KeyboardEventInit = {}): string => {
+    box.focus()
+    box.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true, ...init }))
+    return document.activeElement === box ? 'search' : document.activeElement === table!.root.querySelector('tbody a') ? 'first row' : 'elsewhere'
+  }
+  expect([down({ isComposing: true }), down({ altKey: true }), down()]).toEqual(['search', 'search', 'first row'])
+  search.value = 'zzzz'
+  await settle()
+  expect(down()).toBe('search')
+})
+
 test('what this person may not see has no Retry; groups, sums, links and rows that open go through to the Table', async () => {
   table = mount(SearchTable as Component, () => ({ target: live.billing, columns: sortable, rowKey: 'id' }))
   await settle(6)

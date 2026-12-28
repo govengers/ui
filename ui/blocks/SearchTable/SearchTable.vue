@@ -17,6 +17,7 @@ import Pagination from '../../Pagination/Pagination.vue'
 import { errorText } from '../../submit'
 import Table, { type TableColumn, type TableGroup, type TableKey, type TableSort } from '../../Table/Table.vue'
 import { orderWords } from '../../Table/table'
+import { stopOf } from '../../Table/useRowFocus'
 import { focusVisible } from '../../Tooltip/tooltip'
 import { keepWay } from '../../way'
 import { composeFilter, cursorWindow, errorKey, givenSize, needsMore, sortTerms } from './searchTable'
@@ -344,6 +345,14 @@ const walk = useWalk<Item>({
   line: (key) => root.value?.querySelector<HTMLElement>(`[data-key="${CSS.escape(String(key))}"]`) ?? null,
 })
 defineExpose({ clearSearch, clearFilters, walk, loading })
+/** From the search down to the first row it found: the hand stays on the keys. */
+function goToRows(event: KeyboardEvent): void {
+  if (!(event.target instanceof HTMLInputElement) || event.target.type !== 'search' || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+  const stop = [...(root.value?.querySelectorAll('[data-line]') ?? [])].map(stopOf).find((each) => each !== null)
+  if (!stop) return
+  event.preventDefault()
+  stop.focus()
+}
 /**
  * With `open` a press opens; the open row is the current one, and with it the arrow keys lead from one to the next. Where the
  * name of a row is a link to its page, a press on the rest of the row still opens it here, and Enter follows the link.
@@ -362,7 +371,7 @@ const nameOf = (row: Item) => String((row as Record<string, unknown>)[props.colu
 </script>
 
 <template>
-  <div ref="root" class="ui-search-table">
+  <div ref="root" class="ui-search-table" @keydown.down="goToRows">
     <span ref="head" class="ui-search-table__head" />
     <p v-if="searchable" class="ui-visually-hidden" role="status">{{ found }}</p>
     <Table v-model:sort="sort" v-model:selected="selected" v-model:all-matching="allMatching" v-model:current="marked" :columns="columns" :rows="rows" :row-key="rowKey" :selectable="selectable" one-stop
