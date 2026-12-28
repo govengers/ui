@@ -67,8 +67,9 @@ function onClick(event: MouseEvent): void {
   <div class="ui-agent-answer">
     <AgentSteps v-if="steps?.length" :steps="steps" :started-at="message.createdAt" :ended-at="message.endedAt" />
     <div v-if="written(message)" class="ui-agent-answer__text" :data-live="live || undefined" :data-broken="partial(message) || undefined" @click="onClick">
-      <!-- Around every text: sources that come with the end must not draw it anew under somebody's selection. -->
-      <CitationText :sources="sources ?? []" :list="!live" v-on="opens"><MarkdownView data-spoken :source="text" :streaming="live" /></CitationText>
+      <!-- Around every text: sources that come with the end must not draw it anew under somebody's selection.
+           One that broke off is closed as one that is still written: no half table, no open mark. -->
+      <CitationText :sources="sources ?? []" :list="!live" v-on="opens"><MarkdownView data-spoken :source="text" :streaming="live || partial(message)" :aria-busy="live || undefined" /></CitationText>
     </div>
     <div v-if="partial(message)" class="ui-agent-answer__cut" :data-failed="failed(message) || undefined">
       <p data-spoken><Icon :name="failed(message) ? 'circle-exclamation-point' : 'pause'" size="sm" /><span>{{ [failed(message) ? message.error : t('ui.agentStopped'), written(message) && t('ui.agentBrokeOff')].filter(Boolean).join(' ') }}</span></p>

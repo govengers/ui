@@ -297,6 +297,9 @@ test('a stopped answer says that it is not all of it, can be tried again and is 
   expect(answer.querySelector('.ui-agent-answer__cut')?.textContent?.trim()).toBe('Stopped. The answer is not complete.Retry')
   expect(answer.querySelector('.ui-agent-answer__cut')?.hasAttribute('data-failed')).toBe(false)
   expect(answer.querySelector('.ui-agent-answer__foot')).toBeNull()
+  await push(view, { text: 'Three of them:\n\n| Order | Cust' })
+  expect(answer.querySelector('.ui-markdown')?.textContent?.trim()).toBe('Three of them:') // no half table
+  expect(answer.querySelector('[aria-busy]')).toBeNull()
   view.engine.store.insert('conversation', { id: 'q', role: 'user', text: 'Never mind', createdAt: new Date(Date.now() + 1000).toISOString() })
   await settle()
   expect(row(view)!.querySelector('[aria-label="Copy the answer"]')).toBeNull()

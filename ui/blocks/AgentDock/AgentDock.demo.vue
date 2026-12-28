@@ -326,6 +326,7 @@ const first = 'I look for Kiosk am Nordpark first, so that we do not add it twic
       <div><h3>Somebody took over</h3><AgentAnswer :message="said('stopped', first)" :plan="plan" v-bind="driven('stopped')" /></div>
       <div><h3>A step did not go through</h3><AgentAnswer :message="said('broke', first)" :plan="plan" v-bind="driven('broke')" /></div>
       <div><h3>All of it is done</h3><AgentAnswer :message="said('done', first)" :plan="plan" v-bind="driven('done')" /></div>
+      <div><h3>Somebody stopped the answer</h3><AgentAnswer :message="said('cut', 'Bar Centrale has two open orders, and the older one', { stopped: true })" /></div>
     </div></Served>
   </section>
 
