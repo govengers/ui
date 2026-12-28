@@ -100,7 +100,7 @@ export function applicationsMarkdown({ samples }: Collection): string {
 export function agentsMarkdown({ commit }: Collection): string {
   return `${[
     '# For coding agents',
-    '> Every page of this site is also a Markdown file, and every piece a JSON file with its code. An agent needs no checkout and no server.',
+    '> Every page of this site is also a Markdown file, and every piece a JSON file with its code. An agent needs no checkout.',
     '## Say this to your agent',
     `\`\`\`\n${startPrompt()}\n\`\`\``,
     '## What it reads',

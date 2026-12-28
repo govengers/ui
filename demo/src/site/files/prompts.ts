@@ -50,7 +50,7 @@ export function lookPrompt(preset: string): string {
     `2. ${copyWith(`start ${preset} --name "<the product's name>"`)} in the project's folder; an empty one is fine. It writes the frame, the look with its letters, the rules and a first page, and prints what is left to do.`,
     `3. Do what it prints, start the application and look at it in light and dark, at 1280 and at 390 pixels.`,
     '',
-    `If this project uses govengers/ui already (src/ui/INDEX.md is there), run \`node copy.mjs look ${preset}\` instead of 2: only the look changes. Ask me for the product's name first, and for its first pages, if I have not said them.`,
+    `If this project uses govengers/ui already (src/ui/INDEX.md is there), run \`node copy.mjs look ${preset}\` instead of 2 and do what it prints: only the look changes. Ask me for the product's name first, and for its first pages, if I have not said them.`,
   ].join('\n')
 }
 
@@ -62,7 +62,7 @@ export function applicationPrompt(sample: { id: string; name: string; job: strin
     `1. Ask me what this product is called, who uses it and what differs from the sample.`,
     `2. Read ${home}apps/${sample.id}.md: its views, the pieces behind each, its data and where the source stands.`,
     `3. ${copyWith(`start ${sample.look} --name "<the product's name>"`)} in the project's folder, unless it uses govengers/ui already (src/ui/INDEX.md is there). An app that keeps its own frame and styles: ${home}patterns/adding-to-an-app-that-exists.md instead.`,
-    `4. Build one view after the other, the start view first. Take the recipe or the pieces the page names; read the source of a view only when you build one like it.`,
+    `4. Build one view after the other, the start view first. Take the recipe or the pieces the page names; read the source of a view only when you build one like it. ${home}.well-known/agent-skills/govengers-ui/SKILL.md says how a page is built.`,
   ].join('\n')
 }
 
