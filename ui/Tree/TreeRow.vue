@@ -41,6 +41,12 @@ const count = computed(() => (props.row.node.count === undefined ? undefined : n
 const { changed } = useChanged(count)
 const icon = computed(() => (props.row.node.icon === 'folder' && props.row.open ? 'folder-open' : props.row.node.icon))
 
+/** A finger on the lock wants to read why, and would be in the folder before it could. A mouse has read it already. */
+let finger = false
+function onLock(event: MouseEvent): void {
+  if (event.type === 'pointerup') finger = (event as PointerEvent).pointerType === 'touch'
+  else if (finger) event.stopPropagation()
+}
 const end = useTemplateRef<HTMLElement>('end')
 const met = ref(!props.many)
 let blink: (() => void) | undefined
@@ -63,7 +69,7 @@ onUpdated(() => park(end.value, props.stop))
       <span v-if="icon || slots.lead" class="ui-tree-row__lead"><slot name="lead" :node="row.node" :open="row.open"><Icon :name="icon!" /></slot></span>
       <slot v-if="naming" name="name" />
       <span v-else class="ui-tree-row__label">{{ row.node.label }}</span>
-      <span v-if="row.node.locked && !naming" class="ui-tree-row__lock"><Icon name="lock" size="sm" /><Tooltip :text="row.node.locked" kind="label" press="show" /></span>
+      <span v-if="row.node.locked && !naming" class="ui-tree-row__lock" @pointerup="onLock" @click="onLock"><Icon name="lock" size="sm" /><Tooltip :text="row.node.locked" kind="label" press="show" /></span>
       <span v-if="count !== undefined && !naming" class="ui-tree-row__count"><span :class="{ 'ui-changed': changed }">{{ count }}</span></span>
     </span>
     <template v-if="grid">

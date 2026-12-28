@@ -69,6 +69,8 @@ const none = useTemplateRef<HTMLElement>('none')
 // ---- What stands there ----
 const reading = reactive(new Map<string, 'wait' | 'failed'>())
 const renaming = ref<string>()
+/** For assistive technology: why a locked one stays as it is, what could not be read. */
+const said = ref('')
 const adding = ref<string | null>()
 const rows = computed(() => rowsOf(props.nodes, { open: new Set(expanded.value), reading, adding: adding.value }))
 const many = computed(() => rows.value.length > 200)
@@ -113,14 +115,20 @@ watch(() => [looksInto.value, rows.value] as const, async ([id]) => {
 // ---- What comes only when it is asked for ----
 async function read(id: string): Promise<void> {
   reading.set(id, 'wait')
+  said.value = ''
   try {
     await props.load?.(id)
     await nextTick()
     reading.delete(id)
-    if (wayTo(props.nodes, id)?.at(-1)?.children === undefined) reading.set(id, 'failed')
+    if (wayTo(props.nodes, id)?.at(-1)?.children === undefined) fail(id)
   } catch {
-    reading.set(id, 'failed')
+    fail(id)
   }
+}
+/** Also heard, by whoever opened it and sees no row come. */
+function fail(id: string): void {
+  reading.set(id, 'failed')
+  said.value = `${t('ui.treeFailed', { name: nameOf(id) })} ${t('ui.retry')}`
 }
 watch(rows, (now) => {
   for (const row of now) if (row.kind === 'node' && row.open && row.node.late && row.node.children === undefined && !reading.has(row.key)) void read(row.key)
@@ -197,8 +205,6 @@ watch(rows, (now, was) => {
 // ---- Names ----
 /** What is typed for a name. It is kept here: a folder that is closed takes its field along. */
 const draft = ref<Draft>({ name: '' })
-/** Why a locked one stays as it is, for assistive technology. */
-const said = ref('')
 /** A name on its way to the server keeps its field until it is taken; the one that is asked for meanwhile comes after it. */
 let sending = false
 let after: (() => void) | undefined
@@ -216,8 +222,18 @@ async function send(act: () => unknown): Promise<unknown> {
     sending = false
   }
 }
+/** A name that was refused comes before the next one, or it would be gone without a word. Escape gives it up. */
+function unsettled(): boolean {
+  const id = renaming.value ?? adding.value
+  if (draft.value.why === undefined || id === undefined || (id !== null && !wayTo(props.nodes, id))) return false
+  if (id !== null) show(id)
+  if (adding.value != null) setOpen([adding.value], true)
+  void nextTick(() => root.value?.querySelector<HTMLInputElement>('.ui-tree-name input')?.focus())
+  return true
+}
 function rename(id: string): void {
   if (sending) return void (after = () => rename(id))
+  if (unsettled()) return
   const row = nodeRow(id)
   if (!props.rename || !row) return
   if (row.node.locked) { said.value = row.node.locked; return }
@@ -227,11 +243,13 @@ function rename(id: string): void {
 }
 function add(parent: string | null = null): void {
   if (sending) return void (after = () => add(parent))
-  if (!props.create) return
+  if (!props.create || unsettled()) return
   renaming.value = undefined
   if (parent !== null) { show(parent); setOpen([parent], true) }
   draft.value = { name: '' }
   adding.value = parent
+  // It stands above the others, and those that are read stay where they are: a list that is scrolled down has to go up to it.
+  void nextTick(() => { const row = rowOf('new'); if (row) reveal(row, true) })
 }
 let awaited: string | undefined
 async function make(name: string): Promise<void> {
@@ -388,7 +406,7 @@ function asked(row: Row<Node>): unknown[] {
   const same = [kind, level, parent, stop.value === key, signed.value, props.columns, slotted.value, props.press, locale.value]
   if (row.kind !== 'node') return [...same, nameOf(parent)]
   const { lift } = drag
-  return [...same, row.node, row.place, row.of, row.opens, row.open, marked.value === key, holder.value === key, lands.value === key, renaming.value === key, lift.value?.ids.includes(key) ? lift.value.by : undefined, props.move !== undefined, row.node.locked === undefined]
+  return [...same, row.node, row.place, row.of, row.opens, row.open, marked.value === key, holder.value === key, lands.value === key, renaming.value === key, lift.value?.ids.includes(key) ? lift.value.by : undefined, props.move !== undefined, row.node.locked === undefined, reading.get(key) === 'wait']
 }
 void asked // Only the v-memo below reads it, where the type check does not look.
 
@@ -409,7 +427,7 @@ defineExpose({ rename, add, show, at, move: drag.move, focus: (id = stop.value) 
         <span role="columnheader" data-last :data-align="columns.at(-1)!.align">{{ columns.at(-1)!.label }}</span>
       </div>
       <template v-for="row in rows" :key="row.key" v-memo="asked(row)">
-        <TreeRow v-if="row.kind === 'node'" v-bind="move && !row.node.locked && renaming !== row.key ? drag.item(row.key, { keys: true }) : {}" :row="row" :columns="columns" :current="marked === row.key" :holds="holder === row.key" :stop="stop === row.key" :target="lands === row.key" :naming="renaming === row.key" :many="many"
+        <TreeRow v-if="row.kind === 'node'" v-bind="move && !row.node.locked && renaming !== row.key ? drag.item(row.key, { keys: true }) : {}" :row="row" :columns="columns" :current="marked === row.key" :holds="holder === row.key" :stop="stop === row.key" :target="lands === row.key" :naming="renaming === row.key" :many="many" :aria-busy="reading.get(row.key) === 'wait' || undefined"
           @click="press(row, $event)" @dblclick="row.opens && chooses(row) && toggle(row)" @toggle="toggle(row); focusRow(row.key)">
           <template v-if="$slots.lead" #lead="scope"><slot name="lead" v-bind="scope" /></template>
           <template #name><TreeName :value="row.node.label" :draft="draft" :label="t('ui.treeRename', { name: row.node.label })" :check="check && ((name: string) => check!(name, row.key, row.parent))" :save="(name: string) => send(() => props.rename!(row.key, name))" @over="over(row.key, $event)" /></template>

@@ -43,7 +43,7 @@ const papers = ref(([
 const chosen = ref<string | null>('inbox')
 const opened = ref<string[]>(['books', 'lights'])
 const pane = ref<PaneName>('list')
-const tree = useTemplateRef<{ rename: (id: string) => void; add: (parent: string | null) => void; at: (x: number, y: number, ok: (to: string | null) => boolean) => string | null | undefined; move: (id: string, to: string | null) => void }>('tree')
+const tree = useTemplateRef<{ rename: (id: string) => void; add: (parent: string | null) => void; at: (x: number, y: number, ok: (to: string | null) => boolean) => string | null | undefined }>('tree')
 
 const inOf = (id: string): number => papers.value.filter(({ where }) => where === id).length
 const counted = (list: readonly Folder[]): Folder[] => list.map((each) => ({ ...each, count: inOf(each.id) || undefined, children: each.children && counted(each.children) }))
@@ -92,11 +92,11 @@ async function load(id: string): Promise<void> {
   if (asked === 1) throw new Error('unreachable')
   folderOf(id)!.children = archived
 }
-/** Not into itself, not where it is, not into a locked one. */
+/** Not into itself, not where it is, not into a locked one. The page moves it, not the tree: the years of the archive are places before the tree has read them. */
 const goals = (id: string): MenuEntry[] => {
   const holder = all().find(({ folder: { children } }) => children?.some((child) => child.id === id))?.folder.id ?? null
   const within = new Set([id, ...all(folderOf(id)?.children ?? []).map((each) => each.folder.id)])
-  return [...(holder === null ? [] : [{ label: 'To the top', run: () => tree.value?.move(id, null) }]), ...all().filter((each) => !each.folder.locked && each.folder.id !== holder && !within.has(each.folder.id)).map(({ folder: { id: to, label }, way }) => ({ label, hint: way.join(' / ') || undefined, run: () => tree.value?.move(id, to) }))]
+  return [...(holder === null ? [] : [{ label: 'To the top', run: () => void move(id, null) }]), ...all().filter((each) => !each.folder.locked && each.folder.id !== holder && !within.has(each.folder.id)).map(({ folder: { id: to, label }, way }) => ({ label, hint: way.join(' / ') || undefined, run: () => void move(id, to) }))]
 }
 const menu = ({ id, label }: TreeNode): MenuEntry[] => [
   { label: 'New folder in it', icon: 'plus', run: () => tree.value?.add(id) },

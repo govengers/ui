@@ -94,7 +94,8 @@ Do not load:
 ## Functions
 
 `rename(id)` and `add(parent)` open the field, for a menu and a button; null is the top. `show(id)` opens what it is
-in. `focus(id?)`. `move(id, to)` moves it as a drag would, for "Move to" in a menu: with it nothing needs a drag.
+in. `focus(id?)`. `move(id, to)` moves it as a drag would, for "Move to" in a menu: with it nothing needs a drag. Into a
+folder that is not read yet it does nothing, the tree does not know it: there the page calls its own `move`.
 `at(x, y, ok)` gives the node under a point, for things dragged from outside. Over a folder that `ok` refuses there is
 none, and never the one around it:
 

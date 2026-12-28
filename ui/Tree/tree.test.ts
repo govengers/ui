@@ -26,7 +26,10 @@ test('late, failed, empty and new ones have a row of their own', () => {
   expect(shape(['b'], { reading: new Map([['b', 'wait']]) })).toEqual(['1 a', '1 b', '2 wait:b', '1 c'])
   expect(shape(['b'], { reading: new Map([['b', 'failed']]) })).toContain('2 failed:b')
   expect(shape(['c'])).toEqual(['1 a', '1 b', '1 c', '2 empty:c'])
-  expect(shape([], { adding: 'c' })).toEqual(['1 a', '1 b', '1 c', '2 new'])
+  expect(shape(['c'], { adding: 'c' })).toEqual(['1 a', '1 b', '1 c', '2 new'])
+  // Closed, it hides its new one, too, and can be opened again although nothing else is in it.
+  expect(shape([], { adding: 'c' })).toEqual(['1 a', '1 b', '1 c'])
+  expect(rowsOf(nodes, { open: new Set(), adding: 'c' }).at(-1)).toMatchObject({ opens: true, open: false })
   expect(shape([], { adding: null })[0]).toBe('1 new')
 })
 

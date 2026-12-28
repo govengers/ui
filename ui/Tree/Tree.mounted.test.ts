@@ -346,6 +346,36 @@ test('a name that was refused is there again when its folder is opened again', a
   expect([field()!.value, row('lights').querySelector('[role="alert"]')!.textContent, document.activeElement === row('books')]).toEqual(['Maps', 'There is one of that name.', true])
 })
 
+test('a name that was refused comes before the next one: another edit goes to it and loses nothing', async () => {
+  const { row, field, type, press, tree: exposed } = await tree({ rename: () => undefined, create: () => 'new', check: (name: string) => (name === 'Maps' ? 'There is one of that name.' : undefined) }, { current: 'lights' })
+  row('lights').focus()
+  await press('F2'); await type('Maps')
+  row('moss').focus(); await settle()
+  await press('F2')
+  expect([field()!.closest('[data-row]') === row('lights'), field()!.value, document.activeElement === field()]).toEqual([true, 'Maps', true])
+  exposed().add(null); await settle()
+  expect([field()!.closest('[data-row]') === row('lights'), field()!.value]).toEqual([true, 'Maps'])
+  await press('Escape')
+  exposed().add(null); await settle()
+  expect([field()!.value, row('new') !== null]).toEqual(['', true])
+})
+
+test('what is read and could not be is heard, too; a finger on the lock reads why and opens nothing', async () => {
+  let fail = (): void => {}
+  const { root, row, now, press } = await tree({ load: () => new Promise<void>((_, reject) => { fail = () => reject(new Error('')) }) }, { current: 'lights' })
+  row('old').focus()
+  await press('ArrowRight')
+  expect(row('old').getAttribute('aria-busy')).toBe('true')
+  fail(); await settle(2)
+  expect([row('old').getAttribute('aria-busy'), root.querySelector('[aria-live]')!.textContent]).toEqual([null, 'Before 2024 could not be read. Retry'])
+  const lock = row('contracts').querySelector('.ui-tree-row__lock')!
+  const tap = async (pointerType: string) => { lock.dispatchEvent(Object.assign(new Event('pointerup', { bubbles: true }), { pointerType })); lock.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })); await settle() }
+  await tap('touch')
+  expect(now.opened).toEqual([])
+  await tap('mouse')
+  expect(now.opened).toEqual(['contracts'])
+})
+
 test('a slow answer does not take the focus from whoever has gone on, and a folder closed meanwhile keeps no field', async () => {
   let answer = (): void => {}
   const { row, now, field, type, press, at } = await tree({ rename: () => new Promise<void>((resolve) => { answer = resolve }) }, { current: 'lights' })

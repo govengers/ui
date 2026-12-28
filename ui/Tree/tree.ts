@@ -59,8 +59,8 @@ export function rowsOf<Node extends TreeNode>(nodes: readonly Node[], { open, re
       const { id, late = false, children } = node
       const isOpen = open.has(id)
       const some = late || (children?.length ?? 0) > 0
-      rows.push({ kind: 'node', key: id, node, level, parent, place: index + 1, of: list.length, opens: some || (isOpen && children !== undefined), open: isOpen && (some || children !== undefined) })
-      if (!isOpen && adding !== id) return
+      rows.push({ kind: 'node', key: id, node, level, parent, place: index + 1, of: list.length, opens: some || adding === id || (isOpen && children !== undefined), open: isOpen && (some || children !== undefined) })
+      if (!isOpen) return
       const state = children === undefined || children.length === 0 ? reading?.get(id) : undefined
       if (state) rows.push({ kind: state, key: `${state}:${id}`, level: level + 1, parent: id })
       else if (children?.length === 0 && !late && adding !== id) rows.push({ kind: 'empty', key: `empty:${id}`, level: level + 1, parent: id })
