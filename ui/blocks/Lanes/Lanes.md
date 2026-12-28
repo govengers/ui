@@ -62,7 +62,7 @@ Do not load:
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `rows` | `LaneRow[]` | required | `{ id, label, bars, parent?, note?, icon?, fixed?, capacity?, away?, values?, shares?, error? }`, in the order they stand; `parent` makes a tree that folds; `fixed` (true, or why) for a row in which nothing moves: one lock at its name instead of one on every bar |
+| `rows` | `LaneRow[]` | required | `{ id, label, bars, parent?, note?, icon?, fixed?, capacity?, away?, values?, shares?, error? }`, in the order they stand; `parent` makes a tree that folds; `fixed` (true, or why) for a row in which nothing moves: one lock at its name instead of one on every bar; `away` is `{ start, end, label? }[]`, without a label only the ground, where the page says once why all of them rest |
 | `label` | `string` | required | what it is, for a screen reader: "Plan of the release" |
 | `heading` | `string` | none | what the rows are, over their names: "Phase", "Machine" |
 | `scale` | `'hours' \| 'days' \| 'weeks' \| 'months' \| 'elapsed'` | `'days'` | what one looks at; `elapsed` counts from the start of a run |

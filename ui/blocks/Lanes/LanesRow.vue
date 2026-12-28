@@ -72,7 +72,7 @@ const comes = (id: string): boolean => elsewhere.value && id === props.draft!.id
 const left = (id: string): boolean => elsewhere.value && id === props.draft!.id && stays(id)
 /** Where what moves came from. */
 const origins = computed(() => (props.draft === undefined ? [] : props.line.items.filter((item) => (item.id === props.draft!.id && !elsewhere.value) || pushed.value.has(item.id)).map((item) => ({ id: item.id, mark: item.mark, track: props.line.trackOf.get(item.id) ?? 0, ...stand(item, axis.value) }))))
-const drawn = computed(() => drawnOf({ items: far.value ? [] : items.value, trackOf: trackOf.value, axis: axis.value, px: measure.calm.value, rowLabel: props.line.row.label, rowFixed: !!props.line.row.fixed, away: [...aways.value, ...origins.value], textWidth: measure.textWidth, extraOf }))
+const drawn = computed(() => drawnOf({ items: far.value ? [] : items.value, trackOf: trackOf.value, axis: axis.value, px: measure.calm.value, rowLabel: props.line.row.label, rowFixed: !!props.line.row.fixed, away: [...aways.value.filter((away) => away.label), ...origins.value], textWidth: measure.textWidth, extraOf }))
 const slack = computed(() => {
   if (!props.spare) return undefined
   const at = axis.value.at(props.spare.from)
@@ -204,7 +204,7 @@ defineExpose({ onMenu })
     </div>
 
     <div ref="lane" class="ui-lanes__lane" role="gridcell" :aria-label="line.items.length === 0 ? (loading ? undefined : t('ui.lanesNone')) : far ? words.list(line.items.map((item) => item.item.label)) : undefined">
-      <span v-for="away in aways" :key="`${away.start}`" class="ui-lanes__away" :style="place({ ...away, track: 0 })"><span>{{ away.label }}</span></span>
+      <span v-for="away in aways" :key="`${away.start}`" class="ui-lanes__away" :style="place({ ...away, track: 0 })"><span v-if="away.label">{{ away.label }}</span></span>
       <span v-if="slack" class="ui-lanes__spare" aria-hidden="true" :style="place(slack)" />
       <span v-if="span" class="ui-lanes__span" :style="{ '--at': span.at, '--size': span.end - span.at }" />
       <span v-if="loading" class="ui-lanes__waiting" :style="{ '--n': index % 5 }"><Skeleton shape="rect" height="100%" /></span>

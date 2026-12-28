@@ -60,8 +60,8 @@ export interface LaneRow {
   fixed?: boolean | string | undefined
   /** What it can do in one period; the sum of `load` is written under its bars. A row with children adds up theirs. */
   capacity?: number | undefined
-  /** When this row is away: a holiday, a repair. */
-  away?: readonly { start: LaneTime; end: LaneTime; label: string }[] | undefined
+  /** When this row is away: a holiday, a repair. Without a label it is only the ground, where the page says why for all rows. */
+  away?: readonly { start: LaneTime; end: LaneTime; label?: string | undefined }[] | undefined
   /** For the columns behind the time, by their key. */
   values?: Readonly<Record<string, string>> | undefined
   /** Of a figure in `values` its share of the largest in that column, 0 to 1: drawn as a line under it, so that the most is found without reading. */

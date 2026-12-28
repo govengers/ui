@@ -55,8 +55,8 @@ export function useLaneWords(axis: () => Axis, calendar: () => Calendar, worked:
     ? elapsedText(moment - axis().from, locale.value)
     : days ? format({ day: 'numeric', month: 'short' }).format(asEnd ? moment - 1 : moment) : clock(moment, axis().scale !== 'hours'))
 
-  /** "Closed for repair: 09:30 to 11:00", each that lies in the time that is shown, the first one first. */
-  const aways = (row: LaneRow): string[] => (row.away ?? []).map((away) => ({ label: away.label, start: momentOf(away.start), end: momentOf(away.end, true), days: axis().scale !== 'hours', mark: false }))
+  /** "Closed for repair: 09:30 to 11:00", each that lies in the time that is shown, the first one first; one without a label is said by the page. */
+  const aways = (row: LaneRow): string[] => (row.away ?? []).filter((away) => away.label).map((away) => ({ label: away.label, start: momentOf(away.start), end: momentOf(away.end, true), days: axis().scale !== 'hours', mark: false }))
     .filter((away) => away.end > axis().from && away.start < axis().to).sort((one, other) => one.start - other.start).map((away) => `${away.label}: ${dates(away)}`)
 
   const dayCount = (n: number): string => (worked() ? t('ui.lanesWorkDays', { n }, n) : t('ui.lanesDays', { n }, n))
