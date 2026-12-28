@@ -109,6 +109,12 @@ function loaded(event: Event): void {
 const chosen = ref<Scale>('auto')
 const zoom = useZoom(stage, { chosen, size: () => size.value, auto: 'whole', pull: () => isPicture.value })
 
+/** One step smaller, and never smaller than the whole picture: on a phone that is as small as it helps. */
+async function back(): Promise<void> {
+  if (zoom.smaller.value) await zoom.to(zoom.smaller.value)
+  if (!zoom.beyond.value) await zoom.to('auto')
+}
+
 /** Nothing while the size is only a guess. */
 const percent = computed(() => (item.value && (item.value.width || sizes.value[item.value.id]) ? formatPercent(zoom.scale.value, locale.value) : ''))
 
@@ -253,7 +259,7 @@ useShortcuts(() => props.label, computed<Shortcut[]>(() => {
           </div>
           <!-- For one finger: the bar of a phone has no room for them, and not every hand can pinch. -->
           <div v-if="shows() === 'picture'" class="ui-lightbox__near">
-            <Button :label="t('ui.zoomOut')" :disabled="!zoom.smaller.value" @click="zoom.smaller.value && zoom.to(zoom.smaller.value)"><template #icon><Icon name="minus" /></template></Button>
+            <Button :label="t('ui.zoomOut')" :disabled="!zoom.beyond.value" @click="back"><template #icon><Icon name="minus" /></template></Button>
             <Button :label="t('ui.zoomIn')" :disabled="!zoom.larger.value" @click="zoom.larger.value && zoom.to(zoom.larger.value)"><template #icon><Icon name="plus" /></template></Button>
           </div>
           <template v-if="items.length > 1">
