@@ -92,6 +92,8 @@ const figure = /^[-+−]?\s*[\p{Sc}]?\s*\d[\d.,'’\s]*\s*(%|[\p{Sc}]|[A-Z]{3})?
 const date = /^\d{1,4}[./-]\d{1,2}[./-]\d{1,4}\b/
 /** Characters from which on the cells of a column wrap. */
 const long = 28
+/** "Nov 27", "2:45 PM", "SO-10300": what is short and has a digit in it is read in one piece. */
+const whole = /^(?=.*\d).{1,12}$/u
 
 /** marked with our own HTML for what the browser draws poorly: tables, code, tasks, headings, links. */
 function createParser(origin: string, options: MarkdownRendererOptions, decode: (text: string) => string) {
@@ -161,7 +163,9 @@ function createParser(origin: string, options: MarkdownRendererOptions, decode: 
           const cells = rows.map((row) => plain(row[index]?.tokens).trim())
           const filled = cells.filter((cell) => cell !== '' && !/^[-–]$/.test(cell))
           const side = align[index] ?? (filled.length > 0 && filled.every((cell) => figure.test(cell) && !date.test(cell)) ? 'right' : undefined)
-          return `${side ? ` align="${side}"` : ''}${[plain(head.tokens), ...cells].some((cell) => cell.length > long) ? ' data-long="true"' : ''}`
+          // A name takes a second line where there is little room, before an amount leaves the picture.
+          const words = side !== 'right' && !(filled.length > 0 && filled.every((cell) => whole.test(cell)))
+          return `${side ? ` align="${side}"` : ''}${words ? ' data-words="true"' : ''}${[plain(head.tokens), ...cells].some((cell) => cell.length > long) ? ' data-long="true"' : ''}`
         })
         const row = (cells: Tokens.TableCell[], tag: 'th' | 'td'): string => `<tr>${cells.map((cell, index) => `<${tag}${tag === 'th' ? ' scope="col"' : ''}${columns[index]}>${this.parser.parseInline(cell.tokens)}</${tag}>`).join('')}</tr>`
         const name = header.map((head) => plain(head.tokens).trim()).filter(Boolean).join(', ')

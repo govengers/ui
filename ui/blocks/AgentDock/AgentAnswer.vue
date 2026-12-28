@@ -98,14 +98,6 @@ function onClick(event: MouseEvent): void {
 /* A block that comes in while the text is written fades in; a word does not. */
 .ui-agent-answer__text[data-live] :deep(.ui-markdown > *) { animation: ui-agent-answer-block var(--ui-duration) var(--ui-ease-out) backwards; }
 @keyframes ui-agent-answer-block { from { opacity: 0; } }
-/* In the width of a dock a table keeps what it says rather than the air between: closer columns, none after the last,
-   and a name takes a second line before an amount leaves the picture. */
-@container ui-agent-dock (width < 32rem) {
-  .ui-agent-answer__text :deep(.ui-markdown table :is(th, td)) { padding-inline: 0 var(--ui-space-3); }
-  .ui-agent-answer__text :deep(.ui-markdown table :is(th, td):not([align="right"], :has(> a:only-child))) { min-width: 0; white-space: normal; }
-  .ui-agent-answer__text :deep(.ui-markdown table [data-long]) { min-width: 7rem; overflow-wrap: anywhere; }
-  .ui-agent-answer__text :deep(.ui-markdown table :is(th, td):last-child) { padding-inline-end: 0; }
-}
 /* The one link of a list item or a table cell names a record: a target of its own, not a link in a sentence (D87). */
 @media (pointer: coarse) {
   .ui-agent-answer__text :deep(.ui-markdown :is(li, td) > a:only-child) { display: inline-flex; align-items: center; min-width: var(--ui-touch-min); min-height: var(--ui-touch-min); }

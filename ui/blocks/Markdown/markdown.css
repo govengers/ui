@@ -86,9 +86,13 @@
 .ui-markdown :deep(:is(th, td)[align="right"]) { text-align: end; padding-inline: var(--ui-space-4) var(--ui-space-4); }
 .ui-markdown :deep(:is(th, td)[align="right"]:last-child) { padding-inline-end: 0; }
 .ui-markdown :deep(:is(th, td)[align="center"]) { text-align: center; }
-/* In a pane or on a phone a table of figures fits rather than it has air. */
-@container ui-markdown-table (max-width: 26rem) {
-  .ui-markdown :deep(:is(th, td)[align="right"]) { padding-inline-start: 0; }
+/* In a pane, a chat or on a phone a table fits rather than it has air: closer columns, and words take a second line before
+   an amount leaves the picture. A date, a number and a name to press stay on one. */
+@container ui-markdown-table (max-width: 30rem) {
+  .ui-markdown :deep(:is(th, td):not(:last-child)) { padding-inline: 0 var(--ui-space-3); }
+  .ui-markdown :deep(:is(th, td)[align="right"]:last-child) { padding-inline-start: 0; }
+  .ui-markdown :deep(:is(th, td)[data-words]:not(:has(> a:only-child))) { white-space: normal; }
+  .ui-markdown :deep(:is(th, td)[data-long]) { min-width: 7rem; overflow-wrap: anywhere; }
 }
 .ui-markdown :deep(th) { color: var(--ui-muted); font-weight: var(--ui-weight-medium); }
 .ui-markdown :deep(tbody tr:last-child > td) { border-block-end: 0; }

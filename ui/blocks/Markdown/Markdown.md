@@ -160,8 +160,9 @@ The textarea is the field named by `name`; the tools are a `toolbar` of named bu
   said in each of them; an address
   over selected words becomes a link; images are uploaded; everything else stays plain text.
 - A column whose cells are all numbers or amounts stands on the right without `--:`. A column wraps once its head or
-  one of its cells is over 28 characters, and is then at least that wide; a table that is too wide scrolls, and takes
-  the focus then.
+  one of its cells is over 28 characters, and is then at least that wide. In a pane or on a phone the columns stand closer and
+  every column of words wraps, while a date, a number and a name to press stay on one line. A table that is still too wide
+  scrolls, and takes the focus then.
 - Where the box has no room for all tools (and always in `sm`) bold, italic, link and list stand in the row, or as
   many of them as there is room for beside `actions`; the others are behind "More formatting".
 - A text the page puts in from outside is another text: pictures that are still on their way are dropped and named

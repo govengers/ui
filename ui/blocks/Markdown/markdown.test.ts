@@ -94,8 +94,13 @@ describe('what a reader sees', () => {
   test('a column of figures stands right without being told, long texts may wrap', () => {
     const html = render('| What | Sum | Note |\n|---|---|---|\n| a | 1,284.60 EUR | short |\n| b | - | a remark that is longer than the others |')
     expect(html).toContain('<td align="right">1,284.60 EUR</td>')
-    expect(html).toContain('<td data-long="true">short</td>')
-    expect(html).toContain('<td>a</td>')
+    expect(html).toContain('<td data-words="true" data-long="true">short</td>')
+    expect(html).toContain('<td data-words="true">a</td>')
+  })
+
+  test('dates, times and numbers of a table stay on one line where words may take a second one', () => {
+    const html = render('| Order | Customer | Due | At |\n|---|---|---|---|\n| SO-10300 | Bar Centrale | Nov 27 | 2:45 PM |\n| SO-10311 | Kiosk 24 am Nordpark | - | 11:30 AM |')
+    expect([...html.matchAll(/<th scope="col"( data-words="true")?>(\w+)/g)].map(([, words, name]) => [name, words !== undefined])).toEqual([['Order', false], ['Customer', true], ['Due', false], ['At', false]])
   })
 
   test('an @ becomes a name only for people who are known', () => {
