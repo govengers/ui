@@ -54,7 +54,7 @@ Do not load:
 | `presets` | `RangePreset[]` | `dayPresets` | names below, `-15m`, or `{ key, label, range }`; eight at most |
 | `granularity` | `day \| minute` | `day` | `minute` adds a time to each side and takes `logPresets` |
 | `required` | `boolean` | `false` | always a range: no "Any time", no cross |
-| `steps` | `boolean` | `false` | an arrow on each side: the month before, the seven days before |
+| `steps` | `boolean` | `false` | an arrow on each side: the month before, the seven days before. They stand still while the name changes |
 | `comparison` | `none \| previous \| year` | not offered | v-model:comparison: what the range is compared with |
 | `min`, `max` | `Day` | none | the first and the last day. With a `min` from today on, the calendar begins with this month |
 | `firstDay` | `1` to `7` | the language's | 1 is Monday; also where "this week" begins |
