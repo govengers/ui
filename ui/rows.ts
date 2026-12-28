@@ -1,0 +1,197 @@
+// rows: what a list does when its rows change. The reader keeps the place: what is being read stays where
+// it is on the screen, also when something came or went above it. The other rows slide to their new
+// places, one that is gone fades where it stood, a new one comes in, and one that changes its group
+// travels there. Only what can be seen is moved, so a list of 500 costs what one of 20 does.
+import { onScopeDispose, watch, type Ref } from 'vue'
+
+export interface RowsOptions {
+  /** The rows in their order, the heads of groups among them. Each has its id in `data-row`. */
+  ids: () => readonly string[]
+  /**
+   * What it is a list of: the tab, the search, the order. With another value it is another list, which is
+   * simply there, from its top; without this only its rows say so (fewer than half of them stayed).
+   */
+  of?: (() => unknown) | undefined
+}
+
+interface Place {
+  element: HTMLElement
+  /** Where it is seen at this moment, also on its way. */
+  seen: DOMRect
+  /** Where it stands once it has arrived. */
+  top: number
+}
+
+/** The box that scrolls an element up and down; the page when there is none. */
+export function scrollerOf(element: Element): HTMLElement {
+  for (let box = element.parentElement; box && box !== document.body; box = box.parentElement) {
+    if (/auto|scroll/.test(getComputedStyle(box).overflowY)) return box
+  }
+  return (document.scrollingElement ?? document.documentElement) as HTMLElement
+}
+
+/** The part of the screen a scroller shows, in px of the window. */
+export function viewOf(scroller: HTMLElement): { top: number; bottom: number } {
+  if (scroller === (document.scrollingElement ?? document.documentElement)) return { top: 0, bottom: window.innerHeight }
+  const { top, bottom } = scroller.getBoundingClientRect()
+  return { top, bottom }
+}
+
+/**
+ * Scrolls the box around a row until the row is seen whole, clear of what sticks there (its `scroll-margin`).
+ * The page stays where it is: a list that marks another row by itself must not pull it away.
+ */
+export function reveal(row: HTMLElement): void {
+  const scroller = scrollerOf(row)
+  if (scroller === (document.scrollingElement ?? document.documentElement)) return
+  const { top, bottom } = viewOf(scroller)
+  const box = row.getBoundingClientRect()
+  const { scrollMarginTop, scrollMarginBottom } = getComputedStyle(row)
+  const over = top + (parseFloat(scrollMarginTop) || 0) - box.top
+  const under = box.bottom + (parseFloat(scrollMarginBottom) || 0) - bottom
+  if (over > 0) scroller.scrollTop -= over
+  else if (under > 0) scroller.scrollTop += Math.min(under, -over)
+}
+
+/** Whether a new list follows from the one before it: at least half of the longer one is in both. */
+export function follows(before: readonly string[], now: readonly string[]): boolean {
+  if (before.length === 0 || now.length === 0) return false
+  const known = new Set(before)
+  return now.filter((id) => known.has(id)).length * 2 >= Math.max(before.length, now.length)
+}
+
+/** Those that jumped over others, not those that only made room: they are drawn above the rest. */
+export function travellers(before: readonly string[], now: readonly string[]): Set<string> {
+  const [here, there] = [new Set(now), new Set(before)]
+  const at = new Map(before.filter((id) => here.has(id)).map((id, index) => [id, index]))
+  const far = now.filter((id) => there.has(id)).map((id, index) => [id, Math.abs(at.get(id)! - index)] as const)
+  const most = Math.max(0, ...far.map(([, by]) => by))
+  return new Set(most === 0 ? [] : far.flatMap(([id, by]) => (by === most ? [id] : [])))
+}
+
+/**
+ * Keeps the rows in `root` in motion and the reader in place. The root is `position: relative`; the
+ * movement is `ui-list` of ui/motion.css. A row that travels has `data-travels` and needs a ground.
+ */
+export function useRows(root: Readonly<Ref<HTMLElement | null>>, { ids, of = () => undefined }: RowsOptions): void {
+  let before: { ids: readonly string[]; of: unknown; places: Map<string, Place>; above: boolean } | undefined
+  const going = new Set<HTMLElement>()
+  let run = 0
+
+  const rows = (): HTMLElement[] => [...root.value?.querySelectorAll<HTMLElement>('[data-row]') ?? []]
+
+  /** The rows on the screen, and as many above and below it. */
+  function places(scroller: HTMLElement): Map<string, Place> {
+    const { top, bottom } = viewOf(scroller)
+    const near = bottom - top
+    return new Map(rows().flatMap((element) => {
+      const seen = element.getBoundingClientRect()
+      if (seen.height === 0 || seen.bottom < top - near || seen.top > bottom + near) return []
+      // matrix(1, 0, 0, 1, x, y): how far it still has to go.
+      const way = element.classList.contains('ui-list-move') ? Number(/([-\d.]+)\)$/.exec(getComputedStyle(element).transform)?.[1] ?? 0) : 0
+      return [[element.dataset['row']!, { element, seen, top: seen.top - way }] as const]
+    }))
+  }
+
+  const text = (): string => ids().join('\n')
+  let had: readonly string[] = ids()
+  let was: unknown = of()
+
+  // Before the page is drawn anew, and after.
+  watch([text, of], () => {
+    const box = root.value
+    if (box) {
+      const scroller = scrollerOf(box)
+      before = { ids: had, of: was, places: places(scroller), above: scroller.scrollTop > 0 }
+    }
+    had = [...ids()]
+    was = of()
+  }, { flush: 'pre' })
+  watch([text, of], () => {
+    if (before && root.value) change(before, root.value)
+    before = undefined
+  }, { flush: 'post' })
+  onScopeDispose(() => { for (const ghost of going) ghost.remove() })
+
+  function change(old: NonNullable<typeof before>, box: HTMLElement): void {
+    const scroller = scrollerOf(box)
+    for (const element of rows()) rest(element)
+    if (!Object.is(old.of, was)) return toTop(box, scroller)
+    const [here, there] = [new Set(had), new Set(old.ids)]
+    // What was read stays under the eye: the row with the focus, else the first one that is seen whole.
+    const { top, bottom } = viewOf(scroller)
+    if (old.above) {
+      const kept = [...old.places].filter(([id, { top: at, seen }]) => here.has(id) && at >= top && at + seen.height <= bottom).map(([, place]) => place)
+      const read = kept.find(({ element }) => element.contains(document.activeElement)) ?? kept.find(({ element }) => !element.matches('[data-row-head]'))
+      const now = read && elementOf(read.element.dataset['row']!)
+      if (now) scroller.scrollTop += Math.round(now.getBoundingClientRect().top - read.top)
+    }
+    if (!follows(old.ids, had)) return
+
+    // Read all, then write all: one layout, however many rows.
+    const now = places(scroller)
+    const jumped = travellers(old.ids, had)
+    const slides: { element: HTMLElement; x: number; y: number }[] = []
+    const came: HTMLElement[] = []
+    for (const [id, { element, seen }] of now) {
+      const from = old.places.get(id)?.seen
+      if (from) {
+        const [x, y] = [from.left - seen.left, from.top - seen.top]
+        if (Math.abs(x) > 1 || Math.abs(y) > 1) slides.push({ element, x, y })
+      } else if (!there.has(id)) came.push(element)
+    }
+    const frame = box.getBoundingClientRect()
+    const gone = [...old.places].filter(([id, { seen }]) => !here.has(id) && seen.bottom > top && seen.top < bottom)
+
+    for (const [, { element, seen }] of gone) box.append(ghostOf(element, seen.left - frame.left, seen.top - frame.top, seen.width, seen.height))
+    for (const { element, x, y } of slides) {
+      element.style.transform = `translate(${x}px, ${y}px)`
+      if (jumped.has(element.dataset['row']!)) element.dataset['travels'] = ''
+    }
+    for (const element of came) element.classList.add('ui-list-enter-active', 'ui-list-enter-from')
+    void box.offsetHeight
+    for (const { element } of slides) {
+      element.classList.add('ui-list-move')
+      element.style.transform = ''
+    }
+    for (const element of came) element.classList.remove('ui-list-enter-from')
+    for (const ghost of going) ghost.classList.add('ui-list-leave-to')
+    const mine = ++run
+    const moving = [...came, ...slides.map(({ element }) => element)]
+    void ended(moving).then(() => { if (mine === run) moving.forEach(rest) })
+    for (const ghost of going) {
+      void ended([ghost]).then(() => {
+        ghost.remove()
+        going.delete(ghost)
+      })
+    }
+  }
+
+  const elementOf = (id: string): HTMLElement | null => root.value?.querySelector<HTMLElement>(`[data-row="${CSS.escape(id)}"]`) ?? null
+
+  /** Another list begins at its beginning, however far down the one before was read. */
+  function toTop(box: HTMLElement, scroller: HTMLElement): void {
+    const over = viewOf(scroller).top - box.getBoundingClientRect().top
+    if (over > 0) scroller.scrollTop -= over
+  }
+
+  /** A picture of the row that is gone, where it stood; nothing can be pressed or read in it. */
+  function ghostOf(row: HTMLElement, left: number, top: number, width: number, height: number): HTMLElement {
+    const ghost = row.cloneNode(true) as HTMLElement
+    for (const element of [ghost, ...ghost.querySelectorAll('*')]) for (const name of ['id', 'name', 'data-row', 'data-action', 'aria-current', 'data-drag', 'data-drag-item']) element.removeAttribute(name)
+    ghost.inert = true
+    ghost.setAttribute('aria-hidden', 'true')
+    ghost.classList.add('ui-list-leave-active')
+    Object.assign(ghost.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px`, margin: '0', transform: '' })
+    going.add(ghost)
+    return ghost
+  }
+}
+
+const ended = (elements: readonly HTMLElement[]): Promise<unknown> => Promise.allSettled(elements.flatMap((element) => (element.getAnimations?.() ?? []).map((animation) => animation.finished)))
+
+function rest(row: HTMLElement): void {
+  row.classList.remove('ui-list-move', 'ui-list-enter-active', 'ui-list-enter-from')
+  delete row.dataset['travels']
+  if (row.style.transform) row.style.transform = ''
+}

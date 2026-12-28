@@ -1,0 +1,105 @@
+// rows: which change is a change of the same list, who travels and who only makes room, what hangs in the
+// page while a row fades, and that the row being read stays where it is. How it moves is a browser check.
+import { afterEach, expect, test } from 'bun:test'
+import { defineComponent, h, nextTick, ref, type Ref } from 'vue'
+import { mount } from '../scripts/test/mount'
+import { follows, reveal, travellers, useRows } from './rows'
+
+const letters = [...'abcdefghij']
+
+test('a list follows from another when at least half of the longer one is in both', () => {
+  expect(follows(letters, letters.slice(1))).toBe(true)
+  expect(follows(letters, [...letters, ...'klmnopqrst'])).toBe(true)
+  expect(follows(letters, letters.slice(0, 4))).toBe(false)
+  expect(follows([], letters)).toBe(false)
+  expect(follows(letters, [])).toBe(false)
+})
+
+test('the one that jumped travels, those that made room do not', () => {
+  expect([...travellers(letters, [...'bcdeafghij'])]).toEqual(['a'])
+  expect([...travellers(letters, letters.slice(1))]).toEqual([])
+  expect([...travellers(letters, ['new', ...letters])]).toEqual([])
+  expect([...travellers(['a', 'b'], ['b', 'a'])]).toEqual(['b', 'a'])
+})
+
+// ---- with a layout: each row 50 px high, in a box of 200 px that scrolls ----
+const rect = Element.prototype.getBoundingClientRect
+afterEach(() => { Element.prototype.getBoundingClientRect = rect })
+function layOut(): void {
+  Element.prototype.getBoundingClientRect = function (this: Element): DOMRect {
+    const box = this.closest('[data-box]')
+    const shift = box && this !== box ? -box.scrollTop : 0
+    const nth = this.hasAttribute('data-row') ? [...box!.querySelectorAll('[data-row]')].indexOf(this) : 0
+    const height = this === box ? 200 : 50
+    const top = shift + nth * 50
+    return { left: 0, top, width: 300, height, right: 300, bottom: top + height } as DOMRect
+  }
+}
+function list(ids: Ref<string[]>, of: Ref<string> = ref('')) {
+  const view = mount(defineComponent(() => {
+    const root = ref<HTMLElement | null>(null)
+    useRows(root, { ids: () => ids.value, of: () => of.value })
+    return () => h('div', { 'data-box': '', style: 'overflow-y: auto' }, h('div', { ref: root }, ids.value.map((id) => h('p', { key: id, 'data-row': id }, id))))
+  }))
+  return { box: view.root.querySelector<HTMLElement>('[data-box]')!, row: (id: string) => view.root.querySelector<HTMLElement>(`[data-row="${id}"]`)! }
+}
+
+test('a row that is gone leaves a picture nobody can press or find, and it goes', async () => {
+  layOut()
+  const ids = ref([...letters])
+  const { box } = list(ids)
+  // jsdom has no motion, so the picture is gone a moment later; it is caught when it is put in.
+  let ghost!: HTMLElement
+  const { append } = Element.prototype
+  Element.prototype.append = function (this: Element, ...nodes: (Node | string)[]) { ghost = nodes[0] as HTMLElement; append.call(this, ...nodes) }
+  ids.value = letters.filter((id) => id !== 'c')
+  await nextTick()
+  Element.prototype.append = append
+  expect(ghost.textContent).toBe('c')
+  expect(ghost.inert).toBe(true)
+  expect(ghost.hasAttribute('data-row')).toBe(false)
+  expect(ghost.style.top).toBe('100px')
+  await new Promise((resolve) => setTimeout(resolve, 5))
+  expect(box.querySelector('.ui-list-leave-active')).toBeNull()
+})
+
+test('what comes above the row being read moves the scroll, not the row', async () => {
+  layOut()
+  const ids = ref([...letters])
+  const { box, row } = list(ids)
+  box.scrollTop = 150
+  const before = row('d').getBoundingClientRect().top
+  ids.value = ['new', ...letters]
+  await nextTick()
+  expect(box.scrollTop).toBe(200)
+  expect(row('d').getBoundingClientRect().top).toBe(before)
+  // At the top there is nothing to hold: the new one is seen.
+  box.scrollTop = 0
+  ids.value = ['newer', 'new', ...letters]
+  await nextTick()
+  expect(box.scrollTop).toBe(0)
+})
+
+test('another list begins at its top and nothing in it moves', async () => {
+  layOut()
+  const ids = ref([...letters])
+  const of = ref('all')
+  const { box } = list(ids, of)
+  box.scrollTop = 150
+  of.value = 'open'
+  ids.value = letters.slice(1)
+  await nextTick()
+  expect(box.scrollTop).toBe(0)
+  expect(box.querySelector('.ui-list-leave-active, .ui-list-move')).toBeNull()
+})
+
+test('a row below or above the box is scrolled in, just as far as needed', () => {
+  layOut()
+  const { box, row } = list(ref([...letters]))
+  reveal(row('f'))
+  expect(box.scrollTop).toBe(100)
+  reveal(row('d'))
+  expect(box.scrollTop).toBe(100)
+  reveal(row('a'))
+  expect(box.scrollTop).toBe(0)
+})
