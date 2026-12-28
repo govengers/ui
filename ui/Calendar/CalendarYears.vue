@@ -41,7 +41,7 @@ const columns = computed(() => (props.wide ? 4 : 3))
 /** Whether the year, or the twelve years, that many pages further have a day that can be chosen. */
 function reaches(pages: number): boolean {
   const [from, to] = level.value === 'months' ? [year.value + pages, year.value + pages] : [twelve.value + 12 * pages, twelve.value + 12 * pages + 11]
-  return !outside(`${from}-01`, `${to}-12`)
+  return to >= 1000 && from <= 9999 && !outside(`${from}-01`, `${to}-12`)
 }
 function step(pages: number): boolean {
   if (!reaches(pages)) return false
@@ -130,7 +130,7 @@ const label = computed(() => (level.value === 'months' ? [t('ui.previousYear'), 
 .ui-calendar__cell { display: grid; align-items: center; min-height: var(--ui-control-h-sm); padding: 0; background: none; border: 0; color: var(--ui-ink); font-size: var(--ui-text-sm); }
 .ui-calendar__name { display: grid; place-items: center; height: min(var(--_cell), 100%); border: var(--ui-border-width) solid transparent; border-radius: var(--ui-radius-control); }
 .ui-calendar__cell[data-today] > .ui-calendar__name { border-color: var(--ui-accent); font-weight: var(--ui-weight-semibold); }
-.ui-calendar__cell[aria-disabled] { color: var(--ui-disabled-ink); cursor: not-allowed; }
+.ui-calendar__cell[aria-disabled] { color: var(--_closed); cursor: not-allowed; }
 .ui-calendar__cell[data-chosen] > .ui-calendar__name { background: var(--ui-primary); border-color: transparent; color: var(--ui-on-primary); font-weight: var(--ui-weight-semibold); }
 @media (hover: hover) {
   .ui-calendar__cell:hover:not([data-chosen], [aria-disabled]) > .ui-calendar__name { background: var(--ui-surface-3); }

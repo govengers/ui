@@ -81,7 +81,7 @@ None.
 
 ## Exposes
 
-`focus()` puts the focus on the chosen day, else on today, whatever month was looked at last. `show('2026-12')` brings a month.
+`focus()` puts the focus on the chosen day, else on today or the next day that can be chosen, whatever month was looked at last. `show('2026-12')` brings a month.
 `cancel()` takes back the first end of a range, for a panel that opens anew.
 
 ## Keys
@@ -93,7 +93,7 @@ None.
 | `PageUp`, `PageDown` | a month back and forward, with `Shift` a year |
 | `t` | today |
 | `Enter`, `Space` | chooses |
-| `Escape` | takes back the first end of a range; in the months of a year goes back to the days |
+| `Escape` | takes back the first end of a range, wherever in the calendar the focus is; in the months of a year goes back to the days |
 
 ## Motion
 
@@ -119,7 +119,10 @@ the mark and the reason in it. A day that cannot be chosen has `aria-disabled` a
 - The line under the days is there as soon as there is a `min`, a `max`, `marks` or `blocked`, also while it is
   empty, so that nothing moves. At rest it says what the dots mean where all of them mean the same, else the limit; a finger
   points at nothing before it chooses. With `mode="range"` it counts: "12 days". While the second end is looked for, the range is paler, has a dashed
-  frame at that end and says its days: "Dec 8 – 18, 2026, 11 days". Until the second press nothing is chosen.
-- A range may have closed days in it. Whether they count, the page says.
+  frame at that end and says its days: "Dec 8 – 18, 2026, 11 days". Until the second press nothing is chosen. A focus on
+  the days goes along with the pointer then, so `Enter` chooses the range that is shown.
+- A range may have closed days in it. Whether they count, the page says. A first end that is closed while the second one is looked
+  for is given up: the next press is a first end again.
+- The days there are go from 1000-01-01 to 9999-12-31.
 - It is as wide as seven controls and shrinks with its place. For the full width of a panel give it `width: 100%`.
-- Six weeks always, so a panel around it never changes its height.
+- Six weeks always, so a panel around it never changes its height while months pass. Changing `months`, or a line under the days, does.

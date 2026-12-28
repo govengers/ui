@@ -2,7 +2,7 @@
 // One month of Calendar: a table that is a grid, one button per day. What a day is, Calendar says.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { formatDay, weekdayNames, weekNumber, type Day, type Weekday } from '../dates'
+import { formatDay, isDay, weekdayNames, weekNumber, type Day, type Weekday } from '../dates'
 import { monthOfDay, weeksOf, type DayMark, type Month } from './calendar'
 import CalendarMark from './CalendarMark.vue'
 
@@ -40,21 +40,24 @@ const props = defineProps<{
 const { t, locale } = useI18n()
 const names = computed(() => weekdayNames(locale.value, 'long', props.first))
 const heads = computed(() => weekdayNames(locale.value, 'short', props.first))
+/** Days of another month where they are shown; after the 31.12.9999 comes none. */
+const there = (day: Day | undefined): day is Day => isDay(day) && (props.around || monthOfDay(day) === props.month)
 const weeks = computed(() => weeksOf(props.month, props.first).map((days) => ({
-  number: weekNumber(days[(4 - props.first + 7) % 7]!), // The Thursday names the week.
+  key: days[0]!,
+  number: days.some(there) ? weekNumber(days[(4 - props.first + 7) % 7]!) : '', // The Thursday names the week.
   days: days.map((day, column) => {
-    const outside = monthOfDay(day) !== props.month
+    if (!there(day)) return { day }
     const state = props.state(day)
-    const joins = (neighbour: Day | undefined): boolean => neighbour !== undefined && (props.around || monthOfDay(neighbour) === props.month) && props.state(neighbour).within
-    return {
-      ...state, day, outside,
-      hidden: outside && !props.around,
+    const joins = (neighbour: Day | undefined): boolean => there(neighbour) && props.state(neighbour).within
+    return { day, shown: {
+      ...state,
+      outside: monthOfDay(day) !== props.month,
       number: Number(day.slice(8)),
       weekend: [6, 7].includes((props.first + column - 1) % 7 + 1),
       begins: state.within && (state.from || !joins(days[column - 1])),
       ends: state.within && (state.to || !joins(days[column + 1])),
       label: [formatDay(day, locale.value, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), props.several && !state.trial && (state.from ? t('ui.firstDay') : state.to && t('ui.lastDay')), state.mark?.label, state.reason].filter(Boolean).join(', '),
-    }
+    } }
   }),
 })))
 </script>
@@ -68,28 +71,28 @@ const weeks = computed(() => weeksOf(props.month, props.first).map((days) => ({
       </tr>
     </thead>
     <tbody>
-      <tr v-for="week in weeks" :key="week.days[0]!.day">
-        <th v-if="weekNumbers" scope="row" class="ui-calendar__number" :aria-label="`${t('ui.week')} ${week.number}`">{{ week.days.every((day) => day.hidden) ? '' : week.number }}</th>
-        <template v-for="day in week.days" :key="day.day">
-          <td v-if="day.hidden" />
-          <td v-else role="gridcell" :aria-selected="day.chosen || (day.within && !day.trial)" :data-within="day.within || undefined" :data-trial="day.trial || undefined" :data-begins="day.begins || undefined" :data-ends="day.ends || undefined">
+      <tr v-for="week in weeks" :key="week.key">
+        <th v-if="weekNumbers" scope="row" class="ui-calendar__number" :aria-label="`${t('ui.week')} ${week.number}`">{{ week.number }}</th>
+        <template v-for="{ day, shown } in week.days" :key="day">
+          <td v-if="!shown" />
+          <td v-else role="gridcell" :aria-selected="shown.chosen || (shown.within && !shown.trial)" :data-within="shown.within || undefined" :data-trial="shown.trial || undefined" :data-begins="shown.begins || undefined" :data-ends="shown.ends || undefined">
             <button
               type="button"
               class="ui-calendar__day"
-              :data-day="day.day"
-              :data-chosen="day.chosen || undefined"
-              :data-aimed="(day.trial && !day.chosen && (day.from || day.to)) || undefined"
-              :data-today="day.today || undefined"
-              :data-quiet="day.outside || day.weekend || undefined"
-              :data-outside="day.outside || undefined"
-              :data-blocked="day.blocked || undefined"
-              :tabindex="day.day === active ? 0 : -1"
-              :aria-label="day.label"
-              :aria-current="day.today ? 'date' : undefined"
-              :aria-disabled="day.reason !== undefined || undefined"
+              :data-day="day"
+              :data-chosen="shown.chosen || undefined"
+              :data-aimed="(shown.trial && !shown.chosen && (shown.from || shown.to)) || undefined"
+              :data-today="shown.today || undefined"
+              :data-quiet="shown.outside || shown.weekend || undefined"
+              :data-outside="shown.outside || undefined"
+              :data-blocked="shown.blocked || undefined"
+              :tabindex="day === active ? 0 : -1"
+              :aria-label="shown.label"
+              :aria-current="shown.today ? 'date' : undefined"
+              :aria-disabled="shown.reason !== undefined || undefined"
             >
-              {{ day.number }}
-              <CalendarMark v-if="day.mark" class="ui-calendar__dot" :tone="day.mark.tone" />
+              {{ shown.number }}
+              <CalendarMark v-if="shown.mark" class="ui-calendar__dot" :tone="shown.mark.tone" />
             </button>
           </td>
         </template>
@@ -134,7 +137,8 @@ td[data-within] .ui-calendar__day[data-quiet]:not([data-chosen], [aria-disabled]
 .ui-calendar__day[data-outside] { font-size: var(--ui-text-xs); }
 .ui-calendar__day[data-aimed][data-aimed] { border-color: var(--ui-primary); border-style: dashed; color: var(--ui-ink); }
 .ui-calendar__day[data-today] { border-color: var(--ui-accent); font-weight: var(--ui-weight-semibold); }
-.ui-calendar__day[aria-disabled] { color: var(--ui-disabled-ink); cursor: not-allowed; }
+/* Paler than the others and still to be read: somebody looks for the day before or after it. */
+.ui-calendar__day[aria-disabled] { color: var(--_closed); cursor: not-allowed; }
 .ui-calendar__day[data-blocked] { text-decoration: line-through; }
 .ui-calendar__day[data-chosen] { background: var(--ui-primary); color: var(--ui-on-primary); font-weight: var(--ui-weight-semibold); }
 /* Today and chosen: the ring moves inside the fill. */
@@ -146,13 +150,14 @@ td[data-within] .ui-calendar__day[data-quiet]:not([data-chosen], [aria-disabled]
 .ui-calendar__day:focus-visible { z-index: 1; outline-offset: 1px; }
 
 .ui-calendar__dot { position: absolute; inset-block-end: 14%; inset-inline: 0; margin-inline: auto; }
-.ui-calendar__day[aria-disabled] .ui-calendar__dot { background: var(--ui-disabled-ink); }
+.ui-calendar__day[aria-disabled] .ui-calendar__dot { background: var(--_closed); }
 .ui-calendar__day[data-chosen] .ui-calendar__dot { background: var(--ui-on-primary); }
 @media (forced-colors: active) {
   /* 42 boxes are no month: only today has one, a closed day is grey, a range is one frame around its days. */
   .ui-calendar__day { border-color: Canvas; }
   .ui-calendar__day[data-today] { border-color: CanvasText; }
   .ui-calendar__day[aria-disabled] { color: GrayText; }
+  .ui-calendar__day[aria-disabled] .ui-calendar__dot { background: GrayText; }
   .ui-calendar__day[data-chosen] { background: Highlight; border-color: Highlight; color: HighlightText; forced-color-adjust: none; }
   .ui-calendar__grid td[data-within] { border-block: 2px solid Highlight; }
   .ui-calendar__day[data-aimed][data-aimed] { border-color: Highlight; }

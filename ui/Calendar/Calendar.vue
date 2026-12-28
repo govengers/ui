@@ -5,9 +5,9 @@ import { computed, nextTick, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
-import { dayOf, daysBetween, firstWeekday, formatBetween, formatDay, formatDays, plus, startOf, type Day, type Days, type Weekday } from '../dates'
+import { dayOf, daysBetween, firstWeekday, formatBetween, formatDay, formatDays, isDay, plus, startOf, type Day, type Days, type Weekday } from '../dates'
 import { useNow } from '../now'
-import { monthOfDay, moveDay, plusMonths, type DayMark, type Month } from './calendar'
+import { monthOfDay, moveDay, plusMonths, reach, type DayMark, type Month } from './calendar'
 import CalendarMark from './CalendarMark.vue'
 import CalendarMonth, { type DayState } from './CalendarMonth.vue'
 import CalendarYears from './CalendarYears.vue'
@@ -58,11 +58,21 @@ const now = useNow()
 const today = computed(() => dayOf(now.value))
 const first = computed(() => props.firstDay ?? firstWeekday(region.value))
 
-const inLimits = (day: Day): Day => (props.min && day < props.min ? props.min : props.max && day > props.max ? props.max : day)
-const start = (): Day => inLimits((props.mode === 'range' ? props.range?.from ?? props.range?.to : props.modelValue) || today.value)
+const low = computed(() => props.min || reach.from)
+const high = computed(() => props.max || reach.to)
+const inLimits = (day: Day): Day => (day < low.value ? low.value : day > high.value ? high.value : day)
+/** The chosen day, else today; where that is closed the next day that is not, within a year. */
+function start(): Day {
+  const chosen = props.mode === 'range' ? props.range?.from ?? props.range?.to : props.modelValue
+  const day = inLimits(chosen || today.value)
+  if (chosen || props.blocked?.(day) === undefined) return day
+  return Array.from({ length: 366 }, (_, index) => plus(day, { days: index })).find((each) => each <= high.value && isDay(each) && props.blocked!(each) === undefined) ?? day
+}
 /** The day the keyboard stands on. */
 const active = ref(start())
-const shown = ref(props.month ?? monthOfDay(active.value))
+/** Two months stand beside each other: the last one of all is the second. */
+const onScreen = (month: Month): Month => [month, plusMonths(monthOfDay(reach.to), 1 - props.months)].sort()[0]!
+const shown = ref(onScreen(props.month ?? monthOfDay(active.value)))
 const visible = computed(() => Array.from({ length: props.months }, (_, index) => plusMonths(shown.value, index)))
 /** The side the months come from after a press on an arrow; with the keys the eye follows the focus, and nothing moves. */
 const turn = ref<'next' | 'back'>()
@@ -74,7 +84,8 @@ const stop = computed(() => {
   return [active.value, props.mode === 'range' && props.range?.to, today.value === inLimits(today.value) && today.value].find((day) => day && seen(day)) || (seen(first) ? first : `${shown.value}-01`)
 })
 
-function show(month: Month, moves = false): void {
+function show(wanted: Month, moves = false): void {
+  const month = onScreen(wanted)
   if (month === shown.value) return
   turn.value = !moves ? undefined : month > shown.value ? 'next' : 'back'
   shown.value = month
@@ -151,7 +162,8 @@ function press(day: Day | undefined): void {
   if (props.mode === 'day') {
     reveal(day)
     emit('update:modelValue', day)
-  } else if (pending.value === undefined) {
+  } else if (pending.value === undefined || reasonOf(pending.value) !== undefined) {
+    // Also where the first end was closed while the other one was looked for.
     pending.value = day
     emit('begin', day)
   } else {
@@ -168,24 +180,21 @@ function cancel(): void {
   pending.value = undefined
   emit('cancel')
 }
+/** The first Escape takes back the first end, wherever in the calendar the keyboard is; the next one closes the panel. */
+function onEscape(event: KeyboardEvent): void {
+  if (pending.value === undefined) return
+  event.preventDefault()
+  event.stopPropagation()
+  cancel()
+}
 
 function onKeydown(event: KeyboardEvent): void {
   if (event.altKey || event.ctrlKey || event.metaKey || !(event.target as Element).closest('[data-day]')) return
-  if (event.key === 'Escape' && pending.value !== undefined) {
-    // The first Escape takes back the first end, the next one closes the panel.
-    event.preventDefault()
-    event.stopPropagation()
-    return cancel()
-  }
-  // Enter means the range that is shown, also when the pointer was the last to show one.
-  if ((event.key === 'Enter' || event.key === ' ') && pending.value !== undefined && pointed.value !== undefined) {
-    event.preventDefault()
-    return press(pointed.value)
-  }
   const rtl = getComputedStyle(event.currentTarget as Element).direction === 'rtl'
   const day = event.key === 't' ? today.value : moveDay(active.value, event, first.value, rtl)
   if (!day) return
   event.preventDefault()
+  if (!isDay(day)) return
   // The pointer lies where it was left: from here on the keys show where the range would end.
   pointed.value = undefined
   focusDay(day)
@@ -223,7 +232,10 @@ const length = computed(() => {
 const limits = computed(() => (props.min ? t('ui.notBefore', { day: formatDay(props.min, region.value) }) : props.max ? t('ui.notAfter', { day: formatDay(props.max, region.value) }) : ''))
 
 function onPoint(event: PointerEvent): void {
-  if (event.pointerType !== 'touch') pointed.value = dayUnder(event)
+  if (event.pointerType === 'touch') return
+  const day = pointed.value = dayUnder(event)
+  // While the last day is looked for the keyboard goes along with the pointer: Enter means the range that is shown.
+  if (day && pending.value !== undefined && focused.value && day !== active.value) (event.target as Element).closest<HTMLElement>('[data-day]')!.focus({ preventScroll: true })
 }
 function onFocus(event: FocusEvent): void {
   const day = dayUnder(event)
@@ -258,8 +270,8 @@ function goToday(): void {
 }
 
 const title = (month: Month): string => formatDay(`${month}-01`, locale.value, { month: 'long', year: 'numeric' })
-const before = computed(() => !props.min || startOf(props.min, 'month') < `${shown.value}-01`)
-const after = computed(() => !props.max || startOf(props.max, 'month') > `${visible.value.at(-1)!}-01`)
+const before = computed(() => startOf(low.value, 'month') < `${shown.value}-01`)
+const after = computed(() => startOf(high.value, 'month') > `${visible.value.at(-1)!}-01`)
 const away = computed(() => !visible.value.includes(monthOfDay(today.value)) && inLimits(today.value) === today.value)
 
 defineExpose({
@@ -275,7 +287,7 @@ defineExpose({
 </script>
 
 <template>
-  <div ref="root" class="ui-calendar" role="group" :data-numbers="weekNumbers || undefined" :aria-label="label ?? t('ui.calendar')">
+  <div ref="root" class="ui-calendar" role="group" :data-numbers="weekNumbers || undefined" :aria-label="label ?? t('ui.calendar')" @keydown.esc="onEscape">
     <CalendarYears v-if="zoomed !== undefined" :month="visible[zoomed]!" :today="today" :min="min" :max="max" :wide="months > 1" @choose="choose" @close="choose()" />
     <div class="ui-calendar__days" :inert="zoomed !== undefined || undefined">
       <div class="ui-calendar__nav">
@@ -299,7 +311,7 @@ defineExpose({
 
 <style scoped>
 /* A day is as high as a control: denser in a compact application, 44px under a finger. */
-.ui-calendar { --_cell: var(--ui-control-h); position: relative; width: fit-content; max-width: 100%; }
+.ui-calendar { --_cell: var(--ui-control-h); --_closed: color-mix(in srgb, var(--ui-placeholder) 78%, transparent); position: relative; width: fit-content; max-width: 100%; }
 .ui-calendar__days { position: relative; }
 /* Under the months of a year: it keeps the room. */
 .ui-calendar__days[inert] { visibility: hidden; }

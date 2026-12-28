@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Calendar from './Calendar.vue'
 import type { DayMark } from './calendar'
-import { daysBetween, formatDay, formatDays, plus, startOf, today, weekdayOf, type Day, type Days } from '../dates'
+import { daysBetween, endOf, formatDay, formatDays, plus, startOf, today, weekdayOf, weekNumber, type Day, type Days } from '../dates'
 
 const { locale } = useI18n()
 const now = today()
@@ -47,6 +47,7 @@ const week = ref<Day>(plus(month, { days: 16 }))
     <div class="card">
       <Calendar v-model="week" week-numbers :first-day="1" label="Start of the work" />
     </div>
+    <p class="said">Week {{ weekNumber(week) }}, {{ formatDays({ from: startOf(week, 'week'), to: endOf(week, 'week') }, locale) }}</p>
   </section>
   <section>
     <h2>Nothing chosen yet</h2>

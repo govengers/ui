@@ -1,5 +1,5 @@
 // The grid behind Calendar: which days a month shows, and what the keys do in it.
-import { plus, startOf, weekdayOf, type Day, type Weekday } from '../dates'
+import { plus, startOf, weekdayOf, type Day, type Days, type Weekday } from '../dates'
 
 /** Something about a day: a public holiday, a delivery, a due invoice. The dot shows that there is something, the words what. */
 export interface DayMark {
@@ -10,6 +10,9 @@ export interface DayMark {
 
 /** `yyyy-MM`. */
 export type Month = string
+
+/** A Day has four figures for its year. "Until 31.12.9999" is how some books write "for ever", and it is looked at, too. */
+export const reach: Days = { from: '1000-01-01', to: '9999-12-31' }
 
 export const monthOfDay = (day: Day): Month => day.slice(0, 7)
 

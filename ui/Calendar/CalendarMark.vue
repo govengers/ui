@@ -16,6 +16,6 @@ defineProps<{ tone?: DayMark['tone'] }>()
 .ui-calendar__mark[data-tone="danger"] { background: var(--ui-danger); }
 .ui-calendar__mark[data-tone="info"] { background: var(--ui-info); }
 @media (forced-colors: active) {
-  .ui-calendar__mark { background: CanvasText; }
+  .ui-calendar__mark, .ui-calendar__mark[data-tone] { background: CanvasText; }
 }
 </style>
