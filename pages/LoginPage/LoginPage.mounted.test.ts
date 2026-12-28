@@ -97,6 +97,17 @@ test('forgot: the answer names the address and nothing else, and another try sta
   expect(root.querySelector<HTMLInputElement>('input[name="email"]')?.value).toContain('ada@northwind.example')
 })
 
+test('forgot: begins with the address that was typed at the sign-in, else with the account given, never with a user name', async () => {
+  const begins = async (props: Record<string, unknown> = {}) => (await open({ state: 'forgotPassword', reset: login, ...props })).querySelector<HTMLInputElement>('input[name="email"]')!.value
+  const ada = { initial: { identifier: 'ada@northwind.example', password: 'x' } }
+  expect([await begins(), await begins(ada), await begins({ initial: { identifier: 'ada' } })]).toEqual(['', 'ada@northwind.example', ''])
+  history.replaceState({ identifier: 'bo@northwind.example' }, '')
+  expect(await begins(ada)).toBe('bo@northwind.example')
+  history.replaceState({ identifier: 'bo' }, '')
+  expect(await begins()).toBe('')
+  history.replaceState(null, '')
+})
+
 test('change: a refusal stands at its field; done, the form is gone and Continue has the focus', async () => {
   const got: unknown[] = []
   const change = async (passwords: { currentPassword: string }): Promise<void> => {

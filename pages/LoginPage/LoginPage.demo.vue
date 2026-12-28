@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { ApiError } from '@/api/runtime'
+import roastery from '@/pictures/roastery.webp'
 import BrandPanel from '../../ui/BrandPanel/BrandPanel.vue'
 import LoginPage from './LoginPage.vue'
 import type { LoginAnswer, LoginCredentials, LoginProvider } from '../../ui/blocks/LoginForm/LoginForm.vue'
@@ -44,7 +45,7 @@ const links = { loginRoute: here, home: here, imprint: here, version: '1.4.0', n
     <h2>Back to the page somebody wanted</h2>
     <div class="frame split">
       <LoginPage next="Orders" :login="login" :providers="providers" :forgot="here" :imprint="here" version="1.4.0">
-        <template #aside="{ shape }"><BrandPanel :shape="shape" name="Kranich Rösterei" line="Orders, stock and invoices of the roastery." :note="shape === 'panel' ? 'Trouble signing in? The office is there from 7:30, extension 12.' : undefined" /></template>
+        <template #aside="{ shape }"><BrandPanel :shape="shape" :image="roastery" name="Kranich Rösterei" line="Orders, stock and invoices of the roastery." :note="shape === 'panel' ? 'Trouble signing in? The office is there from 7:30, extension 12.' : undefined" /></template>
       </LoginPage>
     </div>
     <p class="note" role="status">

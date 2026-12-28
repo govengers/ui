@@ -94,7 +94,7 @@ const foot = computed(() => [
           <Card v-else-if="shown === 'loggedOut'" :title="t('auth.loggedOut.title')" :description="t('auth.loggedOut.text')" as="section">
             <Button variant="primary" block :to="loginRoute">{{ t('auth.loggedOut.again') }}</Button>
           </Card>
-          <ForgotPassword v-else-if="shown === 'forgotPassword' && reset" :reset="reset" :login-route="loginRoute" />
+          <ForgotPassword v-else-if="shown === 'forgotPassword' && reset" :reset="reset" :login-route="loginRoute" :initial="initial?.identifier" />
           <ChangePassword v-else-if="change" :change="change" :home="home" />
           <slot name="after" />
         </Page>
@@ -119,14 +119,17 @@ const foot = computed(() => [
 .login-page__panel { display: none; }
 /* In a look whose panels stand off the edges of the screen, the brand's does, too. */
 .login-page__halves > :is(.login-page__band, .login-page__panel) { padding: var(--ui-sheet-inset); & > :deep(.ui-brand-panel) { border-radius: min(var(--ui-radius-card), 9 * var(--ui-sheet-inset)); } }
-.login-page__main { display: flex; flex-direction: column; grid-row: 2; min-width: 0; padding-block-end: env(safe-area-inset-bottom, 0px); }
+/* The one card here is no pane beside others, also in a look whose blocks touch. */
+.login-page__main { --ui-page-blocks: apart; display: flex; flex-direction: column; grid-row: 2; min-width: 0; padding-block-end: env(safe-area-inset-bottom, 0px); }
+/* Nothing stands over the form there that a rule could part from it. */
+.login-page[data-split] .login-page__main { --ui-card-rule: transparent; }
 /* Page has a width of its own, and says so twice. */
 .login-page .login-page__main > .login-page__page { max-width: calc(26rem + 2 * var(--ui-page-p)); padding-block-start: var(--_top, var(--ui-space-6)); gap: var(--ui-space-4); }
 /* Every screen has its title as large as the sign-in has. */
 .login-page__main :deep(.ui-card__title) { font-size: var(--ui-text-xl); }
 .login-page__name { font-size: var(--ui-text-lg); overflow-wrap: anywhere; }
 
-/* A little over the middle, from the top: a refusal makes the card longer and moves nothing in it. */
+/* A little over the middle, from the top: a card that grows moves nothing in it. */
 @container (min-width: 40rem) {
   .login-page:not([data-split]) .login-page__main { --_top: max(var(--ui-space-8), (var(--_h) - 32rem) * 0.4); }
 }

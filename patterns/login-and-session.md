@@ -52,7 +52,8 @@ changes who the app acts as (D56); `templates/project/session.ts`, `router.ts`, 
   `meta.public`.
 - Show govengers/auth's closed codes as sentences (`LoginForm`); never the server's reason.
 - One way in is the primary button; a second one (a password beside the company login) is not.
-- "Forgot password?" answers the same for every address; who has an account is not told.
+- "Forgot password?" answers the same for every address; who has an account is not told. The way there and back
+  carries `?redirect=` along, and an email that was typed already is not asked for again.
 - No link that leads nowhere: "Forgot password?" and "Imprint" show once `forgot` and `imprint`
   say where they lead.
 - Field names `identifier`, `password`, `code`; the submit is `data-action="login"`.

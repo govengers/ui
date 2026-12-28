@@ -12,9 +12,15 @@ import Input from '../../ui/Input/Input.vue'
 import { goOnAt } from '../../ui/focus'
 import { useSubmit } from '../../ui/submit'
 
-const props = defineProps<{ reset: (email: string) => Promise<void>; loginRoute: RouteLocationRaw }>()
+const props = defineProps<{
+  reset: (email: string) => Promise<void>
+  loginRoute: RouteLocationRaw
+  /** Whose password it is likely to be: the account in the fields of the sign-in. */
+  initial?: string | undefined
+}>()
 const { t } = useI18n()
-const email = ref('')
+/** What was typed at the sign-in comes along (LoginForm), if it is an address. */
+const email = ref([(history.state as { identifier?: unknown } | null)?.identifier, props.initial].find((known): known is string => typeof known === 'string' && known.includes('@')) ?? '')
 /** Where the last link went; the form comes back for another try with what was typed. */
 const sent = ref<string>()
 const root = useTemplateRef<HTMLElement>('root')

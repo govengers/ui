@@ -56,15 +56,15 @@ Do not load:
 | `login` | `(credentials: LoginCredentials) => Promise<LoginAnswer \| void>` | required | `session.login` plus the navigation to `safeRedirect(route.query.redirect)` (see `LoginForm`, `ui/session.md`) |
 | `providers` | `LoginProvider[]` | `[]` | the redirect logins, hrefs from `session.loginHref` |
 | `layout` | `password \| sso` | `password` | `sso`: providers first, the password form behind a button |
-| `initial` | `{ identifier?: string; password?: string }` | none | stands in the fields already: the name of the last visit, the account of a sample |
+| `initial` | `{ identifier?: string; password?: string }` | none | stands in the fields already: the name of the last visit, the account of a sample. `forgotPassword` takes an address from it |
 | `next` | `string` | none | the name of the page somebody wanted: "After that you go on to Orders." |
 | `ended` | `boolean` | `false` | the session ended by itself: the sign-in says so under its title, with `next` where it leads. The starter's `onSignedOut` sends `?ended=1` |
 | `notice` | `string` | none | a sentence of your own in that place |
 | `reset` | `(email: string) => Promise<void>` | none | sends the link. Resolve for an address nobody has, too. Without it `forgotPassword` shows the sign-in |
 | `change` | `(passwords: { currentPassword, newPassword }) => Promise<void>` | none | throws an `ApiError` whose `fields` show at the Fields; anything else shows as a sentence under the button (`errorText`). Without it `changePassword` shows the sign-in |
-| `loginRoute` | `RouteLocationRaw` | `{ name: 'auth.login' }` | where "Sign in again" and "Back to sign-in" go |
+| `loginRoute` | `RouteLocationRaw` | `{ name: 'auth.login' }` | where "Sign in again" and "Back to sign-in" go. Give it the query of the address (`?redirect=`), or the page somebody wanted is lost on the way over "Forgot password?" |
 | `home` | `RouteLocationRaw` | `/` | where "Continue" goes once the password is changed |
-| `forgot` | `RouteLocationRaw` | none | where "Forgot password?" leads: an address as a string, a route as an object. Without it no such link |
+| `forgot` | `RouteLocationRaw` | none | where "Forgot password?" leads: an address as a string, a route as an object, with the query as above. An email typed as the name stands in that screen already. Without it no such link |
 | `imprint` | `RouteLocationRaw` | none | the same for "Imprint" at the foot |
 | `version` | `string` | none | small, at the foot |
 | `changelog` | `RouteLocationRaw` | none | where the version leads: the release notes |
@@ -101,7 +101,9 @@ its button (D52), so the person signs in and changes the password alone. Field n
 
 - The h1 is a `PageHeader` with `ui-visually-hidden`: the card carries the visible title, and two titles
   that say the same would stand on top of each other.
-- The card keeps its place from the top: a refusal makes it longer and moves nothing above it.
+- The card keeps its place from the top, and a refusal has its line in the form already (LoginForm card): nothing moves.
+- The screens are no panes: a look that lays its cards edge to edge on a phone (`--ui-page-blocks: touch`) sets this one
+  apart, with a margin around it.
 - The new password is asked for once and can be looked at; 12 characters at least (`minlength`). Change
   both in the project's policy.
 - A look decides how the brand and the form share the width (`--ui-sign-in-columns`) and what the small print stands on
