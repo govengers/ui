@@ -4,7 +4,7 @@ tier: primitive
 group: Lists
 line: Folders in folders: opened, chosen, renamed in place, moved, with columns if need be
 intent: [tree view, folder tree, file explorer, hierarchy, nested list, treegrid, chart of accounts, org structure, collapsible tree, drop on folder]
-uses: [Button, Icon, Input, Skeleton, Tooltip, changed, drag, listbox, rows, submit]
+uses: [Button, Field, Icon, Input, Skeleton, Tooltip, changed, drag, listbox, rows, submit]
 livewire: false
 status: ready
 laws: [jakobs-law, law-of-proximity, millers-law, fittss-law]

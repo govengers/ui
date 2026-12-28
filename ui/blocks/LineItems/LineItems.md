@@ -4,7 +4,7 @@ tier: block
 group: Input
 line: Lines of an invoice, order or quote, with totals
 intent: [invoice lines, line items, order positions, quote lines, invoice editor, order entry, position table, line item grid, invoice totals, vat per rate, cart lines, bill of quantities]
-uses: [Button, Combobox, Field, Icon, Menu, MoneyInput, NumberField, OptionList, Select, Skeleton, Toast, amount, changed, drag, focus, format, listbox, shortcuts, undo]
+uses: [Button, Combobox, Field, Icon, Menu, MoneyInput, NumberField, OptionList, Select, Skeleton, Toast, amount, changed, drag, focus, format, listbox, shortcuts, submit, undo]
 livewire: false
 status: ready
 laws: [postels-law, jakobs-law, flow, doherty-threshold]
