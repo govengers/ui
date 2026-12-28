@@ -59,7 +59,7 @@ From the page upwards. Text on any of them is an ink token.
 | `--ui-sunk` | lower than the page: a well, a code block |
 | `--ui-raised`, `--ui-raised-line` | what floats over the page (Popover, Menu, Dialog, Sheet, Toast) and its line. Lighter than the surface in dark themes |
 | `--ui-selected`, `--ui-on-selected` | a chosen row, option or item. Never the hover ground |
-| `--ui-chrome`, `--ui-on-chrome` | the dark parts of the shell: top bar, brand panel, tooltip |
+| `--ui-chrome`, `--ui-on-chrome`, `--ui-chrome-scheme` | the frame: top bar, brand panel. `dark`: also by day; `inherit` where it is pale |
 | `--ui-bare`, `--ui-on-bare` | the top bar of a page without navigation: the sign-in |
 | `--ui-brand-pattern`, `--ui-brand-mark` | the look's drawing on a `BrandPanel` (a `mask`) and its colour, 3:1 on the chrome |
 | `--ui-brand-edge` | over how much of its start the drawing comes out of the ground beside words; `0px` for solid marks |

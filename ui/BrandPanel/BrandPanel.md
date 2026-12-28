@@ -65,7 +65,7 @@ Do not load:
 
 | Slot | Props | Purpose |
 |------|-------|---------|
-| `logo` | none | in place of `name`: the variant made for a dark ground |
+| `logo` | none | in place of `name`: the variant made for the chrome of your look, dark in most |
 | `default` | none | between the sentence and the note: a `Figure`, an `ItemList`, a `Chart` with `ground="chrome"` |
 
 ## The drawing
@@ -95,7 +95,7 @@ Text in reading order: name, sentence, slot, note. The drawing is hidden and a p
 
 - It fills its parent: give the parent a height, or there is no room for the drawing. What does not fit, the drawing
   gives up first, then the panel grows. Wider than twice its height it is a `band`, or the words take all there is.
-- What stands on it takes the dark half of every token, in both themes, and lays its grounds over the chrome: a Figure,
+- What stands on it takes the dark half of every token, in both themes (a look with a pale chrome: `--ui-chrome-scheme`), and lays its grounds over the chrome: a Figure,
   an [ItemList](../ItemList/ItemList.md), a Button read well. A Card brings a ground of its own and does not belong on it.
 - Something that reaches to its edge, like a list whose rows have a ground, takes back `--ui-brand-p`, its padding:
   `margin-inline: calc(-1 * var(--ui-brand-p)); --ui-list-p: var(--ui-brand-p)`.

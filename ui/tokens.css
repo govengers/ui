@@ -71,6 +71,8 @@
   /* Selected text (::selection). The caret and accent-color use --ui-accent. */
   --ui-text-selection: color-mix(in srgb, var(--ui-accent) 26%, transparent);
   --ui-chrome: light-dark(var(--ui-gray-900), var(--ui-gray-900));
+  /* `dark` when the chrome is dark by day too: what stands on it then takes its night colours. `inherit` for a pale one. */
+  --ui-chrome-scheme: dark;
   /* The top bar of a page without navigation, as the sign-in is one. */
   --ui-bare: var(--ui-chrome);
   --ui-on-bare: var(--ui-on-chrome);

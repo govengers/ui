@@ -1,9 +1,9 @@
 /* A long name breaks where it must, or it would leave the card. */
 .ui-chart { container-type: inline-size; min-width: 0; font-size: var(--ui-text-xs); color: var(--ui-muted); overflow-wrap: anywhere; }
-/* On the chrome ground every ink is the chrome's own, for the pieces inside too. It is dark in both themes, so
-   the marks take the dark half of their colours. */
+/* On the chrome ground every ink is the chrome's own, for the pieces inside too. Where it is dark
+   in both themes, the marks take the dark half of their colours. */
 .ui-chart[data-ground="chrome"] {
-  color-scheme: dark;
+  color-scheme: var(--ui-chrome-scheme);
   --ui-surface: var(--ui-chrome);
   --ui-surface-2: color-mix(in srgb, var(--ui-on-chrome) 12%, var(--ui-chrome));
   --ui-chart: var(--ui-on-chrome);

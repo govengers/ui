@@ -16,6 +16,7 @@
   /* Two grounds: the frame and the pane. The page has the ground of its panes, a line tells them apart. */
   --ui-chrome: light-dark(#b9c6d3, #121820);
   --ui-on-chrome: light-dark(#141c26, #edf2f7);
+  --ui-chrome-scheme: inherit;
   --ui-bg: light-dark(#f1f4f7, #232d38);
   --ui-surface: light-dark(#f1f4f7, #232d38);
   --ui-surface-2: light-dark(#dbe2ea, #2f3c49);

@@ -62,9 +62,9 @@ div.ui-brand-panel__art { container-type: size; }
 @container (min-height: 3rem) { .ui-brand-panel__drawing { display: block; } }
 
 .ui-brand-panel__words {
-  /* The chrome is dark in both themes, so what stands on it takes the dark half of every token, and what it
+  /* Where the chrome is dark in both themes, what stands on it takes the dark half of every token; what it
      lays under a row or a Button is mixed with this ground. */
-  color-scheme: dark;
+  color-scheme: var(--ui-chrome-scheme);
   --ui-surface: color-mix(in srgb, var(--ui-on-chrome) 10%, transparent);
   --ui-surface-2: color-mix(in srgb, var(--ui-on-chrome) 14%, transparent);
   --ui-surface-3: color-mix(in srgb, var(--ui-on-chrome) 22%, transparent);
