@@ -77,7 +77,7 @@
 .ui-markdown :deep(.ui-markdown__note-name) { font-weight: var(--ui-weight-semibold); }
 
 /* Rows with a line under them, as in Table; a word is never broken, what is too wide scrolls in here. */
-.ui-markdown :deep(.ui-markdown__table) { max-width: 100%; overflow-x: auto; }
+.ui-markdown :deep(.ui-markdown__table) { container: ui-markdown-table / inline-size; max-width: 100%; overflow-x: auto; }
 .ui-markdown :deep(table) { border-collapse: collapse; font-size: var(--ui-text-sm); overflow-wrap: normal; }
 .ui-markdown :deep(:is(th, td)) { padding-block: var(--ui-space-2); padding-inline: 0 var(--ui-space-4); border-block-end: var(--ui-border-width) solid var(--ui-divider); text-align: start; vertical-align: top; white-space: nowrap; }
 .ui-markdown :deep(:is(th, td):last-child) { padding-inline-end: 0; }
@@ -85,6 +85,10 @@
 .ui-markdown :deep(:is(th, td)[align="right"]) { text-align: end; padding-inline: var(--ui-space-4) var(--ui-space-4); }
 .ui-markdown :deep(:is(th, td)[align="right"]:last-child) { padding-inline-end: 0; }
 .ui-markdown :deep(:is(th, td)[align="center"]) { text-align: center; }
+/* In a pane or on a phone a table of figures fits rather than it has air. */
+@container ui-markdown-table (max-width: 26rem) {
+  .ui-markdown :deep(:is(th, td)[align="right"]) { padding-inline-start: 0; }
+}
 .ui-markdown :deep(th) { color: var(--ui-muted); font-weight: var(--ui-weight-medium); }
 .ui-markdown :deep(tbody tr:last-child > td) { border-block-end: 0; }
 
