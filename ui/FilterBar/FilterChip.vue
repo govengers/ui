@@ -63,5 +63,9 @@ function remove(event: MouseEvent): void {
 @media (hover: hover) {
   .ui-filter-chip__open:hover, .ui-filter-chip__remove:hover { background: var(--ui-surface-2); color: var(--ui-ink); }
 }
+/* A finger's 44 px run over the chip's own line, so the chip stays as high as the buttons beside it. */
+@media (pointer: coarse) {
+  .ui-filter-chip__open, .ui-filter-chip__remove { margin-block: calc(var(--ui-border-width) * -1); }
+}
 .ui-filter-chip__open:focus-visible, .ui-filter-chip__remove:focus-visible { outline-offset: calc(var(--ui-border-width) * -2); }
 </style>

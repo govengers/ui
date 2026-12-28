@@ -130,17 +130,17 @@ defineExpose({ words, clear: clearAll, focus })
 </template>
 
 <style scoped>
-.ui-filter-bar { display: flex; align-items: center; gap: var(--ui-space-2); min-width: 0; }
+.ui-filter-bar { display: flex; align-items: start; gap: var(--ui-space-2); min-width: 0; }
 /* It gives its room away first, all of it, so that the chips stay in one line and the list where it is: a tenth of
    a pixel less for them and the last one goes into the next line. */
 .ui-filter-bar__search { flex: 0 99999 20rem; min-width: 10rem; }
 /* Chips stand in the middle of the line the controls make, and go on in the next one. */
-.ui-filter-bar__filters { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); min-width: 0; }
+.ui-filter-bar__filters { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); min-width: 0; min-height: var(--ui-control-h); }
 .ui-filter-bar__chips { display: contents; }
-.ui-filter-bar__end { display: flex; flex: none; align-items: center; gap: var(--ui-space-2); }
+.ui-filter-bar__end { display: flex; flex: none; align-items: center; gap: var(--ui-space-2); min-height: var(--ui-control-h); }
 .ui-filter-bar__end:empty { display: none; }
 
-.ui-filter-bar[data-narrow] { flex-wrap: wrap; }
+.ui-filter-bar[data-narrow] { flex-wrap: wrap; align-items: center; }
 .ui-filter-bar[data-narrow] > .ui-filter-bar__search { flex: 1 1 0; min-width: 0; }
 .ui-filter-bar__more { flex: none; }
 .ui-filter-bar > .ui-filter-bar__more[data-icon-only] { width: auto; padding-inline: var(--ui-space-3); }

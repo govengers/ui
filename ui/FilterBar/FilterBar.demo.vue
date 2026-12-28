@@ -60,7 +60,7 @@ const euros = new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR' }
         <FacetFilter v-model="clauses" :facets="facets" />
         <template #end><SegmentedControl v-model="view" :options="views" label="Period" /></template>
       </FilterBar>
-      <Table v-model:sort="order" :columns="columns" :rows="rows" row-key="number" caption="Jobs"><template #cell-price="{ row }">{{ euros.format(row.price) }}</template></Table>
+      <Table v-model:sort="order" :columns="columns" :rows="rows" row-key="number" caption="Jobs" :phone-bar="false"><template #cell-price="{ row }">{{ euros.format(row.price) }}</template></Table>
     </div>
   </section>
   <section>
@@ -69,7 +69,7 @@ const euros = new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR' }
       <FilterBar v-model:search="phone.search.value" v-model:order="phone.order.value" searchable search-label="Search jobs" :order-by="columns" :total="phone.rows.value.length" :noun="noun(phone.rows.value.length)">
         <FacetFilter v-model="phone.clauses.value" :facets="facets" />
       </FilterBar>
-      <Table :columns="columns" :rows="phone.rows.value" row-key="number" caption="Jobs"><template #cell-price="{ row }">{{ euros.format(row.price) }}</template></Table>
+      <Table :columns="columns" :rows="phone.rows.value" row-key="number" caption="Jobs" :phone-bar="false"><template #cell-price="{ row }">{{ euros.format(row.price) }}</template></Table>
     </div>
   </section>
   <section>
