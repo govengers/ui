@@ -37,7 +37,7 @@ export const about: Readonly<Record<string, About>> = {
     kind: 'Projects',
     scene: 'Three working days before the cycle ends, four things wait for the firmware lead.',
     attempt: 'Approve what Leyla asks for: the next question takes its place, and Undo is in reach.',
-    pieces: ['Board', 'Lanes', 'LoadGrid', 'Avatar', 'DateField', 'Combobox', 'Activity', 'NotificationInbox', 'CommandPalette', 'AppShell'],
+    pieces: ['Board', 'Lanes', 'LoadGrid', 'ItemList', 'Activity', 'DateField', 'Combobox', 'NotificationInbox', 'CommandPalette', 'AgentDock', 'AppShell'],
   },
   chat: {
     kind: 'Team chat',
