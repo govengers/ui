@@ -10,6 +10,7 @@ import { stageAddress, type ToStage } from './stage-frame'
 import type { Entry } from './types'
 import { provideOwnRouter } from './own-router'
 import { later, whenNear } from './queue'
+import { wantsRoom } from './room'
 import { drawnBy } from './within'
 
 const props = withDefaults(defineProps<{
@@ -73,8 +74,7 @@ async function make(): Promise<void> {
     state.value = 'here'
     await nextTick()
     if (!frame.value || !inner.value) return
-    // What asks its container for its width has none to offer: it gets that of a form.
-    if (!layout.value && [...inner.value.querySelectorAll('*')].some(element => getComputedStyle(element).containerType === 'inline-size')) measured.value = 400
+    if (!layout.value && wantsRoom(inner.value, '30rem')) measured.value = 480
     sizes.observe(frame.value)
     sizes.observe(inner.value)
     measure()

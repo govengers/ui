@@ -10,6 +10,7 @@ import Toast from '../../../../ui/Toast/Toast.vue'
 import { preset } from '../../presets'
 import { override } from './overrides'
 import { hush, stay } from './quiet'
+import { wantsRoom } from './room'
 import type { FromStage, StageState, ToStage } from './stage-frame'
 
 const props = defineProps<{ start: StageState }>()
@@ -90,12 +91,12 @@ stay()
 const touches = ['pointerdown', 'keydown', 'focusin'] as const
 const speak = (): void => hush(false)
 watch(() => [state.piece, state.run, state.open], () => void open(), { flush: 'post' })
-/** What asks its container for its width has none to offer, and would stand there as narrow as it can. */
+/** It gets the width of a form with a list beside it (room.ts). */
 const roomy = ref(false)
 watch(() => [state.piece, state.example], () => { roomy.value = false })
 const observer = new ResizeObserver(([size]) => {
   if (!size) return
-  roomy.value ||= [...box.value!.querySelectorAll('*')].some(element => getComputedStyle(element).containerType === 'inline-size')
+  roomy.value ||= !entry.value?.wide && !entry.value?.behind && wantsRoom(box.value!, 'min(100%, 44rem)')
   say({ from: 'stage', height: Math.ceil(size.contentRect.height) })
 })
 onMounted(() => {
