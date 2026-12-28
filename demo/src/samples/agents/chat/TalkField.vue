@@ -40,7 +40,7 @@ const question = computed(() => path.value.filter(({ message }) => message.from 
 
 const triggers = computed<ComposerTrigger[]>(() => [
   { sign: '@', label: t('agents.chat.field.at'), icon: 'at-sign', options: [
-    ...state.value.agents.filter((each) => each.id !== props.agent.id && each.paused === null).map((each) => ({ value: each.id, label: each.name, icon: each.icon, hint: t('agents.chat.field.hand') })),
+    ...state.value.agents.filter((each) => each.id !== props.agent.id && each.paused === null && each.live > 0).map((each) => ({ value: each.id, label: each.name, icon: each.icon, hint: t('agents.chat.field.hand') })),
     ...props.agent.reads.map((id) => get(state.value, 'sources', id)).map((each) => ({ value: each.id, label: each.name, icon: 'book' as const, hint: each.place, run: () => take(chipFor('source', each.id, each.name, 'book')) })),
     ...state.value.runs.slice(-15).reverse().map((each) => ({ value: each.id, label: each.title, icon: 'corner-down-right' as const, hint: each.id, run: () => take(chipFor('run', each.id, each.title, 'corner-down-right')) })),
   ] },

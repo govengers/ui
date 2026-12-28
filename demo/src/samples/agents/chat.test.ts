@@ -33,6 +33,13 @@ describe('what the agents know', () => {
   const open = (agent: string): State => ({ ...start, threads: [...start.threads, { ...start.threads[0]!, id: 'T-9', agent }] })
   const working = start.agents.filter((agent) => agent.paused === null)
 
+  test('one that is only a draft answers nobody: not asked, not handed to, not given a task', () => {
+    const drafted: State = { ...start, agents: start.agents.map((each) => (each.id === 'refunds' ? { ...each, live: 0 } : each)) }
+    expect(refused(drafted, 'startThread', { agent: 'refunds', text: 'How long does a refund take?' })).toBe('notLive')
+    expect(refused(drafted, 'sendMessage', { thread: 'T-1', text: '@Refund clerk how long does a refund take?' })).toBe('notLive')
+    expect(refused(drafted, 'startTask', { agent: 'refunds', text: 'List the refunds of October' })).toBe('notLive')
+  })
+
   test('every question they suggest is answered by the agent itself, and leads on to nothing unanswered', () => {
     for (const { id, questions } of working) for (const question of questions) {
       const { text } = answerTo(open(id), 'T-9', { text: question, about: [] })

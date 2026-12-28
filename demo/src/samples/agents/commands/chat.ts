@@ -15,6 +15,7 @@ import { done, log, refuse, type Command, type Outcome, type Refused } from './c
 /** Why an agent does not answer now. */
 function resting(state: State, id: Id): Refused | undefined {
   const agent = get(state, 'agents', id)
+  if (agent.live === 0) return refuse('notLive', { name: agent.name })
   if (agent.paused !== null) return refuse('paused', { name: agent.name })
   return state.fleet[0]!.paused !== null ? refuse('fleetPaused') : undefined
 }

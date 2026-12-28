@@ -79,6 +79,7 @@ export const startTask: Command<{ agent: Id; text: string }> = (state, { agent: 
   if (text.trim() === '') return refuse('task', undefined, 'task')
   const agent = find(state, 'agents', id)
   if (agent === undefined) return refuse('agent', undefined, 'agent')
+  if (agent.live === 0) return refuse('notLive', { name: agent.name }, 'agent')
   if (agent.paused !== null) return refuse('paused', { name: agent.name }, 'agent')
   if (state.fleet[0]!.paused !== null) return refuse('fleetPaused')
   const run = nextId(state, 'runs', 'R-')

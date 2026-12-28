@@ -22,9 +22,12 @@ const { act } = useAct()
 const { when } = useWords()
 /** The one that was asked last, unless the address names another. */
 const last = [...state.value.threads].filter((each) => isMine(state.value, each)).sort((left, right) => right.at - left.at)[0]?.agent
-const id = ref<string | number | null>(props.chat.agent.value ?? last ?? state.value.agents.find((each) => each.paused === null)!.id)
+const id = ref<string | number | null>(props.chat.agent.value ?? last ?? state.value.agents.find((each) => each.paused === null && each.live > 0)?.id ?? state.value.agents[0]!.id)
 const agent = computed(() => get(state.value, 'agents', String(id.value)))
-const agents = computed(() => state.value.agents.map((each) => ({ value: each.id, label: each.name, icon: each.icon, note: each.paused === null ? jobOf(each.job) : t('agents.chat.field.paused', { name: each.name, when: when(each.paused.at) }), disabled: each.paused !== null })))
+const agents = computed(() => state.value.agents.map((each) => {
+  const rests = each.live === 0 ? t('agents.refused.notLive', { name: each.name }) : each.paused === null ? undefined : t('agents.chat.field.paused', { name: each.name, when: when(each.paused.at) })
+  return { value: each.id, label: each.name, icon: each.icon, note: rests ?? jobOf(each.job), disabled: rests !== undefined }
+}))
 const jobOf = (job: string): string => { const said = job.replace(/^You /, ''); return said.charAt(0).toUpperCase() + said.slice(1) }
 const reads = computed(() => agent.value.reads.map((each) => find(state.value, 'sources', each)!.name))
 
