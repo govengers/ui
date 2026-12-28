@@ -3,7 +3,7 @@
 // live (`target` + `id`), or shows a job the page already holds (`job`, a row of the live jobs
 // list): its status, its progress, why it failed, Cancel and Retry when the page passes the
 // mutations, and the way to its result, which comes from the item read. Emits `done` once per run.
-import { computed, shallowRef, useSlots, watch } from 'vue'
+import { computed, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { RouteLocationRaw } from 'vue-router'
 import { ApiError, type LiveTarget, type MutationTarget } from '@/api/runtime'

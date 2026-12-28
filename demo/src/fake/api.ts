@@ -11,7 +11,7 @@ export type { ApiKey, Currency, Customer, CustomerFacets, CustomerStatus, FileIt
 
 // The generic list and filter types live in the runtime; filters.ts re-exports them (livewire D78).
 export type { FilterDocument, FilterNode, ListQuery, SearchableFilterDocument, SortTerm, TimeValue } from '../api/runtime'
-import type { FilterDocument, ListQuery, SearchableFilterDocument, SortTerm, TimeValue } from '../api/runtime'
+import type { ListQuery, SearchableFilterDocument, SortTerm, TimeValue } from '../api/runtime'
 
 type TextCondition<Field extends string> =
   | { field: Field; op: 'eq' | 'ne' | 'contains' | 'startsWith'; value: string }

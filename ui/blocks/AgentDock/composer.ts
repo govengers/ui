@@ -1,6 +1,6 @@
 // The dock's composer (D98): one call at a time. With a cancel call Stop replaces Send while the
 // agent answers; a press as the answer ends sends nothing, and focus does not drop to the page.
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import type { LiveConnection, MutationTarget, NoParameters } from '@/api/runtime'
 import { answering, switchGuard, type AgentMode, type ChatMessage } from './dock'
 
@@ -18,8 +18,8 @@ export interface ComposerOptions {
 }
 
 export function useComposer(options: ComposerOptions) {
-  const form = ref<HTMLFormElement | null>(null)
-  const field = ref<{ focus(): void } | null>(null)
+  const form = useTemplateRef<HTMLFormElement>('form')
+  const field = useTemplateRef<{ focus(): void }>('field')
   const draft = ref('')
   const pending = ref(false)
   /** The cancel was accepted and the answer has not ended yet: Stop stays busy, a second press sends nothing. */
@@ -114,5 +114,5 @@ export function useComposer(options: ComposerOptions) {
     void submit()
   }
 
-  return { form, field, draft, pending, stopping, failure, stoppable, asked, submit, suggest, retryAnswer, onAction, onKey }
+  return { draft, pending, stopping, failure, stoppable, asked, submit, suggest, retryAnswer, onAction, onKey }
 }

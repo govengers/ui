@@ -77,7 +77,7 @@ const settled = computed(() => !list.loading.value && !list.error.value)
 const said = useAnnounce({ messages: () => messages.value, activity: () => activity.value, request: () => request.value, settled: () => settled.value, log: () => log.value })
 
 // Composer: one call at a time; with a cancel call Stop replaces Send while the agent answers (D98).
-const { form, field, draft, pending, stopping, failure, stoppable, asked, submit, suggest, retryAnswer, onAction, onKey } = useComposer({
+const { draft, pending, stopping, failure, stoppable, asked, submit, suggest, retryAnswer, onAction, onKey } = useComposer({
   messages: () => messages.value,
   connection: () => connection.value,
   send: () => props.send,
@@ -90,7 +90,7 @@ const { form, field, draft, pending, stopping, failure, stoppable, asked, submit
 
 // Guide and drive, one plan at a time. The shell collapses the dock while one runs (AppShell
 // dockCollapsed), so the plan reaches the page.
-const { guide, stop, showMe, move, driving, cursor, progress, doIt, step, ended, takeOver } = usePlans({
+const { guide, stop, showMe, move, driving, progress, doIt, step, ended, takeOver } = usePlans({
   navigate: path => emit('navigate', path),
   running: running => emit('running', running),
 })

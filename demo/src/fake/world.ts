@@ -195,7 +195,7 @@ export function worldOf<Tables extends TablesOf<Tables>, Shown extends { [Table 
       Uploads extends Record<string, AnyUpload<Tables, Shown>> = Record<never, never>,
     >(
       definition: Omit<WorldDefinition<Tables, Shown>, 'tables'> & { tables: Served; reads?: Reads; calls?: Calls; uploads?: Uploads; api?: Partial<Descriptors> },
-    ): World<Tables, Shown, { live: LiveOf<Tables, Shown, Served, Reads>; calls: CallsOf<Calls>; uploads: UploadsOf<Uploads>; downloads: { [Table in keyof Served & string]: runtime.ExportTarget<Omit<Query<ShownOf<Tables, Shown, Table & Name<Tables>>>, 'limit' | 'offset' | 'after'>> } }> => {
+    ): World<Tables, Shown, { live: LiveOf<Tables, Shown, Served, Reads>; calls: CallsOf<Calls>; uploads: UploadsOf<Uploads>; downloads: { [Table in keyof Served & string]: runtime.ExportTarget<Omit<Query<ShownOf<Tables, Shown, Table & Name<Tables>>>, 'limit' | 'offset' | 'after'> & { format?: 'csv' }> } }> => {
       const { reads = {}, calls = {}, uploads = {}, api = {}, ...rest } = definition
       const tables = definition.tables as Record<string, TableDefinition<any, any, any>>
       return {

@@ -40,7 +40,11 @@ export function createSockets(server: Server): Sockets {
     readonly subscriptions = new Map<string, Subscription>()
     readonly records = new Set<string>()
 
-    constructor(readonly url: string) {
+    readonly url: string
+
+    // Not a parameter property: projects from Vite's templates refuse them (erasableSyntaxOnly).
+    constructor(url: string) {
+      this.url = url
       sockets.add(this)
       setTimeout(() => {
         if (this.readyState !== 0) return

@@ -1,7 +1,7 @@
 // The plan the user started from a message (D25): Show me walks its stops with Next and Back while
 // the user acts, Do it hands it to the AgentCursor. One runs at a time; how a driven plan ended
 // stays known, so its message can say so.
-import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, shallowRef, useTemplateRef, watch } from 'vue'
 import type { DrivePlan } from '../../agent/types'
 import { guideStops, type GuideStop } from './dock'
 import type { PlanProgress } from './steps'
@@ -39,7 +39,7 @@ export function usePlans(options: PlansOptions) {
   }
 
   const driving = shallowRef<DrivePlan | null>(null)
-  const cursor = ref<{ stop(): void } | null>(null)
+  const cursor = useTemplateRef<{ stop(): void }>('cursor')
   /** Where the driven plan stands, or stood when it ended, and the message it came from. */
   const progress = shallowRef<PlanProgress & { id: string }>()
 
@@ -71,5 +71,5 @@ export function usePlans(options: PlansOptions) {
     if (running.value) options.running(false)
   })
 
-  return { guide, stop, showMe, move, driving, cursor, progress, doIt, step, ended, takeOver }
+  return { guide, stop, showMe, move, driving, progress, doIt, step, ended, takeOver }
 }
