@@ -1,0 +1,150 @@
+---
+name: OptionList
+tier: primitive
+group: Modules
+line: The open list behind Combobox, TokenField and ValuePicker, to build another picker on
+intent: [custom picker, option list, listbox popup, multi select list, searchable list, create option, results panel]
+uses: [Avatar, Button, Icon, Kbd, listbox, place, Sheet, shortcuts, Skeleton, submit]
+livewire: false
+status: ready
+laws: [hicks-law, doherty-threshold, postels-law]
+---
+
+# OptionList
+
+What stands open when somebody chooses: rows with groups, icons, a hint and a second line, the typed
+words marked, and what stands there instead of rows. `useOptions` holds what happens in it, `OptionList`
+draws it, `OptionPanel` opens it beside a field or, on a phone, as a sheet from the bottom.
+
+## When to use it
+
+- Another way to pick than the three that exist: a list that stays open in a side panel, a picker in a
+  toolbar, a field of your own that drives a list.
+
+## Use something else when
+
+- One value in a form: [Combobox](../Combobox/Combobox.md), or [Select](../Select/Select.md) for a
+  short list.
+- A list of actions: [Menu](../Menu/Menu.md).
+- Searching the whole application: [CommandPalette](../blocks/CommandPalette/CommandPalette.md).
+- Records to read, sort and open: [Table](../Table/Table.md).
+
+## Load
+
+| Read | When | Why |
+|------|------|-----|
+| this card | always | the contract |
+| `options.ts` | to use it: its types; to change it: read | the rows, the search, the keys |
+| `OptionList.vue`, `OptionPanel.vue` | to use them: skim; to change them: read | what is drawn and where |
+| the card of `listbox` | always | `ListOption`, what a row can hold |
+| `ui/tokens.css` | only when changing the look | the tokens it reads |
+
+Do not load:
+
+| Skip | Why |
+|------|-----|
+| `OptionList.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
+| other pieces | one piece per need |
+
+## useOptions
+
+`useOptions(source, hooks)` answers the state every part reads: `open`, `rows`, `active`, `take(index)`,
+`keydown(event)`, `find(value)` and what is commented in `options.ts`.
+
+| Source | What |
+|--------|------|
+| `options` | the whole list; filtered here |
+| `search` | `(text, signal) => Promise<{ options, total? }>`: asks the server; wins over `options`. Only the newest answer counts |
+| `create` | `(text) => ListOption`, or a promise of it: a last row offers what was typed and is not there. What it throws is said under the row |
+| `none` | a first row that takes the value away; its option has the value `''` |
+| `selected` | the options of chosen values that `options` does not hold |
+
+| Hook | What |
+|------|------|
+| `values()` | what is chosen now |
+| `take(option)` | a row was taken: change the value, close or stay open |
+| `several` | the chosen ones of a long list stand on top when it opens |
+
+```ts
+const list = useOptions(props, {
+  values: () => (props.modelValue === null ? [] : [props.modelValue]),
+  take: (option) => { emit('update:modelValue', option.value); list.close() },
+})
+```
+
+## OptionList
+
+| Prop | Type | Default | Notes |
+|------|------|---------|-------|
+| `list` | `OptionListState` | required | what `useOptions` answered |
+| `label` | `string` | required | the name of what is chosen: "Status" |
+| `several` | `boolean` | `false` | every row has a box to tick |
+| `partly` | `(string \| number)[]` | none | values only some of the records behind it have: a dash in the box |
+| `keys` | `outside \| search \| list` | `outside` | `outside`: a field of yours has the focus and calls `list.keydown`. `search`: a search field on top. `list`: the rows themselves, letters jump |
+| `placeholder` | `string` | `ui.search` | of the search field |
+| `shortcut` | `Keys` | none | the key that opened it, shown beside the search field |
+
+It exposes `focus()`, `select()` and `status`, the sentence for a `role="status"` of your own field.
+
+## OptionPanel
+
+| Prop | Type | Default | Notes |
+|------|------|---------|-------|
+| `open` | `boolean` | required | |
+| `anchor` | `() => HTMLElement \| null` | required | the field it grows from |
+| `title` | `string` | required | of the sheet; the name of the panel |
+| `sheet` | `boolean` | `false` | from the bottom instead; `usePhone()` of `phone.ts` answers where |
+| `matchWidth` | `boolean` | `false` | at least as wide as the field |
+| `align` | `start \| end` | `start` | |
+| `role` | `dialog` | none | when the focus moves into it |
+| `done` | `boolean` | `false` | a Done button under the sheet, when it stays open while several are chosen |
+
+| Event | Payload | When |
+|-------|---------|------|
+| `close` | `'outside' \| 'lost' \| 'sheet'` | a press elsewhere; the field is gone from the screen; the sheet was closed |
+| `opened` | none | it stands, the focus may go in |
+| `gone` | none | it is off the screen: call `list.gone()` |
+
+`OptionFace` draws what stands before the words, in a row and in a closed field alike.
+
+| Prop | Type | Default | Notes |
+|------|------|---------|-------|
+| `option` | `ListOption` | required | its `avatar` or `icon` |
+| `place` | `person \| icon` | none | keeps the room when this option has neither |
+
+## Slots
+
+Of `OptionList`; `OptionPanel` takes the list itself.
+
+| Slot | Content |
+|------|---------|
+| `option` | instead of the words of a row; scope `option`, `active`, `chosen` |
+| `footer` | under the rows, what is no row: a date field, a link |
+
+## Keys
+
+| Key | What |
+|-----|------|
+| up, down | move, around the ends, past disabled rows |
+| Enter | takes the active row; asks again after a failure |
+| Space, Home, End, letters | only with `keys="list"`: take, go to an end, jump |
+| Escape | closes the list and nothing around it |
+
+## Motion
+
+The panel grows out of its field and is gone faster than it came. Rows change at once: they answer
+typing. Old rows step back when an answer takes longer than `--ui-loading-delay`.
+
+## Agent
+
+Rows are `[role=option][data-value="..."]`, the row that makes a new one `[data-create]`.
+
+## Gotchas
+
+- `useOptions` reads its source again and again: hand it the props of the piece, not a copy.
+- 50 rows are drawn at most, with "The first 50 of 120" under them. Typing narrows, nothing pages.
+- A value that is in no list is shown as itself. For its label pass `selected`, or `remember()` it.
+- Rows are ordered when the list opens and stay there while it is open, also those just ticked.
+- Take the row by its index with `take()`, never by calling your own handler: it knows disabled rows,
+  the row that makes a new one, and what to remember.
+- The panel is a manual popover: Escape and Tab are your field's. On a phone the sheet has the focus.
