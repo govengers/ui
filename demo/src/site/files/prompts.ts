@@ -14,6 +14,11 @@ export function addressOf(card: { path: string }): string {
 
 const copyWith = (what: string): string => `Fetch ${home}copy.mjs (one readable file, no dependencies) and run \`node copy.mjs ${what}\``
 
+/** The recipes over one kind of record: copied under the name of the person's own. */
+const renamed = new Set(['ListPage', 'DetailPage', 'Directory'])
+/** What the copy command is given for a piece or a recipe. */
+export const copied = (name: string): string => renamed.has(name) ? `${name} --as invoice,invoices` : name
+
 /** "Icon, Popover and Tooltip" */
 const named = (names: readonly string[]): string => names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
 
@@ -27,8 +32,8 @@ export function piecePrompt(piece: { name: string; path: string; order?: readonl
       ? `Build a page in this project from the recipe "${piece.name}" of govengers/ui.`
       : `Copy the piece "${piece.name}" of govengers/ui into this project and use it for what I write next.`,
     '',
-    `1. Read ${home}${addressOf(piece)}.md. It is the contract: props, slots, events, gotchas.`,
-    `2. ${copyWith(piece.name)} in the folder with package.json. It writes ${along} to src/${page ? 'pages and src/ui' : 'ui'}, leaves alone what is already there, and prints what is left to do.`,
+    `1. Read ${home}${addressOf(piece)}.md. It is the contract: ${page ? 'what it shows, what to change in it ("When copying"), its states.' : 'props, slots, events, gotchas.'}`,
+    `2. ${copyWith(copied(piece.name))}${renamed.has(piece.name) ? ', with the two words for my records,' : ''} in the folder with package.json. It writes ${along} to src/${page ? 'pages and src/ui' : 'ui'}, leaves alone what is already there, and prints what is left to do.`,
     `3. Keep the folders, the imports rely on them. Take colours, distances and times from the --ui-* tokens only.`,
     '',
     `If docs/ui/workbooks/ exists here, follow ${page ? 'build-page' : 'copy-piece'}/CONTEXT.md in it instead. If I have not said where it belongs${page ? ' or what it shows' : ''}, ask.`,
@@ -41,10 +46,10 @@ export function lookPrompt(preset: string): string {
     `Set this project up with govengers/ui in the look "${preset}".`,
     '',
     `1. Read ${home}looks/${preset}.md: what the look is for, its frame, its start page, its colours.`,
-    `2. ${copyWith(`start ${preset}`)} in the project's folder; an empty one is fine. It writes the frame, the look with its letters, the rules and a first page, and prints what is left to do.`,
+    `2. ${copyWith(`start ${preset} --name "<the product's name>"`)} in the project's folder; an empty one is fine. It writes the frame, the look with its letters, the rules and a first page, and prints what is left to do.`,
     `3. Do what it prints, start the application and look at it in light and dark, at 1280 and at 390 pixels.`,
     '',
-    `If src/ui/ exists here already, run \`node copy.mjs look ${preset}\` instead: only the look changes. Ask me for the product's name and its first pages if I have not said them.`,
+    `If src/ui/ exists here already, run \`node copy.mjs look ${preset}\` instead: only the look changes. Ask me for the product's name first, and for its first pages, if I have not said them.`,
   ].join('\n')
 }
 
@@ -53,11 +58,10 @@ export function applicationPrompt(sample: { id: string; name: string; job: strin
   return [
     `Build an application like the sample "${sample.name}" of govengers/ui: ${sample.job}`,
     '',
-    `1. Read ${home}apps/${sample.id}.md: its views, the pieces behind each, its data and where the source stands.`,
-    `2. ${copyWith(`start ${sample.look}`)} in the project's folder if there is no src/ui/ yet.`,
-    `3. Build one view after the other, the start view first. Take the recipe or the pieces the page names; read the source of a view only when you build one like it.`,
-    '',
-    `Before the first view ask me what this product is called, who uses it and what differs from the sample.`,
+    `1. Ask me what this product is called, who uses it and what differs from the sample.`,
+    `2. Read ${home}apps/${sample.id}.md: its views, the pieces behind each, its data and where the source stands.`,
+    `3. ${copyWith(`start ${sample.look} --name "<the product's name>"`)} in the project's folder if there is no src/ui/ yet.`,
+    `4. Build one view after the other, the start view first. Take the recipe or the pieces the page names; read the source of a view only when you build one like it.`,
   ].join('\n')
 }
 
@@ -66,6 +70,6 @@ export function startPrompt(): string {
   return [
     `Use govengers/ui for the interface of this project: Vue 3 components, blocks and whole pages that are copied into it.`,
     '',
-    `Read ${home}llms.txt first. It lists every piece in one line, says how to copy one and what is not there. Read the page of a piece before you use it. Do not install a component library and do not write colour values.`,
+    `Read ${home}llms.txt first. It lists every piece in one line, says how to copy one and what is not there. Read the page of a piece before you use it. Do not install a component library and do not write colour values. Ask me when the look, the product's name or what a page shows is not clear.`,
   ].join('\n')
 }

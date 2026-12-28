@@ -30,8 +30,11 @@ function ask(next: Kind): void {
 }
 watch([kind, choice], () => void router.replace({ query: { ...route.query, for: kind.value === 'collection' ? undefined : kind.value, with: kind.value === 'collection' ? undefined : choice.value } }))
 
-const file = ref(steps.value[0]!.file)
-watch(() => steps.value.map((step) => step.file).join(), () => { file.value = steps.value[0]!.file })
+/** The file that lies open. On a phone none does until one is pressed: the steps stand together first. */
+const begins = (): string => (phone.value ? '' : steps.value[0]!.file)
+const file = ref(begins())
+watch([() => steps.value.map((step) => step.file).join(), phone], () => { file.value = begins() })
+const press = (name: string): void => { file.value = phone.value && file.value === name ? '' : name }
 /** Measured from the text itself, as the agent gets it. */
 const sizes = reactive(new Map<string, number>())
 watch(steps, (all) => {
@@ -48,7 +51,7 @@ const of = computed(() => kinds.find(({ value }) => value === kind.value)?.of)
 const never = [
   { not: 'Install a component library, or import from this site', but: 'Everything is copied and belongs to the project. A second library brings a second look.' },
   { not: 'Write a colour, a size or a time as a value', but: 'There is a token for each purpose. A value stays behind when the look or the theme changes.' },
-  { not: 'Invent a piece or a prop', but: 'The page of a piece has all of them. What is missing stands in llms.txt, with what to take.' },
+  { not: 'Invent a piece or a prop', but: 'The page of a piece has all of them. What is missing stands in not-here.md, with what to take.' },
   { not: 'Change the look of one page', but: 'A product keeps one look. What it wants differently goes into its tokens, for all pages.' },
   { not: 'Style the inside of a piece from outside', but: 'Its markup changes with an update. Props, slots and tokens stay.' },
 ]
@@ -82,12 +85,12 @@ const never = [
           <li v-for="step in steps" :key="step.does">
             <p>{{ step.does }}</p>
             <code v-if="step.run" class="run">{{ step.run }}</code>
-            <button type="button" :aria-pressed="file === step.file" @click="file = step.file"><span>{{ step.file.split('/').at(-1) }}</span><span class="size">{{ size(step.file) }}</span></button>
+            <button type="button" v-bind="phone ? { 'aria-expanded': file === step.file } : { 'aria-pressed': file === step.file }" @click="press(step.file)"><span>{{ step.file.split('/').at(-1) }}</span><span class="size">{{ size(step.file) }}</span></button>
             <!-- On a phone the file opens where it was pressed. -->
             <Reader v-if="phone && file === step.file" class="here" :file="file" />
           </li>
         </ol>
-        <Reader v-if="!phone" :file="file" />
+        <Reader v-if="!phone && file" :file="file" />
       </div>
     </section>
 
@@ -125,16 +128,16 @@ ol { display: grid; align-content: start; gap: var(--ui-space-6); margin: 0; pad
 li::marker { color: var(--ui-muted); font-weight: var(--ui-weight-semibold); }
 .run { display: block; width: fit-content; margin-block-start: var(--ui-space-2); padding: var(--ui-space-1) var(--ui-space-2); border-radius: var(--ui-radius-sm); background: var(--ui-sunk); font-size: var(--ui-text-sm); }
 button { display: inline-flex; align-items: center; gap: var(--ui-space-3); min-height: var(--ui-control-h); margin-block-start: var(--ui-space-2); padding: 0 var(--ui-space-3); border: var(--ui-border-width) solid var(--ui-border-strong); border-radius: var(--ui-radius-control); background: var(--ui-surface); color: var(--ui-ink); font-family: var(--ui-font-mono); font-size: var(--ui-text-sm); }
-button[aria-pressed="true"] { border-color: transparent; background: var(--ui-selected); color: var(--ui-on-selected); }
-@media (hover: hover) { button:not([aria-pressed="true"]):hover { background: var(--ui-surface-2); } }
+button:is([aria-pressed="true"], [aria-expanded="true"]) { border-color: transparent; background: var(--ui-selected); color: var(--ui-on-selected); }
+@media (hover: hover) { button:not([aria-pressed="true"], [aria-expanded="true"]):hover { background: var(--ui-surface-2); } }
 .size { font-family: var(--ui-font-sans); }
 .size:empty { display: none; }
-button:not([aria-pressed="true"]) .size { color: var(--ui-muted); }
+button:not([aria-pressed="true"], [aria-expanded="true"]) .size { color: var(--ui-muted); }
 .skill { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--ui-space-8); }
 .skill p { margin-block-start: var(--ui-space-2); color: var(--ui-ink-2); }
 .install { min-width: 0; }
 .line { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-2); padding: var(--ui-space-2) var(--ui-space-2) var(--ui-space-2) var(--ui-space-4); border-radius: var(--ui-radius-control); background: var(--ui-sunk); font-size: var(--ui-text-sm); }
-.line code { overflow-x: auto; white-space: nowrap; }
+.line code { min-width: 0; overflow-wrap: anywhere; }
 .install p { font-size: var(--ui-text-sm); overflow-wrap: anywhere; }
 dl { margin: var(--ui-space-4) 0 0; }
 dl > div { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--ui-space-1) var(--ui-space-8); padding-block: var(--ui-space-3); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
@@ -143,9 +146,9 @@ dd { margin: 0; color: var(--ui-ink-2); }
 @media (max-width: 48rem) {
   .ask, .then, .skill, dl > div { grid-template-columns: minmax(0, 1fr); }
   .ask { gap: var(--ui-space-5); }
-  .copy { justify-self: stretch; }
-  .line code { overflow-wrap: anywhere; white-space: normal; }
   .skill { gap: var(--ui-space-3); }
+  /* What one came for is on the first screen, the text to read under it. */
+  .copy { order: 0; justify-self: stretch; margin: var(--ui-space-5) var(--ui-space-5) 0; }
   .here { margin-block-start: var(--ui-space-3); margin-inline-start: calc(-1 * var(--ui-space-5)); }
 }
 </style>

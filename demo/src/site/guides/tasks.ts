@@ -7,7 +7,7 @@ import type { ListOption } from '../../../../ui/listbox'
 import { formatBytes } from '../../../../ui/format'
 import { looks } from '../../looks'
 import { samples } from '../../samples'
-import { applicationPrompt, lookPrompt, piecePrompt, startPrompt } from '../files/prompts'
+import { applicationPrompt, copied, lookPrompt, piecePrompt, startPrompt } from '../files/prompts'
 import type { CopyStep } from '../pieces/types'
 
 export type Kind = 'collection' | 'look' | 'page' | 'piece' | 'app'
@@ -61,9 +61,9 @@ export function useTask(kind: Ref<Kind>, choice: Ref<string>): { prompt: Compute
     return piecePrompt({ name: name.value, path: choice.value, order: copy.value?.map((step) => step.name) })
   })
   const steps = computed<Step[]>(() => {
-    const start = (preset: string): Step => ({ does: 'It fetches one readable file without dependencies and sets the project up with it.', run: `node copy.mjs start ${preset}`, file: 'copy.mjs' })
+    const start = (preset: string): Step => ({ does: 'It fetches one readable file without dependencies and sets the project up with it.', run: `node copy.mjs start ${preset} --name "…"`, file: 'copy.mjs' })
     if (kind.value === 'collection') return [
-      { does: 'It reads one list: every piece in a line, and what to take for what is not here.', file: 'llms.txt' },
+      { does: 'It reads one list: every piece in a line, how to copy, and what is not here.', file: 'llms.txt' },
       { does: 'It reads the page of a piece before it uses the piece: when to take it, props, slots, events, an example.', file: 'ui/Button.md' },
       { does: 'It copies with one command, which brings along what the piece needs.', run: 'node copy.mjs Button Table', file: 'copy.mjs' },
     ]
@@ -73,13 +73,13 @@ export function useTask(kind: Ref<Kind>, choice: Ref<string>): { prompt: Compute
       { does: 'That writes the frame, the look with its letters, the rules and a first page. Then it starts the application and looks at it, light and dark, wide and narrow.', file: 'r/project-prototype.json' },
     ]
     if (kind.value === 'app') return [
-      { does: `It reads how ${sample.value.name} is made: its views, the pieces behind each, its data.`, file: `apps/${sample.value.id}.md` },
+      { does: `It asks what your product is called, who uses it and what is different there. Then it reads how ${sample.value.name} is made: its views, the pieces behind each, its data.`, file: `apps/${sample.value.id}.md` },
       start(sample.value.look),
-      { does: 'It asks what your product is called and who uses it. Then it builds one view after the other.', file: '.well-known/agent-skills/govengers-ui/SKILL.md' },
+      { does: 'Then it builds one view after the other, the start view first.', file: '.well-known/agent-skills/govengers-ui/SKILL.md' },
     ]
     return [
       { does: `It reads the page of ${name.value}: when to take it, props, slots, events, and what goes wrong without care.`, file: `${choice.value}.md` },
-      { does: 'It fetches one readable file without dependencies and copies with it.', run: `node copy.mjs ${name.value}`, file: 'copy.mjs' },
+      { does: 'It fetches one readable file without dependencies and copies with it.', run: `node copy.mjs ${copied(name.value)}`, file: 'copy.mjs' },
       { does: `That writes ${written(name.value, copy.value)}. The first piece also brings the tokens and the texts. What is there already stays.`, file: `r/${name.value}.json` },
     ]
   })
