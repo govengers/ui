@@ -16,6 +16,7 @@ import Menu from '../../ui/Menu/Menu.vue'
 import Page from '../../ui/Page/Page.vue'
 import PageHeader, { type PageAction } from '../../ui/PageHeader/PageHeader.vue'
 import DescriptionList from '../../ui/DescriptionList/DescriptionList.vue'
+import Skeleton from '../../ui/Skeleton/Skeleton.vue'
 import type { TableKey } from '../../ui/Table/Table.vue'
 import Tabs from '../../ui/Tabs/Tabs.vue'
 import { toast } from '../../ui/Toast/toast'
@@ -25,9 +26,10 @@ import ColumnsPicker from '../../ui/blocks/ColumnsPicker/ColumnsPicker.vue'
 import DetailDrawer from '../../ui/blocks/DetailDrawer/DetailDrawer.vue'
 import FacetFilter from '../../ui/blocks/FacetFilter/FacetFilter.vue'
 import { toFilterDocument, type FacetClause, type FilterDocument } from '../../ui/blocks/FacetFilter/facets'
+import { calendarRange, rangeToConditions } from '../../ui/blocks/RangePicker/range'
 import SearchTable from '../../ui/blocks/SearchTable/SearchTable.vue'
 import type { Walk } from '../../ui/blocks/SearchTable/useWalk'
-import { formatAge, formatCountry, formatCurrency, formatDate } from '../../ui/format'
+import { formatAge, formatCountry, formatCurrency, formatDate, formatDateTime } from '../../ui/format'
 import { useNow } from '../../ui/now'
 import { useShortcuts } from '../../ui/shortcuts'
 import { together, useUndo } from '../../ui/undo'
@@ -79,6 +81,9 @@ const countOf = (status: CustomerStatus | undefined): number | undefined =>
   counts.data.value?.filter(entry => status === undefined || entry.value === status).reduce((sum, entry) => sum + entry.count, 0)
 // The server adds up what is in the list, on its later pages too.
 const sums = useLive(live.customersSum, () => ({ filter: searched(view.value) }))
+/** What is worth knowing about all of them, whatever the view leaves: the sentence under the title. */
+const fresh = useLiveList(live.customers, { filter: where(rangeToConditions('createdAt', calendarRange('thisMonth'))) as CustomersFilter, limit: 1 })
+const sentence = computed(() => (fresh.total.value === undefined ? undefined : t('customers.list.fresh', { month: formatDateTime(now.value, locale.value, { month: 'long' }) }, fresh.total.value)))
 /** Before the first customer there is nothing to search, to filter or to take away: known once the read has answered for no filter at all. */
 const firstUse = ref(false)
 watch([counts.data, counts.stale], () => {
@@ -183,7 +188,8 @@ function onRows(rows: Customer[]): void {
 
 <template>
   <Page data-page="customers.list">
-    <PageHeader :title="t('customers.list.title')" :actions="firstUse ? [] : headerActions">
+    <PageHeader :title="t('customers.list.title')" :subtitle="firstUse ? undefined : sentence" :actions="firstUse ? [] : headerActions">
+      <template v-if="fresh.loading.value" #subtitle><Skeleton width="min(16rem, 100%)" /></template>
       <template v-if="!firstUse" #tabs><Tabs :items="tabItems" :model-value="tab.value" :label="t('customers.list.title')" /></template>
     </PageHeader>
 

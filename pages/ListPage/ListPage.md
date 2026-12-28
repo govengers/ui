@@ -4,7 +4,7 @@ tier: page
 group: Pages
 line: All records of one kind: views, search, filters, a preview beside the list
 intent: [customers list, table page, overview page, export, list page, entity list, search and filter page, browse records, counted tabs, bulk actions, export list, preview beside a list, hand over records]
-uses: [Page, PageHeader, Tabs, Badge, Button, DescriptionList, Dialog, EmptyState, Field, Figure, Icon, Input, Menu, Select, Table, Toast, agent, format, now, shortcuts, submit, undo, way, SearchTable, FacetFilter, ColumnsPicker, DetailDrawer]
+uses: [Page, PageHeader, Tabs, Badge, Button, DescriptionList, Dialog, EmptyState, Field, Figure, Icon, Input, Menu, Select, Skeleton, Table, Toast, agent, format, now, shortcuts, submit, undo, way, SearchTable, FacetFilter, RangePicker, ColumnsPicker, DetailDrawer]
 livewire: true
 status: ready
 laws: [choice-overload, cognitive-bias, jakobs-law, mental-model, pareto-principle, working-memory]
@@ -35,7 +35,7 @@ arrow keys go on, Enter leads to its page. Everything one sees stands in the add
 | `ListPage.vue`, `customers.list.ts`, `messages.ts`, `actions.ts` | to use it: skim; to change it: read | the behaviour, and what belongs to a customer |
 | `NewCustomer.vue`, `FirstCustomer.vue` | when the fields of a new one change | the form in its Dialog; the page before the first one |
 | the cards of `SearchTable`, `DetailDrawer`, `FacetFilter`, `ColumnsPicker`, `way`, `undo` | when their props show up here | what the composed pieces do |
-| the cards of `Page`, `PageHeader`, `Tabs`, `Badge`, `Button`, `DescriptionList`, `Dialog`, `EmptyState`, `Field`, `Figure`, `Icon`, `Input`, `Menu`, `Select`, `Table`, `Toast`, `agent`, `format`, `now`, `shortcuts`, `submit` | only when something about them is unclear | the same |
+| the cards of `Page`, `PageHeader`, `Tabs`, `Badge`, `Button`, `DescriptionList`, `Dialog`, `EmptyState`, `Field`, `Figure`, `Icon`, `Input`, `Menu`, `Select`, `Skeleton`, `Table`, `Toast`, `agent`, `format`, `now`, `shortcuts`, `submit` | only when something about them is unclear | the same |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
 Do not load:
@@ -79,6 +79,8 @@ The other pages of the area go into the same folder; the second recipe's texts a
 - **Views** are links with a count each: how many of what the filters and the search leave stand in it. The counts are one distinct
   read on `status`; "All" is their sum. A view keeps the filters and begins at the first page. The number is said once: the pager
   tells which rows are on the screen.
+- **The sentence** under the title says one thing worth knowing about all of them, whatever the view leaves: "5 are new in January."
+  It is no count that stands at a view, in the pager or at the foot. Yours may be another (`sentence`); without one the title stands alone.
 - **Order**: whom one had to do with last comes first, and somebody new counts as had to do with (`activeAt`): without an order the cell says since when, "New, 2 days ago".
 - **The sum** at the foot is that of every row the view, the filters and the search leave, on the other pages too: the server adds up
   (`customersSum`: `{ customers, waiting, revenue }`, with the filter of the list). It goes with its columns when they are switched off.

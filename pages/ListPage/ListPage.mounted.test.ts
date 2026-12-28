@@ -105,6 +105,21 @@ test('no customers: a search says what was not found, the empty list says what i
   expect(view.empty()).toBe('No customer here at the moment')
 })
 
+test('the sentence under the title counts who came this month, whatever the view and the search leave', async () => {
+  const view = await open('/customers?tab=churned&search=nobody', 500)
+  const first = new Date()
+  first.setDate(1)
+  first.setHours(0, 0, 0, 0)
+  const fresh = () => view.engine.store.tables.customers.filter(({ createdAt }) => new Date(createdAt) >= first)
+  const month = new Intl.DateTimeFormat('en', { month: 'long' }).format(first)
+  const said = () => view.root.querySelector('.ui-page-header__subtitle')?.textContent
+  expect(fresh().length).toBeGreaterThan(1)
+  expect(said()).toBe(`${fresh().length} are new in ${month}.`)
+  for (const { id } of fresh()) view.engine.store.remove('customers', id)
+  await settle(8)
+  expect(said()).toBe(`Nobody is new in ${month} yet.`)
+})
+
 test('a new customer ends on its row; where a filter keeps it out, the toast leads to it', async () => {
   const view = await open('/customers')
   await create(view, 'Kaffeerad')

@@ -4,6 +4,7 @@ export const messages = {
     customers: {
       list: {
         title: 'Customers',
+        fresh: 'Nobody is new in {month} yet. | One is new in {month}. | {n} are new in {month}.',
         noun: 'customers | customer | customers',
         export: 'Export',
         exportFailed: 'The export did not come',
@@ -57,6 +58,7 @@ export const messages = {
     customers: {
       list: {
         title: 'Kunden',
+        fresh: 'Im {month} ist noch niemand neu. | Einer ist im {month} neu. | {n} sind im {month} neu.',
         noun: 'Kunden | Kunde | Kunden',
         export: 'Exportieren',
         exportFailed: 'Der Export ist nicht angekommen',
