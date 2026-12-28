@@ -33,7 +33,13 @@ describe('the orders list', () => {
     const late = waiting.filter((order) => new Date(order.dueAt!).getTime() < engine.context.clock.now())
     expect(late.length).toBeGreaterThan(0)
     expect(text(root, '.ui-app-shell__nav a[href="/orders"] .ui-nav-entry__count')).toBe(String(waiting.length))
+    // What is still to come in is said over every step; beside the orders that wait the foot has the amounts, and the head counts.
+    const head = (): string | undefined => text(root, '.ui-page-header__subtitle')
+    expect(head()).toBe(`${euro(sum(waiting))} is still to come in, ${euro(sum(late))} of it is late.`)
+    await go('/orders?tab=paid')
+    expect(head()).toBe(`${euro(sum(waiting))} is still to come in, ${euro(sum(late))} of it is late.`)
     await go('/orders?tab=open')
+    expect(head()).toBe(`${late.length} of them are late.`)
     expect(text(root, 'tfoot')).toContain(`${euro(sum(late))} of it late`)
     expect(text(root, 'tfoot')).toEndWith(euro(sum(waiting)))
   })

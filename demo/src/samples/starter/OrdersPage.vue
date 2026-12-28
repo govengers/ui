@@ -13,6 +13,7 @@ import EmptyState from '../../../../ui/EmptyState/EmptyState.vue'
 import Icon from '../../../../ui/Icon/Icon.vue'
 import Page from '../../../../ui/Page/Page.vue'
 import PageHeader from '../../../../ui/PageHeader/PageHeader.vue'
+import Skeleton from '../../../../ui/Skeleton/Skeleton.vue'
 import type { TableKey } from '../../../../ui/Table/Table.vue'
 import Tabs from '../../../../ui/Tabs/Tabs.vue'
 import DetailDrawer from '../../../../ui/blocks/DetailDrawer/DetailDrawer.vue'
@@ -70,6 +71,15 @@ watch([counts.data, counts.stale], () => {
 const sum = useLive(live.ordersSum, () => ({ filter: searched(only(tab.value)) }))
 const late = useLive(live.ordersSum, () => ({ filter: searched({ where: { and: [{ field: 'late', op: 'eq', value: true }] } }) }))
 const money = (value: number): string => formatCurrency(value, locale.value, 'EUR')
+/** What one opens the orders for, whatever step is chosen. Beside the orders that wait the foot has the amounts, so there it counts. */
+const waiting = useLive(live.ordersWaiting)
+const sentence = computed(() => {
+  const open = waiting.data.value
+  if (!open) return undefined
+  if (open.orders === 0) return t('starter.orders.allPaid')
+  if (tab.value === 'open') return t('starter.orders.late', open.late)
+  return t(open.late > 0 ? 'starter.orders.toCome' : 'starter.orders.toComeInTime', { total: money(open.total), late: money(open.lateTotal) })
+})
 const lateText = (order: Order): string => t('starter.orders.daysLate', { n: daysLate(order) }, daysLate(order))
 
 // ---- the rows on screen, the one shown beside them, and the ticked ones ----
@@ -108,7 +118,8 @@ useShortcuts(() => t('starter.orders.title'), () => [{ keys: '/', label: t('star
 
 <template>
   <Page data-page="orders.list">
-    <PageHeader :title="t('starter.orders.title')">
+    <PageHeader :title="t('starter.orders.title')" :subtitle="firstUse ? undefined : sentence">
+      <template v-if="waiting.loading.value" #subtitle><Skeleton width="min(26rem, 100%)" /></template>
       <template v-if="!firstUse" #tabs><Tabs :items="tabs" :model-value="tab ?? 'all'" :label="t('starter.orders.title')" /></template>
     </PageHeader>
 
