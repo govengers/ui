@@ -115,7 +115,7 @@ const none = computed(() => (waitingDocuments.value.length > 0 ? t('accounting.p
       <CashAhead class="ahead" :payments="pay" />
       <section v-if="!loading && byItself.length > 0" class="direct">
         <header><h2>{{ t('accounting.pay.direct.title') }}</h2></header>
-        <Table :columns="[{ key: 'what', label: t('accounting.pay.column.what') }, { key: 'on', label: t('accounting.pay.column.day'), figures: true, width: '8rem' }, { key: 'amount', label: t('accounting.pay.column.amount'), align: 'end', width: '7rem' }]" :rows="byItself" row-key="id" :phone-bar="false" density="compact" :caption="t('accounting.pay.direct.title')">
+        <Table :columns="[{ key: 'what', label: t('accounting.pay.column.what'), wrap: true }, { key: 'on', label: t('accounting.pay.column.day'), figures: true, width: '8rem' }, { key: 'amount', label: t('accounting.pay.column.amount'), align: 'end', width: '7rem' }]" :rows="byItself" row-key="id" :phone-bar="false" density="compact" :caption="t('accounting.pay.direct.title')">
           <template #cell-what="{ row }"><RouterLink v-if="row.to" :to="row.to">{{ row.what }}</RouterLink><template v-else>{{ row.what }}</template></template>
           <template #cell-on="{ row }">{{ date(row.on) }}</template>
           <template #cell-amount="{ row }">{{ money(row.amount) }}</template>
