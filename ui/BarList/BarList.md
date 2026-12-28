@@ -13,7 +13,8 @@ laws: [von-restorff-effect, law-of-common-region]
 # BarList
 
 A ranking: each row has a name, a bar, the amount and, of a known whole, its share. In a wide place a row is one
-line, in a narrow one the bar goes under it. Bar and amount stand on the first line of the name. All amounts stand under each other.
+line, in a narrow one the bar goes under it, and with large letters on a phone the amount does too. Otherwise bar and
+amount stand on the first line of the name. All amounts stand under each other.
 
 ## When to use it
 

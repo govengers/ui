@@ -33,6 +33,11 @@
 /* Where both ways are, the line they start from. */
 .ui-bar-list__bar[data-both]::before { content: ""; position: absolute; inset-block: calc(-1 * var(--ui-space-1)); inset-inline-start: var(--zero); width: 1px; background: var(--ui-border-strong); }
 
+/* Very narrow, as on a phone with large letters: the name has a line of its own, or it would break after every letter. */
+@container (max-width: 14rem) {
+  .ui-bar-list__name { grid-column: 1 / -1; }
+}
+
 /* Wide: one line for each. Bar, amount and share stand on the first line of the name; what is under it hangs below. */
 .ui-bar-list__row { --_least: var(--ui-control-h-sm); }
 .ui-bar-list__row[data-link] { --_least: var(--ui-control-h); }
