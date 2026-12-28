@@ -11,7 +11,7 @@ withDefaults(defineProps<{
   note?: string | undefined
   /** The address of a picture in place of the drawing. */
   image?: string | undefined
-  /** `band`: a strip over the form on a phone, the drawing behind the name. */
+  /** `band`: wider than high, the words at the start and the drawing beside them: a strip over the form on a phone, a notice across a page. */
   shape?: 'panel' | 'band' | undefined
   /** No drawing: a ground for what stands in the slot. */
   plain?: boolean | undefined
@@ -64,14 +64,25 @@ div.ui-brand-panel__art { container-type: size; }
 .ui-brand-panel__words { display: flex; flex-direction: column; gap: var(--ui-space-3); min-width: 0; padding: clamp(var(--ui-space-5), 7cqi, var(--ui-space-10)); }
 .ui-brand-panel__name { font-size: var(--ui-text-lg); line-height: var(--ui-leading-tight); }
 .ui-brand-panel__line { max-width: max(17ch, 70cqi); font-size: clamp(var(--ui-text-xl), 9cqi, var(--ui-text-3xl)); line-height: 1.05; text-wrap: balance; overflow-wrap: anywhere; }
-.ui-brand-panel__note { margin-block-start: var(--ui-space-3); max-width: 45ch; font-size: var(--ui-text-sm); color: var(--ui-muted); }
+.ui-brand-panel__note { margin-block-start: var(--ui-space-3); max-width: 45ch; font-size: var(--ui-text-sm); color: var(--ui-muted); text-wrap: pretty; }
 .ui-brand-panel :deep(a) { color: inherit; }
 
-/* A strip: the words at the start, the drawing goes on beside them. */
+/* Wider than high: the words at the start, the drawing goes on beside them and comes out of the ground there,
+   so that its edge is no line of its own; a look with solid marks cuts them off. */
 .ui-brand-panel[data-shape="band"] { grid-template: minmax(5rem, auto) / auto minmax(0, 1fr); min-height: 0; }
 .ui-brand-panel[data-shape="band"] > .ui-brand-panel__art { grid-area: 1 / 2; }
-.ui-brand-panel[data-shape="band"] > .ui-brand-panel__words { grid-area: 1 / 1; justify-content: center; gap: var(--ui-space-1); max-width: 75cqi; padding: var(--ui-space-4) var(--ui-space-5); }
-.ui-brand-panel[data-shape="band"] .ui-brand-panel__line { font-size: var(--ui-text-sm); line-height: var(--ui-leading); font-family: var(--ui-font-sans); font-weight: var(--ui-weight-normal); letter-spacing: normal; }
+.ui-brand-panel[data-shape="band"] > div.ui-brand-panel__art { mask: linear-gradient(to right, transparent, black var(--ui-brand-edge)); }
+[dir="rtl"] .ui-brand-panel[data-shape="band"] > div.ui-brand-panel__art { mask-image: linear-gradient(to left, transparent, black var(--ui-brand-edge)); }
+.ui-brand-panel[data-shape="band"] > .ui-brand-panel__words { grid-area: 1 / 1; justify-content: center; }
+/* On a phone it is a strip, and the sentence is a line under the name. */
+@container (max-width: 40rem) {
+  .ui-brand-panel[data-shape="band"] > .ui-brand-panel__words { gap: var(--ui-space-1); max-width: 75cqi; padding: var(--ui-space-4) var(--ui-space-5); }
+  .ui-brand-panel[data-shape="band"] .ui-brand-panel__line { font-size: var(--ui-text-sm); line-height: var(--ui-leading); font-family: var(--ui-font-sans); font-weight: var(--ui-weight-normal); letter-spacing: normal; }
+}
+@container (min-width: 40.01rem) {
+  .ui-brand-panel[data-shape="band"] > .ui-brand-panel__words { max-width: 58cqi; }
+  .ui-brand-panel[data-shape="band"] .ui-brand-panel__line { max-width: none; font-size: clamp(var(--ui-text-xl), 4cqi, var(--ui-text-3xl)); }
+}
 
 @media (forced-colors: active) {
   .ui-brand-panel { border: 1px solid CanvasText; }

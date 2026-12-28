@@ -76,6 +76,8 @@
      what it is painted with. This one draws nothing. */
   --ui-brand-pattern: linear-gradient(transparent, transparent);
   --ui-brand-mark: color-mix(in srgb, var(--ui-on-chrome) 50%, var(--ui-chrome));
+  /* Over how much of its start the drawing comes out of the ground beside words; 0px cuts it off, for solid marks. */
+  --ui-brand-edge: min(4rem, 24%);
   /* The sidebar and the phone bar: the surface, unless a preset gives them a ground of their own (D125). */
   --ui-nav: var(--ui-surface);
   --ui-on-nav: var(--ui-ink-2);

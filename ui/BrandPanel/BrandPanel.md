@@ -19,6 +19,7 @@ in a strip of 5rem as in half a screen.
 ## When to use it
 
 - The half beside a sign-in on a wide screen, and as `shape="band"` a strip over the form on a phone.
+- `shape="band"` across a page, for the one thing everybody has to know: closed over the holidays, a new site.
 - `plain`: the ground of the one figure that leads a dashboard.
 
 ## Use something else when
@@ -34,7 +35,7 @@ in a strip of 5rem as in half a screen.
 | this card | always | the contract |
 | `BrandPanel.vue` | to use it: skim; to change it: read | the behaviour |
 | `ui/presets/<preset>.css`, `--ui-brand-pattern` | for a drawing of your own | what the drawing is |
-| `ui/tokens.css` | only when changing the look | `--ui-chrome`, `--ui-on-chrome`, `--ui-brand-mark` |
+| `ui/tokens.css` | only when changing the look | `--ui-chrome`, `--ui-on-chrome`, `--ui-brand-mark`, `--ui-brand-edge` |
 
 Do not load:
 
@@ -57,7 +58,7 @@ Do not load:
 | `line` | `string` | none | one sentence, large. It grows and shrinks with the panel's width |
 | `note` | `string` | none | small, under it: who helps, where you are, a version |
 | `image` | `string` | none | the address of a picture in place of the drawing; it fills the room above the words and is not read out |
-| `shape` | `panel \| band` | `panel` | `band`: a strip, the words at the start and the drawing beside them |
+| `shape` | `panel \| band` | `panel` | `band`: wider than high, the words at the start and the drawing beside them. On a phone a strip with the sentence as a small line, from 40rem on a notice across the page with the sentence large |
 | `plain` | `boolean` | `false` | no drawing: a ground for what stands in the slot |
 
 ## Slots
@@ -75,7 +76,8 @@ four signals over time, `ledger` a page of an account book, `signal` the marking
 lines of a sea chart, `orchard` a planting plan. `neutral` and `soft` have none: the ground alone.
 
 For a brand of your own: one tile, seamless, lines of 1px, drawn from the bottom up (`0 100%`), for a thing the
-product is about.
+product is about. A line that leaves the tile comes in again on the other side, or it is seen at every seam. In a band
+the drawing comes out of the ground over `--ui-brand-edge`; solid marks look lit by that, so signal sets it to `0px`.
 
 ```css
 --ui-brand-pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' fill='none' stroke='black'><path d='M0 47.5H48M23.5 0V48'/></svg>") 0 100%;
@@ -92,7 +94,7 @@ Text in reading order: name, sentence, slot, note. The drawing is hidden and a p
 ## Gotchas
 
 - It fills its parent: give the parent a height, or there is no room for the drawing. What does not fit, the drawing
-  gives up first, then the panel grows.
+  gives up first, then the panel grows. Wider than twice its height it is a `band`, or the words take all there is.
 - Inside it `--ui-ink`, `--ui-muted` and `--ui-focus` are those of its ground, so a Figure reads well. What brings a
   ground of its own (a Card, a secondary Button) does not belong on it.
 - One sentence. Three selling points and a quotation are a home page.

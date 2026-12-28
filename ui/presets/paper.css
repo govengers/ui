@@ -17,7 +17,7 @@
   --ui-chrome: light-dark(#04556a, #04556a);
   --ui-on-chrome: light-dark(#fbf8f2, #fbf8f2);
   /* BrandPanel: Herringbone, a cloth and a floor of parquet. */
-  --ui-brand-pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='80' height='60' fill='none' stroke='black'><path d='M0 20L40 -12M40 -22L80 10M0 40L40 8M40 -2L80 30M0 60L40 28M40 18L80 50M0 80L40 48M40 38L80 70'/></svg>") 0 100%;
+  --ui-brand-pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='80' height='60' fill='none' stroke='black'><path d='M0 20L40 -12M40 -22L80 10M0 40L40 8M40 -2L80 30M0 60L40 28M40 18L80 50M0 80L40 48M40 38L80 70M40 58L80 90'/></svg>") 0 100%;
 
   --ui-ink: light-dark(#1e2a2e, #ece6da);
   --ui-ink-2: light-dark(#3a474c, #cdc6ba);

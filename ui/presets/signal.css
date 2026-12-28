@@ -19,6 +19,7 @@
   --ui-on-chrome: light-dark(#ffffff, #f4f5f5);
   /* BrandPanel: The marking on the floor of a hall. */
   --ui-brand-pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='192' height='480' fill='none' stroke='black'><path fill='black' stroke='none' d='M-48 480L0 432h24L-24 480ZM0 480L48 432h24L24 480ZM48 480L96 432h24L72 480ZM96 480L144 432h24L120 480ZM144 480L192 432h24L168 480Z'/><path stroke-width='6' d='M0 421H192'/><path stroke-opacity='.55' stroke-width='6' d='M96 0V384M72 384H120'/></svg>") 0 100% repeat-x;
+  --ui-brand-edge: 0px;
   --ui-nav: light-dark(#161616, #0d0e0f);
   --ui-on-nav: light-dark(#e3e5e6, #d3d7d9);
   --ui-nav-muted: light-dark(#adb2b5, #a1a7aa);

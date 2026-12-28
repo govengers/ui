@@ -39,6 +39,7 @@ const count = (value: number) => formatNumber(value, locale.value)
       <BrandPanel :image="gallery" line="Showcases that arrive before the exhibits do.">
         <template #logo><span class="logo"><Icon name="layers" size="lg" />Osterloh Vitrinenbau</span></template>
       </BrandPanel>
+      <BrandPanel shape="band" :image="gallery" name="Gallery 2" line="The six showcases stand." note="Opening on 14 January at 18:00" />
     </div>
   </section>
   <section>
@@ -66,23 +67,24 @@ const count = (value: number) => formatNumber(value, locale.value)
     <div class="odd">
       <div class="tile"><BrandPanel name="Kranich" line="Roasts of the week" /></div>
       <div class="tile"><BrandPanel line="Alles, was zwischen Bestellung, Röstung, Verpackung und Auslieferung passiert, an einem Ort." note="Version 4.12" /></div>
-      <div class="wide"><BrandPanel name="Kranich Rösterei" line="Closed from 24 December to 2 January." /></div>
+      <div class="wide"><BrandPanel shape="band" name="Kranich Rösterei" line="Closed from 24&nbsp;December to 2&nbsp;January." note="Orders placed until noon on 23 December leave on the same day." /></div>
     </div>
   </section>
 </template>
 
 <style scoped>
-.split, .pictured, .phone, .lead, .tile, .wide { overflow: hidden; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); background: var(--ui-surface); }
+.split, .pictured > *, .phone, .lead, .tile, .wide { overflow: hidden; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); background: var(--ui-surface); }
 .split { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); min-height: 30rem; }
 .split > :first-child { min-height: 22rem; }
 .form { display: grid; align-content: center; gap: var(--ui-space-4); padding: var(--ui-space-6) clamp(var(--ui-space-4), 8%, var(--ui-space-12)); }
 h3 { font-size: var(--ui-text-xl); }
-.pictured { max-width: 40rem; height: 30rem; }
+.pictured { display: grid; gap: var(--ui-grid-gap); }
+.pictured > :first-child { max-width: 40rem; height: 30rem; }
 .logo { display: inline-flex; align-items: center; gap: var(--ui-space-2); }
 .phone { max-width: 22rem; }
 .lead { max-width: 44rem; }
 .chart { margin-block-start: var(--ui-space-6); }
 .odd { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: var(--ui-grid-gap); }
 .tile { height: 20rem; }
-.wide { grid-column: 1 / -1; height: 18rem; }
+.wide { grid-column: 1 / -1; }
 </style>
