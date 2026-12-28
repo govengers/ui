@@ -15,14 +15,14 @@ import PageHeader from '../../../../../ui/PageHeader/PageHeader.vue'
 import Table from '../../../../../ui/Table/Table.vue'
 import Tabs, { type TabItem } from '../../../../../ui/Tabs/Tabs.vue'
 import { channelName } from '../commands/channels'
-import { personOf } from '../derive/places'
+import { rulesOf } from '../commands/settings'
+import { personOf, placeOf } from '../derive/places'
 import { isIn } from '../derive/channels'
-import { placeIcon } from '../marks'
+import { listIcons, placeIcon } from '../marks'
 import Marked from '../parts/Marked.vue'
 import NewSection from '../parts/NewSection.vue'
 import { useRoomActs } from '../parts/roomActs'
 import { addressOf } from '../places'
-import { placeOf } from '../derive/places'
 import { useLoading } from '../server'
 import { state } from '../state'
 import { useWords } from '../words'
@@ -45,6 +45,7 @@ const elsewhere = computed(() => views.filter((view) => view !== tab.value && vi
 
 /** A word that was found leads to the message that says it. */
 const toOf = (row: Row): RouteLocationRaw => (row.by === 'said' && row.said ? addressOf(placeOf(row.said), row.said.id) : addressOf({ conversation: row.id }))
+const muted = ({ id, joined }: Row): boolean => joined && rulesOf().levels[id] === 'none'
 const facesOf = ({ channel }: Row) => channel.members.slice(0, 3).map((id) => ({ id, name: personOf(state, id).name }))
 
 // ---- a new one, which the address may ask for ----
@@ -81,7 +82,7 @@ async function enter(event: KeyboardEvent): Promise<void> {
         <template #cell-name="{ row }">
           <span class="room">
             <Icon :name="placeIcon(row.channel)" class="sign" />
-            <span class="lines"><span class="name"><Marked :text="row.name" :query="looked" /></span><span v-if="row.channel.purpose" class="about"><Marked :text="row.channel.purpose" :query="looked" /></span></span>
+            <span class="lines"><span class="name"><Marked :text="row.name" :query="looked" /><span v-if="muted(row)" class="muted" :title="t('chat.list.muted')"><Icon :name="listIcons.muted" size="sm" /><span class="ui-visually-hidden">{{ t('chat.list.muted') }}</span></span></span><span v-if="row.channel.purpose" class="about"><Marked :text="row.channel.purpose" :query="looked" /></span></span>
           </span>
         </template>
         <template #cell-text="{ row }">
@@ -119,6 +120,7 @@ async function enter(event: KeyboardEvent): Promise<void> {
 .sign { flex: none; margin-block-start: calc((1lh - var(--ui-icon-md)) / 2); color: var(--ui-muted); }
 .lines { min-width: 0; }
 .name { display: block; }
+.muted { display: inline-block; margin-inline-start: var(--ui-space-2); color: var(--ui-muted); vertical-align: middle; line-height: 1; }
 /* A box of its own in the line: the underline of the link stays with the name. */
 .about { display: inline-block; max-width: 100%; vertical-align: top; overflow: hidden; color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); text-overflow: ellipsis; white-space: nowrap; }
 .said { display: -webkit-box; overflow: hidden; color: var(--ui-ink-2); font-size: var(--ui-text-sm); white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; }
