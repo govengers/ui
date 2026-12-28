@@ -28,6 +28,10 @@ function first(engine: World): void {
     <div class="frame"><InWorld :world="starter"><FigureDashboard /></InWorld></div>
   </section>
   <section>
+    <h2>The same year as an account, for people who add up</h2>
+    <div class="frame"><InWorld :world="starter"><FigureDashboard arrange="account" /></InWorld></div>
+  </section>
+  <section>
     <h2>Nobody owes anything</h2>
     <div class="frame"><InWorld :world="starter" :change="settled"><FigureDashboard /></InWorld></div>
   </section>

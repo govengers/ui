@@ -2,7 +2,7 @@
 // runs is told and not drawn, each block tells its own failure and comes back with its own Retry, and
 // a workspace with one order or none says so instead of showing noughts.
 import { expect, test } from 'bun:test'
-import { nextTick, type Component } from 'vue'
+import { defineComponent, h, nextTick, type Component } from 'vue'
 import { getOrders, getOrdersWaiting, getRevenueByCustomer, getRevenueYear } from '../../demo/src/fake/api'
 import { createFakeEngine } from '../../demo/src/fake/engine'
 import { Refusal } from '../../demo/src/fake/query'
@@ -154,4 +154,63 @@ test('a read that fails alone says so in the place of its block, and its own Ret
   await nextTick()
   expect(root.querySelector('.ui-chart input[type="range"]')).not.toBeNull()
   expect(root.querySelector('.ui-chart')!.contains(document.activeElement)).toBe(true)
+})
+
+const Account = defineComponent({ setup: () => () => h(FigureDashboard as Component, { arrange: 'account' }) })
+const cells = (row: Element) => [...row.querySelectorAll('td, th')].map(cell => text(cell))
+
+test('as an account: a line for each month, held against the year before, and the figure is their sum', async () => {
+  const view = mount(Account)
+  await settle(8)
+  const year = await getRevenueYear(clientOf(view))
+  const change = (now: number, then: number) => formatCurrency((Math.round(now * 100) - Math.round(then * 100)) / 100, 'en', 'EUR', { signDisplay: 'exceptZero' })
+  expect(view.root.querySelector('.ui-chart')).toBeNull()
+  const rows = [...view.root.querySelectorAll('.account tbody tr')]
+  expect(rows.map(row => cells(row).slice(1))).toEqual(year.months.map(month => [String(month.orders), euro(month.before!), change(month.revenue, month.before!), euro(month.revenue)]))
+  // Whoever adds the column up comes to the figure under it.
+  expect(year.months.reduce((sum, month) => sum + Math.round(month.revenue * 100), 0)).toBe(Math.round(year.total * 100))
+  const foot = view.root.querySelector('.account tfoot tr, .account .ui-table__foot tr')!
+  expect(cells(foot).slice(1)).toEqual([String(year.orders), euro(year.before!), change(year.total, year.before!), euro(year.total)])
+  expect(decodeURIComponent(hrefs(rows[0]!)[0]!)).toBe(`/orders?status=paid,shipped&t=${year.months[0]!.from}..${year.months[0]!.to}`)
+  expect([...view.root.querySelectorAll('.account [data-less]')].every(cell => text(cell)!.startsWith('-'))).toBe(true)
+  // The month that runs is no line of it.
+  expect(text(view.root.querySelector('.now'))).toContain(euro(year.running.revenue))
+  expect(text(view.root.querySelector('.says'))).toContain('% more than in the twelve months before.')
+})
+
+test('as an account: without a year before it has no column for one', async () => {
+  const { reads } = starter.handlers
+  const read = reads['revenueYear']!
+  const revenueYear: typeof read = (...given) => {
+    const year = read(...given) as Awaited<ReturnType<typeof getRevenueYear>>
+    return { ...year, before: null, months: year.months.map(month => ({ ...month, before: null })) }
+  }
+  const { root } = mount(Account, () => ({}), {}, createFakeEngine({ ...starter, handlers: { ...starter.handlers, reads: { ...reads, revenueYear } } }, { latency: 0 }))
+  await settle(8)
+  expect(cells(root.querySelector('.account thead tr')!)).toEqual(['Month', 'Orders', 'Revenue'])
+  expect(cells(root.querySelector('.account tbody tr')!)).toHaveLength(3)
+  expect(text(root.querySelector('.says'))).not.toContain('twelve months before')
+})
+
+test('as an account: it fails alone with its own Retry, and with everything else only once', async () => {
+  let refuse = true
+  const { reads } = starter.handlers
+  const read = reads['revenueYear']!
+  const revenueYear: typeof read = (...given) => {
+    if (refuse) throw new Refusal('internal')
+    return read(...given)
+  }
+  const { root } = mount(Account, () => ({}), {}, createFakeEngine({ ...starter, handlers: { ...starter.handlers, reads: { ...reads, revenueYear } } }, { latency: 0 }))
+  await settle(8)
+  expect(retries(root)).toHaveLength(1)
+  expect(root.querySelector('.account')!.contains(retries(root)[0]!)).toBe(true)
+  refuse = false
+  retries(root)[0]!.click()
+  await settle(8)
+  expect(root.querySelectorAll('.account tbody tr')).toHaveLength(12)
+  const all = mount(Account)
+  all.engine.show('error')
+  await settle(8)
+  expect(retries(all.root)).toHaveLength(1)
+  expect(all.root.querySelector('.account')).toBeNull()
 })

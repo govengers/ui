@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // FigureDashboard recipe (D126): one headline figure with its year and the year before, then the money
 // still to come in and where the rest came from. No boxes: rules and space do the grouping. Every
-// figure leads to the orders it was added up from, and every column adds up to its last line.
+// figure leads to the orders it was added up from, and every column adds up to its last line. As a line
+// over two columns, or as the two pages of an open account book.
 import { computed, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
@@ -19,8 +20,13 @@ import PageHeader from '../../ui/PageHeader/PageHeader.vue'
 import Skeleton from '../../ui/Skeleton/Skeleton.vue'
 import { formatCurrency, formatDateTime, formatNumber, formatPercent } from '../../ui/format'
 import Waiting from './Waiting.vue'
+import YearAccount from './YearAccount.vue'
 import { messages } from './messages'
 
+const props = withDefaults(defineProps<{
+  /** `line`: the figure over its line. `account`: a line for each month and the figure as their sum, the columns beside it. */
+  arrange?: 'line' | 'account' | undefined
+}>(), { arrange: 'line' })
 const { t, locale } = useI18n({ useScope: 'global', messages })
 
 // The server adds up (D117): twelve whole months, the same ones for both, and the month that runs.
@@ -30,6 +36,8 @@ const waiting = useTemplateRef<InstanceType<typeof Waiting>>('waiting')
 
 const money = (value: number): string => formatCurrency(value, locale.value, 'EUR')
 const whole = (value: number): string => formatCurrency(value, locale.value, 'EUR', { maximumFractionDigits: 0 })
+/** In the account the month that runs has its cents, as the lines over it have. */
+const told = (value: number): string => (props.arrange === 'account' ? money(value) : whole(value))
 const short = (value: number): string => formatCurrency(value, locale.value, 'EUR', { notation: 'compact', maximumFractionDigits: 1 })
 const counted = (key: string, n: number): string => t(`home.figure.${key}`, { n: formatNumber(n, locale.value) }, n)
 const start = ({ from }: { from: string }): Date => new Date(`${from}T00:00`)
@@ -66,7 +74,7 @@ const stale = computed(() => [year, by].some(read => read.stale.value && read.da
 </script>
 
 <template>
-  <Page data-page="home.dashboard">
+  <Page data-page="home.dashboard" :data-arrange="arrange">
     <PageHeader :title="t('home.figure.title')">
       <template v-if="year.data.value?.orders" #subtitle><RouterLink class="paid" :to="behind(year.data.value)">{{ counted('paid', year.data.value.orders) }}</RouterLink>{{ t('home.figure.period', { from: monthName(year.data.value, 'numeric'), to: monthName({ from: year.data.value.to }, 'numeric') }) }}</template>
       <template v-else-if="!year.data.value && !year.error.value" #subtitle><Skeleton width="min(28rem, 100%)" /></template>
@@ -74,39 +82,47 @@ const stale = computed(() => [year, by].some(read => read.stale.value && read.da
     </PageHeader>
 
     <EmptyState v-if="failed" kind="failed"><template #action><Button data-action="retry" @click="retry">{{ t('ui.retry') }}</Button></template></EmptyState>
-    <section v-else class="lead" :aria-label="t('home.figure.months')">
-      <EmptyState v-if="year.data.value?.orders === 0" kind="first-use" class="nothing" :title="t('home.figure.nothing')" :description="t('home.figure.empty')">
-        <template #action><Button to="/orders">{{ t('home.figure.first') }}</Button></template>
-      </EmptyState>
-      <Chart
-        v-else :label="t('home.figure.months')" type="area" size="figure" height="clamp(11rem, 22cqi, 16rem)" :by="t('home.figure.month')" :loading="year.loading.value" :categories="categories"
-        :series="series" :format="whole" :tick-format="short" :rest="year.data.value && { value: whole(year.data.value.total), label: says }" :error="year.error.value && t('ui.emptyFailed')" @retry="year.retry()"
-      />
-      <!-- The month that has just begun is told, never drawn: it would look like a fall. -->
-      <p v-if="running" class="now">
-        <span>{{ t('home.figure.soFar', { month: monthName(running) }) }}</span>
-        <RouterLink class="now__figure" :to="behind(running)">{{ whole(running.revenue) }}</RouterLink>
-        <span v-if="running.before">{{ t('home.figure.whole', { month: monthName({ from: months[0]!.from }, 'numeric'), value: whole(running.before) }) }}</span>
-      </p>
-    </section>
+    <div class="book">
+      <section v-if="!failed" class="lead" :aria-label="t('home.figure.months')">
+        <EmptyState v-if="year.data.value?.orders === 0" kind="first-use" class="nothing" :title="t('home.figure.nothing')" :description="t('home.figure.empty')">
+          <template #action><Button to="/orders">{{ t('home.figure.first') }}</Button></template>
+        </EmptyState>
+        <YearAccount
+          v-else-if="arrange === 'account'" :year="year.data.value" :loading="year.loading.value" :behind="behind" :error="year.error.value && t('ui.emptyFailed')" @retry="year.retry()"
+        />
+        <Chart
+          v-else :label="t('home.figure.months')" type="area" size="figure" height="clamp(11rem, 22cqi, 16rem)" :by="t('home.figure.month')" :loading="year.loading.value" :categories="categories"
+          :series="series" :format="whole" :tick-format="short" :rest="year.data.value && { value: whole(year.data.value.total), label: says }" :error="year.error.value && t('ui.emptyFailed')" @retry="year.retry()"
+        />
+        <!-- The month that has just begun is told, never drawn: it would look like a fall. -->
+        <p v-if="running" class="now">
+          <span>{{ t('home.figure.soFar', { month: monthName(running) }) }}</span>
+          <RouterLink class="now__figure" :to="behind(running)">{{ told(running.revenue) }}</RouterLink>
+          <span v-if="running.before">{{ t('home.figure.whole', { month: monthName({ from: months[0]!.from }, 'numeric'), value: told(running.before) }) }}</span>
+        </p>
+        <p v-if="arrange === 'account' && year.data.value?.orders" class="says">{{ says }}</p>
+      </section>
 
-    <!-- Hidden, not gone: who waits reads on, or nobody would know when it is back. -->
-    <div v-if="!blank" v-show="!failed" class="columns">
-      <Waiting ref="waiting" />
-      <Card as="section" :title="t('home.figure.largest')" :description="t('home.figure.share')">
-        <BarList
-          :label="t('home.figure.largest')" :items="by.data.value?.largest.map(({ id, name, revenue }) => ({ key: id, label: name, value: revenue, to: behind(by.data.value!, id) })) ?? []" :format="money" :total="by.data.value?.total"
-          :others="by.data.value && counted('others', by.data.value.customers - by.data.value.largest.length)" :whole="by.data.value && by.data.value.customers > 1 ? { label: counted('allCustomers', by.data.value.customers), to: behind(by.data.value) } : undefined" :rows="8" :loading="by.loading.value" :error="by.error.value && t('ui.emptyFailed')" @retry="by.retry()"
-        >
-          <template #empty>{{ t('home.figure.noCustomers') }}</template>
-        </BarList>
-      </Card>
+      <!-- Hidden, not gone: who waits reads on, or nobody would know when it is back. -->
+      <div v-if="!blank" v-show="!failed" class="columns">
+        <Waiting ref="waiting" />
+        <Card as="section" :title="t('home.figure.largest')" :description="t('home.figure.share')">
+          <BarList
+            :label="t('home.figure.largest')" :items="by.data.value?.largest.map(({ id, name, revenue }) => ({ key: id, label: name, value: revenue, to: behind(by.data.value!, id) })) ?? []" :format="money" :total="by.data.value?.total"
+            :others="by.data.value && counted('others', by.data.value.customers - by.data.value.largest.length)" :whole="by.data.value && by.data.value.customers > 1 ? { label: counted('allCustomers', by.data.value.customers), to: behind(by.data.value) } : undefined" :rows="8" :loading="by.loading.value" :error="by.error.value && t('ui.emptyFailed')" @retry="by.retry()"
+          >
+            <template #empty>{{ t('home.figure.noCustomers') }}</template>
+          </BarList>
+        </Card>
+      </div>
     </div>
   </Page>
 </template>
 
 <style scoped>
-.paid { color: inherit; text-decoration-color: var(--ui-border-strong); }
+.paid { color: var(--ui-link-name); text-decoration-color: var(--ui-border-strong); }
+/* The parts one below the other, as far apart as the parts of any page. */
+.book { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-page-p); }
 /* What stands beside the headline does not push it: both have the first line of the chart for themselves. */
 .lead { display: grid; container-type: inline-size; }
 .lead > * { grid-area: 1 / 1; min-width: 0; }
@@ -121,5 +137,19 @@ const stale = computed(() => [year, by].some(read => read.stale.value && read.da
 .columns > * { container-type: inline-size; }
 /* A grid that goes on on the next sheet lays its columns over each other there. */
 @media print { .columns { display: block; } .columns > * { break-inside: avoid; } .columns > * + * { margin-block-start: var(--ui-space-8); } }
+
+/* The account is the left page of the book and the columns are the right one, so all of it is seen at once, on lines of
+   one height. Under the sum the next account begins: the month that runs. */
+[data-arrange="account"] {
+  & .book { display: flex; flex-wrap: wrap; align-items: start; gap: var(--ui-space-8) var(--ui-space-12); }
+  & .lead { flex: 5 1 36rem; display: block; }
+  & .columns { --ui-control-h: var(--ui-table-row-min); flex: 4 1 26rem; margin: 0; }
+  & :is(.lead, .columns) { min-width: 0; }
+  & .now { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; justify-self: stretch; justify-items: start; column-gap: var(--ui-space-4); margin: 0; padding: var(--ui-space-3) var(--ui-table-inset); border-block-end: var(--ui-border-width) solid var(--ui-table-rule); }
+  & .now > :not(.now__figure) { grid-column: 1; }
+  & .now__figure { grid-area: 1 / 2; font-size: var(--ui-text-lg); }
+}
+.says { margin: 0; padding: var(--ui-space-4) var(--ui-table-inset) 0; color: var(--ui-muted); font-size: var(--ui-text-sm); text-wrap: pretty; }
+@media (pointer: coarse) { .now__figure { padding-block: calc((var(--ui-touch-min) - 1lh) / 2); margin-block: calc((1lh - var(--ui-touch-min)) / 2); } }
 @media (hover: hover) { .now__figure:hover, .paid:hover { text-decoration-color: currentColor; } }
 </style>

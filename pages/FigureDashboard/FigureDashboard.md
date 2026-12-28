@@ -3,8 +3,8 @@ name: FigureDashboard
 tier: page
 group: Pages
 line: Start page around one leading figure, without boxes
-intent: [headline figure, single metric, revenue page, dashboard, financial overview, annual figures, receivables, start page without cards]
-uses: [Page, PageHeader, Badge, BarList, Button, Card, Chart, EmptyState, Skeleton, dates, due, format, now, agent]
+intent: [headline figure, single metric, revenue page, dashboard, financial overview, annual figures, year by month, comparison with the year before, account book, receivables, start page without cards]
+uses: [Page, PageHeader, Badge, BarList, Button, Card, Chart, EmptyState, Skeleton, Table, dates, due, format, now, agent]
 livewire: true
 status: ready
 laws: [von-restorff-effect, law-of-proximity]
@@ -15,7 +15,8 @@ laws: [von-restorff-effect, law-of-proximity]
 A start page built around one number. The headline of the last twelve whole months stands over its line, with the
 year before as a thin grey one. The month that runs is told beside it. Below, two columns between rules: who still
 owes money, longest late first, and which customers the figure came from. Every figure leads to the orders it was
-added up from, and every column adds up to its last line. No boxes.
+added up from, and every column adds up to its last line. No boxes. For people who add up themselves the same year
+stands there as an account: a line for each month, and the headline is its sum.
 
 ## When to use it
 
@@ -35,6 +36,7 @@ added up from, and every column adds up to its last line. No boxes.
 |------|------|-----|
 | this card | always | the contract |
 | `FigureDashboard.vue`, `Waiting.vue`, `messages.ts` | to use it: skim; to change it: read | the figure, its line and the ranking; the orders that wait; the words |
+| `YearAccount.vue` | with `arrange="account"`: read | the columns of the account and its sum |
 | the cards of `Chart`, `BarList`, `Card`, `PageHeader` | when their props show up here | what the composed pieces do |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
@@ -45,11 +47,17 @@ Do not load:
 | `FigureDashboard.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
 | other pieces | one piece per need |
 
+## Props
+
+| Prop | Type | Default | What |
+|------|------|---------|------|
+| `arrange` | `line \| account` | `line` | `line`: the figure over its line, the two columns below. `account`: a line for each month with its orders, the year before and the change, the figure as their sum in cents, and the columns beside it like the other page of an open book. For books, fees and budgets, as in the look ledger; for a glance the line says it faster |
+
 ## What it reads
 
 | Piece | Read | Leads to |
 |-------|------|----------|
-| Count of orders, headline, sentence, line | `useLive(live.revenueYear)`: `{ from, to, orders, total, before, months, running }`; a month is `{ from, to, orders, revenue, before }` | `/orders?status=paid,shipped&t=<from>..<to>` |
+| Count of orders, headline, sentence, line or account | `useLive(live.revenueYear)`: `{ from, to, orders, total, before, months, running }`; a month is `{ from, to, orders, revenue, before }` | `/orders?status=paid,shipped&t=<from>..<to>` |
 | The month that runs | `running` of the same read | the same list in its own days |
 | Waiting for payment | `useLiveList(live.orders, { filter: status eq open, sort: ['dueAt'], limit: 6, mode: 'cursor' })` | `/orders/:id` |
 | its sums | `useLive(live.ordersWaiting)`: `{ orders, total, late, lateTotal }` | `/orders?tab=open` |
@@ -67,6 +75,7 @@ Do not load:
 | nothing yet | "No revenue yet" with the way to the orders instead of a nought; no columns that say the same |
 | all paid | "Every order is paid" |
 | one | no sum under a single row |
+| nothing to compare | in the account no column for the year before, and none for the change |
 | many | six rows, "10 more orders" with their amount, the sum of all |
 
 ## Agent
@@ -82,10 +91,17 @@ that follows one stands before the same rows as a person.
 3. In `behind()` name the list and the filters that hold exactly the rows a figure counts. Then compare: the sum at the foot of
    that list has to be the figure.
 
+## Layout
+
+The columns stand side by side from 24rem each. With `arrange="account"` the account takes the wider half where both have
+room and the whole width where not. On a phone it keeps month and revenue; the sum stands above the navigation until its
+place is reached.
+
 ## Gotchas
 
 - The server adds up (D117). The one thing worked out here is what the listed orders leave of the sum, from two reads that
   may be a moment apart: that line is only shown when something is left.
 - The year ends with the last whole month. A month that has just begun would look like a fall in the line, so it is told
   in words, beside what the whole month came to a year ago.
-- The headline is in whole euros, the columns have cents: people add columns up.
+- The headline is in whole euros, the columns have cents: people add columns up. As the sum of the account it has its cents
+  too, and they are small.
