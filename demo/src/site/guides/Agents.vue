@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // /agents: one text for a coding agent, what it reads and runs once it has that text, and what it
 // should leave alone. The files are the published ones, to be read here in the agent's place.
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, nextTick, reactive, ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Combobox from '../../../../ui/Combobox/Combobox.vue'
 import CopyButton from '../../../../ui/CopyButton/CopyButton.vue'
@@ -22,12 +22,25 @@ const asked = askedFor(route.query, look.value)
 const kind = ref<Kind>(asked.kind)
 const choice = ref(asked.choice)
 const { prompt, steps } = useTask(kind, choice)
+/** An address breaks behind a slash, not in the middle of a name. What is copied has nothing of that. */
+const parts = computed(() => prompt.value.split(/(?<=[^/:]\/)(?=\w)/))
+
+/** What an old link named and is not here. */
+const missing = ref(asked.missing)
+const what = useTemplateRef('what')
+/** A name was typed that is none: the text is still about the one before, so it is not to be copied. */
+const unnamed = ref(false)
+async function check(): Promise<void> {
+  await nextTick()
+  unnamed.value = what.value?.querySelector<HTMLInputElement>('input[role="combobox"]')?.validity.valid === false
+}
 
 /** Both at once: a kind never stands with the choice of another one. */
 function ask(next: Kind): void {
   choice.value = askedFor({ for: next }, look.value).choice
   kind.value = next
 }
+watch([kind, choice], () => { missing.value = undefined; void check() })
 watch([kind, choice], () => void router.replace({ query: { ...route.query, for: kind.value === 'collection' ? undefined : kind.value, with: kind.value === 'collection' ? undefined : choice.value } }))
 
 /** The file that lies open. On a phone none does until one is pressed: the steps stand together first. */
@@ -58,23 +71,23 @@ const never = [
 </script>
 
 <template>
-  <article class="agents">
+  <article class="agents" data-page="agents">
     <header>
       <h1 class="ui-display">For coding agents</h1>
       <p>Give your agent one text. It reads the rest here, copies what it needs into your project and asks when something is yours to decide.</p>
     </header>
 
     <section class="ask" aria-label="The prompt for your agent">
-      <div class="what">
+      <div ref="what" class="what" @focusout="check">
         <Field group label="What should it do?"><RadioGroup :model-value="kind" name="task" :options="[...kinds]" @update:model-value="ask($event as Kind)" /></Field>
-        <Field v-if="of" :key="kind" :label="of">
+        <Field v-if="of" :key="kind" :label="of" :error="missing ? `“${missing}” is not here. The text is for ${choice.split('/').at(-1)} until you choose another.` : undefined">
           <Combobox v-if="kind === 'piece' || kind === 'page'" :model-value="choice" name="choice" :options="choices[kind]" required @update:model-value="$event && (choice = String($event))" />
           <Select v-else v-model="choice" name="choice" :options="choices[kind].map(({ value, label }) => ({ value: String(value), label }))" />
         </Field>
       </div>
       <div class="text">
-        <CopyButton class="copy" :value="prompt" label="Copy the prompt" size="md" variant="primary" />
-        <pre tabindex="0" aria-label="The prompt">{{ prompt }}</pre>
+        <CopyButton class="copy" :value="prompt" label="Copy the prompt" size="md" variant="primary" data-action="copyPrompt" :disabled="unnamed" />
+        <pre tabindex="0" aria-label="The prompt"><template v-for="(part, index) in parts" :key="index"><wbr v-if="index > 0">{{ part }}</template></pre>
       </div>
     </section>
 

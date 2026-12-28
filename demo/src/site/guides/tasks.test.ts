@@ -1,6 +1,7 @@
 import { describe, expect, mock, test } from 'bun:test'
 import { join } from 'node:path'
 import { effectScope, nextTick, ref } from 'vue'
+import { foundation } from '../../../../scripts/contract'
 import { collect } from '../../../../scripts/pieces/data'
 import { samples } from '../../samples'
 import { home } from '../files/prompts'
@@ -30,6 +31,9 @@ describe('what an agent is asked for', () => {
       expect(steps.every(({ file }) => file !== '' && !file.startsWith('/'))).toBe(true)
     }
   })
+  test('what the first piece brings along is counted as it is', async () => {
+    expect((await told('piece', 'ui/Button')).steps[2]!.does).toContain(`${foundation.length} files more`)
+  })
   test('a piece says what it brings', async () => {
     const { steps, prompt } = await told('piece', 'ui/Button')
     expect(steps[0]!.file).toBe('ui/Button.md')
@@ -45,8 +49,8 @@ describe('what an agent is asked for', () => {
     expect(prompt.value).toContain('It writes Lost and what it needs to src/ui')
     scope.stop()
   })
-  test('an address with something unknown falls back to what can be shown', () => {
-    expect(askedFor({ for: 'piece', with: 'ui/Nothing' }, 'slate')).toEqual({ kind: 'piece', choice: firsts.piece })
+  test('an address with something unknown falls back to what can be shown, and says what is missing', () => {
+    expect(askedFor({ for: 'piece', with: 'ui/Nothing' }, 'slate')).toEqual({ kind: 'piece', choice: firsts.piece, missing: 'Nothing' })
     expect(askedFor({ for: 'look', with: 'signal' }, 'slate')).toEqual({ kind: 'look', choice: 'signal' })
     expect(askedFor({ for: 'look' }, 'slate').choice).toBe('slate')
     expect(askedFor({ for: 'cake' }, 'slate')).toEqual({ kind: 'collection', choice: '' })

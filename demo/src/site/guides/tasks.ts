@@ -80,7 +80,7 @@ export function useTask(kind: Ref<Kind>, choice: Ref<string>): { prompt: Compute
     return [
       { does: `It reads the page of ${name.value}: when to take it, props, slots, events, and what goes wrong without care.`, file: `${choice.value}.md` },
       { does: 'It fetches one readable file without dependencies and copies with it.', run: `node copy.mjs ${copied(name.value)}`, file: 'copy.mjs' },
-      { does: `That writes ${written(name.value, copy.value)}. The first piece also brings the tokens and the texts. What is there already stays.`, file: `r/${name.value}.json` },
+      { does: `That writes ${written(name.value, copy.value)}. The first piece also brings the tokens, the base styles, the movements and the texts, 4 files more. Files that are there stay as they are; tokens and texts that are missing are added to them.`, file: `r/${name.value}.json` },
     ]
   })
   return { prompt, steps }
@@ -88,7 +88,10 @@ export function useTask(kind: Ref<Kind>, choice: Ref<string>): { prompt: Compute
 
 const suits = (kind: Kind, choice: unknown): choice is string => choices[kind].some(({ value }) => value === choice)
 /** What the address asks for, or something to begin with: `look` is the one on the screen. */
-export function askedFor(query: { for?: unknown; with?: unknown }, look: string): { kind: Kind; choice: string } {
+export function askedFor(query: { for?: unknown; with?: unknown }, look: string): { kind: Kind; choice: string; missing?: string } {
   const kind = kinds.find(({ value }) => value === query.for)?.value ?? 'collection'
-  return { kind, choice: suits(kind, query.with) ? query.with : kind === 'look' ? look : firsts[kind] }
+  if (suits(kind, query.with)) return { kind, choice: query.with }
+  // An old link: whoever sent it meant something else than what stands here now, and is told so.
+  const missing = kind !== 'collection' && typeof query.with === 'string' ? query.with.split('/').at(-1) : undefined
+  return { kind, choice: kind === 'look' ? look : firsts[kind], ...(missing ? { missing } : {}) }
 }
