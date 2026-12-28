@@ -100,7 +100,7 @@ const statusVariant: Partial<Record<OrderStatus, 'info' | 'danger'>> = { open: '
         :loading="perDay.loading.value" :missing="unread(perDay)"
       >
         <Sparkline
-          v-if="!perDay.error.value" :values="days.map(day => day.revenue)" :loading="perDay.loading.value"
+          v-if="!perDay.error.value" type="bar" :values="days.map(day => day.revenue)" :ends="[categories[0]?.short ?? '', categories.at(-1)?.short ?? '']" :loading="perDay.loading.value"
           :label="t('home.dashboard.tiles.revenueCourse', { value: euro(days.at(-1)?.revenue ?? 0) })"
         />
       </StatusTile>
