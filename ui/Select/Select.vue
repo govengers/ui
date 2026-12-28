@@ -5,9 +5,11 @@
 import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
-import { useControl } from '../Field/field'
+import { useControl, useReset } from '../Field/field'
+import { useCut } from '../fit'
 import Icon from '../Icon/Icon.vue'
 import { grouped, type ListOption } from '../listbox'
+import Tooltip from '../Tooltip/Tooltip.vue'
 import SelectOption from './SelectOption.vue'
 
 defineOptions({ inheritAttrs: false })
@@ -55,12 +57,13 @@ const current = computed(() => flat.value.findIndex((row) => row.value === value
 const chosen = computed(() => flat.value[current.value])
 /** Without a value one more option stands in front of the rows, with the words of the closed field. */
 const lead = computed(() => (chosen.value ? 0 : 1))
-/** Only what is cut needs saying again. Where the system draws the field nobody can ask, so it is said. */
-const cut = ref(false)
-function measure(): void {
-  const text = select.value?.querySelector<HTMLElement>('.ui-select__words')
-  cut.value = !text?.clientWidth || text.scrollWidth > text.clientWidth
-}
+/** Whether the list is ours: a mouse, and a browser that lets it be drawn. The system's knows labels only. */
+const drawn = ref(true)
+onMounted(() => (drawn.value = matchMedia('(hover: hover) and (pointer: fine)').matches && CSS.supports('appearance', 'base-select')))
+const shownWords = ref<HTMLElement | null>(null)
+/** Only what is cut needs saying again, by focus too, and not once the list with all of it is open. */
+const cut = useCut(shownWords)
+const opened = ref(false)
 const words = computed(() => (props.failed ? t('ui.listFailed') : props.loading ? t('ui.loading') : props.placeholder ?? t('ui.notSet')))
 
 /** The browser chooses an option by itself, the first one or the one just pressed. The model says which it is. */
@@ -70,6 +73,7 @@ function sync(): void {
 }
 watch([flat, current], sync, { flush: 'post' })
 onMounted(sync)
+useReset(() => select.value?.form, sync)
 
 function onChange(): void {
   const row = flat.value[select.value!.selectedIndex - lead.value]
@@ -78,6 +82,10 @@ function onChange(): void {
   void nextTick(sync)
 }
 
+function onKeydown(event: KeyboardEvent): void {
+  if (event.key !== 'Tab') opened.value = true
+  hold(event)
+}
 /** To read only: nothing opens and no key changes it; Tab goes on. */
 function hold(event: MouseEvent | KeyboardEvent): void {
   if (!props.readonly || (event instanceof KeyboardEvent && event.key === 'Tab')) return
@@ -89,7 +97,7 @@ defineExpose({ focus: () => select.value?.focus() })
 </script>
 
 <template>
-  <div class="ui-select" v-bind="box" :data-size="size" :title="cut ? chosen?.label : undefined" @pointerenter="measure">
+  <div class="ui-select" v-bind="box" :data-size="size" :title="drawn ? undefined : chosen?.label">
     <Icon v-if="chosen?.icon" :name="chosen.icon" class="ui-select__icon" :data-tone="chosen.tone" />
     <select
       ref="select"
@@ -104,18 +112,19 @@ defineExpose({ focus: () => select.value?.focus() })
       :aria-busy="loading || undefined"
       @change="onChange"
       @mousedown="hold"
-      @keydown="hold"
+      @keydown="onKeydown"
+      @blur="opened = false"
     >
       <!-- What the closed field shows where the list is drawn. `component` here and for the heading: Vue does not know yet that they may stand here. -->
-      <component :is="'button'" type="button" class="ui-select__shown"><span class="ui-select__words">{{ chosen?.label ?? words }}</span></component>
+      <component :is="'button'" type="button" class="ui-select__shown"><span ref="shownWords" class="ui-select__words">{{ chosen?.label ?? words }}</span></component>
       <option v-if="!chosen" value="" disabled hidden>{{ words }}</option>
       <template v-for="section in sections" :key="section.name ?? ''">
         <optgroup v-if="section.name" :label="section.name" class="ui-select__group">
           <component :is="'legend'" class="ui-select__heading">{{ section.name }}</component>
-          <SelectOption v-for="{ option, index } in section.rows" :key="option.value" :option="option" :chosen="index === current" :indent="icons" />
+          <SelectOption v-for="{ option, index } in section.rows" :key="option.value" :option="option" :chosen="index === current" :indent="icons" :plain="!drawn" />
         </optgroup>
         <template v-else>
-          <SelectOption v-for="{ option, index } in section.rows" :key="option.value" :option="option" :chosen="index === current" :indent="icons" />
+          <SelectOption v-for="{ option, index } in section.rows" :key="option.value" :option="option" :chosen="index === current" :indent="icons" :plain="!drawn" />
         </template>
       </template>
       <option v-if="options.length === 0 && !readonly" class="ui-select__nothing" disabled>{{ failed || loading ? words : t('ui.noOptions') }}</option>
@@ -125,6 +134,7 @@ defineExpose({ focus: () => select.value?.focus() })
       <Icon name="chevron-down" />
       <span v-if="loading" class="ui-select__wait"><Icon name="loader-circle" busy /></span>
     </span>
+    <Tooltip v-if="cut && chosen && !opened" :text="chosen.label" kind="label" />
     <span v-if="failed" :id="`${id}-failed`" class="ui-visually-hidden">{{ t('ui.listFailed') }}</span>
   </div>
 </template>
@@ -166,6 +176,10 @@ defineExpose({ focus: () => select.value?.focus() })
 .ui-select__wait { display: inline-flex; animation: ui-select-wait 0s var(--ui-loading-delay) backwards; }
 @keyframes ui-select-wait { from { visibility: hidden; } }
 .ui-select__retry { position: absolute; inset-inline-end: var(--ui-space-1); }
+/* For a finger it is as high as the field: a part of it, not a box in the box. */
+@media (pointer: coarse) {
+  .ui-select__retry { inset-inline-end: 0; background: none; border-color: transparent; border-inline-start-color: var(--ui-divider); border-radius: 0; }
+}
 .ui-select__control:has(~ .ui-select__retry) { padding-inline-end: 5rem; }
 
 /* ---- The drawn list: a mouse, and a browser that lets it be drawn. ---- */

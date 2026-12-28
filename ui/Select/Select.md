@@ -4,7 +4,7 @@ tier: primitive
 group: Input
 line: One value out of a short list: the native field, a drawn list for a mouse, a phone's own picker
 intent: [picker, enum field, select, dropdown, choose one, page size select, status field]
-uses: [Button, Field, Icon, listbox]
+uses: [Button, Field, Icon, Tooltip, fit, listbox]
 livewire: false
 status: ready
 laws: [jakobs-law, occams-razor, postels-law]
@@ -106,8 +106,13 @@ and other attributes land on the `<select>`, only `class` and `style` on the wra
 
 - The model decides what is shown. A page that keeps its value after `update:modelValue` sees the field
   go back to it.
-- A phone's picker, and a browser that cannot draw the list yet (Firefox), show labels and groups only,
-  no icon, hint or note. What decides the choice belongs into the label, or take a ValuePicker.
+- A phone's picker, and a browser that cannot draw the list yet (Firefox), know one line per option: "Elbe
+  Kurier, 6.90 €". The hint stands behind the label there, also in the closed field, and behind one that
+  cannot be chosen its note. Icons and other notes are not shown: what decides the choice belongs into label
+  or hint, or take a [ValuePicker](../ValuePicker/ValuePicker.md).
+- A form that is reset gives the field back the value of the page, not the first option: set the value in
+  `@reset`.
+- A value that is cut stands in a tooltip, by pointer and by focus.
 - An option's `avatar` is not drawn: people are a Combobox.
 - With `required` from the Field, nothing chosen counts as missing, and so does the `none` row.
 - The type of the event is the type of `modelValue`. With `none`, bind something that can be `null`.

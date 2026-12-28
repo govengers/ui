@@ -78,6 +78,18 @@ describe('Select shows what the model holds', () => {
     expect(shown()).toBe('Our own van')
   })
 
+  test('a form that is reset: the browser goes back to the first option, the field to the value of the page', async () => {
+    const { select, props, shown, emitted } = setup({ modelValue: null, placeholder: 'Choose a carrier', required: true })
+    const form = document.createElement('form')
+    select.closest('.ui-field, .ui-select')!.replaceWith(form)
+    form.append(select.closest('.ui-select')!)
+    props['modelValue'] = 'own'
+    await nextTick()
+    form.reset()
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    expect([shown(), select.value, select.validity.valid, emitted]).toEqual(['Our own van', 'own', true, []])
+  })
+
   test('a page that keeps its value keeps the field at it', async () => {
     const { shown, emitted, choose } = setup({ modelValue: 'elbe' }, true)
     await choose('Our own van')
@@ -112,8 +124,11 @@ describe('Select chooses', () => {
     expect(group.querySelectorAll('option')).toHaveLength(2)
   })
 
-  test('the hint is no part of the text the system shows', () => {
-    expect(setup({ modelValue: 'elbe' }).shown()).toBe('Elbe Kurier')
+  test('the list of the system draws no hint: there it stands behind the label, and with it why one cannot be chosen', async () => {
+    const { select, shown } = setup({ modelValue: 'elbe', options: [...carriers, { value: 'rail', label: 'Rail', disabled: true, note: 'Not before March' }, { value: 'bike', label: 'Bike', note: 'Up to 12 kg' }] })
+    await nextTick()
+    expect(shown()).toBe('Elbe Kurier')
+    expect([...select.options].map((row) => row.label)).toEqual(['Elbe Kurier, 6.90 €', 'Rail, Not before March', 'Bike', 'Our own van', 'Picked up'])
   })
 })
 

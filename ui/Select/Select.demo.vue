@@ -24,6 +24,11 @@ const carrier = ref<string | null>('elbe')
 const term = ref<string | null>(null)
 const state = ref('packed')
 const depot = ref<string | null>(null)
+const coming = ref<string | null>(null)
+const former = ref<string | null>('ferro')
+const gone = ref<string | null>('K-07')
+const missing = ref<string | null>(null)
+const account = ref('4400')
 const rows = ref(25)
 const sizes = [10, 25, 50, 100].map((value) => ({ value, label: `${value} rows` }))
 
@@ -52,14 +57,14 @@ function retry() {
   <section>
     <h2>A carrier that is no longer offered</h2>
     <div class="row">
-      <Field label="Carrier of order 2611-0093"><Select model-value="ferro" name="former" :options="carriers" :selected="{ value: 'ferro', label: 'Ferrovia Merci', icon: 'truck', note: 'Until November 2026' }" /></Field>
-      <Field label="Carrier of order 2404-0017" hint="Imported from the old system."><Select model-value="K-07" name="gone" :options="carriers" /></Field>
+      <Field label="Carrier of order 2611-0093" :error="former === 'ferro' ? 'Ferrovia Merci stopped in November. Choose another carrier.' : undefined"><Select v-model="former" name="former":options="carriers" :selected="{ value: 'ferro', label: 'Ferrovia Merci', icon: 'truck', note: 'Until November 2026' }" /></Field>
+      <Field label="Carrier of order 2404-0017" hint="Sent in 2024, imported from the old system."><Select v-model="gone" name="gone" :options="carriers" /></Field>
     </div>
   </section>
   <section>
     <h2>The depots did not load, are on their way, or there are none yet</h2>
     <div class="row">
-      <Field label="Depot"><Select v-model="depot" name="late" :options="came" :failed="tried === 'failed'" :loading="tried === 'loading'" placeholder="Choose a depot" @retry="retry" /></Field>
+      <Field label="Depot"><Select v-model="coming" name="late" :options="came" :failed="tried === 'failed'" :loading="tried === 'loading'" placeholder="Choose a depot" @retry="retry" /></Field>
       <Field label="Depot"><Select model-value="hh" name="loading" :options="[]" :selected="depots[0]!" loading /></Field>
       <Field label="Depot"><Select :model-value="null" name="none" :options="[]" placeholder="Choose a depot" /></Field>
     </div>
@@ -67,8 +72,8 @@ function retry() {
   <section>
     <h2>An order that cannot be sent like this</h2>
     <div class="row">
-      <Field label="Payment" error="Choose the terms before you send it."><Select :model-value="null" name="missing" :options="terms" placeholder="Choose the terms" /></Field>
-      <Field label="Account"><Select model-value="4400" name="account" :options="[{ value: '4400', label: '4400 Revenue from goods delivered inside the union, 19 % tax' }, { value: '4125', label: '4125 Deliveries without tax' }]" /></Field>
+      <Field label="Payment" :error="missing ? undefined : 'Choose the terms before you send it.'"><Select v-model="missing" name="missing" :options="terms" placeholder="Choose the terms" /></Field>
+      <Field label="Account"><Select v-model="account" name="account" :options="[{ value: '4400', label: '4400 Revenue from goods delivered inside the union, 19 % tax' }, { value: '4125', label: '4125 Deliveries without tax' }]" /></Field>
     </div>
   </section>
   <section>

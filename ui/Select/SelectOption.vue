@@ -1,10 +1,17 @@
 <script setup lang="ts">
-// SelectOption: one <option> of a Select. Its text is the label alone, because that is what the system's
-// list and the closed field show; the hint and the note are drawn by the style sheet, where the list is.
+// SelectOption: one <option> of a Select. Its text is the label alone; the hint and the note are drawn by
+// the style sheet. The system's list draws nothing: there the hint stands behind the label, in the `label`
+// attribute, and so does the note of one that cannot be chosen, because it says why.
+import { computed } from 'vue'
 import Icon from '../Icon/Icon.vue'
 import type { ListOption } from '../listbox'
 
-defineProps<{ option: ListOption; chosen: boolean; /** Others in the list have an icon: the words stand below theirs. */ indent: boolean }>()
+const props = defineProps<{ option: ListOption; chosen: boolean; /** Others in the list have an icon: the words stand below theirs. */ indent: boolean; /** The list is the system's. */ plain: boolean }>()
+
+const line = computed(() => {
+  const { label, hint, note, disabled } = props.option
+  return props.plain && (hint || (disabled && note)) ? [label, hint, disabled && note].filter(Boolean).join(', ') : undefined
+})
 
 /** In the drawn list the row under the pointer is the one the keys go on from. */
 function hover(event: PointerEvent): void {
@@ -14,7 +21,7 @@ function hover(event: PointerEvent): void {
 </script>
 
 <template>
-  <option class="ui-select-option" :value="option.value" :disabled="option.disabled" :data-note="option.note" :data-hint="option.hint" :data-indent="(indent && !option.icon) || undefined" @pointermove="hover">
+  <option class="ui-select-option" :value="option.value" :label="line" :disabled="option.disabled" :data-note="option.note" :data-hint="option.hint" :data-indent="(indent && !option.icon) || undefined" @pointermove="hover">
     <Icon v-if="option.icon" :name="option.icon" class="ui-select-option__icon" :data-tone="option.tone" />{{ option.label }}<Icon v-if="chosen" name="check" size="sm" class="ui-select-option__check" />
   </option>
 </template>

@@ -108,6 +108,19 @@ export function useRefusal(element: () => TextControl | null | undefined, reason
   watch([element, reason], tell, { flush: 'sync' })
 }
 
+/**
+ * A form was reset: the browser puts its fields back to what the markup said when they were made, which
+ * is not the value of the page. `run` draws that again, after the browser and whoever listens are done.
+ */
+export function useReset(form: () => HTMLFormElement | null | undefined, run: () => void): void {
+  const onReset = (event: Event): void => {
+    // Not a microtask: after a press on a reset Button those run before the browser's own part.
+    if (event.target === form()) setTimeout(run)
+  }
+  onMounted(() => document.addEventListener('reset', onReset))
+  onScopeDispose(() => document.removeEventListener('reset', onReset))
+}
+
 /** Characters as the database and the server count them (`varchar(n)`, runes): an emoji is one, not two as in JavaScript. */
 export function lengthOf(text: string): number {
   return [...text].length
