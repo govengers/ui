@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
-import { pieces } from 'virtual:catalog'
+import { madeWith, pieces } from 'virtual:catalog'
 import { samples } from '../../samples'
-import { about } from './about'
+import { about, carriedBy } from './about'
 
 test('every sample application is described, with a figure or a name to look for', () => {
   for (const { id } of samples) expect(Object.keys(about)).toContain(id)
@@ -17,4 +17,13 @@ test('every sample application is described, with a figure or a name to look for
 test('the pieces named are pieces', () => {
   const names = pieces.map(({ name }) => name)
   for (const [id, { pieces: used }] of Object.entries(about)) for (const name of used) expect([id, names.includes(name) ? name : `no ${name}`]).toEqual([id, name])
+})
+
+test('says of an application only pieces that its code imports', () => {
+  for (const { id } of samples) {
+    const { names, more } = carriedBy(id)
+    expect(names.length).toBeGreaterThan(0)
+    expect(madeWith[id]).toEqual(expect.arrayContaining(names))
+    expect(more).toBe(madeWith[id]!.length - names.length)
+  }
 })

@@ -9,7 +9,7 @@ import AppRow from './AppRow.vue'
   <article class="apps" data-page="apps">
     <header>
       <h1>{{ apps.length > 1 ? 'Applications to try' : 'An application to try' }}</h1>
-      <p>Built from the pieces of this collection and nothing else. Everything in them works, on data that adds up and stays in your browser.</p>
+      <p>Built with the pieces of this collection and no other component library. Everything in them works, on data that adds up and stays in your browser.</p>
     </header>
     <AppRow v-for="app in apps" :key="app.id" :app="app" />
   </article>

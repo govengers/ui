@@ -1,7 +1,7 @@
 // `virtual:catalog`: what the site knows of every piece before a line of it is loaded, read from the
 // cards at build time, and the colours of every look for its small picture. The types stand in
 // demo/src/site/catalog.d.ts.
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { groups, readCards, type Card } from '../../scripts/cards'
 import { readTokens, resolve } from '../../scripts/contrast'
@@ -26,6 +26,20 @@ export function elsewhere(root: string): Elsewhere[] {
   }))
 }
 
+const samplesAt = (root: string): string => join(root, 'demo', 'src', 'samples')
+const sampleFiles = (root: string, id: string): string[] => readdirSync(join(samplesAt(root), id), { recursive: true, encoding: 'utf8' }).filter(file => /(?<!\.test)\.(vue|ts)$/.test(file)).map(file => join(samplesAt(root), id, file))
+const sampleIds = (root: string): string[] => readdirSync(samplesAt(root)).filter(name => existsSync(join(samplesAt(root), name, 'index.ts')))
+
+/** The components each sample application imports, the most used first: read from its code, so it stays true. */
+export function madeWith(root: string): Record<string, string[]> {
+  const names = new Set(readCards(root).map(card => card.name))
+  return Object.fromEntries(sampleIds(root).map(id => {
+    const count = new Map<string, number>()
+    for (const file of sampleFiles(root, id)) for (const [, name] of readFileSync(file, 'utf8').matchAll(/\/(?:ui|pages)\/(?:\w+\/)+(\w+)\.vue'/g)) if (names.has(name!)) count.set(name!, (count.get(name!) ?? 0) + 1)
+    return [id, [...count].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name]) => name)]
+  }))
+}
+
 const parts = { ground: '--ui-bg', surface: '--ui-surface', line: '--ui-border', ink: '--ui-ink', muted: '--ui-muted', accent: '--ui-accent', nav: '--ui-nav', current: '--ui-nav-current', chrome: '--ui-chrome' } as const
 
 /** The colours of a look as `light-dark()` pairs, so a picture of it is right in both themes. */
@@ -44,6 +58,7 @@ export function catalogSource(root: string): string {
   return [
     `export const pieces = ${JSON.stringify(pieces(root))}`,
     `export const elsewhere = ${JSON.stringify(elsewhere(root))}`,
+    `export const madeWith = ${JSON.stringify(madeWith(root))}`,
     `export const lookColours = ${JSON.stringify(lookColours(root))}`,
   ].join('\n')
 }
@@ -57,6 +72,7 @@ export function catalog(root: string) {
     load(this: { addWatchFile(path: string): void }, source: string) {
       if (source !== id) return undefined
       for (const card of readCards(root)) this.addWatchFile(join(root, card.path))
+      for (const id of sampleIds(root)) for (const file of sampleFiles(root, id)) this.addWatchFile(file)
       for (const file of readdirSync(join(root, 'ui', 'presets'))) this.addWatchFile(join(root, 'ui', 'presets', file))
       return catalogSource(root)
     },

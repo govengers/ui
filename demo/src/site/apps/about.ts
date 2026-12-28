@@ -1,6 +1,8 @@
 // What the site says about each sample application before anybody opens it: the kind of work, one
 // sentence with a figure that stands on its first screen, the first thing to press, and the pieces
-// that carry it. `about.test.ts` holds the pieces against the catalog.
+// worth naming first. What an application really uses is read from its code.
+import { madeWith } from 'virtual:catalog'
+
 export interface About {
   /** What people call this kind of application. */
   kind: string
@@ -8,6 +10,7 @@ export interface About {
   scene: string
   /** One thing to do there, and what happens. */
   attempt: string
+  /** Named first, as far as the application uses them. */
   pieces: readonly string[]
 }
 
@@ -16,7 +19,7 @@ export const about: Readonly<Record<string, About>> = {
     kind: 'Accounting',
     scene: 'Ten bank lines have no place in the books yet. When they have one, ledger and bank agree at 17,714.30 EUR.',
     attempt: 'Confirm the line of Kulturhaus Kranspeicher: the missing 47.60 is the discount that was agreed.',
-    pieces: ['AppShell', 'Tabs', 'Combobox', 'Field', 'CommandPalette', 'Sheet'],
+    pieces: ['Combobox', 'DetailDrawer', 'CommandPalette', 'RadioGroup', 'AppShell', 'ActionBar'],
   },
   erp: {
     kind: 'ERP',
@@ -52,8 +55,15 @@ export const about: Readonly<Record<string, About>> = {
     kind: 'Recipes',
     scene: 'Customers and orders of a coffee roaster: the page recipes of this collection put together, for a project to begin with.',
     attempt: 'Open Customers and filter by a country, then open one and change its address.',
-    pieces: ['AppShell', 'SearchTable', 'DetailForm', 'FacetFilter', 'StatusTile', 'LoginForm'],
+    pieces: ['ListPage', 'DetailPage', 'SettingsPage', 'SearchTable', 'FacetFilter', 'LoginForm'],
   },
 }
 
 export const aboutOf = (id: string): About => about[id] ?? about['starter']!
+
+/** Six pieces that carry the application, and how many more it uses. */
+export function carriedBy(id: string): { names: string[]; more: number } {
+  const used = madeWith[id] ?? []
+  const names = [...new Set([...aboutOf(id).pieces.filter((name) => used.includes(name)), ...used])].slice(0, 6)
+  return { names, more: used.length - names.length }
+}

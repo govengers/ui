@@ -8,12 +8,13 @@ import type { SampleEntry } from '../../samples/sample'
 import { appAddress, dressOf, titleOf } from '../appearance'
 import { applicationPrompt } from '../files/prompts'
 import LiveView from '../guides/LiveView.vue'
-import { aboutOf } from './about'
+import { aboutOf, carriedBy } from './about'
 
 const props = defineProps<{ app: SampleEntry }>()
 const about = computed(() => aboutOf(props.app.id))
 const dress = computed(() => dressOf(props.app))
-const parts = computed(() => about.value.pieces.flatMap((name) => pieces.filter((piece) => piece.name === name)))
+const made = computed(() => carriedBy(props.app.id))
+const parts = computed(() => made.value.names.flatMap((name) => pieces.filter((piece) => piece.name === name)))
 </script>
 
 <template>
@@ -25,7 +26,7 @@ const parts = computed(() => about.value.pieces.flatMap((name) => pieces.filter(
       <dl>
         <div><dt>Try this</dt><dd>{{ about.attempt }}</dd></div>
         <div><dt>Shown in</dt><dd>{{ titleOf(dress.look) }}</dd></div>
-        <div><dt>Made with</dt><dd><template v-for="(piece, index) in parts" :key="piece.to"><RouterLink :to="piece.to">{{ piece.name }}</RouterLink>{{ index < parts.length - 1 ? ', ' : '' }}</template></dd></div>
+        <div><dt>Made with</dt><dd><template v-for="(piece, index) in parts" :key="piece.to"><RouterLink :to="piece.to">{{ piece.name }}</RouterLink>{{ index < parts.length - 1 ? ', ' : '' }}</template><template v-if="made.more > 0"> and {{ made.more }} more</template></dd></div>
       </dl>
       <div class="actions">
         <Button variant="primary" :href="appAddress(app.id)" :aria-label="`Open ${app.name}`">Open {{ app.name }}</Button>
