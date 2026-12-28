@@ -27,7 +27,7 @@ const address = (file: string): string => `${import.meta.env.BASE_URL}${file}`
 <template>
   <figure class="reader">
     <figcaption><code>{{ file }}</code><a :href="address(file)" target="_blank">Open the file</a></figcaption>
-    <Banner v-if="failed" variant="warning">This file is written when the site is built, or it could not be read.<template #actions><Button size="sm" @click="load">Try again</Button></template></Banner>
+    <Banner v-if="failed" variant="warning">This file is written when the site is built, or it could not be read.<template #action><Button size="sm" @click="load">Try again</Button></template></Banner>
     <pre v-else ref="box" tabindex="0" :aria-label="`Text of ${file}`" :aria-busy="text === undefined || undefined">{{ text?.slice(0, most) }}{{ (text?.length ?? 0) > most ? '\n\nThe file goes on. Open it to read the rest.' : '' }}</pre>
   </figure>
 </template>
