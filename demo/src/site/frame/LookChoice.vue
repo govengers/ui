@@ -9,18 +9,22 @@ import LookMark from './LookMark.vue'
 
 withDefaults(defineProps<{
   label: string
-  /** `rail`: one under the other with the name beside the picture, as high as what stands next to it. `row`: the pictures alone, eight side by side on a phone. */
+  /** `rail`: one under the other with the name beside the picture, as high as what stands next to it. `row`: small, two rows of four on a phone. */
   as?: 'grid' | 'rail' | 'row'
 }>(), { as: 'grid' })
+/** The look under the mouse, before it is pressed. */
+const emit = defineEmits<{ point: [look: string | undefined] }>()
+const point = (event: PointerEvent, look?: string): void => { if (event.pointerType === 'mouse') emit('point', look) }
 const id = useId()
 </script>
 
 <template>
   <div class="looks" :data-as="as" role="radiogroup" :aria-label="label">
-    <label v-for="look in looks" :key="look.preset" class="look" :data-chosen="wanted === look.preset || undefined">
-      <input type="radio" :name="id" :value="look.preset" :checked="wanted === look.preset" class="ui-visually-hidden" @change="choose({ look: look.preset })">
+    <label v-for="look in looks" :key="look.preset" class="look" :data-chosen="wanted === look.preset || undefined" @pointerenter="point($event, look.preset)" @pointerleave="point($event)">
+      <!-- A press on the look an application brought along chooses it, too: from then on it stays. That one says `click` only. -->
+      <input type="radio" :name="id" :value="look.preset" :checked="wanted === look.preset" class="ui-visually-hidden" @change="choose({ look: look.preset })" @click="wanted === look.preset && choose({ look: look.preset })">
       <span class="picture" :style="{ borderRadius: lookColours[look.preset]?.round }"><LookMark :look="look" /></span>
-      <span class="name" :class="{ 'ui-visually-hidden': as === 'row' }">{{ titleOf(look.preset) }}<Icon v-if="wanted === look.preset" name="check" size="sm" /></span>
+      <span class="name">{{ titleOf(look.preset) }}<Icon v-if="wanted === look.preset" name="check" size="sm" /></span>
     </label>
   </div>
 </template>
@@ -38,12 +42,9 @@ const id = useId()
   .looks[data-as="rail"] .look { grid-template-columns: 4rem minmax(0, 1fr); align-items: center; gap: var(--ui-space-3); }
   .looks[data-as="rail"] .name { justify-content: start; }
 }
-/* Eight targets as wide as a finger from 384px up; below that two rows of four. */
-.looks[data-as="row"] { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0; }
-.looks[data-as="row"] .look { align-content: center; min-height: var(--ui-touch-min); padding: 0; }
+.looks[data-as="row"] { gap: var(--ui-space-2) 0; }
+.looks[data-as="row"] .look { align-content: center; justify-items: center; min-height: var(--ui-touch-min); padding: 0; font-size: var(--ui-text-xs); }
 .looks[data-as="row"] .picture { width: 2.375rem; }
-.looks[data-as="row"] .look[data-chosen] .picture { box-shadow: 0 0 0 2px var(--ui-accent); }
-@media (max-width: 23.99rem) { .looks[data-as="row"] { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (hover: hover) {
   .look:hover { color: var(--ui-ink); }
   .look:hover:not([data-chosen]) .picture { border-color: var(--ui-border-strong); }

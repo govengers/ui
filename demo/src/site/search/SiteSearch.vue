@@ -11,7 +11,7 @@ import type { PaletteAnswer, PaletteGroup, PaletteResult } from '../../../../ui/
 import { looks, titleOf } from '../appearance'
 import { useReach } from '../frame/reach'
 import { commandsOf } from './commands'
-import { find, findPieces, insteadOf } from './find'
+import { find, findElsewhere, findPieces, insteadOf, nearest } from './find'
 import { query, searching } from './open'
 import SearchPreview from './SearchPreview.vue'
 
@@ -27,10 +27,17 @@ function few(among: readonly Piece[], text: string, limit: number): PaletteAnswe
   return { total: found.length, results: found.slice(0, limit).map(({ thing, by }) => ({ id: thing.to, label: thing.name, hint: by ? `${thing.line} (${by})` : thing.line })) }
 }
 
+/** Only when the word itself finds nothing: what is spelled nearly like it. */
+function almost(text: string): PaletteResult[] {
+  if (text.length < 4 || findPieces(there, text, 1).length > 0 || findElsewhere(elsewhere, text).length > 0) return []
+  return nearest(text, there, 3).map(({ to, name, line }) => ({ id: to, label: name, hint: line }))
+}
+
 const groups: PaletteGroup[] = [
   group('pieces', 'Pieces', (text) => few(parts, text, 7), (text) => ({ path: '/components', query: { find: text } })),
   group('guides', 'Guides', (text) => few(guides, text, 3)),
   group('elsewhere', 'Not here, take instead', (text) => insteadOf(elsewhere, there, text)),
+  group('almost', 'Did you mean', almost),
   group('looks', 'Looks', (text) => find(looks, (look) => ({ name: look.preset, words: [], line: look.suits }), text, 3).map(({ thing }) => ({ id: reach(`/looks/${thing.preset}`) ? `/looks/${thing.preset}` : '/looks', label: titleOf(thing.preset), hint: thing.suits }))),
 ]
 

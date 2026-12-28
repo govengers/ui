@@ -12,7 +12,7 @@ const worn = ref('orchard')
 const app = samples.find(({ id }) => id === 'accounting')!
 let Row: Component
 beforeAll(async () => {
-  mockAppearance({ dressOf: () => ({ look: worn.value, theme: 'auto', density: 'comfortable' }) })
+  mockAppearance({ chosen: ref(true), dressOf: () => ({ look: worn.value, theme: 'auto', density: 'comfortable' }) })
   mock.module(join(import.meta.dir, '..', 'screen.ts'), () => ({ phone: ref(false) }))
   mock.module(join(import.meta.dir, '..', 'guides', 'LiveView.vue'), () => ({ default: { render: () => null } }))
   Row = (await import('./AppRow.vue')).default
@@ -37,4 +37,6 @@ test('the pieces that are not named first are one press away', async () => {
   view.root.querySelector<HTMLButtonElement>('dd button')!.click()
   await nextTick()
   expect(links()).toBe(madeWith['accounting']!.length)
+  // Whoever came by keys is at the first of the new ones, not behind them.
+  expect(document.activeElement).toBe(view.root.querySelectorAll('dd a')[6]!)
 })

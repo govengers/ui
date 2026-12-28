@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The same list in four looks next to each other, in its phone layout: narrow enough that four of
-// them can be read side by side. Pressing one puts the whole site in it.
+// them can be read side by side. Pressing one puts the whole site in it. On a phone they are one row
+// to swipe, the next one looking in: two looks are compared side by side, not four screens apart.
 import { computed } from 'vue'
 import { lookColours } from 'virtual:catalog'
 import { RouterLink } from 'vue-router'
@@ -19,7 +20,7 @@ const four = computed(() => ['paper', 'slate', 'signal', 'orchard'].flatMap((nam
     </header>
     <ul class="four">
       <li v-for="look in four" :key="look.preset" :data-on="wanted === look.preset || undefined">
-        <LiveView class="picture" path="/orders" :look="look.preset" :theme="theme" :width="390" :ground="lookColours[look.preset]?.ground" />
+        <LiveView class="picture" path="/orders" :look="look.preset" :theme="theme" :width="360" :ground="lookColours[look.preset]?.ground" />
         <h3><button type="button" :aria-pressed="wanted === look.preset" :aria-label="`Show the site in ${titleOf(look.preset)}`" @click="choose({ look: look.preset })">{{ titleOf(look.preset) }}</button></h3>
         <p>{{ look.suits }}</p>
       </li>
@@ -44,6 +45,8 @@ h3 button:focus-visible::after { outline: 2px solid var(--ui-focus); outline-off
 li p { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 @media (hover: hover) { li:hover:not([data-on]) .picture { border-color: var(--ui-border-strong); } }
 @media (max-width: 64rem) { .four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-/* At half its size nobody can judge letters and distances: a phone shows each at the width of a phone, and as high as three orders need. */
-@media (max-width: 36rem) { .four { grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-8); } .picture { height: 30rem; } }
+@media (max-width: 36rem) {
+  .four { grid-template-columns: repeat(4, 80%); gap: var(--ui-space-4); margin-inline: calc(-1 * var(--site-edge)); padding: 2px var(--site-edge); overflow-x: auto; scroll-padding-inline: var(--site-edge); scroll-snap-type: x proximity; }
+  .four li { scroll-snap-align: start; }
+}
 </style>

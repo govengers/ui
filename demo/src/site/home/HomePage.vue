@@ -22,7 +22,7 @@ import Stage from './Stage.vue'
 
 <style scoped>
 .home { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-16); }
-/* Head, application and what stands under it are one screen in every look: the application takes what the rest leaves. */
-.first { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); gap: var(--ui-space-5); }
-@media (min-width: 64.01rem) { .first { min-height: min(66rem, calc(100dvh - var(--ui-topbar-h) - var(--ui-space-8) - var(--ui-space-2))); } }
+/* Head and application are one screen: the application takes what the head leaves, and never less than its work needs. */
+.first { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); gap: var(--ui-space-4); }
+@media (min-width: 64.01rem) { .first { min-height: min(66rem, calc(100dvh - var(--ui-topbar-h) - 2 * var(--ui-space-5))); margin-block-start: calc(var(--ui-space-5) - var(--ui-space-8)); } }
 </style>

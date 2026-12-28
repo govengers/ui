@@ -2,7 +2,7 @@
 // Beside the results: what the marked one is, before anybody goes there. A piece is there itself,
 // running, in the look of the site. While nothing is marked it shows which words the search knows.
 import { computed, onScopeDispose, shallowRef, watch } from 'vue'
-import { elsewhere, lookColours, pieces } from 'virtual:catalog'
+import { lookColours, pieces } from 'virtual:catalog'
 import { pieces as entries } from 'virtual:pieces'
 import type { PaletteCommand } from '../../../../ui/blocks/CommandPalette/palette'
 import type { Theme } from '../../../../ui/theme'
@@ -29,8 +29,8 @@ interface Marked {
   view?: { app: string; look: string; theme: Theme; density?: Density } | undefined
 }
 
-/** Words of other libraries, and what each finds here: asked from the search itself, so it is true. */
-const known = ['side panel', 'kanban', 'kpi', 'snackbar', 'accordion', 'autocomplete', 'date range', 'sso'].flatMap((word) => {
+/** Words of other libraries, and what each finds here: asked from the search itself, so it is true. Three say it; the list is not to be pressed. */
+const known = ['side panel', 'kpi', 'sso'].flatMap((word) => {
   const [best] = findPieces(pieces.filter((piece) => piece.group !== 'Patterns'), word, 1)
   return best ? [{ word, name: best.thing.name }] : []
 })
@@ -41,7 +41,7 @@ const inLook = (name: string): Marked => ({ title: titleOf(name), text: looks.fi
 function ofPick({ group, id, label, hint }: Pick): Marked {
   const piece = pieces.find((each) => each.to === id)
   if (piece) return { title: piece.name, text: group === 'elsewhere' && hint ? `${hint}.` : `${piece.line}.`, words: piece.intent.slice(0, 5), entry: entries.find((each) => each.preview && `/${each.path}` === id) }
-  if (group === 'elsewhere') return { title: `${label} is not in the collection`, text: `${elsewhere.some((each) => each.use.startsWith('none') && each.words.includes(label.toLowerCase())) ? 'It is made for business applications' : hint}.` }
+  if (group === 'elsewhere') return { title: label, text: `${hint}.` }
   return inLook(label.toLowerCase())
 }
 
@@ -79,7 +79,7 @@ onScopeDispose(() => clearTimeout(rests))
     </template>
     <template v-else>
       <h2>Your own words will do</h2>
-      <dl><div v-for="{ word, name } in known" :key="word"><dt>{{ word }}</dt><dd>{{ name }}</dd></div></dl>
+      <p><template v-for="({ word, name }, index) in known" :key="word">{{ index === 0 ? '' : index === known.length - 1 ? ' and ' : ', ' }}“{{ word }}” finds {{ name }}</template>.</p>
     </template>
   </div>
 </template>
@@ -88,13 +88,10 @@ onScopeDispose(() => clearTimeout(rests))
 .preview { display: flex; flex-direction: column; gap: var(--ui-space-2); height: 100%; padding: var(--ui-space-6); }
 h2 { font-size: var(--ui-text-lg); }
 p { color: var(--ui-ink-2); font-size: var(--ui-text-sm); text-wrap: pretty; }
-.picture { flex: none; height: 17rem; margin-block-end: var(--ui-space-3); overflow: hidden; border-radius: min(var(--ui-radius-card), 0.75rem); background: var(--ui-bg); }
+/* A narrow edge: what is a little too high is there whole then (Preview.vue). */
+.picture { --preview-pad: 0.5rem; flex: none; height: 19rem; margin-block-end: var(--ui-space-3); overflow: hidden; border-radius: min(var(--ui-radius-card), 0.75rem); background: var(--ui-bg); }
 /* An application has a page of its own, with an edge; a piece stands on the ground it is made for. */
 .picture[data-framed] { border: var(--ui-border-width) solid var(--ui-border); }
 .live { height: 100%; }
 .words { color: var(--ui-muted); }
-dl { display: grid; gap: var(--ui-space-1); margin: 0; font-size: var(--ui-text-sm); }
-dl > div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); padding-block: var(--ui-space-1); }
-dt { color: var(--ui-muted); }
-dd { margin: 0; color: var(--ui-ink); }
 </style>

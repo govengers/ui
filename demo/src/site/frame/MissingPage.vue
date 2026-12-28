@@ -4,9 +4,9 @@ import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { pieces } from 'virtual:catalog'
 import Button from '../../../../ui/Button/Button.vue'
-import { find, nearest } from '../search/find'
+import { nearest, nearestPlace } from '../search/find'
 import { openSearch } from '../search/open'
-import { areas } from './areas'
+import { areas, foundations } from './areas'
 import { useReach } from './reach'
 
 const route = useRoute()
@@ -14,10 +14,12 @@ const reach = useReach()
 /** The router has decoded them already, and leaves alone what cannot be: "/100%". */
 const parts = computed(() => [route.params['rest'] ?? []].flat().filter(Boolean))
 const word = computed(() => (parts.value.at(-1) ?? '').replace(/\.(html|md)$/, ''))
-const close = computed(() => nearest(word.value, pieces, 3).map(({ to, name, line }) => ({ to, label: name, line })))
 const places = areas.filter(({ to }) => reach(to))
-/** The search begins with the word only where it finds something for it. */
-const wish = computed(() => (find(pieces, ({ name, intent, line }) => ({ name, words: intent, line }), word.value, 1).length > 0 ? word.value : ''))
+/** A page of the site first, when the address is one word; then the pieces. */
+const close = computed(() => {
+  const place = parts.value.length === 1 ? nearestPlace(word.value, [...places, foundations]) : undefined
+  return [...(place ? [place] : []), ...nearest(word.value, pieces, 3).map(({ to, name, line }) => ({ to, label: name, line }))].slice(0, place ? 1 : 3)
+})
 </script>
 
 <template>
@@ -26,13 +28,14 @@ const wish = computed(() => (find(pieces, ({ name, intent, line }) => ({ name, w
       <h1>There is no page at this address</h1>
       <p v-if="parts.length > 0"><code>/{{ parts.join('/') }}</code></p>
     </header>
+    <div v-if="close.length === 0" class="actions"><Button variant="primary" @click="openSearch()">Search the site</Button><Button variant="ghost" to="/">Go to the start page</Button></div>
     <section>
       <h2>{{ close.length > 0 ? 'Did you mean' : 'What is here' }}</h2>
       <ul>
         <li v-for="link in close.length > 0 ? close : places" :key="link.to"><RouterLink :to="link.to"><strong>{{ link.label }}</strong><span>{{ link.line }}</span></RouterLink></li>
       </ul>
     </section>
-    <div class="actions"><Button @click="openSearch(wish)">Search the site</Button><Button variant="ghost" to="/">Go to the start page</Button></div>
+    <div v-if="close.length > 0" class="actions"><Button @click="openSearch(word)">Search the site</Button><Button variant="ghost" to="/">Go to the start page</Button></div>
   </article>
 </template>
 

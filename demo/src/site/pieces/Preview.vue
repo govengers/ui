@@ -51,9 +51,10 @@ function measure(): void {
   const room = { width: outer.clientWidth - pad, height: outer.clientHeight - pad }
   const across = Math.min(1, room.width / box.offsetWidth)
   const least = outer.clientWidth < 200 ? 0.4 : 0.66
-  // A page, a table and a chart fill the width and run out at the bottom. Anything else is shown
-  // whole, down to two thirds of its size: beyond that its upper part says more than a stamp.
-  const scale = whole || props.entry.wide ? across : Math.min(across, Math.max(room.height / box.offsetHeight, least))
+  // A page, a table and a chart fill the width and run out at the bottom, unless a little smaller they
+  // are there whole. Anything else is shown whole, down to two thirds of its size: beyond that its
+  // upper part says more than a stamp.
+  const scale = whole || (props.entry.wide && room.height / box.offsetHeight < least) ? across : Math.min(across, Math.max(room.height / box.offsetHeight, least))
   // A page gets the height of a window, so what sticks to its lower edge does so in the picture.
   const top = whole || box.offsetHeight * scale > room.height + 1
   fit.value = { scale, top, height: whole ? `${outer.clientHeight / scale}px` : undefined, up: top && !whole ? up(box, scale, room.height) : undefined }

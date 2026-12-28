@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Opens what a person may set about the look of the site: a panel under its button, on phones a sheet.
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import Popover from '../../../../ui/Popover/Popover.vue'
 import Sheet from '../../../../ui/Sheet/Sheet.vue'
 import { lookColours } from 'virtual:catalog'
@@ -9,20 +9,21 @@ import { phone } from '../screen'
 import AppearanceForm from './AppearanceForm.vue'
 import LookMark from './LookMark.vue'
 
-const sheet = ref(false)
+/** The sheet on a phone; the menu of the bar opens it, too. */
+const sheet = defineModel<boolean>({ default: false })
 const worn = computed(() => looks.find(({ preset }) => preset === look.value) ?? looks[0]!)
 </script>
 
 <template>
   <template v-if="phone">
     <button type="button" class="site-tool" aria-haspopup="dialog" :aria-expanded="sheet" :aria-label="`Appearance, now ${titleOf(look)}`" @click="sheet = true"><span class="picture" :style="{ borderRadius: lookColours[look]?.round }"><LookMark :look="worn" /></span></button>
-    <Sheet v-model="sheet" title="Appearance"><AppearanceForm /></Sheet>
+    <Sheet v-model="sheet" title="Appearance"><AppearanceForm @leave="sheet = false" /></Sheet>
   </template>
   <Popover v-else align="end" label="Appearance">
     <template #trigger="{ toggle, expanded }">
-      <button type="button" class="site-tool" v-bind="expanded" :aria-label="`Appearance, now ${titleOf(look)}`" @click="toggle"><span class="picture" :style="{ borderRadius: lookColours[look]?.round }"><LookMark :look="worn" /></span><span>{{ titleOf(look) }}</span></button>
+      <button type="button" class="site-tool" v-bind="expanded" @click="toggle"><span class="picture" :style="{ borderRadius: lookColours[look]?.round }"><LookMark :look="worn" /></span><span>Look: {{ titleOf(look) }}</span></button>
     </template>
-    <div class="panel"><AppearanceForm /></div>
+    <template #default="{ close }"><div class="panel"><AppearanceForm @leave="close" /></div></template>
   </Popover>
 </template>
 

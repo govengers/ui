@@ -143,8 +143,8 @@ const pulls = ({ line, act }: Row): ItemPulls | undefined => (act === undefined 
 .alone > .proof { padding-inline: 0; }
 .alone { display: grid; gap: var(--ui-space-6); align-content: start; padding-block-end: var(--ui-space-5); overflow-y: auto; }
 .proof { padding: var(--ui-space-4) var(--ui-page-p); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
-/* It holds after every press, so it stays in sight while the list goes under it. */
-.proof[data-stays] { position: sticky; inset-block-start: var(--ui-pane-head-h); z-index: 2; box-sizing: border-box; block-size: calc(2 * var(--ui-space-4) + 1.5 * (var(--ui-text-sm) + var(--ui-text-2xl)) + var(--ui-space-1)); background: var(--ui-list-ground); }
+/* It holds after every press, so it stays in sight while the list goes under it. In a narrow pane its three lines stand below each other and take more. */
+.proof[data-stays] { position: sticky; inset-block-start: var(--ui-pane-head-h); z-index: 2; box-sizing: border-box; min-block-size: calc(2 * var(--ui-space-4) + 1.5 * (var(--ui-text-sm) + var(--ui-text-2xl)) + var(--ui-space-1)); background: var(--ui-list-ground); }
 .proof[data-stays] ~ .lines { --ui-sticky-top: calc(var(--ui-pane-head-h) + 2 * var(--ui-space-4) + 1.5 * (var(--ui-text-sm) + var(--ui-text-2xl)) + var(--ui-space-1)); }
 .search { padding: var(--ui-space-3) var(--ui-page-p) 0; }
 .day { min-inline-size: 5ch; }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The bar over every page of the site. It stands on the navigation ground of the look, so a new look
 // is seen here first. On phones the areas go into a sheet; search and the look stay in the bar.
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import Icon from '../../../../ui/Icon/Icon.vue'
 import Kbd from '../../../../ui/Kbd/Kbd.vue'
@@ -9,6 +9,7 @@ import Sheet from '../../../../ui/Sheet/Sheet.vue'
 import { ariaKeys } from '../../../../ui/shortcuts'
 import { warm, openSearch } from '../search/open'
 import Appearance from './Appearance.vue'
+import { look, titleOf } from '../appearance'
 import { areas as all, foundations, type Area } from './areas'
 import { useReach } from './reach'
 import WordMark from './WordMark.vue'
@@ -16,11 +17,21 @@ import WordMark from './WordMark.vue'
 const route = useRoute()
 const reach = useReach()
 const areas = all.filter((area) => reach(area.to))
+type Place = Pick<Area, 'to' | 'label' | 'below'>
 /** What the foot of the page has on a wide screen is in the menu on a phone. */
-const places = reach(foundations.to) ? [...areas, { ...foundations, below: /^\/foundations/ }] : areas
-const here = (area: Area): boolean => current(area) !== undefined && (route.path !== foundations.to || area.to === foundations.to)
-const current = (area: Area): 'page' | 'true' | undefined => (route.path === area.to ? 'page' : area.below.test(route.path) ? 'true' : undefined)
+const places = [{ to: '/', label: 'Start page', below: /^\/$/ }, ...areas, ...(reach(foundations.to) ? [{ ...foundations, below: /^\/foundations/ }] : [])]
+const here = (area: Place): boolean => current(area) !== undefined && (path.value !== foundations.to || area.to === foundations.to)
+/** GitHub Pages ends the address of a folder with a slash. */
+const path = computed(() => route.path.replace(/(.)\/$/, '$1'))
+const current = (area: Place): 'page' | 'true' | undefined => (path.value === area.to ? 'page' : area.below.test(path.value) ? 'true' : undefined)
 const menu = ref(false)
+const appearance = ref(false)
+/** The keys that work now: whoever has turned single letters off is not told of them. */
+const keys = computed(() => [ariaKeys('/'), ariaKeys('mod+k')].filter(Boolean).join(' '))
+function dress(): void {
+  menu.value = false
+  appearance.value = true
+}
 </script>
 
 <template>
@@ -30,16 +41,17 @@ const menu = ref(false)
       <RouterLink v-for="area in areas" :key="area.to" :to="area.to" class="area" :data-text="area.label" :aria-current="current(area)"><span>{{ area.label }}</span></RouterLink>
     </nav>
     <div class="tools">
-      <button type="button" class="site-tool search" aria-label="Search" aria-haspopup="dialog" :aria-keyshortcuts="`${ariaKeys('/')} ${ariaKeys('mod+k')}`" @pointerenter="warm" @focus="warm" @click="openSearch()">
+      <button type="button" class="site-tool search" aria-label="Search" aria-haspopup="dialog" :aria-keyshortcuts="keys" @pointerenter="warm" @focus="warm" @click="openSearch()">
         <Icon name="search" size="sm" /><span class="word">Search</span><Kbd class="key" keys="/" hint />
       </button>
-      <Appearance />
+      <Appearance v-model="appearance" />
       <button type="button" class="site-tool menu" aria-haspopup="dialog" :aria-expanded="menu" aria-label="Menu" @click="menu = true"><Icon name="menu" /></button>
     </div>
     <Sheet v-model="menu" title="Menu">
       <nav class="list" aria-label="Site">
         <RouterLink v-for="area in places" :key="area.to" :to="area.to" :aria-current="here(area) ? current(area) : undefined" @click="menu = false"><span>{{ area.label }}</span><Icon v-if="here(area)" name="check" /></RouterLink>
-        <a class="out" href="https://github.com/govengers/ui">Source on GitHub<Icon name="external-link" size="sm" /></a>
+        <button type="button" class="out" aria-haspopup="dialog" @click="dress">Appearance<span class="now">{{ titleOf(look) }}</span></button>
+        <a href="https://github.com/govengers/ui">Source on GitHub<Icon name="external-link" size="sm" /></a>
       </nav>
     </Sheet>
   </header>
@@ -76,10 +88,12 @@ const menu = ref(false)
 }
 .list { display: grid; }
 /* The ground of a press reaches the edges of the sheet, the words stay where they are. */
-.list a { display: flex; align-items: center; justify-content: space-between; min-height: var(--ui-touch-min); margin-inline: calc(-1 * var(--ui-space-2)); padding-inline: var(--ui-space-2); border-radius: var(--ui-radius-control); color: var(--ui-ink); font-size: var(--ui-text-lg); text-decoration: none; }
-.list a:active { background: var(--ui-selected); color: var(--ui-on-selected); }
-.list a[aria-current] > span { font-weight: var(--ui-weight-semibold); }
-.list .out { margin-block-start: var(--ui-space-3); color: var(--ui-ink-2); font-size: var(--ui-text-md); }
+.list > * { display: flex; align-items: center; justify-content: space-between; min-height: var(--ui-touch-min); margin-inline: calc(-1 * var(--ui-space-2)); padding: 0 var(--ui-space-2); border: 0; border-radius: var(--ui-radius-control); background: none; color: var(--ui-ink); font-size: var(--ui-text-lg); text-align: start; text-decoration: none; }
+.list > :active { background: var(--ui-selected); color: var(--ui-on-selected); }
+.list > [aria-current] > span { font-weight: var(--ui-weight-semibold); }
+.list > .out { margin-block-start: var(--ui-space-3); }
+.now { color: var(--ui-muted); font-size: var(--ui-text-md); }
+@media (hover: hover) { .list > :hover:not(:active) { background: var(--ui-surface-2); } }
 @media (max-width: 64rem) { .search { min-width: 0; } .key { display: none; } }
 @media (max-width: 48rem) {
   .bar { gap: var(--ui-space-2); }

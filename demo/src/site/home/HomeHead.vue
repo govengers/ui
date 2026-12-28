@@ -2,7 +2,7 @@
 import { pieces } from 'virtual:catalog'
 import CopyButton from '../../../../ui/CopyButton/CopyButton.vue'
 import Button from '../../../../ui/Button/Button.vue'
-import { looks } from '../appearance'
+import { chosen, look, looks, titleOf } from '../appearance'
 import { prompt } from './prompt'
 
 const pages = pieces.filter((piece) => piece.group === 'Pages').length
@@ -17,7 +17,7 @@ const components = pieces.filter((piece) => !['Pages', 'Patterns', 'Modules'].in
     </div>
     <div class="actions">
       <Button variant="primary" to="/looks">Choose a look</Button>
-      <CopyButton :value="prompt" label="Copy the agent prompt" size="md" variant="secondary" />
+      <CopyButton :value="prompt" :label="chosen ? `Copy the prompt for ${titleOf(look)}` : 'Copy the agent prompt'" size="md" variant="secondary" />
     </div>
   </header>
 </template>

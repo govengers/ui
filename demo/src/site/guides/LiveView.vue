@@ -146,10 +146,11 @@ defineExpose({ ask, inside, scale })
       v-if="src" ref="frame" :src="src" :style="style" :data-stands="stands || undefined"
       :title="title ?? ''" :inert="title === undefined || !stands" :aria-hidden="title === undefined || undefined" :tabindex="title === undefined ? -1 : undefined" :scrolling="title === undefined ? 'no' : undefined"
     />
-    <!-- Only where somebody is to use it: a picture stands beside a text that says what it shows. -->
-    <template v-if="title !== undefined && !stands">
-      <EmptyState v-if="silent" class="silent" kind="failed" title="The application did not start" description="The connection may be slow."><template #action><Button @click="again">Try again</Button></template></EmptyState>
-      <div v-else class="waits"><Skeleton width="30%" height="2rem" shape="rect" /><Skeleton shape="row" lead="none" :count="5" :lines="2" /></div>
+    <template v-if="!stands">
+      <EmptyState v-if="silent && title !== undefined" class="silent" kind="failed" title="The application did not start" description="The connection may be slow."><template #action><Button @click="again">Try again</Button></template></EmptyState>
+      <!-- A picture stands beside a text that says what it shows: a reader hears nothing of it. -->
+      <p v-else-if="silent" class="silent none" aria-hidden="true">The picture did not load.</p>
+      <div v-else-if="title !== undefined" class="waits"><Skeleton width="30%" height="2rem" shape="rect" /><Skeleton shape="row" lead="none" :count="5" :lines="2" /></div>
     </template>
   </div>
 </template>
@@ -163,4 +164,6 @@ iframe[data-stands] { opacity: 0.999; }
 iframe[inert] { pointer-events: none; }
 .waits, .silent { position: absolute; inset: 0; padding: var(--ui-space-8) var(--ui-space-6); }
 .waits { display: grid; align-content: start; gap: var(--ui-space-8); }
+/* On the ground of a look that is not the one of the page: its own ground under the words. */
+.none { display: grid; place-content: center; background: var(--ui-surface-2); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 </style>

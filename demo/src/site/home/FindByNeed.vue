@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Every piece by what it is for, as plain columns of names, and the search for whoever has another word.
+// The pieces by what they are for, as plain columns of names, and the search for whoever has another word.
 // The modules stay in the gallery: they come along with the pieces that need them.
 import { RouterLink } from 'vue-router'
 import { pieces } from 'virtual:catalog'
@@ -22,7 +22,7 @@ const examples = ['side panel', 'kanban', 'kpi', 'date range']
 <template>
   <section class="find" aria-labelledby="find">
     <header>
-      <h2 id="find">Every piece, by what it is for</h2>
+      <h2 id="find" tabindex="-1">Pieces and guides, by what they are for</h2>
       <button type="button" class="field" aria-haspopup="dialog" @pointerenter="warm" @focus="warm" @click="openSearch()"><Icon name="search" size="sm" />What do you need?</button>
       <p>Your own words will do: <template v-for="(word, index) in examples" :key="word"><button type="button" class="word" @click="openSearch(word)">{{ word }}</button>{{ index < examples.length - 2 ? ', ' : index === examples.length - 2 ? ' or ' : '.' }}</template></p>
     </header>
@@ -67,6 +67,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 h3 a { color: inherit; text-decoration: none; }
 li a { display: inline-flex; align-items: center; min-height: 1.75rem; color: var(--ui-ink-2); font-size: var(--ui-text-sm); text-decoration: none; }
 @media (hover: hover) { :is(h3, li) a:hover { color: var(--ui-link); text-decoration: underline; } .field:hover { border-color: var(--ui-ink-2); } }
-@media (pointer: coarse) { li a { min-height: var(--ui-touch-min); } }
+/* A word is as large as a finger, and the sentence around it stays one. */
+@media (pointer: coarse) { :is(li a, .word) { min-height: var(--ui-touch-min); } .word { padding-inline: 0.625rem; margin-inline: -0.625rem; } }
 @media (max-width: 48rem) { header { grid-template-columns: minmax(0, 1fr); margin-block-end: var(--ui-space-5); } }
 </style>

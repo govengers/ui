@@ -55,7 +55,7 @@ useShortcuts(() => t('ui.shortcutsEverywhere'), () => (keys.value === undefined 
   .foot :is(a, .keys):hover { color: var(--ui-ink); }
   .keys { display: inline-flex; }
 }
-@media (max-width: 48rem) { .page { padding-block-start: var(--ui-space-5); } .foot a { min-height: var(--ui-touch-min); } }
+@media (max-width: 48rem) { .page { padding-block-start: var(--ui-space-5); } .foot :is(a, .keys) { min-height: var(--ui-touch-min); } .foot nav { row-gap: 0; } }
 </style>
 
 <style>

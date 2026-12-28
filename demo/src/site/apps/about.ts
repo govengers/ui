@@ -47,7 +47,7 @@ export const about: Readonly<Record<string, About>> = {
   },
   agents: {
     kind: 'Agents',
-    scene: 'Agents did the work, six decisions are left to a person. The first: pay 14 refunds, €763.90, before 10:00.',
+    scene: 'Agents did the work, six decisions are left to a person. The first: 14 refunds, €763.90 in all, before 10:00.',
     attempt: 'Leave out Erik Sand, who travelled after all: 14 refunds become 13, and €702.60 go out.',
     pieces: ['AgentDock', 'JobProgress', 'Activity', 'BarList', 'RadioGroup', 'CommandPalette', 'AppShell', 'Checkbox', 'Dialog'],
   },

@@ -29,7 +29,7 @@ const groups = computed(() => [...shortcuts.value].sort((a, b) => Number(a.group
 </script>
 
 <template>
-  <Dialog v-model="open" :title="t('ui.shortcuts')" size="lg" :inline="inline">
+  <Dialog v-model="open" :title="t('ui.shortcuts')" :size="groups.length > 1 ? 'lg' : 'md'" :inline="inline">
     <!-- To read, not to answer: the focus is on the list, where the arrow keys scroll, not on the switch. -->
     <div class="ui-shortcut-sheet" tabindex="-1" :autofocus="!inline">
       <section v-for="({ group, shortcuts: list }, at) in groups" :key="group" class="ui-shortcut-sheet__group" :aria-labelledby="`${id}-${at}`">
@@ -51,9 +51,9 @@ const groups = computed(() => [...shortcuts.value].sort((a, b) => Number(a.group
 
 <style scoped>
 /* As many columns as fit; a group stays together. Padding, not margin: Safari carries a margin over into the next column. */
-.ui-shortcut-sheet { columns: 18rem; column-gap: var(--ui-space-10); }
+.ui-shortcut-sheet { columns: 18rem; column-gap: var(--ui-space-10); margin-inline: calc(-1 * var(--ui-space-2)); padding: var(--ui-space-1) var(--ui-space-2) 0; }
 /* It takes the focus when it opens: a person with a keyboard sees where the arrow keys scroll. */
-.ui-shortcut-sheet:focus-visible { border-radius: var(--ui-radius-sm); outline-offset: var(--ui-space-1); }
+.ui-shortcut-sheet:focus-visible { border-radius: var(--ui-radius-sm); outline-offset: -2px; }
 .ui-shortcut-sheet__group { break-inside: avoid; padding-block-end: var(--ui-space-5); }
 .ui-shortcut-sheet__heading { overflow-wrap: anywhere; margin-block-end: var(--ui-space-1); font-size: var(--ui-text-sm); color: var(--ui-muted); }
 .ui-shortcut-sheet__list { margin: 0; }

@@ -21,8 +21,8 @@ function fit(said: string, wish: string): number {
   if (a === b) return 1
   if (a.startsWith(b)) return 0.8
   if (plain(said).split(' ').some((word) => word.startsWith(plain(wish)))) return 0.6
-  // Three letters across the gap of two words are chance: "erp" is not in "rows per page".
-  return (b.length > 2 && plain(said).includes(plain(wish))) || (b.length > 4 && a.includes(b)) ? 0.3 : 0
+  // A few letters inside a word or across the gap of two are chance: "date" is not in "update", "erp" not in "rows per page".
+  return b.length > 4 && a.includes(b) ? 0.3 : 0
 }
 
 interface Said { name: string; words: readonly string[]; line: string }
@@ -77,11 +77,12 @@ interface Row { id: string; label: string; hint: string }
  */
 export function insteadOf(all: readonly Elsewhere[], pieces: readonly Piece[], wish: string): Row[] {
   return findElsewhere(all, wish).flatMap(({ thing, by }) => {
-    const word = by!.charAt(0).toUpperCase() + by!.slice(1)
     const named = thing.pieces.flatMap((name) => pieces.filter((piece) => piece.name === name))
     if (named.length > 0) return named.map((piece) => ({ id: piece.to, label: piece.name, hint: `For ${by}: ${thing.use}` }))
     const why = /^none, (.*)$/.exec(thing.use)?.[1]
-    return [{ id: thing.use.includes('--ui-') ? '/foundations' : '/components', label: word, hint: why ? why.charAt(0).toUpperCase() + why.slice(1) : `Take ${thing.use}` }]
+    const tokens = thing.use.includes('--ui-')
+    // The row says where it leads, not what is missing: Enter opens it.
+    return [{ id: tokens ? '/foundations' : '/components', label: tokens ? 'Foundations' : 'All components', hint: why ? `No ${by}: ${why}` : `For ${by}: ${thing.use}` }]
   })
 }
 
@@ -95,6 +96,10 @@ function distance(a: string, b: string): number {
   }
   return row[b.length]!
 }
+
+/** The page of the site a mistyped address may have meant: "componets", "agent", "app". */
+export const nearestPlace = <Place extends { to: string }>(word: string, places: readonly Place[]): Place | undefined =>
+  places.map((place) => ({ place, off: distance(bare(word), bare(place.to)) })).filter(({ off }) => bare(word).length > 2 && off <= 1).sort((a, b) => a.off - b.off)[0]?.place
 
 /** The pieces a mistyped or old name may have meant: "Buton", "DatePicker". */
 export function nearest(word: string, pieces: readonly Piece[], limit: number): Piece[] {

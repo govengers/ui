@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { elsewhere, pieces } from 'virtual:catalog'
-import { findElsewhere, findPieces, insteadOf, nearest } from './find'
+import { areas, foundations } from '../frame/areas'
+import { findElsewhere, findPieces, insteadOf, nearest, nearestPlace } from './find'
 
 const top = (wish: string, among = 3): string[] => findPieces(pieces, wish, among).map(({ thing }) => thing.name)
 
@@ -35,6 +36,7 @@ describe('the search finds a piece by what people call it', () => {
   test('nothing is claimed for nonsense or an empty text', () => {
     expect(top('zzxqv')).toEqual([])
     expect(top('erp')).toEqual([])
+    expect(top('date', pieces.length)).not.toContain('UpdateHint')
     expect(top('  ')).toEqual([])
   })
 })
@@ -57,7 +59,13 @@ test('every row of what is not here leads to a page: the piece to take, the toke
     expect(hint).not.toContain('none')
   }
   expect(insteadOf(elsewhere, pieces, 'carousel').map(({ label }) => label)).toEqual(['Card', 'Pagination'])
-  expect(insteadOf(elsewhere, pieces, 'pricing table')).toEqual([{ id: '/components', label: 'Pricing table', hint: 'The collection has no marketing pages' }])
+  expect(insteadOf(elsewhere, pieces, 'pricing table')).toEqual([{ id: '/components', label: 'All components', hint: 'No pricing table: the collection has no marketing pages' }])
+})
+
+test('an address of the site with a slip in it leads to that page, a word that is none of them nowhere', () => {
+  const places = [...areas, foundations]
+  for (const [word, to] of [['componets', '/components'], ['agnts', '/agents'], ['app', '/apps'], ['pattern', '/patterns'], ['Foundation', '/foundations']] as const) expect([word, nearestPlace(word, places)?.to]).toEqual([word, to])
+  for (const word of ['Dialogue', 'blog', 'x', 'Tabs']) expect([word, nearestPlace(word, places)]).toEqual([word, undefined])
 })
 
 test('a mistyped or old name leads to the nearest', () => {

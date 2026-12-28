@@ -4,7 +4,7 @@
 import { computed } from 'vue'
 import { looks as shipped, type Look } from '../looks'
 import { applications } from '../first'
-import { brandLooks, chosen, density, densityChosen, missed, preset, theme, themeChosen, wanted } from '../presets'
+import { brandLooks, chosen, density, densityChosen, missed, motion, preset, reset, theme, themeChosen, wanted } from '../presets'
 import { samples } from '../samples'
 import type { Theme } from '../../../ui/theme'
 import { clean, differing, dressed, type Settings } from '../samples/address'
@@ -31,6 +31,11 @@ function usual(to: string): { look: string; theme: Theme } {
   const app = pathname === '/' ? apps.find((each) => each.id === searchParams.get('app')) ?? apps[0]! : undefined
   return { look: app?.look ?? 'neutral', theme: app?.theme ?? 'auto' }
 }
+
+/** Somebody set something here, or came by an address that did. */
+export const changed = computed(() => chosen.value || themeChosen.value || densityChosen.value || motion.value !== 'system')
+/** Back to how this page looks for who chose nothing: every application in its own look again. */
+export const resetAt = (to: string): void => reset(usual(to))
 
 /** What an address has to say so that the page looks as it does now. */
 export function settingsFor(to: string): Settings {

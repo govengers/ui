@@ -150,6 +150,16 @@ export function choose(change: { look?: string; theme?: First['theme']; density?
   if (change.motion !== undefined) { motion.value = change.motion; keep('motion', change.motion) }
 }
 
+/** As for somebody who chose nothing yet, here and at the next visit; `plain` is how the page looks then. */
+export function reset(plain: { look: string; theme: First['theme'] }): void {
+  for (const key of ['preset', 'theme', 'density', 'motion']) try { localStorage.removeItem(`demo.${key}`) } catch { /* private mode: nothing is kept */ }
+  chosen.value = themeChosen.value = densityChosen.value = false
+  preset.value = plain.look
+  theme.value = plain.theme
+  density.value = 'comfortable'
+  motion.value = 'system'
+}
+
 // An application in a frame follows the site: its motion always, its theme when neither its address nor its own choice names one.
 window.addEventListener('storage', event => {
   if (event.key === 'demo.motion') motion.value = first('', '', stored, everything).motion
