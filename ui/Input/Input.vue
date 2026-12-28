@@ -2,7 +2,7 @@
 // Input: the one text-like input. Native types only (D9); a password gets a reveal button, a search
 // its icon and a button that clears it. Takes id, describedby, invalid and required from a surrounding
 // Field. Attributes (aria-label, data-action, autofocus) land on the <input>, class and style on the box.
-import { computed, nextTick, onScopeDispose, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onScopeDispose, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '../Icon/Icon.vue'
 import { fieldId, useControl, useLimit } from '../Field/field'
@@ -32,13 +32,19 @@ const props = withDefaults(defineProps<{
 }>(), { type: 'text', size: 'md', modelValue: '' })
 
 const emit = defineEmits<{ 'update:modelValue': [value: string | number | null] }>()
-const slots = defineSlots<{ prefix?(): unknown; suffix?(): unknown }>()
+defineSlots<{ prefix?(): unknown; suffix?(): unknown }>()
 
 const { t } = useI18n()
 const input = ref<HTMLInputElement | null>(null)
 const id = fieldId()
-// "Amount, EUR": what stands beside the text belongs to it for somebody who hears it.
-const { native, box, name: called } = useControl(() => [slots.prefix && `${id}-prefix`, slots.suffix && `${id}-suffix`])
+// "Amount, EUR": what stands beside the text belongs to it for somebody who hears it; a button there
+// speaks for itself.
+const beside = ref<string[]>([])
+onMounted(() => {
+  const affixes = [...input.value!.parentElement!.querySelectorAll(':scope > .ui-input__affix[id]')]
+  beside.value = affixes.filter((affix) => !affix.querySelector('button, a, select') && affix.textContent?.trim()).map((affix) => affix.id)
+})
+const { native, box, name: called } = useControl(() => beside.value)
 const checkLimit = useLimit(input, () => props.limit)
 
 const revealed = ref(false)

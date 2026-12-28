@@ -17,8 +17,9 @@ describe('alone and in a Field', () => {
     const { input } = show({ id: 'vat', 'aria-describedby': 'vat-help', required: '', 'data-action': 'setVat' })
     expect([input.id, input.getAttribute('aria-describedby'), input.required, input.dataset['action']]).toEqual(['vat', 'vat-help', true, 'setVat'])
   })
-  test('in a Field takes its id; what stands beside the text belongs to it', () => {
-    const { root, input } = show({ class: 'wide' }, { suffix: () => 'kg' }, 'Weight')
+  test('in a Field takes its id; the unit beside the text belongs to it, a button there does not', async () => {
+    const { root, input } = show({ class: 'wide' }, { suffix: () => 'kg', prefix: () => h('button', 'Weigh') }, 'Weight')
+    await settle(1)
     expect(input.labels![0]!.textContent).toBe('Weight')
     expect(input.getAttribute('aria-describedby')!.split(' ').map((id) => document.getElementById(id)?.textContent)).toEqual(['kg'])
     expect(root.querySelector('.ui-input')!.classList.contains('wide')).toBe(true)
