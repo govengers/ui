@@ -44,6 +44,6 @@ h3 button:focus-visible::after { outline: 2px solid var(--ui-focus); outline-off
 li p { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 @media (hover: hover) { li:hover:not([data-on]) .picture { border-color: var(--ui-border-strong); } }
 @media (max-width: 64rem) { .four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-/* At half its size nobody can judge letters and distances: a phone shows each at the width of a phone. */
-@media (max-width: 36rem) { .four { grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-8); } .picture { height: 18rem; } }
+/* At half its size nobody can judge letters and distances: a phone shows each at the width of a phone, and as high as three orders need. */
+@media (max-width: 36rem) { .four { grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-8); } .picture { height: 30rem; } }
 </style>
