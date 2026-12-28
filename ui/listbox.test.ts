@@ -120,6 +120,8 @@ describe('highlight', () => {
     ['half of such a letter marks all of it', 'Weiß', 'eis', 'W[eiß]'],
     ['a letter without its bar or dot', 'Łódź, Aydın', 'lodz aydin', '[Łódź], [Aydın]'],
     ['half of a double letter marks all of it', 'Œuvre', 'e', '[Œ]uvr[e]'],
+    ['a single letter beside other words stands alone', 'HM-204_rev-D.pdf in #drawings', 'rev d', 'HM-204_[rev]-[D].pdf in #drawings'],
+    ['letters alone are marked anywhere', 'Drawings', 'd', '[D]rawings'],
     ['astral characters, overlapping hits', '😀😀 a', '😀', '[😀😀] a'],
     ['an accent that stands as a letter of its own stays with its letter', 'Cafe\u0301 Rot', 'cafe', '[Cafe\u0301] Rot'],
     ['a mark that is compared stays with its letter, too', '\u0626', '\u064A', '[\u0626]'],

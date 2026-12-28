@@ -64,7 +64,7 @@ Do not load:
 | `fold(text)` | the text as it is compared: lower case, no accents (Latin, Greek, Cyrillic), `ß` as `ss`, `ı ł ø đ æ œ` as somebody types them without them, one sigma. A search on the server compares the same way, or "aydin" finds Aydın in one list and not in the other |
 | `foldName(text)` | a whole name as it is compared with another one: folded, one space between its words |
 | `matchOptions(options, text)` | the options (`{ label, hint? }`) whose label and hint hold every typed word, in any order; the label that is the text first, then those that start with it, else in the given order; no fuzzy match |
-| `highlight(label, query)` | the label as `{ text, match }` runs, `match` on every occurrence of each typed word, compared as `matchOptions` compares: "muller" marks "Müller" |
+| `highlight(label, query)` | the label as `{ text, match }` runs, `match` on every occurrence of each typed word, compared as `matchOptions` compares: "muller" marks "Müller". A single letter beside longer words is marked only where it stands alone: "rev D" |
 | `typeAhead(labels, typed, active, enabled?)` | for a list without a text field: the next option whose label starts with the letters, around the end; the same letter again goes on to the next one; `-1` when none does |
 | `grouped(options)` | `{ name, rows: { option, index }[] }[]`: options without a group first, then the groups in the order they first appear; `index` counts through all of them |
 

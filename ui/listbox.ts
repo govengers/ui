@@ -123,6 +123,7 @@ const graphemes = new Intl.Segmenter()
 /**
  * The label in runs, `match` on every occurrence of each typed word, compared like `matchOptions`
  * does (`fold`), so what was found is what is marked; overlapping occurrences merge into one run.
+ * A single letter beside other words is marked where it stands alone, if it does: "rev D" marks no d of "drawings".
  * Text, never HTML: render the runs as text nodes.
  */
 export function highlight(label: string, query: string): { text: string; match: boolean }[] {
@@ -137,9 +138,14 @@ export function highlight(label: string, query: string): { text: string; match: 
     for (let unit = 0; unit < plain.length; unit++) from.push(index)
   })
   const marked = new Array<boolean>(letters.length).fill(false)
-  for (const word of fold(query).split(/\s+/).filter(Boolean)) {
+  const words = fold(query).split(/\s+/).filter(Boolean)
+  const alone = (at: number): boolean => !/[\p{L}\p{N}]/u.test(`${folded[at - 1] ?? ''}${folded[at + 1] ?? ''}`)
+  for (const word of words) {
     // A search from every position, so overlapping hits count ("aa" marks all of "aaa").
-    for (let at = folded.indexOf(word); at !== -1; at = folded.indexOf(word, at + 1)) marked.fill(true, from[at]!, from[at + word.length - 1]! + 1)
+    const hits: number[] = []
+    for (let at = folded.indexOf(word); at !== -1; at = folded.indexOf(word, at + 1)) hits.push(at)
+    const single = /^[\p{L}\p{N}]$/u.test(word) && words.some((other) => other.length > 1)
+    for (const at of single ? hits.filter(alone) : hits) marked.fill(true, from[at]!, from[at + word.length - 1]! + 1)
   }
   const runs: { text: string; match: boolean }[] = []
   for (let start = 0, end = 0; start < letters.length; start = end) {
