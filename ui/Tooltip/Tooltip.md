@@ -4,7 +4,7 @@ tier: primitive
 group: Overlays
 line: One plain sentence beside its trigger, on hover and focus
 intent: [hover hint, help text, tooltip, hint, help on hover, show the name of an icon button, describe a button, hover text, teach a shortcut, show a cut name]
-uses: [Kbd, place, shortcuts]
+uses: [focus, Kbd, place, shortcuts]
 livewire: false
 status: ready
 laws: [paradox-of-the-active-user, law-of-proximity]
