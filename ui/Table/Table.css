@@ -154,7 +154,9 @@
   .ui-table__busy { --_row: 2px; }
 }
 @media print {
-  .ui-table__top, .ui-table__toolbar { display: none; }
+  .ui-table__top, .ui-table__toolbar, .ui-table__col-select, .ui-table__col-open, .ui-table__col-actions { display: none; }
+  .ui-table.ui-table { --_select: 0px; --_open: 0px; }
+  .ui-table.ui-table:not([data-grouped]) { --_name: var(--ui-table-inset); }
   .ui-table__box, .ui-table > .ui-table__box[data-wide], .ui-table[data-own-box] > .ui-table__box { overflow: visible; mask-image: none; }
   .ui-table__stale { position: static; }
   .ui-table[data-own-box] { max-height: none; }

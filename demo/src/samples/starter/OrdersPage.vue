@@ -162,6 +162,7 @@ useShortcuts(() => t('starter.orders.title'), () => [{ keys: '/', label: t('star
 .long { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; min-width: 12ch; overflow: hidden; white-space: normal; word-break: break-all; }
 .late { margin-inline-start: var(--ui-space-2); }
 .late, .overdue { font-family: var(--ui-font-sans); color: var(--ui-danger); white-space: nowrap; }
+@media print { .long { display: inline; word-break: normal; } }
 /* In two lines there is room for the status that is not as usual only. */
 @container (max-width: 34rem) {
   .narrow { display: inline; }
