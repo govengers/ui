@@ -23,7 +23,8 @@ export function holds(query: string, ...texts: readonly (string | undefined)[]):
   const words = fold(query).replace(/[-_#@]/g, ' ').split(/\s+/).filter(Boolean)
   return words.length > 0 && words.every((word) => text.includes(word))
 }
-const spoken = ({ text, decision, call }: Message): string => [text, decision && [decision.title, ...decision.values.map(({ value }) => value)].join(' '), call?.notes].filter(Boolean).join(' ')
+/** Everything a message says: its text, a question with its values, the notes of a talk. */
+export const spoken = ({ text, decision, call }: Message): string => [text, decision && [decision.title, ...decision.values.map(({ value }) => value)].join(' '), call?.notes].filter(Boolean).join(' ')
 
 export function searchMessages(state: State, query: string, filters: Filters = {}): Message[] {
   const { has, since, until } = filters

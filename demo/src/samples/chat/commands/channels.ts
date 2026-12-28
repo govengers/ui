@@ -57,10 +57,10 @@ export function leaveChannel({ id }: { id: Id }): Inverse {
   })
 }
 
-/** Readable, and nobody writes there any more. */
+/** Readable, and nobody writes there any more. Whoever made it decides so. */
 export function archiveChannel({ id, archived = true }: { id: Id; archived?: boolean }): Inverse {
   mayChange()
-  channelOf(id)
+  if (channelOf(id).createdBy !== state.me) throw new Refused('notYours')
   return change((rows) => rows.patch('conversations', id, { archivedAt: archived ? now() : undefined }))
 }
 
