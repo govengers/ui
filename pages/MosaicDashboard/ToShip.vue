@@ -74,9 +74,10 @@ async function ship({ id, number }: { id: string; number: string }): Promise<voi
 </template>
 
 <style scoped>
-.to-ship { display: grid; min-width: 0; border-radius: var(--ui-radius-card); overflow: clip; }
+.to-ship { display: grid; min-width: 0; border-radius: var(--ui-radius-card); overflow: clip; & > :deep(.ui-brand-panel) { border-radius: inherit; } }
 /* The text of the rows stands under the sentence, and what lies under a row reaches past it. */
 .to-ship__rows { --ui-list-p: var(--ui-brand-p); margin-inline: calc(-1 * var(--ui-brand-p)); padding-block-start: var(--ui-space-4); }
 .to-ship__more { align-self: start; font-size: var(--ui-text-sm); }
+@media (pointer: coarse) { .to-ship__more { display: inline-flex; align-items: center; min-height: var(--ui-touch-min); } }
 .to-ship__next { align-self: start; margin-block-start: var(--ui-space-4); }
 </style>

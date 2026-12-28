@@ -34,5 +34,5 @@ withDefaults(defineProps<{ sentence: Sentence; loading?: boolean | undefined; /*
 .says__so { color: inherit; text-decoration-color: var(--ui-border-strong); text-decoration-thickness: max(1px, 0.04em); text-underline-offset: 0.18em; }
 .says__rest { color: var(--ui-muted); }
 @media (hover: hover) { .says__so:hover { text-decoration-color: currentColor; } }
-@media (pointer: coarse) { .says__so { padding-block: var(--ui-space-2); } }
+@media (pointer: coarse) { .says__so { padding-block: calc((var(--ui-touch-min) - 1em) / 2); } }
 </style>
