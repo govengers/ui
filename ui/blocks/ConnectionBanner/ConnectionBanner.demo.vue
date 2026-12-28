@@ -12,7 +12,7 @@ import ConnectionBanner from './ConnectionBanner.vue'
 const { locale } = useI18n()
 
 const cause = ref<'offline' | 'server' | 'session' | 'version' | 'back'>('offline')
-const causes = [{ value: 'offline', label: 'No network' }, { value: 'server', label: 'No answer' }, { value: 'session', label: 'Signed out' }, { value: 'version', label: 'Old page' }, { value: 'back', label: 'Back again' }] as const
+const causes = [{ value: 'offline', label: 'Offline' }, { value: 'server', label: 'No answer' }, { value: 'session', label: 'Signed out' }, { value: 'version', label: 'Old page' }, { value: 'back', label: 'Back again' }] as const
 /** Without a network trying again does not help; signing in and reloading do. */
 async function reconnect(): Promise<void> {
   await new Promise(resolve => setTimeout(resolve, 700))
