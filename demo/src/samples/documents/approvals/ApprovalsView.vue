@@ -65,11 +65,11 @@ const order = computed({
 
 const columns = computed<TableColumn[]>(() => {
   const label = (key: string): string => t(`documents.approvals.column.${key}`)
-  const [document, way] = [{ key: 'title', label: label('document') }, { key: 'steps', label: label('route'), width: '12rem', from: 42, hideOnPhone: true }]
+  const [document, way] = [{ key: 'title', label: label('document') }, { key: 'steps', label: label('route'), width: '12rem', from: byDate.value ? 54 : 42, hideOnPhone: true }]
   if (kind.value === 'finished') return [document, way, { key: 'askedByName', label: label('asked'), width: '10rem', from: 50 }, { key: 'finishedAt', label: label('finished'), figures: true, width: '11rem', sortable: 'desc' }]
   return [
     document, ...(byDate.value ? [{ key: 'waiting', label: label('waiting'), width: '11rem' }] : []), way,
-    { key: 'since', label: label('since'), width: '5.75rem', sortable: byDate.value, hideOnPhone: true },
+    { key: 'since', label: label('since'), width: '5.75rem', from: byDate.value ? 42 : 0, sortable: byDate.value, hideOnPhone: true },
     { key: 'due', label: label('due'), width: '7rem', sortable: byDate.value, phone: 'figure' },
   ]
 })
