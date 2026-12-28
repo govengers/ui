@@ -1,0 +1,140 @@
+// The invoices as a visitor uses them. The figures are those of the specification: 22,707.85 open in
+// 14 invoices, 3,518.60 of it overdue in five.
+import { describe, expect, test } from 'bun:test'
+import { settle } from '../../../../scripts/test/mount'
+import { findAction } from '../../../../ui/agent/registry'
+import { invoiceTotals } from './rules/posting'
+import { books } from './state/books'
+import { openOf } from './state/derived'
+import { all, button, key, open, press, type, words } from './testing'
+
+const rows = (root: ParentNode): string[] => all(root, 'main tbody tr').map(words)
+const tabs = (root: ParentNode): string[] => all(root, 'main .ui-page-header [role="tab"]').map(words)
+const count = (root: ParentNode): string => words(root.querySelector('nav a[href="/invoices"]')).replace(/\D/g, '')
+const drawer = (): HTMLElement => document.querySelector<HTMLElement>('dialog.ui-sheet')!
+const dialog = (name: string): HTMLElement => all(document, 'dialog').find((each) => words(each.querySelector('h2')) === name)!
+
+describe('the list', () => {
+  test('opens on what is overdue, the oldest first, and every tab counts what it shows', async () => {
+    const { root } = await open('/invoices')
+    expect(words(root.querySelector('.ui-page-header'))).toContain('22,707.85 open, 3,518.60 of it overdue')
+    expect(tabs(root)).toEqual(['Overdue 5', 'Open 14', 'Draft 1', 'Paid 8', 'All 23'])
+    expect(rows(root)).toHaveLength(5)
+    expect(rows(root)[0]).toContain('Café ZwiebackRE-2026-016918.09.202667 days late2nd, 10.11.318.92')
+    expect(count(root)).toBe('5')
+    for (const [name, number] of [['Open 14', 14], ['Draft 1', 1], ['Paid 8', 8], ['All 23', 23]] as const) {
+      await press(button(root, name))
+      expect(rows(root)).toHaveLength(number)
+    }
+  })
+
+  test('search, sort and tab stand in the address', async () => {
+    const { root, router } = await open('/invoices?tab=all&q=queller&sort=-gross')
+    expect(rows(root)).toHaveLength(4)
+    expect(rows(root)[0]).toContain('5,189.50')
+    await type(root.querySelector<HTMLInputElement>('input[name="q"]')!, 'nobody')
+    expect(words(root.querySelector('main .ui-empty-state'))).toContain('No invoice with “nobody”')
+    await press(button(root, 'Clear search'))
+    expect(router.currentRoute.value.query).toEqual({ tab: 'all', sort: '-gross' })
+  })
+
+  test('a bank line that is confirmed settles its invoice here', async () => {
+    const { root, go } = await open('/?line=t32')
+    await press(root.querySelector<HTMLElement>('[data-line="t32"] [data-main]'))
+    await go('/invoices?tab=paid')
+    expect(rows(root)[0]).toContain('Harmsen Fährdienst KGRE-2026-019227.11.202604.12.20263,570.00')
+    await go('/invoices?tab=all&id=RE-2026-0192')
+    expect(words(drawer())).toContain('3,570.00 paid, bank line')
+  })
+})
+
+describe('reminders', () => {
+  test('one letter per customer, in the tone of the most reminded invoice, and one step to take back', async () => {
+    const { root } = await open('/invoices')
+    await press(root.querySelector<HTMLElement>('main thead input'))
+    expect(words(root.querySelector('main'))).toContain('3,518.60 EUR')
+    await press(button(root, 'Send 4 reminders'))
+    const letters = dialog('Send 4 reminders')
+    const text = letters.querySelector('textarea')!.value
+    expect(text).toContain('Dear Café Zwieback,')
+    expect(text).toContain('this is our letter number 3')
+    expect(text).toContain('Invoice RE-2026-0169, due 02.10.2026: 318.92 EUR\nInvoice RE-2026-0185, due 27.11.2026: 1,190.00 EUR')
+    expect(text).toContain('Please transfer 1,508.92 EUR by 22.12.2026.')
+    await press(button(letters, 'Send 4 letters'))
+    expect(rows(root).every((row) => row.includes('08.12.'))).toBe(true)
+    await key('z', { code: 'KeyZ', ctrlKey: true })
+    expect(rows(root).filter((row) => row.includes('none'))).toHaveLength(3)
+  })
+
+  test('nobody is reminded twice on one day', async () => {
+    const { root } = await open('/invoices?id=RE-2026-0181')
+    for (const _ of [1, 2]) {
+      await press(button(drawer(), 'Send reminder'))
+      await press(button(dialog('Send a reminder'), 'Send'))
+    }
+    expect(words(dialog('Send a reminder').querySelector('[role="alert"]'))).toBe('A reminder for RE-2026-0181 went out today.')
+    expect(books.invoices['RE-2026-0181']?.reminders).toEqual(['2026-12-08'])
+    expect(words(root.querySelector('main tbody'))).toContain('1st, 08.12.')
+  })
+})
+
+describe('one invoice', () => {
+  test('its paper adds up to the entry behind it, for every invoice there is', async () => {
+    const { go } = await open('/invoices?tab=all')
+    for (const invoice of Object.values(books.invoices)) {
+      await go(`/invoices?tab=all&id=${invoice.id}`)
+      const { gross } = invoiceTotals(invoice)
+      expect(words(drawer().querySelector('.paper .total dd'))).toBe((gross / 100).toLocaleString('en-GB', { minimumFractionDigits: 2 }))
+      // The four from before November came over inside a monthly total.
+      const entry = books.entries[`e-${invoice.id}`]
+      expect(entry !== undefined).toBe(invoice.no !== '' && invoice.date >= '2026-11')
+      if (entry) expect(entry.postings.find(({ no }) => no === '1400')?.amount).toBe(gross)
+    }
+  })
+
+  test('paid at the counter: it leaves the overdue ones, and comes back with Undo', async () => {
+    const { root } = await open('/invoices?id=RE-2026-0181')
+    await press(button(drawer(), 'Paid in cash'))
+    expect(words(drawer())).toContain('Paid in full')
+    expect(tabs(root)[0]).toBe('Overdue 4')
+    expect(count(root)).toBe('4')
+    await key('z', { code: 'KeyZ', ctrlKey: true })
+    expect(tabs(root)[0]).toBe('Overdue 5')
+  })
+
+  test('a cancellation is asked first, gets the next number and settles both', async () => {
+    const { root } = await open('/invoices?id=RE-2026-0190')
+    await press(button(drawer(), 'Cancel invoice'))
+    const question = dialog('Cancel RE-2026-0190?')
+    expect(words(question)).toContain('A cancellation with the number RE-2026-0196 takes back 834.60 EUR')
+    await press(button(question, 'Cancel invoice'))
+    expect(openOf({ id: 'RE-2026-0190' })).toBe(0)
+    expect(words(drawer())).toContain('Cancelled by RE-2026-0196')
+    expect(tabs(root)).toEqual(['Overdue 4', 'Open 13', 'Draft 1', 'Paid 8', 'All 24'])
+    await key('z', { code: 'KeyZ', ctrlKey: true })
+    expect(openOf({ id: 'RE-2026-0190' })).toBe(0)
+  })
+})
+
+describe('the states', () => {
+  test('nothing overdue names what falls due next', async () => {
+    const { root } = await open('/invoices')
+    for (const id of ['RE-2026-0169', 'RE-2026-0174', 'RE-2026-0181', 'RE-2026-0185', 'RE-2026-0190']) await findAction('recordPayment')!.run({ invoice: id })
+    await settle(8)
+    expect(words(root.querySelector('main .ui-empty-state'))).toContain('Nothing is overdueThe next one falls due tomorrow: Brauerei Siebenfaden GmbH, 3,938.90.')
+    expect(count(root)).toBe('')
+  })
+  test('loading, first day, failed read', async () => {
+    const { root } = await open('/invoices', { show: 'loading' })
+    expect(root.querySelector('main table')?.getAttribute('aria-busy')).toBe('true')
+  })
+  test('the first day', async () => {
+    const { root } = await open('/invoices', { show: 'empty' })
+    expect(words(root.querySelector('main'))).toContain('No invoices yet')
+  })
+  test('a failed read keeps the rows and says from when they are', async () => {
+    const { root } = await open('/invoices', { show: 'error' })
+    expect(words(root.querySelector('.ui-banner'))).toContain('You see them as they were at 07:10.')
+    expect(rows(root)).toHaveLength(5)
+  })
+})

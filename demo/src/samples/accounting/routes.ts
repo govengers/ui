@@ -9,7 +9,8 @@ export type ViewName = 'bank' | 'invoices' | 'invoices.detail' | 'bills' | 'bill
 
 export const views: Record<ViewName, { path: string; title?: string; view?: View }> = {
   bank: { path: '/', title: 'accounting.title.bank', view: () => import('./views/Bank.vue') },
-  invoices: { path: '/invoices', title: 'accounting.title.invoices' },
+  // ?tab=all&id=RE-2026-0169 opens the drawer
+  invoices: { path: '/invoices', title: 'accounting.title.invoices', view: () => import('./views/Invoices.vue') },
   // A draft has the id `draft-1`, an issued invoice its number.
   'invoices.detail': { path: '/invoices/:id' },
   bills: { path: '/bills', title: 'accounting.title.bills' },
@@ -28,6 +29,9 @@ export const routes: RouteRecordRaw[] = Object.entries(views).flatMap(([name, { 
 export function linkTo(name: ViewName, params?: Record<string, string>, query?: Record<string, string>): RouteLocationRaw | undefined {
   return views[name].view && { name, ...(params ? { params } : {}), ...(query ? { query } : {}) }
 }
+
+/** An invoice: its own page, and until there is one the list with its drawer open. */
+export const invoiceLink = (id: string): RouteLocationRaw | undefined => linkTo('invoices.detail', { id }) ?? linkTo('invoices', undefined, { tab: 'all', id })
 
 export const areas = ['bank', 'invoices', 'bills', 'vat', 'reports'] as const
 export const navigation = (t: (key: string) => string): SampleNavItem[] => areas.filter((name) => views[name].view).map((name) => ({ name, label: t(`accounting.nav.${name}`), icon: areaIcons[name] }))

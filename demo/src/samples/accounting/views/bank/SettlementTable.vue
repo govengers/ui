@@ -3,9 +3,11 @@
 // arrived, and what stays open. Shown only where that is more than one plain amount.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { RouterLink } from 'vue-router'
 import { useWords } from '../../parts/words'
 import { addDays, sum } from '../../rules/money'
 import type { Line, Match } from '../../rules/types'
+import { invoiceLink, linkTo } from '../../routes'
 import { books } from '../../state/books'
 import { customerOf, openOf, owedOn } from '../../state/derived'
 
@@ -13,7 +15,7 @@ const props = defineProps<{ line: Line; match: Extract<Match, { kind: 'items' }>
 const { t } = useI18n()
 const { money, date } = useWords()
 
-const items = computed(() => props.match.items.map(({ of, id, amount }) => ({ id, amount, name: t(`accounting.bank.pays.${of}`, { number: of === 'invoice' ? id : (books.bills[id]?.no ?? id) }) })))
+const items = computed(() => props.match.items.map(({ of, id, amount }) => ({ id, amount, to: of === 'invoice' ? invoiceLink(id) : linkTo('bills', undefined, { id }), name: t(`accounting.bank.pays.${of}`, { number: of === 'invoice' ? id : (books.bills[id]?.no ?? id) }) })))
 const waived = computed(() => sum((props.match.rest?.postings ?? []).map(({ amount }) => amount)))
 const waivedAs = computed(() => {
   if (props.match.rest?.why === 'fee') return t('accounting.bank.pays.fee')
@@ -33,7 +35,7 @@ const worthIt = computed(() => items.value.length > 1 || waived.value !== 0 || r
 
 <template>
   <dl v-if="worthIt" class="settles">
-    <div v-for="item in items" :key="item.id"><dt>{{ item.name }}</dt><dd>{{ money(item.amount) }}</dd></div>
+    <div v-for="item in items" :key="item.id"><dt><component :is="item.to ? RouterLink : 'span'" :to="item.to">{{ item.name }}</component></dt><dd>{{ money(item.amount) }}</dd></div>
     <div v-if="waived !== 0"><dt>{{ waivedAs }}</dt><dd>{{ money(-waived) }}</dd></div>
     <div v-if="items.length > 1 || waived !== 0" class="total"><dt>{{ t(line.amount > 0 ? 'accounting.bank.pays.received' : 'accounting.bank.pays.paid') }}</dt><dd>{{ money(line.amount) }}</dd></div>
     <div v-if="remains > 0"><dt>{{ t('accounting.bank.pays.open') }}</dt><dd>{{ money(remains) }}</dd></div>

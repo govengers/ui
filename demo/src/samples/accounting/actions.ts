@@ -15,6 +15,14 @@ export const bankActions = {
   fetchLines: { name: 'fetchLines', description: 'Asks the bank for new lines.', page: 'bank.lines', mutating: true },
 } satisfies Record<string, AgentAction>
 
+const invoice = 'The number of an invoice, RE-2026-0169'
+
+export const invoiceActions = {
+  sendReminder: { name: 'sendReminder', description: 'Sends the next reminder for overdue invoices; those of one customer share a letter.', params: { invoices: 'Numbers of overdue invoices, separated by commas' }, page: 'invoices.list', mutating: true },
+  recordPayment: { name: 'recordPayment', description: 'Books what is open on an invoice as paid in cash.', params: { invoice }, page: 'invoices.list', mutating: true },
+  cancelInvoice: { name: 'cancelInvoice', description: 'Cancels an unpaid invoice with a cancellation of its own number. Cannot be undone: ask first.', params: { invoice }, page: 'invoices.list', mutating: true },
+} satisfies Record<string, AgentAction>
+
 export const undo: AgentAction = { name: 'undo', description: 'Takes the last change back.', page: 'strazze', mutating: true }
 
-export const actions: readonly AgentAction[] = [...Object.values(bankActions), undo]
+export const actions: readonly AgentAction[] = [...Object.values(bankActions), ...Object.values(invoiceActions), undo]

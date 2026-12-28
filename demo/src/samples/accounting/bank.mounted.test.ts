@@ -3,13 +3,10 @@
 import { describe, expect, test } from 'bun:test'
 import { settle } from '../../../../scripts/test/mount'
 import { findAction } from '../../../../ui/agent/registry'
-import { openSample, type OpenSample } from '../testing'
 import { recordPayment } from './commands/invoices'
 import { books } from './state/books'
+import { all, button, key, open, press, type, words } from './testing'
 
-const open = (path = '/', options: Parameters<typeof openSample>[2] = {}): Promise<OpenSample<never, never>> => openSample('accounting', path, options)
-const words = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
-const all = (root: ParentNode, selector: string): HTMLElement[] => [...root.querySelectorAll<HTMLElement>(selector)]
 const equation = (root: ParentNode): string[] => all(root, '.equation .value').map((value) => words(value).split(/(?<=\.\d\d)/)[0]!)
 const tabs = (root: ParentNode): string[] => all(root, '[data-page="bank.lines"] .bar [role="tab"]').map(words)
 const row = (root: ParentNode, id: string): HTMLElement => root.querySelector<HTMLElement>(`[data-line="${id}"]`)!
@@ -17,27 +14,6 @@ const main = (root: ParentNode, id: string): HTMLElement => row(root, id).queryS
 /** The line whose button has the focus. */
 const at = (): string | undefined => (document.activeElement?.matches('[data-main]') ? document.activeElement.closest<HTMLElement>('[data-line]')?.dataset['line'] : undefined)
 const pane = (root: ParentNode): HTMLElement => root.querySelector<HTMLElement>('.beside')!
-const button = (root: ParentNode, name: string): HTMLElement => all(root, 'button, a').find((each) => words(each) === name)!
-/** A press gives the focus, as in a browser. Vue drops an event of the millisecond its listener was attached in. */
-async function press(element: HTMLElement | null | undefined): Promise<void> {
-  expect(element).toBeTruthy()
-  await new Promise((resolve) => setTimeout(resolve, 2))
-  element!.focus()
-  element!.click()
-  await settle(8)
-}
-async function key(name: string, more: KeyboardEventInit = {}): Promise<boolean> {
-  await new Promise((resolve) => setTimeout(resolve, 2))
-  const goesOn = (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: name, code: name, bubbles: true, cancelable: true, ...more }))
-  await settle(8)
-  return goesOn
-}
-async function type(field: HTMLInputElement | HTMLTextAreaElement, text: string): Promise<void> {
-  field.value = text
-  field.dispatchEvent(new Event('input', { bubbles: true }))
-  await settle(8)
-}
-
 describe('the minute of the story', () => {
   test('ten lines find their place, and ledger plus open lines is the bank statement after every press', async () => {
     const { root, context } = await open()

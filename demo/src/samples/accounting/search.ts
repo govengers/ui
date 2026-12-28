@@ -3,7 +3,7 @@
 import type { RouteLocationRaw } from 'vue-router'
 import type { PaletteGroup, PaletteResult } from '../../../../ui/blocks/CommandPalette/palette'
 import type { Words } from './parts/words'
-import { linkTo } from './routes'
+import { invoiceLink, linkTo } from './routes'
 import { accounts } from './seed'
 import { books } from './state/books'
 import { customerOf, invoiceRows, supplierOf, billRows } from './state/derived'
@@ -20,7 +20,7 @@ interface Kind { key: string; to: (id: string) => RouteLocationRaw | undefined; 
 
 const kinds: readonly Kind[] = [
   {
-    key: 'invoices', to: (id) => linkTo('invoices.detail', { id }),
+    key: 'invoices', to: invoiceLink,
     find: (text, { money }) => invoiceRows.value.filter(({ row }) => holds(text, row.no, customerOf(row.customer)?.name, ...row.lines.map((line) => line.text)))
       .map(({ row, gross }) => ({ id: row.id, label: [row.no, customerOf(row.customer)?.name].filter(Boolean).join(' '), hint: money(gross) })),
   },

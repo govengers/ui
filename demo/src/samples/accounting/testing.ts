@@ -1,0 +1,30 @@
+// What the tests of the views share: reading words off the page, and pressing like a person does.
+import { expect } from 'bun:test'
+import { settle } from '../../../../scripts/test/mount'
+import { openSample, type OpenSample } from '../testing'
+
+export const open = (path = '/', options: Parameters<typeof openSample>[2] = {}): Promise<OpenSample<never, never>> => openSample('accounting', path, options)
+export const words = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
+export const all = (root: ParentNode, selector: string): HTMLElement[] => [...root.querySelectorAll<HTMLElement>(selector)]
+export const button = (root: ParentNode, name: string): HTMLElement => all(root, 'button, a').find((each) => words(each) === name || each.getAttribute('aria-label') === name)!
+
+/** A press gives the focus, as in a browser. Vue drops an event of the millisecond its listener was attached in. */
+export async function press(element: HTMLElement | null | undefined): Promise<void> {
+  expect(element).toBeTruthy()
+  await new Promise((resolve) => setTimeout(resolve, 2))
+  element!.focus()
+  element!.click()
+  await settle(8)
+}
+/** Answers whether the browser would go on with the key. */
+export async function key(name: string, more: KeyboardEventInit = {}): Promise<boolean> {
+  await new Promise((resolve) => setTimeout(resolve, 2))
+  const goesOn = (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: name, code: name, bubbles: true, cancelable: true, ...more }))
+  await settle(8)
+  return goesOn
+}
+export async function type(field: HTMLInputElement | HTMLTextAreaElement, text: string): Promise<void> {
+  field.value = text
+  field.dispatchEvent(new Event('input', { bubbles: true }))
+  await settle(8)
+}

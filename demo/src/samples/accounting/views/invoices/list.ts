@@ -1,0 +1,70 @@
+// The rows of the Invoices view: which tab, what is searched, in which order, and the columns that say
+// something in that tab. All of it stands in the address: ?tab=paid&q=queller&sort=gross.
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import type { TableColumn, TableSort } from '../../../../../../ui/Table/Table.vue'
+import { useAddress } from '../../parts/address'
+import { useWords } from '../../parts/words'
+import { holds } from '../../search'
+import { customerOf, invoiceRows, type InvoiceRow, type InvoiceState } from '../../state/derived'
+import { paidOn } from '../../state/history'
+
+export const tabs = ['overdue', 'open', 'draft', 'paid', 'all'] as const
+export type Tab = (typeof tabs)[number]
+const inTab: Record<Tab, (row: InvoiceRow) => boolean> = {
+  overdue: ({ state }) => state === 'overdue',
+  open: ({ state }) => state === 'open' || state === 'overdue',
+  draft: ({ state }) => state === 'draft',
+  paid: ({ state }) => state === 'paid',
+  all: () => true,
+}
+
+/** What the table shows; every column sorts by the value under its key. */
+export interface Row { id: string; customer: string; number: string; date: string; due: string; paid: string; reminder: number; open: number; gross: number; late: number; state: InvoiceState }
+
+const columnsOf: Record<Tab, (keyof Row)[]> = {
+  overdue: ['customer', 'number', 'date', 'due', 'reminder', 'open'],
+  open: ['customer', 'number', 'date', 'due', 'reminder', 'open'],
+  draft: ['customer', 'date', 'gross'],
+  paid: ['customer', 'number', 'date', 'paid', 'gross'],
+  all: ['customer', 'number', 'date', 'state', 'gross'],
+}
+/** What has waited longest comes first; where nothing waits, the newest. */
+const firstBy: Record<Tab, TableSort> = {
+  overdue: { key: 'due', direction: 'asc' }, open: { key: 'due', direction: 'asc' }, draft: { key: 'date', direction: 'desc' },
+  paid: { key: 'paid', direction: 'desc' }, all: { key: 'number', direction: 'desc' },
+}
+
+export function useInvoiceList() {
+  const { t } = useI18n()
+  const { money, date } = useWords()
+  const at = useAddress('invoices', { tab: 'overdue', q: '', sort: '', id: '' })
+  const tab = computed((): Tab => tabs.find((each) => each === at.tab) ?? 'overdue')
+
+  const counts = computed(() => Object.fromEntries(tabs.map((key) => [key, invoiceRows.value.filter(inTab[key]).length])) as Record<Tab, number>)
+  const sort = computed({
+    get: (): TableSort => {
+      const key = at.sort.replace(/^-/, '')
+      return columnsOf[tab.value].some((each) => each === key) ? { key, direction: at.sort.startsWith('-') ? 'desc' : 'asc' } : firstBy[tab.value]
+    },
+    set: ({ key, direction }: TableSort) => { at.sort = `${direction === 'desc' ? '-' : ''}${key}` },
+  })
+
+  const all = computed((): Row[] => invoiceRows.value.filter(inTab[tab.value]).map(({ row, state, open, gross, late }) => ({
+    id: row.id, customer: customerOf(row.customer)?.name ?? '', number: row.no, date: row.date, due: row.due, paid: paidOn(row) ?? '', reminder: row.reminders?.length ?? 0, open, gross, late, state,
+  })))
+  const rows = computed(() => {
+    const { key, direction } = sort.value
+    const way = direction === 'desc' ? -1 : 1
+    const value = (row: Row): string | number => row[key as keyof Row]
+    return all.value.filter((row) => at.q.trim() === '' || holds(at.q, row.customer, row.number, money(row.gross), date(row.date)))
+      .sort((a, b) => way * (typeof value(a) === 'number' ? Number(value(a)) - Number(value(b)) : String(value(a)).localeCompare(String(value(b)), 'de')) || a.id.localeCompare(b.id))
+  })
+  const columns = computed((): TableColumn[] => columnsOf[tab.value].map((key) => ({
+    key, label: t(`accounting.invoices.column.${key}`), sortable: true,
+    ...(key === 'open' || key === 'gross' ? { align: 'end' as const } : {}),
+    // A phone shows who, since when and how much; the rest is one press away.
+    ...((key === 'date' && tab.value !== 'draft') || (key === 'number' && (tab.value === 'overdue' || tab.value === 'open')) ? { hideOnPhone: true } : {}),
+  })))
+  return { at, tab, counts, sort, rows, columns }
+}

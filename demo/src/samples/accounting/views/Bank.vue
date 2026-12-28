@@ -36,7 +36,7 @@ const { t } = useI18n()
 const { date, time } = useWords()
 const { fetching, fetchLines, placeClearLines, placeLine, renewBank } = useBankActs()
 offerBankActs()
-const { at, shown, groups, current, beside } = useLineList()
+const { at, tab, shown, groups, current, beside } = useLineList()
 
 const connection = computed(() => books.connections['bank']!)
 const endsSoon = computed(() => daysBetween(today(), connection.value.until) <= 7)
@@ -44,7 +44,7 @@ const endsSoon = computed(() => daysBetween(today(), connection.value.until) <= 
 const newest = computed(() => Object.values(books.lines).map((line) => line.date).sort().at(-1) ?? today())
 const counts = computed((): Record<Tab, number> => ({ toPlace: toPlace.value.length, waiting: waiting.value.length, placed: placed.value.length }))
 /** Nobody was asked: the tab for answers comes with the first question. */
-const tabItems = computed(() => tabs.filter((value) => value !== 'waiting' || counts.value.waiting > 0 || at.tab === value).map((value) => ({ value, label: t(`accounting.bank.tabs.${value}`), ...(reading.value === 'loading' ? {} : { count: counts.value[value] }) })))
+const tabItems = computed(() => tabs.filter((value) => value !== 'waiting' || counts.value.waiting > 0 || tab.value === value).map((value) => ({ value, label: t(`accounting.bank.tabs.${value}`), ...(reading.value === 'loading' ? {} : { count: counts.value[value] }) })))
 
 // Both panes, or the list alone with the details in a sheet, and on a phone the main action under the
 // thumb: the room of this view decides, not the screen.
@@ -134,9 +134,9 @@ async function placeClear(): Promise<void> {
 
     <div class="panes" :data-alone="(!current && reading !== 'loading') || undefined">
       <div class="work">
-        <div class="bar" :data-tab="at.tab">
+        <div class="bar" :data-tab="tab">
           <Tabs v-model="at.tab" :items="tabItems" :label="t('accounting.bank.tabs.label')" />
-          <Input v-if="reading === 'loading' || at.q !== '' || counts[at.tab] > 0" v-model="at.q" class="search" type="search" name="q" :aria-label="t('accounting.bank.searchLines')" :placeholder="t('accounting.bank.searchLines')"><template #prefix><Icon name="search" /></template></Input>
+          <Input v-if="reading === 'loading' || at.q !== '' || counts[tab] > 0" v-model="at.q" class="search" type="search" name="q" :aria-label="t('accounting.bank.searchLines')" :placeholder="t('accounting.bank.searchLines')"><template #prefix><Icon name="search" /></template></Input>
         </div>
         <LineWait v-if="reading === 'loading'" />
         <LineList
@@ -145,8 +145,8 @@ async function placeClear(): Promise<void> {
         />
         <EmptyState v-else-if="at.q !== ''" :title="t('accounting.bank.noMatchFor', { text: at.q })"><template #action><Button @click="at.q = ''">{{ t('accounting.bank.clearSearch') }}</Button></template></EmptyState>
         <EmptyState v-else-if="Object.keys(books.lines).length === 0" icon="landmark" :title="t('accounting.bank.noLines.title')" :description="t('accounting.bank.noLines.text')" />
-        <NextWork v-else-if="at.tab === 'toPlace'" ref="next" />
-        <EmptyState v-else :icon="at.tab === 'waiting' ? 'message-square' : 'inbox'" :title="t(`accounting.bank.${at.tab === 'waiting' ? 'noneWaiting' : 'nonePlaced'}.title`)" :description="t(`accounting.bank.${at.tab === 'waiting' ? 'noneWaiting' : 'nonePlaced'}.text`)" />
+        <NextWork v-else-if="tab === 'toPlace'" ref="next" />
+        <EmptyState v-else :icon="tab === 'waiting' ? 'message-square' : 'inbox'" :title="t(`accounting.bank.${tab === 'waiting' ? 'noneWaiting' : 'nonePlaced'}.title`)" :description="t(`accounting.bank.${tab === 'waiting' ? 'noneWaiting' : 'nonePlaced'}.text`)" />
       </div>
       <div v-if="wide && (current || reading === 'loading')" ref="pane" class="beside" @keydown.escape="list?.focus()">
         <div v-if="reading === 'loading'" class="waiting"><Skeleton width="16ch" /><Skeleton :lines="3" /><Skeleton :lines="5" /></div>

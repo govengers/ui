@@ -1,0 +1,60 @@
+<script setup lang="ts">
+// Reminders before they go out: one letter per customer, each can be read and changed. What it shows
+// is set when it opens and stays while it closes.
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Button from '../../../../../../ui/Button/Button.vue'
+import Dialog from '../../../../../../ui/Dialog/Dialog.vue'
+import Field from '../../../../../../ui/Field/Field.vue'
+import Select from '../../../../../../ui/Select/Select.vue'
+import Textarea from '../../../../../../ui/Textarea/Textarea.vue'
+import { useSubmit } from '../../../../../../ui/submit'
+import { useInvoiceActs } from '../../acts/invoices'
+import type { Invoice } from '../../rules/types'
+import { useLetters, type Letter } from './letter'
+
+const emit = defineEmits<{ sent: [] }>()
+const { t } = useI18n()
+const { sendReminder } = useInvoiceActs()
+const lettersFor = useLetters()
+
+const open = ref(false)
+const letters = ref<Letter[]>([])
+const shown = ref<string | number | null>(null)
+const letter = computed(() => letters.value.find(({ customer }) => customer === shown.value))
+const options = computed(() => letters.value.map(({ customer, name, level }) => ({ value: customer, label: t('accounting.invoices.letter.option', { customer: name, level }) })))
+const { form, busy, error } = useSubmit(async () => {
+  await sendReminder(letters.value.flatMap(({ invoices }) => invoices.map(({ id }) => id)))
+  open.value = false
+  emit('sent')
+})
+defineExpose({
+  show(invoices: readonly Invoice[]): void {
+    letters.value = lettersFor(invoices)
+    shown.value = letters.value[0]?.customer ?? null
+    open.value = true
+  },
+})
+</script>
+
+<template>
+  <Dialog v-model="open" :title="t('accounting.invoices.letter.title', { n: letters.length }, letters.length)" :description="letters.length === 1 ? options[0]?.label : undefined" :busy="busy">
+    <form id="reminder" class="letter" v-bind="form">
+      <Field v-if="letters.length > 1" :label="t('accounting.invoices.letter.to')">
+        <Select v-model="shown" name="customer" :options="options" />
+      </Field>
+      <Field v-if="letter" :key="letter.customer" :label="t('accounting.invoices.letter.text')"><Textarea v-model="letter.text" name="text" :rows="12" /></Field>
+      <p v-if="error" class="error" role="alert">{{ error }}</p>
+    </form>
+    <template #actions>
+      <Button variant="ghost" @click="open = false">{{ t('ui.cancel') }}</Button>
+      <Button type="submit" form="reminder" variant="primary" data-action="sendReminder" :loading="busy">{{ t('accounting.invoices.letter.send', { n: letters.length }, letters.length) }}</Button>
+    </template>
+  </Dialog>
+</template>
+
+<style scoped>
+/* Room for the focus ring of the last field, which the dialog's body would cut. */
+.letter { display: grid; gap: var(--ui-space-4); padding-block-end: var(--ui-space-1); }
+.error { margin: 0; color: var(--ui-danger); font-size: var(--ui-text-sm); }
+</style>
