@@ -1,5 +1,8 @@
 /* The frame of LineItems: the head of the columns, the place a row goes to, what stands under the rows.
    Scoped to LineItems.vue. */
+/* Measured once, in the letters of the lines: `ch` in those of the head is another width, and its columns would stand
+   beside the ones below. */
+@property --_amount { syntax: "<length>"; inherits: true; initial-value: 0px; }
 .ui-lines {
   --_side: 2.25rem;
   --_gap: var(--ui-space-1);
