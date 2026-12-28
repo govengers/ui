@@ -41,7 +41,8 @@
   --ui-accent-soft: light-dark(#d4d4d8, #3b3b41);
   --ui-on-accent-soft: light-dark(#17171a, #f3f3f5);
   --ui-focus: light-dark(#17171a, #f3f3f5);
-  --ui-selected: light-dark(#e3e3e7, #35353a);
+  /* On a white card and on the grey page. */
+  --ui-selected: light-dark(#d9d9de, #35353a);
 
   --ui-primary: light-dark(#17171a, #f3f3f5);
   --ui-primary-hover: light-dark(#3a3a40, #ffffff);

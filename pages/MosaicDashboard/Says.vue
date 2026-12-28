@@ -28,8 +28,8 @@ withDefaults(defineProps<{ sentence: Sentence; loading?: boolean | undefined; /*
 </template>
 
 <style scoped>
-.says { font-size: var(--ui-text-lg); line-height: var(--ui-leading-tight); text-wrap: pretty; overflow-wrap: anywhere; }
-.says[data-leads] { font-size: clamp(var(--ui-text-xl), 5.5cqi, var(--ui-text-3xl)); line-height: 1.15; }
+.says { font-size: var(--ui-text-lg); line-height: var(--ui-leading-tight); letter-spacing: normal; word-spacing: 0.05em; text-wrap: pretty; overflow-wrap: anywhere; }
+.says[data-leads] { font-size: clamp(var(--ui-text-xl), 5.5cqi, var(--ui-text-3xl)); line-height: 1.15; letter-spacing: var(--ui-tracking-display); word-spacing: normal; }
 .says[data-leads] > .says__rest { display: block; text-wrap: balance; }
 .says__so { color: inherit; text-decoration-color: var(--ui-border-strong); text-decoration-thickness: max(1px, 0.04em); text-underline-offset: 0.18em; }
 .says__rest { color: var(--ui-muted); }
