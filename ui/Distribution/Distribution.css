@@ -62,6 +62,7 @@ button.ui-distribution__bin[data-chosen] .ui-distribution__bar:not([data-none]) 
 .ui-distribution__note { margin-block-start: var(--ui-space-2); font-size: var(--ui-text-sm); }
 .ui-distribution__failed { margin-block-start: var(--ui-space-2); font-size: var(--ui-text-sm); color: var(--ui-danger); }
 .ui-distribution__waiting { display: flex; align-items: flex-end; gap: 2px; height: var(--high); }
+.ui-distribution__waiting > .ui-skeleton[data-shape] { border-radius: min(var(--ui-radius-sm), var(--ui-space-1)) min(var(--ui-radius-sm), var(--ui-space-1)) 0 0; }
 .ui-distribution__instead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); font-size: var(--ui-text-sm); }
 
 /* Narrow: the names stand over what they name, and what is open is a number per bin. */
