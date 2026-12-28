@@ -42,6 +42,8 @@ export interface ShortcutOptions {
   scope?: MaybeRefOrGetter<HTMLElement | null>
   /** They work under an open dialog, too: only for what is not about the page behind it. */
   overModals?: boolean
+  /** `false`: the overview does not show them, for another entry with the same words does. */
+  listed?: boolean
 }
 
 interface Entry {
@@ -49,6 +51,7 @@ interface Entry {
   list: MaybeRefOrGetter<readonly Shortcut[]>
   scope: MaybeRefOrGetter<HTMLElement | null> | undefined
   overModals: boolean
+  listed: boolean
   /** The component's element: tells whether it stands in the dialog that is open. */
   root: () => Node | null
 }
@@ -61,7 +64,7 @@ const entries = shallowReactive<Entry[]>([])
  */
 export function useShortcuts(group: MaybeRefOrGetter<string>, list: MaybeRefOrGetter<readonly Shortcut[]>, options: ShortcutOptions = {}): void {
   const component = getCurrentInstance()
-  const entry: Entry = { group, list, scope: options.scope, overModals: options.overModals ?? false, root: () => (component?.proxy?.$el as Node | undefined) ?? null }
+  const entry: Entry = { group, list, scope: options.scope, overModals: options.overModals ?? false, listed: options.listed ?? true, root: () => (component?.proxy?.$el as Node | undefined) ?? null }
   const add = (): void => {
     if (entries.includes(entry)) return
     if (entries.length === 0) window.addEventListener('keydown', onKeydown)
@@ -85,6 +88,7 @@ export function useShortcuts(group: MaybeRefOrGetter<string>, list: MaybeRefOrGe
 export const shortcuts: ComputedRef<readonly ShortcutGroup[]> = computed(() => {
   const groups = new Map<string, Shortcut[]>()
   for (const entry of entries) {
+    if (!entry.listed) continue
     const name = toValue(entry.group)
     groups.set(name, [...(groups.get(name) ?? []), ...toValue(entry.list)])
   }

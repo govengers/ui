@@ -286,6 +286,7 @@ test('the overview: groups in their order, one name one group, following what ch
   view = mount(defineComponent(() => {
     useShortcuts(() => (german.value ? 'Liste' : 'List'), () => does('j', ...(many.value ? ['x' as const] : [])))
     useShortcuts('Nothing', [])
+    useShortcuts('List', does('x'), { listed: false })
     return () => h(defineComponent(() => { useShortcuts('List', does('k')); return () => h('p') }))
   }))
   const seen = computed(() => shortcuts.value.map(({ group, shortcuts: list }) => `${group}: ${list.map(({ label }) => label).join(' ')}`))
