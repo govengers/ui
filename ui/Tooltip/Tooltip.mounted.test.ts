@@ -2,7 +2,7 @@
 // trigger in both forms, cleanup, and the end placement. Hover delay and grace run on fake timers.
 import { afterEach, beforeEach, expect, jest, test } from 'bun:test'
 import { defineComponent, h, nextTick, ref, type Component } from 'vue'
-import { key, mount, type Mounted } from '../../scripts/test/mount'
+import { key, mount, type Mounted, wait } from '../../scripts/test/mount'
 import Popover from '../Popover/Popover.vue'
 import Button from '../Button/Button.vue'
 import Tooltip from './Tooltip.vue'
@@ -26,7 +26,6 @@ const button = (name: string) => [...(view?.root.querySelectorAll('button') ?? [
 const panels = () => [...document.querySelectorAll<HTMLElement>('[role="tooltip"]')]
 const pointer = (target: Element, type: 'pointermove' | 'pointerover' | 'pointerout' | 'pointerdown' | 'pointerup' | 'pointercancel', pointerType = 'mouse', relatedTarget: Element | null = null) =>
   target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType, relatedTarget }))
-const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 
 /** Counts the animation frames requested and not yet run or cancelled. */
 function frames() {

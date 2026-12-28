@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test'
 import { defineComponent, h, ref } from 'vue'
 import { useRouter, type Router } from 'vue-router'
-import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
+import { key, mount, settle, type Mounted, wait } from '../../../scripts/test/mount'
 import { isShown, usePopovers } from '../../../scripts/test/popover'
 import { releases } from '../../../demo/src/fake/changelog'
 import { parseChangelogs } from '../../changelog'
@@ -14,7 +14,6 @@ beforeAll(() => { globalThis.setTimeout = ((run: () => void, ms?: number) => lat
 afterAll(() => { globalThis.setTimeout = later })
 afterEach(() => { document.documentElement.removeAttribute('style') })
 
-const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 const lift = (): string => document.documentElement.style.getPropertyValue('--ui-toast-lift')
 
 function visit(seen: string | null | undefined, more: Record<string, unknown> = {}) {

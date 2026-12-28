@@ -1,7 +1,7 @@
 // A new version while somebody looks round: the bar says so, a reload brings it and changes nothing
 // else, and the corner says once what it is good for and leads there.
 import { expect, test } from 'bun:test'
-import { settle } from '../../../../scripts/test/mount'
+import { settle, wait } from '../../../../scripts/test/mount'
 import { isShown, usePopovers } from '../../../../scripts/test/popover'
 import { parseChangelogs } from '../../../../ui/changelog'
 import type { Shown, Tables } from '../../fake/data'
@@ -9,7 +9,6 @@ import { openSample } from '../testing'
 import { files } from './release'
 
 usePopovers()
-const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 async function press(element: HTMLElement | null | undefined): Promise<void> {
   await wait(2)
   expect(element ?? null).not.toBeNull()
