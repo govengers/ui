@@ -21,9 +21,11 @@ export function oneAtATime() {
     waits(cancel: () => void): void {
       waiting.add(cancel)
     },
+    waitsNoMore(cancel: () => void): void {
+      waiting.delete(cancel)
+    },
     claim(hide: Hide): void {
-      for (const cancel of waiting) cancel()
-      waiting.clear()
+      for (const cancel of [...waiting]) cancel()
       if (hideShown !== hide) hideShown?.(true)
       hideShown = hide
     },
@@ -42,7 +44,10 @@ export function oneAtATime() {
   }
 }
 
-export const { waits, claim, release, isWarm, forget } = oneAtATime()
+export const { waits, waitsNoMore, claim, release, isWarm, forget } = oneAtATime()
+
+/** Triggers that a Tooltip is wrapped around: the one inside them, an icon-only Button's own, leaves them to it. */
+export const wrapped = new WeakSet<Element>()
 
 /** Hides a panel; the answer comes when it has faded, and the element can go. */
 export async function away(panel: HTMLElement | null, now: boolean): Promise<void> {

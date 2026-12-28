@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, jest, test } from 'bun:test'
 import { defineComponent, h, nextTick, ref, type Component } from 'vue'
 import { key, mount, type Mounted } from '../../scripts/test/mount'
 import Popover from '../Popover/Popover.vue'
+import Button from '../Button/Button.vue'
 import Tooltip from './Tooltip.vue'
 import { forget, tooltipDelay, tooltipGrace, tooltipWarm } from './tooltip'
 
@@ -702,4 +703,32 @@ test('around a box with one control in it the control is described, not the box'
   button('Copy link').blur()
   await flush()
   expect(button('Copy link').hasAttribute('aria-describedby')).toBe(false)
+})
+
+test('around an icon-only Button the text of the page shows, not the name of the Button as well', async () => {
+  jest.useFakeTimers()
+  view = mount(defineComponent({ render: () => h(Tooltip, { text: 'Print. It goes to the printer in the warehouse.' }, { default: () => h(Button, { label: 'Print' }) }) }))
+  const target = view.root.querySelector('button')!
+  pointer(target, 'pointermove')
+  jest.advanceTimersByTime(tooltipDelay)
+  await flush()
+  expect(panels().map(({ textContent }) => textContent)).toEqual(['Print. It goes to the printer in the warehouse.'])
+  pointer(target, 'pointerout', 'mouse', document.body)
+  jest.advanceTimersByTime(tooltipDelay)
+  await flush()
+  target.focus()
+  await flush()
+  expect(panels().map(({ textContent }) => textContent)).toEqual(['Print. It goes to the printer in the warehouse.'])
+})
+
+test('it goes when its trigger opens a panel of its own, by a shortcut or a push', async () => {
+  const open = ref(false)
+  view = mount(defineComponent({ render: () => h(Tooltip, { text: 'Filters the list.' }, { default: () => h('button', { 'type': 'button', 'aria-haspopup': 'dialog', 'aria-expanded': String(open.value) }, 'Filter') }) }))
+  button('Filter').focus()
+  await flush()
+  expect(panels()).toHaveLength(1)
+  open.value = true
+  await flush()
+  await new Promise((resolve) => setTimeout(resolve, 60))
+  expect(panels()).toHaveLength(0)
 })

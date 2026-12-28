@@ -8,7 +8,7 @@ import { controlsIn } from '../focus'
 import Kbd from '../Kbd/Kbd.vue'
 import { boxed, follow } from '../place'
 import type { Keys } from '../shortcuts'
-import { away, claim, focusVisible, givenBack, isWarm, modalOpening, release, tooltipDelay, tooltipGrace, waits } from './tooltip'
+import { away, claim, focusVisible, givenBack, isWarm, modalOpening, release, tooltipDelay, tooltipGrace, waits, waitsNoMore, wrapped } from './tooltip'
 
 const props = withDefaults(defineProps<{
   text: string
@@ -40,8 +40,11 @@ let focused = false
 /** A pointer pressed the trigger, or Escape sent the panel away under it: hover shows nothing until it left. */
 let pressed = false
 
+/** Somebody wrapped another one around this trigger, and that one says more. */
+const outdone = () => !slots.default && !!trigger && wrapped.has(trigger)
+
 function onOver(event: PointerEvent) {
-  if (event.pointerType === 'touch' || pressed) return
+  if (event.pointerType === 'touch' || pressed || outdone()) return
   clearTimeout(grace)
   if (shown.value || delay !== undefined) return
   delay = setTimeout(show, isWarm() ? 0 : tooltipDelay)
@@ -53,6 +56,7 @@ function onOver(event: PointerEvent) {
 function calm() {
   clearTimeout(delay)
   delay = undefined
+  waitsNoMore(calm)
   if (!shown.value) document.removeEventListener('keydown', onKey, true)
 }
 
@@ -114,7 +118,7 @@ function popupOpen() {
 }
 
 function onFocusIn(event: FocusEvent) {
-  if (!trigger || givenBack || popupOpen() || !focusVisible(event.target as Element) || modalOpening(trigger, event.relatedTarget as Node | null)) return
+  if (!trigger || outdone() || givenBack || popupOpen() || !focusVisible(event.target as Element) || modalOpening(trigger, event.relatedTarget as Node | null)) return
   focused = true
   void show()
 }
@@ -165,7 +169,8 @@ async function show() {
   if (props.kind === 'description') describe(true)
   // A show, hide and show in one task reaches this line twice: one loop only.
   leave()
-  leave = follow(() => trigger, panel.value, () => ({ placement: props.placement, align: 'center', gap, whole: true }), hide)
+  // Its trigger may open a panel meanwhile, by a shortcut or a push: that takes its place.
+  leave = follow(() => (popupOpen() ? null : trigger), panel.value, () => ({ placement: props.placement, align: 'center', gap, whole: true }), hide)
 }
 
 function hide(now: unknown = false) {
@@ -207,17 +212,25 @@ function bind() {
   // The page may have set another description on it meanwhile.
   if (next === trigger) return shown.value && props.kind === 'description' ? describe(true) : undefined
   hide()
-  if (trigger) listen(trigger, false)
+  drop()
   trigger = next
   pressed = false
-  if (trigger) listen(trigger, true)
+  if (!trigger) return
+  listen(trigger, true)
+  if (slots.default) wrapped.add(trigger)
+}
+
+function drop() {
+  if (!trigger) return
+  listen(trigger, false)
+  if (slots.default) wrapped.delete(trigger)
 }
 
 onMounted(bind)
 onUpdated(bind)
 onBeforeUnmount(() => {
   hide()
-  if (trigger) listen(trigger, false)
+  drop()
   trigger = null
 })
 </script>

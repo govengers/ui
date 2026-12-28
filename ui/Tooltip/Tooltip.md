@@ -39,7 +39,7 @@ tooltip is never the only place of a fact.
 |------|------|-----|
 | this card | always | the contract |
 | `Tooltip.vue`, `tooltip.ts` | to use it: skim; to change it: read | the behaviour, the times |
-| `ui/place.ts` | only when changing where the panel goes | copy it too, the panel is placed by it |
+| `ui/place.ts`, `ui/focus.ts` | only when changing where the panel goes or whom it describes | copy them too |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
 Do not load:
@@ -55,9 +55,9 @@ Do not load:
 |------|------|---------|-------|
 | `text` | `string` | required | one plain sentence; no markup, no links |
 | `kind` | `description \| label` | `description` | `description`: while the panel shows, its id joins the trigger's `aria-describedby`. `label`: the trigger names itself (`aria-label` or text) and the panel is `aria-hidden` |
-| `placement` | `auto \| bottom \| top \| end` | `auto` | as Popover's; `end` puts it beside the trigger at the inline end, centred on it (a rail), or at the inline start where only that has room |
+| `placement` | `auto \| bottom \| top \| end` | `auto` | as Popover's; `end` puts it beside the trigger at the inline end, centred on it (a rail), or at the inline start where only that has room, and below or above it where neither has |
 | `keys` | `Keys` | none | the shortcut that does the same as the trigger, in the notation of [shortcuts](../shortcuts.md) (`mod+b`), drawn after the text; gone where there is no keyboard. It only shows the keys: `useShortcuts` listens, and the trigger carries `aria-keyshortcuts` |
-| `press` | `hide \| show` | `hide` | what a press on the trigger does. `show` for a trigger whose press does nothing else, as a Button that is disabled with a `reason`: the press is the question, so it shows the answer at once, by a finger too, until a press elsewhere |
+| `press` | `hide \| show` | `hide` | what a press on the trigger does. `show` for a trigger whose press does nothing else, as a Button that is disabled with a `reason`: the press is the question, so it shows the answer at once: with a mouse until the pointer leaves, by a finger or a key until a press elsewhere |
 
 ## Slots
 
@@ -113,7 +113,8 @@ keeps its `label` (D23, UL-013). The panel exists only while it shows.
   while shown (NN/g, "Tooltip Guidelines"). A field's help is Field's `hint`, always visible.
 - No interactive content: the panel is plain text and the pointer passes over it on the way out.
   A link or a button belongs in a `Popover`.
-- An icon-only Button keeps `label`: the label names the button, the tooltip only shows it.
+- An icon-only Button keeps `label`: the label names the button, the tooltip only shows it. A Tooltip around one shows instead
+  of the Button's own: begin its text with the name.
 - Wrapper form: the slot's first element is the trigger. Around a piece whose root is a box
   (`CopyButton`, `Input`), `aria-describedby` goes to the one control in it. Around a text field it shows
   on every focus, a click included, because a text field always matches `:focus-visible`: a

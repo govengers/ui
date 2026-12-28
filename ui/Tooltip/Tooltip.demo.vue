@@ -19,8 +19,10 @@ const net = lines.reduce((sum, [, amount]) => sum + amount, 0)
 const euro = (amount: number): string => formatCurrency(amount, locale.value, 'EUR')
 
 const said = ref('')
-const again = () => { said.value = 'Invoice 2026-0418 went to Harbour Books once more' }
-const duplicate = () => { said.value = '2026-0419 is a draft with the same lines' }
+const times = ref(1)
+const again = () => { said.value = `Invoice 2026-0418 went to Harbour Books again, ${++times.value} times by now` }
+const last = ref(418)
+const duplicate = () => { said.value = `2026-0${++last.value} is a draft with the same lines` }
 useShortcuts('Invoice', [{ keys: 'r', label: 'Send again', run: again }, { keys: 'd', label: 'Duplicate', run: duplicate }])
 
 // How a note is set: the same function behind the button and behind its keys.
@@ -64,7 +66,7 @@ onMounted(() => [...(invoice.value?.querySelectorAll('button') ?? [])].at(-1)?.f
     </div>
   </section>
   <section>
-    <h2>A note, with the names and keys of its tools</h2>
+    <h2>A note for the driver</h2>
     <div ref="editor" class="editor">
       <div class="row toolbar" role="group" aria-label="Formatting">
         <button v-for="tool in tools" :key="tool.icon" type="button" class="tool" :aria-label="tool.label" :aria-pressed="style[tool.name]" :aria-keyshortcuts="ariaKeys(tool.keys)" @click="turn(tool.name)">
@@ -76,7 +78,7 @@ onMounted(() => [...(invoice.value?.querySelectorAll('button') ?? [])].at(-1)?.f
     </div>
   </section>
   <section>
-    <h2>The areas in a rail</h2>
+    <h2>Navigation without words</h2>
     <nav class="rail" aria-label="Areas">
       <button v-for="item in rail" :key="item.icon" type="button" class="tool" :aria-label="item.label" :aria-current="area === item.label ? 'page' : undefined" @click="area = item.label">
         <Icon :name="item.icon" />
