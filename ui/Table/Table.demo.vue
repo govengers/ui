@@ -164,7 +164,7 @@ const drawings: Drawing[] = [
   { id: 'Z-087', name: 'Hinge, left', changed: '2026-12-02', outline: 'M16 24h38v72H16zM66 24h38v72H66zM54 24h12v18H54zM54 78h12v18H54zM30 40h1M30 80h1M90 40h1M90 80h1' },
   { id: 'Z-080', name: 'Spacer ring', changed: '2026-11-19', outline: 'M60 20a40 40 0 1 0 .1 0M60 42a18 18 0 1 0 .1 0' },
 ]
-const drawingColumns: TableColumn[] = [{ key: 'name', label: 'Drawing', sortable: true }, { key: 'id', label: 'Number' }, { key: 'changed', label: 'Changed', sortable: 'desc' }]
+const drawingColumns: TableColumn[] = [{ key: 'name', label: 'Drawing', sortable: true, kind: 'text' }, { key: 'id', label: 'Number' }, { key: 'changed', label: 'Changed', sortable: 'desc', kind: 'date' }]
 const drawingSort = ref<TableSort | null>({ key: 'changed', direction: 'desc' })
 const sortedDrawings = computed(() => {
   const { key, direction } = drawingSort.value ?? { key: 'changed', direction: 'desc' }

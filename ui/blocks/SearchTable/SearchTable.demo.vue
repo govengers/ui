@@ -24,7 +24,7 @@ const choice = useColumns<TableColumn & ColumnOption>([
   { key: 'name', label: 'Customer', sortable: true, kind: 'text', required: true },
   { key: 'contact', label: 'Contact', optional: true },
   { key: 'email', label: 'E-mail', from: 58 },
-  { key: 'country', label: 'Country', sortable: true, phone: 'detail' },
+  { key: 'country', label: 'Country', sortable: true, kind: 'text', phone: 'detail' },
   { key: 'status', label: 'Status', sortable: true, width: '8rem' },
   { key: 'createdAt', label: 'Customer since', sortable: 'desc', kind: 'date', optional: true },
   { key: 'revenue', label: 'Revenue', sortable: 'desc', align: 'end' },

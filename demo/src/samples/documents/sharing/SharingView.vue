@@ -52,8 +52,8 @@ const columns = computed((): TableColumn[] => {
   return [
     { key: 'title', label: label('what') },
     { key: 'forWhom', label: label('who'), wrap: true, width: '30%', from: 40 },
-    { key: 'lastOpened', label: label('last'), width: '10rem', sortable: 'desc', from: 50 },
-    kind.value === 'active' ? { key: 'ends', label: label('ends'), width: '7.5rem', sortable: true, phone: 'figure' } : { key: 'endedOn', label: label('ended'), width: '9rem', sortable: 'desc', phone: 'figure' },
+    { key: 'lastOpened', label: label('last'), width: '10rem', sortable: 'desc', kind: 'date', from: 50 },
+    kind.value === 'active' ? { key: 'ends', label: label('ends'), width: '7.5rem', sortable: true, kind: 'date', phone: 'figure' } : { key: 'endedOn', label: label('ended'), width: '9rem', sortable: 'desc', kind: 'date', phone: 'figure' },
   ]
 })
 const defaultSort = computed(() => (kind.value === 'active' ? { key: 'ends', direction: 'asc' as const } : { key: 'endedOn', direction: 'desc' as const }))

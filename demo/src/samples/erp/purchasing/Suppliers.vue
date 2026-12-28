@@ -19,7 +19,7 @@ const list = useTemplateRef('list')
 const open = ref<TableKey | null>(null)
 
 const columns = computed((): TableColumn[] => [
-  { key: 'name', label: t('erp.buy.supplier'), sortable: true },
+  { key: 'name', label: t('erp.buy.supplier'), sortable: true, kind: 'text' },
   { key: 'onTime', label: t('erp.buy.onTime'), sortable: true, align: 'end' },
   { key: 'late', label: t('erp.buy.lastTwelve'), hideOnPhone: true, from: 40 },
   { key: 'open', label: t('erp.buy.onTheWay'), sortable: 'desc', align: 'end', phone: 'detail' },

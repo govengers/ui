@@ -17,14 +17,14 @@ export function columnsOf({ has: { types, senders, states }, nested, trash = fal
   const paid = only(types, ['invoice', 'offer', 'insurance'])
   const ends = only(types, ['contract', 'lease', 'insurance'])
   const all: (TableColumn | false)[] = [
-    { key: 'title', label: word('title'), sortable: true },
-    senders > 1 && { key: 'from', label: word('from'), sortable: true, from: 30 },
+    { key: 'title', label: word('title'), sortable: true, kind: 'text' },
+    senders > 1 && { key: 'from', label: word('from'), sortable: true, kind: 'text', from: 30 },
     paid && !ends && { key: 'number', label: word('number'), sortable: true, figures: true, from: 50, hideOnPhone: true },
-    nested && { key: 'path', label: word('path'), sortable: true, ...(trash ? {} : { from: 52, hideOnPhone: true }) },
+    nested && { key: 'path', label: word('path'), sortable: true, kind: 'text', ...(trash ? {} : { from: 52, hideOnPhone: true }) },
     states && !trash && { key: 'state', label: word('state'), sortable: true, from: 42 },
-    ends && { key: 'endsOn', label: word('endsOn'), sortable: true, figures: true, from: 46 },
+    ends && { key: 'endsOn', label: word('endsOn'), sortable: true, kind: 'date', figures: true, from: 46 },
     paid && { key: 'amount', label: word('amount'), sortable: 'desc', align: 'end', width: '6rem' },
-    trash ? { key: 'trashedAt', label: word('trashedAt'), sortable: 'desc', figures: true, phone: 'detail' } : { key: 'date', label: word('date'), sortable: 'desc', figures: true, width: '7rem', phone: 'detail' },
+    trash ? { key: 'trashedAt', label: word('trashedAt'), sortable: 'desc', kind: 'date', figures: true, phone: 'detail' } : { key: 'date', label: word('date'), sortable: 'desc', kind: 'date', figures: true, width: '7rem', phone: 'detail' },
   ]
   const kept = all.filter((column) => column !== false)
   // In the second line of a row the state comes last: most rows have none, and the dates stand under each other.

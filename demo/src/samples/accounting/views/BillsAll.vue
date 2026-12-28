@@ -47,10 +47,10 @@ const rows = computed(() => {
     .sort((a, b) => way * (typeof value(a) === 'number' ? Number(value(a)) - Number(value(b)) : String(value(a)).localeCompare(String(value(b)), 'de', { numeric: true })) || b.date.localeCompare(a.date) || a.id.localeCompare(b.id))
 })
 const columns = computed((): TableColumn[] => [
-  { key: 'supplier', label: t('accounting.bills.all.column.supplier'), sortable: true },
+  { key: 'supplier', label: t('accounting.bills.all.column.supplier'), sortable: true, kind: 'text' },
   { key: 'about', label: t('accounting.bills.all.column.about'), from: 60 },
   { key: 'number', label: t('accounting.bills.all.column.number'), sortable: true, figures: true },
-  { key: 'date', label: t('accounting.bills.all.column.date'), sortable: 'desc', figures: true },
+  { key: 'date', label: t('accounting.bills.all.column.date'), sortable: 'desc', kind: 'date', figures: true },
   { key: 'state', label: t('accounting.bills.all.column.state'), sortable: true },
   { key: 'gross', label: t('accounting.bills.all.column.gross'), sortable: 'desc', align: 'end' },
 ])

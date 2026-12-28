@@ -74,7 +74,7 @@ export function useInvoiceList() {
   const columns = computed((): TableColumn[] => columnsOf[tab.value].map((key) => ({
     key, label: t(`accounting.invoices.column.${key}`), sortable: true,
     ...(key === 'open' || key === 'gross' ? { align: 'end' as const } : {}),
-    ...(key === 'customer' ? { wrap: true } : {}),
+    ...(key === 'customer' ? { kind: 'text' as const, wrap: true } : key === 'date' || key === 'due' || key === 'paid' ? { kind: 'date' as const } : key === 'reminder' ? { kind: 'number' as const } : {}),
     // With an invoice open beside it the list is narrow: the names stay whole, the older dates go first.
     ...(key === 'date' && tab.value !== 'draft' ? { from: 54 } : key === 'reminder' ? { from: 50 } : key === 'number' ? { from: 38 } : {}),
     // A phone shows who, since when and how much; the rest is one press away.

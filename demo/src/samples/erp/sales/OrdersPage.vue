@@ -69,10 +69,10 @@ const line = computed(() => {
 
 const columns = computed<TableColumn[]>(() => [
   { key: 'id', label: t('erp.order.number'), sortable: true, hideOnPhone: true },
-  { key: 'customerName', label: t('erp.order.customer'), sortable: true, wrap: true },
+  { key: 'customerName', label: t('erp.order.customer'), sortable: true, kind: 'text', wrap: true },
   { key: 'contents', label: t('erp.order.contents'), hideOnPhone: true, wrap: true, from: 56 },
-  ...(tab.value === 'drafts' ? [{ key: 'wanted', label: t('erp.order.wanted'), sortable: true, hideOnPhone: true }, { key: 'earliest', label: t('erp.why.earliestHead'), sortable: true }] : [{ key: 'promised', label: t('erp.order.promised'), sortable: true, hideOnPhone: tab.value !== 'shipped' && tab.value !== 'cancelled' }]),
-  ...(tab.value === 'open' || tab.value === 'late' ? [{ key: 'ships', label: t('erp.order.ships'), sortable: true }] : []),
+  ...(tab.value === 'drafts' ? [{ key: 'wanted', label: t('erp.order.wanted'), sortable: true, kind: 'date' as const, hideOnPhone: true }, { key: 'earliest', label: t('erp.why.earliestHead'), sortable: true, kind: 'date' as const }] : [{ key: 'promised', label: t('erp.order.promised'), sortable: true, kind: 'date' as const, hideOnPhone: tab.value !== 'shipped' && tab.value !== 'cancelled' }]),
+  ...(tab.value === 'open' || tab.value === 'late' ? [{ key: 'ships', label: t('erp.order.ships'), sortable: true, kind: 'date' as const }] : []),
   { key: 'total', label: t('erp.order.total'), sortable: true, align: 'end' },
 ])
 

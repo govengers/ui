@@ -41,11 +41,11 @@ const loading = computed(() => reading.value === 'loading')
 const nothing = computed(() => !loading.value && Object.keys(books.bills).length === 0)
 const discounts = computed(() => rows.value.some(({ discount }) => discount))
 const columns = computed((): TableColumn[] => [
-  { key: 'supplier', label: t('accounting.pay.column.supplier'), sortable: true },
+  { key: 'supplier', label: t('accounting.pay.column.supplier'), sortable: true, kind: 'text' },
   { key: 'number', label: t('accounting.pay.column.number'), figures: true, from: discounts.value ? 52 : 44, hideOnPhone: true },
-  { key: 'due', label: t('accounting.pay.column.due'), sortable: true, width: '7rem' },
+  { key: 'due', label: t('accounting.pay.column.due'), sortable: true, kind: 'date', width: '7rem' },
   ...(discounts.value ? [{ key: 'discount', label: t('accounting.pay.column.discount'), from: 44 }] : []),
-  { key: 'on', label: t('accounting.pay.column.payOn'), sortable: true, edit: true, width: '9rem', hideOnPhone: true },
+  { key: 'on', label: t('accounting.pay.column.payOn'), sortable: true, kind: 'date', edit: true, width: '9rem', hideOnPhone: true },
   { key: 'amount', label: t('accounting.pay.column.amount'), sortable: 'desc', align: 'end', width: '6rem' },
 ])
 const tick = (ids: readonly (string | number)[]): void => { own(() => { chosen.value = ids.map(String) }) }

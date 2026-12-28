@@ -34,12 +34,12 @@ const facets = computed<FacetDefinition[]>(() => [
 const filter = computed(() => toFilterDocument(clauses.value, { facets: facets.value }) as FilterOf<'production'>)
 const columns = computed<TableColumn[]>(() => [
   { key: 'id', label: t('erp.production.columns.order'), sortable: true, phone: 'title' },
-  { key: 'name', label: t('erp.production.columns.makes'), sortable: true, from: 34 },
-  { key: 'customerName', label: t('erp.production.columns.customer'), sortable: true, from: 52 },
+  { key: 'name', label: t('erp.production.columns.makes'), sortable: true, kind: 'text', from: 34 },
+  { key: 'customerName', label: t('erp.production.columns.customer'), sortable: true, kind: 'text', from: 52 },
   { key: 'op', label: t('erp.production.columns.step'), from: 62 },
   { key: 'state', label: t('erp.production.columns.state'), sortable: true },
-  { key: 'starts', label: t('erp.production.columns.starts'), sortable: true, figures: true, from: 70 },
-  { key: 'ships', label: t('erp.production.columns.ships'), sortable: true, figures: true },
+  { key: 'starts', label: t('erp.production.columns.starts'), sortable: true, kind: 'date', figures: true, from: 70 },
+  { key: 'ships', label: t('erp.production.columns.ships'), sortable: true, kind: 'date', figures: true },
 ])
 useShortcuts(() => t('erp.production.title'), () => [
   { keys: '/', label: t('erp.production.keySearch'), run: () => document.querySelector<HTMLInputElement>('[data-page="production.board"] input[type="search"]')?.focus() },

@@ -36,10 +36,10 @@ const rows = computed<Row[]>(() => {
   return all.sort((one, other) => (direction === 'asc' ? 1 : -1) * (by === 'tenths' ? one.tenths - other.tenths : by === 'at' ? byTime(one, other) : one[by].localeCompare(other[by], locale.value)))
 })
 const columns = computed<TableColumn[]>(() => [
-  { key: 'name', label: t('chat.files.name'), sortable: true, phone: 'title' },
-  { key: 'from', label: t('chat.file.from'), sortable: true, width: '9.5rem' },
+  { key: 'name', label: t('chat.files.name'), sortable: true, kind: 'text', phone: 'title' },
+  { key: 'from', label: t('chat.file.from'), sortable: true, kind: 'text', width: '9.5rem' },
   { key: 'where', label: t('chat.files.where'), width: '11.5rem', from: 50 },
-  { key: 'at', label: t('chat.file.at'), sortable: 'desc', align: 'end', width: '6.5rem', phone: 'figure' },
+  { key: 'at', label: t('chat.file.at'), sortable: 'desc', kind: 'date', align: 'end', width: '6.5rem', phone: 'figure' },
   { key: 'tenths', label: t('chat.file.size'), sortable: 'desc', align: 'end', width: '5rem', from: 42, hideOnPhone: true },
 ])
 /** A version inside another one is only seen while that one is open. */

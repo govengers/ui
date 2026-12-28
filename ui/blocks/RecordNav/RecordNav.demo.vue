@@ -32,7 +32,7 @@ const facts = computed(() => [
   </section>
   <section>
     <h2>The list it goes through</h2>
-    <SearchTable :target="live.customers" way="demo.customers" row-key="id" :columns="[{ key: 'name', label: 'Name', sortable: true }, { key: 'city', label: 'City', sortable: true, phone: 'detail' }]"
+    <SearchTable :target="live.customers" way="demo.customers" row-key="id" :columns="[{ key: 'name', label: 'Name', sortable: true, kind: 'text' }, { key: 'city', label: 'City', sortable: true, kind: 'text', phone: 'detail' }]"
       :page-size="5" :default-sort="{ key: 'name', direction: 'asc' }" searchable search-label="Search customers" caption="Customers" :row-to="(row) => to(row.id)" />
   </section>
 </template>
