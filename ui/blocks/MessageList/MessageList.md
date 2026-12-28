@@ -53,7 +53,7 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `messages` | `readonly ListMessage[]` | required | oldest first; the type of a message is kept in the slots |
-| `authorOf` | `(from: string) => MessageAuthor` | required | `{ name, avatar? }` of a `from` |
+| `authorOf` | `(from: string) => MessageAuthor` | required | `{ name, avatar?, kind?, icon? }` of a `from`; `kind: 'agent'` has a square sign with its `icon` |
 | `label` | `string` | required | the name of the conversation for assistive technology |
 | `me` | `string` | - | the reader's own `from`: their messages lead to the end and are not counted as new |
 | `variant` | `'rows' \| 'turns'` | `'rows'` | `rows`: everybody alike, with picture and name. `turns`: two who talk; a question goes to the top and its answer grows under it, also out of the list: it is read from its first line, and an arrow leads to its end |

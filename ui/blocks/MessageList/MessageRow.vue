@@ -66,7 +66,7 @@ onUpdated(() => {
     :aria-label="`${own ? t('ui.messageYou') : author.name}, ${time}`" :tabindex="stop ? 0 : -1"
   >
     <div v-if="!turns" class="ui-message__side">
-      <Avatar v-if="first" :name="author.name" :src="author.avatar" :size="narrow ? 'sm' : 'md'" aria-hidden="true" />
+      <Avatar v-if="first" :name="author.name" :src="author.avatar" :kind="author.kind" :icon="author.icon" :size="narrow ? 'sm' : 'md'" aria-hidden="true" />
       <time v-else-if="active" class="ui-message__gutter" :datetime="message.at">{{ time }}</time>
     </div>
     <div class="ui-message__body">

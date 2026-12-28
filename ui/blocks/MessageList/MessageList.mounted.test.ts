@@ -628,3 +628,8 @@ test('a conversation that is opened again stands where the reader left it, and a
   measured?.mockRestore()
   expect((await open([...messages, say('m45', 'bo')])).screen.top).toBe(1700)
 })
+
+test('an agent among people has a square sign with its job', async () => {
+  const { view } = await mountList([say('m1', 'bo'), say('m2', 'desk')], { authorOf: (id: string) => (id === 'desk' ? { name: 'Desk', kind: 'agent', icon: 'receipt-text' } : { name: 'Bo Li' }) })
+  expect([...view.root.querySelectorAll<HTMLElement>('.ui-avatar')].map((sign) => [sign.dataset['kind'], sign.querySelector('svg') !== null])).toEqual([['person', false], ['agent', true]])
+})

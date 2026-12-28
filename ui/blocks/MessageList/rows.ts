@@ -1,5 +1,6 @@
 // The rows of a conversation without Vue: which day a message stands under, which ones form a group
 // of one person, where the new ones begin, and what came in since the last look.
+import type { IconName } from '../../Icon/icons'
 
 /** The fields the list reads; a row type of the application that has them fits as it is. */
 export interface ListMessage {
@@ -25,6 +26,9 @@ export interface MessageAuthor {
   name: string
   /** The address of a picture. */
   avatar?: string | undefined
+  /** An agent among people: its sign is square, and `icon` says what it does. */
+  kind?: 'person' | 'agent' | undefined
+  icon?: IconName | undefined
 }
 
 export interface Row<Message> {
