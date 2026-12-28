@@ -33,7 +33,8 @@ button.ui-distribution__bin:focus-visible { outline-offset: 1px; }
 button.ui-distribution__bin[aria-pressed="true"] { background: var(--ui-selected); }
 button.ui-distribution__bin[aria-pressed="true"]:not(:focus-visible) { outline: 2px solid var(--ui-accent); }
 button.ui-distribution__bin[aria-pressed="true"] .ui-distribution__bar:not([data-none]) { background: var(--ui-chart); }
-.ui-distribution[data-state="refreshing"] .ui-distribution__bar { opacity: var(--ui-disabled-opacity); transition: opacity var(--ui-duration) var(--ui-ease) var(--ui-loading-delay); }
+/* The bars pale while they are read again; their edge and their number can still be read. */
+.ui-distribution[data-state="refreshing"] .ui-distribution__bin:not([aria-pressed="true"]) .ui-distribution__bar:not([data-none]) { background: color-mix(in srgb, var(--ui-chart) 7%, transparent); transition: background-color var(--ui-duration) var(--ui-ease) var(--ui-loading-delay); }
 
 /* The words stand on top of their line, each in a row of its own. Near the end they move back by what
    is missing, so they never leave the axis; the lines are placed in percent of this box. */

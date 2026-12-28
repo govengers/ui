@@ -40,13 +40,13 @@ const issue = computed(() => open.value.find(({ key }) => key === route.query['i
 const old = computed(() => (issue.value ? [issue.value] : open.value.filter(each => (chosen.value === null ? each.days > 5 : each.days === Number(chosen.value))).sort((a, b) => b.days - a.days)))
 const length = (value: number) => (value === 1 ? '1 day' : `${value} days`)
 /** What the list below holds, and against what. */
-const listed = computed(() => (issue.value ? `${issue.value.key}, open for ${length(issue.value.days)}` : chosen.value === null ? 'Open longer than 85 of 100 took' : `Open for ${length(Number(chosen.value))}`))
+const listed = computed(() => (issue.value ? `${issue.value.key}, open for ${length(issue.value.days)}` : chosen.value === null ? 'Open for more than 5 days' : `Open for ${length(Number(chosen.value))}`))
 const reads = ref<Record<'first' | 'later', 'failed' | 'trying' | 'done'>>({ first: 'failed', later: 'failed' })
 function again(read: 'first' | 'later'): void {
   reads.value[read] = 'trying'
   setTimeout(() => { reads.value[read] = 'done' }, 900)
 }
-const columns: TableColumn[] = [{ key: 'key', label: 'Issue' }, { key: 'what', label: 'What', wrap: true }, { key: 'who', label: 'Who', hideOnPhone: true }, { key: 'days', label: 'Open for', align: 'end' }]
+const columns: TableColumn[] = [{ key: 'key', label: 'Issue' }, { key: 'what', label: 'What', wrap: true }, { key: 'who', label: 'Who' }, { key: 'days', label: 'Open for', align: 'end' }]
 const finish = (key: string) => own(() => {
   const ready = open.value.find(each => each.key === key)!
   open.value = open.value.filter(each => each !== ready)
@@ -66,10 +66,10 @@ const invoices: OpenItem[] = [['0202', 6], ['0199', 9], ['0197', 12], ['0190', 1
   <section>
     <h2>How long does an issue take?</h2>
     <div class="stack">
-      <p>{{ formatNumber(total, locale) }} issues are done since 18 January, half of them within 3 working days, 85 of 100 within 5.</p>
+      <p>{{ formatNumber(total, locale) }} issues are done since 18 January, half of them within 3 working days, 9 of 10 within 5.</p>
       <Distribution
         :model-value="issue ? null : chosen" label="Working days until an issue is done, since 18 January" :bins="days" axis="Working days" counted="Finished" :open="waiting" open-label="Open now"
-        :marks="[{ value: 3, label: 'Half within 3 days' }, { value: 5, label: '85 of 100 within 5 days' }]" @update:model-value="choose"
+        :marks="[{ value: 3, label: 'Half within 3 days' }, { value: 5, label: '9 of 10 within 5 days' }]" @update:model-value="choose"
       />
       <div class="listed">
         <h3>{{ listed }}</h3>

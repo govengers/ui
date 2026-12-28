@@ -27,6 +27,16 @@ export function nearestLine(index: number, places: readonly number[], count: num
   return within.reduce<number | undefined>((best, at) => (best === undefined || Math.abs(at - 0.5) < Math.abs(best - 0.5) ? at : best), undefined)
 }
 
+/**
+ * Percent of the axis for each, from its start. A last bin without an end has no scale: what falls into it
+ * stands there in its order, so that two lines are two.
+ */
+export function placesOf(values: readonly number[], bins: readonly Pick<Bin, 'to'>[], from = 0): (number | undefined)[] {
+  const last = bins.length - 1
+  const beyond = values.filter(value => bins[last]?.to === null && binOf(value, bins) === last).sort((a, b) => a - b)
+  return values.map(value => (beyond.length > 1 && beyond.includes(value) ? ((last + (beyond.indexOf(value) + 1) / (beyond.length + 1)) / bins.length) * 100 : placeOf(value, bins, from)))
+}
+
 /** Percent of the axis, from its start. Undefined beyond the end: then there is no true place. */
 export function placeOf(value: number, bins: readonly Pick<Bin, 'to'>[], from = 0): number | undefined {
   const index = binOf(value, bins)

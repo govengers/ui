@@ -54,7 +54,7 @@ Do not load:
 | `counted` | `string` | required | "Finished" |
 | `from` | `number` | `0` | where the first bin begins |
 | `marks` | `readonly DistributionMark[]` | none | `{ value, label }`: the line stands at the value, so "within 3 days" is the end of the bar of 3. Smallest first, three at most |
-| `open` | `readonly OpenItem[]` | none | `{ key, label, value, to? }`: what is not finished, at its value of today; short labels, a link with `to` |
+| `open` | `readonly OpenItem[]` | none | `{ key, label, value, to? }`: what is not finished, at its value of today, `null` when nobody knows it; short labels, a link with `to` |
 | `openLabel` | `string` | none | "Open now"; needed with `open` |
 | `modelValue` | `string \| null` | none | with `v-model`: the key of the chosen bar, `null` for none. Without it nothing can be pressed |
 | `height` | `string` | `9rem` | of the highest standing bar, a CSS length |
@@ -110,10 +110,11 @@ As a filter the bars are buttons with `aria-pressed`.
 - "Late" is what is past the last line. Is there a day by which it has to be done, let that be the only line, and say in the
   sentence above what most of them take.
 - Under 44rem of its own width the bars lie when there is something to press or to read at them (`v-model`, `openLabel`),
-  when twelve counts of four digits have no room beside each other, or when the label of a line is longer than 36 signs; another
-  plain histogram stands also in a small card. A line that falls into a bar then stands at its nearer end: let its label say the value.
+  when counts have no room beside each other (twelve of four digits, or of two where a line runs through a bar), or when the label of a
+  line is longer than 36 signs; another plain histogram stands also in a small card. A line that falls into a bar then stands at its nearer end: let its label say the value.
 - More than four open ones in a bar are three names and "2 more", which shows them.
-- Twelve bars are as many as fit on a screen: above that let the last bin take the rest.
+- Twelve bars are as many as fit on a screen: above that let the last bin take the rest. It has no scale: a line that falls into it
+  stands in its middle, two of them in their order.
 - Bins are drawn equally wide. Where they are not equally long (7, 14, 30 days) the axis has to say so.
 - As a filter it changes what stands below: say there what it holds now, "Open for 2 days".
 - A number that a line would run through steps aside, inside its own column.

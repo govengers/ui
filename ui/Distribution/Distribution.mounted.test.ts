@@ -32,12 +32,12 @@ test('what is past the last line says so; five in one bin are three and a number
 })
 
 test('beyond the axis is said and not put into the last bin', () => {
-  const { root, columns } = show({ marks: [{ value: 9, label: 'Never' }], open: [item('older', 30), item('old', 7), item('odd', Number.NaN), item('early', -1)] })
+  const { root, columns } = show({ marks: [{ value: 9, label: 'Never' }], open: [item('older', 30), item('old', 7), item('odd', Number.NaN), { ...item('lost', 0), value: null }, item('early', -1)] })
   expect([columns().flatMap(names), root.querySelector('.ui-distribution__mark')]).toEqual([[], null])
   // The oldest one is what somebody looks for: it is a link and late like the others.
   const said = [...root.querySelectorAll('.ui-distribution__apart')].map(each => [each.firstChild!.textContent!.trim(), ...names(each)])
-  expect(said).toEqual([['Open now beyond the axis:', 'older (30), past the line "Never"', 'old (7)', 'early (-1)'], ['Open now, value not known:', 'odd']])
-  expect([...root.querySelectorAll('.ui-distribution__apart a')].map(link => link.getAttribute('href'))).toEqual(['/older', '/old', '/early', '/odd'])
+  expect(said).toEqual([['Open now beyond the axis:', 'older (30), past the line "Never"', 'old (7)', 'early (-1)'], ['Open now, value not known:', 'odd', 'lost']])
+  expect([...root.querySelectorAll('.ui-distribution__apart a')].map(link => link.getAttribute('href'))).toEqual(['/older', '/old', '/early', '/odd', '/lost'])
 })
 
 test('the last one that is done leaves too: its list stays, and is none', async () => {
@@ -54,6 +54,9 @@ test('where counts or the name of a line have no room beside each other, the bar
   const lies = (given: Record<string, unknown>) => show({ openLabel: '', ...given }).root.querySelector<HTMLElement>('.ui-distribution')!.dataset['lies']
   const many = Array.from({ length: 12 }, (_, index) => ({ key: `${index}`, to: index, label: `${index}`, count: 12840 }))
   expect([lies({}), lies({ modelValue: null }), lies({ bins: many }), lies({ marks: [{ value: 2, label: '85 von 100 Rechnungen wurden innerhalb von 2 Tagen bezahlt' }] })]).toEqual([undefined, 'true', 'true', 'true'])
+  // A line through a bar moves the counts beside it: twelve narrow bars have no room for that, a line at the end of one needs none.
+  const twelve = many.map(bin => ({ ...bin, count: 17 }))
+  expect([lies({ bins: twelve, marks: [{ value: 2, label: 'Half' }] }), lies({ bins: twelve, marks: [{ value: 2.5, label: 'Half' }] }), lies({ marks: [{ value: 2.5, label: 'Half' }] })]).toEqual([undefined, 'true', undefined])
 })
 
 test('as a filter: one tab stop, arrows move it, a press chooses and lets go', async () => {
@@ -98,6 +101,8 @@ test('the names that had no room come with a press on their number', async () =>
   await settle()
   await new Promise(resolve => setTimeout(resolve, 0))
   expect(names(columns()[0]!).filter(name => name !== '2 more')).toEqual(['N-1', 'N-2', 'N-3', 'N-4', 'N-5'])
+  // The number that was pressed is on its way out: the keyboard goes on at the first of the names that came.
+  expect(document.activeElement!.textContent).toBe('N-4')
 })
 
 test('a count that is not known is said, and takes nothing from the others', () => {

@@ -1,6 +1,6 @@
 // Where a value stands: its bin holds its own end, and what is beyond the axis has no place on it.
 import { expect, test } from 'bun:test'
-import { binOf, nearestLine, placeOf } from './distribution'
+import { binOf, nearestLine, placeOf, placesOf } from './distribution'
 
 const days = [1, 2, 3, 4, 5].map(to => ({ to }))
 const ranges = [{ to: 7 }, { to: 14 }, { to: 30 }, { to: null }]
@@ -22,6 +22,12 @@ test('bins of different lengths are equally wide, each with its own scale', () =
   expect(placeOf(22, ranges)).toBe(62.5)
   expect(placeOf(3.5, ranges)).toBe(12.5)
   expect(placeOf(900, ranges)).toBe(87.5)
+})
+
+test('two lines in a last bin without an end are two, in their order', () => {
+  expect(placesOf([90, 14, 31], ranges).map(place => place!.toFixed(1))).toEqual(['91.7', '50.0', '83.3'])
+  expect(placesOf([90, 7], ranges)).toEqual([87.5, 25])
+  expect(placesOf([6, Number.NaN], days)).toEqual([undefined, undefined])
 })
 
 test('beyond an axis that ends there is no place, before it is its start', () => {

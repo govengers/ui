@@ -4,7 +4,13 @@ import type { Bin } from './distribution'
 
 export type { Bin }
 export interface DistributionMark { value: number; label: string }
-export interface OpenItem { key: string; label: string; value: number; to?: RouteLocationRaw | undefined }
+export interface OpenItem {
+  key: string
+  label: string
+  /** null: not known. */
+  value: number | null
+  to?: RouteLocationRaw | undefined
+}
 </script>
 
 <script setup lang="ts">
@@ -12,14 +18,14 @@ export interface OpenItem { key: string; label: string; value: number; to?: Rout
 // stay under, and what is still open at its value of today on the same axis. All numbers are text.
 // With v-model a bar is a filter; then the bars are one tab stop with arrow keys. Where there is no
 // room for the names of what is open or for a finger, the bars lie: a row each, with its names at the end.
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import Button from '../Button/Button.vue'
 import Skeleton from '../Skeleton/Skeleton.vue'
-import { useKeptFocus } from '../focus'
+import { hold, useKeptFocus } from '../focus'
 import { formatNumber } from '../format'
-import { binOf, nearestLine, placeOf } from './distribution'
+import { binOf, nearestLine, placesOf } from './distribution'
 
 const props = withDefaults(defineProps<{
   /** What is counted, "Working days until an issue is done": names the list, not shown. */
@@ -57,22 +63,33 @@ const say = (value: number): string => formatNumber(value, locale.value)
 /** So many names have room under a bar; the rest is a number that shows them. */
 const named = 3
 const opened = ref<readonly string[]>([])
+/** The number goes when its names come: the keyboard goes on at the first of them. */
+function open(key: string, event: Event): void {
+  const list = (event.currentTarget as HTMLElement).closest('ul')!
+  opened.value = [...opened.value, key]
+  void nextTick(() => {
+    const first = list.querySelectorAll<HTMLElement>('.ui-distribution__item > :not(button)')[named]
+    if (first) hold(first, true)
+  })
+}
 /** Nothing happened less than never: a count below zero is a fault, and not known. */
 const known = computed(() => props.bins.map(bin => ({ ...bin, count: Number.isFinite(bin.count) && bin.count! >= 0 ? bin.count : null })))
 const highest = computed(() => Math.max(1, ...known.value.map(({ count }) => count ?? 0)))
 const lines = computed(() => {
-  const drawn = props.marks.flatMap(mark => {
-    const at = placeOf(mark.value, props.bins, props.from)
+  const places = placesOf(props.marks.map(({ value }) => value), props.bins, props.from)
+  const drawn = props.marks.flatMap((mark, index) => {
+    const at = places[index]
     // Between rows a line stands at the end that is nearer; its words say the value.
     return at === undefined ? [] : [{ ...mark, at, after: Math.round((at / 100) * props.bins.length) }]
   })
   return drawn.map((line, index) => ({ ...line, below: drawn.slice(0, index).filter(({ after }) => after === line.after).length }))
 })
 /** Lines that would stand beyond the axis are said below it. */
-const unseen = computed(() => props.marks.filter(mark => !Number.isNaN(mark.value) && placeOf(mark.value, props.bins, props.from) === undefined))
+const unseen = computed(() => props.marks.filter(mark => !Number.isNaN(mark.value) && !lines.value.some(({ label }) => label === mark.label)))
 /** What stands behind the last line takes longer than nearly all did. */
 const limit = computed(() => props.marks.reduce<DistributionMark | undefined>((last, mark) => (Number.isNaN(mark.value) || (last && last.value > mark.value) ? last : mark), undefined))
-const items = computed(() => props.open.map(item => ({ ...item, late: limit.value !== undefined && item.value > limit.value.value })).sort((a, b) => b.value - a.value))
+/** The oldest first; a value nobody knows is a NaN from here on, and last. */
+const items = computed(() => props.open.map(item => ({ ...item, value: item.value ?? Number.NaN })).map(item => ({ ...item, late: limit.value !== undefined && item.value > limit.value.value })).sort((a, b) => Number(Number.isNaN(a.value)) - Number(Number.isNaN(b.value)) || b.value - a.value))
 const columns = computed(() => known.value.map((bin, index) => {
   const own = items.value.filter(item => binOf(item.value, props.bins, props.from) === index)
   const line = nearestLine(index, lines.value.map(({ at }) => at), props.bins.length)
@@ -88,8 +105,10 @@ const apart = computed(() => [false, true].flatMap(unknown => {
 const selectable = computed(() => props.modelValue !== undefined)
 /** The longest count, in signs: the lying bars leave room for it. */
 const widest = computed(() => Math.max(1, ...known.value.map(({ count }) => (count === null ? 1 : say(count).length))))
+/** A line through a bar and not at its end: the counts beside it step aside, and need twice the room for that. */
+const crossed = computed(() => lines.value.some(({ at }) => { const place = (at / 100) * props.bins.length; return Math.abs(place - Math.round(place)) > 0.05 }))
 /** Rows where it is narrow: for something to press or to read at each bar, for counts that have no room beside each other in 18rem, and for a line with a long name. */
-const lies = computed(() => selectable.value || props.openLabel !== '' || props.bins.length * (widest.value * 0.45 + 0.25) > 18 || lines.value.some(({ label }) => label.length > 36))
+const lies = computed(() => selectable.value || props.openLabel !== '' || props.bins.length * (crossed.value ? widest.value * 1.05 + 0.75 : widest.value * 0.45 + 0.25) > 18 || lines.value.some(({ label }) => label.length > 36))
 const list = useTemplateRef<HTMLElement>('list')
 const last = ref<string>()
 const stop = computed(() => [last.value, props.modelValue, props.bins[0]?.key].find(key => props.bins.some(bin => bin.key === key)))
@@ -136,7 +155,7 @@ function onKey(event: KeyboardEvent): void {
             <li v-for="item in column.shown" :key="item.key" class="ui-distribution__item" :data-late="item.late || undefined">
               <component :is="item.to ? RouterLink : 'span'" :to="item.to">{{ item.label }}<span v-if="item.late" class="ui-visually-hidden">, {{ t('ui.pastLine', { label: limit!.label }) }}</span></component>
             </li>
-            <li v-if="column.shown.length < column.items.length" key="more" class="ui-distribution__item"><button type="button" class="ui-distribution__more" @click="opened = [...opened, column.key]">{{ t('ui.andMore', { n: column.items.length - column.shown.length }) }}</button></li>
+            <li v-if="column.shown.length < column.items.length" key="more" class="ui-distribution__item"><button type="button" class="ui-distribution__more" @click="open(column.key, $event)">{{ t('ui.andMore', { n: column.items.length - column.shown.length }) }}</button></li>
           </TransitionGroup>
         </li>
       </ol>
