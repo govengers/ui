@@ -1,88 +1,153 @@
-// Stepper mounted (D69, D96): Continue stays enabled; a click while `canContinue` is false emits
-// `blocked`, not `update:modelValue`, and the focus goes to the field the page marked.
-// A new step's content comes from the side it lies on (D121) in the same element, so typed text stays.
-import { afterEach, expect, test } from 'bun:test'
+// Stepper mounted (D69): a step is left only when it is right, what is wrong is said in the step it
+// stands in, and going back loses nothing. The fields here are native and bound to nothing, so what
+// they hold is what the frame kept.
+import { expect, test } from 'bun:test'
 import { h, ref, type Component } from 'vue'
-import { mount, settle, type Mounted } from '../../../scripts/test/mount'
+import { ApiError } from '../../../demo/src/api/runtime'
+import { mount, settle } from '../../../scripts/test/mount'
 import Field from '../../Field/Field.vue'
-import Input from '../../Input/Input.vue'
+import { unread } from '../../steady'
 import Stepper from './Stepper.vue'
+import type { StepItem } from './stepper'
 
-let view: Mounted | undefined
-afterEach(() => {
-  view?.unmount()
-  view = undefined
-})
+const read = () => new Promise((resolve) => setTimeout(resolve, unread + 100))
+const text = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
+const three: StepItem[] = [
+  { key: 'name', title: 'Name', summary: [{ label: 'Name', value: 'Nordhavn Rope' }] },
+  { key: 'bank', title: 'Bank account', optional: true, summary: [{ label: 'IBAN' }] },
+  { key: 'review', title: 'Review', review: true, continueLabel: 'Create supplier', action: 'createSupplier' },
+]
 
-test('a Continue click while canContinue is false emits blocked and moves nowhere', async () => {
-  const canContinue = ref(false)
-  const error = ref<string>()
-  const blocked: unknown[] = []
-  const moved: string[] = []
-  view = mount(Stepper as Component, () => ({
-    steps: [{ key: 'source', title: 'Source' }, { key: 'review', title: 'Review' }],
-    modelValue: 'source',
-    canContinue: canContinue.value,
-    onBlocked: () => {
-      blocked.push(true)
-      error.value = 'This name is taken.'
-    },
-    'onUpdate:modelValue': (key: string) => moved.push(key),
+async function setup(steps: StepItem[] = three, from = steps[0]!.key) {
+  const at = ref(from)
+  const items = ref(steps)
+  const events: string[] = []
+  const { root } = mount(Stepper as Component, () => ({
+    'steps': items.value, 'modelValue': at.value, 'onUpdate:modelValue': (key: string) => { at.value = key }, 'onFinish': () => events.push('finish'), 'onSkip': (key: string) => events.push(`skip ${key}`),
   }), {
-    default: () => h(Field, { label: 'Name', error: error.value }, () => h(Input, { name: 'exportName' })),
-  })
-  await settle(1)
-  const next = view.root.querySelector<HTMLButtonElement>('[data-action="continue"]')
-  expect(next?.disabled).toBe(false)
-  next?.click()
-  await settle(1)
-  expect(blocked).toHaveLength(1)
-  expect(moved).toEqual([])
-  expect(document.activeElement).toBe(view.root.querySelector('input[name="exportName"]'))
+    default: ({ step, errors }: { step: StepItem; errors: Record<string, string> }) => (step.review ? [] : h(Field, { label: step.title, error: errors[step.key] }, () => h('input', { name: step.key, required: true }))),
+  } as never)
+  await settle()
+  const field = (name: string): HTMLInputElement => root.querySelector<HTMLInputElement>(`input[name="${name}"]`)!
+  const type = async (name: string, value: string): Promise<void> => {
+    field(name).value = value
+    field(name).dispatchEvent(new Event('input', { bubbles: true }))
+    await settle()
+  }
+  const button = (name: string): HTMLButtonElement | undefined => [...root.querySelectorAll('button')].find((each) => text(each) === name)
+  const press = async (name: string): Promise<void> => {
+    button(name)!.click()
+    await settle()
+  }
+  const states = (): string[] => [...root.querySelectorAll<HTMLElement>('.ui-steps__step')].map((step) => step.dataset['state']!)
+  const alert = (): string => text(root.querySelector('fieldset:not([hidden]) [role="alert"], .ui-stepper__error'))
+  return { root, at, items, events, field, type, button, press, states, alert }
+}
 
-  canContinue.value = true
-  await settle(1)
-  next?.click()
-  await settle(1)
-  expect(blocked).toHaveLength(1)
-  expect(moved).toEqual(['review'])
+test('Continue: an empty field is refused at the field, a second press does not pass the next step', async () => {
+  const { at, root, field, type, button, press, alert } = await setup()
+  await press('Continue')
+  expect(at.value).toBe('name')
+  expect(alert()).not.toBe('')
+  expect(document.activeElement).toBe(field('name'))
+  await type('name', 'Nordhavn Rope')
+  button('Continue')!.click()
+  await settle()
+  button('Continue')!.click()
+  await settle()
+  expect(at.value).toBe('bank')
+  expect((document.activeElement as HTMLElement).dataset['step']).toBe('bank')
+  expect(root.querySelector('[aria-current="step"]')?.textContent).toContain('Bank account')
 })
 
-test('next and back name the side until the animation ends; what was typed stays', async () => {
-  const step = ref('a')
-  const steps = ref([{ key: 'a', title: 'A' }, { key: 'b', title: 'B' }, { key: 'c', title: 'C' }])
-  view = mount(Stepper as Component, () => ({ steps: steps.value, modelValue: step.value }), {
-    default: () => [h('input', { name: 'note' }), h('span', { class: 'child' })],
-  })
-  await settle(1)
-  const panel = view.root.querySelector<HTMLElement>('.ui-stepper__panel')!
-  const content = panel.querySelector<HTMLElement>('.ui-stepper__content')!
-  const input = panel.querySelector<HTMLInputElement>('input')!
-  expect(panel.dataset.turn).toBeUndefined()
-  input.value = 'typed'
+test('what only the page knows is said at the field, too; a run that fails keeps the step', async () => {
+  let refused = true
+  const { at, type, press, alert } = await setup([
+    { key: 'name', title: 'Name', check: () => (refused ? { name: 'This one exists already.' } : undefined), run: async () => { throw new ApiError(409, { code: 'conflict', message: 'The list is closed for today.' }) } },
+    { key: 'review', title: 'Review' },
+  ])
+  await type('name', 'Halvorsen Energy')
+  await press('Continue')
+  expect(alert()).toContain('This one exists already.')
+  refused = false
+  await press('Continue')
+  expect([at.value, alert()]).toEqual(['name', 'The list is closed for today.'])
+})
 
-  step.value = 'b'
-  await settle(1)
-  expect(panel.dataset.turn).toBe('next')
-  // A spinner or a skeleton inside the step ends its own animation, not the step's.
-  content.querySelector('.child')!.dispatchEvent(new Event('animationend', { bubbles: true }))
-  await settle(1)
-  expect(panel.dataset.turn).toBe('next')
-  content.dispatchEvent(new Event('animationend', { bubbles: true }))
-  await settle(1)
-  expect(panel.dataset.turn).toBeUndefined()
+test('back and forth: the text stays, and only the step in sight is checked', async () => {
+  const { at, field, type, press, root } = await setup()
+  await type('name', 'Nordhavn Rope')
+  await press('Continue')
+  await read()
+  await type('bank', 'DK50')
+  await press('Back')
+  expect(at.value).toBe('name')
+  expect(root.querySelector<HTMLElement>('[data-step="name"]')?.dataset['turn']).toBe('back')
+  expect(field('name').value).toBe('Nordhavn Rope')
+  expect(field('bank').value).toBe('DK50')
+  await type('bank', '') // out of sight, wrong, and none of the step's business
+  await read()
+  await press('Continue')
+  expect(at.value).toBe('bank')
+  expect(root.querySelector<HTMLElement>('[data-step="bank"]')?.dataset['turn']).toBe('next')
+})
 
-  step.value = 'a'
-  await settle(1)
-  expect(panel.dataset.turn).toBe('back')
-  content.dispatchEvent(new Event('animationcancel', { bubbles: true }))
-  await settle(1)
-  expect(panel.dataset.turn).toBeUndefined()
-  expect(panel.querySelector('input')).toBe(input)
-  expect(input.value).toBe('typed')
+test('a field that is refused at the end opens the step it stands in, and from there one comes back', async () => {
+  let taken = true
+  const { at, events, field, type, press, states, alert } = await setup(three.map((step) => (step.review
+    ? { ...step, run: async () => { if (taken) throw new ApiError(422, { code: 'invalid', message: 'invalid', fields: { name: 'This name is taken.', bank: 'Not a bank account.' } }) } }
+    : step)))
+  await type('name', 'Nordhavn Rope')
+  await press('Continue')
+  await read()
+  await type('bank', 'DK50')
+  await press('Continue')
+  await read()
+  await press('Create supplier')
+  expect(at.value).toBe('name')
+  expect(alert()).toContain('This name is taken.')
+  expect(document.activeElement).toBe(field('name'))
+  expect(states()).toEqual(['current', 'failed', 'upcoming'])
+  await type('name', 'Nordhavn Ropes')
+  expect(alert()).toBe('')
+  await read()
+  await press('Back to Review') // the next one that is wrong comes first
+  expect(at.value).toBe('bank')
+  expect(alert()).toContain('Not a bank account.')
+  await type('bank', 'DK51')
+  await read()
+  await press('Back to Review')
+  expect(at.value).toBe('review')
+  taken = false
+  await read()
+  await press('Create supplier')
+  expect(events).toEqual(['finish'])
+})
 
-  // A step put before the current one changes its number, not its content.
-  steps.value = [{ key: 'first', title: 'First' }, ...steps.value]
-  await settle(1)
-  expect(panel.dataset.turn).toBeUndefined()
+test('Skip passes over what is empty and says so; the review leaves it out and leads back to the rest', async () => {
+  const { at, root, events, type, press, states, button } = await setup()
+  await type('name', 'Nordhavn Rope')
+  await press('Continue')
+  await read()
+  await press('Skip')
+  expect(events).toEqual(['skip bank'])
+  expect(states()).toEqual(['done', 'skipped', 'current'])
+  expect([...root.querySelectorAll('.ui-step-review h3')].map(text)).toEqual(['Name'])
+  expect(button('Create supplier')?.dataset['action']).toBe('createSupplier')
+  await press('Change Name')
+  expect(at.value).toBe('name')
+  await read()
+  await press('Back to Review')
+  expect(at.value).toBe('review')
+})
+
+test('behind a locked step there is no way back', async () => {
+  const { root, button, items } = await setup(three, 'review')
+  expect(button('Back')).toBeDefined()
+  expect(root.querySelectorAll('.ui-steps__step button')).toHaveLength(2) // a draft that is opened again
+  items.value = three.map((step) => ({ ...step, locked: !step.review }))
+  await settle()
+  expect(button('Back')).toBeUndefined()
+  expect(root.querySelectorAll('.ui-steps__step button')).toHaveLength(0)
+  expect(root.querySelector('.ui-step-review button')).toBeNull()
 })

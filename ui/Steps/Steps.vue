@@ -113,13 +113,11 @@ button.ui-steps__target { cursor: pointer; }
 .ui-steps__name { color: var(--ui-ink); line-height: var(--ui-leading-tight); }
 .ui-steps__name > .ui-icon { margin-inline-end: var(--ui-space-1); vertical-align: calc((1cap - var(--ui-icon-sm)) / 2); }
 .ui-steps__text { color: var(--ui-muted); white-space: pre-line; }
-.ui-steps__step:is([data-state="upcoming"], [data-state="skipped"]) .ui-steps__name { color: var(--ui-muted); }
+/* Where one can go the name is as strong as what is behind one. */
+.ui-steps__step:is([data-state="upcoming"], [data-state="skipped"]) span.ui-steps__target .ui-steps__name { color: var(--ui-muted); }
 .ui-steps__step[data-state="skipped"] .ui-steps__name { text-decoration: line-through; }
 .ui-steps__step[data-state="current"] .ui-steps__name { font-weight: var(--ui-weight-semibold); }
 .ui-steps__step[data-state="failed"] .ui-steps__name { color: var(--ui-danger); }
-/* Where one can go the name is as strong as what is behind one, and underlined under the pointer. */
-.ui-steps__step button .ui-steps__name { color: var(--ui-ink); }
-.ui-steps__step[data-state="failed"] button .ui-steps__name { color: var(--ui-danger); }
 @media (hover: hover) { button.ui-steps__target:hover .ui-steps__name { text-decoration: underline; text-underline-offset: 0.2em; } }
 @media (pointer: coarse) { button.ui-steps__target { min-height: var(--ui-touch-min); } }
 

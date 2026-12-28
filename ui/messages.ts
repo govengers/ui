@@ -737,6 +737,11 @@ export const messages = {
       ruleTimesUnit: 'times',
       ruleNext: 'Next dates',
       ruleNone: 'No more dates.',
+      // Stepper
+      stepsOf: 'Steps',
+      skip: 'Skip',
+      backTo: 'Back to {step}',
+      change: 'Change',
     },
   },
   de: {
@@ -1474,6 +1479,11 @@ export const messages = {
       ruleTimesUnit: 'Mal',
       ruleNext: 'Nächste Termine',
       ruleNone: 'Keine weiteren Termine.',
+      // Stepper
+      stepsOf: 'Schritte',
+      skip: 'Überspringen',
+      backTo: 'Zurück zu {step}',
+      change: 'Ändern',
     },
   },
 } as const

@@ -1,210 +1,202 @@
 <script setup lang="ts">
-// Stepper: a multi-step form frame (D33). The page owns the current step (v-model) and its
-// validation (canContinue); the frame draws the step list, the current step's content and the
-// Back / Continue / Finish bar. Enter in a field continues: the frame is the <form>. Continue is
-// never disabled: the browser refuses a native constraint first, `blocked` reports the rest (D96).
-import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
+// Stepper: a form in parts (D33). The page owns which step one is on (v-model) and what is typed; the
+// frame checks a step before it is left, runs what the step has to run, and finds the step a refused
+// field stands in. Every step that was reached stays in the page, so going back loses nothing.
+import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ActionBar from '../../ActionBar/ActionBar.vue'
 import Button from '../../Button/Button.vue'
+import { fieldText, held, type Control } from '../../Field/validity'
 import Icon from '../../Icon/Icon.vue'
-import { canJump, stepState, type StepItem } from './stepper'
+import Steps from '../../Steps/Steps.vue'
+import type { Step } from '../../Steps/steps'
+import { useSteady } from '../../steady'
+import { useSubmit } from '../../submit'
+import StepReview from './StepReview.vue'
+import { canOpen, type StepItem } from './stepper'
 
-const props = withDefaults(defineProps<{
+const props = defineProps<{
   steps: readonly StepItem[]
-  /** The key of the current step. */
+  /** The key of the step one is on. */
   modelValue: string
-  /** The page's verdict on the current step: while false, Continue emits `blocked` and forward jumps wait. */
-  canContinue?: boolean | undefined
-  /** A save runs: Continue and Finish spin, nothing navigates. */
-  busy?: boolean | undefined
-  finishLabel?: string | undefined
-  /** data-action of Finish: the livewire call the finish runs. */
-  finishAction?: string | undefined
-  /** The step list only goes back; forward is Continue only. */
-  linear?: boolean | undefined
-}>(), { canContinue: true })
+  /** What the steps lead to: "New supplier". */
+  label?: string | undefined
+}>()
+const emit = defineEmits<{
+  'update:modelValue': [key: string]
+  /** The last step was left, after its `run`. */
+  finish: []
+  /** An optional step was passed over. */
+  skip: [key: string]
+}>()
+defineSlots<{
+  /** The fields of one step; `errors` by their `name`. It is drawn once for each step that was reached. */
+  default?: (scope: { step: StepItem; index: number; errors: Readonly<Record<string, string>> }) => unknown
+  /** At the start of the bar: "Save as a draft". */
+  lead?: () => unknown
+}>()
 
-const emit = defineEmits<{ 'update:modelValue': [key: string]; finish: []; enter: [key: string]; blocked: [] }>()
 const { t } = useI18n()
-const id = useId()
-const panel = ref<HTMLElement | null>(null)
-
-const index = computed(() => Math.max(0, props.steps.findIndex((step) => step.key === props.modelValue)))
+const root = ref<HTMLFormElement | null>(null)
+const index = computed(() => Math.max(0, props.steps.findIndex(({ key }) => key === props.modelValue)))
 const current = computed(() => props.steps[index.value])
 const last = computed(() => index.value === props.steps.length - 1)
-// Steps before the furthest one reached were left with Continue: a resumed stepper counts them done.
+/** Steps before the furthest one were left with Continue: a draft that is opened again counts them as done. */
 const furthest = ref(index.value)
-// Which way the last step lay while its content comes in (D121). Only another step moves: a list
-// that grows before the current one changes its index, not its content.
+const reached = computed(() => props.steps.slice(0, furthest.value + 1))
+const skipped = reactive(new Set<string>())
+/** The step one came from to correct something: from there Continue leads back. */
+const from = ref<string>()
+
+// ---- what is wrong in a step one is not on ----
+/** By the field's `name`: which step it stands in, what the server says about it, and what it held then. */
+const elsewhere = reactive(new Map<string, { step: string; text: string; held: string }>())
+const wrongIn = (key: string): { step: string; text: string } | undefined => [...elsewhere.values()].find(({ step }) => step === key)
+const stepOf = (control: Element | null | undefined): string | undefined => control?.closest<HTMLElement>('[data-step]')?.dataset['step']
+/** Sorts refused fields by the step they stand in; the first of those steps, when it is another one than this. */
+function sortOut(failure: unknown, here: string): string | undefined {
+  const fields = Object.entries((failure as { fields?: Record<string, unknown> } | null)?.fields ?? {})
+  const controls = [...root.value?.elements ?? []] as Control[]
+  const found = fields.flatMap(([name, raw]) => {
+    const control = controls.find((each) => each.name === name)
+    const step = stepOf(control)
+    return control && step !== undefined && typeof raw === 'string' ? [{ name, step, text: fieldText(raw, t), held: held(control) }] : []
+  })
+  const first = props.steps.find(({ key }) => found.some(({ step }) => step === key))?.key
+  if (first === undefined || first === here) return undefined
+  for (const { name, ...wrong } of found) elsewhere.set(name, wrong)
+  return first
+}
+/** It is about what the field held: another value, and it is gone. */
+function forgive(event: Event): void {
+  const control = event.target as Control
+  const wrong = elsewhere.get(control.name)
+  if (wrong && held(control) !== wrong.held) elsewhere.delete(control.name)
+}
+
+// ---- leaving a step ----
+/** A later step that was pressed in the list; Continue has none. */
+let wanted: string | undefined
+const { form, submit, busy, error, errors, clear } = useSubmit(async () => {
+  const step = current.value
+  if (!step) return
+  const target = wanted
+  wanted = undefined
+  try {
+    const wrong = step.check?.()
+    if (wrong && Object.keys(wrong).length > 0) throw Object.assign(new Error(t('ui.errorInput')), { fields: wrong })
+    await step.run?.()
+  } catch (failure) {
+    const first = sortOut(failure, step.key)
+    if (first === undefined) throw failure
+    from.value = step.key
+    return emit('update:modelValue', first)
+  }
+  skipped.delete(step.key)
+  for (const [name, wrong] of elsewhere) if (wrong.step === step.key) elsewhere.delete(name)
+  goOn(target)
+})
+/** To the next step that has to be corrected, back to where one came from, or on. */
+function goOn(target?: string): void {
+  const next = target ?? props.steps.find(({ key }) => wrongIn(key))?.key ?? from.value ?? props.steps[index.value + 1]?.key
+  if (next === undefined) return emit('finish')
+  emit('update:modelValue', next)
+}
+function goBack(key: string | undefined, toReturn = false): void {
+  if (key === undefined || busy.value) return
+  clear()
+  if (toReturn) from.value ??= props.modelValue
+  emit('update:modelValue', key)
+}
+function open(key: string): void {
+  const position = props.steps.findIndex((step) => step.key === key)
+  if (position < index.value) return goBack(key, true)
+  // Forward only past what is right.
+  wanted = key
+  root.value?.requestSubmit()
+}
+function skip(): void {
+  const step = current.value
+  if (!step || busy.value) return
+  clear()
+  skipped.add(step.key)
+  emit('skip', step.key)
+  goOn()
+}
+
+// ---- arriving ----
 const turn = ref<'next' | 'back'>()
-watch([index, () => props.modelValue], ([reached, key], [before, previous]) => {
-  furthest.value = Math.max(furthest.value, reached)
-  if (key !== previous && reached !== before) turn.value = reached > before ? 'next' : 'back'
-})
-
-onMounted(() => emit('enter', props.modelValue))
-watch(() => props.modelValue, async (key) => {
-  emit('enter', key)
+watch([index, () => props.modelValue], async ([at, key], [before, previous]) => {
+  furthest.value = Math.max(furthest.value, at)
+  // A list that grows before the current step changes its number, not its content.
+  if (key === previous) return
+  turn.value = at > before ? 'next' : 'back'
+  if (key === from.value) from.value = undefined
   await nextTick()
-  panel.value?.focus() // the screen reader hears the new step's title, Tab reaches its first field
+  const panel = root.value?.querySelector<HTMLElement>(`[data-step="${CSS.escape(key)}"]`)
+  const wrong = [...panel?.querySelectorAll<HTMLElement>('[name]') ?? []].find((control) => elsewhere.has((control as Control).name))
+  // The screen reader hears the name of the step, Tab reaches its first field; a refused one gets it at once.
+  ;(wrong ?? panel)?.focus({ preventScroll: true })
+  if (root.value && root.value.getBoundingClientRect().top < 0) root.value.scrollIntoView({ block: 'start' })
 })
 
-function clickable(target: number): boolean {
-  return !props.busy && canJump(target, index.value, furthest.value, props.linear, props.canContinue)
-}
-
-function go(target: number): void {
-  const key = props.steps[target]?.key
-  if (key !== undefined && !props.busy) emit('update:modelValue', key)
-}
-
-// A refused step: the page answers `blocked` with the reason at the field, the focus goes there.
-async function submit(): Promise<void> {
-  if (props.busy) return
-  if (!props.canContinue) {
-    emit('blocked')
-    await nextTick()
-    panel.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
-  } else if (last.value) emit('finish')
-  else go(index.value + 1)
-}
+const marks = computed((): Step[] => props.steps.map((step, position) => {
+  const wrong = position === index.value ? undefined : wrongIn(step.key)
+  return {
+    key: step.key, label: step.title,
+    state: position === index.value ? 'current' : wrong ? 'failed' : skipped.has(step.key) ? 'skipped' : position < furthest.value ? 'done' : 'upcoming',
+    text: wrong?.text ?? (step.optional && position >= index.value && !skipped.has(step.key) ? t('ui.optional') : undefined),
+    open: !busy.value && canOpen(step, position, index.value, furthest.value),
+  }
+}))
+const errorsIn = (key: string): Record<string, string> => ({
+  ...Object.fromEntries([...elsewhere].filter(([, { step }]) => step === key).map(([name, { text }]) => [name, text])),
+  ...(key === props.modelValue ? errors : {}),
+})
+const before = computed(() => (from.value === undefined ? props.steps[index.value - 1] : undefined))
+const goesOn = computed(() => {
+  const origin = props.steps.find(({ key }) => key === from.value)
+  if (origin) return t('ui.backTo', { step: origin.title })
+  return current.value?.continueLabel ?? t(last.value ? 'ui.finish' : 'ui.continue')
+})
+const steady = useSteady(() => props.modelValue)
 </script>
 
 <template>
-  <form class="ui-stepper" @submit.prevent="submit">
-    <ol class="ui-stepper__steps">
-      <li
-        v-for="(step, position) in steps"
-        :key="step.key"
-        class="ui-stepper__step"
-        :data-state="stepState(position, index, furthest)"
-        :aria-current="position === index ? 'step' : undefined"
-      >
-        <component
-          :is="clickable(position) ? 'button' : 'span'"
-          :type="clickable(position) ? 'button' : undefined"
-          class="ui-stepper__target"
-          @click="clickable(position) && go(position)"
-        >
-          <span class="ui-stepper__marker">
-            <Icon v-if="stepState(position, index, furthest) === 'done'" name="check" size="sm" :label="t('ui.done')" />
-            <template v-else>{{ position + 1 }}</template>
-          </span>
-          <span class="ui-stepper__text">
-            <span :id="`${id}-${position}`" class="ui-stepper__title">
-              {{ step.title }}<span v-if="step.optional" class="ui-stepper__optional"> ({{ t('ui.optional') }})</span>
-            </span>
-            <span v-if="step.description" class="ui-stepper__description">{{ step.description }}</span>
-          </span>
-        </component>
-      </li>
-    </ol>
+  <form ref="root" class="ui-stepper" v-bind="form" @input="forgive" @change="forgive">
+    <Steps :steps="marks" :label="label ?? t('ui.stepsOf')" @go="open" />
 
-    <section ref="panel" class="ui-stepper__panel" tabindex="-1" :aria-labelledby="`${id}-${index}`" :data-turn="turn">
-      <!-- No key: a new element would drop what the user typed. -->
-      <div class="ui-stepper__content" @animationend.self="turn = undefined" @animationcancel.self="turn = undefined">
-        <slot v-if="current" :step="current" :index="index" />
-      </div>
-    </section>
-
-    <ActionBar>
-      <template #lead>{{ t('ui.step', { n: index + 1, total: steps.length }) }}</template>
-      <Button v-if="index > 0" variant="ghost" :disabled="busy" @click="go(index - 1)">
-        <template #icon><Icon name="arrow-left" /></template>
-        {{ t('ui.back') }}
-      </Button>
-      <Button
-        variant="primary"
-        type="submit"
-        :loading="busy"
-        :data-action="last ? finishAction : (current?.action ?? 'continue')"
+    <div class="ui-stepper__way">
+      <!-- Only the one in sight takes part in the form; the others keep what was typed. -->
+      <fieldset
+        v-for="(step, position) in reached" :key="step.key" class="ui-stepper__panel" :class="{ 'ui-turn': step.key === modelValue }" :data-step="step.key" :data-turn="step.key === modelValue ? turn : undefined"
+        :aria-label="step.title" tabindex="-1" :disabled="step.key !== modelValue" :hidden="step.key !== modelValue"
       >
-        {{ last ? (finishLabel ?? t('ui.finish')) : t('ui.continue') }}
-      </Button>
+        <p v-if="step.text" class="ui-stepper__text">{{ step.text }}</p>
+        <StepReview v-if="step.review" :steps="steps.slice(0, position).filter(({ key, summary }) => summary && !skipped.has(key))" @change="(key) => goBack(key, true)" />
+        <slot :step="step" :index="position" :errors="errorsIn(step.key)" />
+      </fieldset>
+    </div>
+
+    <p v-if="error" class="ui-stepper__error" role="alert"><Icon name="circle-alert" size="sm" />{{ error }}</p>
+    <ActionBar class="ui-stepper__bar" v-bind="steady">
+      <template v-if="$slots.lead" #lead><slot name="lead" /></template>
+      <Button v-if="before && !before.locked" variant="ghost" :disabled="busy" @click="goBack(before.key)">{{ t('ui.back') }}</Button>
+      <Button v-if="current?.optional && from === undefined" variant="ghost" :disabled="busy" @click="skip">{{ t('ui.skip') }}</Button>
+      <Button type="submit" variant="primary" :loading="busy" :data-action="current?.action ?? (last ? undefined : 'continue')" @click="wanted = undefined">{{ goesOn }}</Button>
     </ActionBar>
   </form>
 </template>
 
 <style scoped>
-.ui-stepper { display: flex; flex-direction: column; container-type: inline-size; }
-
-.ui-stepper__steps {
-  display: flex;
-  gap: var(--ui-space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ui-stepper__step { display: flex; flex: 1; align-items: center; gap: var(--ui-space-2); min-width: 0; }
-.ui-stepper__step:last-child { flex: none; }
-.ui-stepper__step:not(:last-child)::after {
-  content: "";
-  flex: 1;
-  min-width: var(--ui-space-4);
-  height: var(--ui-border-width);
-  background: var(--ui-border);
-}
-.ui-stepper__step[data-state="done"]::after { background: var(--ui-accent); }
-
-.ui-stepper__target {
-  display: flex;
-  align-items: center;
-  gap: var(--ui-space-2);
-  min-height: var(--ui-control-h);
-  min-width: 0;
-  padding: var(--ui-space-1) var(--ui-space-2);
-  margin-inline-start: calc(-1 * var(--ui-space-2));
-  background: none;
-  border: 0;
-  border-radius: var(--ui-radius-control);
-  color: var(--ui-muted);
-  text-align: start;
-}
-button.ui-stepper__target { cursor: pointer; }
-@media (hover: hover) {
-  button.ui-stepper__target:hover { background: var(--ui-surface-2); }
-}
-
-.ui-stepper__marker {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: var(--ui-space-6);
-  height: var(--ui-space-6);
-  border: var(--ui-border-width) solid var(--ui-border-strong);
-  border-radius: var(--ui-radius-pill);
-  font-size: var(--ui-text-xs);
-  font-weight: var(--ui-weight-semibold);
-}
-.ui-stepper__step[data-state="current"] .ui-stepper__marker { background: var(--ui-accent); border-color: var(--ui-accent); color: var(--ui-on-accent); }
-.ui-stepper__step[data-state="done"] .ui-stepper__marker { background: var(--ui-accent-soft); border-color: var(--ui-accent-soft); color: var(--ui-on-accent-soft); }
-
-.ui-stepper__text { display: flex; flex-direction: column; min-width: 0; }
-.ui-stepper__title { font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ui-stepper__step:is([data-state="current"], [data-state="done"]) .ui-stepper__title { color: var(--ui-ink); }
-.ui-stepper__optional { font-weight: var(--ui-weight-normal); color: var(--ui-muted); }
-.ui-stepper__description { font-size: var(--ui-text-xs); color: var(--ui-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-.ui-stepper__panel { padding-block: var(--ui-space-6); }
+.ui-stepper { display: grid; gap: var(--ui-space-6); min-width: 0; max-width: var(--ui-content-max); scroll-margin-block-start: calc(var(--ui-sticky-top, 0px) + var(--ui-space-4)); }
+.ui-stepper > * { min-width: 0; }
+/* The way of a step that comes in is clipped here, so that a phone page does not widen; what a field draws around itself has room. */
+.ui-stepper__way { overflow-x: clip; overflow-clip-margin: var(--ui-space-2); }
+.ui-stepper__panel { display: grid; gap: var(--ui-space-5); min-width: 0; margin: 0; padding: 0; border: 0; }
+.ui-stepper__panel[hidden] { display: none; }
 .ui-stepper__panel:focus { outline: none; }
-/* A new step comes from the side it lies on. The panel clips the way, so a phone page does not widen;
-   not the form, whose sticky ActionBar reaches past its edges there. `translate` has no logical axis;
-   the attribute and not :dir(), which Vite's build turns into a list of languages. */
-.ui-stepper__panel[data-turn] { overflow-x: clip; }
-.ui-stepper__content { --ui-stepper-side: 1; }
-[dir="rtl"] .ui-stepper__content { --ui-stepper-side: -1; }
-.ui-stepper__panel[data-turn="back"] > .ui-stepper__content { --ui-stepper-turn: -1; }
-.ui-stepper__panel[data-turn] > .ui-stepper__content { animation: ui-stepper-in var(--ui-duration) var(--ui-ease); }
-@keyframes ui-stepper-in {
-  from { opacity: 0; translate: calc(var(--ui-stepper-side) * var(--ui-stepper-turn, 1) * var(--ui-travel-lg)) 0; }
-}
-
-/* Narrow (a phone, a drawer, a card): a compact vertical list, no descriptions. */
-@container (max-width: 36rem) {
-  .ui-stepper__steps { flex-direction: column; gap: 0; }
-  .ui-stepper__step::after { display: none; }
-  .ui-stepper__description { display: none; }
-}
+.ui-stepper__text { max-width: var(--ui-measure); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
+.ui-stepper__error { display: flex; gap: var(--ui-space-2); color: var(--ui-danger); font-size: var(--ui-text-sm); }
+.ui-stepper__error > .ui-icon { margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); }
 </style>

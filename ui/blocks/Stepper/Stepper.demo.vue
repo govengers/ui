@@ -1,138 +1,129 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, reactive, ref } from 'vue'
 import { useLiveConnection } from '@/api/vue'
 import { calls, live } from '@/fake/api'
 import Stepper from './Stepper.vue'
 import type { StepItem } from './stepper'
 import JobProgress from '../JobProgress/JobProgress.vue'
-import Banner from '../../Banner/Banner.vue'
 import Button from '../../Button/Button.vue'
 import Checkbox from '../../Checkbox/Checkbox.vue'
 import Field from '../../Field/Field.vue'
 import Input from '../../Input/Input.vue'
+import RadioGroup from '../../RadioGroup/RadioGroup.vue'
+import Select from '../../Select/Select.vue'
 
-const steps: StepItem[] = [
-  { key: 'source', title: 'Source', description: 'What to export' },
-  { key: 'options', title: 'Options', description: 'Rows to include', optional: true },
-  { key: 'review', title: 'Review', description: 'Check, then start', action: 'startJob' },
-  { key: 'run', title: 'Run', description: 'Save, then watch' },
-]
-const step = ref('source')
-const name = ref('')
-const churned = ref(false)
-const busy = ref(false)
-const error = ref<string>()
-const jobId = ref<string>()
-const succeeded = ref(false)
-const entered = ref<string[]>([])
-const finished = ref(false)
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+// ---- a supplier: three parts, one of them optional, and a look at all of it before it is sent ----
+const countries = [{ value: 'SE', label: 'Sweden' }, { value: 'DK', label: 'Denmark' }, { value: 'DE', label: 'Germany' }]
+const terms = [{ value: '14', label: '14 days', description: '2 % off when it is paid at once' }, { value: '30', label: '30 days' }]
+const supplier = reactive({ name: 'Nordhavn Rope', country: 'DK', vat: 'DK28894411', days: '30', iban: '', holder: '' })
+const at = ref('company')
+const created = ref(false)
+const steps = computed((): StepItem[] => [
+  {
+    key: 'company', title: 'Company',
+    check: () => (supplier.name.trim().toLowerCase() === 'halvorsen energy' ? { name: 'Halvorsen Energy is a supplier already.' } : undefined),
+    summary: [{ label: 'Name', value: supplier.name }, { label: 'Country', value: countries.find(({ value }) => value === supplier.country)?.label }],
+  },
+  {
+    key: 'tax', title: 'Tax and payment',
+    summary: [{ label: 'VAT number', value: supplier.vat }, { label: 'We pay within', value: `${supplier.days} days` }],
+  },
+  {
+    key: 'bank', title: 'Bank account', optional: true, text: 'Without it the supplier can be used, and nothing can be paid.',
+    summary: [{ label: 'IBAN', value: supplier.iban }, { label: 'Holder', value: supplier.holder }],
+  },
+  {
+    key: 'check', title: 'Check', review: true, continueLabel: 'Create supplier', action: 'createSupplier',
+    // The server knows the number: it belongs to somebody else.
+    run: async () => {
+      await wait(700)
+      if (supplier.vat === 'DK28894411') throw Object.assign(new Error('Some fields need another look.'), { status: 422, fields: { vat: 'This number belongs to Halvorsen Energy.' } })
+    },
+  },
+])
+const done = ref<HTMLElement | null>(null)
+async function finish(): Promise<void> {
+  created.value = true
+  await nextTick()
+  done.value?.focus()
+}
+function again(): void {
+  Object.assign(supplier, { name: '', country: '', vat: '', days: '30', iban: '', holder: '' })
+  at.value = 'company'
+  created.value = false
+}
+
+// ---- an export: once it runs, there is no way back ----
 const connection = useLiveConnection()
+const what = ref('Orders of 2026')
+const paid = ref(true)
+const jobId = ref<string>()
+const part = ref('what')
+const over = ref(false)
+const parts = computed((): StepItem[] => [
+  { key: 'what', title: 'What', locked: jobId.value !== undefined },
+  {
+    key: 'rows', title: 'Rows', locked: jobId.value !== undefined, continueLabel: 'Start export', action: 'startJob',
+    run: async () => { jobId.value ??= (await connection.value.call(calls.startJob, {}, { kind: what.value })).id },
+  },
+  { key: 'file', title: 'File' },
+])
 
-// The browser refuses an empty name (`required`); a name of spaces and a taken one only the page
-// knows, so Continue emits `blocked` and the step shows why from then on.
-const taken = ['customers', 'orders']
-const nameError = computed(() => {
-  const value = name.value.trim()
-  if (value === '') return 'Enter a name.'
-  return taken.includes(value.toLowerCase()) ? `An export named "${value}" exists already.` : undefined
-})
-const blockedOn = ref<string>()
-
-const canContinue = computed(() => {
-  if (step.value === 'source') return nameError.value === undefined
-  if (step.value === 'run') return succeeded.value
-  return true
-})
-
-// "Save then watch": the page owns Continue. Leaving review starts the job; only its success
-// moves on, so a refusal stays on review with its message.
-async function move(next: string) {
-  if (step.value === 'review' && next === 'run' && jobId.value === undefined) {
-    busy.value = true
-    error.value = undefined
-    try {
-      jobId.value = (await connection.value.call(calls.startJob, {}, { kind: name.value })).id
-    } catch (failure) {
-      error.value = failure instanceof Error ? failure.message : String(failure)
-      return
-    } finally {
-      busy.value = false
-    }
-  }
-  step.value = next
-}
-
-function restart() {
-  name.value = ''
-  blockedOn.value = undefined
-  churned.value = false
-  jobId.value = undefined
-  succeeded.value = false
-  finished.value = false
-  step.value = 'source'
-}
-
-const short: StepItem[] = [
-  { key: 'account', title: 'Account' },
-  { key: 'team', title: 'Team' },
-  { key: 'plan', title: 'Plan' },
-]
-const shortStep = ref('team')
+// ---- seven steps ----
+const titles = ['Company', 'Bank account', 'Tax settings', 'People and rights', 'Bills and reminders', 'Import', 'Check']
+const seven: StepItem[] = titles.map((title) => ({ key: title, title }))
+const wide = ref('Tax settings')
+const narrow = ref('Tax settings')
 </script>
 
 <template>
   <section>
-    <h2>Export wizard: the last step saves, then watches the job</h2>
-    <Banner v-if="finished" variant="success">
-      Export "{{ name }}" is done.
-      <template #action><Button size="sm" @click="restart">Start over</Button></template>
-    </Banner>
-    <Stepper
-      v-else
-      :model-value="step"
-      :steps="steps"
-      :can-continue="canContinue"
-      :busy="busy"
-      finish-label="Done"
-      @update:model-value="move"
-      @enter="(key) => entered.push(key)"
-      @finish="finished = true"
-      @blocked="blockedOn = step"
-    >
-      <template #default="{ step: current }">
-        <Field v-if="current.key === 'source'" label="Export name" hint="Becomes the file name; customers and orders are taken" :error="blockedOn === 'source' ? nameError : undefined" required>
-          <Input v-model="name" name="exportName" autocomplete="off" />
-        </Field>
-        <Checkbox v-else-if="current.key === 'options'" v-model="churned" name="includeChurned" label="Include churned customers" />
-        <div v-else-if="current.key === 'review'" class="stack">
-          <p>Export <strong>{{ name }}</strong>, {{ churned ? 'with' : 'without' }} churned customers.</p>
-          <p class="muted">Continue starts the export on the server; the next step follows it live.</p>
-          <Banner v-if="error" variant="danger">{{ error }}</Banner>
-        </div>
-        <div v-else-if="current.key === 'run' && jobId" class="stack">
-          <!-- Above the job, not under it: on a phone the sticky action bar covers the end of the step. -->
-          <p v-if="blockedOn === 'run' && !succeeded" class="muted" role="alert">Done waits until the export has succeeded.</p>
-          <JobProgress :target="live['jobs.item']" :id="jobId" :title="`Export ${name}`" @done="(job) => (succeeded = job.status === 'succeeded')" />
-        </div>
+    <h2>A new supplier</h2>
+    <p v-if="created" ref="done" class="done" tabindex="-1">{{ supplier.name }} is a supplier now. <Button size="sm" @click="again">Another one</Button></p>
+    <Stepper v-else v-model="at" label="New supplier" :steps="steps" @finish="finish">
+      <template #default="{ step, errors }">
+        <template v-if="step.key === 'company'">
+          <Field label="Name" required :error="errors['name']"><Input v-model="supplier.name" name="name" autocomplete="off" /></Field>
+          <Field label="Country" required :error="errors['country']"><Select v-model="supplier.country" name="country" :options="countries" placeholder="Choose a country" /></Field>
+        </template>
+        <template v-else-if="step.key === 'tax'">
+          <Field label="VAT number" hint="Two letters, then the number" required :error="errors['vat']"><Input v-model="supplier.vat" name="vat" autocomplete="off" pattern="[A-Z]{2}[0-9A-Z]{6,12}" title="Two letters, then 6 to 12 numbers: DK28894411" /></Field>
+          <Field label="We pay within" group><RadioGroup v-model="supplier.days" name="days" :options="terms" /></Field>
+        </template>
+        <template v-else-if="step.key === 'bank'">
+          <Field label="IBAN" required :error="errors['iban']"><Input v-model="supplier.iban" name="iban" autocomplete="off" /></Field>
+          <Field label="Holder" hint="When it is not the company" :error="errors['holder']"><Input v-model="supplier.holder" name="holder" autocomplete="off" /></Field>
+        </template>
       </template>
     </Stepper>
-    <p class="muted">entered: {{ entered.join(', ') }}</p>
   </section>
 
   <section>
-    <h2>Linear, in a narrow container: compact vertical list, back only</h2>
-    <div class="narrow">
-      <Stepper v-model="shortStep" :steps="short" linear>
-        <template #default="{ step: current, index }">
-          <p>Step {{ index + 1 }}: {{ current.title }}. Account is done and can be revisited; Plan only through Continue.</p>
-        </template>
-      </Stepper>
+    <h2>An export that cannot be changed once it runs</h2>
+    <p v-if="over" class="done">The file is in your downloads.</p>
+    <Stepper v-else v-model="part" label="Export" :steps="parts" @finish="over = true">
+      <template #default="{ step, errors }">
+        <Field v-if="step.key === 'what'" label="Name of the file" required :error="errors['file']"><Input v-model="what" name="file" autocomplete="off" /></Field>
+        <Checkbox v-else-if="step.key === 'rows'" v-model="paid" name="paid" label="Also the paid ones" description="1,204 rows instead of 38" />
+        <JobProgress v-else-if="jobId" :id="jobId" :target="live['jobs.item']" :title="what" />
+      </template>
+    </Stepper>
+  </section>
+
+  <section>
+    <h2>Seven steps, on a page and in a drawer</h2>
+    <div class="both">
+      <Stepper v-model="wide" label="First set-up" :steps="seven"><template #default="{ step }"><Field :label="step.title"><Input :name="`wide-${step.key}`" /></Field></template></Stepper>
+      <div class="drawer"><Stepper v-model="narrow" label="First set-up" :steps="seven"><template #default="{ step }"><Field :label="step.title"><Input :name="`narrow-${step.key}`" /></Field></template></Stepper></div>
     </div>
   </section>
 </template>
 
 <style scoped>
-.stack { display: flex; flex-direction: column; gap: var(--ui-space-3); }
-.muted { color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.narrow { max-width: 24rem; padding: var(--ui-space-4); border: var(--ui-border-width) dashed var(--ui-border); border-radius: var(--ui-radius-card); }
+.done:focus { outline: none; }
+.done { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); font-size: var(--ui-text-sm); }
+.both { display: grid; gap: var(--ui-space-8); }
+.drawer { max-width: 26rem; }
 </style>

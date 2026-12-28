@@ -1,29 +1,33 @@
-// The Stepper's navigation rules: where each step stands and which step a click may move to.
+// The steps of a Stepper, and which of them one can go to.
+
+/** One line of what was filled in; without a value the review says that it is missing. */
+export interface StepFact { label: string; value?: string | undefined }
 
 export interface StepItem {
   key: string
+  /** In one or two words: "Tax settings". */
   title: string
-  description?: string | undefined
-  /** Marks the step "(optional)" in the list; the page still decides canContinue. */
+  /** Over its fields, where the title does not say why it is asked. */
+  text?: string | undefined
+  /** Skip stands beside Continue. */
   optional?: boolean | undefined
-  /** data-action of Continue while this step is current: the livewire call Continue runs ("save then watch"). */
+  /** On the Button that leaves it, when more happens than going on: "Start export". */
+  continueLabel?: string | undefined
+  /** `data-action` of that Button: the call that `run` makes. */
   action?: string | undefined
+  /** What only the page knows, before it is left: a sentence for each field by its `name`, nothing when all is well. */
+  check?: (() => Record<string, string> | undefined) | undefined
+  /** Saves or asks the server before it is left; rejects when it was refused, with `fields` where a field is to blame. */
+  run?: (() => Promise<unknown>) | undefined
+  /** What it did has happened: one can no longer go back to it. */
+  locked?: boolean | undefined
+  /** What was filled in, in words, for the step with `review`. */
+  summary?: readonly StepFact[] | undefined
+  /** It shows the `summary` of the steps before it, each with a way to change it. */
+  review?: boolean | undefined
 }
 
-export type StepState = 'done' | 'current' | 'upcoming'
-
-/** A step before the furthest one reached was left with Continue, so it is done; the current one is current. */
-export function stepState(index: number, current: number, furthest: number): StepState {
-  if (index === current) return 'current'
-  return index < furthest ? 'done' : 'upcoming'
-}
-
-/**
- * Whether a click on the step at `target` moves there. Back is always allowed. Forward only to a
- * step reached before, never in linear mode, and only while the current step may be left.
- */
-export function canJump(target: number, current: number, furthest: number, linear: boolean, canContinue: boolean): boolean {
-  if (target < 0 || target === current) return false
-  if (target < current) return true
-  return !linear && canContinue && target <= furthest
+/** A step one may go to: reached before and not closed behind one. */
+export function canOpen(step: StepItem, position: number, index: number, furthest: number): boolean {
+  return position !== index && position <= furthest && !step.locked
 }
