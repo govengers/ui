@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 import { defineComponent, h, ref, type Component } from 'vue'
 import { useRouter, type Router } from 'vue-router'
-import { calls, getCustomersSum, type CustomersFilter } from '../../demo/src/fake/api'
+import { calls, getCustomersSum, live, type CustomersFilter } from '../../demo/src/fake/api'
 import { key, mount, settle } from '../../scripts/test/mount'
 import { TestResizeObserver } from '../../scripts/test/resize'
 import { toasts } from '../../ui/Toast/toast'
@@ -237,6 +237,28 @@ test('with room a press shows the customer beside the list, the arrows go on, an
   expect(view.root.querySelectorAll('.ui-table__row [aria-haspopup="menu"]')).toHaveLength(5)
   // The page of a record goes through this list.
   expect(wayOf('customers')).toMatchObject({ before: 25, total: 30, address: '/customers?page=2' })
+})
+
+test('the preview answers the call: how late they are, in the colour of what is wrong, and the number, which can be filled in there; a press on the name leads to it as well', async () => {
+  width = 1100
+  const view = await open('/customers', 90)
+  const customers = await view.connection.query(live.customers, { filter: { where: { field: 'late', op: 'eq', value: true } }, limit: 50 })
+  const late = customers.items.find(({ name }) => view.names().includes(name))!
+  await press(view.row(late.name).querySelector('a[data-stop]')!)
+  const aside = () => view.root.querySelector('aside')!
+  expect([aside().querySelector('h2')!.textContent, view.here().path]).toEqual([late.name, '/customers'])
+  const note = aside().querySelector<HTMLElement>('.ui-figure__rest')!
+  expect([note.textContent, note.dataset['tone']]).toEqual([late.lateDays === 1 ? 'One day late' : `${late.lateDays} days late`, 'danger'])
+  await view.connection.call(calls.updateCustomer, { id: late.id }, { phone: '+49 30 23125 001' })
+  await settle(6)
+  expect(aside().querySelector('a[href^="tel:"]')!.getAttribute('href')).toBe('tel:+493023125001')
+})
+
+test('customers without a tag are a filter, too', async () => {
+  const view = await open('/customers?tags=%25none', 90)
+  const without = view.engine.store.tables.customers.filter(({ tags }) => tags.length === 0)
+  expect(without.length).toBeGreaterThan(0)
+  expect([view.root.querySelector('[data-facet="tags"]')!.textContent, view.root.querySelector('.ui-tabs a, .ui-tabs button')!.textContent]).toEqual([expect.stringContaining('No tags'), expect.stringContaining(String(without.length))])
 })
 
 test('without room a press leads to the page of the customer; a link with one open shows it over the list', async () => {

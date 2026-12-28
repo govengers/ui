@@ -11,7 +11,7 @@ import type Figure from '../../ui/Figure/Figure.vue'
 import type { MenuItem } from '../../ui/Menu/Menu.vue'
 import type { TableColumn, TableSort } from '../../ui/Table/Table.vue'
 
-export type Translate = (key: string, named?: Record<string, unknown>) => string
+export type Translate = (key: string, named?: Record<string, unknown>, plural?: number) => string
 
 /** The page of one row: the router names routes like their page (`customers.detail`). */
 export const detailRoute = (id: string): RouteLocationRaw => ({ name: 'customers.detail', params: { id } })
@@ -36,6 +36,7 @@ export function columns(t: Translate): CustomerColumn[] {
     { key: 'name', label: t('customers.list.fields.name'), sortable: true, kind: 'text', required: true },
     { key: 'city', label: t('customers.list.fields.city'), sortable: true, kind: 'text', from: 55 },
     { key: 'contact', label: t('customers.list.fields.contact'), sortable: true, kind: 'text', optional: true },
+    { key: 'phone', label: t('customers.list.fields.phone'), figures: true, optional: true },
     { key: 'email', label: t('customers.list.fields.email'), sortable: true, kind: 'text', optional: true },
     { key: 'country', label: t('customers.list.fields.country'), sortable: true, kind: 'text', optional: true },
     { key: 'owner', label: t('customers.list.fields.owner'), sortable: true, kind: 'text', optional: true },
@@ -70,7 +71,7 @@ export function facets(t: Translate, names: Names): FacetDefinition[] {
     { key: 'lastOrderAt', label: t('customers.list.fields.activeAt'), type: 'date' },
     { key: 'country', label: t('customers.list.fields.country'), labelOf: names.country },
     { key: 'owner', label: t('customers.list.fields.owner'), labelOf: names.owner },
-    { key: 'tags', label: t('customers.list.fields.tags'), array: true, values: tags.map(tag => ({ value: tag, label: tag })) },
+    { key: 'tags', label: t('customers.list.fields.tags'), array: true, none: t('customers.list.noTags'), values: tags.map(tag => ({ value: tag, label: tag })) },
     { key: 'revenue', label: t('customers.list.fields.revenue'), type: 'number', format: names.money, unit: '€', ranges: [{ to: 1000 }, { from: 1000, to: 5000 }, { from: 5000 }] },
     { key: 'createdAt', label: t('customers.list.fields.createdAt'), type: 'date' },
   ]
@@ -78,7 +79,7 @@ export function facets(t: Translate, names: Names): FacetDefinition[] {
 
 /** What the preview leads with: do they owe something, and what are they worth. At most two, and none of one who has not ordered yet: their note leads. */
 export const figures = (t: Translate, names: Names) => (row: Customer): InstanceType<typeof Figure>['$props'][] => (row.waiting === 0 && row.revenue === 0 ? [] : [
-  { label: t('customers.list.net', { what: t('customers.list.fields.waiting') }), value: row.waiting, format: names.exact, note: row.late ? t('customers.list.lateNote') : undefined },
+  { label: t('customers.list.net', { what: t('customers.list.fields.waiting') }), value: row.waiting, format: names.exact, ...(row.lateDays > 0 && { note: t('customers.list.lateNote', { n: row.lateDays }, row.lateDays), noteTone: 'danger' as const }) },
   { label: t('customers.list.net', { what: t('customers.list.fields.revenue') }), value: row.revenue, format: names.exact },
 ])
 
@@ -89,6 +90,7 @@ export function facts(t: Translate, names: Names): (row: Customer) => Descriptio
     return [
       ...(row.note ? [note] : []),
       { key: 'contact', label: t('customers.list.fields.contact'), value: row.contact, edit: true },
+      { key: 'phone', label: t('customers.list.fields.phone'), value: row.phone, empty: t('customers.list.noPhone'), href: row.phone && `tel:${row.phone.replace(/[^+\d]/g, '')}`, copy: Boolean(row.phone), edit: { type: 'tel' } },
       { key: 'email', label: t('customers.list.fields.email'), value: row.email, href: `mailto:${row.email}`, copy: true, edit: { type: 'email', required: true } },
       { key: 'city', label: t('customers.list.fields.city'), value: [row.city, names.country(row.country)].filter(Boolean).join(', ') },
       { key: 'owner', label: t('customers.list.fields.owner'), value: names.owner(row.owner) },

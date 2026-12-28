@@ -180,7 +180,7 @@ async function showCreated({ id, name }: Customer): Promise<void> {
 
 const headerActions = computed((): PageAction[] => [
   { label: t('customers.list.create'), icon: 'plus', primary: true, action: 'createCustomer', run: () => { creating.value = true } },
-  { label: t('customers.list.export'), icon: 'download', loading: exporting.value, run: () => void exportCsv(searched(view.value)) },
+  { label: t('customers.list.export'), icon: 'download', folded: true, loading: exporting.value, run: () => void exportCsv(searched(view.value)) },
 ])
 useShortcuts(() => t('customers.list.title'), () => [
   { keys: '/', label: t('customers.list.searchLabel'), run: () => listElement()?.querySelector<HTMLElement>('input[type="search"]')?.focus() },

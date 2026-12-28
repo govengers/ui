@@ -13,8 +13,8 @@ laws: [choice-overload, cognitive-bias, jakobs-law, mental-model, pareto-princip
 # ListPage
 
 Every record of one kind (D32), written for the customers of a shop: views with their counts, one row of
-tools, the list, and beside it the customer one is looking at. A press on a row shows it there, the
-arrow keys go on, Enter leads to its page. Everything one sees stands in the address, also the filters.
+tools, the list, and beside it the customer one is looking at. A press on a row, on its name too, shows it there, the
+arrow keys go on, Enter and a second press lead to its page. Everything one sees stands in the address, also the filters.
 
 ## When to use it
 
@@ -94,7 +94,7 @@ The other pages of the area go into the same folder; the second recipe's texts a
 - **Hand over to** gives the ticked rows to a colleague at once, with Undo in the toast (`together`, `change`).
 - **Delete** is final, so it asks, and names what goes. When some of many are refused, the question stays and tries only those again. The
   focus then goes to the row that took their place.
-- **Export** takes what the view, the filters and the search leave, or the ticked rows.
+- **Export**, in the menu of the page, takes what the view, the filters and the search leave, or the ticked rows.
 
 ## URL keys
 
