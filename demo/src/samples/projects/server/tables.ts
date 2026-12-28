@@ -38,9 +38,11 @@ function showProject(context: Context): (row: Tables['projects'][number]) => Sho
   const { issues, notes, people } = context.tables
   return (row) => {
     const planned = issues.filter((issue) => issue.project === row.id && issue.cycle !== null)
+    const note = notes.filter((note) => note.project === row.id).sort((left, right) => right.at.localeCompare(left.at))[0] ?? null
     return {
-      ...row, leadName: people.find((person) => person.id === row.lead)?.name ?? '', open: planned.filter(isOpen).length, days: daysOf(planned), done: daysOf(planned.filter((issue) => issue.status === 'done')),
-      note: notes.filter((note) => note.project === row.id).sort((left, right) => right.at.localeCompare(left.at))[0] ?? null,
+      // How a project stands is what its last note says; in a new workspace nobody has said anything yet.
+      ...row, health: note?.health ?? 'onTrack', leadName: people.find((person) => person.id === row.lead)?.name ?? '', open: planned.filter(isOpen).length, days: daysOf(planned), done: daysOf(planned.filter((issue) => issue.status === 'done')),
+      note,
     }
   }
 }
