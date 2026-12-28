@@ -52,8 +52,10 @@ that plum stays the frame around the page and the one Button.
 
 `ledger` has one rule for everything: what can be pressed has a box, what can be written on is a line, the rest stands
 between rules. So a page of yours gets no box around a group and no ground behind a section (a `Card` is one already).
-Amounts stand at the end of their row, where they get the serif and the double line in front of them, and a list of
-amounts ends with its sum (`total-<key>` on [Table](../ui/Table/Table.md), `whole` on [BarList](../ui/BarList/BarList.md)).
+Every number is written in the serif, in a sentence, too: the sans has no figures here. Amounts stand at the end of
+their row, behind one double line, and a list of amounts ends with its sum (`total-<key>` on
+[Table](../ui/Table/Table.md), `whole` on [BarList](../ui/BarList/BarList.md)). A list you draw yourself takes that line from
+`--ui-table-figure-rule`.
 A figure at the head of a page leads to the list it was added up from.
 
 ## Not when
@@ -124,6 +126,8 @@ Only what a page shows is loaded. A brand's own face replaces the name in the to
   name that needs it.
 - A local fallback with `size-adjust` and the ascent and descent overrides, one rule for the regular and one for the
   bold local face. The text then keeps its place when the file arrives.
+- Figures nobody can use (a nought like the letter O) come from another face of the look: a rule of the same family with
+  its file, `unicode-range: U+30-39` and a `size-adjust`, and a Latin range without them (`ui/fonts/ledger.css`).
 - `ascent-override` on the face itself, if capitals do not stand in the middle of a Button.
 - Test it with "1111 8888" (one width?), "Il1 O0" and "ąćęłńśźż čďěňřšťž". Accents beside their letters mean that the Latin
   file holds combining marks without places for them: cut them out of the file, a `unicode-range` does not help.

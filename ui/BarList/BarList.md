@@ -89,6 +89,7 @@ Retry has `data-action="retry"`.
 
 ## Gotchas
 
+- In a look that rules off its figures (`--ui-table-figure-rule`) that line stands in front of the amounts where a row has one line.
 - Without `total` there are no shares: the six largest are not the whole, and the piece cannot know what is missing.
 - `total` smaller than its parts, or a part below zero, brings no share: there is no true one.
 - Give `key` when two may have the same name, and wherever values change while it is seen: rows slide by it.

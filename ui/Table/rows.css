@@ -12,7 +12,10 @@
 .ui-table__cell:last-child { padding-inline-end: var(--ui-table-inset); }
 .ui-table__cell:is([data-align="end"], [data-figures]) { font-family: var(--ui-font-figures); font-size: var(--ui-table-figure-size); }
 .ui-table__cell[data-align="end"] { text-align: end; }
-@container (min-width: 34.01rem) { .ui-table__cell[data-align="end"] { border-inline-start: var(--ui-table-figure-rule); } }
+@container (min-width: 34.01rem) {
+  .ui-table__cell[data-align="end"] { border-inline-start: var(--ui-table-figure-rule); }
+  .ui-table__cell[data-align="end"] + .ui-table__cell[data-align="end"] { border-inline-start: var(--ui-table-figure-part); }
+}
 .ui-table__cell[data-first] { padding-inline-start: calc(var(--_name) + var(--_level, 0) * var(--ui-space-5)); }
 /* One name leads: that of the row, and under a group that of the group. */
 .ui-table__cell[data-phone="title"] { font-weight: var(--ui-weight-medium); }

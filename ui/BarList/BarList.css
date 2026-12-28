@@ -48,7 +48,9 @@
   .ui-bar-list__row { --_over: max(0px, (var(--_least) - 2 * var(--ui-space-1) - 1lh) / 2); align-content: stretch; padding-block: var(--ui-space-1); }
   .ui-bar-list__row:has(.ui-bar-list__detail) { --_over: 0px; }
   .ui-bar-list__name { padding-block: var(--_over); }
-  .ui-bar-list__value { grid-column: 3; }
+  .ui-bar-list__value { grid-column: 3; padding-inline-start: var(--ui-space-2); }
+  /* In front of the amounts, from the first row to the sum, stands the line the look has in its tables. */
+  .ui-bar-list__rows[role] .ui-bar-list__value::before { content: ""; display: block; position: absolute; inset-block: 0; margin-inline-start: calc(-1 * var(--ui-space-3)); border-inline-start: var(--ui-table-figure-rule); }
   .ui-bar-list__share { grid-column: 4; }
   .ui-bar-list__bar { grid-area: 1 / 2; align-self: stretch; height: auto; margin: 0; }
   .ui-bar-list__bar > span:not(.ui-skeleton) { inset-block: calc(var(--_over) + 0.5lh - 0.25rem) auto; block-size: 0.5rem; }

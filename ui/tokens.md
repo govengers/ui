@@ -185,7 +185,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-table-inset`, `--ui-table-bleed`, `--ui-table-out`, `--ui-table-rule-out` | the outer columns to its edge; how far a row's ground reaches past its text in a Card and on the page, and whether the lines go there too (1) or end with the text (0) |
 | `--ui-table-group`, `--ui-table-total`, `--ui-table-total-ink`, `--ui-table-total-end` | a group's head, the line over the sums and its colour, the line under them |
 | `--ui-table-text`, `--ui-table-text-narrow`, `--ui-table-row-min`, `--ui-row-py` | text size of a row, also in a table under 52rem, and its height; its Button is no higher |
-| `--ui-table-figure-rule`, `--ui-table-figure-size` | the line in front of a column of figures (`3px double`), their size to the text (a serif's are small) |
+| `--ui-table-figure-rule`, `--ui-table-figure-part`, `--ui-table-figure-size` | the line in front of the figures (`3px double`), the one between two columns of them, their size to the text (a serif's are small) |
 | `--ui-strip`, `--ui-strip-line`, `--ui-strip-scheme` | a strip at the foot of the screen: ground, line over it, `dark` when it is dark by day too |
 | `--ui-sign-in-columns` | how the brand and the sign-in beside it share the width |
 | `--ui-header-ground`, `--ui-header-pad`, `--ui-header-lift`, `--ui-header-bleed`, `--ui-header-rule` | the page header: a band of colour, or a line under it |

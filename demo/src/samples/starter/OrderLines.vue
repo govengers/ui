@@ -47,6 +47,11 @@ th + *, td + * { padding-inline-start: var(--ui-space-4); }
 .end { text-align: end; white-space: nowrap; }
 td.end { font-family: var(--ui-font-figures); }
 tbody td.end, tfoot tr:not(.gross) > td.end { font-size: var(--ui-table-figure-size); }
+/* The amounts stand behind the line the look has in its tables, from the first to the sum. */
+@container (min-width: 30.01rem) {
+  tr > .end:last-child { border-inline-start: var(--ui-table-figure-rule); }
+  tr > :nth-last-child(2) { padding-inline-end: var(--ui-space-4); }
+}
 thead th { padding-block: 0 var(--ui-space-2); border-block-end: var(--ui-border-width) solid var(--ui-border-strong); color: var(--ui-muted); font-size: var(--ui-text-xs); }
 tbody tr { border-block-end: var(--ui-border-width) solid var(--ui-divider); }
 .detail { margin-inline-start: var(--ui-space-2); color: var(--ui-muted); white-space: nowrap; }

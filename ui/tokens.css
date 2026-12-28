@@ -272,8 +272,10 @@
   --ui-table-total-ink: var(--ui-border-strong);
   --ui-table-total: var(--ui-border-width) solid var(--ui-table-total-ink);
   --ui-table-total-end: 0 none;
-  /* The line in front of a column of figures: width, style, colour. */
+  /* The line in front of the figures, where a run of such columns begins, and the one between two of them:
+     width, style, colour. */
   --ui-table-figure-rule: 0 none;
+  --ui-table-figure-part: var(--ui-table-figure-rule);
   /* Their size to the text beside them: a serif sets small figures. */
   --ui-table-figure-size: 1em;
   --ui-table-text: var(--ui-text-sm);

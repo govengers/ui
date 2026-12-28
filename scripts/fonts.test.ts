@@ -24,6 +24,11 @@ function stack(tokens: Map<string, string>, name: string): string[] {
 }
 
 describe('fonts', () => {
+  test('ledger writes no figure in Epunda Sans, whose nought is its capital O', () => {
+    const lent = faces(read('fonts', 'ledger.css')).filter(face => face.family === 'Epunda Sans' && face.range === 'U+30-39, U+20AC')
+    expect(lent.map(face => face.file)).toEqual(['ancizar-serif/ancizar-serif-latin-wght-normal.woff2'])
+  })
+
   test('every look has a file of faces, and every family lies there with its licence and is used', () => {
     const entries = readdirSync(join(ui, 'fonts'), { withFileTypes: true })
     expect(entries.filter(entry => entry.isFile()).map(entry => entry.name).sort()).toEqual(names.map(name => `${name}.css`).sort())
@@ -54,8 +59,16 @@ describe('fonts', () => {
       // Both hold the space: the later rule wins it, and the other file waits for a letter only it has.
       for (const family of new Set(declared.filter(face => face.file).map(face => face.family))) {
         const files = declared.filter(face => face.family === family)
-        expect(files.at(-1)!.range, family).toMatch(/U\+20-7E/)
+        // One of them may leave its figures to another face, which stands before it.
+        expect(files.at(-1)!.range, family).toMatch(/U\+20-(7E|2F, U\+3A-7E)/)
         for (const face of files.slice(0, -1)) expect(face.range, face.file).not.toMatch(/U\+20-7E/)
+      }
+    })
+
+    test('no sign of a family has two faces, but for the space and what both files hold', () => {
+      const figures = (face: Face): boolean => /U\+30-39/.test(face.range ?? '')
+      for (const face of declared.filter(figures)) for (const other of declared) {
+        if (other !== face && other.family === face.family && other.range) expect(other.range, other.file).not.toMatch(/U\+20-7E|U\+20AC/)
       }
     })
 
