@@ -172,7 +172,7 @@ function once(event: KeyboardEvent): void {
 /* Its menu or panel stands open: held down, so that in a list of equal rows one sees whose menu it is. */
 .ui-button:is([data-variant="secondary"], [data-variant="ghost"])[aria-haspopup][aria-expanded="true"] { background: var(--ui-button-press); color: var(--_touched, var(--ui-ink)); }
 @media (forced-colors: active) {
-  /* The one that is meant stays filled in a contrast theme: drawn like the others, "Delete" could not be told from "Cancel". */
+  /* The one that is meant stays filled in a contrast theme: drawn like the others, Delete and Cancel would look the same. */
   .ui-button:is([data-variant="primary"], [data-variant="danger"]):is([data-state], :not(:disabled, [aria-disabled])) {
     --ui-primary: ButtonText; --ui-primary-hover: ButtonText; --ui-primary-active: ButtonText; --ui-on-primary: ButtonFace;
     --ui-danger-fill: ButtonText; --ui-danger-fill-hover: ButtonText; --ui-danger-fill-active: ButtonText; --ui-on-danger-fill: ButtonFace;
