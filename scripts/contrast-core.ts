@@ -29,7 +29,7 @@ const seen = (fg: string, min: number, ...grounds: string[]): Pair[] => grounds.
 
 /** Every pair a component may paint. Add a pair when a component paints a new combination. */
 export const pairs: Pair[] = [
-  ...text('--ui-ink', '--ui-bg', '--ui-surface', '--ui-surface-2', '--ui-surface-3', '--ui-sunk', '--ui-raised', '--ui-card-ground'),
+  ...text('--ui-ink', '--ui-bg', '--ui-surface', '--ui-surface-2', '--ui-surface-3', '--ui-sunk', '--ui-raised', '--ui-card-ground', '--ui-field-autofill'),
   ...text('--ui-ink-2', '--ui-surface', '--ui-bg', '--ui-surface-2', '--ui-raised'),
   ...text('--ui-muted', '--ui-bg', '--ui-surface', '--ui-surface-2', '--ui-raised', '--ui-card-ground', '--ui-selected'),
   ...text('--ui-placeholder', '--ui-surface', '--ui-raised'),
@@ -98,6 +98,7 @@ export const pairs: Pair[] = [
   ...seen('--ui-table-rule', 1.15, '--ui-table-ground'),
 
   ...mark('--ui-border-strong', '--ui-bg', '--ui-surface', '--ui-surface-2', '--ui-raised'),
+  ...mark('--ui-field-line-hover', '--ui-bg', '--ui-surface', '--ui-raised'),
   ...mark('--ui-focus', '--ui-bg', '--ui-surface', '--ui-surface-2', '--ui-raised'),
   // Chart marks (D115). The status tones reach 3:1 on --ui-surface only, so a chart sits on a Card.
   ...mark('--ui-chart', '--ui-surface', '--ui-bg'),

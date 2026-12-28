@@ -1,0 +1,181 @@
+// Field, mounted: what the browser finds wrong is said in the Field and never in a bubble, at the
+// moment it helps; label, hint, error and count reach the control.
+import { describe, expect, test } from 'bun:test'
+import { defineComponent, h, ref, type Component, type VNodeChild } from 'vue'
+import { mount, settle } from '../../scripts/test/mount'
+import Input from '../Input/Input.vue'
+import RadioGroup from '../RadioGroup/RadioGroup.vue'
+import Textarea from '../Textarea/Textarea.vue'
+import Field from './Field.vue'
+
+const field = (props: Record<string, unknown>, control: () => VNodeChild): VNodeChild => h(Field as Component, props, { default: control })
+
+/** A form with a name and an email that hold what is typed; `sent` counts what got through. */
+function form(extra: () => VNodeChild[] = () => []) {
+  const values = ref<Record<string, string>>({ name: '', email: '' })
+  const errors = ref<Record<string, string>>({})
+  const sent = ref(0)
+  const input = (name: string, props: Record<string, unknown> = {}): VNodeChild => h(Input as Component, { ...props, name, modelValue: values.value[name], 'onUpdate:modelValue': (value: string) => (values.value[name] = value) })
+  const view = mount(defineComponent(() => () => h('form', { onSubmit: (event: Event) => (event.preventDefault(), sent.value++) }, [
+    field({ label: 'Name', hint: 'As on the contract.', required: true, error: errors.value['name'] }, () => input('name')),
+    field({ label: 'Email', error: errors.value['email'] }, () => input('email', { type: 'email' })),
+    ...extra(),
+    h('button', { type: 'submit' }, 'Save'),
+  ])))
+  const control = (name: string): HTMLInputElement => view.root.querySelector<HTMLInputElement>(`[name="${name}"]`)!
+  return {
+    view, values, errors, sent, control,
+    said: (name: string) => control(name).closest('.ui-field')!.querySelector('.ui-field__error')?.textContent ?? '',
+    async type(name: string, value: string) {
+      control(name).focus()
+      control(name).value = value
+      control(name).dispatchEvent(new Event('input', { bubbles: true }))
+      await settle(1)
+    },
+    async leave(name: string) {
+      control(name).dispatchEvent(new Event('change', { bubbles: true }))
+      control(name).blur()
+      await settle(1)
+    },
+    async send() {
+      view.root.querySelector('form')!.requestSubmit()
+      await settle(1)
+    },
+  }
+}
+
+describe('what the browser finds', () => {
+  test('sending says it at every field, without a bubble, and the first one gets the focus', async () => {
+    const { send, said, sent, control, type } = form()
+    await type('email', 'ines@')
+    control('email').blur()
+    await send()
+    expect([said('name'), said('email')]).toEqual(['Fill this in.', 'Write an email address like name@example.com.'])
+    expect(document.activeElement === control('name')).toBe(true)
+    expect(sent.value).toBe(0)
+    const event = new Event('invalid', { cancelable: true })
+    control('name').dispatchEvent(event)
+    expect(event.defaultPrevented).toBe(true)
+  })
+  test('leaving says it when the value was changed; passing through does not', async () => {
+    const { control, leave, type, said } = form()
+    control('name').focus()
+    control('name').blur()
+    await settle(1)
+    expect(said('name')).toBe('')
+    await type('email', 'ines@')
+    expect(said('email')).toBe('')
+    await leave('email')
+    expect(said('email')).toBe('Write an email address like name@example.com.')
+    expect(control('email').getAttribute('aria-invalid')).toBe('true')
+  })
+  test('the sentence goes while typing, as soon as it is right, and none comes', async () => {
+    const { leave, type, said, control } = form()
+    await type('email', 'ines@')
+    await leave('email')
+    await type('email', 'ines@k')
+    expect([said('email'), control('email').hasAttribute('aria-invalid')]).toEqual(['', false])
+    await type('email', 'ines@')
+    expect(said('email')).toBe('')
+  })
+  test('a value the page sets clears it too, and so does a reset', async () => {
+    const { send, said, values, view } = form()
+    await send()
+    values.value = { name: 'Ines', email: '' }
+    await settle(1)
+    expect(said('name')).toBe('')
+    values.value = { name: '', email: '' }
+    await settle(1)
+    await send()
+    expect(said('name')).toBe('Fill this in.')
+    view.root.querySelector('form')!.reset()
+    await settle(1)
+    expect(said('name')).toBe('')
+  })
+  test('a line comes only after the press that left the field has landed', async () => {
+    const { type, leave, said } = form()
+    await type('email', 'ines@')
+    window.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 3 }))
+    await leave('email')
+    expect(said('email')).toBe('')
+    window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 3 }))
+    await settle(1)
+    expect(said('email')).toBe('Write an email address like name@example.com.')
+  })
+  test('a group of radios is told once', async () => {
+    const { send, said, type } = form(() => [field({ label: 'Delivery', group: true, required: true }, () => h(RadioGroup as Component, { name: 'delivery', options: [{ value: 'post', label: 'By post' }, { value: 'pickup', label: 'Pick up' }] }))])
+    await type('name', 'Ines')
+    await send()
+    expect(said('delivery')).toBe('Choose one of these.')
+  })
+})
+
+describe('what the page or the server says', () => {
+  test('stands before what the browser finds, in words for a person', async () => {
+    const { errors, said, send } = form()
+    await send()
+    errors.value = { name: 'must have at most 40 characters' }
+    await settle(1)
+    expect(said('name')).toBe('At most 40 characters.')
+    errors.value = { name: 'Kontor Nord is a customer already.' }
+    await settle(1)
+    expect(said('name')).toBe('Kontor Nord is a customer already.')
+  })
+  test('the hint stays, and both describe the control', async () => {
+    const { errors, control, view } = form()
+    errors.value = { name: 'already exists' }
+    await settle(1)
+    const texts = control('name').getAttribute('aria-describedby')!.split(' ').map((id) => view.root.ownerDocument.getElementById(id)?.textContent)
+    expect(texts).toEqual(['This is taken already.', 'As on the contract.'])
+  })
+  test('the same sentence again is the same line: nothing moves or is read out twice', async () => {
+    const { errors, view } = form()
+    errors.value = { name: 'already exists' }
+    await settle(1)
+    const line = view.root.querySelector('.ui-field__error')
+    errors.value = { name: 'already exists', email: '' }
+    await settle(1)
+    expect(view.root.querySelector('.ui-field__error') === line).toBe(true)
+  })
+})
+
+describe('the label', () => {
+  test('names the control and says what is needed and what is not', () => {
+    const { root } = mount(defineComponent(() => () => [
+      field({ label: 'Phone', optional: true }, () => h(Input as Component, { name: 'phone' })),
+      field({ label: 'Search', hideLabel: true }, () => h(Input as Component, { name: 'q' })),
+      field({ label: 'Channels', group: true, required: true }, () => h('span')),
+    ]))
+    const [phone, search, channels] = root.querySelectorAll('.ui-field')
+    expect((phone!.querySelector('input') as HTMLInputElement).labels![0]!.textContent).toBe('Phoneoptional')
+    expect(search!.querySelector('label')!.className).toContain('ui-visually-hidden')
+    expect(channels!.querySelector('legend .ui-visually-hidden')!.textContent).toBe('required')
+  })
+  test('what stands beside it comes after the control for the Tab key', () => {
+    const { root } = mount(Field as Component, () => ({ label: 'Password' }), { default: () => h(Input as Component, { type: 'password', name: 'password' }), aside: () => h('a', { href: '#' }, 'Forgot password?') } as never)
+    const stops = [...root.querySelectorAll('input, a')].map((element) => element.localName)
+    expect(stops).toEqual(['input', 'a'])
+  })
+})
+
+describe('a limit', () => {
+  test('is counted, nothing is cut off, and sending says how much is too much', async () => {
+    const text = ref('Gate 3')
+    const { root } = mount(defineComponent(() => () => h('form', [field({ label: 'Note' }, () => h(Textarea as Component, { name: 'note', limit: 10, modelValue: text.value, 'onUpdate:modelValue': (value: string) => (text.value = value) }))])))
+    await settle(1)
+    const count = (): string => root.querySelector('.ui-field__room')!.textContent!
+    expect(count()).toBe('6 of 10')
+    const area = root.querySelector('textarea')!
+    expect(area.hasAttribute('maxlength')).toBe(false)
+    area.value = 'Gate 3 is shut'
+    area.dispatchEvent(new Event('input', { bubbles: true }))
+    await settle(1)
+    expect([count(), text.value, area.validity.valid]).toEqual(['14 of 10', 'Gate 3 is shut', false])
+    root.querySelector('form')!.requestSubmit()
+    await settle(1)
+    expect(root.querySelector('.ui-field__error')!.textContent).toBe('4 characters too many.')
+    text.value = 'Gate 3 🚚'
+    await settle(1)
+    expect([count(), area.validity.valid, root.querySelector('.ui-field__error') === null]).toEqual(['8 of 10', true, true])
+  })
+})

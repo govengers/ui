@@ -4,9 +4,10 @@
 // the server changed it meanwhile (a hint, never an overwrite). save() sends only the touched
 // fields; the same patch sent again (a retry after a NetworkError) keeps its Idempotency-Key.
 // While the form is dirty, leaving the page asks first (useLeaveGuard, D96).
-import { computed, onScopeDispose, reactive, ref, shallowRef, toValue, watch, type ComputedRef, type MaybeRefOrGetter, type Ref, type ShallowRef } from 'vue'
+import { computed, reactive, ref, shallowRef, toValue, watch, type ComputedRef, type MaybeRefOrGetter, type Ref, type ShallowRef } from 'vue'
 import { ApiError, prepareCall, type LiveConnection, type LiveTarget, type MutationTarget, type NetworkError, type PreparedCall } from '@/api/runtime'
 import { useLive, useLiveConnection } from '@/api/vue'
+import { afterPress } from '../../Field/validity'
 import { useLeaveGuard } from './leaveGuard'
 
 export interface UseLiveFormOptions<Params extends object, Item, Patch extends object> {
@@ -94,46 +95,17 @@ export function useLiveForm<Params extends object, Item, Patch extends object>(o
     if (name in errors && json(values[name]) !== refused[name]) delete errors[name]
   }
 
-  // An error line that goes away moves everything under it. A press that took the focus out of
-  // the field ends in a click on what was under the pointer at the press, so settle waits until
-  // no pointer is down, then one task, after that click (D96).
-  const down = new Set<number>()
+  // An error line that goes away moves everything under it: not before the press that took the focus
+  // out of the field has landed (D96).
   const settling = new Set<string>()
   const settleWaiting = (): void => {
     for (const name of settling) dropStale(name)
     settling.clear()
   }
-  const press = (event: PointerEvent): void => {
-    down.add(event.pointerId)
-  }
-  const release = (event: PointerEvent): void => {
-    down.delete(event.pointerId)
-    if (down.size === 0) setTimeout(settleWaiting)
-  }
-  // A release that never arrives (a context menu takes it, the window loses focus mid-press) would
-  // hold the error until the same pointer comes up again: neither ends in a click, so nothing waits.
-  const forget = (): void => {
-    down.clear()
-    setTimeout(settleWaiting)
-  }
-  window.addEventListener('pointerdown', press, true)
-  window.addEventListener('pointerup', release, true)
-  window.addEventListener('pointercancel', release, true)
-  window.addEventListener('contextmenu', forget, true)
-  // Not capturing: the window's own blur only, not every element's.
-  window.addEventListener('blur', forget)
-  onScopeDispose(() => {
-    window.removeEventListener('pointerdown', press, true)
-    window.removeEventListener('pointerup', release, true)
-    window.removeEventListener('pointercancel', release, true)
-    window.removeEventListener('contextmenu', forget, true)
-    window.removeEventListener('blur', forget)
-  })
-
   function settle(name: string): void {
     if (!(name in errors)) return
     settling.add(name)
-    if (down.size === 0) setTimeout(settleWaiting)
+    afterPress(settleWaiting)
   }
 
   // A push refills the untouched fields; a touched one keeps the user's text unless the server

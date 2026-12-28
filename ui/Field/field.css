@@ -1,0 +1,79 @@
+/*
+ * The box of a field, one for every control that stands in a form: Input, Textarea, NumberField, and
+ * what else takes a value. field.ts brings it along. `.ui-control` is the element with the border;
+ * where that is a box around the native element, the native one is `.ui-control__native` in it.
+ *
+ * Three boxes, told apart at a glance: a strong line can be edited, a faint line without a ground is
+ * there to be read and copied, a filled box is not available now.
+ */
+
+.ui-control {
+  /* The border is part of the height, so a field and a Button in one row end on the same line. */
+  min-height: var(--ui-control-h);
+  background-color: var(--ui-surface);
+  border: var(--ui-border-width) solid var(--ui-border-strong);
+  border-radius: var(--ui-radius-control);
+  color: var(--ui-ink);
+  /* At least 1rem on touch screens, or the phone zooms the page on focus (D84). */
+  font-size: max(var(--ui-field-text-min), 1em);
+  transition: border-color var(--ui-duration-fast) var(--ui-ease);
+}
+.ui-control[data-size="sm"] { min-height: var(--ui-control-h-sm); font-size: max(var(--ui-field-text-min), var(--ui-text-sm)); }
+.ui-control[data-size="lg"] { min-height: var(--ui-control-h-lg); font-size: max(var(--ui-field-text-min), var(--ui-text-lg)); }
+
+/* The native element in its box: no box of its own, and over the border, so that all of it is target. */
+.ui-control__native {
+  flex: 1;
+  align-self: stretch;
+  min-width: 0;
+  margin: calc(-1 * var(--ui-border-width)) 0;
+  padding: 0 var(--ui-control-px);
+  background: none;
+  border: 0;
+  border-radius: inherit;
+  outline: 0;
+  text-overflow: ellipsis;
+}
+
+@media (hover: hover) {
+  .ui-control:hover { border-color: var(--ui-field-line-hover); }
+}
+
+/* Wrong: by the Field (data-invalid), by the control (aria-invalid), or found by the browser after the
+   person left the field or sent the form (:user-invalid). The words stand in the Field. */
+.ui-control:is([data-invalid], [aria-invalid="true"], :user-invalid),
+.ui-control:has(> .ui-control__native:user-invalid) { border-color: var(--ui-danger); }
+
+/* The ring lies on the border and stands out by 1px: a scrolling box around the field cuts nothing off.
+   Not for a button in the box, which draws its own. */
+.ui-control:focus-visible,
+.ui-control:has(> .ui-control__native:focus-visible) {
+  border-color: var(--ui-focus);
+  outline: calc(var(--ui-border-width) + 1px) solid var(--ui-focus);
+  outline-offset: calc(-1 * var(--ui-border-width));
+  transition: none;
+}
+
+.ui-control[readonly],
+.ui-control:has(> .ui-control__native[readonly]) { background-color: transparent; }
+.ui-control[readonly]:not(:focus-visible, :user-invalid),
+.ui-control:has(> .ui-control__native[readonly]:not(:focus-visible, :user-invalid)) { border-color: var(--ui-divider); }
+
+/* The value stays readable, only the example in an empty one steps back. */
+.ui-control:disabled,
+.ui-control:has(> .ui-control__native:disabled) { background-color: var(--ui-surface-2); border-color: var(--ui-divider); color: var(--ui-muted); cursor: not-allowed; }
+.ui-control__native:disabled { cursor: not-allowed; }
+:is(.ui-control, .ui-control__native):disabled::placeholder { color: var(--ui-disabled-ink); }
+
+/* Filled in by the browser: its blue is only for the inner element and in no look's colours. */
+.ui-control:has(> .ui-control__native:autofill) { background-color: var(--ui-field-autofill); }
+/* It lies over the border: the shadow must not. */
+.ui-control__native:autofill { clip-path: inset(var(--ui-border-width) 0); }
+:is(.ui-control, .ui-control__native):autofill {
+  box-shadow: inset 0 0 0 100vmax var(--ui-field-autofill);
+  -webkit-text-fill-color: var(--ui-ink);
+}
+
+@media (forced-colors: active) {
+  .ui-control:disabled, .ui-control:has(> .ui-control__native:disabled) { border-color: GrayText; color: GrayText; }
+}

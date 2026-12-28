@@ -4,7 +4,7 @@ tier: primitive
 group: Modules
 line: One call behind a form or a button, sent once, with every failure as a sentence where it belongs
 intent: [submit form, form errors, validation, error message, loading button, double submit, server error, field errors, retry, failure text]
-uses: [changed, focus]
+uses: [changed, focus, Field]
 livewire: false
 status: ready
 laws: [postels-law, doherty-threshold, teslers-law]
@@ -89,7 +89,8 @@ They read `status`, `code`, `message` and `fields` of the failure, as livewire's
 
 - Before sending: every wrong field says so and the first one has the focus. Nothing is sent.
 - On leaving a field that holds something wrong, or was emptied. A field somebody only passed through
-  stays quiet until the form is sent.
+  stays quiet until the form is sent. It goes while typing, as soon as the field is right. A
+  [Field](Field/Field.md) says the same at the same moment on its own; `errors` is for the rest.
 - Refused by the server: the field says it until it holds something else.
 - Refused for something that is not on the screen: beside the button.
 - A sentence that goes never moves the button from under a press: it waits until the click has landed.

@@ -4,7 +4,7 @@ tier: block
 group: Input
 line: State of an edit form over a live record that saves only touched fields
 intent: [useLiveForm, dirty form, unsaved changes, edit conflict, leave guard, live form, edit form state, touched fields, save only changed fields, patch form, form field errors, warn before leaving]
-uses: []
+uses: [Field]
 livewire: true
 status: ready
 laws: [peak-end-rule, postels-law, teslers-law, zeigarnik-effect]

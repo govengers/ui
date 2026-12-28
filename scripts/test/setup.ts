@@ -60,6 +60,8 @@ afterEach(async () => {
   const [{ unmountAll }, { toasts }] = await Promise.all([import('./mount'), import('../../ui/Toast/toast')])
   unmountAll()
   dom.window.document.body.replaceChildren()
+  // A press the test never let go of: ui/Field/validity.ts waits for its end, and is one for the whole run.
+  dom.window.dispatchEvent(new dom.window.Event('blur'))
   toasts.splice(0)
   dom.window.localStorage.clear()
   dom.window.sessionStorage.clear()

@@ -1,51 +1,168 @@
 <script setup lang="ts">
 // Field: label, hint and error around one control. Wires id, aria-describedby, aria-invalid and
 // required into the control through field.ts; the control does not need to know its label.
+// It also says what the browser finds wrong with the control, in our words and in this place, so that
+// no form shows a bubble: when the person leaves the control, or sends the form (validity.ts).
 // `group` makes it a fieldset with a legend for a set of checkboxes or radios.
-import { computed, provide, toRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, onUpdated, provide, ref, toRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import Icon from '../Icon/Icon.vue'
-import { fieldId, fieldKey } from './field'
+import { fieldId, fieldKey, type Room } from './field'
+import { afterPress, fieldText, isControl, isDue, validityText, type Control } from './validity'
 
-const props = withDefaults(defineProps<{
+const props = defineProps<{
   label: string
+  /** What to know before filling it in. It stays when there is an error. */
   hint?: string | undefined
-  /** The error sentence; its presence marks the control invalid. */
+  /** What is wrong with it, from the server ("must not be empty" becomes a sentence) or the page; its presence marks the control invalid. */
   error?: string | undefined
   required?: boolean | undefined
+  /** Says "optional" beside the label: for the few in a form where most are needed. */
+  optional?: boolean | undefined
   /** Hide the label visually; it stays for assistive technology. */
   hideLabel?: boolean | undefined
   /** A fieldset with a legend, for a group of checkboxes or radios. */
   group?: boolean | undefined
-}>(), {})
+}>()
 
+const { t, locale } = useI18n()
+const root = ref<HTMLElement>()
 const id = fieldId()
-const hintId = `${id}-hint`
-const errorId = `${id}-error`
-const describedBy = computed(() => (props.error ? errorId : props.hint ? hintId : undefined))
-const invalid = computed(() => Boolean(props.error))
+/** What the browser found, while no sentence of the page stands there. */
+const found = ref('')
+const message = computed(() => (props.error ? fieldText(props.error, t) : found.value))
+const invalid = computed(() => message.value !== '')
+const room = ref<Room>()
+const note = ref('')
+const over = computed(() => room.value !== undefined && room.value.used > room.value.limit)
+const number = (value: number): string => new Intl.NumberFormat(locale.value).format(value)
 
-provide(fieldKey, { id, describedBy, invalid, required: toRef(props, 'required') })
+const describedBy = computed(() => [
+  invalid.value && `${id}-error`,
+  note.value && `${id}-note`,
+  props.hint && `${id}-hint`,
+  room.value && `${id}-limit`,
+].filter(Boolean).join(' ') || undefined)
+
+provide(fieldKey, { id, label: toRef(props, 'label'), group: toRef(props, 'group'), describedBy, invalid, required: toRef(props, 'required'), room, note })
+
+/** The control the last sentence was about: a group has several. */
+let wrong: Control | undefined
+
+/** Mine, and not of a Field inside this one. */
+function mine(target: EventTarget | null): target is Control {
+  return isControl(target) && target.closest('.ui-field') === root.value
+}
+function say(control: Control): void {
+  wrong = control
+  found.value = validityText(control, t)
+}
+/** What was wrong is right now: that is said at once, also while typing. */
+function recheck(): void {
+  if (found.value && (!wrong?.isConnected || !wrong.willValidate || wrong.validity.valid)) found.value = ''
+}
+
+// The form was sent: the browser's bubble stays away, the first wrong control has the focus.
+function refuse(event: Event): void {
+  const control = event.target
+  if (!mine(control)) return
+  event.preventDefault()
+  // Of a group of radios every single one is refused.
+  if (!wrong || !found.value || control === wrong) say(control)
+  const controls = control.form ? [...control.form.elements] : [control]
+  if (controls.find((each) => isControl(each) && !each.validity.valid) === control) control.focus()
+}
+function leave(event: Event): void {
+  const control = event.target
+  if (!mine(control)) return
+  const changed = event.type === 'change'
+  afterPress(() => {
+    if (control.isConnected && control.willValidate && isDue(control, changed)) say(control)
+    else recheck()
+  })
+}
+
+const forget = (event: Event): void => {
+  if (wrong?.form === event.target) found.value = ''
+}
+onMounted(() => document.addEventListener('reset', forget))
+onBeforeUnmount(() => document.removeEventListener('reset', forget))
+// The page set another value.
+onUpdated(recheck)
+
+/** The count for somebody who cannot see it: when typing pauses, and only near the end or past it. */
+const counted = ref('')
+let pause: ReturnType<typeof setTimeout> | undefined
+watch(room, (now, before) => {
+  clearTimeout(pause)
+  if (!now || !before || now.used === before.used) return
+  const left = now.limit - now.used
+  pause = setTimeout(() => (counted.value = left < 0 ? t('ui.fieldOver', { n: -left }, -left) : left <= Math.max(10, now.limit * 0.1) ? t('ui.fieldLeft', { n: left }, left) : ''), 1000)
+})
+onBeforeUnmount(() => clearTimeout(pause))
 </script>
 
 <template>
-  <component :is="group ? 'fieldset' : 'div'" class="ui-field" :data-invalid="invalid || undefined" :aria-describedby="group ? describedBy : undefined">
-    <component :is="group ? 'legend' : 'label'" :for="group ? undefined : id" class="ui-field__label" :data-hidden="hideLabel || undefined">
-      {{ label }}<span v-if="required" class="ui-field__required" aria-hidden="true"> *</span>
+  <component
+    :is="group ? 'fieldset' : 'div'"
+    ref="root"
+    class="ui-field"
+    :data-invalid="invalid || undefined"
+    :aria-describedby="group ? describedBy : undefined"
+    @invalid.capture="refuse"
+    @input="recheck"
+    @change="leave"
+    @focusout="leave"
+  >
+    <component :is="group ? 'legend' : 'label'" :for="group ? undefined : id" class="ui-field__label" :class="{ 'ui-visually-hidden': hideLabel }">
+      <span>{{ label }}</span>
+      <template v-if="required">
+        <span class="ui-field__mark" aria-hidden="true">*</span>
+        <!-- A fieldset has no `required` that a screen reader could read out. -->
+        <span v-if="group" class="ui-visually-hidden">{{ t('ui.required') }}</span>
+      </template>
+      <span v-else-if="optional" class="ui-field__mark">{{ t('ui.optional') }}</span>
     </component>
-    <slot />
-    <p v-if="error" :id="errorId" class="ui-field__error" role="alert"><Icon name="circle-exclamation-point" size="sm" class="ui-field__error-icon" />{{ error }}</p>
-    <p v-else-if="hint" :id="hintId" class="ui-field__hint">{{ hint }}</p>
+    <div class="ui-field__control"><slot /></div>
+    <!-- Behind the control for the Tab key, beside the label for the eye. -->
+    <div v-if="$slots.aside" class="ui-field__aside"><slot name="aside" /></div>
+    <p v-if="message" :id="`${id}-error`" :key="message" class="ui-field__error" role="alert"><Icon name="circle-exclamation-point" size="sm" class="ui-field__sign" />{{ message }}</p>
+    <p v-if="note" :id="`${id}-note`" :key="note" class="ui-field__note" role="status">{{ note }}</p>
+    <p v-if="hint" :id="`${id}-hint`" class="ui-field__hint">{{ hint }}</p>
+    <template v-if="room">
+      <span class="ui-field__room" :data-over="over || undefined" aria-hidden="true">{{ t('ui.positionOf', { n: number(room.used), total: number(room.limit) }) }}</span>
+      <span :id="`${id}-limit`" class="ui-visually-hidden">{{ t('ui.fieldLong', { n: number(room.limit) }) }}</span>
+      <span class="ui-visually-hidden" role="status">{{ counted }}</span>
+    </template>
   </component>
 </template>
 
 <style scoped>
-.ui-field { display: flex; flex-direction: column; gap: var(--ui-space-1); min-width: 0; margin: 0; padding: 0; border: 0; }
-.ui-field__label { font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); color: var(--ui-ink-2); padding: 0; }
-.ui-field__label[data-hidden] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.ui-field__required { color: var(--ui-danger); }
-.ui-field__hint, .ui-field__error { font-size: var(--ui-text-xs); }
-.ui-field__hint { color: var(--ui-muted); }
-/* The icon marks the error besides the colour (WCAG 2.2 SC 1.4.1); 1em high, centred on the first line. */
-.ui-field__error { display: flex; gap: var(--ui-space-1); align-items: flex-start; color: var(--ui-danger); }
-.ui-field__error-icon { margin-top: calc((1lh - 1em) / 2); }
+/* The label with what stands beside it, the control, the lines under it with the count at their end. */
+.ui-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--ui-space-3); min-width: 0; margin: 0; padding: 0; border: 0; }
+.ui-field > * { grid-column: 1 / -1; }
+.ui-field__label { grid-row: 1; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--ui-space-1); padding: 0; margin-block-end: var(--ui-space-1); color: var(--ui-ink-2); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); }
+/* Muted, not red: a form with six fields to fill in is nothing bad yet. */
+.ui-field__mark { color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
+.ui-field__aside { grid-row: 1; grid-column: 2; align-self: end; margin-block-end: var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.ui-field:has(> .ui-field__aside) > .ui-field__label { grid-column: 1; }
+.ui-field__control { grid-row: 2; display: flex; flex-direction: column; min-width: 0; }
+
+.ui-field__error, .ui-field__note, .ui-field__hint { margin-block-start: var(--ui-space-1); overflow-wrap: anywhere; }
+.ui-field__error { grid-row: 3; }
+.ui-field__note { grid-row: 4; }
+.ui-field__hint { grid-row: 5; }
+/* The hint of a group is about the question, not about the last answer. */
+fieldset > .ui-field__hint { grid-row: 1; margin-block: calc(-1 * var(--ui-space-1)) var(--ui-space-1); }
+.ui-field:has(> .ui-field__room) > :is(.ui-field__error, .ui-field__note, .ui-field__hint) { grid-column: 1; }
+.ui-field__hint { color: var(--ui-muted); font-size: var(--ui-text-xs); }
+.ui-field__note { color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
+/* The icon marks the error besides the colour (WCAG 2.2 SC 1.4.1), centred on the first line. */
+.ui-field__error { display: flex; gap: var(--ui-space-1); align-items: flex-start; color: var(--ui-danger); font-size: var(--ui-text-sm); }
+.ui-field__sign { margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); }
+/* It comes out of the control it is about. Keyed by its words: the same sentence never comes twice. */
+.ui-field__error, .ui-field__note { animation: ui-field-say var(--ui-duration-fast) var(--ui-ease-out) backwards; }
+@keyframes ui-field-say { from { opacity: 0; translate: 0 calc(-1 * var(--ui-travel-sm)); } }
+.ui-field__room { grid-column: 2; grid-row: 3 / span 3; align-self: start; margin-block-start: var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-xs); white-space: nowrap; }
+.ui-field__room[data-over] { color: var(--ui-danger); font-weight: var(--ui-weight-medium); }
 </style>

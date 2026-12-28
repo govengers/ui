@@ -1,14 +1,15 @@
 // submit: one call behind a form or a button. It runs once, says that it runs, and when it fails says
 // why in a sentence for a person: at the field that was refused, or beside the button. The browser's
 // own bubbles stay out of it: its checks are used, the words are ours and stand in the Field.
-import { nextTick, onMounted, onScopeDispose, reactive, readonly, ref, type Ref } from 'vue'
+import { nextTick, onScopeDispose, reactive, readonly, ref, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { own } from './changed'
 import { rememberFocus } from './focus'
+import { afterPress, fieldText, held, isDue, validityText, type Control, type Translate } from './Field/validity'
 
 export interface Submission {
   /** For the <form>: `v-bind="form"`. Its fields are found by their `name`. */
-  form: { novalidate: true; onSubmit: (event: Event) => void; onChange: (event: Event) => void; onFocusout: (event: Event) => void }
+  form: { novalidate: true; onSubmit: (event: Event) => void; onInput: (event: Event) => void; onChange: (event: Event) => void; onFocusout: (event: Event) => void }
   /** The same for a button without a form: `@click="submit"`. True when it went through. */
   submit: () => Promise<boolean>
   /** It runs: the Button's `loading`, the Dialog's `busy`. A second press meanwhile does nothing. */
@@ -23,11 +24,10 @@ export interface Submission {
   clear: () => void
 }
 
-type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+export { fieldText, validityText, type Translate }
+
 /** How long `done` stays, in ms: long enough to be seen, over before the next press is meant. */
 const doneFor = 1500
-
-export type Translate = (key: string, named?: Record<string, unknown>) => string
 
 /**
  * `send` does the whole job and rejects when it failed; what follows from success (closing, going on)
@@ -41,6 +41,8 @@ export function useSubmit(send: (signal: AbortSignal) => Promise<unknown>): Subm
   const errors = reactive<Record<string, string>>({})
   /** What each refused field held when it was refused: its error is about that. */
   const refused = new Map<string, string>()
+  /** Those that the browser refused, not the server. */
+  const found = new Set<string>()
   const gone = new AbortController()
   let running: Promise<boolean> | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -49,9 +51,15 @@ export function useSubmit(send: (signal: AbortSignal) => Promise<unknown>): Subm
     errors[name] = sentence
     if (control) refused.set(name, held(control))
   }
+  /** The browser's own checks. */
+  function find(control: Control): void {
+    refuse(control.name, validityText(control, t), control)
+    found.add(control.name)
+  }
   function forget(name: string): void {
     delete errors[name]
     refused.delete(name)
+    found.delete(name)
   }
   function clear(): void {
     clearTimeout(timer)
@@ -63,7 +71,7 @@ export function useSubmit(send: (signal: AbortSignal) => Promise<unknown>): Subm
   async function run(form: HTMLFormElement | null): Promise<boolean> {
     clear()
     const controls = form ? controlsOf(form) : []
-    for (const control of controls) if (!(control.name in errors) && !control.validity.valid) refuse(control.name, validityText(control, t), control)
+    for (const control of controls) if (!(control.name in errors) && !control.validity.valid) find(control)
     if (Object.keys(errors).length > 0) {
       await toFirst(controls)
       return false
@@ -108,34 +116,27 @@ export function useSubmit(send: (signal: AbortSignal) => Promise<unknown>): Subm
     return running
   }
 
-  // An error line that goes moves what stands under it. While a pointer is down (the press that left
-  // the field), it waits until the click has hit what it was meant for (D96).
-  let pressing = false
-  const press = (event: PointerEvent): void => void (pressing = event.type === 'pointerdown')
-  onMounted(() => {
-    for (const type of ['pointerdown', 'pointerup', 'pointercancel'] as const) window.addEventListener(type, press, true)
-  })
   onScopeDispose(() => {
     gone.abort()
     clearTimeout(timer)
-    for (const type of ['pointerdown', 'pointerup', 'pointercancel'] as const) window.removeEventListener(type, press, true)
   })
+  /** What the browser found is right again: said while typing, as a Field does it. A refusal of the server stays. */
+  function onInput(event: Event): void {
+    const control = event.target as Control
+    if (found.has(control.name) && control.validity.valid) forget(control.name)
+  }
   function onLeave(event: Event): void {
     const control = event.target as Control
     if (!control.form || !controlsOf(control.form).includes(control)) return
     const changed = event.type === 'change'
-    if (pressing) window.addEventListener('pointerup', () => setTimeout(() => leave(control, changed)), { once: true })
-    else leave(control, changed)
+    afterPress(() => leave(control, changed))
   }
-  /**
-   * Leaving a field, or choosing: an error about what it no longer holds goes; what cannot be right is
-   * said now and not only at the end. One that was only passed through empty is left in peace.
-   */
+  /** An error about what the field no longer holds goes; what cannot be right is said now and not only at the end. */
   function leave(control: Control, changed: boolean): void {
     const { name } = control
     if (name in errors && held(control) === refused.get(name)) return
-    if (control.validity.valid || (control.validity.valueMissing && !changed && !(name in errors))) forget(name)
-    else if (changed || name in errors || held(control) !== initial(control)) refuse(name, validityText(control, t), control)
+    if (!control.validity.valid && (name in errors || isDue(control, changed))) find(control)
+    else forget(name)
   }
 
   return {
@@ -145,6 +146,7 @@ export function useSubmit(send: (signal: AbortSignal) => Promise<unknown>): Subm
         event.preventDefault()
         void start(event.currentTarget as HTMLFormElement)
       },
+      onInput,
       onChange: onLeave,
       onFocusout: onLeave,
     },
@@ -162,58 +164,11 @@ function controlsOf(form: HTMLFormElement): Control[] {
   return ([...form.elements] as Control[]).filter((element) => element.name && element.willValidate && element.type !== 'submit' && element.type !== 'button')
 }
 
-function held(control: Control): string {
-  return control instanceof HTMLInputElement && (control.type === 'checkbox' || control.type === 'radio') ? String(control.checked) : control.value
-}
-function initial(control: Control): string {
-  if (control instanceof HTMLSelectElement) return [...control.options].find((option) => option.defaultSelected)?.value ?? ''
-  return control instanceof HTMLInputElement && (control.type === 'checkbox' || control.type === 'radio') ? String(control.defaultChecked) : control.defaultValue
-}
-
-/** Why the browser does not take what a control holds, in the application's words. A `pattern` explains itself in the control's `title`. */
-export function validityText(control: Control, t: Translate): string {
-  const { validity, type } = control
-  const { min, max, step, minLength, maxLength } = control as HTMLInputElement
-  if (validity.customError) return control.validationMessage
-  if (validity.valueMissing) return t(type === 'checkbox' ? 'ui.fieldTick' : type === 'radio' || type.startsWith('select') ? 'ui.fieldChoose' : 'ui.fieldMissing')
-  if (validity.badInput) return t(type === 'number' ? 'ui.fieldNumber' : 'ui.fieldDate')
-  if (validity.typeMismatch) return t(type === 'url' ? 'ui.fieldUrl' : 'ui.fieldEmail')
-  if (validity.tooShort) return t('ui.fieldShort', { n: minLength })
-  if (validity.tooLong) return t('ui.fieldLong', { n: maxLength })
-  if (validity.rangeUnderflow) return t('ui.fieldMin', { n: min })
-  if (validity.rangeOverflow) return t('ui.fieldMax', { n: max })
-  if (validity.stepMismatch) return t('ui.fieldStep', { n: step || 1 })
-  return control.title || t('ui.fieldPattern')
-}
-
 /** The refused fields of a failure (`fields` of livewire's ApiError, or of any error shaped like it). */
 function fieldsOf(failure: unknown): Record<string, string> {
   const fields = (failure as { fields?: unknown } | null)?.fields
   if (typeof fields !== 'object' || fields === null) return {}
   return Object.fromEntries(Object.entries(fields).filter((entry): entry is [string, string] => typeof entry[1] === 'string'))
-}
-
-/** What servers say about a field, and what we say instead. */
-const phrases: readonly [RegExp, string][] = [
-  [/^(is )?required|^must not be (empty|blank|null)/i, 'ui.fieldMissing'],
-  [/^must be (a valid |an )?e-?mail( address)?$/i, 'ui.fieldEmail'],
-  [/^must be one of /i, 'ui.fieldChoose'],
-  [/^must be a (finite )?number$/i, 'ui.fieldNumber'],
-  [/^must be (?:a number of )?at least (?<n>-?[\d.]+)$/i, 'ui.fieldMin'],
-  [/^must be (?:a number of )?at most (?<n>-?[\d.]+)$/i, 'ui.fieldMax'],
-  [/^must have at least (?<n>\d+) characters$/i, 'ui.fieldShort'],
-  [/^must have at most (?<n>\d+) characters$/i, 'ui.fieldLong'],
-  [/^(is |must be )?(already )?(taken|in use|unique)$|already exists$/i, 'ui.fieldTaken'],
-]
-
-/** One refused field as a sentence: the server's phrase in our words where we know it, else the phrase as a sentence. */
-export function fieldText(raw: string, t: Translate): string {
-  for (const [phrase, key] of phrases) {
-    const match = phrase.exec(raw.trim())
-    if (match) return t(key, { ...match.groups })
-  }
-  const text = raw.trim()
-  return `${text.charAt(0).toUpperCase()}${text.slice(1)}${/[.!?]$/.test(text) ? '' : '.'}`
 }
 
 const ofCode: Readonly<Record<string, string>> = {

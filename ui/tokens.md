@@ -54,9 +54,9 @@ From the page upwards. Text on any of them is an ink token.
 |-------|-----|
 | `--ui-bg` | the page |
 | `--ui-surface` | a card, a table, a field: what lies on the page |
-| `--ui-surface-2` | a hovered row or item, a quiet block inside a surface |
+| `--ui-surface-2` | a hovered row or item, a quiet block inside a surface, a field that is not available |
 | `--ui-surface-3` | the same, pressed |
-| `--ui-sunk` | lower than the page: a disabled field, a well, a code block |
+| `--ui-sunk` | lower than the page: a well, a code block |
 | `--ui-raised`, `--ui-raised-line` | what floats over the page (Popover, Menu, Dialog, Sheet, Toast) and its line. Lighter than the surface in dark themes, where no shadow shows |
 | `--ui-selected`, `--ui-on-selected` | a chosen row, option or item. Never the hover ground |
 | `--ui-chrome`, `--ui-on-chrome` | the dark parts of the shell: top bar, brand panel, tooltip |
@@ -77,6 +77,8 @@ From the page upwards. Text on any of them is an ink token.
 | `--ui-disabled-ink`, `--ui-disabled-opacity` | what cannot be used now; the opacity for a whole control |
 | `--ui-border` | around a card or a table |
 | `--ui-border-strong` | around a field or a Button: 3:1 to the ground |
+| `--ui-field-line-hover` | around a field under the pointer |
+| `--ui-field-autofill` | the ground of a field the browser filled in, in place of its own blue |
 | `--ui-divider` | between two rows or two parts of one surface |
 
 ## Accent and the primary action

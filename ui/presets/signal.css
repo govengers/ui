@@ -36,6 +36,8 @@
 
   --ui-border: light-dark(#161616, #6d7376);
   --ui-border-strong: light-dark(#161616, #8b9194);
+  /* The line at rest is the ink already. */
+  --ui-field-line-hover: var(--ui-accent);
   --ui-divider: light-dark(#c3c8ca, #3a3f42);
 
   --ui-accent: light-dark(#0b57a4, #8fc3f7);

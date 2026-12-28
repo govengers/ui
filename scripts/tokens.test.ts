@@ -106,7 +106,7 @@ describe('tokens.css touch floor (D84)', () => {
     })
   }
 
-  test.each(['ui/Input/Input.vue', 'ui/Select/Select.vue', 'ui/Textarea/Textarea.vue'])('%s floors its text at --ui-field-text-min', file => {
+  test.each(['ui/Field/field.css', 'ui/Select/Select.vue'])('%s floors its text at --ui-field-text-min', file => {
     expect(readFileSync(join(root, file), 'utf8')).toContain('max(var(--ui-field-text-min)')
   })
 })

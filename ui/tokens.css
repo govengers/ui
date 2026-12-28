@@ -113,6 +113,9 @@
   --ui-border: light-dark(var(--ui-gray-200), var(--ui-gray-700));
   --ui-border-strong: light-dark(#8a8a93, #72727b);
   --ui-divider: light-dark(var(--ui-gray-200), var(--ui-gray-800));
+  /* A field under the pointer, a step toward the ink; and the ground of one the browser filled in. */
+  --ui-field-line-hover: color-mix(in srgb, var(--ui-border-strong) 50%, var(--ui-ink));
+  --ui-field-autofill: color-mix(in srgb, var(--ui-accent) 9%, var(--ui-surface));
 
   /* ---- semantic: accent (buttons, links, state, focus; never a region fill, D36) ---- */
   --ui-accent: light-dark(var(--ui-blue-500), #4f8ff7);

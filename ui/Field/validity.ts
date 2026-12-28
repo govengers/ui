@@ -1,0 +1,105 @@
+// validity: what is wrong with a control and when to say so, in one place, so that a Field, useSubmit
+// and useLiveForm say the same sentence at the same moment. The browser does the checking, the words
+// are ours, its bubbles are never shown.
+
+export type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+export type Translate = (key: string, named?: Record<string, unknown>) => string
+
+/** A control that takes part in checking: not a button, not disabled, not read only. */
+export function isControl(target: EventTarget | null): target is Control {
+  return target instanceof Element && target.matches('input, select, textarea') && (target as Control).willValidate
+}
+
+/** What a control holds, to see later whether it still holds it. */
+export function held(control: Control): string {
+  return control instanceof HTMLInputElement && (control.type === 'checkbox' || control.type === 'radio') ? String(control.checked) : control.value
+}
+
+/**
+ * Whether leaving this control is the moment to say that it is wrong. `changed` by a change event. One
+ * that somebody only passed through, empty as it was, is left in peace until the form is sent.
+ */
+export function isDue(control: Control, changed: boolean): boolean {
+  return !control.validity.valid && (changed || (!control.validity.valueMissing && held(control) !== initial(control)))
+}
+
+function initial(control: Control): string {
+  if (control instanceof HTMLSelectElement) return [...control.options].find((option) => option.defaultSelected)?.value ?? ''
+  return control instanceof HTMLInputElement && (control.type === 'checkbox' || control.type === 'radio') ? String(control.defaultChecked) : control.defaultValue
+}
+
+/** Why the browser does not take what a control holds, in the application's words. A `pattern` explains itself in the control's `title`. */
+export function validityText(control: Control, t: Translate): string {
+  const { validity, type } = control
+  const { min, max, step, minLength, maxLength } = control as HTMLInputElement
+  // Set by a piece or a page with setCustomValidity: a sentence already.
+  if (validity.customError) return control.validationMessage
+  if (validity.valueMissing) return t(type === 'checkbox' ? 'ui.fieldTick' : type === 'radio' || type.startsWith('select') ? 'ui.fieldChoose' : 'ui.fieldMissing')
+  if (validity.badInput) return t(type === 'number' ? 'ui.fieldNumber' : 'ui.fieldDate')
+  if (validity.typeMismatch) return t(type === 'url' ? 'ui.fieldUrl' : 'ui.fieldEmail')
+  if (validity.tooShort) return t('ui.fieldShort', { n: minLength })
+  if (validity.tooLong) return t('ui.fieldLong', { n: maxLength })
+  if (validity.rangeUnderflow) return t('ui.fieldMin', { n: min })
+  if (validity.rangeOverflow) return t('ui.fieldMax', { n: max })
+  if (validity.stepMismatch) return t('ui.fieldStep', { n: step || 1 })
+  return control.title || t('ui.fieldPattern')
+}
+
+/** What servers say about a field, and what we say instead. */
+const phrases: readonly [RegExp, string][] = [
+  [/^(is )?required|^must not be (empty|blank|null)/i, 'ui.fieldMissing'],
+  [/^must be (a valid |an )?e-?mail( address)?$/i, 'ui.fieldEmail'],
+  [/^must be one of /i, 'ui.fieldChoose'],
+  [/^must be a (finite )?number$/i, 'ui.fieldNumber'],
+  [/^must be (?:a number of )?at least (?<n>-?[\d.]+)$/i, 'ui.fieldMin'],
+  [/^must be (?:a number of )?at most (?<n>-?[\d.]+)$/i, 'ui.fieldMax'],
+  [/^must have at least (?<n>\d+) characters$/i, 'ui.fieldShort'],
+  [/^must have at most (?<n>\d+) characters$/i, 'ui.fieldLong'],
+  [/^(is |must be )?(already )?(taken|in use|unique)$|already exists$/i, 'ui.fieldTaken'],
+]
+
+/** One refused field as a sentence: the server's phrase in our words where we know it, else the phrase as a sentence. */
+export function fieldText(raw: string, t: Translate): string {
+  for (const [phrase, key] of phrases) {
+    const match = phrase.exec(raw.trim())
+    if (match) return t(key, { ...match.groups })
+  }
+  const text = raw.trim()
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)}${/[.!?]$/.test(text) ? '' : '.'}`
+}
+
+// An error line that comes or goes moves what stands under it. The press that leaves a field ends in a
+// click on what was under the pointer when it went down, so the line waits for that click (D96). One
+// set of listeners for the page: a field learns too late that a press took its focus.
+const down = new Set<number>()
+const waiting = new Set<() => void>()
+
+function landed(): void {
+  // One task later: the click comes after pointerup.
+  if (down.size === 0 && waiting.size > 0) setTimeout(() => {
+    const acts = [...waiting]
+    waiting.clear()
+    for (const act of acts) act()
+  })
+}
+/** A context menu takes the release, a window that loses the focus never sees it: neither ends in a click. */
+function forget(): void {
+  down.clear()
+  landed()
+}
+if (typeof window !== 'undefined') {
+  window.addEventListener('pointerdown', (event) => void down.add(event.pointerId), true)
+  for (const type of ['pointerup', 'pointercancel'] as const) window.addEventListener(type, (event) => {
+    down.delete(event.pointerId)
+    landed()
+  }, true)
+  window.addEventListener('contextmenu', forget, true)
+  // Not capturing: the window's own blur, not every element's.
+  window.addEventListener('blur', forget)
+}
+
+/** Runs `act` when no press is on its way any more, at once without one. The same function waits only once. */
+export function afterPress(act: () => void): void {
+  if (down.size === 0) act()
+  else waiting.add(act)
+}

@@ -164,18 +164,14 @@ describe('useLiveForm', () => {
     stop()
   })
 
-  test('every window listener the form adds is removed with it', async () => {
+  test('the form adds no listener to the window: the one of the Fields is enough', async () => {
     const add = jest.spyOn(window, 'addEventListener')
-    const remove = jest.spyOn(window, 'removeEventListener')
     try {
       const { stop } = await setup()
-      const added = add.mock.calls.map(([type, listener, options]) => [type, listener, options])
-      expect(added.map(([type]) => type).sort()).toEqual(['blur', 'contextmenu', 'pointercancel', 'pointerdown', 'pointerup'])
+      expect(add.mock.calls.map(([type]) => type)).toEqual([])
       stop()
-      expect(remove.mock.calls.map(([type, listener, options]) => [type, listener, options])).toEqual(expect.arrayContaining(added))
     } finally {
       add.mockRestore()
-      remove.mockRestore()
     }
   })
 

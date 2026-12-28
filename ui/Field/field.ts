@@ -1,12 +1,26 @@
-// The contract between Field and the control inside it (D44): Field provides the id and the
-// describedby ids, the control injects them. One inject line per control, no prop plumbing.
-import { inject, type InjectionKey, type Ref } from 'vue'
+// The contract between Field and the control inside it (D44), and the box every control has in common
+// (field.css). Field gives the id, the texts that describe the control and whether it is wrong; the
+// control takes them with useControl(), one line, whether it stands in a Field or alone.
+import { computed, inject, onScopeDispose, onUpdated, useAttrs, watchEffect, type ComputedRef, type InjectionKey, type Ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import './field.css'
+
+/** How much of what a control may hold is used: the Field shows "264 of 280". */
+export interface Room { used: number; limit: number }
 
 export interface FieldContext {
   id: string
-  describedBy: Ref<string | undefined>
-  invalid: Ref<boolean>
+  /** The words on the label, for a part of the control that needs a name: "Clear Country". */
+  label: Readonly<Ref<string>>
+  /** A fieldset around several controls: each has a label of its own, and none takes `id`. */
+  group: Readonly<Ref<boolean | undefined>>
+  describedBy: Readonly<Ref<string | undefined>>
+  invalid: Readonly<Ref<boolean>>
   required: Readonly<Ref<boolean | undefined>>
+  /** Set by the control: the Field shows it at the end of the line under it. */
+  room: Ref<Room | undefined>
+  /** Set by the control: what it did to the value on its own, "Rounded up to packs of 12." */
+  note: Ref<string>
 }
 
 export const fieldKey: InjectionKey<FieldContext> = Symbol('ui field')
@@ -20,4 +34,77 @@ export function fieldId(): string {
 /** The surrounding Field, or nothing when the control stands alone. */
 export function useField(): FieldContext | null {
   return inject(fieldKey, null)
+}
+
+export interface ControlParts {
+  field: FieldContext | null
+  /** For the native element, `v-bind="native"`: id, required, aria-invalid, aria-describedby and every attribute of the caller. */
+  native: ComputedRef<Record<string, unknown>>
+  /** For the element with the border, `v-bind="box"`: the caller's class and style, `data-invalid`. */
+  box: ComputedRef<Record<string, unknown>>
+  /** The name of the field for a sentence: its label, or `aria-label` without a Field; else empty. */
+  name: ComputedRef<string>
+}
+
+/**
+ * What a control takes from the Field around it and from its caller, for a component with
+ * `inheritAttrs: false`. `describedBy`: ids of its own texts, the unit after a number.
+ */
+export function useControl(describedBy: () => (string | undefined)[] = () => []): ControlParts {
+  const attrs = useAttrs()
+  const field = useField()
+  /** `required` in a template arrives as an empty string. */
+  const flag = (name: string): boolean => attrs[name] !== undefined && attrs[name] !== null && attrs[name] !== false && attrs[name] !== 'false'
+  return {
+    field,
+    native: computed(() => {
+      const { class: _class, style: _style, ...rest } = attrs
+      return {
+        ...rest,
+        id: field && !field.group.value ? field.id : attrs['id'],
+        required: field?.required.value || flag('required') || undefined,
+        'aria-invalid': field?.invalid.value || flag('aria-invalid') || undefined,
+        'aria-describedby': [...describedBy(), attrs['aria-describedby'] as string | undefined, field?.describedBy.value].filter(Boolean).join(' ') || undefined,
+      }
+    }),
+    box: computed(() => ({ class: attrs['class'], style: attrs['style'], 'data-invalid': field?.invalid.value || flag('aria-invalid') || undefined })),
+    name: computed(() => field?.label.value ?? (attrs['aria-label'] as string | undefined) ?? ''),
+  }
+}
+
+/** Characters as a person counts them: an emoji is one. */
+export function lengthOf(text: string): number {
+  return [...text].length
+}
+
+/**
+ * A length somebody can see and go over: nothing is cut off, the Field counts, and a text that is too
+ * long is refused with how much has to go. Call what it returns in the input handler, so that the
+ * control is right before anybody hears of the event.
+ */
+export function useLimit(element: Readonly<Ref<HTMLInputElement | HTMLTextAreaElement | null>>, limit: () => number | undefined): () => void {
+  const { t } = useI18n()
+  const field = useField()
+  let limited = false
+  function check(): void {
+    const max = limit()
+    const control = element.value
+    if (!control || (max === undefined && !limited)) return
+    limited = max !== undefined
+    const used = lengthOf(control.value)
+    const over = max === undefined ? 0 : used - max
+    control.setCustomValidity(over > 0 ? t('ui.fieldOver', { n: over }, over) : '')
+    if (!field) return
+    const { room } = field
+    if (max === undefined) room.value = undefined
+    // Only what is new: the Field draws again for it, and with it this control.
+    else if (room.value?.used !== used || room.value.limit !== max) room.value = { used, limit: max }
+  }
+  watchEffect(check, { flush: 'post' })
+  // The value came from the page, not from the keyboard.
+  onUpdated(check)
+  onScopeDispose(() => {
+    if (field && limited) field.room.value = undefined
+  })
+  return check
 }
