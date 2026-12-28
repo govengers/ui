@@ -6,13 +6,14 @@ import { useI18n } from 'vue-i18n'
 import Button from '../../Button/Button.vue'
 import Checkbox from '../../Checkbox/Checkbox.vue'
 import { inOrder, useDrag, withGap } from '../../drag'
+import type { Order } from '../../FilterBar/bar'
 import Icon from '../../Icon/Icon.vue'
 import Input from '../../Input/Input.vue'
 import { matchOptions, moveActive } from '../../listbox'
 import Menu, { type MenuItem } from '../../Menu/Menu.vue'
 import { pinned, type ColumnChoice } from './columns'
 
-const props = defineProps<{ choice: ColumnChoice; narrow?: boolean | undefined }>()
+const props = defineProps<{ choice: ColumnChoice; narrow?: boolean | undefined; order?: Order | null | undefined }>()
 const { t, locale } = useI18n()
 
 // ---- to tick ----
@@ -89,6 +90,8 @@ const number = (n: number): string => new Intl.NumberFormat(locale.value).format
           <div v-if="entry.kind === 'gap'" class="ui-columns-list__gap" :style="{ height: `${drag.lift.value?.size.height}px` }" />
           <div v-else class="ui-columns-list__row" :data-column="entry.item.key" v-bind="movable(entry.item.key) ? drag.item(entry.item.key) : {}">
             <Checkbox size="sm" class="ui-columns-list__box" :label="entry.item.label" :model-value="on.includes(entry.item.key)" :disabled="fixed(entry.item.key, entry.item.required)" @update:model-value="choice.set(entry.item.key, Boolean($event))" />
+            <!-- Also of a column that is hidden: what the rows are in the order of has no head to say it then. -->
+            <Icon v-if="order?.key === entry.item.key" :name="order.direction === 'asc' ? 'arrow-up' : 'arrow-down'" size="sm" :label="t('ui.orderedByThis')" class="ui-columns-list__order" />
             <Menu v-if="movable(entry.item.key)" :items="waysOf(entry.item.key)" :label="t('ui.moveCard', { card: entry.item.label })">
               <template #trigger="{ toggle, expanded }">
                 <button type="button" class="ui-columns-list__grip" tabindex="-1" data-drag-grip v-bind="expanded" :aria-label="t('ui.moveCard', { card: entry.item.label })" @click="toggle"><Icon name="grip-vertical" size="sm" /></button>
@@ -118,6 +121,7 @@ const number = (n: number): string => new Intl.NumberFormat(locale.value).format
 @media (hover: hover) {
   .ui-columns-list__row:hover { background: var(--ui-surface-2); }
 }
+.ui-columns-list__order { margin-inline: var(--ui-space-2); color: var(--ui-muted); }
 .ui-columns-list__grip { display: grid; flex: none; place-items: center; width: var(--ui-control-h-sm); height: var(--ui-control-h-sm); padding: 0; background: none; border: 0; border-radius: var(--ui-radius-sm); color: var(--ui-muted); cursor: grab; touch-action: none; }
 .ui-columns-list__nothing { padding: var(--ui-space-3); color: var(--ui-muted); }
 /* What is here, and the way back; it stays while the rows scroll. */

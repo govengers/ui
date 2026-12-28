@@ -87,3 +87,15 @@ test('in a narrow bar the boxes say what a phone shows, and a tick brings the co
   expect(view.choice.shown.value.find((column) => column.key === 'email')?.hideOnPhone).toBeUndefined()
   expect(box.checked).toBe(true)
 })
+
+test('opened with a key the first box has the focus, and the column of the order says so, also while it is hidden', async () => {
+  const choice = useColumns([{ key: 'name', label: 'Name', required: true }, { key: 'status', label: 'Status' }, { key: 'since', label: 'Since', optional: true }])
+  const view = mount(ColumnsPicker, () => ({ choice, order: { key: 'since', direction: 'desc' } }))
+  await settle()
+  Bun.sleepSync(2)
+  view.root.querySelector<HTMLElement>('.ui-button')!.click()
+  await settle()
+  expect(document.activeElement).toBe(row(view, 'status').querySelector('input'))
+  expect(view.root.querySelectorAll('.ui-columns-list__order')).toHaveLength(1)
+  expect(row(view, 'since').querySelector('[role="img"]')?.getAttribute('aria-label')).toBe('The list is in this order')
+})

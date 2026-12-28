@@ -60,6 +60,7 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `choice` | `ColumnChoice` | required | what `useColumns(columns, { storageKey? })` answered |
+| `order` | `{ key, direction } \| null` | that of the FilterBar | `sort` of the Table: the column the rows are in the order of has the arrow here, too, also while it is hidden and no head can say so |
 
 `columns` is a list, a ref or a getter of [Table](../../Table/Table.md)'s columns, each with two more options: `required`
 (always shown; at the start it keeps its place, too) and `optional` (off until somebody wants it). `storageKey` keeps
@@ -98,7 +99,7 @@ A lifted row leaves a gap, the others make room (`ui-list`). The columns of the 
 ## Texts
 
 `ui.columns`, `ui.reset`, `ui.countOf`, `ui.moveUp`, `ui.moveDown`, `ui.moveFirst`, `ui.moveLast`, `ui.moveCard`,
-`ui.dragPosition`, `ui.search`, `ui.searchIn`, `ui.noMatches`.
+`ui.dragPosition`, `ui.orderedByThis`, `ui.search`, `ui.searchIn`, `ui.noMatches`.
 
 ## Agent
 
