@@ -1,0 +1,69 @@
+// The money of a month: added up from the runs and the tests, by day and by agent, with the pace.
+import type { Agent, Cents, Id, Moment, Run, State } from '../model'
+import { addDays, daysInMonth, startOfDay, startOfMonth } from './time'
+
+const sum = (all: readonly number[]): number => all.reduce((total, each) => total + each, 0)
+
+interface Item { agent: Id; at: Moment; cents: Cents; run: Run | null }
+/** A run counts on the day it started. */
+function itemsOf(state: State, now: Moment): Item[] {
+  const from = startOfMonth(now)
+  return [
+    ...state.runs.map((run) => ({ agent: run.agent, at: run.startedAt, cents: run.cost, run })),
+    ...state.tests.map((test) => ({ agent: test.agent, at: test.startedAt, cents: test.cost, run: null })),
+  ].filter((item) => item.at >= from)
+}
+
+export interface AgentCosts {
+  agent: Agent
+  spent: Cents
+  budget: Cents
+  /** One amount per day, from the 1st until today. */
+  days: Cents[]
+  results: number
+  perResult: Cents | null
+  /** Where the month ends at the pace of the full days so far. */
+  pace: Cents
+  /** The day the budget is used up at that pace; null when it lasts. */
+  reached: Moment | null
+}
+export interface Costs { spent: Cents; budget: Cents; pace: Cents; days: Cents[]; day: number; of: number; agents: AgentCosts[]; runs: number }
+
+/** The full days before today, carried on to the end of the month. */
+const paceOf = (days: readonly Cents[], of: number): Cents => (days.length < 2 ? sum(days) : Math.round((sum(days.slice(0, -1)) / (days.length - 1)) * of))
+
+export function costsOf(state: State, now: Moment): Costs {
+  const items = itemsOf(state, now)
+  const today = new Date(now).getDate()
+  const of = daysInMonth(now)
+  const from = startOfMonth(now)
+  const starts = Array.from({ length: today + 1 }, (_, day) => addDays(from, day))
+  const agents = state.agents.map((agent): AgentCosts => {
+    const own = items.filter((item) => item.agent === agent.id)
+    const days = Array.from({ length: today }, (_, day) => sum(own.filter((item) => item.at >= starts[day]! && item.at < starts[day + 1]!).map((item) => item.cents)))
+    const spent = sum(days)
+    const results = sum(own.map((item) => item.run?.results ?? 0))
+    const pace = paceOf(days, of)
+    const perDay = days.length < 2 ? 0 : sum(days.slice(0, -1)) / (days.length - 1)
+    const day = perDay === 0 ? Infinity : Math.ceil(agent.budget / perDay)
+    return { agent, spent, budget: agent.budget, days, results, perResult: results === 0 ? null : Math.round(spent / results), pace, reached: day > of ? null : addDays(from, day - 1) }
+  })
+  const days = Array.from({ length: today }, (_, day) => sum(agents.map((agent) => agent.days[day]!)))
+  return {
+    spent: sum(days), budget: sum(agents.map((agent) => agent.budget)), pace: paceOf(days, of), days, day: today, of,
+    agents: agents.sort((left, right) => right.spent - left.spent), runs: items.filter((item) => item.run !== null).length,
+  }
+}
+
+/** What stands out this month: single dear runs, and agents that will not keep to their budget or come close to it. */
+export function standsOut(state: State, now: Moment): { dear: { run: Run; share: number }[]; tight: AgentCosts[] } {
+  const costs = costsOf(state, now)
+  const dear = state.runs.filter((run) => run.startedAt >= startOfMonth(now) && run.cost > costs.spent * 0.05).sort((left, right) => right.cost - left.cost)
+  return { dear: dear.map((run) => ({ run, share: run.cost / costs.spent })), tight: costs.agents.filter((agent) => agent.pace > agent.budget * 0.9) }
+}
+
+/** What a limit per run would have done this month. */
+export function stoppedBy(state: State, agent: Id | null, limit: Cents, now: Moment): { runs: Run[]; of: number } {
+  const all = state.runs.filter((run) => run.startedAt >= startOfMonth(now) && run.startedAt < startOfDay(now) + 86_400_000)
+  return { runs: all.filter((run) => (agent === null || run.agent === agent) && run.cost > limit), of: all.length }
+}

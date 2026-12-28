@@ -1,0 +1,298 @@
+// What Tillerway knows. Everything is a table of flat rows with an id (rules/tables.ts changes them and
+// takes changes back); what can be worked out from the rows is never a field here, it is a function in rules/.
+import type { IconName } from '../../../../ui/Icon/icons'
+
+export type Id = string
+/** Milliseconds, as Date.now() answers them. */
+export type Moment = number
+/** Money as whole cents. */
+export type Cents = number
+
+export interface Person { id: Id; name: string; role: string }
+
+export type Model = 'Large' | 'Small'
+export type Mode = 'alone' | 'asks' | 'never'
+/** One thing an agent can do, whether it may, and what this month has shown. */
+export interface ToolRule {
+  id: Id
+  name: string
+  mode: Mode
+  /** Alone up to this amount, asks above it; null: no amount is involved, or no limit. */
+  upTo: Cents | null
+  /** Whether an amount can be set at all. */
+  money: boolean
+  used: number
+  /** What people did with its requests. */
+  asked: { approved: number; changed: number; declined: number } | null
+  note?: string
+}
+
+/** What a version of an agent consists of; a draft changes some of it. */
+export interface Setup {
+  instructions: string
+  tools: ToolRule[]
+  model: Model
+  /** Limits: per run, the same step at most so often, minutes per run. null: none. */
+  perRun: Cents | null
+  sameStep: number | null
+  minutes: number | null
+}
+
+export interface Agent extends Setup {
+  id: Id
+  name: string
+  /** What it does, one sentence. */
+  job: string
+  icon: IconName
+  owner: Id
+  /** The number of the version that is live. */
+  live: number
+  draft: Draft | null
+  paused: { by: Id; at: Moment } | null
+  /** Per month. */
+  budget: Cents
+  /** What it makes, singular and plural: "refund", "refunds". */
+  makes: [string, string]
+  /** The sources it can read. */
+  reads: Id[]
+  /** Questions people asked it last week, for an empty chat. */
+  questions: string[]
+}
+
+export interface Draft {
+  version: number
+  by: Id
+  at: Moment
+  /** The fields that differ from the live version. */
+  changes: Partial<Setup>
+  /** The test that ran on exactly this draft; any later change removes it. */
+  tested: Id | null
+}
+
+export interface Version { id: Id; agent: Id; number: number; at: Moment; by: Id; note: string; setup: Setup }
+
+/** `yours`: a request waits on the Desk. `stuck`: it cannot go on without a person. `waiting`: for a system or somebody outside. */
+export type RunState = 'working' | 'yours' | 'stuck' | 'waiting' | 'done' | 'failed' | 'stopped' | 'declined'
+
+export interface PlanStep { id: Id; text: string; state: 'open' | 'doing' | 'done' | 'dropped'; byYou?: boolean }
+export interface FileChange { name: string; added: number; removed: number }
+
+export interface Run {
+  id: Id
+  agent: Id
+  version: number
+  title: string
+  state: RunState
+  /** What is needed, happening or was the result: one sentence of the agent. */
+  line: string
+  /** A count behind the line that moves: 131 of 218. */
+  progress: { done: number; of: number } | null
+  from: 'schedule' | 'event' | 'person'
+  by: Id | null
+  startedAt: Moment
+  /** When the present state began. */
+  since: Moment
+  /** The states before it, each with its beginning: the bars of a day. */
+  before: { state: RunState; from: Moment }[]
+  cost: Cents
+  /** How many of what the agent makes came out of it. */
+  results: number
+  plan: PlanStep[]
+  files: FileChange[]
+  /** What somebody told it and it has not read yet. */
+  told: { text: string; by: Id; at: Moment } | null
+  /** The run this one goes on from. */
+  continues: Id | null
+}
+
+export interface Step {
+  id: Id
+  run: Id
+  /** The step it belongs to, for repeated ones. */
+  parent: Id | null
+  kind: 'thought' | 'action' | 'question' | 'answer' | 'error' | 'message'
+  /** While it runs, and once it is done: "Reading", "Read". */
+  doing: string
+  done: string
+  state: 'running' | 'done' | 'failed' | 'stopped'
+  at: Moment
+  /** null while it runs. */
+  seconds: number | null
+  /** The model that wrote or decided something here; null for a tool. */
+  model: Model | null
+  /** Tokens: read anew, read from the store, written. */
+  read: number
+  cached: number
+  written: number
+  /** What the tool was asked and what came back. */
+  asked: string
+  back: string
+  /** Who wrote it, for a message of a person. */
+  by: Id | null
+}
+
+/** Who travels on a booking; the fare follows (rules/fares.ts). */
+export interface Party { adults?: number; children?: number; cars?: number; vans?: number; bicycles?: number; dogs?: number }
+export interface RefundLine {
+  /** The booking's number. */
+  id: Id
+  guest: string
+  party: Party
+  /** Why the agent is unsure about it. */
+  doubt: string | null
+  /** `open`: an unsure one nobody has decided about. */
+  choice: 'open' | 'pay' | 'leave'
+}
+export interface Cite { n: number; source: Id; quote: string }
+
+export type Body =
+  | { kind: 'payments'; sailing: string; lines: RefundLine[]; paid: number }
+  | { kind: 'difference'; supplier: string; invoice: string; order: string; fields: { label: string; ordered: number; invoiced: number; unit: 'litres' | 'perLitre' }[] }
+  | { kind: 'account'; supplier: string; before: string; after: string; letter: string; invoice: Cents }
+  | { kind: 'question'; options: { id: Id; label: string; effect: string }[]; note: string }
+  | { kind: 'review'; cause: string; checks: string; files: ReviewFile[]; comments: { file: string; line: number; text: string }[] }
+  | { kind: 'scan'; trailer: string; haulier: string; fine: number; of: number; mail: { to: string; subject: string; text: string } }
+  | { kind: 'restart'; what: string; seconds: number; findings: { label: string; value: string; odd?: boolean }[] }
+  | { kind: 'send'; thread: Id; document: Id; to: string; count: number }
+
+export interface ReviewFile { name: string; before: string; after: string }
+
+/** `answered`: neither yes nor no, the agent goes on with what it was told. */
+export type RequestState = 'pending' | 'approved' | 'declined' | 'answered'
+export interface Request {
+  id: Id
+  run: Id
+  /** On the list, and as the title of the request: what to do, with its object. `{n}` is the number of refunds. */
+  short: string
+  title: string
+  /** One line under the title. */
+  lead: string
+  askedAt: Moment
+  due: Moment | null
+  /** Why the agent may not do it by itself, and the tool rule that says so. */
+  rule: string
+  tool: Id | null
+  danger: boolean
+  /** What it did before it asked. */
+  did: string
+  cites: Cite[]
+  body: Body
+  state: RequestState
+  decidedBy: Id | null
+  decidedAt: Moment | null
+  /** What was chosen, and why somebody said no. */
+  answer: string | null
+  reason: string | null
+}
+
+export type Recurrence =
+  /** `days`: 1 is Monday; for `month` the day of the month. */
+  | { every: 'day' | 'week' | 'month'; days: number[]; times: string[] }
+  | { event: string }
+export interface Schedule {
+  id: Id
+  agent: Id
+  title: string
+  rule: Recurrence
+  /** How long it usually takes, in minutes. */
+  minutes: number
+  on: boolean
+  /** Single runs that were left out or got another time, by the moment the rule gives them. */
+  skipped: Moment[]
+  moved: { from: Moment; to: Moment }[]
+  /** Works on the booking system: two at once slow the counter down. */
+  bookings: boolean
+}
+
+export interface Thread { id: Id; title: string; agent: Id; people: Id[]; at: Moment }
+export interface Message {
+  id: Id
+  thread: Id
+  /** A person or an agent. */
+  from: Id
+  at: Moment
+  text: string
+  /** What the agent did for it, one line each. */
+  steps: string[]
+  cites: Cite[]
+  /** The document it opens. */
+  opens: Id | null
+  state: 'thinking' | 'writing' | 'done' | 'stopped' | 'broken'
+  /** How much of the text has arrived, in words, while it is written. */
+  words: number
+  /** Questions that lead on. */
+  next: string[]
+  liked: boolean | null
+}
+export interface Doc { id: Id; thread: Id; title: string; versions: { n: number; at: Moment; by: Id; markdown: string }[] }
+export interface Source { id: Id; name: string; place: string; valid: string; text: string }
+
+export interface TestSet { id: Id; agent: Id; name: string; unit: string }
+/** What an agent does with a case: the amount, and whether it is unsure and asks although it may act alone. */
+export interface Answer { amount: Cents; unsure?: boolean }
+export interface Case {
+  id: Id
+  set: Id
+  n: number
+  title: string
+  story: string
+  right: Cents
+  /** Only where it differs from the right answer or is unsure, by the way of working (rules/tests.ts). */
+  answers: Partial<Record<Habit, Answer>>
+  leftOut: string | null
+}
+/** How a setup works on the cases: `asks` before every payment, `pays` alone, or `looks` for later bookings first and then pays. */
+export type Habit = 'asks' | 'pays' | 'looks'
+export interface Test {
+  id: Id
+  set: Id
+  agent: Id
+  version: number
+  habit: Habit
+  /** Alone up to this amount; null: it asks every time. */
+  upTo: Cents | null
+  /** The version that was live when it ran, which is what it is measured against. */
+  against: { version: number; habit: Habit; upTo: Cents | null }
+  startedAt: Moment
+  /** How many cases have come back. */
+  done: number
+  state: 'running' | 'done' | 'stopped'
+  cost: Cents
+  /** Median, in seconds. */
+  seconds: number
+}
+
+/** One line of history: every command writes one. */
+export interface Entry { id: Id; at: Moment; by: Id; agent: Id | null; run: Id | null; text: string }
+
+/** Something that will happen by itself (play/). Data, not a function, so that undo can take it out again. */
+export interface Cue {
+  id: Id
+  at: Moment
+  kind: string
+  /** It rests while this run is stopped, the fleet is paused or live updates are held. */
+  run: Id | null
+  given: Record<string, string | number>
+}
+
+export interface Fleet { id: 'fleet'; paused: { by: Id; at: Moment } | null; you: Id }
+
+export interface State {
+  fleet: Fleet[]
+  people: Person[]
+  agents: Agent[]
+  versions: Version[]
+  runs: Run[]
+  steps: Step[]
+  requests: Request[]
+  schedules: Schedule[]
+  threads: Thread[]
+  messages: Message[]
+  docs: Doc[]
+  sources: Source[]
+  sets: TestSet[]
+  cases: Case[]
+  tests: Test[]
+  entries: Entry[]
+  cues: Cue[]
+}

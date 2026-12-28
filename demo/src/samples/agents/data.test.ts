@@ -1,0 +1,147 @@
+// The numbers of Tillerway, added up from the rows a second time: what one view shows is what the others can only repeat.
+import { describe, expect, test } from 'bun:test'
+import { cases } from './data/cases'
+import { calendarFiles, paymentFiles } from './data/files'
+import { loopRun } from './data/loop'
+import { october } from './data/people'
+import { spent } from './data/spent'
+import { startState } from './data/start'
+import { atRisk, riskSum } from './data/threads'
+import { cancelled } from './data/titles'
+import { amountOf, deskOf, invoiced, yourTurn } from './rules/desk'
+import { fareOf, sumOf } from './rules/fares'
+import { costsOf, standsOut, stoppedBy } from './rules/costs'
+import { changeOf } from './rules/lines'
+import { isWorking } from './rules/runs'
+import { nextOf, plannedOf } from './rules/schedule'
+import { get } from './rules/tables'
+import { resultOf } from './rules/tests'
+import { addDays, nov, opening } from './rules/time'
+import { centsOf, costOf } from './rules/tokens'
+import { findingOf, stepsOf, traceOf } from './rules/trace'
+
+const state = startState(opening)
+const sum = (all: readonly number[]): number => all.reduce((total, each) => total + each, 0)
+
+describe('the runs of November', () => {
+  test('are 243, counted up in the order they started', () => {
+    expect(state.runs).toHaveLength(243)
+    expect(state.runs.map((run) => run.id)).toEqual(Array.from({ length: 243 }, (_, at) => `R-${2181 + at}`))
+    expect([...state.runs].sort((left, right) => left.startedAt - right.startedAt)).toEqual(state.runs)
+    expect(get(state, 'runs', loopRun)).toMatchObject({ title: 'Checkout test fails at random', startedAt: nov(12, '11:08'), since: nov(12, '14:52'), cost: 3140 })
+  })
+
+  test('add up to what every agent spent on every day', () => {
+    const costs = costsOf(state, opening)
+    for (const { agent, days } of costs.agents) expect([agent.id, days]).toEqual([agent.id, [...spent[agent.id]!]])
+    expect(costs.days).toEqual([359, 1259, 1542, 1176, 1589, 1326, 474, 329, 1433, 1476, 1460, 4759, 1126, 463, 413, 1113, 1653, 1515, 989])
+    expect(costs).toMatchObject({ spent: 24454, budget: 50000, pace: 39108, day: 19, of: 30, runs: 243 })
+    expect(Object.fromEntries(costs.agents.map((each) => [each.agent.id, [each.spent, each.results, each.perResult]]))).toEqual({
+      site: [9816, 17, 577], night: [4720, 412, 11], invoices: [4450, 381, 12], freight: [2199, 263, 8], handbook: [1346, 148, 9], timetable: [1143, 9, 127], refunds: [688, 62, 11], reviews: [92, 1, 92],
+    })
+  })
+
+  test('two things stand out: one dear run, and one agent that comes close to its budget', () => {
+    const { dear, tight } = standsOut(state, opening)
+    expect(dear.map(({ run, share }) => [run.id, Math.round(share * 100)])).toEqual([[loopRun, 13]])
+    expect(tight.map((each) => [each.agent.id, each.pace, each.reached])).toEqual([['site', 15352, null]])
+    expect(stoppedBy(state, null, 800, opening)).toMatchObject({ of: 243, runs: [{ id: loopRun }] })
+  })
+
+  test('October adds up as well', () => expect(sum(Object.values(october.spent))).toBe(41287))
+})
+
+test('a run costs what its steps cost, on every run there is', () => {
+  for (const run of state.runs) expect([run.id, centsOf(stepsOf(state, run))]).toEqual([run.id, run.cost])
+})
+
+test('R-2418: twelve steps, 252 seconds, 0.1867 euros', () => {
+  const steps = stepsOf(state, get(state, 'runs', 'R-2418'))
+  expect(steps).toHaveLength(12)
+  expect(sum(steps.map(costOf)).toFixed(4)).toBe('0.1867')
+  expect([sum(steps.map((step) => step.read)), sum(steps.map((step) => step.cached)), sum(steps.map((step) => step.written))]).toEqual([36250, 61300, 6900])
+  // Two steps ran at the same time: 42.5 seconds of the sum are hidden behind the longer one.
+  expect(sum(steps.map((step) => step.seconds!)) - 42.5).toBeCloseTo(252.0, 5)
+})
+
+test('R-2334: the checkout tests ran 38 times and burned 27.36 of 31.40', () => {
+  const run = get(state, 'runs', loopRun)
+  const rows = traceOf(stepsOf(state, run), opening)
+  expect(rows.map((row) => [row.steps.length, Math.round(row.cents)])).toEqual([[1, 41], [38, 2736], [11, 294], [1, 69]])
+  expect(sum(rows.map((row) => row.seconds))).toBe((3 * 60 + 44) * 60)
+  expect(findingOf(run, rows)).toMatchObject({ kind: 'repeated', times: 38, cents: 2736, of: 3140 })
+})
+
+describe('the Desk at 09:42', () => {
+  const desk = deskOf(state, opening)
+  test('six things wait, by the time they are due; five runs work, five are done', () => {
+    expect(desk.yours.map((row) => row.id)).toEqual(['A-322', 'A-321', 'A-317', 'A-318', 'A-319', 'A-320'])
+    expect(yourTurn(state)).toBe(6)
+    expect(desk.working.map((row) => row.id)).toEqual(['R-2419', 'R-2420', 'R-2421', 'R-2422', 'R-2423'])
+    expect(desk.finished.map((row) => row.id)).toEqual(['R-2416', 'R-2414', 'R-2415', 'R-2412', 'R-2409'])
+    expect(new Set(desk.yours.map((row) => row.run.id)).size).toBe(5)
+    expect(desk.yours[0]!.title).toBe('Pay 14 refunds')
+  })
+
+  test('14 refunds are 763.90, without the guest who travelled 702.60', () => {
+    const request = get(state, 'requests', 'A-322')
+    if (request.body.kind !== 'payments') throw new Error()
+    const { lines } = request.body
+    expect(lines).toHaveLength(14)
+    expect(sumOf(lines)).toBe(76390)
+    expect(sumOf(lines.map((line) => (line.choice === 'open' ? { ...line, choice: 'leave' } : line)))).toBe(70260)
+    expect(lines.filter((line) => line.choice !== 'open' && fareOf(line.party) <= 10000)).toHaveLength(12)
+    expect(cancelled[0]).toEqual({ sailing: '15:10 to Tarnholm', bookings: 14 })
+    expect([cancelled.length, sum(cancelled.map((each) => each.bookings))]).toEqual([5, 71])
+  })
+
+  test('the invoice of Nordkai is 483.00 over its order', () => {
+    const request = get(state, 'requests', 'A-317')
+    if (request.body.kind !== 'difference') throw new Error()
+    expect(invoiced(request.body)).toMatchObject({ ordered: 1794000, invoiced: 1842300, more: 48300 })
+    expect((invoiced(request.body).share * 100).toFixed(1)).toBe('2.7')
+    expect(amountOf(request)).toBe(1842300)
+  })
+})
+
+test('three sailings are at risk on Saturday: 126 bookings, 301 guests, 88 cars', () => {
+  expect(atRisk.map((each) => each.sailing)).toEqual(['10:10', '13:20', '16:30'])
+  expect([riskSum('bookings'), riskSum('guests'), riskSum('cars')]).toEqual([126, 301, 88])
+})
+
+test('the 40 cases: version 14 has 36 right, draft 15 has 37, with the sentence 39', () => {
+  const results = (habit: 'asks' | 'pays' | 'looks', upTo: number | null) => cases.map((each) => resultOf(each, { habit, upTo }))
+  const right = (of: ReturnType<typeof results>): number => of.filter((each) => each.right).length
+  const asked = (of: ReturnType<typeof results>): number => of.filter((each) => each.asked).length
+  const [live, first, second] = [results('asks', null), results('pays', 10000), results('looks', 10000)]
+  expect([right(live), right(first), right(second)]).toEqual([36, 37, 39])
+  expect([asked(live), asked(first), asked(second)]).toEqual([40, 6, 7])
+})
+
+test('five runs are planned until this time tomorrow, and each rule names its next dates', () => {
+  expect(plannedOf(state, opening, addDays(opening, 1)).map((each) => [each.agent, each.at])).toEqual([
+    ['freight', nov(19, '15:10')], ['night', nov(19, '20:00')], ['freight', nov(20, '06:20')], ['freight', nov(20, '08:40')], ['invoices', nov(20, '09:30')],
+  ])
+  const next = Object.fromEntries(state.schedules.map((schedule) => [schedule.agent, nextOf(schedule, opening, 1)[0]]))
+  expect(next).toMatchObject({ invoices: nov(20, '09:30'), site: nov(24, '02:00'), timetable: nov(23, '11:00'), handbook: new Date(2026, 11, 1, 4).getTime(), refunds: undefined })
+})
+
+test('a changed file says how many lines came and went', () => {
+  expect(changeOf({ name: 'a', before: 'one\ntwo\nthree', after: 'one\n2\nthree\nfour' })).toEqual({ name: 'a', added: 2, removed: 1 })
+  for (const file of [...calendarFiles, ...paymentFiles]) expect(changeOf(file).added).toBeGreaterThan(0)
+})
+
+test('every quoted sentence stands in its source, and every name in the tables leads somewhere', () => {
+  for (const cite of [...state.messages, ...state.requests].flatMap((each) => each.cites)) expect(get(state, 'sources', cite.source).text).toContain(cite.quote)
+  for (const run of state.runs) expect(state.agents.map((agent) => agent.id)).toContain(run.agent)
+  for (const request of state.requests) expect(get(state, 'runs', request.run).state).toMatch(/yours|stuck/)
+  for (const agent of state.agents) for (const source of agent.reads) get(state, 'sources', source)
+  expect(state.runs.filter(isWorking)).toHaveLength(5)
+  expect(JSON.stringify(state)).not.toContain('\u2014')
+})
+
+test('a company that has just begun has nothing in it', () => {
+  const empty = startState(opening, true)
+  expect(deskOf(empty, opening)).toEqual({ yours: [], working: [], finished: [] })
+  expect(costsOf(empty, opening)).toMatchObject({ spent: 0, budget: 0, runs: 0 })
+})

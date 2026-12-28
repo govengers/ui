@@ -1,0 +1,237 @@
+// What a person can do: what it changes, when it is refused and why, and that all of it can be taken back.
+import { describe, expect, test } from 'bun:test'
+import { commands, perform, type CommandName, type InputOf } from './commands'
+import { effectOfPause } from './commands/fleet'
+import { payAlone } from './data/people'
+import { startState } from './data/start'
+import { requests } from './data/requests'
+import type { Moment, State } from './model'
+import { advance } from './play/advance'
+import { costsOf } from './rules/costs'
+import { amountOf, deskOf } from './rules/desk'
+import { get } from './rules/tables'
+import { compare, setupOf, suggestionFor, verdictOf } from './rules/tests'
+import { nov, opening, second } from './rules/time'
+
+const start = startState(opening)
+function run<Name extends CommandName>(state: State, name: Name, input: InputOf<Name>, at: Moment = opening): { state: State; undo: (state: State) => State | undefined; said?: string | undefined } {
+  const outcome = perform(commands[name] as never, state, input, at)
+  if ('refused' in outcome) throw new Error(`${name}: ${outcome.refused.key}`)
+  return { ...outcome, said: outcome.said?.key }
+}
+function refused<Name extends CommandName>(state: State, name: Name, input: InputOf<Name>, at: Moment = opening): unknown {
+  const outcome = perform(commands[name] as never, state, input, at)
+  return 'refused' in outcome ? outcome.refused : null
+}
+const wait = (state: State, seconds: number): State => advance(state, opening + seconds * second)
+
+describe('paying refunds', () => {
+  const left = run(start, 'setRefundLine', { request: 'A-322', line: '58213', pay: false }).state
+
+  test('is refused until somebody has decided about the unsure booking, and names it', () => {
+    expect(refused(start, 'decideRequest', { request: 'A-322', answer: 'approve' })).toEqual({ key: 'agents.refused.line', params: { booking: '58213' }, at: '58213' })
+  })
+
+  test('leaves the guest out who travelled: 13 refunds, 702.60', () => {
+    expect(amountOf(get(left, 'requests', 'A-322'))).toBe(70260)
+    expect(deskOf(left, opening).yours[0]!.title).toBe('Pay 13 refunds')
+  })
+
+  test('waits ten seconds, then pays one after the other and writes to the guests', () => {
+    const { state } = run(left, 'decideRequest', { request: 'A-322', answer: 'approve' })
+    expect(deskOf(state, opening).yours.map((row) => row.id)).not.toContain('A-322')
+    expect(deskOf(state, opening).working.map((row) => row.id)).toContain('R-2418')
+    expect(get(wait(state, 9), 'runs', 'R-2418').line).toBe('Waits 10 seconds before the first payment')
+    expect(get(wait(state, 18), 'runs', 'R-2418')).toMatchObject({ line: 'Paying refunds', progress: { done: 5, of: 13 } })
+    const end = wait(state, 60)
+    expect(get(end, 'runs', 'R-2418')).toMatchObject({ state: 'done', line: '13 paid, €702.60, all guests written to', results: 13 })
+    expect(costsOf(end, opening).agents.find((each) => each.agent.id === 'refunds')).toMatchObject({ results: 75 })
+    expect(get(end, 'agents', 'refunds').tools.find((tool) => tool.id === 'pay')!.asked).toEqual({ approved: 41, changed: 7, declined: 2 })
+  })
+
+  test('can be taken back for ten seconds, not once money has left', () => {
+    const { state, undo } = run(left, 'decideRequest', { request: 'A-322', answer: 'approve' })
+    // Other runs have gone on meanwhile; only this one goes back.
+    const back = undo(wait(state, 9))!
+    expect(get(back, 'requests', 'A-322').state).toBe('pending')
+    expect(get(back, 'runs', 'R-2418').state).toBe('yours')
+    expect(get(back, 'runs', 'R-2423').state).toBe('done')
+    expect(undo(wait(state, 11))).toBeUndefined()
+  })
+
+  test('stops in the middle, keeps what is paid, and goes on', () => {
+    const paying = wait(run(left, 'decideRequest', { request: 'A-322', answer: 'approve' }).state, 18)
+    const stopped = run(paying, 'stopRun', { run: 'R-2418' }, opening + 18 * second).state
+    expect(get(wait(stopped, 120), 'runs', 'R-2418')).toMatchObject({ state: 'stopped', progress: { done: 5, of: 13 } })
+    const on = run(wait(stopped, 120), 'continueRun', { run: 'R-2418' }, opening + 120 * second).state
+    expect(get(wait(on, 123), 'runs', 'R-2418').progress).toEqual({ done: 6, of: 13 })
+    expect(get(wait(on, 180), 'runs', 'R-2418').state).toBe('done')
+  })
+})
+
+describe('the other requests', () => {
+  test('a new bank account needs the digits somebody read out', () => {
+    expect(refused(start, 'decideRequest', { request: 'A-318', answer: 'approve' })).toMatchObject({ key: 'agents.refused.digits', at: 'digits' })
+    expect(refused(start, 'decideRequest', { request: 'A-318', answer: 'approve', text: '4417' })).toMatchObject({ key: 'agents.refused.digitsWrong' })
+    expect(get(run(start, 'decideRequest', { request: 'A-318', answer: 'approve', text: '0926' }).state, 'requests', 'A-318').state).toBe('approved')
+  })
+  test('a run with two requests waits until both are answered', () => {
+    const one = run(start, 'decideRequest', { request: 'A-317', answer: 'approve' }).state
+    expect(get(one, 'runs', 'R-2410')).toMatchObject({ state: 'yours', line: '26 matched and released, 1 still waits for you' })
+    const both = run(one, 'decideRequest', { request: 'A-318', answer: 'approve', text: '0926' }).state
+    expect(get(both, 'runs', 'R-2410').state).toBe('working')
+    expect(get(wait(both, 30), 'runs', 'R-2410')).toMatchObject({ state: 'done', results: 27 })
+  })
+  test('a no needs a reason and ends the run', () => {
+    expect(refused(start, 'decideRequest', { request: 'A-320', answer: 'decline' })).toMatchObject({ key: 'agents.refused.reason' })
+    const { state } = run(start, 'decideRequest', { request: 'A-320', answer: 'decline', reason: 'later' })
+    expect(get(state, 'runs', 'R-2413')).toMatchObject({ state: 'declined', line: 'Declined, nothing was merged' })
+    expect(get(state, 'requests', 'A-320')).toMatchObject({ state: 'declined', reason: 'later', decidedBy: 'maren' })
+  })
+  test('a haulier is asked, answers, and the run ends by itself', () => {
+    const { state } = run(start, 'decideRequest', { request: 'A-321', answer: 'mail', text: 'Good morning' })
+    expect(get(state, 'runs', 'R-2417')).toMatchObject({ state: 'waiting', line: 'Waits for Lindqvist Haulage' })
+    expect(get(wait(state, 90), 'runs', 'R-2417')).toMatchObject({ state: 'done', line: 'All 12 complete', results: 12 })
+  })
+  test('a review that asks for changes comes back', () => {
+    const { state } = run(start, 'decideRequest', { request: 'A-320', answer: 'changes', text: 'Name the test after the ticket' })
+    expect(get(state, 'runs', 'R-2413').state).toBe('working')
+    expect(deskOf(wait(state, 25), opening).yours.map((row) => row.run.id)).toContain('R-2413')
+  })
+  test('what is decided cannot be decided again', () => {
+    const { state } = run(start, 'decideRequest', { request: 'A-319', answer: 'earlier' })
+    expect(refused(state, 'decideRequest', { request: 'A-319', answer: 'keep' })).toEqual({ key: 'agents.refused.decided', params: { name: 'Maren Toft' } })
+  })
+  test('every kind of request can be accepted and declined', () => {
+    const answers: Record<string, InputOf<'decideRequest'>> = { 'A-317': { request: 'A-317', answer: 'ask', text: 'Why?' }, 'A-318': { request: 'A-318', answer: 'approve', text: '0926' }, 'A-319': { request: 'A-319', answer: 'other', text: 'Run it at 21:30' }, 'A-320': { request: 'A-320', answer: 'approve' }, 'A-321': { request: 'A-321', answer: 'upload' } }
+    for (const { id } of requests) {
+      if (answers[id]) expect(get(run(start, 'decideRequest', answers[id]).state, 'requests', id).state).not.toBe('pending')
+      expect(get(run(start, 'decideRequest', { request: id, answer: 'decline', reason: 'other' }).state, 'requests', id).state).toBe('declined')
+    }
+  })
+})
+
+describe('steering a run', () => {
+  test('a message waits for the end of the step, or cuts it off', () => {
+    const { state } = run(start, 'steerRun', { run: 'R-2419', text: 'Keep the old names in the notes' })
+    expect(get(state, 'runs', 'R-2419').told?.text).toBe('Keep the old names in the notes')
+    expect(run(state, 'takeBackMessage', { run: 'R-2419' }).state.cues).toHaveLength(start.cues.length)
+    const cut = run(start, 'steerRun', { run: 'R-2419', text: 'Wait', now: true }).state
+    expect(cut.steps.filter((step) => step.run === 'R-2419').at(-1)).toMatchObject({ state: 'stopped', done: 'Ran the checkout tests: interrupted at 131 of 218' })
+    expect(refused(start, 'steerRun', { run: 'R-2414', text: 'Too late' })).toMatchObject({ key: 'agents.refused.over' })
+  })
+  test('only what has not begun can be changed in the plan', () => {
+    const steps = get(start, 'runs', 'R-2419').plan
+    expect(refused(start, 'editPlan', { run: 'R-2419', drop: steps[4]!.id })).toMatchObject({ key: 'agents.refused.begun' })
+    expect(get(run(start, 'editPlan', { run: 'R-2419', drop: steps[6]!.id }).state, 'runs', 'R-2419').plan[6]!.state).toBe('dropped')
+    expect(get(run(start, 'editPlan', { run: 'R-2419', move: steps[6]!.id, by: -1 }).state, 'runs', 'R-2419').plan.map((step) => step.id)).toEqual([0, 1, 2, 3, 4, 6, 5, 7].map((at) => steps[at]!.id))
+  })
+  test('a new task runs through its plan and ends', () => {
+    const { state } = run(start, 'startTask', { agent: 'handbook', text: 'Who may board without a ticket?' })
+    expect(deskOf(state, opening).working.at(-1)!.id).toBe('R-2424')
+    expect(get(wait(state, 120), 'runs', 'R-2424')).toMatchObject({ state: 'done', results: 1 })
+    expect(refused(start, 'startTask', { agent: 'reviews', text: 'Sum up' })).toMatchObject({ key: 'agents.refused.paused' })
+  })
+})
+
+describe('the fleet', () => {
+  test('a pause says what it does, holds everything, and nothing is lost', () => {
+    expect(effectOfPause(start, opening)).toEqual({ runs: 5, planned: 5 })
+    const paused = run(start, 'pauseFleet', {}).state
+    expect(advance(paused, opening + 600 * second).runs).toEqual(start.runs)
+    const on = run(paused, 'resumeFleet', {}, opening + 60 * second).state
+    expect(get(wait(on, 64), 'runs', 'R-2423').state).toBe('working')
+    expect(get(wait(on, 65), 'runs', 'R-2423').state).toBe('done')
+  })
+  test('a planned run is left out, moved once, or moved for good', () => {
+    const at = nov(24, '02:00')
+    expect(get(run(start, 'skipOnce', { schedule: 'S-3', at }).state, 'schedules', 'S-3').skipped).toEqual([at])
+    expect(run(start, 'moveRun', { schedule: 'S-3', from: at, to: nov(24, '21:00') }).said).toBe('agents.said.movedOverlap')
+    expect(get(run(start, 'moveRun', { schedule: 'S-3', from: at, to: nov(25, '13:00'), always: true }).state, 'schedules', 'S-3').rule).toEqual({ every: 'week', days: [3, 4], times: ['13:00'] })
+    expect(refused(start, 'moveRun', { schedule: 'S-3', from: at, to: opening - 1 })).toMatchObject({ key: 'agents.refused.past' })
+  })
+})
+
+describe('teaching the Refund clerk', () => {
+  const drafted = run(start, 'setTool', { agent: 'refunds', tool: 'pay', mode: 'alone', upTo: 10000 }).state
+  const test1 = run(drafted, 'runTest', { set: 'refund-cases' }).state
+  const verdict = (state: State): ReturnType<typeof verdictOf> => verdictOf(compare(state, state.tests.at(-1)!))
+
+  test('a draft leaves the live version alone, and going back to the start ends it', () => {
+    const agent = get(drafted, 'agents', 'refunds')
+    expect(agent.live).toBe(14)
+    expect(agent.draft!.version).toBe(15)
+    expect(setupOf(agent).instructions).toEndWith(payAlone)
+    expect(get(run(drafted, 'setTool', { agent: 'refunds', tool: 'pay', mode: 'asks' }).state, 'agents', 'refunds').draft).toBeNull()
+  })
+  test('is only published after a test, with a reason when something is newly wrong', () => {
+    expect(refused(drafted, 'publishDraft', { agent: 'refunds' })).toMatchObject({ key: 'agents.refused.untested' })
+    expect(refused(test1, 'publishDraft', { agent: 'refunds' })).toMatchObject({ key: 'agents.refused.testing' })
+    expect(refused(wait(test1, 4), 'publishDraft', { agent: 'refunds' })).toMatchObject({ key: 'agents.refused.worse', params: { n: 2 } })
+  })
+  test('the first test is better overall with 2 newly wrong, the second 39 of 40 with none', () => {
+    const first = wait(test1, 4)
+    expect(first.tests.at(-1)).toMatchObject({ state: 'done', done: 40, cost: 64 })
+    expect(verdict(first)).toEqual({ of: 40, tested: 40, right: 37, liveRight: 36, asked: 6, liveAsked: 40, better: 3, worse: 2, wrong: 1, same: 34 })
+    expect(compare(first, first.tests.at(-1)!).filter((each) => each.change === 'worse').map((each) => each.case.n)).toEqual([12, 31])
+    expect(suggestionFor(first.tests.at(-1)!, verdict(first))).not.toBeNull()
+    const repaired = wait(run(first, 'addSuggestion', { set: 'refund-cases' }, opening + 5 * second).state, 10)
+    expect(verdict(repaired)).toMatchObject({ right: 39, worse: 0, asked: 7 })
+    const live = run(repaired, 'publishDraft', { agent: 'refunds' }).state
+    expect(get(live, 'agents', 'refunds')).toMatchObject({ live: 15, draft: null })
+    // Two tests are booked on the agent.
+    expect(costsOf(live, opening).agents.find((each) => each.agent.id === 'refunds')!.spent).toBe(688 + 64 + 68)
+    // The draft of today would have let 12 of the 13 go out by itself.
+    expect(setupOf(get(live, 'agents', 'refunds')).tools.find((tool) => tool.id === 'pay')!.upTo).toBe(10000)
+  })
+  test('any change after the test voids it', () => {
+    const edited = run(wait(test1, 4), 'setTool', { agent: 'refunds', tool: 'pay', mode: 'alone', upTo: 5000 }).state
+    expect(get(edited, 'agents', 'refunds').draft!.tested).toBeNull()
+  })
+})
+
+describe('the chat', () => {
+  test('an answer thinks, comes in word by word, and names its sources', () => {
+    const { state } = run(start, 'sendMessage', { thread: 'T-1', text: 'What is with booking 58213?' })
+    expect(state.messages.at(-1)).toMatchObject({ from: 'timetable', state: 'thinking' })
+    expect(refused(state, 'sendMessage', { thread: 'T-1', text: 'And?' })).toMatchObject({ key: 'agents.refused.answering' })
+    expect(wait(state, 4).messages.at(-1)).toMatchObject({ state: 'writing' })
+    expect(wait(state, 10).messages.at(-1)).toMatchObject({ state: 'done' })
+  })
+  test('a notice is written, and sending it is a request on the Desk', () => {
+    const written = wait(run(start, 'sendMessage', { thread: 'T-1', text: 'Write to the guests' }).state, 12)
+    expect(written.docs).toHaveLength(3)
+    const asked = run(written, 'requestSend', { document: 'D-3' }, opening + 12 * second).state
+    expect(deskOf(asked, opening).yours.at(-1)!.title).toBe('Send a notice to 126 bookings')
+    expect(refused(asked, 'requestSend', { document: 'D-3' })).toMatchObject({ key: 'agents.refused.asked' })
+  })
+})
+
+test('taking everything back restores the start, whatever was done in between', () => {
+  const at = (seconds: number): Moment => opening + seconds
+  const loop = start.steps.find((step) => step.run === 'R-2334')!.id
+  const inputs: { [Name in CommandName]?: InputOf<Name>[] } = {
+    setRefundLine: [{ request: 'A-322', line: '58213', pay: false }, { request: 'A-322', line: '58201', pay: false }], decideRequest: [{ request: 'A-322', answer: 'approve' }, { request: 'A-317', answer: 'ask', text: 'Why?' }, { request: 'A-320', answer: 'decline', reason: 'later' }],
+    steerRun: [{ run: 'R-2419', text: 'Hurry', now: true }], takeBackMessage: [{ run: 'R-2419' }], editPlan: [{ run: 'R-2419', add: 'Tell Oskar' }], stopRun: [{ run: 'R-2419' }], discardChanges: [{ run: 'R-2419' }], continueRun: [{ run: 'R-2419' }],
+    retryFrom: [{ run: 'R-2334', step: loop }], startTask: [{ agent: 'site', text: 'Check the van fares' }], runNow: [{ schedule: 'S-5' }], skipOnce: [{ schedule: 'S-4', at: nov(19, '15:10') }], moveRun: [{ schedule: 'S-3', from: nov(24, '02:00'), to: nov(24, '04:00') }], updateSchedule: [{ schedule: 'S-8', on: true }],
+    pauseFleet: [{}], resumeFleet: [{}], startThread: [{ agent: 'handbook', text: 'Wind limit?' }], askRun: [{ run: 'R-2418', text: 'Why not 58213?' }], sendMessage: [{ thread: 'T-1', text: 'Write to the guests' }], cancelAnswer: [{ thread: 'T-1' }], editMessage: [{ message: 'M-6', text: 'Add the cars and the ships' }], rateAnswer: [{ message: 'M-2', liked: false }],
+    reviseDocument: [{ document: 'D-1', wish: 'Name the ships' }], requestSend: [{ document: 'D-1' }], setTool: [{ agent: 'refunds', tool: 'pay', mode: 'alone', upTo: 10000 }], editDraft: [{ agent: 'site', changes: { perRun: 800 } }], runTest: [{ set: 'refund-cases' }], stopTest: [{ test: 'TR-1' }], addSuggestion: [{ set: 'refund-cases', test: false }],
+    publishDraft: [{ agent: 'site' }], discardDraft: [{ agent: 'refunds' }], restoreVersion: [{ agent: 'refunds', version: 'refunds/13' }], setBudget: [{ agent: 'site', budget: 18000 }], setLimit: [{ agent: 'site', sameStep: 12 }], pauseAgent: [{ agent: 'night', paused: true }], correctCase: [{ case: 'refund-cases/7', right: 1480 }], leaveOutCase: [{ case: 'refund-cases/30', reason: 'Not a guest' }], keepAsCase: [{ run: 'R-2422', title: 'Nineteen bookings', right: 0 }],
+  }
+  expect(Object.keys(inputs).sort()).toEqual(Object.keys(commands).sort())
+  let state = start
+  const ways: ((state: State) => State | undefined)[] = []
+  let turn = 0
+  for (const [name, all] of Object.entries(inputs)) for (const input of all) {
+    const next = run(state, name as CommandName, input as never, at(++turn))
+    ways.push(next.undo)
+    state = next.state
+  }
+  expect(state).not.toEqual(start)
+  for (const back of ways.reverse()) {
+    const before = back(state)
+    if (before === undefined) throw new Error('something would not go back')
+    state = before
+  }
+  for (const table of Object.keys(start) as (keyof State)[]) expect([table, JSON.stringify(state[table]) === JSON.stringify(start[table])]).toEqual([table, true])
+})

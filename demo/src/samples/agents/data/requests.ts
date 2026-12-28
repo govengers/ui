@@ -1,0 +1,128 @@
+// The six things that wait for Maren at 09:42, and the two that come while she works.
+import type { Body, RefundLine, Request } from '../model'
+import { nov } from '../rules/time'
+import { calendarFiles, paymentFiles } from './files'
+
+const line = (id: string, guest: string, party: RefundLine['party'], doubt: string | null = null): RefundLine => ({ id, guest, party, doubt, choice: doubt === null ? 'pay' : 'open' })
+
+export const refundLines: RefundLine[] = [
+  line('58201', 'Karin Holt', { adults: 2, cars: 1 }),
+  line('58203', 'Tor Aasen', { adults: 1 }),
+  line('58206', 'Lena Brandt', { adults: 2, children: 2, cars: 1 }),
+  line('58207', 'Mikkel Dahl', { adults: 1, bicycles: 1 }),
+  line('58209', 'Vestholm Bakery', { adults: 1, vans: 1 }),
+  line('58210', 'Ida Lorenz', { adults: 2 }),
+  line('58213', 'Erik Sand', { adults: 1, cars: 1 }, 'He moved to the 07:05 of today at 18:22 yesterday, and he travelled. By the terms, 7.3, he gets nothing back.'),
+  line('58214', 'Agnes Ryd', { adults: 1, dogs: 1 }),
+  line('58216', 'Paul Winter', { adults: 2, cars: 1, dogs: 1 }),
+  line('58219', 'Sofie Lund', { adults: 1, children: 1 }),
+  line('58220', 'Jan Moberg', { adults: 1, cars: 1 }),
+  line('58222', 'Nora Feld', { adults: 1 }),
+  line('58225', 'Tarnholm School', { adults: 3, children: 18 }),
+  line('58226', 'Hugo Berg', { adults: 1 }),
+]
+
+type Given = Pick<Request, 'id' | 'run' | 'short' | 'title' | 'lead' | 'askedAt' | 'rule' | 'did'> & { body: Body } & Partial<Request>
+export const request = (given: Given): Request => ({
+  due: null, tool: null, danger: false, cites: [], state: 'pending', decidedBy: null, decidedAt: null, answer: null, reason: null, ...given,
+})
+
+export const requests: Request[] = [
+  request({
+    id: 'A-317', run: 'R-2410', askedAt: nov(18, '10:14'), due: nov(20, '12:00'), tool: 'pay',
+    short: 'Pay Nordkai Marine Fuel', title: 'Pay invoice 88417 of Nordkai Marine Fuel',
+    lead: 'It is €483.00 over the order. Nordkai holds the price until tomorrow noon.',
+    rule: 'It asks when an invoice is more than €5.00 off its order.',
+    did: 'Compared the invoice with order 3306 and the delivery note of 16.11. The litres agree, the price does not.',
+    body: {
+      kind: 'difference', supplier: 'Nordkai Marine Fuel', invoice: '88417', order: '3306',
+      fields: [{ label: 'Marine diesel', ordered: 23000, invoiced: 23000, unit: 'litres' }, { label: 'Price per litre', ordered: 0.78, invoiced: 0.801, unit: 'perLitre' }],
+    },
+  }),
+  request({
+    id: 'A-318', run: 'R-2410', askedAt: nov(18, '10:21'), due: nov(20, '15:00'), tool: 'account', danger: true,
+    short: 'New bank account of Brandt Lift Service', title: 'Change the bank account of Brandt Lift Service',
+    lead: 'Their next invoice, €1,284.60, goes out with the payments of tomorrow, 15:00.',
+    rule: 'It never changes a bank account by itself.',
+    did: 'Compared the letter with 14 earlier ones: same paper, another signature. Nobody has called the supplier yet.',
+    body: {
+      kind: 'account', supplier: 'Brandt Lift Service', before: 'DK76 0040 0440 1144 17', after: 'DK93 7230 0008 2209 26', invoice: 128460,
+      letter: 'Dear customer, we have changed our bank. From 17.11.2026 please pay all invoices to our new account DK93 7230 0008 2209 26. Kind regards, J. Brandt',
+    },
+  }),
+  request({
+    id: 'A-319', run: 'R-2411', askedAt: nov(18, '11:52'), due: nov(23, '16:00'), tool: 'publish',
+    short: 'Christmas Eve: run the 22:40?', title: 'Decide about the 22:40 from Skerrin on Christmas Eve',
+    lead: 'The Christmas timetable goes to the printer on Monday, 23.11.',
+    rule: 'It asks before a sailing of the year before is dropped or moved.',
+    did: 'Counted the last three years: 6, 14 and 9 passengers. Drafted the other 41 sailings from 24.12. to 06.01.',
+    body: {
+      kind: 'question', note: 'The last bus from Tarnholm quay leaves at 23:35.',
+      options: [
+        { id: 'keep', label: 'Run it at 22:40', effect: 'As every year. Last year 6 passengers, the crew ends at 23:50.' },
+        { id: 'earlier', label: 'Run it at 20:10', effect: 'One crew does the whole evening. Saves a change of crew, €412.00.' },
+        { id: 'cancel', label: 'Leave it out', effect: 'The 18:30 is the last one. Guests of the late shift at Skerrin have to stay.' },
+      ],
+    },
+  }),
+  request({
+    id: 'A-320', run: 'R-2413', askedAt: nov(18, '17:31'), tool: 'merge',
+    short: 'Review: calendar shows a day twice', title: 'Review the fix for the calendar that shows 31.10.2027 twice',
+    lead: 'Three files changed. Nothing is live before the next version, Tuesday 02:00.',
+    rule: 'It never merges its own changes.',
+    did: 'Found the cause, changed the calendar, added 6 tests for days with 23 and 25 hours.',
+    body: { kind: 'review', cause: 'The calendar added 24 hours. On 31.10.2027 the clocks go back and the day has 25.', checks: '224 of 224 tests passed', files: calendarFiles, comments: [] },
+  }),
+  request({
+    id: 'A-321', run: 'R-2417', askedAt: nov(19, '08:46'), due: nov(19, '13:20'), tool: 'mail',
+    short: 'Scan of a declaration is cut', title: 'Get a readable declaration for trailer TN 4471',
+    lead: 'The other 11 for the 13:20 to Tarnholm are fine. Without this one the trailer stays on the quay.',
+    rule: 'It stops when it cannot read a scan three times.',
+    did: 'Read the scan three times. Weight and trailer are there, the lower third with contents and signature is missing.',
+    body: {
+      kind: 'scan', trailer: 'TN 4471', haulier: 'Lindqvist Haulage', fine: 11, of: 12,
+      mail: {
+        to: 'dispatch@lindqvist.example', subject: 'Declaration for trailer TN 4471, sailing 13:20 today',
+        text: 'Good morning,\n\nthe scan of the declaration for trailer TN 4471 is cut off below the weight. Please send us the whole page before 12:30, so that the trailer can board the 13:20 to Tarnholm.\n\nMaren Toft\nOrmsund Ferries',
+      },
+    },
+  }),
+  request({
+    id: 'A-322', run: 'R-2418', askedAt: nov(19, '09:04'), due: nov(19, '10:00'), tool: 'pay',
+    short: 'Pay {n} refunds', title: 'Pay {n} refunds for the cancelled 15:10 to Tarnholm',
+    lead: 'Guests were told they hear from us by 10:00.',
+    rule: 'It asks before every refund.',
+    did: 'Read 14 payments, looked for later bookings of all 14 guests and applied the terms, 7.3.',
+    cites: [
+      { n: 1, source: 'terms', quote: 'Guests who take a later sailing within 48 hours get back only a difference in fare.' },
+      { n: 2, source: 'bookings', quote: '58213, Erik Sand: moved to 19.11. 07:05 on 18.11. at 18:22. Checked in 06:51.' },
+    ],
+    body: { kind: 'payments', sailing: '15:10 to Tarnholm', lines: refundLines, paid: 0 },
+  }),
+]
+
+/** Night watch asks this 45 seconds in. */
+export const restart = (at: number): Request => request({
+  id: 'A-323', run: 'R-2421', askedAt: at, tool: 'restart',
+  short: 'Restart server 2 of the booking site', title: 'Restart server 2 of the booking site',
+  lead: 'It takes about 40 seconds. The other two servers carry on, guests notice nothing.',
+  rule: 'It asks before it restarts anything.',
+  did: 'Compared the three servers and the last change, version 4.18 of Tuesday. Only server 2 is slow.',
+  body: {
+    kind: 'restart', what: 'server 2', seconds: 40,
+    findings: [
+      { label: 'Server 1', value: '0.4 s, memory 61 %' },
+      { label: 'Server 2', value: '6.8 s, memory 97 %', odd: true },
+      { label: 'Server 3', value: '0.4 s, memory 58 %' },
+    ],
+  },
+})
+/** Site mechanic asks this once all tests have passed. */
+export const paymentReview = (at: number): Request => request({
+  id: 'A-324', run: 'R-2419', askedAt: at, tool: 'merge',
+  short: 'Review: payment library 8.3', title: 'Review the update of the payment library to 8.3',
+  lead: 'Three files changed. A payment on the test site went through and was refunded.',
+  rule: 'It never merges its own changes.',
+  did: 'Renamed three calls, replaced the one that is gone, and corrected the refund of a partly paid order after a test had failed.',
+  body: { kind: 'review', cause: 'Version 8.3 counts a refund against what was paid, not against the order. One test caught it.', checks: '218 of 218 tests passed', files: paymentFiles, comments: [] },
+})

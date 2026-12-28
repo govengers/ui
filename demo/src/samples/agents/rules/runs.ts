@@ -1,0 +1,63 @@
+// How a run changes: its state with the sentence that says it, its steps, its plan, its cost. Commands and
+// the simulation both go through here, so a run always has one running step at most and costs what its steps cost.
+import { stepsFor } from '../data/steps'
+import type { Cents, Entry, Id, Moment, Run, RunState, State, Step } from '../model'
+import { add, find, get, set } from './tables'
+import { costOf, spend } from './tokens'
+
+/** Whose turn it is. */
+export const isYours = (run: Run): boolean => run.state === 'yours' || run.state === 'stuck'
+export const isWorking = (run: Run): boolean => run.state === 'working' || run.state === 'waiting'
+export const isOver = (run: Run): boolean => !isYours(run) && !isWorking(run)
+
+/** A new state, with the sentence that says what it means. */
+export function turn(state: State, id: Id, to: RunState, line: string, at: Moment, patch: Partial<Run> = {}): State {
+  const run = get(state, 'runs', id)
+  const moved = run.state === to ? {} : { state: to, since: at, before: [...run.before, { state: run.state, from: run.since }] }
+  return set(state, 'runs', id, { line, progress: null, ...moved, ...patch })
+}
+
+export const lastStep = (state: State, run: Id): Step | undefined => state.steps.filter((step) => step.run === run).at(-1)
+
+/** Ends the running step, if there is one. */
+export function endStep(state: State, run: Id, at: Moment, patch: Partial<Step> = {}): State {
+  const step = lastStep(state, run)
+  if (step === undefined || step.state !== 'running') return state
+  return set(state, 'steps', step.id, { state: 'done', seconds: Math.max(1, Math.round((at - step.at) / 1000)), ...patch })
+}
+/** The next step; the one before it ends with it. `seconds: null` runs on. */
+export function nextStep(state: State, run: Id, step: Parameters<typeof stepsFor>[2][number], ended: Partial<Step> = {}): State {
+  const { model } = get(state, 'agents', get(state, 'runs', run).agent)
+  const closed = endStep(state, run, step.at, ended)
+  const count = closed.steps.filter((each) => each.run === run).length
+  const next = add(closed, 'steps', ...stepsFor(run, step.model ?? model, [{ ...step, cents: 0 }], count + 1))
+  return step.cents === undefined ? next : charge(next, run, step.cents)
+}
+/** Money that a run has used up; it is booked on its last step. */
+export function charge(state: State, run: Id, cents: Cents): State {
+  const step = lastStep(state, run)
+  const charged = set(state, 'runs', run, { cost: get(state, 'runs', run).cost + cents })
+  if (step === undefined) return charged
+  const model = step.model ?? get(state, 'agents', get(state, 'runs', run).agent).model
+  return set(charged, 'steps', step.id, spend(costOf(step) * 100 + cents, model))
+}
+
+/** The plan as far as `text`: everything before it is done, it is being done. Without a text the plan is finished. */
+export function planTo(state: State, id: Id, text?: string): State {
+  const { plan } = get(state, 'runs', id)
+  const at = text === undefined ? plan.length : plan.findIndex((step) => step.text === text)
+  return set(state, 'runs', id, { plan: plan.map((step, index) => (step.state === 'dropped' ? step : { ...step, state: index < at ? 'done' : index === at ? 'doing' : 'open' })) })
+}
+
+/** The end of a run that has made something. */
+export function finish(state: State, id: Id, line: string, at: Moment, results = 0): State {
+  const run = get(state, 'runs', id)
+  return turn(planTo(endStep(state, id, at), id), id, 'done', line, at, { results: run.results + results, told: null })
+}
+
+/** One line of history. */
+export function log(state: State, entry: Omit<Entry, 'id'>): State {
+  return add(state, 'entries', { id: `E-${state.entries.length + 1}`, ...entry })
+}
+export const you = (state: State): Id => state.fleet[0]!.you
+export const nameOf = (state: State, id: Id | null): string => find(state, 'people', id)?.name ?? find(state, 'agents', id)?.name ?? ''

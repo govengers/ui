@@ -1,0 +1,60 @@
+// The Desk: whose turn it is. One list in three groups, worked out from the runs and the requests.
+import type { Agent, Cents, Id, Moment, Request, Run, State } from '../model'
+import { fareOf, kept, sumOf } from './fares'
+import { isOver, isWorking } from './runs'
+import { get } from './tables'
+import { day, startOfDay } from './time'
+
+export interface DeskRow {
+  /** The request's id in Your turn, the run's in the others. */
+  id: Id
+  run: Run
+  agent: Agent
+  request: Request | null
+  title: string
+  amount: Cents | null
+}
+export interface Desk { yours: DeskRow[]; working: DeskRow[]; finished: DeskRow[] }
+
+/** What a request is about in money; null when it is not about money. */
+export function amountOf({ body }: Request): Cents | null {
+  if (body.kind === 'payments') return sumOf(body.lines)
+  if (body.kind === 'difference') return invoiced(body).invoiced
+  return null
+}
+/** Order against invoice, in cents. */
+export function invoiced(body: Extract<Request['body'], { kind: 'difference' }>): { ordered: Cents; invoiced: Cents; more: Cents; share: number } {
+  const product = (of: 'ordered' | 'invoiced'): Cents => Math.round(body.fields.reduce((all, field) => all * field[of], 1) * 100)
+  const [ordered, billed] = [product('ordered'), product('invoiced')]
+  return { ordered, invoiced: billed, more: billed - ordered, share: (billed - ordered) / ordered }
+}
+/** `{n}` in a title is the number of refunds that are still in. */
+export const wordsOf = (request: Request, text: string): string => (request.body.kind === 'payments' ? text.replace('{n}', String(kept(request.body.lines).length)) : text)
+
+export const isPending = (request: Request): boolean => request.state === 'pending'
+/** By the time it is due; what has no time comes last, the oldest first. */
+export const byDue = (left: Request, right: Request): number => (left.due ?? Infinity) - (right.due ?? Infinity) || left.askedAt - right.askedAt
+
+export function deskOf(state: State, now: Moment): Desk {
+  const agents = new Map(state.agents.map((agent) => [agent.id, agent]))
+  const row = (run: Run, request: Request | null = null): DeskRow => ({
+    id: request?.id ?? run.id, run, agent: agents.get(run.agent)!, request,
+    title: request === null ? run.title : wordsOf(request, request.short), amount: request === null ? null : amountOf(request),
+  })
+  const recent = startOfDay(now) - day
+  return {
+    yours: state.requests.filter(isPending).sort(byDue).map((request) => row(get(state, 'runs', request.run), request)),
+    working: state.runs.filter(isWorking).sort((left, right) => left.startedAt - right.startedAt).map((run) => row(run)),
+    // What ended since yesterday morning, the newest first; the small ones of the month are in Search and on their agent.
+    finished: state.runs.filter((run) => isOver(run) && run.since >= recent + 9 * 3_600_000 && run.startedAt >= recent + 9 * 3_600_000).sort((left, right) => right.since - left.since).map((run) => row(run)),
+  }
+}
+export const yourTurn = (state: State): number => state.requests.filter(isPending).length
+
+/** Pending payment lines nobody has decided about yet. */
+export const openLines = (request: Request): string[] => (request.body.kind === 'payments' ? request.body.lines.filter((line) => line.choice === 'open').map((line) => line.id) : [])
+
+/** Of the refunds that were approved: how many a rule "alone up to so much" would have paid by itself. */
+export function aloneUpTo(request: Request, limit: Cents): number {
+  return request.body.kind === 'payments' ? kept(request.body.lines).filter((line) => line.choice === 'pay' && fareOf(line.party) <= limit).length : 0
+}

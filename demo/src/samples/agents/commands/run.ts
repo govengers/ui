@@ -1,0 +1,105 @@
+// Steering a run: tell it something, stop it, go on, change its plan, start one.
+import type { Id, Moment, PlanStep, Run, State } from '../model'
+import { plan as cue } from '../play/cues'
+import { delay } from '../play/advance'
+import { endStep, isWorking, lastStep, nextStep, turn, you } from '../rules/runs'
+import { add, drop, find, get, nextId, set } from '../rules/tables'
+import { second } from '../rules/time'
+import { done, log, refuse, type Command } from './command'
+
+const running = (state: State, id: Id): Run | undefined => {
+  const run = find(state, 'runs', id)
+  return run !== undefined && isWorking(run) ? run : undefined
+}
+
+/** A message to a running run: after its present step, or at once, which ends that step. */
+export const steerRun: Command<{ run: Id; text: string; now?: boolean }> = (state, { run: id, text, now = false }, at) => {
+  if (text.trim() === '') return refuse('empty', undefined, 'message')
+  const run = running(state, id)
+  if (run === undefined) return refuse('over')
+  const told = log(set(state, 'runs', id, { told: { text: text.trim(), by: you(state), at } }), at, `Told it: ${text.trim()}`, { run: id })
+  if (!now) return done(cue(told, at + 20 * second, 'told', id), 'told')
+  const cut = run.progress === null ? {} : { done: `${lastStep(state, id)?.done ?? run.line}: interrupted at ${run.progress.done} of ${run.progress.of}` }
+  return done(cue(endStep(told, id, at, { state: 'stopped', ...cut }), at + second, 'told', id), 'interrupted')
+}
+export const takeBackMessage: Command<{ run: Id }> = (state, { run: id }) => {
+  if (find(state, 'runs', id)?.told == null) return refuse('read')
+  return done(drop(set(state, 'runs', id, { told: null }), 'cues', (each) => each.kind === 'told' && each.run === id))
+}
+
+/** Its cues rest from now on; continueRun shifts them. */
+export const stopRun: Command<{ run: Id }> = (state, { run: id }, at) => {
+  const run = running(state, id)
+  if (run === undefined) return refuse('over')
+  const kept = run.files.length === 0 ? '' : `, ${run.files.length} changed files are kept`
+  return done(log(turn(state, id, 'stopped', `Stopped by you${kept}`, at, { progress: run.progress }), at, `Stopped the run${kept}`, { run: id }), 'stopped', { title: run.title })
+}
+export const continueRun: Command<{ run: Id }> = (state, { run: id }, at) => {
+  const run = get(state, 'runs', id)
+  if (run.state !== 'stopped') return refuse('over')
+  const before = run.before.at(-1)
+  const line = lastStep(state, id)?.doing ?? 'Goes on'
+  const on = turn(state, id, before?.state === 'waiting' ? 'waiting' : 'working', line, at, { progress: run.progress })
+  return done(log(delay(on, at - run.since, (each) => each === id), at, 'Let it go on', { run: id }), 'continued')
+}
+export const discardChanges: Command<{ run: Id }> = (state, { run: id }, at) => {
+  const run = get(state, 'runs', id)
+  if (run.files.length === 0) return refuse('nothingToDiscard')
+  const cleared = drop(set(state, 'runs', id, { files: [], line: 'Stopped by you, the changes are gone' }), 'cues', (each) => each.run === id)
+  return done(log(cleared, at, `Discarded ${run.files.length} changed files`, { run: id }), 'discarded', { n: run.files.length })
+}
+
+/** Goes on from a step in a new run that knows the old one. */
+export const retryFrom: Command<{ run: Id; step: Id }> = (state, { run: id, step }, at) => {
+  const run = get(state, 'runs', id)
+  const from = get(state, 'steps', step)
+  const next = nextId(state, 'runs', 'R-')
+  const plan = (run.plan.length > 0 ? run.plan : [{ text: from.doing }, { text: 'Check the result' }]).map(({ text }, index): PlanStep => ({ id: `${next}/${index + 1}`, text, state: index === 0 ? 'doing' : 'open' }))
+  const begun = begin(state, { ...run, id: next, title: run.title, continues: id, files: [], plan }, at, `Starts again from: ${from.doing}`)
+  return done(log(begun, at, `Tried again from "${from.doing}" as ${next}`, { run: id }), 'retried', { run: next })
+}
+
+function begin(state: State, run: Run, at: Moment, doing: string): State {
+  const { live } = get(state, 'agents', run.agent)
+  const fresh: Run = { ...run, version: live, state: 'working', line: doing, progress: null, startedAt: at, since: at, before: [], cost: 0, results: 0, told: null }
+  const started = nextStep(add(state, 'runs', fresh), run.id, { at, seconds: null, cents: 1, doing })
+  return cue(started, at + 8 * second, 'work', run.id, { line: 'Done, the result is with you' })
+}
+
+/** New task: what to do, which agent, now or at a moment. */
+export const startTask: Command<{ agent: Id; text: string }> = (state, { agent: id, text }, at) => {
+  if (text.trim() === '') return refuse('task', undefined, 'task')
+  const agent = find(state, 'agents', id)
+  if (agent === undefined) return refuse('agent', undefined, 'agent')
+  if (agent.paused !== null) return refuse('paused', { name: agent.name }, 'agent')
+  if (state.fleet[0]!.paused !== null) return refuse('fleetPaused')
+  const run = nextId(state, 'runs', 'R-')
+  const title = text.trim().split('\n')[0]!.slice(0, 90)
+  const plan = ['Read the task', 'Find what belongs to it', 'Do it', 'Check the result'].map((step, index): PlanStep => ({ id: `${run}/${index + 1}`, text: step, state: index === 0 ? 'doing' : 'open' }))
+  const started = begin(state, { id: run, agent: id, version: agent.live, title, state: 'working', line: '', progress: null, from: 'person', by: you(state), startedAt: at, since: at, before: [], cost: 0, results: 0, plan, files: [], told: null, continues: null }, at, 'Reading the task')
+  return done(log(started, at, `Started ${run}: ${title}`, { run, agent: id }), 'started', { name: agent.name, run })
+}
+
+export type PlanEdit = { run: Id } & ({ add: string } | { drop: Id } | { take: Id } | { move: Id; by: -1 | 1 })
+/** Only what has not begun can be changed. */
+export const editPlan: Command<PlanEdit> = (state, edit, at) => {
+  const run = running(state, edit.run)
+  if (run === undefined) return refuse('over')
+  const change = (plan: PlanStep[], text: string) => done(log(set(state, 'runs', run.id, { plan }), at, text, { run: run.id }), 'plan')
+  if ('add' in edit) {
+    if (edit.add.trim() === '') return refuse('empty', undefined, 'step')
+    return change([...run.plan, { id: `${run.id}/${run.plan.length + 1}`, text: edit.add.trim(), state: 'open', byYou: true }], `Added to the plan: ${edit.add.trim()}`)
+  }
+  const id = 'drop' in edit ? edit.drop : 'take' in edit ? edit.take : edit.move
+  const from = run.plan.findIndex((step) => step.id === id)
+  const step = run.plan[from]
+  if (step === undefined || step.state === 'done' || step.state === 'doing') return refuse('begun')
+  if ('drop' in edit) return change(run.plan.map((each) => (each.id === id ? { ...each, state: 'dropped' } : each)), `Took out of the plan: ${step.text}`)
+  if ('take' in edit) return change(run.plan.map((each) => (each.id === id ? { ...each, state: 'open' } : each)), `Put back into the plan: ${step.text}`)
+  const other = run.plan[from + edit.by]
+  if (other === undefined || other.state === 'done' || other.state === 'doing') return refuse('begun')
+  const plan = [...run.plan]
+  plan[from] = other
+  plan[from + edit.by] = step
+  return change(plan, `Moved in the plan: ${step.text}`)
+}
