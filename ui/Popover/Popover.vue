@@ -240,7 +240,8 @@ defineExpose({ open: show, close: hide, toggle, panel })
    middle gives way, but to no less than 8rem: its height is not used as one, it only limits the least
    height of a flex item. Below that (a phone on its side, large text) all of the panel scrolls. */
 .ui-popover__middle { flex: 0 1 content; height: 8rem; display: flex; flex-direction: column; min-width: 0; }
-.ui-popover__body { flex: 0 1 auto; min-height: 0; max-height: var(--ui-popover-h, none); overflow: auto; overscroll-behavior: contain; }
+/* Its own scroll box: a head that sticks in it stands at its edge, not under the bars of the page it was opened from. */
+.ui-popover__body { --ui-sticky-top: 0px; --ui-sticky-bottom: 0px; flex: 0 1 auto; min-height: 0; max-height: var(--ui-popover-h, none); overflow: auto; overscroll-behavior: contain; }
 .ui-popover__title { padding: var(--ui-space-4) var(--ui-space-4) 0; font-size: var(--ui-text-md); overflow-wrap: anywhere; }
 .ui-popover__body[data-padded] { max-width: 24rem; padding: var(--ui-space-4); }
 .ui-popover__title + .ui-popover__middle > .ui-popover__body[data-padded] { padding-block-start: var(--ui-space-1); }
