@@ -4,7 +4,7 @@
 // It also says what the browser finds wrong with the control, in our words and in this place, so that
 // no form shows a bubble: when the person leaves the control, or sends the form (validity.ts).
 // `group` makes it a fieldset with a legend for a set of checkboxes or radios.
-import { computed, onBeforeUnmount, onMounted, onUpdated, provide, ref, toRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, onUpdated, provide, ref, shallowRef, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '../Icon/Icon.vue'
 import { fieldId, fieldKey, type Room } from './field'
@@ -38,6 +38,8 @@ const id = fieldId()
 const fieldset = computed(() => props.group && !props.row)
 /** What the browser found, while no sentence of the page stands there. */
 const found = ref('')
+/** The control it was found at: a group has several. */
+const wrong = shallowRef<Control>()
 const message = computed(() => (props.error ? fieldText(props.error, t) : found.value))
 const invalid = computed(() => message.value !== '')
 /** What is said about a value that is not refused. */
@@ -58,22 +60,35 @@ const describedBy = computed(() => [
   room.value && `${id}-limit`,
 ].filter(Boolean).join(' ') || undefined)
 
-provide(fieldKey, { id, label: toRef(props, 'label'), group: toRef(props, 'group'), describedBy, invalid, required: toRef(props, 'required'), room, note, judge })
+provide(fieldKey, { id, label: toRef(props, 'label'), group: toRef(props, 'group'), describedBy, invalid, required: toRef(props, 'required'), room, note, judge, wrong: computed(() => (props.group && !props.error && found.value ? wrong.value : undefined)) })
 
-/** The control the last sentence was about: a group has several. */
-let wrong: Control | undefined
+/** A new sentence is a new line, which comes in and is read out. One that only keeps up with somebody who types stays where it is, and is read out when they are done. */
+const line = ref(0)
+const quiet = ref(false)
+let typing = false
 
 /** Mine, and not of a Field inside this one. */
 function mine(target: EventTarget | null): target is Control {
   return isControl(target) && target.closest('.ui-field') === root.value
 }
 function say(control: Control): void {
-  wrong = control
+  wrong.value = control
   found.value = validityText(control, t)
 }
-/** What was wrong is right now: that is said at once, also while typing. */
+/** Once something was said it keeps up: it goes as soon as the value is right, "12 characters too many" becomes 2. */
 function recheck(): void {
-  if (found.value && (!wrong?.isConnected || !wrong.willValidate || wrong.validity.valid)) found.value = ''
+  const control = wrong.value
+  if (found.value) found.value = control?.isConnected && control.willValidate && !control.validity.valid ? validityText(control, t) : ''
+}
+
+watch(message, (now, before) => {
+  quiet.value = typing && before !== ''
+  if (now && !quiet.value) line.value += 1
+})
+function onInput(): void {
+  typing = true
+  recheck()
+  void nextTick(() => (typing = false))
 }
 
 /** Its value is the same, and wrong since another field changed: nobody will leave it, so it is said now. */
@@ -87,8 +102,9 @@ function refuse(event: Event): void {
   const control = event.target
   if (!mine(control)) return
   event.preventDefault()
+  quiet.value = false
   // Of a group of radios every single one is refused.
-  if (!wrong || !found.value || control === wrong) say(control)
+  if (!wrong.value || !found.value || control === wrong.value) say(control)
   const controls = control.form ? [...control.form.elements] : [control]
   if (controls.find((each) => isControl(each) && !each.validity.valid) === control) control.focus()
 }
@@ -96,6 +112,7 @@ function leave(event: Event): void {
   const control = event.target
   if (!mine(control)) return
   const changed = event.type === 'change'
+  quiet.value = false
   afterPress(() => {
     if (control.isConnected && control.willValidate && isDue(control, changed)) say(control)
     else recheck()
@@ -103,10 +120,19 @@ function leave(event: Event): void {
 }
 
 const forget = (event: Event): void => {
-  if (wrong?.form === event.target) found.value = ''
+  if (wrong.value?.form === event.target) found.value = ''
 }
-onMounted(() => document.addEventListener('reset', forget))
-onBeforeUnmount(() => document.removeEventListener('reset', forget))
+const sent = (event: Event): void => {
+  if ((event.target as Element).contains(root.value!)) quiet.value = false
+}
+onMounted(() => {
+  document.addEventListener('reset', forget)
+  document.addEventListener('submit', sent, true)
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('reset', forget)
+  document.removeEventListener('submit', sent, true)
+})
 // The page set another value.
 onUpdated(recheck)
 
@@ -133,7 +159,7 @@ onBeforeUnmount(() => clearTimeout(pause))
     :data-row="row || undefined"
     :aria-describedby="group ? describedBy : undefined"
     @invalid.capture="refuse"
-    @input="recheck"
+    @input="onInput"
     @change="leave"
     @focusout="leave"
   >
@@ -150,12 +176,12 @@ onBeforeUnmount(() => clearTimeout(pause))
       <div class="ui-field__control"><slot /></div>
       <!-- Behind the control for the Tab key, beside the label for the eye. -->
       <div v-if="$slots.aside" class="ui-field__aside"><slot name="aside" /></div>
-      <p v-if="message" :id="`${id}-error`" :key="message" class="ui-field__error" role="alert"><Icon name="circle-exclamation-point" size="sm" class="ui-field__sign" />{{ message }}</p>
+      <p v-if="message" :id="`${id}-error`" :key="line" class="ui-field__error" :role="quiet ? undefined : 'alert'"><Icon name="circle-exclamation-point" size="sm" class="ui-field__sign" />{{ message }}</p>
       <p v-else-if="advice" :id="`${id}-error`" :key="advice.text" class="ui-field__advice" :data-tone="advice.tone" role="status"><Icon :name="advice.icon" size="sm" class="ui-field__sign" />{{ advice.text }}</p>
       <p v-if="note" :id="`${id}-note`" :key="note" class="ui-field__note" role="status">{{ note }}</p>
       <template v-if="room">
         <span class="ui-field__room" :data-over="over || undefined" aria-hidden="true">{{ t('ui.positionOf', { n: number(room.used), total: number(room.limit) }) }}</span>
-        <span :id="`${id}-limit`" class="ui-visually-hidden">{{ t('ui.fieldLong', { n: number(room.limit) }) }}</span>
+        <span :id="`${id}-limit`" class="ui-visually-hidden">{{ t('ui.fieldLong', { n: number(room.limit) }) }}{{ over && !invalid ? ` ${t('ui.fieldOver', { n: room.used - room.limit }, room.used - room.limit)}` : '' }}</span>
         <span class="ui-visually-hidden" role="status">{{ counted }}</span>
       </template>
     </div>
@@ -173,11 +199,14 @@ onBeforeUnmount(() => clearTimeout(pause))
 /* Muted, not red: a form with six fields to fill in is nothing bad yet. The star stays with the last word of a long label. */
 .ui-field__mark { margin-inline-start: var(--ui-space-1); color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
 .ui-field__optional { display: inline-block; margin-inline-start: var(--ui-space-2); }
-.ui-field__aside { grid-row: 1; grid-column: 2; align-self: end; margin-block-end: var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.ui-field__aside { grid-row: 1; grid-column: 2; align-self: end; margin-block-end: var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-sm); text-align: end; }
+.ui-field__aside > :slotted(button) { text-align: inherit; }
+/* The label keeps two fifths of the line: with large letters the link takes a second line and does not lie over it. */
+.ui-field:where(:has(> .ui-field__body > .ui-field__aside)) { grid-template-columns: minmax(0, 1fr) fit-content(60%); }
 .ui-field:has(> .ui-field__body > .ui-field__aside) > .ui-field__label { grid-column: 1; }
 @media (pointer: coarse) {
-  /* A finger's height for the link; most of it comes out of the gap above. */
-  .ui-field__aside { margin-block-start: calc(-1 * var(--ui-space-3)); }
+  /* A finger's height for the link; as much of it as fits comes out of the gap above. */
+  .ui-field__aside { margin-block-start: calc(-1 * var(--ui-space-4)); }
   .ui-field__aside > :slotted(:is(a, button)) { display: inline-flex; align-items: flex-end; min-height: var(--ui-touch-min); }
   .ui-field:has(> .ui-field__body > .ui-field__aside) > .ui-field__label { align-self: end; }
 }
@@ -200,7 +229,7 @@ fieldset > .ui-field__hint { grid-row: 1; margin-block: calc(-1 * var(--ui-space
 .ui-field__advice > .ui-field__sign { color: var(--ui-success-ink); }
 .ui-field__advice[data-tone="warning"] > .ui-field__sign { color: var(--ui-warning-ink); }
 .ui-field__sign { margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); }
-/* It comes out of the control it is about. Keyed by its words: the same sentence never comes twice. */
+/* It comes out of the control it is about. */
 .ui-field__error, .ui-field__advice, .ui-field__note { animation: ui-field-say var(--ui-duration-fast) var(--ui-ease-out) backwards; }
 @keyframes ui-field-say { from { opacity: 0; translate: 0 calc(-1 * var(--ui-travel-sm)); } }
 .ui-field__room { grid-column: 2; grid-row: 3 / span 3; align-self: start; margin-block-start: var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-xs); white-space: nowrap; }
@@ -213,7 +242,7 @@ fieldset > .ui-field__hint { grid-row: 1; margin-block: calc(-1 * var(--ui-space
   /* On one line with what stands in the control. */
   .ui-field[data-row] > .ui-field__label { grid-column: 1; align-self: start; margin-block-end: 0; padding-block-start: calc((var(--ui-control-h) - 1lh) / 2); }
   .ui-field[data-row] > .ui-field__hint { grid-column: 1; grid-row: 2; margin-block: 0; }
-  .ui-field[data-row] .ui-field__aside { grid-column: 1 / -1; grid-row: 6; justify-self: start; margin-block: var(--ui-space-1) 0; }
+  .ui-field[data-row] .ui-field__aside { grid-column: 1 / -1; grid-row: 6; justify-self: start; margin-block: var(--ui-space-1) 0; text-align: start; }
 }
 /* A wide screen, but a narrow column in it: above each other again. */
 @container (max-width: 25rem) {
@@ -222,6 +251,6 @@ fieldset > .ui-field__hint { grid-row: 1; margin-block: calc(-1 * var(--ui-space
   .ui-field[data-row] > .ui-field__label { grid-column: 1 / -1; margin-block-end: var(--ui-space-1); padding-block-start: 0; }
   .ui-field[data-row]:has(> .ui-field__body > .ui-field__aside) > .ui-field__label { grid-column: 1; }
   .ui-field[data-row] > .ui-field__hint { grid-column: 1 / -1; grid-row: 5; margin-block: var(--ui-space-1) 0; }
-  .ui-field[data-row] .ui-field__aside { grid-column: 2; grid-row: 1; justify-self: auto; margin-block: 0 var(--ui-space-1); }
+  .ui-field[data-row] .ui-field__aside { grid-column: 2; grid-row: 1; justify-self: auto; margin-block: 0 var(--ui-space-1); text-align: end; }
 }
 </style>

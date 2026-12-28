@@ -40,7 +40,7 @@ export function validityText(control: Control, t: Translate): string {
   if (validity.valueMissing) return t(type === 'checkbox' ? 'ui.fieldTick' : type === 'radio' || type.startsWith('select') ? 'ui.fieldChoose' : 'ui.fieldMissing')
   if (validity.badInput) return t(type === 'number' ? 'ui.fieldNumber' : 'ui.fieldDate')
   if (validity.typeMismatch) return t(type === 'url' ? 'ui.fieldUrl' : 'ui.fieldEmail')
-  if (validity.tooShort) return t('ui.fieldShort', { n: minLength })
+  if (validity.tooShort) return t('ui.fieldShortBy', { n: minLength - control.value.length })
   if (validity.tooLong) return t('ui.fieldLong', { n: maxLength })
   if (validity.rangeUnderflow) return t('ui.fieldMin', { n: min })
   if (validity.rangeOverflow) return t('ui.fieldMax', { n: max })

@@ -130,11 +130,13 @@ export function useSubmit(send: (signal: AbortSignal) => Promise<unknown>): Subm
     gone.abort()
     clearTimeout(timer)
   })
-  /** What the browser found is right again: said while typing, as a Field does it. A refusal of the server stays. */
+  /** What the browser found is right again, or wrong in another way: said while typing, as a Field does it. A refusal of the server stays. */
   function onInput(event: Event): void {
     edited = true
     const control = event.target as Control
-    if (found.has(control.name) && control.validity.valid) forget(control.name)
+    if (!found.has(control.name)) return
+    if (control.validity.valid) forget(control.name)
+    else errors[control.name] = validityText(control, t)
   }
   function onLeave(event: Event): void {
     const control = event.target as Control

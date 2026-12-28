@@ -1,7 +1,7 @@
 // The contract between Field and the control inside it (D44), and the box every control has in common
 // (field.css). Field gives the id, the texts that describe the control and whether it is wrong; the
 // control takes them with useControl(), one line, whether it stands in a Field or alone.
-import { computed, inject, onMounted, onScopeDispose, onUpdated, useAttrs, watch, watchEffect, type ComputedRef, type InjectionKey, type Ref } from 'vue'
+import { computed, getCurrentInstance, inject, onMounted, onScopeDispose, onUpdated, useAttrs, watch, watchEffect, type ComputedRef, type InjectionKey, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import './field.css'
 import type { Control } from './validity'
@@ -17,6 +17,8 @@ export interface FieldContext {
   group: Readonly<Ref<boolean | undefined>>
   describedBy: Readonly<Ref<string | undefined>>
   invalid: Readonly<Ref<boolean>>
+  /** In a group with several controls: the one it is about, where the browser found it. */
+  wrong?: Readonly<Ref<Control | undefined>> | undefined
   required: Readonly<Ref<boolean | undefined>>
   /** Set by the control: the Field shows it at the end of the line under it. */
   room: Ref<Room | undefined>
@@ -56,6 +58,12 @@ export interface ControlParts {
 export function useControl(describedBy: () => (string | undefined)[] = () => []): ControlParts {
   const attrs = useAttrs()
   const field = useField()
+  const instance = getCurrentInstance()
+  /** Of several in a group only the one that is wrong. */
+  const refused = computed(() => {
+    const wrong = field?.wrong?.value
+    return (field?.invalid.value && (!wrong || (instance?.vnode.el as Node | null)?.contains(wrong))) || flag('aria-invalid') || undefined
+  })
   /** `required` in a template arrives as an empty string. */
   const flag = (name: string): boolean => attrs[name] !== undefined && attrs[name] !== null && attrs[name] !== false && attrs[name] !== 'false'
   return {
@@ -66,11 +74,11 @@ export function useControl(describedBy: () => (string | undefined)[] = () => [])
         ...rest,
         id: field && !field.group.value ? field.id : attrs['id'],
         required: field?.required.value || flag('required') || undefined,
-        'aria-invalid': field?.invalid.value || flag('aria-invalid') || undefined,
+        'aria-invalid': refused.value,
         'aria-describedby': [...describedBy(), attrs['aria-describedby'] as string | undefined, field?.describedBy.value].filter(Boolean).join(' ') || undefined,
       }
     }),
-    box: computed(() => ({ class: attrs['class'], style: attrs['style'], 'data-invalid': field?.invalid.value || flag('aria-invalid') || undefined })),
+    box: computed(() => ({ class: attrs['class'], style: attrs['style'], 'data-invalid': refused.value })),
     name: computed(() => field?.label.value ?? (attrs['aria-label'] as string | undefined) ?? ''),
   }
 }

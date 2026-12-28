@@ -56,7 +56,7 @@ Do not load:
 | `hint` | `string` | none | what to know before filling it in; it stays under an error, where it is needed most |
 | `error` | `string` | none | what the server or the page refuses. The short phrases of servers ("must not be empty") become a sentence. Shown with an icon, never by colour alone; marks the control invalid |
 | `warning` | `string` | none | worth knowing, but it stops nobody: "This number was used on 12 November.". An error goes first |
-| `success` | `string` | none | checked, and right: "Confirmed by the register.". Only for what somebody waits for, not for every field that is filled in |
+| `success` | `string` | none | checked, and right: "Confirmed by the register.". Only for what somebody waits for, not for every field that is filled in, and only as long as the field holds what was checked |
 | `required` | `boolean` | `false` | a mark on the label, `required` on the control |
 | `optional` | `boolean` | `false` | the word "optional" beside the label: for the few in a form where most are needed |
 | `hideLabel` | `boolean` | `false` | label for assistive technology only (search boxes) |
@@ -88,12 +88,20 @@ One way for all of them. The Field says what the browser finds; `error` says wha
 |--------|---------------------|
 | the form is sent | every wrong field says so, the first one gets the focus |
 | a field is left | it says so when its value was changed and is wrong. One that was only passed through stays quiet |
-| while typing | the sentence goes as soon as the value is right; none ever comes |
+| while typing | none ever comes. One that stands there keeps up: "12 characters too many" counts down, and it goes as soon as the value is right |
 | another field makes it wrong | a control that knows its own rule says so at once with `useField()?.judge(control)`, as a due date before the invoice date |
 | a press on something else | a line comes or goes only after the click has landed, so nothing moves away from under it |
 
-A rule the browser does not know: `element.setCustomValidity('Ends before it starts.')` on the control,
-or `error` from the page.
+`error` only says something. It does not hold the form back: whether a refused value is right by now, only
+the server knows. A rule of the page that must hold it back belongs to the control as well:
+
+```ts
+const vat = useTemplateRef('vat') // <Field :error="vatError"><Input ref="vat" ... /></Field>
+useRefusal(() => vat.value?.input, () => vatError.value) // ui/Field/field.ts; undefined: nothing is wrong
+```
+
+Then sending stops, the Field says why and the control has the focus. In a `group` only the control that is
+wrong is marked; an `error` from the page is about all of them.
 
 ## Motion
 

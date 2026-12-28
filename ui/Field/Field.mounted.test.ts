@@ -7,6 +7,7 @@ import Input from '../Input/Input.vue'
 import RadioGroup from '../RadioGroup/RadioGroup.vue'
 import Textarea from '../Textarea/Textarea.vue'
 import Field from './Field.vue'
+import { validityText } from './validity'
 
 const field = (props: Record<string, unknown>, control: () => VNodeChild): VNodeChild => h(Field as Component, props, { default: control })
 
@@ -77,6 +78,39 @@ describe('what the browser finds', () => {
     expect([said('email'), control('email').hasAttribute('aria-invalid')]).toEqual(['', false])
     await type('email', 'ines@')
     expect(said('email')).toBe('')
+  })
+  test('a sentence keeps up with what is typed: the same line, read out when they are done', async () => {
+    const { send, type, said, control } = form()
+    await type('name', 'Ines')
+    await type('email', '')
+    control('email').required = true
+    await send()
+    const line = (): HTMLElement => control('email').closest('.ui-field')!.querySelector('.ui-field__error')!
+    const first = line()
+    expect([said('email'), first.getAttribute('role')]).toEqual(['Fill this in.', 'alert'])
+    await type('email', 'ines')
+    expect([said('email'), line() === first, line().getAttribute('role')]).toEqual(['Write an email address like name@example.com.', true, null])
+    control('email').dispatchEvent(new Event('change', { bubbles: true }))
+    await settle(1)
+    expect(line().getAttribute('role')).toBe('alert')
+  })
+  test('of several fields in a group only the wrong one is marked; an error of the page is about all of them', async () => {
+    const error = ref<string>()
+    const { root } = mount(defineComponent(() => () => h('form', [field({ label: 'Opening hours', group: true, error: error.value }, () => ['from', 'to'].map((name) => h(Input as Component, { name, 'aria-label': name, required: true, modelValue: name === 'from' ? '08:00' : '' })))])))
+    const marked = (): string[] => [...root.querySelectorAll<HTMLInputElement>('input[aria-invalid]')].map((input) => input.name)
+    root.querySelector('form')!.requestSubmit()
+    await settle(1)
+    expect(marked()).toEqual(['to'])
+    error.value = 'Closes before it opens.'
+    await settle(1)
+    expect(marked()).toEqual(['from', 'to'])
+  })
+  test('too short says how much is missing', () => {
+    const control = Object.assign(document.createElement('input'), { minLength: 12, value: 'kurz' })
+    // jsdom knows tooShort only after somebody typed.
+    Object.defineProperty(control, 'validity', { value: { tooShort: true } })
+    const t = (key: string, named: Record<string, unknown> = {}): string => `${key} ${named['n']}`
+    expect(validityText(control, t)).toBe('ui.fieldShortBy 8')
   })
   test('a value the page sets clears it too, and so does a reset', async () => {
     const { send, said, values, view } = form()
@@ -197,9 +231,15 @@ describe('a limit', () => {
     area.dispatchEvent(new Event('input', { bubbles: true }))
     await settle(1)
     expect([count(), text.value, area.validity.valid]).toEqual(['14 of 10', 'Gate 3 is shut', false])
+    expect(document.getElementById(area.getAttribute('aria-describedby')!)!.textContent).toBe('At most 10 characters. 4 characters too many.')
     root.querySelector('form')!.requestSubmit()
     await settle(1)
-    expect(root.querySelector('.ui-field__error')!.textContent).toBe('4 characters too many.')
+    const line = root.querySelector('.ui-field__error')!
+    expect(line.textContent).toBe('4 characters too many.')
+    area.value = 'Gate 3 is sh'
+    area.dispatchEvent(new Event('input', { bubbles: true }))
+    await settle(1)
+    expect([line.textContent, line.isConnected]).toEqual(['2 characters too many.', true])
     text.value = 'Gate 3 🚚'
     await settle(1)
     expect([count(), area.validity.valid, root.querySelector('.ui-field__error') === null]).toEqual(['8 of 10', true, true])

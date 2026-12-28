@@ -134,6 +134,11 @@ describe('what is wrong before it is sent', () => {
     await form.type('name', 'Kontor Nord')
     await form.type('email', 'ines@')
     expect(form.job.errors['email']).toBe('Write an email address like name@example.com.')
+    // While it is mended the sentence keeps up.
+    form.field('email').required = true
+    form.field('email').value = ''
+    form.field('email').dispatchEvent(new Event('input', { bubbles: true }))
+    expect(form.job.errors['email']).toBe('Fill this in.')
     await form.type('email', 'ines@kontor.example')
     expect(form.job.errors).toEqual({})
   })
