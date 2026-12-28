@@ -1,17 +1,104 @@
 <script setup lang="ts">
-import Banner from './Banner.vue'
+import { nextTick, ref } from 'vue'
 import Button from '../Button/Button.vue'
+import Card from '../Card/Card.vue'
+import CopyButton from '../CopyButton/CopyButton.vue'
+import Field from '../Field/Field.vue'
+import Input from '../Input/Input.vue'
+import Banner from './Banner.vue'
+
+const invoices = [
+  { number: '2026-0417', customer: 'Halvorsen Timber', total: '€4,218.60' },
+  { number: '2026-0422', customer: 'Okafor and Sons', total: '€1,960.00' },
+  { number: '2026-0431', customer: 'Lindqvist Boats', total: '€742.35' },
+]
+const failed = ref(true)
+const trying = ref(false)
+function tryAgain(): void {
+  trying.value = true
+  setTimeout(() => { trying.value = false; failed.value = false }, 900)
+}
+
+const refused = ref(false)
+const iban = ref('DE02 1203 0000 0000 2020 52')
+async function pay(): Promise<void> {
+  refused.value = false
+  await nextTick()
+  refused.value = true
+}
+
+const maintenance = ref(true)
+const variants = [
+  { variant: 'info', title: 'December is still open', text: 'Bookings up to Dec 31 go into this period.' },
+  { variant: 'success', title: 'The return was accepted', text: 'The tax office confirmed it on Dec 14 at 09:12.' },
+  { variant: 'warning', title: '10 of 16 lifting columns are missing', text: 'They are expected on Jan 26. The first three benches can be built.' },
+  { variant: 'danger', title: 'The payment run was stopped', text: 'The bank refused the limit of €50,000. Nothing was paid.' },
+] as const
 </script>
 
 <template>
-  <section class="stack">
-    <Banner variant="warning">Connection lost, showing the last known data.<template #action><Button size="sm">Retry</Button></template></Banner>
-    <Banner variant="info" dismissible>Maintenance tonight 22:00 to 23:00 CET.</Banner>
-    <Banner variant="danger">You are acting as ada@example.com.<template #action><Button size="sm" variant="danger" data-action="stopImpersonation">Stop</Button></template></Banner>
-    <Banner variant="success">Export finished.</Banner>
+  <section>
+    <h2>A read that failed: the last data stays</h2>
+    <Card title="Open invoices">
+      <div class="stack">
+        <Banner :open="failed" variant="danger" title="The list is not up to date">
+          You see the invoices of 09:44. Payments since then are missing.
+          <template #action><Button size="sm" :loading="trying" @click="tryAgain">Try again</Button></template>
+        </Banner>
+        <table class="rows">
+          <tbody><tr v-for="each in invoices" :key="each.number"><td>{{ each.number }}</td><td>{{ each.customer }}</td><td>{{ each.total }}</td></tr></tbody>
+        </table>
+      </div>
+    </Card>
+  </section>
+  <section>
+    <h2>What it says: news, done, watch out, stopped</h2>
+    <div class="stack">
+      <Banner v-for="{ variant, title, text } in variants" :key="variant" :variant="variant" :title="title" live="off">{{ text }}</Banner>
+    </div>
+  </section>
+  <section>
+    <h2>Above the Button that was refused</h2>
+    <form class="form" @submit.prevent="pay">
+      <Field label="Account"><Input v-model="iban" name="iban" /></Field>
+      <Banner :open="refused" variant="danger" title="The bank does not know this account">
+        Check the last four digits. If they are right, tell us the reference 7F3A-21C9.
+        <template #action><CopyButton value="7F3A-21C9" label="Copy reference" variant="secondary" /></template>
+      </Banner>
+      <Button type="submit" variant="primary" data-action="payInvoice">Pay €4,218.60</Button>
+    </form>
+  </section>
+  <section>
+    <h2>In the shell, from edge to edge, until it is closed</h2>
+    <div class="shell">
+      <Banner v-model:open="maintenance" wide variant="warning" title="Maintenance tonight from 22:00 to 23:00" dismissible>
+        Save what you are working on before. Reading works all the time.
+      </Banner>
+      <div class="page">
+        <strong>Orders</strong>
+        <p>€7,091.05 is still to come in.</p>
+        <Button size="sm" :disabled="maintenance" @click="maintenance = true">Show the notice again</Button>
+      </div>
+    </div>
+  </section>
+  <section>
+    <h2>One line</h2>
+    <div class="stack">
+      <Banner live="off">You see version 3 of 4, not the current one.<template #action><Button size="sm">Open version 4</Button></template></Banner>
+      <Banner live="off" variant="success" dismissible>Export finished: 1,284 rows.</Banner>
+    </div>
   </section>
 </template>
 
 <style scoped>
 .stack { display: flex; flex-direction: column; gap: var(--ui-space-3); }
+.rows { width: 100%; border-collapse: collapse; font-size: var(--ui-text-sm); }
+.rows td { padding-block: var(--ui-space-2); }
+.rows tr + tr td { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
+.rows td:last-child { text-align: end; }
+.form { display: flex; flex-direction: column; align-items: stretch; gap: var(--ui-space-4); max-width: 28rem; }
+.shell { overflow: hidden; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); background: var(--ui-bg); }
+.page { padding: var(--ui-page-p); }
+.page strong { font-size: var(--ui-text-xl); }
+.page p { margin-block: var(--ui-space-1) var(--ui-space-4); color: var(--ui-muted); }
 </style>

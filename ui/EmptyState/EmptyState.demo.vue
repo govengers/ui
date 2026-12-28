@@ -69,7 +69,7 @@ function tryAgain(): void {
         </EmptyState>
       </Card>
       <Card title="Bank movements">
-        <EmptyState kind="failed" title="The bank did not answer" description="Movements up to 27.12.2026, 18:05 are already booked and safe.">
+        <EmptyState kind="failed" title="The bank did not answer" description="Movements up to Dec 27, 18:05 are already booked and safe.">
           <template #action><Button :loading="trying" @click="tryAgain">Try again</Button></template>
         </EmptyState>
       </Card>

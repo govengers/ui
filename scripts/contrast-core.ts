@@ -75,6 +75,10 @@ export const pairs: Pair[] = [
   ]),
   ...mark('--ui-surface', '--ui-danger'),
   ...seen('--ui-danger-soft', 1.08, '--ui-surface'),
+  ...mark('--ui-danger', '--ui-danger-soft'),
+  // A Banner writes in ink and lets the ground and the sign speak.
+  ...text('--ui-ink', '--ui-danger-soft', '--ui-success-soft', '--ui-warning-soft', '--ui-info-soft'),
+  ...text('--ui-ink-2', '--ui-danger-soft', '--ui-success-soft', '--ui-warning-soft', '--ui-info-soft'),
 
   ...text('--ui-on-chrome', '--ui-chrome'),
   ...text('--ui-on-nav', '--ui-nav'),
