@@ -45,7 +45,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/blocks/LineItems: Lines of an invoice, order or quote, with totals (invoice lines)
 - ui/blocks/LiveForm*: State of an edit form over a live record that saves only touched fields (useLiveForm)
 - ui/blocks/Markdown*: Formatted text: a safe viewer and an editor (rich text, mention)
-- ui/blocks/PeriodPicker: A month, a quarter or a year of the books, with a lock on closed ones (accounting period)
+- ui/blocks/PeriodPicker: A month, a quarter or a year of the books, with the closed ones on a ground of their own (accounting period)
 - ui/blocks/RangePicker: From one day to another: a quick choice, typed or in a calendar (date range, period)
 - ui/blocks/RecurrenceField: When something comes back, as a sentence with its next dates (recurring, repeat)
 - ui/blocks/Stepper: A form in several steps: errors in their step, nothing lost going back, a review (wizard)

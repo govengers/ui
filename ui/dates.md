@@ -55,6 +55,7 @@ Do not load:
 | `firstWeekday(locale)` | the day a week begins with there |
 | `formatDay(day, locale, options?)` | `28.12.2026`, `12/28/2026`; other forms by the options of `Intl.DateTimeFormat` |
 | `formatDays({ from, to }, locale, month?)` | `December 2026` for a whole month (`Dec 2026` with `short`), `2026`, one day, else `1 – 14 Dec 2026` |
+| `formatBetween({ from, to }, locale, options)` | the two days in another form, by the options of Intl: `Dec 1 – 14` |
 | `dayShape(locale)` | how digits stand there: `{ order: 'dmy', separator: '.' }` |
 | `monthNames(locale, form?)`, `weekdayNames(locale, form?, first?)` | the names, `long`, `short` or `narrow` |
 
