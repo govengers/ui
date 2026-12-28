@@ -129,9 +129,43 @@ describe('WhatsNew', () => {
     const view = visit('2.3', { readSeen: () => seen })
     await settle()
     seen = '2.4'
-    await wait(60)
+    await wait(260)
     await settle()
     expect(isShown(panel(view)!)).toBe(false)
+  })
+
+  test('asked once more it says nothing: nobody knows, and it does not come', async () => {
+    let asked = 0
+    const view = visit('2.3', { readSeen: () => ((asked += 1) === 1 ? '2.3' : Promise.reject(new Error('offline'))) })
+    await wait(260)
+    await settle()
+    expect([asked, isShown(panel(view)!)]).toEqual([2, false])
+  })
+
+  test('when the page has something else in front by the time the memory answers, it waits', async () => {
+    let asked = 0
+    let answer!: (line: string) => void
+    const view = visit('2.3', { readSeen: () => ((asked += 1) === 1 ? '2.3' : new Promise<string>((done) => { answer = done })) })
+    await until(() => asked === 2)
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true })
+    answer('2.3')
+    await settle()
+    const covers = isShown(panel(view)!)
+    Reflect.deleteProperty(document, 'hidden')
+    expect(covers).toBe(false)
+    // Free again, it is asked again and comes.
+    await until(() => asked === 3)
+    answer('2.3')
+    await until(() => isShown(panel(view)!))
+  })
+
+  test('in another language all of it is in that language', async () => {
+    const said = ref(releases)
+    const view = mount(defineComponent(() => () => h(WhatsNew, { version: '2.4.1', releases: said.value, readSeen: () => '2.3', writeSeen: () => undefined })))
+    await until(() => isShown(panel(view)!))
+    said.value = releases.map((line) => ({ ...line, title: `${line.title}, auf Deutsch` }))
+    await settle()
+    expect(panel(view)!.querySelector('h2')?.textContent).toBe('Saved filters, auf Deutsch')
   })
 
   test('the Button leads where the words above it say, never to the thing after it', async () => {

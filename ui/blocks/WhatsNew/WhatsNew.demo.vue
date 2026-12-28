@@ -87,7 +87,7 @@ const { form, errors } = useSubmit(async () => {
       <Button size="sm" variant="ghost" @click="comeBack('2.1')">Come back after two versions</Button>
       <Button size="sm" variant="ghost" @click="all = true">What's new, from a menu</Button>
     </div>
-    <WhatsNew v-if="away" :key="visit" v-model:open="all" version="2.4.1" :releases="releases" :read-seen="() => away" :write-seen="(line) => void (away = line)" :to="{ hash: '#changelog' }" />
+    <WhatsNew v-if="away" :key="visit" v-model:open="all" version="2.4.1" :releases="releases" :read-seen="() => away" :write-seen="(line) => void (away = line)" to="/pages/Changelog" />
     <Toast />
   </section>
 </template>
@@ -101,5 +101,7 @@ const { form, errors } = useSubmit(async () => {
   .page { width: min(60rem, 90vw); min-height: 30rem; }
 }
 .naming { display: flex; flex-wrap: wrap; align-items: start; gap: var(--ui-space-3); }
+/* On the line of the fields, not of their labels, also when one says what is wrong below it. */
+@media (min-width: 48rem) { .naming > .ui-button { margin-block-start: calc(var(--ui-text-sm) * var(--ui-leading) + var(--ui-space-1)); } }
 .naming > :first-child, .naming > :nth-child(2) { flex: 1 1 10rem; max-width: 16rem; }
 </style>

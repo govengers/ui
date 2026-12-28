@@ -2,7 +2,7 @@
 // WhatsNew: after an update, once, in the lower corner: what the person can do now, and one Button that
 // leads there. It takes no focus and covers no work; the rest is behind "All changes", and `open` brings
 // it back from a menu. changelog.ts decides whether there is something to say.
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, type RouteLocationRaw } from 'vue-router'
 import Button from '../../Button/Button.vue'
@@ -49,10 +49,16 @@ const { t, locale } = useI18n()
 const id = useId()
 const route = useRoute()
 const panel = useTemplateRef<HTMLElement>('panel')
-/** What came since the last visit, newest first, also when nothing of it is worth the corner. */
-const missed = shallowRef<ReleaseLine[]>([])
-/** The same, once it comes into the corner. */
-const news = shallowRef<ReleaseLine[]>([])
+/** The line this person saw last, once that is known. */
+const last = ref<string>()
+/** What came since then, newest first, also when nothing of it is worth the corner. Read off `releases`: they may come in another language. */
+const missed = computed(() => {
+  const running = versionLine(props.version)
+  return running && last.value ? linesSince(linesOf(props.releases, props.version), running, last.value) : []
+})
+/** It is worth the corner. */
+const telling = ref(false)
+const news = computed(() => (telling.value ? missed.value : []))
 const shown = ref(false)
 let remember: string | undefined
 let since = 0
@@ -103,16 +109,14 @@ onMounted(async () => {
     return // unknown: stay silent rather than show the notes on every load
   }
   if (unmounted) return
-  const releases = linesOf(props.releases, props.version)
-  const decision = decideWhatsNew(releases, props.version, seen)
-  const [running, last] = [versionLine(props.version), versionLine(seen)]
-  if (running && last) missed.value = linesSince(releases, running, last)
+  const decision = decideWhatsNew(linesOf(props.releases, props.version), props.version, seen)
+  last.value = versionLine(seen)
   remember = decision.remember
   if (decision.show === undefined) {
     if (remember !== undefined) void store(remember)
     return
   }
-  news.value = missed.value
+  telling.value = true
   if (open.value || opened) readUp()
   else wait()
 })
@@ -127,11 +131,18 @@ const busy = (): boolean => topModal.value !== null || document.hidden || (match
 function wait(): void {
   timer = setTimeout(() => (busy() ? wait() : void showUnseen()), calm)
 }
-/** Asked once more: it may have been read in another tab since this page was opened. */
+/** Asked once more: it may have been read in another tab since this page was opened. Without an answer nobody knows, and it does not come. */
 async function showUnseen(): Promise<void> {
-  const seen = versionLine(await Promise.resolve().then(ask).catch(() => undefined))
+  let seen: string | undefined
+  try {
+    seen = versionLine(await ask())
+  } catch {
+    return
+  }
   if (unmounted || opened || (seen !== undefined && compareVersions(seen, remember!) >= 0)) return
-  await show()
+  // The answer took its time: somebody may have opened a dialog meanwhile.
+  if (busy()) wait()
+  else await show()
 }
 
 const lift = '--ui-toast-lift'
@@ -206,7 +217,7 @@ watch(() => route?.path, () => { if (shown.value && performance.now() - since > 
       </header>
       <p v-if="sentence"><strong v-if="whom" class="ui-whats-new__whom">{{ whom }}: </strong>{{ sentence }}</p>
       <ul v-if="others.length > 0" class="ui-whats-new__features">
-        <WhatsNewItem v-for="item in others" :key="item" :text="item" :audience="features?.audiences?.[item]" :lead="features?.leads?.[item]" @follow="follow" />
+        <WhatsNewItem v-for="(item, at) in others" :key="at" :text="item" :audience="features?.audiences?.[item]" :lead="features?.leads?.[item]" @follow="follow" />
       </ul>
       <p v-if="also" class="ui-whats-new__also">{{ t('ui.whatsNewAlso', { what: also }) }}</p>
       <div class="ui-whats-new__ways">
@@ -226,7 +237,7 @@ watch(() => route?.path, () => { if (shown.value && performance.now() - since > 
           <p v-if="line.intro" class="ui-whats-new__intro">{{ line.intro }}</p>
           <template v-for="list in mergedGroups(line)" :key="list.group">
             <component :is="nth > 0 ? 'h4' : 'h3'" class="ui-whats-new__group">{{ t(groupLabels[list.group]) }}</component>
-            <ul class="ui-whats-new__items"><WhatsNewItem v-for="item in list.items" :key="item" :text="item" :audience="list.audiences?.[item]" :lead="list.leads?.[item]" @follow="(elsewhere) => (open = elsewhere)" /></ul>
+            <ul class="ui-whats-new__items"><WhatsNewItem v-for="(item, at) in list.items" :key="at" :text="item" :audience="list.audiences?.[item]" :lead="list.leads?.[item]" @follow="(elsewhere) => (open = elsewhere)" /></ul>
           </template>
         </section>
       </div>
@@ -243,7 +254,7 @@ watch(() => route?.path, () => { if (shown.value && performance.now() - since > 
   --ui-origin-x: 100%;
   --ui-origin-y: 100%;
   --_gap: var(--ui-space-4);
-  --_foot: calc(var(--_gap) + max(0px, var(--ui-sticky-bottom, 0px)) + max(var(--_lift, 0px), var(--ui-toast-bar, 0px)));
+  --_foot: calc(var(--_gap) + max(env(safe-area-inset-bottom, 0px), var(--ui-sticky-bottom, 0px)) + max(var(--_lift, 0px), var(--ui-toast-bar, 0px)));
   position: fixed;
   inset-block: auto var(--_foot);
   inset-inline: auto calc(var(--_gap) + var(--ui-toast-dock, 0px));

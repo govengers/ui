@@ -11,7 +11,7 @@ const emit = defineEmits<{ follow: [elsewhere: boolean] }>()
 
 <template>
   <li class="ui-whats-new-item">
-    <strong v-if="audience" class="ui-whats-new-item__audience">{{ audience }}: </strong>{{ text }}
+    <strong v-if="audience" class="ui-whats-new-item__audience">{{ audience }}: </strong><template v-if="text !== lead?.label">{{ text }}</template>
     <a v-if="lead && /^https?:/.test(lead.to)" class="ui-whats-new-item__lead" :href="lead.to" target="_blank" rel="noopener" @click="emit('follow', true)">{{ lead.label }}</a>
     <RouterLink v-else-if="lead" class="ui-whats-new-item__lead" :to="lead.to" @click="emit('follow', $event.metaKey || $event.ctrlKey || $event.shiftKey)">{{ lead.label }}</RouterLink>
   </li>
@@ -20,7 +20,7 @@ const emit = defineEmits<{ follow: [elsewhere: boolean] }>()
 <style scoped>
 /* The link stays in one piece, on the next line where this one has no room; longer than a line it breaks. */
 .ui-whats-new-item__audience { font-weight: var(--ui-weight-semibold); }
-.ui-whats-new-item__lead { display: inline-block; max-width: 100%; font-weight: var(--ui-weight-medium); }
+.ui-whats-new-item__lead { display: inline-block; min-height: 1.5rem; max-width: 100%; font-weight: var(--ui-weight-medium); }
 /* A finger needs more than the height of a line: there it has one of its own. */
 @media (pointer: coarse) { .ui-whats-new-item__lead { display: flex; align-items: center; width: fit-content; min-height: var(--ui-touch-min); } }
 </style>

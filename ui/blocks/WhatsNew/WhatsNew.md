@@ -68,7 +68,7 @@ Do not load:
 
 | Event | Payload | When |
 |-------|---------|------|
-| `close` | none | the panel is gone and the line is stored |
+| `close` | none | the panel is gone, and `writeSeen` has answered. When it failed the line comes once more at the next visit |
 
 ## When it comes and goes
 
@@ -113,5 +113,5 @@ A region named by the release, announced politely. It changes no data, so it has
 - Let the first item under Features be the one the title names, and end it in a link: `[Open the customers](/customers)`. The
   words of the link stand on the Button, so say what happens. Without a way there it is only read.
 - A patch never brings it. To announce something, cut a minor with an item under Features.
-- A memory that cannot be read counts as unknown: it stays silent instead of coming at every load.
+- A memory that cannot be read, now or in the moment before it comes, counts as unknown: it stays silent instead of coming at every load.
 - It sets `--ui-toast-lift` on `<html>` while it stands, on top of what a stylesheet of the page says there.
