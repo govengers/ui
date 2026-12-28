@@ -141,6 +141,11 @@ describe('copy.mjs', () => {
       expect(await new Response(child.stderr).text()).toBe('')
       expect(await child.exited).toBe(0)
       expect(readFileSync(join(folder, 'src/ui/Badge/Badge.vue'), 'utf8')).toContain('ui-badge')
+      // The letters of a look are files of their own: from the same site, whole.
+      const look = Bun.spawn([process.execPath, 'copy.mjs', 'look', 'ledger', '--from', `http://127.0.0.1:${server.port}/ui`], { cwd: folder, stdout: 'pipe', stderr: 'pipe' })
+      expect(await new Response(look.stderr).text()).toBe('')
+      const [font] = [...new Bun.Glob('src/ui/fonts/**/*.woff2').scanSync(folder)]
+      expect(readFileSync(join(folder, font!)).subarray(0, 4).toString()).toBe('wOF2')
     } finally { await server.stop(true) }
   })
 })

@@ -11,7 +11,8 @@ const modules = ['merge', 'project', 'run']
 const site = `
 // Where the files come from: this site, or another copy of it (--from http://127.0.0.1:4173/ui/).
 const at = process.argv.indexOf('--from')
-const home = at > 0 ? process.argv[at + 1].replace(/\\/?$/, '/') : '${home}'
+const published = '${home}'
+const home = at > 0 ? process.argv[at + 1].replace(/\\/?$/, '/') : published
 
 async function get(address) {
   const answer = await fetch(address)
@@ -26,7 +27,11 @@ const source = {
     const { items, meta: { missing } } = await (await get(\`\${home}r/registry.json\`)).json()
     return { items: items.map(({ name, description, categories, meta }) => ({ name, description, words: meta.intent, group: categories[0] })), missing }
   },
-  bytes: async address => new Uint8Array(await (await get(address)).arrayBuffer()),
+  bytes: async address => {
+    const answer = await get(address.replace(published, home))
+    if (!answer) throw new Error(\`\${address.replace(published, home)} is not there\`)
+    return new Uint8Array(await answer.arrayBuffer())
+  },
 }
 
 try { process.exitCode = await run(process.argv.slice(2), source) }
