@@ -1,0 +1,44 @@
+import { describe, expect, test } from 'bun:test'
+import { isDone, shownIn, standingOf, waitingFor, type RoutePerson, type RouteStep } from './route'
+
+const yes = (name: string, at?: string): RoutePerson => ({ name, answer: 'approved', at })
+const open = (name: string): RoutePerson => ({ name })
+const step = (people: RoutePerson[], need?: 'all' | 'one'): RouteStep => ({ people, need })
+
+describe('route', () => {
+  test('all of a step have to agree unless one is enough', () => {
+    expect(isDone(step([yes('A'), open('B')]))).toBe(false)
+    expect(isDone(step([yes('A'), open('B')], 'one'))).toBe(true)
+    expect(isDone(step([open('A'), open('B')], 'one'))).toBe(false)
+  })
+
+  test('it stands at the first step that has not agreed, since the step before agreed: two people of one step wait side by side', () => {
+    const steps = [step([yes('A', '2027-01-05T09:00:00Z')]), step([yes('B', '2027-01-08T09:00:00Z'), open('C')]), step([open('D')])]
+    expect(standingOf(steps, '2027-01-04T09:00:00Z')).toEqual({ states: ['done', 'waiting', 'next'], at: 1, since: '2027-01-05T09:00:00Z' })
+    expect(waitingFor(steps).map(({ name }) => name)).toEqual(['C'])
+    expect(standingOf([step([open('A')])], '2027-01-04T09:00:00Z').since).toBe('2027-01-04T09:00:00Z')
+  })
+
+  test('who took over has it since then', () => {
+    const steps = [step([yes('A', '2027-01-05T09:00:00Z')]), step([{ name: 'C', handedFrom: { name: 'B', at: '2027-01-09T09:00:00Z' } }])]
+    expect(standingOf(steps).since).toBe('2027-01-09T09:00:00Z')
+  })
+
+  test('sent back it waits for nobody on the route', () => {
+    const steps = [step([yes('A', '2027-01-05T09:00:00Z')]), step([{ name: 'B', answer: 'sentBack', at: '2027-01-06T09:00:00Z' }]), step([open('C')])]
+    expect(standingOf(steps)).toEqual({ states: ['done', 'back', 'next'], at: 1, since: '2027-01-06T09:00:00Z' })
+    expect(waitingFor(steps)).toEqual([])
+  })
+
+  test('sent back to somebody on the route, it waits there, since then', () => {
+    const steps = [step([open('A')]), step([{ name: 'B', answer: 'sentBack', at: '2027-01-06T09:00:00Z' }])]
+    expect(standingOf(steps, '2027-01-04T09:00:00Z')).toEqual({ states: ['waiting', 'next'], at: 0, since: '2027-01-06T09:00:00Z' })
+  })
+
+  test('all agreed: past the last step; where one was enough only that one is shown', () => {
+    const last = step([open('A'), yes('B')], 'one')
+    expect(standingOf([last]).at).toBe(1)
+    expect(shownIn(last).map(({ name }) => name)).toEqual(['B'])
+    expect(shownIn(step([open('A'), open('B')], 'one'))).toHaveLength(2)
+  })
+})

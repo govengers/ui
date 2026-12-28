@@ -84,6 +84,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 
 ## Records
 - ui/blocks/Activity: Who did what when on a record, by day, with old and new values and the comments in between (activity feed, history, timeline)
+- ui/blocks/ApprovalRoute: Who has to agree, in which order, whose turn it is and since when; compact for a table cell (approval chain, approval workflow)
 - ui/blocks/DetailDrawer*: Side panel with one record, with previous and next through the list (quick view, row detail, detail panel)
 - ui/blocks/WorkflowStatus*: Lifecycle of a record with the steps that are allowed now (state machine, approval, timeline)
 
@@ -109,6 +110,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/changelog.ts: Parser for changelog files and the rule when to show the news (release notes, version history)
 - ui/dates.ts: Days without a time, as text, so that no date slips by one in another time zone (date without time, plain date)
 - ui/drag.ts: Picks up one thing or a selection by mouse, pen, finger or keys, and puts it into a place the piece defines (drag and drop, reorder, move rows)
+- ui/due.ts: Until when something has to be done, in a person's words, and whether it is late (due date, deadline, overdue)
 - ui/fit.ts: How many things of a row have room, measured, so the rest can stand behind a More (overflow, overflow menu, more button)
 - ui/focus.ts: Gives the keyboard focus a sensible place when the element that had it is gone (focus after delete, focus return)
 - ui/format.ts: Dates, relative times, numbers, money and file sizes in the app's language (currency, percent, duration, bytes)

@@ -24,6 +24,7 @@ wait behind one press, and what a colleague adds never moves the row somebody is
 ## Use something else when
 
 - Where the record stands and what may happen next: [WorkflowStatus](../WorkflowStatus/WorkflowStatus.md).
+- Who has to agree, in which order: [ApprovalRoute](../ApprovalRoute/ApprovalRoute.md).
 - News from many records for one person: [NotificationInbox](../NotificationInbox/NotificationInbox.md).
 - What is new in the application: [Changelog](../../../pages/Changelog/Changelog.md).
 

@@ -149,7 +149,7 @@ function showNew(): void {
   inset-block: calc(1.3125rem + var(--ui-space-1)) 0;
   inset-inline-start: calc((var(--ui-activity-gutter) - var(--ui-border-width)) / 2);
   width: var(--ui-border-width);
-  background: var(--ui-border);
+  background: var(--ui-track);
 }
 .ui-activity__entry:has(> [data-said])::before { inset-block-start: calc(1.75rem + var(--ui-space-1)); }
 .ui-activity__more { margin-block: 0 var(--ui-space-4); }

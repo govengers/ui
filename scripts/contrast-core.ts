@@ -70,7 +70,10 @@ export const pairs: Pair[] = [
     ...text(`--ui-${state}-ink`, '--ui-surface', '--ui-bg', '--ui-raised'),
     ...text(`--ui-on-${state}-soft`, `--ui-${state}-soft`),
     ...seen(`--ui-${state}-soft`, 1.08, '--ui-surface'),
+    // A tick drawn in the ground's colour on a filled mark.
+    ...mark('--ui-surface', `--ui-${state}`),
   ]),
+  ...mark('--ui-surface', '--ui-danger'),
   ...seen('--ui-danger-soft', 1.08, '--ui-surface'),
 
   ...text('--ui-on-chrome', '--ui-chrome'),

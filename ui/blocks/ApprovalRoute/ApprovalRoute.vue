@@ -1,0 +1,168 @@
+<script setup lang="ts">
+// ApprovalRoute: who has to agree, in which order, and where it stands: the people in steps, what each
+// of them decided and said, whose turn it is and since when. `compact` is one row of faces for a
+// table cell; everything it shows is in its name for assistive technology, too.
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Tooltip from '../../Tooltip/Tooltip.vue'
+import Icon from '../../Icon/Icon.vue'
+import { dueIn } from '../../due'
+import { formatAge, formatDateTime } from '../../format'
+import { useNow } from '../../now'
+import { isDone, namesOf, shownIn, standingOf, waitingFor, type RoutePerson, type RouteStep, type StepState } from './route'
+import RouteFace from './RouteFace.vue'
+
+const props = defineProps<{
+  steps: readonly RouteStep[]
+  /** Who asked: the first line of the route, and who has it when it was sent back. */
+  askedBy?: { name: string; src?: string | undefined } | undefined
+  /** ISO time. */
+  askedAt?: string | undefined
+  /** Until when: a date, or an ISO time. */
+  due?: string | undefined
+  /** One row of faces, for a table cell. */
+  compact?: boolean | undefined
+}>()
+defineSlots<{
+  /** Beside a person whose turn it is: remind, hand over. */
+  actions?: (scope: { person: RoutePerson; step: RouteStep; index: number }) => unknown
+}>()
+
+const { t, locale } = useI18n()
+const now = useNow()
+const standing = computed(() => standingOf(props.steps, props.askedAt))
+const finished = computed(() => standing.value.at === props.steps.length)
+const until = computed(() => (props.due && !finished.value ? dueIn(props.due, locale.value, now.value) : undefined))
+const back = computed(() => standing.value.states[standing.value.at] === 'back')
+
+const faceOf = (person: RoutePerson, state: StepState): 'approved' | 'sentBack' | 'waiting' | 'late' | 'next' =>
+  person.answer ?? (state === 'waiting' ? (until.value?.state === 'late' ? 'late' : 'waiting') : 'next')
+const moment = (at: string): string => formatDateTime(at, locale.value, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+/** What there is to say about a person, in a few words. */
+const answerOf = (person: RoutePerson): string => [t(person.answer === 'approved' ? 'ui.approved' : 'ui.sentBack'), person.at && moment(person.at)].filter(Boolean).join(', ')
+const age = (at: string): string => formatAge(at, locale.value, now.value)
+/** Since when it waits, and the last reminder; how long is left stands beside it. */
+const askedOf = (person?: RoutePerson): string => [standing.value.since && t('ui.routeAsked', { when: age(standing.value.since) }), person?.remindedAt && t('ui.routeReminded', { when: age(person.remindedAt) })].filter(Boolean).join(', ')
+function ruleOf(step: RouteStep): string | undefined {
+  const n = step.people.length
+  const done = step.people.filter(({ answer }) => answer === 'approved').length
+  if (n < 2 || isDone(step)) return undefined
+  const rule = step.need === 'one' ? t('ui.routeOne', { n }) : t(n === 2 ? 'ui.routeBoth' : 'ui.routeAll', { n, done })
+  return step.title ? `${step.title}: ${rule}` : rule
+}
+/** Any one of them can answer: since when is said once, for all of them. */
+const together = (step: RouteStep): boolean => step.need === 'one' && step.people.length > 1
+
+/** The whole route in one sentence: the name of the compact form, and what is said when it moves on. */
+const sentence = computed(() => {
+  if (finished.value) return t('ui.routeDone')
+  const step = t('ui.step', { n: standing.value.at + 1, total: props.steps.length })
+  const last = props.steps[standing.value.at]!
+  if (back.value) return `${step}. ${t('ui.routeBack', { by: last.people.find(({ answer }) => answer === 'sentBack')!.name })}`
+  const who = t('ui.routeWaits', { who: namesOf(waitingFor(props.steps), locale.value, last.need === 'one' ? 'disjunction' : 'conjunction') })
+  return `${step}. ${[who, until.value && t('ui.due', { when: until.value.text })].filter(Boolean).join(', ')}`
+})
+
+/** In a cell: at most so many steps, those that are done go first. */
+const room = 4
+const hidden = computed(() => (props.compact && props.steps.length > room ? Math.min(props.steps.length - room + 1, standing.value.at) : 0))
+</script>
+
+<template>
+  <Tooltip v-if="compact" :text="sentence" kind="label">
+    <span class="ui-approval-route" data-compact role="img" :aria-label="sentence" :data-state="finished ? 'done' : standing.states[standing.at]">
+      <span v-if="hidden > 0" class="ui-approval-route__hidden"><Icon name="check" size="sm" />{{ hidden }}</span>
+      <template v-for="(step, index) in steps" :key="index">
+        <span v-if="index >= hidden" class="ui-approval-route__faces" :data-state="standing.states[index]">
+          <RouteFace v-for="person in shownIn(step).slice(0, 3)" :key="person.name" :name="person.name" :src="person.src" :state="faceOf(person, standing.states[index]!)" />
+          <span v-if="shownIn(step).length > 3" class="ui-approval-route__rest">+{{ shownIn(step).length - 3 }}</span>
+        </span>
+      </template>
+    </span>
+  </Tooltip>
+
+  <div v-else class="ui-approval-route" :data-state="finished ? 'done' : standing.states[standing.at]">
+    <ol class="ui-approval-route__steps" :aria-label="t('ui.route')">
+      <li v-if="askedBy" class="ui-approval-route__step" data-state="done">
+        <div class="ui-approval-route__person" :data-turn="back || undefined">
+          <RouteFace :name="askedBy.name" :src="askedBy.src" :state="back ? 'waiting' : 'next'" class="ui-approval-route__asker" />
+          <div class="ui-approval-route__words">
+            <p class="ui-approval-route__name">{{ askedBy.name }}</p>
+            <p class="ui-approval-route__state">{{ back ? t('ui.routeHasIt', { when: standing.since ? age(standing.since) : '' }) : askedAt ? t('ui.routeAskedAt', { when: moment(askedAt) }) : t('ui.routeAskedFor') }}</p>
+          </div>
+        </div>
+      </li>
+      <li v-for="(step, index) in steps" :key="index" class="ui-approval-route__step" :data-state="standing.states[index]" :aria-current="standing.states[index] === 'waiting' ? 'step' : undefined">
+        <p v-if="ruleOf(step)" class="ui-approval-route__rule">
+          {{ ruleOf(step) }}<template v-if="together(step) && standing.states[index] === 'waiting'">. {{ askedOf() }}<template v-if="until">, <span :data-late="until.state === 'late' || undefined">{{ t('ui.due', { when: until.text }) }}</span></template></template>
+        </p>
+        <div v-for="person in shownIn(step)" :key="person.name" class="ui-approval-route__person" :data-turn="(standing.states[index] === 'waiting' && !person.answer) || undefined">
+          <RouteFace :name="person.name" :src="person.src" :state="faceOf(person, standing.states[index]!)" />
+          <div class="ui-approval-route__words">
+            <p><span class="ui-approval-route__name">{{ person.name }}</span><span v-if="step.title && step.people.length === 1" class="ui-approval-route__title">{{ step.title }}</span></p>
+            <p v-if="person.answer" class="ui-approval-route__state">{{ answerOf(person) }}</p>
+            <p v-else-if="standing.states[index] === 'waiting' && !together(step)" class="ui-approval-route__state">{{ askedOf(person) }}<template v-if="until">, <span :data-late="until.state === 'late' || undefined">{{ t('ui.due', { when: until.text }) }}</span></template></p>
+            <p v-if="person.handedFrom" class="ui-approval-route__state">{{ t('ui.routeHanded', { name: person.handedFrom.name }) }}<template v-if="person.handedFrom.reason">: {{ person.handedFrom.reason }}</template></p>
+            <p v-if="person.comment" class="ui-approval-route__comment">{{ person.comment }}</p>
+          </div>
+          <div v-if="$slots.actions && standing.states[index] === 'waiting' && !person.answer" class="ui-approval-route__actions"><slot name="actions" :person="person" :step="step" :index="index" /></div>
+        </div>
+      </li>
+    </ol>
+    <p class="ui-visually-hidden" role="status">{{ sentence }}</p>
+  </div>
+</template>
+
+<style scoped>
+.ui-approval-route { container-type: inline-size; min-width: 0; max-width: 40rem; font-size: var(--ui-text-sm); }
+.ui-approval-route__steps { margin: 0; padding: 0; list-style: none; }
+.ui-approval-route__step { position: relative; display: grid; gap: var(--ui-space-3); padding-block-end: var(--ui-space-5); }
+.ui-approval-route__step:last-child { padding-block-end: 0; }
+
+/* The way from one step to the next; it fills when the step is done. Two people of one step stand side
+   by side in time, so nothing leads from one to the other. */
+.ui-approval-route__step:not(:last-child) > .ui-approval-route__person:last-child::before,
+.ui-approval-route__step:not(:last-child) > .ui-approval-route__person:last-child::after,
+.ui-approval-route__rule::before {
+  content: "";
+  position: absolute;
+  inset-block: calc(1.75rem + var(--ui-space-2)) calc(-1 * var(--ui-space-3));
+  inset-inline-start: calc(0.875rem - 1px);
+  width: 2px;
+  background: var(--ui-track);
+}
+.ui-approval-route__step:not(:last-child) > .ui-approval-route__person:last-child::after { background: var(--ui-ink-2); scale: 1 0; transform-origin: top; transition: scale var(--ui-duration-slow) var(--ui-ease); }
+.ui-approval-route__step[data-state="done"]:not(:last-child) > .ui-approval-route__person:last-child::after { scale: 1 1; }
+/* A line of words between two steps: the way goes on beside it. */
+.ui-approval-route__rule::before { inset-block: calc(-1 * var(--ui-space-2)) var(--ui-space-1); }
+.ui-approval-route__step:not([data-state="next"]) > .ui-approval-route__rule::before { background: var(--ui-ink-2); }
+
+.ui-approval-route__person { position: relative; display: grid; grid-template-columns: 1.75rem minmax(0, 1fr) auto; align-items: start; column-gap: var(--ui-space-3); }
+/* A name alone is as high as the face: room for the way below it. */
+.ui-approval-route__step:not(:last-child) > .ui-approval-route__person:last-child { min-height: 2.5rem; }
+.ui-approval-route__words { min-width: 0; overflow-wrap: anywhere; padding-block-start: calc((1.75rem - 1lh) / 2); }
+.ui-approval-route__name { color: var(--ui-ink-2); }
+.ui-approval-route__step[data-state="done"] .ui-approval-route__name { color: var(--ui-ink); }
+[data-turn] .ui-approval-route__name { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
+.ui-approval-route__state { color: var(--ui-muted); }
+.ui-approval-route [data-late] { color: var(--ui-danger); }
+.ui-approval-route__comment { max-width: var(--ui-measure); margin-block-start: var(--ui-space-1); color: var(--ui-ink); white-space: pre-line; }
+.ui-approval-route__rule { position: relative; margin-block-end: calc(-1 * var(--ui-space-1)); padding-inline-start: calc(1.75rem + var(--ui-space-3)); color: var(--ui-muted); }
+.ui-approval-route__title { margin-inline-start: var(--ui-space-2); color: var(--ui-muted); }
+.ui-approval-route__actions { display: flex; gap: var(--ui-space-2); }
+
+/* ---- one row of faces ---- */
+.ui-approval-route[data-compact] { container-type: normal; display: inline-flex; align-items: center; padding-inline: 0.1875rem 0.25rem; vertical-align: middle; }
+.ui-approval-route__faces { display: inline-flex; align-items: center; }
+.ui-approval-route__faces > * + * { margin-inline-start: 0.375rem; }
+.ui-approval-route__faces + .ui-approval-route__faces::before { content: ""; width: var(--ui-space-3); height: 2px; margin-inline: 0.375rem 0.3125rem; background: linear-gradient(var(--ui-ink-2), var(--ui-ink-2)) no-repeat var(--ui-track); background-size: 0 100%; transition: background-size var(--ui-duration-slow) var(--ui-ease); }
+.ui-approval-route__faces + .ui-approval-route__faces:not([data-state="next"])::before { background-size: 100% 100%; }
+.ui-approval-route__hidden { display: inline-flex; align-items: center; gap: 0.125rem; margin-inline-end: var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-xs); }
+.ui-approval-route__hidden + .ui-approval-route__faces::before { display: none; }
+.ui-approval-route__rest { margin-inline-start: var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-xs); }
+
+@container (max-width: 26rem) {
+  .ui-approval-route__person { grid-template-columns: 1.75rem minmax(0, 1fr); }
+  .ui-approval-route__actions { grid-column: 2; margin-block-start: var(--ui-space-2); }
+}
+</style>
