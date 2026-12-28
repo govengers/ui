@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, onScopeDispose, ref } from 'vue'
+import { computed, onScopeDispose, ref, watch } from 'vue'
 import Table, { type TableColumn, type TableKey, type TableSort } from './Table.vue'
 import Button from '../Button/Button.vue'
 import EmptyState from '../EmptyState/EmptyState.vue'
+import Field from '../Field/Field.vue'
 import Icon from '../Icon/Icon.vue'
 import Input from '../Input/Input.vue'
 import Menu from '../Menu/Menu.vue'
@@ -41,15 +42,23 @@ const invoiceColumns: TableColumn[] = [
 const search = ref('')
 const found = computed(() => owed.value.filter((invoice) => `${invoice.text} ${invoice.customer} ${invoice.id}`.toLowerCase().includes(search.value.trim().toLowerCase())))
 const ticked = ref<TableKey[]>([])
-/** Of all that are ticked, the ones a search hides, too: they are paid as well. */
-const chosen = computed(() => sum(owed.value.filter((invoice) => ticked.value.includes(invoice.id)).map((invoice) => invoice.open)))
+/** Of all that are ticked, the ones a search hides, too: they are paid as well. Customer by customer: the credit of one pays no invoice of another. */
+const accounts = computed(() => {
+  const chosen = owed.value.filter((invoice) => ticked.value.includes(invoice.id))
+  return [...new Set(chosen.map((invoice) => invoice.customer))].map((customer) => sum(chosen.filter((invoice) => invoice.customer === customer).map((invoice) => invoice.open)))
+})
+const comesIn = computed(() => sum(accounts.value.filter((amount) => amount > 0)))
+const goesBack = computed(() => -sum(accounts.value.filter((amount) => amount < 0)))
+const act = computed(() => (goesBack.value === 0 ? 'payment' : comesIn.value === 0 ? 'refund' : 'payment and refund'))
+const amounts = computed(() => [comesIn.value || !goesBack.value ? `EUR ${money(comesIn.value)}` : '', goesBack.value ? `EUR ${money(goesBack.value)} back` : ''].filter(Boolean).join(', '))
 const folded = ref<TableKey[]>(['Clinic am Stadtpark'])
-/** A credit alone is no payment: that money goes back. */
-const refund = computed(() => chosen.value < 0)
+/** What a search finds is there to be seen, and afterwards the groups are as they were. */
+const foldedFound = ref<TableKey[]>([])
+watch(search, () => { foldedFound.value = [] })
+const foldedNow = computed({ get: () => (search.value ? foldedFound.value : folded.value), set: (keys) => { (search.value ? foldedFound : folded).value = keys } })
 function settle(paid: TableKey[]): void {
-  const what = `${refund.value ? 'Refund' : 'Payment'} of EUR ${money(Math.abs(chosen.value))} recorded`
   void change({
-    text: what,
+    text: `${act.value[0]!.toUpperCase()}${act.value.slice(1)} recorded, ${amounts.value}`,
     do: () => {
       const before = owed.value
       owed.value = before.filter((invoice) => !paid.includes(invoice.id))
@@ -70,8 +79,8 @@ const requests: Request[] = [
   { id: 'R-409', text: 'Cellar light flickers', from: 'Rafael Okoye', since: '2027-01-09', words: 'Third lamp from the stairs. The bulb is new.' },
 ]
 const requestColumns: TableColumn[] = [
-  { key: 'text', label: 'Request' },
-  { key: 'from', label: 'From' },
+  { key: 'text', label: 'Request', wrap: true },
+  { key: 'from', label: 'From', wrap: true },
   { key: 'since', label: 'Since', kind: 'date', align: 'end', width: '7.5rem' },
 ]
 const reading = ref<TableKey>('R-418')
@@ -91,7 +100,7 @@ const entries: Entry[] = [
 const entryColumns: TableColumn[] = [
   { key: 'date', label: 'Date', width: '8rem', phone: 'detail' },
   { key: 'text', label: 'Text', phone: 'title' },
-  { key: 'amount', label: 'Amount, EUR', align: 'end', width: '9rem', phone: 'figure' },
+  { key: 'amount', label: 'Amount, EUR', align: 'end', width: '9rem', phone: 'figure', unit: 'EUR' },
   { key: 'balance', label: 'Balance', align: 'end', width: '9rem', phone: 'detail' },
 ]
 const split = ref<TableKey[]>([4])
@@ -116,7 +125,7 @@ const partColumns: TableColumn[] = [
   { key: 'name', label: 'Part' },
   { key: 'id', label: 'Number', width: '8rem' },
   { key: 'quantity', label: 'Quantity', align: 'end', width: '8rem' },
-  { key: 'cost', label: 'Cost, EUR', align: 'end', width: '9rem' },
+  { key: 'cost', label: 'Line cost, EUR', align: 'end', width: '9rem', unit: 'EUR' },
 ]
 const openParts = ref<TableKey[]>(['FR-20'])
 
@@ -131,10 +140,10 @@ const orderColumns: TableColumn[] = [
   { key: 'name', label: 'Article' },
   { key: 'supplier', label: 'Supplier', edit: true, width: '14rem' },
   { key: 'quantity', label: 'Quantity', edit: true, align: 'end', width: '8rem' },
-  { key: 'price', label: 'Price, EUR', align: 'end' },
-  { key: 'total', label: 'Total, EUR', align: 'end', width: '9rem' },
+  { key: 'price', label: 'Unit price, EUR', align: 'end', width: '10rem' },
+  { key: 'total', label: 'Total, EUR', align: 'end', width: '9rem', unit: 'EUR' },
 ]
-/** What stands in a field and cannot be ordered, nothing or a zero: it has no sum. Whoever leaves the field so gets the last good number back. */
+/** What stands in a field and cannot be ordered, nothing or a zero: it stays there, the Field says why it cannot be, and there is no sum. */
 const typed = ref<Record<string, number | null>>({})
 function count(line: Line, quantity: number | null): void {
   if (quantity !== null && Number.isInteger(quantity) && quantity >= 1) {
@@ -256,7 +265,7 @@ function useRead(answer?: () => void) {
 }
 const again = useRead()
 const booked = ref<Receipt[]>([])
-const refused = ref({ rows: [] as Receipt[], error: 'The goods received did not load: the warehouse does not answer.' as string | undefined })
+const refused = ref({ rows: [] as Receipt[], error: 'Could not load the deliveries. The warehouse system does not answer.' as string | undefined })
 const refusedRead = useRead(() => { refused.value = { rows: receipts, error: undefined } })
 const older = ref<string | undefined>('No connection. These rows are from 10:20.')
 const olderRead = useRead(() => { older.value = undefined })
@@ -265,14 +274,14 @@ const olderRead = useRead(() => { older.value = undefined })
 <template>
   <section>
     <h2>What customers owe on 15 January 2027</h2>
-    <Table v-model:selected="ticked" v-model:folded="folded" :columns="invoiceColumns" :rows="found" row-key="id" group-by="customer" :row-name="(row) => `${row.text}, ${row.id}`" selectable caption="Open invoices">
+    <Table v-model:selected="ticked" v-model:folded="foldedNow" :columns="invoiceColumns" :rows="found" row-key="id" group-by="customer" :row-name="(row) => `${row.text}, ${row.id}`" selectable caption="Open invoices">
       <template #toolbar><Input v-model="search" class="search" type="search" name="search" placeholder="Search invoices" aria-label="Search invoices"><template #prefix><Icon name="search" /></template></Input></template>
       <template #cell-due="{ row }"><span v-if="row.due"><span class="narrow">Due </span>{{ day(row.due) }}</span><span v-if="row.late" class="late">{{ row.late }} days late</span></template>
       <template #cell-open="{ row }">{{ money(row.open) }}</template>
       <template #total-text>{{ search ? 'Found, EUR' : 'Total, EUR' }}</template>
       <template #total-open="{ rows }">{{ money(sum(rows.map((row) => row.open))) }}</template>
-      <template #selection="{ words }">{{ words }}, EUR {{ money(chosen) }}</template>
-      <template #bulk="{ selected }"><Button size="sm" variant="primary" :data-action="refund ? 'recordRefund' : 'recordPayment'" @click="settle(selected)"><template #icon><Icon name="check" /></template>{{ refund ? 'Record refund' : 'Record payment' }}</Button></template>
+      <template #selection="{ words }">{{ words }}, {{ amounts }}</template>
+      <template #bulk="{ selected }"><Button size="sm" variant="primary" :data-action="act === 'refund' ? 'recordRefund' : 'recordPayment'" @click="settle(selected)"><template #icon><Icon name="check" /></template>Record {{ act }}</Button></template>
       <template #empty>
         <EmptyState v-if="search" :query="search"><template #action><Button @click="search = ''">Clear search</Button></template></EmptyState>
         <EmptyState v-else kind="all-clear" title="Everything is paid" description="An invoice stands here until its payment is recorded." />
@@ -281,7 +290,7 @@ const olderRead = useRead(() => { older.value = undefined })
   </section>
 
   <section>
-    <h2>Reading requests one after the other</h2>
+    <h2>Repair requests, read one after the other</h2>
     <div class="frame">
       <Panes v-model="pane" :list="{ label: 'Requests', size: 40, min: 32, max: 48, bare: true }" :main="{ label: 'Request', min: 20, of: String(reading) }">
         <template #list>
@@ -298,7 +307,7 @@ const olderRead = useRead(() => { older.value = undefined })
   </section>
 
   <section>
-    <h2>A bank account whose entries open into their parts</h2>
+    <h2>Bank account in January, in euros</h2>
     <Table v-model:opened="split" :columns="entryColumns" :rows="entries" row-key="id" :has-detail="(row) => row.parts !== undefined" caption="Bank account, 4 to 12 January 2027">
       <template #cell-date="{ row }">{{ day(row.date) }}</template>
       <template #cell-amount="{ row }">{{ money(row.amount) }}</template>
@@ -312,19 +321,19 @@ const olderRead = useRead(() => { older.value = undefined })
   </section>
 
   <section>
-    <h2>A parts list, level by level</h2>
+    <h2>What goes into one workbench</h2>
     <Table v-model:opened="openParts" :columns="partColumns" :rows="bench" row-key="id" :children="(part) => part.parts" caption="Parts of workbench HD-2000">
       <template #cell-cost="{ row }">{{ money(row.cost) }}</template>
-      <template #total-name>Total, EUR</template>
+      <template #total-name>One workbench, EUR</template>
       <template #total-cost="{ rows }">{{ money(sum(rows.map((row) => row.cost))) }}</template>
     </Table>
   </section>
 
   <section>
-    <h2>Changing an order where it stands</h2>
+    <h2>An order before it goes out</h2>
     <Table :columns="orderColumns" :rows="order" row-key="id" caption="Order 2027-018">
       <template #cell-supplier="{ row }"><Select v-model="row.supplier" :name="`supplier-${row.id}`" :options="suppliers" :aria-label="`Supplier of ${row.name}`" /></template>
-      <template #cell-quantity="{ row }"><NumberField :model-value="row.id in typed ? typed[row.id] : row.quantity" :name="`quantity-${row.id}`" :min="1" :buttons="false" block :aria-label="`Quantity of ${row.name}`" @update:model-value="count(row, $event)" @change="delete typed[row.id]" /></template>
+      <template #cell-quantity="{ row }"><Field :label="`Quantity of ${row.name}`" hide-label required><NumberField :model-value="row.id in typed ? typed[row.id] : row.quantity" :name="`quantity-${row.id}`" :min="1" :buttons="false" block @update:model-value="count(row, $event)" /></Field></template>
       <template #cell-price="{ row }">{{ money(row.price) }}</template>
       <template #cell-total="{ row }">{{ cost(costOf(row)) }}</template>
       <template #total-name>Total, EUR</template>
@@ -334,15 +343,13 @@ const olderRead = useRead(() => { older.value = undefined })
 
   <section>
     <h2>Turnover of eight branches in 2026, in thousands of euros</h2>
-    <div class="half">
-      <Table v-model:sort="branchSort" :columns="monthColumns" :rows="sortedBranches" row-key="name" density="compact" narrow="columns" resizable caption="Turnover by branch, 2026, thousand EUR">
-        <template #cell-year="{ row }"><strong>{{ formatNumber(yearOf(row), 'en') }}</strong></template>
-        <template v-for="(month, index) in months" :key="month" #[cell(month)]="{ row }">{{ row.months[index] ?? '' }}</template>
-        <template #total-name="{ rows }">All {{ rows.length }} branches</template>
-        <template v-for="(month, index) in months" :key="month" #[total(month)]="{ rows }">{{ sum(rows.map((row) => row.months[index] ?? 0)) }}</template>
-        <template #total-year="{ rows }">{{ formatNumber(sum(rows.map(yearOf)), 'en') }}</template>
-      </Table>
-    </div>
+    <Table v-model:sort="branchSort" :columns="monthColumns" :rows="sortedBranches" row-key="name" density="compact" narrow="columns" resizable caption="Turnover by branch, 2026, thousand EUR">
+      <template #cell-year="{ row }"><strong>{{ formatNumber(yearOf(row), 'en') }}</strong></template>
+      <template v-for="(month, index) in months" :key="month" #[cell(month)]="{ row }">{{ row.months[index] ?? '' }}</template>
+      <template #total-name="{ rows }">All {{ rows.length }} branches</template>
+      <template v-for="(month, index) in months" :key="month" #[total(month)]="{ rows }">{{ sum(rows.map((row) => row.months[index] ?? 0)) }}</template>
+      <template #total-year="{ rows }">{{ formatNumber(sum(rows.map(yearOf)), 'en') }}</template>
+    </Table>
   </section>
 
   <section>
@@ -354,7 +361,7 @@ const olderRead = useRead(() => { older.value = undefined })
   </section>
 
   <section>
-    <h2>Orders in euros on a phone or in a drawer</h2>
+    <h2>Sales orders in a drawer, in euros</h2>
     <div class="phone">
       <Table v-model:sort="orderSort" v-model:selected="tickedOrders" :columns="orderListColumns" :rows="sortedOrders" row-key="id" :row-name="(row) => `${row.customer}, ${row.id}`" selectable caption="Sales orders">
         <template #cell-total="{ row }">{{ money(row.total) }}</template>
@@ -368,24 +375,24 @@ const olderRead = useRead(() => { older.value = undefined })
   </section>
 
   <section>
-    <h2>Reading for the first time</h2>
+    <h2>Deliveries of today, still loading</h2>
     <Table :columns="receiptColumns" :rows="[]" row-key="id" loading :loading-rows="3" caption="Goods received" />
   </section>
   <section>
-    <h2>Reading again: the rows stay until the new ones are there</h2>
+    <h2>Refreshing the deliveries</h2>
     <Table :columns="receiptColumns" :rows="receipts" row-key="id" :loading="again.busy.value" caption="Goods received"><template #toolbar><Button :loading="again.busy.value" @click="again.read"><template #icon><Icon name="refresh-cw" /></template>Refresh</Button></template></Table>
   </section>
   <section>
-    <h2>Nothing there yet</h2>
+    <h2>No deliveries yet</h2>
     <Table :columns="receiptColumns" :rows="booked" row-key="id" caption="Goods received">
       <template #empty><EmptyState kind="first-use" title="Nothing came in today" description="A delivery stands here as soon as somebody at the gate books it."><template #action><Button variant="primary" data-action="bookDelivery" @click="own(() => { booked = [receipts[0]!] })">Book a delivery</Button></template></EmptyState></template>
     </Table>
   </section>
   <section>
-    <h2>A read that failed, without rows and with those from before</h2>
+    <h2>Deliveries that did not load</h2>
     <div class="stack">
-      <Table :columns="receiptColumns" :rows="refused.rows" row-key="id" :error="refused.error" :loading="refusedRead.busy.value" caption="Goods received" @retry="refusedRead.read" />
-      <Table :columns="receiptColumns" :rows="receipts" row-key="id" :error="older" :loading="olderRead.busy.value" caption="Goods received" @retry="olderRead.read" />
+      <Table :columns="receiptColumns" :rows="refused.rows" row-key="id" :error="refused.error" :loading="refusedRead.busy.value" caption="Goods received at the main gate" @retry="refusedRead.read" />
+      <Table :columns="receiptColumns" :rows="receipts" row-key="id" :error="older" :loading="olderRead.busy.value" caption="Goods received at the yard gate" @retry="olderRead.read" />
     </div>
     <Toast />
   </section>
@@ -399,9 +406,9 @@ const olderRead = useRead(() => { older.value = undefined })
 .words { max-width: 36rem; }
 .parts { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: var(--ui-space-1) var(--ui-space-5); margin: 0; }
 .parts dd { margin: 0; text-align: end; }
-.half { max-width: 52rem; }
-@media (max-width: 40rem) { .frame { height: 24rem; } }
 .phone { max-width: 24rem; }
+/* Its rows take two lines there: all five of them. */
+@media (max-width: 40rem) { .frame { height: 21.5rem; } }
 .drawing { display: block; width: 100%; border: var(--ui-border-width) solid var(--ui-divider); border-radius: var(--ui-radius-sm); background: var(--ui-surface); color: var(--ui-ink-2); }
 .drawing path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .stack { display: grid; gap: var(--ui-space-6); }
