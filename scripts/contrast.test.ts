@@ -209,7 +209,8 @@ describe('the drawing of a look', () => {
     for (const preset of new Bun.Glob('*.css').scanSync(`${import.meta.dir}/../ui/presets`)) drawn.push(...[readTokens(await Bun.file(`${import.meta.dir}/../ui/presets/${preset}`).text()).get('--ui-brand-pattern')].filter(value => value !== undefined))
     expect(new Set(drawn).size).toBe(drawn.length)
     for (const pattern of drawn) {
-      const svg = /^url\("data:image\/svg\+xml,(<svg .*<\/svg>)"\) /.exec(pattern)?.[1]
+      // A fade may lie over it, so that it sinks into the ground above the words.
+      const svg = /^(?:linear-gradient\(.+\) intersect, )?url\("data:image\/svg\+xml,(<svg .*<\/svg>)"\) /.exec(pattern)?.[1]
       expect(svg, pattern.slice(0, 60)).toBeDefined()
       expect(svg).toMatch(/^<svg xmlns='http:\/\/www\.w3\.org\/2000\/svg' width='\d+' height='\d+'/)
       // A "#" would end the address of the data URI, and any colour but black says nothing in a mask.

@@ -76,9 +76,11 @@ four signals over time, `ledger` a page of an account book, `signal` the marking
 lines of a sea chart, `orchard` a planting plan, `soft` big and small
 round tiles. `neutral` has none: the ground alone.
 
-For a brand of your own: one tile, seamless, lines of 1px, drawn from the bottom up (`0 100%`), for a thing the
+For a brand of your own: one tile, seamless, lines of 1px, drawn from the bottom up (`0 100%`), or from the top (`0 0`) where it fades, for a thing the
 product is about. A line that leaves the tile comes in again on the other side, or it is seen at every seam. In a band
 the drawing comes out of the ground over `--ui-brand-edge`; solid marks look lit by that, so signal sets it to `0px`.
+Lines in all directions end above the words as if cut: `linear-gradient(to top, transparent, black 9rem) intersect, `
+before the tile lets them sink into the ground, as in harbour.
 
 ```css
 --ui-brand-pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' fill='none' stroke='black'><path d='M0 47.5H48M23.5 0V48'/></svg>") 0 100%;
