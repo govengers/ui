@@ -7,6 +7,8 @@ export const workspaces: readonly Workspace[] = [
   { id: 'norrholt', name: 'Norrholt' },
   { id: 'partners', name: 'Harbour Museum partners' },
 ]
+/** What Ines looked for in the last days, the newest first. */
+export const searches = ['HM-204', 'label proof', 'suction lifter', 'trade fair', 'contingency']
 export const lastVisit = on(18, '17:34')
 
 const office = ['08:00', '17:00'] as const

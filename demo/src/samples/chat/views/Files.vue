@@ -15,7 +15,7 @@ import Tabs from '../../../../../ui/Tabs/Tabs.vue'
 import { useTab } from '../../../../../ui/Tabs/tabs'
 import { textIn, useAddress } from '../../../../../ui/address'
 import FacetFilter from '../../../../../ui/blocks/FacetFilter/FacetFilter.vue'
-import { chipText, type FacetClause, type FacetDefinition } from '../../../../../ui/blocks/FacetFilter/facets'
+import { chipText, fromQuery, type FacetClause, type FacetDefinition } from '../../../../../ui/blocks/FacetFilter/facets'
 import DropOverlay from '../../../../../ui/blocks/FileUpload/DropOverlay.vue'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import { byVersion, filesOf, findFiles, ofKind, postedIn } from '../derive/files'
@@ -45,13 +45,14 @@ const alone = computed(() => panes.value !== null && panes.value.room !== 'wide'
 const kinds = ['all', 'image', 'drawing', 'document'] as const
 const kind = useTab('kind', kinds)
 const text = computed({ get: () => textIn(query.value, 'q') ?? '', set: (now) => write({ q: now || undefined }) })
-const clauses = ref<FacetClause[]>([])
 const everything = computed(() => filesOf(state))
 const facets = computed<FacetDefinition[]>(() => [
   personFacet(t, everything.value.map(({ from }) => from)),
   placeFacet(t, words, everything.value.flatMap(({ id }) => postedIn(state, id).map((message) => message.in))),
   timeFacet(t),
 ])
+/** The address is read before the list is drawn; from then on FacetFilter keeps both alike. */
+const clauses = ref<FacetClause[]>(fromQuery(query.value, facets.value))
 const found = computed(() => findFiles(state, {
   text: text.value, from: chosen(clauses.value, 'from'), in: chosen(clauses.value, 'in'), except: { from: chosen(clauses.value, 'from', true), in: chosen(clauses.value, 'in', true) }, ...timeOf(clauses.value),
 }))

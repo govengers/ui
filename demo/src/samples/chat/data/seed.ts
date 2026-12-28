@@ -8,7 +8,7 @@ import { files } from './files'
 import { harbour, pane, paneThread } from './harbour'
 import { items } from './items'
 import { partnerChannels, partnerMessages, partnerSeats } from './partners'
-import { lastVisit, me, people, projects, rules, workspaces } from './people'
+import { lastVisit, me, people, projects, rules, searches, workspaces } from './people'
 import { rooms, roomThreads } from './rooms'
 
 const byId = <Row extends { id: Id }>(rows: readonly Row[]): Record<Id, Row> => Object.fromEntries(rows.map((row) => [row.id, row]))
@@ -30,5 +30,5 @@ export function seed(empty = false): State {
   }
   if (empty) Object.assign(tables, { messages: {}, threads: {}, files: {}, items: {}, conversations: byId([...channels, ...partnerChannels]) })
   // A copy: the rows are changed by replacing them, and a test may still hold on to the files' own.
-  return { ...structuredClone(tables), me, workspace: workspaces[0]!.id, lastVisit, typing: {} }
+  return { ...structuredClone(tables), me, workspace: workspaces[0]!.id, lastVisit, searches: empty ? [] : searches, typing: {} }
 }

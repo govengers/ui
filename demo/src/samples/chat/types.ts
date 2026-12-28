@@ -213,6 +213,8 @@ export interface State extends Tables {
   workspace: Id
   /** When you were here last: "since yesterday 17:34". */
   lastVisit: Moment
+  /** What was searched for last, the newest first. */
+  searches: readonly string[]
   /** Who is writing right now, by place. */
   typing: Record<Id, readonly Id[]>
 }

@@ -9,9 +9,10 @@ import { laterTimes } from './later'
 import { beforeAt, sectionsOf, spotOf, spotsFor } from './list'
 import { preview } from './notify'
 import { nameOf, threadTitle } from './places'
-import { around, costliestFilter, passageOf, search, searchMessages } from './search'
+import { around, costliestFilter, naming, narrows, passageOf, search, searchMessages } from './search'
 import { firstSentence, hasWord, mentioned, questionIn, sentencesOf } from './text'
 import { moveChannel } from '../commands/channels'
+import { rememberSearch } from '../commands/search'
 import { setChannelLevel, setNotificationRule, rulesOf } from '../commands/settings'
 import { papers, totalOf } from '../data/papers'
 import { canShow, hrefOf } from '../pictures'
@@ -208,5 +209,32 @@ describe('files', () => {
     expect(totals('f9')).toEqual([184_000, 133_500])
     expect(totals('f12')).toEqual([4_826_000])
     expect(Object.values(state.messages).find(({ files }) => files?.includes('f12'))!.text).toContain('48,260')
+  })
+})
+
+describe('a search that is narrowed', () => {
+  test('needs no words when a filter is set, and leaves out what is ruled out', () => {
+    expect(narrows('')).toBe(false)
+    expect(narrows('', { except: { from: ['petra'] } })).toBe(true)
+    const all = searchMessages(state, '')
+    const without = searchMessages(state, '', { except: { from: ['petra'] } })
+    expect(without.length + searchMessages(state, '', { from: ['petra'] }).length).toBe(all.length)
+    expect(searchMessages(state, 'glass', { except: { in: ['workshop'] } })).toHaveLength(3)
+  })
+  test('knows what a message brings along', () => {
+    expect(searchMessages(state, '', { has: ['decision'] }).every(({ decision }) => decision !== undefined)).toBe(true)
+    expect(searchMessages(state, '', { has: ['file'], from: ['wiebke'] })).toHaveLength(1)
+    expect(naming(state).map(({ from }) => from)).toEqual(['petra', 'matteo'])
+  })
+  test('puts whole words and what was written first, when the best is asked for', () => {
+    expect(searchMessages(state, 'glass', {}, 'best').map(({ from }) => from).at(-1)).toBe('petra')
+    expect(searchMessages(state, 'glass', {}, 'best')).toHaveLength(4)
+  })
+  test('what was looked for last finds something, and the last one stands in front', () => {
+    for (const text of state.searches) expect([text, Object.values(search(state, text)).some((each) => each.length > 0)]).toEqual([text, true])
+    const back = rememberSearch({ text: ' Trade fair ' })
+    expect(state.searches).toEqual(['Trade fair', 'HM-204', 'label proof', 'suction lifter', 'contingency'])
+    back()
+    expect(state.searches[0]).toBe('HM-204')
   })
 })

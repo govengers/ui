@@ -22,7 +22,7 @@ one file your change is about.
 | Frame, list of conversations, search over everything | `ChatShell.vue`, `ConversationList.vue`, `find.ts` |
 | What a conversation needs on the screen, without markup | `talk.ts` (messages, draft, send), `reading.ts` (where the new ones begin, read after a second) |
 | A phone or not, and how much room a conversation has | `room.ts`: `usePhone`, `useAlone`, `useWidth`; an open conversation covers the frame of a phone by `covers="opened"` of Panes |
-| Views | `views/`: `CatchUp.vue` with `catchup/` (`triage.ts`: what is open and what comes next; `lines.ts`: a row; `ItemList` beside a conversation, `PhoneRows` with rows to pull on a phone), `Conversation.vue` (channel, direct, thread beside it; on a phone the list of conversations before it, `/chats`). One route, so that a channel keeps its place while a thread comes and goes |
+| Views | `views/`: `CatchUp.vue` with `catchup/` (`triage.ts`: what is open and what comes next; `lines.ts`: a row; `ItemList` beside a conversation, `PhoneRows` with rows to pull on a phone), `Conversation.vue` (channel, direct, thread beside it; on a phone the list of conversations before it, `/chats`). One route, so that a channel keeps its place while a thread comes and goes. `Files.vue` with `files/` (`FileTable`, `FileTiles` for pictures, `FileList` where a table has no room), `Search.vue` with `search/` (`looking.ts`: what is asked and what came back; `typed.ts`: "from:petra"; `rows.ts`: a result as a row) |
 
 ## The shared parts
 
@@ -45,6 +45,7 @@ It exposes `write()` (into the field), `submit()` and `toNew()`. What it is made
 | `FilesLarge.vue` | files large, one after the other, with what can be done beside them |
 | `FilePicture.vue`, `FileDetails.vue` | what a file looks like, small; one file with its sender, its places, its versions |
 | `fileWork.ts`, `FileDialogs.vue`, `ShareFile.vue`, `NewVersion.vue`, `UploadFiles.vue` | what is done with a file: share, renew, remove, add |
+| `Excerpt.vue`, `PersonDetails.vue` | what stands beside a result: a piece of a conversation to read, a person |
 | `recipients.ts`, `narrow.ts` | where something can be posted; the filters by person, place and time |
 | `MessageActions.vue` | react, reply, later, edit, mark unread, delete |
 | `PersonName.vue` | a name with the person behind it |

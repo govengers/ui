@@ -8,7 +8,7 @@ import { state } from './state'
 import type { Place } from './types'
 import type { Words } from './words'
 
-export type Found = 'conversations' | 'people' | 'files' | 'messages'
+export type Found = 'conversations' | 'people' | 'files' | 'messages' | 'all'
 
 /** The groups in the order they stand. `t` is vue-i18n's. */
 export function findGroups(t: (key: string, named?: Record<string, unknown>) => string, words: Words): PaletteGroup[] {
@@ -22,13 +22,15 @@ export function findGroups(t: (key: string, named?: Record<string, unknown>) => 
       return { id: file.id, label: file.name, hint: [words.who(file.from), words.when(file.at), valid].filter(Boolean).join(', ') }
     })),
     group('messages', (text) => searchMessages(state, text).map((message) => ({ id: message.id, label: passageOf(message, text), hint: `${words.short(message.from)}, ${words.where(message.in)}, ${words.when(message.at)}` }))),
+    // Always the last entry: the same words in the view that has filters and what was said around.
+    { key: 'all', label: t('chat.results.title'), search: async (_, text) => [{ id: text.trim(), label: t('chat.results.all', { text: text.trim() }) }] },
   ]
 }
 
 /** Where a result stands: the conversation it opens in, and the message to show there. */
 export function placeFound(group: Found, id: string): { place: Place; message?: string } | undefined {
   if (group === 'conversations') return { place: { conversation: id } }
-  if (group === 'people') return undefined // openDirect answers with the conversation.
+  if (group === 'people' || group === 'all') return undefined // openDirect answers with the conversation; the search is a view of its own.
   const message = group === 'files' ? postedIn(state, id).at(-1) : state.messages[id]
   if (message === undefined) return undefined
   return { place: { conversation: message.in, ...(message.thread === undefined ? {} : { thread: message.thread }) }, message: message.id }

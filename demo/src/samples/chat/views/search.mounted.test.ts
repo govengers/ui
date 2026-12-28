@@ -1,0 +1,89 @@
+// The search: the sentence with the words and what was said around it, filters that can be typed, and the
+// filter that costs the most when nothing is left.
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { settle } from '../../../../../scripts/test/mount'
+import { openSample } from '../../testing'
+import { latency } from '../server'
+import { state } from '../state'
+
+const { normal } = latency
+beforeAll(() => { latency.normal = 0 })
+afterAll(() => { latency.normal = normal })
+
+const open = (query = '', options: Parameters<typeof openSample>[2] = {}) => openSample('chat', `/search${query}`, options)
+const said = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
+const rows = (root: ParentNode): HTMLElement[] => [...root.querySelectorAll<HTMLElement>('main [data-row]')].filter((row) => row.querySelector('.ui-item__press') !== null)
+const field = (root: ParentNode): HTMLInputElement => root.querySelector('input[name=search]')!
+/** The answer comes 150 ms after the last letter. */
+const answer = async (): Promise<void> => { await new Promise((resolve) => setTimeout(resolve, 200)); await settle(24) }
+async function type(root: ParentNode, text: string): Promise<void> {
+  field(root).value = text
+  field(root).dispatchEvent(new Event('input', { bubbles: true }))
+  await settle(4)
+}
+const key = (element: Element, name: string): boolean => element.dispatchEvent(new KeyboardEvent('keydown', { key: name, code: name, bubbles: true, cancelable: true }))
+
+describe('the search', () => {
+  test('finds four sentences with "glass", and what was said around the first stands beside them', async () => {
+    const { root } = await open('?q=glass')
+    expect(rows(root).map((row) => said(row.querySelector('.said')))).toEqual(['Order the pane for showcase 7, express: Brenholm Glass', 'Brenholm Glass opens at 08:00.', 'Please leave the glass offcuts behind bench 1 alone.', '25 mm in front of the glass, see detail 3.'])
+    expect([...root.querySelectorAll('[role=tab]')].map(said)).toEqual(['Messages 4', 'Files 0', 'People 0', 'Channels 1'])
+    expect(said(root.querySelector('.excerpt h2'))).toBe('Showcase 7: side panel cracked in transit')
+    expect(root.querySelectorAll('.excerpt [data-message]')).toHaveLength(3)
+    expect(root.querySelector('.excerpt textarea')).toBeNull()
+  })
+
+  test('shows what was there until the new answer comes', async () => {
+    const { root } = await open('?q=glass')
+    await type(root, 'glass offcuts')
+    expect(rows(root)).toHaveLength(4)
+    await answer()
+    expect(rows(root)).toHaveLength(1)
+  })
+
+  test('a filter can be typed, and becomes a chip', async () => {
+    const { root, router } = await open()
+    await type(root, 'from:petra glass ')
+    await answer()
+    expect(router.currentRoute.value.query).toMatchObject({ from: 'petra' })
+    expect(field(root).value.trim()).toBe('glass')
+    expect(rows(root)).toHaveLength(2)
+    // People and channels have no sender.
+    expect(root.querySelectorAll('[role=tab]')).toHaveLength(2)
+  })
+
+  test('with nothing left it names the filter without which the most would be there', async () => {
+    const { root } = await open('?q=ramp&from=petra&in=deliveries')
+    const without = [...root.querySelectorAll('main button')].find((each) => said(each).startsWith('Show 3'))!
+    expect(said(without)).toBe('Show 3 without “From is Petra Halloran”')
+    ;(without as HTMLElement).click()
+    await answer()
+    expect(rows(root)).toHaveLength(3)
+  })
+
+  test('the keys lead from the field into the results, into the conversation, and back to the row', async () => {
+    const { root, router } = await open('?q=glass')
+    field(root).focus()
+    key(field(root), 'ArrowDown')
+    await settle()
+    expect(document.activeElement?.closest('[data-row]')).toBe(rows(root)[0]!)
+    key(document.activeElement!, 'Escape')
+    expect(document.activeElement).toBe(field(root))
+    rows(root)[1]!.querySelector<HTMLElement>('button')!.click()
+    await settle(8)
+    expect(router.currentRoute.value.path).toBe('/search')
+    rows(root)[1]!.querySelector<HTMLElement>('button')!.click()
+    await settle(12)
+    expect(router.currentRoute.value.fullPath).toStartWith('/c/harbour-museum/t/m7?m=')
+    expect(state.searches[0]).toBe('glass')
+  })
+
+  test('before a letter is typed the last searches and your name are there', async () => {
+    const { root } = await open()
+    expect(rows(root).map((row) => said(row.querySelector('.ui-item__title')))).toEqual([...state.searches, 'Petra HalloranThread in #harbour-museum', 'Matteo BriskThread in #drawings'])
+    rows(root)[1]!.querySelector<HTMLElement>('button')!.click()
+    await answer()
+    expect(field(root).value).toBe('label proof')
+    expect(said(root.querySelector('[role=tab][aria-selected=true]'))).toBe('Messages 1')
+  })
+})

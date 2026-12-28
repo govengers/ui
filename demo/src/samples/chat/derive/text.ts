@@ -37,7 +37,8 @@ export function hasWord(text: string, word: string): boolean {
   return escaped !== '' && new RegExp(`(?<![\\p{L}\\d])${escaped}(?![\\p{L}\\d])`, 'iu').test(text)
 }
 
-const fold = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+/** Letters as one compares them: small, without their marks. */
+export const fold = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 /** Every word of the query stands somewhere in the text; `-` and `_` part words in file names. */
 export function holds(query: string, ...texts: readonly (string | undefined)[]): boolean {
   const text = fold(texts.filter(Boolean).join(' ')).replace(/[-_]/g, ' ')

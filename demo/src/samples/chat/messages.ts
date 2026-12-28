@@ -1,14 +1,16 @@
 // Every word of the application's own. What people write to each other stays as they wrote it (data/).
 import { channels } from './messages/channels'
 import { conversation } from './messages/conversation'
+import { results } from './messages/results'
 
 const en = {
   nav: { catchUp: 'Catch up', chats: 'Chats', files: 'Files', channels: 'Channels', conversations: 'Conversations', directs: 'Direct messages' },
   workspace: { switch: 'Workspace: {name}. Change it', waits: 'nothing waits | {n} waits | {n} wait' },
   account: { notes: 'Notifications on', paused: 'Paused until {time}', pause: 'Pause until {time}', resume: 'Notifications on again', online: 'Show me as online', busy: 'Show me as busy', keys: 'Keyboard shortcuts', light: 'Light theme', dark: 'Dark theme' },
+  results: results.en,
   search: { open: 'Search', placeholder: 'Search people, channels, files, messages', conversations: 'Conversations', people: 'People', files: 'Files', messages: 'Messages', valid: 'valid', replaced: 'replaced by rev {revision}' },
   day: { today: 'Today', yesterday: 'Yesterday', todayAt: 'today at {time}', yesterdayAt: 'yesterday at {time}', tomorrowAt: 'tomorrow at {time}', dayAt: '{day} at {time}' },
-  person: { you: 'You', youBy: 'you', localTime: '{time} for {name}', says: '{name}: {text}', theirTime: 'It is {time} there', write: 'Message' },
+  person: { you: 'You', youBy: 'you', localTime: '{time} for {name}', says: '{name}: {text}', theirTime: 'It is {time} there', write: 'Message', now: 'Now', time: 'Their time', hours: 'Works', fromTo: '{from} to {to}', guest: 'Guest', together: 'Channels you share' },
   list: { draft: 'Draft', muted: 'Muted', talking: 'Huddle' },
   catchUp: {
     list: 'Conversations that wait',
@@ -74,7 +76,7 @@ const en = {
   closed: { archived: 'This channel is archived. It can be read, not written to.', postOnly: '{name} posts here. You can react and reply in a thread.', notMember: 'Join this channel to write in it.' },
   decision: { amount: 'Amount', left: 'Contingency left', approve: 'Approve', approveAmount: 'Approve {amount}', decline: 'Decline' },
   outcome: { label: 'Outcome', approved: 'Approved: {text}', declined: 'Declined: {text}', by: '{name}, {time}', set: 'Set as outcome', wasSet: 'Outcome: {text}', remove: 'Not the outcome', removed: 'Outcome removed' },
-  keys: { list: 'Catch up', next: 'Next conversation', previous: 'Previous conversation', reply: 'Reply', sendDone: 'Send and done', firstNew: 'First new message', nextNew: 'Next conversation with news', read: 'Close the thread, then mark as read', messages: 'On a message', react: 'React', thread: 'Open its thread', out: 'Back to the channel', edit: 'Edit your message', later: 'Later', regions: 'Around the screen', nextRegion: 'Next part of the screen', previousRegion: 'Previous part of the screen' },
+  keys: { everywhere: 'Everywhere', list: 'Catch up', next: 'Next conversation', previous: 'Previous conversation', reply: 'Reply', sendDone: 'Send and done', firstNew: 'First new message', nextNew: 'Next conversation with news', read: 'Close the thread, then mark as read', messages: 'On a message', react: 'React', thread: 'Open its thread', out: 'Back to the channel', edit: 'Edit your message', later: 'Later', regions: 'Around the screen', nextRegion: 'Next part of the screen', previousRegion: 'Previous part of the screen' },
   refused: {
     server: 'The server did not take it.',
     offline: 'There is no connection. Try again when it is back.',
@@ -103,9 +105,10 @@ const de: typeof en = {
   nav: { catchUp: 'Aufholen', chats: 'Chats', files: 'Dateien', channels: 'Kanäle', conversations: 'Unterhaltungen', directs: 'Direktnachrichten' },
   workspace: { switch: 'Arbeitsbereich: {name}. Wechseln', waits: 'nichts wartet | {n} wartet | {n} warten' },
   account: { notes: 'Benachrichtigungen an', paused: 'Pause bis {time}', pause: 'Pause bis {time}', resume: 'Benachrichtigungen wieder an', online: 'Als online zeigen', busy: 'Als beschäftigt zeigen', keys: 'Tastenkürzel', light: 'Helles Design', dark: 'Dunkles Design' },
+  results: results.de,
   search: { open: 'Suchen', placeholder: 'Personen, Kanäle, Dateien, Nachrichten suchen', conversations: 'Unterhaltungen', people: 'Personen', files: 'Dateien', messages: 'Nachrichten', valid: 'gültig', replaced: 'ersetzt durch Rev {revision}' },
   day: { today: 'Heute', yesterday: 'Gestern', todayAt: 'heute um {time}', yesterdayAt: 'gestern um {time}', tomorrowAt: 'morgen um {time}', dayAt: '{day} um {time}' },
-  person: { you: 'Du', youBy: 'dir', localTime: '{time} bei {name}', says: '{name}: {text}', theirTime: 'Dort ist es {time}', write: 'Nachricht' },
+  person: { you: 'Du', youBy: 'dir', localTime: '{time} bei {name}', says: '{name}: {text}', theirTime: 'Dort ist es {time}', write: 'Nachricht', now: 'Jetzt', time: 'Dort ist es', hours: 'Arbeitet', fromTo: '{from} bis {to}', guest: 'Gast', together: 'Gemeinsame Kanäle' },
   list: { draft: 'Entwurf', muted: 'Stumm', talking: 'Gespräch' },
   catchUp: {
     list: 'Unterhaltungen, die warten',
@@ -171,7 +174,7 @@ const de: typeof en = {
   closed: { archived: 'Dieser Kanal ist archiviert. Er lässt sich lesen, nicht beschreiben.', postOnly: 'Hier schreibt {name}. Du kannst reagieren und in einem Thread antworten.', notMember: 'Tritt dem Kanal bei, um darin zu schreiben.' },
   decision: { amount: 'Betrag', left: 'Reserve danach', approve: 'Freigeben', approveAmount: '{amount} freigeben', decline: 'Ablehnen' },
   outcome: { label: 'Ergebnis', approved: 'Freigegeben: {text}', declined: 'Abgelehnt: {text}', by: '{name}, {time}', set: 'Als Ergebnis festhalten', wasSet: 'Ergebnis: {text}', remove: 'Doch nicht das Ergebnis', removed: 'Ergebnis entfernt' },
-  keys: { list: 'Aufholen', next: 'Nächste Unterhaltung', previous: 'Vorige Unterhaltung', reply: 'Antworten', sendDone: 'Senden und erledigt', firstNew: 'Erste neue Nachricht', nextNew: 'Nächste Unterhaltung mit Neuem', read: 'Thread schließen, dann als gelesen markieren', messages: 'Auf einer Nachricht', react: 'Reagieren', thread: 'Ihren Thread öffnen', out: 'Zurück in den Kanal', edit: 'Eigene Nachricht bearbeiten', later: 'Später', regions: 'Auf dem Bildschirm', nextRegion: 'Nächster Bereich', previousRegion: 'Voriger Bereich' },
+  keys: { everywhere: 'Überall', list: 'Aufholen', next: 'Nächste Unterhaltung', previous: 'Vorige Unterhaltung', reply: 'Antworten', sendDone: 'Senden und erledigt', firstNew: 'Erste neue Nachricht', nextNew: 'Nächste Unterhaltung mit Neuem', read: 'Thread schließen, dann als gelesen markieren', messages: 'Auf einer Nachricht', react: 'Reagieren', thread: 'Ihren Thread öffnen', out: 'Zurück in den Kanal', edit: 'Eigene Nachricht bearbeiten', later: 'Später', regions: 'Auf dem Bildschirm', nextRegion: 'Nächster Bereich', previousRegion: 'Voriger Bereich' },
   refused: {
     server: 'Der Server hat es nicht angenommen.',
     offline: 'Es gibt keine Verbindung. Versuche es wieder, sobald sie da ist.',

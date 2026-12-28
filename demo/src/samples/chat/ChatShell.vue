@@ -10,7 +10,7 @@ import Button from '../../../../ui/Button/Button.vue'
 import Icon from '../../../../ui/Icon/Icon.vue'
 import Kbd from '../../../../ui/Kbd/Kbd.vue'
 import CommandPalette from '../../../../ui/blocks/CommandPalette/CommandPalette.vue'
-import { ariaKeys } from '../../../../ui/shortcuts'
+import { ariaKeys, useShortcuts } from '../../../../ui/shortcuts'
 import { commandsIn } from '../palette'
 import { useSample, type SampleNavItem } from '../sample'
 import { begin } from './begin'
@@ -41,27 +41,35 @@ const account = useAccount()
 // A phone shows one region at a time: the list of conversations is an area there. An open one covers the frame (Panes).
 const phone = usePhone()
 
-const areas = computed<NavEntry[]>(() => [
-  // A phone has four tabs: all channels are behind the list of one's own.
-  ...props.nav.filter(({ name }) => !phone.value || name !== 'channels').map(({ name, label, icon, to }) => ({ label, icon, to: to ?? { name }, ...(name === 'catchUp' ? { count: waiting.here.value } : {}) })),
-  ...(phone.value ? [{ label: t('chat.nav.chats'), icon: 'message-square' as const, to: '/chats', match: ['/c', '/d', '/channels'] }] : []),
-])
+const areas = computed<NavEntry[]>(() => {
+  const all = props.nav.map(({ name, label, icon, to }) => ({ name, label, icon, to: to ?? { name }, ...(name === 'catchUp' ? { count: waiting.here.value } : {}) }))
+  if (!phone.value) return all
+  // Four tabs: all channels are behind the list of one's own.
+  const [first, ...rest] = all.filter(({ name }) => name !== 'channels')
+  return [
+    first!,
+    { label: t('chat.nav.chats'), icon: 'message-square', to: '/chats', match: ['/c', '/d', '/channels'] },
+    { label: t('chat.results.title'), icon: 'search', to: { name: 'search' } },
+    ...rest,
+  ]
+})
 
 const searching = ref(false)
 const groups = computed(() => findGroups(t, words))
 function go({ group, id }: { group: string; id: string }): void {
+  if (group === 'all') return void router.push({ name: 'search', query: { q: id } })
   const found = placeFound(group as Found, id)
   const place = found?.place ?? { conversation: openDirect({ people: [id] }).id }
   void router.push(addressOf(place, found?.message))
 }
+useShortcuts(() => t('chat.keys.everywhere'), () => [{ keys: '/', label: t('chat.results.field'), run: () => void router.push({ name: 'search' }) }])
 </script>
 
 <template>
   <AppShell :title="title" :nav="areas" :layout="look.shell" :account="account" remember="chat.sections">
     <template #brand><WorkspaceMenu /></template>
     <template #actions>
-      <Button v-if="phone" variant="ghost" :label="t('chat.search.open')" @click="searching = true"><template #icon><Icon name="search" /></template></Button>
-      <Button v-else class="find" :data-shell="look.shell" variant="ghost" :aria-keyshortcuts="ariaKeys('mod+k')" @click="searching = true"><template #icon><Icon name="search" /></template>{{ t('chat.search.open') }}<Kbd keys="mod+k" hint /></Button>
+      <Button v-if="!phone" class="find" :data-shell="look.shell" variant="ghost" :aria-keyshortcuts="ariaKeys('mod+k')" @click="searching = true"><template #icon><Icon name="search" /></template>{{ t('chat.search.open') }}<Kbd keys="mod+k" hint /></Button>
     </template>
     <template v-if="!phone" #navList><ConversationList /></template>
     <template v-if="show === 'offline'" #banners><Banner variant="warning" data-stays>{{ t('chat.talk.offline') }}</Banner></template>

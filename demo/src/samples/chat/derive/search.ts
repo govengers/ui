@@ -1,33 +1,56 @@
 // Search over everything you can read: messages, files, people, channels.
 import type { Channel, FileItem, Id, Message, Moment, Person, State } from '../types'
-import { filesOf, replacedBy } from './files'
+import { findFiles, replacedBy } from './files'
 import { byTime, isChannel, isMine, nameOf } from './places'
-import { holds, sentencesOf } from './text'
+import { allows, fold, hasWord, holds, mentioned, sentencesOf } from './text'
 
 export interface Filters {
   /** Conversations. */
   in?: readonly Id[] | undefined
   /** People. */
   from?: readonly Id[] | undefined
-  has?: readonly ('file' | 'decision' | 'reaction')[] | undefined
+  has?: readonly HasKind[] | undefined
   since?: Moment | undefined
   until?: Moment | undefined
+  /** The same, ruled out. */
+  except?: { in?: readonly Id[] | undefined; from?: readonly Id[] | undefined; has?: readonly HasKind[] | undefined } | undefined
 }
+/** What a message may bring along; `mention` is your own name in it. */
+export const hasKinds = ['file', 'decision', 'reaction', 'mention'] as const
+export type HasKind = (typeof hasKinds)[number]
 export type FilterName = 'in' | 'from' | 'has' | 'time'
 export interface Results { messages: Message[]; files: FileItem[]; people: Person[]; channels: Channel[] }
 
 /** Everything a message says: its text, a question with its values, the notes of a talk. */
 export const spoken = ({ text, decision, call }: Message): string => [text, decision && [decision.title, ...decision.values.map(({ value }) => value)].join(' '), call?.notes].filter(Boolean).join(' ')
 
-export function searchMessages(state: State, query: string, filters: Filters = {}): Message[] {
-  const { has, since, until } = filters
-  return Object.values(state.messages).filter((message) =>
+/** Something is asked: a word, or at least one filter. */
+export const narrows = (query: string, { in: places, from, has, since, until, except }: Filters = {}): boolean =>
+  query.trim() !== '' || since !== undefined || until !== undefined || [places, from, has, except?.in, except?.from, except?.has].some((each) => (each?.length ?? 0) > 0)
+
+const names = (state: State, message: Message): boolean => message.from !== state.me && mentioned(message.text, Object.values(state.people)).includes(state.me)
+const hasOf = (state: State, message: Message): HasKind[] => hasKinds.filter((kind) => ({
+  file: () => (message.files?.length ?? 0) > 0, decision: () => message.decision !== undefined, reaction: () => (message.reactions?.length ?? 0) > 0, mention: () => names(state, message),
+})[kind]())
+
+/** How well it fits: the words as they were typed, then as whole words, then in what was written before the lines of a question. */
+const fitOf = (message: Message, query: string): number =>
+  (fold(message.text).includes(fold(query.trim())) ? 4 : 0) + (query.trim().split(/\s+/).every((word) => hasWord(spoken(message), word)) ? 2 : 0) + (holds(query, message.text) ? 1 : 0)
+
+/** The messages you may read that fit, the newest first; without words everything the filters leave. */
+export function searchMessages(state: State, query = '', filters: Filters = {}, order: 'newest' | 'best' = 'newest'): Message[] {
+  const { in: places, from, has, since, until, except } = filters
+  const found = Object.values(state.messages).filter((message) =>
     message.deletedAt === undefined && state.conversations[message.in]?.workspace === state.workspace && isMine(state, message.in)
-    && (!filters.in?.length || filters.in.includes(message.in)) && (!filters.from?.length || filters.from.includes(message.from))
+    && (query.trim() === '' || holds(query, spoken(message)))
+    && allows([message.in], places, except?.in) && allows([message.from], from, except?.from)
     && (since === undefined || message.at >= since) && (until === undefined || message.at <= until)
-    && (!has?.length || has.every((kind) => (kind === 'file' ? (message.files?.length ?? 0) > 0 : kind === 'decision' ? message.decision !== undefined : (message.reactions?.length ?? 0) > 0)))
-    && holds(query, spoken(message))).sort((one, other) => -byTime(one, other))
+    && ((!has?.length && !except?.has?.length) || allows(hasOf(state, message), has, except?.has))).sort((one, other) => -byTime(one, other))
+  return order === 'newest' || query.trim() === '' ? found : found.sort((one, other) => fitOf(other, query) - fitOf(one, query))
 }
+
+/** Messages that name you, the newest first. */
+export const naming = (state: State): Message[] => searchMessages(state, '', { has: ['mention'] })
 
 /** Where the words stand in it: the sentence, or the line of a question. */
 export function passageOf({ text, decision }: Message, query: string): string {
@@ -38,7 +61,7 @@ export function passageOf({ text, decision }: Message, query: string): string {
 
 /** Valid files before those that were replaced, then the newest. */
 export const searchFiles = (state: State, query: string): FileItem[] =>
-  filesOf(state).filter((file) => holds(query, file.name, state.people[file.from]?.name)).sort((one, other) => Number(replacedBy(state, one.id) !== undefined) - Number(replacedBy(state, other.id) !== undefined))
+  findFiles(state, { text: query }).sort((one, other) => Number(replacedBy(state, one.id) !== undefined) - Number(replacedBy(state, other.id) !== undefined))
 
 export const searchPeople = (state: State, query: string): Person[] => peopleOf(state).filter((person) => holds(query, person.name, person.role))
 
@@ -60,8 +83,9 @@ export function peopleOf(state: State): Person[] {
 
 /** Nothing found: the one filter without which the most would be, and how many. */
 export function costliestFilter(state: State, query: string, filters: Filters): { filter: FilterName; found: number } | undefined {
+  const leave = (name: 'in' | 'from' | 'has'): Filters => ({ ...filters, [name]: undefined, except: { ...filters.except, [name]: undefined } })
   const without: [FilterName, Filters][] = [
-    ['in', { ...filters, in: undefined }], ['from', { ...filters, from: undefined }], ['has', { ...filters, has: undefined }], ['time', { ...filters, since: undefined, until: undefined }],
+    ['in', leave('in')], ['from', leave('from')], ['has', leave('has')], ['time', { ...filters, since: undefined, until: undefined }],
   ]
   const [best] = without.map(([filter, rest]) => ({ filter, found: searchMessages(state, query, rest).length })).filter(({ found }) => found > 0).sort((one, other) => other.found - one.found)
   return best
