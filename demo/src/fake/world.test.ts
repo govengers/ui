@@ -179,10 +179,12 @@ test('an upload sent twice under one key is one file; one that was on its way wh
 })
 
 test('what was sent before the world began anew does nothing in the new one, by socket or by request', async () => {
-  const { engine, client, connection, rows, end } = open(5)
+  const { engine, client, connection, rows, end } = open(30)
   await connection.query(live.unread, {})
   const before = rows()
   const sent = [connection.call(calls.lend, { id: 'book-1' }, { reader: 'Nils Öberg' }), client.call(calls.lend, { id: 'book-1' }, { reader: 'Nils Öberg' })].map(failure)
+  // Both are out, none has arrived.
+  await new Promise((resolve) => setTimeout(resolve, 1))
   engine.reset()
   expect(await Promise.all(sent)).toEqual([expect.any(Error), expect.any(Error)])
   expect(rows()).toEqual(before)
