@@ -1,44 +1,51 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import FileFace from './FileFace.vue'
 import FileTile from './FileTile.vue'
 import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
 import Menu, { type MenuEntry } from '../Menu/Menu.vue'
-import { offerFile, profileFile } from '@/papers/files'
-import after from '@/pictures/window-after.webp'
-import bench from '@/pictures/sash-on-bench.webp'
-import before from '@/pictures/window-before.webp'
-import sill from '@/pictures/sill-rot.webp'
+import { rememberFocus } from '../focus'
+import { afterPhoto, beforePhoto, benchPhoto, offerFile, profileFile, sillPhoto } from '@/papers/files'
 
 // The papers of one job: a joiner repairs the windows of an old house.
 const files = [
-  { name: 'street-side-before.jpg', size: 2_914_304, src: before, detail: 'Per Akselsen, 3 November', alt: 'An old box window with flaking paint' },
-  { name: 'sill-second-floor-left.jpg', size: 3_187_712, src: sill, detail: 'Per Akselsen, 3 November', alt: 'Rotten wood under a window sill' },
+  { ...beforePhoto, detail: 'Per Akselsen, 3 November' },
+  { ...sillPhoto, detail: 'Per Akselsen, 3 November' },
   { ...offerFile, detail: 'Per Akselsen, 16 November' },
-  { name: 'sash-7-new-corner.jpg', size: 2_402_816, src: bench, detail: 'Ida Holm, 9 March', alt: 'A window sash on a workbench with a new lower rail' },
+  { ...benchPhoto, detail: 'Ida Holm, 9 March' },
   { ...profileFile, detail: 'Per Akselsen, 20 November' },
-  { name: 'street-side-after.jpg', size: 2_610_176, src: after, detail: 'Ida Holm, 26 March', alt: 'The same window, repaired and painted' },
+  { ...afterPhoto, detail: 'Ida Holm, 26 March' },
 ]
-const name = ref(files[0]!.name)
+const name = ref<string>(files[0]!.name)
 const shown = computed(() => files.find((file) => file.name === name.value)!)
+/** It is beside the list and not where the focus is. */
+const told = ref('')
+function show(next: string): void {
+  name.value = next
+  told.value = `Showing ${next}`
+}
 
 // What a server would tell about files on their way, one row each.
 const way = ref([
-  { name: 'street-side-after.jpg', size: 2_610_176, src: after, state: 'sending', progress: 0.62 },
+  { name: 'street-side-after.jpg', size: 2_610_176, src: afterPhoto.src, state: 'sending', progress: 0.62 },
   { name: 'Measurements all windows, second floor and attic, 2026-11-03.xlsx', size: 48_128, state: 'sending' },
   { name: 'Offer 2214 box windows.pdf', size: 37_662, state: 'waiting' },
   { name: 'Delivery note 8817.pdf', size: 96_256, state: 'checking' },
-  { name: 'sill-second-floor-left.jpg', size: 3_187_712, src: sill, state: 'done' },
+  { name: 'sill-second-floor-left.jpg', size: 3_187_712, src: sillPhoto.src, state: 'done' },
   { name: 'walk-through.mov', size: 214_958_080, error: 'Larger than 25 MB.' },
 ] as const)
-const drop = (gone: string): void => { way.value = way.value.filter((file) => file.name !== gone) as unknown as typeof way.value }
+async function drop(gone: string): Promise<void> {
+  const back = rememberFocus()
+  way.value = way.value.filter((file) => file.name !== gone) as unknown as typeof way.value
+  await nextTick()
+  back()
+}
 
 const papers = ref([files[2]!, files[4]!, files[3]!])
 type Paper = (typeof files)[number]
-const address = (file: Paper): string => ('href' in file ? file.href : file.src)
 const actions = (file: Paper): MenuEntry[] => [
-  { label: 'Download', icon: 'download', run: () => Object.assign(document.createElement('a'), { href: address(file), download: file.name }).click() },
+  { label: 'Download', icon: 'download', run: () => Object.assign(document.createElement('a'), { href: file.href, download: file.name }).click() },
   { label: 'Remove', icon: 'trash', danger: true, run: () => { papers.value = papers.value.filter((one) => one !== file) } },
 ]
 </script>
@@ -50,9 +57,10 @@ const actions = (file: Paper): MenuEntry[] => [
       <div class="shown">
         <img v-if="'src' in shown" :src="shown.src" :alt="shown.alt">
         <FileFace v-else :name="shown.name" :size="shown.size" :href="shown.href" />
+        <p class="ui-visually-hidden" role="status">{{ told }}</p>
       </div>
       <div class="grid">
-        <FileTile v-for="file in files" :key="file.name" shape="tile" :name="file.name" :src="'src' in file ? file.src : undefined" :detail="file.detail" :current="file.name === name" @open="name = file.name" />
+        <FileTile v-for="file in files" :key="file.name" shape="tile" :name="file.name" :src="'src' in file ? file.src : undefined" :detail="file.detail" :current="file.name === name" @open="show(file.name)" />
       </div>
     </div>
   </section>
@@ -62,7 +70,7 @@ const actions = (file: Paper): MenuEntry[] => [
     <div class="message">
       <p>The corner is in, the glue needs until Thursday. The profile has the wider rebate you asked for.</p>
       <div class="files">
-        <FileTile name="sash-7-new-corner.jpg" :size="2_402_816" :src="bench" :href="bench" />
+        <FileTile :name="benchPhoto.name" :size="benchPhoto.size" :src="benchPhoto.src" :href="benchPhoto.href" />
         <FileTile v-bind="profileFile" download />
       </div>
     </div>
@@ -85,7 +93,7 @@ const actions = (file: Paper): MenuEntry[] => [
     <h2>In a list, with a menu</h2>
     <ul class="list">
       <li v-for="file in papers" :key="file.name">
-        <FileTile bare :name="file.name" :src="'src' in file ? file.src : undefined" :detail="file.detail" :href="address(file)">
+        <FileTile bare :name="file.name" :src="'src' in file ? file.src : undefined" :detail="file.detail" :href="file.href">
           <template #actions><Menu :label="`Actions for ${file.name}`" :items="actions(file)" /></template>
         </FileTile>
       </li>
@@ -97,15 +105,15 @@ const actions = (file: Paper): MenuEntry[] => [
     <div class="grid">
       <FileTile shape="tile" name="gone.jpg" src="/no-such-picture.jpg" :size="1_204_224" />
       <FileTile shape="tile" name="README" :size="2_048" />
-      <FileTile shape="tile" name="street-side-after.jpg" :size="2_610_176" :src="after" state="sending" :progress="0.3" />
+      <FileTile shape="tile" name="street-side-after.jpg" :size="2_610_176" :src="afterPhoto.src" state="sending" :progress="0.3" />
     </div>
   </section>
 </template>
 
 <style scoped>
 .job { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-5) var(--ui-space-6); max-width: 68rem; }
-.shown { display: grid; place-items: center; aspect-ratio: 3 / 2; border-radius: var(--ui-radius-card); background: var(--ui-sunk); overflow: clip; }
-.shown > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.shown { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; aspect-ratio: 3 / 2; border-radius: var(--ui-radius-card); background: var(--ui-sunk); overflow: clip; }
+.shown > img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); align-content: start; gap: var(--ui-space-5) var(--ui-space-4); max-width: 68rem; }
 @media (min-width: 60rem) { .job { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .message { display: grid; gap: var(--ui-space-3); max-width: 38rem; }

@@ -35,7 +35,7 @@ up, being checked or refused, in the same height, so nothing moves when it is th
 |------|------|-----|
 | this card | always | the contract |
 | `file.ts` | when you check, name or cut files yourself | `kindOf`, `accepts`, `typeNames`, `splitName`, `usePictures` |
-| `FileName.vue` | the name of a file in a place of your own | one line cut in its middle, or `lines="2"` |
+| `FileName.vue` | the name of a file in a place of your own | one line cut in its middle, or `:lines="2"` |
 | `FileSheet.vue` | a file without a picture in a small place of your own | its type on a sheet of paper, as wide as you make it |
 | `FileFace.vue` | where a file would be shown and there is nothing to show | what it is, why, and Download |
 | `FileTile.vue` | only to change it | the row and the tile |
@@ -57,7 +57,7 @@ Do not load:
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `name` | `string` | required | with its extension. A long one takes a second line in a tile. In a row, and in a tile when two are not enough, it is cut in its middle, so the number, date or version at its end stays; a tooltip of the browser has all of it |
+| `name` | `string` | required | with its extension. A long one takes a second line; when two are not enough it is cut in its middle, so the number, date or version at its end stays. All of it stands there on a touch screen and while it has the focus of the keyboard; for a mouse a tooltip of the browser has it |
 | `size` | `number` | none | bytes |
 | `type` | `string` | none | the MIME type, for a name without an extension |
 | `src` | `string` | none | a small picture of it, of a file no browser can draw as well. When it does not load, the type stands there |
@@ -71,7 +71,7 @@ Do not load:
 | `current` | `boolean` | `false` | it is the one shown beside the list: it lies on the ground of what is chosen. A ring is only ever the focus |
 | `to` | `RouteLocationRaw` | none | a page of the application |
 | `href` | `string` | none | the file itself, in a new tab |
-| `download` | `boolean` | `false` | with `href`: saves it under its name |
+| `download` | `boolean` | `false` | with `href`: saves it under its name. A row then has the sign for it at its end, and its control is called "Download plan.pdf" |
 
 ## Events
 
@@ -104,7 +104,7 @@ The bar grows from the old share to the new one. Nothing else moves; in a list o
 ## Agent
 
 The name is the control: a button, or a link with the file's address. Actions are Buttons with the file in their
-names, "Remove plan.pdf". `data-state` on the root says `sending`, `failed` and so on; the one shown has `aria-current`.
+names, "Remove plan.pdf". `data-state` on the root says `sending`, `failed` and so on. The control of the one shown has `aria-current`, the root `data-current`.
 
 ## Gotchas
 

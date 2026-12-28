@@ -13,7 +13,7 @@ import FileSheet from './FileSheet.vue'
 import { extensionOf, kindIcon, kindOf } from './file'
 
 const props = withDefaults(defineProps<{
-  /** With its extension. A long one takes a second line in a tile, and is cut between two words in a row, before what tells two files apart. */
+  /** With its extension. A long one takes a second line before it is cut in its middle, before what tells two files apart. */
   name: string
   /** Bytes. */
   size?: number | undefined
@@ -74,12 +74,14 @@ const words = computed(() => {
   return share.value === undefined || props.size === undefined ? t('ui.uploading') : t('ui.fileSent', { sent: bytes(share.value * props.size, props.size), size: bytes(props.size) })
 })
 
+/** It does not open but goes into the downloads: that is said, for the next one in the same message may open. */
+const saves = computed(() => !props.to && !!props.href && !!props.download)
 const tag = computed(() => (props.to ? RouterLink : props.href ? 'a' : props.onOpen ? 'button' : 'span'))
 const press = computed(() => (props.to ? { to: props.to } : props.href ? { href: props.href, ...(props.download ? { download: props.name } : { target: '_blank', rel: 'noopener' }) } : props.onOpen ? { type: 'button' } : {}))
 </script>
 
 <template>
-  <div class="ui-file" :data-shape="shape" :data-kind="kind" :data-bare="bare || undefined" :data-state="error ? 'failed' : state" :aria-current="current || undefined">
+  <div class="ui-file" :data-shape="shape" :data-kind="kind" :data-bare="bare || undefined" :data-state="error ? 'failed' : state" :data-current="current || undefined">
     <span class="ui-file__picture" :data-shows="$slots.picture || picture ? 'picture' : 'type'" :style="shape === 'tile' && ratio !== 'auto' ? { aspectRatio: ratio } : undefined">
       <slot v-if="$slots.picture" name="picture" />
       <img v-else-if="picture" :src="picture" alt="" loading="lazy" decoding="async" draggable="false" @error="broken = true">
@@ -87,7 +89,7 @@ const press = computed(() => (props.to ? { to: props.to } : props.href ? { href:
       <Icon v-else :name="kindIcon[kind]" />
     </span>
     <span class="ui-file__words">
-      <component :is="tag" class="ui-file__name" v-bind="press" @click="(event: MouseEvent) => onOpen?.(event)"><FileName :name="name" :lines="shape === 'tile' ? 2 : undefined" /></component>
+      <component :is="tag" class="ui-file__name" v-bind="press" :aria-current="current || undefined" :aria-label="saves ? t('ui.downloadFile', { name }) : undefined" @click="(event: MouseEvent) => onOpen?.(event)"><FileName :name="name" :lines="2" /></component>
       <span v-if="error" class="ui-file__detail" data-kind="error"><Icon name="circle-exclamation-point" size="sm" /><span>{{ error }}</span></span>
       <span v-else-if="$slots.detail || words || state === 'done'" class="ui-file__detail">
         <slot v-if="!state" name="detail">{{ words }}</slot>
@@ -97,6 +99,7 @@ const press = computed(() => (props.to ? { to: props.to } : props.href ? { href:
       <Transition name="ui-swap"><span v-if="running" class="ui-file__lane"><ProgressBar class="ui-file__bar" :label="name" :value="state === 'checking' || arrived ? undefined : share" /></span></Transition>
     </span>
     <span v-if="$slots.actions" class="ui-file__actions"><slot name="actions" /></span>
+    <Icon v-else-if="saves && shape === 'row'" name="download" size="sm" class="ui-file__saves" />
   </div>
 </template>
 
@@ -129,6 +132,7 @@ const press = computed(() => (props.to ? { to: props.to } : props.href ? { href:
 .ui-file__detail { display: flex; align-items: center; gap: var(--ui-space-1) var(--ui-space-2); min-width: 0; color: var(--ui-muted); font-size: var(--ui-text-xs); font-variant-numeric: tabular-nums lining-nums; }
 .ui-file__detail[data-kind="error"] { align-items: start; color: var(--ui-danger); line-height: 1.4; overflow-wrap: anywhere; }
 .ui-file__tick { color: var(--ui-success-ink); }
+.ui-file__saves { margin-inline-end: var(--ui-space-2); color: var(--ui-muted); }
 .ui-file__actions { position: relative; display: flex; align-items: center; gap: var(--ui-space-1); }
 
 /* ---- a row: as high with a bar as without, so nothing moves when it is there ---- */
@@ -159,15 +163,15 @@ const press = computed(() => (props.to ? { to: props.to } : props.href ? { href:
 .ui-file[data-shape="tile"] .ui-file__bar { position: absolute; inset-inline: var(--ui-space-2); inset-block-end: calc(2 * var(--ui-space-2)); box-shadow: 0 0 0 0.1875rem var(--ui-surface); background: linear-gradient(var(--ui-track), var(--ui-track)), var(--ui-surface); }
 .ui-file[data-shape="tile"] > .ui-file__actions { position: absolute; inset-block-start: var(--ui-space-1); inset-inline-end: var(--ui-space-1); }
 .ui-file[data-state="waiting"] > .ui-file__picture, .ui-file[data-state="failed"] > .ui-file__picture { opacity: 0.6; }
-.ui-file[aria-current][data-shape="row"] { background: var(--ui-selected); color: var(--ui-on-selected); }
+.ui-file[data-current][data-shape="row"] { background: var(--ui-selected); color: var(--ui-on-selected); }
 /* The one that is shown lies on the ground of what is chosen, picture and name; a ring is the focus and nothing else. */
-.ui-file[aria-current][data-shape="tile"] { isolation: isolate; --_ring: calc(1.5 * var(--ui-space-1)); }
-.ui-file[aria-current][data-shape="tile"]::before { content: ''; position: absolute; z-index: -1; inset: calc(-1.5 * var(--ui-space-1)); border-radius: calc(var(--ui-radius-control) + 1.5 * var(--ui-space-1)); background: var(--ui-selected-page); }
-.ui-file[aria-current][data-shape="tile"] .ui-file__name { color: var(--ui-on-selected); font-weight: var(--ui-weight-semibold); }
-.ui-file[aria-current][data-shape="tile"] .ui-file__detail:not([data-kind="error"]) { color: color-mix(in srgb, var(--ui-on-selected) 80%, var(--ui-selected)); }
+.ui-file[data-current][data-shape="tile"] { isolation: isolate; --_ring: calc(1.5 * var(--ui-space-1)); }
+.ui-file[data-current][data-shape="tile"]::before { content: ''; position: absolute; z-index: -1; inset: calc(-1.5 * var(--ui-space-1)); border-radius: calc(var(--ui-radius-control) + 1.5 * var(--ui-space-1)); background: var(--ui-selected-page); }
+.ui-file[data-current][data-shape="tile"] .ui-file__name { color: var(--ui-on-selected); font-weight: var(--ui-weight-semibold); }
+.ui-file[data-current][data-shape="tile"] .ui-file__detail:not([data-kind="error"]) { color: color-mix(in srgb, var(--ui-on-selected) 80%, var(--ui-selected)); }
 @media (hover: hover) {
   .ui-file:has(> .ui-file__words > :is(a, button).ui-file__name):hover .ui-file__name { text-decoration: underline; }
 }
 @media (pointer: coarse) { .ui-file[data-shape="row"] { min-height: 3.75rem; } }
-@media (forced-colors: active) { .ui-file[aria-current][data-shape="row"], .ui-file[aria-current][data-shape="tile"]::before { outline: 2px solid Highlight; } }
+@media (forced-colors: active) { .ui-file[data-current][data-shape="row"], .ui-file[data-current][data-shape="tile"]::before { outline: 2px solid Highlight; } }
 </style>

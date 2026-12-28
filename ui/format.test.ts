@@ -16,6 +16,7 @@ describe('format', () => {
     // Beside another size it takes the unit of that one.
     expect(formatBytes(650_000, 'en', 3 * 1024 ** 2)).toBe('0.6 MB')
     expect(formatBytes(0, 'en', 3 * 1024 ** 2)).toBe('0 MB')
+    expect(formatBytes(2.99 * 1024 ** 2, 'en', 3 * 1024 ** 2)).toBe('2.9 MB')
   })
 
   test('formatCurrency takes number options, never another style or currency', () => {

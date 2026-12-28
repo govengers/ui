@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // FileName: the name of a file in one line, cut in its middle when it is too long, so that the number, the
-// version and the ending stay. With `lines="2"` its end goes under its start first, and nothing is lost. It
+// version and the ending stay. With `:lines="2"` its end goes under its start first. All of it stands there where
+// a pointer cannot ask for the rest: under a finger, and while its button or link has the focus of the keyboard. It
 // reads in its own direction: in a page from right to left its two parts changed places.
 import { computed } from 'vue'
 import { splitName } from './file'
@@ -23,4 +24,10 @@ const parts = computed(() => splitName(props.name))
 /* The start gives way, all of it; the end loses a letter only where it is longer than the line. */
 .ui-file-name__start { flex: 0 1 auto; }
 .ui-file-name__end { flex: none; }
+:focus-visible > .ui-file-name[data-lines="2"] { display: block; white-space: normal; overflow-wrap: anywhere; }
+:focus-visible > .ui-file-name[data-lines="2"] > :not(.ui-visually-hidden) { overflow: visible; }
+@media (pointer: coarse) {
+  .ui-file-name[data-lines="2"] { display: block; white-space: normal; overflow-wrap: anywhere; }
+  .ui-file-name[data-lines="2"] > :not(.ui-visually-hidden) { overflow: visible; }
+}
 </style>

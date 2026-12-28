@@ -905,6 +905,8 @@ export const messages = {
       fileSounds: 'audio files',
       fileTexts: 'text files',
       fileWrongType: 'This file type is not supported. Choose {types}.',
+      fileUnread: 'Your browser could not open this file.',
+      filesNotLoaded: 'The files did not load.',
       fileLarger: 'Larger than {max}.',
       filesOver: '1 file was not added: the limit is {max}. | {n} files were not added: the limit is {max}.',
       filesOf: '{done} of {n} uploaded',
@@ -1057,6 +1059,7 @@ export const messages = {
       pagesNotLoaded: 'The document did not load',
       noPreview: 'No preview for this kind of file.',
       download: 'Download',
+      downloadFile: 'Download {name}',
       // LineItems
       lines: 'Lines',
       linesHelp: 'Tab goes from field to field. Enter goes to the next line. Alt with the arrow keys moves a line, {remove} deletes it.',
@@ -2151,6 +2154,8 @@ export const messages = {
       fileSounds: 'Audiodateien',
       fileTexts: 'Textdateien',
       fileWrongType: 'Dieser Dateityp wird nicht unterstützt. Möglich sind {types}.',
+      fileUnread: 'Der Browser konnte diese Datei nicht öffnen.',
+      filesNotLoaded: 'Die Dateien konnten nicht geladen werden.',
       fileLarger: 'Größer als {max}.',
       filesOver: 'Eine Datei wurde nicht übernommen: höchstens {max} sind möglich. | {n} Dateien wurden nicht übernommen: höchstens {max} sind möglich.',
       filesOf: '{done} von {n} hochgeladen',
@@ -2303,6 +2308,7 @@ export const messages = {
       pagesNotLoaded: 'Das Dokument wurde nicht geladen',
       noPreview: 'Für diese Dateiart gibt es keine Vorschau.',
       download: 'Herunterladen',
+      downloadFile: '{name} herunterladen',
       // LineItems
       lines: 'Positionen',
       linesHelp: 'Tab geht von Feld zu Feld, Enter in die nächste Position. Alt und die Pfeiltasten verschieben eine Position, {remove} löscht sie.',
