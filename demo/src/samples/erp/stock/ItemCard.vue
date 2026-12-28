@@ -31,7 +31,7 @@ const lead = computed(() => {
 const amount = (value: number): string => words.value.quantity(value, props.item.unit)
 const columns = computed((): TableColumn[] => [
   { key: 'day', label: t('erp.stock.day') }, { key: 'who', label: t('erp.stock.what'), phone: 'title' },
-  { key: 'quantity', label: t('erp.stock.change'), align: 'end', phone: 'detail' }, { key: 'left', label: t('erp.stock.left'), align: 'end', phone: 'figure' },
+  { key: 'quantity', label: t('erp.stock.change'), align: 'end', phone: 'figure' }, { key: 'left', label: t('erp.stock.left'), align: 'end', phone: 'detail' },
 ])
 const moves = computed(() => (shown.value?.moves ?? []).map((move, index) => ({ ...move, key: index })))
 const facts = computed((): Description[] => {
@@ -90,7 +90,7 @@ p { margin: 0; }
 .lead strong[data-short], .short { color: var(--ui-danger); }
 ul { margin: 0; padding: 0; list-style: none; }
 li { display: grid; grid-template-columns: 5rem minmax(0, 1fr) auto; gap: var(--ui-space-3); padding-block: var(--ui-space-2); border-block-start: var(--ui-border-width) solid var(--ui-divider); font-variant-numeric: tabular-nums lining-nums; }
-.note { color: var(--ui-muted); }
+.note { color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
 .who { display: inline-flex; flex-wrap: wrap; column-gap: var(--ui-space-2); }
 /* Its text stands in line with everything else. */
 .moves { margin-inline: calc(-1 * var(--ui-space-4)); }
