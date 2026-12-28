@@ -64,7 +64,7 @@ a:active::before { background: var(--ui-surface-3); }
   a:hover > .ui-icon { color: var(--ui-ink); }
 }
 b { text-align: end; font-size: var(--ui-text-lg); font-weight: var(--ui-weight-semibold); line-height: var(--ui-leading-tight); }
-.waiting__what { min-width: 0; }
+.waiting__what { min-width: 0; color: var(--ui-link-name); }
 .waiting__late { display: block; color: var(--ui-danger); font-size: var(--ui-text-sm); }
 /* The drawing, not its box, ends on the edge. */
 .ui-icon { align-self: center; margin-inline-end: calc(-0.25 * var(--ui-icon-sm)); color: var(--ui-muted); }

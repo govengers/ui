@@ -95,6 +95,7 @@ From the page upwards. Text on any of them is an ink token.
 | `--ui-accent`, `--ui-accent-hover`, `--ui-accent-active` | what is on: a tick, a switch, the tab line; no ground of a region |
 | `--ui-link`, `--ui-link-hover` | words one can press: a link, the quiet Button of a row |
 | `--ui-on-accent` | text and ticks on the accent |
+| `--ui-link-name` | a name, a figure, a word of a sentence that leads somewhere: the ink around it, or the colour of links |
 | `--ui-accent-soft`, `--ui-on-accent-soft` | a tint for what belongs to a choice: a Badge, a drop target |
 | `--ui-focus`, `--ui-focus-band` | the focus ring; what fills the gap to a Button, a tick, a Switch |
 | `--ui-primary`, `--ui-primary-hover`, `--ui-primary-active`, `--ui-on-primary` | the one primary Button of a page: the accent, or a colour of its own |

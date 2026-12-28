@@ -69,7 +69,8 @@ export const pairs: Pair[] = [
   ...text('--ui-link', '--ui-bg', '--ui-surface', '--ui-raised'),
   ...text('--ui-link-hover', '--ui-bg', '--ui-surface', '--ui-raised'),
   // A ghost Button stands in the bar over ticked rows, too.
-  ...text('--ui-button-word', '--ui-bg', '--ui-surface', '--ui-raised', '--ui-selected'),
+  // Also a name that opens a row (`--ui-link-name`), under the pointer too.
+  ...text('--ui-button-word', '--ui-bg', '--ui-surface', '--ui-raised', '--ui-selected', '--ui-surface-2'),
   ...text('--ui-on-accent', '--ui-accent', '--ui-accent-hover', '--ui-accent-active'),
   ...text('--ui-on-primary', '--ui-primary', '--ui-primary-hover', '--ui-primary-active'),
   ...text('--ui-on-accent-soft', '--ui-accent-soft'),

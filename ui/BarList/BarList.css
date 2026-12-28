@@ -69,7 +69,9 @@
 /* The whole row is the link, the bar in it too, which is painted after it. Its line is there from the start: unlike the
    rows of a Table, a list of bars gives nobody the idea to press it. */
 .ui-bar-list__row[data-link] { min-height: var(--_least); }
-.ui-bar-list__row a { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentcolor 45%, transparent); text-underline-offset: 0.2em; outline: none; }
+/* The lines of the sum lie in its height, and a finger gets what is between them. */
+.ui-bar-list__row[data-whole][data-link] { min-height: calc(var(--_least) + var(--ui-space-1)); }
+.ui-bar-list__row a { color: var(--ui-link-name); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentcolor 45%, transparent); text-underline-offset: 0.2em; outline: none; }
 .ui-bar-list__row a::after { content: ""; position: absolute; z-index: 1; inset: 0 calc(-1 * var(--ui-space-2)); border-radius: var(--ui-radius-sm); }
 .ui-bar-list__row a:focus-visible::after { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
 @media (hover: hover) {

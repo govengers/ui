@@ -67,7 +67,7 @@ const course = computed(() => {
 .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ui-space-4) var(--ui-space-6); }
 .row > .ui-figure { container-type: inline-size; }
 .row :deep(.ui-figure__value) { line-height: calc(var(--_size) * var(--ui-leading-tight)); }
-.owing { color: inherit; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+.owing { color: var(--ui-link-name); text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
 @media (hover: hover) { .owing:hover { text-decoration-color: currentColor; } }
 /* A finger gets the whole figure. */
 @media (pointer: coarse) { .owing::after { content: ""; position: absolute; inset: 0; } }

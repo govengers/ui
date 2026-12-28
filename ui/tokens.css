@@ -218,6 +218,9 @@
   --ui-button-line: var(--ui-border-strong);
   --ui-button-hover: var(--ui-surface-2);
   --ui-button-press: var(--ui-surface-3);
+  /* A name, a figure or a word of a sentence that leads somewhere: the first cell of a row, "5 are new in January". In
+     the ink around it, unless a look writes whatever can be pressed in one colour. */
+  --ui-link-name: currentcolor;
   /* The words of a Button without a ground and a line: a look may write them in the colour of its links. */
   --ui-button-word: var(--ui-ink-2);
   --ui-button-word-hover: var(--ui-ink);

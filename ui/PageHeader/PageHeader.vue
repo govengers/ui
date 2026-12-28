@@ -226,7 +226,7 @@ onBeforeUnmount(() => parts?.disconnect())
 .ui-page-header__status { flex: none; display: inline-flex; align-items: center; gap: var(--ui-space-2); }
 .ui-page-header__subtitle { margin-top: var(--ui-space-1); text-wrap: balance; color: var(--ui-muted); font-size: var(--ui-subtitle-text); font-weight: var(--ui-subtitle-weight); line-height: var(--ui-subtitle-leading); }
 /* A link in it is a word of the sentence, not a second title. */
-.ui-page-header__subtitle :deep(a) { color: inherit; text-decoration-color: var(--ui-border-strong); }
+.ui-page-header__subtitle :deep(a) { color: var(--ui-link-name); text-decoration-color: var(--ui-border-strong); }
 @media (hover: hover) { .ui-page-header__subtitle :deep(a:hover) { color: var(--ui-ink); text-decoration-color: currentColor; } }
 /* Room for a finger over and under the words, which moves nothing: a link is in the line. */
 @media (pointer: coarse) { .ui-page-header__subtitle :deep(a) { padding-block: calc((var(--ui-touch-min) - 1em) / 2); } }

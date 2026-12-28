@@ -50,7 +50,7 @@
 /* On a phone the names of a matrix leave its figures more room and stand whole, on two lines or three: nothing there shows the rest of a cut one. */
 .ui-table[data-columns="narrow"] .ui-table__row > [data-first] .ui-table__text { display: block; max-width: 7rem; white-space: normal; word-break: normal; overflow-wrap: break-word; }
 .ui-table[data-columns="narrow"] .ui-table__row > [data-first] .ui-table__text[data-long] { min-width: 6.5rem; }
-.ui-table__link { display: block; border-radius: var(--ui-radius-sm); color: inherit; text-decoration: none; }
+.ui-table__link { display: block; border-radius: var(--ui-radius-sm); color: var(--ui-link-name); text-decoration: none; }
 
 /* A field stands with its text on the edge of the column. */
 .ui-table__cell[data-edit] { padding-block: var(--ui-space-1); padding-inline: 0 var(--ui-space-2); }

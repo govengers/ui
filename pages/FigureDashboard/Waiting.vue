@@ -102,7 +102,7 @@ defineExpose({ stale: computed(() => orders.stale.value && !orders.loading.value
 @media (pointer: coarse) { .entry:not([data-rest]) { min-height: var(--ui-touch-min); } }
 
 /* The whole row is the link. */
-.entry a { color: inherit; text-decoration-color: var(--ui-border-strong); outline: none; }
+.entry a { color: var(--ui-link-name); text-decoration-color: var(--ui-border-strong); outline: none; }
 .entry a::after { content: ""; position: absolute; inset: 0 calc(-1 * var(--ui-space-2)); border-radius: var(--ui-radius-sm); }
 .entry a:focus-visible::after { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
 @media (hover: hover) {
