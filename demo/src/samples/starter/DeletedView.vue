@@ -13,7 +13,7 @@ const { t } = useI18n()
 const { startOver } = useSample()
 // The question that led here gave the focus back to a button that is gone.
 const page = useTemplateRef('page')
-onMounted(() => goOnAt(page.value?.$el))
+onMounted(() => goOnAt((page.value?.$el as Element | undefined)?.querySelector('main')))
 </script>
 
 <template>
