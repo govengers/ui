@@ -10,13 +10,12 @@ import { routerKey } from 'vue-router'
 export type LeaveQuestion = () => Promise<boolean>
 
 export function useLeaveGuard(dirty: Readonly<Ref<boolean>>, question?: Readonly<Ref<LeaveQuestion | undefined>>): void {
-  // A bare effect scope (a model test) or an app without a router has nothing to guard.
+  // A bare effect scope (a model test) has nothing to guard.
   if (getCurrentInstance() === null) return
-  const router = inject(routerKey, null)
-  if (router === null) return
   const { t } = useI18n()
 
-  const removeGuard = router.beforeEach((to, from) => to.path === from.path || !dirty.value || (question?.value ? question.value() : window.confirm(t('ui.leaveUnsaved'))))
+  // An app without a router is only left with the page.
+  const removeGuard = inject(routerKey, null)?.beforeEach((to, from) => to.path === from.path || !dirty.value || (question?.value ? question.value() : window.confirm(t('ui.leaveUnsaved'))))
   // MDN, beforeunload: preventDefault asks; returnValue for the browsers that still need it.
   const onUnload = (event: BeforeUnloadEvent): void => {
     event.preventDefault()
@@ -28,7 +27,7 @@ export function useLeaveGuard(dirty: Readonly<Ref<boolean>>, question?: Readonly
   }, { immediate: true })
 
   onScopeDispose(() => {
-    removeGuard()
+    removeGuard?.()
     window.removeEventListener('beforeunload', onUnload)
   })
 }

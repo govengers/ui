@@ -45,7 +45,9 @@ async function saveAndLeave(): Promise<void> {
   open.value = false
   await nextTick()
   const form = formElement()
-  go?.(form?.checkValidity() !== false && await (props.save?.() ?? props.form.save(form)))
+  const saved = form?.checkValidity() !== false && await (props.save?.() ?? props.form.save(form))
+  // Somebody may have typed on while it was saved.
+  go?.(saved && !props.form.dirty.value)
 }
 onMounted(() => (props.form.leave.value = ask))
 onBeforeUnmount(() => {

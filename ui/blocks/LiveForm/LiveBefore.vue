@@ -2,7 +2,7 @@
 // LiveBefore: at the end of the label of every field the person has changed stands what was there before,
 // and a press puts it back, for this field alone. It takes no room of its own: nothing moves when it comes.
 // LiveChanges brings it along.
-import { nextTick, onMounted, shallowRef, watch } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '../../Icon/Icon.vue'
 import { fieldOf, focusAfter, labelOf, readingOf, typeOver } from './controls'
@@ -29,8 +29,22 @@ function find(): void {
     const reading = own && was !== null && was !== undefined ? own(was) : readingOf(form, name, was, current(name), { t, locale: locale.value })
     return field ? [{ name, was, field, label: labelOf(form, name), reading }] : []
   })
+  const held = document.activeElement
+  if (held && form.contains(held)) enter({ target: held } as unknown as Event)
 }
-onMounted(find)
+/**
+ * The field somebody is in. From there the Tab key goes on to the next field, past what stood here: nobody
+ * who fills in a form stops at every field twice. On the way back (Shift and Tab) it is a stop.
+ */
+const inside = ref<string>()
+const enter = ({ target }: Event): void => void (inside.value = places.value.find(({ field }) => field.contains(target as Node))?.name)
+let form: HTMLFormElement | null = null
+onMounted(() => {
+  find()
+  form = props.element()
+  form?.addEventListener('focusin', enter)
+})
+onBeforeUnmount(() => form?.removeEventListener('focusin', enter))
 watch(() => [props.form.changes.value, locale.value], find, { flush: 'post' })
 
 const name = ({ label }: Place): string => t('ui.formPutBack', { field: label })
@@ -46,8 +60,7 @@ async function putBack({ name, was }: Place): Promise<void> {
 
 <template>
   <Teleport v-for="place in places" :key="place.name" :to="place.field">
-    <!-- Not on the way of the Tab key from field to field: with the keys it is undone where it was typed. -->
-    <button type="button" tabindex="-1" class="ui-live-before" :data-before="place.name" :title="words(place) || name(place)" :aria-label="[name(place), words(place)].filter(Boolean).join('. ')" @click="putBack(place)">
+    <button type="button" :tabindex="place.name === inside ? -1 : undefined" class="ui-live-before" :data-before="place.name" :title="words(place) || name(place)" :aria-label="[name(place), words(place)].filter(Boolean).join('. ')" @click="putBack(place)">
       <span class="ui-live-before__was">{{ words(place) }}</span><Icon name="undo-2" size="sm" />
     </button>
   </Teleport>
@@ -80,8 +93,10 @@ async function putBack({ name, was }: Place): Promise<void> {
 }
 .ui-live-before__was { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-live-before .ui-icon { flex: none; }
-/* A legend is no part of the grid, which begins under it. */
-fieldset.ui-field > .ui-live-before { position: absolute; inset-block-end: 100%; inset-inline-end: 0; max-width: 60%; }
+/* A legend is no part of the grid, which begins under it; a label that is not seen has no line. In the gap above, then. */
+:is(fieldset.ui-field, .ui-field:has(> .ui-field__label.ui-visually-hidden)) > .ui-live-before { position: absolute; inset-block-end: 100%; inset-inline-end: 0; max-width: 60%; }
+/* Not into a line of text that ends over the gap. */
+.ui-field:has(> .ui-field__label.ui-visually-hidden) > .ui-live-before { height: var(--ui-space-4); margin-block-end: 0; }
 @media (hover: hover) { .ui-live-before:hover { color: var(--ui-ink); } }
 /* A finger's height upwards, into the gap over the label: below it is the field somebody is typing in. */
 @media (pointer: coarse) { .ui-live-before::after { content: ""; position: absolute; inset: calc(100% - var(--ui-touch-min)) 0 0; min-width: var(--ui-touch-min); } }

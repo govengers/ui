@@ -104,7 +104,7 @@ watch(() => props.form.pushed.value, tint, { flush: 'post' })
   gap: var(--ui-space-2) var(--ui-space-3);
   margin-block-start: var(--ui-space-2);
   padding: var(--ui-space-2) var(--ui-space-2) var(--ui-space-2) var(--ui-space-3);
-  /* Seen where grounds are taken away (forced colours), and lit when Save had to stop for it. */
+  /* Seen where grounds are taken away (forced colours), and ringed when Save had to stop for it. */
   border: var(--ui-border-width) solid transparent;
   border-radius: var(--ui-radius-control);
   background: var(--ui-warning-soft);
@@ -121,7 +121,8 @@ watch(() => props.form.pushed.value, tint, { flush: 'post' })
 /* A paragraph is read, not shouted, and does not push the form away. */
 .ui-live-changes__text strong[data-long] { display: block; max-height: 8lh; margin-block-start: var(--ui-space-1); overflow-y: auto; font-weight: var(--ui-weight-normal); text-wrap: pretty; }
 .ui-live-changes__answers { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
-@keyframes ui-live-changes-asked { from { background: var(--ui-warning-ink); } }
+/* The ring closes in on it; the words on it stay readable. */
+@keyframes ui-live-changes-asked { from { box-shadow: 0 0 0 var(--ui-space-1) var(--ui-warning-ink); } }
 @keyframes ui-live-changes-in { from { opacity: 0; translate: 0 calc(-1 * var(--ui-travel-sm)); } }
 </style>
 

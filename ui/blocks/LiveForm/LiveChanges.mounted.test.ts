@@ -97,8 +97,10 @@ test('a changed field says what stood there, and a press puts it back for this f
   expect(before('name').closest('.ui-field')?.querySelector('input')?.name).toBe('name')
   expect([before('name').textContent, before('country').textContent, before('note')]).toEqual([`was ${name}`, 'was Germany', null as never])
   expect(before('country').getAttribute('aria-label')).toBe('Put back Country. was Germany')
-  // Nobody comes past it with the Tab key on the way to the next field.
-  expect(before('name').tabIndex).toBe(-1)
+  // From inside a field the Tab key goes on to the next one, not to this; coming back, it stops here.
+  root.querySelector<HTMLInputElement>('input[name="name"]')!.focus()
+  await settle(1)
+  expect([before('name').tabIndex, before('country').tabIndex]).toEqual([-1, 0])
   await new Promise((resolve) => setTimeout(resolve, 2))
   before('name').click()
   await settle()

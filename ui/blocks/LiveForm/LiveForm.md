@@ -4,7 +4,7 @@ tier: block
 group: Input
 line: State of an edit form over a live record that saves only touched fields
 intent: [useLiveForm, dirty form, unsaved changes, edit conflict, merge conflict, leave guard, live form, edit form state, touched fields, save only changed fields, patch form, form field errors, warn before leaving, two people editing]
-uses: [Button, Dialog, Field, Icon, changed, format, now, submit]
+uses: [Button, Dialog, Field, Icon, changed, focus, format, now, submit]
 livewire: true
 status: ready
 laws: [peak-end-rule, postels-law, teslers-law, zeigarnik-effect]
@@ -105,21 +105,21 @@ The `name` of each control is the name of its field in the patch: errors, confli
 
 | Key | Type | Notes |
 |-----|------|-------|
-| `form` | listeners | `v-bind="form"` on the `<form>`: saves, puts the focus on the first wrong field, stops at an open conflict |
+| `form` | listeners | `v-bind="form"` on the `<form>`: saves, puts the focus on the first wrong field unless somebody types on elsewhere, stops at an open conflict |
 | `fields` | `Patch` | the editable copy: `v-model="fields.name"` |
 | `item` | `ShallowRef<Item \| undefined>` | the record as the server has it now |
 | `loading`, `error`, `retry()` | | of the read |
 | `touched`, `dirty` | `string[]`, `boolean` | fields that differ from what the server had |
-| `errors` | `Record<string, string>` | what the server refused, by field: `:error="errors['email']"` |
-| `saveError` | `ApiError \| NetworkError` | a failure no field on the page can say: `errorText` of [submit](../../submit.md) makes the sentence |
+| `errors` | `Record<string, string>` | what the server refused, by field that still holds it: `:error="errors['email']"` |
+| `saveError` | `ApiError \| NetworkError` | a failure no field on the page can say, or none any more: `errorText` of [submit](../../submit.md) makes the sentence |
 | `saving` | `boolean` | |
 | `savedAt` | `number \| undefined` | when the last save went through, in ms; nothing while something is changed |
 | `changes` | `LiveChange[]` | `{ name, was }` of each field that only the person has changed, with the server's value |
 | `conflicts` | `LiveConflict[]` | `{ name, theirs, by }` of each field both have changed |
 | `take(name)`, `keep(name)` | | settles a conflict: with the other value, or with the person's own. `take` also puts one changed field back |
 | `pushed` | `string[]` | the untouched fields the last push has changed |
-| `save(form?)` | `Promise<boolean>` | sends the touched fields; true when saved, also when nothing was touched |
-| `reset()` | `() => void` | drops every edit; the answer brings them back |
+| `save(form?)` | `Promise<boolean>` | sends the touched fields; true when saved, also when nothing was touched. What was typed while it ran is not saved: ask `dirty` before the form goes away |
+| `reset()` | `() => void` | drops every edit; the answer brings them back, and with them a conflict that was open |
 | `settle(name)` | | the person left the field; `form` calls it |
 | `leave` | ref | who asks before leaving; `LeaveDialog` puts itself there, else the browser asks |
 
@@ -133,13 +133,16 @@ The `name` of each control is the name of its field in the patch: errors, confli
 | somebody saves a field you are changing | your text stays; under it stands who changed it to what, with "Use this" and "Keep mine" |
 | you press Save before that is settled | nothing is sent, that line lights up and its first Button has the focus |
 | what they chose cannot be told in words | "changed this too", without a value: see `show` |
-| the other person comes to the same value | there is nothing left to settle |
+| you put your old text back by hand | the question stays: Save would write it over theirs |
+| the other person comes to the same value, or takes theirs back | there is nothing left to settle |
+| somebody else changes another field afterwards | the line still names who changed this one |
 
 ## Keys
 
 | Key | Does |
 |-----|------|
-| Tab | goes from field to field: "was ..." beside a label is for a pointer and is passed |
+| Tab | goes from field to field, past "was ..." beside a label |
+| Shift and Tab | from a changed field to its "was ..."; Enter puts that back |
 | Ctrl or Cmd and Z | in a text: what was typed, also after "Use this" or a press on "was ..." |
 
 ## Events
@@ -156,7 +159,7 @@ None; `save()` answers whether it saved, `savedAt` changes when it did.
 ## Motion
 
 What stood in a field fades in beside its label, where there is room already: nothing moves. The line of a conflict
-comes out of its field and goes at once; Save lights it up. A value that came in by itself tints the box of
+comes out of its field and goes at once; Save closes a ring around it. A value that came in by itself tints the box of
 its field once per push, never on the first load.
 
 ## Texts
@@ -175,12 +178,14 @@ changed field is a button with `data-before="<name>"`, called "Put back Street. 
 - Without `LiveChanges` in the form a conflict shows nowhere, and Save writes over the other value.
 - A value is only told as the page shows it. A `MoneyInput` holds cents and a `Combobox` a code: without `show` the
   line says that something changed, and not "200,000" for 2,000.00.
-- Touched means "differs from what the server had", not "was typed in": typing it back ends the edit.
+- Touched means "differs from what the server has", not "was typed in": typing it back ends the edit.
+- Another record in the same form starts it anew: an answer about the one before changes nothing here.
 - `fields` is empty until `item` arrives: render the controls behind `loading`.
 - Never assign the whole record into `fields`; set fields one by one.
 - An error is about the value that was refused: it goes when the field is left with another one, when a push
   changes it, and with the next save. Never while typing, never while a press is on its way.
 - The guard lives as long as the form state, also while a tab hides the form or a `KeepAlive` keeps the page.
+  Without a router only closing or reloading the page is asked about, by the browser.
   Another query on the same path never asks. iOS Safari may skip the browser's own prompt on closing a tab.
 - A page that leaves after it deleted the record calls `reset()` first, or it is asked about edits to
   something that is gone. A sign-out navigates first and ends the session only when that went through.
