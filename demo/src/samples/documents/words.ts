@@ -15,8 +15,12 @@ export interface Words {
   day(day: Day): string
   /** "Friday" within a week, else "Jan 29", with the year when it is another one. */
   soon(day: Day): string
+  /** "Yesterday", "Today", "Friday", "Jan 29": until when, to stand alone in a cell. */
+  until(day: Day): string
   /** "yesterday, 15:42" */
   since(moment: Moment): string
+  /** "8 days", "today": how long it has been so. */
+  lasting(moment: Moment): string
   due(day: Day): string
   late(day: Day): boolean
   /** The signed-in person is "You". */
@@ -48,6 +52,15 @@ export function useWords(): ComputedRef<Words> {
         const day = dayOf(moment)
         const away = daysBetween(today, day)
         return word('at', { day: away > -2 ? relative.format(away, 'day') : words.soon(day), time: formatTime(moment, lang).replace(/\s/g, '\u00a0') })
+      },
+      until(day) {
+        const away = daysBetween(today, day)
+        const text = away > -7 && away < 2 ? relative.format(away, 'day') : words.soon(day)
+        return text.charAt(0).toLocaleUpperCase(lang) + text.slice(1)
+      },
+      lasting(moment) {
+        const days = daysBetween(dayOf(moment), today)
+        return days === 0 ? relative.format(0, 'day') : new Intl.NumberFormat(lang, { style: 'unit', unit: 'day', unitDisplay: 'long' }).format(days)
       },
       due(day) {
         const away = daysBetween(today, day)

@@ -5,9 +5,9 @@ import { below, mayOpen, pathText } from '../model/folders'
 import { partnerOf } from '../model/partners'
 import { personOf } from '../model/people'
 import { dayOf } from '../model/time'
-import type { Day, DocumentRow, Id, Moment, Person, Route, Share, Step, Tables } from '../model/types'
+import type { Day, DocumentRow, Id, Moment, Person, Route, Share, Step, Tables, Version } from '../model/types'
 import { sheetsOf } from '../papers'
-import { currentStep, waitingFor } from '../rules/approval'
+import { currentStep, isOpen, waitingFor } from '../rules/approval'
 import { classOf, isDue, keepUntil, whyKept, type WhyKept } from '../rules/retention'
 
 export interface ShownDocument extends DocumentRow {
@@ -45,6 +45,13 @@ export interface ShownRoute extends Omit<Route, 'steps'> {
   askedByName: string
   overdue: boolean
   stepNumber: number
+  remindedToday: boolean
+  /** The first page of what is decided, for PageThumb. */
+  page: Pick<ShownDocument, 'paper' | 'file' | 'state'>
+  /** Whose turn it is as one key: what the same people have stands together. Empty when it is over. */
+  holder: string
+  /** Sorts by who has had something longest, then by how long they have had each of theirs. */
+  pile: string
 }
 export interface ShownShare extends Share {
   active: boolean
@@ -60,6 +67,8 @@ export interface Shown {
 }
 export type Context = ContextOf<Tables, Shown>
 export const today = (context: Pick<Context, 'clock'>): Day => dayOf(context.clock.now())
+
+const pageOf = (version: Version | undefined, state: DocumentRow['state']): Pick<ShownDocument, 'paper' | 'file' | 'state'> => ({ paper: version?.paper ?? null, file: version?.file ?? null, state })
 
 export function showDocument({ tables, clock }: Context): (row: DocumentRow) => ShownDocument {
   const now = dayOf(clock.now())
@@ -85,8 +94,13 @@ export function showDocument({ tables, clock }: Context): (row: DocumentRow) => 
 export function showRoute({ tables, clock, user }: Context): (route: Route) => ShownRoute {
   const now = dayOf(clock.now())
   const documents = new Map(tables.documents.map((document) => [document.id, document]))
+  const versions = new Map(tables.versions.map((version) => [version.id, version]))
+  const holderOf = (route: Route): string => waitingFor(route).join('+')
+  const longest = new Map<string, Moment>()
+  for (const route of tables.routes.filter(isOpen)) if (route.since < (longest.get(holderOf(route)) ?? '9999')) longest.set(holderOf(route), route.since)
   return (route) => {
     const at = currentStep(route)
+    const holder = holderOf(route)
     const waiting = waitingFor(route)
     const document = documents.get(route.document)
     return {
@@ -95,6 +109,9 @@ export function showRoute({ tables, clock, user }: Context): (route: Route) => S
       steps: route.steps.map((step, index): ShownStep => ({ ...step, people: step.people.map(personOf), state: index < at ? 'done' : index > at ? 'next' : step.decisions.some(({ answer }) => answer === 'sentBack') ? 'sentBack' : route.state === 'open' ? 'now' : 'next' })),
       waiting: waiting.map(personOf), mine: route.state === 'open' && waiting.includes(user), askedByName: personOf(route.askedBy).name,
       overdue: (route.state === 'open' || route.state === 'sentBack') && route.due < now, stepNumber: Math.min(at + 1, route.steps.length),
+      remindedToday: route.remindedAt !== null && dayOf(route.remindedAt) === now,
+      page: pageOf(versions.get(`${route.document}/${route.version}`), document?.state ?? 'filed'),
+      holder, pile: `${longest.get(holder) ?? ''} ${holder} ${route.since}`,
     }
   }
 }

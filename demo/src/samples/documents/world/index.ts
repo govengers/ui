@@ -30,7 +30,7 @@ export const archive = worldOf<Tables, Shown>().define({
       },
       sort: ['-date'], facets: ['type', 'state', 'from', 'tags'], show: showDocument,
     },
-    routes: { fields: { title: { type: 'string', search: true }, from: { type: 'string', search: true }, state: { type: 'enum', enum: ['open', 'sentBack', 'done', 'withdrawn'] }, askedBy: 'string', since: 'time', due: 'time', finishedAt: 'time', mine: 'bool', overdue: 'bool' }, sort: ['since'], show: showRoute, maximum: 500 },
+    routes: { fields: { title: { type: 'string', search: true }, from: { type: 'string', search: true }, state: { type: 'enum', enum: ['open', 'sentBack', 'done', 'withdrawn'] }, type: { type: 'enum', enum: documentTypes }, document: 'string', askedBy: 'string', holder: 'string', pile: 'string', since: 'time', due: 'time', finishedAt: 'time', mine: 'bool', overdue: 'bool' }, sort: ['since'], show: showRoute, maximum: 500 },
     shares: { fields: { title: { type: 'string', search: true }, forWhom: { type: 'string', search: true }, active: 'bool', ends: 'time', lastOpened: 'time' }, sort: ['ends'], show: showShare },
     notifications: { fields: { title: { type: 'string', search: true }, createdAt: 'time', readAt: 'time' }, sort: ['-createdAt'] },
     people: { fields: { name: { type: 'string', search: true }, role: 'string' }, sort: ['name'] },
@@ -50,6 +50,6 @@ export const archive = worldOf<Tables, Shown>().define({
   },
 })
 export const { live, calls, uploads } = archive
-export type { Changes, DeskData, DeskItem, DocumentData, FolderRow, RetentionGroup, SearchHit, ShownNote, ShownVersion } from './reads'
+export type { ApprovalsData, Changes, DeskData, DeskItem, DocumentData, FolderRow, RetentionGroup, SearchHit, ShownNote, ShownVersion } from './reads'
 export type { HistoryEntry } from './history'
 export type { Shown, ShownDocument, ShownRoute, ShownShare, ShownStep } from './shown'

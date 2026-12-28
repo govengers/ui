@@ -14,6 +14,8 @@ export interface Command<Parameters, Body> {
   call: MutationTarget<Parameters, Body, any>
   params: Parameters
   body: Body
+  /** What the server answered, before anything else follows: the id of a new row. */
+  answered?: ((answer: Answer) => void) | undefined
   /** After it was taken back, for a view that wants to show it again. */
   undone?: (() => void) | undefined
   /** `throw` for a form that says it beside its button (useSubmit); else a toast does. */
@@ -45,9 +47,13 @@ export function useCommand(): { run<Parameters extends object, Body>(command: Co
   }
   return {
     explain,
-    run: ({ text, call, params, body, undone, onFailure = 'toast' }) => change({
+    run: ({ text, call, params, body, answered, undone, onFailure = 'toast' }) => change({
       text, onFailure,
-      do: () => send(call, params, body),
+      async do() {
+        const answer = await send(call, params, body)
+        answered?.(answer)
+        return answer
+      },
       async undo({ undo }) {
         await send(calls.undo, {}, { undo: String(undo) })
         undone?.()

@@ -4,6 +4,7 @@ import { worldOf } from '../../../fake/world'
 import { below, mayOpen, pathOf } from '../model/folders'
 import type { Day, Folder, Id, Note, Person, Route, SavedSearch, Tables, Version } from '../model/types'
 import { personOf } from '../model/people'
+import { dayOf } from '../model/time'
 import { isOpen, waitingFor } from '../rules/approval'
 import { checksOf, type Check } from '../rules/checks'
 import { changesBetween, type Change } from '../rules/compare'
@@ -40,6 +41,14 @@ export function deskRows({ tables, user }: Context): { approve: Route[]; file: I
 }
 const paperOf = (tables: Readonly<Tables>, document: Id, number: number): string | null => tables.versions.find((version) => version.document === document && version.number === number)?.paper ?? null
 
+export interface ApprovalsData {
+  open: number
+  asked: number
+  finished: number
+  late: ShownRoute[]
+  /** The one that has lain longest where it lies. */
+  longest: ShownRoute | null
+}
 export interface FolderRow extends Folder {
   /** In the folder and everything below it; null when the person may not open it. */
   count: number | null
@@ -124,6 +133,14 @@ export const reads = {
     for (const each of tables.routes.filter(isOpen)) for (const person of waitingFor(each)) if (person !== user) open.set(person, (open.get(person) ?? 0) + 1)
     const [next] = [...open].sort(([, one], [, other]) => other - one)
     return { items: [...approve.map((asked) => item(asked.document, asked)), ...file.map((id) => item(id, null))], next: next === undefined ? null : { person: personOf(next[0]), count: next[1] }, customers: customersOf(tables) }
+  }),
+  /** What the head of the approvals says; `finished` counts from the first of January. */
+  approvals: read((context): ApprovalsData => {
+    const routes = context.rows('routes')
+    const open = routes.filter(isOpen).sort((one, other) => one.since.localeCompare(other.since))
+    const year = today(context).slice(0, 4)
+    const finished = routes.filter(({ finishedAt }) => finishedAt !== null && dayOf(finishedAt).startsWith(year))
+    return { open: open.length, asked: open.filter(({ askedBy }) => askedBy === context.user).length, finished: finished.length, late: open.filter(({ overdue }) => overdue), longest: open[0] ?? null }
   }),
   folders: read(({ tables, user }): FolderRow[] => {
     const own = new Map<Id, number>()

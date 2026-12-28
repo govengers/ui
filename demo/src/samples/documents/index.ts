@@ -12,10 +12,12 @@ const sample: Sample = {
   // A view stands here once it is built: the six areas are Desk, Library, Search, Approvals, Retention, Sharing.
   navigation: (t) => [
     { name: 'desk', label: t('documents.shell.nav.desk'), icon: 'inbox' },
+    { name: 'approvals', label: t('documents.shell.nav.approvals'), icon: 'list-checks' },
   ],
   routes: [
     { path: '/', redirect: { name: 'desk' } },
     { path: '/desk', name: 'desk', component: () => import('./desk/DeskView.vue'), meta: { title: 'documents.shell.nav.desk' } },
+    { path: '/approvals', name: 'approvals', component: () => import('./approvals/ApprovalsView.vue'), meta: { title: 'documents.shell.nav.approvals' } },
   ],
   messages,
   world: archive,

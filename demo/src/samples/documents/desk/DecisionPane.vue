@@ -12,14 +12,15 @@ import Menu, { type MenuItem } from '../../../../../ui/Menu/Menu.vue'
 import Sheet from '../../../../../ui/Sheet/Sheet.vue'
 import { ariaKeys, useShortcuts } from '../../../../../ui/shortcuts'
 import { useSubmit } from '../../../../../ui/submit'
+import { me, personOf } from '../model/people'
 import type { Id } from '../model/types'
+import HandOverDialog from '../parts/HandOverDialog.vue'
 import OtherDocument from '../parts/OtherDocument.vue'
 import type { DeskItem } from '../world'
 import ApprovePane from './ApprovePane.vue'
 import DuplicatePane from './DuplicatePane.vue'
 import { useFinding } from './findings'
 import FileForm from './FileForm.vue'
-import HandOverDialog from './HandOverDialog.vue'
 import SendBackDialog from './SendBackDialog.vue'
 import type { Decisions } from './useDecisions'
 
@@ -100,7 +101,7 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [
 
     <template v-if="item.route">
       <SendBackDialog v-model="sendingBack" :item="item" :send-back="decisions.sendBack" />
-      <HandOverDialog v-model="handingOver" :item="item" :hand-over="decisions.handOver" />
+      <HandOverDialog v-if="item.route" v-model="handingOver" :route="item.route" :from="personOf(me)" :hand-over="(to, reason) => decisions.handOver(item, to, reason)" />
     </template>
     <OtherDocument v-if="other" v-model="beside" :id="other.id" :title="other.title" :marked="other.marked" :against="item.document" />
   </component>

@@ -1,0 +1,190 @@
+<script setup lang="ts">
+// "Where is my contract?" Every approval by the person who has it, whoever has had one longest first:
+// one looks for a person to call, not for a row. By date is the same list for whoever asks what comes
+// next. An approval opens beside the list, with its page, its way and what can be done about it.
+import { computed, ref, useTemplateRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
+import { useLive } from '@/api/vue'
+import Avatar from '../../../../../ui/Avatar/Avatar.vue'
+import Badge from '../../../../../ui/Badge/Badge.vue'
+import Button from '../../../../../ui/Button/Button.vue'
+import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
+import Icon from '../../../../../ui/Icon/Icon.vue'
+import Menu, { type MenuItem } from '../../../../../ui/Menu/Menu.vue'
+import Page from '../../../../../ui/Page/Page.vue'
+import PageHeader, { type PageAction } from '../../../../../ui/PageHeader/PageHeader.vue'
+import SegmentedControl from '../../../../../ui/SegmentedControl/SegmentedControl.vue'
+import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
+import type { TableColumn, TableKey } from '../../../../../ui/Table/Table.vue'
+import Tabs from '../../../../../ui/Tabs/Tabs.vue'
+import ApprovalRoute from '../../../../../ui/blocks/ApprovalRoute/ApprovalRoute.vue'
+import DetailDrawer from '../../../../../ui/blocks/DetailDrawer/DetailDrawer.vue'
+import RangePicker from '../../../../../ui/blocks/RangePicker/RangePicker.vue'
+import { calendarRange, rangeToConditions } from '../../../../../ui/blocks/RangePicker/range'
+import SearchTable from '../../../../../ui/blocks/SearchTable/SearchTable.vue'
+import { useShortcuts } from '../../../../../ui/shortcuts'
+import { me, personOf } from '../model/people'
+import type { Id, Person } from '../model/types'
+import DocumentCell from '../parts/DocumentCell.vue'
+import HandOverDialog from '../parts/HandOverDialog.vue'
+import OtherDocument from '../parts/OtherDocument.vue'
+import { routeProps } from '../parts/route'
+import { useWords } from '../words'
+import { live, type ShownRoute } from '../world'
+import AskDialog from './AskDialog.vue'
+import RouteRecord from './RouteRecord.vue'
+import { useRouteActs } from './useRouteActs'
+
+const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
+const words = useWords()
+const acts = useRouteActs()
+
+// ---- which ones ----
+const kinds = ['open', 'asked', 'finished'] as const
+const kind = computed(() => kinds.find((each) => each === route.query['tab']) ?? 'open')
+const byDate = computed(() => kind.value !== 'finished' && route.query['order'] === 'date')
+const head = useLive(live.approvals)
+const tabs = computed(() => kinds.map((value) => ({ value, label: t(`documents.approvals.tabs.${value}`), to: { query: { ...(value === 'open' ? {} : { tab: value }), ...(byDate.value ? { order: 'date' } : {}) } }, ...(head.data.value === undefined ? {} : { count: head.data.value[value] }) })))
+const subtitle = computed(() => {
+  const { late, longest } = head.data.value ?? {}
+  if (late === undefined) return undefined
+  if (late.length > 0) return t('documents.approvals.late', { title: late[0]!.title, people: words.value.people(late[0]!.waiting), n: late.length }, late.length)
+  return longest ? t('documents.approvals.onTime', { time: words.value.lasting(longest.since) }) : t('documents.approvals.none')
+})
+const range = ref(calendarRange('thisYear'))
+const filter = computed(() => ({ where: { and: kind.value === 'finished'
+  ? [{ field: 'state', op: 'in', value: ['done', 'withdrawn'] }, ...rangeToConditions('finishedAt', range.value)]
+  : [{ field: 'state', op: 'in', value: ['open', 'sentBack'] }, ...(kind.value === 'asked' ? [{ field: 'askedBy', op: 'eq', value: me }] : [])] } }) as never)
+const order = computed({
+  get: () => (byDate.value ? 'date' : 'people'),
+  set: (value) => void router.replace({ query: { ...route.query, sort: undefined, page: undefined, order: value === 'date' ? 'date' : undefined } }),
+})
+
+const columns = computed<TableColumn[]>(() => {
+  const label = (key: string): string => t(`documents.approvals.column.${key}`)
+  const [document, way] = [{ key: 'title', label: label('document') }, { key: 'steps', label: label('route'), width: '12rem', from: 42, hideOnPhone: true }]
+  if (kind.value === 'finished') return [document, way, { key: 'askedByName', label: label('asked'), width: '10rem', from: 50 }, { key: 'finishedAt', label: label('finished'), figures: true, width: '11rem', sortable: 'desc' }]
+  return [
+    document, ...(byDate.value ? [{ key: 'waiting', label: label('waiting'), width: '11rem' }] : []), way,
+    { key: 'since', label: label('since'), width: '5.75rem', sortable: byDate.value, hideOnPhone: true },
+    { key: 'due', label: label('due'), width: '7rem', sortable: byDate.value, phone: 'figure' },
+  ]
+})
+const defaultSort = computed(() => (kind.value === 'finished' ? { key: 'finishedAt', direction: 'desc' as const } : { key: byDate.value ? 'due' : 'pile', direction: 'asc' as const }))
+
+// ---- the open one ----
+const list = useTemplateRef('list')
+const open = ref<TableKey | null>(null)
+const current = computed(() => list.value?.walk.row as ShownRoute | undefined)
+watch(kind, () => { open.value = null })
+const reading = ref(false)
+const read = ref<ShownRoute>()
+function show(row: ShownRoute): void {
+  read.value = row
+  reading.value = true
+}
+
+// ---- what can be done ----
+const asking = ref(false)
+function asked(id: Id): void {
+  void router.replace({ query: { ...route.query, tab: undefined, item: id } })
+}
+const handing = ref(false)
+const step = ref<{ route: ShownRoute; from: Person }>()
+function handOver(row: ShownRoute, from: Person = row.waiting[0]!): void {
+  step.value = { route: row, from }
+  handing.value = true
+}
+const desk = ({ document }: ShownRoute): { name: string; query: Record<string, string> } => ({ name: 'desk', query: { doc: document } })
+const canRemind = (row: ShownRoute): boolean => !row.mine && row.waiting.length > 0 && !row.remindedToday
+const remindedAt = ({ remindedAt: at }: ShownRoute): string => t('documents.approvals.reminded', { time: words.value.since(at!) })
+/** Reminding is a Button of its own where there is room for one. */
+function menuOf(row: ShownRoute, withRemind = true): MenuItem[] {
+  if (row.finishedAt !== null) return [{ label: t('documents.approvals.read'), icon: 'file-text', run: () => show(row) }]
+  return [
+    ...(row.mine ? [{ label: t('documents.approvals.decide'), icon: 'inbox' as const, to: desk(row) }] : []),
+    ...(!row.mine && withRemind ? [{ label: t('documents.approvals.remindPerson', { people: words.value.people(row.waiting) }), icon: 'bell' as const, action: 'remindApprover', disabled: row.remindedToday, ...(row.remindedToday ? { hint: remindedAt(row) } : {}), run: () => void acts.remind(row) }] : []),
+    ...(row.state === 'open' ? row.waiting.map((person) => ({ label: row.waiting.length > 1 ? t('documents.approvals.handOverFrom', { person: words.value.people([person]) }) : t('documents.approvals.handOver'), icon: 'send' as const, action: 'handOverStep', run: () => handOver(row, person) })) : []),
+    { label: t('documents.approvals.withdraw'), icon: 'undo-2', action: 'withdrawApproval', hint: t('documents.approvals.withdrawHint'), run: () => void acts.withdraw(row) },
+  ]
+}
+const actions = computed<PageAction[]>(() => [{ label: t('documents.approvals.ask'), icon: 'plus', primary: true, run: () => { asking.value = true } }])
+useShortcuts(() => t('documents.approvals.title'), () => [
+  { keys: 'm', label: t('documents.approvals.keys.remind'), run: () => void acts.remind(current.value!), when: open.value !== null && current.value !== undefined && canRemind(current.value) },
+  { keys: 'h', label: t('documents.approvals.keys.handOver'), run: () => handOver(current.value!), when: open.value !== null && current.value?.state === 'open' },
+  { keys: 'n', label: t('documents.approvals.keys.ask'), run: () => { asking.value = true } },
+])
+</script>
+
+<template>
+  <Page data-page="approvals">
+    <PageHeader :title="t('documents.approvals.title')" :subtitle="subtitle" :actions="actions">
+      <template v-if="head.loading.value" #subtitle><Skeleton width="min(24rem, 70vw)" /></template>
+      <template #tabs><Tabs :items="tabs" :model-value="kind" :label="t('documents.approvals.title')" /></template>
+    </PageHeader>
+
+    <DetailDrawer v-model="open" :walk="list?.walk" :item="(list?.walk.row as ShownRoute | undefined)" :target="live['routes.item']" :title="(row) => row.title" :gone="t('documents.approvals.gone')" sync-query>
+      <template #list>
+        <SearchTable :key="`${kind} ${order}`" ref="list" v-model:open="open" :target="live.routes" :filter="filter" :columns="columns" row-key="id" :default-sort="defaultSort" :group-by="kind === 'finished' || byDate ? undefined : 'holder'"
+          :row-actions="menuOf" searchable :search-label="t('documents.approvals.search')" :caption="t('documents.approvals.title')" :noun="(n) => t('documents.approvals.noun', n)" sync-query>
+          <template v-if="kind === 'finished'" #toolbar><RangePicker v-model="range" required :presets="['thisMonth', 'thisYear', 'lastYear']" /></template>
+          <template v-else #tools>
+            <SegmentedControl v-model="order" name="order" :label="t('documents.approvals.view.label')" :options="[{ value: 'people', label: t('documents.approvals.view.people') }, { value: 'date', label: t('documents.approvals.view.date') }]" />
+          </template>
+
+          <template #group="{ rows }"><span class="person"><Avatar v-for="person in rows[0]!.waiting" :key="person.id" :name="person.name" size="sm" aria-hidden="true" />{{ rows[0]!.mine ? t('documents.approvals.withYou') : rows[0]!.waiting.map(({ name }) => name).join(', ') }}</span></template>
+          <template #group-actions="{ rows }">
+            <Button v-if="rows[0]!.mine" size="sm" variant="ghost" :to="{ name: 'desk', query: { pile: 'approve' } }">{{ t('documents.approvals.decideHere') }}</Button>
+            <Button v-else size="sm" variant="ghost" data-action="remindApprovers" :disabled="!rows.some(canRemind)" :aria-label="t('documents.approvals.remindAllOf', { people: rows[0]!.waiting.map(({ name }) => name).join(', '), n: rows.length })" @click="acts.remindAll(rows)">{{ t('documents.approvals.remindAll') }}</Button>
+          </template>
+
+          <template #cell-title="{ row }"><DocumentCell :page="row.page" :title="row.title" :note="row.amount === null ? row.from : `${row.from}, ${words.money(row.amount)}`" /></template>
+          <template #cell-waiting="{ row }"><span class="person"><Avatar :name="row.waiting[0]!.name" size="xs" aria-hidden="true" />{{ words.person(row.waiting[0]!) }}</span></template>
+          <template #cell-steps="{ row }"><ApprovalRoute v-bind="routeProps(row)" compact /></template>
+          <template #cell-since="{ row }">
+            <Badge v-if="row.state === 'sentBack'" variant="warning">{{ t('documents.approvals.state.sentBack') }}</Badge>
+            <time v-else :datetime="row.since" :title="words.since(row.since)">{{ words.lasting(row.since) }}</time>
+          </template>
+          <template #cell-due="{ row }"><span class="due" :data-late="row.overdue || undefined"><Icon v-if="row.overdue" name="triangle-alert" size="sm" />{{ words.until(row.due) }}</span><span class="lasting">{{ words.lasting(row.since) }}</span></template>
+          <template #cell-askedByName="{ row }">{{ words.person(personOf(row.askedBy)) }}</template>
+          <template #cell-finishedAt="{ row }"><Badge v-if="row.state === 'withdrawn'" variant="neutral">{{ t('documents.approvals.state.withdrawn') }}</Badge><template v-else>{{ words.since(row.finishedAt!) }}</template></template>
+
+          <template #empty="{ search, clear }">
+            <EmptyState v-if="search" kind="filtered" :query="search"><template #action><Button @click="clear">{{ t('ui.clearSearch') }}</Button></template></EmptyState>
+            <EmptyState v-else-if="kind === 'open'" kind="all-clear" :title="t('documents.approvals.empty')" :description="t('documents.approvals.emptyText')"><template #action><Button data-action="askForApproval" @click="asking = true">{{ t('documents.approvals.ask') }}</Button></template></EmptyState>
+            <EmptyState v-else kind="all-clear" :title="t(kind === 'asked' ? 'documents.approvals.emptyAsked' : 'documents.approvals.emptyFinished')" />
+          </template>
+        </SearchTable>
+      </template>
+
+      <template #status="{ item }">
+        <Badge v-if="item.overdue" variant="danger">{{ words.due(item.due) }}</Badge>
+        <Badge v-else-if="item.state === 'sentBack' || item.state === 'withdrawn'" :variant="item.state === 'sentBack' ? 'warning' : 'neutral'">{{ t(`documents.approvals.state.${item.state}`) }}</Badge>
+      </template>
+      <template #default="{ item }"><RouteRecord :route="item" @read="show(item)" /></template>
+      <template #actions="{ item }">
+        <template v-if="item.finishedAt === null">
+          <Menu :items="menuOf(item, false).filter(({ to }) => to === undefined)" align="start" />
+          <Button v-if="item.mine" variant="primary" :to="desk(item)">{{ t('documents.approvals.decide') }}</Button>
+          <Button v-else data-action="remindApprover" :disabled="!canRemind(item)" @click="acts.remind(item)"><template #icon><Icon name="bell" /></template>{{ item.remindedToday ? remindedAt(item) : t('documents.approvals.remindPerson', { people: words.people(item.waiting) }) }}</Button>
+        </template>
+      </template>
+    </DetailDrawer>
+
+    <AskDialog v-model="asking" @asked="asked" />
+    <HandOverDialog v-if="step" v-model="handing" :route="step.route" :from="step.from" :hand-over="(to, reason) => acts.handOver(step!.route, step!.from, to, reason)" />
+    <OtherDocument v-if="read" :id="read.document" :key="read.id" v-model="reading" :title="read.title" />
+  </Page>
+</template>
+
+<style scoped>
+.person { display: inline-flex; align-items: center; gap: var(--ui-space-2); }
+.due { display: inline-flex; align-items: center; gap: var(--ui-space-1); white-space: nowrap; }
+.due[data-late] { color: var(--ui-danger); font-weight: var(--ui-weight-medium); }
+/* On a phone the two times stand under each other: until when, and how long already. */
+.lasting { display: none; color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
+@container (max-width: 33.99rem) { .lasting { display: block; text-align: end; } }
+</style>

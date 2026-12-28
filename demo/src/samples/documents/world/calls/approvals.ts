@@ -6,7 +6,7 @@ import type { Decision, DocumentState, Id, Route } from '../../model/types'
 import { currentStep, decide, handOver, stepsOf, waitingFor } from '../../rules/approval'
 import { nameOf, refuse } from '../refuse'
 import type { Context } from '../shown'
-import { aDay, call, note, openRoute, routeToDecide } from './shared'
+import { aDay, call, ids, note, openRoute, routeToDecide } from './shared'
 
 const stateOf: Partial<Record<Route['state'], DocumentState>> = { open: 'inApproval', sentBack: 'sentBack', done: 'approved' }
 
@@ -21,6 +21,13 @@ export function answer(context: Context, document: Id | undefined, by: Id, decis
   const waiting = waitingFor(route)
   if (route.state !== 'open' || !waiting.includes(by)) refuse('notYours', { document: context.get('documents', document).title, person: waiting.map(nameOf).join(', ') })
   return save(context, decide(route, { by, at: context.now(), ...decision }))
+}
+
+const holdersOf = (route: Route): string => waitingFor(route).map(nameOf).join(', ')
+const remindedToday = (context: Context, { remindedAt }: Route): boolean => remindedAt !== null && dayOf(remindedAt) === dayOf(context.clock.now())
+function remind(context: Context, route: Route): void {
+  context.update('routes', route.id, { remindedAt: context.now() })
+  note(context, route.document, 'reminded', { to: holdersOf(route) })
 }
 
 export const approvalCalls = {
@@ -50,10 +57,11 @@ export const approvalCalls = {
       for (const person of people) context.get('people', person)
       const before = openRoute(context, id)
       if (before !== undefined) context.update('routes', before.id, { state: 'withdrawn', finishedAt: context.now() })
-      return save(context, context.insert('routes', {
-        id: context.id(), document: id, version: document.version, askedBy: context.user, at: context.now(), due, message, state: 'open', since: context.now(), finishedAt: null, remindedAt: null,
+      const route = context.id()
+      return { route, ...save(context, context.insert('routes', {
+        id: route, document: id, version: document.version, askedBy: context.user, at: context.now(), due, message, state: 'open', since: context.now(), finishedAt: null, remindedAt: null,
         steps: all ? [{ people, rule: 'all', decisions: [] }] : stepsOf(people),
-      }))
+      })) }
     },
   }),
   withdrawApproval: call({
@@ -67,11 +75,21 @@ export const approvalCalls = {
   remindApprover: call({
     run(context, { id }: { id: string }) {
       const route = routeToDecide(context, id)
-      const person = waitingFor(route).map(nameOf).join(', ')
-      if (route.remindedAt !== null && dayOf(route.remindedAt) === dayOf(context.clock.now())) refuse('reminded', { person, at: route.remindedAt })
-      context.update('routes', route.id, { remindedAt: context.now() })
-      note(context, id, 'reminded', { to: person })
+      const person = holdersOf(route)
+      if (remindedToday(context, route)) refuse('reminded', { person, at: route.remindedAt! })
+      remind(context, route)
       return { person, step: currentStep(route) + 1 }
+    },
+  }),
+  /** One word to a person about all they have; what they were reminded of today is left out. */
+  remindApprovers: call({
+    body: { documents: ids },
+    run(context, _: Record<never, string>, { documents }) {
+      const routes = documents.map((id) => routeToDecide(context, id))
+      const due = routes.filter((route) => !remindedToday(context, route))
+      if (due.length === 0) refuse('reminded', { person: holdersOf(routes[0]!), at: routes[0]!.remindedAt! })
+      for (const route of due) remind(context, route)
+      return { documents: due.length }
     },
   }),
 }
