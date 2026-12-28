@@ -163,6 +163,7 @@ const overlays = (page: Page): Promise<{ open: number; modal: boolean }> => page
 
 async function picture(page: Page, options: Options, path: string): Promise<string[]> {
   const before = await overlays(page)
+  const { width } = page.viewportSize()!
   const notes: string[] = []
   const only = options.only ? page.locator(options.only).first() : undefined
   if (only && await page.locator(options.only).count() === 0) throw new Error(`no element matches --only=${options.only}`)
@@ -174,9 +175,9 @@ async function picture(page: Page, options: Options, path: string): Promise<stri
     await page.screenshot({ path })
   } else if (only) {
     await only.screenshot({ path })
-  } else if (options.full && before.open > 0) {
-    // On a screen as high as the page every anchored panel lies beside its trigger.
-    const { width } = page.viewportSize()!
+  } else if (options.full && (before.open > 0 || width < 640)) {
+    // On a screen as high as the page every anchored panel lies beside its trigger. A phone has to stay
+    // one: for a longer picture Chromium drops the touch screen, and the controls shrink to a mouse's size.
     await page.setViewportSize({ width, height: Math.min(12000, await page.evaluate(() => document.documentElement.scrollHeight)) })
     await page.waitForTimeout(300)
     await page.screenshot({ path })
