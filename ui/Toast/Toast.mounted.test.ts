@@ -463,6 +463,12 @@ test('it stands above the field somebody writes a message in', async () => {
   at(host(), 764, 828)
   await said({ message: 'A', variant: 'danger' })
   expect(host().style.getPropertyValue('--ui-toast-rest')).toBe('54px')
+  // So does the way from change to change under a comparison.
+  field.className = 'ui-diff__bar'
+  at(field, 754, 828)
+  at(host(), 710, 774)
+  document.dispatchEvent(new Event('scrollend'))
+  expect(host().style.getPropertyValue('--ui-toast-rest')).toBe('74px')
 })
 
 test('buttons that come under it while it stands there, with another page, are not covered', async () => {
