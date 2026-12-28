@@ -70,7 +70,7 @@ Do not load:
 | Event | Payload | When |
 |-------|---------|------|
 | `open` | none | the name was pressed: back to it. When nobody listens the name is a text and no Button |
-| `end` | none | it is to end. Set `ended` for two or three seconds, then take the bar away |
+| `end` | none | it is to end. Set `ended` for two or three seconds, then take the bar away. When nobody listens there is no Button for it |
 
 ## Slots
 
@@ -96,6 +96,7 @@ name, and the focus of the Button that ended it goes there.
 ## Gotchas
 
 - Put it into the frame of the application, outside the view that changes, or it starts anew with every page.
-- To pause and go on, move `startedAt` by the length of the pause; the bar counts from there.
+- To pause and go on, move `startedAt` by the length of the pause; the bar counts from there. Ended while it was held, `until` stays as it was: the pause is no work.
+- `label` names the call and not its state ("Call with Bo Li"): the bar says "Reconnecting" itself, and again when the line is back.
 - At the foot of the column (`navFooter` of [AppShell](../../AppShell/AppShell.md)) it keeps the inks of the page: the ground is its own.
-- Under 13rem the icon goes, and the `note` while it runs, so that the name keeps its room; what the state says stays, `lost` in place of the time. A long name takes a second line before it is cut, there a third.
+- Where the name and the controls have no room beside each other, in a column of 12rem, the controls go under it. A long name takes three lines and the `note` two before they are cut.

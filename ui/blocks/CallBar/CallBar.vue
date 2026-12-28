@@ -56,9 +56,10 @@ const clock = computed(() => {
 })
 const line = computed(() => ({ starting: t('ui.callStarting'), running: props.note ?? '', held: props.heldLabel ?? t('ui.callHeld'), lost: t('ui.callLost'), ended: t('ui.callEnded') })[props.state])
 
-/** Without anybody who listens the name leads nowhere, and is no Button. */
+/** Without anybody who listens the name leads nowhere and is no Button, and there is nothing to end. */
 const instance = getCurrentInstance()
-const leads = (): boolean => instance?.vnode.props?.['onOpen'] !== undefined
+const listens = (event: 'onOpen' | 'onEnd'): boolean => instance?.vnode.props?.[event] !== undefined
+const leads = (): boolean => listens('onOpen')
 
 /** That it goes on is said, too: whoever heard "Reconnecting" waits for it. */
 const back = ref('')
@@ -92,7 +93,7 @@ onBeforeUnmount(() => {
           <slot v-else name="lead"><Icon :name="icon" /></slot>
         </span>
         <span class="ui-call-bar__text">
-          <span class="ui-call-bar__title">{{ title }}</span>
+          <span class="ui-call-bar__title" :title="title"><span>{{ title }}<Icon v-if="leads()" name="chevron-right" size="sm" class="ui-call-bar__to" /></span></span>
           <span v-if="line || clock" :id="id" class="ui-call-bar__second">
             <time v-if="clock" class="ui-call-bar__time" :datetime="`PT${span}S`" :aria-label="formatSpan(span!)">{{ clock }}</time>
             <span v-if="line" class="ui-call-bar__note">{{ line }}</span>
@@ -103,7 +104,7 @@ onBeforeUnmount(() => {
         <slot name="controls" />
         <Button v-if="muted !== undefined" size="sm" variant="ghost" class="ui-call-bar__mute" :label="muted ? t('ui.callUnmute') : t('ui.callMute')" :data-muted="muted || undefined" :data-action="actions?.mute" @click="muted = !muted"><template #icon><Icon :name="muted ? 'mic-off' : 'mic'" /></template></Button>
         <!-- Red is the sign for hanging up, everywhere; stopping a clock is nothing to warn of. -->
-        <Button size="sm" class="ui-call-bar__end" :variant="endIcon === 'phone-off' ? 'danger' : 'secondary'" :label="endLabel ?? t('ui.callLeave')" :data-action="actions?.end" @click="emit('end')"><template #icon><Icon :name="endIcon" /></template></Button>
+        <Button v-if="listens('onEnd')" size="sm" class="ui-call-bar__end" :variant="endIcon === 'phone-off' ? 'danger' : 'secondary'" :label="endLabel ?? t('ui.callLeave')" :data-action="actions?.end" @click="emit('end')"><template #icon><Icon :name="endIcon" /></template></Button>
       </div>
       <!-- What changes is said once; the time never is. -->
       <p class="ui-visually-hidden" role="status">{{ state === 'running' ? back : line }}</p>
@@ -113,8 +114,9 @@ onBeforeUnmount(() => {
 
 <style scoped>
 /* It brings its own ground: in the navFooter of AppShell it takes the inks of the page back. */
-.ui-call-bar { --ui-button-ghost-ink: initial; --_muted: var(--ui-page-muted, var(--ui-muted)); display: flex; align-items: center; gap: var(--ui-space-1); min-width: 0; padding: var(--ui-space-1); border: var(--ui-border-width) solid var(--ui-raised-line); border-radius: var(--ui-radius-card); background: var(--ui-raised); color: var(--ui-ink); container: ui-call-bar / inline-size; }
-.ui-call-bar__open { flex: 1; min-width: 0; min-height: var(--ui-control-h); display: flex; align-items: center; gap: var(--ui-space-2); padding: 0 var(--ui-space-2); border: 0; border-radius: max(0px, calc(var(--ui-radius-card) - var(--ui-space-1))); background: none; color: inherit; text-align: start; }
+.ui-call-bar { --ui-button-ghost-ink: initial; --_muted: var(--ui-page-muted, var(--ui-muted)); display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1); min-width: 0; padding: var(--ui-space-1); border: var(--ui-border-width) solid var(--ui-raised-line); border-radius: var(--ui-radius-card); background: var(--ui-raised); color: var(--ui-ink); }
+/* In a narrow column the controls go under the name, which would be broken into pieces beside them. */
+.ui-call-bar__open { flex: 1 1 8rem; min-width: 0; min-height: var(--ui-control-h); display: flex; align-items: center; gap: var(--ui-space-2); padding: 0 var(--ui-space-2); border: 0; border-radius: max(0px, calc(var(--ui-radius-card) - var(--ui-space-1))); background: none; color: inherit; text-align: start; }
 @media (hover: hover) {
   button.ui-call-bar__open:hover { background: var(--ui-surface-2); }
 }
@@ -123,13 +125,20 @@ onBeforeUnmount(() => {
 .ui-call-bar:is([data-state="starting"], [data-state="held"], [data-state="ended"]) .ui-call-bar__lead { color: var(--_muted); }
 .ui-call-bar[data-state="lost"] .ui-call-bar__lead { color: var(--ui-warning); }
 .ui-call-bar__text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: var(--ui-leading-tight); }
-.ui-call-bar__note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* A long name takes a second line before it is cut. */
-.ui-call-bar__title { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); }
-.ui-call-bar__second { display: flex; gap: var(--ui-space-2); min-width: 0; font-size: var(--ui-text-xs); color: var(--_muted); }
+/* Both take more lines before they are cut; under the keys the name stands in full. */
+.ui-call-bar__note, .ui-call-bar__title { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.ui-call-bar__title { -webkit-line-clamp: 3; }
+.ui-call-bar__open:focus-visible .ui-call-bar__title { -webkit-line-clamp: none; }
+.ui-call-bar__to { margin-inline-start: var(--ui-space-1); color: var(--_muted); vertical-align: -0.2em; }
+.ui-call-bar__title { font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); }
+.ui-call-bar__second { display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-2); min-width: 0; font-size: var(--ui-text-xs); color: var(--_muted); }
 .ui-call-bar__time { flex: none; }
 .ui-call-bar[data-state="running"] .ui-call-bar__time { color: var(--ui-ink); }
-.ui-call-bar__controls { flex: none; display: flex; gap: var(--ui-space-1); }
+.ui-call-bar__controls { flex: none; display: flex; gap: var(--ui-space-1); margin-inline-start: auto; }
+/* A finger that means the microphone does not hang up. */
+@media (pointer: coarse) {
+  .ui-call-bar__end:not(:first-child) { margin-inline-start: var(--ui-space-2); }
+}
 /* A full square: an empty one in a ring is a target at this size. */
 .ui-call-bar__end :deep(.ui-icon > rect) { fill: currentColor; }
 .ui-call-bar__mute[data-muted].ui-button { background: var(--ui-warning-soft); color: var(--ui-on-warning-soft); }
@@ -149,10 +158,4 @@ onBeforeUnmount(() => {
 
 .ui-call-bar-enter-active { transition: translate var(--ui-duration) var(--ui-ease-out), opacity var(--ui-duration) var(--ui-ease-out); }
 .ui-call-bar-enter-from { opacity: 0; translate: 0 calc(var(--ui-moves) * 100%); }
-
-/* In a narrow column the name keeps its room. Who speaks can be seen elsewhere; that the line is down cannot, and takes the place of the time. */
-@container ui-call-bar (width < 13rem) {
-  .ui-call-bar__title { -webkit-line-clamp: 3; }
-  .ui-call-bar__lead, .ui-call-bar[data-state="running"] .ui-call-bar__note, .ui-call-bar[data-state="lost"] .ui-call-bar__time { display: none; }
-}
 </style>

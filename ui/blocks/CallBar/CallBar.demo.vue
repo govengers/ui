@@ -49,21 +49,27 @@ const current = computed(() => items.find(({ to }) => to === route.hash) ?? item
 const seun = reactive({ state: 'running' as 'running' | 'ended', startedAt: ago(2, 14), until: undefined as string | undefined, muted: false })
 const agent = reactive({ state: 'running' as 'running' | 'ended', startedAt: ago(0, 48), until: undefined as string | undefined })
 const work = reactive({ state: 'running' as 'running' | 'held' | 'ended', startedAt: ago(134, 9), until: undefined as string | undefined })
-const end = (bar: { state: string; until?: string | undefined }) => { Object.assign(bar, { state: 'ended', until: new Date().toISOString() }) }
+/** One that stands still already ends at the time it had: a pause is no work. */
+const end = (bar: { state: string; until?: string | undefined }) => { Object.assign(bar, { state: 'ended', until: bar.state === 'held' ? bar.until : new Date().toISOString() }) }
 function pause() {
   if (work.state === 'held') Object.assign(work, { state: 'running', startedAt: new Date(Date.parse(work.startedAt) + Date.now() - Date.parse(work.until!)).toISOString(), until: undefined })
   else Object.assign(work, { state: 'held', until: new Date().toISOString() })
 }
 
 const states = reactive([
-  { state: 'starting' as string, label: 'Call with Tomasz Wrona', startedAt: undefined as string | undefined, until: undefined as string | undefined, muted: false },
-  { state: 'held', label: 'Call with Tomasz Wrona, on hold', startedAt: ago(6), until: ago(1, 12), muted: true },
-  { state: 'lost', label: 'Call with Tomasz Wrona, line lost', startedAt: ago(6), until: ago(0, 9), muted: false },
-  { state: 'ended', label: 'Call with Tomasz Wrona, over', startedAt: ago(74, 30), until: ago(1), muted: false },
+  { state: 'starting' as string, title: 'Tomasz Wrona', startedAt: undefined as string | undefined, until: undefined as string | undefined, muted: false },
+  { state: 'held', title: 'Leyla Sandkamp', startedAt: ago(6), until: ago(1, 12), muted: true },
+  { state: 'lost', title: 'Bo Li', startedAt: ago(6), until: ago(0, 9), muted: false },
+  { state: 'ended', title: 'Amira Tolan', startedAt: ago(74, 30), until: ago(1), muted: false },
 ])
 const line = states[2]!
 const drop = () => { Object.assign(line, line.state === 'lost' ? { state: 'running' } : { state: 'lost', until: new Date().toISOString() }) }
-const car = reactive({ state: 'running' as 'running' | 'lost', startedAt: ago(62, 5), until: ago(0, 20), muted: false })
+
+const narrow = reactive([
+  { title: 'Aleksandra Wiśniewska-Kowalczyk', label: 'Call with Aleksandra Wiśniewska-Kowalczyk', state: 'running' as string, startedAt: ago(62, 5), until: undefined as string | undefined, muted: false as boolean | undefined, note: 'Calling from the car', agent: false },
+  { title: 'Checking 64 delivery notes', label: 'Agent at work', state: 'running', startedAt: ago(0, 48), until: undefined, muted: undefined, note: '31 of 64, two do not match', agent: true },
+  { title: 'Seun Adeyi', label: 'Call with Seun Adeyi', state: 'lost', startedAt: ago(21, 40), until: ago(0, 20), muted: false, note: undefined, agent: false },
+])
 </script>
 
 <template>
@@ -99,7 +105,7 @@ const car = reactive({ state: 'running' as 'running' | 'lost', startedAt: ago(62
   <section>
     <h2>It rings, waits, loses the line, is over</h2>
     <div class="bars">
-      <CallBar v-for="one in states" :key="one.label" v-model:muted="one.muted" title="Tomasz Wrona" :label="one.label" :state="one.state as 'running'" :started-at="one.startedAt" :until="one.until" @end="end(one)" />
+      <CallBar v-for="one in states" :key="one.title" v-model:muted="one.muted" :title="one.title" :label="`Call with ${one.title}`" :state="one.state as 'running'" :started-at="one.startedAt" :until="one.until" @end="end(one)" />
     </div>
     <p class="under"><Button size="sm" @click="drop">{{ line.state === 'lost' ? 'The line comes back' : 'The line goes down' }}</Button></p>
   </section>
@@ -107,8 +113,10 @@ const car = reactive({ state: 'running' as 'running' | 'lost', startedAt: ago(62
   <section>
     <h2>In a narrow column, and with a long name</h2>
     <div class="narrow">
-      <CallBar v-model:muted="car.muted" title="Aleksandra Wiśniewska-Kowalczyk" label="Call with Aleksandra Wiśniewska-Kowalczyk" :started-at="car.startedAt" note="Calling from the car" @end="car.startedAt = new Date().toISOString()" />
-      <CallBar v-model:muted="car.muted" title="Aleksandra Wiśniewska-Kowalczyk" label="Call with Aleksandra Wiśniewska-Kowalczyk, line lost" state="lost" :started-at="car.startedAt" :until="car.until" />
+      <CallBar
+        v-for="one in narrow" :key="one.title" v-model:muted="one.muted" :title="one.title" :label="one.label" :state="one.state as 'running'" :started-at="one.startedAt" :until="one.until" :note="one.note"
+        :icon="one.agent ? 'bot' : 'headphones'" :end-icon="one.agent ? 'circle-stop' : 'phone-off'" :end-label="one.agent ? 'Stop the agent' : undefined" @end="end(one)"
+      />
     </div>
   </section>
 </template>

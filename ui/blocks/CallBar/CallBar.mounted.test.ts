@@ -74,8 +74,12 @@ test('held has its own word, never the note of what ran, and that it goes on is 
   expect(text('[role="status"]')).toBe('Connected again')
 })
 
-test('where nobody listens the name is no Button', async () => {
-  const view = mount(CallBar as Component, () => ({ title: 'Seun Adeyi', label: 'Call with Seun Adeyi', startedAt: ago(3) }))
-  await settle()
-  expect([...view.root.querySelectorAll('button')].map((one) => one.getAttribute('aria-label'))).toEqual(['Leave'])
+test('where nobody listens the name is no Button, and there is none to end it', async () => {
+  const names = async (more: Record<string, unknown>) => {
+    const view = mount(CallBar as Component, () => ({ title: 'Seun Adeyi', label: 'Call with Seun Adeyi', startedAt: ago(3), ...more }))
+    await settle()
+    return [...view.root.querySelectorAll('button')].map((one) => one.getAttribute('aria-label'))
+  }
+  expect(await names({ onEnd: () => undefined })).toEqual(['Leave'])
+  expect(await names({})).toEqual([])
 })
