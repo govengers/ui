@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import Avatar from '../Avatar/Avatar.vue'
 import Card from '../Card/Card.vue'
+import Disclosure from '../Disclosure/Disclosure.vue'
 import AvatarGroup, { type AvatarPerson } from './AvatarGroup.vue'
 import aylin from '@/faces/aylin-demir.webp'
 import jonas from '@/faces/jonas-kraus.webp'
@@ -33,8 +33,10 @@ const reading: AvatarPerson[] = [
 const suppliers: AvatarPerson[] = ['Brightwater Labs', 'Kulturhaus Kranspeicher', 'Sundpapir ApS', 'Müller & Söhne GmbH & Co. KG', 'Lindqvist Boats'].map(name => ({ name, kind: 'company' }))
 const first = ['Lea', 'Omar', 'Eva', 'Max', 'Karin', 'Bo', 'Anna', 'Henrik', 'Sofia', 'Per', 'Ida', 'Yusuf']
 const last = ['Weber', 'Holt', 'Wu', 'Kowalczyk', 'Lund', 'Aydin', 'Moreau', 'Falk', 'Ruiz', 'Thomsen', 'Brandt']
-const staff: AvatarPerson[] = last.flatMap(family => first.map(given => ({ name: `${given} ${family}` })))
+/** 12 and 11 have no common part: 132 people, no two of one family beside each other. */
+const staff: AvatarPerson[] = Array.from({ length: 132 }, (_, n) => ({ name: `${first[n % 12]!} ${last[n % 11]!}` }))
 const sizes = ['xs', 'sm', 'md', 'lg'] as const
+const uses = { xs: 'In a line of text', sm: 'In a table, on a card', md: 'At the head of a job', lg: 'On a page of its own' }
 </script>
 
 <template>
@@ -51,12 +53,18 @@ const sizes = ['xs', 'sm', 'md', 'lg'] as const
     </Card>
   </section>
   <section>
-    <h2>Sizes, and as many as you like</h2>
-    <div v-for="size in sizes" :key="size" class="row">
-      <AvatarGroup :people="crew" label="Crew" :size="size" />
-      <AvatarGroup :people="crew.slice(0, 4)" label="Crew" :size="size" />
-      <AvatarGroup :people="staff" label="Has read the safety briefing" :size="size" :max="6" />
-    </div>
+    <h2>As many as you like: 132 have read the safety briefing</h2>
+    <AvatarGroup :people="staff" label="Has read the safety briefing" size="md" :max="6" />
+  </section>
+  <section>
+    <h2>Four sizes</h2>
+    <dl class="sizes">
+      <template v-for="size in sizes" :key="size">
+        <dt><code>{{ size }}</code></dt>
+        <dd><AvatarGroup :people="crew" label="Crew" :size="size" /></dd>
+        <dd class="use">{{ uses[size] }}</dd>
+      </template>
+    </dl>
   </section>
   <section>
     <h2>People, agents and companies, with their presence in the list</h2>
@@ -69,20 +77,22 @@ const sizes = ['xs', 'sm', 'md', 'lg'] as const
     <h2>On any ground</h2>
     <div class="row grounds">
       <span><AvatarGroup :people="crew" label="Crew" size="md" />A chosen row</span>
-      <span><AvatarGroup :people="reading" label="In this offer now" size="md" />The bar on the side</span>
+      <span><AvatarGroup :people="reading" label="In this offer now" size="md" />A dark bar</span>
     </div>
   </section>
   <section>
     <h2>Within something that is pressed as a whole</h2>
-    <div class="cards">
-      <Card title="Roof glazing, hall 2" href="#hall-2"><div class="foot">12 panes, two days<AvatarGroup :people="crew" label="Crew" static /></div></Card>
-      <Card title="Measuring the showroom" href="#showroom"><div class="foot">One hour<Avatar name="Aylin Demir" :src="aylin" size="sm" /></div></Card>
+    <div class="opens">
+      <Disclosure v-for="{ what, crew: people } in jobs.slice(0, 3)" :key="what" :label="what">
+        <template #hint><AvatarGroup :people label="Crew" static /></template>
+        <ul><li v-for="{ name, detail } in people" :key="name">{{ name }}, <span class="use">{{ detail }}</span></li></ul>
+      </Disclosure>
     </div>
   </section>
 </template>
 
 <style scoped>
-.jobs { max-width: 36rem; }
+.jobs { max-width: 44rem; }
 .jobs ul { display: grid; margin: 0; padding: 0; list-style: none; }
 .jobs li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: var(--ui-space-5); padding-block: var(--ui-space-3); font-size: var(--ui-text-sm); }
 .jobs li + li { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
@@ -97,10 +107,17 @@ const sizes = ['xs', 'sm', 'md', 'lg'] as const
   .jobs time { grid-column: 1 / -1; }
 }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-4) var(--ui-space-6); }
-.row + .row { margin-block-start: var(--ui-space-4); }
+.sizes { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: var(--ui-space-6) var(--ui-space-5); margin: 0; }
+.sizes dd { margin: 0; }
+.use { color: var(--ui-muted); font-size: var(--ui-text-sm); }
+@media (width < 30rem) {
+  .sizes { grid-template-columns: auto minmax(0, 1fr); }
+  .use { grid-column: 2; margin-block-start: calc(-1 * var(--ui-space-4)); }
+}
 .grounds > span { display: inline-flex; align-items: center; gap: var(--ui-space-4); padding: var(--ui-space-3) var(--ui-space-4); border-radius: var(--ui-radius-control); font-size: var(--ui-text-sm); }
 .grounds > :nth-child(1) { background: var(--ui-selected); color: var(--ui-on-selected); }
-.grounds > :nth-child(2) { background: var(--ui-chrome); color: var(--ui-on-chrome); }
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--ui-space-4); max-width: 40rem; }
-.foot { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-3); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+/* What stands on it takes its night colours, as in the frame of an application. */
+.grounds > :nth-child(2) { color-scheme: var(--ui-chrome-scheme); background: var(--ui-chrome); color: var(--ui-on-chrome); }
+.opens { max-width: 36rem; }
+.opens ul { display: grid; gap: var(--ui-space-1); margin: 0; padding: 0; list-style: none; font-size: var(--ui-text-sm); }
 </style>

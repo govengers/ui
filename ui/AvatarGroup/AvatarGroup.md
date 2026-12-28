@@ -13,7 +13,7 @@ laws: [millers-law]
 # AvatarGroup
 
 Several people in the width of a few discs, the rest as a number. The whole is one control: hover and
-keyboard focus say the names at once, a press (and so a finger) opens the list with everybody, their role
+keyboard focus say the names (hover after the wait of every [Tooltip](../Tooltip/Tooltip.md)), a press (and so a finger) opens the list with everybody, their role
 and whether they are there. The gap between two discs is cut out, so it is right on every ground, and the
 overlap never covers a letter.
 
@@ -53,7 +53,7 @@ Do not load:
 |------|------|---------|-------|
 | `people` | `AvatarPerson[]` | required | `{ name, id?, src?, kind?, icon?, status?, detail? }`; the first ones get a disc, so put those first who matter here |
 | `label` | `string` | required | what they are here: "Crew", "Has read it". The name of the control and the heading of the list |
-| `max` | `number` | `4` | discs at most, the one with the number among them. "+1" never comes: it takes no more room to show that one |
+| `max` | `number` | `4` | discs at most, the one with the number among them, and never fewer than one face and the number. "+1" never comes: it takes no more room to show that one |
 | `size` | `xs \| sm \| md \| lg` | `sm` | as Avatar's |
 | `static` | `boolean` | `false` | nothing to press, for inside a link, a Button or a row that is pressed as a whole |
 
@@ -91,4 +91,6 @@ name. With `static` it is one image named "<label>: <all names>", up to twelve o
 - A button in a link or in a pressed row is not allowed and not reachable: `static` there. A finger gets no
   names then, so the page behind the link has to have them.
 - More than twelve names are cut in the tooltip ("and 120 more"), never in the list.
-- On touch the target is 44px high and takes no more room in the row for it: keep 8px free above and below.
+- On touch the target is 44px high and takes no more room in the row for it: keep 8px free above and below, 12px at `xs`.
+- On a ground of your own that is dark by day set `color-scheme` there (`var(--ui-chrome-scheme)` on the chrome), or its ring and
+  its hover have the colours of the day.
