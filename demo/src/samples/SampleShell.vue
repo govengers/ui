@@ -12,9 +12,9 @@ const props = defineProps<{
   counts?: Record<string, number | undefined> | undefined
 }>()
 const { look } = useSample()
-const items = computed<NavItem[]>(() => props.nav.map(({ name, label, icon, to }) => {
+const items = computed<NavItem[]>(() => props.nav.map(({ name, label, icon, to, match }) => {
   const count = props.counts?.[name]
-  return { label, icon, to: to ?? { name }, ...(count === undefined ? {} : { count }) }
+  return { label, icon, to: to ?? { name }, match, ...(count === undefined ? {} : { count }) }
 }))
 </script>
 

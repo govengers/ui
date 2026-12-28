@@ -36,6 +36,8 @@ export interface SampleNavItem {
   label: string
   icon: IconName
   to?: RouteLocationRaw
+  /** Paths inside the application that belong to it although they do not lie under its own: `/documents` to the Library. */
+  match?: string | readonly string[]
 }
 
 export interface Sample {
