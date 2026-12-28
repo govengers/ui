@@ -27,7 +27,10 @@ const props = defineProps<{
 const emit = defineEmits<{ expired: [] }>()
 const { t, locale } = useI18n()
 
-const nameOf = (identity: SessionIdentity): string => identity.name ?? identity.username ?? identity.email ?? identity.subject
+/** What is empty names nobody. */
+const nameOf = ({ name, username, email, subject }: SessionIdentity): string => [name, username, email].find(each => each?.trim()) ?? subject
+/** Two people may have the same name: the address they sign in with tells them apart. */
+const account = computed(() => [props.identity?.email, props.identity?.username].find(each => each?.trim() && props.identity && each !== nameOf(props.identity)))
 const actor = computed(() => props.identity?.impersonator)
 const end = computed(() => {
   const value = props.endsAt ?? props.identity?.impersonationEndsAt
@@ -53,22 +56,42 @@ watch(left, (seconds, before) => {
   if (seconds === 0 && before !== 0 && actor.value !== undefined) emit('expired')
 }, { immediate: true })
 
+/** Without an answer for so long it is as good as none: the way out must not hang on it. */
+const patience = 10_000
 const stopping = ref(false)
+const leaving = ref(false)
 const failed = ref(false)
+/** Every failure is said, also the second one that says the same. */
+const failures = ref(0)
 /** Whose account it is: what went wrong with one says nothing about the next. */
 const whose = computed(() => props.identity && actor.value && `${props.identity.subject} ${actor.value.subject}`)
-watch(whose, () => { stopping.value = failed.value = false })
+watch(whose, () => { stopping.value = leaving.value = failed.value = false })
 async function run(): Promise<void> {
   const before = whose.value
   stopping.value = true
-  failed.value = false
+  let timer: ReturnType<typeof setTimeout> | undefined
   try {
-    await props.stop()
+    await Promise.race([props.stop(), new Promise((_, reject) => { timer = setTimeout(reject, patience) })])
+    if (whose.value === before) failed.value = false
   } catch {
     // Whether the server did it before the answer was lost is not known here.
-    failed.value = whose.value === before
+    if (whose.value === before) {
+      failed.value = true
+      failures.value++
+    }
   } finally {
+    clearTimeout(timer)
     if (whose.value === before) stopping.value = false
+  }
+}
+async function leave(): Promise<void> {
+  leaving.value = true
+  try {
+    await props.signOut?.()
+  } catch {
+    failures.value++
+  } finally {
+    leaving.value = false
   }
 }
 /** The Button that had the focus goes with the banner, whoever ended it: the person starts on the page, as oneself. */
@@ -80,24 +103,26 @@ function onLeave(banner: Element): void {
 
 <template>
   <Transition name="ui-impersonation-banner" @before-leave="onLeave">
-    <div v-if="identity && actor" class="ui-impersonation-banner" :data-alone="failed || over || undefined" data-stays>
+    <div v-if="identity && actor" class="ui-impersonation-banner" :data-alone="failed || undefined" data-stays>
       <div class="ui-impersonation-banner__clip">
         <div class="ui-impersonation-banner__line">
           <Avatar :name="nameOf(identity)" :src="identity.picture" size="sm" aria-hidden="true" />
           <p class="ui-impersonation-banner__text">
             <!-- What went wrong names the person, too: one sentence, not two that say the same. -->
-            <strong v-if="failed" class="ui-impersonation-banner__failed" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ t(signOut ? 'ui.impersonationStopFailedOut' : 'ui.impersonationStopFailed', { target: nameOf(identity) }) }}</strong>
-            <strong v-else class="ui-impersonation-banner__who" role="status">{{ over ? t('ui.impersonationEnded', { target: nameOf(identity) }) : t('ui.impersonating', { target: nameOf(identity) }) }}</strong>
-            <span v-if="!over" class="ui-impersonation-banner__more">
-              <!-- A time that counts down is not announced; its end is, above. -->
-              <span v-if="left !== undefined" class="ui-impersonation-banner__left" aria-live="off">{{ t('ui.timeLeft', { time }) }}</span>
+            <strong v-if="failed" :key="`failed ${failures}`" class="ui-impersonation-banner__failed" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ t(signOut ? 'ui.impersonationStopFailedOut' : 'ui.impersonationStopFailed', { target: nameOf(identity) }) }}</strong>
+            <strong v-else class="ui-impersonation-banner__who" role="status">{{ t('ui.impersonating', { target: nameOf(identity) }) }}</strong>
+            <span class="ui-impersonation-banner__more">
+              <span v-if="account" class="ui-impersonation-banner__account">{{ account }}</span>
+              <!-- A time that counts down is not announced; its end is. Whether the server has ended it too is for the app to ask. -->
+              <span v-if="left !== undefined" class="ui-impersonation-banner__left" :data-over="over || undefined"><Icon v-if="over" name="clock" size="sm" />{{ over ? t('ui.impersonationEnded') : t('ui.timeLeft', { time }) }}</span>
               <span v-if="readOnly">{{ t('ui.readOnly') }}</span>
               <span class="ui-impersonation-banner__actor">{{ t('ui.impersonatingActor', { actor: nameOf(actor) }) }}</span>
             </span>
           </p>
-          <Button v-if="failed && signOut" size="sm" data-action="logout" @click="signOut()">{{ t('ui.signOut') }}</Button>
+          <span class="ui-visually-hidden" role="status">{{ over ? t('ui.impersonationEnded') : '' }}</span>
+          <Button v-if="failed && signOut" size="sm" class="ui-impersonation-banner__out" data-action="logout" :loading="leaving" @click="leave">{{ t('ui.signOut') }}</Button>
           <!-- One Button in both states: somebody may stand on it when the time ends. -->
-          <Button size="sm" data-action="stopImpersonation" :loading="stopping" :aria-label="over ? undefined : t('ui.stopImpersonatingLabel', { target: nameOf(identity) })" @click="run">{{ over ? t('ui.impersonationBack', { actor: nameOf(actor) }) : t('ui.stopImpersonating') }}</Button>
+          <Button size="sm" data-action="stopImpersonation" :loading="stopping" :aria-label="over || failed ? undefined : t('ui.stopImpersonatingLabel', { target: nameOf(identity) })" @click="run">{{ over ? t('ui.impersonationBack', { actor: nameOf(actor) }) : failed ? t('ui.retry') : t('ui.stopImpersonating') }}</Button>
         </div>
       </div>
     </div>
@@ -111,8 +136,10 @@ function onLeave(banner: Element): void {
 .ui-impersonation-banner__text { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--ui-space-4); margin: 0; line-height: var(--ui-leading-tight); }
 .ui-impersonation-banner__failed > .ui-icon { align-self: center; }
 .ui-impersonation-banner__who { font-weight: var(--ui-weight-semibold); overflow-wrap: anywhere; }
-.ui-impersonation-banner__more { display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-4); }
+.ui-impersonation-banner__more { min-width: 0; display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-4); }
+.ui-impersonation-banner__more > * { min-width: 0; overflow-wrap: anywhere; }
 .ui-impersonation-banner__left { font-variant-numeric: tabular-nums lining-nums; }
+.ui-impersonation-banner__left[data-over] { display: inline-flex; align-items: center; gap: var(--ui-space-1); font-weight: var(--ui-weight-semibold); }
 .ui-impersonation-banner__failed { display: inline-flex; align-items: baseline; gap: var(--ui-space-2); font-weight: var(--ui-weight-semibold); overflow-wrap: anywhere; text-wrap: balance; }
 /* The banner the other way round: a look's own Button may be a shade of the page and would not be seen here.
    A name longer than the place goes on in the next line, on the Button too. */
@@ -122,6 +149,17 @@ function onLeave(banner: Element): void {
   --ui-button-ground: var(--ui-on-primary);
   --ui-button-hover: color-mix(in srgb, var(--ui-on-primary) 88%, var(--ui-primary));
   --ui-button-press: color-mix(in srgb, var(--ui-on-primary) 78%, var(--ui-primary));
+}
+/* Under the pointer the ground gives way a little: the darker shade keeps the word as easy to read. */
+@media (hover: hover) { .ui-impersonation-banner :deep(.ui-button:hover) { --ui-ink: var(--ui-primary-active); } }
+.ui-impersonation-banner :deep(.ui-button:active) { --ui-ink: var(--ui-primary-active); }
+/* The way back is the one that is meant; to sign out is the way round it. */
+.ui-impersonation-banner :deep(.ui-button.ui-impersonation-banner__out) {
+  --ui-ink: var(--ui-on-primary);
+  --ui-button-line: var(--ui-on-primary);
+  --ui-button-ground: transparent;
+  --ui-button-hover: var(--ui-primary-hover);
+  --ui-button-press: var(--ui-primary-active);
 }
 .ui-impersonation-banner :deep(.ui-button) { flex-shrink: 1; max-width: 100%; padding-block: var(--ui-space-1); white-space: normal; overflow-wrap: anywhere; }
 .ui-impersonation-banner :deep(.ui-button:focus-visible) { outline-color: var(--ui-on-primary); outline-offset: 2px; }
@@ -134,9 +172,10 @@ function onLeave(banner: Element): void {
   /* A long word on the Button goes under the sentence before it presses it into a column. */
   .ui-impersonation-banner__line { flex-wrap: wrap; justify-content: flex-end; }
   .ui-impersonation-banner__text { flex-basis: min(8rem, 100%); }
-  /* That it is over, or went wrong, is a whole sentence: it needs the room, and the ways out stand under it. */
+  /* That it went wrong is a whole sentence: it needs the room, and the ways out stand under it. */
   [data-alone] > * > * > .ui-impersonation-banner__text { flex-basis: 70%; }
 }
+@container (max-width: 30rem) { .ui-impersonation-banner__account { display: none; } }
 @container (max-width: 30rem) { [data-alone] > * > * > .ui-impersonation-banner__text { flex-basis: 100%; } }
 
 /* It pushes the page down when the mode begins and lets it go when it ends; on a page that opens in the

@@ -1,7 +1,7 @@
 // ImpersonationBanner mounted (D69): the time runs from /auth/me's impersonationEndsAt, in minutes and
 // at last in seconds; the end replaces the sentence; Stop hands the keyboard to the page.
-import { afterEach, expect, test } from 'bun:test'
-import { h, ref, type Component } from 'vue'
+import { afterEach, expect, jest, test } from 'bun:test'
+import { h, nextTick, ref, type Component } from 'vue'
 import { mount, settle, type Mounted } from '../../../scripts/test/mount'
 import { setClock } from '../../now'
 import type { SessionIdentity } from '../../session'
@@ -17,6 +17,7 @@ afterEach(() => {
 const ada: SessionIdentity = { provider: 'password', subject: 'ada', name: 'Ada', active: true, roles: ['admin'] }
 const bob = (impersonationEndsAt?: string): SessionIdentity => ({ provider: 'password', subject: 'bob', name: 'Bob', active: true, roles: [], impersonator: ada, ...(impersonationEndsAt === undefined ? {} : { impersonationEndsAt }) })
 const stop = async () => undefined
+const flush = async () => { for (let turn = 0; turn < 8; turn++) await Promise.resolve() }
 const text = (part: string) => view?.root.querySelector(`.ui-impersonation-banner__${part}`)?.textContent?.trim()
 const button = () => view!.root.querySelector<HTMLButtonElement>('[data-action="stopImpersonation"]')!
 
@@ -36,7 +37,7 @@ test('who, whose session it is, how long, and that it stays on the screen', asyn
   }
 })
 
-test('the end takes the place of the sentence, offers the way back and is told once', async () => {
+test('the end takes the place of the time and does not claim that the mode is over: it offers the way back and is told once', async () => {
   let expired = 0
   let time = Date.parse('2026-12-28T10:00:00Z')
   setClock(() => time)
@@ -46,7 +47,8 @@ test('the end takes the place of the sentence, offers the way back and is told o
   time += 61_000
   setClock(() => time)
   await settle(1)
-  expect([text('who'), text('left'), button().textContent?.trim(), expired]).toEqual(['Your time as Bob is over.', undefined, 'Back to Ada', 1])
+  expect([text('who'), text('left'), button().textContent?.trim(), expired]).toEqual(['Acting as Bob', 'Time is up', 'Back to Ada', 1])
+  expect([...view.root.querySelectorAll('[role="status"]')].at(-1)?.textContent).toBe('Time is up')
 })
 
 test('an end that has passed already is told as well', async () => {
@@ -54,6 +56,28 @@ test('an end that has passed already is told as well', async () => {
   view = mount(ImpersonationBanner as Component, () => ({ identity: bob(new Date(Date.now() - 1000).toISOString()), stop, onExpired: () => expired++ }))
   await settle(1)
   expect(expired).toBe(1)
+})
+
+test('a Stop that never answers counts as failed after ten seconds, so there is a way out', async () => {
+  jest.useFakeTimers()
+  try {
+    view = mount(ImpersonationBanner as Component, () => ({ identity: bob(), stop: () => new Promise(() => undefined), signOut: () => undefined }))
+    await nextTick()
+    button().click()
+    await nextTick()
+    jest.advanceTimersByTime(9_900)
+    await flush()
+    expect(view.root.querySelector('[role="alert"]')).toBeNull()
+    jest.advanceTimersByTime(200)
+    await flush()
+    expect([button().textContent?.trim(), !!view.root.querySelector('[data-action="logout"]')]).toEqual(['Retry', true])
+  } finally { jest.useRealTimers() }
+})
+
+test('two of the same name are told apart by their address, and an empty name is none', async () => {
+  view = mount(ImpersonationBanner as Component, () => ({ identity: { ...bob(), name: ' ', username: 'bob.li', email: 'bob@harlow.example' }, stop }))
+  await settle(1)
+  expect([text('who'), text('account')]).toEqual(['Acting as bob.li', 'bob@harlow.example'])
 })
 
 test('no end, or an unreadable one, shows no time', async () => {
@@ -120,4 +144,5 @@ test('a Stop that fails says that one may still be the other, and offers to sign
   expect(text('who')).toBeUndefined()
   view.root.querySelector<HTMLButtonElement>('[data-action="logout"]')!.click()
   expect(out).toBe(1)
+  expect(button().textContent?.trim()).toBe('Retry')
 })

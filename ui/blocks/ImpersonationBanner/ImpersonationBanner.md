@@ -48,10 +48,10 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `identity` | `SessionIdentity \| null` | required | `session.identity.value`; `impersonator` set means impersonating |
-| `stop` | `() => Promise<void>` | required | `session.stopImpersonating`. When it fails the bar says, in place of its sentence, that one may still be the other person: whether the server did it before the answer was lost is not known here |
+| `stop` | `() => Promise<void>` | required | `session.stopImpersonating`. When it fails the bar says, in place of its sentence, that one may still be the other person: whether the server did it before the answer was lost is not known here. Ten seconds without an answer count as failed |
 | `endsAt` | `string \| Date \| undefined` | `identity.impersonationEndsAt` | overrides `/auth/me`'s end; no countdown when neither is known |
 | `readOnly` | `boolean` | `false` | the app's own rule (e.g. `authorization.Real(...)` refusing writes) |
-| `signOut` | `() => unknown` | none | a second way out, offered when `stop` failed: `() => logout(t)` |
+| `signOut` | `() => unknown` | none | a second way out, offered when `stop` failed: `() => logout(t)`. A promise is waited for |
 
 ## Events
 
@@ -76,7 +76,7 @@ page that opens in the mode it is there from the start.
 
 `ui.impersonating`, `ui.impersonatingActor`, `ui.timeLeft`, `ui.readOnly`, `ui.stopImpersonating`,
 `ui.stopImpersonatingLabel`, `ui.impersonationEnded`, `ui.impersonationBack`, `ui.impersonationStopFailed`,
-`ui.impersonationStopFailedOut` (with `signOut`), `ui.signOut`. The time is written by `Intl` in the current language.
+`ui.impersonationStopFailedOut` (with `signOut`), `ui.retry`, `ui.signOut`. The time is written by `Intl` in the current language.
 
 ## Agent
 
@@ -89,11 +89,12 @@ Stop is `data-action="stopImpersonation"`. Never bound: drive mode pauses on it 
   older auth, or an app's own handler without it, pass `endsAt` (the start time plus the
   configured `MaximumDuration`) or live without the countdown.
 - The countdown runs on the browser's clock. A clock ahead of the server's emits `expired` early:
-  `session.resume()` then still reads the impersonation and the banner says it ended until the
+  `session.resume()` then still reads the impersonation and the banner says "Time is up" until the
   server ends it (the session's minute poll, or the next request).
 - The time counts in minutes and in the last two in seconds. It is not announced while it counts; the end is.
-- Once the end has passed the sentence says so and the Button leads back; the `expired` handler usually
-  replaces the identity a moment later, and the bar goes.
+- Once the end has passed "Time is up" stands in place of the time and the Button leads back. The sentence stays, as only
+  the server knows whether it has ended; the `expired` handler usually replaces the identity a moment later, and the bar goes.
+- Beside a name stands the `email`, else the `username`, of the account, on a phone the name alone.
 - Its Buttons are the banner the other way round, in `--ui-on-primary`: a look's own Button may be a shade of the page.
 - The Button stays the same one when the time ends, with the focus on it. When the banner goes, however it was ended, a
   focus that was in it goes on in the page's main part. A toast "Back as Jonas Reiter" is the app's.
