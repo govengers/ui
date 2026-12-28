@@ -6,8 +6,8 @@ default:
 install:
     bun install
 
-# Everything CI runs, the tests as CI runs them (one process, fixed order).
-ci: check index-check contrast lint template-check test-ci build
+# Everything CI runs.
+ci: check index-check contrast lint template-check test build
 
 # Type-check every component, page, script and the demo.
 check:
@@ -33,13 +33,10 @@ lint:
 template-check:
     bun scripts/template-check.ts
 
-# The edit loop, about half a minute: four workers with the harness's reset after every test (D103; Bun 1.4.4 or later).
+# All tests in four workers, about half a minute, here and in the remote CI: what one file changes in the document is put back
+# before the next one (scripts/test/pristine.ts). While you work, name the folder: bun test ui/Table.
 test:
     bun test --parallel=4 --no-isolate --timeout=30000 scripts ui pages demo/src
-
-# The tests as the remote CI runs them: one process, fixed order, some minutes (D103). The limit per test is for slower machines.
-test-ci:
-    bun test --timeout=30000 scripts ui pages demo/src
 
 # The demonstrator on http://localhost:5173
 demo:
