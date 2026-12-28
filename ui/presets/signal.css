@@ -110,7 +110,7 @@
   --ui-tiles-w: 8rem;
 
   /* The colours of safety signs. Yellow is "here" and "press", so what is due is orange. */
-  --ui-danger: light-dark(#b8111b, #ff8f80);
+  --ui-danger: light-dark(#b8111b, #ffa194);
   --ui-danger-fill: light-dark(#b8111b, #ff6455);
   --ui-danger-fill-hover: light-dark(#9a0c15, #ff8175);
   --ui-danger-fill-active: light-dark(#7e0910, #ff9d93);

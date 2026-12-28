@@ -99,7 +99,7 @@
   --ui-segments: trough;
 
   /* The only colours there are. */
-  --ui-danger: light-dark(#b0242b, #f58787);
+  --ui-danger: light-dark(#b0242b, #f78c8c);
   --ui-danger-fill: light-dark(#c22a31, #cf4146);
   --ui-success: light-dark(#0f8f4a, #6fd89d);
   --ui-warning: light-dark(#b96f00, #f0b232);

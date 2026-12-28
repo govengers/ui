@@ -91,7 +91,8 @@ export const pairs: Pair[] = [
   { fg: '--ui-info', bg: '--ui-track', min: 2.5 },
 
   // Danger is text; the filled Button has colours of its own and stands out from the page by itself.
-  ...text('--ui-danger', '--ui-surface', '--ui-bg', '--ui-raised'),
+  // Also in a row that is ticked: "7 days late".
+  ...text('--ui-danger', '--ui-surface', '--ui-bg', '--ui-raised', '--ui-selected'),
   ...text('--ui-on-danger-fill', '--ui-danger-fill', '--ui-danger-fill-hover', '--ui-danger-fill-active'),
   ...mark('--ui-danger-fill', '--ui-surface', '--ui-bg'),
   ...text('--ui-on-danger-soft', '--ui-danger-soft'),
