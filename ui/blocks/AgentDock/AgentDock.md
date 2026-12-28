@@ -57,15 +57,15 @@ Do not load:
 |------|------|---------|-------|
 | `conversation` | `LiveTarget<never, ListResponse<Message>>` | required | the thread, e.g. `live.conversation`; read without parameters, shown oldest first |
 | `conversationId` | `string` | - | which one it is, where the same read brings another conversation later: what is not sent yet and the reader's place belong to it |
-| `send` | `MutationTarget<NoParameters, AgentQuestion>` | required | e.g. `calls.sendMessage`; body `{ text, mode, about? }`, `about` are the ids of the chips. `mode` is the one that was set when Send was pressed, also when the question waited |
-| `cancel` | `MutationTarget<NoParameters, undefined>` | - | ends the answer being written; without it there is no Stop |
-| `retry` | `MutationTarget<{ id }, undefined>` | - | runs the newest answer again, with its id: Retry under a failed one, "Answer again" under a good one |
-| `renew` | `MutationTarget<NoParameters, undefined>` | - | begins a new conversation, from the plus in the head |
+| `send` | `MutationTarget<NoParameters, AgentQuestion, unknown>` | required | e.g. `calls.sendMessage`; body `{ text, mode, about? }`, `about` are the ids of the chips. `mode` is the one that was set when Send was pressed, also when the question waited |
+| `cancel` | `MutationTarget<NoParameters, undefined, unknown>` | - | ends the answer being written; without it there is no Stop |
+| `retry` | `MutationTarget<{ id: string }, undefined, unknown>` | - | runs the newest answer again, with its id: Retry under a failed one, "Answer again" under a good one |
+| `renew` | `MutationTarget<NoParameters, undefined, unknown>` | - | begins a new conversation, from the plus in the head |
 | `planOf` | `(message) => DrivePlan \| undefined` | - | the plan of an answer. With it the person also chooses what the agent does with a question (`mode`) |
 | `stepsOf` | `(message) => AgentStep[] \| undefined` | - | what the agent did or does for an answer |
 | `sourcesOf` | `(message) => CitationSource[] \| undefined` | - | what an answer rests on: `[1]` in its text opens the first ([Citation](../../Citation/Citation.md)) |
 | `approvalOf` | `(message) => AgentApproval \| undefined` | - | the writes an answer waits for or waited for |
-| `decide` | `MutationTarget<{ id }, { confirm: boolean }>` | - | answers an approval, all writes of it at once. Without it an approval has no Buttons |
+| `decide` | `MutationTarget<{ id: string }, { confirm: boolean }, unknown>` | - | answers an approval, all writes of it at once. Without it an approval has no Buttons |
 | `suggestions` | `string[]` | - | questions for an empty thread, translated; the first three show |
 | `repliesOf` | `(message) => string[] \| undefined` | - | short answers where the agent asked something ("Yes, both"), under the newest answer once it is written; the first four show, a press sends one as it stands, with what is in `about` |
 | `aboutOf` | `(message) => AgentAbout[] \| undefined` | - | what went along with a question, `{ id, label, icon? }`, under its text: later nobody knows any more what "it" was |
@@ -89,6 +89,11 @@ Never the name of a tool, never JSON.
 
 `AgentApproval`: `{ writes: { title, details?, danger? }[], status: 'pending' | 'approved' | 'declined', by?, decidedAt?, error? }`. `title` names the
 act with its object ("Delete order SO-10300"), `details` the exact values, `error` why an approved write failed.
+
+It needs a thread and a call that writes to it, `live.conversation` and `calls.sendMessage`, which no new project has: the server of the agent
+gives them ([Adding the in-app agent](../../../patterns/adding-the-in-app-agent.md)). Those two are enough to begin,
+`<AgentDock :conversation="live.conversation" :send="calls.sendMessage" />`; every other prop is for something your server can do. With all of them, in the
+frame, where `design.unattended` is a list of your own:
 
 ```ts
 // On a phone the dock lies over what a link leads to and what a plan has made ready.
@@ -136,7 +141,8 @@ the answer brought about beside its words, over Copy and "Answer again": a docum
 
 ## With livewire
 
-The thread is one `useLiveList`, and everything it shows comes as a push: the question, the steps, the growing text, the
+The thread is one `useLiveList` without parameters, so the first page of that read has to hold all of it: give it a page as large as a conversation can get,
+or begin a new one before that, else the newest messages are missing. Everything it shows comes as a push: the question, the steps, the growing text, the
 decision. The dock adds nothing by itself.
 
 - **It thinks** while the newest message is the person's, or an answer without a word yet. That answer is no row: a line says
@@ -191,7 +197,7 @@ pieces it uses.
 
 ## Agent
 
-The agent's own tools in the page are `navigate`, `spotlight` and `drive`, all in the `DrivePlan` of `ui/agent/types.ts`, which aims at `data-action`, `name`
+The agent's own tools in the page are `navigate`, `spotlight` and `drive`, all as a `DrivePlan` of `ui/agent/types.ts`, `{ goal, steps }`: a step is `navigate`, `spotlight`, `click`, `fill`, `keys`, `pause` or `wait`, and `drive` is only how the plan is run. It aims at `data-action`, `name`
 and `data-page`. Send, Stop, Retry and Approve carry the name of their call as `data-action`; what Decline carries is said in [DecisionCard](../DecisionCard/DecisionCard.md).
 The dock is `data-agent-ui`: a press in it never counts as taking over, and no plan can press its Buttons.
 
