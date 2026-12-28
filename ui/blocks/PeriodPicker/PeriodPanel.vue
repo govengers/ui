@@ -49,8 +49,8 @@ const flat = computed(() => rows.value.flat())
 // ---- limits ----
 const early = (period: Period): boolean => props.min !== undefined && daysOf(period, props.starts).to < daysOf(props.min, props.starts).from
 const late = (period: Period): boolean => props.max !== undefined && daysOf(period, props.starts).from > daysOf(props.max, props.starts).to
-/** In words of a month, which every language can put into the sentence. */
-const limit = (side: 'min' | 'max'): string => labelOf(daysOf(props[side]!, props.starts)[side === 'min' ? 'from' : 'to'].slice(0, 7), t, locale.value)
+/** In words of what can be chosen here: "May 2024", and "2026" where there are only years. */
+const limit = (side: 'min' | 'max'): string => name(periodOf(daysOf(props[side]!, props.starts)[side === 'min' ? 'from' : 'to'], smallest.value!, props.starts))
 function reasonOf(period: Period): string | undefined {
   return early(period) ? t('ui.notBefore', { day: limit('min') }) : late(period) ? t('ui.notAfter', { day: limit('max') }) : undefined
 }
@@ -135,6 +135,8 @@ function onKeydown(event: KeyboardEvent): void {
   const move = moves[event.key]
   if (!move) return
   event.preventDefault()
+  // The pointer lies where it was left: from here on the line speaks of where the keys are.
+  pointed.value = undefined
   const next = move()
   if (next !== undefined) void focus(next)
 }
@@ -154,13 +156,13 @@ const line = computed(() => {
   const mark = props.marks?.(period)
   const about = [mark?.label, reasonOf(period)].filter(Boolean).join('. ')
   // At rest: from when, or until when.
-  return { closed: mark?.closed, text: about || (props.min ? t('ui.notBefore', { day: limit('min') }) : props.max ? t('ui.notAfter', { day: limit('max') }) : '') }
+  return { closed: mark?.closed, period: about && name(period, true), text: about || (props.min ? t('ui.notBefore', { day: limit('min') }) : props.max ? t('ui.notAfter', { day: limit('max') }) : '') }
 })
 
 const comparisons = computed(() => (['none', 'previous', 'year'] as const)
   // For a year the one before and the one a year earlier are the same.
   .filter((value) => value !== 'year' || kindOf(props.modelValue) !== 'year')
-  .map((value) => ({ value, label: value === 'none' ? t('ui.compareNone') : name(comparedPeriod(props.modelValue, value)!, true) })))
+  .map((value) => ({ value, label: value === 'none' ? t('ui.compareNone') : name(comparedPeriod(props.modelValue, value)!, true), disabled: value !== 'none' && !comparedPeriod(props.modelValue, value, { min: props.min, starts: props.starts }) })))
 const compared = computed(() => (props.comparison === 'year' && kindOf(props.modelValue) === 'year' ? 'previous' : props.comparison))
 
 const title = computed(() => (page.value > 1 ? `${year.value} – ${year.value + 11}` : yearName(String(year.value), props.starts)))
@@ -178,7 +180,7 @@ defineExpose({
 
 <template>
   <div class="ui-period-panel">
-    <div ref="root" class="ui-period-panel__year" role="group" :aria-label="t('ui.choosePeriod')" @keydown="onKeydown" @pointerover="onPoint" @pointerleave="pointed = undefined" @focusin="focused = under($event)" @focusout="focused = undefined">
+    <div ref="root" class="ui-period-panel__year" role="group" :aria-label="t('ui.choosePeriod')" @keydown="onKeydown" @pointermove="onPoint" @pointerleave="pointed = undefined" @focusin="focused = under($event)" @focusout="focused = undefined">
       <div class="ui-period-panel__head">
         <span class="ui-period-panel__title" aria-live="polite">{{ title }}</span>
         <Button size="sm" variant="ghost" :label="turns[0]" :disabled="!reaches(-1)" @click="show(-1, true)"><template #icon><Icon name="chevron-left" class="ui-period-panel__arrow" /></template></Button>
@@ -196,6 +198,7 @@ defineExpose({
                 :data-sum="cell.sum || undefined"
                 :data-current="cell.current || undefined"
                 :aria-pressed="cell.chosen"
+                :aria-current="cell.current ? 'date' : undefined"
                 :aria-disabled="cell.reason !== undefined || undefined"
                 :aria-label="cell.label"
                 :tabindex="cell.period === stop ? 0 : -1"
@@ -205,7 +208,7 @@ defineExpose({
           </div>
         </div>
       </div>
-      <p v-if="speaks" class="ui-period-panel__line" aria-hidden="true"><Icon v-if="line.closed" name="lock" size="sm" />{{ line.text }}</p>
+      <p v-if="speaks" class="ui-period-panel__line" aria-hidden="true"><Icon v-if="line.closed" name="lock" size="sm" /><span v-if="line.period" class="ui-period-panel__which">{{ line.period }}</span>{{ line.text }}</p>
     </div>
     <Field v-if="comparison !== undefined" :label="t('ui.compareWith')" group>
       <SegmentedControl :model-value="compared" :options="comparisons" size="sm" block @update:model-value="emit('update:comparison', $event)" />
@@ -277,6 +280,7 @@ defineExpose({
 /* There from the start, so nothing jumps when a period has something to say. */
 .ui-period-panel__line { display: flex; align-items: center; gap: var(--ui-space-1); min-height: 1lh; margin-block-start: var(--ui-space-2); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 .ui-period-panel__line .ui-icon { color: var(--ui-muted); }
+.ui-period-panel__which { margin-inline-end: var(--ui-space-2); color: var(--ui-muted); white-space: nowrap; }
 @media (forced-colors: active) {
   .ui-period-panel__period[aria-pressed="true"] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
   .ui-period-panel__cell[data-within] { outline: 1px solid Highlight; outline-offset: -1px; }

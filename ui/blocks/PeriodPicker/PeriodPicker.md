@@ -50,7 +50,7 @@ Do not load:
 | `kinds` | `PeriodKind[]` | all three | what can be chosen: `month`, `quarter`, `year`. Years alone stand twelve on a page |
 | `marks` | `(period) => { label, closed?, tone? } \| undefined` | none | `closed` lies on a quiet ground with a lock where it ends, else a dot in the `tone`. A closed period can still be chosen |
 | `min`, `max` | `Period` | none | the first and the last one there is, of any kind. A quarter that has begun counts as reached |
-| `comparison` | `none \| previous \| year` | not offered | v-model:comparison: what the period is compared with |
+| `comparison` | `none \| previous \| year` | not offered | v-model:comparison: what the period is compared with. What begins before `min` cannot be chosen |
 | `yearStarts` | `1` to `12` | `1` | the month a year of the books begins in |
 | `label` | `string` | "Period" | what the period is of, in the name of the button |
 
@@ -62,7 +62,8 @@ A text, so it goes into an address, a column and a key as it is: `/vat/2026-11`.
 |----------|--------|
 | `daysOf(period, starts?)` | `{ from, to }`, its first and last day; both belong to it |
 | `periodOf(day, kind, starts?)` | the period a day falls in; the current one is `periodOf(today(), 'month')` |
-| `shiftPeriod(period, -1)`, `comparedPeriod(period, comparison)` | the one before, the one it is compared with |
+| `shiftPeriod(period, -1)` | the one before |
+| `comparedPeriod(period, comparison, { min, starts })` | the one it is compared with; undefined where that begins before `min`, as in the picker |
 | `labelOf(period, t, locale, { starts, short })` | "November 2026", "Q4 2026", "2026/27" |
 | `kindOf(period)`, `monthsOf(year, starts?)` | `month`, `quarter` or `year`; the twelve months of a year |
 | `isPeriod(value)` | whether a text from an address is one |
@@ -98,7 +99,7 @@ In the panel, which opens with the focus on the chosen period:
 |------|------|
 | Arrows | to the period beside, above or below; over the edge into the year before or after |
 | `Home`, `End` | the ends of the row; at its end stands the quarter |
-| `PageUp`, `PageDown` | the same period a year earlier or later |
+| `PageUp`, `PageDown` | the same period a year earlier or later; with years alone twelve years |
 | `Enter`, `Space` | chooses and closes |
 | `Escape` | closes; the focus returns to the button |
 
@@ -120,5 +121,7 @@ The button is named "Period: November 2026, Filed on 09.11.2026". Each cell has 
 
 - With `yearStarts` a year has the name of the year it begins in: `2026` is April 2026 to March 2027 and reads "2026/27". Give
   the same number to `daysOf` and `periodOf`. A month keeps its own year: `2027-02`.
-- `marks` is asked for quarters and years, too. Answer `undefined` for a kind that has none.
+- `marks` is asked for quarters and years, too. Answer `undefined` for a kind that has none. The line under the year puts the
+  name in front: "Oct 2026 Filed on 09.11.2026".
+- A period that is not over is smaller than the whole one before it. Say until when the figure counts.
 - The lock tells, it does not forbid: closed months are opened to be read. What cannot be changed in them, the page says.

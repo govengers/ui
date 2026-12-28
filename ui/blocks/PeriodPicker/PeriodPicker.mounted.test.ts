@@ -56,7 +56,7 @@ test('a closed month says so in the button and in the panel, and can still be op
   await press(trigger)
   expect(cell('2026-10')!.getAttribute('aria-label')).toBe('October 2026, Filed on 09.11.2026')
   expect(cell('2026-Q4')).toBeNull()
-  expect(root.querySelector('.ui-period-panel__line')!.textContent).toBe('Due on Thursday')
+  expect(root.querySelector('.ui-period-panel__line')!.textContent).toBe('Nov 2026Due on Thursday')
   await press(cell('2026-10')!)
   expect(value.value).toBe('2026-10')
   expect(trigger.getAttribute('aria-label')).toContain('Filed on 09.11.2026')
@@ -90,7 +90,7 @@ test('what lies outside the limits stays visible, says why, and does nothing', a
   expect(cell('2026-02')!.getAttribute('aria-label')).toBe('February 2026, Not before March 2026')
   await press(cell('2026-02')!)
   expect(value.value).toBe('2026-11')
-  expect(root.querySelector('.ui-period-panel__line')!.textContent).toBe('Not before March 2026')
+  expect(root.querySelector('.ui-period-panel__line')!.textContent).toBe('Feb 2026Not before March 2026')
   // A quarter that has begun counts.
   await press(cell('2026-Q1')!)
   expect(value.value).toBe('2026-Q1')
@@ -138,4 +138,29 @@ test('the comparison names the periods it would take, and follows the choice', a
   await press(cell('2026')!)
   expect(names()).toEqual(['Nothing', '2025'])
   expect(root.querySelectorAll<HTMLInputElement>('.ui-period-panel input')[1]!.checked).toBe(true)
+})
+
+test('nothing is compared with a time before the first period', async () => {
+  const { trigger, press, root } = await picker('2024-05', { min: '2024-05', comparison: 'previous' })
+  expect(trigger.textContent).not.toContain('vs.')
+  await press(trigger)
+  expect([...root.querySelectorAll<HTMLInputElement>('.ui-period-panel input[type="radio"]')].map((radio) => radio.disabled)).toEqual([false, true, true])
+})
+
+test('the line speaks of where the keys are, not of where the pointer was left', async () => {
+  const { trigger, press, cell, type, root } = await picker('2026-11', { marks, kinds: ['month'] })
+  await press(trigger)
+  const line = (): string => root.querySelector('.ui-period-panel__line')!.textContent!
+  cell('2026-10')!.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse' }))
+  await drawn()
+  expect(line()).toBe('Oct 2026Filed on 09.11.2026')
+  await type('ArrowRight')
+  expect(line()).toBe('Nov 2026Due on Thursday')
+})
+
+test('the running period is told, and a limit in the words of what is chosen', async () => {
+  const { trigger, press, cell, root } = await picker('2025', { kinds: ['year'], max: '2026' })
+  await press(trigger)
+  expect([cell('2026')!.getAttribute('aria-current'), cell('2025')!.getAttribute('aria-current')]).toEqual(['date', null])
+  expect(root.querySelector('.ui-period-panel__line')!.textContent).toBe('Not after 2026')
 })

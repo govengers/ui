@@ -51,10 +51,12 @@ export function shiftPeriod(period: Period, by: number): Period {
   return periodOf(plus(daysOf(period).from, { months: by * { month: 1, quarter: 3, year: 12 }[kindOf(period)] }), kindOf(period))
 }
 
-/** What a period is compared with: the one before it, or the same one a year earlier. */
-export function comparedPeriod(period: Period, comparison: Comparison): Period | undefined {
+/** What a period is compared with: the one before it, or the same one a year earlier. With `min`, the first period there is,
+    nothing where the books do not reach back that far: a quarter that is only half there is no measure. */
+export function comparedPeriod(period: Period, comparison: Comparison, { min, starts = 1 }: { min?: Period | undefined; starts?: number } = {}): Period | undefined {
   if (comparison === 'none') return undefined
-  return shiftPeriod(period, comparison === 'previous' ? -1 : -{ month: 12, quarter: 4, year: 1 }[kindOf(period)])
+  const other = shiftPeriod(period, comparison === 'previous' ? -1 : -{ month: 12, quarter: 4, year: 1 }[kindOf(period)])
+  return min && daysOf(other, starts).from < daysOf(min, starts).from ? undefined : other
 }
 
 /** The months of a year in their order. */

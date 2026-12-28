@@ -38,7 +38,7 @@ const names = computed(() => ({ starts: props.yearStarts }))
 const text = computed(() => labelOf(props.modelValue, t, locale.value, names.value))
 const mark = computed(() => props.marks?.(props.modelValue))
 const versus = computed(() => {
-  const period = props.comparison && comparedPeriod(props.modelValue, props.comparison)
+  const period = props.comparison && comparedPeriod(props.modelValue, props.comparison, { min: props.min, starts: props.yearStarts })
   return period && { period, text: labelOf(period, t, locale.value, { ...names.value, short: true }) }
 })
 /** The longest pair of names a neighbour can have: the button is as wide, at its end, and the arrow stays under the pointer. */
@@ -92,7 +92,7 @@ defineExpose({
 <template>
   <div class="ui-period-picker" role="group" :aria-label="name">
     <Button variant="ghost" :label="t(arrows[0])" :disabled="!beside[0]" @click="step(-1)"><template #icon><Icon name="chevron-left" class="ui-period-picker__arrow" /></template></Button>
-    <Popover ref="popover" :label="name" @open="panel?.focus()">
+    <Popover ref="popover" :label="name" whole @open="panel?.focus()">
       <template #trigger="{ expanded }">
         <Button v-bind="expanded" class="ui-period-picker__trigger" :aria-label="`${name}: ${said}`" @click="open">
           <template #icon><Icon v-if="mark?.closed" name="lock" /><Icon v-else name="calendar" class="ui-period-picker__sign" /></template>
