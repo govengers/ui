@@ -990,7 +990,7 @@ export const messages = {
       whatsNewNone: 'There are no notes about version {version}.',
       // LoginForm (the older ones stand with session)
       loginForgot: 'Forgot password?',
-      loginLast: 'Last used',
+      loginLast: 'Last chosen',
       loginCode: 'Enter your code',
       loginAs: 'Signing in as',
       loginNotYou: 'Not you?',
@@ -2265,7 +2265,7 @@ export const messages = {
       whatsNewNone: 'Zu Version {version} gibt es keine Notizen.',
       // LoginForm (the older ones stand with session)
       loginForgot: 'Passwort vergessen?',
-      loginLast: 'Zuletzt genutzt',
+      loginLast: 'Zuletzt gewählt',
       loginCode: 'Code eingeben',
       loginAs: 'Anmeldung als',
       loginNotYou: 'Nicht du?',

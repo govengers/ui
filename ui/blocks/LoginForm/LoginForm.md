@@ -64,7 +64,7 @@ Do not load:
 `LoginCredentials` (exported): `{ identifier, password, code?, backupCode? }`; `code` and
 `backupCode` only in the second step. `LoginAnswer` (exported): `{ challenge?: 'totp' |
 'totp_setup', digits?: 6 | 8 }`, govengers/auth's challenge names; `totp` opens the code step, `digits` says how long the code is (6), `totp_setup`
-shows `ui.totpSetupRequired` (the app's `login` routes to its enrolment screen instead).
+shows `ui.totpSetupRequired`: a sentence and no way on, so the app's `login` goes to its enrolment screen instead (see "With livewire").
 `LoginProvider` is exported too.
 
 | `code` of the error | Where it shows | Then |
@@ -109,6 +109,8 @@ the pair before the request and builds the next one after it (`ui/session.md`):
 ```ts
 async function login(credentials: LoginCredentials) {
   const answer = await session.login(credentials)
+  // Two-factor is a must and not set up yet: that is a screen of your own, over POST {prefix}/totp/setup.
+  if (answer.challenge === 'totp_setup') return void await router.push({ name: 'auth.twoFactor' })
   if (answer.challenge === undefined) await router.replace(safeRedirect(route.query.redirect))
   return answer
 }
@@ -141,11 +143,13 @@ each provider button is `data-action="loginSso"` with `data-provider="<name>"`. 
   below it (one more line fits); after that the button goes down.
 - A code is taken as it was copied ("123 456", "123-456"). It is one input, the dashes are drawn, and a digit
   too many adds nothing. Pasted or filled in as a whole it is sent at once; typed, the person decides. A backup
-  code has no pattern. A server whose `TOTP.Digits` is 8 says so in `digits`, or nobody gets in.
+  code has no pattern.
+- govengers/auth does not say how long its codes are. Where its `TOTP.Digits` is 8 your `login` does, or nobody gets
+  in: `return { ...answer, digits: 8 }`.
 - The second step belongs to the name and password that were sent, not to what stands in the fields by then.
   While a code is checked, "Not you?", the way over a backup code and another code wait.
 - One way in at a time: the providers wait while a password is checked, "Sign in" while a provider opens.
-- "Last used" is one key in `localStorage`, `ui.login-last`, with the provider's `name`; a sign-in
+- "Last chosen" is one key in `localStorage`, `ui.login-last`, with the provider's `name`; a sign-in
   with the password removes it. It shows only where there is more than one way in.
 - A pressed provider stays busy for 10 s, or until the page comes back.
 - Do not show the server's reason for a failed login; govengers/auth answers one code for every

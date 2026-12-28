@@ -1,6 +1,6 @@
 // LoginForm mounted: one submit at a time, the errors where they belong, the second step and back.
 import { afterEach, expect, test } from 'bun:test'
-import type { Component } from 'vue'
+import { shallowRef, type Component } from 'vue'
 import { mount, settle, type Mounted } from '../../../scripts/test/mount'
 import type { LoginAnswer, LoginCredentials } from './login'
 import LoginForm from './LoginForm.vue'
@@ -103,6 +103,21 @@ test('locked is said of the one it is about, and not of the next name', async ()
   fill('identifier', 'ada')
   await settle(1)
   expect(view!.root.querySelector('.ui-banner')).toBeNull()
+})
+
+test('nor when the next name is typed before the answer is there; a server that is away is said all the same', async () => {
+  let answer = (_: Error): void => {}
+  show(() => new Promise((_, reject) => { answer = reject }))
+  const said = (): number => view!.root.querySelectorAll('[role="alert"]').length
+  for (const [failure, times] of [[refused('account_locked'), 0], [refused('invalid_credentials'), 0], [Object.assign(new Error('x'), { status: 503 }), 1]] as const) {
+    fill('identifier', 'mirela')
+    fill('password', 'secret')
+    await send()
+    fill('identifier', 'ada')
+    answer(failure)
+    await settle(5)
+    expect([said(), button('Sign in').getAttribute('aria-busy')]).toEqual([times, null])
+  }
 })
 
 test('one way in at a time: the providers wait for the password, the password for the provider', async () => {
@@ -273,6 +288,19 @@ test('Caps Lock is said in the password field', async () => {
   expect(view!.root.querySelector('.ui-field__note')?.textContent).toBe('Caps Lock is on.')
 })
 
+test('sso: a list of providers that is empty leaves the password, one that comes late takes it from nobody who types', async () => {
+  const providers = shallowRef([{ name: 'company', label: 'Company', href: '#c' }])
+  view = mount(LoginForm as Component, () => ({ login: async () => {}, layout: 'sso', providers: providers.value }))
+  expect(field('password')).toBeNull()
+  providers.value = []
+  await settle(1)
+  expect(field('password')).not.toBeNull()
+  field('identifier').focus()
+  providers.value = [{ name: 'company', label: 'Company', href: '#c' }]
+  await settle(1)
+  expect(document.activeElement).toBe(field('identifier'))
+})
+
 test('sso: the first provider leads, the pressed one is busy, the password comes with the focus', async () => {
   const providers = [{ name: 'company', label: 'Kranich', href: '#a' }, { name: 'github', label: 'GitHub', href: '#b' }]
   show(async () => undefined, { providers, layout: 'sso' })
@@ -288,5 +316,5 @@ test('sso: the first provider leads, the pressed one is busy, the password comes
   expect(second!.getAttribute('aria-busy')).toBeNull()
   view!.unmount()
   show(async () => undefined, { providers })
-  expect(view!.root.querySelector('[data-provider="github"]')?.textContent).toContain('Last used')
+  expect(view!.root.querySelector('[data-provider="github"]')?.textContent).toContain('Last chosen')
 })

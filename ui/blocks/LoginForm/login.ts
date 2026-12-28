@@ -13,7 +13,7 @@ export interface LoginCredentials {
 /** What a login answers: the second step govengers/auth asks for, if any (`totp`: a code; `totp_setup`: enrol first). */
 export interface LoginAnswer {
   challenge?: 'totp' | 'totp_setup' | undefined
-  /** How long the code of an app is: 6 by default, 8 where the server's `TOTP.Digits` says so. */
+  /** How long the code of an app is: 6 by default. Where the server's `TOTP.Digits` is 8 the app says so here: the answer does not. */
   digits?: 6 | 8 | undefined
 }
 
@@ -59,8 +59,14 @@ export function refusalOf(failure: unknown, t: Translate, backup = false): unkno
   }
 }
 
+/** Whether it says something about the one account that was sent: not a server that is away, or too many tries. */
+export function isAboutAccount(failure: unknown): boolean {
+  const { code, status } = (failure ?? {}) as { code?: unknown; status?: unknown }
+  return code === 'invalid_credentials' || code === 'account_locked' || status === 401 || status === 403
+}
+
 const key = 'ui.login-last'
-/** The provider this browser signed in with last. A browser that keeps nothing (private, blocked) says nothing. */
+/** The provider that was chosen in this browser last; whether it let anybody in is not known here. A browser that keeps nothing (private, blocked) says nothing. */
 export function lastProvider(): string | null {
   try { return localStorage.getItem(key) } catch { return null }
 }
