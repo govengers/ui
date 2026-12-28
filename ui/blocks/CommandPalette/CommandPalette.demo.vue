@@ -6,10 +6,9 @@ import { live, type Customer, type Order } from '@/fake/api'
 import { useLivePair } from '@/api/vue'
 import Button from '../../Button/Button.vue'
 import Icon from '../../Icon/Icon.vue'
-import Kbd from '../../Kbd/Kbd.vue'
 import { formatCurrency, formatDate } from '../../format'
 import { matchOptions } from '../../listbox'
-import { ariaKeys, useShortcuts } from '../../shortcuts'
+import { useShortcuts } from '../../shortcuts'
 import { toast } from '../../Toast/toast'
 import Toast from '../../Toast/Toast.vue'
 import CommandPalette from './CommandPalette.vue'
@@ -91,7 +90,7 @@ const slowly: PaletteGroup[] = [
     <h2>Going anywhere from the keyboard</h2>
     <div class="bar">
       <strong>Ostermoor Coffee</strong>
-      <Button :aria-keyshortcuts="ariaKeys('mod+k')" @click="open = true"><template #icon><Icon name="search" /></template>Search <Kbd keys="mod+k" hint /></Button>
+      <Button keys="mod+k" @click="open = true"><template #icon><Icon name="search" /></template>Search</Button>
     </div>
     <p class="here">{{ here }}</p>
     <CommandPalette v-model:open="open" :groups="groups" :commands="commands" :nav="nav" placeholder="Search customers and orders" storage-key="demo.palette" @select="go" />

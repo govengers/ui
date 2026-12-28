@@ -6,14 +6,15 @@ import Button from '../../../../../ui/Button/Button.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import Menu, { type MenuItem } from '../../../../../ui/Menu/Menu.vue'
 import { useNow } from '../../../../../ui/now'
+import type { Keys } from '../../../../../ui/shortcuts'
 import { laterTimes } from '../derive/later'
 import { momentOf } from '../time'
 import type { Moment } from '../types'
 import { useWords } from '../words'
 import PickTime from './PickTime.vue'
 
-/** `short`: only the icon, where there is no room for the word. */
-defineProps<{ short?: boolean; size?: 'sm' | 'md' }>()
+/** `short`: only the icon, where there is no room for the word. `keys`: what opens it on this page. */
+defineProps<{ short?: boolean; size?: 'sm' | 'md'; keys?: Keys }>()
 const emit = defineEmits<{ choose: [until: Moment | undefined] }>()
 
 const { t } = useI18n()
@@ -34,7 +35,7 @@ const items = computed<MenuItem[]>(() => [
 <template>
   <Menu ref="menu" :items="items" :label="t('chat.item.later')">
     <template #trigger="{ toggle, expanded }">
-      <Button v-bind="expanded" :size="size" :variant="short ? 'ghost' : 'secondary'" :label="short ? t('chat.item.later') : undefined" @click="toggle">
+      <Button v-bind="expanded" :size="size" :variant="short ? 'ghost' : 'secondary'" :label="short ? t('chat.item.later') : undefined" :keys="keys" @click="toggle">
         <template #icon><Icon name="clock" /></template><template v-if="!short" #default>{{ t('chat.item.later') }}</template>
       </Button>
     </template>

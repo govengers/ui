@@ -11,7 +11,7 @@ import Page from '../../../../../ui/Page/Page.vue'
 import Panes from '../../../../../ui/Panes/Panes.vue'
 import type { PaneName } from '../../../../../ui/Panes/panes'
 import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
-import { ariaKeys, useShortcuts } from '../../../../../ui/shortcuts'
+import { useShortcuts } from '../../../../../ui/shortcuts'
 import { useAct } from '../act'
 import { followThread } from '../commands/decide'
 import { threadOf } from '../derive/places'
@@ -125,8 +125,8 @@ useShortcuts(() => t('chat.keys.list'), () => [
         >
           <template #actions>
             <template v-if="waits">
-              <LaterMenu ref="later" :short="short" @choose="snooze" />
-              <Button :variant="answered ? 'primary' : short ? 'ghost' : 'secondary'" :label="short ? t('chat.item.done') : undefined" data-action="finishItem" :aria-keyshortcuts="ariaKeys('e')" @click="finish"><template #icon><Icon name="check" /></template><template v-if="!short" #default>{{ t('chat.item.done') }}</template></Button>
+              <LaterMenu ref="later" :short="short" keys="h" @choose="snooze" />
+              <Button :variant="answered ? 'primary' : short ? 'ghost' : 'secondary'" :label="short ? t('chat.item.done') : undefined" data-action="finishItem" keys="e" @click="finish"><template #icon><Icon name="check" /></template><template v-if="!short" #default>{{ t('chat.item.done') }}</template></Button>
             </template>
             <Button v-else-if="entry" data-action="reopenItem" @click="reopen">{{ t('chat.catchUp.reopen') }}</Button>
             <Menu :items="more" :label="t('chat.talk.more')" />

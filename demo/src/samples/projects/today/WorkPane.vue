@@ -6,8 +6,7 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
-import Kbd from '../../../../../ui/Kbd/Kbd.vue'
-import { ariaKeys, useShortcuts } from '../../../../../ui/shortcuts'
+import { useShortcuts } from '../../../../../ui/shortcuts'
 import { to } from '../areas'
 import { useCommands } from '../commands'
 import { useDirectory } from '../directory'
@@ -49,7 +48,7 @@ useShortcuts(() => t('projects.nav.today'), () => (step.value ? [{ keys: 'mod+en
     <p v-else class="none">{{ t('projects.issue.noText') }}</p>
     <IssueHistory :entries="record.entries" />
     <template v-if="step" #answer>
-      <Button class="step" variant="primary" data-action="updateIssue" :aria-keyshortcuts="ariaKeys('mod+enter')" @click="run">{{ step.label }} <Kbd keys="mod+enter" hint /></Button>
+      <Button class="step" variant="primary" data-action="updateIssue" keys="mod+enter" @click="run">{{ step.label }}</Button>
     </template>
   </Pane>
 </template>
