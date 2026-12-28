@@ -1,5 +1,10 @@
 .ui-share-bar { container-type: inline-size; width: 100%; min-width: 0; font-size: var(--ui-text-sm); color: var(--ui-ink-2); }
 
+/* The whole before its parts: the sum beside its name, and at the end where the amounts below stand there too. */
+.ui-share-bar__total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--ui-space-3); margin: 0 0 var(--ui-space-2); color: var(--ui-ink); font-weight: var(--ui-weight-medium); overflow-wrap: anywhere; }
+.ui-share-bar__total strong { font-size: var(--ui-text-lg); font-weight: var(--ui-weight-semibold); }
+.ui-share-bar__total strong[data-missing] { font-size: inherit; font-weight: var(--ui-weight-normal); color: var(--ui-muted); }
+
 .ui-share-bar__bar { display: flex; gap: 2px; height: var(--ui-space-4); border-radius: min(var(--ui-radius-control), var(--ui-space-2)); overflow: hidden; }
 /* The width also where the place is only as wide as what is in it, like the second line of a table row on a phone. */
 .ui-share-bar[data-show="bar"] { display: grid; min-width: 6rem; align-content: center; min-height: 1lh; }
@@ -7,6 +12,8 @@
 .ui-share-bar__bar[data-empty] { background: var(--ui-track); }
 /* Something is never nothing: 3 px at least. The parts of one whole glide against each other. */
 .ui-share-bar__part { flex: 0 1 0; min-width: 0.1875rem; margin: 0; padding: 0; border: 0; border-radius: 0; background: currentColor; transition: flex-grow calc(var(--ui-moves) * var(--ui-duration-slow)) var(--ui-ease), opacity var(--ui-duration-fast) var(--ui-ease); }
+label.ui-share-bar__part { cursor: pointer; }
+.ui-share-bar[data-state="refreshing"] .ui-share-bar__bar { opacity: var(--ui-disabled-opacity); transition: opacity var(--ui-duration) var(--ui-ease) var(--ui-loading-delay); }
 .ui-share-bar__part[data-off] { opacity: 0.3; }
 @media (hover: hover) { .ui-share-bar__part[data-off="under"] { opacity: 0.45; } }
 
@@ -28,7 +35,8 @@ button.ui-share-bar__item[aria-pressed="true"] { background: var(--ui-selected);
 button.ui-share-bar__item:active { background: var(--ui-surface-3); }
 @media (hover: hover) { button.ui-share-bar__item[aria-pressed="false"]:hover:not(:active) { background: var(--ui-surface-2); } }
 
-.ui-share-bar__instead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); margin-block-start: var(--ui-space-3); color: var(--ui-muted); }
+.ui-share-bar__instead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); color: var(--ui-muted); }
+.ui-share-bar__failed { margin: var(--ui-space-2) 0 0; color: var(--ui-danger); }
 .ui-share-bar__waiting, .ui-share-bar__waiting > div { display: grid; gap: var(--ui-space-3); }
 .ui-share-bar__waiting > div { grid-template-columns: repeat(3, 7rem); gap: var(--ui-space-8); }
 
@@ -38,13 +46,17 @@ button.ui-share-bar__item:active { background: var(--ui-surface-3); }
 
 /* Narrow: one part per line, the amounts under each other at the end. */
 @container (max-width: 34rem) {
+  .ui-share-bar__total { justify-content: space-between; }
   .ui-share-bar__list, .ui-share-bar__list:has(button) { display: grid; gap: 0; }
   .ui-share-bar__list:has(button) li:not(:last-child) { margin-inline-end: 0; }
   .ui-share-bar__list li + li { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
+  /* The ground of a pressed row reaches out, the line between two rows ends with the bar. */
+  .ui-share-bar__list:has(button) li + li { border: 0; }
+  .ui-share-bar__list:has(button) li + li::before { content: ""; display: block; margin-inline: var(--ui-space-3); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
   .ui-share-bar__item { grid-template-columns: auto minmax(0, 1fr) auto; padding-block: var(--ui-space-2); }
   button.ui-share-bar__item { min-height: var(--ui-touch-min); align-content: center; }
   .ui-share-bar__amount { grid-column: 3; font-size: var(--ui-text-sm); text-align: end; }
-  .ui-share-bar__percent { display: inline-block; min-width: 5ch; }
+  .ui-share-bar__percent { display: inline-block; min-width: 5.5ch; }
   .ui-share-bar__detail { grid-column: 2 / -1; }
 }
 
@@ -65,7 +77,15 @@ button.ui-share-bar__item:active { background: var(--ui-surface-3); }
 
 @media print { .ui-share-bar__part, .ui-share-bar__key { print-color-adjust: exact; } }
 @media (forced-colors: active) {
-  .ui-share-bar__part, .ui-share-bar__key { forced-color-adjust: none; color: CanvasText; }
-  .ui-share-bar__part[data-off] { opacity: 1; background: Canvas; box-shadow: inset 0 0 0 1px CanvasText; }
+  .ui-share-bar__part, .ui-share-bar__key { forced-color-adjust: none; color: CanvasText; outline: 1px solid CanvasText; outline-offset: -1px; }
+  .ui-share-bar__key { width: 0.875rem; height: 0.875rem; align-self: center; }
+  /* Solid, hatched, dotted, hatched the other way, lined across and down: which key is which part. */
+  [data-nth="2"] { background: repeating-linear-gradient(45deg, CanvasText 0 2px, Canvas 2px 0.3125rem); }
+  [data-nth="3"] { background: radial-gradient(CanvasText 1px, Canvas 0.09375rem) 0 0 / 0.25rem 0.25rem; }
+  [data-nth="4"] { background: repeating-linear-gradient(-45deg, CanvasText 0 2px, Canvas 2px 0.3125rem); }
+  [data-nth="5"] { background: repeating-linear-gradient(0deg, CanvasText 0 1px, Canvas 1px 0.25rem); }
+  [data-nth="6"] { background: repeating-linear-gradient(90deg, CanvasText 0 1px, Canvas 1px 0.25rem); }
+  .ui-share-bar__key[data-none] { background: none; }
+  .ui-share-bar__part[data-off] { opacity: 1; background: Canvas; }
   button.ui-share-bar__item[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
 }

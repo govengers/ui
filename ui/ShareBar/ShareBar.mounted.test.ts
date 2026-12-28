@@ -35,17 +35,28 @@ test('a press chooses, a second one lets go, another one changes', async () => {
   expect(props['modelValue']).toBeNull()
 })
 
-test('a press on the bar is one on the list: the focus stands there and the arrows go on', async () => {
-  const { props, items, drawn } = show({ modelValue: null })
-  drawn()[0]!.click()
+test('a press on the bar is one on its button, and nothing in the bar takes the focus', async () => {
+  const { props, root, items, drawn } = show({ modelValue: null })
+  drawn()[1]!.click()
   await settle()
-  expect([props['modelValue'], document.activeElement]).toEqual(['done', items()[0]!])
+  expect(props['modelValue']).toBe('review')
+  // A hidden button without a name is what a deleted row would hand its focus to (ui/focus.ts).
+  expect(root.querySelector('.ui-share-bar__bar')!.querySelectorAll('button, [tabindex]')).toHaveLength(0)
+  items()[0]!.focus()
   key(items()[0]!, 'ArrowRight')
   expect(document.activeElement).toBe(items()[1]!)
   key(items()[1]!, 'End')
   expect(document.activeElement).toBe(items()[2]!)
   key(items()[2]!, 'ArrowRight')
   expect(document.activeElement).toBe(items()[2]!)
+})
+
+test('the whole is written with its name; one part that is not known, and there is no sum', () => {
+  const total = (root: HTMLElement) => root.querySelector('.ui-share-bar__total')?.textContent
+  expect(total(show().root)).toBeUndefined()
+  expect(total(show({ total: true }).root)).toBe('Work 20')
+  expect(total(show({ total: true, parts: [{ key: 'a', label: 'A', value: 5 }, { key: 'c', label: 'C', value: -2 }] }).root)).toBe('Work 3')
+  expect(total(show({ total: true, parts: [{ key: 'a', label: 'A', value: 5 }, { key: 'b', label: 'B', value: null }] }).root)).toBe('Work Not known yet')
 })
 
 test('what is not known and what is owed the other way are said', () => {
@@ -67,4 +78,18 @@ test('no parts, no answer', async () => {
   await settle() // Vue drops a click that comes in the millisecond of the mount.
   root.querySelector('button')!.click()
   expect([root.textContent!.includes('did not answer'), root.querySelector('.ui-share-bar__bar'), tries]).toEqual([true, null, 1])
+})
+
+test('a failed refresh takes nothing away; after Retry the focus stays in the piece', async () => {
+  const { root, props, items } = show({ error: 'Not updated since 08:52.' })
+  await settle()
+  expect([items().length, root.querySelector('[role="alert"]')!.textContent!.includes('Not updated since 08:52.')]).toEqual([3, true])
+  const retry = root.querySelector('button')!
+  retry.focus()
+  props['loading'] = true
+  await settle()
+  expect([document.activeElement, root.querySelector<HTMLElement>('.ui-share-bar')!.dataset['state']]).toEqual([retry, 'refreshing'])
+  Object.assign(props, { loading: false, error: undefined })
+  await settle()
+  expect([retry.isConnected, document.activeElement]).toEqual([false, root.querySelector('.ui-share-bar')])
 })

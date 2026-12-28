@@ -4,7 +4,7 @@ tier: primitive
 group: Figures
 line: One whole divided into its parts to scale, every amount as text, each part a filter if you like
 intent: [breakdown, share, part of a whole, pie chart, donut, stacked bar, aging, storage by type, composition, segments]
-uses: [Button, Skeleton, Tooltip, format]
+uses: [Button, Skeleton, Tooltip, focus, format]
 livewire: false
 status: ready
 laws: [law-of-common-region, von-restorff-effect]
@@ -12,8 +12,8 @@ laws: [law-of-common-region, von-restorff-effect]
 
 # ShareBar
 
-One bar, divided by share, with the amounts below it in the same order. Percentages add up to 100. With
-`v-model` a part filters what stands under the bar: who owes us, and since when.
+One bar, divided by share, with the whole above it and the amounts below it in the same order. Percentages add up
+to 100. With `v-model` a part filters what stands under the bar: who owes us, and since when.
 
 ## When to use it
 
@@ -46,20 +46,21 @@ Do not load:
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `label` | `string` | required | what is divided; the name of the list, not shown |
+| `label` | `string` | required | what is divided; the name of the list, shown with `total` |
+| `total` | `boolean` | `false` | writes the label and the sum over the bar: "Open invoices €22,707.85". Leave it out only where the page has said the sum already |
 | `parts` | `readonly SharePart[]` | required | `{ key, label, value, detail?, tone? }` in the order they are drawn. `value: null` is "Not known yet"; below zero is written and not drawn |
 | `format` | `(value: number) => string` | the number in the reader's locale | |
 | `ordered` | `boolean` | `false` | the parts are steps of one scale, like age: one colour, stronger with each step |
 | `modelValue` | `string \| null` | none | with `v-model`: the key of the chosen part, `null` for none. Without it nothing can be pressed |
 | `show` | `all \| bar` | `all` | `bar`: a thin bar alone, named with every amount |
-| `loading` | `boolean` | `false` | placeholders while there are no parts; parts that are there stay |
-| `error` | `string` | none | why it could not be read, with a button to try again |
+| `loading` | `boolean` | `false` | placeholders while there are no parts; parts that are there stay and their bar pales |
+| `error` | `string` | none | why it could not be read, with a button to try again. Parts that are there stay above it: "Not updated since 08:52." With `show="bar"` they stand alone: let the table say it |
 
 `tone` is 1 to 6 for the chart colours, in order when left out, or a state (`success`, `warning`, `danger`, `info`,
 `neutral`) where the part means that state.
 
 ```vue
-<ShareBar v-model="age" label="Open invoices by age" :parts="ages" :format="euro" ordered />
+<ShareBar v-model="age" label="Open invoices" total :parts="ages" :format="euro" ordered />
 ```
 
 ## Events
@@ -92,12 +93,14 @@ Choosing one fades the others. Nothing moves when it comes to the page.
 
 A list named by `label`. As filters the parts are buttons with `aria-pressed` and everything in their name:
 "1 to 14 days late: €2,024.60, 9%, 2 invoices". The bar repeats them and is hidden; a click on it is a click on
-its button.
+its button. When Retry goes because the parts came, the focus stays in the piece. In forced colours every part and its
+key have a pattern of their own.
 
 ## Gotchas
 
 - Let the filter show everything again when its part is empty: a chosen part with no rows looks like a fault.
-- With an amount that is not known or below zero no part has a percentage, for the whole is not known.
+- With an amount that is not known or below zero no part has a percentage. The sum takes off what is below zero, and is
+  "Not known yet" as soon as one part is.
 - A part of almost nothing is drawn 3 px wide and says "<1%".
 - Six parts at most. Add up the rest as "Other", with the tone `neutral`.
 - The server adds up; the browser holds one page of the list.
