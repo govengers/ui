@@ -1,6 +1,6 @@
 // dates: a day stays the day it is, wherever the browser stands and whatever its clocks do.
 import { afterEach, describe, expect, test } from 'bun:test'
-import { dateOf, dayFrom, dayOf, dayShape, daysBetween, endOf, firstWeekday, formatDay, formatDays, isDay, monthNames, plus, startOf, today, weekdayNames, weekdayOf, weekNumber } from './dates'
+import { dateOf, dayFrom, dayOf, dayShape, daysBetween, endOf, firstWeekday, formatClock, formatDay, formatDays, isDay, monthNames, plus, startOf, today, weekdayNames, weekdayOf, weekNumber } from './dates'
 import { setClock } from './now'
 
 /** The zone the tests run in: without TZ Bun takes UTC, and the machine's own once TZ was set and removed. */
@@ -74,4 +74,11 @@ test('words and digits in the language of the page', () => {
 test('a span is said as short as it can be', () => {
   const say = (from: string, to: string) => formatDays({ from, to }, 'en').replace(/\s/g, ' ')
   expect([say('2026-12-01', '2026-12-31'), say('2026-01-01', '2026-12-31'), say('2026-12-28', '2026-12-28'), say('2026-12-28', '2027-01-03')]).toEqual(['December 2026', '2026', '12/28/2026', 'Dec 28, 2026 – Jan 3, 2027'])
+})
+
+test('a time of the day as each language writes it', () => {
+  expect(formatClock('09:30', 'de')).toBe('09:30')
+  // The space may be a narrow one.
+  expect(formatClock('09:30', 'en')).toMatch(/^9:30\sAM$/)
+  expect(formatClock('00:05', 'de')).toBe('00:05')
 })

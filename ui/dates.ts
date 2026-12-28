@@ -140,5 +140,5 @@ export function weekdayNames(locale: string, weekday: 'long' | 'short' | 'narrow
 
 /** A time of the day without a day, '09:30', as it is written there: 09:30, 9:30 AM. */
 export function formatClock(time: string, locale: string): string {
-  return format(locale, { hour: 'numeric', minute: '2-digit' }).format(Date.parse(`2026-01-01T${time}:00Z`))
+  return format(locale, { timeStyle: 'short' }).format(Date.parse(`2026-01-01T${time}:00Z`))
 }
