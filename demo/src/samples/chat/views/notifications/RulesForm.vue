@@ -83,7 +83,7 @@ const wordsHint = computed(() => {
 </template>
 
 <style scoped>
-.rules { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-6); max-width: 40rem; }
+.rules { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-6); max-width: 40rem; }
 .aloud { margin: 0; font-size: var(--ui-text-lg); line-height: var(--ui-leading-snug, 1.4); text-wrap: pretty; }
 .when { display: flex; flex-wrap: wrap; align-items: start; gap: var(--ui-space-3) var(--ui-space-8); }
 .held { flex-basis: 100%; margin: calc(-1 * var(--ui-space-1)) 0 0; color: var(--ui-muted); font-size: var(--ui-text-xs); }
@@ -91,4 +91,7 @@ const wordsHint = computed(() => {
 .times { display: flex; gap: var(--ui-space-2); }
 .time { width: 6rem; }
 .days { display: flex; flex-wrap: wrap; gap: var(--ui-space-2) var(--ui-space-4); }
+/* Without room for all seven the week ends where its line does. */
+@container (width < 31rem) { .days { display: grid; grid-template-columns: repeat(5, max-content); } }
+@container (width < 21rem) { .days { grid-template-columns: repeat(4, max-content); } }
 </style>
