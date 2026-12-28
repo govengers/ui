@@ -40,6 +40,20 @@ describe('the element that held the focus', () => {
     back()
     expect(active()).toBe('delete2')
   })
+  test('on a touch screen it passes over a text field, whose keyboard nobody asked for', () => {
+    const real = globalThis.matchMedia
+    globalThis.matchMedia = ((query: string) => ({ ...real(query), matches: query === '(pointer: coarse)' })) as typeof matchMedia
+    try {
+      at('#main').insertAdjacentHTML('beforeend', '<div id="foot"><button id="send">Send</button><input id="wish"><button id="more">More</button></div>')
+      at('#send').focus()
+      const back = rememberFocus()
+      at('#send').remove()
+      back()
+      expect(active()).toBe('more')
+    } finally {
+      globalThis.matchMedia = real
+    }
+  })
   test('went with several rows: the nearest that is left', () => {
     at('#delete1').focus()
     const back = rememberFocus()

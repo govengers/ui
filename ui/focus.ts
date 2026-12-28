@@ -76,10 +76,12 @@ export function rememberFocus(from: Element | null = document.activeElement): ()
     levels.push({ parent: node.parentElement, neighbours: [...siblings.slice(at + 1), ...siblings.slice(0, at).reverse()], nth: Math.max(0, controlsIn(node).indexOf(from)) })
   }
 
+  /** Nobody asked for the keyboard of a touch screen: there a text field is passed over. */
+  const touch = matchMedia('(pointer: coarse)').matches
   function next(): HTMLElement | null {
     for (const { parent, neighbours, nth } of levels) {
       for (const near of parent.isConnected ? [...neighbours.filter((neighbour) => neighbour.parentElement === parent), parent] : []) {
-        const found = controlsIn(near)
+        const found = controlsIn(near).filter((control) => !touch || !control.matches(texts))
         if (found.length > 0) return found[near === parent ? 0 : Math.min(nth, found.length - 1)]!
       }
       // No further than the main part, also when that is gone: then the page is another one, and its first link is "Skip to content".
