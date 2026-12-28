@@ -89,7 +89,7 @@ const cut = useCut(name)
 .ui-nav-entry[data-current]:focus-visible { outline: 0; }
 .ui-nav-entry[data-current]:focus-visible > .ui-nav-entry__mark { outline: 2px solid currentColor; outline-offset: -0.25rem; }
 
-.ui-nav-entry[data-current] { color: var(--ui-nav-list-on-current, var(--ui-on-selected)); }
+.ui-nav-entry[data-current] { --ui-avatar-scheme: initial; color: var(--ui-nav-list-on-current, var(--ui-on-selected)); }
 /* The label keeps the room of its heavier self (::after), so a new weight moves nothing. */
 .ui-nav-entry[data-current] > .ui-nav-entry__label { font-weight: var(--ui-nav-weight); }
 .ui-nav-entry[data-unread="true"] > .ui-nav-entry__label { font-weight: var(--ui-weight-semibold); }

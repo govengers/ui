@@ -68,8 +68,12 @@
 /* Ghost Buttons on a ground of the frame take its ink at rest (D102). A panel that only lives in the
    slot's DOM sits on a surface and gets its own back. A ring is drawn against the ground. */
 .ui-app-shell__top, .ui-app-shell__side { --ui-button-ghost-ink: var(--_on); }
+/* So does the mark of who is there at an Avatar: on a ground that is dark by day it has its night colour. */
+.ui-app-shell__top { --ui-avatar-scheme: var(--ui-chrome-scheme); }
+.ui-app-shell__side, .ui-app-shell:is([data-layout="sidebar"], [data-layout="top"]) .ui-app-shell__top { --ui-avatar-scheme: var(--ui-nav-scheme); }
 .ui-app-shell :is(.ui-app-shell__top, .ui-app-shell__side, .ui-app-shell__tabs) :deep(:is([popover], dialog)) {
   --ui-button-ghost-ink: initial;
+  --ui-avatar-scheme: initial;
   --ui-nav-list-ink: initial;
   --ui-nav-list-strong: initial;
   --ui-nav-list-muted: initial;

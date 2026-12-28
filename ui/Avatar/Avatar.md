@@ -14,7 +14,7 @@ laws: [law-of-pragnanz]
 
 A person is round; a company and an agent are square, so nobody takes one for the other. Without a
 picture the initials stand on a quiet ground that comes from the name: the same person looks the same
-in every list, and two people beside each other can be told apart. The initials are always there and the
+in every list. The initials are always there and the
 picture fades in over them, so a slow or a broken one leaves no hole.
 
 ## When to use it
@@ -58,7 +58,7 @@ Do not load:
 |------|------|---------|-------|
 | `name` | `string` | required | the whole name; initials, ground and accessible name come from it. Blank: a sign on a tint of the text around it |
 | `src` | `string` | none | the picture; loaded when it comes near the screen. If it fails the initials stay |
-| `alt` | `string` | `name` | the accessible name, where it is another one; both blank: `ui.unknownPerson` |
+| `alt` | `string` | `name` | the accessible name, where it is another one; both blank: `ui.unknownPerson`, `ui.unknownCompany` or `ui.unknownAgent` |
 | `kind` | `person \| company \| agent` | `person` | round, square, square with the `bot` icon |
 | `icon` | `IconName` | none | a sign instead of the initials: the job of an agent, a shared mailbox |
 | `size` | `xs \| sm \| md \| lg` | `md` | 1.25, 1.75, 2.5 and 3.5rem. `xs` goes into a line of text and has one letter |
@@ -72,7 +72,7 @@ moves all day in the corner of the eye says nothing more than one that stands st
 
 ## Texts
 
-`ui.online`, `ui.offline`, `ui.busy` and `ui.unknownPerson` in `ui/messages.ts`.
+`ui.online`, `ui.offline`, `ui.busy`, `ui.unknownPerson`, `ui.unknownCompany` and `ui.unknownAgent` in `ui/messages.ts`.
 
 ## Agent
 
@@ -86,9 +86,10 @@ The root is `role="img"` with `aria-label` "<alt>, <status>", e.g. "Ada Lovelace
 - The initials are the first letters of the first and the last word that is a name. Titles, "van" at the front,
   "GmbH & Co. KG" and what stands in brackets do not count; "Weber, Anna" and a mail address work too.
 - The ground says nothing but "the same one again", and a look may leave it grey (`--ui-avatar-tint: 0%`, neutral). It is mixed from `--ui-chart-1` to `-6`, so six
-  people can share three colours; the letters tell them apart, not the colour.
+  people can share three colours. Neither letters nor colour tell two people of the same initials apart: the name stands beside it.
 - The mark stands in a notch cut out of the disc and needs no ring: it is right on a hovered row, on the
-  bar at the side and on a photo. A shadow or an outline of your own on the disc is cut too.
+  bar at the side and on a photo. On a ground of your own that is dark by day too, set `--ui-avatar-scheme: dark` around it, and the
+  mark takes its night colour (AppShell does it for its navigation). A shadow or an outline of your own on the disc is cut too.
 - A company's picture is shown whole, on `--ui-paper`; a person's is cropped to the disc. Give people square
   pictures with the face in the middle, twice the size they are shown in.
 - Something of yours lies over its end: set `--ui-avatar-covered` to that width around it, and the initials

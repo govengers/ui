@@ -23,6 +23,8 @@ test.each([
   ['alt over the name', { name: 'Ada Lovelace', alt: 'Ada' }, 'Ada', 'AL'],
   ['a blank alt falls back to the name', { name: 'Ada Lovelace', alt: ' ' }, 'Ada Lovelace', 'AL'],
   ['no name', { name: '', status: 'busy' }, 'Unknown person, Busy', ''],
+  ['nor of a company', { name: '', kind: 'company' }, 'Unknown company', ''],
+  ['nor of an agent', { name: '', kind: 'agent' }, 'Unknown agent', ''],
   ['a blank name and alt', { name: '  ', alt: '' }, 'Unknown person', ''],
   ['an agent has a sign', { name: 'Invoice reader', kind: 'agent' }, 'Invoice reader', ''],
   ['so has whoever is given one', { name: 'Support', icon: 'inbox' }, 'Support', ''],
@@ -54,11 +56,11 @@ test('the letters are there before the picture and after it failed; a new addres
 
 test('initials: first and last word that is a name', () => {
   const all = {
-    'grace': 'G', 'grace hopper': 'GH', 'Émile Zola Durand': 'ÉD', 'E\u0301mile Zola': 'ÉZ', '王小明': '王', 'ليلى حداد': 'ل\u200cح', 'Anna-Lena Weber': 'AW',
+    'grace': 'G', 'grace hopper': 'GH', 'anna Weber': 'AW', 'anna van der Meer': 'AM', 'Van Morrison': 'VM', 'Émile Zola Durand': 'ÉD', 'E\u0301mile Zola': 'ÉZ', '王小明': '王', 'ليلى حداد': 'ل\u200cح', 'Anna-Lena Weber': 'AW',
     'Ludwig van Beethoven': 'LB', 'van Beethoven': 'B', 'von der Leyen, Ursula': 'UL', 'Weber, Anna': 'AW',
     'Dr. Anna Weber': 'AW', 'Prof. Dr. med. Karin von Stein': 'KS', 'Dipl.-Ing. Jonas Kraus': 'JK', 'J. R. R. Tolkien': 'JT',
     '(Extern) Jonas Kraus': 'JK', 'Jonas Kraus (external)': 'JK', 'aylin.demir@example.com': 'AD',
-    'Müller & Söhne GmbH & Co. KG': 'MS', 'Sundpapir ApS': 'S', 'Acme, Inc.': 'A', 'AG': 'A', '3M': '3', 'Lager 2': 'L2', '-': '', '': '',
+    'Müller & Söhne GmbH & Co. KG': 'MS', 'Sundpapir ApS': 'S', 'Kestrel, Inc.': 'K', 'AG': 'A', '3M': '3', 'Lager 2': 'L2', '-': '', '': '',
   }
   expect(Object.fromEntries(Object.keys(all).map(name => [name, initialsOf(name)]))).toEqual(all)
 })
@@ -94,4 +96,24 @@ test('the letters hold 4.5:1 on all six grounds, a sign and a number even in qui
     }
   }
   expect(low).toEqual([])
+})
+
+test('a disc has an edge of its own where its tone is no other than the ground: page, card, hovered, raised and chosen, in every look and both themes', () => {
+  const root = join(import.meta.dir, '..')
+  const base = readFileSync(join(root, 'tokens.css'), 'utf8')
+  const css = readFileSync(join(import.meta.dir, 'Avatar.vue'), 'utf8')
+  const tone = /\[data-tone\] \{ background: ([^;]+);/.exec(css)![1]!
+  const edge = /\[data-tone\], \[data-picture="shown"\]\)::after \{[^}]*inset 0 0 0 1px ([^;]+);/.exec(css)![1]!
+  const lost: string[] = []
+  for (const preset of readdirSync(join(root, 'presets')).filter(file => file.endsWith('.css'))) {
+    const tokens = readTokens(`${base}\n${readFileSync(join(root, 'presets', preset), 'utf8')}`).set('--edge', edge)
+    for (let n = 1; n <= 6; n++) tokens.set(`--tone-${n}`, tone.replace('--_tone', `--ui-chart-${n}`))
+    for (const scheme of ['light', 'dark'] as Scheme[]) for (const under of ['--ui-bg', '--ui-surface', '--ui-surface-2', '--ui-raised', '--ui-selected']) for (let n = 1; n <= 6; n++) {
+      const place = resolve(tokens, under, scheme)
+      const disc = resolve(tokens, `--tone-${n}`, scheme)
+      const shape = Math.max(contrast(disc, place), contrast(resolve(tokens, '--edge', scheme, disc), place))
+      if (shape < 1.15) lost.push(`${preset} ${scheme} tone ${n} on ${under}: ${shape.toFixed(2)}`)
+    }
+  }
+  expect(lost).toEqual([])
 })

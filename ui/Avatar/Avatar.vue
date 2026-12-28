@@ -35,7 +35,8 @@ const letters = computed(() => { const both = initialsOf(props.name); return pro
 const sign = computed<IconName | undefined>(() =>
   props.icon ?? (props.kind === 'agent' ? 'bot' : letters.value ? undefined : props.kind === 'company' ? 'building-complex' : 'user'))
 const statusLabel = computed(() => ({ online: t('ui.online'), offline: t('ui.offline'), busy: t('ui.busy'), none: '' })[props.status])
-const label = computed(() => [props.alt?.trim() || props.name.trim() || t('ui.unknownPerson'), statusLabel.value].filter(Boolean).join(', '))
+const unknown = computed(() => ({ person: t('ui.unknownPerson'), company: t('ui.unknownCompany'), agent: t('ui.unknownAgent') })[props.kind])
+const label = computed(() => [props.alt?.trim() || props.name.trim() || unknown.value, statusLabel.value].filter(Boolean).join(', '))
 </script>
 
 <template>
@@ -118,8 +119,9 @@ const label = computed(() => [props.alt?.trim() || props.name.trim() || t('ui.un
 .ui-avatar__disc[data-picture="shown"] { background: none; transition: background 0s var(--ui-duration); }
 .ui-avatar__disc[data-picture="shown"] .ui-avatar__image { opacity: 1; }
 .ui-avatar__disc[data-picture="shown"] .ui-avatar__initials { opacity: 0; transition: opacity calc(var(--ui-duration) / 4) var(--ui-ease-out); }
-/* A bright picture on a bright ground has an edge all the same. */
-.ui-avatar__disc[data-picture="shown"]::after {
+/* A bright picture on a bright ground has an edge all the same, and so has a tone that is no other than
+   the page, the chosen row or the bar it stands on. */
+.ui-avatar__disc:is([data-tone], [data-picture="shown"])::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -145,6 +147,8 @@ const label = computed(() => [props.alt?.trim() || props.name.trim() || t('ui.un
   height: var(--_mark);
   border-radius: var(--ui-radius-pill);
   background: var(--_color);
+  /* The surrounding says so where its ground is dark by day (AppShell's navigation). */
+  color-scheme: var(--ui-avatar-scheme, inherit);
 }
 .ui-avatar__status[data-status="online"] { --_color: var(--ui-success); }
 .ui-avatar__status[data-status="busy"] {

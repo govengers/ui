@@ -5,7 +5,8 @@ const letter = /[\p{L}\p{N}]/u
 /** "Dr.", "Prof.", "Dipl.-Ing.", "med.", "Fa.", also without the full stop where nobody is called that. */
 const title = /^(\p{L}{2,}\.\S*|h\.c\.|dr|prof|mr|mrs|ms|herr|frau)$/iu
 const legalForm = /^(&|\+|und|and|co\.?|gmbh|mbh|ag|se|kg|kgaa|ohg|gbr|ug|e\.?\s?k\.?|e\.?v\.?|eg|ltd\.?|llc|inc\.?|plc|corp\.?|b\.?v\.?|n\.?v\.?|s\.?a\.?|sarl|s\.?r\.?l\.?|s\.?p\.?a\.?|oy|ab|as|a\/s|aps)$/iu
-const lower = (word: string): boolean => word === word.toLowerCase()
+/** Before a family name, and no name of its own: "van Beethoven" is a B. */
+const particle = /^(van|von|vom|zu|zur|zum|der|den|de|di|da|do|dos|das|del|della|du|la|le|les|ten|ter|af|av|al|el|bin|ibn|y)$/u
 
 /** First and last word that is a name: no title, no "van" at the front, no "GmbH & Co. KG", nothing in brackets. */
 export function initialsOf(name: string): string {
@@ -16,7 +17,7 @@ export function initialsOf(name: string): string {
   if (comma >= 0 && comma < words.length - 1 && !legalForm.test(words[comma + 1]!)) words = [...words.slice(comma + 1), ...words.slice(0, comma + 1)]
   words = words.map(word => word.replace(/,$/, ''))
   while (words.length > 1 && legalForm.test(words.at(-1)!)) words.pop()
-  while (words.length > 1 && (title.test(words[0]!) || (lower(words[0]!) && !lower(words.at(-1)!)))) words.shift()
+  while (words.length > 1 && (title.test(words[0]!) || particle.test(words[0]!))) words.shift()
   const picked = words.length > 1 ? [words[0]!, words.at(-1)!] : words
   // One letter each: "ß" would become two. Arabic ones would join into the beginning of a word: a joint that is none keeps them apart.
   const letters = picked.map(word => [...(letter.exec(word)?.[0] ?? '').toUpperCase()][0] ?? '')
