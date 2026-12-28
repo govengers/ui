@@ -36,7 +36,7 @@ const { t } = useI18n()
 /* The exact value: its own line breaks and spaces stay, a long one wraps and is never cut. */
 .ui-decision-about__values { overflow-wrap: break-word; }
 .ui-decision-about__values dd { display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-2); margin: 0; white-space: pre-wrap; }
-.ui-decision-about__values dd > * { min-width: 0; max-width: 100%; }
+.ui-decision-about__values dd > * { min-width: 0; max-width: 100%; unicode-bidi: plaintext; }
 .ui-decision-about__values del { color: var(--ui-muted); text-decoration-color: var(--ui-border-strong); }
 .ui-decision-about__values > [data-lead] > dd { font-size: var(--ui-text-xl); font-weight: var(--ui-weight-semibold); line-height: var(--ui-leading-tight); }
 /* Large text on a phone: the names over the values, so that no amount is broken inside. */

@@ -47,7 +47,12 @@
 .ui-decision-card__outcome { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--ui-space-1) var(--ui-space-3); }
 /* On the line of the answer, which is no higher for it. */
 .ui-decision-card__outcome > .ui-button { margin-block: calc((1lh - var(--ui-control-h-sm)) / 2); margin-inline-end: calc(-1 * (var(--ui-space-3) + var(--ui-border-width))); }
-.ui-decision-card__result { display: flex; gap: var(--ui-space-2); font-weight: var(--ui-weight-medium); }
+/* Large text on a phone: Take back under the answer, whose words are not broken inside for it. */
+@container (max-width: 16rem) {
+  .ui-decision-card__outcome { grid-template-columns: minmax(0, 1fr); }
+  .ui-decision-card__outcome > .ui-button { justify-self: start; margin-block: 0; margin-inline: calc(var(--ui-icon-sm) + var(--ui-space-2) - var(--ui-space-3) - var(--ui-border-width)) 0; }
+}
+.ui-decision-card__result { display: flex; gap: var(--ui-space-2); font-weight: var(--ui-weight-medium); text-wrap: pretty; }
 .ui-decision-card__result > .ui-icon { margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); }
 .ui-decision-card__result:focus:not(:focus-visible) { outline: none; }
 .ui-decision-card[data-state="approved"] .ui-decision-card__result > .ui-icon { color: var(--ui-success-ink); }
@@ -55,6 +60,11 @@
 .ui-decision-card__given[data-then] { color: var(--ui-muted); }
 .ui-decision-card__error { grid-column: 1 / -1; display: flex; gap: var(--ui-space-2); color: var(--ui-danger); }
 .ui-decision-card__error > .ui-icon { margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); }
+
+/* A contrast theme draws a frame around a ghost: that stands on the edge then. */
+@media (forced-colors: active) {
+  .ui-decision-card__extra > :deep(.ui-button[data-variant="ghost"]:last-child), .ui-decision-card__outcome > .ui-button { margin-inline: 0; }
+}
 
 /* What takes a place fades in there; nothing at the first paint, where it is no change. */
 .ui-decision-card__foot > :is(.ui-decision-card__reason, .ui-decision-card__outcome) { animation: ui-decision-in var(--ui-duration) var(--ui-ease-out) backwards; }
