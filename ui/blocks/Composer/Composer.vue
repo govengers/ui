@@ -10,6 +10,7 @@ import Icon from '../../Icon/Icon.vue'
 import type { IconName } from '../../Icon/icons'
 import Menu from '../../Menu/Menu.vue'
 import { formatNumber } from '../../format'
+import type { Keys } from '../../shortcuts'
 import { format, type Format, type Replacement } from '../Markdown/editing'
 import ComposerChips from './ComposerChips.vue'
 import ComposerList from './ComposerList.vue'
@@ -130,10 +131,11 @@ function apply(kind: Format): void {
 const icons: Record<Format, IconName> = { bold: 'letter-b', italic: 'italic', code: 'code', link: 'link', heading: 'letter-h', quote: 'quote', bullets: 'list', numbers: 'list-ordered', tasks: 'list-checks' }
 const words: Record<Format, string> = { bold: 'ui.bold', italic: 'ui.italic', code: 'ui.code', link: 'ui.link', heading: 'ui.heading', quote: 'ui.quote', bullets: 'ui.bulletList', numbers: 'ui.numberedList', tasks: 'ui.taskList' }
 const letters: Partial<Record<string, Format>> = { b: 'bold', i: 'italic' }
+const keys: Partial<Record<Format, Keys>> = { bold: 'mod+b', italic: 'mod+i' }
 const tools = computed<ComposerTool[]>(() => [
   ...(props.attach ? [{ key: 'attach', icon: 'paperclip' as IconName, label: t('ui.composerAttach'), run: () => picker.value?.click() }] : []),
   ...(props.triggers ?? []).filter((trigger) => trigger.icon).map((trigger) => ({ key: trigger.sign, icon: trigger.icon!, label: trigger.label, run: () => sign(trigger) })),
-  ...(props.formats ?? []).map((kind) => ({ key: kind, icon: icons[kind], label: t(words[kind]), format: true, keys: kind === 'bold' || kind === 'italic' ? `Control+${kind[0]} Meta+${kind[0]}` : undefined, run: () => apply(kind) })),
+  ...(props.formats ?? []).map((kind) => ({ key: kind, icon: icons[kind], label: t(words[kind]), format: true, keys: keys[kind], run: () => apply(kind) })),
 ])
 /**
  * On a phone the tools fold away while nobody writes. A moment after the focus left, so that what

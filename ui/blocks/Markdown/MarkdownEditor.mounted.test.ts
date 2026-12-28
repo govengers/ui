@@ -1,7 +1,7 @@
 // MarkdownEditor mounted (D69): file drops, uploads in flight, mention answers and the format keys.
 import { afterEach, describe, expect, test } from 'bun:test'
-import { createApp, defineComponent, h, ref, type Component } from 'vue'
-import { createI18n, useI18n } from 'vue-i18n'
+import { createApp, h, ref, type Component } from 'vue'
+import { createI18n } from 'vue-i18n'
 import { uploads, type FileItem } from '../../../demo/src/fake/api'
 import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
 import { TestResizeObserver } from '../../../scripts/test/resize'
@@ -133,33 +133,11 @@ describe('MarkdownEditor format keys', () => {
     return key(textarea, name, init)
   }
 
-  test('bold and italic name their keys in the label and in aria-keyshortcuts', async () => {
+  test('bold and italic carry their keys as every other Button does', async () => {
     const { root } = mountEditor()
     await settle(1)
-    expect(root.querySelector('button[aria-label="Bold (Ctrl+B)"]')?.getAttribute('aria-keyshortcuts')).toBe('Control+B Meta+B')
-    expect(root.querySelector('button[aria-label="Italic (Ctrl+I)"]')?.getAttribute('aria-keyshortcuts')).toBe('Control+I Meta+I')
-    expect(root.querySelector('button[aria-label="Heading"]')?.hasAttribute('aria-keyshortcuts')).toBe(false)
-  })
-
-  test('the key is named in the locale (Strg in German) and by the command sign on Apple platforms', async () => {
-    const German = defineComponent({
-      setup() {
-        useI18n().locale.value = 'de'
-        return () => h(MarkdownEditor, { name: 'comment', modelValue: '' })
-      },
-    })
-    const german = mount(German)
-    await settle(1)
-    expect(german.root.querySelector('button[aria-label="Fett (Strg+B)"]')).not.toBeNull()
-    german.unmount()
-    Object.defineProperty(navigator, 'userAgent', { configurable: true, value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 15_0)' })
-    try {
-      const { root } = mount(MarkdownEditor, () => ({ name: 'comment', modelValue: '' }))
-      await settle(1)
-      expect(root.querySelector('button[aria-label="Bold (⌘B)"]')?.getAttribute('aria-keyshortcuts')).toBe('Control+B Meta+B')
-    } finally {
-      delete (navigator as unknown as Record<string, unknown>)['userAgent']
-    }
+    const keysOf = (name: string) => root.querySelector(`button[aria-label="${name}"]`)?.getAttribute('aria-keyshortcuts')
+    expect([keysOf('Bold'), keysOf('Italic'), keysOf('Heading')]).toEqual(['Control+B', 'Control+I', null])
   })
 
   test('Ctrl+B and Cmd+I wrap the selection, also under Caps Lock', async () => {

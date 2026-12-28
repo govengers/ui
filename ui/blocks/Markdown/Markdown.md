@@ -4,7 +4,7 @@ tier: block
 group: Input
 line: Formatted text: a safe viewer and an editor
 intent: [rich text, comment box, mention, task list, callout, quote reply, markdown, render markdown, markdown editor, description editor, paste image, paste table, at mention, code block]
-uses: [Button, CopyButton, Field, Icon, Menu, Tabs, format, listbox, place]
+uses: [Button, CopyButton, Field, Icon, Menu, Tabs, format, listbox, place, shortcuts]
 livewire: true
 status: ready
 laws: [jakobs-law, postels-law, aesthetic-usability-effect]
@@ -150,7 +150,7 @@ read, a filter of a cached list.
 
 ## Agent
 
-The textarea is the field named by `name`; the tools are a `toolbar` of named buttons ("Bold (Ctrl+B)",
+The textarea is the field named by `name`; the tools are a `toolbar` of named buttons ("Bold",
 "Insert image") that say with `aria-pressed` what is on at the caret; Write and Preview is a tab list named
 "Editor mode".
 

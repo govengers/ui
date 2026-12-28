@@ -9,8 +9,9 @@ import Icon from '../../Icon/Icon.vue'
 import type { IconName } from '../../Icon/icons'
 import Menu from '../../Menu/Menu.vue'
 import { moveActive } from '../../listbox'
+import type { Keys } from '../../shortcuts'
 
-export interface ComposerTool { key: string; icon: IconName; label: string; /** It formats: the first to go behind a button. */ format?: boolean | undefined; keys?: string | undefined; run: () => void }
+export interface ComposerTool { key: string; icon: IconName; label: string; /** It formats: the first to go behind a button. */ format?: boolean | undefined; keys?: Keys | undefined; run: () => void }
 
 const props = defineProps<{ tools: readonly ComposerTool[] }>()
 
@@ -32,7 +33,7 @@ onMounted(() => {
   observer.observe(row)
 })
 onBeforeUnmount(() => observer?.disconnect())
-const folded = computed(() => (tight.value ? props.tools.filter((tool) => tool.format).map(({ label, icon, run }) => ({ label, icon, run })) : []))
+const folded = computed(() => (tight.value ? props.tools.filter((tool) => tool.format).map(({ label, icon, keys, run }) => ({ label, icon, keys, run })) : []))
 const shown = computed(() => (tight.value ? props.tools.filter((tool) => !tool.format) : props.tools))
 const count = computed(() => shown.value.length + (folded.value.length > 0 ? 1 : 0))
 const at = computed(() => Math.min(stop.value, count.value - 1))
@@ -55,7 +56,7 @@ function onKeydown(event: KeyboardEvent): void {
   <div ref="bar" class="ui-composer-tools" role="toolbar" :aria-label="t('ui.composerTools')" @keydown="onKeydown">
     <!-- A press keeps the focus in the text, and with it what is marked there. -->
     <Button
-      v-for="(tool, index) in shown" :key="tool.key" size="sm" variant="ghost" :label="tool.label" :tabindex="index === at ? 0 : -1" :aria-keyshortcuts="tool.keys"
+      v-for="(tool, index) in shown" :key="tool.key" size="sm" variant="ghost" :label="tool.label" :tabindex="index === at ? 0 : -1" :keys="tool.keys"
       @mousedown.prevent @focus="stop = index" @click="tool.run"
     ><template #icon><Icon :name="tool.icon" /></template></Button>
     <Menu v-if="folded.length > 0" :items="folded" align="start" :label="t('ui.formatting')">

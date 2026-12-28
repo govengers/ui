@@ -8,6 +8,7 @@ import Button from '../../Button/Button.vue'
 import Icon from '../../Icon/Icon.vue'
 import type { IconName } from '../../Icon/icons'
 import Menu, { type MenuItem } from '../../Menu/Menu.vue'
+import type { Keys } from '../../shortcuts'
 import type { Format } from './editing'
 
 const props = defineProps<{
@@ -28,14 +29,10 @@ const row = ref<HTMLElement | null>(null)
 /** The button that holds the Tab stop. */
 const stop = ref(0)
 
-const apple = /Mac|iPhone|iPad/.test(navigator.userAgent)
-/** The shortcut as the keyboard labels it: the command sign on Apple platforms, else Ctrl in the locale's word. */
-const shortcut = (key: string): string => (apple ? `⌘${key}` : `${t('ui.keyCtrl')}+${key}`)
-
-interface Tool { name: Format | 'picture' | 'preview'; icon: IconName; label: string; key?: string; pressed?: boolean; act: () => void }
-const formats: { name: Format; icon: IconName; label: string; key?: string }[] = [
-  { name: 'bold', icon: 'letter-b', label: 'ui.bold', key: 'B' },
-  { name: 'italic', icon: 'italic', label: 'ui.italic', key: 'I' },
+interface Tool { name: Format | 'picture' | 'preview'; icon: IconName; label: string; keys?: Keys; pressed?: boolean; act: () => void }
+const formats: { name: Format; icon: IconName; label: string; keys?: Keys }[] = [
+  { name: 'bold', icon: 'letter-b', label: 'ui.bold', keys: 'mod+b' },
+  { name: 'italic', icon: 'italic', label: 'ui.italic', keys: 'mod+i' },
   { name: 'heading', icon: 'letter-h', label: 'ui.heading' },
   { name: 'link', icon: 'link', label: 'ui.link' },
   { name: 'code', icon: 'code', label: 'ui.code' },
@@ -64,7 +61,7 @@ const beside = computed((): readonly Format[] => {
   const free = room.value - others.value.length
   return !props.few && free >= formats.length ? formats.map(({ name }) => name) : first.slice(0, Math.max(0, free - 1))
 })
-const more = computed((): MenuItem[] => (beside.value.length < formats.length && !props.preview ? formats.filter(({ name }) => !beside.value.includes(name)).map(({ name, icon, label }) => ({ label: t(label), icon, run: () => emit('format', name) })) : []))
+const more = computed((): MenuItem[] => (beside.value.length < formats.length && !props.preview ? formats.filter(({ name }) => !beside.value.includes(name)).map(({ name, icon, label, keys }) => ({ label: t(label), icon, keys, run: () => emit('format', name) })) : []))
 const marks = computed((): Tool[] => (props.preview ? [] : formats.filter(({ name }) => beside.value.includes(name)).map((tool) => ({ ...tool, ...(tool.name === 'link' ? {} : { pressed: props.active.has(tool.name) }), act: () => emit('format', tool.name) }))))
 const others = computed((): Tool[] => [
   ...(props.pictures && !props.preview ? [{ name: 'picture' as const, icon: 'image' as const, label: 'ui.insertImage', act: () => emit('picture') }] : []),
@@ -110,8 +107,8 @@ defineExpose({ focus: () => buttons()[at.value]?.focus() })
         variant="ghost"
         size="sm"
         :tabindex="side * before + index === at ? 0 : -1"
-        :label="tool.key ? `${t(tool.label)} (${shortcut(tool.key)})` : t(tool.label)"
-        :aria-keyshortcuts="tool.key ? `Control+${tool.key} Meta+${tool.key}` : undefined"
+        :label="t(tool.label)"
+        :keys="tool.keys"
         :aria-pressed="tool.pressed"
         :disabled="disabled"
         @mousedown.prevent
