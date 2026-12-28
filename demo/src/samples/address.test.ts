@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { clean, differing, dressed, moved, placeOf } from './address'
+import { clean, differing, dressed, dressedHistory, moved, placeOf, type Settings } from './address'
 
 const at = (address: string, base = '/') => {
   const { pathname, search, hash } = new URL(address, 'http://x')
@@ -37,5 +37,21 @@ describe('the address of a sample', () => {
     expect(moved(at('/app/ledger/?bare=1'), ...known)).toBe('app/starter/?look=ledger&bare=1')
     expect(moved(at('/app/starter/'), ...known)).toBeUndefined()
     expect(moved(at('/app/nothing/'), ...known)).toBeUndefined()
+  })
+
+  test('the site keeps look, theme and density to itself and leaves every other key to its pages', () => {
+    const keys = ['look', 'theme', 'density']
+    history.replaceState(null, '', '/components?group=forms&look=ledger&width=390')
+    let settings: Settings = { look: 'ledger' }
+    const own = dressedHistory('/', () => settings, () => settings, keys)
+    expect(own.location).toBe('/components?group=forms&width=390')
+    own.push('/apps')
+    expect(location.pathname + location.search).toBe('/apps?look=ledger')
+    expect(own.location).toBe('/apps')
+    expect(own.createHref('/ui/Button?look=soft#props')).toBe('/ui/Button?look=ledger#props')
+    settings = {}
+    own.replace('/apps?look=soft')
+    expect(location.pathname + location.search).toBe('/apps')
+    own.destroy()
   })
 })

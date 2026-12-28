@@ -46,8 +46,8 @@ const address = computed(() => appAddress(app.value.id, told.value?.path ?? '/')
         :width="320" grow :still="false" :title="`${app.name}, a running application`" :ground="lookColours[look]?.ground" @told="told = $event"
       />
     </div>
-    <LookChoice class="looks" label="Look of this page and of the application" :rail="!phone" />
-    <p id="after-stage" class="note" tabindex="-1"><strong>{{ app.name }} in {{ titleOf(wanted) }}.</strong> {{ aboutOf(app.id).scene }} {{ aboutOf(app.id).attempt }}</p>
+    <LookChoice id="after-stage" class="looks" tabindex="-1" label="Look of this page and of the application" :rail="!phone" />
+    <p class="note"><strong>{{ app.name }} in {{ titleOf(wanted) }}.</strong> {{ aboutOf(app.id).scene }} {{ aboutOf(app.id).attempt }}</p>
   </section>
 </template>
 
@@ -60,8 +60,8 @@ const address = computed(() => appAddress(app.value.id, told.value?.path ?? '/')
 /* The application keeps its own fade to a new look, at the same time as the page around it. */
 .window { grid-area: window; display: grid; overflow: hidden; border: var(--ui-border-width) solid var(--ui-border-strong); border-radius: var(--ui-radius-card); view-transition-name: application; }
 .looks { grid-area: looks; }
+.looks:focus { outline: none; }
 .note { grid-area: note; max-width: 60rem; color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
-.note:focus { outline: none; }
 .note strong { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
 .past { position: absolute; inset-block-start: 0; inset-inline-start: 0; z-index: 1; padding: var(--ui-space-2) var(--ui-space-3); background: var(--ui-chrome); color: var(--ui-on-chrome); }
 .past:not(:focus) { width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }

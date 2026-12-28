@@ -1,11 +1,21 @@
 <script setup lang="ts">
-// Around every page of the site: the way past the bar, the bar, the page, the foot, the search.
+// Around every page of the site: the way past the bar, the bar, the page, the foot, the search, the
+// list of the keys with the switch that turns single letters and signs off.
+import { defineAsyncComponent, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { RouterLink, RouterView } from 'vue-router'
-import SiteHeader from './SiteHeader.vue'
+import Kbd from '../../../../ui/Kbd/Kbd.vue'
+import { ariaKeys, useShortcuts } from '../../../../ui/shortcuts'
 import SearchHost from '../search/SearchHost.vue'
 import { useReach } from './reach'
+import SiteHeader from './SiteHeader.vue'
 
+const { t } = useI18n()
 const reach = useReach()
+const ShortcutSheet = defineAsyncComponent(() => import('../../../../ui/ShortcutSheet/ShortcutSheet.vue'))
+/** Nothing until somebody asks: the sheet is loaded then, and answers to its keys itself from there on. */
+const keys = ref<boolean>()
+useShortcuts(() => t('ui.shortcutsEverywhere'), () => (keys.value === undefined ? [{ keys: ['?', 'mod+/'], label: t('ui.shortcutsShow'), run: () => (keys.value = true) }] : []))
 </script>
 
 <template>
@@ -18,9 +28,11 @@ const reach = useReach()
       <RouterLink v-if="reach('/foundations')" to="/foundations">Foundations</RouterLink>
       <a href="https://github.com/govengers/ui">Source on GitHub</a>
       <a href="https://github.com/govengers/ui/issues">Report a fault</a>
+      <button type="button" class="keys" aria-haspopup="dialog" :aria-keyshortcuts="ariaKeys('?')" @click="keys = true">Keys <Kbd keys="?" hint /></button>
     </nav>
   </footer>
   <SearchHost />
+  <ShortcutSheet v-if="keys !== undefined" v-model="keys" />
 </template>
 
 <style scoped>
@@ -32,7 +44,12 @@ const reach = useReach()
 .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--ui-space-2) var(--ui-space-6); padding: var(--ui-space-5) var(--site-edge); border-block-start: var(--ui-border-width) solid var(--ui-divider); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .foot nav { display: flex; flex-wrap: wrap; gap: var(--ui-space-2) var(--ui-space-5); }
 .foot a { color: inherit; }
-@media (hover: hover) { .foot a:hover { color: var(--ui-ink); } }
+/* Only where there may be a keyboard. */
+.keys { display: none; align-items: center; gap: var(--ui-space-2); padding: 0; border: 0; background: none; color: inherit; text-decoration: underline; }
+@media (hover: hover) {
+  .foot :is(a, .keys):hover { color: var(--ui-ink); }
+  .keys { display: inline-flex; }
+}
 @media (max-width: 48rem) { .page { padding-block-start: var(--ui-space-5); } .foot a { display: inline-flex; align-items: center; min-height: var(--ui-touch-min); } }
 </style>
 
