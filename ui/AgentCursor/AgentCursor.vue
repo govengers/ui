@@ -1,18 +1,22 @@
 <script setup lang="ts">
 // AgentCursor: drive mode made visible (D25, D27). Runs a DrivePlan through cursor.ts: a pointer
-// moves to each target at human pace, the Spotlight shows what it is doing, clicks are real
-// clicks and filled values are typed. A mutating click pauses on its button until the user
-// clicks it or presses Go. Any pointer or key input outside [data-agent-ui] stops the plan.
-import { nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+// moves to each target at human pace, a line beside it says what it does, clicks are real clicks and
+// filled values are typed. A mutating click pauses on its button until the person presses it or says
+// go. Any press or key outside [data-agent-ui] stops the plan. The drawing is Spotlight's.
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import Button from '../Button/Button.vue'
+import Icon from '../Icon/Icon.vue'
 import Spotlight from '../Spotlight/Spotlight.vue'
+import { blocked, controlOf, fill, isSubmit, nameOf, press, spell, spelled } from '../agent/act'
 import { findAction } from '../agent/registry'
-import { resolveTarget, type DrivePlan, type DriveTarget } from '../agent/types'
-import { createDriver, pace, type DriveEffects, type Driver } from './cursor'
+import { resolveTarget, type DrivePlan, type DriveTarget, type PlacedStep } from '../agent/types'
+import { createDriver, type DriveEffects, type DriveFailure, type Driver } from './cursor'
+import { takesOver } from './takeover'
 
 const props = withDefaults(defineProps<{
   plan: DrivePlan | null
-  /** 1 is human pace (350 ms moves, 40 ms per character, 500 ms before a click). */
+  /** 1 is human pace (40 ms per character, 500 ms before a click). */
   speed?: number | undefined
   /** Mutating actions whose click may run without a pause, from DESIGN.md (D27). */
   unattended?: string[] | undefined
@@ -21,193 +25,189 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{ step: [index: number]; done: []; stopped: [index: number]; error: [message: string]; navigate: [path: string] }>()
 
 const { t } = useI18n()
-const pointer = ref<HTMLElement | null>(null)
 const spotlight = ref<InstanceType<typeof Spotlight> | null>(null)
-const running = ref(false)
-const shown = shallowRef<{ target: DriveTarget; text: string; step: number } | null>(null)
-/** Set while a pause waits: Go resolves it. */
-const go = shallowRef<(() => void) | null>(null)
-let pointed: HTMLElement | null = null
+/** What it is about: it works, it asks, or it tells how it ended. */
+const phase = ref<'idle' | 'works' | 'asks' | 'done' | 'stopped' | 'failed'>('idle')
+const shown = shallowRef<{ target: DriveTarget; text: string }>()
+const total = ref(0)
+const current = ref(0)
+const failure = ref('')
+/** What the paused button does, in its own words. */
+const answer = ref({ label: '', danger: false })
+const running = computed(() => phase.value === 'works' || phase.value === 'asks')
+const ended = computed(() => ({ idle: '', works: '', asks: '', done: t('ui.done'), stopped: t('ui.planStopped', { n: current.value + 1, total: total.value }), failed: failure.value })[phase.value])
+
+/** The plan that runs or ran last; `resume` takes it up again. */
+let plan: DrivePlan | undefined
+let driver: Driver | undefined
 let pausedOn: HTMLElement | null = null
 let release = (): void => {}
-let driver: Driver | undefined
-let current = 0
-let stoppedAt = 0
+let go = (): void => {}
+let farewell: ReturnType<typeof setTimeout> | undefined
 
 const effects: DriveEffects<HTMLElement> = {
   query: resolveTarget,
+  blocked,
+  spelled,
+  spell,
+  fill,
   inspect(element) {
     // A click on a label is a click on its control.
-    const control = element.closest<HTMLElement>('a, button, input, select, textarea') ?? element.closest('label')?.control ?? element
-    const submit = (control instanceof HTMLButtonElement && control.type === 'submit') || (control instanceof HTMLInputElement && ['submit', 'image'].includes(control.type))
+    const control = controlOf(element)
     return {
       action: control.closest('[data-action]')?.getAttribute('data-action') ?? undefined,
-      submits: submit && control.form !== null,
+      submits: isSubmit(control) && control.form !== null,
       own: control.closest('[data-agent-ui]') !== null,
     }
   },
   sleep: ms => new Promise(resolve => setTimeout(resolve, ms)),
-  point(element, step) {
-    element.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
-    pointed = element
-    if ('target' in step) shown.value = { target: step.target, text: step.say ?? '', step: current }
+  async point(_, step) {
+    show(step)
+    await nextTick()
+    await spotlight.value?.arrived()
   },
-  click: element => element.click(),
-  type(element, value, whole) {
-    if (document.activeElement !== element) element.focus({ preventScroll: true })
-    if (element instanceof HTMLSelectElement) {
-      if (!whole) return
-      element.value = value
-      element.dispatchEvent(new Event('change', { bubbles: true }))
-    } else if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) {
-      element.value = value
-      element.dispatchEvent(new Event('input', { bubbles: true }))
-    }
+  searching: show,
+  async click(element) {
+    await spotlight.value?.press()
+    return press(element)
   },
   async navigate(path) {
     emit('navigate', path)
     await new Promise(resolve => requestAnimationFrame(resolve))
   },
-  pause(element, say) {
-    if (shown.value) shown.value = { ...shown.value, text: say || t('ui.confirmStep') }
+  pause(element, step) {
+    const control = controlOf(element)
+    const name = nameOf(control)
+    answer.value = { label: step.kind === 'click' && name !== '' && name.length <= 40 ? name : t('ui.continue'), danger: control.dataset['variant'] === 'danger' }
+    shown.value = { target: step.target, text: step.say || t('ui.confirmStep') }
+    phase.value = 'asks'
     return new Promise(resolve => {
-      const finish = (answer: 'go' | 'target') => { release(); resolve(answer) }
+      const finish = (said: 'go' | 'target') => {
+        release()
+        // Answered: the question does not stand there while it is done.
+        shown.value = { target: step.target, text: name || t('ui.continue') }
+        phase.value = 'works'
+        resolve(said)
+      }
       const onClick = () => finish('target')
       element.addEventListener('click', onClick)
       pausedOn = element
-      go.value = () => finish('go')
-      release = () => { element.removeEventListener('click', onClick); pausedOn = null; go.value = null }
+      go = () => finish('go')
+      release = () => {
+        element.removeEventListener('click', onClick)
+        pausedOn = null
+        go = release = () => {}
+      }
       void nextTick(() => spotlight.value?.focus())
     })
   },
   bound: action => findAction(action),
 }
 
-// The pointer follows the element it points at every frame (scroll, resize, layout shifts).
-let frame = 0
-function follow() {
-  const rect = pointed?.getBoundingClientRect()
-  if (rect && pointer.value) pointer.value.style.transform = `translate(${rect.left + rect.width / 2}px, ${rect.top + rect.height / 2}px)`
-  frame = requestAnimationFrame(follow)
+function show(step: PlacedStep): void {
+  if (shown.value?.target !== step.target) shown.value = { target: step.target, text: step.say ?? '' }
 }
 
-/** A real user's press or key outside the agent's own UI takes over (D25). */
-function onUserInput(event: Event) {
-  const node = event.target instanceof Element ? event.target : null
-  if (!event.isTrusted || node?.closest('[data-agent-ui]') || (pausedOn && node && pausedOn.contains(node))) return
-  stop()
-}
+/** A person's press or key anywhere but in the agent's own controls: from now on it is theirs. */
+const listener = takesOver(stop, node => node.closest('[data-agent-ui]') !== null || (pausedOn?.contains(node) ?? false))
 
-function listen(on: boolean) {
-  for (const type of ['pointerdown', 'keydown']) {
-    if (on) window.addEventListener(type, onUserInput, true)
-    else window.removeEventListener(type, onUserInput, true)
-  }
-}
-
-/** Puts the pointer on the element that started the plan (the Do it button) without a glide. */
-function appear() {
-  if (!pointer.value) return
-  const origin = (document.activeElement ?? document.body).getBoundingClientRect()
-  pointer.value.style.transition = 'none'
-  pointer.value.style.transform = `translate(${origin.left + origin.width / 2}px, ${origin.top + origin.height / 2}px)`
-  void pointer.value.offsetWidth // commit the position before the transition comes back
-  pointer.value.style.transition = ''
-}
-
-async function start(plan: DrivePlan, from: number) {
+async function start(next: DrivePlan, from: number): Promise<void> {
   driver?.stop()
-  const own = createDriver(effects, { speed: props.speed, unattended: props.unattended, onStep: index => { current = index; emit('step', index) } })
-  driver = own
-  if (!running.value) {
-    running.value = true
-    listen(true)
-    await nextTick()
-    appear()
-    frame = requestAnimationFrame(follow)
-  }
-  const outcome = await own.run(plan, from)
-  if (driver !== own) return // a newer plan took over
-  finish()
-  if (outcome.kind === 'done') emit('done')
-  else if (outcome.kind === 'stopped') emit('stopped', (stoppedAt = outcome.step))
-  else emit('error', outcome.message)
-}
-
-function finish() {
   release()
-  listen(false)
-  cancelAnimationFrame(frame)
-  running.value = false
-  shown.value = null
-  pointed = null
+  clearTimeout(farewell)
+  plan = next
+  total.value = next.steps.length
+  const own = createDriver(effects, { speed: props.speed, unattended: props.unattended, onStep: index => { current.value = index; emit('step', index) } })
+  driver = own
+  shown.value = undefined
+  phase.value = 'works'
+  listener.on()
+  const outcome = await own.run(next, from)
+  if (driver !== own) return // a newer plan took over
+  release()
+  listener.off()
+  // What went wrong is said where it went wrong.
+  if (outcome.kind !== 'error' || outcome.failure.why === 'missing') shown.value = undefined
+  if (outcome.kind === 'done') {
+    phase.value = 'done'
+    farewell = setTimeout(clear, 1200)
+    emit('done')
+  } else if (outcome.kind === 'stopped') {
+    phase.value = 'stopped'
+    farewell = setTimeout(clear, 10_000)
+    emit('stopped', outcome.step)
+  } else {
+    failure.value = sentence(outcome.failure)
+    phase.value = 'failed'
+    emit('error', failure.value)
+  }
 }
 
-function stop() {
+/** Why it could not go on, for the person who watches. */
+function sentence({ name, ...rest }: DriveFailure): string {
+  const said = {
+    missing: 'ui.planFailed', own: 'ui.planOwn', disabled: 'ui.planDisabled', readOnly: 'ui.planReadOnly',
+    option: 'ui.planOption', unsupported: 'ui.planUnsupported', unchanged: 'ui.planUnchanged', invalid: 'ui.planInvalid',
+  }[rest.why]
+  return t(said, { name, value: ('value' in rest && rest.value) || '', hint: ('hint' in rest && rest.hint) || '' })
+}
+
+function clear(): void {
+  clearTimeout(farewell)
+  if (!running.value) phase.value = 'idle'
+}
+
+function stop(): void {
   driver?.stop()
 }
 
 /** Runs the plan again from the step it was stopped at. */
-function resume() {
-  if (props.plan && !running.value) void start(props.plan, stoppedAt)
+function resume(): void {
+  if (plan && !running.value) void start(plan, phase.value === 'done' ? 0 : current.value)
 }
 
-watch(() => props.plan, plan => {
-  if (plan) void start(plan, 0)
-  else stop()
+watch(() => props.plan, next => {
+  if (next) void start(next, 0)
+  else if (running.value) stop()
+  else clear() // whoever took the plan away says how it ended
 }, { immediate: true })
 
 onBeforeUnmount(() => {
   driver?.stop()
   driver = undefined
-  finish()
+  release()
+  listener.off()
+  clearTimeout(farewell)
 })
 
 defineExpose({ stop, resume })
 </script>
 
 <template>
-  <Teleport to="body">
-    <div v-if="running" ref="pointer" class="ui-agent-cursor" :style="{ '--ui-agent-cursor-move': `${pace.move / speed}ms` }" aria-hidden="true">
-      <svg class="ui-agent-cursor__arrow" viewBox="0 0 24 24">
-        <path d="M5 3 L5 19.5 L9.5 15.2 L12.6 21.5 L15.3 20.3 L12.3 14.1 L18.5 14.1 Z" />
-      </svg>
-    </div>
-  </Teleport>
   <Spotlight
     ref="spotlight"
+    :open="phase !== 'idle' && (shown !== undefined || !running)"
     :target="shown?.target ?? null"
-    :text="shown?.text ?? ''"
-    :step="shown ? shown.step + 1 : undefined"
-    :total="plan?.steps.length"
-    :can-next="go !== null"
-    :next-label="t('ui.go')"
-    @next="go?.()"
-    @close="stop"
-  />
+    :text="ended || shown?.text || ''"
+    :missing-text="t('ui.planLooking')"
+    :step="running ? current + 1 : undefined"
+    :total="total"
+    :acting="phase !== 'asks'"
+    :pointer="running"
+    :speed="speed"
+    :closable="false"
+    @close="running ? stop() : clear()"
+  >
+    <template #actions>
+      <template v-if="running">
+        <Button size="sm" @click="stop"><template #icon><Icon name="hand" /></template>{{ t('ui.takeOver') }}</Button>
+        <Button v-if="phase === 'asks'" size="sm" :variant="answer.danger ? 'danger' : 'primary'" @click="go()">{{ answer.label }}</Button>
+      </template>
+      <template v-else-if="phase === 'done'"><Icon name="check" /></template>
+      <template v-else>
+        <Button size="sm" @click="resume">{{ phase === 'failed' ? t('ui.retry') : t('ui.continue') }}</Button>
+        <Button size="sm" variant="ghost" :label="t('ui.close')" @click="clear"><template #icon><Icon name="x" /></template></Button>
+      </template>
+    </template>
+  </Spotlight>
 </template>
-
-<style scoped>
-/* Positioned by transform from script; the tip of the arrow sits on the target's centre. */
-.ui-agent-cursor {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: var(--ui-z-agent);
-  pointer-events: none;
-  transition: transform var(--ui-agent-cursor-move) var(--ui-ease);
-}
-.ui-agent-cursor__arrow {
-  width: var(--ui-space-8);
-  height: var(--ui-space-8);
-  margin: calc(var(--ui-space-8) * -0.125) 0 0 calc(var(--ui-space-8) * -0.2);
-  fill: var(--ui-accent);
-  stroke: var(--ui-surface);
-  stroke-width: 1.5;
-  stroke-linejoin: round;
-  filter: drop-shadow(0 2px 2px var(--ui-scrim));
-}
-@media (prefers-reduced-motion: reduce) {
-  .ui-agent-cursor { transition: none; }
-}
-</style>

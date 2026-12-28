@@ -1,9 +1,9 @@
 // AgentCursor mounted (D69, D108): what the pause rule reads from a real element, over the clicks a
 // plan makes. The engine's own logic is in cursor.test.ts.
 import { expect, test } from 'bun:test'
-import type { Component } from 'vue'
-import { mount, settle } from '../../scripts/test/mount'
-import type { DriveStep, DriveTarget } from '../agent/types'
+import { ref, shallowRef, type Component } from 'vue'
+import { key, mount, settle } from '../../scripts/test/mount'
+import type { DrivePlan, DriveStep, DriveTarget } from '../agent/types'
 import AgentCursor from './AgentCursor.vue'
 
 /** Runs one step against `html`; says what was clicked, whether the cursor waits for Go, and the error. */
@@ -18,9 +18,10 @@ async function run(html: string, step: DriveStep) {
   })
   const errors: string[] = []
   const view = mount(AgentCursor as Component, () => ({ plan: { goal: 'x', steps: [step] }, speed: 1000, onError: (message: string) => errors.push(message) }))
-  await new Promise(resolve => setTimeout(resolve, 20)) // two waits of under 1 ms at this speed
+  await new Promise(resolve => setTimeout(resolve, 40)) // two waits of under 1 ms at this speed, and the page's answer
   await settle()
-  const go = [...document.querySelectorAll('button')].some(button => button.textContent === 'Go')
+  // It waits when the bubble offers more than Take over.
+  const go = document.querySelectorAll('.ui-spotlight__foot button').length === 2 && errors.length === 0
   view.unmount()
   page.remove()
   return { clicked, go, errors }
@@ -46,7 +47,83 @@ test('clicks a control that neither names an action nor submits', async () => {
 
 test('refuses a click and a fill inside data-agent-ui', async () => {
   const dock = '<div data-agent-ui><textarea id="t" name="message"></textarea><button id="x" type="button" data-action="decide">Approve</button></div>'
-  const refused = { clicked: [], go: false, errors: ['target belongs to the agent UI'] }
+  const refused = { clicked: [], go: false, errors: ['The assistant does not press its own buttons.'] }
   expect(await run(dock, click({ action: 'decide' }))).toEqual(refused)
   expect(await run(dock, { kind: 'fill', target: { field: 'message' }, value: 'yes' })).toEqual(refused)
+})
+
+/** A cursor over `html` that runs what `plan` holds. */
+function stage(html: string, first: DrivePlan, more: Record<string, unknown> = {}) {
+  const page = document.createElement('div')
+  page.innerHTML = html
+  document.body.append(page)
+  const plan = shallowRef<DrivePlan | null>(first)
+  const told: string[] = []
+  const cursor = ref<{ stop(): void; resume(): void }>()
+  const view = mount(AgentCursor as Component, () => ({
+    ref: cursor, plan: plan.value, speed: 1000, onDone: () => told.push('done'), onStopped: (at: number) => told.push(`stopped ${at}`), onError: (message: string) => told.push(message), ...more,
+  }))
+  const bubble = () => document.querySelector('.ui-spotlight__bubble')
+  const press = (label: string) => [...bubble()?.querySelectorAll('button') ?? []].find(button => (button.textContent || button.getAttribute('aria-label') || '').trim() === label)!.click()
+  const wait = async (ms = 60) => { await new Promise(resolve => setTimeout(resolve, ms)); await settle() }
+  return { page, plan, told, view, cursor, bubble, press, wait }
+}
+const pay: DrivePlan = { goal: 'x', steps: [{ kind: 'click', target: { action: 'pay' }, say: 'Pay 1,840.00 EUR to Lindqvist Boats?' }] }
+const buttons = '<button data-action="pay">Pay now</button><button data-action="hold">Hold back</button>'
+
+test('it asks with the name of the button itself, and presses it once the person agreed', async () => {
+  const { page, told, bubble, press, wait } = stage(buttons, pay)
+  let paid = 0
+  page.addEventListener('click', () => { paid += 1 })
+  await wait()
+  expect(bubble()?.textContent).toContain('Pay 1,840.00 EUR to Lindqvist Boats?')
+  expect(paid).toBe(0)
+  press('Pay now')
+  await wait()
+  expect([paid, told]).toEqual([1, ['done']])
+  expect(bubble()?.textContent).toContain('Done')
+})
+
+test('another plan while one waits: the question of the first is gone, its button does nothing', async () => {
+  const { page, plan, bubble, press, wait } = stage(buttons, pay)
+  const pressed: string[] = []
+  page.addEventListener('click', event => pressed.push((event.target as HTMLElement).textContent!))
+  await wait()
+  plan.value = { goal: 'y', steps: [{ kind: 'click', target: { action: 'hold' }, say: 'Hold it back?' }] }
+  await wait()
+  expect(bubble()?.textContent).toContain('Hold it back?')
+  press('Hold back')
+  await wait()
+  expect(pressed).toEqual(['Hold back'])
+})
+
+test('Escape stops the plan and nothing else; Continue takes it up where it stopped', async () => {
+  const { page, told, bubble, press, wait } = stage(buttons, pay)
+  let heard = 0
+  page.addEventListener('keydown', () => { heard += 1 })
+  await wait()
+  const escape = key(page.querySelector('button')!, 'Escape')
+  expect([escape.defaultPrevented, heard]).toEqual([true, 0])
+  await wait()
+  expect(told).toEqual(['stopped 0'])
+  expect(bubble()?.textContent).toContain('Stopped at step 1 of 1')
+  press('Continue')
+  await wait()
+  expect(bubble()?.textContent).toContain('Pay 1,840.00 EUR')
+})
+
+test('whoever takes the plan away says how it ended: no card stays', async () => {
+  const { plan, bubble, wait, cursor } = stage(buttons, pay, { onStopped: () => { plan.value = null } })
+  await wait()
+  cursor.value!.stop()
+  await wait()
+  expect(bubble()).toBeNull()
+})
+
+test('a value the field does not have ends the plan with a sentence at the field', async () => {
+  const { page, told, bubble, wait } = stage('<label>Country <select name="country"><option>Germany</option></select></label>', { goal: 'x', steps: [{ kind: 'fill', target: { field: 'country' }, value: 'Switzerland' }] })
+  await wait()
+  expect(told).toEqual(['Country has no option Switzerland.'])
+  expect(bubble()?.textContent).toContain('Country has no option Switzerland.')
+  expect(page.querySelector('select')!.value).toBe('Germany')
 })

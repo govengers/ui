@@ -1,7 +1,8 @@
 // The drive engine (D25, D27): runs a DrivePlan step by step through injected effects, so the
 // step logic is testable without a DOM. AgentCursor.vue supplies the effects (pointer, real
 // clicks, typed input) and renders what the engine points at.
-import { selectorOf, type DrivePlan, type DriveStep, type DriveTarget } from '../agent/types'
+import type { Refusal } from '../agent/act'
+import { selectorOf, type DrivePlan, type DriveStep, type DriveTarget, type PlacedStep } from '../agent/types'
 
 /** What a click on an element would do, read from the element itself, not from how the plan names it (D108). */
 export interface Clicked {
@@ -13,21 +14,32 @@ export interface Clicked {
   own: boolean
 }
 
+type Answer = Refusal | undefined
+
 /** What the engine does to the screen; `Element` is a DOM element in the app, anything in a test. */
 export interface DriveEffects<Element> {
-  /** The element a target points at; the app passes resolveTarget (the first visible match). */
+  /** The element a target points at; the app passes resolveTarget (the first a person can reach). */
   query(target: DriveTarget): Element | null
   inspect(element: Element): Clicked
+  /** Why it takes no press, or no typing, at this moment. */
+  blocked(element: Element, typing: boolean): Answer
   sleep(ms: number): Promise<void>
-  /** Scrolls the element into view, moves the pointer to it and highlights it with the step's text. */
-  point(element: Element, step: DriveStep): void
-  click(element: Element): void
-  /** Sets the control's value and fires its event; `whole` is false for the prefixes while typing. */
-  type(element: Element, value: string, whole: boolean): void
+  /** Scrolls the element into view and moves the pointer and the ring to it; resolves once they are there. */
+  point(element: Element, step: PlacedStep): Promise<void>
+  /** The step's target is not there or not ready; the search goes on. */
+  searching(step: PlacedStep): void
+  /** Presses it. Answers what kept the press from doing something. */
+  click(element: Element): Promise<Answer>
+  /** The value is written letter by letter; false: at once, like a date or a tick. */
+  spelled(element: Element): boolean
+  /** Shows the part of the text that is written so far. */
+  spell(element: Element, text: string): void
+  /** Gives the control its whole value and reads it back. */
+  fill(element: Element, value: string): Promise<Answer>
   /** Pushes the route; resolves once the new page had a frame to render. */
   navigate(path: string): Promise<void>
-  /** Waits for the user: 'go' from the Go button, 'target' when they clicked the element themselves. */
-  pause(element: Element, say: string): Promise<'go' | 'target'>
+  /** Waits for the user: 'go' from the bubble's button, 'target' when they clicked the element themselves. */
+  pause(element: Element, step: PlacedStep): Promise<'go' | 'target'>
   /** The action as the page bound it (findAction in the app); undefined when no page bound it. */
   bound(action: string): { mutating?: boolean | undefined } | undefined
 }
@@ -37,15 +49,20 @@ export interface DriveOptions {
   speed?: number | undefined
   /** Mutating actions whose click may run without a pause (DESIGN.md, D27). */
   unattended?: readonly string[] | undefined
-  /** How long a missing target is looked for before the plan fails, in ms. */
+  /** How long a missing or disabled target is looked for before the plan fails, in ms. */
   retry?: number | undefined
+  /** The same for a `wait` step, which counts on something that takes a while. */
+  patience?: number | undefined
   onStep?: ((index: number) => void) | undefined
 }
+
+/** Why a step failed: the control refused, or it was never there to try. */
+export type DriveFailure = Refusal | { why: 'missing' | 'own'; name: string }
 
 export type DriveOutcome =
   | { kind: 'done' }
   | { kind: 'stopped'; step: number }
-  | { kind: 'error'; step: number; message: string }
+  | { kind: 'error'; step: number; failure: DriveFailure }
 
 export interface Driver {
   /** Runs the plan from step `from`; a run in progress is stopped first. */
@@ -54,8 +71,8 @@ export interface Driver {
   stop(): void
 }
 
-/** Human pace at speed 1, in ms (D25). */
-export const pace = { move: 350, char: 40, click: 500, read: 1500, poll: 100 }
+/** Human pace at speed 1, in ms (D25). A long text takes `text` at most. */
+export const pace = { char: 40, text: 2000, click: 500, read: 1500, poll: 100 }
 
 const halted = Symbol('halted')
 type Halted = typeof halted
@@ -73,9 +90,15 @@ export function needsPause(clicked: Clicked, bound: DriveEffects<unknown>['bound
   return action === undefined || action.mutating === true
 }
 
+/** What a hand writes one after the other: letters, or a few at a time in a long text. */
+export function strokes(text: string): string[] {
+  const letters = [...text]
+  const size = Math.max(1, Math.ceil(letters.length / (pace.text / pace.char)))
+  return Array.from({ length: Math.ceil(letters.length / size) }, (_, at) => letters.slice(0, (at + 1) * size).join(''))
+}
+
 export function createDriver<Element>(effects: DriveEffects<Element>, options: DriveOptions = {}): Driver {
   const speed = options.speed ?? 1
-  const retry = options.retry ?? 2000
   let halt = (): void => {}
   let halting = new Promise<Halted>(() => {})
   let run = 0
@@ -84,50 +107,73 @@ export function createDriver<Element>(effects: DriveEffects<Element>, options: D
   const guard = <T>(promise: Promise<T>): Promise<T | Halted> => Promise.race([promise, halting])
   const wait = (ms: number) => guard(effects.sleep(ms / speed))
 
-  async function find(target: DriveTarget): Promise<Element | null | Halted> {
+  /** The step's element once it is there and takes what the step does to it, or why it never did. */
+  async function find(step: PlacedStep): Promise<{ element: Element } | DriveFailure | Halted> {
+    const patience = step.kind === 'wait' ? options.patience ?? 15_000 : options.retry ?? 2000
     for (let waited = 0; ; waited += pace.poll) {
-      const element = effects.query(target)
-      if (element !== null || waited >= retry) return element
+      const element = effects.query(step.target)
+      const acts = step.kind === 'click' || step.kind === 'fill'
+      // Acting on the dock would let a plan send, approve or press Go in the user's place.
+      if (element !== null && acts && effects.inspect(element).own) return { why: 'own', name: selectorOf(step.target) }
+      const refusal = element !== null && acts ? effects.blocked(element, step.kind === 'fill') : undefined
+      if (element !== null && refusal === undefined) return { element }
+      // A button that is not enabled yet may still be; a field nobody can type into stays one.
+      if (waited >= patience || (refusal !== undefined && refusal.why !== 'disabled')) return refusal ?? { why: 'missing', name: selectorOf(step.target) }
+      effects.searching(step)
       if ((await guard(effects.sleep(pace.poll))) === halted) return halted
     }
   }
 
-  /** One step: undefined when it went through, `halted`, or the error message. */
-  async function perform(step: DriveStep): Promise<undefined | Halted | string> {
+  /** One step: undefined when it went through, `halted`, or why not. */
+  async function perform(step: DriveStep): Promise<undefined | Halted | DriveFailure> {
     if (step.kind === 'navigate') return (await guard(effects.navigate(step.path))) === halted ? halted : undefined
-    const element = await find(step.target)
-    if (element === halted) return halted
-    if (element === null) return `target not found: ${selectorOf(step.target)}`
-    // Acting on the dock would let a plan send, approve or press Go in the user's place.
-    if ((step.kind === 'click' || step.kind === 'fill') && effects.inspect(element).own) return 'target belongs to the agent UI'
-    effects.point(element, step)
-    if ((await wait(pace.move)) === halted) return halted
+    const found = await find(step)
+    if (found === halted || !('element' in found)) return found
+    const { element } = found
+    if ((await guard(effects.point(element, step))) === halted) return halted
     switch (step.kind) {
+      case 'wait':
+        return undefined
       case 'spotlight':
         return (await wait(pace.read)) === halted ? halted : undefined
       case 'fill': {
-        const chars = [...step.value]
-        if (chars.length === 0) effects.type(element, '', true)
-        for (let typed = 1; typed <= chars.length; typed += 1) {
-          effects.type(element, chars.slice(0, typed).join(''), typed === chars.length)
-          if ((await wait(pace.char)) === halted) return halted
-        }
-        return undefined
+        if (effects.spelled(element)) {
+          for (const text of strokes(step.value).slice(0, -1)) {
+            effects.spell(element, text)
+            if ((await wait(pace.char)) === halted) return halted
+          }
+        } else if ((await wait(pace.click)) === halted) return halted
+        const refusal = await guard(effects.fill(element, step.value))
+        if (refusal !== undefined) return refusal
+        return (await wait(pace.char)) === halted ? halted : undefined
       }
       case 'pause':
-        return (await guard(effects.pause(element, step.say))) === halted ? halted : undefined
+        return (await guard(effects.pause(element, step))) === halted ? halted : undefined
       case 'click': {
         if (needsPause(effects.inspect(element), effects.bound, options.unattended)) {
-          const answer = await guard(effects.pause(element, step.say ?? ''))
+          const answer = await guard(effects.pause(element, step))
           if (answer === halted) return halted
           if (answer === 'target') return undefined // the user clicked it themselves
         } else if ((await wait(pace.click)) === halted) {
           return halted
         }
-        effects.click(element)
-        return undefined
+        return guard(effects.click(element))
       }
     }
+  }
+
+  /**
+   * Taken up again: where to begin so that the step's target is there. A dialog the person closed in
+   * between is opened again by the click that opened it, another page by the step that went there.
+   */
+  function entry(steps: readonly DriveStep[], from: number): number {
+    const step = steps[from]
+    if (from === 0 || !step || step.kind === 'navigate' || effects.query(step.target) !== null) return from
+    for (let index = from - 1; index >= 0; index -= 1) {
+      const before = steps[index]!
+      if (before.kind === 'navigate' || (before.kind === 'click' && effects.query(before.target) !== null)) return index
+    }
+    return from
   }
 
   return {
@@ -135,12 +181,12 @@ export function createDriver<Element>(effects: DriveEffects<Element>, options: D
       halt()
       const current = ++run
       halting = new Promise<Halted>(resolve => { halt = () => resolve(halted) })
-      for (let index = from; index < plan.steps.length; index += 1) {
+      for (let index = entry(plan.steps, from); index < plan.steps.length; index += 1) {
         if (current !== run) return { kind: 'stopped', step: index }
         options.onStep?.(index)
         const result = await perform(plan.steps[index]!)
         if (result === halted || current !== run) return { kind: 'stopped', step: index }
-        if (result !== undefined) return { kind: 'error', step: index, message: result }
+        if (result !== undefined) return { kind: 'error', step: index, failure: result }
       }
       return { kind: 'done' }
     },

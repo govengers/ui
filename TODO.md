@@ -50,7 +50,7 @@ Defects and ideas seen on the way, one line each with a date. Fixed items are re
 - 18.11.2026 contrast: neutral dark `--ui-danger` text on the hover ground `--ui-surface-2` measures 3.96:1 and `--ui-accent` 4.05:1 (a danger Menu item, a link in a hovered row); colour and ground are set in different rules, so the declared-pair scan cannot see it.
 - 18.11.2026 contrast: disabled field text (`--ui-disabled-ink` on `--ui-sunk`) is 1.9 to 2.6:1, outside SC 1.4.3 and still hard to read; `Card.demo.vue` paints `--ui-muted` on `--ui-sunk` at 4.2:1 in paper light (demo only).
 - 18.11.2026 demo: `demo/src/App.vue` (the demonstrator's own chrome) has a bare `:hover` and `100vh`; the lint does not run there.
-- 18.11.2026 Popover, Spotlight, Toast: they size against `100vw`, which includes the scrollbar.
+- 18.11.2026 Popover, Toast: they size against `100vw`, which includes the scrollbar.
 - 18.11.2026 just ci: does not run `screenshots.ts --check`; the CI workflow does.
 - 18.11.2026 presets: one that sets `--ui-control-h` would undercut the coarse block of D84; nothing checks presets for it.
 - 18.11.2026 maintain-collection workbook: `stages/01-place` says tokens are never removed; D86 removed one on evidence ("never removed without a decision").
@@ -69,7 +69,6 @@ Defects and ideas seen on the way, one line each with a date. Fixed items are re
 - 23.12.2026 CopyButton: after a failure the visible text is "Copy failed" and the name stays the label (WCAG 2.2 SC 2.5.3, matters for speech control).
 - 23.12.2026 Combobox: 349 lines, over the about 200 of stage 02; not tried with a screen reader, a real IME or an on-screen keyboard.
 - 23.12.2026 AgentCursor (owner): a drive `fill` never pauses (D27), so a field that saves on change is written without a confirmation.
-- 23.12.2026 AgentCursor: `resume()` after a take-over starts at the stopped step without going back to its page, so the plan can fail with "target not found".
 - 23.12.2026 CI, tests: pinned to Bun 1.4.4. Under Bun 1.5.0 (18.12.2026) 22 mounted tests fail on main and 26 with this change, mostly those on fake timers (Toast, CommandPalette, JobProgress); cause not found, plain fake intervals and nested timeouts behave the same. Find it, then lift the pin.
 - 28.12.2026 design review, looks: soft, paper and slate still draw tables and headers like neutral; give each its own (D128 has the tokens). Self-hosted faces are open: headings fall back per system.
 - 28.12.2026 design review, demo: the piece pages have no search, no copy button and no summary of the card; the home page shows nothing.

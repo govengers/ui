@@ -98,9 +98,9 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/blocks/FileUpload*: Dropzone with progress, retry and the list of uploaded files (drag and drop upload)
 
 ## Agents
-- ui/agent: Types and registry of the actions an agent can run on a page (action registry)
+- ui/agent: Names the actions of a page, finds a target on screen and acts on it (action registry)
 - ui/AgentCursor: Visible pointer that carries out a plan on the page, step by step (drive mode)
-- ui/Spotlight: Highlight around one element with a note, Back and Next (product tour)
+- ui/Spotlight: Points at one thing on the page and says a sentence about it (coach mark)
 - ui/blocks/AgentDock*: Chat with the app's agent, its steps and approvals, and guided plans (chatbot, assistant)
 
 ## Accounts
