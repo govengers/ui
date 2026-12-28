@@ -144,7 +144,8 @@ export const pairs: Pair[] = [
   // Chart marks (D115). The status tones reach 3:1 on --ui-surface only, so a chart sits on a Card.
   ...mark('--ui-chart', '--ui-surface', '--ui-bg'),
   { fg: '--ui-chart', bg: '--ui-track', min: 2.5 },
-  ...mark('--ui-chart-quiet', '--ui-surface', '--ui-bg'),
+  // On the ground of a row under the pointer, of a pressed card and of the bar that is read, too.
+  ...mark('--ui-chart-quiet', '--ui-surface', '--ui-bg', '--ui-surface-2'),
   ...mark('--ui-chart-mark', '--ui-surface', '--ui-bg'),
   ...[1, 2, 3, 4, 5, 6].flatMap(slot => mark(`--ui-chart-${slot}`, '--ui-surface', '--ui-bg')),
 ]

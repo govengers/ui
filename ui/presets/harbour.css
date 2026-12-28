@@ -80,7 +80,7 @@
   /* The colours of a sea chart: water, land, what falls dry, the magenta of the notes. No orange. Neighbours in the order, and
      all of 1 to 3 and of 4 to 6, stay apart for colour-blind eyes. */
   --ui-chart: light-dark(#0a5680, #86c9ec);
-  --ui-chart-quiet: light-dark(#6b8492, #6d808b);
+  --ui-chart-quiet: light-dark(#647d8b, #788a94);
   --ui-chart-1: light-dark(#0a5680, #86c9ec);
   --ui-chart-2: light-dark(#8f7318, #d9bd63);
   --ui-chart-3: light-dark(#268c7c, #3a9986);

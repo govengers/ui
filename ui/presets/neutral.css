@@ -71,7 +71,7 @@
 
   /* Figures are print, so they are grey. The one that counts is marked with the pen. */
   --ui-chart: light-dark(#5e5e5e, #b0b0b0);
-  --ui-chart-quiet: light-dark(#8c8c8c, #7a7a7a);
+  --ui-chart-quiet: light-dark(#898989, #7b7b7b);
   --ui-chart-mark: var(--ui-accent);
   --ui-chart-1: light-dark(#1a43c8, #93b4ff);
   --ui-chart-2: light-dark(#c26a00, #f0a25c);

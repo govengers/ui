@@ -84,7 +84,7 @@
 
   /* Neighbours in the order, and all of 1 to 3 and of 4 to 6, stay apart for colour-blind eyes. */
   --ui-chart: light-dark(#1b6140, #aed39a);
-  --ui-chart-quiet: light-dark(#6d8673, #7b9a80);
+  --ui-chart-quiet: light-dark(#6b8471, #809e84);
   --ui-chart-1: light-dark(#1b6140, #aed39a);
   --ui-chart-2: light-dark(#c06a40, #d0805c);
   --ui-chart-3: light-dark(#3f64a4, #93b3ea);
