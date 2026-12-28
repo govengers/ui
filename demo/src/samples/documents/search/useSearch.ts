@@ -73,14 +73,14 @@ export function useSearch(): Search {
 
   // ---- The filters ----
   const folders = useLive(live.folders)
-  const money = new Intl.NumberFormat(locale.value, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })
+  const money = computed(() => new Intl.NumberFormat(locale.value, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }))
   const facets = computed((): FacetDefinition[] => [
     { key: 'type', label: t('documents.search.facet.type'), values: documentTypes.map((value) => ({ value, label: t(typeMarks[value].word), icon: typeMarks[value].icon })) },
     { key: 'from', label: t('documents.search.facet.from') },
     { key: 'within', label: t('documents.search.facet.within'), array: true, labelOf: (id) => pathText(folders.data.value ?? [], id) },
     { key: 'state', label: t('documents.search.facet.state'), values: documentStates.filter((state) => state !== 'reading').map((value) => ({ value, label: t(stateMarks[value].word) })) },
     { key: 'tags', label: t('documents.search.facet.tags'), array: true },
-    { key: 'gross', label: t('documents.search.facet.gross'), type: 'number', unit: 'EUR', format: (value) => money.format(value), ranges: [{ to: 1000 }, { from: 1000, to: 10_000 }, { from: 10_000 }] },
+    { key: 'gross', label: t('documents.search.facet.gross'), type: 'number', unit: 'EUR', format: (value) => money.value.format(value), ranges: [{ to: 1000 }, { from: 1000, to: 10_000 }, { from: 10_000 }] },
     { key: 'endsOn', label: t('documents.search.facet.endsOn'), type: 'date', presets: [] },
     { key: 'nextInspection', label: t('documents.search.facet.nextInspection'), type: 'date', presets: [] },
   ])
