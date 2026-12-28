@@ -61,12 +61,12 @@ const groups = computed(() => (['late', 'stopped', 'waiting'] as const).map((key
 const lists: Partial<Record<NeedGroup, string>> = { late: '/orders?tab=open', waiting: '/orders?tab=paid' }
 
 const columns = computed<TableColumn[]>(() => [
-  { key: 'name', label: t('home.watch.column.name') },
+  { key: 'name', label: t('home.watch.column.name'), wrap: true },
   { key: 'number', label: t('home.watch.column.number'), figures: true, from: 72 },
-  { key: 'note', label: t('home.watch.column.note'), hideOnPhone: true, from: 54 },
+  { key: 'note', label: t('home.watch.column.note'), wrap: true },
   { key: 'owner', label: t('home.watch.column.owner') },
   { key: 'since', label: t('home.watch.column.age'), align: 'end', phone: 'figure' },
-  { key: 'amount', label: t('home.watch.column.amount'), align: 'end', from: 42 },
+  { key: 'amount', label: t('home.watch.column.amount'), align: 'end', from: 54 },
 ])
 const nameOf = ({ act, name }: Need): string => (act === 'retry' && te(`home.watch.job.${name}`) ? t(`home.watch.job.${name}`) : name)
 const rows = computed(() => (shown.value?.items ?? []).map((need) => ({ ...need, name: nameOf(need), note: whyOf(need) })))

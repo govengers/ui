@@ -27,6 +27,14 @@ test('the title is the sum of the groups, each group counts its rows, and the lo
   expect(late).toEqual([...late].sort())
 })
 
+test('the reason is there on every screen and never cut, also in the two lines of a phone', async () => {
+  const { root } = mount(WatchDashboard as Component)
+  await settle(8)
+  const cells = [...root.querySelectorAll<HTMLElement>('.ui-table__row > [data-label="Why"]')]
+  expect(cells.length).toBeGreaterThan(0)
+  for (const { dataset, textContent } of cells) expect([dataset.phone, dataset.wrap, textContent !== '']).toEqual(['detail', 'true', true])
+})
+
 test('a step moves its row on: paid it waits to be shipped, shipped it is gone, and Undo brings it back', async () => {
   toasts.length = 0
   const { root, engine } = mount(WatchDashboard as Component)

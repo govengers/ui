@@ -52,7 +52,7 @@ Do not load:
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `arrange` | `list \| panes` | `list` | `list`: one [Table](../../ui/Table/Table.md), columns compared from row to row, the longest reasons cut. `panes`: two [ItemLists](../../ui/ItemList/ItemList.md) side by side, late and the rest, every reason written out; from 68rem each scrolls for itself. For looks whose blocks touch (`slate`) |
+| `arrange` | `list \| panes` | `list` | `list`: one [Table](../../ui/Table/Table.md), columns compared from row to row, a long reason on a second line. What a narrow screen gives up is the number and the amount, never the reason. `panes`: two [ItemLists](../../ui/ItemList/ItemList.md) side by side, late and the rest, every reason written out; from 68rem each scrolls for itself. For looks whose blocks touch (`slate`) |
 
 ## What it reads
 
