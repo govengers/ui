@@ -46,9 +46,10 @@ export function lookData(collection: Collection, look: Look): LookData {
   const measured = measureTokens(tokens).filter(({ min }) => min >= 3)
   // A ground that lets through what lies under it is measured on each; the lowest is the one to know.
   const lowest = (scheme: string, { fg, bg }: Measurement): number => Math.min(...measured.filter(pair => pair.scheme === scheme && pair.fg === fg && pair.bg === bg).map(pair => pair.ratio))
-  // What is another one by name (a strip in the page's ground, a chosen segment in the colours of the primary Button) has
-  // that one's contrast: it is said there, unless the page of the look shows the pair.
-  const elsewhere = ({ fg, bg }: Measurement): boolean => !shown.some(([text, on]) => text === fg && on === bg) && named(bg) !== bg && measured.some(pair => (pair.fg === fg || pair.fg === named(fg)) && pair.bg === named(bg))
+  // What is another one by name (a strip in the page's ground, the word of a ghost Button in the ink) has that one's contrast:
+  // it is said there, unless the page of the look shows the pair.
+  const elsewhere = ({ fg, bg }: Measurement): boolean => !shown.some(([text, on]) => text === fg && on === bg) && measured.some(pair =>
+    (pair.fg !== fg || pair.bg !== bg) && (pair.fg === fg || pair.fg === named(fg)) && pair.bg === named(bg))
   const contrast = measured.filter((pair, at) => pair.scheme === 'light' && !elsewhere(pair) && measured.findIndex(({ fg, bg }) => fg === pair.fg && bg === pair.bg) === at).flatMap((pair): Pair[] => {
     const dark = lowest('dark', pair)
     return dark < Infinity ? [{ text: pair.fg, ground: pair.bg, light: round(lowest('light', pair)), dark: round(dark), least: pair.min }] : []

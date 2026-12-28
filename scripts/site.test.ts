@@ -7,6 +7,7 @@ import { addressOf, home } from '../demo/src/site/files/prompts'
 import { siteFiles } from './site'
 import { problems } from './site/check'
 import { isPiece, readCollection, type Files } from './site/collection'
+import type { LookData } from './site/looks'
 import type { Item } from './site/registry'
 
 const root = join(import.meta.dir, '..')
@@ -43,6 +44,16 @@ describe('the published files', () => {
     const all = measured(collection.looks[0]!.preset)
     expect(all).toContain('| `--ui-focus` on `--ui-bg`')
     for (const look of collection.looks) expect(measured(look.preset), look.preset).toEqual(all)
+  })
+
+  test('as data a contrast is said once: the words of a ghost Button are the ink by name, or the link', () => {
+    for (const look of collection.looks) {
+      const { colours, contrast } = JSON.parse(text(`looks/${look.preset}.json`)) as LookData
+      const of = (name: string): string[] => contrast.filter(pair => pair.text === name).map(pair => pair.ground)
+      const same = colours['--ui-button-word'] as string
+      expect(of(same), look.preset).toContain('--ui-surface')
+      expect(of('--ui-button-word').filter(ground => of(same).includes(ground)), look.preset).toEqual([])
+    }
   })
 
   test('a page says what it is without a script', () => {
