@@ -321,6 +321,21 @@ describe('a move', () => {
   })
 })
 
+describe('many cards', () => {
+  test('a step of a lifted card draws that one anew, not all of them', async () => {
+    let drawn = 0
+    await open({ itemLabel: ({ bike }: Repair) => ((drawn += 1), bike) })
+    grip('r-1187').focus()
+    key(grip('r-1187'), ' ')
+    await nextTick()
+    drawn = 0
+    key(grip('r-1187'), 'ArrowDown')
+    await nextTick()
+    expect(ids('stand')[1]).toBe('r-1187')
+    expect(drawn).toBeLessThan(8)
+  })
+})
+
 describe('without a card', () => {
   test('a read that failed is no empty board: it says so and offers another try', async () => {
     await open({}, { none: () => h('p', { id: 'none' }) }, (shop) => shop.show('error'))

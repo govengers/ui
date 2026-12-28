@@ -159,5 +159,6 @@ to the card. The Button for a new card is `data-action="create"`. Moves and what
   nowhere, and a drop there puts the card back.
 - A card whose field names none of the `columns` is not shown. Its text cannot be selected.
 - After a logout or an account switch no card, no lift and no word of the old identity stays.
-- Measured with 200 cards in the demo: a median of 60 frames per second while one is dragged across, no task over 50 ms.
+- Measured with 200 cards on the built site: 60 frames per second while one is dragged across, no task over 50 ms; with a CPU four times slower 95 percent
+  of the frames still come in time, and picking up takes 140 ms. A `card` slot is drawn anew at every step, so keep it light.
 - No lanes across: for rows by team, one Board per team with its own `filter` and its own connection.

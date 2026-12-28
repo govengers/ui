@@ -119,9 +119,11 @@ const makes = computed(() => t('ui.newCardIn', { what: props.board.createLabel.v
           <li v-for="made in coming" :key="`new ${made.id}`" class="ui-board__shape ui-board__coming"><span>{{ made.title }}</span><Icon name="loader-circle" size="sm" busy /></li>
           <template v-for="entry in loading ? [] : entries" :key="entry.kind === 'card' ? entry.item.id : 'gap'">
             <li v-if="entry.kind === 'placeholder'" class="ui-board__gap" :style="{ height: `${board.drag.lift.value?.size.height ?? 0}px` }" aria-hidden="true" />
-            <BoardCard v-else :item="entry.item" :board="board">
-              <template v-if="slots.card" #default="scope"><slot name="card" :item="scope.item" :column="column" /></template>
+            <BoardCard v-else-if="slots.card" :item="entry.item" :board="board">
+              <template #default="scope"><slot name="card" :item="scope.item" :column="column" /></template>
             </BoardCard>
+            <!-- Apart, not a slot that may be there: that would draw two hundred cards anew at every step of a drag. -->
+            <BoardCard v-else :item="entry.item" :board="board" />
           </template>
           <li v-if="!loading && count === 0" class="ui-board__empty"><slot name="empty" :column="column">{{ t('ui.noCards') }}</slot></li>
         </ol>
