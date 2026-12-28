@@ -8,7 +8,7 @@ const people: DevUser[] = [
   { id: 'ada', name: 'Ada Winterfeld', description: 'Administrator' },
   { id: 'jonas', name: 'Jonas Behrendt', description: 'Roastery, may change orders' },
   { id: 'mirela', name: 'Mirela Popescu', description: 'Read only' },
-  { id: 'nobody', name: 'Tom Aldous', description: 'New, nothing set up yet' },
+  { id: 'tom', name: 'Tom Aldous', description: 'New, nothing set up yet' },
 ]
 const more: DevUser[] = [
   ...people,
@@ -24,7 +24,7 @@ async function login(id: string): Promise<void> {
   signedIn.value = undefined
   await wait(900)
   if (id === 'left') throw new Error('POST /auth/dev/login answered 403: account_locked')
-  signedIn.value = more.find((person) => person.id === id)?.name
+  signedIn.value = id
 }
 const answer = (users: DevUser[]) => async (): Promise<DevUser[]> => {
   await wait(300)
@@ -41,7 +41,7 @@ const failing = async (): Promise<DevUser[]> => {
   <section>
     <h2>Pick who you are</h2>
     <DevLogin :users="answer(people)" :login="login" />
-    <p class="note" role="status">{{ signedIn ? `Signed in as ${signedIn}.` : 'Nobody is signed in.' }}</p>
+    <p class="note" role="status">{{ signedIn ? `${signedIn} is signed in.` : 'Nobody is signed in.' }}</p>
   </section>
   <section>
     <h2>Many users</h2>

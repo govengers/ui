@@ -21,16 +21,18 @@ const id = 'cus-001'
 const pick = ({ contact, email, note }: Customer): UpdateCustomer => ({ contact, email, note })
 // The demo changes things by itself: no question before leaving (the DetailPage demo shows it).
 const open = (other: string) => useLiveForm({ target: live['customers.item'], params: { id }, call: calls.updateCustomer, pick, by: () => other, leaveGuard: false })
-const desks = [{ name: 'Ada Winterfeld', state: open('Mirela Popescu') }, { name: 'Mirela Popescu', state: open('Ada Winterfeld') }]
-
-// Ada is typing when Mirela saves another person for the same field, and an address Ada has not touched.
-const ada = desks[0]!.state
-const stop = watch(ada.item, (loaded) => {
-  if (!loaded) return
-  void Promise.resolve().then(() => stop())
-  ada.fields.contact = 'Wiebke Wessels-Brandt'
-  setTimeout(() => engine.store.update('customers', id, { contact: 'Henrik Wessels', email: 'kueche@hotelkranichhof.example' }), 600)
-}, { immediate: true })
+/** Ada is typing when Mirela saves another person for the same field, and an address Ada has not touched. */
+function meanwhile(ada: ReturnType<typeof open>): ReturnType<typeof open> {
+  let there = false
+  watch(ada.item, (loaded) => {
+    if (!loaded || there) return
+    there = true
+    ada.fields.contact = 'Wiebke Wessels-Brandt'
+    setTimeout(() => engine.store.update('customers', id, { contact: 'Henrik Wessels', email: 'kueche@hotelkranichhof.example' }), 600)
+  }, { immediate: true })
+  return ada
+}
+const desks = [{ name: 'Ada Winterfeld', state: meanwhile(open('Mirela Popescu')) }, { name: 'Mirela Popescu', state: open('Ada Winterfeld') }]
 
 const digest = useLiveForm({
   target: live.settings, params: {}, call: calls.updateSettings, leaveGuard: false,

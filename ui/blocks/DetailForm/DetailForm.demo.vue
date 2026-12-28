@@ -17,29 +17,27 @@ import { engine } from '@/fake/live'
 const { locale } = useI18n()
 const countries = ['AT', 'CH', 'DE', 'ES', 'FR', 'GB', 'IT', 'NL', 'SE']
 
-/** Nothing here asks before leaving: the page changes the records by itself (the DetailPage demo asks). */
-const edit = (id: string, pick: (customer: Customer) => UpdateCustomer) => useLiveForm({ target: live['customers.item'], params: { id }, call: calls.updateCustomer, pick, by: () => 'Mirela Popescu', leaveGuard: false })
-/** Once the record is there: what somebody did to it. */
-function then(form: ReturnType<typeof edit>, act: () => void): void {
-  const stop = watch(form.item, (item) => {
-    if (!item) return
-    void Promise.resolve().then(() => stop())
-    act()
+/** Nothing here asks before leaving: the page changes the records by itself (the DetailPage demo asks). `act`: what somebody did to the record once it was there. */
+function edit(id: string, pick: (customer: Customer) => UpdateCustomer, act?: (fields: UpdateCustomer) => void) {
+  const form = useLiveForm({ target: live['customers.item'], params: { id }, call: calls.updateCustomer, pick, by: () => 'Mirela Popescu', leaveGuard: false })
+  let there = false
+  watch(form.item, (item) => {
+    if (!item || there) return
+    there = true
+    act?.(form.fields)
   }, { immediate: true })
+  return form
 }
 
-const address = edit('cus-004', ({ name, street, postalCode, city, country }) => ({ name, street, postalCode, city, country }))
-then(address, () => (address.fields.street = 'Neubaugasse 64, 2. Hof'))
+const address = edit('cus-004', ({ name, street, postalCode, city, country }) => ({ name, street, postalCode, city, country }), (fields) => (fields.street = 'Neubaugasse 64, 2. Hof'))
 
-const refused = edit('cus-007', ({ name, contact, email }) => ({ name, contact, email }))
-then(refused, () => {
-  Object.assign(refused.fields, { name: '', email: 'bestellung@' })
+const refused = edit('cus-007', ({ name, contact, email }) => ({ name, contact, email }), (fields) => {
+  Object.assign(fields, { name: '', email: 'bestellung@' })
   setTimeout(() => document.querySelector<HTMLFormElement>('.refused form')?.checkValidity(), 100)
 })
 
-const both = edit('cus-010', ({ contact, country }) => ({ contact, country }))
-then(both, () => {
-  both.fields.country = 'AT'
+const both = edit('cus-010', ({ contact, country }) => ({ contact, country }), (fields) => {
+  fields.country = 'AT'
   setTimeout(() => engine.store.update('customers', 'cus-010', { country: 'DE' }), 300)
 })
 
