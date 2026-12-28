@@ -33,7 +33,7 @@ const recordOf = ({ id, note }: LaneRow): string | undefined => (/^line-\d+$/.te
 
 <template>
   <ChainList v-if="narrow" :order="order" :lines="lines" :error="error" @retry="$emit('retry')" />
-  <Lanes v-else v-model:zoom="zoom" :label="t('erp.why.label', { id: order.id })" :heading="t('erp.why.work')" :rows="rows" :working="{ days: [1, 2, 3, 4, 5] }" worked-only links="all" :from="start" :to="end" :loading="lines === undefined && !error"
+  <Lanes v-else v-model:zoom="zoom" class="why" :label="t('erp.why.label', { id: order.id })" :heading="t('erp.why.work')" :rows="rows" :working="{ days: [1, 2, 3, 4, 5] }" worked-only links="all" :from="start" :to="end" :loading="lines === undefined && !error"
     :error="error ? t('erp.why.chainFailed') : undefined" @retry="$emit('retry')">
     <template #label="{ row }">
       <span class="name" :title="row.label"><RecordLink v-if="recordOf(row)" :id="recordOf(row)!">{{ row.label }}</RecordLink><template v-else>{{ row.label }}</template></span>
@@ -42,5 +42,7 @@ const recordOf = ({ id, note }: LaneRow): string | undefined => (/^line-\d+$/.te
 </template>
 
 <style scoped>
+/* The names of the parts are what one reads here: whole ones before wider days. */
+.why { --ui-lanes-name: 16rem; }
 .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>
