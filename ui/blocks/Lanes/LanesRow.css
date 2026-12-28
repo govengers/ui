@@ -182,8 +182,9 @@ span.ui-lanes__title { cursor: default; }
 /* The line of this moment, or of a link, may pass behind a name: around the letters it stops. */
 .ui-lanes__beside > span { -webkit-text-stroke: 0.25rem var(--_behind); paint-order: stroke fill; }
 .ui-lanes__bar[data-mark] .ui-lanes__beside { inset-inline-start: calc(50% + var(--ui-space-3)); }
-.ui-lanes__beside > :last-child:not(:only-child), .ui-lanes__beside > :only-child:not([data-problem]) { color: var(--ui-muted); }
-.ui-lanes__beside > [data-problem] { color: var(--ui-danger); font-weight: var(--ui-weight-medium); }
+.ui-lanes__beside > :last-child:not([data-problem]) { color: var(--ui-muted); }
+.ui-lanes__beside > [data-problem] { font-weight: var(--ui-weight-medium); }
+.ui-lanes__beside > [data-problem], .ui-lanes__beside:has(> [data-problem]) > :deep(svg) { color: var(--ui-danger); }
 
 /* ---- In the hand ---- */
 .ui-lanes__origin { position: absolute; inset-block-start: calc(var(--_pad) + var(--_track) * var(--track) + var(--ui-space-1) / 2); inset-inline-start: calc(var(--u) * var(--at)); inline-size: max(calc(var(--u) * var(--size) - 1px), 0.375rem); block-size: calc(var(--_track) - var(--ui-space-1)); border: var(--ui-border-width) dashed var(--ui-border-strong); border-radius: min(var(--ui-radius-control), 0.375rem); }
