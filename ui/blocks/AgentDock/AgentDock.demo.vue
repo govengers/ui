@@ -88,6 +88,10 @@ const note = ref('')
 const rows = useLiveList(live.customers, { limit: 200 })
 const customers = computed(() => rows.items.value.filter((customer) => (!onlyActive.value || customer.status === 'active') && customer.name.toLowerCase().includes(search.value.toLowerCase())).slice(0, 7))
 const about = ref<readonly ComposerChip[]>([])
+/** An application uploads them first and shows how far it is (Composer). */
+function addFiles(files: File[]): void {
+  about.value = [...about.value, ...files.map((file) => ({ id: file.name, label: file.name, icon: 'file-text' as const }))]
+}
 const commands: ComposerTrigger[] = [{ sign: '/', label: 'Commands', first: true, options: [...questions, 'Delete customer Bar Centrale', 'Fail once'].map((label) => ({ value: label, label, icon: 'command' as const, insert: label })) }]
 
 // What an answer can hold; in an application the pushes bring it.
@@ -132,9 +136,9 @@ const plan = replyTo('create a customer Globex').plan!
         </Page>
         <template v-if="open" #dock>
           <AgentDock
-            v-model:mode="mode" v-model:about="about" :conversation="live.conversation" :send="calls.sendMessage" :cancel="cancelAnswer" :retry="retryAnswer" :renew="newConversation" :suggestions="questions" :triggers="commands"
+            v-model:mode="mode" v-model:about="about" :conversation="live.conversation" :send="calls.sendMessage" :cancel="cancelAnswer" :retry="retryAnswer" :renew="newConversation" :suggestions="questions" :triggers="commands" attach
             :plan-of="planOf" :steps-of="(message) => message.steps" :sources-of="sourcesOf" :approval-of="(message) => message.approval" :decide="calls.decideWrites"
-            @navigate="router.push($event)" @running="running = $event" @close="open = false"
+            @navigate="router.push($event)" @running="running = $event" @close="open = false" @files="addFiles"
           />
         </template>
       </AppShell>

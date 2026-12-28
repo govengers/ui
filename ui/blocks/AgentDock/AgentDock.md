@@ -67,11 +67,12 @@ Do not load:
 | `decide` | `MutationTarget<{ id }, { confirm: boolean }>` | - | answers an approval, all writes of it at once. Without it an approval has no Buttons |
 | `suggestions` | `string[]` | - | questions for an empty thread, translated; the first three show |
 | `triggers` | `readonly ComposerTrigger[]` | - | signs that open a list in the composer: `/` for commands, `@` for records |
+| `attach` | `boolean \| string` | `false` | files can go along: `files` brings them, a chip in `about` shows each. A text narrows them as `accept` does |
 | `unattended` | `string[]` | - | actions a plan may press without asking, from `DESIGN.md` |
 | `title` | `string` | `ui.agent` | the head and the accessible name |
 | `avatar` | `string` | - | the agent's picture; a bot icon without one |
 | `v-model:mode` | `chat \| guide \| drive` | `chat` | what the agent does with the next question: answers, shows where, does it |
-| `v-model:about` | `readonly ComposerChip[]` | `[]` | the records the next question is about, as chips the person can take away |
+| `v-model:about` | `readonly ComposerChip[]` | `[]` | what goes along with the next question, as chips the person can take away: the record that is open, files |
 
 `ChatMessage`: `{ id, role: 'user' | 'agent', text, createdAt, streaming?, endedAt?, error? }`. The text of the agent is markdown,
 that of the person stays as typed. `streaming`: still being written. `endedAt`: "Worked for 9s". `error`: why it broke off, in words.
@@ -105,6 +106,8 @@ act with its object ("Delete order SO-10300"), `details` the exact values, `erro
 | `close` | none | the X in the head |
 | `running` | `boolean` | a plan begins or is over, also because the dock was closed: bind it to AppShell's `dockCollapsed` |
 | `source` | `source, message` | a source was opened; one with an `href` goes there by itself, too |
+| `files` | `File[]` | picked, pasted or dropped: upload them and put a chip for each into `about` ([Composer](../Composer/Composer.md)) |
+| `retryFile` | `id` | try an upload again that failed |
 
 ## Slots
 

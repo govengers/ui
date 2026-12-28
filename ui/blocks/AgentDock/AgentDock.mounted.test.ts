@@ -1,11 +1,12 @@
 // AgentDock mounted (D69, D98): what it asks of the server and how often, and where the focus goes.
 // What an answer shows is in AgentAnswer.mounted.test.ts, how the thread scrolls in MessageList's tests.
 import { afterEach, expect, spyOn, test } from 'bun:test'
-import type { Component } from 'vue'
+import { shallowRef, type Component } from 'vue'
 import { ApiError, mutation, type LiveConnection, type NoParameters } from '../../../demo/src/api/runtime'
 import { calls, live, type Message } from '../../../demo/src/fake/api'
 import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
 import { usePopovers } from '../../../scripts/test/popover'
+import type { ComposerChip } from '../Composer/composer'
 import AgentDock from './AgentDock.vue'
 
 // The fake engine has none of them; `answer` answers them in the test.
@@ -202,6 +203,26 @@ test('a question carries the mode that is set and the records it is about; witho
   const sent = answer(view, 'sendMessage', async () => undefined)
   await ask(view, 'Put them on hold')
   expect(sent).toEqual([{ text: 'Put them on hold', mode: 'drive', about: ['cus-4'] }])
+})
+
+test('a file goes along as a chip, and its id with the question', async () => {
+  const about = shallowRef<readonly ComposerChip[]>([])
+  const heard: string[] = []
+  const view = mount(AgentDock as Component, () => ({
+    conversation: live.conversation, send: calls.sendMessage, attach: '.pdf', about: about.value, 'onUpdate:about': (next: readonly ComposerChip[]) => { about.value = next },
+    onFiles: (files: File[]) => { heard.push(...files.map(file => file.name)); about.value = files.map(file => ({ id: 'file-7', label: file.name })) },
+  }))
+  await settle()
+  const picker = view.root.querySelector<HTMLInputElement>('input[type="file"]')!
+  expect(picker.accept).toBe('.pdf')
+  Object.defineProperty(picker, 'files', { value: [new File(['x'], 'delivery-note.pdf')] })
+  picker.dispatchEvent(new Event('change'))
+  await settle()
+  expect(heard).toEqual(['delivery-note.pdf'])
+  const sent = answer(view, 'sendMessage', async () => undefined)
+  await ask(view, 'Is all of it on this note?')
+  expect(sent).toEqual([{ text: 'Is all of it on this note?', mode: 'chat', about: ['file-7'] }])
+  expect(about.value).toEqual([])
 })
 
 test('a new conversation begins once, and a refusal is said', async () => {

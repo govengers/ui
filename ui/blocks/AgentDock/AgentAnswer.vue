@@ -63,8 +63,8 @@ function onClick(event: MouseEvent): void {
   <div class="ui-agent-answer">
     <AgentSteps v-if="steps?.length" :steps="steps" :started-at="message.createdAt" :ended-at="message.endedAt" />
     <div v-if="written(message)" class="ui-agent-answer__text" :data-live="live || undefined" @click="onClick">
-      <CitationText v-if="sources?.length" :sources="sources" :list="!live" @open="(source) => emit('source', source)"><MarkdownView data-spoken :source="text" :streaming="live" /></CitationText>
-      <MarkdownView v-else data-spoken :source="text" />
+      <!-- Around every text: sources that come with the end must not draw it anew under somebody's selection. -->
+      <CitationText :sources="sources ?? []" :list="!live" @open="(source) => emit('source', source)"><MarkdownView data-spoken :source="text" :streaming="live" /></CitationText>
     </div>
     <div v-if="failed(message)" class="ui-agent-answer__failed">
       <p data-spoken><Icon name="circle-exclamation-point" size="sm" /><span>{{ message.error }}</span></p>

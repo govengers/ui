@@ -56,6 +56,8 @@ const props = defineProps<{
   suggestions?: string[] | undefined
   /** Signs that open a list in the composer: commands, records. */
   triggers?: readonly ComposerTrigger[] | undefined
+  /** Files can go along with a question: picked, pasted or dropped they come as `files`. A text narrows them as `accept` does. */
+  attach?: boolean | string | undefined
   /** Mutating actions drive mode may submit without a pause, from DESIGN.md (D27). */
   unattended?: string[] | undefined
   /** Default ui.agent. */
@@ -65,9 +67,9 @@ const props = defineProps<{
 }>()
 
 const mode = defineModel<AgentMode>('mode', { default: 'chat' })
-/** What the next question is about: the record that is open. The person can take it away. */
+/** What goes along with the next question: the record that is open, a file. The person can take it away. */
 const about = defineModel<readonly ComposerChip[]>('about', { default: () => [] })
-const emit = defineEmits<{ navigate: [path: string]; close: []; running: [running: boolean]; source: [source: CitationSource, message: Message] }>()
+const emit = defineEmits<{ navigate: [path: string]; close: []; running: [running: boolean]; source: [source: CitationSource, message: Message]; files: [files: File[]]; retryFile: [id: string] }>()
 defineSlots<{
   /** In place of AgentApproval: a DecisionCard of your own. */
   approval?: (scope: { message: Message; approval: AgentApproval }) => unknown
@@ -188,7 +190,7 @@ onBeforeUnmount(() => {
     <p class="ui-visually-hidden" aria-live="polite">{{ status }}</p>
     <Composer
       ref="composer" v-model:chips="about" class="ui-agent-dock__composer" :label="t('ui.askAgent')" :send="ask" :action="send.name" :answering="answering(messages)" :stop="stop" :stop-action="cancel?.name" :hold="failed(newest)"
-      :triggers="triggers" :draft-key="`agent.${conversation.path}`" :autofocus="pressed" @last="repeat()"
+      :triggers="triggers" :attach="attach" :draft-key="`agent.${conversation.path}`" :autofocus="pressed" @last="repeat()" @files="emit('files', $event)" @retry="emit('retryFile', $event)"
     >
       <template v-if="planOf" #tools><AgentModes v-model="mode" /></template>
     </Composer>

@@ -131,6 +131,17 @@ test('the numbers in an answer open what it rests on, and only while it is writt
   expect(opened).toEqual(['msg-3 Terms of payment'])
 })
 
+test('sources that come with the end of an answer do not draw its text anew', async () => {
+  const sources: { title: string }[] = []
+  const view = await mountDock({ sourcesOf: () => sources.slice() })
+  const answer = await reply(view, { text: 'Due after 10 days [1].\n\nThat is', streaming: true })
+  const first = answer.querySelector('.ui-markdown p')
+  sources.push({ title: 'Terms of payment' })
+  await push(view, { text: 'Due after 10 days [1].\n\nThat is all.', streaming: false })
+  expect(first?.isConnected).toBe(true)
+  expect(first?.querySelector('.ui-citation-mark')).not.toBeNull()
+})
+
 const plan = (selectors: string[]) => ({ goal: 'Create Globex', steps: selectors.map((selector, index) => ({ kind: 'spotlight' as const, target: { selector }, say: ['Opening the form', 'Filling it in'][index]! })) })
 /** Lets the cursor walk: its waits run on the fake clock. */
 async function walk(milliseconds: number): Promise<void> {
