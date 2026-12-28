@@ -304,3 +304,8 @@ useShortcuts(() => props.label ?? t('ui.lines'), () => (props.readonly ? [] : me
 </template>
 
 <style scoped src="./LineItems.css"></style>
+<style>
+/* Measured once, in the letters of the lines: `ch` in those of the head is another width, and its columns would stand
+   beside the ones below. */
+@property --_amount { syntax: "<length>"; inherits: true; initial-value: 0px; }
+</style>
