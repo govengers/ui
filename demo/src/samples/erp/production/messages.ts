@@ -4,7 +4,7 @@ export const production = {
   en: {
     title: 'Production', view: 'Show as', board: 'Board', list: 'List',
     summary: '{n} order running or planned. | {n} orders running or planned.', waiting: '{n} waits for a part. | {n} wait for parts.', noneWaiting: 'All parts are there.',
-    fits: 'Every work centre has a doable day.', over: '{op} has {over} hours too much on {day}', lower: '{op} {over} on {day}',
+    fits: 'Every work centre has a doable day.', over: '{op} has {over} hour too much on {day} | {op} has {over} hours too much on {day}', lower: '{op} {over} on {day}',
     centre: 'Work centre', aDay: '{n} h a day', dispatch: 'Dispatch', dispatchNote: 'as promised',
     hours: '{n} h', hoursOf: '{hours} of {capacity} h',
     makes: '{quantity} {name}',
@@ -14,10 +14,10 @@ export const production = {
     move: 'Move', moveTo: 'Move to another day', release: 'Release', open: 'Open order',
     releaseThem: 'Release {order} | Release {n} orders', releaseLead: '{orders} starts within two days and is not in the hall yet. | {orders} start within two days and are not in the hall yet.',
     reliefStock: '{order} is made for stock and can wait until {day}: {hours} of {capacity} h there.', reliefSpare: '{order} has time and can wait until {day}: {hours} of {capacity} h there.', relief: 'Move {order} to {day}', noRelief: 'Nothing on this day can wait without making another one too full or a customer late.',
-    overLead: '{op} has {over} hours too much on {day}.', roomLeft: '{n} hours left on this day.', full: 'Not an hour left on this day.',
+    overLead: '{op} has {over} hour too much on {day}. | {op} has {over} hours too much on {day}.', roomLeft: '{n} hour left on this day. | {n} hours left on this day.', full: 'Not an hour left on this day.',
     dialog: {
       title: '{op} of {order}', partsOn: 'Its parts are here on {day}, unless somebody needs them earlier.', day: 'New day', here: 'planned now',
-      over: '{over} hours too much', later: 'ships {day}', follows: '{ops} moves too | {ops} move too', followsOn: '{op} to {day}', ships: 'It ships on {day} then.', late: 'It ships on {day} then, 1 day late. | It ships on {day} then, {n} days late.', still: 'It still ships on {day}. | It still ships on {day}, 1 day late. | It still ships on {day}, {n} days late.', go: 'Move to {day}', keep: 'Leave it',
+      over: '{over} hour too much | {over} hours too much', later: 'ships {day}', follows: '{ops} moves too | {ops} move too', followsOn: '{op} to {day}', ships: 'It ships on {day} then.', late: 'It ships on {day} then, 1 day late. | It ships on {day} then, {n} days late.', still: 'It still ships on {day}. | It still ships on {day}, 1 day late. | It still ships on {day}, {n} days late.', go: 'Move to {day}', keep: 'Leave it',
     },
     day: { strip: 'Day', none: 'Nothing planned', leaving: 'Leaves the house', nothing: 'Nothing leaves on this day', tooMuch: 'too much work', done: 'done' },
     look: { operations: 'Operations', promised: 'promised {day}', stock: 'Made for stock, no customer waits.', gone: 'There is no production order {order}' },
@@ -49,7 +49,7 @@ export const production = {
   de: {
     title: 'Fertigung', view: 'Ansicht', board: 'Tafel', list: 'Liste',
     summary: '{n} Auftrag läuft oder ist geplant. | {n} Aufträge laufen oder sind geplant.', waiting: '{n} wartet auf ein Teil. | {n} warten auf Teile.', noneWaiting: 'Alle Teile sind da.',
-    fits: 'Jeder Arbeitsplatz hat einen machbaren Tag.', over: '{op} hat am {day} {over} Stunden zu viel', lower: '{op} am {day} {over}',
+    fits: 'Jeder Arbeitsplatz hat einen machbaren Tag.', over: '{op} hat am {day} {over} Stunde zu viel | {op} hat am {day} {over} Stunden zu viel', lower: '{op} am {day} {over}',
     centre: 'Arbeitsplatz', aDay: '{n} h am Tag', dispatch: 'Versand', dispatchNote: 'wie zugesagt',
     hours: '{n} h', hoursOf: '{hours} von {capacity} h',
     makes: '{quantity} {name}',
@@ -59,10 +59,10 @@ export const production = {
     move: 'Verschieben', moveTo: 'Auf einen anderen Tag', release: 'Freigeben', open: 'Auftrag öffnen',
     releaseThem: '{order} freigeben | {n} Aufträge freigeben', releaseLead: '{orders} beginnt in den nächsten zwei Tagen und ist noch nicht in der Halle. | {orders} beginnen in den nächsten zwei Tagen und sind noch nicht in der Halle.',
     reliefStock: '{order} ist für das Lager und kann bis {day} warten: dort {hours} von {capacity} h.', reliefSpare: '{order} hat Zeit und kann bis {day} warten: dort {hours} von {capacity} h.', relief: '{order} auf {day}', noRelief: 'Nichts an diesem Tag kann warten, ohne einen anderen zu voll oder einen Kunden zu spät zu machen.',
-    overLead: '{op} hat am {day} {over} Stunden zu viel.', roomLeft: '{n} Stunden sind an diesem Tag frei.', full: 'An diesem Tag ist keine Stunde frei.',
+    overLead: '{op} hat am {day} {over} Stunde zu viel. | {op} hat am {day} {over} Stunden zu viel.', roomLeft: '{n} Stunde ist an diesem Tag frei. | {n} Stunden sind an diesem Tag frei.', full: 'An diesem Tag ist keine Stunde frei.',
     dialog: {
       title: '{op} von {order}', partsOn: 'Die Teile sind am {day} da, wenn sie niemand früher braucht.', day: 'Neuer Tag', here: 'jetzt geplant',
-      over: '{over} Stunden zu viel', later: 'Versand {day}', follows: '{ops} rückt mit | {ops} rücken mit', followsOn: '{op} auf {day}', ships: 'Versand ist dann am {day}.', late: 'Versand ist dann am {day}, 1 Tag zu spät. | Versand ist dann am {day}, {n} Tage zu spät.', still: 'Versand bleibt am {day}. | Versand bleibt am {day}, 1 Tag zu spät. | Versand bleibt am {day}, {n} Tage zu spät.', go: 'Auf {day} schieben', keep: 'So lassen',
+      over: '{over} Stunde zu viel | {over} Stunden zu viel', later: 'Versand {day}', follows: '{ops} rückt mit | {ops} rücken mit', followsOn: '{op} auf {day}', ships: 'Versand ist dann am {day}.', late: 'Versand ist dann am {day}, 1 Tag zu spät. | Versand ist dann am {day}, {n} Tage zu spät.', still: 'Versand bleibt am {day}. | Versand bleibt am {day}, 1 Tag zu spät. | Versand bleibt am {day}, {n} Tage zu spät.', go: 'Auf {day} schieben', keep: 'So lassen',
     },
     day: { strip: 'Tag', none: 'Nichts geplant', leaving: 'Geht aus dem Haus', nothing: 'An diesem Tag geht nichts raus', tooMuch: 'zu viel Arbeit', done: 'fertig' },
     look: { operations: 'Arbeitsgänge', promised: 'zugesagt {day}', stock: 'Für das Lager, kein Kunde wartet.', gone: 'Einen Fertigungsauftrag {order} gibt es nicht' },

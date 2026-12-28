@@ -15,7 +15,7 @@ import SegmentedControl from '../../../../../ui/SegmentedControl/SegmentedContro
 import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
 import type { TableKey } from '../../../../../ui/Table/Table.vue'
 import DetailDrawer from '../../../../../ui/blocks/DetailDrawer/DetailDrawer.vue'
-import { useWords } from '../words'
+import { formOf, useWords } from '../words'
 import { live } from '../world'
 import DayPlan from './DayPlan.vue'
 import HallBoard from './HallBoard.vue'
@@ -55,7 +55,7 @@ const line = computed(() => {
   const { orders, waiting, overloads } = board.value
   const n = (value: number): string => formatNumber(value, locale.value)
   const load = overloads.map(({ op, day, over }, index) => {
-    const said = words.value.say(index === 0 ? 'erp.production.over' : 'erp.production.lower', { op, day, over: n(over) })
+    const said = words.value.say(index === 0 ? 'erp.production.over' : 'erp.production.lower', { op, day, over: n(over) }, formOf(over))
     return index === 0 || locale.value === 'de' ? said : said.charAt(0).toLowerCase() + said.slice(1)
   })
   return [t('erp.production.summary', { n: orders }, orders), waiting === 0 ? t('erp.production.noneWaiting') : t('erp.production.waiting', { n: waiting }, waiting), load.length === 0 ? t('erp.production.fits') : `${words.value.list(load)}.`.replace('..', '.')].join(' ')

@@ -6,7 +6,7 @@ import { useI18n } from 'vue-i18n'
 import ActionBar from '../../../../../ui/ActionBar/ActionBar.vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import { formatNumber } from '../../../../../ui/format'
-import { useWords } from '../words'
+import { formOf, useWords } from '../words'
 import type { Board } from '../world/hall'
 import type { Making } from './useMaking'
 
@@ -21,7 +21,7 @@ const step = computed(() => {
   if (full.value?.relief) {
     const { op, day, over, capacity, relief } = full.value
     return {
-      strong: say('overLead', { op, over: n(over), day }), text: say(relief.spare === null ? 'reliefStock' : 'reliefSpare', { order: relief.order, day: relief.day, hours: n(relief.hours), capacity: n(capacity) }),
+      strong: say('overLead', { op, over: n(over), day }, formOf(over)), text: say(relief.spare === null ? 'reliefStock' : 'reliefSpare', { order: relief.order, day: relief.day, hours: n(relief.hours), capacity: n(capacity) }),
       label: say('relief', { order: relief.order, day: relief.day }), action: 'moveOperation', run: () => props.making.move(relief.order, op, relief.day),
     }
   }

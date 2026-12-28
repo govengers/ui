@@ -3,7 +3,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatNumber } from '../../../../../ui/format'
-import { useWords } from '../words'
+import { formOf, useWords } from '../words'
 import type { Overload, ShownRelief } from '../world/hall'
 
 const props = defineProps<{ op: string; day: string; hours: number; capacity: number; items: readonly { id: string; label: string; hours: number }[]; overload: Overload | undefined }>()
@@ -11,12 +11,12 @@ defineSlots<{ /** The button for the move. */ default?: (props: { relief: ShownR
 const { t, locale } = useI18n()
 const words = useWords()
 const n = (value: number): string => formatNumber(value, locale.value)
-const say = (key: string, facts = {}): string => words.value.say(`erp.production.${key}`, facts)
+const say = (key: string, facts = {}, count?: number): string => words.value.say(`erp.production.${key}`, facts, count)
 
 const lead = computed(() => {
-  if (props.overload) return say('overLead', { op: props.op, over: props.overload.over, day: props.day })
+  if (props.overload) return say('overLead', { op: props.op, over: props.overload.over, day: props.day }, formOf(props.overload.over))
   const left = Math.round((props.capacity - props.hours) * 100) / 100
-  return left > 0 ? t('erp.production.roomLeft', { n: n(left) }) : t('erp.production.full')
+  return left > 0 ? t('erp.production.roomLeft', { n: n(left) }, formOf(left)) : t('erp.production.full')
 })
 const relief = computed(() => props.overload?.relief ?? undefined)
 const advice = computed(() => {

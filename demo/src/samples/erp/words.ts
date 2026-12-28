@@ -23,6 +23,9 @@ export interface Words {
   say: (key: string, facts?: Facts, count?: number) => string
 }
 
+/** Which form of the plural an amount takes: "1 hour", "0.8 hours", "2.5 hours". */
+export const formOf = (amount: number): number => (amount === 1 ? 1 : 2)
+
 const isDate = (value: string | number): boolean => typeof value === 'string' && /^\d{4}-\d\d-\d\dT/.test(value)
 const isOp = (value: string | number): boolean => ops.includes(value as Op)
 const moneyKeys = new Set(['amount', 'total', 'cost', 'freight', 'more'])
@@ -52,7 +55,9 @@ export function useWords(): ComputedRef<Words> {
       },
       say(key, facts = {}, count) {
         const ready = Object.fromEntries(Object.entries(facts).map(([name, value]) => [name, words.fact(name, value, facts['unit'])]))
-        return count === undefined ? t(key, ready) : t(key, { ...ready, n: formatNumber(count, locale.value) }, count)
+        const said = count === undefined ? t(key, ready) : t(key, { ...ready, n: formatNumber(count, locale.value) }, count)
+        // "26. Jan." at the end of a sentence has its full stop already.
+        return said.replaceAll('..', '.')
       },
     }
     return words

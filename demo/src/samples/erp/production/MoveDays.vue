@@ -10,7 +10,7 @@ import { formatNumber } from '../../../../../ui/format'
 import RadioGroup from '../../../../../ui/RadioGroup/RadioGroup.vue'
 import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
 import { errorText } from '../../../../../ui/submit'
-import { useWords } from '../words'
+import { formOf, useWords } from '../words'
 import { live } from '../world'
 import type { MoveOption } from '../world/hall'
 import type { Asked } from './useMaking'
@@ -33,7 +33,7 @@ watch(moves, (now, before) => {
 const hours = (n: number): string => formatNumber(n, locale.value)
 const options = computed(() => (moves.value?.options ?? []).map((option) => {
   const over = Math.round((option.hours - option.capacity) * 100) / 100
-  const said = [option.day === moves.value?.now ? t('erp.production.dialog.here') : '', over > 0 ? t('erp.production.dialog.over', { over: hours(over) }) : '', option.ships > props.asked.order.ships ? words.value.say('erp.production.dialog.later', { day: option.ships }) : ''].filter(Boolean).join(', ')
+  const said = [option.day === moves.value?.now ? t('erp.production.dialog.here') : '', over > 0 ? t('erp.production.dialog.over', { over: hours(over) }, formOf(over)) : '', option.ships > props.asked.order.ships ? words.value.say('erp.production.dialog.later', { day: option.ships }) : ''].filter(Boolean).join(', ')
   return { value: option.day, label: words.value.weekday(option.day), detail: t('erp.production.hoursOf', { hours: hours(option.hours), capacity: hours(option.capacity) }), description: said || undefined }
 }))
 </script>
