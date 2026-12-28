@@ -22,6 +22,12 @@ export function sourcesOf(message: { id: string }): CitationSource[] | undefined
   return sources.get(message.id)
 }
 
+/** What the person can answer with one press, by message id; for AgentDock's `repliesOf`. */
+const replies = new Map<string, string[]>()
+export function repliesOf(message: { id: string }): string[] | undefined {
+  return replies.get(message.id)
+}
+
 /** The calls behind each pending approval, by message id: kept on the server's side, never sent to the browser. */
 export const storedWrites = new Map<string, { call: string; parameters: Record<string, string>; body?: unknown }[]>()
 
@@ -41,6 +47,8 @@ export interface Reply {
   /** What the agent does before it answers, one after the other: said while it runs and afterwards. */
   steps?: { doing: string; label: string; detail?: string; status?: 'done' | 'failed' }[]
   sources?: CitationSource[]
+  /** Short answers the person can give with one press; for AgentDock's `repliesOf`. */
+  replies?: string[]
   /** The name of a customer the reply asks to delete. */
   deletes?: string
   /** The run fails after `text` with this reason. */
@@ -71,12 +79,13 @@ function onHold({ customers, orders }: Pick<Tables, 'customers' | 'orders'>): Re
 function overdue({ customers, orders }: Pick<Tables, 'customers' | 'orders'>, now = Date.now()): Reply {
   const late = orders.filter((order) => order.status === 'open' && order.dueAt !== null && Date.parse(order.dueAt) < now).sort((a, b) => Date.parse(a.dueAt!) - Date.parse(b.dueAt!))
   const amount = (order: (typeof late)[number]): number => order.lines.reduce((sum, line) => sum + line.quantity * line.price, 0)
-  const rows = late.slice(0, 4).map((order) => `| [${order.number}](${demoPath}?order=${order.number}) | ${customers.find((customer) => customer.id === order.customerId)?.name ?? ''} | ${formatDateTime(order.dueAt!, 'en', { month: 'short', day: 'numeric' })} | ${formatCurrency(amount(order), 'en', 'EUR')} |`)
+  const rows = late.slice(0, 4).map((order) => `| [${order.number}](${demoPath}?order=${order.number}) | ${customers.find((customer) => customer.id === order.customerId)?.name ?? ''} | ${formatDateTime(order.dueAt!, 'en', { month: 'short', day: 'numeric' }).replace(' ', '\u00A0')} | ${formatCurrency(amount(order), 'en', 'EUR')} |`)
   const total = formatCurrency(late.reduce((sum, order) => sum + amount(order), 0), 'en', 'EUR')
   return {
     text: late.length === 0
       ? 'Every order that is due has been paid.'
-      : `**${late.length} orders** are past their due day, together ${total} net [1].${rows.length < late.length ? ' The oldest:' : ''}\n\n| Order | Customer | Due | Net |\n| --- | --- | --- | ---: |\n${rows.join('\n')}\n\nA reminder goes out after 14 days, not before [2].`,
+      : `**${late.length} orders** are past their due day, together ${total} net [1].${rows.length < late.length ? ' The oldest:' : ''}\n\n| Order | Customer | Due | Net |\n| --- | --- | --- | ---: |\n${rows.join('\n')}\n\nA reminder goes out after 14 days, not before [2]. Shall I check which of them are that late?`,
+    ...(late.length === 0 ? {} : { replies: ['Yes, check', 'No, that was all'] }),
     steps: [
       { doing: 'Reading the open orders', label: 'Read the open orders', detail: `${orders.filter((order) => order.status === 'open').length} open, ${late.length} past their due day` },
       { doing: 'Looking up when a reminder goes out', label: 'Looked up when a reminder goes out', detail: 'Terms of payment' },
@@ -88,19 +97,29 @@ function overdue({ customers, orders }: Pick<Tables, 'customers' | 'orders'>, no
   }
 }
 
+/** Of those the ones a reminder may go out for: more than 14 days late. */
+function reminders({ customers, orders }: Pick<Tables, 'customers' | 'orders'>, now = Date.now()): Reply {
+  const old = orders.filter((order) => order.status === 'open' && order.dueAt !== null && Date.parse(order.dueAt) < now - 14 * 86_400_000)
+  const lines = old.slice(0, 5).map((order) => `- [${order.number}](${demoPath}?order=${order.number}), ${customers.find((customer) => customer.id === order.customerId)?.name ?? ''}`)
+  return {
+    text: old.length === 0 ? 'None of them is that old yet.' : `**${old.length}** of them are more than 14 days late${lines.length < old.length ? ', the first five' : ''}:\n\n${lines.join('\n')}`,
+    steps: [{ doing: 'Comparing the due days', label: 'Compared the due days', detail: `${old.length} found` }],
+  }
+}
+
 /** The canned answer to a user message; `tables` are what it looks things up in. */
 export function replyTo(text: string, tables: Pick<Tables, 'customers' | 'orders'> = { customers: [], orders: [] }): Reply {
   const creating = create.exec(text.trim())
   if (creating) {
-    const name = (creating[1] ?? '').replace(/["'.!?]/g, '').trim() || 'Globex'
+    const name = (creating[1] ?? '').replace(/["'.!?]/g, '').trim() || 'Kiosk am Nordpark'
     return {
       text: `Let's create ${name}. I'll search for it first so we don't add it twice.`,
       plan: {
         goal: `Create the customer ${name}`,
         steps: [
           { kind: 'navigate', path: demoPath, say: 'Opening the customer list' },
-          { kind: 'fill', target: { field: 'search' }, value: name, say: `Searching for ${name}` },
-          { kind: 'pause', target: { action: 'filter' }, say: `No ${name} yet. Narrow the list with the filter if you like, then continue.` },
+          { kind: 'fill', target: { field: 'search' }, value: name, say: `Searching for ${name}`, ask: `Type ${name} here: a customer who is there already shows in the list.` },
+          { kind: 'click', target: { action: 'createCustomer' }, say: `Opening the form for ${name}`, ask: 'Nobody by that name? Then press here for the form.' },
         ],
       },
     }
@@ -131,8 +150,10 @@ export function replyTo(text: string, tables: Pick<Tables, 'customers' | 'orders
   if (deleting) return { text: 'This deletes the customer for everyone. Check it first.', deletes: (deleting[1] ?? '').replace(/["'.!?]/g, '').trim() }
   if (/\bon hold\b/i.test(text)) return onHold(tables)
   if (/\b(overdue|not paid|past due)\b/i.test(text)) return overdue(tables)
+  if (/^yes, check/i.test(text)) return reminders(tables)
+  if (/^no, that was all/i.test(text)) return { text: 'All right. They are under Orders, status open.' }
   if (/\bfail/i.test(text)) return { text: 'There are **three** open orders', error: 'The model did not answer in time.' }
-  return { text: 'I can\n\n- create a customer: "create a customer Globex"\n- show you **where the filter is**: "where is the filter"\n- switch the theme: "dark mode"' }
+  return { text: 'I can\n\n- create a customer: "create a customer Kiosk am Nordpark"\n- show you **where the filter is**: "where is the filter"\n- switch the theme: "dark mode"' }
 }
 
 /** The steps as they stand after `ended` of them; the next one runs. */
@@ -152,7 +173,7 @@ function askToDelete(store: Store, id: string, name: string): Partial<Message> {
 /** The message as it stands when the agent is through with it. */
 function whole(store: Store, id: string, reply: Reply, at: number): Partial<Message> {
   if (reply.plan) plans.set(id, reply.plan)
-  if (reply.sources) sources.set(id, reply.sources)
+  if (reply.replies) replies.set(id, reply.replies)
   return {
     text: reply.text, streaming: false, endedAt: new Date(at).toISOString(),
     ...(reply.steps === undefined ? {} : { steps: stepsAfter(reply.steps, reply.steps.length) }), ...(reply.error === undefined ? {} : { error: reply.error }),
@@ -160,15 +181,18 @@ function whole(store: Store, id: string, reply: Reply, at: number): Partial<Mess
   }
 }
 
-/** Two exchanges, inserted once, so that the dock opens on a conversation: an answer from the data, and one with a plan. */
-export function seedExchange(store: Store): void {
-  if (store.tables.conversation.some(message => message.id === 'demo-user-1')) return
+/** Two exchanges, inserted once, so that the dock opens on a conversation: an answer from the data, and one with a plan. Before the agent starts: it answers what is new. */
+export function seedExchange(store: Store): Store {
+  if (store.tables.conversation.some(message => message.id === 'demo-user-1')) return store
   const now = Date.now()
-  for (const [number, text, ago, took] of [[0, 'Which orders are overdue?', 240_000, 9_000], [1, 'Create a customer Globex', 60_000, 2_000]] as const) {
+  for (const [number, text, ago, took] of [[0, 'Which orders are overdue?', 240_000, 9_000], [1, 'Create a customer Kiosk am Nordpark', 60_000, 2_000]] as const) {
+    const reply = replyTo(text, store.tables)
+    if (reply.sources) sources.set(`demo-agent-${number}`, reply.sources)
     const row = { text: '', createdAt: new Date(now - ago).toISOString() }
     store.insert('conversation', { ...row, id: `demo-user-${number}`, role: 'user', text })
-    store.insert('conversation', { ...row, id: `demo-agent-${number}`, role: 'agent', createdAt: new Date(now - ago + 1000).toISOString(), ...whole(store, `demo-agent-${number}`, replyTo(text, store.tables), now - ago + 1000 + took) })
+    store.insert('conversation', { ...row, id: `demo-agent-${number}`, role: 'agent', createdAt: new Date(now - ago + 1000).toISOString(), ...whole(store, `demo-agent-${number}`, reply, now - ago + 1000 + took) })
   }
+  return store
 }
 
 /** Answers every user message that arrives after the start; returns the stop function, which says whether it ended a run it had begun. */
@@ -185,6 +209,7 @@ export function startFakeAgent(store: Store, options: { delay?: number; interval
   function work(reply: Reply, id = uuidv7(), ended = 0, words = 0): void {
     const steps = reply.steps ?? []
     const all = reply.text.split(' ')
+    if (reply.sources) sources.set(id, reply.sources) // before the first word: its numbers are links from the start
     if (ended === 0 && words === 0) store.insert('conversation', { id, role: 'agent', text: '', createdAt: new Date().toISOString(), streaming: true })
     if (words >= all.length) {
       working.delete(id)

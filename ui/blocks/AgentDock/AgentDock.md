@@ -39,7 +39,7 @@ thread, [Composer](../Composer/Composer.md) writes to it.
 | `dock.ts`, `steps.ts`, `approval.ts` | always: skim | the types of a message, a step and an approval |
 | `AgentDock.vue`, `AgentDock.css` | to change it | the panel, its one status, focus |
 | `AgentAnswer.vue`, `reveal.ts` | how an answer looks | its parts, the even pace of a text that arrives in lumps |
-| `AgentSteps.vue`, `AgentRunning.vue`, `AgentPlan.vue`, `AgentApproval.vue`, `AgentModes.vue` | that part | one file each |
+| `AgentSteps.vue`, `AgentRunning.vue`, `AgentPlan.vue`, `AgentApproval.vue`, `AgentReplies.vue`, `AgentModes.vue` | that part | one file each |
 | `asking.ts`, `plans.ts`, `edge.ts` | what is sent, how a plan runs, the width | one file each |
 | the cards of `Composer`, `MessageList`, `Citation`, `DecisionCard`, `Tour`, `AgentCursor` | when their behaviour shows here | what the parts do |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
@@ -66,6 +66,8 @@ Do not load:
 | `approvalOf` | `(message) => AgentApproval \| undefined` | - | the writes an answer waits for or waited for |
 | `decide` | `MutationTarget<{ id }, { confirm: boolean }>` | - | answers an approval, all writes of it at once. Without it an approval has no Buttons |
 | `suggestions` | `string[]` | - | questions for an empty thread, translated; the first three show |
+| `repliesOf` | `(message) => string[] \| undefined` | - | short answers where the agent asked something ("Yes, both"), under the newest answer once it is written; the first four show, a press sends one as it stands |
+| `aboutOf` | `(message) => AgentAbout[] \| undefined` | - | what went along with a question, `{ id, label, icon? }`, under its text: later nobody knows any more what "it" was |
 | `triggers` | `readonly ComposerTrigger[]` | - | signs that open a list in the composer: `/` for commands, `@` for records |
 | `attach` | `boolean \| string` | `false` | files can go along: `files` brings them, a chip in `about` shows each. A text narrows them as `accept` does |
 | `unattended` | `string[]` | - | actions a plan may press without asking, from `DESIGN.md` |
@@ -79,7 +81,7 @@ that of the person stays as typed. `streaming`: still being written. `endedAt`: 
 `Message` is the row type of the application, with these fields and its own.
 
 `AgentStep`: `{ id, label, doing?, status: 'waiting' | 'running' | 'done' | 'failed' | 'declined', detail? }`. `label` is a sentence for the
-person ("Searched customers for Initech"), `doing` the same while it runs ("Searching customers for Initech"), `detail` what came of it.
+person ("Searched customers for Bar Centrale"), `doing` the same while it runs ("Searching customers for Bar Centrale"), `detail` what came of it.
 Never the name of a tool, never JSON.
 
 `AgentApproval`: `{ writes: { title, details?, danger? }[], status: 'pending' | 'approved' | 'declined', by?, decidedAt?, error? }`. `title` names the
@@ -105,7 +107,7 @@ act with its object ("Delete order SO-10300"), `details` the exact values, `erro
 | `navigate` | `path` | a plan goes to another page, or a link into the application was pressed: `router.push(path)` |
 | `close` | none | the X in the head |
 | `running` | `boolean` | a plan begins or is over, also because the dock was closed: bind it to AppShell's `dockCollapsed` |
-| `source` | `source, message` | a source was opened; one with an `href` goes there by itself, too |
+| `source` | `source, message` | a source was opened; one with an `href` goes there by itself, too. Without a listener a source that has no `href` offers no Open |
 | `files` | `File[]` | picked, pasted or dropped: upload them and put a chip for each into `about` ([Composer](../Composer/Composer.md)) |
 | `retryFile` | `id` | try an upload again that failed |
 
@@ -113,6 +115,7 @@ act with its object ("Delete order SO-10300"), `details` the exact values, `erro
 
 | Slot | Props | Content |
 |------|-------|---------|
+| `head` | none | in the head, before the plus: a [Menu](../../Menu/Menu.md) of earlier conversations. To show another one give the dock its `conversation` and its `:key` |
 | `approval` | `{ message, approval }` | in place of the approval: a [DecisionCard](../DecisionCard/DecisionCard.md) of your own |
 | `foot` | `{ message }` | after Copy and "Answer again" under the newest answer: a rating |
 
@@ -128,6 +131,7 @@ decision. The dock adds nothing by itself.
   `error` and writes into the same message, or puts a new one in its place.
 - **Stop** stands where Send was. The server then ends the answer: `streaming` off, or a short message when nothing was
   written. What is sent meanwhile waits and goes out after the answer, but not after one that failed.
+- **Without a connection** (`reconnecting`) a question waits in the composer and goes out once when it is back.
 - **An approval** changes nothing in the page: the Button stays busy until a push moves `status`. While it is pending there is no
   "Answer again".
 
@@ -142,6 +146,9 @@ decision. The dock adds nothing by itself.
 A double click on the edge gives the width of the look back. It is kept in this browser (`ui.dockWidth`) and set as `--ui-dock-w` on
 `<html>`: from 20 to 48 rem, never more than half of the window.
 
+A Button that goes with what it did hands the focus on: "Do it" to "Take over" and that to "Continue", Retry, "Answer again" and a
+sentence that was sent to the field. On a touch screen it goes to the dock, so that no keyboard covers the answer.
+
 ## Motion
 
 The question goes to the top and stays there, and the answer grows under it: nothing that is being read moves. Text that comes in lumps
@@ -151,17 +158,17 @@ Steps fold like a [Disclosure](../../Disclosure/Disclosure.md) and open by thems
 ## On tablets and phones
 
 The dock lies over the page. While a plan runs, `dockCollapsed` leaves a strip of it with the step and Take over, so that the plan
-reaches the page. The composer is one line until somebody writes.
+reaches the page; where the plan waits for the person it says "your turn". The composer is one line until somebody writes.
 
 ## Screen readers
 
-Said once each: "Thinking", every step that begins, what waits for a yes, and the finished answer as words, with the reason when it broke
+Said once each: "Thinking", every step that begins, what waits for a yes since the last question, and the finished answer as words, with the reason when it broke
 off. Not the pushes, not the thread that was there, not the seconds. Checked in the DOM, not with a screen reader.
 
 ## Texts
 
 `ui.agent*`, `ui.askAgent`, `ui.thinking`, `ui.showMe`, `ui.doIt`, `ui.takeOver`, `ui.stop`, `ui.stepOf`, `ui.planStopped`, `ui.tourAgain`, `ui.continue`,
-`ui.retry`, `ui.done`, `ui.close`, `ui.conversation`, `ui.messageYou`, `ui.approvalNeeded`, `ui.applyChanges`, `ui.waiting`, `ui.running`, `ui.failed`, `ui.declined`, and those of the
+`ui.retry`, `ui.done`, `ui.close`, `ui.conversation`, `ui.messageYou`, `ui.approvalNeeded`, `ui.namesMore`, `ui.applyChanges`, `ui.waiting`, `ui.running`, `ui.failed`, `ui.declined`, and those of the
 pieces it uses.
 
 ## Agent
@@ -182,4 +189,7 @@ The dock is `data-agent-ui`: a press in it never counts as taking over, and no p
 - On a phone the dock covers the page a link opened: close it in the `navigate` handler there.
 - A push must bring a new object for a message that changed; the others are not drawn again.
 - When a run ends the server ends its running step, too: otherwise the line goes on turning.
+- In a table the names take a second line before an amount leaves the picture; what is wider still scrolls in its place. Four columns
+  fit, so ask the model for no more.
+- Put the sources on the message with its first word, not with its end: until then `[1]` is text.
 - The whole thread is read at once: fine for some hundred messages. Begin a new conversation with `renew`.

@@ -176,10 +176,13 @@ test('a plan somebody took over says where it stopped and goes on from there', a
   const view = await mountDock({ planOf: (message: Message) => (message.id === 'msg-2' ? plan(['textarea', 'textarea']) : undefined) })
   const state = () => view.root.querySelector<HTMLElement>('.ui-agent-plan__state')
   jest.useFakeTimers()
+  button(view, 'Do it')?.focus()
   button(view, 'Do it')?.click()
   await walk(2000)
+  expect(document.activeElement).toBe(button(view, 'Take over')!) // what stands in the place of the Button that went
   button(view, 'Take over')?.click()
   await walk(3000)
+  expect(document.activeElement).toBe(button(view, 'Continue')!)
   expect(state()?.dataset['state']).toBe('stopped')
   expect(state()?.textContent?.trim()).toBe('Stopped at step 2 of 2')
   expect(button(view, 'From the start')).toBeDefined()
@@ -192,6 +195,16 @@ test('a plan somebody took over says where it stopped and goes on from there', a
   expect(state()?.textContent?.trim()).toBe('Done, 2 steps')
 })
 
+test('a step that waits for the person says so and turns nothing', async () => {
+  const asking = { goal: 'Create Globex', steps: [{ kind: 'pause' as const, target: { selector: 'textarea' }, say: 'Have a look' }, { kind: 'spotlight' as const, target: { selector: 'textarea' }, say: 'Going on' }] }
+  const view = await mountDock({ planOf: (message: Message) => (message.id === 'msg-2' ? asking : undefined) })
+  const row = () => view.root.querySelector('.ui-agent-plan__row')
+  button(view, 'Do it')?.click()
+  await settle()
+  expect(row()?.querySelector('.ui-agent-plan__state')?.textContent?.trim()).toBe('Step 1 of 2: your turn')
+  expect(row()?.querySelector('[data-busy]')).toBeNull()
+})
+
 test('a step that finds nothing on the page is named, with Retry', async () => {
   const view = await mountDock({ planOf: (message: Message) => (message.id === 'msg-2' ? plan(['textarea', '#nowhere']) : undefined) })
   jest.useFakeTimers()
@@ -199,8 +212,8 @@ test('a step that finds nothing on the page is named, with Retry', async () => {
   await walk(20_000)
   jest.useRealTimers()
   await settle()
-  expect(view.root.querySelector('.ui-agent-plan__state')?.textContent?.trim()).toBe('Step 2 of 2 did not go through')
-  expect(view.root.querySelector('.ui-agent-plan summary')?.textContent?.trim()).toBe('Create Globex, 2 steps, 1 failed')
+  expect(view.root.querySelector('.ui-agent-plan__state')?.textContent?.trim()).toBe('Step 2 of 2 did not go through The assistant could not find the next step on this page.')
+  expect(view.root.querySelector('.ui-agent-plan summary')?.textContent?.trim()).toBe('Create Globex, 2 steps') // how it went stands below, once
   expect(button(view, 'Retry')).toBeDefined()
 })
 

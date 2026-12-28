@@ -1,5 +1,6 @@
 // The dock's logic without Vue: the order of the thread, when the agent owes an answer or is writing
 // one, and the row MessageList draws for a message.
+import type { IconName } from '../../Icon/icons'
 import type { ListMessage } from '../MessageList/rows'
 
 /** What the agent does with a question: it answers, shows where, or does it on the page. */
@@ -19,9 +20,21 @@ export interface ChatMessage {
   error?: string | undefined
 }
 
+/** Something that went along with a question: the record that was open, a file. A chip of the Composer is one. */
+export interface AgentAbout {
+  id: string
+  label: string
+  icon?: IconName | undefined
+}
+
 /** The thread oldest first, whatever order the read answers in. */
 export function thread<Message extends ChatMessage>(messages: readonly Message[]): Message[] {
   return [...messages].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))
+}
+
+/** What came after the last question of the person. */
+export function sinceQuestion<Message extends ChatMessage>(messages: readonly Message[]): Message[] {
+  return messages.slice(messages.map((message) => message.role).lastIndexOf('user') + 1)
 }
 
 /** Text the user can see; a run that has started and not written yet has none. */

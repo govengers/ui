@@ -1,7 +1,7 @@
 // AgentDock mounted (D69, D98): what it asks of the server and how often, and where the focus goes.
 // What an answer shows is in AgentAnswer.mounted.test.ts, how the thread scrolls in MessageList's tests.
 import { afterEach, expect, spyOn, test } from 'bun:test'
-import { shallowRef, type Component } from 'vue'
+import { nextTick, shallowRef, type Component } from 'vue'
 import { ApiError, mutation, type LiveConnection, type NoParameters } from '../../../demo/src/api/runtime'
 import { calls, live, type Message } from '../../../demo/src/fake/api'
 import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
@@ -162,7 +162,7 @@ test('only the newest answer can be tried again, and not one that waits for a ye
 
 test('an empty thread offers three questions; one goes out once, keeps the draft and leaves the focus in the composer', async () => {
   const view = await mountDock({ suggestions: ['One?', 'Two?', 'Three?', 'Four?'] }, true)
-  const offered = () => [...view.root.querySelectorAll<HTMLButtonElement>('.ui-agent-dock__suggestion')]
+  const offered = () => [...view.root.querySelectorAll<HTMLButtonElement>('.ui-agent-replies__one')]
   expect(offered().map(one => one.textContent)).toEqual(['One?', 'Two?', 'Three?'])
   field(view).value = 'half a thought'
   field(view).dispatchEvent(new Event('input', { bubbles: true }))
@@ -172,6 +172,7 @@ test('an empty thread offers three questions; one goes out once, keeps the draft
   await settle()
   expect(alert(view)).toBe('Try again.')
   refused = false
+  offered()[1]?.focus()
   offered()[1]?.click()
   offered()[1]?.click()
   await settle()
@@ -179,6 +180,11 @@ test('an empty thread offers three questions; one goes out once, keeps the draft
   await settle()
   expect(sent).toEqual([{ text: 'Two?', mode: 'chat' }, { text: 'Two?', mode: 'chat' }])
   expect(field(view).value).toBe('half a thought')
+  // Pressed twice: the second press puts the focus back on the Button, which goes when the question has come.
+  expect(document.activeElement).toBe(offered()[1]!)
+  view.engine.store.insert('conversation', { id: 'q1', role: 'user', text: 'Two?', createdAt: new Date().toISOString() })
+  await settle()
+  expect(offered()).toEqual([])
   expect(document.activeElement).toBe(field(view))
 })
 
@@ -276,4 +282,100 @@ test('the width follows the arrow keys within its bounds, is kept, and a double 
   again.root.querySelector('[role="separator"]')?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
   expect(dock()).toBe('')
   expect(localStorage.getItem('ui.dockWidth')).toBeNull()
+})
+
+test('Retry and Answer again hand the focus to the field when they go', async () => {
+  const view = await mountDock({ retry })
+  reply(view, 'msg-3', { streaming: false, error: 'The model did not answer in time.' })
+  await settle()
+  answer(view, 'retryAnswer', async () => { view.engine.store.update('conversation', 'msg-3', { error: '', text: '', streaming: true }) })
+  named(view, 'Retry')?.focus()
+  named(view, 'Retry')?.click()
+  await settle()
+  expect(named(view, 'Retry')).toBeUndefined()
+  expect(document.activeElement).toBe(field(view))
+  finish(view, 'msg-3')
+  await settle()
+  named(view, 'Answer again')?.focus()
+  named(view, 'Answer again')?.click()
+  await settle()
+  expect(document.activeElement).toBe(field(view))
+})
+
+test('an answer that asks something can be answered with one press, once, until something newer is there', async () => {
+  const view = await mountDock({ repliesOf: (message: Message) => (message.id === 'msg-3' ? ['Yes, both', 'Only the first', 'Neither', 'Later', 'One too many'] : undefined) })
+  const offered = () => [...view.root.querySelectorAll<HTMLButtonElement>('.ui-agent-replies__one')]
+  reply(view, 'msg-3')
+  await settle()
+  expect(offered()).toEqual([]) // still being written
+  finish(view, 'msg-3')
+  await settle()
+  expect(offered().map(one => one.textContent)).toEqual(['Yes, both', 'Only the first', 'Neither', 'Later'])
+  const sent = answer(view, 'sendMessage', async () => undefined)
+  offered()[1]?.click()
+  offered()[1]?.click()
+  offered()[0]?.click()
+  await settle()
+  expect(sent).toEqual([{ text: 'Only the first', mode: 'chat' }])
+  expect(offered()[1]?.getAttribute('aria-busy') ?? offered()[1]?.dataset['state']).toBeTruthy()
+  view.engine.store.insert('conversation', { id: 'q1', role: 'user', text: 'Only the first', createdAt: new Date().toISOString() })
+  await settle()
+  expect(offered()).toEqual([])
+})
+
+test('what went along with a question stands under it', async () => {
+  const view = await mountDock({ aboutOf: (message: Message) => (message.id === 'q1' ? [{ id: 'cus-4', label: 'Bar Centrale', icon: 'users' }, { id: 'f1', label: 'delivery-note.pdf' }] : undefined) })
+  view.engine.store.insert('conversation', { id: 'q1', role: 'user', text: 'Put them on hold', createdAt: new Date().toISOString() })
+  await settle()
+  const row = view.root.querySelector('[data-message="q1"]')!
+  expect([...row.querySelectorAll('.ui-agent-dock__about li')].map(one => one.textContent)).toEqual(['Bar Centrale', 'delivery-note.pdf'])
+  expect(row.querySelector('.ui-message__text')?.textContent?.startsWith('Put them on hold')).toBe(true) // the text keeps its spaces, and has none that nobody wrote
+  expect(view.root.querySelectorAll('.ui-agent-dock__about')).toHaveLength(1)
+})
+
+test('a request that waits is said, and does not silence the next question', async () => {
+  const waits = { status: 'pending', writes: [{ title: 'Delete order SO-10300' }] }
+  const view = await mountDock({ approvalOf: (message: Message) => (message.id === 'msg-3' ? waits : undefined) })
+  const said = () => view.root.querySelector('.ui-agent-dock > p[aria-live]')?.textContent
+  reply(view, 'msg-3', { streaming: false })
+  await settle()
+  expect(said()).toBe('Needs your approval: Delete order SO-10300')
+  view.engine.store.insert('conversation', { id: 'q1', role: 'user', text: 'Who is on hold?', createdAt: new Date().toISOString() })
+  await settle()
+  expect(said()).toBe('Thinking')
+})
+
+test('without a listener for sources, one that has no address offers no Open', async () => {
+  const sources = { sourcesOf: () => [{ title: 'Terms of payment', quote: 'Due after 10 days.' }] }
+  const offers = async (more: Record<string, unknown>) => {
+    const view = await mountDock({ ...sources, ...more })
+    reply(view, 'msg-3', { text: 'A reminder goes out after 14 days [1].', streaming: false })
+    await settle()
+    const mark = [...view.root.querySelectorAll<HTMLElement>('[data-message="msg-3"] .ui-citation-mark')][0]!
+    mark.click()
+    await settle()
+    const found = named(view, 'Open') !== undefined || [...document.querySelectorAll('button')].some(one => one.textContent?.trim() === 'Open')
+    view.unmount()
+    return found
+  }
+  expect(await offers({})).toBe(false)
+  expect(await offers({ onSource: () => undefined })).toBe(true)
+})
+
+test('without a connection a question waits in the composer and goes out when it is back', async () => {
+  const view = await mountDock()
+  const sent = answer(view, 'sendMessage', async () => undefined)
+  field(view).value = 'Who is on hold?'
+  field(view).dispatchEvent(new Event('input', { bubbles: true }))
+  await settle(1)
+  view.engine.store.dropSockets() // the harness is back after a few milliseconds
+  const link = (): string => view.pair.value.connection.status
+  while (link() !== 'reconnecting') await settle(1)
+  key(field(view), 'Enter')
+  await nextTick()
+  expect(sent).toEqual([])
+  expect(view.root.querySelector('.ui-agent-dock__composer')?.textContent).toContain('Who is on hold?')
+  while (link() !== 'open') await settle(1)
+  await settle()
+  expect(sent).toEqual([{ text: 'Who is on hold?', mode: 'chat' }])
 })

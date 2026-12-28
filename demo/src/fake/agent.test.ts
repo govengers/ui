@@ -4,11 +4,11 @@ import { createFakeEngine } from './engine'
 import { starter } from './starter'
 
 describe('fake agent', () => {
-  test('create a customer: fill the search with the name, pause on the filter', () => {
-    const reply = replyTo('Create a customer called "Globex".')
-    expect(reply.plan?.steps.map(step => step.kind)).toEqual(['navigate', 'fill', 'pause'])
-    expect(reply.plan?.steps[1]).toMatchObject({ target: { field: 'search' }, value: 'Globex' })
-    expect(replyTo('new customer').plan?.goal).toBe('Create the customer Globex')
+  test('create a customer: fill the search with the name, open the form', () => {
+    const reply = replyTo('Create a customer called "Bar Lumen".')
+    expect(reply.plan?.steps.map(step => step.kind)).toEqual(['navigate', 'fill', 'click'])
+    expect(reply.plan?.steps[1]).toMatchObject({ target: { field: 'search' }, value: 'Bar Lumen' })
+    expect(replyTo('new customer').plan?.goal).toBe('Create the customer Kiosk am Nordpark')
   })
 
   test('filter and theme questions get guide plans, anything else the three skills', () => {
@@ -49,12 +49,12 @@ describe('fake agent', () => {
     seedExchange(store)
     const before = store.tables.conversation.length
     const stop = startFakeAgent(store, { delay: 1, interval: 1 })
-    store.insert('conversation', { id: 'u1', role: 'user', text: 'new customer Initech', createdAt: new Date().toISOString() })
+    store.insert('conversation', { id: 'u1', role: 'user', text: 'new customer Bar Lumen', createdAt: new Date().toISOString() })
     while (store.tables.conversation.at(-1)?.streaming !== false) await new Promise(resolve => setTimeout(resolve, 1))
     stop()
     const added = store.tables.conversation.slice(before)
     expect(added.map(message => message.role)).toEqual(['user', 'agent'])
-    expect(planOf(added[1]!)?.goal).toBe('Create the customer Initech')
-    expect(planOf(store.tables.conversation.find(message => message.id === 'demo-agent-1')!)?.goal).toBe('Create the customer Globex')
+    expect(planOf(added[1]!)?.goal).toBe('Create the customer Bar Lumen')
+    expect(planOf(store.tables.conversation.find(message => message.id === 'demo-agent-1')!)?.goal).toBe('Create the customer Kiosk am Nordpark')
   })
 })

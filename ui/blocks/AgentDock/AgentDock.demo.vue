@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, defineComponent, onBeforeUnmount, provide, ref, shallowRef } from 'vue'
+import { computed, defineComponent, onBeforeUnmount, provide, ref, shallowReactive, shallowRef } from 'vue'
 import { useRouter } from 'vue-router'
 import { createLivePair, mutation, type LiveConnection, type LivePair, type MutationTarget, type NoParameters } from '@/api/runtime'
 import { livePairKey, useLiveList } from '@/api/vue'
 import { calls, live } from '@/fake/api'
-import { demoPath, planOf, replyTo, seedExchange, sourcesOf, startFakeAgent } from '@/fake/agent'
+import { demoPath, planOf, repliesOf, replyTo, seedExchange, sourcesOf, startFakeAgent } from '@/fake/agent'
+import type { Message } from '@/fake/data'
 import { createFakeEngine } from '@/fake/engine'
 import { engine, pair } from '@/fake/live'
 import { company } from '@/fake/people'
@@ -14,6 +15,7 @@ import Badge from '../../Badge/Badge.vue'
 import Button from '../../Button/Button.vue'
 import Icon from '../../Icon/Icon.vue'
 import Input from '../../Input/Input.vue'
+import Menu from '../../Menu/Menu.vue'
 import Page from '../../Page/Page.vue'
 import PageHeader from '../../PageHeader/PageHeader.vue'
 import type { ComposerChip, ComposerTrigger } from '../Composer/composer'
@@ -24,23 +26,37 @@ import type { AgentMode, ChatMessage } from './dock'
 import type { AgentStep } from './steps'
 
 // A scripted agent answers here, from the data of the page. The fake api has no call that stops, repeats
-// or begins anew, so the connection handed to the dock answers those three itself.
-seedExchange(engine.store)
-let stopAgent = startFakeAgent(engine.store)
+// or begins anew, so the connection handed to the dock (Served) answers those three itself.
+let stopAgent = startFakeAgent(seedExchange(engine.store))
 onBeforeUnmount(() => stopAgent())
 const call = (name: string) => mutation<NoParameters, undefined, unknown>({ name, method: 'POST', path: `/conversation/${name}`, pathParameters: [], body: false, content: false })
 const cancelAnswer = call('cancelAnswer')
 const newConversation = call('newConversation')
 const retryAnswer = mutation<{ id: string }, undefined, unknown>({ name: 'retryAnswer', method: 'POST', path: '/conversation/{id}/retry', pathParameters: ['id'], body: false, content: false })
+/** Conversations before this one; an application reads them from its server and hands the dock another `conversation`. */
+const earlier = shallowRef<{ title: string; messages: Message[] }[]>([{
+  title: 'Where is the filter?',
+  messages: [
+    { id: 'earlier-1', role: 'user', text: 'Where is the filter?', createdAt: new Date(Date.now() - 86_400_000).toISOString() },
+    { id: 'earlier-2', role: 'agent', text: replyTo('Where is the filter?').text, createdAt: new Date(Date.now() - 86_398_000).toISOString() },
+  ],
+}])
+function change(messages: Message[]): void {
+  stopAgent()
+  const now = [...engine.store.tables.conversation]
+  earlier.value = [...(now.length > 0 ? [{ title: now.find((message) => message.role === 'user')?.text ?? '', messages: now }] : []), ...earlier.value.filter((one) => one.messages !== messages)]
+  for (const { id } of now) engine.store.remove('conversation', id)
+  for (const message of messages) engine.store.insert('conversation', message)
+  stopAgent = startFakeAgent(engine.store)
+}
+const past = computed(() => [{ heading: 'Earlier conversations', items: earlier.value.map((one) => ({ label: one.title, run: () => change(one.messages) })) }])
 const own: Record<string, (parameters: { id: string }) => void> = {
   cancelAnswer() {
     const { conversation } = engine.store.tables
     if (!stopAgent() && conversation.at(-1)?.role === 'user') engine.store.insert('conversation', { id: `stopped-${Date.now()}`, role: 'agent', text: 'Stopped.', createdAt: new Date().toISOString() })
     stopAgent = startFakeAgent(engine.store)
   },
-  newConversation() {
-    for (const { id } of [...engine.store.tables.conversation]) engine.store.remove('conversation', id)
-  },
+  newConversation: () => change([]),
   retryAnswer({ id }) {
     const { conversation } = engine.store.tables
     const question = conversation[conversation.findIndex((message) => message.id === id) - 1]
@@ -49,15 +65,27 @@ const own: Record<string, (parameters: { id: string }) => void> = {
     if (question) engine.store.remove('conversation', question.id)
   },
 }
+/** What went along with which question; in an application the message has it. */
+const went = shallowReactive(new Map<string, readonly ComposerChip[]>())
 const real = pair.value.connection
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function answer(target: MutationTarget<any, any, unknown>, parameters: any, body: any): Promise<unknown> {
   const act = own[target.name]
-  if (!act) return real.call(target, parameters, body)
+  if (!act) {
+    const along = about.value.filter((chip) => body?.about?.includes(chip.id))
+    const answered = await real.call(target, parameters, body)
+    if (along.length > 0) went.set((answered as Message).id, along)
+    return answered
+  }
   await new Promise((resolve) => setTimeout(resolve, 200))
   return act(parameters)
 }
-provide(livePairKey, shallowRef<LivePair>({ ...pair.value, connection: new Proxy(real, { get: (target, key) => (key === 'call' ? answer : Reflect.get(target, key)) }) as LiveConnection }))
+const Served = defineComponent({
+  setup(_, { slots }) {
+    provide(livePairKey, shallowRef<LivePair>({ ...pair.value, connection: new Proxy(real, { get: (target, key) => (key === 'call' ? answer : Reflect.get(target, key)) }) as LiveConnection }))
+    return () => slots['default']?.()
+  },
+})
 
 // An empty thread needs a server of its own.
 const fresh = createFakeEngine(starter)
@@ -106,17 +134,18 @@ const pending: AgentApproval = {
   status: 'pending',
   writes: [
     { title: 'Set the delivery address of Bar Centrale', details: [{ label: 'Street', value: 'Via San Lorenzo 41' }, { label: 'City', value: '16121 Genova' }, { label: 'Note', value: 'Through the yard gate, weekdays from 07:00 to 15:30' }] },
-    { title: 'Delete order SO-10300', details: [{ label: 'Total', value: '1,200.00 EUR' }], danger: true },
+    { title: 'Delete order SO-10300', details: [{ label: 'Total', value: '1,184.50 EUR' }], danger: true },
   ],
 }
 const approved: AgentApproval = { status: 'approved', by: 'Mirela Tănase', decidedAt: at, writes: [pending.writes[1]!], error: 'Order SO-10300 has been shipped and cannot be deleted.' }
-const plan = replyTo('create a customer Globex').plan!
+const plan = replyTo('create a customer Kiosk am Nordpark').plan!
+const first = 'I look for Kiosk am Nordpark first, so that we do not add it twice.'
 </script>
 
 <template>
   <section>
     <h2>Beside the page, in the shell</h2>
-    <div class="frame"><div class="screen">
+    <div class="frame"><div class="screen"><Served>
       <AppShell :title="company.name" :nav="nav" :dock-collapsed="running">
         <template #actions><Button variant="ghost" data-agent-open :aria-expanded="open" @click="open = !open"><template #icon><Icon name="bot" /></template>Assistant</Button></template>
         <Page data-page="demo.customers">
@@ -137,12 +166,18 @@ const plan = replyTo('create a customer Globex').plan!
         <template v-if="open" #dock>
           <AgentDock
             v-model:mode="mode" v-model:about="about" :conversation="live.conversation" :send="calls.sendMessage" :cancel="cancelAnswer" :retry="retryAnswer" :renew="newConversation" :suggestions="questions" :triggers="commands" attach
-            :plan-of="planOf" :steps-of="(message) => message.steps" :sources-of="sourcesOf" :approval-of="(message) => message.approval" :decide="calls.decideWrites"
+            :plan-of="planOf" :steps-of="(message) => message.steps" :sources-of="sourcesOf" :about-of="(message) => went.get(message.id)" :replies-of="repliesOf" :approval-of="(message) => message.approval" :decide="calls.decideWrites"
             @navigate="router.push($event)" @running="running = $event" @close="open = false" @files="addFiles"
-          />
+          >
+            <template v-if="earlier.length > 0" #head>
+              <Menu :items="past" align="end">
+                <template #trigger="{ toggle, expanded }"><Button size="sm" variant="ghost" label="Earlier conversations" v-bind="expanded" @click="toggle"><template #icon><Icon name="history" /></template></Button></template>
+              </Menu>
+            </template>
+          </AgentDock>
         </template>
       </AppShell>
-    </div></div>
+    </Served></div></div>
   </section>
 
   <section>
@@ -154,17 +189,18 @@ const plan = replyTo('create a customer Globex').plan!
       <div><h3>Two writes wait for a yes</h3><AgentAnswer :message="said('asks', 'I would change two things.')" :approval="pending" :decide="calls.decideWrites" /></div>
       <div><h3>Approved, and it did not work</h3><AgentAnswer :message="said('approved', 'I would delete the order.')" :approval="approved" /></div>
       <div><h3>Declined</h3><AgentAnswer :message="said('declined', 'I would change two things.')" :approval="{ ...pending, status: 'declined', decidedAt: at }" /></div>
-      <div><h3>It works on the page</h3><AgentAnswer :message="said('drives', 'I search for Globex first, so that we do not add it twice.')" :plan="plan" :run="{ id: 'drives', plan, way: 'do', index: 1, state: 'running' }" /></div>
-      <div><h3>Somebody took over</h3><AgentAnswer :message="said('stopped', 'I search for Globex first, so that we do not add it twice.')" :plan="plan" :run="{ id: 'stopped', plan, way: 'do', index: 1, state: 'stopped' }" /></div>
-      <div><h3>A step did not go through</h3><AgentAnswer :message="said('broke', 'I search for Globex first, so that we do not add it twice.')" :plan="plan" :run="{ id: 'broke', plan, way: 'do', index: 2, state: 'failed' }" /></div>
-      <div><h3>All of it is done</h3><AgentAnswer :message="said('done', 'I search for Globex first, so that we do not add it twice.')" :plan="plan" :run="{ id: 'done', plan, way: 'do', index: 2, state: 'done' }" /></div>
+      <div><h3>It works on the page</h3><AgentAnswer :message="said('drives', first)" :plan="plan" :run="{ id: 'drives', plan, way: 'do', index: 1, state: 'running' }" /></div>
+      <div><h3>It waits for you</h3><AgentAnswer :message="said('asks-you', first)" :plan="plan" :run="{ id: 'asks-you', plan, way: 'do', index: 2, state: 'running', asks: true }" /></div>
+      <div><h3>Somebody took over</h3><AgentAnswer :message="said('stopped', first)" :plan="plan" :run="{ id: 'stopped', plan, way: 'do', index: 1, state: 'stopped' }" /></div>
+      <div><h3>A step did not go through</h3><AgentAnswer :message="said('broke', first)" :plan="plan" :run="{ id: 'broke', plan, way: 'do', index: 2, state: 'failed', why: 'The assistant could not find the next step on this page.' }" /></div>
+      <div><h3>All of it is done</h3><AgentAnswer :message="said('done', first)" :plan="plan" :run="{ id: 'done', plan, way: 'do', index: 2, state: 'done' }" /></div>
     </div>
   </section>
 
   <section>
     <h2>The first question</h2>
     <div class="first">
-      <FirstVisit><AgentDock :conversation="live.conversation" :send="calls.sendMessage" :steps-of="(message) => message.steps" :sources-of="sourcesOf" :suggestions="questions" @navigate="router.push($event)" /></FirstVisit>
+      <FirstVisit><AgentDock :conversation="live.conversation" :send="calls.sendMessage" :steps-of="(message) => message.steps" :sources-of="sourcesOf" :replies-of="repliesOf" :suggestions="questions" @navigate="router.push($event)" /></FirstVisit>
     </div>
   </section>
 </template>

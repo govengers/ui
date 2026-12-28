@@ -3,7 +3,7 @@
 // work, the text with its sources, writes that wait for the person, a plan, and under the newest answer
 // Copy and Try again. A link into the app goes to the page as a path. A run that failed says why
 // under what it wrote.
-import { computed, toRef } from 'vue'
+import { computed, getCurrentInstance, toRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { MutationTarget } from '@/api/runtime'
 import Button from '../../Button/Button.vue'
@@ -45,6 +45,8 @@ const emit = defineEmits<{ start: [way: PlanRun['way']]; stop: []; resume: []; n
 defineSlots<{ approval?: () => unknown; foot?: () => unknown }>()
 
 const { t, locale } = useI18n()
+/** Only what somebody listens to is offered: without it a source that has no address has no Open. */
+const opens = getCurrentInstance()?.vnode.props?.['onSource'] ? { open: (source: CitationSource) => emit('source', source) } : {}
 const message = toRef(props, 'message')
 const live = computed(() => streams(message.value))
 const text = useReveal(() => message.value.text, () => live.value)
@@ -64,7 +66,7 @@ function onClick(event: MouseEvent): void {
     <AgentSteps v-if="steps?.length" :steps="steps" :started-at="message.createdAt" :ended-at="message.endedAt" />
     <div v-if="written(message)" class="ui-agent-answer__text" :data-live="live || undefined" @click="onClick">
       <!-- Around every text: sources that come with the end must not draw it anew under somebody's selection. -->
-      <CitationText :sources="sources ?? []" :list="!live" @open="(source) => emit('source', source)"><MarkdownView data-spoken :source="text" :streaming="live" /></CitationText>
+      <CitationText :sources="sources ?? []" :list="!live" v-on="opens"><MarkdownView data-spoken :source="text" :streaming="live" /></CitationText>
     </div>
     <div v-if="failed(message)" class="ui-agent-answer__failed">
       <p data-spoken><Icon name="circle-exclamation-point" size="sm" /><span>{{ message.error }}</span></p>
@@ -90,6 +92,13 @@ function onClick(event: MouseEvent): void {
 /* A block that comes in while the text is written fades in; a word does not. */
 .ui-agent-answer__text[data-live] :deep(.ui-markdown > *) { animation: ui-agent-answer-block var(--ui-duration) var(--ui-ease-out) backwards; }
 @keyframes ui-agent-answer-block { from { opacity: 0; } }
+/* In the width of a dock a table keeps what it says rather than the air between: closer columns, none after the last,
+   and a name takes a second line before an amount leaves the picture. */
+@container ui-agent-dock (width < 32rem) {
+  .ui-agent-answer__text :deep(.ui-markdown table :is(th, td)) { padding-inline: 0 var(--ui-space-3); }
+  .ui-agent-answer__text :deep(.ui-markdown table :is(th, td):not([align="right"], :has(> a:only-child))) { white-space: normal; }
+  .ui-agent-answer__text :deep(.ui-markdown table :is(th, td):last-child) { padding-inline-end: 0; }
+}
 /* The one link of a list item or a table cell names a record: a target of its own, not a link in a sentence (D87). */
 @media (pointer: coarse) {
   .ui-agent-answer__text :deep(.ui-markdown :is(li, td) > a:only-child) { display: inline-flex; align-items: center; min-width: var(--ui-touch-min); min-height: var(--ui-touch-min); }

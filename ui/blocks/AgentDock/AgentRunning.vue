@@ -8,6 +8,8 @@ import { useNow } from '../../now'
 
 const props = defineProps<{
   text: string
+  /** It stands still until the person did something: a hand in place of the mark that turns. */
+  waits?: boolean | undefined
   /** Since when, as ISO: by the server's clock, so a reload keeps it. */
   since?: string | undefined
 }>()
@@ -20,7 +22,7 @@ const seconds = computed(() => (props.since === undefined ? 0 : Math.floor((now.
 
 <template>
   <span class="ui-agent-running">
-    <Icon name="loader-circle" size="sm" busy />
+    <Icon :name="waits ? 'hand' : 'loader-circle'" size="sm" :busy="!waits" />
     <span class="ui-swap"><Transition name="ui-swap"><span :key="text" class="ui-agent-running__text">{{ text }}</span></Transition></span>
     <!-- Not said: it changes every second. -->
     <span v-if="seconds >= shown" class="ui-agent-running__time" aria-hidden="true">{{ formatSpan(seconds) }}</span>

@@ -28,8 +28,10 @@
 
 .ui-agent-dock .ui-agent-dock__log { --ui-messages-text: var(--ui-text-sm); height: auto; }
 .ui-agent-dock__hint { margin-block-end: var(--ui-space-3); font-size: var(--ui-text-sm); color: var(--ui-muted); }
-/* A question may be longer than the dock is wide: it wraps, unlike a Button's label. */
-.ui-agent-dock__suggestion.ui-button { justify-content: flex-start; max-width: 100%; margin-block-end: var(--ui-space-2); padding-block: var(--ui-space-2); font-size: var(--ui-text-sm); line-height: var(--ui-leading-tight); text-align: start; white-space: normal; }
+/* What went along: a line of its own under the question, a name and no box in the box. */
+.ui-agent-dock__about { display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-3); margin: var(--ui-space-1) 0 0; padding: 0; font-size: var(--ui-text-xs); color: var(--ui-muted); list-style: none; }
+.ui-agent-dock__about > li { display: flex; align-items: center; gap: var(--ui-space-1); min-width: 0; overflow-wrap: anywhere; }
+.ui-agent-dock__replies { padding: var(--ui-space-3) var(--ui-messages-p) 0; }
 .ui-agent-dock__thinking { padding: var(--ui-space-4) var(--ui-messages-p) 0; font-size: var(--ui-text-sm); color: var(--ui-muted); }
 .ui-agent-dock__refused { padding: var(--ui-space-1) var(--ui-space-4); font-size: var(--ui-text-sm); color: var(--ui-danger); }
 
