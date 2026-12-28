@@ -85,9 +85,9 @@ async function render(cards: Card[]): Promise<void> {
     for (const card of cards) {
       for (const scheme of ['light', 'dark'] as const) {
         await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
-        await page.goto(`${base}${route(card)}`, { waitUntil: 'networkidle' })
+        await page.goto(`${base}${route(card)}?bare=1`, { waitUntil: 'networkidle' })
         await page.locator('article.demo').waitFor()
-        await page.addStyleTag({ content: `header.top { position: static !important; } ${stillStyle}` })
+        await page.addStyleTag({ content: stillStyle })
         await page.locator('article.demo').screenshot({ path: join(out, `${card.name}.${scheme}.png`) })
         console.log(`${card.name}.${scheme}.png`)
       }

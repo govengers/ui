@@ -2,6 +2,9 @@ import { copyFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig, type Plugin } from 'vite'
+import { pieces } from '../scripts/pieces/plugin'
+
+const root = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '')
 
 /** GitHub Pages serves 404.html for unknown paths: a copy of index.html lets the router render deep links. */
 const spaFallback: Plugin = {
@@ -16,10 +19,10 @@ const spaFallback: Plugin = {
 export default defineConfig({
   root: fileURLToPath(new URL('.', import.meta.url)),
   base: process.env['DEMO_BASE'] ?? '/',
-  plugins: [vue(), spaFallback],
+  plugins: [pieces(root), vue(), spaFallback],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
-  server: { fs: { allow: [fileURLToPath(new URL('..', import.meta.url))] } },
+  server: { fs: { allow: [root] } },
   build: { outDir: 'dist', emptyOutDir: true },
 })

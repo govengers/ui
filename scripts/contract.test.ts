@@ -130,6 +130,11 @@ const menu = ref()
 onMounted(() => menu.value?.toggle())`)
   })
 
+  test('a class of the section stays around the example, with its rule', () => {
+    const [example] = readExamples('<template><section class="stack">\n  <h2>A</h2>\n  <p>one</p>\n  <p>two</p>\n</section></template>\n<style scoped>\n.stack { gap: 1rem; }\n.row { gap: 2rem; }\n</style>', 'ui/A/A.demo.vue')
+    expect(example).toMatchObject({ template: '<div class="stack">\n  <p>one</p>\n  <p>two</p>\n</div>', style: '.stack { gap: 1rem; }' })
+  })
+
   test('one that drives the fake server says so', () => {
     const [example] = readExamples(`<script setup lang="ts">\nimport { engine } from '@/fake/live'\n</script>\n<template><section><h2>A</h2><button @click="engine.store.tick()">Change</button></section></template>`, 'ui/A/A.demo.vue')
     expect(example!.demoOnly).toBe(true)

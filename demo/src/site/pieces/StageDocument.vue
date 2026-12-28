@@ -1,0 +1,100 @@
+<script setup lang="ts">
+// One example alone in its document: the frame in a stage, or a tab of its own. It does what the page
+// around it says and answers with its height.
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onErrorCaptured, onMounted, reactive, ref, watch, watchEffect } from 'vue'
+import { pages, previews } from 'virtual:previews'
+import { pieces } from 'virtual:pieces'
+import EmptyState from '../../../../ui/EmptyState/EmptyState.vue'
+import Toast from '../../../../ui/Toast/Toast.vue'
+import { preset } from '../../presets'
+import { override } from './overrides'
+import type { FromStage, StageState, ToStage } from './stage-frame'
+
+const props = defineProps<{ start: StageState }>()
+const state = reactive({ ...props.start })
+const entry = computed(() => pieces.find(({ path }) => path === state.piece))
+const failed = ref<string>()
+
+const view = computed(() => {
+  const { piece, example } = state
+  if (!entry.value?.preview) return undefined
+  return defineAsyncComponent(async () => {
+    if (example === 0) return (await previews[piece]!()).default
+    const found = (await pages[piece]!()).examples[example]
+    if (!found) throw new Error(`${piece} has no example ${example + 1}`)
+    return (await found.load()).default
+  })
+})
+onErrorCaptured(error => {
+  console.error(error)
+  failed.value = error instanceof Error ? error.message : String(error)
+  say({ from: 'stage', failed: failed.value })
+  return false
+})
+watch(() => [state.piece, state.example, state.run, state.props], () => { failed.value = undefined })
+
+watchEffect(() => override(state.props))
+watchEffect(() => { preset.value = state.look })
+const attribute = (name: string, value: string | undefined): void => {
+  if (value === undefined) document.documentElement.removeAttribute(name)
+  else document.documentElement.setAttribute(name, value)
+}
+watchEffect(() => {
+  attribute('data-theme', state.theme === 'auto' ? undefined : state.theme)
+  attribute('data-density', state.density === 'compact' ? 'compact' : undefined)
+  attribute('dir', state.dir === 'rtl' ? 'rtl' : undefined)
+  attribute('data-motion', state.motion === 'reduced' ? 'reduced' : state.motion === 'system' ? undefined : 'full')
+})
+/** Five times slower: the times of the look, multiplied on the document that all others are computed from. */
+const times = ['--ui-duration-fast', '--ui-duration', '--ui-duration-slow', '--ui-duration-spring']
+watch(() => [state.motion, preset.value], async () => {
+  const { style } = document.documentElement
+  for (const name of times) style.removeProperty(name)
+  if (state.motion !== 'slow') return
+  await nextTick()
+  for (const name of times) {
+    const time = getComputedStyle(document.documentElement).getPropertyValue(name)
+    style.setProperty(name, `calc(${time} * 5)`)
+  }
+}, { immediate: true, flush: 'post' })
+
+function say(message: FromStage): void {
+  if (window.parent !== window) window.parent.postMessage(message, location.origin)
+}
+function hear(event: MessageEvent<ToStage>): void {
+  if (event.origin !== location.origin || event.source !== window.parent || event.data?.to !== 'stage') return
+  Object.assign(state, event.data.state)
+}
+
+const box = ref<HTMLElement>()
+const observer = new ResizeObserver(([entry]) => { if (entry) say({ from: 'stage', height: Math.ceil(entry.contentRect.height) }) })
+onMounted(() => {
+  window.addEventListener('message', hear)
+  observer.observe(box.value!)
+  say({ from: 'stage', ready: true })
+})
+onBeforeUnmount(() => { window.removeEventListener('message', hear); observer.disconnect() })
+</script>
+
+<template>
+  <main class="stage" :data-page="entry?.tier === 'page' ? '' : undefined" :data-wide="entry?.wide ? '' : undefined">
+    <div ref="box" class="box">
+      <EmptyState v-if="failed" icon="circle-alert" title="This example does not start" :description="failed" />
+      <component :is="view" v-else-if="view" :key="`${state.piece} ${state.example} ${state.run}`" />
+      <EmptyState v-else icon="inbox" title="Nothing to show" :description="entry ? `${entry.name} has no picture: it is code that pieces share.` : `There is no piece at ${state.piece}.`" />
+    </div>
+    <Toast />
+  </main>
+</template>
+
+<style scoped>
+.stage { display: grid; min-height: 100dvh; align-content: center; justify-items: center; padding: var(--ui-space-6); }
+.box { width: fit-content; min-width: min(100%, 18rem); max-width: 100%; }
+.stage[data-wide] .box { width: 100%; max-width: 70rem; }
+/* A page brings its own margins and starts at the top. */
+.stage[data-page] { display: block; padding: 0; }
+.stage[data-page] .box { max-width: none; }
+@media (max-width: 40rem) {
+  .stage:not([data-page]) { padding: var(--ui-space-4); }
+}
+</style>
