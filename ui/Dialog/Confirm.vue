@@ -16,6 +16,8 @@ const open = ref(false)
 onMounted(() => { open.value = true })
 
 const typed = ref('')
+/** The word as a pattern: every sign that could mean something in one, by its number. RegExp.escape needs types a project may not have. */
+const pattern = computed(() => props.request.type?.replace(/[^\p{L}\p{N} ]/gu, sign => `\\u{${sign.codePointAt(0)!.toString(16)}}`))
 const wrong = computed(() => t('ui.confirmTypeWrong', { word: props.request.type ?? '' }))
 let went = false
 const { form, busy, error, errors } = useSubmit(async () => {
@@ -42,7 +44,7 @@ onUnmounted(() => props.answer(went))
   >
     <template v-if="request.type" #default>
       <Field :label="t('ui.confirmType', { word: request.type })" :error="errors['confirm'] && wrong" required>
-        <Input v-model="typed" name="confirm" autocomplete="off" autocapitalize="off" spellcheck="false" :pattern="RegExp.escape(request.type)" />
+        <Input v-model="typed" name="confirm" autocomplete="off" autocapitalize="off" spellcheck="false" :pattern="pattern" />
       </Field>
     </template>
     <template #actions="{ close }">
