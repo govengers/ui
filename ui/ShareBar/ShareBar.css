@@ -38,8 +38,8 @@
 .ui-share-bar__percent { font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); color: var(--ui-muted); }
 .ui-share-bar__detail { grid-column: 2; font-size: var(--ui-text-xs); color: var(--ui-muted); }
 
-/* A filter: its edge says that it can be pressed. */
-button.ui-share-bar__item { margin: 0; padding: var(--ui-space-2) var(--ui-space-3); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-control); background: none; color: inherit; transition: background-color var(--ui-duration-fast) var(--ui-ease); }
+/* A filter: its edge and ground say that it can be pressed. */
+button.ui-share-bar__item { margin: 0; padding: var(--ui-space-2) var(--ui-space-3); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-control); background: var(--ui-surface); color: inherit; transition: background-color var(--ui-duration-fast) var(--ui-ease); }
 .ui-share-bar__list:has(button) { gap: var(--ui-space-2); }
 .ui-share-bar__list:has(button) li { display: grid; }
 button.ui-share-bar__item[aria-pressed="true"] { border-color: var(--ui-accent); background: var(--ui-selected); color: var(--ui-on-selected); }
