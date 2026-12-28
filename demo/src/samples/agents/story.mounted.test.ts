@@ -20,8 +20,10 @@ test('decide, watch, teach, prove: what stands on the page is what the story say
   /** Does what the step asks for and waits for the next one, which may need the time to go on. */
   async function go(): Promise<void> {
     const { number } = story!.current.value!
-    await story!.go()
-    for (let turn = 0; turn < 400 && story!.current.value?.number === number; turn++) {
+    const isNext = (): boolean => story!.current.value?.number !== number && story!.current.value?.wait !== true
+    // Not awaited: a step that waits lies between, and only the time that goes on here brings its target.
+    void story!.go()
+    for (let turn = 0; turn < 600 && !isNext(); turn++) {
       if (turn % 20 === 19) await pass(1)
       await new Promise((resolve) => setTimeout(resolve, 5))
     }

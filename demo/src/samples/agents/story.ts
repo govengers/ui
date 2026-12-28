@@ -54,8 +54,12 @@ function howFar(state: State): 'waits' | 'pays' | 'paid' {
   return body.paid < kept(body.lines).length ? 'pays' : 'paid'
 }
 
+// A test takes some seconds: the story waits for what its answer brings.
+const repair = { selector: '[data-action="addSuggestion"]' }
+const publish = { selector: '[data-page="tests.detail"] .ui-page-header [data-variant="primary"]' }
+
 export const story: Story = {
-  goal: texts.en.goal,
+  get goal() { return texts[german() ? 'de' : 'en'].goal },
   steps: [
     { target: { selector: '[data-booking="58213"] [data-action="setRefundLine"]' }, say: say('leaveOut'), path: '/?item=A-322' },
     { target: { selector: '.ui-pane-foot [data-action="decideRequest"]' }, say: say('pay') },
@@ -64,8 +68,10 @@ export const story: Story = {
     { target: { selector: `${run} [data-link="rule"]` }, say: say('rule') },
     { target: { selector: '[data-tool="pay"] label:has([value="alone"])' }, say: say('alone') },
     { target: { selector: '.draft [data-action="runTest"]' }, say: say('test') },
-    { target: { selector: '[data-action="addSuggestion"]' }, say: say('repair') },
-    { target: { selector: '[data-page="tests.detail"] .ui-page-header [data-variant="primary"]' }, say: say('publish') },
+    { target: repair, say: say('testing'), wait: true },
+    { target: repair, say: say('repair') },
+    { target: publish, say: say('again'), wait: true },
+    { target: publish, say: say('publish') },
     { target: { selector: 'dialog[open] [data-action="publishDraft"]' }, say: say('confirm') },
     { target: { selector: '.verdict' }, say: say('end'), look: true },
   ],
