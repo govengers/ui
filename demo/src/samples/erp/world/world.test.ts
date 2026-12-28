@@ -1,7 +1,7 @@
 // The commands over the wire: what each does, why it is refused, and that the way back leads to
 // exactly the state before it.
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
-import { createClock } from '../../../fake/clock'
+import { createClock, type Clock } from '../../../fake/clock'
 import { createFakeEngine, type FakeEngine } from '../../../fake/engine'
 import type { Tables } from '../data/model'
 import { momentOf, provideSample, type SampleContext } from '../../sample'
@@ -12,9 +12,11 @@ import type { Overview, ShortageDetail, ShortageRow, ShownOffers, ToOrder } from
 
 const now = '2027-01-12T08:10'
 let engine: FakeEngine<Tables, Shown>
+let clock: Clock
 beforeEach(() => {
   provideSample({ entry: { now } } as unknown as SampleContext)
-  engine = createFakeEngine(erp, { clock: createClock(() => momentOf(now)), latency: 0 })
+  clock = createClock(() => momentOf(now))
+  engine = createFakeEngine(erp, { clock, latency: 0 })
 })
 afterAll(() => provideSample(undefined))
 
@@ -183,6 +185,35 @@ describe('what a change does to the others', () => {
     expect(await read<{ needsYou: number }>('noticeCount')).toMatchObject({ needsYou: 1 })
     await call('approvePurchase', undefined, 'PO-3324')
     expect(waits()).toEqual([])
+  })
+
+  test('a supplier who is asked answers a moment later: late goods get a day, a part may come faster, the rest stays', async () => {
+    const pass = (): void => clock.set(clock.now() + 41_000)
+    const newest = () => engine.context.rows('notices').at(-1)!
+    await call('askEarlierDate', undefined, 'PO-3303')
+    expect(engine.context.shown('purchases', 'PO-3303')).toMatchObject({ overdue: 2, askedAt: expect.any(String) })
+    pass()
+    expect(engine.context.shown('purchases', 'PO-3303')).toMatchObject({ overdue: 0, due: day('01-13'), was: day('01-08'), askedAt: null })
+    expect(newest()).toMatchObject({ title: 'Quindel Elektronik brings PO-3303 on 13\u00a0Jan', body: 'It was due on 8\u00a0Jan.', route: '/purchasing?tab=open&item=PO-3303', readAt: null })
+    await call('askEarlierDate', undefined, 'PO-3307')
+    pass()
+    expect(newest()).toMatchObject({ title: 'Vestrup Motion can send part of PO-3307 on 18\u00a0Jan', route: '/?part=AC-650' })
+    await call('askEarlierDate', undefined, 'PO-3311')
+    pass()
+    expect(newest().title).toBe('Radevik Stahl cannot bring PO-3311 before 22\u00a0Jan')
+    expect(engine.context.shown('purchases', 'PO-3311').due).toBe(day('01-22'))
+    // Taken back before the answer, nobody was asked.
+    const { undo } = (await call('askEarlierDate', undefined, 'PO-3315')).body
+    await call('undo', { undo })
+    pass()
+    expect(newest().title).toContain('PO-3311')
+  })
+
+  test('the news are written in the language of whoever reads them', async () => {
+    const titles = () => engine.context.rows('notices').map(({ title }) => title)
+    expect(titles()[0]).toBe('Vestrup Motion moved PO-3307 to 26\u00a0Jan')
+    await call('saveLanguage', { language: 'de' })
+    expect(titles()).toEqual(['Vestrup Motion liefert PO-3307 erst am 26.\u00a0Jan.', 'Tamara Wiesing bittet dich, PO-3324 zu genehmigen', 'Rohrcharge R-88304 gemessen, 2,9 mm', 'MO-2202 ist beim Prüfen und Packen'])
   })
 
   test('the earliest date of a new order', async () => {

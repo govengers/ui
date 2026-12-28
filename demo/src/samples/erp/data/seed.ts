@@ -52,10 +52,10 @@ export function seedTables(now: number): Tables {
   for (const { order, ship, late } of plan(state).sales) if (late > 0) entry(0, '05:30', 'plan', 'dateMoved', [order.id], { day: ship ?? 0 })
 
   const notices: Notice[] = [
-    { id: 'n-1', title: 'Vestrup Motion moved PO-3307 to 26 January', body: '40 lifting columns, 8 working days later than confirmed.', kind: 'delivery', by: null, order: null, route: '/?part=AC-650', createdAt: moment(-1, '16:12'), readAt: null },
-    { id: 'n-2', title: 'Tamara Wiesing asks you to approve PO-3324', body: '40 worktops from Moorwald Holzwerk.', kind: 'approval', by: 'tamara', order: 'PO-3324', route: '/purchasing?tab=approve&item=PO-3324', createdAt: moment(0, '07:48'), readAt: null },
-    { id: 'n-3', title: 'Tube lot R-88304 measured, 2.9 mm', body: 'Inside the limits. 96 m wait for their release.', kind: 'inspection', by: 'karim', order: null, route: '/?part=TU-6060', createdAt: moment(0, '07:20'), readAt: null },
-    { id: 'n-4', title: 'MO-2202 is in test and pack', body: null, kind: 'production', by: null, order: null, route: null, createdAt: moment(0, '07:02'), readAt: moment(0, '07:31') },
+    { id: 'n-1', what: 'supplierMoved', about: { supplier: 'vestrup', order: 'PO-3307', day: 10, item: 'AC-650', quantity: 40, days: 8 }, kind: 'delivery', by: null, order: null, route: '/?part=AC-650', createdAt: moment(-1, '16:12'), readAt: null },
+    { id: 'n-2', what: 'asked', about: { order: 'PO-3324', supplier: 'moorwald', amount: 6456 }, kind: 'approval', by: 'tamara', order: 'PO-3324', route: '/purchasing?tab=approve&item=PO-3324', createdAt: moment(0, '07:48'), readAt: null },
+    { id: 'n-3', what: 'measured', about: { lot: 'R-88304', measured: 2.9, quantity: 96, item: 'TU-6060' }, kind: 'inspection', by: 'karim', order: null, route: '/?part=TU-6060', createdAt: moment(0, '07:20'), readAt: null },
+    { id: 'n-4', what: 'packing', about: { order: 'MO-2202' }, kind: 'production', by: null, order: null, route: null, createdAt: moment(0, '07:02'), readAt: moment(0, '07:31') },
   ]
   return { ...state, items: [...items], suppliers: [...suppliers], customers: [...customers], people: [...people], history: history.sort((left, right) => left.at.localeCompare(right.at)), notices, photos: [] }
 }

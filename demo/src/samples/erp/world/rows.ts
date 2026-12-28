@@ -1,7 +1,7 @@
 // What a list shows of a row: the stored one with everything the plan knows about it. Days become
 // dates here, so a view formats and never counts.
 import { hoursPer, itemOf, onTime, people } from '../data/catalogue'
-import { ops, type Bin, type Entry, type Item, type Notice, type Op, type ProductionOrder, type PurchaseOrder, type PurchaseStatus, type SalesOrder, type State, type Supplier, type Tables } from '../data/model'
+import { ops, type Bin, type Entry, type Item, type Op, type ProductionOrder, type PurchaseOrder, type PurchaseStatus, type SalesOrder, type State, type Supplier, type Tables } from '../data/model'
 import { places } from '../data/places'
 import { supplierOf, totalOf } from '../rules/buying'
 import { calendar, type Calendar } from '../rules/calendar'
@@ -105,7 +105,7 @@ export interface PurchaseRow {
   approveBy: string | null
   /** Until when to decide and why: the hall waits, a price rises, a contract asks for it. */
   decideBy: string | null; decideWhy: 'hall' | 'price' | 'contract' | null
-  /** When it was sent, or its approval asked for; when the supplier was last asked to be faster. */
+  /** When it was sent, or its approval asked for; since when the supplier owes an answer about the day. */
   sentAt: string | null; askedAt: string | null
   /** The day it was due before the supplier moved it. */
   was: string | null
@@ -113,6 +113,11 @@ export interface PurchaseRow {
 export function showPurchase({ tables }: Context): (order: PurchaseOrder) => PurchaseRow {
   const { dateOf } = visitCalendar()
   const last = (id: string, ...kinds: string[]): string | null => tables.history.filter((entry) => kinds.includes(entry.kind) && entry.records.includes(id)).at(-1)?.at ?? null
+  /** A question to the supplier is over with the answer. */
+  const unanswered = (id: string): string | null => {
+    const asked = last(id, 'askedEarlier', 'askedWhen')
+    return asked !== null && asked > (last(id, 'comes', 'stays', 'offers') ?? '') ? asked : null
+  }
   return (order) => {
     // What is there already is not waited for.
     const open = order.lines.filter((line) => (line.received ?? 0) < line.quantity || order.status === 'received')
@@ -126,12 +131,12 @@ export function showPurchase({ tables }: Context): (order: PurchaseOrder) => Pur
     const by = needed.length === 0 ? null : Math.min(...needed)
     const date = (day: number | undefined): string | null => (day === undefined ? null : dateOf(day))
     return {
-      id: order.id, supplier: order.supplier, supplierName: supplierOf(order.supplier).name, contents: order.lines.length > 0 ? contentsOf(order.lines) : order.charges.map((charge) => charge.text).join(', '), items: order.lines.map((line) => line.item),
+      id: order.id, supplier: order.supplier, supplierName: supplierOf(order.supplier).name, contents: order.lines.length > 0 ? contentsOf(order.lines) : order.charges.map((charge) => charge.text ?? '').join(', '), items: order.lines.map((line) => line.item),
       status: order.status, overdue: order.status === 'ordered' && first !== null && first < 0 ? -first : 0, due: first === null ? null : dateOf(first), total: totalOf(order), by: nameOf(order.by),
       note: order.note ?? null, returned: order.returned ?? null, dock: order.dock ?? null, arrivedAt: order.arrivedAt ?? null, announced: order.announced ?? null, charges: order.charges,
       lines: order.lines.map((line) => ({ item: line.item, name: itemOf(line.item).name, quantity: line.quantity, price: line.price, sum: round(line.quantity * line.price), due: dateOf(line.due), was: line.was === undefined ? null : dateOf(line.was), received: line.received ?? 0, last: itemOf(line.item).cost })),
       approveBy: by === null ? null : dateOf(by), ...(order.status !== 'approval' ? { decideBy: null, decideWhy: null } : by !== null ? { decideBy: dateOf(by), decideWhy: 'hall' as const } : { decideBy: date(order.decide?.day), decideWhy: order.decide?.why ?? null }),
-      sentAt: last(order.id, 'asked', 'ordered'), askedAt: last(order.id, 'askedEarlier', 'askedWhen'), was: date(open.find((line) => line.due === first && line.was !== undefined && line.was < line.due)?.was),
+      sentAt: last(order.id, 'asked', 'ordered'), askedAt: unanswered(order.id), was: date(open.find((line) => line.due === first && line.was !== undefined && line.was < line.due)?.was),
     }
   }
 }
@@ -210,17 +215,4 @@ export interface HistoryRow extends Entry { byName: string }
 export function showHistory(): (entry: Entry) => HistoryRow {
   const days = visitCalendar()
   return (entry) => ({ ...entry, data: spoken(entry.data, days), byName: nameOf(entry.by) })
-}
-
-export interface NoticeRow extends Notice {
-  byName: string | null
-  /** Its order still waits for a yes, and the last day (`2027-01-19`) that one helps in time. */
-  open: boolean
-  due: string | null
-}
-export function showNotice(context: Context): (notice: Notice) => NoticeRow {
-  return (notice) => {
-    const order = context.tables.purchases.find(({ id, status }) => id === notice.order && status === 'approval')
-    return { ...notice, byName: notice.by === null ? null : nameOf(notice.by), open: order !== undefined, due: order === undefined ? null : showPurchase(context)(order).approveBy?.slice(0, 10) ?? null }
-  }
 }

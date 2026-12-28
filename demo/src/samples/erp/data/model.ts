@@ -47,9 +47,11 @@ export type SalesStatus = 'draft' | 'confirmed' | 'shipped' | 'cancelled'
 export interface SalesOrder { id: string; customer: string; status: SalesStatus; promised: number | null; wanted: number | null; by: string; lines: SalesLine[] }
 
 export interface PurchaseLine { item: string; quantity: number; price: number; due: number; /** The day it was due before the supplier moved it. */ was?: number; received?: number }
+/** What stands on an order beside its parts: freight, or a service, which has a name. */
+export interface Charge { kind: 'freight' | 'express' | 'service'; text?: string; amount: number }
 export type PurchaseStatus = 'approval' | 'ordered' | 'arrived' | 'received' | 'returned'
 export interface PurchaseOrder {
-  id: string; supplier: string; status: PurchaseStatus; by: string; lines: PurchaseLine[]; charges: { text: string; amount: number }[]
+  id: string; supplier: string; status: PurchaseStatus; by: string; lines: PurchaseLine[]; charges: Charge[]
   note?: string
   /** Where the truck stands and since when, or the time it is announced for. */
   dock?: number | undefined; arrivedAt?: string | undefined; announced?: [string, string] | undefined
@@ -65,9 +67,11 @@ export interface Transfer { id: string; item: string; quantity: number; due: num
 
 /** Who did what when. `records` are the ids it is shown at, `data` fills the sentence of its `kind` (messages `erp.history`). */
 export interface Entry { id: string; at: string; by: string; kind: string; records: string[]; data: Record<string, string | number> }
-export interface Person { id: string; name: string; role: string }
+export interface Person { id: string; name: string; role: string; /** In which the news reach them; English without it. */ language?: 'en' | 'de' }
+export type NoticeKind = 'supplierMoved' | 'asked' | 'measured' | 'packing' | 'comes' | 'stays' | 'offers'
+/** What happened and the facts of it; the sentence is made for whoever reads it (world/notices.ts, messages `erp.notice`). */
 export interface Notice {
-  id: string; title: string; body: string | null; route: string | null; createdAt: string; readAt: string | null
+  id: string; what: NoticeKind; about: Record<string, string | number>; route: string | null; createdAt: string; readAt: string | null
   kind: 'delivery' | 'approval' | 'inspection' | 'production'
   /** Who did it, a person's id. */
   by: string | null

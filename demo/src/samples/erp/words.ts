@@ -33,36 +33,41 @@ const isOp = (value: string | number): boolean => ops.includes(value as Op)
 const moneyKeys = new Set(['amount', 'total', 'cost', 'freight', 'more'])
 const countKeys = new Set(['quantity', 'rest', 'least', 'before'])
 
+/** How a page asks for a message; the news behind the bell are written without one (world/notices.ts). */
+type Say = (key: string, facts?: Readonly<Record<string, unknown>>, count?: number) => string
+
 export function useWords(): ComputedRef<Words> {
   const { t, locale } = useI18n()
-  return computed(() => {
-    // A day and its month stay in one line.
-    const format = (options: Intl.DateTimeFormatOptions) => (date: string) => new Intl.DateTimeFormat(locale.value, options).format(new Date(date)).replaceAll(' ', '\u00a0')
-    const words: Words = {
-      day: format({ day: 'numeric', month: 'short' }),
-      weekday: format({ weekday: 'short', day: 'numeric', month: 'short' }),
-      time: (moment) => formatTime(moment, locale.value),
-      money: (amount) => formatCurrency(amount, locale.value, 'EUR'),
-      quantity: (amount, unit) => t(`erp.unit.${unit as Unit}`, { n: formatNumber(amount, locale.value) }),
-      unit: (unit) => t(`erp.unit.${unit as Unit}`, { n: '' }).trim(),
-      list: (all) => new Intl.ListFormat(locale.value, { type: 'conjunction' }).format(all),
-      fact(name, value, unit) {
-        if (value === undefined) return ''
-        if (name === 'since') return words.time(String(value))
-        if (isDate(value)) return words.day(String(value))
-        if (isOp(value)) return t(`erp.op.${value}`)
-        if (moneyKeys.has(name) && typeof value === 'number') return words.money(value)
-        // What a server refuses with comes as text, figures too.
-        if (countKeys.has(name) && value !== '' && Number.isFinite(Number(value))) return words.quantity(Number(value), typeof unit === 'string' ? unit : 'pcs')
-        return typeof value === 'number' ? formatNumber(value, locale.value) : value
-      },
-      say(key, facts = {}, count) {
-        const ready = Object.fromEntries(Object.entries(facts).map(([name, value]) => [name, words.fact(name, value, facts['unit'])]))
-        const said = count === undefined ? t(key, ready) : t(key, { ...ready, n: formatNumber(count, locale.value) }, count)
-        // "26. Jan." at the end of a sentence has its full stop already.
-        return said.replaceAll('..', '.')
-      },
-    }
-    return words
-  })
+  return computed(() => wordsIn((key, facts = {}, count) => (count === undefined ? t(key, facts) : t(key, facts, count)), locale.value))
+}
+
+export function wordsIn(t: Say, locale: string): Words {
+  // A day and its month stay in one line.
+  const format = (options: Intl.DateTimeFormatOptions) => (date: string) => new Intl.DateTimeFormat(locale, options).format(new Date(date)).replaceAll(' ', '\u00a0')
+  const words: Words = {
+    day: format({ day: 'numeric', month: 'short' }),
+    weekday: format({ weekday: 'short', day: 'numeric', month: 'short' }),
+    time: (moment) => formatTime(moment, locale),
+    money: (amount) => formatCurrency(amount, locale, 'EUR'),
+    quantity: (amount, unit) => t(`erp.unit.${unit as Unit}`, { n: formatNumber(amount, locale) }),
+    unit: (unit) => t(`erp.unit.${unit as Unit}`, { n: '' }).trim(),
+    list: (all) => new Intl.ListFormat(locale, { type: 'conjunction' }).format(all),
+    fact(name, value, unit) {
+      if (value === undefined) return ''
+      if (name === 'since') return words.time(String(value))
+      if (isDate(value)) return words.day(String(value))
+      if (isOp(value)) return t(`erp.op.${value}`)
+      if (moneyKeys.has(name) && typeof value === 'number') return words.money(value)
+      // What a server refuses with comes as text, figures too.
+      if (countKeys.has(name) && value !== '' && Number.isFinite(Number(value))) return words.quantity(Number(value), typeof unit === 'string' ? unit : 'pcs')
+      return typeof value === 'number' ? formatNumber(value, locale) : value
+    },
+    say(key, facts = {}, count) {
+      const ready = Object.fromEntries(Object.entries(facts).map(([name, value]) => [name, words.fact(name, value, facts['unit'])]))
+      const said = count === undefined ? t(key, ready) : t(key, { ...ready, n: formatNumber(count, locale) }, count)
+      // "26. Jan." at the end of a sentence has its full stop already.
+      return said.replaceAll('..', '.')
+    },
+  }
+  return words
 }

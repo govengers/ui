@@ -72,7 +72,7 @@ export function fixesFor(state: State, item: string): Fix[] {
     fixes.push({ key: 'express', day: offer.due, cost: offer.freight, data: { order: order.id, quantity: offer.quantity, unit, rest: line.quantity - offer.quantity, restDay: line.due }, changes: () => [
       { table: 'purchases', id: order.id, set: {
         lines: order.lines.flatMap((each) => (each === line ? [{ ...kept, quantity: offer.quantity, due: offer.due }, { ...line, quantity: line.quantity - offer.quantity }] : [each])),
-        charges: [...order.charges, { text: 'Express freight', amount: offer.freight }], express: undefined,
+        charges: [...order.charges, { kind: 'express', amount: offer.freight }], express: undefined,
       } },
     ] })
   }
@@ -88,7 +88,7 @@ export function fixesFor(state: State, item: string): Fix[] {
   if (cover.balance.at(-1)! < 0 && proposal !== undefined) {
     const { freight } = suppliers.find((each) => each.id === proposal.supplier)!
     fixes.push({ key: 'order', day: itemOf(item).lead!, cost: proposal.amount, data: { quantity: proposal.quantity, unit, supplier: proposal.supplier, amount: proposal.amount, freight: proposal.freeFreight ? 0 : freight }, changes: (now) => [
-      { table: 'purchases', insert: { id: nextId('PO', now.purchases), supplier: proposal.supplier, status: 'ordered', by: 'marit', charges: proposal.freeFreight ? [] : [{ text: 'Freight', amount: freight }], lines: [{ item, quantity: proposal.quantity, price: itemOf(item).cost, due: itemOf(item).lead! }] } },
+      { table: 'purchases', insert: { id: nextId('PO', now.purchases), supplier: proposal.supplier, status: 'ordered', by: 'marit', charges: proposal.freeFreight ? [] : [{ kind: 'freight', amount: freight }], lines: [{ item, quantity: proposal.quantity, price: itemOf(item).cost, due: itemOf(item).lead! }] } },
     ] })
   }
   return fixes

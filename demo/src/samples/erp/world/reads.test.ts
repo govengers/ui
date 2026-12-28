@@ -54,7 +54,7 @@ describe('what lies here', () => {
   test('the head of the page is the sum of its rows', async () => {
     const { tables } = engine.store
     expect(await read<StockFigures>('stock')).toEqual({
-      items: new Set(tables.bins.map((bin) => bin.item)).size, bins: tables.bins.length, waiting: ['C-03-1'],
+      all: tables.items.length, items: new Set(tables.bins.map((bin) => bin.item)).size, bins: tables.bins.length, waiting: ['C-03-1'],
       value: Math.round(sum(tables.bins, (bin) => Math.round(bin.quantity * tables.items.find((item) => item.id === bin.item)!.cost * 100))) / 100,
     })
   })

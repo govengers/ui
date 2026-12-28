@@ -55,7 +55,7 @@ const facts = computed((): Fact[] => {
     <EmptyState v-if="missing" kind="not-found" :title="t('erp.buy.gone', { order: id })" :description="t('erp.shortages.goneText')"><template #action><Button to="/purchasing?tab=open">{{ t('erp.buy.tab.open') }}</Button></template></EmptyState>
     <EmptyState v-else-if="read.error.value && !purchase" kind="failed" :title="t('erp.buy.failed')" :description="t('erp.shortages.failedText')"><template #action><Button @click="read.retry">{{ t('ui.retry') }}</Button></template></EmptyState>
     <div v-else class="columns">
-      <Card><PurchaseFacts v-if="purchase" :purchase="purchase" /><Skeleton v-else :lines="8" /></Card>
+      <Card :title="t('erp.buy.contents')"><PurchaseFacts v-if="purchase" :purchase="purchase" /><Skeleton v-else :lines="8" /></Card>
       <div class="side">
         <Photos :order="id" />
         <Card :title="t('erp.history.title')"><RecordHistory :id="id" /></Card>

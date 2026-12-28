@@ -5,6 +5,7 @@ import { computed, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DecisionCard from '../../../../../ui/blocks/DecisionCard/DecisionCard.vue'
 import type { Decision } from '../../../../../ui/blocks/DecisionCard/decision'
+import RecordText from '../RecordText.vue'
 import { useWords } from '../words'
 import type { Purchase } from '../world/incoming'
 import PurchaseFacts from './PurchaseFacts.vue'
@@ -36,9 +37,13 @@ defineExpose({ approve: () => card.value?.approve(), decline: () => card.value?.
 
 <template>
   <DecisionCard
-    ref="card" bare stays :title="t('erp.buy.ask', { amount: words.money(order.total) })" :text="verdict"
+    ref="card" bare stays :title="t('erp.buy.ask', { amount: words.money(order.total) })"
     :by="{ name: order.by }" :asked-at="order.sentAt ?? undefined" :due="order.decideWhy === 'price' ? undefined : order.decideBy?.slice(0, 10)"
     :approve-label="t('erp.buy.approve', { amount: words.money(order.total) })" :decline-label="t('erp.buy.return')"
     reason="required" :reason-label="t('erp.buy.why', { by: order.by })" :reasons="reasons" :decide="decide" action="decidePurchase"
-  ><PurchaseFacts :purchase="purchase" /></DecisionCard>
+  ><p class="verdict"><RecordText :text="verdict" /></p><PurchaseFacts :purchase="purchase" /></DecisionCard>
 </template>
+
+<style scoped>
+.verdict { max-width: var(--ui-measure); }
+</style>

@@ -19,7 +19,7 @@ const rows = computed((): Line[] => [
     const unit = props.purchase.reach.find((each) => each.item === line.item)?.unit ?? 'pcs'
     return { key: line.item, name: line.name, item: line.item, quantity: words.value.quantity(line.quantity, unit), price: line.price, last: line.last === line.price ? null : line.last, received: line.received > 0 && line.received < line.quantity ? words.value.quantity(line.received, unit) : null, sum: line.sum }
   }),
-  ...props.purchase.order.charges.map((charge): Line => ({ key: charge.text, name: charge.text, item: null, quantity: '', price: null, last: null, received: null, sum: charge.amount })),
+  ...props.purchase.order.charges.map(({ kind, text, amount }): Line => ({ key: kind, name: text ?? t(`erp.buy.charge.${kind}`), item: null, quantity: '', price: null, last: null, received: null, sum: amount })),
 ])
 const columns = computed((): TableColumn[] => [
   { key: 'name', label: t('erp.buy.item'), wrap: true },

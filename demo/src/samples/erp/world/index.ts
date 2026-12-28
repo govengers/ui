@@ -6,11 +6,12 @@ import type { LiveTarget } from '@/api/runtime'
 import { worldOf } from '../../../fake/world'
 import { calls as commands, type Context, type Shown } from './calls'
 import { board, making, moves } from './hall'
+import { showNotice } from './notices'
 import { approvals, buying, deliveries, purchase } from './incoming'
 import { chain, wouldShip } from './orderReads'
 import { stock, stockCard } from './stockReads'
 import { offers, overview, shortageDetail, shortageRows, toOrder } from './reads'
-import { showBin, showHistory, showItem, showNotice, showProduction, showPurchase, showSales, showSupplier } from './rows'
+import { showBin, showHistory, showItem, showProduction, showPurchase, showSales, showSupplier } from './rows'
 
 const { read, upload, define } = worldOf<Tables, Shown>()
 

@@ -22,8 +22,8 @@ const figures = useLive(live.stock)
 const view = computed(() => (route.query['view'] === 'places' ? 'places' : 'items'))
 const line = computed(() => {
   if (figures.data.value === undefined) return undefined
-  const { items, bins, value } = figures.data.value
-  return words.value.say('erp.stock.line', { items: String(items), bins: String(bins), total: value })
+  const { all, items, bins, value } = figures.data.value
+  return words.value.say('erp.stock.line', { all: String(all), items: String(items), bins: String(bins), total: value })
 })
 const waiting = computed(() => figures.data.value?.waiting ?? [])
 const tabs = computed(() => [{ value: 'items', label: t('erp.stock.tab.items'), to: { query: {} } }, { value: 'places', label: t('erp.stock.tab.places'), to: { query: { view: 'places' } } }])

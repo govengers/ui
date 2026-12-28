@@ -1,6 +1,6 @@
 // Purchase orders: placed, approved, sent back, asked about.
 import { approvalLimit, itemOf } from '../data/catalogue'
-import type { PurchaseOrder, State } from '../data/model'
+import type { PurchaseLine, PurchaseOrder, State } from '../data/model'
 import { freightFor, inPacks, totalOf } from '../rules/buying'
 import { Draft, nextId } from '../rules/changes'
 import { sum } from '../rules/plan'
@@ -22,7 +22,7 @@ export function placePurchase(state: State, { supplier, lines, by }: { supplier:
   }
   const goods = sum(lines, (line) => line.quantity * itemOf(line.item).cost)
   const freight = freightFor(supplier, goods)
-  const order = { supplier, by, charges: freight === 0 ? [] : [{ text: 'Freight', amount: freight }], lines: lines.map(({ item, quantity }) => ({ item, quantity, price: itemOf(item).cost, due: itemOf(item).lead ?? 0 })) }
+  const order = { supplier, by, charges: freight === 0 ? [] : [{ kind: 'freight' as const, amount: freight }], lines: lines.map(({ item, quantity }) => ({ item, quantity, price: itemOf(item).cost, due: itemOf(item).lead ?? 0 })) }
   const id = nextId('PO', state.purchases)
   const amount = totalOf(order)
   const status = amount > approvalLimit ? 'approval' : 'ordered'
@@ -49,4 +49,17 @@ export function askEarlierDate(state: State, { id }: { id: string }): Draft {
   if (order.status !== 'ordered') throw new Refused('notOnTheWay', { order: id })
   const isOverdue = order.lines.some((line) => line.due < 0 && (line.received ?? 0) < line.quantity)
   return new Draft(state).note(isOverdue ? 'askedWhen' : 'askedEarlier', [id], { supplier: order.supplier })
+}
+
+const awaited = (line: PurchaseLine): boolean => (line.received ?? 0) < line.quantity
+/** What the supplier says to that: what is overdue comes the next working day, a part may come faster where that is on offer, all else stays. */
+export function answerDate(state: State, { id }: { id: string }): Draft {
+  const { supplier, status, lines, express } = orderOf(state, id)
+  const first = Math.min(...lines.filter(awaited).map((line) => line.due))
+  if (status !== 'ordered' || !Number.isFinite(first)) throw new Refused('notOnTheWay', { order: id })
+  const about = { order: id, supplier }
+  if (first >= 0) return express === undefined ? new Draft(state).note('stays', [id], { ...about, day: first }) : new Draft(state).note('offers', [id, express.item], { ...about, item: express.item, quantity: express.quantity, day: express.due, freight: express.freight, restDay: first })
+  return new Draft(state)
+    .add({ table: 'purchases', id, set: { lines: lines.map((line) => (awaited(line) && line.due < 0 ? { ...line, was: line.was ?? line.due, due: 1 } : line)) } })
+    .note('comes', [id, ...lines.map((line) => line.item)], { ...about, from: first, day: 1 })
 }

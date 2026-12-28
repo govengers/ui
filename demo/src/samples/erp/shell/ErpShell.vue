@@ -1,10 +1,10 @@
 <script setup lang="ts">
 // The frame of Stillage: what waits in each area, one search over everything, the last step to take
 // back, the news, and whoever is signed in.
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { useLive } from '@/api/vue'
+import { useLive, useLiveConnection } from '@/api/vue'
 import type { Account } from '../../../../../ui/AppShell/AppShell.vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
@@ -19,7 +19,7 @@ import { commandsIn, placesIn } from '../../palette'
 import { useSample, type SampleNavItem } from '../../sample'
 import SampleShell from '../../SampleShell.vue'
 import { provideOutbox } from '../outbox'
-import type { NoticeRow } from '../world/rows'
+import type { NoticeRow } from '../world/notices'
 import { calls, live } from '../world'
 import { resultRoute, useSearchGroups } from './search'
 
@@ -30,7 +30,7 @@ const { t, locale, getLocaleMessage, setLocaleMessage } = useI18n({ useScope: 'g
 setLocaleMessage('en-GB', getLocaleMessage('en'))
 if (locale.value === 'en') locale.value = 'en-GB'
 const router = useRouter()
-const { look, theme, shortcutsOpen, startOver } = useSample()
+const { look, looks, wear, theme, shortcutsOpen, showAround, startOver } = useSample()
 const { undo, undoable } = useUndo()
 
 provideOutbox()
@@ -43,6 +43,10 @@ const groups = useSearchGroups()
 const signs = { delivery: 'truck', approval: 'receipt-text', inspection: 'list-checks', production: 'factory' } as const
 const signsOf = ({ byName, kind, due }: NoticeRow): NotificationSigns => ({ by: byName === null ? undefined : { name: byName }, icon: signs[kind], due })
 
+// The news are written in the language of whoever reads them.
+const connection = useLiveConnection()
+watch(locale, (language) => { connection.value.call(calls.saveLanguage, {}, { language: language === 'de' ? 'de' : 'en' }).catch(() => undefined) }, { immediate: true })
+
 /** g and a letter: the areas, for whoever keeps both hands on the keys. */
 const letters: Readonly<Record<string, Keys>> = { shortages: 'g h', 'sales.list': 'g s', 'production.board': 'g p', 'receiving.list': 'g r', purchasing: 'g u', stock: 'g k' }
 useShortcuts(() => t('ui.shortcutsEverywhere'), () => [
@@ -54,13 +58,16 @@ useShortcuts(() => t('ui.shortcutsEverywhere'), () => [
 
 const system = matchMedia('(prefers-color-scheme: dark)')
 const dark = computed(() => theme.value === 'dark' || (theme.value === 'auto' && system.matches))
+const named = (preset: string): string => preset.charAt(0).toUpperCase() + preset.slice(1)
 const other = computed(() => (locale.value === 'de' ? 'en-GB' : 'de'))
 const account = computed<Account>(() => ({
   name: me.data.value?.name ?? 'Marit Oldenkamp', detail: t(`erp.role.${me.data.value?.role ?? 'operations'}`), menu: [
     { label: t(dark.value ? 'erp.account.light' : 'erp.account.dark'), icon: dark.value ? 'sun' : 'moon', run: () => { theme.value = dark.value ? 'light' : 'dark' } },
     { label: { 'en-GB': 'English', de: 'Deutsch' }[other.value], icon: 'globe', run: () => { locale.value = other.value } },
+    { label: t('erp.account.look'), icon: 'layout-grid', detail: named(look.value.preset), items: [{ single: true, items: looks.map(({ preset }) => ({ label: named(preset), checked: preset === look.value.preset, action: `wear-${preset}`, run: () => wear(preset) })) }] },
     { label: t('erp.account.keys'), icon: 'command', run: () => { shortcutsOpen.value = true } },
     { label: '-' },
+    { label: t('erp.account.around'), icon: 'route', run: showAround },
     { label: t('erp.account.reset'), icon: 'rotate-ccw-clock', run: startOver },
     { label: t('erp.account.sample'), icon: 'info', disabled: true },
   ],
@@ -88,8 +95,10 @@ const account = computed<Account>(() => ({
 .brand { display: inline-flex; align-items: baseline; gap: var(--ui-space-2); }
 .brand strong { font-size: var(--ui-text-lg); }
 .brand span { font-size: var(--ui-text-sm); opacity: 0.72; }
-/* A phone has the loupe and the bell; the way back is in the message after a change. */
+/* A phone has the loupe and the bell, and the way back as soon as there is something to take back: beside the name, so
+   that nothing else moves. */
 @media (max-width: 48rem) {
-  .wide, .undo, .brand span { display: none; }
+  .wide, .undo:disabled, .brand span { display: none; }
+  .undo { order: -1; }
 }
 </style>

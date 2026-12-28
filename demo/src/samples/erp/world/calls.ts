@@ -2,7 +2,7 @@
 // answer names what was done (for the message about it) and what that did to the promises; the undo
 // token comes from the engine, which notes each row that a call touches.
 import { customers, itemOf, items, suppliers } from '../data/catalogue'
-import { ops, type Entry, type Tables } from '../data/model'
+import { ops, type Entry, type NoticeKind, type Tables } from '../data/model'
 import * as buying from '../commands/buying'
 import * as floor from '../commands/floor'
 import * as planning from '../commands/planning'
@@ -16,7 +16,8 @@ import type { FixKind } from '../rules/fixes'
 import { Refusal } from '../../../fake/query'
 import { amount, count, flag, listOf, nonEmpty, nullable, objectOf, oneOf, optional, text, time } from '../../../fake/rules'
 import { worldOf, type Context as ContextOf } from '../../../fake/world'
-import { spoken, visitCalendar, type BinRow, type HistoryRow, type ItemRow, type NoticeRow, type ProductionRow, type PurchaseRow, type SalesRow, type SupplierRow } from './rows'
+import { tell, type NoticeRow } from './notices'
+import { spoken, visitCalendar, type BinRow, type HistoryRow, type ItemRow, type ProductionRow, type PurchaseRow, type SalesRow, type SupplierRow } from './rows'
 
 export interface Shown { sales: SalesRow; production: ProductionRow; purchases: PurchaseRow; suppliers: SupplierRow; items: ItemRow; bins: BinRow; history: HistoryRow; notices: NoticeRow }
 export type Context = ContextOf<Tables, Shown>
@@ -25,18 +26,21 @@ const { call } = worldOf<Tables, Shown>()
 /** `runsOut`: the names of the parts that are short because of it. */
 export interface Done { done: { kind: string; data: Entry['data'] }[]; effect: Effect & { runsOut: string[] } }
 
+/** In ms on the clock of the visit. */
+const supplierAnswers = 40_000
+
 const wished = { customer: oneOf(customers.map((customer) => customer.id)), wanted: nullable(time), lines: listOf({ item: oneOf(items.map((item) => item.id)), quantity: count, price: optional(amount) }) }
 const wish = (wanted: string | null): number | null => (wanted === null ? null : day(wanted))
 
 /** Runs a command against the tables and writes what it answers; a refusal says its reason and the facts of it. */
-function carryOut(context: Context, command: () => Draft): Done {
+export function carryOut(context: Context, command: () => Draft, by = context.user): Done {
   try {
     const before = plan(context.tables)
     const { changes } = command()
     const done: Done['done'] = []
     for (const change of changes) {
       if (change.table === 'history' && 'insert' in change) {
-        const entry = { ...change.insert, id: context.id(), at: context.now(), by: context.user }
+        const entry = { ...change.insert, id: context.id(), at: context.now(), by }
         context.insert('history', entry)
         done.push({ kind: entry.kind, data: spoken(entry.data, visitCalendar()) })
       } else if ('insert' in change) context.insert(change.table, change.insert as never)
@@ -82,7 +86,18 @@ export const calls = {
   }),
   approvePurchase: call({ run: (context, { id }: Id) => carryOut(context, () => buying.approvePurchase(context.tables, { id })) }),
   returnPurchase: call({ body: { reason: text }, run: (context, { id }: Id, { reason }) => carryOut(context, () => buying.returnPurchase(context.tables, { id, reason })) }),
-  askEarlierDate: call({ run: (context, { id }: Id) => carryOut(context, () => buying.askEarlierDate(context.tables, { id })) }),
+  /** The supplier answers a moment later, to Tamara, who writes it down. */
+  askEarlierDate: call({
+    run(context, { id }: Id) {
+      const answer = carryOut(context, () => buying.askEarlierDate(context.tables, { id }))
+      context.after(supplierAnswers, () => {
+        if (context.tables.purchases.find((order) => order.id === id)?.status !== 'ordered') return
+        const { kind, data } = carryOut(context, () => buying.answerDate(context.tables, { id }), 'tamara').done[0]!
+        tell(context, { what: kind as NoticeKind, about: data, kind: 'delivery', route: kind === 'offers' ? `/?part=${data['item']}` : `/purchasing?tab=open&item=${id}` })
+      })
+      return answer
+    },
+  }),
 
   registerArrival: call({ body: { dock: count }, run: (context, { id }: Id, { dock }) => carryOut(context, () => store.registerArrival(context.tables, { id, dock }, context.now())) }),
   bookReceipt: call({
@@ -106,6 +121,8 @@ export const calls = {
   shipSalesOrder: call({ run: (context, { id }: Id) => carryOut(context, () => selling.shipSalesOrder(context.tables, { id })) }),
   cancelSalesOrder: call({ run: (context, { id }: Id) => carryOut(context, () => selling.cancelSalesOrder(context.tables, { id })) }),
 
+  /** The news come in the language somebody reads. */
+  saveLanguage: call({ body: { language: oneOf(['en', 'de']) }, run: (context, _, { language }) => void context.update('people', context.user, { language }) }),
   deletePhoto: call({ removes: 'photos', run: (context, { id }: Id) => void context.remove('photos', id) }),
   markNoticeRead: call({
     upserts: 'notices',

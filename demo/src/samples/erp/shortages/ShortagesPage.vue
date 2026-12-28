@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The first view of the morning: which parts run out, whom that hits, and what to do about it. The
 // list and the open part stand side by side; the address says which one is open.
-import { computed, reactive, ref, useTemplateRef, watch } from 'vue'
+import { computed, reactive, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { useLive } from '@/api/vue'

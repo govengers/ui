@@ -32,7 +32,7 @@ function fill(name: string, value: string): void {
 describe('items', () => {
   test('one row each with what is free of it, and the head adds them up', async () => {
     const { root } = await open('/stock')
-    expect(read(root.querySelector('.ui-page-header__subtitle'))).toBe('17 items in 21 places, worth €25,545.60. One lot waits for its release: C-03-1')
+    expect(read(root.querySelector('.ui-page-header__subtitle'))).toBe('19 items, 17 of them in stock in 21 places, worth €25,545.60. One lot waits for its release: C-03-1')
     expect(root.querySelector<HTMLAnchorElement>('.ui-page-header__subtitle a')!.href).toContain('/stock?view=places&item=C-03-1')
     expect(root.querySelectorAll('tbody tr')).toHaveLength(19)
     const column = [...root.querySelectorAll('tbody tr')].find((row) => read(row).includes('AC-650'))!
@@ -45,7 +45,7 @@ describe('items', () => {
     const { router } = await open('/stock?item=AC-650')
     expect(read(panel())).toContain('Enough until 14 Jan.')
     expect([...panel().querySelectorAll('ul a')].map(read)).toEqual(['A-03-2', 'A-03-3', 'E-01-1'])
-    expect(read(panel().querySelector('.moves'))).toContain('PO-3307')
+    expect(read([...panel().querySelectorAll('table')].at(-1)!)).toContain('PO-3307')
     await press(panel().querySelector<HTMLElement>('ul a'))
     expect(router.currentRoute.value.query).toMatchObject({ view: 'places', item: 'A-03-2' })
   })
