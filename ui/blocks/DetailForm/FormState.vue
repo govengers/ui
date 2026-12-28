@@ -21,31 +21,40 @@ const props = defineProps<{
   discarded: number
   /** Save was pressed and there was nothing to save. */
   nothing: boolean
+  /** Save was pressed over a conflict. */
+  undecided: boolean
 }>()
 const emit = defineEmits<{ undo: [] }>()
 const { t, locale } = useI18n()
 
+/** As many names as stand on one line; the next ones come up as these are settled. */
+const most = 3
 const label = (name: string): string => (props.element ? labelOf(props.element, name) : name)
-const changed = computed(() => {
-  const names = props.form.touched.value.map(label)
-  const list = names.length > 3 ? t('ui.namesMore', { names: names.slice(0, 2).join(', '), n: names.length - 2 }) : new Intl.ListFormat(locale.value).format(names)
-  return t('ui.formChanged', { names: list })
-})
-
 interface Say { kind: string; text: string; sign?: IconName; names?: readonly string[] }
 const say = computed((): Say => {
-  const { form, wrong, discarded, nothing } = props
+  const { form, wrong, discarded, nothing, undecided } = props
   if (form.saving.value) return { kind: 'saving', text: t('ui.barSaving') }
+  // It was deleted, or is no longer ours to see, while somebody is still typing.
+  if (form.error.value) return { kind: 'error', sign: 'circle-exclamation-point', text: errorText(form.error.value, t) }
   if (form.saveError.value) return { kind: 'error', sign: 'circle-exclamation-point', text: errorText(form.saveError.value, t) }
   // One wrong field has the focus and says it itself.
   if (wrong.length === 1) return { kind: 'error', sign: 'circle-exclamation-point', text: t('ui.barFailed') }
   if (wrong.length > 1) return { kind: 'error', sign: 'circle-exclamation-point', text: t('ui.formCheck'), names: wrong }
-  if (form.conflicts.value.length > 0) return { kind: 'both', sign: 'users', text: t('ui.formBoth'), names: form.conflicts.value.map(({ name }) => name) }
+  if (form.conflicts.value.length > 0) return { kind: 'both', sign: 'users', text: t(undecided ? 'ui.formDecide' : 'ui.formBoth'), names: form.conflicts.value.map(({ name }) => name) }
   if (discarded > 0) return { kind: 'discarded', text: t('ui.formDiscarded', { n: discarded }, discarded) }
-  if (form.dirty.value) return { kind: 'dirty', text: changed.value }
+  if (form.dirty.value) return { kind: 'dirty', text: t('ui.formChanged'), names: form.touched.value }
   if (nothing) return { kind: 'nothing', text: t('ui.formNothing') }
   if (form.savedAt.value !== undefined) return { kind: 'saved', sign: 'check', text: t('ui.formSavedAt', { time: formatTime(form.savedAt.value, locale.value) }) }
   return { kind: 'clean', text: '' }
+})
+
+/** "Name, Street and 2 more" in pieces: a name leads to its field, what stands between them is said as the language does. */
+const list = computed(() => {
+  const names = say.value.names ?? []
+  const shown = names.slice(0, most)
+  const words = names.length > most ? [...shown.map(label), t('ui.formMore', { n: names.length - most })] : shown.map(label)
+  let at = 0
+  return new Intl.ListFormat(locale.value).formatToParts(words).map(({ type, value }) => ({ value, name: type === 'element' ? shown[at++] : undefined }))
 })
 
 function go(name: string): void {
@@ -59,8 +68,9 @@ function go(name: string): void {
   <span :key="say.kind" class="ui-form-state" :data-kind="say.kind">
     <Icon v-if="say.sign" :name="say.sign" size="sm" class="ui-form-state__sign" />
     <span class="ui-form-state__words">
-      <span>{{ say.text }}</span>
-      <button v-for="name in say.names" :key="name" type="button" class="ui-form-state__go" @click="go(name)">{{ label(name) }}</button>
+      {{ say.text }}
+      <!-- What is only changed is on nobody's way to Save: the Tab key passes it. -->
+      <template v-for="({ value, name }, at) in list" :key="at"><button v-if="name" type="button" class="ui-form-state__go" :tabindex="say.kind === 'dirty' ? -1 : undefined" @click="go(name)">{{ value }}</button><template v-else>{{ value }}</template></template>
       <button v-if="say.kind === 'discarded'" type="button" class="ui-form-state__go" data-undo @click="emit('undo')">{{ t('ui.undo') }}</button>
     </span>
   </span>
@@ -69,7 +79,7 @@ function go(name: string): void {
 <style scoped>
 /* The line keeps its place while it says nothing: the first change must not move the page. */
 .ui-form-state { display: flex; align-items: flex-start; gap: var(--ui-space-2); min-height: 1lh; animation: ui-form-state-in var(--ui-duration-fast) var(--ui-ease-out) backwards; }
-.ui-form-state__words { display: flex; flex-wrap: wrap; column-gap: var(--ui-space-2); min-width: 0; overflow-wrap: anywhere; text-wrap: pretty; }
+.ui-form-state__words { min-width: 0; overflow-wrap: anywhere; text-wrap: pretty; }
 .ui-form-state__sign { flex: none; margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); }
 .ui-form-state[data-kind="error"] { color: var(--ui-danger); }
 .ui-form-state[data-kind="both"] > .ui-form-state__sign { color: var(--ui-warning-ink); }
@@ -77,9 +87,10 @@ function go(name: string): void {
 .ui-form-state[data-kind="saved"] > .ui-form-state__sign { color: var(--ui-success-ink); }
 .ui-form-state__go { padding: 0; background: none; border: 0; border-radius: var(--ui-radius-sm); color: inherit; font-weight: var(--ui-weight-medium); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.15em; text-align: start; }
 .ui-form-state[data-kind="discarded"] .ui-form-state__go { color: var(--ui-accent); }
-/* A finger's height, taken out of the lines around it. */
+/* A finger's height, more of it upwards: under the words stand the Buttons. */
 @media (pointer: coarse) {
-  .ui-form-state__go { min-width: var(--ui-touch-min); min-height: var(--ui-touch-min); margin-block: calc((1lh - var(--ui-touch-min)) / 2); }
+  .ui-form-state__go { position: relative; }
+  .ui-form-state__go::after { content: ""; position: absolute; inset-block: calc(100% + var(--ui-space-1) - var(--ui-touch-min)) calc(-1 * var(--ui-space-1)); inset-inline: min(0px, (100% - var(--ui-touch-min)) / 2); }
 }
 @keyframes ui-form-state-in { from { opacity: 0; translate: 0 var(--ui-travel-sm); } }
 </style>

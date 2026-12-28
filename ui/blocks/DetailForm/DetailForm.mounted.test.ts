@@ -99,7 +99,7 @@ test('a corrected field keeps its error line while the press on Save is down', a
   expect(input(root, 'country').hasAttribute('aria-invalid')).toBe(false)
 })
 
-const lead = (root: HTMLElement): string => [...root.querySelector('.ui-form-state__words')?.children ?? []].map((part) => part.textContent?.trim()).join(' ')
+const lead = (root: HTMLElement): string => root.querySelector('.ui-form-state__words')?.textContent?.trim().replace(/\s+/g, ' ') ?? ''
 const button = (root: HTMLElement, words: string): HTMLButtonElement | undefined => [...root.querySelectorAll('button')].find((each) => each.textContent?.trim() === words)
 /** Vue drops a click of the millisecond in which its button came. */
 const drawn = () => new Promise((resolve) => setTimeout(resolve, 2))
@@ -136,7 +136,7 @@ test('Save without a change says so and sends nothing', async () => {
 test('the names of several wrong fields lead to them; one that is right again leaves the line', async () => {
   const root = await refusedSave()
   await settle()
-  expect(lead(root)).toBe('Still to correct: Country Name')
+  expect(lead(root)).toBe('Still to correct: Country and Name')
   await drawn()
   button(root, 'Name')?.click()
   expect(document.activeElement).toBe(input(root, 'name'))
@@ -144,6 +144,30 @@ test('the names of several wrong fields lead to them; one that is right again le
   input(root, 'name').dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
   await settle()
   expect(lead(root)).toBe('Not saved')
+})
+
+test('Save over a conflict says what is to be decided first', async () => {
+  const root = await open()
+  type(input(root, 'name'), 'Mine')
+  view!.engine.store.update('customers', 'cus-001', { name: 'Theirs' })
+  await settle()
+  expect(lead(root)).toBe('Also changed by somebody else: Name')
+  button(root, 'Save')?.click()
+  await settle()
+  expect([lead(root), stored().name]).toEqual(['Not saved. Choose first: Name', 'Theirs'])
+  await drawn()
+  button(root, 'Keep mine')?.click()
+  await settle()
+  expect(lead(root)).toBe('Changed: Name')
+})
+
+test('somebody deletes the record while one types: it is said at once, and what was typed stays', async () => {
+  const root = await open()
+  type(input(root, 'name'), 'An hour of work')
+  view!.engine.store.remove('customers', 'cus-001')
+  await settle()
+  expect(lead(root)).toBe('This is no longer there. Somebody may have deleted it.')
+  expect(input(root, 'name').value).toBe('An hour of work')
 })
 
 test('Discard can be taken back, and the keyboard finds the way', async () => {

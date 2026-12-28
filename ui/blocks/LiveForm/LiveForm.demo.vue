@@ -75,7 +75,7 @@ async function toggle(on: boolean): Promise<void> {
 </template>
 
 <style scoped>
-.desks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: var(--ui-space-6) var(--ui-space-10); max-width: 60rem; }
+.desks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: var(--ui-space-6) var(--ui-space-10); width: 60rem; max-width: 100%; }
 .desk { display: flex; flex-direction: column; gap: var(--ui-space-4); }
 .who { display: flex; align-items: center; gap: var(--ui-space-2); padding-block-end: var(--ui-space-3); border-block-end: var(--ui-border-width) solid var(--ui-divider); font-weight: var(--ui-weight-semibold); }
 .foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); color: var(--ui-muted); font-size: var(--ui-text-sm); }

@@ -10,7 +10,7 @@ import { useLive, useLiveConnection } from '@/api/vue'
 import { now } from '../../now'
 import { own } from '../../changed'
 import { afterPress } from '../../Field/validity'
-import { controlOf } from './controls'
+import { controlOf, goTo } from './controls'
 import { useLeaveGuard, type LeaveQuestion } from './leaveGuard'
 
 export interface UseLiveFormOptions<Params extends object, Item, Patch extends object> {
@@ -41,6 +41,13 @@ export interface LiveConflict {
   by: string | undefined
 }
 
+/** A field that only the person has changed. */
+export interface LiveChange {
+  name: string
+  /** What stood there: the server's value. */
+  was: unknown
+}
+
 export interface LiveFormState<Item, Patch extends object> {
   /** For the <form>: `v-bind="form"`. It saves, puts the focus on the first wrong field and stops at an open conflict. */
   form: { onSubmit: (event: Event) => void; onFocusout: (event: Event) => void }
@@ -60,15 +67,17 @@ export interface LiveFormState<Item, Patch extends object> {
   /** The fields the user changed and has not saved. */
   touched: ComputedRef<string[]>
   dirty: ComputedRef<boolean>
+  /** The touched fields that nobody else has changed, with what stood there: LiveChanges shows it beside the label. */
+  changes: ComputedRef<LiveChange[]>
   /** Touched fields the server changed since the user started editing them: LiveChanges shows them. */
   conflicts: ComputedRef<LiveConflict[]>
-  /** Settles a conflict with the other value: it goes into the field, and there is nothing left to save there. */
+  /** The server's value goes into the field, and there is nothing left to save there: settles a conflict, takes one change back. */
   take(name: string): void
   /** Settles it with the person's own value: the next save sends it. */
   keep(name: string): void
   /** The untouched fields the last push has changed: LiveChanges tints them for a moment. */
   pushed: Readonly<ShallowRef<readonly string[]>>
-  /** When the last save went through, in ms; nothing before the first one and after the next edit. */
+  /** When the last save went through, in ms; nothing before the first one and while something is changed. */
   savedAt: Readonly<Ref<number | undefined>>
   /**
    * Sends the touched fields; true when saved (or nothing to save). With the <form> it does not send
@@ -112,8 +121,12 @@ export function useLiveForm<Params extends object, Item, Patch extends object>(o
     const by = live.data.value === undefined ? undefined : options.by?.(live.data.value) ?? undefined
     return touched.value.filter((name) => json(theirs[name]) !== base[name]).map((name) => ({ name, theirs: theirs[name], by }))
   })
+  const changes = computed((): LiveChange[] => {
+    const contested = new Set(conflicts.value.map(({ name }) => name))
+    return touched.value.filter((name) => !contested.has(name)).map((name) => ({ name, was: base[name] === undefined ? undefined : JSON.parse(base[name]) }))
+  })
   const pushed = shallowRef<readonly string[]>([])
-  const savedAt = ref<number>()
+  const saved = ref<number>()
 
   function fill(name: string, value: unknown): void {
     values[name] = value === undefined ? undefined : structuredClone(value)
@@ -163,7 +176,7 @@ export function useLiveForm<Params extends object, Item, Patch extends object>(o
   watch(() => json(toValue(options.params)), () => {
     for (const name of Object.keys(base)) delete base[name]
     clearErrors()
-    savedAt.value = undefined
+    saved.value = undefined
     prepared = undefined
   })
 
@@ -181,9 +194,9 @@ export function useLiveForm<Params extends object, Item, Patch extends object>(o
     return (running ??= settleAndSend(form).finally(() => (running = undefined)))
   }
   async function settleAndSend(form?: HTMLFormElement | null): Promise<boolean> {
-    const open = form?.querySelector<HTMLElement>('[data-conflict] button')
-    if (open) {
-      open.focus()
+    const open = form?.querySelector<HTMLElement>('[data-conflict]')
+    if (form && open) {
+      ask(form, open)
       return false
     }
     const refusal = await send()
@@ -194,6 +207,15 @@ export function useLiveForm<Params extends object, Item, Patch extends object>(o
       form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
     }
     return refusal === undefined
+  }
+
+  /** Nothing is sent, and the press has to show why: the page goes to the field and its question lights up, also for a pointer. */
+  function ask(form: HTMLFormElement, conflict: HTMLElement): void {
+    goTo(form, conflict.dataset['conflict']!)
+    delete conflict.dataset['asked']
+    void conflict.offsetWidth // Asked a second time, it lights up a second time.
+    conflict.dataset['asked'] = ''
+    conflict.querySelector<HTMLElement>('button')?.focus({ preventScroll: true })
   }
 
   /** Answers why it did not go through. */
@@ -220,7 +242,7 @@ export function useLiveForm<Params extends object, Item, Patch extends object>(o
         const kept = server.value?.[name]
         if (json(kept) !== held[name] && json(values[name]) === base[name]) fill(name, kept)
       }
-      savedAt.value = now().getTime()
+      saved.value = now().getTime()
       return undefined
     } catch (failure) {
       const fieldErrors = failure instanceof ApiError ? failure.fields : {}
@@ -253,7 +275,7 @@ export function useLiveForm<Params extends object, Item, Patch extends object>(o
   }
 
   const dirty = computed(() => touched.value.length > 0)
-  watch(dirty, (edited) => { if (edited) savedAt.value = undefined })
+  const savedAt = computed(() => (dirty.value ? undefined : saved.value))
   const leave = shallowRef<LeaveQuestion>()
   if (options.leaveGuard !== false) useLeaveGuard(dirty, leave)
 
@@ -269,7 +291,7 @@ export function useLiveForm<Params extends object, Item, Patch extends object>(o
   }
 
   return {
-    form, fields, errors, saving, saveError, touched, dirty, conflicts, take, keep, pushed, savedAt, save, reset, settle, leave,
+    form, fields, errors, saving, saveError, touched, dirty, changes, conflicts, take, keep, pushed, savedAt, save, reset, settle, leave,
     item: live.data,
     loading: live.loading,
     error: live.error,

@@ -124,7 +124,7 @@ describe('useLiveForm', () => {
     stop()
   })
 
-  test('savedAt stands from a save to the next edit', async () => {
+  test('savedAt stands from a save on, except while something is changed', async () => {
     const { form, stop } = await setup()
     expect(form.savedAt.value).toBeUndefined()
     form.fields.name = 'Ada'
@@ -134,6 +134,11 @@ describe('useLiveForm', () => {
     form.fields.name = 'Bea'
     await tick()
     expect(form.savedAt.value).toBeUndefined()
+    expect(form.changes.value).toEqual([{ name: 'name', was: 'Ada' }])
+    // Typed and taken back: nothing has changed since that save.
+    form.fields.name = 'Ada'
+    await tick()
+    expect(form.savedAt.value).toBeGreaterThanOrEqual(before)
     stop()
   })
 

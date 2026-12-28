@@ -42,7 +42,7 @@ const slots = defineSlots<{
 
 const { t } = useI18n()
 const element = useTemplateRef<HTMLFormElement>('element')
-const { dirty, saving, loading, item, error, saveError, touched } = props.form
+const { dirty, saving, loading, item, error, saveError, touched, conflicts } = props.form
 
 // ---- Refused: which fields still are, in the order of the page ----
 const refused = ref(false)
@@ -72,6 +72,9 @@ onBeforeUnmount(() => watcher?.disconnect())
 
 // ---- Save ----
 const nothing = ref(false)
+/** Save had to stop: a colleague's value is not decided on yet. */
+const undecided = ref(false)
+watch(conflicts, (open) => { if (open.length === 0) undecided.value = false })
 let pause: ReturnType<typeof setTimeout> | undefined
 async function submit(): Promise<boolean> {
   if (saving.value) return props.form.save()
@@ -84,6 +87,7 @@ async function submit(): Promise<boolean> {
   forget()
   refused.value = false
   const saved = await props.form.save(element.value)
+  undecided.value = conflicts.value.length > 0
   if (saved) emit('saved')
   else if (Object.keys(props.form.errors).length > 0) refuse()
   return saved
@@ -136,7 +140,7 @@ onBeforeUnmount(() => {
   clearTimeout(offer)
 })
 
-const state = computed(() => (saving.value ? 'saving' : saveError.value || wrong.value.length > 0 ? 'error' : dirty.value || discarded.value > 0 ? 'dirty' : 'clean'))
+const state = computed(() => (saving.value ? 'saving' : saveError.value || error.value || wrong.value.length > 0 ? 'error' : dirty.value || discarded.value > 0 ? 'dirty' : 'clean'))
 const failure = computed(() => {
   const code = (error.value as { code?: unknown } | undefined)?.code
   return code === 'not_found' ? 'not-found' as const : code === 'forbidden' ? 'no-access' as const : 'failed' as const
@@ -158,13 +162,14 @@ const failure = computed(() => {
         <div class="ui-detail-form__fields"><slot :fields="form.fields" :errors="form.errors" /></div>
       </Skeleton>
     </component>
+    <!-- Before the bar: a conflict of a field that has no place on the page stands here. -->
+    <LiveChanges :form="form" :show="show" />
     <ActionBar v-if="!error || item !== undefined" :state="state" :sticky="sticky">
       <template v-if="slots.danger" #danger><slot name="danger" /></template>
-      <template #lead><FormState :form="form" :element="element" :wrong="wrong" :discarded="discarded" :nothing="nothing" @undo="undo" /></template>
+      <template #lead><FormState :form="form" :element="element" :wrong="wrong" :discarded="discarded" :nothing="nothing" :undecided="undecided" @undo="undo" /></template>
       <Button v-if="dirty" :disabled="saving" @click="discard">{{ t('ui.discard') }}</Button>
       <Button type="submit" :variant="dirty ? 'primary' : 'secondary'" :data-action="action" :disabled="loading" :loading="saving" :aria-keyshortcuts="ariaKeys('mod+s')">{{ saveLabel ?? t('ui.save') }}</Button>
     </ActionBar>
-    <LiveChanges :form="form" :show="show" />
     <LeaveDialog :form="form" :action="action" :save="submit" />
   </form>
 </template>

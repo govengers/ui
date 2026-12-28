@@ -14,8 +14,8 @@ laws: [flow, law-of-proximity, parkinsons-law, peak-end-rule, serial-position-ef
 
 The edit form of a record that exists: your Fields on a card and a bar under them that says where the
 form stands. It comes into view with the first change and names it, leads to every field that was refused,
-says when it was saved, and brings discarded edits back. What a colleague changes meanwhile stands at the
-field it is about. The state is a `useLiveForm` result.
+says when it was saved, and brings discarded edits back. Beside the label of a changed field stands what it
+was, and a press puts that back. What a colleague changes meanwhile stands at the field it is about. The state is a `useLiveForm` result.
 
 ## When to use it
 
@@ -74,7 +74,7 @@ Do not load:
 
 `FormSection` parts a longer form: `title`, `description`, the fields in its slot. The heading stands beside
 them from 40rem on, above them below that. `FormRow` puts what belongs together side by side, `split` are its
-columns (`7rem 1fr`).
+columns (`7rem 1fr`); under 14rem of its own width one stands below the other.
 
 ## Slots
 
@@ -95,9 +95,10 @@ columns (`7rem 1fr`).
 | State | Words | Buttons |
 |-------|-------|---------|
 | untouched | nothing; its line keeps its place | Save, quiet. A press says "Nothing has changed" |
-| changed | "Changed: Street and Town" | Discard, Save |
-| refused | "Still to correct:" and the name of each field, a press goes there | Discard, Save |
-| a colleague changed the same field | "Also changed by somebody else:" and its name | Discard, Save |
+| changed | "Changed: Street and Town": a press on a name goes there; more than three are counted | Discard, Save |
+| refused | "Still to correct: Name and Email" | Discard, Save |
+| a colleague changed the same field | "Also changed by somebody else: Country"; after a press on Save "Not saved. Choose first: Country" | Discard, Save |
+| deleted meanwhile | "This is no longer there." and what was typed stays on the page | Discard, Save |
 | not sent | why, in a sentence | Discard, Save |
 | saved | "Saved at 14:02", until the next change | Save, quiet |
 | discarded | "2 changes discarded" with Undo | Save, quiet |
@@ -108,6 +109,7 @@ columns (`7rem 1fr`).
 |-----|------|
 | Enter | in a field of one line: saves |
 | Ctrl or Cmd and S | saves, while the focus is in the form |
+| Tab | from field to field, then Discard and Save; the names of wrong and contested fields in the bar are on its way, those of changed ones are not |
 
 ## Motion
 
@@ -117,7 +119,7 @@ Its words fade over. Nothing on the page moves for it.
 ## Texts
 
 `ui.save`, `ui.discard`, `ui.undo`, `ui.retry`, `ui.barSaving`, `ui.barFailed`, `ui.formChanged`, `ui.formNothing`, `ui.formSavedAt`,
-`ui.formDiscarded`, `ui.formCheck`, `ui.formBoth`, `ui.namesMore`.
+`ui.formDiscarded`, `ui.formCheck`, `ui.formBoth`, `ui.formDecide`, `ui.formMore`; at the fields those of `LiveForm`.
 
 ## Agent
 
