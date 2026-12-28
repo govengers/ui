@@ -131,9 +131,11 @@ defineExpose({ words, clear: clearAll, focus })
 
 <style scoped>
 .ui-filter-bar { display: flex; align-items: center; gap: var(--ui-space-2); min-width: 0; }
-.ui-filter-bar__search { flex: 0 1 20rem; min-width: 12rem; }
+/* It gives its room away first, all of it, so that the chips stay in one line and the list where it is: a tenth of
+   a pixel less for them and the last one goes into the next line. */
+.ui-filter-bar__search { flex: 0 99999 20rem; min-width: 10rem; }
 /* Chips stand in the middle of the line the controls make, and go on in the next one. */
-.ui-filter-bar__filters { display: flex; flex: 1 1 0; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); min-width: 0; }
+.ui-filter-bar__filters { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); min-width: 0; }
 .ui-filter-bar__chips { display: contents; }
 .ui-filter-bar__end { display: flex; flex: none; align-items: center; gap: var(--ui-space-2); }
 .ui-filter-bar__end:empty { display: none; }
