@@ -21,6 +21,16 @@ for (const name of [
 ]) {
   if (view[name] !== undefined) globals[name] = view[name]
 }
+// How a failed `expect(element)` names what it got. Without this the runner prints the element with
+// everything Vue and jsdom hang on it: one failure ran for minutes and took more than 100 GB.
+Object.defineProperty(dom.window.Node.prototype, Symbol.for('nodejs.util.inspect.custom'), {
+  configurable: true,
+  value(this: Node): string {
+    if (!(this instanceof dom.window.Element)) return `${this.nodeName} "${(this.textContent ?? '').trim().slice(0, 60)}"`
+    const marks = [...this.attributes].slice(0, 6).map((a) => ` ${a.name}="${a.value.slice(0, 40)}"`).join('')
+    return `<${this.localName}${marks}> "${(this.textContent ?? '').trim().slice(0, 60)}"`
+  },
+})
 // What jsdom lacks and the pieces call: CSS.escape, the popover API, element scrolling, hit testing,
 // media queries (matchMedia answers "no match" to every query).
 globals['CSS'] = { escape: (value: string) => value.replace(/["\\]/g, '\\$&'), supports: () => false }
@@ -91,3 +101,28 @@ plugin({
     })
   },
 })
+
+// The same for `toEqual` on something that holds an element: that prints every property of the node, hidden ones too.
+// What Vue and jsdom hang on a node is kept beside it instead, where the printer does not look. The names of Vue's
+// listeners and of jsdom's caches are symbols nobody exports, so they are read from a node that has them.
+{
+  const kept = new WeakMap<object, Map<PropertyKey, unknown>>()
+  const keep = (node: object, key: PropertyKey, value: unknown): void => { (kept.get(node) ?? kept.set(node, new Map()).get(node)!).set(key, value) }
+  const define = Object.defineProperty
+  const beside = (key: PropertyKey): void => {
+    define(dom.window.Node.prototype, key, { configurable: true, get(this: Node) { return kept.get(this)?.get(key) }, set(this: Node, value: unknown) { keep(this, key, value) } })
+  }
+  const named: PropertyKey[] = ['__vnode', '__vueParentComponent', '_vnode', '__vue_app__']
+  named.forEach(beside)
+  Object.defineProperty = function <T>(target: T, key: PropertyKey, property: PropertyDescriptor & ThisType<unknown>): T {
+    if (!named.includes(key) || !(target instanceof dom.window.Node)) return define(target, key, property)
+    keep(target, key, property.value)
+    return target
+  }
+  const { h, render } = await import('vue')
+  const host = document.createElement('div')
+  render(h('button', { onClick: () => undefined }), host)
+  const button = host.firstElementChild as HTMLElement
+  void [button.style, button.dataset]
+  Object.getOwnPropertySymbols(button).filter((key) => Object.getOwnPropertyDescriptor(button, key)!.enumerable).forEach(beside)
+}

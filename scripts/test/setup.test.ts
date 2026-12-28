@@ -53,3 +53,15 @@ test('a test leaves two clocks, each of which put back the one it found', () => 
 test('the next test reads the real clock', () => {
   expect(Date).toBe(real)
 })
+
+test('a failed comparison says which element it was, in a few lines and not with all of Vue behind its listeners', () => {
+  const view = mount(defineComponent({ setup: () => () => h('button', { 'aria-label': 'Close', 'onClick': () => undefined }, 'x') }))
+  const button = view.root.querySelector('button')!
+  void [button.style, button.dataset]
+  const said = (compare: () => void): string => { try { compare() } catch (error) { return (error as Error).message } return '' }
+  const alone = said(() => expect(button).toBe(null as never))
+  expect(alone).toContain('<button aria-label="Close">')
+  const lists = said(() => expect(['a', button, view.root]).toEqual(['a', null, null] as never))
+  expect(lists).toContain('HTMLButtonElement')
+  expect([alone.length < 200, lists.length < 400]).toEqual([true, true])
+})
