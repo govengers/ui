@@ -168,8 +168,8 @@ onBeforeUnmount(() => parts?.disconnect())
   box-shadow: 0 0 0 var(--ui-header-bleed) var(--ui-header-ground);
   clip-path: inset(0 -100vmax);
 }
-/* Tabs bring their own line and close the header. */
-.ui-page-header:has(> .ui-page-header__tabs) { padding-bottom: 0; }
+/* Tabs bring their own line and close the header; what they show stands near them, however wide the page's gaps are. */
+.ui-page-header:has(> .ui-page-header__tabs) { padding-bottom: 0; margin-block-end: min(0px, var(--ui-space-5) - var(--ui-page-p)); }
 .ui-page-header:has(> .ui-page-header__tabs)::before { border-bottom: 0; }
 
 .ui-page-header__up { display: flex; align-items: center; gap: var(--ui-space-2) var(--ui-space-4); margin-block-end: var(--ui-space-1); }
