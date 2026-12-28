@@ -124,6 +124,32 @@ test('where neither side has room it goes over its trigger, but a panel under a 
   delete (document.documentElement as unknown as Record<string, unknown>)['clientHeight']
 })
 
+test('what is read as a whole has the page scrolled until it fits beside its trigger', () => {
+  Object.defineProperty(document.documentElement, 'clientHeight', { value: 780, configurable: true })
+  /** How far the page goes for a trigger at 370, and where the panel is then. */
+  const scrolls = (props: Record<string, unknown>, reaches: Record<string, number>): unknown[] => {
+    show(props)
+    const asked: string[] = []
+    let top = 370
+    button().getBoundingClientRect = () => ({ left: 16, top, width: 80, height: 44, right: 96, bottom: top + 44, x: 16, y: top, toJSON: () => '' })
+    button().scrollIntoView = (how) => {
+      const { block } = how as { block: string }
+      asked.push(block)
+      top = reaches[block]!
+    }
+    Object.defineProperty(panel(), 'offsetHeight', { value: 440, configurable: true })
+    press(button())
+    const seen = [...asked, panel().dataset['placement']]
+    view!.unmount()
+    return seen
+  }
+  expect(scrolls({ whole: true }, { start: 16, end: 720 })).toEqual(['start', 'bottom'])
+  // At the end of a page there is nothing below to scroll to.
+  expect(scrolls({ whole: true }, { start: 330, end: 720 })).toEqual(['start', 'end', 'top'])
+  expect(scrolls({}, { start: 16, end: 720 })).not.toContain('start')
+  delete (document.documentElement as unknown as Record<string, unknown>)['clientHeight']
+})
+
 test('what is built only while it is open gets the focus, too, unless somebody took it elsewhere', async () => {
   const open = ref(false)
   view = mount(defineComponent({ render: () => h(Popover, { 'modelValue': open.value, 'onUpdate:modelValue': (now: boolean) => { open.value = now } }, {

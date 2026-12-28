@@ -5,7 +5,7 @@
 // custom dropdown (filters, pickers) build on it.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { controlsIn, endRepeats, firstStop, rememberFocus, useFocusHandedOn } from '../focus'
-import { boxed, follow, type Box } from '../place'
+import { boxed, follow, screenEdge, type Box } from '../place'
 
 interface Point { x: number; y: number }
 
@@ -132,6 +132,18 @@ function place(): Element | Box | null {
   return { left: left + props.at.x, top: top + props.at.y, width: 0, height: 0, within }
 }
 
+/** What is read as a whole would lie over its trigger where it fits on neither side. The page goes on until it fits under it,
+    or at the end of a page over it, so that what is being changed stays in sight. */
+function makeRoom(trigger: Element, element: HTMLElement): void {
+  element.style.maxHeight = ''
+  const needs = element.offsetHeight && element.offsetHeight + screenEdge + 4
+  const fits = (): boolean => {
+    const { top, bottom } = trigger.getBoundingClientRect()
+    return Math.max(top, document.documentElement.clientHeight - bottom) >= needs
+  }
+  for (const block of ['start', 'end'] as const) if (!fits()) trigger.scrollIntoView({ block })
+}
+
 /** Whoever uses it has heard `open` and not yet `close`. */
 let told = false
 // A trigger that scrolled out of sight or was removed takes the panel along.
@@ -142,6 +154,7 @@ function stay(element: HTMLElement): void {
   element.showPopover()
   endRepeats()
   leave()
+  if (props.whole && trigger) makeRoom(boxed(trigger), element)
   const end = follow(place, element, () => ({ placement: props.placement, align: props.align, matchWidth: props.matchWidth, whole: props.whole, cover: props.autofocus || props.role === 'menu' }), hide)
   if (props.at) window.addEventListener('pointerdown', onPressBeside, true)
   leave = () => {
