@@ -63,6 +63,7 @@ const id = useId()
   /* A box, or in some looks a section under a rule (--ui-card-box). */
   --_box: var(--ui-card-box);
   --_inset: calc(var(--ui-card-p) * var(--_box));
+  --_lead: calc(var(--ui-card-lead) + (var(--ui-card-p) - var(--ui-card-lead)) * var(--_box));
   background: color-mix(in srgb, var(--ui-card-ground) calc(var(--_box) * 100%), transparent);
   border: calc(var(--ui-border-width) * var(--_box)) solid var(--ui-card-line);
   border-block-start: var(--ui-border-width) solid color-mix(in srgb, var(--ui-card-line) calc(var(--_box) * 100%), var(--ui-card-rule));
@@ -94,11 +95,12 @@ const id = useId()
   flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--ui-space-2) var(--ui-space-3);
-  padding: var(--ui-card-p) var(--_inset) 0;
+  padding: var(--_lead) var(--_inset) 0;
   font-size: var(--ui-text-lg);
   line-height: var(--ui-leading-tight);
 }
-.ui-card__header:has(> .ui-card__actions) { padding-block-start: calc(var(--ui-card-p) - var(--_raise)); }
+.ui-card__header:has(> .ui-card__actions) { padding-block-start: max(0px, calc(var(--_lead) - var(--_raise))); margin-block-start: min(0px, calc(var(--_lead) - var(--_raise))); }
+.ui-card[data-flush] .ui-card__header { margin-block-start: 0; }
 .ui-card__header:has(> .ui-card__actions) > .ui-card__words { padding-block-start: var(--_raise); }
 .ui-card__words { --_narrow: calc((14rem - 100%) * 999); flex: 1 1 clamp(min(10.5rem, 55%), var(--_narrow), 100%); min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
 .ui-card__title { font-size: inherit; line-height: inherit; }
@@ -115,7 +117,7 @@ const id = useId()
 .ui-card__actions:has(> :last-child[data-variant="ghost"], > :last-child > [data-variant="ghost"]) { margin-inline-end: calc(-1 * var(--_out)); }
 
 /* The title belongs to what follows: nearer to it than to the edge. */
-.ui-card__body { flex: 1; min-width: 0; padding: var(--ui-card-p) var(--_inset); }
+.ui-card__body { flex: 1; min-width: 0; padding: var(--_lead) var(--_inset) var(--ui-card-p); }
 .ui-card__main { display: contents; }
 .ui-card__header ~ .ui-card__main > .ui-card__body { padding-block-start: var(--ui-space-3); }
 .ui-card__header:has(.ui-card__description) ~ .ui-card__main > .ui-card__body { padding-block-start: var(--ui-space-4); }
