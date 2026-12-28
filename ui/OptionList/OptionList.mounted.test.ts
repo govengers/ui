@@ -20,7 +20,7 @@ async function flush(): Promise<void> {
   for (let round = 0; round < 6; round++) await nextTick()
 }
 
-function setup(source: OptionSource, { chosen = [], several = false, ...props }: { chosen?: OptionValue[]; several?: boolean } & Record<string, unknown> = {}) {
+function setup(source: OptionSource, { chosen = [], several = false, standing = false, ...props }: { chosen?: OptionValue[]; several?: boolean; standing?: boolean } & Record<string, unknown> = {}) {
   const values = ref<OptionValue[]>(chosen)
   const taken: OptionValue[] = []
   let list!: OptionListState
@@ -28,6 +28,7 @@ function setup(source: OptionSource, { chosen = [], several = false, ...props }:
     list = useOptions(source, {
       values: () => values.value,
       several,
+      standing,
       take: ({ value }) => {
         taken.push(value)
         values.value = several ? (values.value.includes(value) ? values.value.filter((one) => one !== value) : [...values.value, value]) : [value]
@@ -245,6 +246,24 @@ describe('without a field the rows have the keys', () => {
     expect(active()).toBe('drape')
     key(box(), 'End')
     expect(active()).toBe('desk')
+  })
+})
+
+describe('one that stands open in something else', () => {
+  test('Escape empties its search, and without one it is not the list\'s; the rows go on working', async () => {
+    const { list, root, rows, taken } = setup({ options: store }, { keys: 'search', standing: true })
+    list.show()
+    await flush()
+    const field = root.querySelector('input')!
+    list.type('desk')
+    await flush()
+    expect(rows()).toHaveLength(1)
+    expect([key(field, 'Escape').defaultPrevented, list.text.value]).toEqual([true, ''])
+    await flush()
+    expect([rows().length, key(field, 'Escape').defaultPrevented, list.open.value]).toEqual([store.length, false, true])
+    key(field, 'ArrowDown')
+    key(field, 'Enter')
+    expect(taken).toHaveLength(1)
   })
 })
 

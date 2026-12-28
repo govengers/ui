@@ -15,7 +15,7 @@ const store: ListOption[] = [
 const taken = ref<OptionValue[]>(['l-11', 's-02'])
 const partly = ref<OptionValue[]>(['b-01'])
 const things = useOptions({ options: store }, {
-  values: () => taken.value, several: true,
+  values: () => taken.value, several: true, standing: true,
   take: ({ value }) => {
     taken.value = taken.value.includes(value) ? taken.value.filter((one) => one !== value) : [...taken.value, value]
     partly.value = partly.value.filter((one) => one !== value)
@@ -27,7 +27,7 @@ const states: ListOption[] = [
   { value: 'ready', label: 'Ready for the evening', icon: 'circle-check', tone: 'success' }, { value: 'off', label: 'Taken off', icon: 'ban', tone: 'danger', note: 'Tickets are paid back.' },
 ]
 const state = ref<OptionValue>('rehearsed')
-const stages = useOptions({ options: states }, { values: () => [state.value], take: ({ value }) => (state.value = value) })
+const stages = useOptions({ options: states }, { values: () => [state.value], standing: true, take: ({ value }) => (state.value = value) })
 things.show()
 stages.show()
 
@@ -70,8 +70,8 @@ function toggle() {
   <section>
     <h2>What a scene takes from the store, and how far it is</h2>
     <div class="row">
-      <div class="frame" @keydown.esc.stop><OptionList :list="things" label="From the store" keys="search" several :partly="partly" placeholder="Search the store" /></div>
-      <div class="frame" @keydown.esc.stop><OptionList :list="stages" label="State of the scene" keys="list" /></div>
+      <div class="frame"><OptionList :list="things" label="From the store" keys="search" several :partly="partly" placeholder="Search the store" /></div>
+      <div class="frame"><OptionList :list="stages" label="State of the scene" keys="list" /></div>
     </div>
   </section>
   <section>

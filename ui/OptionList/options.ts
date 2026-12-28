@@ -39,6 +39,8 @@ export interface OptionHooks {
   chosenFirst?: (() => boolean) | undefined
   /** New ones that are still being made, for a list that covers the field: they turn below the chosen ones. */
   coming?: (() => readonly string[]) | undefined
+  /** It stands open in a menu or on a page and is no panel of its own: Escape empties its search, and without one it is for what is around it. */
+  standing?: boolean | undefined
 }
 
 /** What was typed and left without a choice; `why` is what kept the server from finding or making it. */
@@ -326,6 +328,13 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
       event.preventDefault()
       if (!open.value) show(event.key)
       else if (state.value === 'ready') activate(moveActive(active.value, count(), event.key, isEnabled) ?? -1)
+      return true
+    }
+    if (event.key === 'Escape' && hooks.standing) {
+      if (!text.value) return false
+      event.preventDefault()
+      event.stopPropagation()
+      type('')
       return true
     }
     if (event.key === 'Escape' && (open.value || waiting.value || left.value)) {

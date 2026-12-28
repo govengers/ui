@@ -68,6 +68,7 @@ Do not load:
 | `take(option)` | a row was taken: change the value, close or stay open |
 | `several` | the chosen ones of a long list stand on top when it opens |
 | `chosenFirst()` | with `several`: `false` keeps them in their place, for a field that shows them itself |
+| `standing` | it stands open in a menu or on a page (you call `show()` once): Escape empties its search, else it is left to what is around it |
 | `coming()` | words that are still being made or looked up, for a list that covers its field: they turn below the chosen ones, and `arrived(options)` leaves them there |
 
 ```ts
@@ -137,7 +138,7 @@ Of `OptionList`; `OptionPanel` takes the list itself.
 | up, down | move, around the ends, past disabled rows |
 | Enter | takes the active row; before the answer, the first one when it is there; asks again after a failure |
 | Space, Home, End, letters | only with `keys="list"`: take, go to an end, jump |
-| Escape | closes the list and nothing around it |
+| Escape | closes the list and nothing around it; one that is `standing` empties its search and leaves the next Escape to what is around it |
 
 ## Motion
 
