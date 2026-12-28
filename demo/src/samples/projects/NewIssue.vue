@@ -74,7 +74,7 @@ watch(isOpen, (now) => { if (now) clear() })
         <Field :label="t('projects.fields.project')"><Select v-model="draft.project" name="project" :options="options.projects" /></Field>
         <Field :label="t('projects.fields.person')"><Select v-model="draft.assignee" name="assignee" :options="options.people" /></Field>
         <Field :label="t('projects.fields.cycle')"><Select v-model="draft.cycle" name="cycle" :options="options.cycles" /></Field>
-        <Field :label="t('projects.fields.days')" :error="errors.estimate"><NumberField v-model="draft.estimate" name="estimate" :min="0.5" :max="20" :step="0.5" required /></Field>
+        <Field :label="t('projects.fields.days')" :error="errors.estimate"><NumberField v-model="draft.estimate" name="estimate" :min="0.5" :max="20" :step="0.5" block required /></Field>
         <Field :label="t('projects.fields.priority')"><Select v-model="draft.priority" name="priority" :options="options.priorities" /></Field>
       </div>
       <p v-if="error" role="alert" class="error">{{ error }}</p>

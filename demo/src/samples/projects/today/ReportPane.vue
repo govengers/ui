@@ -50,7 +50,7 @@ const strict = { onFailure: 'throw' } as const
       <h3>{{ t('projects.request.plan') }}</h3>
       <Field :label="t('projects.fields.person')"><Select v-model="given.assignee" name="assignee" :options="people" /></Field>
       <Field :label="t('projects.fields.cycle')"><Select v-model="given.cycle" name="cycle" :options="cycles" /></Field>
-      <Field :label="t('projects.fields.days')"><NumberField v-model="given.estimate" name="estimate" :min="0.5" :max="20" :step="0.5" /></Field>
+      <Field :label="t('projects.fields.days')"><NumberField v-model="given.estimate" name="estimate" :min="0.5" :max="20" :step="0.5" block /></Field>
       <Field :label="t('projects.fields.priority')"><Select v-model="given.priority" name="priority" :options="priorities.map((value) => ({ value, label: t(marks.priority[value].word) }))" /></Field>
     </section>
     <template #answer>

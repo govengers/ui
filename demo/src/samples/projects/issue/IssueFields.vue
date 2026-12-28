@@ -74,7 +74,7 @@ function estimate(days: number | null): void {
     </div>
     <div class="row">
       <span aria-hidden="true">{{ t('projects.fields.days') }}</span>
-      <Field :label="t('projects.fields.days')" hide-label><NumberField :model-value="shown.estimate" name="estimate" :min="0.5" :max="20" :step="0.5" :buttons="false" data-action="updateIssue" @change="estimate" /></Field>
+      <Field :label="t('projects.fields.days')" hide-label><NumberField :model-value="shown.estimate" name="estimate" :min="0.5" :max="20" :step="0.5" :buttons="false" align="start" data-action="updateIssue" @change="estimate" /></Field>
     </div>
     <div class="row">
       <span aria-hidden="true">{{ t('projects.fields.due') }}</span>
