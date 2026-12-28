@@ -134,10 +134,16 @@ a.ui-activity-row__object { text-decoration-color: var(--ui-border-strong); }
 
 .ui-activity-row__end { display: flex; align-items: baseline; gap: var(--ui-space-3); align-self: start; color: var(--ui-muted); white-space: nowrap; }
 .ui-activity-row__result { color: var(--ui-ink-2); }
+.ui-activity-row__result, .ui-activity-row__changes :is(del, ins) { unicode-bidi: plaintext; }
 .ui-activity-row__time { min-width: 4.5em; font-size: var(--ui-text-xs); line-height: calc(var(--ui-text-sm) * var(--ui-leading)); text-align: end; }
 
 /* In a pane or on a phone the result stands under the sentence, and only the time beside it. */
 @container (max-width: 26rem) {
   .ui-activity-row__end { flex-direction: column; align-items: flex-end; gap: 0; }
+}
+/* Large text on a phone: result and time under the sentence, whose words are not broken inside for them. */
+@container (max-width: 15rem) {
+  .ui-activity-row > .ui-activity-row__end { grid-column: 2 / -1; flex-flow: row wrap; align-items: baseline; gap: 0 var(--ui-space-3); padding: 0; }
+  .ui-activity-row__time { min-width: 0; }
 }
 </style>

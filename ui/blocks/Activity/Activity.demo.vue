@@ -120,8 +120,8 @@ function again(): void {
 </template>
 
 <style scoped>
-.say { display: flex; gap: var(--ui-space-3); align-items: center; max-width: var(--ui-content-max); margin-block-start: var(--ui-space-5); }
-.say > :nth-child(2) { flex: 1; min-width: 0; }
+.say { display: flex; flex-wrap: wrap; gap: var(--ui-space-3); align-items: center; max-width: var(--ui-content-max); margin-block-start: var(--ui-space-5); }
+.say > :nth-child(2) { flex: 1 1 7rem; min-width: 0; }
 .beside { width: min(100%, 22rem); display: grid; gap: var(--ui-space-5); justify-items: start; }
 .beside > :first-child { width: 100%; }
 .step { margin-block-start: var(--ui-space-4); }

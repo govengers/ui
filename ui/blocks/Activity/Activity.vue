@@ -184,8 +184,8 @@ function showNew(): void {
 
 .ui-activity__more { margin-block: 0 var(--ui-space-4); }
 .ui-activity[data-order="newest"] .ui-activity__more { margin-block: var(--ui-space-4) 0; }
-/* Its words on the edge of the days. */
-.ui-activity__more > .ui-button { margin-inline-start: calc(-1 * (var(--ui-space-3) + var(--ui-border-width))); }
+/* Its words on the edge of the days; a contrast theme draws its frame, which stands there then. */
+@media (forced-colors: none) { .ui-activity__more > .ui-button { margin-inline-start: calc(-1 * (var(--ui-space-3) + var(--ui-border-width))); } }
 
 /* It stands over the list, on the line of the day: nothing moves when it comes, and it covers no row. */
 .ui-activity__news { position: sticky; inset-block-start: calc(max(0px, var(--ui-sticky-top)) + var(--ui-space-2)); z-index: var(--ui-z-sticky); display: grid; justify-items: center; height: 0; }

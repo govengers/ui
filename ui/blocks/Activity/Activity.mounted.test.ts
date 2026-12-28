@@ -1,11 +1,14 @@
 // Activity mounted: the older ones behind one press, a new one that never moves a reader, the
 // person's own at once, and a focus that goes on when its Button is gone.
-import { expect, test } from 'bun:test'
+import { beforeEach, expect, test } from 'bun:test'
 import { ref, type Component } from 'vue'
 import { mount, settle, type Mounted } from '../../../scripts/test/mount'
-import { own } from '../../changed'
+import { isOwn, own } from '../../changed'
 import Activity from './Activity.vue'
 import type { ActivityEntry } from './activity'
+
+// A call that a test before this one made still counts as the person's own doing for half a second.
+beforeEach(async () => { while (isOwn()) await new Promise((resolve) => setTimeout(resolve, 50)) })
 
 const start = Date.now() - 3 * 24 * 3_600_000
 const entry = (n: number, more: Partial<ActivityEntry> = {}): ActivityEntry => ({ id: `e${n}`, at: new Date(start + n * 60_000).toISOString(), by: 'Bo Li', what: `did ${n}`, ...more })
