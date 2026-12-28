@@ -20,7 +20,7 @@ test('the clauses that differ, with what each comes to', async () => {
 
 test('without versions in the address: the current one against the one before', async () => {
   const { root } = await openView('/documents/DOC-0988/compare')
-  expect([...root.querySelectorAll('[name="from"], [name="to"]')].map((each) => each.getAttribute('aria-label')?.replace(/,.*/, ''))).toEqual(['Older version: Version 6', 'Newer version: Version 7'])
+  expect([...root.querySelectorAll('[name="from"], [name="to"]')].map((each) => /^.*?Version \d+/.exec(text(each))?.[0])).toEqual(['Older version: Version 6', 'Newer version: Version 7'])
 })
 
 test('another version is chosen over its page, and the one on the other page is no choice', async () => {
@@ -30,7 +30,7 @@ test('another version is chosen over its page, and the one on the other page is 
   expect(options.map((option) => text(option).slice(0, 9))).toEqual(['Version 3', 'Version 2', 'Version 1'])
   await press(options[2])
   expect(router.currentRoute.value.query).toMatchObject({ from: '1', to: '4' })
-  expect(text(root.querySelector('[name="from"]'))).toStartWith('Version 1')
+  expect(text(root.querySelector('[name="from"]'))).toStartWith('Older version: Version 1')
   // The rent went up twice since the first one.
   expect(text(root.querySelector('.ui-diff-list'))).toContain('a month (+')
 })
