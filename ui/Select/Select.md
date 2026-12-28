@@ -93,8 +93,9 @@ the value.
 
 ## Motion
 
-The drawn list grows out of the field and is gone faster than it came. It opens below, above when
-there is no room below, and scrolls when neither side has enough. The chevron turns.
+The drawn list grows out of the field and is gone faster than it came. It is as wide as the field, under
+a narrow one as its longest row up to 24rem. It opens below, above when there is no room below, and
+scrolls when neither side has enough. The chevron turns.
 
 ## Agent
 

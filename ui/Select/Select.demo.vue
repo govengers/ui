@@ -46,18 +46,18 @@ function retry() {
     </form>
   </section>
   <section class="narrow">
-    <h2>With a way back to nothing</h2>
+    <h2>A pick-up, if there is one</h2>
     <Field label="Pick up in" optional><Select v-model="depot" name="depot" :options="depots" none="No pick-up" /></Field>
   </section>
   <section>
-    <h2>A value the options do not hold is shown as it is</h2>
+    <h2>A carrier that is no longer offered</h2>
     <div class="row">
-      <Field label="Carrier" hint="The record says “ferro”, and that is what stands here."><Select model-value="ferro" name="gone" :options="carriers" /></Field>
-      <Field label="Carrier" hint="The page knew its name."><Select model-value="ferro" name="former" :options="carriers" :selected="{ value: 'ferro', label: 'Ferrovia Merci', note: 'No longer offered' }" /></Field>
+      <Field label="Carrier of order 2611-0093"><Select model-value="ferro" name="former" :options="carriers" :selected="{ value: 'ferro', label: 'Ferrovia Merci', icon: 'truck', note: 'Until November 2026' }" /></Field>
+      <Field label="Carrier of order 2404-0017" hint="Imported from the old system."><Select model-value="K-07" name="gone" :options="carriers" /></Field>
     </div>
   </section>
   <section>
-    <h2>The options did not come, are on their way, or there are none</h2>
+    <h2>The depots did not load, are on their way, or there are none yet</h2>
     <div class="row">
       <Field label="Depot"><Select v-model="depot" name="late" :options="came" :failed="tried === 'failed'" :loading="tried === 'loading'" placeholder="Choose a depot" @retry="retry" /></Field>
       <Field label="Depot"><Select model-value="hh" name="loading" :options="[]" :selected="depots[0]!" loading /></Field>
@@ -65,16 +65,21 @@ function retry() {
     </div>
   </section>
   <section>
-    <h2>Missing, not available, to read only, longer than its place</h2>
+    <h2>An order that cannot be sent like this</h2>
     <div class="row">
       <Field label="Payment" error="Choose the terms before you send it."><Select :model-value="null" name="missing" :options="terms" placeholder="Choose the terms" /></Field>
-      <Field label="Carrier"><Select model-value="own" name="locked" :options="carriers" disabled /></Field>
-      <Field label="Carrier"><Select model-value="nordlicht" name="posted" :options="carriers" readonly /></Field>
       <Field label="Account"><Select model-value="4400" name="account" :options="[{ value: '4400', label: '4400 Revenue from goods delivered inside the union, 19 % tax' }, { value: '4125', label: '4125 Deliveries without tax' }]" /></Field>
     </div>
   </section>
   <section>
-    <h2>Three sizes, in one row with a Button</h2>
+    <h2>An order that is already on its way</h2>
+    <div class="row">
+      <Field label="Carrier"><Select model-value="nordlicht" name="posted" :options="carriers" readonly /></Field>
+      <Field label="Payment" hint="Only accounting can change the terms now."><Select model-value="net14" name="locked" :options="terms" disabled /></Field>
+    </div>
+  </section>
+  <section>
+    <h2>Rows per page, beside Export</h2>
     <div class="bar"><Select v-model="rows" size="sm" name="small" aria-label="Rows, small" :options="sizes" /><Button size="sm">Export</Button></div>
     <div class="bar"><Select v-model="rows" name="middle" aria-label="Rows" :options="sizes" /><Button>Export</Button></div>
     <div class="bar"><Select v-model="rows" size="lg" name="large" aria-label="Rows, large" :options="sizes" /><Button size="lg">Export</Button></div>

@@ -24,8 +24,9 @@ function hover(event: PointerEvent): void {
 @media (hover: hover) and (pointer: fine) {
   @supports (appearance: base-select) {
     .ui-select-option {
+      /* Words, hint, check. The check has its place in every row, or the hints would not end on one line. */
       display: grid;
-      grid-template-columns: auto minmax(0, 1fr) auto auto;
+      grid-template-columns: minmax(0, 1fr) auto var(--ui-icon-sm);
       align-content: center;
       align-items: center;
       gap: 0 var(--ui-space-2);
@@ -39,18 +40,21 @@ function hover(event: PointerEvent): void {
       overflow-wrap: anywhere;
       cursor: pointer;
     }
+    .ui-select-option:has(> .ui-select-option__icon) { grid-template-columns: auto minmax(0, 1fr) auto var(--ui-icon-sm); }
     .ui-select-option[hidden] { display: none; }
     .ui-select-option::checkmark { display: none; }
     .ui-select-option[data-indent] { padding-inline-start: calc(var(--ui-icon-md) + 2 * var(--ui-space-2)); }
-    .ui-select-option__icon { color: var(--ui-muted); }
+    .ui-select-option__icon { grid-column: 1; grid-row: 1; color: var(--ui-muted); }
     .ui-select-option__icon[data-tone="info"] { color: var(--ui-info); }
     .ui-select-option__icon[data-tone="success"] { color: var(--ui-success); }
     .ui-select-option__icon[data-tone="warning"] { color: var(--ui-warning); }
     .ui-select-option__icon[data-tone="danger"] { color: var(--ui-danger); }
-    .ui-select-option__check { grid-column: 4; grid-row: 1; color: var(--ui-accent); }
-    .ui-select-option::before { grid-column: 3; grid-row: 1; content: attr(data-hint); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+    .ui-select-option__check { grid-column: -2; grid-row: 1; color: var(--ui-accent); }
+    .ui-select-option::before { grid-column: -3; grid-row: 1; content: attr(data-hint); color: var(--ui-muted); font-size: var(--ui-text-sm); }
     .ui-select-option:not([data-hint])::before { content: none; }
-    .ui-select-option[data-note]::after { grid-column: 2 / -1; grid-row: 2; content: attr(data-note); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+    .ui-select-option[data-note]::after { grid-column: 1 / -1; grid-row: 2; content: attr(data-note); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+
+    .ui-select-option:has(> .ui-select-option__icon)::after { grid-column-start: 2; }
 
     .ui-select-option:checked { background: var(--ui-selected); color: var(--ui-on-selected); }
     /* The outline shows in forced colours only, which drop the ground. */

@@ -184,8 +184,9 @@ defineExpose({ focus: () => select.value?.focus() })
       block-size: calc-size(max-content, min(size, var(--ui-control-h) * 7.8 + var(--ui-space-2)));
       min-block-size: 0;
       max-block-size: none;
-      max-inline-size: calc(100vw - 2 * var(--ui-space-2));
-      margin: var(--ui-space-1) 0;
+      /* As wide as the field; under a narrow one as its longest row, like the other lists. */
+      max-inline-size: min(max(anchor-size(self-inline), 24rem), 100vw - 2 * var(--ui-space-2));
+      margin-block: var(--ui-space-1);
       padding: var(--ui-space-1);
       overflow: hidden auto;
       overscroll-behavior: contain;
@@ -197,7 +198,7 @@ defineExpose({ focus: () => select.value?.focus() })
       border-radius: var(--ui-radius-card);
       box-shadow: var(--ui-shadow-md);
       position-try-order: normal;
-      position-try-fallbacks: flip-block, --ui-select-below, --ui-select-above;
+      position-try-fallbacks: flip-block, --ui-select-back, --ui-select-back flip-block, --ui-select-below, --ui-select-above;
       opacity: 0;
       scale: var(--ui-scale-in);
       transform-origin: 50% 0;
@@ -213,6 +214,8 @@ defineExpose({ focus: () => select.value?.focus() })
     .ui-select__nothing::checkmark { display: none; }
   }
 }
+/* From the end of the field, when the start has no room for a wide one. */
+@position-try --ui-select-back { position-area: block-end span-inline-start; }
 @position-try --ui-select-below { position-area: block-end span-inline-end; block-size: auto; max-block-size: calc(100% - 0.75rem); }
 @position-try --ui-select-above { position-area: block-start span-inline-end; block-size: auto; max-block-size: calc(100% - 0.75rem); }
 </style>
