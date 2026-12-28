@@ -48,14 +48,14 @@ const tree = useTemplateRef<{ rename: (id: string) => void; add: (parent: string
 const inOf = (id: string): number => papers.value.filter(({ where }) => where === id).length
 const counted = (list: readonly Folder[]): Folder[] => list.map((each) => ({ ...each, count: inOf(each.id) || undefined, children: each.children && counted(each.children) }))
 const shown = computed(() => counted(folders.value))
-/** Every folder there is, with the way to it. */
-const all = (list: readonly Folder[] = folders.value, way: string[] = []): { folder: Folder; way: string[] }[] => list.flatMap((each) => [{ folder: each, way }, ...all(each.children ?? [], [...way, each.label])])
+/** Every folder there is, with the way to it; also those that the tree has not read yet, or nobody would find them in a list. */
+const all = (list: readonly Folder[] = folders.value, way: string[] = []): { folder: Folder; way: string[] }[] => list.flatMap((each) => [{ folder: each, way }, ...all(each.children ?? (each.late ? archived : []), [...way, each.label])])
 const folderOf = (id: string | null): Folder | undefined => all().find((each) => each.folder.id === id)?.folder
 const nameOf = (id: string | null): string => (id === null ? 'the top' : folderOf(id)?.label ?? '')
 const inside = (id: string | null): Folder[] => (id === null ? folders.value : folderOf(id)!.children ?? archived)
 /** Where it stands: the list that holds it, and its place there. */
 function placeOf(id: string): { list: Folder[]; at: number } {
-  const list = [folders.value, ...all().flatMap(({ folder: { children } }) => (children ? [children] : [])), archived].find((each) => each.some((one) => one.id === id))!
+  const list = [folders.value, archived, ...all().flatMap(({ folder: { children } }) => (children ? [children] : []))].find((each) => each.some((one) => one.id === id))!
   return { list, at: list.findIndex((one) => one.id === id) }
 }
 function take(id: string): Folder {
@@ -96,7 +96,7 @@ async function load(id: string): Promise<void> {
 const goals = (id: string): MenuEntry[] => {
   const holder = all().find(({ folder: { children } }) => children?.some((child) => child.id === id))?.folder.id ?? null
   const within = new Set([id, ...all(folderOf(id)?.children ?? []).map((each) => each.folder.id)])
-  return [...(holder === null ? [] : [{ label: 'To the top', run: () => tree.value?.move(id, null) }]), ...all().filter((each) => !each.folder.locked && each.folder.id !== holder && !within.has(each.folder.id)).map(({ folder: { id: to, label } }) => ({ label, run: () => tree.value?.move(id, to) }))]
+  return [...(holder === null ? [] : [{ label: 'To the top', run: () => tree.value?.move(id, null) }]), ...all().filter((each) => !each.folder.locked && each.folder.id !== holder && !within.has(each.folder.id)).map(({ folder: { id: to, label }, way }) => ({ label, hint: way.join(' / ') || undefined, run: () => tree.value?.move(id, to) }))]
 }
 const menu = ({ id, label }: TreeNode): MenuEntry[] => [
   { label: 'New folder in it', icon: 'plus', run: () => tree.value?.add(id) },
@@ -107,7 +107,7 @@ const menu = ({ id, label }: TreeNode): MenuEntry[] => [
 
 // Papers go into a folder: dragged onto it, or with the list behind "Move", which needs no pointer.
 const holds = (id: string | null): boolean => id !== null && id !== 'contracts' && folderOf(id) !== undefined
-const places = computed((): ListOption[] => all().map(({ folder: { id, label, icon, locked }, way }) => ({ value: id, label, icon, hint: way.at(-1), note: id === 'contracts' ? locked : undefined, disabled: !holds(id) })))
+const places = computed((): ListOption[] => all().map(({ folder: { id, label, icon, locked }, way }) => ({ value: id, label, icon, note: id === 'contracts' ? locked : way.join(' / ') || undefined, disabled: !holds(id) })))
 const here = computed(() => papers.value.filter(({ where }) => where === chosen.value))
 type Paper = (typeof papers.value)[number]
 function file(paper: Paper, to: string): Promise<boolean> {
@@ -116,7 +116,8 @@ function file(paper: Paper, to: string): Promise<boolean> {
   return change({ text: `${paper.title} is in ${nameOf(to)} now`, do: put(to), undo: put(from) })
 }
 const papersDrag = useDrag<string | null>({
-  from: (id) => papers.value.find((paper) => paper.id === id)?.where,
+  // Out of a folder that nobody here may change nothing goes either.
+  from: (id) => { const where = papers.value.find((paper) => paper.id === id)?.where; return where !== undefined && holds(where) ? where : undefined },
   at: (x, y) => tree.value?.at(x, y, holds),
   step: () => undefined,
   drop: ({ ids: [id], spot }) => {
@@ -188,7 +189,7 @@ function addFloor(_: string | null, label: string): string {
           <ul v-else class="papers">
             <li v-for="paper in here" :key="paper.id" v-bind="papersDrag.item(paper.id)">
               <Icon name="file-text" /><span class="paper">{{ paper.title }}<small>{{ paper.from }}</small></span>
-              <ValuePicker :model-value="paper.where" :label="`Folder of ${paper.title}`" :options="places" align="end" data-action="filePaper" @update:model-value="file(paper, String($event))"><template #value>Move</template></ValuePicker>
+              <ValuePicker v-if="holds(paper.where)" :model-value="paper.where" :label="`Folder of ${paper.title}`" :options="places" align="end" data-action="filePaper" @update:model-value="file(paper, String($event))"><template #value>Move</template></ValuePicker>
             </li>
           </ul>
         </template>

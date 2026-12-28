@@ -14,7 +14,7 @@ import Skeleton from '../Skeleton/Skeleton.vue'
 import { useDrag } from '../drag'
 import { typeAhead } from '../listbox'
 import { reveal, scrollerOf, useMark, useRows, viewOf } from '../rows'
-import TreeName from './TreeName.vue'
+import TreeName, { type Draft } from './TreeName.vue'
 import TreeRow from './TreeRow.vue'
 import { heirOf, rowsOf, wayTo, type NodeRow, type PlainRow, type Row, type TreeColumn, type TreeNode } from './tree'
 
@@ -195,6 +195,8 @@ watch(rows, (now, was) => {
 }, { flush: 'pre' })
 
 // ---- Names ----
+/** What is typed for a name. It is kept here: a folder that is closed takes its field along. */
+const draft = ref<Draft>({ name: '' })
 /** Why a locked one stays as it is, for assistive technology. */
 const said = ref('')
 /** A name on its way to the server keeps its field until it is taken; the one that is asked for meanwhile comes after it. */
@@ -203,7 +205,10 @@ let after: (() => void) | undefined
 async function send(act: () => unknown): Promise<unknown> {
   sending = true
   try {
-    return await act()
+    const answer = await act()
+    // Its folder was closed meanwhile, and the field went with it.
+    if (!root.value?.querySelector('.ui-tree-name')) over(undefined, false)
+    return answer
   } catch (failure) {
     after = undefined
     throw failure
@@ -217,6 +222,7 @@ function rename(id: string): void {
   if (!props.rename || !row) return
   if (row.node.locked) { said.value = row.node.locked; return }
   adding.value = undefined
+  draft.value = { name: row.node.label }
   renaming.value = id
 }
 function add(parent: string | null = null): void {
@@ -224,12 +230,15 @@ function add(parent: string | null = null): void {
   if (!props.create) return
   renaming.value = undefined
   if (parent !== null) { show(parent); setOpen([parent], true) }
+  draft.value = { name: '' }
   adding.value = parent
 }
 let awaited: string | undefined
 async function make(name: string): Promise<void> {
   const id = await props.create!(adding.value ?? null, name)
-  if (typeof id !== 'string') return
+  // Whoever has gone on to another one stays there.
+  const held = document.activeElement
+  if (typeof id !== 'string' || (held !== document.body && !held?.closest('.ui-tree-name'))) return
   visited.value = id
   mark(id)
 }
@@ -258,13 +267,14 @@ function takes(id: string, to: string | null): boolean {
   if ((to !== null && way.length === 0) || way.some((node) => node.id === id) || way.at(-1)?.locked) return false
   return props.accepts ? props.accepts(id, to) : to === null || isFolder(way.at(-1)!)
 }
-/** Which one lies under a point: the one that takes it, else the one that one is in; null is the top. */
+/** Which one lies under a point: the one that takes it, else the one it is in; null is the top. A folder that does not take it is no place, and never the one around it: nobody meant that one. */
 function at(x: number, y: number, ok: (to: string | null) => boolean): string | null | undefined {
   const under = document.elementFromPoint(x, y)
   if (!root.value?.contains(under)) return undefined
   const key = under!.closest<HTMLElement>('[data-row]')?.dataset['row']
   const row = rows.value.find((each) => each.key === key)
   let to: string | null = row === undefined ? null : row.kind === 'node' ? row.key : row.parent
+  if (row?.kind === 'node' && isFolder(row.node) && !ok(row.key)) return undefined
   while (to !== null && !ok(to)) to = parentOf(to) ?? null
   return to !== null || ok(null) ? to : undefined
 }
@@ -359,8 +369,10 @@ function onKeydown(event: KeyboardEvent): void {
     typed += event.key
     clearTimeout(forgets)
     forgets = setTimeout(() => { typed = '' }, 500)
-    const found = typeAhead(stops.value.map((each) => (each.kind === 'node' ? each.node.label : '')), typed, nth)
-    if (found >= 0) go(stops.value[found]!.key, false)
+    // By its name, else by what else it is known by: the number of an account.
+    const known = props.columns.filter(({ align }) => align !== 'end').map(({ key }) => key)
+    const found = [undefined, ...known].map((column) => typeAhead(stops.value.map((each) => (each.kind !== 'node' ? '' : column === undefined ? each.node.label : each.node.cells?.[column] ?? '')), typed, nth)).find((at) => at >= 0)
+    if (found !== undefined) go(stops.value[found]!.key, false)
   } else return
   event.preventDefault()
   event.stopPropagation()
@@ -398,18 +410,18 @@ defineExpose({ rename, add, show, at, move: drag.move, focus: (id = stop.value) 
       </div>
       <template v-for="row in rows" :key="row.key" v-memo="asked(row)">
         <TreeRow v-if="row.kind === 'node'" v-bind="move && !row.node.locked && renaming !== row.key ? drag.item(row.key, { keys: true }) : {}" :row="row" :columns="columns" :current="marked === row.key" :holds="holder === row.key" :stop="stop === row.key" :target="lands === row.key" :naming="renaming === row.key" :many="many"
-          @click="press(row, $event)" @dblclick="row.opens && chooses(row) && toggle(row)" @toggle="toggle(row)">
+          @click="press(row, $event)" @dblclick="row.opens && chooses(row) && toggle(row)" @toggle="toggle(row); focusRow(row.key)">
           <template v-if="$slots.lead" #lead="scope"><slot name="lead" v-bind="scope" /></template>
-          <template #name><TreeName :value="row.node.label" :label="t('ui.treeRename', { name: row.node.label })" :check="check && ((name: string) => check!(name, row.key, row.parent))" :save="(name: string) => send(() => props.rename!(row.key, name))" @over="over(row.key, $event)" /></template>
+          <template #name><TreeName :value="row.node.label" :draft="draft" :label="t('ui.treeRename', { name: row.node.label })" :check="check && ((name: string) => check!(name, row.key, row.parent))" :save="(name: string) => send(() => props.rename!(row.key, name))" @over="over(row.key, $event)" /></template>
           <template v-if="$slots.end" #end="scope"><slot name="end" v-bind="scope" /></template>
           <template v-if="$slots.cell" #cell="scope"><slot name="cell" v-bind="scope" /></template>
         </TreeRow>
-        <div v-else class="ui-tree__plain" :role="columns.length > 0 ? 'row' : row.kind === 'new' ? 'none' : 'treeitem'" :data-row="row.key" :data-kind="row.kind" :style="{ '--_level': row.level - 1 }" :aria-level="row.level" :aria-hidden="row.kind === 'wait' || undefined" :tabindex="row.kind === 'failed' ? (stop === row.key ? 0 : -1) : undefined" @click="row.kind === 'failed' && read(row.parent!)">
+        <div v-else class="ui-tree__plain" :role="columns.length > 0 ? 'row' : row.kind === 'new' ? 'none' : 'treeitem'" :data-row="row.key" :data-kind="row.kind" :style="{ '--_level': row.level - 1 }" :aria-level="row.level" :aria-hidden="row.kind === 'wait' || undefined" :tabindex="row.kind === 'failed' ? (stop === row.key ? 0 : -1) : undefined">
           <span class="ui-tree-row__guides" aria-hidden="true"><i v-for="n in row.level - 1" :key="n" :style="{ '--_n': n - 1 }" /></span>
           <span class="ui-tree__line" :role="columns.length > 0 ? 'gridcell' : undefined">
             <Skeleton v-if="row.kind === 'wait'" width="9rem" />
-            <template v-else-if="row.kind === 'failed'"><Icon name="circle-exclamation-point" size="sm" /><span>{{ t('ui.treeFailed', { name: nameOf(row.parent) }) }}</span><button type="button" class="ui-tree__retry" tabindex="-1">{{ t('ui.retry') }}</button></template>
-            <template v-else-if="row.kind === 'new'"><span v-if="signed" class="ui-tree-row__lead"><Icon name="folder" /></span><TreeName value="" :label="t('ui.treeNew')" :check="check && ((name: string) => check!(name, undefined, row.parent))" :save="(name: string) => send(() => make(name))" @over="over(undefined, $event)" /></template>
+            <template v-else-if="row.kind === 'failed'"><Icon name="circle-exclamation-point" size="sm" /><span>{{ t('ui.treeFailed', { name: nameOf(row.parent) }) }}</span><button type="button" class="ui-tree__retry" tabindex="-1" @click="read(row.parent!)">{{ t('ui.retry') }}</button></template>
+            <template v-else-if="row.kind === 'new'"><span v-if="signed" class="ui-tree-row__lead"><Icon name="folder" /></span><TreeName value="" :draft="draft" :label="t('ui.treeNew')" :check="check && ((name: string) => check!(name, undefined, row.parent))" :save="(name: string) => send(() => make(name))" @over="over(undefined, $event)" /></template>
             <template v-else>{{ t('ui.treeEmpty') }}</template>
           </span>
         </div>

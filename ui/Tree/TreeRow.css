@@ -44,7 +44,7 @@
 /* Its own controls come with the pointer or the focus; a finger has them always. */
 .ui-tree-row__end { grid-column: -2; display: flex; align-items: center; height: var(--_h); margin-inline: var(--ui-space-2) calc(-1 * var(--ui-space-2)); cursor: default; }
 /* Room for a Menu, where they come later. */
-.ui-tree-row__end:empty { min-width: var(--ui-control-h); }
+.ui-tree-row__end:empty { min-width: var(--ui-control-h); pointer-events: none; }
 @media (hover: hover) and (pointer: fine) {
   .ui-tree-row__end { opacity: 0; }
   .ui-tree-row:is(:hover, :focus-within, [data-current]) > .ui-tree-row__end, .ui-tree-row__end:has([aria-expanded="true"]) { opacity: 1; }

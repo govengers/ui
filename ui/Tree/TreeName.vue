@@ -1,7 +1,12 @@
+<script lang="ts">
+/** `begun`: the field had the focus once. */
+export interface Draft { name: string; why?: string | undefined; begun?: boolean }
+</script>
+
 <script setup lang="ts">
 // The name of a node while it is typed: in the place of the label, saved with Enter or by going on, left
 // with Escape. When it does not go through, what was typed stays and the reason stands under it, also when
-// somebody has gone on: a name is never dropped without a word.
+// somebody has gone on, or closed the folder over it: a name is never dropped without a word.
 import { onMounted, ref, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { afterPress } from '../Field/validity'
@@ -11,6 +16,8 @@ import { errorText } from '../submit'
 const props = defineProps<{
   /** What it is called now; empty for a new one. */
   value: string
+  /** What was typed so far, and what is wrong with it. The tree keeps it. */
+  draft: Draft
   /** Its accessible name. */
   label: string
   check: ((name: string) => string | undefined) | undefined
@@ -23,8 +30,6 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const uid = useId()
 const field = useTemplateRef<InstanceType<typeof Input>>('field')
-const name = ref(props.value)
-const error = ref<string>()
 const saving = ref(false)
 const reason = useTemplateRef<HTMLElement>('reason')
 watch(reason, (element) => element?.scrollIntoView?.({ block: 'nearest' }))
@@ -32,7 +37,9 @@ let left = false
 
 onMounted(() => {
   const input = field.value?.input
-  if (!input) return
+  // Shown again with its folder, it waits: the focus is on the folder.
+  if (!input || props.draft.begun) return
+  props.draft.begun = true
   input.focus({ preventScroll: true })
   // The ending of a file stays: "Rent 2026.pdf" is renamed up to the dot.
   const stem = /^(.+)\.[a-z0-9]{2,4}$/i.exec(props.value)?.[1] ?? props.value
@@ -46,22 +53,25 @@ function leave(byKey: boolean): void {
 }
 async function finish(byKey: boolean): Promise<void> {
   if (left || saving.value) return
-  const text = name.value.trim()
+  const { draft } = props
+  const text = draft.name.trim()
   if (text === '' || text === props.value) return leave(byKey)
   const why = props.check?.(text)
   // The reason makes the row higher: the press that went on lands first.
-  if (why !== undefined) return byKey ? void (error.value = why) : afterPress(() => { if (!left && name.value.trim() === text) error.value = why })
-  error.value = undefined
+  if (why !== undefined) return byKey ? void (draft.why = why) : afterPress(() => { if (!left && draft.name.trim() === text) draft.why = why })
+  draft.why = undefined
   saving.value = true
   try {
     await props.save(text)
-    leave(byKey)
+    // Whoever has gone on meanwhile keeps the focus.
+    leave(byKey && mine())
   } catch (failure) {
-    error.value = errorText(failure, t)
+    draft.why = errorText(failure, t)
   } finally {
     saving.value = false
   }
 }
+const mine = (): boolean => document.activeElement === document.body || document.activeElement === field.value?.input
 /** Gone on, not only to another window. */
 function onBlur(): void {
   if (document.activeElement !== field.value?.input) void finish(false)
@@ -74,15 +84,14 @@ function onKeydown(event: KeyboardEvent): void {
   if (event.key === 'Escape') { event.preventDefault(); leave(true) }
 }
 function type(text: string | null): void {
-  name.value = text ?? ''
-  error.value = undefined
+  Object.assign(props.draft, { name: text ?? '', why: undefined })
 }
 </script>
 
 <template>
   <span class="ui-tree-name" @keydown="onKeydown" @click.stop @dblclick.stop @pointerdown.stop>
-    <Input ref="field" size="sm" name="name" autocomplete="off" spellcheck="false" :model-value="name" :aria-label="label" :aria-invalid="error !== undefined || undefined" :aria-describedby="error === undefined ? undefined : `${uid}-why`" :readonly="saving" :loading="saving" @update:model-value="type" @blur="onBlur" />
-    <span v-if="error" ref="reason" :id="`${uid}-why`" class="ui-tree-name__why" role="alert">{{ error }}</span>
+    <Input ref="field" size="sm" name="name" autocomplete="off" spellcheck="false" :model-value="draft.name" :aria-label="label" :aria-invalid="draft.why !== undefined || undefined" :aria-describedby="draft.why === undefined ? undefined : `${uid}-why`" :readonly="saving" :loading="saving" @update:model-value="type" @blur="onBlur" />
+    <span v-if="draft.why" ref="reason" :id="`${uid}-why`" class="ui-tree-name__why" role="alert">{{ draft.why }}</span>
   </span>
 </template>
 

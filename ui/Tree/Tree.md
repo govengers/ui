@@ -61,7 +61,7 @@ Do not load:
 | `load` | `(id) => Promise` | - | gets what is in a `late` one; its `children` are there when it is answered |
 | `rename` | `(id, name) => unknown` | - | with it names can be typed. A rejected promise keeps the field open, with its reason. Another name can be begun as soon as this one is taken |
 | `create` | `(parent, name) => unknown` | - | makes a new one; answer with its id and it is chosen |
-| `check` | `(name, id, parent) => string` | - | why a name does not do, before it is sent. It stands under the field, also when somebody has gone on; Escape gives the name up |
+| `check` | `(name, id, parent) => string` | - | why a name does not do, before it is sent. It stands under the field, also when somebody has gone on; Escape gives the name up. Closing the folder over it does not |
 | `move` | `(id, to) => unknown` | - | with it nodes are dragged into others; `to` is null for the top |
 | `accepts` | `(id, to) => boolean` | folders and the top | what may go where. A `late` one takes things before it was opened: `move` tells the server, and `load` brings them with the rest |
 | `target` | string or null | - | where something would land that is dragged elsewhere on the page |
@@ -95,7 +95,8 @@ Do not load:
 
 `rename(id)` and `add(parent)` open the field, for a menu and a button; null is the top. `show(id)` opens what it is
 in. `focus(id?)`. `move(id, to)` moves it as a drag would, for "Move to" in a menu: with it nothing needs a drag.
-`at(x, y, ok)` gives the node under a point, for things dragged from outside:
+`at(x, y, ok)` gives the node under a point, for things dragged from outside. Over a folder that `ok` refuses there is
+none, and never the one around it:
 
 ```ts
 const drag = useDrag<string | null>({
@@ -113,7 +114,7 @@ const target = computed(() => drag.lift.value?.moved ? drag.lift.value.spot : un
 | Right | opens, then goes in |
 | Left | closes, then goes to the one it is in |
 | Enter | chooses |
-| letters | the next name that begins with them |
+| letters, digits | the next name that begins with them, else the next one whose number or other column of words does |
 | `*` | opens all that stand beside it |
 | F2 | types its name; Enter saves, Escape leaves it |
 | Space | lifts it where nodes can be moved: arrows, then Space again; else as Enter |

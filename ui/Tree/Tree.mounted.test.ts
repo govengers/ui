@@ -335,3 +335,52 @@ test('tried again, the rows that come have the focus the button had', async () =
   button.focus(); button.click(); await settle(2)
   expect(document.activeElement!.getAttribute('data-row')).toBe('books')
 })
+
+test('a name that was refused is there again when its folder is opened again', async () => {
+  const { row, now, field, type, press } = await tree({ rename: () => undefined, check: (name: string) => (name === 'Maps' ? 'There is one of that name.' : undefined) }, { current: 'lights' })
+  row('lights').focus()
+  await press('F2'); await type('Maps'); await press('Enter')
+  now.open = []; await settle()
+  row('books').focus()
+  now.open = ['books']; await settle()
+  expect([field()!.value, row('lights').querySelector('[role="alert"]')!.textContent, document.activeElement === row('books')]).toEqual(['Maps', 'There is one of that name.', true])
+})
+
+test('a slow answer does not take the focus from whoever has gone on, and a folder closed meanwhile keeps no field', async () => {
+  let answer = (): void => {}
+  const { row, now, field, type, press, at } = await tree({ rename: () => new Promise<void>((resolve) => { answer = resolve }) }, { current: 'lights' })
+  row('lights').focus()
+  await press('F2'); await type('Lamps'); await press('Enter')
+  row('contracts').focus(); await settle()
+  answer(); await settle(2)
+  expect([field(), at()]).toEqual([null, 'contracts'])
+  row('lights').focus()
+  await press('F2'); await type('Lanterns'); await press('Enter')
+  now.open = []; await settle()
+  answer(); await settle(2)
+  now.open = ['books']; await settle()
+  expect(field()).toBeNull()
+})
+
+test('over a folder that does not take it there is no place, not even the one around it', async () => {
+  const { row, tree: exposed } = await tree({ move: () => undefined }, { open: ['books', 'moss'] })
+  const from = Object.getOwnPropertyDescriptor(document, 'elementFromPoint')
+  const over = (id: string, ok: (to: string | null) => boolean) => {
+    Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => row(id) })
+    return exposed().at(1, 1, ok)
+  }
+  expect(over('contracts', (to) => to !== 'contracts')).toBeUndefined()
+  // One that is no folder means the one that it is in.
+  expect(over('lights', (to) => to === 'books')).toBe('books')
+  if (from) Object.defineProperty(document, 'elementFromPoint', from)
+  else Reflect.deleteProperty(document, 'elementFromPoint')
+})
+
+test('opened with its sign, the keys go on from that row; an account is found by its number', async () => {
+  const { root, now, row, at, press } = await tree({ columns: [{ key: 'number', label: 'Number' }, { key: 'sum', label: 'Sum', align: 'end' }] }, { nodes: [{ id: 'assets', label: 'Assets', cells: { sum: '1,800.00' }, children: [{ id: 'cash', label: 'Cash', cells: { number: '1600', sum: '1.00' } }, { id: 'bank', label: 'Bank', cells: { number: '1800', sum: '2.00' } }] }], open: [] })
+  root.querySelector<HTMLElement>('.ui-tree-row__fold')!.click(); await settle()
+  expect([now.open, at()]).toEqual([['assets'], 'assets'])
+  for (const digit of '18') await press(digit)
+  expect(at()).toBe('bank')
+  expect(row('bank')).toBe(document.activeElement as HTMLElement)
+})

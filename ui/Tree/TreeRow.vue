@@ -58,7 +58,7 @@ onUpdated(() => park(end.value, props.stop))
     <span class="ui-tree-row__main" :role="grid ? 'gridcell' : undefined">
       <span class="ui-tree-row__guides" aria-hidden="true"><i v-for="n in row.level - 1" :key="n" :style="{ '--_n': n - 1 }" /></span>
       <!-- For the pointer; the keys and assistive technology have aria-expanded of the row. -->
-      <button v-if="row.opens" type="button" class="ui-tree-row__fold" tabindex="-1" aria-hidden="true" @click.stop="emit('toggle')" @dblclick.stop><Icon name="chevron-right" size="sm" /></button>
+      <button v-if="row.opens" type="button" class="ui-tree-row__fold" tabindex="-1" aria-hidden="true" @mousedown.prevent @click.stop="emit('toggle')" @dblclick.stop><Icon name="chevron-right" size="sm" /></button>
       <span v-else class="ui-tree-row__fold" />
       <span v-if="icon || slots.lead" class="ui-tree-row__lead"><slot name="lead" :node="row.node" :open="row.open"><Icon :name="icon!" /></slot></span>
       <slot v-if="naming" name="name" />
