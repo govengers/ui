@@ -2,13 +2,15 @@
 // The list of the start view: what needs you with the reason, what you follow, and what else has news.
 import { computed, nextTick, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink } from 'vue-router'
 import Banner from '../../../../../../ui/Banner/Banner.vue'
 import Button from '../../../../../../ui/Button/Button.vue'
 import Icon from '../../../../../../ui/Icon/Icon.vue'
 import Skeleton from '../../../../../../ui/Skeleton/Skeleton.vue'
+import SwipeRow from '../../../../../../ui/SwipeRow/SwipeRow.vue'
 import Tabs, { type TabItem } from '../../../../../../ui/Tabs/Tabs.vue'
 import type { Entry, Following } from '../../derive/catchup'
+import { laterTimes } from '../../derive/later'
+import { alone } from '../../room'
 import type { Loading } from '../../server'
 import { state } from '../../state'
 import type { Id } from '../../types'
@@ -76,16 +78,24 @@ defineExpose({
         <section v-for="group in groups" :key="group.key" class="group">
           <h2 v-if="group.label">{{ group.label }}</h2>
           <TransitionGroup name="ui-list" tag="ul">
-            <li v-for="{ id, entry, following } in group.rows" :key="id">
-              <RouterLink :to="{ query: { ...(tab === 'waiting' ? {} : { tab }), open: id } }" class="row" :data-row="id" :aria-current="id === open || undefined" @click.capture.prevent.stop="press(id, $event)"><EntryRow :entry="entry" :following="following" /></RouterLink>
-            </li>
+            <template v-for="{ id, entry, following } in group.rows" :key="id">
+              <SwipeRow
+                v-if="entry && alone && tab === 'waiting'" class="pulled" :label="entry.person.name"
+                :right="{ label: t('chat.item.done'), icon: 'check', action: 'finishItem', run: () => triage.finish(id) }"
+                :left="{ label: t('chat.item.hour'), icon: 'clock', action: 'snoozeItem', run: () => triage.snooze(id, laterTimes(words.now())[0]!.at) }"
+              >
+                <EntryRow :entry="entry" timeless @press="press(id, $event)" />
+                <template #end><time :datetime="entry.message.at">{{ words.when(entry.message.at) }}</time></template>
+              </SwipeRow>
+              <li v-else><EntryRow :entry="entry" :following="following" :current="id === open" @press="press(id, $event)" /></li>
+            </template>
           </TransitionGroup>
         </section>
         <details v-if="tab === 'waiting' && rest.length > 0" class="others">
           <summary><Icon name="chevron-right" size="sm" />{{ t('chat.catchUp.others', rest.length) }}</summary>
           <ul>
             <li v-for="following in rest" :key="following.id">
-              <RouterLink :to="{ query: { open: following.id } }" class="row" :data-row="following.id" :aria-current="following.id === open || undefined" @click.capture.prevent.stop="press(following.id, $event)"><EntryRow :following="following" /></RouterLink>
+              <EntryRow :following="following" :current="following.id === open" @press="press(following.id, $event)" />
             </li>
           </ul>
           <Button size="sm" variant="ghost" data-action="markRead" @click="triage.markRead(rest)">{{ t('chat.catchUp.othersRead', { all: rest.length }, Math.min(rest.length, 3) - 1) }}</Button>
@@ -105,10 +115,10 @@ h2, summary, .nothing { padding-inline: var(--ui-space-3); color: var(--ui-muted
 h2 { margin: 0 0 var(--ui-space-1); font-family: inherit; font-weight: var(--ui-weight-medium); letter-spacing: normal; }
 ul { position: relative; margin: 0; padding: 0; list-style: none; }
 li { width: 100%; }
-.row { display: block; padding: var(--ui-space-3); border-radius: var(--ui-radius-control); color: inherit; text-decoration: none; }
-@media (hover: hover) { .row:hover { background: var(--ui-surface-2); } }
-.row[aria-current] { background: var(--ui-selected); color: var(--ui-on-selected); }
-.row:focus-visible { outline-offset: calc(var(--ui-border-width) * -2); }
+/* On a phone a row is pulled aside; the link reaches to the edges of the row. */
+.pulled { --ui-swipe-row-ground: var(--ui-bg); }
+.pulled :deep([data-row]) { margin: calc(var(--ui-space-3) * -1) 0 calc(var(--ui-space-3) * -1) calc(var(--ui-space-3) * -1); padding-inline-end: 0; }
+time { color: var(--ui-muted); font-size: var(--ui-text-xs); font-variant-numeric: tabular-nums; line-height: var(--ui-leading-tight); }
 .told { margin: 0 var(--ui-space-2) var(--ui-space-3); }
 .coming { padding: var(--ui-space-3); }
 .fresh { display: grid; justify-items: center; padding-block-end: var(--ui-space-2); }

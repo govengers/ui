@@ -82,11 +82,12 @@ export function useTriage(alone: () => boolean) {
     if (await act(text, command)) go({ open: next })
   }
 
-  // On a phone the next conversation is already there: what is said about the last one stays one line.
+  /** On a phone the next conversation is on the screen by then: what is said about the last one stays one line. */
+  const brief = (): boolean => alone() && open.value !== undefined
   function asideText(id: Id, until: Moment | undefined): string {
-    if (until === undefined) return alone() ? t('chat.item.later') : t('chat.item.putAsideOpen', { title: titleOf(id) })
+    if (until === undefined) return brief() ? t('chat.item.later') : t('chat.item.putAsideOpen', { title: titleOf(id) })
     const when = words.at(until)
-    return alone() ? t('chat.reason.kept', { when }) : t('chat.item.putAside', { title: titleOf(id), when })
+    return brief() ? t('chat.reason.kept', { when }) : t('chat.item.putAside', { title: titleOf(id), when })
   }
 
   return {
@@ -94,7 +95,7 @@ export function useTriage(alone: () => boolean) {
     choose,
     chooseTab: (next: Tab): void => go({ tab: next }),
     showFresh,
-    finish: (id: Id): Promise<void> => leave(id, alone() ? t('chat.item.done') : t('chat.item.finished', { title: titleOf(id) }), () => finishItem({ id })),
+    finish: (id: Id): Promise<void> => leave(id, brief() ? t('chat.item.done') : t('chat.item.finished', { title: titleOf(id) }), () => finishItem({ id })),
     snooze: (id: Id, until: Moment | undefined): Promise<void> => leave(id, asideText(id, until), () => snoozeItem({ id, until })),
     reopen: (id: Id): Promise<void> => leave(id, t('chat.item.reopened', { title: titleOf(id) }), () => reopenItem({ id })),
     markRead: (which: readonly Following[]): Promise<boolean> => act(t('chat.item.markedRead', which.length), () => markRead({ places: which.map((each) => each.place) })),

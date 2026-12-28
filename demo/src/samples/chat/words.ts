@@ -28,10 +28,14 @@ export function useWords() {
   /** In a sentence: "today at 16:00", "Mon 25 Jan at 08:00". */
   function at(moment: Moment): string {
     const days = daysBefore(moment, now())
-    return t(days === 0 ? 'chat.day.todayAt' : days === -1 ? 'chat.day.tomorrowAt' : 'chat.day.dayAt', { time: clock(moment), day: day(moment) })
+    const near = { '-1': 'tomorrowAt', 0: 'todayAt', 1: 'yesterdayAt' }[days]
+    return t(`chat.day.${near ?? 'dayAt'}`, { time: clock(moment), day: day(moment) })
   }
-  /** A deadline or a time close by: "10:00", "Wed 20 Jan 12:00". */
-  const by = (moment: Moment): string => (daysBefore(moment, now()) === 0 ? clock(moment) : `${day(moment)} ${clock(moment)}`)
+  /** A deadline or a time close by: "10:00", "tomorrow at 07:30", "Fri 22 Jan 12:00". */
+  function by(moment: Moment): string {
+    const days = daysBefore(moment, now())
+    return days === 0 ? clock(moment) : Math.abs(days) === 1 ? at(moment) : `${day(moment)} ${clock(moment)}`
+  }
   /** "1,840.00 EUR", as the firm writes it. */
   const money = (cents: number): string => `${formatNumber(cents / 100, locale.value, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\u00A0EUR`
 
@@ -60,8 +64,8 @@ export function useWords() {
       case 'direct': return t(reason.guest ? 'chat.reason.directGuest' : 'chat.reason.direct', reason.count)
       case 'returned': return t('chat.reason.returned', { when: at(reason.at) })
       case 'kept': return reason.at === undefined ? t('chat.reason.keptOpen') : t('chat.reason.kept', { when: at(reason.at) })
-      case 'answered': return t('chat.reason.answered', { time: by(reason.at) })
-      case 'decided': return t(`chat.reason.${reason.status}`, { time: by(reason.at) })
+      case 'answered': return t('chat.reason.answered', { when: at(reason.at) })
+      case 'decided': return t(`chat.reason.${reason.status}`, { when: at(reason.at) })
     }
   }
   /** What the entry is about, for a toast: "Showcase 7: side panel cracked in transit". */

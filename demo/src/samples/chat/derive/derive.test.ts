@@ -4,7 +4,7 @@ import { following, keepOrder, others, putAside, waiting } from './catchup'
 import { laterTimes } from './later'
 import { preview } from './notify'
 import { nameOf, threadTitle } from './places'
-import { around, costliestFilter, search, searchMessages } from './search'
+import { around, costliestFilter, passageOf, search, searchMessages } from './search'
 import { firstSentence, hasWord, mentioned, questionIn, sentencesOf } from './text'
 import { setChannelLevel, setNotificationRule, rulesOf } from '../commands/settings'
 import { state } from '../state'
@@ -92,6 +92,9 @@ describe('search', () => {
     const found = search(state, 'glass')
     expect(found.messages.map(({ id }) => id)).toEqual(['r8', 'r3', 'w7', 'p3'])
     expect([found.files.length, found.people.length, found.channels.map(({ name }) => name)]).toEqual([0, 0, ['glass-and-light']])
+  })
+  test('a result shows the words that were looked for, also from a question', () => {
+    expect(searchMessages(state, 'glass').map((message) => passageOf(message, 'glass'))).toEqual(['Order the pane for showcase 7, express: Brenholm Glass', 'Brenholm Glass opens at 08:00.', 'Please leave the glass offcuts behind bench 1 alone.', '25 mm in front of the glass, see detail 3.'])
   })
   test('the valid plan stands before the one it replaced', () => {
     expect(search(state, 'floor plan').files.map(({ id }) => id)).toEqual(['f1', 'f2'])

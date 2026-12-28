@@ -43,7 +43,7 @@ const reactions = computed(() => shownReactions(props.message))
   <p v-if="replies.length > 0" class="thread">
     <AvatarGroup :people="answering" :label="t('chat.talk.answered')" size="xs" static />
     <RouterLink :to="addressOf({ conversation: message.in, thread: message.id })">{{ t('chat.talk.replies', replies.length) }}</RouterLink>
-    <span>{{ t('chat.talk.last', { time: words.when(replies.at(-1)!.at) }) }}</span>
+    <span>{{ t('chat.talk.last', { time: words.by(replies.at(-1)!.at) }) }}</span>
   </p>
   <p v-if="outcome" class="outcome">
     <Icon name="flag" size="sm" />

@@ -2,6 +2,7 @@
 import type { Channel, FileItem, Id, Message, Moment, Person, State } from '../types'
 import { filesOf, replacedBy } from './files'
 import { byTime, isChannel, isMine, nameOf } from './places'
+import { sentencesOf } from './text'
 
 export interface Filters {
   /** Conversations. */
@@ -17,7 +18,7 @@ export interface Results { messages: Message[]; files: FileItem[]; people: Perso
 
 const fold = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 /** Every word of the query stands somewhere in the text; `-` and `_` part words in file names. */
-function holds(query: string, ...texts: readonly (string | undefined)[]): boolean {
+export function holds(query: string, ...texts: readonly (string | undefined)[]): boolean {
   const text = fold(texts.filter(Boolean).join(' ')).replace(/[-_]/g, ' ')
   const words = fold(query).replace(/[-_#@]/g, ' ').split(/\s+/).filter(Boolean)
   return words.length > 0 && words.every((word) => text.includes(word))
@@ -32,6 +33,13 @@ export function searchMessages(state: State, query: string, filters: Filters = {
     && (since === undefined || message.at >= since) && (until === undefined || message.at <= until)
     && (!has?.length || has.every((kind) => (kind === 'file' ? (message.files?.length ?? 0) > 0 : kind === 'decision' ? message.decision !== undefined : (message.reactions?.length ?? 0) > 0)))
     && holds(query, spoken(message))).sort((one, other) => -byTime(one, other))
+}
+
+/** Where the words stand in it: the sentence, or the line of a question. */
+export function passageOf({ text, decision }: Message, query: string): string {
+  const sentences = sentencesOf(text)
+  const line = decision?.values.map(({ value }) => `${decision.title}: ${value}`).find((each) => holds(query, each)) ?? decision?.title
+  return sentences.find((sentence) => holds(query, sentence)) ?? line ?? sentences[0] ?? ''
 }
 
 /** Valid files before those that were replaced, then the newest. */
