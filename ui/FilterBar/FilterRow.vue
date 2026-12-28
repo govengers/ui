@@ -11,6 +11,8 @@ const props = defineProps<{
   value?: string | undefined
   /** Set by the person, not only what it starts with: the value stands out. */
   set?: boolean | undefined
+  /** The order, the columns: it narrows nothing, so its page is closed with "Done" and not with "Show 38 customers". */
+  tool?: boolean | undefined
   /** Names its page, for `only` of the FilterBar. */
   id?: string | undefined
 }>()
@@ -20,11 +22,12 @@ const bar = useFilterBar()
 const own = useId()
 const id = computed(() => props.id ?? own)
 const page = computed(() => bar?.page.value)
-defineExpose({ open: () => bar?.open({ id: id.value, name: props.name }) })
+const open = (): void => bar?.open({ id: id.value, name: props.name, tool: props.tool })
+defineExpose({ open })
 </script>
 
 <template>
-  <button v-if="bar && !page" type="button" class="ui-filter-row" :data-row="id" @click="bar.open({ id, name })">
+  <button v-if="bar && !page" type="button" class="ui-filter-row" :data-row="id" @click="open">
     <span class="ui-filter-row__name">{{ name }}</span>
     <span v-if="value" class="ui-filter-row__value" :data-set="set || undefined">{{ value }}</span>
     <Icon name="chevron-right" size="sm" class="ui-filter-row__on" />
@@ -47,7 +50,7 @@ defineExpose({ open: () => bar?.open({ id: id.value, name: props.name }) })
   font-size: var(--ui-text-md);
   text-align: start;
 }
-.ui-filter-row__name { flex: none; }
+.ui-filter-row__name { flex: 0 1 auto; min-width: 6ch; overflow-wrap: anywhere; line-height: var(--ui-leading-tight); }
 /* A long one takes a second line; what still has no room is on the page it leads to. */
 .ui-filter-row__value { display: -webkit-box; flex: 1; min-width: 0; overflow: hidden; color: var(--ui-muted); line-height: var(--ui-leading-tight); text-align: end; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .ui-filter-row__value[data-set] { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }

@@ -2,8 +2,8 @@
 // second page of its sheet, and a place to say what they narrow the list by.
 import { computed, inject, onScopeDispose, ref, type ComputedRef, type InjectionKey, type Ref } from 'vue'
 
-/** One page of the sheet: "Status". */
-export interface FilterPage { id: string; name: string }
+/** One page of the sheet: "Status". `tool`: what is done there changes no number of records. */
+export interface FilterPage { id: string; name: string; tool?: boolean | undefined }
 
 /** What a piece narrows the list by, in words, and how all of it goes at once. */
 export interface Narrowing { words: () => readonly string[]; clear: () => void }
@@ -15,6 +15,8 @@ export interface FilterBarContext {
   chips: Readonly<Ref<HTMLElement | null>>
   /** The page the sheet shows, or null for its list of rows. */
   page: Readonly<Ref<FilterPage | null>>
+  /** The sheet is open. */
+  opened: Readonly<Ref<boolean>>
   /** Opens the sheet, at a page or at the list. */
   open: (page?: FilterPage) => void
   back: () => void
@@ -22,6 +24,8 @@ export interface FilterBarContext {
   join: (narrowing: Narrowing) => void
   /** How many records are left, in words: "38 customers". */
   found: Readonly<Ref<string | undefined>>
+  /** That number belongs to the question before: its own is on the way. */
+  old: Readonly<Ref<boolean>>
   /** What the list is in the order of. */
   order: Readonly<Ref<Order | null>>
   /** The keyboard goes to the button that opens the filters: what had it is gone. */

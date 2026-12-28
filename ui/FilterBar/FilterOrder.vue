@@ -13,7 +13,8 @@ const order = defineModel<Order | null>({ required: true })
 const { t } = useI18n()
 
 const list = useOptions(reactive({ options: computed(() => props.columns.map(({ key, label }) => ({ value: key, label }))) }), {
-  values: () => (order.value ? [order.value.key] : []),
+  // A column that is not among them has no name here.
+  values: () => props.columns.filter(({ key }) => key === order.value?.key).map(({ key }) => key),
   standing: true,
   take: ({ value }) => {
     const column = props.columns.find(({ key }) => key === value)!

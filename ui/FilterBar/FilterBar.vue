@@ -3,7 +3,7 @@
 // the view. The chips stand in the row while all of them have room, else in a line of their own under it. In a
 // narrow place a search and one button are left of the row, which opens a sheet with the order, every filter
 // and the tools as rows. What stands in it stays mounted either way, so nothing is lost when a tablet is turned.
-import { computed, inject, nextTick, onBeforeUnmount, onMounted, provide, ref, useSlots, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, provide, ref, toRef, useSlots, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Badge from '../Badge/Badge.vue'
 import Button from '../Button/Button.vue'
@@ -26,6 +26,8 @@ const props = defineProps<{
   total?: number | null | undefined
   /** What is counted, in the form that fits `total`: "customers". */
   noun?: string | undefined
+  /** `total` is that of the question before: the new one is on its way. */
+  old?: boolean | undefined
   /** The one FilterRow in it, by its id: a narrow bar calls its button by its name and opens it at once, not a list of one. */
   only?: FilterPage | undefined
 }>()
@@ -91,7 +93,7 @@ const focus = (): void => root.value?.querySelector<HTMLElement>('[data-action="
 watch([words, narrow], measure, { flush: 'post' })
 const count = computed(() => new Intl.NumberFormat(locale.value).format(props.total ?? 0))
 const found = computed(() => (props.total == null ? undefined : props.noun ? `${count.value} ${props.noun}` : t('ui.resultCount', { n: count.value }, props.total)))
-provide(filterBarKey, { narrow, chips, page, found, order, open, back, join, focus })
+provide(filterBarKey, { narrow, chips, page, opened, found, old: toRef(() => props.old === true), order, open, back, join, focus })
 
 const orders = computed(() => props.orderBy?.filter(({ sortable }) => sortable !== false) ?? [])
 const ordered = computed(() => {
@@ -103,7 +105,7 @@ const ordered = computed(() => {
 const more = computed(() => narrow.value && (orders.value.length > 0 || slots['default'] !== undefined || slots['end'] !== undefined))
 const name = computed(() => props.only?.name ?? t(orders.value.length > 0 ? 'ui.filterAndSort' : 'ui.filters'))
 const show = computed(() => {
-  if (props.total == null) return t('ui.done')
+  if (props.total == null || page.value?.tool) return t('ui.done')
   return props.total > 0 && props.noun ? t('ui.showWhat', { what: found.value }) : t('ui.showResults', { n: count.value }, props.total)
 })
 
@@ -139,12 +141,13 @@ defineExpose({ words, clear: clearAll, focus })
         </div>
       </template>
       <div class="ui-filter-bar__sheet" :data-page="page?.id">
-        <FilterRow v-if="orders.length" :name="t('ui.sortBy')" :value="ordered"><FilterOrder v-model="order" :columns="orders" /></FilterRow>
+        <p class="ui-visually-hidden" role="status">{{ old ? '' : found }}</p>
+        <FilterRow v-if="orders.length" :name="t('ui.sortBy')" :value="ordered" tool><FilterOrder v-model="order" :columns="orders" /></FilterRow>
         <div ref="rows" class="ui-filter-bar__rows" :data-page="page ? '' : undefined" />
       </div>
       <template #actions="{ close }">
         <Button v-if="words.length && !page" variant="ghost" @click="clearAll">{{ t('ui.clearAll') }}</Button>
-        <Button variant="primary" class="ui-filter-bar__show" @click="close">{{ show }}</Button>
+        <Button variant="primary" class="ui-filter-bar__show" @click="close"><span class="ui-filter-bar__count" :data-old="(old && !page?.tool) || undefined">{{ show }}</span></Button>
       </template>
     </Sheet>
   </div>
@@ -183,4 +186,6 @@ defineExpose({ words, clear: clearAll, focus })
 .ui-filter-bar__rows > :deep(:not(.ui-filter-row, .ui-filter-row__page)) { margin-block-start: var(--ui-space-3); }
 .ui-filter-bar__rows[data-page] > :deep(:not(.ui-filter-row__page)) { display: none; }
 .ui-filter-bar__show { margin-inline-start: auto; }
+.ui-filter-bar__count { transition: opacity var(--ui-duration-fast) var(--ui-ease); }
+.ui-filter-bar__count[data-old] { opacity: 0.6; transition-delay: var(--ui-loading-delay); }
 </style>
