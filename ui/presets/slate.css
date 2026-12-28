@@ -1,7 +1,8 @@
 /*
- * preset: slate. An instrument in its housing. The frame is slate itself, a blue-grey stone, dark by night and pale by
- * day. In it lie panes that touch, one hairline between two of them: nothing floats that nobody has opened. Rows are short, every
- * figure stands in the mono face, fields are sunk. Violet says "press this" and "this one", and nowhere fills a region.
+ * preset: slate. An instrument in its housing. The frame is slate itself, a blue-grey stone, pale by day and in the shade
+ * by night. In it lie panes that touch, one hairline between two of them: nothing floats that nobody has opened. Rows are
+ * short, every figure stands in the mono face, fields are sunk. Violet says "press this" and "this one", and nowhere
+ * fills a region.
  * Tokens only (D6).
  */
 :root {
@@ -22,8 +23,8 @@
   --ui-avatar-tint: 10%;
 
   /* Two grounds: the frame and the pane. The page has the ground of its panes, a line tells them apart; where they end
-     the frame comes out below them. */
-  --ui-chrome: light-dark(#a3b4c4, #0e151d);
+     the frame comes out below them. By night it stays the lighter one of the two: nearly black it was any dark console. */
+  --ui-chrome: light-dark(#a3b4c4, #45576a);
   --ui-on-chrome: light-dark(#141c26, #edf2f7);
   --ui-chrome-scheme: inherit;
   --ui-surface: light-dark(#f1f4f7, #232d38);
@@ -37,9 +38,9 @@
   --ui-scrim: light-dark(rgb(20 28 38 / 0.42), rgb(8 11 15 / 0.6));
 
   --ui-nav: var(--ui-chrome);
-  --ui-on-nav: light-dark(#1f2a36, #ccd6e1);
-  --ui-nav-muted: light-dark(#2f3b48, #a3b2c2);
-  --ui-nav-hover: light-dark(#95a7b8, #18212b);
+  --ui-on-nav: light-dark(#1f2a36, #eaf0f6);
+  --ui-nav-muted: light-dark(#2f3b48, #d3dde7);
+  --ui-nav-hover: light-dark(#95a7b8, #52667a);
   --ui-on-nav-hover: light-dark(#141c26, #edf2f7);
   /* The area one is in is a row in the ground of the pane, from edge to edge of the column. */
   --ui-nav-current: var(--ui-bg);
@@ -47,10 +48,10 @@
   --ui-nav-weight: var(--ui-weight-semibold);
   --ui-nav-radius: 0px;
   --ui-nav-inset: 0px;
-  --ui-nav-line: light-dark(#8094a7, #445465);
+  --ui-nav-line: light-dark(#8094a7, #5f7387);
   --ui-chrome-edge: var(--ui-border-width);
-  --ui-nav-count: light-dark(#8ea1b3, #2f3c49);
-  --ui-on-nav-count: light-dark(#141c26, #ccd6e1);
+  --ui-nav-count: light-dark(#8ea1b3, #2c3947);
+  --ui-on-nav-count: light-dark(#141c26, #edf2f7);
 
   /* BrandPanel: twelve signals over one moment, as an analyser shows them, and the two cursors somebody measures between. The
      sign-in is the narrow pane beside it. */
