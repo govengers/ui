@@ -42,3 +42,8 @@ test('a count steps aside from the line nearest to the middle of its bin, also f
   for (const [index, expected] of [1, 0, 0.75].entries()) expect(near[index]).toBeCloseTo(expected)
   expect(nearestLine(0, [], 6)).toBeUndefined()
 })
+
+test('whether the bars stand or lie is asked of the piece: the lines are a container of their own, and narrower', async () => {
+  const css = await Bun.file(new URL('./Distribution.css', import.meta.url)).text()
+  expect([...css.matchAll(/@container ([\w-]*)/g)].map(match => match[1])).toEqual(['ui-distribution', 'ui-distribution', 'ui-distribution'])
+})
