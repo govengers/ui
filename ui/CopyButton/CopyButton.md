@@ -51,6 +51,7 @@ Do not load:
 | `iconOnly` | `boolean` | `false` | the icon alone, with `label` as its tooltip |
 | `size` | `sm \| md` | `sm` | Button's |
 | `variant` | `ghost \| secondary \| primary` | `ghost` | Button's; `ghost` beside a value, `secondary` beside a field or among other Buttons, `primary` where copying is what the view is for: a secret shown once |
+| `icon` | `copy \| link` | `copy` | `link` where the value is an address |
 
 `class` and `style` land on the root, every other attribute on the button.
 

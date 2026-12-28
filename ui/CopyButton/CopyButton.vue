@@ -19,7 +19,9 @@ const props = withDefaults(defineProps<{
   iconOnly?: boolean | undefined
   size?: 'sm' | 'md' | undefined
   variant?: 'ghost' | 'secondary' | 'primary' | undefined
-}>(), { size: 'sm', variant: 'ghost' })
+  /** `link` where the value is an address. */
+  icon?: 'copy' | 'link' | undefined
+}>(), { size: 'sm', variant: 'ghost', icon: 'copy' })
 
 const emit = defineEmits<{ copied: []; failed: [] }>()
 const { t } = useI18n()
@@ -76,7 +78,7 @@ onBeforeUnmount(forget)
 <template>
   <span class="ui-copy-button" :class="attrs['class']" :style="attrs['style'] as string | undefined" :data-state="state">
     <Button v-bind="buttonAttrs" :variant="variant" :size="size" :label="name" :done="state === 'copied'" @click="copy">
-      <template #icon><Icon :name="failed ? 'circle-exclamation-point' : 'copy'" /></template>
+      <template #icon><Icon :name="failed ? 'circle-exclamation-point' : icon" /></template>
       <template v-if="!iconOnly || failed" #default>
         <span class="ui-copy-button__words" aria-hidden="true">
           <span v-if="!iconOnly">{{ name }}</span>
