@@ -2,7 +2,7 @@
 // Tooltip: one plain sentence on hover and keyboard focus (D90, APG Tooltip pattern). It wraps one
 // element (the default slot) or, without a slot, sits inside its trigger. The first one waits, its
 // neighbours follow at once. The panel is a manual popover rendered only while it is seen and placed
-// by ui/place.ts; touch shows nothing.
+// by ui/place.ts; touch shows nothing, unless a press is a question (press="show").
 import { nextTick, onBeforeUnmount, onMounted, onUpdated, ref, useId, useSlots } from 'vue'
 import Kbd from '../Kbd/Kbd.vue'
 import { boxed, follow } from '../place'
@@ -16,7 +16,9 @@ const props = withDefaults(defineProps<{
   placement?: 'auto' | 'bottom' | 'top' | 'end' | undefined
   /** The shortcut that does the same as the trigger, drawn after the text. */
   keys?: Keys | undefined
-}>(), { kind: 'description', placement: 'auto' })
+  /** show: a press shows it, by a finger too, and hides nothing. For a trigger whose press does nothing else: why it is disabled. */
+  press?: 'hide' | 'show' | undefined
+}>(), { kind: 'description', placement: 'auto', press: 'hide' })
 
 const slots = useSlots()
 const id = useId()
@@ -32,7 +34,7 @@ let trigger: Element | null = null
 let delay: ReturnType<typeof setTimeout> | undefined
 let grace: ReturnType<typeof setTimeout> | undefined
 let leave = () => {}
-/** Shown by keyboard focus: it stays until blur or Escape, wherever the pointer goes (APG). */
+/** Shown by keyboard focus or a finger: it stays until blur, a press elsewhere or Escape, wherever the pointer goes (APG). */
 let focused = false
 /** A pointer pressed the trigger: hover shows nothing until it left, so nothing comes back over what the press opened. */
 let pressed = false
@@ -62,8 +64,28 @@ function keep() {
 
 // A press on the panel, a child of the trigger in the inside form, leaves the pointer off the trigger.
 function onPress(event: PointerEvent) {
+  if (props.press === 'show' && !panel.value?.contains(event.target as Node)) {
+    // A finger may be about to scroll: its press counts when it is lifted.
+    if (event.pointerType !== 'touch') void show()
+    return
+  }
   pressed = !panel.value?.contains(event.target as Node)
   hide()
+}
+
+function onLift(event: PointerEvent) {
+  if (props.press !== 'show' || event.pointerType !== 'touch' || panel.value?.contains(event.target as Node)) return
+  focused = true
+  void show()
+}
+
+function onClick() {
+  if (props.press === 'hide') hide()
+}
+
+/** A finger leaves no focus on a button in Safari, so no blur would end it. */
+function onElsewhere(event: Event) {
+  if (!trigger?.contains(event.target as Node)) hide()
 }
 
 // The trigger's own menu or popover is open (Popover binds aria-haspopup and aria-expanded on it):
@@ -108,6 +130,7 @@ async function show() {
   shown.value = present.value = true
   // Capture: a piece that stops Escape on its way up must not keep the tooltip open.
   document.addEventListener('keydown', onKey, true)
+  if (props.press === 'show') document.addEventListener('pointerdown', onElsewhere, true)
   await nextTick()
   if (!shown.value || !panel.value) return
   panel.value.showPopover()
@@ -126,6 +149,7 @@ function hide(now: unknown = false) {
   shown.value = false
   release(hide)
   document.removeEventListener('keydown', onKey, true)
+  document.removeEventListener('pointerdown', onElsewhere, true)
   leave()
   describe(false)
   void goOut(now === true)
@@ -141,7 +165,7 @@ async function goOut(now: boolean): Promise<void> {
 // click is a press by any means: Enter and Space hide it too. pointermove, not pointerover: a button
 // that scrolls or comes to light under a pointer at rest asks for nothing.
 function listen(element: Element, add: boolean) {
-  for (const [type, listener] of [['pointermove', onOver], ['pointerout', onOut], ['focusin', onFocusIn], ['focusout', onFocusOut], ['pointerdown', onPress], ['click', hide]] as const) {
+  for (const [type, listener] of [['pointermove', onOver], ['pointerout', onOut], ['focusin', onFocusIn], ['focusout', onFocusOut], ['pointerdown', onPress], ['pointerup', onLift], ['click', onClick]] as const) {
     if (add) element.addEventListener(type, listener as EventListener)
     else element.removeEventListener(type, listener as EventListener)
   }

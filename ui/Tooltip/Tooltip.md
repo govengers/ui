@@ -16,8 +16,8 @@ One plain sentence next to its trigger: after a short delay when a mouse or pen 
 on keyboard focus. Shown by focus it stays until blur or Escape; shown by hover it stays while the
 pointer is on the trigger or the panel and leaves shortly after the pointer left both. The first one
 waits, its neighbours follow at once. Any press on the trigger, by pointer or by key, hides it. It
-wraps one element, or sits inside its trigger. Touch shows nothing, so a tooltip is never the only
-place of a fact.
+wraps one element, or sits inside its trigger. Touch shows nothing (but for `press="show"`), so a
+tooltip is never the only place of a fact.
 
 ## When to use it
 
@@ -57,6 +57,7 @@ Do not load:
 | `kind` | `description \| label` | `description` | `description`: while the panel shows, its id joins the trigger's `aria-describedby`. `label`: the trigger names itself (`aria-label` or text) and the panel is `aria-hidden` |
 | `placement` | `auto \| bottom \| top \| end` | `auto` | as Popover's; `end` puts it beside the trigger at the inline end, centred on it (a rail), or at the inline start where only that has room |
 | `keys` | `Keys` | none | the shortcut that does the same as the trigger, in the notation of [shortcuts](../shortcuts.md) (`mod+b`), drawn after the text; gone where there is no keyboard. It only shows the keys: `useShortcuts` listens, and the trigger carries `aria-keyshortcuts` |
+| `press` | `hide \| show` | `hide` | what a press on the trigger does. `show` for a trigger whose press does nothing else, as a Button that is disabled with a `reason`: the press is the question, so it shows the answer at once, by a finger too, until a press elsewhere |
 
 ## Slots
 

@@ -23,7 +23,7 @@ async function flush(): Promise<void> {
 
 const button = (name: string) => [...(view?.root.querySelectorAll('button') ?? [])].find(element => element.textContent?.startsWith(name)) as HTMLButtonElement
 const panels = () => [...document.querySelectorAll<HTMLElement>('[role="tooltip"]')]
-const pointer = (target: Element, type: 'pointermove' | 'pointerover' | 'pointerout' | 'pointerdown', pointerType = 'mouse', relatedTarget: Element | null = null) =>
+const pointer = (target: Element, type: 'pointermove' | 'pointerover' | 'pointerout' | 'pointerdown' | 'pointerup' | 'pointercancel', pointerType = 'mouse', relatedTarget: Element | null = null) =>
   target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType, relatedTarget }))
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 
@@ -221,6 +221,35 @@ test('a press on the trigger hides it', async () => {
   button('Export').focus()
   await flush()
   pointer(button('Export'), 'pointerdown')
+  await flush()
+  expect(panels()).toHaveLength(0)
+})
+
+test('press="show": a press of the mouse shows it at once and leaves it, a finger shows it until it presses elsewhere', async () => {
+  jest.useFakeTimers()
+  view = wrapped({ press: 'show' })
+  pointer(button('Export'), 'pointermove')
+  pointer(button('Export'), 'pointerdown')
+  button('Export').click()
+  await flush()
+  expect(panels()).toHaveLength(1)
+  pointer(button('Export'), 'pointerout')
+  jest.advanceTimersByTime(tooltipGrace)
+  await flush()
+  expect(panels()).toHaveLength(0)
+
+  pointer(button('Export'), 'pointerdown', 'touch')
+  pointer(button('Export'), 'pointercancel', 'touch')
+  await flush()
+  expect(panels()).toHaveLength(0) // it scrolled
+  pointer(button('Export'), 'pointerdown', 'touch')
+  pointer(button('Export'), 'pointerup', 'touch')
+  pointer(button('Export'), 'pointerout', 'touch')
+  button('Export').click()
+  jest.advanceTimersByTime(tooltipDelay * 2)
+  await flush()
+  expect(panels()).toHaveLength(1)
+  pointer(document.body, 'pointerdown', 'touch')
   await flush()
   expect(panels()).toHaveLength(0)
 })
