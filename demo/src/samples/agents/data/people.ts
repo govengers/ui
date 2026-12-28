@@ -1,6 +1,6 @@
 // The people of Ormsund Ferries and the agents that work for them, each with the setup that is live today.
 import type { Agent, Cents, Mode, Person, ToolRule } from '../model'
-import { nov } from '../rules/time'
+import { nov, oct } from '../rules/time'
 
 /** Who sits at the desk. */
 export const you = 'maren'
@@ -137,20 +137,43 @@ export const october: { of: Cents; spent: Record<string, Cents> } = {
   of: 50000,
   spent: { refunds: 1436, invoices: 7192, timetable: 1908, site: 17140, night: 7455, freight: 3317, handbook: 2261, reviews: 578 },
 }
-/** What the versions before the live one were about, newest first. */
-export const versionNotes: Record<string, { number: number; at: number; by: string; note: string }[]> = {
+/** One version: what it was about, and what stood in the text before it (`was`: now, then). */
+interface VersionNote { number: number; at: number; by: string; note: string; was: [now: string, then: string] }
+/** Newest first; the first one is live. */
+export const versionNotes: Record<string, VersionNote[]> = {
   refunds: [
-    { number: 14, at: nov(2, '10:20'), by: 'oskar', note: 'Puts unsure bookings on top' },
-    { number: 13, at: nov(2, '09:05'), by: 'oskar', note: 'Quotes section 7.3 when a guest gets less' },
+    { number: 14, at: nov(2, '10:20'), by: 'oskar', note: 'Puts unsure bookings on top', was: [' Put bookings you are unsure about on top and say why.', ''] },
+    { number: 13, at: nov(2, '09:05'), by: 'oskar', note: 'Quotes section 7.3 when a guest gets less', was: [' Quote the section when a guest gets less than the full fare.', ''] },
+    { number: 12, at: oct(21, '15:10'), by: 'oskar', note: 'Writes to a guest only after the money has left', was: ['only after the money has left', 'as soon as somebody has said yes'] },
   ],
-  invoices: [{ number: 9, at: nov(6, '14:10'), by: 'priya', note: 'Releases differences of up to €5.00' }],
-  timetable: [{ number: 6, at: nov(3, '08:30'), by: 'maren', note: 'Names cars beside bookings and guests' }],
+  invoices: [
+    { number: 9, at: nov(6, '14:10'), by: 'priya', note: 'Releases differences of up to €5.00', was: ['Release what agrees within €5.00.', 'Release what agrees to the cent.'] },
+    { number: 8, at: oct(26, '09:40'), by: 'priya', note: 'Takes no new bank account from a letter', was: ['\n- Never accept a new bank account from a letter alone.', ''] },
+    { number: 7, at: oct(14, '16:25'), by: 'priya', note: 'Reads the delivery note as well', was: [' and its delivery note', ''] },
+  ],
+  timetable: [
+    { number: 6, at: nov(3, '08:30'), by: 'maren', note: 'Names cars beside bookings and guests', was: ['bookings, guests and cars', 'bookings and guests'] },
+    { number: 5, at: oct(19, '11:10'), by: 'maren', note: 'Goes by the wind limits of the manual', was: [' and compare it with the operations manual, 4.2', ''] },
+  ],
   site: [
-    { number: 22, at: nov(12, '15:20'), by: 'jonas', note: 'Says in one sentence what was wrong' },
-    { number: 21, at: nov(4, '11:45'), by: 'jonas', note: 'Runs all tests before a review' },
+    { number: 22, at: nov(12, '15:20'), by: 'jonas', note: 'Says in one sentence what was wrong', was: ['\n- Say in one sentence what was wrong and what you changed.', ''] },
+    { number: 21, at: nov(4, '11:45'), by: 'jonas', note: 'Runs all tests before a review', was: [' Run all tests before you ask for a review.', ''] },
+    { number: 20, at: oct(29, '10:05'), by: 'jonas', note: 'Works in a branch of its own', was: ['Work in a branch of your own.', 'Work on the test site.'] },
   ],
-  night: [{ number: 11, at: nov(9, '09:15'), by: 'jonas', note: 'Puts alerts with one cause together' }],
-  freight: [{ number: 8, at: nov(5, '13:40'), by: 'hanne', note: 'Stops after reading a scan three times' }],
-  handbook: [{ number: 5, at: nov(4, '16:00'), by: 'maren', note: 'Two sentences instead of a page' }],
-  reviews: [{ number: 3, at: nov(5, '10:30'), by: 'oskar', note: 'Quotes one guest per topic' }],
+  night: [
+    { number: 11, at: nov(9, '09:15'), by: 'jonas', note: 'Puts alerts with one cause together', was: ['\n- Put alerts with one cause together.', ''] },
+    { number: 10, at: oct(22, '07:50'), by: 'jonas', note: 'Says who notices a restart', was: [' and who notices', ''] },
+  ],
+  freight: [
+    { number: 8, at: nov(5, '13:40'), by: 'hanne', note: 'Stops after reading a scan three times', was: ['\n- If a scan cannot be read three times, stop and say what is missing.', ''] },
+    { number: 7, at: oct(27, '08:15'), by: 'hanne', note: 'Looks for dangerous goods', was: [' and the list of dangerous goods', ''] },
+  ],
+  handbook: [
+    { number: 5, at: nov(4, '16:00'), by: 'maren', note: 'Two sentences instead of a page', was: ['\n- Two sentences are enough.', ''] },
+    { number: 4, at: oct(23, '12:30'), by: 'maren', note: 'Names a person when the manuals say nothing', was: [' and name the person who knows', ''] },
+  ],
+  reviews: [
+    { number: 3, at: nov(5, '10:30'), by: 'oskar', note: 'Quotes one guest per topic', was: [' and quote one of them', ''] },
+    { number: 2, at: oct(23, '09:20'), by: 'oskar', note: 'Answers no guest', was: ['\n- Never answer a guest.', ''] },
+  ],
 }

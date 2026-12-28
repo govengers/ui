@@ -46,7 +46,7 @@ export const correctCase: Command<{ case: Id; right: Cents }> = (state, { case: 
   return done(log(set(state, 'cases', id, { right }), at, `Corrected the right answer of case ${n}`, { agent: get(state, 'sets', from).agent }), 'caseCorrected', { n })
 }
 export const leaveOutCase: Command<{ case: Id; reason: string | null }> = (state, { case: id, reason }, at) => {
-  if (reason !== null && reason.trim() === '') return refuse('reason', undefined, 'reason')
+  if (reason !== null && reason.trim() === '') return refuse('leftOut', undefined, 'reason')
   const { set: from, n } = get(state, 'cases', id)
   return done(log(set(state, 'cases', id, { leftOut: reason }), at, reason === null ? `Took case ${n} back in` : `Left out case ${n}: ${reason}`, { agent: get(state, 'sets', from).agent }), reason === null ? 'caseBack' : 'caseOut', { n })
 }
@@ -57,5 +57,5 @@ export const keepAsCase: Command<{ run: Id; title: string; right: Cents }> = (st
   if (from === undefined || from.measure === 'section') return refuse('noSet')
   if (title.trim() === '') return refuse('empty', undefined, 'title')
   const n = Math.max(...state.cases.filter((each) => each.set === from.id).map((each) => each.n)) + 1
-  return done(log(add(state, 'cases', { id: `${from.id}/${n}`, set: from.id, n, title: title.trim(), story: `From ${id}: ${run.title}.`, right, answers: {}, leftOut: null }), at, `Kept ${id} as case ${n}`, { agent: run.agent, run: id }), 'caseKept', { n })
+  return done(log(add(state, 'cases', { id: `${from.id}/${n}`, set: from.id, n, title: title.trim(), story: `From ${id}: ${run.title}.`, right, answers: {}, leftOut: null, keptAt: at }), at, `Kept ${id} as case ${n}`, { agent: run.agent, run: id }), 'caseKept', { n })
 }

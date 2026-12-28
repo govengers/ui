@@ -32,7 +32,7 @@ const cells = computed(() => compared.value.map((each): Cell => {
 
 <template>
   <CellGrid
-    :model-value="open" :state="outcome" :label="set?.name ?? ''" :groups="[{ key: 'all', cells, columns }]" :states="states" :loading="loading" :loading-cells="compared.length || 40"
+    :model-value="open" :state="outcome" :label="set?.name ?? ''" :groups="[{ key: 'all', cells: loading ? [] : cells, columns }]" :states="states" :loading="loading" :loading-cells="compared.length || 40"
     @update:model-value="open = $event" @update:state="outcome = $event as Change | null"
   />
 </template>

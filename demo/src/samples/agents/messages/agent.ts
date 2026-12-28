@@ -1,9 +1,9 @@
 // One agent: its rights, its text, its limits, its draft on the way to going live.
 export const agent = {
   en: {
-    one: 'Agent', failed: 'The agents could not be read.', missing: 'There is no such agent.', toList: 'All agents', version: 'Version {n}', liveSince: 'Version {n}, live since {date} by {name}', notLive: 'Not live yet', nothingBefore: 'Nothing',
+    one: 'Agent', keys: { next: 'Next agent', previous: 'Previous agent' }, failed: 'The agents could not be read.', missing: 'There is no such agent.', toList: 'All agents', version: 'Version {n}', liveSince: 'Version {n}, live since {date} by {name}', liveSinceOnly: 'Version {n}, live since {date}', notLive: 'Not live yet', nothingBefore: 'Nothing',
     draft: 'Draft {n}', paused: 'Paused', pausedBy: 'Paused by {name} on {date}. It starts nothing until somebody resumes it.', pause: 'Pause', resume: 'Resume', more: 'More about {agent}', ask: 'Ask it something', inFleet: 'Its day in the Fleet', itsCosts: 'What it costs',
-    job: 'Its job is to {job}', made: '{n} {what} this month', madeFor: '{n} {what} this month for {cost}', changed: 'changed in the draft', save: 'Save', saved: 'The draft is saved as you type',
+    job: 'Its job is to {job}', made: '{n} {what} in {month}', madeFor: '{n} {what} this month for {cost}', changed: 'changed in the draft', save: 'Save', saved: 'The draft is saved as you type',
     tab: { tools: 'What it may do', text: 'Instructions', limits: 'Limits', runs: 'When it runs', history: 'History' },
     empty: { title: 'No agents yet', text: 'An agent begins with a job: pay back guests, match invoices, answer from the manuals. It may do nothing until you allow it.' },
     create: {
@@ -29,8 +29,8 @@ export const agent = {
     limit: {
       lead: 'A limit counts at once, for runs that are at work too, and needs no test. A run that reaches it stops, keeps what it has done, and asks you.', none: 'No limit', remove: 'Remove the limit', set: 'Set {value}', perRun: 'Cost of a run', minutes: 'Length of a run', sameStep: 'The same step in a run', budget: 'Budget of a month', spent: 'Spent this month',
       timesValue: 'once | {n} times', unit: { minutes: 'min', sameStep: 'times' }, noRuns: 'It has not run this month.',
-      stops: 'Would have stopped {n} of its {of} runs this month: | Would have stopped {n} of its {of} runs this month, first of all', stopsNone: 'Would have stopped none of its {of} runs this month.',
-      most: { perRun: 'The dearest one cost {value}.', minutes: 'The longest one took {value}.', sameStep: 'One run did the same step {value}.', once: 'No run did a step twice.' },
+      stops: 'Would have stopped {n} of its {of} runs this month: | Would have stopped {n} of its {of} runs this month, first of all',
+      most: { perRun: 'The dearest of its {of} runs this month cost {value}.', minutes: 'The longest of its {of} runs this month took {value}.', sameStep: 'One of its {of} runs this month did the same step {value}.', once: 'None of its {of} runs this month did a step twice.' },
       pace: 'At this pace {cost} by {day}.', reached: 'At this pace it is used up on {day}, and the month ends at {cost}.',
     },
     runs: { change: 'Change', never: 'It runs only when somebody gives it a task.', last: 'The last {n} of {of} runs this month', caption: 'Last runs of {agent}', run: 'Run', result: 'What came of it', started: 'Started', cost: 'Cost' },
@@ -42,9 +42,9 @@ export const agent = {
     publish: { open: 'Publish version {n}', title: 'Publish version {n} of {name}?', text: 'From the next run on it works like this. Runs that are at work end with the version they began with.', first: 'It then works for the first time.', worse: 'This case is newly wrong: | These {n} cases are newly wrong:', reason: 'Why does it go live all the same?' },
   },
   de: {
-    one: 'Agent', failed: 'Die Agenten konnten nicht gelesen werden.', missing: 'Diesen Agenten gibt es nicht.', toList: 'Alle Agenten', version: 'Version {n}', liveSince: 'Version {n}, live seit {date} durch {name}', notLive: 'Noch nicht live', nothingBefore: 'Nichts',
+    one: 'Agent', keys: { next: 'Nächster Agent', previous: 'Voriger Agent' }, failed: 'Die Agenten konnten nicht gelesen werden.', missing: 'Diesen Agenten gibt es nicht.', toList: 'Alle Agenten', version: 'Version {n}', liveSince: 'Version {n}, live seit {date} durch {name}', liveSinceOnly: 'Version {n}, live seit {date}', notLive: 'Noch nicht live', nothingBefore: 'Nichts',
     draft: 'Entwurf {n}', paused: 'Pausiert', pausedBy: 'Pausiert von {name} am {date}. Er beginnt nichts, bis ihn jemand weiterlaufen lässt.', pause: 'Pausieren', resume: 'Fortsetzen', more: 'Mehr zu {agent}', ask: 'Etwas fragen', inFleet: 'Sein Tag in der Flotte', itsCosts: 'Was er kostet',
-    job: 'Seine Aufgabe: {job}', made: '{n} {what} in diesem Monat', madeFor: '{n} {what} in diesem Monat für {cost}', changed: 'im Entwurf geändert', save: 'Speichern', saved: 'Der Entwurf wird beim Tippen gespeichert',
+    job: 'Seine Aufgabe: {job}', made: '{n} {what} im {month}', madeFor: '{n} {what} in diesem Monat für {cost}', changed: 'im Entwurf geändert', save: 'Speichern', saved: 'Der Entwurf wird beim Tippen gespeichert',
     tab: { tools: 'Was er darf', text: 'Anweisungen', limits: 'Grenzen', runs: 'Wann er läuft', history: 'Verlauf' },
     empty: { title: 'Noch keine Agenten', text: 'Ein Agent beginnt mit einer Aufgabe: Gästen Geld erstatten, Rechnungen abgleichen, aus den Handbüchern antworten. Er darf nichts, bis du es erlaubst.' },
     create: {
@@ -70,8 +70,8 @@ export const agent = {
     limit: {
       lead: 'Eine Grenze gilt sofort, auch für Läufe, die gerade arbeiten, und braucht keinen Test. Ein Lauf, der sie erreicht, hält an, behält, was er getan hat, und fragt dich.', none: 'Keine Grenze', remove: 'Grenze entfernen', set: '{value} setzen', perRun: 'Kosten eines Laufs', minutes: 'Dauer eines Laufs', sameStep: 'Derselbe Schritt in einem Lauf', budget: 'Budget im Monat', spent: 'In diesem Monat ausgegeben',
       timesValue: 'einmal | {n}-mal', unit: { minutes: 'min', sameStep: 'mal' }, noRuns: 'Er ist in diesem Monat nicht gelaufen.',
-      stops: 'Hätte {n} seiner {of} Läufe in diesem Monat angehalten: | Hätte {n} seiner {of} Läufe in diesem Monat angehalten, allen voran', stopsNone: 'Hätte keinen seiner {of} Läufe in diesem Monat angehalten.',
-      most: { perRun: 'Der teuerste hat {value} gekostet.', minutes: 'Der längste hat {value} gedauert.', sameStep: 'Ein Lauf hat denselben Schritt {value} getan.', once: 'Kein Lauf hat einen Schritt zweimal getan.' },
+      stops: 'Hätte {n} seiner {of} Läufe in diesem Monat angehalten: | Hätte {n} seiner {of} Läufe in diesem Monat angehalten, allen voran',
+      most: { perRun: 'Der teuerste seiner {of} Läufe in diesem Monat hat {value} gekostet.', minutes: 'Der längste seiner {of} Läufe in diesem Monat hat {value} gedauert.', sameStep: 'Einer seiner {of} Läufe in diesem Monat hat denselben Schritt {value} getan.', once: 'Keiner seiner {of} Läufe in diesem Monat hat einen Schritt zweimal getan.' },
       pace: 'In diesem Tempo {cost} bis zum {day}.', reached: 'In diesem Tempo ist es am {day} aufgebraucht, und der Monat endet bei {cost}.',
     },
     runs: { change: 'Ändern', never: 'Er läuft nur, wenn ihm jemand eine Aufgabe gibt.', last: 'Die letzten {n} von {of} Läufen in diesem Monat', caption: 'Letzte Läufe von {agent}', run: 'Lauf', result: 'Was herauskam', started: 'Begonnen', cost: 'Kosten' },

@@ -17,8 +17,10 @@ import { useShortcuts } from '../../../../../ui/shortcuts'
 import { useAct } from '../act'
 import type { Id } from '../model'
 import AgentMark from '../parts/AgentMark.vue'
+import { useWide } from '../parts/media'
 import { useWords } from '../parts/words'
 import { linkTo } from '../routes'
+import type { SetupChange } from '../rules/changes'
 import { costsOf } from '../rules/costs'
 import { useStore } from '../store'
 import AgentHistory from './AgentHistory.vue'
@@ -40,16 +42,17 @@ const { agent, changes, remarks } = open
 
 const sides = ['tools', 'text', 'limits', 'runs', 'history'] as const
 const side = useTab('tab', sides)
+/** Where on the page a change of the draft was made. */
+const sideOf: Partial<Record<(typeof sides)[number], SetupChange['kind']>> = { tools: 'tool', text: 'text' }
 const tabs = computed(() => sides.map((value) => ({
   value, label: t(`agents.agent.tab.${value}`),
-  ...(value === 'text' && remarks.value.length > 0 ? { mark: t('agents.agent.remark.mark') } : {}),
-  ...(value === 'tools' && changes.value.some(({ kind }) => kind === 'tool') ? { mark: t('agents.agent.changed') } : {}),
+  ...(value === 'text' && remarks.value.length > 0 ? { mark: t('agents.agent.remark.mark') } : changes.value.some(({ kind }) => kind === sideOf[value]) ? { mark: t('agents.agent.changed') } : {}),
 })))
 const version = computed(() => state.value.versions.find((each) => each.agent === props.id && each.number === agent.value?.live))
 const subtitle = computed(() => {
   if (agent.value === undefined) return ''
   if (agent.value.live === 0) return t('agents.agent.notLive')
-  return version.value ? t('agents.agent.liveSince', { n: agent.value.live, date: date(version.value.at), name: name(version.value.by) }) : t('agents.agent.version', { n: agent.value.live })
+  return version.value ? t(wide.value ? 'agents.agent.liveSince' : 'agents.agent.liveSinceOnly', { n: agent.value.live, date: date(version.value.at), name: name(version.value.by) }) : t('agents.agent.version', { n: agent.value.live })
 })
 const costs = computed(() => costsOf(state.value, now()).agents.find((each) => each.agent.id === props.id))
 const made = computed(() => {
@@ -58,7 +61,11 @@ const made = computed(() => {
   return t('agents.agent.madeFor', { n: number(value.results), what: agent.value.makes[value.results === 1 ? 0 : 1], cost: euro(value.spent) })
 })
 const paused = computed(() => agent.value?.paused ?? null)
+const wide = useWide('48rem')
+const pause = (): void => { void act('pauseAgent', { agent: props.id, paused: paused.value === null }) }
 const more = computed<MenuItem[]>(() => [
+  // On a phone the line under the name needs the room.
+  ...(wide.value || paused.value ? [] : [{ label: t('agents.agent.pause'), icon: 'pause' as const, action: 'pauseAgent', run: pause }]),
   ...(linkTo('chat') ? [{ label: t('agents.agent.ask'), icon: 'message-square' as const, to: linkTo('chat')! }] : []),
   { label: t('agents.agent.inFleet'), icon: 'chart-no-axes-gantt', to: linkTo('fleet')! },
   ...(linkTo('costs') ? [{ label: t('agents.agent.itsCosts'), icon: 'wallet' as const, to: linkTo('costs', {}, { agent: props.id })! }] : []),
@@ -72,7 +79,7 @@ const asked = computed(() => ({ tool: String(route.query['tool'] ?? ''), perRun:
   <PaneHead :title="agent!.name" :subtitle="subtitle" :level="1">
     <template #lead><AgentMark :agent="agent!" framed /></template>
     <template #actions>
-      <Button :variant="paused ? 'secondary' : 'ghost'" size="sm" data-action="pauseAgent" :loading="busy" @click="act('pauseAgent', { agent: id, paused: paused === null })">
+      <Button v-if="wide || paused" :variant="paused ? 'secondary' : 'ghost'" size="sm" data-action="pauseAgent" :loading="busy" @click="pause">
         <template #icon><Icon :name="paused ? 'play' : 'pause'" /></template>{{ t(paused ? 'agents.agent.resume' : 'agents.agent.pause') }}
       </Button>
       <Menu :label="t('agents.agent.more', { agent: agent!.name })" :items="more" />
@@ -82,7 +89,7 @@ const asked = computed(() => ({ tool: String(route.query['tool'] ?? ''), perRun:
     <p class="job">{{ t('agents.agent.job', { job: agent!.job.replace(/^You /, '') }) }} <RouterLink v-if="linkTo('costs')" :to="linkTo('costs', {}, { agent: id })!">{{ made }}</RouterLink><template v-else>{{ made }}</template></p>
     <p v-if="paused" class="paused"><Icon name="pause" size="sm" />{{ t('agents.agent.pausedBy', { name: name(paused.by), date: date(paused.at) }) }}</p>
     <Tabs id="agent" v-model="side" :label="agent!.name" :items="tabs" />
-    <Skeleton v-if="loading" :lines="8" />
+    <Skeleton v-if="loading" shape="row" lead="none" :count="5" />
     <TabPanel v-else tabs="agent" :value="side" class="side">
       <AgentTools v-if="side === 'tools'" :open="open" :asked="asked.tool" />
       <AgentText v-else-if="side === 'text'" :open="open" />

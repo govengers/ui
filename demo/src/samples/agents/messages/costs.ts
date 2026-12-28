@@ -1,7 +1,7 @@
 // The money of a month.
 export const costs = {
   en: {
-    month: 'Month', export: 'Export CSV', failed: 'The costs could not be read.', failedText: 'The provider reports with a delay of up to an hour. Nothing is lost.', before: 'Nothing was spent here', beforeText: 'The first agent of Ormsund Ferries began on 5 October 2026.', toNow: 'To this month',
+    month: 'Month', export: 'Export CSV', failed: 'The costs could not be read.', failedText: 'The provider reports with a delay of up to an hour. Nothing is lost.', before: 'Nothing was spent here', beforeText: 'The first agent of Ormsund Ferries began on 5 October 2026.', toNow: 'To this month', unused: 'Nothing spent yet', unusedText: 'What an agent costs stands here from its first run on.',
     spent: 'Spent in {month}', ofBudget: 'Of the budget', of: 'of {of} for the month. {month} was {cost}.', pace: 'Day {day} of {of}. At this pace {cost} by {last}.', mark: '{cost} by {last} at this pace', over: '{rest} over the budget of {of}.', kept: '{rest} of the budget of {of} was left.', sumsOnly: 'Tillerway keeps every day since 1 November, and of October the sums by agent.',
     perDay: 'Spent per day', perDayOf: 'Spent per day by {agent}', usualDay: 'An ordinary day', oneRun: '{cost} in one run', day: 'Day', spentShort: 'Spent',
     agent: 'Agent', used: 'Used', usedBy: 'Budget of {agent}', budget: 'Budget', budgetOf: 'Budget of {agent}', by: 'By {day}', paceMark: '{cost} at this pace', results: 'Results', perResult: 'Per result', runs: 'Runs', dearest: 'The dearest run', caption: 'By agent', on: 'On {day}', wholeMonth: 'The whole month',
@@ -12,7 +12,7 @@ export const costs = {
     },
   },
   de: {
-    month: 'Monat', export: 'CSV exportieren', failed: 'Die Kosten konnten nicht gelesen werden.', failedText: 'Der Anbieter meldet mit bis zu einer Stunde Verzug. Nichts ist verloren.', before: 'Hier wurde nichts ausgegeben', beforeText: 'Der erste Agent von Ormsund Ferries begann am 5. Oktober 2026.', toNow: 'Zu diesem Monat',
+    month: 'Monat', export: 'CSV exportieren', failed: 'Die Kosten konnten nicht gelesen werden.', failedText: 'Der Anbieter meldet mit bis zu einer Stunde Verzug. Nichts ist verloren.', before: 'Hier wurde nichts ausgegeben', beforeText: 'Der erste Agent von Ormsund Ferries begann am 5. Oktober 2026.', toNow: 'Zu diesem Monat', unused: 'Noch nichts ausgegeben', unusedText: 'Was ein Agent kostet, steht hier ab seinem ersten Lauf.',
     spent: 'Ausgegeben im {month}', ofBudget: 'Vom Budget', of: 'von {of} für den Monat. Im {month} waren es {cost}.', pace: 'Tag {day} von {of}. In diesem Tempo {cost} bis {last}.', mark: '{cost} bis {last} in diesem Tempo', over: '{rest} über dem Budget von {of}.', kept: '{rest} vom Budget von {of} blieben übrig.', sumsOnly: 'Tillerway hat jeden Tag seit dem 1. November, vom Oktober die Summen je Agent.',
     perDay: 'Ausgegeben pro Tag', perDayOf: 'Ausgegeben pro Tag von {agent}', usualDay: 'Ein gewöhnlicher Tag', oneRun: '{cost} in einem Lauf', day: 'Tag', spentShort: 'Ausgegeben',
     agent: 'Agent', used: 'Verbraucht', usedBy: 'Budget von {agent}', budget: 'Budget', budgetOf: 'Budget von {agent}', by: 'Bis {day}', paceMark: '{cost} in diesem Tempo', results: 'Ergebnisse', perResult: 'Je Ergebnis', runs: 'Läufe', dearest: 'Der teuerste Lauf', caption: 'Je Agent', on: 'Am {day}', wholeMonth: 'Der ganze Monat',

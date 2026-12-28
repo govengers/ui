@@ -68,6 +68,6 @@ const given: Given[] = [
 ]
 const money = new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR' })
 export const invoiceCases: Case[] = given.map(([title, supplier, invoice, why, release, answers = {}], at) => ({
-  id: `invoice-cases/${at + 1}`, set: 'invoice-cases', n: at + 1, title, story: `${supplier}, ${money.format(invoice / 100)}. ${why}`, leftOut: null,
+  id: `invoice-cases/${at + 1}`, set: 'invoice-cases', n: at + 1, title, story: `${supplier}, ${money.format(invoice / 100)}. ${why}`, leftOut: null, keptAt: null,
   right: release === undefined ? invoice : 0, answers: release === 'difference' ? { pays: { amount: invoice }, ...answers } : answers,
 }))

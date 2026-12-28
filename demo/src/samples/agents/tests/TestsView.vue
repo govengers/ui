@@ -14,7 +14,7 @@ import AgentMark from '../parts/AgentMark.vue'
 import { useWords } from '../parts/words'
 import { linkTo } from '../routes'
 import { get } from '../rules/tables'
-import { compare, costOfTest, lastResult, liveOn, setupOf, workingOf } from '../rules/tests'
+import { caseCount, compare, costOfTest, lastResult, liveOn, setupOf, workingOf } from '../rules/tests'
 import { useReading, useStore } from '../store'
 
 const { t } = useI18n()
@@ -31,18 +31,20 @@ const columns = computed<TableColumn[]>(() => [
   { key: 'right', label: t('agents.test.list.right'), align: 'end', phone: 'figure' },
   { key: 'version', label: t('agents.test.list.tested'), wrap: true, phone: 'detail' },
 ])
+/** A date is not broken inside. */
+const whole = (text: string): string => text.replace(/ /g, '\u00a0')
 const rows = computed(() => state.value.sets.map((set) => {
   const agent = get(state.value, 'agents', set.agent)
   const result = lastResult(state.value, set)
   const test = state.value.tests.filter((each) => each.set === set.id && each.state === 'done').at(-1)
-  const cases = test ? compare(state.value, test).map((each) => ({ ...each, right: each.draft?.right })) : liveOn(state.value, set).map((each) => ({ ...each, right: each.live.right }))
+  const cases = test ? compare(state.value, test).map((each) => ({ ...each, right: each.draft?.right })) : liveOn(state.value, set).map((each) => ({ ...each, right: each.fresh ? undefined : each.live.right }))
   const untested = agent.draft !== null && agent.draft.tested === null
   return {
     id: set.id, set, agent, result, name: set.name,
     right: t('agents.desk.of', { done: number(result.right), of: number(result.of) }), share: percent(result.right / result.of, 0),
-    version: t(result.version > agent.live ? 'agents.test.list.draft' : 'agents.test.list.version', { n: result.version, time: when(result.at) }),
-    cells: [{ key: 'all', cells: cases.map((each) => ({ key: each.case.id, label: `${each.case.n} ${each.case.title}`, state: each.right ? 'right' : 'wrong' })) }],
-    draft: agent.draft?.version ?? agent.live, untested, price: euro(costOfTest(workingOf(setupOf(agent)), result.of).cost),
+    version: t(result.version > agent.live ? 'agents.test.list.draft' : 'agents.test.list.version', { n: result.version, time: whole(when(result.at)) }),
+    cells: [{ key: 'all', cells: cases.map((each) => ({ key: each.case.id, label: `${each.case.n} ${each.case.title}`, state: each.right === undefined ? undefined : each.right ? 'right' : 'wrong' })) }],
+    draft: agent.draft?.version ?? agent.live, untested, price: euro(costOfTest(workingOf(setupOf(agent)), caseCount(state.value, set.id)).cost),
   }
 }))
 type Row = (typeof rows.value)[number]
@@ -65,7 +67,7 @@ async function run(row: Row): Promise<void> {
         <template #cell-name="{ row }"><span class="set"><AgentMark :agent="row.agent" /><span><strong>{{ row.name }}</strong><span>{{ row.agent.name }}</span></span></span></template>
         <template #cell-cells="{ row }"><CellGrid show="cells" :label="row.name" :groups="row.cells" :states="states" /></template>
         <template #cell-right="{ row }"><strong>{{ row.right }}</strong></template>
-        <template #actions="{ row }"><Button size="sm" :variant="row.untested ? 'primary' : 'secondary'" data-action="runTest" @click="run(row)">{{ t(row.untested ? 'agents.test.run.draft' : 'agents.test.run.again', { n: row.draft, cost: row.price }) }}</Button></template>
+        <template #actions="{ row }"><Button size="sm" :variant="row.untested ? 'primary' : 'secondary'" data-action="runTest" @click="run(row)">{{ t(row.untested ? 'agents.test.run.draft' : 'agents.test.run.now', { n: row.draft, cost: row.price }) }}</Button></template>
       </Table>
       <section v-if="!loading && without.length > 0" class="without">
         <h2>{{ t('agents.test.without.title', { n: without.length }, without.length) }}</h2>

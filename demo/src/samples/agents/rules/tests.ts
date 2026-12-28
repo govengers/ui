@@ -37,7 +37,8 @@ export function costOfTest({ habit, model }: Working, cases: number): { cost: Ce
 
 /** `worse`: right before, wrong now. `better`: the other way round. */
 export type Change = 'same' | 'better' | 'worse' | 'wrong' | 'open'
-export interface Compared { case: Case; live: Result; draft: Result | null; change: Change }
+/** `fresh`: kept after the last test, so nobody knows yet what any version answers; it counts from the next test on. */
+export interface Compared { case: Case; live: Result; draft: Result | null; change: Change; fresh: boolean }
 
 export const casesOf = (state: State, set: Id): Case[] => state.cases.filter((each) => each.set === set && each.leftOut === null)
 export const caseCount = (state: State, set: Id): number => casesOf(state, set).length
@@ -46,17 +47,19 @@ export const caseCount = (state: State, set: Id): number => casesOf(state, set).
 export function compare(state: State, test: Test): Compared[] {
   return casesOf(state, test.set).map((each, at) => {
     const before = resultOf(each, test.against)
-    if (at >= test.done) return { case: each, live: before, draft: null, change: 'open' }
+    const fresh = each.keptAt !== null && each.keptAt >= test.startedAt
+    if (fresh || at >= test.done) return { case: each, live: before, draft: null, change: 'open', fresh }
     const now = resultOf(each, test)
-    return { case: each, live: before, draft: now, change: now.right ? (before.right ? 'same' : 'better') : before.right ? 'worse' : 'wrong' }
+    return { case: each, live: before, draft: now, fresh, change: now.right ? (before.right ? 'same' : 'better') : before.right ? 'worse' : 'wrong' }
   })
 }
 
-export interface Verdict { of: number; tested: number; right: number; liveRight: number; asked: number; liveAsked: number; better: number; worse: number; wrong: number; same: number }
-export function verdictOf(compared: readonly Compared[]): Verdict {
+export interface Verdict { of: number; tested: number; right: number; liveRight: number; asked: number; liveAsked: number; better: number; worse: number; wrong: number; same: number; fresh: number }
+export function verdictOf(all: readonly Compared[]): Verdict {
+  const compared = all.filter(({ fresh }) => !fresh)
   const count = (which: (each: Compared) => boolean): number => compared.filter(which).length
   return {
-    of: compared.length, tested: count((each) => each.draft !== null), right: count((each) => each.draft?.right === true), liveRight: count((each) => each.live.right),
+    of: compared.length, fresh: all.length - compared.length, tested: count((each) => each.draft !== null), right: count((each) => each.draft?.right === true), liveRight: count((each) => each.live.right),
     asked: count((each) => each.draft?.asked === true), liveAsked: count((each) => each.live.asked),
     better: count((each) => each.change === 'better'), worse: count((each) => each.change === 'worse'), wrong: count((each) => each.change === 'wrong'), same: count((each) => each.change === 'same'),
   }
@@ -66,15 +69,16 @@ export const liveOn = (state: State, set: TestSet): Compared[] => {
   const live = workingOf(liveSetup(get(state, 'agents', set.agent)))
   return casesOf(state, set.id).map((each) => {
     const result = resultOf(each, live)
-    return { case: each, live: result, draft: null, change: result.right ? 'same' : 'wrong' }
+    const fresh = each.keptAt !== null
+    return { case: each, live: result, draft: null, fresh, change: fresh ? 'open' : result.right ? 'same' : 'wrong' }
   })
 }
 /** The last time a whole set was run: what is known of it, for the list of the sets. */
 export function lastResult(state: State, set: TestSet): { version: number; right: number; of: number; at: Moment } {
   const test = state.tests.filter((each) => each.set === set.id && each.state === 'done').at(-1)
   if (test !== undefined) { const verdict = verdictOf(compare(state, test)); return { version: test.version, right: verdict.right, of: verdict.tested, at: test.startedAt } }
-  const live = liveOn(state, set)
-  return { version: get(state, 'agents', set.agent).live, right: live.filter((each) => each.live.right).length, of: live.length, at: testedAt[set.id]! }
+  const { liveRight, of } = verdictOf(liveOn(state, set))
+  return { version: get(state, 'agents', set.agent).live, right: liveRight, of, at: testedAt[set.id]! }
 }
 
 /** The sentence that repairs what is newly wrong, when there is one: it paid before it looked for later bookings. */

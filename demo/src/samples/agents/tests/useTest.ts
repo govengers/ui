@@ -25,10 +25,10 @@ export interface OpenTest {
   listed: ComputedRef<{ change: Change; cases: Compared[] }[]>
   open: WritableComputedRef<string | null>
   opened: ComputedRef<Compared | undefined>
-  /** The case before or after the open one, in the order of the list; without one the first. */
-  step: (by: 1 | -1) => void
+  /** The case before or after the open one, in the order of the list; without one the first. `among`: only those with this outcome. */
+  step: (by: 1 | -1, among?: Change) => void
 }
-const looks: readonly Change[] = ['worse', 'wrong', 'better', 'same']
+const looks: readonly Change[] = ['worse', 'wrong', 'open', 'better', 'same']
 
 export function useTest(id: () => Id): OpenTest {
   const { state } = useStore()
@@ -48,15 +48,15 @@ export function useTest(id: () => Id): OpenTest {
     get: () => looks.find((each) => each === textIn(query.value, 'outcome')) ?? null,
     set: (next) => write({ outcome: next ?? undefined }),
   })
-  const listed = computed(() => (outcome.value ? [outcome.value] : looks.filter((each) => each !== 'same')).map((change) => ({ change, cases: compared.value.filter((each) => each.change === change) })).filter(({ cases }) => cases.length > 0))
+  const listed = computed(() => (outcome.value ? [outcome.value] : looks.filter((each) => each !== 'same')).map((change) => ({ change, cases: compared.value.filter((each) => each.change === change && (change !== 'open' || each.fresh)) })).filter(({ cases }) => cases.length > 0))
   const open = computed<string | null>({
     get: () => { const n = Number(textIn(query.value, 'case')); return compared.value.find((each) => each.case.n === n)?.case.id ?? null },
     set: (next) => write({ case: next === null ? undefined : String(compared.value.find((each) => each.case.id === next)?.case.n) }),
   })
-  function step(by: 1 | -1): void {
-    const order = listed.value.flatMap(({ cases }) => cases.map((each) => each.case.id))
+  function step(by: 1 | -1, among?: Change): void {
+    const order = among === undefined ? listed.value.flatMap(({ cases }) => cases.map((each) => each.case.id)) : compared.value.filter((each) => each.change === among).map((each) => each.case.id)
     // A case that is not in the list, opened from the grid: on in the order of the numbers.
-    const all = open.value !== null && !order.includes(open.value) ? compared.value.map((each) => each.case.id) : order
+    const all = among === undefined && open.value !== null && !order.includes(open.value) ? compared.value.map((each) => each.case.id) : order
     const at = open.value === null ? -1 : all.indexOf(open.value)
     const next = all[at < 0 ? 0 : (at + by + all.length) % all.length]
     if (next !== undefined) open.value = next

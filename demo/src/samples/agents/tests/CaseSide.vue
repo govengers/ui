@@ -26,13 +26,14 @@ const measure = computed(() => set.value!.measure)
 const { amount, how, sections } = useResultWords(() => measure.value)
 
 const versions = computed(() => {
+  if (props.each.fresh) return []
   const { live, draft } = props.each
   const against = test.value?.against ?? { ...workingOf(liveSetup(owner.agent.value!)), version: owner.agent.value!.live }
   const before = { name: t('agents.agent.version', { n: against.version }), result: live, steps: stepsOn(measure.value, against, live) }
   if (draft === null || says.value === 'live') return [before]
   return [before, { name: t(published.value ? 'agents.agent.version' : 'agents.agent.draft', { n: test.value!.version }), result: draft, steps: stepsOn(measure.value, test.value!, draft) }]
 })
-const mark = computed(() => (says.value === 'live' ? { ...changeMarks[props.each.change], word: `agents.test.only.${props.each.change}` } : changeMarks[props.each.change]))
+const mark = computed(() => (props.each.fresh ? { ...changeMarks.open, word: 'agents.test.fresh' } : says.value === 'live' ? { ...changeMarks[props.each.change], word: `agents.test.only.${props.each.change}` } : changeMarks[props.each.change]))
 
 const asks = ref<'right' | 'out' | null>(null)
 const right = ref<number | null>(null)
@@ -65,7 +66,7 @@ async function send(): Promise<void> {
     <p class="mark"><StateMark :mark="mark" word /></p>
     <p>{{ each.case.story }}</p>
     <p class="right"><span>{{ t('agents.test.cases.right') }}</span><strong>{{ amount(each.case.right) }}</strong></p>
-    <div class="both" :data-one="versions.length === 1 || undefined">
+    <div v-if="versions.length > 0" class="both" :data-one="versions.length === 1 || undefined">
       <section v-for="version in versions" :key="version.name">
         <h3>{{ version.name }}</h3>
         <p class="answer" :data-wrong="!version.result.right || undefined">{{ amount(version.result.amount) }} <span>{{ how(version.result) }}</span></p>

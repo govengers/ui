@@ -35,7 +35,7 @@ describe('the agents', () => {
     const { root, router } = await open('/agents')
     expect(router.currentRoute.value.fullPath).toBe('/agents/freight')
     expect(all(root, '[data-pane="list"] a[href^="/agents/"]')).toHaveLength(8)
-    expect(text(root.querySelector('[data-pane="list"] a[href="/agents/refunds"]')?.parentElement)).toContain('62 refunds this month')
+    expect(text(root.querySelector('[data-pane="list"] a[href="/agents/refunds"]')?.parentElement)).toContain('62 refunds in November')
     await press(root.querySelector('[data-pane="list"] a[href="/agents/refunds"]'))
     expect(text(tool(root, 'pay'))).toContain('Asked 49 times: 41 approved, 6 changed, 2 declined')
     expect(bar(root)).toBeNull()
@@ -50,6 +50,22 @@ describe('the agents', () => {
     expect(text(bar(root))).toContain('Draft 15: 2 changes')
     expect(all(bar(root)!, '.acts > .ui-button[data-variant="primary"]').map(text)).toEqual(['Test the draft, €0.64'])
     await press(named(tool(root, 'pay'), 'Put back'))
+    expect(bar(root)).toBeNull()
+  })
+
+  test('Alt and an arrow go from agent to agent, and one stays on the same side', async () => {
+    const { root, router } = await open('/agents/refunds?tab=limits')
+    root.querySelector('main')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true }))
+    await settle(6)
+    expect(router.currentRoute.value.fullPath).toBe('/agents/reviews?tab=limits')
+  })
+
+  test('the history shows each version with what it brought, and an old one comes back as a draft', async () => {
+    const { root } = await open('/agents/refunds?tab=history')
+    expect(text(root.querySelector('.ui-activity'))).toContain('Oskar Lind put version 12 live')
+    await press(all(root, '[data-action="restoreVersion"]').at(-1))
+    expect(text(bar(root))).toContain('Draft 15')
+    await press(undo())
     expect(bar(root)).toBeNull()
   })
 
@@ -114,6 +130,19 @@ describe('the tests', () => {
     expect(router.currentRoute.value.query['case']).toBe('13')
   })
 
+  test('the name of the agent leads to it, and N goes to what is newly wrong only when there is something', async () => {
+    const { root, router } = await open('/tests/refund-cases')
+    expect(root.querySelector('.ui-page-header__subtitle a')?.getAttribute('href')).toBe('/agents/refunds')
+    root.querySelector('main')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', bubbles: true }))
+    await settle(4)
+    expect(router.currentRoute.value.query['case']).toBeUndefined()
+  })
+
+  test('while the cases are read none of their results shows', async () => {
+    const { root } = await open('/tests/refund-cases', 'loading')
+    expect(all(root, '.ui-cell-grid button').length).toBe(0)
+  })
+
   test('the list says how each set went last, and who has none', async () => {
     const { root } = await open('/tests')
     expect(text(root)).toContain('36 of 40')
@@ -155,6 +184,12 @@ describe('the costs', () => {
     const october = (await open('/costs?month=2026-10')).root
     expect(text(october.querySelector('tfoot'))).toContain('€412.87')
     expect(october.querySelector('.ui-chart')).toBeNull()
+  })
+
+  test('a company without agents has spent nothing yet, and there is no month to go back to', async () => {
+    const { root } = await open('/costs', 'empty')
+    expect(text(root.querySelector('main'))).toContain('Nothing spent yet')
+    expect(root.querySelector('.ui-period-picker')).toBeNull()
   })
 
   test('an agent opens with its days and its dearest runs', async () => {

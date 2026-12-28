@@ -19,7 +19,7 @@ import { outputOf } from './rules/outputs'
 import { isWorking } from './rules/runs'
 import { nextOf, plannedOf } from './rules/schedule'
 import { get } from './rules/tables'
-import { lastResult, resultOf } from './rules/tests'
+import { compare, lastResult, resultOf, verdictOf } from './rules/tests'
 import { textOf } from './rules/texts'
 import { addDays, nov, opening } from './rules/time'
 import { centsOf, costOf } from './rules/tokens'
@@ -146,6 +146,30 @@ test('the other two sets: version 9 has 58 of 60 invoices right, version 5 has 8
   expect(right('handbook-questions', { habit: 'asks', upTo: null, model: 'Large' })).toBe(83)
   expect(right('invoice-cases', { habit: 'pays', upTo: 50000, model: 'Large' })).toBeLessThan(58)
   expect(state.cases.filter((each) => each.set === 'handbook-questions' && each.right > 0 && sections[each.right] === undefined)).toEqual([])
+})
+
+test('every version has brought what its note says: each differs from the one before it', () => {
+  for (const agent of state.agents) {
+    const own = state.versions.filter((each) => each.agent === agent.id).sort((left, right) => right.number - left.number)
+    expect([agent.id, own[0]?.number, own.length > 1]).toEqual([agent.id, agent.live, true])
+    expect(own[0]!.setup.instructions).toBe(agent.instructions)
+    own.slice(1).forEach((former, at) => {
+      expect([own[at]!.id, former.setup.instructions === own[at]!.setup.instructions]).toEqual([own[at]!.id, false])
+      expect([former.id, former.number, former.at < own[at]!.at]).toEqual([former.id, own[at]!.number - 1, true])
+      expect(former.setup.instructions).not.toMatch(/\n(- )?\n|\n- $| {2}/)
+    })
+  }
+})
+
+test('a case that was kept after a test is known to no version until the next one', () => {
+  const set = state.sets[0]!
+  const kept = { ...state.cases[0]!, id: 'refund-cases/41', n: 41, keptAt: opening }
+  const more = { ...state, cases: [...state.cases, kept] }
+  expect(lastResult(more, set)).toMatchObject({ right: 36, of: 40 })
+  const working = { habit: 'asks', upTo: null, model: 'Large' } as const
+  const run = { id: 'TR-9', set: set.id, agent: set.agent, version: 15, ...working, against: { ...working, version: 14 }, done: 40, state: 'done', cost: 72, seconds: 21 } as const
+  expect(verdictOf(compare(more, { ...run, startedAt: opening - 1000 }))).toMatchObject({ of: 40, tested: 40, fresh: 1 })
+  expect(verdictOf(compare(more, { ...run, startedAt: opening + 1000, done: 41 }))).toMatchObject({ of: 41, tested: 41, fresh: 0 })
 })
 
 test('five runs are planned until this time tomorrow, and each rule names its next dates', () => {

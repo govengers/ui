@@ -41,6 +41,7 @@ const real = computed(() => {
     <p v-if="says === 'stopped'">{{ t('agents.test.stoppedText') }}</p>
     <p v-if="real">{{ real }}</p>
     <p v-if="!current && test" class="old">{{ t('agents.test.old') }}</p>
+    <p v-if="says !== 'running' && verdict.fresh > 0" class="old">{{ t('agents.test.new', { n: verdict.fresh }, verdict.fresh) }}</p>
   </section>
 </template>
 

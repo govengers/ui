@@ -11,6 +11,7 @@ import PageHeader from '../../../../../ui/PageHeader/PageHeader.vue'
 import PeriodPicker from '../../../../../ui/blocks/PeriodPicker/PeriodPicker.vue'
 import { labelOf } from '../../../../../ui/blocks/PeriodPicker/period'
 import { useWords } from '../parts/words'
+import { linkTo } from '../routes'
 import { addDays, startOfMonth } from '../rules/time'
 import { useReading } from '../store'
 import AgentCosts from './AgentCosts.vue'
@@ -24,7 +25,7 @@ const { t, locale } = useI18n()
 const { euro, now, longDay } = useWords()
 const { loading, failed, retry } = useReading()
 const shown = useCosts()
-const { month, current, isNow, before, costs, spent, budget, rows, open } = shown
+const { month, current, isNow, before, unused, costs, spent, budget, rows, open } = shown
 
 const name = computed(() => labelOf(month.value, t, locale.value))
 const lastDay = computed(() => longDay(addDays(startOfMonth(now.value.getTime()), costs.value.of - 1)))
@@ -41,10 +42,11 @@ function save(): void {
 
 <template>
   <Page data-page="costs.month">
-    <PageHeader :title="t('agents.nav.costs')" :actions="loading || failed || before ? [] : [{ label: t('agents.costs.export'), icon: 'download', action: 'exportCosts', run: save }]">
-      <template #actions><PeriodPicker v-model="month" :kinds="['month']" :min="firstMonth" :max="current" :label="t('agents.costs.month')" /></template>
+    <PageHeader :title="t('agents.nav.costs')" :actions="loading || failed || before || unused ? [] : [{ label: t('agents.costs.export'), icon: 'download', action: 'exportCosts', run: save }]">
+      <template v-if="!unused" #actions><PeriodPicker v-model="month" :kinds="['month']" :min="firstMonth" :max="current" :label="t('agents.costs.month')" /></template>
     </PageHeader>
     <EmptyState v-if="failed" kind="failed" :title="t('agents.costs.failed')" :description="t('agents.costs.failedText')"><template #action><Button @click="retry">{{ t('agents.desk.failed.retry') }}</Button></template></EmptyState>
+    <EmptyState v-else-if="unused" kind="first-use" :title="t('agents.costs.unused')" :description="t('agents.costs.unusedText')"><template #action><Button :to="linkTo('agents')!">{{ t('agents.agent.toList') }}</Button></template></EmptyState>
     <EmptyState v-else-if="before" kind="first-use" :title="t('agents.costs.before')" :description="t('agents.costs.beforeText')"><template v-if="!isNow" #action><Button @click="month = current">{{ t('agents.costs.toNow') }}</Button></template></EmptyState>
     <template v-else>
       <div class="top" data-panes :data-sums="!isNow || undefined">
@@ -62,7 +64,7 @@ function save(): void {
 </template>
 
 <style scoped>
-.top { display: grid; grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); gap: var(--ui-grid-gap); }
+.top { display: grid; grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); gap: var(--ui-space-8); }
 .sum { display: grid; align-content: start; gap: var(--ui-space-4); min-inline-size: 0; }
 .top[data-sums] { grid-template-columns: minmax(0, 1fr); & > .sum > * { max-inline-size: 28rem; } }
 @media (max-width: 64rem) { .top { grid-template-columns: minmax(0, 1fr); } }

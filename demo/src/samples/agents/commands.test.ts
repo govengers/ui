@@ -212,7 +212,7 @@ describe('teaching the Refund clerk', () => {
   test('the first test is better overall with 2 newly wrong, the second 39 of 40 with none', () => {
     const first = wait(test1, 4)
     expect(first.tests.at(-1)).toMatchObject({ state: 'done', done: 40, cost: 64 })
-    expect(verdict(first)).toEqual({ of: 40, tested: 40, right: 37, liveRight: 36, asked: 6, liveAsked: 40, better: 3, worse: 2, wrong: 1, same: 34 })
+    expect(verdict(first)).toEqual({ of: 40, tested: 40, right: 37, liveRight: 36, asked: 6, liveAsked: 40, better: 3, worse: 2, wrong: 1, same: 34, fresh: 0 })
     expect(compare(first, first.tests.at(-1)!).filter((each) => each.change === 'worse').map((each) => each.case.n)).toEqual([12, 31])
     expect(suggestionFor(first.tests.at(-1)!, verdict(first))).not.toBeNull()
     const repaired = wait(run(first, 'addSuggestion', { set: 'refund-cases' }, opening + 5 * second).state, 10)

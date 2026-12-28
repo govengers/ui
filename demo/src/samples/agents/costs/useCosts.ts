@@ -30,6 +30,8 @@ export interface OpenCosts {
   isNow: ComputedRef<boolean>
   /** Before the first agent began. */
   before: ComputedRef<boolean>
+  /** There is no agent yet that could cost anything. */
+  unused: ComputedRef<boolean>
   day: WritableComputedRef<Day | null>
   open: WritableComputedRef<Id | undefined>
   costs: ComputedRef<Costs>
@@ -72,7 +74,7 @@ export function useCosts(): OpenCosts {
   })
   return {
     month, current, isNow, day, open, costs, rows,
-    before: computed(() => month.value < firstMonth || state.value.agents.length === 0),
+    before: computed(() => month.value < firstMonth), unused: computed(() => state.value.agents.length === 0),
     spent: computed(() => (isNow.value ? costs.value.spent : rows.value.reduce((sum, row) => sum + row.spent, 0))),
     budget: computed(() => (isNow.value ? costs.value.budget : october.of)),
     out: computed(() => standsOut(state.value, now.value.getTime())),

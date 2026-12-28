@@ -38,9 +38,10 @@ const words = computed(() => {
   const { value } = effect
   if (value === null || props.limit === 'budget') return ''
   if (value.most === null) return t('agents.agent.limit.noRuns')
-  const most = t(`agents.agent.limit.most.${props.limit === 'sameStep' && value.most.value === 1 ? 'once' : props.limit}`, { value: limitWords(props.limit, value.most.value) })
-  if (typed.value === null) return most
-  if (value.stopped.length === 0) return `${t('agents.agent.limit.stopsNone', { of: number(value.of) })} ${most}`
+  if (typed.value === null || value.stopped.length === 0) {
+    const key = props.limit === 'sameStep' && value.most.value === 1 ? 'once' : props.limit
+    return t(`agents.agent.limit.most.${key}`, { of: number(value.of), value: limitWords(props.limit, value.most.value) })
+  }
   return t('agents.agent.limit.stops', { n: number(value.stopped.length), of: number(value.of) }, value.stopped.length)
 })
 </script>
@@ -70,7 +71,8 @@ const words = computed(() => {
 .limit { display: grid; grid-template-columns: 14rem minmax(0, 1fr); align-items: end; gap: var(--ui-space-2) var(--ui-space-8); padding-block: var(--ui-space-4); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 .effect { display: grid; align-content: center; gap: var(--ui-space-2); min-block-size: var(--ui-control-h); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 .acts { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
-.off { margin-inline-start: calc(-1 * var(--ui-space-2)); }
+/* Its words stand on the edge of the sentence over them. */
+.off { margin-inline-start: calc(-1 * (var(--ui-space-3) + var(--ui-border-width))); }
 a { color: var(--ui-accent); text-underline-offset: 3px; }
 @container ui-pane (width < 40rem) { .limit { grid-template-columns: minmax(0, 1fr); } }
 </style>

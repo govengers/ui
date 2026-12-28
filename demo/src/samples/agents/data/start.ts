@@ -13,14 +13,16 @@ import { steps } from './steps'
 import { docs, messages, threads } from './threads'
 import { runsOnScreen } from './today'
 
-/** What a version before the live one said: without the line its follower is about. */
+/** Every version with its setup: from the live one back, each without what the one after it brought. */
 function versions(): Version[] {
-  return agents.flatMap((agent) => (versionNotes[agent.id] ?? []).map(({ number, at, by, note }, age) => {
-    const live = liveSetup(agent)
-    const lines = live.instructions.split('\n')
-    const setup: Setup = age === 0 ? live : { ...live, instructions: [...lines.slice(0, -2), ...lines.slice(-1)].join('\n') }
-    return { id: `${agent.id}/${number}`, agent: agent.id, number, at, by, note, setup }
-  }))
+  return agents.flatMap((agent) => {
+    let setup: Setup = liveSetup(agent)
+    return (versionNotes[agent.id] ?? []).map(({ number, at, by, note, was: [now, then] }): Version => {
+      const own = setup
+      setup = { ...own, instructions: own.instructions.replace(now, then) }
+      return { id: `${agent.id}/${number}`, agent: agent.id, number, at, by, note, setup: own }
+    })
+  })
 }
 
 export function startState(opened: number, empty = false): State {

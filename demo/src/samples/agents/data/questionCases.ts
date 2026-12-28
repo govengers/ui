@@ -35,6 +35,6 @@ const given: Given[] = [
   ['Two passes for one person', terms + 24], ['Group of 19 with one child', terms + 21], ['Surfboard, does it cost?', terms + 42], ['Claim after a year', terms + 74], ['Names on the passenger list are wrong', 23], ['School class wants to board first', 25], ['Whom to call when the radio is dead', 91],
 ]
 export const questionCases: Case[] = given.map(([title, right, answers = {}], at) => ({
-  id: `handbook-questions/${at + 1}`, set: 'handbook-questions', n: at + 1, title, right, answers, leftOut: null,
+  id: `handbook-questions/${at + 1}`, set: 'handbook-questions', n: at + 1, title, right, answers, leftOut: null, keptAt: null,
   story: right === none ? 'Neither book says anything about it. The Handbook has to say so and to name the person who knows.' : `The answer stands in the ${isTerms(right) ? 'terms of carriage' : 'operations manual'}, ${numberOf(right)}: ${sections[right]}.`,
 }))

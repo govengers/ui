@@ -12,9 +12,11 @@ import type { ListItem } from '../../../../../ui/ItemList/items'
 import Page from '../../../../../ui/Page/Page.vue'
 import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
 import Panes from '../../../../../ui/Panes/Panes.vue'
+import { formatDateTime } from '../../../../../ui/format'
 import type { Id } from '../model'
 import { useWide } from '../parts/media'
 import { useWords } from '../parts/words'
+import { useShortcuts } from '../../../../../ui/shortcuts'
 import { linkTo } from '../routes'
 import { costsOf } from '../rules/costs'
 import { find } from '../rules/tables'
@@ -22,11 +24,11 @@ import { useReading, useStore } from '../store'
 import AgentPane from './AgentPane.vue'
 import NewAgent from './NewAgent.vue'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const { state, now } = useStore()
-const { number } = useWords()
+const { number, now: today } = useWords()
 const { loading, failed, retry } = useReading()
 const wide = useWide('48rem')
 const creating = ref(false)
@@ -46,14 +48,25 @@ const pane = computed<'list' | 'main' | 'side'>({
 /** From agent to agent one stays on the same side: whoever compares limits looks at limits. */
 const side = computed(() => (typeof route.query['tab'] === 'string' ? { tab: route.query['tab'] } : {}))
 const results = computed(() => new Map(costsOf(state.value, now()).agents.map((each) => [each.agent.id, each.results])))
+const month = computed(() => formatDateTime(today.value, locale.value, { month: 'long' }))
 const items = computed<ListItem[]>(() => agents.value.map((agent) => {
   const made = results.value.get(agent.id) ?? 0
   return {
     id: agent.id, title: agent.name, icon: agent.icon, to: linkTo('agents.detail', { id: agent.id }, side.value)!,
-    text: agent.live === 0 ? t('agents.agent.notLive') : t('agents.agent.made', { n: number(made), what: agent.makes[made === 1 ? 0 : 1] }),
+    text: agent.live === 0 ? t('agents.agent.notLive') : t('agents.agent.made', { n: number(made), what: agent.makes[made === 1 ? 0 : 1], month: month.value }),
     ...(agent.paused !== null ? { note: t('agents.agent.paused'), tone: 'warning' as const } : agent.draft !== null ? { note: t('agents.agent.draft', { n: agent.draft.version }) } : {}),
   }
 }))
+
+function go(by: 1 | -1): void {
+  const all = items.value
+  const next = all[(all.findIndex((each) => each.id === id.value) + by + all.length) % all.length]
+  if (next) void router.push(next.to!)
+}
+useShortcuts(() => t('agents.nav.agents'), () => (known.value ? [
+  { keys: 'alt+arrowdown', label: t('agents.agent.keys.next'), run: () => go(1), inFields: true },
+  { keys: 'alt+arrowup', label: t('agents.agent.keys.previous'), run: () => go(-1), inFields: true },
+] : []))
 </script>
 
 <template>

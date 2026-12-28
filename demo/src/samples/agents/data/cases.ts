@@ -57,7 +57,7 @@ const given: Given[] = [
   ['Two adults, three children, car', 9830, 'A family of five with a car.'],
 ]
 
-const refundCases: Case[] = given.map(([title, right, story, answers = {}], at) => ({ id: `refund-cases/${at + 1}`, set: 'refund-cases', n: at + 1, title, story, right, answers, leftOut: null }))
+const refundCases: Case[] = given.map(([title, right, story, answers = {}], at) => ({ id: `refund-cases/${at + 1}`, set: 'refund-cases', n: at + 1, title, story, right, answers, leftOut: null, keptAt: null }))
 export const cases: Case[] = [...refundCases, ...invoiceCases, ...questionCases]
 
 /** What 40 cases cost with the large model, and how many seconds one of them takes, by the way of working. */
