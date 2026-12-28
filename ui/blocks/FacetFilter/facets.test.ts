@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { chipText, documentWithout, facetValues, fromQuery, toFilterDocument, patchOf, toggleValue, toQuery, withClause, withQuery, type FacetClause, type FacetDefinition, type Translate } from './facets'
+import { chipText, documentWithout, type FacetClause, type FacetDefinition, facetValues, fromQuery, noValue, patchOf, toFilterDocument, toggleValue, toQuery, type Translate, withClause, withQuery } from './facets'
 
 const status: FacetDefinition = { key: 'status', label: 'Status', short: true, values: [{ value: 'active', label: 'active' }, { value: 'onHold', label: 'on hold' }, { value: 'churned', label: 'churned' }] }
 const tags: FacetDefinition = { key: 'tags', label: 'Tags', array: true }
@@ -117,7 +117,7 @@ describe('a time and an amount', () => {
   })
 
   test('the chip says it without "is"', () => {
-    expect(chipText(created, days, words, 'en')).toBe('Created This month')
+    expect(chipText(created, days, words, 'en')).toBe('Created this month')
     expect(chipText(revenue, { key: 'revenue', values: [], numbers: { from: 1000 } }, words, 'en')).toBe('Revenue at least €1000')
     expect(chipText(revenue, { key: 'revenue', values: [], numbers: { to: 0 } }, words, 'en')).toBe('Revenue at most €0')
   })
@@ -133,5 +133,40 @@ describe('a time and an amount', () => {
 
   test('the patch for the address takes out what is not set, "is not" and all', () => {
     expect(patchOf([{ key: 'status', values: ['active'], negate: true }], [status, revenue])).toEqual({ 'status': undefined, 'status.not': 'active', 'revenue': undefined, 'revenue.not': undefined })
+  })
+})
+
+describe('rows without a value', () => {
+  const owner: FacetDefinition = { key: 'owner', label: 'Owner', none: 'Nobody', labelOf: (id) => ({ 'usr-1': 'Ada', 'usr-2': 'Jonas' })[id] ?? id }
+  const tags: FacetDefinition = { key: 'tags', label: 'Tags', array: true, none: 'No tags' }
+  const where = (clause: FacetClause, facet: FacetDefinition): unknown => (toFilterDocument([clause], { facets: [facet] }).where as { and: unknown[] }).and
+  const isNull = (value: boolean): object => ({ field: 'owner', op: 'isNull', value })
+
+  test('are asked for alone, beside values, and the other way round', () => {
+    expect(where({ key: 'owner', values: [noValue] }, owner)).toEqual([isNull(true)])
+    expect(where({ key: 'owner', values: [noValue, 'usr-1'] }, owner)).toEqual([{ or: [{ field: 'owner', op: 'in', value: ['usr-1'] }, isNull(true)] }])
+    expect(where({ key: 'owner', values: [noValue, 'usr-1'], negate: true }, owner)).toEqual([{ field: 'owner', op: 'notIn', value: ['usr-1'] }, isNull(false)])
+    expect(where({ key: 'tags', values: [noValue] }, tags)).toEqual([{ field: 'tags', op: 'isEmpty', value: true }])
+  })
+
+  test('are not lost to "is not", which a database answers with neither yes nor no', () => {
+    expect(where({ key: 'owner', values: ['usr-2'], negate: true }, owner)).toEqual([{ or: [{ field: 'owner', op: 'notIn', value: ['usr-2'] }, isNull(true)] }])
+    expect(where({ key: 'owner', values: ['usr-2'], negate: true }, { ...owner, none: undefined })).toEqual([{ field: 'owner', op: 'notIn', value: ['usr-2'] }])
+  })
+
+  test('stand first with their count, only where the facet names them', () => {
+    const counts = [{ value: 'usr-2', count: 7 }, { value: null, count: 3 }, { value: 'usr-1', count: 1 }]
+    expect(facetValues(owner, counts, new Set(), []).map(({ label, count }) => [label, count])).toEqual([['Nobody', 3], ['Ada', 1], ['Jonas', 7]])
+    expect(facetValues({ ...owner, none: undefined }, counts, new Set(), []).map(({ label }) => label)).toEqual(['Ada', 'Jonas'])
+    // A server that does not count empty lists has not said that there are none.
+    expect(facetValues(tags, [{ value: 'trial', count: 2 }], new Set(), [])[0]).toMatchObject({ label: 'No tags', count: undefined })
+  })
+
+  test('stand in the address by a name that no value can have', () => {
+    const clause: FacetClause = { key: 'owner', values: [noValue, '%none', 'usr-1'] }
+    expect(toQuery([clause])).toEqual({ owner: '%none,%25none,usr-1' })
+    expect(fromQuery({ owner: '%none,%25none,usr-1' }, [owner])).toEqual([clause])
+    expect(fromQuery({ owner: '%none' }, [{ ...owner, none: undefined }])).toEqual([])
+    expect(fromQuery({ owner: ',' }, [owner])).toEqual([])
   })
 })

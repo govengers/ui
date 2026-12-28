@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // FacetTicks: the values of one facet to tick, each with how many rows it would bring; a search
 // over them when there are more than seven.
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../Button/Button.vue'
 import Icon from '../../Icon/Icon.vue'
@@ -29,7 +29,18 @@ onMounted(() => list.show())
 const number = (n: number): string => new Intl.NumberFormat(locale.value).format(n)
 
 const rows = ref<InstanceType<typeof OptionList> | null>(null)
-defineExpose({ focus: () => rows.value?.focus() })
+/** Somebody wants to go in while the values are still read: until they are here, or the focus is elsewhere. */
+let waiting: Element | null = null
+defineExpose({
+  focus: () => {
+    waiting = rows.value ? null : document.activeElement
+    rows.value?.focus()
+  },
+})
+watch(rows, (there) => {
+  if (there && waiting !== null && document.activeElement === waiting) there.focus()
+  waiting = null
+}, { flush: 'post' })
 </script>
 
 <template>
@@ -44,7 +55,7 @@ defineExpose({ focus: () => rows.value?.focus() })
       </template>
     </OptionList>
     <div v-if="values.error(facet.key)" class="ui-facet-ticks__failed" role="alert">
-      <Icon name="circle-exclamation-point" size="sm" /><span>{{ t('ui.countsFailed') }}</span>
+      <Icon name="circle-exclamation-point" size="sm" /><span>{{ t(options.length > 0 ? 'ui.countsFailed' : 'ui.valuesFailed') }}</span>
       <Button size="sm" @click="values.retry(facet.key)">{{ t('ui.retry') }}</Button>
     </div>
   </div>

@@ -69,6 +69,11 @@ defineExpose({ focus: focusPane })
 @media (hover: hover) {
   .ui-facet-menu__facet:hover:not([aria-selected="true"]) { background: var(--ui-surface-2); }
 }
+/* Without grounds the line says which one it is. */
+@media (forced-colors: active) {
+  .ui-facet-menu__facet { border: var(--ui-border-width) solid transparent; }
+  .ui-facet-menu__facet[aria-selected="true"] { border-color: Highlight; }
+}
 .ui-facet-menu__facet:focus-visible { outline-offset: calc(var(--ui-border-width) * -2); }
 .ui-facet-menu__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-facet-menu__set { color: var(--ui-muted); font-variant-numeric: tabular-nums; }

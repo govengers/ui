@@ -4,7 +4,7 @@ tier: block
 group: Lists
 line: Narrows a list by values with live counts, times and amounts
 intent: [filter chips, faceted search, url filter, facet filter, filter, filters, filter bar, add filter, live counts, filter panel, checkbox filter, date filter, amount filter, price range, FacetPanel]
-uses: [address, Button, Checkbox, DateField, dates, Field, FilterBar, Icon, listbox, now, NumberField, OptionList, Popover, RangePicker, Skeleton]
+uses: [address, Button, Checkbox, DateField, dates, Field, FilterBar, format, Icon, listbox, now, NumberField, OptionList, Popover, RangePicker, Skeleton]
 livewire: true
 status: ready
 laws: [choice-overload, hicks-law, law-of-common-region, teslers-law, working-memory, zeigarnik-effect]
@@ -61,7 +61,7 @@ Do not load:
 | `facetsRead` | a facets read | none | one read answering `{ [key]: DistinctValue[] }`; wins over `distinct` |
 | `baseFilter` | `FilterDocument` | none | a tab's or page's fixed clauses, ANDed into the counts, never a chip |
 | `search` | `string` | none | the page's search text, merged into the counts |
-| `syncQuery` | `boolean` | `false` | in the address and from it: `?status=active,onHold`, `?tags.not=trial`, `?created=thisMonth`, `?revenue=1000..5000` |
+| `syncQuery` | `boolean` | `false` | in the address and from it: `?status=active,onHold`, `?tags.not=trial`, `?created=thisMonth`, `?revenue=1000..5000`, `?owner=%none` |
 
 `FacetDefinition` (from `facets.ts`):
 
@@ -71,12 +71,13 @@ Do not load:
 | `type` | `values` (the default), `date`, `number` |
 | `values` | `{ value, label, icon?, tone?, avatar? }[]` in their order; without them the values come from the counts read |
 | `labelOf(value)` | the words of a value that is an id or a code, or `{ label, avatar, icon, tone }` |
+| `none` | what it is called when a row has no value, "Nobody", "No tags": it stands first and can be ticked like one (`isNull`, for a list `isEmpty`). With it "is not Jonas" keeps the rows of nobody, which a database leaves out |
 | `array` | the field is a list: "is" becomes `hasAny`, "is not" `not hasAny` |
 | `presets` | `date`: the quick choices, by the names of RangePicker's `range.ts` |
 | `ranges`, `format`, `unit` | `number`: `{ from?, to? }[]` as quick choices, how an amount is written, what stands behind it in the fields |
 | `short` | it stands in a `FacetPanel` |
 
-`FacetClause`: `{ key, values, negate?, days?, numbers? }`; `values` is empty for a time and an amount. `facets.ts` also
+`FacetClause`: `{ key, values, negate?, days?, numbers? }`; `values` is empty for a time and an amount, and holds `noValue` for the rows without one. `facets.ts` also
 exports what a page needs around the block: `toFilterDocument(clauses, { base, search, facets })` (the list's filter
 document), `documentWithout(clauses, key, options)`, `chipText(facet, clause, t, locale)`, `withClause(clauses, clause)`,
 `isSet(clause)`, `toQuery(clauses)`, `fromQuery(query, facets)`, `patchOf(clauses, facets)`, `withQuery(query, clauses, facets)`.
@@ -125,6 +126,7 @@ watchEffect(() => { list.filter.value = toFilterDocument(clauses.value, { facets
 
 | Keys | What |
 |------|------|
+| `Enter` on the button | opens at the facet that was looked at last; on the words of a chip, in its values |
 | `Up`, `Down`, `Home`, `End` | the facet before, the next one |
 | `Right` | into its values; `Tab` goes there, too, and on to "Exclude these" and Clear |
 | `Up`, `Down`, letters, `Space`, `Enter` | in the values: go, jump, tick. With more than seven a search has the focus |
@@ -137,7 +139,7 @@ The menu grows out of its button, a page of the sheet comes from its side. Value
 ## Texts
 
 `ui.filters`, `ui.excludeThese`, `ui.clear`, `ui.is`, `ui.isNot`, `ui.andMore`, `ui.atLeast`, `ui.atMost`, `ui.timeToTime`,
-`ui.from`, `ui.to`, `ui.showMore`, `ui.countsFailed`, `ui.retry`, and those of RangePicker for the names of a time.
+`ui.from`, `ui.to`, `ui.showMore`, `ui.countsFailed`, `ui.valuesFailed`, `ui.retry`, and those of RangePicker for the names of a time.
 
 ## Agent
 
@@ -153,4 +155,5 @@ by its sentence. Clauses are plain data: an agent sets the v-model or the addres
 - With `syncQuery` the address wins on load when it names a facet; one without means the initial v-model, which is
   written only once somebody changes it.
 - The chip reads "or" between values (`Intl.ListFormat`), which is what OR inside a facet means.
+- A row without a value brings none of the values and, without `none`, nobody hears of it: say `none` wherever a field may be empty.
 - A day is taken whole, and both ends of an amount belong to it. Typed the wrong way round they change places.

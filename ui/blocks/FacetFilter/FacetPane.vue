@@ -14,6 +14,8 @@ const emit = defineEmits<{ change: [clause: FacetClause] }>()
 const { t } = useI18n()
 const clause = computed<FacetClause>(() => props.clauses.find(({ key }) => key === props.facet.key) ?? { key: props.facet.key, values: [] })
 const ticks = computed(() => (props.facet.type ?? 'values') === 'values')
+/** Values that did not come leave nothing to exclude or to clear. */
+const nothing = computed(() => ticks.value && !isSet(clause.value) && props.values.of(props.facet.key).length === 0)
 const content = ref<{ focus: () => void } | null>(null)
 defineExpose({ focus: () => content.value?.focus() })
 </script>
@@ -22,7 +24,7 @@ defineExpose({ focus: () => content.value?.focus() })
   <div class="ui-facet-pane">
     <FacetTicks v-if="ticks" ref="content" :facet="facet" :clause="clause" :values="values" @change="emit('change', $event)" />
     <FacetSpan v-else ref="content" :facet="facet" :clause="clause" @change="emit('change', $event)" />
-    <div class="ui-facet-pane__foot">
+    <div v-if="!nothing" class="ui-facet-pane__foot">
       <Checkbox v-if="ticks" class="ui-facet-pane__not" :label="t('ui.excludeThese')" :model-value="Boolean(clause.negate)" :disabled="!isSet(clause)" @update:model-value="emit('change', { ...clause, negate: Boolean($event) })" />
       <Button variant="ghost" size="sm" class="ui-facet-pane__clear" :disabled="!isSet(clause)" @click="emit('change', { key: facet.key, values: [] })">{{ t('ui.clear') }}</Button>
     </div>
