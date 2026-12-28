@@ -26,6 +26,7 @@ scrolled in with a piece of its neighbour, and for a mouse a menu of all of them
 ## Use something else when
 
 - The main areas of the application: the `nav` of [AppShell](../AppShell/AppShell.md).
+- A column of parts beside their content (settings with ten parts): [NavList](../NavList/NavList.md). Tabs are a row.
 - Steps that follow each other: [Stepper](../blocks/Stepper/Stepper.md).
 - The same things drawn another way (list, tiles, timeline), or a period over a figure:
   [SegmentedControl](../SegmentedControl/SegmentedControl.md).
@@ -98,7 +99,7 @@ be a getter.
 
 ## Motion
 
-The line slides to the tab a person chose, `--ui-duration-move`. The content, counts that arrive and the
+The line under the words slides to the tab a person chose, `--ui-duration-move`. The content, counts that arrive and the
 first render do not move. A strip that has to scroll for the new tab glides there, not under reduced motion.
 
 ## Agent
@@ -110,6 +111,9 @@ sight; the menu of all tabs is a second way for a mouse.
 
 ## Gotchas
 
+- The words start on the edge of the box, in one line with the heading above and the content below, and the ground
+  that shows under the pointer hangs out by 12 px (`sm` 8). In a box whose edge is its border, give the row that
+  much `padding-inline-start`, as `MarkdownEditor` does.
 - The line slides only when `modelValue` changes. It stands at once on the first render, for counts
   that arrive and for a new size, and so in a route that mounts its own Tabs for every page: keep one
   Tabs mounted across the pages to see it slide.

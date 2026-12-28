@@ -54,8 +54,8 @@ const all = computed(() => [{
 // (in a tab list they change the tab).
 const row = useTemplateRef<HTMLElement>('row')
 const strip = useTemplateRef<HTMLElement>('strip')
-/** px of the next tab that stay in sight beside the active one. */
-const neighbour = 48
+/** Of the next tab that much stays in sight beside the active one, in rem: more than the fade takes. */
+const neighbour = 3
 let moved = false
 const touched = (): void => { moved = true }
 const activeTab = () => strip.value?.querySelector<HTMLElement>('[aria-current="page"], [aria-selected="true"]')
@@ -65,7 +65,8 @@ function reveal(smooth: boolean): void {
   if (!box || !active || box.scrollWidth <= box.clientWidth) return
   const outer = box.getBoundingClientRect()
   const inner = active.getBoundingClientRect()
-  const edge = Math.max(0, Math.min(neighbour, (outer.width - inner.width) / 2))
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+  const edge = Math.max(0, Math.min(neighbour * rem, (outer.width - inner.width) / 2))
   box.toggleAttribute('data-smooth', smooth)
   if (inner.left - edge < outer.left) box.scrollLeft -= outer.left - inner.left + edge
   else if (inner.right + edge > outer.right) box.scrollLeft += inner.right + edge - outer.right
@@ -74,10 +75,13 @@ function reveal(smooth: boolean): void {
 // Measured against the whole row, so that the menu, which takes some of it, does not decide about itself.
 const overflows = ref(false)
 function measure(): void {
-  overflows.value = strip.value !== null && row.value !== null && strip.value.scrollWidth > row.value.clientWidth + 1
+  if (!strip.value || !row.value) return void (overflows.value = false)
+  // The strip hangs out of the row at its start.
+  const out = -parseFloat(getComputedStyle(strip.value).marginInlineStart) || 0
+  overflows.value = strip.value.scrollWidth > row.value.clientWidth + out + 1
 }
 
-// The mark under the active tab is one line, placed by measure so it can slide from tab to tab (D119).
+// The mark under the words of the active tab is one line, placed by measure so it can slide from tab to tab (D119).
 // It slides for a new active tab only; new counts, another size and the first render place it at once.
 const mark = shallowRef<{ x: number; w: number; slide: boolean }>()
 let observer: ResizeObserver | undefined
@@ -92,7 +96,8 @@ function point(slide: boolean): void {
   // No active tab, or a strip that is not shown yet (a closed panel): no mark to slide from.
   if (!active || active.offsetWidth === 0) { mark.value = undefined; return }
   const before = mark.value
-  const now = { x: active.offsetLeft, w: active.offsetWidth }
+  const around = parseFloat(getComputedStyle(active).paddingInlineStart) || 0
+  const now = { x: active.offsetLeft + around, w: active.offsetWidth - 2 * around }
   // The same place again (the observer's first notice) leaves a running slide alone.
   if (before && before.x === now.x && before.w === now.w) return
   mark.value = { ...now, slide: slide && before !== undefined }
@@ -144,7 +149,7 @@ function onKeydown(event: KeyboardEvent) {
           @click="!item.disabled && navigate($event)"
         >
           <Icon v-if="item.icon" :name="item.icon" size="sm" class="ui-tabs__icon" />
-          <span>{{ item.label }}<span v-if="item.count !== undefined" class="ui-tabs__count">{{ ` ${formatNumber(item.count, locale)}` }}</span></span>
+          <span class="ui-tabs__words">{{ item.label }}<span v-if="item.count !== undefined" class="ui-tabs__count">{{ ` ${formatNumber(item.count, locale)}` }}</span></span>
         </a>
       </RouterLink>
     </nav>
@@ -164,7 +169,7 @@ function onKeydown(event: KeyboardEvent) {
         @click="emit('update:modelValue', item.value)"
       >
         <Icon v-if="item.icon" :name="item.icon" size="sm" class="ui-tabs__icon" />
-        <span>{{ item.label }}<span v-if="item.count !== undefined" class="ui-tabs__count">{{ ` ${formatNumber(item.count, locale)}` }}</span></span>
+        <span class="ui-tabs__words">{{ item.label }}<span v-if="item.count !== undefined" class="ui-tabs__count">{{ ` ${formatNumber(item.count, locale)}` }}</span></span>
       </button>
     </div>
     <div v-if="overflows" class="ui-tabs__all">
@@ -180,18 +185,24 @@ function onKeydown(event: KeyboardEvent) {
 .ui-tabs-row {
   /* The mark is thicker than the line it stands on, in a look with strong lines too. */
   --_mark: max(2px, 2 * var(--ui-border-width));
+  /* What a tab has around its words, for the pointer and its ground. */
+  --_around: var(--ui-space-3);
   display: flex;
   align-items: center;
   min-width: 0;
   max-width: 100%;
   box-shadow: inset 0 calc(-1 * var(--ui-border-width)) 0 var(--ui-border);
 }
+.ui-tabs-row[data-size="sm"] { --_around: var(--ui-space-2); }
+@media (forced-colors: active) { .ui-tabs-row { border-block-end: var(--ui-border-width) solid; } }
 .ui-tabs {
   position: relative;
   flex: 1 1 auto;
   min-width: 0;
   display: flex;
   gap: var(--ui-space-1);
+  /* The words start on the edge of the text above and below, and what is around them hangs out. */
+  margin-inline-start: calc(-1 * var(--_around));
   overflow-x: auto;
   /* The fade says that it goes on, and a finger, a wheel, the keys or the menu take one there. */
   scrollbar-width: none;
@@ -206,7 +217,7 @@ function onKeydown(event: KeyboardEvent) {
   align-items: center;
   gap: var(--ui-space-2);
   min-height: var(--ui-control-h);
-  padding: 0 var(--ui-space-3) var(--_mark);
+  padding: 0 var(--_around) var(--_mark);
   background: none;
   border: 0;
   color: var(--ui-muted);
@@ -216,11 +227,12 @@ function onKeydown(event: KeyboardEvent) {
   white-space: nowrap;
   transition: color var(--ui-duration-fast) var(--ui-ease);
 }
-.ui-tabs-row[data-size="sm"] .ui-tabs__tab { min-height: var(--ui-control-h-sm); padding-inline: var(--ui-space-2); }
+.ui-tabs-row[data-size="sm"] .ui-tabs__tab { min-height: var(--ui-control-h-sm); }
 /* The list scrolls sideways, which clips an outside ring; draw it inside. */
 .ui-tabs__tab:focus-visible { outline-offset: -0.125rem; }
-/* A figure beside its word, on one line with it. */
-.ui-tabs__count { margin-inline-start: 0.5em; font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); font-variant-numeric: tabular-nums; }
+/* A figure beside its word, on one line with it; two boxes, so that it keeps its distance in either direction. */
+.ui-tabs__words { display: inline-flex; align-items: baseline; gap: 0.4375rem; }
+.ui-tabs__count { font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); font-variant-numeric: tabular-nums; }
 
 /* What the pointer is over, apart from the line below. */
 .ui-tabs__tab::before { content: ""; position: absolute; z-index: -1; inset: var(--ui-space-1) 0 calc(var(--ui-space-1) + var(--_mark)); border-radius: var(--ui-radius-sm); transition: background-color var(--ui-duration-fast) var(--ui-ease); }

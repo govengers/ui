@@ -9,7 +9,7 @@
 }
 .ui-markdown-editor > * { min-width: 0; }
 /* The strip has a line of its own; here the text's upper line is it. */
-.ui-markdown-editor > .ui-markdown-editor__modes { grid-area: 1 / 1; align-self: end; padding-inline: var(--ui-space-1); box-shadow: none; }
+.ui-markdown-editor > .ui-markdown-editor__modes { grid-area: 1 / 1; align-self: end; padding-inline: var(--ui-space-3) var(--ui-space-1); box-shadow: none; }
 .ui-markdown-editor__tools { grid-area: 1 / 2; padding: var(--ui-space-1); }
 /* In the preview there is nothing to format; the row keeps its place, so nothing moves. */
 .ui-markdown-editor__tools[inert] { visibility: hidden; }

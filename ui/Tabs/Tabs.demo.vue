@@ -31,7 +31,6 @@ const parts: TabItem[] = [
   { value: 'text', label: 'Text', icon: 'file-text' },
   { value: 'people', label: 'People', icon: 'users', count: 4 },
   { value: 'history', label: 'History', icon: 'history' },
-  { value: 'print', label: 'Print', icon: 'printer', disabled: true },
 ]
 const part = ref('people')
 </script>

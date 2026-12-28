@@ -165,6 +165,34 @@ test('the mark stands under the active tab at once and slides only for a new one
   view.unmount()
 })
 
+test('the mark is as wide as the words; what hangs out at the start makes no menu of all tabs', async () => {
+  // Two tabs are 200 wide, the row 150: only with 50 more there is room.
+  const own = globalThis.getComputedStyle
+  let out = '-50px'
+  globalThis.getComputedStyle = ((element: Element) => new Proxy(own(element), {
+    get: (all, name) => name === 'marginInlineStart' ? out : name === 'paddingInlineStart' ? '12px' : Reflect.get(all, name, all),
+  })) as typeof globalThis.getComputedStyle
+  try {
+    const rows = Object.getOwnPropertyDescriptor(proto, 'clientWidth')!
+    Object.defineProperty(proto, 'clientWidth', { configurable: true, get: () => 150 })
+    const items = ['a', 'b'].map(value => ({ value, label: value }))
+    const view = mount(Tabs as Component, () => ({ items, modelValue: 'b' }))
+    await nextTick()
+    await nextTick()
+    const strip = view.root.querySelector<HTMLElement>('.ui-tabs')!
+    expect([strip.style.getPropertyValue('--ui-tabs-x'), strip.style.getPropertyValue('--ui-tabs-w')]).toEqual(['112px', '76px'])
+    expect(view.root.querySelector('.ui-tabs__all')).toBeNull()
+    out = '-12px'
+    TestResizeObserver.last!.report()
+    await nextTick()
+    expect(view.root.querySelector('.ui-tabs__all')).not.toBeNull()
+    view.unmount()
+    Object.defineProperty(proto, 'clientWidth', rows)
+  } finally {
+    globalThis.getComputedStyle = own
+  }
+})
+
 test('a strip in a panel that is not shown has no mark until its size is reported', async () => {
   tabWidth = 0
   try {
