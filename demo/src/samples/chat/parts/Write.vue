@@ -1,0 +1,104 @@
+<script setup lang="ts">
+// Where one writes in a conversation or a thread: the field, what goes along with it, a question to one
+// person instead of a message, a time at which it goes out, and why nobody can write here.
+import { computed, nextTick, ref, useTemplateRef } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Button from '../../../../../ui/Button/Button.vue'
+import Checkbox from '../../../../../ui/Checkbox/Checkbox.vue'
+import Icon from '../../../../../ui/Icon/Icon.vue'
+import type { MenuItem } from '../../../../../ui/Menu/Menu.vue'
+import Tooltip from '../../../../../ui/Tooltip/Tooltip.vue'
+import Composer from '../../../../../ui/blocks/Composer/Composer.vue'
+import type { ComposerMessage, ComposerTrigger } from '../../../../../ui/blocks/Composer/composer'
+import { useNow } from '../../../../../ui/now'
+import { useAct } from '../act'
+import { joinChannel } from '../commands/channels'
+import { scheduleMessage } from '../commands/write'
+import { laterTimes } from '../derive/later'
+import { memberCount, placeId } from '../derive/places'
+import type { Talk } from '../talk'
+import { momentOf } from '../time'
+import type { Channel, Moment, Place } from '../types'
+import { useWords } from '../words'
+import AskDecision from './AskDecision.vue'
+import { useAttached } from './attached'
+import PickTime from './PickTime.vue'
+import ScheduledRows from './ScheduledRows.vue'
+
+const props = defineProps<{ talk: Talk; place: Place; signs: readonly ComposerTrigger[]; /** More ways to send, before "send later". */ sendOptions?: MenuItem[] | undefined }>()
+const emit = defineEmits<{ /** Up in the empty field: change the last message. */ last: [] }>()
+
+const { t } = useI18n()
+const words = useWords()
+const { ask, act } = useAct()
+const composer = useTemplateRef<InstanceType<typeof Composer>>('composer')
+const { chips, take } = useAttached(() => placeId(props.place))
+const draft = computed({ get: () => props.talk.draft.value, set: (text) => { props.talk.draft.value = text } })
+const inThread = computed(() => props.place.thread !== undefined)
+const channel = computed<Channel | undefined>(() => { const at = props.talk.conversation.value; return at?.kind === 'channel' ? at : undefined })
+
+/** Off by itself again after each reply: who ticks it means this one. */
+const inChannel = ref(false)
+async function send({ text, chips: files }: ComposerMessage): Promise<void> {
+  await ask(() => props.talk.send({ text, files: files.map(({ id }) => id), alsoInChannel: inChannel.value }))
+  inChannel.value = false
+}
+
+// ---- later ----
+const minute = useNow('minute')
+const time = useTemplateRef<InstanceType<typeof PickTime>>('time')
+const empty = computed(() => draft.value.trim() === '' && chips.value.length === 0)
+async function sendAt(at: Moment): Promise<void> {
+  const files = chips.value.filter(({ error, progress }) => error === undefined && progress === undefined).map(({ id }) => id)
+  if (await act(t('chat.send.planned', { when: words.at(at) }), () => scheduleMessage({ place: props.place, text: draft.value, files, at }))) chips.value = []
+}
+const options = computed<MenuItem[]>(() => [
+  ...(props.sendOptions ?? []),
+  ...laterTimes(momentOf(minute.value)).filter(({ kind }) => kind !== 'in1h').map(({ kind, at }): MenuItem => ({ label: t(`chat.send.${kind}`, { time: words.clock(at) }), icon: 'clock', action: 'scheduleMessage', disabled: empty.value, run: () => void sendAt(at) })),
+  { label: t('chat.item.pick'), icon: 'calendar', disabled: empty.value, run: () => time.value?.open() },
+])
+
+const asking = ref(false)
+
+const closed = computed(() => {
+  const why = props.talk.closed.value
+  if (why === undefined) return undefined
+  const poster = channel.value?.postOnly?.[0]
+  return t(`chat.closed.${why}`, { name: poster === undefined ? '' : words.who(poster) })
+})
+/** From reading to writing: the field stands where the Button was. */
+async function join(): Promise<void> {
+  const id = props.place.conversation
+  if (!await act(t('chat.channels.wasJoined', { name: words.where(id) }), () => joinChannel({ id }))) return
+  await nextTick()
+  composer.value?.focus()
+}
+
+defineExpose({
+  focus: () => composer.value?.focus(),
+  submit: () => composer.value?.submit(),
+  attach: () => composer.value?.pick(),
+})
+</script>
+
+<template>
+  <Composer
+    ref="composer" :key="talk.id.value" v-model="draft" v-model:chips="chips" :closed="closed" :name="inThread ? 'reply' : 'message'" :label="words.readers(talk.conversation.value, inThread)"
+    :send="send" action="sendMessage" :triggers="signs" attach :autofocus="inThread && talk.messages.value.length < 2" :formats="['bold', 'italic', 'link']" :send-options="options" @files="take" @last="emit('last')"
+  >
+    <template v-if="talk.closed.value === 'notMember'" #closed><Button size="sm" variant="primary" data-action="joinChannel" @click="join">{{ t('chat.channels.join') }}</Button></template>
+    <template #above><ScheduledRows :place="place" @back="draft = $event; composer?.focus()" /></template>
+    <template #tools><Button size="sm" variant="ghost" class="ask" data-action="requestDecision" @mousedown.prevent @click="asking = true"><template #icon><Icon name="circle-question-mark" /></template><span class="word">{{ t('chat.ask.open') }}</span><Tooltip :text="t('chat.ask.hint')" /></Button></template>
+    <template v-if="inThread && channel" #below><Checkbox v-model="inChannel" class="also" size="sm" name="alsoInChannel" :label="t('chat.send.also', { name: `#${channel.name}` })" :description="inChannel ? t('chat.send.alsoRead', memberCount(channel)) : undefined" /></template>
+  </Composer>
+  <PickTime ref="time" :title="t('chat.send.pickTitle')" :go="t('chat.send.pickAction')" action="scheduleMessage" @choose="sendAt" />
+  <AskDecision v-model="asking" :place="place" :draft="draft" />
+</template>
+
+<style scoped>
+.also { margin-block-start: var(--ui-space-2); }
+/* Beside the signs of the other tools its word finds room only in a wide field. */
+.ask { color: var(--ui-muted); }
+:deep(.ui-composer__box) { container: composer / inline-size; }
+@container composer (width < 30rem) { .word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+</style>

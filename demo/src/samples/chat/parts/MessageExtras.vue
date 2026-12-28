@@ -15,9 +15,10 @@ import type { Id, Message } from '../types'
 import { useWords } from '../words'
 import MessageFiles from './MessageFiles.vue'
 import Question from './Question.vue'
+import Strangers from './Strangers.vue'
 import { shownReactions, useReact } from './reactions'
 
-const props = defineProps<{ message: Message; /** The thread that is on the screen; without it a channel is. */ thread?: Id | undefined }>()
+const props = defineProps<{ message: Message; /** The thread that is on the screen; without it a channel is. */ thread?: Id | undefined; /** The line of the new ones follows it. */ beforeNew?: boolean }>()
 const emit = defineEmits<{ open: [file: Id] }>()
 const { t } = useI18n()
 const words = useWords()
@@ -33,6 +34,9 @@ const said = computed(() => {
   return status === undefined ? text : t(`chat.outcome.${status}`, { text })
 })
 const reactions = computed(() => shownReactions(props.message))
+/** The first message of the thread on the screen: under it stands how many answered, then the answers. */
+const isRoot = computed(() => props.thread === props.message.id)
+const answers = computed(() => (isRoot.value ? (places.value.get(props.message.id) ?? []).filter(({ deletedAt }) => deletedAt === undefined).length : 0))
 </script>
 
 <template>
@@ -41,6 +45,9 @@ const reactions = computed(() => shownReactions(props.message))
     <Question v-if="message.decision" :message="message" />
     <ReactionBar v-if="reactions.length > 0" class="marks" :reactions="reactions" action="toggleReaction" @toggle="react(message.id, $event)" />
   </template>
+  <Strangers v-if="message.from === state.me && message.deletedAt === undefined" :message="message" />
+  <p v-if="message.pinned && !message.deletedAt" class="note"><Icon name="pin" size="sm" />{{ t('chat.talk.pinnedBy', { name: words.who(message.pinned.by) }) }}</p>
+  <p v-if="thread !== undefined && message.alsoInChannel" class="note"><Icon name="corner-down-right" size="sm" />{{ t('chat.send.wasAlso', { name: words.where(message.in) }) }}</p>
   <p v-if="replies.length > 0" class="thread">
     <AvatarGroup :people="answering" :label="t('chat.talk.answered')" size="xs" static />
     <RouterLink :to="addressOf({ conversation: message.in, thread: message.id })">{{ t('chat.talk.replies', replies.length) }}</RouterLink>
@@ -50,9 +57,14 @@ const reactions = computed(() => shownReactions(props.message))
     <Icon name="flag" size="sm" />
     <span><span class="label">{{ t('chat.outcome.label') }}</span> <strong>{{ said }}</strong> <span class="by">{{ t('chat.outcome.by', { name: words.who(outcome.by), time: words.when(outcome.at) }) }}</span></span>
   </p>
+  <p v-if="answers > 0 && !beforeNew" class="answers">{{ t('chat.talk.replies', answers) }}</p>
 </template>
 
 <style scoped>
+.note { display: flex; align-items: center; gap: var(--ui-space-1); margin: var(--ui-space-1) 0 0; color: var(--ui-muted); font-size: var(--ui-text-xs); }
+/* From the first message to its answers: a line from edge to edge with the number on it. */
+.answers { display: flex; align-items: center; gap: var(--ui-space-3); margin: var(--ui-space-4) 0 0; color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.answers::after { content: ""; flex: 1; border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 .marks { margin-block-start: var(--ui-space-1); }
 .thread, .outcome { margin: var(--ui-space-1) 0 0; font-size: var(--ui-text-sm); }
 .thread { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-2); color: var(--ui-muted); }

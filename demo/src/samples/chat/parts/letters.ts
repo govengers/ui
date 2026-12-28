@@ -1,0 +1,38 @@
+// The keys of the message one is on: the arrows walk the messages (MessageList), a letter does something
+// with the one that has the focus. Outside the list the same letters belong to the page.
+import type { MaybeRefOrGetter } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useShortcuts } from '../../../../../ui/shortcuts'
+import { state } from '../state'
+import type { Message } from '../types'
+
+export interface Letters {
+  /** The element of the list: only there. */
+  scope: MaybeRefOrGetter<HTMLElement | null>
+  /** The one the keys are on. */
+  message: () => Message | undefined
+  inThread: () => boolean
+  /** The actions above the message, whose panels open where they hang. */
+  actions: () => { react(): void; later(): void; openThread(): void } | undefined
+  edit: (message: Message) => void
+  unread: (message: Message) => void
+  /** From a thread back to its first message in the channel. */
+  out: () => void
+}
+
+export function useLetters({ scope, message, inThread, actions, edit, unread, out }: Letters): void {
+  const { t } = useI18n()
+  useShortcuts(() => t('chat.keys.messages'), () => {
+    const at = message()
+    const there = at !== undefined && at.deletedAt === undefined
+    return [
+      { keys: 'r', label: t('chat.keys.react'), run: () => actions()?.react(), when: there },
+      ...(inThread()
+        ? [{ keys: 'arrowleft' as const, label: t('chat.keys.out'), run: out }]
+        : [{ keys: ['t', 'arrowright'] as const, label: t('chat.keys.thread'), run: () => actions()?.openThread(), when: at !== undefined }]),
+      { keys: 'e', label: t('chat.keys.edit'), run: () => edit(at!), when: there && at.from === state.me },
+      { keys: 'l', label: t('chat.keys.later'), run: () => actions()?.later(), when: there },
+      { keys: 'u', label: t('chat.item.unreadFrom'), run: () => unread(at!), when: there },
+    ]
+  }, { scope })
+}

@@ -19,7 +19,6 @@ import PinnedRows from './PinnedRows.vue'
 import StandingRows from './StandingRows.vue'
 
 const props = defineProps<{ channel: Channel }>()
-const emit = defineEmits<{ left: [] }>()
 const { t } = useI18n()
 
 const standing = computed(() => standingIn(state, props.channel.id))
@@ -55,7 +54,7 @@ defineExpose({
       <PeopleRows :channel="channel" />
       <AddPeople v-model="adding" :channel="channel" />
     </AboutPart>
-    <AboutPart :title="t('chat.about.settings')"><ChannelFacts :channel="channel" @left="emit('left')" /></AboutPart>
+    <AboutPart :title="t('chat.about.settings')"><ChannelFacts :channel="channel" /></AboutPart>
   </div>
 </template>
 

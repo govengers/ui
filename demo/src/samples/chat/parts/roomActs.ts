@@ -72,5 +72,5 @@ export function useRoomActs() {
       { label: t('chat.channels.leave'), icon: 'log-out', action: 'leaveChannel', run: () => void leave(channel) },
     ]
   }
-  return { join, move, moveUnder, whereOf, menuOf, heading, headed }
+  return { join, leave, follow, archive, move, moveUnder, whereOf, menuOf, heading, headed }
 }

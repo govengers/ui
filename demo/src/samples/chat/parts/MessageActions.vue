@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // What can be done with one message: a mark, an answer in a thread, keep it for later, and the rest
 // behind the dots. Only what works for this message is offered.
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
@@ -56,12 +56,16 @@ const later = (until: Moment | undefined): void => void act(
   until === undefined ? t('chat.item.putAsideOpen', { title: words.who(props.message.from) }) : t('chat.item.putAside', { title: words.who(props.message.from), when: words.at(until) }),
   () => snoozeItem({ message: props.message.id, until }),
 )
+const picker = useTemplateRef<InstanceType<typeof ReactionPicker>>('picker')
+const laterMenu = useTemplateRef<InstanceType<typeof LaterMenu>>('laterMenu')
+const openThread = (): void => void router.push(addressOf({ conversation: props.message.in, thread: props.message.thread ?? props.message.id }))
+defineExpose({ react: () => picker.value?.open(), later: () => laterMenu.value?.open(), openThread })
 </script>
 
 <template>
-  <ReactionPicker :chosen="chosenMarks(message)" action="toggleReaction" @pick="react(message.id, $event)" />
-  <Button v-if="thread === undefined" size="sm" variant="ghost" :label="t('chat.talk.answer')" @click="router.push(addressOf({ conversation: message.in, thread: message.id }))"><template #icon><Icon name="reply" /></template></Button>
-  <LaterMenu size="sm" short @choose="later" />
+  <ReactionPicker ref="picker" :chosen="chosenMarks(message)" action="toggleReaction" @pick="react(message.id, $event)" />
+  <Button v-if="thread === undefined" size="sm" variant="ghost" :label="t('chat.talk.answer')" @click="openThread"><template #icon><Icon name="reply" /></template></Button>
+  <LaterMenu ref="laterMenu" size="sm" short @choose="later" />
   <Menu :items="more" :label="t('chat.talk.more')">
     <template #trigger="{ toggle, expanded }"><Button size="sm" variant="ghost" :label="t('chat.talk.more')" v-bind="expanded" @click="toggle"><template #icon><Icon name="ellipsis" /></template></Button></template>
   </Menu>

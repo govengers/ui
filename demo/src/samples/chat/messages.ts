@@ -1,6 +1,6 @@
 // Every word of the application's own. What people write to each other stays as they wrote it (data/).
 import { channels } from './messages/channels'
-import { channel } from './messages/channel'
+import { conversation } from './messages/conversation'
 
 const en = {
   nav: { catchUp: 'Catch up', chats: 'Chats', files: 'Files', channels: 'Channels', conversations: 'Conversations', directs: 'Direct messages' },
@@ -70,11 +70,11 @@ const en = {
   },
   upload: { open: 'Upload', title: 'Upload files', files: 'Files', missing: 'Choose at least one file.', act: 'Post | Post {n} file | Post {n} files', done: '{n} file posted to {name} | {n} files posted to {name}' },
   version: { menu: 'New version', title: 'New version, rev {revision}', text: 'Rev {revision} will be marked as replaced in {places}.', file: 'File', missing: 'Choose the file.', changed: 'What changed', act: 'Post new version', done: '{name} is the valid one now' },
-  closed: { archived: 'This channel is archived. It can be read, not written to.', postOnly: '{name} posts here. You can react and reply in a thread.', notMember: 'Join this channel to write in it.' },
   channels: channels.en,
+  closed: { archived: 'This channel is archived. It can be read, not written to.', postOnly: '{name} posts here. You can react and reply in a thread.', notMember: 'Join this channel to write in it.' },
   decision: { amount: 'Amount', left: 'Contingency left', approve: 'Approve', approveAmount: 'Approve {amount}', decline: 'Decline' },
   outcome: { label: 'Outcome', approved: 'Approved: {text}', declined: 'Declined: {text}', by: '{name}, {time}', set: 'Set as outcome', wasSet: 'Outcome: {text}', remove: 'Not the outcome', removed: 'Outcome removed' },
-  keys: { list: 'Catch up', next: 'Next conversation', previous: 'Previous conversation', reply: 'Reply', sendDone: 'Send and done', firstNew: 'First new message' },
+  keys: { list: 'Catch up', next: 'Next conversation', previous: 'Previous conversation', reply: 'Reply', sendDone: 'Send and done', firstNew: 'First new message', nextNew: 'Next conversation with news', read: 'Close the thread, then mark as read', messages: 'On a message', react: 'React', thread: 'Open its thread', out: 'Back to the channel', edit: 'Edit your message', later: 'Later' },
   refused: {
     server: 'The server did not take it.',
     offline: 'There is no connection. Try again when it is back.',
@@ -167,11 +167,11 @@ const de: typeof en = {
   },
   upload: { open: 'Hochladen', title: 'Dateien hochladen', files: 'Dateien', missing: 'Wähle mindestens eine Datei.', act: 'Posten | {n} Datei posten | {n} Dateien posten', done: '{n} Datei an {name} gepostet | {n} Dateien an {name} gepostet' },
   version: { menu: 'Neue Version', title: 'Neue Version, Rev {revision}', text: 'Rev {revision} wird in {places} als ersetzt markiert.', file: 'Datei', missing: 'Wähle die Datei.', changed: 'Was sich geändert hat', act: 'Neue Version posten', done: '{name} gilt ab jetzt' },
-  closed: { archived: 'Dieser Kanal ist archiviert. Er lässt sich lesen, nicht beschreiben.', postOnly: 'Hier schreibt {name}. Du kannst reagieren und in einem Thread antworten.', notMember: 'Tritt dem Kanal bei, um darin zu schreiben.' },
   channels: channels.de,
+  closed: { archived: 'Dieser Kanal ist archiviert. Er lässt sich lesen, nicht beschreiben.', postOnly: 'Hier schreibt {name}. Du kannst reagieren und in einem Thread antworten.', notMember: 'Tritt dem Kanal bei, um darin zu schreiben.' },
   decision: { amount: 'Betrag', left: 'Reserve danach', approve: 'Freigeben', approveAmount: '{amount} freigeben', decline: 'Ablehnen' },
   outcome: { label: 'Ergebnis', approved: 'Freigegeben: {text}', declined: 'Abgelehnt: {text}', by: '{name}, {time}', set: 'Als Ergebnis festhalten', wasSet: 'Ergebnis: {text}', remove: 'Doch nicht das Ergebnis', removed: 'Ergebnis entfernt' },
-  keys: { list: 'Aufholen', next: 'Nächste Unterhaltung', previous: 'Vorige Unterhaltung', reply: 'Antworten', sendDone: 'Senden und erledigt', firstNew: 'Erste neue Nachricht' },
+  keys: { list: 'Aufholen', next: 'Nächste Unterhaltung', previous: 'Vorige Unterhaltung', reply: 'Antworten', sendDone: 'Senden und erledigt', firstNew: 'Erste neue Nachricht', nextNew: 'Nächste Unterhaltung mit Neuem', read: 'Thread schließen, dann als gelesen markieren', messages: 'Auf einer Nachricht', react: 'Reagieren', thread: 'Ihren Thread öffnen', out: 'Zurück in den Kanal', edit: 'Eigene Nachricht bearbeiten', later: 'Später' },
   refused: {
     server: 'Der Server hat es nicht angenommen.',
     offline: 'Es gibt keine Verbindung. Versuche es wieder, sobald sie da ist.',
@@ -196,4 +196,4 @@ const de: typeof en = {
   },
 }
 
-export const messages = { en: { chat: { ...en, ...channel.en } }, de: { chat: { ...de, ...channel.de } } }
+export const messages = { en: { chat: { ...en, ...conversation.en } }, de: { chat: { ...de, ...conversation.de } } }

@@ -115,12 +115,12 @@ export function saveDraft({ place, text, files = [] }: { place: Place; text: str
   return change((rows) => (text.trim() === '' && files.length === 0 ? rows.drop('drafts', id) : rows.put('drafts', { id, text, files })))
 }
 
-export function scheduleMessage({ place, text, at }: { place: Place; text: string; at: Moment }): Inverse {
+export function scheduleMessage({ place, text, files, at }: { place: Place; text: string; files?: readonly Id[]; at: Moment }): Inverse {
   mayChange()
-  if (text.trim() === '') throw new Refused('nothing')
+  if (text.trim() === '' && !files?.length) throw new Refused('nothing')
   if (at <= now()) throw new Refused('past')
   return change((rows) => {
-    rows.put('scheduled', { id: newId(), place, text: text.trim(), at })
+    rows.put('scheduled', { id: newId(), place, text: text.trim(), at, ...(files?.length ? { files } : {}) })
     rows.drop('drafts', placeId(place))
   })
 }
@@ -130,8 +130,8 @@ export function cancelScheduled({ id }: { id: Id }): Inverse {
 }
 /** Sends what is due; the frame calls it every minute. */
 export function sendDue(): void {
-  for (const { id, place, text } of Object.values(state.scheduled).filter(({ at }) => at <= now())) {
+  for (const { id, place, text, files } of Object.values(state.scheduled).filter(({ at }) => at <= now())) {
     delete state.scheduled[id]
-    sendMessage({ place, text })
+    sendMessage({ place, text, files })
   }
 }

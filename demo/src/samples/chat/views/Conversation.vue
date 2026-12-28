@@ -16,7 +16,7 @@ import { useAct } from '../act'
 import { followThread } from '../commands/decide'
 import { markUnread } from '../commands/triage'
 import ConversationList from '../ConversationList.vue'
-import { threadOf } from '../derive/places'
+import { isMine, threadOf } from '../derive/places'
 import PeopleButton from '../parts/PeopleButton.vue'
 import Talk from '../parts/Talk.vue'
 import { addressOf } from '../places'
@@ -24,6 +24,7 @@ import { useReading } from '../reading'
 import { usePhone } from '../room'
 import { useLoading } from '../server'
 import { state } from '../state'
+import { lines } from '../store'
 import type { Id, Place } from '../types'
 import { useWords } from '../words'
 import About from './about/About.vue'
@@ -40,7 +41,13 @@ const single = computed(() => panes.value?.room === 'narrow')
 
 // ---- what the address says ----
 const asked = computed(() => String(route.params['id'] ?? ''))
-const known = computed(() => (state.conversations[asked.value] === undefined ? undefined : asked.value))
+/** There, and yours to read: of a private channel others do not know that it exists. */
+const known = computed(() => {
+  const at = state.conversations[asked.value]
+  return at === undefined || (at.kind === 'channel' && at.private && !isMine(state, at.id)) ? undefined : at.id
+})
+// Whoever leaves a private channel has nothing left to read in it.
+watch(known, (now, was) => { if (now === undefined && was === asked.value) void router.replace({ name: 'catchUp' }) })
 const main = computed<Place | undefined>(() => (known.value === undefined ? undefined : { conversation: known.value }))
 const side = computed<Place | undefined>(() => {
   const thread = route.params['thread']
@@ -97,10 +104,31 @@ async function toPeople(): Promise<void> {
 const follows = computed(() => side.value !== undefined && threadOf(state, side.value.thread!).followers.includes(state.me))
 const follow = (): void => { const thread = side.value!.thread!, next = !follows.value; void act(t(next ? 'chat.talk.followed' : 'chat.talk.unfollowed'), () => followThread({ thread, follow: next })) }
 
+// ---- keys ----
 const talks = { main: useTemplateRef<InstanceType<typeof Talk>>('mainTalk'), side: useTemplateRef<InstanceType<typeof Talk>>('sideTalk') }
+/** Out of the thread to the message it hangs on; where only one of them has room the thread closes. */
+async function out(): Promise<void> {
+  const thread = side.value?.thread
+  if (thread === undefined) return
+  if (panes.value?.room !== 'wide') pane.value = 'main'
+  await nextTick()
+  talks.main.value?.show(thread)
+}
+/** The next conversation with something new, round and round. */
+const nextNew = computed(() => {
+  const at = lines.value.findIndex(({ conversation }) => conversation.id === known.value)
+  return [...lines.value.slice(at + 1), ...lines.value.slice(0, Math.max(0, at))].find(({ unread, count }) => unread || count > 0)?.conversation.id
+})
+/** Escape in a field: out of the thread, whose draft stays; then what is new here is read. */
+function leaveField(): void {
+  if (side.value !== undefined && document.activeElement?.closest('[data-pane="side"]')) pane.value = 'main'
+  else inMain.newFrom.value = undefined
+}
 useShortcuts(() => (main.value === undefined ? '' : words.titleOf(main.value)), () => [
   { keys: 'r', label: t('chat.keys.reply'), run: () => (talks.side.value ?? talks.main.value)?.write(), when: main.value !== undefined },
+  { keys: 'n', label: t('chat.keys.nextNew'), run: () => void router.push(addressOf({ conversation: nextNew.value! })), when: nextNew.value !== undefined },
   { keys: 'mod+j', label: t('chat.keys.firstNew'), run: () => (talks.side.value ?? talks.main.value)?.toNew(), when: main.value !== undefined, inFields: true },
+  { keys: 'escape', label: t('chat.keys.read'), run: leaveField, when: side.value !== undefined || inMain.newFrom.value !== undefined, inFields: true },
 ])
 </script>
 
@@ -113,16 +141,16 @@ useShortcuts(() => (main.value === undefined ? '' : words.titleOf(main.value)), 
     >
       <template v-if="phone" #list><PaneHead :title="t('chat.nav.chats')" :level="main ? 2 : 1"><template #actions><Button size="sm" :to="{ name: 'channels' }">{{ t('chat.channels.browse') }}</Button></template></PaneHead><ConversationList class="chats" /></template>
       <template #main>
-        <Talk v-if="shown" ref="mainTalk" :level="1" :place="shown" :loading="loading" :new-from="inMain.newFrom.value" :marked="side?.thread" :go-to="side ? undefined : meant" @read="inMain.newFrom.value = undefined" @unread="unread(shown, $event, inMain)">
+        <Talk v-if="shown" ref="mainTalk" letters :level="1" :place="shown" :loading="loading" :new-from="inMain.newFrom.value" :marked="side?.thread" :go-to="side ? undefined : meant" @read="inMain.newFrom.value = undefined" @unread="unread(shown, $event, inMain)">
           <template v-if="channel && !single" #actions><PeopleButton :channel="channel" @click="toPeople" /></template>
         </Talk>
         <p v-else class="none">{{ t('chat.catchUp.choose') }}</p>
       </template>
       <template v-if="beside" #side>
-        <Talk v-if="side" ref="sideTalk" :place="side" :loading="loading" :new-from="inSide.newFrom.value" :go-to="meant" @read="inSide.newFrom.value = undefined" @unread="unread(side, $event, inSide)">
+        <Talk v-if="side" ref="sideTalk" letters @out="out" :place="side" :loading="loading" :new-from="inSide.newFrom.value" :go-to="meant" @read="inSide.newFrom.value = undefined" @unread="unread(side, $event, inSide)">
           <template #actions><Button variant="ghost" :label="t(follows ? 'chat.thread.follow' : 'chat.thread.followNot')" :data-off="!follows || undefined" data-action="followThread" @click="follow"><template #icon><Icon :name="follows ? 'bell' : 'bell-off'" /></template></Button></template>
         </Talk>
-        <About v-else-if="channel" ref="about" :key="channel.id" :channel="channel" @left="router.push({ name: 'catchUp' })" />
+        <About v-else-if="channel" ref="about" :key="channel.id" :channel="channel" />
       </template>
     </Panes>
   </Page>

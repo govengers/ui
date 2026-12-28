@@ -149,7 +149,7 @@ export interface Item {
 }
 
 export interface Draft { id: Id; text: string; files: readonly Id[] }
-export interface Scheduled { id: Id; place: Place; text: string; at: Moment }
+export interface Scheduled { id: Id; place: Place; text: string; files?: readonly Id[] | undefined; at: Moment }
 
 export interface Huddle {
   /** The conversation it belongs to. */

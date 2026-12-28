@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // A conversation or a thread, from its head to the field one answers in. The same in Catch up beside
 // the list and as a view of its own; what differs hangs in the slots.
-import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import Button from '../../../../../ui/Button/Button.vue'
+import { RouterLink } from 'vue-router'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import type { MenuItem } from '../../../../../ui/Menu/Menu.vue'
 import Composer from '../../../../../ui/blocks/Composer/Composer.vue'
@@ -14,11 +14,14 @@ import { joinChannel } from '../commands/channels'
 import { deliver, editMessage, deleteMessage } from '../commands/write'
 import { personOf } from '../derive/places'
 import type { Loading } from '../server'
+import { addressOf } from '../places'
 import { state } from '../state'
 import { useTalk } from '../talk'
 import type { Id, Message, Place } from '../types'
 import { useWords } from '../words'
-import { useAttached } from './attached'
+import Beginning from './Beginning.vue'
+import { useArrival, useNews } from './arrival'
+import { useLetters } from './letters'
 import { useLift } from './lift'
 import FilesLarge from './FilesLarge.vue'
 import MessageActions from './MessageActions.vue'
@@ -27,6 +30,7 @@ import MessageText from './MessageText.vue'
 import PersonName from './PersonName.vue'
 import { useSigns } from './signs'
 import TalkHead from './TalkHead.vue'
+import Write from './Write.vue'
 
 const props = defineProps<{
   place: Place
@@ -41,63 +45,34 @@ const props = defineProps<{
   sendOptions?: MenuItem[] | undefined
   /** 1 where the conversation is what the page is about. */
   level?: 1 | 2 | undefined
+  /** Letters act on the message that has the focus. Without it they are left to the page. */
+  letters?: boolean | undefined
 }>()
-const emit = defineEmits<{ read: []; unread: [message: Id] }>()
+const emit = defineEmits<{ read: []; unread: [message: Id]; /** Out of the thread, to its first message. */ out: [] }>()
 defineSlots<{ actions?: () => unknown }>()
 
 const { t } = useI18n()
 const words = useWords()
-const { ask, act, quietly } = useAct()
+const { act, quietly } = useAct()
 const talk = useTalk(() => props.place)
-const { chips, take } = useAttached(() => talk.id.value)
 const signs = useSigns(() => talk.conversation.value)
 const list = useTemplateRef('list')
-const composer = useTemplateRef<InstanceType<typeof Composer>>('composer')
+const field = useTemplateRef<InstanceType<typeof Write>>('field')
 useLift(useTemplateRef<HTMLElement>('foot'))
 
 const authorOf = (from: Id): { name: string } => ({ name: personOf(state, from).name })
-/** How many are new from the line on, your own left out. */
-const news = computed(() => {
-  const from = talk.messages.value.findIndex(({ id }) => id === props.newFrom)
-  return from < 0 ? 0 : talk.messages.value.slice(from).filter((message) => message.from !== state.me && message.deletedAt === undefined).length
-})
-/** The line of the new ones is above the screen: only then the head leads back to it. */
-const passed = ref(false)
+const channel = computed(() => { const at = talk.conversation.value; return at?.kind === 'channel' && props.place.thread === undefined ? at : undefined })
 const page = useTemplateRef<HTMLElement>('page')
-watch(() => [props.newFrom, props.loading.state.value, talk.id.value], async (_, __, onCleanup) => {
-  passed.value = false
-  let observer: IntersectionObserver | undefined
-  onCleanup(() => observer?.disconnect())
-  await nextTick()
-  const row = props.newFrom === undefined ? null : page.value?.querySelector(`[data-message="${props.newFrom}"]`)
-  if (!row || typeof IntersectionObserver === 'undefined') return
-  observer = new IntersectionObserver(([entry]) => { passed.value = !entry!.isIntersecting && entry!.boundingClientRect.top < entry!.rootBounds!.top }, { root: row.closest('[role="log"]') })
-  observer.observe(row)
-}, { immediate: true, flush: 'post' })
+const { news, passed } = useNews({ talk, page, loading: () => props.loading.state.value, newFrom: () => props.newFrom })
 const older = computed(() => (talk.fetching.value ? 'loading' : talk.hidden.value > 0 ? 'more' : undefined))
-const closed = computed(() => (talk.closed.value === undefined ? undefined : t(`chat.closed.${talk.closed.value}`, { name: poster.value })))
-const poster = computed(() => {
-  const at = talk.conversation.value
-  return at?.kind === 'channel' && at.postOnly?.[0] !== undefined ? words.who(at.postOnly[0]) : ''
-})
 
-async function send({ text, chips: files }: ComposerMessage): Promise<void> {
-  await ask(() => talk.send({ text, files: files.map(({ id }) => id) }))
-}
-/** From reading to writing: the field stands where the Button was. */
-async function join(): Promise<void> {
-  const id = props.place.conversation
-  if (!await act(t('chat.channels.wasJoined', { name: words.where(id) }), () => joinChannel({ id }))) return
-  await nextTick()
-  composer.value?.focus()
-}
 /** A refused message goes back into the field; it is not sent twice. */
 function recall(id: Id): void {
   const message = state.messages[id]
   if (message === undefined) return
   void quietly(() => deleteMessage({ id }))
   talk.draft.value = message.text
-  void nextTick(() => composer.value?.focus())
+  void nextTick(() => field.value?.focus())
 }
 
 // ---- changing what one wrote ----
@@ -114,7 +89,7 @@ function editLast(): void {
 const editor = ref<InstanceType<typeof Composer>>()
 watch(editing, async (id) => {
   await nextTick()
-  if (id === undefined) composer.value?.focus()
+  if (id === undefined) field.value?.focus()
   else {
     list.value?.show(id)
     editor.value?.focus()
@@ -129,37 +104,26 @@ watch(talk.id, () => { editing.value = undefined })
 /** The picture or drawing that is shown large. */
 const large = ref<Id>()
 
-// ---- where one begins to read ----
-/** The question that waits here for you, when it is the last thing said. */
-const asked = computed(() => {
-  const last = talk.messages.value.at(-1)
-  return last?.decision?.of === state.me && last.decision.status === 'open' ? last.id : undefined
-})
-// MessageList begins at the first new message. A question comes first: everything it takes stands on its card, what led to it above.
-watch(() => [talk.id.value, props.loading.state.value], async () => {
-  if (asked.value === undefined || props.loading.state.value !== 'ready' || props.goTo !== undefined) return
-  await nextTick()
-  requestAnimationFrame(() => list.value?.toEnd())
-}, { immediate: true, flush: 'post' })
-/** The one that was looked for stands out for a moment. */
-const found = ref<Id>()
-let fading: ReturnType<typeof setTimeout> | undefined
-onBeforeUnmount(() => clearTimeout(fading))
-watch(() => [talk.id.value, props.goTo, props.loading.state.value], async () => {
-  const id = props.goTo
-  if (id === undefined || props.loading.state.value !== 'ready') return
-  talk.reveal(id)
-  found.value = id
-  clearTimeout(fading)
-  fading = setTimeout(() => { found.value = undefined }, 2000)
-  await nextTick()
-  requestAnimationFrame(() => list.value?.show(id))
-}, { immediate: true, flush: 'post' })
+const found = useArrival({ talk, list, loading: () => props.loading.state.value, goTo: () => props.goTo })
 const toNew = (): void => { if (props.newFrom !== undefined) list.value?.show(props.newFrom) }
+
+// ---- keys ----
+const current = ref<Id>()
+/** Only the message under the hand has its actions. */
+const actions = new Map<Id, InstanceType<typeof MessageActions>>()
+const keep = (id: Id) => (each: unknown): void => { if (each) actions.set(id, each as InstanceType<typeof MessageActions>); else actions.delete(id) }
+if (props.letters) {
+  useLetters({
+    scope: () => (list.value as { $el?: HTMLElement } | null)?.$el ?? null, message: () => (current.value === undefined ? undefined : state.messages[current.value]), inThread: () => props.place.thread !== undefined,
+    actions: () => actions.get(current.value ?? ''), edit, unread: ({ id }) => emit('unread', id), out: () => emit('out'),
+  })
+}
 defineExpose({
+  /** To one message, with the focus on it. */
+  show: (id: Id) => list.value?.show(id),
   /** Into the field one answers in. */
-  write: () => composer.value?.focus(),
-  submit: () => composer.value?.submit(),
+  write: () => field.value?.focus(),
+  submit: () => field.value?.submit(),
   /** To the first new message. */
   toNew,
 })
@@ -171,24 +135,24 @@ defineExpose({
     <MessageList
       ref="list" :key="talk.id.value" class="messages" :messages="loading.state.value === 'ready' ? talk.messages.value : []" :author-of="authorOf" :me="state.me" :label="t('chat.talk.log', { name: words.titleOf(place) })"
       :new-from="newFrom" :typing="talk.typing.value.map(({ name }) => name)" :older="older" :loading="loading.state.value === 'loading'" :error="loading.state.value === 'failed' ? t('chat.talk.loadFailed') : undefined" :marked="found ?? marked"
-      @older="talk.loadOlder" @reload="loading.retry" @read="emit('read')" @retry="deliver" @recall="recall" @leave="composer?.focus()"
+      @update:current="current = $event" @older="talk.loadOlder" @reload="loading.retry" @read="emit('read')" @retry="deliver" @recall="recall" @leave="field?.focus()"
     >
       <template #author="{ message }"><PersonName :id="message.from" /></template>
       <template #text="{ message }">
         <Composer v-if="editing === message.id" ref="editor" v-model="edited" editing :label="t('chat.talk.edit')" name="edited" :triggers="signs" :send="save" action="editMessage" @cancel="editing = undefined" />
-        <MessageText v-else :text="message.text" />
+        <template v-else>
+          <p v-if="place.thread === undefined && message.thread" class="from">
+            <i18n-t keypath="chat.send.from" scope="global"><template #title><RouterLink :to="addressOf({ conversation: message.in, thread: message.thread }, message.id)">{{ words.titleOf({ conversation: message.in, thread: message.thread }) }}</RouterLink></template></i18n-t>
+          </p>
+          <MessageText :text="message.text" />
+        </template>
       </template>
-      <template #extras="{ message }"><MessageExtras :message="message" :thread="place.thread" @open="large = $event" /></template>
-      <template #actions="{ message }"><MessageActions :message="message" :thread="place.thread" @edit="edit(message)" @unread="emit('unread', message.id)" /></template>
-      <template #empty><EmptyState icon="message-square" :title="t('chat.talk.empty')" /></template>
+      <template #extras="{ message }"><MessageExtras :message="message" :thread="place.thread" :before-new="talk.messages.value[1]?.id === newFrom" @open="large = $event" /></template>
+      <template #actions="{ message }"><MessageActions :ref="keep(message.id)" :message="message" :thread="place.thread" @edit="edit(message)" @unread="emit('unread', message.id)" /></template>
+      <template #empty><Beginning v-if="channel" :channel="channel" :closed="talk.closed.value !== undefined" @attach="field?.attach()" @write="field?.focus()" /><EmptyState v-else icon="message-square" :title="t('chat.talk.empty')" /></template>
     </MessageList>
     <div ref="foot" class="write">
-      <Composer
-        ref="composer" :closed="closed" :key="talk.id.value" v-model="talk.draft.value" v-model:chips="chips" :name="place.thread === undefined ? 'message' : 'reply'" :label="words.readers(talk.conversation.value, place.thread !== undefined)"
-        :send="send" action="sendMessage" :triggers="signs" attach :autofocus="place.thread !== undefined && talk.messages.value.length < 2" :formats="['bold', 'italic', 'link']" :send-options="sendOptions" @files="take" @last="editLast"
-      >
-        <template v-if="talk.closed.value === 'notMember'" #closed><Button size="sm" variant="primary" data-action="joinChannel" @click="join">{{ t('chat.channels.join') }}</Button></template>
-      </Composer>
+      <Write ref="field" :talk="talk" :place="place" :signs="signs" :send-options="sendOptions" @last="editLast" />
     </div>
     <FilesLarge v-model="large" :files="talk.messages.value.flatMap(({ files }) => files ?? [])" :label="t('chat.file.all', { name: words.titleOf(place) })" />
   </section>
@@ -196,6 +160,8 @@ defineExpose({
 
 <style scoped>
 .talk { display: flex; flex-direction: column; min-width: 0; height: 100%; min-height: 0; background: var(--ui-surface); }
+.from { margin: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.from :deep(a) { color: inherit; }
 .messages { --ui-messages-p: var(--ui-page-p); flex: 1; min-height: 0; }
 .write { flex: none; padding: var(--ui-space-2) var(--ui-page-p) calc(var(--ui-space-4) + env(safe-area-inset-bottom, 0px)); }
 </style>
