@@ -52,6 +52,10 @@ describe('one number', () => {
     expect(['', '  ', '\u200b', '€', 'EUR', '-'].map(read('de'))).toEqual([null, null, null, undefined, undefined, undefined])
     for (const text of ['abc', '12abc', '28.12.2026', '2026-12-28', '28-12-2026', '1.23.456', '1,2,3', '12 34', '-', '(', '1..2', '10:30', '19%', '99999999999999999']) expect([text, read('de')(text)]).toEqual([text, undefined])
     expect(read('en')('12/28/2026')).toBeUndefined()
+    for (const text of ['12-28-2026', '12-03-26', '28-12-26', '26-12-28', '12–03–26', '12/03/26']) for (const locale of ['de', 'en']) expect([text, read(locale)(text)]).toEqual([text, undefined])
+  })
+  test('what can be no date is a sum, and so is one that is written like a sum', () => {
+    expect(['1000-50-25', '2000-50-25', '1000-5-2', '120-30-5', '12 - 3 - 26', '99-45-50'].map(read('de'))).toEqual([92500, 192500, 99300, 8500, -1700, 400])
   })
 })
 
@@ -65,6 +69,8 @@ describe('a small sum', () => {
   })
   test('a percentage is of what stands before it: a discount, a tax', () => {
     expect(['2.380-2%', '100+19%', '1200*19%'].map(read('de'))).toEqual([233240, 11900, 22800])
+    // Brackets around it change nothing, and alone it is no amount.
+    expect(['100+(10%)', '100-(10%)', '(19%)', '((19%))'].map(read('de'))).toEqual([11000, 9000, undefined, undefined])
   })
   test('that is not finished, or cannot be, is none', () => {
     for (const text of ['45+', '*3', '(1+2', '1+2)', '5/0', '3**2']) expect([text, read('de')(text)]).toEqual([text, undefined])

@@ -62,7 +62,7 @@ Do not load:
 - Spaces, apostrophes, currencies and invisible characters of copied cells are no matter.
 - Plus, minus, times, divided by, brackets, and a percentage of what stands before it: `2380-2%`. Brackets around
   one number are less than nothing to a bookkeeper: `(47.60)` is -47.60, and `100+(47.60)` is refused.
-- A date (`28.12.2026`, `2026-12-28`, `28-12-2026`), a time, thousands in the wrong places, two values at once
+- A date (`28.12.2026`, `2026-12-28`, `28-12-26`; a sum that looks like one is written with spaces, `20 - 5 - 10`), a time, thousands in the wrong places, two values at once
   (a tab, a line, two spaces or a currency between them): `undefined`. It never guesses.
 - Rounded half up on the written digits: `1.005` is 1.01.
 

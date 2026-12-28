@@ -55,7 +55,7 @@ function readSum(text: string, decimal: string): Ratio | undefined {
       const from = at
       const value = sum()
       // Brackets around one number do nothing in a sum, and mean less than nothing to a bookkeeper: 100+(47.60) is not guessed.
-      return take(')') && value && !/^[\d.,'’ ]+$/.test(text.slice(from, at - 1)) ? { top: value.top, bottom: value.bottom } : undefined
+      return take(')') && value && !/^[\d.,'’ ]+$/.test(text.slice(from, at - 1)) ? value : undefined
     }
     const raw = /^[\d.,'’ ]+/.exec(text.slice(at))?.[0] ?? ''
     at += raw.length
@@ -129,7 +129,7 @@ export function parseAmount(text: string, locale: string, digits = 2, up = false
   if (cells.test(bare)) return undefined
   let raw = tidy(bare)
   if (raw === '') return bare.trim() === '' ? null : undefined
-  if (/^\d{4}-\d{1,2}-\d{1,2}$|^\d{1,2}-\d{1,2}-(19|20)\d{2}$/.test(raw)) return undefined // A date from another cell, not a sum.
+  if (isDate(raw, /\d\s*-\s*\d/.test(bare) && !/\s-|-\s/.test(bare))) return undefined
   const decimal = new Intl.NumberFormat(locale, { numberingSystem: 'latn' }).formatToParts(0.5).find((part) => part.type === 'decimal')?.value ?? '.'
   raw = raw.replaceAll(point, decimal)
   // The two ways of bookkeeping to write a negative number: (120.00) and 120.00-.
@@ -143,6 +143,21 @@ export function parseAmount(text: string, locale: string, digits = 2, up = false
   const units = Number(up ? (below ? scaled : scaled + bottom - 1n) / bottom : (scaled * 2n + bottom) / (2n * bottom))
   if (!Number.isSafeInteger(units)) return undefined
   return below && units !== 0 ? -units : units
+}
+
+/**
+ * A date from another cell, not a sum: 2026-12-28, 28-12-2026, 12-28-2026, and with its year in two figures 28-12-26. What
+ * can be none is worked out, 1000-50-25; and so is what looks like a short one and is written like a sum, `20 - 5 - 10`.
+ */
+function isDate(raw: string, tight: boolean): boolean {
+  const parts = /^(\d{1,4})-(\d{1,2})-(\d{1,4})$/.exec(raw)?.slice(1) ?? []
+  if (parts.length === 0) return false
+  const isYear = (part: string): boolean => /^(19|20)\d{2}$/.test(part)
+  const isDay = (one: string, other: string): boolean => [one, other].every((part) => Number(part) >= 1 && Number(part) <= 31) && Math.min(Number(one), Number(other)) <= 12
+  const [first, middle, last] = parts as [string, string, string]
+  if (isYear(first)) return last.length <= 2 && isDay(middle, last)
+  if (isYear(last)) return first.length <= 2 && isDay(first, middle)
+  return tight && parts.every((part) => part.length <= 2) && last.length === 2 && (isDay(first, middle) || isDay(middle, last))
 }
 
 /** More than one cell of a table or of a text in columns: "45" and "125.00" side by side are not 45,125.00. */
