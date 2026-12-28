@@ -7,6 +7,9 @@ import { needLive } from '../../live'
 import BarList from '../../../../../ui/BarList/BarList.vue'
 import Card from '../../../../../ui/Card/Card.vue'
 import Chart from '../../../../../ui/Chart/Chart.vue'
+import Meter from '../../../../../ui/Meter/Meter.vue'
+import ProgressRing from '../../../../../ui/ProgressRing/ProgressRing.vue'
+import ShareBar from '../../../../../ui/ShareBar/ShareBar.vue'
 import Sparkline from '../../../../../ui/Sparkline/Sparkline.vue'
 import StatusTile from '../../../../../ui/StatusTile/StatusTile.vue'
 import { formatCurrency, formatNumber } from '../../../../../ui/format'
@@ -22,6 +25,7 @@ const count = (value: number): string => formatNumber(value, 'en')
 const kg = (value: number): string => `${count(value)} kg`
 const categories = months.map((month) => ({ key: month, label: `${month} 2026`, short: month }))
 const customers = [{ label: 'Hotel Seeblick', value: 4812.6 }, { label: 'Klinikum Auental', value: 4120.35 }, { label: 'Kantine Nordkai', value: 2975.4 }, { label: 'Café Morgenrot', value: 1208.15 }]
+const buyers = [{ key: 'cafes', label: 'Cafés', value: sold.cafes[5]! }, { key: 'shops', label: 'Shops', value: sold.shops[5]! }, { key: 'homes', label: 'At home', value: sold.homes[5]! }]
 
 const Job = defineAsyncComponent(async () => { await needLive(); return import('./RunningJob.vue') })
 </script>
@@ -30,10 +34,12 @@ const Job = defineAsyncComponent(async () => { await needLive(); return import('
   <dl class="questions">
     <div><dt>How much is it now?<span><RouterLink to="/ui/StatusTile">StatusTile</RouterLink>, with the change when there is something to compare with</span></dt><dd><StatusTile label="Orders in December" :value="orders[5]!" :compare="{ value: orders[4]!, label: 'in November' }" relative better="more" /></dd></div>
     <div><dt>How much, and up or down lately?<span><RouterLink to="/ui/StatusTile">StatusTile</RouterLink> with a <RouterLink to="/ui/Sparkline">Sparkline</RouterLink> in it</span></dt><dd><StatusTile label="Revenue in December" :value="kilos[5]! * price" :format="euro" note="Per month since July"><Sparkline :values="kilos.map((each) => each * price)" :label="`Revenue per month since July, ${euro(kilos[5]! * price)} in December`" /></StatusTile></dd></div>
-    <div><dt>How did it develop?<span><RouterLink to="/ui/Chart">Chart</RouterLink>, as a line</span></dt><dd><Card title="Coffee sold per month"><Chart type="line" label="Coffee sold per month, July to December" height="8rem" :categories="categories" :series="[{ key: 'kg', label: 'Sold', tone: 1, values: kilos }]" :format="kg" :tick-format="count" /></Card></dd></div>
-    <div><dt>How many in each period?<span><RouterLink to="/ui/Chart">Chart</RouterLink>, as bars, in whole numbers when it counts</span></dt><dd><Card title="Orders per month"><Chart type="bar" whole label="Orders per month, July to December" height="8rem" :categories="categories" :series="[{ key: 'orders', label: 'Orders', tone: 1, values: orders }]" :format="count" /></Card></dd></div>
+    <div><dt>How did it develop?<span><RouterLink to="/ui/Chart">Chart</RouterLink>, as a line</span></dt><dd><Card title="Coffee sold per month"><Chart type="line" label="Coffee sold per month, July to December" height="8rem" :categories="categories" :series="[{ key: 'kg', label: 'Sold', values: kilos }]" :format="kg" :tick-format="count" /></Card></dd></div>
+    <div><dt>How many in each period?<span><RouterLink to="/ui/Chart">Chart</RouterLink>, as bars, in whole numbers when it counts</span></dt><dd><Card title="Orders per month"><Chart type="bar" whole label="Orders per month, July to December" height="8rem" :categories="categories" :series="[{ key: 'orders', label: 'Orders', values: orders }]" :format="count" /></Card></dd></div>
     <div><dt>Which are the largest?<span><RouterLink to="/ui/BarList">BarList</RouterLink>; a <RouterLink to="/ui/Table">Table</RouterLink> sorted by the figure when the rows matter</span></dt><dd><Card title="Open amounts"><BarList label="Open amounts by customer" :items="customers" :format="(value) => formatCurrency(value, 'en', 'EUR')" /></Card></dd></div>
-    <div><dt>What is it made of?<span><RouterLink to="/ui/Chart">Chart</RouterLink>, stacked over periods; for one moment a <RouterLink to="/ui/Table">Table</RouterLink> with a percent column, never a pie</span></dt><dd><Card title="Who bought the coffee"><Chart type="bar" label="Coffee sold per month by kind of customer" height="8rem" :categories="categories" :series="[{ key: 'cafes', label: 'Cafés', tone: 1, values: sold.cafes }, { key: 'shops', label: 'Shops', tone: 2, values: sold.shops }, { key: 'homes', label: 'At home', tone: 3, values: sold.homes }]" :format="kg" :tick-format="count" /></Card></dd></div>
+    <div><dt>What is it made of?<span><RouterLink to="/ui/ShareBar">ShareBar</RouterLink>; over several periods a <RouterLink to="/ui/Chart">Chart</RouterLink> with stacked bars, never a pie</span></dt><dd><Card title="Who bought the coffee in December"><ShareBar label="Who bought the coffee in December" :parts="buyers" :format="kg" /></Card></dd></div>
+    <div><dt>How much of it is done?<span><RouterLink to="/ui/ProgressRing">ProgressRing</RouterLink></span></dt><dd><Card title="Stocktaking"><ProgressRing label="Shelves counted" :value="31 / 48" detail="31 of 48" /></Card></dd></div>
+    <div><dt>Is it within the limit?<span><RouterLink to="/ui/Meter">Meter</RouterLink></span></dt><dd><Card title="Green coffee in store"><Meter show="numbers" label="Green coffee in store" :value="2_640" :limit="3_000" unit="kg" /></Card></dd></div>
     <div><dt>How far is the running job?<span><RouterLink to="/ui/blocks/JobProgress">JobProgress</RouterLink></span></dt><dd><component :is="Job" /></dd></div>
   </dl>
 </template>

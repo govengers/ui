@@ -2,7 +2,7 @@
 name: StatusTile
 tier: primitive
 group: Figures
-line: One key figure on a card: what it was, a word when something is wrong, and the way to its list
+line: A key figure on a card, a word when something is wrong, a link to its list
 intent: [kpi, stat card, metric, delta, status tile, dashboard tile, number card, trend, key figure, scorecard, target]
 uses: [Badge, Button, Card, Figure, Icon]
 livewire: false

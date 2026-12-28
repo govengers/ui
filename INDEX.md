@@ -56,16 +56,16 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/blocks/SearchTable*: Live list with search, sorting, selection, row menu and pager (data table)
 
 ## Figures
-- ui/BarList: Which are the largest: names, bars and amounts, sorted, with each one's share of the whole (leaderboard, top ten)
+- ui/BarList: The largest first: names, bars, amounts and each one's share of the whole (leaderboard, top ten)
 - ui/CellGrid: Up to 500 things at once, one cell each with its state in shape and colour, one of them opened or found (heatmap, status grid)
 - ui/Chart: Lines, areas, steps or bars over time, above and below zero, with a reading and a table (graph, time series)
 - ui/Distribution: How long things took, one bar per length, with the lines most stay under and what is still open (histogram, median)
 - ui/Figure: One number with its name and comparison, which says by how much your own action changed it (key figure, kpi)
 - ui/Meter: An amount against its limit as a bar, with what is too much and what a change would do (budget, quota, usage)
-- ui/ProgressRing: One share of a whole as a ring, with its percentage and the amounts behind it (donut, gauge, quota)
+- ui/ProgressRing: One share of a whole as a ring, with the amounts behind it (donut, gauge, quota)
 - ui/ShareBar: One whole divided into its parts to scale, every amount as text, each part a filter if you like (breakdown, pie chart)
-- ui/Sparkline: The course of one number as a small line or bars without axes, to stand beside it (mini chart)
-- ui/StatusTile: One key figure on a card: what it was, a word when something is wrong, and the way to its list (kpi, stat card)
+- ui/Sparkline: The course of one number as a small line or bars, to stand beside it (mini chart)
+- ui/StatusTile: A key figure on a card, a word when something is wrong, a link to its list (kpi, stat card)
 - ui/blocks/Lanes: Rows on one time axis with bars that move, links that push, a now line and what each day adds up to (gantt chart, trace)
 
 ## Overlays
@@ -92,7 +92,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/Avatar: Who is meant, small: picture or initials of a person, a company or an agent, with presence (profile picture)
 - ui/AvatarGroup: Who belongs to one thing, as a few overlapping discs and "+3", with every name one press away (avatar stack, crew)
 - ui/Badge: A word or a number someone has to notice: a state, a count, a tag that can be taken away (chip, pill)
-- ui/BrandPanel: Ground in the brand's colours with a drawn pattern (hero panel)
+- ui/BrandPanel: The brand's ground beside a sign-in: the drawing of the look, a name, one sentence (hero panel)
 - ui/Card: One topic on one surface: title, actions, body, footer; as a whole a link when it has one (panel, box, tile)
 - ui/Disclosure: A row, or a small line in a text, that opens what belongs to it (accordion, details)
 - ui/Icon: A Lucide icon by its name, in three sizes with one weight of line (symbol, glyph)

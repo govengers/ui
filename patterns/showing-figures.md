@@ -2,8 +2,8 @@
 name: Showing figures
 tier: pattern
 line: Which figure answers which question, and where its numbers come from
-intent: [kpi, which chart, pie chart, report page, figures on a page, statistics page, chart or table, trend, percentage]
-uses: [StatusTile, Sparkline, Chart, BarList, Table, JobProgress, Dashboard, Card]
+intent: [kpi, which chart, pie chart, report page, figures on a page, statistics page, chart or table, trend, percentage, dashboard, profit and loss, budget, comparison]
+uses: [Figure, StatusTile, Sparkline, Chart, BarList, ShareBar, ProgressRing, Meter, Distribution, Table, JobProgress, Dashboard, Card]
 livewire: true
 status: ready
 ---
@@ -17,15 +17,29 @@ more plain numbers.
 
 | The reader asks | Show |
 |-----------------|------|
-| how much is it now | `StatusTile`, with `compare` when there is something to compare with |
-| how much, and up or down lately | `StatusTile` with a `Sparkline` in its slot |
-| how did it develop | `Chart type="line"` |
+| how much is it, and what was it | `Figure`; on a card that leads to its list `StatusTile`. `compare` says the difference in words |
+| up or down lately | a `Sparkline` in the tile, or `size="sm"` in a column of a `Table` with one `range` for all rows |
+| how did it develop | `Chart type="line"`; `area` for the one that leads the page, `step` for what holds until it changes |
 | how many in each period | `Chart type="bar"`, `whole` for counts |
-| which are the largest | `BarList` for five to seven of them; a `Table` sorted by the figure when the rows matter |
-| how far is the running job | `JobProgress` |
-| what is it made of | stacked bars over periods; for one moment a `Table` with a percent column; never a pie |
+| did it fall below zero | `Chart`: 0 is a line of its own, and what is below hangs from it; `below="danger"` when that is a shortage |
+| better than last year, than the plan | the same `Chart` with a series that has `compare: 'line'` |
+| what would this change do | `compare: 'outline'` for how it stands now; for one amount and its limit `Meter` with `preview` |
+| which are the largest | `BarList` for five to ten of them; a `Table` sorted by the figure when the rows matter |
+| what is it made of | `ShareBar` for one moment, stacked bars over periods; never a pie |
+| how much of it is done | `ProgressRing`, `size="sm"` in a table; a running task is a `JobProgress` |
+| is it within the limit | `Meter` |
+| how long does it usually take | `Distribution`, not an average |
 
 Two measures with different units are two charts below each other, never two axes on one.
+
+## How much on one page
+
+- One number leads, in one place: a `Chart size="figure"`, a `StatusTile size="lg"` or a `Figure size="lg"`.
+- Every number has something to judge it by: what it was, a target, a limit, or a sentence. A number alone is a
+  question.
+- Colour points. One series has the look's own colour, what it is compared with is grey, and a state has a
+  word beside its tone. Ten coloured tiles point at nothing.
+- A figure people act on leads to the rows behind it, with the filter that counts the same ones.
 
 ## Where the numbers come from
 
@@ -35,14 +49,19 @@ and the figure is wrong, without a sign of it, from the first row beyond (D117).
 periods of an aggregated read is fine: they are all there. The read says a period without events as 0
 and a period without data as `null`.
 
+The same holds for a share: the six largest are not the whole. `BarList` shows shares only when the
+page passes the `total` the server counted.
+
 ## Review questions
 
-- Does the axis start at 0? (`Chart` always does; a `Sparkline` does not unless `zero`.)
+- Is a value that is not known said as such, and never a 0, an empty chart or a dash?
 - Is a period without data a gap, and one without events a 0?
+- Does a loss go below the line?
 - Does the title name the measure and the period, "Orders per day, last 30 days"?
-- Does every colour stand beside a name, in the legend, the tip or the table?
+- Is each number compared with something, and does the sentence say with what?
+- Does every colour stand beside a name, at the line, in the reading or in the table?
 - Does a colour stay with its thing when a filter hides a series, and does a status use the status
   colours (D115)?
 - Is the chart one tab stop, and are its numbers in a table too?
 - Is there no control and no labelled child inside a `role="img"`? A screen reader never reaches it.
-- Is each sum computed by the server?
+- Do shares add up to 100, and is each sum computed by the server?

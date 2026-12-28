@@ -2,7 +2,7 @@
 name: Sparkline
 tier: primitive
 group: Figures
-line: The course of one number as a small line or bars without axes, to stand beside it
+line: The course of one number as a small line or bars, to stand beside it
 intent: [mini chart, trend in a tile, sparkline, small trend line, course of a number, trend in a table cell, tiny bar chart]
 uses: [Chart, Skeleton]
 livewire: false

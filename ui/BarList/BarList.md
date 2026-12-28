@@ -2,7 +2,7 @@
 name: BarList
 tier: primitive
 group: Figures
-line: Which are the largest: names, bars and amounts, sorted, with each one's share of the whole
+line: The largest first: names, bars, amounts and each one's share of the whole
 intent: [leaderboard, top list, top ten, breakdown by category, bar list, ranking, horizontal bars, largest customers, share of revenue, profit and loss by branch]
 uses: [Button, ShareBar, Skeleton, format]
 livewire: false

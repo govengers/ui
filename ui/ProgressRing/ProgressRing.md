@@ -2,7 +2,7 @@
 name: ProgressRing
 tier: primitive
 group: Figures
-line: One share of a whole as a ring, with its percentage and the amounts behind it
+line: One share of a whole as a ring, with the amounts behind it
 intent: [donut, gauge, quota, completion rate, progress ring, percentage, share, tasks done, checklist progress, circular progress]
 uses: [ShareBar, Skeleton, format]
 livewire: false
