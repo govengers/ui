@@ -112,4 +112,10 @@ test('moved counts what somebody else did to the address, and a write that was r
   await settle()
   stop()
   expect([address.moved.value, models.sort.value]).toEqual([3, '-total'])
+  // One that breaks lets nobody through either.
+  const end = router.beforeEach(() => { throw new Error('the rights could not be read') })
+  models.sort.value = 'name'
+  await settle()
+  end()
+  expect([address.moved.value, models.sort.value]).toEqual([4, '-total'])
 })

@@ -75,9 +75,9 @@ function writerOf(router: Router): Writer {
         // With somebody else's navigation in it, it is theirs.
         const own = heading === undefined ? 1 : 0
         running += own
-        const failure = await router[how]({ path: base.path, hash: base.hash, query }).catch(() => undefined)
+        // A guard that throws has refused it as well: the address stays as it was.
+        no = await router[how]({ path: base.path, hash: base.hash, query }).then((failure) => isNavigationFailure(failure, NavigationFailureType.aborted), () => true)
         running -= own
-        no = isNavigationFailure(failure, NavigationFailureType.aborted)
       }
     }
     // Something came in meanwhile: that turn carries this one, too. Else the address holds it now, or
