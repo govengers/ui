@@ -40,7 +40,7 @@ const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const { money, date, shortDate, monthYear, account } = useWords()
-const { title, source, link } = useEntries()
+const { title, inTwo, source, link } = useEntries()
 const marks = usePeriodMarks()
 offerEntryActs()
 
@@ -76,13 +76,13 @@ const rows = computed((): Row[] => (loading.value || sheet.value.rows.length ===
 const ids = computed(() => found.value.map(({ entry }) => entry.id))
 const sums = computed(() => ({ debit: sum(found.value.map(({ debit }) => debit)), credit: sum(found.value.map(({ credit }) => credit)) }))
 const columns = computed((): TableColumn[] => [
-  { key: 'date', label: t('accounting.reports.column.date'), width: '6.5rem', hideOnPhone: true, figures: true },
+  { key: 'date', label: t('accounting.reports.column.date'), width: '4.75rem', hideOnPhone: true, figures: true },
   { key: 'text', label: t('accounting.reports.column.text'), phone: 'title', wrap: true },
   { key: 'document', label: t('accounting.reports.column.document'), width: '10rem', hideOnPhone: true, from: 60 },
   { key: 'against', label: t('accounting.reports.column.against'), width: '5rem', hideOnPhone: true, from: 48, figures: true },
-  { key: 'debit', label: t('accounting.reports.column.debit'), align: 'end', width: '7.5rem', hideOnPhone: true },
-  { key: 'credit', label: t('accounting.reports.column.credit'), align: 'end', width: '7.5rem', hideOnPhone: true },
-  { key: 'balance', label: t('accounting.reports.column.sheetBalance'), align: 'end', width: '9rem', phone: 'figure' },
+  { key: 'debit', label: t('accounting.reports.column.debit'), align: 'end', width: '6.75rem', hideOnPhone: true },
+  { key: 'credit', label: t('accounting.reports.column.credit'), align: 'end', width: '6.75rem', hideOnPhone: true },
+  { key: 'balance', label: t('accounting.reports.column.sheetBalance'), align: 'end', width: '8.25rem', phone: 'figure' },
 ])
 const current = computed({ get: () => at.entry || undefined, set: (id: TableKey | null | undefined) => { if (id !== 'opening-balance') at.entry = String(id ?? '') } })
 const nearest = computed(() => [...accounts].filter((each) => each.no !== '9000').sort((a, b) => Math.abs(Number(a.no) - Number(no.value)) - Math.abs(Number(b.no) - Number(no.value))).slice(0, 3))
@@ -136,11 +136,12 @@ useShortcuts(() => t('accounting.reports.sheet.keys.group'), () => [
               <p v-if="!detailed" class="note">{{ t('accounting.reports.totalsOnly', { date: date(takenOver()) }) }}</p>
             </div>
           </template>
-          <template #cell-date="{ row }">{{ row.entry && date(row.entry.date) }}</template>
+          <!-- The year stands in the period over the sheet. -->
+          <template #cell-date="{ row }">{{ row.entry && shortDate(row.entry.date) }}</template>
           <template #cell-text="{ row }">
             <template v-if="!row.entry">{{ t('accounting.reports.sheet.opening', { date: date(addDays(days.from, -1)) }) }}</template>
             <template v-else>
-              <WholeNumbers class="text" :text="title(row.entry)" /> <Badge v-if="reversalOf(row.entry.id)" class="struck">{{ t('accounting.reports.sheet.reversed') }}</Badge>
+              <span class="text">{{ inTwo(row.entry).who }}<WholeNumbers class="what" :text="inTwo(row.entry).what" /></span> <Badge v-if="reversalOf(row.entry.id)" class="struck">{{ t('accounting.reports.sheet.reversed') }}</Badge>
               <span class="small">{{ shortDate(row.entry.date) }} {{ source(row.entry) }}</span>
             </template>
           </template>
@@ -171,6 +172,8 @@ useShortcuts(() => t('accounting.reports.sheet.keys.group'), () => [
 .small { display: none; }
 .quiet { color: var(--ui-muted); text-decoration-color: var(--ui-border-strong); }
 .account :deep([data-opening]) { cursor: default; color: var(--ui-ink-2); }
+/* Beside an open entry there is little room: whom it is about is enough to go on, the rest stands in the entry. */
+@container (min-width: 34.01rem) and (max-width: 44rem) { .what { display: none; } }
 /* A phone has one column of figures: what moved, and under it the balance after it. */
 @container (max-width: 34rem) {
   .search { flex: 1 1 100%; }

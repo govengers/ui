@@ -36,5 +36,10 @@ export function useEntries() {
   }
   /** Papierkontor Eider GmbH, Cotton board 350 g, 12 packs. The text of a bank line begins with the party already. */
   const title = (entry: Entry): string => [entry.source === 'line' ? undefined : partyOf(entry), about(entry)].filter(Boolean).join(', ')
-  return { title, about, party: partyOf, source, link: documentLink }
+  /** The same in two parts, for a list that has room for the first alone. */
+  const inTwo = (entry: Entry): { who: string; what: string } => {
+    const [who, all] = [partyOf(entry), title(entry)]
+    return who && all.startsWith(`${who}, `) ? { who, what: all.slice(who.length) } : { who: all, what: '' }
+  }
+  return { title, inTwo, about, party: partyOf, source, link: documentLink }
 }
