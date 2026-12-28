@@ -3,7 +3,7 @@ name: Showing figures
 tier: pattern
 line: Which figure answers which question, and where its numbers come from
 intent: [kpi, which chart, pie chart, report page, figures on a page, statistics page, chart or table, trend, percentage, dashboard, profit and loss, budget, comparison]
-uses: [Figure, StatusTile, Sparkline, Chart, BarList, ShareBar, ProgressRing, Meter, Distribution, Table, JobProgress, Dashboard, Card]
+uses: [Figure, StatusTile, Sparkline, Chart, BarList, ShareBar, ProgressRing, Meter, Distribution, CellGrid, Table, JobProgress, Dashboard, Card]
 livewire: true
 status: ready
 ---
@@ -30,6 +30,7 @@ more plain numbers.
 | how much of it is done | `ProgressRing`, `size="sm"` in a table; a running task is a `JobProgress` |
 | is it within the limit | `Meter` |
 | how long does it usually take | `Distribution`, not an average |
+| which of many are not as they should be, or where is it | `CellGrid`: one cell each, up to 500 |
 
 Two measures with different units are two charts below each other, never two axes on one.
 
