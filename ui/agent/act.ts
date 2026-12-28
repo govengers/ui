@@ -4,6 +4,8 @@ import { nextTick } from 'vue'
 import type { Refusal } from './refusal'
 
 type Texted = HTMLInputElement | HTMLTextAreaElement
+/** A button that opens a list of values, as ValuePicker is one. */
+const picker = 'button[name][aria-haspopup][aria-expanded]'
 const controls = 'input:not([type="hidden"]), select, textarea, button, a[href], [role="switch"], [role="checkbox"], [contenteditable]:not([contenteditable="false"])'
 
 /** The control a step is about: itself, the control of a label, the field in a wrapper. */
@@ -41,7 +43,7 @@ export function blocked(element: HTMLElement, typing: boolean): Refusal | undefi
   if (!typing) return undefined
   if ((control as HTMLInputElement).readOnly) return { why: 'readOnly', name }
   // The browser lets nobody but the person choose a file.
-  if (!control.matches('input, select, textarea, [role="switch"], [role="checkbox"], [contenteditable]') || control.matches('[type="file"], [type="submit"], [type="button"], [type="image"], [type="reset"]')) return { why: 'unsupported', name }
+  if (!control.matches(`${picker}, input:not([type="file"], [type="submit"], [type="button"], [type="image"], [type="reset"]), select, textarea, [role="switch"], [role="checkbox"], [contenteditable]`)) return { why: 'unsupported', name }
   return undefined
 }
 
@@ -59,16 +61,48 @@ async function settled(): Promise<void> {
   await nextTick()
 }
 
-/** A real click. For a button that sends a form it also says whether the form let it through. */
+/** How long the page may take to answer a press, and how often it is asked, in ms. */
+const answers = 30_000
+const again = 100
+
+/** What the page reports as gone wrong right now, in its own words: a dialog's error, a Banner, a Toast. */
+const complaints = (): Map<Element, string> => new Map([...document.querySelectorAll('[role="alert"]')].filter(alert => !alert.closest('[data-agent-ui]')).map(alert => [alert, short(alert.textContent)] as const).filter(([, words]) => words !== ''))
+
+/**
+ * What becomes of a press: call it before, and the answer after. While the button, its form or its
+ * dialog says `aria-busy` nothing is decided; what is reported as wrong then was the answer.
+ */
+export function answerTo(control: HTMLElement): () => Promise<Refusal | undefined> {
+  const form = isSubmit(control) ? control.form : null
+  const places = [control, form, control.closest('dialog')]
+  let before = complaints()
+  // Taken away since: said a second time it is an answer again.
+  const kept = (): void => { const now = complaints(); before = new Map([...before].filter(([alert, words]) => now.get(alert) === words)) }
+  return async () => {
+    await settled()
+    kept()
+    for (let waited = 0; places.some(place => place?.isConnected && place.getAttribute('aria-busy') === 'true'); waited += again) {
+      if (waited >= answers) return { why: 'unanswered', name: nameOf(control) }
+      await new Promise(resolve => setTimeout(resolve, again))
+      kept()
+    }
+    await settled()
+    const [, wrong] = [...complaints()].find(([alert, words]) => before.get(alert) !== words) ?? []
+    return (form ? formRefusal(form) : undefined) ?? (wrong === undefined ? undefined : { why: 'invalid', name: nameOf(control), hint: wrong })
+  }
+}
+
+/** A real click, and what became of it. */
 export async function press(element: HTMLElement): Promise<Refusal | undefined> {
   const control = controlOf(element)
   const form = isSubmit(control) ? control.form : null
   // Asked before the click, or the browser's own bubble would cover what the page says.
   if (form && !form.noValidate && !form.checkValidity()) return fieldRefusal(form.querySelector<HTMLInputElement>(':invalid:not(fieldset)'))
+  const answer = answerTo(control)
+  // As under a finger: a dialog that opens now knows where the focus goes back to.
+  control.focus({ preventScroll: true })
   element.click()
-  if (!form) return undefined
-  await settled()
-  return formRefusal(form)
+  return answer()
 }
 
 /** The first field the page marked as wrong. */
@@ -111,10 +145,11 @@ export async function fill(element: HTMLElement, value: string): Promise<Refusal
   if (control instanceof HTMLSelectElement) return select(control, value)
   if (control instanceof HTMLInputElement && control.type === 'radio') return radio(control, value)
   if (control.matches('[type="checkbox"], [role="switch"], [role="checkbox"]')) return tick(control, value)
+  if (control.matches(picker)) return pick(control, value)
   const before = short(textOf(control))
   spell(control, value)
   const chooses = control.getAttribute('role') === 'combobox'
-  if (chooses) await choose(control as Texted, value)
+  if (chooses) await choose(() => document.getElementById(control.getAttribute('aria-controls') ?? ''), value)
   control.dispatchEvent(new Event('change', { bubbles: true }))
   // Left as a person leaves it: some fields put back what they do not know only then.
   control.blur()
@@ -173,22 +208,41 @@ async function tick(first: HTMLElement, value: string): Promise<Refusal | undefi
 const patience = 2000
 
 /**
- * Takes the suggestion that is meant: the one that says exactly this, or the only one left. Options that
+ * Takes the entry that is meant: the one that says exactly this, or the only one left. Options that
  * stand for a value carry it (`data-value`, as in Combobox); a list of commands does not and is left alone,
- * because choosing there would run something.
+ * because choosing there would run something. Answers the entry it took.
  */
-async function choose(control: Texted, value: string): Promise<void> {
+async function choose(listbox: () => Element | null | undefined, value: string): Promise<HTMLElement | undefined> {
   const wanted = short(value).toLocaleLowerCase()
   for (let waited = 0; waited < patience; waited += 50) {
     await new Promise(resolve => setTimeout(resolve, 50))
-    const list = document.getElementById(control.getAttribute('aria-controls') ?? '')
-    const options = [...list?.querySelectorAll<HTMLElement>('[role="option"]:not([aria-disabled="true"])') ?? []]
-    if (options.length > 0 && options.every(option => option.dataset['value'] === undefined)) return
+    const options = [...listbox()?.querySelectorAll<HTMLElement>('[role="option"]:not([aria-disabled="true"])') ?? []]
+    if (options.length > 0 && options.every(option => option.dataset['value'] === undefined)) return undefined
     // The list may still be the one of the letters before: then none of it fits.
     const near = options.filter(option => short(option.textContent).toLocaleLowerCase().includes(wanted))
-    const exact = near.find(option => option.dataset['value'] === value || [option, ...option.querySelectorAll('*')].some(part => part.childElementCount === 0 && same(part.textContent ?? '', value)))
+    const exact = options.find(option => option.dataset['value'] === value) ?? near.find(option => [option, ...option.querySelectorAll('*')].some(part => part.childElementCount === 0 && same(part.textContent ?? '', value)))
     const meant = exact ?? (near.length === 1 && options.length === 1 ? near[0] : undefined)
-    if (meant) return meant.click()
-    if (near.length > 1) return
+    if (meant) {
+      // Where several can be chosen a second press would take it away again.
+      if (meant.getAttribute('aria-selected') !== 'true') meant.click()
+      return meant
+    }
+    if (near.length > 1) return undefined
   }
+  return undefined
+}
+
+/** Opens the list of a picker, looks for the value as a person would, and closes it again. */
+async function pick(control: HTMLElement, value: string): Promise<Refusal | undefined> {
+  const isOpen = (): boolean => control.getAttribute('aria-expanded') === 'true'
+  const panel = control.parentElement!
+  if (!isOpen()) control.click()
+  await settled()
+  const field = panel.querySelector<HTMLInputElement>('input[role="combobox"]')
+  if (field) write(field, value)
+  const taken = await choose(() => panel.querySelector('[role="listbox"]'), value)
+  await settled()
+  if (isOpen()) control.click()
+  // It is named with what is chosen: "Status: Open".
+  return taken ? undefined : { why: 'option', name: nameOf(control).replace(/:.*$/, ''), value }
 }

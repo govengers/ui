@@ -11,7 +11,8 @@ import Select from '../Select/Select.vue'
 import Switch from '../Switch/Switch.vue'
 import Textarea from '../Textarea/Textarea.vue'
 import TokenField from '../TokenField/TokenField.vue'
-import { blocked, controlOf, fill, nameOf, press, spelled } from './act'
+import ValuePicker from '../ValuePicker/ValuePicker.vue'
+import { answerTo, blocked, controlOf, fill, nameOf, press, spelled } from './act'
 import { resolveTarget } from './types'
 
 const customer = () => reactive({ name: '', note: '', terms: null as string | null, statement: false, reminders: true, channel: 'letter', country: null as string | null, since: '' })
@@ -125,4 +126,65 @@ test('controlOf and nameOf: what a person takes for the control, by the words th
   expect(controlOf(at('l'))).toBe(at('i'))
   expect(controlOf(at('s'))).toBe(at('b'))
   expect(['i', 'w', 'b'].map(id => nameOf(controlOf(at(id))))).toEqual(['Name', 'Search orders', 'Pay now'])
+})
+
+test('a picker: its list is opened, the value chosen and the list closed again', async () => {
+  const model = reactive({ state: 'open' as unknown, owners: ['bo-li'] as unknown })
+  mount(defineComponent(() => () => [
+    h(ValuePicker, { name: 'state', label: 'State', modelValue: model.state as string, options: options('Open', 'In progress', 'Done'), 'onUpdate:modelValue': (value: unknown) => { model.state = value } }),
+    h(ValuePicker, { name: 'owners', label: 'Owners', modelValue: model.owners as string[], options: options('Bo Li', 'Ina Berg'), 'onUpdate:modelValue': (value: unknown) => { model.owners = value } }),
+  ]))
+  const at = (field: string) => resolveTarget({ field })!
+  expect(blocked(at('state'), true)).toBeUndefined()
+  expect(await fill(at('state'), 'In progress')).toBeUndefined()
+  expect(model.state).toBe('in-progress')
+  // One more of several; the one that is chosen already stays chosen.
+  expect([await fill(at('owners'), 'Ina Berg'), await fill(at('owners'), 'Bo Li')]).toEqual([undefined, undefined])
+  expect(model.owners).toEqual(['bo-li', 'ina-berg'])
+  expect(await fill(at('state'), 'Parked')).toEqual({ why: 'option', name: 'State', value: 'Parked' })
+  expect(['state', 'owners'].map(field => at(field).getAttribute('aria-expanded'))).toEqual(['false', 'false'])
+}, 8000)
+
+/** A form whose button is busy for `ms` and then says what the server said. */
+function slowForm(ms: number, refused?: string) {
+  document.body.innerHTML = '<p role="alert">Old news</p><form novalidate><button>Pay</button></form>'
+  const [form, button] = [document.querySelector('form')!, document.querySelector('button')!]
+  form.addEventListener('submit', event => {
+    event.preventDefault()
+    button.setAttribute('aria-busy', 'true')
+    setTimeout(() => {
+      button.removeAttribute('aria-busy')
+      if (refused) form.insertAdjacentHTML('beforeend', `<p role="alert">${refused}</p>`)
+    }, ms)
+  })
+  return button
+}
+
+test('press: it is over when the page has answered, and what the server refused was not done', async () => {
+  const began = performance.now()
+  expect(await press(slowForm(250))).toBeUndefined()
+  expect(performance.now() - began).toBeGreaterThan(250)
+  const button = slowForm(120, 'The year is closed.')
+  const no = { why: 'invalid' as const, name: 'Pay', hint: 'The year is closed.' }
+  expect(await press(button)).toEqual(no)
+  // The form takes its sentence away when it is sent again; the same one once more is the same answer.
+  document.querySelector('form')!.addEventListener('submit', () => document.querySelector('form [role="alert"]')?.remove(), true)
+  expect(await press(button)).toEqual(no)
+})
+
+test('answerTo: the same for a press of the person; the button may go with its dialog', async () => {
+  const button = slowForm(120)
+  const answer = answerTo(button)
+  button.click()
+  setTimeout(() => button.remove(), 60)
+  expect(await answer()).toBeUndefined()
+})
+
+test('press: the button has the focus, as under a finger', async () => {
+  document.body.innerHTML = '<button id="open" type="button">New</button>'
+  const open = document.getElementById('open')!
+  let held: Element | null = null
+  open.addEventListener('click', () => { held = document.activeElement })
+  await press(open)
+  expect(held === open).toBe(true)
 })

@@ -55,7 +55,7 @@ Do not load:
 |------|-------|
 | `types.ts` | `AgentAction`, `AgentPage`, `AppMap`, `DriveTarget`, `DriveStep`, `DrivePlan`, `PlacedStep`; `selectorOf`, `resolveTarget`, `openDialog` |
 | `registry.ts` | `useAgentAction`, `boundActions`, `findAction` |
-| `act.ts` | `press` and `fill`, which answer a `Refusal` when nothing happened; `blocked`, `nameOf`, `controlOf` |
+| `act.ts` | `press` and `fill`, which answer a `Refusal` when it did not go through; `answerTo`, `blocked`, `nameOf`, `controlOf` |
 | `refusal.ts` | `Refusal`, `Failure` and `refusalText`, the sentence about it (`ui.plan…`) |
 | `layer.ts` | `useLayer`: a manual popover that moves into the open dialog and stays on top |
 | `glide.ts` | `useGlide`: one clock for what travels together, on the look's time and curve |
@@ -65,5 +65,9 @@ Do not load:
 - Names equal livewire call names. A page that invents another name breaks the shared
   vocabulary of chat, driver and server tools.
 - Under an open modal dialog only the dialog is searched: the rest of the page is inert.
+- A press is over when the page has answered. While the button, its form or its dialog says `aria-busy`
+  (`loading` of Button does) nothing counts yet, for up to 30 s; what then stands in a new `role="alert"`
+  was a no, in the page's own words. A mutation that shows neither looks done at once.
+- `answerTo(control)` gives the same for a press of the person: call it before the press, its answer after.
 - `fill` leaves the field afterwards, as a person does, so that a rule on blur runs.
 - The browser lets no script choose a file; `fill` says so.

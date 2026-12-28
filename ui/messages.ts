@@ -492,6 +492,8 @@ export const messages = {
       planUnsupported: '{name} is something only you can fill in.',
       planUnchanged: '{name} did not take {value}.',
       planInvalid: '{name}: {hint}',
+      planUnanswered: 'There is no answer to {name} yet.',
+      planBroke: 'This step did not work here.',
       notHereYet: 'This is not on the page yet.',
       // RangePicker
       lastWeek: 'Last week',
@@ -1526,6 +1528,8 @@ export const messages = {
       planUnsupported: '{name} kannst nur du ausfüllen.',
       planUnchanged: '{name} hat {value} nicht angenommen.',
       planInvalid: '{name}: {hint}',
+      planUnanswered: 'Auf {name} gibt es noch keine Antwort.',
+      planBroke: 'Dieser Schritt hat hier nicht geklappt.',
       notHereYet: 'Das ist noch nicht auf der Seite.',
       // RangePicker
       lastWeek: 'Letzte Woche',
