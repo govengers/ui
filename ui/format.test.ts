@@ -17,6 +17,9 @@ describe('format', () => {
     expect(formatBytes(650_000, 'en', 3 * 1024 ** 2)).toBe('0.6 MB')
     expect(formatBytes(0, 'en', 3 * 1024 ** 2)).toBe('0 MB')
     expect(formatBytes(2.99 * 1024 ** 2, 'en', 3 * 1024 ** 2)).toBe('2.9 MB')
+    // The whole is rounded, too: 4 kB before the end it is not all of it.
+    expect([formatBytes(3 * 1024 ** 2, 'en', 3_150_000), formatBytes(3_150_000, 'en')]).toEqual(['2.9 MB', '3 MB'])
+    expect([formatBytes(1.55 * 1024 ** 2, 'en'), formatBytes(-1536, 'en'), formatBytes(0, 'en', 1.04 * 1024 ** 2)]).toEqual(['1.6 MB', '-1.5 kB', '0 MB'])
   })
 
   test('formatCurrency takes number options, never another style or currency', () => {

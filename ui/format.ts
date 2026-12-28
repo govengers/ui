@@ -53,14 +53,15 @@ export function formatSpan(seconds: number): string {
   return `${rest}s`
 }
 
-/** A size in the unit that suits it, or that suits `of`: "0.4 of 3 MB" is compared at a glance, "409.6 kB of 3 MB" is not. A part is rounded down: "3 of 3 MB" is all of it. */
+/** A size in the unit that suits it, or that suits `of`: "0.4 of 3 MB" is compared at a glance, "409.6 kB of 3 MB" is not. A part is rounded down, and less than what the whole says: "3 of 3 MB" is all of it. */
 export function formatBytes(bytes: number, locale: string, of: number = bytes): string {
   const units = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'] as const
   let index = 0
   for (let size = Math.abs(of); size >= 1024 && index < units.length - 1; size /= 1024) index += 1
   const value = bytes / 1024 ** index
   if (index === 0) return `${new Intl.NumberFormat(locale).format(value)} B`
-  return new Intl.NumberFormat(locale, { style: 'unit', unit: units[index]!, unitDisplay: 'short', maximumFractionDigits: 1, ...(bytes < of && { roundingMode: 'floor' }) } as Intl.NumberFormatOptions).format(value)
+  const tenths = bytes < of ? Math.min(Math.floor(value * 10), Math.round((of / 1024 ** index) * 10) - 1) : Math.round(value * 10)
+  return new Intl.NumberFormat(locale, { style: 'unit', unit: units[index]!, unitDisplay: 'short', maximumFractionDigits: 1 }).format(tenths / 10)
 }
 
 /** Words that go on in a sentence begin small: "This month", "Newest first". "A to Z" and "Q3 2026" stay as they are. */
