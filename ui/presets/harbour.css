@@ -65,6 +65,9 @@
   --ui-scrim: light-dark(rgb(8 32 50 / 0.5), rgb(3 6 8 / 0.66));
   --ui-raised: light-dark(#ffffff, #29343c);
   --ui-raised-line: light-dark(#9fb3be, #4e5e69);
+  /* What was opened over the page has the navy above it, as the page has it beside it: its name and the way out stand there. */
+  --ui-modal-head: var(--ui-chrome);
+  --ui-modal-head-scheme: dark;
 
   /* Orange needs somebody, crimson is late or broken. In progress is violet: blue already means chosen. */
   --ui-danger: light-dark(#ad1a3a, #ff9aa8);

@@ -58,6 +58,7 @@ From the page upwards. Text on any of them is an ink token.
 | `--ui-surface-3` | the same, pressed |
 | `--ui-sunk` | lower than the page: a well, a code block |
 | `--ui-raised`, `--ui-raised-line` | what floats over the page (Menu, Dialog, Toast) and its line; in the dark lighter than a card |
+| `--ui-modal-head`, `--ui-modal-head-scheme` | the head of a Dialog or Sheet, a band where a look wants one. `dark`: also by day |
 | `--ui-selected`, `--ui-on-selected`, `--ui-selected-page` | a chosen row, option or item, never the hover ground; the last on the page itself |
 | `--ui-current`, `--ui-on-current`, `--ui-on-current-count`, `--ui-current-line` | what is on in a control: a segment, a page, a pressed Button; its words, number, line |
 | `--ui-chrome`, `--ui-on-chrome`, `--ui-chrome-scheme` | the frame: top bar, brand panel. `dark`: also by day; `inherit` where it is pale |
@@ -94,8 +95,8 @@ From the page upwards. Text on any of them is an ink token.
 |-------|-----|
 | `--ui-accent`, `--ui-accent-hover`, `--ui-accent-active` | what is on: a tick, a switch, the tab line; no ground of a region |
 | `--ui-link`, `--ui-link-hover` | words one can press: a link, the quiet Button of a row |
-| `--ui-on-accent` | text and ticks on the accent |
 | `--ui-link-name` | a name, a figure, a word of a sentence that leads somewhere: the ink around it, or the colour of links |
+| `--ui-on-accent` | text and ticks on the accent |
 | `--ui-accent-soft`, `--ui-on-accent-soft` | a tint for what belongs to a choice: a Badge, a drop target |
 | `--ui-focus`, `--ui-focus-band` | the focus ring; what fills the gap to a Button, a tick, a Switch |
 | `--ui-primary`, `--ui-primary-hover`, `--ui-primary-active`, `--ui-on-primary` | the one primary Button of a page: the accent, or a colour of its own |
@@ -208,8 +209,8 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-nav-hover`, `--ui-on-nav-hover`, `--ui-nav-current`, `--ui-on-nav-current` | an entry under the pointer, the page you are on |
 | `--ui-nav-radius`, `--ui-nav-inset`, `--ui-nav-shadow`, `--ui-tabbar-shadow`, `--ui-nav-weight` | an entry's shape, distance to the edge, what the current one adds, also in a phone's tabs |
 | `--ui-sidebar-current`, `--ui-on-sidebar-current`, `--ui-sidebar-shadow` | the current one in a column, where the mark is else the rule under a top bar |
-| `--ui-nav-drop`, `--ui-nav-edge` | how far the current mark goes on toward the page, the line between: `0px` and `--ui-bg` open it |
 | `--ui-sidebar-icon` | the icon of an area in a column: `inline-flex`, or `none` for names alone; the folded rail and a phone keep it |
+| `--ui-nav-drop`, `--ui-nav-edge` | how far the current mark goes on toward the page, the line between: `0px` and `--ui-bg` open it |
 | `--ui-nav-count`, `--ui-on-nav-count`, `--ui-nav-signal`, `--ui-on-nav-signal` | the number at an entry, at the bell |
 | `--ui-chrome-edge` | the line under a top bar on the chrome |
 | `--ui-nav-corner` | corners of the page where it meets a bar, a column or a phone's tabs |

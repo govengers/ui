@@ -152,6 +152,9 @@ function invite() {
 In the middle of the screen; asked from a [Sheet](../Sheet/Sheet.md) that is wider than it, over that sheet. Its upper edge stays where it
 was when it opened: an error or a longer list makes it grow downwards. On a phone it comes from the bottom, and a finger pulls it down again.
 
+A look can make its head a band (`--ui-modal-head`, with `--ui-modal-head-scheme: dark` for a dark one by day), as `signal` and
+`harbour` do; a Sheet has the same head.
+
 ## Keys
 
 | Key | Does |

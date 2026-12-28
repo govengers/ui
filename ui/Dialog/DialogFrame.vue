@@ -124,6 +124,12 @@ function onEscape(event: KeyboardEvent): void {
 
 /* The mark, the title and the cross; the description goes on under the cross. */
 .ui-dialog__header { container-type: inline-size; --_title: var(--ui-dialog-title, var(--ui-text-lg)); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; padding: var(--ui-card-p) var(--ui-card-p) var(--ui-space-3); }
+/* As a band it is dark: its words stand in the middle of it, and the body keeps away from its edge. */
+.ui-dialog__header { background: var(--ui-modal-head); color-scheme: var(--ui-modal-head-scheme); color: var(--ui-ink); }
+@container style(--ui-modal-head-scheme: dark) {
+  .ui-dialog__header:not([data-pull]) { padding-block: var(--ui-space-4); }
+  .ui-dialog__middle > .ui-dialog__body { --_start: var(--ui-space-5); }
+}
 /* A heading of the page's own may hold Buttons: the cross stands in one row with them. */
 .ui-dialog__header[data-own] { align-items: center; }
 .ui-dialog__heading { grid-column: 2; overflow-wrap: anywhere; text-wrap: balance; }

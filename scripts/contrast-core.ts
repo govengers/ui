@@ -114,6 +114,9 @@ export const pairs: Pair[] = [
   // Unless its ground is a board of its own: there the title may be lit in the colour of the state. A Toast is one, too.
   ...['--ui-ink', '--ui-ink-2', '--ui-muted', '--ui-danger', '--ui-success-ink', '--ui-warning-ink', '--ui-info-ink'].map((fg): Pair => ({ fg, bg: '--ui-banner-ground', min: 4.5, under: '--ui-surface', schemeOf: '--ui-banner-scheme' })),
 
+  // The head of a Dialog or Sheet: on the panel, or on the band a look gives it.
+  ...['--ui-ink', '--ui-ink-2', '--ui-muted'].map((fg): Pair => ({ fg, bg: '--ui-modal-head', min: 4.5, under: '--ui-raised', schemeOf: '--ui-modal-head-scheme' })),
+  ...mark('--ui-focus', '--ui-modal-head').map((pair): Pair => ({ ...pair, under: '--ui-raised', schemeOf: '--ui-modal-head-scheme' })),
   ...text('--ui-on-chrome', '--ui-chrome'),
   ...text('--ui-on-bare', '--ui-bare'),
   ...mark('--ui-brand-mark', '--ui-chrome'),

@@ -44,6 +44,9 @@ watch(open, async (now, before) => {
 
 <style scoped>
 .ui-detail-beside {
+  /* A part of the page and nothing that was opened over it: its head has no band. */
+  --ui-modal-head: transparent;
+  --ui-modal-head-scheme: initial;
   /* One gap below the bar of the shell and above the bar of the phone, wherever the page has scrolled to. */
   --_top: calc(var(--ui-sticky-top) + var(--ui-space-4));
   position: sticky;
