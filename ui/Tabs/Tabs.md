@@ -105,7 +105,7 @@ With Alt, Ctrl or Cmd the arrows are the browser's.
 ## Motion
 
 The line under the words slides to the tab a person chose, `--ui-duration-move`. The content, counts that arrive and the
-first render do not move. A strip that has to scroll for a tab that was pressed glides there, not under reduced motion; by key it jumps, so that
+first render do not move. A strip that has to scroll for a tab that was pressed glides there, not under reduced motion; by key strip and line jump, so that
 the focus is always seen.
 
 ## Agent

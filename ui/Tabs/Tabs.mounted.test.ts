@@ -368,3 +368,51 @@ test('useTab: the address names the tab, the first one needs no word, and leavin
   expect(now()).toBe('files')
   view.unmount()
 })
+
+test('by key: a tab the page does not take is in sight all the same, one a guard takes back gives the focus to the active one, and the line does not slide', async () => {
+  const state = reactive({ value: 'd', takes: false })
+  const items = ['a', 'b', 'c', 'd'].map(value => ({ value, label: value }))
+  const view = mount(defineComponent({ render: () => h(Tabs, { items, 'modelValue': state.value, 'label': 'Views', 'onUpdate:modelValue': (value: string) => { if (state.takes) state.value = value } }) }))
+  const strip = view.root.querySelector<HTMLElement>('.ui-tabs')!
+  const settle = async () => { await nextTick(); await nextTick(); await nextTick() }
+  await settle()
+  const tab = (value: string) => [...strip.children].find(each => each.textContent === value) as HTMLElement
+  tab('d').focus()
+  key(tab('d'), 'Home')
+  await settle()
+  expect([document.activeElement?.textContent, strip.scrollLeft, tab('d').getAttribute('aria-selected')]).toEqual(['a', 0, 'true'])
+  state.takes = true
+  key(tab('a'), 'ArrowRight')
+  await settle()
+  expect([document.activeElement?.textContent, tab('b').getAttribute('aria-selected'), strip.dataset['slide']]).toEqual(['b', 'true', undefined])
+  // The guard says no a moment later.
+  state.value = 'd'
+  await settle()
+  expect([document.activeElement?.textContent, strip.scrollLeft]).toEqual(['d', 250])
+  // Whoever has left the strip is not called back.
+  tab('d').blur()
+  state.value = 'a'
+  await settle()
+  expect(document.activeElement).toBe(document.body)
+  view.unmount()
+})
+
+test('counts that arrive leave the link that has the focus in sight', async () => {
+  const state = reactive({ count: 1 })
+  const view = mount(Tabs as Component, () => ({ items: ['a', 'b', 'c', 'd'].map(value => ({ value, label: value, count: state.count, to: `/${value}` })), modelValue: 'a', label: 'Views' }))
+  const strip = view.root.querySelector<HTMLElement>('.ui-tabs')!
+  await nextTick()
+  const last = strip.lastElementChild as HTMLElement
+  last.focus()
+  strip.scrollLeft = 250
+  state.count = 2
+  await nextTick()
+  await nextTick()
+  expect(strip.scrollLeft).toBe(250)
+  last.blur()
+  state.count = 3
+  await nextTick()
+  await nextTick()
+  expect(strip.scrollLeft).toBe(0)
+  view.unmount()
+})

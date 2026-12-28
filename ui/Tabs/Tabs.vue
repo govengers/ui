@@ -4,7 +4,7 @@
 // Home and End move focus and select at once (automatic activation). What a tab shows belongs to the
 // page, in a TabPanel; useTab in tabs.ts keeps the tab in the address. A strip wider than its box
 // scrolls, fades where it goes on and, for a mouse, has a menu of all tabs at its end.
-import { computed, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import Button from '../Button/Button.vue'
@@ -63,16 +63,22 @@ const neighbour = 3
 let moved = false
 const touched = (): void => { moved = true }
 const activeTab = () => strip.value?.querySelector<HTMLElement>('[aria-current="page"], [aria-selected="true"]')
-function reveal(smooth: boolean): void {
+/** The tab that has the focus, if one has. */
+function heldTab(): HTMLElement | undefined {
+  const tab = document.activeElement?.closest<HTMLElement>('.ui-tabs__tab')
+  return tab && strip.value?.contains(tab) ? tab : undefined
+}
+function reveal(smooth: boolean, tab = activeTab()): void {
   const box = strip.value
-  const active = activeTab()
-  if (!box || !active || box.scrollWidth <= box.clientWidth) return
+  if (!box || !tab || box.scrollWidth <= box.clientWidth) return
   const outer = box.getBoundingClientRect()
-  const inner = active.getBoundingClientRect()
+  const inner = tab.getBoundingClientRect()
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
   const edge = Math.max(0, Math.min(neighbour * rem, (outer.width - inner.width) / 2))
   box.toggleAttribute('data-smooth', smooth)
-  if (inner.left - edge < outer.left) box.scrollLeft -= outer.left - inner.left + edge
+  // A name longer than the strip is read from its start.
+  if (inner.width > outer.width) box.scrollLeft += getComputedStyle(box).direction === 'rtl' ? inner.right - outer.right : inner.left - outer.left
+  else if (inner.left - edge < outer.left) box.scrollLeft -= outer.left - inner.left + edge
   else if (inner.right + edge > outer.right) box.scrollLeft += inner.right + edge - outer.right
 }
 
@@ -115,14 +121,23 @@ function point(): void {
   const now = { x: active.offsetLeft + around, w: active.offsetWidth - 2 * around }
   // The same place again (the observer's first notice) leaves a running slide alone.
   if (before && before.x === now.x && before.w === now.w) return
-  mark.value = { ...now, slide: slide && before !== undefined }
+  mark.value = { ...now, slide: slide && !keyed && before !== undefined }
 }
 const markStyle = computed(() => mark.value && { '--ui-tabs-x': `${mark.value.x}px`, '--ui-tabs-w': `${mark.value.w}px` })
 
-const follow = (): void => { measure(); point(); if (!moved) reveal(false) }
-/** By key the strip jumps: a focus on its way in is seen nowhere. */
+// What has the focus stays in sight, else the active one.
+const follow = (): void => { measure(); point(); if (!moved) reveal(false, heldTab() ?? activeTab()) }
+/** By key the strip jumps, and the mark with it: a focus on its way in is seen nowhere. */
 let keyed = false
-watch(() => props.modelValue, () => { moved = false; point(); reveal(!keyed); keyed = false }, { flush: 'post' })
+watch(() => props.modelValue, () => {
+  moved = false
+  point()
+  reveal(!keyed)
+  keyed = false
+  // Another one than was pressed, because a guard took the choice back or the page made one: the arrows go on from there.
+  const active = activeTab()
+  if (!routed.value && active && heldTab() && heldTab() !== active) active.focus({ preventScroll: true })
+}, { flush: 'post' })
 // The menu came or went, and the strip with it.
 watch(overflows, () => { if (!moved) reveal(false) }, { flush: 'post' })
 watch(() => props.items, follow, { flush: 'post', deep: true })
@@ -153,10 +168,15 @@ function onKeydown(event: KeyboardEvent) {
   if (index < 0 || next === undefined) return
   event.preventDefault()
   const tab = tabs[(next + tabs.length) % tabs.length]!
-  // Scrolled by `reveal`, with its neighbour.
-  tab.focus({ preventScroll: true })
+  // Side by side it is scrolled by `reveal`, with its neighbour; under each other by the page.
+  tab.focus({ preventScroll: !isColumn(event.currentTarget as HTMLElement) })
   keyed = true
   tab.click()
+  // The page did not take it, or not yet: the focus is seen all the same.
+  void nextTick(() => {
+    keyed = false
+    if (heldTab() === tab && activeTab() !== tab) reveal(false, tab)
+  })
 }
 </script>
 
