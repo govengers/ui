@@ -1,6 +1,6 @@
 // The site's own Vite plugin: what `scripts/cards.ts` reads becomes modules a page can import.
 //
-//   virtual:pieces                      every piece in one line each (about 30 KB), and what is not here
+//   virtual:pieces                      every piece in one line each (about 30 KB), and their groups
 //   virtual:previews                    the first example of each piece, to load
 //   virtual:piece/<path>                everything on the page of one piece
 //   virtual:example/<path>/<n>.vue      one example as a component
@@ -39,7 +39,7 @@ export function pieces(root: string): Plugin {
       switch (kind) {
         case 'pieces': {
           const used = groups.filter(group => all.entries.some(entry => entry.group === group))
-          return `export const pieces = ${JSON.stringify(all.entries)}\nexport const groups = ${JSON.stringify(used)}\nexport const missing = ${JSON.stringify(all.missing)}`
+          return `export const pieces = ${JSON.stringify(all.entries)}\nexport const groups = ${JSON.stringify(used)}`
         }
         case 'previews':
           return `export const previews = {${all.entries.filter(({ preview }) => preview).map(({ path }) => `\n  ${JSON.stringify(path)}: ${load(`virtual:example/${path}/0.vue`)}`)}\n}\nexport const pages = {${all.entries.map(({ path }) => `\n  ${JSON.stringify(path)}: ${load(`virtual:piece/${path}`)}`)}\n}`

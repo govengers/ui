@@ -5,7 +5,6 @@ import { readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { parse } from 'vue/compiler-sfc'
 import { readCards, readContract, source, type Card, type Contract, type Example, type Group } from '../cards'
-import { stillMissing, type Missing } from '../not-here'
 import { highlight } from './highlight'
 import { addressOf, prose, withoutDecisions } from './prose'
 
@@ -78,7 +77,6 @@ export const overrides = '$stage'
 
 export interface Collection {
   entries: Entry[]
-  missing: Missing[]
   piece: (path: string) => Piece
   /** The code of an example as a component for this site; the first one takes the overrides of the stage. */
   example: (path: string, index: number) => string
@@ -106,7 +104,6 @@ export function collect(root: string, base = '/'): Collection {
   return {
     // The frame of an application comes before what stands in it; the other groups keep the order of the index.
     entries: [...contracts.values()].map(entry).sort((a, b) => Number(framing(b)) - Number(framing(a))),
-    missing: stillMissing(all),
     counts: new Map([...contracts].map(([path, { examples }]) => [path, examples.length])),
     files: [...new Set([...contracts.values()].flatMap(({ files, path }) => [...files, path]))],
     piece: path => ({ ...entry(of(path)), ...page(root, base, of(path), [...contracts.values()], all, paths) }),
@@ -117,7 +114,7 @@ export function collect(root: string, base = '/'): Collection {
 const framing = ({ group, tier }: Pick<Entry, 'group' | 'tier'>): boolean => group === 'Frame' && tier === 'layout'
 
 /** Wide without a sign of it in their code. */
-const known = ['Dialog', 'Sheet', 'AppShell', 'AgentDock', 'Page', 'PageHeader', 'Board', 'RangePicker', 'Panes', 'Lanes', 'LoadGrid', 'LineItems', 'PageViewer', 'ActionBar']
+const known = ['place', 'Dialog', 'Sheet', 'AppShell', 'AgentDock', 'Page', 'PageHeader', 'Board', 'RangePicker', 'Panes', 'Lanes', 'LoadGrid', 'LineItems', 'PageViewer', 'ActionBar']
 
 /**
  * Pages, and what lays itself out by a container query of its own: such an element has no width to

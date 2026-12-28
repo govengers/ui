@@ -3,7 +3,8 @@
 // words people use, and the address keeps both.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { groups, missing, pieces } from 'virtual:pieces'
+import { elsewhere } from 'virtual:catalog'
+import { groups, pieces } from 'virtual:pieces'
 import Input from '../../../../ui/Input/Input.vue'
 import Icon from '../../../../ui/Icon/Icon.vue'
 import NavList from '../../../../ui/NavList/NavList.vue'
@@ -27,7 +28,12 @@ watch(text, find => { void router.replace({ query: find.trim() ? { find } : {}, 
 watch(() => route.query['find'], find => { if (String(find ?? '') !== text.value.trim()) text.value = String(find ?? '') })
 
 const hits = computed(() => find(pieces, ({ name, intent, line }) => ({ name, words: intent, line }), text.value, 24))
-const elsewhere = computed(() => findElsewhere(missing.map(({ words, use }) => ({ words, use: use.replaceAll('`', ''), pieces: [] })), text.value))
+/** What people look for and is not here, with the pieces to take instead in front of everything else. */
+const instead = computed(() => findElsewhere(elsewhere, text.value))
+const found = computed(() => {
+  const named = pieces.filter(({ name }) => instead.value.some(({ thing }) => thing.pieces.includes(name)))
+  return [...named.map(thing => ({ thing, by: undefined })), ...hits.value.filter(({ thing }) => !named.includes(thing))]
+})
 const searching = computed(() => text.value.trim() !== '')
 
 const grid = ref<HTMLElement>()
@@ -40,7 +46,7 @@ onBeforeUnmount(() => sizes.disconnect())
 type Row = { key: string; group?: (typeof groups)[number]; entry?: Entry; by?: string | undefined }
 /** Headings and tiles in one list, so that a tile keeps its live picture while the list narrows. */
 const rows = computed<Row[]>(() => searching.value
-  ? packed(hits.value.map(({ thing, by }) => ({ ...thing, thing, by })), columns.value).map(({ thing, by }) => ({ key: thing.path, entry: thing, by }))
+  ? packed(found.value.map(({ thing, by }) => ({ ...thing, thing, by })), columns.value).map(({ thing, by }) => ({ key: thing.path, entry: thing, by }))
   : groups.flatMap(group => [{ key: `# ${group}`, group }, ...packed(pieces.filter(piece => piece.group === group), columns.value).map(entry => ({ key: entry.path, entry }))]))
 
 const seen = useSpy(() => (searching.value ? [] : groups.map(anchorOf)))
@@ -79,12 +85,10 @@ function all(): void { if (searching.value) text.value = '' }
     </aside>
 
     <div ref="grid" class="grid" :style="{ '--columns': columns }">
-      <p v-if="searching" class="found" role="status">
-        <template v-if="hits.length > 0">{{ hits.length }} {{ hits.length === 1 ? 'piece' : 'pieces' }} for “{{ text.trim() }}”</template>
-        <template v-else-if="elsewhere.length === 0">Nothing here is called “{{ text.trim() }}”. Try what it does: “choose a date”, “side panel”, “upload”.</template>
-      </p>
-      <div v-if="searching && elsewhere.length > 0" class="elsewhere">
-        <p v-for="{ thing, by } in elsewhere" :key="by"><strong>No {{ by }} here.</strong> Take this: {{ thing.use }}.</p>
+      <div v-if="searching" class="found" role="status">
+        <p v-for="{ thing, by } in instead" :key="by"><strong>No {{ by }} here.</strong> Take this: {{ thing.use }}.</p>
+        <p v-if="instead.length === 0 && hits.length > 0">{{ hits.length }} {{ hits.length === 1 ? 'piece' : 'pieces' }} for “{{ text.trim() }}”</p>
+        <p v-else-if="instead.length === 0">Nothing here is called “{{ text.trim() }}”. Try what it does: “choose a date”, “side panel”, “upload”.</p>
       </div>
       <template v-for="(row, index) in rows" :key="row.key">
         <h2 v-if="row.group" :id="anchorOf(row.group)" tabindex="-1">{{ groupTitle(row.group) }}</h2>
@@ -96,7 +100,8 @@ function all(): void { if (searching.value) text.value = '' }
 </template>
 
 <style scoped>
-.gallery { display: grid; grid-template-columns: 14rem minmax(0, 1fr); column-gap: var(--ui-space-8); align-items: start; }
+/* The list beside it may be taller than what was found: the head keeps its height. */
+.gallery { display: grid; grid-template: auto 1fr / 14rem minmax(0, 1fr); column-gap: var(--ui-space-8); align-items: start; }
 .head { grid-column: 2; margin-block-end: var(--ui-space-2); }
 h1 { font-size: var(--ui-text-2xl); }
 .head p { margin-block-start: var(--ui-space-2); color: var(--ui-muted); }
@@ -104,18 +109,17 @@ h1 { font-size: var(--ui-text-2xl); }
 .groups { max-height: calc(100dvh - var(--ui-sticky-top) - 7rem); overflow-y: auto; overscroll-behavior: contain; }
 .count { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .grid { grid-column: 2; display: grid; grid-template-columns: repeat(calc(var(--columns) * 2), minmax(0, 1fr)); gap: var(--ui-space-8) var(--ui-space-6); }
-.grid > :is(h2, .found, .elsewhere) { grid-column: 1 / -1; }
+.grid > :is(h2, .found) { grid-column: 1 / -1; }
 h2 { margin-block: var(--ui-space-6) calc(-1 * var(--ui-space-3)); font-size: var(--ui-text-xl); scroll-margin-block-start: var(--ui-space-4); }
 h2:focus { outline: none; }
-.found { margin-block-start: var(--ui-space-3); color: var(--ui-muted); }
-.found:empty { display: none; }
-.elsewhere { display: grid; gap: var(--ui-space-2); }
+.found { display: grid; gap: var(--ui-space-2); margin-block-start: var(--ui-space-3); color: var(--ui-ink-2); }
+.found strong { color: var(--ui-ink); }
 .back { grid-column: 1 / -1; justify-self: start; }
 @media (max-width: 64rem) {
   .gallery { grid-template-columns: 12rem minmax(0, 1fr); column-gap: var(--ui-space-6); }
 }
 @media (max-width: 48rem) {
-  .gallery { grid-template-columns: minmax(0, 1fr); }
+  .gallery { grid-template: none / minmax(0, 1fr); }
   .head, .grid { grid-column: 1; }
   .side { grid-row: auto; top: var(--ui-sticky-top); z-index: var(--ui-z-sticky); margin-inline: calc(-1 * var(--ui-page-p)); padding: var(--ui-space-2) var(--ui-page-p); background: var(--ui-bg); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
   .tools { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--ui-space-2); }

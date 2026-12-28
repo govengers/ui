@@ -5,7 +5,6 @@ declare module 'virtual:pieces' {
   export const pieces: import('../../../../scripts/pieces/data').Entry[]
   /** The groups that have a piece, in the order of the site. */
   export const groups: import('../../../../scripts/cards').Group[]
-  export const missing: import('../../../../scripts/not-here').Missing[]
 }
 
 declare module 'virtual:previews' {
