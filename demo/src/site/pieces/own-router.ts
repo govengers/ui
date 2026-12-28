@@ -1,8 +1,9 @@
 // A demo inside a page of the site gets a router of its own: its links and filters change an address
 // that nobody sees, not the one of the site. It knows no routes by name, as those belong to the
 // application a demo was cut from, so any link resolves and leads nowhere.
-import { computed, provide, shallowReactive, type ComputedRef } from 'vue'
+import { computed, nextTick, provide, shallowReactive, type ComputedRef } from 'vue'
 import { createMemoryHistory, createRouter, routeLocationKey, routerKey, routerViewLocationKey, START_LOCATION, type RouteLocationNormalizedLoaded, type RouteLocationRaw, type Router, type RouterHistory } from 'vue-router'
+import { rememberFocus } from '../../../../ui/focus'
 
 export function demoRouter(history: RouterHistory = createMemoryHistory()): Router {
   const router = createRouter({ history, routes: [{ path: '/:rest(.*)*', component: { render: () => null } }] })
@@ -10,6 +11,9 @@ export function demoRouter(history: RouterHistory = createMemoryHistory()): Rout
   router.resolve = (to: RouteLocationRaw) => { try { return resolve(to) } catch { return resolve('/') } }
   router.push = to => push(router.resolve(to).fullPath)
   router.replace = to => replace(router.resolve(to).fullPath)
+  // An example that opens in place takes its links away with it: the focus goes on to what stands there now. In an
+  // application the next page says where it goes.
+  router.afterEach(() => void nextTick(rememberFocus()))
   return router
 }
 
