@@ -234,6 +234,8 @@ function click(row: Row, event: MouseEvent) {
 .ui-table__table td { padding: var(--ui-row-py) var(--ui-space-3); border-bottom: var(--ui-border-width) solid var(--ui-table-rule); }
 .ui-table__table tbody tr:last-child td { border-bottom: 0; }
 .ui-table__table [data-align="end"] { text-align: end; }
+/* Figures, not their head: a technical look sets them in its mono. */
+.ui-table__table td[data-align="end"] { font-family: var(--ui-font-figures); }
 .ui-table__table .ui-table__select, .ui-table__table .ui-table__actions { width: 1%; padding-block: 0; white-space: nowrap; }
 /* Before the hover and selected grounds, which win over it by order. */
 .ui-table__row:nth-child(even) > td { background: var(--ui-table-stripe); }
