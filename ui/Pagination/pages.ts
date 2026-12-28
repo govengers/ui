@@ -14,8 +14,15 @@ export function placesOf(page: number, pages: number): Place[] {
   return [1, 'before', page - 1, page, page + 1, 'after', ...last]
 }
 
-/** The number somebody typed or pasted, also as it is drawn: 1.284, 1,284 or 1 284. NaN for anything else. */
-export function pageOf(typed: string): number {
-  const text = typed.trim()
-  return /^\d+$|^\d{1,3}([.,'’\s]\d{3})+$/.test(text) ? Number(text.replace(/\D/g, '')) : NaN
+/**
+ * The number somebody typed or pasted: as the language draws it, in its own digits and groups, too, or with any
+ * sign between the thousands: 1.284, 1,284, 1 284. NaN for anything else.
+ */
+export function pageOf(typed: string, locale: string): number {
+  const plain = new Intl.NumberFormat(locale, { useGrouping: false })
+  const own = Array.from({ length: 10 }, (_, digit) => plain.format(digit))
+  const text = typed.trim().replace(/\p{Nd}/gu, (digit) => (own.includes(digit) ? String(own.indexOf(digit)) : digit))
+  const page = Number(text.replace(/\D/g, ''))
+  const drawn = (): boolean => typed.trim() === new Intl.NumberFormat(locale).format(page)
+  return /^\d+$|^\d{1,3}([.,'’\s]\d{3})+$/.test(text) || (text !== '' && drawn()) ? page : NaN
 }

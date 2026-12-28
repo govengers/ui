@@ -27,7 +27,7 @@ const wanted = ref('')
 const refused = ref('')
 
 function jump(close: () => void): void {
-  const page = pageOf(wanted.value)
+  const page = pageOf(wanted.value, locale.value)
   if (!(page >= 1 && page <= props.pages)) {
     refused.value = props.pages === Infinity ? t('ui.pageFrom') : t('ui.pageBetween', { pages: formatNumber(props.pages, locale.value) })
     return

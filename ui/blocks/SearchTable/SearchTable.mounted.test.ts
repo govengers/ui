@@ -153,7 +153,7 @@ test('a page whose rows all left steps back to the last page instead of standing
   expect([pageText(), table.root.querySelectorAll('.ui-table__row').length]).toEqual(['1 [2]', 3])
 })
 
-test('another page brings the head of the list back into sight when its rows are there; a push does not', async () => {
+test('another page brings the head of the list back into sight when its rows are there; a push does not, nor a key', async () => {
   const seen: string[] = []
   const own = HTMLElement.prototype.scrollIntoView
   HTMLElement.prototype.scrollIntoView = function (this: HTMLElement, options?: boolean | ScrollIntoViewOptions) { seen.push(`${this.className} ${JSON.stringify(options)}`) }
@@ -162,16 +162,20 @@ test('another page brings the head of the list back into sight when its rows are
     await settle()
     await new Promise((resolve) => setTimeout(resolve, 2))
     const next = table.root.querySelector<HTMLButtonElement>('.ui-pagination button[aria-label="Next"]')!
-    next.focus()
     next.click()
     await nextTick()
     expect(seen).toEqual([])
     await settle()
-    expect([seen, document.activeElement === next]).toEqual([['ui-search-table__head {"block":"nearest"}'], true])
+    expect(seen).toEqual(['ui-search-table__head {"block":"nearest"}'])
     const { customers } = table.engine.store.tables
     for (const customer of customers.slice(3, 6)) table.engine.store.remove('customers', customer.id)
     await settle()
     expect(seen).toHaveLength(1)
+    // Where the focus is seen it stays in sight.
+    next.focus()
+    next.click()
+    await settle()
+    expect([seen.length, document.activeElement === next]).toEqual([1, true])
   } finally { HTMLElement.prototype.scrollIntoView = own }
 })
 
@@ -263,6 +267,44 @@ test('a next page that does not come leaves the rows, their range and the way ba
   view.root.querySelector<HTMLButtonElement>('.ui-pagination button[aria-label="Next"]')!.click()
   await settle()
   expect([names(view.root), view.root.querySelector('.ui-pagination__range')!.textContent!.startsWith('1–3 of')]).toEqual([before, true])
+  // The pager stands where the rows are, and the next press asks for the same page again.
+  expect(view.root.querySelector('.ui-pagination [aria-current]')!.textContent).toBe('1')
+  view.engine.show('normal')
+  view.root.querySelector<HTMLButtonElement>('.ui-pagination button[aria-label="Next"]')!.click()
+  await settle()
+  expect([names(view.root).length, view.root.querySelector('.ui-pagination [aria-current]')!.textContent]).toEqual([3, '2'])
+  expect(names(view.root)).not.toEqual(before)
+})
+
+test('a server that gives fewer rows to a page than were asked for: the pages are counted in what it gives', async () => {
+  const view = table = mount(SearchTable as Component, () => ({ target: live.orders, columns: [{ key: 'number', label: 'Order' }], rowKey: 'id', pageSize: 400 }))
+  await settle()
+  const all = view.engine.store.tables.orders.length
+  expect(all).toBeGreaterThan(100)
+  const range = () => view.root.querySelector('.ui-pagination__range')!.textContent
+  expect([view.root.querySelectorAll('.ui-table__row').length, range()]).toEqual([100, `1–100 of ${all.toLocaleString('en')}`])
+  await new Promise((resolve) => setTimeout(resolve, 2))
+  view.root.querySelector<HTMLButtonElement>('.ui-pagination button[aria-label="Next"]')!.click()
+  await settle()
+  expect(range()).toBe(`101–${Math.min(200, all)} of ${all.toLocaleString('en')}`)
+})
+
+test('by cursor a new search keeps the rows that are read until its own have come, and says which they are', async () => {
+  const search = ref('')
+  const view = table = mount(SearchTable as Component, () => ({ target: live.orders, columns: [{ key: 'number', label: 'Order' }], rowKey: 'id', pageSize: 3, mode: 'cursor', search: search.value, noun: () => 'orders' }))
+  await settle()
+  const range = () => view.root.querySelector('.ui-pagination__range')?.textContent
+  await new Promise((resolve) => setTimeout(resolve, 2))
+  view.root.querySelectorAll<HTMLButtonElement>('.ui-pagination button')[1]!.click()
+  await settle()
+  const second = names(view.root)
+  expect(range()).toStartWith('4–6')
+  search.value = second[0]!
+  await nextTick()
+  await nextTick()
+  expect(names(view.root)).toEqual(second)
+  await settle()
+  expect([names(view.root), range()?.startsWith('1–')]).toEqual([[second[0]!], true])
 })
 
 test('the same without a total: the rows stay, Next waits for the retry, and Previous leads back', async () => {
@@ -441,4 +483,24 @@ test('a ticked row somebody deletes is no longer ticked; one that a filter hides
   clauses.value = [{ key: 'status', values: ['nobody'] }]
   await settle(8)
   expect(selected.value).toEqual([second!])
+})
+
+test('a list behind the cap whose last page is full: the empty one after it shows the end, and that is kept', async () => {
+  const all = 15
+  const view = table = mount(SearchTable as Component, () => ({ target: live.customers, columns: [{ key: 'name', label: 'Name' }], rowKey: 'id', pageSize: 3, countCap: 10 }))
+  const { customers } = view.engine.store.tables
+  for (const customer of customers.slice(all)) view.engine.store.remove('customers', customer.id)
+  view.pair.value = cappedPair(view)
+  await settle(8)
+  const button = (label: string) => view.root.querySelector<HTMLButtonElement>(`.ui-pagination button[aria-label="${label}"]`)!
+  const range = () => view.root.querySelector('.ui-pagination__range')!.textContent
+  for (let page = 1; page <= 5; page++) {
+    expect(button('Next').disabled).toBe(false)
+    button('Next').click()
+    await settle(12)
+  }
+  expect([range(), button('Next').disabled, view.root.querySelectorAll('.ui-table__row').length]).toEqual(['13–15 of 15', true, 3])
+  button('Previous').click()
+  await settle(8)
+  expect([range(), button('Next').disabled]).toEqual(['10–12 of 15', false])
 })

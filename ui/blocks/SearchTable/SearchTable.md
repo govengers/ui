@@ -4,7 +4,7 @@ tier: block
 group: Lists
 line: Live list with search, order, ticked rows and pages
 intent: [data table, live table, list toolbar, search table, live list, list page, searchable list, filtered list, paginated list, cursor pagination list, list with bulk actions, list with row menu]
-uses: [address, Button, EmptyState, FilterBar, Menu, Pagination, submit, Table, way]
+uses: [address, Button, EmptyState, FilterBar, format, Menu, Pagination, submit, Table, Tooltip, way]
 livewire: true
 status: ready
 laws: [cognitive-load, doherty-threshold, flow, parkinsons-law, postels-law, selective-attention]
@@ -69,9 +69,9 @@ Do not load:
 | `columns` | `TableColumn[]` | required | as on `Table`; `kind` gives the order its words in the sheet of a phone, "Newest first" |
 | `rowKey` | `keyof Item \| (row) => string \| number` | required | livewire items: `"id"` |
 | `defaultSort` | `TableSort \| undefined` | none | `{ key, direction }`; none is the resource's default sort |
-| `pageSize` | `number` | `25` | the read's `limit`, and the number of placeholder rows on a load; the rows-per-page select changes it in offset mode |
-| `mode` | `offset \| cursor` | `offset` | must match the resource: cursor resources have no total; read once |
-| `countCap` | `number` | none | offset: the resource's `CountCap`, if it has one. A total above it is shown as "1,000+" and the pager leads on past it; without it a capped total looks like the whole |
+| `pageSize` | `number` | `25` | the read's `limit`, and the number of placeholder rows on a load; the rows-per-page select changes it in offset mode. Where the resource's `MaximumLimit` is lower the pages are counted in the rows that come |
+| `mode` | `offset \| cursor` | `offset` | must match the resource: cursor resources have no total; read once. By cursor the pager says which rows these are, "26–50" |
+| `countCap` | `number` | none | offset: the resource's `CountCap`, if it has one. A total above it is shown as "1,000+" and the pager leads on past it; without it a capped total looks like the whole. The end is known once a page is not full, or the one after a full one is empty |
 | `selectable` | `boolean` | `false` | checkbox column and selection bar |
 | `selectMatching` | `boolean` | `false` | with all rows of the page ticked the bar offers "Select all 1,248". Only where the actions in `bulk` heed `allMatching` |
 | `rowActions` | `(row) => MenuItem[]` | none | one `Menu` per row in the actions column, named "Actions for <first column>" |
@@ -131,7 +131,8 @@ last page instead of standing empty past it, with placeholders until that page a
 empty state. A page that has rows never steps back: under a count cap the total is a lower bound.
 A page that does not come leaves the rows and their range as they were, with the way back open.
 Another page is read from its first row: when its rows are there, the head of the list comes back into
-sight if it is out of it, and the focus stays on the pager.
+sight if it is out of it, and the focus stays on the pager. Paged by key the list does not scroll, or the focus would be
+out of sight. A page that did not come leaves the pager on the one before; the next press asks again.
 
 ## Agent
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { composeFilter, cursorWindow, errorKey, needsMore, parseSort, patchOf, sortTerms, stateOf } from './searchTable'
+import { composeFilter, cursorWindow, errorKey, givenSize, needsMore, parseSort, patchOf, sortTerms, stateOf } from './searchTable'
 
 describe('sort', () => {
   test('terms and back', () => {
@@ -57,6 +57,19 @@ describe('cursor window', () => {
     expect(needsMore(4, 0, 2)).toBe(false)
     expect(needsMore(4, 1, 2)).toBe(true)
     expect(needsMore(5, 1, 2)).toBe(true)
+  })
+})
+
+describe('rows to a page as the server gives them', () => {
+  const given = (size: number, total: number, pages: number, page: number, shown: number) => givenSize({ size, total, pages, page, shown })
+  test('fewer than were asked for: read off a full page, or off what stands before the last', () => {
+    expect([given(25, 20, 2, 1, 10), given(25, 25, 3, 3, 5), given(15, 20, 2, 2, 10)]).toEqual([10, 10, 10])
+  })
+  test('what was asked for: a full page, a short last one, a list that has nothing, one that lost a row a moment ago', () => {
+    expect([given(25, 132, 6, 1, 25), given(25, 132, 6, 6, 7), given(25, 0, 1, 1, 0), given(25, 12, 1, 1, 12), given(25, 100, 4, 2, 24)]).toEqual([25, 25, 25, 25, 25])
+  })
+  test('past the end that a capped total gives nothing is read off', () => {
+    expect([given(25, 1001, 41, 41, 25), given(25, 1001, 41, 43, 9)]).toEqual([25, 25])
   })
 })
 

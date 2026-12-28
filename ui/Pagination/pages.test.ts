@@ -33,6 +33,8 @@ test('without a last page there is none to press', () => {
 })
 
 test('a page is typed as one reads it, with the signs of any language between the thousands', () => {
-  expect(['1000', ' 12 ', '1.000', '1,000', '1 000', '1\u202f000', '1’000', '1.284.000'].map(pageOf)).toEqual([1000, 12, 1000, 1000, 1000, 1000, 1000, 1284000])
-  for (const wrong of ['', '1e3', '0x10', '1.5', '10.00', '-3', 'twelve']) expect(pageOf(wrong)).toBeNaN()
+  expect(['1000', ' 12 ', '1.000', '1,000', '1 000', '1\u202f000', '1’000', '1.284.000'].map((typed) => pageOf(typed, 'en'))).toEqual([1000, 12, 1000, 1000, 1000, 1000, 1000, 1284000])
+  for (const wrong of ['', '1e3', '0x10', '1.5', '10.00', '-3', 'twelve']) expect(pageOf(wrong, 'en')).toBeNaN()
+  // As the language draws it: lakhs, and digits of its own.
+  expect([pageOf('1,23,456', 'en-IN'), pageOf('١٬٢٨٤', 'ar-EG'), pageOf('١٢', 'ar-EG'), pageOf('12', 'ar-EG')]).toEqual([123456, 1284, 12, 12])
 })

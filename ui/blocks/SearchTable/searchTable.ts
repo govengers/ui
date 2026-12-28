@@ -74,6 +74,17 @@ export function cursorWindow<Item>(items: Item[], index: number, size: number, h
   }
 }
 
+/**
+ * How many rows the server gives to a page: fewer than were asked for where its `MaximumLimit` is lower. `pages` is what
+ * the runtime counts with that number; the number itself is read off a page.
+ */
+export function givenSize({ size, total, pages, page, shown }: { size: number; total: number; pages: number; page: number; shown: number }): number {
+  if (shown >= size || shown === 0) return size
+  // A page that is not the last is full; the last one starts behind the full ones.
+  const full = page < pages ? shown : page === pages && page > 1 ? (total - shown) / (page - 1) : size
+  return Number.isInteger(full) && Math.ceil(total / full) === pages ? full : size
+}
+
 /** Whether stepping past window `index` needs the next tile: the next window is not fully loaded. */
 export function needsMore(loaded: number, index: number, size: number): boolean {
   return loaded < (index + 2) * size

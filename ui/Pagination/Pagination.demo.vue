@@ -41,7 +41,7 @@ const at = (to: number) => ({ query: { ...route.query, page: to === 1 ? undefine
 </script>
 
 <template>
-  <section class="first">
+  <section>
     <h2>Invoices of 2026</h2>
     <Table :columns="columns" :rows="rows" row-key="number" class="list" />
     <Pagination v-model:page="page" v-model:page-size="pageSize" :total="total" :page-sizes="[5, 10, 25]" noun="invoices" :loading="loading" />
@@ -61,7 +61,7 @@ const at = (to: number) => ({ query: { ...route.query, page: to === 1 ? undefine
   <section>
     <h2>Messages, two at a time</h2>
     <p v-for="message in messages.slice(batch * 2, batch * 2 + 2)" :key="message" class="row">{{ message }}</p>
-    <Pagination mode="cursor" :has-previous="batch > 0" :has-next="batch < 3" @previous="batch -= 1" @next="batch += 1" />
+    <Pagination mode="cursor" :label="`Messages ${batch * 2 + 1}–${batch * 2 + 2}`" :has-previous="batch > 0" :has-next="batch < 3" @previous="batch -= 1" @next="batch += 1" />
   </section>
   <section>
     <h2>Customers, all on one page</h2>
@@ -70,7 +70,6 @@ const at = (to: number) => ({ query: { ...route.query, page: to === 1 ? undefine
 </template>
 
 <style scoped>
-.first { min-height: 22rem; }
 .list { margin-block-end: var(--ui-space-3); }
 .narrow { max-width: 22rem; }
 .row { margin: 0; padding-block: var(--ui-space-2); border-block-end: var(--ui-border-width) solid var(--ui-divider); }

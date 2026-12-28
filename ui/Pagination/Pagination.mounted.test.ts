@@ -2,7 +2,7 @@
 // what it says while the next page is on its way. What has room is a container query, for the browser.
 import { afterEach, expect, jest, test } from 'bun:test'
 import { defineComponent, h, nextTick, reactive } from 'vue'
-import { useRouter, type Router } from 'vue-router'
+import { useRoute, useRouter, type Router } from 'vue-router'
 import { mount, type Mounted } from '../../scripts/test/mount'
 import { usePopovers } from '../../scripts/test/popover'
 import Pagination from './Pagination.vue'
@@ -70,7 +70,7 @@ test('a page past the last, because rows are gone, says nothing false and has a 
 
 test('where the numbers have no room the current page opens the way to any other, and the page size', async () => {
   pager({ page: 4, pageSize: 25, total: 5000 })
-  const button = named('Page 4, Go to page')!
+  const button = named('Page 4 of 200, Go to page')!
   button.click()
   await nextTick()
   const form = document.getElementById(button.getAttribute('aria-controls')!)!.querySelector('form')!
@@ -85,7 +85,7 @@ test('where the numbers have no room the current page opens the way to any other
   field.dispatchEvent(new Event('input', { bubbles: true }))
   form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
   await nextTick()
-  expect([asked.at(-1), named('Page 80, Go to page') !== null]).toEqual(['page 80', true])
+  expect([asked.at(-1), named('Page 80 of 100, Go to page') !== null]).toEqual(['page 80', true])
 })
 
 test('the arrows and the numbers ask for a page and stop at the ends', async () => {
@@ -182,7 +182,7 @@ test('a page that takes long shows on the arrow that asked for it, not on one th
   expect([current(), busy()]).toEqual(['80', null])
 })
 
-test('a page that did not come leaves the range with the rows still there', async () => {
+test('a page that did not come leaves the pager with the rows still there, and is asked for again by the next press', async () => {
   const state = pager({ total: 100, page: 2 })
   named('Next')!.click()
   state.loading = true
@@ -190,7 +190,10 @@ test('a page that did not come leaves the range with the rows still there', asyn
   state.loading = false
   state.error = true
   await nextTick()
-  expect([range(), current()]).toEqual(['26–50 of 100', '3'])
+  expect([range(), current()]).toEqual(['26–50 of 100', '2'])
+  // The one that failed is the next one again.
+  named('Next')!.click()
+  expect(asked).toEqual(['page 3', 'page 3'])
   state.error = false
   await nextTick()
   expect(range()).toBe('51–75 of 100')
@@ -204,7 +207,7 @@ test('where the server stopped counting there is no last page: the way on stays 
   await nextTick()
   named('Next')!.click()
   await nextTick()
-  expect([range(), current(), (named('Next') as HTMLButtonElement).disabled]).toEqual(['1,026–1,050 of 1,000+ invoices', '42', false])
+  expect([range(), current(), (named('Next') as HTMLButtonElement).disabled]).toEqual(['1,026–1,050 invoices', '42', false])
 })
 
 test('one page size is no choice', () => {
@@ -217,4 +220,19 @@ test('without a total there is only the way on and back', () => {
   const [previous, next] = view!.root.querySelectorAll('button')
   next!.click()
   expect([range(), previous!.disabled, asked, view!.root.querySelector('ul')]).toEqual(['25 of many', true, ['next'], null])
+})
+
+test('an arrow that leads by an address keeps the focus on the last page', async () => {
+  view = mount(defineComponent({ setup() {
+    router = useRouter()
+    const route = useRoute()
+    return () => h(Pagination, { page: Number(route.query['page'] ?? 1), total: 75, to: (page: number) => ({ query: { page } }) })
+  } }))
+  await router.push({ query: { page: 2 } })
+  await nextTick()
+  const next = named('Next')!
+  next.focus()
+  await router.push({ query: { page: 3 } })
+  await nextTick()
+  expect([named('Next') === next, document.activeElement === next, next.getAttribute('aria-disabled')]).toEqual([true, true, 'true'])
 })
