@@ -40,7 +40,7 @@ export function useReveal(text: () => string, live: () => boolean): ComputedRef<
   watch(text, (now, before) => {
     // Another text, not a longer one.
     if (!now.startsWith(before)) end.value = now.length
-    const still = !live() || matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset['motion'] === 'reduced' || document.hidden
+    const still = !live() || document.hidden || getComputedStyle(document.documentElement).getPropertyValue('--ui-motion').trim() === '0'
     if (still) {
       stop()
       end.value = now.length

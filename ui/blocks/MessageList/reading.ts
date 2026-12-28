@@ -32,10 +32,7 @@ export function following(previousTop: number, scrollTop: number, scrollHeight: 
   return scrollTop >= previousTop && nearEnd(scrollTop, scrollHeight, clientHeight, line)
 }
 
-function calm(): boolean {
-  const { motion } = document.documentElement.dataset
-  return motion === 'reduced' || (motion !== 'full' && matchMedia('(prefers-reduced-motion: reduce)').matches)
-}
+const calm = (): boolean => getComputedStyle(document.documentElement).getPropertyValue('--ui-motion').trim() === '0'
 
 /** The time in which the way to the end shrinks to a third, in ms: text that streams glides instead of jumping line by line. */
 const glide = 70

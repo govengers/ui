@@ -149,17 +149,17 @@ onBeforeUnmount(() => {
 .ui-call-bar__mute[data-muted].ui-button { background: var(--ui-warning-soft); color: var(--ui-on-warning-soft); }
 
 .ui-call-bar__voice { display: inline-flex; align-items: center; gap: 2px; height: var(--ui-icon-sm); }
-.ui-call-bar__voice > span { width: 0.2rem; height: 100%; border-radius: var(--ui-radius-pill); background: currentColor; scale: 1 0.35; }
-.ui-call-bar__voice > span:nth-child(2) { scale: 1 0.8; }
-@media (prefers-reduced-motion: no-preference) {
-  .ui-call-bar__voice > span { animation: ui-call-bar-voice 0.9s var(--ui-ease) infinite alternate; }
-  .ui-call-bar__voice > span:nth-child(2) { animation-duration: 0.7s; }
-  .ui-call-bar__voice > span:nth-child(3) { animation-duration: 1.1s; }
-}
+.ui-call-bar__voice > span { --_rest: 0.35; width: 0.2rem; height: 100%; border-radius: var(--ui-radius-pill); background: currentColor; scale: 1 var(--_rest); animation: ui-call-bar-voice 0.9s var(--ui-ease) infinite alternate; }
+.ui-call-bar__voice > span:nth-child(2) { --_rest: 0.8; animation-duration: 0.7s; }
+.ui-call-bar__voice > span:nth-child(3) { animation-duration: 1.1s; }
 @media (forced-colors: active) {
   .ui-call-bar__voice > span { background: CanvasText; }
 }
-@keyframes ui-call-bar-voice { from { scale: 1 0.25; } to { scale: 1 1; } }
+/* Still where nothing moves, by the system's setting or by the person's own in the application. */
+@keyframes ui-call-bar-voice {
+  from { scale: 1 calc(var(--_rest) - var(--ui-moves) * (var(--_rest) - 0.25)); }
+  to { scale: 1 calc(var(--_rest) + var(--ui-moves) * (1 - var(--_rest))); }
+}
 
 .ui-call-bar-enter-active { transition: translate var(--ui-duration) var(--ui-ease-out), opacity var(--ui-duration) var(--ui-ease-out); }
 .ui-call-bar-enter-from { opacity: 0; translate: 0 calc(var(--ui-moves) * 100%); }
