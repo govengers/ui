@@ -62,7 +62,7 @@ From the page upwards. Text on any of them is an ink token.
 | `--ui-chrome`, `--ui-on-chrome`, `--ui-chrome-scheme` | the frame: top bar, brand panel. `dark`: also by day; `inherit` where it is pale |
 | `--ui-bare`, `--ui-on-bare` | the top bar of a page without navigation: the sign-in |
 | `--ui-brand-pattern`, `--ui-brand-mark` | the look's drawing on a `BrandPanel` (a `mask`) and its colour, 3:1 on the chrome |
-| `--ui-brand-edge`, `--ui-brand-parts` | over how much of its start the drawing comes out of the ground beside words, `0px` for solid marks; drawing and words on `one` ground, or as tiles `apart` |
+| `--ui-brand-edge`, `--ui-brand-parts` | how far the drawing fades in beside words, `0px` for solid marks; both on `one` ground, or as tiles `apart` |
 | `--ui-scrim` | behind a Dialog or Sheet |
 | `--ui-track` | the empty part of a bar, a ring, a meter, a slider |
 | `--ui-skeleton` | a placeholder, mixed from `currentColor`: it shows on every ground |
@@ -92,7 +92,7 @@ From the page upwards. Text on any of them is an ink token.
 | Token | For |
 |-------|-----|
 | `--ui-accent`, `--ui-accent-hover`, `--ui-accent-active` | what is on: a tick, a switch, the tab line. Never the ground of a region |
-| `--ui-link`, `--ui-link-hover` | words one can press: a link, the quiet Button at the end of a row. The accent, unless a look tells what is chosen from what is pressed |
+| `--ui-link`, `--ui-link-hover` | words one can press: a link, the quiet Button of a row. A look may tell them from what is chosen |
 | `--ui-on-accent` | text and ticks on the accent |
 | `--ui-accent-soft`, `--ui-on-accent-soft` | a tint for what belongs to a choice: a Badge, a drop target |
 | `--ui-focus` | the focus ring |
@@ -160,13 +160,13 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-page-blocks` | the cards and tables of a page: `apart`, or `touch` as panes with one line between two |
 | `--ui-radius-sm`, `--ui-radius-control`, `--ui-radius-button`, `--ui-radius-card`, `--ui-radius-badge`, `--ui-radius-pill` | by what has the corner. Inside another corner: the outer radius less the distance, `max(0px, calc(...))` |
 | `--ui-avatar-ground`, `--ui-avatar-tint` | the disc of a person without a picture, and the share of a colour from the name in it. 0% in a look without a tint |
-| `--ui-badge-tint`, `--ui-badge-line`, `--ui-badge-warning`, `--ui-on-badge-warning` | the share of its state's colour in the ground of a Badge, and in the line of a stamp; ground and ink of the tone `warning`, which a look may fill |
+| `--ui-badge-tint`, `--ui-badge-line`, `--ui-badge-warning`, `--ui-on-badge-warning` | the share of its state's colour in a Badge's ground, and in the line of a stamp; ground and ink of `warning`, which a look may fill |
 | `--ui-border-width` | every line around something |
 | `--ui-shadow-sm` | what lies on the page: a card, the thumb of a switch |
 | `--ui-shadow-md` | what hangs on a control: a menu, a list, a toast |
 | `--ui-shadow-lg` | what stands over the page: a dialog, a sheet |
 | `--ui-icon-sm`, `--ui-icon-md`, `--ui-icon-lg`, `--ui-icon-stroke` | 16 beside small text, 20 in controls, 24 alone; one stroke for all |
-| `--ui-control-h`, `--ui-control-h-sm`, `--ui-control-h-lg`, `--ui-menu-h`, `--ui-control-px` | the height of Buttons, fields and the entries of a Menu; their inner margin. 44 px and more on a touch screen |
+| `--ui-control-h`, `--ui-control-h-sm`, `--ui-control-h-lg`, `--ui-menu-h`, `--ui-control-px` | the height of Buttons, fields and Menu entries; their inner margin. 44 px and more on a touch screen |
 | `--ui-touch-min`, `--ui-touch-floor` | the smallest target for a finger; that size on a touch screen, 0 with a mouse |
 | `--ui-field-text-min` | text in a field: 16 px, or iOS zooms in |
 
@@ -199,11 +199,11 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-nav`, `--ui-on-nav`, `--ui-nav-muted`, `--ui-nav-line`, `--ui-nav-focus` | sidebar and phone bar |
 | `--ui-nav-hover`, `--ui-on-nav-hover`, `--ui-nav-current`, `--ui-on-nav-current` | an entry under the pointer, the page you are on |
 | `--ui-nav-radius`, `--ui-nav-inset`, `--ui-nav-shadow`, `--ui-tabbar-shadow`, `--ui-nav-weight` | an entry's shape, its distance to the edge, what the current one adds, also in a phone's tabs |
-| `--ui-sidebar-current`, `--ui-on-sidebar-current`, `--ui-sidebar-shadow` | the ground, the letters and the mark of the current one in a column at the side, for a look whose mark is the rule under a top bar |
+| `--ui-sidebar-current`, `--ui-on-sidebar-current`, `--ui-sidebar-shadow` | the current one in a column, for a look whose mark is the rule under a top bar |
 | `--ui-nav-drop`, `--ui-nav-edge` | how far the mark of the current area goes on toward the page, and the line between the two. `0px` and the ground `--ui-bg` open it to the page |
 | `--ui-nav-count`, `--ui-on-nav-count`, `--ui-nav-signal`, `--ui-on-nav-signal` | the number at an entry, at the bell (3:1) |
 | `--ui-chrome-edge` | the line under a top bar on the chrome |
-| `--ui-nav-corner` | corners of the page where it meets a top bar, a column or a phone's tabs: a sheet on the ground of the nav |
+| `--ui-nav-corner` | corners of the page where it meets a bar, a column or a phone's tabs: a sheet on the ground of the nav |
 
 ## Set by the shell, read by the pieces
 
