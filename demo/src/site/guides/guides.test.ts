@@ -2,10 +2,11 @@ import { describe, expect, test } from 'bun:test'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { guidePage, guides, lookFiles, tokenGroups } from '../../../plugins/guides'
+import { collect } from '../../../../scripts/pieces/data'
 import { readTokens } from '../../../../scripts/contrast-core'
 import { looks } from '../../looks'
 import { figures } from './figures'
-import { order } from './situations'
+import { order, situations } from './situations'
 import { hex, kindOf, points } from './values'
 import { words } from './words'
 
@@ -50,6 +51,12 @@ describe('what the guides know at build time', () => {
   })
   test('every guide has its place in the list, once', () => {
     expect([...order].sort()).toEqual(guides(root).map(({ slug }) => slug))
+  })
+  test('a piece shown in a guide has an example to show', () => {
+    const shown = [...situations.flatMap((situation) => situation.guides.map(({ piece }) => piece)), ...Object.values(figures).map(({ piece }) => piece)].filter((path) => path !== undefined)
+    const able = collect(root).entries.filter(({ preview }) => preview).map(({ path }) => path)
+    expect(shown.length).toBeGreaterThan(5)
+    expect(shown.filter((path) => !able.includes(path))).toEqual([])
   })
   test('every figure stands at a chapter that is there, and takes the place of a table that is there', () => {
     for (const [at, { instead }] of Object.entries(figures)) {

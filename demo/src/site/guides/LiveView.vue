@@ -62,6 +62,9 @@ const stop = hear<Told>('told', () => frame.value?.contentWindow, (message) => {
   told = message
   emit('told', message)
   if (!first) return
+  const inner = frame.value?.contentWindow as (Window & typeof globalThis) | null | undefined
+  if (props.title === undefined && inner) inner.HTMLElement.prototype.focus = () => undefined
+  giveBack()
   // What was chosen while it loaded, and what the address cannot carry.
   if (message.look !== props.look) ask({ look: props.look })
   if (message.theme !== props.theme) ask({ theme: props.theme })
@@ -86,7 +89,20 @@ const near = new IntersectionObserver((entries) => {
   near.disconnect()
   void load()
 }, { rootMargin: '300px' })
+// An application takes the focus when its page changes or a form opens. A picture never may, and one
+// to be used not while it loads: somebody else has it. The window loses it to the frame then.
+let had: Element | null = null
+const remember = (event: FocusEvent): void => { had = event.target as Element }
+function giveBack(): void {
+  if (document.activeElement !== frame.value || !frame.value || (props.title !== undefined && stands.value)) return
+  frame.value.blur()
+  window.focus()
+  if (had instanceof HTMLElement && had.isConnected) had.focus({ preventScroll: true })
+}
 onMounted(async () => {
+  had = document.activeElement
+  document.addEventListener('focusin', remember)
+  window.addEventListener('blur', giveBack)
   await nextTick()
   if (!box.value) return
   measure.observe(box.value)
@@ -94,6 +110,8 @@ onMounted(async () => {
 })
 onBeforeUnmount(() => {
   gone = true
+  document.removeEventListener('focusin', remember)
+  window.removeEventListener('blur', giveBack)
   measure.disconnect()
   near.disconnect()
   stop()

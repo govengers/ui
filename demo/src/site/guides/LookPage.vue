@@ -6,7 +6,6 @@ import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from '../../../../ui/Button/Button.vue'
 import CopyButton from '../../../../ui/CopyButton/CopyButton.vue'
-import EmptyState from '../../../../ui/EmptyState/EmptyState.vue'
 import Icon from '../../../../ui/Icon/Icon.vue'
 import { instruction } from '../../looks'
 import { brandLooks } from '../../presets'
@@ -18,6 +17,7 @@ import OwnLook from './OwnLook.vue'
 import Pairs from './Pairs.vue'
 import Shapes from './Shapes.vue'
 import Stage from './Stage.vue'
+import Unknown from './Unknown.vue'
 import { useOwn } from './useOwn'
 import { titleOf as nameOf } from '../appearance'
 import { words } from './words'
@@ -44,9 +44,7 @@ const patterns = { ruled: 'ruled lines', stripes: 'stripes', contours: 'contour 
 </script>
 
 <template>
-  <EmptyState v-if="!look" icon="search" :title="`There is no look “${props.look}”`" description="Eight looks ship with the collection.">
-    <template #action><Button to="/looks">See all of them</Button></template>
-  </EmptyState>
+  <Unknown v-if="!look" :title="`There is no look “${props.look}”`" :links="looks.map(({ preset, suits }) => ({ to: `/looks/${preset}`, label: nameOf(preset), line: suits }))" />
   <article v-else class="look-page">
     <header class="head">
       <div>

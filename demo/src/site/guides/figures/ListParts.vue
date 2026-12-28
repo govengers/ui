@@ -30,7 +30,7 @@ function mark(index = chosen.value): void {
   box.value = { left: `${left * by - edge}px`, top: `${top * by - edge}px`, width: `${width * by + 2 * edge}px`, height: `${height * by + 2 * edge}px` }
 }
 /** The rows come a moment after the page. */
-const again = (): void => void setTimeout(() => mark(), 420)
+const again = (): void => { for (const wait of [420, 1300]) setTimeout(() => mark(), wait) }
 </script>
 
 <template>

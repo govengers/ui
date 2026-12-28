@@ -59,13 +59,14 @@ function go(spot: (typeof spots)[number]): void {
 }
 /** The application stands, or wears something else now: read its rules again. */
 function again(): void {
-  setTimeout(() => {
+  // Once more when rows and letters have come: what is above the marked part may have grown.
+  for (const wait of [340, 1300]) setTimeout(() => {
     const document = live.value?.inside()
     if (!document) return
     read.value = reader(document)
     if (kept.value?.isConnected) show(kept.value, name.value)
     else go(spots.find(({ label }) => label === name.value) ?? spots[2]!)
-  }, 340)
+  }, wait)
 }
 const shown = computed(() => worn.value.map(({ part, token, value }) => ({ part, token, text: part === 'Letters' ? value.split(',')[0]!.replaceAll('"', '') : hex(value).replace(/^([\d.]+)px$/, '$1 px').replace(/^#.*0px 0px.*$/, ''), colour: ['Ground', 'Ink', 'Line'].includes(part) ? value : undefined })))
 </script>

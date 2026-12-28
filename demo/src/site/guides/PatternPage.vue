@@ -4,15 +4,14 @@
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { guides, pages } from 'virtual:patterns'
-import Button from '../../../../ui/Button/Button.vue'
 import CopyButton from '../../../../ui/CopyButton/CopyButton.vue'
-import EmptyState from '../../../../ui/EmptyState/EmptyState.vue'
 import Icon from '../../../../ui/Icon/Icon.vue'
 import { formatBytes } from '../../../../ui/format'
 import { guidePrompt } from './ask'
 import { figures } from './figures'
 import Prose from './Prose.vue'
 import { order } from './situations'
+import Unknown from './Unknown.vue'
 import type { GuidePage } from './virtual'
 
 const props = defineProps<{ slug: string }>()
@@ -51,9 +50,7 @@ onBeforeUnmount(() => seen?.disconnect())
 </script>
 
 <template>
-  <EmptyState v-if="!known" icon="search" title="There is no guide at this address" :description="`${guides.length} guides are here, none is called “${slug}”.`">
-    <template #action><Button to="/patterns">See all of them</Button></template>
-  </EmptyState>
+  <Unknown v-if="!known" :title="`There is no guide “${slug}”`" :links="guides.map(({ slug: name, title, line }) => ({ to: `/patterns/${name}`, label: title, line }))" />
   <article v-else class="guide">
     <header>
       <div>
