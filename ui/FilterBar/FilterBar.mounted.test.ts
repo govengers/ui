@@ -52,7 +52,7 @@ const press = async (view: Mounted, selector: string): Promise<void> => {
 const chips = (view: Mounted): string[] => [...view.root.querySelectorAll('.ui-filter-chip')].map((chip) => chip.textContent!.trim())
 async function resize(to: number): Promise<void> {
   width = to
-  TestResizeObserver.last!.report()
+  TestResizeObserver.reportAll()
   await settle()
 }
 
