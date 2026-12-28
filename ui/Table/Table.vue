@@ -151,7 +151,7 @@ watch([here, allMatching], ([keys, all]) => {
 watch(selected, (now, was) => {
   const left = new Set(now)
   const known = new Set(here.value)
-  if (now.length === 0 || was.some((key) => known.has(key) && !left.has(key))) allMatching.value = false
+  if ((was.length > 0 && now.length === 0) || was.some((key) => known.has(key) && !left.has(key))) allMatching.value = false
 })
 /** All that match, and nothing else: what was ticked under another filter is none of them. */
 function takeMatching(): void {

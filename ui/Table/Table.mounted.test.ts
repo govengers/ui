@@ -714,6 +714,14 @@ test('all that match are chosen without what was ticked under another filter', a
   expect(state['allMatching']).toBe(false)
 })
 
+test('all that match are chosen before the first rows are here: they are ticked when they come', async () => {
+  const { state } = show({ rows: [], loading: true, selectable: true, allMatching: true, selected: [], matching: 90 })
+  await nextTick()
+  state['rows'] = customers
+  await nextTick()
+  expect([state['selected'], state['allMatching']]).toEqual([['a', 'b', 'c', 'd'], true])
+})
+
 test('what the application says of the ticked rows is heard as well as seen', () => {
   const { view } = show({ selectable: true, selected: ['a'] }, { selection: (({ words }: { words: string }) => `${words}, EUR 120.00`) as never })
   expect(view.root.querySelector('[role="status"]')!.textContent).toBe('1 selected, EUR 120.00')
