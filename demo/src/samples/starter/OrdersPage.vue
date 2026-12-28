@@ -43,6 +43,7 @@ const filterWith = (status: OrderStatus | undefined, text?: string): OrdersFilte
 const customers = useLiveList(live.customers, { sort: ['name'], limit: 100 })
 const facets = computed<FacetDefinition[]>(() => [
   { key: 'customerId', label: t('starter.orders.customer'), labelOf: (id) => customers.items.value.find((customer) => customer.id === id)?.name ?? id },
+  { key: 'status', label: t('starter.orders.status'), values: statuses.map((status) => ({ value: status, label: statusName.value(status) })) },
   { key: 'country', label: t('starter.orders.country'), labelOf: (code) => formatCountry(code, locale.value) },
 ])
 const filter = computed(() => filterWith(tab.value))

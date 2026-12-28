@@ -74,11 +74,10 @@ function askCancel(): void {
     <Banner v-else-if="order.error.value" variant="danger">{{ errorText(order.error.value, t) }}<template #action><Button size="sm" @click="order.retry()">{{ t('ui.retry') }}</Button></template></Banner>
     <Banner v-if="refusal" variant="danger">{{ refusal }}</Banner>
     <div v-if="!order.error.value" class="columns">
-      <section class="lines">
-        <h2>{{ t('starter.order.lines') }}</h2>
+      <Card :title="t('starter.order.lines')" as="section">
         <OrderLines v-if="order.data.value" :order="order.data.value" />
         <Skeleton v-else :lines="6" />
-      </section>
+      </Card>
 
       <div class="side">
         <Card :title="t('starter.order.progress')" as="section">
@@ -110,6 +109,5 @@ function askCancel(): void {
 .form { display: grid; gap: var(--ui-space-4); }
 .side { display: grid; gap: var(--ui-space-4); }
 .who { display: inline-flex; flex-wrap: wrap; column-gap: var(--ui-space-3); }
-h2 { margin-bottom: var(--ui-space-3); font-size: var(--ui-text-lg); }
 @media (max-width: 64rem) { .columns { grid-template-columns: minmax(0, 1fr); } }
 </style>

@@ -127,9 +127,22 @@ describe('the start pages', () => {
     expect(text(root, '.ui-chart__figure')).toBe(formatCurrency(sum(year), 'en', 'EUR', { maximumFractionDigits: 0 }))
   })
 
-  test('greet whoever is signed in, who is the person of the profile', async () => {
+  test('the leading figure of the neutral look opens the list of the orders it counts, and so does the bar beside it', async () => {
+    const { root, router, go } = await open('/')
+    for (const which of [0, 1]) {
+      await go('/')
+      const link = root.querySelectorAll<HTMLAnchorElement>('.dashboard__way a')[which]!
+      const count = /\d+/.exec(text(root.querySelectorAll('.dashboard__way')[which]!, 'a'))![0]
+      expect(Number(count)).toBeGreaterThan(5)
+      await go(link.getAttribute('href')!)
+      expect(router.currentRoute.value.path).toBe('/orders')
+      expect(texts(root, '[data-page="orders.list"] nav a')[0]).toBe(`All ${count}`)
+      expect(texts(root, 'tbody tr').some((row) => /Draft|Cancelled/.test(row))).toBe(false)
+    }
+  })
+
+  test('the person in the frame is the one who signed in, and the one of the profile', async () => {
     const { root, go, router } = await open('/')
-    expect(text(root, 'h1')).toBe('Good morning, Ada')
     await go('/settings?tab=profile')
     expect(root.querySelector<HTMLInputElement>('input[name="name"]')?.value).toBe('Ada Winterfeld')
 
@@ -149,8 +162,7 @@ describe('the start pages', () => {
     await new Promise((resolve) => setTimeout(resolve, 350))
     await settle(8)
     expect(router.currentRoute.value.fullPath).toBe('/orders?tab=paid')
-    await go('/')
-    expect(text(root, 'h1')).toBe('Good morning, Mirela')
+    expect(button(root, /^Account, Mirela/)).toBeTruthy()
   })
 })
 
