@@ -91,8 +91,6 @@ async function paint(): Promise<void> {
   }
 }
 watch(places, () => { painting ??= paint().finally(() => { painting = undefined }) })
-/** Another picture: what was black on the last one says nothing about it. */
-watch(() => props.source, () => { painted = places.value = [] })
 defineExpose({
   /** When the picture is as black as it looks. */
   settled: (): Promise<void> => painting ?? Promise.resolve(),

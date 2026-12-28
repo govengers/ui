@@ -4,7 +4,7 @@
 // screenshot hook, the page before the dialog covers it. All of it is shown in words and each part can
 // stay here; "as data" prints exactly what is sent. It goes over REST, so a report leaves while the
 // socket is down, and without any connection it is kept and goes when there is one.
-import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { MutationTarget, NoParameters } from '@/api/runtime'
 import { useLivePair } from '@/api/vue'
@@ -16,6 +16,7 @@ import Field from '../../Field/Field.vue'
 import SegmentedControl from '../../SegmentedControl/SegmentedControl.vue'
 import Textarea from '../../Textarea/Textarea.vue'
 import { toast } from '../../Toast/toast'
+import { controlsIn } from '../../focus'
 import { useSubmit } from '../../submit'
 import { buildReport, collectEnvironment, feedbackBuffer, runScreenshotHook, type FeedbackBuffer, type FeedbackReport, type FeedbackSeverity, type FeedbackSnapshot, type FeedbackType } from './feedback'
 import FeedbackDetails from './FeedbackDetails.vue'
@@ -50,8 +51,11 @@ const withDetails = computed({ get: () => technical.value ?? form.type === 'bug'
 const left = ref<ReadonlySet<number>>(new Set())
 const about = ref<string>()
 const snapshot = shallowRef<FeedbackSnapshot>()
-/** The picture as it is sent, with what was covered; undefined: it stays here. */
+/** The picture with what was covered, and whether it stays here. Left out and added again it is as black as it was. */
 const picture = ref<string>()
+const leftOut = ref(false)
+/** Which picture it is: with another one nothing is covered. Two pictures of a page may be the same text. */
+const taken = ref(0)
 const capturing = ref(false)
 /** A new form for a new report: a field that was used and emptied would open red. */
 const generation = ref(0)
@@ -70,6 +74,8 @@ watch(() => props.modelValue || props.inline, async (now) => {
   if (mine !== turn) return
   snapshot.value = frozen
   picture.value = frozen.screenshot ?? undefined
+  taken.value = mine
+  leftOut.value = false
   left.value = new Set()
   about.value = props.prefill?.about
   if (props.prefill?.type) form.type = props.prefill.type
@@ -83,7 +89,7 @@ const open = computed({
   set: (value: boolean) => { if (!value) emit('update:modelValue', false) },
 })
 defineExpose({ capturing })
-const report = computed(() => (snapshot.value ? buildReport(form, { ...snapshot.value, screenshot: picture.value ?? null }, { technical: withDetails.value, screenshot: true, left: left.value }, about.value) : undefined))
+const report = computed(() => (snapshot.value ? buildReport(form, { ...snapshot.value, screenshot: (leftOut.value ? undefined : picture.value) ?? null }, { technical: withDetails.value, screenshot: true, left: left.value }, about.value) : undefined))
 
 const counted = computed(() => {
   const entries = snapshot.value?.entries.filter((_, index) => !left.value.has(index)) ?? []
@@ -115,6 +121,13 @@ function finish(): void {
   generation.value++
 }
 const shot = ref<InstanceType<typeof FeedbackShot>>()
+const around = ref<HTMLElement | null>(null)
+/** The Button that was pressed goes: the focus is on what stands there then. */
+async function leavePicture(out: boolean): Promise<void> {
+  leftOut.value = out
+  await nextTick()
+  controlsIn(around.value!).at(-1)?.focus()
+}
 const submission = useSubmit(async () => {
   await shot.value?.settled()
   const body = report.value
@@ -168,8 +181,10 @@ onBeforeUnmount(() => {
           <SegmentedControl v-model="form.severity" name="severity" block :options="severities" />
         </Field>
       </Transition>
-      <FeedbackShot v-if="picture && snapshot.screenshot" ref="shot" :source="snapshot.screenshot" :covered="picture" @cover="(now) => { picture = now }" @remove="picture = undefined" />
-      <Button v-else-if="snapshot.screenshot" class="ui-feedback__again" variant="ghost" size="sm" @click="picture = snapshot.screenshot ?? undefined">{{ t('ui.shotAgain') }}</Button>
+      <div v-if="picture && snapshot.screenshot" ref="around">
+        <FeedbackShot v-show="!leftOut" ref="shot" :key="taken" :source="snapshot.screenshot" :covered="picture" @cover="(now) => { picture = now }" @remove="leavePicture(true)" />
+        <Button v-if="leftOut" variant="ghost" size="sm" @click="leavePicture(false)">{{ t('ui.shotAgain') }}</Button>
+      </div>
       <div class="ui-feedback__details">
         <Checkbox v-model="withDetails" name="technical" :label="t('ui.includeTechnical')" :description="withDetails ? t('ui.feedbackCarries', { what: counted || t('ui.feedbackNothing') }) : t('ui.includeTechnicalHint')" />
         <Disclosure v-if="withDetails" quiet :label="t('ui.lookAtIt')"><FeedbackDetails :snapshot="snapshot" :report="report" :left="left" @leave="leave" /></Disclosure>
@@ -184,6 +199,5 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .ui-feedback__body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-5, 1.25rem); }
-.ui-feedback__again { justify-self: start; }
 .ui-feedback__details { display: grid; grid-template-columns: minmax(0, 1fr); }
 </style>

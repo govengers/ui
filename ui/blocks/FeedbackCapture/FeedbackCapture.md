@@ -4,7 +4,7 @@ tier: block
 group: Messages
 line: Report a problem in one sentence; errors, browser and a picture go along
 intent: [bug report, support request, screenshot, feedback, report a bug, send feedback, feature request, console log capture, screenshot report]
-uses: [Button, Checkbox, CopyButton, Dialog, Disclosure, Field, Icon, SegmentedControl, Textarea, Toast, submit]
+uses: [Button, Checkbox, CopyButton, Dialog, Disclosure, Field, Icon, SegmentedControl, Textarea, Toast, focus, submit]
 livewire: true
 status: ready
 laws: [postels-law, teslers-law, peak-end-rule]
@@ -153,7 +153,8 @@ A dialog named "Send feedback". Fields `type`, `severity`, `text`, `technical`; 
   Client looks `fetch` up per request, so it is recorded.
 - The user's own text is sent as typed, not redacted.
 - What is covered is painted into the picture as soon as it lies there: closing the picture by Escape or X keeps it, and the
-  server never has what was under it. A place that could not be painted does not stay black.
+  server never has what was under it. A place that could not be painted does not stay black. A picture that is left out
+  and added again is as black as it was.
 - XHR and WebSocket frames are not recorded; failed livewire calls over the socket show up as the
   console errors the app logs for them.
 - A Toast says the thank you: the frame mounts `<Toast />` once.

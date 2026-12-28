@@ -152,8 +152,14 @@ test('what was covered stays covered however the picture is closed, and what cou
     await settle(1)
     expect(view.root.querySelectorAll('.ui-feedback-shot__place')).toHaveLength(2)
     expect(view.root.textContent).toContain('This could not be covered.')
-    // Closed by the X, never by Done.
+    // Closed by the X, never by Done; left out and added again, it is as black as it was.
     press('Close')
+    press('Remove')
+    await settle(1)
+    expect((document.activeElement as HTMLElement).textContent?.trim()).toBe('Add the picture of the page')
+    press('Add the picture of the page')
+    await settle(1)
+    expect(view.root.textContent).toContain('2 places covered')
     await write('A name was wrong')
     press('Send report')
     await settle()
