@@ -1,0 +1,123 @@
+<script setup lang="ts">
+// /looks: the same application eight times, alive, each in its own look, all on one screen. Choosing
+// one puts the whole site into it. The view, the width and the chosen look are in the address.
+import { computed, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import Button from '../../../../ui/Button/Button.vue'
+import CopyButton from '../../../../ui/CopyButton/CopyButton.vue'
+import Icon from '../../../../ui/Icon/Icon.vue'
+import Tabs from '../../../../ui/Tabs/Tabs.vue'
+import { instruction, looks as shipped } from '../../looks'
+import { brandLooks, density, preset, theme } from '../../presets'
+import { darkNow } from './dark'
+import LiveView from './LiveView.vue'
+import { groundOf } from './presets'
+import Segments from './Segments.vue'
+import { useViews, views } from './views'
+import { nameOf, words } from './words'
+
+const route = useRoute()
+const router = useRouter()
+const looks = [...brandLooks, ...shipped]
+const { view, path } = useViews()
+
+const widths = [{ value: 'desktop', label: 'Desktop' }, { value: 'phone', label: 'Phone' }] as const
+const width = computed({
+  get: () => (route.query['width'] === 'phone' ? 'phone' : 'desktop'),
+  set: (value) => void router.replace({ query: { ...route.query, width: value === 'phone' ? 'phone' : undefined } }),
+})
+const themes = [{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }] as const
+const shade = computed({ get: () => (darkNow.value ? 'dark' : 'light'), set: (value) => { theme.value = value } })
+
+const chosen = computed(() => looks.find((look) => look.preset === preset.value) ?? shipped[0]!)
+const said = computed(() => words[chosen.value.preset])
+const text = computed(() => instruction(chosen.value, { derived: brandLooks.includes(chosen.value) }))
+const whole = ref(false)
+const base = import.meta.env.BASE_URL
+</script>
+
+<template>
+  <article class="looks">
+    <header>
+      <h1>Looks</h1>
+      <p>One application, eight looks, all of them running. Choose one and this site takes it on.</p>
+    </header>
+    <div class="tools">
+      <Tabs v-model="view" :items="views.map(({ value, label }) => ({ value, label }))" label="View to compare" />
+      <div class="set">
+        <Segments v-model="width" label="Width" :options="widths" />
+        <Segments v-model="shade" label="Theme" :options="themes" />
+      </div>
+    </div>
+
+    <div class="wall" role="radiogroup" aria-label="Look" :data-width="width">
+      <div v-for="look in looks" :key="look.preset" class="look">
+        <LiveView class="picture" :look="look.preset" :path="path" :theme="theme" :density="density" :width="width === 'phone' ? 390 : 1120" :ground="groundOf(look.preset)" />
+        <input :id="`look-${look.preset}`" v-model="preset" class="ui-visually-hidden" type="radio" name="look" :value="look.preset" :aria-describedby="`for-${look.preset}`">
+        <label :for="`look-${look.preset}`">{{ nameOf(look.preset) }}<Icon v-if="look.preset === preset" name="check" size="sm" /></label>
+        <p :id="`for-${look.preset}`">{{ look.suits }}</p>
+      </div>
+    </div>
+
+    <section class="chosen" aria-labelledby="chosen">
+      <div class="what">
+        <h2 id="chosen">{{ nameOf(chosen.preset) }}</h2>
+        <p v-if="said">{{ said.decision }}</p>
+      </div>
+      <div class="hand">
+        <pre :data-whole="whole || undefined" tabindex="0" aria-label="Instruction for a coding agent">{{ text }}</pre>
+        <button type="button" class="more" :aria-expanded="whole" @click="whole = !whole">{{ whole ? 'Show less' : 'Show all of it' }}</button>
+      </div>
+      <div class="actions">
+        <Button variant="primary" :to="{ path: `/looks/${chosen.preset}` }">Look closer at {{ nameOf(chosen.preset) }}</Button>
+        <CopyButton size="md" variant="secondary" :value="text" :label="`Copy the ${nameOf(chosen.preset)} instruction`" />
+        <Button variant="ghost" :href="`${base}app/starter${path}?look=${chosen.preset}`">Open the application</Button>
+      </div>
+    </section>
+  </article>
+</template>
+
+<style scoped>
+.looks { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-4); }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--ui-space-4); }
+h1 { font-size: var(--ui-text-2xl); }
+header p { color: var(--ui-muted); }
+.tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ui-space-2) var(--ui-space-4); }
+.tools > :first-child { min-width: 0; }
+.set { display: flex; gap: var(--ui-space-3); }
+
+.wall { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--ui-space-4) var(--ui-space-5); }
+.look { position: relative; display: grid; align-content: start; min-width: 0; }
+.picture { aspect-ratio: 8 / 5; border: var(--ui-border-width) solid var(--ui-border); border-radius: min(var(--ui-radius-card), 10px); }
+.wall[data-width="phone"] .picture { aspect-ratio: 39 / 50; }
+label { display: inline-flex; align-items: center; gap: var(--ui-space-1); margin-block-start: var(--ui-space-2); font-weight: var(--ui-weight-semibold); cursor: pointer; }
+/* The whole card is the label. */
+label::after { content: ""; position: absolute; inset: 0; }
+.look p { color: var(--ui-muted); font-size: var(--ui-text-sm); line-height: 1.4; }
+@media (hover: hover) { .look:hover .picture { border-color: var(--ui-accent); } }
+.look:has(:checked) .picture { border-color: var(--ui-accent); outline: 2px solid var(--ui-accent); }
+.look:has(:focus-visible) .picture { outline: 2px solid var(--ui-focus); outline-offset: 3px; }
+
+.chosen {
+  position: sticky;
+  inset-block-end: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 5fr) auto;
+  gap: var(--ui-space-6);
+  padding-block: var(--ui-space-3) var(--ui-space-4);
+  border-block-start: var(--ui-border-width) solid var(--ui-border);
+  background: var(--ui-bg);
+}
+h2 { font-size: var(--ui-text-lg); }
+.what p { margin-block-start: var(--ui-space-1); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
+.hand { position: relative; min-width: 0; }
+pre { margin: 0; max-height: calc(4 * 1.5 * var(--ui-text-xs)); overflow: hidden; color: var(--ui-ink-2); font-size: var(--ui-text-xs); line-height: 1.5; white-space: pre-wrap; }
+pre[data-whole] { max-height: 40dvh; overflow: auto; }
+.more { min-height: 1.5rem; padding: 0; border: 0; background: none; color: var(--ui-accent); font-size: var(--ui-text-xs); text-decoration: underline; text-underline-offset: 0.15em; }
+.actions { display: grid; align-content: start; justify-items: stretch; gap: var(--ui-space-2); }
+
+@media (max-width: 64rem) {
+  .wall { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chosen { position: static; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-3); }
+}
+</style>

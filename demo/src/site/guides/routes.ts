@@ -2,5 +2,5 @@
 import type { RouteRecordRaw } from 'vue-router'
 
 export const guides: RouteRecordRaw[] = [
-  { path: '/looks', component: () => import('../../Looks.vue'), meta: { title: 'Looks' } },
+  { path: '/looks', component: () => import('./Looks.vue'), meta: { title: 'Looks' } },
 ]
