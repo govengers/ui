@@ -74,8 +74,8 @@
   .ui-table__rows > .ui-table__row:is([data-state="selected"], [aria-current]):hover { background: color-mix(in srgb, var(--ui-selected) 98%, var(--ui-ink)); }
   .ui-table__row:hover .ui-table__link { text-decoration: underline; text-decoration-color: var(--ui-border-strong); }
 }
-/* The row in the pane beside the list, where others can be ticked. */
-.ui-table__rows[data-selectable] > .ui-table__row[aria-current] { outline: var(--ui-border-width) solid var(--ui-accent); outline-offset: calc(-1 * var(--ui-border-width)); }
+/* The row in the pane beside the list, where others can be ticked. With the ring around its name that is the mark. */
+.ui-table__rows[data-selectable] > .ui-table__row[aria-current]:not(:has(.ui-table__link:focus-visible)) { outline: var(--ui-border-width) solid var(--ui-accent); outline-offset: calc(-1 * var(--ui-border-width)); }
 /* A row has its ring inside, where no neighbour covers it; a name has it around its letters, in the room of the cell. */
 .ui-table__row:focus-visible, .ui-table__link:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
 .ui-table__link:focus-visible { outline-offset: 2px; }
