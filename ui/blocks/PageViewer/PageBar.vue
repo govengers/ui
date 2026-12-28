@@ -30,7 +30,7 @@ const emit = defineEmits<{ go: [page: number]; step: [way: 1 | -1]; cancel: [] }
 const asText = defineModel<boolean>('asText', { required: true })
 const finding = defineModel<boolean>('finding', { required: true })
 const query = defineModel<string>('query', { required: true })
-defineSlots<{ thumb?: (scope: { page: PageInfo; number: number }) => unknown; tools?: () => unknown }>()
+defineSlots<{ start?: () => unknown; thumb?: (scope: { page: PageInfo; number: number }) => unknown; tools?: () => unknown }>()
 
 const { t, locale } = useI18n()
 /** Drawn only while it is open: every page is drawn once more in it. */
@@ -75,6 +75,7 @@ defineExpose({ into })
       <Button size="sm" variant="ghost" :label="t('ui.close')" @click="finding = false"><template #icon><Icon name="x" /></template></Button>
     </template>
     <template v-else>
+      <div v-if="$slots.start" class="ui-page-bar__start"><slot name="start" /></div>
       <div v-if="pages.length > 1 && !asText" class="ui-page-bar__pages">
         <Popover v-if="thumbnails" v-model="overview" :title="t('ui.pages')">
           <template #trigger="{ expanded, toggle }">
@@ -113,6 +114,8 @@ defineExpose({ into })
 .ui-page-bar__scale { min-inline-size: 4.25rem; justify-content: center; }
 .ui-page-bar__now { padding-inline: var(--ui-space-2); }
 .ui-page-bar__end { flex: 1; justify-content: flex-end; gap: var(--ui-space-1); min-inline-size: 0; }
+.ui-page-bar__start { flex: 1; min-inline-size: 0; }
+.ui-page-bar__start ~ .ui-page-bar__end { flex: none; }
 .ui-page-bar__hint { flex: 1; min-inline-size: 0; padding-inline-start: var(--ui-space-2); }
 .ui-page-bar__words { flex: 1; min-inline-size: 0; max-inline-size: 24rem; }
 .ui-page-bar__count { min-inline-size: 4rem; color: var(--ui-muted); }

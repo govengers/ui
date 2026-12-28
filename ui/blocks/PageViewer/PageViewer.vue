@@ -61,6 +61,8 @@ defineSlots<{
   text?: () => unknown
   /** Above the pages: "Version 3 of 4, not the current one". */
   lead?: () => unknown
+  /** Before the tools: what the document is called, the way to the next one. */
+  start?: () => unknown
   /** At the end of the tools: Download, Note. */
   tools?: () => unknown
 }>()
@@ -254,9 +256,10 @@ defineExpose({ go, zoomTo: zoom.to })
       :hits="words === '' ? undefined : { at: at + 1, of: hits.length }" @go="go" @step="step" @cancel="placing = false"
     >
       <template #thumb="{ page: info, number }"><slot name="page" :page="info" :number="number" :thumb="true" :near="true" /></template>
+      <template v-if="$slots.start" #start><slot name="start" /></template>
       <template #tools><slot name="tools" /></template>
     </PageBar>
-    <div v-else-if="state === 'loading' || $slots.tools" class="ui-pages__bar"><Skeleton v-if="state === 'loading'" width="6rem" /><slot v-else name="tools" /></div>
+    <div v-else-if="state === 'loading' || $slots.start || $slots.tools" class="ui-pages__bar"><div v-if="$slots.start" class="ui-pages__start"><slot name="start" /></div><Skeleton v-if="state === 'loading'" width="6rem" /><slot v-else name="tools" /></div>
     <div v-if="$slots.lead" class="ui-pages__lead"><slot name="lead" /></div>
 
     <div class="ui-pages__body">
@@ -313,6 +316,7 @@ defineExpose({ go, zoomTo: zoom.to })
 <style scoped>
 .ui-pages { container-type: inline-size; display: flex; flex-direction: column; block-size: 100%; min-block-size: 0; max-block-size: 100dvh; overflow: clip; background: var(--ui-surface); color: var(--ui-ink); }
 .ui-pages__bar { display: flex; align-items: center; gap: var(--ui-space-1); min-block-size: calc(var(--ui-control-h-sm) + 2 * var(--ui-space-2)); padding: var(--ui-space-2) var(--ui-space-3); border-block-end: 1px solid var(--ui-border); }
+.ui-pages__start { flex: 1; min-inline-size: 0; }
 .ui-pages__lead { flex: none; padding: var(--ui-space-2) var(--ui-space-3); border-block-end: 1px solid var(--ui-border); }
 .ui-pages__body { flex: 1; display: flex; min-block-size: 0; }
 .ui-pages .ui-pages__body > .ui-pages__strip { display: none; flex: none; inline-size: 7rem; border-inline-end: 1px solid var(--ui-border); }

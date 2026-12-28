@@ -217,3 +217,13 @@ test('a page that is about the document prints its pages alone, and nothing of t
   window.dispatchEvent(new window.Event('beforeprint'))
   expect(printed()).toEqual([])
 })
+
+test('what stands before the tools is there with pages, while they load and when there are none', async () => {
+  const slots = { page: drawn, start: () => h('h2', 'Lease') }
+  for (const props of [{}, { loading: true }, { pages: 0 }]) {
+    view = viewer(props, slots)
+    await settle()
+    expect(view.root.querySelector('h2')?.textContent).toBe('Lease')
+    view.unmount()
+  }
+})

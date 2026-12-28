@@ -112,6 +112,7 @@ As wide as its box. Without a picture its slot draws the page.
 | `page` | `{ page, number, thumb, near }` | one page. `thumb` for the small one; `near` is true once it was in sight or a screen away: draw what is expensive only then |
 | `text` | none | all of it as running text, in the size and colours of the application: how one reads a contract on a phone |
 | `lead` | none | above the pages: a [Banner](../../Banner/Banner.md) "Version 3 of 4, not the current one" |
+| `start` | none | before the tools, with the room they leave: the name of the document, the way to the next one |
 | `tools` | none | at the end of the tools: Download, Note |
 
 In a page `--pt` and `--mm` are a point and a millimetre of the paper: `font-size: calc(10 * var(--pt))` is ten points at
