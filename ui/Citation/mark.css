@@ -1,5 +1,5 @@
 /* The mark in the text. Not scoped: citations.ts makes it in text that no component drew. */
-.ui-citation-mark { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 1.45em; height: 1.45em; margin-inline: 0.25em 0.1em; padding: 0 0.3em; border: 0; border-radius: var(--ui-radius-sm); background: color-mix(in srgb, var(--ui-ink) 9%, transparent); color: var(--ui-ink-2); font-size: 0.75em; font-weight: var(--ui-weight-medium); line-height: 1; text-decoration: none; vertical-align: 0.15em; user-select: none; transition: background-color var(--ui-duration-fast) var(--ui-ease); }
+.ui-citation-mark { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 1.45em; height: 1.45em; margin-inline: 0.25em 0.1em; padding: 0 0.3em; border: 0; border-radius: var(--ui-radius-sm); background: color-mix(in srgb, var(--ui-ink) 9%, transparent); color: var(--ui-ink-2); font-size: max(0.75em, var(--ui-text-xs)); font-weight: var(--ui-weight-medium); line-height: 1; text-decoration: none; vertical-align: 0.15em; user-select: none; transition: background-color var(--ui-duration-fast) var(--ui-ease); }
 .ui-citation-mark[aria-expanded="true"] { background: var(--ui-selected); color: var(--ui-on-selected); }
 .ui-citation-keep { white-space: nowrap; }
 @media (hover: hover) {
