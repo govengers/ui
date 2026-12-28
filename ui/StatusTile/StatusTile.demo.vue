@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Meter from '../Meter/Meter.vue'
 import Sparkline from '../Sparkline/Sparkline.vue'
@@ -17,7 +17,9 @@ const days = [2_140, 2_610, 3_020, 1_180, 940, 2_880, 3_140, 3_460, 2_970, 2_390
 const orders = [10, 12, 13, 6, 4, 13, 14, 15, 13, 11, 6, 5, 15, 17, 18, 16, 14, 12]
 const onTime = [0.94, 0.95, 0.92, 0.93, 0.91, 0.88, 0.86, 0.84]
 
-const failed = ref(true)
+// Both reads work on the second try, after a moment.
+const reads = reactive<Record<'first' | 'later', 'failed' | 'trying' | 'done'>>({ first: 'failed', later: 'failed' })
+const again = (which: keyof typeof reads) => { reads[which] = 'trying'; setTimeout(() => { reads[which] = 'done' }, 900) }
 </script>
 
 <template>
@@ -25,9 +27,9 @@ const failed = ref(true)
     <h2>One number leads, the others explain it</h2>
     <div class="lead">
       <StatusTile size="lg" label="Revenue in December" :value="48_310" :format="euro" :compare="{ value: 43_020, label: 'in November by the 18th' }" relative better="more" :to="{ path: '/pages/ListPage', query: { tab: 'paid' } }">
-        <Sparkline :values="days" label="Revenue per day from 1 to 18 December, 2,960 euros today" />
+        <Sparkline type="bar" :values="days" :ends="['1 December', '18 December']" label="Revenue per day from 1 to 18 December, 2,960 euros today" />
       </StatusTile>
-      <StatusTile label="Orders" :value="214" :compare="{ value: 196, label: 'in November' }" better="more" to="/pages/ListPage"><Sparkline type="bar" :values="orders" label="Orders per day from 1 to 18 December, 12 today" /></StatusTile>
+      <StatusTile label="Orders" :value="214" :compare="{ value: 196, label: 'in November' }" better="more" to="/pages/ListPage"><Sparkline type="bar" :values="orders" :ends="['1 Dec', '18 Dec']" label="Orders per day from 1 to 18 December, 12 today" /></StatusTile>
       <StatusTile label="Average order" :value="225.75" :format="cents" :compare="{ value: 219.49, label: 'in November' }" better="more" />
       <StatusTile label="Sent back" :value="3" :compare="{ value: 5, label: 'in November' }" better="less" :to="{ path: '/pages/ListPage', query: { tab: 'returned' } }" />
       <StatusTile label="Waiting for payment" :value="1_918.4" :format="cents" note="7 orders, the oldest from 9 December" :to="{ path: '/pages/ListPage', query: { tab: 'open' } }" />
@@ -37,7 +39,7 @@ const failed = ref(true)
     <h2>A word where something is not as it should be</h2>
     <div class="grid">
       <StatusTile label="Delivered on time" :value="0.84" :format="percent" :compare="{ value: 0.86, label: 'last week' }" better="more" :format-difference="points" :state="{ tone: 'danger', label: 'Below 90%' }" to="/pages/ListPage">
-        <Sparkline tone="danger" :values="onTime" :level="0.9" label="Share of deliveries on time over eight weeks, 84 percent this week, 90 wanted" />
+        <Sparkline tone="danger" :values="onTime" :level="0.9" :ends="['Week 44', 'this week']" label="Share of deliveries on time over eight weeks, 84 percent this week, 90 wanted" />
       </StatusTile>
       <StatusTile label="Messages without an answer" :value="7" note="The oldest from Friday, 16:40" :state="{ tone: 'warning', label: 'Over a day' }" to="/pages/ListPage" />
       <StatusTile label="Pallets in the cold store" :value="212" note="Room for 240" />
@@ -46,7 +48,7 @@ const failed = ref(true)
   <section>
     <h2>Against a target</h2>
     <div class="grid">
-      <StatusTile label="New customers in December" :value="48" note="60 planned"><Meter show="bar" target label="New customers in December" :value="48" :limit="60" :mark="{ value: 35, label: 'Even pace today: 35' }" /></StatusTile>
+      <StatusTile label="New customers in December" :value="48" note="60 planned, 35 of them by today"><Meter show="bar" target label="New customers in December" :value="48" :limit="60" :mark="{ value: 35, label: 'Even pace today: 35' }" /></StatusTile>
       <StatusTile label="Sick days this year" :value="131" unit="days" :compare="{ value: 154, label: 'in 2025' }" better="less" />
     </div>
   </section>
@@ -62,9 +64,9 @@ const failed = ref(true)
     <h2>Not for everyone, loading, failed</h2>
     <div class="grid">
       <StatusTile label="Wages in December" :value="null" missing="Only the management sees this" />
-      <StatusTile label="Orders" :value="null" loading :compare="{ value: 196, label: 'in November' }"><Sparkline :values="[]" label="Orders per day" loading /></StatusTile>
-      <StatusTile label="Orders" :value="failed ? null : 214" :compare="{ value: 196, label: 'in November' }" :error="failed ? 'The orders could not be read.' : undefined" @retry="failed = false" />
-      <StatusTile label="Orders" :value="211" :compare="{ value: 196, label: 'in November' }" :error="failed ? 'Not updated since 08:52.' : undefined" to="/pages/ListPage" @retry="failed = false" />
+      <StatusTile label="Orders" :value="null" loading :compare="{ value: 196, label: 'in November' }"><Sparkline type="bar" :values="[]" :ends="['1 Dec', '18 Dec']" label="Orders per day" loading /></StatusTile>
+      <StatusTile label="Orders" :value="reads.first === 'done' ? 214 : null" :compare="{ value: 196, label: 'in November' }" :error="reads.first === 'done' ? undefined : 'The orders could not be read.'" :loading="reads.first === 'trying'" @retry="again('first')" />
+      <StatusTile label="Orders" :value="reads.later === 'done' ? 214 : 211" :compare="{ value: 196, label: 'in November' }" :error="reads.later === 'done' ? undefined : 'Not updated since 08:52.'" :loading="reads.later === 'trying'" to="/pages/ListPage" @retry="again('later')" />
     </div>
   </section>
 </template>

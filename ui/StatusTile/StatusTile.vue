@@ -10,13 +10,14 @@ export interface TileState {
 // StatusTile: one Figure on a card of a dashboard, with a word when it is not as it should be, its
 // course below and the way to the list behind it. The page reads and passes values.
 import type { RouteLocationRaw } from 'vue-router'
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Badge from '../Badge/Badge.vue'
 import Button from '../Button/Button.vue'
 import Card from '../Card/Card.vue'
 import Figure from '../Figure/Figure.vue'
 import Icon from '../Icon/Icon.vue'
+import { controlsIn, useKeptFocus } from '../focus'
 
 const props = withDefaults(defineProps<{
   label: string
@@ -51,11 +52,16 @@ const emit = defineEmits<{ retry: [] }>()
 const slots = defineSlots<{ default?: () => unknown }>()
 
 const { t } = useI18n()
-/** A number that is there stays when a later read fails; the line under it says so. */
+const card = useTemplateRef('card')
+const root = computed<HTMLElement | null>(() => card.value?.$el ?? null)
+// When Retry goes, its link takes the focus, else the tile.
+useKeptFocus(root, () => root.value && controlsIn(root.value)[0])
+/** A number that is there stays while it is read again and when that fails; the line under it says so. */
 const figure = computed(() => {
-  const { label, value, format, unit, size, relative, better, formatDifference, loading } = props
+  const { label, value, format, unit, size, relative, better, formatDifference } = props
   return {
-    label, value, format, unit, size, relative, better, formatDifference, loading,
+    label, value, format, unit, size, relative, better, formatDifference,
+    loading: props.loading && value === null && !props.error,
     compare: props.error ? undefined : props.compare,
     note: props.error && value !== null ? props.error : props.note,
     missing: props.error ?? props.missing,
@@ -65,14 +71,14 @@ const figure = computed(() => {
 </script>
 
 <template>
-  <Card class="ui-status-tile" :to="to" :label="to ? label : undefined" :data-size="size">
+  <Card ref="card" class="ui-status-tile" :to="to" :label="to ? label : undefined" :data-size="size">
     <div class="ui-status-tile__body">
       <Figure v-bind="figure" />
       <div v-if="to || (state && !error)" class="ui-status-tile__end">
         <Badge v-if="state && !error" plain dot :variant="state.tone">{{ state.label }}</Badge>
         <Icon v-if="to" name="chevron-right" size="sm" class="ui-status-tile__way" />
       </div>
-      <Button v-if="error" size="sm" class="ui-status-tile__retry" data-action="retry" @click="emit('retry')">{{ t('ui.retry') }}</Button>
+      <Button v-if="error" size="sm" class="ui-status-tile__retry" data-action="retry" :loading="loading" @click="emit('retry')">{{ t('ui.retry') }}</Button>
       <div v-if="slots.default" class="ui-status-tile__below"><slot /></div>
     </div>
   </Card>

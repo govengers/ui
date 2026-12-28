@@ -4,7 +4,7 @@ tier: primitive
 group: Figures
 line: A key figure on a card, a word when something is wrong, a link to its list
 intent: [kpi, stat card, metric, delta, status tile, dashboard tile, number card, trend, key figure, scorecard, target]
-uses: [Badge, Button, Card, Figure, Icon]
+uses: [Badge, Button, Card, Figure, Icon, focus]
 livewire: false
 status: ready
 laws: [selective-attention, von-restorff-effect]
@@ -69,8 +69,8 @@ Do not load:
 | `state` | `{ tone, label }` | none | `success`, `warning`, `danger`, `info` or `neutral`, and the word for it: "Below 90%". Only when it is not the normal case |
 | `to` | `RouteLocationRaw` | none | the list behind the number, with the filter that counts the same rows |
 | `missing` | `string` | "Not known yet" | why there is no value: "Only the management sees this" |
-| `loading` | `boolean` | `false` | the name stays; the number, the line under it and the slot keep their places |
-| `error` | `string` | none | why it could not be read, with Retry. A `value` that is there stays above it |
+| `loading` | `boolean` | `false` | without a value the name stays, and the number, the line under it and the slot keep their places; a value that is there stays. Together with `error` Retry is busy |
+| `error` | `string` | none | why it could not be read, with Retry. A `value` that is there stays above it. When Retry goes, the focus goes to the link of the tile, else to the tile |
 
 ## Events
 
@@ -82,7 +82,7 @@ Do not load:
 
 | Slot | Props | Purpose |
 |------|-------|---------|
-| `default` | none | under the number at full width: a `Sparkline`, or a `Meter` with `show="bar"` for a target. Give it `loading` too |
+| `default` | none | under the number at full width: a `Sparkline`, or a `Meter` with `show="bar"` for a target. Give it `loading` too, a Sparkline its `ends`, and say in the `note` what a mark on the bar is |
 
 ## Motion
 

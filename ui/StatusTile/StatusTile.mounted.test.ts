@@ -1,6 +1,6 @@
 // StatusTile mounted: what it says around the number, and where it leads.
 import { expect, test } from 'bun:test'
-import { h, nextTick, type Component } from 'vue'
+import { h, nextTick, ref, type Component } from 'vue'
 import { mount } from '../../scripts/test/mount'
 import StatusTile from './StatusTile.vue'
 
@@ -43,4 +43,23 @@ test('while loading the line of the comparison and the course keep their places'
   expect(root.querySelector('.ui-figure__waiting')).not.toBeNull()
   expect(root.querySelector('.ui-figure__foot')).not.toBeNull()
   expect(text(root.querySelector('.ui-status-tile__below'))).toBe('course')
+})
+
+test('a number that is there stays while it is read again', () => {
+  const root = show({ loading: true, error: 'Not updated since 08:52.' })
+  expect(text(root)).toBe('Orders214Not updated since 08:52.Retry')
+  expect(root.querySelector('[data-action="retry"]')!.getAttribute('aria-busy')).toBe('true')
+  expect(text(show({ value: null, loading: true, error: 'The orders could not be read.' }))).toBe('OrdersThe orders could not be read.Retry')
+})
+
+test('Retry that goes hands the focus to the link of its tile, else to the tile', async () => {
+  for (const to of ['/orders', undefined]) {
+    const failed = ref(true)
+    const { root } = mount(StatusTile as Component, () => ({ label: 'Orders', value: 214, to, error: failed.value ? 'Not updated since 08:52.' : undefined }))
+    root.querySelector<HTMLElement>('[data-action="retry"]')!.focus()
+    failed.value = false
+    await nextTick()
+    await nextTick()
+    expect(document.activeElement).toBe(root.querySelector(to ? 'a' : '.ui-status-tile'))
+  }
 })
