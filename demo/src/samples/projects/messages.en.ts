@@ -154,7 +154,7 @@ export const en = {
     doneOn: 'Done {when}', dueOn: 'Due {when}', nothingDone: 'Nothing was finished.', nothingDue: 'Nothing is due.', back: 'What has changed',
 
     wait: 'What can wait?', waitText: '{days} have to go for the rest to be done {when}. Cycle {number} has room for {room}.', waitFull: '{days} have to go for the rest to be done {when}. Cycle {number} is full already.', waitNone: 'Nothing has to go. Cycle {number} has room for {room}.', waitEarly: 'Cycle {number} has room for {room}.',
-    waits: 'waits for {others}', rest: 'Then {days} stay open {when}.', restDone: 'Then the rest is done {when}.', restNone: 'Then nothing is left in this cycle.', move: 'Move to cycle {number}', toBacklogMove: 'Move to the backlog', otherWays: 'Other ways to move them',
+    waits: 'waits for {others}', rest: 'Then {days} stay open {when}.', restDone: 'Then the rest is done {when}.', restNone: 'Then nothing is left in this cycle.', move: 'Move to cycle {number}', toBacklogMove: 'Move to the backlog', otherWays: 'Other ways to move them', later: 'Later',
     crowded: '{names} would have {days} of {free} in the week of {week}.', crowdedMore: '{names} would have more than fits in the week of {week}.', nothingOpen: 'Nothing is open any more.',
     plan: 'What is planned', plannedText: 'What does not fit goes back to the backlog.', week: 'Week of {day}', outcome: 'What became of it', moved: 'Moved on', nowIn: 'now in cycle {number}', nowBacklog: 'now in the backlog',
     byTeam: 'By team', openNow: 'Left over', room: 'Who has room', roomText: '{days} are free in this cycle.', roomNone: 'Nothing is free in this cycle.', roomOver: '{days} more than fits.', roomMeter: '{name} in cycle {number}', toWorkload: 'Plan by week',

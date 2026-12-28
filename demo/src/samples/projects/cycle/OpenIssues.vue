@@ -6,7 +6,7 @@ import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLive } from '@/api/vue'
 import Card from '../../../../../ui/Card/Card.vue'
-import ItemList, { type ItemGroup } from '../../../../../ui/ItemList/ItemList.vue'
+import ItemList, { type ItemGroup, type ItemPulls } from '../../../../../ui/ItemList/ItemList.vue'
 import Meter from '../../../../../ui/Meter/Meter.vue'
 import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
 import SplitButton from '../../../../../ui/SplitButton/SplitButton.vue'
@@ -87,15 +87,17 @@ const own = computed({
 const list = useTemplateRef<{ focus: (id?: string) => void }>('list')
 shows({ ids: () => groups.value.flatMap(({ items }) => items.map(({ id }) => id)), focus: (id) => list.value?.focus(id) })
 const moving = ref(false)
-async function move(patch: IssuePatch): Promise<void> {
-  if (props.ticked.length === 0 || moving.value) return
+async function send(ids: readonly string[], patch: IssuePatch): Promise<boolean> {
+  if (ids.length === 0 || moving.value) return false
   moving.value = true
-  const ids = own.value
   const done = await bulkUpdateIssues(ids, patch)
   moving.value = false
-  if (done === undefined) return
-  selected.value = selected.value.filter((id) => !ids.includes(id))
-  list.value?.focus()
+  if (done !== undefined) selected.value = selected.value.filter((id) => !ids.includes(id))
+  return done !== undefined
+}
+/** What is ticked. The button goes with the ticks, so the focus goes to the list. */
+async function move(patch: IssuePatch): Promise<void> {
+  if (await send(own.value, patch)) list.value?.focus()
 }
 /** To the next cycle, to the one that runs, to the backlog: the first one is the usual one. */
 const ways = computed(() => {
@@ -107,6 +109,11 @@ const ways = computed(() => {
 })
 const usual = computed(() => ways.value[0]!)
 useShortcuts(() => t('projects.nav.cycle'), () => [{ keys: 'y', label: usual.value.label, run: usual.value.run, when: props.ticked.length > 0 }])
+/** A finger pulls one row aside: later, without a tick. */
+const pulls = (item: IssueItem): ItemPulls | undefined => {
+  const number = next.value?.number
+  return number === undefined || !begun.value ? undefined : { left: { label: t('projects.cycle.later'), icon: 'arrow-right', run: () => send([item.id], { cycle: number }) } }
+}
 const outcome = useTemplateRef<HTMLElement>('outcome')
 useLift(computed(() => outcome.value?.parentElement))
 </script>
@@ -115,7 +122,7 @@ useLift(computed(() => outcome.value?.parentElement))
   <Card class="open" flush :title="title">
     <p class="wish"><template v-if="wish">{{ wish }}</template><Skeleton v-else :lines="2" /></p>
     <div class="rows">
-      <ItemList ref="list" v-model:selected="own" :model-value="open" :label="title" :groups="groups" :of="of" selectable :follow="false" :loading="page === undefined" :loading-rows="8">
+      <ItemList ref="list" v-model:selected="own" :model-value="open" :label="title" :groups="groups" :of="of" selectable :pulls="pulls" :follow="false" :loading="page === undefined" :loading-rows="8">
         <template #groupEnd="{ group }"><span class="sum">{{ daysIn(group.id) }}</span></template>
         <template #text="{ item }"><Mark kind="priority" :value="item.priority" bare /> {{ item.text }}</template>
         <template #empty>{{ t('projects.cycle.nothingOpen') }}</template>
