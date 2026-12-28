@@ -242,6 +242,8 @@ fieldset > .ui-field__hint { grid-row: 1; margin-block: calc(-1 * var(--ui-space
 .ui-field__room { grid-column: 2; grid-row: 3 / span 3; align-self: start; margin-block-start: var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-xs); white-space: nowrap; }
 /* How much is too much, then the count at its usual place; under each other where there is no room for both. */
 .ui-field__room[data-over] { display: flex; flex-wrap: wrap; justify-content: flex-end; column-gap: var(--ui-space-2); color: var(--ui-danger); font-weight: var(--ui-weight-medium); }
+/* The sentence may break: in one piece it would leave the hint beside it a letter to a line. */
+.ui-field__room[data-over] > :first-child:not(:last-child) { white-space: normal; text-align: end; }
 
 @media (min-width: 40rem) {
   /* The page may give the labels a width of their own: 5rem for "Every", "On", "At". */

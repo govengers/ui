@@ -20,7 +20,8 @@ no form shows a browser's bubble.
 ## When to use it
 
 - Around every control of a form; it connects label, hint and error with the control.
-- With `group`, around one `RadioGroup` or several Checkboxes.
+- With `group`, around what has a label of its own in every part: `RadioGroup`, `CheckboxGroup`,
+  `SegmentedControl`, a `Slider` with two thumbs.
 
 ## Use something else when
 
