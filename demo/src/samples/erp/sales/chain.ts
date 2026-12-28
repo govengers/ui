@@ -95,7 +95,7 @@ export function chainRows(lines: readonly ShownChainLine[], order: Order, text: 
     const days = late > 0 ? t('erp.daysLate', { n: late }, late) : ''
     rows.push({
       id: `truck-${index}`, label: t('erp.why.truck'), icon: 'truck', bars: [
-        ...(late > 0 ? [{ id: `promised-${index}`, label: t('erp.why.promised'), text: t('erp.why.promised'), at: dayIn(promised), state: 'skipped' as const }] : []),
+        ...(late > 0 ? [{ id: `promised-${index}`, label: t('erp.why.promised'), text: t('erp.why.promised'), at: dayIn(promised) }] : []),
         { id: `ships-${index}`, label: t('erp.why.ships'), text: late > 0 ? '' : t('erp.asPromised'), at: dayIn(ships), after: loaded.flatMap((line) => last[line] ?? []), ...(late > 0 ? { problem: days } : {}) },
       ],
     })
