@@ -1,0 +1,106 @@
+<script setup lang="ts">
+import Avatar from '../Avatar/Avatar.vue'
+import Card from '../Card/Card.vue'
+import AvatarGroup, { type AvatarPerson } from './AvatarGroup.vue'
+import aylin from '@/faces/aylin-demir.webp'
+import jonas from '@/faces/jonas-kraus.webp'
+import mei from '@/faces/mei-lin.webp'
+import samuel from '@/faces/samuel-osei.webp'
+
+const crew: AvatarPerson[] = [
+  { name: 'Aylin Demir', src: aylin, detail: 'Site manager' },
+  { name: 'Jonas Kraus', src: jonas, detail: 'Glazier' },
+  { name: 'Nora Berg', detail: 'Driver, crane' },
+  { name: 'Samuel Osei', src: samuel, detail: 'Glazier' },
+  { name: 'Tim Vogt', detail: 'Apprentice, second year' },
+  { name: 'Ingrid Solberg', detail: 'Purchasing' },
+]
+
+const jobs = [
+  { day: '06.01.2027', what: 'Roof glazing, hall 2', where: 'Kulturhaus Kranspeicher', crew },
+  { day: '07.01.2027', what: 'Side panes, both boats', where: 'Lindqvist Boats', crew: [crew[3]!, crew[2]!, crew[4]!] },
+  { day: '11.01.2027', what: 'Measuring the showroom', where: 'Bo Li Keramik', crew: [crew[0]!] },
+  { day: '14.01.2027', what: 'Door closer, side entrance', where: 'Sundpapir ApS', crew: [] },
+]
+
+const reading: AvatarPerson[] = [
+  { name: 'Mei Lin', src: mei, status: 'online', detail: 'Changes position 4' },
+  { name: 'Jonas Kraus', src: jonas, status: 'busy', detail: 'On a call until 11:30' },
+  { name: 'Invoice reader', kind: 'agent', icon: 'receipt-text', status: 'online', detail: 'Compares it with the order' },
+  { name: 'Ingrid Solberg', status: 'offline', detail: 'Read it on 22.12.2026' },
+]
+
+const suppliers: AvatarPerson[] = ['Brightwater Labs', 'Kulturhaus Kranspeicher', 'Sundpapir ApS', 'Müller & Söhne GmbH & Co. KG', 'Lindqvist Boats'].map(name => ({ name, kind: 'company' }))
+const first = ['Lea', 'Omar', 'Eva', 'Max', 'Karin', 'Bo', 'Anna', 'Henrik', 'Sofia', 'Per', 'Ida', 'Yusuf']
+const last = ['Weber', 'Holt', 'Wu', 'Kowalczyk', 'Lund', 'Aydin', 'Moreau', 'Falk', 'Ruiz', 'Thomsen', 'Brandt']
+const staff: AvatarPerson[] = last.flatMap(family => first.map(given => ({ name: `${given} ${family}` })))
+const sizes = ['xs', 'sm', 'md', 'lg'] as const
+</script>
+
+<template>
+  <section>
+    <h2>Who goes there</h2>
+    <Card class="jobs" title="Jobs in January">
+      <ul>
+        <li v-for="{ day, what, where, crew: people } in jobs" :key="day">
+          <time>{{ day }}</time>
+          <span><strong>{{ what }}</strong><small>{{ where }}</small></span>
+          <AvatarGroup :people label="Crew" />
+        </li>
+      </ul>
+    </Card>
+  </section>
+  <section>
+    <h2>Sizes, and as many as you like</h2>
+    <div v-for="size in sizes" :key="size" class="row">
+      <AvatarGroup :people="crew" label="Crew" :size="size" />
+      <AvatarGroup :people="crew.slice(0, 4)" label="Crew" :size="size" />
+      <AvatarGroup :people="staff" label="Has read the safety briefing" :size="size" :max="6" />
+    </div>
+  </section>
+  <section>
+    <h2>People, agents and companies, with their presence in the list</h2>
+    <div class="row">
+      <AvatarGroup :people="reading" label="In this offer now" size="md" />
+      <AvatarGroup :people="suppliers" label="Asked for a price" size="md" />
+    </div>
+  </section>
+  <section>
+    <h2>On any ground</h2>
+    <div class="row grounds">
+      <span><AvatarGroup :people="crew" label="Crew" size="md" />A chosen row</span>
+      <span><AvatarGroup :people="reading" label="In this offer now" size="md" />The bar on the side</span>
+    </div>
+  </section>
+  <section>
+    <h2>Within something that is pressed as a whole</h2>
+    <div class="cards">
+      <Card title="Roof glazing, hall 2" href="#hall-2"><div class="foot">12 panes, two days<AvatarGroup :people="crew" label="Crew" static /></div></Card>
+      <Card title="Measuring the showroom" href="#showroom"><div class="foot">One hour<Avatar name="Aylin Demir" :src="aylin" size="sm" /></div></Card>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.jobs { max-width: 36rem; }
+.jobs ul { display: grid; margin: 0; padding: 0; list-style: none; }
+.jobs li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: var(--ui-space-5); padding-block: var(--ui-space-3); font-size: var(--ui-text-sm); }
+.jobs li + li { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
+.jobs li:last-child { padding-block-end: 0; }
+.jobs time, .jobs small { color: var(--ui-muted); }
+.jobs time { font-variant-numeric: tabular-nums; }
+.jobs li > span:nth-child(2) { display: grid; }
+.jobs strong { font-weight: var(--ui-weight-medium); }
+.jobs small { font-size: inherit; }
+@media (width < 30rem) {
+  .jobs li { grid-template-columns: 1fr auto; }
+  .jobs time { grid-column: 1 / -1; }
+}
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-4) var(--ui-space-6); }
+.row + .row { margin-block-start: var(--ui-space-4); }
+.grounds > span { display: inline-flex; align-items: center; gap: var(--ui-space-4); padding: var(--ui-space-3) var(--ui-space-4); border-radius: var(--ui-radius-control); font-size: var(--ui-text-sm); }
+.grounds > :nth-child(1) { background: var(--ui-selected); color: var(--ui-on-selected); }
+.grounds > :nth-child(2) { background: var(--ui-chrome); color: var(--ui-on-chrome); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--ui-space-4); max-width: 40rem; }
+.foot { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-3); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+</style>
