@@ -40,6 +40,8 @@ function onChange(event: Event): void {
   const input = event.target as HTMLInputElement
   const files = [...(input.files ?? [])]
   input.value = '' // the same file can be chosen again
+  // Emptied here and not by the person: a required Field around it would say that something is missing.
+  event.stopPropagation()
   if (files.length > 0) emit('add', files)
 }
 </script>

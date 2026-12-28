@@ -6,6 +6,7 @@ import { defineComponent, h, type Component } from 'vue'
 import { createLivePair } from '../../../demo/src/api/runtime'
 import { live, uploads } from '../../../demo/src/fake/api'
 import { mount, settle, type Mounted } from '../../../scripts/test/mount'
+import Field from '../../Field/Field.vue'
 import { provideUndo, type Undo } from '../../undo'
 import FileUpload from './FileUpload.vue'
 
@@ -416,4 +417,16 @@ test('a pasted screenshot gets a name of its own; cells pasted into a field stay
   expect(hand.sent[0]!.name).toMatch(/^Screenshot \d{4}-\d\d-\d\d \d\d\.\d\d\.\d\d\.png$/)
   const field = view.root.appendChild(document.createElement('input'))
   expect(paste(field, ['text/plain', 'text/html', 'Files']).defaultPrevented).toBe(false)
+})
+
+test('a required Field does not ask for the file that was just chosen', async () => {
+  view = mount(defineComponent({ render: () => h(Field, { label: 'Drawing', required: true }, () => h(FileUpload as Component, { name: 'drawing', maxFiles: 1, upload: () => new Promise(() => undefined) })) }) as Component, () => ({}))
+  await settle()
+  const input = view.root.querySelector<HTMLInputElement>('input[type="file"]')!
+  Object.defineProperty(input, 'files', { configurable: true, value: [new File(['%PDF'], 'rev-E.pdf', { type: 'application/pdf' })] })
+  input.dispatchEvent(new Event('change', { bubbles: true }))
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  await settle()
+  expect(names()).toEqual(['rev-E.pdf'])
+  expect(view.root.querySelector('.ui-field__error')).toBeNull()
 })
