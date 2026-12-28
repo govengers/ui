@@ -4,7 +4,9 @@
 import { addressOf, home, repository, startPrompt } from '../../demo/src/site/files/prompts'
 import { groups, type Contract, type Group } from '../cards'
 import { stillMissing } from '../not-here'
+import { startPage } from '../../demo/src/looks'
 import { isPiece, relative, type Collection } from './collection'
+import { needsClient } from './pieces'
 
 /** One read of an agent, in bytes: as much as INDEX.md may have, for it says the same with addresses. */
 export const listBudget = 18 * 1024
@@ -26,6 +28,9 @@ const notHereList = ({ cards }: Collection): string => stillMissing(cards).map((
 
 export const notHereMarkdown = (collection: Collection): string => `# Not here, use this\n\n> What other collections have and this one has not, with what to take instead. Do not invent the component.\n\n${notHereList(collection)}\n`
 
+/** Without a star, and yet not to be had without the client: `RangePicker`, for the type of a filter. */
+const clientOnly = (collection: Collection): string => collection.cards.filter(card => isPiece(card) && !card.livewire && needsClient(collection, card)).map(({ name }) => name).join(', ').replace(/, (\w+)$/, ' and $1')
+
 function llmsWith(collection: Collection, missing: string, short: readonly Group[] = [], bare = false): string {
   const { cards, looks, samples } = collection
   const pieces = cards.filter(isPiece)
@@ -42,7 +47,8 @@ function llmsWith(collection: Collection, missing: string, short: readonly Group
       '- Read the page of a piece before you use it: when to take it, props, slots, events, gotchas. A name without its page is a guess.',
       `- Looks: [which one for what](looks.md): ${looks.map(look => look.preset).join(', ')}.`,
       `- Whole applications with their views and data: [the samples](apps.md): ${samples.map(({ id, name }) => (id === name.toLowerCase() ? name : `${name} (${id})`)).join(', ')}.`,
-      '- `*` marks what works over a govengers/livewire server. Lists, calls and uploads also run [without one](patterns/working-without-a-backend.md); sign-in does not.',
+      `- \`*\` marks what works over a govengers/livewire server. Lists, calls and uploads also run [without one](patterns/working-without-a-backend.md); sign-in does not. ${clientOnly(collection)} take plain props, but import from its client: \`src/api/\` has to be there for them as well.`,
+      '- The first piece for an app that exists: [three places to change](patterns/adding-to-an-app-that-exists.md), before you copy.',
     ].join('\n'),
     ...groups.flatMap(group => {
       const members = cards.filter(card => card.group === group)
@@ -68,8 +74,8 @@ export function looksMarkdown({ looks }: Collection): string {
   return `${[
     '# Looks',
     '> Eight looks, each a design of its own: letters, frame, colours, shapes and movement. A product keeps one on all its pages.',
-    ['| Look | For | Frame | Start page | Main list |', '| --- | --- | --- | --- | --- |', ...looks.map(look => `| [${look.preset}](looks/${look.preset}.md) | ${look.suits} | ${look.shell} | ${look.dashboard} | ${look.list} |`)].join('\n'),
-    `Take the one whose second column fits the people who use the product, then its whole row. Compare them on one application: ${home}looks`,
+    ['| Look | For | Frame | Start page | Main list |', '| --- | --- | --- | --- | --- |', ...looks.map(look => `| [${look.preset}](looks/${look.preset}.md) | ${look.suits} | ${look.shell} | ${startPage(look)} | ${look.list} |`)].join('\n'),
+    `Keep the look the person named. Else take the row whose second column fits the people who use the product, whole; of two that fit alike, the one the last project did not take. Compare them on one application: ${home}looks`,
     `\`node copy.mjs start <look>\` sets a project up in it. The product has a brand: the page of a look names the tokens its colour goes into, all of them together. [How to choose](patterns/choosing-a-look.md), with what each look asks of a page.`,
   ].join('\n\n')}\n`
 }

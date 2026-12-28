@@ -16,11 +16,11 @@ export const notHere: readonly Missing[] = [
   { words: ['color picker', 'colour picker'], use: 'the native `<input type="color">`' },
   { words: ['rating', 'stars'], use: '`RadioGroup`' },
   { words: ['wysiwyg editor'], use: '`Markdown`, with toolbar and preview' },
-  { words: ['infinite scroll', 'virtual list', 'virtual scroll'], use: '`Pagination`, with `cursor` for long lists' },
+  { words: ['infinite scroll', 'virtual list', 'virtual scroll'], use: '`Pagination`: with pages while the total is known, with `mode="cursor"` where nobody counts it' },
   { words: ['carousel', 'slideshow'], use: '`Card`s in a grid with `Pagination`, nothing hidden' },
   { words: ['calendar view'], use: 'a `Table` with start and end' },
   { words: ['divider', 'separator'], use: 'space first, else a border in `--ui-border`' },
-  { words: ['stack', 'flex', 'layout grid'], use: 'CSS with `gap: var(--ui-space-4)`; there are no layout components' },
+  { words: ['stack', 'flex', 'layout grid'], use: 'CSS with `gap: var(--ui-space-4)`; the column of a page is `Page`, a list beside its open record `Panes`' },
   { words: ['map', 'video player', 'code editor', 'spreadsheet'], use: 'a library of its own, dressed in the `--ui-*` tokens' },
   { words: ['hero', 'pricing table', 'testimonials'], use: 'none, the collection has no marketing pages' },
 ]

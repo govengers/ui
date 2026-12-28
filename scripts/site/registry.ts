@@ -7,7 +7,7 @@ import { join, posix } from 'node:path'
 import { addressOf, home, repository } from '../../demo/src/site/files/prompts'
 import { clientImports } from '../client'
 import { foundation, type Contract, type Message } from '../contract'
-import type { Look } from '../../demo/src/looks'
+import { startPage, type Look } from '../../demo/src/looks'
 import { stillMissing } from '../not-here'
 import { lookData } from './looks'
 import { isPiece, read, withoutNumbers, withoutNumbersInComments, type Collection, type Files } from './collection'
@@ -88,7 +88,7 @@ function lookItem(collection: Collection, look: Look): Item {
 /** What a project's files say about its look. */
 function fillOf(collection: Collection, look: Look): Record<string, string> {
   const { letters: { text, headings, code } } = lookData(collection, look)
-  return { LAYOUT: look.shell, START: look.dashboard, LIST: look.list, SUITS: look.suits, LETTERS: [...new Set([text, headings, code])].join(', ') }
+  return { LAYOUT: look.shell, START: startPage(look), LIST: look.list, SUITS: look.suits, LETTERS: [...new Set([text, headings, code])].join(', ') }
 }
 
 export interface Given {

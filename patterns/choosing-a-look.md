@@ -10,7 +10,7 @@ status: ready
 
 # Choosing a look
 
-Every project keeps one look on all its pages (P3), and two projects need not share it. A look is a
+Every project keeps one look on all its pages, and two projects need not share it. A look is a
 preset plus the recipes that suit it. The site compares them on one running application (`/looks`);
 the page of each look (`/looks/<preset>`) says what it is for and what not, takes your own accent and
 measures it, and copies the instruction for a coding agent.
@@ -22,11 +22,11 @@ measures it, and copies the instruction for a coding agent.
 | `neutral` | Internal tools people read and fill in all day, where nothing else should draw attention. | sidebar | none | Dashboard | ListPage |
 | `soft` | Products a small team opens a few times a day: few things at once, said in whole sentences. | sidebar | round tiles | MosaicDashboard | ListPage |
 | `paper` | Hospitality, services and documents: warm, calm, one sheet to read at a time. | top | herringbone | FigureDashboard | ListPage |
-| `slate` | Technical products and consoles, where many rows and several panes are in view at once. | bar | signals | WatchDashboard | ListPage |
+| `slate` | Technical products and consoles, where many rows and several panes are in view at once. | bar | signals | WatchDashboard with `arrange="panes"` | ListPage |
 | `ledger` | Finance, law and administration: columns that add up, ruled like an account book. | top | account book | FigureDashboard | ListPage |
 | `signal` | Workshops, warehouses and events: read from a step away, pressed with gloves on. | tiles | loading bays | MosaicDashboard | ListPage |
 | `harbour` | Operations, dispatch and monitoring: open all day, what waits for somebody comes first. | sidebar | depth lines | WatchDashboard | ListPage |
-| `orchard` | Clubs, communities and shops, where people look for a face or a place. | top | planting plan | MosaicDashboard | Directory |
+| `orchard` | Clubs, communities and shops, where people look for a face or a place. | top | planting plan | MosaicDashboard with `pictures` | Directory |
 
 `signal` has four rules, and a page of yours keeps them: a strong line of 2 px stands around what can be pressed and
 around nothing else; only headings and what can be pressed are set in the condensed bold face; yellow says "here"
@@ -94,8 +94,8 @@ least 78rem wide and without a dock; else the head stands above the page, as in 
 
 ## Choose
 
-1. Ask which looks the last projects took and set those aside.
-2. From the rest take the one whose "Suits" fits the audience, not the one that looks newest.
+1. The human named a look: keep it. Else take the one whose "Suits" fits the audience, not the one that looks newest.
+2. Two fit alike: the one the last project did not take, so that two products of one house can be told apart.
 3. Take the whole row. Swap a recipe only for a reason in the content: one leading number is a
    `FigureDashboard`, work that is done right there with unlike things beside it a `MosaicDashboard`,
    one figure and what waits a `Dashboard`, what is late or stuck a `WatchDashboard`; records known by

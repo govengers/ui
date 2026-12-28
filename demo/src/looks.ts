@@ -31,6 +31,9 @@ export const looks: readonly Look[] = [
   { preset: 'orchard', suits: 'Clubs, communities and shops, where people look for a face or a place.', shell: 'top', pattern: 'planting plan', dashboard: 'MosaicDashboard', pictures: true, list: 'Directory' },
 ]
 
+/** The start page of a look as Markdown, with the prop the look needs: WatchDashboard with `arrange="panes"`. */
+export const startPage = ({ dashboard, arrange, pictures }: Look, name: string = dashboard): string => `${name}${arrange ? ` with \`arrange="${arrange}"\`` : ''}${pictures ? ' with `pictures`' : ''}`
+
 /** What a human pastes to a coding agent in the target project. */
 export function instruction(look: Look, derived = false): string {
   if (derived) return `Set up the UI from govengers/ui (ui-start, full mode) for the brand "${look.preset}": take brands/${look.preset}/DESIGN.md as the project's DESIGN.md and brands/${look.preset}/preset.css as src/ui/presets/${look.preset}.css${look.fonts ? `, ui/fonts/${look.fonts}.css with the files it names` : ''}, then work through the implementation plan in DESIGN.md step by step.`

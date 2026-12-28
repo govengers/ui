@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { instruction, looks } from './looks'
+import { instruction, looks, startPage } from './looks'
 import { words } from './site/guides/words'
 
 const root = join(import.meta.dir, '..', '..')
@@ -14,7 +14,7 @@ describe('looks', () => {
   })
   test('the pattern card lists the same combinations', () => {
     const card = readFileSync(join(root, 'patterns', 'choosing-a-look.md'), 'utf8')
-    for (const look of looks) expect(card).toContain(`| \`${look.preset}\` | ${look.suits} | ${look.shell} | ${look.pattern} | ${look.dashboard} | ${look.list} |`)
+    for (const look of looks) expect(card).toContain(`| \`${look.preset}\` | ${look.suits} | ${look.shell} | ${look.pattern} | ${startPage(look)} | ${look.list} |`)
     for (const look of looks) expect(card).toContain(`| \`${look.preset}\` | ${words[look.preset]!.not.why} | \`${words[look.preset]!.not.take}\` |`)
   })
   test('the pages with pictures are said where the look is explained', () => {
