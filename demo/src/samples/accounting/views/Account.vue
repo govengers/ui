@@ -27,6 +27,7 @@ import EntryDrawer from '../parts/EntryDrawer.vue'
 import { firstMonth, lastDayIn, runningMonth, takenOver, useBookPeriod, usePeriodMarks, workingMonth } from '../parts/period'
 import ReadFailed from '../parts/ReadFailed.vue'
 import Side from '../parts/Side.vue'
+import WholeNumbers from '../parts/WholeNumbers.vue'
 import { useWords } from '../parts/words'
 import { accountSheet, trialBalance, type SheetRow } from '../rules/ledger'
 import { addDays, sum } from '../rules/money'
@@ -139,7 +140,7 @@ useShortcuts(() => t('accounting.reports.sheet.keys.group'), () => [
           <template #cell-text="{ row }">
             <template v-if="!row.entry">{{ t('accounting.reports.sheet.opening', { date: date(addDays(days.from, -1)) }) }}</template>
             <template v-else>
-              <span class="text">{{ title(row.entry) }}</span> <Badge v-if="reversalOf(row.entry.id)" class="struck">{{ t('accounting.reports.sheet.reversed') }}</Badge>
+              <WholeNumbers class="text" :text="title(row.entry)" /> <Badge v-if="reversalOf(row.entry.id)" class="struck">{{ t('accounting.reports.sheet.reversed') }}</Badge>
               <span class="small">{{ shortDate(row.entry.date) }} {{ source(row.entry) }}</span>
             </template>
           </template>

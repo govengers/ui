@@ -1,7 +1,7 @@
 // One entry, wherever it opens: who made it from what, how it is corrected, and what was asked about it.
 const en = {
   by: '{date}, posted by {person}', taken: 'Taken over on {date}', title: 'Entry',
-  balances: 'Balances from the previous software', monthly: 'Monthly total from the previous software', payroll: 'Payroll {month}', depreciation: 'Depreciation {month}',
+  balances: 'Balances taken over', monthly: 'Monthly total', payroll: 'Payroll {month}', depreciation: 'Depreciation {month}',
   paper: 'The document',
   isFiled: '{month} is filed. This entry stays as it is and can only be reversed.',
   reversed: 'Reversed on {date}', reverses: 'Takes back the entry of {date}', corrects: 'Replaces the entry of {date}', show: 'Show it',
@@ -22,7 +22,7 @@ const en = {
 
 const de: typeof en = {
   by: '{date}, gebucht von {person}', taken: 'Übernommen am {date}', title: 'Buchung',
-  balances: 'Salden aus dem Vorsystem', monthly: 'Monatssumme aus dem Vorsystem', payroll: 'Löhne und Gehälter {month}', depreciation: 'Abschreibungen {month}',
+  balances: 'Übernommene Salden', monthly: 'Monatssumme', payroll: 'Löhne und Gehälter {month}', depreciation: 'Abschreibungen {month}',
   paper: 'Der Beleg',
   isFiled: 'Der {month} ist übermittelt. Diese Buchung bleibt, wie sie ist, und lässt sich nur stornieren.',
   reversed: 'Storniert am {date}', reverses: 'Storniert die Buchung vom {date}', corrects: 'Ersetzt die Buchung vom {date}', show: 'Zeigen',
