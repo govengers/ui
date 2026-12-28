@@ -45,7 +45,8 @@ watch(filter, (next, _, onCleanup) => {
 
 const statuses: readonly CustomerStatus[] = ['active', 'onHold', 'churned']
 const tabs = computed(() => [{ value: 'all', label: t('customers.directory.all') }, ...statuses.map(value => ({ value, label: t(`customers.directory.status.${value}`) }))])
-const variant: Record<CustomerStatus, 'success' | 'warning' | 'neutral'> = { active: 'success', onHold: 'warning', churned: 'neutral' }
+/** Only the status somebody has to see has a colour. */
+const tone: Partial<Record<CustomerStatus, 'warning'>> = { onHold: 'warning' }
 </script>
 
 <template>
@@ -67,10 +68,10 @@ const variant: Record<CustomerStatus, 'success' | 'warning' | 'neutral'> = { act
     <ul v-else class="grid" :aria-busy="customers.stale.value || undefined">
       <li v-for="customer in customers.items.value" :key="customer.id">
         <Card :to="`/customers/${customer.id}`" class="entry">
-          <Avatar :name="customer.name" size="lg" aria-hidden="true" />
+          <Avatar :name="customer.name" kind="company" size="lg" aria-hidden="true" />
           <h2 class="entry__name">{{ customer.name }}</h2>
           <p class="entry__place">{{ formatCountry(customer.country, locale) }}</p>
-          <p class="entry__foot"><Badge :variant="variant[customer.status]" dot>{{ t(`customers.directory.status.${customer.status}`) }}</Badge> <span>{{ formatCurrency(customer.revenue, locale, 'EUR', { maximumFractionDigits: 0 }) }}</span></p>
+          <p class="entry__foot"><Badge :variant="tone[customer.status]" :plain="!tone[customer.status]">{{ t(`customers.directory.status.${customer.status}`) }}</Badge> <span>{{ formatCurrency(customer.revenue, locale, 'EUR', { maximumFractionDigits: 0 }) }}</span></p>
         </Card>
       </li>
     </ul>

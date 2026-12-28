@@ -250,7 +250,7 @@ useAgentAction(deleteCustomer, params => connection.value.call(calls.deleteCusto
         <RangePicker v-model="range" sync-query />
         <ColumnsPicker v-model="visible" :columns="columnList" storage-key="customers.list.columns" />
       </template>
-      <template #cell-status="{ row }"><Badge :variant="statusTone[row.status]" dot>{{ t(statusKeys[row.status]) }}</Badge></template>
+      <template #cell-status="{ row }"><Badge :variant="statusTone[row.status]" :plain="!statusTone[row.status]">{{ t(statusKeys[row.status]) }}</Badge></template>
       <template #cell-country="{ row }">{{ names.country(row.country) }}</template>
       <template #cell-owner="{ row }">{{ names.owner(row.owner) }}</template>
       <template #cell-revenue="{ row }">{{ formatCurrency(row.revenue, locale, 'EUR') }}</template>
@@ -282,7 +282,7 @@ useAgentAction(deleteCustomer, params => connection.value.call(calls.deleteCusto
         <dl v-else-if="item" class="summary">
           <dt>{{ t('customers.list.fields.name') }}</dt><dd>{{ item.name }}</dd>
           <dt>{{ t('customers.list.fields.email') }}</dt><dd>{{ item.email }}</dd>
-          <dt>{{ t('customers.list.fields.status') }}</dt><dd><Badge :variant="statusTone[item.status]" dot>{{ t(statusKeys[item.status]) }}</Badge></dd>
+          <dt>{{ t('customers.list.fields.status') }}</dt><dd><Badge :variant="statusTone[item.status]" :plain="!statusTone[item.status]">{{ t(statusKeys[item.status]) }}</Badge></dd>
           <dt>{{ t('customers.list.fields.country') }}</dt><dd>{{ names.country(item.country) }}</dd>
           <dt>{{ t('customers.list.fields.owner') }}</dt><dd>{{ names.owner(item.owner) }}</dd>
           <dt>{{ t('customers.list.fields.revenue') }}</dt><dd>{{ formatCurrency(item.revenue, locale, 'EUR') }}</dd>

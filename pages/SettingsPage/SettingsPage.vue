@@ -216,7 +216,7 @@ useAgentAction(deleteWorkspace, () => { confirming.value = true })
       <Card :title="t('settings.danger.title')" as="section">
         <div class="settings-page__danger">
           <p>{{ t('settings.danger.description') }}</p>
-          <Button variant="danger" data-action="deleteWorkspace" @click="confirming = true">{{ t('settings.danger.delete') }}</Button>
+          <Button variant="danger-quiet" data-action="deleteWorkspace" @click="confirming = true">{{ t('settings.danger.delete') }}</Button>
         </div>
       </Card>
       <Dialog

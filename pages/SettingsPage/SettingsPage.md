@@ -51,7 +51,7 @@ Do not load:
 | General | `DetailForm` "Workspace": company name, support email, time zone, default language | `useLiveForm(live.settings, calls.updateSettings, pick)`: Save sends only the touched fields |
 | Profile | "Profile": `Avatar`, `FileUpload` for the picture, name and email read only; "Appearance": theme (`RadioGroup`, three options) and language (`Select`) | `useLive(live.me)`, the signed-in user, `uploads.uploadFile`, `useTheme()`, the vue-i18n `locale` |
 | Notifications | two `Switch`es that save on change and toast "Saved" | a second `useLiveForm` on `live.settings` with its own `pick`; a refusal resets the switch |
-| Danger zone | the explanation and a danger Button; a danger `Dialog` whose Delete refuses until the name matches: a wrong name gets a field error and the focus back in the name | the name is `companyName` of the General form's record |
+| Danger zone | the explanation and a `danger-quiet` Button; a danger `Dialog` whose Delete refuses until the name matches: a wrong name gets a field error and the focus back in the name | the name is `companyName` of the General form's record |
 
 ## Props
 

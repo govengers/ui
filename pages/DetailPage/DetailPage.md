@@ -12,7 +12,7 @@ laws: [chunking, pareto-principle]
 
 # DetailPage
 
-One record (D33), written for a customer: the header with the back link, the status Badge, the
+One record (D33), written for a customer: the header with the back link, the status as a Badge where it is not "Active", the
 "customer since" line and Delete; the record's fields as an inline edit form that saves only the
 touched fields; the status lifecycle with its allowed transitions; the customer's recent orders
 with a link to the full list. Not found, refused and stale are handled once for the whole page.

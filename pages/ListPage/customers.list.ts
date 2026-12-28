@@ -21,7 +21,8 @@ export const statusKeys: Record<CustomerStatus, string> = {
   onHold: 'customers.list.status.onHold',
   churned: 'customers.list.status.churned',
 }
-export const statusTone: Record<CustomerStatus, 'success' | 'warning' | 'neutral'> = { active: 'success', onHold: 'warning', churned: 'neutral' }
+/** Only the status somebody has to see has a colour; the others stay plain words. */
+export const statusTone: Partial<Record<CustomerStatus, 'warning'>> = { onHold: 'warning' }
 
 /** The application's tag vocabulary: a list field gets no distinct read, so its values are given. */
 export const tags = ['enterprise', 'smb', 'partner', 'priority', 'trial', 'reseller', 'public-sector'] as const

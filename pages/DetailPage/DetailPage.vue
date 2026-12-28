@@ -80,7 +80,8 @@ const orderKeys: Record<OrderStatus, string> = {
   draft: 'customers.detail.orderStatus.draft', open: 'customers.detail.orderStatus.open', paid: 'customers.detail.orderStatus.paid',
   shipped: 'customers.detail.orderStatus.shipped', cancelled: 'customers.detail.orderStatus.cancelled',
 }
-const orderTone: Record<OrderStatus, 'neutral' | 'accent' | 'success' | 'danger'> = { draft: 'neutral', open: 'accent', paid: 'success', shipped: 'success', cancelled: 'danger' }
+/** What is still to do, and what fell through; the others stay plain. */
+const orderTone: Partial<Record<OrderStatus, 'info' | 'danger'>> = { open: 'info', cancelled: 'danger' }
 const orderColumns = computed((): TableColumn[] => [
   { key: 'number', label: t('customers.detail.fields.number') },
   { key: 'status', label: t('customers.detail.fields.status'), width: '8rem' },
@@ -114,12 +115,10 @@ useAgentAction(deleteCustomer, () => remove())
 <template>
   <Page data-page="customers.detail">
     <PageHeader :title="customer?.name ?? t('customers.detail.title')" :back="listRoute" :back-label="t('customers.detail.back')">
-      <template v-if="customer" #subtitle>
-        <Badge :variant="tone[customer.status]" dot>{{ t(statusKeys[customer.status]) }}</Badge>
-        {{ t('customers.detail.since', { date: formatDate(customer.createdAt, locale) }) }}
-      </template>
+      <template v-if="customer && customer.status !== 'active'" #status><Badge :variant="tone[customer.status]">{{ t(statusKeys[customer.status]) }}</Badge></template>
+      <template v-if="customer" #subtitle>{{ t('customers.detail.since', { date: formatDate(customer.createdAt, locale) }) }}</template>
       <template v-if="customer" #actions>
-        <Button variant="danger" data-action="deleteCustomer" @click="confirming = true">
+        <Button variant="danger-quiet" data-action="deleteCustomer" @click="confirming = true">
           <template #icon><Icon name="trash" /></template>{{ t('customers.detail.delete') }}
         </Button>
       </template>
@@ -155,11 +154,11 @@ useAgentAction(deleteCustomer, () => remove())
       </div>
       <Card v-if="customer" :title="t('customers.detail.orders')" as="section">
         <template #actions>
-          <Button variant="ghost" size="sm" :to="ordersRoute">{{ t('customers.detail.allOrders') }}<Icon name="arrow-right" size="sm" /></Button>
+          <Button variant="ghost" size="sm" :to="ordersRoute">{{ t('customers.detail.allOrders') }}</Button>
         </template>
         <SearchTable :target="live.orders" :filter="ordersFilter" :columns="orderColumns" row-key="id" mode="cursor" :page-size="5"
           :default-sort="{ key: 'createdAt', direction: 'desc' }" :caption="t('customers.detail.orders')">
-          <template #cell-status="{ row }"><Badge :variant="orderTone[row.status]">{{ t(orderKeys[row.status]) }}</Badge></template>
+          <template #cell-status="{ row }"><Badge :variant="orderTone[row.status]" :plain="!orderTone[row.status]">{{ t(orderKeys[row.status]) }}</Badge></template>
           <template #cell-total="{ row }">{{ formatCurrency(row.total, locale, row.currency) }}</template>
           <template #cell-createdAt="{ row }">{{ formatDate(row.createdAt, locale) }}</template>
         </SearchTable>

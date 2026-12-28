@@ -73,9 +73,8 @@ const statusLabel = computed<Record<OrderStatus, string>>(() => ({
   draft: t('home.dashboard.status.draft'), open: t('home.dashboard.status.open'), paid: t('home.dashboard.status.paid'),
   shipped: t('home.dashboard.status.shipped'), cancelled: t('home.dashboard.status.cancelled'),
 }))
-const statusVariant: Record<OrderStatus, 'neutral' | 'accent' | 'success' | 'warning' | 'danger'> = {
-  draft: 'neutral', open: 'accent', paid: 'success', shipped: 'success', cancelled: 'danger',
-}
+/** What is still to do, and what fell through; the others stay plain. */
+const statusVariant: Partial<Record<OrderStatus, 'info' | 'danger'>> = { open: 'info', cancelled: 'danger' }
 </script>
 
 <template>
@@ -118,7 +117,7 @@ const statusVariant: Record<OrderStatus, 'neutral' | 'accent' | 'success' | 'war
       <template #actions><Button variant="ghost" size="sm" to="/orders">{{ t('home.dashboard.recent.all') }}</Button></template>
       <Table :columns="columns" :rows="recent.items.value" row-key="id" :loading="recent.loading.value" :caption="t('home.dashboard.recent.caption')">
         <template #cell-status="{ row }">
-          <Badge :variant="statusVariant[row.status]" dot>{{ statusLabel[row.status] }}</Badge>
+          <Badge :variant="statusVariant[row.status]" :plain="!statusVariant[row.status]">{{ statusLabel[row.status] }}</Badge>
         </template>
         <template #cell-total="{ row }">{{ formatCurrency(row.total, locale, row.currency) }}</template>
         <template #cell-createdAt="{ row }">{{ formatAge(row.createdAt, locale) }}</template>
