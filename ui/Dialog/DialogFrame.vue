@@ -151,6 +151,8 @@ function onEscape(event: KeyboardEvent): void {
   --_end: var(--ui-space-3);
   --ui-sticky-top: calc(-1 * var(--_start));
   --ui-sticky-bottom: calc(-1 * var(--_end));
+  /* What is placed absolutely in it, a text for screen readers for one, scrolls with it and gives the panel nothing to scroll. */
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
