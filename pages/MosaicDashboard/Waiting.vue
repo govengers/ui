@@ -18,6 +18,8 @@ const props = defineProps<{
   orders: LiveList<OrdersListQuery, Order>
   /** What the server adds up over all of them. */
   sums: OrdersWaiting | undefined
+  /** No order was ever placed. */
+  blank: boolean
 }>()
 const { t, locale } = useI18n()
 const minute = useNow()
@@ -27,7 +29,7 @@ const euro = (value: number): string => formatCurrency(value, locale.value, 'EUR
 const sentence = computed<Sentence>(() => {
   const { sums } = props
   if (!sums) return { says: t('home.mosaic.waiting.list'), to }
-  if (sums.orders === 0) return { says: t('home.mosaic.waiting.none'), rest: t('home.mosaic.waiting.noneRest') }
+  if (sums.orders === 0) return { says: t('home.mosaic.waiting.none'), rest: t(props.blank ? 'home.mosaic.waiting.blankRest' : 'home.mosaic.waiting.noneRest') }
   return { says: t('home.mosaic.waiting.says', { sum: euro(sums.total) }), rest: sums.late > 0 ? t('home.mosaic.waiting.late', { sum: euro(sums.lateTotal) }) : t('home.mosaic.waiting.onTime'), to }
 })
 const items = computed(() => props.orders.items.value.map((order) => {
@@ -43,8 +45,8 @@ const more = computed(() => (props.orders.total.value ?? 0) - items.value.length
 </script>
 
 <template>
-  <Tile :sentence="sentence" :loading="orders.loading.value">
-    <ItemList v-if="orders.total.value !== 0" class="rows" :label="t('home.mosaic.waiting.list')" :items="items" :follow="false" of="open" :loading="orders.loading.value" :loading-rows="5" :error="orders.error.value && t('ui.emptyFailed')" />
+  <Tile :sentence="sentence" :loading="orders.loading.value" :failed="orders.error.value !== undefined && items.length === 0">
+    <ItemList v-if="orders.total.value !== 0" class="rows" :label="t('home.mosaic.waiting.list')" :items="items" :follow="false" of="open" :loading="orders.loading.value" :loading-rows="5" />
     <RouterLink v-if="more > 0" class="more" :to="to">{{ t('home.mosaic.more', { n: formatNumber(more, locale) }) }}</RouterLink>
   </Tile>
 </template>

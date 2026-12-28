@@ -21,17 +21,20 @@ const sentence = computed<Sentence>(() => {
   const before = props.months?.at(-2)
   const month = nameOf(now.value.month)
   return {
-    says: t('home.mosaic.month.says', { count: count(now.value.orders) }, now.value.orders), to, joins: true,
+    says: t('home.mosaic.month.says', { count: count(now.value.orders) }, now.value.orders), joins: true,
+    ...(now.value.orders > 0 ? { to } : {}),
     rest: before?.orders ? t('home.mosaic.month.rest', { month, before: nameOf(before.month), count: count(before.orders) }) : t('home.mosaic.month.restAlone', { month }),
   }
 })
+/** Twelve months without an order have no course to show. */
+const course = computed(() => props.loading || (props.months ?? []).some(({ orders }) => orders > 0))
 const ends = computed<[string, string]>(() => [props.months?.[0], now.value].map((month) => (month ? nameOf(month.month, { month: 'short', year: 'numeric' }) : '')) as [string, string])
 </script>
 
 <template>
   <Tile small :sentence="sentence" :loading="loading" :failed="failed && !months">
     <Sparkline
-      type="bar" :loading="loading" :ends="ends" :values="(months ?? []).map(({ orders }) => orders)"
+      v-if="course" type="bar" :loading="loading" :ends="ends" :values="(months ?? []).map(({ orders }) => orders)"
       :label="t('home.mosaic.month.course', { count: count(now?.orders ?? 0), month: now ? nameOf(now.month) : '' })"
     />
   </Tile>

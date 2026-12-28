@@ -63,7 +63,7 @@ async function ship({ id, number }: { id: string; number: string }): Promise<voi
   <section class="to-ship" :aria-label="t('home.mosaic.toShip.list')">
     <BrandPanel plain>
       <Says leads :sentence="sentence" :loading="orders.loading.value" />
-      <ItemList v-if="total !== 0" class="to-ship__rows" :label="t('home.mosaic.toShip.list')" :items="items" :follow="false" of="paid" :loading="orders.loading.value" :loading-rows="5" :error="orders.error.value && t('ui.emptyFailed')">
+      <ItemList v-if="total !== 0" class="to-ship__rows" :label="t('home.mosaic.toShip.list')" :items="items" :follow="false" of="paid" :loading="orders.loading.value" :loading-rows="3" :error="orders.error.value && t('ui.emptyFailed')">
         <template #action="{ item }"><Button size="sm" data-action="shipOrders" :aria-label="t('home.mosaic.toShip.shipOne', { number: item.number })" :loading="shipping.includes(item.id)" @click="ship(item)">{{ t('home.mosaic.toShip.ship') }}</Button></template>
       </ItemList>
       <Button v-if="blank && total === 0" class="to-ship__next" to="/customers">{{ t('home.mosaic.toShip.customers') }}</Button>
@@ -75,7 +75,7 @@ async function ship({ id, number }: { id: string; number: string }): Promise<voi
 <style scoped>
 .to-ship { display: grid; min-width: 0; border-radius: var(--ui-radius-card); overflow: clip; }
 /* The text of the rows stands under the sentence, and what lies under a row reaches past it. */
-.to-ship__rows { --ui-list-p: var(--ui-brand-p); margin-block-start: auto; margin-inline: calc(-1 * var(--ui-brand-p)); padding-block-start: var(--ui-space-3); }
+.to-ship__rows { --ui-list-p: var(--ui-brand-p); margin-inline: calc(-1 * var(--ui-brand-p)); padding-block-start: var(--ui-space-4); }
 .to-ship__more { align-self: start; font-size: var(--ui-text-sm); }
-.to-ship__next { align-self: start; }
+.to-ship__next { align-self: start; margin-block-start: var(--ui-space-4); }
 </style>

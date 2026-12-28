@@ -58,7 +58,7 @@ useAgentAction(shipOrders, (params) => connection.value.call(calls.shipOrders, {
         <ToShip class="mosaic__lead" :orders="paid" :blank="blank" />
         <MonthSoFar :months="months.data.value" :loading="months.loading.value" :failed="months.error.value !== undefined" />
         <Arrivals :customers="arrivals" />
-        <Waiting class="mosaic__wide" :orders="open" :sums="sums.data.value" />
+        <Waiting class="mosaic__wide" :orders="open" :sums="sums.data.value" :blank="blank" />
         <Largest class="mosaic__wide" :customers="largest" />
       </div>
     </div>
@@ -67,7 +67,7 @@ useAgentAction(shipOrders, (params) => connection.value.call(calls.shipOrders, {
 
 <style scoped>
 /* The page's own width decides, not the screen's: the same beside a sidebar, a dock or in a frame. */
-.mosaic { container-type: inline-size; }
+.mosaic { container: mosaic / inline-size; }
 .mosaic__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ui-grid-gap); background: var(--ui-grid-line); }
 .mosaic__grid > * { grid-column: 1 / -1; }
 @container (min-width: 40rem) { .mosaic__grid > :not(.mosaic__lead, .mosaic__wide) { grid-column: span 1; } }

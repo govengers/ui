@@ -49,10 +49,10 @@ Do not load:
 
 | Tile | Place | Says | Leads to |
 |------|-------|------|----------|
-| `ToShip` | large, the `h1` of the page | "3 orders to ship. The first was paid 2 days ago.", five rows, the longest waiting first, each with "Ship" | the paid orders |
+| `ToShip` | large, the `h1` of the page | "3 orders to ship. The first was paid 2 days ago.", up to five rows, the longest waiting first, each with "Ship" | the paid orders |
 | `MonthSoFar` | small | "25 orders so far in January. December had 46.", the twelve months before as bars | the orders of this month |
 | `Arrivals` | small | "5 new customers in January.", their faces | the customers of this month |
-| `Waiting` | wide | "€7,091.05 to come in. €3,644.55 of it is late.", five rows, the longest late first | the open orders |
+| `Waiting` | wide | "€7,091.05 to come in. €3,644.55 of it is late.", up to five rows, the longest late first | the open orders |
 | `Largest` | wide | "The 7 largest customers paid €163,113 so far.", a `BarList` | the customers by revenue |
 
 A tile of your own: the read in `MosaicDashboard.vue`, a component that turns it into a `Sentence` and puts it into
@@ -63,7 +63,7 @@ where is the grid's business (`mosaic__lead`, `mosaic__wide`), never the tile's.
 
 - Loading: two lines for each sentence and the shape of what comes under it.
 - Failed: one Banner with one Retry for all reads. A tile then names what it is about, "Orders waiting for payment", and says
-  "This could not be loaded", never "Every order is paid". Rows that were there stay.
+  "This could not be loaded", never "Nothing to come in". Rows that were there stay.
 - Empty: a sentence of its own each. "Nothing to ship. Everything that is paid is on its way." is another one than "No
   orders yet", which has the way to the customers.
 - More than five rows: "11 more" leads to the rest.

@@ -65,10 +65,11 @@ test('an empty workspace says so in every tile and leads on', async () => {
   engine.show('empty')
   await settle(8)
   expect(says(root)).toEqual([
-    'No orders yet. The first one stands here as soon as it is paid.', expect.stringMatching(/^0 orders so far in \w+\.$/), expect.stringMatching(/^No new customer in \w+ so far\.$/),
-    'Every order is paid. No money is still to come in.', 'No customer has paid yet. The largest ones will stand here.',
+    'No orders yet. The first one stands here as soon as it is paid.', expect.stringMatching(/^No orders so far in \w+\.$/), expect.stringMatching(/^No new customer in \w+ so far\.$/),
+    'Nothing to come in. Orders waiting for payment will stand here.', 'No customer has paid yet. The largest ones will stand here.',
   ])
   expect(text(root.querySelector('.to-ship a[href="/customers"]'))).toBe('Go to customers')
+  expect(root.querySelector('.ui-sparkline')).toBeNull()
 })
 
 test('one Banner with one Retry, and no tile claims something it could not read', async () => {
