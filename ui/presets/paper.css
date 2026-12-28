@@ -123,9 +123,9 @@
   --ui-badge-tint: 6%;
   --ui-badge-line: 60%;
 
-  --ui-shadow-sm: 0 1px 1px rgb(0 40 52 / 0.12);
-  --ui-shadow-md: 0 1px 0 rgb(0 40 52 / 0.12), 0 8px 22px rgb(48 32 8 / 0.18);
-  --ui-shadow-lg: 0 2px 0 rgb(0 40 52 / 0.14), 0 14px 32px rgb(48 32 8 / 0.24);
+  --ui-shadow-sm: 0 1px 1px light-dark(rgb(0 40 52 / 0.12), rgb(0 0 0 / 0.3));
+  --ui-shadow-md: 0 1px 0 light-dark(rgb(0 40 52 / 0.12), rgb(0 0 0 / 0.3)), 0 8px 22px light-dark(rgb(48 32 8 / 0.18), rgb(0 0 0 / 0.4));
+  --ui-shadow-lg: 0 2px 0 light-dark(rgb(0 40 52 / 0.14), rgb(0 0 0 / 0.3)), 0 14px 32px light-dark(rgb(48 32 8 / 0.24), rgb(0 0 0 / 0.5));
 
   /* Calm: short ways. */
   --ui-motion: 0.75;
