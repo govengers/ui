@@ -143,6 +143,8 @@ function once(event: KeyboardEvent): void {
 .ui-button[data-size="sm"] { --_h: var(--ui-control-h-sm); gap: calc(var(--ui-space-1) * 1.5); padding-inline: var(--ui-space-3); font-size: var(--ui-text-control-sm); }
 .ui-button[data-size="lg"] { --_h: var(--ui-control-h-lg); font-size: max(var(--ui-text-md), var(--ui-text-control)); }
 .ui-button[data-icon-only] { padding: 0; }
+/* A short word in a small Button that is as high as a finger stood in a circle or a square, as an icon does. */
+.ui-button:where(:has(> .ui-button__label)) { min-width: calc(var(--_h) * 1.3); }
 /* Its words are never cut, unless a class of the page makes it narrower than they are. */
 .ui-button__label { min-width: 0; overflow: clip; text-overflow: ellipsis; }
 /* The full width of its place, and more than one line where that is still too little (a phone, German). */
