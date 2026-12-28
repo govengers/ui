@@ -105,6 +105,8 @@ td[data-field="off"] { color: var(--ui-muted); }
 }
 
 @media print {
+  /* As the head of a Table: paper has no ground. */
+  th { --ui-table-head: transparent; --ui-on-table-head: var(--ui-muted); }
   /* Every column gives a little to the words. */
   .ui-lines-read { --_pad: var(--ui-space-2); color-scheme: light; }
   thead { display: table-header-group; }

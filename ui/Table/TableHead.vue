@@ -143,7 +143,8 @@ th:not([aria-sort]) > .ui-table-head__sort:focus-visible > .ui-table-head__arrow
 @container (max-width: 34rem) { .ui-table-head { display: none; } }
 /* A browser repeats the head on every sheet, but nothing of a button in it. */
 @media print {
-  .ui-table-head { position: static; }
+  /* Without a ground: paper has none, and names in the ink of a dark one are not read on it. */
+  .ui-table-head { position: static; --ui-table-head: transparent; --ui-on-table-head: var(--ui-muted); --ui-on-table-head-active: var(--ui-ink); }
   .ui-table-head__sort { display: contents; text-align: inherit; }
   .ui-table-head__sort > .ui-table-head__name { display: inline; }
   th > .ui-table-head__sort > .ui-table-head__arrow { display: none; }
