@@ -41,7 +41,7 @@ header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--u
 header > :not(h2, .open) { grid-column: 1 / -1; }
 .open { align-self: start; }
 h2 { font-size: var(--ui-text-xl); outline-offset: var(--ui-space-1); overflow-wrap: anywhere; }
-.matter { display: grid; align-content: start; gap: var(--ui-space-6); min-height: 0; padding: 0 var(--ui-pane-p) var(--ui-pane-p); overflow-y: auto; overscroll-behavior: contain; }
+.matter { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--ui-space-6); min-height: 0; padding: 0 var(--ui-pane-p) var(--ui-pane-p); overflow-y: auto; overscroll-behavior: contain; }
 /* What is scrolled under the head shows an edge. */
 @supports (animation-timeline: scroll()) {
   .matter { border-block-start: var(--ui-border-width) solid transparent; animation: edge linear both; animation-timeline: scroll(self); animation-range: 0 var(--ui-space-4); }

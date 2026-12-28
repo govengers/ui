@@ -28,7 +28,7 @@ const ticked = (tasks: readonly { done: boolean }[]): number => tasks.filter(({ 
 </template>
 
 <style scoped>
-.text { display: grid; gap: var(--ui-space-4); }
+.text { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-4); }
 .text :deep(.ui-markdown) { max-width: var(--ui-measure); }
 /* A column is as wide as its longest word; the table scrolls. */
 .text :deep(:is(th, td)) { overflow-wrap: normal; }

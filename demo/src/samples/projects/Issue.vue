@@ -9,7 +9,6 @@ import Banner from '../../../../ui/Banner/Banner.vue'
 import Button from '../../../../ui/Button/Button.vue'
 import Card from '../../../../ui/Card/Card.vue'
 import Dialog from '../../../../ui/Dialog/Dialog.vue'
-import EmptyState from '../../../../ui/EmptyState/EmptyState.vue'
 import Icon from '../../../../ui/Icon/Icon.vue'
 import Page from '../../../../ui/Page/Page.vue'
 import PageHeader from '../../../../ui/PageHeader/PageHeader.vue'
@@ -111,11 +110,9 @@ useShortcuts(() => t('projects.nav.issue'), () => [
 
 <template>
   <Page data-page="issue">
-    <EmptyState v-if="gone" icon="file" :title="t('projects.issue.gone', { id })" :description="t('projects.issue.goneText')">
-      <template #action><Button :to="up.to">{{ up.label }}</Button></template>
-    </EmptyState>
+    <PageHeader v-if="gone" :title="t('projects.issue.gone', { id })" :subtitle="t('projects.issue.goneText')" :back="up.to" :back-label="up.label" />
     <template v-else>
-      <PageHeader :title="issue?.title ?? id" :subtitle="id" :back="up.to" :back-label="up.label" :loading="!issue && !error" :actions="actions">
+      <PageHeader :title="issue?.title ?? id" :subtitle="error ? undefined : id" :back="up.to" :back-label="up.label" :loading="!issue && !error" :actions="actions">
         <template v-if="issue && !wide" #status><Mark kind="status" :value="issue.status" /></template>
       </PageHeader>
       <Banner v-if="error" variant="danger">{{ explain(error) }}<template #action><Button size="sm" @click="retry()">{{ t('ui.retry') }}</Button></template></Banner>
@@ -159,7 +156,7 @@ useShortcuts(() => t('projects.nav.issue'), () => [
 <style scoped>
 .issue { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--ui-page-p); }
 .issue:has(> .side) { grid-template-columns: minmax(0, 1fr) 20rem; }
-.body :deep(.ui-card__body) { display: grid; gap: var(--ui-space-6); }
+.body :deep(.ui-card__body) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-6); }
 .side { display: grid; align-content: start; gap: var(--ui-space-5); }
 aside.side { position: sticky; inset-block-start: calc(var(--ui-sticky-top) + var(--ui-page-p)); }
 .none { display: flex; align-items: center; gap: var(--ui-space-3); color: var(--ui-muted); }

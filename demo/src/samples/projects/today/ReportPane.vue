@@ -62,7 +62,7 @@ const strict = { onFailure: 'throw' } as const
 </template>
 
 <style scoped>
-.plan { display: grid; grid-template-columns: 2fr repeat(3, minmax(0, 1fr)); gap: var(--ui-space-4); }
+.plan { display: grid; grid-template-columns: minmax(0, 1fr) 7.5rem 5.5rem 8.5rem; gap: var(--ui-space-4); }
 h3 { grid-column: 1 / -1; font-size: var(--ui-text-md); }
 @container pane (max-width: 36rem) {
   .plan { grid-template-columns: repeat(2, minmax(0, 1fr)); }
