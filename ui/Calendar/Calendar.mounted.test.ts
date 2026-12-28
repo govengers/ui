@@ -1,0 +1,132 @@
+// Calendar mounted: the keys of the grid, a range in either order, days that cannot be chosen, the way
+// to another year. The clock stands on Monday, 28.12.2026.
+import { afterEach, beforeEach, expect, test } from 'bun:test'
+import { ref } from 'vue'
+import { key, mount, settle, type Mounted } from '../../scripts/test/mount'
+import type { Day, Days } from '../dates'
+import { setClock } from '../now'
+import Calendar from './Calendar.vue'
+
+beforeEach(() => setClock(() => new Date(2026, 11, 28, 10).getTime()))
+afterEach(() => setClock())
+
+const at = (view: Mounted, day: Day) => view.root.querySelector<HTMLButtonElement>(`[data-day="${day}"]`)
+const focused = (): string | undefined => (document.activeElement as HTMLElement | null)?.dataset['day']
+const title = (view: Mounted) => view.root.querySelector('.ui-calendar__zoom')!.textContent
+async function open(props: Record<string, unknown> = {}): Promise<Mounted & { day: { value: Day | null }; range: { value: Partial<Days> } }> {
+  const day = ref<Day | null>((props['modelValue'] as Day | undefined) ?? null)
+  const range = ref<Partial<Days>>((props['range'] as Days | undefined) ?? {})
+  const view = mount(Calendar, () => ({ ...props, modelValue: day.value, range: range.value, 'onUpdate:modelValue': (next: Day) => { day.value = next }, 'onUpdate:range': (next: Days) => { range.value = next } }))
+  await settle(1)
+  return { ...view, day, range }
+}
+async function press(view: Mounted, ...keys: string[]): Promise<void> {
+  for (const each of keys) {
+    const [name, shift] = each.startsWith('Shift+') ? [each.slice(6), true] : [each, false]
+    key(document.activeElement!, name, { shiftKey: shift })
+    await settle(1)
+  }
+}
+
+test('one tab stop on today, and the keys walk through days, weeks, months and years', async () => {
+  const view = await open()
+  expect([...view.root.querySelectorAll('[data-day][tabindex="0"]')].map((each) => (each as HTMLElement).dataset['day'])).toEqual(['2026-12-28'])
+  expect(at(view, '2026-12-28')!.getAttribute('aria-current')).toBe('date')
+  at(view, '2026-12-28')!.focus()
+  const seen: (string | undefined)[] = []
+  // English: the week begins on Sunday, the 27th.
+  for (const each of ['ArrowLeft', 'ArrowDown', 'End', 'Home', 'PageDown', 'Shift+PageUp', 'ArrowUp', 't']) {
+    await press(view, each)
+    seen.push(focused())
+  }
+  expect(seen).toEqual(['2026-12-27', '2027-01-03', '2027-01-09', '2027-01-03', '2027-02-03', '2026-02-03', '2026-01-27', '2026-12-28'])
+  expect(view.root.querySelectorAll('[role="row"], tbody tr')).toHaveLength(6)
+})
+
+test('a press chooses; a day of the next month brings that month', async () => {
+  const view = await open({ firstDay: 1 })
+  at(view, '2027-01-05')!.click()
+  await settle(1)
+  expect([view.day.value, title(view)]).toEqual(['2027-01-05', 'January 2027'])
+  expect(view.root.querySelector('[aria-selected="true"] button')!.getAttribute('aria-label')).toBe('Tuesday, January 5, 2027')
+  // Typed or loaded elsewhere: it is on the screen.
+  view.day.value = '2024-02-29'
+  await settle(1)
+  expect([title(view), at(view, '2024-02-29')!.dataset['chosen']]).toEqual(['February 2024', 'true'])
+})
+
+test('a day that is refused stays, says why and takes no press; the arrows end at the limits', async () => {
+  const view = await open({ min: '2026-12-10', max: '2027-01-20', blocked: (day: Day) => (day === '2026-12-24' ? 'We are closed' : undefined), marks: (day: Day) => (day === '2026-12-30' ? { label: 'Delivery' } : undefined) })
+  for (const day of ['2026-12-24', '2026-12-09']) at(view, day)!.click()
+  await settle(1)
+  expect(view.day.value).toBeNull()
+  expect([at(view, '2026-12-24')!.getAttribute('aria-label'), at(view, '2026-12-09')!.getAttribute('aria-label'), at(view, '2026-12-30')!.getAttribute('aria-label')]).toEqual([
+    'Thursday, December 24, 2026, We are closed', 'Wednesday, December 9, 2026, Not before 12/10/2026', 'Wednesday, December 30, 2026, Delivery',
+  ])
+  expect([at(view, '2026-12-24')!.dataset['blocked'], at(view, '2026-12-09')!.dataset['blocked']]).toEqual(['true', undefined])
+  const [back, next] = ['Previous month', 'Next month'].map((name) => view.root.querySelector<HTMLButtonElement>(`[aria-label="${name}"]`)!) as [HTMLButtonElement, HTMLButtonElement]
+  expect([back.disabled, next.disabled]).toEqual([true, false])
+  next.click()
+  await settle(1)
+  expect([back.disabled, next.disabled]).toEqual([false, true])
+  // With the keys: never past the last day.
+  at(view, '2027-01-18')!.focus()
+  await press(view, 'PageDown')
+  expect(focused()).toBe('2027-01-20')
+})
+
+test('a range: two presses in any order, Escape takes the first one back', async () => {
+  const view = await open({ mode: 'range', months: 2 })
+  at(view, '2027-01-06')!.click()
+  await settle(1)
+  expect(view.range.value).toEqual({})
+  at(view, '2026-12-22')!.click()
+  await settle(1)
+  expect(view.range.value).toEqual({ from: '2026-12-22', to: '2027-01-06' })
+  expect(view.root.querySelectorAll('td[aria-selected="true"]')).toHaveLength(16)
+
+  at(view, '2026-12-01')!.click()
+  at(view, '2026-12-01')!.focus()
+  await settle(1)
+  const escape = key(document.activeElement!, 'Escape')
+  await settle(1)
+  expect([escape.defaultPrevented, view.range.value]).toEqual([true, { from: '2026-12-22', to: '2027-01-06' }])
+  expect(view.root.querySelectorAll('td[aria-selected="true"]')).toHaveLength(16)
+  expect(key(document.activeElement!, 'Escape').defaultPrevented).toBe(false)
+})
+
+test('an open end: everything before the last day belongs to it', async () => {
+  const view = await open({ mode: 'range', range: { to: '2026-12-03' }, firstDay: 1 })
+  expect([...view.root.querySelectorAll('td[aria-selected="true"] button')].map((each) => (each as HTMLElement).dataset['day'])).toEqual(['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03'])
+})
+
+test('over the title to a day years away, and back to the days with Escape', async () => {
+  const view = await open()
+  view.root.querySelector<HTMLButtonElement>('.ui-calendar__zoom')!.click()
+  await settle(2)
+  const keyed = () => (document.activeElement as HTMLElement).dataset['key']
+  expect(keyed()).toBe('2026-12')
+  await press(view, 'ArrowRight')
+  expect(keyed()).toBe('2027-01')
+  view.root.querySelector<HTMLButtonElement>('.ui-calendar__up')!.click()
+  await settle(2)
+  expect([...view.root.querySelectorAll('[data-key]')].map((each) => each.textContent)).toEqual(Array.from({ length: 12 }, (_, index) => String(2020 + index)))
+  await press(view, 'PageUp', 'Home')
+  document.querySelector<HTMLButtonElement>('[data-key="2012"]')!.click()
+  await settle(2)
+  document.querySelector<HTMLButtonElement>('[data-key="2012-05"]')!.click()
+  await settle(2)
+  expect([title(view), focused(), view.day.value]).toEqual(['May 2012', '2012-05-01', null])
+
+  view.root.querySelector<HTMLButtonElement>('.ui-calendar__zoom')!.click()
+  await settle(2)
+  expect(key(document.activeElement!, 'Escape').defaultPrevented).toBe(true)
+  await settle(2)
+  expect([view.root.querySelector('.ui-calendar__years'), focused()]).toEqual([null, '2012-05-01'])
+})
+
+test('the numbers of the weeks, with the week that begins on Sunday too', async () => {
+  const numbers = (view: Mounted) => [...view.root.querySelectorAll('tbody th')].map((each) => each.textContent)
+  expect(numbers(await open({ weekNumbers: true, firstDay: 1 }))).toEqual(['49', '50', '51', '52', '53', '1'])
+  expect(numbers(await open({ weekNumbers: true, firstDay: 7 }))).toEqual(['49', '50', '51', '52', '53', '1'])
+})
