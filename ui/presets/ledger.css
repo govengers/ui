@@ -61,7 +61,7 @@
   --ui-on-accent-soft: light-dark(#134a30, #dcedd0);
   --ui-text-selection: light-dark(color-mix(in srgb, var(--ui-accent) 26%, transparent), color-mix(in srgb, var(--ui-accent) 13%, transparent));
   --ui-focus: light-dark(#1b6140, #aed39a);
-  --ui-selected: light-dark(#cbe3b3, #19452b);
+  --ui-selected: light-dark(#cbe3b3, #1a492d);
   /* At night the one Button is a slip of paper on the desk. */
   --ui-primary: light-dark(#1b6140, #e7edd3);
   --ui-primary-hover: light-dark(#134a30, #fbfdf1);
