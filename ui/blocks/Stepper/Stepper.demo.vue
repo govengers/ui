@@ -32,7 +32,7 @@ const steps = computed((): StepItem[] => [
     summary: [{ label: 'VAT number', value: supplier.vat }, { label: 'Payment terms', value: `${supplier.days} days` }],
   },
   {
-    key: 'bank', title: 'Bank account', optional: true, text: 'This supplier can only be paid once the IBAN is on file. It can be added later.',
+    key: 'bank', title: 'Bank account', optional: true, text: 'Without an IBAN this supplier cannot be paid. It can be added later.',
     summary: [{ label: 'IBAN', value: supplier.iban }, { label: 'Account holder', value: supplier.holder }],
   },
   {
@@ -40,7 +40,7 @@ const steps = computed((): StepItem[] => [
     // The server knows the number: it belongs to somebody else.
     run: async () => {
       await wait(700)
-      if (supplier.vat === 'DK28894411') throw Object.assign(new Error('Some fields need another look.'), { status: 422, fields: { vat: 'This number belongs to Halvorsen Energy.' } })
+      if (supplier.vat === 'DK28894411') throw Object.assign(new Error('Some fields need another look.'), { status: 422, fields: { vat: 'Halvorsen Energy already has this VAT number. Check it on an invoice.' } })
     },
   },
 ])
@@ -105,7 +105,7 @@ interface Ask { name: string; label: string; hint?: string }
 const asks: { title: string; text?: string; fields: Ask[] }[] = [
   { title: 'Company', fields: [{ name: 'company', label: 'Name' }, { name: 'city', label: 'City' }] },
   { title: 'Bank account', fields: [{ name: 'account', label: 'IBAN' }] },
-  { title: 'Tax settings', text: 'Both are printed on every invoice.', fields: [{ name: 'number', label: 'VAT number', hint: 'Two letters, then the number' }, { name: 'office', label: 'Tax office' }] },
+  { title: 'Tax settings', text: 'The VAT number and the tax office are printed on every invoice.', fields: [{ name: 'number', label: 'VAT number', hint: 'Two letters, then the number' }, { name: 'office', label: 'Tax office' }] },
   { title: 'People', text: 'They get an email with an invitation.', fields: [{ name: 'first', label: 'Email address of a colleague' }] },
   { title: 'Invoices and reminders', fields: [{ name: 'days', label: 'Payment due within', hint: 'In days' }, { name: 'reminder', label: 'First reminder after', hint: 'In days' }] },
   { title: 'Import', fields: [{ name: 'from', label: 'Import data from' }] },
@@ -135,7 +135,7 @@ const fieldsOf = (key: string): Ask[] => asks.find(({ title }) => title === key)
           <Field label="Country" required :error="errors['country']"><Select v-model="supplier.country" name="country" :options="countries" placeholder="Choose a country" /></Field>
         </template>
         <template v-else-if="step.key === 'tax'">
-          <Field label="VAT number" hint="Two letters, then the number" required :error="errors['vat']"><Input v-model="supplier.vat" name="vat" autocomplete="off" pattern="[A-Z]{2}[0-9A-Z]{6,12}" title="Two letters, then 6 to 12 letters or digits: DK28894411" /></Field>
+          <Field label="VAT number" hint="Two letters, then the number" required :error="errors['vat']"><Input v-model="supplier.vat" name="vat" autocomplete="off" pattern="[A-Z]{2}[0-9A-Z]{6,12}" title="Two letters, then 6 to 12 letters or digits: SE556041720301" /></Field>
           <Field label="Payment terms" group><RadioGroup v-model="supplier.days" name="days" :options="terms" /></Field>
         </template>
         <template v-else-if="step.key === 'bank'">

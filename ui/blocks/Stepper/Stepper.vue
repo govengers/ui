@@ -57,15 +57,18 @@ const from = ref<string>()
 const elsewhere = useElsewhere(root, () => props.steps)
 
 // ---- leaving the page ----
-const typed = ref(false)
+/** The steps with something in them that the page has not kept, and how often anything was changed. */
+const typed = reactive(new Set<string>())
+let changes = 0
 function onChange(event: Event): void {
-  typed.value = true
+  changes += 1
+  typed.add(props.modelValue)
   elsewhere.forgive(event.target as Control)
   // Who fills it in after all has not skipped it.
   if (current.value) skipped.delete(current.value.key)
 }
 const leave = ref<InstanceType<typeof LeaveSteps> | null>(null)
-useLeaveGuard(computed(() => typed.value && props.drafts !== true), computed(() => leave.value?.ask))
+useLeaveGuard(computed(() => typed.size > 0 && props.drafts !== true), computed(() => leave.value?.ask))
 
 // ---- leaving a step ----
 /** Steps before this position that are not right: somebody went back from them in the middle of a change. */
@@ -78,6 +81,7 @@ const { form, busy, error, errors, clear } = useSubmit(async () => {
   if (!step) return
   const target = wanted
   wanted = undefined
+  const sent = changes
   try {
     const wrong = step.check?.()
     if (wrong && Object.keys(wrong).length > 0) throw Object.assign(new Error(t('ui.errorInput')), { fields: wrong })
@@ -95,7 +99,8 @@ const { form, busy, error, errors, clear } = useSubmit(async () => {
   }
   skipped.delete(step.key)
   elsewhere.settle(step.key)
-  if (props.drafts === 'steps') typed.value = false
+  // Only this one was saved, and not what was changed while it was on its way.
+  if (props.drafts === 'steps' && changes === sent) typed.delete(step.key)
   goOn(target)
 })
 /** To the next step that has to be corrected, back to where one came from, or on. */
@@ -106,7 +111,7 @@ function goOn(target?: string): void {
   const next = gap ?? (target === undefined ? props.steps.find(({ key }) => elsewhere.open(key))?.key : undefined) ?? goal
   if (next === undefined) {
     // It is on its way: what follows, another page as a rule, asks nothing.
-    typed.value = false
+    typed.clear()
     return emit('finish')
   }
   emit('update:modelValue', next)
@@ -150,6 +155,8 @@ watch([index, () => props.modelValue], async ([at, key], [before, previous]) => 
   // The screen reader hears the name of the step, Tab reaches its first field; a refused one gets it at once.
   ;(wrong ?? panel)?.focus({ preventScroll: true })
   if (root.value && root.value.getBoundingClientRect().top < 0) root.value.scrollIntoView({ block: 'start' })
+  // In a long step it may stand far below its start: with its label and the sentence under it.
+  if (wrong) (wrong.closest('.ui-field') ?? wrong).scrollIntoView({ block: 'nearest' })
 })
 
 const marks = computed((): Step[] => props.steps.map((step, position) => {
@@ -158,7 +165,7 @@ const marks = computed((): Step[] => props.steps.map((step, position) => {
     key: step.key, label: step.title,
     state: position === index.value ? 'current' : wrong ? 'failed' : skipped.has(step.key) ? 'skipped' : position < furthest.value ? 'done' : 'upcoming',
     text: wrong?.text ?? (step.optional && position >= index.value && !skipped.has(step.key) ? t('ui.optional') : undefined),
-    open: !busy.value && canOpen(step, position, index.value, furthest.value),
+    open: !busy.value && canOpen(props.steps, position, index.value, furthest.value),
   }
 }))
 const errorsIn = (key: string): Record<string, string> => ({ ...elsewhere.errors(key), ...(key === props.modelValue ? errors : {}) })
@@ -229,10 +236,13 @@ onBeforeUnmount(() => sizes?.disconnect())
 /* The names have no room over the fields, and there is room beside them: they stay in sight there, the first on the line of the first words. */
 .ui-stepper[data-aside] { grid-template-columns: 14rem minmax(0, var(--ui-content-max)); column-gap: var(--ui-space-10); max-width: none; }
 .ui-stepper[data-aside] > .ui-stepper__steps { position: sticky; inset-block-start: calc(var(--ui-sticky-top, 0px) + var(--ui-space-4)); align-self: start; margin-block-start: calc(-1 * var(--ui-space-2)); }
-/* The way of a step that comes in is clipped here, so that a phone page does not widen; what a field draws around itself has room. */
-.ui-stepper__way { overflow-x: clip; overflow-clip-margin: var(--ui-space-2); }
+/* The way of a step that comes in is clipped here, so that a phone page does not widen; the ring around a field, or around Change, which reaches over the edge, has room. */
+.ui-stepper__way { overflow-x: clip; }
+/* The margin counts only where both axes are clipped, and Chromium takes no calc() for it. */
+@supports (overflow-clip-margin: 1px) { .ui-stepper__way { overflow: clip; overflow-clip-margin: var(--ui-space-4); } }
 .ui-stepper__panel { display: grid; gap: var(--ui-space-5); min-width: 0; margin: 0; padding: 0; border: 0; }
 .ui-stepper__panel[hidden] { display: none; }
+/* It is no control: it has just come in, and Tab goes on to its first field. */
 .ui-stepper__panel:focus { outline: none; }
 .ui-stepper__text { max-width: var(--ui-measure); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 .ui-stepper__error { display: flex; gap: var(--ui-space-2); color: var(--ui-danger); font-size: var(--ui-text-sm); }

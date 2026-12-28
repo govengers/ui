@@ -303,6 +303,33 @@ test('leaving the page asks once something was typed, and no longer when it is f
   expect(await saved.go('/e')).toBe('/e')
   await saved.type()
   expect(await saved.go('/f')).toBe('asks')
+
+  // Two steps with something new in them: saving one does not save the other, nor what is typed meanwhile.
+  let through!: () => void
+  const two = await asked('steps', [{ key: 'name', title: 'Name', run: () => new Promise<void>((resolve) => { through = resolve }) }, { key: 'more', title: 'More' }])
+  const press = async (label: string): Promise<void> => {
+    await read()
+    ;[...two.root.querySelectorAll<HTMLElement>('button')].find((each) => text(each) === label)!.click()
+    await settle()
+  }
+  await press('Continue')
+  through()
+  await settle()
+  await two.type()
+  await press('Back')
+  await press('Continue')
+  through()
+  await settle()
+  expect(await two.go('/g')).toBe('asks')
+
+  const slow = await asked('steps', [{ key: 'name', title: 'Name', run: () => new Promise<void>((resolve) => { through = resolve }) }, { key: 'more', title: 'More' }])
+  await slow.type()
+  slow.root.querySelector<HTMLElement>('button[type="submit"]')!.click()
+  await settle()
+  await slow.type()
+  through()
+  await settle()
+  expect(await slow.go('/h')).toBe('asks')
 })
 
 test('behind a locked step there is no way back', async () => {

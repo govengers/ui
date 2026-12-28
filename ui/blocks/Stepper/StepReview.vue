@@ -31,5 +31,7 @@ const { t } = useI18n()
 .ui-step-review__skipped { max-width: var(--ui-measure); color: var(--ui-ink-2); font-size: var(--ui-text-sm); text-wrap: pretty; }
 /* The words of the Button end where the rules do. */
 .ui-step-review__head > .ui-button { margin-inline-end: calc(-1 * (var(--ui-space-3) + var(--ui-border-width))); }
+/* Over the edge, but not past what the Stepper lets out. */
+.ui-step-review__head > .ui-button:focus-visible { outline-offset: 1px; }
 h3 { font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
 </style>

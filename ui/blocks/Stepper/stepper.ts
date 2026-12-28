@@ -36,7 +36,11 @@ export function stands(steps: number, room: number): 'over' | 'side' {
   return room >= side && steps * name + (steps - 1) * gap > form ? 'side' : 'over'
 }
 
-/** A step one may go to: reached before and not closed behind one. */
-export function canOpen(step: StepItem, position: number, index: number, furthest: number): boolean {
-  return position !== index && position <= furthest && !step.locked
+/**
+ * A step one may go to: reached before and not closed behind one. Forward the current one is left as with Continue: does that
+ * more than going on ("Start export"), only its Button does it, which says so.
+ */
+export function canOpen(steps: readonly StepItem[], position: number, index: number, furthest: number): boolean {
+  if (position > index && steps[index]?.continueLabel !== undefined) return false
+  return position !== index && position <= furthest && !steps[position]?.locked
 }

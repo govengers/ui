@@ -64,7 +64,7 @@ Do not load:
 | `text` | a sentence over the fields, where the title does not say why it is asked; for an optional one, what is missing without it |
 | `optional` | Skip stands beside Continue, also when one comes back to it |
 | `skipped` | it was passed over in the draft that is opened again |
-| `continueLabel`, `action` | the Button that leaves it, when more happens than going on: "Start export", and its `data-action` |
+| `continueLabel`, `action` | the Button that leaves it, when more happens than going on: "Start export", and its `data-action`. Then only this Button leads on, not the list of steps |
 | `check` | what only the page knows: `{ [name]: sentence }`, or nothing when all is well |
 | `run` | saves or asks the server before the step is left; rejects when it was refused, with `fields` where a field is to blame |
 | `locked` | what it did has happened: no way back to it |
@@ -110,7 +110,7 @@ Button must not promise what is not there yet: "Download when ready" with a `run
 once it is there. A job that was cancelled leads back: clear `jobId`, so the steps open again, and set the step.
 
 **A draft**: the page saves the values and the step and hands both in again: in the browser as they are typed (`drafts`, below), or on
-the server in each `run` (`drafts="steps"`: what was typed since the last Continue is not saved yet, and leaving asks). The steps before that step then count as done, except those with `skipped`; their fields are checked before the last step runs.
+the server in each `run` (`drafts="steps"`: what was typed in a step since its own Continue is not saved yet, also while that is on its way, and leaving asks). The steps before that step then count as done, except those with `skipped`; their fields are checked before the last step runs.
 
 ```ts
 const draft = JSON.parse(localStorage.getItem('supplier') ?? '{}') as { step?: string; supplier?: Supplier }
