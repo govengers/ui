@@ -10,8 +10,9 @@ status: ready
 
 # Adding the in-app agent
 
-Every application ships the agent from the start (P9): chat that knows the app, guide that shows
-where to click, drive that clicks on the user's behalf, background that runs server side.
+Every page is ready for an agent from the start (P9): its actions, fields and names are there to be read. This guide adds the
+agent itself: chat that knows the app, guide that shows where to click, drive that clicks on the user's behalf, background that
+runs server side.
 
 ## In the project
 
@@ -19,11 +20,11 @@ where to click, drive that clicks on the user's behalf, background that runs ser
    call, every field `name` (D23). `ui-lint` enforces it; this is the whole DOM contract.
 2. Each page folder exports `actions.ts` (`AgentAction[]`, D48) and the page binds them with
    `useAgentAction(action, run)` while mounted.
-3. `scripts/app-map.ts` writes `src/app-map.json` from the route meta and the `actions.ts`
+3. `bun run app-map` writes `src/app-map.json` from the route meta and the `actions.ts`
    files; the server embeds it and hands it to the agent as its tool vocabulary.
-4. The shell renders `AgentDock` in the `dock` slot with `conversation = live.conversation` and
-   `send = calls.sendMessage`. The dock goes where a plan goes (`navigate`), leads through it with `Tour` ("Show me") or carries
-   it out with `AgentCursor` ("Do it"). The Button that opens it has `data-agent-open`, so that closing gives the focus back.
+4. The shell renders `AgentDock` in the `dock` slot: the block on the [AgentDock card](../ui/blocks/AgentDock/AgentDock.md) has every binding. `conversation`
+   and `send` are the chat. Only with `plan-of` can somebody choose "Show me" (`Tour` leads through the plan) and "Do it" (`AgentCursor`
+   carries it out); `@navigate` goes to the router, `@running` to `dock-collapsed` of the shell, `unattended` is the list of rule 6. The Button that opens it has `data-agent-open`, so that closing gives the focus back.
    `about` holds the record that is open as a chip: "Put them on hold" then has somebody it means.
 5. The shell passes `suggestions` for the current route: one question per intent of the page (its
    meta), written and translated like any string of the page, at most three, first one that shows the

@@ -42,14 +42,15 @@ success only after the answer; the runtime hides a removed row at once and retur
 ## Lists
 
 `useLiveList` holds filter, sort and page. A pushed row slides the others in `Table` by itself; what
-else may move is in [Showing a change](showing-a-change.md). Cursor mode for histories (chat, logs): tile the
-history with live pages, each page's `before` cursor following the page above; never mix REST
-pages with a live window.
+else may move is in [Showing a change](showing-a-change.md). A history (chat, logs) reads
+`useLiveList(target, { mode: 'cursor', limit: 30 })`: while `hasMore` is true, `loadMore()` puts the next page under the ones that are
+there, and every page stays live. In `src/mock/data.ts` its table says `cursor: true`. Never mix REST pages with a live window.
 
 ## Clock-dependent values
 
-A view that derives state from now (age, "stalled for 10 min") does not change on a row write.
-Keep the old clock and call `retry()` once a minute; data stays on screen while it resubscribes.
+An age or "stalled for 10 min" changes without any push. Take `const now = useNow()` from [now](../ui/now.md), which moves
+with every full minute (`useNow('second')` for work somebody watches), and compute the text from `now` and the time in the row. What the server
+decides by the clock it has to push. `retry()` is no refresh: it starts a read again that has failed.
 
 ## Identity
 

@@ -57,6 +57,10 @@ describe('the published files', () => {
     }
   })
 
+  test('a link in code stays as it is written: it belongs to the application somebody makes', () => {
+    expect(text('patterns/adding-the-in-app-agent.md')).toContain('`[Order 1042](/orders/1042)`')
+  })
+
   test('a page says what it is without a script', () => {
     const page = text('ui/Button.html')
     expect(page).toContain('<title>Button - govengers/ui</title>')

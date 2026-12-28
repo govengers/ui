@@ -63,11 +63,11 @@ function tokensOf(files: Files): Set<string> {
   return new Set(names.flatMap(name => name.split('-').map((_, index, parts) => parts.slice(0, index + 1).join('-'))))
 }
 
-/** Every address of the site a file names: absolute ones anywhere, relative ones in Markdown links. */
+/** Every address of the site a file names: absolute ones anywhere, relative ones in Markdown links that are no code. */
 function linksOf(address: string, text: string, url: string): string[] {
   const code = address.endsWith('.json') && address !== 'r/registry.json'
   const all = code ? [] : [...text.matchAll(new RegExp(`${url.replace(/[.?/]/g, '\\$&')}([\\w./-]*)`, 'g'))].map(([, path]) => path!.replace(/\.$/, ''))
-  const relative = /\.(md|txt)$/.test(address) ? [...text.replace(/```[\s\S]*?```/g, '').matchAll(/\]\(([^)\s]+)\)/g)].map(([, to]) => to!).filter(to => !/^([a-z]+:|#)/.test(to)).map(to => posix.normalize(posix.join(posix.dirname(address), to.split('#')[0]!))) : []
+  const relative = /\.(md|txt)$/.test(address) ? [...text.replace(/```[\s\S]*?```|`[^`\n]+`/g, '').matchAll(/\]\(([^)\s]+)\)/g)].map(([, to]) => to!).filter(to => !/^([a-z]+:|#)/.test(to)).map(to => posix.normalize(posix.join(posix.dirname(address), to.split('#')[0]!))) : []
   // `<Name>` stands for any piece.
   return [...new Set([...all, ...relative])].filter(link => !/[<>]/.test(link) && !/(^|\/)(r|ui|blocks|pages|patterns|looks|apps)\/$/.test(link))
 }

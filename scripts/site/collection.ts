@@ -45,13 +45,14 @@ export const read = (collection: Collection, path: string): string => readFileSy
 
 /**
  * A Markdown text of the repository as it reads on the site: links lead to the published page, or to
- * the source where there is none, and the numbers of design decisions are gone.
+ * the source where there is none, and the numbers of design decisions are gone. What stands in code
+ * is shown as it is written: a link in it belongs to somebody's application.
  */
 export function published(collection: Collection, text: string, path: string, address: string): string {
   const pages = new Map(collection.cards.map(card => [card.path, `${addressOf(card)}.md`]))
   return withoutNumbers(text)
-    .replace(/\]\(([^)\s]+)\)/g, (link, to: string) => {
-      if (/^(https?:|#|mailto:)/.test(to)) return link
+    .replace(/```[\s\S]*?```|`[^`\n]+`|\]\(([^)\s]+)\)/g, (link, to?: string) => {
+      if (to === undefined || /^(https?:|#|mailto:)/.test(to)) return link
       const [file = '', hash] = to.split('#')
       const target = posix.normalize(posix.join(posix.dirname(path), file))
       const page = pages.get(target)

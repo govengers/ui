@@ -28,8 +28,9 @@ files, and [Adding pieces to an app that exists](adding-to-an-app-that-exists.md
 
 ## A kind of record
 
-Four places in `data.ts`. With this in it, `node copy.mjs ListPage --as client,clients` type-checks and runs as copied;
-for other records, the fields change here and in the copied page:
+Four places in `data.ts`. With this in it, `node copy.mjs ListPage --as client,clients` type-checks and runs as copied, once its
+route stands in `src/router.ts` and `hasDetail = false` in `clients.list.ts`: a client has no page of its own yet. For other records,
+the fields change here and in the copied page:
 
 ```ts
 import { email, nonEmpty, oneOf, optional, partial, stringList, text, type Body } from './rules'
@@ -138,6 +139,7 @@ up: the lines to the total, the totals to the start page. States fit their dates
 
 livewire's generator writes `api.ts`, `types.ts`, `filters.ts`, `runtime.ts` and `vue.ts` into `src/api/`. A page finds everything
 where it was when the server declares its reads, calls and types under the names in `data.ts` (`invoices`, `createInvoice`,
-`Invoice`): `bun run check` names what is missing. Then delete `src/mock/` and `src/api/pair.ts`, and take `main.ts`, `App.vue`,
-`session.ts` and `router.ts` from `r/project-livewire.json` for the sign-in. Another kind of server: keep the primitives, which take plain props ([Table](../ui/Table/Table.md),
+`Invoice`): `bun run check` names what is missing. Then `node copy.mjs start <look> --livewire --name "<Product>"` in the same folder brings
+the frame with the sign-in and all it needs. What is yours stays; `main.ts`, `App.vue` and `router.ts` of the frame lie beside yours as
+`.new`: take them over, keep your routes and your navigation. Then `src/mock/` and `src/api/pair.ts` can go. Another kind of server: keep the primitives, which take plain props ([Table](../ui/Table/Table.md),
 [Pagination](../ui/Pagination/Pagination.md)), and send calls through [submit](../ui/submit.md).

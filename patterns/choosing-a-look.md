@@ -95,8 +95,8 @@ least 78rem wide and without a dock; else the head stands above the page, as in 
    alone. "Make it yours" on the page of the look works them out and measures them; the Markdown of that page names them.
 5. Write preset, recipes and overrides into `DESIGN.md`. From then on nothing changes per page.
 
-The project has a website or a CI document: `workbooks/derive-brand/` (skill `ui-brand`) does steps 2
-to 5 from it, blends the brand with the closest look and writes the `DESIGN.md`.
+The project has a website or a brand guide: with a checkout of govengers/ui, `workbooks/derive-brand/` in it (skill `ui-brand`) does
+steps 2 to 5 from that, blends the brand with the closest look and writes the `DESIGN.md`. Without a checkout, step 4 it is.
 
 ## What a preset may change
 
