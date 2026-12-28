@@ -231,6 +231,12 @@ describe('the card ui/tokens.md', () => {
     expect([...named].filter(name => !declared.has(name))).toEqual([])
   })
 
+  test('the rows of one colour hold only what the defaults are made of', () => {
+    const steps = rules(css).flatMap(rule => rule.declarations.map(([name]) => name)).filter(name => scale.test(name))
+    expect(steps.length).toBeGreaterThan(20)
+    expect(steps.filter(name => !css.includes(`var(${name})`))).toEqual([])
+  })
+
   test('names every shared movement', () => {
     const motion = readFileSync(join(root, 'ui', 'motion.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
     const classes = new Set([...motion.matchAll(/\.(ui-[a-z]+)/g)].map(match => match[1]!))

@@ -34,17 +34,10 @@
   --ui-blue-300: #93c5fd;
   --ui-blue-900: #1e3a8a;
   --ui-red-600: #c81e1e;
-  --ui-red-500: #ef4444;
-  --ui-red-100: #fee2e2;
-  --ui-red-900: #7f1d1d;
   --ui-green-600: #16a34a;
   --ui-green-500: #22c55e;
-  --ui-green-100: #dcfce7;
-  --ui-green-900: #14532d;
   --ui-amber-600: #d97706;
   --ui-amber-500: #f59e0b;
-  --ui-amber-100: #fef3c7;
-  --ui-amber-900: #78350f;
 
   /* ---- semantic: surfaces ----
      Mixes with `transparent` lie on whatever is under them; contrast.ts lays them on each ground. */
