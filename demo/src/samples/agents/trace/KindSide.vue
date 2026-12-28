@@ -33,7 +33,7 @@ const cells = computed(() => [{ key: 'all', cells: props.kind.steps.map((step, i
 <template>
   <PaneHead :title="kind.name" />
   <div class="kind">
-    <DescriptionList :items="facts" stacked />
+    <DescriptionList :items="facts" beside />
     <CellGrid :model-value="null" size="sm" :label="kind.name" :groups="cells" :states="states" @update:model-value="(id: string | null) => { if (id) emit('choose', id) }" />
   </div>
 </template>

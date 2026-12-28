@@ -28,7 +28,7 @@ describe('the Fleet', () => {
   test('answers first what one looks at it for, and has a lane for every agent', async () => {
     const { root } = await open()
     expect(facts(root)).toEqual({
-      'Needs you': '6 decisions, 1 run stuck', Working: '5 runs', 'Next by itself': '15:10, Freight checker', Tonight: 'Night watch, 20:00 to 06:00',
+      'Needs you': '6 decisions, 1 for a stuck run', Working: '5 runs', 'Next by itself': '15:10, Freight checker', Tonight: 'Night watch, 20:00 to 06:00',
       'Same system at once': '24 Nov, 02:00, Site mechanic and Night watch',
     })
     expect(all(root, '[data-lane-row]').map((row) => row.dataset['laneRow'])).toEqual(['refunds', 'invoices', 'timetable', 'site', 'night', 'freight', 'handbook', 'reviews'])

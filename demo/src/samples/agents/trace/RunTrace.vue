@@ -42,9 +42,12 @@ const found = computed(() => (find.value.trim() === '' ? undefined : matching(st
 const marked = computed(() => (found.value === undefined ? undefined : [...found.value].flatMap((id) => [inKind(id), `one:${id}`])))
 
 const rows = computed(() => rowsOf(kinds.value, order.value, end.value, { took, cost: (cents) => share(cents, props.run.cost), times: (n) => t('agents.trace.count', { n }), nth: (n, of) => t('agents.desk.of', { done: n, of }) }))
-/** A table says from when to when, that is long enough. */
 const wide = useWide('48rem')
-const columns = computed(() => [...(wide.value ? [{ key: 'time', label: t('agents.trace.took') }] : []), { key: 'cost', label: t('agents.desk.run.cost') }])
+/** Beside an open step there is still a time line, however narrow; on a phone the piece says what it shows, until somebody asks for the other. */
+const asked = ref<'lanes' | 'table'>()
+const view = computed({ get: () => asked.value ?? (wide.value ? 'lanes' : undefined), set: (next) => { asked.value = next } })
+/** A table has a column for the length by itself. */
+const columns = computed(() => [...(view.value === 'lanes' ? [{ key: 'time', label: t('agents.trace.took') }] : []), { key: 'cost', label: t('agents.desk.run.cost') }])
 /** Repeated steps begin closed: the row over them has all of their bars. */
 const opened = ref<readonly string[]>([])
 const folded = computed({
@@ -87,7 +90,7 @@ useShortcuts(() => t('agents.run.trace'), () => [
 </script>
 
 <template>
-  <Panes v-model="pane" :main="{ label: t('agents.trace.title'), min: 28 }" :side="{ label: t('agents.trace.step'), size: 24, min: 18, max: 40, closes: true, of: chosen?.id ?? kind?.id }" covers="opened" remember="agents.trace" @close="close">
+  <Panes v-model="pane" :main="{ label: t('agents.trace.title'), min: 28 }" :side="{ label: t('agents.trace.step'), size: 21, min: 18, max: 40, closes: true, of: chosen?.id ?? kind?.id }" covers="opened" remember="agents.trace" @close="close">
     <template #main>
       <Finding :run="run" :kinds="kinds" :steps="steps" :until="end" :loading="loading" />
       <div class="bar">
@@ -97,7 +100,7 @@ useShortcuts(() => t('agents.run.trace'), () => [
         <Button v-if="failures > 0" size="sm" variant="ghost" keys="n" @click="nextFailure">{{ t('agents.trace.failures', { n: failures }, failures) }}</Button>
       </div>
       <Lanes
-        v-model:folded="folded" class="steps" scale="elapsed" :label="t('agents.trace.title')" :heading="t('agents.trace.step')" :rows="loading ? rows.map((row) => ({ ...row, bars: [], values: {} })) : rows" :from="run.startedAt" :to="end"
+        v-model:folded="folded" v-model:view="view" class="steps" scale="elapsed" :label="t('agents.trace.title')" :heading="t('agents.trace.step')" :rows="loading ? rows.map((row) => ({ ...row, bars: [], values: {} })) : rows" :from="run.startedAt" :to="end"
         :columns="columns" :selected="selected" v-bind="marked ? { marked } : {}" :loading="loading"
         @open="(item) => choose(stepOf(item.id))" @open-row="(row) => openRow(row.id)"
       />
@@ -113,6 +116,6 @@ useShortcuts(() => t('agents.run.trace'), () => [
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); margin-block: var(--ui-space-4) var(--ui-space-3); }
 .find { flex: 0 1 16rem; min-inline-size: 9rem; }
 .found { color: var(--ui-muted); font-size: var(--ui-text-sm); }
-/* The names are sentences here. */
-.steps { --ui-lanes-name: 18rem; }
+/* The names are sentences here; beside an open step the time needs the room. */
+@container (min-width: 54rem) { .steps { --ui-lanes-name: 18rem; } }
 </style>

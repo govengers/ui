@@ -29,18 +29,19 @@ const { act, busy } = useAct()
 const { took, share, number, percent } = useWords()
 
 const cents = computed(() => costOf(props.step) * 100)
-const facts = computed(() => {
-  const { at, model, read, cached, written } = props.step
-  return [
-    { key: 'started', label: t('agents.desk.run.started'), value: formatDateTime(new Date(at), locale.value, { hour: '2-digit', minute: '2-digit', second: '2-digit' }) },
-    { key: 'took', label: t('agents.trace.took'), value: took(secondsOf(props.step, props.until)) },
-    { key: 'cost', label: t('agents.desk.run.cost'), value: cents.value === 0 ? t('agents.trace.free') : t('agents.trace.share', { cost: share(cents.value, props.run.cost), share: percent(cents.value / Math.max(1, props.run.cost)) }) },
-    ...(model === null ? [] : [
-      { key: 'model', label: t('agents.trace.model'), value: t(`agents.trace.models.${model}`) },
-      { key: 'read', label: t('agents.trace.read'), value: number(read + cached) },
-      { key: 'cached', label: t('agents.trace.cached'), value: number(cached) },
-      { key: 'written', label: t('agents.trace.written'), value: number(written) },
-    ]),
+const facts = computed(() => [
+  { key: 'started', label: t('agents.desk.run.started'), value: formatDateTime(new Date(props.step.at), locale.value, { hour: '2-digit', minute: '2-digit', second: '2-digit' }) },
+  { key: 'took', label: t('agents.trace.took'), value: took(secondsOf(props.step, props.until)) },
+  { key: 'cost', label: t('agents.desk.run.cost'), value: cents.value === 0 ? t('agents.trace.free') : t('agents.trace.share', { cost: share(cents.value, props.run.cost), share: percent(cents.value / Math.max(1, props.run.cost)) }) },
+])
+/** What the cost is made of; a tool has none. It stands last: first comes what the step was about. */
+const tokens = computed(() => {
+  const { model, read, cached, written } = props.step
+  return model === null ? [] : [
+    { key: 'model', label: t('agents.trace.model'), value: t(`agents.trace.models.${model}`) },
+    { key: 'read', label: t('agents.trace.read'), value: number(read + cached) },
+    { key: 'cached', label: t('agents.trace.cached'), value: number(cached) },
+    { key: 'written', label: t('agents.trace.written'), value: number(written) },
   ]
 })
 const nth = computed(() => props.kind.steps.indexOf(props.step) + 1)
@@ -61,13 +62,14 @@ const keeping = ref(false)
     </template>
   </PaneHead>
   <div class="step" :data-step="step.id">
-    <DescriptionList :items="facts" stacked />
+    <DescriptionList :items="facts" beside />
     <section v-if="step.asked"><h3>{{ t('agents.run.asked') }}</h3><code>{{ step.asked }}</code></section>
     <section v-if="step.back || output?.length">
       <h3>{{ t('agents.run.cameBack') }}</h3>
       <p v-if="step.back" :data-failed="step.state === 'failed' || undefined">{{ step.back }}</p>
       <OutputLines v-if="output?.length" :key="step.id" :lines="output" :label="t('agents.run.cameBack')" :tail="step.state === 'running'" />
     </section>
+    <DescriptionList v-if="tokens.length > 0" :items="tokens" beside />
     <p v-if="!kept" class="gone">{{ t('agents.trace.gone') }}</p>
   </div>
   <PaneFoot v-if="kept">
