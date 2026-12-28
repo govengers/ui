@@ -13,9 +13,9 @@ laws: [fittss-law, law-of-common-region, law-of-similarity, occams-razor]
 # Table
 
 The one data table, a real `<table>`. It draws what it is given: the page owns the rows, their order
-and the sums. Rows can stand in groups that fold, open in place, hold rows of their own, be ticked, be
-one of them the current one beside a pane, and carry fields. Below 34rem of its own width a row takes
-two lines: name left, figure right, the rest muted under them.
+and the sums. Rows can stand in groups, open in place, hold rows of their own, be ticked, be the current
+one beside a pane, and carry fields. Below 34rem of its own width a row takes two lines: name left,
+figure right, the rest muted under them; a matrix keeps its columns.
 
 ## When to use it
 
@@ -73,7 +73,7 @@ A model works unbound too: the table then keeps it.
 | `allMatching` | `boolean` | `false` | model: "all 1,240 matching" was chosen. It holds from page to page, whose rows are ticked as they come; false again as soon as a box is cleared. Set it to false when what matches changes |
 | `folded` | `(string \| number)[]` | `[]` | model: the keys of folded groups |
 | `opened` | `(string \| number)[]` | `[]` | model: the keys of open rows |
-| `current` | `string \| number \| null` | none | model: the row in the pane beside the list; bound, with `null` for none yet, a press or an arrow key makes a row current |
+| `current` | `string \| number \| null` | none | model: the row in the pane beside the list; bound, `null` for none yet, a press or an arrow key makes a row current |
 | `widths` | `Record<string, number>` | `{}` | model: what a person made of the columns, in px; empty again after a reset |
 | `caption` | `string` | none | its name for assistive technology; give one always |
 | `loading` | `boolean` | `false` | rows that are here stay and a line runs under the head; without rows there are placeholders |
@@ -84,35 +84,36 @@ A model works unbound too: the table then keeps it.
 | `matching` | `number` | none | how many match altogether; with all here ticked, the bar offers them |
 | `capped` | `boolean` | `false` | the server stopped counting at `matching`: "Select all 1,000+" |
 | `groupBy` | `keyof Row \| (row) => string \| number` | none | the key of the group a row is in |
-| `groups` | `TableGroup[]` | from the rows | `{ key, label, count? }` in their order; an empty group stays, `count` when it has more rows than are here |
+| `groups` | `TableGroup[]` | from the rows | `{ key, label, count? }` in their order; an empty group stays, `count` when it has more rows than are here: its box says "all" only with `allMatching` |
 | `groupTotalsOnly` | `boolean` | `false` | sums in the heads of groups and none at the foot: several currencies |
-| `children` | `(row) => Row[] \| undefined` | none | the rows inside a row; `[]` while they are on their way |
+| `children` | `(row) => Row[] \| undefined` | none | the rows inside a row; `[]` only while they are on their way, `undefined` where none came |
 | `hasDetail` | `(row) => boolean` | all | which rows open, with a `detail` slot |
-| `rowTo` | `(row) => RouteLocationRaw \| undefined` | none | the first cell becomes the link, a press anywhere on the row follows it; undefined for a row without a page of its own |
-| `rowName` | `(row) => string` | the first column | what names a row in its box and its opener, where two of them read the same: "Hotel Nordlicht, 2026-0917" |
+| `rowTo` | `(row) => RouteLocationRaw \| undefined` | none | the first cell becomes the link, a press anywhere on the row follows it; undefined for a row without a page |
+| `rowName` | `(row) => string` | the first column | what names a row in its box and its opener, where two read the same: "Hotel Nordlicht, 2026-0917" |
 | `rowAttrs` | `(row) => object` | none | attributes and listeners of a row: a class, what `useDrag` binds |
-| `oneStop` | `boolean` | `false` | all rows are one tab stop; always so with `current`. For lists of more than a screen. Only where a row itself does something: it opens, is pressed, ticked or current |
+| `oneStop` | `boolean` | `false` | all rows are one tab stop; always so with `current`. For lists of more than a screen whose rows open, are pressed or ticked |
 | `density` | `compact \| comfortable` | the look's | on touch a row keeps 44 px |
 | `frameless` | `boolean` | `false` | no box of its own: in `<Card flush>`, in a pane |
 | `height` | `string` | none | scrolls in itself and is at most this high; `100%` for a pane |
-| `phoneBar` | `boolean` | `true` | `false`: narrow rows have no line for "Select all" and the order, because a [FilterBar](../FilterBar/FilterBar.md) offers it; the bar of the ticked rows stands at the lower edge of the screen then |
-| `resizable` | `boolean` | `false` | the edges of the head can be dragged; the first change holds every column at the width it has |
+| `phoneBar` | `boolean` | `true` | `false`: narrow rows have no line for "Select all" and the order, because a [FilterBar](../FilterBar/FilterBar.md) offers it; "Select all" stands in the bar of the ticked rows then |
+| `narrow` | `lines \| columns` | `lines` | `columns`: no two lines on a phone, the columns go by beside the names, which stand whole. For a matrix, a figure per month or person, that says nothing alone. `phone`, `hideOnPhone` and `phoneBar` do nothing then |
+| `resizable` | `boolean` | `false` | the edges of the head can be dragged, on a phone not; the first column gets no wider than half of the table |
 
 `TableColumn`: `key`, `label`, and
 
 | Field | Notes |
 |-------|-------|
 | `sortable` | `true`, or `'desc'` where the largest or latest comes first |
-| `kind` | `'text'`, `'number'` or `'date'`: what its order is called where a narrow table offers it, "A to Z", "Largest first", "Newest first". Figures at the end are numbers without it, everything else is "Ascending". A `date` has no line in front of it, as figures have |
+| `kind` | `'text'`, `'number'` or `'date'`: what its order is called on a phone, "A to Z", "Largest first", "Newest first". Figures at the end are numbers without it. A `date` has no line in front of it, as figures have |
 | `align` | `'end'` for figures: one line, in `--ui-font-figures`, the head on the same edge |
 | `figures` | a date or a number that stands at the start: in `--ui-font-figures` as well |
 | `width` | a CSS length; without one the content decides and a long text gives way |
-| `wrap` | a long text goes on in the next line instead of being cut; what a `cell-` slot draws too, which stands on one line otherwise. In the two lines of a phone as well: it takes as many as it needs, and what stands beside it goes under it |
+| `wrap` | a long text goes on in the next line instead of being cut, also what a `cell-` slot draws, also on a phone |
 | `edit` | its cells hold a field, whose text then stands on the column's edge |
 | `phone` | `'title'`, `'figure'` or `'detail'`; without it the first column is the title and the last `end` column the figure |
 | `unit` | what the figure across from the name counts, `'pcs'`: it follows the figure in a narrow row, which has no column names |
 | `hideOnPhone` | not in the two lines, except while the rows are in its order |
-| `from` | how wide the table itself has to be, in rem, for the column to be there: `from: 46`. What matters least gives its room to the names before they are cut. It covers `hideOnPhone`; a sorted column stays, and in the two lines of a phone one with a `phone` role of its own is there all the same |
+| `from` | how wide the table itself has to be, in rem, for the column to be there: `from: 46`. What matters least gives its room to the names. A sorted column stays, and on a phone one with a `phone` role |
 
 `TableColumn`, `TableGroup`, `TableKey` and `TableSort` come from `Table.vue` as types.
 
@@ -121,8 +122,8 @@ A model works unbound too: the table then keeps it.
 | Slot | Scope | Content |
 |------|-------|---------|
 | `cell-<key>` | `{ row, value }` | a cell; without it the value as text |
-| `total-<key>` | `{ rows, group }` | the sum of a column: in the foot for all rows (`group` undefined), in the head of each group for its own. For the first column it is what the foot says in place of "Total": "Result", "To pay" |
-| `toolbar` | | search, filters, buttons over the table; the selection bar takes its place, until somebody goes back into it (`/`, `Shift+Tab`, its magnifier): then the bar stands at the foot |
+| `total-<key>` | `{ rows, group }` | the sum of a column: in the foot for all rows (`group` undefined), in the head of each group for its own. For the first column what the foot says in place of "Total" |
+| `toolbar` | | search, filters, buttons over the table; the selection bar takes its place, until somebody goes back into it (`/`, `Shift+Tab`, its magnifier) or while a search stands in it: then the bar stands at the foot |
 | `bulk` | `{ selected, allMatching }` | what can be done with the ticked rows |
 | `selection` | `{ selected, rows, words }` | other words than "3 selected": `{{ words }}, EUR {{ sumOf(selected) }}`. Count by `selected`: `rows` are only those of them that are here |
 | `tile` | `{ row }` | makes tiles of the rows, for things known by their looks: this on top, under it the name and what a phone shows. Ticks, order, `current` and `rowAttrs` stay |
@@ -136,58 +137,57 @@ A model works unbound too: the table then keeps it.
 
 | Event | Payload | When |
 |-------|---------|------|
-| `row-click` | `Row` | a press on a row, or Enter; with `current` Enter, a double press, or a press on the row that is current already: on a phone what it opened lay over the list |
+| `row-click` | `Row` | a press on a row, or Enter; with `current` Enter, a double press, or a press on the row that is current already, unless it is a link: on a phone what it opened lay over the list |
 | `retry` | | Retry beside the error |
 | `update:sort` | `TableSort` | a head is pressed: its first direction, then the other one |
 | `update:selected` | `(string \| number)[]` | a box, a range, all, Clear |
 | `absent` | `string[]` | the columns it has no room for now (`from`, `hideOnPhone`); at mount, too. A ColumnsPicker in the `toolbar` knows them anyway |
 
-Bind `@row-click` and rows look and act pressable; without it, `rowTo` or `current` they are plain, except that
-a press on one with something inside opens and closes it.
-A press on a control in the row, or one that marks text, is not one on the row.
+Rows look and act pressable only with `@row-click`, `rowTo` or `current`; else a press opens and closes one with something
+inside. A press on a control in the row, or one that marks text, is not one on the row.
 
 ## Keys
 
 | Key | What it does |
 |-----|--------------|
 | ArrowUp, ArrowDown, PageUp, PageDown, Home, End | from row to row, also from box to box |
-| ArrowRight, ArrowLeft | opens a row or group, then goes in; closes it, or goes out to the row or the group that holds this one |
+| ArrowRight, ArrowLeft | opens a row or group, then goes to the first row in it; closes it, or goes out to what holds this one. With nothing to do the key is for the pane around it |
 | the arrows among tiles | where they point |
 | Enter | `row-click`, or the link; without either it opens and closes the row |
-| Enter, Shift with Enter in a field of an `edit` column | the same field of the next row, of the one before |
+| Enter, Shift with Enter in a field of an `edit` column that is typed in | the same field of the next row, of the one before; `change` is said, no form is sent off |
 | Space | ticks the row |
-| Shift with an arrow, Space or a press | ticks the range from the last row ticked |
+| Shift with an arrow, Space or a press | ticks the range from the last row ticked, on over the head of a group |
 | Ctrl or Cmd with A | ticks all, on a row or on its box |
-| Escape | unticks all |
-| on the edge of a head: arrows, with Shift, Enter | 20 px, 4 px, all widths as they were |
+| Escape | unticks all, before it closes a Dialog around the table |
+| on the edge of a head: left and right, with Shift, Enter | 20 px, 4 px, all widths as they were |
+| there: ArrowUp, ArrowDown | the edge before, the next one: all are one stop of Tab |
 
 With `oneStop` Tab goes to the row it left, through that row's controls and out of the table.
 
 ## Motion
 
 - Rows slide to new places and a new one fades in, while at least half of the list stays and it has 50
-  rows or fewer (`moves.ts`); a longer one stays quick instead. Another page, a first load and most filters swap at once.
+  rows or fewer (`moves.ts`); a longer one stays quick instead. One that only grows past that keeps what is typed in it.
+  Another page, a first load and most filters swap at once.
 - A row the person's own act brought, created or put back by an undo, is tinted for a moment
   ([changed](../changed.md)); one that somebody else added only fades in.
 - A change that starts above the screen swaps at once, so the row being read stays under the eye.
-- The selection bar fades in over the toolbar, and stays above the head where that has scrolled away. Without a toolbar it
-  stands at the lower edge of the screen, or under the table where that ends before it. On a phone it stands where Select
-  all and the order stood and its actions at the lower edge, with `phoneBar` off all of it there. No row moves.
-- Scrolled sideways the columns come to rest where one begins, and fade beside the held names and at the edge
-  behind which more of them follow.
-- When the last row goes, the columns stay where they stood until new rows come.
-- Placeholders and the running line come after `--ui-loading-delay`. The line runs as in a
-  [ProgressBar](../ProgressBar/ProgressBar.md); with reduced motion it rests pale in the middle.
-- `prefers-reduced-motion`: everything is in place at once.
+- The selection bar fades in over the toolbar, and stays above the head where that has scrolled away. Without a toolbar, and
+  always on a phone, it stands at the lower edge of the screen, or under the table where that ends before it. No row moves.
+- Scrolled sideways the columns come to rest where one begins, and fade at the edges behind which more follow.
+- When the last row goes, the columns stay until new rows come.
+- Placeholders and the running line come after `--ui-loading-delay`. With reduced motion the line rests
+  in the middle, and everything else is in place at once.
 
 ## Agent
 
 `<table>` with its roles and `caption`; `aria-sort` on the sorted head, whose button has the column's
 name; each row is named by its first column (`th scope="row"`), its box is "Select <name>", its opener
 "Details of <name>" with `aria-expanded`; the row in the pane has `aria-current`. Rows carry
-`data-key`, heads of groups `data-group`. A row inside a row says whose it is ("Square tube, in Frame"). The edge of a
-head with `resizable` is a separator with the width as its value. A `role="status"` says what is ticked, and
-"Loading" while the first rows are on their way. Buttons in `bulk` and `actions` carry `data-action`.
+`data-key`, heads of groups `data-group`. A row inside a row says whose it is ("Square tube, in Frame"). The edge
+of a head is a separator with the width as its value. A `role="status"` says what is ticked, and "Loading" while the
+first rows, or those inside an open one, are on their way. Buttons in `bulk` and `actions` carry `data-action`. What
+goes with the focus in it hands it on: a row to the next one, what an open row shows to that row.
 
 ## Gotchas
 
@@ -196,23 +196,21 @@ head with `resizable` is a separator with the width as its value. A `role="statu
 - On a phone there are no column names. A second figure keeps its name, because "12" says nothing; text
   has to speak for itself ("Due 14.03." instead of "14.03.") or gets `hideOnPhone`.
 - The second line has room for two or three values; leave the others out with `hideOnPhone`.
-- The two lines are a container query on the table's own width: in a drawer or a pane it does the same.
-  In a flex row the table needs a width (`flex: 1`).
-- Wider than its box it scrolls sideways in itself, with the first column held. A box that scrolls
-  sideways holds the head too, so the head no longer sticks to the page; give such a table a `height`.
+- The two lines go by the table's own width, so also in a drawer. In a flex row it needs a width (`flex: 1`).
+- Wider than its box it scrolls sideways in itself, with the first column held. Its head no longer sticks to the
+  page then: give such a table a `height`.
 - The head, the head of the group and the foot stick at `--ui-sticky-top` and `--ui-sticky-bottom`,
   which `AppShell`, `Dialog` and `Sheet` set. A scroll box of your own sets them to `0px`.
   Under fewer than eight rows the foot does not stick.
 - A value changed where it stands is a [ValuePicker](../ValuePicker/ValuePicker.md) in the cell, text at
   rest. A field that always stands there takes `edit` on its column: an `Input`, a `Select`, a
   [NumberField](../NumberField/NumberField.md) with `block` and `:buttons="false"`. Its name has the row in it ("Quantity of Bearing 6204"). The page saves, on `change`.
-- A cut text is shown whole in a tooltip on hover and when its row has the focus. What a `cell-` slot
-  cuts, it explains itself. On a phone, where nothing hovers, a name takes up to three lines instead, and what
-  a slot drew stays in one piece on the next line.
-- A matrix, a column per month, has no place in two lines. Its sum is the figure, the others get `hideOnPhone`
-  and are `sortable`: the order menu brings the one that is asked for into the second line.
-- Rows inside a row have no box: they go with the row that holds them.
-- Columns stand elsewhere under placeholders than under the first rows, unless they have a `width`.
+- A cut text is shown whole in a tooltip on hover and when its row has the focus; rows without a link, a press or a
+  box have no focus: `wrap`. What a `cell-` slot cuts, it explains itself. On a phone a name stands whole.
+- In a matrix the sum is the second column, seen before anybody scrolls.
+- A Button in `bulk` or `actions` may be pressed twice before the answer is there: give it `loading`.
+- Rows inside a row have no box and no key ticks them: they go with the row that holds them, and stand on its ground.
+- Give columns a `width`, or they stand elsewhere under the placeholders than under the first rows.
 - Tiles have no sums and no heads: the order stands over them. With `v-if` on `tile` a Button goes there and back.
 - `loading` goes with `!error` from a livewire read, else a refused read stays busy.
 - `actions` holds one Button or Menu, on the edge of the figures. On a phone all rows keep the widest one's room.
@@ -220,7 +218,6 @@ head with `resizable` is a separator with the width as its value. A `role="statu
   not shown"); what is done in `bulk` is done with all of them. Where that is wrong, clear `selected`.
 - `bulk` with `allMatching`: send the filter to the server, not the keys, which are only those that were here.
 - `bulk` holds two or three small Buttons, on one line with the count; more go into a Menu.
-- About 500 rows are fine, more belong on pages ([Pagination](../Pagination/Pagination.md)); nothing is
-  virtualised, so the browser's search and a print have every row.
-- How it is drawn is the look's: `--ui-table-*` for box, rules, head, stripes, groups and sums,
-  `--ui-row-py` and `--ui-table-row-min` for the height, `--ui-font-figures` for figures.
+- About 500 rows are fine, more belong on pages ([Pagination](../Pagination/Pagination.md)); nothing is virtualised.
+- How it is drawn is the look's: `--ui-table-*`, `--ui-row-py` and `--ui-table-row-min` for the height,
+  `--ui-font-figures` for figures.
