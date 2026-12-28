@@ -1,28 +1,47 @@
-// WorkflowStatus's logic (D33): where each state of the lifecycle stands, and the
-// confirm-then-call flow of a transition.
+// WorkflowStatus's data: the states of a record in their order, and what may happen to it next.
 import type { MutationTarget } from '@/api/runtime'
+import type { Step } from '../../Steps/steps'
 
 export type Tone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger'
 
 export interface WorkflowState {
   key: string
   label: string
-  /** The Badge tone of the state while it is current; accent by default. */
+  /** What the state says while it is current; accent by default. */
   tone?: Tone | undefined
+  /** A way out, no step after the others (cancelled, on hold): it stands on the track only while it is current. */
+  exit?: boolean | undefined
 }
 
 export interface WorkflowTransition {
-  /** The state the transition moves to. */
+  /** The state it moves to. */
   to: string
+  /** On the Button: the act, "Mark as paid". */
   label: string
-  /** Any parameters and body: each transition is typed by its own descriptor. */
+  /** Any parameters and body: each transition is typed by its own descriptor. Without a call somebody else does it. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  call: MutationTarget<any, any, unknown>
+  call?: MutationTarget<any, any, unknown> | undefined
   params?: object | undefined
+  /** The body of the call; as a function it gets what was written into `reason`. */
   body?: unknown
+  /** Who does it, when the reader may not: "Accounting". */
+  who?: string | undefined
+  /** Why it is not possible now: "The invoice has no number yet." */
+  why?: string | undefined
+  /** It cannot be taken back, or it ends the way: it stands apart, and asks in red. */
   danger?: boolean | undefined
-  /** Asks first: the dialog's sentence. */
+  /** Asks first: what follows from it, in a sentence. */
   confirm?: string | undefined
+  /** The question the dialog asks; without it the label with a question mark. */
+  title?: string | undefined
+  /** The harmless answer: "Keep the order". */
+  keep?: string | undefined
+  /** Asks why, in a field of the dialog. */
+  reason?: { label: string; required?: boolean | undefined } | undefined
+  /** Takes it back: then it is offered for ten seconds, and with the keys for undo. */
+  undo?: (() => unknown) | undefined
+  /** What the offer to undo says: "SO-10418 is paid". */
+  done?: string | undefined
 }
 
 export interface WorkflowEntry {
@@ -30,59 +49,28 @@ export interface WorkflowEntry {
   /** ISO time the state was entered. */
   at: string
   by?: string | undefined
+  /** What was said about it: why it was sent back. */
+  text?: string | undefined
 }
 
-export type Standing = 'done' | 'current' | 'upcoming'
+/** Nobody here can do it now. */
+export const blocked = (transition: WorkflowTransition): boolean => transition.call === undefined || transition.why !== undefined
 
 /**
- * Where each state stands. With a history, a state is done when the record passed it, so a side
- * exit (cancelled after open) leaves the states after open upcoming; without one, every state
- * before the current one is done.
+ * The states as steps, in their order. What is before the current one is done; with a history, a state
+ * the record never had was skipped. A way out stands on the track only once it was taken: the track then
+ * ends with it, after what the record had passed.
  */
-export function standings(states: readonly WorkflowState[], current: string, history?: readonly WorkflowEntry[]): Standing[] {
-  const at = states.findIndex((state) => state.key === current)
-  const passed = history === undefined ? undefined : new Set(history.map((entry) => entry.state))
-  return states.map((state, index) => {
-    if (index === at) return 'current'
-    if (passed !== undefined) return passed.has(state.key) ? 'done' : 'upcoming'
-    return index < at ? 'done' : 'upcoming'
+export function trackOf(states: readonly WorkflowState[], current: string, history: readonly WorkflowEntry[] = []): Step[] {
+  const passed = new Set(history.map(({ state }) => state))
+  const here = states.find(({ key }) => key === current)
+  const tone = here?.tone === 'accent' ? undefined : here?.tone
+  const way = states.filter(({ exit }) => !exit)
+  if (here?.exit) return [...way.filter(({ key }) => passed.has(key)).map(({ key, label }): Step => ({ key, label, state: 'done' })), { key: here.key, label: here.label, state: 'current', tone }]
+  const at = way.findIndex(({ key }) => key === current)
+  return way.map(({ key, label }, index): Step => {
+    if (index === at) return { key, label, state: 'current', tone }
+    if (index > at) return { key, label, state: 'upcoming' }
+    return { key, label, state: passed.size === 0 || passed.has(key) ? 'done' : 'skipped' }
   })
-}
-
-export interface TransitionFlow {
-  /** The transition whose confirm dialog is open. */
-  asking: WorkflowTransition | undefined
-  /** The state a running call moves to. */
-  saving: string | undefined
-  error: string | undefined
-}
-
-/**
- * A click on a transition, or the confirm of its dialog (`confirmed`). A transition with a
- * confirm sentence asks first; its call then runs with the dialog open, so the error shows there
- * and the dialog closes only on success. Resolves true when the call succeeded.
- */
-export async function runTransition(
-  flow: TransitionFlow,
-  transition: WorkflowTransition,
-  confirmed: boolean,
-  call: (transition: WorkflowTransition) => Promise<unknown>,
-): Promise<boolean> {
-  if (flow.saving !== undefined) return false
-  flow.error = undefined
-  if (transition.confirm !== undefined && !confirmed) {
-    flow.asking = transition
-    return false
-  }
-  flow.saving = transition.to
-  try {
-    await call(transition)
-    flow.asking = undefined
-    return true
-  } catch (failure) {
-    flow.error = failure instanceof Error ? failure.message : String(failure)
-    return false
-  } finally {
-    flow.saving = undefined
-  }
 }

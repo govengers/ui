@@ -1,69 +1,154 @@
-// WorkflowStatus mounted (D69, D94): the confirm keeps its title, sentence, tone and error while the
-// dialog leaves (the panel shows for --ui-duration-fast after it closed), and a press on it then runs
-// nothing. Each press waits a task after the render before it: Vue ignores an event that comes in
-// the same millisecond as the listener it reaches.
+// WorkflowStatus mounted (D69): a second press never runs the next transition, what is asked before
+// one goes out with it, and the focus follows the record. Each press waits a task after the render
+// before it: Vue ignores an event in the same millisecond as the listener it reaches.
 import { expect, spyOn, test } from 'bun:test'
-import type { Component } from 'vue'
+import { defineComponent, h, ref, shallowRef, type Component } from 'vue'
+import { ApiError } from '../../../demo/src/api/runtime'
 import { calls } from '../../../demo/src/fake/api'
 import { mount, settle } from '../../../scripts/test/mount'
+import { unread } from '../../steady'
+import { provideUndo, type Undo } from '../../undo'
 import WorkflowStatus from './WorkflowStatus.vue'
-import type { WorkflowTransition } from './workflow'
+import type { WorkflowEntry, WorkflowState, WorkflowTransition } from './workflow'
 
-const cancel: WorkflowTransition = {
-  to: 'cancelled', label: 'Cancel order', danger: true, confirm: 'This cannot be undone.',
-  call: calls.updateCustomer, params: { id: 'cus-001' }, body: { name: 'Ada' },
+const states: WorkflowState[] = [
+  { key: 'draft', label: 'Draft' }, { key: 'open', label: 'Open' }, { key: 'paid', label: 'Paid' },
+  { key: 'cancelled', label: 'Cancelled', tone: 'danger', exit: true },
+]
+const move = (to: string, label: string, more: Partial<WorkflowTransition> = {}): WorkflowTransition => ({ to, label, call: calls.updateCustomer, params: { id: 'cus-001' }, body: { status: to }, ...more })
+const next: Record<string, WorkflowTransition[]> = {
+  draft: [move('open', 'Submit')],
+  open: [move('paid', 'Mark as paid'), move('cancelled', 'Cancel order', { danger: true, confirm: 'The customer gets a mail.', keep: 'Keep the order', reason: { label: 'Why?', required: true }, body: (reason?: string) => ({ status: 'cancelled', reason }) })],
+  paid: [], cancelled: [],
+}
+const read = () => new Promise((resolve) => setTimeout(resolve, unread + 100))
+const text = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
+
+/** The server takes every call and pushes the new state, unless `push` is off. */
+async function setup(options: { from?: string; push?: boolean; props?: Record<string, unknown> } = {}) {
+  const current = ref(options.from ?? 'draft')
+  const history = ref<WorkflowEntry[]>([])
+  const undo = shallowRef<Undo>()
+  const view = mount(defineComponent(() => {
+    undo.value = provideUndo()
+    return () => h(WorkflowStatus as Component, { states, current: current.value, transitions: next[current.value], history: history.value, ...options.props })
+  }))
+  const call = spyOn(view.pair.value.connection, 'call').mockImplementation((async (_target: unknown, _parameters: unknown, body: { status: string }) => {
+    if (options.push !== false) current.value = body.status
+    return {}
+  }) as never)
+  await settle()
+  const button = (to: string, place = '.ui-workflow-status__actions'): HTMLButtonElement => view.root.querySelector<HTMLButtonElement>(`${place} [data-transition="${to}"]`)!
+  const track = (): string[] => [...view.root.querySelectorAll('.ui-steps__step')].map((step) => `${text(step.querySelector('.ui-steps__name')).split(',')[0]} ${(step as HTMLElement).dataset['state']}`)
+  return { root: view.root, current, history, undo, call, button, track, sent: () => call.mock.calls.map(([, , body]) => body as unknown) }
 }
 
-test('the confirm keeps what it showed while it leaves, and its button then runs nothing', async () => {
-  const view = mount(WorkflowStatus as Component, () => ({
-    states: [{ key: 'open', label: 'Open' }, { key: 'cancelled', label: 'Cancelled' }], current: 'open', transitions: [cancel],
-  }))
+test('a second press on the same spot runs nothing; one that was meant does', async () => {
+  const { root, button, sent, track } = await setup()
+  button('open').focus()
+  button('open').click()
+  button('open').click()
   await settle()
-  const call = spyOn(view.pair.value.connection, 'call')
-  view.root.querySelector<HTMLButtonElement>('.ui-workflow-status__actions [data-transition="cancelled"]')!.click()
+  expect(track()).toEqual(['Draft done', 'Open current', 'Paid upcoming'])
+  expect(text(document.activeElement)).toBe('Open') // the pressed Button is gone
+  expect(text(root.querySelector('[role="status"]'))).toBe('Status: Open')
+  button('paid').click()
   await settle()
-  const panel = view.root.querySelector('dialog')!
-  const shown = () => [panel.hasAttribute('open'), panel.dataset['variant'], panel.querySelector('.ui-dialog__title')?.textContent, panel.querySelector('.ui-dialog__description')?.textContent]
-  expect(shown()).toEqual([true, 'danger', 'Cancel order', 'This cannot be undone.'])
-  panel.querySelector<HTMLButtonElement>('.ui-dialog__actions button:not([data-transition])')!.click()
+  expect(sent()).toEqual([{ status: 'open' }])
+  await read()
+  button('paid').click()
   await settle()
-  expect(shown()).toEqual([false, 'danger', 'Cancel order', 'This cannot be undone.'])
-  panel.querySelector<HTMLButtonElement>('.ui-dialog__actions [data-transition="cancelled"]')!.click()
-  await settle()
-  expect(call).not.toHaveBeenCalled()
-  expect(panel.hasAttribute('open')).toBe(false)
+  expect(sent()).toEqual([{ status: 'open' }, { status: 'paid' }])
 })
 
-test('a refused confirm keeps its error line while the dialog leaves', async () => {
-  const view = mount(WorkflowStatus as Component, () => ({
-    states: [{ key: 'open', label: 'Open' }, { key: 'cancelled', label: 'Cancelled' }], current: 'open', transitions: [cancel],
-  }))
+test('accepted but not moved yet: the Button waits for the push and sends nothing twice', async () => {
+  const { button, sent, current } = await setup({ push: false })
+  button('open').click()
   await settle()
-  spyOn(view.pair.value.connection, 'call').mockRejectedValue(new Error('The order is already paid.'))
-  view.root.querySelector<HTMLButtonElement>('.ui-workflow-status__actions [data-transition="cancelled"]')!.click()
+  expect(button('open').getAttribute('aria-busy')).toBe('true')
+  button('open').click()
   await settle()
-  const panel = view.root.querySelector('dialog')!
-  panel.querySelector<HTMLButtonElement>('.ui-dialog__actions [data-transition="cancelled"]')!.click()
+  expect(sent()).toHaveLength(1)
+  current.value = 'open'
   await settle()
-  const error = () => panel.querySelector('.ui-dialog__body')?.textContent?.trim()
-  expect([panel.hasAttribute('open'), error()]).toEqual([true, 'The order is already paid.'])
-  panel.querySelector<HTMLButtonElement>('.ui-dialog__actions button:not([data-transition])')!.click()
-  await settle()
-  expect([panel.hasAttribute('open'), error()]).toEqual([false, 'The order is already paid.'])
+  expect(button('paid').getAttribute('aria-busy')).not.toBe('true')
 })
 
-test('a confirm that succeeded leaves as it was: the call still running, no X, Cancel disabled', async () => {
-  const view = mount(WorkflowStatus as Component, () => ({
-    states: [{ key: 'open', label: 'Open' }, { key: 'cancelled', label: 'Cancelled' }], current: 'open', transitions: [cancel],
-  }))
+test('a way out asks first and says why it was done; it then ends the track', async () => {
+  const { root, history, button, sent, track } = await setup({ from: 'open' })
+  history.value = [{ state: 'draft', at: '2026-12-14T09:00:00Z', by: 'Ruth Zellmer' }, { state: 'open', at: '2026-12-16T09:00:00Z' }]
   await settle()
-  spyOn(view.pair.value.connection, 'call').mockResolvedValue({})
-  view.root.querySelector<HTMLButtonElement>('.ui-workflow-status__actions [data-transition="cancelled"]')!.click()
+  expect(root.querySelector('.ui-steps__text')?.textContent).toContain('Ruth Zellmer')
+  expect(button('cancelled').dataset['variant']).toBe('danger-quiet')
+  expect(button('cancelled').dataset['action']).toBeUndefined() // opening the question changes nothing
+  button('cancelled').click()
   await settle()
-  const panel = view.root.querySelector('dialog')!
-  panel.querySelector<HTMLButtonElement>('.ui-dialog__actions [data-transition="cancelled"]')!.click()
+  const dialog = root.querySelector('dialog')!
+  expect(text(dialog.querySelector('.ui-dialog__title'))).toBe('Cancel order?')
+  expect(text(dialog)).toContain('Keep the order')
+  const act = button('cancelled', 'dialog')
+  expect(act.dataset['action']).toBe('updateCustomer')
+  act.click()
   await settle()
-  const confirm = panel.querySelector<HTMLButtonElement>('.ui-dialog__actions [data-transition="cancelled"]')!
-  const cancelButton = panel.querySelector<HTMLButtonElement>('.ui-dialog__actions button:not([data-transition])')!
-  expect([panel.hasAttribute('open'), panel.querySelector('.ui-dialog__close') === null, confirm.dataset['state'], cancelButton.matches(':disabled, [aria-disabled="true"]')]).toEqual([false, true, 'loading', true])
+  expect(sent()).toEqual([])
+  const field = dialog.querySelector('textarea')!
+  expect(document.activeElement).toBe(field)
+  field.value = 'Ordered twice.'
+  field.dispatchEvent(new Event('input', { bubbles: true }))
+  await settle()
+  act.click()
+  await settle()
+  expect(sent()).toEqual([{ status: 'cancelled', reason: 'Ordered twice.' }])
+  expect(dialog.hasAttribute('open')).toBe(false)
+  act.click() // while it leaves
+  await settle()
+  expect(sent()).toHaveLength(1)
+  expect(track()).toEqual(['Draft done', 'Open done', 'Cancelled current'])
+})
+
+test('a refusal stands under the Buttons, or in the question, and everything can be tried again', async () => {
+  const { root, button, call } = await setup({ from: 'open' })
+  call.mockRejectedValue(new ApiError(409, { code: 'conflict', message: 'The order is already paid.' }) as never)
+  button('paid').click()
+  await settle()
+  expect(text(root.querySelector('.ui-workflow-status__error'))).toBe('The order is already paid.')
+  expect(button('paid').getAttribute('aria-busy')).not.toBe('true')
+  button('cancelled').click()
+  await settle()
+  const field = root.querySelector('dialog textarea') as HTMLTextAreaElement
+  field.value = 'Ordered twice.'
+  field.dispatchEvent(new Event('input', { bubbles: true }))
+  button('cancelled', 'dialog').click()
+  await settle()
+  expect(root.querySelector('dialog')?.hasAttribute('open')).toBe(true)
+  expect(text(root.querySelector('dialog [role="alert"]'))).toContain('The order is already paid.')
+  expect(field.value).toBe('Ordered twice.')
+})
+
+test('what nobody here can do says who does it, or what is missing', async () => {
+  const { root, button, sent } = await setup({ props: { transitions: [{ to: 'open', label: 'Approve', who: 'Accounting' }, move('paid', 'Mark as paid', { why: 'It has no number yet.' })] } })
+  expect(button('open').disabled).toBe(true)
+  expect(document.getElementById(button('open').getAttribute('aria-describedby')!)?.textContent).toBe('Waits for Accounting')
+  expect(text(root)).toContain('It has no number yet.')
+  expect(root.querySelector('.ui-workflow-status__actions [data-variant="primary"]')).toBeNull()
+  button('paid').click()
+  await settle()
+  expect(sent()).toEqual([])
+})
+
+test('what can be taken back is offered to be', async () => {
+  let back = 0
+  const { undo, button, sent } = await setup({ props: { transitions: [move('open', 'Submit', { done: 'SO-1 is submitted', undo: () => { back += 1 } })] } })
+  button('open').click()
+  await settle()
+  expect(sent()).toHaveLength(1)
+  expect(undo.value?.undoable.value).toBe('SO-1 is submitted')
+  await undo.value?.undo()
+  expect(back).toBe(1)
+})
+
+test('compact is where it stands and nothing to press', async () => {
+  const { root } = await setup({ from: 'open', props: { compact: true, label: 'SO-1' } })
+  expect(root.querySelector('[role="img"]')?.getAttribute('aria-label')).toBe('SO-1: Open, 2 of 3')
+  expect(root.querySelector('button, dialog')).toBeNull()
 })

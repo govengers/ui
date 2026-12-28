@@ -684,6 +684,10 @@ export const messages = {
       dropImages: 'Drop images here',
       uploadPercent: '{n} %',
       cancelUpload: 'Cancel {name}',
+      // WorkflowStatus
+      statusOf: 'Status',
+      sinceWhen: 'since {when}',
+      goBack: 'Go back',
     },
   },
   de: {
@@ -1368,6 +1372,10 @@ export const messages = {
       dropImages: 'Bilder hier ablegen',
       uploadPercent: '{n} %',
       cancelUpload: '{name} abbrechen',
+      // WorkflowStatus
+      statusOf: 'Status',
+      sinceWhen: 'seit {when}',
+      goBack: 'Zurück',
     },
   },
 } as const

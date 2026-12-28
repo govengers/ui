@@ -2,29 +2,31 @@
 name: WorkflowStatus
 tier: block
 group: Records
-line: Lifecycle of a record with the steps that are allowed now
-intent: [state machine, approval, status history, timeline, workflow, status, lifecycle, transitions, order status]
-uses: [Badge, Banner, Button, Dialog, Icon, format]
+line: Where a record stands on its way, since when and by whom, and the transitions that may follow
+intent: [workflow, state machine, order status, lifecycle, transitions, approve, status change, business object state]
+uses: [Button, Dialog, due, Field, Icon, now, steady, Steps, submit, Textarea, undo]
 livewire: true
 status: ready
-laws: [hicks-law, law-of-uniform-connectedness, mental-model, teslers-law]
+laws: [goal-gradient-effect, postels-law, von-restorff-effect]
 ---
 
 # WorkflowStatus
 
-The state of a business object and what may happen to it next (D33): the lifecycle as a track
-(done, current as a Badge in its tone, upcoming), the transitions allowed now as buttons that
-call livewire, confirmed in a dialog first where they say so, and an optional timeline.
+The way of an order, an invoice, a contract: its states as [Steps](../../Steps/Steps.md) with the date and the person
+under each, and what may happen next as Buttons that call livewire (D33). A transition can ask first, ask
+why, and be taken back. When nobody here can do the next step, it says who does or what is missing.
 
 ## When to use it
 
-- An order, an invoice or a contract whose state changes by rules, with a question where it matters.
-- `history` adds who changed it and when.
+- A record whose state goes one way by rules: draft, open, paid, shipped.
+- `compact` in the row of a table: the bar and the current state.
 
 ## Use something else when
 
-- The state as one word: [Badge](../../Badge/Badge.md).
+- A status that changes freely (active, on hold): [Badge](../../Badge/Badge.md) with a [Menu](../../Menu/Menu.md).
 - Steps a person fills in: [Stepper](../Stepper/Stepper.md).
+- Everything that happened to the record: [Activity](../Activity/Activity.md).
+- Several people have to agree: [ApprovalRoute](../ApprovalRoute/ApprovalRoute.md).
 - Many records by their state: [Board](../Board/Board.md).
 - A background job: [JobProgress](../JobProgress/JobProgress.md).
 
@@ -33,8 +35,9 @@ call livewire, confirmed in a dialog first where they say so, and an optional ti
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `WorkflowStatus.vue`, `workflow.ts` | to use it: skim; to change it: read | the behaviour |
-| the cards of `Badge`, `Banner`, `Button`, `Dialog`, `Icon`, `format` | when their props show up here | what the composed pieces do |
+| `workflow.ts` | always | the types, and how states become steps |
+| `WorkflowStatus.vue`, `WorkflowAsk.vue` | to change it | the block, the question before a transition |
+| the card of `undo` | with a transition that can be taken back | the root of the application needs `provideUndo()` |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 | `@/api/runtime`, `@/api/vue` types named under "With livewire" | when wiring it | the descriptor props |
 
@@ -45,63 +48,91 @@ Do not load:
 | `WorkflowStatus.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
 | other pieces | one piece per need |
 
-
 ## Props
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `states` | `WorkflowState[]` | required | the ordered lifecycle: `{ key, label, tone? }`, tone `neutral \| accent \| success \| warning \| danger`, default `accent` |
+| `states` | `readonly WorkflowState[]` | required | in their order: `{ key, label, tone?, exit? }`, tone `neutral \| accent \| success \| warning \| danger` |
 | `current` | `string` | required | the record's state, from its live item |
-| `transitions` | `WorkflowTransition[]` | required | the ones allowed now: `{ to, label, call, params?, body?, danger?, confirm? }` |
-| `history` | `WorkflowEntry[]` | none | `{ state, at, by? }`, oldest first, the first state included; shown as a timeline and used to mark done |
+| `transitions` | `readonly WorkflowTransition[]` | required | what may happen now (below) |
+| `history` | `readonly WorkflowEntry[]` | none | `{ state, at, by?, text? }`, oldest first, the first state included |
+| `label` | `string` | `ui.statusOf` | what it is the status of: "Status of SO-10418" |
+| `compact` | `boolean` | `false` | only where it stands, nothing to press |
 
-The first non-danger transition is the primary button, the others secondary, danger ones
-`danger`.
+`exit` marks a way out (cancelled, rejected). It is no step after "Shipped": it stands on the track only once it
+was taken, and the track ends with it.
+
+| `WorkflowTransition` | What |
+|----------------------|------|
+| `to`, `label` | the state it leads to; the act on the Button: "Mark as paid" |
+| `call`, `params`, `body` | the livewire call. `body` may be a function: it gets what was written into `reason` |
+| `confirm` | asks first, and says what follows from it |
+| `title`, `keep` | the question of that dialog (else the label with a question mark), and its harmless answer: "Keep the order" |
+| `reason` | `{ label, required? }`: asks why, in the dialog |
+| `danger` | it ends the way or cannot be taken back: a quiet red Button at the far end, a red one in the dialog |
+| `undo`, `done` | takes it back; "SO-10418 is paid", what the offer to undo says |
+| `who` | without a `call`: who does it. The Button is there, disabled, with "Waits for Accounting" beside it |
+| `why` | why it is not possible now, in a sentence beside the disabled Button |
+
+The first transition that is neither `danger` nor blocked is the primary Button.
 
 ## Events
 
 | Event | Payload | When |
 |-------|---------|------|
-| `transitioned` | the new state | the call succeeded; the live item's push moves `current` |
+| `transitioned` | `state` | the call went through; the push of the live item moves `current` |
+
+## Slots
+
+None.
 
 ## With livewire
 
-The page computes `transitions` from the record and its permissions; the block runs
-`connection.call(call, params, body)` on the provided pair and shows `saving` on the button (or
-in the dialog) and the `ApiError` message in a danger Banner: inline under the buttons, inside
-the dialog for a confirmed one, which then stays open. The block keeps no state of its own:
-`current` changes when the live item pushes.
+The page computes `transitions` from the record and its permissions; the block runs `connection.call(call, params,
+body)` on the provided pair. It keeps no state of its own: `current` moves when the live item pushes, and the
+pressed Button stays busy until then (three seconds at most).
 
 ```vue
-<WorkflowStatus :states="states" :current="order.data.value.status" :transitions="allowed" :history="history" />
+<WorkflowStatus :label="`Status of ${order.number}`" :states="states" :current="order.status" :transitions="allowed" :history="order.history" />
 ```
+
 ```ts
-const allowed = computed(() => order.data.value?.status === 'open'
-  ? [{ to: 'paid', label: 'Mark as paid', call: calls.payOrder, params: { id } },
-     { to: 'cancelled', label: 'Cancel order', call: calls.cancelOrder, params: { id }, danger: true, confirm: 'The customer gets a cancellation mail.' }]
+const allowed = computed((): WorkflowTransition[] => order.value.status === 'open'
+  ? [
+      mayBook.value
+        ? { to: 'paid', label: 'Mark as paid', call: calls.payOrder, params: { id }, confirm: '740.00 EUR are booked as received today.' }
+        : { to: 'paid', label: 'Mark as paid', who: 'Accounting' },
+      { to: 'cancelled', label: 'Cancel order', call: calls.cancelOrder, params: { id }, danger: true, keep: 'Keep the order',
+        confirm: 'The customer gets a mail.', reason: { label: 'Why is it cancelled?', required: true }, body: (reason) => ({ reason }) },
+    ]
   : [])
 ```
 
+## Motion
+
+The segment of the new state fills from its start (Steps). Nothing moves on the first paint, and nothing for a push that does not
+change the state.
+
+## Texts
+
+`ui.statusOf`, `ui.sinceWhen`, `ui.goBack`, `ui.routeWaits`, and those of Steps and Dialog.
+
 ## Agent
 
-Every transition button carries `data-transition="<to>"`. A transition without `confirm` carries
-`data-action="<call name>"` itself; one with `confirm` opens the dialog without mutating, and the
-dialog's confirm button carries `data-action` and `data-transition` (as `Dialog` does). One call
-per transition (`payOrder`, `cancelOrder`) keeps `data-action` unambiguous; a shared
-`updateOrder` needs `data-transition` to tell them apart. The current state has
-`aria-current="step"`, done states a check named `ui.done`.
+Every Button carries `data-transition="<to>"`. One that calls at once carries `data-action="<call name>"`; one that asks
+first does not, the Button in its dialog does. One call per transition (`payOrder`, `cancelOrder`) keeps
+`data-action` unambiguous. The current state has `aria-current="step"`.
 
-## Messages
+## Accessibility
 
-`ui.done`, `ui.cancel`, `ui.close` (through Dialog).
+After a transition the focus goes to the state the record has now, not to the next Button, and a polite status says it. In a
+question the first focus is on the harmless answer or in the field.
 
 ## Gotchas
 
-- Without `history`, every state before `current` counts as done, which is wrong for a side
-  exit (cancelled from open): pass the history, or leave the exit out of `states`.
-- The block does not check that a transition is allowed: the server does, and the page only
-  offers the allowed ones. A refusal (409 conflict) shows as the error.
-- The confirm keeps its title, sentence, tone, error and running call (spinner, disabled Cancel, no
-  X) while the dialog fades out (D94); a press on it then does nothing.
-- The demo's `updateOrder` is answered by the demo itself (the fake engine has none, D50); a
-  project passes its generated descriptors.
+- For half a second after the state changed, the Buttons that came are deaf ([steady](../../steady.md)): the second half
+  of a double click never books an order as paid. What books something asks first all the same.
+- `confirm` or `undo`, not both: what can be taken back needs no question.
+- A state before the current one that is not in the `history` counts as skipped; without a history all of them count as done.
+- Sent back to an earlier state: put why into the `text` of that entry; it stands under the track.
+- The block does not check whether a transition is allowed, the server does. Its refusal stands under the Buttons or in the dialog.
