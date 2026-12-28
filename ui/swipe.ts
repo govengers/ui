@@ -16,10 +16,11 @@ const opposite: Readonly<Record<Way, Way>> = { left: 'right', right: 'left', up:
  * `away` is called with the way it was pushed; all three are taken off in the same moment, so the transition of the element takes over from where the finger was.
  * `pulled` hears the way it goes and whether it is far enough to leave, on every change of either; at
  * the end `undefined`, before `away`. With it only the way counts: what was said last is what happens, and
- * a quick flick does nothing that was not announced.
+ * a quick flick does nothing that was not announced. `least`: it is far enough after so many px, where that is more than
+ * its share: what it says has to be read first.
  * The answer ends it at once, wherever the finger is: for an element that goes, or closes, before it is let go.
  */
-export function swipe(event: PointerEvent, element: HTMLElement, ways: readonly Way[], away: (way: Way) => void, pulled?: (way: Way | undefined, far: boolean) => void): () => void {
+export function swipe(event: PointerEvent, element: HTMLElement, ways: readonly Way[], away: (way: Way) => void, pulled?: (way: Way | undefined, far: boolean) => void, least?: (way: Way) => number): () => void {
   if (event.button !== 0 || !event.isPrimary || ways.length === 0) return () => undefined
   const { pointerId, clientX, clientY } = event
   let way: Way | undefined
@@ -29,8 +30,9 @@ export function swipe(event: PointerEvent, element: HTMLElement, ways: readonly 
   let trail: { at: number; by: number }[] = []
 
   const size = (): number => (way === 'left' || way === 'right' ? element.offsetWidth : element.offsetHeight)
+  const isFar = (): boolean => way !== undefined && by > Math.max(size() * enough.share, least?.(way) ?? 0)
   function tell(): void {
-    const far = way !== undefined && by > size() * enough.share
+    const far = isFar()
     if (told === `${way} ${far}`) return
     told = `${way} ${far}`
     pulled?.(way, far)
@@ -65,7 +67,7 @@ export function swipe(event: PointerEvent, element: HTMLElement, ways: readonly 
     // A quick flick can be a single step: then from where it began.
     const first = recent.length > 1 ? recent[0]! : { at: event.timeStamp, by: 0 }
     const speed = recent.length > 0 ? (by - first.by) / Math.max(1, now.timeStamp - first.at) : 0
-    const leaves = way !== undefined && by > 0 && (by > size() * enough.share || (!pulled && speed > enough.speed))
+    const leaves = way !== undefined && by > 0 && (isFar() || (!pulled && speed > enough.speed))
     // A mouse sends a click after it, on whatever it was let go over.
     if (way) {
       const swallow = (click: Event): void => { click.preventDefault(); click.stopPropagation() }

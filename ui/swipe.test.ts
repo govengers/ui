@@ -151,3 +151,12 @@ test('it tells the way and when it is far enough, once per change, and the end b
   // 300 px wide: 90 are far enough, after the 8 that made it a swipe.
   expect(heard).toEqual([['right', false], ['right', true], ['right', false], ['left', false], ['left', true], [undefined, false], 'away left'])
 })
+
+test('where its share is too little to read what it says, it has to go further', () => {
+  const heard: unknown[] = []
+  element.addEventListener('pointerdown', (event) => swipe(event, element, ['right'], (way) => heard.push(`away ${way}`), (way, far) => heard.push([way, far]), () => 120), { once: true })
+  send('pointerdown', 100, 100, 0)
+  for (const x of [120, 210, 230]) send('pointermove', x, 100)
+  send('pointerup', 230, 100)
+  expect(heard).toEqual([['right', false], ['right', true], [undefined, false], 'away right'])
+})

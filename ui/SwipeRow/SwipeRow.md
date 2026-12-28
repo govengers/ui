@@ -48,8 +48,8 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `label` | `string` | required | what the row is about, "Seun Adeyi": it names the group of its actions |
-| `right` | `SwipeAction` | - | pulled to the right: done with it, yes |
-| `left` | `SwipeAction` | - | pulled to the left: later, no |
+| `right` | `SwipeAction` | - | pulled to the right: done with it, yes. Where one reads from right to left it is the pull to the left |
+| `left` | `SwipeAction` | - | pulled to the left: later, no. Mirrored in the same way |
 
 `SwipeAction` is `{ label, icon, run, tone?, action? }`: one word, an icon name, what happens, `primary` (default on the
 right), `neutral` (default on the left) or `danger`, and the livewire call name.
@@ -73,7 +73,7 @@ const { change } = useUndo()
 const finish = (item: Item) => change({
   text: t('finished', { from: item.from }),
   do: () => { hidden.add(item.id); return connection.call(calls.finishItem, { id: item.id }, {}).catch((failure) => { hidden.delete(item.id); throw failure }) },
-  undo: () => { hidden.delete(item.id); return connection.call(calls.reopenItem, { id: item.id }, {}) },
+  undo: () => { hidden.delete(item.id); return connection.call(calls.reopenItem, { id: item.id }, {}).catch((failure) => { hidden.add(item.id); throw failure }) },
 })
 const waiting = computed(() => items.value.filter(({ id }) => !hidden.has(id)))
 ```
@@ -82,7 +82,7 @@ const waiting = computed(() => items.value.filter(({ id }) => !hidden.has(id)))
 
 | Event | Payload | When |
 |-------|---------|------|
-| `refused` | `(failure, side)` | `run` threw or its promise was rejected, and the row waited for it in the list: it is back. Say why, in a Toast or below the list |
+| `refused` | `(failure, side)` | `run` threw or its promise was rejected, and the row waited for it in the list: it is back. Say why, in the row or in a Toast |
 
 There is none for what was done: `run` is a function, so that the row knows when it was answered.
 
@@ -91,7 +91,7 @@ There is none for what was done: `run` is a function, so that the row knows when
 | Slot | Content |
 |------|---------|
 | `default` | the row. A link in it is not followed by a pull |
-| `end` | a time or a count; under a mouse the Buttons take its place, with their words where the row is 30rem wide or more |
+| `end` | a time or a count. Under a mouse the Buttons stand before it with their words where the row is 30rem wide or more, else in its place. At most 40 percent of the row |
 
 `--ui-swipe-row-ground` (`--ui-surface`) is the ground of the row while it is aside; at rest it has none.
 
@@ -106,7 +106,8 @@ It goes with the finger, leaves on from where it was let go (`--ui-duration-move
 a `TransitionGroup` named `ui-list`. With reduced motion it is out at once
 and the list closes up without sliding. A Button only takes the row away: no ground, no slide. While a server is asked, a ring
 turns in place of the sign, or in the Button, once that takes longer than `--ui-loading-delay`; the other action is off meanwhile.
-A flick does nothing that the ground has not said before: only the way counts, not the speed.
+A flick does nothing that the ground has not said before: only the way counts, not the speed. It is far enough after 30 percent
+of the row, and not before the sign and the word can be read.
 
 ## Agent
 
@@ -120,7 +121,7 @@ Where there is no mouse they are behind the Button "Actions for ..." of their ro
 - A row still in the list when `run` is answered, or refused, comes back; there `refused` is where you say why.
 - "Later" may ask until when: `run` opens a [Dialog](../Dialog/Dialog.md) and answers when it is closed. The row waits aside, and
   comes back when nothing was chosen; `Later, and until when` in the demo.
-- The second half of a double click does nothing: the next row has come up under the pointer by then.
+- A second press within 350 ms does nothing, in any row: the next one has come up under the pointer by then, and it may be the second half of a double click.
 - The root is an `li`: put it into a `ul` with `position: relative`.
 - No red for what an Undo takes back, and no swipe for what cannot be taken back at all.
 - It pulls sideways, so not inside something that scrolls sideways itself.

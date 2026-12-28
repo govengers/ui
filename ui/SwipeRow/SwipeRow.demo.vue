@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, type Ref } from 'vue'
 import SwipeRow from './SwipeRow.vue'
 import Avatar from '../Avatar/Avatar.vue'
 import Button from '../Button/Button.vue'
@@ -38,10 +38,11 @@ const parcels = ref([
   { what: 'Gel sheets, amber', from: 'By post at 11:35, 1 parcel' },
   { what: 'Fog fluid, 5 l', from: 'By courier at 14:10, 1 canister' },
 ])
-const refused = ref('')
+/** Why, for each of them: it stands there until that one is tried again. */
+const refused = ref<Record<string, string>>({})
 const pause = () => new Promise((done) => setTimeout(done, 700))
 async function book(parcel: string) {
-  refused.value = ''
+  delete refused.value[parcel]
   await pause()
   if (parcel.startsWith('Fog')) throw new Error('Fog fluid is signed for by the fire officer, not here.')
   parcels.value = parcels.value.filter(({ what }) => what !== parcel)
@@ -51,11 +52,13 @@ const requests = ref([
   { id: 'a', who: 'Ilse Marwede', what: 'Overtime on Friday, 3 h' },
   { id: 'b', who: 'Joon Pak', what: 'A day off, Mon 18.01.' },
 ])
-function answer(id: string, word: string) {
-  const before = requests.value
-  const { who, what } = before.find((request) => request.id === id)!
-  return change({ text: `${word}: ${who}, ${what}`, do: () => void (requests.value = before.filter((request) => request.id !== id)), undo: () => void (requests.value = before) })
+/** Takes one out of a list, and puts it back where it was, whatever happened to the others meanwhile. */
+function takeOut<T>(list: Ref<T[]>, one: T, text: string) {
+  const at = list.value.indexOf(one)
+  return change({ text, do: () => void (list.value = list.value.filter((other) => other !== one)), undo: () => void (list.value = [...list.value.slice(0, at), one, ...list.value.slice(at)]) })
 }
+type Request = (typeof requests.value)[number]
+const answer = (request: Request, word: string) => takeOut(requests, request, `${word}: ${request.who}, ${request.what}`)
 
 // Later, and until when: the row stays aside while it is asked, and comes back when nothing is chosen.
 interface Call { who: string; what: string }
@@ -65,7 +68,7 @@ const calls = ref<Call[]>([
 ])
 const times = [{ word: 'In half an hour', at: '18:15' }, { word: 'In the interval', at: '20:10' }, { word: 'After the show', at: '21:45' }]
 const asked = ref<{ call: Call; answer: () => void }>()
-const settle = (call: Call, text: string) => change({ text, do: () => void (calls.value = calls.value.filter((other) => other !== call)), undo: () => void (calls.value = [...calls.value, call]) })
+const settle = (call: Call, text: string) => takeOut(calls, call, text)
 const askWhen = (call: Call) => new Promise<void>((answer) => { asked.value = { call, answer } })
 function until(at: string) {
   const { call } = asked.value!
@@ -118,9 +121,8 @@ onMounted(() => {
     <h2>One action, and a server that may say no</h2>
     <div class="list">
       <TransitionGroup tag="ul" name="ui-list" class="rows" aria-label="Parcels at the stage door" @before-leave="($event as HTMLElement).inert = true">
-        <SwipeRow v-for="{ what, from } in parcels" :key="what" :label="what" :right="{ label: 'Received', icon: 'package', run: () => book(what) }" @refused="refused = ($event as Error).message"><strong>{{ what }}</strong><p>{{ from }}</p></SwipeRow>
+        <SwipeRow v-for="{ what, from } in parcels" :key="what" :label="what" :right="{ label: 'Received', icon: 'package', run: () => book(what) }" @refused="refused[what] = ($event as Error).message"><strong>{{ what }}</strong><p>{{ from }}</p><p v-if="refused[what]" class="why" role="alert">{{ refused[what] }}</p></SwipeRow>
       </TransitionGroup>
-      <p v-if="refused" class="after" role="status">{{ refused }}</p>
     </div>
   </section>
   <section>
@@ -143,9 +145,9 @@ onMounted(() => {
     <div class="list">
       <TransitionGroup tag="ul" name="ui-list" class="rows" aria-label="Requests" @before-leave="($event as HTMLElement).inert = true">
         <SwipeRow
-          v-for="{ id, who, what } in requests" :key="id" :label="who"
-          :right="{ label: 'Approve', icon: 'check', run: () => answer(id, 'Approved') }" :left="{ label: 'Decline', icon: 'x', tone: 'danger', run: () => answer(id, 'Declined') }"
-        ><strong>{{ who }}</strong><p>{{ what }}</p></SwipeRow>
+          v-for="request in requests" :key="request.id" :label="request.who"
+          :right="{ label: 'Approve', icon: 'check', run: () => answer(request, 'Approved') }" :left="{ label: 'Decline', icon: 'x', tone: 'danger', run: () => answer(request, 'Declined') }"
+        ><strong>{{ request.who }}</strong><p>{{ request.what }}</p></SwipeRow>
       </TransitionGroup>
     </div>
   </section>
@@ -160,6 +162,7 @@ onMounted(() => {
 .note > div { min-width: 0; }
 .rows strong { font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); }
 .rows p { color: var(--ui-muted); font-size: var(--ui-text-sm); text-wrap: pretty; }
+.rows .why { margin-block-start: var(--ui-space-1); color: var(--ui-danger); }
 .rows time { color: var(--ui-muted); font-size: var(--ui-text-xs); }
 .times { display: grid; gap: var(--ui-space-2); }
 .after { display: flex; align-items: center; gap: var(--ui-space-2); min-height: var(--ui-control-h); margin-block-start: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); }

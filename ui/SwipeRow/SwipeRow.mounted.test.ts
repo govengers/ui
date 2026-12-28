@@ -96,11 +96,13 @@ describe('by finger', () => {
     send(window, 'pointerup', 300)
     await settle(1)
     expect(state('Ada')).toEqual(['right', 'true', ''])
+    // Out of sight, so nobody comes into it.
+    expect(face('Ada').inert).toBe(true)
     // Another press meanwhile is not another call.
     button('Ada', 'Later').click()
     say()
     await settle(1)
-    expect([did, state('Ada')]).toEqual([['done Ada'], [undefined, 'false', undefined]])
+    expect([did, state('Ada'), face('Ada').inert]).toEqual([['done Ada'], [undefined, 'false', undefined], false])
   })
 })
 
@@ -159,13 +161,21 @@ describe('by Button', () => {
     await settle(1)
     expect(document.activeElement === button('Ben', 'Done')).toBe(true)
   })
-  test('the second half of a double click is not for the row that came up', async () => {
+  test('the second half of a double click is not for the row that came up, the next press is', async () => {
     open()
-    button('Ada', 'Done').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
-    await settle(1)
-    button('Ben', 'Done').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 }))
-    await settle(1)
+    const press = async (name: string, detail: number, timeStamp: number) => {
+      const event = new MouseEvent('click', { bubbles: true, detail })
+      Object.defineProperty(event, 'timeStamp', { value: timeStamp })
+      button(name, 'Done').dispatchEvent(event)
+      await settle(1)
+    }
+    await press('Ada', 1, 50_000)
+    // A browser may count anew, because another element is under the pointer now.
+    await press('Ben', 1, 50_200)
     expect(did).toEqual(['done Ada'])
+    // Whoever works the list off is as quick as that, and means it; the browser still calls it a double click.
+    await press('Ben', 2, 50_600)
+    expect(did).toEqual(['done Ada', 'done Ben'])
   })
 })
 

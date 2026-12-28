@@ -1,3 +1,8 @@
+<script lang="ts">
+/** When the last action was pressed by hand, in any row. */
+let pressed = -Infinity
+</script>
+
 <script setup lang="ts">
 // SwipeRow: a row of a list that a finger pulls aside to be done with it, or to keep it for later. The same
 // two actions are Buttons: at the end of the row under a mouse or with the keys, on a line below it after "..." on a phone.
@@ -56,6 +61,15 @@ const turned = (side: Side): Side => (mirrored() ? (side === 'left' ? 'right' : 
 
 // The state of a pull stands on the element itself: it changes with the finger, and in the moment the row
 // is taken out of the list, when Vue draws it no more.
+/** So far it has to go until the sign and the word of an action are in sight, at most over half the row. */
+function wordOf(way: Way): number {
+  const ground = row.value!.querySelector<HTMLElement>(`.ui-swipe-row__ground[data-for="${turned(way as Side)}"]`)!
+  const { left, right, width } = ground.getBoundingClientRect()
+  const [sign, says] = [...ground.children].map((part) => part.getBoundingClientRect())
+  const padding = 2 * parseFloat(getComputedStyle(ground).paddingInlineStart)
+  return Math.min(Math.max(sign!.right, says!.right, left) - Math.min(sign!.left, says!.left, right) + padding, width * 0.6)
+}
+
 /** Which action shows its ground, and whether it is far enough. Going back, the ground stays until the row lies on it again. */
 async function show(way: Way | undefined, far: boolean): Promise<void> {
   // Somebody else has settled it while the finger was on it.
@@ -70,7 +84,7 @@ async function show(way: Way | undefined, far: boolean): Promise<void> {
 
 function onPointerdown(event: PointerEvent): void {
   if (event.pointerType === 'mouse' || open.value || busy.value) return
-  endPull = swipe(event, face.value!, actions.value.map(({ side }) => turned(side)), (way) => void act(turned(way as Side), true), (way, far) => void show(way, far))
+  endPull = swipe(event, face.value!, actions.value.map(({ side }) => turned(side)), (way) => void act(turned(way as Side), true), (way, far) => void show(way, far), wordOf)
 }
 
 /** `pulled`: by a finger, so it leaves the way it was going, and its ground says what was done. A Button only takes it away. */
@@ -79,7 +93,11 @@ async function act(side: Side, pulled = false): Promise<void> {
   const { dataset } = row.value
   const goOn = focusOn(side)
   busy.value = side
-  if (pulled) Object.assign(dataset, { side, far: 'true', gone: '' })
+  if (pulled) {
+    Object.assign(dataset, { side, far: 'true', gone: '' })
+    // Out of sight it is out of reach, until it is back.
+    face.value!.inert = true
+  }
   try {
     const answer = props[side]?.run()
     void nextTick(() => goOn())
@@ -93,6 +111,7 @@ async function act(side: Side, pulled = false): Promise<void> {
     busy.value = undefined
     if (here && pulled) {
       delete dataset['gone']
+      face.value!.inert = false
       void show(undefined, false)
     }
     await nextTick()
@@ -119,9 +138,14 @@ function focusOn(side: Side): (answered?: boolean) => void {
   }
 }
 
-/** The next row comes up under the pointer: the second half of a double click is not for it. */
-const press = (event: MouseEvent, side: Side): void => {
-  if (event.detail < 2) void act(side)
+/**
+ * The next row comes up under the pointer: the second half of a double click is not for it. By the time between them, not by
+ * `detail`: whoever works a list off with one press after the other means each of them. The keys have a `detail` of 0.
+ */
+function press({ detail, timeStamp }: MouseEvent, side: Side): void {
+  const half = detail > 0 && timeStamp - pressed < 350
+  if (detail > 0) pressed = timeStamp
+  if (!half) void act(side)
 }
 
 // ---- The line below the row, on a phone ----
@@ -194,9 +218,9 @@ onBeforeUnmount(() => {
 :is([data-side], [data-gone]) > .ui-swipe-row__face { background: var(--ui-swipe-row-ground, var(--ui-surface)); }
 [data-gone][data-side="right"] > .ui-swipe-row__face { translate: calc(var(--_side) * 100%) 0; }
 [data-gone][data-side="left"] > .ui-swipe-row__face { translate: calc(var(--_side) * -100%) 0; }
-.ui-swipe-row__content { min-width: 0; }
+.ui-swipe-row__content { min-width: 0; overflow-wrap: anywhere; }
 /* On a phone the time and "..." stand one above the other: the words get the width. */
-.ui-swipe-row__end { grid-area: 1 / 2; display: flex; flex-direction: column; align-items: flex-end; align-self: stretch; justify-content: center; }
+.ui-swipe-row__end { grid-area: 1 / 2; display: flex; max-width: 40cqi; overflow-wrap: anywhere; flex-direction: column; align-items: flex-end; align-self: stretch; justify-content: center; }
 .ui-swipe-row__end:has(> .ui-swipe-row__when) { justify-content: space-between; }
 
 /* What it says while it is pulled: a quiet sign until it is far enough, then its colour and its word. A word
@@ -240,7 +264,7 @@ onBeforeUnmount(() => {
 
 /* On a phone "..." opens a line for them below the row: no word of it is covered while one decides. Closed they are
    out of reach for the keys as well. */
-.ui-swipe-row__actions { grid-column: 1 / -1; display: grid; grid-template-rows: 0fr; visibility: hidden; margin: 0 calc(-1 * var(--ui-space-1)); transition: grid-template-rows var(--ui-duration) var(--ui-ease); }
+.ui-swipe-row__actions { grid-column: 1 / -1; display: grid; grid-template-rows: 0fr; visibility: hidden; margin: 0 calc(-1 * var(--ui-space-1)); transition: grid-template-rows calc(var(--ui-moves) * var(--ui-duration)) var(--ui-ease); }
 [data-open] .ui-swipe-row__actions { grid-template-rows: 1fr; visibility: visible; }
 /* Room for the ring of the focus on every side. */
 .ui-swipe-row__line { display: flex; justify-content: flex-end; gap: var(--ui-space-2); min-height: 0; padding: 0 var(--ui-space-1); overflow: clip; }
@@ -269,8 +293,14 @@ onBeforeUnmount(() => {
   .ui-swipe-row:not([data-open]) .ui-swipe-row__word { display: none; }
   .ui-swipe-row:not([data-open]) .ui-swipe-row__action > :deep(.ui-tooltip) { display: contents; }
   .ui-swipe-row:not([data-open]):is(:hover, :has(.ui-swipe-row__action:focus-visible), :has([aria-busy="true"])) .ui-swipe-row__actions { opacity: 1; pointer-events: auto; }
-  .ui-swipe-row:not([data-open]):is(:hover, :has(.ui-swipe-row__action:focus-visible), :has([aria-busy="true"])) .ui-swipe-row__end { opacity: 0; }
+  .ui-swipe-row:has(.ui-swipe-row__actions):not([data-open]):is(:hover, :has(.ui-swipe-row__action:focus-visible), :has([aria-busy="true"])) .ui-swipe-row__end { opacity: 0; }
+  /* Whoever is on "..." with the keys sees it. */
+  .ui-swipe-row:not([data-open]):has(.ui-swipe-row__more:focus-visible) { .ui-swipe-row__end { opacity: 1; } .ui-swipe-row__actions { opacity: 0; pointer-events: none; } }
+  /* With room for both the time stays: it says whether something can wait. */
   @container ui-swipe-row (min-width: 30rem) {
+    .ui-swipe-row__face { grid-template-columns: minmax(0, 1fr) auto auto; }
+    .ui-swipe-row__end { grid-column: 3; }
+    .ui-swipe-row:has(.ui-swipe-row__actions):not([data-open]):is(:hover, :has(.ui-swipe-row__action:focus-visible), :has([aria-busy="true"])) .ui-swipe-row__end { opacity: 1; }
     .ui-swipe-row:not([data-open]) .ui-swipe-row__action.ui-button { flex: 0 1 auto; width: auto; padding-inline: var(--ui-space-2); }
     .ui-swipe-row:not([data-open]) .ui-swipe-row__word { display: inline; }
     .ui-swipe-row:not([data-open]) .ui-swipe-row__action > :deep(.ui-tooltip) { display: none; }

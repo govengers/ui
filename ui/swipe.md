@@ -40,7 +40,7 @@ Do not load:
 
 ## swipe
 
-`swipe(event, element, ways, away, pulled?)`, called on `pointerdown`:
+`swipe(event, element, ways, away, pulled?, least?)`, called on `pointerdown`:
 
 | Argument | What |
 |----------|------|
@@ -49,6 +49,7 @@ Do not load:
 | `ways` | `['left', 'right']`: where it can go. Every other direction is left to the page: it scrolls |
 | `away(way)` | it was pushed out: close it |
 | `pulled(way, far)` | optional: on every change of the way or of whether letting go now would push it out; at the end `undefined`, before `away`. With it speed does not count: a flick does nothing that was not said before |
+| `least(way)` | optional: so many px it has to go at least, where 30 percent of its size are not enough to read what it does |
 
 ```vue
 <li @pointerdown="$event.pointerType !== 'mouse' && swipe($event, $event.currentTarget as HTMLElement, ['left', 'right'], () => dismiss(id))">
