@@ -1,48 +1,86 @@
-// The search over everything, behind Ctrl or Cmd K: bank lines, invoices, bills, customers,
-// suppliers, accounts. It reads the books directly.
+// The search over everything, behind Ctrl or Cmd K. It reads the books directly, and what it finds
+// leads to where the record stands (parts/places.ts). What can be done from everywhere: parts/commands.ts.
 import type { RouteLocationRaw } from 'vue-router'
 import type { PaletteGroup, PaletteResult } from '../../../../ui/blocks/CommandPalette/palette'
-import type { Words } from './parts/words'
+import type { IconName } from '../../../../ui/Icon/icons'
+import { fold } from '../../../../ui/listbox'
+import { areaIcons } from './marks'
 import { placeOf } from './parts/places'
-import { accounts } from './seed'
+import type { useEntries } from './parts/entries'
+import type { Words } from './parts/words'
+import { linkTo } from './routes'
+import { sum } from './rules/money'
+import { accounts, suppliers } from './seed'
 import { books } from './state/books'
-import { customerOf, invoiceRows, supplierOf, billRows } from './state/derived'
+import { accountOf, billRows, customerOf, entries, inbox, invoiceRows, openInvoicesOf, supplierOf } from './state/derived'
+import { grossOf, senderOf } from './state/documents'
 
-const plain = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 /** Every typed word occurs somewhere, accents and case aside: "uber" finds "Übersee". */
 export const holds = (text: string, ...in_: (string | undefined)[]): boolean => {
-  const all = plain(in_.filter(Boolean).join(' '))
-  return plain(text).split(/\s+/).every((word) => all.includes(word))
+  const all = fold(in_.filter(Boolean).join(' '))
+  return fold(text).split(/\s+/).every((word) => all.includes(word))
 }
-const most = 6
+const most = 5
 
-interface Kind { key: string; to: (id: string) => RouteLocationRaw; find: (text: string, words: Words) => PaletteResult[] }
+type Speech = Words & Pick<ReturnType<typeof useEntries>, 'title'> & { t: (key: string, named?: Record<string, unknown>) => string }
+interface Kind { icon: IconName; to: (id: string) => RouteLocationRaw; find: (text: string, words: Speech) => PaletteResult[]; all?: (text: string) => RouteLocationRaw }
 
-const kinds: readonly Kind[] = [
-  {
-    key: 'invoices', to: placeOf.invoices,
-    find: (text, { money }) => invoiceRows.value.filter(({ row }) => holds(text, row.no, customerOf(row.customer)?.name, ...row.lines.map((line) => line.text)))
-      .map(({ row, gross }) => ({ id: row.id, label: [row.no, customerOf(row.customer)?.name].filter(Boolean).join(' '), hint: money(gross) })),
+const kinds: Readonly<Record<string, Kind>> = {
+  invoices: {
+    icon: areaIcons.invoices, to: placeOf.invoices, all: (q) => linkTo('invoices', {}, { tab: 'all', q }),
+    find: (text, { money, t }) => invoiceRows.value.filter(({ row, gross }) => holds(text, row.no, customerOf(row.customer)?.name, money(gross), ...row.lines.map((line) => line.text)))
+      .map(({ row, gross }) => ({ id: row.id, label: row.no || t('accounting.search.draft'), hint: customerOf(row.customer)?.name, detail: money(gross) })).reverse(),
   },
-  {
-    key: 'bills', to: placeOf.bills,
-    find: (text, { money }) => billRows.value.filter(({ row }) => holds(text, row.no, supplierOf(row.supplier)?.name, row.text))
-      .map(({ row, gross }) => ({ id: row.id, label: `${row.no} ${supplierOf(row.supplier)?.name ?? ''}`, hint: money(gross) })),
+  bills: {
+    icon: areaIcons.bills, to: placeOf.bills, all: (q) => linkTo('bills.all', {}, { q }),
+    // With the receipts that still lie in the list. Later they are entries.
+    find: (text, { money, about }) => [
+      ...billRows.value.map(({ row }) => ({ document: { kind: 'bill' as const, id: row.id, row }, no: row.no })),
+      ...inbox.value.map((row) => ({ document: { kind: 'receipt' as const, id: row.id, row }, no: undefined })),
+    ].map(({ document, no }) => ({ id: document.id, label: senderOf(document), hint: [no, about(document.row)].filter(Boolean).join(', '), detail: money(grossOf(document)) }))
+      .filter(({ label, hint, detail }) => holds(text, label, hint, detail)),
   },
-  {
-    key: 'lines', to: placeOf.lines,
-    find: (text, { money, date }) => Object.values(books.lines).filter((line) => holds(text, line.party, line.text, money(line.amount), date(line.date)))
+  lines: {
+    icon: areaIcons.bank, to: placeOf.lines,
+    find: (text, { money, date, shortDate, t }) => Object.values(books.lines).filter((line) => holds(text, line.party, line.text, money(line.amount), date(line.date)))
       .sort((a, b) => Number(a.placed) - Number(b.placed) || b.date.localeCompare(a.date))
-      .map((line) => ({ id: line.id, label: `${line.party}, ${date(line.date)}`, hint: money(line.amount) })),
+      .map((line) => ({ id: line.id, label: line.party, hint: `${shortDate(line.date)}, ${line.placed ? line.text : t('accounting.search.toPlace')}`, detail: money(line.amount) })),
   },
-  {
-    key: 'accounts', to: placeOf.accounts,
-    find: (text, { account }) => accounts.filter(({ no }) => holds(text, account(no))).map(({ no }) => ({ id: no, label: account(no) })),
+  customers: {
+    icon: 'users', to: (id) => linkTo('invoices', {}, { tab: 'all', q: customerOf(id)?.name ?? '' }),
+    find: (text, { money, t }) => Object.values(books.customers).filter(({ name, city }) => holds(text, name, city)).map(({ id, name, city }) => {
+      const open = sum(openInvoicesOf(id).map((invoice) => invoice.open))
+      return { id, label: name, hint: city, ...(open > 0 ? { detail: t('accounting.search.owes', { amount: money(open) }) } : {}) }
+    }),
   },
-]
-
-/** `label` names the groups, `words` writes amounts and accounts. */
-export function searchGroups(label: (key: string) => string, words: Words): PaletteGroup[] {
-  return kinds.map(({ key, find }) => ({ key, label: label(key), search: (_connection, text) => Promise.resolve(find(text, words).slice(0, most)) }))
+  suppliers: {
+    icon: 'truck', to: (id) => linkTo('bills.all', {}, { q: supplierOf(id)?.name ?? '' }),
+    find: (text, { accountName }) => suppliers.filter(({ name }) => holds(text, name)).map(({ id, name, account }) => ({ id, label: name, hint: accountName(account) })),
+  },
+  /** What no invoice, bill or bank line stands for: receipts, corrections, the end of a month. */
+  entries: {
+    icon: 'book', to: placeOf.entries,
+    find: (text, { money, date, title, source }) => entries.value.filter(({ source: from, total }) => !total && !['invoice', 'bill', 'line'].includes(from))
+      .map((entry) => ({ entry, label: title(entry), amount: sum(entry.postings.map(({ amount }) => Math.max(amount, 0))) }))
+      .filter(({ entry, label, amount }) => holds(text, label, source(entry), date(entry.date), money(amount)))
+      .map(({ entry, label, amount }) => ({ id: entry.id, label, hint: `${source(entry)}, ${date(entry.date)}`, detail: money(amount) })),
+  },
+  accounts: {
+    icon: areaIcons.reports, to: placeOf.accounts, all: (q) => linkTo('reports.accounts', {}, { q }),
+    find: (text, { account }) => accounts.filter(({ no }) => holds(text, account(no), accountOf(no)?.name)).map(({ no }) => ({ id: no, label: account(no) })),
+  },
 }
-export const resultLink = (group: string, id: string): RouteLocationRaw => kinds.find(({ key }) => key === group)!.to(id)
+
+/** A record that begins with what was typed comes before one that only holds it. */
+const nearest = (text: string, results: readonly PaletteResult[]): PaletteResult[] => {
+  const begins = ({ label }: PaletteResult): boolean => fold(label).startsWith(fold(text).trim())
+  return [...results.filter(begins), ...results.filter((result) => !begins(result))]
+}
+export const searchGroups = (words: Speech): PaletteGroup[] => Object.entries(kinds).map(([key, { icon, find, all }]) => ({
+  key, icon, label: words.t(`accounting.search.${key}`), all,
+  search: (_connection, text) => {
+    const found = nearest(text, find(text, words))
+    return { results: found.slice(0, most), total: found.length }
+  },
+}))
+export const resultLink = (group: string, id: string): RouteLocationRaw => kinds[group]!.to(id)

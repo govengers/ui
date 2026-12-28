@@ -1,6 +1,6 @@
 // What the visitor puts together when the proposal is not right: documents that share the amount,
 // and what becomes of a rest.
-import { computed, ref, watch, type Ref } from 'vue'
+import { computed, reactive, ref, watch, type Ref } from 'vue'
 import { candidates, type Candidate } from '../../rules/match'
 import { sum } from '../../rules/money'
 import { discountFrom, discountOn } from '../../rules/posting'
@@ -14,9 +14,11 @@ export interface Choice extends Candidate { number: string; name: string; due: s
 
 export function useFind(line: Ref<Line>) {
   const text = ref('')
-  const chosen = ref<string[]>([])
+  /** What each chosen document gets of the line, in cents and without a sign. Nothing yet is null. */
+  const given = reactive<Record<string, number | null>>({})
   const restIs = ref<RestIs>('open')
-  watch(() => line.value.id, () => { text.value = ''; chosen.value = []; restIs.value = 'open' })
+  const forget = (id: string): void => { delete given[id] }
+  watch(() => line.value.id, () => { text.value = ''; Object.keys(given).forEach(forget); restIs.value = 'open' })
 
   const all = computed((): Choice[] => candidates(line.value, { invoices: openInvoices.value, bills: openBills.value }).map((candidate) => {
     const invoice = books.invoices[candidate.id]
@@ -25,26 +27,33 @@ export function useFind(line: Ref<Line>) {
       ? { ...candidate, number: candidate.id, name: customerOf(invoice?.customer ?? '')?.name ?? '', due: invoice?.due ?? '' }
       : { ...candidate, number: bill?.no ?? '', name: supplierOf(bill?.supplier ?? '')?.name ?? '', due: bill?.due ?? '' }
   }))
-  /** What was chosen stays in sight while the search goes on. */
-  const shown = computed(() => all.value.filter((choice) => chosen.value.includes(choice.id) || text.value === '' || holds(text.value, choice.number, choice.name)))
-
-  /** The amount is dealt out in the order of choosing; the last document may get less than is open on it. */
-  const items = computed(() => {
-    let left = line.value.amount
-    return chosen.value.flatMap((id) => {
-      const choice = all.value.find((each) => each.id === id)
-      if (choice === undefined) return []
-      const amount = Math.abs(choice.open) > Math.abs(left) ? left : choice.open
-      left -= amount
-      return [{ of: choice.of, id, amount, open: choice.open, number: choice.number }]
-    })
+  /** Ticked, a document gets what the others leave, and no more than is open on it. */
+  const chosen = computed({
+    get: () => Object.keys(given),
+    set: (ids: string[]) => {
+      Object.keys(given).filter((id) => !ids.includes(id)).forEach(forget)
+      for (const id of ids) if (!(id in given)) given[id] = restFor(id)
+    },
   })
-  /** What of the line has no document yet. */
+  /** What was chosen stays in sight while the search goes on. */
+  const shown = computed(() => all.value.filter((choice) => choice.id in given || text.value === '' || holds(text.value, choice.number, choice.name)))
+
+  const items = computed(() => chosen.value.flatMap((id) => {
+    const choice = all.value.find((each) => each.id === id)
+    return choice === undefined || !given[id] ? [] : [{ of: choice.of, id, amount: Math.sign(line.value.amount) * given[id], open: choice.open, number: choice.number }]
+  }))
+  /** What of the line has no document yet; under zero when they got more than there is. */
   const missing = computed(() => line.value.amount - sum(items.value.map(({ amount }) => amount)))
-  /** The document that gets less than is open on it, with what remains. */
+  /** What this document can get at most, as the others stand. */
+  function restFor(id: string): number | null {
+    const open = Math.abs(all.value.find((choice) => choice.id === id)?.open ?? 0)
+    const left = Math.sign(line.value.amount) * missing.value + (given[id] ?? 0)
+    return left > 0 ? Math.min(open, left) : null
+  }
+  /** The one document that gets less than is open on it, with what remains. Of several, all stay open. */
   const short = computed(() => {
-    const last = items.value.find(({ amount, open }) => amount !== open)
-    return last && { ...last, remains: last.open - last.amount }
+    const [first, second] = items.value.filter(({ amount, open }) => amount !== open)
+    return missing.value === 0 && first && !second ? { ...first, remains: first.open - first.amount } : undefined
   })
 
   function match(): Match | undefined {
@@ -59,5 +68,5 @@ export function useFind(line: Ref<Line>) {
       ...(postings.length > 0 ? { rest: { why: restIs.value === 'fee' ? 'fee' as const : 'discount' as const, postings } } : {}),
     }
   }
-  return { text, chosen, restIs, shown, all, items, missing, short, match }
+  return { text, given, chosen, restFor, restIs, shown, all, missing, short, match }
 }

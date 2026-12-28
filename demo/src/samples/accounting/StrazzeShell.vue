@@ -17,6 +17,8 @@ import { commandsIn, placesIn } from '../palette'
 import { useSample, type SampleNavItem } from '../sample'
 import SampleShell from '../SampleShell.vue'
 import { useAnswers } from './parts/answers'
+import { useCommands } from './parts/commands'
+import { useEntries } from './parts/entries'
 import { signsOf, useNotices } from './parts/notices'
 import { useWords } from './parts/words'
 import { resultLink, searchGroups } from './search'
@@ -41,12 +43,15 @@ useAgentAction(undo, () => history.undo())
 const counts = computed(() => (reading.value === 'loading' ? {} : { bank: toPlace.value.length, invoices: overdue.value.length, bills: documentsToCheck.value }))
 
 const searching = ref(false)
-const groups = computed(() => searchGroups((key) => t(`accounting.search.${key}`), words))
+const entries = useEntries()
+const groups = computed(() => searchGroups({ ...words, title: entries.title, t }))
+const doings = useCommands()
 function go({ group, id }: { group: string; id: string }): void {
   void router.push(resultLink(group, id))
 }
 
 const letters: Record<string, Keys> = { bank: 'g b', invoices: 'g i', bills: 'g d', vat: 'g v', reports: 'g r' }
+useShortcuts(() => t('ui.shortcutsEverywhere'), () => doings.value.flatMap(({ keys, label, to }) => (keys && to ? [{ keys, label, run: () => void router.push(to) }] : [])))
 useShortcuts(() => t('accounting.keys.go'), () => props.nav.map(({ name, label }) => ({ keys: letters[name]!, label: t('accounting.keys.goTo', { area: label }), run: () => void router.push({ name }) })))
 
 const { theme, shortcutsOpen } = sample
@@ -70,5 +75,5 @@ const account = computed<Account>(() => ({ name: words.person('nele'), detail: t
     </template>
     <slot />
   </SampleShell>
-  <CommandPalette v-model:open="searching" :groups="groups" :commands="commandsIn(account.menu)" :nav="placesIn(nav, letters)" :placeholder="t('accounting.search.placeholder')" storage-key="strazze.recent" @select="go" />
+  <CommandPalette v-model:open="searching" :groups="groups" :commands="[...doings, ...commandsIn(account.menu)]" :nav="placesIn(nav, letters)" :placeholder="t('accounting.search.placeholder')" storage-key="strazze.recent" @select="go" />
 </template>

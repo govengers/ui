@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Which bills go out, and is there still enough on the account when wages are due? All of them are
 // ticked to begin with; a tick or another day redraws the account beside them.
-import { computed, nextTick, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
@@ -37,7 +37,6 @@ offerPayActs()
 const pay = usePayments()
 const { at, sort, rows, chosen, payments, total, lowestSure, lowestHoped, nameOf, why, direct } = pay
 
-const page = useTemplateRef<InstanceType<typeof BillsHead>>('page')
 const loading = computed(() => reading.value === 'loading')
 const nothing = computed(() => !loading.value && Object.keys(books.bills).length === 0)
 const discounts = computed(() => rows.value.some(({ discount }) => discount))
@@ -80,9 +79,9 @@ const none = computed(() => (waitingDocuments.value.length > 0 ? t('accounting.p
 
 <template>
   <Page data-page="bills.pay">
-    <BillsHead ref="page" view="bills.pay" />
+    <BillsHead view="bills.pay" />
     <ReadFailed />
-    <NoBills v-if="nothing" @upload="page?.open()" />
+    <NoBills v-if="nothing" />
     <div v-else class="room"><div class="desk">
       <Figure class="low" size="lg" :label="t('accounting.pay.cash.lowest')" :value="low / 100" :format="(value) => money(Math.round(value * 100))" :note="loading ? undefined : why(lowest)" :loading="loading" :data-short="low < 0 || undefined" />
       <div class="bills">

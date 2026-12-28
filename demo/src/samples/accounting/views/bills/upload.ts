@@ -53,11 +53,18 @@ export function useUpload() {
     const name = queue.shift()
     if (name !== undefined) step(name, 0)
   }
+  /** One after the other, in the order they were let go. */
+  function upload(files: readonly File[]): void {
+    queue.push(...files.map(({ name }) => name))
+    if (running.value?.status !== 'running') next()
+  }
   return {
-    /** One after the other, in the order they were let go. */
-    upload(files: readonly File[]): void {
-      queue.push(...files.map(({ name }) => name))
-      if (running.value?.status !== 'running') next()
-    },
+    upload,
+    /** Opens the dialog for files; done once some were chosen. Only a press may call it. */
+    pick: () => new Promise<void>((chosen) => {
+      const field = Object.assign(document.createElement('input'), { type: 'file', multiple: true, accept: accept.join(',') })
+      field.addEventListener('change', () => { upload([...(field.files ?? [])]); chosen() })
+      field.click()
+    }),
   }
 }

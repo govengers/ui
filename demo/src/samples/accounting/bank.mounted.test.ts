@@ -5,6 +5,7 @@ import { settle } from '../../../../scripts/test/mount'
 import { findAction } from '../../../../ui/agent/registry'
 import { recordPayment } from './commands/invoices'
 import { books } from './state/books'
+import { openOf } from './state/derived'
 import { all, button, key, open, press, type, words } from './testing'
 
 const equation = (root: ParentNode): string[] => all(root, '.equation .value').map((value) => words(value).split(/(?<=\.\d\d)/)[0]!)
@@ -103,6 +104,24 @@ describe('when the proposal is not right', () => {
     expect(words(pane(root).querySelector('.left'))).toBe('Still open0.00')
     await press(button(pane(root), 'Confirm'))
     expect(tabs(root)).toEqual(['To place 9', 'Placed 23'])
+  })
+
+  test('two invoices share the money: each gets its own part, and both stay open with the rest', async () => {
+    const { root } = await open('/?line=t29')
+    await press(button(pane(root), 'Choose'))
+    const choice = (number: string): HTMLElement => all(pane(root), '.choices li').find((each) => words(each).includes(number))!
+    const field = (number: string): HTMLInputElement => choice(number).querySelector<HTMLInputElement>(`[name="given:${number}"]`)!
+    const left = (): string => words(pane(root).querySelector('.left'))
+    await press(choice('RE-2026-0185').querySelector('input'))
+    expect([field('RE-2026-0185').value, left()]).toEqual(['500.00', 'Still open0.00'])
+    await type(field('RE-2026-0185'), '300')
+    expect(left()).toBe('Still open200.00')
+    await press(choice('RE-2026-0190').querySelector('input'))
+    expect([field('RE-2026-0190').value, left()]).toEqual(['200.00', 'Still open0.00'])
+    expect(pane(root).querySelector('[name="rest"]')).toBeNull()
+    const before = ['RE-2026-0185', 'RE-2026-0190'].map((id) => openOf({ id }))
+    await press(button(pane(root), 'Confirm'))
+    expect(['RE-2026-0185', 'RE-2026-0190'].map((id) => openOf({ id }))).toEqual([before[0]! - 30000, before[1]! - 20000])
   })
 
   test('an invoice that was paid meanwhile is said on the line, and it can no longer be confirmed', async () => {

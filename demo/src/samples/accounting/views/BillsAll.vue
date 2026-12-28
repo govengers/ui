@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Every bill there is, to find one again: whose, which number, what became of it. A row opens it beside
 // the list. The search, the order and the open one stand in the address: ?q=lorenz&sort=gross&id=b07.
-import { computed, useTemplateRef } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
@@ -28,7 +28,6 @@ const { money, date, due, about } = useWords()
 offerBillListActs()
 const at = useAddress('bills.all', { q: '', sort: '-date', id: '' })
 
-const page = useTemplateRef<InstanceType<typeof BillsHead>>('page')
 const loading = computed(() => reading.value === 'loading')
 const sort = computed({
   get: (): TableSort => ({ key: at.sort.replace(/^-/, ''), direction: at.sort.startsWith('-') ? 'desc' : 'asc' }),
@@ -59,9 +58,9 @@ const columns = computed((): TableColumn[] => [
 
 <template>
   <Page data-page="bills.all">
-    <BillsHead ref="page" view="bills.all" />
+    <BillsHead view="bills.all" />
     <ReadFailed />
-    <NoBills v-if="!loading && all.length === 0" @upload="page?.open()" />
+    <NoBills v-if="!loading && all.length === 0" />
     <template v-else>
       <Input v-model="at.q" class="search" type="search" name="q" :aria-label="t('accounting.bills.all.search')" :placeholder="t('accounting.bills.all.search')"><template #prefix><Icon name="search" /></template></Input>
       <Table v-model:sort="sort" :columns="columns" :rows="loading ? [] : rows" row-key="id" :loading="loading" :loading-rows="12" :caption="t('accounting.bills.all.caption')" @row-click="at.id = $event.id">

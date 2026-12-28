@@ -3,6 +3,7 @@
 import type { RouteLocationRaw } from 'vue-router'
 import { invoiceLink, linkTo } from '../routes'
 import { monthOf } from '../rules/money'
+import { entriesBehind, taxMonthOf, wholeForm } from '../rules/vat'
 import { books } from '../state/books'
 import { isWaiting } from '../state/derived'
 
@@ -15,7 +16,12 @@ export const placeOf = {
   },
   /** On the desk until it is approved, then among all the others. */
   bills: (id: string): RouteLocationRaw => linkTo(books.bills[id]?.stage === 'approved' ? 'bills.all' : 'bills', {}, { id }),
-  /** In the return its month goes into: that is where somebody asks about it. */
-  entries: (id: string): RouteLocationRaw => linkTo('vat', { month: monthOf(books.entries[id]?.date ?? '') }, { entry: id }),
+  /** In the return its month goes into: that is where somebody asks about it. Without VAT on the sheet of its first account. */
+  entries(id: string): RouteLocationRaw {
+    const entry = books.entries[id]
+    const month = entry ? taxMonthOf(entry) : ''
+    if (entry && !wholeForm.some((line) => entriesBehind([entry], month, line).length > 0)) return linkTo('reports.account', { no: entry.postings[0]!.no }, { period: monthOf(entry.date), entry: id })
+    return linkTo('vat', { month }, { entry: id })
+  },
   accounts: (no: string): RouteLocationRaw => linkTo('reports.account', { no }),
 }

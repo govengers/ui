@@ -54,7 +54,6 @@ const nothing = computed(() => Object.keys(books.bills).length === 0 && Object.k
 /** A link to a document that was checked meanwhile leads to it among all the others. */
 onMounted(() => { if (at.id !== '' && books.bills[at.id]?.stage === 'approved') void router.replace({ name: 'bills.all', query: { id: at.id } }) })
 
-const page = useTemplateRef<InstanceType<typeof BillsHead>>('page')
 const link = useMarkLink()
 const form = ref<InstanceType<typeof DocumentForm> | null>(null)
 const row = computed(() => current.value?.row)
@@ -112,8 +111,8 @@ useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value || mode.v
 
 <template>
   <Page width="fill" data-page="bills.check">
-    <BillsHead ref="page" view="bills" />
-    <div v-if="nothing && !loading && !running" class="alone"><NoBills @upload="page?.open()" /></div>
+    <BillsHead view="bills" />
+    <div v-if="nothing && !loading && !running" class="alone"><NoBills /></div>
     <div v-else-if="!loading && !running && groups.every(({ items }) => items.length === 0)" class="alone"><AllChecked ref="cleared" /></div>
     <Panes v-else ref="panes" v-model="pane" class="desk" covers="opened" remember="strazze.bills" :list="{ label: t('accounting.bills.list.label'), size: 21, min: 15, max: 28, folds: true }" :main="{ label: current ? senderOf(current) : t('accounting.bills.title'), of: current?.id, bare: true, min: 26 }">
       <template #list="{ room }">

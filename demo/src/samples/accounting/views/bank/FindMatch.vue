@@ -8,6 +8,7 @@ import Combobox from '../../../../../../ui/Combobox/Combobox.vue'
 import Field from '../../../../../../ui/Field/Field.vue'
 import Icon from '../../../../../../ui/Icon/Icon.vue'
 import Input from '../../../../../../ui/Input/Input.vue'
+import MoneyInput from '../../../../../../ui/MoneyInput/MoneyInput.vue'
 import RadioGroup from '../../../../../../ui/RadioGroup/RadioGroup.vue'
 import Tabs from '../../../../../../ui/Tabs/Tabs.vue'
 import { useBankActs } from '../../acts/bank'
@@ -32,7 +33,7 @@ const ways = computed(() => [
   { value: 'transfer', label: t('accounting.bank.find.transfer') },
 ])
 
-const { text, chosen, restIs, shown, all, missing, short, match } = useFind(toRef(props, 'line'))
+const { text, given, chosen, restFor, restIs, shown, all, missing, short, match } = useFind(toRef(props, 'line'))
 const rests = computed(() => (['open', 'discount', 'fee'] as const).filter((value) => value !== 'fee' || incoming.value).map((value) => ({ value, label: t(`accounting.bank.find.${{ open: 'leftOpen', discount: 'leftDiscount', fee: 'leftFee' }[value]}`) })))
 
 const account = ref<string | number | null>(null)
@@ -57,8 +58,9 @@ function chosenMatch(): Match | undefined {
       </Input>
       <ul v-if="shown.length > 0" class="choices">
         <li v-for="choice in shown" :key="choice.id">
-          <Checkbox v-model="chosen" :value="choice.id" name="documents" :description="`${choice.name}, ${t('accounting.bank.find.due', { date: date(choice.due) })}`">{{ choice.number }}</Checkbox>
-          <span class="figure">{{ money(choice.open) }}</span>
+          <Checkbox v-model="chosen" :value="choice.id" name="documents" :description="`${choice.name}, ${choice.id in given ? t('accounting.bank.find.open', { amount: money(Math.abs(choice.open)) }) : t('accounting.bank.find.due', { date: date(choice.due) })}`">{{ choice.number }}</Checkbox>
+          <Field v-if="choice.id in given" class="given" :label="t('accounting.bank.find.given', { number: choice.number })" hide-label><MoneyInput v-model="given[choice.id]!" :name="`given:${choice.number}`" size="sm" hide-currency required :max="Math.abs(choice.open)" :rest="restFor(choice.id)" /></Field>
+          <span v-else class="figure">{{ money(choice.open) }}</span>
         </li>
       </ul>
       <p v-else class="none">{{ all.length === 0 ? t('accounting.bank.find.nothingOpen') : t('accounting.bank.find.none', { text }) }}</p>
@@ -75,9 +77,11 @@ function chosenMatch(): Match | undefined {
 </template>
 
 <style scoped>
-.choices { list-style: none; margin: 0; padding: 0; max-height: 15rem; overflow-y: auto; overscroll-behavior: contain; border-block: var(--ui-border-width) solid var(--ui-border); }
+.choices { list-style: none; margin: 0; padding: 0; max-height: 40dvh; overflow-y: auto; overscroll-behavior: contain; border-block: var(--ui-border-width) solid var(--ui-border); }
 .choices li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--ui-space-3); align-items: baseline; padding-block: var(--ui-space-1); }
 .choices li + li { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
+/* The amount stands where the open one stood, so that the column of figures keeps its edge. */
+.given { inline-size: 9.5rem; }
 .figure { font-family: var(--ui-font-figures); white-space: nowrap; }
 .none { margin: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .left { margin: 0; display: flex; justify-content: space-between; font-weight: var(--ui-weight-medium); }
