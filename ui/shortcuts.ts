@@ -14,7 +14,7 @@ type Named = 'enter' | 'space' | 'escape' | 'tab' | 'backspace' | 'delete' | 'ho
 /** `mod` is Cmd on a Mac and Ctrl everywhere else; `ctrl` is Ctrl on both. */
 type Main = 'mod' | 'ctrl'
 /** The browser keeps these for itself: tabs and windows. */
-type Taken = `${Main}+${'n' | 'q' | 't' | 'w' | `shift+${'n' | 't' | 'w'}`}`
+type Taken = `${Main}+${`${'' | 'shift+'}${'n' | 'q' | 't' | 'w'}`}`
 
 /** With Ctrl or Cmd, or an F key: these never write a character. */
 export type Chord = Exclude<`${Main}+${Letter | Digit | Sign | Named | `${'shift' | 'alt'}+${Letter | Named}`}`, Taken> | FKey
@@ -87,10 +87,11 @@ export function useShortcuts(group: MaybeRefOrGetter<string>, list: MaybeRefOrGe
   }
 }
 
+const closed = 'dialog:not([open]), dialog[data-closing]'
 /** It stands in a dialog that is closed or on its way out, or not at all. The keys that open a dialog are the dialog's own. */
 function shut(entry: Entry): boolean {
   const root = entry.root()
-  return root === undefined || root?.parentElement?.closest('dialog:not([open]), dialog[data-closing]') != null
+  return root === undefined || root?.parentElement?.closest(closed) != null || toValue(entry.scope)?.closest(closed) != null
 }
 
 /** Everything that can be pressed on this page, in the order it was registered: the overview. */
@@ -236,7 +237,8 @@ function find(target: Element, event: KeyboardEvent): Found | 'begun' | undefine
     if (only) return only
     const pairs = all.filter(({ presses }) => presses.length === 2 && matches(presses[0]!, name, event))
     if (pairs.length > 0) {
-      begin(name, pairs.map(({ entry }) => entry))
+      // Held it began once: the time for the second one runs from the press.
+      if (!event.repeat) begin(name, pairs.map(({ entry }) => entry))
       return 'begun'
     }
   }

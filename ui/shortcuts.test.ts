@@ -179,6 +179,17 @@ describe('two keys after each other', () => {
     press('i')
     expect(ran).toEqual(['g t', 'g i', 'i'])
   })
+  test('a first key that is held begins once: the second counts from the press', () => {
+    jest.useFakeTimers()
+    page(does('g i', 'i'))
+    press('g')
+    for (let held = 0; held < 10; held++) {
+      jest.advanceTimersByTime(200)
+      expect(press('g', { repeat: true })).toBe(true)
+    }
+    press('i')
+    expect(ran).toEqual(['i'])
+  })
   test('begun in one part of the page they do not end in another, that came meanwhile', async () => {
     ran = []
     const at = ref('one')
@@ -329,6 +340,21 @@ test('what stands in a dialog that is closed answers to nothing, though it came 
   expect(ran).toEqual(['page', 'form', 'page'])
 })
 
+test('keys whose `scope` is in a dialog that is closed are not listed either', async () => {
+  const open = ref(false)
+  const field = shallowRef<HTMLElement | null>(null)
+  view = mount(defineComponent(() => {
+    useShortcuts('Reply', does('mod+b'), { scope: field })
+    return () => h('main', [h(Dialog, { modelValue: open.value, title: 'Reply' }, { default: () => h('input', { ref: field }) })])
+  }))
+  const listed = (): string[] => shortcuts.value.map(({ group }) => group)
+  await settle(2)
+  expect(listed()).toEqual([])
+  open.value = true
+  await settle(2)
+  expect(listed()).toEqual(['Reply'])
+})
+
 describe('other keyboards', () => {
   test('a letter is where the keyboard has it: Z on a German one', () => {
     page(does('mod+z', 'mod+y'))
@@ -462,10 +488,12 @@ test('what cannot work does not compile', () => {
     { keys: 'j', label: 'Next', run, inFields: true },
     // @ts-expect-error the browser closes the tab
     { keys: 'mod+w', label: 'Close', run },
+    // @ts-expect-error the browser ends, or on a Mac the session does
+    { keys: 'mod+shift+q', label: 'Quit', run },
     // @ts-expect-error the notation is one: small letters, plus signs
     { keys: 'Ctrl-K', label: 'Search', run },
     // @ts-expect-error a sign is named by what comes out, not by how it is made
     { keys: 'shift+/', label: 'Keys', run },
   ]
-  expect(wrong.length).toBe(4)
+  expect(wrong.length).toBe(5)
 })
