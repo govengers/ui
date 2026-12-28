@@ -13,7 +13,7 @@ one file your change is about.
 | The state and the one way to change it | `state.ts`: `state`, `change()`, `reset()` |
 | Everything worked out, pure functions with `state` as argument | `derive/`: `places` (new, addressed, names), `catchup` (who waits and why), `decisions` (money), `notify`, `files`, `search`, `text`, `later` |
 | Every action, named like its `data-action`, answers with its inverse | `commands/`: `triage`, `write`, `decide`, `channels`, `files`, `settings`, `huddle` |
-| What the colleagues answer | `script.ts` |
+| What the colleagues answer | `script.ts`; who comes when, and news from outside: `day.ts`; `onArrival()` in `commands/receive.ts` tells who listens |
 | Time a call takes, no connection, refusals (`?show=`) | `server.ts`: `answered()`, `mayChange()`, `useLoading()` |
 | Interface words, both languages | `messages.ts`; rows as sentences: `words.ts` |
 | State to icon | `marks.ts` |

@@ -7,7 +7,7 @@ import { waiting, waitingCount } from '../derive/catchup'
 import { canWithdraw, contingencyLeft } from '../derive/decisions'
 import { messagesAt, newsOf } from '../derive/places'
 import { Refused } from '../server'
-import { startTheDay } from '../script'
+import { startTheDay } from '../day'
 import { state, type Inverse } from '../state'
 import { stand, type Stand } from '../testing'
 import { on } from '../time'
@@ -239,7 +239,63 @@ describe('the colleagues', () => {
     expect(Object.values(snapshot().messages).at(-1)!.call).toEqual({ seconds: 131, people: ['ines', 'seun'], notes: '' })
     startHuddle({ conversation: 'wiebke' })
     here!.pass(3)
+    expect(state.huddles['wiebke']!.state).toBe('calling')
+    here!.pass(3)
     expect(state.huddles['wiebke']!.state).toBe('unanswered')
+  })
+
+  test('Seun is not told "good" when the answer was a no or a question', async () => {
+    const say = async (text: string): Promise<string> => {
+      const { id, sending } = sendMessage({ place: { conversation: 'seun' }, text })
+      await sending
+      here!.pass(6)
+      const { from, text: answer } = last({ conversation: 'seun' })
+      return from === 'seun' ? answer : `${state.messages[id]!.reactions?.map(({ mark }) => mark).join() ?? 'nothing'}`
+    }
+    expect(await say('Is Wiebke fine with it?')).toBe('onIt')
+    expect(await say('I can\'t on Thursday.')).toBe('Understood. I ask them for another time.')
+    here!.end()
+    here = stand()
+    expect(await say('No problem, go ahead.')).toBe('Good. Thursday 16:00 then, I tell them.')
+  })
+
+  test('nobody answers what they cannot read', async () => {
+    const { id, sending } = sendMessage({ place: { conversation: 'petra' }, text: 'Ask @Kofi, please. @Petra, thank you.' })
+    await sending
+    here!.pass(10)
+    expect(state.messages[id]!.reactions).toEqual([{ mark: 'onIt', by: ['petra'] }])
+  })
+
+  test('Kofi and Petra do not say the same thing twice', async () => {
+    const say = (place: typeof plan, text: string) => { const sent = sendMessage({ place, text }); return sent.sending.then(() => { here!.pass(7); return sent.id }) }
+    await say(plan, '1,050 mm, please.')
+    const again = await say(plan, 'So 1,050, as you wrote.')
+    expect(state.messages[again]!.reactions).toEqual([{ mark: 'agree', by: ['kofi'] }])
+    await say(plan, 'Sorry, 1,150.')
+    expect(last(plan).text).toStartWith('1,150 it is.')
+    await decideRequest({ id: 'r8', status: 'declined' })
+    here!.pass(7)
+    expect(last(pane).text).toStartWith('Understood. I ask for standard')
+    expect(state.messages[await say(pane, 'All right.')]!.reactions).toEqual([{ mark: 'agree', by: ['petra'] }])
+  })
+
+  test('who is away answers when they come: Matteo at nine, Amira at eleven, and says so with their presence', async () => {
+    startTheDay(() => false)
+    const { id, sending } = sendMessage({ place: { conversation: 'drawings' }, text: '@Matteo, is detail 3 in rev D?' })
+    requestDecision({ place: { conversation: 'drawings', thread: 'p1' }, decision: { title: 'Order the rails', values: [], of: 'amira', until: on(19, '12:00') } })
+    await sending
+    await settle(2)
+    here!.pass(60)
+    expect(state.messages[id]!.reactions).toBeUndefined()
+    here!.pass(8 * 60)
+    expect(state.people['matteo']!.presence).toBe('online')
+    expect(state.messages[id]!.reactions).toEqual([{ mark: 'onIt', by: ['matteo'] }])
+    expect(state.threads['p1']!.outcome).toBeUndefined()
+    here!.pass(2 * 60 * 60)
+    expect(state.people['amira']).toMatchObject({ presence: 'online' })
+    expect(state.people['amira']!.status).toBeUndefined()
+    // In a thread the answer is what it led to.
+    expect(state.threads['p1']!.outcome).toMatchObject({ text: 'Order the rails', by: 'amira', status: 'approved' })
   })
 
   test('two messages come by themselves, not while somebody writes there', () => {

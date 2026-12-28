@@ -1,11 +1,14 @@
 // What the colleagues do when the visitor has done something: fixed, never random, so that the story
 // and the tests see the same page. Whoever is not named here does not answer. Silence is normal.
+// What happens without the visitor (who comes when, news from outside) is in day.ts.
 import { useSample } from '../sample'
 import { state, type Inverse } from './state'
-import { receive } from './commands/receive'
+import { receive, told } from './commands/receive'
+import { arrivalOf } from './day'
 import { mentioned } from './derive/text'
+import { threadOf } from './derive/places'
 import { momentOf } from './time'
-import type { Decision, Id, Message, Place } from './types'
+import type { Decision, Id, Mark, Message, Place, Presence } from './types'
 
 /** What a refused answer is refused for, by the message that asks (`?show=refuse`). */
 export const refusals: Readonly<Record<Id, [string, { amount: string }]>> = { r8: ['offerChanged', { amount: '1,910.00 EUR' }] }
@@ -39,7 +42,7 @@ export function colleaguesHear(cause: Id, what: 'sent' | 'decided' | 'called'): 
     plan(stop)
   }
   const message = state.messages[cause]
-  if (what === 'called') after(2, () => answerCall(cause))
+  if (what === 'called') called(cause, after)
   else if (message !== undefined && what === 'sent') afterMessage(message, after, writes)
   else if (message?.decision !== undefined) afterDecision(message, message.decision, writes)
 }
@@ -48,6 +51,25 @@ type After = (seconds: number, run: () => void) => void
 /** Types after `typing` seconds and has written after `at`. */
 type Writes = (from: Id, place: Place, typing: number, at: number, text: string, then?: () => void) => void
 
+// ---- who is there ----
+
+/** Nobody answers what they cannot read. */
+function reads(person: Id, conversation: Id): boolean {
+  const place = state.conversations[conversation]
+  return place?.kind === 'direct' ? place.people.includes(person) : place?.members.includes(person) === true
+}
+/** Seconds until they are there: 0 now, later when they come, undefined when nobody waits for them today. */
+function comesIn(person: Id, ...there: readonly Presence[]): number | undefined {
+  if (there.includes(state.people[person]?.presence ?? 'offline')) return 0
+  const at = arrivalOf(person)
+  return at === undefined || at <= Date.now() ? undefined : (at - Date.now()) / 1000
+}
+/** What this person has written since the visitor came. */
+const wroteToday = (person: Id, place: Id): Message | undefined =>
+  Object.values(state.messages).filter(({ id, from, thread, in: at }) => id.startsWith('x') && from === person && (thread ?? at) === place).at(-1)
+
+// ---- what they do ----
+
 function afterDecision(message: Message, { status, outcome }: Decision, writes: Writes): void {
   if (message.id !== 'r8') return
   const place: Place = { conversation: message.in, thread: message.thread }
@@ -55,37 +77,59 @@ function afterDecision(message: Message, { status, outcome }: Decision, writes: 
   writes('petra', place, 3, 6, 'Ordered. Confirmation 20871, tomorrow 14:00 at ramp 2.', () => {
     const thread = state.threads[message.thread!]
     if (thread?.outcome?.message !== message.id || outcome === undefined) return
-    const { status: _, ...told } = thread.outcome
-    state.threads[thread.id] = { ...thread, outcome: { ...told, text: outcome } }
+    const { status: _, ...answer } = thread.outcome
+    state.threads[thread.id] = { ...thread, outcome: { ...answer, text: outcome } }
   })
 }
+
+/** "No problem" is a yes. */
+const refuses = /\b(?:no|nein|not|nicht|cannot|can['’]t|won['’]t|kein\w*)\b(?! problem)/i
 
 function afterMessage(message: Message, after: After, writes: Writes): void {
   const { decision, text } = message
   const place: Place = { conversation: message.in, ...(message.thread === undefined ? {} : { thread: message.thread }) }
-  if (decision !== undefined) return after(5, () => answerDecision(message.id))
+  const nods = (person: Id, mark: Mark = 'agree', wait = 0): void => after(wait + 3, () => react(message.id, person, mark))
+
+  if (decision !== undefined) {
+    const wait = reads(decision.of, message.in) ? comesIn(decision.of, 'online', 'busy') : undefined
+    return wait === undefined ? undefined : after(wait + 5, () => answerDecision(message.id))
+  }
 
   const height = /\b1[,.]?([01])50\b/.exec(text)?.[1]
-  if (message.thread === 'p1' && height !== undefined) return writes('kofi', place, 2, 4, `1,${height}50 it is. 7 to 14 are cut by 11:00.`)
+  if (message.thread === 'p1' && height !== undefined) {
+    if (wroteToday('kofi', 'p1')?.text.startsWith(`1,${height}50`)) return nods('kofi')
+    return writes('kofi', place, 2, 4, `1,${height}50 it is. 7 to 14 are cut by 11:00.`)
+  }
+  // Petra asked "All right?" after a no.
+  if (message.thread === 'm7' && state.messages['r8']?.decision?.status === 'declined' && wroteToday('petra', 'm7')) return nods('petra')
 
   if (message.in === 'seun') {
-    if (!Object.values(state.messages).some(({ id, in: at, from }) => at === 'seun' && from === 'seun' && id.startsWith('x'))) return writes('seun', place, 2, 5, 'Good. Thursday 16:00 then, I tell them.')
-    return after(3, () => react(message.id, 'seun', 'agree'))
+    if (wroteToday('seun', 'seun')) return nods('seun')
+    if (text.includes('?')) return nods('seun', 'onIt')
+    return writes('seun', place, 2, 5, refuses.test(text) ? 'Understood. I ask them for another time.' : 'Good. Thursday 16:00 then, I tell them.')
   }
-  // Whoever is named and at the keyboard says that it is seen.
-  for (const id of mentioned(text, Object.values(state.people))) if (state.people[id]?.presence === 'online' && id !== state.me) after(3, () => react(message.id, id, 'onIt'))
+  // Whoever is named says that it is seen, as soon as they are at the keyboard.
+  for (const id of mentioned(text, Object.values(state.people))) {
+    const wait = id === state.me || !reads(id, message.in) ? undefined : comesIn(id, 'online')
+    if (wait !== undefined) nods(id, 'onIt', wait)
+  }
 }
 
-const five = 500_000 // cents
+const large = 500_000 // cents
+/** Everybody trusts Ines, Hanne up to 5,000 EUR. In a thread the answer is what it led to. */
 function answerDecision(id: Id): void {
   const message = state.messages[id]
   if (message?.decision?.status !== 'open') return
-  const large = message.decision.of === 'hanne' && message.decision.title.includes('?') && (message.decision.amount ?? 0) > five
-  const decision: Decision = { ...message.decision, status: large ? 'declined' : 'approved', decidedAt: momentOf(Date.now()), ...(large ? { note: 'Not before the year-end close. Ask me again on Friday.' } : {}) }
-  state.messages[id] = { ...message, decision }
+  const { of, title, amount = 0 } = message.decision
+  const no = of === 'hanne' && title.includes('?') && amount > large
+  const status = no ? 'declined' : 'approved'
+  const at = momentOf(Date.now())
+  state.messages[id] = { ...message, decision: { ...message.decision, status, decidedAt: at, ...(no ? { note: 'Not before the year-end close. Ask me again on Friday.' } : {}) } }
+  if (message.thread !== undefined) state.threads[message.thread] = { ...threadOf(state, message.thread), outcome: { message: id, text: title, by: of, at, status } }
+  told(id, 'answered')
 }
 
-function react(id: Id, by: Id, mark: 'agree' | 'onIt'): void {
+function react(id: Id, by: Id, mark: Mark): void {
   const message = state.messages[id]
   if (message === undefined || message.deletedAt !== undefined) return
   const others = (message.reactions ?? []).filter((reaction) => reaction.mark !== mark)
@@ -94,21 +138,14 @@ function react(id: Id, by: Id, mark: 'agree' | 'onIt'): void {
   state.messages[id] = { ...message, reactions: [...others, { mark, by: [...(there?.by ?? []), by] }] }
 }
 
-function answerCall(id: Id): void {
-  const call = state.huddles[id]
+/** Whoever is at the keyboard joins at once; a call that nobody takes rings a little longer. */
+function called(id: Id, after: After): void {
   const conversation = state.conversations[id]
-  if (call?.state !== 'calling' || conversation?.kind !== 'direct') return
-  const there = conversation.people.filter((person) => state.people[person]?.presence === 'online')
-  state.huddles[id] = there.length === 0 ? { ...call, state: 'unanswered' } : { ...call, state: 'running', startedAt: momentOf(Date.now()), people: [state.me, ...there] }
-}
-
-/** Two quiet messages come by themselves, so that news can be seen arriving; while the visitor writes there (`busy`) they wait. */
-export function startTheDay(busy: (conversation: Id) => boolean): Inverse {
-  const cancels: Inverse[] = []
-  const say = (seconds: number, conversation: Id, from: Id, text: string): void => {
-    cancels.push(useSample().clock.after(seconds * 1000, () => (busy(conversation) ? say(15, conversation, from, text) : void receive({ in: conversation, from, text }))))
-  }
-  say(40, 'workshop', 'tobias', 'The fault is a worn belt. He has one in the van.')
-  say(95, 'deliveries', 'luc', 'The caterer makes room at nine already. Van 1 is next.')
-  return () => { for (const cancel of cancels) cancel() }
+  if (conversation?.kind !== 'direct') return
+  const there = (): Id[] => conversation.people.filter((person) => state.people[person]?.presence === 'online')
+  after(there().length > 0 ? 2 : 5, () => {
+    const call = state.huddles[id]
+    if (call?.state !== 'calling') return
+    state.huddles[id] = there().length === 0 ? { ...call, state: 'unanswered' } : { ...call, state: 'running', startedAt: momentOf(Date.now()), people: [state.me, ...there()] }
+  })
 }

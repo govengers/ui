@@ -1,9 +1,10 @@
 // The start of the application: the rows of a fresh start, the day outside that goes on, and the line
 // to the server. The shell calls it once, before any view reads a row.
-import { onScopeDispose, watch } from 'vue'
+import { inject, onScopeDispose, watch } from 'vue'
 import { useSample } from '../sample'
+import type { StoryRun } from '../story'
 import { sendDue, sendWaiting } from './commands/write'
-import { startTheDay } from './script'
+import { startTheDay } from './day'
 import { reset, state } from './state'
 import type { Id } from './types'
 
@@ -14,7 +15,8 @@ export function begin(): void {
   const { show, clock } = useSample()
   const empty = show.value === 'empty'
   reset(empty)
-  const stop = empty ? undefined : startTheDay(isWriting)
+  const story = inject<StoryRun | undefined>('story', undefined)
+  const stop = empty ? undefined : startTheDay((conversation) => story?.running.value === true || isWriting(conversation))
   watch(show, (now, before) => { if (before === 'offline' && now !== 'offline') sendWaiting() })
   let cancel = clock.after(60_000, everyMinute)
   function everyMinute(): void {
