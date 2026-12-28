@@ -116,7 +116,8 @@ function find({ id }: DayEvent): void {
 <style scoped>
 /* As high as the room between the bars, so that the strip has one place however short the list is. */
 @media (min-width: 48.01rem) and (min-height: 42rem) { .watch { min-height: calc(var(--ui-shell-h, 100dvh) - var(--ui-sticky-top) - max(0px, var(--ui-sticky-bottom))); } }
-.watch__group { display: flex; align-items: center; gap: var(--ui-space-2); }
+.watch__group { display: inline-flex; align-items: baseline; gap: var(--ui-space-2); }
+.watch__group > .ui-icon { align-self: center; }
 .watch__group[data-group="late"] > .ui-icon { color: var(--ui-danger); }
 .watch__group[data-group="stopped"] > .ui-icon { color: var(--ui-warning); }
 .watch__group[data-group="waiting"] > .ui-icon { color: var(--ui-info); }

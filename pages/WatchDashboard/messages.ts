@@ -14,7 +14,7 @@ export const messages = {
     you: 'You', nobody: 'Nobody',
     due: 'Payment was due on {date}', paid: 'Paid {when}, ready to leave', draft: 'Draft of {date}, not confirmed', broke: 'Stopped at {time}, {error}',
     job: { import: 'Address import', export: 'Customer export', report: 'Monthly report' },
-    pay: 'Mark as paid', ship: 'Mark as shipped', confirm: 'Confirm order', retry: 'Run again', answer: 'Open customer',
+    pay: 'Mark paid', ship: 'Mark shipped', confirm: 'Confirm', retry: 'Run again', answer: 'Answer',
     done: { pay: 'Order {number} is paid', ship: 'Order {number} has left', confirm: 'Order {number} is confirmed', retry: '{name} runs again' },
     day: {
       title: 'Last 24 hours', placed: 'Orders', paid: 'Payments', shipped: 'Parcels', stopped: 'Stopped',
@@ -24,7 +24,7 @@ export const messages = {
   } } },
   de: { home: { watch: {
     title: 'Was zu tun ist',
-    everyone: 'Nichts ist zu tun | Um 1 Sache muss sich jemand kümmern | Um {count} Sachen muss sich jemand kümmern',
+    everyone: 'Nichts ist zu tun | 1 Sache ist zu tun | {count} Sachen sind zu tun',
     mine: 'Nichts wartet auf dich | 1 Sache wartet auf dich | {count} Sachen warten auf dich',
     whose: 'Wessen', whoseEveryone: 'Alle', whoseMine: 'Meine',
     failed: 'Was zu tun ist, konnte nicht geladen werden.',
@@ -32,11 +32,11 @@ export const messages = {
     clearMine: 'Du bist fertig', clearMineHint: 'Was auf die anderen wartet, steht unter Alle.',
     late: 'Überfällig', stopped: 'Angehalten', waiting: 'Wartet auf uns',
     all: 'Alle Bestellungen',
-    column: { name: 'Was', number: 'Nummer', note: 'Warum', owner: 'Zuständig', age: 'Seit', amount: 'Netto' },
+    column: { name: 'Was', number: 'Nummer', note: 'Warum', owner: 'Zuständig', age: 'Dauer', amount: 'Netto' },
     you: 'Du', nobody: 'Niemand',
     due: 'Zahlung war am {date} fällig', paid: 'Bezahlt {when}, versandbereit', draft: 'Entwurf vom {date}, nicht bestätigt', broke: 'Um {time} abgebrochen, {error}',
     job: { import: 'Adressimport', export: 'Kundenexport', report: 'Monatsbericht' },
-    pay: 'Als bezahlt markieren', ship: 'Als versandt markieren', confirm: 'Bestellung bestätigen', retry: 'Erneut starten', answer: 'Kunde öffnen',
+    pay: 'Ist bezahlt', ship: 'Ist versandt', confirm: 'Bestätigen', retry: 'Neu starten', answer: 'Antworten',
     done: { pay: 'Bestellung {number} ist bezahlt', ship: 'Bestellung {number} ist unterwegs', confirm: 'Bestellung {number} ist bestätigt', retry: '{name} läuft wieder' },
     day: {
       title: 'Letzte 24 Stunden', placed: 'Bestellungen', paid: 'Zahlungen', shipped: 'Pakete', stopped: 'Angehalten',

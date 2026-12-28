@@ -2,8 +2,8 @@
 name: WatchDashboard
 tier: page
 group: Pages
-line: Start page of what is late, stopped or waiting, whose it is, and the last 24 hours
-intent: [watch list, operations dashboard, monitoring, on call, to-do overview, exceptions, what needs attention, incidents, overdue list, start page, control room, triage]
+line: Start page of what is late, stopped or waiting, and the last day
+intent: [watch list, monitoring, on call, exceptions, incidents, overdue list, control room, triage, operations dashboard, what needs attention, to-do overview]
 uses: [Page, PageHeader, Avatar, Button, EmptyState, Icon, SegmentedControl, Skeleton, Table, Tooltip, address, agent, format, now, submit, Toast, undo]
 livewire: true
 status: ready
@@ -20,7 +20,7 @@ No headline figure, no chart: the title counts what is left to do.
 ## When to use it
 
 - People come to act on what went wrong or got stuck, several times a day.
-- A project has one of the four start pages.
+- A project has one start page.
 
 ## Use something else when
 

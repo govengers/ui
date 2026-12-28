@@ -2,7 +2,7 @@
 name: MosaicDashboard
 tier: page
 group: Pages
-line: Start page of unlike tiles on one grid, with one that leads
+line: Start page of unlike tiles, one of which leads
 intent: [bento grid, operations overview, dashboard, mosaic, tiles of different sizes, overview, start page]
 uses: [Page, PageHeader, Badge, Banner, BarList, BrandPanel, Button, Card, Chart, EmptyState, ProgressRing, Skeleton, JobProgress, StatusTile, format, agent]
 livewire: true
@@ -18,12 +18,13 @@ a share as a ring, a count, a ranking and the running jobs.
 ## When to use it
 
 - The day is made of several kinds of figures and one of them leads.
-- A project has one of the three start pages.
+- A project has one start page.
 
 ## Use something else when
 
 - Several figures of equal weight: [Dashboard](../Dashboard/Dashboard.md).
 - One number matters most: [FigureDashboard](../FigureDashboard/FigureDashboard.md).
+- Things that are late, stopped or waiting for somebody: [WatchDashboard](../WatchDashboard/WatchDashboard.md).
 
 ## Load
 

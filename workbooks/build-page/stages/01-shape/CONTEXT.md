@@ -13,7 +13,7 @@ The page in the human's words.
    | many records: find, compare, filter, act | `ListPage` | the list of any of them |
    | records known by a face or a name | `Directory` | |
    | one record: fields, state, related lists | `DetailPage` | `erp`: a production order |
-   | the start of a product: one leading figure, unlike tiles, equal figures | `FigureDashboard`, `MosaicDashboard`, `Dashboard` | `projects`: today; `documents`: the desk |
+   | the start of a product: one leading figure, unlike tiles, equal figures, what is late or stuck | `FigureDashboard`, `MosaicDashboard`, `Dashboard`, `WatchDashboard` | `projects`: today; `documents`: the desk |
    | preferences | `SettingsPage` | |
    | sign-in | `LoginPage` | |
    | a record with positions that is written, not only read: an invoice, an order | | `accounting`: the invoice |

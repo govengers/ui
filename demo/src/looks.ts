@@ -23,7 +23,7 @@ export const looks: readonly Look[] = [
   { preset: 'slate', suits: 'Technical products used mostly in dark mode.', shell: 'bar', pattern: 'signals', dashboard: 'WatchDashboard', list: 'ListPage' },
   { preset: 'ledger', suits: 'Finance, law and administration: figures first, everything ruled.', shell: 'top', pattern: 'account book', dashboard: 'FigureDashboard', list: 'ListPage' },
   { preset: 'signal', suits: 'Workshops, logistics and events, read at arm\'s length.', shell: 'tiles', pattern: 'floor marking', dashboard: 'MosaicDashboard', list: 'ListPage' },
-  { preset: 'harbour', suits: 'Operations and monitoring, open all day.', shell: 'sidebar', pattern: 'depth lines', dashboard: 'FigureDashboard', list: 'ListPage' },
+  { preset: 'harbour', suits: 'Operations and monitoring, open all day.', shell: 'sidebar', pattern: 'depth lines', dashboard: 'WatchDashboard', list: 'ListPage' },
   { preset: 'orchard', suits: 'Clubs, communities and shops, where people look for a face or a place.', shell: 'top', pattern: 'planting plan', dashboard: 'MosaicDashboard', list: 'Directory' },
 ]
 

@@ -15,7 +15,7 @@ describe('24 hours that end now', () => {
     const hours = hoursOf(at('2027-01-14T09:40'))
     expect(hours.map((hour) => hour.at.getHours())).toEqual([12, 15, 18, 21, 0, 3, 6])
     expect(hours.filter((hour) => hour.midnight).map((hour) => hour.at.getDate())).toEqual([14])
-    expect(hours.filter((hour) => !hour.minor).map((hour) => hour.at.getHours())).toEqual([12, 18, 0, 6])
+    expect(hours.filter((hour) => !hour.minor).map((hour) => hour.at.getHours())).toEqual([12, 18, 0])
     expect(hours.every(({ place }) => place > 1 && place < 93)).toBe(true)
   })
 

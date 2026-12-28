@@ -18,12 +18,13 @@ columns (the largest customers, the orders waiting for payment). No cards; rules
 ## When to use it
 
 - One number matters most and everything else explains it.
-- A project has one of the three start pages.
+- A project has one start page.
 
 ## Use something else when
 
 - Several figures of equal weight: [Dashboard](../Dashboard/Dashboard.md).
 - Unlike figures with one that leads: [MosaicDashboard](../MosaicDashboard/MosaicDashboard.md).
+- Things that are late, stopped or waiting for somebody: [WatchDashboard](../WatchDashboard/WatchDashboard.md).
 
 ## Load
 

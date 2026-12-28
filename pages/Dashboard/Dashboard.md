@@ -21,12 +21,13 @@ the shell, not to this page (D62).
 ## When to use it
 
 - Several figures of equal weight that people check every morning.
-- A project has one of the three start pages.
+- A project has one start page.
 
 ## Use something else when
 
 - One number matters most: [FigureDashboard](../FigureDashboard/FigureDashboard.md).
 - Unlike figures with one that leads: [MosaicDashboard](../MosaicDashboard/MosaicDashboard.md).
+- Things that are late, stopped or waiting for somebody: [WatchDashboard](../WatchDashboard/WatchDashboard.md).
 - Working through records: [ListPage](../ListPage/ListPage.md).
 
 ## Load

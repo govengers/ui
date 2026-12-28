@@ -7,7 +7,7 @@ export interface Hour {
   place: number
   /** Where a new date begins. */
   midnight: boolean
-  /** Not one of every six hours: it goes where there is little room. */
+  /** Not one of every six hours, or close to an end: its name goes where there is little room. */
   minor: boolean
 }
 export interface Span { start: number; end: number }
@@ -23,7 +23,7 @@ export function hoursOf(now: number): Hour[] {
   // By the clock on the wall, so that a day of 23 or 25 hours keeps its full hours.
   for (at.setHours(at.getHours() + 1); at.getTime() < now; at.setHours(at.getHours() + 1)) {
     const place = placeOf(at.getTime(), now)
-    if (at.getHours() % 3 === 0 && place > 1 && place < 93) out.push({ at: new Date(at), place, midnight: at.getHours() === 0, minor: at.getHours() % 6 !== 0 })
+    if (at.getHours() % 3 === 0 && place > 1 && place < 93) out.push({ at: new Date(at), place, midnight: at.getHours() === 0, minor: at.getHours() % 6 !== 0 || place < (at.getHours() === 0 ? 12 : 6) || place > 78 })
   }
   return out
 }

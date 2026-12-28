@@ -30,7 +30,7 @@ const nights = computed(() => nightsOf(now.value.getTime(), props.hours))
 const marks = computed(() => props.events
   .map((event) => ({ event, kind: event.kind, place: placeOf(new Date(event.at).getTime(), now.value.getTime()), label: said(event) }))
   .filter(({ place }) => place >= 0))
-const lanes = computed(() => kinds.map((kind) => ({ kind, marks: marks.value.filter((mark) => mark.kind === kind) })))
+const lanes = computed(() => kinds.map((kind, index) => ({ kind, bones: [9 + 21 * index, 88 - 13 * index], marks: marks.value.filter((mark) => mark.kind === kind) })))
 
 function said({ kind, at, name, number, amount }: DayEvent): string {
   const when = formatDateTime(at, locale.value, { weekday: 'short', hour: 'numeric', minute: '2-digit' })
@@ -84,7 +84,7 @@ function onKey(event: KeyboardEvent): void {
       <div v-for="lane in lanes" :key="lane.kind" class="day__lane" role="group" :aria-label="t(`home.watch.day.${lane.kind}`)" :data-kind="lane.kind">
         <span class="day__name" aria-hidden="true">{{ t(`home.watch.day.${lane.kind}`) }}</span>
         <div class="day__track">
-          <Skeleton v-if="loading" class="day__bone" />
+          <template v-if="loading"><Skeleton v-for="place in lane.bones" :key="place" class="day__bone" shape="rect" width="0.25rem" height="auto" :style="{ insetInlineStart: `${place}%` }" /></template>
           <component
             :is="event.route ? RouterLink : 'button'" v-for="{ event, place, label } in lane.marks" v-else :key="event.id" class="day__mark" :style="{ insetInlineStart: `${place}%` }"
             v-bind="event.route ? { to: event.route } : { type: 'button' }" :data-event="event.id" :aria-label="label" :tabindex="event.id === stop ? undefined : -1"
@@ -143,8 +143,7 @@ function onKey(event: KeyboardEvent): void {
 .day__mark:focus-visible { outline-offset: -2px; z-index: 1; }
 @media (hover: hover) { .day__mark:hover { z-index: 1; } .day__mark:hover::before { background: var(--ui-ink); } }
 @media (forced-colors: active) { .day__mark::before { background: LinkText; } }
-.day__bone { position: absolute; inset: 0.5rem 30% 0.4375rem 45%; }
-.day__lane:nth-child(odd) .day__bone { inset-inline: 62% 8%; }
+.day__bone { position: absolute; inset-block: 0.3125rem 0.25rem; }
 
 .day__quiet { position: absolute; inset: 0 0 0 var(--_name); display: grid; place-items: center; color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .day__quiet > span { padding: var(--ui-space-1) var(--ui-space-3); background: var(--ui-bg); }

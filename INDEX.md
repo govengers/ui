@@ -180,8 +180,9 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - pages/FigureDashboard*: Start page around one leading figure, without cards
 - pages/ListPage*: All records of one kind, with tabs, filters, bulk actions and a drawer (table page)
 - pages/LoginPage: Sign-in, signed-out and change-password screens (logout)
-- pages/MosaicDashboard*: Start page of unlike tiles on one grid, with one that leads (bento grid)
+- pages/MosaicDashboard*: Start page of unlike tiles, one of which leads (bento grid)
 - pages/SettingsPage*: Settings in tabs, each card with its own Save, and a danger zone
+- pages/WatchDashboard*: Start page of what is late, stopped or waiting, and the last day (watch list)
 
 ## Patterns
 - patterns/adding-to-an-app-that-exists.md: One piece on one page of an app with its own styles, without setting a whole project up (migrate)
