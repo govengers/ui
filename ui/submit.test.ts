@@ -5,7 +5,7 @@ import { createI18n } from 'vue-i18n'
 import { mount, settle, type Mounted } from '../scripts/test/mount'
 import { ApiError, NetworkError } from '../demo/src/api/runtime'
 import { messages } from './messages'
-import { errorText, fieldText, useSubmit, type Submission } from './submit'
+import { errorText, fieldText, isTemporary, useSubmit, type Submission } from './submit'
 
 let view: Mounted | undefined
 afterEach(() => {
@@ -247,6 +247,9 @@ describe('a failure as a sentence', () => {
       'Fill this in.', 'Fill this in.', 'Write an email address like name@example.com.', 'Choose one of these.', 'Write a number.', 'At least 0.', 'This is taken already.',
     ])
     expect([said('must be a time or null'), said('Ends before it starts.')]).toEqual(['Must be a time or null.', 'Ends before it starts.'])
+  })
+  test('trying again helps where nobody answered or something broke, not where the server said no', () => {
+    expect([new NetworkError('x'), status(503), status(429), status(409), status(403)].map(isTemporary)).toEqual([true, true, true, false, false])
   })
   test('every sentence exists in German too', () => {
     const german = createI18n({ legacy: false, locale: 'de', messages }).global.t

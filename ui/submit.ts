@@ -226,3 +226,9 @@ export function errorText(failure: unknown, t: Translate): string {
   if (!answered) return t('ui.errorUnknown')
   return t(ofStatus[status] ?? (status < 500 ? 'ui.errorInput' : 'ui.errorServer'))
 }
+
+/** Whether the same call may go through a moment later: no answer, a broken server, too many tries. A refusal stays one. */
+export function isTemporary(failure: unknown): boolean {
+  const status = (failure as { status?: unknown } | null)?.status
+  return typeof status !== 'number' || status === 0 || status === 408 || status === 429 || status >= 500
+}

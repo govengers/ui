@@ -80,6 +80,8 @@ const { form, busy, error, errors } = useSubmit(async () => {
 | `fieldText(raw, t)` | what a server says about a field ("must not be empty") |
 | `validityText(control, t)` | what the browser found wrong with a control; a `pattern` explains itself in its `title` |
 
+`isTemporary(failure)` says whether trying again can help: not for a refusal.
+
 They read `status`, `code`, `message` and `fields` of the failure, as livewire's `ApiError` has them.
 
 ## When a field is wrong
