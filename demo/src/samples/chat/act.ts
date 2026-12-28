@@ -26,7 +26,7 @@ export function useAct() {
     }
   }
   /** Runs a command that can be undone. True when it went through. */
-  const act = (text: string, command: () => Inverse | Promise<Inverse>): Promise<boolean> => change<Inverse>({ text, do: () => ask(command), undo: (inverse) => inverse() })
+  const act = (text: string, command: () => Inverse | Promise<Inverse>): Promise<boolean> => change({ text, do: (): Promise<Inverse> => ask(command), undo: (inverse: Inverse) => inverse() })
 
   return { ask, act }
 }
