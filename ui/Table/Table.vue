@@ -71,7 +71,7 @@ const selected = defineModel<TableKey[]>('selected', { default: () => [] })
 const allMatching = defineModel<boolean>('allMatching', { default: false })
 const folded = defineModel<TableKey[]>('folded', { default: () => [] })
 const opened = defineModel<TableKey[]>('opened', { default: () => [] })
-const current = defineModel<TableKey | null>('current')
+const current = defineModel<TableKey | null | undefined>('current')
 const widths = defineModel<Widths>('widths', { default: () => ({}) })
 
 const slots = defineSlots<{

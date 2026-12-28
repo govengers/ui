@@ -58,7 +58,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/blocks/Board*: Kanban board whose cards move by mouse, finger, keys or menu (task board)
 - ui/blocks/ColumnsPicker: Choice of the visible table columns, remembered in the browser
 - ui/blocks/FacetFilter*: List filter with a live count per value and one chip per property (url filter)
-- ui/blocks/SearchTable*: Live list with search, sorting, selection, row menu and pager (data table)
+- ui/blocks/SearchTable*: Live list with search, sorting, groups with sums, selection, row menu and pager (data table)
 
 ## Figures
 - ui/BarList: The largest first: names, bars, amounts and each one's share of the whole (top list)

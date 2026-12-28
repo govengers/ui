@@ -242,3 +242,69 @@ test('a list whose connection ended keeps its page', async () => {
   await settle()
   expect([router().currentRoute.value.query['page'], view.root.querySelectorAll('.ui-table__row').length]).toEqual(['3', 0])
 })
+
+test('the address changes the list that is there: the menu, a link and Back; a key of somebody else does not', async () => {
+  let router: Router | undefined
+  const Host = defineComponent({
+    setup() {
+      router = useRouter()
+      return () => h(SearchTable as Component, { target: live.customers, columns: sortable, rowKey: 'id', pageSize: 3, searchable: true, syncQuery: true })
+    },
+  })
+  table = mount(Host)
+  const box = () => table!.root.querySelector<HTMLInputElement>('input[name="search"]')!.value
+  const at = () => table!.root.querySelector('.ui-pagination [aria-current]')?.textContent
+  await router!.push('/?search=a&page=2&sort=-name')
+  await settle(8)
+  expect([box(), at(), router!.currentRoute.value.query]).toEqual(['a', '2', { search: 'a', page: '2', sort: '-name' }])
+  expect(names(table.root)).toEqual([...names(table.root)].sort(byName).reverse())
+  await router!.push('/?search=a&page=2&sort=-name&item=c-1')
+  await settle(8)
+  expect([box(), at(), router!.currentRoute.value.query['item']]).toEqual(['a', '2', 'c-1'])
+  await router!.push('/')
+  await settle(8)
+  expect([box(), at(), router!.currentRoute.value.query]).toEqual(['', '1', {}])
+})
+
+test('all that match can be chosen, the actions hear of it with the filter, and another search ends it', async () => {
+  const heard: unknown[] = []
+  const search = ref('')
+  table = mount(SearchTable as Component, () => ({ target: live.customers, columns: sortable, rowKey: 'id', pageSize: 3, selectable: true, selectMatching: true, search: search.value, filter: { where: { field: 'status', op: 'eq', value: 'active' } } }),
+    { bulk: ((scope: { allMatching: boolean; filter: unknown }) => { heard.push([scope.allMatching, scope.filter]); return null }) as never })
+  await settle()
+  const total = table.engine.store.tables.customers.filter((each) => each.status === 'active').length
+  table.root.querySelector<HTMLInputElement>('thead input')!.click()
+  await settle(1)
+  const offer = [...table.root.querySelectorAll<HTMLButtonElement>('.ui-selection-bar .ui-button')].find((button) => button.textContent!.trim() === `Select all ${total}`)!
+  offer.click()
+  await settle(1)
+  expect(heard.at(-1)).toEqual([true, { where: { field: 'status', op: 'eq', value: 'active' } }])
+  search.value = 'a'
+  await settle()
+  expect(heard.at(-1)).toEqual([false, { where: { field: 'status', op: 'eq', value: 'active' }, search: 'a' }])
+})
+
+test('a search says what it found, also to those who do not see it: a number, or that nothing matches', async () => {
+  const search = ref('')
+  table = mount(SearchTable as Component, () => ({ target: live.customers, columns: sortable, rowKey: 'id', searchable: true, search: search.value }))
+  const said = () => table!.root.querySelector('.ui-search-table > [role="status"]')!.textContent
+  await settle()
+  expect(said()).toBe('')
+  search.value = 'zzzz'
+  await settle()
+  expect([said(), table.root.querySelector('tbody')!.textContent]).toEqual(['Nothing matches “zzzz”', expect.stringContaining('Nothing matches “zzzz”')])
+  search.value = table.engine.store.tables.customers[0]!.name
+  await settle()
+  expect(said()).toBe('1 result')
+})
+
+test('what this person may not see has no Retry; groups, sums, links and rows that open go through to the Table', async () => {
+  table = mount(SearchTable as Component, () => ({ target: live.billing, columns: sortable, rowKey: 'id' }))
+  await settle(6)
+  expect([table.root.querySelector('tbody')!.textContent!.includes('You are not allowed to see this'), table.root.querySelector('tbody button')]).toEqual([true, null])
+  table.unmount()
+  table = mount(SearchTable as Component, () => ({ target: live.customers, columns: sortable, rowKey: 'id', groupBy: 'status', rowTo: (row: { id: string }) => `/customers/${row.id}`, hasDetail: () => true }),
+    { 'total-revenue': (({ rows }: { rows: unknown[] }) => `${rows.length} rows`) as never, detail: (() => 'more') as never })
+  await settle()
+  expect([table.root.querySelectorAll('.ui-table__group').length > 1, table.root.querySelector('tfoot')!.textContent, table.root.querySelector('th a')!.getAttribute('href')!.startsWith('/customers/'), table.root.querySelectorAll('.ui-table__open').length]).toEqual([true, 'Total25 rows', true, 25])
+})

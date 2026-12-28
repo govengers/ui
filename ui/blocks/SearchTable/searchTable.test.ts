@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { composeFilter, cursorWindow, errorKey, needsMore, parseSort, readQuery, sortTerms, writeQuery } from './searchTable'
+import { composeFilter, cursorWindow, errorKey, movedTo, needsMore, parseSort, readQuery, sortTerms, writeQuery } from './searchTable'
 
 describe('sort', () => {
   test('terms and back', () => {
@@ -43,6 +43,11 @@ describe('router query', () => {
     const state = { sort: { key: 'revenue', direction: 'desc' as const }, page: 2, search: ' acme ' }
     expect(writeQuery({ item: 'x' }, state, null)).toEqual({ item: 'x', sort: '-revenue', page: '2', search: 'acme' })
     expect(writeQuery({ sort: 'name', page: '2', item: 'x' }, { sort: { key: 'name', direction: 'asc' }, page: 1, search: '' }, { key: 'name', direction: 'asc' })).toEqual({ item: 'x' })
+  })
+  test('another address counts only where the part of the list changed', () => {
+    expect(movedTo({ search: 'a', item: 'x' }, { search: 'a' })).toBeNull()
+    expect(movedTo({}, { search: 'a' })).toEqual({})
+    expect(movedTo({ sort: 'name', page: '2' }, {})).toEqual({ sort: { key: 'name', direction: 'asc' }, page: 2 })
   })
   test('null when nothing changed', () => {
     expect(writeQuery({ sort: '-revenue', page: '2' }, { sort: { key: 'revenue', direction: 'desc' }, page: 2, search: '' }, null)).toBeNull()

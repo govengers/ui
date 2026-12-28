@@ -68,6 +68,14 @@ export function writeQuery(query: RouteQuery, state: QueryState, defaultSort: Ta
   return next
 }
 
+/**
+ * The state another address asks for, or null when the part of it that is this list's stayed the same: a
+ * filter or a drawer has its own keys there.
+ */
+export function movedTo(now: RouteQuery, was: RouteQuery): Partial<QueryState> | null {
+  return ['sort', 'page', 'search'].some((key) => now[key] !== was[key]) ? readQuery(now) : null
+}
+
 export interface CursorWindow<Item> {
   rows: Item[]
   hasPrevious: boolean

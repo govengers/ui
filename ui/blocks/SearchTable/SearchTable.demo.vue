@@ -2,64 +2,70 @@
 import { computed, defineComponent, onScopeDispose, provide, ref, type PropType } from 'vue'
 import { createLivePair, type LivePair, type WebSocketLike } from '@/api/runtime'
 import { livePairKey, useLiveConnection } from '@/api/vue'
-import { calls, live, type Customer, type CustomersFilter, type CustomerStatus, type Order } from '@/fake/api'
+import { calls, live, type Customer, type CustomersFilter, type CustomerStatus, type OrdersFilter, type OrderStatus } from '@/fake/api'
 import { engine } from '@/fake/live'
 import SearchTable from './SearchTable.vue'
-import DetailDrawer from '../DetailDrawer/DetailDrawer.vue'
 import Badge from '../../Badge/Badge.vue'
 import Button from '../../Button/Button.vue'
 import Icon from '../../Icon/Icon.vue'
-import Skeleton from '../../Skeleton/Skeleton.vue'
 import type { MenuItem } from '../../Menu/Menu.vue'
-import type { TableColumn, TableKey } from '../../Table/Table.vue'
-import { formatCurrency, formatDateTime } from '../../format'
+import SegmentedControl from '../../SegmentedControl/SegmentedControl.vue'
+import type { TableColumn, TableGroup, TableKey } from '../../Table/Table.vue'
+import { formatCountry, formatCurrency, formatDate } from '../../format'
 
+const euros = (amount: number): string => formatCurrency(amount, 'en', 'EUR')
+const sum = (amounts: number[]): number => amounts.reduce((total, amount) => total + amount, 0)
+
+// Whom a coffee roastery sells to.
 const customerColumns: TableColumn[] = [
-  { key: 'name', label: 'Name', sortable: true },
-  { key: 'email', label: 'Email', hideOnPhone: true },
+  { key: 'name', label: 'Customer', sortable: true },
+  { key: 'email', label: 'E-mail', from: 58 },
+  { key: 'country', label: 'Country', sortable: true, from: 46 },
   { key: 'status', label: 'Status', sortable: true, width: '8rem' },
-  { key: 'country', label: 'Country', sortable: true, hideOnPhone: true },
-  { key: 'revenue', label: 'Revenue', sortable: true, align: 'end' },
+  { key: 'revenue', label: 'Revenue', sortable: 'desc', align: 'end' },
 ]
-const orderColumns: TableColumn[] = [
-  { key: 'number', label: 'Number', sortable: true },
-  { key: 'status', label: 'Status', sortable: true },
-  { key: 'total', label: 'Total', sortable: true, align: 'end' },
-  { key: 'createdAt', label: 'Created', sortable: true, hideOnPhone: true },
-]
-const badge: Record<CustomerStatus, 'success' | 'warning' | 'neutral'> = { active: 'success', onHold: 'warning', churned: 'neutral' }
-
-// The tabs-like filter: what FacetFilter or CountedTabs would hand in.
-const onlyActive = ref(false)
-const filter = computed<CustomersFilter | undefined>(() => (onlyActive.value ? { where: { field: 'status', op: 'eq', value: 'active' } } : undefined))
-
+const statusNames: Record<CustomerStatus, string> = { active: 'Active', onHold: 'On hold', churned: 'Left' }
+const status = ref<CustomerStatus | 'all'>('all')
+const choices = [{ value: 'all', label: 'All' }, ...Object.entries(statusNames).map(([value, label]) => ({ value, label }))]
+const ofStatus = computed<CustomersFilter | undefined>(() => (status.value === 'all' ? undefined : { where: { field: 'status', op: 'eq', value: status.value } }))
 const connection = useLiveConnection()
-const open = ref<TableKey | null>(null)
-const ids = ref<TableKey[]>([])
-const selected = ref<TableKey[]>([])
-const total = ref<number | null>(null)
-let seeded = false
-function onRows(rows: Customer[]) {
-  ids.value = rows.map((row) => row.id)
-  if (!seeded && rows.length > 2) {
-    seeded = true
-    selected.value = [rows[0]!.id, rows[2]!.id]
-  }
-}
 const rowActions = (row: Customer): MenuItem[] => [
-  { label: 'Open', icon: 'eye', run: () => (open.value = row.id) },
-  { label: '-' },
-  { label: 'Delete', icon: 'trash', danger: true, action: 'deleteCustomer', run: () => void connection.value.call(calls.deleteCustomer, { id: row.id }, undefined) },
+  row.status === 'onHold'
+    ? { label: 'Deliver again', icon: 'truck', action: 'updateCustomer', run: () => void connection.value.call(calls.updateCustomer, { id: row.id }, { status: 'active' }) }
+    : { label: 'Put on hold', icon: 'pause', action: 'updateCustomer', run: () => void connection.value.call(calls.updateCustomer, { id: row.id }, { status: 'onHold' }) },
 ]
-function bumpFirst() {
-  // Revenue is what the orders add up to, so a bigger order raises it.
-  const order = engine.store.tables.orders.find(({ customerId, paidAt }) => customerId === ids.value[0] && paidAt !== null)
-  if (order) engine.store.update('orders', order.id, { lines: order.lines.map((line, index) => (index === 0 ? { ...line, quantity: line.quantity + 50 } : line)) })
+const picked = ref<TableKey[]>([])
+/** An application asks its server for the file; with all that match it sends the filter, not the keys. */
+function download(all: boolean): void {
+  const rows = engine.store.tables.customers.filter((row) => (all ? status.value === 'all' || row.status === status.value : picked.value.includes(row.id)))
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(new Blob([rows.map((row) => `${row.name};${row.email}`).join('\n')], { type: 'text/csv' }))
+  link.download = 'customers.csv'
+  link.click()
+  URL.revokeObjectURL(link.href)
 }
 
-// The states, each on a pair of its own provided to one section: a socket that never opens
-// (loading), and the fake's socket dropping after the first page with every reconnect hanging
-// (stale). `billing` always answers 403 (D50), read here as if it were a list.
+// What is still to come in, and the newest orders.
+const orderColumns: TableColumn[] = [
+  { key: 'customerName', label: 'Customer', sortable: true },
+  { key: 'number', label: 'Order' },
+  { key: 'dueAt', label: 'Due', sortable: true },
+  { key: 'total', label: 'Net total', align: 'end', sortable: 'desc' },
+]
+const waiting: OrdersFilter = { where: { field: 'status', op: 'eq', value: 'open' } }
+const urgency: TableGroup[] = [{ key: 'late', label: 'Late' }, { key: 'due', label: 'Not due yet' }]
+const orderNames: Record<OrderStatus, string> = { draft: 'Draft', open: 'Waits for payment', paid: 'To ship', shipped: 'Shipped', cancelled: 'Cancelled' }
+const newestColumns: TableColumn[] = [
+  { key: 'customerName', label: 'Customer' },
+  { key: 'number', label: 'Order', sortable: true },
+  { key: 'createdAt', label: 'Placed', sortable: 'desc', hideOnPhone: true },
+  { key: 'status', label: 'Status' },
+  { key: 'total', label: 'Net total', align: 'end', sortable: 'desc' },
+]
+const plainColumns: TableColumn[] = [{ key: 'name', label: 'Customer' }, { key: 'city', label: 'City' }, { key: 'contact', label: 'Contact', from: 40 }]
+
+// The states, each on a connection of its own: one that never answers, and one that is lost after the
+// first page. `billing` always answers 403 (D50), read here as if it were a list.
 class Silent implements WebSocketLike {
   readyState = 0
   onopen: WebSocketLike['onopen'] = null
@@ -107,69 +113,55 @@ const WithPair = defineComponent({
   },
 })
 const forbidden = live.billing as unknown as typeof live.customers
-const noMatch = ref('zzzz')
+const misspelt = ref('roestwerk')
 </script>
 
 <template>
   <section>
-    <h2>Customers ({{ total ?? '-' }}): search, filter, selection, row menu, live changes</h2>
-    <SearchTable v-model:selected="selected" :target="live.customers" :filter="filter" :columns="customerColumns" row-key="id" :page-size="10"
-      :row-actions="rowActions" searchable selectable caption="Customers" @row-click="(row) => (open = row.id)" @rows="onRows" @total="(value) => (total = value)">
-      <template #toolbar>
-        <Button :variant="onlyActive ? 'secondary' : 'primary'" :aria-pressed="!onlyActive" @click="onlyActive = false">All</Button>
-        <Button :variant="onlyActive ? 'primary' : 'secondary'" :aria-pressed="onlyActive" @click="onlyActive = true">Active only</Button>
-        <Button variant="ghost" data-action="tick" @click="engine.store.tick()"><template #icon><Icon name="refresh-cw" /></template>Random change</Button>
-        <Button variant="ghost" data-action="bumpFirst" @click="bumpFirst"><template #icon><Icon name="arrow-up" /></template>Bump first row</Button>
-      </template>
-      <template #cell-status="{ row }"><Badge :variant="badge[row.status]" dot>{{ row.status }}</Badge></template>
-      <template #cell-revenue="{ row }">{{ formatCurrency(row.revenue, 'en', 'EUR') }}</template>
-      <template #bulk="{ selected: keys }">
-        <Button size="sm" data-action="exportCustomers"><template #icon><Icon name="download" /></template>Export {{ keys.length }}</Button>
-      </template>
-    </SearchTable>
-    <DetailDrawer v-model="open" :ids="ids" :target="live['customers.item']" title="Customer">
-      <template #default="{ item, loading, error }">
-        <p v-if="error" class="muted">{{ error.message }}</p>
-        <Skeleton v-else-if="loading" :lines="4" />
-        <dl v-else-if="item" class="fields">
-          <dt>Name</dt><dd>{{ item.name }}</dd>
-          <dt>Email</dt><dd>{{ item.email }}</dd>
-          <dt>Status</dt><dd><Badge :variant="badge[item.status]" dot>{{ item.status }}</Badge></dd>
-          <dt>Country</dt><dd>{{ item.country }}</dd>
-          <dt>Revenue</dt><dd>{{ formatCurrency(item.revenue, 'en', 'EUR') }}</dd>
-          <dt>Created</dt><dd>{{ formatDateTime(item.createdAt, 'en') }}</dd>
-        </dl>
-      </template>
-    </DetailDrawer>
-  </section>
-  <section>
-    <h2>Orders: cursor mode, previous and next</h2>
-    <SearchTable :target="live.orders" :columns="orderColumns" row-key="id" mode="cursor" :page-size="5" :default-sort="{ key: 'createdAt', direction: 'desc' }"
-      searchable caption="Orders">
-      <template #cell-total="{ row }">{{ formatCurrency(row.total, 'en', (row as Order).currency) }}</template>
-      <template #cell-createdAt="{ row }">{{ formatDateTime(row.createdAt, 'en') }}</template>
+    <h2>The customers of a coffee roastery</h2>
+    <SearchTable v-model:selected="picked" :target="live.customers" :filter="ofStatus" :columns="customerColumns" row-key="id" :page-size="6" :default-sort="{ key: 'revenue', direction: 'desc' }"
+      :row-actions="rowActions" searchable search-label="Search customers" selectable select-matching caption="Customers">
+      <template #toolbar><SegmentedControl v-model="status" :options="choices" label="Status" /></template>
+      <template #cell-country="{ row }">{{ formatCountry(row.country, 'en') }}</template>
+      <template #cell-status="{ row }"><Badge v-if="row.status === 'onHold'" variant="warning">{{ statusNames[row.status] }}</Badge><template v-else>{{ statusNames[row.status] }}</template></template>
+      <template #cell-revenue="{ row }">{{ euros(row.revenue) }}</template>
+      <template #bulk="{ allMatching }"><Button size="sm" data-action="exportCustomers" @click="download(allMatching)"><template #icon><Icon name="download" /></template>Export</Button></template>
     </SearchTable>
   </section>
+
   <section>
-    <h2>Loading: the socket never answers</h2>
-    <WithPair :pair="loadingPair"><SearchTable :target="live.customers" :columns="customerColumns" row-key="id" searchable /></WithPair>
+    <h2>What is still to come in, the late ones first</h2>
+    <SearchTable :target="live.orders" :filter="waiting" :columns="orderColumns" row-key="id" :default-sort="{ key: 'dueAt', direction: 'asc' }" density="compact"
+      :group-by="(order) => (order.late ? 'late' : 'due')" :groups="urgency" caption="Orders that wait for payment">
+      <template #cell-dueAt="{ row }">{{ row.dueAt ? formatDate(row.dueAt, 'en') : '' }}</template>
+      <template #cell-total="{ row }">{{ euros(row.total) }}</template>
+      <template #total-total="{ rows }">{{ euros(sum(rows.map((row) => row.total))) }}</template>
+    </SearchTable>
+  </section>
+
+  <section>
+    <h2>The newest orders, page by page without a count</h2>
+    <SearchTable :target="live.orders" :columns="newestColumns" row-key="id" mode="cursor" :page-size="4" :default-sort="{ key: 'createdAt', direction: 'desc' }" caption="Newest orders">
+      <template #cell-createdAt="{ row }">{{ formatDate(row.createdAt, 'en') }}</template>
+      <template #cell-status="{ row }">{{ orderNames[row.status] }}</template>
+      <template #cell-total="{ row }">{{ euros(row.total) }}</template>
+    </SearchTable>
+  </section>
+
+  <section>
+    <h2>A search that finds nothing</h2>
+    <SearchTable v-model:search="misspelt" :target="live.customers" :columns="plainColumns" row-key="id" :page-size="3" searchable search-label="Search customers" caption="Customers" />
   </section>
   <section>
-    <h2>Refused: forbidden, with Retry</h2>
-    <SearchTable :target="forbidden" :columns="customerColumns" row-key="id" />
+    <h2>Reading for the first time</h2>
+    <WithPair :pair="loadingPair"><SearchTable :target="live.customers" :columns="plainColumns" row-key="id" :page-size="3" caption="Customers" /></WithPair>
   </section>
   <section>
-    <h2>Empty: the search matches nothing</h2>
-    <SearchTable v-model:search="noMatch" :target="live.customers" :columns="customerColumns" row-key="id" searchable />
+    <h2>The connection is lost: the last rows stay</h2>
+    <WithPair :pair="stalePair"><SearchTable :target="live.customers" :columns="plainColumns" row-key="id" :page-size="3" caption="Customers" /></WithPair>
   </section>
   <section>
-    <h2>Stale: the socket dropped, the last page stays</h2>
-    <WithPair :pair="stalePair"><SearchTable :target="live.customers" :columns="customerColumns" row-key="id" :page-size="3" /></WithPair>
+    <h2>Not for this person</h2>
+    <SearchTable :target="forbidden" :columns="plainColumns" row-key="id" caption="Customers" />
   </section>
 </template>
-
-<style scoped>
-.muted { color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.fields { display: grid; grid-template-columns: max-content 1fr; gap: var(--ui-space-2) var(--ui-space-4); font-size: var(--ui-text-sm); }
-.fields dt { color: var(--ui-muted); }
-</style>
