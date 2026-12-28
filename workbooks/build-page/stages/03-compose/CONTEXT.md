@@ -8,8 +8,10 @@ The shape, the reads and calls.
    "When copying" on the recipe's page lists every place that still has a customer's fields. Work through it from top to bottom:
    - `invoices.list.ts`: columns, what is shown first, facets, tabs, row and bulk actions;
    - `messages.ts`: every language, every key; the words the people use, a verb and an object on every button;
-   - `ListPage.vue`: the cells, the drawer, the form;
+   - `ListPage.vue`: the cells, the sums, the drawer;
+   - `NewInvoice.vue`: the fields and the status a new one begins with; `FirstInvoice.vue`: the examples of an empty list;
    - `actions.ts`: what an agent may call, with the parameters of the call.
+   No page for one record yet: `hasDetail = false` in `invoices.list.ts`.
    Take out what these records do not have. Leave how it works: the watch on `item`, the undo, the order of loading and error.
 2. A page after an application: write `<Page>.vue` with `Page` and `PageHeader` first, then its parts in the order of the original. Every part
    that is a piece is copied (`copy <Name...>`) and used as its card says. A part with its own logic goes into its own file beside the page.

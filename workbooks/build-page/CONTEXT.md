@@ -20,7 +20,7 @@ paths. Without one, the same texts are published: `pages/<Recipe>.md`, `ui/<Name
 | the copied recipe, all its files | stage 03 | what is changed |
 | the card of a piece you use yourself | stage 03 | props, slots, gotchas |
 | `patterns/showing-live-data.md` | stage 04, when the page reads on its own beside the recipe's blocks | the four states |
-| `docs/ui/knowledge/laws-of-ux/<law>.md` | stage 05, the laws the card names | what to ask of the page |
+| `docs/ui/knowledge/laws-of-ux/<law>.md` | stage 05, the laws the card names ("Review with" on a published page) | what to ask of the page |
 | `workbooks/_shared/learn/CONTEXT.md` | last stage | what to write down |
 
 ## Do not load

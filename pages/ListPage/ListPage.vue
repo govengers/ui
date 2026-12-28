@@ -33,8 +33,8 @@ import { formatAge, formatCountry, formatCurrency, formatDate, formatDateTime, f
 import { useNow } from '../../ui/now'
 import { useShortcuts } from '../../ui/shortcuts'
 import { together, useUndo } from '../../ui/undo'
-import { createCustomer, deleteCustomer } from './actions'
-import { columns, defaultSort, detailRoute, facets, facts, figures, rowActions, statusKeys, statusTone, tabs, type Names } from './customers.list'
+import { createCustomer, deleteCustomer, updateCustomer } from './actions'
+import { columns, defaultSort, detailRoute, facets, facts, figures, hasDetail, rowActions, statusKeys, statusTone, tabs, type Names } from './customers.list'
 import FirstCustomer from './FirstCustomer.vue'
 import { messages } from './messages'
 import NewCustomer from './NewCustomer.vue'
@@ -175,7 +175,7 @@ async function showCreated({ id, name }: Customer): Promise<void> {
   await nextTick()
   if (there) row()?.scrollIntoView({ block: 'nearest' })
   if (there) row()?.focus({ preventScroll: true })
-  toast({ message: t('customers.list.created', { name }), variant: 'success', ...(!there && { action: { label: t('customers.list.actions.open'), run: () => void router.push(detailRoute(id)) } }) })
+  toast({ message: t('customers.list.created', { name }), variant: 'success', ...(!there && { action: { label: t('customers.list.actions.open'), run: () => { if (hasDetail) void router.push(detailRoute(id)); else open.value = id } } }) })
 }
 
 const headerActions = computed((): PageAction[] => [
@@ -187,6 +187,7 @@ useShortcuts(() => t('customers.list.title'), () => [
   { keys: 'c', label: t('customers.list.create'), run: () => { creating.value = true } },
 ])
 useAgentAction(createCustomer, params => connection.value.call(calls.createCustomer, {}, params as unknown as CreateCustomer))
+useAgentAction(updateCustomer, ({ id, ...fields }) => connection.value.call(calls.updateCustomer, { id: String(id) }, fields))
 useAgentAction(deleteCustomer, params => connection.value.call(calls.deleteCustomer, { id: String(params['id']) }, undefined))
 
 function onRows(rows: Customer[]): void {
@@ -204,12 +205,12 @@ function onRows(rows: Customer[]): void {
     </PageHeader>
 
     <FirstCustomer v-if="firstUse" @create="creating = true" />
-    <DetailDrawer v-else v-model="open" :walk="list?.walk" :item="list?.walk.row" :target="live['customers.item']" :title="customer => customer.name" :figures="figuresOf" :to="id => detailRoute(String(id))" sync-query>
+    <DetailDrawer v-else v-model="open" :walk="list?.walk" :item="list?.walk.row" :target="live['customers.item']" :title="customer => customer.name" :figures="figuresOf" :to="hasDetail ? id => detailRoute(String(id)) : undefined" sync-query>
       <template #list="{ beside }">
         <!-- Beside the list a press on a row shows it there, one step from all that its menu has: the names get the room of the
              menus. Where there is no room for that, a press leads to the customer. -->
         <SearchTable ref="list" v-model:selected="selected" v-model:search="search" :target="live.customers" way="customers" :filter="filter" :columns="columnChoice.shown.value" :order-by="columnChoice.all.value" row-key="id" :default-sort="defaultSort"
-          :open="beside || open !== null ? open : undefined" :row-to="row => detailRoute(row.id)" :row-actions="beside && open !== null ? undefined : rowMenu" :noun="n => t('customers.list.noun', n)" :search-label="t('customers.list.searchLabel')" :caption="t('customers.list.title')" :empty-title="t('customers.list.emptyView')"
+          :open="beside || open !== null || !hasDetail ? open : undefined" :row-to="hasDetail ? row => detailRoute(row.id) : undefined" :row-actions="beside && open !== null ? undefined : rowMenu" :noun="n => t('customers.list.noun', n)" :search-label="t('customers.list.searchLabel')" :caption="t('customers.list.title')" :empty-title="t('customers.list.emptyView')"
           searchable selectable sync-query @update:open="id => (open = id ?? null)" @rows="onRows">
           <template #toolbar><FacetFilter v-model="clauses" :facets="facetList" :distinct="live['customers.distinct']" :base-filter="base" :search="search" sync-query /></template>
           <template #tools><ColumnsPicker :choice="columnChoice" /></template>

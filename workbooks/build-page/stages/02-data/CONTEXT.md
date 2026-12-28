@@ -4,8 +4,10 @@
 The records the page shows and what happens to them.
 
 ## Process
-1. List what the page needs: the reads (`live.invoices`, `live['invoices.item']`), the calls (`calls.sendInvoice`), uploads, exports. `src/api/api.ts`
-   has them: go to stage 03. A server is there and one is missing: that is a task for the server; name it and stop.
+1. List what the page needs. For a recipe the command knows it: `copy ListPage --as invoice,invoices --dry` writes nothing and names every read
+   (`live.invoices`, `live['invoices.item']`), call, upload and export of the recipe under "Left to do". Cross out what these records do not
+   have, add what the human asked for (`calls.sendInvoice`). `src/api/api.ts` has them all: go to stage 03. A server is there and one is
+   missing: that is a task for the server; name it and stop.
 2. Without a server they are written in `src/mock/data.ts`, as the example in the pattern does it: the record's interface, its rows, its
    fields, its calls, the exported types (`Invoice`, `InvoiceStatus`, `InvoicesFilter`, `CreateInvoice`). `ListPage --as invoice,invoices` asks for exactly these
    names. Keep `me` and `users`, the frame and the names of people read them.

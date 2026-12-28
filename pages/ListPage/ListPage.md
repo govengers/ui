@@ -50,24 +50,25 @@ Do not load:
 | File | What | Edit per entity |
 |------|------|-----------------|
 | `ListPage.vue` | composes the blocks; owns the filter, the counts, export, hand over, create and delete | the names of ids and codes, the cells |
-| `customers.list.ts` | `columns`, `facets`, `tabs`, `rowActions`, `defaultSort`, `detailRoute`, `figures` and `facts` of the preview, status words and tones | everything |
+| `customers.list.ts` | `columns`, `facets`, `tabs`, `rowActions`, `defaultSort`, `hasDetail`, `detailRoute`, `figures` and `facts` of the preview, status words and tones | everything |
 | `NewCustomer.vue` | the Dialog with the fields of a new one; `created` once it is there and the Dialog is gone | the fields |
 | `FirstCustomer.vue` | in place of the list while there is none | the examples |
-| `actions.ts` | `createCustomer`, `deleteCustomer` as `AgentAction`s (D48) | names = the call names |
+| `actions.ts` | `createCustomer`, `updateCustomer`, `deleteCustomer` as `AgentAction`s (D48) | names = the call names |
 | `messages.ts` | every string under `customers.list` (en, de) | the texts |
 
 ## When copying
 
 `node copy.mjs ListPage --as invoice,invoices` writes the folder to `src/pages/Invoices/` with `customer` renamed everywhere: files, message
-keys, `data-page`, routes, calls, the storage key, the export's file name. What is left is a customer's fields:
+keys, `data-page`, routes, calls, the storage key, the export's file name. `NewCustomer.vue` is `NewInvoice.vue` then. What is left is a customer's:
 
 1. `invoices.list.ts`: the columns, the filters (fields of the filter type, `array` with `values` for list fields), the views, the
    menu of a row, and what the preview leads with (`figures`, at most two) and says (`facts`, with `edit` where it may be changed).
-2. `messages.ts`: every key in every language, the words your people use.
+2. `messages.ts`: every key in every language, the words your people use. Only the English word is renamed: the German texts still say "Kunden".
 3. `ListPage.vue`: the cells (`#cell-<key>`), the sums (`#total-<key>` and their read; a list of what does not add up has none), `users` where a record has no owner: then `handOver` and its Menu go, too.
-4. `NewCustomer.vue`: only what is needed to begin; the rest is filled in on the page of the record.
+4. `NewInvoice.vue`: the fields, only what is needed to begin, and the status it begins with (`status: 'active'` in the call); the rest is
+   filled in on the page of the record. `FirstInvoice.vue`: the three examples.
 5. `actions.ts`: the calls with their parameters.
-6. No detail page yet: take out `detailRoute`, `:row-to`, `:to` and the menu's first two entries; a press then opens the preview, on a phone in a Sheet.
+6. No detail page yet: `hasDetail = false` in `invoices.list.ts`. A press then opens the preview, on a phone in a Sheet, and nothing leads to a route that is not there.
 7. The route: `{ path: '/invoices', name: 'invoices.list', component: () => import('./pages/Invoices/ListPage.vue'), meta: { page: 'invoices.list',
    title, intent } }`, and the area in `nav` of `src/App.vue`. `provideUndo()` stands in `App.vue` already.
 
@@ -139,4 +140,4 @@ named after those of the api. The address is the shortcut: `?tab=onHold&country=
   (`{ selector: 'dialog[open] [data-action="deleteCustomer"]' }`).
 - A cell that is empty on purpose returns `''`: with nothing at all in its slot the Table writes the raw value, here 0.
 - A cell slot for `name` would take over the cut and the two lines from the Table: style the others.
-- The preview's link and the row menu's "Edit" need the route `customers.detail`; without it the router throws.
+- With `hasDetail` the names of the rows, the preview and the row menu lead to the route `customers.detail`; without that route the router throws.

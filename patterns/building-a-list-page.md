@@ -26,7 +26,8 @@ canonical composition (D32); this guide says what goes where and why.
    amounts, `ColumnsPicker` through `tools`.
 4. `SearchTable` with the `columns`, `rowKey`, `rowTo`, `rowActions`, `way` and the `bulk` slot.
 5. `DetailDrawer` around it, with the same `open` as the list and its `walk`: a press shows a record beside the list, previous
-   and next go over its pages, Back closes it. Where there is no room, a press leads to the page of the record.
+   and next go over its pages, Back closes it. Where there is no room, a press leads to the page of the record; while there is
+   none (`hasDetail = false`), it opens the same preview in a Sheet.
 6. A `Dialog` with what is needed to begin a new one, opened by the primary action. It ends on the new row.
 
 ```vue
@@ -57,12 +58,12 @@ what is late. "Active" is a plain word. On a phone a row has two lines, so give 
 
 Order the list by what makes a record matter now (the last order, the date it is due), not by when it was made.
 
-## One config file per entity
+## What differs from one kind of record to the next
 
-`customers.list.ts` next to the page exports `columns`, `facets`, `tabs`, `rowActions(row)`, and `figures` and `facts` of the
-preview. The page is then the recipe plus this file. The next entity's list: `node copy.mjs ListPage --as invoice,invoices` writes
-the recipe again under the new names. What is left is what is different about an invoice: this file, the cells and sums in
-`ListPage.vue`, the texts, and what is needed to begin a new one ("When copying" on the page of `ListPage`).
+Most of it stands in `customers.list.ts` next to the page: `columns`, `facets`, `tabs`, `rowActions(row)`, `hasDetail`, and `figures`
+and `facts` of the preview. The page, its form, its texts and its agent actions name the record as well, so the next kind of
+record gets a folder of its own: `node copy.mjs ListPage --as invoice,invoices`. "When copying" on the
+[recipe's card](../pages/ListPage/ListPage.md) lists what is left to change in it.
 
 ## Data flow
 
@@ -104,5 +105,5 @@ The `ListPage` recipe confirms, because its delete is final.
 ## Agent
 
 The primary action carries `data-action="createCustomer"`; row menu items carry the call name;
-the filter button is `data-action="filter"`. The page's `actions.ts` declares `createCustomer`
-and `deleteCustomer` (D48).
+the filter button is `data-action="filter"`. The page's `actions.ts` declares every call the page makes: `createCustomer`,
+`updateCustomer` and `deleteCustomer` (D48).

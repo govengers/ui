@@ -1,6 +1,6 @@
-// The per-entity part of the customers list (D32): columns, filters, views and the menu of a row.
-// The ONE file a project edits per entity; ListPage.vue composes the blocks around it. Labels are
-// keys of this folder's messages.ts, translated through the `t` the page hands in.
+// What a list of customers has and a list of something else has not (D32): columns, filters, views,
+// the menu of a row, and whether a row has a page of its own. ListPage.vue composes the blocks around
+// it. Labels are keys of this folder's messages.ts, translated through the `t` the page hands in.
 import type { RouteLocationRaw } from 'vue-router'
 // In a project: import type { Customer, CustomerStatus } from '@/api/api'
 import type { Customer, CustomerStatus } from '@/fake/api'
@@ -13,6 +13,8 @@ import type { TableColumn, TableSort } from '../../ui/Table/Table.vue'
 
 export type Translate = (key: string, named?: Record<string, unknown>, plural?: number) => string
 
+/** `false` while a customer has no page of its own: a press on a row opens the preview then, on a phone in a Sheet, and nothing leads to `detailRoute`. */
+export const hasDetail: boolean = true
 /** The page of one row: the router names routes like their page (`customers.detail`). */
 export const detailRoute = (id: string): RouteLocationRaw => ({ name: 'customers.detail', params: { id } })
 
@@ -115,9 +117,11 @@ export function tabs(t: Translate): ListTab[] {
 /** The menu of a row: items carry the livewire call name as `action` (D23). */
 export function rowActions(t: Translate, on: { remove: (row: Customer) => void }): (row: Customer) => MenuItem[] {
   return row => [
-    { label: t('customers.list.actions.open'), icon: 'arrow-right', to: detailRoute(row.id) },
-    { label: t('customers.list.actions.edit'), icon: 'pencil', to: { name: 'customers.detail', params: { id: row.id }, query: { edit: '1' } } },
-    { label: '-' },
+    ...(hasDetail ? [
+      { label: t('customers.list.actions.open'), icon: 'arrow-right', to: detailRoute(row.id) },
+      { label: t('customers.list.actions.edit'), icon: 'pencil', to: { name: 'customers.detail', params: { id: row.id }, query: { edit: '1' } } },
+      { label: '-' },
+    ] satisfies MenuItem[] : []),
     { label: t('customers.list.actions.delete'), icon: 'trash-2', danger: true, action: 'deleteCustomer', run: () => on.remove(row) },
   ]
 }
