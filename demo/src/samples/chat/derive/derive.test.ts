@@ -1,0 +1,122 @@
+// What the application works out for the reader: who waits and why, what would have told them, what a search finds.
+import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
+import { following, others, putAside, waiting } from './catchup'
+import { preview } from './notify'
+import { nameOf, threadTitle } from './places'
+import { around, costliestFilter, search, searchMessages } from './search'
+import { firstSentence, hasWord, mentioned, questionIn, sentencesOf } from './text'
+import { setChannelLevel, setNotificationRule, rulesOf } from '../commands/settings'
+import { state } from '../state'
+import { stand, type Stand } from '../testing'
+import { dayAt, daysBefore, nextMonday, on } from '../time'
+
+let here: Stand | undefined
+beforeEach(() => { here?.end(); here = stand() })
+afterAll(() => here?.end())
+const now = on(19, '08:52')
+
+describe('catch up', () => {
+  test('four conversations wait, each with its reason, the one with a deadline first', () => {
+    expect(waiting(state, now).map(({ id, person, unread, reason }) => [id, person.id, unread, reason])).toEqual([
+      ['m7', 'petra', 8, { kind: 'decide', amount: 184_000, until: on(19, '10:00') }],
+      ['seun', 'seun', 2, { kind: 'direct', count: 2, guest: false }],
+      ['p1', 'matteo', 1, { kind: 'asks', question: 'Label centre at 1,050 or 1,150 mm?' }],
+      ['wiebke', 'wiebke', 1, { kind: 'direct', count: 1, guest: true }],
+    ])
+    expect(threadTitle(state, 'm7')).toBe('Showcase 7: side panel cracked in transit')
+    expect(threadTitle(state, 'p1')).toBe('Plan set 4, release')
+  })
+  test('eleven new messages in what Ines follows, nine in two more channels', () => {
+    expect(following(state, now).map(({ id, unread }) => [id, unread])).toEqual([['harbour-museum', 6], ['deliveries', 3], ['w1', 2]])
+    expect(others(state, now).map(({ id, unread }) => [id, unread])).toEqual([['workshop', 4], ['lunch-friday', 5]])
+  })
+  test('three are put aside, the next to come back first, and at its time one waits again', () => {
+    expect(putAside(state, now).map(({ id, person, item }) => [id, person.id, item.until])).toEqual([['a2', 'elin', on(19, '16:00')], ['n1', 'hanne', on(20, '08:00')], ['q2', 'petra', undefined]])
+    const four = on(19, '16:00')
+    expect(putAside(state, four)).toHaveLength(2)
+    expect(waiting(state, four).find(({ id }) => id === 'a2')?.reason).toEqual({ kind: 'returned', at: four })
+  })
+  test('one waits in the other workspace', () => {
+    expect(waiting(state, now, 'partners').map(({ id, reason }) => [id, reason])).toEqual([['opening-night', { kind: 'asks', question: 'Does the lighting stay on during the speeches?' }]])
+  })
+})
+
+describe('notifications, from the start each time', () => {
+  const told = (): [number, number, number] => {
+    const { all, now: once, held } = preview(state, rulesOf())
+    return [all, once.length, held.length]
+  }
+  const ids = (): string[] => { const { now: once, held } = preview(state, rulesOf()); return [...held, ...once].map(({ message }) => message.id) }
+  test('5 of 32: 3 at once, 2 held until 07:30', () => {
+    expect(told()).toEqual([32, 3, 2])
+    expect(preview(state, rulesOf()).held.map(({ message }) => message.from)).toEqual(['wiebke', 'matteo'])
+  })
+  test('every message: 27, #lunch-friday stays quiet', () => {
+    setNotificationRule({ about: 'all' })
+    expect(ids()).toHaveLength(27)
+  })
+  test('nothing: 2, both from Seun, who is let through', () => {
+    setNotificationRule({ about: 'none' })
+    expect(ids()).toEqual(['s3', 's4'])
+  })
+  test('Wiebke let through, too: 4 at once, 1 held', () => {
+    setNotificationRule({ through: ['seun', 'wiebke'] })
+    expect(told()).toEqual([32, 4, 1])
+  })
+  test('a word reaches her wherever it stands, as a whole word', () => {
+    setNotificationRule({ words: ['pane'] })
+    expect(new Set(ids())).toEqual(new Set(['c1', 'p4', 's3', 's4', 'r8', 'm10', 'r4']))
+    setNotificationRule({ words: ['ramp'] })
+    expect(new Set(ids())).toEqual(new Set(['c1', 'p4', 's3', 's4', 'r8', 'm5', 'd3', 'd4', 'd5']))
+  })
+  test('#deliveries on every message: 8', () => {
+    setChannelLevel({ id: 'deliveries', level: 'all' })
+    expect(ids()).toHaveLength(8)
+  })
+})
+
+describe('search', () => {
+  test('"glass": four messages, the newest first, and one channel', () => {
+    const found = search(state, 'glass')
+    expect(found.messages.map(({ id }) => id)).toEqual(['r8', 'r3', 'w7', 'p3'])
+    expect([found.files.length, found.people.length, found.channels.map(({ name }) => name)]).toEqual([0, 0, ['glass-and-light']])
+  })
+  test('the valid plan stands before the one it replaced', () => {
+    expect(search(state, 'floor plan').files.map(({ id }) => id)).toEqual(['f1', 'f2'])
+    expect(search(state, 'rev D').files[0]?.id).toBe('f1')
+  })
+  test('nothing found: the filter that costs the most', () => {
+    const filters = { in: ['deliveries'], from: ['petra'] }
+    expect(searchMessages(state, 'ramp', filters)).toEqual([])
+    expect(costliestFilter(state, 'ramp', filters)).toEqual({ filter: 'from', found: 3 })
+  })
+  test('the messages around one', () => {
+    const thread = Object.values(state.messages).filter(({ thread: at }) => at === 'm7')
+    expect(around(thread, 'r3').map(({ id }) => id)).toEqual(['r1', 'r2', 'r3', 'r4', 'r5'])
+    expect(around(thread, 'r8').map(({ id }) => id)).toEqual(['r6', 'r7', 'r8'])
+  })
+})
+
+describe('text', () => {
+  const people = Object.values(state.people)
+  test('names, by first name and in full', () => {
+    expect(mentioned('@Ines, Kofi and I', people)).toEqual(['ines'])
+    expect(mentioned('Ask @Seun Adeyi or @petra please', people)).toEqual(['seun', 'petra'])
+    expect(mentioned('mail me at a@ines.example', people)).toEqual([])
+  })
+  test('sentences, past dates and numbers with full stops', () => {
+    expect(sentencesOf('It arrives Wed 20.01., 14:00. Fine?')).toEqual(['It arrives Wed 20.01., 14:00.', 'Fine?'])
+    expect(firstSentence(state.messages['r4']!.text)).toBe('They can cut it today')
+    expect(questionIn('No question here.')).toBeUndefined()
+  })
+  test('whole words', () => {
+    expect([hasWord('The pane is here.', 'pane'), hasWord('Side panel', 'pane'), hasWord('Ramp 2', 'ramp')]).toEqual([true, false, true])
+  })
+  test('names of conversations', () => expect(['seun', 'seun-tobias-luc', 'drawings'].map((id) => nameOf(state, id))).toEqual(['Seun Adeyi', 'Seun, Tobias, Luc', 'drawings']))
+})
+
+test('days', () => {
+  expect(dayAt(now, 1, '08:00')).toBe(on(20, '08:00'))
+  expect(nextMonday(now, '08:00')).toBe(on(25, '08:00'))
+  expect([daysBefore(on(18, '18:12'), now), daysBefore(now, now)]).toEqual([1, 0])
+})

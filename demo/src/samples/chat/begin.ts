@@ -1,0 +1,28 @@
+// The start of the application: the rows of a fresh start, the day outside that goes on, and the line
+// to the server. The shell calls it once, before any view reads a row.
+import { onScopeDispose, watch } from 'vue'
+import { useSample } from '../sample'
+import { sendDue, sendWaiting } from './commands/write'
+import { startTheDay } from './script'
+import { reset, state } from './state'
+import type { Id } from './types'
+
+/** Somebody has begun to write there: nothing may move under their hands. */
+const isWriting = (conversation: Id): boolean => Object.keys(state.drafts).some((id) => id === conversation || state.messages[id]?.in === conversation)
+
+export function begin(): void {
+  const { show, clock } = useSample()
+  const empty = show.value === 'empty'
+  reset(empty)
+  const stop = empty ? undefined : startTheDay(isWriting)
+  watch(show, (now, before) => { if (before === 'offline' && now !== 'offline') sendWaiting() })
+  let cancel = clock.after(60_000, everyMinute)
+  function everyMinute(): void {
+    sendDue()
+    cancel = clock.after(60_000, everyMinute)
+  }
+  onScopeDispose(() => {
+    stop?.()
+    cancel()
+  })
+}
