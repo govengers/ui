@@ -172,12 +172,12 @@ onBeforeUnmount(() => clearTimeout(timer))
 }
 [dir="rtl"] .ui-switch__thumb { --_way: calc(var(--_h) - var(--_w)); }
 .ui-switch__button[aria-checked="true"] > .ui-switch__track {
-  --_ground: light-dark(var(--ui-accent), color-mix(in srgb, var(--ui-accent) 60%, var(--ui-bg)));
+  --_ground: light-dark(var(--ui-accent), color-mix(in srgb, var(--ui-accent) 50%, var(--ui-bg)));
   --_line: var(--ui-accent);
   --_mark: light-dark(var(--ui-on-accent), var(--ui-ink));
-  --_ground-over: light-dark(var(--ui-accent-hover), color-mix(in srgb, var(--ui-accent) 52%, var(--ui-bg)));
+  --_ground-over: light-dark(var(--ui-accent-hover), color-mix(in srgb, var(--ui-accent) 43%, var(--ui-bg)));
   --_line-over: var(--ui-accent-hover);
-  --_ground-down: light-dark(var(--ui-accent-active), color-mix(in srgb, var(--ui-accent) 42%, var(--ui-bg)));
+  --_ground-down: light-dark(var(--ui-accent-active), color-mix(in srgb, var(--ui-accent) 36%, var(--ui-bg)));
 }
 .ui-switch__button[aria-checked="true"] .ui-switch__thumb { translate: var(--_way) 0; }
 .ui-switch[data-travels] .ui-switch__track { transition: background-color var(--ui-duration-fast) var(--ui-ease), border-color var(--ui-duration-fast) var(--ui-ease); }
