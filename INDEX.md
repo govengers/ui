@@ -102,6 +102,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/modal.ts: How a modal dialog opens, stays and leaves, with focus, scrolling, busy and double clicks settled (modal behaviour, focus trap, scroll lock, escape, backdrop, busy dialog)
 - ui/place.ts: Puts a panel next to its trigger or at the pointer, keeps it on the screen and beside its anchor (anchored panel, positioning, flip, context menu position, keep on screen)
 - ui/theme.ts: Light, dark or the system's theme, remembered per user (dark mode, theme toggle, color scheme, light mode)
+- ui/tokens.css: What each design token is for, what a look must set, and the shared movements and letters (colour, theme, spacing, font, radius, shadow, animation, css variables)
 
 ## Pages
 - pages/Changelog: Release notes page with every version and what changed in it (version history, whats new page, changelog page, all changes)

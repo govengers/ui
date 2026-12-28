@@ -29,6 +29,7 @@
     content: attr(data-label);
     flex: 0 0 40%;
     color: var(--ui-muted);
+    font-family: var(--ui-font-sans);
     font-size: var(--ui-text-xs);
   }
   .ui-table__table td.ui-table__select { grid-column: 1; grid-row: 1; }
