@@ -64,6 +64,7 @@ where is the grid's business (`mosaic__lead`, `mosaic__wide`), never the tile's.
 - Loading: two lines for each sentence and the shape of what comes under it.
 - Failed: one Banner with one Retry for all reads. A tile then names what it is about, "Orders waiting for payment", and says
   "This could not be loaded", never "Nothing to come in". Rows that were there stay.
+- Nothing to ship: the large tile says so beside the drawing of the look, the reward for the last "Ship".
 - Empty: a sentence of its own each. "Nothing to ship. Everything that is paid is on its way." is another one than "No
   orders yet", which has the way to the customers.
 - More than five rows: "11 more" leads to the rest.

@@ -62,7 +62,8 @@ async function ship({ id, number }: { id: string; number: string }): Promise<voi
 
 <template>
   <section class="to-ship" :aria-label="t('home.mosaic.toShip.list')">
-    <BrandPanel plain>
+    <!-- With nothing to do the look has its drawing there. -->
+    <BrandPanel :plain="total !== 0" :shape="total === 0 ? 'band' : 'panel'">
       <Says leads :sentence="sentence" :loading="orders.loading.value" />
       <ItemList v-if="total !== 0" class="to-ship__rows" :label="t('home.mosaic.toShip.list')" :items="items" :follow="false" of="paid" :loading="orders.loading.value" :loading-rows="3" :error="orders.error.value && t('ui.emptyFailed')">
         <template #action="{ item }"><Button size="sm" data-action="shipOrders" :aria-label="t('home.mosaic.toShip.shipOne', { number: item.number })" :loading="shipping.includes(item.id)" @click="ship(item)">{{ t('home.mosaic.toShip.ship') }}</Button></template>

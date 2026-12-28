@@ -58,6 +58,10 @@ test('one order, and none to ship while others wait', async () => {
   one.unmount()
   const none = await show(view => { for (const { id } of orders(view, 'paid')) view.engine.store.update('orders', id, { status: 'shipped' }) })
   expect(says(none.root)[0]).toBe('Nothing to ship. Everything that is paid is on its way.')
+  // Then, and only then, the look has its drawing where the rows were.
+  expect(none.root.querySelector('.to-ship [data-shape="band"] .ui-brand-panel__drawing')).not.toBeNull()
+  none.unmount()
+  expect((await show()).root.querySelector('.to-ship .ui-brand-panel__drawing')).toBeNull()
 })
 
 test('an empty workspace says so in every tile and leads on', async () => {

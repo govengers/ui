@@ -35,8 +35,13 @@ const ends = computed<[string, string]>(() => [props.months?.[0], now.value].map
 <template>
   <Tile small :sentence="sentence" :loading="loading" :failed="failed && !months">
     <Sparkline
-      v-if="course" type="bar" :loading="loading" :ends="ends" :values="(months ?? []).map(({ orders }) => orders)"
+      v-if="course" class="course" type="bar" :loading="loading" :ends="ends" :values="(months ?? []).map(({ orders }) => orders)"
       :label="t('home.mosaic.month.course', { count: count(now?.orders ?? 0), month: now ? nameOf(now.month) : '' })"
     />
   </Tile>
 </template>
+
+<style scoped>
+/* Beside its sentence it is no wider than its words, and while it loads it has none. */
+.course { min-width: 7rem; }
+</style>
