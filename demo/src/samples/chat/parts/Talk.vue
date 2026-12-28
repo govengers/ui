@@ -18,6 +18,7 @@ import type { Id, Message, Place } from '../types'
 import { useWords } from '../words'
 import { useAttached } from './attached'
 import { useLift } from './lift'
+import FilesLarge from './FilesLarge.vue'
 import MessageActions from './MessageActions.vue'
 import MessageExtras from './MessageExtras.vue'
 import MessageText from './MessageText.vue'
@@ -116,6 +117,9 @@ async function save({ text }: ComposerMessage): Promise<void> {
 }
 watch(talk.id, () => { editing.value = undefined })
 
+/** The picture or drawing that is shown large. */
+const large = ref<Id>()
+
 // ---- where one begins to read ----
 /** The question that waits here for you, when it is the last thing said. */
 const asked = computed(() => {
@@ -165,7 +169,7 @@ defineExpose({
         <Composer v-if="editing === message.id" ref="editor" v-model="edited" editing :label="t('chat.talk.edit')" name="edited" :triggers="signs" :send="save" action="editMessage" @cancel="editing = undefined" />
         <MessageText v-else :text="message.text" />
       </template>
-      <template #extras="{ message }"><MessageExtras :message="message" :thread="place.thread" /></template>
+      <template #extras="{ message }"><MessageExtras :message="message" :thread="place.thread" @open="large = $event" /></template>
       <template #actions="{ message }"><MessageActions :message="message" :thread="place.thread" @edit="edit(message)" @unread="emit('unread', message.id)" /></template>
       <template #empty><EmptyState icon="message-square" :title="t('chat.talk.empty')" /></template>
     </MessageList>
@@ -175,6 +179,7 @@ defineExpose({
         :send="send" action="sendMessage" :triggers="signs" attach :autofocus="place.thread !== undefined && talk.messages.value.length < 2" :formats="['bold', 'italic', 'link']" :send-options="sendOptions" @files="take" @last="editLast"
       />
     </div>
+    <FilesLarge v-model="large" :messages="talk.messages.value" :label="t('chat.file.all', { name: words.titleOf(place) })" />
   </section>
 </template>
 

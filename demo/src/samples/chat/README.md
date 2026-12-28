@@ -43,6 +43,7 @@ It exposes `write()` (into the field), `submit()` and `toNew()`. What it is made
 | `MessageText.vue`, `names.ts` | text with links, `@Ines` and `#drawings` made into what they name |
 | `MessageExtras.vue` | below a message: files, the question, reactions, replies, what the thread led to |
 | `MessageFiles.vue`, `Question.vue`, `reactions.ts` | the three of them that decide something themselves |
+| `FilesLarge.vue` | the photographs and drawings of the conversation, large, one after the other |
 | `MessageActions.vue` | react, reply, later, edit, mark unread, delete |
 | `PersonName.vue` | a name with the person behind it |
 | `LaterMenu.vue` | when something comes back |

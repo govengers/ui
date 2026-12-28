@@ -45,6 +45,21 @@ describe('a channel', () => {
   })
 })
 
+describe('a file', () => {
+  test('that can be shown opens large, with who sent it and whether it is still valid', async () => {
+    const { root } = await open('/c/drawings')
+    root.querySelector<HTMLElement>('[data-lightbox="f2"] button')!.click()
+    await settle(12)
+    const large = document.querySelector('.ui-lightbox')!
+    expect(said(large)).toContain('HM-204_floor-plan_rev-C.pdf')
+    await new Promise((resolve) => setTimeout(resolve, 2))
+    large.querySelector<HTMLElement>('button[aria-label="Details"]')!.click()
+    await settle(8)
+    expect(said(large)).toContain('Matteo Brisk')
+    expect(said(large)).toContain('Replaced by rev D')
+  })
+})
+
 describe('an address', () => {
   test('of a conversation nobody has says so and leads back to what waits', async () => {
     const { root } = await open('/c/not-there')

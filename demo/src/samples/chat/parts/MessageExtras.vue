@@ -18,6 +18,7 @@ import Question from './Question.vue'
 import { shownReactions, useReact } from './reactions'
 
 const props = defineProps<{ message: Message; /** The thread that is on the screen; without it a channel is. */ thread?: Id | undefined }>()
+const emit = defineEmits<{ open: [file: Id] }>()
 const { t } = useI18n()
 const words = useWords()
 const react = useReact()
@@ -36,7 +37,7 @@ const reactions = computed(() => shownReactions(props.message))
 
 <template>
   <template v-if="message.deletedAt === undefined">
-    <MessageFiles v-if="message.files?.length" :files="message.files" />
+    <MessageFiles v-if="message.files?.length" :files="message.files" @open="emit('open', $event)" />
     <Question v-if="message.decision" :message="message" />
     <ReactionBar v-if="reactions.length > 0" class="marks" :reactions="reactions" action="toggleReaction" @toggle="react(message.id, $event)" />
   </template>
