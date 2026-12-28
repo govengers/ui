@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { uuidv7 } from '@/api/runtime'
 import { calls, live, type Notification } from '@/fake/api'
 import { engine } from '@/fake/live'
+import Badge from '../../Badge/Badge.vue'
 import Button from '../../Button/Button.vue'
+import Card from '../../Card/Card.vue'
+import DescriptionList from '../../DescriptionList/DescriptionList.vue'
 import type { IconName } from '../../Icon/icons'
 import type { NotificationSigns } from './inbox'
 import InboxList from './InboxList.vue'
@@ -25,11 +28,16 @@ let next = 0
 function arrive(): void {
   engine.store.insert('notifications', { id: uuidv7(), route: '#orders', due: null, createdAt: new Date().toISOString(), readAt: null, ...arriving[next++ % arriving.length]! })
 }
-/** Somebody gave the answer: it no longer waits, and stands under its day. */
-function answer(): void {
-  const waiting = engine.store.tables.notifications.find(({ open }) => open)
-  if (waiting) engine.store.update('notifications', waiting.id, { open: false })
+
+// The page the first request leads to. The answer is given here, and settles it: the bell counts one less.
+const asked = engine.store.tables.notifications.find(({ kind, due }) => kind === 'request' && due === null)!
+const customer = engine.store.tables.customers.find(({ id }) => asked.route?.endsWith(id))?.name ?? ''
+const held = ref(true)
+function answer(release: boolean): void {
+  held.value = !release
+  engine.store.update('notifications', asked.id, { open: !release })
 }
+const facts = computed(() => [{ key: 'overdue', label: 'Overdue', value: '€384.20, for 9 days' }, { key: 'next', label: 'Next order', value: 'SO-10691, €612.75' }, { key: 'ships', label: 'Ships', value: held.value ? 'not yet' : 'today at 16:00' }])
 
 // Open from the start on a wide screen, so that the list can be seen here; nobody asked for the focus.
 const inbox = ref<{ open: () => void } | null>(null)
@@ -58,10 +66,12 @@ onMounted(() => setTimeout(() => {
           :to="{ hash: '#all' }"
         />
       </div>
-      <div class="happens">
-        <Button size="sm" @click="arrive">Something new comes in</Button>
-        <Button size="sm" @click="answer">A request is answered</Button>
-      </div>
+      <Card class="record" :title="customer">
+        <template #actions><Badge v-if="held" variant="warning">On hold</Badge></template>
+        <DescriptionList :items="facts" :columns="1" />
+        <template #footer><Button v-if="held" variant="primary" @click="answer(true)">Release</Button><Button v-else @click="answer(false)">Put on hold again</Button></template>
+      </Card>
+      <Button size="sm" variant="ghost" @click="arrive">Let something new come in</Button>
     </div>
   </section>
 
@@ -86,7 +96,7 @@ onMounted(() => setTimeout(() => {
 <style scoped>
 .scene, .bar { width: min(45rem, 90vw); }
 .bar { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-3); padding: var(--ui-space-2) var(--ui-space-2) var(--ui-space-2) var(--ui-space-4); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); background: var(--ui-surface); }
-.happens { display: flex; flex-direction: column; align-items: start; gap: var(--ui-space-2); margin-block-start: var(--ui-space-4); }
+.record { max-width: 18rem; margin-block: var(--ui-space-4) var(--ui-space-2); }
 @media (min-width: 48rem) {
   .scene { min-height: 33rem; }
 }

@@ -3,7 +3,6 @@
 // while they load, when they cannot be read and when there are none.
 import { computed, nextTick, useId, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import Banner from '../../Banner/Banner.vue'
 import Button from '../../Button/Button.vue'
 import EmptyState from '../../EmptyState/EmptyState.vue'
 import Skeleton from '../../Skeleton/Skeleton.vue'
@@ -14,10 +13,8 @@ import InboxRow from './InboxRow.vue'
 const props = defineProps<{
   sections: readonly InboxSection<Item>[]
   loading?: boolean | undefined
-  /** Why the rows could not be read. */
+  /** Why there are no rows. */
   error?: string | undefined
-  /** Why a mark did not go through. */
-  failure?: string | undefined
   /** There are older ones. */
   more?: boolean | undefined
   /** They are on their way. */
@@ -25,7 +22,6 @@ const props = defineProps<{
   actions: { read: string; unread?: string | undefined }
 }>()
 const emit = defineEmits<{ follow: [item: Item, event: MouseEvent]; mark: [item: Item, read: boolean]; older: []; retry: [] }>()
-defineSlots<{ end?: () => unknown }>()
 
 const { t } = useI18n()
 const id = useId()
@@ -57,9 +53,7 @@ defineExpose({ focusRow })
 
 <template>
   <div ref="root" class="ui-inbox-list" @keydown="onKeydown">
-    <Banner v-if="failure" variant="danger">{{ failure }}</Banner>
     <template v-if="sections.length > 0">
-      <Banner v-if="error" variant="danger">{{ error }}<template #action><Button size="sm" @click="emit('retry')">{{ t('ui.retry') }}</Button></template></Banner>
       <section v-for="(section, nth) in sections" :key="section.key" :data-waits="section.waits || undefined">
         <h3 :id="`${id}-${section.key}`" class="ui-inbox-list__heading">{{ section.label }}</h3>
         <TransitionGroup tag="ul" name="ui-list" class="ui-inbox-list__rows" :aria-labelledby="`${id}-${section.key}`" @before-leave="(row) => row.setAttribute('inert', '')">
@@ -68,10 +62,7 @@ defineExpose({ focusRow })
           </li>
         </TransitionGroup>
       </section>
-      <div v-if="more || $slots.end" class="ui-inbox-list__end">
-        <Button v-if="more || growing" variant="ghost" size="sm" :loading="growing" @click="emit('older')">{{ t('ui.inboxOlder') }}</Button>
-        <slot name="end" />
-      </div>
+      <Button v-if="more || growing" variant="ghost" size="sm" class="ui-inbox-list__older" :loading="growing" @click="emit('older')">{{ t('ui.inboxOlder') }}</Button>
     </template>
     <Skeleton v-else-if="loading" class="ui-inbox-list__loading" shape="row" :count="4" />
     <EmptyState v-else-if="error" kind="failed" class="ui-inbox-list__none" :description="error"><template #action><Button size="sm" @click="emit('retry')">{{ t('ui.retry') }}</Button></template></EmptyState>
@@ -104,7 +95,9 @@ defineExpose({ focusRow })
 }
 @media (forced-colors: active) {
   .ui-inbox-list__row[data-state="unread"] :deep(.ui-inbox-row__dot) { background: Highlight; forced-color-adjust: none; }
+  /* The Button around it has a line of its own there: with nothing in it, it would be an empty box. */
+  .ui-inbox-list__row[data-state="read"] :deep(.ui-inbox-row__dot) { opacity: 1 !important; }
 }
-.ui-inbox-list__end { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
+.ui-inbox-list__older { align-self: start; }
 .ui-inbox-list__loading, .ui-inbox-list__none { padding: var(--ui-space-2); }
 </style>

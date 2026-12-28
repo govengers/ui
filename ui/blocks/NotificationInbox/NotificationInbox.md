@@ -4,7 +4,7 @@ tier: block
 group: Messages
 line: A bell that counts what waits for you, and a panel with the news of the last days behind it
 intent: [unread, mark as read, mentions, notifications, notification bell, inbox, unread count, mark all read, alerts menu, approvals waiting]
-uses: [Avatar, Banner, Button, EmptyState, Icon, Popover, Sheet, Skeleton, dates, due, focus, format, now, steady]
+uses: [Avatar, Banner, Button, EmptyState, Icon, Popover, Sheet, Skeleton, dates, due, focus, format, now, steady, submit]
 livewire: true
 status: ready
 laws: [selective-attention, zeigarnik-effect, fittss-law]
@@ -90,7 +90,9 @@ calls.markAllNotificationsRead   // POST /notifications/read
   :mark-all-read="calls.markAllNotificationsRead" />
 ```
 
-A mark shows at once and is given back with a sentence when the server refuses it. The number follows the press and is the
+A mark shows at once and is given back when the server refuses it. The sentence about that, and about rows that could not
+be read again, stands below the rows, so that none of them moves; so does "All notifications", in sight however long the
+list is. The number follows the press and is the
 server's again as soon as its count has caught up, so it never goes up for a moment in between. A refusal, or another
 person signing in, forgets what was marked here.
 

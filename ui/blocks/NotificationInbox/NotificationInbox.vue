@@ -7,12 +7,14 @@ import { useI18n } from 'vue-i18n'
 import type { RouteLocationRaw } from 'vue-router'
 import type { ListQuery, ListResponse, LiveTarget, MutationTarget, NoParameters } from '@/api/runtime'
 import { useLive, useLiveConnection, useLiveList } from '@/api/vue'
+import Banner from '../../Banner/Banner.vue'
 import Button from '../../Button/Button.vue'
 import Icon from '../../Icon/Icon.vue'
 import Popover from '../../Popover/Popover.vue'
 import Sheet from '../../Sheet/Sheet.vue'
 import { useNow } from '../../now'
 import { useSteady } from '../../steady'
+import { errorText } from '../../submit'
 import { sectionsOf, short, type NotificationLike, type NotificationSigns } from './inbox'
 import InboxList from './InboxList.vue'
 import { useHeld, useMarks } from './useInbox'
@@ -121,8 +123,10 @@ const nothing = computed(() => !marks.undoAll.value && unread.value.n === 0 && u
 const all = (): void => void (marks.undoAll.value ?? marks.markAll)()
 const steady = useSteady(() => marks.undoAll.value !== undefined)
 
+/** What went wrong while there are rows stands below them: above them it would push every one of them down. */
+const trouble = computed(() => (sections.value.length === 0 ? undefined : marks.failure.value ? errorText(marks.failure.value, t) : list.error.value && errorText(list.error.value, t)))
 const listed = computed(() => ({
-  sections: sections.value, loading: list.loading.value, error: list.error.value?.message, failure: marks.failure.value, more: more.value, growing: from.value !== undefined,
+  sections: sections.value, loading: list.loading.value, error: list.error.value && errorText(list.error.value, t), more: more.value, growing: from.value !== undefined,
   actions: { read: props.markRead.name, unread: props.markUnread?.name },
   onFollow: follow, onMark: marks.mark, onOlder: older, onRetry: () => list.retry(),
 }))
@@ -148,10 +152,12 @@ const listed = computed(() => ({
             <Button variant="ghost" size="sm" :disabled="nothing" :data-action="markAllRead.name" @click="all">{{ t(marks.undoAll.value ? 'ui.undo' : 'ui.markAllRead') }}</Button>
           </span>
         </header>
-        <InboxList ref="rows" v-bind="listed">
-          <template v-if="to" #end><Button variant="ghost" size="sm" :to="to" @click="hide">{{ t('ui.allNotifications') }}</Button></template>
-        </InboxList>
+        <InboxList ref="rows" v-bind="listed" />
       </div>
+      <template v-if="!sheet && (to || trouble)" #actions>
+        <Banner v-if="trouble" variant="danger">{{ trouble }}<template v-if="list.error.value" #action><Button size="sm" @click="list.retry()">{{ t('ui.retry') }}</Button></template></Banner>
+        <Button v-if="to" variant="ghost" size="sm" :to="to" @click="hide">{{ t('ui.allNotifications') }}</Button>
+      </template>
     </Popover>
     <Sheet v-model="sheet" :title="t('ui.notifications')">
       <template #header>
@@ -162,6 +168,7 @@ const listed = computed(() => ({
       </template>
       <InboxList v-if="sheet" ref="rows" class="ui-inbox__sheet" v-bind="listed" />
       <template v-if="sections.length > 0" #actions>
+        <Banner v-if="trouble" variant="danger" class="ui-inbox__trouble">{{ trouble }}<template v-if="list.error.value" #action><Button size="sm" @click="list.retry()">{{ t('ui.retry') }}</Button></template></Banner>
         <Button v-if="to" variant="ghost" :to="to" @click="hide">{{ t('ui.allNotifications') }}</Button>
         <span v-bind="steady"><Button :disabled="nothing" :data-action="markAllRead.name" @click="all">{{ t(marks.undoAll.value ? 'ui.undo' : 'ui.markAllRead') }}</Button></span>
       </template>
@@ -199,6 +206,13 @@ const listed = computed(() => ({
   .ui-inbox__count { forced-color-adjust: none; background: Highlight; color: HighlightText; }
 }
 
+/* The rows keep the edges of the panel, and what stands below them stays in sight: where they end is a line. A sentence
+   there makes the panel no wider. */
+.ui-inbox :deep(.ui-inbox__popover .ui-popover__body) { max-width: none; padding: 0; }
+.ui-inbox :deep(.ui-inbox__popover .ui-popover__actions) { flex-direction: column; align-items: start; padding: var(--ui-space-1) var(--ui-space-2); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
+.ui-inbox :deep(.ui-inbox__popover .ui-popover__actions > .ui-banner) { width: 0; min-width: 100%; }
+/* Next to the rows: the Buttons below it stay where they are. */
+.ui-inbox__trouble { flex: 1 1 100%; order: 1; }
 .ui-inbox__panel { width: min(26rem, 100vw - 2 * var(--ui-space-2)); padding: 0 var(--ui-space-2) var(--ui-space-2); }
 .ui-inbox__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); }
 .ui-inbox__panel > .ui-inbox__head { position: sticky; inset-block-start: 0; z-index: 2; min-height: calc(var(--ui-control-h-sm) + 2 * var(--ui-space-3)); margin-block-end: var(--ui-space-1); padding-inline: var(--ui-space-2) 0; background: var(--ui-raised); }

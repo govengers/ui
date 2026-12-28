@@ -132,6 +132,25 @@ describe('NotificationInbox', () => {
     expect(titles(view)).toHaveLength(6)
   })
 
+  test('a mark that is refused says so in words, below the rows and outside of what scrolls', async () => {
+    const view = await open()
+    const before = titles(view)
+    view.engine.show('refuse')
+    await press(action(view, 'markNotificationRead')[0])
+    const foot = panel(view).querySelector('.ui-popover__actions')!
+    expect(foot.querySelector('[role="alert"]')?.textContent).toContain('Something went wrong on the server')
+    expect(panel(view).textContent).not.toContain('internal')
+    expect(panel(view).querySelector('.ui-popover__body [role="alert"]')).toBeNull()
+    expect(titles(view)).toEqual(before)
+  })
+
+  test('the way to all of them stays in sight, whatever is loaded', async () => {
+    const view = await open(() => ({ ...wide(), to: '/notifications', limit: 3 }))
+    const way = [...panel(view).querySelectorAll('a')].find(({ textContent }) => textContent?.trim() === 'All notifications')
+    expect(way?.closest('.ui-popover__actions')).toBeTruthy()
+    expect(way?.closest('.ui-popover__body') ?? null).toBeNull()
+  })
+
   test('nothing there says what will stand there', async () => {
     const view = mount(NotificationInbox, wide)
     for (const { id } of [...view.engine.store.tables.notifications]) view.engine.store.remove('notifications', id)

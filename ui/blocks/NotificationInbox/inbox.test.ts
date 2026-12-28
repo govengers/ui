@@ -106,7 +106,7 @@ describe('useMarks', () => {
     void marks.mark(rows[0]!, true)
     await answer('No connection')
     expect(marks.unread.value.n).toBe(5)
-    expect(marks.failure.value).toBe('No connection')
+    expect((marks.failure.value as Error).message).toBe('No connection')
     scope.stop()
   })
 

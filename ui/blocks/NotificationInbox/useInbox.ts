@@ -22,12 +22,13 @@ export interface Marks<Item> {
   /** Takes the last `markAll` back; undefined when that is not possible or no longer wanted. */
   undoAll: ComputedRef<(() => Promise<void>) | undefined>
   forget: () => void
-  failure: Ref<string | undefined>
+  /** Why the last mark did not go through. */
+  failure: Ref<unknown>
 }
 
 /** `counted` is the server's number, `total` how many rows there are. */
 export function useMarks<Connection, Item extends NotificationLike>(connection: Readonly<Ref<Connection>>, items: () => readonly Item[], counted: () => number | undefined, total: () => number | undefined, calls: MarkCalls<Connection, Item>): Marks<Item> {
-  const failure = ref<string>()
+  const failure = shallowRef<unknown>()
   /** Marked with all the others: the server's answer names no rows, so they count as read until each says so itself. */
   const covered = shallowRef<ReadonlySet<string>>(new Set())
   /** What the last `markAll` marked. */
@@ -80,7 +81,7 @@ export function useMarks<Connection, Item extends NotificationLike>(connection: 
       if (connection.value !== mine) return false
       back()
       if (expected.value !== undefined) expected.value -= by
-      failure.value = (error as Error).message
+      failure.value = error
       return false
     } finally {
       if (connection.value === mine && --running === 0) timer = setTimeout(settle, expected.value === counted() ? 0 : patience)
