@@ -100,7 +100,9 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/format.ts: Dates, relative times, numbers, money and file sizes in the app's language (currency, percent, duration, bytes, intl, format date, format number)
 - ui/listbox.ts: Arrow keys, text match and marked words for a list under a text field (active option, filter options, highlight match, listbox keys)
 - ui/modal.ts: How a modal dialog opens, stays and leaves, with focus, scrolling, busy and double clicks settled (modal behaviour, focus trap, scroll lock, escape, backdrop, busy dialog)
+- ui/now.ts: The app's clock, so that relative and running times stay true, change together and rest when nobody looks (current time, relative time, timer, elapsed time, ticking, minutes ago)
 - ui/place.ts: Puts a panel next to its trigger or at the pointer, keeps it on the screen and beside its anchor (anchored panel, positioning, flip, context menu position, keep on screen)
+- ui/submit.ts: One call behind a form or a button, sent once, with every failure as a sentence where it belongs (submit form, form errors, validation, error message, loading button)
 - ui/theme.ts: Light, dark or the system's theme, remembered per user (dark mode, theme toggle, color scheme, light mode)
 - ui/tokens.css: What each design token is for, what a look must set, and the shared movements and letters (colour, theme, spacing, font, radius, shadow, animation, css variables)
 

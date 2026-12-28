@@ -1,0 +1,257 @@
+// submit: one call behind a form, mounted; the browser's checks are jsdom's.
+import { afterEach, describe, expect, test } from 'bun:test'
+import { defineComponent, h, nextTick, ref, type VNodeChild } from 'vue'
+import { createI18n } from 'vue-i18n'
+import { mount, settle, type Mounted } from '../scripts/test/mount'
+import { ApiError, NetworkError } from '../demo/src/api/runtime'
+import { messages } from './messages'
+import { errorText, fieldText, useSubmit, type Submission } from './submit'
+
+let view: Mounted | undefined
+afterEach(() => {
+  view?.unmount()
+  view = undefined
+})
+
+/** A call that is answered by hand. */
+function call() {
+  const calls: { signal: AbortSignal; ok: () => void; fail: (failure: unknown) => void }[] = []
+  return { calls, send: (signal: AbortSignal) => new Promise<void>((ok, fail) => void calls.push({ signal, ok, fail })) }
+}
+function show(send: (signal: AbortSignal) => Promise<unknown>, fields: () => VNodeChild[] = () => [h('input', { name: 'name', required: true, value: 'Kontor Nord' }), h('input', { name: 'email', type: 'email' })]) {
+  let job!: Submission
+  view = mount(defineComponent(() => {
+    job = useSubmit(send)
+    return () => h('form', { ...job.form }, [...fields(), h('button', { class: 'save', type: 'submit', 'aria-busy': job.busy.value }, 'Save')])
+  }))
+  const root = view.root
+  const field = (name: string): HTMLInputElement => root.querySelector<HTMLInputElement>(`[name="${name}"]`)!
+  return {
+    job,
+    field,
+    send: async () => {
+      root.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }))
+      await settle(1)
+    },
+    save: root.querySelector<HTMLButtonElement>('.save')!,
+    async type(name: string, value: string) {
+      field(name).focus()
+      field(name).value = value
+      field(name).dispatchEvent(new Event('change', { bubbles: true }))
+      field(name).blur()
+      await settle(1)
+    },
+  }
+}
+const refusal = (fields?: Record<string, string>, message = 'the request is not valid') => new ApiError(400, { code: 'invalid_request', message, ...(fields ? { fields } : {}) })
+
+describe('the call', () => {
+  test('runs once however often it is pressed, and once more after it was answered', async () => {
+    const { calls, send } = call()
+    const form = show(send)
+    await form.send()
+    await form.send()
+    expect([calls.length, form.job.busy.value]).toEqual([1, true])
+    calls[0]!.ok()
+    await settle(1)
+    expect(form.job.busy.value).toBe(false)
+    await form.send()
+    expect(calls.length).toBe(2)
+  })
+  test('answers every press with how it went', async () => {
+    const { calls, send } = call()
+    const { job } = show(send)
+    const presses = [job.submit(), job.submit()]
+    calls[0]!.fail(new NetworkError('gone'))
+    expect(await Promise.all(presses)).toEqual([false, false])
+    const again = job.submit()
+    calls[1]!.ok()
+    expect(await again).toBe(true)
+    expect(job.error.value).toBe('')
+  })
+  test('is told when nobody waits any more, and says nothing then', async () => {
+    const { calls, send } = call()
+    const { job } = show(send)
+    void job.submit()
+    view!.unmount()
+    expect(calls[0]!.signal.aborted).toBe(true)
+    calls[0]!.fail(new Error('late'))
+    await settle(1)
+    expect(job.error.value).toBe('')
+  })
+  test('one the person stopped is no failure', async () => {
+    const { calls, send } = call()
+    const { job } = show(send)
+    const press = job.submit()
+    calls[0]!.fail(new DOMException('stopped', 'AbortError'))
+    expect([await press, job.error.value]).toEqual([false, ''])
+  })
+})
+
+describe('what is wrong before it is sent', () => {
+  test('stands at the field, the first one has the focus, nothing is sent', async () => {
+    const { calls, send } = call()
+    const form = show(send)
+    form.field('name').value = ''
+    form.field('email').value = 'ines@'
+    await form.send()
+    expect(calls.length).toBe(0)
+    expect(form.job.errors).toEqual({ name: 'Fill this in.', email: 'Write an email address like name@example.com.' })
+    expect(document.activeElement).toBe(form.field('name'))
+    expect(view!.root.querySelector('form')!.noValidate).toBe(true)
+  })
+  test('is said on leaving a field that holds something wrong or was emptied, not for one that was only passed through', async () => {
+    const form = show(call().send)
+    form.field('name').value = ''
+    form.field('name').focus()
+    form.field('name').blur()
+    expect(form.job.errors).toEqual({})
+    await form.type('name', '')
+    expect(form.job.errors['name']).toBe('Fill this in.')
+    await form.type('name', 'Kontor Nord')
+    await form.type('email', 'ines@')
+    expect(form.job.errors['email']).toBe('Write an email address like name@example.com.')
+    await form.type('email', 'ines@kontor.example')
+    expect(form.job.errors).toEqual({})
+  })
+  test('says the limit, the choice, the tick and the form a pattern asks for', async () => {
+    const form = show(call().send, () => [
+      h('input', { name: 'days', type: 'number', min: 1, max: 30, value: 40 }),
+      h('input', { name: 'terms', type: 'checkbox', required: true }),
+      h('select', { name: 'country', required: true }, [h('option', { value: '' }), h('option', { value: 'DE' })]),
+      h('input', { name: 'iban', pattern: '[A-Z]{2}[0-9 ]+', title: 'Two letters, then digits.', value: '12' }),
+    ])
+    await form.send()
+    expect(form.job.errors).toEqual({ days: 'At most 30.', terms: 'Tick this to go on.', country: 'Choose one of these.', iban: 'Two letters, then digits.' })
+  })
+})
+
+describe('what the server refuses', () => {
+  test('stands at its field in our words and goes with the value it was about', async () => {
+    const { calls, send } = call()
+    const form = show(send)
+    form.field('email').value = 'ines@kontor.example'
+    await form.send()
+    calls[0]!.fail(refusal({ email: 'already exists' }))
+    await settle(1)
+    expect([form.job.errors['email'], form.job.error.value, document.activeElement]).toEqual(['This is taken already.', '', form.field('email')])
+    // Left as it was: the same answer would come again.
+    await form.type('email', 'ines@kontor.example')
+    expect(form.job.errors['email']).toBe('This is taken already.')
+    await form.type('email', 'i.halvorsen@kontor.example')
+    expect(form.job.errors).toEqual({})
+  })
+  test('about a field that is not on the screen is said beside the button', async () => {
+    const { calls, send } = call()
+    const form = show(send)
+    await form.send()
+    calls[0]!.fail(refusal({ position: 'must be a finite number' }))
+    await settle(1)
+    expect(form.job.error.value).toBe('The server did not accept this. Check what you entered.')
+  })
+  test('a correction waits until the press that left the field has hit its target', async () => {
+    const { calls, send } = call()
+    const form = show(send)
+    await form.send()
+    calls[0]!.fail(refusal({ name: 'must not be empty' }))
+    await settle(1)
+    window.dispatchEvent(new PointerEvent('pointerdown'))
+    await form.type('name', 'Kontor Sued')
+    expect(form.job.errors['name']).toBe('Fill this in.')
+    window.dispatchEvent(new PointerEvent('pointerup'))
+    await settle(1)
+    expect(form.job.errors).toEqual({})
+  })
+  test('clear forgets all of it', async () => {
+    const { calls, send } = call()
+    const form = show(send)
+    await form.send()
+    calls[0]!.fail(refusal({ name: 'taken', position: 'x' }))
+    await settle(1)
+    form.job.clear()
+    expect([form.job.error.value, { ...form.job.errors }]).toEqual(['', {}])
+  })
+})
+
+describe('the focus', () => {
+  test('stays on the button through the call, also when it is disabled meanwhile', async () => {
+    const { calls, send } = call()
+    const form = show(send)
+    form.save.focus()
+    await form.send()
+    form.save.disabled = true
+    form.save.blur()
+    calls[0]!.fail(new NetworkError('gone'))
+    form.save.disabled = false
+    await settle(1)
+    expect(document.activeElement).toBe(form.save)
+  })
+  test('goes on when the pressed control is replaced by what came', async () => {
+    const done = ref(false)
+    view = mount(defineComponent(() => {
+      const { submit } = useSubmit(async () => { done.value = true })
+      return () => h('div', done.value ? h('button', { class: 'copy' }, 'Copy key') : h('button', { class: 'create', onClick: submit }, 'Create key'))
+    }))
+    const create = view.root.querySelector<HTMLButtonElement>('.create')!
+    create.focus()
+    create.click()
+    await nextTick()
+    await settle(2)
+    expect((document.activeElement as HTMLElement).className).toBe('copy')
+  })
+  test('is not taken back from where the person went', async () => {
+    const { calls, send } = call()
+    const form = show(send)
+    form.save.focus()
+    await form.send()
+    form.field('email').focus()
+    calls[0]!.ok()
+    await settle(1)
+    expect(document.activeElement).toBe(form.field('email'))
+  })
+})
+
+describe('a failure as a sentence', () => {
+  const { t } = createI18n({ legacy: false, locale: 'en', messages }).global
+  const say = (failure: unknown) => errorText(failure, t)
+  const status = (code: number) => Object.assign(new Error('x'), { status: code })
+
+  test('says what happened and what to do', () => {
+    expect(say(new NetworkError('socket closed'))).toBe('The server did not answer. Check the connection and try again.')
+    expect(say(new TypeError('Failed to fetch'))).toBe('The server did not answer. Check the connection and try again.')
+    expect(say(new ApiError(409, { code: 'conflict', message: 'the request conflicts with the current state' }))).toBe('Somebody changed this in the meantime. Reload the page and try again.')
+    expect(say(new ApiError(502, '<html>Bad gateway</html>'))).toBe('Something went wrong on the server. Try again in a moment.')
+    expect([say(status(401)), say(status(404)), say(status(413)), say(status(429)), say(status(422)), say(status(503))]).toEqual([
+      'Your session has ended. Sign in again.', 'This is no longer there. Somebody may have deleted it.', 'This is too large to send.',
+      'Too many tries. Wait a moment and try again.', 'The server did not accept this. Check what you entered.', 'Something went wrong on the server. Try again in a moment.',
+    ])
+  })
+  test('quotes a sentence the server wrote for people, and nothing else of it', () => {
+    expect(say(new ApiError(409, { code: 'conflict', message: 'Juniper AG still has 3 open orders.' }))).toBe('Juniper AG still has 3 open orders.')
+    expect(say(new ApiError(500, { code: 'internal', message: 'Null pointer in OrderService.' }))).toBe('Something went wrong on the server. Try again in a moment.')
+  })
+  test('never shows what only a developer can read', () => {
+    for (const failure of [new TypeError('Cannot read properties of undefined'), 'nope', null, undefined, { code: 'E_WEIRD' }]) expect(say(failure)).toBe('Something went wrong. Try again in a moment.')
+  })
+  test('offline is said as such', () => {
+    Object.defineProperty(navigator, 'onLine', { value: false, configurable: true })
+    try {
+      expect(say(new NetworkError('x'))).toBe('You are offline. Nothing is lost: try again when the connection is back.')
+    } finally {
+      delete (navigator as unknown as Record<string, unknown>)['onLine']
+    }
+  })
+  test('a field: the server\'s phrase in our words, an unknown one as a sentence', () => {
+    const said = (raw: string) => fieldText(raw, t)
+    expect(['must not be empty', 'required', 'must be an email address', 'must be one of application/pdf, image/png', 'must be a finite number', 'must be a number of at least 0', 'already exists'].map(said)).toEqual([
+      'Fill this in.', 'Fill this in.', 'Write an email address like name@example.com.', 'Choose one of these.', 'Write a number.', 'At least 0.', 'This is taken already.',
+    ])
+    expect([said('must be a time or null'), said('Ends before it starts.')]).toEqual(['Must be a time or null.', 'Ends before it starts.'])
+  })
+  test('every sentence exists in German too', () => {
+    const german = createI18n({ legacy: false, locale: 'de', messages }).global.t
+    expect(errorText(new NetworkError('x'), german)).toBe('Der Server hat nicht geantwortet. Verbindung prüfen und erneut versuchen.')
+    expect(fieldText('must be an email address', german)).toBe('Gib eine E-Mail-Adresse wie name@example.com ein.')
+    expect(Object.keys(messages.de.ui).sort()).toEqual(Object.keys(messages.en.ui).sort())
+  })
+})

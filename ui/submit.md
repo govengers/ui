@@ -1,0 +1,101 @@
+---
+name: submit
+tier: primitive
+group: Modules
+line: One call behind a form or a button, sent once, with every failure as a sentence where it belongs
+intent: [submit form, form errors, validation, error message, loading button, double submit, server error, field errors, retry, failure text]
+uses: [focus]
+livewire: false
+status: ready
+laws: [postels-law, doherty-threshold, teslers-law]
+---
+
+# submit
+
+What happens between pressing Save and knowing how it went. `useSubmit(send)` runs one call at a time,
+says that it runs, and turns what went wrong into a sentence: at the refused field, else beside the
+button. The browser checks the fields, the words are ours. A single file, `ui/submit.ts`; its texts are
+the `ui.error...` and `ui.field...` messages.
+
+## When to use it
+
+- Every form with a button that sends it, in a page, a dialog or a panel.
+- A single button whose call can fail: send, renew, retry.
+- `errorText` alone wherever a failure is shown: a toast, a table that did not load.
+
+## Use something else when
+
+- Settings that save while they are changed: [SettingsPage](../pages/SettingsPage/SettingsPage.md).
+- A block that comes wired with its form: [LoginForm](blocks/LoginForm/LoginForm.md).
+
+## Load
+
+| Read | When | Why |
+|------|------|-----|
+| this card | always | the contract |
+| `submit.ts` | to use it: skim; to change it: read | the behaviour, the phrases of the servers |
+| `ui/messages.ts`, `error...`, `field...` | to change a sentence | English and German |
+
+Do not load:
+
+| Skip | Why |
+|------|-----|
+| `submit.demo.vue`, `submit.test.ts` | demo and tests are not copied and not needed to use it |
+
+## useSubmit
+
+`useSubmit(send)`: `send` does the whole job and rejects when it failed. What follows from success
+(closing, going on) stands at its end. Its argument is a signal that aborts when the component goes.
+
+| Field | What |
+|-------|------|
+| `form` | for the `<form>`: `v-bind="form"` |
+| `submit()` | the same for a button without a form: `@click="submit"`; true when it went through |
+| `busy` | it runs: `loading` of the Button, `busy` of the Dialog |
+| `error` | the sentence for beside the button, or empty |
+| `errors` | the sentences for the fields, by `name`: `error` of the Field |
+| `clear()` | forgets them: a dialog that opens again |
+
+```vue
+<script setup lang="ts">
+const { form, busy, error, errors } = useSubmit(async () => {
+  await createSupplier(supplier)
+  open.value = false
+})
+</script>
+<template>
+  <form v-bind="form">
+    <Field label="Name" :error="errors.name" required><Input v-model="supplier.name" name="name" /></Field>
+    <Button type="submit" variant="primary" data-action="createSupplier" :loading="busy">Create supplier</Button>
+    <p v-if="error" role="alert">{{ error }}</p>
+  </form>
+</template>
+```
+
+## The sentences
+
+| Function | What |
+|----------|------|
+| `errorText(failure, t)` | any failure: offline, no answer, session over, not allowed, gone, changed by somebody else, too many tries, too large, refused, broken. A sentence the server wrote for people is quoted, a code or a stack trace never |
+| `fieldText(raw, t)` | what a server says about a field ("must not be empty") |
+| `validityText(control, t)` | what the browser found wrong with a control; a `pattern` explains itself in its `title` |
+
+They read `status`, `code`, `message` and `fields` of the failure, as livewire's `ApiError` has them.
+
+## When a field is wrong
+
+- Before sending: every wrong field says so and the first one has the focus. Nothing is sent.
+- On leaving a field that holds something wrong, or was emptied. A field somebody only passed through
+  stays quiet until the form is sent.
+- Refused by the server: the field says it until it holds something else.
+- Refused for something that is not on the screen: beside the button.
+- A sentence that goes never moves the button from under a press: it waits until the click has landed.
+
+## Gotchas
+
+- A field without a `name` is not checked and cannot say what is wrong with it.
+- The button is not disabled while a field is wrong: pressing it is how a person finds out what is missing.
+- `loading` on the Button keeps its focus; a second press does nothing.
+- A form that stays open for the next entry gets a new `:key` after each: the browser then sees fresh
+  fields, and the focus is in the first one.
+- An aborted call (`AbortError`) is no failure and says nothing.
