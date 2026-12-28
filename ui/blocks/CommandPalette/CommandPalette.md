@@ -69,11 +69,11 @@ searchGroup({
   result: (order) => ({ id: order.id, label: order.number, hint: order.customerName, detail: money(order.total), also: [order.reference] }),
   all: (text) => ({ name: 'orders', query: { search: text } }), // the row "Show all 34"
 })
-const commands: PaletteCommand[] = [
+const commands = computed<PaletteCommand[]>(() => [
   { id: 'new', label: 'New order', icon: 'plus', keys: 'c', words: ['create'], to: { name: 'orders.new' } },
   { id: 'theme', label: 'Theme', detail: 'Dark', items: [{ id: 'light', label: 'Light', run: () => set('light') }, { id: 'dark', label: 'Dark', checked: true, run: () => set('dark') }] },
   { id: 'delete', label: 'Delete this draft', danger: true, action: 'deleteDraft', run: remove },
-]
+])
 ```
 
 - `hint` stands behind the name and tells records apart; `detail` stands at the end of the row: an amount, what is set.
@@ -105,7 +105,7 @@ useShortcuts('Go to', () => ways.value.flatMap(({ keys, label, to }) => (keys &&
 
 | Slot | Props | Content |
 |------|-------|---------|
-| `preview` | `{ pick, command }` | beside the list from 48rem on: what the marked row is. Both are undefined while nothing is marked. It is `inert` and hidden from screen readers, so it may only show what the row says or what is a click away. It does not scroll: a summary that fits, with "and 12 more" for the rest |
+| `preview` | `{ pick, command }` | beside the list where the window is wider than 48rem and higher than 30rem: what the marked row is. Both are undefined while nothing is marked. It is `inert` and hidden from screen readers, so it may only show what the row says or what is a click away. A long one scrolls under a mouse, not by keys: put what decides at the top |
 | `mark` | `{ pick }` | in place of the icon of a record: the `Avatar` of a person, `size="sm"` |
 
 ## Keys
@@ -142,13 +142,14 @@ The list is a `listbox`, and the field `aria-expanded`, only while there is an o
 ## Gotchas
 
 - Nothing is marked while the field is empty: Enter does nothing until an arrow key. A typed text marks the first row Enter may
-  open: a record, a place, a form; before it the one whose whole name was typed, in whatever group. A command with `mutating` or `danger` only when its own name was typed and nothing else is there, no second one that begins alike either.
+  open: a record, a place, a form; before it the one whose whole name was typed, in whatever group. A command with `mutating` only when all of its name was typed and nothing else is there: whoever looks for "Sensburg" has typed the
+  beginning of "Send reminders". One with `danger`, which asks first, from three letters of its name on.
 - A command that is named by its label ("ord" for Orders) stands above the records and follows every letter; one that is only
   described by the text stands below them.
 - Give every command a verb or a group: "Orders" alone, among orders, says nothing. While something is typed its group stands before
   it: "Go to: Orders".
 - The second press for a `danger` command counts from half a second after the first, a double tap is none, and for ten seconds.
-- A name and what stands behind it take two lines each before they are cut.
+- A name and what stands behind it take two lines each before they are cut, four where the list is narrow.
 - With nothing to offer, no recent pick, no `nav`, no command, it is its field alone until the first letter. Hand it at least `nav`.
 - Mount it once, in the shell: two would both answer the keys.
 - A shortcut alone is invisible. Put an opener into the shell's `actions`:

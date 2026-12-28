@@ -108,6 +108,8 @@ export function usePaletteSearch(text: () => string, groups: () => readonly Pale
       }
     }
     again = () => {
+      // What failed is still the text before: for this one everybody is asked in a moment.
+      if (!shown) return
       const refused = asked.filter(({ key }) => failed.value.includes(key))
       failed.value = []
       open.value = [...open.value, ...refused.map(({ key }) => key)]

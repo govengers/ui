@@ -76,7 +76,9 @@ const hint = computed(() => (props.row.hint ? highlight(props.row.hint, props.ro
 .ui-palette-option__hint { grid-column: -3; min-width: 0; color: var(--ui-muted); }
 /* A long one breaks: the name keeps its room. */
 .ui-palette-option__end { grid-column: -2; min-width: 0; overflow-wrap: anywhere; text-align: end; display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--ui-space-2); color: var(--ui-muted); }
-.ui-palette-option__before, .ui-palette-option[data-all]:not([aria-selected="true"]) { color: var(--ui-muted); }
+.ui-palette-option__before { color: var(--ui-muted); }
+/* No record, a way on. */
+.ui-palette-option[data-all]:not([aria-selected="true"]) { color: var(--ui-link); }
 .ui-palette-option[aria-selected="true"] > *, .ui-palette-option[aria-selected="true"] .ui-palette-option__before { color: inherit; }
 .ui-palette-option[data-asking] > .ui-palette-option__end { color: var(--ui-danger); font-weight: var(--ui-weight-medium); }
 mark { background: none; color: inherit; font-weight: var(--ui-weight-semibold); }
@@ -86,6 +88,8 @@ mark { background: none; color: inherit; font-weight: var(--ui-weight-semibold);
   .ui-palette-option { grid-template-columns: minmax(0, 1fr) fit-content(40%); column-gap: var(--ui-space-2); }
   [data-icons] .ui-palette-option { grid-template-columns: auto minmax(0, 1fr) fit-content(40%); }
   .ui-palette-option > * { grid-row: 1 / span 2; }
+  /* Here a line is short, and two branches of one customer may differ at the end only. */
+  .ui-palette-option__label, .ui-palette-option__hint { -webkit-line-clamp: 4; }
   .ui-palette-option__label { grid-column: -3; }
   .ui-palette-option:has(> .ui-palette-option__hint) > .ui-palette-option__label { grid-column: -3; grid-row: 1; min-width: 0; align-self: end; }
   .ui-palette-option__hint { grid-column: -3; grid-row: 2; align-self: start; font-size: var(--ui-text-xs); }

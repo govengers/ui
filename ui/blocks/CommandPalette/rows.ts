@@ -119,7 +119,8 @@ function recentRow(pick: RecentPick, groups: readonly PaletteGroup[]): PaletteRo
 
 /**
  * The first row that is safe, before it the one whose whole name was typed, in whatever group; not in one that came late, or
- * the mark would jump. One that changes data only when nothing else is left and its own name was typed.
+ * the mark would jump. One that changes data only when nothing else is left and its own name was typed, all of it: whoever looks for
+ * "Sensburg" has typed the beginning of "Send reminders". One that asks before it does it, from three letters on.
  */
 function firstRow(sections: readonly PaletteSection[], text: string, late: readonly string[]): PaletteRow | undefined {
   const rows = sections.flatMap((section) => section.rows)
@@ -127,5 +128,7 @@ function firstRow(sections: readonly PaletteSection[], text: string, late: reado
   const safe = named ?? rows.find(isSafe)
   if (safe) return safe
   const [only, second] = rows
-  return only?.command && !second && text.length >= 3 && fit(only.command, text) === 3 ? only : undefined
+  if (!only?.command || second) return undefined
+  const meant = only.command.danger ? text.length >= 3 && fit(only.command, text) === 3 : closeness(only.label, text) === 5
+  return meant ? only : undefined
 }

@@ -170,7 +170,7 @@ export function fit(command: PaletteCommand, text: string): 0 | 1 | 2 | 3 {
   return begins([...label, ...wordsOf([command.hint, command.group, ...(command.words ?? [])].filter(Boolean).join(' '))]) ? 1 : 0
 }
 
-/** The commands a text finds, the best first, else in their order. */
+/** The commands a text finds, the best first, else in their order. The one that is called just that before all that only begin so: the list is cut. */
 export function matchCommands(commands: readonly PaletteCommand[], text: string): PaletteCommand[] {
-  return commands.map((command) => ({ command, fits: fit(command, text) })).filter(({ fits }) => fits > 0).sort((a, b) => b.fits - a.fits).map(({ command }) => command)
+  return commands.map((command) => ({ command, fits: fit(command, text) + (closeness(command.label, text) === 5 ? 1 : 0) })).filter(({ fits }) => fits > 0).sort((a, b) => b.fits - a.fits).map(({ command }) => command)
 }

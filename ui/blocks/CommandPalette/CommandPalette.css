@@ -14,8 +14,8 @@
   color: var(--ui-ink);
   box-shadow: var(--ui-shadow-lg);
   /* Not under [open] alone: a display on the closed one would overrule the browser's display: none. */
-  /* A row of the list is always in sight, whatever is said below it. */
-  grid-template: auto minmax(var(--ui-touch-min), 1fr) auto auto / minmax(0, 1fr);
+  /* A row of the list is always in sight, whatever is said below it: where there is no room for that it scrolls. */
+  grid-template: auto minmax(var(--ui-touch-min), 1fr) minmax(0, auto) auto / minmax(0, 1fr);
 }
 .ui-command-palette[open] { display: grid; }
 .ui-command-palette[data-inline] { position: static; margin: 0; }
@@ -45,7 +45,7 @@
 .ui-command-palette__group + .ui-command-palette__group { margin-block-start: var(--ui-space-2); }
 .ui-command-palette__heading { grid-column: 1 / -1; padding: var(--ui-space-2) calc(var(--ui-space-2) + var(--ui-border-width)) var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); }
 .ui-command-palette__nothing { padding: var(--ui-space-4) calc(var(--ui-space-2) + var(--ui-border-width)); }
-.ui-command-palette__state { padding-inline: var(--ui-space-2); }
+.ui-command-palette__state { min-height: 0; padding-inline: var(--ui-space-2); overflow-y: auto; }
 .ui-command-palette__state > :last-child { margin-block-end: var(--ui-space-1); }
 .ui-command-palette__line { display: flex; align-items: center; gap: var(--ui-space-2); min-height: var(--ui-control-h); padding-inline: calc(var(--ui-space-2) + var(--ui-border-width)); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .ui-command-palette__line[data-failed] { color: var(--ui-ink); }
@@ -66,11 +66,11 @@
   .ui-command-palette[data-preview] { max-width: 60rem; height: min(var(--ui-palette-h, 36rem), calc(100dvh - var(--ui-keyboard, 0px) - 2 * var(--ui-space-8))); margin-block-start: max(var(--ui-space-8), 8dvh); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .ui-command-palette[data-inline] { margin-block-start: 0; }
   .ui-command-palette[data-preview] :is(.ui-command-palette__search, .ui-command-palette__keys) { grid-column: 1 / -1; }
-  .ui-command-palette__preview { display: block; grid-area: 2 / 2 / span 2; min-width: 0; min-height: 0; overflow: hidden; border-inline-start: var(--ui-border-width) solid var(--ui-divider); }
-  .ui-command-palette__preview:empty { border-color: transparent; }
-  /* Nothing is marked and nothing said about it: the list has all of the width. Not when a row without a preview is passed: the others would move. */
-  .ui-command-palette:not(:has([aria-selected="true"])):has(> .ui-command-palette__preview:empty) > :is(.ui-command-palette__list, .ui-command-palette__state) { grid-column: 1 / -1; }
-  .ui-command-palette:not(:has([aria-selected="true"])) > .ui-command-palette__preview:empty { display: none; }
+  .ui-command-palette__preview { display: block; grid-area: 2 / 2 / span 2; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere; border-inline-start: var(--ui-border-width) solid var(--ui-divider); }
+  .ui-command-palette__preview:has(> :empty) { border-color: transparent; }
+  /* No row that could be looked at: what is said instead has all of the width. With rows both halves stand from the start, or the first one that is marked would move the others. */
+  .ui-command-palette:not(:has([role="option"])):has(> .ui-command-palette__preview > :empty) > :is(.ui-command-palette__list, .ui-command-palette__state) { grid-column: 1 / -1; }
+  .ui-command-palette:not(:has([role="option"])) > .ui-command-palette__preview:has(> :empty) { display: none; }
   /* Nothing to offer: its field alone, not an empty window. The first letter opens it, below what is typed. */
   .ui-command-palette[data-bare] { height: auto; }
 }

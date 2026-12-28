@@ -28,12 +28,12 @@ const groups: PaletteGroup[] = [
   searchGroup({
     key: 'customers', label: 'Customers', icon: 'building-complex', target: live.customers, limit: 4,
     result: (customer: Customer) => ({ id: customer.id, label: customer.name, hint: customer.city, detail: customer.status === 'onHold' ? 'On hold' : undefined, also: [customer.contact, customer.email] }),
-    all: () => ({ hash: '#Customers' }),
+    all: (text) => ({ hash: `#Customers with “${text}”` }),
   }),
   searchGroup({
     key: 'orders', label: 'Orders', icon: 'receipt-text', target: live.orders, limit: 4,
     result: (order: Order) => ({ id: order.id, label: order.number, hint: `${order.customerName}, ${words[order.status].toLowerCase()}`, detail: money(order.total) }),
-    all: () => ({ hash: '#Orders' }),
+    all: (text) => ({ hash: `#Orders with “${text}”` }),
   }),
 ]
 const density = ref('Comfortable')
@@ -107,7 +107,7 @@ const slowly: PaletteGroup[] = [
           <strong>{{ orderOf(pick)!.number }}</strong>
           <p>{{ orderOf(pick)!.customer }}, {{ formatDate(orderOf(pick)!.day, locale) }}</p>
           <table>
-            <tbody><tr v-for="[quantity, article, price] in orderOf(pick)!.lines" :key="article"><td>{{ quantity }}</td><td>{{ article }}</td><td>{{ money(quantity * price) }}</td></tr></tbody>
+            <tbody><tr v-for="[quantity, article, price] in orderOf(pick)!.lines" :key="article"><td>{{ quantity }} ×</td><td>{{ article }}</td><td>{{ money(quantity * price) }}</td></tr></tbody>
             <tfoot><tr><td /><td>Total</td><td>{{ money(totalOf(orderOf(pick)!)) }}</td></tr></tfoot>
           </table>
         </div>
@@ -126,7 +126,7 @@ const slowly: PaletteGroup[] = [
 
   <section>
     <h2>One that is slow, one that does not answer</h2>
-    <CommandPalette class="low" inline hotkey="" storage-key="" initial-text="espresso" :groups="slowly" />
+    <CommandPalette class="low" inline hotkey="" storage-key="" initial-text="espresso" :groups="slowly" @select="go" />
   </section>
 
   <section>

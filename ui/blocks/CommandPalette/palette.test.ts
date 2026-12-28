@@ -20,6 +20,10 @@ describe('commands', () => {
     expect(pageCommands(actions, [{ id: 'new', label: 'New customer', action: 'createCustomer' }]).map(({ label, action: call }) => [label, call])).toEqual([['Export customers', 'exportCustomers']])
   })
 
+  test('the one that is called just that comes before all that begin so, or the list would be cut before it', () => {
+    const commands = ['Order again', 'Order a sample', 'Order history', 'Order form', 'Order'].map((label) => ({ id: label, label }))
+    expect(matchCommands(commands, 'order')[0]!.label).toBe('Order')
+  })
   test('a text finds words by their beginning, the label before everything else', () => {
     const go: PaletteCommand = { id: 'orders', label: 'Go to Orders', words: ['sales'] }
     expect([fit(go, 'go to or'), fit(go, 'ord'), fit(go, 'sal'), fit(go, 'rders'), fit(go, 'ord sal')]).toEqual([3, 2, 1, 0, 1])
@@ -107,7 +111,9 @@ describe('the order of the list', () => {
 
   test('Enter goes to the first row that is safe; to one that changes data only when its name was typed and nothing else is there', () => {
     const first = (text: string, more: Partial<Offer> = {}) => listOf(offer({ text, ...more })).first?.label
-    expect(first('send rem')).toBe('Send reminders')
+    expect(first('send reminders')).toBe('Send reminders')
+    // Whoever looks for somebody by that beginning means no reminder.
+    expect(first('send rem')).toBeUndefined()
     expect(first('rem')).toBeUndefined()
     expect(first('se')).toBeUndefined()
     expect(first('send', { found: [found('files', 'Sending.pdf', true)] })).toBe('Sending.pdf')

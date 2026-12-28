@@ -108,7 +108,7 @@ describe('a list that changes once per text', () => {
     await type(root, 'fix')
     expect(headings(root)).toEqual(['Tasks'])
     expect(root.querySelector('[data-failed]')?.textContent).toContain('Could not search: Letters')
-    expect(said(root)).toBe('Could not search: Letters')
+    expect(said(root)).toBe('1 result. Could not search: Letters')
     broken = false
     asked.length = 0
     root.querySelector<HTMLButtonElement>('[data-failed] button')!.click()
@@ -117,6 +117,17 @@ describe('a list that changes once per text', () => {
     expect(asked).toEqual(['letters'])
     expect(headings(root)).toEqual(['Tasks', 'Letters'])
     expect(root.querySelector('[data-failed]')).toBeNull()
+  })
+
+  test('asked again while the next text is on its way, nobody is asked twice', async () => {
+    jest.useFakeTimers()
+    const asked: string[] = []
+    const { root } = show({ groups: [remote('letters', 'Letters', async (text) => { asked.push(text); throw new Error('refused') }), tasks] })
+    await type(root, 'fix')
+    await type(root, 'fixe', 50)
+    root.querySelector<HTMLButtonElement>('[data-failed] button')!.click()
+    await pass(200)
+    expect(asked).toEqual(['fix', 'fixe'])
   })
 
   test('nobody answers: that is said after a moment, and after ten seconds that it could not be searched', async () => {
@@ -185,6 +196,11 @@ describe('Enter', () => {
     await pass(200)
     // Gone: then nothing is opened, not another one in its place.
     expect(picks).toHaveLength(1)
+    // Nor by an Enter that comes a moment after the answer: nothing is marked until somebody marks it.
+    expect(marked(root)).toBeUndefined()
+    await press(root, 'Enter')
+    expect(picks).toHaveLength(1)
+    await press(root, 'ArrowDown')
     expect(marked(root)).toBe('Person 2')
   })
 
@@ -236,6 +252,8 @@ describe('Enter', () => {
     await press(root, 'Enter')
     expect(ran).toBe(1)
     await type(root, 'create ta')
+    expect(marked(root)).toBeUndefined()
+    await type(root, 'create task')
     expect(marked(root)).toBe('Create task')
     await press(root, 'Enter')
     expect(ran).toBe(2)
@@ -275,6 +293,24 @@ describe('Enter', () => {
     await pass(10_100)
     await press(root, 'Enter')
     expect(ran).toBe(0)
+    await pass(600)
+    await press(root, 'Enter')
+    expect(ran).toBe(1)
+  })
+
+  test('a yes to one draft is none to the next one that takes its place', async () => {
+    jest.useFakeTimers()
+    const draft = ref('SO-1')
+    ran = 0
+    palette = mount(CommandPalette, () => ({ inline: true, hotkey: '', commands: [{ id: 'delete', label: `Delete ${draft.value}`, danger: true, run: () => ran++ }] }))
+    const { root } = palette
+    await press(root, 'ArrowDown')
+    await press(root, 'Enter')
+    await pass(600)
+    draft.value = 'SO-2'
+    await flush()
+    await press(root, 'Enter')
+    expect([ran, said(root)]).toEqual([0, 'Delete SO-2. Cannot be undone. Press again'])
     await pass(600)
     await press(root, 'Enter')
     expect(ran).toBe(1)

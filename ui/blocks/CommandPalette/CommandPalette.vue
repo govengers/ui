@@ -58,6 +58,7 @@ const uid = useId()
 const dialog = ref<HTMLDialogElement | null>(null)
 const input = ref<HTMLInputElement | null>(null)
 const list = ref<HTMLElement | null>(null)
+const preview = ref<HTMLElement | null>(null)
 const { bind, close } = useModal(dialog, open, { inline: () => props.inline })
 useShortcuts(() => t('ui.shortcutsEverywhere'), () => (props.hotkey ? [{ keys: props.hotkey, label: t('ui.paletteOpen'), run: () => (open.value = !open.value), inFields: true }] : []))
 
@@ -109,16 +110,20 @@ const spoken = computed(() => {
   if (asking.value !== undefined && marked.value) return `${marked.value.label}. ${t('ui.paletteAgain')}`
   if (slow.value) return t('ui.paletteLate', { what: late.value })
   if (waiting.value || answered.value === '') return ''
-  if (failed.value) return t('ui.paletteFailed', { what: failed.value })
-  return nothing.value ? t('ui.emptyQuery', { query: answered.value }) : t('ui.resultCount', { n: rows.value.length }, rows.value.length)
+  // All of it in one sentence after the other: what is there, who is still searching, and who could not.
+  return [
+    nothing.value ? t('ui.emptyQuery', { query: answered.value }) : rows.value.length > 0 && t('ui.resultCount', { n: rows.value.length }, rows.value.length),
+    late.value && t('ui.paletteLate', { what: late.value }),
+    failed.value && t('ui.paletteFailed', { what: failed.value }),
+  ].filter(Boolean).join('. ')
 })
 
 // ---- the marked row ----
-// Kept by its id. What the person marked stays while it is there; else it is the first one Enter may open.
+// Kept by its id. What the person marked stays while it is there, and when it goes nothing is marked: the next Enter may already
+// be on its way. Without a choice it is the first one Enter may open.
 const chosen = ref<string>()
 const active = computed(() => {
-  const at = rows.value.findIndex(({ id }) => id === chosen.value)
-  if (at >= 0) return at
+  if (chosen.value !== undefined) return rows.value.findIndex(({ id }) => id === chosen.value)
   const first = instead.value.find(isSafe) ?? offer.value.first
   // What changes data is meant only where nothing else can come any more.
   return first && (isSafe(first) || settled.value) ? rows.value.indexOf(first) : -1
@@ -133,7 +138,8 @@ let justAsked: ReturnType<typeof setTimeout> | undefined
 const patience = 10_000
 let forgotten: ReturnType<typeof setTimeout> | undefined
 watch(text, () => { chosen.value = asking.value = undefined; pressed = false }, { flush: 'sync' })
-watch(marked, (row) => { if (row?.id !== asking.value) asking.value = undefined })
+// Another one is marked, or the same command is about something else now: that was not what the question was about.
+watch(marked, (row, was) => { if (row?.id !== asking.value || (row?.id === was?.id && row?.label !== was?.label)) asking.value = undefined })
 // The first answers may be empty: then it waits for the slow ones. A row chosen by hand is opened when it is still there, and no other.
 watch([waiting, rows, search.open], () => {
   if (waiting.value || !pressed) return
@@ -142,12 +148,12 @@ watch([waiting, rows, search.open], () => {
   if (found || search.open.value.length === 0) pressed = false
   if (found) run(row)
 })
-// Another list begins at its top; with a row that was chosen by hand in sight.
+// Another list begins at its top, with the row in sight that Enter opens: chosen by hand, or named in full further down.
 watch([answered, level], () => {
   if (list.value) list.value.scrollTop = 0
-  if (chosen.value !== undefined) reveal(active.value)
+  if (active.value >= 0) reveal(active.value)
 }, { flush: 'post' })
-const verb = computed(() => t(marked.value?.command?.run ? 'ui.paletteRun' : 'ui.paletteGo'))
+const verb = computed(() => t(asking.value !== undefined ? 'ui.confirm' : marked.value?.command?.run ? 'ui.paletteRun' : 'ui.paletteGo'))
 
 function run(row: PaletteRow): void {
   const { pick, command, to } = row
@@ -211,6 +217,9 @@ watch(open, (now) => { if (now) start() })
 watch(open, (now) => { if (now && !props.inline) { input.value?.focus(); input.value?.select() } }, { flush: 'post' })
 onMounted(() => { if (props.inline || open.value) start() })
 onBeforeUnmount(() => { clearTimeout(justAsked); clearTimeout(forgotten) })
+
+// Another one is read from its beginning.
+watch(() => marked.value?.id, () => { if (preview.value) preview.value.scrollTop = 0 }, { flush: 'post' })
 
 const optionId = (index: number): string => `${uid}-option-${index}`
 const indexOf = (row: PaletteRow): number => rows.value.indexOf(row)
@@ -308,12 +317,12 @@ function onPointermove(event: PointerEvent, row: PaletteRow): void {
       <p v-if="failed" class="ui-command-palette__line" data-failed><Icon name="circle-exclamation-point" size="sm" /><span>{{ t('ui.paletteFailed', { what: failed }) }}</span><Button size="sm" @click="again">{{ t('ui.retry') }}</Button></p>
     </div>
     <!-- Seen beside the list, not read: the option says the same in words. -->
-    <div v-if="$slots.preview" class="ui-command-palette__preview" aria-hidden="true" inert><slot name="preview" :pick="marked?.pick" :command="marked?.command" /></div>
+    <div v-if="$slots.preview" ref="preview" class="ui-command-palette__preview ui-fade-end" tabindex="-1" aria-hidden="true"><div inert><slot name="preview" :pick="marked?.pick" :command="marked?.command" /></div></div>
     <p class="ui-visually-hidden" role="status">{{ spoken }}</p>
     <div class="ui-command-palette__keys" aria-hidden="true">
       <span><Kbd keys="arrowup" /><Kbd keys="arrowdown" />{{ t('ui.paletteMove') }}</span>
       <span :data-off="!marked || undefined"><Kbd keys="enter" />{{ verb }}</span>
-      <span class="ui-command-palette__leave"><Kbd keys="escape" />{{ level ? t('ui.paletteBack') : t('ui.close') }}</span>
+      <span class="ui-command-palette__leave"><Kbd keys="escape" />{{ t(asking !== undefined ? 'ui.cancel' : level ? 'ui.paletteBack' : 'ui.close') }}</span>
     </div>
   </dialog>
 </template>
