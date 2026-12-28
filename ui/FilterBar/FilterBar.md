@@ -14,7 +14,8 @@ laws: [fittss-law, law-of-common-region, hicks-law, working-memory]
 
 One row over a list: the search, what narrows it as chips that go one by one or all at once, and at the end the
 tools of the view. The chips stand in the row while all of them have room, else all of them in a line of their own under
-it: neither the search nor a button gives way for a chip. Where its own box is narrower than 34rem, a search and one button are left. The button opens a
+it: neither the search nor a button gives way for a chip. In the list of a [DetailDrawer](../blocks/DetailDrawer/DetailDrawer.md)
+it counts with the room that is left beside a record, so the list does not go down when one opens. Where its own box is narrower than 34rem, a search and one button are left. The button opens a
 sheet with the order, each filter and each tool as a row; a row leads to its own page in the same sheet and back, and
 the foot says how many records are left. The chips stay under the search, in one line that is pushed sideways.
 

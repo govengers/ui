@@ -3,11 +3,11 @@
 // the view. The chips stand in the row while all of them have room, else in a line of their own under it. In a
 // narrow place a search and one button are left of the row, which opens a sheet with the order, every filter
 // and the tools as rows. What stands in it stays mounted either way, so nothing is lost when a tablet is turned.
-import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, useSlots, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, provide, ref, useSlots, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Badge from '../Badge/Badge.vue'
 import Button from '../Button/Button.vue'
-import { howManyFit, widthOf } from '../fit'
+import { howManyFit, roomTaken, widthOf } from '../fit'
 import { inSentence } from '../format'
 import Icon from '../Icon/Icon.vue'
 import Input from '../Input/Input.vue'
@@ -51,6 +51,7 @@ const end = ref<HTMLElement | null>(null)
 const line = ref<HTMLElement | null>(null)
 /** The chips have the line under the row: all of them or none, and nothing in the row gives way for them. */
 const under = ref(false)
+const taken = inject(roomTaken, () => 0)
 function measure(): void {
   const box = root.value
   if (!box) return
@@ -58,7 +59,7 @@ function measure(): void {
   width.value = box.clientWidth / rem
   const things = [box.querySelector(':scope > .ui-filter-bar__more'), filters.value, end.value, ...line.value?.querySelectorAll('.ui-filter-chip, .ui-filter-bar__clear') ?? []].flatMap((thing) => (thing && widthOf(thing)) || [])
   const widths = props.searchable ? [room * rem, ...things] : things
-  under.value = howManyFit({ widths, room: box.clientWidth, gap: parseFloat(getComputedStyle(box).columnGap) || 0 }) < widths.length
+  under.value = howManyFit({ widths, room: box.clientWidth - taken(), gap: parseFloat(getComputedStyle(box).columnGap) || 0 }) < widths.length
 }
 let observer: ResizeObserver | undefined
 onMounted(() => {
@@ -157,7 +158,10 @@ defineExpose({ words, clear: clearAll, focus })
 .ui-filter-bar__line { display: flex; align-items: center; gap: var(--ui-space-2); min-width: 0; }
 .ui-filter-bar__chips { display: contents; }
 .ui-filter-bar__line :deep(.ui-filter-chip) { flex: none; }
-.ui-filter-bar[data-under] > .ui-filter-bar__line { order: 1; flex: 0 0 100%; flex-wrap: wrap; }
+/* "Clear all" stays at the end of the first of these lines, never alone in one of its own. */
+.ui-filter-bar[data-under] > .ui-filter-bar__line { order: 1; flex: 0 0 100%; align-items: start; }
+.ui-filter-bar[data-under] > .ui-filter-bar__line > .ui-filter-bar__chips { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); min-width: 0; }
+.ui-filter-bar[data-under] .ui-filter-bar__clear { flex: none; }
 
 .ui-filter-bar[data-narrow] > .ui-filter-bar__search { flex: 1 1 0; max-width: none; }
 .ui-filter-bar__more { flex: none; }

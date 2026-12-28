@@ -1,7 +1,7 @@
 // fit: how many of the things in a row have room, so that the rest can stand behind a "More" and
 // none is cut, pushed out of the screen or wrapped. The areas of a top bar, the actions of a page,
 // the middle of a path.
-import { onBeforeUnmount, onMounted, onUpdated, ref, type Ref } from 'vue'
+import { onBeforeUnmount, onMounted, onUpdated, ref, type InjectionKey, type Ref } from 'vue'
 
 export interface Room {
   /** What each thing takes, in the order in which it is kept: the last one goes first. */
@@ -27,6 +27,12 @@ export function howManyFit({ widths, room, gap = 0, more = 0 }: Room): number {
   }
   return count
 }
+
+/**
+ * What something else is going to take of the width later, in px: a record that opens beside its list. A row in
+ * the list that counts without it stands from the start as it will stand then, and nothing under it moves.
+ */
+export const roomTaken: InjectionKey<() => number> = Symbol('roomTaken')
 
 /** The width an element takes, also when it is hidden with `visibility` or lies outside the flow. */
 export const widthOf = (element: Element): number => element.getBoundingClientRect().width

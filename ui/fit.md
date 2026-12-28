@@ -46,6 +46,7 @@ Do not load:
 | `useFit(box, measure)` | a ref of the number that fits, measured again when the box or a thing in it changes its size; `Infinity` before the first measure |
 | `howManyFit({ widths, room, gap, more })` | the sum alone: all of them without the More, else as many as fit beside it |
 | `widthOf(element)` | the width it takes, also while it is hidden |
+| `roomTaken` | an injection key, `() => number`: what is going to be taken of the width later, in px. [DetailDrawer](blocks/DetailDrawer/DetailDrawer.md) provides it for its list, [FilterBar](FilterBar/FilterBar.md) counts without it |
 | `useCut(text)` | whether a text of one line is cut, so that a `Tooltip` says the whole of it |
 
 ```vue

@@ -1,9 +1,10 @@
 // FilterBar mounted: what stands in it survives the change of its width, all of it goes at once, the
 // keyboard keeps its place, the order of the sheet.
 import { afterEach, beforeEach, expect, test } from 'bun:test'
-import { defineComponent, h, ref, Teleport } from 'vue'
+import { defineComponent, h, provide, ref, Teleport } from 'vue'
 import { mount, settle, type Mounted } from '../../scripts/test/mount'
 import { TestResizeObserver } from '../../scripts/test/resize'
+import { roomTaken } from '../fit'
 import { useFilterBar, type Order } from './bar'
 import FilterBar from './FilterBar.vue'
 import FilterChip from './FilterChip.vue'
@@ -123,6 +124,14 @@ test('the chips stand in the row or, when one has no room, all of them in a line
     expect(under()).toBe(false)
     await resize(500)
     expect([under(), bar.dataset['narrow']]).toEqual([false, 'true'])
+    // A record is going to open beside the list: they stand from the start where they have to stand then.
+    const later = mount(defineComponent(() => {
+      provide(roomTaken, () => 100)
+      return () => h(FilterBar, { searchable: true }, { default: () => h(Tags, { start: ['steel', 'wood'] }) })
+    }))
+    await settle()
+    await resize(830)
+    expect(later.root.querySelector<HTMLElement>('.ui-filter-bar')!.dataset['under']).toBeDefined()
   } finally {
     Element.prototype.getBoundingClientRect = boxes
   }

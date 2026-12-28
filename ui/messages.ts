@@ -2210,7 +2210,7 @@ export const messages = {
       shotFailed: 'Das ließ sich nicht abdecken. Schließe das hier und lass das Bild weg, oder sende es, wie es ist.',
       shotAgain: 'Bild der Seite dazulegen',
       // FilterBar, FacetFilter
-      filterAndSort: 'Filtern und sortieren',
+      filterAndSort: 'Filtern & sortieren',
       clearAll: 'Alle entfernen',
       showWhat: '{what} anzeigen',
       showResults: 'Keine Treffer | 1 Treffer anzeigen | {n} Treffer anzeigen',
