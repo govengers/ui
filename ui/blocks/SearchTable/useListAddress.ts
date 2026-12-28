@@ -1,44 +1,53 @@
-// The order, the page and the search of a list in the address, both ways: what a person changes in the list
-// is written there, and a link, Back or the menu changes the list. The keys of others stay as they are.
-import { nextTick, watch, type Ref } from 'vue'
-import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
+// The order, the search, the page and its size in the address, both ways: what a person changes in the list is
+// written there, and a link, the way back or the menu changes the list.
+import { nextTick, onMounted, watch, type Ref } from 'vue'
+import { useAddress } from '../../address'
 import type { TableSort } from '../../Table/Table.vue'
-import { movedTo, readQuery, writeQuery } from './searchTable'
+import { patchOf, stateOf, type ListState } from './searchTable'
 
-export interface ListAddressState {
+export interface ListRefs {
   sort: Ref<TableSort | null>
   search: Ref<string>
   /** undefined for a list without numbered pages. */
   page: Ref<number> | undefined
+  size: Ref<number>
 }
 
 /** Call it in `setup`: `start` is what the address asks for now, `keep` ties the two together from then on. */
-export function useListAddress() {
-  const route = useRoute()
-  const router = useRouter()
-  const { path } = route
+export function useListAddress(usual: () => Pick<ListState, 'sort' | 'size'>) {
+  const { query, moved, write } = useAddress()
+  const read = (): ListState => stateOf(query.value, usual())
 
-  function keep({ sort, search, page }: ListAddressState, defaultSort: () => TableSort | null): void {
-    /** null when the address says what the list shows, or belongs to another page by now. */
-    const toWrite = () => (route.path === path ? writeQuery(route.query, { sort: sort.value, page: page?.value ?? 1, search: search.value }, defaultSort()) : null)
-    let following = false
-    // First, so that the list has followed when the watch below compares. The page comes last, because
-    // another search or order begins at the first one.
-    watch(() => route.query, async (now, was) => {
-      const to = toWrite() ? movedTo(now, was) : null
-      if (!to) return
-      following = true
-      sort.value = to.sort ?? defaultSort()
-      search.value = to.search ?? ''
+  function keep({ sort, search, page, size }: ListRefs): void {
+    const patch = () => patchOf({ sort: sort.value, search: search.value, page: page?.value ?? 1, size: size.value }, usual())
+    // Over 0 while the list follows the address; so it is until it stands, for the filters come with their own setup.
+    let following = 1
+    /**
+     * The page comes last: another search, order or filter begins at the first one, and the filters of the
+     * page around the list follow the address a moment later than the list does. Until then nothing is written.
+     */
+    async function follow(): Promise<void> {
+      const mine = ++following
+      const to = read()
+      sort.value = to.sort
+      // Blanks search for nothing, and the address has none of them.
+      if (to.search.trim() !== search.value.trim()) search.value = to.search
+      size.value = to.size
       await nextTick()
-      if (page) page.value = to.page ?? 1
       await nextTick()
-      following = false
-    })
-    watch(toWrite, (query) => {
-      if (query && !following) void router.replace({ query: query as LocationQueryRaw })
+      if (mine !== following) return
+      if (page) page.value = to.page
+      await nextTick()
+      if (mine !== following) return
+      following = 0
+      // What the address had and means nothing: a page of letters, the usual order.
+      write(patch())
+    }
+    onMounted(follow)
+    watch(moved, follow)
+    watch(patch, (now) => {
+      if (following === 0) write(now)
     })
   }
-
-  return { start: readQuery(route.query), keep }
+  return { start: read(), keep }
 }

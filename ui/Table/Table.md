@@ -93,6 +93,7 @@ A model works unbound too: the table then keeps it.
 | `density` | `compact \| comfortable` | the look's | on touch a row keeps 44 px |
 | `frameless` | `boolean` | `false` | no box of its own: in `<Card flush>`, in a pane |
 | `height` | `string` | none | scrolls in itself and is at most this high; `100%` for a pane |
+| `phoneBar` | `boolean` | `true` | `false`: narrow rows have no line for "Select all" and the order over them, because a [FilterBar](../FilterBar/FilterBar.md) offers the order; the bar of the ticked rows then lies on the last line of the toolbar |
 | `resizable` | `boolean` | `false` | the edges of the head can be dragged; the first change holds every column at the width it has |
 
 `TableColumn`: `key`, `label`, and

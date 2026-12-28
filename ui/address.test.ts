@@ -93,3 +93,23 @@ test('on the way to another page nothing is written there, and the piece keeps w
   await settle()
   expect([models.status.value, router.currentRoute.value.fullPath]).toEqual(['open', '/customers?status=active'])
 })
+
+test('moved counts what somebody else did to the address, and a write that was refused; not the own ones', async () => {
+  const { router, address, models } = await open('/orders?status=open')
+  expect(address.moved.value).toBe(0)
+  models.sort.value = 'name'
+  await settle()
+  expect(address.moved.value).toBe(0)
+  await router.push('/orders?status=paid')
+  expect(address.moved.value).toBe(1)
+  // A tab in the same moment as a write of a piece: the navigation is the tab's.
+  models.sort.value = '-total'
+  void router.push('/orders?status=paid&tab=late')
+  await settle()
+  expect([address.moved.value, router.currentRoute.value.fullPath]).toEqual([2, '/orders?status=paid&tab=late&sort=-total'])
+  const stop = router.beforeEach(() => false)
+  models.sort.value = 'name'
+  await settle()
+  stop()
+  expect([address.moved.value, models.sort.value]).toEqual([3, '-total'])
+})

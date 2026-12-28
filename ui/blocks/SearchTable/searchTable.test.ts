@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { composeFilter, cursorWindow, errorKey, movedTo, needsMore, parseSort, readQuery, sortTerms, writeQuery } from './searchTable'
+import { composeFilter, cursorWindow, errorKey, needsMore, parseSort, patchOf, sortTerms, stateOf } from './searchTable'
 
 describe('sort', () => {
   test('terms and back', () => {
@@ -33,25 +33,15 @@ describe('composeFilter', () => {
   })
 })
 
-describe('router query', () => {
-  test('reads what is there', () => {
-    expect(readQuery({ sort: '-revenue', page: '3', search: 'acme', item: 'x' })).toEqual({ sort: { key: 'revenue', direction: 'desc' }, page: 3, search: 'acme' })
-    expect(readQuery({ page: 'abc', search: '' })).toEqual({})
-    expect(readQuery({ page: '1' })).toEqual({})
+describe('the address', () => {
+  const usual = { sort: { key: 'name', direction: 'asc' as const }, size: 25 }
+  test('says how the list stands, and what it lacks is as the list begins', () => {
+    expect(stateOf({ sort: '-revenue', page: '3', search: 'kontor', size: '50', item: 'x' }, usual)).toEqual({ sort: { key: 'revenue', direction: 'desc' }, page: 3, search: 'kontor', size: 50 })
+    for (const page of ['abc', '0', '-1', '1.5', '1e3', undefined]) expect(stateOf({ page, size: page }, usual)).toEqual({ ...usual, page: 1, search: '' })
   })
-  test('writes changes, keeps other keys, leaves defaults out', () => {
-    const state = { sort: { key: 'revenue', direction: 'desc' as const }, page: 2, search: ' acme ' }
-    expect(writeQuery({ item: 'x' }, state, null)).toEqual({ item: 'x', sort: '-revenue', page: '2', search: 'acme' })
-    expect(writeQuery({ sort: 'name', page: '2', item: 'x' }, { sort: { key: 'name', direction: 'asc' }, page: 1, search: '' }, { key: 'name', direction: 'asc' })).toEqual({ item: 'x' })
-  })
-  test('another address counts only where the part of the list changed', () => {
-    expect(movedTo({ search: 'a', item: 'x' }, { search: 'a' })).toBeNull()
-    expect(movedTo({}, { search: 'a' })).toEqual({})
-    expect(movedTo({ sort: 'name', page: '2' }, {})).toEqual({ sort: { key: 'name', direction: 'asc' }, page: 2 })
-  })
-  test('null when nothing changed', () => {
-    expect(writeQuery({ sort: '-revenue', page: '2' }, { sort: { key: 'revenue', direction: 'desc' }, page: 2, search: '' }, null)).toBeNull()
-    expect(writeQuery({}, { sort: null, page: 1, search: '' }, null)).toBeNull()
+  test('has only what is not as the list begins', () => {
+    expect(patchOf({ sort: { key: 'revenue', direction: 'desc' }, page: 2, search: ' kontor ', size: 50 }, usual)).toEqual({ sort: '-revenue', page: '2', search: 'kontor', size: '50' })
+    expect(patchOf({ ...usual, page: 1, search: '  ' }, usual)).toEqual({ sort: undefined, page: undefined, search: undefined, size: undefined })
   })
 })
 

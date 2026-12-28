@@ -48,7 +48,7 @@ function listOf(set: FacetClause[], text = '') {
 }
 const { search, clauses, order, rows, view } = listOf([{ key: 'state', values: ['Ready', 'On the stand'] }])
 const phone = listOf([{ key: 'mechanic', values: ['Yusuf Demir'] }, { key: 'price', values: [], numbers: { from: 50 } }])
-const noun = (n: number): string => (n === 1 ? '1 job' : `${n} jobs`)
+const noun = (n: number): string => (n === 1 ? 'job' : 'jobs')
 const euros = new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR' })
 </script>
 
@@ -56,7 +56,7 @@ const euros = new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR' }
   <section>
     <h2>Over the jobs of a workshop</h2>
     <div class="list">
-      <FilterBar v-model:search="search" v-model:order="order" searchable search-label="Search jobs" :order-by="columns" :total="rows.length" :noun="noun">
+      <FilterBar v-model:search="search" v-model:order="order" searchable search-label="Search jobs" :order-by="columns" :total="rows.length" :noun="noun(rows.length)">
         <FacetFilter v-model="clauses" :facets="facets" />
         <template #end><SegmentedControl v-model="view" :options="views" label="Period" /></template>
       </FilterBar>
@@ -66,7 +66,7 @@ const euros = new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR' }
   <section>
     <h2>In a narrow pane</h2>
     <div class="list narrow">
-      <FilterBar v-model:search="phone.search.value" v-model:order="phone.order.value" searchable search-label="Search jobs" :order-by="columns" :total="phone.rows.value.length" :noun="noun">
+      <FilterBar v-model:search="phone.search.value" v-model:order="phone.order.value" searchable search-label="Search jobs" :order-by="columns" :total="phone.rows.value.length" :noun="noun(phone.rows.value.length)">
         <FacetFilter v-model="phone.clauses.value" :facets="facets" />
       </FilterBar>
       <Table :columns="columns" :rows="phone.rows.value" row-key="number" caption="Jobs"><template #cell-price="{ row }">{{ euros.format(row.price) }}</template></Table>

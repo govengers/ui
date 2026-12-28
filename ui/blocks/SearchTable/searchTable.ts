@@ -28,52 +28,31 @@ export function composeFilter(filter: unknown, search: string): unknown {
   return Object.keys(composed).length === 0 ? undefined : composed
 }
 
-export interface QueryState {
+export interface ListState {
   sort: TableSort | null
   page: number
   search: string
+  /** Rows per page. */
+  size: number
 }
 
-type RouteQuery = Record<string, unknown>
+const count = (text: unknown): number | undefined => (typeof text === 'string' && /^[1-9]\d{0,8}$/.test(text) ? Number(text) : undefined)
 
-/** The state a URL carries under `sort`, `page` and `search`; what it lacks stays undefined. */
-export function readQuery(query: RouteQuery): Partial<QueryState> {
-  const state: Partial<QueryState> = {}
-  const sort = parseSort(query['sort'])
-  if (sort !== null) state.sort = sort
-  const page = Number(query['page'])
-  if (Number.isInteger(page) && page > 1) state.page = page
-  if (typeof query['search'] === 'string' && query['search'] !== '') state.search = query['search']
-  return state
+/** The state an address carries under `sort`, `page`, `search` and `size`; what it lacks is as the list begins. */
+export function stateOf(query: Readonly<Record<string, unknown>>, usual: Pick<ListState, 'sort' | 'size'>): ListState {
+  const { search } = query
+  return { sort: parseSort(query['sort']) ?? usual.sort, page: count(query['page']) ?? 1, search: typeof search === 'string' ? search : '', size: count(query['size']) ?? usual.size }
 }
 
-/**
- * The query with the state written into `sort`, `page` and `search`, keeping every other key;
- * defaults (the default sort, page 1, no search) leave the key out. Null when nothing changed,
- * so the caller replaces the route only on a change.
- */
-export function writeQuery(query: RouteQuery, state: QueryState, defaultSort: TableSort | null): RouteQuery | null {
+/** The state as a patch for the address: what is as the list begins takes its key out. */
+export function patchOf(state: ListState, usual: Pick<ListState, 'sort' | 'size'>): Record<'sort' | 'page' | 'search' | 'size', string | undefined> {
   const term = sortTerms(state.sort)?.[0]
-  const wanted: Record<string, string | undefined> = {
-    sort: term === sortTerms(defaultSort)?.[0] ? undefined : term,
+  return {
+    sort: term === sortTerms(usual.sort)?.[0] ? undefined : term,
     page: state.page > 1 ? String(state.page) : undefined,
-    search: state.search.trim() === '' ? undefined : state.search.trim(),
+    search: state.search.trim() || undefined,
+    size: state.size === usual.size ? undefined : String(state.size),
   }
-  if (Object.entries(wanted).every(([key, value]) => query[key] === value)) return null
-  const next: RouteQuery = { ...query }
-  for (const [key, value] of Object.entries(wanted)) {
-    if (value === undefined) delete next[key]
-    else next[key] = value
-  }
-  return next
-}
-
-/**
- * The state another address asks for, or null when the part of it that is this list's stayed the same: a
- * filter or a drawer has its own keys there.
- */
-export function movedTo(now: RouteQuery, was: RouteQuery): Partial<QueryState> | null {
-  return ['sort', 'page', 'search'].some((key) => now[key] !== was[key]) ? readQuery(now) : null
 }
 
 export interface CursorWindow<Item> {

@@ -18,7 +18,6 @@ Defects and ideas seen on the way, one line each with a date. Fixed items are re
 - 18.11.2026 SettingsPage demo: shows no Profile tab, so the theme radios are in no screenshot and outside the touch probe.
 - 18.11.2026 SearchTable demo: the loading section shows 25 placeholder rows (the default page size); give it `:page-size="5"`.
 - 18.11.2026 screenshots: the Dashboard and JobProgress demos render live text that differs between two renders a minute apart, so a pixel compare flags them without a change.
-- 18.11.2026 ListPage, SearchTable: a link with `page` and a facet, `t` or `search` opens on page 1 (the filter kit reads the URL after SearchTable took the page); ListPage could seed `clauses` and `range` from the URL before SearchTable mounts and SearchTable read `fromUrl.search` into its first query.
 - 18.11.2026 SearchTable, ListPage, SettingsPage: they replace the route with `{ query }` only, which drops an existing hash.
 - 18.11.2026 ListPage (owner): 332 lines, over the one-screen budget of P2; the honest cut (create dialog and delete confirm as sibling files) changes what a project copies.
 - 18.11.2026 AgentDock: what a screen reader hears from the dock (`role="log"` silenced, one hidden polite region, D109) is checked in the DOM only; not verified with VoiceOver or NVDA.

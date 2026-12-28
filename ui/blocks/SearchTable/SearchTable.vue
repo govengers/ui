@@ -1,17 +1,16 @@
 <script setup lang="ts" generic="Item extends object, Query extends ListQuery">
-// SearchTable: the live list of the ListPage recipe (D32) over one livewire list read: search,
-// a toolbar and chip slot for the page's filter kit, the Table with sort, selection and row
-// menus, and the pager. The facet filter is a sibling block; the page passes its document in as `filter`.
+// SearchTable: the live list of the ListPage recipe (D32) over one livewire list read: the FilterBar with
+// search, the page's filters and tools, the Table with order, ticked rows and row menus, and the pager. The
+// facet filter is a sibling block; the page passes its document in as `filter`.
 // The state logic is in searchTable.ts, the address in useListAddress.ts; this file wires them to useLiveList.
-import { computed, onScopeDispose, ref, watch } from 'vue'
+import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { RouteLocationRaw } from 'vue-router'
 import type { ListQuery, ListResponse, LiveTarget } from '@/api/runtime'
 import { useLiveList, useLiveStatus } from '@/api/vue'
 import Button from '../../Button/Button.vue'
 import EmptyState from '../../EmptyState/EmptyState.vue'
-import Icon from '../../Icon/Icon.vue'
-import Input from '../../Input/Input.vue'
+import FilterBar from '../../FilterBar/FilterBar.vue'
 import Menu, { type MenuItem } from '../../Menu/Menu.vue'
 import Pagination from '../../Pagination/Pagination.vue'
 import Table, { type TableColumn, type TableGroup, type TableKey, type TableSort } from '../../Table/Table.vue'
@@ -36,8 +35,11 @@ const props = withDefaults(defineProps<{
   searchable?: boolean | undefined
   /** Name and placeholder of the search box, e.g. "Search customers". */
   searchLabel?: string | undefined
-  /** Sort, page and search stand in the address: a link, Back and the menu change the list. */
+  /** Order, page, its size and the search stand in the address: a link, Back and the menu change the list. */
   syncQuery?: boolean | undefined
+  /** What is listed, for a number: `n => t('customers.noun', n)`, "customers". */
+  noun?: ((n: number) => string) | undefined
+  /** While nothing narrows the list and it has no rows. */
   emptyTitle?: string | undefined
   caption?: string | undefined
   /** Drops the muted stale line, for a page that shows its own stale notice. */
@@ -55,7 +57,7 @@ const props = withDefaults(defineProps<{
   frameless?: boolean | undefined
 }>(), { pageSize: 25, mode: 'offset' })
 
-const emit = defineEmits<{ rows: [rows: Item[]]; total: [total: number | null] }>()
+const emit = defineEmits<{ rows: [rows: Item[]]; total: [total: number | null]; clear: [] }>()
 const selected = defineModel<TableKey[]>('selected', { default: () => [] })
 const search = defineModel<string>('search', { default: '' })
 const allMatching = defineModel<boolean>('allMatching', { default: false })
@@ -65,24 +67,29 @@ const current = defineModel<TableKey | null>('current')
 const slots = defineSlots<{
   [cell: `cell-${string}`]: (props: { row: Item; value: unknown }) => unknown
   [total: `total-${string}`]: (props: { rows: Item[]; group: TableGroup | undefined }) => unknown
+  /** What narrows the list, beside the search. */
   toolbar?: () => unknown
-  chips?: () => unknown
+  /** The tools of the view, at the end of the row. */
+  tools?: () => unknown
   bulk?: (props: { selected: TableKey[]; allMatching: boolean; filter: Query['filter'] | undefined }) => unknown
   selection?: (props: { selected: TableKey[]; rows: Item[]; words: string }) => unknown
   detail?: (props: { row: Item }) => unknown
   group?: (props: { group: TableGroup; rows: Item[] }) => unknown
   'group-actions'?: (props: { group: TableGroup; rows: Item[] }) => unknown
-  /** `stale`: the rows and total on screen are not known to be the current query's (livewire D76). */
-  empty?: (props: { search: string; stale: boolean }) => unknown
+  /**
+   * `search` and `filters` are what the emptiness belongs to, `clear` takes both away. `stale`: the rows and
+   * total on screen are not known to be the current query's (livewire D76).
+   */
+  empty?: (props: { search: string; filters: readonly string[]; stale: boolean; clear: () => void }) => unknown
 }>()
 
 const { t } = useI18n()
+const keyOf = (row: Item): TableKey => (typeof props.rowKey === 'function' ? props.rowKey(row) : row[props.rowKey] as TableKey)
 const cursor = props.mode === 'cursor'
-const address = props.syncQuery ? useListAddress() : undefined
-const fromUrl = address?.start ?? {}
+const address = props.syncQuery ? useListAddress(() => ({ sort: props.defaultSort ?? null, size: props.pageSize })) : undefined
 
-const sort = ref<TableSort | null>(fromUrl.sort ?? props.defaultSort ?? null)
-if (fromUrl.search !== undefined) search.value = fromUrl.search
+const sort = ref<TableSort | null>(address?.start.sort ?? props.defaultSort ?? null)
+if (address?.start.search) search.value = address.start.search
 
 // The box's text reaches the read 200 ms after the last key; Clear and v-model:search at once.
 const typed = ref(search.value)
@@ -100,17 +107,23 @@ function clearSearch() {
   typed.value = ''
   search.value = ''
 }
-// A page that clears its filters clears the search through this, so text still in the debounce goes too.
-defineExpose({ clearSearch })
+const bar = ref<InstanceType<typeof FilterBar> | null>(null)
+/** Everything that narrows the list goes: the search, a text still in the debounce included, the filters, and on `clear` what the page has beside them. */
+function clearFilters() {
+  clearSearch()
+  if (bar.value) bar.value.clear()
+  else emit('clear')
+}
+defineExpose({ clearSearch, clearFilters })
 
 const list = useLiveList(props.target, {
   filter: composeFilter(props.filter, search.value) as Query['filter'],
   sort: sortTerms(sort.value) as Query['sort'],
-  limit: props.pageSize,
+  limit: address?.start.size ?? props.pageSize,
   mode: props.mode,
 })
 const { items, error, page, limit, total, hasMore, retry } = list
-if (fromUrl.page !== undefined && !cursor) page.value = fromUrl.page
+if (address && !cursor) page.value = address.start.page
 watch(() => composeFilter(props.filter, search.value), (filter) => {
   list.filter.value = filter as Query['filter']
   // Other rows match now than the ones that were chosen.
@@ -134,8 +147,21 @@ function next() {
   index.value++
 }
 
+// Null until the first page.
+const shownTotal = computed(() => total.value ?? null)
 const rows = computed(() => (cursor ? window.value.rows : items.value))
 watch(rows, (value) => emit('rows', value), { immediate: true })
+
+// A ticked row that somebody deleted is no longer ticked: the bar would count it, and what is done with the ticked
+// ones would fail for it. Rows that only went to another page or out of the filter stay ticked.
+let known: { query: string; keys: TableKey[]; count: number } | undefined
+watch([rows, shownTotal, () => list.stale.value], () => {
+  if (list.stale.value || shownTotal.value === null) return
+  const now = { query: JSON.stringify([list.filter.value, list.sort.value, limit.value, page.value]), keys: rows.value.map(keyOf), count: shownTotal.value }
+  const gone = known?.query === now.query ? new Set(known.keys.filter((key) => !now.keys.includes(key))) : new Set<TableKey>()
+  if (gone.size > 0 && known!.count - now.count >= gone.size && selected.value.some((key) => gone.has(key))) selected.value = selected.value.filter((key) => !gone.has(key))
+  known = now
+})
 
 // Another page is read from its first row: when its rows are there the head of the list comes back into
 // sight, if it is out of it. The focus stays on the pager, so Enter goes on.
@@ -161,8 +187,6 @@ const stale = computed(() => !props.hideStale && status.value !== 'open' && item
 const refused = computed(() => (error.value ? errorKey(error.value) : undefined))
 const errorText = computed(() => (refused.value ? (rows.value.length > 0 ? t(refused.value) : undefined) : error.value?.message))
 
-// Null until the first page.
-const shownTotal = computed(() => total.value ?? null)
 watch(shownTotal, (value) => emit('total', value), { immediate: true })
 // A page whose rows all left (deletes, live changes) steps back to the last page instead of standing
 // empty past the end ("Page 5 of 4"). Only a page that is empty: a total under a cap is a lower bound
@@ -182,7 +206,14 @@ const found = computed(() => {
   return shownTotal.value === 0 ? t('ui.emptyQuery', { query: search.value.trim() }) : t('ui.resultCount', { n: shownTotal.value }, shownTotal.value)
 })
 
-address?.keep({ sort, search, page: cursor ? undefined : page }, () => props.defaultSort ?? null)
+address?.keep({ sort, search, page: cursor ? undefined : page, size: computed({ get: () => size.value, set: (value) => (limit.value = value) }) })
+
+/** What the rows on screen, or their absence, belong to: while another query loads the words of the empty list stay those of the last one. */
+const asked = shallowRef<{ search: string; filters: readonly string[] }>({ search: search.value.trim(), filters: [] })
+watch([search, () => bar.value?.words, () => list.stale.value], () => {
+  if (!list.stale.value) asked.value = { search: search.value.trim(), filters: bar.value?.words ?? [] }
+}, { flush: 'post' })
+const narrowed = computed(() => asked.value.search !== '' || asked.value.filters.length > 0)
 
 const cellSlots = () => Object.keys(slots).filter((name): name is `cell-${string}` => /^(cell|total)-/.test(name))
 const nameOf = (row: Item) => String((row as Record<string, unknown>)[props.columns[0]?.key ?? ''] ?? '')
@@ -193,17 +224,13 @@ const nameOf = (row: Item) => String((row as Record<string, unknown>)[props.colu
     <span ref="head" class="ui-search-table__head" />
     <p v-if="searchable" class="ui-visually-hidden" role="status">{{ found }}</p>
     <Table v-model:sort="sort" v-model:selected="selected" v-model:all-matching="allMatching" v-model:current="current" :columns="columns" :rows="rows" :row-key="rowKey" :selectable="selectable" one-stop
-      :loading="reading" :loading-rows="size" :error="errorText" :on-retry="refused ? undefined : retry" :stale="stale ? t('ui.stale') : undefined" :caption="caption" :on-row-click="onRowClick" :row-to="rowTo"
+      :phone-bar="!(searchable || $slots.toolbar || $slots.tools)" :loading="reading" :loading-rows="size" :error="errorText" :on-retry="refused ? undefined : retry" :stale="stale ? t('ui.stale') : undefined" :caption="caption" :on-row-click="onRowClick" :row-to="rowTo"
       :matching="selectMatching ? shownTotal ?? undefined : undefined" :group-by="groupBy" :groups="groups" :group-totals-only="groupTotalsOnly" :children="children" :has-detail="hasDetail" :density="density" :frameless="frameless">
-      <template v-if="searchable || $slots.toolbar || $slots.chips" #toolbar>
-        <div class="ui-search-table__toolbar">
-          <Input v-if="searchable" v-model="typed" type="search" name="search" class="ui-search-table__search" :placeholder="searchLabel ?? t('ui.search')"
-            :aria-label="searchLabel ?? t('ui.search')">
-            <template #prefix><Icon name="search" /></template>
-          </Input>
-          <slot name="toolbar" />
-        </div>
-        <slot name="chips" />
+      <template v-if="searchable || $slots.toolbar || $slots.tools" #toolbar>
+        <FilterBar ref="bar" v-model:search="typed" v-model:order="sort" :searchable="searchable" :search-label="searchLabel" :order-by="columns.filter((column) => column.sortable)" :total="shownTotal" :noun="noun?.(shownTotal ?? 0)" @clear="emit('clear')">
+          <template v-if="$slots.toolbar" #default><slot name="toolbar" /></template>
+          <template v-if="$slots.tools" #end><slot name="tools" /></template>
+        </FilterBar>
       </template>
       <template v-for="name in cellSlots()" :key="name" #[name]="scope"><slot :name="name" v-bind="scope" /></template>
       <template v-if="rowActions" #actions="{ row }"><Menu :items="rowActions(row)" :label="t('ui.actionsFor', { row: nameOf(row) })" /></template>
@@ -214,21 +241,20 @@ const nameOf = (row: Item) => String((row as Record<string, unknown>)[props.colu
       <template v-if="$slots['group-actions']" #group-actions="scope"><slot name="group-actions" v-bind="scope" /></template>
       <template #empty>
         <EmptyState v-if="refused" :kind="refused === 'ui.forbidden' ? 'no-access' : 'not-found'" />
-        <slot v-else name="empty" :search="search" :stale="list.stale.value">
-          <EmptyState :title="search ? undefined : emptyTitle" :query="search">
-            <template v-if="search" #action><Button @click="clearSearch">{{ t('ui.clearSearch') }}</Button></template>
+        <slot v-else name="empty" :search="asked.search" :filters="asked.filters" :stale="list.stale.value" :clear="clearFilters">
+          <EmptyState v-if="narrowed" :query="asked.search" :filters="asked.filters">
+            <template #action><Button @click="clearFilters">{{ t(asked.filters.length > 0 ? 'ui.clearFilters' : 'ui.clearSearch') }}</Button></template>
           </EmptyState>
+          <EmptyState v-else :title="emptyTitle ?? t('ui.noResults')" />
         </slot>
       </template>
     </Table>
     <Pagination v-if="cursor && !(error && rows.length === 0)" mode="cursor" :has-previous="window.hasPrevious" :has-next="window.hasNext" :loading="reading" @previous="turn('previous')" @next="turn('next')" />
-    <Pagination v-else-if="!cursor && (shownTotal ?? 0) > 0 && !(error && rows.length === 0)" v-model:page="page" :page-size="size" :total="shownTotal ?? 0" :loading="reading" @update:page="turn()" @update:page-size="(value) => (limit = value)" />
+    <Pagination v-else-if="!cursor && (shownTotal ?? 0) > 0 && !(error && rows.length === 0)" v-model:page="page" :page-size="size" :total="shownTotal ?? 0" :noun="noun?.(shownTotal ?? 0)" :loading="reading" @update:page="turn()" @update:page-size="(value) => (limit = value)" />
   </div>
 </template>
 
 <style scoped>
 .ui-search-table { position: relative; display: flex; flex-direction: column; gap: var(--ui-space-3); min-width: 0; }
 .ui-search-table__head { position: absolute; inset-block-start: 0; }
-.ui-search-table__toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); }
-.ui-search-table__search { flex: 1 1 16rem; max-width: 24rem; }
 </style>

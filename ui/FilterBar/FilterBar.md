@@ -51,11 +51,10 @@ Do not load:
 | `search` | `string` | `''` | `v-model:search`, with every key |
 | `searchable` | `boolean` | `false` | |
 | `searchLabel` | `string` | `ui.search` | name and placeholder: "Search customers" |
-| `searching` | `boolean` | `false` | the list is on its way to what was typed |
 | `order` | `{ key, direction } \| null` | `null` | `v-model:order`, the `sort` of [Table](../Table/Table.md) |
 | `orderBy` | `{ key, label, sortable? }[]` | none | the columns; one with `sortable: false` is left out. Shown in the sheet only: a wide table has heads to press |
 | `total` | `number \| null` | none | how many records are left, for the button that closes the sheet. Without it: "Done" |
-| `noun` | `(n: number) => string` | none | what is counted: "Show 38 customers". Without it "Show 38 results" |
+| `noun` | `string` | none | what is counted, in the form that fits `total`, as Pagination's: "Show 38 customers". Without it "Show 38 results" |
 
 ## Slots
 

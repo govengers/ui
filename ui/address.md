@@ -45,6 +45,7 @@ Do not load:
 |--------|------|
 | `query` | a ref of the query, with what was written already in it, also before the router is through |
 | `write(patch, how?)` | sets keys, `undefined` takes one out, the others stay. `how` is `replace`, or `push` for what somebody opened and closes with the way back |
+| `moved` | counts up when somebody else changed the address: a link, the way back, the menu, or when a write was refused. For a state that follows from others, like the page of a list, which begins anew with every filter |
 
 `textIn(query, key)` is the first text of a key, or undefined. `patched(query, patch)` is the sum of both, for a link.
 

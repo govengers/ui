@@ -7,6 +7,8 @@ import { useRouter, type Router } from 'vue-router'
 import { createLivePair, type LivePair } from '../../../demo/src/api/runtime'
 import { live } from '../../../demo/src/fake/api'
 import { mount, settle, type Mounted } from '../../../scripts/test/mount'
+import FacetFilter from '../FacetFilter/FacetFilter.vue'
+import { toFilterDocument, type FacetClause } from '../FacetFilter/facets'
 import SearchTable from './SearchTable.vue'
 
 let table: Mounted | undefined
@@ -307,4 +309,72 @@ test('what this person may not see has no Retry; groups, sums, links and rows th
     { 'total-revenue': (({ rows }: { rows: unknown[] }) => `${rows.length} rows`) as never, detail: (() => 'more') as never })
   await settle()
   expect([table.root.querySelectorAll('.ui-table__group').length > 1, table.root.querySelector('tfoot')!.textContent, table.root.querySelector('th a')!.getAttribute('href')!.startsWith('/customers/'), table.root.querySelectorAll('.ui-table__open').length]).toEqual([true, 'Total25 rows', true, 25])
+})
+
+/** SearchTable with a FacetFilter in its bar, on a page of its own under an address. */
+async function openWith(url: string, props: Record<string, unknown> = {}, slots: Record<string, unknown> = {}): Promise<{ router: Router; clauses: { value: FacetClause[] }; list: { value: { clearFilters(): void } | null } }> {
+  let router!: Router
+  const ready = ref(false)
+  const clauses = ref<FacetClause[]>([])
+  const list = ref<{ clearFilters(): void } | null>(null)
+  const facets = [{ key: 'status', label: 'Status' }]
+  table = mount(defineComponent({
+    setup() {
+      router = useRouter()
+      return () => (ready.value ? h(SearchTable as Component, { ref: list, target: live.customers, columns: sortable, rowKey: 'id', pageSize: 5, searchable: true, syncQuery: true, filter: toFilterDocument(clauses.value), ...props }, {
+        toolbar: () => h(FacetFilter, { 'facets': facets, 'modelValue': clauses.value, 'syncQuery': true, 'onUpdate:modelValue': (next: FacetClause[]) => (clauses.value = next) }), ...slots,
+      }) : null)
+    },
+  }))
+  await router.push(url)
+  ready.value = true
+  await settle(8)
+  return { router, clauses, list }
+}
+const at = () => table!.root.querySelector('.ui-pagination [aria-current]')?.textContent
+const pressed = async (selector: string): Promise<void> => {
+  table!.root.querySelector<HTMLElement>(selector)!.click()
+  await settle(8)
+}
+
+test('a link with a filter, a page and its size opens there, and the way back finds the page again', async () => {
+  const { router, clauses } = await openWith('/customers?status=active&page=3&size=10')
+  expect([at(), table!.root.querySelectorAll('.ui-table__row').length, router.currentRoute.value.query]).toEqual(['3', 10, { status: 'active', page: '3', size: '10' }])
+  await router.push('/customers?status=churned')
+  await settle(8)
+  expect([at(), clauses.value[0]?.values]).toEqual(['1', ['churned']])
+  router.back()
+  await settle(8)
+  expect([at(), clauses.value[0]?.values, router.currentRoute.value.query['page']]).toEqual(['3', ['active'], '3'])
+  // Another filter begins at the first page, and the address says so.
+  clauses.value = [{ key: 'status', values: ['active', 'onHold'] }]
+  await settle(8)
+  expect([at(), router.currentRoute.value.query]).toEqual(['1', { status: 'active,onHold', size: '10' }])
+})
+
+test('an empty list names what was searched for and which filters are set, and one press takes both away', async () => {
+  const { router, clauses } = await openWith('/customers?status=active&search=zzzz')
+  const empty = () => table!.root.querySelector('.ui-empty-state')
+  expect(empty()?.textContent).toContain('Nothing matches “zzzz”')
+  expect(empty()?.textContent).toContain('Status is active')
+  await pressed('.ui-empty-state button')
+  expect([empty(), clauses.value, router.currentRoute.value.query]).toEqual([null, [], {}])
+  expect(document.activeElement).toBe(table!.root.querySelector('[data-action="filter"]'))
+})
+
+test('a ticked row somebody deletes is no longer ticked; one that a filter hides stays so', async () => {
+  const selected = ref<string[]>([])
+  const { clauses } = await openWith('/customers', { 'selectable': true, 'onUpdate:selected': (keys: string[]) => (selected.value = keys) })
+  const boxes = () => [...table!.root.querySelectorAll<HTMLInputElement>('tbody input')]
+  boxes()[0]!.click()
+  await settle(1)
+  boxes()[1]!.click()
+  await settle(1)
+  const [first, second] = selected.value
+  table!.engine.store.remove('customers', first!)
+  await settle(8)
+  expect(selected.value).toEqual([second!])
+  clauses.value = [{ key: 'status', values: ['nobody'] }]
+  await settle(8)
+  expect(selected.value).toEqual([second!])
 })

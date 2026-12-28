@@ -9,8 +9,9 @@ import Badge from '../../Badge/Badge.vue'
 import Button from '../../Button/Button.vue'
 import Icon from '../../Icon/Icon.vue'
 import type { MenuItem } from '../../Menu/Menu.vue'
-import SegmentedControl from '../../SegmentedControl/SegmentedControl.vue'
 import type { TableColumn, TableGroup, TableKey } from '../../Table/Table.vue'
+import FacetFilter from '../FacetFilter/FacetFilter.vue'
+import { toFilterDocument, type FacetClause, type FacetDefinition } from '../FacetFilter/facets'
 import { formatCountry, formatCurrency, formatDate } from '../../format'
 
 const euros = (amount: number): string => formatCurrency(amount, 'en', 'EUR')
@@ -25,9 +26,14 @@ const customerColumns: TableColumn[] = [
   { key: 'revenue', label: 'Revenue', sortable: 'desc', align: 'end' },
 ]
 const statusNames: Record<CustomerStatus, string> = { active: 'Active', onHold: 'On hold', churned: 'Left' }
-const status = ref<CustomerStatus | 'all'>('all')
-const choices = [{ value: 'all', label: 'All' }, ...Object.entries(statusNames).map(([value, label]) => ({ value, label }))]
-const ofStatus = computed<CustomersFilter | undefined>(() => (status.value === 'all' ? undefined : { where: { field: 'status', op: 'eq', value: status.value } }))
+const facets: FacetDefinition[] = [
+  { key: 'status', label: 'Status', values: Object.entries(statusNames).map(([value, label]) => ({ value, label })) },
+  { key: 'country', label: 'Country', labelOf: (code) => formatCountry(code, 'en') },
+  { key: 'revenue', label: 'Revenue', type: 'number', unit: 'EUR', format: (value) => formatCurrency(value, 'en', 'EUR', { maximumFractionDigits: 0 }), ranges: [{ to: 1000 }, { from: 1000, to: 5000 }, { from: 5000 }] },
+]
+const clauses = ref<FacetClause[]>([{ key: 'country', values: ['DE', 'AT'] }])
+const narrowed = computed(() => toFilterDocument(clauses.value, { facets }) as CustomersFilter)
+const words = ref('')
 const connection = useLiveConnection()
 const rowActions = (row: Customer): MenuItem[] => [
   row.status === 'onHold'
@@ -37,7 +43,8 @@ const rowActions = (row: Customer): MenuItem[] => [
 const picked = ref<TableKey[]>([])
 /** An application asks its server for the file; with all that match it sends the filter, not the keys. */
 function download(all: boolean): void {
-  const rows = engine.store.tables.customers.filter((row) => (all ? status.value === 'all' || row.status === status.value : picked.value.includes(row.id)))
+  const countries = clauses.value.find(({ key }) => key === 'country')?.values
+  const rows = engine.store.tables.customers.filter((row) => (all ? !countries || countries.includes(row.country) : picked.value.includes(row.id)))
   const link = document.createElement('a')
   link.href = URL.createObjectURL(new Blob([rows.map((row) => `${row.name};${row.email}`).join('\n')], { type: 'text/csv' }))
   link.download = 'customers.csv'
@@ -119,9 +126,9 @@ const misspelt = ref('roestwerk')
 <template>
   <section>
     <h2>The customers of a coffee roastery</h2>
-    <SearchTable v-model:selected="picked" :target="live.customers" :filter="ofStatus" :columns="customerColumns" row-key="id" :page-size="6" :default-sort="{ key: 'revenue', direction: 'desc' }"
-      :row-actions="rowActions" searchable search-label="Search customers" selectable select-matching caption="Customers">
-      <template #toolbar><SegmentedControl v-model="status" :options="choices" label="Status" /></template>
+    <SearchTable v-model:selected="picked" v-model:search="words" :target="live.customers" :filter="narrowed" :columns="customerColumns" row-key="id" :page-size="6" :default-sort="{ key: 'revenue', direction: 'desc' }"
+      :row-actions="rowActions" searchable search-label="Search customers" selectable select-matching caption="Customers" :noun="(n) => (n === 1 ? 'customer' : 'customers')">
+      <template #toolbar><FacetFilter v-model="clauses" :facets="facets" :distinct="live['customers.distinct']" :search="words" /></template>
       <template #cell-country="{ row }">{{ formatCountry(row.country, 'en') }}</template>
       <template #cell-status="{ row }"><Badge v-if="row.status === 'onHold'" variant="warning">{{ statusNames[row.status] }}</Badge><template v-else>{{ statusNames[row.status] }}</template></template>
       <template #cell-revenue="{ row }">{{ euros(row.revenue) }}</template>

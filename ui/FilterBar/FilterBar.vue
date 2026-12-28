@@ -18,14 +18,12 @@ const props = defineProps<{
   searchable?: boolean | undefined
   /** Name and placeholder of the search: "Search customers". */
   searchLabel?: string | undefined
-  /** The list is on its way to what was typed. */
-  searching?: boolean | undefined
   /** What the list can be put in order by. Only a narrow bar shows it: a wide list has heads to press. */
   orderBy?: readonly OrderColumn[] | undefined
   /** How many records are left, for the button that closes the sheet. */
   total?: number | null | undefined
-  /** What is counted, for a number: `n => t('customers.noun', n)`, "38 customers". */
-  noun?: ((n: number) => string) | undefined
+  /** What is counted, in the form that fits `total`: "customers". */
+  noun?: string | undefined
 }>()
 const search = defineModel<string>('search', { default: '' })
 const order = defineModel<Order | null>('order', { default: null })
@@ -41,7 +39,7 @@ const { words, clear, join } = useNarrowings()
 const root = ref<HTMLElement | null>(null)
 /** In rem; 0 while nobody can say. */
 const width = ref(0)
-const narrow = computed(() => width.value > 0 && width.value < 34)
+const narrow = computed(() => width.value > 0 && width.value <= 34)
 const measure = (): void => { width.value = (root.value?.clientWidth ?? 0) / (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) }
 let observer: ResizeObserver | undefined
 onMounted(() => {
@@ -81,7 +79,7 @@ const name = computed(() => t(orders.value.length > 0 ? 'ui.filterAndSort' : 'ui
 const show = computed(() => {
   if (props.total == null) return t('ui.done')
   const count = new Intl.NumberFormat(locale.value).format(props.total)
-  return props.total > 0 && props.noun ? t('ui.showWhat', { what: props.noun(props.total) }) : t('ui.showResults', { n: count }, props.total)
+  return props.total > 0 && props.noun ? t('ui.showWhat', { what: `${count} ${props.noun}` }) : t('ui.showResults', { n: count }, props.total)
 })
 
 function clearAll(): void {
@@ -94,9 +92,10 @@ defineExpose({ words, clear: clearAll, focus })
 
 <template>
   <div ref="root" class="ui-filter-bar" :data-narrow="narrow || undefined" role="search">
-    <Input v-if="searchable" v-model="search" type="search" name="search" class="ui-filter-bar__search" :loading="searching" :placeholder="searchLabel ?? t('ui.search')" :aria-label="searchLabel ?? t('ui.search')" />
+    <Input v-if="searchable" v-model="search" type="search" name="search" class="ui-filter-bar__search" :placeholder="searchLabel ?? t('ui.search')" :aria-label="searchLabel ?? t('ui.search')" />
     <Button v-if="more" class="ui-filter-bar__more" data-action="filter" aria-haspopup="dialog" :aria-expanded="opened" :label="searchable && width < 21 ? name : undefined" @click="open()">
-      <template #icon><Icon name="sliders-horizontal" /></template>
+      <!-- With a number behind the words the search beside it needs the room more. -->
+      <template v-if="!searchable || width < 21 || !words.length" #icon><Icon name="sliders-horizontal" /></template>
       <template v-if="!searchable || width >= 21" #default>{{ name }}</template>
       <template v-if="words.length" #trailing><Badge variant="accent" size="sm" :count="words.length" /></template>
     </Button>

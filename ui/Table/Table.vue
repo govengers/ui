@@ -65,7 +65,9 @@ const props = withDefaults(defineProps<{
   /** It scrolls in itself and is at most this high: a CSS length, `100%` for the whole pane. */
   height?: string | undefined
   resizable?: boolean | undefined
-}>(), { loadingRows: 5 })
+  /** `false`: a bar of the page offers the order, so narrow rows have no line of their own for it. Then the toolbar gives its place to the ticked rows. */
+  phoneBar?: boolean | undefined
+}>(), { loadingRows: 5, phoneBar: true })
 
 const sort = defineModel<TableSort | null>('sort', { default: null })
 const selected = defineModel<TableKey[]>('selected', { default: () => [] })
@@ -161,9 +163,9 @@ watch(() => props.error, (now) => {
     :data-own-box="height !== undefined || undefined" :data-selecting="selecting || undefined" :style="{ '--_height': height, '--_acts': room }" @keydown.esc="onEscape">
     <div v-if="$slots.toolbar" class="ui-table__toolbar"><div class="ui-table__tools"><slot name="toolbar" /></div></div>
     <div ref="top" class="ui-table__top" :data-over="$slots.toolbar ? 'toolbar' : 'head'">
-      <TablePhoneBar v-if="(rows.length > 0 || loading) && (selectable || columns.some((column) => column.sortable))" class="ui-table__order" :columns :sort :selectable="!!selectable" :ticked :disabled="rows.length === 0" :inert="selecting || undefined" @sort="sort = $event" @all="toggleAll" />
+      <TablePhoneBar v-if="phoneBar && (rows.length > 0 || loading) && (selectable || columns.some((column) => column.sortable))" class="ui-table__order" :columns :sort :selectable="!!selectable" :ticked :disabled="rows.length === 0" :inert="selecting || undefined" @sort="sort = $event" @all="toggleAll" />
       <Transition name="ui-table-bar">
-        <SelectionBar v-if="selecting" class="ui-table__bar" :words :ticked :here="rows.length" :matching="allMatching ? undefined : matchingToo" :over="$slots.toolbar ? 'toolbar' : 'head'" @all="toggleAll" @matching="allMatching = true" @clear="clear">
+        <SelectionBar v-if="selecting" class="ui-table__bar" :words :ticked :here="rows.length" :matching="allMatching ? undefined : matchingToo" :over="$slots.toolbar ? 'toolbar' : 'head'" :alone="!phoneBar" @all="toggleAll" @matching="allMatching = true" @clear="clear">
           <template v-if="$slots.selection" #words><slot name="selection" :selected="selected" :rows="tickedRows" :words /></template>
           <template v-if="$slots.bulk" #default><slot name="bulk" :selected="selected" :all-matching="allMatching" /></template>
         </SelectionBar>

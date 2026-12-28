@@ -38,7 +38,7 @@ async function open(start = ['steel', 'wood', 'glass']): Promise<Open> {
   const cleared = ref(0)
   const order = ref<Order | null>({ key: 'name', direction: 'asc' })
   const orderBy = [{ key: 'name', label: 'Name' }, { key: 'price', label: 'Price', sortable: 'desc' as const }, { key: 'note', label: 'Note', sortable: false }]
-  const view = mount(defineComponent(() => () => h(FilterBar, { 'searchable': true, 'total': 38, 'noun': (n: number) => `${n} parts`, orderBy, 'order': order.value, 'onUpdate:order': (next: Order | null) => (order.value = next), 'onClear': () => cleared.value++ }, { default: () => h(Tags, { start }) })))
+  const view = mount(defineComponent(() => () => h(FilterBar, { 'searchable': true, 'total': 38, 'noun': 'parts', orderBy, 'order': order.value, 'onUpdate:order': (next: Order | null) => (order.value = next), 'onClear': () => cleared.value++ }, { default: () => h(Tags, { start }) })))
   await settle()
   Bun.sleepSync(2)
   return { ...view, cleared, order }

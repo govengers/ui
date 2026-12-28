@@ -15,6 +15,8 @@ defineProps<{
   matching?: number | undefined
   /** Over the toolbar the box of the head is still in sight, so the bar has words for it: one step further each time. */
   over: 'toolbar' | 'head'
+  /** Narrow rows have no line for the order it could lie on: it lies on the last line of the toolbar. */
+  alone?: boolean | undefined
 }>()
 const emit = defineEmits<{ all: []; matching: []; clear: [] }>()
 defineSlots<{ default?: () => unknown; words?: () => unknown }>()
@@ -23,7 +25,7 @@ const number = (n: number): string => new Intl.NumberFormat(locale.value).format
 </script>
 
 <template>
-  <div class="ui-selection-bar" role="group" :aria-label="t('ui.selection')" :data-over="over">
+  <div class="ui-selection-bar" role="group" :aria-label="t('ui.selection')" :data-over="over" :data-alone="alone || undefined">
     <div class="ui-selection-bar__lead">
       <Checkbox class="ui-selection-bar__check" :model-value="ticked === 'all'" :indeterminate="ticked === 'some'" :label="t('ui.selectAll')" hide-label @update:model-value="emit('all')" />
       <span class="ui-selection-bar__words"><slot name="words">{{ words }}</slot></span>
@@ -54,6 +56,7 @@ const number = (n: number): string => new Intl.NumberFormat(locale.value).format
 @container (max-width: 34rem) {
   .ui-selection-bar { display: contents; }
   .ui-selection-bar__lead { position: sticky; top: var(--_top); z-index: calc(var(--ui-z-sticky) + 1); min-height: var(--ui-touch-min); margin-block-start: calc(-1 * var(--ui-touch-min)); background: var(--ui-selected); border-radius: var(--ui-radius-control); box-shadow: 0 var(--ui-border-width) var(--ui-border); }
+  .ui-selection-bar[data-alone] > .ui-selection-bar__lead { margin-block: calc(-1 * (var(--ui-touch-min) + var(--ui-space-3))) var(--ui-space-3); }
   .ui-selection-bar__here { display: none; }
   .ui-selection-bar__words { flex: 1; white-space: normal; }
   .ui-selection-bar__clear { margin-inline-end: var(--ui-space-2); }

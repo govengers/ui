@@ -2,7 +2,7 @@
 // filters, the order, the open record. Each reads its own keys and writes them beside the others. What is
 // written in one turn goes out as one navigation, so that no piece takes back what another has just set.
 import { computed, ref, shallowRef, watch, type ComputedRef, type Ref } from 'vue'
-import { useRoute, useRouter, type LocationQuery, type RouteLocationNormalizedLoaded, type Router } from 'vue-router'
+import { isNavigationFailure, NavigationFailureType, useRoute, useRouter, type LocationQuery, type RouteLocationNormalizedLoaded, type Router } from 'vue-router'
 
 /** Keys and their texts; undefined takes a key out. */
 export type Patch = Record<string, string | undefined>
@@ -15,11 +15,19 @@ export interface Address {
    * a person opened and wants to close with the way back.
    */
   write: (patch: Patch, how?: 'replace' | 'push') => void
+  /**
+   * Counts up when the address says something no piece has written: a link, the way back, the menu, a write that was
+   * refused. For a piece whose state follows from the others', like the page of a list from its filters.
+   */
+  moved: Readonly<Ref<number>>
 }
 
 interface Writer {
   /** Written, and not yet in the address. */
   pending: Ref<Patch>
+  /** A write of the pieces is under way. */
+  writing: () => boolean
+  refused: Ref<number>
   send: (how: 'replace' | 'push') => void
 }
 const writers = new WeakMap<Router, Writer>()
@@ -50,21 +58,32 @@ function writerOf(router: Router): Writer {
   /** The page that was written for. */
   let written = ''
   let turn = 0
+  let running = 0
+  const refused = ref(0)
   async function go(): Promise<void> {
     timer = undefined
     const how = wanted
     wanted = 'replace'
     const mine = ++turn
     const base = heading ?? router.currentRoute.value
+    let no = false
     // Somebody has left the page, or is about to: what was written for it is no longer asked for.
     if (base.path === written) {
       const query = patched(base.query, pending.value)
       // By path, so that a catch-all parameter is not encoded a second time.
-      if (query !== base.query) await router[how]({ path: base.path, hash: base.hash, query }).catch(() => undefined)
+      if (query !== base.query) {
+        // With somebody else's navigation in it, it is theirs.
+        const own = heading === undefined ? 1 : 0
+        running += own
+        const failure = await router[how]({ path: base.path, hash: base.hash, query }).catch(() => undefined)
+        running -= own
+        no = isNavigationFailure(failure, NavigationFailureType.aborted)
+      }
     }
     // Something came in meanwhile: that turn carries this one, too. Else the address holds it now, or
     // was refused, and then the pieces go back to what the address says.
     if (mine === turn && timer === undefined) pending.value = {}
+    if (no) refused.value++
   }
   // A turn of the event loop: everything that one press changes is in it, also what follows from watchers.
   const send = (how: 'replace' | 'push'): void => {
@@ -72,7 +91,7 @@ function writerOf(router: Router): Writer {
     if (timer === undefined) written = router.currentRoute.value.path
     timer ??= setTimeout(() => void go())
   }
-  const writer = { pending, send }
+  const writer = { pending, send, refused, writing: () => running > 0 }
   writers.set(router, writer)
   return writer
 }
@@ -81,17 +100,22 @@ function writerOf(router: Router): Writer {
 export function useAddress(): Address {
   const route = useRoute()
   const router = useRouter()
-  const { pending, send } = writerOf(router)
+  const { pending, send, refused, writing } = writerOf(router)
+  const moved = ref(0)
   /** The page the piece stands on: known at once, or with the first navigation. */
   let home = route.matched.at(-1)
   const own = ref(route.query)
   watch(() => [route.query, route.matched.at(-1)] as const, ([query, page]) => {
     home ??= page
-    if (page === home) own.value = query
+    if (page !== home) return
+    own.value = query
+    if (!writing()) moved.value++
   }, { flush: 'sync' })
+  watch(refused, () => moved.value++)
   const query = computed(() => patched(own.value, pending.value))
   return {
     query,
+    moved,
     write: (patch, how = 'replace') => {
       // A piece that follows the address writes back what it has just read: that is no news, and would
       // hold on to it when the person is already going on.

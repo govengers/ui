@@ -4,7 +4,7 @@ tier: block
 group: Lists
 line: Live list with search, order, ticked rows and pages
 intent: [data table, live table, list toolbar, search table, live list, list page, searchable list, filtered list, paginated list, cursor pagination list, list with bulk actions, list with row menu]
-uses: [Table, Pagination, Input, Button, Icon, Menu, EmptyState]
+uses: [address, Button, EmptyState, FilterBar, Menu, Pagination, Table]
 livewire: true
 status: ready
 laws: [cognitive-load, doherty-threshold, flow, parkinsons-law, postels-law, selective-attention]
@@ -12,22 +12,23 @@ laws: [cognitive-load, doherty-threshold, flow, parkinsons-law, postels-law, sel
 
 # SearchTable
 
-The live list of the `ListPage` recipe (D32) over one livewire list read: a debounced search
-box, a toolbar and a chip row for the page's filter kit, the `Table` with sort, selection and a row
-menu, and the pager in offset or cursor mode. With ticked rows the selection bar stands in the place of
-the toolbar. Loading, refused, empty and stale states are built in. The facet filter is a sibling
-block: the page passes its document in as `filter`.
+The live list of the `ListPage` recipe (D32) over one livewire list read: one row with the search, the
+filters as chips and the tools of the view (a [FilterBar](../../FilterBar/FilterBar.md)), the `Table` with order,
+ticked rows and a row menu, and the pager in offset or cursor mode. On a phone the row is the search and one button,
+"Filter and sort", with a sheet behind it. With ticked rows their bar stands in the place of the toolbar. Loading,
+refused, empty and stale states are built in, and with `sync-query` all of it stands in the address. The facet filter
+is a sibling block: the page passes its document in as `filter`.
 
 ## When to use it
 
-- The list of one kind of record, read over livewire; search, sort and page can stand in the
-  address.
-- Filters, time range and column choice go into its `toolbar` slot.
+- The list of one kind of record, read over livewire.
+- Filters go into its `toolbar` slot, the choice of columns into `tools`.
 
 ```vue
 <SearchTable v-model:selected="selected" :target="live.customers" :filter="filter" :columns="columns" row-key="id" caption="Customers"
-  searchable search-label="Search customers" selectable sync-query :row-to="(row) => ({ name: 'customers.detail', params: { id: row.id } })">
-  <template #toolbar><FacetFilter v-model="clauses" :facets="facets" sync-query /></template>
+  searchable search-label="Search customers" selectable sync-query :noun="(n) => t('customers.noun', n)" :row-to="(row) => ({ name: 'customers.detail', params: { id: row.id } })">
+  <template #toolbar><FacetFilter v-model="clauses" :facets="facets" :distinct="live['customers.distinct']" sync-query /></template>
+  <template #tools><ColumnsPicker v-model="shown" :columns="columns" storage-key="customers.columns" /></template>
   <template #cell-revenue="{ row }">{{ formatCurrency(row.revenue, locale, 'EUR') }}</template>
   <template #bulk="{ selected }"><Button size="sm" data-action="exportCustomers" @click="exportThem(selected)">Export</Button></template>
 </SearchTable>
@@ -46,7 +47,7 @@ block: the page passes its document in as `filter`.
 |------|------|-----|
 | this card | always | the contract |
 | `SearchTable.vue`, `searchTable.ts`, `useListAddress.ts` | to use it: skim; to change it: read | the behaviour |
-| the cards of `Table`, `Pagination`, `Input`, `Button`, `Icon`, `Menu`, `EmptyState` | when their props show up here | what the composed pieces do |
+| the cards of `Table`, `FilterBar`, `Pagination`, `Menu`, `EmptyState` | when their props show up here | what the composed pieces do |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 | `@/api/runtime`, `@/api/vue` types named under "With livewire" | when wiring it | the descriptor props |
 
@@ -74,10 +75,11 @@ Do not load:
 | `rowActions` | `(row) => MenuItem[]` | none | one `Menu` per row in the actions column, named "Actions for <first column>" |
 | `searchable` | `boolean` | `false` | the search box; its text goes into the filter document's `search` 200 ms after the last key |
 | `searchLabel` | `string \| undefined` | `ui.search` | name and placeholder of the search box; name the noun ("Search customers") |
-| `syncQuery` | `boolean` | `false` | `sort`, `page` and `search` stand in the address (`router.replace`); a link, Back and the menu change the list. The prop is read once |
+| `syncQuery` | `boolean` | `false` | `sort`, `page`, `search` and `size` stand in the address, what is as the list begins stays out; a link, Back and the menu change the list, and a link with a filter opens on its page. The prop is read once |
+| `noun` | `(n: number) => string` | none | what is listed, in the form that fits: "1–25 of 312 customers", "Show 38 customers" |
 | `current` | `string \| number \| null` | none | model: the row in a pane beside the list, `null` for none yet; as on `Table` |
 | `allMatching` | `boolean` | `false` | model: all that match were chosen. Another filter or search ends it |
-| `emptyTitle` | `string \| undefined` | `ui.noResults` | title of the empty state while nothing is searched; a search is named in it |
+| `emptyTitle` | `string \| undefined` | `ui.noResults` | title of the empty state while nothing narrows the list; a search and the filters are named in it by themselves |
 | `caption` | `string \| undefined` | none | the table's hidden caption |
 | `hideStale` | `boolean` | `false` | drops the muted stale line, for a page that shows its own stale notice |
 | `rowTo`, `groupBy`, `groups`, `groupTotalsOnly`, `children`, `hasDetail`, `density`, `frameless` | as on `Table` | none | handed on as they are. Groups and sums are those of the page: sort by the group, and take a sum of all pages from the server |
@@ -89,14 +91,14 @@ Models: `v-model:selected` (row keys, optional: unbound it is internal) and `v-m
 
 | Slot | Scope | Content |
 |------|-------|---------|
-| `toolbar` | | beside the search box: `FacetFilter` (its button and chips wrap in one row), `RangePicker`, `ColumnsPicker`, tab-like toggles |
-| `chips` | | a row under the toolbar, for chips that live apart from their button; FacetFilter needs none |
+| `toolbar` | | what narrows the list, beside the search: `FacetFilter`, whose chips follow its button. On a phone its facets are rows of the sheet |
+| `tools` | | the tools of the view, at the end of the row: `ColumnsPicker`, list or board. On a phone rows of the sheet, too |
 | `cell-<key>`, `total-<key>`, `detail`, `group`, `group-actions`, `selection` | as on `Table` | passed through |
 | `bulk` | `{ selected, allMatching, filter }` | what can be done with the ticked rows, in the bar that takes the place of the toolbar. With `allMatching` send `filter`, not the keys |
-| `empty` | `{ search, stale }` | replaces the empty state (EmptyState with "Clear search" while searching); `stale` is true while the rows and total on screen are not known to be the current query's (a changed filter, search, sort or page whose first page has not arrived, or a socket that is not open; livewire D76), so an empty state that tells cases apart by the current query (a first run against a filtered list) keeps what it showed until `stale` is false |
+| `empty` | `{ search, filters, clear, stale }` | replaces the empty state, which names the search and the filters and takes them away. `search` and `filters` (one sentence each) are those of the last query that was answered, so a first run is `!search && filters.length === 0`; `clear()` is `clearFilters()`. `stale` is true while the rows and total on screen are not known to be the current query's (a changed filter, search, sort or page whose first page has not arrived, or a socket that is not open; livewire D76), so an empty state that tells cases apart by the current query (a first run against a filtered list) keeps what it showed until `stale` is false |
 
 Exposed through a template ref: `clearSearch()`, which empties the box and the search at once, a
-text still in the 200 ms debounce included (a page's Clear filters calls it).
+text still in the 200 ms debounce included; `clearFilters()`, which takes the filters in the bar as well and emits `clear`.
 
 ## Events
 
@@ -105,6 +107,7 @@ text still in the 200 ms debounce included (a page's Clear filters calls it).
 | `row-click` | `Item` | a row is clicked or Enter is pressed on it; binding it makes rows clickable |
 | `update:selected` | `(string \| number)[]` | the selection changed |
 | `update:search` | `string` | the debounced search changed |
+| `clear` | none | "Clear all" or "Clear filters" was pressed: the page empties what it narrows by outside the bar |
 | `rows` | `Item[]` | the rows on screen changed (at mount too): hand their ids to `DetailDrawer` |
 | `total` | `number \| null` | the total under filter and search changed; `null` until the first page (at mount); kept while a page loads; feeds a subtitle or tab count without a second read |
 
@@ -126,8 +129,8 @@ sight if it is out of it, and the focus stays on the pager.
 
 The search box is `<input type="search" name="search">` labelled by `searchLabel` ("Search" by
 default); sort headers, row checkboxes and the pager are named by `Table` and `Pagination`. All rows
-together are one tab stop, the arrow keys go through them (the keys are on `Table`'s card). Where the
-rows take two lines, a button named "Sort by: Revenue, Descending" opens a menu of the columns. Row
+together are one tab stop, the arrow keys go through them (the keys are on `Table`'s card). The filters open with
+`data-action="filter"` on every width. Row
 menu items carry `data-action` from
 `MenuItem.action`; bulk buttons in the `bulk` slot carry their own. Sort, page and search in the
 URL (`syncQuery`) let the agent link to a list state. A `role="status"` says what a search found ("3 results").
@@ -140,9 +143,10 @@ URL (`syncQuery`) let the agent link to a list state. A `role="status"` says wha
 - A failed read says why, with Retry: in the place of the rows, or on a line under the rows and the
   total of the query before, which stay (livewire D76, its first page never arrives). What is not there or
   not for this person (`not_found`, `forbidden`) has no Retry, because asking again changes nothing.
-- Ticks outlive a search, a filter and a page, and the bar says how many of them are not shown.
-- Below 34rem of its own width the Table shows its rows in two lines and a bar over them has Select all
-  and the sort, which the head carries when there is one.
+- Ticks outlive a search, a filter and a page, and the bar says how many of them are not shown. A ticked row that
+  somebody deletes is ticked no longer.
+- Below 34rem of its own width the Table shows its rows in two lines; the order stands in the sheet then, "Select all" in
+  the bar of the ticked rows. Without a search, toolbar or tools there is no sheet, and Table has its own line for both.
 - The block is a size container like Table: inside a flex row it needs a width (`flex: 1` or
   `width: 100%`).
 - Live errors carry no HTTP status: the text branches on `error.code`, every other refusal shows its message.
@@ -153,7 +157,7 @@ URL (`syncQuery`) let the agent link to a list state. A `role="status"` says wha
   stays subscribed until the filter, search or sort changes.
 - A non-empty search replaces a `search` the page's `filter` carries; the filter's `where` is
   kept untouched. Only resources with a searchable field accept a search.
-- `syncQuery` owns the URL keys `sort`, `page` and `search`. DetailDrawer owns `item`,
+- `syncQuery` owns the keys `sort`, `page`, `search` and `size` of the address. DetailDrawer owns `item`,
   RangePicker `t`, FacetFilter one key per facet plus `<facet>.not`, so no facet may be named
-  `search`, `sort`, `page`, `item` or `t`. Two syncing lists on one page would share their keys.
+  `search`, `sort`, `page`, `size`, `item` or `t`. Two syncing lists on one page would share their keys.
 - `mode`, `syncQuery` and `target` are read at mount; key the component to swap them.
