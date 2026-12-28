@@ -68,6 +68,10 @@ the app says these where it does not yet:
 body { background: var(--app-background); color: var(--app-text); font-family: var(--app-font); font-size: 1rem; }
 ```
 
+It also takes the margins from headings and paragraphs and makes `img` and `svg` blocks. A page that relied on the browser there
+gets it back for its own part, `.intro p { margin-block: 1em }`, never for all elements: the pieces count on it. Take a picture of
+the page before and after.
+
 Where a piece should look like the app and not like the look, change the tokens, in a file of your own after the preset:
 `--ui-accent` and `--ui-on-accent`, `--ui-font-sans`, `--ui-radius-control`, `--ui-surface`, `--ui-ink`
 ([all of them](../ui/tokens.md)). Never the piece.

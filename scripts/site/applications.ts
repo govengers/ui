@@ -76,7 +76,9 @@ function piecesOf(collection: Collection, file: string, folder: string): string[
     if (!path.startsWith(folder)) return
     const code = [path, `${path}.ts`, `${path}/index.ts`].map(each => join(collection.root, each)).find(each => existsSync(each) && /\.\w+$/.test(each))
     if (code === undefined) return
-    for (const from of importsOf(readFileSync(code, 'utf8'))) {
+    // Types draw nothing. A list of routes names every other view; what a view itself loads later is its own.
+    const text = readFileSync(code, 'utf8').replace(/^import type [^;]*? from .*$/gm, '')
+    for (const from of importsOf(code.endsWith('.ts') ? text.replace(/\bimport\(\s*['"][^'"]+['"]\s*\)/g, '') : text)) {
       if (!from.startsWith('.')) continue
       const target = posix.normalize(posix.join(posix.dirname(path), from))
       visit(cards.has(`${target}.ts`) ? `${target}.ts` : target)
@@ -94,6 +96,8 @@ export function applicationMarkdown(collection: Collection, { entry, sample, vie
   }
   const folder = `demo/src/samples/${entry.id}`
   const tables = Object.entries((sample.world?.fields ?? {}) as Record<string, readonly { name: string; type: string; enum?: readonly string[] }[]>)
+  /** What the author says of the folders, as the first lines of its index. */
+  const told = /^(?:\/\/.*\n)+/.exec(readFileSync(join(collection.root, folder, 'index.ts'), 'utf8'))?.[0].trim().split('\n').map(line => line.replace(/^\/\/ ?/, '')) ?? []
   const plain = ['Page', 'PageHeader', 'Button', 'Icon', 'Card', 'format', 'agent', 'now', 'place', 'modal', 'focus', 'submit', 'theme']
   return `${[
     `# ${entry.name}`,
@@ -113,6 +117,7 @@ export function applicationMarkdown(collection: Collection, { entry, sample, vie
       `Calls: ${Object.keys(sample.world?.calls ?? {}).filter(name => name !== 'undo').map(name => `\`${name}\``).join(', ')}.`,
     ] : []),
     '## Source',
+    ...(told.length > 1 ? [`\`\`\`text\n${told.join('\n')}\n\`\`\``] : []),
     `[${folder}](${sourceOf(collection, folder)}). Copy the pieces and recipes with \`copy.mjs\`; take from the views what your page needs and write your own texts and data.`,
     '## Prompt',
     `\`\`\`\n${applicationPrompt(entry)}\n\`\`\``,
