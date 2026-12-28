@@ -11,7 +11,7 @@ export const talks: readonly Message[] = [
   seun('s2', 18, '17:31', 'seun', 'Tomorrow, the light is better before nine.'),
   seun('s3', 19, '08:22', 'seun', 'Photo as promised.', { files: ['f7'] }),
   seun('s4', 19, '08:23', 'seun', 'Do you have five minutes before ten? The museum wants to move the press tour to Thursday, 16:00.'),
-  sayIn('wiebke')('c1', 18, '18:12', 'wiebke', 'The climate log for showcases 1 to 6 looks good: 50 % relative humidity, 19.4 °C. May I put my loggers into 8 to 11 tomorrow?', { files: ['f10'] }),
+  sayIn('wiebke')('c1', 18, '18:12', 'wiebke', 'The climate log for showcases 1 to 6 looks good: 50\u00a0% relative humidity, 19.4\u00a0°C. May I put my loggers into 8 to 11 tomorrow?', { files: ['f10'] }),
   petra('h1', 14, '10:02', 'petra', 'The felt for the bases comes tomorrow.'),
   petra('h2', 14, '10:06', 'ines', 'Good, Jonas is waiting for it.', { reactions: [marked('agree', 'petra')] }),
   sayIn('hanne')('n1', 15, '11:48', 'hanne', 'I still need your receipt from the trade fair, 64.80 EUR, for the year-end close.'),
