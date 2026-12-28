@@ -3,6 +3,7 @@
 // filled in on the page of the customer. The server checks it; what it refuses stands at its field.
 import { computed, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { prepareCall } from '@/api/runtime'
 import { useLiveConnection } from '@/api/vue'
 // In a project: import { calls, type CreateCustomer, type Customer } from '@/api/api'
 import { calls, type CreateCustomer, type Customer } from '@/fake/api'
@@ -25,8 +26,10 @@ const draft = reactive(blank())
 const countries = computed(() => countryOptions(['AT', 'CH', 'DE', 'ES', 'FR', 'GB', 'IT', 'NL', 'SE', 'US'], locale.value))
 
 let made: Customer | undefined
-const { form, busy, error, errors, clear } = useSubmit(async () => {
-  made = await connection.value.call(calls.createCustomer, {}, { ...draft, status: 'active' } satisfies CreateCustomer)
+const { form, busy, error, errors, clear } = useSubmit(async (_, once) => {
+  // Pressed again after no answer it is the same customer, not a second one.
+  const { body, idempotencyKey } = once({ ...draft, status: 'active' } satisfies CreateCustomer, customer => prepareCall(calls.createCustomer, customer))
+  made = await connection.value.call(calls.createCustomer, {}, body, { idempotencyKey })
   open.value = false
 })
 watch(open, (now) => {

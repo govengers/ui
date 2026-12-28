@@ -3,6 +3,7 @@
 // field. `created` tells the page once the dialog is gone, so that the focus can go to the new card.
 import { computed, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { prepareCall } from '@/api/runtime'
 import { useLiveConnection } from '@/api/vue'
 // In a project: import { calls, type CreateCustomer } from '@/api/api'
 import { calls, type CreateCustomer } from '@/fake/api'
@@ -27,8 +28,10 @@ const draft = reactive({ ...blank })
 const countries = computed(() => countryOptions(['AT', 'CH', 'DE', 'ES', 'FR', 'GB', 'IT', 'NL', 'SE', 'US'], locale.value))
 
 let made: string | undefined
-const { form, busy, error, errors, clear } = useSubmit(async () => {
-  const customer = await connection.value.call(calls.createCustomer, {}, { ...draft })
+const { form, busy, error, errors, clear } = useSubmit(async (_, once) => {
+  // Pressed again after no answer it is the same customer, not a second one.
+  const { body, idempotencyKey } = once({ ...draft }, one => prepareCall(calls.createCustomer, one))
+  const customer = await connection.value.call(calls.createCustomer, {}, body, { idempotencyKey })
   made = customer.id
   open.value = false
 })

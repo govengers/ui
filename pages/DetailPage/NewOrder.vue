@@ -4,6 +4,7 @@
 // takes it from there.
 import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { prepareCall } from '@/api/runtime'
 import { useLive, useLiveConnection, useLiveList } from '@/api/vue'
 // In a project: import { calls, live, type Customer, type Order, type OrdersFilter } from '@/api/api'
 import { calls, live, type Customer, type Order, type OrdersFilter } from '@/fake/api'
@@ -79,9 +80,11 @@ const priced = computed(() => {
 
 const lines = computed(() => Object.entries(quantities).filter(([, quantity]) => (quantity ?? 0) > 0).map(([article, quantity]) => ({ article, quantity: quantity! })))
 const total = computed(() => lines.value.reduce((sum, { article, quantity }) => sum + quantity * Math.round((articles.data.value?.find(each => each.article === article)?.price ?? 0) * 100), 0) / 100)
-const { form, busy, error, errors, clear } = useSubmit(async () => {
+const { form, busy, error, errors, clear } = useSubmit(async (_, once) => {
   if (lines.value.length === 0) throw Object.assign(new Error(t('customers.detail.order.nothing')), { status: 422 })
-  made = await connection.value.call(calls.createOrder, {}, { customerId: customerId.value, lines: lines.value })
+  // Pressed again after no answer it is the same order, not a second one.
+  const { body, idempotencyKey } = once({ customerId: customerId.value, lines: lines.value }, order => prepareCall(calls.createOrder, order))
+  made = await connection.value.call(calls.createOrder, {}, body, { idempotencyKey })
   open.value = false
 })
 </script>
