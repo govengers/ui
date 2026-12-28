@@ -109,7 +109,8 @@ As a filter the bars are buttons with `aria-pressed`.
   out and say why in `note`.
 - What is open and older than an axis that ends is named below it, not put into the last bar. Give the last bin
   `to: null` when that is normal.
-- Under 40rem of its own width the open ones are a number per bar and no links: list the late ones below it.
+- Under 44rem of its own width the open ones are a number per bar and no links: list the late ones below it. On paper
+  they keep their names.
 - Twelve bars are as many as a phone can show with their numbers: above that let the last bin take the rest.
 - Bins are drawn equally wide. Where they are not equally long (7, 14, 30 days) the axis has to say so.
 - As a filter it changes what stands below: say there what it holds now, "Open for 2 days".
