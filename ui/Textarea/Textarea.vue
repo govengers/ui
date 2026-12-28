@@ -87,19 +87,20 @@ defineExpose({ focus: () => textarea.value?.focus(), select: () => textarea.valu
   field-sizing: content;
   resize: vertical;
 }
-/* The line that is cut may be an empty one: a shade at the foot, too, until the end is reached (base.css). It
+/* The line that is cut may be an empty one: a shade at the foot, too, until the end is reached. It
    lies behind the text, and the ground, the border and the ring stay whole. */
 @supports (animation-timeline: scroll(self)) {
   .ui-textarea {
     background-image: linear-gradient(to top, color-mix(in srgb, var(--ui-ink) 16%, transparent), transparent);
     background-position: bottom;
     background-repeat: no-repeat;
-    background-size: 100% var(--_fade-end);
-    animation: ui-fade-end 1ms linear both;
+    background-size: 100% 0;
+    animation: ui-textarea-more 1ms linear both;
     animation-timeline: scroll(self block);
     animation-range: calc(100% - 2rem) 100%;
   }
 }
+@keyframes ui-textarea-more { from { background-size: 100% 2rem; } }
 .ui-textarea[data-size="sm"] { --_h: var(--ui-control-h-sm); }
 .ui-textarea[data-size="lg"] { --_h: var(--ui-control-h-lg); }
 /* Pulled larger or smaller by hand: the browser writes the height into the style, and it holds. A
