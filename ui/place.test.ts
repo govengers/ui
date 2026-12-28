@@ -66,6 +66,8 @@ describe('above and below', () => {
     const node = panelOf(80, 40)
     place(fake(anchor), node, { matchWidth: true })
     expect(node.style.minWidth).toBe('80px')
+    place(fake({ left: 100, top: 100, width: 80, height: 40 }), node, { matchWidth: false })
+    expect(node.style.minWidth).toBe('')
   })
   test('right to left the start is the right edge', () => {
     const anchor = { left: 500, top: 100, width: 80, height: 40 }
@@ -207,6 +209,17 @@ test('a display: contents anchor is looked through to its first element with a b
   const panel = panelOf(200, 100)
   place(wrapper, panel)
   expect([panel.style.top, panel.style.left]).toEqual(['144px', '100px'])
+  // One that is not shown has no place to stand at.
+  wrapper.prepend(fake({ left: 0, top: 0, width: 0, height: 0 }, 'display: none'))
+  place(wrapper, panel)
+  expect([panel.style.top, panel.style.left]).toEqual(['144px', '100px'])
+})
+
+test('a place in an element lines up in the direction of that element', () => {
+  const panel = panelOf(200, 100)
+  const within = fake({ left: 0, top: 0, width: 800, height: 400 }, 'direction: rtl')
+  place({ left: 500, top: 100, width: 80, height: 40, within }, panel)
+  expect(panel.style.left).toBe('380px')
 })
 
 describe('follow', () => {
@@ -344,6 +357,24 @@ describe('follow', () => {
     expect([panel.style.visibility, lost]).toEqual(['', 0])
     button.blur()
     await wait(420)
+    expect(lost).toBe(1)
+    stop()
+  })
+
+  test('also when its place is no more, as a mention whose @ was deleted; without a field it closes at once', async () => {
+    let lost = 0
+    let there = true
+    const anchor = fake({ left: 100, top: 100, width: 80, height: 40 })
+    const panel = panelOf(200, 100)
+    const input = panel.appendChild(document.createElement('input'))
+    input.focus()
+    const stop = follow(() => (there ? anchor : null), panel, () => ({}), () => lost++)
+    await wait(40)
+    there = false
+    await wait(60)
+    expect([panel.style.visibility, lost]).toEqual(['', 0])
+    input.blur()
+    await wait(60)
     expect(lost).toBe(1)
     stop()
   })

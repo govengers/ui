@@ -47,7 +47,11 @@ function clamp(value: number, min: number, max: number): number {
 
 /** A `display: contents` element (the root of Popover or Tooltip) has no box: take the first element inside it that has one. */
 export function boxed(element: Element): Element {
-  while (element.firstElementChild && getComputedStyle(element).display === 'contents') element = element.firstElementChild
+  while (getComputedStyle(element).display === 'contents') {
+    const inside = [...element.children].find((child) => getComputedStyle(child).display !== 'none')
+    if (!inside) break
+    element = inside
+  }
   return element
 }
 
@@ -83,10 +87,10 @@ function lay(anchor: Element | Box, panel: HTMLElement, options: PlaceOptions, b
   const { placement = 'auto', align = 'start', matchWidth = false, gap = 4 } = options
   const target = anchor instanceof Element ? boxed(anchor) : null
   const box = target ? target.getBoundingClientRect() : anchor as Box
-  const rtl = getComputedStyle(target ?? document.documentElement).direction === 'rtl'
+  const rtl = getComputedStyle(target ?? (anchor as Box).within ?? document.documentElement).direction === 'rtl'
   const { style } = panel
   const screen = document.documentElement.clientWidth
-  if (matchWidth) set(style, 'min-width', `${Math.min(box.width, screen - 2 * screenEdge)}px`)
+  set(style, 'min-width', matchWidth ? `${Math.min(box.width, screen - 2 * screenEdge)}px` : '')
   // Not getBoundingClientRect: a panel is scaled while it opens, and its rect with it.
   const { offsetWidth: width, offsetHeight: height } = panel
   const { top: roof, bottom: floor } = vertical()
@@ -202,10 +206,10 @@ export function follow(anchor: () => Element | Box | null, panel: HTMLElement, o
       watched = target
       visible = true
     }
-    const away = target !== undefined && (!target.isConnected || !visible)
+    const away = found === null || (target !== undefined && (!target.isConnected || !visible))
     const focused = panel.contains(document.activeElement) ? document.activeElement : null
     kept = away && focused !== null && (kept || focused.closest(typing) !== null)
-    const gone = found === null || (away && !kept)
+    const gone = away && !kept
     set(panel.style, 'visibility', gone ? 'hidden' : '')
     if (!gone) since = undefined
     else {
