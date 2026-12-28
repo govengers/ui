@@ -80,3 +80,15 @@ test('loaded anew it keeps the focus that was in the result, and gives it to wha
   await settle()
   expect(document.activeElement!.textContent).toBe('2026-0417')
 })
+
+test('loaded once more after a placeholder somebody saw, the old result is gone at once: nothing in it can be reached', async () => {
+  const loading = ref(true)
+  const { root } = mount(Skeleton, () => ({ loading: loading.value }), { default: () => h('button', 'Try again') })
+  root.querySelector<HTMLElement>('.ui-skeleton')!.style.opacity = '1'
+  loading.value = false
+  await settle()
+  expect(root.querySelector('button')).not.toBeNull()
+  loading.value = true
+  await settle(1)
+  expect(root.querySelector('button')).toBeNull()
+})

@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref } from 'vue'
 import Avatar from '../Avatar/Avatar.vue'
 import Button from '../Button/Button.vue'
 import Card from '../Card/Card.vue'
+import Figure from '../Figure/Figure.vue'
 import Skeleton from './Skeleton.vue'
 
 const deliveries = [
@@ -11,8 +12,9 @@ const deliveries = [
   { firm: 'Okafor and Sons', what: 'Powder coat RAL 7016', time: '11:00' },
   { firm: 'Werkstätten Bremerhaven', what: 'Return of 3 frames', time: '14:30' },
 ]
+// The answer waits for a press, so there is time to look at the shape. After that it comes by itself.
 const loading = ref(true)
-const took = ref(1600)
+const took = ref<number>()
 let timer: ReturnType<typeof setTimeout> | undefined
 function load(time: number): void {
   clearTimeout(timer)
@@ -20,8 +22,12 @@ function load(time: number): void {
   loading.value = true
   timer = setTimeout(() => { loading.value = false }, time)
 }
-load(1600)
 onBeforeUnmount(() => clearTimeout(timer))
+const first = computed(() => took.value === undefined && loading.value)
+const about = computed(() => {
+  if (took.value === undefined) return first.value ? 'This is what somebody sees until the answer is there.' : 'The answer came: nothing moved, the list faded in.'
+  return took.value < 400 ? 'Too quick for a placeholder: the old list goes, the new one is simply there.' : 'Long enough to be seen: the list fades in over it.'
+})
 /** What the page says to somebody who does not see the list come. */
 const said = computed(() => (loading.value ? '' : `${deliveries.length} deliveries`))
 
@@ -34,30 +40,26 @@ const grounds = [
 <template>
   <section>
     <h2>A page while its data is on the way</h2>
-    <div class="page" aria-busy="true">
-      <Skeleton shape="figure" />
-      <Card title="Deliveries today"><Skeleton shape="row" :count="4" /></Card>
-    </div>
-  </section>
-  <section>
-    <h2>From the placeholder to the result</h2>
     <div class="bar">
-      <Button size="sm" @click="load(1600)">Load in 1.6 s</Button>
-      <Button size="sm" @click="load(250)">Load in 0.25 s</Button>
-      <p>{{ took < 400 ? 'Too quick for a placeholder: the list is simply there.' : 'Long enough to be seen: the list fades in over it.' }}</p>
+      <Button size="sm" @click="first ? (loading = false) : load(1600)">{{ first ? 'Let the answer come' : 'Load again in 1.6 s' }}</Button>
+      <Button v-if="!first" size="sm" @click="load(250)">In 0.25 s</Button>
+      <p>{{ about }}</p>
     </div>
-    <Card title="Deliveries today" class="narrow">
-      <Skeleton :loading="loading" shape="row" :count="4">
-        <ul class="deliveries">
-          <li v-for="each in deliveries" :key="each.firm">
-            <Avatar :name="each.firm" />
-            <span><strong>{{ each.firm }}</strong><small>{{ each.what }}</small></span>
-            <time>{{ each.time }}</time>
-          </li>
-        </ul>
-      </Skeleton>
-      <span class="ui-visually-hidden" role="status">{{ said }}</span>
-    </Card>
+    <div class="page">
+      <Skeleton :loading="loading" shape="figure"><Figure label="Expected today" :value="23" unit="pallets" note="6 more than yesterday" /></Skeleton>
+      <Card title="Deliveries today">
+        <Skeleton :loading="loading" shape="row" :count="4">
+          <ul class="deliveries">
+            <li v-for="each in deliveries" :key="each.firm">
+              <Avatar :name="each.firm" />
+              <span><strong>{{ each.firm }}</strong><small>{{ each.what }}</small></span>
+              <time>{{ each.time }}</time>
+            </li>
+          </ul>
+        </Skeleton>
+        <span class="ui-visually-hidden" role="status">{{ said }}</span>
+      </Card>
+    </div>
   </section>
   <section>
     <h2>Key figures</h2>
@@ -103,8 +105,7 @@ const grounds = [
 </template>
 
 <style scoped>
-.page { display: grid; gap: var(--ui-space-6); }
-.narrow { max-width: 36rem; }
+.page { display: grid; gap: var(--ui-space-6); max-width: 36rem; }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); margin-block-end: var(--ui-space-3); font-size: var(--ui-text-sm); color: var(--ui-muted); }
 .deliveries { margin: 0; padding: 0; list-style: none; }
 .deliveries li { display: flex; align-items: center; gap: var(--ui-space-3); padding-block: var(--ui-row-py); }

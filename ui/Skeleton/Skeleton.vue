@@ -41,7 +41,8 @@ const holder = useTemplateRef<HTMLElement>('holder')
 const seen = ref(false)
 watch(() => props.loading, (loading) => {
   const shape = holder.value?.querySelector('.ui-skeleton')
-  if (loading === false) seen.value = shape != null && Number(getComputedStyle(shape).opacity) > 0
+  // Loaded anew the old result goes at once: on its way out it could still be reached with the keyboard.
+  seen.value = !loading && shape != null && Number(getComputedStyle(shape).opacity) > 0
   // "Try again" goes with the result it stood in: the place holds the focus until something is there.
   const held = document.activeElement
   if (loading && held && holder.value?.contains(held)) void nextTick(() => holder.value && hold(holder.value, true))
@@ -104,9 +105,12 @@ watch(() => props.loading, (loading) => {
 
 .ui-skeleton__row { display: flex; align-items: center; gap: var(--ui-space-3); padding-block: var(--ui-row-py); }
 .ui-skeleton__lead { flex: none; width: var(--_picture); aspect-ratio: 1; border-radius: var(--ui-radius-pill); }
-.ui-skeleton__lead[data-lead="square"] { border-radius: var(--ui-radius-control); }
+/* Round corners, and never as round as a face: a file is no person. */
+.ui-skeleton__lead[data-lead="square"] { border-radius: min(var(--ui-radius-control), 20%); }
 .ui-skeleton__words { flex: 1; min-width: 0; font-size: var(--ui-text-sm); }
-.ui-skeleton__end { flex: none; width: 4.5rem; font-size: var(--ui-text-sm); }
+.ui-skeleton__end { flex: 0 1 4.5rem; min-width: 0; font-size: var(--ui-text-sm); }
+/* In a very narrow place the words stay, what stands after them gets shorter. */
+.ui-skeleton__row > .ui-skeleton__words { flex: 1 0 40%; }
 .ui-skeleton__row { --_words: 9rem; }
 .ui-skeleton__row:nth-child(4n + 2) { --_words: 12.5rem; }
 .ui-skeleton__row:nth-child(4n + 3) { --_words: 7.5rem; }
@@ -142,7 +146,7 @@ watch(() => props.loading, (loading) => {
 @starting-style { .ui-skeleton { opacity: 0; } }
 .ui-skeleton:not([data-shape="card"]) > *,
 .ui-skeleton__card > * { animation: ui-skeleton-beat var(--_beat) ease-in-out calc(var(--ui-loading-delay) + 2 * var(--ui-duration)) infinite alternate; }
-@keyframes ui-skeleton-beat { to { opacity: calc(1 - 0.45 * var(--ui-moves)); } }
+@keyframes ui-skeleton-beat { to { opacity: calc(1 - 0.35 * var(--ui-moves)); } }
 
 /* Seen: the shape fades where it stands while the result is there already and fades in over it. */
 .ui-skeleton-holder { position: relative; }
