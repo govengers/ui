@@ -62,7 +62,7 @@ Do not load:
 | `variant` | `info \| warning \| danger \| success` | `info` | `danger`: something was stopped or is wrong. `warning`: it goes on, but watch out |
 | `title` | `string` | none | what happened, in a few words. Without it the default slot is the whole message |
 | `icon` | `IconName` | by variant | |
-| `open` | `boolean` | `true` | v-model. It comes and goes with it; `v-if` on the Banner works too, but then it jumps |
+| `open` | `boolean` | `true` | v-model. It comes and goes with it. With a `v-if` it comes the same way, but goes in one frame |
 | `dismissible` | `boolean` | `false` | an X that closes it, also when the page does nothing |
 | `wide` | `boolean` | `false` | from edge to edge, without corners, its text on the page's edge: in the `banners` of [AppShell](../AppShell/AppShell.md) |
 | `live` | `polite \| assertive \| off` | by variant | how it is read out when it comes: `danger` interrupts, the others wait. `off` for one that stands there from the start |
@@ -72,7 +72,7 @@ Do not load:
 | Slot | Content |
 |------|---------|
 | default | what it means and what to do, one or two sentences |
-| `action` | one `Button` with `size="sm"`. Under 28rem it stands below the words |
+| `action` | one `Button` with `size="sm"`, beside the middle of the words. Under 28rem it stands below them |
 
 ## Events
 
@@ -82,8 +82,9 @@ Do not load:
 
 ## Motion
 
-What stands below slides down and up in `--ui-duration`, the parent's gap included, and the words fade. Nothing moves on
-the first paint. Reduced motion: the room is there at once, the fade stays.
+What stands below slides down and up in `--ui-duration-move`, the parent's gap included, and the words fade. One that is
+there with the page stands still; one that comes later slides, whether by `open` or by a `v-if`. Reduced motion: the
+room is there at once, the fade stays.
 
 ## Agent
 
@@ -92,7 +93,9 @@ A `role="alert"` or `role="status"` region. The Button carries `data-action` whe
 ## Gotchas
 
 - Bind `open` rather than `v-if`: the region that is read out is then on the page before its words are, which is what
-  screen readers need, and the page does not jump.
+  screen readers need, and what stands below slides back up.
+- Its ground is a tint of what it lies on, so it shows on a card as on the page. `wide` it is opaque, on `--ui-bg`: it can
+  stick over the page.
 - When it goes with the focus in it (on its X, on "Try again"), the next control of the page takes the focus.
 - One at a time in one place. Two causes at once: show the worse one.
 - Say what to do, not only what is wrong: "Check the last four digits", not "Invalid input".

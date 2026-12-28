@@ -1,12 +1,13 @@
 <script setup lang="ts">
 // Banner: a notice that stands as long as its cause does: what happened, what to do, one Button. In
 // the page, a card or a dialog it is a quiet tinted block; `wide` it goes from edge to edge under the
-// top bar. It comes and goes by `open`: what stands below slides, and the focus that was in it goes on
-// to what follows. Variants are attributes (D41).
-import { computed, nextTick, onBeforeUnmount, useTemplateRef } from 'vue'
+// top bar. When it comes into a page that stands already, by `open` or by a `v-if`, what stands below
+// slides down; by `open` it slides back up too. The focus that was in it goes on to what follows.
+// Variants are attributes (D41).
+import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
-import { rememberFocus } from '../focus'
+import { handFocusOn } from '../focus'
 import Icon from '../Icon/Icon.vue'
 import type { IconName } from '../Icon/icons'
 
@@ -33,26 +34,28 @@ const signs: Record<Variant, IconName> = { info: 'info', warning: 'triangle-excl
 const role = computed(() => ({ polite: 'status', assertive: 'alert', off: undefined })[props.live ?? (props.variant === 'danger' ? 'assertive' : 'polite')])
 
 const root = useTemplateRef<HTMLElement>('root')
+/** Made by a `v-if` in a page that stands already: it comes. One that is there with the page does not. */
+const late = getCurrentInstance()!.parent?.isMounted ?? false
 /** The space its parent keeps to the next thing goes with it, or the page would jump by that at the end. */
 function measure(): void {
   const gap = root.value?.parentElement && getComputedStyle(root.value.parentElement).rowGap
   root.value?.style.setProperty('--_gap', gap && gap !== 'normal' ? gap : '0px')
 }
 
-/** The focus was in it (on its X, on "Try again"): what follows takes it. Not on a touch screen, where the keyboard would open over the page. */
-function handOn(part: HTMLElement | null): (() => void) | undefined {
-  return part?.contains(document.activeElement) && !matchMedia('(pointer: coarse)').matches ? rememberFocus(part) : undefined
-}
+// Before its first picture: while it was made it had no parent yet.
+if (late) onMounted(measure)
+
+/** The focus was in it, on its X or on "Try again": what follows takes it. */
 function leave(fold: Element): void {
   measure()
-  const go = handOn(fold as HTMLElement)
+  const go = handFocusOn(fold)
   // Nothing in it can be pressed any more while it closes.
   fold.setAttribute('inert', '')
   go?.()
 }
 /** The page took it away itself, with a `v-if`. */
 onBeforeUnmount(() => {
-  const go = handOn(root.value)
+  const go = handFocusOn(root.value)
   if (go) void nextTick(go)
 })
 
@@ -64,7 +67,7 @@ function dismiss(): void {
 
 <template>
   <div ref="root" class="ui-banner" :data-variant="variant" :data-wide="wide || undefined" :role="role">
-    <Transition name="ui-banner" @before-enter="measure" @before-leave="leave">
+    <Transition name="ui-banner" :appear="late" @before-enter="measure" @before-leave="leave">
       <div v-if="open" class="ui-banner__fold">
         <div class="ui-banner__clip">
           <div class="ui-banner__box">
@@ -84,53 +87,57 @@ function dismiss(): void {
 </template>
 
 <style scoped>
-.ui-banner { font-size: var(--ui-text-sm); transition: margin-block-end var(--ui-duration-move) var(--ui-ease); }
+.ui-banner { --_line: calc(var(--ui-leading) * var(--ui-text-sm)); font-size: var(--ui-text-sm); line-height: var(--ui-leading); transition: margin-block-end var(--ui-duration-move) var(--ui-ease); }
 /* Closed it keeps no place, not even the gap of its parent, but stays there: a region that was there
    before its words came is the one that is read out. */
 .ui-banner:empty { position: absolute; }
 .ui-banner__fold { display: grid; grid-template-rows: 1fr; }
 .ui-banner__clip { min-width: 0; min-height: 0; }
 
-.ui-banner[data-variant="info"] .ui-banner__box { background: var(--ui-info-soft); }
-.ui-banner[data-variant="info"] .ui-banner__icon { color: var(--ui-info); }
-.ui-banner[data-variant="warning"] .ui-banner__box { background: var(--ui-warning-soft); }
-.ui-banner[data-variant="warning"] .ui-banner__icon { color: var(--ui-warning); }
-.ui-banner[data-variant="danger"] .ui-banner__box { background: var(--ui-danger-soft); }
-.ui-banner[data-variant="danger"] .ui-banner__icon { color: var(--ui-danger); }
-.ui-banner[data-variant="success"] .ui-banner__box { background: var(--ui-success-soft); }
-.ui-banner[data-variant="success"] .ui-banner__icon { color: var(--ui-success); }
+/* Mixed into the ground it lies on, a card or the page: the soft tones are mixed into the card's, and on
+   a grey or a beige page that is the colour of the page. */
+.ui-banner[data-variant="info"] { --_sign: var(--ui-info-ink); --_ground: light-dark(color-mix(in srgb, var(--ui-info) 12%, transparent), color-mix(in srgb, var(--ui-info) 20%, transparent)); }
+.ui-banner[data-variant="success"] { --_sign: var(--ui-success-ink); --_ground: light-dark(color-mix(in srgb, var(--ui-success) 15%, transparent), color-mix(in srgb, var(--ui-success) 18%, transparent)); }
+.ui-banner[data-variant="warning"] { --_sign: var(--ui-warning-ink); --_ground: color-mix(in srgb, var(--ui-warning) 18%, transparent); }
+.ui-banner[data-variant="danger"] { --_sign: var(--ui-danger); --_ground: light-dark(color-mix(in srgb, var(--ui-danger) 12%, transparent), color-mix(in srgb, var(--ui-danger) 18%, transparent)); }
 
 .ui-banner__box {
   --ui-focus: var(--ui-ink);
+  /* A Button is higher than a line of words: so far it reaches over the line it stands beside. */
+  --_raise: calc((var(--_line) - var(--ui-control-h-sm)) / 2);
   display: flex;
   align-items: flex-start;
   gap: var(--ui-space-3);
-  padding: var(--ui-space-3) var(--ui-space-4);
+  /* Above a Button there is still some ground, also above a big one for a finger. */
+  padding: max(var(--ui-space-3), 0.375rem - var(--_raise)) var(--ui-space-4);
   /* Seen in forced colours only, where the ground is not. */
   border: var(--ui-border-width) solid transparent;
   border-radius: var(--ui-radius-control);
+  background: var(--_ground);
   color: var(--ui-ink);
-  transition: background-color var(--ui-duration-fast) var(--ui-ease);
 }
-.ui-banner[data-wide] .ui-banner__box { padding-inline: var(--ui-page-p); border-width: 0 0 var(--ui-border-width); border-radius: 0; }
+/* It can stick over the page, which must not show through. */
+.ui-banner[data-wide] .ui-banner__box { padding-inline: var(--ui-page-p); border-width: 0 0 var(--ui-border-width); border-radius: 0; background: linear-gradient(var(--_ground), var(--_ground)) var(--ui-bg); }
 
-/* The words are ink, the ground and the sign say how bad it is. Sign, Button and X stand on the first
-   line, however many there are. */
-.ui-banner__icon { flex: none; margin-block-start: calc((1lh - var(--ui-icon-md)) / 2); }
-.ui-banner__body { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: var(--ui-space-3) var(--ui-space-4); }
+/* The words are ink, the ground and the sign say how bad it is. Sign and X stand on the first line, the
+   Button in the middle of the words. */
+.ui-banner__icon { flex: none; margin-block-start: calc((var(--_line) - var(--ui-icon-md)) / 2); color: var(--_sign); }
+/* The gap between two lines makes up for what the Button reaches over the one it stands in. */
+.ui-banner__body { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: calc(var(--ui-space-3) - var(--_raise)) var(--ui-space-4); }
 /* Percentages of the body's width: under 28rem --_narrow is huge, over it below any length. So the words
    take the whole line there and the Button goes under them. No container query: that would let the
    banner shrink to nothing in a box as wide as its content. */
-.ui-banner__text, .ui-banner__action { --_narrow: calc((28rem - 100%) * 999); --_raise: calc((1lh - var(--ui-control-h-sm)) / 2); }
+.ui-banner__text, .ui-banner__action { --_narrow: calc((28rem - 100%) * 999); }
 .ui-banner__text { flex: 1 1 clamp(12rem, var(--_narrow), 100%); min-width: 0; max-width: 46rem; overflow-wrap: break-word; text-wrap: pretty; }
 .ui-banner__title { display: block; font-weight: var(--ui-weight-semibold); }
-.ui-banner__action { flex: none; max-width: 100%; display: flex; flex-wrap: wrap; gap: var(--ui-space-2); margin-block: clamp(var(--_raise), var(--_narrow), 0px); }
+.ui-banner__action { flex: none; max-width: 100%; display: flex; flex-wrap: wrap; gap: var(--ui-space-2); margin-block: var(--_raise) clamp(var(--_raise), var(--_narrow), 0px); }
 .ui-banner__close {
   --ui-button-ghost-ink: var(--ui-ink-2);
   --ui-surface-2: color-mix(in srgb, var(--ui-ink) 10%, transparent);
   --ui-surface-3: color-mix(in srgb, var(--ui-ink) 18%, transparent);
-  margin-block: calc((1lh - var(--ui-control-h-sm)) / 2);
-  margin-inline-end: calc(-1 * var(--ui-space-2));
+  margin-block: var(--_raise);
+  /* Its sign ends on the edge of the words. */
+  margin-inline-end: calc((var(--ui-icon-sm) - var(--ui-control-h-sm)) / 2);
 }
 
 /* It makes room and gives it back, so nobody loses the line they are reading. */

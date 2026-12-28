@@ -41,6 +41,17 @@ test('closed, the region stays for the next words', async () => {
   expect(region.textContent).toContain('Try again')
 })
 
+test('one that is there with the page stands still, one that comes later makes room, also with v-if', async () => {
+  const coming = (root: HTMLElement) => /enter-active/.test(root.querySelector('.ui-banner__fold')!.className)
+  expect(coming(mount(Banner, () => ({}), { default: () => 'Maintenance tonight' }).root)).toBe(false)
+  const failed = ref(false)
+  const { root } = mount(() => h('main', [failed.value ? h(Banner, null, { default: () => 'Try again' }) : null]))
+  await settle(1)
+  failed.value = true
+  await Promise.resolve(); await Promise.resolve()
+  expect(coming(root)).toBe(true)
+})
+
 /** A banner between two Buttons, the way a page has it. */
 function page(open: () => boolean, byIf: boolean) {
   return mount(() => h('main', [
