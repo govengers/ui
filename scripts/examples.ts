@@ -102,7 +102,8 @@ const camel = (name: string): string => name.replace(/-(\w)/g, (_, letter: strin
 
 /** The names in a piece of code that are not members or strings. Too many is harmless: only declared ones count. */
 function identifiers(code: string): string[] {
-  const bare = code.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '').replace(/'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g, '""')
+  // In one go: the two slashes of an address in a string begin no comment.
+  const bare = code.replace(/'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, found => (found[0] === '/' ? '' : found[0] === '`' ? found.replaceAll('//', ' ') : '""'))
   return bare.match(/(?<![\w$]|(?<!\.\.)\.)[A-Za-z_$][\w$]*/g) ?? []
 }
 

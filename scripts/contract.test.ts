@@ -135,6 +135,11 @@ onMounted(() => menu.value?.toggle())`)
     expect(example).toMatchObject({ template: '<div class="stack">\n  <p>one</p>\n  <p>two</p>\n</div>', style: '.stack { gap: 1rem; }' })
   })
 
+  test('the two slashes of an address in a string begin no comment', () => {
+    const [example] = readExamples(`<script setup lang="ts">\nclass Silent {}\nconst socket = open({ url: 'ws://app.example', WebSocket: Silent })\n</script>\n<template><section><h2>A</h2><p>{{ socket }}</p></section></template>`, 'ui/A/A.demo.vue')
+    expect(example!.script).toContain('class Silent {}')
+  })
+
   test('one that drives the fake server says so', () => {
     const [example] = readExamples(`<script setup lang="ts">\nimport { engine } from '@/fake/live'\n</script>\n<template><section><h2>A</h2><button @click="engine.store.tick()">Change</button></section></template>`, 'ui/A/A.demo.vue')
     expect(example!.demoOnly).toBe(true)
@@ -150,6 +155,39 @@ onMounted(() => menu.value?.toggle())`)
       const missing = [...content.matchAll(/_ctx\.(\w+)|_resolveComponent\("(\w+)"\)/g)].map(([, name, component]) => name ?? component!)
       return missing.length > 0 ? [`${name}, "${example.title}" does not declare ${[...new Set(missing)].join(', ')}`] : []
     }))
+    expect(problems).toEqual([])
+  })
+
+  test('nor is a name of the demo missing in the script of an example', () => {
+    const namesIn = (text: string): { declared: Set<string>; used: Set<string> } => {
+      const [declared, used] = [new Set<string>(), new Set<string>()]
+      const file = typescript.createSourceFile('x.ts', text, typescript.ScriptTarget.Latest, true)
+      const names = (node: typescript.Node): void => { if (typescript.isIdentifier(node)) declared.add(node.text); else node.forEachChild(names) }
+      for (const statement of file.statements) {
+        if (typescript.isVariableStatement(statement)) statement.declarationList.declarations.forEach(({ name }) => names(name))
+        else if (typescript.isImportDeclaration(statement)) { if (statement.importClause) names(statement.importClause) }
+        else if ('name' in statement && statement.name) names(statement.name as typescript.Node)
+      }
+      const visit = (node: typescript.Node): void => {
+        const { parent } = node
+        const member = parent && 'name' in parent && parent.name === node && !typescript.isShorthandPropertyAssignment(parent)
+        if (typescript.isIdentifier(node) && !member) used.add(node.text)
+        node.forEachChild(visit)
+      }
+      visit(file)
+      return { declared, used }
+    }
+    const problems = pieces.flatMap(({ name, path }) => {
+      const demo = join(root, path.replace(/\.md$/, '.demo.vue'))
+      if (!existsSync(demo)) return []
+      const text = readFileSync(demo, 'utf8')
+      const whole = namesIn(parse(text).descriptor.scriptSetup?.content ?? '').declared
+      return readExamples(text, path).flatMap(({ title, script }) => {
+        const { declared, used } = namesIn(script)
+        const missing = [...used].filter(each => whole.has(each) && !declared.has(each))
+        return missing.length > 0 ? [`${name}, "${title}": ${missing.join(', ')}`] : []
+      })
+    })
     expect(problems).toEqual([])
   })
 })
