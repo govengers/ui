@@ -63,8 +63,7 @@ const timezones = [...new Set(['UTC', ...Intl.supportedValuesOf('timeZone')])].m
 const languages = ['en', 'de'].map(code => ({ value: code, label: new Intl.DisplayNames([code], { type: 'language' }).of(code) ?? code }))
 
 // Profile: the signed-in user, read only (the demo API has no updateUser call; see the card).
-const userId = 'usr-1' // REPLACE: the signed-in user's id, from the session (/auth/me)
-const user = useLive(live['users.item'], { id: userId })
+const user = useLive(live.me)
 const { theme } = useTheme()
 const themes = computed(() => [
   { value: 'auto', label: t('settings.profile.themeAuto') },

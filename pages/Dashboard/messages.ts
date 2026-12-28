@@ -3,6 +3,7 @@ export const messages = {
   en: {
     home: {
       dashboard: {
+        title: 'Overview',
         morning: 'Good morning, {name}',
         afternoon: 'Good afternoon, {name}',
         evening: 'Good evening, {name}',
@@ -39,6 +40,7 @@ export const messages = {
   de: {
     home: {
       dashboard: {
+        title: 'Übersicht',
         morning: 'Guten Morgen, {name}',
         afternoon: 'Guten Tag, {name}',
         evening: 'Guten Abend, {name}',

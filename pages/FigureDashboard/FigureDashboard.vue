@@ -4,7 +4,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
-import { useLiveList } from '@/api/vue'
+import { useLive, useLiveList } from '@/api/vue'
 // In a project: import { live } from '@/api/api'
 import { live } from '@/fake/api'
 import Badge from '../../ui/Badge/Badge.vue'
@@ -16,33 +16,25 @@ import Page from '../../ui/Page/Page.vue'
 import PageHeader from '../../ui/PageHeader/PageHeader.vue'
 import Skeleton from '../../ui/Skeleton/Skeleton.vue'
 import TrendChart from '../../ui/TrendChart/TrendChart.vue'
-import { monthly } from '../../ui/TrendChart/trend'
 import { formatAge, formatCurrency, formatDateTime } from '../../ui/format'
 import { messages } from './messages'
 
 const { t, locale } = useI18n({ useScope: 'global', messages })
 
-// ponytail: sums one page (at most 100 orders) in the browser; a project serves the months as their own read.
-const paid = useLiveList(live.orders, {
-  filter: { where: { and: [{ field: 'status', op: 'in', value: ['paid', 'shipped'] }, { field: 'currency', op: 'eq', value: 'EUR' }] } },
-  limit: 100,
-  mode: 'cursor',
-})
+// The server adds up (D117): the twelve whole months before this one, then this one so far.
+const perMonth = useLive(live.ordersPerMonth)
 const largest = useLiveList(live.customers, { sort: ['-revenue'], limit: 6 })
 const waiting = useLiveList(live.orders, { filter: { where: { field: 'status', op: 'eq', value: 'open' } }, limit: 6, mode: 'cursor' })
 
-// Whole months before the newest order's month, so a month that has just begun never looks like a fall.
-const months = computed(() => {
-  const newest = paid.items.value.reduce((latest, order) => (order.createdAt > latest ? order.createdAt : latest), '')
-  return newest === '' ? [] : monthly(paid.items.value, order => order.createdAt, order => order.total, new Date(newest), 12, paid.hasMore.value)
-})
+// Whole months only, so a month that has just begun never looks like a fall.
+const months = computed(() => (perMonth.data.value ?? []).slice(0, -1).map(({ month: key, revenue }) => ({ start: new Date(`${key}-01T00:00`), value: revenue })))
 const month = (date: Date): string => formatDateTime(date, locale.value, { month: 'short', year: 'numeric' })
 const money = (value: number): string => formatCurrency(value, locale.value, 'EUR', { maximumFractionDigits: 0 })
 const points = computed(() => months.value.map(bucket => ({ label: month(bucket.start), value: bucket.value })))
 const total = computed(() => months.value.reduce((sum, bucket) => sum + bucket.value, 0))
 const best = computed(() => months.value.reduce<(typeof months.value)[number] | undefined>((top, bucket) => (top === undefined || bucket.value > top.value ? bucket : top), undefined))
 
-const reads = [paid, largest, waiting]
+const reads = [perMonth, largest, waiting]
 const failed = computed(() => reads.some(read => read.error.value !== undefined))
 const stale = computed(() => reads.some(read => read.stale.value && !read.loading.value && read.error.value === undefined))
 function retry(): void {
@@ -61,7 +53,7 @@ function retry(): void {
     </Banner>
 
     <section class="figure" :aria-label="t('home.figure.months')">
-      <Skeleton v-if="paid.loading.value" shape="rect" height="20rem" width="100%" />
+      <Skeleton v-if="perMonth.loading.value" shape="rect" height="20rem" width="100%" />
       <template v-else-if="best && total > 0">
         <p class="figure__value ui-display">{{ money(total) }}</p>
         <p class="figure__note">{{ t('home.figure.note', { month: month(best.start), value: money(best.value) }) }}</p>

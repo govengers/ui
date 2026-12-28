@@ -64,5 +64,5 @@ one lead: two would cancel each other out.
 
 ## Gotchas
 
-- The bars count at most one page of 100 orders; months the page cuts off are left out.
+- The bars come from `live.ordersPerMonth`, a read the server aggregates (D117): `{ month: '2026-12', orders, revenue }`, the running month last. The page shows the six whole months before it; one that has just begun would look like a fall.
 - The lead reads the chrome tokens: only a `TrendChart` with `tone="chrome"` and plain text belong in it.

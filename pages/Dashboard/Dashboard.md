@@ -52,6 +52,7 @@ Do not load:
 
 | Piece | Read | Notes |
 |-------|------|-------|
+| Greeting | `useLive(live.me)` | the signed-in user's first name; while it loads the header shows its bars, when it fails the page is called "Overview" |
 | Active customers tile | `useLiveList(live.customers, { filter: status eq active, limit: 1 })` | the `total`; links to `/customers` |
 | Open orders tile | `useLiveList(live.orders, { filter: status eq open, limit: 1, mode: 'cursor' })` | links to `/orders` |
 | Running jobs tile and Jobs card | `useLiveList(live.jobs, { filter: status in queued, running })` | one read for both; each row a `JobProgress` with `:job` and `variant="inline"` |
@@ -92,7 +93,7 @@ the page's keys and the `ui.*` keys (`ui.retry`, `ui.stale`).
 1. `ui-copy Dashboard` lands it in `src/pages/Dashboard/`; rename the folder to the area
    (`src/pages/Home/`).
 2. Rewrite the descriptor line: `@/fake/api` becomes `@/api/api`.
-3. Resolve every `// REPLACE:`: the first name from the session.
+3. Read the signed-in user from the project: a `me` read, or the session (`GET /auth/me`).
 4. Swap the tiles' reads for the project's figures; keep a count as the `total` of a one-row page.
 5. Point the links (`/customers`, `/orders`) at the project's routes.
 6. Route: `{ path: '/', name: 'home.dashboard', component: Dashboard, meta: { page: 'home.dashboard', title: 'Dashboard', intent: 'See the figures of the day and what needs attention' } }`.

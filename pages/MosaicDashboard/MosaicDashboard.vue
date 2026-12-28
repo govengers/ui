@@ -3,7 +3,7 @@
 // one large and in the chrome colours. For a product whose day is made of several unlike figures.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useLiveList } from '@/api/vue'
+import { useLive, useLiveList } from '@/api/vue'
 // In a project: import { live } from '@/api/api'
 import { live } from '@/fake/api'
 import Badge from '../../ui/Badge/Badge.vue'
@@ -18,7 +18,6 @@ import PageHeader from '../../ui/PageHeader/PageHeader.vue'
 import ProgressRing from '../../ui/ProgressRing/ProgressRing.vue'
 import Skeleton from '../../ui/Skeleton/Skeleton.vue'
 import TrendChart from '../../ui/TrendChart/TrendChart.vue'
-import { monthly } from '../../ui/TrendChart/trend'
 import JobProgress from '../../ui/blocks/JobProgress/JobProgress.vue'
 import StatusTile from '../../ui/blocks/StatusTile/StatusTile.vue'
 import { formatDateTime, formatCurrency, formatNumber } from '../../ui/format'
@@ -26,22 +25,19 @@ import { messages } from './messages'
 
 const { t, locale } = useI18n({ useScope: 'global', messages })
 
-// ponytail: counts one page (at most 100 orders) in the browser; a project serves the months as their own read.
-const orders = useLiveList(live.orders, { limit: 100, mode: 'cursor' })
+// The server adds up (D117): the twelve whole months before this one, then this one so far.
+const orders = useLive(live.ordersPerMonth)
 const all = useLiveList(live.customers, { limit: 1 })
 const active = useLiveList(live.customers, { filter: { where: { field: 'status', op: 'eq', value: 'active' } }, limit: 1 })
 const open = useLiveList(live.orders, { filter: { where: { field: 'status', op: 'eq', value: 'open' } }, limit: 1, mode: 'cursor' })
 const largest = useLiveList(live.customers, { sort: ['-revenue'], limit: 5 })
 const jobs = useLiveList(live.jobs, { filter: { where: { field: 'status', op: 'in', value: ['queued', 'running'] } }, limit: 4 })
 
-// Up to six whole months before the newest order's month; months the page of 100 cuts off are left out.
-const points = computed(() => {
-  const newest = orders.items.value.reduce((latest, order) => (order.createdAt > latest ? order.createdAt : latest), '')
-  if (newest === '') return []
-  return monthly(orders.items.value, order => order.createdAt, () => 1, new Date(newest), 6, orders.hasMore.value)
-    .map(bucket => ({ label: formatDateTime(bucket.start, locale.value, { month: 'long' }), value: bucket.value }))
-})
-const lastMonth = computed(() => points.value[points.value.length - 1])
+// The last six whole months; the one that has just begun would look like a fall.
+const months = computed(() => (orders.data.value ?? []).slice(-7, -1))
+const nameOf = (month: string, style: 'short' | 'long'): string => formatDateTime(`${month}-01T00:00`, locale.value, { month: style })
+const points = computed(() => months.value.map(({ month, orders: value }) => ({ label: nameOf(month, 'short'), value })))
+const lastMonth = computed(() => months.value.at(-1))
 const share = computed(() => (all.total.value ? (active.total.value ?? 0) / all.total.value : 0))
 const count = (value: number): string => formatNumber(value, locale.value)
 const money = (value: number): string => formatCurrency(value, locale.value, 'EUR', { maximumFractionDigits: 0 })
@@ -71,8 +67,8 @@ function retry(): void {
       <section class="mosaic__lead" :aria-label="t('home.mosaic.perMonth')">
         <BrandPanel>
           <Skeleton v-if="orders.loading.value" shape="rect" height="14rem" width="100%" />
-          <template v-else-if="lastMonth">
-            <h2 class="mosaic__sentence">{{ t('home.mosaic.lead', { count: count(lastMonth.value), month: lastMonth.label }) }}</h2>
+          <template v-else-if="lastMonth && months.some(month => month.orders > 0)">
+            <h2 class="mosaic__sentence">{{ t('home.mosaic.lead', { count: count(lastMonth.orders), month: nameOf(lastMonth.month, 'long') }) }}</h2>
             <TrendChart class="mosaic__chart" variant="bars" tone="chrome" :label="t('home.mosaic.perMonth')" :points="points" :format="count" />
           </template>
           <p v-else>{{ t('home.mosaic.empty') }}</p>

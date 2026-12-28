@@ -42,6 +42,14 @@ Do not load:
 | other pieces | one piece per need |
 
 
+## What it reads
+
+| Piece | Read | Notes |
+|-------|------|-------|
+| Headline, sentence and chart | `useLive(live.ordersPerMonth)` | one read the server aggregates: `{ month: '2026-12', orders, revenue }` for the twelve whole months before this one, then this one so far; the page leaves the last one out |
+| Largest customers | `useLiveList(live.customers, { sort: ['-revenue'], limit: 6 })` | each links to its record |
+| Orders waiting for payment | `useLiveList(live.orders, { filter: status eq open, limit: 6, mode: 'cursor' })` | each links to `/orders/:id` |
+
 ## States
 
 Loading: a Skeleton per block. Failure: one Banner with one Retry for every failed read. Stale: a
@@ -55,9 +63,9 @@ Badge in the header. Empty: a sentence instead of the chart, a sentence instead 
 
 1. `ui-copy FigureDashboard` lands it in `src/pages/FigureDashboard/`; rename the folder to the area.
 2. Rewrite the descriptor line: `@/fake/api` becomes `@/api/api`.
-3. Serve the months as their own read and drop `monthly`; point `/customers/:id` and `/orders/:id` at the project's routes.
+3. Serve the months as a read of their own, as above; point `/customers/:id` and `/orders/:id` at the project's routes.
 
 ## Gotchas
 
-- The figure sums at most one page of 100 orders in one currency; months the page cuts off are left out, and the subtitle names the months shown.
-- The year ends before the newest order's month: a month that has just begun would look like a fall.
+- The server adds up (D117): a sum over the rows of a list page is wrong from the first order it leaves out.
+- The year ends with the last whole month: one that has just begun would look like a fall. The subtitle names the months shown.

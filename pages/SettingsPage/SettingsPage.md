@@ -49,7 +49,7 @@ Do not load:
 | Tab | Cards | Data path |
 |-----|-------|-----------|
 | General | `DetailForm` "Workspace": company name, support email, time zone, default language | `useLiveForm(live.settings, calls.updateSettings, pick)`: Save sends only the touched fields |
-| Profile | "Profile": `Avatar`, `FileUpload` for the picture, name and email read only; "Appearance": theme (`RadioGroup`, three options) and language (`Select`) | `useLive(live['users.item'], { id })`, `uploads.uploadFile`, `useTheme()`, the vue-i18n `locale` |
+| Profile | "Profile": `Avatar`, `FileUpload` for the picture, name and email read only; "Appearance": theme (`RadioGroup`, three options) and language (`Select`) | `useLive(live.me)`, the signed-in user, `uploads.uploadFile`, `useTheme()`, the vue-i18n `locale` |
 | Notifications | two `Switch`es that save on change and toast "Saved" | a second `useLiveForm` on `live.settings` with its own `pick`; a refusal resets the switch |
 | Danger zone | the explanation and a danger Button; a danger `Dialog` whose Delete refuses until the name matches: a wrong name gets a field error and the focus back in the name | the name is `companyName` of the General form's record |
 
@@ -91,7 +91,7 @@ so one `t` resolves the page's keys and the `ui.*` keys (`ui.cancel`, `ui.retry`
 1. `ui-copy SettingsPage` lands it in `src/pages/SettingsPage/`; rename the folder to the area
    (`src/pages/Settings/`).
 2. Rewrite the descriptor line: `@/fake/api` becomes `@/api/api` (the comment above it says so).
-3. Resolve every `// REPLACE:`: the user id from the session, the picture saved on the user, the
+3. Resolve every `// REPLACE:`: the picture saved on the user, the
    `deleteWorkspace` call.
 4. Route: `{ path: '/settings', name: 'settings', component: SettingsPage, meta: { page: 'settings.general', title: 'Settings', intent: 'Change workspace settings, your profile and notifications' } }`.
 5. Change the `pick`s and Fields to the project's settings; each Card saves only what it picks.
@@ -100,7 +100,7 @@ so one `t` resolves the page's keys and the `ui.*` keys (`ui.cancel`, `ui.retry`
 
 - No `updateUser` call: name and email are read only, and an uploaded picture is not set on
   the user. A project with the call replaces the profile Fields with a `DetailForm` over
-  `useLiveForm(live['users.item'], { id }, calls.updateUser)`.
+  `useLiveForm` over the project's own read of the signed-in user and `calls.updateUser`.
 - No `deleteWorkspace` call: the dialog's Delete closes and toasts once the name matches.
 - `Settings` has no currency field, so General has none.
 - The Profile language changes the vue-i18n `locale` for this tab only; a project persists it on

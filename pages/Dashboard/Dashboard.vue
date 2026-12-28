@@ -27,11 +27,14 @@ import { messages } from './messages'
 
 const { t, locale } = useI18n({ useScope: 'global', messages })
 
-const firstName = 'Ada' // REPLACE: the signed-in user's first name, from the session (/auth/me)
+const me = useLive(live.me)
 const hour = new Date().getHours()
-const greeting = hour < 12 ? t('home.dashboard.morning', { name: firstName })
-  : hour < 18 ? t('home.dashboard.afternoon', { name: firstName })
-    : t('home.dashboard.evening', { name: firstName })
+// The greeting waits for the name; without one (the read failed) the page is called what it is.
+const greeting = computed(() => {
+  const name = me.data.value?.name.split(' ')[0]
+  if (name === undefined) return t('home.dashboard.title')
+  return t(hour < 12 ? 'home.dashboard.morning' : hour < 18 ? 'home.dashboard.afternoon' : 'home.dashboard.evening', { name })
+})
 const today = computed(() => formatDateTime(new Date(), locale.value, { dateStyle: 'full' }))
 
 // A count is the total of a one-row page (StatusTile card). Orders page by cursor (D38).
@@ -50,7 +53,7 @@ const billing = useLive(live.billing)
 
 // One failure and one Retry for the whole screen; billing's forbidden is its card's state.
 const forbidden = (error: ApiError | NetworkError | undefined) => error instanceof ApiError && error.code === 'forbidden'
-const reads = [customers, openOrders, jobs, perDay, recent, billing]
+const reads = [me, customers, openOrders, jobs, perDay, recent, billing]
 const failed = computed(() => reads.some(read => read.error.value !== undefined && !forbidden(read.error.value)))
 const stale = computed(() => reads.some(read => read.stale.value && !read.loading.value && read.error.value === undefined))
 function retry(): void {
@@ -74,7 +77,7 @@ const statusVariant: Record<OrderStatus, 'neutral' | 'accent' | 'success' | 'war
 
 <template>
   <Page data-page="home.dashboard">
-    <PageHeader :title="greeting" :subtitle="today">
+    <PageHeader :title="greeting" :subtitle="today" :loading="me.loading.value">
       <template v-if="stale" #actions><Badge variant="warning" dot>{{ t('ui.stale') }}</Badge></template>
     </PageHeader>
 
