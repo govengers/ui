@@ -163,7 +163,9 @@ const onListKey = (event: KeyboardEvent): void => void (walking = event.key !== 
 watch(isOpen, async (open) => {
   if (!open) return
   turn.value = undefined
-  if (!beside.value || (walking && isOnRow()) || document.activeElement?.matches(':focus-visible') !== true) return
+  const from = document.activeElement
+  // What holds the list has it after a step in the history: then nobody opened anything, see `arrive`.
+  if (!beside.value || (walking && isOnRow()) || from?.matches(':focus-visible') !== true || from.contains(box.value)) return
   await nextTick()
   heading.value?.focus({ preventScroll: true })
 }, { flush: 'post' })

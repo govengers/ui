@@ -245,6 +245,17 @@ test('opening is a step the way back takes back, going on is none, and a link op
   expect([open.value, name()]).toEqual([second!, names()[1]])
 })
 
+test('coming back to the list by its address, where the shell has put the focus on the page, goes on at the row and not at the name', async () => {
+  const { root } = await show({ sync: true })
+  const holder = root as HTMLElement
+  holder.tabIndex = -1
+  holder.focus()
+  holder.matches = () => true
+  await router.push(`/?item=${rows()[1]!.dataset['key']}`)
+  await settle(6)
+  expect([name(), document.activeElement === drawer()!.querySelector('h2')]).toEqual([names()[1], false])
+})
+
 test('with the ids of a table of the page\'s own the focus finds its row, too, and the page can ask whether there is room', async () => {
   const id = ref<string | null>('b')
   let own: { beside: boolean } | null = null
