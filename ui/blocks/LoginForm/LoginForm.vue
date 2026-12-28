@@ -53,6 +53,7 @@ const password = ref(props.initial?.password ?? '')
 const code = ref('')
 const backup = ref(false)
 const step = ref<'credentials' | 'code'>('credentials')
+const digits = ref(6)
 /** Which way the step on the screen came; the first one stands there. */
 const turn = ref<'next' | 'back'>()
 const passwordShown = ref(props.layout === 'password' || props.providers.length === 0)
@@ -72,9 +73,15 @@ const { form, busy, done, error, errors, clear } = useSubmit(async () => {
     answer = await props.login(credentials)
   } catch (failure) {
     if (step.value === 'code' && (failure as { code?: unknown } | null)?.code === 'no_pending_login') await go('credentials')
-    throw refusalOf(failure, t)
+    throw refusalOf(failure, t, credentials.backupCode)
   }
-  if (answer?.challenge === 'totp' && step.value === 'credentials') return go('code')
+  if (answer?.challenge === 'totp' && step.value === 'credentials') {
+    // The code is for who was sent, whatever was typed while the answer was on its way.
+    identifier.value = credentials.identifier
+    password.value = credentials.password
+    digits.value = answer.digits ?? 6
+    return go('code')
+  }
   // Enrolment is the app's screen; its `login` navigates there, this is the fallback sentence.
   if (answer?.challenge === 'totp_setup') throw sentence(t('ui.totpSetupRequired'))
   rememberProvider(null)
@@ -209,9 +216,9 @@ const heading = computed(() => (step.value === 'code' ? t('ui.loginCode') : prop
             </template>
           </Field>
         </template>
-        <LoginCode v-else ref="codeStep" v-model="code" v-model:backup="backup" :identifier="identifier" :error="shown.code" @back="back" @complete="formElement?.requestSubmit()" />
+        <LoginCode v-else ref="codeStep" v-model="code" v-model:backup="backup" :identifier="identifier" :digits="digits" :busy="busy" :error="shown.code" @back="back" @complete="formElement?.requestSubmit()" />
         <Button type="submit" variant="primary" block data-action="login" :loading="busy" :done="done && through">{{ t('ui.signIn') }}</Button>
-        <Button v-if="step === 'code'" variant="ghost" block @click="switchCode">{{ backup ? t('ui.useAuthenticator') : t('ui.useBackupCode') }}</Button>
+        <Button v-if="step === 'code'" variant="ghost" block :disabled="busy" @click="switchCode">{{ backup ? t('ui.useAuthenticator') : t('ui.useBackupCode') }}</Button>
         <Banner v-if="shown.form" variant="danger">{{ shown.form }}</Banner>
         <p class="ui-visually-hidden" role="status">{{ again }}</p>
       </form>

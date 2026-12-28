@@ -13,6 +13,8 @@ export interface LoginCredentials {
 /** What a login answers: the second step govengers/auth asks for, if any (`totp`: a code; `totp_setup`: enrol first). */
 export interface LoginAnswer {
   challenge?: 'totp' | 'totp_setup' | undefined
+  /** How long the code of an app is: 6 by default, 8 where the server's `TOTP.Digits` says so. */
+  digits?: 6 | 8 | undefined
 }
 
 /** A login that leaves the page; `href` already carries the sanitised return path. */
@@ -26,9 +28,8 @@ export interface LoginProvider {
 
 /** A code from an app as people copy it, "123 456" or "123-456": the digits. */
 export const digitsOf = (text: string): string => text.replace(/[\s-]/g, '')
-/** 6 digits, or 8 (govengers/auth's `TOTP.Digits`). */
-export const codePattern = '[0-9]{6}|[0-9]{8}'
-export const isCode = (text: string): boolean => new RegExp(`^(?:${codePattern})$`).test(text)
+export const codePattern = (digits: number): string => `[0-9]{${digits}}`
+export const isCode = (text: string, digits: number): boolean => new RegExp(`^${codePattern(digits)}$`).test(text)
 
 /** How many characters came at once: 1 for a key, all of them for a paste, also one over a selected text. */
 export function putIn(before: string, after: string): number {
@@ -47,11 +48,11 @@ const at = (field: string, text: string): Error => Object.assign(new Error(text)
  * A refused login as `useSubmit` shows it: wrong credentials and a wrong code at their field, the rest beside
  * the button. The server's own reason never shows: it could say which half was right.
  */
-export function refusalOf(failure: unknown, t: Translate): unknown {
+export function refusalOf(failure: unknown, t: Translate, backup = false): unknown {
   const { code, status } = (typeof failure === 'object' && failure !== null ? failure : {}) as { code?: unknown; status?: unknown }
   switch (code) {
     case 'invalid_credentials': return at('password', t('ui.wrongCredentials'))
-    case 'invalid_totp_code': return at('code', t('ui.wrongCode'))
+    case 'invalid_totp_code': return at('code', t(backup ? 'ui.wrongBackupCode' : 'ui.wrongCode'))
     case 'no_pending_login': return sentence(t('ui.loginExpired'))
     case 'account_locked': return sentence(t('ui.loginLocked'))
     default: return status === 401 || status === 403 ? sentence(t('ui.loginRefused')) : sentence(errorText(failure, t))

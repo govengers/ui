@@ -7,7 +7,7 @@ const refused = (code: string, status = 401): Error => Object.assign(new Error('
 test('a code counts as people copy it', () => {
   expect(digitsOf('123 456')).toBe('123456')
   expect(digitsOf('1234-5678')).toBe('12345678')
-  expect([isCode('123456'), isCode('12345678'), isCode('1234567'), isCode('12345a')]).toEqual([true, true, false, false])
+  expect([isCode('123456', 6), isCode('12345678', 8), isCode('12345678', 6), isCode('1234567', 6), isCode('12345a', 6)]).toEqual([true, true, false, false, false])
 })
 
 test('a paste is told from a key, also over a selected text', () => {
@@ -21,6 +21,7 @@ test('a paste is told from a key, also over a selected text', () => {
 test('wrong credentials and a wrong code stand at their field, the rest beside the button', () => {
   expect((refusalOf(refused('invalid_credentials'), t) as { fields: unknown }).fields).toEqual({ password: 'ui.wrongCredentials said.' })
   expect((refusalOf(refused('invalid_totp_code'), t) as { fields: unknown }).fields).toEqual({ code: 'ui.wrongCode said.' })
+  expect((refusalOf(refused('invalid_totp_code'), t, true) as { fields: unknown }).fields).toEqual({ code: 'ui.wrongBackupCode said.' })
   for (const [failure, said] of [
     [refused('account_locked'), 'ui.loginLocked said.'],
     [refused('no_pending_login'), 'ui.loginExpired said.'],

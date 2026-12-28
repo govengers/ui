@@ -122,15 +122,42 @@ test('the code step: who it is, a pasted code goes on by itself, a wrong one is 
   await settle(5)
   expect(sent.at(-1)).toMatchObject({ code: '111111', backupCode: false })
   expect(field('code').getAttribute('aria-invalid')).toBe('true')
+  // One digit is another, and it is pasted: a paste goes on by itself, a key does not.
+  field('code').dispatchEvent(new Event('paste', { bubbles: true }))
+  fill('code', '111112')
+  await settle(5)
+  expect(sent.at(-1)).toMatchObject({ code: '111112' })
+  fill('code', '111113')
+  await settle(5)
+  expect(sent.at(-1)).toMatchObject({ code: '111112' })
   await press('Use a backup code')
   expect([field('code').value, field('code').getAttribute('aria-invalid')]).toEqual(['', null])
+  fill('code', 'abcd-1234')
+  await send()
+  expect(view!.root.querySelector('[role="alert"]')?.textContent).toContain('used already')
   await press('Not you?')
   expect([field('identifier').value, field('password').value]).toEqual(['bo', ''])
   expect(document.activeElement).toBe(field('identifier'))
 })
 
+test('the code is asked for whoever was sent, and while one is looked at nobody goes elsewhere', async () => {
+  let answer = (_: LoginAnswer): void => {}
+  show(() => new Promise((resolve) => { answer = resolve }))
+  fill('identifier', 'bo')
+  fill('password', 'secret')
+  await send()
+  fill('identifier', 'mirela')
+  answer({ challenge: 'totp' })
+  await settle(5)
+  expect(view!.root.querySelector('.ui-login-code__who strong')?.textContent).toBe('bo')
+  fill('code', '123456')
+  await settle(5)
+  expect([button('Not you?').disabled, button('Use a backup code').disabled]).toEqual([true, true])
+})
+
 test('the code has a place for every digit: six, eight for a server that wants eight, none for a backup code', async () => {
-  show(async () => ({ challenge: 'totp' }))
+  let digits: 6 | 8 | undefined
+  show(async () => ({ challenge: 'totp', digits }))
   fill('identifier', 'bo')
   fill('password', 'secret')
   await send()
@@ -139,9 +166,17 @@ test('the code has a place for every digit: six, eight for a server that wants e
   fill('code', '123')
   await settle(1)
   expect(places()).toEqual(['6', '3'])
-  for (const digit of ['1234', '12345', '123456', '1234567']) fill('code', digit)
-  await settle(1)
-  expect(places()).toEqual(['8', '7'])
+  for (const typed of ['1234', '12345', '123456', '1234567']) {
+    fill('code', typed)
+    await settle(1)
+  }
+  // A seventh key adds nothing.
+  expect([places(), field('code').value]).toEqual([['6', '6'], '123456'])
+  await press('Not you?')
+  digits = 8
+  fill('password', 'secret')
+  await send()
+  expect([places(), field('code').pattern, view!.root.querySelector('.ui-field__hint')?.textContent]).toEqual([['8', '0'], '[0-9]{8}', 'The 8-digit code from your authenticator app.'])
   await press('Use a backup code')
   expect(view!.root.querySelector('.ui-login-code__input--dashes')).toBeNull()
 })

@@ -63,14 +63,14 @@ Do not load:
 
 `LoginCredentials` (exported): `{ identifier, password, code?, backupCode? }`; `code` and
 `backupCode` only in the second step. `LoginAnswer` (exported): `{ challenge?: 'totp' |
-'totp_setup' }`, govengers/auth's challenge names; `totp` opens the code step, `totp_setup`
+'totp_setup', digits?: 6 | 8 }`, govengers/auth's challenge names; `totp` opens the code step, `digits` says how long the code is (6), `totp_setup`
 shows `ui.totpSetupRequired` (the app's `login` routes to its enrolment screen instead).
 `LoginProvider` is exported too.
 
 | `code` of the error | Where it shows | Then |
 |---------------------|----------------|------|
 | `invalid_credentials` | at the password | the password is selected, typing replaces it |
-| `invalid_totp_code` | at the code | the code is selected |
+| `invalid_totp_code` | at the code, for a backup code in words of its own | the code is selected |
 | `no_pending_login` | under the button | back at the first step |
 | `account_locked`, any other 401 or 403 | under the button | |
 | `rate_limited`, no answer, a broken server | under the button, the sentences of `errorText` (`ui/submit.ts`) | |
@@ -119,7 +119,7 @@ async function login(credentials: LoginCredentials) {
 `ui.signIn`, `ui.signInWith`, `ui.loginLast`, `ui.orSignInWith`, `ui.usePassword`, `ui.identifier`,
 `ui.password`, `ui.loginForgot`; second step `ui.loginCode`, `ui.loginAs`,
 `ui.loginNotYou`, `ui.verificationCode(Hint)`, `ui.codeDigits`, `ui.backupCode(Hint)`,
-`ui.useBackupCode`, `ui.useAuthenticator`; refusals `ui.wrongCredentials`, `ui.wrongCode`,
+`ui.useBackupCode`, `ui.useAuthenticator`; refusals `ui.wrongCredentials`, `ui.wrongCode`, `ui.wrongBackupCode`,
 `ui.loginExpired`, `ui.loginLocked`, `ui.loginRefused`, `ui.totpSetupRequired`.
 
 ## Agent
@@ -139,9 +139,11 @@ each provider button is `data-action="loginSso"` with `data-provider="<name>"`. 
 - The card is 26rem wide and never wider than its place; the page centres it.
 - The line under the password holds one sentence beside the link. A longer one of your own breaks into the room
   below it (one more line fits); after that the button goes down.
-- A code is taken as it was copied ("123 456", "123-456"): 6 digits, or 8 (govengers/auth's
-  `TOTP.Digits`): it is one input, the dashes are drawn, and the seventh digit makes room for eight. Pasted or filled in as a whole it is sent at once; typed, the person decides. A
-  backup code has no pattern.
+- A code is taken as it was copied ("123 456", "123-456"). It is one input, the dashes are drawn, and a digit
+  too many adds nothing. Pasted or filled in as a whole it is sent at once; typed, the person decides. A backup
+  code has no pattern. A server whose `TOTP.Digits` is 8 says so in `digits`, or nobody gets in.
+- The second step belongs to the name and password that were sent, not to what stands in the fields by then.
+  While a code is checked, "Not you?" and the way over a backup code wait.
 - "Last used" is one key in `localStorage`, `ui.login-last`, with the provider's `name`; a sign-in
   with the password removes it. It shows only where there is more than one way in.
 - A pressed provider stays busy for 10 s, or until the page comes back.

@@ -2,15 +2,19 @@
 // LoginCode: the second step of LoginForm. Who is signing in, one field for the code with a dash for every
 // digit that is still to come, and the way over a backup code. It is one real input, so it takes the code
 // as it was copied, as a phone fills it in, and goes on by itself when it came in one piece.
-import { computed, nextTick, onMounted, useTemplateRef, watch } from 'vue'
+import { nextTick, onMounted, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Field from '../../Field/Field.vue'
 import Input from '../../Input/Input.vue'
 import { codePattern, digitsOf, isCode, putIn } from './login'
 
-defineProps<{
+const { digits } = defineProps<{
   identifier: string
+  /** How many the code has. */
+  digits: number
   error?: string | undefined
+  /** A code is being looked at: who it is for does not change meanwhile. */
+  busy?: boolean | undefined
 }>()
 /** The digits of the app, or a backup code as it was typed. */
 const code = defineModel<string>({ required: true })
@@ -26,28 +30,36 @@ const focus = async (): Promise<void> => {
 onMounted(focus)
 watch(backup, focus)
 
+let pasted = false
+/** One that differs from the last in a single digit looks like a key that was pressed. */
+function paste(): void {
+  pasted = true
+  setTimeout(() => (pasted = false))
+}
 function take(value: string): void {
-  const next = backup.value ? value.trim() : digitsOf(value)
-  // Pasted or filled in as a whole: there is nothing left to do. Typed by hand, the person decides.
-  const whole = !backup.value && isCode(next) && putIn(code.value, next) > 1
+  let next = backup.value ? value.trim() : digitsOf(value)
+  // A phone fills it in without a paste: several at once.
+  const together = pasted || putIn(code.value, next) > 1
+  // A key too many adds nothing; what was put in as a whole and is too long is not cut into another code.
+  if (!backup.value && !together && next.length > Math.max(digits, code.value.length)) next = code.value
+  // As a whole: there is nothing left to do. Typed by hand, the person decides.
+  const whole = !backup.value && together && isCode(next, digits)
   code.value = next
   const element = input.value?.input
   if (element && element.value !== next) element.value = next
   if (whole) void nextTick(() => emit('complete'))
 }
-/** 6 digits; somebody who types a seventh has a server that wants 8. */
-const digits = computed(() => (code.value.length > 6 ? 8 : 6))
 defineExpose({ select: () => input.value?.select() })
 </script>
 
 <template>
   <p class="ui-login-code__who">
     <span>{{ t('ui.loginAs') }} <strong>{{ identifier }}</strong></span>
-    <button type="button" class="ui-login-code__back" @click="emit('back')">{{ t('ui.loginNotYou') }}</button>
+    <button type="button" class="ui-login-code__back" :disabled="busy" @click="emit('back')">{{ t('ui.loginNotYou') }}</button>
   </p>
   <!-- For password managers: whose code this is. -->
   <input type="text" name="username" autocomplete="username" :value="identifier" hidden readonly>
-  <Field :key="String(backup)" :label="backup ? t('ui.backupCode') : t('ui.verificationCode')" :hint="error ? undefined : backup ? t('ui.backupCodeHint') : t('ui.verificationCodeHint')" :error="error" class="ui-login-code__field">
+  <Field :key="String(backup)" :label="backup ? t('ui.backupCode') : t('ui.verificationCode')" :hint="error ? undefined : backup ? t('ui.backupCodeHint') : t('ui.verificationCodeHint', { n: digits })" :error="error" class="ui-login-code__field">
     <Input
       ref="input"
       class="ui-login-code__input"
@@ -61,8 +73,9 @@ defineExpose({ select: () => input.value?.select() })
       spellcheck="false"
       :inputmode="backup ? 'text' : 'numeric'"
       :autocomplete="backup ? 'off' : 'one-time-code'"
-      :pattern="backup ? undefined : codePattern"
-      :title="backup ? undefined : t('ui.codeDigits')"
+      :pattern="backup ? undefined : codePattern(digits)"
+      :title="backup ? undefined : t('ui.codeDigits', { n: digits })"
+      @paste="paste"
       @update:model-value="take"
     />
   </Field>
@@ -71,6 +84,7 @@ defineExpose({ select: () => input.value?.select() })
 <style scoped>
 .ui-login-code__who { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--ui-space-3); color: var(--ui-ink-2); font-size: var(--ui-text-sm); overflow-wrap: anywhere; }
 .ui-login-code__who strong { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
+.ui-login-code__back:disabled { color: var(--ui-disabled-ink); }
 .ui-login-code__back { padding: 0; background: none; border: 0; border-radius: var(--ui-radius-sm); color: var(--ui-link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
 @media (pointer: coarse) {
   .ui-login-code__back { min-width: var(--ui-touch-min); min-height: var(--ui-touch-min); margin-block: calc((1lh - var(--ui-touch-min)) / 2); }
