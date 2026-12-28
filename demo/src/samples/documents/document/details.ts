@@ -4,6 +4,7 @@ import { computed, type ComputedRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLive } from '@/api/vue'
 import type { Description } from '../../../../../ui/DescriptionList/DescriptionList.vue'
+import { folderPlace } from '../library/address'
 import { fieldKind } from '../model/fields'
 import { pathText } from '../model/folders'
 import { partners } from '../model/partners'
@@ -91,7 +92,7 @@ export function useDetails(data: () => DocumentData, since: () => Changes | null
     save(key, value) {
       const { id, title } = data().document
       const label = [...read.value, ...archive.value].find((each) => each.key === key)?.label ?? ''
-      if (key === 'folder') return run({ text: t('documents.document.moved', { title, path: pathText(folders.data.value ?? [], value) }), call: calls.moveDocuments, params: {}, body: { documents: [id], folder: value }, onFailure: 'throw' })
+      if (key === 'folder') return run({ text: t('documents.document.moved', { title, path: pathText(folders.data.value ?? [], value) }), link: { text: pathText(folders.data.value ?? [], value), to: folderPlace(value, {}, id) }, call: calls.moveDocuments, params: {}, body: { documents: [id], folder: value }, onFailure: 'throw' })
       const name = companies.includes(key as FieldKey) ? 'partner' : key
       return run({ text: text('saved', { field: label, title }), call: calls.updateDocument, params: { id }, body: own.includes(name) ? { [name]: value || null } : { fields: { [key]: value } }, onFailure: 'throw' })
     },

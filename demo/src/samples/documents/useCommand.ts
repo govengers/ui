@@ -3,7 +3,7 @@
 import { useI18n } from 'vue-i18n'
 import { ApiError, type MutationTarget } from '@/api/runtime'
 import { useLiveConnection } from '@/api/vue'
-import { useUndo } from '../../../../ui/undo'
+import { useUndo, type Change } from '../../../../ui/undo'
 import { calls } from './world'
 import { useWords } from './words'
 
@@ -11,6 +11,8 @@ type Answer = Record<string, unknown>
 export interface Command<Parameters, Body> {
   /** What happened, as the toast says it. */
   text: string
+  /** Words of it that lead to where the thing is now: its folder. */
+  link?: Change<unknown>['link']
   call: MutationTarget<Parameters, Body, any>
   params: Parameters
   body: Body
@@ -23,7 +25,7 @@ export interface Command<Parameters, Body> {
 }
 
 /** Something that is no call and can be taken back all the same: an upload. */
-export interface Act extends Pick<Command<never, never>, 'text' | 'answered' | 'undone' | 'onFailure'> { do: () => Promise<unknown> }
+export interface Act extends Pick<Command<never, never>, 'text' | 'link' | 'answered' | 'undone' | 'onFailure'> { do: () => Promise<unknown> }
 
 export interface Commands {
   run<Parameters extends object, Body>(command: Command<Parameters, Body>): Promise<boolean>
@@ -56,8 +58,8 @@ export function useCommand(): Commands {
       throw explain(failure)
     }
   }
-  const act = ({ text, do: go, answered, undone, onFailure = 'toast' }: Act): Promise<boolean> => change({
-    text, onFailure,
+  const act = ({ text, link, do: go, answered, undone, onFailure = 'toast' }: Act): Promise<boolean> => change({
+    text, link, onFailure,
     async do() {
       const answer = await go() as Answer
       answered?.(answer)

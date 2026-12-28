@@ -1,6 +1,7 @@
 // What a person can do with a document on the desk. Every one of them is one call with its way back;
 // each is refused with a sentence the caller shows beside its button.
 import { useI18n } from 'vue-i18n'
+import { folderPlace } from '../library/address'
 import type { FieldKey, DocumentType, Id, Person } from '../model/types'
 import { calls, type DeskItem } from '../world'
 import { useCommand, type Command } from '../useCommand'
@@ -48,7 +49,7 @@ export function useDecisions({ decided, undone }: { decided: (id: Id) => void; u
     },
     sendBack: (item, reason) => decide(item, { text: t('documents.desk.sentBack', { title: item.document.title, person: item.route!.askedByName }), call: calls.sendBackDocument, params: { id: item.document.id }, body: { reason } }),
     handOver: (item, to, reason) => decide(item, { text: t('documents.desk.handedOver', { title: item.document.title, person: to.name }), call: calls.handOverStep, params: { id: item.document.id }, body: { to: to.id, reason } }),
-    file: (item, filing, path) => decide(item, { text: t('documents.desk.filed', { path }), call: calls.fileDocument, params: { id: item.document.id }, body: filing }),
+    file: (item, filing, path) => decide(item, { text: t('documents.desk.filed', { path }), link: { text: path, to: folderPlace(filing.folder, {}, item.document.id) }, call: calls.fileDocument, params: { id: item.document.id }, body: filing }),
     discard: (item) => decide(item, { text: t(item.document.duplicateOf === null ? 'documents.desk.trashed' : 'documents.desk.discarded', { title: item.document.title }), call: calls.trashDocuments, params: {}, body: { documents: [item.document.id] } }),
   }
 }

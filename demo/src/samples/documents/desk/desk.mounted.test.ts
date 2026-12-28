@@ -87,6 +87,7 @@ describe('the post', () => {
     await submit('#desk-file')
     expect(engine.context.shown('documents', 'DOC-1192')).toMatchObject({ state: 'filed', path: 'Sites\u00a0/ Nordhafen' })
     expect(text(document.querySelector('.ui-toast'))).toContain('Filed in Sites / Nordhafen')
+    expect(document.querySelector('.ui-toast a')!.getAttribute('href')).toEndWith('/library/nordhafen?item=DOC-1192')
     expect(rows(root)).toHaveLength(8)
   })
 
