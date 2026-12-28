@@ -50,7 +50,8 @@ const busy = ref<Side>()
 let here = true
 let endPull: (() => void) | undefined
 
-const mirrored = (): boolean => getComputedStyle(face.value!).direction === 'rtl'
+/** False when the row has gone while the finger was on it: then nothing follows from the pull. */
+const mirrored = (): boolean => face.value !== null && getComputedStyle(face.value).direction === 'rtl'
 const turned = (side: Side): Side => (mirrored() ? (side === 'left' ? 'right' : 'left') : side)
 
 // The state of a pull stands on the element itself: it changes with the finger, and in the moment the row

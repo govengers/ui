@@ -21,7 +21,7 @@ export function usePull(root: Readonly<Ref<HTMLElement | null>>, pullsOf: (id: s
 } {
   const pulled = ref<Pulled>()
   const refused = shallowRef<Refused>()
-  const mirrored = (): boolean => getComputedStyle(root.value!).direction === 'rtl'
+  const mirrored = (): boolean => !!root.value && getComputedStyle(root.value).direction === 'rtl'
   const turned = (way: Way): Side => ((way === 'left') === mirrored() ? 'right' : 'left')
 
   /** The sign goes when the row lies over it again, or when the ones below have closed up over it. */
