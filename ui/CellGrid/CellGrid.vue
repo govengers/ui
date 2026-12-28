@@ -11,6 +11,7 @@ import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
 import Tooltip from '../Tooltip/Tooltip.vue'
+import { useKeptFocus } from '../focus'
 import { formatNumber, formatPercent } from '../format'
 import { rowsOf, stepFrom, type Cell, type CellGroup, type CellState } from './cells'
 
@@ -32,7 +33,7 @@ const props = withDefaults(defineProps<{
   /** Placeholders in place of the cells that are not there yet. */
   loading?: boolean | undefined
   loadingCells?: number | undefined
-  /** Why the cells could not be read; offers to try again. */
+  /** Why the cells could not be read; offers to try again. Cells that are there stay. */
   error?: string | undefined
 }>(), { states: () => [], modelValue: undefined, state: undefined, found: null, size: 'md', show: 'all', loadingCells: 40 })
 const emit = defineEmits<{ 'update:modelValue': [key: string]; 'update:state': [key: string | null]; retry: [] }>()
@@ -40,6 +41,7 @@ defineSlots<{ empty?: () => unknown }>()
 
 const { t, locale } = useI18n()
 const root = useTemplateRef<HTMLElement>('root')
+useKeptFocus(root)
 /** How many cells fit side by side, where the group does not say. */
 const fitting = ref(10)
 /** From now on what changes may show it: the first paint does not. */
@@ -68,9 +70,13 @@ const states = computed(() => new Map(props.states.map(state => [state.key, stat
 const stateOf = (cell: Cell): CellState | undefined => states.value.get(cell.state ?? '')
 /** States are given and this cell has none of them: drawn and said, never taken for the normal case. */
 const unknown = (cell: Cell): boolean => props.states.length > 0 && stateOf(cell) === undefined
-function fillOf({ level }: Cell): string | undefined {
+/** Nothing in it: a place to put something, drawn without a ground. */
+const vacant = (cell: Cell): boolean => cell.level !== undefined && cell.level <= 0
+/** The states that only empty cells have: their name says already what `level` would. */
+const vacancies = computed(() => new Set(props.states.map(({ key }) => key).filter((key) => { const own = cells.value.filter(({ state }) => state === key); return own.length > 0 && own.every(vacant) })))
+function fillOf({ level, state }: Cell): string | undefined {
   if (level === undefined) return undefined
-  if (level <= 0) return t('ui.cellEmpty')
+  if (level <= 0) return vacancies.value.has(state ?? '') ? undefined : t('ui.cellEmpty')
   return level > 1 ? t('ui.amountOver', { n: formatPercent(level - 1, locale.value) }) : t('ui.cellFull', { n: formatPercent(level, locale.value) })
 }
 /** What a cell says after its label. */
@@ -80,6 +86,9 @@ const counts = computed(() => {
   const missing = cells.value.filter(unknown).length
   return [...props.states.map(state => ({ ...state, count: cells.value.filter(cell => cell.state === state.key).length })), ...(missing > 0 ? [{ key: '', label: t('ui.notKnown'), icon: undefined, tone: undefined, count: missing }] : [])]
 })
+
+/** In the legend the normal case shows a bar where its cells have one. */
+const levelled = computed(() => new Set(cells.value.filter(({ level }) => level !== undefined && level > 0).map(({ state }) => state ?? '')))
 
 const matches = computed(() => (props.found === null ? undefined : new Set(props.found)))
 const off = (cell: Cell): boolean => (matches.value !== undefined && !matches.value.has(cell.key)) || (props.state != null && (cell.state ?? '') !== props.state)
@@ -136,8 +145,8 @@ const heading = (group: CellGroup, index: number): string | undefined => group.d
     <span v-for="cell in cells" :key="cell.key" class="ui-cell-strip__mark" :data-tone="stateOf(cell)?.tone" :data-unknown="unknown(cell) || undefined" />
     <Tooltip kind="label" :text="summary" />
   </div>
-  <div v-else ref="root" class="ui-cell-grid" :data-size="size" :data-opens="opens || undefined" :data-levels="cells.some(({ level }) => level !== undefined) || undefined" :data-ready="ready || undefined" :aria-busy="loading || undefined">
-    <div v-if="error" class="ui-cell-grid__instead" role="status">{{ error }} <Button size="sm" @click="emit('retry')">{{ t('ui.retry') }}</Button></div>
+  <div v-else ref="root" class="ui-cell-grid" :data-size="size" :data-opens="opens || undefined" :data-levels="cells.some(({ level }) => level !== undefined) || undefined" :data-ready="ready || undefined" :data-state="loading && cells.length > 0 ? 'refreshing' : undefined" :aria-busy="loading || undefined">
+    <div v-if="error && cells.length === 0" class="ui-cell-grid__instead" role="alert">{{ error }} <Button size="sm" data-action="retry" :loading="loading" @click="emit('retry')">{{ t('ui.retry') }}</Button></div>
     <div v-else-if="loading && cells.length === 0" class="ui-cell-grid__waiting" aria-hidden="true"><span v-for="cell in loadingCells" :key="cell" /></div>
     <p v-else-if="cells.length === 0" class="ui-cell-grid__instead"><slot name="empty">{{ t('ui.chartEmpty') }}</slot></p>
     <template v-else>
@@ -149,7 +158,7 @@ const heading = (group: CellGroup, index: number): string | undefined => group.d
               :is="state === undefined ? 'span' : 'button'" class="ui-cell-grid__entry" :type="state === undefined ? undefined : 'button'" :aria-pressed="state === undefined ? undefined : state === entry.key"
               v-on="state === undefined ? {} : { click: () => emit('update:state', state === entry.key ? null : entry.key) }"
             >
-              <span class="ui-cell-grid__key" :data-tone="entry.tone ?? 'neutral'" :data-unknown="entry.key === '' || undefined"><Icon v-if="entry.icon" :name="entry.icon" size="sm" /></span>{{ entry.label }} <b>{{ formatNumber(entry.count, locale) }}</b>
+              <span class="ui-cell-grid__key" :data-tone="entry.tone ?? 'neutral'" :data-unknown="entry.key === '' || undefined" :data-vacant="vacancies.has(entry.key) || undefined"><Icon v-if="entry.icon" :name="entry.icon" size="sm" /><i v-else-if="levelled.has(entry.key)" /></span>{{ entry.label }} <b>{{ formatNumber(entry.count, locale) }}</b>
             </component>
           </li>
         </ul>
@@ -173,7 +182,7 @@ const heading = (group: CellGroup, index: number): string | undefined => group.d
                 <component
                   :is="opens ? 'button' : 'span'" v-else v-memo="[cell, off(cell), stop === cell.key, modelValue === cell.key, matches, states, opens]" role="gridcell" class="ui-cell-grid__cell" :type="opens ? 'button' : undefined"
                   :data-key="cell.key" :tabindex="stop === cell.key ? 0 : -1" :aria-label="nameOf(cell)" :aria-selected="opens ? modelValue === cell.key : undefined"
-                  :data-tone="stateOf(cell)?.tone ?? 'neutral'" :data-unknown="unknown(cell) || undefined" :data-off="off(cell) || undefined" :data-found="matches?.has(cell.key) || undefined"
+                  :data-tone="stateOf(cell)?.tone ?? 'neutral'" :data-unknown="unknown(cell) || undefined" :data-vacant="vacant(cell) || undefined" :data-off="off(cell) || undefined" :data-found="matches?.has(cell.key) || undefined"
                 >
                   <span v-if="cell.text">{{ cell.text }}</span>
                   <Icon v-if="stateOf(cell)?.icon" :key="cell.state ?? ''" class="ui-cell-grid__mark" :name="stateOf(cell)!.icon!" size="sm" />
@@ -184,6 +193,7 @@ const heading = (group: CellGroup, index: number): string | undefined => group.d
           </template>
         </div>
       </div>
+      <p v-if="error" class="ui-cell-grid__failed" role="alert">{{ error }} <Button size="sm" variant="ghost" data-action="retry" :loading="loading" @click="emit('retry')">{{ t('ui.retry') }}</Button></p>
       <Reading v-slot="{ cell, at }">
         <div class="ui-cell-grid__foot" :data-now="at === undefined ? undefined : ''" :style="{ '--at': at ?? 0 }" aria-hidden="true">
           <p v-if="cell" class="ui-cell-grid__reading"><b>{{ cell.label }}</b><span v-for="fact in factsOf(cell)" :key="fact">{{ fact }}</span></p>

@@ -23,6 +23,7 @@ const quotes = computed<CellGroup[]>(() => [{ key: 'quotes', cells: Array.from({
   const number = index + 1
   return { key: String(number), text: String(number), label: `Quote ${4100 + number}, ${customers[(index * 7) % 10]}, ${loads[(index * 3) % 5]}`, state: number <= done.value ? (results.value[number] ?? 'right') : undefined }
 }) }])
+const archive: CellGroup[] = [{ key: 'archive', cells: Array.from({ length: 14 }, (_, index) => ({ key: `a${index}`, text: String(index + 1), label: `Quote ${3981 + index}, ${customers[index % 10]}`, state: index === 5 ? 'broken' : index === 9 ? 'fixed' : 'right' })) }]
 let run: ReturnType<typeof setInterval> | undefined
 function again(): void {
   clearInterval(run)
@@ -47,19 +48,25 @@ const stock: Record<string, Place> = {
   'B-01-1': { item: 'Oak top 1800 x 800', amount: '5', level: 0.25 }, 'B-02-1': { item: 'Oak top 1500 x 750', amount: '9', level: 0.45 }, 'B-03-1': { item: 'Beech top 1500 x 750', amount: '18', level: 0.9 }, 'B-04-1': { item: 'Laminate top, grey', amount: '25', level: 1 }, 'B-05-1': { item: 'Laminate top, white', amount: '22', level: 0.88 },
   'C-01-1': { item: steel, amount: '180 m', level: 0.9 }, 'C-02-1': { item: 'Steel tube 40 x 40 x 2', amount: '140 m', level: 0.7 }, 'C-03-1': { item: steel, amount: '96 m', level: 0.48, state: 'check' },
 }
-const holds: CellState[] = [{ key: 'free', label: 'Can be taken' }, { key: 'check', label: 'In inspection', icon: 'search', tone: 'warning' }]
+const holds: CellState[] = [{ key: 'stock', label: 'Can be taken' }, { key: 'check', label: 'In inspection', icon: 'search', tone: 'warning' }, { key: 'free', label: 'Free place' }]
 const rack = (aisle: string, bays: number, levels: number): CellGroup => ({
   key: aisle, label: `Aisle ${aisle}`, columns: bays, across: Array.from({ length: bays }, (_, bay) => String(bay + 1)), down: Array.from({ length: levels }, (_, level) => String(levels - level)),
   cells: Array.from({ length: bays * levels }, (_, index): Cell => {
     const key = `${aisle}-0${(index % bays) + 1}-${levels - Math.floor(index / bays)}`
     const place = stock[key]
-    return { key, label: place ? `${key}: ${place.item}, ${place.amount}` : key, text: place?.amount, level: place?.level ?? 0, state: place?.state ?? 'free' }
+    return { key, label: place ? `${key}: ${place.item}, ${place.amount}` : key, text: place?.amount, level: place?.level ?? 0, state: place ? place.state ?? 'stock' : 'free' }
   }),
 })
 const hall = [rack('A', 6, 3), rack('B', 5, 2), rack('C', 4, 1)]
 const search = ref('')
 const found = computed(() => (search.value.trim() === '' ? null : hall.flatMap(({ cells }) => cells.flatMap(cell => (cell?.label.toLowerCase().includes(search.value.trim().toLowerCase()) ? [cell.key] : [])))))
 const bin = ref<string | null>('A-03-2')
+const hold = ref<string | null>(null)
+const reads = ref<Record<'first' | 'later', 'failed' | 'trying' | 'done'>>({ first: 'failed', later: 'failed' })
+function read(which: 'first' | 'later'): void {
+  reads.value[which] = 'trying'
+  setTimeout(() => { reads.value[which] = 'done' }, 900)
+}
 
 const rowStates: CellState[] = [{ key: 'new', label: 'Added' }, { key: 'changed', label: 'Changed', icon: 'pencil', tone: 'info' }, { key: 'double', label: 'There twice', icon: 'copy', tone: 'warning' }, { key: 'refused', label: 'Refused', icon: 'x', tone: 'danger' }]
 /** Spread as in a real file: here and there, and a run of rows that somebody pasted twice. */
@@ -89,18 +96,18 @@ const jobColumns: TableColumn[] = [{ key: 'name', label: 'Job' }, { key: 'runs',
     </div>
   </section>
   <section>
-    <h2>Racks as they stand, and where the lifting columns are</h2>
+    <h2>Where the lifting columns are, and where there is room</h2>
     <div class="stack">
       <Field label="Find an item or a bin" class="search"><Input v-model="search" name="q" type="search" placeholder="Lifting column" /></Field>
-      <CellGrid v-model="bin" label="Bins in hall 2" :groups="hall" :states="holds" :found="found" size="lg" />
+      <CellGrid v-model="bin" v-model:state="hold" label="Bins in hall 2" :groups="hall" :states="holds" :found="found" size="lg" />
     </div>
   </section>
   <section>
-    <h2>480 rows of an import</h2>
+    <h2>What became of 480 imported rows</h2>
     <CellGrid v-model:state="rowState" label="Imported rows" :groups="imported" :states="rowStates" size="sm" />
   </section>
   <section>
-    <h2>In a row of a table</h2>
+    <h2>Which job stops again and again</h2>
     <Table :columns="jobColumns" :rows="jobs" row-key="name" caption="Jobs">
       <template #cell-runs="{ row }"><CellGrid show="cells" :label="row.name" :groups="row.runs" :states="runStates" /></template>
     </Table>
@@ -110,7 +117,8 @@ const jobColumns: TableColumn[] = [{ key: 'name', label: 'Job' }, { key: 'runs',
     <div class="grid">
       <CellGrid label="Quotes" :groups="[]" loading :loading-cells="14" />
       <CellGrid label="Quotes" :groups="[]"><template #empty>No quotes to check yet. Take them from the archive.</template></CellGrid>
-      <CellGrid label="Quotes" :groups="[]" error="The server did not answer." />
+      <CellGrid label="Quotes" :groups="reads.first === 'done' ? archive : []" :states="outcomes" :loading="reads.first === 'trying'" :error="reads.first === 'done' ? undefined : 'The quotes could not be read.'" @retry="read('first')" />
+      <CellGrid label="Quotes" :groups="archive" :states="outcomes" :loading="reads.later === 'trying'" :error="reads.later === 'done' ? undefined : 'Not updated since 08:52.'" @retry="read('later')" />
     </div>
   </section>
 </template>

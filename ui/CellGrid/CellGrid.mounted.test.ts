@@ -100,5 +100,25 @@ test('loading has its places, nothing says so, an error can be tried again', asy
   props['error'] = 'The server did not answer.'
   await settle()
   root.querySelector('button')!.click()
-  expect([root.querySelector('[role=status]')!.textContent!.includes('The server did not answer.'), tries]).toEqual([true, 1])
+  expect([root.querySelector('[role=alert]')!.textContent!.includes('The server did not answer.'), tries]).toEqual([true, 1])
+})
+
+test('a place that is empty has a state of its own, said once; the legend shows which state holds something', () => {
+  const holds: CellState[] = [{ key: 'stock', label: 'Can be taken' }, { key: 'free', label: 'Free place' }]
+  const bins: CellGroup[] = [{ key: 'bins', cells: [cell('a', 'stock', 0.4), cell('b', 'stock', 0), cell('c', 'free', 0)] }]
+  const { root, all } = show({ states: holds, groups: bins })
+  // An emptied bin of a state that also holds something still says that it is empty.
+  expect(all().map(each => each.getAttribute('aria-label'))).toEqual(['Case a, 40% full, Can be taken', 'Case b, empty, Can be taken', 'Case c, Free place'])
+  expect(all().map(each => 'vacant' in each.dataset)).toEqual([false, true, true])
+  expect([...root.querySelectorAll('.ui-cell-grid__key')].map(each => each.querySelector('i') !== null)).toEqual([true, false])
+})
+
+test('a failed refresh takes no cell away; after Retry the focus stays in the piece', async () => {
+  const { root, props, all } = show({ error: 'Not updated since 08:52.' })
+  await settle()
+  expect([all().length, root.querySelector('[role=alert]')!.textContent!.includes('Not updated since 08:52.')]).toEqual([4, true])
+  root.querySelector('button')!.focus()
+  props['error'] = undefined
+  await settle()
+  expect([root.querySelector('button'), document.activeElement]).toEqual([null, root.querySelector('.ui-cell-grid')])
 })

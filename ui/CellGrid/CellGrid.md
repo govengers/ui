@@ -4,7 +4,7 @@ tier: primitive
 group: Figures
 line: Up to 500 things at once, one cell each with its state in shape and colour, one of them opened or found
 intent: [heatmap, status grid, test results, warehouse map, bin occupancy, rack, import rows, run history, matrix, eval cases]
-uses: [Button, Icon, Tooltip, format]
+uses: [Button, Icon, Tooltip, focus, format]
 livewire: false
 status: ready
 laws: [von-restorff-effect, law-of-similarity]
@@ -13,7 +13,7 @@ laws: [von-restorff-effect, law-of-similarity]
 # CellGrid
 
 One small cell per thing: test cases, bins of a rack, rows of an import. The normal case is plain, every other state
-has a colour and an icon, so the three that matter stand out of four hundred. The name of the cell under the pointer
+has a colour and an icon, and `danger` is a solid cell, so the three that matter stand out of four hundred. The name of the cell under the pointer
 or the focus stands below, in line with it.
 
 ## When to use it
@@ -51,19 +51,21 @@ Do not load:
 |------|------|---------|-------|
 | `label` | `string` | required | what the cells are; the name of the grid, not shown |
 | `groups` | `readonly CellGroup[]` | required | `{ key, label?, cells, columns?, across?, down? }`. Without `columns` as many cells stand side by side as fit |
-| `states` | `readonly CellState[]` | `[]` | `{ key, label, icon?, tone? }` in the order of the legend, which counts them. The normal case has no icon |
+| `states` | `readonly CellState[]` | `[]` | `{ key, label, icon?, tone? }` in the order of the legend, which counts them. The normal case has no icon. `danger` for what needs somebody now: its cells are solid, the other tones only tinted |
 | `modelValue` | `string \| null` | none | with `v-model`: the key of the open cell, `null` for none. Without it cells can only be read |
 | `state` | `string \| null` | none | with `v-model:state`: the state the legend filters by, `null` for none, `''` for "Not known yet" |
 | `found` | `readonly string[] \| null` | `null` | the keys a search found: marked and counted, the others fade. `null`: nobody searches |
 | `size` | `sm \| md \| lg` | `md` | 24, 40 or 72 px wide; `lg` has room for an amount |
 | `show` | `all \| cells` | `all` | `cells`: one row of small marks for a table, named by its counts |
-| `loading` | `boolean` | `false` | empty places while there are no cells; cells that are there stay |
+| `loading` | `boolean` | `false` | empty places while there are no cells; cells that are there stay and pale after a moment |
 | `loadingCells` | `number` | `40` | how many places |
-| `error` | `string` | none | why it could not be read, with a button to try again |
+| `error` | `string` | none | why it could not be read, with a button to try again; under the cells when some are there |
 
 A cell is `{ key, label, text?, state?, level? }`. `label` is its whole name, `text` the number or code inside it.
 `level` is how full it is, 0 to 1; more than 1 is too much, red behind a line at the limit. `null` in `cells` is a place
-without a cell. A cell without one of the `states` is dashed and says "Not known yet".
+without a cell. A cell without one of the `states` is dashed and says "Not known yet". With `level` 0 it is empty:
+an outline without a ground. A state that only empty cells have ("Free place") says so by its own name, and its key in
+the legend is an outline too.
 
 ```vue
 <CellGrid v-model="open" v-model:state="outcome" label="Refund cases" :groups="cases" :states="outcomes" />
@@ -106,11 +108,13 @@ A state that comes in fades to its colour in `--ui-duration`, its icon with it; 
 
 `role="grid"` named by `label`, a `rowgroup` per group, a `gridcell` per cell, named with everything it shows:
 "A-06-1: Lifting column, 650 mm, 24, 20% over, Can be taken". With `v-model` cells are buttons with `aria-selected`; states
-are buttons with `aria-pressed`. How many a search found is a `role="status"`.
+are buttons with `aria-pressed`. How many a search found is a `role="status"`, what went wrong a `role="alert"`; the
+button beside it is `data-action="retry"`, and the focus stays in the grid when it goes.
 
 ## Gotchas
 
 - 500 cells at most; it draws them all. More: groups that open one by one, or a [Table](../Table/Table.md) with a filter.
+- Ask for what somebody can take or fill as a state of its own ("Free place"): the legend then counts it and filters by it.
 - Give the states that matter an icon of their own shape; two states with the same icon differ by colour alone.
 - Keep the object of a cell that has not changed: only new objects are drawn again.
 - What a cell opens stands beside the grid or in a [Dialog](../Dialog/Dialog.md), not in the cell.
