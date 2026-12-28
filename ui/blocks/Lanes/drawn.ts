@@ -23,7 +23,7 @@ export interface Drawn {
   beside: string
   /** After the name behind the bar, or alone there: what is wrong, or where it was. */
   extra: string
-  /** Too narrow for a border on both sides, or as short as such a one of the same state in its row: they look the same. */
+  /** Too narrow for a border on both sides, or near it beside such a one of the same state: they look the same. */
   thin: boolean
   /** It goes on outside of the range. */
   cutStart: boolean
@@ -103,7 +103,7 @@ export function drawnOf({ items, trackOf, axis, px, rowLabel, rowFixed = false, 
       detail: inside === '' ? '' : item.detail ?? '',
       beside: (long && !fits) || nameOnly ? name : '',
       extra: long || extraOnly ? extra : '',
-      thin: !shown.mark && width < (solid.has(item.state) ? short : bare),
+      thin: !shown.mark && width < (solid.has(item.state) ? 2 * bare : bare),
       cutStart: shown.start < axis.from,
       cutEnd: shown.end > axis.to,
     }
