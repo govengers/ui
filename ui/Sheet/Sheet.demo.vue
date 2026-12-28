@@ -192,7 +192,7 @@ const size = ref<keyof typeof sizes>()
 .list { max-width: 44rem; margin: 0; padding: 0; list-style: none; border-block: var(--ui-border-width) solid var(--ui-divider); }
 .row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto 5.5rem auto; align-items: center; gap: var(--ui-space-4); padding: var(--ui-space-2); }
 .row + .row { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
-.open { display: grid; min-width: 0; padding: 0; border: 0; background: none; text-align: start; overflow-wrap: anywhere; }
+.open { display: grid; align-content: center; min-width: 0; min-height: var(--ui-touch-min); padding: 0; border: 0; background: none; text-align: start; overflow-wrap: anywhere; }
 .open::after { content: ""; position: absolute; inset: 0; }
 .open:focus-visible { outline: none; }
 .row:has(.open:focus-visible) { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
