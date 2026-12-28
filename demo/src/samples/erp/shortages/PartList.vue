@@ -45,13 +45,13 @@ useShortcuts(() => t('erp.shortages.title'), () => [
 /** Enter on a link opens the part and goes on into it; a mouse stays in the list. */
 const pressed = (event: MouseEvent): void => { if (event.detail === 0) setTimeout(() => emit('enter')) }
 
-defineExpose({ focus, isHidden: () => root.value?.offsetParent === null })
+defineExpose({ focus, isHidden: () => root.value !== null && getComputedStyle(root.value).display === 'none' })
 </script>
 
 <template>
   <nav ref="root" class="parts" :aria-label="t('erp.shortages.list')" :aria-busy="loading || undefined">
     <div v-if="loading" class="waiting"><span v-for="row in 7" :key="row"><Skeleton width="60%" /><Skeleton width="85%" /></span></div>
-    <TransitionGroup v-else name="row">
+    <TransitionGroup v-else name="row" @leave="(_, done) => done()">
       <template v-for="{ group, rows: parts } in groups" :key="group">
         <h2>{{ t(`erp.shortages.group.${group}`) }}<span>{{ parts.length }}</span></h2>
         <RouterLink v-for="row in parts" :key="row.item" class="part" :to="{ query: { part: row.item } }" :data-part="row.item" :aria-current="row.item === current || undefined" @click="pressed">
@@ -81,5 +81,4 @@ h2 { display: flex; justify-content: space-between; padding: var(--ui-space-5) v
 
 /* A part that is covered goes at once, the others close up. */
 .row-move { transition: transform calc(var(--ui-moves) * var(--ui-duration)) var(--ui-ease-out); }
-.row-leave-active { display: none; }
 </style>

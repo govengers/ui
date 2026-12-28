@@ -9,7 +9,7 @@ export const story: Story = {
   goal: messages.en.erp.story.goal,
   steps: [
     { path: '/', target: { selector: '[data-page="shortages"] .ui-page-header' }, say: told('open'), look: true },
-    { target: { selector: '[data-story="pick"]' }, say: told('pick') },
+    { target: { selector: '[data-page="shortages"] .buttons .ui-button:last-child' }, say: told('pick') },
     { target: { selector: '[data-page="shortages"] [data-action="applyFixes"]' }, say: told('apply') },
     { target: { selector: '[data-part="CS-125"]' }, say: told('castor') },
     { target: { selector: '[data-page="shortages"] [data-action="bookReceipt"]' }, say: told('bookIn') },

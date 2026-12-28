@@ -34,7 +34,10 @@ const send = useCommands()
 
 const missing = computed(() => {
   const { shortage } = props.detail
-  return shortage === null ? '' : `${t(shortage.lasts ? 'erp.shortages.from' : 'erp.shortages.on', { quantity: words.value.quantity(shortage.short, shortage.unit), day: words.value.day(shortage.day) })}.`
+  if (shortage === null) return ''
+  const sentence = t(shortage.lasts ? 'erp.shortages.from' : 'erp.shortages.on', { quantity: words.value.quantity(shortage.short, shortage.unit), day: words.value.day(shortage.day) })
+  // "15. Jan." brings its own full stop.
+  return sentence.endsWith('.') ? sentence : `${sentence}.`
 })
 const places = computed(() => {
   const { hall, dockside, inspection, onOrder } = props.detail.whereabouts
@@ -67,12 +70,26 @@ const approve = (): Promise<void> => run(() => send('approvePurchase', { id: Str
 
 const promising = ref(false)
 
+interface Step { label: string; /** The command it sends; without one nothing is changed yet. */ action?: string; run: () => void }
+/** The one thing to do next. It stays the same button, so the focus stays on it from pick to apply. */
+const main = computed<Step | undefined>(() => {
+  const { cause, cheapest, unit, asked } = props.detail
+  if (picks.value.length > 0) return { label: t('erp.shortages.apply', { n: picks.value.length }, picks.value.length), action: 'applyFixes', run: () => void apply(picks.value) }
+  if (cause?.kind === 'arrived') return { label: words.value.say('erp.act.bookIn', { quantity: Number(cause.data['quantity']), unit }), action: 'bookReceipt', run: () => void bookIn() }
+  if (cause?.kind === 'approval') return { label: words.value.say('erp.act.approve', { order: cause.data['order'], amount: asked ?? 0 }), action: 'approvePurchase', run: () => void approve() }
+  return cheapest.length === 0 ? undefined : { label: t('erp.shortages.pick'), run: () => { picks.value = [...cheapest] } }
+})
+const other = computed<Step | undefined>(() => {
+  if (picks.value.length > 0) return { label: t('erp.shortages.clear'), run: () => { picks.value = [] } }
+  return props.detail.orders.length === 0 ? undefined : { label: t('erp.shortages.promise'), run: () => { promising.value = true } }
+})
+
 const root = useTemplateRef<HTMLElement>('root')
 useShortcuts(() => t('erp.shortages.title'), () => [
   { keys: 'mod+enter', label: t('erp.shortages.keys.apply'), when: picks.value.length > 0 && !props.locked, run: () => void apply(picks.value) },
 ])
 useShortcuts(() => t('erp.shortages.title'), () => [{ keys: 'escape', label: t('erp.shortages.keys.leave'), run: () => emit('leave') }], { scope: root })
-defineExpose({ focus: () => root.value?.focus({ preventScroll: true }), isHidden: () => root.value?.offsetParent === null })
+defineExpose({ focus: () => root.value?.focus({ preventScroll: true }), isHidden: () => root.value !== null && getComputedStyle(root.value).display === 'none' })
 </script>
 
 <template>
@@ -104,16 +121,10 @@ defineExpose({ focus: () => root.value?.focus({ preventScroll: true }), isHidden
 
     <ActionBar v-if="detail.shortage" class="bar" :sticky="false" align="between">
       <template #lead><FixBar :detail="detail" /></template>
-      <template v-if="picks.length > 0">
-        <Button :disabled="busy" @click="picks = []">{{ t('erp.shortages.clear') }}</Button>
-        <Button variant="primary" data-action="applyFixes" :loading="busy" :disabled="locked" @click="apply(picks)">{{ t('erp.shortages.apply', { n: picks.length }, picks.length) }}</Button>
-      </template>
-      <template v-else>
-        <Button v-if="detail.orders.length > 0" :disabled="locked" @click="promising = true">{{ t('erp.shortages.promise') }}</Button>
-        <Button v-if="detail.cause?.kind === 'arrived'" variant="primary" data-action="bookReceipt" :loading="busy" :disabled="locked" @click="bookIn">{{ words.say('erp.act.bookIn', { quantity: Number(detail.cause.data['quantity']), unit: detail.unit }) }}</Button>
-        <Button v-else-if="detail.cause?.kind === 'approval'" variant="primary" data-action="approvePurchase" :loading="busy" :disabled="locked" @click="approve">{{ words.say('erp.act.approve', { order: detail.cause.data['order'], amount: detail.asked ?? 0 }) }}</Button>
-        <Button v-else-if="detail.cheapest.length > 0" variant="primary" data-story="pick" :disabled="locked" @click="picks = [...detail.cheapest]">{{ t('erp.shortages.pick') }}</Button>
-      </template>
+      <div class="buttons">
+        <Button v-if="other" :disabled="locked || busy" @click="other.run">{{ other.label }}</Button>
+        <Button v-if="main" variant="primary" :data-action="main.action" :disabled="locked" :loading="busy" @click="main.run">{{ main.label }}</Button>
+      </div>
     </ActionBar>
     <PromiseDates v-model="promising" :orders="detail.orders" />
   </article>
@@ -142,12 +153,16 @@ dd { margin: 0; font-weight: var(--ui-weight-medium); font-variant-numeric: tabu
 .covered { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-4); }
 .covered p { display: flex; align-items: center; gap: var(--ui-space-2); margin: 0; color: var(--ui-success-ink); font-weight: var(--ui-weight-medium); }
 .bar { padding-inline: var(--ui-page-p); background: var(--ui-surface); }
+/* The sentence wraps before the buttons do. */
+.buttons { display: flex; gap: var(--ui-space-2); }
 
 /* The sentence over its buttons, which share the row. */
 @container part (max-width: 40rem) {
   header { grid-template-columns: minmax(0, 1fr); }
   dl { grid-row: 3; margin-block-start: var(--ui-space-2); }
   .bar { flex-direction: column; align-items: stretch; gap: var(--ui-space-2); }
+  .buttons { flex: 1; }
+  .buttons > * { flex: 1; }
 }
 @container shortages (max-width: 42rem) { .back { display: inline-flex; } }
 </style>

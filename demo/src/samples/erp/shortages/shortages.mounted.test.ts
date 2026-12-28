@@ -1,0 +1,139 @@
+// The morning of the operations manager on the screen: what the page says is what the plan works out,
+// each step does what its button promises, and Undo brings every figure back.
+import { describe, expect, test } from 'bun:test'
+import { settle } from '../../../../../scripts/test/mount'
+import { openSample, type OpenSample } from '../../testing'
+import type { Tables } from '../data/model'
+import type { Shown } from '../world/calls'
+
+type Open = OpenSample<Tables, Shown>
+const open = (path = '/', options: Parameters<typeof openSample>[2] = {}): Promise<Open> => openSample<Tables, Shown>('erp', path, options)
+const read = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
+const text = (root: ParentNode, selector: string): string => read(root.querySelector(selector))
+const texts = (root: ParentNode, selector: string): string[] => [...root.querySelectorAll(selector)].map(read)
+const line = (root: ParentNode): string => text(root, '.ui-page-header__subtitle')
+const count = (root: ParentNode): string => text(root, '.ui-app-shell__nav .ui-nav-entry__count')
+const main = (root: ParentNode): HTMLButtonElement => root.querySelector<HTMLButtonElement>('.buttons .ui-button:last-child')!
+const button = (name: string): HTMLElement => [...document.querySelectorAll('button')].find((each) => read(each) === name)!
+/** Vue drops an event of the millisecond its listener was attached in. */
+async function press(element: HTMLElement | null | undefined): Promise<void> {
+  expect(element).toBeTruthy()
+  await new Promise((resolve) => setTimeout(resolve, 2))
+  element!.click()
+  await settle(8)
+}
+async function key(name: string, options: KeyboardEventInit = {}): Promise<void> {
+  ;(document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: name, code: name, bubbles: true, cancelable: true, ...options }))
+  await settle(8)
+}
+
+describe('the morning', () => {
+  test('begins with the part that holds up most customers', async () => {
+    const { root } = await open()
+    expect(document.title).toBe('Shortages - Stillage')
+    expect(line(root)).toBe('5 customer orders will ship late, €46,333.00. Planned today at 05:30.')
+    expect(count(root)).toBe('4')
+    expect(texts(root, '.parts h2')).toEqual(['Customer orders late2', 'Production waits2', 'Order soon3'])
+    expect(text(root, '.parts [aria-current]')).toBe('Lifting column, 650 mm50 pcs short from 15 Jan4 orders late')
+    expect(text(root, '.why')).toBe('50 pcs short from 15 Jan. Vestrup Motion moved PO-3307 (40 pcs) from 14 Jan to 26 Jan.')
+    expect(text(root, '.sum')).toBe('No fix picked. 4 orders stay late, €40,353.00.')
+  })
+
+  test('a tick says what it would do and changes nothing', async () => {
+    const { root, engine } = await open()
+    const before = JSON.stringify(engine.store.tables)
+    await press(root.querySelector<HTMLInputElement>('[name="fix-transfer"]'))
+    expect(text(root, '.sum')).toBe('2 orders stay late, €20,865.00. No extra cost.')
+    expect(texts(root, '.moved')).toEqual(['19 Jan', '28 Jan'])
+    await press(button('Clear'))
+    expect(text(root, '.sum')).toStartWith('No fix picked.')
+    expect(JSON.stringify(engine.store.tables)).toBe(before)
+  })
+
+  test('ends with no late order after two steps, and Undo takes both back', async () => {
+    const { root } = await open()
+    await press(main(root))
+    expect(text(root, '.sum')).toBe('All 4 orders ship as promised. €186.00 on top. Assembly on 26 Jan goes to 26.8 of 24 h')
+    await press(main(root))
+    expect(line(root)).toStartWith('1 customer order will ship late, €5,980.00.')
+    expect(count(root)).toBe('3')
+    // The part stays open though it has left the list, and leads on to the next one.
+    expect(root.querySelector('[data-part="AC-650"]') === null).toBe(true)
+    expect(text(root, '.covered')).toBe('All 4 orders it held up ship as promised.Next part: Castor 125 mm, with brake')
+    await press(root.querySelector<HTMLElement>('.covered a'))
+    expect(text(root, '.why')).toContain('60 pcs of PO-3318 have stood at dock 2 since 07:10, not booked in.')
+    expect(read(main(root))).toBe('Book in 60 pcs')
+    await press(main(root))
+    expect(line(root)).toStartWith('Every customer order ships as promised.')
+    expect(texts(root, '.parts h2')).toEqual(['Production waits2', 'Order soon3'])
+
+    await key('z', { code: 'KeyZ', ctrlKey: true })
+    await key('z', { code: 'KeyZ', ctrlKey: true })
+    expect(line(root)).toStartWith('5 customer orders will ship late, €46,333.00.')
+    expect(count(root)).toBe('4')
+  })
+
+  test('new dates can be promised for what stays late', async () => {
+    const { root, engine } = await open()
+    await press(button('Promise new dates'))
+    const dates = [...document.querySelectorAll<HTMLInputElement>('#promise-dates input')]
+    expect(dates.map((input) => [input.name, input.value])).toEqual([['SO-4121', '2027-01-28'], ['SO-4125', '2027-01-28'], ['SO-4130', '2027-01-28'], ['SO-4127', '2027-02-01']])
+    document.querySelector('#promise-dates')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    await settle(10)
+    expect(line(root)).toStartWith('1 customer order will ship late')
+    // The part is still missing in the hall, only no customer waits for it any more.
+    expect(text(root, '.parts [aria-current]')).toBe('Lifting column, 650 mm50 pcs short from 15 Jan4 orders wait')
+    expect(engine.context.shown('sales', 'SO-4121').daysLate).toBe(0)
+  })
+
+  test('a lot inside its limits is released, an order that waits is approved', async () => {
+    const { root, go } = await open('/?part=TU-6060')
+    await press(root.querySelector<HTMLInputElement>('[name="fix-release"]'))
+    expect(text(root, '.sum')).toBe('The gap is closed. No extra cost.')
+    await press(main(root))
+    expect(text(root, '.covered p')).toBe('Production can go on as planned.')
+    await go('/?part=TP-1500')
+    expect(read(main(root))).toStartWith('Approve PO-3324, €')
+    await press(main(root))
+    expect(root.querySelector('[data-part="TP-1500"]') === null).toBe(true)
+  })
+})
+
+describe('by keyboard', () => {
+  test('arrows open the next part, the right one goes into it, Escape comes back', async () => {
+    const { root, router } = await open()
+    root.querySelector<HTMLElement>('[data-part="AC-650"]')!.focus()
+    await key('ArrowDown')
+    expect(router.currentRoute.value.query['part']).toBe('CS-125')
+    expect((document.activeElement as HTMLElement).dataset['part']).toBe('CS-125')
+    expect(text(root, '.detail h2')).toBe('Castor 125 mm, with brake')
+    await key('ArrowUp')
+    await key('ArrowRight')
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Lifting column, 650 mm')
+    await press(root.querySelector<HTMLInputElement>('[name="fix-transfer"]'))
+    root.querySelector<HTMLElement>('.detail')!.focus()
+    await key('Enter', { ctrlKey: true })
+    expect(line(root)).toStartWith('3 customer orders will ship late')
+    await key('Escape')
+    expect((document.activeElement as HTMLElement).dataset['part']).toBe('AC-650')
+  })
+})
+
+describe('what is not there', () => {
+  test('nothing missing, nothing worked out, no such part', async () => {
+    expect(text((await open('/', { show: 'empty' })).root, 'main')).toContain('Nothing is missing')
+    const failed = (await open('/', { show: 'error' })).root
+    expect(text(failed, 'main')).toContain('The plan could not be worked out')
+    expect(failed.querySelector('.panes')).toBeNull()
+    expect(text((await open('/?part=XX-1')).root, 'main')).toContain('There is no part XX-1')
+  })
+
+  test('a refused step leaves everything as it is and says so', async () => {
+    const { root } = await open('/', { show: 'refuse' })
+    await press(main(root))
+    await press(main(root))
+    expect(line(root)).toStartWith('5 customer orders')
+    expect(text(document, '.ui-toast')).not.toBe('')
+    expect(root.querySelectorAll('.fixes input:checked')).toHaveLength(3)
+  })
+})
