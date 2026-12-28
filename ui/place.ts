@@ -3,7 +3,14 @@
 // element: placing every frame must not re-render the component.
 
 /** A place without an element: the pointer of a context menu, the caret of a mention list. */
-export interface Box { left: number; top: number; width: number; height: number }
+export interface Box {
+  left: number
+  top: number
+  width: number
+  height: number
+  /** The element it is in: when that is out of sight or gone, so is the place. */
+  within?: Element | undefined
+}
 
 export interface PlaceOptions {
   /** auto: below if it fits, above if only that fits, else the roomier side. end, start: beside the anchor. */
@@ -29,7 +36,7 @@ export interface PlaceOptions {
 export const screenEdge = 8
 
 /** A panel that does not fit wants at least this much room to scroll in, in rem: with large text a side is too small sooner. */
-const least = 20
+const least = 16
 
 /** Where a panel went, and the room it had there. */
 interface Went { side: 'bottom' | 'top' | 'end' | 'start' | 'over'; room: number }
@@ -78,10 +85,10 @@ function lay(anchor: Element | Box, panel: HTMLElement, options: PlaceOptions, b
   const box = target ? target.getBoundingClientRect() : anchor as Box
   const rtl = getComputedStyle(target ?? document.documentElement).direction === 'rtl'
   const { style } = panel
-  if (matchWidth) set(style, 'min-width', `${box.width}px`)
+  const screen = document.documentElement.clientWidth
+  if (matchWidth) set(style, 'min-width', `${Math.min(box.width, screen - 2 * screenEdge)}px`)
   // Not getBoundingClientRect: a panel is scaled while it opens, and its rect with it.
   const { offsetWidth: width, offsetHeight: height } = panel
-  const screen = document.documentElement.clientWidth
   const { top: roof, bottom: floor } = vertical()
   const right = box.left + box.width
   const bottom = box.top + box.height
@@ -89,7 +96,8 @@ function lay(anchor: Element | Box, panel: HTMLElement, options: PlaceOptions, b
   let side: Went['side']
   let left: number
   let top: number
-  let room = floor - roof - 2 * screenEdge
+  const tallest = Math.max(0, floor - roof - 2 * screenEdge)
+  let room = tallest
 
   if (placement === 'end' || placement === 'start') {
     // Beside the anchor. Where only the other side has room it goes there, so it never covers its
@@ -103,8 +111,9 @@ function lay(anchor: Element | Box, panel: HTMLElement, options: PlaceOptions, b
     left = at[went]
     top = line(box.top, box.height, height, align, false)
   } else {
-    const below = Math.max(0, floor - bottom - gap - screenEdge)
-    const above = Math.max(0, box.top - roof - gap - screenEdge)
+    // An anchor out of the screen gives no more than the screen.
+    const below = clamp(floor - bottom - gap - screenEdge, 0, tallest)
+    const above = clamp(box.top - roof - gap - screenEdge, 0, tallest)
     const rooms = { bottom: below, top: above, over: room }
     const needs = options.height ?? height
     const choose = (): keyof typeof rooms => {
@@ -122,8 +131,10 @@ function lay(anchor: Element | Box, panel: HTMLElement, options: PlaceOptions, b
     side = goes
     room = rooms[goes]
     left = line(box.left, box.width, width, align, rtl)
-    if (goes === 'over') top = clamp(bottom + gap, roof + screenEdge, floor - screenEdge - Math.min(height, room))
-    else top = goes === 'bottom' ? bottom + gap : box.top - gap - Math.min(height, room)
+    const shown = Math.min(height, room)
+    top = goes === 'top' ? box.top - gap - shown : bottom + gap
+    // Over its anchor, or held by a field in it while the anchor scrolled away: it stays in the screen.
+    if (goes === 'over' || bottom < roof || box.top > floor) top = clamp(top, roof + screenEdge, Math.max(roof + screenEdge, floor - screenEdge - shown))
   }
 
   left = Math.round(clamp(left, screenEdge, Math.max(screenEdge, screen - width - screenEdge)))
@@ -131,7 +142,7 @@ function lay(anchor: Element | Box, panel: HTMLElement, options: PlaceOptions, b
   top = Math.round(top)
   panel.dataset['placement'] = side
   panel.dataset['align'] = align
-  set(style, 'max-height', `${Math.max(0, room)}px`)
+  set(style, 'max-height', `${room}px`)
   set(style, 'top', `${top}px`)
   set(style, 'left', `${left}px`)
   const beside = side === 'end' || side === 'start'
@@ -161,7 +172,7 @@ const typing = 'input, textarea, select, [contenteditable]'
  * container, resizing and a live update that moves the anchor's row. The side is chosen once and stays
  * as long as the panel has its room there. An anchor that scrolled out of sight or left the page takes
  * its panel along: the panel hides at once and `lost` runs (close it), unless a field in the panel
- * holds the focus. The answer ends it.
+ * holds the focus; then it stays at the edge of the screen. The answer ends it.
  */
 export function follow(anchor: () => Element | Box | null, panel: HTMLElement, options: () => PlaceOptions, lost: () => void): () => void {
   let frame = 0
@@ -182,7 +193,7 @@ export function follow(anchor: () => Element | Box | null, panel: HTMLElement, o
   function step(time: number): void {
     frame = requestAnimationFrame(step)
     const found = anchor()
-    const target = found instanceof Element ? boxed(found) : undefined
+    const target = found instanceof Element ? boxed(found) : found?.within
     if (target !== watched) {
       if (watched) sight?.unobserve(watched)
       if (target) sight?.observe(target)
@@ -200,7 +211,7 @@ export function follow(anchor: () => Element | Box | null, panel: HTMLElement, o
         return
       }
     }
-    if (found && (!target || target.isConnected)) put(found)
+    if (found && target?.isConnected !== false) put(found)
   }
 
   function stop(): void {

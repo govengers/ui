@@ -63,6 +63,29 @@ export function goOnAt(element: Element | null | undefined): boolean {
   return true
 }
 
+let ended = (): void => undefined
+/**
+ * Call it when a press opens or closes something and the focus moves with it. A key that is still held
+ * would press what has the focus now, again and again: its repeats end here, until it comes up or another
+ * key goes down.
+ */
+export function endRepeats(): void {
+  ended()
+  const guard = (event: KeyboardEvent): void => {
+    if (event.type === 'keyup' || !event.repeat) return ended()
+    if (event.key !== 'Enter' && event.key !== ' ') return
+    event.preventDefault()
+    event.stopImmediatePropagation()
+  }
+  window.addEventListener('keydown', guard, true)
+  window.addEventListener('keyup', guard, true)
+  ended = () => {
+    window.removeEventListener('keydown', guard, true)
+    window.removeEventListener('keyup', guard, true)
+    ended = () => undefined
+  }
+}
+
 /** After the focus went back: how long it still follows an element that goes away, in ms. A deleted row often leaves with the push. */
 const follows = 5000
 
@@ -119,7 +142,7 @@ export function rememberFocus(from: Element | null = document.activeElement): ()
 }
 
 /**
- * For a piece that takes one of its own controls away, like Retry when the numbers have come: while the
+ * For a piece that takes one of its own controls away or shuts it, like Retry when the numbers have come: while the
  * piece stands, the focus stays in it. `to` is what takes it, and without an answer the piece itself,
  * from where Tab goes on with what is in it. Call it in `setup`.
  */
@@ -128,7 +151,8 @@ export function useKeptFocus(piece: Readonly<Ref<HTMLElement | null>>, to?: () =
     const held = document.activeElement
     if (!held || held === piece.value || !piece.value?.contains(held)) return
     void nextTick(() => {
-      if (!held.isConnected && document.activeElement === document.body && piece.value) hold(to?.() ?? piece.value)
+      const lost = !held.isConnected || held.matches(':disabled')
+      if (lost && [held, document.body].includes(document.activeElement as HTMLElement) && piece.value) hold(to?.() ?? piece.value)
     })
   })
 }

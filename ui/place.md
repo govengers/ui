@@ -49,16 +49,17 @@ Do not load:
 | `place(anchor, panel, options?)` | places it once |
 | `boxed(element)` | the element, or the first one with a box inside a `display: contents` wrapper |
 
-`anchor` is an element, or a `Box` `{ left, top, width, height }` in screen px for a place without one.
+`anchor` is an element, or a `Box` `{ left, top, width, height, within? }` in screen px for a place without one.
+`within` is the element that place is in: when it scrolls out of sight or leaves the page, the panel does, too.
 
 | Option | Default | What |
 |--------|---------|------|
 | `placement` | `auto` | `auto` below or above; `bottom`, `top` never flip; `end`, `start` beside the anchor, on the other side when only that has room |
 | `align` | `start` | `start`, `center`, `end`: what lines up with the anchor. In a right-to-left page `start` is the right edge |
 | `gap` | `4` | px between anchor and panel |
-| `matchWidth` | `false` | the panel is at least as wide as the anchor |
+| `matchWidth` | `false` | the panel is at least as wide as the anchor, as far as the screen goes |
 | `height` | the panel's | chooses the side by this height, for a panel that will grow when its content arrives |
-| `cover` | `false` | `auto`: where it does not fit and both sides have less than 20rem (a phone on its side, its keyboard up, large text) it lies over its anchor and may be as high as the screen. Not for a list under a field somebody types in |
+| `cover` | `false` | `auto`: where it does not fit and both sides have less than 16rem (a phone on its side, its keyboard up, large text) it lies over its anchor and may be as high as the screen. Not for a list under a field somebody types in |
 | `whole` | `false` | `auto`: it is read as a whole, as a calendar is. Where it fits on neither side it lies over its anchor instead of being scrolled |
 
 ```ts
@@ -68,7 +69,7 @@ const leave = follow(() => trigger.value, panel, () => ({ align: 'end' }), () =>
 ```
 
 A menu at the pointer:
-`follow(() => ({ left: x, top: y, width: 0, height: 0 }), panel, () => ({ gap: 0 }), close)`.
+`follow(() => ({ left: x, top: y, width: 0, height: 0, within: row }), panel, () => ({ gap: 0 }), close)`.
 
 ## Motion
 
@@ -79,11 +80,12 @@ edge of the screen pushed it aside.
 ## Gotchas
 
 - `follow` chooses the side when the panel opens. It stays there while the content gets shorter or longer, so nothing
-  jumps from under a finger; it changes when the panel no longer fits there and has less than 20rem, or less than before.
+  jumps from under a finger; it changes when the panel no longer fits there and has less than 16rem, or less than before.
 - The panel is `position: fixed` with `inset: auto` and `margin: 0`, best in the top layer (`popover`):
   a transformed or `contain`ed ancestor would move it otherwise.
 - `top`, `left`, `max-height`, `min-width` (with `matchWidth`) and `visibility` of the panel belong to
   the script. Let the content scroll: the panel needs `overflow: auto`.
 - It measures `offsetWidth` and `offsetHeight`, so a panel that is scaled while it opens lands right.
-- While a field in the panel holds the focus, the panel stays, wherever its anchor goes.
+- While a field in the panel holds the focus, the panel stays, wherever its anchor goes: in the end at the edge of
+  the screen.
 - The room below ends at an on-screen keyboard (the visual viewport), except while the page is zoomed.

@@ -157,12 +157,23 @@ describe('no room to work in on either side', () => {
     expect(run(middle, [200, 700], { cover: true, whole: true }).side).toBe('over')
     expect(run(middle, [200, 100], { cover: true, whole: true }).side).toBe('bottom')
   })
-  test('20rem are room enough: it scrolls there, and with larger text that is more', () => {
+  test('16rem are room enough: it scrolls there, and with larger text that is more', () => {
     expect(run(middle, [200, 700], { cover: true })).toMatchObject({ side: 'top', room: '388px' })
     root.style.fontSize = '32px'
     expect(run(middle, [200, 700], { cover: true }).side).toBe('over')
     root.style.fontSize = ''
   })
+})
+
+test('its anchor scrolled away: it stays in the screen, no higher than that', () => {
+  expect(run({ left: 100, top: -400, width: 80, height: 40 }, [200, 300], { placement: 'bottom' })).toMatchObject({ top: '8px', room: '784px' })
+  expect(run({ left: 100, top: 1200, width: 80, height: 40 }, [200, 300], { placement: 'top' })).toMatchObject({ top: '492px', room: '784px' })
+})
+
+test('as wide as its anchor, but never wider than the screen', () => {
+  const node = panelOf(200, 100)
+  place(fake({ left: 0, top: 100, width: 1000, height: 40 }), node, { matchWidth: true })
+  expect(node.style.minWidth).toBe('984px')
 })
 
 describe('beside its anchor', () => {
@@ -266,6 +277,18 @@ describe('follow', () => {
     clip(false)
     await wait(420)
     expect([panel.style.visibility, lost, watching]).toEqual(['', 1, 0])
+    stop()
+  })
+
+  test('a place in an element goes with it, as the pointer in a row that scrolls out of its list', async () => {
+    let lost = 0
+    const row = fake({ left: 100, top: 100, width: 400, height: 40 })
+    const panel = panelOf(200, 100)
+    const stop = follow(() => ({ left: 120, top: 110, width: 0, height: 0, within: row }), panel, () => ({}), () => lost++)
+    await wait(40)
+    clip(false)
+    await wait(420)
+    expect(lost).toBe(1)
     stop()
   })
 

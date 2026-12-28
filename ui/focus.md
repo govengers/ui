@@ -46,7 +46,8 @@ Do not load:
 | Function | What |
 |----------|------|
 | `rememberFocus(from?)` | call it before the change; `from` is the element that holds the focus unless you name another. The answer is a function: call it after the change was rendered. On a touch screen it passes over text fields |
-| `useKeptFocus(piece, to?)` | in the `setup` of a piece that takes its own control away, like Retry once the numbers have come: the focus goes to what `to` answers, else to the piece itself, and Tab goes on from there. It waits as long as the read takes |
+| `useKeptFocus(piece, to?)` | in the `setup` of a piece that takes its own control away or shuts it, like Retry once the numbers have come: the focus goes to what `to` answers, else to the piece itself, and Tab goes on from there. It waits as long as the read takes |
+| `endRepeats()` | call it when a press opens or closes something and the focus moves with it: a key that is still held presses nothing where the focus is now |
 | `handFocusOn(part)` | for a part that takes itself off the page: a banner, an empty list. Call it before it goes; when the focus was in it you get a function to call once it is gone, else undefined. What stands in its place or follows it takes the focus: its first control, or itself where it has none. On a touch screen it passes over text fields, so that no keyboard opens |
 | `hold(element, still?)` | the focus on this very element, a heading or a box, which takes it only while it holds it: where somebody was led by an address or a list of contents. `still`: the page does not scroll to it |
 | `goOnAt(element)` | where a person goes on: the first control in it, else the element itself while it holds the focus. Not a text field on a touch screen; false then |
