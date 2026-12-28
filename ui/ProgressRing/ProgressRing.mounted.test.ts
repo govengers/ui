@@ -23,7 +23,7 @@ test('at 1rem what is missing is a gap one sees, and what is there more than a d
 test('more than everything is said, and the ring is full', () => {
   const root = show({ value: 1.24 })
   expect(text(root.querySelector('.ui-ring__percent'))).toBe('124%')
-  expect(arc(root)).toBe('100 200')
+  expect(arc(root)).toBe('101 200')
 })
 
 test('not known, and nothing of nothing, are said and no zero', () => {

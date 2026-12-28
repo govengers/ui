@@ -58,9 +58,9 @@ const image = computed(() => (props.show === 'ring' || props.size === 'sm' ? { r
       <svg viewBox="0 0 100 100" aria-hidden="true">
         <circle v-if="share === undefined" cx="50" cy="50" :r="radius" pathLength="100" class="ui-ring__unknown" :style="{ strokeDasharray: drawn.dashes }" />
         <template v-else>
-          <!-- Both are there from the first paint on, so that each new value is reached from the old one. -->
+          <!-- Both are there from the first paint on, so that each new value is reached from the old one. A full one goes past its start, or a hairline shows there. -->
           <circle cx="50" cy="50" :r="radius" pathLength="100" class="ui-ring__rest" :style="{ strokeDasharray: `0 ${long + gap} ${Math.max(0, 100 - long - 2 * gap)} 200` }" />
-          <circle cx="50" cy="50" :r="radius" pathLength="100" class="ui-ring__arc" :stroke-width="stroke" :data-none="long === 0 || undefined" :style="{ strokeDasharray: `${long} 200` }" />
+          <circle cx="50" cy="50" :r="radius" pathLength="100" class="ui-ring__arc" :stroke-width="stroke" :data-none="long === 0 || undefined" :style="{ strokeDasharray: `${long === 100 ? 101 : long} 200` }" />
         </template>
       </svg>
       <span v-if="size !== 'sm' && percent" class="ui-ring__percent ui-display" :style="{ '--chars': percent.length }">{{ percent }}</span>
