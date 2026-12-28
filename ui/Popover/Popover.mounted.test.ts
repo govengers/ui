@@ -1,0 +1,107 @@
+// Popover mounted (D69): where the focus goes when it opens and closes, and that a press inside
+// keeps it open.
+import { afterEach, expect, test } from 'bun:test'
+import { defineComponent, h, nextTick, ref } from 'vue'
+import { key, mount, settle, type Mounted } from '../../scripts/test/mount'
+import { isShown, usePopovers } from '../../scripts/test/popover'
+import Popover from './Popover.vue'
+
+usePopovers()
+let view: Mounted | undefined
+afterEach(() => {
+  view?.unmount()
+  view = undefined
+})
+
+type Scope = { toggle: () => void; expanded: Record<string, unknown> }
+const trigger = ({ toggle, expanded }: Scope) => h('button', { type: 'button', id: 'trigger', ...expanded, onClick: toggle }, 'Move')
+const show = (props: Record<string, unknown> = {}, content: () => unknown = () => [h('p', 'Text'), h('input', { name: 'day' }), h('button', 'Move delivery')]) => {
+  view = mount(Popover, () => props, { trigger, default: content })
+  return view
+}
+const button = (): HTMLButtonElement => document.querySelector('#trigger')!
+const panel = (): HTMLElement => document.querySelector('.ui-popover__panel')!
+/** A press as the browser sends it: the pointer, the focus, the click. */
+function press(element: HTMLElement): void {
+  element.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+  element.focus()
+  element.click()
+}
+
+test('it opens on its first field, and Escape by hand or the page gives the focus back to the trigger', async () => {
+  const states: boolean[] = []
+  show({ 'onUpdate:modelValue': (value: boolean) => states.push(value) })
+  press(button())
+  expect([isShown(panel()), document.activeElement?.getAttribute('name')]).toEqual([true, 'day'])
+  await settle()
+  expect(button().getAttribute('aria-expanded')).toBe('true')
+  press(button())
+  await settle()
+  expect([isShown(panel()), document.activeElement?.id, states]).toEqual([false, 'trigger', [true, false]])
+})
+
+test('without a control in it the panel has the focus; autofocus false leaves it on the trigger', async () => {
+  show({ label: 'Note' }, () => h('p', 'Ring at gate 3.'))
+  press(button())
+  expect(document.activeElement).toBe(panel())
+  view!.unmount()
+  show({ autofocus: false })
+  press(button())
+  expect([isShown(panel()), document.activeElement?.id]).toEqual([true, 'trigger'])
+})
+
+test('a press on text or on a label keeps the focus in the panel, so it stays open; focus elsewhere closes it', async () => {
+  show()
+  const outside = document.body.appendChild(document.createElement('button'))
+  press(button())
+  // What the browser does with a press on something that takes no focus: the next one above that does.
+  expect(panel().getAttribute('tabindex')).toBe('-1')
+  panel().focus()
+  expect(isShown(panel())).toBe(true)
+  outside.focus()
+  expect(isShown(panel())).toBe(false)
+  outside.remove()
+})
+
+test('open from the start, it does not take the focus from the page', async () => {
+  show({ modelValue: true })
+  await settle()
+  expect([isShown(panel()), document.activeElement]).toEqual([true, document.body])
+})
+
+test('its title names it, and what is inside can close it', async () => {
+  const open = ref(false)
+  view = mount(defineComponent({ render: () => h(Popover, { title: 'Move the delivery', modelValue: open.value, 'onUpdate:modelValue': (value: boolean) => (open.value = value) }, {
+    trigger, default: () => h('p', 'Text'), actions: ({ close }: { close: () => void }) => h('button', { id: 'cancel', onClick: close }, 'Cancel'),
+  }) }))
+  press(button())
+  await settle()
+  expect(document.getElementById(panel().getAttribute('aria-labelledby')!)?.textContent).toBe('Move the delivery')
+  press(document.querySelector<HTMLElement>('#cancel')!)
+  await settle()
+  expect([open.value, document.activeElement?.id]).toEqual([false, 'trigger'])
+})
+
+test('the row that held the trigger goes with the action: the focus is on the next row', async () => {
+  const rows = ref(['one', 'two'])
+  view = mount(defineComponent({ render: () => h('ul', rows.value.map(row => h('li', { key: row }, h(Popover, null, {
+    trigger: ({ toggle, expanded }: Scope) => h('button', { id: row, ...expanded, onClick: toggle }, row),
+    default: ({ close }: { close: () => void }) => h('button', { id: `delete-${row}`, onClick: () => { close(); rows.value = rows.value.filter(each => each !== row) } }, 'Delete'),
+  })))) }))
+  press(document.querySelector<HTMLElement>('#one')!)
+  press(document.querySelector<HTMLElement>('#delete-one')!)
+  await nextTick()
+  await settle()
+  expect([rows.value, document.activeElement?.id]).toEqual([['two'], 'two'])
+})
+
+test('Escape in the panel, with the focus lost to nowhere before it opened, ends on the trigger', async () => {
+  show()
+  button().click()
+  expect(isShown(panel())).toBe(true)
+  key(document.activeElement!, 'Escape')
+  ;(document.activeElement as HTMLElement).blur()
+  panel().hidePopover()
+  await settle()
+  expect(document.activeElement?.id).toBe('trigger')
+})
