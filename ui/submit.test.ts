@@ -1,5 +1,5 @@
 // submit: one call behind a form, mounted; the browser's checks are jsdom's.
-import { afterEach, describe, expect, test } from 'bun:test'
+import { afterEach, describe, expect, jest, test } from 'bun:test'
 import { defineComponent, h, nextTick, ref, type VNodeChild } from 'vue'
 import { createI18n } from 'vue-i18n'
 import { mount, settle, type Mounted } from '../scripts/test/mount'
@@ -57,6 +57,28 @@ describe('the call', () => {
     expect(form.job.busy.value).toBe(false)
     await form.send()
     expect(calls.length).toBe(2)
+  })
+  test('says for a moment that it went through, not after a failure, and not into the next call', async () => {
+    const { calls, send } = call()
+    const { job } = show(send)
+    const seen = async () => { await settle(1); return job.done.value }
+    void job.submit()
+    calls[0]!.fail(new NetworkError('gone'))
+    expect(await seen()).toBe(false)
+    void job.submit()
+    calls[1]!.ok()
+    expect(await seen()).toBe(true)
+    void job.submit()
+    expect(await seen()).toBe(false)
+    jest.useFakeTimers()
+    calls[2]!.ok()
+    for (let round = 0; round < 8; round++) await nextTick()
+    expect(job.done.value).toBe(true)
+    jest.advanceTimersByTime(1499)
+    expect(job.done.value).toBe(true)
+    jest.advanceTimersByTime(1)
+    expect(job.done.value).toBe(false)
+    jest.useRealTimers()
   })
   test('answers every press with how it went', async () => {
     const { calls, send } = call()

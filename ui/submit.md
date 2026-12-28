@@ -52,13 +52,14 @@ Do not load:
 | `form` | for the `<form>`: `v-bind="form"` |
 | `submit()` | the same for a button without a form: `@click="submit"`; true when it went through |
 | `busy` | it runs: `loading` of the Button, `busy` of the Dialog |
+| `done` | true for 1.5 s after it went through: `done` of the Button, a tick in its place |
 | `error` | the sentence for beside the button, or empty |
 | `errors` | the sentences for the fields, by `name`: `error` of the Field |
 | `clear()` | forgets them: a dialog that opens again |
 
 ```vue
 <script setup lang="ts">
-const { form, busy, error, errors } = useSubmit(async () => {
+const { form, busy, done, error, errors } = useSubmit(async () => {
   await createSupplier(supplier)
   open.value = false
 })
@@ -66,7 +67,7 @@ const { form, busy, error, errors } = useSubmit(async () => {
 <template>
   <form v-bind="form">
     <Field label="Name" :error="errors.name" required><Input v-model="supplier.name" name="name" /></Field>
-    <Button type="submit" variant="primary" data-action="createSupplier" :loading="busy">Create supplier</Button>
+    <Button type="submit" variant="primary" data-action="createSupplier" :loading="busy" :done="done">Create supplier</Button>
     <p v-if="error" role="alert">{{ error }}</p>
   </form>
 </template>

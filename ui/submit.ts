@@ -13,6 +13,8 @@ export interface Submission {
   submit: () => Promise<boolean>
   /** It runs: the Button's `loading`, the Dialog's `busy`. A second press meanwhile does nothing. */
   busy: Readonly<Ref<boolean>>
+  /** True for a moment after it went through: the Button's `done`, a tick in its place. */
+  done: Readonly<Ref<boolean>>
   /** What went wrong, for beside the button; empty while nothing did, or while the fields say it. */
   error: Readonly<Ref<string>>
   /** What is wrong with a field, by its `name`: the Field's `error`. */
@@ -22,6 +24,9 @@ export interface Submission {
 }
 
 type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+/** How long `done` stays, in ms: long enough to be seen, over before the next press is meant. */
+const doneFor = 1500
+
 export type Translate = (key: string, named?: Record<string, unknown>) => string
 
 /**
@@ -31,12 +36,14 @@ export type Translate = (key: string, named?: Record<string, unknown>) => string
 export function useSubmit(send: (signal: AbortSignal) => Promise<unknown>): Submission {
   const { t } = useI18n()
   const busy = ref(false)
+  const done = ref(false)
   const error = ref('')
   const errors = reactive<Record<string, string>>({})
   /** What each refused field held when it was refused: its error is about that. */
   const refused = new Map<string, string>()
   const gone = new AbortController()
   let running: Promise<boolean> | undefined
+  let timer: ReturnType<typeof setTimeout> | undefined
 
   function refuse(name: string, sentence: string, control: Control | undefined): void {
     errors[name] = sentence
@@ -47,6 +54,8 @@ export function useSubmit(send: (signal: AbortSignal) => Promise<unknown>): Subm
     refused.delete(name)
   }
   function clear(): void {
+    clearTimeout(timer)
+    done.value = false
     error.value = ''
     for (const name of Object.keys(errors)) forget(name)
   }
@@ -63,6 +72,9 @@ export function useSubmit(send: (signal: AbortSignal) => Promise<unknown>): Subm
     busy.value = true
     try {
       await own(() => send(gone.signal))
+      if (gone.signal.aborted) return true
+      done.value = true
+      timer = setTimeout(() => (done.value = false), doneFor)
       return true
     } catch (failure) {
       // Nobody is there any more, or the person stopped it: no failure.
@@ -105,6 +117,7 @@ export function useSubmit(send: (signal: AbortSignal) => Promise<unknown>): Subm
   })
   onScopeDispose(() => {
     gone.abort()
+    clearTimeout(timer)
     for (const type of ['pointerdown', 'pointerup', 'pointercancel'] as const) window.removeEventListener(type, press, true)
   })
   function onLeave(event: Event): void {
@@ -137,6 +150,7 @@ export function useSubmit(send: (signal: AbortSignal) => Promise<unknown>): Subm
     },
     submit: () => start(null),
     busy: readonly(busy),
+    done: readonly(done),
     error: readonly(error),
     errors: readonly(errors),
     clear,
