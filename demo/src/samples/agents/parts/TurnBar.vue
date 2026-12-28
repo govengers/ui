@@ -37,7 +37,7 @@ const parts = computed(() => ({ worked: Math.max(minute, props.asked - props.fro
 .bar > * { flex: 0 1 0; min-inline-size: var(--ui-space-1); border-radius: 1px; }
 .bar > :first-child { border-start-start-radius: var(--ui-radius-sm); border-end-start-radius: var(--ui-radius-sm); }
 .bar > :last-child { border-start-end-radius: var(--ui-radius-sm); border-end-end-radius: var(--ui-radius-sm); }
-[data-part="worked"] { background: var(--ui-info); }
+[data-part="worked"] { background: var(--ui-muted); }
 [data-part="yours"] { background: var(--ui-accent); }
 [data-part="late"] { background: var(--ui-danger); }
 [data-part="left"] { background: var(--ui-track); }
