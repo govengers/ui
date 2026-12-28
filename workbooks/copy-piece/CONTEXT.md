@@ -13,7 +13,7 @@ from https://govengers.github.io/ui/copy.mjs. Both do the same and say the same;
 | Resource | When | Why |
 |----------|------|-----|
 | `stages/<current>/CONTEXT.md` | always | contract |
-| the finder: `<checkout>/INDEX.md`, or https://govengers.github.io/ui/llms.txt | stage 01, when no name was given | pieces by the words people say, and what to take for what is not here |
+| the finder: `<checkout>/INDEX.md`, or https://govengers.github.io/ui/llms.txt | stage 01, when no name was given and `copy list <word>` finds none | every piece in one line, by group |
 | the card of every piece asked for: `<checkout>/ui/<Name>/<Name>.md`, or `https://govengers.github.io/ui/ui/<Name>.md` | stage 01 | when to use it, an example, props, gotchas |
 | the project's `DESIGN.md`, `src/ui/INDEX.md` | stage 01 | what is there, which look |
 | the project's `src/api/api.ts` | stage 03, for a piece with live data | its descriptors |
