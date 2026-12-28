@@ -1,9 +1,8 @@
-// Figure mounted: by how much the person changed it shows for a moment and is said once. That a push
-// stays quiet is tested with ui/changed.ts: here a call another test left open would count as an act.
+// Figure mounted: by how much the person changed it shows for a moment and is said once.
 import { expect, jest, test } from 'bun:test'
 import { h, nextTick, reactive, type Component } from 'vue'
 import { mount } from '../../scripts/test/mount'
-import { own } from '../changed'
+import { disown, own } from '../changed'
 import Figure from './Figure.vue'
 
 function show(given: Record<string, unknown>, slots: Record<string, () => unknown> = {}) {
@@ -31,6 +30,8 @@ test('the own change: the number at once, the difference for a moment, said once
     expect(text('change')).toBe('-300')
     // Somebody else changes it later: what was said is about a number that is gone.
     jest.advanceTimersByTime(1600)
+    // Of a test that ran before in this process a call may still be open: with it nothing is somebody else's.
+    disown()
     props['value'] = 12
     await nextTick()
     await nextTick()
