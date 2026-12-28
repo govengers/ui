@@ -1,0 +1,39 @@
+<script setup lang="ts">
+// The application at the size of a stamp in its own colours, light, dark, or half of each: the tokens are
+// `light-dark()` pairs, so a `color-scheme` on the picture is all it takes, in every look.
+import type { Theme } from '../../ui/theme'
+
+defineProps<{ theme: Theme }>()
+</script>
+
+<template>
+  <div class="stamp" :data-theme="theme" aria-hidden="true">
+    <svg v-for="scheme in theme === 'auto' ? ['light', 'dark'] : [theme]" :key="scheme" viewBox="0 0 96 64" :style="{ colorScheme: scheme }" focusable="false">
+      <rect width="96" height="64" class="ground" />
+      <rect width="24" height="64" class="nav" />
+      <rect x="4" y="16" width="16" height="7" rx="1.500" class="current" />
+      <path d="M6 9h10M6 29.500h11M6 38h9M6 46.500h11" class="muted" />
+      <path d="M32 11h22" class="ink" />
+      <rect x="74" y="7.500" width="14" height="7" rx="1.500" class="primary" />
+      <rect x="32.500" y="21.500" width="55" height="35" rx="2" class="card" />
+      <path d="M38 30h24M38 39h17M38 48h21" class="words" /><path d="M74 30h8M76 39h6M73 48h9" class="ink thin" />
+    </svg>
+  </div>
+</template>
+
+<style scoped>
+.stamp { position: relative; aspect-ratio: 3 / 2; }
+.stamp svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Like the system: the day on one side of a slanted cut, the night on the other. */
+.stamp svg + svg { clip-path: polygon(62% 0, 100% 0, 100% 100%, 38% 100%); }
+path { fill: none; stroke-width: 2.5; stroke-linecap: round; }
+.ground { fill: var(--ui-bg); }
+.nav { fill: var(--ui-nav); }
+.current { fill: var(--ui-nav-current); }
+.card { fill: var(--ui-card-ground); stroke: var(--ui-border); }
+.primary { fill: var(--ui-primary); }
+.ink { stroke: var(--ui-ink); }
+.muted { stroke: var(--ui-nav-muted); }
+.words { stroke: var(--ui-muted); }
+.muted, .words, .thin { stroke-width: 1.5; }
+</style>

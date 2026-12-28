@@ -26,7 +26,7 @@ export const figures: Record<string, Figure> = {
   'building-a-form/which-control-for-a-choice': { view: lazy(() => import('./Choices.vue')), instead: true },
   'building-a-list-page/shape-top-to-bottom': { view: lazy(() => import('./ListParts.vue')) },
   'building-a-list-page/states-the-page-must-show': { view: lazy(() => import('./States.vue')) },
-  'building-a-settings-page/per-section': { view: view('/settings', 'The settings of the application') },
+  'building-a-settings-page/the-parts': { view: view('/settings', 'The settings of the application') },
   'file-uploads-and-jobs/uploads': piece('ui/blocks/FileUpload'),
   'file-uploads-and-jobs/jobs': piece('ui/blocks/JobProgress'),
   'login-and-session/flow': { view: view('/login', 'The sign-in of the application') },

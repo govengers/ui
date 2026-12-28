@@ -1,10 +1,10 @@
-// SettingsPage mounted (D69): the danger dialog's Delete stays enabled, refuses a wrong name with
-// a field error and the focus in the name, and runs confirmDelete on the right one (D95).
+// SettingsPage mounted (D69): what is typed is seen in the email before it is saved, edits outlive a look
+// at another part, a choice of appearance is worn at once, and only the right name deletes the workspace.
 import { afterEach, expect, test } from 'bun:test'
-import { nextTick, type Component } from 'vue'
+import { nextTick, reactive, type Component } from 'vue'
 import { company } from '../../demo/src/fake/people'
-import { key, mount, settle, type Mounted } from '../../scripts/test/mount'
-import { toasts } from '../../ui/Toast/toast'
+import { mount, settle, type Mounted } from '../../scripts/test/mount'
+import { useTheme } from '../../ui/theme'
 import SettingsPage from './SettingsPage.vue'
 
 let view: Mounted | undefined
@@ -13,101 +13,103 @@ afterEach(() => {
   view = undefined
 })
 
-async function openConfirm(): Promise<{ root: HTMLElement; panel: HTMLDialogElement; input: HTMLInputElement; remove: HTMLButtonElement }> {
-  view = mount(SettingsPage as Component, () => ({ tab: 'danger' }))
+async function open(props: Record<string, unknown> = {}): Promise<{ root: HTMLElement; props: Record<string, unknown> }> {
+  const own = reactive<Record<string, unknown>>({ tab: 'company', ...props })
+  view = mount(SettingsPage as Component, () => ({ ...own }))
   await settle()
-  const root = view.root
-  root.querySelector<HTMLButtonElement>('.settings-page__danger [data-action="deleteWorkspace"]')!.click()
-  await nextTick()
-  const panel = root.querySelector('dialog')!
-  return {
-    root, panel,
-    input: panel.querySelector<HTMLInputElement>('input[name="workspaceName"]')!,
-    remove: panel.querySelector<HTMLButtonElement>('[data-action="deleteWorkspace"]')!,
-  }
+  return { root: view.root, props: own }
 }
-
+const at = <Found extends HTMLElement>(root: ParentNode, selector: string): Found => root.querySelector<Found>(selector)!
+const text = (root: ParentNode, selector: string): string => (root.querySelector(selector)?.textContent ?? '').replace(/\s+/g, ' ').trim()
 async function type(input: HTMLInputElement, value: string): Promise<void> {
   input.value = value
   input.dispatchEvent(new InputEvent('input', { bubbles: true }))
   await nextTick()
 }
+const asks = (): boolean => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
 
-const error = (panel: HTMLElement) => panel.querySelector('.ui-field__error')?.textContent?.trim()
-
-test('a wrong name keeps the dialog open, shows the field error and focuses the name; typing clears it', async () => {
-  const { panel, input, remove } = await openConfirm()
-  const before = toasts.length
-  expect(panel.hasAttribute('open')).toBe(true)
-  expect(remove.disabled).toBe(false)
-  await type(input, 'Not the workspace')
-  remove.click()
+test('the email a customer reads follows the form, marks what the field changes, and speaks its own language', async () => {
+  const { root } = await open()
+  const name = at<HTMLInputElement>(root, 'input[name="companyName"]')
+  name.focus()
+  await type(name, 'Northwind Beans')
+  expect([...root.querySelectorAll('.mail [data-about]')].map((mark) => mark.textContent)).toEqual(['Northwind Beans', 'Northwind Beans'])
+  name.blur()
   await nextTick()
-  expect(panel.hasAttribute('open')).toBe(true)
-  expect(error(panel)).toBe('Type the workspace name exactly.')
-  expect(input.getAttribute('aria-invalid')).toBe('true')
-  expect(document.activeElement).toBe(input)
-  expect(toasts.length).toBe(before)
-  await type(input, 'Not the workspac')
-  expect(error(panel)).toBeUndefined()
+  expect(root.querySelector('.mail [data-about]')).toBeNull()
+
+  const language = at<HTMLSelectElement>(root, 'select[name="language"]')
+  language.value = 'de'
+  language.dispatchEvent(new Event('change', { bubbles: true }))
+  await nextTick()
+  expect(text(root, '.mail')).toContain('Viele Grüße')
+  expect(text(root, '.mail')).toMatch(/\d €/)
+  expect(text(root, 'h1')).toBe('Settings')
 })
 
-test('closing clears the refusal and the typed name', async () => {
-  const { root, panel, input, remove } = await openConfirm()
-  await type(input, 'Not the workspace')
-  remove.click()
+test('edits outlive a look at another part, whose tab says so, and leaving asks', async () => {
+  const { root, props } = await open()
+  expect(asks()).toBe(false)
+  await type(at(root, 'input[name="supportEmail"]'), 'hello@ostermoor.example')
+  props['tab'] = 'mails'
   await nextTick()
-  expect(error(panel)).toBe('Type the workspace name exactly.')
-  panel.querySelector<HTMLButtonElement>('.ui-dialog__actions button:not([data-action])')!.click()
+  expect(text(root, '.ui-page-header nav a')).toBe('Company Unsaved changes')
+  expect(asks()).toBe(true)
+  props['tab'] = 'company'
   await nextTick()
-  expect(panel.hasAttribute('open')).toBe(false)
-  root.querySelector<HTMLButtonElement>('.settings-page__danger [data-action="deleteWorkspace"]')!.click()
-  await nextTick()
-  expect(error(panel)).toBeUndefined()
-  expect(input.value).toBe('')
+  expect(at<HTMLInputElement>(root, 'input[name="supportEmail"]').value).toBe('hello@ostermoor.example')
 })
 
-test('the right name runs confirmDelete: the dialog closes and a toast says so', async () => {
-  const { panel, input, remove } = await openConfirm()
-  const before = toasts.length
-  await type(input, ` ${company.name} `)
-  remove.click()
-  await nextTick()
-  expect(panel.hasAttribute('open')).toBe(false)
-  expect(toasts.length).toBe(before + 1)
-  expect(toasts.at(-1)?.message).toBe('Workspace deleted')
-})
-
-test('Enter in the name does what the Delete click does: refuses a wrong name, deletes on the right one', async () => {
-  const { panel, input } = await openConfirm()
-  const before = toasts.length
-  await type(input, 'Not the workspace')
-  key(input, 'Enter')
-  await nextTick()
-  expect(panel.hasAttribute('open')).toBe(true)
-  expect(error(panel)).toBe('Type the workspace name exactly.')
-  expect(document.activeElement).toBe(input)
-  await type(input, company.name)
-  key(input, 'Enter', { isComposing: true })
-  await nextTick()
-  expect(panel.hasAttribute('open')).toBe(true)
-  key(input, 'Enter')
-  await nextTick()
-  expect(panel.hasAttribute('open')).toBe(false)
-  expect(toasts.length).toBe(before + 1)
-})
-
-test('a notification switch saving at once leaves nothing unsaved: no leave prompt while it saves', async () => {
-  view = mount(SettingsPage as Component, () => ({ tab: 'notifications' }))
-  await settle()
-  const toggle = view.root.querySelector<HTMLButtonElement>('button[role="switch"][data-field="notifyByEmail"]')!
+test('a switch is saved by its press and leaves nothing unsaved', async () => {
+  const { root } = await open({ tab: 'mails' })
+  const toggle = at(root, '[role="switch"]')
   const before = toggle.getAttribute('aria-checked')
   toggle.click()
   await nextTick()
-  // The save is out (the fake engine answers on a later task): the form differs from the server now.
-  const unload = new Event('beforeunload', { cancelable: true })
-  window.dispatchEvent(unload)
-  expect(unload.defaultPrevented).toBe(false)
+  expect(asks()).toBe(false)
   await settle()
   expect(toggle.getAttribute('aria-checked')).not.toBe(before)
+})
+
+test('the choices of appearance are worn at once', async () => {
+  const chosen: string[] = []
+  const { root } = await open({ tab: 'appearance', look: 'a', looks: [{ value: 'a', label: 'Plain' }, { value: 'b', label: 'Warm' }], 'onUpdate:look': (look: string) => chosen.push(look) })
+  const { theme, density, motion } = useTheme()
+  const before = [theme.value, density.value, motion.value] as const
+  const page = document.documentElement
+  for (const [name, value] of [['look', 'b'], ['theme', 'dark'], ['density', 'compact'], ['motion', 'reduced'], ['locale', 'de']]) at(root, `[name="${name}"][value="${value}"]`).click()
+  await nextTick()
+  expect(chosen).toEqual(['b'])
+  expect([page.dataset['theme'], page.dataset['density'], page.dataset['motion']]).toEqual(['dark', 'compact', 'reduced'])
+  expect(text(root, 'h1')).toBe('Einstellungen')
+  ;[theme.value, density.value, motion.value] = before
+  await nextTick()
+})
+
+test('one look is no choice', async () => {
+  const { root } = await open({ tab: 'appearance', look: 'a', looks: [{ value: 'a', label: 'Plain' }] })
+  expect(root.querySelector('[name="look"]')).toBeNull()
+})
+
+test('deleting names what goes, wants the name typed, and drops what was not saved', async () => {
+  let gone = 0
+  const { root } = await open({ onDeleted: () => { gone += 1 } })
+  await type(at(root, 'input[name="companyName"]'), 'Something else')
+  expect(text(root, '.company__delete')).toMatch(/\d+ customers and \d+ orders are deleted for good, and all \d+ people/)
+  at(root, '.company__delete [data-action="deleteWorkspace"]').click()
+  await settle()
+  const dialog = at(document, 'dialog[open]')
+  // The name the workspace has, not the one being typed.
+  expect(text(dialog, 'h2')).toBe(`Delete the workspace of ${company.name}?`)
+  const field = at<HTMLInputElement>(dialog, 'input')
+  await type(field, 'Something else')
+  at(dialog, '[data-action="deleteWorkspace"]').click()
+  await settle()
+  expect(gone).toBe(0)
+  expect(field.getAttribute('aria-invalid')).toBe('true')
+  await type(field, company.name)
+  at(dialog, '[data-action="deleteWorkspace"]').click()
+  await settle()
+  expect(gone).toBe(1)
+  expect(asks()).toBe(false)
 })

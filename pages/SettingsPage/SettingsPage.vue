@@ -1,247 +1,113 @@
 <script setup lang="ts">
-// SettingsPage recipe (D8, building-a-settings-page): four tabs on ?tab=, each a stack of Cards
-// that are their own forms. General is a DetailForm over useLiveForm, Profile reads the user,
-// Notifications save on change, Danger zone confirms by typing the workspace name.
-import { computed, ref, watch } from 'vue'
+// SettingsPage recipe (D8, building-a-settings-page): the parts of the settings, one at a time on ?tab=,
+// chosen in a list beside them or in tabs above them. This file is the frame and the two forms, whose
+// edits outlive a look at another part; each part is a file of its own next to it. A part the
+// application does not have: delete its file, its line in `parts` and its tag.
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import { useLive, useLiveConnection } from '@/api/vue'
-// In a project: import { calls, live, uploads, type Settings, type UpdateSettings } from '@/api/api'
-import { calls, live, uploads, type Settings, type UpdateSettings } from '@/fake/api'
-import Avatar from '../../ui/Avatar/Avatar.vue'
-import Banner from '../../ui/Banner/Banner.vue'
-import Button from '../../ui/Button/Button.vue'
-import Card from '../../ui/Card/Card.vue'
-import Combobox from '../../ui/Combobox/Combobox.vue'
-import Dialog from '../../ui/Dialog/Dialog.vue'
-import Field from '../../ui/Field/Field.vue'
-import Input from '../../ui/Input/Input.vue'
+import { useLiveConnection } from '@/api/vue'
+// In a project: import { calls, live, type Settings, type UpdateMe, type UpdateSettings, type User } from '@/api/api'
+import { calls, live, type Settings, type UpdateMe, type UpdateSettings, type User } from '@/fake/api'
+import NavList from '../../ui/NavList/NavList.vue'
+import type { NavItem } from '../../ui/NavList/nav'
 import Page from '../../ui/Page/Page.vue'
 import PageHeader from '../../ui/PageHeader/PageHeader.vue'
-import RadioGroup from '../../ui/RadioGroup/RadioGroup.vue'
-import Select from '../../ui/Select/Select.vue'
-import Skeleton from '../../ui/Skeleton/Skeleton.vue'
-import Switch from '../../ui/Switch/Switch.vue'
-import Tabs, { type TabItem } from '../../ui/Tabs/Tabs.vue'
-import { toast } from '../../ui/Toast/toast'
+import Tabs from '../../ui/Tabs/Tabs.vue'
 import { useAgentAction } from '../../ui/agent/registry'
-import DetailForm from '../../ui/blocks/DetailForm/DetailForm.vue'
-import FileUpload from '../../ui/blocks/FileUpload/FileUpload.vue'
+import ApiKeyManager from '../../ui/blocks/ApiKeyManager/ApiKeyManager.vue'
 import { useLiveForm } from '../../ui/blocks/LiveForm/liveForm'
-import { useTheme, type Theme } from '../../ui/theme'
-import { deleteWorkspace, updateSettings } from './actions'
+import AppearanceSettings, { type LookOption } from './AppearanceSettings.vue'
+import CompanySettings from './CompanySettings.vue'
+import MailSettings from './MailSettings.vue'
+import ProfileSettings from './ProfileSettings.vue'
+import { updateMe, updateSettings } from './actions'
 import { messages } from './messages'
 
-const props = defineProps<{
-  /** Pins the tab instead of reading ?tab= (demo, tests). */
-  tab?: 'general' | 'profile' | 'notifications' | 'danger' | undefined
+const props = withDefaults(defineProps<{
+  /** Pins the part instead of reading ?tab= (demo, tests). */
+  tab?: 'company' | 'profile' | 'appearance' | 'mails' | 'keys' | undefined
+  /** `list`: the parts beside their content, for a shell without a column of its own. `tabs`: above it. A narrow page always has tabs. */
+  sections?: 'list' | 'tabs' | undefined
+  /** The looks a person may choose from; none: the application has one look and no such choice. */
+  looks?: readonly LookOption[] | undefined
+  look?: string | undefined
+}>(), { sections: 'list' })
+const emit = defineEmits<{
+  'update:look': [look: string]
+  /** The workspace is gone: sign out, or lead to another one. */
+  deleted: []
+}>()
+defineSlots<{
+  /** The picture of a look, in its choice. */
+  look?(scope: { look: string }): unknown
 }>()
 
-const { t, locale } = useI18n({ useScope: 'global', messages })
+const { t } = useI18n({ useScope: 'global', messages })
 const route = useRoute()
 const connection = useLiveConnection()
 
-const tabs = ['general', 'profile', 'notifications', 'danger'] as const
-const active = computed(() => props.tab ?? tabs.find(tab => tab === route.query['tab']) ?? 'general')
-const items = computed<TabItem[]>(() => [
-  { value: 'general', label: t('settings.tabs.general'), to: { query: { tab: 'general' } } },
-  { value: 'profile', label: t('settings.tabs.profile'), to: { query: { tab: 'profile' } } },
-  { value: 'notifications', label: t('settings.tabs.notifications'), to: { query: { tab: 'notifications' } } },
-  { value: 'danger', label: t('settings.tabs.danger'), to: { query: { tab: 'danger' } } },
-])
-
-// General: one form, Save sends only the touched fields.
-const general = useLiveForm({
-  target: live.settings,
-  params: {},
-  call: calls.updateSettings,
-  pick: (settings: Settings): UpdateSettings => ({
-    companyName: settings.companyName, supportEmail: settings.supportEmail, timezone: settings.timezone, language: settings.language,
-  }),
+// Save sends only the fields that were touched.
+const company = useLiveForm({
+  target: live.settings, params: {}, call: calls.updateSettings,
+  pick: ({ companyName, supportEmail, timezone, language }: Settings): UpdateSettings => ({ companyName, supportEmail, timezone, language }),
 })
-const timezones = [...new Set(['UTC', ...Intl.supportedValuesOf('timeZone')])].map(zone => ({ value: zone, label: zone.replaceAll('_', ' ') }))
-// Each language named in itself, so a user finds theirs whatever the current language is.
-const languages = ['en', 'de'].map(code => ({ value: code, label: new Intl.DisplayNames([code], { type: 'language' }).of(code) ?? code }))
+const profile = useLiveForm({ target: live.me, params: {}, call: calls.updateMe, pick: ({ name }: User): UpdateMe => ({ name }) })
 
-// Profile: the signed-in user, read only (the demo API has no updateUser call; see the card).
-const user = useLive(live.me)
-const { theme } = useTheme()
-const themes = computed(() => [
-  { value: 'auto', label: t('settings.profile.themeAuto') },
-  { value: 'light', label: t('settings.profile.themeLight') },
-  { value: 'dark', label: t('settings.profile.themeDark') },
-])
-function pictureUploaded(): void {
-  // REPLACE: set the picture on the user, e.g. calls.updateUser({ id }, { avatar: file.id }).
-  toast({ message: t('settings.profile.pictureUploaded'), variant: 'success' })
-}
+const parts = computed(() => [
+  { value: 'company', label: t('settings.parts.company'), edited: company.dirty.value },
+  { value: 'profile', label: t('settings.parts.profile'), edited: profile.dirty.value },
+  { value: 'appearance', label: t('settings.parts.appearance'), edited: false },
+  { value: 'mails', label: t('settings.parts.mails'), edited: false },
+  { value: 'keys', label: t('settings.parts.keys'), edited: false },
+] as const)
+const active = computed(() => props.tab ?? parts.value.find(({ value }) => value === route.query['tab'])?.value ?? 'company')
+const to = (part: string) => ({ query: { tab: part } })
+const tabs = computed(() => parts.value.map(({ value, label, edited }) => ({ value, label, to: to(value), mark: edited ? t('ui.unsavedChanges') : undefined })))
+const entries = computed(() => parts.value.map(({ value, label, edited }): NavItem => ({ id: value, label, to: to(value), mark: edited ? { icon: 'pencil', label: t('ui.unsavedChanges') } : undefined })))
 
-// Notifications: a switch saves on change; a refusal puts the server's value back.
-const notifications = useLiveForm({
-  target: live.settings,
-  params: {},
-  call: calls.updateSettings,
-  pick: (settings: Settings): UpdateSettings => ({ notifyByEmail: settings.notifyByEmail, weeklyDigest: settings.weeklyDigest }),
-  // a switch saves at once: nothing is left unsaved
-  leaveGuard: false,
-})
-async function toggle(name: 'notifyByEmail' | 'weeklyDigest', value: boolean): Promise<void> {
-  notifications.fields[name] = value
-  if (await notifications.save()) {
-    toast({ message: t('settings.notifications.saved'), variant: 'success' })
-    return
-  }
-  notifications.reset()
-  toast({ message: t('settings.notifications.failed'), variant: 'danger' })
+/** What was typed here goes with the workspace: nobody is asked about it on the way out. */
+function gone(): void {
+  company.reset()
+  profile.reset()
+  emit('deleted')
 }
 
-// Danger zone: Delete refuses until the name matches. It stays enabled, so a click says why: a field
-// error and the focus back in the name (D95). Enter in the name is the click (the dialog holds no
-// form). Typing or closing clears the error.
-const confirming = ref(false)
-const typed = ref('')
-const refused = ref(false)
-const nameInput = ref<InstanceType<typeof Input> | null>(null)
-const workspace = computed(() => general.item.value?.companyName ?? '')
-const matches = computed(() => workspace.value !== '' && typed.value.trim() === workspace.value)
-watch(typed, () => { refused.value = false })
-function requestDelete(): void {
-  if (matches.value) return confirmDelete()
-  refused.value = true
-  nameInput.value?.focus()
-}
-function onNameKeydown(event: KeyboardEvent): void {
-  // Not while an input method composes the name: that Enter commits the text.
-  if (event.key === 'Enter' && !event.isComposing) requestDelete()
-}
-function closed(): void {
-  typed.value = ''
-  refused.value = false
-}
-function confirmDelete(): void {
-  // REPLACE: the demo API has no deleteWorkspace call. A project calls it, then signs out:
-  // await connection.value.call(calls.deleteWorkspace, {}, undefined)
-  confirming.value = false
-  toast({ message: t('settings.danger.deleted') })
-}
+// REPLACE: what a key of your API may do.
+const scopes = computed(() => ['customers:read', 'customers:write', 'orders:read', 'orders:write'].map((value) => ({ value, label: t(`settings.keys.${value.replace(':', '_')}`) })))
 
-useAgentAction(updateSettings, params => connection.value.call(calls.updateSettings, {}, params as UpdateSettings))
-useAgentAction(deleteWorkspace, () => { confirming.value = true })
+useAgentAction(updateSettings, (params) => connection.value.call(calls.updateSettings, {}, params as UpdateSettings))
+useAgentAction(updateMe, (params) => connection.value.call(calls.updateMe, {}, params as UpdateMe))
 </script>
 
 <template>
-  <Page data-page="settings.general" width="content">
+  <Page data-page="settings.general" class="settings-page" :data-sections="sections">
     <PageHeader :title="t('settings.title')">
-      <template #tabs><Tabs :items="items" :model-value="active" :label="t('settings.tabsLabel')" /></template>
+      <template #tabs><Tabs :items="tabs" :model-value="active" :label="t('settings.title')" /></template>
     </PageHeader>
-
-    <DetailForm
-      v-if="active === 'general'"
-      :form="general"
-      :title="t('settings.general.title')"
-      action="updateSettings"
-    >
-      <template #default="{ fields, errors }">
-        <Field :label="t('settings.general.companyName')" :error="errors.companyName" required>
-          <Input v-model="fields.companyName" name="companyName" />
-        </Field>
-        <Field :label="t('settings.general.supportEmail')" :hint="t('settings.general.supportEmailHint')" :error="errors.supportEmail" required>
-          <Input v-model="fields.supportEmail" type="email" name="supportEmail" />
-        </Field>
-        <Field :label="t('settings.general.timezone')" :error="errors.timezone" required>
-          <Combobox v-model="fields.timezone" name="timezone" :options="timezones" />
-        </Field>
-        <Field :label="t('settings.general.language')" :hint="t('settings.general.languageHint')" :error="errors.language">
-          <Select v-model="fields.language" name="language" :options="languages" />
-        </Field>
-      </template>
-    </DetailForm>
-
-    <template v-else-if="active === 'profile'">
-      <Card :title="t('settings.profile.title')" as="section">
-        <Banner v-if="user.error.value" variant="danger">
-          {{ t('ui.loadFailed') }}
-          <template #action><Button size="sm" @click="user.retry()">{{ t('ui.retry') }}</Button></template>
-        </Banner>
-        <Skeleton v-else-if="user.loading.value" :lines="4" />
-        <div v-else-if="user.data.value" class="settings-page__stack">
-          <div class="settings-page__picture">
-            <Avatar :name="user.data.value.name" :src="user.data.value.avatar ?? undefined" size="lg" />
-            <FileUpload :upload="uploads.uploadFile" name="avatar" :accept="['image/png', 'image/jpeg']" shape="line" :max-files="1" :max-size="2 * 1024 * 1024" @uploaded="pictureUploaded" />
-          </div>
-          <Field :label="t('settings.profile.name')" :hint="t('settings.profile.readOnly')">
-            <Input :model-value="user.data.value.name" name="name" readonly />
-          </Field>
-          <Field :label="t('settings.profile.email')">
-            <Input :model-value="user.data.value.email" type="email" name="email" readonly />
-          </Field>
-        </div>
-      </Card>
-      <Card :title="t('settings.profile.appearance')" as="section">
-        <div class="settings-page__stack">
-          <Field :label="t('settings.profile.theme')" group>
-            <RadioGroup :model-value="theme" name="theme" :options="themes" @update:model-value="value => (theme = value as Theme)" />
-          </Field>
-          <Field :label="t('settings.profile.language')" :hint="t('settings.profile.languageHint')">
-            <Select :model-value="locale" name="locale" :options="languages" @update:model-value="value => (locale = value as 'en' | 'de')" />
-          </Field>
-        </div>
-      </Card>
-    </template>
-
-    <Card v-else-if="active === 'notifications'" :title="t('settings.notifications.title')" as="section">
-      <Banner v-if="notifications.error.value" variant="danger">
-        {{ t('ui.loadFailed') }}
-        <template #action><Button size="sm" @click="notifications.retry()">{{ t('ui.retry') }}</Button></template>
-      </Banner>
-      <Skeleton v-else-if="notifications.loading.value" :lines="2" />
-      <div v-else class="settings-page__stack">
-        <Switch
-          :model-value="notifications.fields.notifyByEmail"
-          name="notifyByEmail"
-          data-action="updateSettings"
-          :label="t('settings.notifications.notifyByEmail')"
-          @update:model-value="value => toggle('notifyByEmail', value)"
-        />
-        <Switch
-          :model-value="notifications.fields.weeklyDigest"
-          name="weeklyDigest"
-          data-action="updateSettings"
-          :label="t('settings.notifications.weeklyDigest')"
-          @update:model-value="value => toggle('weeklyDigest', value)"
-        />
-      </div>
-    </Card>
-
-    <template v-else>
-      <Card :title="t('settings.danger.title')" as="section">
-        <div class="settings-page__danger">
-          <p>{{ t('settings.danger.description') }}</p>
-          <Button variant="danger-quiet" data-action="deleteWorkspace" @click="confirming = true">{{ t('settings.danger.delete') }}</Button>
-        </div>
-      </Card>
-      <Dialog
-        v-model="confirming"
-        variant="danger"
-        size="sm"
-        :title="t('settings.danger.confirmTitle')"
-        :description="t('settings.danger.confirmDescription', { name: workspace })"
-        @close="closed"
-      >
-        <Field :label="t('settings.danger.confirmLabel')" :error="refused ? t('settings.danger.mismatch') : undefined">
-          <Input ref="nameInput" v-model="typed" name="workspaceName" autocomplete="off" @keydown="onNameKeydown" />
-        </Field>
-        <template #actions>
-          <Button @click="confirming = false">{{ t('ui.cancel') }}</Button>
-          <Button variant="danger" data-action="deleteWorkspace" @click="requestDelete">{{ t('settings.danger.delete') }}</Button>
-        </template>
-      </Dialog>
-    </template>
+    <div class="settings-page__body">
+      <div v-if="sections === 'list'" class="settings-page__list"><NavList :entries="entries" :current="entries.find(({ id }) => id === active) ?? null" :label="t('settings.title')" /></div>
+      <CompanySettings v-if="active === 'company'" :form="company" @deleted="gone" />
+      <ProfileSettings v-else-if="active === 'profile'" :form="profile" />
+      <AppearanceSettings v-else-if="active === 'appearance'" :looks="looks" :look="look" @update:look="emit('update:look', $event)">
+        <template v-if="$slots.look" #look="scope"><slot name="look" v-bind="scope" /></template>
+      </AppearanceSettings>
+      <MailSettings v-else-if="active === 'mails'" />
+      <ApiKeyManager v-else class="settings-page__keys" :target="live.apiKeys" :create="calls.createApiKey" :revoke="calls.revokeApiKey" :scopes="scopes" />
+    </div>
   </Page>
 </template>
 
 <style scoped>
-.settings-page__stack { display: grid; gap: var(--ui-space-4); }
-.settings-page__picture { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--ui-space-4); align-items: start; }
-.settings-page__danger { display: grid; gap: var(--ui-space-4); justify-items: start; }
+.settings-page { container-type: inline-size; }
+.settings-page__body { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.settings-page__list { display: none; }
+.settings-page__keys { max-width: var(--ui-content-max); }
+
+/* Room for a column of names: the list stays while the part scrolls, and the tabs go. */
+@container (min-width: 56rem) {
+  .settings-page[data-sections="list"] .settings-page__body { grid-template-columns: 12rem minmax(0, 1fr); column-gap: var(--ui-space-10); }
+  .settings-page[data-sections="list"] .settings-page__list { display: block; position: sticky; top: calc(var(--ui-sticky-top) + var(--ui-page-p)); }
+  .settings-page[data-sections="list"] :deep(.ui-page-header__tabs) { display: none; }
+}
 </style>

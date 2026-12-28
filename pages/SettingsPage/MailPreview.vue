@@ -1,0 +1,55 @@
+<script setup lang="ts">
+// What a customer reads: the confirmation of a real order, with the name, the address, the time and the
+// language as they stand in the form this moment, saved or not. The part the focused field is about is marked.
+// REPLACE: the words of your own mail; they are `settings.mail.*` in messages.ts, in each language.
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+// In a project: import type { Order, UpdateSettings } from '@/api/api'
+import type { Order, UpdateSettings } from '@/fake/api'
+import { formatCurrency } from '../../ui/format'
+
+const props = defineProps<{
+  fields: UpdateSettings
+  order: Order
+  /** The name of the field somebody is in. */
+  about?: string | undefined
+}>()
+
+const { t } = useI18n()
+/** In the language of the mails, whatever the reader of this page speaks. */
+const language = computed(() => props.fields.language ?? 'en')
+const say = (key: string, values: Record<string, unknown> = {}): string => t(`settings.mail.${key}`, values, { locale: language.value })
+const placed = computed(() => new Intl.DateTimeFormat(language.value, { dateStyle: 'long', timeStyle: 'short', timeZone: props.fields.timezone || 'UTC' }).format(new Date(props.order.createdAt)))
+</script>
+
+<template>
+  <figure class="mail">
+    <figcaption>{{ t('settings.mail.caption') }}</figcaption>
+    <div class="mail__sheet" :lang="language">
+      <dl class="mail__head">
+        <dt>{{ say('from') }}</dt><dd><span :data-about="about === 'companyName' || undefined">{{ fields.companyName }}</span></dd>
+        <dt>{{ say('replyTo') }}</dt><dd><span :data-about="about === 'supportEmail' || undefined">{{ fields.supportEmail }}</span></dd>
+      </dl>
+      <p class="mail__subject" :data-language="about === 'language' || undefined">{{ say('subject', { number: order.number }) }}</p>
+      <p>{{ say('greeting', { name: order.customerName }) }}</p>
+      <i18n-t keypath="settings.mail.body" tag="p" scope="global" :locale="language">
+        <template #time><span :data-about="about === 'timezone' || undefined">{{ placed }}</span></template>
+      </i18n-t>
+      <p>{{ say('total', { total: formatCurrency(order.total, language, order.currency) }) }}</p>
+      <p>{{ say('regards') }}<br><span :data-about="about === 'companyName' || undefined">{{ fields.companyName }}</span></p>
+    </div>
+  </figure>
+</template>
+
+<style scoped>
+.mail { min-width: 0; margin: 0; }
+.mail figcaption { margin-block-end: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.mail__sheet { display: grid; gap: var(--ui-space-3); padding: var(--ui-space-5); border: 1px solid var(--ui-paper-line); background: var(--ui-paper); color: var(--ui-on-paper); font-size: var(--ui-text-sm); line-height: var(--ui-leading); overflow-wrap: anywhere; }
+.mail__head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--ui-space-1) var(--ui-space-3); margin: 0; padding-block-end: var(--ui-space-3); border-block-end: 1px solid var(--ui-paper-line); }
+.mail__head dt { color: color-mix(in srgb, var(--ui-on-paper) 68%, var(--ui-paper)); }
+.mail__head dd { margin: 0; }
+.mail__subject { font-weight: var(--ui-weight-semibold); }
+/* A text marker's stroke over what the field changes. */
+.mail__sheet span { border-radius: 2px; transition: background-color var(--ui-duration-fast) var(--ui-ease), box-shadow var(--ui-duration-fast) var(--ui-ease); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.mail__sheet [data-about] { background: var(--ui-paper-mark); box-shadow: 0 0 0 2px var(--ui-paper-mark); }
+</style>
