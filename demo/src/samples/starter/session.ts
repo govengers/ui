@@ -31,5 +31,12 @@ export function signOut(): void {
 }
 export const isSignedOut = (): boolean => signedOut.has(useSample())
 
+/** The workspace of these visits is deleted, until they start over: Back leads to nothing that is gone. */
+const deleted = new WeakSet<object>()
+export const markDeleted = (): void => void deleted.add(useSample())
+
 /** Signed out, every view leads to the sign-in and from there back to itself. */
-export const signedInOnly: NavigationGuard = (to) => !isSignedOut() || { name: 'auth.login', query: to.fullPath === '/' ? {} : { redirect: to.fullPath } }
+export const signedInOnly: NavigationGuard = (to) => {
+  if (deleted.has(useSample())) return { name: 'deleted' }
+  return !isSignedOut() || { name: 'auth.login', query: to.fullPath === '/' ? {} : { redirect: to.fullPath } }
+}

@@ -185,6 +185,12 @@ describe('the start pages', () => {
     await go('/orders?tab=paid')
     expect(router.currentRoute.value.fullPath).toBe('/login?redirect=/orders?tab=paid')
     expect(document.title).toBe('Sign in - Ostermoor Coffee')
+    // The way over a forgotten password keeps the page that was wanted.
+    const link = (words: string): HTMLElement | undefined => [...root.querySelectorAll('a')].find((each) => each.textContent?.includes(words))
+    await press(link('Forgot password?'))
+    expect(router.currentRoute.value.fullPath).toBe('/auth/forgot?redirect=/orders?tab=paid')
+    await press(link('Back to sign-in'))
+    expect(router.currentRoute.value.fullPath).toBe('/login?redirect=/orders?tab=paid')
     const field = (name: string, value: string): void => {
       const input = root.querySelector<HTMLInputElement>(`[name="${name}"]`)!
       input.value = value
@@ -229,6 +235,9 @@ test('the settings change the application they stand in, and deleting the worksp
   expect(router.currentRoute.value.path).toBe('/deleted')
   expect(engine.store.tables.customers).toHaveLength(0)
   expect(text(root, 'h1')).toBe('Northwind Beans is gone')
+  // Back, or a link kept open somewhere: what is gone is not shown again.
+  await go('/settings?tab=appearance')
+  expect(router.currentRoute.value.path).toBe('/deleted')
 })
 
 test('nothing in the workspace reads as nothing, not as an error', async () => {

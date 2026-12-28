@@ -12,8 +12,8 @@ export const messages = {
         line: 'Customers, orders and what is still to be paid.',
         note: 'Cannot get in? Jonas in the office is there from 7:30, extension 12.',
         out: 'You are signed out.',
-        how: 'This is a sample, so the account of {name} is filled in. {other} works as well. The password of everybody is "secret".',
-        noMail: 'This is a sample and sends no mail. The password of everybody here is "secret".',
+        how: 'This is a sample, so the account of {name} is filled in. {other} works as well. The password of everybody is “secret”.',
+        noMail: 'This is a sample and sends no mail. The password of everybody here is “secret”.',
       },
       deleted: {
         title: '{name} is gone',
@@ -103,8 +103,8 @@ export const messages = {
         line: 'Kunden, Bestellungen und was noch zu zahlen ist.',
         note: 'Du kommst nicht hinein? Jonas im Büro ist ab 7:30 da, Durchwahl 12.',
         out: 'Du bist abgemeldet.',
-        how: 'Das ist ein Beispiel, deshalb steht das Konto von {name} schon da. {other} geht genauso. Das Passwort ist für alle "secret".',
-        noMail: 'Dieses Beispiel verschickt keine Post. Das Passwort ist für alle hier "secret".',
+        how: 'Das ist ein Beispiel, deshalb steht das Konto von {name} schon da. {other} geht genauso. Das Passwort ist für alle „secret“.',
+        noMail: 'Dieses Beispiel verschickt keine Post. Das Passwort ist für alle hier „secret“.',
       },
       deleted: {
         title: '{name} gibt es nicht mehr',

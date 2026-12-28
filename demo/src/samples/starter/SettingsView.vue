@@ -6,6 +6,7 @@ import { useRouter } from 'vue-router'
 import SettingsPage from '../../../../pages/SettingsPage/SettingsPage.vue'
 import LookMark from '../../site/frame/LookMark.vue'
 import { useSample } from '../sample'
+import { markDeleted } from './session'
 
 const router = useRouter()
 const { look, looks, wear } = useSample()
@@ -19,10 +20,14 @@ function choose(preset: string): void {
   chosen.value = preset
   wear(preset)
 }
+function gone(): void {
+  markDeleted()
+  void router.replace({ name: 'deleted' })
+}
 </script>
 
 <template>
-  <SettingsPage :look="chosen" :looks="options" :sections="sections" @update:look="choose" @deleted="router.replace({ name: 'deleted' })">
+  <SettingsPage :look="chosen" :looks="options" :sections="sections" @update:look="choose" @deleted="gone">
     <template #look="{ look: name }"><LookMark :look="looks.find(({ preset }) => preset === name)!" /></template>
   </SettingsPage>
 </template>

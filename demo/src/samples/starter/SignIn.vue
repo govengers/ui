@@ -40,7 +40,7 @@ async function reset(): Promise<void> {
   <LoginPage
     :state="state" :name="companyName" :login="login" :reset="reset" :initial="{ identifier: person.email, password: 'secret' }"
     :next="next" :notice="next ? undefined : isSignedOut() ? t('starter.signIn.out') : undefined"
-    :forgot="{ name: 'auth.forgot' }" :imprint="{ name: 'imprint' }" :version="version"
+    :forgot="{ name: 'auth.forgot', query: route.query }" :login-route="{ name: 'auth.login', query: route.query }" :imprint="{ name: 'imprint' }" :version="version"
   >
     <template #after>
       <p class="how">{{ state === 'forgotPassword' ? t('starter.signIn.noMail') : t('starter.signIn.how', { name: person.name.split(' ')[0], other: colleague.email }) }}</p>
