@@ -38,7 +38,7 @@ const teams = [
   { name: 'Firmware', open: 14, review: 3, done: 16 }, { name: 'Hardware', open: 9, review: 1, done: 11 }, { name: 'App', open: 5, review: 0, done: 11 },
 ]
 const states = (team: (typeof teams)[number]): SharePart[] => [{ key: 'done', label: 'Done', value: team.done, tone: 'success' }, { key: 'review', label: 'In review', value: team.review, tone: 'info' }, { key: 'open', label: 'Open', value: team.open, tone: 'neutral' }]
-const teamColumns: TableColumn[] = [{ key: 'name', label: 'Team' }, { key: 'work', label: 'Work', width: '45%' }, { key: 'done', label: 'Done', align: 'end' }, { key: 'review', label: 'In review', align: 'end' }, { key: 'open', label: 'Open', align: 'end' }]
+const teamColumns: TableColumn[] = [{ key: 'name', label: 'Team' }, { key: 'work', label: 'Work', width: '45%' }, { key: 'done', label: 'Done', align: 'end', phone: 'detail' }, { key: 'review', label: 'In review', align: 'end', phone: 'detail' }, { key: 'open', label: 'Open', align: 'end', phone: 'detail' }]
 </script>
 
 <template>

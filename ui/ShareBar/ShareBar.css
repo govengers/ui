@@ -1,7 +1,8 @@
 .ui-share-bar { container-type: inline-size; width: 100%; min-width: 0; font-size: var(--ui-text-sm); color: var(--ui-ink-2); }
 
 .ui-share-bar__bar { display: flex; gap: 2px; height: var(--ui-space-4); border-radius: min(var(--ui-radius-control), var(--ui-space-2)); overflow: hidden; }
-.ui-share-bar[data-show="bar"] { display: grid; align-content: center; min-height: 1lh; }
+/* The width also where the place is only as wide as what is in it, like the second line of a table row on a phone. */
+.ui-share-bar[data-show="bar"] { display: grid; min-width: 6rem; align-content: center; min-height: 1lh; }
 .ui-share-bar[data-show="bar"] .ui-share-bar__bar { height: var(--ui-space-2); }
 .ui-share-bar__bar[data-empty] { background: var(--ui-track); }
 /* Something is never nothing: 3 px at least. The parts of one whole glide against each other. */
