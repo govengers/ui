@@ -3,23 +3,26 @@
 // case at once, those that need a look by name, and the sentence that would repair them.
 import { computed, onScopeDispose, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink, useRoute } from 'vue-router'
+import { useRoute } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import Page from '../../../../../ui/Page/Page.vue'
-import PageHeader, { type PageAction } from '../../../../../ui/PageHeader/PageHeader.vue'
+import type { PageAction } from '../../../../../ui/PageHeader/PageHeader.vue'
 import Panes from '../../../../../ui/Panes/Panes.vue'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import { useAct } from '../act'
 import PublishDialog from '../parts/PublishDialog.vue'
+import { useWide } from '../parts/media'
 import { useWords } from '../parts/words'
 import { linkTo } from '../routes'
 import { useReading } from '../store'
 import CaseSide from './CaseSide.vue'
 import TestCases from './TestCases.vue'
 import TestGrid from './TestGrid.vue'
+import TestHead from './TestHead.vue'
 import TestScore from './TestScore.vue'
 import TestVerdict from './TestVerdict.vue'
+import TestsBefore from './TestsBefore.vue'
 import Suggestion from './Suggestion.vue'
 import { useTest } from './useTest'
 
@@ -33,6 +36,7 @@ const shown = useTest(() => id.value)
 const { set, agent: open, test, current, says, verdict, opened } = shown
 const { agent, stand, testPrice } = open
 
+const wide = useWide('48rem')
 const refused = ref('')
 const publishing = ref(false)
 const running = computed(() => test.value?.state === 'running')
@@ -51,12 +55,6 @@ const actions = computed<PageAction[]>(() => {
     ...(may ? [{ label: t('agents.agent.publish.open', { n: draft!.version }), icon: 'git-merge' as const, primary: verdict.value.worse === 0 && verdict.value.fresh === 0, run: () => { publishing.value = true } }] : []),
     { label: t(`agents.test.run.${key}`, { cost: euro(testPrice.value), n: draft?.version ?? agent.value?.live }), icon: 'play', action: 'runTest', primary: (draft !== null && !current.value) || verdict.value.fresh > 0, loading: busy.value, run: () => void run() },
   ]
-})
-/** What is held against what; the agent in it is the way to its draft. */
-const about = computed(() => {
-  const { value } = test
-  const key = value === undefined || value.version === value.against.version ? 'live' : shown.published.value ? 'published' : 'draft'
-  return { path: `agents.test.about.${key}`, n: value?.version ?? agent.value?.live, live: value?.against.version }
 })
 /** Twenty or ten cells in a row beside the numbers, by the room there is; else the numbers stand under them. */
 const [cell, score] = [44, 272]
@@ -88,14 +86,12 @@ useShortcuts(() => t('agents.nav.tests'), () => (running.value ? [] : [
     <EmptyState v-if="failed" page kind="failed" :title="t('agents.test.failed')" :description="t('agents.desk.failed.text')"><template #action><Button @click="retry">{{ t('agents.desk.failed.retry') }}</Button></template></EmptyState>
     <EmptyState v-else-if="set === undefined" page kind="not-found" :title="t('agents.test.missing')"><template #action><Button :to="linkTo('tests')!">{{ t('agents.test.toList') }}</Button></template></EmptyState>
     <template v-else>
-      <PageHeader :title="set.name" :trail="[{ label: t('agents.nav.tests'), to: linkTo('tests')! }]" :actions="loading ? [] : actions">
-        <template v-if="agent" #subtitle>
-          <i18n-t :keypath="about.path" scope="global"><template #agent><RouterLink class="agent" :to="linkTo('agents.detail', { id: agent.id })!">{{ agent.name }}</RouterLink></template><template #n>{{ about.n }}</template><template #live>{{ about.live }}</template></i18n-t>
-        </template>
-      </PageHeader>
+      <!-- On a phone it goes away with what is read; the cases need the room. -->
+      <TestHead v-if="wide" :shown="shown" :actions="loading ? [] : actions" />
       <Panes v-model="pane" :main="{ label: set.name, min: 30 }" :side="{ label: t('agents.test.case'), size: 26, min: 20, max: 36, closes: true, of: shown.open.value ?? undefined }" covers="opened" remember="agents.test" @close="shown.open.value = null">
         <template #main>
           <div class="test" :data-says="says">
+            <TestHead v-if="!wide" :shown="shown" :actions="loading ? [] : actions" />
             <p v-if="refused" class="refused" role="alert">{{ refused }}</p>
             <TestVerdict v-if="!loading" :shown="shown" />
             <!-- On a phone what to do next comes before the cells, beside them it stands under what it is about. -->
@@ -107,6 +103,7 @@ useShortcuts(() => t('agents.nav.tests'), () => (running.value ? [] : [
             <template v-if="!loading">
               <Suggestion v-if="repairs && !narrow" :shown="shown" />
               <TestCases :shown="shown" />
+              <TestsBefore v-if="!running" :shown="shown" />
             </template>
             <PublishDialog v-if="agent" v-model="publishing" :agent="agent.id" />
           </div>
@@ -120,7 +117,5 @@ useShortcuts(() => t('agents.nav.tests'), () => (running.value ? [] : [
 <style scoped>
 .test { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-6); align-content: start; }
 .refused { margin: 0; color: var(--ui-danger); }
-.agent { color: inherit; text-decoration-color: var(--ui-border-strong); text-underline-offset: 3px; }
-@media (hover: hover) { .agent:hover { color: var(--ui-ink); text-decoration-color: currentColor; } }
 .overview { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--ui-space-6) 32px; }
 </style>

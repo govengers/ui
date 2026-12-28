@@ -8,6 +8,7 @@ import Meter from '../../../../../ui/Meter/Meter.vue'
 import Sheet from '../../../../../ui/Sheet/Sheet.vue'
 import Table, { type TableColumn } from '../../../../../ui/Table/Table.vue'
 import { dayOf } from '../../../../../ui/dates'
+import { october } from '../data/people'
 import type { Id } from '../model'
 import { useWords } from '../parts/words'
 import { linkTo } from '../routes'
@@ -19,7 +20,7 @@ import type { OpenCosts } from './useCosts'
 const props = defineProps<{ id: Id | undefined; shown: OpenCosts }>()
 const { t } = useI18n()
 const { state } = useStore()
-const { euro, now, when, longDay } = useWords()
+const { euro, now, when, longDay, monthName } = useWords()
 const { costs, open } = props.shown
 
 /** Kept while it closes. */
@@ -27,6 +28,7 @@ const last = ref(props.id)
 watch(() => props.id, (next) => { if (next !== undefined) last.value = next })
 const own = computed(() => costs.value.agents.find((each) => each.agent.id === last.value))
 const from = computed(() => startOfMonth(now.value.getTime()))
+const before = computed(() => { const spent = october.spent[last.value ?? '']; return spent === undefined ? '' : t('agents.costs.monthBefore', { month: monthName(addDays(from.value, -1)), cost: euro(spent) }) })
 const categories = computed(() => costs.value.days.map((_, at) => { const moment = addDays(from.value, at); return { key: dayOf(new Date(moment)), label: longDay(moment), short: String(at + 1) } }))
 const dearest = computed(() => state.value.runs.filter((run) => run.agent === last.value && run.startedAt >= from.value).sort((left, right) => right.cost - left.cost).slice(0, 5))
 const columns = computed<TableColumn[]>(() => [{ key: 'title', label: t('agents.agent.runs.run'), wrap: true }, { key: 'at', label: t('agents.agent.runs.started'), phone: 'detail' }, { key: 'cost', label: t('agents.agent.runs.cost'), align: 'end' }])
@@ -37,7 +39,10 @@ const outlook = computed(() => (own.value === undefined ? '' : own.value.reached
 <template>
   <Sheet :model-value="id !== undefined" :title="last ? get(state, 'agents', last).name : ''" @update:model-value="open = undefined">
     <div v-if="own" class="own">
-      <Meter :label="t('agents.agent.limit.spent')" :value="own.spent" :limit="own.budget" :format="euro" :warn-at="1" :mark="{ value: own.pace, label: outlook }" />
+      <div class="sum">
+        <Meter :label="t('agents.agent.limit.spent')" :value="own.spent" :limit="own.budget" :format="euro" :warn-at="1" :mark="{ value: own.pace, label: outlook }" />
+        <p v-if="before">{{ before }}</p>
+      </div>
       <Chart type="bar" size="sm" :label="t('agents.costs.perDayOf', { agent: own.agent.name })" :categories="categories" :series="[{ key: 'spent', label: t('agents.costs.spentShort'), values: own.days }]" :format="(value) => euro(Math.round(value))" :tick-format="(value) => euro(value).replace(/[.,]00/, '')" />
       <section v-if="rows.length > 0">
         <h3>{{ t('agents.costs.dearestRuns', { n: rows.length }, rows.length) }}</h3>
@@ -54,5 +59,7 @@ const outlook = computed(() => (own.value === undefined ? '' : own.value.reached
 
 <style scoped>
 .own { display: grid; gap: var(--ui-space-6); }
+.sum { display: grid; gap: var(--ui-space-2); }
+p { margin: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); }
 h3 { margin: 0 0 var(--ui-space-2); font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
 </style>

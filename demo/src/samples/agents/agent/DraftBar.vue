@@ -44,23 +44,27 @@ const discard = async (): Promise<void> => { refused.value = await act('discardD
 </script>
 
 <template>
-  <PaneFoot v-if="draft" class="draft">
-    <p class="about" :role="refused ? 'alert' : 'status'"><strong>{{ t('agents.agent.draftBar.title', { version: draft.version, n: changes.length }, changes.length) }}</strong> <span :data-refused="refused !== null || undefined">{{ refused?.text ?? about }}</span></p>
-    <div class="acts">
-      <Button class="aside" variant="ghost" @click="seeing = true">{{ t('agents.agent.draftBar.see') }}</Button>
-      <Button class="aside" variant="ghost" data-action="discardDraft" @click="discard">{{ t('agents.agent.draftBar.discard') }}</Button>
-      <Menu class="folded" :label="t('agents.agent.draftBar.more')" :items="[{ label: t('agents.agent.draftBar.see'), icon: 'file-diff', run: () => { seeing = true } }, { label: t('agents.agent.draftBar.discard'), icon: 'undo-2', action: 'discardDraft', run: () => void discard() }]" />
-      <Button v-if="stand === 'running' || stand === 'tested'" :variant="stand === 'running' ? 'primary' : 'secondary'" :to="toTest!">{{ t('agents.agent.draftBar.toTest') }}</Button>
-      <Button v-if="stand === 'tested' || stand === 'free'" variant="primary" @click="publishing = true">{{ t('agents.agent.publish.open', { n: draft.version }) }}</Button>
-      <Button v-else-if="stand !== 'running'" variant="primary" data-action="runTest" :loading="busy" @click="testIt">{{ t('agents.agent.draftBar.test', { cost: euro(testPrice) }) }}</Button>
-    </div>
-    <Sheet v-model="seeing" size="lg" :title="t('agents.agent.draftBar.title', { version: draft.version, n: changes.length }, changes.length)" :description="agent!.name"><ChangeList :agent="agent!" :changes="changes" /></Sheet>
-    <PublishDialog v-model="publishing" :agent="agent!.id" />
-  </PaneFoot>
+  <Transition name="draft">
+    <PaneFoot v-if="draft" class="draft">
+      <p class="about" :role="refused ? 'alert' : 'status'"><strong>{{ t('agents.agent.draftBar.title', { version: draft.version, n: changes.length }, changes.length) }}</strong> <span :data-refused="refused !== null || undefined">{{ refused?.text ?? about }}</span></p>
+      <div class="acts">
+        <Button class="aside" variant="ghost" @click="seeing = true">{{ t('agents.agent.draftBar.see') }}</Button>
+        <Button class="aside" variant="ghost" data-action="discardDraft" @click="discard">{{ t('agents.agent.draftBar.discard') }}</Button>
+        <Menu class="folded" :label="t('agents.agent.draftBar.more')" :items="[{ label: t('agents.agent.draftBar.see'), icon: 'file-diff', run: () => { seeing = true } }, { label: t('agents.agent.draftBar.discard'), icon: 'undo-2', action: 'discardDraft', run: () => void discard() }]" />
+        <Button v-if="stand === 'running' || stand === 'tested'" :variant="stand === 'running' ? 'primary' : 'secondary'" :to="toTest!">{{ t('agents.agent.draftBar.toTest') }}</Button>
+        <Button v-if="stand === 'tested' || stand === 'free'" variant="primary" @click="publishing = true">{{ t('agents.agent.publish.open', { n: draft.version }) }}</Button>
+        <Button v-else-if="stand !== 'running'" variant="primary" data-action="runTest" :loading="busy" @click="testIt">{{ t('agents.agent.draftBar.test', { cost: euro(testPrice) }) }}</Button>
+      </div>
+      <Sheet v-model="seeing" size="lg" :title="t('agents.agent.draftBar.title', { version: draft.version, n: changes.length }, changes.length)" :description="agent!.name"><ChangeList :agent="agent!" :changes="changes" /></Sheet>
+      <PublishDialog v-model="publishing" :agent="agent!.id" />
+    </PaneFoot>
+  </Transition>
 </template>
 
 <style scoped>
 .draft { justify-content: space-between; animation: rise var(--ui-duration) var(--ui-ease-out) backwards; }
+.draft-leave-active { transition: opacity var(--ui-duration-fast) var(--ui-ease-out), translate var(--ui-duration-fast) var(--ui-ease-out); }
+.draft-leave-to { opacity: 0; translate: 0 var(--ui-travel-sm); }
 @keyframes rise { from { transform: translateY(calc(var(--ui-travel) * var(--ui-moves))); opacity: 0; } }
 .about { margin: 0; flex: 1 1 16rem; min-inline-size: 0; font-size: var(--ui-text-sm); color: var(--ui-ink-2); font-variant-numeric: tabular-nums; }
 strong { display: block; color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }

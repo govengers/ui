@@ -22,7 +22,7 @@ async function fill(field: Element | null, value: string): Promise<void> {
 }
 const open = (path: string, show: Showing = 'normal') => openSample('agents', path, { show })
 const tool = (root: ParentNode, id: string) => root.querySelector<HTMLElement>(`[data-tool="${id}"]`)!
-const bar = (root: ParentNode) => root.querySelector<HTMLElement>('.draft')
+const bar = (root: ParentNode) => root.querySelector<HTMLElement>('.draft:not(.draft-leave-active)')
 const undo = (): HTMLElement | undefined => all(document, '.ui-toast button').filter((each) => text(each) === 'Undo').at(-1)
 const mode = (root: ParentNode, id: string, value: string) => press(root.querySelector(`[name="${id}.mode"][value="${value}"]`))
 
@@ -119,6 +119,27 @@ describe('the tests', () => {
     expect(router.currentRoute.value.path).toBe('/tests/refund-cases')
     // The clock of the sample tests a case at a time; what comes of it is read in play.test.ts.
     expect(text(root.querySelector('.verdict h2'))).toContain('of 40')
+  })
+
+  test('N goes from one newly wrong case to the next, the repair is one press, and the test before stays to compare with', async () => {
+    const { root, router, context } = await open('/agents/refunds')
+    const wait = async (seconds: number): Promise<void> => { context.clock.set(context.clock.now() + seconds * 1000); await settle(8) }
+    const verdict = (): string => text(root.querySelector('.verdict h2'))
+    await mode(root, 'pay', 'alone')
+    await press(bar(root)!.querySelector('[data-action="runTest"]'))
+    await wait(5)
+    expect(verdict()).toBe('Better overall, but 2 cases are newly wrong.')
+    for (const n of ['12', '31', '12']) {
+      root.querySelector('main')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', bubbles: true }))
+      await settle(4)
+      expect(router.currentRoute.value.query['case']).toBe(n)
+    }
+    expect(text(root)).not.toContain('Earlier tests')
+    await press(root.querySelector('[data-action="addSuggestion"]'))
+    await wait(5)
+    expect(verdict()).toBe('Better, and nothing is newly wrong.')
+    const before = all(root, 'section').findLast((each) => text(each.querySelector('h3')) === 'Earlier tests')!
+    expect(all(before, 'tbody .ui-table__cell').map(text)).toEqual(['Draft 15', expect.stringMatching(/^\d\d:\d\d$/), '2', '€0.64', '37 of 40'])
   })
 
   test('every case opens beside the others with both answers, and the keys go through them', async () => {

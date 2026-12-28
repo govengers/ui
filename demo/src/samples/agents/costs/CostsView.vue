@@ -22,7 +22,7 @@ import { csvOf, download } from './csv'
 import { firstMonth, lastMonth, useCosts } from './useCosts'
 
 const { t, locale } = useI18n()
-const { euro, now, longDay } = useWords()
+const { euro, now, longDay, monthName } = useWords()
 const { loading, failed, retry } = useReading()
 const shown = useCosts()
 const { month, current, isNow, before, unused, costs, spent, budget, rows, open } = shown
@@ -32,7 +32,7 @@ const lastDay = computed(() => longDay(addDays(startOfMonth(now.value.getTime())
 /** What the sum is held against: the budget and, of the present month, the month before. */
 const note = computed(() => {
   if (!isNow.value) return t(spent.value > budget.value ? 'agents.costs.over' : 'agents.costs.kept', { of: euro(budget.value), rest: euro(Math.abs(budget.value - spent.value)) })
-  return t('agents.costs.of', { of: euro(budget.value), month: labelOf(firstMonth, t, locale.value).split(' ')[0], cost: euro(lastMonth) })
+  return t('agents.costs.of', { of: euro(budget.value), month: monthName(addDays(startOfMonth(now.value.getTime()), -1)), cost: euro(lastMonth) })
 })
 const pace = computed(() => t('agents.costs.pace', { day: costs.value.day, of: costs.value.of, cost: euro(costs.value.pace), last: lastDay.value }))
 function save(): void {
