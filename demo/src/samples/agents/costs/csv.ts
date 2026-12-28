@@ -10,7 +10,7 @@ const amount = (cents: number): string => (cents / 100).toFixed(2)
 export function csvOf(month: string, costs: Costs | null, rows: readonly CostRow[]): string {
   const lines = costs === null
     ? [['Month', 'Agent', 'EUR'], ...rows.map((row) => [month, row.agent.name, amount(row.spent)])]
-    : [['Date', 'Agent', 'EUR'], ...Array.from({ length: costs.day }, (_, day) => costs.agents.map(({ agent, days }) => [`${month}-${String(day + 1).padStart(2, '0')}`, agent.name, amount(days[day]!)])).flat()]
+    : [['Date', 'Agent', 'EUR'], ...Array.from({ length: costs.days.length }, (_, day) => costs.agents.map(({ agent, days }) => [`${month}-${String(day + 1).padStart(2, '0')}`, agent.name, amount(days[day]!)])).flat()]
   return lines.map((line) => line.map(cell).join(',')).join('\r\n')
 }
 export function download(name: string, text: string): void {

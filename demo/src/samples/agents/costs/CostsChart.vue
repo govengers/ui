@@ -19,7 +19,7 @@ const categories = computed(() => costs.value.days.map((_, at) => { const moment
 const dear = computed(() => out.value.dear[0])
 const dearDay = computed(() => (dear.value ? dayOf(new Date(dear.value.run.startedAt)) : undefined))
 /** An ordinary day, to hold the others against; today is not over and does not count. */
-const usual = computed(() => { const full = costs.value.days.slice(0, -1).sort((left, right) => left - right); return full[Math.floor(full.length / 2)] ?? 0 })
+const usual = computed(() => { const full = costs.value.days.slice(0, costs.value.day - 1).sort((left, right) => left - right); return full[Math.floor(full.length / 2)] ?? 0 })
 </script>
 
 <template>

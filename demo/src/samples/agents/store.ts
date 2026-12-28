@@ -74,6 +74,8 @@ export interface Reading {
   /** The first answer is on its way. */
   loading: Readonly<Ref<boolean>>
   failed: Readonly<Ref<boolean>>
+  /** The model provider is behind: what it says about today is not here yet. */
+  late: Readonly<Ref<boolean>>
   retry(): void
 }
 /** How a view comes to its data (`?show=`): at once, late, never, or not at all. Called once per view. */
@@ -85,7 +87,7 @@ export function useReading(): Reading {
   if (show.value === 'slow') timer = setTimeout(() => { loading.value = false }, 2500)
   onScopeDispose(() => clearTimeout(timer))
   return {
-    loading: readonly(loading), failed: readonly(failed),
+    loading: readonly(loading), failed: readonly(failed), late: computed(() => show.value === 'slow'),
     retry() {
       failed.value = false
       loading.value = true

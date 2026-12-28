@@ -12,13 +12,15 @@ import { useAct, type Refused } from '../act'
 import PublishDialog from '../parts/PublishDialog.vue'
 import { useWords } from '../parts/words'
 import { linkTo } from '../routes'
+import { useTesting } from '../tests/useTesting'
 import ChangeList from './ChangeList.vue'
 import type { OpenAgent } from './useAgent'
 
 const props = defineProps<{ open: OpenAgent }>()
 const { t } = useI18n()
 const router = useRouter()
-const { act, busy } = useAct()
+const { act } = useAct()
+const { run, busy } = useTesting()
 const { time, euro } = useWords()
 const { agent, changes, set, stand, test, verdict, testPrice } = props.open
 const refused = ref<Refused | null>(null)
@@ -29,7 +31,7 @@ const draft = computed(() => agent.value?.draft ?? null)
 const about = computed(() => {
   switch (stand.value) {
     case 'running': return t('agents.agent.draftBar.running')
-    case 'tested': return t('agents.agent.draftBar.tested', { time: time(test.value!.startedAt), n: verdict.value!.right, of: verdict.value!.of })
+    case 'tested': return t('agents.agent.draftBar.tested', { time: time(test.value!.startedAt), n: verdict.value!.right, of: verdict.value!.tested })
     case 'changed': return t('agents.agent.draftBar.changed', { time: time(test.value!.startedAt) })
     case 'free': return t('agents.agent.draftBar.free')
     default: return t('agents.agent.draftBar.untested')
@@ -37,7 +39,7 @@ const about = computed(() => {
 })
 const toTest = computed(() => (set.value === undefined ? undefined : linkTo('tests.detail', { id: set.value.id })))
 async function testIt(): Promise<void> {
-  refused.value = await act('runTest', { set: set.value!.id })
+  refused.value = await run(set.value!.id)
   if (refused.value === null && toTest.value) await router.push(toTest.value)
 }
 const discard = async (): Promise<void> => { refused.value = await act('discardDraft', { agent: agent.value!.id }) }

@@ -9,7 +9,6 @@ import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import Page from '../../../../../ui/Page/Page.vue'
 import PageHeader from '../../../../../ui/PageHeader/PageHeader.vue'
 import Table, { type TableColumn } from '../../../../../ui/Table/Table.vue'
-import { useAct } from '../act'
 import AgentMark from '../parts/AgentMark.vue'
 import { useWords } from '../parts/words'
 import { linkTo } from '../routes'
@@ -17,11 +16,12 @@ import { get } from '../rules/tables'
 import { caseCount, compare, costOfTest, lastResult, liveOn, setupOf, workingOf } from '../rules/tests'
 import { startOfDay } from '../rules/time'
 import { useReading, useStore } from '../store'
+import { useTesting } from './useTesting'
 
 const { t } = useI18n()
 const router = useRouter()
 const { state } = useStore()
-const { act } = useAct()
+const { run: testAll } = useTesting()
 const { date, euro, now, number, percent, time } = useWords()
 const { loading, failed, retry } = useReading()
 const refused = ref('')
@@ -52,7 +52,7 @@ type Row = (typeof rows.value)[number]
 const states = computed(() => [{ key: 'wrong', label: t('agents.test.only.wrong'), icon: 'x' as const, tone: 'danger' as const }, { key: 'right', label: t('agents.test.only.same'), tone: 'success' as const }])
 const without = computed(() => state.value.agents.filter((agent) => !state.value.sets.some((set) => set.agent === agent.id)))
 async function run(row: Row): Promise<void> {
-  refused.value = (await act('runTest', { set: row.id }))?.text ?? ''
+  refused.value = (await testAll(row.id))?.text ?? ''
   if (refused.value === '') await router.push(linkTo('tests.detail', { id: row.id })!)
 }
 </script>

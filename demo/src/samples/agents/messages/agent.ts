@@ -39,7 +39,7 @@ export const agent = {
       title: 'Draft {version}: {n} change | Draft {version}: {n} changes', untested: 'Not live. Test it first.', changed: 'Changed since the test at {time}.', running: 'The test is running.', tested: 'Tested at {time}, {n} of {of} right.', free: 'Not live. There are no cases to test it with.',
       see: 'See the changes', discard: 'Discard', more: 'More about the draft', test: 'Test the draft, {cost}', toTest: 'See the test',
     },
-    publish: { open: 'Publish version {n}', title: 'Publish version {n} of {name}?', text: 'From the next run on it works like this. Runs that are at work end with the version they began with.', first: 'It then works for the first time.', worse: 'This case is newly wrong: | These {n} cases are newly wrong:', reason: 'Why does it go live all the same?' },
+    publish: { open: 'Publish version {n}', title: 'Publish version {n} of {name}?', text: 'From the next run on it works like this. Runs that are at work end with the version they began with.', first: 'It then works for the first time.', worse: 'This case is newly wrong: | These {n} cases are newly wrong:', missed: 'This case got no answer: | These {n} cases got no answer:', reason: 'Why does it go live all the same?' },
   },
   de: {
     one: 'Agent', keys: { next: 'Nächster Agent', previous: 'Voriger Agent' }, failed: 'Die Agenten konnten nicht gelesen werden.', missing: 'Diesen Agenten gibt es nicht.', toList: 'Alle Agenten', version: 'Version {n}', liveSince: 'Version {n}, live seit {date} durch {name}', liveSinceOnly: 'Version {n}, live seit {date}', notLive: 'Noch nicht live', nothingBefore: 'Nichts',
@@ -80,6 +80,6 @@ export const agent = {
       title: 'Entwurf {version}: {n} Änderung | Entwurf {version}: {n} Änderungen', untested: 'Nicht live. Teste ihn zuerst.', changed: 'Geändert seit dem Test um {time}.', running: 'Der Test läuft.', tested: 'Um {time} getestet, {n} von {of} richtig.', free: 'Nicht live. Es gibt keine Fälle zum Testen.',
       see: 'Änderungen ansehen', discard: 'Verwerfen', more: 'Mehr zum Entwurf', test: 'Entwurf testen, {cost}', toTest: 'Zum Test',
     },
-    publish: { open: 'Version {n} veröffentlichen', title: 'Version {n} von {name} veröffentlichen?', text: 'Ab dem nächsten Lauf arbeitet er so. Läufe, die gerade arbeiten, enden mit der Version, mit der sie begonnen haben.', first: 'Er arbeitet dann zum ersten Mal.', worse: 'Dieser Fall ist neu falsch: | Diese {n} Fälle sind neu falsch:', reason: 'Warum geht er trotzdem live?' },
+    publish: { open: 'Version {n} veröffentlichen', title: 'Version {n} von {name} veröffentlichen?', text: 'Ab dem nächsten Lauf arbeitet er so. Läufe, die gerade arbeiten, enden mit der Version, mit der sie begonnen haben.', first: 'Er arbeitet dann zum ersten Mal.', worse: 'Dieser Fall ist neu falsch: | Diese {n} Fälle sind neu falsch:', missed: 'Auf diesen Fall kam keine Antwort: | Auf diese {n} Fälle kam keine Antwort:', reason: 'Warum geht er trotzdem live?' },
   },
 }

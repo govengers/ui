@@ -4,27 +4,26 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
-import { useAct } from '../act'
 import { useWords } from '../parts/words'
-import { caseCount, costOfTest, suggestionFor } from '../rules/tests'
+import { caseCount, costOfTest } from '../rules/tests'
 import { useStore } from '../store'
 import type { OpenTest } from './useTest'
+import { useTesting } from './useTesting'
 
 const props = defineProps<{ shown: OpenTest }>()
 const { t } = useI18n()
 const { state } = useStore()
-const { act, busy } = useAct()
+const { repair, busy } = useTesting()
 const { euro } = useWords()
-const { test, verdict, set } = props.shown
+const { suggestion, test, verdict, set } = props.shown
 const refused = ref('')
-const sentence = computed(() => (test.value === undefined ? null : suggestionFor(test.value, verdict.value)))
 const price = computed(() => euro(costOfTest({ habit: 'looks', upTo: 0, model: test.value!.model }, caseCount(state.value, set.value!.id)).cost))
-async function add(): Promise<void> { refused.value = (await act('addSuggestion', { set: set.value!.id }))?.text ?? '' }
+async function add(): Promise<void> { refused.value = (await repair(set.value!.id))?.text ?? '' }
 </script>
 
 <template>
-  <section v-if="sentence" class="repair">
-    <div><h3>{{ t(verdict.worse === 2 ? 'agents.test.repair.both' : 'agents.test.repair.why', { n: verdict.worse, version: test!.version }, verdict.worse) }}</h3><p>{{ t('agents.test.repair.add') }} <q>{{ sentence }}</q></p></div>
+  <section v-if="suggestion" class="repair">
+    <div><h3>{{ t(verdict.worse === 2 ? 'agents.test.repair.both' : 'agents.test.repair.why', { n: verdict.worse, version: test!.version }, verdict.worse) }}</h3><p>{{ t('agents.test.repair.add') }} <q>{{ suggestion }}</q></p></div>
     <Button variant="primary" data-action="addSuggestion" :loading="busy" @click="add">{{ t('agents.test.repair.go', { cost: price }) }}</Button>
     <p v-if="refused" class="refused" role="alert">{{ refused }}</p>
   </section>

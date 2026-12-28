@@ -47,6 +47,12 @@ describe('the runs of November', () => {
     })
   })
 
+  test('as long as today has not been reported, everything ends with yesterday and the pace stays', () => {
+    const [all, known] = [costsOf(state, opening), costsOf(state, opening, true)]
+    expect(known.days).toEqual(all.days.slice(0, -1))
+    expect(known).toMatchObject({ spent: 24454 - 989, pace: 39108, day: 19, of: 30 })
+  })
+
   test('two things stand out: one dear run, and one agent that comes close to its budget', () => {
     const { dear, tight } = standsOut(state, opening)
     expect(dear.map(({ run, share }) => [run.id, Math.round(share * 100)])).toEqual([[loopRun, 13]])
@@ -167,7 +173,7 @@ test('a case that was kept after a test is known to no version until the next on
   const more = { ...state, cases: [...state.cases, kept] }
   expect(lastResult(more, set)).toMatchObject({ right: 36, of: 40 })
   const working = { habit: 'asks', upTo: null, model: 'Large' } as const
-  const run = { id: 'TR-9', set: set.id, agent: set.agent, version: 15, ...working, against: { ...working, version: 14 }, done: 40, state: 'done', cost: 72, seconds: 21 } as const
+  const run = { id: 'TR-9', set: set.id, agent: set.agent, version: 15, ...working, against: { ...working, version: 14 }, done: 40, missed: [], state: 'done', cost: 72, seconds: 21 } as const
   expect(verdictOf(compare(more, { ...run, startedAt: opening - 1000 }))).toMatchObject({ of: 40, tested: 40, fresh: 1 })
   expect(verdictOf(compare(more, { ...run, startedAt: opening + 1000, done: 41 }))).toMatchObject({ of: 41, tested: 41, fresh: 0 })
 })

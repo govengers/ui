@@ -44,7 +44,8 @@ export interface OpenCosts {
 export const firstMonth: Period = '2026-10'
 export const lastMonth: Cents = Object.values(october.spent).reduce((sum, spent) => sum + spent, 0)
 
-export function useCosts(): OpenCosts {
+/** `late`: today is not in it yet. */
+export function useCosts(late: () => boolean): OpenCosts {
   const { state } = useStore()
   const { now } = useWords()
   const { query, write } = useAddress()
@@ -54,10 +55,10 @@ export function useCosts(): OpenCosts {
     set: (next) => write({ month: next === current.value ? undefined : next, day: undefined }),
   })
   const isNow = computed(() => month.value === current.value)
-  const costs = computed(() => costsOf(state.value, now.value.getTime()))
+  const costs = computed(() => costsOf(state.value, now.value.getTime(), late()))
   const from = computed(() => startOfMonth(now.value.getTime()))
   const day = computed<Day | null>({
-    get: () => { const given = textIn(query.value, 'day'); const at = Number(given?.slice(8)); return isNow.value && given?.startsWith(current.value) && at >= 1 && at <= costs.value.day ? given : null },
+    get: () => { const given = textIn(query.value, 'day'); const at = Number(given?.slice(8)); return isNow.value && given?.startsWith(current.value) && at >= 1 && at <= costs.value.days.length ? given : null },
     set: (next) => write({ day: next ?? undefined }),
   })
   const open = computed<Id | undefined>({ get: () => find(state.value, 'agents', textIn(query.value, 'agent'))?.id, set: (next) => write({ agent: next }) })
@@ -77,6 +78,6 @@ export function useCosts(): OpenCosts {
     before: computed(() => month.value < firstMonth), unused: computed(() => state.value.agents.length === 0),
     spent: computed(() => (isNow.value ? costs.value.spent : rows.value.reduce((sum, row) => sum + row.spent, 0))),
     budget: computed(() => (isNow.value ? costs.value.budget : october.of)),
-    out: computed(() => standsOut(state.value, now.value.getTime())),
+    out: computed(() => standsOut(state.value, now.value.getTime(), late())),
   }
 }

@@ -11,6 +11,7 @@ import { costsOf } from './rules/costs'
 import { amountOf, deskOf } from './rules/desk'
 import { get } from './rules/tables'
 import { compare, setupOf, suggestionFor, verdictOf } from './rules/tests'
+import { verdictKey } from './rules/verdict'
 import { nov, opening, second } from './rules/time'
 import { titleOf } from './rules/words'
 import { entriesOf } from './run/entries'
@@ -212,7 +213,7 @@ describe('teaching the Refund clerk', () => {
   test('the first test is better overall with 2 newly wrong, the second 39 of 40 with none', () => {
     const first = wait(test1, 4)
     expect(first.tests.at(-1)).toMatchObject({ state: 'done', done: 40, cost: 64 })
-    expect(verdict(first)).toEqual({ of: 40, tested: 40, right: 37, liveRight: 36, asked: 6, liveAsked: 40, better: 3, worse: 2, wrong: 1, same: 34, fresh: 0 })
+    expect(verdict(first)).toEqual({ of: 40, tested: 40, right: 37, liveRight: 36, asked: 6, liveAsked: 40, better: 3, worse: 2, wrong: 1, same: 34, fresh: 0, missed: 0 })
     expect(compare(first, first.tests.at(-1)!).filter((each) => each.change === 'worse').map((each) => each.case.n)).toEqual([12, 31])
     expect(suggestionFor(first.tests.at(-1)!, verdict(first))).not.toBeNull()
     const repaired = wait(run(first, 'addSuggestion', { set: 'refund-cases' }, opening + 5 * second).state, 10)
@@ -223,6 +224,16 @@ describe('teaching the Refund clerk', () => {
     expect(costsOf(live, opening).agents.find((each) => each.agent.id === 'refunds')!.spent).toBe(688 + 64 + 68)
     // The draft of today would have let 12 of the 13 go out by itself.
     expect(setupOf(get(live, 'agents', 'refunds')).tools.find((tool) => tool.id === 'pay')!.upTo).toBe(10000)
+  })
+  test('a slow provider leaves three cases without an answer: no verdict, a reason to publish, and the next test gets them', () => {
+    const slow = wait(run(drafted, 'runTest', { set: 'refund-cases', late: true }).state, 4)
+    const first = slow.tests.at(-1)!
+    expect(verdict(slow)).toMatchObject({ of: 40, tested: 37, missed: 3 })
+    expect(first.cost).toBeLessThan(64)
+    expect(verdictKey(first, verdict(slow))).toBe('partial')
+    expect(refused(slow, 'publishDraft', { agent: 'refunds' })).toMatchObject({ key: 'agents.refused.worse' })
+    const again = wait(run(slow, 'runTest', { set: 'refund-cases', late: true }, opening + 5 * second).state, 10)
+    expect(verdict(again)).toMatchObject({ tested: 40, missed: 0, right: 37 })
   })
   test('any change after the test voids it', () => {
     const edited = run(wait(test1, 4), 'setTool', { agent: 'refunds', tool: 'pay', mode: 'alone', upTo: 5000 }).state

@@ -23,6 +23,8 @@ async function fill(field: Element | null, value: string): Promise<void> {
 const open = (path: string, show: Showing = 'normal') => openSample('agents', path, { show })
 const tool = (root: ParentNode, id: string) => root.querySelector<HTMLElement>(`[data-tool="${id}"]`)!
 const bar = (root: ParentNode) => root.querySelector<HTMLElement>('.draft:not(.draft-leave-active)')
+/** A slow server takes its time. */
+const later = async (milliseconds: number): Promise<void> => { await new Promise((resolve) => setTimeout(resolve, milliseconds)); await settle(8) }
 const undo = (): HTMLElement | undefined => all(document, '.ui-toast button').filter((each) => text(each) === 'Undo').at(-1)
 const mode = (root: ParentNode, id: string, value: string) => press(root.querySelector(`[name="${id}.mode"][value="${value}"]`))
 
@@ -164,6 +166,18 @@ describe('the tests', () => {
     expect(all(root, '.ui-cell-grid button').length).toBe(0)
   })
 
+  test('cases without an answer stand in the grid, and the next step is one more test', async () => {
+    const { root } = await open('/tests/refund-cases', 'slow')
+    await later(2600)
+    await press(root.querySelector('.ui-page-header [data-action="runTest"]'))
+    await later(1600 + 4200)
+    expect(text(root.querySelector('.verdict'))).toBe('37 of 40 cases are tested.The model gave no answer to 3 cases in time.')
+    expect(text(root.querySelector('.score'))).toContain('of 37')
+    expect(root.querySelector('.score [data-better]')).toBeNull()
+    expect(text(root.querySelector('.cases'))).toContain('No answer')
+    expect(all(root, '.ui-page-header [data-variant="primary"]').map(text)).toEqual(['Test version 14, €0.72'])
+  }, 30_000)
+
   test('the list says how each set went last, and who has none', async () => {
     const { root } = await open('/tests')
     expect(text(root)).toContain('36 of 40')
@@ -212,6 +226,13 @@ describe('the costs', () => {
     expect(text(root.querySelector('main'))).toContain('Nothing spent yet')
     expect(root.querySelector('.ui-period-picker')).toBeNull()
   })
+
+  test('as long as the provider has not reported today, the page says that today is missing', async () => {
+    const { root } = await open('/costs', 'slow')
+    await later(2600)
+    expect(text(root.querySelector('.sum'))).toContain('€234.65')
+    expect(text(root.querySelector('.sum'))).toContain('Without today: the provider reports with a delay of an hour.')
+  }, 30_000)
 
   test('an agent opens with its days and its dearest runs', async () => {
     const { root, router } = await open('/costs')

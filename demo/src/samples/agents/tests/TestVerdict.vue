@@ -14,10 +14,15 @@ const props = defineProps<{ shown: OpenTest }>()
 const { t } = useI18n()
 const { state } = useStore()
 const { euro, time } = useWords()
-const { test, verdict, says, current, published, agent: open } = props.shown
+const { alone, test, verdict, says, current, published, agent: open } = props.shown
 
 const version = computed(() => test.value?.version ?? open.agent.value?.live ?? 0)
 const sentence = computed(() => (published.value ? t('agents.test.verdict.published', { n: version.value }) : t(`agents.test.verdict.${says.value}`, { n: verdict.value.worse, version: version.value, done: verdict.value.tested, of: verdict.value.of, right: verdict.value.right || verdict.value.liveRight }, says.value === 'mixed' || says.value === 'worse' ? verdict.value.worse : 1)))
+/** Why it gives no verdict: cases are missing, because somebody stopped or the model gave no answer. */
+const unknown = computed(() => [
+  ...(says.value === 'partial' ? [t('agents.test.missed', { n: verdict.value.missed }, verdict.value.missed)] : []),
+  ...((says.value === 'partial' || says.value === 'stopped') && !alone.value ? [t('agents.test.stoppedText')] : []),
+].join(' '))
 /** The last real request once more: what a test of old cases means for next time. */
 const real = computed(() => {
   if (open.agent.value === undefined || says.value === 'running' || (!published.value && (!current.value || open.stand.value === 'none'))) return ''
@@ -38,7 +43,7 @@ const real = computed(() => {
   <section class="verdict">
     <h2 :aria-live="says === 'running' ? 'off' : 'polite'">{{ sentence }}</h2>
     <ProgressBar v-if="says === 'running'" class="run" :value="verdict.tested / verdict.of" :label="sentence" />
-    <p v-if="says === 'stopped'">{{ t('agents.test.stoppedText') }}</p>
+    <p v-if="unknown">{{ unknown }}</p>
     <p v-if="real">{{ real }}</p>
     <p v-if="!current && test" class="old">{{ t('agents.test.old') }}</p>
     <p v-if="says !== 'running' && verdict.fresh > 0" class="old">{{ t('agents.test.new', { n: verdict.fresh }, verdict.fresh) }}</p>

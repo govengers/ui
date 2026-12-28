@@ -5,10 +5,10 @@ export const test = {
     about: { live: '{agent}, version {n}', draft: '{agent}, draft {n} against live version {live}', published: '{agent}, version {n} against version {live}' },
     run: { live: 'Test version {n}, {cost}', now: 'Test, {cost}', again: 'Test again, {cost}', draft: 'Test draft {n}, {cost}' },
     verdict: {
-      live: 'Version {version} gets {right} of {of} right.', running: 'Testing: {done} of {of}', stopped: 'Stopped after {done} of {of} cases.', better: 'Better, and nothing is newly wrong.', mixed: 'Better overall, but {n} case is newly wrong. | Better overall, but {n} cases are newly wrong.',
+      live: 'Version {version} gets {right} of {of} right.', running: 'Testing: {done} of {of}', stopped: 'Stopped after {done} of {of} cases.', partial: '{done} of {of} cases are tested.', better: 'Better, and nothing is newly wrong.', mixed: 'Better overall, but {n} case is newly wrong. | Better overall, but {n} cases are newly wrong.',
       worse: 'Not better, and {n} case is newly wrong. | Not better, and {n} cases are newly wrong.', same: 'It answers like the live version.', published: 'Version {n} is live.',
     },
-    stoppedText: 'That is not enough to say whether the draft is better.',
+    stoppedText: 'That is not enough to say whether the draft is better.', missed: 'The model gave no answer to {n} case in time. | The model gave no answer to {n} cases in time.',
     real: {
       alone: 'Of the {of} refunds it asked about at {time}, it would have paid {n} alone, {amount}. | Of the {of} refunds it asked about at {time}, it would have paid {n} alone, {amount}.', wrong: '{guests} is among them, who travelled later. | {guests} are among them, who travelled later.',
       left: '{guests} is left out and reported. | {guests} are left out and reported.', asks: 'It asks about {guests}. | It asks about {guests}.',
@@ -32,10 +32,10 @@ export const test = {
     about: { live: '{agent}, Version {n}', draft: '{agent}, Entwurf {n} gegen die Version {live}, die live ist', published: '{agent}, Version {n} gegen Version {live}' },
     run: { live: 'Version {n} testen, {cost}', now: 'Testen, {cost}', again: 'Noch einmal testen, {cost}', draft: 'Entwurf {n} testen, {cost}' },
     verdict: {
-      live: 'Version {version} hat {right} von {of} richtig.', running: 'Test läuft: {done} von {of}', stopped: 'Nach {done} von {of} Fällen angehalten.', better: 'Besser, und nichts ist neu falsch.', mixed: 'Insgesamt besser, aber {n} Fall ist neu falsch. | Insgesamt besser, aber {n} Fälle sind neu falsch.',
+      live: 'Version {version} hat {right} von {of} richtig.', running: 'Test läuft: {done} von {of}', stopped: 'Nach {done} von {of} Fällen angehalten.', partial: '{done} von {of} Fällen sind getestet.', better: 'Besser, und nichts ist neu falsch.', mixed: 'Insgesamt besser, aber {n} Fall ist neu falsch. | Insgesamt besser, aber {n} Fälle sind neu falsch.',
       worse: 'Nicht besser, und {n} Fall ist neu falsch. | Nicht besser, und {n} Fälle sind neu falsch.', same: 'Er antwortet wie die Version, die live ist.', published: 'Version {n} ist live.',
     },
-    stoppedText: 'Das reicht nicht, um zu sagen, ob der Entwurf besser ist.',
+    stoppedText: 'Das reicht nicht, um zu sagen, ob der Entwurf besser ist.', missed: 'Auf {n} Fall hat das Modell nicht rechtzeitig geantwortet. | Auf {n} Fälle hat das Modell nicht rechtzeitig geantwortet.',
     real: {
       alone: 'Von den {of} Erstattungen, nach denen er um {time} gefragt hat, hätte er {n} allein gezahlt, {amount}. | Von den {of} Erstattungen, nach denen er um {time} gefragt hat, hätte er {n} allein gezahlt, {amount}.', wrong: 'Darunter {guests}, der später gefahren ist. | Darunter {guests}, die später gefahren sind.',
       left: '{guests} bleibt draußen und wird gemeldet. | {guests} bleiben draußen und werden gemeldet.', asks: 'Nach {guests} fragt er. | Nach {guests} fragt er.',

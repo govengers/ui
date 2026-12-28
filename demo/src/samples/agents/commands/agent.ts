@@ -68,8 +68,8 @@ export const publishDraft: Command<{ agent: Id; reason?: string }> = (state, { a
   const test = find(state, 'tests', draft.tested)
   if (test === undefined && state.sets.some((each) => each.agent === id)) return refuse('untested', { n: draft.version })
   if (test?.state === 'running') return refuse('testing')
-  const worse = test === undefined ? 0 : verdictOf(compare(state, test)).worse
-  if (worse > 0 && reason.trim() === '') return refuse('worse', { n: worse }, 'reason')
+  const { worse, missed } = test === undefined ? { worse: 0, missed: 0 } : verdictOf(compare(state, test))
+  if (worse + missed > 0 && reason.trim() === '') return refuse('worse', { n: worse + missed }, 'reason')
   const setup = setupOf(agent)
   const note = reason.trim() === '' ? noteOf(draft) : reason.trim()
   const live = set(state, 'agents', id, { ...setup, live: draft.version, draft: null })

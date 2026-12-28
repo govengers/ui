@@ -35,8 +35,8 @@ export function costOfTest({ habit, model }: Working, cases: number): { cost: Ce
   return { cost: Math.round((cost * cases * (prices[model].read / prices.Large.read)) / 40), seconds: Math.round(seconds * (model === 'Small' ? 0.4 : 1)) }
 }
 
-/** `worse`: right before, wrong now. `better`: the other way round. */
-export type Change = 'same' | 'better' | 'worse' | 'wrong' | 'open'
+/** `worse`: right before, wrong now. `better`: the other way round. `missed`: it got no answer in time. */
+export type Change = 'same' | 'better' | 'worse' | 'wrong' | 'open' | 'missed'
 /** `fresh`: kept after the last test, so nobody knows yet what any version answers; it counts from the next test on. */
 export interface Compared { case: Case; live: Result; draft: Result | null; change: Change; fresh: boolean }
 
@@ -49,17 +49,20 @@ export function compare(state: State, test: Test): Compared[] {
     const before = resultOf(each, test.against)
     const fresh = each.keptAt !== null && each.keptAt >= test.startedAt
     if (fresh || at >= test.done) return { case: each, live: before, draft: null, change: 'open', fresh }
+    if (test.missed.includes(each.id)) return { case: each, live: before, draft: null, change: 'missed', fresh }
     const now = resultOf(each, test)
     return { case: each, live: before, draft: now, fresh, change: now.right ? (before.right ? 'same' : 'better') : before.right ? 'worse' : 'wrong' }
   })
 }
 
-export interface Verdict { of: number; tested: number; right: number; liveRight: number; asked: number; liveAsked: number; better: number; worse: number; wrong: number; same: number; fresh: number }
+/** `right` and `asked` of both versions are counted on the same cases: without those that got no answer. */
+export interface Verdict { of: number; tested: number; missed: number; right: number; liveRight: number; asked: number; liveAsked: number; better: number; worse: number; wrong: number; same: number; fresh: number }
 export function verdictOf(all: readonly Compared[]): Verdict {
   const compared = all.filter(({ fresh }) => !fresh)
-  const count = (which: (each: Compared) => boolean): number => compared.filter(which).length
+  const answered = compared.filter(({ change }) => change !== 'missed')
+  const count = (which: (each: Compared) => boolean): number => answered.filter(which).length
   return {
-    of: compared.length, fresh: all.length - compared.length, tested: count((each) => each.draft !== null), right: count((each) => each.draft?.right === true), liveRight: count((each) => each.live.right),
+    of: compared.length, fresh: all.length - compared.length, missed: compared.length - answered.length, tested: count((each) => each.draft !== null), right: count((each) => each.draft?.right === true), liveRight: count((each) => each.live.right),
     asked: count((each) => each.draft?.asked === true), liveAsked: count((each) => each.live.asked),
     better: count((each) => each.change === 'better'), worse: count((each) => each.change === 'worse'), wrong: count((each) => each.change === 'wrong'), same: count((each) => each.change === 'same'),
   }

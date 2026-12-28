@@ -4,21 +4,26 @@ import { lookFirst } from '../data/people'
 import type { Cents, Id, State } from '../model'
 import { plan as cue } from '../play/plan'
 import { add, get, nextId, set } from '../rules/tables'
-import { caseCount, costOfTest, liveSetup, setupOf, workingOf } from '../rules/tests'
+import { caseCount, casesOf, costOfTest, liveSetup, setupOf, workingOf } from '../rules/tests'
 import { second } from '../rules/time'
 import { done, log, refuse, type Command, type Outcome } from './command'
 import { editDraft } from './agent'
 
-/** All cases with the draft, or with the live version when there is none. It costs money, booked on the agent. */
-export const runTest: Command<{ set: Id }> = (state, { set: id }, at) => {
+/**
+ * All cases with the draft, or with the live version when there is none. It costs money, booked on the agent.
+ * `late`: the provider is slow, and every thirteenth case gets no answer in time; the next test gets all of them.
+ */
+export const runTest: Command<{ set: Id; late?: boolean }> = (state, { set: id, late = false }, at) => {
   const { agent: agentId } = get(state, 'sets', id)
   const of = caseCount(state, id)
   if (of === 0) return refuse('noCases')
   if (state.tests.some((test) => test.set === id && test.state === 'running')) return refuse('testing')
   const agent = get(state, 'agents', agentId)
   const working = workingOf(setupOf(agent))
+  const again = (state.tests.filter((each) => each.set === id).at(-1)?.missed.length ?? 0) > 0
+  const missed = late && !again ? casesOf(state, id).filter((_, n) => n % 13 === 12).map((each) => each.id) : []
   const test = nextId(state, 'tests', 'TR-')
-  const started = add(state, 'tests', { id: test, set: id, agent: agentId, version: agent.draft?.version ?? agent.live, ...working, against: { version: agent.live, ...workingOf(liveSetup(agent)) }, startedAt: at, done: 0, state: 'running', ...costOfTest(working, of) })
+  const started = add(state, 'tests', { id: test, set: id, agent: agentId, version: agent.draft?.version ?? agent.live, ...working, against: { version: agent.live, ...workingOf(liveSetup(agent)) }, startedAt: at, done: 0, missed, state: 'running', ...costOfTest(working, of - missed.length) })
   const marked = agent.draft === null ? started : set(started, 'agents', agentId, { draft: { ...agent.draft, tested: test } })
   return done(log(cue(marked, at + (testTakes * second) / of, 'caseBack', null, { test }), at, `Tested ${agent.draft === null ? 'version' : 'draft'} ${agent.draft?.version ?? agent.live} on ${of} cases`, { agent: agentId }))
 }
@@ -28,7 +33,7 @@ export const stopTest: Command<{ test: Id }> = (state, { test: id }) => {
   return done(set(state, 'tests', id, { state: 'stopped' }), 'testStopped', { n: test.done })
 }
 /** Puts the sentence that repairs the newly wrong cases into the draft, before the rule it belongs to, and tests again. */
-export const addSuggestion: Command<{ set: Id; test?: boolean }> = (state, { set: id, test = true }, at): Outcome => {
+export const addSuggestion: Command<{ set: Id; test?: boolean; late?: boolean }> = (state, { set: id, test = true, late = false }, at): Outcome => {
   const { agent: agentId } = get(state, 'sets', id)
   const agent = get(state, 'agents', agentId)
   const lines = setupOf(agent).instructions.split('\n')
@@ -36,7 +41,7 @@ export const addSuggestion: Command<{ set: Id; test?: boolean }> = (state, { set
   const place = lines.findIndex((line) => line.startsWith('- Pay refunds of up to'))
   lines.splice(place < 0 ? lines.length : place, 0, lookFirst)
   const edited = editDraft(state, { agent: agentId, changes: { instructions: lines.join('\n') } }, at)
-  return test && 'state' in edited ? runTest(edited.state, { set: id }, at) : edited
+  return test && 'state' in edited ? runTest(edited.state, { set: id, late }, at) : edited
 }
 
 /** The right answer was wrong. What was tested stays; the comparison is worked out anew. */

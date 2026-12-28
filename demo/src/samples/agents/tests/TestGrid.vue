@@ -11,12 +11,11 @@ import type { OpenTest } from './useTest'
 
 const props = defineProps<{ shown: OpenTest; loading: boolean; columns: number | undefined }>()
 const { t } = useI18n()
-const { compared, outcome, open, says, set } = props.shown
+const { alone, compared, outcome, open, set, verdict } = props.shown
 
-/** Against nothing there is no better and no worse, only right and wrong. */
-const alone = computed(() => says.value === 'live')
-const states = computed<CellState[]>(() => (alone.value ? (['wrong', 'same'] as const) : (['worse', 'wrong', 'better', 'same'] as const)).map((key) => ({
-  key, label: t(alone.value ? `agents.test.only.${key}` : changeMarks[key].word), ...(key === 'same' ? {} : { icon: changeMarks[key].icon, tone: changeMarks[key].tone as CellState['tone'] }),
+const missed = computed(() => (verdict.value.missed > 0 ? (['missed'] as const) : []))
+const states = computed<CellState[]>(() => [...(alone.value ? (['wrong', 'same'] as const) : (['worse', 'wrong', 'better', 'same'] as const)), ...missed.value].map((key) => ({
+  key, label: t(alone.value && key !== 'missed' ? `agents.test.only.${key}` : changeMarks[key].word), ...(key === 'same' ? {} : { icon: changeMarks[key].icon, tone: changeMarks[key].tone as CellState['tone'] }),
 })))
 // A cell that has not changed keeps its object, or the grid would draw all of them for each result that comes in.
 const kept = new Map<string, Cell>()

@@ -5,7 +5,7 @@ import { textIn, useAddress } from '../../../../../ui/address'
 import { useAgent, type OpenAgent } from '../agent/useAgent'
 import type { Id, Test, TestSet } from '../model'
 import { find } from '../rules/tables'
-import { compare, liveOn, verdictOf, type Change, type Compared, type Verdict } from '../rules/tests'
+import { compare, liveOn, suggestionFor, verdictOf, type Change, type Compared, type Verdict } from '../rules/tests'
 import { verdictKey, type VerdictKey } from '../rules/verdict'
 import { useStore } from '../store'
 
@@ -18,6 +18,10 @@ export interface OpenTest {
   compared: ComputedRef<Compared[]>
   verdict: ComputedRef<Verdict>
   says: ComputedRef<VerdictKey>
+  /** The live version by itself: against nothing there is no better and no worse, only right and wrong. */
+  alone: ComputedRef<boolean>
+  /** The sentence that would repair what is newly wrong; null when there is none, or when the test is no longer about the draft. */
+  suggestion: ComputedRef<string | null>
   /** The tested draft has gone live. */
   published: ComputedRef<boolean>
   /** What is looked at: one outcome, or null for everything that needs a look. */
@@ -28,7 +32,7 @@ export interface OpenTest {
   /** The case before or after the open one, in the order of the list; without one the first. `among`: only those with this outcome. */
   step: (by: 1 | -1, among?: Change) => void
 }
-const looks: readonly Change[] = ['worse', 'wrong', 'open', 'better', 'same']
+const looks: readonly Change[] = ['worse', 'wrong', 'missed', 'open', 'better', 'same']
 
 export function useTest(id: () => Id): OpenTest {
   const { state } = useStore()
@@ -61,10 +65,13 @@ export function useTest(id: () => Id): OpenTest {
     const next = all[at < 0 ? 0 : (at + by + all.length) % all.length]
     if (next !== undefined) open.value = next
   }
+  const published = computed(() => test.value !== undefined && test.value.version !== test.value.against.version && agent.agent.value?.live === test.value.version)
   return {
     set, agent, test, current, compared, verdict, outcome, listed, open, step,
     says: computed(() => verdictKey(test.value, verdict.value)),
-    published: computed(() => test.value !== undefined && test.value.version !== test.value.against.version && agent.agent.value?.live === test.value.version),
+    alone: computed(() => test.value === undefined || test.value.version === test.value.against.version),
+    published,
+    suggestion: computed(() => (test.value === undefined || !current.value || published.value ? null : suggestionFor(test.value, verdict.value))),
     opened: computed(() => compared.value.find((each) => each.case.id === open.value)),
   }
 }

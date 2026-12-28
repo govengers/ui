@@ -15,7 +15,7 @@ export const frame = {
     state: {
       yours: 'Your turn', stuck: 'Stuck', working: 'Working', waiting: 'Waiting', done: 'Done', failed: 'Failed', stopped: 'Stopped', declined: 'Declined', approved: 'Approved', answered: 'Answered',
     },
-    change: { same: 'Right in both', better: 'Now right', worse: 'Newly wrong', wrong: 'Still wrong', open: 'Not back yet' },
+    change: { same: 'Right in both', better: 'Now right', worse: 'Newly wrong', wrong: 'Still wrong', open: 'Not back yet', missed: 'No answer' },
   },
   de: {
     nav: { desk: 'Tisch', fleet: 'Flotte', chat: 'Chat', agents: 'Agenten', tests: 'Tests', costs: 'Kosten' },
@@ -32,6 +32,6 @@ export const frame = {
     state: {
       yours: 'Du bist dran', stuck: 'Steckt fest', working: 'Arbeitet', waiting: 'Wartet', done: 'Fertig', failed: 'Fehlgeschlagen', stopped: 'Angehalten', declined: 'Abgelehnt', approved: 'Genehmigt', answered: 'Beantwortet',
     },
-    change: { same: 'In beiden richtig', better: 'Jetzt richtig', worse: 'Neu falsch', wrong: 'Weiter falsch', open: 'Noch offen' },
+    change: { same: 'In beiden richtig', better: 'Jetzt richtig', worse: 'Neu falsch', wrong: 'Weiter falsch', open: 'Noch offen', missed: 'Keine Antwort' },
   },
 }

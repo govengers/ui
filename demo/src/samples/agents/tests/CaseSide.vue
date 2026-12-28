@@ -21,19 +21,19 @@ import type { OpenTest } from './useTest'
 const props = defineProps<{ shown: OpenTest; each: Compared }>()
 const { t } = useI18n()
 const { act, busy } = useAct()
-const { set, test, says, agent: owner, published } = props.shown
+const { alone, set, test, agent: owner, published } = props.shown
 const measure = computed(() => set.value!.measure)
 const { amount, how, sections } = useResultWords(() => measure.value)
 
 const versions = computed(() => {
-  if (props.each.fresh) return []
+  if (props.each.fresh || (alone.value && props.each.change === 'missed')) return []
   const { live, draft } = props.each
   const against = test.value?.against ?? { ...workingOf(liveSetup(owner.agent.value!)), version: owner.agent.value!.live }
   const before = { name: t('agents.agent.version', { n: against.version }), result: live, steps: stepsOn(measure.value, against, live) }
-  if (draft === null || says.value === 'live') return [before]
+  if (draft === null || alone.value) return [before]
   return [before, { name: t(published.value ? 'agents.agent.version' : 'agents.agent.draft', { n: test.value!.version }), result: draft, steps: stepsOn(measure.value, test.value!, draft) }]
 })
-const mark = computed(() => (props.each.fresh ? { ...changeMarks.open, word: 'agents.test.fresh' } : says.value === 'live' ? { ...changeMarks[props.each.change], word: `agents.test.only.${props.each.change}` } : changeMarks[props.each.change]))
+const mark = computed(() => (props.each.fresh ? { ...changeMarks.open, word: 'agents.test.fresh' } : alone.value && props.each.change !== 'missed' ? { ...changeMarks[props.each.change], word: `agents.test.only.${props.each.change}` } : changeMarks[props.each.change]))
 
 const asks = ref<'right' | 'out' | null>(null)
 const right = ref<number | null>(null)

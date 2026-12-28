@@ -296,6 +296,8 @@ export interface Test extends Working {
   startedAt: Moment
   /** How many cases have come back. */
   done: number
+  /** Cases the model gave no answer to in time. */
+  missed: readonly Id[]
   state: 'running' | 'done' | 'stopped'
   cost: Cents
   /** Median, in seconds. */

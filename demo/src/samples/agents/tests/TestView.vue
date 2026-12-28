@@ -25,10 +25,12 @@ import TestVerdict from './TestVerdict.vue'
 import TestsBefore from './TestsBefore.vue'
 import Suggestion from './Suggestion.vue'
 import { useTest } from './useTest'
+import { useTesting } from './useTesting'
 
 const { t } = useI18n()
 const route = useRoute()
-const { act, busy } = useAct()
+const { act } = useAct()
+const { run: testAll, busy } = useTesting()
 const { euro } = useWords()
 const { loading, failed, retry } = useReading()
 const id = computed(() => String(route.params['id']))
@@ -42,9 +44,11 @@ const publishing = ref(false)
 const running = computed(() => test.value?.state === 'running')
 async function run(): Promise<void> {
   shown.outcome.value = null
-  refused.value = (await act('runTest', { set: id.value }))?.text ?? ''
+  refused.value = (await testAll(id.value))?.text ?? ''
 }
 const stop = async (): Promise<void> => { refused.value = (await act('stopTest', { test: test.value!.id }))?.text ?? '' }
+/** Cases nobody knows the answer to yet: the next step is one more test, which the repair brings along. */
+const unknown = computed(() => verdict.value.fresh + verdict.value.missed > 0)
 const actions = computed<PageAction[]>(() => {
   if (running.value) return [{ label: t('agents.test.stop'), icon: 'circle-stop', action: 'stopTest', run: () => void stop() }]
   const draft = agent.value?.draft ?? null
@@ -52,8 +56,8 @@ const actions = computed<PageAction[]>(() => {
   const key = draft === null ? 'live' : current.value ? 'again' : 'draft'
   return [
     // The one step: publish what is better; test what has not been; else repair, which stands with what is wrong.
-    ...(may ? [{ label: t('agents.agent.publish.open', { n: draft!.version }), icon: 'git-merge' as const, primary: verdict.value.worse === 0 && verdict.value.fresh === 0, run: () => { publishing.value = true } }] : []),
-    { label: t(`agents.test.run.${key}`, { cost: euro(testPrice.value), n: draft?.version ?? agent.value?.live }), icon: 'play', action: 'runTest', primary: (draft !== null && !current.value) || verdict.value.fresh > 0, loading: busy.value, run: () => void run() },
+    ...(may ? [{ label: t('agents.agent.publish.open', { n: draft!.version }), icon: 'git-merge' as const, primary: verdict.value.worse === 0 && !unknown.value, run: () => { publishing.value = true } }] : []),
+    { label: t(`agents.test.run.${key}`, { cost: euro(testPrice.value), n: draft?.version ?? agent.value?.live }), icon: 'play', action: 'runTest', primary: (draft !== null && !current.value) || (unknown.value && shown.suggestion.value === null), loading: busy.value, run: () => void run() },
   ]
 })
 /** Twenty or ten cells in a row beside the numbers, by the room there is; else the numbers stand under them. */
@@ -62,7 +66,6 @@ const overview = useTemplateRef<HTMLElement>('overview')
 const width = ref(0)
 const perRow = computed(() => [20, 10].find((each) => width.value >= each * cell + 32 + score))
 const narrow = computed(() => width.value > 0 && width.value < 10 * cell)
-const repairs = computed(() => !loading.value && current.value && !shown.published.value)
 let observer: ResizeObserver | undefined
 watch(overview, (box) => {
   observer?.disconnect()
@@ -95,13 +98,13 @@ useShortcuts(() => t('agents.nav.tests'), () => (running.value ? [] : [
             <p v-if="refused" class="refused" role="alert">{{ refused }}</p>
             <TestVerdict v-if="!loading" :shown="shown" />
             <!-- On a phone what to do next comes before the cells, beside them it stands under what it is about. -->
-            <Suggestion v-if="repairs && narrow" :shown="shown" />
+            <Suggestion v-if="!loading && narrow" :shown="shown" />
             <div ref="overview" class="overview" :style="perRow ? { gridTemplateColumns: `${perRow * cell}px minmax(${score}px, 26rem)` } : undefined">
               <TestGrid :shown="shown" :loading="loading" :columns="perRow ?? (width >= 10 * cell ? 10 : undefined)" />
               <TestScore v-if="!loading" :shown="shown" />
             </div>
             <template v-if="!loading">
-              <Suggestion v-if="repairs && !narrow" :shown="shown" />
+              <Suggestion v-if="!narrow" :shown="shown" />
               <TestCases :shown="shown" />
               <TestsBefore v-if="!running" :shown="shown" />
             </template>

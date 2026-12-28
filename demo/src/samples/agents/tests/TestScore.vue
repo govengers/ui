@@ -10,18 +10,20 @@ import type { OpenTest } from './useTest'
 const props = defineProps<{ shown: OpenTest }>()
 const { t } = useI18n()
 const { euro, number } = useWords()
-const { test, verdict, says, agent: open, published, set } = props.shown
+const { alone, test, verdict, says, agent: open, published, set } = props.shown
 
-const one = computed(() => says.value === 'live')
 const live = computed(() => test.value?.against ?? { ...workingOf(open.live.value ?? liveSetup(open.agent.value!)), version: open.agent.value!.live })
 interface Row { key: string; before: string; after: string; better?: boolean | undefined }
 const rows = computed<Row[]>(() => {
   const { value } = verdict
-  const [then, now] = [costOfTest(live.value, value.of), test.value ?? costOfTest(live.value, value.of)]
+  const answered = value.of - value.missed
+  const [then, now] = [costOfTest(live.value, answered), test.value ?? costOfTest(live.value, answered)]
   const done = says.value !== 'running' && says.value !== 'stopped'
-  const row = (key: string, before: number, after: number, words: (value: number) => string, more: boolean): Row => ({ key, before: words(before), after: done ? words(after) : '', better: !done || before === after ? undefined : after > before === more })
+  // As long as cases are missing nothing is called better or worse.
+  const judged = done && says.value !== 'partial'
+  const row = (key: string, before: number, after: number, words: (value: number) => string, more: boolean): Row => ({ key, before: words(before), after: done ? words(after) : '', better: !judged || before === after ? undefined : after > before === more })
   return [
-    row('right', value.liveRight, value.right, (n) => t('agents.desk.of', { done: number(n), of: number(value.of) }), true),
+    row('right', value.liveRight, value.right, (n) => t('agents.desk.of', { done: number(n), of: number(answered) }), true),
     ...(set.value?.measure === 'paid' ? [row('asks', value.liveAsked, value.asked, number, false)] : []),
     row('seconds', then.seconds, now.seconds, (n) => t('agents.test.score.unit', { n: number(n) }), false),
     row('cost', then.cost, now.cost, euro, false),
@@ -32,12 +34,12 @@ const rows = computed<Row[]>(() => {
 <template>
   <table class="score">
     <caption>{{ t('agents.test.score.caption') }}</caption>
-    <thead><tr><td /><th scope="col">{{ t('agents.agent.version', { n: live.version }) }}</th><th v-if="!one" scope="col">{{ t(published ? 'agents.agent.version' : 'agents.agent.draft', { n: test!.version }) }}</th></tr></thead>
+    <thead><tr><td /><th scope="col">{{ t('agents.agent.version', { n: live.version }) }}</th><th v-if="!alone" scope="col">{{ t(published ? 'agents.agent.version' : 'agents.agent.draft', { n: test!.version }) }}</th></tr></thead>
     <tbody>
       <tr v-for="row in rows" :key="row.key">
         <th scope="row">{{ t(`agents.test.score.${row.key}`) }}</th>
         <td>{{ row.before }}</td>
-        <td v-if="!one" class="after" :data-better="row.better">{{ row.after }}<Icon v-if="row.better !== undefined" :name="row.better ? 'check' : 'triangle-exclamation-point'" size="sm" :label="t(row.better ? 'agents.test.score.better' : 'agents.test.score.worse')" /></td>
+        <td v-if="!alone" class="after" :data-better="row.better">{{ row.after }}<Icon v-if="row.better !== undefined" :name="row.better ? 'check' : 'triangle-exclamation-point'" size="sm" :label="t(row.better ? 'agents.test.score.better' : 'agents.test.score.worse')" /></td>
       </tr>
     </tbody>
   </table>

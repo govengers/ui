@@ -23,8 +23,8 @@ import { firstMonth, lastMonth, useCosts } from './useCosts'
 
 const { t, locale } = useI18n()
 const { euro, now, longDay, monthName } = useWords()
-const { loading, failed, retry } = useReading()
-const shown = useCosts()
+const { loading, failed, late, retry } = useReading()
+const shown = useCosts(() => late.value)
 const { month, current, isNow, before, unused, costs, spent, budget, rows, open } = shown
 
 const name = computed(() => labelOf(month.value, t, locale.value))
@@ -53,6 +53,7 @@ function save(): void {
         <section class="sum">
           <Figure :key="month" size="lg" :label="t('agents.costs.spent', { month: name })" :value="spent / 100" :format="(value) => euro(Math.round(value * 100))" :note="loading ? undefined : note" :loading="loading" />
           <Meter v-if="!loading" show="bar" :label="t('agents.costs.ofBudget')" :value="spent" :limit="budget" :format="euro" :warn-at="1" v-bind="isNow ? { note: pace, mark: { value: costs.pace, label: t('agents.costs.mark', { cost: euro(costs.pace), last: lastDay }) } } : { note: t('agents.costs.sumsOnly') }" />
+          <p v-if="!loading && isNow && late" class="late">{{ t('agents.costs.late') }}</p>
           <StandsOut v-if="!loading && isNow" :shown="shown" />
         </section>
         <CostsChart v-if="isNow" :shown="shown" :loading="loading" />
@@ -65,6 +66,7 @@ function save(): void {
 
 <style scoped>
 .top { display: grid; grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); gap: var(--ui-space-8); }
+.late { margin: 0; color: var(--ui-warning-ink); font-size: var(--ui-text-sm); }
 .sum { display: grid; align-content: start; gap: var(--ui-space-4); min-inline-size: 0; }
 .top[data-sums] { grid-template-columns: minmax(0, 1fr); & > .sum > * { max-inline-size: 28rem; } }
 @media (max-width: 64rem) { .top { grid-template-columns: minmax(0, 1fr); } }
