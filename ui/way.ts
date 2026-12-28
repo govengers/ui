@@ -39,10 +39,12 @@ export function wayOf(list: string): Way | undefined {
   }
 }
 
-/** Forgets every list: another person signs in at the same tab. */
+/** Forgets every list: another person signs in at the same tab. Also those that only the storage knows since the last reload. */
 export function forgetWays(): void {
-  for (const list of ways.keys()) sessionStorage.removeItem(key(list))
   ways.clear()
+  try {
+    for (const name of Object.keys(sessionStorage)) if (name.startsWith(key(''))) sessionStorage.removeItem(name)
+  } catch { /* no storage: nothing was kept */ }
 }
 
 /** The rows read past one end of the way join it: those it does not have yet, on their side of the ones it has. None: there it ends. */

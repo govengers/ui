@@ -14,6 +14,14 @@ test('a way lasts through a reload, and only as long as somebody is signed in', 
   expect(wayOf('customers')).toBeUndefined()
 })
 
+test('a sign-out after a reload forgets what only the storage still knows', () => {
+  sessionStorage.setItem('ui.way.orders', JSON.stringify(way({ address: '/orders?search=ada' })))
+  sessionStorage.setItem('draft', 'not a way')
+  forgetWays()
+  expect(wayOf('orders')).toBeUndefined()
+  expect(sessionStorage.getItem('draft')).toBe('not a way')
+})
+
 test('rows read past an end join on their side, without those that are known', () => {
   // d and e have moved up since: they come again, or as the first ones.
   expect(joined(way(), 'after', ['b', 'c', 'd', 'e', 'f']).ids).toEqual(['c', 'd', 'e', 'f'])
