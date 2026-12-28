@@ -200,7 +200,8 @@ head with `resizable` is a separator with the width as its value. A `role="statu
 - Wider than its box it scrolls sideways in itself, with the first column held. A box that scrolls
   sideways holds the head too, so the head no longer sticks to the page; give such a table a `height`.
 - The head, the head of the group and the foot stick at `--ui-sticky-top` and `--ui-sticky-bottom`,
-  which `AppShell`, `Dialog` and `Sheet` set. A scroll box of your own sets them to `0px`.
+  which `AppShell`, `Dialog` and `Sheet` set. A scroll box of your own sets them to `0px`. The foot of
+  fewer than eight lines stands at their end and nowhere else.
 - A value changed where it stands is a [ValuePicker](../ValuePicker/ValuePicker.md) in the cell, text at
   rest. A field that always stands there takes `edit` on its column: an `Input`, a `Select`,
   or a [NumberField](../NumberField/NumberField.md) with `block` and `:buttons="false"`. Each has a name with
