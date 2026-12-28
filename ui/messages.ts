@@ -297,7 +297,6 @@ export const messages = {
       fieldLong: 'At most {n} characters.',
       fieldPattern: 'This does not have the expected form.',
       fieldTaken: 'This is taken already. Use another one.',
-      fieldTaken: 'This is taken already.',
       fieldRefused: 'This was not accepted. Check it and try again.',
       // AppShell, Breadcrumb, PageHeader, ActionBar
       account: 'Account',
@@ -1526,7 +1525,6 @@ export const messages = {
       fieldLong: 'Höchstens {n} Zeichen.',
       fieldPattern: 'Das hat nicht die erwartete Form.',
       fieldTaken: 'Das ist schon vergeben. Nimm etwas anderes.',
-      fieldTaken: 'Das ist schon vergeben.',
       fieldRefused: 'Das wurde nicht angenommen. Prüf es und versuch es erneut.',
       // AppShell, Breadcrumb, PageHeader, ActionBar
       account: 'Konto',

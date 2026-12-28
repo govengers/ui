@@ -16,17 +16,27 @@ const people = ref([
   { name: 'Ines Halvorsen', email: 'ines@nordhafen.example', role: 'Management' },
 ])
 const roles = ['Accounting', 'Purchasing', 'Warehouse', 'Management'].map((role) => ({ value: role, label: role }))
-const person = reactive({ name: 'Leyla Sandkamp', email: 'leyla@nordhafen.example', role: 'Purchasing' })
+const person = reactive({ name: 'Mira Vogt', email: 'leyla@nordhafen.example', role: 'Purchasing' })
 
 /** The server: it knows who is on the team already. */
 async function inviteColleague(body: typeof person) {
   await wait(900)
-  if (people.value.some((other) => other.email === body.email.trim())) throw Object.assign(new Error('the request is not valid'), { status: 400, fields: { email: 'already exists' } })
-  people.value.push({ ...body })
+  const there = people.value.find((other) => other.email === body.email)
+  if (there) throw Object.assign(new Error('the request is not valid'), { status: 400, fields: { email: `This is the address of ${there.name}, who is on the team.` } })
+  people.value.push(body)
 }
+const invited = ref('')
+const entry = ref(0)
 const { form, busy, done, error, errors } = useSubmit(async () => {
-  await inviteColleague(person)
+  invited.value = ''
+  // What is sent now, whatever is typed while it is on its way.
+  const { name, email, role } = person
+  await inviteColleague({ name, email, role })
+  invited.value = `Invitation sent to ${name}.`
+  // The next one starts with fresh fields, unless somebody has begun to type it already.
+  if (person.name !== name || person.email !== email) return
   Object.assign(person, { name: '', email: '' })
+  entry.value += 1
 })
 
 let tries = 0
@@ -42,13 +52,16 @@ const report = useSubmit(async () => {
   <section>
     <h2>Inviting a colleague</h2>
     <div class="invite">
-      <form :key="people.length" v-bind="form" class="fields">
-        <Field label="Name" :error="errors.name" required><Input v-model="person.name" name="name" autocomplete="off" /></Field>
-        <Field label="Email" :error="errors.email" required><Input v-model="person.email" name="email" type="email" autocomplete="off" /></Field>
-        <Field label="Works in" :error="errors.role"><Select v-model="person.role" name="role" :options="roles" /></Field>
+      <form v-bind="form" class="fields">
+        <div :key="entry" class="fields">
+          <Field label="Name" :error="errors.name" required><Input v-model="person.name" name="name" autocomplete="off" /></Field>
+          <Field label="Email" :error="errors.email" required><Input v-model="person.email" name="email" type="email" autocomplete="off" /></Field>
+          <Field label="Works in" :error="errors.role"><Select v-model="person.role" name="role" :options="roles" /></Field>
+        </div>
         <div class="foot">
           <Button type="submit" variant="primary" data-action="inviteColleague" :loading="busy" :done="done">Send invitation</Button>
           <p v-if="error" class="error" role="alert">{{ error }}</p>
+          <p class="muted" role="status">{{ invited }}</p>
         </div>
       </form>
       <div>
@@ -64,7 +77,7 @@ const report = useSubmit(async () => {
     </div>
   </section>
   <section>
-    <h2>A button without a form, and a server that does not answer the first time</h2>
+    <h2>Sending the December report again</h2>
     <div class="foot">
       <Button data-action="sendReport" :loading="report.busy.value" :done="report.done.value" @click="report.submit"><template #icon><Icon name="send" /></template>Send the December report</Button>
       <p v-if="report.error.value" class="error" role="alert">{{ report.error.value }}</p>

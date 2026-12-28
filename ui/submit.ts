@@ -4,7 +4,7 @@
 import { nextTick, onScopeDispose, reactive, readonly, ref, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { own } from './changed'
-import { rememberFocus } from './focus'
+import { rememberFocus, stillWaiting } from './focus'
 import { afterPress, fieldText, held, isDue, validityText, type Control, type Translate } from './Field/validity'
 
 export interface Submission {
@@ -20,7 +20,7 @@ export interface Submission {
   error: Readonly<Ref<string>>
   /** What is wrong with a field, by its `name`: the Field's `error`. */
   errors: Readonly<Record<string, string>>
-  /** Forgets what went wrong: a dialog that opens again. */
+  /** Starts anew, for a dialog that opens again: forgets what went wrong, and a call still running answers nobody any more (its signal aborts). */
   clear: () => void
 }
 
@@ -31,7 +31,7 @@ const doneFor = 1500
 
 /**
  * `send` does the whole job and rejects when it failed; what follows from success (closing, going on)
- * belongs at its end. `signal` aborts when the component goes.
+ * belongs at its end. `signal` aborts when the component goes, and on `clear`.
  */
 export function useSubmit(send: (signal: AbortSignal) => Promise<unknown>): Submission {
   const { t } = useI18n()
@@ -43,7 +43,8 @@ export function useSubmit(send: (signal: AbortSignal) => Promise<unknown>): Subm
   const refused = new Map<string, string>()
   /** Those that the browser refused, not the server. */
   const found = new Set<string>()
-  const gone = new AbortController()
+  /** The call on its way: nobody waits for its answer once this is aborted. */
+  let current: AbortController | undefined
   let running: Promise<boolean> | undefined
   /** Somebody has gone on in the form while the call runs. A field that only writes its value anew does not count. */
   let edited = false
@@ -63,60 +64,73 @@ export function useSubmit(send: (signal: AbortSignal) => Promise<unknown>): Subm
     refused.delete(name)
     found.delete(name)
   }
-  function clear(): void {
+  function wipe(): void {
     clearTimeout(timer)
     done.value = false
     error.value = ''
     for (const name of Object.keys(errors)) forget(name)
   }
+  function clear(): void {
+    current?.abort()
+    current = running = undefined
+    busy.value = false
+    wipe()
+  }
 
   async function run(form: HTMLFormElement | null): Promise<boolean> {
-    clear()
-    let controls = form ? controlsOf(form) : []
+    wipe()
+    const controls = form ? controlsOf(form) : []
     for (const control of controls) if (!(control.name in errors) && !control.validity.valid) find(control)
     if (Object.keys(errors).length > 0) {
-      await toFirst(controls)
+      await toFirst(form)
       return false
     }
+    const { signal } = (current = new AbortController())
     const back = rememberFocus()
+    const waits = stillWaiting()
+    let waiting = true
     const sent = new Map(controls.map((control) => [control.name, held(control)]))
     edited = false
     busy.value = true
     try {
-      await own(() => send(gone.signal))
-      if (gone.signal.aborted) return true
+      await own(() => send(signal))
+      if (signal.aborted) return true
       done.value = true
       timer = setTimeout(() => (done.value = false), doneFor)
       return true
     } catch (failure) {
       // Nobody is there any more, or the person stopped it: no failure.
-      if (gone.signal.aborted || (failure as Error | null)?.name === 'AbortError') return false
+      if (signal.aborted || (failure as Error | null)?.name === 'AbortError') return false
+      waiting = waits()
       const fields = fieldsOf(failure)
-      // As they are now: one may have been folded away meanwhile, and what is not there says nothing.
-      if (form) controls = controlsOf(form)
+      // As they are now: one may have been folded away meanwhile, or gone, and what is not there says nothing.
+      const there = form ? controlsOf(form) : []
       for (const [name, raw] of Object.entries(fields)) {
-        const control = controls.find((each) => each.name === name)
+        const control = there.find((each) => each.name === name)
         // Put right while the call ran: the field does not hold any more what was refused.
         if (!control || !edited || held(control) === sent.get(name)) refuse(name, fieldText(raw, t), control)
       }
-      // A field that is not on the screen cannot say it, nor one that holds something else by now.
+      // A field that is not on the screen cannot say it, nor one that holds something else by now; and
+      // whoever has gone on is not looking at it.
       const shown = Object.keys(fields).filter((name) => refused.has(name))
-      if (shown.length === 0 || shown.length < Object.keys(fields).length) error.value = errorText(failure, t)
+      if (shown.length === 0 || shown.length < Object.keys(fields).length || !waiting) error.value = errorText(failure, t)
       return false
     } finally {
-      busy.value = false
-      if (!gone.signal.aborted) {
+      waits()
+      if (!signal.aborted) {
+        current = undefined
+        busy.value = false
         await nextTick()
         // Only what was lost: a control that went, or was disabled, while the call ran.
-        if (!await toFirst(controls)) back()
+        if (!(waiting && await toFirst(form))) back()
       }
     }
   }
 
   /** The focus goes to the first refused field, in the order of the page. */
-  async function toFirst(controls: readonly Control[]): Promise<boolean> {
+  async function toFirst(form: HTMLFormElement | null): Promise<boolean> {
     await nextTick()
-    const [first, ...rest] = controls.filter((control) => control.name in errors)
+    const [first, ...rest] = (form ? controlsOf(form) : []).filter((control) => control.name in errors)
     // Of radios the one that is on: that is the answer that was refused.
     const target = rest.find((control) => control.name === first?.name && control.type === 'radio' && (control as HTMLInputElement).checked) ?? first
     // Folded away it could not take it, and nobody would see why nothing happened.
@@ -128,12 +142,13 @@ export function useSubmit(send: (signal: AbortSignal) => Promise<unknown>): Subm
   }
 
   function start(form: HTMLFormElement | null): Promise<boolean> {
-    running ??= run(form).finally(() => (running = undefined))
-    return running
+    if (running) return running
+    const mine: Promise<boolean> = run(form).finally(() => { if (running === mine) running = undefined })
+    return (running = mine)
   }
 
   onScopeDispose(() => {
-    gone.abort()
+    current?.abort()
     clearTimeout(timer)
   })
   /** What the browser found is right again, or wrong in another way: said while typing, as a Field does it. A refusal of the server stays. */

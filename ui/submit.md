@@ -45,7 +45,7 @@ Do not load:
 ## useSubmit
 
 `useSubmit(send)`: `send` does the whole job and rejects when it failed. What follows from success
-(closing, going on) stands at its end. Its argument is a signal that aborts when the component goes.
+(closing, going on) stands at its end. Its argument is a signal that aborts when the component goes, and on `clear()`.
 
 | Field | What |
 |-------|------|
@@ -55,7 +55,7 @@ Do not load:
 | `done` | true for 1.5 s after it went through: `done` of the Button, a tick in its place |
 | `error` | the sentence for beside the button, or empty |
 | `errors` | the sentences for the fields, by `name`: `error` of the Field |
-| `clear()` | forgets them: a dialog that opens again |
+| `clear()` | starts anew, for a dialog that opens again: forgets them, and lets go of a call that still runs. Pass the signal on to stop it for good |
 
 ```vue
 <script setup lang="ts">
@@ -93,7 +93,10 @@ They read `status`, `code`, `message` and `fields` of the failure, as livewire's
   [Field](Field/Field.md) says the same at the same moment on its own; `errors` is for the rest.
 - Refused by the server: the field says it until it holds something else.
 - Refused for a value that somebody has put right while the call ran: beside the button, for the field does not hold it any more.
-- Refused for something that is not on the screen: beside the button.
+- Refused for something that is not on the screen, or not any more: beside the button.
+- Refused while somebody types on elsewhere: the field says it, the focus stays with them, and the sentence stands
+  beside the button too.
+- Refused with a code for programs (`invalid`) or without words: "This was not accepted. Check it and try again."
 - A sentence that goes never moves the button from under a press: it waits until the click has landed.
 
 ## Gotchas
