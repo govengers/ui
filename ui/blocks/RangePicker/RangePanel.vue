@@ -55,7 +55,8 @@ const choices = computed(() => [...(props.required ? [] : [{ key: 'any', label: 
   const range = preset.startsWith('-') ? relativeRange(preset) : calendarRange(preset as Exclude<typeof preset, `-${string}`>, today.value, first.value)
   return { key: preset, label: labelOf(range, t, locale.value), range }
 })].map((choice) => ({ ...choice, days: daysOf(choice.range), current: begun.value === undefined && sameRange(choice.range, props.modelValue) })))
-/** The one tab stop of the list: where the focus was, else the choice that holds. */
+/** The one tab stop of the list: where the arrow keys went, else the choice that holds. Not where the focus is: a
+ *  panel that opens gives it to its first control, and Enter there would throw the range away. */
 const stood = ref<number>()
 const stop = computed(() => stood.value ?? Math.max(0, choices.value.findIndex(({ current }) => current)))
 
@@ -64,6 +65,7 @@ function onKeydown(event: KeyboardEvent): void {
   const next = moveActive(options.indexOf(event.target as HTMLElement), options.length, event.key)
   if (next === undefined) return
   event.preventDefault()
+  stood.value = next
   options[next]?.focus()
 }
 
@@ -82,6 +84,16 @@ const form = computed(() => ({
   toTime: begun.value ? null : clock(props.modelValue.to),
 }))
 watch(() => props.modelValue, () => (begun.value = undefined))
+/** While somebody types, the calendar shows the day it would be: the proof that "1.3." was read as they meant it. */
+const typing = ref<Partial<Days>>({})
+function understood(side: 'from' | 'to', day: Day | null): void {
+  typing.value = day ? { [side]: day } : {}
+  if (day) month.value = monthsOf({ [side]: day })
+}
+const drawn = computed(() => {
+  const { from, to } = { ...days.value, ...typing.value }
+  return from && to && from > to ? typing.value : { ...(from ? { from } : {}), ...(to ? { to } : {}) }
+})
 
 const at = (day: Day, time: string | null): string => {
   const date = dateOf(day)
@@ -90,8 +102,8 @@ const at = (day: Day, time: string | null): string => {
 }
 function put(change: Partial<typeof form.value>, done = false): void {
   const next = { ...form.value, ...change }
-  // A first day after the last one: the last one is of the range before, and is typed next.
-  if (change.from && next.to && change.from > next.to) next.to = null
+  // A first day after the last one: the last one is of the range before, and is typed next. The same the other way round.
+  if (next.from && next.to && next.from > next.to) next[change.from ? 'to' : 'from'] = null
   const { from, to, fromTime, toTime } = next
   // Without times two days; with one a moment each, and a last day without a time ends at midnight.
   const timed = Boolean((from && fromTime) || (to && toTime))
@@ -108,10 +120,10 @@ function press(range: Days): void {
   else put({ ...range }, !props.minutes)
 }
 
-/** The month at the right holds the end of the range; for what lies ahead the one at the left its beginning. */
+/** The month at the right holds the end of the range; for what lies ahead, or while the end is missing, the one at the left its beginning. */
 function monthsOf({ from, to }: Partial<Days>): Month {
-  const ahead = Boolean(props.min && props.min >= startOf(today.value, 'month'))
-  const day = ahead ? from ?? today.value : to ?? from ?? today.value
+  const ahead = Boolean(props.min && props.min >= startOf(today.value, 'month')) || Boolean(from && !to)
+  const day = (ahead ? from ?? to : to ?? from) ?? today.value
   return plus(startOf(day, 'month'), { months: ahead || props.months === 1 ? 0 : -1 }).slice(0, 7)
 }
 const month = ref(monthsOf(days.value))
@@ -145,8 +157,8 @@ defineExpose({
         class="ui-range-panel__choice"
         :aria-selected="choice.current"
         :tabindex="index === stop ? 0 : -1"
+        :autofocus="index === stop"
         :data-range="choice.key"
-        @focus="stood = index"
         @click="emit('choose', choice.range, true)"
       >
         <span>{{ choice.label }}</span>
@@ -156,16 +168,16 @@ defineExpose({
     </div>
     <div class="ui-range-panel__when">
       <div class="ui-range-panel__fields">
-        <Field :label="t('ui.from')"><DateField :model-value="form.from" name="from" :calendar="false" :min="min" :max="max" @update:model-value="put({ from: $event })" /></Field>
+        <Field :label="t('ui.from')"><DateField :model-value="form.from" name="from" :calendar="false" :min="min" :max="max" :before="form.to ?? (min ? undefined : today)" @understood="understood('from', $event)" @update:model-value="put({ from: $event })" /></Field>
         <Field v-if="minutes" :label="t('ui.fromClock')" hide-label class="ui-range-panel__clock"><TimeField :model-value="form.fromTime" name="fromTime" :disabled="!form.from" @update:model-value="put({ fromTime: $event })" /></Field>
-        <Field :label="t('ui.to')"><DateField :model-value="form.to" name="to" :calendar="false" :min="min" :max="max" :placeholder="begun ? t('ui.lastDay') : undefined" @update:model-value="put({ to: $event })" /></Field>
+        <Field :label="t('ui.to')"><DateField :model-value="form.to" name="to" :calendar="false" :min="min" :max="max" :placeholder="begun ? t('ui.lastDay') : undefined" :after="form.from ?? undefined" @understood="understood('to', $event)" @update:model-value="put({ to: $event })" /></Field>
         <Field v-if="minutes" :label="t('ui.toClock')" hide-label class="ui-range-panel__clock"><TimeField :model-value="form.toTime" name="toTime" :disabled="!form.to" @update:model-value="put({ toTime: $event })" /></Field>
       </div>
-      <Calendar v-model:month="month" class="ui-range-panel__calendar" mode="range" :range="days" :months="months" :min="min" :max="max" :first-day="firstDay" @begin="begun = $event" @update:range="press" />
+      <Calendar v-model:month="month" class="ui-range-panel__calendar" mode="range" :range="drawn" :months="months" :min="min" :max="max" :first-day="firstDay" @begin="begun = $event" @update:range="press" />
     </div>
-    <Field v-if="comparison !== undefined" :label="t('ui.compareWith')" group class="ui-range-panel__comparison">
-      <RadioGroup :model-value="comparison" :options="comparisons" @update:model-value="emit('update:comparison', $event as Comparison)" />
-    </Field>
+    <div v-if="comparison !== undefined" class="ui-range-panel__comparison">
+      <Field :label="t('ui.compareWith')" group><RadioGroup :model-value="comparison" :options="comparisons" @update:model-value="emit('update:comparison', $event as Comparison)" /></Field>
+    </div>
   </div>
 </template>
 
@@ -203,7 +215,8 @@ defineExpose({
 .ui-range-panel[data-minutes="2"] .ui-range-panel__fields { grid-template-columns: repeat(2, minmax(0, 1fr) 7rem); }
 /* The label of a time is for screen readers; the field stands on the line of its day. */
 .ui-range-panel__clock { align-self: end; }
-.ui-range-panel__comparison { padding: var(--ui-space-3) var(--ui-space-4) var(--ui-space-4) var(--ui-space-5); }
+/* Another question than the list above it. */
+.ui-range-panel__comparison { margin-inline: var(--ui-space-5) var(--ui-space-4); padding-block: var(--ui-space-3) var(--ui-space-4); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 
 /* In a Sheet: one column, the choices in two, the calendar from edge to edge. */
 @media (max-width: 48rem) {
@@ -212,6 +225,9 @@ defineExpose({
   .ui-range-panel__days { display: none; }
   .ui-range-panel__when { padding: 0; border: 0; }
   .ui-range-panel__calendar { width: 100%; }
-  .ui-range-panel__comparison { padding: 0; }
+  .ui-range-panel__comparison { margin: 0; padding: 0; border: 0; }
+}
+@media (forced-colors: active) {
+  .ui-range-panel__choice[aria-selected="true"] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
 }
 </style>

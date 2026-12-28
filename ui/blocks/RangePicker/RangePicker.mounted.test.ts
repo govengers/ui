@@ -84,11 +84,43 @@ test('typed: either side may stay open, a first day after the last one begins a 
   expect([toQuery(view.range.value), trigger(view).textContent!.trim()]).toEqual(['..2026-06-30', 'Until 06/30/2026'])
   await type(view, 'from', '20.12.2026')
   expect([toQuery(view.range.value), fields(view)]).toEqual(['2026-12-20..', ['12/20/2026', '']])
+  // The same the other way round: what was typed last stays as it was typed.
   await type(view, 'to', '1.3.2026')
-  expect(toQuery(view.range.value)).toBe('2026-03-01..2026-12-20')
-  await type(view, 'from', '')
+  expect([toQuery(view.range.value), fields(view)]).toEqual(['..2026-03-01', ['', '03/01/2026']])
   await type(view, 'to', '')
   expect(toQuery(view.range.value)).toBe('')
+})
+
+test('a date without a year belongs to the other end, and the calendar shows it while it is typed', async () => {
+  const view = await open({}, calendarRange('thisMonth', '2026-12-28'))
+  await panel(view)
+  const months = () => view.root.querySelector('.ui-calendar__zoom')!.textContent
+  const field = view.root.querySelector<HTMLInputElement>('[name="from"]')!
+  field.value = '3/1'
+  field.dispatchEvent(new Event('input', { bubbles: true }))
+  await settle(2)
+  expect([view.sent, months(), day(view, '2026-03-01').dataset['chosen']]).toEqual([[], 'March 2026', 'true'])
+  field.dispatchEvent(new FocusEvent('blur'))
+  await settle(1)
+  await type(view, 'to', '4/15')
+  expect(view.sent).toEqual(['2026-03-01..2026-12-31', '2026-03-01..2026-04-15'])
+  expect(view.root.querySelector('.ui-calendar__line')!.textContent).toBe('46 days')
+  // Nothing chosen: a list is about what has been, as long as no `min` says that it is about what comes.
+  view.range.value = { ...anyTime }
+  await settle(1)
+  await type(view, 'from', '3/1')
+  expect(toQuery(view.range.value)).toBe('2026-03-01..')
+})
+
+test('it opens on the choice that holds, so Enter does not throw the range away', async () => {
+  const view = await open({}, calendarRange('thisMonth', '2026-12-28'))
+  await panel(view)
+  const first = view.root.querySelector<HTMLElement>('[role="option"]')!
+  // The Popover gives the focus to its first control when nothing in it asks for it.
+  first.dispatchEvent(new FocusEvent('focus'))
+  await settle(1)
+  const stops = [...view.root.querySelectorAll<HTMLElement>('[role="option"]')].filter((option) => option.tabIndex === 0)
+  expect(stops.map((option) => [option.dataset['range'], option.hasAttribute('autofocus') || option.autofocus])).toEqual([['thisMonth', true]])
 })
 
 test('the cross clears and the keyboard stays; a report has nothing to clear and never loses its range', async () => {
@@ -106,12 +138,12 @@ test('the cross clears and the keyboard stays; a report has nothing to clear and
 test('steps go by the length of the range and end at the limits; the comparison follows', async () => {
   const view = await open({ steps: true, required: true, comparison: 'previous', max: '2026-12-28' }, calendarRange('thisMonth', '2026-12-28'))
   const [before, after] = ['The time before', 'The time after'].map((name) => view.root.querySelector<HTMLButtonElement>(`[aria-label="${name}"]`)!) as [HTMLButtonElement, HTMLButtonElement]
-  expect([after.disabled, trigger(view).getAttribute('aria-label')]).toEqual([true, 'Time range: This month, compared with November 2026'])
+  expect([after.disabled, trigger(view).getAttribute('aria-label')]).toEqual([true, 'Time range: This month, compared with Nov 2026'])
   before.click()
   await settle(1)
   before.click()
   await settle(1)
-  expect([view.sent, after.disabled, trigger(view).getAttribute('aria-label')]).toEqual([['2026-11-01..2026-11-30', '2026-10-01..2026-10-31'], false, 'Time range: October 2026, compared with September 2026'])
+  expect([view.sent, after.disabled, trigger(view).getAttribute('aria-label')]).toEqual([['2026-11-01..2026-11-30', '2026-10-01..2026-10-31'], false, 'Time range: October 2026, compared with Sep 2026'])
   await panel(view)
   view.root.querySelectorAll<HTMLInputElement>('input[type="radio"]')[2]!.click()
   await settle(1)

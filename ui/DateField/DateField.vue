@@ -175,7 +175,7 @@ defineExpose({
 .ui-date-field__input :deep(.ui-control__native) { min-width: min(6rem, calc(100% - var(--_h))); }
 .ui-date-field__input :deep(.ui-input__affix) { flex: 0 1 auto; flex-flow: row-reverse wrap; align-content: flex-start; height: var(--_h); min-width: 0; margin-block: calc(-1 * var(--ui-border-width)); margin-inline-end: calc(-1 * var(--ui-border-width)); padding-inline: 0; overflow: hidden; }
 /* Without the button, too, there is a first line for it to leave. */
-.ui-date-field__input :deep(.ui-input__affix)::before { content: ""; }
+.ui-date-field__input :deep(.ui-input__affix)::before { height: var(--_h); content: ""; }
 .ui-date-field__input:has(.ui-date-field__open) :deep(.ui-input__affix) { min-width: var(--_h); }
 @supports (field-sizing: content) {
   .ui-date-field__input:has(.ui-date-field__reading) :deep(.ui-control__native) { flex: 0 1 auto; min-width: 1.5rem; field-sizing: content; }

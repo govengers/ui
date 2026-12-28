@@ -54,7 +54,7 @@ Do not load:
 | `weekdayOf(day)`, `weekNumber(day)` | 1 for Monday to 7 for Sunday; the week by ISO 8601 |
 | `firstWeekday(locale)` | the day a week begins with there |
 | `formatDay(day, locale, options?)` | `28.12.2026`, `12/28/2026`; other forms by the options of `Intl.DateTimeFormat` |
-| `formatDays({ from, to }, locale)` | `December 2026` for a whole month, `2026`, one day, else `1 – 14 Dec 2026` |
+| `formatDays({ from, to }, locale, month?)` | `December 2026` for a whole month (`Dec 2026` with `short`), `2026`, one day, else `1 – 14 Dec 2026` |
 | `dayShape(locale)` | how digits stand there: `{ order: 'dmy', separator: '.' }` |
 | `monthNames(locale, form?)`, `weekdayNames(locale, form?, first?)` | the names, `long`, `short` or `narrow` |
 

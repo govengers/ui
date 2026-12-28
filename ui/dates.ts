@@ -118,12 +118,12 @@ export function dayShape(locale: string): { order: string; separator: string } {
 
 /**
  * A span as short as it can be said: "December 2026" for a whole month, "2026" for a whole year,
- * "28.12.2026" for one day, else "1 – 14 Dec 2026".
+ * "28.12.2026" for one day, else "1 – 14 Dec 2026". `short` for a whole month in a place without room: "Dec 2026".
  */
-export function formatDays({ from, to }: Days, locale: string): string {
+export function formatDays({ from, to }: Days, locale: string, month: 'long' | 'short' = 'long'): string {
   if (from === to) return formatDay(from, locale)
   if (from === startOf(from, 'year') && to === endOf(from, 'year')) return formatDay(from, locale, { year: 'numeric' })
-  if (from === startOf(from, 'month') && to === endOf(from, 'month')) return formatDay(from, locale, { month: 'long', year: 'numeric' })
+  if (from === startOf(from, 'month') && to === endOf(from, 'month')) return formatDay(from, locale, { month, year: 'numeric' })
   return format(locale, { day: 'numeric', month: 'short', year: 'numeric' }).formatRange(utc(from), utc(to))
 }
 

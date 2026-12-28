@@ -52,14 +52,14 @@ const made = ref(false)
 const name = computed(() => props.label ?? t('ui.timeRange'))
 const text = computed(() => labelOf(props.modelValue, t, locale.value))
 const against = computed(() => (props.comparison ? comparedRange(props.modelValue, props.comparison) : undefined))
-const versus = computed(() => (against.value ? labelOf(against.value, t, locale.value) : ''))
+const versus = computed(() => (against.value ? labelOf(against.value, t, locale.value, 'short') : ''))
 /** The longest name within a year of steps, so the arrow stays under the pointer from May to September. */
-function longest(range: TimeRange | undefined): string | undefined {
-  const near = props.steps && range ? Array.from({ length: 25 }, (_, index) => shiftRange(range, index - 12)) : []
-  const names = near.flatMap((each) => (each ? [labelOf(each, t, locale.value)] : []))
-  return names.length > 0 ? names.reduce((best, name) => (name.length > best.length ? name : best)) : undefined
+function longest(range: TimeRange | undefined, month?: 'short'): string {
+  const near = range ? Array.from({ length: 25 }, (_, index) => shiftRange(range, index - 12)) : []
+  return near.flatMap((each) => (each ? [labelOf(each, t, locale.value, month)] : [])).reduce((best, name) => (name.length > best.length ? name : best), '')
 }
-const room = computed(() => ({ text: longest(props.modelValue), versus: longest(against.value) }))
+/** For both names together, at their end: a hole beside each of them looks like something missing. */
+const room = computed(() => (props.steps ? [longest(props.modelValue), against.value && t('ui.versus', { range: longest(against.value, 'short') })].filter(Boolean).join('  ') : undefined))
 const said = computed(() => `${name.value}: ${text.value}${versus.value && `, ${t('ui.comparedWith', { range: versus.value })}`}`)
 const clearable = computed(() => !props.required && !isAnyTime(props.modelValue))
 const bound = computed(() => ({
@@ -68,10 +68,10 @@ const bound = computed(() => ({
 }))
 
 async function open(): Promise<void> {
-  if (phone.value) return void (sheet.value = true)
   made.value = true
   await nextTick()
-  popover.value?.toggle()
+  if (phone.value) sheet.value = true
+  else popover.value?.toggle()
 }
 function choose(range: TimeRange, done: boolean): void {
   if (toQuery(range) !== toQuery(props.modelValue)) emit('update:modelValue', range)
@@ -124,7 +124,13 @@ if (props.syncQuery) {
         <span class="ui-range-picker__box">
           <Button v-bind="phone ? { 'aria-haspopup': 'dialog', 'aria-expanded': sheet } : expanded" class="ui-range-picker__trigger" :data-clearable="clearable || undefined" :aria-label="said" @click="open">
             <template #icon><Icon name="calendar" /></template>
-            <span class="ui-range-picker__text"><span v-if="label" class="ui-range-picker__of">{{ label }}</span><span class="ui-range-picker__range" :data-longest="room.text"><span>{{ text }}</span></span><span v-if="versus" class="ui-range-picker__of ui-range-picker__versus" :data-longest="room.versus && t('ui.versus', { range: room.versus })"><span>{{ t('ui.versus', { range: versus }) }}</span></span><Icon v-if="!clearable" name="chevron-down" size="sm" /></span>
+            <span class="ui-range-picker__text">
+              <span v-if="label" class="ui-range-picker__of">{{ label }}</span>
+              <span class="ui-range-picker__names" :data-longest="room">
+                <span class="ui-range-picker__pair"><span class="ui-range-picker__range">{{ text }}</span><span v-if="versus" class="ui-range-picker__of ui-range-picker__versus">{{ t('ui.versus', { range: versus }) }}</span></span>
+              </span>
+              <Icon v-if="!clearable" name="chevron-down" size="sm" />
+            </span>
           </Button>
           <button v-if="clearable" type="button" class="ui-range-picker__clear" :aria-label="t('ui.clear')" @click="clear"><Icon name="x" size="sm" /></button>
         </span>
@@ -132,7 +138,7 @@ if (props.syncQuery) {
       <RangePanel v-if="made && !phone" ref="panel" v-bind="bound" :months="wide ? 2 : 1" @choose="choose" @update:comparison="emit('update:comparison', $event)" />
     </Popover>
     <Button v-if="steps" variant="ghost" :label="t('ui.timeAfter')" :disabled="!beside[1]" @click="beside[1] && choose(beside[1], false)"><template #icon><Icon name="chevron-right" class="ui-range-picker__arrow" /></template></Button>
-    <Sheet v-if="phone" v-model="sheet" :title="name">
+    <Sheet v-if="phone && made" v-model="sheet" :title="name">
       <RangePanel v-bind="bound" :months="1" @choose="choose" @update:comparison="emit('update:comparison', $event)" />
     </Sheet>
   </div>
@@ -148,11 +154,12 @@ if (props.syncQuery) {
 .ui-range-picker__text { display: flex; align-items: center; gap: var(--ui-space-2); line-height: var(--ui-leading-tight); }
 .ui-range-picker__text > * { flex: none; }
 .ui-range-picker__of { color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
-/* Without room the comparison gives way first, then the range. */
-.ui-range-picker__text > :is(.ui-range-picker__range, .ui-range-picker__versus) { display: grid; flex: 0 1 auto; grid-template-columns: minmax(0, auto); min-width: 0; overflow-x: clip; }
-.ui-range-picker__text > * > span { overflow: hidden; text-overflow: ellipsis; }
-.ui-range-picker__text > [data-longest]::after { height: 0; visibility: hidden; content: attr(data-longest); }
-.ui-range-picker__text > .ui-range-picker__versus { flex-shrink: 100000; }
+/* As wide as the longest pair of names, which nobody sees. */
+.ui-range-picker__text > .ui-range-picker__names { display: grid; flex: 0 1 auto; grid-template-columns: minmax(0, auto); min-width: 0; overflow-x: clip; }
+.ui-range-picker__names[data-longest]::after { height: 0; visibility: hidden; content: attr(data-longest); white-space: pre; }
+/* Without room the comparison goes to a second line, out of sight, and is in full in the panel; then the range is cut. */
+.ui-range-picker__pair { display: flex; flex-wrap: wrap; column-gap: var(--ui-space-2); height: 1lh; min-width: 0; overflow: hidden; }
+.ui-range-picker__range { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .ui-range-picker__clear {
   position: absolute;
   inset-block: 0;

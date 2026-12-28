@@ -2,9 +2,9 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import RangePicker from './RangePicker.vue'
-import { anyTime, calendarRange, comparedRange, rangeToConditions, rangeToDays, type Comparison, type TimeRange } from './range'
-import { daysBetween, plus, startOf, today, type Day } from '../../dates'
-import { formatCurrency } from '../../format'
+import { anyTime, calendarRange, comparedRange, rangeToDays, type Comparison, type TimeRange } from './range'
+import { daysBetween, formatDay, plus, startOf, today, type Day } from '../../dates'
+import { formatCurrency, formatPercent } from '../../format'
 
 const { locale } = useI18n()
 const now = today()
@@ -31,7 +31,19 @@ const change = computed(() => (before.value ? sum(report.value) / sum(before.val
 const events = ref<TimeRange>({ from: { relative: '-1h' }, to: '' })
 const created = ref<TimeRange>({ ...anyTime })
 const due = ref<TimeRange>({ from: now, to: plus(now, { days: 13 }) })
-const conditions = computed(() => rangeToConditions('dueAt', due.value))
+/** Rows in the browser compare days; a server gets `rangeToConditions(field, range)`. */
+const inside = (day: Day, range: TimeRange): boolean => {
+  const { from, to } = rangeToDays(range)
+  return (!from || day >= from) && (!to || day <= to)
+}
+const invoices = ([
+  ['SK-2219', 'Skipper course, Aleksandra Wiśniewska-Kowalczyk', 1285, -31, -1],
+  ['SK-2226', 'Berth 14, Bo Li', 412.5, -24, 6],
+  ['SK-2231', 'Dinghy hire, Reuter family', 96, -9, 5],
+  ['SK-2234', 'Night sailing for two, Marta Oduya', 238.4, -3, 11],
+  ['SK-2235', 'Winter storage, Harbour Rowing Club', 1960.75, -1, 29],
+] as const).map(([number, name, amount, created, due]) => ({ number, name, amount, created: plus(now, { days: created }), due: plus(now, { days: due }) }))
+const open = computed(() => invoices.filter((invoice) => inside(invoice.created, created.value) && inside(invoice.due, due.value)))
 const season = startOf(now, 'year')
 
 // Opened on load, so that a picture shows what is in it.
@@ -50,16 +62,19 @@ onMounted(() => setTimeout(() => matchMedia('(min-width: 62rem)').matches && voi
     <h2>A report: always a range, step by step, compared with another</h2>
     <div class="head">
       <RangePicker v-model="report" v-model:comparison="comparison" required steps />
-      <p class="sum"><strong>{{ money(sum(report)) }}</strong>{{ before ? `, ${change > 0 ? 'up' : 'down'} ${Math.abs(change * 100).toFixed(1)} % from ${money(sum(before))}` : '' }}</p>
+      <p class="sum"><strong>{{ money(sum(report)) }}</strong>{{ before ? `, ${change > 0 ? 'up' : 'down'} ${formatPercent(Math.abs(change), locale, 1)} from ${money(sum(before))}` : '' }}</p>
     </div>
   </section>
   <section>
-    <h2>Two of them in one list, in the address</h2>
+    <h2>Open invoices, by the day they were written and the day they are due</h2>
     <div class="head">
       <RangePicker v-model="created" label="Created" sync-query="created" />
       <RangePicker v-model="due" label="Due" sync-query="due" :presets="['today', 'thisWeek', 'thisMonth', { key: 'fortnight', label: 'The next 14 days', range: { from: now, to: plus(now, { days: 13 }) } }]" :min="now" />
     </div>
-    <pre class="json">{{ conditions.map((each) => JSON.stringify(each)).join('\n') || 'no condition' }}</pre>
+    <ul v-if="open.length > 0" class="invoices">
+      <li v-for="invoice in open" :key="invoice.number"><span>{{ invoice.name }}</span><span class="when">due {{ formatDay(invoice.due, locale, { day: 'numeric', month: 'short' }) }}</span><span class="amount">{{ money(invoice.amount) }}</span></li>
+    </ul>
+    <p v-else class="sum none">No open invoice in this time.</p>
   </section>
   <section>
     <h2>To the minute, for events</h2>
@@ -78,5 +93,9 @@ onMounted(() => setTimeout(() => matchMedia('(min-width: 62rem)').matches && voi
 .head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3) var(--ui-space-4); }
 .sum { color: var(--ui-ink-2); }
 .sum strong { color: var(--ui-ink); font-size: var(--ui-text-lg); font-weight: var(--ui-weight-semibold); }
-.json { max-width: 40rem; margin-block-start: var(--ui-space-3); padding: var(--ui-space-3); white-space: pre-wrap; word-break: break-word; background: var(--ui-sunk); border-radius: var(--ui-radius-control); font-size: var(--ui-text-xs); }
+.none { margin-block-start: var(--ui-space-4); }
+.invoices { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; max-width: 40rem; margin: var(--ui-space-3) 0 0; padding: 0; list-style: none; }
+.invoices > li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; gap: var(--ui-space-4); padding-block: var(--ui-space-2); border-block-start: var(--ui-border-width) solid var(--ui-divider); font-size: var(--ui-text-sm); }
+.when { color: var(--ui-muted); }
+.amount { text-align: end; font-variant-numeric: tabular-nums; }
 </style>

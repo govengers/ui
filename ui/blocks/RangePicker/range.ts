@@ -126,8 +126,8 @@ function sideLabel(value: TimeValue, t: Translate, locale: string): string {
   return new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value))
 }
 
-/** "This month", "Last 15 minutes", "December 2026", "Dec 1 – 14, 2026", "From 12/01/2026", "Until 06/30/2026". */
-export function labelOf(range: TimeRange, t: Translate, locale: string): string {
+/** "This month", "Last 15 minutes", "December 2026" (`short`: "Dec 2026"), "Dec 1 – 14, 2026", "From 12/01/2026", "Until 06/30/2026". */
+export function labelOf(range: TimeRange, t: Translate, locale: string, month: 'long' | 'short' = 'long'): string {
   if (range.calendar === 'last7Days' || range.calendar === 'last30Days') return t('ui.lastDays', { n: range.calendar === 'last7Days' ? 7 : 30 }, 7)
   if (range.calendar) return t(`ui.${range.calendar}`, {}, 1)
   if (isAnyTime(range)) return t('ui.anyTime', {}, 1)
@@ -137,7 +137,7 @@ export function labelOf(range: TimeRange, t: Translate, locale: string): string 
   if (from === '') return t('ui.untilTime', { time: sideLabel(to, t, locale) }, 1)
   if (to === '') return t('ui.fromTime', { time: sideLabel(from, t, locale) }, 1)
   if (typeof from === 'string' && typeof to === 'string') {
-    if (isDay(from) && isDay(to)) return formatDays({ from, to }, locale)
+    if (isDay(from) && isDay(to)) return formatDays({ from, to }, locale, month)
     // One day is said once: "12/28/26, 10:00 – 12:00".
     return new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' }).formatRange(instantOf(from), instantOf(to))
   }

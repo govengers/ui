@@ -97,7 +97,7 @@ None.
 |------|------|
 | `ArrowUp`, `ArrowDown`, `Home`, `End` | between the quick choices; `Enter` takes one |
 | `Tab` | to the fields, whose keys are those of [DateField](../../DateField/DateField.md), then to the calendar |
-| `Escape` | takes back the first end of a range, then closes; the focus returns to the button |
+| `Escape` | takes back what was just typed, or the first end of a range, then closes; the focus returns to the button |
 
 ## With livewire
 
@@ -126,4 +126,6 @@ and `to` and take `2026-12-28`. An agent can set the v-model or `?t=2026-12-01..
 - The upper condition is `lt`, not `lte`: what happened at midnight belongs to one day only.
 - With `syncQuery` the address wins on load. Any time is no `t`, so a list with another start than `anyTime` comes back with
   that start after a reload: make `anyTime` the start of a list, or set `required`.
-- A last day before the first one is put in order. A first day after the last one begins a new range with an open end.
+- A first day after the last one, or a last day before the first one, begins a new range: the other end is open, and is typed next.
+- A date typed without a year belongs to the other end: from 1 March 2026 until "15.4." is April 2026. Without another end the
+  beginning is the last one that was, or with a `min` the nearest one. The calendar shows it while somebody types.
