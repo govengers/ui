@@ -8,6 +8,8 @@ import { fold } from '../listbox'
 
 export interface Reading {
   locale: string
+  /** Whose order the digits have, where it is not that of the language: `de` in an English application. */
+  region?: string | undefined
   /** The day "tomorrow" counts from; today when it is left out. */
   today?: Day | undefined
   /** Without a year the nearest day between these is meant. */
@@ -72,11 +74,11 @@ function named(text: string, names: readonly string[]): number | undefined {
   return index < 0 ? undefined : index + 1
 }
 
-export function parseDay(text: string, { locale, today = now(), ...limits }: Reading): Day | undefined {
+export function parseDay(text: string, { locale, region = locale, today = now(), ...limits }: Reading): Day | undefined {
   const typed = fold(text).replace(/(\d\.?)(?=\p{L}{3})/gu, '$1 ').replace(/[,\s]+/g, ' ').trim()
   if (typed === '') return undefined
   if (isDay(typed)) return typed
-  return said(typed, locale, today) ?? written(typed, locale, today, limits)
+  return said(typed, locale, today) ?? written(typed, locale, region, today, limits)
 }
 
 /** In words, or as a distance from today. */
@@ -117,7 +119,7 @@ function said(typed: string, locale: string, today: Day): Day | undefined {
 }
 
 /** In digits, or with the name of a month. */
-function written(typed: string, locale: string, today: Day, { min, max, after, before }: Omit<Reading, 'locale' | 'today'>): Day | undefined {
+function written(typed: string, locale: string, region: string, today: Day, { min, max, after, before }: Omit<Reading, 'locale' | 'region' | 'today'>): Day | undefined {
   const within = (day: Day): boolean => (min === undefined || day >= min) && (max === undefined || day <= max)
   /** Where a text that leaves something out counts from. */
   const around = after ?? before ?? today
@@ -145,7 +147,7 @@ function written(typed: string, locale: string, today: Day, { min, max, after, b
     // 28/12 where the month goes first can only mean one day.
     return settle(year, month, day) ?? (month > 12 ? settle(year, day, month) : undefined)
   }
-  const { order } = dayShape(locale)
+  const { order } = dayShape(region)
 
   // 28 dec, 28. Dezember 2026, dec 28, december 28th 2026
   const parts = typed.split(' ')

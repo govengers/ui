@@ -29,8 +29,10 @@ const props = withDefaults(defineProps<{
   /** What is special about a day: a dot, and the words for the day under the pointer or the keys. */
   marks?: ((day: Day) => DayMark | undefined) | undefined
   weekNumbers?: boolean | undefined
-  /** 1 is Monday; without it the language decides. */
+  /** 1 is Monday; without it the region decides. */
   firstDay?: Weekday | undefined
+  /** The country, where the language of the page does not say it: `de` in an English application. */
+  region?: string | undefined
   /** The accessible name. */
   label?: string | undefined
 }>(), { modelValue: null, mode: 'day', months: 1 })
@@ -44,11 +46,12 @@ const emit = defineEmits<{
 }>()
 
 const { t, locale } = useI18n()
+const region = computed(() => props.region ?? locale.value)
 const id = useId()
 const root = ref<HTMLElement | null>(null)
 const now = useNow()
 const today = computed(() => dayOf(now.value))
-const first = computed(() => props.firstDay ?? firstWeekday(locale.value))
+const first = computed(() => props.firstDay ?? firstWeekday(region.value))
 
 const inLimits = (day: Day): Day => (props.min && day < props.min ? props.min : props.max && day > props.max ? props.max : day)
 const start = (): Day => inLimits((props.mode === 'range' ? props.range?.from ?? props.range?.to : props.modelValue) || today.value)
@@ -101,8 +104,8 @@ const span = computed<Partial<Days>>(() => {
 })
 
 function reasonOf(day: Day): string | undefined {
-  if (props.min && day < props.min) return t('ui.notBefore', { day: formatDay(props.min, locale.value) })
-  if (props.max && day > props.max) return t('ui.notAfter', { day: formatDay(props.max, locale.value) })
+  if (props.min && day < props.min) return t('ui.notBefore', { day: formatDay(props.min, region.value) })
+  if (props.max && day > props.max) return t('ui.notAfter', { day: formatDay(props.max, region.value) })
   return props.blocked?.(day)
 }
 function stateOf(day: Day): DayState {
@@ -172,7 +175,7 @@ const length = computed(() => {
   return from && to ? new Intl.NumberFormat(locale.value, { style: 'unit', unit: 'day', unitDisplay: 'long' }).format(daysBetween(from, to) + 1) : ''
 })
 /** At rest: from when, or until when. */
-const limits = computed(() => (props.min ? t('ui.notBefore', { day: formatDay(props.min, locale.value) }) : props.max ? t('ui.notAfter', { day: formatDay(props.max, locale.value) }) : ''))
+const limits = computed(() => (props.min ? t('ui.notBefore', { day: formatDay(props.min, region.value) }) : props.max ? t('ui.notAfter', { day: formatDay(props.max, region.value) }) : ''))
 
 function onPoint(event: PointerEvent): void {
   if (event.pointerType !== 'touch') pointed.value = (event.target as Element).closest<HTMLElement>('[data-day]')?.dataset['day']

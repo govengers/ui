@@ -156,6 +156,22 @@ test('the days typed are told to whoever draws them, and a read only date has no
   expect(fixed.root.querySelector('button')).toBeNull()
 })
 
+test('an English page in Germany writes the day first and begins the week on Monday, with English words', async () => {
+  const view = open({ modelValue: '2026-12-08', region: 'de', min: '2026-12-01' })
+  await settle(1)
+  expect([input(view).value, input(view).placeholder]).toEqual(['08.12.2026', 'dd.mm.yyyy'])
+  await type(view, '9/12')
+  expect(view.value.value).toBe('2026-12-09')
+  await type(view, '3 nov 2026')
+  expect(problem(view)).toBe('Not before 01.12.2026.')
+  await type(view, 'tomorrow')
+  expect(input(view).value).toBe('29.12.2026')
+  view.root.querySelector('button')!.click()
+  await settle(2)
+  const calendar = document.querySelector('.ui-date-field__calendar')!
+  expect([calendar.querySelector("th")!.textContent!.trim().slice(0, 1), calendar.textContent!.includes('December 2026')]).toEqual(['M', true])
+})
+
 test('the arrow keys go by days and months, over closed days, and stop at the limits', async () => {
   const view = open({ max: '2027-01-31', blocked: (day: Day) => (['2027-01-02', '2027-01-03'].includes(day) ? 'Weekend.' : undefined) })
   await settle(1)

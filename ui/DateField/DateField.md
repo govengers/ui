@@ -55,6 +55,7 @@ Do not load:
 | `choices` | `{ label, day }[]` | none | days one press away under the calendar: "In 30 days". Today needs none: an empty field opens on it |
 | `calendar` | `boolean` | `true` | `false`: only typing, for a birthday |
 | `weekNumbers`, `firstDay` | | | as in `Calendar` |
+| `region` | `string` | the language | the country where the language does not say it: `de` in an English application writes 28.12.2026 and begins the week on Monday. The months keep the language of the page |
 | `placeholder` | `string` | `mm/dd/yyyy` | the order of the parts in the language of the page |
 | `disabled`, `readonly`, `size` | as `Input` | | `size` is `sm`, `md` or `lg` |
 

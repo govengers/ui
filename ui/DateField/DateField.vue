@@ -40,6 +40,9 @@ const props = withDefaults(defineProps<{
   choices?: readonly { label: string; day: Day }[] | undefined
   weekNumbers?: boolean | undefined
   firstDay?: Weekday | undefined
+  /** The country, where the language of the page does not say it: `de` in an English application writes
+      28.12.2026 and begins the week on Monday. */
+  region?: string | undefined
   /** `false`: no calendar, only typing. */
   calendar?: boolean | undefined
 }>(), { modelValue: null, size: 'md', calendar: true })
@@ -53,21 +56,22 @@ const emit = defineEmits<{
 const { t, locale } = useI18n()
 const attrs = useAttrs()
 const now = useNow()
+const region = computed(() => props.region ?? locale.value)
 const today = computed(() => dayOf(now.value))
 const control = useTemplateRef<InstanceType<typeof Input>>('control')
 const popover = useTemplateRef<InstanceType<typeof Popover>>('popover')
 const month = useTemplateRef<InstanceType<typeof Calendar>>('month')
 
 function refuse(day: Day | undefined): string | undefined {
-  if (day === undefined) return t('ui.dayUnknown', { example: formatDay(today.value, locale.value) })
-  if (props.min && day < props.min) return `${t('ui.notBefore', { day: formatDay(props.min, locale.value) })}.`
-  if (props.max && day > props.max) return `${t('ui.notAfter', { day: formatDay(props.max, locale.value) })}.`
+  if (day === undefined) return t('ui.dayUnknown', { example: formatDay(today.value, region.value) })
+  if (props.min && day < props.min) return `${t('ui.notBefore', { day: formatDay(props.min, region.value) })}.`
+  if (props.max && day > props.max) return `${t('ui.notAfter', { day: formatDay(props.max, region.value) })}.`
   return props.blocked?.(day)
 }
 const { id, text, read, reading, understood, problem, type, commit, put, on } = useTyped({
   value: () => props.modelValue || null,
-  parse: (typed) => parseDay(typed, { locale: locale.value, today: today.value, min: props.min, max: props.max, after: props.after, before: props.before }),
-  write: (day) => formatDay(day, locale.value),
+  parse: (typed) => parseDay(typed, { locale: locale.value, region: region.value, today: today.value, min: props.min, max: props.max, after: props.after, before: props.before }),
+  write: (day) => formatDay(day, region.value),
   refuse,
   take: (day) => emit('update:modelValue', day),
   control,
@@ -75,7 +79,7 @@ const { id, text, read, reading, understood, problem, type, commit, put, on } = 
 
 watch(understood, (day) => emit('understood', day ?? null))
 
-const shape = computed(() => dayShape(locale.value))
+const shape = computed(() => dayShape(region.value))
 const pattern = computed(() => {
   const [d, m, y] = t('ui.dateLetters').split(' ') as [string, string, string]
   const { order, separator } = shape.value
@@ -155,7 +159,7 @@ defineExpose({
         </Input>
       </template>
       <div v-if="made" class="ui-date-field__panel">
-        <Calendar ref="month" class="ui-date-field__calendar" :model-value="understood ?? (modelValue || null)" :min="min" :max="max" :blocked="blocked" :marks="marks" :week-numbers="weekNumbers" :first-day="firstDay" @update:model-value="choose" />
+        <Calendar ref="month" class="ui-date-field__calendar" :model-value="understood ?? (modelValue || null)" :min="min" :max="max" :blocked="blocked" :marks="marks" :week-numbers="weekNumbers" :first-day="firstDay" :region="region" @update:model-value="choose" />
         <div v-if="shortcuts.length > 0" class="ui-date-field__choices">
           <Button v-for="choice in shortcuts" :key="choice.label" size="sm" :data-day="choice.day" @click="choose(choice.day)">{{ choice.label }}</Button>
         </div>

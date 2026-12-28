@@ -56,7 +56,8 @@ Do not load:
 | `blocked` | `(day) => string \| undefined` | none | why a day cannot be chosen: "November is closed" |
 | `marks` | `(day) => DayMark \| undefined` | none | `{ label, tone? }`, tone `success`, `warning`, `danger` or `info`: a dot, and the words |
 | `weekNumbers` | `boolean` | `false` | the ISO number before each week; set `firstDay` to 1 with it |
-| `firstDay` | `1` to `7` | the language's | 1 is Monday |
+| `firstDay` | `1` to `7` | the region's | 1 is Monday |
+| `region` | `string` | the language | the country where the language does not say it: `de` in an English application |
 | `label` | `string` | "Calendar" | the accessible name: "Day of the delivery" |
 
 ```vue
