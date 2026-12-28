@@ -41,7 +41,7 @@ const columns = computed((): TableColumn[] => [
         { key: 'now', label: t('accounting.vat.column.now'), align: 'end' as const, width: '9rem', phone: 'figure' as const },
         { key: 'difference', label: t('accounting.vat.column.difference'), align: 'end' as const, width: '10rem', hideOnPhone: true },
       ]
-    : [{ key: 'base', label: t('accounting.vat.column.base'), align: 'end' as const, width: '10rem', hideOnPhone: true }, { key: 'tax', label: t('accounting.vat.column.tax'), align: 'end' as const, width: '13rem', phone: 'figure' as const }]),
+    : [{ key: 'base', label: t('accounting.vat.column.base'), align: 'end' as const, width: '9rem', hideOnPhone: true }, { key: 'tax', label: t('accounting.vat.column.tax'), align: 'end' as const, width: '11.5rem', phone: 'figure' as const }]),
 ])
 const result = computed(() => props.figures['83'] ?? 0)
 
@@ -88,12 +88,11 @@ function press({ id, kind, entry, children }: FormRow): void {
 /* A phone has one column of figures: the others stand under the name they belong to. */
 .base { display: none; color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
 .document a { color: inherit; text-decoration-color: var(--ui-border-strong); }
-/* All tax over a line, before what is taken off it. */
-.form :deep([data-kind="sum"] > *) { border-block-start: var(--ui-border-width) solid var(--ui-ink); font-weight: var(--ui-weight-semibold); }
+/* All tax under a line, before what is taken off it. */
+.form :deep(tr:has(+ [data-kind="sum"])) { --ui-table-rule: var(--ui-ink); }
+.form :deep([data-kind="sum"] > *) { font-weight: var(--ui-weight-semibold); }
 @container (max-width: 34rem) {
   .base { display: block; }
-  .form :deep([data-kind="sum"]) { border-block-start: var(--ui-border-width) solid var(--ui-ink); }
-  .form :deep([data-kind="sum"] > *) { border-block-start: 0; }
 }
 .form :deep(:is([data-kind="sum"], [data-kind="rounded"])) { cursor: default; }
 .form :deep([data-kind="rounded"]) { color: var(--ui-muted); }

@@ -117,38 +117,35 @@ useShortcuts(() => t('accounting.reports.sheet.keys.group'), () => [
 
     <EntryDrawer v-else v-model="at.entry" :ids="ids">
       <template #list>
-        <div class="sheet">
-          <p v-if="!detailed" class="note">{{ t('accounting.reports.totalsOnly') }}</p>
-          <Table
-            v-model:current="current" class="account" :columns="columns" :rows="rows" row-key="id" one-stop :loading="loading" :loading-rows="6" :caption="t('accounting.reports.sheet.caption', { account: account(no), from: date(days.from), to: date(lastDayIn(period)) })"
-            :row-attrs="({ entry }) => ({ 'data-opening': entry ? undefined : '', 'data-reversed': entry && reversalOf(entry.id) ? '' : undefined })" @row-click="({ entry }) => { if (entry) at.entry = entry.id }"
-          >
-            <template #cell-date="{ row }">{{ row.entry && date(row.entry.date) }}</template>
-            <template #cell-text="{ row }">
-              <template v-if="!row.entry">{{ t('accounting.reports.sheet.opening', { date: date(addDays(days.from, -1)) }) }}</template>
-              <template v-else>
-                <span class="text">{{ title(row.entry) }}</span> <Badge v-if="reversalOf(row.entry.id)" class="struck">{{ t('accounting.reports.sheet.reversed') }}</Badge>
-                <span class="small">{{ shortDate(row.entry.date) }} {{ source(row.entry) }}</span>
-              </template>
+        <Table
+          v-model:current="current" class="account" :columns="columns" :rows="rows" row-key="id" one-stop :loading="loading" :loading-rows="6" :caption="t('accounting.reports.sheet.caption', { account: account(no), from: date(days.from), to: date(lastDayIn(period)) })"
+          :row-attrs="({ entry }) => ({ 'data-opening': entry ? undefined : '', 'data-reversed': entry && reversalOf(entry.id) ? '' : undefined })" @row-click="({ entry }) => { if (entry) at.entry = entry.id }"
+        >
+          <template v-if="!detailed" #toolbar><p class="note">{{ t('accounting.reports.totalsOnly') }}</p></template>
+          <template #cell-date="{ row }">{{ row.entry && date(row.entry.date) }}</template>
+          <template #cell-text="{ row }">
+            <template v-if="!row.entry">{{ t('accounting.reports.sheet.opening', { date: date(addDays(days.from, -1)) }) }}</template>
+            <template v-else>
+              <span class="text">{{ title(row.entry) }}</span> <Badge v-if="reversalOf(row.entry.id)" class="struck">{{ t('accounting.reports.sheet.reversed') }}</Badge>
+              <span class="small">{{ shortDate(row.entry.date) }} {{ source(row.entry) }}</span>
             </template>
-            <template #cell-document="{ row }"><component :is="link(row.entry) ? RouterLink : 'span'" v-if="row.entry" :to="link(row.entry)" class="quiet">{{ source(row.entry) }}</component></template>
-            <template #cell-against="{ row }"><RouterLink v-if="row.against && sheetOf(row.against)" :to="sheetOf(row.against)" class="quiet" :title="account(row.against)">{{ row.against }}</RouterLink></template>
-            <template #cell-debit="{ row }">{{ row.debit ? money(row.debit) : '' }}</template>
-            <template #cell-credit="{ row }">{{ row.credit ? money(row.credit) : '' }}</template>
-            <template #cell-balance="{ row }"><Side v-if="row.entry" class="small moved" :amount="(row.debit ?? 0) - (row.credit ?? 0)" /><Side class="after" :amount="row.balance" /></template>
-            <template #total-date>{{ periodName }} <span class="small">{{ t('accounting.reports.sheet.sums', { debit: money(sheet.debit), credit: money(sheet.credit) }) }}</span></template>
-            <template #total-debit>{{ money(sheet.debit) }}</template>
-            <template #total-credit>{{ money(sheet.credit) }}</template>
-            <template #total-balance><Side :amount="sheet.closing" /></template>
-          </Table>
-        </div>
+          </template>
+          <template #cell-document="{ row }"><component :is="link(row.entry) ? RouterLink : 'span'" v-if="row.entry" :to="link(row.entry)" class="quiet">{{ source(row.entry) }}</component></template>
+          <template #cell-against="{ row }"><RouterLink v-if="row.against && sheetOf(row.against)" :to="sheetOf(row.against)" class="quiet" :title="account(row.against)">{{ row.against }}</RouterLink></template>
+          <template #cell-debit="{ row }">{{ row.debit ? money(row.debit) : '' }}</template>
+          <template #cell-credit="{ row }">{{ row.credit ? money(row.credit) : '' }}</template>
+          <template #cell-balance="{ row }"><Side v-if="row.entry" class="small moved" :amount="(row.debit ?? 0) - (row.credit ?? 0)" /><Side class="after" :amount="row.balance" /></template>
+          <template #total-date>{{ periodName }} <span class="small">{{ t('accounting.reports.sheet.sums', { debit: money(sheet.debit), credit: money(sheet.credit) }) }}</span></template>
+          <template #total-debit>{{ money(sheet.debit) }}</template>
+          <template #total-credit>{{ money(sheet.credit) }}</template>
+          <template #total-balance><Side :amount="sheet.closing" /></template>
+        </Table>
       </template>
     </EntryDrawer>
   </Page>
 </template>
 
 <style scoped>
-.sheet { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-3); }
 .note { margin: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); text-wrap: pretty; }
 .unknown { display: grid; gap: var(--ui-space-2); }
 .unknown p { margin: 0; color: var(--ui-ink-2); }

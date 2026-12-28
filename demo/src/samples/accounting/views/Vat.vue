@@ -113,7 +113,7 @@ onBeforeUnmount(() => { looksAt.value = undefined })
 .form { display: grid; gap: var(--ui-space-3); min-width: 0; }
 /* The form beside what there is to do; without room for both the work comes first and the form after it. */
 @container (min-width: 60rem) {
-  .return { grid-template-columns: minmax(0, 1fr) 24rem; column-gap: var(--ui-space-8); }
-  .panel { grid-area: 1 / 2 / 3; padding-inline-start: var(--ui-space-8); border-inline-start: var(--ui-border-width) solid var(--ui-divider); }
+  .return { grid-template-columns: minmax(0, 1fr) 23rem; column-gap: var(--ui-space-6); }
+  .panel { grid-area: 1 / 2 / 3; padding-inline-start: var(--ui-space-6); border-inline-start: var(--ui-border-width) solid var(--ui-divider); }
 }
 </style>
