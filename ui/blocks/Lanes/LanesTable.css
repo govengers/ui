@@ -50,7 +50,8 @@ tbody th { padding-inline-start: calc(var(--ui-space-3) + var(--level, 0) * var(
 [data-narrow] .ui-lanes-table__row > th { flex: 1; font-size: var(--ui-text-md); }
 [data-narrow] .ui-lanes-table__item { display: grid; grid-template-columns: minmax(0, 1fr) var(--ui-touch-min); column-gap: var(--ui-space-3); padding-block: var(--ui-space-3) var(--ui-space-1); }
 [data-narrow] .ui-lanes-table__item:first-child { padding-block-start: 0; }
-[data-narrow] .ui-lanes-table__also { float: inline-end; color: var(--ui-muted); }
+[data-narrow] .ui-lanes-table__also { float: inline-end; margin-inline-start: var(--ui-space-3); color: var(--ui-muted); }
+[data-narrow] .ui-lanes-table__track { clear: both; }
 [data-narrow] .ui-lanes-table__item > td[data-label] { grid-column: 1; margin-block-start: var(--ui-space-1); color: var(--ui-ink-2); font-size: var(--ui-text-sm); text-align: start; }
 [data-narrow] .ui-lanes-table__item > td[data-label]::before { content: attr(data-label) " "; color: var(--ui-muted); }
 [data-narrow] .ui-lanes-table__item > th { grid-column: 1; }
