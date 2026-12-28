@@ -1,0 +1,84 @@
+// The approvals as Ines uses them: whoever has had something longest stands first, one opens beside the
+// list, reminding, handing over and withdrawing are answered at once and taken back.
+import { afterEach, beforeEach, expect, test } from 'bun:test'
+import { button, key, openView, press, said, submit, text, wide, write } from '../acting'
+import { openArchive } from '../testing'
+
+let narrow: () => void
+beforeEach(() => { narrow = wide() })
+afterEach(() => narrow())
+
+const groups = (root: ParentNode): string[] => [...root.querySelectorAll('.ui-table__group .person')].map((each) => text(each).replace(/^([A-Z]{2} ?)+/, ''))
+const titles = (root: ParentNode): string[] => [...root.querySelectorAll('.ui-table__row .title')].map(text)
+const row = (root: ParentNode, title: string): HTMLElement => [...root.querySelectorAll<HTMLElement>('.ui-table__row')].find((each) => text(each).includes(title))!
+const record = (root: ParentNode): HTMLElement => root.querySelector('.ui-detail-beside, .ui-detail-drawer__panel')!
+const tab = (root: ParentNode, label: string): HTMLElement => [...root.querySelectorAll<HTMLElement>('.ui-tabs a, .ui-tabs button')].find((each) => text(each).startsWith(label))!
+
+test('by person, the longest wait first; what is late is said once', async () => {
+  const { root, go } = await openView('/approvals')
+  expect(groups(root)).toEqual(['Henrik Aldag', 'Marta Wieczorek', 'You', 'Jonas Behrends'])
+  expect(titles(root)[0]).toBe('Storage agreement 2027')
+  expect(text(root.querySelector('.ui-page-header'))).toContain('Storage agreement 2027 is late, it waits for Henrik Aldag.')
+  await go('/approvals?order=date')
+  expect(titles(root).slice(0, 3)).toEqual(['Storage agreement 2027', 'Insurance renewal 2027', 'Invoice RE-27-0118'])
+  await go('/approvals?tab=asked')
+  expect(titles(root)).toEqual(['Storage agreement 2027', 'Insurance renewal 2027'])
+})
+
+test('one reminder a day, for one or for all that somebody has', async () => {
+  const { root, engine } = await openView('/approvals?item=route-DOC-1177')
+  expect(text(record(root))).toContain('Do we have 260 places')
+  await press(button('Remind Henrik Aldag', record(root)))
+  expect(said()).toContain('Henrik Aldag reminded of Storage agreement 2027')
+  expect(text(record(root))).toContain('reminded now')
+  expect(button('Remind Henrik Aldag', record(root))).toBeUndefined()
+  await press(button('Undo'))
+  expect(button('Remind Henrik Aldag', record(root))).toBeTruthy()
+  await press(root.querySelectorAll<HTMLElement>('[data-action="remindApprovers"]')[1])
+  expect(said()).toContain('Marta Wieczorek reminded of 3 documents')
+  expect(engine.context.tables.routes.filter(({ remindedAt }) => remindedAt !== null && remindedAt.startsWith('2027-01-12'))).toHaveLength(3)
+})
+
+test('a step is handed over with a reason, and the row goes to whoever has it now', async () => {
+  const { root } = await openView('/approvals?item=route-DOC-1177')
+  await key('h')
+  const dialog = [...document.querySelectorAll<HTMLElement>('dialog[open]')].at(-1)!
+  expect(text(dialog)).toContain('It waits for Henrik Aldag.')
+  await submit('dialog[open] form')
+  expect(dialog.querySelectorAll('[aria-invalid="true"]')).toHaveLength(2)
+  await write('to', 'leyla', dialog)
+  await write('reason', 'On holiday until Monday', dialog)
+  await submit('dialog[open] form')
+  expect(said()).toMatch(/Storage agreement 2027 is with .+ now/)
+  expect(groups(root)).not.toContain('Henrik Aldag')
+  await press(button('Undo'))
+  expect(groups(root)[0]).toBe('Henrik Aldag')
+})
+
+test('withdrawn is finished: it leaves the list and stands under Finished, until it is taken back', async () => {
+  const { root, go } = await openView('/approvals')
+  await press(row(root, 'Insurance renewal').querySelector<HTMLElement>('.ui-table__actions button'))
+  await press([...row(root, 'Insurance renewal').querySelectorAll<HTMLElement>('[role="menuitem"]')].find((each) => text(each).startsWith('Withdraw')))
+  expect(titles(root)).not.toContain('Insurance renewal 2027')
+  expect(text(tab(root, 'Open'))).toBe('Open 8')
+  await go('/approvals?tab=finished')
+  expect(text(row(root, 'Insurance renewal'))).toContain('Withdrawn')
+  await press(button('Undo'))
+  expect(titles(root)).not.toContain('Insurance renewal 2027')
+})
+
+test('somebody else decides while one looks on: the list is right without a reload', async () => {
+  const { root, engine } = await openView('/approvals')
+  const renewal = engine.context.tables.routes.find(({ id }) => id === 'route-DOC-1177')!
+  engine.context.update('routes', renewal.id, { state: 'done', finishedAt: engine.context.now() })
+  await key('Shift')
+  expect(titles(root)).not.toContain('Storage agreement 2027')
+  expect(text(root.querySelector('.ui-page-header'))).toContain('Nothing is late.')
+})
+
+test('asked for a day that is over or nobody, the server says no; one word reminds of all that is left', async () => {
+  const archive = openArchive()
+  expect((await archive.send('askForApproval', 'DOC-0412', { people: [], due: '2027-01-20' })).refused).toBeTruthy()
+  expect((await archive.send('remindApprovers', undefined, { documents: ['DOC-1177'] })).documents).toBe(1)
+  expect((await archive.send('remindApprovers', undefined, { documents: ['DOC-1177'] })).refused).toMatchObject({ reason: 'reminded' })
+})

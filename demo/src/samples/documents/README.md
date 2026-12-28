@@ -16,6 +16,7 @@ runs by. `index.ts` puts it together; this page says where a new view finds what
 | `parts/` | what several views share | below |
 | `messages/` | one file for each view, English and German side by side | `messages/index.ts` lists them |
 | `desk/` | the first view, and the pattern for the others | |
+| `approvals/` | who has what and since when | `AskDialog.vue`: asking for an approval, of one `document` or of one that is chosen in it |
 
 ## State and commands
 
@@ -39,8 +40,10 @@ runs by. `index.ts` puts it together; this page says where a new view finds what
 | `parts/PagePane.vue` | the pages of a document with zoom, page keys and text; shows what `place.ts` points at |
 | `parts/place.ts` | `providePlace()` in the view, `usePlace()` in what stands beside the page: `point(block)`, `show(block)` |
 | `parts/PageThumb.vue` | the first page in small, for rows and previews |
+| `parts/PageButton.vue`, `parts/DocumentCell.vue` | the first page beside the facts, a press reads it; a document in a row of a table: page, name, whom from |
+| `parts/HandOverDialog.vue` | a step of a route goes to somebody else |
 | `parts/OtherDocument.vue` | another document in a panel; with `against` two side by side |
-| `parts/route.ts` | `routeSteps(route)`: a route as the block ApprovalRoute draws it |
+| `parts/route.ts` | `routeProps(route)`: a route as the block ApprovalRoute draws it, for `v-bind` |
 | `parts/panes.ts`, `useRoom(box)` | `wide`, `medium` or `narrow`, by the width of the box and never of the window |
 | `parts/useUpload.ts` | choosing and dropping files |
 | `shell/covered.ts` | true while something fills a phone: the areas at the bottom make room |
@@ -51,5 +54,5 @@ runs by. `index.ts` puts it together; this page says where a new view finds what
 2. `<view>/<View>View.vue` with one `Page` as its root and a `data-page`.
 3. A route in `index.ts`, and the entry in `navigation` when it is an area. Until then nothing links to it: a test
    checks that every notification leads to a view that exists.
-4. `<view>/<view>.mounted.test.ts`: `openSample('documents', '/<path>')` from `../../testing`. Rules and calls alone are
+4. `<view>/<view>.mounted.test.ts`: `openView('/<path>')` and what a person does there (`press`, `key`, `write`, `submit`) from `../acting`. Rules and calls alone are
    quicker with `openArchive()` from `testing.ts`.

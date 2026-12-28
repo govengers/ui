@@ -2,40 +2,13 @@
 // it back to where it was, and what stands beside the page points at the page.
 import { describe, expect, test } from 'bun:test'
 import { settle } from '../../../../../scripts/test/mount'
-import { openSample, type OpenSample } from '../../testing'
-import type { Tables } from '../model/types'
-import type { Shown } from '../world'
+import { button, key, openView, press, submit, text, write, type Open } from '../acting'
 
-type Open = OpenSample<Tables, Shown>
-const open = (path = '/desk', options: Parameters<typeof openSample>[2] = {}): Promise<Open> => openSample<Tables, Shown>('documents', path, options)
-const text = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
+const open = (path = '/desk', options: Parameters<typeof openView>[1] = {}): Promise<Open> => openView(path, options)
 const rows = (root: ParentNode): string[] => [...root.querySelectorAll('.queue li:not([inert]) .title')].map(text)
 const current = (root: ParentNode): string => text(root.querySelector('.queue li:not([inert]) [aria-current] .title'))
-const button = (name: string, root: ParentNode = document): HTMLButtonElement => [...root.querySelectorAll('button')].find((each) => text(each) === name || each.getAttribute('aria-label') === name)!
-/** Vue drops an event of the millisecond its listener was attached in. */
-async function press(element: HTMLElement | null | undefined): Promise<void> {
-  expect(element).toBeTruthy()
-  await new Promise((resolve) => setTimeout(resolve, 2))
-  element!.click()
-  await settle(8)
-}
-async function key(name: string, more: KeyboardEventInit = {}): Promise<void> {
-  ;(document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...more }))
-  await settle(8)
-}
 /** The next document is meant only after a moment: a second press was for the one before. */
 const settled = (): Promise<unknown> => new Promise((resolve) => setTimeout(resolve, 420))
-async function write(name: string, value: string): Promise<void> {
-  const control = document.querySelector<HTMLInputElement>(`[name="${name}"]`)!
-  control.value = value
-  control.dispatchEvent(new Event('input', { bubbles: true }))
-  control.dispatchEvent(new Event('change', { bubbles: true }))
-  await settle(2)
-}
-const submit = async (form: string): Promise<void> => {
-  document.querySelector(form)!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
-  await settle(8)
-}
 
 test('nine wait, the most urgent one lies open with what was found out about it', async () => {
   const { root } = await open()

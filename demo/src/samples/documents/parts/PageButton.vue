@@ -17,5 +17,5 @@ defineEmits<{ click: [] }>()
 .page > :first-child { box-shadow: 0 0 0 1px var(--ui-paper-line), var(--ui-shadow-md); }
 .label { display: flex; align-items: center; gap: var(--ui-space-1); min-block-size: calc(var(--ui-control-h) * 0.75); border-radius: var(--ui-radius-control); }
 @media (hover: hover) { .page:hover .label { color: var(--ui-ink); text-decoration: underline; } }
-.page:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 3px; }
+.page:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 0.1875rem; }
 </style>

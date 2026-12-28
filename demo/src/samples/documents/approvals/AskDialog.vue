@@ -39,12 +39,15 @@ const order = ref<'after' | 'together'>('after')
 const due = ref<string | null>(null)
 const message = ref('')
 
-/** Whatever is not being decided already. */
+/** What is being decided already is found, too, but cannot be chosen: its line says who has it. */
 const found = new Map<Id, Asked>()
 const search: OptionSearch = async (text, signal) => {
-  const page = await connection.value.query(live.documents, { filter: { ...(text ? { search: text } : {}), where: { and: [{ field: 'state', op: 'notIn', value: ['inApproval', 'incoming', 'reading'] }, { field: 'trashedAt', op: 'isNull', value: true }] } }, limit: 20 }, { signal })
+  const page = await connection.value.query(live.documents, { filter: { ...(text ? { search: text } : {}), where: { and: [{ field: 'state', op: 'notIn', value: ['incoming', 'reading'] }, { field: 'trashedAt', op: 'isNull', value: true }] } }, limit: 20 }, { signal })
   for (const row of page.items) found.set(row.id, row)
-  return { options: page.items.map(({ id, title, from, date }) => ({ value: id, label: title, hint: [from, date && words.value.soon(date)].filter(Boolean).join(', ') })), ...(page.total === undefined ? {} : { total: page.total }) }
+  const options = page.items.map(({ id, title, from, date, state, waitingFor }) => (state === 'inApproval'
+    ? { value: id, label: title, hint: t('documents.approvals.askDialog.already', { person: words.value.people(staff.filter(({ name }) => name === waitingFor)) }), disabled: true }
+    : { value: id, label: title, hint: [from, date && words.value.soon(date)].filter(Boolean).join(', ') }))
+  return { options, ...(page.total === undefined ? {} : { total: page.total }) }
 }
 function choose(id: string | number | null): void {
   chosen.value = id === null ? undefined : found.get(String(id))

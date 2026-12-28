@@ -2,7 +2,7 @@
 export const approvals = {
   en: {
     title: 'Approvals',
-    late: '{title} is late, it waits for {people}. | {n} are late.', onTime: 'Nothing is late. The longest has waited for {time}.', none: 'Nothing is waiting for a decision.',
+    late: '{title} is late, it waits for {people}. | {n} are late.', onTime: 'Nothing is late. The longest has waited for {time}.',
     ask: 'Ask for approval', search: 'Search approvals', noun: 'approval | approvals',
     tabs: { open: 'Open', asked: 'I asked for', finished: 'Finished' },
     view: { label: 'Order', people: 'By person', date: 'By date' },
@@ -12,6 +12,7 @@ export const approvals = {
     reminded: 'Reminded {time}', remindAll: 'Remind', remindAllOf: 'Remind {people} of all {n}', decideHere: 'Decide', decide: 'Decide on the desk',
     remind: 'Remind', remindPerson: 'Remind {people}',
     handOver: 'Hand over', handOverFrom: 'Hand over the step of {person}', withdraw: 'Withdraw', withdrawHint: 'Nobody has to decide any more', read: 'Read it',
+    askedMessage: '{person}, {when}',
     facts: { from: 'From', amount: 'Amount', due: 'Due', asked: 'Asked by', finished: 'Decided' },
     done: {
       reminded: '{people} reminded of {title}', remindedAll: '{people} reminded of one document | {people} reminded of {n} documents',
@@ -20,7 +21,7 @@ export const approvals = {
     handOverTitle: 'Hand over {title}', handOverText: 'It waits for {person}. Whoever takes it over sees your reason.', handOverMine: 'The document leaves your desk. Whoever takes it over sees your reason.',
     to: 'To', choosePerson: 'Choose a person', reason: 'Reason', reasonHint: 'For example: on holiday until Monday.', cancel: 'Cancel',
     askDialog: {
-      document: 'Document', searchDocument: 'Search by name or company', people: 'Who decides', peoplePlaceholder: 'Choose people', order: 'Order',
+      document: 'Document', searchDocument: 'Search by name or company', already: 'Already waits for {person}', people: 'Who decides', peoplePlaceholder: 'Choose people', order: 'Order',
       after: 'One after the other', together: 'All at once', due: 'Until', inDays: 'In {n} days', message: 'Message', messageHint: 'What should they look at?',
       invoiceRule: 'Invoices go to accounting, then to you, from {amount} also to the management.', first: '{person} is asked first.', all: 'All are asked today.',
     },
@@ -30,7 +31,7 @@ export const approvals = {
   },
   de: {
     title: 'Freigaben',
-    late: '{title} ist überfällig und wartet auf {people}. | {n} sind überfällig.', onTime: 'Nichts ist überfällig. Am längsten wartet etwas seit {time}.', none: 'Nichts wartet auf eine Entscheidung.',
+    late: '{title} ist überfällig und wartet auf {people}. | {n} sind überfällig.', onTime: 'Nichts ist überfällig. Am längsten wartet etwas seit {time}.',
     ask: 'Freigabe anfragen', search: 'Freigaben durchsuchen', noun: 'Freigabe | Freigaben',
     tabs: { open: 'Offen', asked: 'Von mir angefragt', finished: 'Erledigt' },
     view: { label: 'Ordnung', people: 'Nach Person', date: 'Nach Datum' },
@@ -40,6 +41,7 @@ export const approvals = {
     reminded: 'Erinnert {time}', remindAll: 'Erinnern', remindAllOf: '{people} an alle {n} erinnern', decideHere: 'Entscheiden', decide: 'Im Eingang entscheiden',
     remind: 'Erinnern', remindPerson: '{people} erinnern',
     handOver: 'Übergeben', handOverFrom: 'Schritt von {person} übergeben', withdraw: 'Zurückziehen', withdrawHint: 'Dann muss niemand mehr entscheiden', read: 'Lesen',
+    askedMessage: '{person}, {when}',
     facts: { from: 'Von', amount: 'Betrag', due: 'Fällig', asked: 'Angefragt von', finished: 'Entschieden' },
     done: {
       reminded: '{people} an {title} erinnert', remindedAll: '{people} an ein Dokument erinnert | {people} an {n} Dokumente erinnert',
@@ -48,7 +50,7 @@ export const approvals = {
     handOverTitle: '{title} übergeben', handOverText: 'Es wartet auf {person}. Wer es übernimmt, liest Ihre Begründung.', handOverMine: 'Das Dokument verlässt Ihren Eingang. Wer es übernimmt, liest Ihre Begründung.',
     to: 'An', choosePerson: 'Person wählen', reason: 'Begründung', reasonHint: 'Zum Beispiel: im Urlaub bis Montag.', cancel: 'Abbrechen',
     askDialog: {
-      document: 'Dokument', searchDocument: 'Nach Name oder Firma suchen', people: 'Wer entscheidet', peoplePlaceholder: 'Personen wählen', order: 'Reihenfolge',
+      document: 'Dokument', searchDocument: 'Nach Name oder Firma suchen', already: 'Wartet schon auf {person}', people: 'Wer entscheidet', peoplePlaceholder: 'Personen wählen', order: 'Reihenfolge',
       after: 'Nacheinander', together: 'Alle zugleich', due: 'Bis', inDays: 'In {n} Tagen', message: 'Nachricht', messageHint: 'Worauf sollen sie achten?',
       invoiceRule: 'Rechnungen gehen an die Buchhaltung, dann an Sie, ab {amount} auch an die Geschäftsführung.', first: 'Zuerst wird {person} gefragt.', all: 'Alle werden heute gefragt.',
     },

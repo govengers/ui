@@ -52,7 +52,7 @@ const subtitle = computed(() => {
   const { late, longest } = head.data.value ?? {}
   if (late === undefined) return undefined
   if (late.length > 0) return t('documents.approvals.late', { title: late[0]!.title, people: words.value.people(late[0]!.waiting), n: late.length }, late.length)
-  return longest ? t('documents.approvals.onTime', { time: words.value.lasting(longest.since) }) : t('documents.approvals.none')
+  return longest ? t('documents.approvals.onTime', { time: words.value.lasting(longest.since) }) : undefined
 })
 const range = ref(calendarRange('thisYear'))
 const filter = computed(() => ({ where: { and: kind.value === 'finished'
@@ -122,7 +122,7 @@ useShortcuts(() => t('documents.approvals.title'), () => [
 <template>
   <Page data-page="approvals">
     <PageHeader :title="t('documents.approvals.title')" :subtitle="subtitle" :actions="actions">
-      <template v-if="head.loading.value" #subtitle><Skeleton width="min(24rem, 70vw)" /></template>
+      <template v-if="head.loading.value" #subtitle><Skeleton width="min(24rem, 100%)" /></template>
       <template #tabs><Tabs :items="tabs" :model-value="kind" :label="t('documents.approvals.title')" /></template>
     </PageHeader>
 
@@ -154,7 +154,7 @@ useShortcuts(() => t('documents.approvals.title'), () => [
 
           <template #empty="{ search, clear }">
             <EmptyState v-if="search" kind="filtered" :query="search"><template #action><Button @click="clear">{{ t('ui.clearSearch') }}</Button></template></EmptyState>
-            <EmptyState v-else-if="kind === 'open'" kind="all-clear" :title="t('documents.approvals.empty')" :description="t('documents.approvals.emptyText')"><template #action><Button data-action="askForApproval" @click="asking = true">{{ t('documents.approvals.ask') }}</Button></template></EmptyState>
+            <EmptyState v-else-if="kind === 'open'" kind="all-clear" :title="t('documents.approvals.empty')" :description="t('documents.approvals.emptyText')" />
             <EmptyState v-else kind="all-clear" :title="t(kind === 'asked' ? 'documents.approvals.emptyAsked' : 'documents.approvals.emptyFinished')" />
           </template>
         </SearchTable>
