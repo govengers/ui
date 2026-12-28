@@ -76,7 +76,7 @@ const patterns = { ruled: 'ruled lines', stripes: 'stripes', contours: 'contour 
         </section>
 
         <section><h2>Letters</h2><Letters :tokens="own.tokens.value" /></section>
-        <section><h2>Colours, one on the other</h2><p class="about">The number is the measured contrast. Text needs 4.5, a mark or a line needs 3.</p><Pairs :tokens="own.tokens.value" /></section>
+        <section><h2>Colours, one on the other</h2><p class="about">The number is the measured contrast. Text needs 4.5, a mark or a line needs 3. Press the name of a token to copy it.</p><Pairs :tokens="own.tokens.value" /></section>
         <section><h2>Corners and depth</h2><Shapes :tokens="own.tokens.value" /></section>
         <section><h2>Movement</h2><p class="about">Press them. This is how the pieces move in this look, without a line of code on the page.</p><MotionBoard :key="props.look" :tokens="own.tokens.value" /></section>
         <section><h2>Files to copy</h2><LookFiles :look="props.look" /></section>
@@ -114,11 +114,16 @@ section > h2 { margin-block-end: var(--ui-space-4); }
 .side { position: sticky; top: calc(max(var(--ui-sticky-top), var(--ui-topbar-h)) + var(--ui-space-4)); max-height: calc(100dvh - var(--ui-topbar-h) - var(--ui-space-8)); overflow: auto; overscroll-behavior: contain; display: grid; gap: var(--ui-space-6); padding-inline-start: var(--ui-space-6); border-inline-start: var(--ui-border-width) solid var(--ui-divider); }
 .take { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-3); }
 .take h2 { font-size: var(--ui-text-lg); }
-.take pre { max-height: 9rem; margin: 0; padding: var(--ui-space-3); overflow: auto; border-radius: var(--ui-radius-control); background: var(--ui-sunk); font-size: var(--ui-text-xs); white-space: pre-wrap; }
+.take pre { max-height: 9rem; margin: 0; padding: var(--ui-space-3); overflow: auto; border-radius: var(--ui-radius-control); background: var(--ui-sunk); font-size: var(--ui-text-xs); white-space: pre-wrap; overflow-wrap: anywhere; }
 
 @media (max-width: 64rem) {
   .body { grid-template-columns: minmax(0, 1fr); }
-  .side { position: static; max-height: none; padding: var(--ui-space-6) 0 0; border-inline-start: 0; border-block-start: var(--ui-border-width) solid var(--ui-divider); }
+  /* The stage, what can be changed about it, then the rest. */
+  .body { gap: var(--ui-space-10); }
+  .main { display: contents; }
+  .main > * { order: 2; }
+  .main > .stage { order: 0; }
+  .side { order: 1; position: static; max-height: none; padding: var(--ui-space-6) 0 0; border-inline-start: 0; border-block-start: var(--ui-border-width) solid var(--ui-divider); }
   .for { grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-6); }
 }
 </style>

@@ -8,6 +8,7 @@ import Select from '../../../../ui/Select/Select.vue'
 import Tabs from '../../../../ui/Tabs/Tabs.vue'
 import type { Told } from '../../samples/bridge'
 import { choose, density, looks, theme } from '../appearance'
+import { phone } from '../screen'
 import { darkNow } from './dark'
 import LiveView from './LiveView.vue'
 import { groundOf } from './presets'
@@ -29,7 +30,7 @@ watch(view, (value) => void router.replace({ query: { ...route.query, view: valu
 const follow = (told: Told): void => { path.value = told.path }
 
 const widths = [{ value: 'desktop', label: 'Desktop' }, { value: 'phone', label: 'Phone' }] as const
-const width = ref<'desktop' | 'phone'>('desktop')
+const width = ref<'desktop' | 'phone'>(phone.value ? 'phone' : 'desktop')
 const themes = [{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }] as const
 const shade = computed({ get: () => (darkNow.value ? 'dark' : 'light'), set: (value) => choose({ theme: value }) })
 

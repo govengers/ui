@@ -1,0 +1,49 @@
+import { describe, expect, test } from 'bun:test'
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { guides, lookFiles, tokenGroups } from '../../../plugins/guides'
+import { readTokens } from '../../../../scripts/contrast-core'
+import { looks } from '../../looks'
+import { plainly } from './text'
+import { hex, kindOf, points } from './values'
+import { words } from './words'
+
+const root = join(import.meta.dir, '..', '..', '..', '..')
+
+describe('what the guides know at build time', () => {
+  test('every look has words, files with their sizes, and a named licence for each face', () => {
+    const files = lookFiles(root)
+    for (const { preset } of looks) {
+      expect(words[preset], preset).toBeDefined()
+      expect(looks.map((look) => look.preset)).toContain(words[preset]!.not.take)
+      expect(words[preset]!.not.take).not.toBe(preset)
+      expect(files[preset]!.faces.length, preset).toBeGreaterThan(1)
+      expect(files[preset]!.families.length, preset).toBe(new Set(files[preset]!.faces.map(({ path }) => path.split('/')[2])).size)
+      for (const { path, bytes } of [...files[preset]!.faces, files[preset]!.preset, files[preset]!.fonts]) expect([existsSync(join(root, path)), bytes > 0]).toEqual([true, true])
+    }
+  })
+  test('every token on the page is one of the stylesheet, and none is missing', () => {
+    const declared = readTokens(readFileSync(join(root, 'ui', 'tokens.css'), 'utf8'))
+    const shown = tokenGroups(root).flatMap(({ rows }) => rows.flatMap(({ names }) => names))
+    expect(shown.filter((name) => !declared.has(name))).toEqual([])
+    expect([...declared.keys()].filter((name) => !shown.includes(name) && !/^--ui-(gray|blue|red|green|amber)-/.test(name))).toEqual([])
+  })
+  test('a colour is drawn as a colour, a time as a time', () => {
+    expect(['--ui-bg', '--ui-on-primary', '--ui-border', '--ui-radius-card', '--ui-duration', '--ui-ease', '--ui-space-4', '--ui-z-toast'].map(kindOf)).toEqual(['ground', 'ink', 'line', 'radius', 'time', 'curve', 'space', 'plain'])
+  })
+  test('values read as a person writes them', () => {
+    expect(hex('rgb(28, 98, 64)')).toBe('#1c6240')
+    expect(hex('rgba(19, 37, 27, 0.12)')).toBe('#13251b, 12 %')
+    expect(hex('color(srgb 1 0.5 0)')).toBe('#ff8000')
+    const spring = points('linear(0, 0.5 25%, 1)')
+    expect(spring).toEqual([[0, 0], [0.25, 0.5], [1, 1]])
+    expect(points('cubic-bezier(0.2, 0, 0, 1)').at(-1)).toEqual([1, 1])
+  })
+  test('patterns have a title and a line, and no word for the maintainer reaches the page', () => {
+    for (const { slug, title, line } of guides(root)) {
+      expect([slug, title !== '', line !== '']).toEqual([slug, true, true])
+      const left = plainly(readFileSync(join(root, 'patterns', `${slug}.md`), 'utf8')).match(/\([^)]*\bD\d+[^)]*\)/g)
+      expect([slug, left]).toEqual([slug, null])
+    }
+  })
+})

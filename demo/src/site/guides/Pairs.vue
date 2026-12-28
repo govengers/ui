@@ -83,7 +83,7 @@ const heights = [100, 82, 71, 58, 49, 37]
 <style scoped>
 .pairs { display: grid; gap: var(--ui-space-5); }
 .heads, li:has(> .cell), .charts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 13rem; gap: var(--ui-space-2) var(--ui-space-3); }
-.heads { color: var(--ui-muted); font-size: var(--ui-text-sm); margin-block-end: calc(-1 * var(--ui-space-4)); }
+.heads { color: var(--ui-muted); font-size: var(--ui-text-sm); margin-block-end: calc(-1 * var(--ui-space-3)); }
 h3 { margin-block-end: var(--ui-space-2); font-size: var(--ui-text-md); }
 ul { display: grid; gap: var(--ui-space-2); margin: 0; padding: 0; list-style: none; }
 .cell { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-3); min-height: 2.75rem; padding: var(--ui-space-2) var(--ui-space-3); border: var(--ui-border-width) solid; border-radius: var(--ui-radius-control); font-size: var(--ui-text-sm); }

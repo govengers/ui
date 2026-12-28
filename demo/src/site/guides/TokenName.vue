@@ -34,5 +34,5 @@ code { overflow-wrap: anywhere; }
 .hint { opacity: 0; }
 .token:focus-visible .hint { opacity: 1; }
 @media (hover: hover) { .token:hover { color: var(--ui-accent); } .token:hover .hint { opacity: 1; } }
-@media (pointer: coarse) { .token { min-height: var(--ui-touch-min); } .hint { opacity: 1; } }
+@media (pointer: coarse) { .token { min-height: var(--ui-touch-min); } }
 </style>

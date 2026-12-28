@@ -100,7 +100,9 @@ onBeforeUnmount(() => {
   clearTimeout(patience)
   done?.()
 })
-defineExpose({ ask })
+/** The running application, for what reads it: the same origin, drawn at `scale`. */
+const inside = (): Document | undefined => (stands.value ? frame.value?.contentDocument ?? undefined : undefined)
+defineExpose({ ask, inside, scale })
 </script>
 
 <template>
