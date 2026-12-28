@@ -153,7 +153,7 @@ defineExpose({ show, step, current, unseen })
     <EmptyState v-else-if="state === 'same'" kind="all-clear" :title="t('ui.diffSame')" :description="t('ui.diffSameHint')"><slot name="same">{{ t('ui.diffSameHint') }}</slot></EmptyState>
 
     <div v-else class="ui-diff__body" :data-listed="listed || undefined">
-      <div class="ui-diff__text">
+      <div class="ui-diff__text" :data-split="split || undefined">
         <div v-if="beforeLabel || afterLabel" class="ui-diff__labels" :data-split="split || undefined">
           <span>{{ beforeLabel ?? t('ui.diffBefore') }}</span><Icon v-if="!split" name="arrow-right" size="sm" class="ui-diff__to" /><span>{{ afterLabel ?? t('ui.diffAfter') }}</span>
         </div>

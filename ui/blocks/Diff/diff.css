@@ -39,6 +39,8 @@
   transition: opacity var(--ui-duration) var(--ui-ease);
 }
 .ui-diff__change[data-current]::before { opacity: 1; }
+/* In one text the frame ends where the lines end. */
+.ui-diff[data-kind="text"] > .ui-diff__body > .ui-diff__text:not([data-split]) > .ui-diff__change { max-width: var(--ui-measure); }
 .ui-diff[data-kind="lines"] .ui-diff__change::before { inset: -1px 0; border-radius: 0; }
 .ui-diff[data-kind="text"] .ui-diff__change + .ui-diff__change { margin-block-start: var(--ui-space-2); }
 
