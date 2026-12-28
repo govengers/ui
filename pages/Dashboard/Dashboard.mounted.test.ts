@@ -45,6 +45,14 @@ test('the figure adds up twelve weeks, whatever a list page holds, and its link 
   expect(values.reduce((sum, value) => sum + value, 0)).toBe(1500)
 })
 
+test('the first twelve weeks of a shop are held against nothing', async () => {
+  await open({ ago: 0 }, { ago: 30 })
+  expect(card('Orders placed')!.querySelector('.ui-figure__compared')).toBeNull()
+  view!.unmount()
+  await open({ ago: 0 }, { ago: 100 })
+  expect(text(card('Orders placed')!.querySelector('.ui-figure__compared'))).toBe('The same as in the 12 weeks before')
+})
+
 test('a press on a bar offers the orders of its week', async () => {
   await open({ ago: 0 }, { ago: 8 }, { ago: 9 })
   const week = () => links(card('Orders placed')!.querySelector('.ui-chart')!)[0]!

@@ -115,7 +115,7 @@ const jobName = (kind: string): string => (kinds.includes(kind) ? t(`home.dashbo
             <div class="dashboard__sum">
               <Figure
                 size="lg" :label="t('home.dashboard.sales.period')" :value="sales.data.value?.total ?? null" :format="euro" :loading="sales.loading.value" :missing="sales.error.value && t('ui.emptyFailed')"
-                :compare="sales.data.value && { value: sales.data.value.before, label: t('home.dashboard.sales.before') }" relative
+                :compare="sales.data.value?.before ? { value: sales.data.value.before, label: t('home.dashboard.sales.before') } : undefined" relative
               />
               <p v-if="sales.data.value && weeks.length > 0" class="dashboard__way"><RouterLink :to="ordersOf(weeks[0]!.from, weeks.at(-1)!.to)">{{ t('home.dashboard.sales.orders', sales.data.value.orders) }}</RouterLink></p>
               <p v-else-if="sales.loading.value" class="dashboard__way"><Skeleton width="5rem" /></p>
