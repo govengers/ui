@@ -41,6 +41,21 @@ let applied = false
 /** Who keeps the choices with the user: the one that was named last, whoever else had called before. */
 let persist: UseThemeOptions['persist']
 
+let saving = false
+let owed = false
+/** One call after the other, the last of them with what stands then: an answer that takes its time must not bring an old choice back. */
+async function save(): Promise<void> {
+  owed = true
+  if (saving) return
+  saving = true
+  while (owed) {
+    owed = false
+    // It holds on this device all the same.
+    try { await persist?.({ theme: chosen.theme.value, density: chosen.density.value, motion: chosen.motion.value }) } catch (failure) { reportError(failure) }
+  }
+  saving = false
+}
+
 export interface UseThemeOptions {
   /** Called after every change with all three, so the application can keep them with the user (a livewire call). */
   persist?: (appearance: Appearance) => Promise<void> | void
@@ -57,7 +72,7 @@ export function useTheme(options: UseThemeOptions = {}): typeof chosen & { set: 
         apply(name, chosen[name].value)
         watch(chosen[name], (value) => {
           apply(name, value)
-          void persist?.({ theme: theme.value, density: density.value, motion: motion.value })
+          void save()
         })
       }
     })
