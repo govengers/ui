@@ -55,8 +55,13 @@ watch(acts, async (now) => {
 .ui-check__words { min-width: 0; }
 .ui-check__label { color: var(--ui-ink); transition: color var(--ui-duration) var(--ui-ease); }
 .ui-check__text { color: var(--ui-muted); font-variant-numeric: tabular-nums; }
-/* As high as a Button of its size, on the line of the words. */
-.ui-check__action { margin-block: calc((1lh - var(--ui-control-h-sm)) / 2); }
+/* As high as a Button of its size, on the first line of the words, which is higher than its own. */
+.ui-check__action { margin-block: calc((var(--ui-text-sm) * var(--ui-leading) - var(--ui-control-h-sm)) / 2); }
+/* Nor does it hit the next Button: a row is as high as a finger, and the words stand on the line of its own. */
+@media (pointer: coarse) {
+  .ui-check__action { margin-block: calc(var(--ui-space-3) / -2); }
+  .ui-check:has(> .ui-check__action) > :is(.ui-check__sign, .ui-check__words) { margin-block-start: calc((var(--ui-control-h-sm) - var(--ui-space-3) - 1lh) / 2); }
+}
 
 .ui-check:is([data-state="failed"], [data-state="warning"], [data-state="running"]) .ui-check__label { font-weight: var(--ui-weight-medium); }
 .ui-check[data-state="failed"] .ui-check__sign { color: var(--ui-danger); }
@@ -69,5 +74,6 @@ watch(acts, async (now) => {
 /* No room beside the words: the way to settle it comes under them. */
 @container (max-width: 24rem) {
   .ui-check__action { grid-column: 2; justify-self: start; margin-block: var(--ui-space-1) 0; }
+  .ui-check:has(> .ui-check__action) > :is(.ui-check__sign, .ui-check__words) { margin-block-start: 0; }
 }
 </style>

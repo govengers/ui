@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import Checklist from './Checklist.vue'
-import type { Check } from './checklist'
+import { standing, type Check } from './checklist'
 import Button from '../../Button/Button.vue'
 
 // A truck at the ramp: two pallets are missing, the customs number is still being asked for.
@@ -31,7 +31,7 @@ const gone = ref<HTMLElement | null>(null)
 async function send(): Promise<void> {
   if (await list.value?.toFirst()) return
   // It is a record now: nobody unticks a box of a truck that is on the road.
-  truck.value = truck.value.map((check) => ({ ...check, manual: false, action: undefined }))
+  truck.value = truck.value.map((check) => ({ ...check, manual: false, action: undefined, ...(check.state === 'warning' ? { label: 'The truck arrived 20 minutes before the ramp was free', text: 'Arrived 1:10 PM, free from 1:30 PM' } : {}) }))
   left.value = true
   await nextTick()
   gone.value?.focus()
@@ -74,7 +74,7 @@ const october = closed('58 lines', '39,914.75 EUR', 'Bo Li, Oct 23')
     <div class="column">
       <Checklist ref="list" title="Delivery 2188 to Lindqvist Boats" :checks="truck" @settle="settle" @tick="(key, done) => set(key, { state: done ? 'done' : 'open' })" />
       <p v-if="left" ref="gone" class="gone" tabindex="-1">The truck left at 1:42 PM.</p>
-      <Button v-else variant="primary" @click="send">Release truck</Button>
+      <Button v-else :variant="standing(truck).blocking.length > 0 ? 'secondary' : 'primary'" @click="send">Release truck</Button>
     </div>
   </section>
   <section>

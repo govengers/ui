@@ -112,6 +112,39 @@ test('what is not known yet, or could not be read, stands in the way', async () 
   expect(text(document.activeElement)).toBe('Retry')
 })
 
+test('no error is also an empty one, as useSubmit has it', async () => {
+  const { root, toFirst } = await setup({ checks: [before[2]!], error: '' })
+  expect(await toFirst()).toBe(false)
+  expect(text(root.querySelector('summary'))).toBe('Checked, all is well')
+})
+
+test('read again, the checks stay with the focus in them, and nobody goes on before it is known', async () => {
+  const loading = ref(false)
+  let list: { toFirst(): Promise<boolean> } | null = null
+  const { root } = mount((() => h(Checklist as Component, { ref: (found: unknown) => { list = found as typeof list }, title: 'Before', checks: before, loading: loading.value })) as Component)
+  await settle()
+  const scan = root.querySelector<HTMLElement>('[data-check="pallets"] button')!
+  scan.focus()
+  loading.value = true
+  await settle()
+  expect(document.activeElement).toBe(scan)
+  expect([text(root.querySelector('.ui-checklist__count')), root.querySelectorAll('.ui-checklist__loading').length]).toEqual(['Still checking', 0])
+  expect(await list!.toFirst()).toBe(true)
+})
+
+test('another record starts without the sentence that was said for the last one', async () => {
+  const title = ref('Delivery 2188')
+  let list: { toFirst(): Promise<boolean> } | null = null
+  const { root } = mount((() => h(Checklist as Component, { ref: (found: unknown) => { list = found as typeof list }, title: title.value, checks: [before[4]!] })) as Component)
+  await settle()
+  await list!.toFirst()
+  await settle()
+  expect(root.querySelector('[data-check="straps"] [role="alert"]')).not.toBeNull()
+  title.value = 'Delivery 2189'
+  await settle()
+  expect(root.querySelector('[data-check="straps"] [role="alert"]')).toBeNull()
+})
+
 test('what was left out has not passed', async () => {
   const folded = async (...states: Check['state'][]): Promise<string> => text((await setup({ checks: states.map((state, index): Check => ({ key: `${index}`, label: state, state })) })).root.querySelector('summary'))
   expect(await folded('done', 'skipped')).toBe('1 check passed, 1 skipped')

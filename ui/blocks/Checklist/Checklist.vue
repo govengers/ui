@@ -41,18 +41,25 @@ const root = ref<HTMLElement | null>(null)
 const stand = computed(() => standing(props.checks))
 /** Nothing is left to settle, and nothing was passed either. */
 const onlySkipped = computed(() => props.checks.length > 0 && stand.value.total === 0)
+/** Also `error=""`, what useSubmit has while nothing is wrong, is no error. */
+const failed = computed(() => Boolean(props.error))
+/** Read for the first time: there is nothing to show yet. Read again, what was there stays, and nobody goes on until it is known. */
+const blank = computed(() => props.loading && props.checks.length === 0)
 /** The state of the compact line. */
-const now = computed(() => (props.loading ? 'running' : props.error !== undefined ? 'failed' : stand.value.current?.state ?? (onlySkipped.value ? 'skipped' : 'done')))
+const now = computed(() => (props.loading ? 'running' : failed.value ? 'failed' : stand.value.current?.state ?? (onlySkipped.value ? 'skipped' : 'done')))
 
 // What is settled while one looks at it keeps its place and gets its tick; only what was fine when it
 // came is folded away. So nothing moves under the reader. Another title is another list.
 const seen = reactive(new Set<string>())
 /** The person wanted to go on, and something was in the way: the count says so until nothing is. */
 const stopped = ref(false)
+/** The check the person was taken to, for as long as they are there. */
+const sent = ref<string>()
 watch(() => [props.title, props.checks] as const, ([title, checks], before) => {
   if (before && before[0] !== title) {
     seen.clear()
     stopped.value = false
+    sent.value = undefined
   }
   for (const { key, state, manual } of checks) if (manual || (state !== 'done' && state !== 'skipped')) seen.add(key)
 }, { immediate: true, deep: true })
@@ -83,8 +90,8 @@ const count = computed(() => {
 /** After it, and never part of what holds one up. */
 const besides = computed(() => (props.loading || props.plan || stand.value.warnings === 0 ? '' : `, ${t('ui.checksWarnings', { n: stand.value.warnings }, stand.value.warnings)}`))
 /** All was well when it came: the folded line says so already. */
-const quiet = computed(() => (props.loading ? props.plan : props.error !== undefined || props.checks.length === 0 || (!props.compact && groups.value.length === 1 && groups.value[0]!.shown.length === 0)))
-const inTheWay = computed(() => props.loading || props.error !== undefined || stand.value.blocking.length > 0)
+const quiet = computed(() => (props.loading ? props.plan : failed.value || props.checks.length === 0 || (!props.compact && groups.value.length === 1 && groups.value[0]!.shown.length === 0)))
+const inTheWay = computed(() => props.loading || failed.value || stand.value.blocking.length > 0)
 watch(inTheWay, (now) => { if (!now) stopped.value = false })
 
 /** Says aloud what was settled or went wrong while one was here; a plan is told by its Activity. */
@@ -95,8 +102,6 @@ watch(() => props.checks.map(({ key, state }) => [key, state] as const), (_, bef
   if (!props.plan && moved.length > 0) news.value = [...moved.map(({ label, state }) => `${label}: ${t(state === 'done' ? 'ui.done' : 'ui.checkFailed')}`), count.value + besides.value].join('. ')
 })
 
-/** The check the person was taken to, for as long as they are there. */
-const sent = ref<string>()
 /** A box that was asked for keeps its sentence until it is ticked. */
 function leave(check: Check): void {
   if (!check.manual && sent.value === check.key) sent.value = undefined
@@ -107,7 +112,7 @@ async function toFirst(): Promise<boolean> {
   if (!stopped.value) return false
   root.value?.querySelector('details[data-compact]')?.setAttribute('open', '')
   // Under an error the checks of before are not in sight.
-  const first = props.error === undefined ? stand.value.blocking[0] : undefined
+  const first = !failed.value ? stand.value.blocking[0] : undefined
   if (props.loading || !first) {
     news.value = props.loading ? count.value : ''
     root.value?.querySelector<HTMLElement>('.ui-checklist__error button')?.focus()
@@ -132,19 +137,21 @@ defineExpose({ toFirst })
         <template v-if="compact">
           <span :id="`${id}-title`" class="ui-visually-hidden">{{ title }}</span>
           <Icon :name="signs[now]" :label="t(words[now])" :busy="now === 'running'" class="ui-checklist__sign" :data-state="now" />
-          <span class="ui-checklist__now">{{ loading || error !== undefined ? title : stand.current?.label ?? title }}</span>
+          <!-- Unfolded, the step stands in the list; what the list is about takes its place. -->
+          <span class="ui-checklist__now" data-folded>{{ blank || failed ? title : stand.current?.label ?? title }}</span>
+          <span class="ui-checklist__now" data-unfolded aria-hidden="true">{{ title }}</span>
         </template>
         <p v-else :id="`${id}-title`" class="ui-checklist__title">{{ title }}</p>
         <span v-if="!quiet" class="ui-checklist__count"><span :data-stopped="stopped || undefined">{{ count }}</span>{{ besides }}</span>
         <Icon v-if="compact" name="chevron-down" size="sm" class="ui-checklist__more" />
       </component>
 
-      <Banner v-if="error" variant="danger" class="ui-checklist__error">
+      <Banner v-if="failed" variant="danger" class="ui-checklist__error">
         {{ error }}
         <template #action><Button size="sm" :loading="loading" @click="emit('retry')">{{ t('ui.retry') }}</Button></template>
       </Banner>
-      <div v-else-if="loading" class="ui-checklist__list"><div v-for="width in ['60%', '75%', '45%']" :key="width" class="ui-checklist__loading"><Skeleton shape="circle" width="1.25rem" /><Skeleton :width="width" /></div></div>
-      <template v-for="{ name, shown, passed, said } in loading || error ? [] : groups" :key="name ?? ''">
+      <div v-else-if="blank" class="ui-checklist__list"><div v-for="width in ['60%', '75%', '45%']" :key="width" class="ui-checklist__loading"><Skeleton shape="circle" width="1.25rem" /><Skeleton :width="width" /></div></div>
+      <template v-for="{ name, shown, passed, said } in blank || failed ? [] : groups" :key="name ?? ''">
         <p v-if="name && shown.length > 0" class="ui-checklist__group">{{ name }}</p>
         <component :is="plan ? 'ol' : 'ul'" v-if="shown.length > 0" class="ui-checklist__list" :aria-label="name">
           <CheckRow v-for="check in shown" :key="check.key" :check="check" :sent="sent === check.key" @left="leave(check)" @settle="emit('settle', check.key)" @tick="(done) => emit('tick', check.key, done)">
@@ -198,6 +205,7 @@ summary::-webkit-details-marker { display: none; }
 .ui-checklist__more { flex: none; color: var(--ui-muted); transition: rotate var(--ui-duration-move) var(--ui-ease); }
 details[open] > summary > .ui-checklist__more { rotate: 180deg; }
 .ui-checklist__now { flex: 1; min-width: 0; font-weight: var(--ui-weight-medium); }
+details[open] > summary > [data-folded], details:not([open]) > summary > [data-unfolded] { display: none; }
 @media (hover: hover) { summary:hover, summary:hover > .ui-checklist__more { color: var(--ui-ink); } }
 @media (pointer: coarse) { summary { min-height: var(--ui-touch-min); } }
 details[open] > .ui-checklist__list { padding-block-start: var(--ui-space-3); animation: ui-checklist-open var(--ui-duration) var(--ui-ease-out) backwards; }

@@ -54,8 +54,8 @@ Do not load:
 | `checks` | `readonly Check[]` | required | in their order |
 | `plan` | `boolean` | `false` | steps one after the other: nothing is folded away, no groups, and the count is "4 of 7 done" |
 | `compact` | `boolean` | `false` | one line with the check that counts now; it opens the list |
-| `loading` | `boolean` | `false` | three lines as Skeleton, sign and words, and "Still checking" beside the title |
-| `error` | `string` | - | why the checks could not be read, with a Button that emits `retry` |
+| `loading` | `boolean` | `false` | "Still checking" beside the title, and three lines as Skeleton while there are no `checks`; read again, those of before stay where they are |
+| `error` | `string` | - | why the checks could not be read, with a Button that emits `retry`; empty is none |
 
 `Check` is `{ key, label, state, text?, action?, to?, manual?, group? }`.
 
@@ -76,7 +76,7 @@ checks on; the groups keep the order in which they come first.
 
 ```vue
 <Checklist ref="list" title="Before you file" :checks="checks" @settle="settle" @tick="(key, done) => tick(key, done)" />
-<Button variant="primary" @click="file">File the return</Button>
+<Button :variant="standing(checks).blocking.length > 0 ? 'secondary' : 'primary'" @click="file">File the return</Button>
 ```
 
 ```ts
@@ -130,6 +130,7 @@ count, except in a plan, which its [Activity](../Activity/Activity.md) tells.
   the next time the list is opened, or when it gets another `title`. So nothing moves under a reader.
 - Say what is so, not what to do: "Pallets 9 and 12 are not scanned", with the Button "Scan them". Change the
   `label` together with the state: "All 14 pallets are scanned".
-- Do not disable the Button after the list: let it call `toFirst()`. A grey Button does not say what is missing.
+- Do not disable the Button after the list: let it call `toFirst()`. A grey Button does not say what is missing. It is `secondary` while something is in
+  the way and `primary` once one can go on, so that the eye goes to what is missing first.
 - A warning never blocks. When it has to, it is `failed`. Put warnings after what blocks: the list keeps your order.
 - After the last step the list is a record: pass its checks without `manual` and `action`, or a box can still be unticked.
