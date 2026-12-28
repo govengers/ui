@@ -1,6 +1,14 @@
 <script lang="ts">
+interface Member {
+  readonly open: boolean
+  shut: () => void
+  /** Whether something in it matches this. */
+  holds: (selector: string) => boolean
+}
 /** The open ones of a group are asked to close when another opens. */
-const groups = new Map<string, Set<{ readonly open: boolean; shut: () => void }>>()
+const groups = new Map<string, Set<Member>>()
+
+const refusal = '[aria-invalid="true"]'
 </script>
 
 <script setup lang="ts">
@@ -9,6 +17,7 @@ const groups = new Map<string, Set<{ readonly open: boolean; shut: () => void }>
 // closing one stays `open` for the browser until its content has folded up. At rest nothing of this is
 // set, and what the browser opens by itself (a search in the page, a link to an anchor) is there at once.
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import Icon from '../Icon/Icon.vue'
 
 const props = defineProps<{
@@ -31,6 +40,7 @@ const slots = defineSlots<{
   hint?: () => unknown
 }>()
 
+const { t } = useI18n()
 const box = ref<HTMLDetailsElement>()
 const row = ref<HTMLElement>()
 const fold = ref<HTMLElement>()
@@ -39,6 +49,8 @@ const shown = ref(open.value)
 /** Without height: only at the start of the way in and at the end of the way out. */
 const folded = ref(false)
 const moving = ref(false)
+/** A field in it is refused: a closed one says so in its row. */
+const refused = ref(false)
 let turns = 0
 
 watch(open, async (now) => {
@@ -55,28 +67,41 @@ watch(open, async (now) => {
   if (!now && fold.value?.contains(document.activeElement)) row.value?.focus({ preventScroll: true })
   moving.value = true
   folded.value = !now
-  if (now && props.group) stay()
+  const theirs = now && props.group ? stay() : undefined
   await nextTick()
   await Promise.allSettled((fold.value?.getAnimations?.() ?? []).map((motion) => motion.finished))
   if (mine !== turns) return
   moving.value = folded.value = false
   shown.value = now
   // At the end of the page there may be nothing left to scroll by.
-  if (now && props.group) row.value?.scrollIntoView?.({ block: 'nearest' })
+  if (theirs && !theirs()) row.value?.scrollIntoView?.({ block: 'nearest' })
 })
 
-/** The one above closes, and its height with it: the pressed row stays under the pointer. The browser holds what it saw first, and that is what closes. */
-function stay(): void {
+/**
+ * The one above closes, and its height with it: the pressed row stays under the pointer. The browser holds what it saw
+ * first, and that is what closes. The answer says whether the person has scrolled since: then the page is theirs.
+ */
+function stay(): () => boolean {
   const top = row.value!.getBoundingClientRect().top
   let page: Element | null = row.value!
   while (page && !(page.scrollHeight > page.clientHeight && /auto|scroll/.test(getComputedStyle(page).overflowY))) page = page.parentElement
   page ??= document.scrollingElement!
+  const over = new AbortController()
+  let scrolled = false
+  const person = (): void => {
+    scrolled = true
+    over.abort()
+  }
+  for (const type of ['wheel', 'touchmove', 'keydown', 'pointerdown']) addEventListener(type, person, { capture: true, passive: true, signal: over.signal })
   const hold = (): void => {
-    if (!row.value || !moving.value) return
+    if (scrolled) return
+    // At its end, or another one of the group was opened meanwhile, which holds its own row.
+    if (!row.value || !moving.value || !open.value) return over.abort()
     page.scrollBy({ top: row.value.getBoundingClientRect().top - top, behavior: 'instant' })
     requestAnimationFrame(hold)
   }
   requestAnimationFrame(hold)
+  return () => scrolled
 }
 
 /** Open at once, also out of the way it is just closing: a field in it takes the focus in the same moment. */
@@ -87,13 +112,19 @@ function reveal(): void {
   box.value!.open = shown.value = open.value = true
 }
 
-// A field in it is refused while it is closed, by a check or by the server: what is wrong has to be seen.
+/** A field in it was refused, by a check or by the server: what is wrong has to be seen. Of a group the first one is; the others wait, with the sign in their row. */
+function refuse(by: string): void {
+  if (!open.value && ![...groups.get(props.group ?? '') ?? []].some((other) => other !== self && other.open && other.holds(by))) reveal()
+}
 let watcher: MutationObserver | undefined
 onMounted(() => {
+  const look = (): void => { refused.value = self.holds(refusal) }
   watcher = new MutationObserver((changes) => {
-    if (!open.value && changes.some(({ target }) => (target as Element).getAttribute('aria-invalid') === 'true')) reveal()
+    look()
+    if (changes.some(({ target }) => (target as Element).matches(refusal))) refuse(refusal)
   })
-  watcher.observe(fold.value!, { subtree: true, attributeFilter: ['aria-invalid'] })
+  watcher.observe(fold.value!, { subtree: true, childList: true, attributeFilter: ['aria-invalid'] })
+  look()
 })
 onBeforeUnmount(() => watcher?.disconnect())
 
@@ -104,7 +135,7 @@ function follow(event: Event): void {
   shown.value = open.value = native
 }
 
-const self = { get open() { return open.value }, shut() { open.value = false } }
+const self: Member = { get open() { return open.value }, shut() { open.value = false }, holds: (selector) => fold.value?.querySelector(selector) != null }
 watch(() => props.group, (name, _, leave) => {
   if (!name) return
   const group = groups.get(name) ?? new Set()
@@ -120,11 +151,11 @@ watch(() => props.group, (name, _, leave) => {
     <!-- A second press soon after the first would mark a word of the label. -->
     <summary ref="row" class="ui-disclosure__row" @mousedown="$event.detail > 1 && $event.preventDefault()" @click.prevent="open = !open">
       <Icon name="chevron-right" class="ui-disclosure__chevron" />
-      <component :is="level ? `h${level}` : 'span'" class="ui-disclosure__label"><slot name="label">{{ label }}</slot></component>
+      <component :is="level ? `h${level}` : 'span'" class="ui-disclosure__label"><slot name="label">{{ label }}</slot><Icon v-if="refused && !open" name="circle-exclamation-point" size="sm" class="ui-disclosure__refused" :label="t('ui.toCorrect')" /></component>
       <span v-if="hint || slots.hint" class="ui-disclosure__hint"><slot name="hint">{{ hint }}</slot></span>
     </summary>
     <!-- On its way out nothing in it can be reached any more. At rest it is not inert: a search in the page finds it. -->
-    <div ref="fold" class="ui-disclosure__fold" :data-folded="folded || undefined" :data-moving="moving || undefined" :inert="(moving && !open) || undefined" @invalid.capture="open || reveal()">
+    <div ref="fold" class="ui-disclosure__fold" :data-folded="folded || undefined" :data-moving="moving || undefined" :inert="(moving && !open) || undefined" @invalid.capture="refuse(':invalid')">
       <div class="ui-disclosure__clip"><div class="ui-disclosure__content"><slot :shown="shown" /></div></div>
     </div>
   </details>
@@ -155,6 +186,7 @@ watch(() => props.group, (name, _, leave) => {
 }
 .ui-disclosure__row::-webkit-details-marker { display: none; }
 .ui-disclosure__label { min-width: 0; font-family: inherit; font-size: inherit; font-weight: var(--ui-weight-medium); line-height: inherit; letter-spacing: inherit; text-wrap: pretty; }
+.ui-disclosure__refused { display: inline-block; margin-inline-start: var(--ui-space-2); color: var(--ui-danger); vertical-align: calc((0.7em - var(--ui-icon-sm)) / 2); }
 .ui-disclosure__hint { min-width: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); }
 
 /* In the middle of the first line. */

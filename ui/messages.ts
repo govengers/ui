@@ -1178,6 +1178,8 @@ export const messages = {
       // RecordNav
       recordNav: 'Records of the list',
       shortcutsRecord: 'On a record',
+      // Disclosure
+      toCorrect: 'Something in it has to be corrected',
     },
   },
   de: {
@@ -2356,6 +2358,8 @@ export const messages = {
       // RecordNav
       recordNav: 'Einträge der Liste',
       shortcutsRecord: 'In einem Eintrag',
+      // Disclosure
+      toCorrect: 'Darin ist etwas zu korrigieren',
     },
   },
 } as const

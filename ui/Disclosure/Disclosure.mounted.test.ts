@@ -130,3 +130,33 @@ test('two of a group that start open: the first one stays', async () => {
   await settle()
   expect([...root.querySelectorAll('details')].map((box) => box.open)).toEqual([true, false])
 })
+
+test('closed again before it is corrected, its row says that something in it is wrong', async () => {
+  const problem = ref<string | undefined>('On another shipment already.')
+  const { root, row } = show({ open: true }, () => h(Field, { label: 'Reference', error: problem.value }, () => h(Input, { name: 'reference', modelValue: 'PO-8812' })))
+  await settle()
+  const sign = () => row.querySelector('[aria-label="Something in it has to be corrected"]')
+  expect(sign()).toBeNull()
+  await press(row)
+  expect([root.querySelector('details')!.open, sign() !== null]).toEqual([false, true])
+  problem.value = undefined
+  await settle()
+  expect(sign()).toBeNull()
+})
+
+test('two refused in one group: the first one opens and has the focus, the other one shows the sign', async () => {
+  const { root } = mount({ setup() {
+    const { form, errors } = useSubmit(async () => undefined)
+    const part = (name: string) => h(Disclosure, { key: name, label: name, group: 'refused' }, { default: () => h(Field, { label: name, error: errors[name] }, () => h(Input, { name, required: true })) })
+    return () => h('form', form, [part('delivery'), part('payment')])
+  } })
+  await settle()
+  for (const start of [0, 1]) {
+    const boxes = [...root.querySelectorAll('details')]
+    if (!boxes[start]!.open) await press(boxes[start]!.querySelector('summary')!)
+    root.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true })); await settle(6)
+    expect(boxes.map((box) => box.open)).toEqual([true, false])
+    expect((document.activeElement as HTMLInputElement).name).toBe('delivery')
+    expect(boxes.map((box) => box.querySelector('.ui-disclosure__refused') !== null)).toEqual([false, true])
+  }
+})

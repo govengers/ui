@@ -13,21 +13,26 @@ import Disclosure from './Disclosure.vue'
 const parts = [
   { key: 'delivery', label: 'Delivery', hint: 'Quay 4, Bremen', lines: ['Quay 4, 28217 Bremen, gate B', 'Monday to Friday, 7:00 to 15:30. The crane has to be booked a day before.'] },
   { key: 'payment', label: 'Payment', hint: '30 days net, by transfer', lines: ['Invoices go by mail to Tove Berg, one for each delivery.', 'A reminder goes out after 7 days, the second one after 14.'] },
-  { key: 'papers', label: 'Papers with the goods', hint: '2 still missing', lines: ['Here: delivery note, packing list, certificate of origin.', 'Missing: the safety sheet of the varnish and the papers of the crane.'] },
+  { key: 'papers', label: 'Papers with the goods', missing: '2 missing', lines: ['Here: delivery note, packing list, certificate of origin.', 'Missing: the safety sheet of the varnish and the papers of the crane.'] },
   { key: 'people', label: 'People to talk to', hint: 'Marit Lindqvist and 2 others', lines: ['Marit Lindqvist, orders', 'Jon Aune, goods in', 'Tove Berg, invoices'] },
 ]
 const open = ref<Record<string, boolean>>({ payment: true })
 const all = computed(() => parts.every(part => open.value[part.key]))
 const turnAll = () => { open.value = Object.fromEntries(parts.map(part => [part.key, !all.value])) }
 
+const to = ref('Lindqvist Boats, Bremen')
 const reference = ref('PO-8812')
 const partly = ref(true)
 const quietly = ref(false)
 const set = computed(() => [reference.value, partly.value && 'in parts', quietly.value && 'no mail'].filter(Boolean).join(', ') || 'nothing set')
+const created = ref('')
 // A server in the page: it knows the reference already, and says so at the field.
 const { form, busy, done, errors } = useSubmit(async () => {
+  const sent = { to: to.value, reference: reference.value }
+  created.value = ''
   await new Promise(resolve => setTimeout(resolve, 600))
-  if (reference.value === 'PO-8812') throw Object.assign(new Error('refused'), { status: 422, code: 'invalid', fields: { reference: 'PO-8812 is on shipment 2026-118 already.' } })
+  if (sent.reference === 'PO-8812') throw Object.assign(new Error('refused'), { status: 422, code: 'invalid', fields: { reference: 'PO-8812 is on shipment 2026-118 already.' } })
+  created.value = `Shipment 2026-119 goes to ${sent.to}${sent.reference && `, reference ${sent.reference}`}.`
 })
 
 const answer = `POST /v1/timetables 502
@@ -57,6 +62,7 @@ onBeforeUnmount(() => clearTimeout(timer))
     <Card title="Lindqvist Boats" description="Customer since 2019" class="narrow">
       <template #actions><Button size="sm" variant="ghost" @click="turnAll">{{ all ? 'Close all' : 'Open all' }}</Button></template>
       <Disclosure v-for="part in parts" :key="part.key" :open="open[part.key] ?? false" :label="part.label" :hint="part.hint" :level="3" @update:open="open[part.key] = $event">
+        <template v-if="part.missing" #hint><Badge variant="warning">{{ part.missing }}</Badge></template>
         <p v-for="line in part.lines" :key="line" class="text">{{ line }}</p>
       </Disclosure>
     </Card>
@@ -64,7 +70,7 @@ onBeforeUnmount(() => clearTimeout(timer))
   <section>
     <h2>What a shipment needs less often</h2>
     <form class="narrow form" v-bind="form">
-      <Field label="Ship to"><Input model-value="Lindqvist Boats, Bremen" name="ship-to" /></Field>
+      <Field label="Ship to"><Input v-model="to" name="ship-to" required /></Field>
       <Disclosure quiet label="More about the shipment" :hint="set">
         <div class="form">
           <Field label="Their reference" :error="errors['reference']"><Input v-model="reference" name="reference" /></Field>
@@ -73,6 +79,7 @@ onBeforeUnmount(() => clearTimeout(timer))
         </div>
       </Disclosure>
       <div><Button type="submit" variant="primary" :loading="busy" :done="done" data-action="createShipment">Create shipment</Button></div>
+      <p class="text" role="status">{{ created }}</p>
     </form>
   </section>
   <section>

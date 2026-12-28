@@ -49,7 +49,7 @@ Do not load:
 | `open` | `boolean` | `false` | `v-model:open`; without it the piece keeps it itself |
 | `label` | `string` | none | what is inside ("Delivery"), never "More" or "Details" alone |
 | `hint` | `string` | none | muted, at the end of the row: what is set inside, how many, since when. It stays while it is open |
-| `level` | `2 \| 3 \| 4` | none | the label is a heading of this level: for parts of a page, not in a form |
+| `level` | `2 \| 3 \| 4` | none | the label is a heading of this level: for parts of a page, not in a form. Some browsers leave headings in a row like this out of their list of headings: put one of its own above parts that somebody has to find that way |
 | `quiet` | `boolean` | `false` | a small line as wide as its words, for forms and texts. The content then starts at the edge |
 | `group` | `string` | none | of those with the same name on the page one is open at a time. Two that start open: the first stays |
 
@@ -82,6 +82,9 @@ and its failure. It is made however the row was opened: by a press, by the page,
 <Disclosure label="Older agreements" hint="12"><template #default="{ shown }"><OlderAgreements v-if="shown" :customer="customer.id" /></template></Disclosure>
 ```
 
+Not for the fields of a form: `v-if="shown"` takes them away with what was typed, and nobody could say what was refused.
+Leave them in, closed they cost nothing.
+
 ## Keys
 
 <kbd>Tab</kbd> comes to every row, <kbd>Enter</kbd> and <kbd>Space</kbd> open and close. What is closed is not in the
@@ -91,19 +94,24 @@ order of the keyboard, from the press on. When a page closes one that holds the 
 
 The height takes `--ui-duration-move`, the content fades with it; a press in between turns it round where it is.
 Under reduced motion it is open at once and only fades. What the browser opens by itself, or a refused field, does not
-move: somebody is on the way into it. In a `group` the pressed row stays under the pointer while the one above it closes.
+move: somebody is on the way into it. In a `group` the pressed row stays under the pointer while the one above it closes, unless somebody scrolls meanwhile.
+
+## Texts
+
+`ui.toCorrect`.
 
 ## Agent
 
-`<details>` with `<summary>`: the state is `open` on the element. It stays `open` for the 200 ms in which it
-folds up; `data-open` on the root is what was asked for. Read a closed one without opening it: the content is in the page.
+`<details>` with `<summary>`: the state is `open` on the element. It stays `open` while it folds up
+(`--ui-duration-move`, another time in every look); `data-open` on the root is what was asked for. Read a closed one without opening it: the content is in the page.
 
 ## Gotchas
 
 - No Button and no link in the row: a press there is a press on the row. Put them into the content, or beside it.
 - `group` closes what the person may want to compare. Take it only where the parts exclude each other.
 - A field in a closed one that is refused, by a check of the browser or by the server, opens it at once, and the
-  focus can go to it. It is found by `aria-invalid`, which [Field](../Field/Field.md) sets.
+  focus can go to it. It is found by `aria-invalid`, which [Field](../Field/Field.md) sets. Closed again before that is
+  corrected, its row shows the sign for it. Of a `group` only the first refused one opens, the others show the sign.
 - The ground under the pointer reaches `--ui-space-2` past the words on both sides. In a box that clips and
   has no padding it is cut there.
 - On paper only the rows of closed ones are printed. Open what belongs on the paper.
