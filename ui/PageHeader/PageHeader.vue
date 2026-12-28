@@ -197,6 +197,8 @@ onBeforeUnmount(() => parts?.disconnect())
 /* A link in it is a word of the sentence, not a second title. */
 .ui-page-header__subtitle :deep(a) { color: inherit; text-decoration-color: var(--ui-border-strong); }
 @media (hover: hover) { .ui-page-header__subtitle :deep(a:hover) { color: var(--ui-ink); text-decoration-color: currentColor; } }
+/* Room for a finger over and under the words, which moves nothing: a link is in the line. */
+@media (pointer: coarse) { .ui-page-header__subtitle :deep(a) { padding-block: calc((var(--ui-touch-min) - 1em) / 2); } }
 .ui-page-header__actions { flex: none; max-width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); }
 .ui-page-header__actions[data-below] { flex-basis: 100%; }
 .ui-page-header__actions[data-below] > .ui-page-actions { flex: 1; min-width: 0; flex-wrap: wrap; }
