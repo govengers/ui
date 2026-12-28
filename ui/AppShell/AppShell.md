@@ -120,7 +120,9 @@ belongs to. The page is `main#ui-main`; the skip link puts the focus there and l
 `bar` and `tiles` draw the top bar on `--ui-chrome`, the others on `--ui-nav`; the column and the tabs are
 always `--ui-nav`, so a phone has the grounds of the desktop. The current entry is
 `--ui-nav-current`, `--ui-on-nav-current`, `--ui-nav-radius`, `--ui-nav-inset` and `--ui-nav-shadow`: a
-pill on the page's ground, or a slab from edge to edge. Counts read `--ui-nav-count`. Sizes are
+pill on the page's ground, or a slab from edge to edge. With `--ui-nav-drop` its mark goes on to the page, and
+with `--ui-bg` as its ground and no line (`--ui-nav-edge`) the current area opens to it. Counts read `--ui-nav-count`,
+the bell in a bar of that ground `--ui-nav-signal`. Sizes are
 `--ui-topbar-h`, `--ui-sidebar-w`, `--ui-sidebar-rail-w`, `--ui-tiles-w`, `--ui-dock-w`, `--ui-tabbar-h`.
 
 ## Gotchas

@@ -165,7 +165,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-grid-gap`, `--ui-grid-line` | cards side by side. A gap of 1px and a line colour make panes that touch |
 | `--ui-table-ground`, `--ui-table-stripe`, `--ui-table-frame`, `--ui-table-edge`, `--ui-table-radius`, `--ui-table-rule` | the table: its ground, every second row, the box around it, a strong line above and below it instead, its corner, the line between rows |
 | `--ui-table-head`, `--ui-on-table-head`, `--ui-on-table-head-active`, `--ui-table-head-case`, `--ui-table-head-tracking` | its head, and the head of the sorted column |
-| `--ui-table-inset`, `--ui-table-group`, `--ui-table-total`, `--ui-table-total-end` | how far the outer columns stand from its edge, the ground of a group's head, the line over the sums and the one under them (`3px double`) |
+| `--ui-table-inset`, `--ui-table-bleed`, `--ui-table-group`, `--ui-table-total`, `--ui-table-total-end` | how far the outer columns stand from its edge, how far the ground of the rows reaches past their text in a Card, the ground of a group's head, the line over the sums and the one under them (`3px double`) |
 | `--ui-table-text`, `--ui-table-row-min`, `--ui-row-py` | text size and height of a row |
 | `--ui-header-ground`, `--ui-header-pad`, `--ui-header-lift`, `--ui-header-bleed`, `--ui-header-rule` | the page header: a band of colour, or a line under it |
 | `--ui-header-place`, `--ui-header-w` | `above` the page, or `beside` it in a margin this wide, where title, facts and views stay while the page scrolls |
@@ -174,7 +174,9 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-nav`, `--ui-on-nav`, `--ui-nav-muted`, `--ui-nav-line`, `--ui-nav-focus` | the sidebar and the phone bar |
 | `--ui-nav-hover`, `--ui-on-nav-hover`, `--ui-nav-current`, `--ui-on-nav-current` | an entry under the pointer, the page you are on |
 | `--ui-nav-radius`, `--ui-nav-inset`, `--ui-nav-shadow`, `--ui-nav-weight` | the shape of an entry, its distance to the edge, what the current one adds |
+| `--ui-nav-drop`, `--ui-nav-edge` | how far the mark of the current area goes past its entry toward the page, and the width of the line between navigation and page. With the inset as the drop, no line, and `--ui-bg` as `--ui-nav-current`, the area one is in opens to the page |
 | `--ui-nav-count`, `--ui-on-nav-count` | the number at an entry |
+| `--ui-nav-signal`, `--ui-on-nav-signal` | the number at the bell in the bar of the navigation, 3:1 to its ground |
 
 ## Set by the shell, read by the pieces
 

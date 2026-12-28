@@ -189,8 +189,8 @@ const listed = computed(() => ({
   min-width: calc(2 * var(--_r));
   padding-inline: 0.3125rem;
   border-radius: var(--ui-radius-pill);
-  background: var(--ui-accent);
-  color: var(--ui-on-accent);
+  background: var(--ui-inbox-count, var(--ui-accent));
+  color: var(--ui-inbox-on-count, var(--ui-on-accent));
   font-size: var(--ui-text-xs);
   font-weight: var(--ui-weight-semibold);
   line-height: calc(2 * var(--_r));

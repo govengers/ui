@@ -55,9 +55,9 @@
 .ui-app-shell__actions { flex: none; display: flex; align-items: center; gap: var(--ui-space-1); margin-inline-start: auto; }
 /* The icon of the last one, not its box, stands on the page's edge. */
 .ui-app-shell__line > .ui-app-shell__actions:last-child { margin-inline-end: var(--_pull); }
-.ui-app-shell:is([data-layout="sidebar"], [data-layout="top"]) .ui-app-shell__top { --_on: var(--ui-on-nav); --ui-nav-list-hover: var(--ui-nav-hover); --ui-nav-list-on-hover: var(--ui-on-nav-hover); background: var(--ui-nav); color: var(--ui-on-nav); }
+.ui-app-shell:is([data-layout="sidebar"], [data-layout="top"]) .ui-app-shell__top { --_on: var(--ui-on-nav); --ui-nav-list-hover: var(--ui-nav-hover); --ui-nav-list-on-hover: var(--ui-on-nav-hover); --ui-inbox-count: var(--ui-nav-signal); --ui-inbox-on-count: var(--ui-on-nav-signal); background: var(--ui-nav); color: var(--ui-on-nav); }
 .ui-app-shell:is([data-layout="sidebar"], [data-layout="top"]) .ui-app-shell__brand { color: var(--ui-on-nav-hover); }
-.ui-app-shell:is([data-layout="sidebar"], [data-layout="top"]) .ui-app-shell__top::after { content: ""; position: absolute; inset: auto 0 0; border-block-end: var(--ui-border-width) solid var(--ui-nav-line); }
+.ui-app-shell:is([data-layout="sidebar"], [data-layout="top"]) .ui-app-shell__top::after { content: ""; position: absolute; inset: auto 0 0; border-block-end: var(--ui-nav-edge) solid var(--ui-nav-line); }
 
 /* Ghost Buttons on a ground of the frame take its ink at rest (D102). A panel that only lives in the
    slot's DOM sits on a surface and gets its own back. A ring is drawn against the ground. */
@@ -79,6 +79,11 @@
   --ui-nav-list-ground: initial;
   --ui-nav-list-sign: initial;
   --ui-nav-list-pad: initial;
+  --ui-nav-list-mark-w: initial;
+  --ui-nav-list-mark-h: initial;
+  --ui-nav-list-mark-x: initial;
+  --ui-nav-list-mark-y: initial;
+  --ui-nav-list-mark-end: initial;
   --ui-muted: var(--ui-page-muted);
 }
 .ui-app-shell { --ui-page-muted: var(--ui-muted); }
@@ -107,6 +112,7 @@
   --ui-muted: var(--ui-nav-muted);
   /* Its own scroll box: nothing in it sits below the top bar. */
   --ui-sticky-top: 0px;
+  --_nav-in: var(--ui-nav-inset);
   --ui-nav-list-pad: calc(var(--_edge) - var(--ui-nav-inset));
   grid-area: side;
   position: sticky;
@@ -120,9 +126,17 @@
   padding-inline-start: var(--_start);
   background: var(--ui-nav);
   color: var(--ui-on-nav);
-  border-inline-end: var(--ui-border-width) solid var(--ui-nav-line);
+  border-inline-end: var(--ui-nav-edge) solid var(--ui-nav-line);
 }
 .ui-app-shell__side :deep(:focus-visible:where(:not([popover] *, dialog *, .ui-nav-entry))) { outline-color: var(--ui-nav-focus); }
+/* The page lies beside the column: the mark goes up to it, over the inset at the most, and has no corners there. */
+.ui-app-shell__side .ui-app-shell__nav, .ui-app-shell__list {
+  --_nav-out: min(var(--ui-nav-drop), var(--_nav-in));
+  --ui-nav-list-mark-w: calc(100% + var(--_nav-out));
+  --ui-nav-list-mark-x: 0px;
+  --ui-nav-list-mark-end: max(0px, calc(var(--ui-nav-radius) - var(--ui-nav-drop)));
+}
+[dir="rtl"] .ui-app-shell__side .ui-app-shell__nav, [dir="rtl"] .ui-app-shell__list { --ui-nav-list-mark-x: calc(-1 * var(--_nav-out)); }
 /* The areas and the application's list scroll as one, the person stays. The line above the foot shows
    only while something is under it: a strip of the ground at the end of the content covers it. On the
    rail the areas are the box that scrolls. */
@@ -185,7 +199,7 @@
   width: calc(var(--ui-sidebar-w) + var(--_start));
   height: var(--_h);
   background: var(--ui-nav);
-  border-inline-end: var(--ui-border-width) solid var(--ui-nav-line);
+  border-inline-end: var(--ui-nav-edge) solid var(--ui-nav-line);
 }
 .ui-app-shell[data-layout="sidebar"][data-size="wide"] {
   .ui-app-shell__top { position: static; flex: none; }
@@ -194,9 +208,9 @@
   /* A name and two icons have one line in 16rem: it is as large as the text, and the icons stand close. */
   .ui-app-shell__brand { flex: 1 1 auto; font-size: var(--ui-text-md); }
   .ui-app-shell__actions { gap: 0; margin-inline: var(--_pull); }
-  .ui-app-shell__side { position: static; flex: 1; min-height: 0; width: auto; height: auto; border: 0; }
+  .ui-app-shell__side { position: relative; top: auto; flex: 1; min-height: 0; width: auto; height: auto; border: 0; }
   .ui-app-shell__scroll { padding-block-start: var(--ui-space-2); }
-  .ui-app-shell__fold { inset-block-start: calc(var(--ui-topbar-h) + var(--ui-space-2) + (var(--ui-control-h) - 1.5rem) / 2); }
+  .ui-app-shell__fold { inset-block-start: calc(var(--ui-space-2) + (var(--ui-control-h) - 1.5rem) / 2); }
 }
 
 /* top: brand, areas and person in one bar, on the edges of the page's column at every width. */
@@ -214,7 +228,7 @@
   .ui-app-shell__side:has(.ui-app-shell__list) { grid-template-columns: var(--_col) var(--ui-sidebar-w); }
   .ui-app-shell__scroll { display: contents; }
   .ui-app-shell__nav, .ui-app-shell__list { overflow: auto; overscroll-behavior: contain; padding: var(--ui-space-2); }
-  .ui-app-shell__nav { --ui-nav-list-pad: 0px; padding-inline: var(--ui-space-1); }
+  .ui-app-shell__nav { --_nav-in: var(--ui-space-1); --ui-nav-list-pad: 0px; padding-inline: var(--ui-space-1); }
   .ui-app-shell__list { grid-area: 1 / 2 / 3; padding: var(--ui-space-3) var(--ui-nav-inset); border-inline-start: var(--ui-border-width) solid var(--ui-nav-line); }
   .ui-app-shell__foot { align-items: center; padding-inline: var(--ui-space-1); text-align: center; }
   .ui-app-shell__nav-footer { padding: 0; font-size: var(--ui-text-xs); }
@@ -258,7 +272,7 @@
   height: calc(var(--ui-tabbar-h) + env(safe-area-inset-bottom, 0px));
   padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) var(--_start);
   background: var(--ui-nav);
-  border-block-start: var(--ui-border-width) solid var(--ui-nav-line);
+  border-block-start: var(--ui-nav-edge) solid var(--ui-nav-line);
 }
 .ui-app-shell__tabs :deep(.ui-shell-tabs) { height: 100%; }
 .ui-app-shell-tabs-enter-active, .ui-app-shell-tabs-leave-active { transition: translate var(--ui-duration) var(--ui-ease-out), opacity var(--ui-duration) var(--ui-ease-out); }

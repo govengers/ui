@@ -16,6 +16,8 @@
   --_open: 0px;
   --_name: calc(var(--ui-space-3) + var(--_shift));
   --_fold: calc(var(--ui-space-3) + var(--_shift));
+  /* In a Card: how far the ground of the rows reaches past their text. */
+  --_bleed: var(--ui-table-out, 0px);
 }
 /* The names of the rows stand under the name of their group, past its chevron. */
 .ui-table[data-grouped] { --_name: calc(var(--ui-space-10) + var(--_shift)); }
@@ -42,8 +44,8 @@
    head once the toolbar has scrolled away. */
 .ui-table__top { position: relative; z-index: calc(var(--ui-z-sticky) + 1); }
 .ui-table[data-selecting] > .ui-table__top { position: sticky; top: var(--_top); }
-.ui-table__bar { position: absolute; inset-inline: 0; min-height: var(--_head); border-radius: var(--ui-radius-control); }
-.ui-table__top[data-over="head"] > .ui-table__bar { inset-block-start: var(--ui-table-frame); inset-inline: var(--ui-table-frame); border-radius: max(0px, var(--ui-table-radius) - var(--ui-table-frame)) max(0px, var(--ui-table-radius) - var(--ui-table-frame)) 0 0; }
+.ui-table__bar { position: absolute; inset-inline: calc(-1 * var(--_bleed)); min-height: var(--_head); border-radius: var(--ui-radius-control); }
+.ui-table__top[data-over="head"] > .ui-table__bar { inset-block-start: var(--ui-table-frame); inset-inline: calc(var(--ui-table-frame) - var(--_bleed)); border-radius: max(0px, var(--ui-table-radius) - var(--ui-table-frame)) max(0px, var(--ui-table-radius) - var(--ui-table-frame)) 0 0; }
 @container (min-width: 34.01rem) {
   /* In the middle of the toolbar's last line. */
   .ui-table__top { --_lift: calc(var(--ui-space-3) - (var(--_head) - var(--ui-control-h)) / 2); }
@@ -59,7 +61,7 @@
 /* ---- The box ---- */
 /* clip rounds the corners and hides a row that slides in from below, and unlike hidden it does not
    hold the head: that one sticks to the page. */
-.ui-table__box { overflow: clip; background: var(--ui-table-ground); border: var(--ui-table-frame) solid var(--ui-border); border-radius: var(--ui-table-radius); }
+.ui-table__box { overflow: clip; margin-inline: calc(-1 * var(--_bleed)); background: var(--ui-table-ground); border: var(--ui-table-frame) solid var(--ui-border); border-radius: var(--ui-table-radius); }
 .ui-table__box[data-wide] { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; --_top: 0px; --_bottom: 0px; }
 .ui-table[data-own-box] { max-height: var(--_height); min-height: 0; }
 .ui-table[data-own-box] > .ui-table__box { flex: 0 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; --_top: 0px; --_bottom: 0px; }

@@ -74,6 +74,8 @@ function toTop(event: MouseEvent): void {
 @container (max-width: 3rem) { .ui-shell-tabs__row > .ui-shell-tabs__tab > :deep(.ui-nav-entry) { font-size: max(16.5cqi, var(--ui-text-xs) / 2); } }
 /* With two areas a tab is half a screen wide; the mark on it stays as wide as one of five. */
 .ui-shell-tabs__row { --ui-nav-list-lines: 1; --ui-nav-list-mark-w: min(100%, 5rem); }
+/* The page lies above: the mark goes up to it, over the row's padding and the line of the bar at the most. */
+.ui-shell-tabs__row { --_up: min(var(--ui-nav-drop), var(--ui-space-1) + var(--ui-nav-edge)); --ui-nav-list-mark-h: calc(100% + var(--_up)); --ui-nav-list-mark-y: calc(-1 * var(--_up)); --ui-nav-list-mark-top: max(0px, calc(var(--ui-nav-radius) - var(--ui-nav-drop))); }
 .ui-shell-tabs__row :deep(.ui-nav-entry) { min-height: 0; height: 100%; padding: var(--ui-space-1) 0; gap: 0.125rem; }
 .ui-shell-tabs__sheet { display: flex; flex-direction: column; gap: var(--ui-space-4); margin-inline: calc(-1 * var(--ui-space-3)); }
 .ui-shell-tabs__footer { margin-inline: var(--ui-space-3); padding-block-start: var(--ui-space-3); color: var(--ui-muted); font-size: var(--ui-text-sm); border-block-start: var(--ui-border-width) solid var(--ui-divider); }

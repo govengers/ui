@@ -65,12 +65,14 @@ const id = useId()
   color: var(--ui-ink);
   /* clip, not hidden: a hidden box can still be scrolled by the focus, and holds what should stick to the page. */
   overflow: clip;
-  /* The frame of a Table in it is the card, and its text stands where the title stands. */
+  /* The frame of a Table in it is the card, and its text stands where the title stands; the ground of its
+     rows may reach further out. */
   --ui-table-frame: 0px;
   --ui-table-radius: 0px;
-  --ui-table-inset: 0px;
+  --ui-table-inset: var(--ui-table-bleed);
+  --ui-table-out: var(--ui-table-bleed);
 }
-.ui-card[data-flush] { --ui-table-inset: var(--ui-card-p); }
+.ui-card[data-flush] { --ui-table-inset: var(--ui-card-p); --ui-table-out: 0px; }
 
 /* The title takes what the actions leave, 10.5rem or 55 % at the least, and breaks inside a word if it
    has to; with less room the actions go below it. --_narrow is huge under 14rem and nothing above. A control is

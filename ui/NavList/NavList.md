@@ -104,7 +104,8 @@ It reads the page's tokens. A ground of its own (AppShell's column) sets `--ui-n
 `-muted`, `-hover`, `-on-hover`, `-current`, `-on-current`, `-count`, `-on-count`, `-line`, `-shadow` and
 `-focus` around it, and `-ground`, the colour of the ground itself, for the ring round a number on the rail.
 Radius, inset and gap are `--ui-nav-radius`, `--ui-nav-inset` and `--ui-nav-list-gap`; `--ui-nav-list-mark-w`
-is the width of the mark where it is not that of the entry.
+and `-mark-h` are the size of the mark where it is not that of the entry, `-mark-x` and `-mark-y` where it begins, and
+`-mark-top` and `-mark-end` the corners of a side that opens to the page.
 
 ## Gotchas
 

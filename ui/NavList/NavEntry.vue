@@ -96,11 +96,15 @@ const cut = useCut(name)
 .ui-nav-entry__mark {
   position: absolute;
   z-index: -1;
-  inset-block-start: 0;
-  left: calc((100% - var(--ui-nav-list-mark-w, 100%)) / 2);
+  inset-block-start: var(--ui-nav-list-mark-y, 0px);
+  left: var(--ui-nav-list-mark-x, calc((100% - var(--ui-nav-list-mark-w, 100%)) / 2));
   width: var(--ui-nav-list-mark-w, 100%);
-  height: 100%;
+  height: var(--ui-nav-list-mark-h, 100%);
   border-radius: inherit;
+  /* Where a look opens it to the page, that side has no corners: its end in a column, its top in the tabs. */
+  border-start-start-radius: var(--ui-nav-list-mark-top, inherit);
+  border-start-end-radius: var(--ui-nav-list-mark-top, var(--ui-nav-list-mark-end, inherit));
+  border-end-end-radius: var(--ui-nav-list-mark-end, inherit);
   background: var(--ui-nav-list-current, var(--ui-selected));
   box-shadow: var(--ui-nav-list-shadow, none);
 }
@@ -111,7 +115,7 @@ const cut = useCut(name)
   from {
     translate: calc(var(--ui-moves) * var(--_x)) calc(var(--ui-moves) * var(--_y));
     width: calc(var(--ui-nav-list-mark-w, 100%) + var(--ui-moves) * var(--_w));
-    height: calc(100% + var(--ui-moves) * var(--_h));
+    height: calc(var(--ui-nav-list-mark-h, 100%) + var(--ui-moves) * var(--_h));
   }
 }
 @keyframes ui-nav-arrive { from { opacity: 0; } }
