@@ -106,6 +106,7 @@
   --ui-table-bleed: var(--ui-space-4);
   --ui-table-radius: 0px;
   --ui-table-text: var(--ui-text-md);
+  --ui-table-text-narrow: var(--ui-text-sm);
   --ui-table-row-min: 3.25rem;
   --ui-table-total: 2px solid var(--ui-accent);
 
