@@ -142,6 +142,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/session.ts*: Who is signed in, with login, logout, impersonation and the live pair (who am i)
 
 ## Modules
+- ui/address.ts: What several pieces keep in the query of the address, written as one change (url state)
 - ui/amount.ts: Numbers read the way people write them, "1.234,5", "1234.5" or "45+44,25", as exact whole units (cents)
 - ui/beyond.ts: Whether an element has left the screen at the top or is still below it (stuck)
 - ui/changed.ts: Shows people for a moment which values their own action changed, and stays quiet for everybody else's (difference)

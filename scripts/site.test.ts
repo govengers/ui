@@ -27,7 +27,9 @@ describe('the published files', () => {
       expect(files.has(`${address}.html`), address).toBe(true)
       expect(files.has(`${address}.md`), address).toBe(true)
       if (isPiece(card) && card.files.length > 0) expect(files.has(`r/${card.name}.json`), card.name).toBe(true)
-      expect(text('llms.txt')).toContain(`](${address}.md)`)
+      // The modules may stand there by their names alone, each as `ui/<name>.md`.
+      if (card.group === 'Modules' && address === `ui/${card.name}`) expect(text('llms.txt')).toMatch(new RegExp(`[ [(]${card.name}[)\\],.]`))
+      else expect(text('llms.txt')).toContain(`](${address}.md)`)
     }
     for (const look of collection.looks) for (const ending of ['md', 'json', 'html']) expect(files.has(`looks/${look.preset}.${ending}`)).toBe(true)
     for (const sample of collection.samples) for (const address of [`apps/${sample.id}.md`, `app/${sample.id}/index.html`]) expect(files.has(address), address).toBe(true)

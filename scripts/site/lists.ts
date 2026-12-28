@@ -14,11 +14,11 @@ const entry = (card: Contract, from: string): string => `- [${card.name}](${rela
 /**
  * Over its budget it says less, step by step, before it leaves out a piece: what is not here by its
  * names, with the answers in a file of their own; then the modules, which the pieces bring along, by theirs;
- * then the guides, whose lines stand in patterns.md too.
+ * then the guides, whose lines stand in patterns.md too; then the modules without their links, which are all alike.
  */
 export function llms(collection: Collection): string {
   const names = `${stillMissing(collection.cards).map(({ words }) => words[0]).join(', ')}. [What to take for each](not-here.md); \`node copy.mjs list <word>\` says it too.`
-  const steps = [() => llmsWith(collection, notHereList(collection)), () => llmsWith(collection, names), () => llmsWith(collection, names, ['Modules']), () => llmsWith(collection, names, ['Modules', 'Patterns'])]
+  const steps = [() => llmsWith(collection, notHereList(collection)), () => llmsWith(collection, names), () => llmsWith(collection, names, ['Modules']), () => llmsWith(collection, names, ['Modules', 'Patterns']), () => llmsWith(collection, names, ['Modules', 'Patterns'], true)]
   return steps.map(step => step()).find(text => Buffer.byteLength(text) <= listBudget) ?? steps.at(-1)!()
 }
 
@@ -26,7 +26,7 @@ const notHereList = ({ cards }: Collection): string => stillMissing(cards).map((
 
 export const notHereMarkdown = (collection: Collection): string => `# Not here, use this\n\n> What other collections have and this one has not, with what to take instead. Do not invent the component.\n\n${notHereList(collection)}\n`
 
-function llmsWith(collection: Collection, missing: string, short: readonly Group[] = []): string {
+function llmsWith(collection: Collection, missing: string, short: readonly Group[] = [], bare = false): string {
   const { cards, looks, samples } = collection
   const pieces = cards.filter(isPiece)
   const count = (tier: string): number => pieces.filter(card => card.tier === tier).length
@@ -46,10 +46,10 @@ function llmsWith(collection: Collection, missing: string, short: readonly Group
     ...groups.flatMap(group => {
       const members = cards.filter(card => card.group === group)
       if (members.length === 0) return []
-      const names = members.map(card => `[${card.name}](${addressOf(card)}.md)`).join(', ')
+      const names = members.map(card => (bare && group === 'Modules' ? card.name : `[${card.name}](${addressOf(card)}.md)`)).join(', ')
       return [`## ${group}`, short.includes(group)
         ? group === 'Modules'
-          ? `What several pieces share; copied with them, read when you write a piece of your own: ${names}.`
+          ? `What several pieces share; copied with them, read when you write a piece of your own${bare ? ' (`ui/<name>.md`)' : ''}: ${names}.`
           : `One guide per task, [each in a line](patterns.md): ${names}.`
         : members.map(card => entry(card, 'llms.txt')).join('\n')]
     }),
