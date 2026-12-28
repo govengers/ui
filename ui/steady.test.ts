@@ -47,6 +47,25 @@ test('a press that does nothing takes no focus; a field that is pressed gets it'
   expect(presses('button')).toBe(true)
 })
 
+test('a form that is sent without a button waits as well', async () => {
+  const label = ref('Send 740.00')
+  let sent = 0
+  const view = mount(defineComponent(() => {
+    const steady = useSteady(() => label.value)
+    return () => h('div', steady, [h('form', { onSubmit: (event: Event) => { event.preventDefault(); sent++ } }, [h('button', label.value)])])
+  }))
+  const form = view.root.querySelector('form')!
+  await later(2)
+  form.requestSubmit()
+  label.value = 'Send 812.40'
+  await nextTick()
+  form.requestSubmit()
+  expect(sent).toBe(1)
+  await later(unread + 100)
+  form.requestSubmit()
+  expect(sent).toBe(2)
+})
+
 test('where nothing stood before, the first action can be pressed at once', async () => {
   const label = ref<string>()
   let ran = 0

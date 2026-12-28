@@ -63,9 +63,11 @@ What does nothing in that box:
 | within `unread` (500 ms) after `what` changed | nobody has read the new label yet |
 | the second click of a double click | it belongs to the first |
 | a held Enter or Space on a button | it would press whatever comes next |
+| within that time, Ctrl or Cmd with Enter in a Textarea of a form in the box | it sends the form past every button |
 
 ## Gotchas
 
+- Is the box inside the form and not around it, hand `steady.onSubmitCapture` to the form.
 - The box must stay when its actions change: a `v-if` on it starts anew and forgets the change.
 - A press that does nothing leaves the focus where it is: the field that a double click opened can be typed in at once.
 - `what` is compared by value: return a text, not a new array each time.
