@@ -42,12 +42,13 @@ const props = withDefaults(defineProps<{
   facts?: readonly Fact[] | undefined
   /** Keeps title and actions in a bar when they have scrolled away. On when there is a way up. */
   sticky?: boolean | undefined
-  /** The record behind the title is on its way: bars instead of the title and of what is not known. `facts`: the title is known, their values are not. */
-  loading?: boolean | 'facts' | undefined
+  /** The record behind the title is on its way: bars instead of the title and of what is not known. `title`: there will be no subtitle. `facts`: the title is known, their values are not. */
+  loading?: boolean | 'title' | 'facts' | undefined
 }>(), { actions: () => [], facts: () => [], sticky: undefined, loading: false })
 const slots = defineSlots<{ /** Beside the way up: RecordNav. */ nav?: () => unknown; title?: () => unknown; subtitle?: () => unknown; status?: () => unknown; actions?: () => unknown; tabs?: () => unknown }>()
 const { t } = useI18n()
 
+const untitled = computed(() => props.loading === true || props.loading === 'title')
 const levels = computed<readonly Crumb[]>(() => props.trail ?? (props.back ? [{ label: props.backLabel ?? t('ui.back'), to: props.back }] : []))
 const up = computed(() => levels.value.at(-1))
 
@@ -107,7 +108,7 @@ onBeforeUnmount(() => parts?.disconnect())
     <div class="ui-page-bar__line">
       <Button v-if="up?.to" :to="up.to" variant="ghost" size="sm" :label="up.label" class="ui-page-bar__up"><template #icon><Icon name="chevron-left" /></template></Button>
       <span class="ui-page-bar__title" aria-hidden="true">{{ title }}</span>
-      <span v-if="$slots.status && loading !== true" class="ui-page-header__status"><slot name="status" /></span>
+      <span v-if="$slots.status && !untitled" class="ui-page-header__status"><slot name="status" /></span>
       <PageActions v-if="actions.length > 0" :actions="actions" :count="0" size="sm" class="ui-page-bar__actions" />
     </div>
   </div>
@@ -120,10 +121,10 @@ onBeforeUnmount(() => parts?.disconnect())
       <div class="ui-page-header__lead" :style="{ flexBasis: kept === undefined ? undefined : `${kept}px` }">
         <div class="ui-page-header__line">
           <h1 ref="heading" class="ui-page-header__title">
-            <span v-if="loading === true" class="ui-page-header__pending" data-width="title">&nbsp;<Skeleton width="100%" class="ui-page-header__bar" /><span class="ui-visually-hidden">{{ t('ui.loading') }}</span></span>
+            <span v-if="untitled" class="ui-page-header__pending" data-width="title">&nbsp;<Skeleton width="100%" class="ui-page-header__bar" /><span class="ui-visually-hidden">{{ t('ui.loading') }}</span></span>
             <slot v-else name="title">{{ title }}</slot>
           </h1>
-          <span v-if="$slots.status && loading !== true" class="ui-page-header__status" data-fit="status"><slot name="status" /></span>
+          <span v-if="$slots.status && !untitled" class="ui-page-header__status" data-fit="status"><slot name="status" /></span>
         </div>
         <p v-if="subtitle || $slots.subtitle" class="ui-page-header__subtitle"><slot name="subtitle">{{ subtitle }}</slot></p>
         <p v-else-if="loading === true && facts.length === 0" class="ui-page-header__subtitle">

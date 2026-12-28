@@ -50,6 +50,12 @@ test('loading keeps a known subtitle and does not render the title slot', async 
   expect(parts(view.root)).toEqual({ busy: 'true', title: 'Loading', titleBar: true, subtitle: 'Customers', subtitleBar: false })
 })
 
+test('loading a title that has no subtitle: one bar, so that nothing moves when the title comes', async () => {
+  view = mount(PageHeader as Component, () => ({ title: 'Issues', loading: 'title' }))
+  await settle(1)
+  expect(parts(view.root)).toEqual({ busy: 'true', title: 'Loading', titleBar: true, subtitle: null, subtitleBar: false })
+})
+
 test('no subtitle and not loading: no subtitle line', async () => {
   view = mount(PageHeader as Component, () => ({ title: 'Customers' }))
   await settle(1)
