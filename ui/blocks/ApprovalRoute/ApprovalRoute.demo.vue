@@ -57,7 +57,7 @@ const rows = computed<Row[]>(() => [
   { id: 'r5', what: 'Cleaning, second half-year', asked: ago(9), due: on(1), steps: [{ people: [done('Jonas Eide', 7)] }, { people: [done('Ruth Zellmer', 6)] }] },
 ])
 const now = useNow()
-const columns = [{ key: 'what', label: 'Request' }, { key: 'route', label: 'Route' }, { key: 'waits', label: 'Waiting for' }, { key: 'due', label: 'Deadline', align: 'end' as const }]
+const columns = [{ key: 'what', label: 'Request' }, { key: 'waits', label: 'Waiting for' }, { key: 'route', label: 'Route' }, { key: 'due', label: 'Deadline', align: 'end' as const }]
 </script>
 
 <template>
@@ -76,7 +76,7 @@ const columns = [{ key: 'what', label: 'Request' }, { key: 'route', label: 'Rout
     <Table :rows="rows" :columns="columns" row-key="id" caption="Open approvals">
       <template #cell-route="{ row }"><ApprovalRoute compact :steps="row.steps" :asked-by="row.by" :asked-at="row.asked" :due="row.due" /></template>
       <template #cell-waits="{ row }">{{ waitingFor(row.steps, row.by).map(({ name }) => name).join(', ') || 'Nobody' }}</template>
-      <template #cell-due="{ row }"><span v-if="waitingFor(row.steps, row.by).length > 0" class="until" :data-late="dueIn(row.due, 'en', now).state === 'late' || undefined">due {{ dueIn(row.due, 'en', now).text }}</span></template>
+      <template #cell-due="{ row }"><span v-if="waitingFor(row.steps, row.by).length > 0" class="until" :data-late="dueIn(row.due, 'en', now).state === 'late' || undefined">due {{ dueIn(row.due, 'en', now).text }}</span><span v-else class="until">approved</span></template>
     </Table>
   </section>
   <section>
