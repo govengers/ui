@@ -61,13 +61,10 @@ export function book(draft: Draft, order: string, lines: readonly Wish[]): { lin
   return { lines: booked, ship, waitsFor }
 }
 
-/** What is made in several goes, or leaves with two trucks, is one line to whoever ordered it, unless it has two prices. */
-export function together<Line extends { item: string; quantity: number; price?: number }>(lines: readonly Line[]): Line[] {
-  const kindOf = ({ item, price }: Line): string => `${item} ${price ?? ''}`
-  return [...new Set(lines.map(kindOf))].map((kind) => {
-    const same = lines.filter((line) => kindOf(line) === kind)
-    return { ...same[0]!, quantity: sum(same, (line) => line.quantity) }
-  })
+/** The lines of an order by what was ordered: one item for one day at one price, however many production orders it has. */
+export function ordered<Line extends { item: string; price?: number; promised?: unknown }>(lines: readonly Line[]): [Line, ...Line[]][] {
+  const kindOf = ({ item, price, promised }: Line): string => [item, price, promised].join(' ')
+  return [...new Set(lines.map(kindOf))].map((kind) => lines.filter((line) => kindOf(line) === kind) as [Line, ...Line[]])
 }
 
 export type Choice = 'all' | 'split' | 'wish'

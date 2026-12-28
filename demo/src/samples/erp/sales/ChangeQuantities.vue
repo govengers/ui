@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Other quantities on an order that is confirmed: what that does to its date, and to the dates of
-// others, stands there before it is done. What the saw has begun keeps its quantity.
+// others, stands there before it is done. What the saw has begun is the least there can be.
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLive } from '@/api/vue'
@@ -14,7 +14,6 @@ import { useWords } from '../words'
 import { live } from '../world'
 import type { ShownChainLine } from '../world/orderReads'
 import type { SalesRow } from '../world/rows'
-import { isOneOfSeveral } from './chain'
 import { most } from './draft'
 
 const open = defineModel<boolean>({ required: true })
@@ -23,26 +22,33 @@ const { t } = useI18n()
 const words = useWords()
 const send = useCommands()
 
+/** One field for each thing that was ordered, however many production orders it has. */
+const things = computed(() => props.order.lines.map(({ item, name, quantity, price, made, promised }) => {
+  const begun = props.lines.filter((line) => line.begun && line.made !== null && made.includes(line.made))
+  const least = begun.reduce((total, line) => total + line.quantity, 0)
+  return {
+    item, quantity, price, least: Math.max(1, least), label: promised === null ? name : `${name}, ${words.value.day(promised)}`,
+    hint: least === 0 ? undefined : t('erp.change.begun', { quantity: words.value.quantity(least, 'pcs'), order: words.value.list(begun.map((line) => line.made!)) }),
+  }
+}))
 const quantities = ref<(number | null)[]>([])
-watch(open, (is) => { if (is) quantities.value = props.lines.map((line) => line.quantity) }, { immediate: true })
-/** The number, and under it the name as a whole. */
-const nameOf = (line: ShownChainLine): string => (isOneOfSeveral(line, props.lines) ? `${line.made}, ${line.name.replaceAll(' ', '\u00A0')}` : line.name)
-const changed = computed(() => props.lines.some((line, index) => quantities.value[index] !== line.quantity))
-const wished = computed(() => props.lines.map(({ item, quantity }, index) => ({ item, quantity: quantities.value[index] || quantity })))
+watch(open, (is) => { if (is) quantities.value = things.value.map((thing) => thing.quantity) }, { immediate: true })
+const changed = computed(() => things.value.some((thing, index) => quantities.value[index] !== thing.quantity))
+const wished = computed(() => things.value.map(({ item, quantity, price }, index) => ({ item, price, quantity: quantities.value[index] || quantity })))
 const would = useLive(live.wouldShip, () => ({ id: props.order.id, lines: wished.value.map((line) => `${line.item}:${line.quantity}`).join(',') }))
 const answer = computed(() => {
-  const { ships, late, onTime, lateNow } = would.data.value!
+  const { ships, late, onTime, lateNow, refused } = would.data.value!
   const { say, list } = words.value
+  if (refused) return say(`erp.refused.${refused.reason}`, refused.data)
   return [
     late > 0 ? say('erp.change.late', { day: ships }, late) : say('erp.change.ship', { day: ships }),
     ...(lateNow.length > 0 ? [say('erp.change.lateToo', { orders: list(lateNow) }, lateNow.length)] : []), ...(onTime.length > 0 ? [say('erp.change.onTime', { orders: list(onTime) }, onTime.length)] : []),
   ].join(' ')
 })
-const bad = computed(() => would.data.value !== undefined && (would.data.value.lateNow.length > 0 || would.data.value.late > props.order.daysLate))
+const bad = computed(() => would.data.value !== undefined && (would.data.value.refused !== null || would.data.value.lateNow.length > 0 || would.data.value.late > props.order.daysLate))
 
 const { form, busy, error } = useSubmit(async () => {
-  const lines = wished.value.map((line, index) => ({ ...line, price: props.lines[index]!.price }))
-  if (changed.value) await send('saveSalesOrder', { body: { id: props.order.id, customer: props.order.customer, wanted: props.order.wanted, lines }, facts: { order: props.order.id }, says: 'changeQuantities', onFailure: 'throw' })
+  if (changed.value) await send('saveSalesOrder', { body: { id: props.order.id, customer: props.order.customer, wanted: props.order.wanted, lines: wished.value }, facts: { order: props.order.id }, says: 'changeQuantities', onFailure: 'throw' })
   open.value = false
 })
 </script>
@@ -50,10 +56,9 @@ const { form, busy, error } = useSubmit(async () => {
 <template>
   <Dialog v-model="open" :title="t('erp.change.title', { id: order.id })" :busy="busy">
     <form id="change-quantities" class="rows" v-bind="form">
-      <template v-for="(line, index) in lines" :key="index">
-        <p v-if="line.begun" class="begun"><span>{{ line.name }}</span><span>{{ t('erp.change.begun', { quantity: words.quantity(line.quantity, 'pcs'), order: line.made }) }}</span></p>
-        <Field v-else :label="nameOf(line)" row><NumberField v-model="quantities[index]!" :name="`quantity.${index}`" :min="1" :max="most" :unit="words.unit('pcs')" required /></Field>
-      </template>
+      <Field v-for="(thing, index) in things" :key="index" :label="thing.label" :hint="thing.hint" row>
+        <NumberField v-model="quantities[index]!" :name="`quantity.${index}`" :min="thing.least" :max="most" :unit="words.unit('pcs')" required />
+      </Field>
       <p v-if="would.error.value" class="answer" data-bad>{{ t('erp.change.failed') }}</p>
       <p v-else-if="would.data.value" class="answer" :data-bad="bad || undefined" aria-live="polite">{{ answer }}</p>
       <p v-if="error" class="answer" data-bad role="alert">{{ error }}</p>
@@ -67,8 +72,6 @@ const { form, busy, error } = useSubmit(async () => {
 
 <style scoped>
 .rows { display: grid; gap: var(--ui-space-4); }
-.begun { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--ui-space-1) var(--ui-space-4); margin: 0; }
-.begun span:last-child { color: var(--ui-muted); }
 .answer { margin: 0; padding-block-start: var(--ui-space-3); border-block-start: var(--ui-border-width) solid var(--ui-divider); font-weight: var(--ui-weight-medium); }
 .answer[data-bad] { color: var(--ui-danger); }
 </style>

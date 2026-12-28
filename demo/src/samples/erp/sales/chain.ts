@@ -34,8 +34,7 @@ export function decisive(lines: readonly ShownChainLine[]): { line: ShownChainLi
 }
 
 /** What is more than a day's work has several production orders: then each line begins with which one it is. */
-export const isOneOfSeveral = ({ item, made }: ShownChainLine, lines: readonly ShownChainLine[]): boolean => made !== null && lines.filter((line) => line.item === item).length > 1
-export const headOf = (line: ShownChainLine, lines: readonly ShownChainLine[]): string => [...(isOneOfSeveral(line, lines) ? [line.made] : []), `${line.quantity} ${line.name}`].join(', ')
+export const headOf = ({ item, made, name, quantity }: ShownChainLine, lines: readonly ShownChainLine[]): string => [...(made !== null && lines.filter((line) => line.item === item).length > 1 ? [made] : []), `${quantity} ${name}`].join(', ')
 
 /** The rows of more than two production orders are a long way down: at first only the one that decides the date is open. */
 export function closedAtFirst(lines: readonly ShownChainLine[]): string[] {
@@ -45,15 +44,15 @@ export function closedAtFirst(lines: readonly ShownChainLine[]): string[] {
   return ways.filter((line) => line !== open).map((line) => `line-${lines.indexOf(line)}`)
 }
 
-type Order = Pick<SalesRow, 'promised' | 'ships' | 'daysLate' | 'lines'>
+type Order = Pick<SalesRow, 'promised' | 'ships' | 'daysLate'>
 export interface Truck { ships: string; promised: string; late: number; /** Places in `lines` of what is on it. */ lines: number[] }
 /** One truck takes all of an order; of one that was split each part has its own day. */
 export function trucksOf(lines: readonly ShownChainLine[], order: Order): Truck[] {
   if (order.ships === null || order.promised === null) return []
-  const parts = [...new Set(order.lines.flatMap(({ promised }) => promised ?? []))].sort()
+  const parts = [...new Set(lines.flatMap(({ promised }) => promised ?? []))].sort()
   if (parts.length < 2) return [{ ships: order.ships, promised: order.promised, late: order.daysLate, lines: lines.map((_, index) => index) }]
   return parts.map((promised): Truck => {
-    const own = lines.map((_, index) => index).filter((index) => order.lines[index]?.promised === promised)
+    const own = lines.map((_, index) => index).filter((index) => lines[index]!.promised === promised)
     return { promised, lines: own, late: Math.max(0, ...own.map((index) => lines[index]!.late)), ships: own.reduce((last, index) => (lines[index]!.ships > last ? lines[index]!.ships : last), promised) }
   })
 }

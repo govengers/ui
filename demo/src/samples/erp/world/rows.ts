@@ -6,7 +6,7 @@ import { places } from '../data/places'
 import { supplierOf, totalOf } from '../rules/buying'
 import { calendar, type Calendar } from '../rules/calendar'
 import { claimsOn } from '../rules/allot'
-import { offersFor, together } from '../rules/promise'
+import { offersFor, ordered } from '../rules/promise'
 import { coverage, currentOp, isDone, isFinished, plan, round, sum, type SalesState } from '../rules/plan'
 import { momentOf, useSample } from '../../sample'
 
@@ -26,10 +26,10 @@ export function spoken(data: Readonly<Record<string, string | number>>, { dateOf
   }
 }
 
-const contentsOf = (lines: readonly { item: string; quantity: number }[]): string => together(lines.map(({ item, quantity }) => ({ item, quantity }))).map((line) => `${line.quantity} ${line.item}`).join(', ')
+const contentsOf = (lines: readonly { item: string; quantity: number }[]): string => ordered(lines.map(({ item, quantity }) => ({ item, quantity }))).map((same) => `${sum(same, (line) => line.quantity)} ${same[0].item}`).join(', ')
 interface Context { tables: Tables }
 
-export interface ShownLine { item: string; name: string; quantity: number; price: number; sum: number; made: string | null; promised: string | null }
+export interface ShownLine { item: string; name: string; quantity: number; price: number; sum: number; /** The production orders it comes from; none for goods from stock. */ made: string[]; promised: string | null }
 export interface SalesRow {
   id: string; customer: string; customerName: string; contents: string; items: string[]; state: SalesState; status: SalesOrder['status']
   promised: string | null; wanted: string | null; ships: string | null
@@ -55,7 +55,11 @@ export function showSales({ tables }: Context): (order: SalesOrder) => SalesRow 
       id: order.id, customer: order.customer, customerName: tables.customers.find((each) => each.id === order.customer)?.name ?? '', contents: contentsOf(order.lines), items: order.lines.map((line) => line.item), state, status: order.status,
       promised: date(order.promised), wanted: date(order.wanted), ships: date(ship), closedAt: (order.status === 'shipped' || order.status === 'cancelled') && closed.get(order.id) || null, daysLate: late, earliest: date(earliest), daysAfter: Math.max(0, (earliest ?? 0) - (order.wanted ?? earliest ?? 0)),
       because: because.map((item) => ({ item, name: itemOf(item).name })), total, by: nameOf(order.by),
-      lines: order.lines.map((line) => ({ item: line.item, name: itemOf(line.item).name, quantity: line.quantity, price: line.price, sum: round(line.quantity * line.price), made: line.made ?? null, promised: date(line.promised) })),
+      lines: ordered(order.lines).map((same) => {
+        const [{ item, price, promised }] = same
+        const quantity = sum(same, (line) => line.quantity)
+        return { item, name: itemOf(item).name, quantity, price, sum: round(quantity * price), made: same.flatMap((line) => line.made ?? []), promised: date(promised) }
+      }),
     }
   }
 }

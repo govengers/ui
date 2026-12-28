@@ -31,7 +31,7 @@ const chain = useLive(live.chain, () => ({ id: props.order.id }))
 const answer = useAnswer(() => props.order, chain.data)
 const running = computed(() => props.order.status === 'confirmed')
 /** Only what is made has a way to look at. */
-const made = computed(() => running.value && props.order.lines.some((line) => line.made !== null) || (chain.data.value ?? []).some((line) => line.missing.length > 0))
+const made = computed(() => running.value && props.order.lines.some((line) => line.made.length > 0) || (chain.data.value ?? []).some((line) => line.missing.length > 0))
 const part = computed(() => decisive(chain.data.value ?? [])?.part)
 
 /** Late is what the date says; beside the title stands how far it is. What is ready or gone says it itself. */
@@ -41,8 +41,7 @@ const stage = computed(() => {
 })
 
 const changing = ref(false)
-/** What the saw has begun keeps its quantity. */
-const changeable = computed(() => running.value && props.order.state !== 'ready' && (chain.data.value ?? []).some((line) => !line.begun))
+const changeable = computed(() => running.value && props.order.state !== 'ready')
 
 const promising = ref(false)
 const { menu } = useOrders(() => { promising.value = true })

@@ -2,8 +2,8 @@
 import { customers, isMade, itemOf } from '../data/catalogue'
 import type { SalesLine, SalesOrder, State } from '../data/model'
 import { Draft, nextId } from '../rules/changes'
-import { plan } from '../rules/plan'
-import { book, dayOfWork, offersFor, splitAt, type Choice } from '../rules/promise'
+import { plan, sum } from '../rules/plan'
+import { book, dayOfWork, offersFor, ordered, splitAt, type Choice } from '../rules/promise'
 import { Refused } from '../rules/refused'
 import { take } from '../rules/stock'
 
@@ -18,7 +18,28 @@ export interface SalesInput {
   /** Without a price it is the one of the list. */
   lines: readonly { item: string; quantity: number; price?: number | undefined }[]
 }
-/** A new draft, a changed one, or other quantities on an order nobody has begun. */
+/**
+ * Another quantity of something on an order that is confirmed. What the saw has begun stays as it is, the rest fills the
+ * production orders that are planned; what they have no day for gets one of its own, and one that is left with nothing goes.
+ */
+function resized(draft: Draft, id: string, same: readonly [SalesLine, ...SalesLine[]], quantity: number): SalesLine[] {
+  const [first] = same
+  if (first.made === undefined) return [{ ...first, quantity }]
+  const begun = same.filter((line) => draft.state.production.some((each) => each.id === line.made && each.made.saw > 0))
+  let left = quantity - sum(begun, (line) => line.quantity)
+  if (left < 0) throw new Refused('begun', { order: begun.at(-1)!.made! })
+  const lines = same.flatMap((line) => {
+    if (begun.includes(line)) return [line]
+    const now = Math.min(left, dayOfWork(line.item))
+    left -= now
+    draft.add(now > 0 ? { table: 'production', id: line.made!, set: { quantity: now } } : { table: 'production', remove: line.made! })
+    return now > 0 ? [{ ...line, quantity: now }] : []
+  })
+  const more = left > 0 ? book(draft, id, [{ ...first, quantity: left }]).lines : []
+  return [...lines, ...more.map((line) => ({ ...first, ...line }))]
+}
+
+/** A new draft, a changed one, or other quantities on a confirmed order: one line for each thing that was ordered, as `ordered()` has them. */
 export function saveSalesOrder(state: State, { id, customer, wanted, lines, by }: SalesInput): Draft {
   if (!customers.some((each) => each.id === customer)) throw new Refused('noCustomer')
   const wished = lines.filter((line) => line.quantity > 0).map(({ item, quantity, price }): SalesLine => ({ item, quantity, price: price ?? itemOf(item).price ?? 0 }))
@@ -31,23 +52,12 @@ export function saveSalesOrder(state: State, { id, customer, wanted, lines, by }
   if (order.status === 'draft') return draft.add({ table: 'sales', id, set: { customer, wanted, lines: wished } }).note('changed', [id])
   if (order.status !== 'confirmed') throw new Refused('notOpen', { order: id })
   if (wished.length === 0) throw new Refused('noLines')
-  const added: string[] = []
-  // Line by line: two deliveries have the same item twice.
-  const kept = order.lines.flatMap((line, index): SalesLine[] => {
+  const kept = ordered(order.lines).flatMap((same, index): SalesLine[] => {
     const wish = lines[index]
-    if (wish?.item !== line.item || wish.quantity <= 0 || wish.quantity === line.quantity) return [line]
-    const made = state.production.find((each) => each.id === line.made)
-    if (made === undefined) return [{ ...line, quantity: wish.quantity }]
-    if (made.made.saw > 0) throw new Refused('begun', { order: made.id })
-    // What its production order has no day for gets one of its own.
-    const quantity = Math.min(wish.quantity, dayOfWork(line.item))
-    draft.add({ table: 'production', id: made.id, set: { quantity } })
-    const more = quantity === wish.quantity ? [] : book(draft, id, [{ ...line, quantity: wish.quantity - quantity }]).lines
-    added.push(...more.flatMap((each) => each.made ?? []))
-    return [{ ...line, quantity }, ...more.map((each) => (line.promised === undefined ? each : { ...each, promised: line.promised }))]
+    return wish?.item !== same[0].item || wish.quantity <= 0 || wish.quantity === sum(same, (line) => line.quantity) ? same : resized(draft, id, same, wish.quantity)
   })
   draft.add({ table: 'sales', id, set: { lines: kept } }).note('changed', [id])
-  for (const line of kept) if (line.made !== undefined && added.includes(line.made)) draft.note('planned', [line.made, id], { order: line.made, quantity: line.quantity, item: line.item })
+  for (const line of kept) if (line.made !== undefined && !order.lines.some(({ made }) => made === line.made)) draft.note('planned', [line.made, id], { order: line.made, quantity: line.quantity, item: line.item })
   return draft
 }
 

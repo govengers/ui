@@ -46,10 +46,27 @@ describe('an order that runs', () => {
     document.querySelector('#change-quantities')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
     await settle(12)
     // More than a day's work: what comes after the first day has production orders of its own.
-    expect(engine.context.shown('sales', 'SO-4127').lines.map(({ quantity, made }) => `${quantity} ${made}`)).toEqual(['13 MO-2215', '13 MO-2219', '4 MO-2220'])
+    expect(engine.context.shown('sales', 'SO-4127').lines).toMatchObject([{ quantity: 30, made: ['MO-2215', 'MO-2219', 'MO-2220'] }])
     expect(engine.context.shown('sales', 'SO-4127').contents).toBe('30 WB-1500')
     await press([...document.querySelectorAll<HTMLElement>('.ui-toast button')].find((each) => read(each) === 'Undo'))
     expect(engine.context.shown('sales', 'SO-4127').lines[0]!.quantity).toBe(6)
+  })
+
+  test('more of what the saw has begun is a production order of its own, less is refused before it is sent', async () => {
+    const { root, engine } = await open('/sales/SO-4121')
+    await press([...root.querySelectorAll<HTMLElement>('button')].find((each) => read(each) === 'Change quantities'))
+    const type = async (value: string): Promise<string> => {
+      const field = document.querySelector<HTMLInputElement>('[name="quantity.0"]')!
+      field.value = value
+      field.dispatchEvent(new Event('input', { bubbles: true }))
+      await settle(12)
+      return read(document.querySelector('#change-quantities'))
+    }
+    expect(await type('7')).toContain('MO-2207 has been begun. Its quantity stays.')
+    expect(await type('10')).toContain('It ships on 1 Feb, 9 days late.')
+    document.querySelector('#change-quantities')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    await settle(12)
+    expect(engine.context.shown('sales', 'SO-4121').lines[0]).toMatchObject({ quantity: 10, made: ['MO-2207', 'MO-2219'] })
   })
 
   test('a number nobody has says so and leads back to the list', async () => {

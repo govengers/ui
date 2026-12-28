@@ -6,7 +6,7 @@ import { useI18n } from 'vue-i18n'
 import { useLive } from '@/api/vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import RecordHistory from '../RecordHistory.vue'
-import RecordLink from '../RecordLink.vue'
+import RecordLinks from '../RecordLinks.vue'
 import RecordText from '../RecordText.vue'
 import { useWords } from '../words'
 import { live } from '../world'
@@ -29,9 +29,9 @@ const part = computed(() => decisive(chain.data.value ?? [])?.part)
     <Button v-if="part" class="help" size="sm" :to="{ name: 'shortages', query: { part: part.item } }">{{ t('erp.why.help') }}</Button>
 
     <ul class="lines">
-      <li v-for="line in order.lines" :key="`${line.item} ${line.made}`">
+      <li v-for="line in order.lines" :key="`${line.item} ${line.promised}`">
         <span class="quantity">{{ line.quantity }}</span>
-        <span class="what">{{ line.name }}<span class="made"><template v-if="line.made">{{ t('erp.order.madeIn') }} <RecordLink :id="line.made" /></template><template v-else>{{ t('erp.order.fromStock') }}</template><template v-if="line.promised">, {{ words.day(line.promised) }}</template></span></span>
+        <span class="what">{{ line.name }}<span class="made"><template v-if="line.made.length > 0">{{ t('erp.order.madeIn') }} <RecordLinks :ids="line.made" /></template><template v-else>{{ t('erp.order.fromStock') }}</template><template v-if="line.promised">, {{ words.day(line.promised) }}</template></span></span>
         <span class="sum">{{ words.money(line.sum) }}</span>
       </li>
       <li class="total"><span class="what">{{ t('erp.order.net') }}</span><span class="sum">{{ words.money(order.total) }}</span></li>

@@ -12,8 +12,8 @@ const part = (given: Partial<ShownMissing>): ShownMissing => ({ item: 'AC-650', 
 const coming = (id: string, date: string) => ({ id, quantity: 24, day: day(date), was: null, supplier: 'Vestrup Motion', dock: null })
 /** The marks of the part that keeps the order, with what is wrong about each. */
 function marks(missing: ShownMissing): [string | undefined, string | undefined][] {
-  const line: ShownChainLine = { item: 'WB-1500', name: 'Lift bench', quantity: 30, price: 1, sum: 30, made: 'MO-1', begun: false, ships: day('29'), late: 3, steps: [{ op: 'assemble', day: day('28'), hours: 4, made: 0, state: 'next' }] as unknown as ShownChainLine['steps'], missing: [missing], complete: 0, places: [] }
-  const rows = chainRows([line], { promised: day('26'), ships: day('29'), daysLate: 3, lines: [] }, text)
+  const line: ShownChainLine = { item: 'WB-1500', name: 'Lift bench', quantity: 30, price: 1, sum: 30, made: 'MO-1', begun: false, ships: day('29'), late: 3, promised: null, steps: [{ op: 'assemble', day: day('28'), hours: 4, made: 0, state: 'next' }] as unknown as ShownChainLine['steps'], missing: [missing], complete: 0, places: [] }
+  const rows = chainRows([line], { promised: day('26'), ships: day('29'), daysLate: 3 }, text)
   return rows.find((row) => row.id.endsWith('AC-650'))!.bars.map((bar: LaneItem) => [bar.text, bar.problem])
 }
 
@@ -27,10 +27,10 @@ describe('a part that makes an order late', () => {
 })
 
 test('of five production orders only the last one is open at first, and each begins with which one it is', () => {
-  const lot = (number: number): ShownChainLine => ({ item: 'WB-2000', name: 'Lift bench', quantity: 12, price: 1, sum: 12, made: `MO-${number}`, begun: false, ships: day(`2${number}`), late: 0, steps: [{ op: 'assemble', day: day(`1${number}`), hours: 24, made: 0, state: 'next' }] as unknown as ShownChainLine['steps'], missing: [], complete: 0, places: [] })
+  const lot = (number: number): ShownChainLine => ({ item: 'WB-2000', name: 'Lift bench', quantity: 12, price: 1, sum: 12, made: `MO-${number}`, begun: false, ships: day(`2${number}`), late: 0, promised: null, steps: [{ op: 'assemble', day: day(`1${number}`), hours: 24, made: 0, state: 'next' }] as unknown as ShownChainLine['steps'], missing: [], complete: 0, places: [] })
   const lines = [1, 2, 3, 4, 5].map(lot)
   expect(closedAtFirst(lines)).toEqual(['line-0', 'line-1', 'line-2', 'line-3'])
   expect(closedAtFirst(lines.slice(0, 2))).toEqual([])
-  const heads = chainRows(lines, { promised: day('25'), ships: day('25'), daysLate: 0, lines: [] }, text).filter((row) => row.id.startsWith('line-')).map((row) => row.label)
+  const heads = chainRows(lines, { promised: day('25'), ships: day('25'), daysLate: 0 }, text).filter((row) => row.id.startsWith('line-')).map((row) => row.label)
   expect(heads).toEqual([1, 2, 3, 4, 5].map((number) => `MO-${number}, 12 Lift bench`))
 })

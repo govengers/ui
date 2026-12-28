@@ -2,7 +2,8 @@
 // for dates, cents for prices. Pure, so that a saved draft and the form can be compared.
 import { dayOf, type Day } from '../../../../../ui/dates'
 import type { Line } from '../../../../../ui/blocks/LineItems/lines'
-import { together } from '../rules/promise'
+import { ordered } from '../rules/promise'
+import { sum } from '../rules/plan'
 import type { SalesRow } from '../world/rows'
 
 export interface DraftContent { customer: string | null; wanted: Day | null; lines: Line[] }
@@ -14,11 +15,11 @@ export const most = 240
 export const isOpen = ({ item, quantity }: Line): boolean => typeof item === 'string' && !(Number.isInteger(quantity) && quantity! > 0 && quantity! <= most)
 
 export const blank = (): DraftContent => ({ customer: null, wanted: null, lines: [] })
-/** The form of a saved draft; `again`: the same order once more, for a new date. */
+/** The form of a saved draft; `again`: the same order once more, for a new date, and what left with two trucks is one line. */
 export function contentOf({ customer, wanted, lines }: SalesRow, again = false): DraftContent {
   return {
     customer, wanted: again || wanted === null ? null : dayOf(new Date(wanted)),
-    lines: (again ? together(lines) : lines).map((line, index) => ({ id: `${index} ${line.item}`, item: line.item, text: line.name, quantity: line.quantity, price: Math.round(line.price * 100) })),
+    lines: (again ? ordered(lines.map((line) => ({ ...line, promised: null }))).map((same) => ({ ...same[0], quantity: sum(same, (line) => line.quantity) })) : lines).map((line, index) => ({ id: `${index} ${line.item}`, item: line.item, text: line.name, quantity: line.quantity, price: Math.round(line.price * 100) })),
   }
 }
 

@@ -22,7 +22,7 @@ export interface ShownMissing {
 }
 export interface ShownChainLine {
   item: string; name: string; quantity: number; price: number; sum: number; made: string | null; /** Work on it has started: its quantity stays. */ begun: boolean
-  ships: string; late: number
+  ships: string; late: number; /** The day of its own, on an order that leaves with two trucks. */ promised: string | null
   /** The way through the hall; empty for goods from stock. */
   steps: Step[]
   missing: ShownMissing[]; complete: number; places: string[]
@@ -43,7 +43,7 @@ export function chain(context: Context, { id }: { id: string }): ShownChainLine[
   const show = showProduction(context)
   return chainOf(tables, order).map(({ line, made, ship, late, missing, complete, places }: ChainLine) => ({
     item: line.item, name: itemOf(line.item).name, quantity: line.quantity, price: line.price, sum: Math.round(line.quantity * line.price * 100) / 100, made: line.made ?? null, begun: (made?.order.made.saw ?? 0) > 0,
-    ships: dateOf(ship), late, steps: made === undefined ? [] : show(made.order).steps, complete, places,
+    ships: dateOf(ship), late, promised: line.promised === undefined ? null : dateOf(line.promised), steps: made === undefined ? [] : show(made.order).steps, complete, places,
     missing: missing.map((each) => ({
       item: each.item, name: itemOf(each.item).name, unit: itemOf(each.item).unit, op: each.op, needed: each.needed, here: each.here, missing: Math.round((each.needed - each.here) * 100) / 100,
       day: dateOf(each.day), open: each.open, comes: each.comes.map((share) => coming(tables, share)),

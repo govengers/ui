@@ -7,6 +7,7 @@ import Meter from '../../../../../ui/Meter/Meter.vue'
 import { formatNumber } from '../../../../../ui/format'
 import RecordHistory from '../RecordHistory.vue'
 import RecordLink from '../RecordLink.vue'
+import RecordLinks from '../RecordLinks.vue'
 import { useWords } from '../words'
 import type { Held } from './racks'
 
@@ -47,7 +48,7 @@ const facts = computed((): Description[] => (bin.value === undefined ? [] : [
           <p v-if="left > 0" class="note">{{ t('erp.stock.restFree', { quantity: amount(left) }) }}</p>
         </template>
       </section>
-      <p v-if="also.length > 0">{{ t('erp.stock.elsewhere') }} <template v-for="(id, index) in also" :key="id"><template v-if="index > 0">, </template><RecordLink :id="id" /></template></p>
+      <p v-if="also.length > 0">{{ t('erp.stock.elsewhere') }} <RecordLinks :ids="also" /></p>
       <DescriptionList :items="facts" :columns="1" />
     </template>
     <section><h3>{{ t('erp.history.title') }}</h3><RecordHistory :id="place.id" /></section>

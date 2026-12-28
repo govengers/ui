@@ -8,7 +8,7 @@ import { calendar } from './calendar'
 import { cheapest, fixesFor, lateFor, withFixes } from './fixes'
 import { proposals, totalOf } from './buying'
 import { lateOrders, plan, round, sum } from './plan'
-import { dayOfWork, offersFor, promise, together } from './promise'
+import { dayOfWork, offersFor, ordered, promise } from './promise'
 import { causeOf, shortages } from './shortages'
 import { bookReceipt } from '../commands/store'
 import { confirmSalesOrder, saveSalesOrder } from '../commands/selling'
@@ -142,21 +142,34 @@ test('sixty benches are five days at assembly, and the date says so', () => {
   const made = after.production.filter((each) => each.order === draft.id)
   expect(made.map((each) => each.quantity)).toEqual([12, 12, 12, 12, 12])
   expect(new Set(made.map((each) => each.day.assemble)).size).toBe(5)
-  expect(together(order.lines).map((line) => `${line.quantity} ${line.item}`)).toEqual(['60 WB-2000', '60 PS-6'])
+  expect(ordered(order.lines).map((same) => `${sum(same, (line) => line.quantity)} ${same[0].item}`)).toEqual(['60 WB-2000', '60 PS-6'])
   const hours = (day: number): number => sum(after.production.filter((each) => each.day.assemble === day), (each) => each.quantity * hoursPer(each.item, 'assemble'))
   for (const { day } of made) expect(hours(day.assemble)).toBeLessThanOrEqual(24)
   expect(order.promised).toBe(Math.max(...made.map((each) => each.day.assemble)) + 2)
 })
 
-test('more on an order that is confirmed: what its production order has no day for gets one of its own', () => {
-  const state = seed()
-  const order = state.sales.find((each) => each.id === 'SO-4127')!
-  const after = saveSalesOrder(state, { ...order, id: order.id, lines: order.lines.map((line, index) => (index === 0 ? { ...line, quantity: 30 } : line)) }).state
-  const lines = after.sales.find((each) => each.id === 'SO-4127')!.lines.filter((line) => line.item === order.lines[0]!.item)
-  expect(sum(lines, (line) => line.quantity)).toBe(30)
-  expect(lines[0]!.made).toBe(order.lines[0]!.made)
-  for (const line of lines) expect(after.production.find((each) => each.id === line.made)).toMatchObject({ quantity: line.quantity, order: 'SO-4127' })
-  expect(Math.max(...lines.map((line) => line.quantity))).toBeLessThanOrEqual(dayOfWork(order.lines[0]!.item))
+describe('another quantity on an order that is confirmed', () => {
+  const change = (state: State, id: string, quantity: number): State => {
+    const order = state.sales.find((each) => each.id === id)!
+    return saveSalesOrder(state, { ...order, id, lines: ordered(order.lines).map((same, index) => ({ ...same[0], quantity: index === 0 ? quantity : sum(same, (line) => line.quantity) })) }).state
+  }
+  /** Its lines and, by the same numbers, the production orders behind them. */
+  const made = (state: State, id: string, item: string): string[] => {
+    const lines = state.sales.find((each) => each.id === id)!.lines.filter((line) => line.item === item)
+    const orders = state.production.filter((each) => each.order === id && each.item === item).map((each) => `${each.quantity} ${each.id}`)
+    expect(orders).toEqual(lines.map((line) => `${line.quantity} ${line.made}`))
+    return orders
+  }
+  test('fills the production order there is, then new ones, and back again leaves none behind', () => {
+    const more = change(seed(), 'SO-4127', 30)
+    expect(made(more, 'SO-4127', 'WB-1500')).toEqual([`${dayOfWork('WB-1500')} MO-2215`, '13 MO-2219', '4 MO-2220'])
+    expect(made(change(more, 'SO-4127', 28), 'SO-4127', 'WB-1500')).toEqual(['13 MO-2215', '13 MO-2219', '2 MO-2220'])
+    expect(made(change(more, 'SO-4127', 6), 'SO-4127', 'WB-1500')).toEqual(['6 MO-2215'])
+  })
+  test('leaves alone what the saw has begun: more is a production order of its own, less is refused', () => {
+    expect(made(change(seed(), 'SO-4121', 10), 'SO-4121', 'WB-1500')).toEqual(['8 MO-2207', '2 MO-2219'])
+    expect(() => change(seed(), 'SO-4121', 7)).toThrow('begun')
+  })
 })
 
 test('what a colleague cannot see: applied() leaves the state it was given alone', () => {
