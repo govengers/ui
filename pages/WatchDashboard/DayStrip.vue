@@ -116,7 +116,7 @@ function onKey(event: KeyboardEvent): void {
 }
 .day > * { color: var(--ui-ink); }
 /* There it is an instrument and has the ground a look gives it; elsewhere it is the last section of the page. */
-@media screen and (min-width: 48.01rem) and (min-height: 42rem) {
+@media screen and (min-width: 48.01rem) and (min-height: 36rem) {
   .day { --_ground: var(--ui-strip); position: sticky; bottom: var(--ui-sticky-bottom); z-index: var(--ui-z-sticky); border-color: var(--ui-strip-line); }
   .day > * { color-scheme: var(--ui-strip-scheme); }
   :global(:root:has(.day__lanes)) { --ui-toast-lift: 8.75rem; }
@@ -148,7 +148,8 @@ function onKey(event: KeyboardEvent): void {
 [data-kind="stopped"] .day__mark::before { background: var(--ui-danger); }
 .day__mark:focus-visible { outline-offset: -2px; z-index: 1; }
 @media (hover: hover) { .day__mark:hover { z-index: 1; } .day__mark:hover::before { background: var(--ui-ink); } }
-@media (forced-colors: active) { .day__mark::before { background: LinkText; } }
+/* The browser takes the grounds away, the marks of a stopped job too: they are the data. */
+@media (forced-colors: active) { .day__mark::before { background: LinkText; } [data-kind="stopped"] .day__mark::before { background: ButtonText; } }
 .day__bone { position: absolute; inset-block: 0.3125rem 0.25rem; }
 
 .day__quiet { position: absolute; inset: 0 0 0 var(--_name); display: grid; place-items: center; color: var(--ui-muted); font-size: var(--ui-text-sm); }

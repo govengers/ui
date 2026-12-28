@@ -112,7 +112,7 @@ function find({ id }: DayEvent): void {
 
 <style scoped>
 /* As high as the room between the bars, so that the strip has one place however short the list is. */
-@media (min-width: 48.01rem) and (min-height: 42rem) { .watch { min-height: calc(var(--ui-shell-h, 100dvh) - var(--ui-sticky-top) - max(0px, var(--ui-sticky-bottom))); } }
+@media (min-width: 48.01rem) and (min-height: 36rem) { .watch { min-height: calc(var(--ui-shell-h, 100dvh) - var(--ui-sticky-top) - max(0px, var(--ui-sticky-bottom))); } }
 .watch__group { display: inline-flex; align-items: baseline; gap: var(--ui-space-2); }
 .watch__group > .ui-icon { align-self: center; }
 /* As a Badge says it: late or failed, and somebody has to do something. */
