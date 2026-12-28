@@ -108,6 +108,23 @@ export function useKeptFocus(piece: Readonly<Ref<HTMLElement | null>>, to?: () =
   })
 }
 
+/**
+ * For a part that takes itself off the page: call it with the part before it goes. When the focus is in
+ * it, the answer hands it to what stands in its place now (the rows that are back), else to what follows;
+ * otherwise there is nothing to do. Nor on a touch screen, where a field that gets the focus would open
+ * the keyboard over the page.
+ */
+export function handFocusOn(part: Element | null | undefined): (() => void) | undefined {
+  if (!part?.contains(document.activeElement) || matchMedia('(pointer: coarse)').matches) return undefined
+  const { parentElement: parent, previousElementSibling: before } = part
+  const back = rememberFocus(part)
+  return () => {
+    const instead = before?.isConnected ? before.nextElementSibling : parent?.firstElementChild
+    if (document.activeElement === document.body && instead) controlsIn(instead)[0]?.focus()
+    back()
+  }
+}
+
 /** Moves on when `element` leaves while it still holds the focus. Ends with the next focus elsewhere. */
 function follow(element: HTMLElement, move: () => void): void {
   const watcher = new MutationObserver(() => {

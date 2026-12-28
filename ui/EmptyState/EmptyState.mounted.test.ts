@@ -1,8 +1,8 @@
 // EmptyState mounted: each kind says something else, names what was searched, and only a failure
-// speaks up by itself.
+// speaks up by itself. Its Button takes it away, and the focus does not go with it.
 import { expect, test } from 'bun:test'
-import { h } from 'vue'
-import { mount } from '../../scripts/test/mount'
+import { h, ref } from 'vue'
+import { mount, settle } from '../../scripts/test/mount'
 import EmptyState from './EmptyState.vue'
 
 function show(props: Record<string, unknown>, slots: Record<string, () => unknown> = {}) {
@@ -43,4 +43,31 @@ test('an example can neither be pressed nor read out', () => {
   const { part } = show({ kind: 'first-use' }, { preview: () => h('button', 'Rent') })
   expect(part('preview')!.hasAttribute('inert')).toBe(true)
   expect(part('preview')!.getAttribute('aria-hidden')).toBe('true')
+})
+
+test('the next step takes the place of the last one, and its focus', async () => {
+  const query = ref('hansen')
+  const { root } = mount(EmptyState, () => ({ query: query.value, filters: ['Denmark'] }), {
+    action: () => query.value ? h('button', { key: 1, onClick: () => (query.value = '') }, 'Clear search') : h('button', { key: 2 }, 'Clear filters'),
+  })
+  await settle()
+  root.querySelector('button')!.focus()
+  root.querySelector('button')!.click()
+  await settle()
+  expect(document.activeElement!.textContent).toBe('Clear filters')
+})
+
+test('its Button takes it away: the focus goes to what is back, not to the page', async () => {
+  const cleared = ref(false)
+  const { root } = mount(() => h('main', [
+    h('button', 'New invoice'),
+    cleared.value ? h('ul', [h('li', [h('a', { href: '#1' }, '2026-0417')])]) : h(EmptyState, { query: 'hansen' }, { action: () => h('button', { onClick: () => (cleared.value = true) }, 'Clear search') }),
+  ]))
+  await settle()
+  const button = root.querySelector<HTMLButtonElement>('.ui-empty-state button')!
+  button.focus()
+  button.click()
+  await settle()
+  expect(root.querySelector('.ui-empty-state')).toBeNull()
+  expect(document.activeElement!.textContent).toBe('2026-0417')
 })

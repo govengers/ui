@@ -4,7 +4,7 @@ tier: primitive
 group: Messages
 line: What stands where content would stand, says why there is none and offers the one next step
 intent: [empty state, no results, zero state, nothing here yet, empty list, first run, no access, not found, 404, failed to load]
-uses: [Icon]
+uses: [Icon, focus]
 livewire: false
 status: ready
 laws: [cognitive-load, paradox-of-the-active-user]
@@ -33,7 +33,7 @@ Button that helps. It stands at the edge where the content would begin, as conte
 |------|------|-----|
 | this card | always | the contract |
 | `EmptyState.vue` | to use it: skim; to change it: read | the behaviour |
-| the cards of `Icon` | when their props show up here | what the composed pieces do |
+| the cards of `Icon`, `focus` | when their props show up here | what the composed pieces do |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
 Do not load:
@@ -98,6 +98,11 @@ page and stand still. While it stays, new words change in place.
 ## Agent
 
 Title and description are plain text. The Button carries `data-action` when it changes something; "Clear filters" does not.
+
+## Keys
+
+When its Button took it away ("Clear search", "Try again"), the first control of what stands there now has the focus.
+When another Button took its place ("Clear filters" after "Clear search"), that one has it.
 
 ## Gotchas
 

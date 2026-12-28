@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
+import Badge from '../Badge/Badge.vue'
 import Button from '../Button/Button.vue'
 import Card from '../Card/Card.vue'
 import Icon from '../Icon/Icon.vue'
@@ -15,12 +16,13 @@ const examples = [
 ]
 
 const open = [
-  { number: '2026-0417', customer: 'Halvorsen Timber', due: 'Dec 14' },
-  { number: '2026-0422', customer: 'Okafor and Sons', due: 'Dec 21' },
-  { number: '2026-0431', customer: 'Lindqvist Boats', due: 'Jan 4' },
+  { number: '2026-0417', customer: 'Halvorsen Timber', due: 'Dec 14', is: ['Overdue', 'Norway'] },
+  { number: '2026-0422', customer: 'Okafor and Sons', due: 'Dec 21', is: ['Overdue', 'Ireland'] },
+  { number: '2026-0431', customer: 'Lindqvist Boats', due: 'Jan 4', is: ['Sweden'] },
 ]
 const search = ref('hansen')
-const found = computed(() => open.filter(({ number, customer }) => `${number} ${customer}`.toLowerCase().includes(search.value.trim().toLowerCase())))
+const filters = ref(['Overdue', 'Denmark'])
+const found = computed(() => open.filter(({ number, customer, is }) => `${number} ${customer}`.toLowerCase().includes(search.value.trim().toLowerCase()) && filters.value.every(filter => is.includes(filter))))
 
 const trying = ref(false)
 function tryAgain(): void {
@@ -47,12 +49,18 @@ function tryAgain(): void {
     </Card>
   </section>
   <section>
-    <h2>Nothing matches: it names what was searched</h2>
+    <h2>Nothing matches: it names what narrows the list, and what to clear first</h2>
     <Card>
       <div class="search">
-        <Input v-model="search" type="search" name="q" aria-label="Search open invoices"><template #prefix><Icon name="search" /></template></Input>
-        <EmptyState v-if="found.length === 0" kind="filtered" :query="search" :filters="['Overdue', 'Denmark']">
-          <template #action><Button @click="search = ''">Clear search</Button></template>
+        <div class="narrowing">
+          <Input v-model="search" type="search" name="q" aria-label="Search open invoices"><template #prefix><Icon name="search" /></template></Input>
+          <Badge v-for="filter in filters" :key="filter" removable @remove="filters = filters.filter(other => other !== filter)">{{ filter }}</Badge>
+        </div>
+        <EmptyState v-if="found.length === 0" :query="search" :filters="filters">
+          <template #action>
+            <Button v-if="search" @click="search = ''">Clear search</Button>
+            <Button v-else @click="filters = []">Clear filters</Button>
+          </template>
         </EmptyState>
         <table v-else class="rows">
           <tbody><tr v-for="each in found" :key="each.number"><td>{{ each.number }}</td><td>{{ each.customer }}</td><td>{{ each.due }}</td></tr></tbody>
@@ -105,6 +113,8 @@ function tryAgain(): void {
 .example td:last-child { text-align: end; vertical-align: top; }
 .example small { display: block; color: var(--ui-muted); font-size: var(--ui-text-xs); }
 .search { display: grid; gap: var(--ui-space-5); }
+.narrowing { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); }
+.narrowing > :first-child { flex: 0 1 20rem; margin-inline-end: var(--ui-space-1); }
 .rows { width: 100%; border-collapse: collapse; font-size: var(--ui-text-sm); }
 .rows td { padding-block: var(--ui-space-2); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
 .rows td:last-child { text-align: end; }

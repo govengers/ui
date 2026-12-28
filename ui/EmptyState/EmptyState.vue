@@ -2,8 +2,9 @@
 // EmptyState: what stands where content would stand, and the one next step. `kind` says why there is
 // none: nothing was made yet, everything is done, nothing matches, it is not for this person, it did not load, it is gone.
 // It stands at the edge where the content would begin, and brings no space of its own around it.
-import { computed } from 'vue'
+import { computed, nextTick, onBeforeUnmount, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { controlsIn, handFocusOn, useKeptFocus } from '../focus'
 import Icon from '../Icon/Icon.vue'
 import type { IconName } from '../Icon/icons'
 
@@ -59,10 +60,19 @@ const words = computed((): { title: string; text?: string } => {
 const text = computed(() => props.description ?? (props.title === undefined || set.value ? words.value.text : undefined))
 const signs: Partial<Record<Kind, IconName>> = { 'no-access': 'lock', failed: 'circle-exclamation-point' }
 const sign = computed(() => props.icon ?? signs[props.kind])
+
+// "Clear search" takes the piece away and itself with it, or makes way for "Clear filters": the focus
+// goes to the rows that are back, or to the next step.
+const root = useTemplateRef<HTMLElement>('root')
+useKeptFocus(root, () => root.value && controlsIn(root.value)[0])
+onBeforeUnmount(() => {
+  const go = handFocusOn(root.value)
+  if (go) void nextTick(go)
+})
 </script>
 
 <template>
-  <div class="ui-empty-state" :data-kind="kind" :data-page="page || undefined">
+  <div ref="root" class="ui-empty-state" :data-kind="kind" :data-page="page || undefined">
     <div class="ui-empty-state__words" :role="kind === 'failed' ? 'alert' : undefined">
       <Icon v-if="sign" :name="sign" class="ui-empty-state__icon" />
       <component :is="page ? 'h1' : 'p'" class="ui-empty-state__title">{{ title ?? words.title }}</component>
