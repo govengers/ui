@@ -109,6 +109,64 @@ describe('WhatsNew', () => {
     expect(isShown(panel(view)!)).toBe(false)
   })
 
+  test('opened and closed again before the memory answered, it was read', async () => {
+    let answer!: (line: string) => void
+    const view = visit('2.3', { readSeen: () => new Promise<string>((done) => { answer = done }) })
+    await settle()
+    view.open.value = true
+    await settle()
+    view.open.value = false
+    await settle()
+    answer('2.3')
+    await wait(60)
+    await settle()
+    expect(isShown(panel(view)!)).toBe(false)
+    expect(view.stored).toEqual(['2.4'])
+  })
+
+  test('read in another tab while this one waited, it does not come', async () => {
+    let seen = '2.3'
+    const view = visit('2.3', { readSeen: () => seen })
+    await settle()
+    seen = '2.4'
+    await wait(60)
+    await settle()
+    expect(isShown(panel(view)!)).toBe(false)
+  })
+
+  test('the Button leads where the words above it say, never to the thing after it', async () => {
+    const { lines } = parseChangelogs({ '/changelog/2.4.md': '# 2.4 - Dark mode\n\n## 2.4.0 - 2026-11-03\n\n### Features\n- The application follows the system.\n- **Administrators:** Drafts can be handed over. [Open the drafts](/drafts)\n' })
+    const view = await arrive('2.3', { releases: lines })
+    expect(panel(view)!.querySelector('a.ui-button')).toBeNull()
+    expect(panel(view)!.querySelector('li a')?.textContent).toBe('Open the drafts')
+    expect(button(view, /All 2 changes/).dataset['variant']).toBe('secondary')
+  })
+
+  test('a link to another place on the web leaves it there, and it was seen', async () => {
+    const { lines } = parseChangelogs({ '/changelog/2.4.md': '# 2.4 - A handbook\n\n## 2.4.0 - 2026-11-03\n\n### Features\n- There is a handbook. [Open it](https://example.com/handbook)\n' })
+    const view = await arrive('2.3', { releases: lines })
+    const link = panel(view)!.querySelector<HTMLElement>('a.ui-button')!
+    link.addEventListener('click', (event) => event.preventDefault())
+    link.click()
+    await wait(5)
+    expect(isShown(panel(view)!)).toBe(true)
+    expect(view.stored).toEqual(['2.4'])
+  })
+
+  test('the menu has what came since the last visit, also when the running version only put something right', async () => {
+    const { lines } = parseChangelogs({
+      '/changelog/2.4.md': '# 2.4 - Repairs\n\n## 2.4.0 - 2026-11-03\n\n### Fixes\n- The list scrolls again.\n',
+      '/changelog/2.3.md': '# 2.3 - Dark mode\n\n## 2.3.0 - 2026-10-03\n\n### Features\n- The application follows the system.\n',
+    })
+    const view = visit('2.2', { releases: lines })
+    await wait(60)
+    await settle()
+    expect(panel(view)).toBeNull()
+    view.open.value = true
+    await settle()
+    expect([...view.root.querySelectorAll('dialog h2, dialog h3.ui-whats-new__title')].map((title) => title.textContent)).toEqual(['Repairs', 'Dark mode'])
+  })
+
   test('a first thing that is not for everybody says for whom', async () => {
     const { lines } = parseChangelogs({ '/changelog/2.4.md': '# 2.4 - Shared drafts\n\n## 2.4.0 - 2026-11-03\n\n### Features\n- **Administrators:** Drafts can be handed over. [Open the drafts](/drafts)\n' })
     const view = await arrive('2.3', { releases: lines })

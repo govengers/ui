@@ -17,6 +17,9 @@ describe('whatsNew memory', () => {
     expect(readSeen('notes', storage)).toBeUndefined()
     writeSeen('2.4', 'notes', storage)
     expect(readSeen('notes', storage)).toBe('2.4')
+    // Closed last in a tab from before the update.
+    writeSeen('2.3', 'notes', storage)
+    expect(readSeen('notes', storage)).toBe('2.4')
     resetWhatsNew('notes', storage)
     expect(readSeen('notes', storage)).toBeUndefined()
   })

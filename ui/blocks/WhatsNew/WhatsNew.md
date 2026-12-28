@@ -73,17 +73,19 @@ Do not load:
 ## When it comes and goes
 
 It comes 1.2 s after the page is there, not over a dialog and not while a phone's keyboard is up. It is seen, and never comes
-again, once it was closed, a link in it was followed, or all changes were opened, from a menu before it came, too. Somebody who leaves it alone for ten
+again, once it was closed, a link in it was followed, or all changes were opened, from a menu before it came, too. Read in another
+tab meanwhile, it does not come: the memory is asked once more before it does. Somebody who leaves it alone for ten
 seconds and goes on to another page has seen it, too. A first visit is no news: the running version is stored without a word.
 
 ## What it says
 
 The name of the release is the name of its first new thing. The sentence under it is the one of the release, or that first
-thing in its own words, never both. A first thing that is not for everybody says for whom before it. The first link under Features becomes the Button; without one, "All changes" is it.
+thing in its own words, never both. A first thing that is not for everybody says for whom before it. Its link becomes the Button; without one, "All changes" is it, for a
+Button under these words that led to another thing would mislead.
 On a phone it is the name, the sentence and the two Buttons. Toasts come above it.
 
 In the dialog the newest release is the title, and the ones before it are chapters: every version since the last visit, also one that
-only put something right. A patch the changelog knows and the running build does not have is left out.
+only put something right, and also when the running one is of that kind and does not come by itself. A patch the changelog knows and the running build does not have is left out.
 
 ## Per person
 

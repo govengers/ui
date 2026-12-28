@@ -49,13 +49,17 @@ const { t, locale } = useI18n()
 const id = useId()
 const route = useRoute()
 const panel = useTemplateRef<HTMLElement>('panel')
-/** What came since the last visit, newest first. */
+/** What came since the last visit, newest first, also when nothing of it is worth the corner. */
+const missed = shallowRef<ReleaseLine[]>([])
+/** The same, once it comes into the corner. */
 const news = shallowRef<ReleaseLine[]>([])
 const shown = ref(false)
 let remember: string | undefined
 let since = 0
 let timer: ReturnType<typeof setTimeout> | undefined
 let unmounted = false
+/** Read from the menu, before it was known whether there is something to say. */
+let opened = false
 
 const groupLabels: Record<ChangeGroup, string> = { Features: 'ui.groupFeatures', Fixes: 'ui.groupFixes', Changes: 'ui.groupChanges', Security: 'ui.groupSecurity' }
 const newest = computed(() => news.value[0])
@@ -66,18 +70,14 @@ const sentence = computed(() => newest.value?.intro || first.value)
 /** Whom it is for, when it is not for everybody: nobody is led to what is not there for them. */
 const whom = computed(() => (first.value === undefined ? undefined : features.value?.audiences?.[first.value]))
 const others = computed(() => features.value?.items.slice(1, 1 + most) ?? [])
-/** Where it can be tried: the first of them that leads somewhere. */
-const way = computed(() => {
-  const { items = [], leads = {} } = features.value ?? {}
-  const from = items.find((item) => leads[item])
-  return from === undefined ? undefined : { from, ...leads[from]! }
-})
+/** Where it can be tried. Only this one: the Button stands under its words. */
+const way = computed(() => (first.value === undefined ? undefined : features.value?.leads?.[first.value]))
 const outside = (to: string): boolean => /^https?:/.test(to)
 const total = computed(() => news.value.flatMap(mergedGroups).reduce((sum, { items }) => sum + items.length, 0))
 const also = computed(() => new Intl.ListFormat(locale.value, { type: 'conjunction' }).format(news.value.slice(1).filter(hasFeatures).map(({ title }) => title)))
 /** From the menu: what came last, whether it was seen or not. */
 const lines = computed(() => {
-  if (news.value.length > 0) return news.value
+  if (missed.value.length > 0) return missed.value
   const running = versionLine(props.version)
   return linesOf(props.releases, props.version).filter(({ line }) => running === undefined || compareVersions(line, running) <= 0).slice(0, 1)
 })
@@ -94,24 +94,26 @@ async function store(line: string): Promise<void> {
   }
 }
 
+const ask = (): Maybe<string | null | undefined> => (props.readSeen ? props.readSeen() : readLocal(props.storageKey))
 onMounted(async () => {
   let seen: string | null | undefined
   try {
-    seen = await (props.readSeen ? props.readSeen() : readLocal(props.storageKey))
+    seen = await ask()
   } catch {
     return // unknown: stay silent rather than show the notes on every load
   }
   if (unmounted) return
   const releases = linesOf(props.releases, props.version)
   const decision = decideWhatsNew(releases, props.version, seen)
+  const [running, last] = [versionLine(props.version), versionLine(seen)]
+  if (running && last) missed.value = linesSince(releases, running, last)
   remember = decision.remember
   if (decision.show === undefined) {
     if (remember !== undefined) void store(remember)
     return
   }
-  news.value = linesSince(releases, decision.show.line, versionLine(seen)!)
-  // Already read, from the menu.
-  if (open.value) readUp()
+  news.value = missed.value
+  if (open.value || opened) readUp()
   else wait()
 })
 onBeforeUnmount(() => {
@@ -123,7 +125,13 @@ onBeforeUnmount(() => {
 /** Not over a dialog, not in a page nobody sees, not while a phone's keyboard is up. */
 const busy = (): boolean => topModal.value !== null || document.hidden || (matchMedia('(pointer: coarse)').matches && document.activeElement?.matches('input, textarea, [contenteditable]') === true)
 function wait(): void {
-  timer = setTimeout(() => (busy() ? wait() : void show()), calm)
+  timer = setTimeout(() => (busy() ? wait() : void showUnseen()), calm)
+}
+/** Asked once more: it may have been read in another tab since this page was opened. */
+async function showUnseen(): Promise<void> {
+  const seen = versionLine(await Promise.resolve().then(ask).catch(() => undefined))
+  if (unmounted || opened || (seen !== undefined && compareVersions(seen, remember!) >= 0)) return
+  await show()
 }
 
 const lift = '--ui-toast-lift'
@@ -166,15 +174,17 @@ async function close(): Promise<void> {
   if (remember !== undefined) await store(remember)
   emit('close')
 }
-/** One that is opened in another tab leaves the panel where it is. */
-function follow(event: MouseEvent): void {
-  if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !outside(way.value!.to)) void close()
+/** `elsewhere`: opened in another tab, it leaves the panel where it is. Seen it is either way. */
+function follow(elsewhere: boolean): void {
+  if (!elsewhere) void close()
+  else if (remember !== undefined) void store(remember)
 }
 function readAll(): void {
   open.value = true
 }
 /** Read before it could come into the corner: it comes no more. */
 function readUp(): void {
+  opened = true
   clearTimeout(timer)
   if (shown.value) void close()
   else if (news.value.length > 0 && remember !== undefined) void store(remember)
@@ -196,11 +206,11 @@ watch(() => route?.path, () => { if (shown.value && performance.now() - since > 
       </header>
       <p v-if="sentence"><strong v-if="whom" class="ui-whats-new__whom">{{ whom }}: </strong>{{ sentence }}</p>
       <ul v-if="others.length > 0" class="ui-whats-new__features">
-        <WhatsNewItem v-for="item in others" :key="item" :text="item" :audience="features?.audiences?.[item]" :lead="item === way?.from ? undefined : features?.leads?.[item]" @follow="close" />
+        <WhatsNewItem v-for="item in others" :key="item" :text="item" :audience="features?.audiences?.[item]" :lead="features?.leads?.[item]" @follow="follow" />
       </ul>
       <p v-if="also" class="ui-whats-new__also">{{ t('ui.whatsNewAlso', { what: also }) }}</p>
       <div class="ui-whats-new__ways">
-        <Button v-if="way" size="sm" v-bind="outside(way.to) ? { href: way.to, target: '_blank', rel: 'noopener' } : { to: way.to }" @click="follow">{{ way.label }}</Button>
+        <Button v-if="way" size="sm" v-bind="outside(way.to) ? { href: way.to, target: '_blank', rel: 'noopener' } : { to: way.to }" @click="follow(outside(way.to) || $event.metaKey || $event.ctrlKey || $event.shiftKey)">{{ way.label }}</Button>
         <Button size="sm" :variant="way ? 'ghost' : 'secondary'" @click="readAll">{{ t('ui.whatsNewAll', { n: total }, total) }}</Button>
       </div>
     </section>
@@ -216,7 +226,7 @@ watch(() => route?.path, () => { if (shown.value && performance.now() - since > 
           <p v-if="line.intro" class="ui-whats-new__intro">{{ line.intro }}</p>
           <template v-for="list in mergedGroups(line)" :key="list.group">
             <component :is="nth > 0 ? 'h4' : 'h3'" class="ui-whats-new__group">{{ t(groupLabels[list.group]) }}</component>
-            <ul class="ui-whats-new__items"><WhatsNewItem v-for="item in list.items" :key="item" :text="item" :audience="list.audiences?.[item]" :lead="list.leads?.[item]" @follow="open = false" /></ul>
+            <ul class="ui-whats-new__items"><WhatsNewItem v-for="item in list.items" :key="item" :text="item" :audience="list.audiences?.[item]" :lead="list.leads?.[item]" @follow="(elsewhere) => (open = elsewhere)" /></ul>
           </template>
         </section>
       </div>
@@ -233,14 +243,15 @@ watch(() => route?.path, () => { if (shown.value && performance.now() - since > 
   --ui-origin-x: 100%;
   --ui-origin-y: 100%;
   --_gap: var(--ui-space-4);
+  --_foot: calc(var(--_gap) + max(0px, var(--ui-sticky-bottom, 0px)) + max(var(--_lift, 0px), var(--ui-toast-bar, 0px)));
   position: fixed;
-  inset-block: auto calc(var(--_gap) + max(0px, var(--ui-sticky-bottom, 0px)) + max(var(--_lift, 0px), var(--ui-toast-bar, 0px)));
+  inset-block: auto var(--_foot);
   inset-inline: auto calc(var(--_gap) + var(--ui-toast-dock, 0px));
   z-index: var(--ui-z-overlay);
   flex-direction: column;
   gap: var(--ui-space-3);
   width: min(24rem, calc(100% - 2 * var(--_gap)));
-  max-height: calc(100dvh - 2 * var(--_gap) - var(--ui-topbar-h, 0px));
+  max-height: calc(100dvh - var(--_foot) - var(--_gap) - var(--ui-topbar-h, 0px));
   margin: 0;
   padding: var(--ui-card-p);
   overflow: auto;
@@ -275,7 +286,7 @@ watch(() => route?.path, () => { if (shown.value && performance.now() - since > 
   .ui-whats-new :is(.ui-whats-new__picture, .ui-whats-new__features, .ui-whats-new__also) { display: none; }
 }
 
-.ui-whats-new__lines { display: flex; flex-direction: column; gap: var(--ui-space-8); }
+.ui-whats-new__lines { display: flex; flex-direction: column; gap: var(--ui-space-8); overflow-wrap: anywhere; }
 .ui-whats-new__lines section > :first-child { margin-block-start: 0; }
 .ui-whats-new__intro { margin-block-start: var(--ui-space-3); }
 .ui-whats-new__group { margin-block: var(--ui-space-5) var(--ui-space-2); font-family: inherit; font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); letter-spacing: normal; }

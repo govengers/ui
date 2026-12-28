@@ -2,7 +2,7 @@
 // A project that wants once per user passes readSeen and writeSeen backed by a user setting. A
 // storage that is missing or blocked reads as nothing stored: decideWhatsNew treats that as a
 // first visit, so the notes never open on every load.
-import { compareVersions, mergedGroups, plainVersion, type ReleaseLine } from '../../changelog'
+import { compareVersions, mergedGroups, plainVersion, versionLine, type ReleaseLine } from '../../changelog'
 
 type Memory = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
@@ -25,7 +25,10 @@ export function readSeen(storageKey = defaultStorageKey, storage = local()): str
   }
 }
 
+/** Never an older one than stands there: a tab that is still open from before the update may be closed last. */
 export function writeSeen(line: string, storageKey = defaultStorageKey, storage = local()): void {
+  const known = versionLine(readSeen(storageKey, storage))
+  if (known !== undefined && compareVersions(known, line) > 0) return
   try {
     storage?.setItem(storageKey, line)
   } catch {

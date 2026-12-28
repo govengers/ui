@@ -6,11 +6,11 @@ import { releases as published } from '@/fake/changelog'
 import { engine } from '@/fake/live'
 import Button from '../../Button/Button.vue'
 import Field from '../../Field/Field.vue'
-import Icon from '../../Icon/Icon.vue'
 import Input from '../../Input/Input.vue'
 import Select from '../../Select/Select.vue'
 import Table, { type TableColumn } from '../../Table/Table.vue'
 import Tabs from '../../Tabs/Tabs.vue'
+import { useSubmit } from '../../submit'
 import Toast from '../../Toast/Toast.vue'
 import { toast } from '../../Toast/toast'
 import WhatsNew from './WhatsNew.vue'
@@ -47,11 +47,11 @@ const naming = ref(false)
 const place = ref('Wien')
 const name = ref('In Vienna')
 const places = [...new Set(customers.map(({ city }) => city))].sort().map((city) => ({ value: city, label: city }))
-const form = ref<HTMLFormElement | null>(null)
+const box = ref<HTMLFormElement | null>(null)
 async function begin(): Promise<void> {
   naming.value = true
   await nextTick()
-  form.value?.querySelector<HTMLElement>('input, button')?.focus()
+  box.value?.querySelector<HTMLElement>('input, button')?.focus()
 }
 const [route, router] = [useRoute(), useRouter()]
 watch(() => route.hash, (hash) => {
@@ -59,14 +59,13 @@ watch(() => route.hash, (hash) => {
   void begin()
   void router.replace({ hash: '' })
 })
-function save(): void {
+const { form, errors } = useSubmit(async () => {
   const [value, city, label] = [`own-${filters.value.length}`, place.value, name.value.trim()]
-  if (label === '') return
   filters.value.push({ value, label, of: (customer) => customer.city === city })
   filter.value = value
   naming.value = false
   toast({ message: `Filter saved as “${label}”`, variant: 'success' })
-}
+})
 </script>
 
 <template>
@@ -74,9 +73,9 @@ function save(): void {
     <h2>The first visit after an update</h2>
     <div id="customers" class="page">
       <div class="head"><h3>Customers</h3><Button v-if="!naming" size="sm" @click="begin">Save a filter</Button></div>
-      <form v-if="naming" ref="form" class="naming" @submit.prevent="save">
+      <form v-if="naming" ref="box" class="naming" v-bind="form">
         <Field label="Customers in"><Select v-model="place" :options="places" name="city" /></Field>
-        <Field label="Name"><Input v-model="name" name="name" /></Field>
+        <Field label="Name" :error="errors['name']"><Input v-model="name" name="name" required /></Field>
         <Button type="submit" variant="primary">Save</Button>
         <Button variant="ghost" @click="naming = false">{{ t('ui.cancel') }}</Button>
       </form>
@@ -88,15 +87,7 @@ function save(): void {
       <Button size="sm" variant="ghost" @click="comeBack('2.1')">Come back after two versions</Button>
       <Button size="sm" variant="ghost" @click="all = true">What's new, from a menu</Button>
     </div>
-    <WhatsNew v-if="away === '2.3'" :key="visit" version="2.4.1" :releases="releases" :read-seen="() => away" :write-seen="() => undefined">
-      <template #picture>
-        <div class="picture" aria-hidden="true">
-          <i /><i /><span><Icon name="filter" size="sm" />In Vienna</span><i />
-        </div>
-      </template>
-    </WhatsNew>
-    <WhatsNew v-else-if="away" :key="-visit" version="2.4.1" :releases="releases" :read-seen="() => away" :write-seen="() => undefined" />
-    <WhatsNew v-model:open="all" version="2.4.1" :releases="releases" :read-seen="() => '2.4'" :to="{ hash: '#changelog' }" />
+    <WhatsNew v-if="away" :key="visit" v-model:open="all" version="2.4.1" :releases="releases" :read-seen="() => away" :write-seen="(line) => void (away = line)" :to="{ hash: '#changelog' }" />
     <Toast />
   </section>
 </template>
@@ -109,11 +100,6 @@ function save(): void {
 @media (min-width: 48rem) {
   .page { width: min(60rem, 90vw); min-height: 30rem; }
 }
-.naming { display: flex; flex-wrap: wrap; align-items: end; gap: var(--ui-space-3); }
+.naming { display: flex; flex-wrap: wrap; align-items: start; gap: var(--ui-space-3); }
 .naming > :first-child, .naming > :nth-child(2) { flex: 1 1 10rem; max-width: 16rem; }
-/* The shape of it, no controls: one among others has a name. */
-.picture { display: flex; align-items: center; justify-content: center; gap: var(--ui-space-3); padding: var(--ui-space-8) var(--ui-space-4); overflow: hidden; }
-.picture i { width: 3rem; height: 0.5rem; border-radius: var(--ui-radius-pill); background: var(--ui-border-strong); opacity: 0.4; }
-@media (forced-colors: active) { .picture i { forced-color-adjust: none; background: CanvasText; } }
-.picture span { display: inline-flex; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-2) var(--ui-space-4); border-radius: var(--ui-radius-pill); background: var(--ui-ink); color: var(--ui-bg); font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); white-space: nowrap; }
 </style>
