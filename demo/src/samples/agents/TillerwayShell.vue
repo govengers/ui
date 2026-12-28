@@ -10,7 +10,7 @@ import Button from '../../../../ui/Button/Button.vue'
 import Icon from '../../../../ui/Icon/Icon.vue'
 import ConnectionBanner from '../../../../ui/blocks/ConnectionBanner/ConnectionBanner.vue'
 import CommandPalette from '../../../../ui/blocks/CommandPalette/CommandPalette.vue'
-import { ariaKeys, useShortcuts, type Keys } from '../../../../ui/shortcuts'
+import { useShortcuts, type Keys } from '../../../../ui/shortcuts'
 import { commandsIn, placesIn } from '../palette'
 import { useSample, type SampleNavItem } from '../sample'
 import { useAct } from './act'
@@ -83,8 +83,8 @@ const commands = computed(() => [
   <AppShell :title="title" :nav="items" :account="account" :layout="sample.look.value.shell">
     <template #actions>
       <Button v-if="state.agents.length > 0" class="live" variant="ghost" data-action="hold" :label="t(held ? 'agents.live.go' : 'agents.live.hold')" @click="hold(!held)"><template #icon><Icon :name="held ? 'play' : 'radio'" /></template></Button>
-      <Button v-if="state.agents.length > 0" variant="ghost" :label="t('agents.task.new')" :aria-keyshortcuts="ariaKeys('c')" @click="asking = true"><template #icon><Icon name="plus" /></template></Button>
-      <Button variant="ghost" :label="t('agents.search.open')" :aria-keyshortcuts="ariaKeys('mod+k')" @click="searching = true"><template #icon><Icon name="search" /></template></Button>
+      <Button v-if="state.agents.length > 0" variant="ghost" :label="t('agents.task.new')" keys="c" @click="asking = true"><template #icon><Icon name="plus" /></template></Button>
+      <Button variant="ghost" :label="t('agents.search.open')" keys="mod+k" @click="searching = true"><template #icon><Icon name="search" /></template></Button>
     </template>
     <template #banners>
       <ConnectionBanner :still="lostSince === null ? undefined : t('agents.offline')" />
