@@ -361,6 +361,14 @@ test('it stands above the buttons that rest at the end of a form, not above a ba
   at(host(), 680, 744)
   document.dispatchEvent(new Event('scrollend'))
   expect(rest()).toBe('44px')
+  // The foot of a record beside its list.
+  bar.className = 'ui-dialog__foot'
+  document.dispatchEvent(new Event('scrollend'))
+  expect(rest()).toBe('0px')
+  bar.parentElement!.classList.add('ui-detail-beside')
+  document.dispatchEvent(new Event('scrollend'))
+  expect(rest()).toBe('44px')
+  bar.parentElement!.classList.remove('ui-detail-beside')
 })
 
 test('buttons that come under it while it stands there, with another page, are not covered', async () => {
