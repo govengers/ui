@@ -69,6 +69,7 @@ Do not load:
 | `answer` | `{ by?, at?, reason?, choice? }` | - | the answer as it stands; without it the card shows the one it sent, also once `status` says so |
 | `error` | `string` | - | why what was approved did not work |
 | `takeBack` | `() => Promise<unknown>` | - | takes the answer back; leave it out once that is not possible any more |
+| `takeBackAction` | `string` | - | `data-action` of its Button: the name of that call |
 | `bare` | `boolean` | `false` | no frame of its own: in a pane, a Dialog or a Card |
 | `stays` | `boolean` | `false` | with `bare` in a pane of [Panes](../../Panes/Panes.md) that scrolls: the answers stay at its lower edge, like a PaneFoot |
 
@@ -113,7 +114,7 @@ up its ground. It keeps its height, so nothing under it moves, until the person 
 ## Agent
 
 A `group` with the question as its name. `action` stands on the Button that sends: Approve, or with `danger` the second one, and the one that sends a refusal, which is
-Decline itself with `reason="none"`. A Button that only opens the next step has none.
+Decline itself with `reason="none"`. `takeBackAction` stands on Take back. A Button that only opens the next step has none.
 
 ## Accessibility
 

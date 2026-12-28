@@ -61,6 +61,8 @@ const props = withDefaults(defineProps<{
   error?: string | undefined
   /** Takes the answer back, for as long as that is possible. */
   takeBack?: (() => Promise<unknown>) | undefined
+  /** `data-action` of its Button: the name of that call. */
+  takeBackAction?: string | undefined
   /** No frame of its own: in a pane, a Dialog or a Card. */
   bare?: boolean | undefined
   /** With `bare` in a pane that scrolls: what one can do stays at its lower edge. */
@@ -259,7 +261,7 @@ const options = computed(() => props.choices?.map(({ key, label, description }) 
       <div v-if="state !== 'open'" key="outcome" class="ui-decision-card__outcome">
         <DecisionChosen v-if="picked && choices && !past" :choices="choices" :chosen="picked.key" />
         <p ref="outcome" class="ui-decision-card__result" tabindex="-1"><Icon :name="named ? 'check' : signs[state]" size="sm" /><span><template v-if="named"><span :class="{ 'ui-visually-hidden': picked && !past }">{{ named }}</span><span class="ui-visually-hidden">. </span></template><span :class="{ 'ui-decision-card__who': named && (past || !picked) }">{{ result }}</span></span></p>
-        <Button v-if="takeBack && (state === 'approved' || state === 'declined')" size="sm" variant="ghost" :loading="back.busy.value" @click="back.submit">{{ t('ui.takeBack') }}</Button>
+        <Button v-if="takeBack && (state === 'approved' || state === 'declined')" size="sm" variant="ghost" :data-action="takeBackAction" :loading="back.busy.value" @click="back.submit">{{ t('ui.takeBack') }}</Button>
         <p v-if="given.reason" class="ui-decision-card__given">{{ given.reason }}</p>
         <p v-if="then" class="ui-decision-card__given" data-then>{{ then }}</p>
         <p v-if="error || back.error.value" class="ui-decision-card__error" :role="back.error.value ? 'alert' : undefined"><Icon name="circle-exclamation-point" size="sm" />{{ back.error.value || error }}</p>

@@ -185,10 +185,11 @@ test('what cannot be undone asks once more, at another place; with a way back on
   await settle()
   expect(sent).toEqual([{ approved: true }])
 
-  const undoable = await setup({ danger: true, takeBack: async () => undefined })
+  const undoable = await setup({ danger: true, takeBack: async () => undefined, takeBackAction: 'withdrawDecision' })
   button(undoable.root, 'Approve').click()
   await settle()
   expect(undoable.sent).toEqual([{ approved: true }])
+  expect(button(undoable.root, 'Take back').dataset['action']).toBe('withdrawDecision')
 })
 
 test('what it is about changed between the two presses: both are asked for again', async () => {
