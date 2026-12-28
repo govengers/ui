@@ -4,7 +4,7 @@ tier: primitive
 group: Figures
 line: Lines, areas, steps or bars over time, above and below zero, with a reading and a table
 intent: [graph, time series, counts per day, diagram, line chart, bar chart, stacked bars, area chart, step chart, trend over time, forecast, burndown, cash flow, balance]
-uses: [Button, Icon, Skeleton]
+uses: [Button, focus, Icon, Skeleton]
 livewire: false
 status: ready
 laws: [law-of-similarity, chunking, jakobs-law]
@@ -36,9 +36,9 @@ same numbers stand below in a table. 0 is always on the scale and values below i
 |------|------|-----|
 | this card | always | the contract |
 | `chart.ts` | to use it: skim | the types of a series, a category and a mark |
-| `Chart.vue`, `ChartMarks.vue`, `ChartTable.vue` | to change it: read | what is read and laid out, what is drawn, the table |
+| `Chart.vue`, `ChartReading.vue`, `ChartMarks.vue`, `ChartTable.vue` | to change it: read | the scale and the layout, what is read above the plot, what is drawn, the table |
 | `reading.ts`, `glide.ts` | to change how it is read or how it moves: read | pointer and keys; from old numbers to new ones |
-| `Chart.css`, `ChartMarks.css`, `Chart.tones.css` | only when changing the look | the layout, the marks, the tones |
+| `Chart.css`, `ChartMarks.css`, `Chart.key.css`, `Chart.tones.css` | only when changing the look | the layout, the marks, a mark in small beside its name, the tones |
 | `ui/tokens.css` | only when changing the look | `--ui-chart`, `--ui-chart-quiet`, `--ui-chart-1` to `-6`, `--ui-chart-grid` |
 
 Do not load:
@@ -81,8 +81,8 @@ Do not load:
 | `fit` | `boolean` | `false` | lines: the scale runs from the lowest to the highest value instead of from 0, for a price or a temperature |
 | `by` | `string` | `ui.chartCategory` | the kind of category, "Day": the head of the table's first column |
 | `ground` | `surface \| chrome` | `surface` | `chrome` on a `BrandPanel`: one series, in that ground's ink |
-| `loading` | `boolean` | `false` | without data a placeholder of the same height; with data the marks turn pale after `--ui-loading-delay` |
-| `error` | `string` | none | a sentence for a person, with Retry; numbers that are there stay |
+| `loading` | `boolean` | `false` | without data a placeholder of the same height; with data the marks turn pale after `--ui-loading-delay`; together with `error` Retry is busy |
+| `error` | `string` | none | a sentence for a person, with Retry; numbers that are there stay. When Retry goes, the focus goes to the plot |
 
 A `ChartSeries`:
 
@@ -94,7 +94,7 @@ A `ChartSeries`:
 | `draw` | `line \| area \| step \| bar` | when it differs from `type`: a line over bars, the plan as steps |
 | `dashed` | `boolean` | lines: a forecast, a plan |
 | `compare` | `line \| outline` | what the others are held against, in grey: the year before as a thin line; as it stands without the draft, as the outline of the bars that would change |
-| `below` | a tone | for what lies under zero, when that is a state: `danger` for a shortage |
+| `below` | a tone | for what lies under zero, when that is a state: `danger` for a shortage; its name has it too while the value is below |
 
 ## Events
 
@@ -119,6 +119,12 @@ A `ChartSeries`:
 | Enter, Space | choose the category, with `picked` |
 | Escape | ends the reading, and only then closes a dialog around the chart |
 
+## Five and six lines
+
+They are too many to tell apart at a glance, so their names above the plot are buttons: the one that is pressed is
+followed, the others step back, and a second press ends it. The pointer near a name shows the same for as long as it is
+there. Nothing has to be set for it. Up to four lines have their name at their end and need none of it.
+
 ## Colour (D115)
 
 - One series needs no `tone`: it takes the look's own `--ui-chart`. Several take 1, 2, 3 in order, never cycled. Give
@@ -137,7 +143,8 @@ the axis change at once. With reduced motion all of it does.
 ## Agent
 
 The plot is `role="slider"` named `label`; `aria-valuetext` reads "<category>: <series> <value>, ..., <mark>". The exact
-numbers are in the table: open the `summary` "Values as a table: <label>". With `picked` each category there is a button
+numbers are in the table: open the `summary` "Values as a table: <label>". Five or more names are buttons with
+`aria-pressed`: the series that is followed. With `picked` each category there is a button
 with `aria-pressed`. Retry is `data-action="retry"`.
 
 ## Gotchas
@@ -151,4 +158,4 @@ with `aria-pressed`. Retry is `data-action="retry"`.
 - Up to four lines carry name and value at their end from 30rem on; below that, and for bars, they stand above the plot.
 - Categories run from left to right on a right-to-left page too. Unordered names belong in a BarList.
 - Screen readers on touch have no arrow keys and may not move a custom slider: the table is their path.
-- Copying it copies `chart.ts`, `glide.ts`, `reading.ts`, two more components and three stylesheets.
+- Copying it copies `chart.ts`, `glide.ts`, `reading.ts`, `ui/focus.ts`, three more components and four stylesheets.

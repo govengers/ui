@@ -6,9 +6,11 @@ import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Skeleton from '../Skeleton/Skeleton.vue'
+import { useKeptFocus } from '../focus'
 import ChartMarks from './ChartMarks.vue'
+import ChartReading, { type ReadLine } from './ChartReading.vue'
 import ChartTable from './ChartTable.vue'
-import { apart, drawnSeries, fitting, labelled, placeName, segmentsOf, stacksOf, ticks, valueAt, type ChartCategory, type ChartMark, type ChartSeries, type ChartType, type DrawnSeries } from './chart'
+import { apart, drawnSeries, fitting, labelled, placeName, segmentsOf, stacksOf, ticks, valueAt, type ChartCategory, type ChartMark, type ChartSeries, type ChartType } from './chart'
 import { useGlide } from './glide'
 import { useReading } from './reading'
 
@@ -53,7 +55,9 @@ const emit = defineEmits<{ 'update:picked': [key: string]; retry: [] }>()
 defineSlots<{ empty?: () => unknown }>()
 
 const { t } = useI18n()
+const root = ref<HTMLElement | null>(null)
 const plot = ref<HTMLElement | null>(null)
+useKeptFocus(root, () => plot.value)
 const hint = useId()
 
 const count = computed(() => props.categories.length)
@@ -117,10 +121,10 @@ const { open, index, shown, touched, on } = useReading({
 const totals = computed(() => (own.value.length > 1 && !props.grouped && own.value.every(entry => entry.draw === 'bar')
   ? props.categories.map((_, at) => own.value.reduce<number | null>((sum, entry) => { const value = valueAt(entry, at); return value === null ? sum : (sum ?? 0) + value }, null))
   : undefined))
-/** One line of the reading: a name with its value, and the mark it belongs to. The total has none. */
-interface Line extends Partial<Pick<DrawnSeries, 'tone' | 'draw' | 'dashed' | 'compare'>> { key: string; label: string; text: string }
-const reads = (at: number): Line[] => [
-  ...drawn.value.map(entry => ({ key: entry.key, label: entry.label, text: say(valueAt(entry, at)), tone: entry.tone, draw: entry.draw, dashed: entry.dashed, compare: entry.compare })),
+/** What lies under zero may have a tone of its own, at the name too. */
+const toneAt = (entry: (typeof drawn.value)[number], value: number | null) => (entry.below !== undefined && value !== null && value < 0 ? entry.below : entry.tone)
+const reads = (at: number): ReadLine[] => [
+  ...drawn.value.map((entry) => { const value = valueAt(entry, at); return { key: entry.key, label: entry.label, text: say(value), tone: toneAt(entry, value), draw: entry.draw, dashed: entry.dashed, compare: entry.compare } }),
   ...(totals.value ? [{ key: '\ntotal', label: t('ui.chartTotal'), text: say(totals.value[at] ?? null) }] : []),
 ]
 const valueText = computed(() => [
@@ -132,19 +136,29 @@ const resting = computed(() => (open.value ? undefined : props.rest))
 const quietly = computed(() => props.values && drawn.value.length === 1 && !props.rest && levels.value.length === 0)
 /** One series needs no name, its value leads. */
 const alone = computed(() => (own.value.length === 1 ? say(valueAt(own.value[0]!, shown.value)) : undefined))
-const listed = computed(() => reads(shown.value).filter(entry => alone.value === undefined || entry.key !== own.value[0]!.key))
+const listed = computed<ReadLine[]>(() => [
+  ...reads(shown.value).filter(entry => alone.value === undefined || entry.key !== own.value[0]!.key),
+  ...levels.value.map(mark => ({ key: `\n${mark.label}`, label: mark.label, text: props.format(mark.value), tone: 'level' as const, dashed: true })),
+])
 /** As wide as its widest value, so nothing beside it moves while the reading does. */
 const room = computed(() => (known.value ? `${Math.max(say(extremes.value.low).length, say(extremes.value.high).length)}ch` : undefined))
+
+// Five and six of them are too many to tell apart at a glance: a name that is pressed or pointed at is followed alone.
+const choosable = computed(() => own.value.length > 4)
+const chosen = ref<string>()
+const pointed = ref<string>()
+const followed = computed(() => (choosable.value ? [pointed.value, chosen.value].find(key => drawn.value.some(entry => entry.key === key)) : undefined))
 
 // Names at the end of the lines, for up to four of them, and the names of the levels; a phone has them in the list above.
 const named = computed(() => drawn.value.length > 1 && drawn.value.length < 5 && bars.value.length === 0)
 const ends = computed(() => {
   const lines = named.value ? drawn.value.flatMap((entry) => {
     const last = segmentsOf(entry.values.slice(0, count.value)).at(-1)?.at(-1)
-    const key = last && props.categories[last.index]!.key
+    if (!last) return []
+    const { key } = props.categories[last.index]!
     // The value of the only own series leads above the plot already.
     const text = alone.value !== undefined && !entry.compare ? '' : say(valueAt(entry, shown.value))
-    return key === undefined ? [] : [{ key: entry.key, label: entry.label, text, tone: entry.tone as string | number, dashed: entry.dashed, compare: entry.compare, room: text === '' ? undefined : room.value, place: places.value.get(placeName(entry.key, key)) ?? zero.value }]
+    return [{ key: entry.key, label: entry.label, text, tone: toneAt(entry, last.value) as string | number, dashed: entry.dashed, compare: entry.compare, room: text === '' ? undefined : room.value, place: places.value.get(placeName(entry.key, key)) ?? zero.value }]
   }) : []
   const all = [...lines, ...levels.value.map(mark => ({ key: `\n${mark.label}`, label: mark.label, text: props.format(mark.value), tone: 'level', dashed: true, compare: undefined, room: undefined, place: up(mark.value) }))].sort((a, b) => b.place - a.place)
   const tops = apart(all.map(entry => 100 - entry.place))
@@ -168,20 +182,14 @@ const steps = computed(() => (props.values ? [] : scale.value))
 
 <template>
   <div
-    class="ui-chart" :data-type="type" :data-size="size" :data-ground="ground" :data-pick="picked !== undefined || undefined"
+    ref="root" class="ui-chart" :data-type="type" :data-size="size" :data-ground="ground" :data-pick="picked !== undefined || undefined"
     :data-named="named || undefined" :data-values="values || undefined" :data-resting="resting !== undefined || undefined" :data-state="loading && known ? 'refreshing' : undefined" :aria-busy="loading || undefined" :style="{ '--ui-chart-h': height }"
   >
     <div v-if="!quietly" class="ui-chart__reading">
-      <template v-if="known">
-        <p class="ui-chart__lead">
-          <b v-if="resting || alone !== undefined" class="ui-chart__figure" :class="{ 'ui-display': size === 'figure' }" :style="{ minWidth: size === 'figure' ? undefined : room }">{{ resting ? resting.value : alone }}</b>{{ ' ' }}
-          <span class="ui-chart__when">{{ resting ? resting.label : categories[shown]?.label }}</span>
-        </p>
-        <ul v-if="listed.length > 0 || levels.length > 0" class="ui-chart__list">
-          <li v-for="entry in listed" :key="entry.key"><span v-if="entry.tone" class="ui-chart__key" :data-tone="entry.tone" :data-draw="entry.draw" :data-dashed="entry.dashed || undefined" :data-compare="entry.compare" />{{ entry.label }} <b :style="{ minWidth: room }">{{ entry.text }}</b></li>
-          <li v-for="mark in levels" :key="mark.label" class="ui-chart__level"><span class="ui-chart__key" data-tone="level" data-dashed />{{ mark.label }} <b>{{ format(mark.value) }}</b></li>
-        </ul>
-      </template>
+      <ChartReading
+        v-if="known" :figure="resting ? resting.value : alone" :when="resting ? resting.label : categories[shown]?.label" :large="size === 'figure'" :lines="listed" :room="room"
+        :choose="choosable" :chosen="chosen" @choose="key => (chosen = chosen === key ? undefined : key)" @point="key => (pointed = key)"
+      />
       <Skeleton v-else-if="loading" width="9rem" />
     </div>
 
@@ -197,7 +205,7 @@ const steps = computed(() => (props.values ? [] : scale.value))
         <span v-if="open" class="ui-chart__cursor" :data-band="!edges || undefined" :style="{ left: `${across(index)}%`, width: edges ? undefined : `${100 / count}%` }" />
         <ChartMarks
           :key="scene" class="ui-chart__marks" :data-fresh="scene > 0 || undefined" :style="behind === 0 ? undefined : { transform: `translateX(${behind * (across(1) - across(0))}%)` }"
-          :categories="categories" :series="drawn" :places="places" :zero="zero" :across="across" :grouped="grouped" :reading="open ? index : undefined" :highlight="picked ?? highlight" :values="texts"
+          :categories="categories" :series="drawn" :places="places" :zero="zero" :across="across" :grouped="grouped" :reading="open ? index : undefined" :highlight="picked ?? highlight" :followed="followed" :values="texts"
         />
         <span v-for="mark in levels" :key="mark.label" class="ui-chart__at" :style="{ bottom: `${up(mark.value)}%` }" />
       </div>
@@ -213,7 +221,7 @@ const steps = computed(() => (props.values ? [] : scale.value))
     <div v-else class="ui-chart__frame">
       <Skeleton v-if="loading && !error" class="ui-chart__instead" :data-type="type" shape="rect" height="var(--ui-chart-plot-h)" />
       <div v-else class="ui-chart__instead ui-chart__none">
-        <template v-if="error"><p role="alert">{{ error }}</p><Button size="sm" data-action="retry" @click="emit('retry')">{{ t('ui.retry') }}</Button></template>
+        <template v-if="error"><p role="alert">{{ error }}</p><Button size="sm" data-action="retry" :loading="loading" @click="emit('retry')">{{ t('ui.retry') }}</Button></template>
         <slot v-else name="empty">{{ t('ui.chartEmpty') }}</slot>
       </div>
       <div class="ui-chart__x" aria-hidden="true" />
@@ -221,10 +229,11 @@ const steps = computed(() => (props.values ? [] : scale.value))
 
     <div class="ui-chart__foot">
       <ChartTable v-if="known" :label="label" :by="by" :categories="categories" :series="series" :totals="totals" :say="say" :picked="picked" @pick="key => emit('update:picked', key)" />
-      <p v-if="known && error" class="ui-chart__failed" role="alert">{{ error }} <Button size="sm" variant="ghost" data-action="retry" @click="emit('retry')">{{ t('ui.retry') }}</Button></p>
+      <p v-if="known && error" class="ui-chart__failed" role="alert">{{ error }} <Button size="sm" variant="ghost" data-action="retry" :loading="loading" @click="emit('retry')">{{ t('ui.retry') }}</Button></p>
     </div>
   </div>
 </template>
 
 <style scoped src="./Chart.tones.css"></style>
+<style scoped src="./Chart.key.css"></style>
 <style scoped src="./Chart.css"></style>

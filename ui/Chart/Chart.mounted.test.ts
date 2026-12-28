@@ -197,6 +197,33 @@ test('up to four lines carry their name and value at their end, more stand in th
   expect(all('.ui-chart__list li')).toHaveLength(5)
 })
 
+test('five and more names can be pressed: that one is followed and the others step back', async () => {
+  const lines = Array.from({ length: 5 }, (_, index) => ({ key: `s${index}`, label: `S${index}`, values: [1, 2, index] }))
+  const { all, set } = chart({ series: lines })
+  await new Promise(resolve => setTimeout(resolve, 5))
+  const names = () => all<HTMLButtonElement>('.ui-chart__list button')
+  const back = () => all('.ui-chart-marks__line').map(line => line.hasAttribute('data-back'))
+  const pressed = () => names().map(name => name.getAttribute('aria-pressed') === 'true').indexOf(true)
+  expect([names().length, pressed(), back()]).toEqual([5, -1, [false, false, false, false, false]])
+  names()[2]!.click()
+  await nextTick()
+  expect([pressed(), back()]).toEqual([2, [true, true, false, true, true]])
+  // Near another name the pointer shows that one, and the pressed one comes back.
+  names()[0]!.dispatchEvent(new PointerEvent('pointerenter'))
+  await nextTick()
+  expect([pressed(), back().indexOf(false)]).toEqual([2, 0])
+  names()[0]!.dispatchEvent(new PointerEvent('pointerleave'))
+  names()[2]!.click()
+  await nextTick()
+  expect([pressed(), back().includes(true)]).toEqual([-1, false])
+  // A series that a filter took away is not followed any more.
+  names()[2]!.click()
+  await set({ series: [...lines.filter(line => line.key !== 's2'), { ...lines[0]!, key: 's9' }] })
+  expect(back().includes(true)).toBe(false)
+  await set({ series: lines.slice(0, 4) })
+  expect(names()).toHaveLength(0)
+})
+
 test('marks: a day by name, in the reading too, and a level that the scale makes room for', async () => {
   const { root, all, plot, list, set } = chart({ type: 'bar', series: [open], marks: [{ at: 'd2', label: 'Today' }, { value: 9, label: 'Limit' }] })
   expect(root.querySelector('.ui-chart__moment')?.textContent).toBe('Today')
@@ -264,6 +291,15 @@ test('a gap draws no line: lone values and the last value get a dot', () => {
   expect(list()).toEqual([])
 })
 
+test('what ends below zero has that tone at its name too', async () => {
+  const { all, plot } = chart({ series: [{ ...open, values: [10, 4, -10], tone: 'main', below: 'danger' }, paid] })
+  const tones = (selector: string) => all(`${selector} .ui-chart__key`).map(mark => mark.dataset['tone'])
+  expect([tones('.ui-chart__ends'), tones('.ui-chart__list')]).toEqual([['2', 'danger'], ['danger', '2']])
+  await point(plot, 'pointermove', 10)
+  // The name at the line stands where it ends, the one above the plot beside the value that is read.
+  expect([tones('.ui-chart__ends'), tones('.ui-chart__list')]).toEqual([['2', 'danger'], ['main', '2']])
+})
+
 test('steps hold a value over its whole day, an area reaches down to the line', () => {
   const { all, root } = chart({ type: 'step', series: [{ ...open, values: [1, 2, 0] }, { ...paid, values: [2, 2, 2], draw: 'area' }] })
   expect(all('polyline')[0]!.getAttribute('points')).toBe('0,50 33.333,50 33.333,0 66.667,0 66.667,100 100,100')
@@ -315,4 +351,23 @@ test('a failed read is not an empty one: it says so and offers another try, the 
   expect(root.querySelector('[role="slider"]')).not.toBeNull()
   await retry()
   expect(tries).toBe(2)
+})
+
+test('Retry is busy while it tries again, and the focus goes on to the plot when it leaves', async () => {
+  const { root, set } = chart({ categories: [], series: [], error: 'The figures could not be loaded.' })
+  const retry = root.querySelector<HTMLButtonElement>('[data-action="retry"]')!
+  retry.focus()
+  await set({ loading: true })
+  expect([document.activeElement === retry, retry.getAttribute('aria-busy')]).toEqual([true, 'true'])
+  await set({ loading: false, error: undefined, categories: days(1, 3), series: [paid] })
+  await nextTick()
+  expect(document.activeElement?.getAttribute('role')).toBe('slider')
+})
+
+test('a page that drops the error at once keeps the focus in the chart, not on the page', async () => {
+  const { root, set } = chart({ categories: [], series: [], error: 'The figures could not be loaded.' })
+  root.querySelector<HTMLButtonElement>('[data-action="retry"]')!.focus()
+  await set({ error: undefined, loading: true })
+  await nextTick()
+  expect(document.activeElement).toBe(root.querySelector('.ui-chart'))
 })

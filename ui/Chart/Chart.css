@@ -15,22 +15,7 @@
   --ui-focus: var(--ui-on-chrome);
 }
 
-/* ---- what is read, and the names where they do not stand at the lines ---- */
-.ui-chart__reading { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--ui-space-1) var(--ui-space-5); min-height: 1.5rem; margin-bottom: var(--ui-space-2); color: var(--ui-ink-2); }
-/* A minus sign stays in front of its figure on a right-to-left page. */
-.ui-chart__reading b { display: inline-block; color: var(--ui-ink); font-weight: var(--ui-weight-semibold); unicode-bidi: plaintext; }
-.ui-chart__lead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--ui-space-2); }
-.ui-chart__lead .ui-chart__figure { font-size: var(--ui-text-md); }
-.ui-chart__list { display: flex; flex-wrap: wrap; gap: var(--ui-space-1) var(--ui-space-5); margin: 0; padding: 0; list-style: none; }
-.ui-chart__list li { display: inline-flex; align-items: baseline; gap: var(--ui-space-1); }
-
-/* The key is the mark in small: a stroke for a line, a block for a bar. */
-.ui-chart__key { flex: none; align-self: center; width: var(--ui-space-4); margin-inline-end: var(--ui-space-1); border-top: 2px solid; }
-.ui-chart__key[data-dashed] { border-top-style: dashed; }
-.ui-chart__key[data-compare] { border-top-width: 1px; }
-.ui-chart__key[data-tone="level"] { border-top-width: 1px; color: var(--ui-ink-2); }
-.ui-chart__key[data-draw="bar"] { width: 0.625rem; height: 0.625rem; border: 0; border-radius: 2px; background: currentColor; }
-.ui-chart__key[data-draw="bar"][data-compare] { border: 1px solid var(--ui-ink-2); border-radius: 0; background: none; }
+.ui-chart__reading { min-height: 1.5rem; margin-bottom: var(--ui-space-2); color: var(--ui-ink-2); }
 
 /* ---- the frame: values, plot, names at the end; the categories under the plot ---- */
 .ui-chart__frame { --ui-chart-plot-h: var(--ui-chart-h, 12rem); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; padding-top: 0.75lh; direction: ltr; }
@@ -71,8 +56,8 @@
 .ui-chart__end { position: relative; grid-area: 1 / 1; display: flex; align-items: baseline; gap: var(--ui-space-1); height: 1lh; white-space: nowrap; transform: translateY(-50%); }
 .ui-chart__end b { margin-inline-start: auto; padding-inline-start: var(--ui-space-2); color: var(--ui-ink); font-weight: var(--ui-weight-semibold); text-align: end; }
 
-/* The total of the period leads: the value of one month beside it would be read as a part of the same sentence. */
-.ui-chart[data-resting] :is(.ui-chart__end [style], .ui-chart__list li:not(.ui-chart__level) b) { visibility: hidden; }
+/* The total of the period leads (ChartReading.vue). */
+.ui-chart[data-resting] .ui-chart__end [style] { visibility: hidden; }
 
 .ui-chart__x { position: relative; grid-column: 2; height: 1lh; margin-top: var(--ui-space-2); }
 .ui-chart__x span { position: absolute; display: none; white-space: nowrap; transform: translateX(-50%); }
@@ -85,11 +70,7 @@
 
 /* The names stand at the lines where there is room, else in the list above the plot. */
 @container (max-width: 29.99rem) { .ui-chart__ends { display: none; } }
-@container (min-width: 30rem) { .ui-chart__list .ui-chart__level { display: none; } .ui-chart[data-named] .ui-chart__list { display: none; } }
 
-/* ---- the one chart that leads a page ---- */
-.ui-chart[data-size="figure"] .ui-chart__lead { flex-direction: column; font-size: var(--ui-text-sm); }
-.ui-chart[data-size="figure"] .ui-chart__lead .ui-chart__figure { font-size: clamp(var(--ui-text-2xl), 9cqi, var(--ui-text-3xl)); line-height: 1.1; }
 .ui-chart[data-size="figure"] .ui-chart__reading { margin-bottom: var(--ui-space-5); }
 
 /* ---- without data ---- */
@@ -100,7 +81,9 @@
 .ui-chart__instead.ui-skeleton[data-type="bar"] { clip-path: polygon(2% 100%, 2% 55%, 10% 55%, 10% 100%, 14.5% 100%, 14.5% 38%, 22.5% 38%, 22.5% 100%, 27% 100%, 27% 48%, 35% 48%, 35% 100%, 39.5% 100%, 39.5% 24%, 47.5% 24%, 47.5% 100%, 52% 100%, 52% 42%, 60% 42%, 60% 100%, 64.5% 100%, 64.5% 30%, 72.5% 30%, 72.5% 100%, 77% 100%, 77% 60%, 85% 60%, 85% 100%, 89.5% 100%, 89.5% 34%, 97.5% 34%, 97.5% 100%); }
 
 .ui-chart__foot { display: flex; flex-wrap: wrap; align-items: start; gap: 0 var(--ui-space-4); min-height: var(--ui-control-h-sm); margin-top: var(--ui-space-1); }
-.ui-chart__foot > :first-child { flex: 1; min-width: 0; }
+/* Closed, the table is one line, and what failed goes under it where both do not fit. */
+.ui-chart__foot > :first-child { flex: 1; min-width: max-content; }
+.ui-chart__foot > [open] { min-width: 0; }
 .ui-chart__failed { color: var(--ui-danger); }
 
 @media (forced-colors: active) {

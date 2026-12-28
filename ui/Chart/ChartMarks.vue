@@ -18,10 +18,13 @@ const props = defineProps<{
   reading?: number | undefined
   /** The one category that counts; the others step back. */
   highlight?: string | undefined
+  /** The key of the one series somebody follows; the others step back. */
+  followed?: string | undefined
   /** Texts at the ends of the bars. */
   values?: readonly { index: number; text: string; place: number; under: boolean; key: boolean; read: boolean }[] | undefined
 }>()
 
+const back = (key: string): boolean | undefined => (props.followed !== undefined && props.followed !== key) || undefined
 const place = (series: DrawnSeries, index: number, foot = false): number => props.places.get(placeName(series.key, props.categories[index]!.key, foot)) ?? props.zero
 const toneOf = (series: DrawnSeries, value: number): ChartTone => (value < 0 && series.below ? series.below : series.tone)
 const bars = computed(() => props.series.filter(entry => entry.draw === 'bar' && !entry.compare))
@@ -95,7 +98,7 @@ const at = (series: DrawnSeries, point: ChartPoint) => ({ left: `${props.across(
       <div v-for="(band, index) in bands" :key="band.key" class="ui-chart-marks__band" :data-quiet="band.quiet || undefined" :style="{ left: `${across(index)}%`, width: `${step}%` }">
         <div class="ui-chart-marks__lanes" :style="{ '--ui-chart-lanes': lanes.length }">
           <div v-for="(lane, position) in band.lanes" :key="position" class="ui-chart-marks__lane">
-            <span v-for="box in lane" :key="box.key" class="ui-chart-marks__bar" :data-tone="box.tone" :data-under="box.under || undefined" :data-end="box.end || undefined" :data-foot="box.foot || undefined" :style="box.style" />
+            <span v-for="box in lane" :key="box.key" class="ui-chart-marks__bar" :data-tone="box.tone" :data-under="box.under || undefined" :data-end="box.end || undefined" :data-foot="box.foot || undefined" :data-back="back(box.key)" :style="box.style" />
           </div>
           <span v-for="box in band.outlines" :key="box.key" class="ui-chart-marks__outline" :data-under="box.under || undefined" :style="box.style" />
         </div>
@@ -108,7 +111,7 @@ const at = (series: DrawnSeries, point: ChartPoint) => ({ left: `${props.across(
 
     <template v-for="line in lines" :key="line.series.key">
       <svg
-        v-for="slice in line.slices" :key="slice.top" class="ui-chart-marks__line" :data-tone="slice.tone" :data-dashed="line.series.dashed || undefined" :data-compare="line.series.compare" :data-whole="line.whole || undefined"
+        v-for="slice in line.slices" :key="slice.top" class="ui-chart-marks__line" :data-tone="slice.tone" :data-dashed="line.series.dashed || undefined" :data-compare="line.series.compare" :data-whole="line.whole || undefined" :data-back="back(line.series.key)"
         :viewBox="`0 ${slice.top} 100 ${slice.height}`" preserveAspectRatio="none" :style="{ top: `${slice.top}%`, height: `${slice.height}%` }"
       >
         <polygon v-for="(points, run) in line.washes" :key="`wash-${run}`" :points="points" />
@@ -116,9 +119,9 @@ const at = (series: DrawnSeries, point: ChartPoint) => ({ left: `${props.across(
       </svg>
     </template>
     <template v-for="line in lines" :key="line.series.key">
-      <span v-for="point in line.dots" :key="point.index" class="ui-chart-marks__dot" :data-tone="toneOf(line.series, point.value)" :style="at(line.series, point)" />
+      <span v-for="point in line.dots" :key="point.index" class="ui-chart-marks__dot" :data-tone="toneOf(line.series, point.value)" :data-back="back(line.series.key)" :style="at(line.series, point)" />
     </template>
-    <span v-for="point in read" :key="point.series.key" class="ui-chart-marks__dot" data-read :data-tone="toneOf(point.series, point.value)" :style="at(point.series, point)" />
+    <span v-for="point in read" :key="point.series.key" class="ui-chart-marks__dot" data-read :data-tone="toneOf(point.series, point.value)" :data-back="back(point.series.key)" :style="at(point.series, point)" />
   </div>
 </template>
 

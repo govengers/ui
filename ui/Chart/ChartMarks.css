@@ -23,7 +23,8 @@
 .ui-chart-marks__value { position: absolute; padding-bottom: var(--ui-space-1); max-width: max(0px, (100cqi / var(--ui-chart-count) - var(--ui-chart-chars) * 0.6em - 0.25rem) * 999); overflow: clip; color: var(--ui-ink); font-weight: var(--ui-weight-medium); white-space: nowrap; transform: translateX(-50%); }
 .ui-chart-marks__value[data-under] { padding-block: var(--ui-space-1) 0; transform: translate(-50%, 100%); }
 .ui-chart-marks__value[data-key], .ui-chart-marks__value[data-read] { max-width: none; }
-.ui-chart-marks__value[data-read] { z-index: 1; background: var(--ui-surface); }
+/* On the band of the bar being read, in its colour, over the text of a neighbour it may touch. */
+.ui-chart-marks__value[data-read] { z-index: 1; background: var(--ui-surface-2); }
 
 /* ---- lines ---- */
 .ui-chart-marks__line { position: absolute; left: 0; width: 100%; max-width: none; overflow: hidden; }
@@ -35,6 +36,10 @@
 /* A ring in the card's colour keeps a dot apart from a line it sits on. */
 .ui-chart-marks__dot { position: absolute; box-sizing: content-box; width: var(--ui-space-2); height: var(--ui-space-2); border: 2px solid var(--ui-surface); border-radius: var(--ui-radius-pill); background: currentColor; background-clip: padding-box; transform: translate(-50%, 50%); }
 .ui-chart-marks__dot[data-tone="quiet"] { width: var(--ui-space-1); height: var(--ui-space-1); }
+
+/* ---- one series is followed: the others stay to be seen and get out of its way ---- */
+.ui-chart-marks :is(.ui-chart-marks__bar, .ui-chart-marks__line, .ui-chart-marks__dot) { transition: opacity var(--ui-duration-fast) var(--ui-ease); }
+.ui-chart-marks [data-back] { opacity: 0.22; }
 
 @media (forced-colors: active) {
   .ui-chart-marks__outline { border-color: CanvasText; }

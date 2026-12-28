@@ -63,6 +63,6 @@ page passes the `total` the server counted.
 - Does every colour stand beside a name, at the line, in the reading or in the table?
 - Does a colour stay with its thing when a filter hides a series, and does a status use the status
   colours (D115)?
-- Is the chart one tab stop, and are its numbers in a table too?
+- Is the plot one tab stop, and are its numbers in a table too?
 - Is there no control and no labelled child inside a `role="img"`? A screen reader never reaches it.
 - Do shares add up to 100, and is each sum computed by the server?

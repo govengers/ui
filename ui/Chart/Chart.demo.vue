@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BrandPanel from '../BrandPanel/BrandPanel.vue'
 import Button from '../Button/Button.vue'
@@ -46,8 +46,8 @@ const account = daysFrom(new Date(2026, 11, 8), 28)
 const balanceAfter = (start: number, moves: Record<number, number>) => account.map((_, index) => start + sum(Object.entries(moves).filter(([day]) => Number(day) <= index).map(([, amount]) => amount)))
 const outgoing = { 1: -3_525, 2: -5_870, 3: -1_119, 7: -640, 20: -1_280, 23: -9_397 }
 const cash: ChartSeries[] = [
-  { key: 'paid', label: 'With open invoices', values: balanceAfter(17_714, { ...outgoing, 5: 2_410, 9: 3_180, 16: 1_895 }), dashed: true, tone: 'neutral' },
-  { key: 'sure', label: 'Without', values: balanceAfter(17_714, outgoing), tone: 'main', below: 'danger' },
+  { key: 'paid', label: 'With what customers owe', values: balanceAfter(17_714, { ...outgoing, 5: 2_410, 9: 3_180, 16: 1_895 }), dashed: true, tone: 'neutral' },
+  { key: 'sure', label: 'Without it', values: balanceAfter(17_714, outgoing), tone: 'main', below: 'danger' },
 ]
 
 // Hub motors in stock, and what an express delivery would make of it.
@@ -63,7 +63,7 @@ const motors = computed<ChartSeries[]>(() => [
 const sprint = daysFrom(new Date(2027, 1, 1), 12)
 const pace: ChartSeries[] = [
   { key: 'done', label: 'Done', values: [4, 9, 13, 20, 26, 26, 26, 31, 38, null, null, null], tone: 1 },
-  { key: 'scope', label: 'Planned', values: [64, 65, 67, 69, 70, 70, 70, 70, 70, 70, 70, 70], draw: 'step', tone: 3 },
+  { key: 'scope', label: 'Planned', values: [64, 65, 67, 69, 70, 70, 70, 70, 70, 70, 70, 70], draw: 'step', tone: 'neutral' },
   { key: 'even', label: 'Even pace', values: [6, 13, 19, 25, 32, 32, 32, 45, 51, 57, 64, 70], compare: 'line' },
 ]
 
@@ -91,7 +91,9 @@ const perLitre = (value: number) => formatCurrency(value, locale.value, 'EUR', {
 
 const answers: ChartSeries[] = [{ key: 'median', label: 'Median', values: [14, 16, 13, 18, 21, 17, 15, 12, 13, 11, 12, 9] }]
 const answerDays = daysFrom(new Date(2026, 9, 12), 12)
-const failed = ref(true)
+// Both reads work on the second try, after a moment.
+const reads = reactive<Record<'first' | 'later', 'failed' | 'trying' | 'done'>>({ first: 'failed', later: 'failed' })
+const again = (which: keyof typeof reads) => { reads[which] = 'trying'; setTimeout(() => { reads[which] = 'done' }, 900) }
 </script>
 
 <template>
@@ -147,7 +149,7 @@ const failed = ref(true)
   </section>
 
   <section>
-    <h2>Six lines, the most there can be</h2>
+    <h2>Six lines, one of them followed by its name</h2>
     <Card title="Minutes per step, 24 days"><Chart label="Minutes per step, 24 days" type="line" height="14rem" by="Day" :categories="month24" :series="steps" :format="count" /></Card>
   </section>
 
@@ -166,8 +168,8 @@ const failed = ref(true)
       <Card title="Orders per day"><Chart size="sm" label="Orders per day, loading" type="bar" :categories="[]" :series="[]" :format="count" loading /></Card>
       <Card title="Minutes to an answer"><Chart size="sm" label="Minutes to an answer, refreshing" type="area" :categories="answerDays" :series="answers" :format="minutes" :tick-format="count" loading /></Card>
       <Card title="Minutes to an answer"><Chart size="sm" label="Minutes to an answer, nothing yet" type="line" :categories="answerDays" :series="[]" :format="minutes" /></Card>
-      <Card title="Minutes to an answer"><Chart size="sm" label="Minutes to an answer, failed" type="line" :categories="[]" :series="[]" :format="minutes" :error="failed ? 'The figures could not be loaded.' : undefined" @retry="failed = false" /></Card>
-      <Card title="Minutes to an answer"><Chart size="sm" label="Minutes to an answer, out of date" type="line" :categories="answerDays" :series="answers" :format="minutes" :tick-format="count" :error="failed ? 'Not updated since 08:52.' : undefined" @retry="failed = false" /></Card>
+      <Card title="Minutes to an answer"><Chart size="sm" label="Minutes to an answer, failed" type="line" :categories="reads.first === 'done' ? answerDays : []" :series="reads.first === 'done' ? answers : []" :format="minutes" :tick-format="count" :error="reads.first === 'done' ? undefined : 'The figures could not be loaded.'" :loading="reads.first === 'trying'" @retry="again('first')" /></Card>
+      <Card title="Minutes to an answer"><Chart size="sm" label="Minutes to an answer, out of date" type="line" :categories="answerDays" :series="answers" :format="minutes" :tick-format="count" :error="reads.later === 'done' ? undefined : 'Not updated since 08:52.'" :loading="reads.later === 'trying'" @retry="again('later')" /></Card>
     </div>
   </section>
 </template>
