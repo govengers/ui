@@ -4,6 +4,7 @@
 // neighbours follow at once. The panel is a manual popover rendered only while it is seen and placed
 // by ui/place.ts; touch shows nothing, unless a press is a question (press="show").
 import { nextTick, onBeforeUnmount, onMounted, onUpdated, ref, useId, useSlots } from 'vue'
+import { controlsIn } from '../focus'
 import Kbd from '../Kbd/Kbd.vue'
 import { boxed, follow } from '../place'
 import type { Keys } from '../shortcuts'
@@ -131,13 +132,21 @@ function onKey(event: KeyboardEvent) {
   hide()
 }
 
-// The trigger's own ids stay; the panel's id is in the list only while the panel exists.
+/** Who the text is about: the one control in a box around it, as in CopyButton and Input. */
+let described: Element | undefined
+function subject(): Element | undefined {
+  const [only, more] = slots.default && trigger ? controlsIn(trigger) : []
+  return (more ? undefined : only) ?? trigger ?? undefined
+}
+// Its own ids stay; the panel's id is in the list only while the panel exists.
 function describe(on: boolean) {
-  if (!trigger) return
-  const ids = (trigger.getAttribute('aria-describedby') ?? '').split(' ').filter(token => token && token !== id)
+  const target = described ??= subject()
+  if (!target) return
+  if (!on) described = undefined
+  const ids = (target.getAttribute('aria-describedby') ?? '').split(' ').filter(token => token && token !== id)
   if (on) ids.push(id)
-  if (ids.length > 0) trigger.setAttribute('aria-describedby', ids.join(' '))
-  else trigger.removeAttribute('aria-describedby')
+  if (ids.length > 0) target.setAttribute('aria-describedby', ids.join(' '))
+  else target.removeAttribute('aria-describedby')
 }
 
 async function show() {

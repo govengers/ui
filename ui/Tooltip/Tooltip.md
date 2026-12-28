@@ -114,8 +114,8 @@ keeps its `label` (D23, UL-013). The panel exists only while it shows.
 - No interactive content: the panel is plain text and the pointer passes over it on the way out.
   A link or a button belongs in a `Popover`.
 - An icon-only Button keeps `label`: the label names the button, the tooltip only shows it.
-- Wrapper form: the slot's first element is the trigger. Around a piece whose root is a wrapper
-  (`Input`), `aria-describedby` lands on the wrapper, not the field. Around a text field it shows
+- Wrapper form: the slot's first element is the trigger. Around a piece whose root is a box
+  (`CopyButton`, `Input`), `aria-describedby` goes to the one control in it. Around a text field it shows
   on every focus, a click included, because a text field always matches `:focus-visible`: a
   field's help is Field's `hint`.
 - `class`, `id` and `data-*` on `<Tooltip>` land on its root, which has no box: put them on the

@@ -693,3 +693,13 @@ test('a description that comes from the page while it is shown does not take its
   await flush()
   expect(button('Export').getAttribute('aria-describedby')).toBe('why')
 })
+
+test('around a box with one control in it the control is described, not the box', async () => {
+  view = mount(defineComponent({ render: () => h(Tooltip, { text: 'The link stays the same.' }, { default: () => h('span', [h('button', { type: 'button' }, 'Copy link'), h('span', { role: 'status' })]) }) }))
+  button('Copy link').focus()
+  await flush()
+  expect([button('Copy link').getAttribute('aria-describedby'), button('Copy link').parentElement!.hasAttribute('aria-describedby')]).toEqual([panels()[0]!.id, false])
+  button('Copy link').blur()
+  await flush()
+  expect(button('Copy link').hasAttribute('aria-describedby')).toBe(false)
+})
