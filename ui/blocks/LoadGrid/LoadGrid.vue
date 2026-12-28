@@ -9,6 +9,7 @@ import Button from '../../Button/Button.vue'
 import EmptyState from '../../EmptyState/EmptyState.vue'
 import Icon from '../../Icon/Icon.vue'
 import Skeleton from '../../Skeleton/Skeleton.vue'
+import { useDragKeys } from '../../drag'
 import { formatNumber } from '../../format'
 import { errorText } from '../../submit'
 import { useCard } from './card'
@@ -69,6 +70,7 @@ const slots = defineSlots<{
 }>()
 
 const { t, locale } = useI18n()
+useDragKeys(() => props.label, () => props.move !== undefined, () => [...(props.move ? [{ keys: 'p' as const, label: t('ui.loadPlanKey') }] : []), { keys: 'l', label: t('ui.loadListKey') }])
 const root = ref<HTMLElement | null>(null)
 const listens = (name: string): boolean => getCurrentInstance()?.vnode.props?.[name] !== undefined
 const opens = listens('onOpen')

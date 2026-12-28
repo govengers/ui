@@ -4,7 +4,7 @@ tier: primitive
 group: Modules
 line: Picks up one thing or a selection by mouse, pen, finger or keys, and puts it into its place
 intent: [drag and drop, reorder, sortable list, move rows, drop on folder, long press, grab handle, auto scroll, keyboard reorder, drag selection]
-uses: [changed]
+uses: [changed, shortcuts]
 livewire: false
 status: ready
 laws: [jakobs-law, fittss-law, doherty-threshold]
@@ -105,6 +105,9 @@ before drawing, and give `send(places, answer, refused)` the promise in `drop`. 
 `there(id, place)` finds it in `data`, two seconds at most: a push may come after its answer, and bring one thing before
 another. Refused, a thing falls back to where it was sent before, else to the data, and `refused(failure, ids)` hears
 which ones did: none that was moved again meanwhile.
+
+`useDragKeys(group, moves, more)` lists Space, the arrows and Escape in the overview behind "?", and the letters the piece
+has besides, under the name of the piece. It only says them: Board, Lanes and LoadGrid call it.
 
 `withGap(items, lift, index, lifted)` is the list as it is to be drawn: a gap at the place, the originals hidden. Until
 `lift.moved`, and where there is no `spot`, give it null: letting go leaves the list as it is, and so it is drawn, also

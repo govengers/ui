@@ -9,7 +9,7 @@ import EmptyState from '../../EmptyState/EmptyState.vue'
 import Icon from '../../Icon/Icon.vue'
 import type { MenuItem } from '../../Menu/Menu.vue'
 import { isOwn } from '../../changed'
-import { useSent } from '../../drag'
+import { useDragKeys, useSent } from '../../drag'
 import { formatNumber } from '../../format'
 import { useNow } from '../../now'
 import { errorText } from '../../submit'
@@ -162,6 +162,7 @@ const measure = useMeasure(box, () => axis.value, () => zoom.value)
 const rules = computed(() => (props.workedOnly ? rulesOf(axis.value, measure.px.value, words.locale.value) : []))
 const words = useLaneWords(() => axis.value, () => calendar.value, () => props.working !== undefined, () => range.value.until)
 const { t, locale } = words
+useDragKeys(() => props.label, () => props.move !== undefined && seen.value !== 'table', () => seen.value === 'table' ? [] : [...(props.move ? [{ keys: 'd' as const, label: t('ui.lanesDatesKey') }] : []), { keys: '+', label: t('ui.lanesZoomIn') }, { keys: '-', label: t('ui.lanesZoomOut') }])
 function nameOf(id: string, beside?: string): string {
   const found = items.value.get(id)
   const other = beside === undefined || beside === id ? undefined : items.value.get(beside)

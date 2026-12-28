@@ -15,7 +15,7 @@ import Button from '../../Button/Button.vue'
 import Icon from '../../Icon/Icon.vue'
 import ContextMenu from '../../Menu/ContextMenu.vue'
 import type { MenuEntry } from '../../Menu/menu'
-import { indexAmong, useDrag, type Drag } from '../../drag'
+import { indexAmong, useDrag, useDragKeys, type Drag } from '../../drag'
 import { useFailure } from '../../failure'
 import { rememberFocus } from '../../focus'
 import { errorText } from '../../submit'
@@ -80,6 +80,7 @@ const slots = defineSlots<{
 }>()
 
 const { t } = useI18n()
+useDragKeys(() => props.label ?? t('ui.dragKeys'), () => true)
 const uid = useId()
 const root = ref<HTMLElement | null>(null)
 const strip = ref<HTMLElement | null>(null)
