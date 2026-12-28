@@ -217,6 +217,9 @@
   --ui-button-line: var(--ui-border-strong);
   --ui-button-hover: var(--ui-surface-2);
   --ui-button-press: var(--ui-surface-3);
+  /* The words of a Button without a ground and a line: a look may write them in the colour of its links. */
+  --ui-button-word: var(--ui-ink-2);
+  --ui-button-word-hover: var(--ui-ink);
   /* Around one that is on: mixed from its ground and its words, so that both are one hue. */
   --ui-button-on-line: color-mix(in srgb, var(--ui-on-current) 60%, var(--ui-current));
 

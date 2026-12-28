@@ -159,12 +159,14 @@ function once(event: KeyboardEvent): void {
 .ui-button[data-variant="secondary"] { background: var(--ui-button-ground); color: var(--ui-ink); border-color: var(--ui-button-line); }
 /* A surrounding that changes the ground (AppShell's top bar) sets the ghost ink at rest (D102). */
 .ui-button[data-variant="ghost"] { background: transparent; color: var(--ui-button-ghost-ink, var(--ui-ink-2)); }
+/* Its words may have a colour of their own, touched too: nothing else says that they can be pressed. */
+.ui-button[data-variant="ghost"]:not([data-icon-only]) { --_touched: var(--ui-button-word-hover); color: var(--ui-button-ghost-ink, var(--ui-button-word)); }
 .ui-button[data-variant="danger"] { background: var(--ui-danger-fill); color: var(--ui-on-danger-fill); }
 .ui-button[data-variant="danger-quiet"] { background: var(--ui-button-ground); color: var(--ui-danger); border-color: var(--ui-button-line); }
 /* A toggle that is on: the ground of the one that is on, and an edge of the same hue. */
 .ui-button[aria-pressed="true"]:not([data-variant="primary"]) { --ui-badge-neutral-ink: var(--ui-on-current); background: var(--ui-current); color: var(--ui-on-current); border-color: var(--ui-button-on-line); }
 /* Its menu or panel stands open: held down, so that in a list of equal rows one sees whose menu it is. */
-.ui-button:is([data-variant="secondary"], [data-variant="ghost"])[aria-haspopup][aria-expanded="true"] { background: var(--ui-button-press); color: var(--ui-ink); }
+.ui-button:is([data-variant="secondary"], [data-variant="ghost"])[aria-haspopup][aria-expanded="true"] { background: var(--ui-button-press); color: var(--_touched, var(--ui-ink)); }
 @media (forced-colors: active) {
   .ui-button[aria-haspopup][aria-expanded="true"] { border-color: Highlight; }
   /* As the colours of what is on, so that the pointer and a number in it follow. */
@@ -172,7 +174,7 @@ function once(event: KeyboardEvent): void {
 }
 @media (hover: hover) {
   .ui-button[data-variant="primary"]:hover:not(:disabled, [aria-disabled]) { background: var(--ui-primary-hover); }
-  .ui-button:is([data-variant="secondary"], [data-variant="ghost"]):hover:not(:disabled, [aria-disabled], [aria-pressed="true"]) { background: var(--ui-button-hover); color: var(--ui-ink); }
+  .ui-button:is([data-variant="secondary"], [data-variant="ghost"]):hover:not(:disabled, [aria-disabled], [aria-pressed="true"]) { background: var(--ui-button-hover); color: var(--_touched, var(--ui-ink)); }
   .ui-button[aria-pressed="true"]:not([data-variant="primary"]):hover:not(:disabled, [aria-disabled]) { background: color-mix(in srgb, var(--ui-current) 94%, var(--ui-ink)); }
   .ui-button[data-variant="danger"]:hover:not(:disabled, [aria-disabled]) { background: var(--ui-danger-fill-hover); }
   .ui-button[data-variant="danger-quiet"]:hover:not(:disabled, [aria-disabled]) { background: var(--ui-danger-soft); color: var(--ui-on-danger-soft); }
@@ -183,7 +185,7 @@ function once(event: KeyboardEvent): void {
    press on a touch screen. Same specificity as hover, so these win by order. */
 .ui-button:active:not(:disabled, [aria-disabled]) { transition: none; }
 .ui-button[data-variant="primary"]:active:not(:disabled, [aria-disabled]) { background: var(--ui-primary-active); }
-.ui-button:is([data-variant="secondary"], [data-variant="ghost"]):active:not(:disabled, [aria-disabled]) { background: var(--ui-button-press); color: var(--ui-ink); }
+.ui-button:is([data-variant="secondary"], [data-variant="ghost"]):active:not(:disabled, [aria-disabled]) { background: var(--ui-button-press); color: var(--_touched, var(--ui-ink)); }
 .ui-button[data-variant="danger"]:active:not(:disabled, [aria-disabled]) { background: var(--ui-danger-fill-active); }
 .ui-button[data-variant="danger-quiet"]:active:not(:disabled, [aria-disabled]) { background: var(--ui-danger-soft); color: var(--ui-on-danger-soft); border-color: var(--ui-danger); }
 

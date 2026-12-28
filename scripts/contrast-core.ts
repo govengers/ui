@@ -68,6 +68,8 @@ export const pairs: Pair[] = [
   ...text('--ui-accent', '--ui-bg', '--ui-surface', '--ui-raised'),
   ...text('--ui-link', '--ui-bg', '--ui-surface', '--ui-raised'),
   ...text('--ui-link-hover', '--ui-bg', '--ui-surface', '--ui-raised'),
+  // A ghost Button stands in the bar over ticked rows, too.
+  ...text('--ui-button-word', '--ui-bg', '--ui-surface', '--ui-raised', '--ui-selected'),
   ...text('--ui-on-accent', '--ui-accent', '--ui-accent-hover', '--ui-accent-active'),
   ...text('--ui-on-primary', '--ui-primary', '--ui-primary-hover', '--ui-primary-active'),
   ...text('--ui-on-accent-soft', '--ui-accent-soft'),
@@ -79,6 +81,7 @@ export const pairs: Pair[] = [
   // The other Buttons: their grounds may be mixed from the ink, and they stand on all of these.
   ...['--ui-surface', '--ui-bg', '--ui-raised'].flatMap(under => [
     ...['--ui-button-ground', '--ui-button-hover', '--ui-button-press'].map((bg): Pair => ({ fg: '--ui-ink', bg, min: 4.5, under })),
+    ...['--ui-button-hover', '--ui-button-press'].map((bg): Pair => ({ fg: '--ui-button-word-hover', bg, min: 4.5, under })),
     { fg: '--ui-danger', bg: '--ui-button-ground', min: 4.5, under },
     // The segments that are not chosen, in the trough of a SegmentedControl.
     { fg: '--ui-muted', bg: '--ui-button-ground', min: 4.5, under },

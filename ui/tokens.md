@@ -93,11 +93,12 @@ From the page upwards. Text on any of them is an ink token.
 | Token | For |
 |-------|-----|
 | `--ui-accent`, `--ui-accent-hover`, `--ui-accent-active` | what is on: a tick, a switch, the tab line; no ground of a region |
-| `--ui-link`, `--ui-link-hover` | words one can press: a link, the quiet Button of a row. A look may tell them from what is chosen |
+| `--ui-link`, `--ui-link-hover` | words one can press: a link, the quiet Button of a row |
 | `--ui-on-accent` | text and ticks on the accent |
 | `--ui-accent-soft`, `--ui-on-accent-soft` | a tint for what belongs to a choice: a Badge, a drop target |
 | `--ui-focus`, `--ui-focus-band` | the focus ring; what fills the gap to a Button, a tick, a Switch |
 | `--ui-primary`, `--ui-primary-hover`, `--ui-primary-active`, `--ui-on-primary` | the one primary Button of a page: the accent, or a colour of its own |
+| `--ui-button-word`, `--ui-button-word-hover` | the words of a ghost Button |
 | `--ui-button-ground`, `--ui-button-line`, `--ui-button-hover`, `--ui-button-press`, `--ui-button-on-line` | every other Button, at rest, touched, on; without a line mixed from the ink |
 
 ## States
@@ -257,7 +258,7 @@ A preset is one `:root` block that sets tokens and nothing else. It must set its
 `--ui-raised`, `--ui-raised-line`, `--ui-danger`, `--ui-danger-fill`, `--ui-success`, `--ui-warning`, `--ui-info`,
 `--ui-chart` and `--ui-chart-1` to `-6`. What it leaves out follows from these.
 
-Colours are `light-dark(<light>, <dark>)`. Run `scripts/contrast.ts` after every change. A control height is
+Colours are `light-dark(<light>, <dark>)`. A control height is
 `max(2rem, var(--ui-touch-floor))`, so that a finger keeps its 44 px.
 
 `--ui-gray-*` and the other rows of one colour make the defaults; no piece reads them.

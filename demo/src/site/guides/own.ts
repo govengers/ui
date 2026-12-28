@@ -100,6 +100,13 @@ function recolour(tokens: Map<string, string>, colour: string): Map<string, Both
       const text = textOf[name]
       if (text) set(text, scheme, textOn(next, deep))
     }
+    // The words of a ghost Button, in a look that writes them like its links: they stand on a chosen row as well, and on
+    // the Button's own ground while it is touched.
+    const now = new Map([...tokens, ...[...out].map(([name, both]): [string, string] => [name, both[scheme]])])
+    for (const [name, link, on] of [['--ui-button-word', '--ui-link', ['--ui-selected']], ['--ui-button-word-hover', '--ui-link-hover', ['--ui-button-hover', '--ui-button-press']]] as const) {
+      const word = hexOf(now, link, scheme)
+      if (tokens.get(name) === `var(${link})`) set(name, scheme, standOff(word, [...grounds, ...on.map(ground => hexOf(now, ground, scheme))], 4.52, scheme) ?? word)
+    }
   }
   return out
 }

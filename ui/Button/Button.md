@@ -88,7 +88,8 @@ from outside.
 
 | Property | Default | Notes |
 |----------|---------|-------|
-| `--ui-button-ghost-ink` | `--ui-ink-2` | the ghost variant's text at rest, for a ground that is not a surface (AppShell's top bar sets `--ui-on-chrome`); hover keeps `--ui-ink` on `--ui-surface-2`, a press on `--ui-surface-3`; a panel inside that ground (a popover, a dialog) resets it with `initial` (D102) |
+| `--ui-button-word`, `--ui-button-word-hover` | `--ui-ink-2`, `--ui-ink` | the words of a ghost Button, at rest and touched. A look may write them like a link; an icon alone keeps the ink |
+| `--ui-button-ghost-ink` | `--ui-button-word` | the ghost variant's text and icon at rest, for a ground that is not a surface (AppShell's top bar sets `--ui-on-chrome`); hover keeps `--ui-ink` on `--ui-surface-2`, a press on `--ui-surface-3`; a panel inside that ground (a popover, a dialog) resets it with `initial` (D102) |
 
 ## Keys
 

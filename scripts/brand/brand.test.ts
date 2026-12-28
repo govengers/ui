@@ -84,6 +84,8 @@ describe('brand derivation', () => {
     const { css, design } = run(sheet(awkward['teal']!), { look: 'neutral' })
     expect(css).toContain('--ui-nav-current: transparent')
     expect(css).toMatch(/--ui-field-ink: light-dark\(#/)
+    // As the links; this brand's are too pale for a chosen row, so it is worked out.
+    expect(css).toMatch(/--ui-button-word: light-dark\(#/)
     expect(css).toContain('--ui-avatar-tint: 0%')
     expect(design).toContain('| Current page | `--ui-on-nav-current` |')
   })

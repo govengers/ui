@@ -55,6 +55,9 @@
   --ui-on-accent: light-dark(#ffffff, #10172b);
   --ui-accent-soft: light-dark(#e1e8fc, #263358);
   --ui-on-accent-soft: light-dark(#16369f, #cfddff);
+  /* What one presses without a box around it is a word in blue, like a link. */
+  --ui-button-word: var(--ui-link);
+  --ui-button-word-hover: var(--ui-link-hover);
   --ui-focus: light-dark(#1a43c8, #93b4ff);
   --ui-selected: light-dark(#e3e9fb, #29324b);
   --ui-primary: light-dark(#1a43c8, #3a62ea);

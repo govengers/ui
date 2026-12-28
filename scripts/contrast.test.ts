@@ -115,7 +115,7 @@ describe('contrast', () => {
     const pressed = (variants: string) => new RegExp(`\\.ui-button${variants}:active:not\\(:disabled, \\[aria-disabled\\]\\) \\{ ([^}]*) \\}`).exec(button)?.[1]
     expect(pressed('')).toBe('transition: none;')
     expect(pressed('\\[data-variant="primary"\\]')).toBe('background: var(--ui-primary-active);')
-    expect(pressed(':is\\(\\[data-variant="secondary"\\], \\[data-variant="ghost"\\]\\)')).toBe('background: var(--ui-button-press); color: var(--ui-ink);')
+    expect(pressed(':is\\(\\[data-variant="secondary"\\], \\[data-variant="ghost"\\]\\)')).toBe('background: var(--ui-button-press); color: var(--_touched, var(--ui-ink));')
     expect(pressed('\\[data-variant="danger"\\]')).toBe('background: var(--ui-danger-fill-active);')
   })
 
