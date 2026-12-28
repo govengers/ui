@@ -12,6 +12,9 @@
 .ui-message__body { min-width: 0; font-size: var(--ui-messages-text); }
 .ui-message__head { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--ui-space-2); line-height: var(--ui-leading-tight); margin-block-end: 0.15rem; }
 .ui-message__name { min-width: 0; font-weight: var(--ui-weight-semibold); overflow-wrap: anywhere; }
+/* A name that can be pressed takes the picture beside it along. */
+.ui-message__side + .ui-message__body .ui-message__name :deep(:is(a, button)) { position: relative; }
+.ui-message__side + .ui-message__body .ui-message__name :deep(:is(a, button))::before { content: ""; position: absolute; inset-block-start: 0; inset-inline-start: calc((var(--ui-message-side) + var(--ui-space-3)) * -1); width: var(--ui-message-side); height: var(--ui-message-side); }
 .ui-message__time { font-size: var(--ui-text-xs); color: var(--ui-muted); }
 .ui-message__text { max-width: var(--ui-measure); overflow-wrap: anywhere; transition: color var(--ui-duration) var(--ui-ease); }
 /* Text as it was typed; what a slot draws keeps its own spaces. */
