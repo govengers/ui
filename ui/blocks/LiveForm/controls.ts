@@ -14,7 +14,10 @@ export function fieldOf(form: HTMLElement, name: string): HTMLElement | null {
 }
 
 /** What names a control by itself: the words of a box, a Switch or a radio. */
-const ownWords = (control: Element | null): string | undefined => (control ? document.getElementById(control.getAttribute('aria-labelledby') ?? '')?.textContent?.trim() || undefined : undefined)
+function ownWords(control: Element | null): string | undefined {
+  const id = control?.getAttribute('aria-labelledby')
+  return id ? document.getElementById(id)?.textContent?.trim() || undefined : undefined
+}
 
 /** What the page calls it, without the star of a required one; the bare name when it is not on the page. */
 export function labelOf(form: HTMLElement, name: string): string {
