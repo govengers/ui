@@ -83,6 +83,7 @@ The sentence is the step's `ask`, else its `say`.
 | Keys | What it does |
 |------|--------------|
 | Arrow Right, Arrow Left | in the card: the button, Back |
+| Enter | in a field that is asked for: on to the next one. It sends a form only from its last field |
 | Tab, Shift+Tab | from the card into the target and back |
 | Escape | leaves the tour; an open dialog stays open |
 
@@ -107,8 +108,11 @@ The card carries `data-agent-ui`: no plan can press its buttons. The plan is the
   mount it on each of them.
 - To show it once: `<Tour :plan="tourSeen('orders') ? null : plan" remember="orders" />`. `forgetTour('orders')`
   lets it start again.
-- A target that is gone (the person closed the dialog) offers Back to the last stop that can be shown, and
-  Skip; the tour goes on by itself once the target is there. On another page it offers the way back.
-- A form that refuses keeps the tour at its button, and the card says which field.
+- It follows the person. Who sends the form early, or opens the page of a later stop, finds the tour there;
+  who closes the dialog a press had opened is asked for that press again.
+- A target that is gone for another reason offers Back to the last stop that can be shown, and Skip; the
+  tour goes on by itself once the target is there. On another page it offers the way back.
+- A press goes on once the page has answered: it waits while the button, its form or its dialog says
+  `aria-busy`. A form or a server that refuses keeps the tour at its button, and the card says why.
 - Four to seven stops. A tour says where things are, not what every field means: that belongs in the
   field's hint.

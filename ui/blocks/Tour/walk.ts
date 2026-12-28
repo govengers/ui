@@ -3,9 +3,9 @@
 import { computed, onBeforeUnmount, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { controlOf, fieldRefusal, fill, formRefusal, isSubmit, press } from '../../agent/act'
+import { answerTo, controlOf, fieldRefusal, fill, press } from '../../agent/act'
 import { refusalText, type Refusal } from '../../agent/refusal'
-import { resolveTarget } from '../../agent/types'
+import { openDialog, resolveTarget } from '../../agent/types'
 import type { TourStop } from './tour'
 
 /** What the person did stays in sight before the tour goes on, in ms. */
@@ -43,10 +43,18 @@ export function useWalk(options: WalkOptions) {
 
   let timer: ReturnType<typeof setTimeout> | undefined
   let watcher: ReturnType<typeof setInterval> | undefined
-  /** The step is done; only the beat is left. */
+  /** The step is done; the page still answers, or only the beat is left. */
   let going = false
-  /** What the next stop shows was on the page already when this one began. */
-  let nextWasThere = false
+  /** Counts what was begun, so that an answer to something older changes nothing. */
+  let turn = 0
+  /** What the page makes of a press on this stop's button. */
+  let answer: ReturnType<typeof answerTo> | undefined
+  /** Where the person stood when this stop was shown, and the later stops that could not be seen from there. */
+  let from: { dialog: HTMLElement | null; path: string | undefined; hidden: number[] } | undefined
+  /** Enter ended the field before: the keyboard goes on to what is asked for now. */
+  let hands = false
+  /** The form of this stop was sent, in whatever way: the first stop that is not about it. */
+  let sent: number | undefined
   /** Taken up again on another page than its own. */
   let stays = false
   /** The pages the stops were seen on: a tour that began here comes back here. */
@@ -64,6 +72,7 @@ export function useWalk(options: WalkOptions) {
     clearTimeout(timer)
     clearInterval(watcher)
     going = false
+    turn += 1
   }
 
   /** `opens`: the page it stands on is opened; not where the person has just gone to another one. */
@@ -76,35 +85,39 @@ export function useWalk(options: WalkOptions) {
     refused.value = ''
     back.value = undefined
     holds.value = false
+    from = answer = sent = undefined
     options.begins(to)
     const path = pathOf(to)
     stays = !opens
     if (opens && path !== undefined && path !== here()) void router?.push(path)
     timer = setTimeout(() => { if (sight.value === 'looking') sight.value = 'gone' }, late)
-    if (next.until === 'press') watcher = setInterval(ahead, again)
+    if (next.until === 'press') watcher = setInterval(() => { if (sight.value === 'there' && ahead() === to + 1) void advance() }, again)
   }
 
-  /** On to the next stop after a beat, unless `check` finds then that the page sent the person back. */
-  function advance(after = beat, check: () => Refusal | undefined = () => undefined): void {
+  /** On to a stop, the next one, after a beat and once the page has answered; not when it sent the person back. */
+  async function advance(after = beat, answered: () => Promise<Refusal | undefined> = async () => undefined, to = index.value! + 1): Promise<void> {
     rest()
     going = true
     refused.value = ''
-    timer = setTimeout(() => {
-      const refusal = check()
-      if (refusal) refuse(refusal)
-      else go(index.value! + 1)
-    }, after)
+    const mine = turn
+    const [refusal] = await Promise.all([answered(), new Promise(resolve => { timer = setTimeout(resolve, after) })])
+    if (mine !== turn) return
+    if (refusal) refuse(refusal)
+    else go(to)
   }
   function refuse(refusal: Refusal): void {
     going = false
     refused.value = refusalText(refusal, t)
+    listen()
+  }
+  /** Asked before the press, so that only what is said after it is its answer. */
+  function listen(): void {
+    const own = control()
+    answer = own ? answerTo(own) : undefined
   }
 
-  /** They found another way, a key or a menu: what the next stop shows is there now. */
-  function ahead(): void {
-    const next = stops.value[(index.value ?? 0) + 1]
-    if (next && sight.value === 'there' && !nextWasThere && resolveTarget(next.target) !== null) advance()
-  }
+  /** A later stop that came into sight since this one was shown: they found another way, or went ahead of the tour. */
+  const ahead = (): number | undefined => from?.hidden.find(at => resolveTarget(stops.value[at]!.target) !== null)
 
   /** The nearest stop before this one that can be shown: what a press opened may lie over the button that opened it. */
   function before(): number | undefined {
@@ -117,22 +130,36 @@ export function useWalk(options: WalkOptions) {
 
   function found(there: boolean): void {
     if (!stop.value || going) return
-    if (!there) {
-      // It was there and is gone: they closed the dialog, or went to another page.
-      if (sight.value === 'there' || (stays && elsewhere.value !== undefined)) sight.value = 'gone'
-    } else {
-      clearTimeout(timer)
-      sight.value = 'there'
-      // Not the page that is still being left: a stop with a page of its own has it from the start.
-      const path = pathOf(index.value!) ?? here()
-      if (path !== undefined) seenOn.set(index.value!, path)
-      options.stands(index.value!, path)
-      const next = stops.value[index.value! + 1]
-      nextWasThere = next !== undefined && resolveTarget(next.target) !== null
-      if (stop.value.until === 'there') advance(0)
-      else if (stop.value.until === 'value') enter(control())
-    }
+    if (!there) return lost()
+    clearTimeout(timer)
+    sight.value = 'there'
+    // Not the page that is still being left: a stop with a page of its own has it from the start.
+    const path = pathOf(index.value!) ?? here()
+    if (path !== undefined) seenOn.set(index.value!, path)
+    options.stands(index.value!, path)
+    from ??= { dialog: openDialog(), path: here(), hidden: stops.value.map((_, at) => at).filter(at => at > index.value! && resolveTarget(stops.value[at]!.target) === null) }
+    listen()
+    const own = control()
+    if (stop.value.until === 'there') void advance(0)
+    else if (stop.value.until === 'value') enter(own)
+    if (hands) own?.focus({ preventScroll: true })
+    hands = false
     back.value = before()
+  }
+
+  /** The target was there and is not any more, or has not come. */
+  function lost(): void {
+    back.value = before()
+    const was = sight.value === 'there'
+    if (!was && !(stays && elsewhere.value !== undefined)) return
+    sight.value = 'gone'
+    if (!was) return
+    // They sent the form themselves, or went where a later stop stands: the tour comes after them.
+    const went = openDialog() !== null && openDialog() !== from?.dialog || here() !== from?.path
+    const to = sent ?? (went ? ahead() : undefined)
+    if (to !== undefined) return void advance(0, undefined, to)
+    // They closed what an earlier press had opened: that press is the next thing to do again.
+    if (back.value !== undefined && !elsewhere.value && stops.value[back.value]!.until === 'press') go(back.value)
   }
 
   function control(): HTMLElement | null {
@@ -153,8 +180,7 @@ export function useWalk(options: WalkOptions) {
     if (stop.value?.until === 'next' || (stop.value?.until === 'value' && !filled(used))) return
     const refusal = fieldRefusal(sentBack)
     if (refusal) return refuse(refusal)
-    const form = used && isSubmit(used) ? used.form : null
-    advance(beat, () => (form ? formRefusal(form) : undefined))
+    void advance(beat, stop.value?.until === 'press' ? answer : undefined)
   }
 
   /** The button does the step, and does not only pass over it. */
@@ -169,7 +195,7 @@ export function useWalk(options: WalkOptions) {
     rest()
     const refusal = stop.value.until === 'value' ? await fill(target, stop.value.value ?? '') : await press(target)
     if (refusal) refuse(refusal)
-    else advance()
+    else void advance()
   }
 
   /** The field the browser sent the person back to when they pressed a button that sends a form. */
@@ -181,8 +207,27 @@ export function useWalk(options: WalkOptions) {
   function onInput(event: Event): void {
     if (stop.value?.until === 'value' && event.target === control()) holds.value = filled(event.target as HTMLElement)
   }
-  document.addEventListener('invalid', onInvalid, true)
-  document.addEventListener('input', onInput, true)
+  const formOf = (target: HTMLElement | null): HTMLFormElement | null => (target ? (controlOf(target) as HTMLInputElement).form ?? target.closest('form') : null)
+  function onSubmit(event: Event): void {
+    const form = formOf(control())
+    if (index.value === undefined || !form || form !== event.target) return
+    const behind = stops.value.findIndex((each, at) => at > index.value! && formOf(resolveTarget(each.target)) !== form)
+    sent = behind < 0 ? stops.value.length : behind
+  }
+  /** Enter says that a field is done. In the middle of a form it would send the half of it. */
+  function onEnter(event: KeyboardEvent): void {
+    const field = control()
+    if (event.key !== 'Enter' || event.isComposing || event.target !== field || !(field instanceof HTMLInputElement) || stop.value?.until !== 'value' || !filled(field)) return
+    // A list that is open takes it; the last field of a form sends it, as everywhere.
+    if (field.getAttribute('aria-expanded') === 'true' || !field.form) return
+    const next = stops.value[index.value! + 1]
+    if (!next || formOf(resolveTarget(next.target)) !== field.form) return
+    event.preventDefault()
+    hands = true
+    void advance(0)
+  }
+  const heard = { invalid: onInvalid, input: onInput, submit: onSubmit, keydown: onEnter as (event: Event) => void }
+  for (const [type, hear] of Object.entries(heard)) document.addEventListener(type, hear, true)
 
   /** Another tour, or none. `kept`: it was here before, at that stop. */
   function set(list: TourStop[], kept?: { index: number; path?: string | undefined }): void {
@@ -199,8 +244,7 @@ export function useWalk(options: WalkOptions) {
   }
   onBeforeUnmount(() => {
     rest()
-    document.removeEventListener('invalid', onInvalid, true)
-    document.removeEventListener('input', onInput, true)
+    for (const [type, hear] of Object.entries(heard)) document.removeEventListener(type, hear, true)
   })
 
   return { stops, index, stop, sight, refused, back, elsewhere, does, skips, go, next, found, acted, set, leave }

@@ -196,3 +196,87 @@ test('for a demonstration the button does the step; a closing word offers the st
   expect(heard).toEqual(['step 0', 'step 1', 'step 0'])
   end()
 })
+
+/** A button that opens a form with two fields, as a dialog would: closed it is off the page. */
+function shop(steps: DriveStep[]) {
+  const all = stage('<p id="list">List</p><button id="open" type="button">New</button>', steps)
+  const form = () => all.page.querySelector('form')
+  all.by('open').addEventListener('click', () => {
+    all.page.insertAdjacentHTML('beforeend', '<form><input id="name" name="name"><input id="city" name="city"><button id="save">Save</button><button id="cancel" type="button">Cancel</button></form>')
+    form()!.addEventListener('submit', event => { event.preventDefault(); form()!.remove(); all.page.insertAdjacentHTML('beforeend', '<p id="row">There it is</p>') })
+    all.by('cancel').addEventListener('click', () => form()!.remove())
+  })
+  const write = (id: string, value: string) => { all.by(id).focus(); all.by(id).value = value; all.by(id).dispatchEvent(new Event('input', { bubbles: true })) }
+  return { ...all, form, write }
+}
+const whole = [press('open'), type('name', 'x'), type('city', 'y'), press('save'), look('row')]
+
+test('Enter in a field goes on to the next one and does not send the half of the form', async () => {
+  const { heard, by, write, form, end } = shop(whole)
+  await wait(40)
+  by('open').click()
+  await wait(460)
+  write('name', 'Hartwig')
+  expect(key(by('name'), 'Enter').defaultPrevented).toBe(true)
+  await wait(60)
+  expect([heard.at(-1), words()]).toEqual(['step 2', 'type city'])
+  expect(form()).not.toBeNull()
+  write('city', 'Fulda')
+  key(by('city'), 'Enter')
+  await wait(60)
+  // The last one leads to the button, where Enter presses it.
+  expect([heard.at(-1), document.activeElement === by('save')]).toEqual(['step 3', true])
+  end()
+})
+
+test('they send the form by themselves: the tour is behind it, not at a field that has gone', async () => {
+  const { heard, by, form, end } = shop(whole)
+  await wait(40)
+  by('open').click()
+  await wait(460)
+  form()!.requestSubmit()
+  await wait(560)
+  expect([heard.at(-1), words()]).toEqual(['step 4', 'look row'])
+  end()
+})
+
+test('they close what a press had opened: the tour goes back to that press', async () => {
+  const { heard, by, end } = shop(whole)
+  await wait(40)
+  by('open').click()
+  await wait(460)
+  by('cancel').click()
+  await wait(560)
+  expect([heard.at(-1), words()]).toEqual(['step 0', 'press open'])
+  end()
+})
+
+test('they go ahead of the tour to another page: it follows', async () => {
+  const { heard, page, router, end } = stage('<p id="a">A</p>', [look('a'), press('go'), look('b')])
+  await wait(40)
+  page.innerHTML = '<p id="b">B</p>'
+  void router().push('/orders')
+  await wait(560)
+  expect([heard.at(-1), words()]).toEqual(['step 2', 'look b'])
+  end()
+})
+
+test('a server that takes its time and then refuses: the tour waits, and stays', async () => {
+  const { heard, by, page, end } = stage('<button id="pay" type="button">Pay</button><p id="done">Done</p>', [press('pay'), look('done')])
+  await wait(40)
+  let answer = 'The bank did not take it.'
+  by('pay').addEventListener('click', () => {
+    by('pay').setAttribute('aria-busy', 'true')
+    setTimeout(() => { by('pay').removeAttribute('aria-busy'); if (answer) page.insertAdjacentHTML('beforeend', `<p role="alert">${answer}</p>`) }, 600)
+  })
+  by('pay').click()
+  await wait(520)
+  expect(heard).toEqual(['step 0'])
+  await wait(320)
+  expect([heard.length, words()]).toEqual([1, 'Pay: The bank did not take it.'])
+  answer = ''
+  by('pay').click()
+  await wait(900)
+  expect(heard).toEqual(['step 0', 'step 1'])
+  end()
+})
