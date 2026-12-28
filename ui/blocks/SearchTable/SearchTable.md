@@ -15,7 +15,7 @@ laws: [cognitive-load, doherty-threshold, flow, parkinsons-law, postels-law, sel
 The live list of the `ListPage` recipe (D32) over one livewire list read: one row with the search, the
 filters as chips and the tools of the view (a [FilterBar](../../FilterBar/FilterBar.md)), the `Table` with order,
 ticked rows and a row menu, and the pager in offset or cursor mode. On a phone the row is the search and one button,
-"Filter and sort", with a sheet behind it. With ticked rows their bar stands in the place of the toolbar. Loading,
+"Filter and sort", with a sheet behind it. With ticked rows their bar stands in the place of the toolbar, on a phone at the lower edge of the screen. Loading,
 refused, empty and stale states are built in, and with `sync-query` all of it stands in the address. The facet filter
 is a sibling block: the page passes its document in as `filter`.
 
@@ -153,7 +153,8 @@ URL (`syncQuery`) let the agent link to a list state. A `role="status"` says wha
 - A failed read says why, with Retry: in the place of the rows, or on a line under the rows and the
   total of the query before, which stay (livewire D76, its first page never arrives). What is not there or
   not for this person (`not_found`, `forbidden`) has no Retry, because asking again changes nothing.
-- Ticks outlive a search, a filter and a page, and the bar says how many of them are not shown. A ticked row that
+- Ticks outlive a search, a filter and a page, and the bar says how many of them are not shown. To look for more, the keyboard
+  goes back into the toolbar (the page's `/`): it has its place again then, and the bar lies over the head of the table. A ticked row that
   somebody deletes is ticked no longer.
 - Below 34rem of its own width the Table shows its rows in two lines; the order stands in the sheet then, "Select all" in
   the bar of the ticked rows. Without a search, toolbar or tools there is no sheet, and Table has its own line for both.

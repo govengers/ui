@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, defineComponent, onScopeDispose, provide, ref, type PropType } from 'vue'
 import { createLivePair, type LivePair, type WebSocketLike } from '@/api/runtime'
-import { livePairKey, useLiveConnection } from '@/api/vue'
-import { calls, live, type Customer, type CustomersFilter, type CustomerStatus, type OrdersFilter, type OrderStatus } from '@/fake/api'
+import { livePairKey, useLiveConnection, useLivePair } from '@/api/vue'
+import { calls, downloads, live, type Customer, type CustomersFilter, type CustomerStatus, type OrdersFilter, type OrderStatus } from '@/fake/api'
 import { engine } from '@/fake/live'
 import SearchTable from './SearchTable.vue'
 import Badge from '../../Badge/Badge.vue'
@@ -45,15 +45,13 @@ const rowActions = (row: Customer): MenuItem[] => [
     : { label: 'Put on hold', icon: 'pause', action: 'updateCustomer', run: () => void connection.value.call(calls.updateCustomer, { id: row.id }, { status: 'onHold' }) },
 ]
 const picked = ref<TableKey[]>([])
-/** An application asks its server for the file; with all that match it sends the filter, not the keys. */
-function download(all: boolean): void {
-  const countries = clauses.value.find(({ key }) => key === 'country')?.values
-  const rows = engine.store.tables.customers.filter((row) => (all ? !countries || countries.includes(row.country) : picked.value.includes(row.id)))
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob([rows.map((row) => `${row.name};${row.email}`).join('\n')], { type: 'text/csv' }))
-  link.download = 'customers.csv'
+const pair = useLivePair()
+/** The server writes the file: the filter names what goes into it, all that match or the ticked ones. */
+async function download(filter: CustomersFilter | undefined): Promise<void> {
+  const { blob } = await pair.value.client.download(downloads.customers, { filter, format: 'csv' })
+  const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'customers.csv' })
   link.click()
-  URL.revokeObjectURL(link.href)
+  setTimeout(() => URL.revokeObjectURL(link.href))
 }
 
 // What is still to come in, and the newest orders.
@@ -138,14 +136,14 @@ const misspelt = ref('roestwerk')
       <template #cell-country="{ row }">{{ formatCountry(row.country, 'en') }}</template>
       <template #cell-status="{ row }"><Badge v-if="row.status === 'onHold'" variant="warning">{{ statusNames[row.status] }}</Badge><template v-else>{{ statusNames[row.status] }}</template></template>
       <template #cell-revenue="{ row }">{{ euros(row.revenue) }}</template>
-      <template #bulk="{ allMatching }"><Button size="sm" data-action="exportCustomers" @click="download(allMatching)"><template #icon><Icon name="download" /></template>Export</Button></template>
+      <template #bulk="{ selected: ticked, allMatching, filter }"><Button size="sm" data-action="exportCustomers" @click="download(allMatching ? filter : { where: { field: 'id', op: 'in', value: ticked.map(String) } })"><template #icon><Icon name="download" /></template>Export</Button></template>
     </SearchTable>
   </section>
 
   <section>
     <h2>What is still to come in, the late ones first</h2>
     <SearchTable :target="live.orders" :filter="waiting" :columns="orderColumns" row-key="id" :default-sort="{ key: 'dueAt', direction: 'asc' }" density="compact"
-      :group-by="(order) => (order.late ? 'late' : 'due')" :groups="urgency" caption="Orders that wait for payment">
+      :group-by="(order) => (order.late ? 'late' : 'due')" :groups="urgency" caption="Orders that wait for payment" :noun="(n) => (n === 1 ? 'order' : 'orders')">
       <template #cell-dueAt="{ row }">{{ row.dueAt ? formatDate(row.dueAt, 'en') : '' }}</template>
       <template #cell-total="{ row }">{{ euros(row.total) }}</template>
       <template #total-total="{ rows }">{{ euros(sum(rows.map((row) => row.total))) }}</template>

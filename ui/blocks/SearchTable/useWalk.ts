@@ -94,7 +94,12 @@ export function useWalk<Item>(list: WalkedList<Item>): ComputedRef<Walk<Item>> {
   }
   function go(to: number): void {
     const row = held.value.rows[to - held.value.start]
-    if (row !== undefined) return show(row)
+    if (row !== undefined) {
+      // Back before the next page has come: that one is not wanted any more.
+      if (wanted.value !== undefined) list.turnTo(Math.floor(held.value.start / list.size()))
+      wanted.value = undefined
+      return show(row)
+    }
     wanted.value = to
     list.turnTo(Math.floor(to / list.size()))
   }

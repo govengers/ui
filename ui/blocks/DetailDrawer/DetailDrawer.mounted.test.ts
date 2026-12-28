@@ -2,7 +2,7 @@
 // what stands there when one is gone, beside the list where both have room and over it where they have not, the address
 // both ways, and where the focus is afterwards. jsdom lays nothing out, so the width comes from here.
 import { afterEach, beforeEach, expect, test } from 'bun:test'
-import { defineComponent, h, inject, ref, useTemplateRef, type Component, type Ref } from 'vue'
+import { defineComponent, h, inject, nextTick, ref, useTemplateRef, type Component, type Ref } from 'vue'
 import { useRouter, type Router } from 'vue-router'
 import { live, type Customer } from '../../../demo/src/fake/api'
 import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
@@ -98,6 +98,18 @@ for (const mode of ['offset', 'cursor'] as const) {
     button('Previous one').click()
     await settle(8)
     expect([name(), names()[2]]).toEqual([all[2], all[2]!])
+  })
+
+  test(`back again before the next page has come: that one is not wanted any more (${mode})`, async () => {
+    await show({ mode })
+    rows()[2]!.click()
+    await settle()
+    const before = names()
+    button('Next one').click()
+    await nextTick()
+    button('Previous one').click()
+    await settle(8)
+    expect([name(), names()]).toEqual([before[2], before])
   })
 }
 
