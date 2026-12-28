@@ -128,7 +128,7 @@ function wideOnes(root: string, contracts: readonly Contract[]): Set<string> {
 }
 
 /** What listens to keys or lies over the page as soon as it is there. */
-const alone = ({ name, uses }: Contract): boolean => ['Spotlight', 'AgentCursor', 'Tour', 'Lightbox', 'CommandPalette', 'shortcuts', 'undo'].includes(name) || uses.includes('shortcuts') || uses.includes('Spotlight')
+const alone = ({ name, uses }: Contract): boolean => ['Spotlight', 'AgentCursor', 'Tour', 'Lightbox', 'CommandPalette', 'WhatsNew', 'shortcuts', 'undo'].includes(name) || uses.includes('shortcuts') || uses.includes('Spotlight')
 
 const opens = ({ name, uses, group }: Contract): boolean => group === 'Overlays' || ['Popover', 'Menu', 'place', 'modal', 'Combobox', 'Dialog', 'Sheet'].some(each => uses.includes(each) && name !== 'Tooltip')
 
