@@ -77,7 +77,7 @@ export const en = {
     project: '{id} belongs to {name} | {id} belongs to {name} | {id} belong to {name}', noProject: '{id} belongs to no project now | {id} belongs to no project now | {id} belong to no project now', taskDone: 'Ticked: {text}', taskOpen: 'Open again: {text}',
     approved: '{id} is approved', sentBack: '{id} goes back to {name}', accepted: '{id} goes to {name}, cycle {number}', declined: '{id} is declined',
     datesMoved: '{phase} moves to {dates}', datesKept: '{phase} keeps its dates',
-    phaseMoved: '{phase} is now {dates}', linked: '{phase} starts after {other}', unlinked: '{phase} no longer waits for {other}', signed: 'You signed "{gate}"', noted: 'Your note is on {project}',
+    phaseMoved: '{phase} is now {dates}', linked: '{phase} starts after {other}', waits: '{phase} waits for {other} now', unlinked: '{phase} no longer waits for {other}', signed: 'You signed "{gate}"', noted: 'Your note is on {project}',
     phaseCreated: '{phase} is in the plan of {project}', phaseRenamed: 'It is called {phase} now', phaseDone: '{phase} is done', phaseOpen: '{phase} is not done yet', phaseDeleted: '{phase} is out of the plan',
     planned: '{id} goes to {name}', plannedWeek: '{id} is planned {week}', plannedBoth: '{id} goes to {name} {week}', unplanned: '{id} is in the backlog again', balanced: '{n} issues moved | {n} issue moved | {n} issues moved', closed: 'Cycle {number} is closed',
   },

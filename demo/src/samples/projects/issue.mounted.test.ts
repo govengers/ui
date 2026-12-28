@@ -142,6 +142,7 @@ describe('the page of an issue', () => {
     expect(said(document.body)).toContain('FW-221 already waits for FW-214.')
     await link('Frost protection')
     expect(stored(app, 'FW-214').blockedBy).toEqual(['HW-88', 'FW-217'])
+    expect(said(document.body)).toContain('FW-214 waits for FW-217 now')
     await press(button('It no longer waits for FW-217', app.root))
     expect(stored(app, 'FW-214').blockedBy).toEqual(['HW-88'])
   })

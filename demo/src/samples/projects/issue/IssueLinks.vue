@@ -16,7 +16,7 @@ import IssueRow from './IssueRow.vue'
 const props = defineProps<{ record: IssueRecord }>()
 const { t } = useI18n()
 const connection = useLiveConnection()
-const { updateIssue } = useCommands()
+const { linkIssues } = useCommands()
 
 const adding = ref(false)
 const field = useTemplateRef<{ focus: () => void }>('field')
@@ -34,9 +34,9 @@ const search: OptionSearch = async (text, signal) => {
 async function add(id: string | number | null): Promise<void> {
   if (id === null) return
   adding.value = false
-  await updateIssue(props.record.issue, { blockedBy: [...props.record.issue.blockedBy, String(id)] })
+  await linkIssues(props.record.issue, String(id))
 }
-const remove = (id: string): unknown => updateIssue(props.record.issue, { blockedBy: props.record.issue.blockedBy.filter((other) => other !== id) })
+const remove = (id: string): unknown => linkIssues(props.record.issue, id, true)
 </script>
 
 <template>

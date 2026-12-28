@@ -76,7 +76,7 @@ export const de: Same<typeof en> = {
     project: '{id} gehört zu {name} | {id} gehört zu {name} | {id} gehören zu {name}', noProject: '{id} gehört zu keinem Projekt mehr | {id} gehört zu keinem Projekt mehr | {id} gehören zu keinem Projekt mehr', taskDone: 'Abgehakt: {text}', taskOpen: 'Wieder offen: {text}',
     approved: '{id} ist freigegeben', sentBack: '{id} geht zurück an {name}', accepted: '{id} geht an {name}, Zyklus {number}', declined: '{id} ist abgelehnt',
     datesMoved: '{phase} ist jetzt am {dates}', datesKept: '{phase} behält den Termin',
-    phaseMoved: '{phase} ist jetzt {dates}', linked: '{phase} beginnt nach {other}', unlinked: '{phase} wartet nicht mehr auf {other}', signed: 'Du hast "{gate}" unterschrieben', noted: 'Deine Notiz steht bei {project}',
+    phaseMoved: '{phase} ist jetzt {dates}', linked: '{phase} beginnt nach {other}', waits: '{phase} wartet jetzt auf {other}', unlinked: '{phase} wartet nicht mehr auf {other}', signed: 'Du hast "{gate}" unterschrieben', noted: 'Deine Notiz steht bei {project}',
     phaseCreated: '{phase} steht im Plan von {project}', phaseRenamed: 'Sie heißt jetzt {phase}', phaseDone: '{phase} ist fertig', phaseOpen: '{phase} ist noch nicht fertig', phaseDeleted: '{phase} ist aus dem Plan',
     planned: '{id} geht an {name}', plannedWeek: '{id} ist {week} geplant', plannedBoth: '{id} geht {week} an {name}', unplanned: '{id} ist wieder im Vorrat', balanced: '{n} Aufgaben verschoben | {n} Aufgabe verschoben | {n} Aufgaben verschoben', closed: 'Zyklus {number} ist abgeschlossen',
   },

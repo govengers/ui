@@ -84,6 +84,8 @@ export function useCommands() {
 
     createIssue: (issue: NewIssue, options?: Options) => run(say('created', { title: issue.title }), calls.createIssue, {}, issue, options),
     updateIssue: (issue: Named | Issue, patch: IssuePatch, options?: Options) => run(changed(issue.id, patch), calls.updateIssue, { id: issue.id }, patch, options, planned(issue, patch)),
+    /** It waits for the other one from now on, or no longer. */
+    linkIssues: ({ id, blockedBy }: Named & Pick<Issue, 'blockedBy'>, other: string, remove = false) => run(say(remove ? 'unlinked' : 'waits', { phase: id, other }), calls.updateIssue, { id }, { blockedBy: remove ? blockedBy.filter((each) => each !== other) : [...blockedBy, other] }),
     bulkUpdateIssues: (ids: readonly string[], patch: IssuePatch, options?: Options) => run(ids.length === 1 ? changed(ids[0]!, patch) : manyChanged(ids.length, patch), calls.bulkUpdateIssues, {}, { ids: [...ids], ...patch }, options),
     moveIssue: ({ id }: Named, status: Status, position: number) => run(changed(id, { status }), calls.moveIssue, { id }, { status, position }),
     deleteIssue: ({ id }: Named, options?: Options) => run(say('deleted', { id }), calls.deleteIssue, { id }, undefined, options),
