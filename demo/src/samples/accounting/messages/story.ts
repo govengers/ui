@@ -1,0 +1,48 @@
+// The guided story: from ten open bank lines to a filed return. Every figure is given by story.ts.
+const en = {
+  goal: 'Close November: from ten open bank lines to a filed return',
+  open: 'The VAT return for November is due on {day}, and {n} bank lines have no reason yet. Ledger plus open lines is always the bank statement, {statement}.',
+  discount: '{less} less than invoiced is the {percent} % discount this customer was promised. The entry is written already: confirm it.',
+  clear: '{n} more leave no doubt: a number, a rule or a balance fits. Take them in one press.',
+  slip: 'Somebody scanned a fuel receipt over the same amount. Confirm, and Bills has one document less to check, too.',
+  swapped: 'The bank\'s text says {written}, the invoice is {meant}: two digits swapped. Customer and amount fit, so confirm it.',
+  power: 'The bill for November\'s electricity, by its number. After this one a single line is left.',
+  unknown: '{amount} from {party}, and nobody here knows him. Open his line.',
+  ask: 'Do not guess, ask.',
+  send: 'The question is written already. Send it to Jonas.',
+  answered: 'Jonas knows him: he pays for Café Zwieback, but only a part. {rest} of that invoice stay open. Confirm it.',
+  agree: 'Ledger and bank agree at {statement}. On to the return.',
+  return: '{due} to pay, and one bill of November is not in it yet. Open it.',
+  bill: 'What was read stands beside the paper: {gross}, of which {vat} is VAT. Approve it.',
+  back: 'Those {vat} are taken off: {due} to pay. Each line of the form opens to the entries behind it.',
+  sure: 'Everything else is checked. This tick only a person can set.',
+  file: 'File it. This is a sample: nothing leaves your browser.',
+  yes: 'It asks once, because nobody can take a filed return back.',
+  receipt: 'Filed, with a ticket to prove it. From now on nothing in November can be changed, only reversed.',
+  end: 'The {due} go out by themselves on {date}, and the chart says what is left until wages are due. The rest is yours to try.',
+}
+
+const de: typeof en = {
+  goal: 'Den November abschließen: von zehn offenen Umsätzen zur übermittelten Voranmeldung',
+  open: 'Die Umsatzsteuer für November ist am {day} fällig, und {n} Bankumsätze sind noch nicht zugeordnet. Buchhaltung plus offene Umsätze ergibt immer den Kontoauszug, {statement}.',
+  discount: '{less} weniger als berechnet: das sind die {percent} % Skonto, die der Kunde ziehen darf. Die Buchung steht schon da, bestätige sie.',
+  clear: 'Bei {n} weiteren gibt es keinen Zweifel: Nummer, Regel oder Saldo passen. Nimm sie auf einmal.',
+  slip: 'Jemand hat einen Tankbeleg über denselben Betrag gescannt. Bestätige, dann ist auch bei den Belegen einer weniger zu prüfen.',
+  swapped: 'Im Verwendungszweck steht {written}, die Rechnung ist {meant}: zwei Ziffern vertauscht. Kunde und Betrag passen, also bestätige.',
+  power: 'Der Strom für November, an der Belegnummer erkannt. Danach ist noch ein Umsatz offen.',
+  unknown: '{amount} von {party}, und den kennt hier niemand. Öffne den Umsatz.',
+  ask: 'Nicht raten, nachfragen.',
+  send: 'Die Frage ist schon geschrieben. Schick sie an Jonas.',
+  answered: 'Jonas kennt ihn: er zahlt für das Café Zwieback, aber nur einen Teil. {rest} der Rechnung bleiben offen. Bestätige.',
+  agree: 'Buchhaltung und Bank stimmen überein: {statement}. Weiter zur Voranmeldung.',
+  return: '{due} sind zu zahlen, und ein Beleg aus dem November fehlt darin noch. Öffne ihn.',
+  bill: 'Was gelesen wurde, steht neben dem Papier: {gross}, davon {vat} Umsatzsteuer. Gib ihn frei.',
+  back: 'Die {vat} sind abgezogen: {due} sind zu zahlen. Jede Zeile des Vordrucks öffnet die Buchungen dahinter.',
+  sure: 'Alles andere ist geprüft. Diesen Haken kann nur ein Mensch setzen.',
+  file: 'Übermittle sie. Das ist ein Beispiel: nichts verlässt deinen Browser.',
+  yes: 'Hier wird einmal gefragt, denn eine übermittelte Voranmeldung nimmt niemand zurück.',
+  receipt: 'Übermittelt, mit Transferticket. Ab jetzt lässt sich im November nichts mehr ändern, nur noch stornieren.',
+  end: 'Die {due} werden am {date} von selbst abgebucht, und der Verlauf zeigt, was bis zu den Löhnen bleibt. Der Rest gehört dir.',
+}
+
+export const storyTexts = { en, de }

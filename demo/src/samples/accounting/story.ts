@@ -1,0 +1,69 @@
+// The guided story (specification, part 7): from ten open bank lines to a filed return for November.
+// A step names what to press by the row and the action, so it holds at every width; what it says is
+// asked when it begins, with the figures of the books as they stand then.
+import { formatNumber } from '../../../../ui/format'
+import type { Story, StoryStep } from '../sample'
+import { storyTexts } from './messages/story'
+import { sum } from './rules/money'
+import { billGross } from './rules/posting'
+import { vatDueOf } from './rules/vat'
+import { books } from './state/books'
+import { bank, clear, customerOf, figuresOf, openOf, toPlace } from './state/derived'
+
+const month = '2026-11'
+type Key = keyof typeof storyTexts.en
+type Named = Record<string, string | number>
+
+const lang = (): 'en' | 'de' => (document.documentElement.lang === 'de' ? 'de' : 'en')
+const money = (cents: number): string => formatNumber(cents / 100, lang(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace('-', '\u2212')
+const weekday = (day: string): string => new Intl.DateTimeFormat(lang(), { weekday: 'long' }).format(new Date(`${day}T12:00`))
+const date = (day: string): string => day.split('-').reverse().join('.')
+const due = (): string => money(figuresOf(month)['83'] ?? 0)
+/** The bill of November that waits to be checked. */
+const bill = () => books.bills['b11']!
+
+const say = (key: Key, named: () => Named = () => ({})) => (): string => {
+  const values = named()
+  return storyTexts[lang()][key].replace(/\{(\w+)\}/g, (_, name: string) => String(values[name] ?? ''))
+}
+const at = (selector: string): StoryStep['target'] => ({ selector })
+const row = (id: string, control = '[data-action="placeLine"]'): StoryStep['target'] => at(`[data-page="bank.lines"] [data-row="${id}"] ${control}`)
+
+/** What was invoiced and is waived with this line. */
+const discount = (id: string): Named => {
+  const { match } = books.lines[id]!
+  const [first] = match?.kind === 'items' ? match.items : []
+  const waived = match?.kind === 'items' ? sum((match.rest?.postings ?? []).map(({ amount }) => amount)) : 0
+  return { less: money(waived), percent: customerOf(books.invoices[first?.id ?? '']?.customer ?? '')?.discount?.percent ?? 0 }
+}
+/** What stays open on the invoice this line pays a part of. */
+const restAfter = (id: string): number => {
+  const { match, placed } = books.lines[id]!
+  const [first] = match?.kind === 'items' ? match.items : []
+  return first === undefined ? 0 : openOf(first) - (placed ? 0 : first.amount)
+}
+
+export const story: Story = {
+  goal: storyTexts.en.goal,
+  steps: [
+    { path: '/', target: at('[data-page="bank.lines"] .equation'), look: true, say: say('open', () => ({ day: weekday(vatDueOf(month)), n: toPlace.value.length, statement: money(bank.value.statement) })) },
+    { target: row('t17'), say: say('discount', () => discount('t17')) },
+    { target: at('[data-page="bank.lines"] [data-action="placeClearLines"]'), say: say('clear', () => ({ n: clear.value.length })) },
+    { target: row('t26'), say: say('slip') },
+    { target: row('t32'), say: say('swapped', () => ({ written: '0129', meant: '0192' })) },
+    { target: row('t34'), say: say('power') },
+    { target: row('t29', '.ui-item__press'), say: say('unknown', () => ({ amount: money(books.lines['t29']!.amount), party: books.lines['t29']!.party })) },
+    { target: at('[data-page="bank.lines"] [data-pane="main"] .ui-pane-foot > :last-child'), say: say('ask') },
+    { target: at('[data-page="bank.lines"] [data-action="askAboutLine"]'), say: say('send') },
+    { target: row('t29'), say: say('answered', () => ({ rest: money(restAfter('t29')) })) },
+    { target: at('[data-page="bank.lines"] .next a[href*="/vat"]'), say: say('agree', () => ({ statement: money(bank.value.statement) })) },
+    { target: at('[data-page="vat.return"] [data-check="bills"] a'), say: say('return', () => ({ due: due() })) },
+    { target: at('[data-page="bills.check"] [data-action="approveBill"]'), say: say('bill', () => ({ gross: money(billGross(bill())), vat: money(bill().vat) })) },
+    { path: `/vat/${month}`, target: at('[data-page="vat.return"] .lead'), look: true, say: say('back', () => ({ vat: money(bill().vat), due: due() })) },
+    { target: at('[data-page="vat.return"] [data-check="mine"] input'), say: say('sure') },
+    { target: at('[data-page="vat.return"] [data-opens="fileReturn"]'), say: say('file') },
+    { target: at('dialog[open] [data-action="fileReturn"]'), say: say('yes') },
+    { target: at('[data-page="vat.return"] .receipt'), look: true, say: say('receipt') },
+    { path: '/bills/pay', target: at('[data-page="bills.pay"] .direct'), look: true, say: say('end', () => ({ due: due(), date: date(vatDueOf(month)) })) },
+  ],
+}
