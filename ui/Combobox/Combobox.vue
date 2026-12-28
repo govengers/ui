@@ -234,6 +234,8 @@ defineExpose({ focus: () => input.value?.focus() })
 @media (hover: hover) {
   .ui-combobox__button:hover:not(:disabled) { color: var(--ui-ink); }
 }
+/* The arrow of a list stands where a Select has it, whatever the look leaves beside the words. */
+.ui-combobox__chevron { min-width: max(var(--ui-control-h), calc(var(--ui-icon-md) + 2 * (var(--ui-control-px) + var(--ui-border-width)))); }
 .ui-combobox__chevron > svg { transition: rotate var(--ui-duration-fast) var(--ui-ease), opacity var(--ui-duration-fast) var(--ui-ease); }
 .ui-combobox[data-open] .ui-combobox__chevron > svg { rotate: calc(var(--ui-moves) * 180deg); }
 /* A fast answer shows no spinner. */
