@@ -183,6 +183,8 @@ test('with room a press shows the customer beside the list, the arrows go on, an
   const beside = () => view.root.querySelector('aside h2')?.textContent
   await press(view.row(first).querySelector('td:last-of-type')!.previousElementSibling!)
   expect([beside(), view.here().path, view.here().query['item'], view.row(first).getAttribute('aria-current')]).toEqual([first, '/customers', view.row(first).dataset['key'], 'true'])
+  // The names get the room of the menus.
+  expect(view.root.querySelectorAll('.ui-table__row [aria-haspopup="menu"]')).toHaveLength(0)
   key(document.activeElement!, 'ArrowDown')
   await settle(6)
   expect(beside()).toBe(second)
@@ -191,6 +193,7 @@ test('with room a press shows the customer beside the list, the arrows go on, an
   expect([beside(), view.here().query['page']]).toEqual([second, '2'])
   await press(view.root.querySelector('aside [aria-label="Close"]')!)
   await until(() => beside() === undefined)
+  expect(view.root.querySelectorAll('.ui-table__row [aria-haspopup="menu"]')).toHaveLength(5)
   // The page of a record goes through this list.
   expect(wayOf('customers')).toMatchObject({ before: 25, total: 30, address: '/customers?page=2' })
 })
@@ -207,13 +210,16 @@ test('without room a press leads to the page of the customer; a link with one op
   TestResizeObserver.last!.report()
 })
 
-test('a view is one press, keeps the filters and begins at the first page', async () => {
+test('a view is one press, keeps the filters and begins at the first page; its name is not in every row', async () => {
   const view = await open('/customers?page=2&country=DE', 90)
+  const heads = () => [...view.root.querySelectorAll('.ui-table thead th')].map((head) => head.textContent!.trim())
+  expect(heads()).toContain('Status')
   const tab = [...view.root.querySelectorAll<HTMLAnchorElement>('.ui-tabs a')].find((link) => link.textContent!.startsWith('On hold'))!
   expect(tab.getAttribute('href')).toBe('/customers?country=DE&tab=onHold')
   await view.router.push(tab.getAttribute('href')!)
   await settle(8)
   expect(view.rows().length).toBe(Number(tab.textContent!.replace(/\D/g, '')))
+  expect(heads()).not.toContain('Status')
 })
 
 test('the foot is the sum of every customer the view and the filters leave, not of the rows on this page', async () => {

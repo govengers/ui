@@ -65,6 +65,8 @@ const search = ref('')
 const tabList = computed(() => tabs(t))
 const tab = computed(() => tabList.value.find(item => item.value === route.query['tab']) ?? tabList.value[0]!)
 const where = (conditions: unknown[]): FilterDocument => (conditions.length > 0 ? { where: { and: conditions } } : {})
+/** In a view of one status the column would say its name in every row. */
+const shown = computed(() => columnChoice.shown.value.filter(({ key }) => key !== 'status' || !tab.value.status))
 const view = computed(() => (tab.value.status ? [{ field: 'status', op: 'eq', value: tab.value.status }] : []))
 const base = computed(() => where(view.value))
 const filter = computed(() => toFilterDocument(clauses.value, { base: base.value, facets: facetList.value }) as CustomersFilter)
@@ -188,16 +190,17 @@ function onRows(rows: Customer[]): void {
     <FirstCustomer v-if="firstUse" @create="creating = true" />
     <DetailDrawer v-else v-model="open" :walk="list?.walk" :item="list?.walk.row" :target="live['customers.item']" :title="customer => customer.name" :figures="figuresOf" :to="id => detailRoute(String(id))" sync-query>
       <template #list="{ beside }">
-        <!-- Beside the list a press on a row shows it there. Where there is no room for that, it leads to the customer. -->
-        <SearchTable ref="list" v-model:selected="selected" v-model:search="search" :target="live.customers" way="customers" :filter="filter" :columns="columnChoice.shown.value" row-key="id" :default-sort="defaultSort"
-          :open="beside || open !== null ? open : undefined" :row-to="row => detailRoute(row.id)" :row-actions="rowMenu" :noun="n => t('customers.list.noun', n)" :search-label="t('customers.list.searchLabel')" :caption="t('customers.list.title')" :empty-title="t('customers.list.emptyView')"
+        <!-- Beside the list a press on a row shows it there, one step from all that its menu has: the names get the room of the
+             menus. Where there is no room for that, a press leads to the customer. -->
+        <SearchTable ref="list" v-model:selected="selected" v-model:search="search" :target="live.customers" way="customers" :filter="filter" :columns="shown" row-key="id" :default-sort="defaultSort"
+          :open="beside || open !== null ? open : undefined" :row-to="row => detailRoute(row.id)" :row-actions="beside && open !== null ? undefined : rowMenu" :noun="n => t('customers.list.noun', n)" :search-label="t('customers.list.searchLabel')" :caption="t('customers.list.title')" :empty-title="t('customers.list.emptyView')"
           searchable selectable sync-query @update:open="id => (open = id ?? null)" @rows="onRows">
           <template #toolbar><FacetFilter v-model="clauses" :facets="facetList" :distinct="live['customers.distinct']" :base-filter="base" :search="search" sync-query /></template>
           <template #tools><ColumnsPicker :choice="columnChoice" /></template>
           <template #cell-status="{ row }"><Badge :variant="statusTone[row.status]" :plain="!statusTone[row.status]" :class="{ usual: row.status === 'active' }">{{ t(statusKeys[row.status]) }}</Badge></template>
           <template #cell-country="{ row }">{{ names.country(row.country) }}</template>
           <template #cell-owner="{ row }">{{ names.owner(row.owner) }}</template>
-          <template #cell-activeAt="{ row }"><template v-if="row.lastOrderAt">{{ names.age(row.lastOrderAt) }}</template><span v-else class="none">{{ t('customers.list.noOrder') }}</span></template>
+          <template #cell-activeAt="{ row }"><template v-if="row.lastOrderAt">{{ names.age(row.lastOrderAt) }}</template><span v-else class="none">{{ t('customers.list.noOrder', { age: names.age(row.activeAt) }) }}</span></template>
           <!-- Nothing to pay is an empty cell: a text without letters, for with no text at all the table would write 0. -->
           <template #cell-waiting="{ row }"><span v-if="row.waiting > 0" class="waiting"><span v-if="row.late" class="late">{{ t('customers.list.late') }}</span>{{ names.money(row.waiting) }}</span><template v-else>{{ '' }}</template></template>
           <template #cell-revenue="{ row }">{{ names.money(row.revenue) }}</template>
@@ -226,6 +229,12 @@ function onRows(rows: Customer[]): void {
 .none, .usual.usual { color: var(--ui-muted); }
 .waiting { display: inline-flex; align-items: baseline; gap: 0.5ch; }
 /* In two lines there is room for the status that is not as usual only, and the sum follows its name. */
-@container (max-width: 34rem) { .usual { display: none; } .waiting { flex-direction: row-reverse; } }
+@container (max-width: 34rem) {
+  .usual { display: none; }
+  .waiting { flex-direction: row-reverse; }
+  /* At the end of its line, so that the amounts are read down. */
+  :deep([data-phone="detail"][data-align="end"]) { margin-inline-start: auto; }
+}
 .late { font-family: var(--ui-font-sans); font-size: var(--ui-table-text); color: var(--ui-danger); font-weight: var(--ui-weight-medium); }
+@container (max-width: 34rem) { .late { font-size: inherit; } }
 </style>
