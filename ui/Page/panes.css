@@ -39,14 +39,32 @@
   }
 
   /* A table reaches the edges with its lines and grounds, its first and last text stand on the edge of the page's. */
-  .ui-page > .ui-table, .ui-page > .ui-search-table > .ui-table {
-    margin-inline: calc(-1 * var(--ui-page-p));
+  .ui-page > .ui-table, .ui-page > .ui-search-table > .ui-table { margin-inline: calc(-1 * var(--ui-page-p)); }
+  .ui-page > .ui-table, .ui-page > .ui-search-table > .ui-table, .ui-page > .ui-detail-drawer > .ui-detail-drawer__list > .ui-table, .ui-page > .ui-detail-drawer > .ui-detail-drawer__list > .ui-search-table > .ui-table {
     --ui-table-frame: 0px;
     --ui-table-radius: 0px;
     --ui-table-inset: var(--ui-page-p);
 
     & > .ui-table__toolbar { padding-inline: var(--ui-page-p); }
     &:not([data-frameless]) > .ui-table__box { box-shadow: var(--_line); }
+  }
+  /* A list and the record beside it: two panes, the record as high as the screen. */
+  .ui-page > .ui-detail-drawer:has(> .ui-detail-drawer__list) {
+    margin-inline: calc(-1 * var(--ui-page-p));
+    border-block-start: var(--ui-border-width) solid var(--ui-border);
+
+    &[data-list] { column-gap: 0; }
+    .ui-page-header:has(> .ui-page-header__tabs) + & { margin-block-start: calc(-1 * var(--ui-page-p)); border-block-start: 0; }
+    & > .ui-detail-drawer__list { align-self: stretch; padding-block-start: var(--ui-page-p); }
+    & > .ui-detail-drawer__list > .ui-search-table > .ui-pagination { padding-inline: var(--ui-page-p); }
+    &:has(> .ui-detail-beside) > .ui-detail-drawer__list { border-inline-end: var(--ui-border-width) solid var(--ui-border); }
+    & > .ui-detail-beside {
+      --_top: calc(var(--ui-sticky-top) + var(--ui-pagebar, 0px));
+      max-height: calc(100dvh - var(--_top) - var(--ui-sticky-bottom));
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
   }
 
   .ui-page > .ui-page-header > .ui-page-header__tabs {
