@@ -133,7 +133,7 @@ watch(() => [props.options, props.iconOnly, props.size], fit, { deep: true, flus
   grid-auto-columns: minmax(0, 1fr);
   /* Its own width, also where the box would stretch it (a Field). In a row that does not wrap it gives way, as far as short words can be read. */
   width: max-content;
-  min-width: min(100%, var(--ui-segmented-needed, 100%), calc(var(--ui-segmented-n) * 3.75rem));
+  min-width: min(100%, var(--ui-segmented-needed, 0px), calc(var(--ui-segmented-n) * 3.75rem));
   max-width: 100%;
   min-height: var(--_height);
   font-family: var(--ui-font-control);
@@ -141,8 +141,9 @@ watch(() => [props.options, props.iconOnly, props.size], fit, { deep: true, flus
   font-weight: var(--ui-weight-control);
 }
 .ui-segmented[data-size="sm"] { --_height: var(--ui-control-h-sm); font-size: var(--ui-text-control-sm); }
-/* As wide as it would like to be in both forms, or the room would change with the form. */
-.ui-segmented[data-tight] { display: grid; width: min(100%, var(--ui-segmented-needed)); }
+/* As wide as it would like to be in both forms, or the room would change with the form: not `min(100%, ...)`, which a box that takes
+   its width from what is in it counts as the words alone, and the small form would hold itself in place. */
+.ui-segmented[data-tight] { display: grid; width: var(--ui-segmented-needed); }
 .ui-segmented[data-block] { display: grid; width: 100%; }
 .ui-segmented[data-measured] { flex: none; width: max-content; min-width: 0; max-width: none; }
 .ui-segmented::before {
