@@ -4,7 +4,7 @@ tier: primitive
 group: Frame
 line: Row of tabs with icons and counts, as buttons or router links, with panel and address
 intent: [sub navigation, segmented navigation, counted tabs, tabs, tab list, tab panel, list tabs, CountedTabs, tab in the url]
-uses: [address, Button, Icon, Menu, format]
+uses: [focus, address, Button, Icon, Menu, format]
 livewire: false
 status: ready
 laws: [law-of-similarity, law-of-uniform-connectedness, working-memory]
@@ -16,7 +16,8 @@ A row of tabs with an accent line under the active one, and for each an icon and
 The line slides to a newly chosen tab, what the tab shows is there at once (D119). Plain items make a tab
 list for the keyboard, with a `TabPanel` under it; items with `to` make a nav of router links, the counted
 views of a list page. More tabs than there is room for fade at the end where they go on, the active one is
-scrolled in with a piece of its neighbour, and for a mouse a menu of all of them stands at the end.
+scrolled in with a piece of its neighbour, and a menu of all of them stands at the end: for a mouse always, for a
+finger where the strip is longer than two of its boxes.
 
 ## When to use it
 
@@ -99,6 +100,8 @@ be a getter.
 | ArrowUp, ArrowDown | the same where the tabs stand under each other |
 | Home, End | the first, the last |
 
+With Alt, Ctrl or Cmd the arrows are the browser's.
+
 ## Motion
 
 The line under the words slides to the tab a person chose, `--ui-duration-move`. The content, counts that arrive and the
@@ -109,7 +112,7 @@ first render do not move. A strip that has to scroll for the new tab glides ther
 The tab list form is `role="tablist"` with `role="tab"` buttons and `aria-selected`; the routed
 form is a `nav` of links with `aria-current="page"` on the active one. Either way the agent finds a
 tab by its label and the count is part of its name ("Open 12"). All tabs are in the page, also those out of
-sight; the menu of all tabs is a second way for a mouse.
+sight; the menu of all tabs is a second way to them, with the `mark` in words.
 
 ## Gotchas
 
@@ -128,6 +131,9 @@ sight; the menu of all tabs is a second way for a mouse.
 - The line is measured (`offsetLeft`, `offsetWidth`), not laid out: a strip in a panel that is not
   shown gets it when it shows. A writing direction switched under a mounted Tabs moves the tabs
   without a size change, so remount it (`:key="locale"`).
+- What is typed in a tab lives in the page, above the `TabPanel`: with `v-if` the content of the tab before is gone at
+  the press, before a guard of the router could refuse the new address.
+- A tab that goes or is shut while it has the focus gives it to the active one. Which one is active then is the page's.
 - Tabs are not steps: whoever can only go on in one direction needs a Stepper, and nobody has to visit every
   tab to find what is missing. An error in a form over several tabs belongs above them, with a link to its field.
 - In the routed form `modelValue` decides the active tab, not the router: vue-router ignores the

@@ -8,6 +8,7 @@ import { computed, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import Button from '../Button/Button.vue'
+import { useKeptFocus } from '../focus'
 import { formatNumber } from '../format'
 import Icon from '../Icon/Icon.vue'
 import type { IconName } from '../Icon/icons'
@@ -45,7 +46,7 @@ const tabbable = computed(() => (props.items.find(item => isActive(item) && !ite
 
 const all = computed(() => [{
   single: true,
-  items: props.items.map(({ value, label, icon, count, to, disabled }) => ({ label, icon, detail: count, disabled, to, checked: value === props.modelValue, run: to ? undefined : () => emit('update:modelValue', value) })),
+  items: props.items.map(({ value, label, icon, count, mark, to, disabled }) => ({ label, icon, hint: mark, detail: count, disabled, to, checked: value === props.modelValue, run: to ? undefined : () => emit('update:modelValue', value) })),
 }])
 
 // A strip wider than its box scrolls sideways: the active tab is scrolled into it with a piece of its
@@ -76,6 +77,8 @@ function reveal(smooth: boolean): void {
 
 // Measured against the whole row, so that the menu, which takes some of it, does not decide about itself.
 const overflows = ref(false)
+/** Several screens of tabs: a finger has the menu, too. */
+const far = ref(false)
 /** Under each other instead of side by side (`--ui-tabs-flow`): then nothing scrolls, and the keys go up and down. */
 const column = ref(false)
 const isColumn = (element: HTMLElement): boolean => getComputedStyle(element).flexDirection === 'column'
@@ -85,6 +88,7 @@ function measure(): void {
   // The strip hangs out of the row at its start.
   const out = -parseFloat(getComputedStyle(strip.value).marginInlineStart) || 0
   overflows.value = strip.value.scrollWidth > row.value.clientWidth + out + 1
+  far.value = strip.value.scrollWidth > 2 * row.value.clientWidth
 }
 
 // The mark under the words of the active tab is one line, placed by measure so it can slide from tab to tab (D119).
@@ -131,7 +135,12 @@ watch(strip, (element, _, onCleanup) => {
   reveal(false)
 }, { flush: 'post' })
 
+// A tab that goes or is shut while it has the focus gives it to the active one.
+useKeptFocus(strip, () => activeTab() ?? strip.value?.querySelector<HTMLElement>('.ui-tabs__tab:not(:disabled, [aria-disabled])'))
+
 function onKeydown(event: KeyboardEvent) {
+  // With Alt or Cmd the arrows are the browser's: back and forth.
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
   const tabs = [...(event.currentTarget as HTMLElement).querySelectorAll<HTMLButtonElement>('[role="tab"]:not(:disabled)')]
   const index = tabs.indexOf(event.target as HTMLButtonElement)
   const right = getComputedStyle(event.currentTarget as HTMLElement).direction === 'rtl' ? -1 : 1
@@ -183,7 +192,7 @@ function onKeydown(event: KeyboardEvent) {
         <span class="ui-tabs__words">{{ item.label }}<span v-if="item.count !== undefined" class="ui-tabs__count">{{ ` ${formatNumber(item.count, locale)}` }}</span><span v-if="item.mark" class="ui-tabs__mark"><span class="ui-visually-hidden">{{ ` ${item.mark}` }}</span></span></span>
       </button>
     </div>
-    <div v-if="overflows" class="ui-tabs__all">
+    <div v-if="overflows" class="ui-tabs__all" :data-far="far || undefined">
       <Menu :items="all" :label="t('ui.allTabs')">
         <template #trigger="{ toggle, expanded }"><Button v-bind="expanded" variant="ghost" size="sm" :label="t('ui.allTabs')" @click="toggle"><template #icon><Icon name="chevron-down" /></template></Button></template>
       </Menu>
@@ -243,11 +252,13 @@ function onKeydown(event: KeyboardEvent) {
   transition: color var(--ui-duration-fast) var(--ui-ease);
 }
 .ui-tabs-row[data-size="sm"] .ui-tabs__tab { min-height: var(--ui-control-h-sm); }
-/* The list scrolls sideways, which clips an outside ring; draw it inside. */
-.ui-tabs__tab:focus-visible { outline-offset: -0.125rem; }
+/* The strip scrolls sideways, which clips a ring outside. It is drawn on the ground of the tab, above the line, so that one
+   sees both: where the focus is, and which one is the active tab. */
+.ui-tabs__tab:focus-visible { outline: none; }
+.ui-tabs__tab:focus-visible::before { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
 /* A figure beside its word, on one line with it; two boxes, so that it keeps its distance in either direction. */
 .ui-tabs__words { display: inline-flex; align-items: baseline; gap: 0.4375rem; }
-.ui-tabs__mark { align-self: center; width: 0.375rem; height: 0.375rem; border-radius: var(--ui-radius-pill); background: currentColor; }
+.ui-tabs__mark { align-self: center; width: 0.375rem; height: 0.375rem; border: 0.1875rem solid currentColor; border-radius: var(--ui-radius-pill); }
 .ui-tabs__count { font-family: var(--ui-font-sans); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); font-variant-numeric: tabular-nums; }
 
 /* What the pointer is over, apart from the line below. */
@@ -266,7 +277,7 @@ function onKeydown(event: KeyboardEvent) {
 .ui-tabs__tab[aria-current="page"] { color: var(--ui-on-tab); }
 /* The ring lies on its plate, which may have the colour of the ring: there it is drawn in the ink of the plate, as in
    the navigation. */
-.ui-tabs__tab:is([aria-selected="true"], [aria-current="page"]):focus-visible { outline-color: var(--ui-on-tab); }
+.ui-tabs__tab:is([aria-selected="true"], [aria-current="page"]):focus-visible::before { outline-color: var(--ui-on-tab); }
 :is(.ui-tabs__tab[aria-selected="true"], .ui-tabs__tab[aria-current="page"]) .ui-tabs__count { color: var(--ui-on-tab-count); }
 .ui-tabs__tab:disabled,
 .ui-tabs__tab[aria-disabled] { color: var(--ui-disabled-ink); cursor: not-allowed; }
@@ -313,7 +324,7 @@ function onKeydown(event: KeyboardEvent) {
   }
 }
 
-/* A finger pushes the strip; a mouse has no way along it but this. */
+/* A mouse has no way along the strip but this. A finger pushes it, and needs the menu only where that takes several pushes. */
 .ui-tabs__all { flex: none; display: flex; }
-@media (pointer: coarse) { .ui-tabs__all { display: none; } }
+@media (pointer: coarse) { .ui-tabs__all:not([data-far]) { display: none; } }
 </style>

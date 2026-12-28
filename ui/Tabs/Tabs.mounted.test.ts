@@ -288,6 +288,44 @@ test('a strip that goes on has a menu of all tabs, with the active one ticked', 
   view.unmount()
 })
 
+test('the menu of all tabs says what is not settled, too', async () => {
+  const view = mount(Tabs as Component, () => ({ items: letters.map((item, nth) => (nth === 2 ? { ...item, mark: 'unsaved changes' } : item)), modelValue: 'a' }))
+  await nextTick()
+  await nextTick()
+  const row = [...view.root.querySelectorAll('[role="menuitemradio"]')][2]!
+  expect(document.getElementById(row.getAttribute('aria-describedby')!)?.textContent).toBe('unsaved changes')
+  view.unmount()
+})
+
+test('Alt and Left is the way back of the browser, not a tab', async () => {
+  const state = reactive({ value: 'b' })
+  const view = mount(Tabs as Component, () => ({ items: letters, modelValue: state.value, 'onUpdate:modelValue': (value: string) => { state.value = value } }))
+  const tab = view.root.querySelector<HTMLElement>('[aria-selected="true"]')!
+  tab.focus()
+  for (const held of ['altKey', 'metaKey', 'ctrlKey']) expect(key(tab, 'ArrowLeft', { [held]: true }).defaultPrevented).toBe(false)
+  expect(state.value).toBe('b')
+  view.unmount()
+})
+
+test('a tab that goes or is shut while it has the focus gives it to the active one', async () => {
+  const state = reactive({ value: 'd', items: [...letters] })
+  const view = mount(Tabs as Component, () => ({ items: state.items, modelValue: state.value, 'onUpdate:modelValue': (value: string) => { state.value = value } }))
+  const focused = () => document.activeElement?.textContent?.trim()
+  view.root.querySelector<HTMLElement>('[aria-selected="true"]')!.focus()
+  expect(focused()).toBe('d')
+  state.items = letters.slice(0, 3)
+  state.value = 'c'
+  await nextTick()
+  await nextTick()
+  expect(focused()).toBe('c')
+  state.items = letters.slice(0, 3).map(item => ({ ...item, disabled: item.value === 'c' }))
+  state.value = 'a'
+  await nextTick()
+  await nextTick()
+  expect(focused()).toBe('a')
+  view.unmount()
+})
+
 test('a TabPanel carries the name of the active tab, and that tab points at it', async () => {
   const state = reactive({ value: 'a' })
   const view = mount(defineComponent({ render: () => [

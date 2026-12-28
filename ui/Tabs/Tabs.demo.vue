@@ -1,45 +1,66 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
+import Button from '../Button/Button.vue'
+import Field from '../Field/Field.vue'
+import Input from '../Input/Input.vue'
+import { formatCurrency, formatDate } from '../format'
 import Tabs, { type TabItem } from './Tabs.vue'
 import TabPanel from './TabPanel.vue'
 import { useTab } from './tabs'
 
+const { locale } = useI18n()
+
 const customer: TabItem[] = [
   { value: 'profile', label: 'Profile' },
-  { value: 'orders', label: 'Orders', count: 1284 },
-  { value: 'invoices', label: 'Invoices', count: 12 },
+  { value: 'orders', label: 'Orders', count: 6 },
+  { value: 'invoices', label: 'Invoices', count: 2 },
   { value: 'files', label: 'Files', count: 0 },
 ]
 const tab = useTab('tab', ['orders', 'profile', 'invoices', 'files'])
 const orders = [['2026-0418', '36 desk lamps', 'Packed'], ['2026-0417', '12 shelf ends', 'Sent'], ['2026-0409', '4 reading chairs', 'Sent'], ['2026-0388', '20 desk lamps', 'Sent'], ['2026-0371', '6 shelf ends', 'Sent back'], ['2026-0355', '2 ladders', 'Sent']]
-const invoices = [['2026-0418', 'due 14.01.2027'], ['2026-0391', 'due 29.12.2026']]
+const invoices = [['2026-1269', '2027-01-14'], ['2026-1240', '2026-12-29']]
 
+// The views of a list: each has an address of its own.
 const route = useRoute()
-const states = [['all', 'All', 128], ['open', 'Open', 12], ['closed', 'Closed', 116]] as const
-const list = computed<TabItem[]>(() => states.map(([value, label, count]) => {
+const bills = [
+  { number: '2026-1269', customer: 'Harbour Books', open: true }, { number: '2026-1268', customer: 'Tidewater Tools', open: true },
+  { number: '2026-1261', customer: 'Café Lindgrün', open: false }, { number: '2026-1254', customer: 'Studio Marlow', open: true },
+  { number: '2026-1240', customer: 'Harbour Books', open: true }, { number: '2026-1233', customer: 'Osteria Quattro Mani', open: false },
+]
+const state = computed(() => (typeof route.query['status'] === 'string' ? route.query['status'] : 'all'))
+const of = (view: string) => bills.filter(({ open }) => view === 'all' || open === (view === 'open'))
+const views = computed<TabItem[]>(() => [['all', 'All'], ['open', 'Open'], ['paid', 'Paid']].map(([value, label]) => {
   const { status: _, ...query } = route.query
-  return { value, label, count, to: { query: value === 'all' ? query : { ...query, status: value } } }
+  return { value: value!, label: label!, count: of(value!).length, to: { query: value === 'all' ? query : { ...query, status: value } } }
 }))
-const state = computed(() => (typeof route.query.status === 'string' ? route.query.status : 'all'))
 
 const months: TabItem[] = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
   .map((label, index) => ({ value: label.toLowerCase(), label: `${label} 2026`, count: 40 + (index * 37) % 23 }))
 const month = ref('september')
+const chosen = computed(() => months.find(({ value }) => value === month.value)!)
 
 const parts: TabItem[] = [
   { value: 'text', label: 'Text', icon: 'file-text' },
-  { value: 'people', label: 'People', icon: 'users', count: 4 },
+  { value: 'people', label: 'People', icon: 'users', count: 2 },
   { value: 'history', label: 'History', icon: 'history' },
 ]
 const part = ref('people')
+const noteOf: Record<string, string[]> = {
+  text: ['14 boxes of desk lamps, two short. The rest follows on Tuesday.'],
+  people: ['Kofi Mensah, warehouse', 'Ines Duarte, signed for it'],
+  history: ['Packed on Thursday at 16:10', 'Handed to Elbe Kurier on Friday at 07:45', 'Signed on Friday at 09:20'],
+}
 
-const forms: TabItem[] = [
-  { value: 'address', label: 'Address' },
-  { value: 'terms', label: 'Terms of payment', mark: 'not saved yet' },
-  { value: 'contacts', label: 'Contacts' },
-]
-const form = ref('address')
+// A form in parts: what was typed lives here, above the panel that comes and goes.
+const saved = ref({ address: 'Deichstraße 21, 20459 Hamburg', terms: '14 days net', contact: 'Ines Duarte' })
+const typed = ref({ ...saved.value, terms: '30 days net' })
+const labels = { address: 'Address', terms: 'Terms of payment', contact: 'Contact' }
+type Part = keyof typeof labels
+const form = ref<Part>('address')
+const forms = computed<TabItem[]>(() => (Object.keys(labels) as Part[]).map((value) => ({ value, label: labels[value], mark: typed.value[value] === saved.value[value] ? undefined : 'not saved yet' })))
+const changed = computed(() => forms.value.some(({ mark }) => mark))
 </script>
 
 <template>
@@ -48,26 +69,33 @@ const form = ref('address')
     <Tabs id="customer" v-model="tab" :items="customer" label="Harbour Books" />
     <TabPanel tabs="customer" :value="tab" class="panel">
       <ul v-if="tab === 'orders'" class="rows"><li v-for="[number, what, stand] in orders" :key="number"><strong>{{ number }}</strong><span>{{ what }}</span><span class="end">{{ stand }}</span></li></ul>
-      <ul v-else-if="tab === 'invoices'" class="rows"><li v-for="[number, due] in invoices" :key="number"><strong>{{ number }}</strong><span class="end">{{ due }}</span></li></ul>
+      <ul v-else-if="tab === 'invoices'" class="rows"><li v-for="[number, due] in invoices" :key="number"><strong>{{ number }}</strong><span class="end">due {{ formatDate(due!, locale) }}</span></li></ul>
       <p v-else-if="tab === 'profile'">A bookshop with three houses in Hamburg, customer since 2019. Ines Duarte orders for all of them.</p>
       <p v-else>No files yet.</p>
     </TabPanel>
   </section>
   <section>
-    <h2>The views of a list, as links</h2>
-    <Tabs :model-value="state" :items="list" label="Invoices" />
+    <h2>The views of a list</h2>
+    <Tabs :model-value="state" :items="views" label="Invoices" />
+    <ul class="rows panel"><li v-for="{ number, customer: name, open } in of(state)" :key="number"><strong>{{ number }}</strong><span>{{ name }}</span><span class="end">{{ open ? 'Open' : 'Paid' }}</span></li></ul>
   </section>
   <section>
-    <h2>More than there is room for</h2>
-    <Tabs v-model="month" :items="months" label="Month" />
+    <h2>Invoices by month</h2>
+    <Tabs id="month" v-model="month" :items="months" label="Month" />
+    <TabPanel tabs="month" :value="month" class="panel"><p>{{ chosen.count }} invoices in {{ chosen.label }}, {{ formatCurrency(chosen.count! * 613.7, locale, 'EUR') }} together.</p></TabPanel>
   </section>
   <section>
-    <h2>Small, with icons</h2>
-    <Tabs v-model="part" :items="parts" size="sm" label="Delivery note" />
+    <h2>Delivery note 2026-1187</h2>
+    <Tabs id="note" v-model="part" :items="parts" size="sm" label="Delivery note" />
+    <TabPanel tabs="note" :value="part" class="panel"><p v-for="line in noteOf[part]" :key="line">{{ line }}</p></TabPanel>
   </section>
   <section>
-    <h2>Something in one of them is not saved yet</h2>
-    <Tabs v-model="form" :items="forms" label="Customer" />
+    <h2>A customer's details, one part not saved yet</h2>
+    <Tabs id="details" v-model="form" :items="forms" label="Customer" />
+    <TabPanel tabs="details" :value="form" class="panel details">
+      <Field :label="labels[form]"><Input v-model="typed[form]" :name="form" /></Field>
+      <Button variant="primary" :disabled="!changed" @click="saved = { ...typed }">Save changes</Button>
+    </TabPanel>
   </section>
 </template>
 
@@ -75,8 +103,11 @@ const form = ref('address')
 .first { min-height: 20rem; }
 .panel { max-width: 40rem; padding-block: var(--ui-space-4); }
 .panel p { margin: 0; }
+.details { display: flex; flex-wrap: wrap; align-items: end; gap: var(--ui-space-3); }
+.details > :first-child { flex: 1 1 18rem; }
 .rows { display: grid; margin: 0; padding: 0; list-style: none; }
-.rows li { display: flex; gap: var(--ui-space-4); padding-block: var(--ui-space-2); border-block-end: var(--ui-border-width) solid var(--ui-border); }
+.rows.panel { padding-block: 0; }
+.rows li { display: flex; gap: var(--ui-space-4); padding-block: var(--ui-space-2); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
 .rows strong { font-weight: var(--ui-weight-medium); font-variant-numeric: tabular-nums; }
 .end { margin-inline-start: auto; color: var(--ui-ink-2); }
 </style>
