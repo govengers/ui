@@ -123,9 +123,10 @@ async function pick(user: DevUser | undefined): Promise<void> {
 </template>
 
 <style scoped>
-.ui-dev-login { width: 100%; max-width: 26rem; border: var(--ui-border-width) dashed var(--ui-border-strong); border-radius: var(--ui-radius-card); overflow: clip; }
+/* A width of its own: it does not change while the filter takes rows away. */
+.ui-dev-login { width: 26rem; max-width: 100%; border: var(--ui-border-width) dashed var(--ui-border-strong); border-radius: var(--ui-radius-card); overflow: clip; }
 .ui-dev-login__head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--ui-space-1) var(--ui-space-2); padding: var(--ui-space-3) var(--ui-space-4); color: var(--ui-muted); }
-.ui-dev-login__title { color: var(--ui-ink); font-size: var(--ui-text-sm); }
+.ui-dev-login__title { min-width: 0; color: var(--ui-ink); font-size: var(--ui-text-sm); overflow-wrap: anywhere; }
 .ui-dev-login__hint { grid-column: 1 / -1; font-size: var(--ui-text-xs); line-height: var(--ui-leading); text-wrap: pretty; }
 .ui-dev-login__failed { display: grid; justify-items: start; gap: var(--ui-space-2); padding: 0 var(--ui-space-4) var(--ui-space-4); font-size: var(--ui-text-sm); }
 .ui-dev-login__failed code { max-width: 100%; color: var(--ui-ink-2); overflow-wrap: anywhere; }
@@ -159,7 +160,7 @@ async function pick(user: DevUser | undefined): Promise<void> {
 .ui-dev-login__user[aria-disabled]:not([aria-busy]) { opacity: var(--ui-disabled-opacity); }
 .ui-dev-login__who { display: grid; flex: 1; min-width: 0; line-height: var(--ui-leading-tight); gap: var(--ui-space-1) var(--ui-space-3); }
 .ui-dev-login__name { font-weight: var(--ui-weight-medium); overflow-wrap: anywhere; }
-.ui-dev-login__description { color: var(--ui-muted); text-wrap: pretty; }
+.ui-dev-login__description { color: var(--ui-muted); overflow-wrap: anywhere; text-wrap: pretty; }
 .ui-dev-login__why { color: var(--ui-danger); overflow-wrap: anywhere; }
 .ui-dev-login__end { flex: none; color: var(--ui-muted); font-size: var(--ui-text-xs); }
 .ui-dev-login__none { padding: var(--ui-space-3) var(--ui-space-4) var(--ui-space-4); color: var(--ui-muted); font-size: var(--ui-text-sm); }

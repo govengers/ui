@@ -99,7 +99,8 @@ Like `login`, it is never bound: drive mode pauses on it (D52).
 - The list loads once on mount; a failed load says what to look at, the server's line and Retry.
 - While one login runs the others are `aria-disabled` and pale, the pressed one is `aria-busy` and keeps
   the focus. A refusal stands in its row, so that no other user slides under the pointer.
-- More than 8 users: a filter over name and description, and the list scrolls at 24rem.
+- More than 8 users: a filter over name and description, and the list scrolls at 24rem. The card is
+  26rem wide, or as wide as its place, and keeps that width while the filter takes rows away.
 - The last one is kept in `localStorage` as `ui.dev-login-last`, after a sign-in that went through.
 - `GET /auth/dev/users` answers `{ "users": [{ "id", "name", "description" }] }` (govengers/auth
   `devlogin`); the session unwraps `users` and refuses any other body, so a mismatch shows as
