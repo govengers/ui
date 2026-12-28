@@ -115,6 +115,17 @@ function put(change: Partial<typeof form.value>, done = false): void {
   if ((props.required && isAnyTime(range)) || sameRange(range, props.modelValue)) return
   emit('choose', range, done)
 }
+/** Enter in a field has taken what stands there: the range is done, or its last day is typed next. */
+async function finish(event: KeyboardEvent): Promise<void> {
+  // The button gets the focus back while the key is still down: it would press it.
+  event.preventDefault()
+  const field = event.target as HTMLInputElement
+  const last = (event.currentTarget as HTMLElement).querySelector<HTMLInputElement>('[name="to"]')
+  await nextTick()
+  if (!field.validity.valid || isAnyTime(props.modelValue)) return
+  if (field.name === 'from' && form.value.to === null) last?.focus()
+  else emit('choose', props.modelValue, true)
+}
 function press(range: Days): void {
   if (sameRange({ ...range }, props.modelValue)) emit('choose', props.modelValue, !props.minutes)
   else put({ ...range }, !props.minutes)
@@ -167,7 +178,7 @@ defineExpose({
       </button>
     </div>
     <div class="ui-range-panel__when">
-      <div class="ui-range-panel__fields">
+      <div class="ui-range-panel__fields" @keydown.enter="finish">
         <Field :label="t('ui.from')"><DateField :model-value="form.from" name="from" :calendar="false" :min="min" :max="max" :before="form.to ?? (min ? undefined : today)" @understood="understood('from', $event)" @update:model-value="put({ from: $event })" /></Field>
         <Field v-if="minutes" :label="t('ui.fromClock')" hide-label class="ui-range-panel__clock"><TimeField :model-value="form.fromTime" name="fromTime" :disabled="!form.from" @update:model-value="put({ fromTime: $event })" /></Field>
         <Field :label="t('ui.to')"><DateField :model-value="form.to" name="to" :calendar="false" :min="min" :max="max" :placeholder="begun ? t('ui.lastDay') : undefined" :after="form.from ?? undefined" @understood="understood('to', $event)" @update:model-value="put({ to: $event })" /></Field>

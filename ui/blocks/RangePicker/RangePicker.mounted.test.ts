@@ -5,6 +5,7 @@ import { defineComponent, h, ref } from 'vue'
 import { useRouter, type Router } from 'vue-router'
 import { mount, settle, type Mounted } from '../../../scripts/test/mount'
 import { setClock } from '../../now'
+import RangePanel from './RangePanel.vue'
 import RangePicker from './RangePicker.vue'
 import { anyTime, calendarRange, relativeRange, toQuery, type Comparison, type TimeRange } from './range'
 
@@ -121,6 +122,30 @@ test('it opens on the choice that holds, so Enter does not throw the range away'
   await settle(1)
   const stops = [...view.root.querySelectorAll<HTMLElement>('[role="option"]')].filter((option) => option.tabIndex === 0)
   expect(stops.map((option) => [option.dataset['range'], option.hasAttribute('autofocus') || option.autofocus])).toEqual([['thisMonth', true]])
+})
+
+test('Enter in a field closes on the range, and goes to the last day while that is missing', async () => {
+  const range = ref<TimeRange>({ ...anyTime })
+  let closed = 0
+  const view = mount(() => h(RangePanel, { modelValue: range.value, comparison: undefined, presets: [], minutes: false, required: false, months: 1, min: undefined, max: undefined, firstDay: undefined, onChoose: (next: TimeRange, done: boolean) => { range.value = next; closed += Number(done) } }))
+  await drawn()
+  const enter = async (name: string, text: string): Promise<void> => {
+    const field = view.root.querySelector<HTMLInputElement>(`[name="${name}"]`)!
+    field.focus()
+    field.value = text
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+    await settle(1)
+    const key = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+    field.dispatchEvent(key)
+    expect(key.defaultPrevented).toBe(true)
+    await settle(1)
+  }
+  await enter('from', '3/1')
+  expect([closed, (document.activeElement as HTMLInputElement).name]).toEqual([0, 'to'])
+  await enter('to', '32/1')
+  expect(closed).toBe(0)
+  await enter('to', '4/15')
+  expect([closed, toQuery(range.value)]).toEqual([1, '2026-03-01..2026-04-15'])
 })
 
 test('the cross clears and the keyboard stays; a report has nothing to clear and never loses its range', async () => {

@@ -97,6 +97,7 @@ None.
 |------|------|
 | `ArrowUp`, `ArrowDown`, `Home`, `End` | between the quick choices; `Enter` takes one |
 | `Tab` | to the fields, whose keys are those of [DateField](../../DateField/DateField.md), then to the calendar |
+| `Enter` in a field | takes the range and closes; from the first day it goes to the last one while that is missing |
 | `Escape` | takes back what was just typed, or the first end of a range, then closes; the focus returns to the button |
 
 ## With livewire
