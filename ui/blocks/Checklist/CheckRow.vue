@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import Button from '../../Button/Button.vue'
 import Checkbox from '../../Checkbox/Checkbox.vue'
 import Icon from '../../Icon/Icon.vue'
-import type { Check } from './checklist'
+import { signs, words, type Check } from './checklist'
 
 const props = defineProps<{
   check: Check
@@ -15,9 +15,6 @@ const props = defineProps<{
 const emit = defineEmits<{ settle: []; tick: [done: boolean]; left: [] }>()
 defineSlots<{ detail?: () => unknown }>()
 const { t } = useI18n()
-
-const signs = { open: 'circle', running: 'loader-circle', done: 'check', warning: 'triangle-alert', failed: 'circle-alert', skipped: 'minus' } as const
-const words = { open: 'ui.checkOpen', running: 'ui.running', done: 'ui.done', warning: 'ui.checkWarning', failed: 'ui.checkFailed', skipped: 'ui.skipped' } as const
 
 /** A Button that goes while it has the focus hands it to its line. */
 const row = ref<HTMLElement | null>(null)

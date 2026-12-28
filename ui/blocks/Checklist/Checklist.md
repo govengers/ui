@@ -4,7 +4,7 @@ tier: block
 group: Records
 line: What has to be so before one can go on, or the plan of somebody at work
 intent: [checklist, checks, preconditions, before publishing, before filing, readiness, plan of an agent, to do, what is missing]
-uses: [Button, Checkbox, Icon, Skeleton]
+uses: [Banner, Button, Checkbox, Icon, Skeleton]
 livewire: false
 status: ready
 laws: [goal-gradient-effect, zeigarnik-effect, von-restorff-effect]
@@ -13,7 +13,7 @@ laws: [goal-gradient-effect, zeigarnik-effect, von-restorff-effect]
 # Checklist
 
 Checks with their state as a shape and in words, why, and the Button that settles each. Beside the title it says
-whether one can go on: "2 still open", or "Nothing in the way". What was fine when the list came is one line,
+whether one can go on: "2 still open, 1 warning", or "Nothing in the way". What was fine when the list came is one line,
 "3 checks passed", that opens; a long list goes in groups, and a group that is fine is one line, too. With `plan` it is the plan of somebody at
 work: every step in its order, and with `compact` one line, "Run the checkout tests, 4 of 7 done".
 
@@ -54,7 +54,8 @@ Do not load:
 | `checks` | `readonly Check[]` | required | in their order |
 | `plan` | `boolean` | `false` | steps one after the other: nothing is folded away, no groups, and the count is "4 of 7 done" |
 | `compact` | `boolean` | `false` | one line with the check that counts now; it opens the list |
-| `loading` | `boolean` | `false` | three lines as Skeleton, sign and words |
+| `loading` | `boolean` | `false` | three lines as Skeleton, sign and words, and "Still checking" beside the title |
+| `error` | `string` | - | why the checks could not be read, with a Button that emits `retry` |
 
 `Check` is `{ key, label, state, text?, action?, to?, manual?, group? }`.
 
@@ -66,6 +67,8 @@ Do not load:
 | `warning` | a triangle | no |
 | `done` | a tick | no |
 | `skipped` | a dash, struck out, not counted | no |
+
+What was skipped has not passed: folded, it is counted apart, "3 checks passed, 1 skipped".
 
 `text` says what is wrong and with what, `action` names the way to settle it and `to` where that leads.
 `manual` is a box that only a person can tick. `group` is the heading it stands under, "Invoices": from about eight
@@ -84,7 +87,9 @@ async function file() {
 ```
 
 `toFirst()` takes the person to the first check that stands in the way and answers `true`; `false` when
-there is none. `standing(checks)` of `checklist.ts` answers `{ done, total, blocking, current }` for the page.
+there is none. The count beside the title is red from then on, until nothing is in the way. While the checks load, or when they
+could not be read, it answers `true`, too: what nobody knows yet is not settled. So bind `loading` and `error`, or an empty list
+lets everybody through. `standing(checks)` of `checklist.ts` answers `{ done, total, blocking, warnings, current }` for the page.
 
 ## Events
 
@@ -92,6 +97,7 @@ there is none. `standing(checks)` of `checklist.ts` answers `{ done, total, bloc
 |-------|---------|------|
 | `settle` | `key` | the Button of a check without `to` |
 | `tick` | `key`, `done` | a person ticked or unticked a `manual` one; the page moves its `state` |
+| `retry` | none | the Button beside the `error` |
 
 ## Slots
 
@@ -105,7 +111,7 @@ A sign turns into the next one in its place (`ui-swap`), a fold opens in `--ui-d
 
 ## Texts
 
-`ui.doneOf`, `ui.checksLeft`, `ui.checksReady`, `ui.checkOpen`, `ui.running`, `ui.done`, `ui.checkWarning`, `ui.checkFailed`, `ui.skipped`, `ui.checksPassed`,
+`ui.doneOf`, `ui.checksLeft`, `ui.checksReady`, `ui.checksWarnings`, `ui.checksSkipped`, `ui.checksLoading`, `ui.retry`, `ui.checkOpen`, `ui.running`, `ui.done`, `ui.checkWarning`, `ui.checkFailed`, `ui.skipped`, `ui.checksPassed`,
 `ui.checksAllPassed`, `ui.fieldTick`.
 
 ## Agent
@@ -125,4 +131,5 @@ count, except in a plan, which its [Activity](../Activity/Activity.md) tells.
 - Say what is so, not what to do: "Pallets 9 and 12 are not scanned", with the Button "Scan them". Change the
   `label` together with the state: "All 14 pallets are scanned".
 - Do not disable the Button after the list: let it call `toFirst()`. A grey Button does not say what is missing.
-- A warning never blocks. When it has to, it is `failed`.
+- A warning never blocks. When it has to, it is `failed`. Put warnings after what blocks: the list keeps your order.
+- After the last step the list is a record: pass its checks without `manual` and `action`, or a box can still be unticked.

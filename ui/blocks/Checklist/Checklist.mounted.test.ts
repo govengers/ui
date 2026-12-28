@@ -34,7 +34,7 @@ test('what needs a person stands open, what was fine is one line; a settled one 
   expect(rows()).toEqual(['pallets failed', 'ramp warning', 'straps open'])
   expect(text(root.querySelector('summary'))).toBe('2 checks passed')
   expect(rows('details li')).toEqual(['weight done', 'papers done'])
-  expect(text(root.querySelector('.ui-checklist__count'))).toBe('2 still open')
+  expect(text(root.querySelector('.ui-checklist__count'))).toBe('2 still open, 1 warning')
   const lead = root.querySelector<HTMLElement>('[data-check="ramp"] a')!
   expect(lead.getAttribute('href')).toBe('/driver')
   lead.click()
@@ -47,7 +47,7 @@ test('what needs a person stands open, what was fine is one line; a settled one 
   set('pallets', { state: 'done', label: 'All 14 pallets are scanned', text: undefined })
   await settle()
   expect(rows()).toEqual(['pallets done', 'ramp warning', 'straps open'])
-  expect(text(root.querySelector('[role="status"]'))).toBe('All 14 pallets are scanned: Done. 1 still open')
+  expect(text(root.querySelector('[role="status"]'))).toBe('All 14 pallets are scanned: Done. 1 still open, 1 warning')
   expect((document.activeElement as HTMLElement).dataset['check']).toBe('pallets') // its Button is gone
 
   set('weight', { state: 'failed', label: 'It weighs 400 kg too much' })
@@ -72,7 +72,45 @@ test('toFirst takes the person to what stands in the way, and asks for the box a
   expect(root.querySelector('[data-check="straps"] [role="alert"]')).toBeNull()
   expect(await toFirst()).toBe(false)
   // The warning is still there, and one may go on.
-  expect(text(root.querySelector('.ui-checklist__count'))).toBe('Nothing in the way')
+  expect(text(root.querySelector('.ui-checklist__count'))).toBe('Nothing in the way, 1 warning')
+})
+
+test('who wanted to go on sees why not, until nothing is in the way any more', async () => {
+  const { root, set, toFirst } = await setup()
+  const count = () => root.querySelector<HTMLElement>('.ui-checklist__count')!
+  expect(count().dataset['stopped']).toBeUndefined()
+  await toFirst()
+  await settle()
+  expect(count().dataset['stopped']).toBe('true')
+  set('pallets', { state: 'done' })
+  await settle()
+  expect(count().dataset['stopped']).toBe('true')
+  set('straps', { state: 'done' })
+  await settle()
+  expect(count().dataset['stopped']).toBeUndefined()
+})
+
+test('what is not known yet, or could not be read, stands in the way', async () => {
+  const waiting = await setup({ checks: [], loading: true })
+  expect(await waiting.toFirst()).toBe(true)
+  await settle()
+  expect(text(waiting.root.querySelector('[role="status"]'))).toBe('Still checking')
+
+  let again = 0
+  const failed = await setup({ checks: [], error: 'The checks could not be loaded.', onRetry: () => { again += 1 } })
+  expect(text(failed.root)).toContain('The checks could not be loaded.')
+  expect(await failed.toFirst()).toBe(true)
+  expect(text(document.activeElement)).toBe('Retry')
+  ;(document.activeElement as HTMLElement).click()
+  expect(again).toBe(1)
+  expect(await (await setup({ checks: [] })).toFirst()).toBe(false)
+})
+
+test('what was left out has not passed', async () => {
+  const folded = async (...states: Check['state'][]): Promise<string> => text((await setup({ checks: states.map((state, index): Check => ({ key: `${index}`, label: state, state })) })).root.querySelector('summary'))
+  expect(await folded('done', 'skipped')).toBe('1 check passed, 1 skipped')
+  expect(await folded('skipped')).toBe('1 skipped')
+  expect(await folded('done', 'done')).toBe('All 2 checks passed')
 })
 
 test('groups: each with its own, one that is fine is a line with its name', async () => {
@@ -108,4 +146,13 @@ test('a plan keeps every step in its order; compact it is one line with the step
   expect(rows()).toEqual(['a done', 'b running', 'c skipped', 'd open'])
   await toFirst()
   expect(root.querySelector('details')?.open).toBe(true)
+})
+
+test('a plan has one order, also when its steps carry a group; its compact line says how the step stands', async () => {
+  const steps = (state: Check['state']): Check[] => [{ key: 'a', group: 'X', label: 'A', state: 'done' }, { key: 'b', group: 'Y', label: 'B', state }, { key: 'c', group: 'X', label: 'C', state: 'open' }]
+  const { root, rows } = await setup({ plan: true, compact: true, checks: steps('running') })
+  expect(rows()).toEqual(['a done', 'b running', 'c open'])
+  const sign = (element: Element) => element.querySelector('summary [role="img"]')?.getAttribute('aria-label')
+  expect(sign(root)).toBe('Running')
+  expect(sign((await setup({ plan: true, compact: true, checks: steps('failed') })).root)).toBe('Failed')
 })

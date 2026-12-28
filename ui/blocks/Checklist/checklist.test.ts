@@ -10,6 +10,6 @@ test('skipped does not count, a warning does not block, what failed is looked at
   expect(stand.blocking.map(({ label }) => label)).toEqual(['open', 'running', 'failed'])
   expect(stand.current?.label).toBe('failed')
   expect(standing(list('done', 'open', 'running')).current?.label).toBe('running')
-  expect(standing(list('done', 'warning'))).toMatchObject({ blocking: [], current: { label: 'warning' } })
+  expect(standing(list('done', 'warning'))).toMatchObject({ blocking: [], warnings: 1, current: { label: 'warning' } })
   expect(standing(list('done', 'done')).current).toBeUndefined()
 })

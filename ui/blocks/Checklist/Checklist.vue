@@ -3,10 +3,12 @@
 // person stands open with the way to settle it; what was fine from the start is one line that opens.
 import { computed, nextTick, reactive, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import Banner from '../../Banner/Banner.vue'
+import Button from '../../Button/Button.vue'
 import Icon from '../../Icon/Icon.vue'
 import Skeleton from '../../Skeleton/Skeleton.vue'
 import CheckRow from './CheckRow.vue'
-import { groupsOf, standing, type Check } from './checklist'
+import { groupsOf, signs, standing, words, type Check } from './checklist'
 
 const props = defineProps<{
   checks: readonly Check[]
@@ -17,12 +19,16 @@ const props = defineProps<{
   /** One line with where it stands; a press opens the list. */
   compact?: boolean | undefined
   loading?: boolean | undefined
+  /** Why the checks could not be read, as a sentence: until they are, nobody goes on. */
+  error?: string | undefined
 }>()
 const emit = defineEmits<{
   /** The Button of a check without `to`. */
   settle: [key: string]
   /** A person ticked, or unticked, one of theirs. */
   tick: [key: string, done: boolean]
+  /** The Button beside the `error`. */
+  retry: []
 }>()
 defineSlots<{
   /** Under the words of a check: the lines that differ, a comparison. */
@@ -33,27 +39,48 @@ const { t } = useI18n()
 const id = useId()
 const root = ref<HTMLElement | null>(null)
 const stand = computed(() => standing(props.checks))
+/** The state of the compact line. */
+const now = computed(() => (props.loading ? 'running' : props.error !== undefined ? 'failed' : stand.value.current?.state ?? 'done'))
 
 // What is settled while one looks at it keeps its place and gets its tick; only what was fine when it
 // came is folded away. So nothing moves under the reader. Another title is another list.
 const seen = reactive(new Set<string>())
+/** The person wanted to go on, and something was in the way: the count says so until nothing is. */
+const stopped = ref(false)
 watch(() => [props.title, props.checks] as const, ([title, checks], before) => {
-  if (before && before[0] !== title) seen.clear()
+  if (before && before[0] !== title) {
+    seen.clear()
+    stopped.value = false
+  }
   for (const { key, state, manual } of checks) if (manual || (state !== 'done' && state !== 'skipped')) seen.add(key)
 }, { immediate: true, deep: true })
-const groups = computed(() => groupsOf(props.checks).map(({ name, checks }) => ({
-  name,
-  shown: props.plan ? checks : checks.filter(({ key }) => seen.has(key)),
-  passed: props.plan ? [] : checks.filter(({ key }) => !seen.has(key)),
-})))
+const groups = computed(() => {
+  if (props.plan) return [{ name: undefined, shown: props.checks, passed: [], said: '' }]
+  return groupsOf(props.checks).map(({ name, checks }) => {
+    const passed = checks.filter(({ key }) => !seen.has(key))
+    return { name, passed, shown: checks.filter(({ key }) => seen.has(key)), said: folded(passed, name === undefined && passed.length === props.checks.length) }
+  })
+})
+/** The line over what was fine from the start; `all` when nothing else is there. What was left out has passed nothing. */
+function folded(checks: readonly Check[], all: boolean): string {
+  const skipped = checks.filter(({ state }) => state === 'skipped').length
+  const done = checks.length - skipped
+  return [
+    done > 0 && t(all && skipped === 0 ? 'ui.checksAllPassed' : 'ui.checksPassed', { n: done }, done),
+    skipped > 0 && t('ui.checksSkipped', { n: skipped }, skipped),
+  ].filter(Boolean).join(', ')
+}
 /** A plan says how far it is; before something final one asks whether one can go on. */
 const count = computed(() => {
-  const { done, total, blocking } = stand.value
+  if (props.loading) return t('ui.checksLoading')
+  const { done, total, blocking, warnings } = stand.value
   if (props.plan) return t('ui.doneOf', { done, total })
-  return blocking.length > 0 ? t('ui.checksLeft', { n: blocking.length }, blocking.length) : t('ui.checksReady')
+  return [blocking.length > 0 ? t('ui.checksLeft', { n: blocking.length }, blocking.length) : t('ui.checksReady'), warnings > 0 && t('ui.checksWarnings', { n: warnings }, warnings)].filter(Boolean).join(', ')
 })
 /** All was well when it came: the folded line says so already. */
-const quiet = computed(() => props.loading || stand.value.total === 0 || (!props.compact && groups.value.length === 1 && groups.value[0]!.shown.length === 0))
+const quiet = computed(() => (props.loading ? props.plan : props.error !== undefined || stand.value.total === 0 || (!props.compact && groups.value.length === 1 && groups.value[0]!.shown.length === 0)))
+const inTheWay = computed(() => props.loading || props.error !== undefined || stand.value.blocking.length > 0)
+watch(inTheWay, (now) => { if (!now) stopped.value = false })
 
 /** Says aloud what was settled or went wrong while one was here; a plan is told by its Activity. */
 const news = ref('')
@@ -69,10 +96,17 @@ const sent = ref<string>()
 function leave(check: Check): void {
   if (!check.manual && sent.value === check.key) sent.value = undefined
 }
-/** Takes the person to the first thing that stands in the way; false when nothing does. */
+/** Takes the person to the first thing that stands in the way; false when nothing does. What is not known yet does. */
 async function toFirst(): Promise<boolean> {
+  stopped.value = inTheWay.value
+  if (!stopped.value) return false
   const first = stand.value.blocking[0]
-  if (!first) return false
+  if (props.loading || !first) {
+    news.value = props.loading ? count.value : ''
+    root.value?.querySelector<HTMLElement>('.ui-checklist__error button')?.focus()
+    root.value?.scrollIntoView({ block: 'nearest' })
+    return true
+  }
   sent.value = first.key
   root.value?.querySelector('details[data-compact]')?.setAttribute('open', '')
   await nextTick()
@@ -91,17 +125,20 @@ defineExpose({ toFirst })
       <component :is="compact ? 'summary' : 'div'" class="ui-checklist__head">
         <template v-if="compact">
           <span :id="`${id}-title`" class="ui-visually-hidden">{{ title }}</span>
-          <Icon v-if="stand.current" :name="stand.current.state === 'failed' ? 'circle-alert' : stand.current.state === 'running' ? 'loader-circle' : stand.current.state === 'warning' ? 'triangle-alert' : 'circle'" :busy="stand.current.state === 'running'" class="ui-checklist__sign" :data-state="stand.current.state" />
-          <Icon v-else name="check" class="ui-checklist__sign" data-state="done" />
-          <span class="ui-checklist__now">{{ stand.current?.label ?? title }}</span>
+          <Icon :name="signs[now]" :label="t(words[now])" :busy="now === 'running'" class="ui-checklist__sign" :data-state="now" />
+          <span class="ui-checklist__now">{{ loading || error !== undefined ? title : stand.current?.label ?? title }}</span>
         </template>
         <p v-else :id="`${id}-title`" class="ui-checklist__title">{{ title }}</p>
-        <span v-if="!quiet" class="ui-checklist__count">{{ count }}</span>
+        <span v-if="!quiet" class="ui-checklist__count" :data-stopped="stopped || undefined">{{ count }}</span>
         <Icon v-if="compact" name="chevron-down" size="sm" class="ui-checklist__more" />
       </component>
 
-      <div v-if="loading" class="ui-checklist__list"><div v-for="width in ['60%', '75%', '45%']" :key="width" class="ui-checklist__loading"><Skeleton shape="circle" width="1.25rem" /><Skeleton :width="width" /></div></div>
-      <template v-for="{ name, shown, passed } in loading ? [] : groups" :key="name ?? ''">
+      <Banner v-if="error" variant="danger" class="ui-checklist__error">
+        {{ error }}
+        <template #action><Button size="sm" :loading="loading" @click="emit('retry')">{{ t('ui.retry') }}</Button></template>
+      </Banner>
+      <div v-else-if="loading" class="ui-checklist__list"><div v-for="width in ['60%', '75%', '45%']" :key="width" class="ui-checklist__loading"><Skeleton shape="circle" width="1.25rem" /><Skeleton :width="width" /></div></div>
+      <template v-for="{ name, shown, passed, said } in loading || error ? [] : groups" :key="name ?? ''">
         <p v-if="name && shown.length > 0" class="ui-checklist__group">{{ name }}</p>
         <component :is="plan ? 'ol' : 'ul'" v-if="shown.length > 0" class="ui-checklist__list" :aria-label="name">
           <CheckRow v-for="check in shown" :key="check.key" :check="check" :sent="sent === check.key" @left="leave(check)" @settle="emit('settle', check.key)" @tick="(done) => emit('tick', check.key, done)">
@@ -110,7 +147,7 @@ defineExpose({ toFirst })
         </component>
         <details v-if="passed.length > 0" class="ui-checklist__passed">
           <!-- A group that is fine is one line with its name. -->
-          <summary><Icon name="check" class="ui-checklist__sign" data-state="done" /><span v-if="name && shown.length === 0" class="ui-checklist__group">{{ name }}</span><span>{{ t(name || shown.length > 0 ? 'ui.checksPassed' : 'ui.checksAllPassed', { n: passed.length }, passed.length) }}</span><Icon name="chevron-down" size="sm" class="ui-checklist__more" /></summary>
+          <summary><Icon :name="signs[passed.some(({ state }) => state === 'done') ? 'done' : 'skipped']" class="ui-checklist__sign" :data-state="passed.some(({ state }) => state === 'done') ? 'done' : 'skipped'" /><span v-if="name && shown.length === 0" class="ui-checklist__group">{{ name }}</span><span>{{ said }}</span><Icon name="chevron-down" size="sm" class="ui-checklist__more" /></summary>
           <ul class="ui-checklist__list">
             <CheckRow v-for="check in passed" :key="check.key" :check="check"><template v-if="$slots.detail" #detail><slot name="detail" :check="check" /></template></CheckRow>
           </ul>
@@ -124,9 +161,12 @@ defineExpose({ toFirst })
 <style scoped>
 .ui-checklist { container-type: inline-size; color: var(--ui-ink); font-size: var(--ui-text-sm); overflow-wrap: break-word; }
 .ui-checklist__all { display: grid; gap: var(--ui-space-3); }
-div.ui-checklist__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ui-space-1) var(--ui-space-4); margin-block-end: var(--ui-space-1); }
+div.ui-checklist__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ui-space-1) var(--ui-space-4); margin-block-end: var(--ui-space-2); }
 .ui-checklist__title { font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); line-height: var(--ui-leading-tight); }
 .ui-checklist__count { flex: none; color: var(--ui-muted); font-variant-numeric: tabular-nums; }
+/* Why the press that should have ended it did nothing. */
+.ui-checklist__count[data-stopped] { color: var(--ui-danger); font-weight: var(--ui-weight-semibold); }
+.ui-checklist__error { border-radius: var(--ui-radius-control); }
 /* Nearer to its own checks than to the group before it. */
 .ui-checklist__group { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
 :not(.ui-checklist__head) + p.ui-checklist__group { margin-block-start: var(--ui-space-3); }
