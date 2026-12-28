@@ -160,6 +160,7 @@ pieces, too). No match here:
 - ui/focus.ts: Gives the keyboard focus a sensible place when the element that had it is gone (focus after delete)
 - ui/format.ts: Dates, relative times, numbers, money and file sizes in the app's language (currency, percent)
 - ui/listbox.ts: What an option is, and what every list to choose from needs: keys, typed text, marked words, groups (active option)
+- ui/media.ts: Whether a media query matches, as a ref, for what CSS alone cannot decide (breakpoint, is phone)
 - ui/modal.ts: How a modal dialog opens, stays and leaves, with focus, scrolling, busy and double clicks settled (modal behaviour)
 - ui/now.ts: The app's clock, so that relative and running times stay true, change together and rest when nobody looks (current time, timer)
 - ui/OptionList: The open list behind Combobox, TokenField and ValuePicker, to build another picker on (custom picker)

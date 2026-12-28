@@ -3,7 +3,7 @@
 // own bare shell; every other route gets the app shell with banners, the top-bar actions and
 // Toast once. Each product piece below is one marked block (import, state, tag): delete the block
 // to drop it, or keep it and declare its server side.
-import { computed, onScopeDispose, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterView, useRoute } from 'vue-router'
 import { calls, live } from './api/api'
@@ -21,6 +21,7 @@ import ImpersonationBanner from './ui/blocks/ImpersonationBanner/ImpersonationBa
 import NotificationInbox from './ui/blocks/NotificationInbox/NotificationInbox.vue'
 import UpdateHint from './ui/blocks/UpdateHint/UpdateHint.vue'
 import WhatsNew from './ui/blocks/WhatsNew/WhatsNew.vue'
+import { usePhone } from './ui/media'
 import { ariaKeys } from './ui/shortcuts'
 import { useTheme } from './ui/theme'
 import { provideUndo } from './ui/undo'
@@ -33,13 +34,7 @@ const route = useRoute()
 provideUndo()
 // Phones (AppShell's bottom-bar width): the Search button shows its icon alone, named by `label`.
 // Its word leaves the slot rather than being hidden by CSS, so Button treats them as icon-only.
-const narrow = matchMedia('(max-width: 48rem)')
-const phone = ref(narrow.matches)
-const followNarrow = (event: MediaQueryListEvent): void => {
-  phone.value = event.matches
-}
-narrow.addEventListener('change', followNarrow)
-onScopeDispose(() => narrow.removeEventListener('change', followNarrow))
+const phone = usePhone()
 // The logout request is out (router.ts): the screen says so, never "signed out" before it is true,
 // and offers a reload once it has had no answer for 10 s (the reload drops it and asks the server).
 const signingOut = computed(() => signOutState.value === 'ending' || signOutState.value === 'slow')
@@ -88,7 +83,7 @@ const paletteOpen = ref(false)
 
 <template>
   <div v-if="signingOut" class="app-signing-out">
-    <p role="status"><Icon name="loader-circle" class="app-signing-out__icon" />{{ signOutState === 'slow' ? t('ui.signOutSlow') : t('ui.signingOut') }}</p>
+    <p role="status"><Icon name="loader-circle" busy />{{ signOutState === 'slow' ? t('ui.signOutSlow') : t('ui.signingOut') }}</p>
     <Button v-if="signOutState === 'slow'" @click="reload">{{ t('ui.reload') }}</Button>
   </div>
   <RouterView v-else-if="route.meta.public" />
@@ -142,8 +137,4 @@ const paletteOpen = ref(false)
 }
 .app-signing-out p { display: flex; align-items: center; gap: var(--ui-space-2); }
 @keyframes app-appear { from { opacity: 0; } }
-@media (prefers-reduced-motion: no-preference) {
-  .app-signing-out__icon { animation: app-spin 1s linear infinite; }
-}
-@keyframes app-spin { to { transform: rotate(360deg); } }
 </style>
