@@ -10,6 +10,7 @@ import { calls, library, live, uploads } from './tiny'
 function open() {
   const clock = createClock(() => Date.parse('2027-01-14T09:40'))
   clock.pause()
+  clock.reset() // it ran until it rested: now and then a millisecond
   const engine = createFakeEngine(library, { latency: 0, clock })
   const { client, connection, end } = createLivePair({
     identity: () => 'test', client: { baseURL: 'http://fake/api/v1', fetch: engine.fetch }, connection: { url: 'ws://fake', WebSocket: engine.WebSocket, reconnectDelay: 1 },
