@@ -200,15 +200,14 @@ head with `resizable` is a separator with the width as its value. A `role="statu
 - Wider than its box it scrolls sideways in itself, with the first column held. A box that scrolls
   sideways holds the head too, so the head no longer sticks to the page; give such a table a `height`.
 - The head, the head of the group and the foot stick at `--ui-sticky-top` and `--ui-sticky-bottom`,
-  which `AppShell`, `Dialog` and `Sheet` set. A scroll box of your own sets them to `0px`. The foot of
-  fewer than eight lines stands at their end and nowhere else.
+  which `AppShell`, `Dialog` and `Sheet` set. A scroll box of your own sets them to `0px`.
+  Under fewer than eight rows the foot does not stick.
 - A value changed where it stands is a [ValuePicker](../ValuePicker/ValuePicker.md) in the cell, text at
-  rest. A field that always stands there takes `edit` on its column: an `Input`, a `Select`,
-  or a [NumberField](../NumberField/NumberField.md) with `block` and `:buttons="false"`. Each has a name with
-  the row in it ("Quantity of Bearing 6204"). The table saves nothing; the page does, on `change`.
-- A cut text is shown whole in a tooltip on hover and when its row has the focus. That works for the
-  table's own text cells; what a `cell-` slot cuts, it explains itself. On a phone, where nothing hovers,
-  a name takes up to three lines instead, and what a slot drew stays in one piece on the next line.
+  rest. A field that always stands there takes `edit` on its column: an `Input`, a `Select`, a
+  [NumberField](../NumberField/NumberField.md) with `block` and `:buttons="false"`. Its name has the row in it ("Quantity of Bearing 6204"). The page saves, on `change`.
+- A cut text is shown whole in a tooltip on hover and when its row has the focus. What a `cell-` slot
+  cuts, it explains itself. On a phone, where nothing hovers, a name takes up to three lines instead, and what
+  a slot drew stays in one piece on the next line.
 - A matrix, a column per month, has no place in two lines. Its sum is the figure, the others get `hideOnPhone`
   and are `sortable`: the order menu brings the one that is asked for into the second line.
 - Rows inside a row have no box and no key ticks them: they go with the row that holds them.
