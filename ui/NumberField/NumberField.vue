@@ -215,6 +215,9 @@ defineExpose({ focus: () => input.value?.focus() })
   font-variant-numeric: tabular-nums lining-nums;
 }
 .ui-number__box .ui-control__native:has(+ .ui-number__unit) { text-align: end; }
+@media (pointer: coarse) {
+  .ui-number__box .ui-control__native { min-width: max(var(--ui-touch-min), calc(var(--ui-number-length) * 1ch + 2 * var(--ui-space-1))); }
+}
 .ui-number__unit { flex: 1 1 0; min-width: max-content; padding-inline-end: var(--ui-space-2); color: var(--ui-muted); white-space: nowrap; }
 .ui-number[data-plain] .ui-control__native { padding-inline-start: var(--ui-control-px); text-align: end; }
 .ui-number[data-plain] .ui-control__native:last-child { padding-inline-end: var(--ui-control-px); }
@@ -223,28 +226,37 @@ defineExpose({ focus: () => input.value?.focus() })
 /* A square as high as the box with its border: 44px for a finger, 64 for a glove. */
 .ui-number__button {
   --_h: var(--ui-control-h);
+  position: relative;
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
   align-self: stretch;
   width: var(--_h);
+  margin-block: calc(-1 * var(--ui-border-width));
   padding: 0;
   background: none;
-  border: 0;
-  border-radius: max(0px, calc(var(--ui-radius-control) - var(--ui-border-width)));
+  border: 0 solid transparent;
+  border-block-width: var(--ui-border-width);
+  /* Its ground ends at the border of the box it lies over. */
+  background-clip: padding-box;
+  border-radius: var(--ui-radius-control);
   color: var(--ui-ink);
   touch-action: manipulation;
   user-select: none;
   -webkit-touch-callout: none;
 }
-.ui-number__button:first-child { border-start-end-radius: 0; border-end-end-radius: 0; border-inline-end: var(--ui-border-width) solid var(--ui-divider); }
-.ui-number__button:last-child { border-start-start-radius: 0; border-end-start-radius: 0; border-inline-start: var(--ui-border-width) solid var(--ui-divider); }
+.ui-number__button:first-child { border-start-end-radius: 0; border-end-end-radius: 0; }
+.ui-number__button:last-child { border-start-start-radius: 0; border-end-start-radius: 0; }
+/* The line to the number, from border to border and not over them. */
+.ui-number__button::after { content: ''; position: absolute; inset-block: 0; border-inline-start: var(--ui-border-width) solid var(--ui-divider); }
+.ui-number__button:first-child::after { inset-inline-end: 0; }
+.ui-number__button:last-child::after { inset-inline-start: 0; }
 .ui-number__button[aria-disabled], .ui-number__button:disabled { color: var(--ui-disabled-ink); cursor: not-allowed; }
 @media (hover: hover) {
-  .ui-number__button:hover:not([aria-disabled], :disabled) { background: var(--ui-surface-2); }
+  .ui-number__button:hover:not([aria-disabled], :disabled) { background-color: var(--ui-surface-2); }
 }
-.ui-number__button:active:not([aria-disabled], :disabled) { background: var(--ui-surface-3); }
+.ui-number__button:active:not([aria-disabled], :disabled) { background-color: var(--ui-surface-3); }
 
 .ui-number[data-size="sm"] { --ui-icon-md: var(--ui-icon-sm); }
 .ui-number[data-size="sm"] .ui-number__button { --_h: var(--ui-control-h-sm); }

@@ -2,6 +2,7 @@
 import { expect, jest, test } from 'bun:test'
 import { defineComponent, h, ref, type Component } from 'vue'
 import { key, mount, settle } from '../../scripts/test/mount'
+import { fill } from '../agent/act'
 import Field from '../Field/Field.vue'
 import NumberField from './NumberField.vue'
 
@@ -133,4 +134,10 @@ test('is a spinbutton with its value and limits', () => {
   const { input } = show({ modelValue: 24, min: 0, max: 90, unit: 'pcs' })
   expect(['role', 'aria-valuenow', 'aria-valuemin', 'aria-valuemax', 'aria-valuetext', 'inputmode'].map((name) => input.getAttribute(name))).toEqual(['spinbutton', '24', '0', '90', '24 pcs', 'numeric'])
   expect(document.getElementById(input.getAttribute('aria-describedby')!)!.textContent).toBe('pcs')
+})
+
+test('an assistant fills it like a person: whole packs, sent once', async () => {
+  const { input, value, done } = show({ pack: 12 })
+  expect(await fill(input, '20')).toBeUndefined()
+  expect([value.value, input.value, done]).toEqual([24, '24', [24]])
 })
