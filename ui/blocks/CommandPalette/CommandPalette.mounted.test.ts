@@ -66,6 +66,23 @@ const marked = (root: HTMLElement): string | undefined => {
 const said = (root: HTMLElement): string => root.querySelector('[role="status"]')!.textContent!.trim()
 
 describe('a list that changes once per text', () => {
+  test('its marked row comes into sight for the one who types, and never moves the page around it by itself', async () => {
+    jest.useFakeTimers()
+    const { scrollIntoView } = HTMLElement.prototype
+    let times = 0
+    HTMLElement.prototype.scrollIntoView = () => void times++
+    try {
+      const { root } = show({ groups: [tasks], initialText: 'plan' })
+      await pass(200)
+      expect([listed(root), times]).toEqual([['Task plan'], 0])
+      field(root).focus()
+      await type(root, 'plant')
+      expect([listed(root), times]).toEqual([['Task plant'], 1])
+    } finally {
+      HTMLElement.prototype.scrollIntoView = scrollIntoView
+    }
+  })
+
   test('it stays as it was until everybody answered, then all of it is new', async () => {
     jest.useFakeTimers()
     const { root } = show({ groups: [tasks, remote('people', 'People', (text) => later(60, [{ id: 'p1', label: `Person ${text}` }]))] })

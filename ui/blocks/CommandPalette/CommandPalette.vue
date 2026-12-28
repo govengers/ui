@@ -149,9 +149,10 @@ watch([waiting, rows, search.open], () => {
   if (found) run(row)
 })
 // Another list begins at its top, with the row in sight that Enter opens: chosen by hand, or named in full further down.
+// Only for the one who types in it: the page around a palette that stands in it does not move by itself.
 watch([answered, level], () => {
   if (list.value) list.value.scrollTop = 0
-  if (active.value >= 0) reveal(active.value)
+  if (active.value >= 0 && document.activeElement === input.value) reveal(active.value)
 }, { flush: 'post' })
 const verb = computed(() => t(asking.value !== undefined ? 'ui.confirm' : marked.value?.command?.run ? 'ui.paletteRun' : 'ui.paletteGo'))
 
