@@ -60,7 +60,6 @@ watch(() => props.customer?.id, (_, before) => { if (before !== undefined) editi
 <style scoped>
 .contact { display: inline-flex; align-items: center; gap: var(--ui-space-2); }
 .tags { display: inline-flex; flex-wrap: wrap; gap: 0 var(--ui-space-3); }
-.tags > a { color: inherit; }
 /* A finger gets a whole target; the row stays as high as it is. */
 @media (pointer: coarse) { .tags > a { display: inline-flex; align-items: center; min-width: var(--ui-touch-min); min-height: var(--ui-touch-min); margin-block: calc((1lh - var(--ui-touch-min)) / 2); } }
 </style>
