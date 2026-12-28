@@ -176,7 +176,7 @@ function cancelOrders(ids: TableKey[]): void {
 interface Receipt { id: string; supplier: string; pieces: number; at: string }
 const receipts: Receipt[] = [
   { id: 'WE-2207', supplier: 'Chemie Brandt', pieces: 18, at: '07:40' },
-  { id: 'WE-2208', supplier: 'Textil Moreno', pieces: 1150, at: '09:15' },
+  { id: 'WE-2208', supplier: 'Textil Moreno', pieces: 950, at: '09:15' },
   { id: 'WE-2209', supplier: 'Papierkontor Eider', pieces: 64, at: '10:05' },
 ]
 const receiptColumns: TableColumn[] = [

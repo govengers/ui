@@ -117,7 +117,7 @@ watch([() => props.lines.map((line) => line.id), () => props.columns.length], ([
     </template>
     <tr v-else class="ui-table__none" role="row">
       <td :colspan="span" role="cell">
-        <div v-if="error" class="ui-table__failed" role="alert"><p>{{ error }}</p><Button v-if="onRetry" :loading="loading" @click="onRetry()">{{ t('ui.retry') }}</Button></div>
+        <div v-if="error" class="ui-table__failed" role="alert"><p><Icon name="circle-exclamation-point" size="sm" />{{ error }}</p><Button v-if="onRetry" :loading="loading" @click="onRetry()">{{ t('ui.retry') }}</Button></div>
         <slot v-else name="empty"><p>{{ t('ui.noResults') }}</p></slot>
       </td>
     </tr>
