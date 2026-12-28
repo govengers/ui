@@ -101,7 +101,9 @@ input, `class` and `style` on the row.
 - Two thumbs belong in a `Field` with `group`: the legend names both, each says "From" or "To".
 - `bins` is a drawing for the eye and is not said. Write the number of hits beside the Slider, and say it in a hidden `role="status"` on `change`,
   not at every step.
-- `update:modelValue` comes many times a second. Work out figures from it; calls to a server go to `change`.
+- `update:modelValue` comes many times a second. Work out figures from it; calls to a server go to `change`. When the server
+  refuses, set the model back to what is stored and say why in the Field's `warning`: the thumb stands on the truth, and the next
+  drag is a change again.
 - The track keeps 8rem: where large text or a narrow column leave less, the value goes under it; two long amounts
   stand one under the other there.
 - The value keeps the room of its longest end, so the track does not move while the digits change. A `format` that
