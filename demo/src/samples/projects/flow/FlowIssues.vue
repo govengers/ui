@@ -1,0 +1,53 @@
+<script setup lang="ts">
+// Below the bars: what is open for longer than 85 of 100 took, the oldest first, and what holds it up.
+// With a bar chosen it is the issues of that bar, with how much was planned for them.
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Button from '../../../../../ui/Button/Button.vue'
+import Card from '../../../../../ui/Card/Card.vue'
+import ItemList, { type ItemGroup, type ListItem } from '../../../../../ui/ItemList/ItemList.vue'
+import { to } from '../areas'
+import { useDirectory } from '../directory'
+import type { Issue } from '../model'
+import { isOpen } from '../rules/issues'
+import type { FlowReport } from '../rules/pace'
+import { useWords } from '../words'
+
+const props = defineProps<{ flow: FlowReport | undefined; team: string }>()
+/** The key of the chosen bar. */
+const days = defineModel<string | null>('days', { required: true })
+const { t } = useI18n()
+const { firstNameOf } = useDirectory()
+const words = useWords()
+
+function rowOf(issue: Issue): ListItem {
+  const { id, title, assignee, status, age, finished, estimate, waitsFor, reviewer } = issue
+  const row = { id, title, text: [id, firstNameOf(assignee)].filter(Boolean).join(', '), to: to('issue', { params: { id } }) }
+  if (!isOpen(issue)) return { ...row, end: words.day(finished!), note: estimate === null ? undefined : t('projects.flow.planned', { days: words.days(estimate) }) }
+  return {
+    ...row, end: words.days(age ?? 0), tone: waitsFor.length > 0 ? 'warning' : undefined,
+    note: waitsFor.length > 0 ? t('projects.cycle.waits', { others: waitsFor.join(', ') }) : status === 'review' && reviewer ? t('projects.flow.review', { name: firstNameOf(reviewer) }) : t('projects.flow.doing'),
+  }
+}
+const bar = computed(() => props.flow?.spread.find((each) => String(each.days) === days.value))
+const groups = computed((): ItemGroup[] => (bar.value === undefined ? [{ id: 'late', label: '', items: (props.flow?.late ?? []).map(rowOf) }] : [
+  { id: 'open', label: t('projects.flow.open'), items: bar.value.running.map(rowOf) },
+  { id: 'finished', label: t('projects.flow.counted'), items: bar.value.finished.map(rowOf) },
+]))
+const most = computed(() => props.flow?.most ?? null)
+const title = computed(() => (props.flow === undefined ? t('projects.flow.back') : days.value !== null ? t('projects.flow.took', { days: words.ofDays(Number(days.value)) }) : most.value === null ? t('projects.flow.open') : t('projects.flow.late', { days: words.ofDays(most.value) })))
+</script>
+
+<template>
+  <!-- With too few finished issues nothing can be said to take long. -->
+  <Card v-if="flow === undefined || most !== null || days !== null" class="issues" flush :title="title" :description="days === null ? t('projects.flow.lateText') : undefined">
+    <template v-if="days !== null && most !== null" #actions><Button size="sm" variant="ghost" @click="days = null">{{ t('projects.flow.back') }}</Button></template>
+    <ItemList :label="title" :groups="groups" :of="`${team} ${days}`" :loading="flow === undefined" :loading-rows="3" :follow="false">
+      <template #empty>{{ t('projects.flow.lateNone') }}</template>
+    </ItemList>
+  </Card>
+</template>
+
+<style scoped>
+.issues { --ui-list-p: var(--ui-card-p); }
+</style>

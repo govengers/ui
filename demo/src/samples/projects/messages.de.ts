@@ -124,11 +124,18 @@ export const de: Same<typeof en> = {
 
     wait: 'Was kann warten?', waitText: '{days} müssen heraus, damit der Rest {when} fertig ist. In Zyklus {number} ist Platz für {room}.', waitFull: '{days} müssen heraus, damit der Rest {when} fertig ist. Zyklus {number} ist schon voll.', waitNone: 'Es muss nichts heraus. In Zyklus {number} ist Platz für {room}.', waitEarly: 'In Zyklus {number} ist Platz für {room}.',
     waits: 'wartet auf {others}', rest: 'Dann bleiben {when} {days} offen.', restDone: 'Dann ist der Rest {when} fertig.', restNone: 'Dann ist in diesem Zyklus nichts mehr übrig.', move: 'In Zyklus {number} verschieben', toBacklogMove: 'In den Vorrat verschieben', otherWays: 'Andere Ziele',
-    crowded: '{names} hätte {days} von {free} in der Woche ab {week}.', crowdedMore: '{names} hätten mehr, als passt, in der Woche ab {week}.', nothingOpen: 'Es ist nichts mehr offen.',
+    crowded: 'In der Woche ab {week} hätte {names} {days} von {free}.', crowdedMore: 'In der Woche ab {week} hätten {names} mehr, als passt.', nothingOpen: 'Es ist nichts mehr offen.',
     plan: 'Was geplant ist', plannedText: 'Was nicht passt, geht zurück in den Vorrat.', week: 'Woche ab {day}', outcome: 'Was daraus wurde', moved: 'Weitergegeben', nowIn: 'jetzt in Zyklus {number}', nowBacklog: 'jetzt im Vorrat',
     byTeam: 'Nach Team', openNow: 'Übrig', room: 'Wer noch Platz hat', roomText: '{days} sind in diesem Zyklus frei.', roomNone: 'In diesem Zyklus ist nichts frei.', roomOver: '{days} mehr, als passt.', roomMeter: '{name} in Zyklus {number}', toWorkload: 'Nach Wochen planen',
 
     closeAsk: 'Zyklus {number} mit {issues} offen abschließen? | Zyklus {number} mit {issues} offen abschließen? | Zyklus {number} mit {issues} offen abschließen?', closeAskDone: 'Zyklus {number} abschließen?', closeText: '{done} von {scope} werden als fertig festgehalten. Was angehakt ist, geht in Zyklus {next}, der Rest in den Vorrat.', closeTextDone: 'Alle {scope} werden als fertig festgehalten, und Zyklus {next} beginnt.',
     closeCancel: 'Weiterlaufen lassen', closeTable: 'Offene Aufgaben von Zyklus {number}', spare: 'Passt, {days} bleiben frei.', exact: 'Passt genau.',
+  },
+  flow: {
+    title: 'Die Hälfte der Aufgaben ist in {half} fertig, 85 von 100 in {most}', few: 'Bisher sind {issues} fertig', none: 'Es ist noch nichts fertig', noneText: 'Nach {n} fertigen Aufgaben steht hier, wie lange eine dauert und welche offene länger braucht.',
+    since: '{issues} fertig seit {day}', teams: 'Teams', allTeams: 'Alle Teams',
+    label: 'Arbeitstage, bis eine Aufgabe fertig ist', axis: 'Arbeitstage', counted: 'Fertig', open: 'Jetzt offen', half: 'Die Hälfte in {days}', most: '85 von 100 in {days}', tooFew: 'Zu wenige fertige Aufgaben für eine Aussage ({n} von {enough}).',
+    late: 'Seit mehr als {days} offen', lateText: '85 von 100 Aufgaben waren bis dahin fertig.', lateNone: 'Im Moment dauert nichts so lange.', took: 'Aufgaben von {days}', back: 'Was zu lange dauert', planned: '{days} geplant', doing: 'in Arbeit', review: 'zur Prüfung bei {name}',
+    cycles: 'Alle Teams schaffen {days} im Zyklus', cyclesText: 'Im Durchschnitt der letzten drei', chart: 'Fertige und nicht fertige Tage je Zyklus', done: 'Fertig', left: 'Nicht fertig', average: 'Durchschnitt', toCycle: 'Zyklus {number} öffnen',
   },
 }

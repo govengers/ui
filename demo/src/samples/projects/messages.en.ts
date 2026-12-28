@@ -132,4 +132,11 @@ export const en = {
     closeAsk: 'Close cycle {number} with {issues} open? | Close cycle {number} with {issues} open? | Close cycle {number} with {issues} open?', closeAskDone: 'Close cycle {number}?', closeText: '{done} of {scope} are written down as done. What is ticked goes to cycle {next}, the rest to the backlog.', closeTextDone: 'All {scope} are written down as done, and cycle {next} begins.',
     closeCancel: 'Keep it running', closeTable: 'Open issues of cycle {number}', spare: 'Fits with {days} to spare.', exact: 'Fits exactly.',
   },
+  flow: {
+    title: 'Half of the issues are done within {half}, 85 of 100 within {most}', few: '{issues} are finished so far', none: 'Nothing is finished yet', noneText: 'After {n} finished issues this page says how long one takes, and which open one takes longer.',
+    since: '{issues} finished since {day}', teams: 'Teams', allTeams: 'All teams',
+    label: 'Working days until an issue is done', axis: 'Working days', counted: 'Finished', open: 'Open now', half: 'Half within {days}', most: '85 of 100 within {days}', tooFew: 'Too few finished issues for a statement ({n} of {enough}).',
+    late: 'Open for more than {days}', lateText: '85 of 100 issues were done by then.', lateNone: 'Nothing takes that long at the moment.', took: 'Issues of {days}', back: 'What takes too long', planned: '{days} planned', doing: 'in progress', review: 'with {name} for review',
+    cycles: 'All teams finish {days} a cycle', cyclesText: 'On average of the last three', chart: 'Days done and not done per cycle', done: 'Done', left: 'Not done', average: 'Average', toCycle: 'Open cycle {number}',
+  },
 }

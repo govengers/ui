@@ -24,7 +24,7 @@ export const areas: readonly Area[] = [
   { name: 'cycle', icon: 'refresh-cw', key: 'c', path: '/cycles/:number(\\d+)?', component: () => import('./Cycle.vue') },
   { name: 'timeline', icon: 'chart-no-axes-gantt', key: 'l', path: '/timeline' },
   { name: 'workload', icon: 'users', key: 'w', path: '/workload' },
-  { name: 'flow', icon: 'chart-column', key: 'f', path: '/reports/flow' },
+  { name: 'flow', icon: 'chart-column', key: 'f', path: '/reports/flow', component: () => import('./Flow.vue') },
 ]
 
 /** The areas that can be opened. */

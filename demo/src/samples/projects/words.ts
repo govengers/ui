@@ -61,7 +61,9 @@ export function useWords(): Words {
   }
   const status = (value: string): string => t(`projects.marks.${value}`)
   const cycle = (number: number | null): string => (number === null ? t('projects.change.noCycle') : t('projects.cycleNumber', { number }))
-  const days = (count: number): string => t('projects.days', { n: formatNumber(count, locale.value) }, count)
+  // The form is chosen by a whole number: half a day is "0.5 days".
+  const form = (count: number): number => (count === 1 ? 1 : 2)
+  const days = (count: number): string => t('projects.days', { n: formatNumber(count, locale.value) }, form(count))
 
   function change(change: Change): string {
     const say = (key: string, named: Record<string, unknown> = {}): string => t(`projects.change.${key}`, named)
@@ -86,8 +88,8 @@ export function useWords(): Words {
 
   return {
     today, day, change, days,
-    ofDays: (count) => t('projects.ofDays', { n: formatNumber(count, locale.value) }, count),
-    unit: (count, of = false) => t(of ? 'projects.ofDaysAfter' : 'projects.daysAfter', count),
+    ofDays: (count) => t('projects.ofDays', { n: formatNumber(count, locale.value) }, form(count)),
+    unit: (count, of = false) => t(of ? 'projects.ofDaysAfter' : 'projects.daysAfter', form(count)),
     Day: (given) => capital(day(given)),
     // One thing in a line: neither its spaces nor its dash break.
     span: (start, end) => intl({ day: 'numeric', month: 'short' }).formatRange(dateOf(start), dateOf(end)).replace(/\s/g, '\u00a0').replace('–', '–\u2060'),

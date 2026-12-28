@@ -175,7 +175,8 @@ describe('the pace', () => {
     expect([flow.finished, flow.half, flow.most, flow.average]).toEqual([56, 3, 5, 59])
     expect(flow.spread.map(({ finished }) => finished.length)).toEqual([5, 17, 12, 12, 5, 2, 1, 0, 2, 0])
     expect(flow.late.map(({ id, age }) => [id, age])).toEqual([['FW-214', 10], ['HW-88', 6], ['APP-131', 6]])
-    expect(flow.cycles).toEqual([{ number: 26, done: 57, left: 7 }, { number: 27, done: 61, left: 5 }, { number: 28, done: 60, left: 9 }, { number: 29, done: 38, left: 32 }])
+    expect(flow.cycles).toEqual([{ number: 26, issues: 0, done: 57, left: 7 }, { number: 27, issues: 0, done: 61, left: 5 }, { number: 28, issues: 34, done: 60, left: 9 }, { number: 29, issues: 41, done: 38, left: 32 }])
+    expect(flow.since).toBe('2027-01-18')
   })
   test('per team', () => {
     expect(teams.map((team) => { const { finished, half, most } = read('flow', { team }); return [finished, half, most] })).toEqual([[23, 3, 5], [17, 3, 4], [16, 4, 5]])

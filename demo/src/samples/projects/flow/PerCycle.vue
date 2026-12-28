@@ -1,0 +1,37 @@
+<script setup lang="ts">
+// How much is finished in a cycle, and what of the plan was not. The figures are those of all teams: of
+// the cycles before the first issue only the sums are known.
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { RouterLink } from 'vue-router'
+import Card from '../../../../../ui/Card/Card.vue'
+import Chart from '../../../../../ui/Chart/Chart.vue'
+import type { ChartSeries } from '../../../../../ui/Chart/chart'
+import { formatNumber } from '../../../../../ui/format'
+import { to } from '../areas'
+import type { FlowReport } from '../rules/pace'
+import { useWords } from '../words'
+
+const props = defineProps<{ flow: FlowReport | undefined }>()
+const { t, locale } = useI18n()
+const words = useWords()
+
+const cycles = computed(() => props.flow?.cycles ?? [])
+const categories = computed(() => cycles.value.map(({ number }) => ({ key: String(number), label: t('projects.cycle.other', { number }), short: String(number) })))
+const series = computed((): ChartSeries[] => [
+  { key: 'done', label: t('projects.flow.done'), values: cycles.value.map(({ done }) => done), tone: 1 },
+  { key: 'left', label: t('projects.flow.left'), values: cycles.value.map(({ left }) => left), tone: 'quiet' },
+])
+const average = computed(() => props.flow?.average ?? null)
+const marks = computed(() => (average.value === null ? [] : [{ value: average.value, label: t('projects.flow.average') }]))
+/** Its page has nothing to add where only the sums are known. */
+const known = (key: string): boolean => cycles.value.some(({ number, issues }) => String(number) === key && issues > 0)
+</script>
+
+<template>
+  <Card :title="average === null ? t('projects.flow.chart') : t('projects.flow.cycles', { days: words.days(average) })" :description="average === null ? undefined : t('projects.flow.cyclesText')">
+    <Chart type="bar" whole :label="t('projects.flow.chart')" :by="t('projects.nav.cycle')" :categories="categories" :series="series" :marks="marks" :format="words.days" :tick-format="(value) => formatNumber(value, locale)" :loading="flow === undefined">
+      <template #reading="{ category }"><RouterLink v-if="to('cycle') && known(category.key)" :to="to('cycle', { params: { number: category.key } })!">{{ t('projects.flow.toCycle', { number: category.short ?? '' }) }}</RouterLink></template>
+    </Chart>
+  </Card>
+</template>

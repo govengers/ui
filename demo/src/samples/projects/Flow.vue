@@ -1,0 +1,90 @@
+<script setup lang="ts">
+// Flow: how long issues take, said in one sentence and proved by the bars, which open ones already
+// take longer, and how much is finished per cycle. A bar shows its issues in the list below; the bar,
+// the team and the open issue stand in the address.
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useLive } from '@/api/vue'
+import Card from '../../../../ui/Card/Card.vue'
+import Distribution from '../../../../ui/Distribution/Distribution.vue'
+import EmptyState from '../../../../ui/EmptyState/EmptyState.vue'
+import Page from '../../../../ui/Page/Page.vue'
+import PageHeader from '../../../../ui/PageHeader/PageHeader.vue'
+import Tabs from '../../../../ui/Tabs/Tabs.vue'
+import { useTab } from '../../../../ui/Tabs/tabs'
+import { textIn, useAddress } from '../../../../ui/address'
+import { formatNumber } from '../../../../ui/format'
+import { to } from './areas'
+import { useCommands } from './commands'
+import FlowIssues from './flow/FlowIssues.vue'
+import PerCycle from './flow/PerCycle.vue'
+import { teams } from './model'
+import { enough } from './rules/pace'
+import { useWords } from './words'
+import { live } from './world'
+
+const { t, locale } = useI18n()
+const words = useWords()
+const { explain } = useCommands()
+const { query, write } = useAddress()
+
+const team = useTab('team', ['all', ...teams])
+const { data: flow, loading, error, retry } = useLive(live.flow, () => ({ team: team.value === 'all' ? undefined : team.value }))
+/** All teams: the numbers on the tabs, and the cycles. */
+const all = useLive(live.flow, () => ({}))
+const finished = computed(() => all.data.value?.spread.flatMap((each) => each.finished))
+
+const bins = computed(() => (flow.value?.spread ?? []).map(({ days, finished }) => ({ key: String(days), to: days, label: words.days(days), short: String(days), count: finished.length })))
+const marks = computed(() => {
+  const { half, most } = flow.value ?? {}
+  return half == null || most == null ? [] : [{ value: half, label: t('projects.flow.half', { days: words.ofDays(half) }) }, { value: most, label: t('projects.flow.most', { days: words.ofDays(most) }) }]
+})
+const running = computed(() => (flow.value?.spread ?? []).flatMap(({ days, running }) => running.map(({ id }) => ({ key: id, label: id, value: days, to: to('issue', { params: { id } }) }))))
+/** The chosen bar, as long as this team has it. */
+const chosen = computed({
+  get: () => bins.value.find(({ key }) => key === textIn(query.value, 'days'))?.key ?? null,
+  set: (key: string | null) => write({ days: key ?? undefined }),
+})
+
+const nothing = computed(() => flow.value !== undefined && flow.value.finished === 0)
+const issues = (n: number): string => t('projects.issues', { n }, n)
+const title = computed(() => {
+  if (flow.value === undefined) return t('projects.nav.flow')
+  const { finished, half, most } = flow.value
+  if (half === null || most === null) return t('projects.flow.few', { issues: issues(finished) }, finished)
+  return t('projects.flow.title', { half: words.ofDays(half), most: formatNumber(most, locale.value) })
+})
+const subtitle = computed(() => (flow.value?.since ? t('projects.flow.since', { issues: issues(flow.value.finished), day: words.day(flow.value.since) }) : undefined))
+const note = computed(() => (flow.value && flow.value.half === null ? t('projects.flow.tooFew', { n: flow.value.finished, enough }) : undefined))
+const tabs = computed(() => (['all', ...teams] as const).map((value) => ({ value, label: value === 'all' ? t('projects.flow.allTeams') : t(`projects.teams.${value}`), count: value === 'all' ? finished.value?.length : finished.value?.filter((issue) => issue.team === value).length })))
+</script>
+
+<template>
+  <Page width="full" data-page="flow">
+    <EmptyState v-if="nothing && all.data.value?.finished === 0" page kind="first-use" :title="t('projects.flow.none')" :description="t('projects.flow.noneText', { n: enough })" />
+    <template v-else>
+      <PageHeader :title="title" :subtitle="subtitle" :loading="!flow && !error">
+        <template #tabs><Tabs v-model="team" :items="tabs" :label="t('projects.flow.teams')" /></template>
+      </PageHeader>
+      <div class="flow">
+        <div class="figures">
+          <Card>
+            <Distribution v-model="chosen" :label="t('projects.flow.label')" :axis="t('projects.flow.axis')" :counted="t('projects.flow.counted')" :open-label="t('projects.flow.open')" :bins="bins" :marks="marks" :open="running" :note="note" height="clamp(8rem, 22dvh, 12rem)" :loading="loading" :error="error ? explain(error) : undefined" @retry="retry()" />
+          </Card>
+          <FlowIssues v-if="flow || !error" v-model:days="chosen" :flow="flow" :team="team" />
+          <PerCycle v-if="all.data.value || !error" class="cycles" :flow="all.data.value" />
+        </div>
+      </div>
+    </template>
+  </Page>
+</template>
+
+<style scoped>
+.flow { container: flow / inline-size; }
+.figures { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--ui-grid-gap); max-width: 100rem; }
+/* As wide as an issue beside the list: when one opens it takes the place of the cycles, and the bars stay where they are. */
+@container flow (min-width: 56rem) {
+  .figures { grid-template-columns: minmax(0, 1fr) calc(clamp(20rem, 34%, 26rem) + var(--ui-space-6) - var(--ui-grid-gap)); }
+  .cycles { grid-area: 1 / 2 / span 2; }
+}
+</style>

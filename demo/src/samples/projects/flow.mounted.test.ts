@@ -1,0 +1,76 @@
+// Flow: how long issues take, the issues behind a bar, what is open for too long, and the cycles.
+import { describe, expect, test } from 'bun:test'
+import { settle } from '../../../../scripts/test/mount'
+import { openSample, type OpenSample } from '../testing'
+import type { Shown, Tables } from './model'
+
+type Open = OpenSample<Tables, Shown>
+const open = (path = '/reports/flow', options: Parameters<typeof openSample>[2] = {}): Promise<Open> => openSample<Tables, Shown>('projects', path, options)
+const said = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
+const headline = ({ root }: Open): string => said(root.querySelector('main h1'))
+const title = ({ root }: Open): string => said(root.querySelector('.issues h2'))
+const rows = ({ root }: Open): string[] => [...root.querySelectorAll<HTMLElement>('.issues [data-row]:not([data-row-head])')].map((row) => row.dataset['row']!)
+const bars = ({ root }: Open): string[] => [...root.querySelectorAll('.ui-distribution__count')].map(said)
+const bar = ({ root }: Open, days: number): HTMLElement => root.querySelectorAll<HTMLElement>('button.ui-distribution__bin')[days - 1]!
+
+async function press(element: HTMLElement | null | undefined): Promise<void> {
+  expect(element).toBeTruthy()
+  await new Promise((resolve) => setTimeout(resolve, 2))
+  element!.click()
+  await settle(10)
+}
+
+describe('how long an issue takes', () => {
+  test('stands in the headline, in the bars and in the list of what takes longer', async () => {
+    const app = await open()
+    expect(headline(app)).toBe('Half of the issues are done within 3 days, 85 of 100 within 5')
+    expect(said(app.root.querySelector('main'))).toContain('56 issues finished since Jan 18')
+    expect(bars(app)).toEqual(['5', '17', '12', '12', '5', '2', '1', '0', '2', '0'])
+    expect([title(app), rows(app)]).toEqual(['Open for more than 5 days', ['FW-214', 'HW-88', 'APP-131']])
+    expect(said(app.root.querySelector('.issues'))).toContain('waits for HW-88')
+    expect(said(app.root.querySelector('.issues'))).toContain('with Priya for review')
+  })
+
+  test('a bar shows its issues, the open ones first, and lets go of them', async () => {
+    const app = await open()
+    await press(bar(app, 2))
+    expect([title(app), app.router.currentRoute.value.query['days']]).toEqual(['Issues of 2 days', '2'])
+    expect([rows(app).length, rows(app).slice(0, 3).sort()]).toEqual([20, ['APP-134', 'FW-211', 'FW-212']])
+    expect(said(app.root.querySelector('.issues'))).toMatch(/Finished ?17/)
+    await press(bar(app, 2))
+    expect([title(app), app.router.currentRoute.value.query['days']]).toEqual(['Open for more than 5 days', undefined])
+  })
+
+  test('a team has its own figures; the cycles are those of all', async () => {
+    const app = await open('/reports/flow?team=HW')
+    expect(headline(app)).toBe('Half of the issues are done within 3 days, 85 of 100 within 4')
+    expect(rows(app)).toEqual(['HW-88'])
+    expect(said(app.root.querySelector('.cycles'))).toContain('All teams finish 59 days a cycle')
+    expect(app.root.querySelector('.cycles a')!.getAttribute('href')).toContain('/cycles/29')
+  })
+
+  test('what a colleague finishes goes up into its bar', async () => {
+    const app = await open()
+    app.engine.context.update('issues', 'APP-131', { status: 'done', finished: '2027-02-10' })
+    await settle(10)
+    expect([bars(app)[5], rows(app)]).toEqual(['3', ['FW-214', 'HW-88']])
+  })
+
+  test('says so when there are too few to say something', async () => {
+    const app = await open()
+    for (const { id } of app.engine.store.tables.issues.filter(({ status }) => status === 'done').slice(4)) app.engine.context.remove('issues', id)
+    await settle(10)
+    expect(headline(app)).toBe('4 issues are finished so far')
+    expect(said(app.root.querySelector('.ui-distribution'))).toContain('Too few finished issues for a statement (4 of 10).')
+    expect([app.root.querySelector('.ui-distribution__mark'), app.root.querySelector('.issues')]).toEqual([null, null])
+  })
+})
+
+test('states: nothing finished yet, a fault that can be tried again, German', async () => {
+  const empty = await open('/reports/flow', { show: 'empty' })
+  expect(headline(empty)).toBe('Nothing is finished yet')
+  const failed = await open('/reports/flow', { show: 'error' })
+  expect(failed.root.querySelector('main [data-action="retry"]')).toBeTruthy()
+  const german = await open('/reports/flow', { locale: 'de' })
+  expect(headline(german)).toBe('Die Hälfte der Aufgaben ist in 3 Tagen fertig, 85 von 100 in 5')
+})
