@@ -64,7 +64,7 @@ export function guidePage(root: string, slug: string): GuidePage {
   const linked = (made: string): string => {
     const html = made.replace(/\s*\(P\d+\)/g, '')
     const met = new Set<string>()
-    return html.replace(/<pre[\s\S]*?<\/pre>|<a [\s\S]*?<\/a>|<code>(\w+)<\/code>/g, (all, name?: string) => {
+    return html.replace(/<pre[\s\S]*?<\/pre>|<a [\s\S]*?<\/a>|<code(?: class="w")?>(\w+)<\/code>/g, (all, name?: string) => {
       const card = name === undefined || met.has(name) ? undefined : pieces.get(name)
       if (!card) return all
       met.add(name!)
@@ -74,7 +74,7 @@ export function guidePage(root: string, slug: string): GuidePage {
   const all = [...sections(body)]
   const [, lead = ''] = all[0]!
   return {
-    slug, title: plain(fields['name']), line: fields['line'] ?? '', bytes: Buffer.byteLength(text),
+    slug, title: plain(fields['name']), line: fields['line'] ?? '',
     lead: linked(block(lead.replace(/^# .*$/m, '').trim())),
     chapters: all.slice(1).map(([title, content]) => ({ id: title.toLowerCase().replace(/\W+/g, '-').replace(/^-|-$/g, ''), title, html: linked(block(content)) })),
     pieces: list(fields['uses']).flatMap(name => { const card = pieces.get(name); return card ? [{ name, to: `/${addressOf(card.path)}`, line: card.line }] : [] }),

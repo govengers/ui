@@ -5,6 +5,7 @@ import { guidePage, guides, lookFiles, tokenGroups } from '../../../plugins/guid
 import { collect } from '../../../../scripts/pieces/data'
 import { readTokens } from '../../../../scripts/contrast-core'
 import { looks } from '../../looks'
+import { blocksOf } from './blocks'
 import { figures } from './figures'
 import { order, situations } from './situations'
 import { hex, kindOf, points, takes } from './values'
@@ -31,7 +32,7 @@ describe('what the guides know at build time', () => {
     expect([...declared.keys()].filter((name) => !shown.includes(name) && !/^--ui-(gray|blue|red|green|amber)-/.test(name))).toEqual([])
   })
   test('a colour is drawn as a colour, a time as a time', () => {
-    expect(['--ui-bg', '--ui-on-primary', '--ui-border', '--ui-radius-card', '--ui-duration', '--ui-ease', '--ui-space-4', '--ui-z-toast'].map(kindOf)).toEqual(['ground', 'ink', 'line', 'radius', 'time', 'curve', 'space', 'plain'])
+    expect(['--ui-bg', '--ui-on-primary', '--ui-border', '--ui-radius-card', '--ui-duration', '--ui-ease', '--ui-space-4', '--ui-z-toast'].map((name) => kindOf(name))).toEqual(['ground', 'ink', 'line', 'radius', 'time', 'curve', 'space', 'plain'])
   })
   test('the browser says whether it is a colour, whatever the name sounds like', () => {
     expect(['--ui-chrome-scheme', '--ui-nav-edge', '--ui-nav-drop', '--ui-nav-corner'].map((name) => kindOf(name, false))).toEqual(['plain', 'plain', 'plain', 'radius'])
@@ -52,6 +53,20 @@ describe('what the guides know at build time', () => {
       const text = [lead, ...chapters.map(({ html }) => html)].join('\n').replace(/<[^>]+>/g, '')
       expect([slug, title !== '', line !== '', chapters.length > 0, pieces.length > 0]).toEqual([slug, true, true, true, true])
       expect([slug, text.match(/\bD\d+\b|\(P\d+\)/g)]).toEqual([slug, null])
+    }
+  })
+  test('a guide leads to the pieces it names, once in each chapter', () => {
+    const { lead, chapters, pieces } = guidePage(root, 'building-a-list-page')
+    expect(lead).toContain('<a href="/pages/ListPage" data-to>')
+    const shape = chapters.find(({ id }) => id === 'shape-top-to-bottom')!.html
+    expect(shape.match(/<a href="\/ui\/blocks\/SearchTable" data-to>/g)).toHaveLength(1)
+    expect(pieces.map(({ name }) => name)).toContain('Dialog')
+  })
+  test('code in a guide stands apart to be copied, in a list it stays in the list, and no word is lost', () => {
+    expect(blocksOf('<p>a</p><pre class="code"><code>x</code></pre><ul><li><pre><code>y</code></pre></li></ul>')).toEqual([{ html: '<p>a</p>' }, { code: 'x' }, { html: '<ul><li><pre><code>y</code></pre></li></ul>' }])
+    for (const { slug } of guides(root)) for (const { html } of guidePage(root, slug).chapters) {
+      const bare = (text: string): string => text.replace(/<[^>]+>/g, '').replace(/\s+/g, '')
+      expect(bare(blocksOf(html).map(({ html: words, code }) => words ?? code).join(''))).toBe(bare(html))
     }
   })
   test('every guide has its place in the list, once', () => {

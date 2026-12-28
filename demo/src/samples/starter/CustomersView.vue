@@ -1,6 +1,8 @@
 <script setup lang="ts">
-// The list recipe that suits the look on screen: a table, or a directory of faces.
+// The list recipe that suits the look on screen: a table, or a directory of faces. A guide about one of
+// them asks for it by name, whatever look it stands in.
 import { computed, defineAsyncComponent } from 'vue'
+import { useRoute } from 'vue-router'
 import { useSample } from '../sample'
 
 const pages = {
@@ -8,7 +10,8 @@ const pages = {
   Directory: defineAsyncComponent(() => import('../../../../pages/Directory/Directory.vue')),
 }
 const { look } = useSample()
-const page = computed(() => pages[look.value.list])
+const route = useRoute()
+const page = computed(() => pages[route.query['recipe'] === 'ListPage' ? 'ListPage' : look.value.list])
 </script>
 
 <template>

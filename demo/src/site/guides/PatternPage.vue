@@ -6,7 +6,7 @@ import { useRouter } from 'vue-router'
 import { guides, pages } from 'virtual:patterns'
 import CopyButton from '../../../../ui/CopyButton/CopyButton.vue'
 import Icon from '../../../../ui/Icon/Icon.vue'
-import { formatBytes } from '../../../../ui/format'
+import { narrow } from '../screen'
 import { guidePrompt } from './ask'
 import { figures } from './figures'
 import Prose from './Prose.vue'
@@ -59,19 +59,20 @@ onBeforeUnmount(() => seen?.disconnect())
       </div>
       <div class="take">
         <CopyButton :value="guidePrompt(known)" label="Copy for your agent" size="md" variant="secondary" />
-        <a :href="markdown">As Markdown<span v-if="page">, {{ formatBytes(page.bytes, 'en') }}</span></a>
+        <a :href="markdown">As Markdown</a>
       </div>
     </header>
     <div v-if="page" class="body">
       <aside>
-        <nav aria-label="On this page">
-          <h2>On this page</h2>
+        <!-- Where it stands over the text, the first thing on a phone is the text and not fifteen links. -->
+        <component :is="narrow ? 'details' : 'nav'" aria-label="On this page">
+          <component :is="narrow ? 'summary' : 'h2'">On this page<Icon v-if="narrow" name="chevron-down" size="sm" /></component>
           <ul><li v-for="chapter in chapters" :key="chapter.id"><RouterLink :to="{ hash: `#${chapter.id}` }" :aria-current="here === chapter.id ? 'location' : undefined">{{ chapter.title }}</RouterLink></li></ul>
-        </nav>
-        <nav class="pieces" aria-label="Pieces it uses">
-          <h2>Pieces it uses</h2>
+        </component>
+        <component :is="narrow ? 'details' : 'nav'" class="pieces" aria-label="Pieces it uses">
+          <component :is="narrow ? 'summary' : 'h2'">Pieces it uses<Icon v-if="narrow" name="chevron-down" size="sm" /></component>
           <ul><li v-for="piece in page.pieces" :key="piece.name"><RouterLink :to="piece.to" :title="piece.line">{{ piece.name }}</RouterLink></li></ul>
-        </nav>
+        </component>
       </aside>
       <div ref="body" class="text">
         <Prose v-if="page.lead" :html="page.lead" />
@@ -113,8 +114,11 @@ section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-sp
 .on .next { justify-content: end; margin-inline-start: auto; text-align: end; }
 @media (max-width: 64rem) {
   .body { grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-6); }
-  aside { position: static; order: 0; gap: var(--ui-space-4); }
-  aside ul { display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-4); }
+  aside { position: static; order: 0; gap: 0; }
+  aside details { border-block-end: var(--ui-border-width) solid var(--ui-divider); }
+  summary { display: flex; align-items: center; justify-content: space-between; min-height: var(--ui-touch-min); font-weight: var(--ui-weight-semibold); cursor: pointer; }
+  details[open] > summary svg { scale: 1 -1; }
+  aside ul { padding-block-end: var(--ui-space-3); }
 }
 @media (pointer: coarse) { aside a { padding-block: var(--ui-space-3); } }
 </style>

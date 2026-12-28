@@ -1,10 +1,14 @@
 <script setup lang="ts">
 // Text of a card, made to HTML while the site was built (scripts/pieces/prose.ts). Its links to
 // other cards are addresses of this site: they go through the router and know the site's base.
-import { onMounted, onUpdated, useTemplateRef } from 'vue'
+import { computed, onMounted, onUpdated, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
+import CodeView from '../pieces/CodeView.vue'
+import { blocksOf } from './blocks'
 
-defineProps<{ html: string }>()
+const props = defineProps<{ html: string }>()
+/** Code gets the button that copies it. */
+const blocks = computed(() => blocksOf(props.html))
 const router = useRouter()
 const box = useTemplateRef<HTMLElement>('box')
 // The address as it was written stays beside the one that works, so a second pass finds it again.
@@ -25,11 +29,19 @@ function go(event: MouseEvent): void {
 </script>
 
 <template>
-  <div ref="box" class="prose" @click="go" v-html="html" />
+  <div ref="box" class="prose" @click="go">
+    <template v-for="(block, index) in blocks" :key="index">
+      <div v-if="block.code !== undefined" class="block"><CodeView :html="block.code" label="Copy the code" /></div>
+      <!-- eslint-disable-next-line vue/no-v-html: made from this repository's own files while the site is built -->
+      <div v-else v-html="block.html" />
+    </template>
+  </div>
 </template>
 
 <style scoped>
-.prose { line-height: var(--ui-leading); overflow-wrap: break-word; }
+.prose { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-4); line-height: var(--ui-leading); overflow-wrap: break-word; }
+.block { border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-control); background: var(--ui-surface); overflow: clip; }
+.prose :deep(code.w) { white-space: nowrap; }
 .prose :deep(:is(p, ul, ol)) { max-width: var(--ui-measure); }
 .prose :deep(:is(ul, ol)) { margin-block: 0; padding-inline-start: var(--ui-space-5); }
 .prose :deep(:is(p, ul, ol, pre, .scroll) + *) { margin-block-start: var(--ui-space-4); }
@@ -42,13 +54,24 @@ function go(event: MouseEvent): void {
 .prose :deep(table) { width: 100%; border-collapse: collapse; font-size: var(--ui-text-sm); }
 .prose :deep(:is(th, td)) { padding: var(--ui-space-2) var(--ui-space-4) var(--ui-space-2) 0; border-block-end: var(--ui-border-width) solid var(--ui-divider); text-align: start; vertical-align: baseline; }
 .prose :deep(th) { color: var(--ui-muted); font-weight: var(--ui-weight-medium); }
-.prose :deep(pre) { margin-block: 0; padding: var(--ui-space-4); overflow-x: auto; border-radius: var(--ui-radius-control); background: var(--ui-sunk); font-size: var(--ui-text-sm); }
-.prose :deep(pre code) { font-size: inherit; }
-.prose :deep(pre i) { font-style: normal; }
-.prose :deep(pre .c) { color: var(--ui-muted); }
-.prose :deep(pre .s) { color: var(--ui-success-ink); }
-.prose :deep(pre :is(.k, .t)) { color: var(--ui-accent); }
-.prose :deep(pre .n) { color: var(--ui-warning-ink); }
-.prose :deep(pre .a) { color: var(--ui-info-ink); }
-.prose :deep(pre .p) { color: var(--ui-ink-2); }
+@media (max-width: 48rem) {
+  .prose :deep(table:has(td[data-head])) { display: block; }
+  .prose :deep(table:has(td[data-head]) thead) { display: none; }
+  .prose :deep(table:has(td[data-head]) :is(tbody, tr, td)) { display: block; }
+  .prose :deep(table:has(td[data-head]) tr) { padding-block: var(--ui-space-3); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
+  .prose :deep(table:has(td[data-head]) td:first-child) { padding: 0; }
+  .prose :deep(table:has(td[data-head]) td) { border: 0; }
+  .prose :deep(table:has(td[data-head]) td:first-child) { margin-block-end: var(--ui-space-1); color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
+  .prose :deep(table td[data-head]) { position: relative; padding: 0.125rem 0 0.125rem 7rem; }
+  .prose :deep(td[data-head])::before { content: attr(data-head); position: absolute; inset-inline-start: 0; color: var(--ui-muted); }
+}
+.prose :deep(li pre) { margin-block: 0; padding: var(--ui-space-4); overflow-x: auto; border-radius: var(--ui-radius-control); background: var(--ui-sunk); font-size: var(--ui-text-sm); }
+.prose :deep(li pre code) { font-size: inherit; }
+.prose :deep(li pre i) { font-style: normal; }
+.prose :deep(li pre .c) { color: var(--ui-muted); }
+.prose :deep(li pre .s) { color: var(--ui-success-ink); }
+.prose :deep(li pre :is(.k, .t)) { color: var(--ui-accent); }
+.prose :deep(li pre .n) { color: var(--ui-warning-ink); }
+.prose :deep(li pre .a) { color: var(--ui-info-ink); }
+.prose :deep(li pre .p) { color: var(--ui-ink-2); }
 </style>

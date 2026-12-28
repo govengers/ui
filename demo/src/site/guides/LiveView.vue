@@ -69,10 +69,14 @@ async function again(): Promise<void> {
 
 const ask = (change: Omit<Asked, 'kind'>): void => say(frame.value?.contentWindow, { kind: 'asked', ...change })
 let told: Told | undefined
+let asked = 0
 const stop = hear<Told>('told', () => frame.value?.contentWindow, (message) => {
   const first = told === undefined || !stands.value
   told = message
   emit('told', message)
+  // A state is a document of its own: what was asked of the one before while it went away is asked again.
+  if (message.show === props.show) asked = 0
+  else if ((asked += 1) <= 3) ask({ show: props.show })
   if (!first) return
   silent.value = false
   const inner = frame.value?.contentWindow as (Window & typeof globalThis) | null | undefined

@@ -18,7 +18,7 @@ const show = ref<Showing>('normal')
 <template>
   <figure>
     <div class="tools"><SegmentedControl v-model="show" label="State of the list" :options="states" /><p role="status">{{ states.find(({ value }) => value === show)?.say }}</p></div>
-    <View path="/customers" title="The list of customers" :show="show" />
+    <View path="/customers?recipe=ListPage" title="The list of customers" :show="show" />
   </figure>
 </template>
 

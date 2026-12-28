@@ -21,8 +21,6 @@ export interface GuidePage {
   slug: string
   title: string
   line: string
-  /** Of its Markdown. */
-  bytes: number
   /** What stands before the first chapter. */
   lead: string
   chapters: Chapter[]

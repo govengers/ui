@@ -3,7 +3,7 @@ name: Building a list page
 tier: pattern
 line: A list page step by step: data, states, deleting
 intent: [search and filter, table of records, list page, browse entities, overview page]
-uses: [ListPage, SearchTable, FacetFilter, ColumnsPicker, DetailDrawer, PageHeader, Tabs]
+uses: [ListPage, Page, SearchTable, FacetFilter, ColumnsPicker, DetailDrawer, PageHeader, Tabs, Dialog]
 livewire: true
 status: ready
 ---
@@ -19,14 +19,35 @@ canonical composition (D32); this guide says what goes where and why.
 1. `Page` with `data-page="<area>.list"`, width `page`.
 2. `PageHeader`: the title, the one primary action (`createX`) and what else can be done with the whole list (export) in
    `actions`; the counted views as `Tabs` in the `tabs` slot. Each view is a fixed filter (`status in [open]`), never
-   another page. The title has no sentence and no number under it: the counts stand on the tabs, the number of rows in the
-   pager, and every line above the list pushes a row off the screen.
+   another page. Under the title stands one sentence at most, and only one that leads somewhere: "5 are new in January." opens
+   those five. No number of rows: the counts stand on the tabs, the rest in the pager, and every line above the list pushes a
+   row off the screen.
 3. One row of tools inside `SearchTable`: the search (built in), `FacetFilter` through the `toolbar` slot, also for dates and
    amounts, `ColumnsPicker` through `tools`.
 4. `SearchTable` with the `columns`, `rowKey`, `rowTo`, `rowActions`, `way` and the `bulk` slot.
 5. `DetailDrawer` around it, with the same `open` as the list and its `walk`: a press shows a record beside the list, previous
    and next go over its pages, Back closes it. Where there is no room, a press leads to the page of the record.
 6. A `Dialog` with what is needed to begin a new one, opened by the primary action. It ends on the new row.
+
+```vue
+<Page data-page="invoices.list">
+  <PageHeader title="Invoices" :actions="[{ label: 'New invoice', icon: 'plus', primary: true, action: 'createInvoice', run: () => { creating = true } }]">
+    <template #tabs><Tabs :items="views" :model-value="view" label="Invoices" /></template>
+  </PageHeader>
+  <DetailDrawer v-model="open" :walk="list?.walk" :item="list?.walk.row" :target="live['invoices.item']" :title="invoice => invoice.number" :to="id => `/invoices/${id}`" sync-query>
+    <template #list>
+      <SearchTable ref="list" v-model:selected="selected" :target="live.invoices" :filter="filter" :columns="columns.shown.value" row-key="id" way="invoices"
+        :open="open ?? undefined" :row-to="invoice => `/invoices/${invoice.id}`" :row-actions="rowActions" searchable selectable sync-query @update:open="id => { open = id ?? null }">
+        <template #toolbar><FacetFilter v-model="clauses" :facets="facets" :distinct="live['invoices.distinct']" :base-filter="base" sync-query /></template>
+        <template #tools><ColumnsPicker :choice="columns" /></template>
+        <template #bulk="{ selected: keys }"><Button size="sm" @click="remind(keys)">Send a reminder</Button></template>
+      </SearchTable>
+    </template>
+    <template #default="{ item }"><DescriptionList :items="factsOf(item)" /></template>
+  </DetailDrawer>
+  <NewInvoice v-model="creating" />
+</Page>
+```
 
 ## What stands in a row
 
@@ -39,7 +60,9 @@ Order the list by what makes a record matter now (the last order, the date it is
 ## One config file per entity
 
 `customers.list.ts` next to the page exports `columns`, `facets`, `tabs`, `rowActions(row)`, and `figures` and `facts` of the
-preview. The page is then the recipe plus this file; the next entity's list is a copy of the file, not of the page.
+preview. The page is then the recipe plus this file. The next entity's list: `node copy.mjs ListPage --as invoice,invoices` writes
+the recipe again under the new names. What is left is what is different about an invoice: this file, the cells and sums in
+`ListPage.vue`, the texts, and what is needed to begin a new one ("When copying" on the page of `ListPage`).
 
 ## Data flow
 
