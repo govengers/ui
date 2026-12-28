@@ -65,7 +65,7 @@ places to change and leaves the page around it as it is.
    | many records: find, compare, filter, act | `ListPage` |
    | records known by a face or a name | `Directory` |
    | one record: its fields, state, related lists | `DetailPage` |
-   | the start: one leading figure / unlike tiles / equal figures / what is late or stuck | `FigureDashboard` / `MosaicDashboard` / `Dashboard` / `WatchDashboard` |
+   | the start: one leading figure / unlike tiles / one figure and what waits / what is late or stuck | `FigureDashboard` / `MosaicDashboard` / `Dashboard` / `WatchDashboard` |
    | preferences | `SettingsPage` |
    | sign-in | `LoginPage` |
    | anything else: a plan, a conversation, a document beside its fields | the view of a sample application, `apps.md` |

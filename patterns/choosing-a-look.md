@@ -54,7 +54,7 @@ least 72rem wide and without a dock; else the head stands above the page, as in 
 1. Ask which looks the last projects took and set those aside.
 2. From the rest take the one whose "Suits" fits the audience, not the one that looks newest.
 3. Take the whole row. Swap a recipe only for a reason in the content: one leading number is a
-   `FigureDashboard`, unlike figures a `MosaicDashboard`, equal ones a `Dashboard`, things to act on a
+   `FigureDashboard`, unlike figures a `MosaicDashboard`, one figure and what waits a `Dashboard`, things to act on a
    `WatchDashboard`; records known by
    name a `Directory`, records compared a `ListPage`.
 4. Make it the project's own: the brand's colour into `--ui-accent` (and `--ui-primary`,
