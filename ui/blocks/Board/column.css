@@ -35,16 +35,17 @@
 /* "2 h" stays "2 h" on a page that reads from right to left. It ends where the words of the cards end. */
 .ui-board__sum { unicode-bidi: plaintext; }
 .ui-board__says:last-child > .ui-board__sum { padding-inline-end: calc(var(--ui-space-3) + var(--ui-border-width)); }
-/* The arrow takes the place of the count while the pointer or the focus is there: the name keeps its room. */
+/* The arrow takes the place of the count while the pointer or the focus is there: the name keeps its room. A count that warns stays, the arrow stands beside it. */
 .ui-board__swap { min-width: var(--ui-icon-sm); display: grid; flex: none; align-items: baseline; justify-items: start; }
 .ui-board__swap > * { grid-area: 1 / 1; }
+.ui-board__swap > .ui-badge + .ui-board__fold { grid-column: 2; }
 .ui-board__swap > .ui-board__fold { align-self: center; color: var(--ui-muted); opacity: 0; }
 .ui-board__heading:focus-visible { outline-offset: -2px; }
 .ui-board__heading:focus-visible .ui-board__fold { opacity: 1; }
-.ui-board__heading:focus-visible .ui-board__swap > :not(.ui-board__fold) { opacity: 0; }
+.ui-board__heading:focus-visible .ui-board__swap > .ui-board__count { opacity: 0; }
 @media (hover: hover) {
   .ui-board__heading:hover .ui-board__fold { opacity: 1; }
-  .ui-board__heading:hover .ui-board__swap > :not(.ui-board__fold) { opacity: 0; }
+  .ui-board__heading:hover .ui-board__swap > .ui-board__count { opacity: 0; }
   .ui-board__strip:hover { background: color-mix(in srgb, var(--ui-ink) 6%, transparent); }
 }
 
@@ -80,7 +81,7 @@
 @container ui-board (max-width: 40rem) {
   .ui-board__swap { display: none; }
 }
+/* A lane has no frame there: the cards have one each. Only the one a card would land in gets it. */
 @media (forced-colors: active) {
-  .ui-board__column { border: var(--ui-border-width) solid transparent; }
-  .ui-board__column[data-aimed], .ui-board__gap { border: var(--ui-border-width) solid Highlight; }
+  .ui-board__column[data-aimed], .ui-board__gap { outline: 2px solid Highlight; outline-offset: -2px; }
 }

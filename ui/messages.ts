@@ -1249,6 +1249,9 @@ export const messages = {
       moveTop: 'Move to the top',
       moveBottom: 'Move to the bottom',
       cardEdit: 'Edit',
+      cardCountLeast: 'no card loaded | at least 1 card | at least {n} cards',
+      movedSince: 'Somebody else has moved it since.',
+      movedAway: '“{card}” is in “{where}” now: it was moved meanwhile.',
     },
   },
   de: {
@@ -2498,6 +2501,9 @@ export const messages = {
       moveTop: 'Ganz nach oben',
       moveBottom: 'Ganz nach unten',
       cardEdit: 'Bearbeiten',
+      cardCountLeast: 'keine Karte geladen | mindestens 1 Karte | mindestens {n} Karten',
+      movedSince: 'Jemand anders hat sie seitdem verschoben.',
+      movedAway: '„{card}“ steht jetzt in „{where}“: Die Karte wurde inzwischen verschoben.',
     },
   },
 } as const

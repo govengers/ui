@@ -154,6 +154,14 @@ export function bring(strip: HTMLElement, column: HTMLElement, behavior: ScrollB
   strip.scrollTo({ left: strip.scrollLeft + way * on, behavior })
 }
 
+/** Scrolls the column of a card until the card is in the middle of what is seen of it; not when it is in sight already. */
+export function reveal(card: HTMLElement, behavior: ScrollBehavior): void {
+  const scroll = card.closest('[data-board-scroll]')
+  if (!scroll) return
+  const [at, sight] = [card.getBoundingClientRect(), scroll.getBoundingClientRect()]
+  if (at.top < sight.top || at.bottom > sight.bottom) scroll.scrollBy({ top: at.top - sight.top - (sight.height - at.height) / 2, behavior })
+}
+
 /**
  * Brings a column to rest where it can be read: at the start of a board that shows one at a time, else just
  * wholly into sight. Call it in the moment the card is let go: before the snapping, which would jump back to the

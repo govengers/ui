@@ -27,7 +27,7 @@ export interface Repair {
   /** Somebody rode it after the repair. */
   ridden: boolean
 }
-type Row = [number: number, bike: string, stage: Stage, hours: number, due: number, mechanic: string | null, waits?: string]
+type Row = [number: number, bike: string, stage: Stage, hours: number | null, due: number, mechanic: string | null, waits?: string]
 
 const [jonna, emre, pelle] = ['Jonna Krüger', 'Emre Aksoy', 'Pelle Nyström']
 const rows: readonly Row[] = [
@@ -63,11 +63,23 @@ function repairs(given: readonly Row[]): Repair[] {
     return { id: `r-${number}`, number: `R-${number}`, bike, stage, rank: last.get(stage)!, hours, due: day(due), mechanic, waits: waits ?? null, ridden: stage === 'ride' || stage === 'ready' }
   })
 }
-/** The week before Easter: everybody brings the bike at once. */
+/** The week before Easter: everybody brings the bike at once, and half of them nobody has looked at yet. Always the same ones. */
 function rush(): Row[] {
-  const bikes = ['City bike', 'E-bike', 'Touring bike', 'Racing bike', 'Child’s bike', 'Cargo bike', 'Folding bike', 'Mountain bike']
-  const jobs = ['yearly service', 'brakes', 'chain and cassette', 'flat tyre', 'wheel out of true', 'lamp does not work', 'gears skip under load', 'new saddle, new grips and the bell']
-  return Array.from({ length: 200 }, (_, index): Row => [1200 + index, `${bikes[(index * 3) % 8]}, ${jobs[(index * 5 + Math.floor(index / 8)) % 8]}`, index < 96 ? 'in' : index < 118 ? 'parts' : index < 121 ? 'stand' : index < 126 ? 'ride' : 'ready', [0.5, 0.75, 1.25, 2][index % 4]!, index % 6, index < 96 ? null : [jonna!, emre!, pelle!][index % 3]!])
+  const bikes = ['City bike', 'E-bike', 'Touring bike', 'Racing bike', 'Child’s bike', 'Cargo bike', 'Folding bike', 'Mountain bike', 'Gravel bike', 'Dutch bike', 'Tandem', 'Trailer', 'City bike', 'E-bike', 'City bike']
+  const jobs: [string, number | null][] = [
+    ['yearly service', 1.5], ['yearly service', 1.5], ['flat tyre', 0.5], ['flat tyre at the back', 0.75], ['brakes squeal', null], ['rear brake drags', 0.75], ['chain and cassette', 1.25], ['wheel out of true', 1],
+    ['lamp does not work', null], ['gears skip under load', null], ['clicks when climbing, somewhere near the pedals', null], ['new saddle and grips', 0.25], ['fell over in the garage, please look at everything before the tour on Friday', null],
+    ['winter tyres off', 0.5], ['bottom bracket', 1.75], ['lock is stuck, key broken off', null], ['mudguards and a rack', 1], ['mudguard rattles', 0.25], ['two spokes broken', 1.25], ['handlebar higher', 0.5], ['battery does not charge', null],
+  ]
+  const waits = ['Rim ordered', 'Waits for the customer to call back', 'Cassette is on its way', 'Maker has not answered']
+  // A die that falls the same way every time.
+  let seed = 7
+  const die = (sides: number): number => ((seed = (seed * 48_271) % 2_147_483_647) % sides)
+  return Array.from({ length: 200 }, (_, index): Row => {
+    const stage = index < 96 ? 'in' : index < 118 ? 'parts' : index < 121 ? 'stand' : index < 126 ? 'ride' : 'ready'
+    const [job, hours] = jobs[die(jobs.length)]!
+    return [1200 + index, `${bikes[die(bikes.length)]}, ${job}`, stage, stage === 'in' ? hours : hours ?? 1 + die(5) / 4, die(9) - (die(8) === 0 ? 1 : 0), stage === 'in' ? null : [jonna!, emre!, pelle!][die(3)]!, stage === 'parts' ? waits[die(waits.length)] : undefined]
+  })
 }
 
 function refuse(why: string): never {

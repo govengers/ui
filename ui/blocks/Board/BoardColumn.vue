@@ -9,7 +9,7 @@ import Icon from '../../Icon/Icon.vue'
 import Skeleton from '../../Skeleton/Skeleton.vue'
 import BoardCard from './BoardCard.vue'
 import BoardNew from './BoardNew.vue'
-import { numbersApart, type BoardColumn, type Entry, type Keyed } from './board'
+import { numbersApart, tally, type BoardColumn, type Entry, type Keyed } from './board'
 import type { BoardContext } from './context'
 import type { NewCard } from './newcards'
 import { useChanged } from '../../changed'
@@ -50,11 +50,11 @@ const slots = defineSlots<{
 const { t } = useI18n()
 const id = computed(() => `${props.board.uid}-${props.column.key}`)
 const over = computed(() => props.column.limit !== undefined && props.count > props.column.limit)
-const figure = computed(() => (props.column.limit === undefined ? String(props.count) : `${props.count}/${props.column.limit}`))
+const figure = computed(() => tally(props.count, props.column, props.partial))
 const said = computed(() => {
   const { limit } = props.column
   const n = props.count
-  if (limit === undefined) return t('ui.cardCount', { n }, n)
+  if (limit === undefined) return props.partial ? t('ui.cardCountLeast', { n }, n) : t('ui.cardCount', { n }, n)
   return t(over.value ? 'ui.cardCountOver' : 'ui.cardCountLimit', { n, limit })
 })
 const sum = computed(() => (props.loading || props.count === 0 ? undefined : props.board.sumOf(props.cards, props.column)))
@@ -90,7 +90,8 @@ function closeNew(back: boolean): void {
 }
 function write(title: string): void {
   const field = writing.value!
-  if (field.title === '') field.problem = undefined
+  // What was refused is not what stands there now.
+  field.problem = undefined
   field.title = title
 }
 /** The pressed button goes with the card. */
@@ -105,7 +106,7 @@ const makes = computed(() => t('ui.newCardIn', { what: props.board.createLabel.v
   <div ref="root" class="ui-board__column" :data-board-column="column.key" :data-folded="folded || undefined" :data-aimed="aimed || undefined" :data-single="single || undefined">
     <button v-if="folded" type="button" class="ui-board__strip" aria-expanded="false" data-board-fold @click="fold">
       <Icon name="chevrons-right" size="sm" class="ui-board__fold" />
-      <span v-if="!loading" class="ui-board__count" :class="{ 'ui-changed': changed }"><span aria-hidden="true">{{ figure }}</span></span>
+      <span v-if="!loading" class="ui-board__count" :class="{ 'ui-changed': changed }"><Badge v-if="over" size="sm" variant="warning" aria-hidden="true">{{ figure }}</Badge><span v-else aria-hidden="true">{{ figure }}</span></span>
       <span class="ui-board__label">{{ column.label }}</span>
       <span v-if="!loading" class="ui-visually-hidden">, {{ said }}</span>
     </button>

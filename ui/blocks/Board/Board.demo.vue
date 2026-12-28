@@ -27,11 +27,11 @@ const moveArgs = (repair: Repair, { column, rank }: Placement) => ({ parameters:
 const hours = (count: number) => `${formatNumber(count, locale.value)} h`
 const work = (repairs: Repair[]) => hours(repairs.reduce((sum, repair) => sum + (repair.hours ?? 0), 0))
 
-/** "today", "tomorrow", "Thu", and in red "1 day late". */
+/** "tomorrow", "Thu", and what must be seen: "today", and in red "1 day late". */
 function dueOf(due: string): CardFact {
   const days = Math.round((new Date(due).setHours(12) - new Date().setHours(12)) / 86_400_000)
   if (days < 0) return { text: `${new Intl.NumberFormat(locale.value, { style: 'unit', unit: 'day', unitDisplay: 'long' }).format(-days)} late`, tone: 'danger' }
-  if (days < 2) return { text: new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto' }).format(days, 'day') }
+  if (days < 2) return { text: new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto' }).format(days, 'day'), tone: days === 0 ? 'warning' : undefined }
   return { text: new Intl.DateTimeFormat(locale.value, { weekday: 'short' }).format(new Date(due)) }
 }
 const facts = (repair: Repair): CardFacts => ({
@@ -123,7 +123,7 @@ const few = columns.slice(0, 4)
         :move="calls.moveRepair" :move-args="passOn" label="Repairs, one line each"
       >
         <template #card="{ item }">
-          <p class="line"><span class="bike">{{ item.bike }}</span><time v-if="item.due && item.stage !== 'ready'" :datetime="item.due" :class="{ late: dueOf(item.due).tone }">{{ dueOf(item.due).text }}</time><Avatar v-if="item.mechanic" :name="item.mechanic" size="sm" /></p>
+          <p class="line"><span class="bike">{{ item.bike }}</span><time v-if="item.due && item.stage !== 'ready'" :datetime="item.due" :class="{ late: dueOf(item.due).tone === 'danger' }">{{ dueOf(item.due).text }}</time><Avatar v-if="item.mechanic" :name="item.mechanic" size="sm" /></p>
         </template>
         <template #empty="{ column }">Nothing in “{{ column.label }}”.</template>
       </Board>

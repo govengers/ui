@@ -26,7 +26,7 @@ import { aim, entries, group, neighbour, place, resolve, sameSpot, settle, stand
 import type { BoardContext } from './context'
 import { useMoves } from './moves'
 import { useNewCards } from './newcards'
-import { bring, glide, restOn, useTravel } from './travel'
+import { bring, glide, restOn, reveal, useTravel } from './travel'
 
 const props = withDefaults(defineProps<{
   /** The board-wide list read, e.g. `live.tasks`; its items carry the column and rank fields. */
@@ -145,7 +145,11 @@ function goTo(key: string, focused = false): void {
     box?.scrollIntoView({ inline: 'start', block: 'nearest', behavior: glide(box) })
     if (!focused) return
     const stop = ['[data-board-open]:not([tabindex="-1"])', '[data-board-grip]:not([tabindex="-1"])', '[data-board-new]', '[data-board-fold]', '[data-board-title]']
-    stop.map((part) => box?.querySelector<HTMLElement>(part)).find(Boolean)?.focus({ preventScroll: true })
+    const goal = stop.map((part) => box?.querySelector<HTMLElement>(part)).find(Boolean)
+    // Not along with the focus: that would end the way to the column.
+    goal?.focus({ preventScroll: true })
+    const card = goal?.closest<HTMLElement>('[data-board-card]')
+    if (card) reveal(card, glide(card))
   })
 }
 
@@ -153,11 +157,18 @@ function goTo(key: string, focused = false): void {
 
 /** Open only while a card is carried through with the keys. */
 const passing = ref<string>()
-const isFolded = (key: string): boolean => !single.value && passing.value !== key && folded.value.includes(key)
+/** Open for the card that is open beside the board, until somebody folds it again. */
+const opened = ref<string>()
+const isFolded = (key: string): boolean => !single.value && passing.value !== key && opened.value !== key && folded.value.includes(key)
 function unfold(key: string): void {
-  if (!single.value && folded.value.includes(key)) toggle(key)
+  if (!single.value && folded.value.includes(key)) folded.value = folded.value.filter((other) => other !== key)
 }
-const toggle = (key: string): void => void (folded.value = folded.value.includes(key) ? folded.value.filter((other) => other !== key) : [...folded.value, key])
+function toggle(key: string): void {
+  const shown = opened.value === key
+  if (shown) opened.value = undefined
+  if (!folded.value.includes(key)) folded.value = [...folded.value, key]
+  else if (!shown) unfold(key)
+}
 /** So many more than its cap a column shows. */
 const more = shallowReactive(new Map<string, number>())
 const shownIn = ({ key, cap }: BoardColumn): number => (isFolded(key) ? 0 : cap === undefined ? Infinity : cap + (more.get(key) ?? 0))
@@ -170,18 +181,17 @@ const showMore = (column: BoardColumn): void => void more.set(column.key, (more.
 // In sight when the page comes with it in the address, and when another one is opened. A push moves nothing.
 watch(() => (props.current !== undefined && lookUp(props.current) ? props.current : undefined), async (id, was) => {
   const column = props.columns.find(({ key }) => id !== undefined && key === columnOf(lookUp(id)!))
-  if (!column || isFolded(column.key)) return
+  opened.value = column?.key
+  if (!column) return
   const index = cardsOf(column.key).findIndex((card) => card.id === id)
   if (index >= shownIn(column)) more.set(column.key, index + 1 - column.cap!)
   await nextTick()
   measure()
-  const [box, card] = [columnBox(column.key), find(id!, '')?.closest('[data-board-card]')]
-  const scroll = card?.closest('[data-board-scroll]')
-  if (!strip.value || !box || !card || !scroll) return
+  const [box, card] = [columnBox(column.key), find(id!, '')?.closest<HTMLElement>('[data-board-card]')]
+  if (!strip.value || !box || !card) return
   const behavior = was === undefined ? 'instant' : glide(strip.value)
   bring(strip.value, box, behavior)
-  const [at, sight] = [card.getBoundingClientRect(), scroll.getBoundingClientRect()]
-  if (at.top < sight.top || at.bottom > sight.bottom) scroll.scrollBy({ top: at.top - sight.top - (sight.height - at.height) / 2, behavior })
+  reveal(card, behavior)
 }, { immediate: true, flush: 'post' })
 
 // ---- The lift ----
@@ -256,6 +266,15 @@ const drag: Drag<Target> = useDrag<Target>({
 watch(drag.lift, (lift) => {
   if (!lift) passing.value = undefined
 })
+// Somebody else took it to another column while it is carried: to put it down now would undo theirs, and nobody
+// would know. One that is only lifted goes along.
+watch(() => (drag.lift.value?.moved && lifted.value ? { id: lifted.value.id, column: columnOf(lifted.value) } : undefined), (now, was) => {
+  if (!now || now.id !== was?.id || now.column === was.column) return
+  const byKeys = drag.lift.value?.by === 'keyboard'
+  drag.stop()
+  toast({ message: t('ui.movedAway', { card: calledOf(lookUp(now.id)!), where: columnName(now.column) }) })
+  if (byKeys) void nextTick(() => (find(now.id, '[data-board-grip]') ?? stripOf(now.id))?.focus())
+})
 // The end of the connection or a new pair (logout, 4401, account switch): nothing of the old
 // identity stays, not a lift, a word written into a field, or the last announcement naming a card.
 watch([connection, () => status.value === 'ended'], () => {
@@ -278,7 +297,7 @@ const moves = useMoves<Item, Params, Body>({
   standsAt: ({ id }) => (lookUp(id) ? placeIn(lookUp(id)!) : undefined),
   placeIn,
   placed: (item, { column, rank }) => ({ ...(lookUp(item.id) ?? item), [props.columnField]: column, ...(props.rankField === undefined ? {} : { [props.rankField]: rank }) }),
-  nameOf: (item) => props.itemLabel(item),
+  nameOf: calledOf,
   where: (item, placement) => where(placement, item.id),
   reason: (failure, item) => props.moveError?.(failure, item),
   again: (item, placement) => drag.move(item.id, placement),
@@ -315,7 +334,8 @@ function menuOf(item: Item): MenuEntry[] {
     { label: t('ui.moveUp'), icon: 'arrow-up', action: props.move.name, disabled: from.index <= 0, run: to({ ...from, index: from.index - 1 }) },
     { label: t('ui.moveDown'), icon: 'arrow-down', action: props.move.name, disabled: from.index >= last, run: to({ ...from, index: from.index + 1 }) },
     { label: t('ui.moveTop'), action: props.move.name, disabled: from.index <= 0, run: to({ ...from, index: 0 }) },
-    { label: t('ui.moveBottom'), action: props.move.name, disabled: from.index >= last, run: to({ ...from, index: last }) },
+    // Where the end of the column is not loaded, nobody knows the rank of its last card.
+    ...(cut.value === undefined ? [{ label: t('ui.moveBottom'), action: props.move.name, disabled: from.index >= last, run: to({ ...from, index: last }) }] : []),
   ] }
   return [
     // To the top: what was just moved is in sight there, however long the column is.
@@ -354,6 +374,12 @@ const fresh = useNewCards({
   missing: () => t('ui.fieldMissing'),
   refused: (card, reason) => void toast({ variant: 'danger', message: t('ui.cardNotCreated', { card, reason }) }),
 })
+/** The first card of an empty board. */
+function writeFirst(): void {
+  const [{ key }] = props.columns as [BoardColumn]
+  unfold(key)
+  fresh.open(key)
+}
 /** The page has the word instead of the columns. */
 const blank = computed(() => slots.none !== undefined && !loading.value && !error.value && items.value.length === 0 && !fresh.busy.value)
 // The field was closed again, and the plus went with its column.
@@ -445,9 +471,9 @@ const board: BoardContext<Item> = {
     <EmptyState v-if="failed" kind="failed" :description="errorText(error, t)">
       <template #action><Button @click="retry">{{ t('ui.retry') }}</Button></template>
     </EmptyState>
-    <slot v-if="blank" name="none" :create="() => fresh.open(columns[0]!.key)" />
+    <slot v-if="blank" name="none" :create="writeFirst" />
     <template v-else-if="!failed">
-      <BoardJump :lanes="lanes" :strip="strip" :loading="loading" @go="goTo" />
+      <BoardJump :lanes="lanes" :strip="strip" :loading="loading" :partial="cut !== undefined" @go="goTo" />
       <ContextMenu v-model="pointedOpen" :items="pointedItems" :label="pointed && lookUp(pointed) && t('ui.actionsFor', { row: calledOf(lookUp(pointed)!) })">
         <div ref="strip" class="ui-board__columns" data-board-strip @focusin="onFocusin" @keydown="onKeydown" @contextmenu="onContextmenu">
           <BoardColumnView v-for="(lane, at) in lanes" :key="lane.column.key" v-bind="lane" :loading="loading" :partial="cut !== undefined" :shapes="[4, 2, 3][at % 3]!" :single="single" :board="board" @fold="toggle(lane.column.key)" @more="showMore(lane.column)">

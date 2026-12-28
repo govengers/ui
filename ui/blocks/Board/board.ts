@@ -32,6 +32,9 @@ export interface CardFacts {
   person?: { name: string; src?: string | undefined } | string | undefined
 }
 
+/** The count of a column as it is shown: "4", "4/3", and "4+" while not all cards of the board are loaded. */
+export const tally = (count: number, { limit }: BoardColumn, partial: boolean): string => `${count}${partial ? '+' : ''}${limit === undefined ? '' : `/${limit}`}`
+
 /** A text in parts, every second one the number of a card, such as FW-214: they are not torn apart at their hyphen. */
 export const numbersApart = (text: string): string[] => text.split(/((?:[\p{L}\d]+-)+\d+)/u)
 

@@ -70,7 +70,7 @@ export function useMoves<Item extends { id: string }, Params extends object, Bod
       left.set(item.id, { at: newer ? options.placeIn(answer!) : now.at, nth: newer ? nth : now.nth, on: now.on - 1 })
     }
   }
-  /** Somebody else moved it on since: to take one's own move back would undo theirs. */
+  /** Somebody else moved it on since: to take one's own move back, or to do it again, would undo theirs. */
   function movedOn(item: Item): boolean {
     const mine = left.get(item.id)
     const now = options.standsAt(item)
@@ -88,9 +88,26 @@ export function useMoves<Item extends { id: string }, Params extends object, Bod
     latest.set(item.id, mine)
     if (refusals.has(item.id)) dismiss(refusals.get(item.id)!)
     refusals.delete(item.id)
+    /** Asked again in the moment it is sent: the offer may stand on the screen a little longer than it holds. */
+    const back = (placement: Placement): Promise<Item> => {
+      // Like a refusal of the server: it is said, and not offered again.
+      if (gone() || movedOn(item)) throw Object.assign(new Error(t('ui.movedSince')), { status: 409 })
+      return send(item, placement)
+    }
+    let first = true
     const text = t('ui.moveDone', { card, where: from.column === to.column ? options.where(item, to) : options.columnName(to.column) })
     try {
-      if (history) await history.change({ text, do: () => send(item, to), undo: () => send(item, from), over: () => movedOn(item), onFailure: 'throw' })
+      if (history) await history.change({
+        text,
+        do: () => {
+          if (!first) return back(to)
+          first = false
+          return send(item, to)
+        },
+        undo: () => back(from),
+        over: () => gone() || movedOn(item),
+        onFailure: 'throw',
+      })
       else await send(item, to)
     } catch (failure) {
       // Moved again meanwhile: the card is not where this one would have taken it, and nobody wants it there any more.

@@ -477,6 +477,36 @@ describe('a move somebody else went on from', () => {
     await settle()
     expect(stageOf('r-1187')).toBe('ready')
   })
+  test('is not done again over theirs either, and it is said why', async () => {
+    await open()
+    await carry('r-1187', 1)
+    await settle()
+    key(document.body, 'z', { ctrlKey: true })
+    await settle()
+    expect(stageOf('r-1187')).toBe('stand')
+    shop.store.update('repairs', 'r-1187', { stage: 'ready', rank: 5 })
+    await settle()
+    key(document.body, 'z', { ctrlKey: true, shiftKey: true })
+    await settle()
+    expect(stageOf('r-1187')).toBe('ready')
+    expect(toasts.map(({ detail, action }) => [detail, action])).toEqual([['Somebody else has moved it since.', undefined]])
+  })
+  test('a card that somebody else takes away while it is carried falls out of the hand', async () => {
+    await open()
+    grip('r-1187').focus()
+    key(grip('r-1187'), ' ')
+    await nextTick()
+    key(grip('r-1187'), 'ArrowRight')
+    await nextTick()
+    // Another place in its column changes nothing.
+    shop.store.update('repairs', 'r-1187', { rank: 9000 })
+    await settle()
+    expect(grip('r-1187').getAttribute('aria-pressed')).toBe('true')
+    shop.store.update('repairs', 'r-1187', { stage: 'ready', rank: 5 })
+    await settle()
+    expect([grip('r-1187').getAttribute('aria-pressed'), focused(), stageOf('r-1187')]).toEqual(['false', 'r-1187 grip', 'ready'])
+    expect(toasts.map(({ message }) => message)).toEqual(['“E-bike, motor cuts out uphill, R-1187” is in “Ready to collect” now: it was moved meanwhile.'])
+  })
   test('two of one\'s own go back one after the other', async () => {
     await open()
     await carry('r-1192', 1)
@@ -511,6 +541,34 @@ describe('many cards', () => {
     await nextTick()
     expect(ids('stand')[1]).toBe('r-1187')
     expect(drawn).toBeLessThan(8)
+  })
+})
+
+describe('the card that is open beside the board', () => {
+  test('opens its folded column until somebody folds it again, and the settings stay', async () => {
+    folded.value = ['parts']
+    await open({ current: 'r-1186' })
+    expect(ids('parts')).toContain('r-1186')
+    expect(folded.value).toEqual(['parts'])
+    heading('parts').click()
+    await settle(1)
+    expect(lane('parts').dataset['folded']).toBe('true')
+    heading('parts').click()
+    await settle(1)
+    expect(folded.value).toEqual([])
+  })
+})
+
+describe('a read that is cut', () => {
+  test('counts say so, and nobody is offered an end that is not loaded', async () => {
+    await open({ limit: 5 })
+    expect(heading('in').textContent).toContain('1+, at least 1 card')
+    link('r-1192').focus()
+    await nextTick()
+    button(lane('in'), 'Actions for City bike, flat tyre at the back').click()
+    await settle(1)
+    const offered = [...document.querySelectorAll('[role^="menuitem"]')].map((item) => item.textContent!.trim())
+    expect([offered.includes('Move to the top'), offered.includes('Move to the bottom')]).toEqual([true, false])
   })
 })
 
