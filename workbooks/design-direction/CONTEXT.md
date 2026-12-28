@@ -13,7 +13,6 @@ direction and the impeccable skill's artefacts when the human wants them, withou
 | `workbooks/_shared/learn/CONTEXT.md` | last stage | what to write down |
 | `knowledge/laws-of-ux/README.md`, then the laws the brief touches | stage 02 | the arguments |
 | `ui/tokens.md` (https://govengers.github.io/ui/ui/tokens.md), then the preset of the closest look | stage 03 | what each token is for, what a preset sets |
-| `scripts/contrast.ts` | stage 03 | the measurement |
 | the project's `DESIGN.md` | stage 04 | the contract to fill |
 
 ## Do not load
@@ -29,5 +28,5 @@ direction and the impeccable skill's artefacts when the human wants them, withou
 1. `01-brief`: product, audience, tone, three adjectives, what the user must never feel
 2. `02-direction`: the direction in sentences, argued with the laws, two candidates at most
 3. `03-preset`: a shipped preset or a copy with token overrides, measured
-4. `04-contract`: the sentences and the preset into `DESIGN.md`'s Direction and Preset sections
+4. `04-contract`: the sentences and the preset into `DESIGN.md`'s sections Direction and Look
 5. `05-learn`: what the next run should know

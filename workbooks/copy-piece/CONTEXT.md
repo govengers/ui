@@ -14,7 +14,7 @@ from https://govengers.github.io/ui/copy.mjs. Both do the same and say the same;
 |----------|------|-----|
 | `stages/<current>/CONTEXT.md` | always | contract |
 | the finder: `<checkout>/INDEX.md`, or https://govengers.github.io/ui/llms.txt | stage 01, when no name was given and `copy list <word>` finds none | every piece in one line, by group |
-| the card of every piece asked for: `<checkout>/ui/<Name>/<Name>.md`, or `https://govengers.github.io/ui/ui/<Name>.md` | stage 01 | when to use it, an example, props, gotchas |
+| the card of every piece asked for: the folder `INDEX.md` names (`ui/Button/Button.md`, `ui/blocks/FileUpload/FileUpload.md`, `pages/ListPage/ListPage.md`), or below https://govengers.github.io/ui/ `ui/Button.md`, `ui/blocks/FileUpload.md`, `pages/ListPage.md` | stage 01 | when to use it, an example, props, gotchas |
 | the project's `DESIGN.md`, `src/ui/INDEX.md` | stage 01 | what is there, which look |
 | the project's `src/api/api.ts` | stage 03, for a piece with live data | its descriptors |
 | `workbooks/_shared/learn/CONTEXT.md` | last stage | what to write down |

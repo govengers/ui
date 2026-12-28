@@ -67,7 +67,8 @@ Yes is a fault. A1 to A13 are at least MAJOR.
 - B8  Prose 60 to 75 characters wide (`--ui-content-max`); tables and boards take the width they need.
 - B9  Headings two lines at most, three on a phone, no single word on the last.
 - B10 Figures that stand under each other or change have one width, stand to the right, have the same decimals and their unit
-      once in the head. Text stands to the left. Monospace only for code, ids and keys.
+      once in the head. Text stands to the left. Figures take the look's `--ui-font-figures`, which may be a monospaced face;
+      words in one only where they are code, ids or keys.
 
 ### Space
 - B11 Space inside a group is at most half the space between groups. No screen has one gap everywhere.

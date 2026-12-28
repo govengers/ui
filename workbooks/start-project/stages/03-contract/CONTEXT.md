@@ -4,8 +4,9 @@
 `DESIGN.md` as the command wrote it, with the look, the letters and the recipes that go with it filled in.
 
 ## Process
-1. `derive-brand` left a `DESIGN.md` ("Brand to interface" stands in it): it replaces this one; its preset goes to
-   `src/ui/presets/`, its fonts file to `src/ui/fonts/`, both into `src/main.ts` in place of the look's. Go on with step 3.
+1. `derive-brand` left a `DESIGN.md` ("Brand to interface" stands in it): it replaces this one. Its `preset.css` goes to
+   `src/ui/presets/<brand>.css` and into `src/main.ts` in place of the look's preset. The look's letters stay imported, `ui/fonts/<look>.css`: the
+   preset falls back to them. A fonts file of the brand is added after them once there is one, with its files and their licence. Go on with step 3.
 2. Fill every line in angle brackets. The direction comes from what the human said; do not invent a product. What nobody
    said yet stays in brackets, and the report names it.
 3. The recipes table: the pages the product needs, as far as they are known, each beside its recipe. The start page comes last:
