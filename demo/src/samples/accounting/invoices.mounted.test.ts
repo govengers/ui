@@ -28,6 +28,22 @@ describe('the list', () => {
     }
   })
 
+  test('the bar divides what is open by age, and a part of it filters the open ones', async () => {
+    const { root, router } = await open('/invoices')
+    const parts = (): HTMLElement[] => all(root, 'main button[aria-pressed]')
+    expect(parts().map(words).map((part) => /[\d,]+\.\d\d/.exec(part)?.[0])).toEqual(['19,189.25', '2,024.60', '490.28', '1,003.72'])
+    await press(parts()[3])
+    expect(router.currentRoute.value.query).toEqual({ tab: 'open', age: 'more' })
+    expect(rows(root).map((row) => /RE-2026-\d{4}/.exec(row)?.[0])).toEqual(['RE-2026-0169', 'RE-2026-0174'])
+    await press(parts()[3])
+    expect(rows(root)).toHaveLength(14)
+    await press(parts()[2])
+    await findAction('recordPayment')!.run({ invoice: 'RE-2026-0181' })
+    await settle(8)
+    // Its part is empty now: everything that is open shows again.
+    expect(rows(root)).toHaveLength(13)
+  })
+
   test('search, sort and tab stand in the address', async () => {
     const { root, router } = await open('/invoices?tab=all&q=queller&sort=-gross')
     expect(rows(root)).toHaveLength(4)

@@ -13,6 +13,7 @@ import Menu, { type MenuItem } from '../../../../../ui/Menu/Menu.vue'
 import Page from '../../../../../ui/Page/Page.vue'
 import PageHeader from '../../../../../ui/PageHeader/PageHeader.vue'
 import type { PageAction } from '../../../../../ui/PageHeader/PageActions.vue'
+import ShareBar from '../../../../../ui/ShareBar/ShareBar.vue'
 import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
 import Table, { type TableKey } from '../../../../../ui/Table/Table.vue'
 import Tabs from '../../../../../ui/Tabs/Tabs.vue'
@@ -28,7 +29,7 @@ import { invoiceTotals } from '../rules/posting'
 import type { Invoice } from '../rules/types'
 import { invoiceLink, linkTo } from '../routes'
 import { books, today } from '../state/books'
-import { customerOf, invoiceState, openInvoices, openOf, overdue } from '../state/derived'
+import { aging, customerOf, invoiceState, openInvoices, openOf, overdue } from '../state/derived'
 import { reading } from '../state/start'
 import CancelDialog from './invoices/CancelDialog.vue'
 import InvoiceDetail from './invoices/InvoiceDetail.vue'
@@ -39,7 +40,7 @@ const { t } = useI18n()
 const { money, date, shortDate, due } = useWords()
 const { payCash } = useInvoiceActs()
 offerInvoiceActs()
-const { at, tab, counts, sort, rows, columns } = useInvoiceList()
+const { at, tab, age, counts, sort, rows, columns } = useInvoiceList()
 
 const loading = computed(() => reading.value === 'loading')
 const tabItems = computed(() => tabs.filter((value) => value !== 'draft' || counts.value.draft > 0 || tab.value === value)
@@ -49,6 +50,10 @@ const owed = computed(() => {
   const late = sum(overdue.value.map((row) => row.open))
   return open === 0 ? t('accounting.invoices.owedNone') : t(late === 0 ? 'accounting.invoices.owedOnly' : 'accounting.invoices.owed', { open: money(open), late: money(late) })
 })
+
+const ages = computed(() => (loading.value ? [] : aging.value.map(({ key, count, amount }) => ({ key, label: t(`accounting.invoices.age.${key}`), value: amount / 100, detail: t('accounting.invoices.count', { n: count }, count) }))))
+/** The bar divides what is owed: only where that is the question. */
+const showAges = computed(() => (tab.value === 'overdue' || tab.value === 'open') && (loading.value || openInvoices.value.length > 0))
 
 const chosen = ref<TableKey[]>([])
 watch(tab, () => { chosen.value = [] })
@@ -106,6 +111,8 @@ const nextDue = computed(() => {
       <template #tabs><Tabs v-model="at.tab" :items="tabItems" :label="t('accounting.invoices.tabs.label')" /></template>
     </PageHeader>
     <ReadFailed />
+
+    <ShareBar v-if="showAges" v-model="age" :label="t('accounting.invoices.age.label')" :parts="ages" :format="(value) => money(Math.round(value * 100))" :loading="loading" ordered />
 
     <Input v-if="at.q !== '' || counts[tab] > 5" v-model="at.q" class="search" type="search" name="q" :aria-label="t('accounting.invoices.search')" :placeholder="t('accounting.invoices.search')"><template #prefix><Icon name="search" /></template></Input>
 

@@ -1,12 +1,12 @@
 // The rows of the Invoices view: which tab, what is searched, in which order, and the columns that say
-// something in that tab. All of it stands in the address: ?tab=paid&q=queller&sort=gross.
-import { computed } from 'vue'
+// something in that tab. All of it stands in the address: ?tab=open&age=days14&q=queller&sort=open.
+import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { TableColumn, TableSort } from '../../../../../../ui/Table/Table.vue'
 import { useAddress } from '../../parts/address'
 import { useWords } from '../../parts/words'
 import { holds } from '../../search'
-import { customerOf, invoiceRows, type InvoiceRow, type InvoiceState } from '../../state/derived'
+import { aging, buckets, customerOf, invoiceRows, type InvoiceRow, type InvoiceState } from '../../state/derived'
 import { paidOn } from '../../state/history'
 
 export const tabs = ['overdue', 'open', 'draft', 'paid', 'all'] as const
@@ -38,8 +38,19 @@ const firstBy: Record<Tab, TableSort> = {
 export function useInvoiceList() {
   const { t } = useI18n()
   const { money, date } = useWords()
-  const at = useAddress('invoices', { tab: 'overdue', q: '', sort: '', id: '' })
+  const at = useAddress('invoices', { tab: 'overdue', q: '', sort: '', age: '', id: '' })
   const tab = computed((): Tab => tabs.find((each) => each === at.tab) ?? 'overdue')
+
+  /** How long the money has been late: a part of the open ones, so choosing one leads there. */
+  const age = computed({
+    get: () => (tab.value === 'open' ? aging.value.find(({ key, count }) => key === at.age && count > 0)?.key ?? null : null),
+    set: (key: string | null) => { Object.assign(at, { tab: 'open', age: key ?? '' }) },
+  })
+  watch(tab, (now) => { if (now !== 'open') at.age = '' })
+  const inAge = ({ open, late }: Row): boolean => {
+    const range = buckets.find(({ key }) => key === age.value)
+    return range === undefined || (open !== 0 && late >= range.from && late <= range.to)
+  }
 
   const counts = computed(() => Object.fromEntries(tabs.map((key) => [key, invoiceRows.value.filter(inTab[key]).length])) as Record<Tab, number>)
   const sort = computed({
@@ -57,7 +68,7 @@ export function useInvoiceList() {
     const { key, direction } = sort.value
     const way = direction === 'desc' ? -1 : 1
     const value = (row: Row): string | number => row[key as keyof Row]
-    return all.value.filter((row) => at.q.trim() === '' || holds(at.q, row.customer, row.number, money(row.gross), date(row.date)))
+    return all.value.filter((row) => inAge(row) && (at.q.trim() === '' || holds(at.q, row.customer, row.number, money(row.gross), date(row.date))))
       .sort((a, b) => way * (typeof value(a) === 'number' ? Number(value(a)) - Number(value(b)) : String(value(a)).localeCompare(String(value(b)), 'de')) || a.id.localeCompare(b.id))
   })
   const columns = computed((): TableColumn[] => columnsOf[tab.value].map((key) => ({
@@ -66,5 +77,5 @@ export function useInvoiceList() {
     // A phone shows who, since when and how much; the rest is one press away.
     ...((key === 'date' && tab.value !== 'draft') || (key === 'number' && (tab.value === 'overdue' || tab.value === 'open')) ? { hideOnPhone: true } : {}),
   })))
-  return { at, tab, counts, sort, rows, columns }
+  return { at, tab, age, counts, sort, rows, columns }
 }
