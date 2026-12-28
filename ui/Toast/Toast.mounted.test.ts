@@ -371,6 +371,17 @@ test('it stands above the buttons that rest at the end of a form, not above a ba
   bar.parentElement!.classList.remove('ui-detail-beside')
 })
 
+test('it stands above the field somebody writes a message in', async () => {
+  const at = (element: Element, top: number, bottom: number): void => void (element.getBoundingClientRect = () => ({ left: 16, right: 374, top, bottom, width: 358, height: bottom - top }) as DOMRect)
+  const field = document.createElement('div')
+  field.className = 'ui-composer'
+  view.root.append(field)
+  at(field, 774, 828)
+  at(host(), 764, 828)
+  await said({ message: 'A', variant: 'danger' })
+  expect(host().style.getPropertyValue('--ui-toast-rest')).toBe('54px')
+})
+
 test('buttons that come under it while it stands there, with another page, are not covered', async () => {
   const box = (top: number) => ({ left: 16, right: 374, top, bottom: top + 64, width: 358, height: 64 }) as DOMRect
   const rest = () => parseFloat(host().style.getPropertyValue('--ui-toast-rest'))
