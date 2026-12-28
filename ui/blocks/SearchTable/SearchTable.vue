@@ -15,6 +15,7 @@ import Menu, { type MenuItem } from '../../Menu/Menu.vue'
 import Pagination from '../../Pagination/Pagination.vue'
 import { errorText } from '../../submit'
 import Table, { type TableColumn, type TableGroup, type TableKey, type TableSort } from '../../Table/Table.vue'
+import { orderWords } from '../../Table/table'
 import { keepWay } from '../../way'
 import { composeFilter, cursorWindow, errorKey, needsMore, sortTerms } from './searchTable'
 import { useListAddress } from './useListAddress'
@@ -118,6 +119,7 @@ function clearSearch() {
   search.value = ''
 }
 const bar = ref<InstanceType<typeof FilterBar> | null>(null)
+const orders = computed(() => props.columns.filter(({ sortable }) => sortable).map((column) => ({ ...column, words: orderWords(column, t) })))
 /** Everything that narrows the list goes: the search, a text still in the debounce included, the filters, and on `clear` what the page has beside them. */
 function clearFilters() {
   clearSearch()
@@ -282,7 +284,7 @@ const nameOf = (row: Item) => String((row as Record<string, unknown>)[props.colu
       :phone-bar="!(searchable || $slots.toolbar || $slots.tools)" :loading="reading" :loading-rows="size" :error="failure" :on-retry="refused ? undefined : retry" :stale="stale ? t('ui.stale') : undefined" :caption="caption" :on-row-click="pressed" :row-to="rowTo"
       :matching="selectMatching ? shownTotal ?? undefined : undefined" :group-by="groupBy" :groups="groups" :group-totals-only="groupTotalsOnly" :children="children" :has-detail="hasDetail" :density="density" :frameless="frameless">
       <template v-if="searchable || $slots.toolbar || $slots.tools" #toolbar>
-        <FilterBar ref="bar" v-model:search="typed" v-model:order="sort" :searchable="searchable" :search-label="searchLabel" :order-by="columns.filter((column) => column.sortable)" :total="shownTotal" :noun="noun?.(shownTotal ?? 0)" @clear="emit('clear')">
+        <FilterBar ref="bar" v-model:search="typed" v-model:order="sort" :searchable="searchable" :search-label="searchLabel" :order-by="orders" :total="shownTotal" :noun="noun?.(shownTotal ?? 0)" @clear="emit('clear')">
           <template v-if="$slots.toolbar" #default><slot name="toolbar" /></template>
           <template v-if="$slots.tools" #end><slot name="tools" /></template>
         </FilterBar>

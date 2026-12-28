@@ -21,12 +21,12 @@ const sum = (amounts: number[]): number => amounts.reduce((total, amount) => tot
 
 // Whom a coffee roastery sells to.
 const choice = useColumns<TableColumn & ColumnOption>([
-  { key: 'name', label: 'Customer', sortable: true, required: true },
+  { key: 'name', label: 'Customer', sortable: true, kind: 'text', required: true },
   { key: 'contact', label: 'Contact', optional: true },
   { key: 'email', label: 'E-mail', from: 58 },
   { key: 'country', label: 'Country', sortable: true, from: 46 },
   { key: 'status', label: 'Status', sortable: true, width: '8rem' },
-  { key: 'createdAt', label: 'Customer since', sortable: 'desc', optional: true },
+  { key: 'createdAt', label: 'Customer since', sortable: 'desc', kind: 'date', optional: true },
   { key: 'revenue', label: 'Revenue', sortable: 'desc', align: 'end' },
 ])
 const statusNames: Record<CustomerStatus, string> = { active: 'Active', onHold: 'On hold', churned: 'Left' }
@@ -58,9 +58,9 @@ function download(all: boolean): void {
 
 // What is still to come in, and the newest orders.
 const orderColumns: TableColumn[] = [
-  { key: 'customerName', label: 'Customer', sortable: true },
+  { key: 'customerName', label: 'Customer', sortable: true, kind: 'text' },
   { key: 'number', label: 'Order' },
-  { key: 'dueAt', label: 'Due', sortable: true },
+  { key: 'dueAt', label: 'Due', sortable: true, kind: 'date' },
   { key: 'total', label: 'Net total', align: 'end', sortable: 'desc' },
 ]
 const waiting: OrdersFilter = { where: { field: 'status', op: 'eq', value: 'open' } }
@@ -69,7 +69,7 @@ const orderNames: Record<OrderStatus, string> = { draft: 'Draft', open: 'Waits f
 const newestColumns: TableColumn[] = [
   { key: 'customerName', label: 'Customer' },
   { key: 'number', label: 'Order', sortable: true },
-  { key: 'createdAt', label: 'Placed', sortable: 'desc', hideOnPhone: true },
+  { key: 'createdAt', label: 'Placed', sortable: 'desc', kind: 'date', hideOnPhone: true },
   { key: 'status', label: 'Status' },
   { key: 'total', label: 'Net total', align: 'end', sortable: 'desc' },
 ]

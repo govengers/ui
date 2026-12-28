@@ -66,7 +66,7 @@ Do not load:
 |------|------|---------|-------|
 | `target` | `LiveTarget<Query, ListResponse<Item>>` | required | the list read, e.g. `live.customers`; types `Item` and the filter |
 | `filter` | `Query['filter'] \| undefined` | none | the page's filter document: FacetFilter's clauses through `toFilterDocument(clauses, { base, facets })` from `FacetFilter/facets.ts`, or a tab's; the search is added beside its `where` |
-| `columns` | `TableColumn[]` | required | as on `Table` |
+| `columns` | `TableColumn[]` | required | as on `Table`; `kind` gives the order its words in the sheet of a phone, "Newest first" |
 | `rowKey` | `keyof Item \| (row) => string \| number` | required | livewire items: `"id"` |
 | `defaultSort` | `TableSort \| undefined` | none | `{ key, direction }`; none is the resource's default sort |
 | `pageSize` | `number` | `25` | the read's `limit`, and the number of placeholder rows on a load; the rows-per-page select changes it in offset mode |
