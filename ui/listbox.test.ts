@@ -37,6 +37,12 @@ test('moveActive goes on by a page where one is asked for, stops at the ends and
   expect(moveActive(2, 20, 'PageUp', all, 6)).toBe(0)
   expect(moveActive(0, 20, 'PageDown', (index) => index !== 6 && index !== 5, 6)).toBe(4)
   expect(moveActive(8, 20, 'PageUp', (index) => index !== 2, 6)).toBe(3)
+  // Nothing within the page: on to what comes behind it.
+  const ends = (index: number): boolean => index === 0 || index === 7
+  expect(moveActive(0, 8, 'PageDown', ends, 6)).toBe(7)
+  expect(moveActive(7, 8, 'PageUp', ends, 6)).toBe(0)
+  expect(moveActive(7, 8, 'PageDown', ends, 6)).toBe(7)
+  expect(moveActive(0, 0, 'PageDown', all, 6)).toBeUndefined()
 })
 
 test.each([
@@ -98,6 +104,8 @@ describe('highlight', () => {
     ['half of such a letter marks all of it', 'Weiß', 'eis', 'W[eiß]'],
     ['astral characters, overlapping hits', '😀😀 a', '😀', '[😀😀] a'],
     ['an accent that stands as a letter of its own stays with its letter', 'Cafe\u0301 Rot', 'cafe', '[Cafe\u0301] Rot'],
+    ['a mark that is compared stays with its letter, too', '\u0626', '\u064A', '[\u0626]'],
+    ['the same written as two', '\u064A\u0654', '\u064A', '[\u064A\u0654]'],
     ['Greek, as it was matched', 'ΙΩΑΝΝΗΣ Ο.', 'ιωαννης', '[ΙΩΑΝΝΗΣ] Ο.'],
   ])('%s', (_, label, query, expected) => {
     expect(marks(label, query)).toBe(expected)
@@ -133,6 +141,7 @@ describe('typeAhead', () => {
   })
   test('a letter that is two when compared is one press', () => {
     expect(typeAhead(['Saal', 'SSB'], 'ß', -1)).toBe(1)
+    expect(typeAhead(['İpek', 'İrem'], 'İİ', 0)).toBe(1)
   })
   test('a disabled option is passed over', () => {
     expect(typeAhead(labels, 'i', -1, (index) => index !== 2)).toBe(3)

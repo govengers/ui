@@ -80,7 +80,8 @@ const enabled = (index: number) => !rows.value[index]!.disabled
 function onKeydown(event: KeyboardEvent) {
   // An input method uses the arrows and Enter itself; with Shift, Ctrl or Cmd they are the text's.
   if (event.isComposing || event.keyCode === 229 || event.shiftKey || event.ctrlKey || event.metaKey) return
-  if (event.key === 'Enter' && active.value >= 0) take(rows.value[active.value]!)
+  // Asked again: it may have become unavailable since the arrow went there.
+  if (event.key === 'Enter' && active.value >= 0 && enabled(active.value)) take(rows.value[active.value]!)
   else if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'].includes(event.key)) activeValue.value = rows.value[moveActive(active.value, rows.value.length, event.key, enabled, 6) ?? -1]?.value ?? null
   else return // Home and End move the caret.
   event.preventDefault()
@@ -96,7 +97,8 @@ All of it, with a server, new options and a sheet on phones, is [OptionList](Opt
   empty (CommandPalette) or never (Combobox, MarkdownEditor).
 - Grouped options are drawn in another order than they were given. Everything that counts, the active
   index, ids, `aria-activedescendant`, counts the drawn order: the `index` of `grouped`.
-- The values of one list are different from each other, also as text: `1` and `'1'` get the same id.
+- Groups win over the order of `matchOptions`: the exact label may stand below another one. Make it the active
+  one by its value, wherever it is drawn.
 - `typeAhead` keeps no letters: the piece forgets them after a pause of about 700 ms.
 - `highlight` answers text, never HTML: render the runs as text nodes.
 - A `role="listbox"` may own options and groups of options only. "No results", a failure and a

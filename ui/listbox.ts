@@ -11,15 +11,12 @@ import type { IconName } from './Icon/icons'
 export function moveActive(active: number, count: number, key: string, enabled: (index: number) => boolean = () => true, page = 0): number | undefined {
   let start: number
   let step = 1
-  if (key.startsWith('Page') && page === 0) return undefined
+  if (page > 0 && (key === 'PageDown' || key === 'PageUp')) return nextPage(active, count, key === 'PageDown' ? page : -page, enabled)
   switch (key) {
     case 'ArrowDown': start = active < 0 ? 0 : active + 1; break
     case 'ArrowUp': start = active < 0 ? count - 1 : active - 1; step = -1; break
     case 'Home': start = 0; break
     case 'End': start = count - 1; step = -1; break
-    // Where the page ends, else the nearest one on the way back.
-    case 'PageDown': start = Math.min(count - 1, Math.max(0, active) + page); step = -1; break
-    case 'PageUp': start = Math.max(0, active - page); break
     default: return undefined
   }
   for (let tried = 0; tried < count; tried++) {
@@ -27,6 +24,17 @@ export function moveActive(active: number, count: number, key: string, enabled: 
     if (enabled(index)) return index
   }
   return key === 'ArrowDown' || key === 'ArrowUp' ? -1 : undefined
+}
+
+/** Where the page ends, else the nearest one on the way there, else the next one behind it; at the end of the list it stays. */
+function nextPage(active: number, count: number, by: number, enabled: (index: number) => boolean): number | undefined {
+  if (count === 0) return undefined
+  const step = Math.sign(by)
+  const from = Math.max(0, active)
+  const end = Math.min(count - 1, Math.max(0, from + by))
+  for (let index = end; index !== from; index -= step) if (enabled(index)) return index
+  for (let index = end + step; index >= 0 && index < count; index += step) if (enabled(index)) return index
+  return enabled(from) ? from : undefined
 }
 
 /** Text as it is compared: lower case, no accents (Latin, Greek, Cyrillic), ß as ss, one sigma. For matching, never for display. */
@@ -88,10 +96,11 @@ export function grouped<Option extends object>(options: readonly Option[]): { na
  * starts with them after `active`, around the end. The same letter again goes on to the next one.
  */
 export function typeAhead(labels: readonly string[], typed: string, active: number, enabled: (index: number) => boolean = () => true): number {
-  const pressed = [...typed.toLowerCase()]
   if (!typed.trim()) return -1
+  // As pressed: when compared, some letters are two.
+  const pressed = [...typed].map(fold)
   const repeated = pressed.every((letter) => letter === pressed[0])
-  const looked = fold(repeated ? pressed[0]! : typed)
+  const looked = repeated ? pressed[0]! : fold(typed)
   // More letters of a word may still mean the option they already found.
   const start = repeated ? active + 1 : Math.max(0, active)
   for (let step = 0; step < labels.length; step++) {
@@ -101,14 +110,17 @@ export function typeAhead(labels: readonly string[], typed: string, active: numb
   return -1
 }
 
+const graphemes = new Intl.Segmenter()
+
 /**
  * The label in runs, `match` on every occurrence of each typed word, compared like `matchOptions`
  * does (`fold`), so what was found is what is marked; overlapping occurrences merge into one run.
  * Text, never HTML: render the runs as text nodes.
  */
 export function highlight(label: string, query: string): { text: string; match: boolean }[] {
-  // Folding changes lengths (ß is ss, a mark goes): each folded letter remembers where it stood.
-  const letters = [...label]
+  // Letters as they are seen, with the marks that stand on them. Folding changes lengths (ß is ss, a mark
+  // goes): each folded letter remembers where it stood.
+  const letters = [...graphemes.segment(label)].map(({ segment }) => segment)
   let folded = ''
   const from: number[] = []
   letters.forEach((letter, index) => {
@@ -121,8 +133,6 @@ export function highlight(label: string, query: string): { text: string; match: 
     // A search from every position, so overlapping hits count ("aa" marks all of "aaa").
     for (let at = folded.indexOf(word); at !== -1; at = folded.indexOf(word, at + 1)) marked.fill(true, from[at]!, from[at + word.length - 1]! + 1)
   }
-  // An accent that stands as a letter of its own belongs to the one before it.
-  letters.forEach((letter, index) => { if (index > 0 && fold(letter) === '') marked[index] = marked[index - 1]! })
   const runs: { text: string; match: boolean }[] = []
   for (let start = 0, end = 0; start < letters.length; start = end) {
     while (end < letters.length && marked[end] === marked[start]) end++
