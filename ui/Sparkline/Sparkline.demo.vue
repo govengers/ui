@@ -44,7 +44,7 @@ const balance = [1_240, 860, 310, -240, -610, -180, 420, 980]
       <Table :columns="columns" :rows="shops" row-key="shop" caption="Sales per shop, twelve weeks" frameless>
         <template #cell-course="{ row }"><Sparkline type="bar" size="sm" :values="row.weeks" :range="range" :label="told(row)" /></template>
         <template #cell-week="{ row }">{{ euro(row.week) }}</template>
-        <template #cell-change="{ row }">{{ row.change === null ? 'not open then' : signed(row.change) }}</template>
+        <template #cell-change="{ row }">{{ row.change === null ? 'new' : signed(row.change) }}</template>
       </Table>
     </Card>
   </section>
