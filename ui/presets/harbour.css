@@ -1,6 +1,8 @@
 /*
- * preset: harbour. A nautical chart: a ground near white with a breath of sea, deep navy sidebar, buoy orange for the current
- * place only, a humanist face with light headings. Calm, for long hours in front of data.
+ * preset: harbour. The bridge of a ship, for a watch of many hours. The column is navy in both themes and the area one
+ * is in opens in it like a berth, on the ground of the page. Around it everything is quiet: ground the grey of
+ * painted steel, rows told apart by stripes and not by lines, letters of a humanist face. Orange says one
+ * thing, "this needs somebody", and nothing else in the look has that colour.
  * Tokens only (D6).
  */
 :root {
@@ -11,83 +13,102 @@
   --ui-font-display: "Ysabeau Office", "Ysabeau Office Fallback", Optima, Candara, "Noto Sans", source-sans-pro, sans-serif;
   --ui-font-mono: "Sometype Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 
-  --ui-bg: light-dark(#edf4f8, #0b1c28);
-  --ui-surface: light-dark(#ffffff, #12293a);
-  --ui-surface-2: light-dark(#e3eff5, #29414f);
-  --ui-sunk: light-dark(#dce9f0, #081520);
-  --ui-chrome: light-dark(#0c2f47, #081520);
-  --ui-on-chrome: light-dark(#eff8fc, #e3f0f6);
+  /* By day grey steel, by night graphite: the only blue ground is the column, so it is what one sees first in both. */
+  --ui-bg: light-dark(#dde5ea, #0e1417);
+  --ui-surface: light-dark(#ffffff, #20292f);
+  --ui-surface-2: light-dark(#d0dae0, #323e46);
+  --ui-sunk: light-dark(#cfdae1, #070a0c);
+  --ui-chrome: light-dark(#0b2e47, #0c3451);
+  --ui-on-chrome: light-dark(#eff8fc, #eff8fc);
   /* BrandPanel: Depth lines of a sea chart with soundings. */
   --ui-brand-pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='720' height='480' fill='none' stroke='black'><path stroke-opacity='.5' d='M0 470C60 456 120 456 180 470S300 486.8 370 474.2 500 449 580 463 680 484 720 470M0 430C60 411.55555555555554 120 411.55555555555554 180 430S300 452.1 370 435.5 500 402.3 580 420.8 680 448.44444444444446 720 430M0 402C60 380.44444444444446 120 380.44444444444446 180 402S300 427.9 370 408.5 500 369.7 580 391.2 680 423.55555555555554 720 402M0 320C60 289.3333333333333 120 289.3333333333333 180 320S300 356.8 370 329.2 500 274 580 304.7 680 350.6666666666667 720 320M0 262C60 224.88888888888889 120 224.88888888888889 180 262S300 306.5 370 273.1 500 206.3 580 243.4 680 299.1111111111111 720 262M0 100C60 44.888888888888886 120 44.888888888888886 180 100S300 166.1 370 116.5 500 17.3 580 72.4 680 155.11111111111111 720 100'/><path d='M0 452C60 436 120 436 180 452S300 471.2 370 456.8 500 428 580 444 680 468 720 452M0 366C60 340.44444444444446 120 340.44444444444446 180 366S300 396.7 370 373.7 500 327.7 580 353.2 680 391.55555555555554 720 366M0 190C60 144.88888888888889 120 144.88888888888889 180 190S300 244.1 370 203.5 500 122.3 580 167.4 680 235.11111111111111 720 190'/><g fill='black' stroke='none' font-family='serif' font-style='italic' font-size='13' fill-opacity='.8'><text x='150' y='413'>4</text><text x='420' y='338'>9</text><text x='250' y='323'>12</text><text x='610' y='228'>17</text><text x='90' y='113'>26</text><text x='470' y='38'>31</text></g></svg>") 0 100% repeat-x;
-  --ui-nav: light-dark(#0c2f47, #081520);
-  --ui-on-nav: light-dark(#cfe3ee, #bcd3df);
-  --ui-nav-muted: light-dark(#a3c1d1, #93afbd);
-  --ui-nav-hover: light-dark(#1a4562, #17303f);
+
+  --ui-nav: light-dark(#0b2e47, #0c3451);
+  --ui-on-nav: light-dark(#cfe3ee, #cfe3ee);
+  --ui-nav-muted: light-dark(#a0bfd0, #a0bfd0);
+  --ui-nav-hover: light-dark(#1b4764, #1a4a6b);
   --ui-on-nav-hover: light-dark(#ffffff, #ffffff);
-  --ui-nav-current: light-dark(#ffb27a, #ffb27a);
-  --ui-on-nav-current: light-dark(#0c2f47, #081520);
-  --ui-nav-line: light-dark(#0c2f47, #1d3a4c);
+  --ui-nav-line: light-dark(#1f4c69, #1f5073);
   --ui-nav-focus: light-dark(#ffffff, #ffffff);
-  --ui-nav-count: light-dark(#23577a, #1d3a4c);
-  --ui-on-nav-count: light-dark(#ffffff, #e3f0f6);
+  /* The berth: the current area lies on the ground of the page and is open to it. */
+  --ui-nav-current: var(--ui-bg);
+  --ui-on-nav-current: var(--ui-ink);
+  --ui-nav-weight: var(--ui-weight-semibold);
+  --ui-nav-drop: var(--ui-nav-inset);
+  --ui-nav-edge: 0px;
+  /* A number at an area is work that waits. */
+  --ui-nav-count: light-dark(#ffa14d, #ffa14d);
+  --ui-on-nav-count: light-dark(#0b2536, #0b2536);
+  --ui-nav-signal: light-dark(#eff8fc, #eff8fc);
+  --ui-on-nav-signal: light-dark(#0b2536, #0b2536);
 
-  --ui-ink: light-dark(#0b2536, #e3f0f6);
-  --ui-ink-2: light-dark(#26475b, #bcd3df);
-  --ui-muted: light-dark(#416074, #9ab5c3);
-  --ui-placeholder: light-dark(#4f6d80, #88a5b4);
+  --ui-ink: light-dark(#0b2434, #e8eef1);
+  --ui-ink-2: light-dark(#2a4557, #c9d5dc);
+  --ui-muted: light-dark(#46606f, #9dadb7);
+  --ui-placeholder: light-dark(#546d7c, #90a1ab);
 
-  --ui-border: light-dark(#b9d2de, #274659);
-  --ui-border-strong: light-dark(#6a8799, #7396a9);
-  --ui-divider: light-dark(#cfe0e9, #203d50);
+  --ui-border: light-dark(#b4c4cd, #35424a);
+  --ui-border-strong: light-dark(#667e8b, #7e929d);
+  --ui-divider: light-dark(#c5d2d9, #2d3940);
 
-  --ui-accent: light-dark(#0a5c86, #7cc6ea);
-  --ui-accent-hover: light-dark(#08496b, #a2d8f2);
-  --ui-on-accent: light-dark(#ffffff, #081520);
-  --ui-accent-soft: light-dark(#c9e4f1, #124a68);
-  --ui-on-accent-soft: light-dark(#08496b, #d0ebf8);
-  --ui-focus: light-dark(#0a5c86, #7cc6ea);
-  --ui-selected: light-dark(#cde5f2, #0c3f5e);
+  --ui-accent: light-dark(#0a5680, #86c9ec);
+  --ui-accent-hover: light-dark(#083f5e, #aedbf3);
+  --ui-on-accent: light-dark(#ffffff, #06202f);
+  --ui-accent-soft: light-dark(#c9e0ed, #16435f);
+  --ui-on-accent-soft: light-dark(#083f5e, #d3ebf8);
+  --ui-focus: light-dark(#0a5680, #86c9ec);
+  --ui-selected: light-dark(#c4e3f8, #153f5b);
 
-  --ui-raised: light-dark(#ffffff, #193549);
-  --ui-raised-line: light-dark(#b9d2de, #3b5e74);
+  --ui-raised: light-dark(#ffffff, #29343c);
+  --ui-raised-line: light-dark(#9fb3be, #4e5e69);
 
-  /* In progress is violet: sea blue already means chosen, orange needs somebody. */
-  --ui-danger: light-dark(#b3261e, #ffa196);
-  --ui-danger-fill: light-dark(#b3261e, #cb4339);
-  --ui-success: light-dark(#1e8463, #5fd0a8);
-  --ui-warning: light-dark(#a86b00, #f2b84b);
-  --ui-info: light-dark(#5b62c4, #aab0f5);
+  /* Orange needs somebody, crimson is late or broken. In progress is violet: blue already means chosen. */
+  --ui-danger: light-dark(#ad1a3a, #ff9aa8);
+  --ui-danger-fill: light-dark(#ad1a3a, #cd3f5c);
+  --ui-success: light-dark(#1d7a5c, #66cda6);
+  --ui-warning: light-dark(#c75300, #ffa14d);
+  --ui-info: light-dark(#5a60bd, #aab0f5);
 
-  /* Neighbours in the order, and all of 1 to 3 and of 4 to 6, stay apart for colour-blind eyes. */
-  --ui-chart: light-dark(#0a5c86, #7cc6ea);
-  --ui-chart-1: light-dark(#0a5c86, #7cc6ea);
-  --ui-chart-2: light-dark(#ac4b00, #ee8734);
-  --ui-chart-3: light-dark(#1a7f71, #57b296);
-  --ui-chart-4: light-dark(#705700, #c7a92b);
-  --ui-chart-5: light-dark(#bf5b68, #e989a0);
-  --ui-chart-6: light-dark(#6c5eac, #aa9df2);
+  /* The colours of a sea chart: water, land, what falls dry, the magenta of the notes. No orange. Neighbours in the order, and
+     all of 1 to 3 and of 4 to 6, stay apart for colour-blind eyes. */
+  --ui-chart: light-dark(#0a5680, #86c9ec);
+  --ui-chart-quiet: light-dark(#6b8492, #6d808b);
+  --ui-chart-1: light-dark(#0a5680, #86c9ec);
+  --ui-chart-2: light-dark(#8f7318, #d9bd63);
+  --ui-chart-3: light-dark(#268c7c, #3a9986);
+  --ui-chart-4: light-dark(#86226c, #f2a9db);
+  --ui-chart-5: light-dark(#5f7d1f, #a9c96a);
+  --ui-chart-6: light-dark(#5a60bd, #8389e2);
 
-  --ui-weight-display: 500;
-  --ui-tracking-display: -0.01em;
+  --ui-weight-display: 600;
   --ui-text-2xl: 2rem;
-  --ui-text-3xl: 4rem;
+  --ui-text-3xl: 3.75rem;
 
-  --ui-radius-sm: 4px;
-  --ui-radius-control: 8px;
-  --ui-radius-card: 8px;
+  --ui-radius-sm: 3px;
+  --ui-radius-control: 5px;
+  --ui-radius-card: 6px;
   --ui-item-rule: 0px;
 
   --ui-shadow-sm: none;
-  --ui-shadow-md: 0 4px 14px rgb(12 47 71 / 0.16);
-  --ui-shadow-lg: 0 14px 40px rgb(12 47 71 / 0.30);
+  --ui-shadow-md: 0 4px 14px light-dark(rgb(11 46 71 / 0.18), rgb(0 0 0 / 0.4));
+  --ui-shadow-lg: 0 14px 40px light-dark(rgb(11 46 71 / 0.32), rgb(0 0 0 / 0.55));
 
-  /* Dense and striped: many rows compared at a glance, all day. */
-  --ui-table-head: var(--ui-surface-2);
+  /* Plates close together, without a line: the ground is dark enough to end them. */
+  --ui-card-line: transparent;
+  --ui-grid-gap: var(--ui-space-3);
+
+  /* Many rows compared at a glance, all day: striped, without a line and without a box. */
+  --ui-table-frame: 0px;
+  --ui-table-stripe: light-dark(#e6edf1, #141b1f);
+  --ui-table-rule: transparent;
+  --ui-table-bleed: var(--ui-space-3);
+  --ui-table-head: var(--ui-table-ground);
   --ui-on-table-head: var(--ui-ink-2);
-  --ui-table-group: light-dark(#dce9f0, #213a49);
-  --ui-table-stripe: light-dark(#f0f6f9, #16303f);
-  --ui-table-row-min: 2.5rem;
-  --ui-row-py: var(--ui-space-2);
+  --ui-table-group: light-dark(#cfdae1, #323e46);
+  --ui-table-row-min: 2.25rem;
+  --ui-row-py: 0.375rem;
+
+  --ui-sidebar-w: 15rem;
 
   /* Calm, for long hours. */
   --ui-motion: 0.75;
