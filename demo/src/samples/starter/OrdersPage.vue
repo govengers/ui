@@ -21,7 +21,7 @@ import { toFilterDocument, type FacetClause, type FacetDefinition } from '../../
 import RangePicker from '../../../../ui/blocks/RangePicker/RangePicker.vue'
 import { anyTime, isAnyTime, rangeToConditions, type TimeRange } from '../../../../ui/blocks/RangePicker/range'
 import SearchTable from '../../../../ui/blocks/SearchTable/SearchTable.vue'
-import { formatCountry, formatCurrency, formatDate } from '../../../../ui/format'
+import { formatCountry, formatCurrency, formatDate, formatNumber } from '../../../../ui/format'
 import { daysLate, rememberList, statuses, useOrderActions } from './orders'
 
 const { t, locale } = useI18n()
@@ -57,6 +57,9 @@ const tabs = computed(() => [undefined, ...statuses].map((status) => {
   return { value: status ?? 'all', label: status === undefined ? t('starter.orders.all') : statusName.value(status), to: { query: { ...query, tab: status } }, ...(count === undefined ? {} : { count }) }
 }))
 
+// The server adds up what is in the list, on its later pages too: the figure of a start page is found again here.
+const sum = useLive(live.ordersSum, () => ({ filter: filterWith(tab.value, search.value) }))
+
 const waiting = useLive(live.ordersWaiting)
 const loading = computed(() => (waiting.data.value === undefined && !waiting.error.value) || (counts.data.value === undefined && !counts.error.value))
 // It speaks of all orders and stays while the list is narrowed: a line that came and went would move the search field under the hand.
@@ -88,7 +91,13 @@ const columns = computed<TableColumn[]>(() => {
 const defaultSort = computed<TableSort>(() => (tab.value === 'open' ? { key: 'dueAt', direction: 'asc' } : tab.value === 'paid' ? { key: 'paidAt', direction: 'asc' } : { key: 'createdAt', direction: 'desc' }))
 
 const selected = ref<TableKey[]>([])
-watch(tab, () => { selected.value = [] })
+watch(tab, () => {
+  selected.value = []
+  // The list of another step is a new one and reads the address: what that does not name is not carried over.
+  clauses.value = []
+  range.value = { ...anyTime }
+  search.value = ''
+})
 const running = ref(false)
 async function run(action: (ids: readonly string[]) => Promise<boolean>, ids: readonly TableKey[]): Promise<void> {
   if (running.value) return
@@ -135,6 +144,8 @@ watch(() => route.fullPath, (address) => { if (route.name === 'orders.list') rem
       <template #cell-paidAt="{ row }">{{ row.paidAt && formatDate(row.paidAt, locale) }}</template>
       <template #cell-shippedAt="{ row }">{{ row.shippedAt && formatDate(row.shippedAt, locale) }}</template>
       <template #cell-total="{ row }">{{ formatCurrency(row.total, locale, row.currency) }}</template>
+      <template #total-customerName>{{ sum.data.value && t('starter.orders.counted', { n: formatNumber(sum.data.value.orders, locale) }, sum.data.value.orders) }}</template>
+      <template #total-total>{{ sum.data.value && formatCurrency(sum.data.value.total, locale, 'EUR') }}</template>
       <template #bulk="{ selected: ids }">
         <Button v-if="bulk" size="sm" variant="primary" :data-action="bulk.action" :loading="running" @click="run(bulk.run, ids)"><template #icon><Icon name="check" /></template>{{ bulk.label }}</Button>
       </template>

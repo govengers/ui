@@ -48,6 +48,21 @@ describe('the orders list', () => {
     expect(customer.revenue).toBe(sum(own.filter((order) => order.status === 'paid' || order.status === 'shipped')))
   })
 
+  test('ends with the sum of every order in it, which is the figure of the start page whose link was followed', async () => {
+    const { root, engine, go } = await open('/', { look: 'ledger' })
+    for (let rounds = 0; rounds < 40 && root.querySelector('.ui-bar-list__row a') === null; rounds++) await settle(4) // the start page is loaded on its own
+    const row = root.querySelector<HTMLElement>('.ui-bar-list__row')!
+    const [link, figure] = [row.querySelector('a')!.getAttribute('href')!, text(row, '.ui-bar-list__value')]
+    await go(link)
+    expect(root.querySelectorAll('tbody tr').length).toBeGreaterThan(5)
+    expect(text(root, 'tfoot')).toContain(figure)
+    await go('/orders?tab=cancelled')
+    for (let rounds = 0; rounds < 40 && root.querySelector('tfoot') === null; rounds++) await settle(4)
+    const cancelled = engine.store.tables.orders.filter((order) => order.status === 'cancelled')
+    expect(text(root, 'tfoot')).toContain(`${cancelled.length} orders`)
+    expect(text(root, 'tfoot')).toContain(euro(sum(cancelled)))
+  })
+
   test('marks the chosen orders as paid, and takes it back', async () => {
     const { root, engine } = await open('/orders?tab=open')
     const waiting = (): number => engine.store.tables.orders.filter((order) => order.status === 'open').length
