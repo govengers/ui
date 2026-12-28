@@ -92,7 +92,8 @@ The chevron turns over while its menu is open. The rest is Button's and Menu's.
 ## Agent
 
 The main Button carries `data-action`, each way its own `action`, often the same call with other arguments: their
-names tell them apart. While it runs, both are `aria-disabled` and the main one is `aria-busy`.
+names tell them apart. While it runs, the main one is `aria-busy` and `aria-disabled`, and the chevron is off: `disabled`, or
+`aria-disabled` where it has the focus or a `reason`. Its menu opens by no way then, and one that is open closes.
 
 ## Gotchas
 

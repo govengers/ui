@@ -2,8 +2,11 @@
 // name each, both wait while it runs, and a way that was chosen does not become the main one.
 import { afterEach, expect, test } from 'bun:test'
 import { reactive, type Component } from 'vue'
-import { mount, settle, type Mounted } from '../../scripts/test/mount'
+import { key, mount, settle, type Mounted } from '../../scripts/test/mount'
+import { usePopovers } from '../../scripts/test/popover'
 import SplitButton from './SplitButton.vue'
+
+usePopovers()
 
 let view: Mounted | undefined
 afterEach(() => {
@@ -65,6 +68,26 @@ test('disabled with a reason both say why; the ring of one has the ground betwee
   expect([main, more!].map(button => [document.getElementById(button.getAttribute('aria-describedby')!)?.textContent, button.disabled, button.getAttribute('aria-disabled')])).toEqual([['November is filed.', false, 'true'], ['November is filed.', false, 'true']])
   // On a filled Button the ring has its colour: without the line of ground one side of it is not there.
   expect(await Bun.file(`${import.meta.dir}/SplitButton.vue`).text()).toMatch(/:focus-visible \{[^}]*box-shadow: calc\(var\(--_side\) \* 2px\) 0 var\(--ui-surface\)/)
+})
+
+test('off by a reason or while it runs, its menu opens by no key either, and one that is open closes', async () => {
+  const { props, more, items, pressed } = await shown({ disabled: true, reason: 'November is filed.' })
+  const open = () => more!.getAttribute('aria-expanded')
+  more!.focus()
+  key(more!, 'ArrowDown')
+  await settle(1)
+  expect(open()).toBe('false')
+  props['disabled'] = false
+  await settle(1)
+  key(more!, 'ArrowDown')
+  await settle(1)
+  expect([open(), items().length]).toEqual(['true', 1])
+  props['loading'] = true
+  await settle(4)
+  expect(open()).toBe('false')
+  key(more!, 'ArrowUp')
+  await settle(1)
+  expect([open(), pressed]).toEqual(['false', []])
 })
 
 test('without other ways it is one Button', async () => {

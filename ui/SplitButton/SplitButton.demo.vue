@@ -1,23 +1,30 @@
 <script setup lang="ts">
-import { nextTick, ref, watch } from 'vue'
+import { nextTick, reactive, ref } from 'vue'
 import Button from '../Button/Button.vue'
 import Card from '../Card/Card.vue'
 import Field from '../Field/Field.vue'
 import { rememberFocus } from '../focus'
 import Icon from '../Icon/Icon.vue'
 import type { MenuItem } from '../Menu/Menu.vue'
+import SegmentedControl from '../SegmentedControl/SegmentedControl.vue'
 import { useSubmit } from '../submit'
 import Textarea from '../Textarea/Textarea.vue'
 import SplitButton from './SplitButton.vue'
 
+/** One line per section says what a press did. */
+const outcome = reactive<Record<string, string>>({})
 const message = ref('Our glazier is with you on Thursday between 08:00 and 10:00. Please keep the side entrance free, he comes with the crane.')
 const draft = ref('Draft of 16:38')
 const sent = ref('')
-/** The way decides what follows: when it goes out, and what becomes of the request. */
-const way = ref('')
-const { submit, busy, done } = useSubmit(() => new Promise((resolve) => setTimeout(resolve, 900)))
+/** The way decides what follows: when it goes out, and what becomes of the request. While it runs, the text stands as it goes out. */
+let way = ''
+const { submit, busy } = useSubmit(async () => {
+  await new Promise((resolve) => setTimeout(resolve, 900))
+  await settle(way)
+})
 function send(says: string) {
-  way.value = says
+  if (busy.value) return
+  way = says
   void submit()
 }
 const ways: MenuItem[] = [
@@ -31,31 +38,33 @@ async function settle(says: string) {
   await nextTick()
   back()
 }
-watch(done, (shown) => { if (!shown) void settle(way.value) })
 
-/** The same two on the Buttons below, which only show how they look. */
-const shown: MenuItem[] = ways.map(({ label, hint }) => ({ label, hint, run: () => {} }))
-
-const closed = ref('')
 const reasons: MenuItem[] = [
-  { label: 'Close as duplicate', action: 'closeIssue', run: () => { closed.value = 'Closed as duplicate.' } },
-  { label: 'Close, will not be done', action: 'closeIssue', run: () => { closed.value = 'Closed, will not be done.' } },
+  { label: 'Close as duplicate', action: 'closeIssue', run: () => { outcome['issue'] = 'Closed as a duplicate.' } },
+  { label: 'Close, will not be done', action: 'closeIssue', run: () => { outcome['issue'] = 'Closed, it will not be done.' } },
 ]
+
+/** An order that can be printed in other ways, too. */
+const papers: MenuItem[] = ['Delivery note only', 'Labels only'].map((label) => ({ label, action: 'printOrder', run: () => { outcome['print'] = `${label}: 1 page.` } }))
+const printAll = () => { outcome['print'] = 'Order, delivery note and labels: 4 pages.' }
+
+const phases = [{ value: 'rest', label: 'At rest' }, { value: 'runs', label: 'It runs' }, { value: 'done', label: 'It went through' }] as const
+const phase = ref<(typeof phases)[number]['value']>('runs')
 </script>
 
 <template>
   <section>
     <h2>Answering a customer, now or in another way</h2>
     <Card class="answer" title="Water under the door of hall 2">
-      <Field v-if="!sent" label="To Kulturhaus Kranspeicher"><Textarea v-model="message" name="answer" :rows="3" /></Field>
+      <Field v-if="!sent" label="To Kulturhaus Kranspeicher"><Textarea v-model="message" name="answer" :rows="3" :readonly="busy" /></Field>
       <template v-else><p class="message">{{ message }}</p><p class="muted" role="status">{{ sent }}</p></template>
       <template #footer>
         <div class="foot">
           <Button v-if="sent" @click="settle('')">Take it back</Button>
           <template v-else>
             <span class="muted" role="status">{{ draft }}</span>
-            <Button variant="ghost" data-action="saveDraft" @click="draft = 'Draft of 16:42'">Save draft</Button>
-            <SplitButton :items="ways" menu-label="Other ways to send" data-action="sendAnswer" :loading="busy" :done="done" @click="send('Sent at 16:42.')">Send</SplitButton>
+            <Button variant="ghost" data-action="saveDraft" :disabled="busy" @click="draft = 'Draft of 16:42'">Save draft</Button>
+            <SplitButton :items="ways" menu-label="Other ways to send" data-action="sendAnswer" :loading="busy" @click="send('Sent at 16:42.')">Send</SplitButton>
           </template>
         </div>
       </template>
@@ -64,31 +73,37 @@ const reasons: MenuItem[] = [
   <section>
     <h2>Quieter, beside the main action of the page</h2>
     <div class="row">
-      <Button variant="primary" data-action="addComment">Comment</Button>
-      <SplitButton variant="secondary" :items="reasons" menu-label="Other reasons to close" data-action="closeIssue" @click="closed = 'Closed as done.'"><template #icon><Icon name="circle-check" /></template>Close issue</SplitButton>
-      <span class="muted" role="status">{{ closed }}</span>
+      <Button variant="primary" data-action="addComment" @click="outcome['issue'] = 'Your comment stands under it.'">Comment</Button>
+      <SplitButton variant="secondary" :items="reasons" menu-label="Other reasons to close" data-action="closeIssue" @click="outcome['issue'] = 'Closed as done.'"><template #icon><Icon name="circle-check" /></template>Close issue</SplitButton>
+      <span class="muted" role="status">{{ outcome['issue'] }}</span>
     </div>
   </section>
   <section>
-    <h2>While it works, when it went through, and when it cannot be done</h2>
-    <div class="row">
-      <SplitButton :items="shown" menu-label="Other ways to send" loading>Send answer</SplitButton>
-      <SplitButton :items="shown" menu-label="Other ways to send" variant="secondary" loading>Send answer</SplitButton>
-      <SplitButton :items="shown" menu-label="Other ways to send" done>Send answer</SplitButton>
-      <SplitButton :items="shown" menu-label="Other ways to send" disabled reason="The request is with Nora Berg. Take it over first.">Send answer</SplitButton>
-      <SplitButton :items="shown" menu-label="Other ways to send" variant="secondary" disabled>Send answer</SplitButton>
+    <h2>Each moment of a call: both wait, the main one says so</h2>
+    <SegmentedControl v-model="phase" label="Moment of the call" :options="phases" />
+    <div class="row under">
+      <SplitButton v-for="variant in (['primary', 'secondary'] as const)" :key="variant" :variant="variant" :items="papers" menu-label="Other things to print" data-action="printOrder" :loading="phase === 'runs'" :done="phase === 'done'" @click="printAll">Print all</SplitButton>
+      <span class="muted" role="status">{{ phase === 'rest' ? outcome['print'] : '' }}</span>
     </div>
+  </section>
+  <section>
+    <h2>Not now, and why: both say it</h2>
+    <SplitButton :items="ways" menu-label="Other ways to send" disabled reason="The request is with Nora Berg. Take it over first.">Send answer</SplitButton>
   </section>
   <section>
     <h2>Three sizes, and the full width of a phone</h2>
     <div class="row">
-      <SplitButton v-for="size in (['sm', 'md', 'lg'] as const)" :key="size" :size="size" :items="shown" menu-label="Other ways to send" variant="secondary">Send answer</SplitButton>
+      <SplitButton v-for="size in (['sm', 'md', 'lg'] as const)" :key="size" :size="size" :items="papers" menu-label="Other things to print" variant="secondary" data-action="printOrder" @click="printAll">Print all</SplitButton>
     </div>
-    <div class="phone"><SplitButton :items="shown" menu-label="Other ways to send" block>Send answer</SplitButton></div>
+    <div class="phone"><SplitButton :items="papers" menu-label="Other things to print" block data-action="printOrder" @click="printAll">Print all</SplitButton></div>
+    <p class="muted under" role="status">{{ outcome['print'] }}</p>
   </section>
   <section>
     <h2>Somebody who may do it one way only sees a Button</h2>
-    <SplitButton :items="[]">Send answer</SplitButton>
+    <div class="row">
+      <SplitButton :items="[]" data-action="requestApproval" @click="outcome['ask'] = 'Nora Berg has been asked.'">Ask for approval</SplitButton>
+      <span class="muted" role="status">{{ outcome['ask'] }}</span>
+    </div>
   </section>
 </template>
 
@@ -100,6 +115,8 @@ const reasons: MenuItem[] = [
 .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: end; gap: var(--ui-space-2); width: 100%; }
 .foot > .muted { margin-inline-end: auto; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); }
+p.under { margin-block-end: 0; }
+.under { margin-block-start: var(--ui-space-3); }
 .phone { max-width: 20rem; margin-block-start: var(--ui-space-4); }
 @media (width < 30rem) { .foot > .muted { flex-basis: 100%; } }
 </style>

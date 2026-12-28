@@ -3,7 +3,7 @@
 // chevron beside it. Two Buttons that look like one, a tab stop each. It takes Button's props, and what
 // is not a prop (`data-action`, `@click`) goes to the main one; class and style
 // stay on the whole. While it runs, whichever way was taken, the main one says so and both wait.
-import { computed, useAttrs } from 'vue'
+import { computed, useAttrs, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
@@ -11,7 +11,7 @@ import Menu, { type MenuEntry } from '../Menu/Menu.vue'
 import type { Keys } from '../shortcuts'
 
 defineOptions({ inheritAttrs: false })
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   /** The other ways, in Menu's own form. Without any it is a Button. */
   items: readonly MenuEntry[]
   variant?: 'primary' | 'secondary' | undefined
@@ -31,6 +31,9 @@ withDefaults(defineProps<{
 
 const { t } = useI18n()
 const attrs = useAttrs()
+/** Off while its menu is open (the shortcut of the main one, a push): what it offers cannot be done now. */
+const menu = useTemplateRef<InstanceType<typeof Menu>>('menu')
+watch(() => props.disabled || props.loading, (off) => { if (off) menu.value?.close() })
 const mainAttrs = computed(() => Object.fromEntries(Object.entries(attrs).filter(([key]) => key !== 'class' && key !== 'style')))
 </script>
 
@@ -40,7 +43,7 @@ const mainAttrs = computed(() => Object.fromEntries(Object.entries(attrs).filter
       <template v-if="$slots.icon" #icon><slot name="icon" /></template>
       <slot />
     </Button>
-    <Menu v-if="items.length > 0" :items="items" :label="menuLabel ?? t('ui.otherWays')" align="end">
+    <Menu v-if="items.length > 0" ref="menu" :items="items" :label="menuLabel ?? t('ui.otherWays')" align="end">
       <template #trigger="{ toggle, expanded }">
         <Button :variant="variant" :size="size" :disabled="disabled || loading" :reason="loading ? undefined : reason" :label="menuLabel ?? t('ui.otherWays')" class="ui-split-button__more" v-bind="expanded" @click="toggle">
           <template #icon><Icon name="chevron-down" /></template>
@@ -57,6 +60,8 @@ const mainAttrs = computed(() => Object.fromEntries(Object.entries(attrs).filter
 .ui-split-button > .ui-split-button__main { border-inline-end-width: 0; border-start-end-radius: 0; border-end-end-radius: 0; }
 .ui-split-button .ui-split-button__more { min-width: calc(var(--_h) * 0.85); border-start-start-radius: 0; border-end-start-radius: 0; }
 .ui-split-button[data-variant="primary"] .ui-split-button__more { border-inline-start-color: color-mix(in srgb, currentColor 32%, transparent); }
+/* The line of the Button; a look that draws none has one between the two all the same, or nobody sees that there are two. */
+.ui-split-button[data-variant="secondary"] .ui-split-button__more { border-inline-start-color: color-mix(in srgb, var(--ui-ink) 24%, var(--ui-button-line)); }
 /* The ring of the one that has the focus lies over the other, on a line of the ground: on a filled
    Button it has the colour of the Button, and one side of it could not be seen. */
 .ui-split-button :is(.ui-split-button__main, .ui-split-button__more):focus-visible { z-index: 1; box-shadow: calc(var(--_side) * 2px) 0 var(--ui-surface); }
