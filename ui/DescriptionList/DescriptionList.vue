@@ -115,11 +115,14 @@ watch(() => props.loading, (loading) => {
 dt { flex: 0 0 clamp(var(--_label), var(--_narrow), 100%); min-width: 0; margin-block: clamp(0px, var(--_narrow), var(--ui-space-1)) clamp(-1.5 * var(--_y), -1 * var(--_narrow), 0px); padding-block: var(--_y); color: var(--ui-muted); overflow-wrap: anywhere; hyphens: auto; }
 dd { flex: 1 1 clamp(10rem, var(--_narrow), 100%); min-width: 0; margin: 0; }
 dd > .ui-skeleton { padding-block: var(--_y); }
+/* A field for a finger is higher than its row: beside its name it reaches over the row on both sides, so its
+   text stays on the line of the name; under its name it has only the lower one. */
+dd:has(> .ui-description-editor) { --_over: min(0px, (2rem - var(--ui-control-h-sm)) / 2); margin-block-start: clamp(var(--_over), var(--_narrow), 0px); }
 
 .ui-description-list[data-seen] dd { animation: ui-description-seen var(--ui-duration) var(--ui-ease-out); }
 @keyframes ui-description-seen { from { opacity: 0; } }
 
-/* What one can do with a value shows on its row. */
+/* What one can do with a value shows on its row. That it can be changed at all shows always: a dotted line. */
 @media (hover: hover) {
   .ui-description-list__row { --ui-description-actions: 0; }
   .ui-description-list__row:is(:hover, :focus-within) { --ui-description-actions: 1; }

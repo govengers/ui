@@ -43,6 +43,10 @@ async function take(value: string | number | null): Promise<void> {
 
 <style scoped>
 .ui-description-choice { min-width: 0; margin-block: calc((2rem - var(--ui-control-h-sm)) / 2); }
+/* As a value that is typed says it: it can be changed. */
+@media (hover: hover) {
+  .ui-description-choice :deep(.ui-value-picker__words) { text-decoration: underline dotted 1px var(--ui-border-strong); text-underline-offset: 0.3em; }
+}
 .ui-description-choice__problem { display: flex; align-items: flex-start; gap: var(--ui-space-1); padding-block: var(--ui-space-1); color: var(--ui-danger); overflow-wrap: anywhere; }
 .ui-description-choice__problem > .ui-icon { flex: none; margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); }
 </style>

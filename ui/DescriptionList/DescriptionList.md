@@ -131,7 +131,8 @@ opens has the `key` as its `name`, and so has the button of a value with `option
 ## Gotchas
 
 - With a mouse the buttons show on the row under the pointer and with the focus; on touch screens they always do.
-  Their room is kept, so nothing moves.
+  Their room is kept, so nothing moves. At rest a dotted line under the value says that it can be changed; what
+  stands in a `value-<key>` slot and a link have none, there the pencil alone says it.
 - A press on the text of a value that can be changed opens it as well. Marking a part of it does not.
 - What was saved arrives through `items`. Until then, 600 ms at most, the field keeps what was typed.
 - Two columns are read along the row. Facts that belong together go into a list of their own under a heading.

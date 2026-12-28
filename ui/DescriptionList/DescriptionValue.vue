@@ -71,11 +71,19 @@ async function close(focused: boolean): Promise<void> {
 .ui-description__value[data-own] > :slotted(*) { max-width: 100%; }
 .ui-description__value[data-empty] { color: var(--ui-muted); }
 .ui-description[data-typed] > .ui-description__value { cursor: text; }
+/* Said at rest where the pencil waits for the pointer; a link has a line of its own. */
+@media (hover: hover) {
+  .ui-description[data-typed] > .ui-description__value:not([data-own], :has(> a)) { text-decoration: underline dotted 1px var(--ui-border-strong); text-underline-offset: 0.3em; }
+}
 
 /* In the middle of the first line. The list says when they show. */
 .ui-description__actions { flex: none; display: flex; margin-block: calc((2rem - var(--ui-control-h-sm)) / 2); color: var(--ui-muted); opacity: var(--ui-description-actions, 1); transition: opacity var(--ui-duration-fast) var(--ui-ease); }
 .ui-description__actions:has([data-state="copied"], [data-state="failed"]) { opacity: 1; }
-@media (hover: none) { .ui-description { justify-content: space-between; } }
+/* At the end of the row, where the sign ends on the edge of the text. */
+@media (hover: none) {
+  .ui-description { justify-content: space-between; }
+  .ui-description__actions { margin-inline-end: calc((var(--ui-icon-sm) - var(--ui-control-h-sm)) / 2); }
+}
 /* A finger gets a whole target; the row stays as high as it is. */
 @media (pointer: coarse) {
   .ui-description__value > a { display: inline-flex; align-items: center; min-width: var(--ui-touch-min); min-height: var(--ui-touch-min); margin-block: calc((1lh - var(--ui-touch-min)) / 2); }
