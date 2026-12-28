@@ -1,6 +1,7 @@
 // The formatting helpers every page uses (D34): Intl for display, date-fns for arithmetic (D20).
 // Pass the app locale; never format in a component with a hard-coded locale.
 import { differenceInSeconds, parseISO } from 'date-fns'
+import { now } from './now'
 
 export type DateInput = Date | string | number
 
@@ -22,15 +23,20 @@ export function formatTime(value: DateInput, locale: string): string {
   return new Intl.DateTimeFormat(locale, { timeStyle: 'short' }).format(toDate(value))
 }
 
-/** "3 minutes ago", "in 2 days": the age of a moment relative to now. */
-export function formatAge(value: DateInput, locale: string, now: Date = new Date()): string {
-  const seconds = differenceInSeconds(toDate(value), now)
-  const units: [Intl.RelativeTimeFormatUnit, number][] = [['year', 31536000], ['month', 2592000], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60], ['second', 1]]
-  const format = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
-  for (const [unit, size] of units) {
-    if (Math.abs(seconds) >= size || unit === 'second') return format.format(Math.round(seconds / size), unit)
-  }
-  return format.format(0, 'second')
+const minute = 60
+const hour = 60 * minute
+const day = 24 * hour
+
+/**
+ * "now", "3 minutes ago", "yesterday", "in 2 days"; from a week on the date, which says more than
+ * "5 weeks ago". Never rounded up: 100 minutes are 1 hour. Pass `useNow()` so that it goes on.
+ */
+export function formatAge(value: DateInput, locale: string, at: Date = now()): string {
+  const seconds = differenceInSeconds(toDate(value), at)
+  const age = Math.abs(seconds)
+  if (age >= 7 * day) return formatDate(value, locale)
+  const [unit, size] = age >= day ? ['day', day] as const : age >= hour ? ['hour', hour] as const : age >= minute ? ['minute', minute] as const : ['second', Infinity] as const
+  return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(Math.trunc(seconds / size) || 0, unit)
 }
 
 /** "1h 05m", "12s": a duration in seconds, compact. */

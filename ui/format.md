@@ -4,7 +4,7 @@ tier: primitive
 group: Modules
 line: Dates, relative times, numbers, money and file sizes in the app's language
 intent: [currency, percent, duration, bytes, intl, format date, format number, relative time]
-uses: []
+uses: [now]
 livewire: false
 status: ready
 laws: [chunking, postels-law]
@@ -31,8 +31,7 @@ parsing and arithmetic. A single file, `ui/format.ts`; `ui-copy` copies the file
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `base.css`, `format.ts`, `messages.ts`, `theme.ts`, `tokens.css` | to use it: skim; to change it: read | the behaviour |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `format.ts` | to use it: skim; to change it: read | the behaviour |
 
 Do not load:
 
@@ -41,11 +40,13 @@ Do not load:
 | `format.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
 | other pieces | one piece per need |
 
-
 ## Gotchas
 
 - Always pass the app locale; never format with a hard-coded one in a component.
-- `formatAge` takes `now` as a parameter so tests and clock-driven views stay deterministic.
+- `formatAge` says "now" under a minute, never more than has passed (100 minutes are "1 hour ago"), days
+  up to a week, then the date. It changes only when its third argument does: on a page that stays open
+  that is [`useNow()`](now.md), with the exact time one step away:
+  `<time :datetime="iso" :title="formatDateTime(at, locale)">{{ formatAge(at, locale, minute) }}</time>`.
 - `formatCurrency` takes `Intl.NumberFormatOptions` last; `{ signDisplay: 'exceptZero' }` signs a
   change in money (+€12.50); `style` and `currency` in them are ignored.
 - `formatCountry(code, locale)` gives anything that is not a two-letter code back as it is; `Intl.DisplayNames`

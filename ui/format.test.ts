@@ -29,6 +29,16 @@ describe('format', () => {
     expect(formatAge('2026-11-04T12:00:00Z', 'en', now)).toBe('in 2 days')
     expect(formatAge(now, 'en', now)).toBe('now')
   })
+
+  test('formatAge counts no seconds, rounds nothing up and turns into a date after a week', () => {
+    const now = new Date('2026-11-24T12:00:00Z')
+    const ago = (seconds: number, locale = 'en') => formatAge(now.getTime() - seconds * 1000, locale, now)
+    expect([ago(1), ago(59), ago(60), ago(119)]).toEqual(['now', 'now', '1 minute ago', '1 minute ago'])
+    expect([ago(100 * 60), ago(24 * 3600 - 1), ago(24 * 3600)]).toEqual(['1 hour ago', '23 hours ago', 'yesterday'])
+    expect([ago(6.9 * 86400), ago(7 * 86400), ago(35 * 86400)]).toEqual(['6 days ago', 'Nov 17, 2026', 'Oct 20, 2026'])
+    expect([ago(5, 'de'), ago(2 * 86400, 'de'), ago(35 * 86400, 'de')]).toEqual(['jetzt', 'vorgestern', '20.10.2026'])
+    expect([ago(-30), ago(-90 * 60), ago(-90 * 86400)]).toEqual(['now', 'in 1 hour', 'Feb 22, 2027'])
+  })
 })
 
 describe('countries', () => {
