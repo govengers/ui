@@ -60,7 +60,8 @@ const account = computed<Account>(() => ({ name, detail: props.title, menu: [
     <template #brand><span class="brand"><BrandMark />Aktenried</span></template>
     <template #actions>
       <Button variant="ghost" :label="t('documents.shell.search')" :aria-keyshortcuts="ariaKeys('mod+k')" @click="searching = true"><template #icon><Icon name="search" /></template></Button>
-      <NotificationInbox :target="live.notifications" :count="live.unread" :mark-read="calls.markNotificationRead" :mark-all-read="calls.markAllNotificationsRead" />
+      <!-- News only: what waits for a decision lies on the desk. -->
+      <NotificationInbox :target="live.notifications" :count="live.unread" :signs="({ by }) => (by ? { by } : { icon: 'clock' })" :mark-read="calls.markNotificationRead" :mark-unread="calls.markNotificationUnread" :mark-all-read="calls.markAllNotificationsRead" />
     </template>
     <template #banners><ConnectionBanner /></template>
     <slot />

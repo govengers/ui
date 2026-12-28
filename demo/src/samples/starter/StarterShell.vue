@@ -5,13 +5,15 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useLive } from '@/api/vue'
-import { calls, live } from '@/fake/api'
+import { calls, live, type Notification } from '@/fake/api'
 import type { Account } from '../../../../ui/AppShell/AppShell.vue'
 import Button from '../../../../ui/Button/Button.vue'
 import Icon from '../../../../ui/Icon/Icon.vue'
+import type { IconName } from '../../../../ui/Icon/icons'
 import CommandPalette from '../../../../ui/blocks/CommandPalette/CommandPalette.vue'
 import { searchGroup } from '../../../../ui/blocks/CommandPalette/palette'
 import ConnectionBanner from '../../../../ui/blocks/ConnectionBanner/ConnectionBanner.vue'
+import type { NotificationSigns } from '../../../../ui/blocks/NotificationInbox/inbox'
 import NotificationInbox from '../../../../ui/blocks/NotificationInbox/NotificationInbox.vue'
 import { formatCurrency } from '../../../../ui/format'
 import { useUndo } from '../../../../ui/undo'
@@ -39,6 +41,9 @@ const groups = computed(() => [
 ])
 const go = ({ group, id }: { group: string; id: string }): void => void router.push({ name: `${group}.detail`, params: { id } })
 
+const signs: Partial<Record<Notification['kind'], IconName>> = { request: 'circle-question-mark', customer: 'building-complex', payment: 'credit-card', export: 'download' }
+const signsOf = ({ by, kind, due }: Notification): NotificationSigns => ({ by: by === null ? undefined : { name: by }, icon: signs[kind], failed: kind === 'import', due })
+
 const system = matchMedia('(prefers-color-scheme: dark)')
 const dark = computed(() => theme.value === 'dark' || (theme.value === 'auto' && system.matches))
 const other = computed(() => (locale.value === 'de' ? 'en' : 'de'))
@@ -56,7 +61,10 @@ const account = computed<Account>(() => ({ name: me.data.value?.name ?? '', deta
   <SampleShell :title="title" :nav="nav" :counts="counts" :account="account">
     <template #actions>
       <Button variant="ghost" :label="t('starter.search')" @click="searching = true"><template #icon><Icon name="search" /></template></Button>
-      <NotificationInbox :target="live.notifications" :count="live.notificationCount" :mark-read="calls.markNotificationRead" :mark-all-read="calls.markAllNotificationsRead" />
+      <NotificationInbox
+        :target="live.notifications" :count="live.notificationCount" :needs-you="({ open }) => open" :signs="signsOf"
+        :mark-read="calls.markNotificationRead" :mark-unread="calls.markNotificationUnread" :mark-all-read="calls.markAllNotificationsRead"
+      />
     </template>
     <template #banners><ConnectionBanner /></template>
     <slot />

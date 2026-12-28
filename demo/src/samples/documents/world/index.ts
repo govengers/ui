@@ -45,7 +45,7 @@ export const archive = worldOf<Tables, Shown>().define({
     context.after(martaAnswers, () => {
       if (context.tables.routes.find(({ id }) => id === renewal.id)?.state !== 'open') return
       answer(context, renewal.document, 'marta', { answer: 'approved' })
-      context.insert('notifications', { id: context.id(), title: 'Marta Wieczorek approved the insurance renewal 2027', body: null, route: null, createdAt: context.now(), readAt: null })
+      context.insert('notifications', { id: context.id(), by: { name: 'Marta Wieczorek', kind: 'person' }, title: 'Marta Wieczorek approved the insurance renewal 2027', body: null, route: null, createdAt: context.now(), readAt: null })
     })
   },
 })

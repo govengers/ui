@@ -2,7 +2,7 @@
 // who waits for whom, age. Added when a row is read, so no two views can say different things.
 import type { FieldGiven, TableDefinition } from '../../../fake/world'
 import { reachable } from '../areas'
-import { priorities, statuses, teams, type Issue, type IssueRow, type ShownEntry, type ShownProject, type Shown, type Tables } from '../model'
+import { priorities, statuses, teams, type Issue, type IssueRow, type ShownEntry, type ShownNotice, type ShownProject, type Shown, type Tables } from '../model'
 import { ageOf, daysOf, holdsUp, isOpen, waitsFor } from '../rules/issues'
 import { today, type Context } from './change'
 
@@ -36,7 +36,9 @@ function showProject(context: Context): (row: Tables['projects'][number]) => Sho
   }
 }
 
-const showEntry = ({ tables }: Context) => (row: Tables['entries'][number]): ShownEntry => ({ ...row, byName: tables.people.find((person) => person.id === row.by)?.name ?? '' })
+const nameOf = ({ tables }: Context, id: string): string => tables.people.find((person) => person.id === id)?.name ?? ''
+const showEntry = (context: Context) => (row: Tables['entries'][number]): ShownEntry => ({ ...row, byName: nameOf(context, row.by) })
+const showNotice = (context: Context) => (row: Tables['notifications'][number]): ShownNotice => ({ ...row, byName: nameOf(context, row.by), route: reachable(row.route) })
 
 type Definition<Table extends keyof Tables> = TableDefinition<Tables, Shown, Table>
 export const tables = {
@@ -52,5 +54,5 @@ export const tables = {
   notes: { fields: { project: 'string', at: 'time' }, sort: ['-at'] } satisfies Definition<'notes'>,
   proposals: { fields: { phase: 'string', at: 'time' }, sort: ['at'] } satisfies Definition<'proposals'>,
   cycles: { fields: { number: 'int', state: { type: 'enum', enum: ['done', 'current', 'next'] } }, sort: ['number'] } satisfies Definition<'cycles'>,
-  notifications: { fields: { title: { type: 'string', search: true }, createdAt: 'time', readAt: 'time' }, sort: ['-createdAt'], show: () => (row) => ({ ...row, route: reachable(row.route) }) } satisfies Definition<'notifications'>,
+  notifications: { fields: { title: { type: 'string', search: true }, createdAt: 'time', readAt: 'time' }, sort: ['-createdAt'], show: showNotice } satisfies Definition<'notifications'>,
 }

@@ -27,7 +27,7 @@ export const notes: Note[] = [
 ]
 
 export const notifications: Omit<Notice, 'body'>[] = [
-  { id: 'n1', title: 'HW-87 Fixture for the end-of-line test is done', route: '/issues/HW-87', createdAt: '2027-02-09T15:22:00', readAt: null },
-  { id: 'n2', title: 'Ruth Zellmer wrote a note on Radio certification', route: '/timeline?project=cert', createdAt: '2027-02-09T14:10:00', readAt: null },
-  { id: 'n3', title: 'Priya Raghunathan added APP-139 to cycle 29', route: '/issues/APP-139', createdAt: '2027-02-05T11:36:00', readAt: '2027-02-05T13:02:00' },
+  { id: 'n1', title: 'HW-87 Fixture for the end-of-line test is done', route: '/issues/HW-87', by: 'bjoern', createdAt: '2027-02-09T15:22:00', readAt: null },
+  { id: 'n2', title: 'Ruth Zellmer wrote a note on Radio certification', route: '/timeline?project=cert', by: 'ruth', createdAt: '2027-02-09T14:10:00', readAt: null },
+  { id: 'n3', title: 'Priya Raghunathan added APP-139 to cycle 29', route: '/issues/APP-139', by: 'priya', createdAt: '2027-02-05T11:36:00', readAt: '2027-02-05T13:02:00' },
 ]

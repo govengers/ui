@@ -6,7 +6,7 @@ import type { LiveTarget } from '@/api/runtime'
 import { worldOf } from '../../../fake/world'
 import { calls as commands, type Context, type Shown } from './calls'
 import { board, offers, overview, shortageDetail, shortageRows, toOrder } from './reads'
-import { showBin, showHistory, showItem, showProduction, showPurchase, showSales } from './rows'
+import { showBin, showHistory, showItem, showNotice, showProduction, showPurchase, showSales } from './rows'
 
 const { read, define } = worldOf<Tables, Shown>()
 
@@ -57,7 +57,7 @@ export const erp = define({
     customers: { fields: { name: { type: 'string', search: true }, contact: { type: 'string', search: true }, city: 'string' }, sort: ['name'] },
     /** Who did what: filter with `{ field: 'records', op: 'has', value: 'SO-4121' }`. */
     history: { fields: { at: 'time', by: 'string', kind: 'string', records: 'stringArray' }, sort: ['-at'], show: showHistory },
-    notices: { fields: { title: { type: 'string', search: true }, createdAt: 'time', readAt: 'time' }, sort: ['-createdAt'] },
+    notices: { fields: { title: { type: 'string', search: true }, createdAt: 'time', readAt: 'time' }, sort: ['-createdAt'], show: showNotice },
   },
   reads: {
     overview: read((context) => overview(context)),
@@ -66,7 +66,10 @@ export const erp = define({
     toOrder: read((context) => toOrder(context)),
     offers: read((context, parameters: { lines?: string; wanted?: string }) => offers(context, parameters)),
     board: read((context) => board(context)),
-    noticeCount: read((context) => ({ unread: context.tables.notices.filter((notice) => notice.readAt === null).length })),
+    noticeCount: read((context) => {
+      const notices = context.rows('notices')
+      return { unread: notices.filter(({ readAt }) => readAt === null).length, needsYou: notices.filter(({ open }) => open).length }
+    }),
     me: read((context) => context.get('people', context.user)),
   },
   calls: commands,

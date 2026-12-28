@@ -92,7 +92,8 @@ useAgentAction({ name: 'createIssue', page: 'everywhere', description: 'Opens th
     <template #actions>
       <Button variant="ghost" :label="t('projects.frame.search')" :aria-keyshortcuts="ariaKeys('mod+k')" @click="searching = true"><template #icon><Icon name="search" /></template></Button>
       <Button variant="ghost" :label="t('projects.frame.newIssue')" :aria-keyshortcuts="ariaKeys('c')" @click="create()"><template #icon><Icon name="plus" /></template></Button>
-      <NotificationInbox :target="live.notifications" :count="live.notificationCount" :mark-read="calls.markNotificationRead" :mark-all-read="calls.markAllNotificationsRead" />
+      <!-- News only: what needs an answer is in Today. -->
+      <NotificationInbox :target="live.notifications" :count="live.notificationCount" :signs="({ byName }) => ({ by: { name: byName } })" :mark-read="calls.markNotificationRead" :mark-unread="calls.markNotificationUnread" :mark-all-read="calls.markAllNotificationsRead" />
     </template>
     <template #banners><ConnectionBanner /></template>
     <slot />

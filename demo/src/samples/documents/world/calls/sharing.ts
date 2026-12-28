@@ -58,6 +58,7 @@ export const searchCalls = {
 }
 export const inboxCalls = {
   markNotificationRead: call({ upserts: 'notifications', run: (context, { id }: { id: string }) => context.update('notifications', id, { readAt: context.now() }) ?? context.get('notifications', id) }),
+  markNotificationUnread: call({ upserts: 'notifications', run: (context, { id }: { id: string }) => context.update('notifications', id, { readAt: null }) ?? context.get('notifications', id) }),
   markAllNotificationsRead: call({
     run(context) {
       for (const { id } of context.tables.notifications.filter(({ readAt }) => readAt === null)) context.update('notifications', id, { readAt: context.now() })

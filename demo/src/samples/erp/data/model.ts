@@ -62,7 +62,14 @@ export interface Transfer { id: string; item: string; quantity: number; due: num
 /** Who did what when. `records` are the ids it is shown at, `data` fills the sentence of its `kind` (messages `erp.history`). */
 export interface Entry { id: string; at: string; by: string; kind: string; records: string[]; data: Record<string, string | number> }
 export interface Person { id: string; name: string; role: string }
-export interface Notice { id: string; title: string; body: string | null; route: string | null; createdAt: string; readAt: string | null }
+export interface Notice {
+  id: string; title: string; body: string | null; route: string | null; createdAt: string; readAt: string | null
+  kind: 'delivery' | 'approval' | 'inspection' | 'production'
+  /** Who did it, a person's id. */
+  by: string | null
+  /** The purchase order that waits for a yes. */
+  order: string | null
+}
 
 /** What the plan is worked out from; the tables of the world carry it under the same names. */
 export interface State { bins: Bin[]; production: ProductionOrder[]; sales: SalesOrder[]; purchases: PurchaseOrder[]; transfers: Transfer[]; inspections: Inspection[] }

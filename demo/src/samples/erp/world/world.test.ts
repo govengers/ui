@@ -163,6 +163,14 @@ describe('what a change does to the others', () => {
     expect(engine.context.shown('purchases', 'PO-3324').approveBy).toBe(day('01-19'))
   })
 
+  test('a notice waits for as long as its order does', async () => {
+    const waits = () => engine.context.rows('notices').filter(({ open }) => open).map(({ order, due }) => [order, due])
+    expect(waits()).toEqual([['PO-3324', '2027-01-19']])
+    expect(await read<{ needsYou: number }>('noticeCount')).toMatchObject({ needsYou: 1 })
+    await call('approvePurchase', undefined, 'PO-3324')
+    expect(waits()).toEqual([])
+  })
+
   test('the earliest date of a new order', async () => {
     expect(await read<ShownOffers>('offers', { lines: 'WB-2000:6,PS-6:6', wanted: day('02-01') })).toMatchObject({
       ship: day('02-04'), waitsFor: [{ part: 'AC-650', day: day('02-02') }, { part: 'CB-2', day: day('01-28') }, {}, {}, {}, {}, {}, {}],

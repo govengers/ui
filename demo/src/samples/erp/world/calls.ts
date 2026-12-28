@@ -16,9 +16,9 @@ import type { FixKind } from '../rules/fixes'
 import { Refusal } from '../../../fake/query'
 import { amount, count, flag, listOf, nonEmpty, nullable, oneOf, optional, text, time } from '../../../fake/rules'
 import { worldOf, type Context as ContextOf } from '../../../fake/world'
-import { spoken, visitCalendar, type BinRow, type HistoryRow, type ItemRow, type ProductionRow, type PurchaseRow, type SalesRow } from './rows'
+import { spoken, visitCalendar, type BinRow, type HistoryRow, type ItemRow, type NoticeRow, type ProductionRow, type PurchaseRow, type SalesRow } from './rows'
 
-export interface Shown { sales: SalesRow; production: ProductionRow; purchases: PurchaseRow; items: ItemRow; bins: BinRow; history: HistoryRow }
+export interface Shown { sales: SalesRow; production: ProductionRow; purchases: PurchaseRow; items: ItemRow; bins: BinRow; history: HistoryRow; notices: NoticeRow }
 export type Context = ContextOf<Tables, Shown>
 const { call } = worldOf<Tables, Shown>()
 
@@ -98,7 +98,20 @@ export const calls = {
   shipSalesOrder: call({ run: (context, { id }: Id) => carryOut(context, () => selling.shipSalesOrder(context.tables, { id })) }),
   cancelSalesOrder: call({ run: (context, { id }: Id) => carryOut(context, () => selling.cancelSalesOrder(context.tables, { id })) }),
 
-  markNoticeRead: call({ upserts: 'notices', run: (context, { id }: Id) => context.update('notices', id, { readAt: context.get('notices', id).readAt ?? context.now() }) ?? context.get('notices', id) }),
+  markNoticeRead: call({
+    upserts: 'notices',
+    run(context, { id }: Id) {
+      context.update('notices', id, { readAt: context.get('notices', id).readAt ?? context.now() })
+      return context.shown('notices', id)
+    },
+  }),
+  markNoticeUnread: call({
+    upserts: 'notices',
+    run(context, { id }: Id) {
+      context.update('notices', id, { readAt: null })
+      return context.shown('notices', id)
+    },
+  }),
   markAllNoticesRead: call({
     run(context) {
       for (const { id } of context.tables.notices.filter((notice) => notice.readAt === null)) context.update('notices', id, { readAt: context.now() })

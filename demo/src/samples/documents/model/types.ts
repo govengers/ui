@@ -199,6 +199,8 @@ export type ActivityKind = 'filed' | 'moved' | 'tagged' | 'changed' | 'trashed' 
 
 export interface Notification {
   id: Id
+  /** Who did it: one of us, or a company. null for what only came to pass. */
+  by: { name: string; kind: 'person' | 'company' } | null
   title: string
   body: string | null
   route: string | null

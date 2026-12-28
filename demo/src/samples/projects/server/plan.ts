@@ -101,8 +101,15 @@ export const planCalls = {
   markNotificationRead: call({
     upserts: 'notifications',
     run(context, { id }: Id) {
-      const notice = context.get('notifications', id)
-      return notice.readAt === null ? context.update('notifications', id, { readAt: context.now() }) ?? notice : notice
+      context.update('notifications', id, { readAt: context.get('notifications', id).readAt ?? context.now() })
+      return context.shown('notifications', id)
+    },
+  }),
+  markNotificationUnread: call({
+    upserts: 'notifications',
+    run(context, { id }: Id) {
+      context.update('notifications', id, { readAt: null })
+      return context.shown('notifications', id)
     },
   }),
   markAllNotificationsRead: call({

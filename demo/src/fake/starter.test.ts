@@ -3,7 +3,7 @@
 
 import { describe, expect, test } from 'bun:test'
 import { createLivePair, type ListResponse } from '../api/runtime'
-import { cancelJob, getCustomerFacets, getCustomers, getMe, getOrders, getOrdersItem, getOrdersPerMonth, getOrdersWaiting, getSettings, live, type Customer, type Order } from './api'
+import { calls, cancelJob, getCustomerFacets, getCustomers, getMe, getOrders, getOrdersItem, getOrdersPerMonth, getOrdersWaiting, getSettings, live, updateCustomer, type Customer, type Order } from './api'
 import { createClock } from './clock'
 import { createFakeEngine } from './engine'
 import { company, left, newcomers, onHold, regulars } from './people'
@@ -119,6 +119,20 @@ describe.each(['2027-01-14T09:40', '2026-11-01T18:20', '2027-02-28T07:55'])('the
     }
     pair.end()
   })
+})
+
+test('what waits for a person is settled by what is done to the record, not by reading it', async () => {
+  const { engine, pair, client } = world('2027-01-14T09:40')
+  const open = () => engine.store.tables.notifications.filter((notification) => notification.open)
+  const [ship, release] = open().map(({ route }) => route!.split('/').at(-1)!)
+  expect(open()).toHaveLength(2)
+  await updateCustomer(client, { id: release! }, { note: 'Called back.' })
+  expect(open()).toHaveLength(2)
+  await updateCustomer(client, { id: release! }, { status: 'active' })
+  expect(open().map(({ route }) => route)).toEqual([`/orders/${ship}`])
+  await client.call(calls.shipOrders, {}, { ids: [ship!] })
+  expect(open()).toEqual([])
+  pair.end()
 })
 
 test('two worlds of one kind do not mix up their running jobs', async () => {

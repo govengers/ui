@@ -11,6 +11,7 @@ import Icon from '../../../../../ui/Icon/Icon.vue'
 import Kbd from '../../../../../ui/Kbd/Kbd.vue'
 import CommandPalette from '../../../../../ui/blocks/CommandPalette/CommandPalette.vue'
 import ConnectionBanner from '../../../../../ui/blocks/ConnectionBanner/ConnectionBanner.vue'
+import type { NotificationSigns } from '../../../../../ui/blocks/NotificationInbox/inbox'
 import NotificationInbox from '../../../../../ui/blocks/NotificationInbox/NotificationInbox.vue'
 import { ariaKeys, useShortcuts, type Keys, type Shortcut } from '../../../../../ui/shortcuts'
 import { useUndo } from '../../../../../ui/undo'
@@ -18,6 +19,7 @@ import { commandsIn, placesIn } from '../../palette'
 import { useSample, type SampleNavItem } from '../../sample'
 import SampleShell from '../../SampleShell.vue'
 import { recordRoute } from '../records'
+import type { NoticeRow } from '../world/rows'
 import { calls, live } from '../world'
 import { useSearchGroups } from './search'
 
@@ -41,6 +43,9 @@ const go = ({ id }: { id: string }): void => {
   const to = recordRoute(id, (route) => router.hasRoute(route))
   if (to !== undefined) void router.push(to)
 }
+
+const signs = { delivery: 'truck', approval: 'receipt-text', inspection: 'list-checks', production: 'factory' } as const
+const signsOf = ({ byName, kind, due }: NoticeRow): NotificationSigns => ({ by: byName === null ? undefined : { name: byName }, icon: signs[kind], due })
 
 /** g and a letter: the areas, for whoever keeps both hands on the keys. */
 const letters: Readonly<Record<string, Keys>> = { shortages: 'g h', 'sales.list': 'g s', 'production.board': 'g p', 'receiving.list': 'g r', purchasing: 'g u', stock: 'g k' }
@@ -72,7 +77,10 @@ const account = computed<Account>(() => ({
     <template #actions>
       <Button class="search" variant="ghost" :aria-keyshortcuts="ariaKeys('mod+k')" @click="searching = true"><template #icon><Icon name="search" /></template><span class="wide">{{ t('erp.search.open') }}</span> <Kbd v-if="look.shell !== 'sidebar'" class="wide" keys="mod+k" hint /></Button>
       <Button class="undo" variant="ghost" :disabled="undoable === undefined" :label="undoable === undefined ? t('ui.undo') : t('ui.undoOf', { change: undoable })" @click="undo"><template #icon><Icon name="undo-2" /></template></Button>
-      <NotificationInbox :target="live.notices" :count="live.noticeCount" :mark-read="calls.markNoticeRead" :mark-all-read="calls.markAllNoticesRead" />
+      <NotificationInbox
+        :target="live.notices" :count="live.noticeCount" :needs-you="({ open }) => open" :signs="signsOf"
+        :mark-read="calls.markNoticeRead" :mark-unread="calls.markNoticeUnread" :mark-all-read="calls.markAllNoticesRead"
+      />
     </template>
     <template #banners><ConnectionBanner /></template>
     <slot />

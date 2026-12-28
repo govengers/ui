@@ -127,7 +127,7 @@ export interface Entry { id: string; issue: string; by: string; at: string; text
 export interface Note { id: string; project: string; by: string; at: string; health: Health; text: string }
 
 /** The bell: for information only. What needs an answer is in Today. */
-export interface Notice { id: string; title: string; body: string | null; route: string | null; createdAt: string; readAt: string | null }
+export interface Notice { id: string; title: string; body: string | null; route: string | null; /** Who did it, a person's id. */ by: string; createdAt: string; readAt: string | null }
 
 export interface Tables {
   people: Person[]
@@ -143,6 +143,7 @@ export interface Tables {
 }
 
 export interface ShownEntry extends Entry { byName: string }
+export interface ShownNotice extends Notice { byName: string }
 export interface ShownProject extends Project {
   leadName: string
   /** Issues that are planned and not done. */
@@ -153,4 +154,4 @@ export interface ShownProject extends Project {
   /** The newest status note. */
   note: Note | null
 }
-export type Shown = { issues: Issue; entries: ShownEntry; projects: ShownProject }
+export type Shown = { issues: Issue; entries: ShownEntry; projects: ShownProject; notifications: ShownNotice }

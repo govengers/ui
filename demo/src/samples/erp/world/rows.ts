@@ -1,7 +1,7 @@
 // What a list shows of a row: the stored one with everything the plan knows about it. Days become
 // dates here, so a view formats and never counts.
 import { hoursPer, itemOf, people } from '../data/catalogue'
-import { ops, type Bin, type Entry, type Item, type Op, type ProductionOrder, type PurchaseOrder, type PurchaseStatus, type SalesOrder, type State, type Tables } from '../data/model'
+import { ops, type Bin, type Entry, type Item, type Notice, type Op, type ProductionOrder, type PurchaseOrder, type PurchaseStatus, type SalesOrder, type State, type Tables } from '../data/model'
 import { places } from '../data/places'
 import { supplierOf, totalOf } from '../rules/buying'
 import { calendar, type Calendar } from '../rules/calendar'
@@ -137,4 +137,17 @@ export interface HistoryRow extends Entry { byName: string }
 export function showHistory(): (entry: Entry) => HistoryRow {
   const days = visitCalendar()
   return (entry) => ({ ...entry, data: spoken(entry.data, days), byName: nameOf(entry.by) })
+}
+
+export interface NoticeRow extends Notice {
+  byName: string | null
+  /** Its order still waits for a yes, and the last day (`2027-01-19`) that one helps in time. */
+  open: boolean
+  due: string | null
+}
+export function showNotice(context: Context): (notice: Notice) => NoticeRow {
+  return (notice) => {
+    const order = context.tables.purchases.find(({ id, status }) => id === notice.order && status === 'approval')
+    return { ...notice, byName: notice.by === null ? null : nameOf(notice.by), open: order !== undefined, due: order === undefined ? null : showPurchase(context)(order).approveBy?.slice(0, 10) ?? null }
+  }
 }

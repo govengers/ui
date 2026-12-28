@@ -85,6 +85,11 @@ function advance(context: Context, ids: readonly string[], from: OrderStatus, pa
   return { orders: ids.length }
 }
 
+/** What was asked about a record is answered by what is done to it: nobody waits for that any more. */
+function settle(context: Context, route: string): void {
+  for (const { id } of context.tables.notifications.filter((notification) => notification.open && notification.route === route)) context.update('notifications', id, { open: false })
+}
+
 /** Runs a job in steps: claimed (progress null until reported), then reporting, then a result. */
 function runJob(context: Context, id: string): void {
   const running = runnersOf(context)
@@ -146,8 +151,10 @@ const calls = {
   updateCustomer: call({
     body: partial(customerRules),
     run(context, { id }: { id: string }, body) {
+      const { status } = context.get('customers', id)
       const updated = context.update('customers', id, body as Partial<CustomerRow>)
       if (updated === undefined) throw new Refusal('not_found')
+      if (status === 'onHold' && updated.status !== status) settle(context, `/customers/${id}`)
       return showCustomer(context)(updated)
     },
   }),
@@ -173,13 +180,21 @@ const calls = {
     },
   }),
   payOrders: call({ body: { ids: stringList }, run: (context, _, { ids }) => advance(context, ids, 'open', () => ({ status: 'paid', paidAt: context.now() })) }),
-  shipOrders: call({ body: { ids: stringList }, run: (context, _, { ids }) => advance(context, ids, 'paid', () => ({ status: 'shipped', shippedAt: context.now() })) }),
+  shipOrders: call({
+    body: { ids: stringList },
+    run(context, _, { ids }) {
+      const shipped = advance(context, ids, 'paid', () => ({ status: 'shipped', shippedAt: context.now() }))
+      for (const id of ids) settle(context, `/orders/${id}`)
+      return shipped
+    },
+  }),
   cancelOrder: call({
     body: { reason: nonEmpty },
     run(context, { id }: { id: string }, { reason }) {
       const { status } = context.get('orders', id)
       if (status === 'shipped' || status === 'cancelled') throw new Refusal('conflict')
       context.update('orders', id, { status: 'cancelled', cancelledAt: context.now(), reason })
+      settle(context, `/orders/${id}`)
       return showOrder(context)(context.get('orders', id))
     },
   }),
