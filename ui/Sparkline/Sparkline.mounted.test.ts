@@ -71,6 +71,26 @@ test('bars stand on 0, hang from it below, skip 0, and only the latest has the c
 
 test('while loading it keeps its place and says nothing', () => {
   const { root } = draw([], { loading: true })
-  expect(root!.classList.contains('ui-skeleton')).toBe(true)
-  expect(root!.hasAttribute('role')).toBe(false)
+  expect(root!.querySelector('.ui-skeleton')).not.toBeNull()
+  expect([root!.hasAttribute('role'), root!.hasAttribute('aria-label')]).toEqual([false, false])
+})
+
+test('bars reach from edge to edge, the text beside them stands on the same one', () => {
+  draw([4, 1, 2], { type: 'bar' })
+  const bars = [...view!.root.querySelectorAll<SVGElement>('rect')].map(bar => [Number(bar.getAttribute('x')), Number(bar.getAttribute('width'))] as const)
+  expect(bars[0]![0]).toBe(0)
+  expect(bars.at(-1)![0] + bars.at(-1)![1]).toBeCloseTo(100)
+  // The only day there is stands at the end, where the latest always is.
+  draw([4], { type: 'bar' })
+  expect(Number(view!.root.querySelector('rect')!.getAttribute('x'))).toBeCloseTo(28)
+})
+
+test('the time it covers stands under its ends, also while it waits', () => {
+  const ends = () => [...view!.root.querySelectorAll('.ui-sparkline__ends > span')].map(end => end.textContent)
+  draw([1, 2], { ends: ['1 Dec', 'today'] })
+  expect(ends()).toEqual(['1 Dec', 'today'])
+  draw([], { ends: ['1 Dec', 'today'], loading: true })
+  expect(ends()).toEqual(['1 Dec', 'today'])
+  draw([1, 2])
+  expect(ends()).toEqual([])
 })

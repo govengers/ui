@@ -18,7 +18,8 @@ tile or in a table cell, and answers "up or down lately", never "how much".
 ## When to use it
 
 - Beside a figure, for "up or down lately": in the slot of a `StatusTile`, or `size="sm"` in a column of a table.
-- Counts per day with quiet days between: `type="bar"`.
+- Counts or sums per day, week or month: `type="bar"`. A line between two days says there was something in between; it is
+  for what is there all the time, like a balance or a rate.
 
 ## Use something else when
 
@@ -43,7 +44,7 @@ Do not load:
 | other pieces | one piece per need |
 
 ```vue
-<Sparkline :values="days.map(day => day.revenue)" :label="t('tiles.revenueCourse', { value: today })" />
+<Sparkline type="bar" :values="days.map(day => day.revenue)" :ends="[formatDate(days[0].day), t('ui.today')]" :label="t('tiles.revenueCourse', { value: today })" />
 ```
 
 ## Props
@@ -53,7 +54,8 @@ Do not load:
 | `values` | `(number \| null)[]` | required | oldest first; `null` is a gap |
 | `label` | `string` | required | a whole sentence with the period and the latest value, "Revenue per day over the last 30 days, 420 euros today" |
 | `type` | `line \| bar` | `line` | bars stand on 0 and hang from it below |
-| `size` | `sm \| md` | `md` | `md` is as wide as its container and 2rem high; `sm` is 6rem by 1.25rem, for a cell or a line of text |
+| `size` | `sm \| md` | `md` | `md` is as wide as its container and 2rem high; `sm` is 7rem by 1.5rem, for a cell or a line of text |
+| `ends` | `[string, string]` | none | the time it covers, small under its first and its last value: "1 Dec", "today". Without it only those who hear `label` know it; leave it out where the head of a column says it |
 | `range` | `[number, number]` | its own values | the same scale for all rows of a column, so that their heights compare |
 | `level` | `number` | none | an average or a target as a dashed line; say it in `label` too |
 | `zero` | `boolean` | `false` | a line stands on 0, which is drawn, instead of on its lowest value |
