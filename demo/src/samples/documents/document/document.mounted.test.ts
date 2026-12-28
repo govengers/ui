@@ -2,7 +2,7 @@
 // is. Values, versions and notes are tied to their place on the page, and every change can be taken back.
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { settle } from '../../../../../scripts/test/mount'
-import { button, key, openView, press, said, submit, text, wide, write } from '../acting'
+import { button, key, marked, openView, press, said, sized, submit, text, wide, write } from '../acting'
 
 let narrow: () => void
 beforeEach(() => { narrow = wide() })
@@ -64,7 +64,35 @@ describe('the details', () => {
   })
 })
 
+describe('a value and its place on the page', () => {
+  test('whom a contract is with lights where the contract names both, also while nothing can be changed', async () => {
+    const lay = sized()
+    const { root, go } = await openView('/documents/DOC-0412?tab=details')
+    await press(value(root, 'Landlord').querySelector<HTMLElement>('button'))
+    expect(marked(root, '[data-lit]')).toEqual(['from'])
+    expect(text(root.querySelector('[data-mark="from"]'))).toContain('Tessmer Property KG')
+    await go('/documents/DOC-1190?tab=details')
+    expect(text(root.querySelector('[data-mark="with"]'))).toContain(text(value(root, 'Customer').querySelector('.value')).split('.')[0]!)
+    lay()
+  })
+  test('a document on the desk is filed there: its folder is no value to change', async () => {
+    const { root } = await openView('/documents/DOC-1191?tab=details')
+    expect(value(root, 'Folder').querySelector('[data-part="edit"]')).toBeNull()
+    expect(value(root, 'Date').querySelector('[data-part="edit"]')).not.toBeNull()
+  })
+})
+
 describe('the versions', () => {
+  test('are named by the number of the current one, also when the archive holds only some', async () => {
+    const { root } = await openView('/documents/DOC-0629?version=4')
+    expect(text(root)).toContain('Version 4 of 5, not the current one.')
+  })
+  test('while an older one is on the screen the answer says which one it is about', async () => {
+    const { root } = await openView('/documents/DOC-0412?version=3')
+    expect(button('Approve', root)).toBeUndefined()
+    await press(button('Approve version 4', root))
+    expect(said()).toContain('Lease Ostertor cold hall approved')
+  })
   test('an older one shows its page, its values and what has changed since', async () => {
     const { root, router } = await openView('/documents/DOC-0412?tab=versions')
     expect(tab(root, 'Versions').textContent).toContain('4')
@@ -153,4 +181,14 @@ test('in the trash it can still be read, and comes back; one that does not exist
   expect(text(root)).not.toContain('In the trash since')
   await go('/documents/DOC-9999')
   expect(text(root)).toContain('There is no document DOC-9999')
+})
+
+test('a read that failed says so in the place of the document, and Retry brings it', async () => {
+  const { root, engine } = await openView('/documents/DOC-0412', { show: 'error' })
+  const page = root.querySelector<HTMLElement>('[data-page="document"]')!
+  expect(text(page)).toContain('The document did not load')
+  expect(page.querySelector('.document')).toBeNull()
+  engine.show('normal')
+  await press(button('Retry', page))
+  expect(text(root.querySelector('h1'))).toBe('Lease Ostertor cold hall')
 })

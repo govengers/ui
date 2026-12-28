@@ -23,6 +23,24 @@ test('without versions in the address: the current one against the one before', 
   expect([...root.querySelectorAll('[name="from"], [name="to"]')].map((each) => each.getAttribute('aria-label')?.replace(/,.*/, ''))).toEqual(['Older version: Version 6', 'Newer version: Version 7'])
 })
 
+test('another version is chosen over its page, and the one on the other page is no choice', async () => {
+  const { root, router } = await openView('/documents/DOC-0412/compare?from=3&to=4')
+  await press(root.querySelector<HTMLElement>('[name="from"]'))
+  const options = [...root.querySelectorAll<HTMLElement>('.ui-diff [role="option"]')]
+  expect(options.map((option) => text(option).slice(0, 9))).toEqual(['Version 3', 'Version 2', 'Version 1'])
+  await press(options[2])
+  expect(router.currentRoute.value.query).toMatchObject({ from: '1', to: '4' })
+  expect(text(root.querySelector('[name="from"]'))).toStartWith('Version 1')
+  // The rent went up twice since the first one.
+  expect(text(root.querySelector('.ui-diff-list'))).toContain('a month (+')
+})
+
+test('a comparison that could not be read offers to try again', async () => {
+  const { root } = await openView('/documents/DOC-0412/compare', { show: 'error' })
+  expect(text(root.querySelector('.ui-diff'))).toContain('Retry')
+  expect(changes(root)).toEqual([])
+})
+
 test('what was seen stays seen, also after another page', async () => {
   const { root, go } = await openView('/documents/DOC-0412/compare?from=3&to=4')
   await key('n')

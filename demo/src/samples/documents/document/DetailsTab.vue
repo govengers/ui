@@ -8,7 +8,7 @@ import { useLive } from '@/api/vue'
 import type { MarkLink } from '../../../../../ui/blocks/PageViewer/pages'
 import Button from '../../../../../ui/Button/Button.vue'
 import DateField from '../../../../../ui/DateField/DateField.vue'
-import DescriptionList from '../../../../../ui/DescriptionList/DescriptionList.vue'
+import DescriptionList, { type Description } from '../../../../../ui/DescriptionList/DescriptionList.vue'
 import MoneyInput from '../../../../../ui/MoneyInput/MoneyInput.vue'
 import ValuePicker from '../../../../../ui/ValuePicker/ValuePicker.vue'
 import { useRouteActs } from '../approvals/useRouteActs'
@@ -29,6 +29,8 @@ const fixed = computed(() => older.value || running.value !== undefined || props
 
 const tags = useLive(live.tags)
 const tagOptions = computed(() => [...new Set([...tags.data.value ?? [], ...props.data.document.tags])].map((name) => ({ value: name, label: name })))
+/** Its own press opens a list; pointing at it shows the place. */
+const picked = ({ edit }: Description): boolean => typeof edit === 'object' && edit.options !== undefined
 function show(anchor: string): void {
   props.link.show(anchor)
   emit('shown')
@@ -44,7 +46,7 @@ function show(anchor: string): void {
         <template v-for="fact in read" :key="fact.key" #[`value-${fact.key}`]>
           <span class="value">
             <RouterLink v-if="fact.to" :to="fact.to">{{ fact.value }}</RouterLink>
-            <button v-else-if="fact.anchor && !(fact.edit && typeof fact.edit === 'object' && fact.edit.options)" type="button" class="place" v-bind="link.of(fact.anchor)" @click="show(fact.anchor)">{{ fact.value }}<span class="ui-visually-hidden">. {{ t('documents.parts.showOnPage', { field: fact.label }) }}</span></button>
+            <button v-else-if="fact.anchor && (fixed || !picked(fact))" type="button" class="place" v-bind="link.of(fact.anchor)" @click="show(fact.anchor)">{{ fact.value }}<span class="ui-visually-hidden">. {{ t('documents.parts.showOnPage', { field: fact.label }) }}</span></button>
             <span v-else v-bind="fact.anchor ? link.of(fact.anchor) : {}">{{ fact.value }}</span>
             <span v-if="fact.unsure" class="unsure">{{ t('documents.document.unsure') }}</span>
           </span>
