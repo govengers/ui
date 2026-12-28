@@ -3,7 +3,7 @@
 // the width comes from here.
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 import { defineComponent, h, reactive, type Component } from 'vue'
-import { key, mount, settle } from '../../scripts/test/mount'
+import { key, mount, settle, unmountAll } from '../../scripts/test/mount'
 import { TestResizeObserver } from '../../scripts/test/resize'
 import PaneHead from './PaneHead.vue'
 import Panes, { type PaneName } from './Panes.vue'
@@ -248,6 +248,18 @@ test('on a phone Back closes what is open instead of leaving the page, and the a
   history.forward(); await later()
   expect(seen()).toEqual(['main'])
   await touch(button('Back to Jobs')); await later()
+  expect([seen(), history.state]).toEqual([['list'], null])
+})
+
+test('loaded again with nothing open, it leaves no step for which Back would do nothing', async () => {
+  const { touch, root } = await onPhone()
+  await touch(root.querySelector<HTMLElement>('#row')!); await later()
+  const left = history.state as Record<string, number[]>
+  expect(Object.values(left)).toEqual([[1]])
+  unmountAll()
+  // The names of a new page begin anew, like after a reload.
+  const { seen } = await panes()
+  await later()
   expect([seen(), history.state]).toEqual([['list'], null])
 })
 

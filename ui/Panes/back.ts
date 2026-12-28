@@ -54,7 +54,10 @@ export function useBack({ id, depth, phone, go }: BackOptions): () => void {
   }
   onMounted(() => {
     note()
-    known = steps()
+    // Loaded again, or come back to, it may begin at its first pane: then Back must not go through steps for nothing.
+    const left = steps().filter((step) => step > depth()).length
+    if (left > 0) history.go(-left)
+    known = steps().slice(0, steps().length - left)
     window.addEventListener('popstate', onPop)
   })
   onBeforeUnmount(() => {
