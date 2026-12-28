@@ -9,6 +9,7 @@ import Banner from '../../../../../ui/Banner/Banner.vue'
 import Diff from '../../../../../ui/blocks/Diff/Diff.vue'
 import type { DiffChange } from '../../../../../ui/blocks/Diff/diff'
 import Button from '../../../../../ui/Button/Button.vue'
+import Card from '../../../../../ui/Card/Card.vue'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import { formatBytes } from '../../../../../ui/format'
 import Page from '../../../../../ui/Page/Page.vue'
@@ -76,13 +77,14 @@ const missing = computed(() => (read.error.value as { status?: number } | undefi
       <Banner v-if="approval.error.value" variant="danger">{{ approval.error.value }}</Banner>
       <EmptyState v-if="data && data.versions.length === 1" kind="all-clear" :title="t('documents.compare.one')" :description="t('documents.compare.oneText')"><template #action><Button :to="documentAt(id)">{{ t('documents.compare.toDocument') }}</Button></template></EmptyState>
       <WithoutText v-else-if="data && from && to && (before === null || after === null)" :title="data.document.title" :versions="[from, to]" :labels="[label(from), label(to)]"><VersionPair :versions="data.versions" :from="from" :to="to" @choose="choose" /></WithoutText>
-      <Diff
-        v-else ref="diff" v-model:seen="seen" page-keys :before="before ?? ''" :after="after ?? ''" :before-label="from && label(from)" :after-label="to && label(to)"
+      <!-- Two texts are read on the ground of a page, not on that of the application. -->
+      <Card v-else><Diff
+        ref="diff" v-model:seen="seen" page-keys :before="before ?? ''" :after="after ?? ''" :before-label="from && label(from)" :after-label="to && label(to)"
         :loading="!data && !read.error.value" :error="read.error.value ? errorText(read.error.value, t) : undefined" @retry="read.retry()"
       >
         <template v-if="data && from && to" #actions><VersionPair :versions="data.versions" :from="from" :to="to" @choose="choose" /></template>
         <template v-if="from && to" #same>{{ t('documents.compare.same', { a: from.number, b: to.number }) }} {{ from.size === to.size ? '' : t('documents.compare.sizes', { a: formatBytes(from.size, locale), b: formatBytes(to.size, locale) }) }}</template>
-      </Diff>
+      </Diff></Card>
       <SendBackDialog v-if="task?.route" v-model="sendingBack" :item="task" :send-back="decisions.sendBack" :quote="quote" />
     </template>
   </Page>
