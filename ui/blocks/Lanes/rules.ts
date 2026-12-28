@@ -35,7 +35,8 @@ export function startingAt(item: Placed, start: number, calendar: Calendar): Pic
   return { start: begin, end: calendar.endAfter(begin, Math.max(1, calendar.count(item.start, item.end))) }
 }
 
-function conflictOf(item: Pick<Placed, 'id' | 'start' | 'days'>, before: Placed, calendar: Calendar): Conflict | undefined {
+/** Where one begins before the other has ended. */
+export function conflictOf(item: Pick<Placed, 'id' | 'start' | 'days'>, before: Placed, calendar: Calendar): Conflict | undefined {
   if (before.end <= item.start) return undefined
   const days = item.days && before.days ? Math.max(1, calendar.count(item.start, before.end)) : undefined
   return { id: item.id, after: before.id, by: before.end - item.start, ...(days === undefined ? {} : { days }) }
@@ -86,12 +87,43 @@ export function comesAfter(items: ReadonlyMap<string, Pick<Placed, 'after'>>, id
   }
   return look(id)
 }
-/** Worked days, or ms, until the first thing that waits for it has to move; undefined when nothing does. */
-export function slackOf(items: ReadonlyMap<string, Placed>, id: string, calendar: Calendar): { before: string; days?: number; ms: number } | undefined {
-  const item = items.get(id)
-  const next = [...items.values()].filter((other) => other.after.includes(id)).sort((left, right) => left.start - right.start)[0]
-  if (!item || !next) return undefined
-  return { before: next.id, ms: next.start - item.end, ...(item.days && next.days ? { days: next.start > item.end ? calendar.count(item.end, next.start) : 0 } : {}) }
+/** How late a thing may end at the most: `before` is what stands fixed behind it, itself or at the end of the chain. */
+export interface Limit { end: number; before: string }
+
+/** For everything that has something fixed after it; what may move for ever is not in it. Backwards from what stays, with every length kept. */
+export function limitsOf(items: ReadonlyMap<string, Placed>, calendar: Calendar): Map<string, Limit> {
+  const waiting = new Map<string, Placed[]>()
+  for (const item of items.values()) for (const id of item.after) waiting.set(id, [...(waiting.get(id) ?? []), item])
+  const found = new Map<string, Limit | undefined>()
+  const limitOf = (id: string): Limit | undefined => {
+    if (found.has(id)) return found.get(id)
+    // In a circle it is asked for again before it is known.
+    found.set(id, undefined)
+    let least: Limit | undefined
+    for (const next of waiting.get(id) ?? []) {
+      const behind = next.held ? undefined : limitOf(next.id)
+      const limit = next.held ? { end: next.start, before: next.id } : behind && { end: latestStart(next, behind.end, calendar), before: behind.before }
+      if (limit && (!least || limit.end < least.end)) least = limit
+    }
+    found.set(id, least)
+    return least
+  }
+  for (const id of items.keys()) limitOf(id)
+  return new Map([...found].filter((each): each is [string, Limit] => each[1] !== undefined))
+}
+/** Where it has to begin to be done by then. */
+function latestStart(item: Placed, end: number, calendar: Calendar): number {
+  if (!item.days) return end - (item.end - item.start)
+  const last = calendar.worked(dayStart(end - 1), true)
+  if (item.mark) return addDays(last, 1)
+  let start = last
+  for (let left = calendar.count(item.start, item.end); left > 1; left--) start = calendar.worked(addDays(start, -1), true)
+  return start
+}
+/** What is left until then: worked days for whole days, else ms. Undefined when it is too late already: that is a conflict, and said as one. */
+export function roomUntil({ end, days }: Pick<Placed, 'end' | 'days'>, limit: Limit | undefined, calendar: Calendar): { ms: number; days?: number } | undefined {
+  if (!limit || limit.end < end) return undefined
+  return { ms: limit.end - end, ...(days ? { days: calendar.count(end, limit.end) } : {}) }
 }
 
 // ---- A step, a place under the pointer ----

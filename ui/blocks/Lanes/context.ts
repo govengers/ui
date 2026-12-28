@@ -1,12 +1,13 @@
 // context: what every row of one Lanes shares. Provided once, so that a row is drawn anew only when its own
 // bars change: with a hundred rows a drag then costs as much as with five.
-import type { ComputedRef, InjectionKey, Ref, ShallowRef } from 'vue'
+import type { ComputedRef, InjectionKey, Ref } from 'vue'
 import type { MenuItem } from '../../Menu/Menu.vue'
 import type { Axis } from './axis'
 import type { LaneItem, LaneRow, Place, Shown } from './lanes'
 import type { Measure } from './measure'
 import type { Moving } from './moving'
 import type { Conflict, Load } from './rules'
+import type { Ties } from './ties'
 import type { Calendar } from './time'
 import type { LaneWords } from './words'
 
@@ -16,6 +17,7 @@ export interface LanesContext {
   measure: Measure
   words: LaneWords
   moving: Moving
+  ties: Ties
   /** Where it stands in the data, not in the hand. */
   itemOf: (id: string) => Shown | undefined
   /** Its name; beside a thing of the same name (the steps of one order) the name of its row. */
@@ -24,6 +26,8 @@ export interface LanesContext {
   waiting: ComputedRef<ReadonlyMap<string, readonly string[]>>
   conflicts: ComputedRef<ReadonlyMap<string, Conflict>>
   loadText: (load: number, capacity?: number) => string
+  /** "5 working days to spare before Inspection", or nothing. */
+  spareText: (id: string) => string
   menuOf: (item: Shown) => MenuItem[]
   columns: () => readonly { key: string; label: string }[]
   /** The page opens something for a bar. */
@@ -42,6 +46,5 @@ export interface LanesContext {
   retry: (row: string) => void
   /** The bar at the pointer or with the focus. */
   near: Ref<string | undefined>
-  box: Readonly<ShallowRef<HTMLElement | null>> | Ref<HTMLElement | null>
 }
 export const lanesKey: InjectionKey<LanesContext> = Symbol('lanes')

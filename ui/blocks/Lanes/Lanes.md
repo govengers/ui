@@ -4,7 +4,7 @@ tier: block
 group: Figures
 line: Bars on a time axis and their links
 intent: [gantt chart, timeline, project plan, schedule, production plan, resource planning, day plan, trace, waterfall, roadmap, planning board, booking plan]
-uses: [Button, DateField, Dialog, EmptyState, Field, Icon, Menu, Select, Skeleton, TimeField, Tooltip, changed, dates, drag, format, now, place, submit]
+uses: [Button, DateField, Dialog, EmptyState, Field, Icon, Menu, Select, Skeleton, TimeField, TokenField, Tooltip, changed, dates, drag, format, now, place, submit]
 livewire: false
 status: ready
 laws: [law-of-continuity, law-of-common-region, fittss-law, postels-law]
@@ -18,7 +18,8 @@ differs. A name stands on its bar, beside it when the bar is too short, and not 
 the row. What is over is filled, what lies ahead is hollow, what runs has the colour of work in progress and
 shows how far it is. A bar moves with the mouse, a finger, the keys, its menu or two date fields; what waits
 for it gives way in the same move, and before it is dropped everything that would follow is drawn and written
-beside it. Where there is no room for a time line, on a phone, it is a table with the same rows, dates and
+beside it. At rest a bar shows how far it may still go before it runs into a date that will not move. Where there
+is no room for a time line, on a phone, it is a table with the same rows, dates and
 menus.
 
 ## When to use it
@@ -46,6 +47,7 @@ menus.
 | `rules.ts`, `rules.test.ts` | when a server has to move by the same rules, or to change them | what gives way, pure |
 | `axis.ts` | to change what is written above the time | the units, the ticks, the zoom |
 | `LanesRow.vue`, `LanesHead.vue`, `LanesLinks.vue`, `LanesNote.vue`, `LanesTable.vue`, `LanesDates.vue`, `LanesLoad.vue` | to change one of these parts | none of them is used alone |
+| `sight.ts`, `card.ts`, `moving.ts`, `ties.ts`, `far.ts` | to change one of these jobs | scroll and zoom; the card at a bar; moves; links; the rows out of sight |
 | [`drag`](../../drag.md) | to change how a bar is lifted | pointer, keys, focus, the copy at the pointer |
 
 Do not load:
@@ -74,13 +76,14 @@ Do not load:
 | `links` | `'near' \| 'all'` | `'near'` | the links of the bar at the pointer and every broken one, or all of them |
 | `move` | `(move: LaneMove) => unknown` | none | saves a move; a promise is waited for, a rejection puts all of it back and says why. Without it nothing moves |
 | `refuse` | `(move: LaneMove) => string \| undefined` | none | why this may not be, in a sentence for the person; asked at every step of a move, so it answers from what is loaded |
+| `link` | `(link: LaneLink) => unknown` | none | makes or cuts a link: `{ id, after, cut }`, "`id` waits for `after`"; answers like `move`. Without it links are only read |
 | `resize` | `boolean` | `true` | an end can be moved alone |
 | `across` | `boolean` | `false` | a bar may go into another row |
 | `actions` | `(item: LaneItem, row: LaneRow) => MenuItem[]` | none | more entries for the menu of a bar, over the moves |
 | `loadText` | `(load: number, capacity?: number) => string` | the figures | a sum of `load` in words: "26.8 h", "26.8 of 24 h" |
 | `now` | `boolean` | `true` | a line at this moment |
-| `height` | `string` | none | a CSS length: the rows scroll in it and the head stays; without it they are as high as they are |
-| `loading` | `boolean` | `false` | bars that are not there yet, in the rows there are or in six |
+| `height` | `string` | none | a CSS length: the rows scroll in it and the head stays, in the table too; without it they are as high as they are |
+| `loading` | `boolean` | `false` | placeholders for the bars, in the rows there are or in six; bars that are there already stay while they are read again |
 | `error` | `string` | none | nothing could be loaded: a sentence over it, with another try |
 | `v-model:zoom` | `number` | `1` | how wide the time is; never narrower than the room |
 | `v-model:folded` | `string[]` | none folded | the ids of the closed rows |
@@ -130,8 +133,20 @@ make a day of the day before out of it.
   drawn as a broken line and said in days, and dropping is allowed: only `refuse` forbids.
 - What runs has begun: only its end moves. What has no end yet does not move.
 - With Ctrl or Cmd held it moves alone and nothing gives way.
+- What waits, directly or through others, for something `fixed`, done or running has room to spare: a dotted
+  line from its end to the last day it may have, and "5 working days to spare before Inspection" on its card. It
+  counts what stands between them, and is only told to who can move.
 - `refuse` says no with a reason: "Door 3 is closed from 11:00 to 13:00." The reason stands at the bar while it
   is in the hand and after it went back.
+
+## Links
+
+With `link` a bar at the pointer has a ring at its foot. Pulled onto another bar it makes that one wait for this
+one; the line is drawn as it will be, and a bar that would begin too early says so before it is let go. A link that
+is there already, or would close a circle, is refused in words. A finger, the keys and a screen reader do the same
+in the dialog of a bar (`D`, or "Dates and links" in its menu), field "Starts after": it also cuts a link, offers no
+circle, and opens for something fixed too, with the links alone. A link moves nothing: what then begins too early
+is drawn as a contradiction, and the person decides what goes.
 
 ## Keys
 
@@ -147,19 +162,21 @@ All of it is one tab stop.
 | Shift with an arrow | on a lifted bar: only its end |
 | Space, Enter | on a lifted bar: puts it there |
 | Escape | puts it back; else closes the card |
-| D | the dates of the bar as two fields |
+| D | the dates of the bar as two fields, with `link` also what it waits for |
 | +, - | nearer and further; so does the wheel with Ctrl or a pinch on a trackpad |
 
 ## Motion
 
 What gives way slides to its new place, one after the other within 160 ms; what somebody else changed is just
-there. Undone from outside after a press, it slides back. With `--ui-motion: 0` nothing slides.
+there. What the person took back slides back: [undo](../../undo.md) and [submit](../../submit.md) say so, else
+`own()` from [changed](../../changed.md). With `--ui-motion: 0` nothing slides.
 
 ## Agent
 
 Each row is `[data-lane-row="<id>"]`, each bar `[data-lane-item="<id>"]` with a name that says all of it: "Pour
-the slab, Thu, Mar 4 to Fri, Mar 5, 2 working days, Planned, after Dig the pit, holds up Walls". Each has a
-menu "Actions for <bar>" with the moves by one step and "Set dates", the way without a drag. The table (button
+the slab, Thu, Mar 4 to Fri, Mar 5, 2 working days, Planned, after Dig the pit, holds up Walls, 5 working days to
+spare before Inspection". A plan of one day says only times; its day is in the name of the head. Each bar has a
+menu "Actions for <bar>" with the moves by one step and "Set dates" or "Dates and links", the way without a drag. The table (button
 "Show as a table") has the same rows as text and the same menus. Every step of a move and its outcome are said
 in an assertive live region.
 
@@ -169,10 +186,12 @@ in an assertive live region.
 - Bars of one row that meet stand under each other and the row grows. If they must not meet, `refuse` says so.
 - `refuse` and `move` get the whole move: check every shift that lands somewhere, not only the first.
 - Times are those of the browser. A site in another time zone needs its times moved before they come in here.
-- A hundred rows with 400 bars over 189 days scroll and drag at 60 frames a second and zoom at 30 (measured
-  on a laptop); all of them are on the page. For thousands give it a part: folded groups, a shorter `from` and `to`.
-- Links are read, not made: there is no drag from bar to bar that ties two together. Change `after` in the form
-  of the thing.
+- From 40 rows on, a row more than 600 px out of sight keeps its name and its height and leaves out its bars. Find in
+  the page and printing miss them there; the table has them all. A hundred rows with 400 bars over 189 days scroll
+  and drag at 60 frames a second, and the wheel zooms them at 30 to 60 (measured on a busy laptop).
+- A link leaves at the foot of a bar, so a name behind a bar ends 14 px before the next one that waits for something.
 - Under 64 rem of window the names take less room, under 40 rem they go over two lines.
-- A finger lifts a bar after resting on it; moving before that scrolls. The ends have no handle for a finger:
-  the menu moves them.
+- A finger lifts a bar after resting on it; moving before that scrolls. The ends and the foot have no handle for a
+  finger: the menu and the dialog do that.
+- While a pointer holds a bar over another row, the bar itself stays in its own, dashed, and a copy without a name
+  (`[data-lane-comes]`) stands where it would go: a finger's events end with the element they began on.

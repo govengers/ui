@@ -60,7 +60,7 @@ span.ui-lanes__title { cursor: default; }
 [dir="rtl"] .ui-lanes__fold > :deep(svg) { rotate: 180deg; }
 .ui-lanes__row[aria-expanded="true"] .ui-lanes__fold > :deep(svg) { rotate: 90deg; }
 @media (hover: hover) {
-  .ui-lanes__row:hover > .ui-lanes__name { background: color-mix(in srgb, var(--ui-ink) 4%, var(--ui-table-ground)); }
+  .ui-lanes__row:hover > :is(.ui-lanes__name, .ui-lanes__values) { background: color-mix(in srgb, var(--ui-ink) 4%, var(--ui-table-ground)); }
   .ui-lanes__row:hover > .ui-lanes__lane { background: color-mix(in srgb, var(--ui-ink) 3%, transparent); }
   .ui-lanes__fold:hover { background: var(--ui-surface-2); color: var(--ui-ink); }
 }
@@ -95,6 +95,8 @@ span.ui-lanes__title { cursor: default; }
   -webkit-user-select: none;
   transition: opacity var(--ui-duration-fast) var(--ui-ease), background-color var(--ui-duration-fast) var(--ui-ease);
 }
+/* A pointer that only passes does not dim the page behind it. */
+.ui-lanes__bar[data-back], .ui-lanes__beside[data-back] { opacity: 0.4; transition-delay: var(--ui-duration); }
 /* What lies ahead is hollow, what is over is filled, what runs has the colour of work in progress. */
 .ui-lanes__bar[data-state="done"] { --_ground: color-mix(in srgb, var(--ui-ink) 16%, var(--ui-surface)); --_line: color-mix(in srgb, var(--ui-ink) 34%, var(--ui-surface)); }
 .ui-lanes__bar[data-state="running"] { --_ground: var(--ui-info-soft); --_line: var(--ui-info); --_ink: var(--ui-on-info-soft); }
@@ -115,7 +117,6 @@ span.ui-lanes__title { cursor: default; }
 }
 .ui-lanes__bar[aria-pressed="true"] { --_line: var(--ui-accent); box-shadow: 0 0 0 1px var(--ui-accent); }
 .ui-lanes__bar:focus-visible { z-index: 2; outline-offset: 1px; }
-.ui-lanes__bar[data-back], .ui-lanes__beside[data-back] { opacity: 0.32; }
 
 /* Only the text of a bar that begins out of sight sticks: each one that does is a layer of its own, and with four hundred of them a drag stutters. */
 .ui-lanes__text[data-stuck] { position: sticky; inset-inline: calc(var(--_name) + var(--ui-space-1)) var(--ui-space-1); }
@@ -130,8 +131,13 @@ span.ui-lanes__title { cursor: default; }
 .ui-lanes__edge[data-edge="end"] { inset-inline-end: -1px; }
 .ui-lanes__edge::after { content: ""; position: absolute; inset-block: 25%; inset-inline: 40%; inline-size: 2px; background: var(--_line); opacity: 0; }
 @media (hover: hover) { .ui-lanes__bar:hover .ui-lanes__edge::after { opacity: 1; } }
-/* Eight px are no target for a finger: the menu and the keys change an end there. */
-@media (pointer: coarse) { .ui-lanes__edge { display: none; } }
+/* Where the links leave, at the foot of the end: a new one is drawn from here. */
+.ui-lanes__tie { position: absolute; z-index: 1; inset-block-end: -0.5rem; inset-inline-end: -0.1875rem; inline-size: 1rem; block-size: 1rem; cursor: crosshair; opacity: 0; }
+.ui-lanes__tie::after { content: ""; position: absolute; inset: 0.1875rem; background: var(--ui-surface); border: 2px solid var(--ui-accent); border-radius: var(--ui-radius-pill); }
+.ui-lanes__bar[data-mark] .ui-lanes__tie { inset-inline-end: calc(50% - 0.5rem); }
+@media (hover: hover) { .ui-lanes__bar:hover .ui-lanes__tie { opacity: 1; } }
+/* Eight px are no target for a finger: the menu and the keys change an end or a link there. */
+@media (pointer: coarse) { :is(.ui-lanes__edge, .ui-lanes__tie) { display: none; } }
 
 /* A moment: a square on its tip. Its box is the target, the square is drawn in it. */
 .ui-lanes__bar[data-mark] { justify-content: center; inline-size: var(--_track); margin-inline-start: calc(var(--_track) / -2); background: none; border-color: transparent; }
@@ -167,11 +173,21 @@ span.ui-lanes__title { cursor: default; }
 .ui-lanes__bar[data-lifted="pointer"] { --_ground: var(--ui-accent-soft); --_ink: var(--ui-on-accent-soft); }
 .ui-lanes__bar[data-lifted="keyboard"] { box-shadow: 0 0 0 1px var(--ui-accent), var(--ui-shadow-md); }
 .ui-lanes__bar[data-refused] { --_line: var(--ui-danger); --_ground: var(--ui-danger-soft); --_ink: var(--ui-on-danger-soft); border-style: dashed; box-shadow: none; }
+/* Over another row the bar itself stays here, as the place it came from. */
+.ui-lanes__bar[data-left] { background: none; border-style: dashed; color: transparent; }
+.ui-lanes__bar[data-left] > * { visibility: hidden; }
+.ui-lanes__bar[data-left][data-mark]::before { opacity: 0.4; }
+/* A link is drawn to it. */
+.ui-lanes__bar[data-tied] { border-color: var(--ui-accent); box-shadow: 0 0 0 1px var(--ui-accent); }
+.ui-lanes__bar[data-tied="refused"] { border: 1px dashed var(--ui-danger); box-shadow: none; }
+.ui-lanes__bar[data-tied] > :is(.ui-lanes__edge, .ui-lanes__tie) { visibility: hidden; }
 /* The copy at the pointer lies in a box of its own. */
 [data-drag-ghost] > .ui-lanes__bar { inset: 0; margin: 0; --_line: var(--ui-accent); }
 
 /* ---- The menu of the bar at the pointer ---- */
 .ui-lanes__menu { position: absolute; z-index: 2; inset-block-start: calc(var(--_pad) + var(--_track) * var(--track) + (var(--_track) - var(--ui-space-6)) / 2); inset-inline-start: calc(var(--u) * (var(--at) + var(--size)) + var(--ui-space-1)); }
+/* On the bar it has no box of its own: a white one would cut a hollow bar in two. */
+.ui-lanes__menu[data-inside] .ui-lanes__more { background: none; border-color: transparent; }
 .ui-lanes__menu[data-inside] { translate: calc(var(--_side, 1) * (-100% - var(--ui-space-4))) 0; }
 .ui-lanes__more { display: grid; place-items: center; inline-size: var(--ui-space-6); block-size: var(--ui-space-6); padding: 0; background: var(--ui-raised); border: var(--ui-border-width) solid var(--ui-raised-line); border-radius: var(--ui-radius-sm); color: var(--ui-ink-2); }
 .ui-lanes__menu:has([aria-expanded="true"]) { z-index: 3; }
@@ -181,31 +197,42 @@ span.ui-lanes__title { cursor: default; }
 /* ---- What it adds up to ---- */
 .ui-lanes__sum {
   position: absolute;
+  /* Over the line of today and the links: a figure with a stroke through it is another figure. */
+  z-index: 1;
   inset-block-end: 0;
   inset-inline-start: calc(var(--u) * var(--at));
   display: flex;
-  align-items: center;
-  justify-content: flex-end;
+  align-items: flex-start;
   gap: var(--ui-space-1);
   inline-size: calc(var(--u) * var(--size));
   block-size: var(--_sums);
-  padding: 0 calc(var(--ui-space-2) - 1px);
+  padding: 0 var(--ui-space-2);
   overflow: hidden;
   background: none;
   border: 0;
   color: var(--ui-muted);
   font-family: var(--ui-font-figures);
   font-size: var(--ui-text-xs);
-  line-height: 1;
+  line-height: 1rem;
+  text-align: start;
+  text-shadow: 0 0 2px var(--ui-table-ground), 0 0 2px var(--ui-table-ground), 0 0 2px var(--ui-table-ground);
   white-space: nowrap;
 }
+/* "26.8 of 24 h" stays in this order also where the page runs from right to left. */
+.ui-lanes__sum > span { unicode-bidi: plaintext; }
+.ui-lanes__sum > :deep(svg) { flex: none; }
 button.ui-lanes__sum:focus-visible { outline-offset: -2px; }
-/* How much of the day is taken, as a line under the figure. */
-.ui-lanes__sum::after { content: ""; position: absolute; inset-block-end: 0; inset-inline-start: 0; inline-size: calc(var(--share) * 100% - 2px); block-size: 2px; background: var(--ui-border-strong); }
+/* Under it how much of the day is taken: the trough is all there is, as wide as the bars over it. */
+.ui-lanes__sum::before, .ui-lanes__sum::after { content: ""; position: absolute; inset-block-end: 0.1875rem; inset-inline-start: 0; inline-size: calc(100% - 1px); block-size: 0.1875rem; background: var(--ui-track); border-radius: var(--ui-radius-pill); }
+.ui-lanes__sum::after { inline-size: calc(var(--share) * (100% - 1px)); background: var(--ui-muted); }
 .ui-lanes__sum[data-over] { color: var(--ui-danger); font-weight: var(--ui-weight-semibold); }
-.ui-lanes__sum[data-over]::after { block-size: var(--ui-space-1); background: var(--ui-danger); }
+.ui-lanes__sum[data-over]::after { background: var(--ui-danger); }
+@media (hover: hover) { button.ui-lanes__sum:hover { color: var(--ui-ink); } button.ui-lanes__sum[data-over]:hover { color: var(--ui-danger); text-decoration: underline; text-underline-offset: 0.2em; } }
 
 /* ---- Behind and beside ---- */
+/* How far its end may go before it runs into something fixed: along the foot of the bar, up to a stop. */
+.ui-lanes__spare { position: absolute; inset-block-start: calc(var(--_pad) + var(--_track) * (var(--track) + 1) - 0.75rem); inset-inline-start: calc(var(--u) * var(--at) - 1px); inline-size: calc(var(--u) * var(--size)); block-size: 0.625rem; background: repeating-linear-gradient(to right, var(--ui-muted) 0 2px, transparent 2px 0.3125rem) bottom / 100% 2px no-repeat; pointer-events: none; }
+.ui-lanes__spare::after { content: ""; position: absolute; inset-block: 0; inset-inline-end: 0; inline-size: 2px; background: var(--ui-ink-2); }
 .ui-lanes__span { position: absolute; inset-block-start: calc(var(--_pad) + var(--_track) / 2 - 2px); inset-inline-start: calc(var(--u) * var(--at)); inline-size: calc(var(--u) * var(--size)); block-size: var(--ui-space-1); background: color-mix(in srgb, var(--ui-ink) 22%, var(--ui-table-ground)); border-radius: 2px; }
 .ui-lanes__away { position: absolute; inset-block: 0; inset-inline-start: calc(var(--u) * var(--at)); display: flex; align-items: center; inline-size: calc(var(--u) * var(--size)); padding-inline: var(--ui-space-2); overflow: hidden; background: color-mix(in srgb, var(--ui-ink) 8%, transparent); color: var(--ui-muted); font-size: var(--ui-text-xs); white-space: nowrap; }
 .ui-lanes__waiting { position: absolute; inset-block: calc(var(--_pad) + var(--ui-space-1) / 2); inset-inline-start: calc(4% + 9% * var(--n)); inline-size: calc(18% + 4% * var(--n)); }
@@ -232,5 +259,6 @@ button.ui-lanes__sum:focus-visible { outline-offset: -2px; }
   .ui-lanes__bar[data-state="running"] { border-inline-start-width: 0.25rem; }
   .ui-lanes__bar[data-lifted], .ui-lanes__bar[aria-pressed="true"] { border-color: Highlight; }
   .ui-lanes__bar[data-mark]::before { background: CanvasText; }
+  .ui-lanes__sum::before { background: none; outline: 1px solid GrayText; outline-offset: -1px; }
   .ui-lanes__sum::after, .ui-lanes__sum[data-over]::after, .ui-lanes__span { background: CanvasText; }
 }

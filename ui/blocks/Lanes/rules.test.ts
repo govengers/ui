@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { axisOf } from './axis'
-import { comesAfter, conflictsIn, endedAt, follow, loadsIn, movedTo, slackOf, snapped, stacked, type Placed } from './rules'
+import { comesAfter, conflictsIn, endedAt, follow, limitsOf, loadsIn, movedTo, roomUntil, snapped, stacked, type Placed } from './rules'
 import { calendarOf, dayText, hour, momentOf } from './time'
 
 const calendar = calendarOf({ days: [1, 2, 3, 4, 5] })
@@ -25,7 +25,6 @@ const until = (end: string, alone = false) => {
 describe('what follows from a move', () => {
   test('the slack is used first', () => {
     expect(until('2027-02-19')).toEqual({ pushed: [], conflicts: [] })
-    expect(slackOf(radio, 'radio', calendar)).toMatchObject({ before: 'release', days: 5 })
   })
   test('then what comes after shifts by the least that is needed and keeps its working days', () => {
     expect(until('2027-02-26')).toEqual({ pushed: ['release 2027-03-01 2027-03-26', 'scan 2027-03-01 2027-03-05'], conflicts: [] })
@@ -42,6 +41,22 @@ describe('what follows from a move', () => {
   test('something with two before it waits for the later one, and a chain is passed on', () => {
     const items = plan(phase('a', '2027-02-01', '2027-02-05'), phase('b', '2027-02-08', '2027-02-09', ['a']), phase('c', '2027-02-10', '2027-02-10', ['b', 'x']), phase('x', '2027-02-01', '2027-02-09'))
     expect(follow(items, { ...items.get('a')!, end: momentOf('2027-02-11', true) }, calendar).pushed.map(words)).toEqual(['b 2027-02-12 2027-02-15', 'c 2027-02-16 2027-02-16'])
+  })
+  test('how late a thing may end: up to what is fixed behind it, over the lengths between them', () => {
+    const limits = limitsOf(radio, calendar)
+    // The scan needs its five days before the lab on 8 March; the release waits for nobody.
+    expect([...limits].map(([id, { end, before }]) => `${id} ${dayText(end - 1)} ${before}`)).toEqual(['core 2027-02-14 lab', 'radio 2027-02-28 lab', 'scan 2027-03-07 lab'])
+    expect(roomUntil(radio.get('radio')!, limits.get('radio'), calendar)?.days).toBe(10)
+    // Exactly as far as the push says: the last day that fits, and the first that does not.
+    expect([until('2027-02-26').conflicts.length, until('2027-03-01').conflicts.length]).toEqual([0, 1])
+    // Too late already is no room, and a circle ends.
+    expect(roomUntil({ end: momentOf('2027-03-10'), days: true }, limits.get('radio'), calendar)).toBeUndefined()
+    expect(limitsOf(plan(phase('a', '2027-02-01', '2027-02-05', ['b']), phase('b', '2027-02-08', '2027-02-09', ['a'])), calendar).size).toBe(0)
+  })
+  test('a gate on the way is passed at the end of a worked day', () => {
+    const gate: Placed = { ...phase('gate', '2027-02-12', '2027-02-12', ['radio']), start: momentOf('2027-02-12', true), mark: true }
+    const items = plan(radio.get('radio')!, gate, phase('lab', '2027-03-01', '2027-03-05', ['gate'], true))
+    expect(dayText(limitsOf(items, calendar).get('radio')!.end - 1)).toBe('2027-02-26')
   })
   test('times by the clock: a push keeps the length to the minute', () => {
     const nine = momentOf('2027-02-10') + 9 * hour

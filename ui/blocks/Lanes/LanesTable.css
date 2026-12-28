@@ -1,9 +1,10 @@
 /* The table of Lanes. Narrow, a row is two lines: the name and its menu, the dates and where they lie. */
-.ui-lanes-table { overflow-x: auto; background: var(--ui-table-ground); border: var(--ui-table-frame) solid var(--ui-border); border-block-width: max(var(--ui-table-frame), var(--ui-table-edge)); border-radius: var(--ui-table-radius); }
+.ui-lanes-table { overflow: auto; background: var(--ui-table-ground); border: var(--ui-table-frame) solid var(--ui-border); border-block-width: max(var(--ui-table-frame), var(--ui-table-edge)); border-radius: var(--ui-table-radius); }
 table { inline-size: 100%; border-collapse: collapse; font-size: var(--ui-table-text); }
 th, td { padding: var(--ui-row-py) var(--ui-space-3); border-block-end: var(--ui-border-width) solid var(--ui-table-rule); font-weight: var(--ui-weight-normal); text-align: start; vertical-align: baseline; }
 [data-align="end"] { text-align: end; }
 tbody:last-child > tr:last-child > * { border-block-end: 0; }
+thead { position: sticky; z-index: 1; inset-block-start: 0; }
 thead th { block-size: var(--ui-touch-min); background: var(--ui-table-head); color: var(--ui-on-table-head); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); vertical-align: middle; white-space: nowrap; --ui-button-ghost-ink: var(--ui-on-table-head); }
 tbody th { padding-inline-start: calc(var(--ui-space-3) + var(--level, 0) * var(--ui-space-5)); }
 .ui-lanes-table__row > th { font-weight: var(--ui-weight-semibold); }
@@ -20,7 +21,9 @@ tbody th { padding-inline-start: calc(var(--ui-space-3) + var(--level, 0) * var(
   button.ui-lanes-table__open:hover { text-decoration: underline; text-underline-offset: 0.2em; }
 }
 .ui-lanes-table__quiet { margin-inline-start: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
-.ui-lanes-table__wrong { color: var(--ui-danger); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
+/* The scale of the lines under the dates. */
+.ui-lanes-table__range > span { margin-inline-end: var(--ui-space-3); }
+.ui-lanes-table__wrong { display: flex; align-items: center; gap: var(--ui-space-2); color: var(--ui-danger); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
 .ui-lanes-table__notes { display: block; color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .ui-lanes-table__notes[data-wrong] { color: var(--ui-danger); }
 .ui-lanes-table__over { display: flex; align-items: center; gap: var(--ui-space-1); font-weight: var(--ui-weight-medium); }
@@ -38,12 +41,15 @@ tbody th { padding-inline-start: calc(var(--ui-space-3) + var(--level, 0) * var(
 .ui-lanes-table__track > i[data-mark] { inline-size: 0.625rem; block-size: 0.625rem; inset-block-start: -0.125rem; margin-inline-start: -0.3125rem; border-radius: 1px; rotate: 45deg; }
 .ui-lanes-table__track > b { position: absolute; inset-block: -0.1875rem; inline-size: 2px; background: var(--ui-ink); }
 
-[data-narrow] { overflow: visible; background: none; border: 0; }
+[data-narrow]:not([data-scrolls]) { overflow: visible; background: none; border: 0; }
+[data-narrow][data-scrolls] { overscroll-behavior: contain; padding-inline: var(--ui-space-3); }
 [data-narrow] :is(table, tbody, tr, th, td) { display: block; }
-[data-narrow] thead { display: flex; justify-content: flex-end; }
+[data-narrow] thead { display: flex; align-items: center; justify-content: space-between; }
+[data-narrow]:not([data-scrolls]) thead { position: static; }
+[data-narrow][data-scrolls] thead { background: var(--ui-table-ground); }
 [data-narrow] thead tr { display: contents; }
-[data-narrow] thead th { inline-size: auto; background: none; border: 0; }
-[data-narrow] thead th:not(:last-child) { position: absolute; inline-size: 1px; block-size: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+[data-narrow] thead th { display: flex; align-items: center; inline-size: auto; background: none; border: 0; color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
+[data-narrow] thead th:not(:last-child, .ui-lanes-table__range), [data-narrow] .ui-lanes-table__range > span { position: absolute; inline-size: 1px; block-size: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
 [data-narrow] tbody { padding-block: var(--ui-space-3); border-block-start: var(--ui-border-width) solid var(--ui-border); }
 [data-narrow] :is(th, td) { padding: 0; border: 0; }
 [data-narrow] .ui-lanes-table__row { display: flex; align-items: baseline; gap: var(--ui-space-3); }

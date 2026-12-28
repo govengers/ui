@@ -33,11 +33,17 @@ const props = defineProps<{
   marked?: ReadonlySet<string> | undefined
   /** The bar whose menu is within reach. */
   menu?: string | undefined
+  /** How far the end of one of them may go before it runs into something fixed. */
+  spare?: { id: string; from: number; to: number } | undefined
+  /** The bar a new link would lead to. */
+  tied?: string | undefined
   loading: boolean
+  /** Far out of sight: only its name and its height. */
+  far?: boolean | undefined
 }>()
 
 const lanes = inject(lanesKey)!
-const { axis, calendar, measure, words, moving } = lanes
+const { axis, calendar, measure, words, moving, ties } = lanes
 const { t } = words
 const lane = ref<HTMLElement | null>(null)
 const actions = ref<InstanceType<typeof Menu>[]>([])
@@ -54,9 +60,20 @@ const aways = computed(() => (props.line.row.away ?? []).map((away) => {
   const at = axis.value.at(momentOf(away.start))
   return { ...away, at, size: axis.value.at(momentOf(away.end, true)) - at }
 }).filter((away) => away.size > 0))
-const drawn = computed(() => drawnOf({ items: props.items, trackOf: props.line.trackOf, axis: axis.value, px: measure.calm.value, rowLabel: props.line.row.label, away: aways.value, textWidth: measure.textWidth, extraOf }))
+/** By pointer over another row: here only the bar itself stays, as its old place; there it is drawn, but it is not there. */
+const elsewhere = computed(() => props.draft?.by === 'pointer' && props.draft.row !== lanes.itemOf(props.draft.id)?.row)
+const stays = (id: string): boolean => props.line.items.some((item) => item.id === id)
+const comes = (id: string): boolean => elsewhere.value && id === props.draft!.id && !stays(id)
+const left = (id: string): boolean => elsewhere.value && id === props.draft!.id && stays(id)
 /** Where what moves came from. */
-const origins = computed(() => (props.draft === undefined ? [] : props.line.items.filter((item) => item.id === props.draft!.id || pushed.value.has(item.id)).map((item) => ({ id: item.id, mark: item.mark, track: props.line.trackOf.get(item.id) ?? 0, ...stand(item, axis.value) }))))
+const origins = computed(() => (props.draft === undefined ? [] : props.line.items.filter((item) => (item.id === props.draft!.id && !elsewhere.value) || pushed.value.has(item.id)).map((item) => ({ id: item.id, mark: item.mark, track: props.line.trackOf.get(item.id) ?? 0, ...stand(item, axis.value) }))))
+const drawn = computed(() => drawnOf({ items: props.far ? [] : props.items, trackOf: props.line.trackOf, axis: axis.value, px: measure.calm.value, rowLabel: props.line.row.label, away: [...aways.value, ...origins.value], textWidth: measure.textWidth, extraOf }))
+const slack = computed(() => {
+  if (!props.spare) return undefined
+  const at = axis.value.at(props.spare.from)
+  const size = axis.value.at(props.spare.to) - at
+  return size * measure.calm.value < 4 ? undefined : { at, size, track: props.line.trackOf.get(props.spare.id) ?? 0 }
+})
 const span = computed(() => {
   const all = props.span ?? props.line.span
   return all && { at: axis.value.at(all.start), end: axis.value.at(all.end) }
@@ -76,6 +93,7 @@ function sentence({ shown }: Drawn): string {
     ...(names(shown.after) === '' ? [] : [t('ui.lanesAfter', { names: names(shown.after) })]),
     ...(names(waiting) === '' ? [] : [t('ui.lanesHoldsUp', { names: names(waiting) })]),
     ...(conflict ? [words.conflict(conflict, lanes.nameOf)] : []),
+    ...[lanes.spareText(shown.id)].filter((text) => text !== ''),
     ...(typeof item.fixed === 'string' ? [item.fixed] : []),
   ].join(', ')
 }
@@ -83,7 +101,7 @@ function sentence({ shown }: Drawn): string {
 // ---- What it adds up to ----
 
 const capacity = computed(() => props.line.row.capacity)
-const loads = computed(() => (capacity.value === undefined ? [] : loadsIn(props.summed ?? props.items, (id) => lanes.itemOf(id)?.item.load ?? 0, axis.value, calendar.value).map((cell) => ({ ...cell, ...sumOf(cell.load) }))))
+const loads = computed(() => (capacity.value === undefined || props.far ? [] : loadsIn(props.summed ?? props.items, (id) => lanes.itemOf(id)?.item.load ?? 0, axis.value, calendar.value).map((cell) => ({ ...cell, ...sumOf(cell.load) }))))
 /** As much as there is room for: a mark and "26.8 of 24 h", the mark and "26.8", the figure, or only the line under it. */
 function sumOf(load: number): { mark: boolean; text: string } {
   const over = load > capacity.value!
@@ -133,13 +151,14 @@ function glide(bar: HTMLElement | null, by: number, delay: number): void {
   if (!bar?.animate) return
   const style = getComputedStyle(bar)
   const read = (name: string): string => style.getPropertyValue(name).trim()
+  // A token that is a calc() comes back as text; this one is a time in every look.
   const ms = (name: string): number => parseFloat(read(name)) * (/\ds$/.test(read(name)) && !read(name).endsWith('ms') ? 1000 : 1) || 0
   if (Number(read('--ui-motion')) === 0) return
   // From where it is seen now: a second push on its way does not jump.
   const rest = parseFloat(style.translate) || 0
   for (const animation of bar.getAnimations()) if (animation.id === 'lane') animation.cancel()
   const side = style.direction === 'rtl' ? -1 : 1
-  bar.animate({ translate: [`${rest + side * by}px 0`, '0 0'] }, { id: 'lane', duration: ms('--ui-duration-move'), delay, easing: read('--ui-ease') || 'ease', fill: 'backwards' })
+  bar.animate({ translate: [`${rest + side * by}px 0`, '0 0'] }, { id: 'lane', duration: ms('--ui-duration'), delay, easing: read('--ui-ease') || 'ease', fill: 'backwards' })
 }
 
 const place = (bar: { at: number; size: number; track: number }) => ({ '--at': bar.at, '--size': bar.size, '--track': bar.track })
@@ -165,14 +184,16 @@ defineExpose({ onMenu })
       >
         <slot name="label" :row="line.row" :level="line.level">
           <Icon v-if="line.row.icon" :name="line.row.icon" size="sm" />
-          <span class="ui-lanes__label" :title="line.row.label">{{ line.row.label }}</span>
+          <Skeleton v-if="loading && line.row.label === ''" width="60%" />
+          <span v-else class="ui-lanes__label" :title="line.row.label">{{ line.row.label }}</span>
           <span v-if="line.row.note" class="ui-lanes__quiet">{{ line.row.note }}</span>
         </slot>
       </component>
     </div>
 
-    <div ref="lane" class="ui-lanes__lane" role="gridcell" :aria-label="line.items.length === 0 && !loading ? t('ui.lanesNone') : undefined">
+    <div ref="lane" class="ui-lanes__lane" role="gridcell" :aria-label="line.items.length === 0 ? (loading ? undefined : t('ui.lanesNone')) : far ? words.list(line.items.map((item) => item.item.label)) : undefined">
       <span v-for="away in aways" :key="`${away.start}`" class="ui-lanes__away" :style="place({ ...away, track: 0 })"><span>{{ away.label }}</span></span>
+      <span v-if="slack" class="ui-lanes__spare" aria-hidden="true" :style="place(slack)" />
       <span v-if="span" class="ui-lanes__span" :style="{ '--at': span.at, '--size': span.end - span.at }" />
       <span v-if="loading" class="ui-lanes__waiting" :style="{ '--n': index % 5 }"><Skeleton shape="rect" height="100%" /></span>
       <span v-else-if="line.row.error" class="ui-lanes__error" role="alert">
@@ -181,22 +202,24 @@ defineExpose({ onMenu })
       <template v-else>
         <span v-for="origin in origins" :key="`was-${origin.id}`" class="ui-lanes__origin" :data-mark="origin.mark || undefined" :style="place(origin)" />
         <template v-for="bar in drawn" :key="bar.id">
-          <button
-            type="button" class="ui-lanes__bar" v-bind="moving.bind(bar.id)?.bar" :data-lane-item="bar.id" :style="place(bar)" :tabindex="stop === bar.id ? 0 : -1" :aria-label="sentence(bar)"
-            :aria-pressed="selected === bar.id || undefined" :aria-haspopup="menu === bar.id ? 'menu' : undefined"
+          <component
+            :is="comes(bar.id) ? 'span' : 'button'" v-bind="comes(bar.id) ? { 'data-lane-comes': bar.id, 'aria-hidden': true } : { ...moving.bind(bar.id)?.bar, type: 'button', 'data-lane-item': bar.id, tabindex: stop === bar.id ? 0 : -1, 'aria-label': sentence(bar) }"
+            class="ui-lanes__bar" :style="place(bar)" :aria-pressed="selected === bar.id || undefined" :aria-haspopup="menu === bar.id ? 'menu' : undefined"
             :data-state="bar.shown.item.state ?? 'planned'" :data-problem="bar.shown.item.problem !== undefined || conflictOf(bar.id) !== undefined || undefined" :data-mark="bar.shown.mark || undefined"
             :data-fixed="!!bar.shown.item.fixed || undefined" :data-grip="moving.grips(bar.shown)" :data-thin="bar.thin || undefined" :data-cut-start="bar.cutStart || undefined" :data-cut-end="bar.cutEnd || undefined"
-            :data-lifted="draft?.id === bar.id ? draft.by : undefined" :data-refused="(draft?.id === bar.id && draft.refused !== undefined) || undefined"
+            :data-lifted="draft?.id === bar.id && !left(bar.id) ? draft.by : undefined" :data-left="left(bar.id) || undefined" :data-refused="(draft?.id === bar.id && !left(bar.id) && draft.refused !== undefined) || undefined"
+            :data-tied="tied === bar.id ? ties.now.value?.refused === undefined ? '' : 'refused' : undefined"
             :data-back="(marked !== undefined && !marked.has(bar.id)) || undefined" @click="lanes.open(bar.shown.item, line.row)" @contextmenu.prevent="onMenu(bar.id)"
           >
             <span v-if="'progress' in bar.shown.item && bar.shown.item.progress !== undefined" class="ui-lanes__progress" :style="{ '--progress': Math.min(1, Math.max(0, bar.shown.item.progress)) }" />
             <span v-if="bar.inside || (bar.icon && !bar.iconBeside)" class="ui-lanes__text" :data-stuck="stuck === bar.id ? covered ? 'covered' : '' : undefined"><Icon v-if="bar.icon && !bar.iconBeside" :name="bar.icon" size="sm" /><span v-if="bar.inside" class="ui-lanes__label">{{ bar.inside }}</span></span>
-            <template v-if="moving.resizable(bar.shown)">
+            <template v-if="!comes(bar.id) && moving.resizable(bar.shown)">
               <span v-if="moving.grips(bar.shown) === 'all'" class="ui-lanes__edge" data-edge="start" v-bind="moving.bind(bar.id)?.start" />
               <span class="ui-lanes__edge" data-edge="end" v-bind="moving.bind(bar.id)?.end" />
             </template>
-          </button>
-          <span v-if="bar.beside || bar.extra || (bar.icon && bar.iconBeside)" class="ui-lanes__beside" aria-hidden="true" :style="place(bar)" :data-mark="bar.shown.mark || undefined" :data-back="(marked !== undefined && !marked.has(bar.id)) || undefined">
+            <span v-if="!comes(bar.id) && ties.can()" class="ui-lanes__tie" v-bind="ties.bind(bar.id)" />
+          </component>
+          <span v-if="!left(bar.id) && (bar.beside || bar.extra || (bar.icon && bar.iconBeside))" class="ui-lanes__beside" aria-hidden="true" :style="place(bar)" :data-mark="bar.shown.mark || undefined" :data-back="(marked !== undefined && !marked.has(bar.id)) || undefined">
             <Icon v-if="bar.icon && bar.iconBeside" :name="bar.icon" size="sm" />
             <span v-if="bar.beside">{{ bar.beside }}</span><span v-if="bar.extra" :data-problem="bar.shown.item.problem !== undefined || conflictOf(bar.id) !== undefined || undefined">{{ bar.extra }}</span>
           </span>

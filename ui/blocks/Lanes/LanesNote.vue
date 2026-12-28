@@ -7,10 +7,15 @@ import { follow, type Box } from '../../place'
 import { lanesKey } from './context'
 import type { Shown } from './lanes'
 import type { Draft } from './moving'
+import type { Tie } from './ties'
 
 const props = defineProps<{
   item: Shown | undefined
   draft?: Draft | undefined
+  /** A link is being drawn to it. */
+  tie?: Tie | undefined
+  /** "5 working days to spare before Inspection". */
+  spare?: { text: string; before: string } | undefined
   /** Why the last move was not made. */
   refusal?: string | undefined
   anchor: () => Element | Box | null
@@ -25,7 +30,7 @@ const { t } = words
 const panel = ref<HTMLElement | null>(null)
 let leave = (): void => {}
 
-watch(() => props.item && (props.draft ? 'draft' : props.refusal ?? props.item.id), async (now) => {
+watch(() => props.item && (props.draft ? 'draft' : props.tie ? `tie ${props.item.id}` : props.refusal ?? props.item.id), async (now) => {
   leave()
   if (now === undefined) return
   await nextTick()
@@ -36,9 +41,10 @@ watch(() => props.item && (props.draft ? 'draft' : props.refusal ?? props.item.i
 onBeforeUnmount(() => leave())
 
 const names = (ids: readonly string[]): string => words.list(ids.filter((id) => lanes.itemOf(id)).map((id) => lanes.nameOf(id, props.item?.id)))
-const waiting = computed(() => (props.item ? lanes.waiting.value.get(props.item.id) ?? [] : []))
-const conflicts = computed(() => (props.draft ? props.draft.conflicts : props.item && lanes.conflicts.value.has(props.item.id) ? [lanes.conflicts.value.get(props.item.id)!] : []))
-const refused = computed(() => (props.draft ? props.draft.refused : props.refusal))
+/** What the last line names already is not said twice. */
+const waiting = computed(() => (props.item ? lanes.waiting.value.get(props.item.id) ?? [] : []).filter((id, _, all) => all.length > 1 || id !== props.spare?.before))
+const conflicts = computed(() => (props.draft ? props.draft.conflicts : props.tie ? [props.tie.conflict].filter((each) => each !== undefined) : props.item && lanes.conflicts.value.has(props.item.id) ? [lanes.conflicts.value.get(props.item.id)!] : []))
+const refused = computed(() => props.draft?.refused ?? props.tie?.refused ?? props.refusal)
 const dates = computed(() => props.item && words.dates(props.draft ? { ...props.item, start: props.draft.start, end: props.draft.end } : props.item))
 const length = computed(() => props.item && words.length(props.draft ? { ...props.item, start: props.draft.start, end: props.draft.end } : props.item))
 </script>
@@ -46,8 +52,9 @@ const length = computed(() => props.item && words.length(props.draft ? { ...prop
 <template>
   <div v-if="item" ref="panel" popover="manual" class="ui-lanes__note ui-panel" :data-draft="draft ? '' : undefined" :aria-hidden="refusal && !draft ? undefined : 'true'" :role="refusal && !draft ? 'alert' : undefined">
     <p class="ui-lanes__note-name">{{ item.item.label }}<template v-if="draft && rowLabel"> <span class="ui-lanes__note-quiet">{{ rowLabel }}</span></template></p>
-    <p v-if="!(refusal && !draft)" class="ui-lanes__note-dates">{{ dates }}<span v-if="length" class="ui-lanes__note-quiet">{{ length }}</span></p>
-    <template v-if="!draft && !refusal">
+    <p v-if="tie && refused === undefined" class="ui-lanes__note-dates">{{ t('ui.lanesAfterLine', { names: names([tie.after]) }) }}</p>
+    <p v-if="!tie && !(refusal && !draft)" class="ui-lanes__note-dates">{{ dates }}<span v-if="length" class="ui-lanes__note-quiet">{{ length }}</span></p>
+    <template v-if="!draft && !tie && !refusal">
       <p class="ui-lanes__note-line">{{ words.state(item) }}<template v-if="item.item.load !== undefined">, {{ lanes.loadText(item.item.load) }}</template><template v-if="item.item.note">, {{ item.item.note }}</template></p>
       <p v-if="typeof item.item.fixed === 'string'" class="ui-lanes__note-line">{{ item.item.fixed }}</p>
       <p v-if="names(item.after)" class="ui-lanes__note-line">{{ t('ui.lanesAfterLine', { names: names(item.after) }) }}</p>
@@ -57,8 +64,9 @@ const length = computed(() => props.item && words.length(props.draft ? { ...prop
     </template>
     <p v-if="refused !== undefined" class="ui-lanes__note-line" data-problem><Icon name="ban" size="sm" />{{ refused }}</p>
     <template v-else>
-      <p v-if="draft && draft.pushed.length > 0" class="ui-lanes__note-line">{{ t('ui.lanesMovesToo', { names: names(draft.pushed.slice(0, 3).map(({ id }) => id)), n: draft.pushed.length }, draft.pushed.length) }}<template v-if="draft.pushed.length > 3">, {{ t('ui.andMore', { n: draft.pushed.length - 3 }) }}</template></p>
+      <p v-if="draft && draft.pushed.length > 0" class="ui-lanes__note-line">{{ words.follows(draft.pushed, lanes, draft.id) }}</p>
       <p v-for="conflict in conflicts.slice(0, 3)" :key="`${conflict.id} ${conflict.after}`" class="ui-lanes__note-line" data-problem><Icon name="triangle-exclamation-point" size="sm" />{{ words.conflict(conflict, lanes.nameOf) }}</p>
+      <p v-if="spare && !tie" class="ui-lanes__note-line">{{ spare.text }}</p>
     </template>
   </div>
 </template>
@@ -80,7 +88,8 @@ const length = computed(() => props.item && words.length(props.draft ? { ...prop
   pointer-events: none;
 }
 .ui-lanes__note-name { font-weight: var(--ui-weight-semibold); }
-.ui-lanes__note-quiet { margin-inline-start: var(--ui-space-2); color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
+.ui-lanes__note-name, .ui-lanes__note-dates { display: flex; flex-wrap: wrap; column-gap: var(--ui-space-2); }
+.ui-lanes__note-quiet { unicode-bidi: plaintext; color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
 .ui-lanes__note[data-draft] .ui-lanes__note-dates { font-weight: var(--ui-weight-medium); }
 .ui-lanes__note[data-draft] .ui-lanes__note-name { color: var(--ui-ink-2); font-weight: var(--ui-weight-normal); }
 .ui-lanes__note-line { color: var(--ui-ink-2); }

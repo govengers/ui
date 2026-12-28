@@ -1,27 +1,33 @@
 <script setup lang="ts">
 // LanesLinks: the lines from the end of one bar to the start of the one that waits for it. Only those of
 // the bar at the pointer, and every one that is contradicted, unless the page asks for all.
-import { computed, inject, useId } from 'vue'
+import { computed, inject, ref, useId } from 'vue'
 import { lanesKey } from './context'
 import { stand } from './drawn'
 import type { Line, Shown } from './lanes'
-import { linkPath, type Box } from './links'
+import { linkPath, tiePath, type Box } from './links'
 import type { Draft } from './moving'
+import type { Tie } from './ties'
 
-const props = defineProps<{ lines: readonly Line[]; items: ReadonlyMap<string, Shown>; draft?: Draft | undefined; all: boolean; marked?: ReadonlySet<string> | undefined }>()
+const props = defineProps<{ lines: readonly Line[]; items: ReadonlyMap<string, Shown>; draft?: Draft | undefined; /** A new one on its way. */ tie?: Tie | undefined; all: boolean }>()
 const lanes = inject(lanesKey)!
 const { axis, measure } = lanes
 const uid = useId()
+const svg = ref<SVGSVGElement | null>(null)
 
 /** The top of each row and the line a bar stands on in it. */
 const places = computed(() => {
   const { track, pad, sums } = measure.size.value
   const found = new Map<string, { top: number }>()
   let top = 0
+  let over: number | undefined
   for (const line of props.lines) {
+    // In the hand over another row it is tied there.
+    if (props.draft?.row === line.row.id && !line.trackOf.has(props.draft.id)) over = top + pad + 2
     for (const item of line.items) found.set(item.id, { top: top + pad + track * (line.trackOf.get(item.id) ?? 0) + 2 })
     top += 2 * pad + track * line.tracks + (line.row.capacity === undefined ? 0 : sums)
   }
+  if (over !== undefined) found.set(props.draft!.id, { top: over })
   return { found, height: top }
 })
 function boxOf(id: string): Box | undefined {
@@ -42,7 +48,8 @@ function crowded(id: string, after: string, from: Box, to: Box): boolean {
     if (!box || other.id === id || box.left >= to.left) return false
     const name = other.item.label === line.row.label ? 0 : measure.textWidth(other.item.text ?? other.item.label) + 16
     const outside = name > box.right - box.left ? name : 0
-    return other.id === after ? outside > 0 : box.right + outside > from.right - 8
+    // A name without room before the other bar is not written there.
+    return other.id === after ? outside > 0 && outside < to.left - from.right : box.right + outside > from.right - 8
   })
 }
 const links = computed(() => {
@@ -60,15 +67,27 @@ const links = computed(() => {
     return from && to ? [{ key: `${id} ${item.id}`, path: linkPath(from, to, crowded(item.id, id, from, to)), conflict, near: close }] : []
   }))
 })
+/** To the bar under the pointer, else to the pointer. */
+const tied = computed(() => {
+  const from = props.tie && boxOf(props.tie.after)
+  if (!props.tie || !from) return undefined
+  const to = props.tie.id === undefined ? undefined : boxOf(props.tie.id)
+  if (to) return linkPath(from, to, crowded(props.tie.id!, props.tie.after, from, to))
+  const plane = svg.value?.getBoundingClientRect()
+  if (!plane) return undefined
+  const x = props.tie.x - plane.left
+  return tiePath(from, getComputedStyle(svg.value!).direction === 'rtl' ? plane.width - x : x, props.tie.y - plane.top)
+})
 const width = computed(() => axis.value.units * measure.px.value)
 </script>
 
 <template>
-  <svg v-if="links.length > 0" class="ui-lanes__links" :width="width" :height="places.height" :viewBox="`0 0 ${width} ${places.height}`" aria-hidden="true">
+  <svg v-if="links.length > 0 || tie" ref="svg" class="ui-lanes__links" :width="width" :height="places.height" :viewBox="`0 0 ${width} ${places.height}`" aria-hidden="true">
     <defs>
-      <marker v-for="kind in ['rest', 'near', 'conflict']" :id="`${uid}-${kind}`" :key="kind" :data-kind="kind" viewBox="0 0 6 8" refX="6" refY="4" markerWidth="6" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L6 4L0 8Z" /></marker>
+      <marker v-for="kind in ['rest', 'near', 'conflict', 'new']" :id="`${uid}-${kind}`" :key="kind" :data-kind="kind" viewBox="0 0 6 8" refX="6" refY="4" markerWidth="6" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L6 4L0 8Z" /></marker>
     </defs>
     <path v-for="link in links" :key="link.key" :d="link.path" :data-kind="link.conflict ? 'conflict' : link.near ? 'near' : 'rest'" :marker-end="`url(#${uid}-${link.conflict ? 'conflict' : link.near ? 'near' : 'rest'})`" />
+    <path v-if="tied" :d="tied" :data-kind="tie!.refused === undefined ? 'new' : 'conflict'" :marker-end="`url(#${uid}-${tie!.refused === undefined ? 'new' : 'conflict'})`" />
   </svg>
 </template>
 
@@ -79,6 +98,7 @@ const width = computed(() => axis.value.units * measure.px.value)
 .ui-lanes__links marker path { fill: var(--_c); }
 .ui-lanes__links [data-kind="rest"] { --_c: var(--ui-border-strong); }
 .ui-lanes__links [data-kind="near"] { --_c: var(--ui-ink-2); }
+.ui-lanes__links [data-kind="new"] { --_c: var(--ui-accent); }
 .ui-lanes__links [data-kind="conflict"] { --_c: var(--ui-danger); }
 .ui-lanes__links > path[data-kind="conflict"] { stroke-dasharray: 4 3; }
 </style>

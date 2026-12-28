@@ -162,7 +162,7 @@ describe('without a drag', () => {
     await settle(1)
     root.querySelector<HTMLElement>('.ui-lanes__more')!.click()
     await settle(1)
-    expect([...document.querySelectorAll('[role="menuitem"]')].map((entry) => entry.textContent!.trim())).toEqual(['Open', 'Write about Pour the slab', 'Earlier by 1 day', 'Later by 1 day', 'End earlier by 1 day', 'End later by 1 day', 'Set dates'])
+    expect([...document.querySelectorAll('[role="menuitem"]')].map((entry) => entry.textContent!.trim())).toEqual(['Open', 'Write about Pour the slab', 'Earlier by 1 day', 'Later by 1 day', 'End earlier by 1 day', 'End later by 1 day', 'Set datesD'])
   })
 })
 

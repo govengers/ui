@@ -5,12 +5,13 @@ import { computed, inject } from 'vue'
 import Button from '../../Button/Button.vue'
 import Icon from '../../Icon/Icon.vue'
 import Menu from '../../Menu/Menu.vue'
+import Skeleton from '../../Skeleton/Skeleton.vue'
 import { lanesKey } from './context'
 import { stand } from './drawn'
 import { byStart, type Line, type Shown } from './lanes'
 import { loadsIn } from './rules'
 
-const props = defineProps<{ lines: readonly Line[]; label: string; heading?: string | undefined; now: number; narrow: boolean; movable: boolean; selected?: string | undefined; marked?: ReadonlySet<string> | undefined }>()
+const props = defineProps<{ lines: readonly Line[]; label: string; heading?: string | undefined; now: number; narrow: boolean; selected?: string | undefined; marked?: ReadonlySet<string> | undefined; /** The rows scroll in it, the head stays. */ height?: string | undefined; loading: boolean }>()
 defineEmits<{ lanes: [] }>()
 const lanes = inject(lanesKey)!
 const { axis, words } = lanes
@@ -34,34 +35,43 @@ function notes(shown: Shown): string {
     ...(after.length === 0 ? [] : [t('ui.lanesAfter', { names: words.list(after) })]),
   ].join(', ')
 }
-/** Where in the whole time it lies, as a share of it. */
-function share(shown: Shown): { '--from': string; '--long': string } {
+/** Where in the whole time it lies, as a share of it; undefined outside of it. */
+function share(shown: Shown): { '--from': string; '--long': string } | undefined {
+  if (shown.end <= axis.value.from || shown.start >= axis.value.to) return undefined
   const { at, size } = stand(shown, axis.value)
   return { '--from': `${(at / axis.value.units) * 100}%`, '--long': `${(size / axis.value.units) * 100}%` }
 }
 const here = computed(() => (props.now >= axis.value.from && props.now <= axis.value.to ? `${(axis.value.at(props.now) / axis.value.units) * 100}%` : undefined))
+/** What lies ahead is the normal case and not said on every line of a phone. */
+const news = (shown: Shown): boolean => (shown.item.state ?? 'planned') !== 'planned' || !!shown.item.fixed
 const wrong = (shown: Shown): boolean => shown.item.problem !== undefined || lanes.conflicts.value.has(shown.id)
 </script>
 
 <template>
-  <div class="ui-lanes-table" :data-narrow="narrow || undefined">
+  <div class="ui-lanes-table" :data-narrow="narrow || undefined" :data-scrolls="height !== undefined || undefined" :style="{ maxBlockSize: height }">
     <table>
       <caption class="ui-visually-hidden">{{ label }}</caption>
       <thead>
         <tr>
-          <th scope="col">{{ heading }}</th><th scope="col">{{ t('ui.lanesWhen') }}</th><th scope="col" data-align="end">{{ t('ui.lanesLength') }}</th><th scope="col">{{ t('ui.lanesState') }}</th>
+          <th scope="col">{{ heading }}</th><th scope="col" class="ui-lanes-table__range"><span>{{ t('ui.lanesWhen') }}</span>{{ words.range() }}</th><th scope="col" data-align="end">{{ t('ui.lanesLength') }}</th><th scope="col">{{ t('ui.lanesState') }}</th>
           <th v-for="column in lanes.columns()" :key="column.key" scope="col" data-align="end">{{ column.label }}</th>
-          <th scope="col" class="ui-lanes-table__end"><Button size="sm" variant="ghost" :label="t('ui.lanesAsLanes')" @click="$emit('lanes')"><template #icon><Icon name="chart-no-axes-gantt" /></template></Button></th>
+          <th scope="col" class="ui-lanes-table__end"><Button size="sm" variant="ghost" :label="t('ui.lanesAsLanes')" data-lanes-swap @click="$emit('lanes')"><template #icon><Icon name="chart-no-axes-gantt" /></template></Button></th>
         </tr>
       </thead>
-      <tbody v-for="{ line, items } in groups" :key="line.row.id" :data-lane-row="line.row.id">
+      <tbody v-if="loading">
+        <tr v-for="({ line }, index) in groups" :key="line.row.id" class="ui-lanes-table__item">
+          <th scope="row" :style="{ '--level': line.level - 1 }"><Skeleton v-if="line.row.label === ''" width="8rem" /><template v-else>{{ line.row.label }}</template></th>
+          <td class="ui-lanes-table__when"><Skeleton :width="`${40 + (index % 4) * 12}%`" /></td><td /><td /><td v-for="column in lanes.columns()" :key="column.key" /><td />
+        </tr>
+      </tbody>
+      <tbody v-for="{ line, items } in loading ? [] : groups" :key="line.row.id" :data-lane-row="line.row.id">
         <tr v-if="!single(line, items)" class="ui-lanes-table__row" :data-selected="selected === line.row.id || undefined">
           <th scope="rowgroup" :colspan="4" :style="{ '--level': line.level - 1 }">
             <button v-if="line.open !== undefined" type="button" class="ui-lanes-table__fold" :aria-expanded="line.open" @click="lanes.fold(line.row.id, !line.open)"><Icon name="chevron-right" size="sm" />{{ line.row.label }}</button>
             <button v-else-if="lanes.opensRows()" type="button" class="ui-lanes-table__open" @click="lanes.openRow(line.row)">{{ line.row.label }}</button>
             <template v-else>{{ line.row.label }}</template>
             <span v-if="line.row.note" class="ui-lanes-table__quiet">{{ line.row.note }}</span>
-            <span v-if="line.row.error" class="ui-lanes-table__wrong">{{ line.row.error }} <Button size="sm" variant="ghost" @click="lanes.retry(line.row.id)">{{ t('ui.retry') }}</Button></span>
+            <span v-if="line.row.error" class="ui-lanes-table__wrong" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ line.row.error }}<Button size="sm" variant="ghost" @click="lanes.retry(line.row.id)">{{ t('ui.retry') }}</Button></span>
             <span v-for="day in over(line)" :key="day" class="ui-lanes-table__notes ui-lanes-table__over" data-wrong><Icon name="triangle-exclamation-point" size="sm" />{{ day }}</span>
             <span v-if="!line.row.error && items.length === 0 && line.open === undefined" class="ui-lanes-table__quiet">{{ t('ui.lanesNone') }}</span>
           </th>
@@ -76,8 +86,8 @@ const wrong = (shown: Shown): boolean => shown.item.problem !== undefined || lan
             <span v-if="typeof shown.item.fixed === 'string'" class="ui-lanes-table__notes">{{ shown.item.fixed }}</span>
             <span v-for="problem in problems(shown)" :key="problem" class="ui-lanes-table__notes" data-wrong>{{ problem }}</span>
           </th>
-          <td class="ui-lanes-table__when">{{ words.dates(shown) }}<span v-if="narrow" class="ui-lanes-table__also">{{ words.state(shown) }}</span>
-            <span class="ui-lanes-table__track" aria-hidden="true"><i :data-state="shown.item.state ?? 'planned'" :data-mark="shown.mark || undefined" :data-wrong="wrong(shown) || undefined" :style="share(shown)" /><b v-if="here" :style="{ insetInlineStart: here }" /></span>
+          <td class="ui-lanes-table__when">{{ words.dates(shown) }}<span v-if="narrow && news(shown)" class="ui-lanes-table__also">{{ words.state(shown) }}</span>
+            <span v-if="share(shown)" class="ui-lanes-table__track" aria-hidden="true"><i :data-state="shown.item.state ?? 'planned'" :data-mark="shown.mark || undefined" :data-wrong="wrong(shown) || undefined" :style="share(shown)" /><b v-if="here" :style="{ insetInlineStart: here }" /></span>
           </td>
           <td data-align="end" class="ui-lanes-table__length">{{ words.length(shown) }}</td>
           <td class="ui-lanes-table__state">{{ words.state(shown) }}</td>

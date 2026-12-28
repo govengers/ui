@@ -75,6 +75,9 @@ export interface LaneMove {
   alone: boolean
 }
 
+/** `id` is to begin after `after` has ended; `cut`: no longer. */
+export interface LaneLink { id: string; after: string; cut: boolean }
+
 export const isMark = (item: LaneItem): item is LaneMark => 'at' in item
 
 /** A thing with its place in ms. */

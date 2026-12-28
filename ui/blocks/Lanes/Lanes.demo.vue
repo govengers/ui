@@ -2,11 +2,12 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../Button/Button.vue'
+import EmptyState from '../../EmptyState/EmptyState.vue'
 import { formatClock } from '../../dates'
 import { formatCurrency, formatNumber } from '../../format'
 import { elapsedText } from './axis'
 import Lanes from './Lanes.vue'
-import type { LaneBar, LaneItem, LaneMove, LaneRow } from './lanes'
+import type { LaneBar, LaneItem, LaneLink, LaneMove, LaneRow } from './lanes'
 import { addDays, clockText, dayStart, dayText, hour, minute } from './time'
 
 const { locale } = useI18n()
@@ -24,6 +25,7 @@ function moved(rows: readonly LaneRow[], { shifts }: LaneMove): LaneRow[] {
   }))
   return rows.map((row) => ({ ...row, bars: all.filter((each) => each.row === row.id).map(({ bar }) => bar) }))
 }
+const linked = (rows: readonly LaneRow[], { id, after, cut }: LaneLink): LaneRow[] => rows.map((row) => ({ ...row, bars: row.bars.map((bar) => (bar.id !== id ? bar : { ...bar, after: cut ? bar.after?.filter((each) => each !== after) : [...(bar.after ?? []), after] })) }))
 const week = { days: [1, 2, 3, 4, 5] }
 
 // A bakery opens a second shop. The city inspects the kitchen on a day that was booked in October.
@@ -111,7 +113,7 @@ const failed = ref(true)
 <template>
   <section>
     <h2>Opening a second shop, and a date that will not move</h2>
-    <Lanes :rows="plan" label="Plan of the new shop" heading="Work" scale="weeks" :from="day(-3)" :to="day(5, 7)" :working="week" links="all" :move="(move: LaneMove) => { plan = moved(plan, move) }" />
+    <Lanes :rows="plan" label="Plan of the new shop" heading="Work" scale="weeks" :from="day(-3)" :to="day(5, 7)" :working="week" links="all" :move="(move: LaneMove) => { plan = moved(plan, move) }" :link="(link: LaneLink) => { plan = linked(plan, link) }" />
   </section>
   <section>
     <h2>At the dock right now, one lorry per door</h2>
@@ -144,7 +146,7 @@ const failed = ref(true)
     <div class="stack">
       <Lanes :rows="doors.map((row) => ({ ...row, bars: [] }))" label="Doors, loading" heading="Door" scale="hours" :from="at(6)" :to="at(19)" loading />
       <Lanes :rows="doors.map((row, index) => (index === 1 && failed ? { ...row, bars: [], error: 'The visits of door 2 could not be read.' } : row))" label="Doors, one failed" heading="Door" scale="hours" :from="at(6)" :to="at(19)" @retry="failed = false" />
-      <Lanes :rows="[]" label="No plan" />
+      <Lanes :rows="[]" label="No plan"><template #empty><EmptyState kind="first-use" title="No visits today" description="A lorry stands here as soon as it has a door and a time."><template #action><Button>Add a visit</Button></template></EmptyState></template></Lanes>
     </div>
   </section>
 </template>

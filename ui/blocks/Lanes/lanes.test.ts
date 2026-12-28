@@ -69,7 +69,9 @@ test('a link leaves at the foot of a bar, turns once where there is room, else g
   const box = (left: number, right: number, top: number) => ({ left, right, top, bottom: top + 20 })
   expect(linkPath(box(0, 100, 0), box(140, 200, 40))).toBe('M94 20V50H140')
   expect(linkPath(box(0, 100, 40), box(140, 200, 0))).toBe('M94 40V10H140')
-  expect(linkPath(box(0, 100, 0), box(90, 200, 40))).toBe('M94 20V25H82V50H90')
+  expect(linkPath(box(0, 100, 0), box(90, 200, 40))).toBe('M82 20V50H90')
+  // The other one begins before the middle of it: back between the rows.
+  expect(linkPath(box(0, 100, 0), box(40, 200, 40))).toBe('M50 20V25H32V50H40')
   // A short bar is left from its middle, and in one row the line is straight.
   expect(linkPath(box(96, 100, 0), box(140, 200, 40))).toBe('M98 20V50H140')
   expect(linkPath(box(0, 100, 0), box(140, 200, 0))).toBe('M100 10H140')

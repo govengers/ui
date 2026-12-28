@@ -24,17 +24,17 @@ function labelOf(tick: Tick): string {
   const half = measure.textWidth(nowText.value) / 2 + 8
   return end > axis.value.units * measure.px.value || (now !== undefined && start < now + half && end > now - half) ? '' : tick.label
 }
-const range = computed(() => words.dates({ start: axis.value.from, end: axis.value.to, mark: false, days: !hours.value && axis.value.scale !== 'elapsed' }))
+const range = computed(() => words.range())
 </script>
 
 <template>
   <div class="ui-lanes__head" role="row" aria-rowindex="1">
     <div class="ui-lanes__corner" role="columnheader" data-lanes-part="name">
       <span class="ui-lanes__tools">
-        <Button v-if="showNow" size="sm" variant="ghost" @click="$emit('now')">{{ hours ? t('ui.lanesNow') : t('ui.lanesToday') }}</Button>
+        <Button v-if="showNow" class="ui-lanes__today" size="sm" variant="ghost" @click="$emit('now')">{{ hours ? t('ui.lanesNow') : t('ui.lanesToday') }}</Button>
         <Button size="sm" variant="ghost" :label="t('ui.lanesZoomOut')" :disabled="!out" @click="$emit('zoom', -1)"><template #icon><Icon name="zoom-out" /></template></Button>
         <Button size="sm" variant="ghost" :label="t('ui.lanesZoomIn')" :disabled="!props.in" @click="$emit('zoom', 1)"><template #icon><Icon name="zoom-in" /></template></Button>
-        <Button size="sm" variant="ghost" :label="t('ui.lanesAsTable')" @click="$emit('table')"><template #icon><Icon name="list" /></template></Button>
+        <Button size="sm" variant="ghost" :label="t('ui.lanesAsTable')" data-lanes-swap @click="$emit('table')"><template #icon><Icon name="list" /></template></Button>
       </span>
       <span class="ui-lanes__heading">{{ heading }}</span>
     </div>
@@ -72,13 +72,15 @@ const range = computed(() => words.dates({ start: axis.value.from, end: axis.val
   flex-direction: column;
   justify-content: space-between;
   inline-size: var(--_name);
-  padding: var(--ui-space-1) var(--ui-space-1) var(--ui-space-2) var(--ui-space-3);
+  padding-block: var(--ui-space-1) var(--ui-space-2);
+  padding-inline: var(--ui-space-3) var(--ui-space-1);
   background: var(--ui-table-head);
   border-inline-end: var(--ui-border-width) solid var(--ui-border);
 }
 .ui-lanes__tools { display: flex; gap: 0; justify-content: flex-end; }
-.ui-lanes__tools > :first-child:not(:only-child) { margin-inline-end: auto; margin-inline-start: calc(-1 * var(--ui-space-2)); }
-@media (max-width: 40rem) { .ui-lanes__tools > :first-child:nth-last-child(4) { display: none; } }
+/* Its word stands over the heading: the button's own room hangs out. */
+.ui-lanes__today { margin-inline: calc(-1 * (var(--ui-space-3) + var(--ui-border-width))) auto; }
+@media (max-width: 40rem) { .ui-lanes__today { display: none; } }
 .ui-lanes__heading { overflow: hidden; font-weight: var(--ui-weight-medium); text-overflow: ellipsis; white-space: nowrap; }
 .ui-lanes__scale { position: relative; flex: none; inline-size: calc(var(--u) * var(--units)); min-block-size: 4rem; }
 .ui-lanes__group, .ui-lanes__tick { position: absolute; inset-inline-start: calc(var(--u) * var(--at)); inline-size: calc(var(--u) * var(--size)); white-space: nowrap; }
@@ -103,5 +105,5 @@ const range = computed(() => words.dates({ start: axis.value.from, end: axis.val
   white-space: nowrap;
 }
 .ui-lanes__heads { position: sticky; z-index: 1; inset-inline-end: 0; display: flex; flex: none; align-items: flex-end; background: var(--ui-table-head); }
-.ui-lanes__col { inline-size: var(--_value); padding: 0 var(--ui-space-3) 0 var(--ui-space-2); font-weight: var(--ui-weight-medium); line-height: 2rem; text-align: end; }
+.ui-lanes__col { inline-size: var(--_value); padding-inline: var(--ui-space-2) var(--ui-space-3); font-weight: var(--ui-weight-medium); line-height: 2rem; text-align: end; }
 </style>

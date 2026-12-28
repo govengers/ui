@@ -24,11 +24,17 @@ export function linkPath(from: Box, to: Box, crowded = false): string {
   if (same && !crowded && to.left > from.right) return `M${from.right} ${target}H${to.left}`
   const down = target >= from.bottom || same
   const middle = (from.left + from.right) / 2
-  const leave = from.tip ? middle : Math.max(middle, from.right - inset)
+  // Under the bar it may leave earlier, so that it reaches the next one, right behind it, without a kink.
+  const leave = from.tip ? middle : Math.max(middle, Math.min(from.right - inset, to.left - gap))
   const foot = down ? from.bottom : from.top
   if (to.left - leave >= gap && !crowded) return `M${leave} ${foot}V${target}H${to.left}`
   // Along the edge of its row, so that it does not run through what stands there.
   if (to.left - leave >= gap && !same) return `M${leave} ${foot}V${down ? to.top - 5 : to.bottom + 5}H${to.left - gap}V${target}H${to.left}`
   // It begins before the end of the other: back through the gap between the two rows. In one row: under what stands between.
   return `M${leave} ${foot}V${down ? foot + 5 : foot - 5}H${to.left - gap}V${target}H${to.left}`
+}
+/** While a new one is drawn: from the foot of the bar to the pointer, straight. */
+export function tiePath(from: Box, x: number, y: number): string {
+  const leave = from.tip ? (from.left + from.right) / 2 : Math.max((from.left + from.right) / 2, from.right - inset)
+  return `M${leave} ${y < from.top ? from.top : from.bottom}L${x} ${y}`
 }

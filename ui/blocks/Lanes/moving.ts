@@ -98,7 +98,7 @@ export function useMoving(options: MovingOptions) {
     return { row: spot.row, ...movedTo(here, by(spot.start), step(), calendar()) }
   }
 
-  const words2 = { name: ([id]: readonly string[]) => nameOf(partOf(id!).id), where: (spot: Spot, [id]: readonly string[]) => told(partOf(id!).id, spot) }
+  const naming = { name: ([id]: readonly string[]) => nameOf(partOf(id!).id), where: (spot: Spot, [id]: readonly string[]) => told(partOf(id!).id, spot) }
   const whole = useDrag<Spot>({
     from: (id) => {
       const item = items().get(id)
@@ -108,7 +108,7 @@ export function useMoving(options: MovingOptions) {
     at: (x, y, { ids: [id] }) => whereTo(id, x, y),
     step: (key, { ids: [id], spot }, shift) => spot && stepFrom(id, spot, key, shift),
     drop: ({ ids: [id], spot, mod }) => commit(id, spot, mod),
-    ...words2,
+    ...naming,
   })
   const ends = useDrag<Spot>({
     from: (key) => {
@@ -123,7 +123,7 @@ export function useMoving(options: MovingOptions) {
     },
     step: () => undefined,
     drop: ({ ids: [key], spot, mod }) => commit(partOf(key).id, spot, mod),
-    ...words2,
+    ...naming,
     ghost: 'none',
   })
 
@@ -152,7 +152,7 @@ export function useMoving(options: MovingOptions) {
         ...(pushed.length === 0 ? [] : [t('ui.lanesPushed', { n: pushed.length }, pushed.length)]),
         ...added(conflicts).slice(0, 2).map((each) => words.conflict(each, nameOf)),
       ] : [refused]),
-    ].join('. ')
+    ].reduce((text, next) => `${text}${/\.$/.test(text) ? '' : '.'} ${next}`)
   }
 
   // ---- Putting it there ----

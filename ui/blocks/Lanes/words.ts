@@ -3,7 +3,7 @@
 import { useI18n } from 'vue-i18n'
 import { elapsedText, type Axis } from './axis'
 import type { Shown } from './lanes'
-import type { Conflict, Placed } from './rules'
+import type { Conflict, Placed, Shift } from './rules'
 import { dayStart, hour, minute, type Calendar } from './time'
 import type { IconName } from '../../Icon/icons'
 
@@ -23,16 +23,27 @@ export function useLaneWords(axis: () => Axis, calendar: () => Calendar, worked:
   const day = { weekday: 'short', day: 'numeric', month: 'short' } as const
   const time = { hour: 'numeric', minute: '2-digit' } as const
 
-  /** "Mon 22 Feb to Fri 19 Mar", "Thu 19 Nov, 09:30 to 10:04", "1m 12s to 5m 24s". */
-  function dates({ start, end, mark, days }: Dated): string {
+  /** The one day all of it lies on: it stands over the times and is not said again with each of them. */
+  const oneDay = (): number | undefined => {
+    const { scale, from, to } = axis()
+    return scale === 'hours' && dayStart(from) === dayStart(to - 1) ? dayStart(from) : undefined
+  }
+  /** "Mon 22 Feb to Fri 19 Mar", "Thu 19 Nov, 09:30 to 10:04", in the plan of that day "09:30 to 10:04", "1m 12s to 5m 24s". `whole`: with the day in any case. */
+  function dates({ start, end, mark, days }: Dated, whole = false): string {
     const { scale, from } = axis()
     if (scale === 'elapsed') return mark ? elapsedText(start - from, locale.value) : t('ui.lanesFromTo', { from: elapsedText(start - from, locale.value), to: elapsedText(end - from, locale.value) })
     // The last day that belongs to it, not the midnight after it.
     const last = days ? end - 1 : end
-    if (mark || (days && dayStart(start) === dayStart(last))) return format(days ? day : { ...day, ...time }).format(last)
-    if (days) return t('ui.lanesFromTo', { from: format(day).format(start), to: format(day).format(last) })
-    const same = dayStart(start) === dayStart(last)
-    return t('ui.lanesFromTo', { from: format({ ...day, ...time }).format(start), to: format(same ? time : { ...day, ...time }).format(last) })
+    if (days) return dayStart(start) === dayStart(last) || mark ? format(day).format(last) : t('ui.lanesFromTo', { from: format(day).format(start), to: format(day).format(last) })
+    const known = whole ? undefined : oneDay()
+    const said = (moment: number, before?: number): string => format([known, before].includes(dayStart(moment)) ? time : { ...day, ...time }).format(moment)
+    return mark ? said(last) : t('ui.lanesFromTo', { from: said(start), to: said(last, dayStart(start)) })
+  }
+  /** All of the time that is shown: the day, when it is one. */
+  function range(): string {
+    const { scale, from, to } = axis()
+    const only = oneDay()
+    return only === undefined ? dates({ start: from, end: to, mark: false, days: scale !== 'hours' && scale !== 'elapsed' }, true) : format({ weekday: 'long', day: 'numeric', month: 'long' }).format(only)
   }
   /** One end of it, short: "22 Feb", "09:30". */
   const short = (moment: number, days: boolean, asEnd = false): string => (axis().scale === 'elapsed'
@@ -51,6 +62,18 @@ export function useLaneWords(axis: () => Axis, calendar: () => Calendar, worked:
   /** "Test lab begins 5 working days before Pre-scan has ended". */
   const conflict = ({ id, after, by, days }: Conflict, nameOf: (id: string, beside?: string) => string): string => t('ui.lanesConflict', { name: nameOf(id), by: days === undefined ? span(by) : dayCount(days), after: nameOf(after, id) })
 
-  return { dates, short, length, span, dayCount, state, conflict, list, locale, t }
+  /** "Paint and Install the oven move too"; what goes out of the time that is shown takes its new date with it. */
+  function follows(pushed: readonly Shift[], named: { nameOf: (id: string, beside?: string) => string; itemOf: (id: string) => Shown | undefined }, beside: string): string {
+    const names = pushed.slice(0, 3).map(({ id, start }) => (start < axis().to ? named.nameOf(id, beside) : `${named.nameOf(id, beside)} (${short(start, named.itemOf(id)?.days ?? false)})`))
+    return t('ui.lanesMovesToo', { names: list([...names, ...(pushed.length > 3 ? [t('ui.andMore', { n: pushed.length - 3 })] : [])]), n: pushed.length }, pushed.length)
+  }
+  /** "5 working days to spare before Inspection"; nothing when it is too late already, or nothing fixed comes after it. */
+  function spare(room: { ms: number; days?: number } | undefined, before: string | undefined): string {
+    if (!room || before === undefined) return ''
+    const none = room.days === undefined ? room.ms < minute : room.days === 0
+    return none ? t('ui.lanesNoSpare', { name: before }) : t('ui.lanesSpare', { by: room.days === undefined ? span(room.ms) : dayCount(room.days), name: before })
+  }
+
+  return { dates, range, follows, spare, short, length, span, dayCount, state, conflict, list, locale, t }
 }
 export type LaneWords = ReturnType<typeof useLaneWords>

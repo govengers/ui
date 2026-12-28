@@ -28,7 +28,9 @@
 .ui-lanes__off { position: absolute; inset-block: 0; inset-inline-start: calc(var(--u) * var(--at)); inline-size: calc(var(--u) * var(--size)); background: color-mix(in srgb, var(--ui-ink) 6%, transparent); }
 .ui-lanes__now { position: absolute; z-index: 0; inset-block: 0; inset-inline-start: calc(var(--_name) + var(--u) * var(--at)); inline-size: 2px; margin-inline-start: -1px; background: var(--ui-ink); pointer-events: none; }
 .ui-lanes__failed { display: flex; align-items: center; gap: var(--ui-space-2); margin-block-end: var(--ui-space-3); color: var(--ui-danger); font-size: var(--ui-text-sm); }
-.ui-lanes[data-state="moving"] { cursor: grabbing; user-select: none; -webkit-user-select: none; }
+.ui-lanes[data-state="tying"] { cursor: crosshair; }
+.ui-lanes[data-state="moving"] { cursor: grabbing; }
+.ui-lanes[data-state] { user-select: none; -webkit-user-select: none; }
 @media (pointer: coarse) {
   .ui-lanes { --_track: 2.25rem; --_pad: var(--ui-space-1); }
 }

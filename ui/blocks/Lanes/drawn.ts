@@ -32,6 +32,8 @@ export interface Drawn {
 const pad = 18
 const behind = 10
 const iconRoom = 20
+/** Before a bar that waits for another: there the line of its link turns, and its arrow stands. */
+const arrow = 14
 /** Less of a name says nothing. */
 const least = 44
 
@@ -42,8 +44,8 @@ export interface DrawOptions {
   px: number
   /** A name that says what the row says already is not repeated. */
   rowLabel: string
-  /** Stretches with a text of their own, in units: a name beside a bar ends before them. */
-  away?: readonly { at: number; size: number }[]
+  /** Stretches with something of their own, in units, on one track or on all: a name beside a bar ends before them. */
+  away?: readonly { at: number; size: number; track?: number }[]
   textWidth: (text: string) => number
   /** What stands behind the bar for a reason: a conflict, the old date. */
   extraOf: (item: Shown) => string
@@ -66,7 +68,7 @@ export function drawnOf({ items, trackOf, axis, px, rowLabel, away = [], textWid
     const width = size * px
     const end = at + size
     // Up to the next one on its line; a mark on top of a bar has none.
-    const next = Math.min(axis.units, ...places.filter((other) => other.shown !== shown && other.track === track && other.at + other.size > end).map((other) => Math.max(other.at, end)), ...away.filter((stretch) => stretch.at + stretch.size > end).map((stretch) => Math.max(stretch.at, end)))
+    const next = Math.min(axis.units, ...places.filter((other) => other.shown !== shown && other.track === track && other.at + other.size > end).map((other) => Math.max(other.at - (other.shown.after.length > 0 ? arrow / px : 0), end)), ...away.filter((stretch) => (stretch.track ?? track) === track && stretch.at + stretch.size > end).map((stretch) => Math.max(stretch.at, end)))
     const room = (next - end) * px - behind - (shown.mark ? 8 : 0)
     const need = (name === '' ? 0 : textWidth(name)) + (icon ? iconRoom : 0) + pad
     const fits = !shown.mark && need <= width
