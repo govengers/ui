@@ -45,7 +45,11 @@
 /* Wrong: by the Field (data-invalid), by the control (aria-invalid), or found by the browser after the
    person left the field or sent the form (:user-invalid). The words stand in the Field. */
 .ui-control:is([data-invalid], [aria-invalid="true"], :user-invalid),
-.ui-control:has(> .ui-control__native:user-invalid) { --_line: var(--ui-danger); }
+.ui-control:has(> .ui-control__native:user-invalid) {
+  --_line: var(--ui-danger);
+  /* One line has to be as loud as a box: it is two pixels strong. */
+  box-shadow: inset 0 calc((var(--ui-field-box) - 1) * var(--ui-border-width)) var(--ui-danger);
+}
 
 /* The ring lies on the border and stands out by 1px: a scrolling box around the field cuts nothing off.
    Not for a button in the box, which draws its own. */
