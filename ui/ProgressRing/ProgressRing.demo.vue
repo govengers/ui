@@ -31,9 +31,9 @@ const share = computed(() => ticked.value.length / steps.length)
     <h2>One share, and where the rest is still to do</h2>
     <Card class="wide" title="Fire safety training 2026">
       <div class="training">
-        <ProgressRing size="lg" label="Have done it" :value="73 / 90" detail="73 of 90 people, 17 to go" />
+        <ProgressRing size="lg" label="Completed" :value="73 / 90" detail="73 of 90 people, 17 to go" />
         <ul class="teams" role="list">
-          <li v-for="team in teams" :key="team.team">{{ team.team }} <ProgressRing size="sm" label="Done" :value="team.done / team.people" :detail="`${team.done} of ${team.people}`" /> <b v-if="team.people > team.done">{{ team.people - team.done }} to go</b><span v-else>everybody</span></li>
+          <li v-for="team in teams" :key="team.team">{{ team.team }} <ProgressRing size="sm" label="Done" :value="team.done / team.people" :detail="`${team.done} of ${team.people}`" /> <component :is="team.people > team.done ? 'b' : 'span'">{{ team.people - team.done }} to go</component></li>
         </ul>
       </div>
     </Card>
@@ -66,17 +66,23 @@ const share = computed(() => ticked.value.length / steps.length)
     </Card>
   </section>
   <section>
-    <h2>Without a value, loading, the ring alone</h2>
+    <h2>The ring alone, where a heading names it</h2>
+    <div class="cards">
+      <Card title="Answered within an hour"><ProgressRing size="lg" show="ring" label="Answered within an hour" :value="0.84" /></Card>
+      <Card title="Orders of this year's plan"><ProgressRing size="lg" show="ring" label="Orders of this year's plan" :value="1.004" /></Card>
+      <Card title="Shelves counted"><ProgressRing show="ring" label="Shelves counted" :value="0.42" /></Card>
+    </div>
+  </section>
+  <section>
+    <h2>Without a value, loading</h2>
     <Card>
       <div class="row">
         <ProgressRing size="lg" label="Answered within an hour" :value="null" missing="No messages in December yet" />
         <ProgressRing size="lg" label="Answered within an hour" :value="null" loading />
-        <ProgressRing size="lg" show="ring" label="Answered within an hour" :value="0.84" />
       </div>
       <div class="grid">
         <ProgressRing label="Assembly" :value="null" />
         <ProgressRing label="Assembly" :value="null" loading />
-        <ProgressRing show="ring" label="Assembly" :value="0.42" />
         <p><ProgressRing size="sm" label="Tasks done" :value="null" /></p>
         <p><ProgressRing size="sm" label="Tasks done" :value="null" loading /></p>
       </div>
@@ -88,7 +94,7 @@ const share = computed(() => ticked.value.length / steps.length)
 .wide { max-width: 60rem; }
 .slim { max-width: 42rem; }
 .training { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-6) var(--ui-space-12); }
-.training > * { flex: none; }
+.training > * { flex: none; max-width: 100%; }
 .teams { display: grid; flex: 0 1 24rem; min-width: min(18rem, 100%); margin: 0; padding: 0; list-style: none; font-size: var(--ui-text-sm); }
 .teams li { display: grid; grid-template-columns: minmax(0, 1fr) 6rem 5rem; align-items: center; padding-block: var(--ui-space-2); }
 .teams li > :is(b, span:last-child) { text-align: end; font-weight: var(--ui-weight-semibold); }
@@ -97,5 +103,6 @@ const share = computed(() => ticked.value.length / steps.length)
 .grid { font-size: var(--ui-text-sm); display: grid; grid-template-columns: repeat(auto-fill, minmax(min(12.5rem, 100%), 1fr)); gap: var(--ui-space-5); }
 .opening { display: flex; flex-wrap: wrap; align-items: start; gap: var(--ui-space-5) var(--ui-space-12); }
 .steps { display: grid; gap: var(--ui-space-2); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: var(--ui-grid-gap); }
 .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: var(--ui-space-5); margin-bottom: var(--ui-space-6); }
 </style>

@@ -25,20 +25,21 @@ const props = withDefaults(defineProps<{
 
 const { t, locale } = useI18n()
 
-/** In hundredths of the ring's width: a line of 3, 5 and 9 px, a thin one of 1, 1.5 and 2 px, and its dashes. */
-const sizes = { sm: { stroke: 18, thin: 6.25, dashes: '9 7.667' }, md: { stroke: 9, thin: 2.7, dashes: '4 3.143' }, lg: { stroke: 8, thin: 1.8, dashes: '2 1.571' } }
+/** In hundredths of the ring's width: a line of 3, 5 and 9 px, a thin one of 1, 1.5 and 2 px, and its dashes. Then how short and how long an arc is at the least and at the most, in hundredths of the way round: 2 px and 3 px are seen at 1rem, less is not. */
+const sizes = { sm: { stroke: 18, thin: 6.25, dashes: '9 7.667', ends: [5, 92] }, md: { stroke: 9, thin: 2.7, dashes: '4 3.143', ends: [2, 97] }, lg: { stroke: 8, thin: 1.8, dashes: '2 1.571', ends: [2, 97] } } as const
 const drawn = computed(() => sizes[props.size])
 const stroke = computed(() => drawn.value.stroke)
 const radius = computed(() => 50 - stroke.value / 2)
 
-/** Nothing of nothing is no share: 0 / 0. */
-const share = computed(() => (props.value === null || !Number.isFinite(props.value) ? undefined : props.value))
+/** Nothing of nothing is no share, 0 / 0, nor is less than nothing. */
+const share = computed(() => (props.value === null || !Number.isFinite(props.value) || props.value < 0 ? undefined : props.value))
 /** A share that is there stays while it is read again. */
 const waits = computed(() => props.loading && share.value === undefined)
 /** Of a hundred. What is there is seen, and what is missing is seen too. */
 const long = computed(() => {
-  const all = Math.min(Math.max(share.value ?? 0, 0), 1) * 100
-  return all > 0 && all < 100 ? Math.min(Math.max(all, 2), 97) : all
+  const all = Math.min(share.value ?? 0, 1) * 100
+  const [least, most] = drawn.value.ends
+  return all > 0 && all < 100 ? Math.min(Math.max(all, least), most) : all
 })
 /** Room at both ends of the arc, so that it ends where it ends also without its colour. */
 const gap = computed(() => (long.value > 0 && long.value < 100 ? Math.min(stroke.value * 0.18, (100 - long.value) / 2) : 0))
@@ -62,7 +63,7 @@ const image = computed(() => (props.show === 'ring' || props.size === 'sm' ? { r
           <circle cx="50" cy="50" :r="radius" pathLength="100" class="ui-ring__arc" :stroke-width="stroke" :data-none="long === 0 || undefined" :style="{ strokeDasharray: `${long} 200` }" />
         </template>
       </svg>
-      <span v-if="size !== 'sm' && percent" class="ui-ring__percent ui-display">{{ percent }}</span>
+      <span v-if="size !== 'sm' && percent" class="ui-ring__percent ui-display" :style="{ '--chars': percent.length }">{{ percent }}</span>
     </div>
     <span v-if="size === 'sm' && show === 'all'" class="ui-ring__line"><Skeleton v-if="waits" width="4rem" /><template v-else>{{ words ?? percent }}</template></span>
     <div v-else-if="show === 'all'" class="ui-ring__words">
@@ -98,9 +99,9 @@ const image = computed(() => (props.show === 'ring' || props.size === 'sm' ? { r
 /* Not known: the place of the ring, and nothing in it that could be a zero. */
 .ui-ring__unknown { stroke: var(--ui-border-strong); stroke-width: var(--thin); }
 
-/* ">99%" is no "<99%" on a right-to-left page. */
-.ui-ring__percent { font-family: var(--ui-font-headline); font-size: var(--ui-text-xs); white-space: nowrap; unicode-bidi: plaintext; }
-.ui-ring[data-size="lg"] .ui-ring__percent { font-size: var(--ui-text-2xl); line-height: 1; }
+/* Inside the ring, however long: about 0.7em to a sign in the widest of the looks. ">99%" is no "<99%" on a right-to-left page. */
+.ui-ring__percent { --_fits: calc(2.75rem / (var(--chars) * 0.7)); font-family: var(--ui-font-headline); font-size: min(var(--ui-text-xs), var(--_fits)); white-space: nowrap; unicode-bidi: plaintext; }
+.ui-ring[data-size="lg"] .ui-ring__percent { --_fits: calc(5.25rem / (var(--chars) * 0.7)); font-size: min(var(--ui-text-2xl), var(--_fits)); line-height: 1; }
 .ui-ring__words { flex: 1 1 0; min-width: 6rem; overflow-wrap: anywhere; }
 .ui-ring__label { font-weight: var(--ui-weight-medium); }
 .ui-ring__detail { color: var(--ui-muted); }

@@ -16,6 +16,10 @@ test('something is never 0%, and not everything never 100%', () => {
   expect([1.004, 1.0051].map(percent)).toEqual(['>100%', '101%'])
 })
 
+test('at 1rem what is missing is a gap one sees, and what is there more than a dot', () => {
+  expect([18 / 19, 0.01, 0.5].map(value => arc(show({ value, size: 'sm' })))).toEqual(['92 200', '5 200', '50 200'])
+})
+
 test('more than everything is said, and the ring is full', () => {
   const root = show({ value: 1.24 })
   expect(text(root.querySelector('.ui-ring__percent'))).toBe('124%')
@@ -23,7 +27,7 @@ test('more than everything is said, and the ring is full', () => {
 })
 
 test('not known, and nothing of nothing, are said and no zero', () => {
-  for (const value of [null, 0 / 0]) {
+  for (const value of [null, 0 / 0, -0.1]) {
     const root = show({ value })
     expect(text(root)).toBe('Tasks doneNot known yet')
     expect(root.querySelector('.ui-ring__arc')).toBeNull()

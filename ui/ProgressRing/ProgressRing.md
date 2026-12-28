@@ -55,7 +55,7 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `label` | `string` | required | what the share is of; shown beside the ring, read out only with `size="sm"` or `show="ring"` |
-| `value` | `number \| null` | required | a fraction: 0.72 is 72%. Above 1 the number says it and the ring is full. `null`, or 0 / 0: not known, which is said |
+| `value` | `number \| null` | required | a fraction: 0.72 is 72%. Above 1 the number says it and the ring is full. `null`, 0 / 0 or less than nothing: not known, which is said |
 | `detail` | `string` | none | the amounts: "73 of 90 people". A percentage alone hides how many |
 | `size` | `sm \| md \| lg` | `md` | 1rem beside a line of text, which is `detail` or else the percentage; 3.5rem; 7rem |
 | `show` | `all \| ring` | `all` | `ring`: without its words, where the heading beside it already says them. The percentage stays in the ring, and why there is none beside it; with `sm` there is no room in it and nothing is shown but the ring: the number has to stand next to it |
