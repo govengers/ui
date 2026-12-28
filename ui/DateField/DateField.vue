@@ -7,7 +7,7 @@ import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Calendar from '../Calendar/Calendar.vue'
 import type { DayMark } from '../Calendar/calendar'
-import { dayOf, dayShape, formatDay, plus, type Day, type Weekday } from '../dates'
+import { dayOf, dayShape, formatDay, isDay, plus, type Day, type Weekday } from '../dates'
 import { useField } from '../Field/field'
 import Icon from '../Icon/Icon.vue'
 import Input from '../Input/Input.vue'
@@ -63,11 +63,17 @@ const control = useTemplateRef<InstanceType<typeof Input>>('control')
 const popover = useTemplateRef<InstanceType<typeof Popover>>('popover')
 const month = useTemplateRef<InstanceType<typeof Calendar>>('month')
 
-function refuse(day: Day | undefined): string | undefined {
+function refuse(day: Day | undefined, typed = ''): string | undefined {
   if (day === undefined) return t('ui.dayUnknown', { example: formatDay(today.value, region.value) })
-  if (props.min && day < props.min) return `${t('ui.notBefore', { day: formatDay(props.min, region.value) })}.`
-  if (props.max && day > props.max) return `${t('ui.notAfter', { day: formatDay(props.max, region.value) })}.`
-  return props.blocked?.(day)
+  const early = Boolean(props.min && day < props.min)
+  if (!early && !(props.max && day > props.max)) return props.blocked?.(day)
+  const limit = early ? t('ui.notBefore', { day: formatDay(props.min!, region.value) }) : t('ui.notAfter', { day: formatDay(props.max!, region.value) })
+  // 12/28/28 was read as 2028: who was born in 1928 is told how to say so.
+  return `${limit}.${/^(\d{6}|\d{1,2}\D+\d{1,2}\D+\d{2})$/.test(typed) ? ` ${t('ui.yearInFull')}` : ''}`
+}
+/** The first day from one on that can be taken, in this direction; within a year. */
+function free(from: Day, way: 1 | -1): Day | undefined {
+  return Array.from({ length: 366 }, (_, index) => plus(from, { days: way * index })).find((day) => isDay(day) && refuse(day) === undefined)
 }
 const { id, text, read, reading, heard, understood, problem, type, commit, step, enter, choose: take, on } = useTyped({
   value: () => props.modelValue || null,
@@ -100,14 +106,14 @@ function onKeydown(event: KeyboardEvent): void {
     commit()
     return void open()
   }
-  const by = { ArrowUp: { days: 1 }, ArrowDown: { days: -1 }, PageUp: { months: 1 }, PageDown: { months: -1 } }[event.key]
+  const by = ({ ArrowUp: { days: 1 }, ArrowDown: { days: -1 }, PageUp: { months: 1 }, PageDown: { months: -1 } } as const)[event.key]
   if (!by || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || props.readonly || props.disabled) return
   event.preventDefault()
-  // From an empty field to today first; over the days that cannot be taken, a year at most.
+  // Over the days that cannot be taken; an empty field begins with today, or the nearest day there is.
   step(() => {
-    let day = read.value === undefined ? today.value : plus(read.value, by)
-    for (let count = 0; count < 366 && props.blocked?.(day) !== undefined; count++) day = plus(day, { days: Object.values(by)[0]! })
-    return refuse(day) === undefined ? day : undefined
+    if (read.value !== undefined) return free(plus(read.value, by), Object.values(by)[0]!)
+    const day = props.min && today.value < props.min ? props.min : props.max && today.value > props.max ? props.max : today.value
+    return free(day, 1) ?? free(day, -1)
   })
 }
 
@@ -145,7 +151,7 @@ defineExpose({
           autocomplete="off"
           v-bind="{ ...attrs, class: undefined, style: undefined }"
           class="ui-date-field__input"
-          :inputmode="shape.separator === '.' ? 'decimal' : undefined"
+          :inputmode="(attrs['inputmode'] as 'text' | undefined) ?? (shape.separator === '.' ? 'decimal' : undefined)"
           spellcheck="false"
           :model-value="text"
           :name="name"
@@ -181,7 +187,7 @@ defineExpose({
 .ui-date-field { min-width: 0; }
 /* The reading follows the text, where the eye is, and the button stands at the end. Without room for both
    the reading goes to a second line, out of sight. As high as the field with its border, for a finger. */
-.ui-date-field__input { --_h: var(--ui-control-h); }
+.ui-date-field__input { --_h: var(--ui-control-h); scroll-margin-block: var(--ui-space-12) var(--ui-space-8); }
 .ui-date-field__input[data-size="sm"] { --_h: var(--ui-control-h-sm); }
 .ui-date-field__input[data-size="lg"] { --_h: var(--ui-control-h-lg); }
 .ui-date-field__input :deep(.ui-control__native) { min-width: min(6rem, calc(100% - var(--_h))); }

@@ -359,3 +359,54 @@ test('an empty time shows the shape of one in every alphabet', async () => {
   await settle(1)
   expect(input(view).placeholder).toBe('--:--')
 })
+
+test('an arrow in an empty field begins with the first day there is', async () => {
+  const view = open({ min: '2027-01-05', blocked: (day: Day) => (day === '2027-01-05' ? 'Full' : undefined) })
+  await settle(1)
+  input(view).focus()
+  key(input(view), 'ArrowUp')
+  await settle(1)
+  expect(view.value.value).toBe('2027-01-06')
+  const past = open({ max: '2026-06-30' })
+  await settle(1)
+  key(input(past), 'ArrowDown')
+  await settle(1)
+  expect(past.value.value).toBe('2026-06-30')
+  // After the last day there is comes none.
+  const last = open({ modelValue: '9999-12-31' })
+  await settle(1)
+  key(input(last), 'ArrowUp')
+  await settle(1)
+  expect(last.sent).toEqual([])
+})
+
+test('two figures of a year that lie beyond a limit are asked for in full', async () => {
+  const view = open({ max: '2026-12-28' })
+  await settle(1)
+  await type(view, '12/28/28')
+  expect(problem(view)).toBe('Not after 12/28/2026. Write the year with four figures.')
+  await type(view, '12/29/2026')
+  expect(problem(view)).toBe('Not after 12/28/2026.')
+})
+
+test('a page may ask for the keyboard with letters where dates have points', async () => {
+  const modes = [open({ region: 'de' }), open({ region: 'de', inputmode: 'text' })]
+  await settle(1)
+  expect(modes.map((view) => input(view).inputMode || input(view).getAttribute('inputmode'))).toEqual(['decimal', 'text'])
+})
+
+test('the arrows of a time keep to what can be taken, and to their steps over midnight', async () => {
+  const early = (time: string): string | undefined => (time < '10:00' ? 'We open at 10.' : undefined)
+  const press = async (props: Record<string, unknown>, ...keys: string[]): Promise<string | null> => {
+    const view = open(props, TimeField)
+    await settle(1)
+    for (const each of keys) { key(input(view), each); await settle(1) }
+    return view.value.value
+  }
+  expect(await press({ blocked: early }, 'ArrowUp')).toBe('10:00')
+  expect(await press({ step: 7, modelValue: '23:55' }, 'ArrowUp')).toBe('00:00')
+  expect(await press({ step: 7, modelValue: '23:55' }, 'ArrowUp', 'ArrowDown')).toBe('23:55')
+  expect(await press({ modelValue: '23:30' }, 'PageUp')).toBe('00:30')
+  expect(await press({ modelValue: '00:30' }, 'PageDown')).toBe('23:30')
+  expect(await press({}, 'ArrowDown')).toBe('09:00')
+})

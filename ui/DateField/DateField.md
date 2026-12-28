@@ -58,6 +58,7 @@ Do not load:
 | `region` | `string` | the language | the country where the language does not say it: `de` in an English application writes 28.12.2026 and begins the week on Monday. The months keep the language of the page |
 | `placeholder` | `string` | `mm/dd/yyyy` | the order of the parts in the language of the page |
 | `disabled`, `readonly`, `size` | as `Input` | | `size` is `sm`, `md` or `lg` |
+| `inputmode` | `string` | see Gotchas | the keyboard of a phone: `text` in a field that is to take "tomorrow" |
 
 ```vue
 <Field label="Due" :error="errors.dueDate" required>
@@ -71,7 +72,7 @@ Do not load:
 |---------------------|-------|
 | `28.12.26`, `28.12.`, `2812`, `281226` | 28.12.2026; in American English `12/28`, `1228` |
 | `5.1.` | 05.01.2027: without a year the nearest one, or the one between `min` and `max` |
-| `3` | the 3rd of this month, of the nearest one where `min` or `max` rule this month out |
+| `3` | the 3rd of this month; of the nearest one where `min` or `max` rule this month out, of the next one from `after` on in a span |
 | `28 dec`, `28. Dezember` | months in the language of the page and in English |
 | `today`, `tomorrow`, `yesterday`, `t`; `heute`, `morgen`, `übermorgen`, `h`, `m` | German where the page is German, English everywhere |
 | `fri`, `next fri`, `last fri` | the next one that comes, the last one that was; never today |
@@ -99,7 +100,7 @@ None.
 
 | Keys | What |
 |------|------|
-| `ArrowUp`, `ArrowDown` | a day later, a day earlier; from an empty field to today |
+| `ArrowUp`, `ArrowDown` | a day later, a day earlier, over the days that cannot be taken; from an empty field to today, or the nearest day there is |
 | `PageUp`, `PageDown` | a month later, a month earlier |
 | `Alt+ArrowDown` | opens the calendar, whose keys are those of [Calendar](../Calendar/Calendar.md) |
 | `Enter` | takes what was typed, then sends the form |
@@ -107,7 +108,7 @@ None.
 
 ## Texts
 
-`ui.dayUnknown`, `ui.notBefore`, `ui.notAfter`, `ui.openCalendar`, `ui.chooseDay`, `ui.dateLetters`.
+`ui.dayUnknown`, `ui.notBefore`, `ui.notAfter`, `ui.yearInFull`, `ui.openCalendar`, `ui.chooseDay`, `ui.dateLetters`.
 
 ## Agent
 
@@ -125,7 +126,9 @@ Field.
 - When another field moves `min` or `max` past the date, the `Field` says so at once; when it makes room for a date that was refused, that
   one becomes the value. A record that comes with such a date is not
   told off before the form is sent.
-- The calendar opens under the field, or over it where a low screen has room for it on neither side: nobody scrolls in a month.
+- The calendar opens under the field or above it. Where neither has room the page scrolls until it has; only on a screen lower than
+  both together, a phone on its side, it lies over the field. Nobody scrolls in a month.
+- A year of two figures that is beyond a limit says what to do: "Not after 12/28/2026. Write the year with four figures."
 - A phone shows its number pad only where dates are written with points. Elsewhere the pad has no `/`, so it is the keyboard.
 - Points stand between day and month in every language: `1.3.` is the 1st of March, `1/3` the 3rd of January in American
   English.

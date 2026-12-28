@@ -50,17 +50,18 @@ function onKeydown(event: KeyboardEvent): void {
   const by = { ArrowUp: full, ArrowDown: -full, PageUp: 60, PageDown: -60 }[event.key]
   if (by === undefined || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || props.readonly || props.disabled) return
   event.preventDefault()
-  step(() => {
-    if (read.value === undefined) return '09:00'
-    const [hours, minutes] = read.value.split(':').map(Number) as [number, number]
-    const at = hours * 60 + minutes
-    // An hour keeps the minutes, a step goes to the next full one; round the clock, over what cannot be taken.
-    const next = event.key.startsWith('Page') ? at + by : (by > 0 ? Math.floor(at / by) + 1 : Math.ceil(at / -by) - 1) * full
-    return Array.from({ length: Math.ceil(1440 / Math.abs(by)) }, (_, index) => {
-      const minute = (((next + index * by) % 1440) + 1440) % 1440
-      return `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`
-    }).find((time) => props.blocked?.(time) === undefined)
-  })
+  // An hour keeps the minutes, a step goes to the next full one, counted from midnight; round the clock, over what cannot
+  // be taken. An empty field begins at nine.
+  const [hours, minutes] = (read.value ?? '09:00').split(':').map(Number) as [number, number]
+  const at = hours * 60 + minutes
+  const size = Math.abs(by)
+  const odd = event.key.startsWith('Page') ? at % size : 0
+  const places = Math.ceil((1440 - odd) / size)
+  const first = read.value === undefined ? Math.ceil(at / size) : by > 0 ? Math.floor(at / size) + 1 : Math.ceil((at - odd) / size) - 1
+  step(() => Array.from({ length: places }, (_, index) => {
+    const minute = ((((first + index * Math.sign(by)) % places) + places) % places) * size + odd
+    return `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`
+  }).find((time) => props.blocked?.(time) === undefined))
 }
 
 /** The number pad of a phone has no colon and no "pm": it is for a clock with 24 hours, where 2115 says it all. */

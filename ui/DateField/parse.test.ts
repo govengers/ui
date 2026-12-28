@@ -41,7 +41,10 @@ describe('parseDay', () => {
   })
 
   test('a day alone is one of this month, and of the next where this one is over', () => {
-    expect([de('3'), de('3', { min: today }), de('30', { max: today }), de('30.', { min: '2027-02-01' })]).toEqual(['2026-12-03', '2027-01-03', '2026-11-30', '2026-12-30'])
+    expect([de('3'), de('3', { min: today }), de('30', { max: today }), de('30.', { min: '2027-02-01' })]).toEqual(['2026-12-03', '2027-01-03', '2026-11-30', '2027-03-30'])
+    // From today on, also where the span begins today; and as far ahead as the limits lie.
+    expect([de('3', { after: today }), de('28', { after: today }), de('3', { before: today }), de('3', { min: '2027-04-01' }), de('1.3.', { min: '2032-01-01' }), de('1.3.', { max: '1990-06-30' })])
+      .toEqual(['2027-01-03', '2026-12-28', '2026-12-03', '2027-04-03', '2032-03-01', '1990-03-01'])
     expect(parseDay('31', { locale: 'de', today: '2026-11-12' })).toBe('2026-10-31')
   })
 
@@ -128,4 +131,10 @@ test('an hour alone is the one after the beginning, where a clock has twelve', (
   const read = (text: string, after = '08:15', locale = 'en') => parseTime(text, locale, after)
   expect([read('5'), read('445'), read('9'), read('5 am'), read('05:00'), read('17')]).toEqual(['17:00', '16:45', '09:00', '05:00', '05:00', '17:00'])
   expect([read('5', '22:00'), read('5', '08:15', 'de')]).toEqual(['05:00', '05:00'])
+})
+
+test('a day ends at 24:00, and has no time after it', () => {
+  expect(['24', '24:00', '2400', '24:30', '2430', '24.59'].map((text) => parseTime(text, 'de'))).toEqual(['00:00', '00:00', '00:00', undefined, undefined, undefined])
+  // A clock that begins with 24 itself.
+  expect(parseTime('24:45', 'en-US-u-hc-h24')).toBe('00:45')
 })

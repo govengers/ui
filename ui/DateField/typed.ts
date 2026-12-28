@@ -11,8 +11,8 @@ export interface Typed {
   parse: (text: string) => string | undefined
   /** How the field writes a value. */
   write: (value: string) => string
-  /** Why a text, or the value read from it, cannot be taken; undefined when it can. */
-  refuse: (value: string | undefined) => string | undefined
+  /** Why the value read from a text cannot be taken; undefined when it can. */
+  refuse: (value: string | undefined, text: string) => string | undefined
   take: (value: string | null) => void
   control: Readonly<ShallowRef<InstanceType<typeof Input> | null>>
 }
@@ -25,7 +25,7 @@ export function useTyped({ value, parse, write, refuse, take, control }: Typed) 
 
   const text = computed(() => typed.value ?? (value() === null ? '' : write(value()!)))
   const read = computed(() => (typed.value === null ? value() ?? undefined : typed.value.trim() === '' ? undefined : parse(typed.value)))
-  const wrong = computed(() => (text.value.trim() === '' ? undefined : refuse(read.value)))
+  const wrong = computed(() => (text.value.trim() === '' ? undefined : refuse(read.value, text.value.trim())))
   /** What leaving the field now would take. */
   const understood = computed(() => (typed.value !== null && wrong.value === undefined ? read.value : undefined))
   /** The same, to be seen beside an unfinished text: "next fri" is the 1st of January. */

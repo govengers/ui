@@ -418,6 +418,7 @@ export const messages = {
       chooseDay: 'Choose a day',
       dateLetters: 'd m y',
       dayUnknown: 'Not a date. Write it like {example}, or "tomorrow".',
+      yearInFull: 'Write the year with four figures.',
       timeUnknown: 'Not a time. Write it like {example}.',
       timeSkipped: 'The clocks go forward on that day and skip this time.',
       // due, ApprovalRoute
@@ -551,7 +552,7 @@ export const messages = {
       compareNone: 'Nothing',
       comparePrevious: 'The time before',
       compareYear: 'A year earlier',
-      compareMissing: '{period} cannot be compared with.',
+      compareMissing: 'Not compared with {period}: it begins before {first}.',
       comparedWith: 'compared with {range}',
       versus: 'vs. {range}',
       // Checklist
@@ -784,6 +785,7 @@ export const messages = {
       ruleDayOption: 'day',
       ruleInMonth: 'Month',
       ruleShort: 'A shorter month takes its last day.',
+      ruleShortOnce: 'In a shorter month they fall on its last day, which counts once.',
       ruleAnotherDay: 'Add a day',
       ruleTimesAt: 'At',
       ruleTime: 'Time {n}',
@@ -801,7 +803,10 @@ export const messages = {
       ruleNext: 'Next dates',
       ruleNextOff: 'Dates it would have if it were on',
       ruleEnd: 'the last one | the last of {n} | the last of {n}',
-      ruleOpen: 'The next dates appear here once nothing is missing.',
+      ruleSkipped: 'the clocks skip this time',
+      ruleOpenDay: 'Choose a day to see the next dates.',
+      ruleOpenTime: 'Set a time to see the next dates.',
+      ruleOpenDates: 'Set the first and the last day to see the next dates.',
       ruleNone: 'No more dates.',
       // Stepper
       stepsOf: 'Steps',
@@ -1611,6 +1616,7 @@ export const messages = {
       chooseDay: 'Tag wählen',
       dateLetters: 'T M J',
       dayUnknown: 'Das ist kein Datum. So schreiben: {example}, oder „morgen“.',
+      yearInFull: 'Das Jahr mit vier Ziffern schreiben.',
       timeUnknown: 'Das ist keine Uhrzeit. So schreiben: {example}.',
       timeSkipped: 'An diesem Tag wird die Uhr vorgestellt, diese Zeit gibt es nicht.',
       // due, ApprovalRoute
@@ -1744,7 +1750,7 @@ export const messages = {
       compareNone: 'Nichts',
       comparePrevious: 'Zeitraum davor',
       compareYear: 'Ein Jahr früher',
-      compareMissing: 'Mit {period} kann nicht verglichen werden.',
+      compareMissing: 'Kein Vergleich mit {period}: Der Zeitraum beginnt vor {first}.',
       comparedWith: 'verglichen mit {range}',
       versus: 'vs. {range}',
       // Checklist
@@ -1977,6 +1983,7 @@ export const messages = {
       ruleDayOption: 'Tag',
       ruleInMonth: 'Monat',
       ruleShort: 'Ein kürzerer Monat nimmt seinen letzten Tag.',
+      ruleShortOnce: 'In einem kürzeren Monat fallen sie auf den letzten Tag, der einmal zählt.',
       ruleAnotherDay: 'Tag hinzufügen',
       ruleTimesAt: 'Um',
       ruleTime: 'Uhrzeit {n}',
@@ -1994,7 +2001,10 @@ export const messages = {
       ruleNext: 'Nächste Termine',
       ruleNextOff: 'Termine, wenn eingeschaltet',
       ruleEnd: 'der letzte | der letzte von {n} | der letzte von {n}',
-      ruleOpen: 'Hier stehen die nächsten Termine, sobald oben nichts mehr fehlt.',
+      ruleSkipped: 'die Uhr überspringt diese Zeit',
+      ruleOpenDay: 'Einen Tag wählen, dann stehen hier die nächsten Termine.',
+      ruleOpenTime: 'Eine Uhrzeit angeben, dann stehen hier die nächsten Termine.',
+      ruleOpenDates: 'Den ersten und den letzten Tag angeben, dann stehen hier die nächsten Termine.',
       ruleNone: 'Keine weiteren Termine.',
       // Stepper
       stepsOf: 'Schritte',

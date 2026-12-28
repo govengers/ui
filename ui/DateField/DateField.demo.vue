@@ -49,7 +49,7 @@ onMounted(() => setTimeout(() => matchMedia('(min-width: 48rem)').matches && doc
   <section>
     <h2>A reminder, in your own words</h2>
     <div class="one">
-      <Field label="Remind me" hint="Try 1/3, +14, tomorrow or next fri"><DateField v-model="words" name="remindAt" :min="now" /></Field>
+      <Field label="Remind me" hint="Try 1/3, +14, tomorrow or next fri"><DateField v-model="words" name="remindAt" :min="now" inputmode="text" /></Field>
     </div>
   </section>
   <section>

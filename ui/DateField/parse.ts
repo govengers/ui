@@ -130,14 +130,15 @@ function said(typed: string, locale: string, today: Day, { after = today, before
 /** In digits, or with the name of a month. */
 function written(typed: string, locale: string, region: string, today: Day, { min, max, after, before }: Omit<Reading, 'locale' | 'region' | 'today'>): Day | undefined {
   const within = (day: Day): boolean => (min === undefined || day >= min) && (max === undefined || day <= max)
-  /** Where a text that leaves something out counts from. */
-  const around = after ?? before ?? today
+  /** Where a text that leaves something out counts from: the other end of a span, or the limit that is nearest to it. */
+  const beside = after ?? before ?? today
+  const around = min && beside < min ? min : max && beside > max ? max : beside
   /** Of the days it may be, the nearest: one between `min` and `max` first, and on the right side of the other end of a span. */
   const nearest = (days: Day[]): Day | undefined => {
     const fitting = days.filter(within)
     const known = fitting.length > 0 ? fitting : days
     const beyond = known.filter((day) => (after !== undefined ? day >= after : before !== undefined && day <= before))
-    const [from, those] = beyond.length > 0 ? [around, beyond] : [today, known]
+    const [from, those] = beyond.length > 0 ? [beside, beyond] : [today, known]
     const far = (each: Day): number => Math.abs(daysBetween(from, each))
     return those.sort((a, b) => far(a) - far(b))[0]
   }
@@ -179,7 +180,7 @@ function written(typed: string, locale: string, region: string, today: Day, { mi
       return dayFrom(year, month, Number.parseInt(typed, 10))
     }
     const here = inMonth(0)
-    return here && around === today && within(here) ? here : nearest([-2, -1, 0, 1, 2].flatMap((by) => inMonth(by) ?? []))
+    return here && !after && !before && within(here) ? here : nearest([-2, -1, 0, 1, 2].flatMap((by) => inMonth(by) ?? []))
   }
   // 2812, 281226, 28122026, 20261228
   if (/^(\d{4}|\d{6}|\d{8})$/.test(typed)) {
@@ -208,7 +209,9 @@ export function parseTime(text: string, locale = 'en', after?: string): string |
   const [, hours, minutes = '00', half] = /^(\d{1,2})(?:[:.,h]?(\d{2}))?(a|am|p|pm)?$/.exec(typed) ?? []
   if (hours === undefined) return inWords(typed, locale)
   let hour = Number(hours)
-  if (Number(minutes) > 59 || hour > 24 || (half && (hour < 1 || hour > 12))) return undefined
+  // 24:00 is the midnight of who writes it, 24:45 only where a clock says so itself.
+  const latest = minutes === '00' || latin(formatClock('00:00', locale)).startsWith('24') ? 24 : 23
+  if (Number(minutes) > 59 || hour > latest || (half && (hour < 1 || hour > 12))) return undefined
   if (half) hour = (hour % 12) + (half.startsWith('p') ? 12 : 0)
   const at = (each: number): string => `${String(each % 24).padStart(2, '0')}:${minutes}`
   if (after && !half && !hours.startsWith('0') && hour < 12 && at(hour) <= after && at(hour + 12) > after && twelveHours(locale)) hour += 12
