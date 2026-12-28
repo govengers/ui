@@ -16,7 +16,7 @@ const countries: BarItem[] = [
   { key: 'ch', label: 'Switzerland', value: 187_640, detail: '39 customers' },
   { key: 'fr', label: 'France', value: 121_375, detail: '44 customers' },
   { key: 'nl', label: 'Netherlands', value: 68_290, detail: '17 customers' },
-].map(country => ({ ...country, to: { path: '/pages/ListPage', query: { country: country.key } } }))
+].map(country => ({ ...country, to: { path: '/customers', query: { country: country.key } } }))
 
 const branches: BarItem[] = [
   { label: 'Hafenstraße', value: 18_420 },
@@ -51,13 +51,13 @@ const again = (which: keyof typeof reads) => { reads[which] = 'trying'; setTimeo
 <template>
   <section>
     <h2>The largest, and what they are of the whole</h2>
-    <Card title="Revenue by country"><BarList label="Revenue by country" :items="countries" :format="euro" :total="1_284_310" others="11 other countries" /></Card>
+    <Card title="Revenue by country, 2026"><BarList label="Revenue by country, 2026" :items="countries" :format="euro" :total="1_284_310" others="11 other countries" /></Card>
   </section>
   <section>
     <h2>In a narrow column</h2>
     <div class="grid">
-      <Card title="Revenue by country"><BarList label="Revenue by country, narrow" :items="countries" :format="euro" :total="1_284_310" others="11 other countries" /></Card>
-      <Card title="Result of each branch"><BarList label="Result of each branch in November" :items="branches" :format="euro" /></Card>
+      <Card title="Revenue by country, 2026"><BarList label="Revenue by country in 2026, narrow" :items="countries" :format="euro" :total="1_284_310" others="11 other countries" /></Card>
+      <Card title="Result of each branch, November"><BarList label="Result of each branch in November" :items="branches" :format="euro" /></Card>
     </div>
   </section>
   <section>
@@ -66,8 +66,8 @@ const again = (which: keyof typeof reads) => { reads[which] = 'trying'; setTimeo
   </section>
   <section>
     <h2>One of them is meant</h2>
-    <Card title="Returns by reason">
-      <BarList label="Returns by reason" :items="reasons" :total="returns" highlight="damaged" />
+    <Card title="Returns by reason, December">
+      <BarList label="Returns by reason, December" :items="reasons" :total="returns" highlight="damaged" />
       <template #footer><Button size="sm" @click="add('damaged')">Five more damaged</Button><Button size="sm" @click="add('size')">Five more that do not fit</Button></template>
     </Card>
   </section>

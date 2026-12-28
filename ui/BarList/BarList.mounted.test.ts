@@ -45,6 +45,17 @@ test('without a total there is no share, and a total smaller than its parts brin
   expect(show({ items, total: 100, others: 'Others' }).shares()).toEqual([undefined, undefined, undefined])
 })
 
+test('what is left for the others is not known while a listed one is not', () => {
+  const view = show({ items: [{ label: 'Germany', value: 60 }, { label: 'France', value: null }], total: 100, others: '7 others' })
+  expect(view.rows().map(row => text(row.querySelector('.ui-bar-list__value')))).toEqual(['60', 'Not known yet', 'Not known yet'])
+  expect(view.shares()).toEqual(['60%', undefined, undefined])
+})
+
+test('the one it is about is told apart without its colour, too', () => {
+  const view = show({ items, highlight: 'Weber' })
+  expect(view.rows().map(row => [row.getAttribute('aria-current'), row.hasAttribute('data-meant'), row.hasAttribute('data-quiet')])).toEqual([[null, false, true], [null, false, true], ['true', true, false]])
+})
+
 test('a small part is not 0% and a large one not 100%', () => {
   expect(show({ items: [{ label: 'A', value: 998 }, { label: 'B', value: 2 }], total: 1000 }).shares()).toEqual(['>99%', '<1%'])
 })
@@ -77,6 +88,7 @@ test('loading holds the place, a failure offers to try again, nothing is said', 
   const failed = show({ error: 'The orders could not be read.', onRetry: () => { again += 1 } })
   expect(text(failed.root.querySelector('[role="status"]'))).toBe('The orders could not be read. Retry')
   await new Promise(done => setTimeout(done, 5))
+  expect(failed.root.querySelector('button')!.getAttribute('aria-label')).toBe('Retry: Orders by customer')
   failed.root.querySelector('button')!.click()
   await nextTick()
   expect(again).toBe(1)

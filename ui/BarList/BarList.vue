@@ -57,9 +57,11 @@ const say = (value: number): string => (props.format ?? (amount => formatNumber(
 const percent = (fraction: number): string => formatPercent(fraction, locale.value)
 
 const known = computed(() => props.items.filter((item): item is BarItem & { value: number } => item.value !== null))
-const left = computed(() => (props.total ?? 0) - known.value.reduce((sum, { value }) => sum + value, 0))
+/** What the total leaves for those who are not listed; not known where a listed one is not, for it holds that one too. */
+const rest = computed(() => (props.total ?? 0) - known.value.reduce((sum, { value }) => sum + value, 0))
+const left = computed(() => (known.value.length < props.items.length ? null : rest.value))
 /** With what is not listed as the last one: so they are parts of the whole, not of each other. */
-const shares = computed(() => (props.total === undefined ? [] : sharesOf([...known.value.map(({ value }) => value), left.value]).map(share => percentText(share, percent))))
+const shares = computed(() => (props.total === undefined ? [] : sharesOf([...known.value.map(({ value }) => value), rest.value]).map(share => percentText(share, percent))))
 const scale = computed(() => {
   const values = known.value.map(({ value }) => value)
   const low = Math.min(0, ...values)
@@ -93,7 +95,7 @@ watch(() => listed.value.map(({ key }) => key), (now, before) => {
     </div>
     <!-- `role` because Safari drops a list without bullets. -->
     <TransitionGroup v-else-if="items.length > 0" tag="ul" class="ui-bar-list__rows" role="list" :aria-label="label" :data-share="shares.some(Boolean) || undefined" name="ui-list" :css="slides" @leave="(_row, done) => done()">
-      <li v-for="item in listed" :key="item.key" class="ui-bar-list__row" :data-link="item.to !== undefined || undefined" :data-quiet="(highlight !== undefined && highlight !== item.key) || undefined">
+      <li v-for="item in listed" :key="item.key" class="ui-bar-list__row" :data-link="item.to !== undefined || undefined" :data-meant="highlight === item.key || undefined" :aria-current="highlight === item.key || undefined" :data-quiet="(highlight !== undefined && highlight !== item.key) || undefined">
         <span class="ui-bar-list__name">
           <RouterLink v-if="item.to" :to="item.to">{{ item.label }}</RouterLink><template v-else>{{ item.label }}</template>
           <span v-if="item.detail" class="ui-bar-list__detail">{{ item.detail }}</span>
@@ -102,10 +104,10 @@ watch(() => listed.value.map(({ key }) => key), (now, before) => {
         <span v-if="item.share" class="ui-bar-list__share">{{ item.share }}</span>
         <span class="ui-bar-list__bar" :data-both="zero > 0 || undefined" :style="{ '--zero': `${zero}%` }" aria-hidden="true"><span v-if="item.value !== null" :data-below="item.value < 0 || undefined" :data-none="item.value === 0 || undefined" :style="{ '--from': `${item.from}%`, '--long': `${item.long}%` }" /></span>
       </li>
-      <li v-if="others && left > 0" key=" others" class="ui-bar-list__row" data-others>
+      <li v-if="others && rest > 0" key=" others" class="ui-bar-list__row" data-others>
         <span class="ui-bar-list__name">{{ others }}</span>
-        <span class="ui-bar-list__value">{{ say(left) }}</span>
-        <span v-if="shares.at(-1)" class="ui-bar-list__share">{{ shares.at(-1) }}</span>
+        <span class="ui-bar-list__value">{{ left === null ? t('ui.notKnown') : say(left) }}</span>
+        <span v-if="left !== null && shares.at(-1)" class="ui-bar-list__share">{{ shares.at(-1) }}</span>
       </li>
       <li v-if="whole && total !== undefined" key=" whole" class="ui-bar-list__row" data-whole :data-link="whole.to !== undefined || undefined">
         <span class="ui-bar-list__name"><RouterLink v-if="whole.to" :to="whole.to">{{ whole.label }}</RouterLink><template v-else>{{ whole.label }}</template></span>
@@ -114,7 +116,7 @@ watch(() => listed.value.map(({ key }) => key), (now, before) => {
       </li>
     </TransitionGroup>
     <p v-else-if="!error" class="ui-bar-list__instead"><slot name="empty">{{ t('ui.chartEmpty') }}</slot></p>
-    <p v-if="error" class="ui-bar-list__instead" role="status">{{ error }} <Button size="sm" data-action="retry" :loading="loading" @click="emit('retry')">{{ t('ui.retry') }}</Button></p>
+    <p v-if="error" class="ui-bar-list__instead ui-bar-list__failed" role="status">{{ error }} <Button size="sm" data-action="retry" :aria-label="`${t('ui.retry')}: ${label}`" :loading="loading" @click="emit('retry')">{{ t('ui.retry') }}</Button></p>
   </div>
 </template>
 
