@@ -29,9 +29,9 @@ export const about: Readonly<Record<string, About>> = {
   },
   documents: {
     kind: 'Documents',
-    scene: 'Nine documents wait on the desk. The first is an invoice, 288.00 EUR above its offer.',
-    attempt: 'Show it on the page: line 4 charges 22 hours, the offer says 19. Then send it back.',
-    pieces: ['FileUpload', 'DetailDrawer', 'FacetFilter', 'WorkflowStatus', 'Dialog', 'Badge', 'CommandPalette', 'AppShell'],
+    scene: 'Nine documents wait on the desk. The first is an invoice, €288.00 above the offer it was ordered on.',
+    attempt: 'Press Show on page: line 4 charges 22 hours, the offer said 19. Then send the invoice back.',
+    pieces: ['FileUpload', 'ApprovalRoute', 'DecisionCard', 'FacetFilter', 'Combobox', 'DateField', 'ActionBar', 'Sheet', 'CommandPalette', 'AppShell'],
   },
   projects: {
     kind: 'Projects',
@@ -61,9 +61,12 @@ export const about: Readonly<Record<string, About>> = {
 
 export const aboutOf = (id: string): About => about[id] ?? about['starter']!
 
+/** In every application, and no reason to look at one. */
+const everyday = new Set(['Banner', 'Button', 'EmptyState', 'Field', 'Icon', 'Input', 'Page', 'PageHeader', 'Skeleton'])
+
 /** Six pieces that carry the application, and how many more it uses. */
 export function carriedBy(id: string): { names: string[]; more: number } {
   const used = madeWith[id] ?? []
-  const names = [...new Set([...aboutOf(id).pieces.filter((name) => used.includes(name)), ...used])].slice(0, 6)
+  const names = [...new Set([...aboutOf(id).pieces.filter((name) => used.includes(name)), ...used.filter((name) => !everyday.has(name)), ...used])].slice(0, 6)
   return { names, more: used.length - names.length }
 }
