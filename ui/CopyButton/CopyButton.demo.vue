@@ -12,7 +12,10 @@ const payment = [
   { what: 'Amount', shown: '2.214,36 €', copied: '2214,36', label: 'Copy amount' },
   { what: 'Reference', shown: 'RE-88214', label: 'Copy reference' },
 ]
+/** Where the browser refused, the value itself stands there, for that is what the bank takes. */
+const byHand = ref<string[]>([])
 const link = 'https://books.example/invoices/2026-0417'
+const key = 'bk_live_5r9wTq2ZxN7cVd41'
 
 // The refused state stands still here: one press against a clipboard that refuses. The button calls
 // it while the click runs, so the page has its own clipboard back at once.
@@ -31,26 +34,31 @@ onMounted(() => {
       <dl class="facts">
         <div v-for="{ what, shown, copied, label } in payment" :key="what">
           <dt>{{ what }}</dt>
-          <dd>{{ shown }}</dd>
-          <dd><CopyButton :value="copied ?? shown" :label="label" icon-only /></dd>
+          <dd class="whole">{{ byHand.includes(what) ? copied ?? shown : shown }}</dd>
+          <dd><CopyButton :value="copied ?? shown" :label="label" icon-only @failed="byHand.push(what)" @copied="byHand = byHand.filter((each) => each !== what)" /></dd>
         </div>
       </dl>
     </Card>
   </section>
   <section>
-    <h2>With words, where nothing beside it says what is copied</h2>
-    <div class="row">
-      <CopyButton :value="link" label="Copy link" variant="secondary" size="md" />
-      <CopyButton :value="link" label="Copy link" variant="secondary" />
-      <CopyButton :value="link" label="Copy link" />
-    </div>
+    <h2>What the view is for: a key that is shown once</h2>
+    <p class="key"><code class="whole">{{ key }}</code></p>
+    <CopyButton :value="key" label="Copy key" variant="primary" size="md" />
   </section>
   <section>
     <h2>Beside a field that can be selected by hand</h2>
     <div class="row row--end narrow">
       <Field label="Link for the customer" class="grow"><Input :model-value="link" name="customerLink" readonly /></Field>
-      <CopyButton :value="link" label="Copy" variant="secondary" size="md" />
+      <CopyButton :value="link" label="Copy link" icon="link" variant="secondary" size="md" />
     </div>
+  </section>
+  <section>
+    <h2>Quiet, at the end of a line</h2>
+    <p class="value">Shipment 00340434161094042557 <CopyButton value="00340434161094042557" label="Copy number" /></p>
+  </section>
+  <section>
+    <h2>There is nothing to copy yet</h2>
+    <CopyButton value="" label="Copy link" icon="link" variant="secondary" size="md" reason="The link comes with the first version you share." />
   </section>
   <section>
     <h2>The browser refused: it says so until the next press</h2>
@@ -65,8 +73,11 @@ onMounted(() => {
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); }
 .row--end { align-items: end; }
 .narrow { max-width: 32rem; }
-.grow { flex: 1; min-width: 0; }
-.value { display: inline-flex; align-items: center; gap: var(--ui-space-2); }
+/* On a phone the field has a line of its own: the end of a link tells which one it is. */
+.grow { flex: 1 1 20rem; min-width: 0; }
+.whole { user-select: all; overflow-wrap: anywhere; }
+.key { margin: 0 0 var(--ui-space-3); }
+.value { flex-wrap: wrap; margin: 0; display: inline-flex; align-items: center; gap: var(--ui-space-2); }
 .facts { margin: 0; }
 .facts div { display: flex; align-items: center; gap: var(--ui-space-3); min-height: var(--ui-touch-min); padding-block: var(--ui-space-1); }
 .facts div + div { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
@@ -75,7 +86,7 @@ onMounted(() => {
 /* The icon ends where the line ends, not the room around it. */
 .facts dd:last-child { margin-inline: auto calc(-1 * var(--ui-space-2)); }
 @media (width < 30rem) {
-  .facts div { display: grid; grid-template-columns: 1fr auto; column-gap: var(--ui-space-3); row-gap: 0; }
+  .facts div { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--ui-space-3); row-gap: 0; }
   .facts dt { width: auto; }
   .facts dd:last-child { grid-area: 1 / 2 / span 2; }
 }

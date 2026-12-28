@@ -13,7 +13,8 @@ laws: [doherty-threshold]
 # CopyButton
 
 Copies one value and says what became of it where the person is looking: the tick of every Button for two
-seconds, or "Copy failed" until the next press, in words also where the button is an icon alone (D123).
+seconds, or "Copy failed" until the next press, in words also where the button is an icon alone (D123). The
+last value copied is the one in the clipboard, so a tick on another CopyButton goes when this one copied.
 A screen reader hears "Copied" or "Copy failed", and no toast is needed.
 
 ## When to use it
@@ -46,12 +47,13 @@ Do not load:
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `value` | `string` | required | what is written to the clipboard, as the other side takes it: an IBAN without its spaces; a new value puts the button back to rest; an empty one makes a press do nothing, so the clipboard keeps what it holds |
-| `label` | `string` | `ui.copy` | the accessible name in every state, and the text at rest; name the thing ("Copy invoice number") wherever a page has more than one |
+| `value` | `string` | required | what is written to the clipboard, as the other side takes it: an IBAN without its spaces; a new value puts the button back to rest; an empty one disables it |
+| `label` | `string` | `ui.copy` | the accessible name and the text at rest; name the thing ("Copy invoice number") wherever a page has more than one |
 | `iconOnly` | `boolean` | `false` | the icon alone, with `label` as its tooltip |
 | `size` | `sm \| md` | `sm` | Button's |
 | `variant` | `ghost \| secondary \| primary` | `ghost` | Button's; `ghost` beside a value, `secondary` beside a field or among other Buttons, `primary` where copying is what the view is for: a secret shown once |
 | `icon` | `copy \| link` | `copy` | `link` where the value is an address |
+| `disabled` | `boolean` | `false` | as Button's, whose `reason` passes through: why there is nothing to copy |
 
 `class` and `style` land on the root, every other attribute on the button.
 
@@ -72,14 +74,15 @@ The tick of Button's `done`: it grows in over the content and gives way again, `
 
 ## Agent
 
-A copy changes no data, so the button carries no `data-action`; it is found by its name, which
-stays the `label` in every state. The root says `data-state="idle | copied | failed"`. An agent
+A copy changes no data, so the button carries no `data-action`; it is found by its name, the `label`,
+which a refusal stands behind ("Copy IBAN: Copy failed"). The root says `data-state="idle | copied | failed"`. An agent
 reads the value from the page, not from the clipboard.
 
 ## Gotchas
 
 - Show the value beside the button as text that can be selected, or in a read-only field: after a
-  refusal the user copies it by hand. There is no fallback through `execCommand`.
+  refusal the user copies it by hand. There is no fallback through `execCommand`. Where the page writes it in another
+  way than `value` ("2.214,36 €" for `2214,36`), let `failed` put the value itself there.
 - The width stays when it copied. A refusal may make the button wider, an icon alone by its words: keep the
   value beside it on one line where there is room.
 - Where the value matters (a secret shown once), add a line of your own on `failed`, as ApiKeyManager does.

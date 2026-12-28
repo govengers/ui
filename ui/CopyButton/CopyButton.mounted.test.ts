@@ -2,7 +2,7 @@
 // late (a newer press, another value, the unmount) says and emits nothing. That the width stays when
 // it copied is layout: a browser probe checks it.
 import { afterAll, afterEach, beforeAll, expect, jest, test } from 'bun:test'
-import { nextTick, reactive, type Component } from 'vue'
+import { defineComponent, h, nextTick, reactive, type Component } from 'vue'
 import { mount, type Mounted } from '../../scripts/test/mount'
 import CopyButton from './CopyButton.vue'
 
@@ -155,12 +155,37 @@ test('another value puts the button back to rest and makes a write still running
   expect(writes.at(-1)?.text).toBe('INV-2')
 })
 
-test('an empty value copies nothing', async () => {
+test('an empty value disables it, and `disabled` does too', async () => {
   const copy = await shown({ value: '' })
+  expect(copy.button.disabled).toBe(true)
   copy.button.click()
+  copy.props['value'] = 'INV-1'
   await flush()
-  expect(writes).toEqual([])
-  expect(copy.state()).toBe('idle')
+  expect(copy.button.disabled).toBe(false)
+  copy.props['disabled'] = true
+  await flush()
+  copy.button.click()
+  expect([copy.button.disabled, writes]).toEqual([true, []])
+})
+
+test('only what was copied last has the tick; a refusal on another one stays', async () => {
+  const said = reactive<string[]>([])
+  view = mount(defineComponent(() => () => ['INV-1', 'INV-2', 'INV-3'].map((value) => h(CopyButton, { key: value, value, label: value, onCopied: () => said.push(value) }))))
+  await new Promise((resolve) => setTimeout(resolve, 2))
+  const states = () => [...view!.root.querySelectorAll('.ui-copy-button')].map((each) => each.getAttribute('data-state'))
+  const press = async (at: number, worked: boolean) => {
+    view!.root.querySelectorAll('button')[at]!.click()
+    if (worked) writes.at(-1)!.resolve()
+    else writes.at(-1)!.reject(new Error('denied'))
+    await flush()
+  }
+  await press(0, true)
+  await press(1, false)
+  expect(states()).toEqual(['copied', 'failed', 'idle'])
+  await press(2, true)
+  expect(states()).toEqual(['idle', 'failed', 'copied'])
+  await press(2, true)
+  expect([states(), said]).toEqual([['idle', 'failed', 'copied'], ['INV-1', 'INV-3', 'INV-3']])
 })
 
 test('a write that settles after the unmount emits nothing and starts no timer', async () => {
@@ -185,13 +210,13 @@ test('icon only: no words, the label names it; attributes land on the button, cl
   expect(copy.button.classList.contains('mine')).toBe(false)
 })
 
-test('icon only: a refusal is said in words, with the same name; the next press takes them away', async () => {
+test('icon only: a refusal is said in words, which stand in its name too; the next press takes them away', async () => {
   const copy = await shown({ iconOnly: true, label: 'Copy link' })
   copy.button.click()
   writes[0]!.reject(new Error('denied'))
   await flush()
-  expect([copy.face(), copy.button.textContent?.trim(), copy.button.getAttribute('aria-label')]).toEqual(['Copy failed', 'Copy failed', 'Copy link'])
+  expect([copy.face(), copy.button.textContent?.trim(), copy.button.getAttribute('aria-label')]).toEqual(['Copy failed', 'Copy failed', 'Copy link: Copy failed'])
   copy.button.click()
   await flush()
-  expect([copy.face(), copy.button.textContent?.trim()]).toEqual([undefined, ''])
+  expect([copy.face(), copy.button.textContent?.trim(), copy.button.getAttribute('aria-label')]).toEqual([undefined, '', 'Copy link'])
 })

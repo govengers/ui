@@ -1,8 +1,13 @@
+<script lang="ts">
+/** Takes the tick off the button that copied last: only one value is in the clipboard. */
+let takeBack: (() => void) | undefined
+</script>
+
 <script setup lang="ts">
 // CopyButton: copies `value` and says what became of it, in place and to assistive technology
-// (D123). Copied is the tick every Button shows when it went through; a refusal is said in words, also
-// where the button is an icon alone, because the person has to do something else now. Its name stays
-// the label. A write that settles after a newer press, another value or the unmount does nothing.
+// (D123). Copied is the tick every Button shows when it went through; the one before loses its tick then.
+// A refusal is said in words, also where the button is an icon alone, because the person has to do
+// something else now. A write that settles after a newer press, another value or the unmount does nothing.
 import { computed, nextTick, onBeforeUnmount, ref, useAttrs, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
@@ -21,6 +26,8 @@ const props = withDefaults(defineProps<{
   variant?: 'ghost' | 'secondary' | 'primary' | undefined
   /** `link` where the value is an address. */
   icon?: 'copy' | 'link' | undefined
+  /** An empty `value` does the same. */
+  disabled?: boolean | undefined
 }>(), { size: 'sm', variant: 'ghost', icon: 'copy' })
 
 const emit = defineEmits<{ copied: []; failed: [] }>()
@@ -35,6 +42,8 @@ const state = ref<State>('idle')
 const said = ref<State>('idle')
 const name = computed(() => props.label ?? t('ui.copy'))
 const failed = computed(() => state.value === 'failed')
+/** With the refusal, for that is what stands on the button then: who speaks to it says what is read there. */
+const called = computed(() => (failed.value ? `${name.value}: ${t('ui.copyFailedShort')}` : name.value))
 const message = computed(() => ({ idle: '', copied: t('ui.copied'), failed: t('ui.copyFailedShort') })[said.value])
 
 /** The press whose write may still speak; anything newer makes it stale. */
@@ -49,8 +58,6 @@ function show(next: State): void {
 }
 
 async function copy(): Promise<void> {
-  // Nothing to copy (a value emptied while its dialog fades out): the clipboard keeps what it holds.
-  if (props.value === '') return
   const mine = ++current
   if (state.value === 'failed') show('idle')
   said.value = 'idle'
@@ -62,22 +69,33 @@ async function copy(): Promise<void> {
     await nextTick()
   }
   if (mine !== current) return
+  if (worked) {
+    if (takeBack !== rest) takeBack?.()
+    takeBack = rest
+  }
   show(worked ? 'copied' : 'failed')
   if (worked) emit('copied')
   else emit('failed')
 }
 
+/** Another button copied. A refusal stays, that is about this one. */
+function rest(): void {
+  if (state.value === 'copied') show('idle')
+}
 function forget(): void {
   current += 1
   show('idle')
 }
 watch(() => props.value, forget)
-onBeforeUnmount(forget)
+onBeforeUnmount(() => {
+  forget()
+  if (takeBack === rest) takeBack = undefined
+})
 </script>
 
 <template>
   <span class="ui-copy-button" :class="attrs['class']" :style="attrs['style'] as string | undefined" :data-state="state">
-    <Button v-bind="buttonAttrs" :variant="variant" :size="size" :label="name" :done="state === 'copied'" @click="copy">
+    <Button v-bind="buttonAttrs" :variant="variant" :size="size" :label="called" :disabled="disabled || value === ''" :done="state === 'copied'" @click="copy">
       <template #icon><Icon :name="failed ? 'circle-exclamation-point' : icon" /></template>
       <template v-if="!iconOnly || failed" #default>
         <span class="ui-copy-button__words" aria-hidden="true">
