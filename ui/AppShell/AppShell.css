@@ -29,6 +29,7 @@
 
 .ui-app-shell__skip { position: absolute; inset-inline-start: var(--ui-space-2); top: -100%; z-index: var(--ui-z-overlay); padding: var(--ui-space-2) var(--ui-space-3); border-radius: var(--ui-radius-control); background: var(--ui-surface); color: var(--ui-ink); }
 .ui-app-shell__skip:focus { top: var(--ui-space-2); }
+@media (pointer: coarse) { .ui-app-shell__skip { display: flex; align-items: center; min-height: var(--ui-touch-min); } }
 
 /* ---- the top bar: on the chrome in `bar` and `tiles`, on the ground of the navigation in the others ---- */
 .ui-app-shell__frame { display: contents; }
