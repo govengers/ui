@@ -351,22 +351,31 @@ describe('what was written for a new card', () => {
     const refused = () => lane('stand').querySelector<HTMLElement>('.ui-board__refused')
     expect(field('stand')!.value).toBe('Tricyc')
     expect(refused()!.textContent).toContain('Unicycle')
-    // It is no card yet, so it does not count; trying the same again would change nothing, and the field is taken.
+    // It is no card yet, so it does not count; trying the same again would change nothing.
     expect(heading('stand').textContent).toContain('3/3')
-    expect([...refused()!.querySelectorAll('button')].map((one) => one.textContent!.trim())).toEqual(['Discard'])
-    await type('stand', '')
     expect([...refused()!.querySelectorAll('button')].map((one) => one.textContent!.trim())).toEqual(['Edit', 'Discard'])
+    // It is put right where it stands: what is being written above stays there.
     button(refused()!, 'Edit').click()
     await settle(1)
-    expect([refused(), field('stand')!.value]).toEqual([null, 'Unicycle'])
+    const words = refused()!.querySelector('textarea')!
+    expect([document.activeElement === words, words.value, words.closest('form')!.querySelector('label')?.textContent, field('stand')!.value]).toEqual([true, 'Unicycle', 'Edit “Unicycle”', 'Tricyc'])
+    words.value = 'Unicycle, red'
+    words.dispatchEvent(new Event('input'))
+    await nextTick()
+    key(words, 'Escape')
+    await settle(1)
+    expect([refused()!.querySelector('p')!.textContent, document.activeElement?.textContent?.trim()]).toEqual(['Unicycle, red', 'Edit'])
+    button(refused()!, 'Edit').click()
+    await settle(1)
+    key(refused()!.querySelector('textarea')!, 'Enter')
+    await settle(1)
+    expect([refused(), asked.map(({ title }) => title), field('stand')!.value]).toEqual([null, ['Unicycle', 'Unicycle, red'], 'Tricyc'])
     // One that got no answer can be sent again as it is.
-    await type('stand', 'Unicycle', true)
-    await type('stand', 'Tricyc')
     asked[1]!.settle(new Error('offline'))
     await settle(1)
     button(refused()!, 'Retry').click()
     await settle(1)
-    expect(asked.map(({ title }) => title)).toEqual(['Unicycle', 'Unicycle', 'Unicycle'])
+    expect(asked.map(({ title }) => title)).toEqual(['Unicycle', 'Unicycle, red', 'Unicycle, red'])
     expect(focused()).toBe('stand New repair in On the stand')
   })
   test('goes with the person: not a word of it, sent or not, is there for the next one', async () => {

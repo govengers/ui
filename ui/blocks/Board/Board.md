@@ -66,7 +66,7 @@ Do not load:
 | `move` | `MutationTarget<Params, Body, Item>` | required | answers the moved item and upserts into the read's resource |
 | `moveArgs` | `(item, placement) => { parameters, body }` | required | `placement` is `{ column, index, before, after, rank }`; without a `rankField` only `column` says something |
 | `moveError` | `(failure, item) => string \| undefined` | - | why a move was refused, in the words of the application; else the general ones |
-| `create` | `(title, placement) => Promise<unknown>` | - | gives every column a plus. The card stands there from Enter on, with a ring until this answers. Rejects when it was refused: the text comes back into the field with the reason, or, when the next one is being written there, the card stays with the reason and Discard, with Retry where that may help, and with Edit as soon as the field is free |
+| `create` | `(title, placement) => Promise<unknown>` | - | gives every column a plus. The card stands there from Enter on, with a ring until this answers. Rejects when it was refused: the text comes back into the field with the reason, or, when the next one is being written there, the card stays with the reason, Edit, Discard, and Retry where the same may go through a moment later |
 | `createLabel` | `string` | "New card" | "New repair" |
 | `sum` | `(items, column) => string` | - | a sum in the header: "12.5 h". Of the loaded cards. It gives way where the name of the column needs the room |
 | `cardActions` | `(item) => MenuEntry[]` | - | under the moves in the menu of a card |

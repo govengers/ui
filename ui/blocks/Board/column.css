@@ -61,6 +61,7 @@
 .ui-board__why { display: flex; gap: var(--ui-space-1); color: var(--ui-danger); font-weight: var(--ui-weight-normal); }
 .ui-board__why > :first-child { flex: none; margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); }
 .ui-board__code { white-space: nowrap; }
+.ui-board__refused > form { margin-block: 0; }
 .ui-board__refused > div { display: flex; flex-wrap: wrap; gap: var(--ui-space-1); }
 /* Written and on its way to the server: it has its place already. The ring comes where that takes a moment. */
 .ui-board__coming { display: flex; justify-content: space-between; gap: var(--ui-space-2); color: var(--ui-muted); font-weight: var(--ui-weight-medium); line-height: 1.4; overflow-wrap: anywhere; transition: opacity var(--ui-duration) var(--ui-ease-out); }

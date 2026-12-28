@@ -12,6 +12,8 @@ export interface NewCard {
   problem?: string | undefined
   /** Trying it again as it is may help. */
   temporary?: boolean | undefined
+  /** It is put right where it stands: the words now. */
+  draft?: string | undefined
 }
 /** The field of a column: it keeps its words while it is closed. */
 export interface Writing {
@@ -48,6 +50,7 @@ export function useNewCards({ create, top, reason, temporary, missing, refused }
 
   const inColumn = (column: string): readonly NewCard[] => coming.get(column) ?? []
   const leave = (column: string, card: NewCard): void => void coming.set(column, inColumn(column).filter((other) => other !== card))
+  const alter = (column: string, card: NewCard, now: Partial<NewCard>): void => void coming.set(column, inColumn(column).map((other) => (other === card ? { ...card, ...now } : other)))
 
   function open(column: string): void {
     const field = fields.get(column)
@@ -92,7 +95,7 @@ export function useNewCards({ create, top, reason, temporary, missing, refused }
         Object.assign(field, { title, problem })
         return leave(column, card)
       }
-      coming.set(column, inColumn(column).map((other) => (other === card ? { ...card, problem, temporary: temporary(failure) } : other)))
+      alter(column, card, { problem, temporary: temporary(failure) })
       refused(title, problem)
     }
   }
@@ -105,10 +108,15 @@ export function useNewCards({ create, top, reason, temporary, missing, refused }
       leave(column, card)
       return make(column, card.title)
     },
-    /** Its words go back into the field, which is free: open(), or nothing is in it. */
-    edit(column: string, card: NewCard): void {
+    /** In its place, so that what is being written in the field above stays there. */
+    edit: (column: string, card: NewCard, draft = card.title): void => alter(column, card, { draft }),
+    /** What was changed stays with it. */
+    endEdit: (column: string, card: NewCard): void => alter(column, card, { draft: undefined, title: card.draft?.trim() || card.title }),
+    async send(column: string, card: NewCard): Promise<void> {
+      const title = card.draft?.trim() ?? ''
+      if (title === '') return alter(column, card, { problem: missing() })
       leave(column, card)
-      fields.set(column, reactive({ open: true, title: card.title, problem: card.problem }))
+      await make(column, title)
     },
     discard: leave,
     /** Somebody is writing, or something written is not a card yet: the columns are needed for it. */
