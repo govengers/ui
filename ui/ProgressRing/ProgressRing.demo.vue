@@ -29,9 +29,9 @@ const share = computed(() => ticked.value.length / steps.length)
 <template>
   <section>
     <h2>One share, and where the rest is still to do</h2>
-    <Card title="Fire safety training 2026">
+    <Card class="wide" title="Fire safety training 2026">
       <div class="training">
-        <ProgressRing size="lg" label="Have done it" :value="73 / 90" detail="73 of 90 people" />
+        <ProgressRing size="lg" label="Have done it" :value="73 / 90" detail="73 of 90 people, 17 to go" />
         <ul class="teams" role="list">
           <li v-for="team in teams" :key="team.team">{{ team.team }} <ProgressRing size="sm" label="Done" :value="team.done / team.people" :detail="`${team.done} of ${team.people}`" /> <b v-if="team.people > team.done">{{ team.people - team.done }} to go</b><span v-else>everybody</span></li>
         </ul>
@@ -46,9 +46,9 @@ const share = computed(() => ticked.value.length / steps.length)
   </section>
   <section>
     <h2>It follows what is ticked</h2>
-    <Card title="Before the shop opens">
+    <Card class="slim" title="Before the shop opens">
       <div class="opening">
-        <div role="status"><ProgressRing label="Done" :value="share" :detail="`${ticked.length} of ${steps.length} steps`" /></div>
+        <div role="status"><ProgressRing label="Done" :value="share" :detail="ticked.length < steps.length ? `${ticked.length} of ${steps.length}, ${steps.length - ticked.length} to go` : 'Nothing left to do'" /></div>
         <div class="steps"><Checkbox v-for="step in steps" :key="step" v-model="ticked" :value="step" :label="step" /></div>
       </div>
     </Card>
@@ -85,6 +85,8 @@ const share = computed(() => ticked.value.length / steps.length)
 </template>
 
 <style scoped>
+.wide { max-width: 60rem; }
+.slim { max-width: 42rem; }
 .training { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-6) var(--ui-space-12); }
 .training > * { flex: none; }
 .teams { display: grid; flex: 0 1 24rem; min-width: min(18rem, 100%); margin: 0; padding: 0; list-style: none; font-size: var(--ui-text-sm); }

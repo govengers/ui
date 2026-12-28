@@ -37,7 +37,7 @@ high as a line of text.
 | this card | always | the contract |
 | `ProgressRing.vue` | to use it: skim; to change it: read | the behaviour |
 | `ui/ShareBar/shares.ts` | when changing it | how a percentage is written near 0 and 100 |
-| `ui/tokens.css` | only when changing the look | `--ui-chart`, `--ui-track` |
+| `ui/tokens.css` | only when changing the look | `--ui-chart`, `--ui-border-strong` |
 
 Do not load:
 
@@ -57,8 +57,8 @@ Do not load:
 | `label` | `string` | required | what the share is of; shown beside the ring, read out only with `size="sm"` or `show="ring"` |
 | `value` | `number \| null` | required | a fraction: 0.72 is 72%. Above 1 the number says it and the ring is full. `null`, or 0 / 0: not known, which is said |
 | `detail` | `string` | none | the amounts: "73 of 90 people". A percentage alone hides how many |
-| `size` | `sm \| md \| lg` | `md` | 1rem beside a line of text, which is `detail` or else the percentage; 3.25rem; 7rem |
-| `show` | `all \| ring` | `all` | `ring`: without its words, where the heading beside it already says them |
+| `size` | `sm \| md \| lg` | `md` | 1rem beside a line of text, which is `detail` or else the percentage; 3.5rem; 7rem |
+| `show` | `all \| ring` | `all` | `ring`: without its words, where the heading beside it already says them. The percentage stays in the ring, and why there is none beside it; with `sm` there is no room in it and nothing is shown but the ring: the number has to stand next to it |
 | `missing` | `string` | "Not known yet" | why there is no value: "Only the management sees this" |
 | `loading` | `boolean` | `false` | without a value it keeps the place; a share that is there stays |
 

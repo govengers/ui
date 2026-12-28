@@ -25,8 +25,8 @@ const props = withDefaults(defineProps<{
 
 const { t, locale } = useI18n()
 
-/** In hundredths of the ring's width: a line of 3, 5 and 9 px, a thin one of 1 px, and its dashes. */
-const sizes = { sm: { stroke: 18, thin: 6.25, dashes: '9 7.667' }, md: { stroke: 9.6, thin: 1.9, dashes: '4 3.143' }, lg: { stroke: 8, thin: 0.9, dashes: '2 1.571' } }
+/** In hundredths of the ring's width: a line of 3, 5 and 9 px, a thin one of 1, 1.5 and 2 px, and its dashes. */
+const sizes = { sm: { stroke: 18, thin: 6.25, dashes: '9 7.667' }, md: { stroke: 9, thin: 2.7, dashes: '4 3.143' }, lg: { stroke: 8, thin: 1.8, dashes: '2 1.571' } }
 const drawn = computed(() => sizes[props.size])
 const stroke = computed(() => drawn.value.stroke)
 const radius = computed(() => 50 - stroke.value / 2)
@@ -58,7 +58,7 @@ const image = computed(() => (props.show === 'ring' || props.size === 'sm' ? { r
         <circle v-if="share === undefined" cx="50" cy="50" :r="radius" pathLength="100" class="ui-ring__unknown" :style="{ strokeDasharray: drawn.dashes }" />
         <template v-else>
           <!-- Both are there from the first paint on, so that each new value is reached from the old one. -->
-          <circle cx="50" cy="50" :r="radius" pathLength="100" class="ui-ring__rest" :stroke-width="stroke" :style="{ strokeDasharray: `0 ${long + gap} ${Math.max(0, 100 - long - 2 * gap)} 200` }" />
+          <circle cx="50" cy="50" :r="radius" pathLength="100" class="ui-ring__rest" :style="{ strokeDasharray: `0 ${long + gap} ${Math.max(0, 100 - long - 2 * gap)} 200` }" />
           <circle cx="50" cy="50" :r="radius" pathLength="100" class="ui-ring__arc" :stroke-width="stroke" :data-none="long === 0 || undefined" :style="{ strokeDasharray: `${long} 200` }" />
         </template>
       </svg>
@@ -80,7 +80,7 @@ const image = computed(() => (props.show === 'ring' || props.size === 'sm' ? { r
 .ui-ring[data-size="lg"] { column-gap: var(--ui-space-5); }
 
 /* The waiting ring too, which would have the size of a waiting face otherwise. */
-.ui-ring .ui-ring__drawing { position: relative; display: grid; flex: none; place-items: center; width: 3.25rem; aspect-ratio: 1; }
+.ui-ring .ui-ring__drawing { position: relative; display: grid; flex: none; place-items: center; width: 3.5rem; aspect-ratio: 1; }
 .ui-ring[data-size="sm"] .ui-ring__drawing { width: 1rem; }
 .ui-ring[data-size="lg"] .ui-ring__drawing { width: 7rem; }
 .ui-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; overflow: visible; transform: rotate(-90deg); }
@@ -88,7 +88,9 @@ const image = computed(() => (props.show === 'ring' || props.size === 'sm' ? { r
 [dir="rtl"] .ui-ring svg { transform: rotate(-90deg) scaleY(-1); }
 
 .ui-ring circle { fill: none; }
-.ui-ring__rest { stroke: var(--ui-track); }
+/* What is missing is a thin line, what is there a thick one: both are seen at once, in every look and at 1rem. A pale
+   band of the same width is not: it is either too pale, or too close to the arc. */
+.ui-ring__rest { stroke: var(--ui-border-strong); stroke-width: var(--thin); }
 .ui-ring__arc { stroke: var(--ui-chart); }
 .ui-ring__rest, .ui-ring__arc { transition: stroke-dasharray calc(var(--ui-moves) * var(--ui-duration-slow)) var(--ui-ease), visibility 0s; }
 /* Nothing is no dot at the top; on its way there the arc is still seen. */
@@ -107,9 +109,5 @@ const image = computed(() => (props.show === 'ring' || props.size === 'sm' ? { r
 .ui-ring__drawing.ui-skeleton { place-items: stretch; mask: radial-gradient(closest-side, transparent calc(100% - var(--stroke) * 2%), black calc(100% - var(--stroke) * 2% + 1px)); }
 
 @media print { .ui-ring circle { print-color-adjust: exact; } }
-/* Few colours: the rest is a thin line and what is there a thick one. */
-@media (forced-colors: active) {
-  .ui-ring circle { forced-color-adjust: none; stroke: CanvasText; }
-  .ui-ring__rest { stroke-width: var(--thin); }
-}
+@media (forced-colors: active) { .ui-ring circle { forced-color-adjust: none; stroke: CanvasText; } }
 </style>
