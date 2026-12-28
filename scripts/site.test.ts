@@ -85,6 +85,18 @@ describe('the published files', () => {
     expect(text('ui/submit.md')).not.toContain('- Data:')
   })
 
+  test('a sample names every view, also one behind an address with choices, and where its rows stand', () => {
+    const chat = text('apps/chat.md')
+    expect(chat).toContain('- **Conversation** `/(chats|c|d)/:id?/(t)?/:thread?`, [Conversation.vue](')
+    expect(chat).toContain('No calls: Loftbell keeps its rows')
+    expect(chat).toContain('/demo/src/samples/chat/README.md)')
+    for (const sample of collection.samples) {
+      const page = text(`apps/${sample.id}.md`)
+      expect(page, sample.id).toContain('\n## Data\n')
+      expect(page, sample.id).not.toMatch(/Calls: \.|\(\.\*\)/)
+    }
+  })
+
   test('a link in code stays as it is written: it belongs to the application somebody makes', () => {
     expect(text('patterns/adding-the-in-app-agent.md')).toContain('`[Order 1042](/orders/1042)`')
   })

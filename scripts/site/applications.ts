@@ -35,12 +35,16 @@ export async function readApplication(collection: Collection, entry: SampleEntry
   const folder = `demo/src/samples/${entry.id}`
   const views = flat(sample.routes).flatMap(({ path, route }): View[] => {
     const written = /import\(\s*["'](.+?)["']/.exec(String(route.component ?? ''))?.[1]
-    if (written === undefined || path.includes('(')) return []
+    // What catches every other address is no view of its own.
+    if (written === undefined || path.includes('(.*)')) return []
     const file = fileOf(collection, folder, posix.normalize(posix.join(folder, written)))
-    return [{ path, title: titleOf(sample, route), file, pieces: piecesOf(collection, file, folder) }]
+    return [{ path: readable(path), title: titleOf(sample, route, file), file, pieces: piecesOf(collection, file, folder) }]
   })
   return { entry, sample, views }
 }
+
+/** An address as somebody reads it: `/:kind(chats|c|d)/:id?` is `/(chats|c|d)/:id?`, `/:number(\\d+)?` is `/:number?`. */
+const readable = (path: string): string => path.replace(/:\w+(\([\w|]+\))/g, '$1').replace(/(:\w+)\([^)]*\)/g, '$1')
 
 function flat(routes: readonly RouteRecordRaw[], above = ''): { path: string; route: RouteRecordRaw }[] {
   return routes.flatMap(route => {
@@ -56,11 +60,11 @@ function fileOf(collection: Collection, folder: string, guess: string): string {
   return found === undefined ? guess : `${folder}/${found}`
 }
 
-/** `meta.title` is a key of the messages; without it the last part of the route's name says what it is. */
-function titleOf(sample: Sample, route: RouteRecordRaw): string {
+/** `meta.title` is a key of the messages; without it the route's name says what it is, or its file. */
+function titleOf(sample: Sample, route: RouteRecordRaw, file: string): string {
   const key = route.meta?.['title']
   const said = typeof key === 'string' ? key.split('.').reduce<unknown>((at, part) => (at as Record<string, unknown> | undefined)?.[part], sample.messages.en) : undefined
-  return typeof said === 'string' ? said : String(route.name ?? route.path).split('.').map((part, index) => (index === 0 ? part[0]!.toUpperCase() + part.slice(1) : part)).join(', ')
+  return typeof said === 'string' ? said : String(route.name ?? basename(file, '.vue')).split('.').map((part, index) => (index === 0 ? part[0]!.toUpperCase() + part.slice(1) : part)).join(', ')
 }
 
 /** Every piece the file imports, itself or through another file of the sample; a recipe counts as one. */
@@ -102,6 +106,9 @@ export function applicationMarkdown(collection: Collection, { entry, sample, vie
   const tables = Object.entries((sample.world?.fields ?? {}) as Record<string, readonly { name: string; type: string; enum?: readonly string[] }[]>)
   /** What the author says of the folders, as the first lines of its index. */
   const told = /^(?:\/\/.*\n)+/.exec(readFileSync(join(collection.root, folder, 'index.ts'), 'utf8'))?.[0].trim().split('\n').map(line => line.replace(/^\/\/ ?/, '')) ?? []
+  const calls = Object.keys(sample.world?.calls ?? {}).filter(name => name !== 'undo')
+  /** Without calls the rows a view shows are not those of the server: the application keeps them itself. */
+  const kept = `keeps its rows and what is done with them in files of its own, named under Source`
   const plain = ['Page', 'PageHeader', 'Button', 'Icon', 'Card', 'format', 'agent', 'now', 'place', 'modal', 'focus', 'submit', 'theme']
   return `${[
     `# ${entry.name}`,
@@ -114,15 +121,15 @@ export function applicationMarkdown(collection: Collection, { entry, sample, vie
       const recipe = view.file.startsWith('pages/')
       return `- **${view.title}** \`${view.path}\`, ${recipe ? `the recipe ${link(basename(view.file, '.vue'))} as it is` : `[${basename(view.file)}](${sourceOf(collection, view.file)})`}${pieces.length > 0 && !recipe ? `: ${pieces.map(link).join(', ')}` : ''}`
     }).join('\n'),
+    '## Data',
     ...(tables.length > 0 ? [
-      '## Data',
       `The tables of its [world](${relative(address, 'patterns/working-without-a-backend.md')}), a server that runs in the browser. Fields a list can filter and sort by:`,
       tables.map(([name, fields]) => `- \`${name}\`: ${fields.filter(field => field.name !== 'id').map(field => field.enum ? `${field.name} (${field.enum.join(', ')})` : field.name).join(', ')}`).join('\n'),
-      `Calls: ${Object.keys(sample.world?.calls ?? {}).filter(name => name !== 'undo').map(name => `\`${name}\``).join(', ')}.`,
-    ] : []),
+      calls.length > 0 ? `Calls: ${calls.map(name => `\`${name}\``).join(', ')}.` : `No calls: ${entry.name} ${kept}.`,
+    ] : [`${entry.name} ${kept}.`]),
     '## Source',
     ...(told.length > 1 ? [`\`\`\`text\n${told.join('\n')}\n\`\`\``] : []),
-    `[${folder}](${sourceOf(collection, folder)}). Copy the pieces and recipes with \`copy.mjs\`; take from the views what your page needs and write your own texts and data.`,
+    `[${folder}](${sourceOf(collection, folder)})${existsSync(join(collection.root, folder, 'README.md')) ? `, put together as its [README](${sourceOf(collection, `${folder}/README.md`)}) says` : ''}. Copy the pieces and recipes with \`copy.mjs\`; take from the views what your page needs and write your own texts and data.`,
     '## Prompt',
     `\`\`\`\n${applicationPrompt(entry)}\n\`\`\``,
   ].join('\n\n')}\n`
