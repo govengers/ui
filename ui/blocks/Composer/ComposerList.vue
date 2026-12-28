@@ -20,7 +20,7 @@ onMounted(() => {
   panel.value.showPopover()
   // Once: it does not change sides while one types.
   const above = props.anchor?.getBoundingClientRect().top ?? 0
-  const placement = above > panel.value.offsetHeight + 2 * screenEdge || above > innerHeight / 2 ? 'top' : 'bottom'
+  const placement = above > panel.value.offsetHeight + 2 * screenEdge || above > window.innerHeight / 2 ? 'top' : 'bottom'
   leave = follow(() => props.anchor, panel.value, () => ({ placement, align: 'start', gap: 6 }), () => emit('close'))
 })
 onBeforeUnmount(() => leave())

@@ -3,6 +3,7 @@ import { afterEach, expect, spyOn, test } from 'bun:test'
 import { h, ref, shallowRef, type Component } from 'vue'
 import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
 import { usePopovers } from '../../../scripts/test/popover'
+import { TestResizeObserver } from '../../../scripts/test/resize'
 import Composer from './Composer.vue'
 import type { ComposerChip, ComposerMessage, ComposerTrigger } from './composer'
 import { switchGuard } from './sending'
@@ -342,7 +343,7 @@ test('a list that is still looked for when the message goes out does not open ov
   let found = (_: { value: string; label: string }[]): void => {}
   const { view, calls, field } = await mountComposer({ triggers: [{ sign: '#', label: 'Places', options: () => new Promise((resolve) => { found = resolve }) }] })
   await type(field, 'In #v')
-  key(field, 'Enter')
+  button(view).click()
   calls[0]!.accept()
   await settle()
   found([{ value: 'vans', label: 'vans' }])
@@ -487,4 +488,132 @@ test('sending does not submit a form around it', async () => {
   await settle()
   view.root.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
   expect(submitted).toBe(0)
+})
+
+/** A server that finds when the test says so. */
+function slowly(sign: string) {
+  const found: ((labels: string[]) => void)[] = []
+  const trigger: ComposerTrigger = { sign, label: 'People', options: () => new Promise((resolve) => found.push((labels) => resolve(labels.map((label) => ({ value: label, label }))))) }
+  return { found, trigger }
+}
+
+test('Enter before anybody knows what fits waits: a list that comes is shown first, and where nothing fits the message goes out', async () => {
+  const { found, trigger } = slowly('@')
+  const { view, field, text, sent } = await mountComposer({ triggers: [trigger] })
+  await type(field, 'Meet @me')
+  expect(key(field, 'Enter').defaultPrevented).toBe(true)
+  expect(sent()).toEqual([])
+  found[0]!(['Meret Aalto'])
+  await settle()
+  expect([sent().length, view.root.querySelectorAll('[role="option"]').length]).toEqual([0, 1])
+  key(field, 'Enter')
+  await settle()
+  expect([sent().length, text.value]).toEqual([0, 'Meet @Meret Aalto '])
+
+  await type(field, 'Meet @ten')
+  key(field, 'Enter')
+  found.at(-1)!([])
+  await settle()
+  expect(sent()).toEqual(['Meet @ten'])
+})
+
+test('a list that was open does nothing to the text of another conversation', async () => {
+  let ran = 0
+  sessionStorage.setItem('ui-draft:vans', 'Van 2 is due on Thursday')
+  const triggers: ComposerTrigger[] = [{ sign: '/', label: 'Commands', first: true, options: [{ value: 'new', label: 'New conversation', run: () => { ran++ } }] }]
+  const { view, field, text, change } = await mountComposer({ draftKey: 'orders', triggers })
+  await type(field, '/n')
+  await settle()
+  expect(view.root.querySelector('[role="listbox"]')).not.toBeNull()
+  await change({ draftKey: 'vans' })
+  expect(view.root.querySelector('[role="listbox"]')).toBeNull()
+  key(field, 'Enter')
+  expect([ran, text.value]).toEqual([0, 'Van 2 is due on Thursday'])
+})
+
+test('one message leaves at a time, and Stop can be pressed while a file goes up', async () => {
+  let stopped = 0
+  const { view, calls, field, chips, change, sent } = await mountComposer({ answering: true, stop: () => { stopped++ } })
+  await type(field, 'And the hospital?')
+  key(field, 'Enter')
+  chips.value = [{ id: 'a', label: 'Van 3.jpg', progress: 0.5 }]
+  await type(field, 'See the photo')
+  key(field, 'Enter')
+  await settle()
+  expect(button(view).disabled).toBe(false)
+  button(view).click()
+  expect(stopped).toBe(1)
+  await change({ answering: false })
+  chips.value = [{ id: 'a', label: 'Van 3.jpg', progress: 1 }]
+  await settle()
+  expect(sent()).toEqual(['And the hospital?'])
+  calls[0]!.accept()
+  await settle()
+  expect(sent()).toEqual(['And the hospital?', 'See the photo'])
+})
+
+test('a file that is taken away after Send takes the press back', async () => {
+  const { calls, field, text, chips } = await mountComposer()
+  chips.value = [{ id: 'a', label: 'Van 3.jpg', progress: 0.5 }]
+  await type(field, 'See the photo')
+  key(field, 'Enter')
+  await settle()
+  chips.value = []
+  await settle()
+  expect([calls.length, text.value]).toEqual([0, 'See the photo'])
+})
+
+test('what was held after a failed answer goes out by hand only, also after a later answer', async () => {
+  const { view, calls, field, change, sent } = await mountComposer({ answering: true, stop: () => undefined })
+  await type(field, 'How late?')
+  key(field, 'Enter')
+  await change({ answering: false, hold: true })
+  await type(field, 'Forget that')
+  key(field, 'Enter')
+  calls[0]!.accept()
+  await change({ answering: true, hold: false })
+  await change({ answering: false })
+  expect(sent()).toEqual(['Forget that'])
+  named(view, 'Send now')!.click()
+  expect(sent()).toEqual(['Forget that', 'How late?'])
+})
+
+test('a message on its way is no draft of the conversation that was left, unless it is refused', async () => {
+  const { view, calls, field, text, change, sent } = await mountComposer({ draftKey: 'orders', answering: true })
+  await type(field, 'Going north')
+  key(field, 'Enter')
+  await change({ answering: false, hold: true })
+  // Held, and another one is sent beside it.
+  await type(field, 'Go')
+  expect(sent()).toEqual([])
+  key(field, 'Enter')
+  await change({ draftKey: 'vans' })
+  calls[0]!.accept()
+  await settle()
+  await change({ draftKey: 'orders' })
+  expect(text.value).toBe('Going north')
+
+  // Sent, left, and back before the answer: it is not there to be sent twice.
+  key(field, 'Enter')
+  await settle()
+  await change({ draftKey: 'vans' })
+  await change({ draftKey: 'orders' })
+  expect([text.value, button(view).getAttribute('aria-busy')]).toEqual(['', 'true'])
+  await type(field, 'And back')
+  calls[1]!.refuse(Object.assign(new Error('refused'), { fields: { text: 'Links are not allowed here.' } }))
+  await settle()
+  expect([text.value, failure(view)]).toEqual(['Going north\n\nAnd back', 'Links are not allowed here.'])
+})
+
+test('where the tools have no room the formats stand behind one button', async () => {
+  const { view } = await mountComposer({ attach: true, formats: ['bold', 'code'] })
+  const names = () => [...view.root.querySelectorAll('.ui-composer-tools > button, .ui-composer-tools > * > button')].map((one) => one.getAttribute('aria-label'))
+  expect(names()).toEqual(['Attach a file', 'Bold', 'Code'])
+  const row = view.root.querySelector<HTMLElement>('.ui-composer__tools')!
+  Object.defineProperty(row, 'clientWidth', { value: 80, configurable: true })
+  Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { value: 32, configurable: true })
+  TestResizeObserver.last!.report()
+  await settle()
+  Reflect.deleteProperty(HTMLElement.prototype, 'offsetWidth')
+  expect(names()).toEqual(['Attach a file', 'Formatting'])
 })

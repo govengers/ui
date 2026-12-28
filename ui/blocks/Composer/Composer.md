@@ -4,7 +4,7 @@ tier: block
 group: Conversation
 line: Field for a message: files, @ and / lists, a draft, Send and Stop in one place
 intent: [message composer, chat input, message box, prompt box, prompt input, reply box, comment box, chat textarea, send message, mention people, slash commands, attach files to a message, stop generating]
-uses: [Button, changed, focus, format, Icon, listbox, Markdown, Menu, place, submit]
+uses: [Button, changed, FileTile, focus, format, Icon, listbox, Markdown, Menu, place, submit]
 livewire: false
 status: ready
 laws: [fittss-law, zeigarnik-effect, postels-law]
@@ -61,7 +61,7 @@ Do not load:
 | `answering` | `boolean` | `false` | an answer is on its way |
 | `stop` | `() => unknown` | - | ends it; without it there is no Stop, and a message still waits |
 | `stopAction` | `string` | - | the call behind `stop` |
-| `hold` | `boolean` | `false` | the answer failed: what waits is sent only by hand |
+| `hold` | `boolean` | `false` | the answer failed, or asks something first: what waited for it is sent only by hand, also after a later answer |
 | `offline` | `boolean` | `false` | there is no connection: a message is taken, waits over the field and goes out when it is back |
 | `triggers` | `readonly ComposerTrigger[]` | - | the signs that open a list |
 | `attach` | `boolean \| string` | `false` | files can be picked, pasted and dropped; a text narrows them as `accept` does |
@@ -114,7 +114,7 @@ its sign and label, or `insert`, or does something with `run`. `first`: only at 
 |-----|------|
 | Enter | sends. Not while a word is being composed (Japanese, Chinese), and a new line on a touch screen |
 | Shift+Enter, Ctrl or Cmd+Enter | a new line; sends everywhere |
-| Up, Down, Enter, Tab, Escape | in the open list: move, choose, close it |
+| Up, Down, Enter, Tab, Escape | in the open list: move, choose, close it. Enter while a server still looks waits for it: a list that comes is shown, without one the message goes out |
 | Backspace | in the empty field: takes the last chip away |
 | Up | in the empty field: `last` |
 | Ctrl or Cmd+B, +I | bold and italic, when they are among `formats` |
@@ -133,15 +133,16 @@ The field has the `name` and the `label`, Send and Stop are one Button with the 
 ## Gotchas
 
 - One Composer may stay while conversations change, when each has its `draftKey` and that changes together with `send`. What waits in one goes back into
-  its draft and never out in another, and its chips are there again with it; an answer that comes late, or a refusal, counts for the conversation it was sent from. Without a
-  key give it a `:key`.
-- A file that is refused after Send was pressed stops the message and is named; the next press leaves it out.
+  its draft and never out in another, and its chips are there again with it. A message on its way stands in no draft; refused, it is back in the
+  one it was sent from, with the reason. Without a key give it a `:key`.
+- A file that is refused after Send was pressed stops the message and is named; the next press leaves it out. One that is taken away then takes the press back.
 - Whoever is meant by a name: let `insert` write a sign the server knows (`@leyla`) and give MarkdownView the names, or put the record into `chips` with `run`.
 - `answering` belongs to the server's state, not to `send`: that is answered when the question has arrived.
 - For half a second after Stop turned back into Send a press sends nothing: it was meant for Stop.
-- After Stop the message that waits goes out. After a failure it stays (`hold`). Several that wait keep apart: one goes out after the answer to the one before.
+- After Stop the message that waits goes out. After a failure it stays (`hold`). Several that wait keep apart: one goes out after the answer to the one before, and one
+  leaves at a time.
 - Pressed while a file is on its way, Send takes the words and files of that moment. What is typed on is the next message; other words take the press back.
-- While a list of a server still answers the letters before, Enter and Tab neither choose nor send.
+- While a list of a server still answers the letters before, Enter and Tab choose nothing; a click takes what one sees.
 - Chips are not kept with the draft after a reload: a file is on its way up in this page only.
-- On a phone the tools fold away while the field is empty and nobody writes, and scroll sideways when they are too many.
+- On a phone the tools fold away while the field is empty and nobody writes. Where they have no room the `formats` stand behind one Button.
 - It grows to eight lines or 40 % of the screen, then the text scrolls.

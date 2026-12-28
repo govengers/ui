@@ -5,6 +5,7 @@ import { nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../Button/Button.vue'
 import Icon from '../../Icon/Icon.vue'
+import { splitName } from '../../FileTile/file'
 import { rememberFocus } from '../../focus'
 import { formatPercent } from '../../format'
 import type { ComposerChip } from './composer'
@@ -29,7 +30,8 @@ const running = (chip: ComposerChip): boolean => chip.progress !== undefined && 
       <img v-if="chip.preview" class="ui-composer-chips__preview" :src="chip.preview" alt="">
       <Icon v-else :name="chip.error ? 'circle-exclamation-point' : (chip.icon ?? 'file')" size="sm" />
       <span class="ui-composer-chips__text">
-        <span class="ui-composer-chips__name" :title="chip.label">{{ chip.label }}</span>
+        <!-- Cut in the middle: what tells two files apart stands at the end. -->
+        <span class="ui-composer-chips__name" :title="chip.label"><span class="ui-visually-hidden">{{ chip.label }}</span><span v-for="part in splitName(chip.label).filter(Boolean)" :key="part" aria-hidden="true">{{ part }}</span></span>
         <span v-if="chip.error" class="ui-composer-chips__error">{{ chip.error }}</span>
         <span v-else-if="running(chip) || chip.hint" class="ui-composer-chips__hint">{{ running(chip) ? formatPercent(chip.progress!, locale) : chip.hint }}</span>
       </span>
@@ -48,7 +50,8 @@ const running = (chip: ComposerChip): boolean => chip.progress !== undefined && 
 .ui-composer-chips__chip[data-state="failed"] > .ui-icon { color: inherit; }
 .ui-composer-chips__preview { flex: none; width: 1.75rem; height: 1.75rem; border-radius: var(--ui-radius-sm); object-fit: cover; }
 .ui-composer-chips__text { display: flex; flex-wrap: wrap; column-gap: var(--ui-space-2); min-width: 0; }
-.ui-composer-chips__name { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--ui-weight-medium); }
+.ui-composer-chips__name { display: flex; min-width: 0; max-width: 16rem; white-space: pre; font-weight: var(--ui-weight-medium); }
+.ui-composer-chips__name > :nth-child(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .ui-composer-chips__hint { color: var(--ui-muted); }
 .ui-composer-chips__bar { position: absolute; inset: auto 0 0; height: 2px; background: var(--ui-info); transform-origin: 0 50%; scale: var(--ui-composer-done) 1; transition: scale var(--ui-duration) var(--ui-ease); }
 [dir="rtl"] .ui-composer-chips__bar { transform-origin: 100% 50%; }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import Button from '../../Button/Button.vue'
 import Checkbox from '../../Checkbox/Checkbox.vue'
 import Icon from '../../Icon/Icon.vue'
@@ -36,14 +36,23 @@ function upload(files: File[]) {
 }
 const sent = ref<string[]>([])
 const line = (message: ComposerMessage) => [message.text, ...message.chips.map((chip) => chip.label)].filter(Boolean).join(', ')
+const channel = ref(false)
+/** Where a message goes, as it was ticked when Send was pressed. */
+const where = ({ stamp }: ComposerMessage) => (stamp ? 'Morning round and Drivers' : 'Morning round')
 function send(message: ComposerMessage) {
-  sent.value = [`Sent: ${line(message)}`, ...sent.value].slice(0, 3)
+  sent.value = [`Sent to ${where(message)}: ${line(message)}`, ...sent.value].slice(0, 3)
 }
 async function plan(message: ComposerMessage) {
   await answer(600)
-  sent.value = [`Goes out tomorrow at 08:00: ${line(message)}`, ...sent.value].slice(0, 3)
+  sent.value = [`Goes to ${where(message)} tomorrow at 08:00: ${line(message)}`, ...sent.value].slice(0, 3)
 }
-const channel = ref(false)
+const joined = ref(false)
+const night = ref<InstanceType<typeof Composer> | null>(null)
+async function join() {
+  joined.value = true
+  await nextTick()
+  night.value?.focus()
+}
 
 // An agent: Send turns into Stop, what is asked meanwhile waits.
 const answering = ref(false)
@@ -96,7 +105,7 @@ const modeItems = computed(() => [
   <section>
     <h2>A message with files, people and formatting</h2>
     <div class="place">
-      <Composer v-model="text" v-model:chips="chips" label="Message Morning round" :send="send" action="sendMessage" attach :formats="['bold', 'italic', 'link', 'code']" :triggers="triggers" :send-options="[{ label: 'Tomorrow at 08:00', icon: 'clock', send: plan }]" @files="upload">
+      <Composer v-model="text" v-model:chips="chips" label="Message Morning round" :send="send" :stamp="channel" action="sendMessage" attach :formats="['bold', 'italic', 'link', 'code']" :triggers="triggers" :send-options="[{ label: 'Tomorrow at 08:00', icon: 'clock', send: plan }]" @files="upload">
         <template #below><Checkbox v-model="channel" label="Show it in Drivers, too" /></template>
       </Composer>
       <ul v-if="sent.length > 0" class="sent" aria-live="polite"><li v-for="each in sent" :key="each">{{ each }}</li></ul>
@@ -136,7 +145,7 @@ const modeItems = computed(() => [
     <div class="place">
       <Composer v-model="edited" label="Change the message" name="change" editing :send="() => undefined" @cancel="edited = 'The invoice for the hospital goes out today, 1,284.60 EUR.'" />
       <Composer label="Message Announcements" :send="send" closed="Leyla Sandkamp posts here. You can react and reply." />
-      <Composer label="Message Night shift" :send="send" closed="Join this channel to write in it."><template #closed><Button size="sm" variant="primary">Join</Button></template></Composer>
+      <Composer ref="night" label="Message Night shift" :send="() => undefined" :closed="joined ? undefined : 'Join this channel to write in it.'"><template #closed><Button size="sm" variant="primary" @click="join">Join</Button></template></Composer>
     </div>
   </section>
 </template>

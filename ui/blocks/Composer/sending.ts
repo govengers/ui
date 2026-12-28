@@ -7,7 +7,7 @@ import { useI18n } from 'vue-i18n'
 import { own } from '../../changed'
 import { errorText, fieldText, type Translate } from '../../submit'
 import { uploading, type ComposerChip, type ComposerMessage, type ComposerSend } from './composer'
-import { forgetDraft, useDraft } from './draft'
+import { giveBack, joined, useDraft } from './draft'
 
 /** Milliseconds after Stop turned back into Send in which a press on that button sends nothing: the second click of a double click, or a press meant for Stop as the answer ends by itself. */
 export const switchGuard = 500
@@ -37,6 +37,19 @@ export interface SendingOptions {
   place: () => string | undefined
 }
 
+/** A message that is on its way. */
+interface Flight {
+  message: ComposerMessage
+  /** The words as they stand in the field or among those that wait. */
+  raw: string
+  /** Its conversation was left, or the Composer closed: it stands nowhere any more. */
+  out: boolean
+}
+
+/** What was typed or added since. */
+const without = (text: string, raw: string): string => (text === raw ? '' : text.startsWith(raw) ? text.slice(raw.length).trimStart() : text)
+const others = (all: readonly ComposerChip[], { chips }: ComposerMessage): readonly ComposerChip[] => all.filter((chip) => !chips.some(({ id }) => id === chip.id))
+
 /** Why it was not sent: what the server says about the text, else what happened. */
 function reason(failure: unknown, t: Translate): string {
   const fields = (failure as { fields?: Record<string, unknown> } | null)?.fields
@@ -49,7 +62,7 @@ export function useSending({ text, chips, field, form, send, stamp, wordy, stop,
   /** The conversation that is open. */
   const here = (): string => place() ?? ''
   // By conversation: another one may be opened before the answer comes, and it is no answer to that one.
-  const flights = shallowReactive(new Set<string>())
+  const flights = shallowReactive(new Map<string, Flight>())
   const failures = shallowReactive(new Map<string, string>())
   /** Stop was taken and the answer has not ended yet. */
   const stops = shallowReactive(new Set<string>())
@@ -58,19 +71,29 @@ export function useSending({ text, chips, field, form, send, stamp, wordy, stop,
   const failure = computed({ get: () => failures.get(here()) ?? '', set: (why) => void failures.set(here(), why) })
   /** Sent while an answer was on its way or the connection gone, oldest first. Each goes out as it was sent. */
   const waiting = shallowRef<readonly ComposerMessage[]>([])
+  /** Those of them that go out by hand only: the answer they waited for failed, or they were refused. */
+  const held = shallowReactive(new Set<ComposerMessage>())
   /** The one that waited and is on its way now. */
   const leaving = shallowRef<ComposerMessage>()
   /** Pressed while a file was still on its way: the words and files of that moment go out when it is there. */
   const later = shallowRef<{ raw: string; ids: readonly string[]; stamp: unknown; by: ComposerSend | undefined }>()
-  const words = (): string => waiting.value.map((message) => message.text).filter(Boolean).join('\n\n')
-  const brought = useDraft(place, text, words)
+  /** What is not sent here yet; with the conversation that is left, without what is on its way from there. */
+  function rest(of?: string): string {
+    const flight = of === undefined ? undefined : flights.get(of)
+    const waits = waiting.value.filter((message) => message !== flight?.message)
+    return joined(...waits.map((message) => message.text), flight && waits.length === waiting.value.length ? without(text.value, flight.raw) : text.value)
+  }
+  const brought = useDraft(place, text, () => rest(), rest)
   // After the draft was kept: what waited stands in it, and goes nowhere but back to where it was written, with its files.
   const left = new Map<string, readonly ComposerChip[]>()
-  const along = (): readonly ComposerChip[] => [...waiting.value.flatMap((message) => message.chips), ...chips.value]
   watch(place, (now = '', before) => {
     if (before === undefined) return
-    left.set(before, along())
+    const flight = flights.get(before)
+    const files = [...waiting.value.flatMap((message) => message.chips), ...chips.value]
+    left.set(before, flight ? others(files, flight.message) : files)
+    if (flight) flight.out = true
     waiting.value = []
+    held.clear()
     chips.value = left.get(now) ?? []
     left.delete(now)
     stops.delete(before)
@@ -82,34 +105,44 @@ export function useSending({ text, chips, field, form, send, stamp, wordy, stop,
 
   /** The Composer is closed: nothing of it is seen any more, the draft is what is left. */
   let gone = false
-  const without = (all: readonly ComposerChip[], { chips: gone }: ComposerMessage): readonly ComposerChip[] => all.filter((chip) => !gone.some(({ id }) => id === chip.id))
+  /** What a refusal put back into the field is not something the person typed. */
+  let returned: string | undefined
 
-  /** `raw`: the words as they stand in the draft. */
-  async function go(message: ComposerMessage, raw: string, by: ComposerSend = send): Promise<boolean> {
+  /** `clear` takes it from where it stands; answers whether the message was taken. */
+  async function go(message: ComposerMessage, raw: string, clear: () => void, by: ComposerSend = send): Promise<boolean> {
     const from = here()
+    const flight: Flight = { message, raw, out: false }
     failures.delete(from)
     try {
       const answer = own(() => by(message))
       if (answer instanceof Promise) {
-        flights.add(from)
+        flights.set(from, flight)
         await answer
       }
-      if (here() === from && !gone) return true
-      forgetDraft(from, raw)
-      left.set(from, without(left.get(from) ?? [], message))
-      return false
+      if (!flight.out) clear()
+      return true
     } catch (refused) {
       failures.set(from, reason(refused, t))
+      if (flight.out) comeBack(from, flight)
       return false
     } finally {
-      flights.delete(from)
+      if (flights.get(from) === flight) flights.delete(from)
+    }
+  }
+  /** Refused, after its conversation was left: it stands there again, also when that one is open once more. */
+  function comeBack(from: string, { message, raw }: Flight): void {
+    if (here() === from && !gone) {
+      text.value = returned = joined(raw, text.value)
+      chips.value = [...message.chips, ...others(chips.value, message)]
+    } else if (from !== '') {
+      giveBack(from, raw)
+      left.set(from, [...message.chips, ...left.get(from) ?? []])
     }
   }
 
   function clear(message: ComposerMessage, raw: string): void {
-    // What was typed or added since stays.
-    text.value = text.value === raw ? '' : text.value.startsWith(raw) ? text.value.slice(raw.length).trimStart() : text.value
-    chips.value = without(chips.value, message)
+    text.value = without(text.value, raw)
+    chips.value = others(chips.value, message)
   }
 
   /** `by`: another way to send, which is asked at once: it knows no waiting. */
@@ -120,9 +153,7 @@ export function useSending({ text, chips, field, form, send, stamp, wordy, stop,
       clear(message, raw)
       return false
     }
-    const accepted = await go(message, raw, by)
-    if (accepted) clear(message, raw)
-    return accepted
+    return go(message, raw, () => clear(message, raw), by)
   }
 
   async function submit(by?: ComposerSend): Promise<boolean> {
@@ -146,7 +177,10 @@ export function useSending({ text, chips, field, form, send, stamp, wordy, stop,
 
   /** The files the press waited for are there, or one of them was refused: then it waits for the person, who knows nothing of it yet. */
   const theirs = (): readonly ComposerChip[] => chips.value.filter(({ id }) => later.value?.ids.includes(id))
-  watch(() => later.value !== undefined && !uploading(theirs()), (there) => {
+  // One of them was taken away: the press was for the message with it.
+  watch(chips, () => { if (blank.value || theirs().length < (later.value?.ids.length ?? 0)) later.value = undefined })
+  // One message at a time: what waited may be on its way in this moment.
+  watch(() => later.value !== undefined && !uploading(theirs()) && !busy.value, (there) => {
     const pressed = later.value
     if (!there || !pressed) return
     const files = theirs()
@@ -155,28 +189,27 @@ export function useSending({ text, chips, field, form, send, stamp, wordy, stop,
     if (lost.length > 0) failure.value = t('ui.composerWithout', { name: new Intl.ListFormat(locale.value).format(lost.map((chip) => chip.label)) })
     else if (!closed()) void leave(pressed.raw, files, pressed.stamp, pressed.by)
   })
-  watch(chips, () => { if (blank.value) later.value = undefined })
   watch(text, (now) => {
-    if (now !== brought()) failure.value = ''
+    if (now !== brought() && now !== returned) failure.value = ''
+    returned = undefined
     // More words are the next message; other words take the press back.
     if (later.value && !now.startsWith(later.value.raw)) later.value = undefined
   })
 
-  /** The oldest that waits goes out. A refusal keeps it. */
-  async function release(): Promise<boolean> {
-    const message = waiting.value[0]
+  /** The oldest that may go by itself, or the one that is named. A refusal keeps it, for the person to send again. */
+  async function release(message = waiting.value.find((one) => !held.has(one))): Promise<boolean> {
     if (!message || busy.value || closed()) return false
     leaving.value = message
-    const accepted = await go(message, message.text)
+    const accepted = await go(message, message.text, () => { waiting.value = waiting.value.filter((one) => one !== message) })
     leaving.value = undefined
-    if (accepted) waiting.value = waiting.value.filter((one) => one !== message)
+    if (!accepted) held.add(message)
     return accepted
   }
   /** Back into the field, in front of what stands there. */
   function back(messages: readonly ComposerMessage[]): void {
     const mine = messages.filter((message) => message !== leaving.value)
     waiting.value = waiting.value.filter((message) => !mine.includes(message))
-    text.value = [...mine.map((message) => message.text), text.value].filter(Boolean).join('\n\n')
+    text.value = joined(...mine.map((message) => message.text), text.value)
     chips.value = [...mine.flatMap((message) => message.chips), ...chips.value]
   }
   function reopen(message: ComposerMessage): void {
@@ -190,6 +223,11 @@ export function useSending({ text, chips, field, form, send, stamp, wordy, stop,
   // A panel that closes: the draft has the words, the page gets the files back.
   onBeforeUnmount(() => {
     gone = true
+    const flight = flights.get(here())
+    if (flight && place() !== undefined) {
+      flight.out = true
+      if (flight.message !== leaving.value) text.value = without(text.value, flight.raw)
+    }
     if (waiting.value.length > 0) back(waiting.value)
   })
 
@@ -207,11 +245,13 @@ export function useSending({ text, chips, field, form, send, stamp, wordy, stop,
     const onButton = active instanceof HTMLButtonElement && active.dataset['composerSend'] !== undefined && form.value?.contains(active) === true
     if ((onButton && blank.value) || (pressed && (active === null || active === document.body))) field.value?.focus()
     pressed = false
-    if (!hold() && !offline()) void release()
+    // For good: a later answer is none to what they were asked after.
+    if (hold()) waiting.value.forEach((message) => held.add(message))
+    else if (!offline()) void release()
   }, { immediate: answering() })
   watch(offline, async (now) => {
     if (now) return
-    while (!hold() && !answering() && !offline() && await release()) if (answered || stop()) return
+    while (!answering() && !offline() && await release()) if (answered || stop()) return
   })
 
   async function halt(): Promise<void> {
@@ -235,5 +275,5 @@ export function useSending({ text, chips, field, form, send, stamp, wordy, stop,
     if (performance.now() - endedAt >= switchGuard) void submit()
   }
 
-  return { busy, stopping, failure, waiting, leaving, later, over, blank, submit, press, halt, release, reopen, discard, takeBack: () => back(waiting.value) }
+  return { busy, stopping, failure, waiting, held, leaving, later, over, blank, submit, press, halt, release, reopen, discard, takeBack: () => back(waiting.value) }
 }
