@@ -13,6 +13,9 @@ describe('format', () => {
     expect(formatBytes(512, 'en')).toBe('512 B')
     expect(formatBytes(1536, 'en')).toBe('1.5 kB')
     expect(formatBytes(5 * 1024 ** 3, 'en')).toBe('5 GB')
+    // Beside another size it takes the unit of that one.
+    expect(formatBytes(650_000, 'en', 3 * 1024 ** 2)).toBe('0.6 MB')
+    expect(formatBytes(0, 'en', 3 * 1024 ** 2)).toBe('0 MB')
   })
 
   test('formatCurrency takes number options, never another style or currency', () => {

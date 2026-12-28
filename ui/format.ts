@@ -50,14 +50,12 @@ export function formatSpan(seconds: number): string {
   return `${rest}s`
 }
 
-export function formatBytes(bytes: number, locale: string): string {
+/** A size in the unit that suits it, or that suits `of`: "0.4 of 3 MB" is compared at a glance, "409.6 kB of 3 MB" is not. */
+export function formatBytes(bytes: number, locale: string, of: number = bytes): string {
   const units = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'] as const
-  let value = bytes
   let index = 0
-  while (Math.abs(value) >= 1024 && index < units.length - 1) {
-    value /= 1024
-    index += 1
-  }
+  for (let size = Math.abs(of); size >= 1024 && index < units.length - 1; size /= 1024) index += 1
+  const value = bytes / 1024 ** index
   if (index === 0) return `${new Intl.NumberFormat(locale).format(value)} B`
   return new Intl.NumberFormat(locale, { style: 'unit', unit: units[index]!, unitDisplay: 'short', maximumFractionDigits: 1 }).format(value)
 }
