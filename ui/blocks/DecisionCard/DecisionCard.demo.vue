@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import DecisionCard from './DecisionCard.vue'
-import type { Decision, DecisionStatus, DecisionValue } from './decision'
+import type { Decision, DecisionAnswer, DecisionStatus, DecisionValue } from './decision'
 import Button from '../../Button/Button.vue'
 
-const ago = (minutes: number): string => new Date(Date.now() - minutes * 60_000).toISOString()
+const opened = Date.now()
+/** So many minutes before the page was opened: no time moves because something on it changes. */
+const ago = (minutes: number): string => new Date(opened - minutes * 60_000).toISOString()
 const tomorrow = (hour: number): string => { const date = new Date(); date.setDate(date.getDate() + 1); date.setHours(hour, 0, 0, 0); return date.toISOString() }
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -12,6 +14,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const express = ref(true)
 const battery = computed((): DecisionValue[] => [
   { label: 'Amount', value: express.value ? '1,842.60 EUR' : '1,692.60 EUR', lead: true },
+  ...(express.value ? [{ label: 'Of that for express', value: '150.00 EUR' }] : []),
   { label: 'Supplier', value: 'Halvorsen Energy' },
   express.value ? { label: 'Arrives', value: 'Thursday, 7 AM', was: 'Monday' } : { label: 'Arrives', value: 'Monday' },
   { label: 'Repair budget', value: express.value ? '742.80 EUR' : '892.80 EUR', was: '2,585.40 EUR' },
@@ -21,7 +24,7 @@ async function order({ approved }: Decision): Promise<void> {
   await wait(700)
   express.value = approved
 }
-const wrongAsked = ['Too expensive', 'It can wait until Monday', 'Get a second quote']
+const reasons = ['Too expensive', 'It can wait until Monday', 'Forklift 5 is free until then']
 const decide = async (): Promise<void> => { await wait(700) }
 
 const deletion: DecisionValue[] = [
@@ -55,12 +58,16 @@ async function late(): Promise<void> {
 }
 
 const status = ref<DecisionStatus>('approved')
+const answer = ref<DecisionAnswer | undefined>({ by: 'you', at: ago(1) })
 async function takeBack(): Promise<void> {
   await wait(400)
   status.value = 'open'
+  answer.value = undefined
 }
-function answered({ approved }: Decision): Promise<void> {
-  return wait(400).then(() => { status.value = approved ? 'approved' : 'declined' })
+async function answered({ approved, reason }: Decision): Promise<void> {
+  await wait(400)
+  status.value = approved ? 'approved' : 'declined'
+  answer.value = { by: 'you', at: new Date().toISOString(), reason }
 }
 </script>
 
@@ -72,10 +79,11 @@ function answered({ approved }: Decision): Promise<void> {
         title="Order the battery for forklift 3 by express?"
         :by="{ name: 'Tomasz Wrona' }" :asked-at="ago(12)" :due="ago(-48)"
         :values="battery"
-        approve-label="Order for 1,842.60 EUR" decline-label="Standard delivery"
+        approve-label="Order for 1,842.60 EUR" decline-label="Order without express"
+        approved-as="Ordered by express" declined-as="Ordered without express"
         if-approved="It ships tonight and cannot be returned once it is charged."
         if-declined="It arrives on Monday for 1,692.60&nbsp;EUR. Forklift 3 is out of service until then."
-        :reasons="wrongAsked" reason-label="Why standard delivery?" :decide="order" action="decideRequest"
+        :reasons="reasons" reason-label="Why not by express?" :decide="order" action="decideRequest"
       >
         <template #extra><Button variant="ghost" href="mailto:tomasz.wrona@halden.example?subject=Battery%20for%20forklift%203">Ask Tomasz</Button></template>
       </DecisionCard>
@@ -91,7 +99,7 @@ function answered({ approved }: Decision): Promise<void> {
   <section>
     <h2>Approved, declined, expired, withdrawn, and approved but failed</h2>
     <div class="two">
-      <DecisionCard title="Pay invoice RE-2291 from Halvorsen Energy" :values="[{ label: 'Amount', value: '418.60 EUR' }]" :status="status" :answer="status === 'open' ? undefined : { by: 'you', at: ago(1) }" :take-back="takeBack" :decide="answered" action="decideRequest" />
+      <DecisionCard title="Pay invoice RE-2291 from Halvorsen Energy" :values="[{ label: 'Amount', value: '418.60 EUR' }]" :status="status" :answer="answer" :take-back="takeBack" :decide="answered" action="decideRequest" />
       <DecisionCard title="Hire a second crane for Friday" :values="[{ label: 'Costs', value: '812.40 EUR' }]" status="declined" :answer="{ by: 'Ruth Zellmer', at: ago(60 * 30), reason: 'The harbour crane is free from 10 AM. Ask them first.' }" />
       <DecisionCard title="Extend the offer for Lindqvist Boats" status="expired" />
       <DecisionCard title="Move the stock count to Sunday" status="withdrawn" :answer="{ by: 'Mira Hoffmann', at: ago(60 * 50) }" />

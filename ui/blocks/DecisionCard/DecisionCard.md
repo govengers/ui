@@ -55,9 +55,10 @@ Do not load:
 | `askedAt` | `string` | - | ISO time |
 | `due` | `string` | - | until when: a date or an ISO time |
 | `approveLabel`, `declineLabel` | `string` | "Approve", "Decline" | name the act and its object: "Approve 1,842.60 EUR". An amount in it comes from the same field as the one in `values` |
+| `approvedAs`, `declinedAs` | `string` | "Approved", "Declined" | what the answer was, in the words of its Button: "Ordered by express". Give both where No is an act as well: "Ordered without express" |
 | `ifApproved`, `ifDeclined` | `string` | - | what follows from each answer, in a sentence: under its Button, and under the answer once it was given |
 | `choices` | `readonly DecisionChoice[]` | - | `{ key, label, description? }`: several answers instead of a yes; Decline stands beside Send only with a `declineLabel` |
-| `danger` | `boolean` | `false` | it cannot be undone: the Button is red, and unless there is a `takeBack` it asks once more, with Back where the red Button was |
+| `danger` | `boolean` | `false` | it cannot be undone: the Button is red, and unless there is a `takeBack` it asks once more, with Back where the red Button was. When `values` or the label change in between, it asks from the start |
 | `reason` | `'none' \| 'optional' \| 'required'` | `'optional'` | whether Decline asks why |
 | `reasonLabel` | `string` | "Why not?" | the question it asks then |
 | `reasons` | `readonly string[]` | - | answers to it that are often given; a press writes one into the field |
@@ -65,7 +66,7 @@ Do not load:
 | `action` | `string` | - | `data-action` of the Buttons that send: the name of the call |
 | `waitsFor` | `string` | - | who can decide, when the reader cannot |
 | `status` | `'open' \| 'approved' \| 'declined' \| 'expired' \| 'withdrawn'` | `'open'` | |
-| `answer` | `{ by?, at?, reason?, choice? }` | - | the answer as it stands; without it the card shows the one it sent |
+| `answer` | `{ by?, at?, reason?, choice? }` | - | the answer as it stands; without it the card shows the one it sent, also once `status` says so |
 | `error` | `string` | - | why what was approved did not work |
 | `takeBack` | `() => Promise<unknown>` | - | takes the answer back; leave it out once that is not possible any more |
 | `bare` | `boolean` | `false` | no frame of its own: in a pane, a Dialog or a Card |
@@ -101,7 +102,7 @@ up its ground. It keeps its height, so nothing under it moves, until the person 
 
 `ui.approve`, `ui.decline`, `ui.sendAnswer`, `ui.whyNot`, `ui.back`, `ui.asks`, `ui.asksWhen`, `ui.answerDue`, `ui.answerWasDue`,
 `ui.approved`, `ui.approvedBy`, `ui.declined`, `ui.declinedBy`, `ui.withdrawn`, `ui.withdrawnBy`, `ui.decisionExpired`,
-`ui.takeBack`, `ui.answered`, `ui.answeredBy`, `ui.routeWaits`, `ui.fieldMissing`, `ui.fieldChoose`, `ui.details`.
+`ui.takeBack`, `ui.answered`, `ui.answeredBy`, `ui.routeWaits`, `ui.fieldMissing`, `ui.fieldChoose`, `ui.choiceGone`, `ui.cannotUndo`, `ui.changeFrom`, `ui.changeTo`, `ui.details`.
 
 ## Agent
 
@@ -120,12 +121,12 @@ answer. The card takes no focus when it appears.
 - Refused by the server (`throw`), the reason stays in the field and the sentence stands over the Buttons. Errors by
   field: the reason is the field `reason`.
 - No key approves, nothing counts down, and nothing is approved from now on: each decision is one press, two for what cannot be undone.
-- For half a second after Decline opened its field, or after one of the `values` changed, no press counts ([steady](../../steady.md)).
+- For half a second after Decline opened its field, or after one of the `values` changed, no press and no Ctrl or Cmd with Enter counts ([steady](../../steady.md)).
 - An amount can change while somebody reads it. Send the version of the record along and let the server refuse an old one: the
   sentence stands over the Buttons, the push brings the new `values`.
 - A card that was answered before it was shown folds its values away; one answered while it is on the screen
-  keeps them, its height and who asked, and says what follows from the answer. Where a refusal is another act ("Standard delivery"),
-  hand over its `values` once it was given, or the card goes on showing what was not ordered.
+  keeps them, its height and who asked, and says what follows from the answer. Where a refusal is another act ("Order without express"),
+  name it with `declinedAs` and hand over its `values` once it was given, or the card goes on showing what was not ordered.
 - In a pane where one decision takes the place of another, give it `:key="decision.id"`. Without it another `title` empties the
   field for the reason and the choice, and an answer still on its way does not mark the next one.
 - Expired or withdrawn: say it with `status`, never by taking the card away under the reader.

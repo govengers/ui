@@ -33,6 +33,9 @@ const props = withDefaults(defineProps<{
   /** On the Buttons: the act and its object, "Approve 1,840.00 EUR". */
   approveLabel?: string | undefined
   declineLabel?: string | undefined
+  /** What the answer was, in the words of its Button: "Ordered by express". Without it "Approved", "Declined". */
+  approvedAs?: string | undefined
+  declinedAs?: string | undefined
   /** What follows from each answer, in words. */
   ifApproved?: string | undefined
   ifDeclined?: string | undefined
@@ -88,8 +91,8 @@ const about = computed(() => props.text !== undefined || (props.values?.length ?
 
 // ---- answering ----
 const refusing = ref(false)
-/** What cannot be undone was pressed once: the second press, at another place, does it. */
-const sure = ref(false)
+/** What cannot be undone was pressed once, and this is what it said: the second press, at another place, does it. */
+const sure = ref<string>()
 const why = ref('')
 const chosen = ref<string | null>(null)
 /** Which answer was pressed. */
@@ -110,27 +113,48 @@ const { form, submit, busy, error: failure, errors, clear } = useSubmit(async ()
   }
   if (asked !== question) return
   taken.value = { ...decision, at: new Date().toISOString() }
-  refusing.value = sure.value = false
+  stepBack()
 })
-const unchosen = ref(false)
+function stepBack(): void {
+  refusing.value = false
+  sure.value = undefined
+}
+/** What is said at the answers to choose from: none was chosen, or the one that was is gone. */
+const unchosen = ref<'ui.fieldChoose' | 'ui.choiceGone'>()
 watch([() => props.title, () => props.status], ([title, status], [before, was]) => {
-  taken.value = undefined
+  // The page says that it was answered, not always which answer it was: what was sent here stays until it does.
+  if (title !== before || !taken.value || status !== (taken.value.approved ? 'approved' : 'declined')) taken.value = undefined
   if (title === before) return
   question += 1
   // Another decision in the same place: nothing that was written for the last one goes out with this one.
   if (status === was) early.value = status !== 'open'
-  refusing.value = sure.value = unchosen.value = false
+  stepBack()
+  unchosen.value = undefined
   why.value = ''
   chosen.value = null
   clear()
 })
 // What can no longer be chosen is not chosen either.
 const offered = computed(() => props.choices?.some(({ key }) => key === chosen.value) ?? false)
-watch(offered, (now) => { if (!now) chosen.value = null })
+watch(offered, (now) => {
+  if (now || chosen.value === null) return
+  chosen.value = null
+  if (state.value === 'open') unchosen.value = 'ui.choiceGone'
+})
+/** What the second press would do. Is it something else than the first press was for, one starts from the first again. */
+const subject = computed(() => JSON.stringify([props.values, props.approveLabel, props.ifApproved, chosen.value]))
+watch([subject, busy], async () => {
+  if (busy.value || sure.value === undefined || sure.value === subject.value) return
+  const held = root.value?.contains(document.activeElement) ?? false
+  sure.value = undefined
+  if (!held) return
+  await nextTick()
+  root.value?.querySelector<HTMLElement>(unchosen.value ? 'input[type="radio"]' : '[data-answer="approve"]')?.focus()
+}, { flush: 'post' })
 /** As high as it was while it waited: the answer moves nothing that stands under the card. Who scrolls on moves everything anyway. */
 const height = ref<number>()
 function keepHeight(): void {
-  if (!refusing.value && !sure.value) height.value = root.value?.offsetHeight
+  if (!refusing.value && sure.value === undefined) height.value = root.value?.offsetHeight
 }
 function letGo(): void {
   window.removeEventListener('scroll', letGo, true)
@@ -144,12 +168,12 @@ function send(answer: 'approve' | 'decline'): void {
   void submit()
 }
 async function approve(): Promise<void> {
-  unchosen.value = props.choices !== undefined && !offered.value
+  unchosen.value = props.choices !== undefined && !offered.value ? 'ui.fieldChoose' : undefined
   if (unchosen.value) return root.value?.querySelector<HTMLElement>('input[type="radio"]')?.focus()
-  if (!props.danger || props.takeBack || sure.value) return send('approve')
+  if (!props.danger || props.takeBack || sure.value !== undefined) return send('approve')
   clear()
   keepHeight()
-  sure.value = true
+  sure.value = subject.value
   await nextTick()
   root.value?.querySelector<HTMLElement>('[data-answer="back"]')?.focus()
 }
@@ -162,7 +186,7 @@ async function decline(): Promise<void> {
   root.value?.querySelector('textarea')?.focus()
 }
 async function goBack(to: 'approve' | 'decline'): Promise<void> {
-  refusing.value = sure.value = false
+  stepBack()
   clear()
   await nextTick()
   root.value?.querySelector<HTMLElement>(`[data-answer="${to}"]`)?.focus()
@@ -184,16 +208,19 @@ watch(state, async (after, before) => {
   else outcome.value?.focus({ preventScroll: true })
 })
 /** A press is meant for the amount that was read: one that has just changed counts as something new. */
-const steady = useSteady(() => JSON.stringify([state.value, refusing.value, sure.value, props.values, props.approveLabel]))
+const steady = useSteady(() => JSON.stringify([state.value, refusing.value, sure.value !== undefined, props.values, props.approveLabel]))
 
 /** Which of several answers it was. */
 const picked = computed(() => (state.value === 'approved' ? props.choices?.find(({ key }) => key === given.value.choice) : undefined))
+/** The answer in its own words, before who gave it and when. */
+const named = computed(() => picked.value?.label ?? (state.value === 'approved' ? props.approvedAs : state.value === 'declined' ? props.declinedAs : undefined))
 const result = computed(() => {
   const { by, at } = given.value
+  const answered = named.value !== undefined && (by ? t('ui.answeredBy', { by }) : t('ui.answered'))
   const words = {
     open: '',
-    approved: picked.value ? (by ? t('ui.answeredBy', { by }) : t('ui.answered')) : by ? t('ui.approvedBy', { by }) : t('ui.approved'),
-    declined: by ? t('ui.declinedBy', { by }) : t('ui.declined'),
+    approved: answered || (by ? t('ui.approvedBy', { by }) : t('ui.approved')),
+    declined: answered || (by ? t('ui.declinedBy', { by }) : t('ui.declined')),
     expired: t('ui.decisionExpired'),
     withdrawn: by ? t('ui.withdrawnBy', { by }) : t('ui.withdrawn'),
   }[state.value]
@@ -205,6 +232,8 @@ const then = computed(() => {
   if (state.value === 'declined') return props.ifDeclined
   return state.value === 'approved' && !picked.value ? props.ifApproved : undefined
 })
+/** All of it at once, for who hears it. */
+const heard = computed(() => (past.value || state.value === 'open' ? '' : [named.value, result.value, props.error].filter(Boolean).join('. ')))
 const signs = { open: 'clock', approved: 'check', declined: 'x', expired: 'clock', withdrawn: 'undo-2' } as const
 const options = computed(() => props.choices?.map(({ key, label, description }) => ({ value: key, label, ...(description ? { description } : {}) })) ?? [])
 </script>
@@ -224,7 +253,7 @@ const options = computed(() => props.choices?.map(({ key, label, description }) 
     <div class="ui-decision-card__foot" v-bind="steady">
       <div v-if="state !== 'open'" key="outcome" class="ui-decision-card__outcome">
         <DecisionChosen v-if="picked && choices && !past" :choices="choices" :chosen="picked.key" />
-        <p ref="outcome" class="ui-decision-card__result" tabindex="-1"><Icon :name="signs[state]" size="sm" /><span><template v-if="picked"><span :class="{ 'ui-visually-hidden': !past }">{{ picked.label }}</span><span class="ui-visually-hidden">. </span></template><span :class="{ 'ui-decision-card__who': picked && past }">{{ result }}</span></span></p>
+        <p ref="outcome" class="ui-decision-card__result" tabindex="-1"><Icon :name="named ? 'check' : signs[state]" size="sm" /><span><template v-if="named"><span :class="{ 'ui-visually-hidden': picked && !past }">{{ named }}</span><span class="ui-visually-hidden">. </span></template><span :class="{ 'ui-decision-card__who': named && (past || !picked) }">{{ result }}</span></span></p>
         <Button v-if="takeBack && (state === 'approved' || state === 'declined')" size="sm" variant="ghost" :loading="back.busy.value" @click="back.submit">{{ t('ui.takeBack') }}</Button>
         <p v-if="given.reason" class="ui-decision-card__given">{{ given.reason }}</p>
         <p v-if="then" class="ui-decision-card__given" data-then>{{ then }}</p>
@@ -243,7 +272,7 @@ const options = computed(() => props.choices?.map(({ key, label, description }) 
         </div>
       </form>
       <!-- Back is where the red Button was: two quick presses change nothing. -->
-      <div v-else-if="sure && decide" key="sure" class="ui-decision-card__reason">
+      <div v-else-if="sure !== undefined && decide" key="sure" class="ui-decision-card__reason">
         <p :id="`${id}-sure`" class="ui-decision-card__then" data-danger>{{ ifApproved ?? t('ui.cannotUndo') }}</p>
         <p v-if="failure" class="ui-decision-card__error" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ failure }}</p>
         <div class="ui-decision-card__actions">
@@ -252,7 +281,7 @@ const options = computed(() => props.choices?.map(({ key, label, description }) 
         </div>
       </div>
       <div v-else-if="decide" key="answers" class="ui-decision-card__open">
-        <Field v-if="choices" group hide-label :label="title" :error="unchosen ? t('ui.fieldChoose') : undefined"><RadioGroup v-model="chosen" :options="options" :name="`${id}-choice`" :disabled="busy" @update:model-value="unchosen = false" /></Field>
+        <Field v-if="choices" group hide-label :label="title" :error="unchosen && t(unchosen)"><RadioGroup v-model="chosen" :options="options" :name="`${id}-choice`" :disabled="busy" @update:model-value="unchosen = undefined" /></Field>
         <p v-if="failure" class="ui-decision-card__error" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ failure }}</p>
         <div class="ui-decision-card__answers">
           <div class="ui-decision-card__answer">
@@ -269,7 +298,7 @@ const options = computed(() => props.choices?.map(({ key, label, description }) 
       <p v-else-if="waitsFor" key="waits" class="ui-decision-card__waits">{{ t('ui.routeWaits', { who: waitsFor }) }}</p>
     </div>
     <DecisionAbout v-if="past && about" past :text="text" :values="values"><template v-if="$slots.default" #default><slot /></template></DecisionAbout>
-    <p class="ui-visually-hidden" role="status">{{ past ? '' : picked ? `${picked.label}. ${result}` : result }}</p>
+    <p class="ui-visually-hidden" role="status">{{ heard }}</p>
   </div>
 </template>
 

@@ -168,6 +168,91 @@ test('what cannot be undone asks once more, at another place; with a way back on
   expect(undoable.sent).toEqual([{ approved: true }])
 })
 
+test('what it is about changed between the two presses: both are asked for again', async () => {
+  const count = ref(214)
+  const sent: Decision[] = []
+  const { root } = mount(DecisionCard as Component, () => ({ title: 'Delete the selected customers?', values: [{ label: 'Customers', value: String(count.value) }], danger: true, approveLabel: `Delete ${count.value} customers`, decide: async (decision: Decision) => { sent.push(decision) } }))
+  await settle()
+  button(root, 'Delete 214 customers').click()
+  await read()
+  count.value = 215
+  await settle()
+  expect([...root.querySelectorAll('button')].map(text)).toEqual(['Delete 215 customers', 'Decline'])
+  expect(text(document.activeElement)).toBe('Delete 215 customers')
+  await read()
+  button(root, 'Delete 215 customers').click()
+  await read()
+  expect(sent).toEqual([])
+  button(root, 'Delete 215 customers').click()
+  await settle()
+  expect(sent).toEqual([{ approved: true }])
+})
+
+test('the answer that was chosen goes while one is asked once more: back to the others, and it is said', async () => {
+  const choices = ref([{ key: 'now', label: 'Delete now' }, { key: 'week', label: 'Delete in a week' }])
+  const { root } = mount(DecisionCard as Component, () => ({ title: 'When are they deleted?', choices: choices.value, danger: true, decide: async () => undefined }))
+  await settle()
+  root.querySelector<HTMLInputElement>('input[value="now"]')!.click()
+  await nextTick()
+  button(root, 'Send answer').click()
+  await read()
+  choices.value = choices.value.slice(1)
+  await settle()
+  expect(text(root)).toContain('This answer is no longer offered. Choose another one.')
+  expect(document.activeElement).toBe(root.querySelector('input[value="week"]'))
+})
+
+test('the keys that send a reason wait for a changed amount, too', async () => {
+  const amount = ref('740.00 EUR')
+  const sent: Decision[] = []
+  const { root } = mount(DecisionCard as Component, () => ({ title: 'Pay it?', values: [{ label: 'Amount', value: amount.value }], decide: async (decision: Decision) => { sent.push(decision) } }))
+  await settle()
+  button(root, 'Decline').click()
+  await read()
+  amount.value = '812.40 EUR'
+  await settle()
+  const keys = (): boolean => root.querySelector('textarea')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true }))
+  keys()
+  await settle()
+  expect(sent).toEqual([])
+  await read()
+  keys()
+  await settle()
+  expect(sent).toEqual([{ approved: false }])
+})
+
+test('the page says that it was answered, not which answer it was: the one that was sent stays', async () => {
+  const status = ref<DecisionStatus>('open')
+  const { root } = mount(DecisionCard as Component, () => ({ title: 'When do we close?', choices: [{ key: 'noon', label: 'At noon' }, { key: 'closed', label: 'All day' }], status: status.value, decide: async () => undefined }))
+  await settle()
+  root.querySelector<HTMLInputElement>('input[value="noon"]')!.click()
+  await nextTick()
+  button(root, 'Send answer').click()
+  await settle()
+  status.value = 'approved'
+  await settle()
+  expect(text(root.querySelector('.ui-decision-card__result'))).toStartWith('At noon. Answered, ')
+  status.value = 'open'
+  await settle()
+  expect(root.querySelector('.ui-decision-card__result')).toBeNull()
+})
+
+test('both answers can be an act of their own, and what did not work is said with it', async () => {
+  const words = { approveLabel: 'Order for 1,842.60 EUR', approvedAs: 'Ordered by express', declineLabel: 'Order without express', declinedAs: 'Ordered without express', reason: 'none' }
+  const slow = await setup(words)
+  button(slow.root, 'Order without express').click()
+  await settle()
+  expect(text(slow.root.querySelector('.ui-decision-card__result'))).toMatch(/^Ordered without express\. Answered, /)
+  const error = ref<string>()
+  const view = mount(DecisionCard as Component, () => ({ title: 'Order it by express?', ...words, decide: async () => undefined, error: error.value }))
+  await settle()
+  button(view.root, 'Order for 1,842.60 EUR').click()
+  await settle()
+  error.value = 'Halvorsen Energy is out of stock.'
+  await settle()
+  expect(text(view.root.querySelector('[role="status"]'))).toMatch(/^Ordered by express\. Answered, .*\. Halvorsen Energy is out of stock\.$/)
+})
+
 test('an answer that arrives when another question stands there does not mark that one', async () => {
   const title = ref('Order the battery?')
   let arrive!: () => void
@@ -271,7 +356,7 @@ test('once answered it says what follows, keeps who asked, and is no lower than 
   await settle()
   expect(text(root.querySelector('.ui-decision-card__outcome'))).toContain('It leaves tonight.')
   expect(text(root)).not.toContain('It comes on Monday.')
-  expect(text(root)).toContain('Tomasz Wrona asks')
+  expect(text(root)).toContain('Asked by Tomasz Wrona')
   expect(root.querySelector('.ui-decision-card__due')).toBeNull()
   expect(card.style.minHeight).toBe('346px')
   // Who goes on in the page moves everything anyway.
