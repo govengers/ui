@@ -68,6 +68,9 @@ onMounted(() => setTimeout(() => { seen = true }))
 /* It is there and can be pressed from the first moment, only its paint comes in. */
 .ui-page[data-arrives] { animation: ui-page-arrive var(--ui-duration-fast) var(--ui-ease-out) backwards; }
 @keyframes ui-page-arrive { from { opacity: 0; } }
+
+/* On paper the sheet has a margin of its own. */
+@media print { .ui-page[data-width] { max-width: none; padding: 0; } }
 </style>
 
 <style src="./panes.css"></style>

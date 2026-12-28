@@ -140,4 +140,5 @@ there is one link whose name is the title, and Buttons beside it: press the link
 - What leaves a card with `flush` or `media` is cut at its corners. Menus, popovers and dialogs are in the top layer and are not.
   A picture with corners of its own closer to the edge than `--ui-radius-card` takes
   `calc(var(--ui-radius-card) - <distance>)`, so the two curves stay concentric.
+- The Buttons in `actions` are not printed; a Badge or a date there is.
 - No card in a card. Parts of one topic are `<section>`s in the body.
