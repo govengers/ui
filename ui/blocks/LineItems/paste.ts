@@ -145,7 +145,8 @@ export function fitTable(table: readonly string[][], readers: readonly CellReade
   const from = readers[0]?.field === 'text' && isNumbering(rows) ? 1 : 0
   const width = Math.max(0, ...rows.map((row) => row.length))
   const cellsAt = (at: number): string[] => rows.map((row) => row[at] ?? '').filter(Boolean)
-  const reads = ({ read, meant }: CellReader, at: number): boolean => cellsAt(at).filter((cell) => read(cell) !== undefined || meant?.(cell)).length * 2 >= cellsAt(at).length
+  const belongs = ({ read, meant }: CellReader, cell: string): boolean => read(cell) !== undefined || meant?.(cell) === true
+  const reads = (reader: CellReader, at: number): boolean => cellsAt(at).filter((cell) => belongs(reader, cell)).length * 2 >= cellsAt(at).length
   const tax = readers.find(({ field }) => field === 'tax')
   const plan: { at: number; reader: CellReader }[] = []
   const names = rows.length > 1 ? named(rows[0]!, readers) : new Map<number, CellReader>()

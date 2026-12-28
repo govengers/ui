@@ -25,6 +25,9 @@ describe('what is on the clipboard', () => {
 })
 
 describe('which cell goes where', () => {
+  test('prices alone in another currency: the first of them is no head over the others', () => {
+    expect(pasted('$120\t5 %\n$130\t5 %', 'price').map(({ wrong }) => wrong.price)).toEqual(['$120', '$130'])
+  })
   test('a price in another currency is not taken for one in this', () => {
     expect(pasted('Printing\t2\t$125.00\nBinding\t1\t€40.00')).toEqual([
       { patch: { text: 'Printing', quantity: 2 }, wrong: { price: '$125.00' } },
