@@ -97,20 +97,21 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.ui-call-bar { display: flex; align-items: center; gap: var(--ui-space-1); min-width: 0; padding: var(--ui-space-1); border: var(--ui-border-width) solid var(--ui-raised-line); border-radius: var(--ui-radius-card); background: var(--ui-raised); color: var(--ui-ink); container: ui-call-bar / inline-size; }
+/* It brings its own ground: in the navFooter of AppShell it takes the inks of the page back. */
+.ui-call-bar { --ui-button-ghost-ink: initial; --_muted: var(--ui-page-muted, var(--ui-muted)); display: flex; align-items: center; gap: var(--ui-space-1); min-width: 0; padding: var(--ui-space-1); border: var(--ui-border-width) solid var(--ui-raised-line); border-radius: var(--ui-radius-card); background: var(--ui-raised); color: var(--ui-ink); container: ui-call-bar / inline-size; }
 .ui-call-bar__open { flex: 1; min-width: 0; min-height: var(--ui-control-h); display: flex; align-items: center; gap: var(--ui-space-2); padding: 0 var(--ui-space-2); border: 0; border-radius: max(0px, calc(var(--ui-radius-card) - var(--ui-space-1))); background: none; color: inherit; text-align: start; }
 @media (hover: hover) {
   .ui-call-bar__open:hover { background: var(--ui-surface-2); }
 }
 .ui-call-bar__open:focus-visible { outline-offset: calc(var(--ui-border-width) * -2); }
 .ui-call-bar__lead { flex: none; display: grid; place-items: center; min-width: var(--ui-icon-md); color: var(--ui-success); }
-.ui-call-bar:is([data-state="starting"], [data-state="held"], [data-state="ended"]) .ui-call-bar__lead { color: var(--ui-muted); }
+.ui-call-bar:is([data-state="starting"], [data-state="held"], [data-state="ended"]) .ui-call-bar__lead { color: var(--_muted); }
 .ui-call-bar[data-state="lost"] .ui-call-bar__lead { color: var(--ui-warning); }
 .ui-call-bar__text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: var(--ui-leading-tight); }
 .ui-call-bar__note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* A long name takes a second line before it is cut. */
 .ui-call-bar__title { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); }
-.ui-call-bar__second { display: flex; gap: var(--ui-space-2); min-width: 0; font-size: var(--ui-text-xs); color: var(--ui-muted); }
+.ui-call-bar__second { display: flex; gap: var(--ui-space-2); min-width: 0; font-size: var(--ui-text-xs); color: var(--_muted); }
 .ui-call-bar__time { flex: none; }
 .ui-call-bar[data-state="running"] .ui-call-bar__time { color: var(--ui-ink); }
 .ui-call-bar__controls { flex: none; display: flex; gap: var(--ui-space-1); }
