@@ -12,7 +12,7 @@ import { useAct } from '../act'
 import type { Request } from '../model'
 import { useWords } from '../parts/words'
 import { linkTo } from '../routes'
-import { byDue } from '../rules/desk'
+import { byDue, wordsOf } from '../rules/desk'
 import { useReading, useStore } from '../store'
 import DeskEmpty from './DeskEmpty.vue'
 import DeskList from './DeskList.vue'
@@ -42,6 +42,12 @@ const paused = computed(() => state.value.fleet[0]!.paused)
 /** Everything is answered, and nobody asked to see one of the others. */
 const clear = computed(() => desk.value.yours.length === 0 && route.query['item'] === undefined && !search.value)
 
+/** Two tabs with two requests are told apart by what stands on them. */
+const title = computed(() => {
+  const row = route.query['item'] === undefined || loading.value ? undefined : chosen.value
+  return [...(row ? [row.request ? wordsOf(row.request, row.request.title) : row.run.title] : []), t('agents.nav.desk')].join(', ')
+})
+
 const list = useTemplateRef('list')
 /** After a decision the one that is due next comes up, and the focus goes with it; on a phone the list comes back. */
 async function goOn(decided: Request): Promise<void> {
@@ -56,7 +62,7 @@ useShortcuts(() => t('agents.nav.desk'), () => [
 </script>
 
 <template>
-  <Page width="fill" data-page="desk.list">
+  <Page width="fill" data-page="desk.list" :data-title="title">
     <EmptyState v-if="failed" page kind="failed" :title="t('agents.desk.failed.title')" :description="t('agents.desk.failed.text')"><template #action><Button @click="retry">{{ t('ui.retry') }}</Button></template></EmptyState>
     <DeskEmpty v-else-if="state.agents.length === 0" />
     <Panes v-else ref="panes" v-model="pane" covers="opened" remember="tillerway.desk" :list="{ label: t('agents.nav.desk'), size: 23, min: 17, max: 32 }" :main="{ label: t('agents.desk.open'), of: chosen?.key, min: 24 }">

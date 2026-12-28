@@ -66,7 +66,7 @@ watch(() => thread.value?.id, async (now, was) => { if (was === undefined && now
 </script>
 
 <template>
-  <Page width="fill" :data-page="beginning ? 'chat.new' : named ? 'chat.thread' : 'chat.list'">
+  <Page width="fill" :data-page="beginning ? 'chat.new' : named ? 'chat.thread' : 'chat.list'" :data-title="opened && thread ? `${sideLabel}, ${thread.title}` : undefined">
     <EmptyState v-if="nobody" class="alone" kind="first-use" page :title="t('agents.chat.empty.title')" :description="t('agents.chat.empty.text')" />
     <EmptyState v-else-if="unknown" class="alone" kind="not-found" page :title="t('agents.chat.unknown.title')" :description="t('agents.chat.unknown.text')"><template #action><Button :to="linkTo('chat')!">{{ t('agents.chat.unknown.back') }}</Button></template></EmptyState>
     <Panes

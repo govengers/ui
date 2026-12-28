@@ -8,7 +8,7 @@ export const routes: RouteRecordRaw[] = [
   {
     path: '/',
     children: [
-      { path: '', name: 'desk', component: () => import('./desk/DeskView.vue'), meta: { title: 'agents.nav.desk' } },
+      { path: '', name: 'desk', component: () => import('./desk/DeskView.vue') },
       { path: 'fleet', name: 'fleet', component: () => import('./fleet/FleetView.vue'), meta: { title: 'agents.nav.fleet' } },
       // Two sides of one run in one frame, which stays while one turns from one to the other.
       {

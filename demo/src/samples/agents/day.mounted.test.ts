@@ -120,6 +120,19 @@ describe('what is counted twice', () => {
   })
 })
 
+describe('the title of the tab', () => {
+  test('names what is open, so that two tabs of one view are told apart', async () => {
+    const { go } = await openSample('agents')
+    const titles: Record<string, string> = {
+      '/': 'Desk - Tillerway', '/?item=A-318': 'Change the bank account of Brandt Lift Service, Desk - Tillerway', '/fleet': 'Fleet - Tillerway',
+      '/runs/R-2419': 'Update the payment library to 8.3 - Tillerway', '/runs/R-2419/trace': 'Update the payment library to 8.3, Trace - Tillerway',
+      '/chat/T-1': 'Storm on Saturday - Tillerway', '/chat/T-1?open=D-1': 'Saturday, 21 Nov: sailings at risk, Storm on Saturday - Tillerway',
+      '/agents/site': 'Site mechanic - Tillerway', '/tests/refund-cases?case=4': '4 Guest also claims a taxi, Refund cases - Tillerway', '/costs': 'Costs - Tillerway',
+    }
+    for (const [path, title] of Object.entries(titles)) { await go(path); expect(document.title).toBe(title) }
+  })
+})
+
 describe('a new task', () => {
   test('starts from every view with the same key, also beside a conversation that has a form for one of its own', async () => {
     const { root, router } = await openSample('agents', '/chat/T-1')

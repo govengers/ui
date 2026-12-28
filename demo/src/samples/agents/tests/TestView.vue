@@ -85,7 +85,7 @@ useShortcuts(() => t('agents.nav.tests'), () => (running.value ? [] : [
 </script>
 
 <template>
-  <Page width="fill" data-page="tests.detail">
+  <Page width="fill" data-page="tests.detail" :data-title="set && opened ? `${opened.case.n} ${opened.case.title}, ${set.name}` : undefined">
     <EmptyState v-if="failed" page kind="failed" :title="t('agents.test.failed')" :description="t('agents.desk.failed.text')"><template #action><Button @click="retry">{{ t('ui.retry') }}</Button></template></EmptyState>
     <EmptyState v-else-if="set === undefined" page kind="not-found" :title="t('agents.test.missing')"><template #action><Button :to="linkTo('tests')!">{{ t('agents.test.toList') }}</Button></template></EmptyState>
     <template v-else>

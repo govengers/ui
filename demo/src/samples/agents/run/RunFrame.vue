@@ -93,7 +93,7 @@ useShortcuts(() => t('agents.run.side'), () => (run.value === undefined ? [] : [
 </script>
 
 <template>
-  <Page width="fill" :data-page="names[side]">
+  <Page width="fill" :data-page="names[side]" :data-title="run && side === 'trace' ? `${run.title}, ${t('agents.run.trace')}` : undefined">
     <EmptyState v-if="failed" page kind="failed" :title="t('agents.run.unread')" :description="t('agents.desk.failed.text')"><template #action><Button @click="retry">{{ t('ui.retry') }}</Button></template></EmptyState>
     <EmptyState v-else-if="run === undefined" page kind="not-found" :title="t('agents.run.missing', { id })"><template #action><Button :to="linkTo('desk')!">{{ t('agents.run.toDesk') }}</Button></template></EmptyState>
     <template v-else>
