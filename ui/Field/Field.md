@@ -61,7 +61,7 @@ Do not load:
 | `optional` | `boolean` | `false` | the word "optional" beside the label: for the few in a form where most are needed |
 | `hideLabel` | `boolean` | `false` | label for assistive technology only (search boxes) |
 | `group` | `boolean` | `false` | a `fieldset` with the label as `legend`; for `Checkbox` groups and `RadioGroup` (radios are always a `RadioGroup` in a `Field group`, D95) |
-| `row` | `boolean` | `false` | label and hint at the start, the control beside them: a list of settings. Under each other on a screen under 40rem. Not with `group` |
+| `row` | `boolean` | `false` | label and hint at the start, the control beside them: a list of settings. Under each other on a screen under 40rem. `--ui-field-label: 5rem` on the form makes the first column that wide |
 
 ## Slots
 

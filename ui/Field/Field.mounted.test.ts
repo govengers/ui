@@ -160,9 +160,11 @@ describe('a value that is not refused', () => {
 })
 
 describe('the label', () => {
-  test('beside the control is no way for a fieldset: its legend stands in no grid', () => {
+  test('stands beside the control, for a group too: a legend stands in no grid, so a role says the same', () => {
     const { root } = mount(defineComponent(() => () => [field({ label: 'Company', row: true }, () => h('input')), field({ label: 'Channels', row: true, group: true }, () => h('span'))]))
-    expect([...root.querySelectorAll<HTMLElement>('.ui-field')].map((each) => each.dataset['row'])).toEqual(['true', undefined])
+    const [, group] = root.querySelectorAll<HTMLElement>('.ui-field')
+    expect([...root.querySelectorAll<HTMLElement>('.ui-field')].map((each) => each.dataset['row'])).toEqual(['true', 'true'])
+    expect([group!.tagName, group!.getAttribute('role'), root.querySelector(`#${group!.getAttribute('aria-labelledby')}`)!.textContent]).toEqual(['DIV', 'group', 'Channels'])
   })
   test('names the control and says what is needed and what is not', () => {
     const { root } = mount(defineComponent(() => () => [

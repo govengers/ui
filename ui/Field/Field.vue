@@ -27,13 +27,15 @@ const props = defineProps<{
   hideLabel?: boolean | undefined
   /** A fieldset with a legend, for a group of checkboxes or radios. */
   group?: boolean | undefined
-  /** Label and hint at the start, the control beside them: a list of settings. Under each other on a narrow screen. */
+  /** Label and hint at the start, the control or the group beside them: a list of settings. Under each other on a narrow screen. */
   row?: boolean | undefined
 }>()
 
 const { t, locale } = useI18n()
 const root = ref<HTMLElement>()
 const id = fieldId()
+/** A legend stands in no grid, and in Safari not even floating: in a row the same is said with a role. */
+const fieldset = computed(() => props.group && !props.row)
 /** What the browser found, while no sentence of the page stands there. */
 const found = ref('')
 const message = computed(() => (props.error ? fieldText(props.error, t) : found.value))
@@ -122,18 +124,20 @@ onBeforeUnmount(() => clearTimeout(pause))
 
 <template>
   <component
-    :is="group ? 'fieldset' : 'div'"
+    :is="fieldset ? 'fieldset' : 'div'"
+    :role="group && !fieldset ? 'group' : undefined"
+    :aria-labelledby="group && !fieldset ? `${id}-label` : undefined"
     ref="root"
     class="ui-field"
     :data-invalid="invalid || undefined"
-    :data-row="(row && !group) || undefined"
+    :data-row="row || undefined"
     :aria-describedby="group ? describedBy : undefined"
     @invalid.capture="refuse"
     @input="recheck"
     @change="leave"
     @focusout="leave"
   >
-    <component :is="group ? 'legend' : 'label'" :for="group ? undefined : id" class="ui-field__label" :class="{ 'ui-visually-hidden': hideLabel }">
+    <component :is="fieldset ? 'legend' : group ? 'span' : 'label'" :id="group && !fieldset ? `${id}-label` : undefined" :for="group ? undefined : id" class="ui-field__label" :class="{ 'ui-visually-hidden': hideLabel }">
       <span>{{ label }}</span>
       <template v-if="required">
         <span class="ui-field__mark" aria-hidden="true">*</span>
@@ -203,11 +207,12 @@ fieldset > .ui-field__hint { grid-row: 1; margin-block: calc(-1 * var(--ui-space
 .ui-field__room[data-over] { color: var(--ui-danger); font-weight: var(--ui-weight-medium); }
 
 @media (min-width: 40rem) {
-  .ui-field[data-row] { grid-template: auto 1fr / minmax(0, 2fr) minmax(0, 3fr); column-gap: var(--ui-space-5); }
+  /* The page may give the labels a width of their own: 5rem for "Every", "On", "At". */
+  .ui-field[data-row] { grid-template: auto 1fr / var(--ui-field-label, minmax(0, 2fr)) minmax(0, 3fr); column-gap: var(--ui-space-5); }
   .ui-field[data-row] > .ui-field__body { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-column: 2; grid-row: 1 / -1; align-content: start; column-gap: var(--ui-space-3); }
   /* On one line with what stands in the control. */
   .ui-field[data-row] > .ui-field__label { grid-column: 1; align-self: start; margin-block-end: 0; padding-block-start: calc((var(--ui-control-h) - 1lh) / 2); }
-  .ui-field[data-row] > .ui-field__hint { grid-column: 1; grid-row: 2; margin-block-start: 0; }
+  .ui-field[data-row] > .ui-field__hint { grid-column: 1; grid-row: 2; margin-block: 0; }
   .ui-field[data-row] .ui-field__aside { grid-column: 1 / -1; grid-row: 6; justify-self: start; margin-block: var(--ui-space-1) 0; }
 }
 </style>
