@@ -29,14 +29,14 @@ export interface OpenDocument {
 
 export function useDocument(id: () => Id): OpenDocument {
   const { t } = useI18n()
-  /** What waits for the person opens with the question, everything else with what it is. It stays so after the answer. */
+  /** What waits for the person opens with the question, what came back with the reason, everything else with what it is. It stays so after the answer. */
   const first = ref<DocumentTab>('details')
   const address = useDocumentAddress(() => first.value)
   const { tab, version: asked, write } = address
   const read = useLive(live.document, () => ({ id: id() }))
   const data = computed(() => (read.data.value?.document.id === id() ? read.data.value : undefined))
   const version = computed(() => data.value?.versions.find(({ number }) => number === asked.value) ?? data.value?.versions[0])
-  watch(() => data.value?.document.id, () => { first.value = data.value?.task ? 'approval' : 'details' }, { immediate: true, flush: 'sync' })
+  watch(() => data.value?.document.id, () => { first.value = data.value?.task || data.value?.document.state === 'sentBack' ? 'approval' : 'details' }, { immediate: true, flush: 'sync' })
   const current = computed(() => data.value?.document.version ?? 0)
   const between = useLive(live.changes, () => ({ id: id(), from: String(version.value?.number ?? 0), to: String(current.value) }))
   const since = computed(() => (version.value === undefined || version.value.number === current.value ? null : between.data.value?.changes ?? null))

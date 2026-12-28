@@ -27,6 +27,9 @@ export interface Details {
   tag(tags: string[]): Promise<unknown>
 }
 
+/** A path goes on in the next line after its stroke, never before it. */
+const breaking = (path: string): string => path.replaceAll(' / ', '\u00a0/ ')
+
 /** `since`: an older version is on the screen, and this has changed from there to the current one. */
 export function useDetails(data: () => DocumentData, since: () => Changes | null): Details {
   const { t, locale } = useI18n()
@@ -70,7 +73,7 @@ export function useDetails(data: () => DocumentData, since: () => Changes | null
       { key: 'type', label: text('type'), value: document.type === null ? null : t(`documents.words.type.${document.type}`), empty: t('documents.words.type.none'), edit: { value: document.type ?? '', required: true, options: documentTypes.map((value) => ({ value, label: t(`documents.words.type.${value}`) })) } },
       ...(named || document.partner === null ? [] : [{ key: 'partner', label: text('partner'), value: document.fromFull, edit: { value: document.partner, options: companyOptions, required: true } }]),
       { key: 'date', label: text('date'), value: document.date && words.value.day(document.date), edit: { value: document.date ?? '', required: true } },
-      { key: 'folder', label: text('folder'), value: document.path, empty: text('desk'), edit: { value: document.folder ?? '', required: true, options: open.map(({ id }) => ({ value: id, label: pathText(open, id) })) } },
+      { key: 'folder', label: text('folder'), value: breaking(document.path), empty: text('desk'), edit: { value: document.folder ?? '', required: true, options: open.map(({ id }) => ({ value: id, label: breaking(pathText(open, id)) })) } },
       { key: 'owner', label: text('owner'), value: document.ownerName, edit: { value: document.owner, required: true, options: people.map(({ id, name, role }) => ({ value: id, label: name, hint: role, avatar: true })) } },
       { key: 'tags', label: text('tags'), value: document.tags.join(', ') || ' ' },
       { key: 'paperCopy', label: text('paperCopy'), value: document.paperCopy, empty: text('noPaper'), edit: { value: document.paperCopy ?? '' } },

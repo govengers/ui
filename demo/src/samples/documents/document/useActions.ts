@@ -3,6 +3,7 @@
 import { computed, ref, type ComputedRef, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { PageAction } from '../../../../../ui/PageHeader/PageHeader.vue'
+import { me } from '../model/people'
 import { useCommand } from '../useCommand'
 import { useWords } from '../words'
 import { calls, type DocumentData, type ShownVersion } from '../world'
@@ -37,20 +38,23 @@ export function useActions(data: () => DocumentData | undefined, version: () => 
   const list = computed((): PageAction[] => {
     const known = data()
     if (known === undefined || known.document.trashedAt !== null) return []
-    const { id, title, state } = known.document
+    const { id, title, state, owner } = known.document
     const onDesk = state === 'incoming' || state === 'reading'
+    const ask = { label: t('documents.approvals.ask'), primary: true, action: 'askForApproval', run: dialog('ask') }
+    /** What comes next for whoever wrote it. What was sent back needs another version first. */
+    const ownDraft = state === 'draft' && owner === me
     const decide: PageAction[] = known.task === null || apart() ? [] : [
       { label: t('documents.desk.approveAction'), primary: true, action: 'approveDocument', loading: deciding(), run: approve },
       { label: t('documents.desk.sendBack'), run: dialog('sendBack') },
     ]
     return [
       ...decide,
-      ...(state === 'draft' || state === 'sentBack' ? [{ label: t('documents.approvals.ask'), primary: true, action: 'askForApproval', run: dialog('ask') }] : []),
+      ...(ownDraft ? [ask] : []),
       ...(onDesk ? [{ label: text('actions.file'), primary: true, to: { name: 'desk', query: { doc: id } } }] : []),
       { label: text('actions.newVersion'), icon: 'upload', action: 'uploadVersion', run: dialog('newVersion') },
       version()?.file ? { label: text('actions.download'), icon: 'download', run: download } : { label: text('actions.print'), icon: 'printer', folded: true, run: () => window.print() },
       ...(known.task === null ? [] : [{ label: t('documents.approvals.handOver'), icon: 'send' as const, folded: true, action: 'handOverStep', run: dialog('handOver') }]),
-      ...(state === 'filed' || state === 'approved' ? [{ label: t('documents.approvals.ask'), icon: 'list-checks' as const, folded: true, action: 'askForApproval', run: dialog('ask') }] : []),
+      ...(ownDraft || onDesk || state === 'inApproval' ? [] : [{ ...ask, primary: false, icon: 'list-checks' as const, folded: true }]),
       ...(state === 'inApproval' ? [] : [{ label: text('actions.rename'), icon: 'pencil' as const, folded: true, action: 'updateDocument', run: dialog('rename') }]),
       {
         label: text('actions.trash'), icon: 'trash-2', danger: true, action: 'trashDocuments', disabled: stays.value !== undefined, hint: stays.value,

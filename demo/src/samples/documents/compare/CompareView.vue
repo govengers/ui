@@ -73,7 +73,7 @@ const missing = computed(() => (read.error.value as { status?: number } | undefi
   <Page width="full" data-page="compare">
     <EmptyState v-if="missing" kind="not-found" page :title="t('documents.document.notFound', { id })" :description="t('documents.document.notFoundText')"><template #action><Button :to="{ name: 'desk' }">{{ t('documents.document.toDesk') }}</Button></template></EmptyState>
     <template v-else>
-      <PageHeader :title="t('documents.compare.title')" :back="documentAt(id)" :back-label="data?.document.title ?? id" :actions="actions" :loading="read.loading.value && !data" />
+      <PageHeader :title="t('documents.compare.title')" :back="documentAt(id)" :back-label="data?.document.title ?? id" :actions="actions" />
       <Banner v-if="approval.error.value" variant="danger">{{ approval.error.value }}</Banner>
       <EmptyState v-if="data && data.versions.length === 1" kind="all-clear" :title="t('documents.compare.one')" :description="t('documents.compare.oneText')"><template #action><Button :to="documentAt(id)">{{ t('documents.compare.toDocument') }}</Button></template></EmptyState>
       <WithoutText v-else-if="data && from && to && (before === null || after === null)" :title="data.document.title" :versions="[from, to]" :labels="[label(from), label(to)]"><VersionPair :versions="data.versions" :from="from" :to="to" @choose="choose" /></WithoutText>
