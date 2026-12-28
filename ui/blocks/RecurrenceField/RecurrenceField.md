@@ -51,11 +51,12 @@ Do not load:
 | `times` | `boolean` | `true` | `false` for something that belongs to a whole day |
 | `span` | `boolean` | `false` | asks for the first day, and whether it ends on a day or after so many times |
 | `off` | `boolean` | `false` | switched off: the dates are struck out. The Switch is the page's |
-| `next` | `number` | `3` | how many dates are shown; 0 for none |
+| `next` | `number` | `3` | how many of the next days are shown, each with all its times; 0 for none. A rule that ends shows its last date as well |
+| `zone` | `string` | the browser's | where it runs, `Europe/Berlin`: that clock stands beside the times and says what is over |
 | `firstDay` | `1` to `7` | the language's | where a week begins, 1 is Monday |
 | `disabled` | `boolean` | `false` | |
 
-`RuleDates` takes `rule`, `count` (3) and `off`.
+`RuleDates` takes `rule`, `count` (3), `off` and `zone`.
 
 ## A rule
 
@@ -69,14 +70,16 @@ Do not load:
 | Function | Answer |
 |----------|--------|
 | `nextDates(rule, { day, time }, n)` | the next `n` as `{ day, time? }`, after that moment; whole days from that day on |
-| `recurrenceText(rule, t, locale, { today, off })` | the sentence; empty while a day is missing |
+| `allDates(rule, today)` | every time of a rule that ends, from its first day on; undefined for one that goes on. For a sum, a last invoice |
+| `recurrenceText(rule, t, locale, { today, off })` | the sentence; empty while a day is missing. Always give `today`, or a rule that begins in April reads as if it held now |
 | `ruleFor(unit, day, times)` | a new rule that falls on that day |
 | `isComplete(rule)` | whether it has the day it needs |
 
 ## Events
 
-`update:modelValue` with a new rule at every change; what it does not say is not in it. A form with no day, or without a time where
-`times` are asked for, is not sent.
+`update:modelValue` with a new rule at every change; what it does not say is not in it. A form with no day, without a time where
+`times` are asked for, or without a first or last day that is needed is not sent. While such a day is missing or cannot be taken, no
+rule is emitted, so nothing goes on for ever because of a slip.
 
 ## Slots
 
@@ -86,7 +89,7 @@ None.
 
 `Space` on a weekday turns it on and off, `Tab` goes to the next one. The keys of the other fields are those of
 [Select](../../Select/Select.md), [TimeField](../../TimeField/TimeField.md) and [DateField](../../DateField/DateField.md).
-"Another time" puts the focus into the new field, removing one into the field before it.
+"Add a time" puts the focus into the new field, removing one into the field before it.
 
 ## Motion
 
@@ -103,10 +106,13 @@ The fields are named `interval`, `every`, `days` (checkboxes with 1 to 7), `day-
 
 ## Gotchas
 
+- "Every weekday" has no days and no distance to choose; "week" has them, and begins with the days there were.
 - 31 is the last day of every month. The 29th and the 30th fall on the last day of a month that is shorter; the field says so.
 - An interval of 2 or more, and a number of times, need a first day to count from: the field sets `from` to today when there is none.
+- Weeks at a distance begin on `firstDay`, which the field writes into the rule where it is not Monday: every second week, Sunday and
+  Monday are together in America and eight days apart in Germany. Give it to the server (WKST in RFC 5545).
 - Times are what the clock on the wall shows. The server decides in which time zone, and what happens at 02:30 in the night in which
-  that time does not exist; store the zone beside the rule.
+  that time does not exist; store the zone beside the rule and give it as `zone`.
 - An `until` before the first day is said at the field, also when `from` was changed after it. The same time twice is one time; the
   second field says so.
 - The labels stand beside the fields, in a column of 4.5rem (`--ui-field-label`), and above them on a phone. It takes up to 32rem.

@@ -33,11 +33,13 @@ export function recurrenceText(rule: Recurrence, t: Translate, locale: string, {
   if (!isComplete(rule)) return ''
   const { every, interval: n = 1, times, from, until, count } = rule
   const days = [...rule.days].sort(byDay)
+  /** Each once, whatever a stored rule holds. */
+  const once = (names: string[]): string => list([...new Set(names)], locale)
   const plain: Record<Recurrence['every'], () => string> = {
     day: () => t('ui.ruleDay', { n }, n),
     week: () => n === 1 && isWeekdays(rule) ? t('ui.ruleWeekday', {}) : n === 1 && days.length === 7 ? t('ui.ruleDay', { n }, 1) : t('ui.ruleWeek', { n, days: list(days.map((day) => weekdayNames(locale)[Number(day) - 1]!), locale) }, n),
-    month: () => t('ui.ruleMonth', { n, days: list(days.map((day) => dayOfMonth(day, t, locale)), locale) }, n),
-    year: () => t('ui.ruleYear', { n, days: list(days.map((day) => dayOfYear(day, rule.month ?? 1, t, locale)), locale) }, n),
+    month: () => t('ui.ruleMonth', { n, days: once(days.map((day) => dayOfMonth(day, t, locale))) }, n),
+    year: () => t('ui.ruleYear', { n, days: once(days.map((day) => dayOfYear(day, rule.month ?? 1, t, locale))) }, n),
   }
   let text = plain[every]()
   if (times.length > 0) text = t('ui.ruleAt', { rule: text, times: list([...times].sort().map((time) => formatClock(time, locale)), locale) })

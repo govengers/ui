@@ -1,44 +1,56 @@
 <script setup lang="ts">
 // The rule as a sentence, and under it when that is: the proof that it says what was meant. A rule
-// that is switched off keeps its dates, struck out.
+// that is switched off keeps its dates, struck out. A rule that ends shows its last date as well.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { dayOf, daysBetween, formatClock, formatDay, type Day } from '../../dates'
+import { daysBetween, formatClock, formatDay, type Day } from '../../dates'
 import { useNow } from '../../now'
-import { isComplete, nextDates, type Recurrence } from './recurrence'
+import { allDates, clockIn, isComplete, nextDates, type Recurrence } from './recurrence'
 import { recurrenceText } from './words'
 
 const props = withDefaults(defineProps<{
   rule: Recurrence
-  /** How many dates. */
+  /** How many days; the times of one day stand in one line. */
   count?: number | undefined
   off?: boolean | undefined
+  /** Where it runs, `Europe/Berlin`: that clock says what is over. Without it the clock of the browser. */
+  zone?: string | undefined
 }>(), { count: 3 })
 
 const { t, locale } = useI18n()
 const now = useNow()
-const today = computed(() => dayOf(now.value))
+const here = computed(() => clockIn(now.value, props.zone))
+const today = computed(() => here.value.day)
 const sentence = computed(() => recurrenceText(props.rule, t, locale.value, { today: today.value, off: props.off }))
 
 function name(day: Day): string {
-  return formatDay(day, locale.value, { weekday: 'long', day: 'numeric', month: 'long', ...(day.slice(0, 4) === today.value.slice(0, 4) ? {} : { year: 'numeric' }) })
+  return formatDay(day, locale.value, { weekday: 'long', day: 'numeric', month: 'short', ...(day.slice(0, 4) === today.value.slice(0, 4) ? {} : { year: 'numeric' }) })
 }
 /** "tomorrow", "in 3 days"; further away the date says it better. */
 function near(day: Day): string {
   const days = daysBetween(today.value, day)
   return days < 7 ? new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto' }).format(days, 'day') : ''
 }
+/** All of them, where there is an end: it is what somebody signs. */
+const all = computed(() => allDates(props.rule, today.value))
 const dates = computed(() => {
-  const clock = `${String(now.value.getHours()).padStart(2, '0')}:${String(now.value.getMinutes()).padStart(2, '0')}`
-  return nextDates(props.rule, { day: today.value, time: clock }, props.count).map(({ day, time }) => ({ key: `${day} ${time}`, day: name(day), time: time && formatClock(time, locale.value), near: near(day) }))
+  const end = all.value?.at(-1)
+  const days = new Map<Day, string[]>()
+  for (const { day, time } of nextDates(props.rule, here.value, props.count * Math.max(1, props.rule.times.length))) days.set(day, [...days.get(day) ?? [], ...(time ? [time] : [])])
+  const next = [...days].slice(0, props.count)
+  if (end && next.length > 0 && end.day > next.at(-1)![0]) next.push([end.day, end.time ? [end.time] : []])
+  return next.map(([day, times], index) => {
+    const last = day === end?.day
+    return { day, apart: index === props.count, name: name(day), times: new Intl.ListFormat(locale.value, { type: 'unit', style: 'short' }).format(times.map((time) => formatClock(time, locale.value))), near: last ? t('ui.ruleEnd', { n: all.value!.length }, props.rule.from ? all.value!.length : 0) : near(day) }
+  })
 })
 </script>
 
 <template>
   <div v-if="isComplete(rule)" class="ui-rule-dates" :data-off="off || undefined">
     <p class="ui-rule-dates__sentence" aria-live="polite">{{ sentence }}</p>
-    <ol v-if="dates.length > 0" class="ui-rule-dates__list" :aria-label="t('ui.ruleNext')">
-      <li v-for="date in dates" :key="date.key" class="ui-rule-dates__date"><span>{{ date.day }}</span><span class="ui-rule-dates__time">{{ date.time }}</span><span v-if="!off" class="ui-rule-dates__near">{{ date.near }}</span></li>
+    <ol v-if="dates.length > 0" class="ui-rule-dates__list" :aria-label="off ? t('ui.ruleNextOff') : t('ui.ruleNext')">
+      <li v-for="date in dates" :key="date.day" class="ui-rule-dates__date" :data-apart="date.apart || undefined"><span>{{ date.name }}</span><span class="ui-rule-dates__time">{{ date.times }}</span><span v-if="!off" class="ui-rule-dates__near">{{ date.near }}</span></li>
     </ol>
     <p v-else-if="count > 0" class="ui-rule-dates__none">{{ t('ui.ruleNone') }}</p>
   </div>
@@ -46,15 +58,17 @@ const dates = computed(() => {
 
 <style scoped>
 .ui-rule-dates__sentence { font-weight: var(--ui-weight-semibold); text-wrap: pretty; }
-.ui-rule-dates__list { display: grid; grid-template-columns: auto auto 1fr; margin: var(--ui-space-2) 0 0; padding: 0; color: var(--ui-ink-2); font-size: var(--ui-text-sm); line-height: var(--ui-leading); list-style: none; }
+.ui-rule-dates__list { display: grid; grid-template-columns: auto fit-content(45%) 1fr; margin: var(--ui-space-2) 0 0; padding: 0; color: var(--ui-ink-2); font-size: var(--ui-text-sm); line-height: var(--ui-leading); list-style: none; }
 .ui-rule-dates__date { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
 .ui-rule-dates__date > * { grid-row: 1; }
-.ui-rule-dates__date > :first-child { grid-column: 1; }
-.ui-rule-dates__time { grid-column: 2; padding-inline-start: var(--ui-space-4); font-variant-numeric: tabular-nums; text-align: end; }
+.ui-rule-dates__date > :first-child { grid-column: 1; white-space: nowrap; }
+.ui-rule-dates__time { grid-column: 2; padding-inline-start: var(--ui-space-4); font-variant-numeric: tabular-nums; }
+/* Time goes by between the next ones and the last one. */
+.ui-rule-dates__date[data-apart] { margin-block-start: var(--ui-space-2); }
 .ui-rule-dates__near { grid-column: 3; padding-inline-start: var(--ui-space-4); color: var(--ui-muted); }
 /* The smallest phones have room for the day and its time. */
 @media (max-width: 22rem) {
-  .ui-rule-dates__near { display: none; }
+  .ui-rule-dates__date:not([data-apart]) > .ui-rule-dates__near { display: none; }
 }
 .ui-rule-dates__none { margin-block-start: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 /* The line is drawn through the day and its time when the rule is switched off. */

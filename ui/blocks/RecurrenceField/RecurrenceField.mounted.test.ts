@@ -34,15 +34,16 @@ async function field(start: Recurrence, props: Record<string, unknown> = {}) {
     await drawn()
   }
   const day = async (value: number): Promise<void> => { root.querySelector<HTMLInputElement>(`[name="days"][value="${value}"]`)!.click(); await drawn() }
-  return { root, rule, every, set, choose, press, day, sentence: () => root.querySelector('.ui-rule-dates__sentence')?.textContent, dates: () => [...root.querySelectorAll('.ui-rule-dates__date')].map((date) => [...date.children].map((part) => part.textContent).filter(Boolean).join(' ')) }
+  return { root, rule, control, every, set, choose, press, day, sentence: () => root.querySelector('.ui-rule-dates__sentence')?.textContent, dates: () => [...root.querySelectorAll('.ui-rule-dates__date')].map((date) => [...date.children].map((part) => part.textContent).filter(Boolean).join(' ')) }
 }
 
 const weekdays: Recurrence = { every: 'week', days: [1, 2, 3, 4, 5], times: ['09:30'] }
 
 test('the sentence and the next dates say what the fields mean', async () => {
-  const { sentence, dates, day, rule } = await field(weekdays)
+  const { sentence, dates, day, rule, every } = await field(weekdays)
   expect(sentence()).toBe('Every weekday at 9:30 AM')
-  expect(dates()).toEqual(['Tuesday, December 29 9:30 AM tomorrow', 'Wednesday, December 30 9:30 AM in 2 days', 'Thursday, December 31 9:30 AM in 3 days'])
+  expect(dates()).toEqual(['Tuesday, Dec 29 9:30 AM tomorrow', 'Wednesday, Dec 30 9:30 AM in 2 days', 'Thursday, Dec 31 9:30 AM in 3 days'])
+  await every(/^week$/)
   for (const value of [1, 3, 5]) await day(value)
   expect(rule.value).toEqual({ every: 'week', days: [2, 4], times: ['09:30'] })
   expect(sentence()).toBe('Every Tuesday and Thursday at 9:30 AM')
@@ -58,19 +59,27 @@ test('a rhythm comes back with the days it had', async () => {
   expect(rule.value).toEqual({ every: 'week', days: [2, 4], times: ['09:30'] })
 })
 
-test('weekday is Monday to Friday; from there "week" begins with one day', async () => {
-  const { rule, every } = await field({ every: 'day', days: [], times: ['09:30'] })
+test('weekday is one word for Monday to Friday; "week" keeps the days and lets one choose them', async () => {
+  const { rule, every, root, day, dates } = await field({ every: 'day', days: [], times: ['09:30'] })
   await every(/^weekday/)
-  expect(rule.value).toEqual(weekdays)
+  expect([rule.value, root.querySelectorAll('[name="days"], [name="interval"]').length]).toEqual([weekdays, 0])
+  const next = dates()
   await every(/^week$/)
-  expect(rule.value.days).toEqual([1])
+  expect([rule.value, dates()]).toEqual([weekdays, next])
+  // One day off and on again: the days stay where they are pressed.
+  await day(5)
+  await day(5)
+  expect([rule.value.days, root.querySelectorAll('[name="days"]:checked').length]).toEqual([[1, 2, 3, 4, 5], 5])
+  await every(/^month$/)
+  await every(/^week$/)
+  expect(rule.value.days).toEqual([1, 2, 3, 4, 5])
 })
 
 test('every second week counts from a day, and the field says which', async () => {
   const { rule, set, root } = await field({ every: 'week', days: [1], times: [] }, { times: false })
   expect(root.querySelector('[name="from"]')).toBeNull()
   await set('interval', '2')
-  expect(rule.value).toEqual({ every: 'week', days: [1], times: [], interval: 2, from: '2026-12-28' })
+  expect(rule.value).toEqual({ every: 'week', days: [1], times: [], interval: 2, from: '2026-12-28', firstDay: 7 })
   expect([...root.querySelectorAll('.ui-field__label')].map((label) => label.textContent!.trim())).toEqual(['Every', 'On', 'From*'])
   await set('interval', '1')
   expect(rule.value).toEqual({ every: 'week', days: [1], times: [] })
@@ -90,7 +99,7 @@ test('without a day nothing is promised, and the form is not sent', async () => 
 
 test('another time is part of the rule once it is typed, and they go in their order', async () => {
   const { rule, press, set, root } = await field(weekdays)
-  await press('Another time')
+  await press('Add a time')
   expect(rule.value.times).toEqual(['09:30'])
   await set('time-2', '620')
   expect(rule.value.times).toEqual(['06:20', '09:30'])
@@ -104,7 +113,7 @@ test('another time is part of the rule once it is typed, and they go in their or
 
 test('the same time twice is one date, and the field says so', async () => {
   const { rule, press, set, root } = await field(weekdays)
-  await press('Another time')
+  await press('Add a time')
   await set('time-2', '930')
   expect(rule.value.times).toEqual(['09:30'])
   expect(root.querySelector('.ui-rule-times')!.textContent).toContain('This time is there already.')
@@ -121,7 +130,7 @@ test('the last Friday, the 30th with what happens in February, and a second day'
   expect(sentence()).toBe('On the last Friday of every month')
   await choose('weekday-1', 'day')
   expect(rule.value.days).toEqual([31])
-  await press('Another day')
+  await press('Add a day')
   expect(rule.value.days).toEqual([31, 1])
   await press('Remove: last day')
   expect(rule.value.days).toEqual([1])
@@ -133,7 +142,7 @@ test('it ends on a day or after so many times', async () => {
   expect(rule.value.count).toBe(12)
   await set('count', '3')
   expect(sentence()).toBe('On the 1st of every month, from 01/01/2027, 3 times')
-  expect(dates()).toHaveLength(3)
+  expect(dates()).toEqual(['Friday, Jan 1, 2027 in 4 days', 'Monday, Feb 1, 2027', 'Monday, Mar 1, 2027 the last of 3'])
   await choose('ends', 'On a day')
   expect(rule.value).toEqual({ every: 'month', days: [1], times: [], from: '2027-01-01', until: '2028-01-01' })
   await choose('ends', 'Never')
@@ -155,10 +164,65 @@ test('switched off it says so, and keeps its dates', async () => {
   const { root, sentence, dates } = await field(weekdays, { off: true })
   expect(sentence()).toBe('Every weekday at 9:30 AM, off')
   expect(root.querySelector('.ui-rule-dates')!.hasAttribute('data-off')).toBe(true)
-  expect(dates()[0]).toBe('Tuesday, December 29 9:30 AM')
+  expect(dates()[0]).toBe('Tuesday, Dec 29 9:30 AM')
 })
 
 test('a rule that is over has no more dates', async () => {
   const { root } = await field({ every: 'day', days: [], times: [], until: '2026-12-01' }, { times: false, span: true })
   expect(root.querySelector('.ui-rule-dates__none')!.textContent).toBe('No more dates.')
+})
+
+test('an end that cannot be taken stays with its sentence, and the rule does not go on for ever', async () => {
+  const { root, rule, choose, set, sentence, control } = await field({ every: 'month', days: [1], times: [], from: '2027-01-01' }, { times: false, span: true })
+  await choose('ends', 'On a day')
+  await set('until', '12/31/2026')
+  expect([control('until').value, control('until').validity.valid, control<HTMLSelectElement>('ends').selectedOptions[0]!.textContent!.trim()]).toEqual(['12/31/2026', false, 'On a day'])
+  expect([rule.value.until, sentence(), root.querySelector('form')!.checkValidity()]).toEqual(['2028-01-01', undefined, false])
+  await set('until', '')
+  expect([rule.value.until, sentence(), root.querySelector('form')!.checkValidity()]).toEqual(['2028-01-01', undefined, false])
+  await set('until', '06/30/2027')
+  expect([rule.value.until, sentence()]).toEqual(['2027-06-30', 'On the 1st of every month, from 01/01/2027, until 06/30/2027'])
+})
+
+test('a first day that is needed and was emptied is asked for, not replaced', async () => {
+  const { root, rule, set, sentence, control } = await field({ every: 'month', interval: 3, days: [1], times: [], from: '2027-01-01', count: 8 }, { times: false, span: true })
+  await set('from', '')
+  expect([rule.value.from, control('from').value, sentence(), root.querySelector('form')!.checkValidity()]).toEqual(['2027-01-01', '', undefined, false])
+  await set('from', '02/01/2027')
+  expect([rule.value.from, root.querySelector('form')!.checkValidity()]).toEqual(['2027-02-01', true])
+})
+
+test('without a time nothing is promised where times are asked for', async () => {
+  const { root, set, sentence } = await field(weekdays)
+  await set('time-1', '')
+  expect([sentence(), root.querySelector('.ui-recurrence__open')!.textContent!.trim()]).toEqual([undefined, 'The next dates stand here as soon as nothing is missing above.'])
+})
+
+test('two times on one day are one line, and the last date of all is told', async () => {
+  const { dates } = await field({ every: 'week', interval: 2, days: [2, 5], times: ['06:30', '19:00'], from: '2026-12-28', count: 20 }, { span: true })
+  expect(dates()).toEqual(['Tuesday, Dec 29 6:30 AM, 7:00 PM tomorrow', 'Friday, Jan 1, 2027 6:30 AM, 7:00 PM in 4 days', 'Tuesday, Jan 12, 2027 6:30 AM, 7:00 PM', 'Friday, Feb 26, 2027 7:00 PM the last of 20'])
+})
+
+test('a day of a month is chosen once, and February has no 30th', async () => {
+  const { rule, press, control, choose } = await field({ every: 'month', days: [15], times: [] }, { times: false })
+  await press('Add a day')
+  expect(rule.value.days).toEqual([15, 1])
+  const taken = [...control<HTMLSelectElement>('day-2').options].filter((option) => option.disabled).map((option) => option.textContent!.trim())
+  expect([taken, control('day-1').getAttribute('aria-label'), control('day-2').getAttribute('aria-label')]).toEqual([['15th'], 'Which one, 1', 'Which one, 2'])
+  await choose('weekday-1', 'Friday')
+  await choose('weekday-2', 'Friday')
+  expect(rule.value.days).toEqual([{ nth: 1, weekday: 5 }, { nth: 2, weekday: 5 }])
+  const year = await field({ every: 'year', month: 1, days: [30], times: [] }, { times: false })
+  await year.set('month', '2')
+  expect([year.control<HTMLSelectElement>('day-1').selectedOptions[0]!.textContent!.trim(), year.sentence()]).toEqual(['last', 'Every year on the last day of February'])
+  expect([...year.control<HTMLSelectElement>('day-1').options].slice(-2).map((option) => option.textContent!.trim())).toEqual(['28th', 'last'])
+})
+
+test('the clock of the place it runs in says what is over, and which clock it is', async () => {
+  // 10:30 in the browser's zone; in Tokyo it is evening already, or the next day.
+  const { root, dates } = await field({ every: 'day', days: [], times: ['12:00'] }, { zone: 'Asia/Tokyo' })
+  const there = new Intl.DateTimeFormat('en', { timeZone: 'Asia/Tokyo', weekday: 'long', hour: 'numeric', hour12: false }).formatToParts(new Date(2026, 11, 28, 10, 30))
+  const hour = Number(there.find(({ type }) => type === 'hour')!.value)
+  expect(root.textContent).toContain('Japan')
+  expect(dates()[0]!.endsWith(hour >= 12 ? 'tomorrow' : 'today')).toBe(true)
 })

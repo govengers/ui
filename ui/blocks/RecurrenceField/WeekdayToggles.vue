@@ -43,6 +43,13 @@ watch(() => props.modelValue.length, tell, { flush: 'post' })
 <style scoped>
 /* Seven beside each other; with large letters on a phone they take a second line. */
 .ui-weekdays { display: grid; grid-template-columns: repeat(auto-fit, minmax(2rem, 1fr)); gap: var(--ui-space-1); }
+/* A small phone: seven targets for a finger with half the room between them, and on the smallest four and three. */
+@media (pointer: coarse) and (max-width: 24rem) {
+  .ui-weekdays { gap: calc(var(--ui-space-1) / 2); }
+}
+@media (pointer: coarse) and (max-width: 21.99rem) {
+  .ui-weekdays { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--ui-space-1); }
+}
 .ui-weekdays__day {
   position: relative;
   display: grid;

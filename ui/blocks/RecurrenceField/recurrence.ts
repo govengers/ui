@@ -18,6 +18,9 @@ export interface Recurrence {
   month?: number | undefined
   /** `09:30`, as many as it takes. Empty for something that belongs to the whole day. */
   times: string[]
+  /** With an `interval` in weeks: the day its weeks begin on, 1 (Monday) without it. Every second week, Sunday and Monday are
+      together where the week begins on Sunday, and eight days apart where it begins on Monday (WKST in RFC 5545). */
+  firstDay?: Weekday | undefined
   /** The first day on which it may happen. */
   from?: Day | undefined
   /** The last day on which it may happen. */
@@ -53,10 +56,10 @@ function dayIn(first: Day, day: RuleDay): Day {
 }
 
 /** The day, the week, the month or the year the counting begins in. */
-function beginning({ every, month }: Recurrence, day: Day): Day {
+function beginning({ every, month, firstDay }: Recurrence, day: Day): Day {
   if (every === 'day') return day
   if (every === 'year') return `${day.slice(0, 4)}-${String(month ?? Number(day.slice(5, 7))).padStart(2, '0')}-01`
-  return startOf(day, every, 1)
+  return startOf(day, every, firstDay)
 }
 /** How many whole steps lie between two days, so that a rule of ten years ago begins to count today. */
 function stepsTo({ every, interval = 1 }: Recurrence, first: Day, day: Day): number {
@@ -71,7 +74,7 @@ function stepsTo({ every, interval = 1 }: Recurrence, first: Day, day: Day): num
  */
 export function nextDates(rule: Recurrence, now: Occurrence, n = 3): Occurrence[] {
   if (!isComplete(rule)) return []
-  const { every, interval = 1, days, until, count } = rule
+  const { every, interval = 1, days, until, count, firstDay = 1 } = rule
   const from = rule.from ?? now.day
   const first = beginning(rule, from)
   const times: (string | undefined)[] = rule.times.length > 0 ? [...rule.times].sort() : [undefined]
@@ -80,7 +83,7 @@ export function nextDates(rule: Recurrence, now: Occurrence, n = 3): Occurrence[
   // Whoever counts to twelve has to start at one.
   for (let step = count === undefined ? stepsTo(rule, first, now.day) : 0; dates.length < n; step++) {
     const start = plus(first, { [`${every}s`]: step * Math.max(1, interval) })
-    const those = every === 'day' ? [start] : every === 'week' ? days.map((day) => plus(start, { days: Number(day) - 1 })) : days.map((day) => dayIn(start, day))
+    const those = every === 'day' ? [start] : every === 'week' ? days.map((day) => plus(start, { days: (Number(day) - firstDay + 7) % 7 })) : days.map((day) => dayIn(start, day))
     for (const day of [...new Set(those)].sort()) {
       if (day < from) continue
       if (until !== undefined && day > until) return dates
@@ -92,4 +95,19 @@ export function nextDates(rule: Recurrence, now: Occurrence, n = 3): Occurrence[
     }
   }
   return dates
+}
+
+/** Every time of a rule that ends, from its first day on, or from today where it has none. Undefined for a rule that goes on, or on and on. */
+export function allDates(rule: Recurrence, today: Day): Occurrence[] | undefined {
+  if (rule.until === undefined && rule.count === undefined) return undefined
+  const most = 1000
+  const dates = nextDates(rule, { day: rule.from ?? today }, most + 1)
+  return dates.length > most ? undefined : dates
+}
+
+/** The day and the time of a moment on the clock of a place, `Europe/Berlin`; without one on the clock of this browser. */
+export function clockIn(at: Date, zone?: string | undefined): Required<Occurrence> {
+  // Swedish is written the way a Day is: 2026-12-28 09:30:00.
+  const text = at.toLocaleString('sv-SE', { timeZone: zone })
+  return { day: text.slice(0, 10), time: text.slice(11, 16) }
 }

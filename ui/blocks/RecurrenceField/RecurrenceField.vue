@@ -2,16 +2,16 @@
 // RecurrenceField: when something comes back. A few fields that read as a sentence down their labels, the
 // sentence they make, and the next dates, so that nobody saves a rule that means something else. The value
 // is a rule of recurrence.ts.
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DateField from '../../DateField/DateField.vue'
-import { dayOf, plus, type Weekday } from '../../dates'
+import { firstWeekday, plus, type Day, type Weekday } from '../../dates'
 import Field from '../../Field/Field.vue'
 import { useNow } from '../../now'
 import NumberField from '../../NumberField/NumberField.vue'
 import Select from '../../Select/Select.vue'
 import MonthDays from './MonthDays.vue'
-import { isWeekdays, ruleFor, type Recurrence, type RuleDay, type Unit } from './recurrence'
+import { clockIn, isComplete, isWeekdays, ruleFor, type Recurrence, type RuleDay, type Unit } from './recurrence'
 import RuleDates from './RuleDates.vue'
 import RuleTimes from './RuleTimes.vue'
 import WeekdayToggles from './WeekdayToggles.vue'
@@ -30,29 +30,56 @@ const props = withDefaults(defineProps<{
   next?: number | undefined
   /** Where a week begins; without it the language decides. */
   firstDay?: Weekday | undefined
+  /** Where it runs, `Europe/Berlin`: it stands beside the times, and its clock says what is over. */
+  zone?: string | undefined
   disabled?: boolean | undefined
 }>(), { units: () => ['day', 'week', 'month', 'year'], times: true, next: 3 })
 const emit = defineEmits<{ 'update:modelValue': [rule: Recurrence] }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const now = useNow()
-const today = computed(() => dayOf(now.value))
+const today = computed(() => clockIn(now.value, props.zone).day)
+/** "Central European Time". */
+const clock = computed(() => props.zone && new Intl.DateTimeFormat(locale.value, { timeZone: props.zone, timeZoneName: 'longGeneric' }).formatToParts(now.value).find(({ type }) => type === 'timeZoneName')?.value)
 const rule = computed(() => props.modelValue)
 const interval = computed(() => rule.value.interval ?? 1)
+
+/** What this field said last: another rule from outside begins anew. */
+let mine: string | undefined
+/** A first or last day that is needed and is not there, or cannot be taken. The rule keeps the one it had until there is
+    another: without its end it would go on for ever. Nothing is promised, and the form is not sent. */
+const missing = ref({ from: false, until: false })
+/** "week" was chosen for Monday to Friday, or a day was pressed: the days are chosen one by one. */
+const single = ref(false)
+watch(rule, (next) => {
+  if (JSON.stringify(next) === mine) return
+  missing.value = { from: false, until: false }
+  single.value = false
+})
 
 /** A new rule, without what it does not say. */
 function put(change: Partial<Recurrence>): void {
   const next = { ...rule.value, ...change }
   if ((next.interval ?? 1) <= 1) delete next.interval
+  // Which day its weeks begin on decides what "every second week" means, and stays with the rule in another language.
+  if (next.every !== 'week' || !next.interval) delete next.firstDay
+  else next.firstDay ??= props.firstDay ?? firstWeekday(locale.value)
+  if (next.firstDay === 1) delete next.firstDay
   // Every second week: of which week it counts has to be known. The same for "12 times".
   if (!next.from && (next.interval || next.count)) next.from = today.value
   else if (!props.span && !next.interval && !next.count) delete next.from
-  emit('update:modelValue', Object.fromEntries(Object.entries(next).filter(([, value]) => value !== undefined)) as unknown as Recurrence)
+  const clean = Object.fromEntries(Object.entries(next).filter(([, value]) => value !== undefined)) as unknown as Recurrence
+  mine = JSON.stringify(clean)
+  emit('update:modelValue', clean)
+}
+function putDay(side: 'from' | 'until', day: Day | null): void {
+  missing.value[side] = day === null && (side === 'until' || counts.value)
+  if (!missing.value[side]) put({ [side]: day ?? undefined })
 }
 
 // ---- every so many of what ----
 const weekdays = 'weekday'
-const unit = computed(() => (interval.value === 1 && isWeekdays(rule.value) ? weekdays : rule.value.every))
+const unit = computed(() => (interval.value === 1 && !single.value && isWeekdays(rule.value) ? weekdays : rule.value.every))
 const names = { day: 'ui.ruleDays', week: 'ui.ruleWeeks', month: 'ui.ruleMonths', year: 'ui.ruleYears' } as const
 const choices = computed(() => props.units.flatMap((each) => [
   ...(each === 'week' ? [{ value: weekdays, label: t('ui.ruleWeekdays') }] : []),
@@ -62,56 +89,69 @@ const choices = computed(() => props.units.flatMap((each) => [
 const before = ref<Partial<Record<Unit, Partial<Recurrence>>>>({})
 function choose(value: string | number | null): void {
   before.value[rule.value.every] = { days: rule.value.days, month: rule.value.month }
+  single.value = value === 'week'
   if (value === weekdays) return put({ every: 'week', days: [1, 2, 3, 4, 5], month: undefined, interval: undefined })
   const every = value as Unit
   const { days, month } = ruleFor(every, rule.value.from ?? today.value, [])
-  const known = before.value[every]
-  // From "weekday" to "week": five days ticked would lead straight back.
-  put({ every, days, month, ...(known && !(every === 'week' && isWeekdays({ every, days: known.days ?? [] })) ? known : {}) })
+  put({ every, days, month, ...before.value[every] })
+}
+function putDays(days: number[]): void {
+  // The seven stay where they are, also when it happens to be Monday to Friday again.
+  single.value = true
+  put({ days })
 }
 
 // ---- days ----
 const short = computed(() => rule.value.every === 'month' && rule.value.days.some((day) => day === 29 || day === 30))
 
 // ---- from when, until when ----
+/** They are counted from a first day. */
+const counts = computed(() => interval.value > 1 || rule.value.count !== undefined)
 /** Twelve to begin with: a year of months. */
 const often = computed(() => rule.value.count ?? 12)
-const ends = computed(() => (rule.value.until ? 'day' : rule.value.count !== undefined ? 'count' : 'never'))
+const ends = computed(() => (rule.value.until || missing.value.until ? 'day' : rule.value.count !== undefined ? 'count' : 'never'))
 const endings = computed(() => [{ value: 'never', label: t('ui.never') }, { value: 'day', label: t('ui.ruleEndsDay') }, { value: 'count', label: t('ui.ruleEndsCount') }])
 function end(value: string | number | null): void {
+  missing.value.until = false
   put({ until: value === 'day' ? plus(rule.value.from ?? today.value, { years: 1 }) : undefined, count: value === 'count' ? often.value : undefined })
 }
+
+/** Nothing is missing: only then it is said when that will be. */
+const ready = computed(() => isComplete(rule.value) && !(props.times && rule.value.times.length === 0) && !missing.value.from && !missing.value.until)
 </script>
 
 <template>
-  <div class="ui-recurrence">
+  <div class="ui-recurrence" :style="{ '--_lines': next + 1 }">
     <Field :label="t('ui.ruleEvery')" group row>
       <div class="ui-recurrence__every">
-        <NumberField :model-value="interval" name="interval" :aria-label="t('ui.ruleInterval')" :min="1" :max="99" :buttons="false" align="start" block :disabled="disabled" @update:model-value="$event && put({ interval: $event })" />
+        <NumberField v-if="unit !== weekdays" :model-value="interval" name="interval" :aria-label="t('ui.ruleInterval')" :min="1" :max="99" :buttons="false" align="start" block :disabled="disabled" @update:model-value="$event && put({ interval: $event })" />
         <Select :model-value="unit" :options="choices" name="every" :aria-label="t('ui.ruleUnit')" :disabled="disabled" @update:model-value="choose" />
       </div>
     </Field>
-    <Field v-if="rule.every === 'week'" :label="t('ui.ruleOn')" group row :error="rule.days.length === 0 ? t('ui.ruleNoDay') : undefined">
-      <WeekdayToggles :model-value="(rule.days as number[])" name="days" :first-day="firstDay" :disabled="disabled" @update:model-value="put({ days: $event })" />
+    <Field v-if="rule.every === 'week' && unit !== weekdays" :label="t('ui.ruleOn')" group row :error="rule.days.length === 0 ? t('ui.ruleNoDay') : undefined">
+      <WeekdayToggles :model-value="(rule.days as number[])" name="days" :first-day="firstDay" :disabled="disabled" @update:model-value="putDays" />
     </Field>
-    <Field v-else-if="rule.every !== 'day'" :label="t('ui.ruleOn')" group row>
+    <Field v-else-if="rule.every === 'month' || rule.every === 'year'" :label="t('ui.ruleOn')" group row>
       <MonthDays :model-value="rule.days" :month="rule.every === 'year' ? rule.month ?? 1 : undefined" :disabled="disabled" @update:model-value="put({ days: $event as RuleDay[] })" @update:month="put({ month: $event })" />
       <p v-if="short" class="ui-recurrence__hint" role="status">{{ t('ui.ruleShort') }}</p>
     </Field>
     <Field v-if="times" :label="t('ui.ruleTimesAt')" group row>
       <RuleTimes :model-value="rule.times" :disabled="disabled" @update:model-value="put({ times: $event })" />
+      <p v-if="clock" class="ui-recurrence__hint">{{ clock }}</p>
     </Field>
-    <Field v-if="span || rule.from" :label="t(interval > 1 && !span ? 'ui.ruleCountsFrom' : 'ui.ruleStarts')" row :required="interval > 1 || rule.count !== undefined">
-      <DateField :model-value="rule.from ?? null" name="from" class="ui-recurrence__day" :disabled="disabled" @update:model-value="put({ from: $event ?? undefined })" />
+    <Field v-if="span || rule.from" :label="t(interval > 1 && !span ? 'ui.ruleCountsFrom' : 'ui.ruleStarts')" row :required="counts">
+      <DateField :model-value="missing.from ? null : rule.from ?? null" name="from" class="ui-recurrence__day" :disabled="disabled" @update:model-value="putDay('from', $event)" />
     </Field>
     <Field v-if="span" :label="t('ui.ruleEnds')" group row>
       <div class="ui-recurrence__end">
         <Select :model-value="ends" :options="endings" name="ends" :aria-label="t('ui.ruleEnds')" :disabled="disabled" @update:model-value="end" />
-        <DateField v-if="ends === 'day'" :model-value="rule.until ?? null" name="until" class="ui-recurrence__day" :aria-label="t('ui.ruleLastOne')" :min="rule.from ?? today" :after="rule.from ?? today" :disabled="disabled" @update:model-value="put({ until: $event ?? undefined })" />
+        <!-- A Field of its own: what is wrong with the day is not wrong with the choice before it. -->
+        <Field v-if="ends === 'day'" :label="t('ui.ruleLastOne')" hide-label required class="ui-recurrence__day"><DateField :model-value="missing.until ? null : rule.until ?? null" name="until" :min="rule.from ?? today" :after="rule.from ?? today" :disabled="disabled" @update:model-value="putDay('until', $event)" /></Field>
         <NumberField v-else-if="ends === 'count'" :model-value="rule.count ?? null" name="count" :aria-label="t('ui.ruleHowOften')" :min="1" :max="999" :unit="t('ui.ruleTimesUnit')" :disabled="disabled" @update:model-value="$event && put({ count: $event })" />
       </div>
     </Field>
-    <RuleDates class="ui-recurrence__dates" :rule="rule" :count="next" :off="off" />
+    <RuleDates v-if="ready" class="ui-recurrence__dates" :rule="rule" :count="next" :off="off" :zone="zone" />
+    <p v-else class="ui-recurrence__dates ui-recurrence__open">{{ t('ui.ruleOpen') }}</p>
   </div>
 </template>
 
@@ -120,13 +160,15 @@ function end(value: string | number | null): void {
    stands above its fields, which need the width. */
 .ui-recurrence { --ui-field-label: 4.5rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-3); max-width: 32rem; }
 .ui-recurrence__every { display: grid; grid-template-columns: 4rem minmax(0, 17rem); gap: var(--ui-space-2); }
+.ui-recurrence__every > :only-child { grid-column: 1 / -1; }
 .ui-recurrence__day { width: 100%; max-width: 12rem; }
 .ui-recurrence__end { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
 .ui-recurrence__end > :first-child { flex: 0 1 14.5rem; }
 .ui-recurrence__hint { margin-block-start: var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-xs); }
 /* The answer to the fields: apart from them by its own room and a line. */
 .ui-recurrence__dates { margin-block-start: var(--ui-space-2); padding-block-start: var(--ui-space-4); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
-.ui-recurrence__dates:empty { display: none; }
+/* While something is missing it keeps its room: nothing moves under the hand that fills it in. */
+.ui-recurrence__open { min-height: calc(var(--_lines) * 1.5em + var(--ui-space-6)); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 @media (max-width: 39.99rem) {
   .ui-recurrence { gap: var(--ui-space-4); }
 }

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { isComplete, isWeekdays, nextDates, ruleFor, type Recurrence } from './recurrence'
+import { allDates, isComplete, isWeekdays, nextDates, ruleFor, type Recurrence } from './recurrence'
 
 /** Monday, 28.12.2026, 10:30. */
 const now = { day: '2026-12-28', time: '10:30' }
@@ -78,4 +78,16 @@ test('a new rule falls on the day it is made on', () => {
   expect(ruleFor('week', now.day, ['09:00'])).toEqual({ every: 'week', days: [1], times: ['09:00'] })
   expect(ruleFor('month', now.day, [])).toEqual({ every: 'month', days: [28], times: [] })
   expect(ruleFor('year', now.day, [])).toEqual({ every: 'year', days: [28], month: 12, times: [] })
+})
+
+test('every second week begins on the day the rule says: Sunday and Monday are together, or a week apart', () => {
+  const some = { every: 'week' as const, interval: 2, days: [7, 1], from: '2027-01-03' }
+  expect(days(some, 4)).toEqual(['2027-01-03', '2027-01-11', '2027-01-17', '2027-01-25'])
+  expect(days({ ...some, firstDay: 7 }, 4)).toEqual(['2027-01-03', '2027-01-04', '2027-01-17', '2027-01-18'])
+})
+
+test('all dates of a rule that ends, and none of one that goes on', () => {
+  expect(allDates(rule({ every: 'month', interval: 3, days: [1], from: '2027-01-01', count: 8 }), now.day)?.at(-1)).toEqual({ day: '2028-10-01' })
+  expect(allDates(rule({ every: 'month', days: [1], from: '2026-01-01', until: '2027-02-10' }), now.day)).toHaveLength(14)
+  expect([allDates(rule({}), now.day), allDates(rule({ until: '9999-01-01' }), now.day)]).toEqual([undefined, undefined])
 })
