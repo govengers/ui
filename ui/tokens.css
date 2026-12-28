@@ -95,6 +95,8 @@
   --ui-nav-radius: var(--ui-radius-control);
   --ui-nav-inset: var(--ui-space-3);
   --ui-nav-shadow: none;
+  /* The same in the tabs of a phone, where the page lies above. */
+  --ui-tabbar-shadow: var(--ui-nav-shadow);
   /* How far the mark of the current area goes past its entry toward the page: to the end in a column, down in
      the top bar, up in the tabs of a phone. Up to the edge it is a tab cut out of the bar, open to the page. */
   --ui-nav-drop: 0px;

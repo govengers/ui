@@ -167,7 +167,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | Token | For |
 |-------|-----|
 | `--ui-card-ground`, `--ui-card-line`, `--ui-card-shadow`, `--ui-card-p` | a card |
-| `--ui-card-box`, `--ui-card-rule`, `--ui-card-lead` | 1 is a box, 0 a section of the page under a rule in this colour, with this much room between rule and title. A card one can press stays a box |
+| `--ui-card-box`, `--ui-card-rule`, `--ui-card-lead` | 1 is a box, 0 a section of the page under a rule in this colour, with this much room under it. A card one can press stays a box |
 | `--ui-card-link-line`, `--ui-choice-line` | the line of a card one can press or lift; of an option card or a reaction |
 | `--ui-field-box` | 1 is a box; 0 leaves the line under a field, which then shows its state |
 | `--ui-card-title`, `--ui-card-title-w` | its title `above` the body, or `beside` it in a margin this wide if the body keeps 26rem |
@@ -184,7 +184,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-sheet-inset` | how far a Sheet stands from the edges of the screen; then it has corners |
 | `--ui-nav`, `--ui-on-nav`, `--ui-nav-muted`, `--ui-nav-line`, `--ui-nav-focus` | sidebar and phone bar |
 | `--ui-nav-hover`, `--ui-on-nav-hover`, `--ui-nav-current`, `--ui-on-nav-current` | an entry under the pointer, the page you are on |
-| `--ui-nav-radius`, `--ui-nav-inset`, `--ui-nav-shadow`, `--ui-nav-weight` | an entry's shape, its distance to the edge, what the current one adds |
+| `--ui-nav-radius`, `--ui-nav-inset`, `--ui-nav-shadow`, `--ui-tabbar-shadow`, `--ui-nav-weight` | an entry's shape, its distance to the edge, what the current one adds, also in a phone's tabs |
 | `--ui-nav-drop`, `--ui-nav-edge` | how far the mark of the current area goes on toward the page, and the line between the two. `0px` and the ground `--ui-bg` open it to the page |
 | `--ui-nav-count`, `--ui-on-nav-count`, `--ui-nav-signal`, `--ui-on-nav-signal` | the number at an entry, at the bell (3:1) |
 | `--ui-nav-corner` | corners of the page under a top bar and over a phone's tabs: a sheet on the ground of the nav |

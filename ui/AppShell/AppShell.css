@@ -308,6 +308,7 @@
   padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) var(--_start);
   background: var(--ui-nav);
   border-block-start: var(--ui-nav-edge) solid var(--ui-nav-line);
+  --ui-nav-list-shadow: var(--ui-tabbar-shadow);
 }
 .ui-app-shell__tabs :deep(.ui-shell-tabs) { height: 100%; }
 .ui-app-shell-tabs-enter-active, .ui-app-shell-tabs-leave-active { transition: translate var(--ui-duration) var(--ui-ease-out), opacity var(--ui-duration) var(--ui-ease-out); }
