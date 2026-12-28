@@ -118,8 +118,8 @@ const actions = computed((): PageAction[] => {
 })
 
 const openIssue = ({ id }: LoadItem): void => { void router.push(to('issue', { params: { id } })!) }
-/** The issues of somebody as a list, once there is one. */
-const openPerson = to('issues') && (({ id }: LoadRow): void => { void router.push(to('issues', { query: { layout: 'list', assignee: id } })!) })
+/** All open issues of somebody, also those behind the three weeks. */
+const openPerson = ({ id }: LoadRow): void => { void router.push(to('issues', { query: { tab: 'open', assignee: id } })!) }
 </script>
 
 <template>
@@ -135,7 +135,7 @@ const openPerson = to('issues') && (({ id }: LoadRow): void => { void router.pus
             class="grid"
             :rows="error && !load ? [] : rows" :periods="periods" :items="items" :label="t('projects.workload.grid')" :heading="t('projects.workload.person')" :unit="t('projects.workload.unit')" height="100%"
             :move="move" :refuse="refuse" :tray="issues.size > 0 && (!looks || !wide)" :suggested="suggested" :loading="!load && !error" :error="error ? explain(error) : undefined"
-            @preview="hold($event && refuse($event) === undefined ? [$event] : undefined)" @open="openIssue" v-on="openPerson ? { openRow: openPerson } : {}" @retry="retry"
+            @preview="hold($event && refuse($event) === undefined ? [$event] : undefined)" @open="openIssue" @open-row="openPerson" @retry="retry"
           >
             <template #label="{ row }"><Who :id="row.id" /><span class="name" :title="row.label">{{ row.label }}</span></template>
             <template #note="{ item }"><Mark kind="priority" :value="issues.get(item.id)!.priority" /></template>

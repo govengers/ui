@@ -102,6 +102,12 @@ describe('a suggestion', () => {
   })
 })
 
+test('the name of a person leads to all that is open for them', async () => {
+  const { root, router } = await open()
+  await press([...root.querySelectorAll<HTMLElement>('main tbody th button')].find((each) => said(each).includes('Leyla')))
+  expect(router.currentRoute.value).toMatchObject({ path: '/issues', query: { tab: 'open', assignee: 'leyla' } })
+})
+
 test('one team has its own heading; nothing planned yet has a way on; a failure can be tried again', async () => {
   const team = await open('?team=APP')
   expect(heading(team.root)).toEqual(['Priya has more this week than fits', 'After that everybody can do what is planned.'])
