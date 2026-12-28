@@ -94,7 +94,7 @@ shows them all or closes them all. One that is higher than the screen, or than w
 
 Bottom right, on phones over the whole width, above the phone bar (`--ui-sticky-bottom`), an `ActionBar` that floats, a
 dock, the keyboard, the Buttons of an `ActionBar` that rest at the end of a form there, those of a `PaneFoot` or of a `DetailDrawer`
-beside its list, the field of a [Composer](../blocks/Composer/Composer.md), the bar of ticked rows of a `Table`,
+beside its list, the field of a [Composer](../blocks/Composer/Composer.md), the bar of what is ticked in a `Table` or an `ItemList`,
 and the bar of a narrow [Diff](../blocks/Diff/Diff.md), also when
 they come later, with the next page. What a page has there of its own it adds to
 `--ui-toast-lift` on `<html>`. Over everything else, in
