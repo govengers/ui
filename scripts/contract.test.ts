@@ -1,0 +1,207 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname, join, posix } from 'node:path'
+import { describe, expect, test } from 'bun:test'
+import typescript from 'typescript'
+import { babelParse, compileScript, parse, registerTS } from 'vue/compiler-sfc'
+import { readCards, type Card } from './cards'
+import { filesOf, foundation, importsOf, readContract, type Contract } from './contract'
+import { readExamples, source } from './examples'
+
+/** As much of a syntax tree as the test reads. */
+interface Syntax { type: string; name?: string; value?: Syntax; key?: Syntax; declaration?: Syntax; arguments?: Syntax[]; properties?: Syntax[]; elements?: Syntax[] }
+
+const root = join(import.meta.dir, '..')
+const cards = readCards(root)
+const pieces = cards.filter(({ tier }) => tier !== 'pattern')
+const read = (path: string): string => readFileSync(join(root, path), 'utf8')
+const contracts = pieces.map(card => readContract(root, card, cards))
+const contract = (name: string): Contract => contracts.find(each => each.name === name)!
+
+describe('three real cards', () => {
+  test('Button: props a control can be made for, what is copied and in which order', () => {
+    const button = contract('Button')
+    expect(button.props.find(({ name }) => name === 'variant')).toMatchObject({ type: 'primary | secondary | ghost | danger', kind: 'enum', values: ['primary', 'secondary', 'ghost', 'danger'], default: 'secondary', required: false })
+    expect(button.props.find(({ name }) => name === 'loading')).toMatchObject({ kind: 'boolean', default: 'false' })
+    expect(button.props.find(({ name }) => name === 'to')).toMatchObject({ kind: 'other', required: false })
+    expect(button.props.find(({ name }) => name === 'to')).not.toHaveProperty('default')
+    expect(button.slots.map(({ name }) => name)).toContain('icon')
+    expect(button.instead.flatMap(({ pieces }) => pieces)).toContain('Menu')
+    expect(button.files[0]).toBe('ui/Button/Button.vue')
+    expect(button.order.at(-1)).toBe('Button')
+    expect(button.order.indexOf('Popover')).toBeLessThan(button.order.indexOf('Tooltip'))
+    expect(button.packages).toEqual(expect.arrayContaining(['vue', 'vue-router']))
+    expect(button.tokens).toContain('--ui-primary')
+    expect(button.examples.length).toBeGreaterThan(1)
+    expect(source(button.examples[0]!)).toContain("import Button from '@/ui/Button/Button.vue'")
+  })
+
+  test('Combobox: events with payloads, keys in both states, texts in two languages', () => {
+    const combobox = contract('Combobox')
+    expect(combobox.events.map(({ name }) => name)).toEqual(['update:modelValue', 'select'])
+    expect(combobox.events[1]!.payload).toBe('ComboboxOption')
+    expect(combobox.keys.find(({ keys }) => keys === 'Enter')!.does).toStartWith('List closed: submits the form. List open: chooses the active option')
+    expect(combobox.props.find(({ name }) => name === 'modelValue')).toMatchObject({ type: 'string | number | null', kind: 'other', default: 'null' })
+    expect(combobox.messages.find(({ key }) => key === 'ui.retry')).toEqual({ key: 'ui.retry', en: 'Retry', de: 'Erneut versuchen' })
+    expect(combobox.when.length).toBeGreaterThan(0)
+    expect(combobox.gotchas.length).toBeGreaterThan(3)
+  })
+
+  test('Markdown: two components in one folder, packages of their own', () => {
+    const markdown = contract('Markdown')
+    expect(markdown.props.find(({ of, name }) => of === 'MarkdownView' && name === 'source')).toMatchObject({ kind: 'string', required: true })
+    expect(markdown.props.find(({ of, name }) => of === 'MarkdownEditor' && name === 'modelValue')).toBeDefined()
+    expect(markdown.packages).toEqual(expect.arrayContaining(['dompurify', 'marked']))
+    expect(markdown.livewire).toBe(true)
+  })
+})
+
+describe('examples', () => {
+  const demo = `<script setup lang="ts">
+import { onMounted, ref, watch } from 'vue'
+import Button from './Button.vue'
+import Menu, { type MenuItem } from '../Menu/Menu.vue'
+import { live } from '@/fake/api'
+
+// Two invoices are due.
+const due = ref(2)
+const items: MenuItem[] = [{ label: 'Send', run: send }]
+function send() { due.value -= 1 }
+const menu = ref()
+onMounted(() => menu.value?.toggle())
+const other = ref(0)
+watch([other, due], () => {})
+</script>
+
+<template>
+  <section>
+    <h2>Sending an invoice ({{ due }})</h2>
+    <div class="row">
+      <Button @click="send">{{ 'other' }} {{ due }}</Button>
+    </div>
+  </section>
+  <section><h2>More actions</h2><Menu ref="menu" :items /></section>
+</template>
+
+<style scoped>
+.row { display: flex; }
+.other { color: red; }
+@media (width < 40rem) {
+  .row { display: block; }
+}
+</style>
+`
+  const [first, second] = readExamples(demo, 'ui/Button/Button.demo.vue')
+
+  test('each section comes with the script and the style it needs, and no more', () => {
+    expect(source(first!)).toBe(`<script setup lang="ts">
+import { ref } from 'vue'
+import Button from '@/ui/Button/Button.vue'
+
+// Two invoices are due.
+const due = ref(2)
+function send() { due.value -= 1 }
+</script>
+
+<template>
+  <div class="row">
+    <Button @click="send">{{ 'other' }} {{ due }}</Button>
+  </div>
+</template>
+
+<style scoped>
+.row { display: flex; }
+@media (width < 40rem) {
+  .row { display: block; }
+}
+</style>
+`)
+    expect(first!.title).toBe('Sending an invoice')
+  })
+
+  test('a template ref brings what works on it, a shorthand its value, a type its import', () => {
+    expect(second!.script).toBe(`import { onMounted, ref } from 'vue'
+import Menu, { type MenuItem } from '@/ui/Menu/Menu.vue'
+
+// Two invoices are due.
+const due = ref(2)
+const items: MenuItem[] = [{ label: 'Send', run: send }]
+function send() { due.value -= 1 }
+const menu = ref()
+onMounted(() => menu.value?.toggle())`)
+  })
+
+  test('every example of every demo compiles alone: no name of the demo is missing in it', () => {
+    const problems = contracts.flatMap(({ name, examples }) => examples.flatMap(example => {
+      const { descriptor, errors } = parse(source(example), { filename: join(root, `${name}.vue`) })
+      if (errors.length > 0) return [`${name}, "${example.title}": ${errors[0]!.message}`]
+      const { content } = descriptor.scriptSetup ? compileScript(descriptor, { id: 'x', inlineTemplate: true }) : { content: '' }
+      const missing = [...content.matchAll(/_ctx\.(\w+)|_resolveComponent\("(\w+)"\)/g)].map(([, name, component]) => name ?? component!)
+      return missing.length > 0 ? [`${name}, "${example.title}" does not declare ${[...new Set(missing)].join(', ')}`] : []
+    }))
+    expect(problems).toEqual([])
+  })
+})
+
+describe('card and code', () => {
+  registerTS(() => typescript)
+  const files = { fileExists: existsSync, readFile: (path: string) => readFileSync(path.startsWith('@/') ? join(root, 'demo/src', path.slice(2)) : path, 'utf8'), realpath: (path: string) => path }
+  const owners = new Map(pieces.flatMap(card => filesOf(root, card).map(file => [file, card.name] as const)))
+
+  /** What the .vue file itself declares: props, events and slots by name, read from the options the compiler makes of it. */
+  function declared(card: Card): { props: string[]; models: string[]; events: string[]; slots: string[] } {
+    const { descriptor } = parse(read(card.component!), { filename: join(root, card.component!) })
+    const slots = [...(descriptor.template?.content ?? '').matchAll(/<slot\b([^>]*)>/g)].flatMap(([, attributes]) => (/\s:name=|\sv-bind:name=/.test(attributes!) ? [] : [/\sname="([^"]+)"/.exec(attributes!)?.[1] ?? 'default']))
+    if (!descriptor.scriptSetup) return { props: [], models: [], events: [], slots }
+    const { program } = babelParse(compileScript(descriptor, { id: 'x', fs: files }).content, { sourceType: 'module', plugins: ['typescript'] })
+    const options = JSON.parse(JSON.stringify(program.body.find(({ type }) => type === 'ExportDefaultDeclaration'))) as Syntax
+    const component = options.declaration!.arguments?.[0] ?? options.declaration!
+    const names = (option: string): string[] => {
+      const value = component.properties!.find(({ key }) => key?.name === option)?.value
+      return (value?.type === 'CallExpression' ? value.arguments! : value ? [value] : []).flatMap(part => part.elements?.map(({ value }) => String(value)) ?? part.properties?.map(({ key }) => key!.name ?? String(key!.value)) ?? [])
+    }
+    const all = names('props')
+    const modifiers = (model: string): string => (model === 'modelValue' ? 'modelModifiers' : `${model}Modifiers`)
+    const models = all.filter(name => all.includes(modifiers(name)))
+    const props = all.filter(name => !models.some(model => name === model || name === modifiers(model)))
+    // A listener declared as a prop is an event to its user.
+    const listeners = props.filter(name => /^on[A-Z]/.test(name)).map(name => name.slice(2).replace(/[A-Z]/g, (letter, index: number) => `${index > 0 ? '-' : ''}${letter.toLowerCase()}`))
+    return { props: props.filter(name => !/^on[A-Z]/.test(name)), models, events: [...names('emits').filter(name => !models.some(model => name === `update:${model}`)), ...listeners], slots }
+  }
+
+  test('the card names every prop, event and slot of the code, and none that is gone', () => {
+    const problems = contracts.filter(({ component }) => component).flatMap(card => {
+      const code = declared(card)
+      const props = card.props.filter(({ of }) => of === undefined || of === card.name)
+      const events = card.events.map(({ name }) => name)
+      const slots = card.slots.map(({ name }) => name).filter(name => !name.includes('<'))
+      const lacks = (part: string, wanted: string[], said: string[]): string[] => [...new Set(wanted)].filter(name => !said.includes(name)).map(name => `${card.path}: ${part} lack ${name}, which the code has`)
+      const extra = (part: string, said: string[], real: string[]): string[] => said.filter(name => !real.includes(name)).map(name => `${card.path}: ${part} name ${name}, which the code does not have`)
+      return [
+        ...lacks('props', code.props, props.map(({ name }) => name)),
+        // A v-model stands among the props or as its event.
+        ...lacks('props', code.models.filter(name => !events.includes(`update:${name}`)), props.map(({ name }) => name)),
+        ...extra('props', props.filter(({ type }) => !type.startsWith('native')).map(({ name }) => name), [...code.props, ...code.models]),
+        ...lacks('events', code.events, events),
+        ...extra('events', events, [...code.events, ...code.models.map(name => `update:${name}`)]),
+        ...lacks('slots', code.slots, slots),
+        ...extra('slots', slots, code.slots),
+      ]
+    })
+    expect(problems).toEqual([])
+  })
+
+  test('uses names every piece whose files the code imports, so a copy is complete', () => {
+    const problems = contracts.flatMap(card => card.files.flatMap(file => importsOf(read(file)).filter(from => from.startsWith('.')).flatMap(from => {
+      const path = posix.join(dirname(file), from)
+      const found = [path, `${path}.ts`].find(each => owners.has(each) || (foundation as readonly string[]).includes(each))
+      if (!found) return [`${file}: ${from} belongs to no piece`]
+      const owner = owners.get(found)
+      return owner && owner !== card.name && !card.uses.includes(owner) ? [`${card.path}: uses lacks ${owner}, which ${file} imports`] : []
+    })))
+    expect([...new Set(problems)]).toEqual([])
+  })
+
+  test('the order holds every used piece before the piece that uses it', () => {
+    for (const { order } of contracts) for (const [index, name] of order.entries()) for (const used of pieces.find(card => card.name === name)!.uses) expect(order.slice(0, index)).toContain(used)
+  })
+})
