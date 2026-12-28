@@ -26,7 +26,7 @@ added up from, and every column adds up to its last line. No boxes.
 ## Use something else when
 
 - What waits today matters more than the year: [Dashboard](../Dashboard/Dashboard.md).
-- Unlike figures with one that leads: [MosaicDashboard](../MosaicDashboard/MosaicDashboard.md).
+- Work that is done right there leads, not a figure: [MosaicDashboard](../MosaicDashboard/MosaicDashboard.md).
 - People come to act on what is late or stopped: [WatchDashboard](../WatchDashboard/WatchDashboard.md).
 
 ## Load

@@ -26,7 +26,7 @@ No headline figure, no chart: the title counts what is left to do.
 
 - Figures of equal weight that people read every morning: [Dashboard](../Dashboard/Dashboard.md).
 - One number matters most: [FigureDashboard](../FigureDashboard/FigureDashboard.md).
-- Unlike figures with one that leads: [MosaicDashboard](../MosaicDashboard/MosaicDashboard.md).
+- One kind of work that is done right there, and unlike things beside it: [MosaicDashboard](../MosaicDashboard/MosaicDashboard.md).
 - Records of one kind, with search and filters: [ListPage](../ListPage/ListPage.md).
 
 ## Load

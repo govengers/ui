@@ -25,7 +25,7 @@ the rows it counts, and there stand exactly as many. Everything is live.
 ## Use something else when
 
 - One number matters most and is looked at over time: [FigureDashboard](../FigureDashboard/FigureDashboard.md).
-- Figures of different kinds beside each other, with one that leads: [MosaicDashboard](../MosaicDashboard/MosaicDashboard.md).
+- The day begins with work that is done right there, and unlike things stand beside it: [MosaicDashboard](../MosaicDashboard/MosaicDashboard.md).
 - Every single thing that is late or stopped has to be seen, with its age and who has it: [WatchDashboard](../WatchDashboard/WatchDashboard.md).
 - Working through records: [ListPage](../ListPage/ListPage.md).
 

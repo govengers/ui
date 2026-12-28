@@ -67,8 +67,9 @@ least 78rem wide and without a dock; else the head stands above the page, as in 
 1. Ask which looks the last projects took and set those aside.
 2. From the rest take the one whose "Suits" fits the audience, not the one that looks newest.
 3. Take the whole row. Swap a recipe only for a reason in the content: one leading number is a
-   `FigureDashboard`, unlike figures a `MosaicDashboard`, one figure and what waits a `Dashboard`, things to act on a
-   `WatchDashboard`; records known by a face, a picture or their first letter a `Directory`, records compared a `ListPage`.
+   `FigureDashboard`, work that is done right there with unlike things beside it a `MosaicDashboard`,
+   one figure and what waits a `Dashboard`, what is late or stuck a `WatchDashboard`; records known by
+   a face, a picture or their first letter a `Directory`, records compared a `ListPage`.
 4. Make it the project's own: the brand's colour into `--ui-accent` (and `--ui-primary`,
    `--ui-nav-current`, `--ui-chrome` where the preset sets them), then `scripts/contrast.ts`.
 5. Write preset, recipes and overrides into `DESIGN.md`. From then on nothing changes per page.
