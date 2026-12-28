@@ -138,6 +138,15 @@ export function derive(brand: Brand, tokensCss: string, baseCss: string, blend: 
     set('--ui-primary-hover', scheme, away(fill, get('--ui-on-primary', scheme), 0.05))
     set('--ui-primary-active', scheme, away(fill, get('--ui-on-primary', scheme), 0.1))
 
+    // The one that is on in a control: where the look says it in the colour of the primary Button, so does the brand,
+    // unless that would not be seen on a card.
+    if (readTokens(baseCss).get('--ui-current')?.includes('--ui-primary')) {
+      const full = ratio(fill, surface) >= 1.4
+      set('--ui-current', scheme, get(full ? '--ui-primary' : '--ui-selected', scheme))
+      set('--ui-on-current', scheme, get(full ? '--ui-on-primary' : '--ui-ink', scheme))
+      set('--ui-on-current-count', scheme, get(full ? '--ui-on-primary' : '--ui-muted', scheme))
+    }
+
     // Dark parts: the brand's own header when it is dark, else its hue at the look's depth.
     const chrome = from('--ui-chrome', scheme)
     const deepBrand = at(markLch, { l: Math.min(chrome.l, fleshy ? 0.24 : 0.36), c: Math.max(Math.min(chrome.c, markLch.c), Math.min(markLch.c, 0.09) * strength * (dark ? 0.35 : 1)) * tint })
@@ -257,7 +266,7 @@ function shapes(brand: Brand, base: Map<string, string>, structure: ReadonlySet<
 
   // How the look draws tables, cards and page headers and how it moves is structure: it comes along as written, in the brand's
   // colours where it names another token, and without the look's own hexes.
-  const structural = /^--ui-(table|on-table|header|row-py|card-|choice-line|field-box|avatar-tint|grid-|nav-(radius|inset|shadow|weight|edge|drop|signal|corner)|on-nav-signal|tab-|on-tab|field-focus|menu-h|control-h|tiles-w|icon-|font-(figures|control|table-head)|text-(xs|sm|md|lg|control)|weight-(medium|semibold|control)|leading|radius-badge|motion|duration|ease)/
+  const structural = /^--ui-(table|on-table|header|row-py|card-|choice-line|field-box|grid-|nav-(radius|inset|shadow|weight|edge|drop|signal|corner)|on-nav-signal|tab-|on-tab|field-focus|current-line|button-on-line|banner-|avatar-|(font-)?menu|control-h|tiles-w|icon-|font-(figures|control|table-head)|text-(xs|sm|md|lg|control)|weight-(medium|semibold|control)|leading|radius-badge|motion|duration|ease)/
   for (const [name, value] of base) if (structural.test(name) && structure.has(name)) out.set(name, value)
   if (base.get('--ui-nav-current') === 'transparent') out.set('--ui-nav-current', 'transparent')
 
