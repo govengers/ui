@@ -18,17 +18,17 @@ const next = computed(() => {
 <template>
   <Letterhead from="eckwardt" />
   <div class="form">
-    <h2 data-block="title">{{ sheet.title }} <span>{{ sheet.number }}</span></h2>
-    <dl class="cells"><div v-for="fact of sheet.facts" :key="fact.id" :data-block="fact.id"><dt>{{ fact.label }}</dt><dd>{{ fact.text }}</dd></div></dl>
+    <h2 data-mark="title">{{ sheet.title }} <span>{{ sheet.number }}</span></h2>
+    <dl class="cells"><div v-for="fact of sheet.facts" :key="fact.id" :data-mark="fact.id"><dt>{{ fact.label }}</dt><dd>{{ fact.text }}</dd></div></dl>
     <table>
       <thead><tr><th>Test</th><th>Required</th><th>Found</th></tr></thead>
-      <tbody><tr v-for="test of sheet.tests" :key="test.id" :data-block="test.id"><td>{{ test.what }}</td><td>{{ test.required }}</td><td>{{ test.found }}</td></tr></tbody>
+      <tbody><tr v-for="test of sheet.tests" :key="test.id" :data-mark="test.id"><td>{{ test.what }}</td><td>{{ test.required }}</td><td>{{ test.found }}</td></tr></tbody>
     </table>
-    <div class="findings"><h3>Findings</h3><p v-for="text of sheet.findings" :key="text.id" :data-block="text.id">{{ text.text }}</p></div>
-    <p class="result" :data-block="sheet.result.id">{{ sheet.result.text }}</p>
-    <p class="next" :data-block="sheet.next.id">{{ sheet.next.label }} <strong>{{ next.clear }}<span v-if="next.faint" class="faint">{{ next.faint }}</span></strong></p>
+    <div class="findings"><h3>Findings</h3><p v-for="text of sheet.findings" :key="text.id" :data-mark="text.id">{{ text.text }}</p></div>
+    <p class="result" :data-mark="sheet.result.id">{{ sheet.result.text }}</p>
+    <p class="next" :data-mark="sheet.next.id">{{ sheet.next.label }} <strong>{{ next.clear }}<span v-if="next.faint" class="faint">{{ next.faint }}</span></strong></p>
     <div class="sign">
-      <div><p data-block="inspected">Inspected on {{ printDay(sheet.inspected) }}</p><Signature name="Reent Eckwardt" /><p class="line">Dipl.-Ing. Reent Eckwardt</p></div>
+      <div><p data-mark="inspected">Inspected on {{ printDay(sheet.inspected) }}</p><Signature name="Reent Eckwardt" /><p class="line">Dipl.-Ing. Reent Eckwardt</p></div>
       <svg class="stamp" viewBox="0 0 120 120" fill="none" stroke="currentColor" aria-hidden="true">
         <defs><path :id="`ring-${sheet.number}`" d="M60 60m-43 0a43 43 0 1 1 86 0a43 43 0 1 1 -86 0" /></defs>
         <circle cx="60" cy="60" r="56" stroke-width="2.5" /><circle cx="60" cy="60" r="36" stroke-width="1.2" />

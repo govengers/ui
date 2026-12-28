@@ -16,14 +16,14 @@ const closing = computed(() => props.sheet.entries.reduce((sum, { amount }) => s
   <div class="body">
     <div class="top">
       <div><p>{{ company.name }}</p><p v-for="line of company.address" :key="line">{{ line }}</p></div>
-      <div class="account"><h2 data-block="title">Statement {{ sheet.number }}</h2><p>IBAN {{ company.bank?.iban }}</p><p>Currency EUR</p></div>
+      <div class="account"><h2 data-mark="title">Statement {{ sheet.number }}</h2><p>IBAN {{ company.bank?.iban }}</p><p>Currency EUR</p></div>
     </div>
     <table>
       <thead><tr><th>Day</th><th>Text</th><th class="num">Out</th><th class="num">In</th></tr></thead>
       <tbody>
-        <tr class="balance" data-block="opening"><td /><td colspan="2">Balance brought forward</td><td class="num">{{ printMoney(sheet.opening) }}</td></tr>
-        <tr v-for="entry of sheet.entries" :key="entry.id" :data-block="entry.id"><td>{{ printShortDay(entry.day) }}</td><td>{{ entry.text }}</td><td class="num">{{ entry.amount < 0 ? printMoney(entry.amount) : '' }}</td><td class="num">{{ entry.amount >= 0 ? printMoney(entry.amount) : '' }}</td></tr>
-        <tr class="balance" data-block="closing"><td /><td colspan="2">Balance on {{ printDay(sheet.date) }}</td><td class="num">{{ printMoney(closing) }}</td></tr>
+        <tr class="balance" data-mark="opening"><td /><td colspan="2">Balance brought forward</td><td class="num">{{ printMoney(sheet.opening) }}</td></tr>
+        <tr v-for="entry of sheet.entries" :key="entry.id" :data-mark="entry.id"><td>{{ printShortDay(entry.day) }}</td><td>{{ entry.text }}</td><td class="num">{{ entry.amount < 0 ? printMoney(entry.amount) : '' }}</td><td class="num">{{ entry.amount >= 0 ? printMoney(entry.amount) : '' }}</td></tr>
+        <tr class="balance" data-mark="closing"><td /><td colspan="2">Balance on {{ printDay(sheet.date) }}</td><td class="num">{{ printMoney(closing) }}</td></tr>
       </tbody>
     </table>
     <p class="small">Please check the statement. Objections reach us within six weeks. Deposits are protected up to 100,000 EUR.</p>

@@ -11,14 +11,14 @@ defineProps<{ sheet: SubstanceSheet }>()
   <Letterhead from="velbrink" />
   <div class="body">
     <p class="kind">Safety data sheet, short form</p>
-    <h2 :data-block="sheet.product.id">{{ sheet.product.text }}</h2>
+    <h2 :data-mark="sheet.product.id">{{ sheet.product.text }}</h2>
     <p>CAS number {{ sheet.cas }}</p>
     <div class="hazards" :data-signal="sheet.signal">
       <p class="signal">{{ sheet.signal === 'none' ? 'No signal word' : sheet.signal }}</p>
       <p v-if="sheet.hazards.length === 0">Not classified as dangerous.</p>
-      <dl v-else><div v-for="hazard of sheet.hazards" :key="hazard.id" :data-block="hazard.id"><dt>{{ hazard.label }}</dt><dd>{{ hazard.text }}</dd></div></dl>
+      <dl v-else><div v-for="hazard of sheet.hazards" :key="hazard.id" :data-mark="hazard.id"><dt>{{ hazard.label }}</dt><dd>{{ hazard.text }}</dd></div></dl>
     </div>
-    <section v-for="section of sheet.sections" :key="section.id"><h3 :data-block="`${section.id}.0`">{{ section.heading }}</h3><p :data-block="section.id">{{ section.text }}</p></section>
+    <section v-for="section of sheet.sections" :key="section.id"><h3 :data-mark="`${section.id}.0`">{{ section.heading }}</h3><p :data-mark="section.id">{{ section.text }}</p></section>
   </div>
   <FootLine from="velbrink" />
 </template>

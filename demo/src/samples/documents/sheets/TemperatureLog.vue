@@ -12,20 +12,20 @@ defineProps<{ sheet: LogSheet }>()
 <template>
   <Letterhead from="velbrink" />
   <div class="body">
-    <h2 data-block="title">Temperature log {{ sheet.site }} {{ sheet.month }}</h2>
+    <h2 data-mark="title">Temperature log {{ sheet.site }} {{ sheet.month }}</h2>
     <table>
       <thead>
         <tr><th rowspan="2" class="day">Day</th><th v-for="room of sheet.rooms" :key="room.name" colspan="2" class="room">{{ room.name }}, target {{ room.target }}</th></tr>
         <tr><template v-for="room of sheet.rooms" :key="room.name"><th class="num first">lowest</th><th class="num">highest</th></template></tr>
       </thead>
       <tbody>
-        <tr v-for="day of sheet.days" :key="day.id" :data-block="day.id" :class="{ late: day.late }">
+        <tr v-for="day of sheet.days" :key="day.id" :data-mark="day.id" :class="{ late: day.late }">
           <td class="day">{{ day.day }}</td><template v-for="([low, high], index) of day.values" :key="index"><td class="num first">{{ printTenths(low) }}</td><td class="num">{{ printTenths(high) }}</td></template>
         </tr>
       </tbody>
     </table>
-    <p v-for="text of sheet.remarks" :key="text.id" class="remark" :data-block="text.id">{{ text.text }}</p>
-    <div class="sign"><Signature :name="sheet.signedBy" /><p data-block="signed">{{ sheet.signedBy }}, {{ printShortDay(sheet.signedOn) }}</p></div>
+    <p v-for="text of sheet.remarks" :key="text.id" class="remark" :data-mark="text.id">{{ text.text }}</p>
+    <div class="sign"><Signature :name="sheet.signedBy" /><p data-mark="signed">{{ sheet.signedBy }}, {{ printShortDay(sheet.signedOn) }}</p></div>
   </div>
 </template>
 

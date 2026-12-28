@@ -14,27 +14,27 @@ const hours = computed(() => props.sheet.hours.reduce((sum, { hours }) => sum + 
 <template>
   <Letterhead :from="sheet.from" />
   <div class="body">
-    <h2 data-block="report-title">Delivery note and service report {{ sheet.number }}</h2>
+    <h2 data-mark="report-title">Delivery note and service report {{ sheet.number }}</h2>
     <dl class="boxes">
-      <div v-for="fact of sheet.facts" :key="fact.id" :data-block="fact.id"><dt>{{ fact.label }}</dt><dd>{{ fact.text }}</dd></div>
+      <div v-for="fact of sheet.facts" :key="fact.id" :data-mark="fact.id"><dt>{{ fact.label }}</dt><dd>{{ fact.text }}</dd></div>
     </dl>
     <h3>Delivered</h3>
     <table>
       <thead><tr><th>Article</th><th>Description</th><th class="num">Quantity</th></tr></thead>
-      <tbody><tr v-for="item of sheet.goods" :key="item.id" :data-block="item.id"><td>{{ item.article }}</td><td>{{ item.text }}</td><td class="num">{{ item.quantity }}</td></tr></tbody>
+      <tbody><tr v-for="item of sheet.goods" :key="item.id" :data-mark="item.id"><td>{{ item.article }}</td><td>{{ item.text }}</td><td class="num">{{ item.quantity }}</td></tr></tbody>
     </table>
     <h3>Working hours</h3>
     <table>
       <thead><tr><th>Day</th><th>Technician</th><th>From, to (30 minutes of break)</th><th class="num">Hours</th></tr></thead>
-      <tbody><tr v-for="item of sheet.hours" :key="item.id" :data-block="item.id" class="hand"><td>{{ printShortDay(item.day) }}</td><td>{{ item.who }}</td><td>{{ item.time }}</td><td class="num">{{ item.hours }} h</td></tr></tbody>
+      <tbody><tr v-for="item of sheet.hours" :key="item.id" :data-mark="item.id" class="hand"><td>{{ printShortDay(item.day) }}</td><td>{{ item.who }}</td><td>{{ item.time }}</td><td class="num">{{ item.hours }} h</td></tr></tbody>
       <tfoot><tr><td colspan="3">Together</td><td class="num">{{ hours }} h</td></tr></tfoot>
     </table>
     <h3>Remarks</h3>
-    <p v-for="remark of sheet.remarks" :key="remark.id" class="remark hand" :data-block="remark.id">{{ remark.text }}</p>
+    <p v-for="remark of sheet.remarks" :key="remark.id" class="remark hand" :data-mark="remark.id">{{ remark.text }}</p>
     <div class="sign">
       <p>Goods received and hours confirmed</p>
       <Signature :name="sheet.signedBy" />
-      <p class="line" data-block="report-signed">{{ sheet.signedBy }}, {{ printShortDay(sheet.signedOn) }}</p>
+      <p class="line" data-mark="report-signed">{{ sheet.signedBy }}, {{ printShortDay(sheet.signedOn) }}</p>
     </div>
   </div>
   <FootLine :from="sheet.from" />

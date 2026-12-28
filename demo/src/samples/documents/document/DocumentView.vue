@@ -28,7 +28,7 @@ import { hasPage } from '../papers'
 import DocumentPages from '../parts/DocumentPages.vue'
 import HandOverDialog from '../parts/HandOverDialog.vue'
 import { useRoom } from '../parts/panes'
-import { providePlaceOf } from '../parts/place'
+import { providePlace } from '../parts/place'
 import ShareDialog from '../sharing/ShareDialog.vue'
 import { covered } from '../shell/covered'
 import { useWords } from '../words'
@@ -57,7 +57,7 @@ const of = useDocument(() => props.id)
 const { tab, find, note: asked } = of.address
 const { read, data, version, since, draft, marks } = of
 const link = useMarkLink()
-providePlaceOf(link)
+providePlace(link)
 
 // ---- what one does with it ----
 const decisions = useDecisions({ decided: () => undefined, undone: () => undefined })

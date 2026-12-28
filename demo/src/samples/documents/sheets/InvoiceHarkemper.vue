@@ -15,24 +15,24 @@ const sum = computed(() => lineTotals(props.sheet.lines))
   <Letterhead from="harkemper" />
   <div class="body">
     <AddressWindow from="harkemper" :date="sheet.date" :facts="sheet.facts" />
-    <h2 data-block="title">{{ sheet.title }} {{ sheet.number }}</h2>
-    <p class="subject" data-block="subject">{{ sheet.subject }}</p>
-    <p data-block="intro">{{ sheet.intro }}</p>
+    <h2 data-mark="title">{{ sheet.title }} {{ sheet.number }}</h2>
+    <p class="subject" data-mark="subject">{{ sheet.subject }}</p>
+    <p data-mark="intro">{{ sheet.intro }}</p>
     <table>
       <thead><tr><th>Pos.</th><th>Description</th><th class="num">Quantity</th><th class="num">Price EUR</th><th class="num">Amount EUR</th></tr></thead>
       <tbody>
-        <tr v-for="(line, index) of sheet.lines" :key="line.id" :data-block="line.id">
+        <tr v-for="(line, index) of sheet.lines" :key="line.id" :data-mark="line.id">
           <td>{{ index + 1 }}</td><td><strong>{{ line.text }}</strong><br v-if="line.detail"><span class="detail">{{ line.detail }}</span></td>
           <td class="num">{{ printNumber(line.quantity) }} {{ line.unit }}</td><td class="num">{{ printMoney(line.price) }}</td><td class="num">{{ printMoney(lineAmount(line)) }}</td>
         </tr>
       </tbody>
     </table>
     <dl class="sums">
-      <div data-block="net"><dt>Net</dt><dd>{{ printMoney(sum.net) }}</dd></div>
-      <div data-block="vat"><dt>VAT {{ vatRate }}%</dt><dd>{{ printMoney(sum.vat) }}</dd></div>
-      <div class="total" data-block="total"><dt>Total EUR</dt><dd>{{ printMoney(sum.gross) }}</dd></div>
+      <div data-mark="net"><dt>Net</dt><dd>{{ printMoney(sum.net) }}</dd></div>
+      <div data-mark="vat"><dt>VAT {{ vatRate }}%</dt><dd>{{ printMoney(sum.vat) }}</dd></div>
+      <div class="total" data-mark="total"><dt>Total EUR</dt><dd>{{ printMoney(sum.gross) }}</dd></div>
     </dl>
-    <p v-for="text of sheet.closing" :key="text.id" class="closing" :data-block="text.id">{{ text.text }}</p>
+    <p v-for="text of sheet.closing" :key="text.id" class="closing" :data-mark="text.id">{{ text.text }}</p>
   </div>
   <FootLine from="harkemper" />
 </template>

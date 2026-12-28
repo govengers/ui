@@ -14,7 +14,7 @@ const livery = computed(() => liveryOf(props.from))
 
 <template>
   <header class="head" :data-head="livery.head">
-    <div class="name" data-block="from" :style="{ fontFamily: livery.nameFace }">
+    <div class="name" data-mark="from" :style="{ fontFamily: livery.nameFace }">
       <Mark :name="livery.mark" />
       <span>{{ sender.name }}</span>
     </div>

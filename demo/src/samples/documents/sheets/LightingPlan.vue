@@ -23,8 +23,8 @@ const lights = computed(() => Array.from({ length: props.sheet.rows * props.shee
     </svg>
     <div class="key"><p><i class="light" /> LED luminaire 112 W</p><p><i class="sensor" /> Presence and daylight sensor</p><p><i class="rack" /> Rack</p></div>
     <div class="block">
-      <h2 :data-block="sheet.title.id">{{ sheet.title.text }}</h2>
-      <dl><div v-for="fact of sheet.facts" :key="fact.id" :data-block="fact.id"><dt>{{ fact.label }}</dt><dd>{{ fact.text }}</dd></div></dl>
+      <h2 :data-mark="sheet.title.id">{{ sheet.title.text }}</h2>
+      <dl><div v-for="fact of sheet.facts" :key="fact.id" :data-mark="fact.id"><dt>{{ fact.label }}</dt><dd>{{ fact.text }}</dd></div></dl>
       <p>{{ partnerOf(sheet.from).name }}, no. {{ sheet.number }}, {{ printShortDay(sheet.date) }}, scale 1 : 250</p>
     </div>
   </div>

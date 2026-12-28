@@ -1,7 +1,7 @@
 // What is printed on a page, as data. One source for four things: the page that is drawn (sheets/),
 // the full-text search, the comparison of two versions and the mark that shows where a field was
 // read. Whatever can be marked is a block with an id; blocks.ts lists them, the sheets carry the same
-// ids as data-block, and a test holds the two together.
+// ids as data-mark, and a test holds the two together.
 import type { Cents, Day, Id } from '../model/types'
 
 /** A run of text with its id. */

@@ -20,26 +20,26 @@ const mix = computed(() => props.sheet.closing.find(({ id }) => id === 'mix'))
   <div class="body">
     <AddressWindow from="cityworks" :date="sheet.date" :facts="sheet.facts" date-label="Bill of" />
     <section class="due">
-      <div><h2 data-block="title">Invoice {{ sheet.number }}</h2><p data-block="period">Electricity {{ sheet.period }}</p></div>
-      <div class="amount"><p class="total" data-block="total">Total EUR {{ printMoney(sum.gross) }}</p><p data-block="pay-by">{{ payBy?.text }}</p></div>
+      <div><h2 data-mark="title">Invoice {{ sheet.number }}</h2><p data-mark="period">Electricity {{ sheet.period }}</p></div>
+      <div class="amount"><p class="total" data-mark="total">Total EUR {{ printMoney(sum.gross) }}</p><p data-mark="pay-by">{{ payBy?.text }}</p></div>
     </section>
     <table>
       <thead><tr><th>Meter</th><th class="num">Reading before</th><th class="num">Reading now</th><th class="num">Used, kWh</th><th class="num">EUR</th></tr></thead>
       <tbody>
-        <tr v-for="meter of sheet.meters" :key="meter.id" :data-block="meter.id">
+        <tr v-for="meter of sheet.meters" :key="meter.id" :data-mark="meter.id">
           <td><strong>{{ meter.site }}</strong><br><span class="detail">{{ meter.meter }}</span></td><td class="num">{{ printNumber(meter.before) }}</td><td class="num">{{ printNumber(meter.after) }}<template v-if="meter.estimated"><br><span class="detail">estimated</span></template></td>
           <td class="num">{{ printNumber(meter.after - meter.before) }}</td><td class="num">{{ printMoney(energyAmount(meter, sheet.rate)) }}</td>
         </tr>
       </tbody>
       <tfoot>
-        <tr data-block="net"><td colspan="3">Net</td><td /><td class="num">{{ printMoney(sum.net) }}</td></tr>
-        <tr data-block="vat"><td colspan="3">VAT {{ vatRate }}%</td><td /><td class="num">{{ printMoney(sum.vat) }}</td></tr>
+        <tr data-mark="net"><td colspan="3">Net</td><td /><td class="num">{{ printMoney(sum.net) }}</td></tr>
+        <tr data-mark="vat"><td colspan="3">VAT {{ vatRate }}%</td><td /><td class="num">{{ printMoney(sum.vat) }}</td></tr>
       </tfoot>
     </table>
     <p class="rate">{{ printNumber(used) }} kWh at {{ (sheet.rate / 100).toFixed(2) }} ct, the market price of the month with network and levies. One meter after the other is rounded to the cent. Printed on {{ printDay(sheet.date) }}.</p>
     <div class="mix">
       <div class="bar" aria-hidden="true"><i style="flex: 61" /><i style="flex: 9" /><i style="flex: 30" /></div>
-      <p data-block="mix">{{ mix?.text }}</p>
+      <p data-mark="mix">{{ mix?.text }}</p>
     </div>
   </div>
   <FootLine from="cityworks" />

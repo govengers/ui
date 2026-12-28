@@ -14,17 +14,17 @@ const groups = computed(() => props.sheet.groups.map((group) => ({ ...group, now
 <template>
   <div class="body accounts">
     <p class="ink">{{ company.name }}, {{ company.address[1]!.slice(6) }}</p>
-    <h2 :data-block="`title-${sheet.page}`">{{ sheet.title }}</h2>
+    <h2 :data-mark="`title-${sheet.page}`">{{ sheet.title }}</h2>
     <table>
       <template v-for="group of groups" :key="group.name">
         <tbody>
           <tr class="head"><th>{{ group.name }}</th><th class="num">{{ sheet.year }}<br>EUR</th><th class="num">{{ sheet.year - 1 }}<br>EUR</th></tr>
-          <tr v-for="row of group.rows" :key="row.id" :data-block="row.id"><td>{{ row.label }}</td><td class="num">{{ printMoney(row.value) }}</td><td class="num">{{ printMoney(row.before) }}</td></tr>
+          <tr v-for="row of group.rows" :key="row.id" :data-mark="row.id"><td>{{ row.label }}</td><td class="num">{{ printMoney(row.value) }}</td><td class="num">{{ printMoney(row.before) }}</td></tr>
           <tr class="sum"><td>{{ group.sum }}</td><td class="num"><span>{{ printMoney(group.now) }}</span></td><td class="num"><span>{{ printMoney(group.then) }}</span></td></tr>
         </tbody>
       </template>
     </table>
-    <p :data-block="sheet.note.id">{{ sheet.note.text }}</p>
+    <p :data-mark="sheet.note.id">{{ sheet.note.text }}</p>
     <div v-if="sheet.signed" class="sign"><p>{{ sheet.signed.place }}</p><Signature :name="sheet.signed.name" /><p>{{ sheet.signed.name }}, {{ sheet.signed.role }}</p></div>
   </div>
   <footer class="page">{{ sheet.page }}</footer>

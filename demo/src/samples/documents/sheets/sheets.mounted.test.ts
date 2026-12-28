@@ -16,14 +16,14 @@ test.each([
   for (const sheet of sheetsOf(key)) {
     const { root, unmount } = mount(Sheet, () => ({ sheet }))
     const missing = blocksOf(sheet).flatMap(({ id, text }) => {
-      const place = root.querySelector(`[data-block="${id}"]`)
+      const place = root.querySelector(`[data-mark="${id}"]`)
       if (place === null) return [`${id} is not drawn`]
       // A table row or a fact has more of its own on the page (a detail, a position): every word of the text is in it.
       const drawn = words(place.textContent)
       return text.split(/\s+/).every((word) => drawn.includes(words(word))) ? [] : [`${id}: "${text}" is drawn as "${place.textContent}"`]
     })
     expect(missing).toEqual([])
-    expect(new Set([...root.querySelectorAll('[data-block]')].map((element) => element.getAttribute('data-block'))).size).toBe(root.querySelectorAll('[data-block]').length)
+    expect(new Set([...root.querySelectorAll('[data-mark]')].map((element) => element.getAttribute('data-mark'))).size).toBe(root.querySelectorAll('[data-mark]').length)
     unmount()
   }
 })
@@ -31,5 +31,5 @@ test.each([
 test('a mark follows the block it is told', () => {
   const [sheet] = sheetsOf('overhaul')
   const { root } = mount(Sheet, () => ({ sheet, marked: ['line-4'] }))
-  expect([...root.querySelectorAll('[data-marked]')].map((element) => element.getAttribute('data-block'))).toEqual(['line-4'])
+  expect([...root.querySelectorAll('[data-marked]')].map((element) => element.getAttribute('data-mark'))).toEqual(['line-4'])
 })

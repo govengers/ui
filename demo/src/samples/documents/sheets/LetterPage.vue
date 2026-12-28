@@ -13,20 +13,20 @@ defineProps<{ sheet: LetterSheet }>()
   <Letterhead :from="sheet.from" />
   <div class="body">
     <AddressWindow :from="sheet.from" :to="sheet.to" :date="sheet.date" :facts="sheet.facts" />
-    <h2 :data-block="sheet.subject.id">{{ sheet.subject.text }}</h2>
+    <h2 :data-mark="sheet.subject.id">{{ sheet.subject.text }}</h2>
     <p>{{ sheet.salutation }}</p>
-    <p v-for="text of sheet.body" :key="text.id" :data-block="text.id">{{ text.text }}</p>
+    <p v-for="text of sheet.body" :key="text.id" :data-mark="text.id">{{ text.text }}</p>
     <table v-if="sheet.table">
       <thead><tr><th v-for="(head, index) of sheet.table.head" :key="head" :class="{ num: index > 0 }">{{ head }}</th></tr></thead>
       <tbody>
-        <tr v-for="row of sheet.table.rows" :key="row.id" :data-block="row.id" :class="{ total: /^(Total|Still to pay)$/.test(row.cells[0]!) }"><td v-for="(cell, index) of row.cells" :key="index" :class="{ num: index > 0 }">{{ cell }}</td></tr>
+        <tr v-for="row of sheet.table.rows" :key="row.id" :data-mark="row.id" :class="{ total: /^(Total|Still to pay)$/.test(row.cells[0]!) }"><td v-for="(cell, index) of row.cells" :key="index" :class="{ num: index > 0 }">{{ cell }}</td></tr>
       </tbody>
     </table>
-    <p v-for="text of sheet.after" :key="text.id" :data-block="text.id">{{ text.text }}</p>
+    <p v-for="text of sheet.after" :key="text.id" :data-mark="text.id">{{ text.text }}</p>
     <div class="closing">
       <p>{{ sheet.closing }}</p>
       <Signature :name="sheet.signature.name" />
-      <p data-block="signature">{{ sheet.signature.name }}<template v-if="sheet.signature.role"><br>{{ sheet.signature.role }}</template></p>
+      <p data-mark="signature">{{ sheet.signature.name }}<template v-if="sheet.signature.role"><br>{{ sheet.signature.role }}</template></p>
       <p v-if="sheet.enclosures" class="enclosures">Enclosed: {{ sheet.enclosures }}</p>
     </div>
   </div>

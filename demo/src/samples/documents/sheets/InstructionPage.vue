@@ -11,7 +11,7 @@ defineProps<{ sheet: InstructionSheet }>()
   <div class="poster">
     <header>
       <div class="meta"><span>{{ company.name }}</span><span>{{ sheet.number }}</span></div>
-      <h2 :data-block="sheet.title.id">{{ sheet.title.text }}</h2>
+      <h2 :data-mark="sheet.title.id">{{ sheet.title.text }}</h2>
       <p>{{ sheet.area }}</p>
     </header>
     <section v-for="section of sheet.sections" :key="section.id" :data-sort="section.sort">
@@ -23,12 +23,12 @@ defineProps<{ sheet: InstructionSheet }>()
         <template v-else><circle cx="20" cy="20" r="16" /><path d="M20 18v11M20 11v.1" stroke-width="4" /></template>
       </svg>
       <div>
-        <h3 :data-block="section.id">{{ section.heading }}</h3>
-        <ol v-if="section.sort === 'act'"><li v-for="item of section.items" :key="item.id" :data-block="item.id">{{ item.text }}</li></ol>
-        <template v-else><p v-for="item of section.items" :key="item.id" :data-block="item.id">{{ item.text }}</p></template>
+        <h3 :data-mark="section.id">{{ section.heading }}</h3>
+        <ol v-if="section.sort === 'act'"><li v-for="item of section.items" :key="item.id" :data-mark="item.id">{{ item.text }}</li></ol>
+        <template v-else><p v-for="item of section.items" :key="item.id" :data-mark="item.id">{{ item.text }}</p></template>
       </div>
     </section>
-    <dl><div v-for="phone of sheet.phones" :key="phone.id" :data-block="phone.id"><dt>{{ phone.label }}</dt><dd>{{ phone.text }}</dd></div></dl>
+    <dl><div v-for="phone of sheet.phones" :key="phone.id" :data-mark="phone.id"><dt>{{ phone.label }}</dt><dd>{{ phone.text }}</dd></div></dl>
     <footer>{{ sheet.version }}</footer>
   </div>
 </template>

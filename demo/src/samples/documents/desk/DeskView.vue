@@ -19,7 +19,7 @@ import { documentAt } from '../document/address'
 import DocumentPages from '../parts/DocumentPages.vue'
 import { marksOf } from '../parts/found'
 import { useRoom } from '../parts/panes'
-import { providePlaceOf } from '../parts/place'
+import { providePlace } from '../parts/place'
 import { useFileDrop, useUpload } from '../parts/useUpload'
 import { covered } from '../shell/covered'
 import { addressOf, halves } from './address'
@@ -55,7 +55,7 @@ const left = computed(() => t('documents.desk.left', { n: all.value.length }, al
 
 // ---- what the application has found lies marked on the page from the first moment ----
 const link = useMarkLink()
-providePlaceOf(link)
+providePlace(link)
 watch(() => current.value?.document.id, () => { link.lit.value = undefined })
 const marks = computed(() => (current.value ? marksOf({ fields: current.value.document.fields, changes: current.value.changes, checks: current.value.checks }, t) : []))
 

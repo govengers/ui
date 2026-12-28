@@ -21,8 +21,8 @@ const recipient = computed(() => props.to ?? [company.name, 'Accounting', ...com
       <p v-for="line of recipient" :key="line">{{ line }}</p>
     </div>
     <dl class="facts">
-      <div v-for="fact of facts" :key="fact.id" :data-block="fact.id"><dt>{{ fact.label }}</dt><dd>{{ fact.text }}</dd></div>
-      <div data-block="date"><dt>{{ dateLabel ?? 'Date' }}</dt><dd>{{ printDay(date) }}</dd></div>
+      <div v-for="fact of facts" :key="fact.id" :data-mark="fact.id"><dt>{{ fact.label }}</dt><dd>{{ fact.text }}</dd></div>
+      <div data-mark="date"><dt>{{ dateLabel ?? 'Date' }}</dt><dd>{{ printDay(date) }}</dd></div>
     </dl>
   </div>
 </template>

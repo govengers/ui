@@ -13,16 +13,16 @@ defineProps<{ sheet: DestructionSheet }>()
   <Letterhead v-if="sheet.page === 1" from="velbrink" />
   <div class="body record" :class="{ next: sheet.page > 1 }">
     <template v-if="sheet.page === 1">
-      <h2 data-block="title">Record of destruction {{ sheet.number }}</h2>
-      <dl class="facts"><div v-for="fact of sheet.facts" :key="fact.id" :data-block="fact.id"><dt>{{ fact.label }}</dt><dd>{{ fact.text }}</dd></div></dl>
+      <h2 data-mark="title">Record of destruction {{ sheet.number }}</h2>
+      <dl class="facts"><div v-for="fact of sheet.facts" :key="fact.id" :data-mark="fact.id"><dt>{{ fact.label }}</dt><dd>{{ fact.text }}</dd></div></dl>
     </template>
     <p v-else class="running">Record of destruction {{ sheet.number }}, continued</p>
     <table v-if="sheet.rows.length > 0">
       <thead><tr><th>Number</th><th>Document</th><th class="num">Date</th><th>Rule</th></tr></thead>
-      <tbody><tr v-for="row of sheet.rows" :key="row.id" :data-block="row.id"><td>{{ row.number }}</td><td>{{ row.title }}</td><td class="num">{{ printShortDay(row.date) }}</td><td>{{ row.rule }}</td></tr></tbody>
+      <tbody><tr v-for="row of sheet.rows" :key="row.id" :data-mark="row.id"><td>{{ row.number }}</td><td>{{ row.title }}</td><td class="num">{{ printShortDay(row.date) }}</td><td>{{ row.rule }}</td></tr></tbody>
     </table>
     <template v-if="sheet.closing">
-      <p class="closing" :data-block="sheet.closing.id">{{ sheet.closing.text }}</p>
+      <p class="closing" :data-mark="sheet.closing.id">{{ sheet.closing.text }}</p>
       <Signature :name="sheet.by" /><p>{{ sheet.by }}, {{ printShortDay(sheet.date) }}</p>
     </template>
   </div>

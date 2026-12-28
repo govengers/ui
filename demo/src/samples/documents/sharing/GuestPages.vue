@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The pages behind a link. One document fills the screen under its name; of several one chooses, from a
-// list beside them where there is room, else from a field. On paper all pages of the open one are printed.
+// list beside them where there is room, else from a field. Who may keep a copy prints or saves the open one.
 import { computed, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -8,17 +8,13 @@ import Page from '../../../../../ui/Page/Page.vue'
 import PageHeader, { type PageAction } from '../../../../../ui/PageHeader/PageHeader.vue'
 import Select from '../../../../../ui/Select/Select.vue'
 import type { Id } from '../model/types'
-import { sheetsOf } from '../papers'
 import DocumentCell from '../parts/DocumentCell.vue'
-import PagePane from '../parts/PagePane.vue'
+import DocumentPages from '../parts/DocumentPages.vue'
 import { useRoom } from '../parts/panes'
-import { providePlace } from '../parts/place'
-import Sheet from '../sheets/Sheet.vue'
 import type { SharedContent } from '../world'
 
 const props = defineProps<{ content: SharedContent; /** Who shares it until when. */ line: string }>()
 const { t } = useI18n()
-providePlace()
 const box = useTemplateRef<HTMLElement>('box')
 const room = useRoom(box)
 
@@ -29,7 +25,6 @@ const document = computed(() => props.content.documents.find(({ id }) => id === 
 const choose = (id: Id): void => void router.replace({ query: { ...route.query, document: id } })
 const several = computed(() => props.content.documents.length > 1)
 const options = computed(() => props.content.documents.map(({ id, title }) => ({ value: id, label: title })))
-const sheets = computed(() => (document.value?.paper ? sheetsOf(document.value.paper) : []))
 
 function save(): void {
   const file = document.value?.file
@@ -53,10 +48,8 @@ const actions = computed<PageAction[]>(() => (props.content.download ? [{ label:
         </nav>
         <Select v-else :model-value="document?.id ?? null" name="document" :options="options" :aria-label="t('documents.sharing.guest.documents')" @update:model-value="choose(String($event))" />
       </template>
-      <PagePane v-if="document" class="pages" :document="document" :slim="room === 'narrow'" />
+      <DocumentPages v-if="document" class="pages" :title="document.title" :version="document" :main="content.download" />
     </div>
-    <!-- Beside the application, so that a print has these pages and nothing else. -->
-    <Teleport v-if="content.download" to="body"><div class="shared-print" aria-hidden="true"><Sheet v-for="(sheet, index) in sheets" :key="index" :sheet="sheet" /></div></Teleport>
   </Page>
 </template>
 
@@ -70,11 +63,4 @@ nav button { min-block-size: var(--ui-touch-floor); padding: var(--ui-space-3); 
 nav button[aria-current] { background: var(--ui-selected); }
 @media (hover: hover) { nav button:not([aria-current]):hover { background: var(--ui-surface-2); } }
 .pages { min-block-size: 0; border-radius: var(--ui-radius-control); overflow: hidden; }
-.shared-print { display: none; }
-@page sheet { size: A4; margin: 0; }
-@media print {
-  :global(body:has(> .shared-print) > :not(.shared-print)) { display: none; }
-  .shared-print { display: block; page: sheet; }
-  .shared-print > * { inline-size: 210mm; break-after: page; }
-}
 </style>

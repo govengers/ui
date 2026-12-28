@@ -1,5 +1,5 @@
 // The text of a page, block by block, in reading order: for the search, the comparison, the text
-// view and whoever cannot see the drawing. The id is the data-block of the same place on the page.
+// view and whoever cannot see the drawing. The id is the data-mark of the same place on the page.
 import { energyAmount, lineAmount, lineTotals, printDay, printMoney, printNumber, printShortDay, printTenths, totals, vatRate } from './print'
 import type { Para, Sheet } from './types'
 

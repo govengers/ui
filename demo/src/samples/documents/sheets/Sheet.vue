@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // One printed page at whatever width it is given. It is drawn from its data (papers/), light in both
-// themes, and as an image: `marked` puts a highlighter over the blocks with these ids, `pointed` draws a
-// line round the one that is looked at now.
+// themes. In small, where no PageViewer lays its marks over it, `marked` puts a highlighter over the
+// blocks with these ids (`data-mark`).
 import { computed, onMounted, onUpdated, useTemplateRef, watch, type Component } from 'vue'
 import type { Sheet } from '../papers'
 import AnnualAccounts from './AnnualAccounts.vue'
@@ -24,7 +24,7 @@ import { liveryOf } from './livery'
 import './faces.css'
 import './sheet.css'
 
-const props = defineProps<{ sheet: Sheet; marked?: readonly string[] | undefined; pointed?: string | null | undefined }>()
+const props = defineProps<{ sheet: Sheet; marked?: readonly string[] | undefined }>()
 
 /** Every supplier prints its own invoice. */
 const invoices: Record<string, Component> = { harkemper: InvoiceHarkemper, quandel: InvoiceQuandel, lohrmann: InvoiceLohrmann, eckwardt: InvoiceEckwardt }
@@ -41,17 +41,11 @@ const style = computed(() => {
 const root = useTemplateRef('root')
 function mark(): void {
   for (const old of root.value?.querySelectorAll('[data-marked]') ?? []) old.removeAttribute('data-marked')
-  const put = (block: string, how: '' | 'now'): void => root.value?.querySelector(`[data-block="${CSS.escape(block)}"]`)?.setAttribute('data-marked', how)
-  for (const block of props.marked ?? []) put(block, '')
-  if (props.pointed) put(props.pointed, 'now')
+  for (const block of props.marked ?? []) root.value?.querySelector(`[data-mark="${CSS.escape(block)}"]`)?.setAttribute('data-marked', '')
 }
-/** The same id under the name PageViewer looks for. */
-function name(): void {
-  for (const block of root.value?.querySelectorAll<HTMLElement>('[data-block]') ?? []) block.dataset['mark'] = block.dataset['block']
-}
-onMounted(() => { name(); mark() })
-onUpdated(() => { name(); mark() })
-watch(() => [props.marked, props.pointed], mark, { flush: 'post' })
+onMounted(mark)
+onUpdated(mark)
+watch(() => props.marked, mark, { flush: 'post' })
 </script>
 
 <template>

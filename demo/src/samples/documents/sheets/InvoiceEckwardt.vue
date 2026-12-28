@@ -17,23 +17,23 @@ const sum = computed(() => lineTotals(props.sheet.lines))
     <aside>
       <p>{{ company.name }}</p><p v-for="line of company.address" :key="line">{{ line }}</p>
       <dl>
-        <div data-block="date"><dt>Date</dt><dd>{{ printDay(sheet.date) }}</dd></div>
-        <div v-for="fact of sheet.facts" :key="fact.id" :data-block="fact.id"><dt>{{ fact.label }}</dt><dd>{{ fact.text }}</dd></div>
+        <div data-mark="date"><dt>Date</dt><dd>{{ printDay(sheet.date) }}</dd></div>
+        <div v-for="fact of sheet.facts" :key="fact.id" :data-mark="fact.id"><dt>{{ fact.label }}</dt><dd>{{ fact.text }}</dd></div>
       </dl>
     </aside>
     <section>
-      <h2 data-block="title">{{ sheet.title }} {{ sheet.number }}</h2>
-      <p class="subject" data-block="subject">{{ sheet.subject }}</p>
-      <p data-block="intro">{{ sheet.intro }}</p>
+      <h2 data-mark="title">{{ sheet.title }} {{ sheet.number }}</h2>
+      <p class="subject" data-mark="subject">{{ sheet.subject }}</p>
+      <p data-mark="intro">{{ sheet.intro }}</p>
       <table>
-        <tbody><tr v-for="line of sheet.lines" :key="line.id" :data-block="line.id"><td>{{ line.text }}</td><td>{{ line.quantity }} {{ line.unit }}</td><td class="num">{{ printMoney(lineAmount(line)) }}</td></tr></tbody>
+        <tbody><tr v-for="line of sheet.lines" :key="line.id" :data-mark="line.id"><td>{{ line.text }}</td><td>{{ line.quantity }} {{ line.unit }}</td><td class="num">{{ printMoney(lineAmount(line)) }}</td></tr></tbody>
         <tfoot>
-          <tr data-block="net"><td colspan="2">Net</td><td class="num">{{ printMoney(sum.net) }}</td></tr>
-          <tr data-block="vat"><td colspan="2">VAT {{ vatRate }}%</td><td class="num">{{ printMoney(sum.vat) }}</td></tr>
-          <tr class="total" data-block="total"><td colspan="2">Total EUR</td><td class="num">{{ printMoney(sum.gross) }}</td></tr>
+          <tr data-mark="net"><td colspan="2">Net</td><td class="num">{{ printMoney(sum.net) }}</td></tr>
+          <tr data-mark="vat"><td colspan="2">VAT {{ vatRate }}%</td><td class="num">{{ printMoney(sum.vat) }}</td></tr>
+          <tr class="total" data-mark="total"><td colspan="2">Total EUR</td><td class="num">{{ printMoney(sum.gross) }}</td></tr>
         </tfoot>
       </table>
-      <p v-for="text of sheet.closing" :key="text.id" :data-block="text.id">{{ text.text }}</p>
+      <p v-for="text of sheet.closing" :key="text.id" :data-mark="text.id">{{ text.text }}</p>
     </section>
   </div>
   <FootLine from="eckwardt" />

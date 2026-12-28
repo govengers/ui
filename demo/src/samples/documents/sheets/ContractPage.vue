@@ -17,7 +17,7 @@ const book = computed(() => liveryOf(props.sheet.from).head === 'center')
     <div v-if="sheet.page > 1" class="running"><span>{{ sheet.title.text }}, {{ sheet.subtitle }}</span><span>{{ sheet.version }}</span></div>
     <header v-if="sheet.page === 1">
       <p v-if="book" class="draft">{{ sheet.version }}</p>
-      <h2 :data-block="sheet.title.id">{{ sheet.title.text }}</h2>
+      <h2 :data-mark="sheet.title.id">{{ sheet.title.text }}</h2>
       <p class="subtitle">{{ sheet.subtitle }}</p>
       <div v-if="sheet.parties" class="parties">
         <template v-for="(party, index) of sheet.parties" :key="party.name">
@@ -27,8 +27,8 @@ const book = computed(() => liveryOf(props.sheet.from).head === 'center')
       </div>
     </header>
     <section v-for="clause of sheet.clauses" :key="clause.id" class="clause">
-      <h3 :data-block="clause.id"><span class="number">{{ clause.number }}</span> {{ clause.heading }}</h3>
-      <p v-for="text of clause.text" :key="text.id" :data-block="text.id">{{ text.text }}</p>
+      <h3 :data-mark="clause.id"><span class="number">{{ clause.number }}</span> {{ clause.heading }}</h3>
+      <p v-for="text of clause.text" :key="text.id" :data-mark="text.id">{{ text.text }}</p>
     </section>
     <div v-if="sheet.signatures" class="signatures">
       <div v-for="person of sheet.signatures" :key="person.name">

@@ -15,7 +15,7 @@ const place = ref({ width: 704, x: 0, y: 0 })
 async function aim(): Promise<void> {
   await nextTick()
   const [box, page] = [strip.value, strip.value?.firstElementChild]
-  const line = page?.querySelector(`[data-block="${CSS.escape(props.block)}"]`)
+  const line = page?.querySelector(`[data-mark="${CSS.escape(props.block)}"]`)
   if (!box || !page || !line) return
   const [frame, whole, inner] = [box.getBoundingClientRect(), page.getBoundingClientRect(), line.getBoundingClientRect()]
   if (whole.width === 0) return
