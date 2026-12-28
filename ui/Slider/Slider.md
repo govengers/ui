@@ -1,0 +1,99 @@
+---
+name: Slider
+tier: primitive
+group: Input
+line: A number between two ends set by dragging, or two of them for a range, with its value beside it
+intent: [slider, range slider, range input, two thumbs, price range, from to slider, percentage, threshold, volume]
+uses: [Field]
+livewire: false
+status: ready
+laws: [fittss-law, doherty-threshold]
+---
+
+# Slider
+
+A number somewhere between two ends, on a native range input: drag, press the track, or use the arrow
+keys. A pair as the model gives two thumbs on one track. The value stands beside it in the words of
+`format`, and where zero lies between the ends the fill starts at zero.
+
+## When to use it
+
+- The feel matters more than the exact figure, and something changes while it moves: a discount with the
+  margin under it, a threshold with the number of hits.
+- A range over a list: a price from and to.
+- A few steps in an order: short, normal, long.
+
+```vue
+<Field :label="t('offer.discount')">
+  <Slider v-model="discount" name="discount" :max="30" :ticks="[0, 10, 20, 30]" :format="value => formatPercent(value / 100, locale)" />
+</Field>
+<Field :label="t('rooms.price')" group>
+  <Slider v-model="price" name="price" :min="50" :max="250" :step="5" @change="load" />
+</Field>
+```
+
+## Use something else when
+
+- An exact figure somebody knows already: [Input](../Input/Input.md) with `type="number"`.
+- Up to five choices without an order: [SegmentedControl](../SegmentedControl/SegmentedControl.md) or
+  [RadioGroup](../RadioGroup/RadioGroup.md).
+- How far something has come: [ProgressRing](../ProgressRing/ProgressRing.md).
+
+## Load
+
+| Read | When | Why |
+|------|------|-----|
+| this card | always | the contract |
+| `Slider.vue` | to use it: skim; to change it: read | the behaviour |
+| the card of `Field` | when its props show up here | label, hint and error |
+| `ui/tokens.css` | only when changing the look | the tokens it reads |
+
+Do not load:
+
+| Skip | Why |
+|------|-----|
+| `Slider.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
+| other pieces | one piece per need |
+
+## Props
+
+| Prop | Type | Default | Notes |
+|------|------|---------|-------|
+| `modelValue` | `number \| [number, number]` | required | a pair makes two thumbs, from and to |
+| `min`, `max` | `number` | `0`, `100` | |
+| `step` | `number` | `1` | |
+| `ticks` | `(number \| { value: number; label: string })[]` | none | marks under the track; a number is written by `format`. Five at most, fewer on a phone |
+| `format` | `(value: number) => string` | the number in the page's language | shown beside the track and said by a screen reader |
+| `hideValue` | `boolean` | `false` | the page shows the value itself |
+| `disabled` | `boolean` | `false` | |
+| `name` | `string` | none | the agent's handle (D23); of two thumbs both have it and post in order |
+
+## Events
+
+| Event | Payload |
+|-------|---------|
+| `update:modelValue` | the number or the pair, while it moves |
+| `change` | the same, once it rests: save or load here |
+
+## Keys
+
+The arrow keys go one step, Page up and Page down about a tenth, Home and End to the ends. Of two thumbs
+each has its place in the tab order and stops at the other.
+
+## Motion
+
+The thumb is where the finger is, without delay. A swipe up or down that starts on it scrolls the page, and the value goes back. Held it fills and grows a little with `--ui-ease-spring`.
+
+## Agent
+
+A native `slider`: name from the Field, value as `aria-valuetext`. Set it with
+`{ selector: '[name="discount"]' }`; of two thumbs with `[name="price"][data-thumb="from"]` and `"to"`. Attributes land on the
+input, `class` and `style` on the row.
+
+## Gotchas
+
+- Two thumbs belong in a `Field` with `group`: the legend names both, each says "From" or "To".
+- `update:modelValue` comes many times a second. Work out figures from it; calls to a server go to `change`.
+- The value keeps the room of its longest end, so the track does not move while the digits change. A `format` that
+  is longer in between moves it.
+- Alone, without a `Field`, it needs an `aria-label`.

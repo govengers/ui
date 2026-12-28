@@ -3,7 +3,7 @@ name: Building a form
 tier: pattern
 line: Edit and create forms, their errors, and which control for which choice
 intent: [validation, field errors, inline edit, edit form, create form, save changes]
-uses: [DetailForm, LiveForm, Field, Input, Select, RadioGroup, SegmentedControl, Combobox, Textarea, Checkbox, Switch, ActionBar, Dialog]
+uses: [DetailForm, LiveForm, Field, Input, Select, RadioGroup, SegmentedControl, Combobox, Textarea, Checkbox, Switch, Slider, ActionBar, Dialog]
 livewire: true
 status: ready
 ---
@@ -43,6 +43,7 @@ Fields' `error` props; close on success. No local insert: the push renders the n
 | one of up to about 5 that need a line, a price or a picture | `RadioGroup` in a `Field group`, with a default selected; compared with each other: `layout="cards"` |
 | one of about 6 to 15, known in advance, or with long labels | `Select` |
 | one of more, or a record from the server | `Combobox` |
+| a number whose feel counts more than the figure, or a range from and to | `Slider`; an exact figure stays an `Input` with `type="number"` |
 | a free value, with suggestions | `Input` with `list` and a native `<datalist>` |
 | several values | `Checkbox` group in a `Field group` |
 | what a list shows | `FacetFilter` |

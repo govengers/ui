@@ -32,6 +32,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/Input: One line of text, an email, a password, a date or a search, as high as the Button beside it (text field, search box)
 - ui/RadioGroup: One choice out of up to about five, all in view, as a list or as cards with a price or a picture (radio buttons, single choice)
 - ui/Select: Native dropdown for one value out of a short list (picker, enum field)
+- ui/Slider: A number between two ends set by dragging, or two of them for a range, with its value beside it (range slider, range input)
 - ui/Switch: On and off for a setting that applies at once, with the wait and the refusal of the server (toggle, feature flag, on off)
 - ui/Textarea: Multi-line text field that grows with its content (comment box, notes)
 - ui/TimeField: A time of the day typed the way people write it, in the notation of the page (time field, time input)
@@ -155,7 +156,6 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 
 ## Not here, use this
 - accordion, collapsible, disclosure: the native `<details>` and `<summary>`
-- slider, range slider: `Input` with `type="number"`
 - tags input, multi combobox, token field: Checkboxes in a `Field` with `group`, above a list `FacetFilter`
 - color picker, colour picker: the native `<input type="color">`
 - rating, stars: `RadioGroup`
