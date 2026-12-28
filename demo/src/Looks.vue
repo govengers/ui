@@ -38,7 +38,7 @@ const base = import.meta.env.BASE_URL
         <h2>{{ look.preset }}</h2>
         <p>{{ look.suits }} {{ shells[look.shell] }}.</p>
         <div class="actions">
-          <Button size="sm" :href="`${base}app/${look.preset}/`">Open application</Button>
+          <Button size="sm" :href="`${base}app/starter/?look=${look.preset}`">Open application</Button>
           <Button size="sm" variant="ghost" @click="copy(look)">{{ copied === look.preset ? 'Copied' : 'Copy instruction' }}</Button>
         </div>
       </li>
@@ -47,7 +47,7 @@ const base = import.meta.env.BASE_URL
 </template>
 
 <style scoped>
-.looks { display: grid; gap: var(--ui-space-6); }
+.looks { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-6); }
 h1 { margin-bottom: var(--ui-space-2); font-size: var(--ui-text-2xl); }
 header p { max-width: var(--ui-measure); color: var(--ui-muted); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(28rem, 100%), 1fr)); gap: var(--ui-space-8) var(--ui-space-6); margin: 0; padding: 0; list-style: none; }

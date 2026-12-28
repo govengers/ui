@@ -1,0 +1,159 @@
+// The starter application against its own tables: what stands on one page is worked out here a
+// second time from the rows, and is the same on every other page that shows it.
+import { describe, expect, test } from 'bun:test'
+import type { Order, Shown, Tables } from '../../fake/data'
+import { settle } from '../../../../scripts/test/mount'
+import { formatCurrency } from '../../../../ui/format'
+import { openSample, type OpenSample } from '../testing'
+import { amounts } from './orders'
+
+type Open = OpenSample<Tables, Shown>
+const open = (path: string, options: Parameters<typeof openSample>[2] = {}): Promise<Open> => openSample<Tables, Shown>('starter', path, options)
+const text = (root: ParentNode, selector: string): string => (root.querySelector(selector)?.textContent ?? '').replace(/\s+/g, ' ').trim()
+const texts = (root: ParentNode, selector: string): string[] => [...root.querySelectorAll(selector)].map((element) => (element.textContent ?? '').replace(/\s+/g, ' ').trim())
+const euro = (value: number): string => formatCurrency(value, 'en', 'EUR')
+/** Added in cents, as the page must not depend on the order of the rows. */
+const sum = (orders: readonly { lines?: { quantity: number; price: number }[] }[]): number => orders.reduce((all, order) => all + (order.lines ?? []).reduce((total, line) => total + line.quantity * Math.round(line.price * 100), 0), 0) / 100
+const button = (root: ParentNode, name: string | RegExp): HTMLButtonElement => [...root.querySelectorAll('button')].find((each) => (typeof name === 'string' ? each.textContent?.trim() === name : name.test(each.getAttribute('aria-label') ?? each.textContent ?? '')))!
+/** Vue drops an event of the millisecond its listener was attached in. */
+async function press(element: HTMLElement | null | undefined): Promise<void> {
+  expect(element).toBeTruthy()
+  await new Promise((resolve) => setTimeout(resolve, 2))
+  element!.click()
+  await settle(8)
+}
+
+describe('the orders list', () => {
+  test('counts and sums what is in the tables, in the tabs, the line under the title and the navigation', async () => {
+    const { root, engine } = await open('/orders')
+    const { orders } = engine.store.tables
+    const count = (status?: string): number => orders.filter((order) => status === undefined || order.status === status).length
+    expect(texts(root, '[data-page="orders.list"] nav a').map((tab) => Number(/\d+$/.exec(tab)![0]))).toEqual([count(), count('draft'), count('open'), count('paid'), count('shipped'), count('cancelled')])
+    const waiting = orders.filter((order) => order.status === 'open')
+    const late = waiting.filter((order) => new Date(order.dueAt!).getTime() < engine.context.clock.now())
+    expect(late.length).toBeGreaterThan(0)
+    expect(text(root, '.ui-page-header')).toContain(`${euro(sum(waiting))} is still to come in, ${euro(sum(late))} of it is late.`)
+    expect(text(root, '.ui-app-shell__nav a[href="/orders"] .ui-app-shell__count')).toBe(String(waiting.length))
+  })
+
+  test('a link from a customer shows that customer\'s orders, and they add up to the revenue on the customer\'s record', async () => {
+    const { root, engine, go } = await open('/customers')
+    const { orders } = engine.store.tables
+    const customer = engine.context.rows('customers').find((each) => each.name === 'Kontor Deichgraben Coworking')!
+    const own = orders.filter((order) => order.customerId === customer.id)
+    await go(`/orders?customerId=${customer.id}`)
+    expect(new Set(texts(root, 'tbody .customer'))).toEqual(new Set([customer.name]))
+    expect(root.querySelector('[data-facet="customerId"]')?.textContent).toContain(customer.name)
+    expect(texts(root, '[data-page="orders.list"] nav a')[0]).toEndWith(String(own.length))
+    expect(customer.revenue).toBe(sum(own.filter((order) => order.status === 'paid' || order.status === 'shipped')))
+  })
+
+  test('marks the chosen orders as paid, and takes it back', async () => {
+    const { root, engine } = await open('/orders?tab=open')
+    const waiting = (): number => engine.store.tables.orders.filter((order) => order.status === 'open').length
+    const before = waiting()
+    // The one that is late the longest stands first.
+    const oldest = engine.store.tables.orders.filter((order) => order.status === 'open').sort((left, right) => left.dueAt!.localeCompare(right.dueAt!))[0]!
+    expect(text(root, 'tbody tr')).toContain(oldest.number)
+    for (const box of [...root.querySelectorAll<HTMLInputElement>('tbody input[type="checkbox"]')].slice(0, 3)) await press(box)
+    await press(root.querySelector<HTMLButtonElement>('[data-action="payOrders"]'))
+    expect(waiting()).toBe(before - 3)
+    expect(text(root, '.ui-app-shell__nav a[href="/orders"] .ui-app-shell__count')).toBe(String(before - 3))
+    await press(button(document, 'Undo'))
+    expect(waiting()).toBe(before)
+    expect(text(root, 'tbody tr')).toContain(oldest.number)
+  })
+})
+
+describe('the order record', () => {
+  test('its lines, net, tax and gross are what the server adds up, for every order there is', async () => {
+    const { engine } = await open('/')
+    const context = engine.context
+    for (const order of context.rows('orders')) {
+      const { net, taxes, gross } = amounts(order.lines ?? [])
+      expect(net).toBe(order.total)
+      expect(Math.round(taxes.reduce((all, { tax }) => all + tax, 0) * 100) / 100).toBe(order.vat)
+      expect(gross).toBe(Math.round((order.total + order.vat) * 100) / 100)
+    }
+  })
+
+  test('shows them, goes one step on, and every place that counts follows', async () => {
+    const { root, engine, go } = await open('/')
+    const order = engine.context.rows('orders').find((each) => each.late && each.vat > 0)! as Order
+    await go(`/orders/${order.id}`)
+    expect(document.title).toBe(`Order ${order.number} - Ostermoor Coffee`)
+    expect(texts(root, 'tbody tr')).toHaveLength(order.lines!.length)
+    expect(text(root, 'tfoot')).toContain(euro(order.total))
+    expect(text(root, 'tfoot .gross')).toContain(euro(order.total + order.vat))
+    expect(text(root, '[aria-current="step"]')).toMatch(/Payment due\d+ days late/)
+    // The area stays marked on its records.
+    expect(root.querySelector('.ui-app-shell__nav .router-link-active')?.textContent).toContain('Orders')
+
+    const revenue = (): number => engine.context.rows('customers').find((customer) => customer.id === order.customerId)!.revenue
+    const before = revenue()
+    await press(root.querySelector<HTMLButtonElement>('[data-action="payOrders"]'))
+    expect(text(root, '[aria-current="step"]')).toBe('To ship')
+    expect(Math.round((revenue() - before) * 100) / 100).toBe(order.total)
+    await press(root.querySelector<HTMLButtonElement>('[data-action="shipOrders"]'))
+    expect(root.querySelector('[aria-current="step"]')).toBeNull()
+    expect(root.querySelector('.ui-page-header [data-action]')).toBeNull()
+  })
+
+  test('is not cancelled without a reason', async () => {
+    const { root, engine, go } = await open('/')
+    const order = engine.context.rows('orders').find((each) => each.status === 'open')!
+    await go(`/orders/${order.id}`)
+    await press(button(root, 'Cancel order'))
+    const status = (): string => engine.context.get('orders', order.id).status
+    const form = document.querySelector<HTMLFormElement>('#order-cancel')!
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    await settle(4)
+    expect(status()).toBe('open')
+    expect(form.textContent).toContain('Say why')
+  })
+})
+
+describe('the start pages', () => {
+  test('say what the months in the tables add up to, whatever the look', async () => {
+    const { root, engine } = await open('/', { look: 'ledger' })
+    const now = new Date(engine.context.clock.now())
+    const from = new Date(now.getFullYear(), now.getMonth() - 12, 1)
+    const to = new Date(now.getFullYear(), now.getMonth(), 1)
+    const year = engine.store.tables.orders.filter((order) => (order.status === 'paid' || order.status === 'shipped') && new Date(order.createdAt) >= from && new Date(order.createdAt) < to)
+    expect(text(root, '.figure__value')).toBe(formatCurrency(sum(year), 'en', 'EUR', { maximumFractionDigits: 0 }))
+  })
+
+  test('greet whoever is signed in, who is the person of the profile', async () => {
+    const { root, go, router } = await open('/')
+    expect(text(root, 'h1')).toBe('Good morning, Ada')
+    await go('/settings?tab=profile')
+    expect(root.querySelector<HTMLInputElement>('input[name="name"]')?.value).toBe('Ada Winterfeld')
+
+    await press(button(root, /^Account of Ada Winterfeld/))
+    await press([...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent?.includes('Sign out')))
+    await go('/orders?tab=paid')
+    expect(router.currentRoute.value.fullPath).toBe('/login?redirect=/orders?tab=paid')
+    expect(document.title).toBe('Sign in - Ostermoor Coffee')
+    const field = (name: string, value: string): void => {
+      const input = root.querySelector<HTMLInputElement>(`[name="${name}"]`)!
+      input.value = value
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    }
+    field('identifier', 'mirela@ostermoor.example')
+    field('password', 'secret')
+    root.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    await new Promise((resolve) => setTimeout(resolve, 350))
+    await settle(8)
+    expect(router.currentRoute.value.fullPath).toBe('/orders?tab=paid')
+    await go('/')
+    expect(text(root, 'h1')).toBe('Good morning, Mirela')
+  })
+})
+
+test('nothing in the workspace reads as nothing, not as an error', async () => {
+  const { root, go } = await open('/orders', { show: 'empty' })
+  expect(text(root, 'main')).toContain('No orders here')
+  expect(text(root, '.ui-page-header')).not.toContain('paid.')
+  await go('/orders/ord-0001')
+  expect(text(root, 'main')).toContain('There is no order at this address')
+})

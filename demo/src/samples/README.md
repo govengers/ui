@@ -1,0 +1,57 @@
+# Sample applications
+
+`/app/<id>/` shows a whole application built from the pieces of this collection. The bar over it is
+the site's own (`SampleFrame.vue`); the application runs under it in a document of its own, so its
+phone and tablet layouts answer to the width chosen in the bar. `starter/` is the smallest example.
+
+## A new one
+
+1. A line in `index.ts`: `id` (folder and address, no name of a look), `name`, `job` in one sentence,
+   the `look` it opens in (no two alike), `theme` and `density` where they are part of it, `now`, the
+   moment every visit begins at, `load`.
+2. `<id>/index.ts` with a default export of type `Sample` (`sample.ts`):
+
+| Field | What |
+|---|---|
+| `routes` | the views. `meta.title` is the message key of the document title; without it the first `h1` is the title, which is right for a record. `meta.bare` leaves out the shell. Make a record the child of its list, then the area stays marked in the navigation |
+| `navigation` | the areas as `{ name, label, icon }`, `name` being the route's |
+| `messages` | `en` and `de`, below one key of its own (`starter.*`) |
+| `company` | what stands behind the page in the document title |
+| `world` | tables, reads and calls for the fake server: `demo/src/fake/world.ts`, shortest example `fake/tiny.ts`. Leave it out for a store of your own |
+| `shell` | around every view; the default is `SampleShell`, which takes `counts` by route name and passes AppShell's slots on. A shell of your own wraps it |
+| `story` | the guided minute, see below |
+
+3. `bun test demo/src/samples` checks every entry of the list: routes, titles, both languages, every
+   area opens, the story finds its targets. Add the sums of your own numbers beside it
+   (`starter/starter.mounted.test.ts`); `testing.ts` opens a sample in a test.
+
+## What is running: `useSample()`
+
+`clock`, `show`, `look`, `theme`, `density`, `engine`, `signIn(user)`, `startOver()`. One application
+per document, so a store may call it at its top level.
+
+- **Time.** `Date` is the clock of the sample: `new Date()` and `Date.now()` answer it in every piece.
+  It starts at `now`, runs on, rests while the page is hidden. Plan what others do with
+  `clock.after(ms, run)`, never with `setTimeout`: then a jump of the story brings it along and
+  `?still=1` holds it back. Forward only: Vue drops events that are older than their listener.
+- **States.** `show` is `normal`, `loading`, `empty`, `error`, `slow`, `offline` or `refuse`. A world
+  answers all of them by itself. A store of your own reads `show`: the first four come with a fresh
+  document, the last three may change while it runs.
+- **Start over** loads the document again. Nothing has to be reset by hand, module state included;
+  what a piece kept in `localStorage` is removed (keys that begin with `demo.` belong to the site).
+- **Look.** `look.value` has the shell, the sign-in pattern and the recipes that suit the look on
+  screen. It changes while the application runs and must not cost its state.
+
+## The address
+
+`look`, `theme`, `density`, `width`, `show`, `story`, `still` and `bare` belong to the bar. The router
+of a sample never sees them, and a sample must not use them for itself. `?bare=1` is the application
+without the bar, for pictures (`bun scripts/look.ts 'app/<id>/orders?bare=1'`) and thumbnails;
+`?story=1` starts the story; `?still=1` lets nothing happen by itself.
+
+## The story
+
+Steps of `{ target, say, path?, look?, value?, clock? }`. A step waits for a press on its target, or
+for a change of its field when it has a `value`; the button in the bubble does the same for whoever
+goes by keyboard. `look: true` only shows. `clock` sets the time, for what happens "at half past
+five". It begins in a fresh document, so every figure it names is the seed's.

@@ -1,0 +1,51 @@
+// The starter application: the page recipes of this collection (pages/) in one shell, on the world
+// of a coffee roastery (demo/src/fake/starter.ts).
+import type { RouteRecordRaw } from 'vue-router'
+import { starter } from '../../fake/starter'
+import type { Sample } from '../sample'
+import { messages } from './messages'
+import { companyName, signedInOnly } from './session'
+import StarterShell from './StarterShell.vue'
+import { story } from './story'
+
+// The names and paths the page recipes link to.
+// The records are children of their list: the area stays marked in the navigation on them.
+const views: RouteRecordRaw[] = [
+  { path: '/', name: 'home', component: () => import('./HomeView.vue'), meta: { title: 'starter.nav.home' } },
+  {
+    path: '/customers',
+    children: [
+      { path: '', name: 'customers.list', component: () => import('./CustomersView.vue'), meta: { title: 'starter.nav.customers' } },
+      { path: ':id', name: 'customers.detail', component: () => import('../../../../pages/DetailPage/DetailPage.vue'), props: true },
+    ],
+  },
+  {
+    path: '/orders',
+    children: [
+      { path: '', name: 'orders.list', component: () => import('./OrdersPage.vue'), meta: { title: 'starter.nav.orders' } },
+      { path: ':id', name: 'orders.detail', component: () => import('./OrderPage.vue'), props: true },
+    ],
+  },
+  { path: '/settings', name: 'settings', component: () => import('../../../../pages/SettingsPage/SettingsPage.vue'), meta: { title: 'starter.nav.settings' } },
+]
+
+const sample: Sample = {
+  company: () => companyName.value,
+  navigation: (t) => [
+    { name: 'home', label: t('starter.nav.home'), icon: 'house' },
+    { name: 'customers.list', label: t('starter.nav.customers'), icon: 'users' },
+    { name: 'orders.list', label: t('starter.nav.orders'), icon: 'package' },
+    { name: 'settings', label: t('starter.nav.settings'), icon: 'settings' },
+  ],
+  routes: [
+    ...views.map((view) => ({ ...view, beforeEnter: signedInOnly }) as RouteRecordRaw),
+    { path: '/login', name: 'auth.login', component: () => import('./SignIn.vue'), meta: { bare: true, title: 'starter.signIn.title' } },
+    { path: '/auth/forgot', name: 'auth.forgot', component: () => import('./ForgotPassword.vue'), meta: { bare: true } },
+    { path: '/imprint', name: 'imprint', component: () => import('./Imprint.vue'), meta: { bare: true } },
+  ],
+  messages,
+  world: starter,
+  shell: StarterShell,
+  story,
+}
+export default sample

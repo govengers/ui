@@ -1,0 +1,38 @@
+// Who is at the desk: the visitor starts signed in, may sign out and come back as somebody else.
+import { ref } from 'vue'
+import type { NavigationGuard } from 'vue-router'
+import type { LoginCredentials } from '../../../../ui/blocks/LoginForm/LoginForm.vue'
+import type { Shown, Tables, User } from '../../fake/data'
+import { company } from '../../fake/people'
+import { useSample } from '../sample'
+
+/** The name in the shell and the document title: the settings' own, once they are read. */
+export const companyName = ref(company.name)
+
+/** Of which visit the person has left; a new visit is signed in again. */
+const signedOut = new WeakSet<object>()
+const users = (): readonly User[] => useSample<Tables, Shown>().engine.store.tables.users
+
+/** The person the sign-in page offers by name. */
+export const suggested = (): User => users()[0]!
+
+export function signInAs(user: User): void {
+  useSample().signIn(user.id)
+  signedOut.delete(useSample())
+}
+
+/** Any email of the house (or the part before the @) with the password "secret". */
+export async function signIn({ identifier, password }: LoginCredentials): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 300)) // as long as a real server thinks
+  const wanted = identifier.trim().toLowerCase()
+  const user = users().find(({ email }) => email === wanted || email.split('@')[0] === wanted)
+  if (user === undefined || password !== 'secret') throw Object.assign(new Error('invalid_credentials'), { code: 'invalid_credentials' })
+  signInAs(user)
+}
+
+export function signOut(): void {
+  signedOut.add(useSample())
+}
+
+/** Signed out, every view leads to the sign-in and from there back to itself. */
+export const signedInOnly: NavigationGuard = (to) => !signedOut.has(useSample()) || { name: 'auth.login', query: to.fullPath === '/' ? {} : { redirect: to.fullPath } }

@@ -16,8 +16,8 @@ const base = import.meta.env.BASE_URL
 </script>
 
 <template>
-  <a ref="box" class="thumb" :href="`${base}app/${look.preset}/`" :aria-label="`Open the ${look.preset} application`">
-    <iframe :src="`${base}app/${look.preset}${path}`" :width="width" :height="height" :style="{ transform: `scale(${scale})` }" loading="lazy" tabindex="-1" aria-hidden="true" title="" inert />
+  <a ref="box" class="thumb" :href="`${base}app/starter/?look=${look.preset}`" :aria-label="`Open the ${look.preset} application`">
+    <iframe :src="`${base}app/starter${path}?look=${look.preset}&bare=1`" :width="width" :height="height" :style="{ transform: `scale(${scale})` }" loading="lazy" tabindex="-1" aria-hidden="true" title="" inert />
   </a>
 </template>
 

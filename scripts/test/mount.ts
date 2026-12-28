@@ -29,6 +29,14 @@ export function unmountAll(): void {
   for (const unmount of [...live]) unmount()
 }
 
+/** For a view mounted another way (demo/src/samples/testing.ts): it ends after the test like the others. */
+export function onUnmountAll(end: () => void): void {
+  const once = (): void => {
+    if (live.delete(once)) end()
+  }
+  live.add(once)
+}
+
 /** Mounts `component` with `props` (a function re-renders with its current answer). */
 export function mount(component: Component, props: () => Record<string, unknown> = () => ({}), slots: Record<string, (scope: never) => unknown> = {}, engine: StarterEngine = createFakeEngine(starter, { latency: 0 })): Mounted {
   const pairFor = (identity: string): LivePair => createLivePair({

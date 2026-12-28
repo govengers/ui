@@ -1,8 +1,12 @@
 // Switches the style preset by letting one <link> at a time apply (D45), with the faces of that look,
-// and theme and density by attribute on <html> (D37, D38). Persisted in localStorage so a reload keeps
-// the choice.
+// and theme and density by attribute on <html> (D37, D38). The site keeps the choice in localStorage;
+// a sample application and the bar around it take theirs from the address and leave the site's alone.
 import { ref, watchEffect } from 'vue'
+import { useTheme, type Theme } from '../../ui/theme'
 import type { Look } from './looks'
+import { sampleOf } from './samples'
+import { placeOf } from './samples/address'
+import type { Density } from './samples/sample'
 
 // brands/ holds looks derived from a brand (scripts/brand); it is not committed, so usually empty.
 const presetUrls = import.meta.glob<string>(['../../ui/presets/*.css', '../../brands/*/preset.css'], { query: '?url', import: 'default', eager: true })
@@ -16,17 +20,24 @@ export const presets = Object.keys(presetUrls)
 /** The looks derived from a brand, with their recipes. */
 export const brandLooks: readonly Look[] = Object.values(import.meta.glob<Look>('../../brands/*/look.json', { import: 'default', eager: true }))
 
-export type Theme = 'auto' | 'light' | 'dark'
-export type Density = 'comfortable' | 'compact'
+/** What this document shows. */
+export const place = placeOf(location, import.meta.env.BASE_URL)
+const entry = place.kind === 'site' ? undefined : sampleOf(place.id)
 
-/** `/app/<preset>/...` shows one look as a whole application (AppFrame.vue), whatever is chosen elsewhere. */
-export const appLook = location.pathname.slice(import.meta.env.BASE_URL.length).match(/^app\/([a-z][a-z0-9-]*)(?:\/|$)/)?.[1]
+export const known = (name: string | null | undefined): name is string => !!name && presets.includes(name)
+/** The first of these that is one of `all`. */
+const pick = <Value extends string>(all: readonly Value[], ...values: (string | null | undefined)[]): Value => (values.find(value => all.includes(value as Value)) as Value | undefined) ?? all[0]!
+const stored = (key: string): string | null => localStorage.getItem(`demo.${key}`)
+const asked = place.settings
+const themes: readonly Theme[] = ['auto', 'light', 'dark']
+const densities: readonly Density[] = ['comfortable', 'compact']
 
-const known = (name: string | null | undefined): name is string => !!name && presets.includes(name)
-const stored = localStorage.getItem('demo.preset')
-export const preset = ref(known(appLook) ? appLook : known(stored) ? stored : 'neutral')
-export const theme = ref<Theme>((localStorage.getItem('demo.theme') as Theme | null) ?? 'auto')
-export const density = ref<Density>((localStorage.getItem('demo.density') as Density | null) ?? 'comfortable')
+/** The look on screen. The bar around a sample is the site's own and stays neutral. */
+export const preset = ref(place.kind === 'frame' ? 'neutral' : pick(presets, asked.look, ...(place.kind === 'sample' ? [entry?.look] : [stored('preset')])))
+/** One theme for the switches of the site and of the pieces (ui/theme.ts), which else would each keep their own. */
+export const { theme } = useTheme()
+theme.value = pick(themes, asked.theme, entry?.theme, stored('theme'))
+export const density = ref(place.kind === 'frame' ? 'compact' : pick(densities, asked.density, ...(place.kind === 'sample' ? [entry?.density] : [stored('density')])))
 
 // Only the faces of the look on screen are fetched: ui/fonts/<look>.css and the files it names.
 const fontUrls = import.meta.glob<string>('../../ui/fonts/*.css', { query: '?url', import: 'default', eager: true })
@@ -76,21 +87,18 @@ async function show(name: string): Promise<void> {
 export let ready: Promise<void> = Promise.resolve()
 watchEffect(() => {
   ready = show(preset.value)
-  if (!appLook) localStorage.setItem('demo.preset', preset.value)
+  if (place.kind === 'site') localStorage.setItem('demo.preset', preset.value)
 })
 watchEffect(() => {
-  const root = document.documentElement
-  if (theme.value === 'auto') root.removeAttribute('data-theme')
-  else root.setAttribute('data-theme', theme.value)
-  localStorage.setItem('demo.theme', theme.value)
+  if (place.kind === 'site') localStorage.setItem('demo.theme', theme.value)
 })
 watchEffect(() => {
   const root = document.documentElement
   if (density.value === 'comfortable') root.removeAttribute('data-density')
   else root.setAttribute('data-density', density.value)
-  localStorage.setItem('demo.density', density.value)
+  if (place.kind === 'site') localStorage.setItem('demo.density', density.value)
 })
-// The thumbnails of the Looks page are documents of their own: they follow the theme chosen outside.
+// A thumbnail is a document of its own: without a theme in its address it follows the one chosen outside.
 window.addEventListener('storage', event => {
-  if (event.key === 'demo.theme' && event.newValue) theme.value = event.newValue as Theme
+  if (event.key === 'demo.theme' && event.newValue && place.kind === 'sample' && !asked.theme && !entry?.theme) theme.value = pick(themes, event.newValue)
 })

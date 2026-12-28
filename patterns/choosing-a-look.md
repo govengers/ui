@@ -12,7 +12,7 @@ status: ready
 
 Every project keeps one look on all its pages (P3), and two projects need not share it. A look is a
 preset plus the recipes that suit it. The demo's Looks page (`/looks`) shows them side by side as
-live thumbnails, opens each as a whole application (`/app/<preset>/`) and copies the instruction for a
+live thumbnails, opens each as a whole application (`/app/starter/?look=<preset>`) and copies the instruction for a
 coding agent.
 
 ## The looks

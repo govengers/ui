@@ -1,0 +1,62 @@
+<script setup lang="ts">
+// The lines of an order and what they come to, added up as on an invoice: VAT per rate on the sum
+// of its lines (starter.ts adds up the same way; samples.test.ts holds the two together).
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import type { Order } from '@/fake/api'
+import { formatCountry, formatCurrency, formatNumber } from '../../../../ui/format'
+import { amounts } from './orders'
+
+const props = defineProps<{ order: Order }>()
+const { t, locale } = useI18n()
+const money = (value: number): string => formatCurrency(value, locale.value, props.order.currency)
+const sums = computed(() => amounts(props.order.lines ?? []))
+</script>
+
+<template>
+  <div class="box">
+    <table>
+      <caption class="ui-visually-hidden">{{ t('starter.order.lines') }}</caption>
+      <thead>
+        <tr><th scope="col">{{ t('starter.order.article') }}</th><th scope="col" class="end">{{ t('starter.order.quantity') }}</th><th scope="col" class="end price">{{ t('starter.order.price') }}</th><th scope="col" class="end">{{ t('starter.order.amount') }}</th></tr>
+      </thead>
+      <tbody>
+        <tr v-for="line in order.lines" :key="line.article">
+          <th scope="row">{{ line.name }}<span class="detail">{{ line.article }}<span class="each">{{ t('starter.order.each', { price: money(line.price) }) }}</span></span></th>
+          <td class="end">{{ formatNumber(line.quantity, locale) }}</td>
+          <td class="end price">{{ money(line.price) }}</td>
+          <td class="end">{{ money(line.quantity * line.price) }}</td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr><td class="price" /><th scope="row" colspan="2">{{ t('starter.order.net') }}</th><td class="end">{{ money(sums.net) }}</td></tr>
+        <tr v-for="tax in sums.taxes" :key="tax.rate"><td class="price" /><th scope="row" colspan="2">{{ t('starter.order.vat', { rate: tax.rate, base: money(tax.base) }) }}</th><td class="end">{{ money(tax.tax) }}</td></tr>
+        <tr v-if="sums.taxes.length === 0"><td class="price" /><th scope="row" colspan="2">{{ t('starter.order.noVat', { country: formatCountry(order.country, locale) }) }}</th><td class="end">{{ money(0) }}</td></tr>
+        <tr class="gross"><td class="price" /><th scope="row" colspan="2">{{ t(`starter.order.${order.status === 'cancelled' ? 'grossCancelled' : order.paidAt === null ? 'gross' : 'grossPaid'}`) }}</th><td class="end">{{ money(sums.gross) }}</td></tr>
+      </tfoot>
+    </table>
+  </div>
+</template>
+
+<style scoped>
+.box { container-type: inline-size; }
+table { width: 100%; border-collapse: collapse; font-size: var(--ui-text-sm); font-variant-numeric: tabular-nums; }
+th { font-weight: var(--ui-weight-normal); text-align: start; }
+th, td { padding: var(--ui-space-3) 0; vertical-align: baseline; }
+th + *, td + * { padding-inline-start: var(--ui-space-4); }
+.end { text-align: end; white-space: nowrap; }
+td.end { font-family: var(--ui-font-figures, inherit); }
+thead th { padding-block: 0 var(--ui-space-2); border-block-end: var(--ui-border-width) solid var(--ui-border-strong); color: var(--ui-muted); font-size: var(--ui-text-xs); }
+tbody tr { border-block-end: var(--ui-border-width) solid var(--ui-divider); }
+.detail { margin-inline-start: var(--ui-space-2); color: var(--ui-muted); white-space: nowrap; }
+.each { display: none; margin-inline-start: var(--ui-space-2); }
+tfoot th { color: var(--ui-muted); text-align: end; }
+tfoot :is(th, td) { padding-block: var(--ui-space-1); }
+tfoot tr:first-child > * { padding-block-start: var(--ui-space-4); }
+.gross > * { padding-block: var(--ui-space-3) 0; color: var(--ui-ink); font-size: var(--ui-text-lg); font-weight: var(--ui-weight-semibold); }
+@container (max-width: 30rem) {
+  .price { display: none; }
+  .detail { display: block; margin: 0; }
+  .each { display: inline; }
+}
+</style>
