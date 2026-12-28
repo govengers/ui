@@ -8,7 +8,7 @@ import { looks } from '../../looks'
 import { blocksOf } from './blocks'
 import { figures } from './figures'
 import { order, situations } from './situations'
-import { hex, kindOf, points, takes } from './values'
+import { groundFor, hex, kindOf, points, takes } from './values'
 import { words } from './words'
 
 const root = join(import.meta.dir, '..', '..', '..', '..')
@@ -37,7 +37,16 @@ describe('what the guides know at build time', () => {
   test('the browser says whether it is a colour, whatever the name sounds like', () => {
     expect(['--ui-chrome-scheme', '--ui-nav-edge', '--ui-nav-drop', '--ui-nav-corner'].map((name) => kindOf(name, false))).toEqual(['plain', 'plain', 'plain', 'radius'])
     expect(['--ui-link', '--ui-field-ground', '--ui-button-word', '--ui-bg', '--ui-border'].map((name) => kindOf(name, true))).toEqual(['ink', 'ground', 'ink', 'ground', 'line'])
-    expect([takes('var(--ui-accent)'), takes('light-dark(var(--ui-ink), #fff)'), takes(undefined)]).toEqual(['--ui-accent', undefined, undefined])
+  })
+  test('of the tokens one may name, the one counts that is worth the same on this screen', () => {
+    const worth = (name: string): string | undefined => ({ '--ui-page-p': '1.5rem', '--ui-space-4': '1rem', '--ui-space-6': '1.5rem' })[name]
+    expect(takes('--ui-page-p', ['--ui-space-4', '--ui-space-6'], worth)).toBe('--ui-space-6')
+    expect(takes('--ui-page-p', ['--ui-space-4', '--ui-gone'], worth)).toBeUndefined()
+  })
+  test('an ink is drawn on a ground there is', () => {
+    const declared = readTokens(readFileSync(join(root, 'ui', 'tokens.css'), 'utf8'))
+    const inks = [...declared.keys()].filter((name) => kindOf(name) === 'ink')
+    expect(inks.filter((name) => !declared.has(groundFor(name)))).toEqual([])
   })
   test('values read as a person writes them', () => {
     expect(hex('rgb(28, 98, 64)')).toBe('#1c6240')

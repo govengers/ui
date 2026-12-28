@@ -19,6 +19,11 @@ export function tokensOf(look: string): Map<string, string> {
   return tokens
 }
 
+/** The tokens one may take its value from, whichever screen and density each belongs to, the last one written first. */
+export function namedBy(look: string, name: string): string[] {
+  return [...`${tokensCss}\n${presetCss(look)}`.matchAll(new RegExp(`${name}:\\s*var\\((--ui-[\\w-]+)\\)\\s*;`, 'g'))].map(([, other]) => other!).reverse()
+}
+
 export const css = (rgb: Rgb): string => `rgb(${rgb.map(Math.round).join(' ')})`
 /** One colour of a look in one theme; what is translucent lies on the surface. */
 export const colour = (tokens: Map<string, string>, name: string, scheme: Scheme): Rgb => resolve(tokens, name, scheme, name === '--ui-surface' ? undefined : resolve(tokens, '--ui-surface', scheme))

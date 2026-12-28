@@ -35,7 +35,7 @@ const depth = (name: string): string => (value(name) === 'none' ? 'no shadow' : 
       <div class="page"><p>The page</p><TokenName name="--ui-bg" /></div>
       <div class="card"><h4>Order 2027-0114</h4><p>12 × Sierra Nevada 1 kg</p><p><Badge variant="success">Paid</Badge></p><TokenName name="--ui-shadow-sm" /><small>{{ depth('--ui-shadow-sm') }}</small></div>
       <div class="menu"><p>Print the delivery note</p><p class="over">Copy the number</p><p>Cancel the order</p><TokenName name="--ui-shadow-md" /></div>
-      <div class="dialog"><h4>Cancel order 2027-0114?</h4><p>The 12 kg go back into stock.</p><div><Button size="sm">Keep it</Button><Button size="sm" variant="danger">Cancel the order</Button></div><TokenName name="--ui-shadow-lg" /></div>
+      <div class="dialog"><h4>Cancel order 2027-0114?</h4><p>The 12 kg go back into stock.</p><div class="drawn" inert><Button size="sm">Keep it</Button><Button size="sm" variant="danger">Cancel the order</Button></div><TokenName name="--ui-shadow-lg" /></div>
     </div>
   </div>
 </template>
@@ -60,7 +60,7 @@ const depth = (name: string): string => (value(name) === 'none' ? 'no shadow' : 
 .menu :deep(.token) { margin: var(--ui-space-1) var(--ui-space-2) 0; }
 .dialog { grid-column: 8 / 13; align-self: start; margin-block-start: 1.5rem; padding: var(--ui-space-5); display: grid; gap: var(--ui-space-2); border: var(--ui-border-width) solid var(--ui-raised-line); border-radius: var(--ui-radius-card); background: var(--ui-raised); box-shadow: var(--ui-shadow-lg); }
 .dialog p { color: var(--ui-ink-2); }
-.dialog div { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
+.dialog .drawn { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
 @media (max-width: 48rem) {
   .depth { padding: var(--ui-space-4); }
   .depth > * { grid-row: auto; }

@@ -14,6 +14,8 @@ const parts: { part: Part; computed: string; declared: string[]; inherits?: true
   { part: 'Letters', computed: 'font-family', declared: ['font-family'], inherits: true, probe: 'font-family' },
 ]
 const nothing = new Set(['rgba(0, 0, 0, 0)', 'none', '0px', ''])
+/** A square corner is a decision of the look, and its token is the one to change. */
+const says = (part: Part, value: string): boolean => (part === 'Corner' ? value !== '' : !nothing.has(value))
 
 function collect(rules: CSSRuleList, view: Window & typeof globalThis, outer: string, out: Rule[]): void {
   for (const rule of rules) {
@@ -46,7 +48,7 @@ export function reader(document: Document): (element: Element) => Worn[] {
       if (part === 'Ground') while (from?.parentElement && nothing.has(shown(from))) from = from.parentElement
       if (part === 'Line' && parseFloat(view.getComputedStyle(element).borderBottomWidth) === 0) return []
       const value = from ? shown(from) : ''
-      if (!from || nothing.has(value)) return []
+      if (!from || !says(part, value)) return []
       const tokens: string[] = []
       for (let each: Element | null = from; each; each = inherits && tokens.length === 0 ? each.parentElement : null) {
         for (const { selector, style } of rules) {

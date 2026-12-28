@@ -1,16 +1,16 @@
 <script setup lang="ts">
-// Point at anything in the running application and read which tokens it wears. Without a pointer the
-// two arrows go from one part to the next, through all of them; the words lead to the ones most asked for.
-import { computed, ref, shallowRef, useTemplateRef } from 'vue'
+// Point at anything in the running application and read which tokens it wears. The picture is one button:
+// without a pointer its arrow keys, and the two arrows beside it, go through all of its parts; the words
+// lead to the ones most asked for.
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef } from 'vue'
 import Button from '../../../../ui/Button/Button.vue'
 import Icon from '../../../../ui/Icon/Icon.vue'
-import { tokensOf } from './presets'
 import { hex, takes } from './values'
 import { density, look, theme } from '../appearance'
 import { phone } from '../screen'
 import { reader, type Worn } from './inspect'
 import LiveView from './LiveView.vue'
-import { groundOf } from './presets'
+import { groundOf, namedBy } from './presets'
 import TokenName from './TokenName.vue'
 
 const spots = [
@@ -43,9 +43,23 @@ const find = (at: string): Element | undefined => [...live.value?.inside()?.quer
 /** The buttons of what this look shows: a directory has cards and no columns, a phone has no head of a column. */
 const there = shallowRef<(typeof spots)[number][]>([])
 
-/** Everything somebody could point at, in the order of the page. */
-const every = (): Element[] => [...live.value?.inside()?.querySelectorAll('h1, h2, h3, a, button, input, select, label, th, td, p, dt, dd, img, .ui-badge') ?? []].filter(seen)
+/** Everything somebody could point at, in the order of the page: what has words or a picture, and what paints a ground or a line. */
+function every(): Element[] {
+  const document = live.value?.inside()
+  if (!document) return []
+  const paints = (element: Element): boolean => {
+    const { backgroundColor, borderBottomWidth } = document.defaultView!.getComputedStyle(element)
+    return backgroundColor !== 'rgba(0, 0, 0, 0)' || parseFloat(borderBottomWidth) > 0
+  }
+  return [...document.querySelectorAll('body *:not(svg, svg *, script, style, option)')].filter((element) => seen(element) && (element.matches('h1, h2, h3, a, button, input, select, label, th, td, p, dt, dd, img, .ui-badge') || paints(element)))
+}
 const at = ref<{ now: number; of: number }>()
+function press(event: KeyboardEvent): void {
+  const by = ({ ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 } as const)[event.key as 'ArrowRight']
+  if (!by) return
+  event.preventDefault()
+  step(by)
+}
 function step(by: 1 | -1): void {
   const all = every()
   if (all.length === 0) return
@@ -77,6 +91,8 @@ function move(event: PointerEvent): void {
   if (element) show(element)
 }
 function keep(event: PointerEvent): void {
+  // Enter and Space press it as well, and point at nothing.
+  if (event.detail === 0) return step(1)
   const element = under(event)
   if (!element) return
   pressed = true
@@ -92,35 +108,46 @@ function go(spot: (typeof spots)[number]): void {
   at.value = undefined
   show(element, spot.label)
 }
-/** The application stands, or wears something else now: read its rules again. */
+/** The application stands, wears something else now or has another size: read its rules again. */
+let soon: ReturnType<typeof setTimeout>[] = []
 function again(): void {
+  soon.forEach(clearTimeout)
   // Once more when rows and letters have come: what is above the marked part may have grown.
-  for (const wait of [340, 1300]) setTimeout(() => {
+  soon = [340, 1300].map((wait) => setTimeout(() => {
     const document = live.value?.inside()
     if (!document) return
     read.value = reader(document)
     there.value = spots.filter((spot) => find(spot.at) !== undefined)
     if (pressed && kept.value?.element.isConnected && seen(kept.value.element)) back()
     else go((pressed ? there.value.find(({ label }) => label === kept.value?.label) : undefined) ?? there.value.find(({ label }) => label === 'Main button') ?? there.value[0] ?? spots[2]!)
-  }, wait)
+  }, wait))
 }
-const written = computed(() => tokensOf(look.value))
-const shown = computed(() => worn.value.map(({ part, token, value }) => ({ part, token, from: takes(written.value.get(token)), text: part === 'Letters' ? value.split(',')[0]!.replaceAll('"', '') : hex(value).replace(/^([\d.]+)px$/, '$1 px').replace(/^#.*0px 0px.*$/, ''), colour: ['Ground', 'Ink', 'Line'].includes(part) ? value : undefined })))
+const screen = useTemplateRef('screen')
+const size = new ResizeObserver(() => { back(); again() })
+onMounted(() => size.observe(screen.value!))
+onBeforeUnmount(() => { size.disconnect(); soon.forEach(clearTimeout) })
+/** The token this one takes its value from, asked of the application itself. */
+function source(token: string): string | undefined {
+  const document = live.value?.inside()
+  const root = document?.defaultView?.getComputedStyle(document.documentElement)
+  return root && takes(token, namedBy(look.value, token), (name) => root.getPropertyValue(name))
+}
+const shown = computed(() => worn.value.map(({ part, token, value }) => ({ part, token, from: source(token), text: part === 'Letters' ? value.split(',')[0]!.replaceAll('"', '') : hex(value).replace(/^([\d.]+)px$/, '$1 px').replace(/^#.*0px 0px.*$/, ''), colour: ['Ground', 'Ink', 'Line'].includes(part) ? value : undefined })))
 </script>
 
 <template>
   <div class="xray">
-    <div class="screen" @pointerleave="back">
+    <div ref="screen" class="screen" @pointerleave="back">
       <LiveView ref="live" class="live" :look="look" path="/customers" :theme="theme" :density="density" :width="phone ? 390 : 1100" :ground="groundOf(look)" @told="again" />
-      <div class="glass" @pointermove="move" @click="keep($event as PointerEvent)"><span v-if="box" class="mark" :style="box" /></div>
+      <button type="button" class="glass" aria-label="Parts of the application, arrow keys go from one to the next" @pointermove="move" @click="keep($event as PointerEvent)" @keydown="press"><span v-if="box" class="mark" :style="box" /></button>
     </div>
     <div class="reading">
       <div class="spots" role="group" aria-label="Part of the application">
         <Button v-for="spot in there" :key="spot.label" size="sm" :aria-pressed="kept?.label === spot.label" @click="pressed = true; go(spot)">{{ spot.label }}</Button>
       </div>
       <div class="walk">
-        <Button size="sm" label="Part before" @click="step(-1)"><template #icon><Icon name="chevron-left" /></template></Button>
-        <Button size="sm" label="Next part" @click="step(1)"><template #icon><Icon name="chevron-right" /></template></Button>
+        <Button size="sm" label="Part before" :disabled="there.length === 0" @click="step(-1)"><template #icon><Icon name="chevron-left" /></template></Button>
+        <Button size="sm" label="Next part" :disabled="there.length === 0" @click="step(1)"><template #icon><Icon name="chevron-right" /></template></Button>
         <span>{{ at ? `Part ${at.now} of ${at.of}` : 'Every part, one after the other' }}</span>
       </div>
       <div aria-live="polite">
@@ -137,7 +164,8 @@ const shown = computed(() => worn.value.map(({ part, token, value }) => ({ part,
 .xray { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: var(--ui-space-6); align-items: start; }
 .screen { position: relative; aspect-ratio: 16 / 9; border: var(--ui-border-width) solid var(--ui-border-strong); border-radius: min(var(--ui-radius-card), 0.75rem); overflow: hidden; }
 .live { position: absolute; inset: 0; }
-.glass { position: absolute; inset: 0; cursor: crosshair; }
+.glass { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: none; cursor: crosshair; }
+.glass:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
 .mark { position: absolute; outline: 2px solid var(--ui-focus); outline-offset: 1px; pointer-events: none; transition: left var(--ui-duration-fast) var(--ui-ease), top var(--ui-duration-fast) var(--ui-ease), width var(--ui-duration-fast) var(--ui-ease), height var(--ui-duration-fast) var(--ui-ease); }
 .reading { display: grid; gap: var(--ui-space-4); min-height: 22rem; align-content: start; }
 .spots { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }

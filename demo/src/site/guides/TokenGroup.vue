@@ -1,9 +1,8 @@
 <script setup lang="ts">
 // The tokens of one purpose, each drawn, with what it is for and its value on this screen.
-import { computed } from 'vue'
 import { look } from '../appearance'
 import MotionBoard from './MotionBoard.vue'
-import { tokensOf } from './presets'
+import { namedBy, tokensOf } from './presets'
 import TokenDrawing from './TokenDrawing.vue'
 import TokenName from './TokenName.vue'
 import { hex, kindOf, takes, type Kind } from './values'
@@ -32,7 +31,7 @@ function said(name: string): string {
   return raw.replace(/(\d)(px|ms)$/, '$1 $2')
 }
 /** "takes --ui-accent": whoever changes that one changes both. */
-const written = computed(() => tokensOf(look.value))
+const from = (name: string): string | undefined => takes(name, namedBy(look.value, name), (other) => props.values[other]?.text)
 /** A scale stands beside itself; anything else is a line of a list. */
 const scale = (names: string[]): boolean => names.length > 4 && names.every((name) => kindOf(name) !== 'plain')
 </script>
@@ -46,7 +45,7 @@ const scale = (names: string[]): boolean => names.length > 4 && names.every((nam
         <li v-for="name in row.names" :key="name">
           <TokenDrawing :name="name" :value="values[name]?.text ?? ''" :kind="values[name]?.kind ?? kindOf(name)" />
           <TokenName :name="name" />
-          <span class="value" :data-long="said(name).length > 24 || undefined">{{ said(name) }}<small v-if="takes(written.get(name))">{{ takes(written.get(name)) }}</small></span>
+          <span class="value" :data-long="said(name).length > 24 || undefined">{{ said(name) }}<small v-if="from(name)">{{ from(name) }}</small></span>
         </li>
       </ul>
       <p class="use" v-html="row.use" />

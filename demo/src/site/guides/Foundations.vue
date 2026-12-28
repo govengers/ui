@@ -6,6 +6,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { tokenGroups } from 'virtual:token-groups'
 import EmptyState from '../../../../ui/EmptyState/EmptyState.vue'
 import Button from '../../../../ui/Button/Button.vue'
+import Icon from '../../../../ui/Icon/Icon.vue'
 import Input from '../../../../ui/Input/Input.vue'
 import { density, look } from '../appearance'
 import { phone } from '../screen'
@@ -30,9 +31,11 @@ function all(): void {
 /** Without its tags, for the search. */
 const words = (html: string): string => html.replace(/<[^>]+>/g, '')
 const groups = computed(() => {
-  const wanted = search.value.toLowerCase().trim().split(/\s+/).filter(Boolean)
+  // As a stylesheet writes it, and as the names here are copied: `var(--ui-ink)`.
+  const wanted = search.value.toLowerCase().trim().replace(/^var\(\s*(--[\w-]*)\s*\)?;?$/, '$1').split(/\s+/).filter(Boolean)
   const fits = (text: string): boolean => wanted.every((word) => text.toLowerCase().includes(word))
-  return tokenGroups.map((group) => ({ ...group, id: group.title.toLowerCase().replace(/\W+/g, '-'), rows: group.rows.filter((row) => fits(`${group.title} ${row.names.join(' ')} ${words(row.use)}`)) })).filter(({ rows }) => rows.length > 0)
+  const name = wanted.length === 1 && tokenGroups.some(({ rows }) => rows.some(({ names }) => names.includes(wanted[0]!))) ? wanted[0] : undefined
+  return tokenGroups.map((group) => ({ ...group, id: group.title.toLowerCase().replace(/\W+/g, '-'), rows: group.rows.filter((row) => (name ? row.names.includes(name) : fits(`${group.title} ${row.names.join(' ')} ${words(row.use)}`))).map((row) => (name ? { ...row, names: [name] } : row)) })).filter(({ rows }) => rows.length > 0)
 })
 const total = tokenGroups.reduce((sum, { rows }) => sum + rows.reduce((all, { names }) => all + names.length, 0), 0)
 
@@ -76,7 +79,7 @@ watch([look, density, darkNow], () => void nextTick(read))
         <!-- On a phone two hundred tokens are twenty screens: there each group opens by itself. -->
         <template v-if="phone && !search">
           <details v-for="group in groups" :id="group.id" :key="group.id" :open="route.hash === `#${group.id}`">
-            <summary><h2>{{ group.title }}</h2><span>{{ group.rows.reduce((sum, { names }) => sum + names.length, 0) }}</span></summary>
+            <summary><Icon class="turns" name="chevron-right" size="sm" /><h2>{{ group.title }}</h2><span>{{ group.rows.reduce((sum, { names }) => sum + names.length, 0) }}</span></summary>
             <TokenGroup :group="group" :values="values" whole />
           </details>
         </template>
@@ -105,9 +108,12 @@ nav a { padding-block: var(--ui-space-1); color: var(--ui-ink-2); font-size: var
 :is(section, details) { scroll-margin-block-start: var(--ui-space-2); }
 h2 { font-size: var(--ui-text-xl); }
 details { border-block-end: var(--ui-border-width) solid var(--ui-divider); }
-summary { display: flex; align-items: center; justify-content: space-between; min-height: 3rem; cursor: pointer; }
+summary { display: flex; align-items: center; gap: var(--ui-space-2); min-height: 3rem; cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
+.turns { color: var(--ui-muted); transition: rotate var(--ui-duration-fast) var(--ui-ease); }
+[open] > summary .turns { rotate: 90deg; }
 summary h2 { font-size: var(--ui-text-lg); }
-summary span { color: var(--ui-muted); font-size: var(--ui-text-sm); }
+summary span { margin-inline-start: auto; color: var(--ui-muted); font-size: var(--ui-text-sm); }
 @media (max-width: 48rem) {
   .body { grid-template-columns: minmax(0, 1fr); }
   .aside { position: static; }

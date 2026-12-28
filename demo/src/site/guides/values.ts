@@ -13,8 +13,11 @@ export function kindOf(name: string, colour?: boolean): Kind {
   return kind
 }
 
-/** The token another one takes its value from: `var(--ui-accent)` to `--ui-accent`. */
-export const takes = (raw: string | undefined): string | undefined => /^var\((--ui-[\w-]+)\)$/.exec(raw ?? '')?.[1]
+/**
+ * The token another one takes its value from here and now. A phone and a dense page have declarations of
+ * their own (`--ui-page-p`), so of those it may name (`namedBy`) only one worth the same on this screen counts.
+ */
+export const takes = (name: string, named: readonly string[], worth: (name: string) => string | undefined): string | undefined => named.find((other) => worth(other) !== undefined && worth(other) === worth(name))
 
 function byName(name: string): Kind {
   const own = name.slice('--ui-'.length)
@@ -38,7 +41,7 @@ function byName(name: string): Kind {
 /** The ground an ink is read on. */
 export function groundFor(name: string): string {
   const own = name.slice('--ui-'.length)
-  const named: Record<string, string> = { 'on-table-head-active': '--ui-table-head', 'nav-muted': '--ui-nav' }
+  const named: Record<string, string> = { 'on-table-head-active': '--ui-table-head', 'nav-muted': '--ui-nav', 'on-tab': '--ui-tab-ground', 'on-tab-count': '--ui-tab-ground', 'on-current-count': '--ui-current', 'on-badge': '--ui-surface' }
   return named[own] ?? (own.startsWith('on-') ? `--ui-${own.slice(3)}` : '--ui-surface')
 }
 

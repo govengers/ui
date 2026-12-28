@@ -51,7 +51,6 @@ const marks = computed(() => schemes.map((scheme) => {
     return { slot, fill: css(fill), ratio: contrast(fill, surface).toFixed(1) }
   }) }
 }))
-const heights = [100, 82, 71, 58, 49, 37]
 </script>
 
 <template>
@@ -72,7 +71,7 @@ const heights = [100, 82, 71, 58, 49, 37]
       <h3>Six series of a chart, in this order</h3>
       <div class="charts">
         <ul v-for="theme in marks" :key="theme.scheme" class="chart" :aria-label="theme.scheme" :style="{ background: theme.surface, color: theme.ink, borderColor: theme.line }">
-          <li v-for="(bar, index) in theme.bars" :key="bar.slot"><span :style="{ background: bar.fill, height: `${heights[index]}%` }" />{{ bar.ratio }}</li>
+          <li v-for="bar in theme.bars" :key="bar.slot"><span :style="{ background: bar.fill }" />{{ bar.ratio }}</li>
         </ul>
         <p class="names"><TokenName name="--ui-chart-1" /><span class="to">to <TokenName name="--ui-chart-6" /></span></p>
       </div>
@@ -93,8 +92,8 @@ b[data-short] { text-decoration: underline wavy; text-underline-offset: 0.25em; 
 .names :deep(.token) { min-height: 1.5rem; }
 .to { color: var(--ui-muted); font-size: var(--ui-text-xs); }
 .chart { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--ui-space-3); padding: var(--ui-space-4) var(--ui-space-4) var(--ui-space-2); border: var(--ui-border-width) solid; border-radius: var(--ui-radius-control); }
-.chart li { display: grid; grid-template-rows: 5rem auto; align-items: end; justify-items: center; gap: var(--ui-space-1); font-size: var(--ui-text-xs); }
-.chart span { width: 100%; }
+.chart li { display: grid; grid-template-rows: 2.5rem auto; justify-items: center; gap: var(--ui-space-1); font-size: var(--ui-text-xs); }
+.chart span { width: 100%; border-radius: var(--ui-radius-sm); }
 @media (max-width: 48rem) {
   .heads, li:has(> .cell), .charts { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .names { grid-column: 1 / -1; grid-auto-flow: column; justify-content: start; gap: var(--ui-space-4); }
