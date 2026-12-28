@@ -18,6 +18,7 @@ export const iconGroups: readonly IconGroup[] = [
     'panel-left': ['put a list away, get it back', 'sidebar pane split'],
     'panel-right': ['put details away, get them back', 'sidebar pane split'],
     'list': ['rows, list view', 'bullets lines orders'],
+    'square-kanban': ['board view', 'kanban columns cards status'],
     'arrow-left': ['back', 'previous return'],
     'arrow-right': ['go there', 'next forward continue'],
     'arrow-up': ['up, ascending', 'sort send increase'],
