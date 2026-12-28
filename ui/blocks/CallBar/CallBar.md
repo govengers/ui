@@ -52,7 +52,8 @@ Do not load:
 | `startedAt` | `string` | - | ISO; the clock counts from here, so it is right after a reload, too |
 | `state` | `'starting' \| 'running' \| 'held' \| 'lost' \| 'ended'` | `'running'` | `starting` has no clock yet; in the last three it stands at `until` |
 | `until` | `string` | - | ISO; when it was held, lost or ended |
-| `note` | `string` | - | one short line: "Leyla is speaking", "31 of 64". The states other than `running` and `held` say their own |
+| `note` | `string` | - | one short line while it runs: "Leyla is speaking", "31 of 64". The other states say their own |
+| `heldLabel` | `string` | `ui.callHeld` | what `held` is called: "Paused" for a time that is taken |
 | `speaking` | `boolean` | `false` | three small bars move in place of the icon; `note` says who it is |
 | `icon` | `IconName` | `'headphones'` | |
 | `endLabel` | `string` | `ui.callLeave` | what ends it: "Stop the time" |
@@ -68,7 +69,7 @@ Do not load:
 
 | Event | Payload | When |
 |-------|---------|------|
-| `open` | none | the name was pressed: back to it |
+| `open` | none | the name was pressed: back to it. When nobody listens the name is a text and no Button |
 | `end` | none | it is to end. Set `ended` for two or three seconds, then take the bar away |
 
 ## Slots
@@ -84,12 +85,12 @@ It rises from below when it starts, and goes without a movement: `ended` has tol
 
 ## Texts
 
-`ui.callStarting`, `ui.callHeld`, `ui.callLost`, `ui.callEnded`, `ui.callMute`, `ui.callUnmute`, `ui.callLeave`.
+`ui.callStarting`, `ui.callHeld`, `ui.callLost`, `ui.callEnded`, `ui.callBack`, `ui.callGoesOn`, `ui.callMute`, `ui.callUnmute`, `ui.callLeave`.
 
 ## Agent
 
 A region with its `label`. The Button that leads back is named by the `title`; time and `note` are its description, read
-when one comes to it, because both change all the time. A change of `state` is said once. `ended` leaves nothing to press but the
+when one comes to it, because both change all the time. A change of `state` is said once, also that it goes on. `ended` leaves nothing to press but the
 name, and the focus of the Button that ended it goes there.
 
 ## Gotchas
@@ -97,4 +98,4 @@ name, and the focus of the Button that ended it goes there.
 - Put it into the frame of the application, outside the view that changes, or it starts anew with every page.
 - To pause and go on, move `startedAt` by the length of the pause; the bar counts from there.
 - At the foot of the column (`navFooter` of [AppShell](../../AppShell/AppShell.md)) it keeps the inks of the page: the ground is its own.
-- Under 13rem the icon goes, and the `note` while it runs, so that the name keeps its room; what the state says stays, `lost` in place of the time. A long name takes a second line before it is cut.
+- Under 13rem the icon goes, and the `note` while it runs, so that the name keeps its room; what the state says stays, `lost` in place of the time. A long name takes a second line before it is cut, there a third.

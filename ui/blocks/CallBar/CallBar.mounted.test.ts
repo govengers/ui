@@ -60,3 +60,22 @@ test('ended it has nothing left to press but its name, which takes the focus fro
   await change({ state: 'ended', until: new Date().toISOString() })
   expect([...view.root.querySelectorAll('button')]).toEqual([document.activeElement as HTMLButtonElement])
 })
+
+test('held has its own word, never the note of what ran, and that it goes on is said', async () => {
+  const { text, change } = await mountBar({ startedAt: '2027-01-11T08:00:00Z', note: 'Leyla is speaking' })
+  await change({ state: 'held', until: '2027-01-11T08:01:00Z' })
+  expect([text('.ui-call-bar__note'), text('[role="status"]')]).toEqual(['On hold', 'On hold'])
+  await change({ heldLabel: 'Paused' })
+  expect(text('.ui-call-bar__note')).toBe('Paused')
+  await change({ state: 'running' })
+  expect([text('.ui-call-bar__note'), text('[role="status"]')]).toEqual(['Leyla is speaking', 'Goes on'])
+  await change({ state: 'lost' })
+  await change({ state: 'running' })
+  expect(text('[role="status"]')).toBe('Connected again')
+})
+
+test('where nobody listens the name is no Button', async () => {
+  const view = mount(CallBar as Component, () => ({ title: 'Seun Adeyi', label: 'Call with Seun Adeyi', startedAt: ago(3) }))
+  await settle()
+  expect([...view.root.querySelectorAll('button')].map((one) => one.getAttribute('aria-label'))).toEqual(['Leave'])
+})

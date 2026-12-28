@@ -2,7 +2,7 @@
 // CallBar: something that keeps running while the view changes: a talk, a time that is taken, an agent
 // at work. Who or what, how long, two or three controls, one way back to it and one way to end it. It
 // stands in the frame of the application, not in a page, and rises when it starts.
-import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { computed, getCurrentInstance, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../Button/Button.vue'
 import Icon from '../../Icon/Icon.vue'
@@ -22,8 +22,10 @@ const props = withDefaults(defineProps<{
   state?: 'starting' | 'running' | 'held' | 'lost' | 'ended' | undefined
   /** Until when, for `held`, `lost` and `ended`: the time that stands there. */
   until?: string | undefined
-  /** One short line: "Petra is speaking", "Step 2 of 5". A state says its own. */
+  /** One short line while it runs: "Petra is speaking", "Step 2 of 5". The other states say their own. */
   note?: string | undefined
+  /** What `held` is called here: "Paused" for a time that is taken. */
+  heldLabel?: string | undefined
   /** Somebody speaks: three small bars move. The `note` says who. */
   speaking?: boolean | undefined
   icon?: IconName | undefined
@@ -52,7 +54,17 @@ const clock = computed(() => {
   const [hours, minutes, seconds] = [Math.floor(span.value / 3600), Math.floor((span.value % 3600) / 60), span.value % 60]
   return [...(hours ? [String(hours), String(minutes).padStart(2, '0')] : [String(minutes)]), String(seconds).padStart(2, '0')].join(':')
 })
-const line = computed(() => ({ starting: t('ui.callStarting'), running: props.note ?? '', held: props.note ?? t('ui.callHeld'), lost: t('ui.callLost'), ended: t('ui.callEnded') })[props.state])
+const line = computed(() => ({ starting: t('ui.callStarting'), running: props.note ?? '', held: props.heldLabel ?? t('ui.callHeld'), lost: t('ui.callLost'), ended: t('ui.callEnded') })[props.state])
+
+/** Without anybody who listens the name leads nowhere, and is no Button. */
+const instance = getCurrentInstance()
+const leads = (): boolean => instance?.vnode.props?.['onOpen'] !== undefined
+
+/** That it goes on is said, too: whoever heard "Reconnecting" waits for it. */
+const back = ref('')
+watch(() => props.state, (now, before) => {
+  back.value = now !== 'running' || before === 'starting' ? '' : t(before === 'lost' ? 'ui.callBack' : 'ui.callGoesOn')
+})
 
 // The Button that ended it goes, and a moment later the bar: the focus goes on to what is left.
 const id = useId()
@@ -71,7 +83,10 @@ onBeforeUnmount(() => {
   <Transition name="ui-call-bar" appear>
     <section ref="bar" class="ui-call-bar" :aria-label="label" :data-state="state">
       <!-- The second line is its description, read when one comes here: a name that changes every second is no name. -->
-      <button ref="name" type="button" class="ui-call-bar__open" :aria-label="title" :aria-describedby="line || clock ? id : undefined" @click="emit('open')">
+      <component
+        :is="leads() ? 'button' : 'div'" ref="name" :type="leads() ? 'button' : undefined" :tabindex="leads() ? undefined : -1" class="ui-call-bar__open"
+        :aria-label="leads() ? title : undefined" :aria-describedby="leads() && (line || clock) ? id : undefined" v-on="leads() ? { click: () => emit('open') } : {}"
+      >
         <span class="ui-call-bar__lead" :data-speaking="(speaking && runs) || undefined">
           <span v-if="speaking && runs" class="ui-call-bar__voice" aria-hidden="true"><span /><span /><span /></span>
           <slot v-else name="lead"><Icon :name="icon" /></slot>
@@ -83,7 +98,7 @@ onBeforeUnmount(() => {
             <span v-if="line" class="ui-call-bar__note">{{ line }}</span>
           </span>
         </span>
-      </button>
+      </component>
       <div v-if="state !== 'ended'" ref="controls" class="ui-call-bar__controls">
         <slot name="controls" />
         <Button v-if="muted !== undefined" size="sm" variant="ghost" class="ui-call-bar__mute" :label="muted ? t('ui.callUnmute') : t('ui.callMute')" :data-muted="muted || undefined" :data-action="actions?.mute" @click="muted = !muted"><template #icon><Icon :name="muted ? 'mic-off' : 'mic'" /></template></Button>
@@ -91,7 +106,7 @@ onBeforeUnmount(() => {
         <Button size="sm" class="ui-call-bar__end" :variant="endIcon === 'phone-off' ? 'danger' : 'secondary'" :label="endLabel ?? t('ui.callLeave')" :data-action="actions?.end" @click="emit('end')"><template #icon><Icon :name="endIcon" /></template></Button>
       </div>
       <!-- What changes is said once; the time never is. -->
-      <p class="ui-visually-hidden" role="status">{{ state === 'running' ? '' : line }}</p>
+      <p class="ui-visually-hidden" role="status">{{ state === 'running' ? back : line }}</p>
     </section>
   </Transition>
 </template>
@@ -101,7 +116,7 @@ onBeforeUnmount(() => {
 .ui-call-bar { --ui-button-ghost-ink: initial; --_muted: var(--ui-page-muted, var(--ui-muted)); display: flex; align-items: center; gap: var(--ui-space-1); min-width: 0; padding: var(--ui-space-1); border: var(--ui-border-width) solid var(--ui-raised-line); border-radius: var(--ui-radius-card); background: var(--ui-raised); color: var(--ui-ink); container: ui-call-bar / inline-size; }
 .ui-call-bar__open { flex: 1; min-width: 0; min-height: var(--ui-control-h); display: flex; align-items: center; gap: var(--ui-space-2); padding: 0 var(--ui-space-2); border: 0; border-radius: max(0px, calc(var(--ui-radius-card) - var(--ui-space-1))); background: none; color: inherit; text-align: start; }
 @media (hover: hover) {
-  .ui-call-bar__open:hover { background: var(--ui-surface-2); }
+  button.ui-call-bar__open:hover { background: var(--ui-surface-2); }
 }
 .ui-call-bar__open:focus-visible { outline-offset: calc(var(--ui-border-width) * -2); }
 .ui-call-bar__lead { flex: none; display: grid; place-items: center; min-width: var(--ui-icon-md); color: var(--ui-success); }
@@ -137,6 +152,7 @@ onBeforeUnmount(() => {
 
 /* In a narrow column the name keeps its room. Who speaks can be seen elsewhere; that the line is down cannot, and takes the place of the time. */
 @container ui-call-bar (width < 13rem) {
+  .ui-call-bar__title { -webkit-line-clamp: 3; }
   .ui-call-bar__lead, .ui-call-bar[data-state="running"] .ui-call-bar__note, .ui-call-bar[data-state="lost"] .ui-call-bar__time { display: none; }
 }
 </style>
