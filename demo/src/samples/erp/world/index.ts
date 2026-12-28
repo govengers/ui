@@ -1,5 +1,6 @@
 // The server of this sample: its tables, what a list may filter and sort by, its reads and its calls.
 // Views import `live` and `calls` from here, as they would from the generated api.ts of a project.
+import { language } from '../data/catalogue'
 import { ops, type Tables } from '../data/model'
 import { seedTables } from '../data/seed'
 import type { LiveTarget } from '@/api/runtime'
@@ -30,7 +31,10 @@ export const erp = define({
   user: { table: 'people', id: 'marit' },
   keep: ['items', 'suppliers', 'customers', 'people'],
   seed: ({ now }) => seedTables(now),
-  start: assembling,
+  start(context) {
+    language.value = context.tables.people.find(({ id }) => id === context.user)?.language ?? 'en'
+    assembling(context)
+  },
   tables: {
     sales: {
       fields: {

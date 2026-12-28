@@ -1,6 +1,7 @@
 // What Tarnholt makes, buys and from whom: work centres, items, parts lists, hours, suppliers,
 // customers, people. It does not change while the application runs.
-import type { BomLine, Centre, Customer, Item, Op, Person, Supplier } from './model'
+import { shallowRef } from 'vue'
+import type { BomLine, Centre, Customer, Item, Language, Op, Person, Supplier } from './model'
 
 export const centres: readonly Centre[] = [
   { op: 'saw', name: 'Saw and laser', hours: 16 },
@@ -31,8 +32,20 @@ export const items: readonly Item[] = [
   { id: 'LF-M10', name: 'Levelling foot M10', unit: 'pcs', cost: 2.15, supplier: 'nettbrook', lead: 3, moq: 100, multiple: 100, safety: 100, perBin: 600 },
   { id: 'FK-8', name: 'Fixing kit M8', unit: 'pcs', cost: 3.8, supplier: 'nettbrook', lead: 3, moq: 50, multiple: 50, safety: 40, perBin: 300 },
 ]
-const byId = new Map(items.map((item) => [item.id, item]))
-export const itemOf = (id: string): Item => byId.get(id) ?? raise(`there is no item ${id}`)
+/** An item has its name in every language the works speak, as the item texts of a real system have. */
+const german: Readonly<Record<string, string>> = {
+  'WB-1500': 'Hubwerkbank 1500 × 750', 'WB-2000': 'Hubwerkbank 2000 × 800', 'PT-1800': 'Packtisch 1800 × 800', 'MT-900': 'Fahrbarer Prüftisch 900 × 600', 'DR-4': 'Schubladenblock, 4 Schubladen',
+  'PS-6': 'Steckdosenleiste, 6-fach', 'LL-12': 'LED-Lichtleiste 1200', 'AC-650': 'Hubsäule, 650 mm', 'CB-2': 'Steuerung, 2 Kanäle', 'HS-4': 'Handschalter, 4 Speicherplätze',
+  'TP-1500': 'Arbeitsplatte Buche 1500 × 750', 'TP-2000': 'Arbeitsplatte Buche 2000 × 800', 'TP-1800': 'Arbeitsplatte Laminat 1800 × 800', 'TP-900': 'Arbeitsplatte Laminat 900 × 600',
+  'TU-6060': 'Stahlrohr 60 × 60 × 3', 'CS-125': 'Lenkrolle 125 mm, mit Bremse', 'PC-7016': 'Pulverlack, anthrazit', 'LF-M10': 'Stellfuß M10', 'FK-8': 'Befestigungssatz M8',
+}
+/** The language of whoever is signed in (the call `saveLanguage`): the names below follow it, on a page, too. */
+export const language = shallowRef<Language>('en')
+const byId: Readonly<Record<Language, ReadonlyMap<string, Item>>> = {
+  en: new Map(items.map((item) => [item.id, item])),
+  de: new Map(items.map((item) => [item.id, { ...item, name: german[item.id] ?? item.name }])),
+}
+export const itemOf = (id: string): Item => byId[language.value].get(id) ?? raise(`there is no item ${id}`)
 function raise(message: string): never {
   throw new TypeError(message)
 }

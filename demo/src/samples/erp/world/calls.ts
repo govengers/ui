@@ -1,7 +1,7 @@
 // The commands as calls: dates in, dates out, the command's changes written into the tables. Every
 // answer names what was done (for the message about it) and what that did to the promises; the undo
 // token comes from the engine, which notes each row that a call touches.
-import { customers, itemOf, items, suppliers } from '../data/catalogue'
+import { customers, itemOf, items, language, suppliers } from '../data/catalogue'
 import { ops, type Entry, type NoticeKind, type Tables } from '../data/model'
 import * as buying from '../commands/buying'
 import * as floor from '../commands/floor'
@@ -121,8 +121,15 @@ export const calls = {
   shipSalesOrder: call({ run: (context, { id }: Id) => carryOut(context, () => selling.shipSalesOrder(context.tables, { id })) }),
   cancelSalesOrder: call({ run: (context, { id }: Id) => carryOut(context, () => selling.cancelSalesOrder(context.tables, { id })) }),
 
-  /** The news come in the language somebody reads. */
-  saveLanguage: call({ body: { language: oneOf(['en', 'de']) }, run: (context, _, { language }) => void context.update('people', context.user, { language }) }),
+  /** Items have their names and the news come in the language somebody reads. */
+  saveLanguage: call({
+    body: { language: oneOf(['en', 'de']) },
+    run(context, _, { language: next }) {
+      if (language.value === next) return
+      language.value = next
+      context.update('people', context.user, { language: next })
+    },
+  }),
   deletePhoto: call({ removes: 'photos', run: (context, { id }: Id) => void context.remove('photos', id) }),
   markNoticeRead: call({
     upserts: 'notices',

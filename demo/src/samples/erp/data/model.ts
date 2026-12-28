@@ -9,6 +9,9 @@ export const ops: readonly Op[] = ['saw', 'weld', 'coat', 'assemble', 'pack']
 export interface Centre { op: Op; name: string; hours: number }
 
 export type Unit = 'pcs' | 'm' | 'kg'
+export type Language = 'en' | 'de'
+/** A text of the data in both. */
+export type Texts = Record<Language, string>
 
 /** A bought item, or a finished one (no supplier). `lead` in working days, `perBin` is what one place holds. */
 export interface Item {
@@ -48,11 +51,11 @@ export interface SalesOrder { id: string; customer: string; status: SalesStatus;
 
 export interface PurchaseLine { item: string; quantity: number; price: number; due: number; /** The day it was due before the supplier moved it. */ was?: number; received?: number }
 /** What stands on an order beside its parts: freight, or a service, which has a name. */
-export interface Charge { kind: 'freight' | 'express' | 'service'; text?: string; amount: number }
+export interface Charge { kind: 'freight' | 'express' | 'service'; text?: Texts; amount: number }
 export type PurchaseStatus = 'approval' | 'ordered' | 'arrived' | 'received' | 'returned'
 export interface PurchaseOrder {
   id: string; supplier: string; status: PurchaseStatus; by: string; lines: PurchaseLine[]; charges: Charge[]
-  note?: string
+  note?: Texts
   /** Where the truck stands and since when, or the time it is announced for. */
   dock?: number | undefined; arrivedAt?: string | undefined; announced?: [string, string] | undefined
   /** What the supplier offers when asked to be faster: part of it on another truck. */
@@ -67,7 +70,7 @@ export interface Transfer { id: string; item: string; quantity: number; due: num
 
 /** Who did what when. `records` are the ids it is shown at, `data` fills the sentence of its `kind` (messages `erp.history`). */
 export interface Entry { id: string; at: string; by: string; kind: string; records: string[]; data: Record<string, string | number> }
-export interface Person { id: string; name: string; role: string; /** In which the news reach them; English without it. */ language?: 'en' | 'de' }
+export interface Person { id: string; name: string; role: string; /** In which the news reach them; English without it. */ language?: Language }
 export type NoticeKind = 'supplierMoved' | 'asked' | 'measured' | 'packing' | 'comes' | 'stays' | 'offers'
 /** What happened and the facts of it; the sentence is made for whoever reads it (world/notices.ts, messages `erp.notice`). */
 export interface Notice {

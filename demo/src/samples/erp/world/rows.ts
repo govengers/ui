@@ -1,7 +1,7 @@
 // What a list shows of a row: the stored one with everything the plan knows about it. Days become
 // dates here, so a view formats and never counts.
-import { hoursPer, itemOf, onTime, people } from '../data/catalogue'
-import { ops, type Bin, type Entry, type Item, type Op, type ProductionOrder, type PurchaseOrder, type PurchaseStatus, type SalesOrder, type State, type Supplier, type Tables } from '../data/model'
+import { hoursPer, itemOf, language, onTime, people } from '../data/catalogue'
+import { ops, type Bin, type Charge, type Entry, type Item, type Op, type ProductionOrder, type PurchaseOrder, type PurchaseStatus, type SalesOrder, type State, type Supplier, type Tables } from '../data/model'
 import { places } from '../data/places'
 import { supplierOf, totalOf } from '../rules/buying'
 import { calendar, type Calendar } from '../rules/calendar'
@@ -100,7 +100,7 @@ export function showProduction({ tables }: Context): (order: ProductionOrder) =>
 export interface ShownPurchaseLine { item: string; name: string; quantity: number; price: number; sum: number; due: string; was: string | null; received: number; /** The price last paid. */ last: number }
 export interface PurchaseRow {
   id: string; supplier: string; supplierName: string; contents: string; items: string[]; status: PurchaseStatus; overdue: number; due: string | null; total: number; by: string
-  note: string | null; returned: string | null; dock: number | null; arrivedAt: string | null; announced: [string, string] | null; lines: ShownPurchaseLine[]; charges: PurchaseOrder['charges']
+  note: string | null; returned: string | null; dock: number | null; arrivedAt: string | null; announced: [string, string] | null; lines: ShownPurchaseLine[]; charges: { kind: Charge['kind']; text: string | null; amount: number }[]
   /** The last day its approval helps in time: an order waits for one of its parts. */
   approveBy: string | null
   /** Until when to decide and why: the hall waits, a price rises, a contract asks for it. */
@@ -131,9 +131,9 @@ export function showPurchase({ tables }: Context): (order: PurchaseOrder) => Pur
     const by = needed.length === 0 ? null : Math.min(...needed)
     const date = (day: number | undefined): string | null => (day === undefined ? null : dateOf(day))
     return {
-      id: order.id, supplier: order.supplier, supplierName: supplierOf(order.supplier).name, contents: order.lines.length > 0 ? contentsOf(order.lines) : order.charges.map((charge) => charge.text ?? '').join(', '), items: order.lines.map((line) => line.item),
+      id: order.id, supplier: order.supplier, supplierName: supplierOf(order.supplier).name, contents: order.lines.length > 0 ? contentsOf(order.lines) : order.charges.map((charge) => charge.text?.[language.value] ?? '').join(', '), items: order.lines.map((line) => line.item),
       status: order.status, overdue: order.status === 'ordered' && first !== null && first < 0 ? -first : 0, due: first === null ? null : dateOf(first), total: totalOf(order), by: nameOf(order.by),
-      note: order.note ?? null, returned: order.returned ?? null, dock: order.dock ?? null, arrivedAt: order.arrivedAt ?? null, announced: order.announced ?? null, charges: order.charges,
+      note: order.note?.[language.value] ?? null, returned: order.returned ?? null, dock: order.dock ?? null, arrivedAt: order.arrivedAt ?? null, announced: order.announced ?? null, charges: order.charges.map(({ kind, text, amount }) => ({ kind, text: text?.[language.value] ?? null, amount })),
       lines: order.lines.map((line) => ({ item: line.item, name: itemOf(line.item).name, quantity: line.quantity, price: line.price, sum: round(line.quantity * line.price), due: dateOf(line.due), was: line.was === undefined ? null : dateOf(line.was), received: line.received ?? 0, last: itemOf(line.item).cost })),
       approveBy: by === null ? null : dateOf(by), ...(order.status !== 'approval' ? { decideBy: null, decideWhy: null } : by !== null ? { decideBy: dateOf(by), decideWhy: 'hall' as const } : { decideBy: date(order.decide?.day), decideWhy: order.decide?.why ?? null }),
       sentAt: last(order.id, 'asked', 'ordered'), askedAt: unanswered(order.id), was: date(open.find((line) => line.due === first && line.was !== undefined && line.was < line.due)?.was),
@@ -155,9 +155,9 @@ export function showSupplier({ tables }: Context): (supplier: Supplier) => Suppl
     return {
       ...supplier, onTime: onTime(supplier), open: open.length, openTotal: sum(open, totalOf), overdue: open.filter((order) => order.status === 'ordered' && order.lines.some((line) => line.due < 0)).length,
       buys: [
-        ...tables.items.filter((item) => item.supplier === supplier.id).map((item) => ({ price: item.cost, lead: item.lead ?? 0, pack: item.multiple ?? 1, least: item.moq ?? 1, item: item.id, name: item.name, unit: item.unit })),
+        ...tables.items.filter((item) => item.supplier === supplier.id).map((item) => ({ price: item.cost, lead: item.lead ?? 0, pack: item.multiple ?? 1, least: item.moq ?? 1, item: item.id, name: itemOf(item.id).name, unit: item.unit })),
         // Dearer and faster: where to turn when the first one cannot.
-        ...tables.items.flatMap((item) => (item.second?.supplier === supplier.id ? [{ price: item.second.price, lead: item.second.lead, pack: 1, least: item.second.quantity, item: item.id, name: item.name, unit: item.unit }] : [])),
+        ...tables.items.flatMap((item) => (item.second?.supplier === supplier.id ? [{ price: item.second.price, lead: item.second.lead, pack: 1, least: item.second.quantity, item: item.id, name: itemOf(item.id).name, unit: item.unit }] : [])),
       ],
     }
   }
@@ -184,7 +184,7 @@ export function showItem({ tables }: Context): (item: Item) => ItemRow {
     const reserved = sum(cover.demands, (demand) => demand.quantity)
     const low = cover.balance.findIndex((left) => left < item.safety)
     return {
-      id: item.id, name: item.name, unit: item.unit, inStock, hall, dockside: round(inStock - hall), inspection: sum(own, (bin) => bin.quantity) - inStock, reserved, free: Math.max(0, round(inStock - reserved)),
+      id: item.id, name: itemOf(item.id).name, unit: item.unit, inStock, hall, dockside: round(inStock - hall), inspection: sum(own, (bin) => bin.quantity) - inStock, reserved, free: Math.max(0, round(inStock - reserved)),
       onOrder: sum(cover.supplies, (supply) => supply.quantity), lastsUntil: cover.firstShort === null ? null : dateOf(cover.firstShort - 1), safety: item.safety, value: sum(own, (bin) => bin.quantity * item.cost), made: item.supplier === undefined, price: item.price ?? null,
       places: own.map((bin) => bin.id).sort(), outlook: cover.balance.map((left) => (left < 0 ? 'short' : left < item.safety ? 'low' : 'enough')), lowFrom: low < 0 ? null : dateOf(low),
     }

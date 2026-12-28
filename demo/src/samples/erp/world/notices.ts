@@ -1,5 +1,6 @@
 // The news behind the bell. A row holds what happened and its facts; the sentence is made when it is read,
 // in the language of whoever reads it. A view never sees the pieces.
+import { language } from '../data/catalogue'
 import type { Notice } from '../data/model'
 import { messages } from '../messages'
 import { wordsIn } from '../words'
@@ -20,9 +21,8 @@ export function tell(context: Context, news: Pick<Notice, 'what' | 'about' | 'ki
 }
 
 export function showNotice(context: Context): (notice: Notice) => NoticeRow {
-  const { tables, user } = context
-  const language = tables.people.find(({ id }) => id === user)?.language ?? 'en'
-  const { say } = wordsIn((key, facts) => filled(messages[language], key, facts), language === 'de' ? 'de' : 'en-GB')
+  const { tables } = context
+  const { say } = wordsIn((key, facts) => filled(messages[language.value], key, facts), language.value === 'de' ? 'de' : 'en-GB')
   const calendar = visitCalendar()
   return (notice) => {
     const order = tables.purchases.find(({ id }) => id === notice.order)

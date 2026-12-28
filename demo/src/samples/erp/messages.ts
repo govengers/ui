@@ -381,7 +381,7 @@ export const messages = {
         bookIn: 'Am Tor, auf dem Handy und in Handschuhen. Die Zählung beginnt mit der bestellten Menge, der Platz im Regal ist gewählt. Stimmt sie, genügt ein Tipp.',
         booked: 'Wer gezählt hat, sieht, wofür: Die Montage beginnt, und der Kunde bekommt seinen Auftrag am zugesagten Tag.',
         hall: 'Die Halle muss mitkommen: Die Montage hat am 26. Januar 2,8 Stunden zu viel. Ein Auftrag dort ist nur für das Lager und kann einen Tag warten. Verschiebe ihn.',
-        order: 'Rimsdal Robotics will sechs Tische bis zum 1. Februar. Heute früh war der 4. der früheste Tag. Jetzt geht der Wunsch auf: bestätigen.',
+        order: 'Rimsdal Robotics will sechs Hubwerkbänke bis zum 1. Februar. Heute früh war der 4. der früheste Tag. Jetzt geht der Wunsch auf: bestätigen.',
         end: 'Die Arbeit ist geplant, die Teile sind reserviert, und jeder andere Kundenauftrag geht wie zugesagt raus, vor dem ersten Anruf. Rückgängig nimmt jeden Schritt zurück.',
       },
     },
