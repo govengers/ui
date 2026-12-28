@@ -105,7 +105,7 @@ const modeItems = computed(() => [
   <section>
     <h2>A message with files, people and formatting</h2>
     <div class="place">
-      <Composer v-model="text" v-model:chips="chips" label="Message Morning round" :send="send" :stamp="channel" action="sendMessage" attach :formats="['bold', 'italic', 'link', 'code']" :triggers="triggers" :send-options="[{ label: 'Tomorrow at 08:00', icon: 'clock', send: plan }]" @files="upload">
+      <Composer v-model="text" v-model:chips="chips" label="Message Morning round" :send="send" :stamp="channel" action="sendMessage" draft-key="demo-morning-round" attach :formats="['bold', 'italic', 'link', 'code']" :triggers="triggers" :send-options="[{ label: 'Tomorrow at 08:00', icon: 'clock', send: plan }]" @files="upload">
         <template #below><Checkbox v-model="channel" label="Show it in Drivers, too" /></template>
       </Composer>
       <ul v-if="sent.length > 0" class="sent" aria-live="polite"><li v-for="each in sent" :key="each">{{ each }}</li></ul>

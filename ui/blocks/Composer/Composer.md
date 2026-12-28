@@ -12,9 +12,9 @@ laws: [fittss-law, zeigarnik-effect, postels-law]
 
 # Composer
 
-One box with one focus ring: the text, what goes along with it, the tools and Send. Enter sends, Shift+Enter makes a line.
-The text stays until the call was answered, so a refusal loses nothing, and what was written and not sent is there again
-after a reload. While somebody answers, Send is Stop and a message sent meanwhile waits for its turn.
+One box with one focus ring: the text, what goes along with it, the tools and Send. Enter sends and Shift+Enter makes a line;
+on a touch screen Enter makes the line and the Button sends. The text stays until the call was answered, so a refusal loses
+nothing, and with a `draftKey` what was written and not sent is there again after a reload. While somebody answers, Send is Stop and a message sent meanwhile waits for its turn.
 
 ## When to use it
 
