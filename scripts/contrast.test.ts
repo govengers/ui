@@ -227,17 +227,21 @@ describe('the focus ring of a look', () => {
 })
 
 describe('the drawing of a look', () => {
-  test('is one tile per preset, painted by the token and not by itself, with a size of its own', async () => {
+  test('is of its own per preset, painted by the token and not by itself, in tiles with a size, and does not fade', async () => {
     const drawn: string[] = []
     for (const preset of new Bun.Glob('*.css').scanSync(`${import.meta.dir}/../ui/presets`)) drawn.push(...[readTokens(await Bun.file(`${import.meta.dir}/../ui/presets/${preset}`).text()).get('--ui-brand-pattern')].filter(value => value !== undefined))
     expect(new Set(drawn).size).toBe(drawn.length)
     for (const pattern of drawn) {
-      // A fade may lie over it, so that it sinks into the ground above the words.
-      const svg = /^(?:linear-gradient\(.+\) intersect, )?url\("data:image\/svg\+xml,(<svg .*<\/svg>)"\) /.exec(pattern)?.[1]
-      expect(svg, pattern.slice(0, 60)).toBeDefined()
-      expect(svg).toMatch(/^<svg xmlns='http:\/\/www\.w3\.org\/2000\/svg' width='\d+' height='\d+'/)
-      // A "#" would end the address of the data URI, and any colour but black says nothing in a mask.
-      expect(svg).not.toMatch(/#|(fill|stroke)='(?!none|black)/)
+      // Beside the tile there may be layers of the mask that end it: a border, a window as wide as whole things in it.
+      const tiles = [...pattern.matchAll(/url\("data:image\/svg\+xml,(<svg .*?<\/svg>)"\) /g)].map(([, svg]) => svg!)
+      expect(tiles.length, pattern.slice(0, 60)).toBeGreaterThan(0)
+      // It ends where the words begin and does not fade: a layer is there or it is not.
+      expect(pattern).not.toMatch(/gradient\([^)]*(transparent, black|black, transparent)/)
+      for (const svg of tiles) {
+        expect(svg).toMatch(/^<svg xmlns='http:\/\/www\.w3\.org\/2000\/svg' width='\d+' height='\d+'/)
+        // A "#" would end the address of the data URI, and any colour but black says nothing in a mask.
+        expect(svg).not.toMatch(/#|(fill|stroke)='(?!none|black)/)
+      }
     }
   })
 })

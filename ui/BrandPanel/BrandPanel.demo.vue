@@ -1,19 +1,27 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { nextTick, reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
 import gallery from '@/samples/chat/photographs/gallery-2-morning.webp'
 import Button from '../Button/Button.vue'
 import Chart from '../Chart/Chart.vue'
 import Field from '../Field/Field.vue'
-import Figure from '../Figure/Figure.vue'
 import Icon from '../Icon/Icon.vue'
 import Input from '../Input/Input.vue'
 import { formatNumber } from '../format'
 import BrandPanel from './BrandPanel.vue'
 
 const { locale } = useI18n()
-const email = ref('')
-const password = ref('')
+const help = 'Trouble signing in? The office is there from 7:30, extension\u00a012.'
+/** Its form signs in whoever writes an address, and says so. */
+const signIns = reactive(['wide', 'phone'].map(width => ({ width, email: '', password: '', missing: false, who: '' })))
+type SignIn = (typeof signIns)[number]
+async function change(form: SignIn, to: Partial<SignIn>, event: Event) {
+  const screen = (event.target as HTMLElement).closest('.screen')
+  Object.assign(form, to)
+  await nextTick()
+  screen?.querySelector<HTMLElement>(form.who ? 'button' : 'input')?.focus()
+}
+const signIn = (form: SignIn, event: Event) => change(form, { missing: !form.email.trim(), who: form.email.trim() }, event)
 
 const months = [['7', 'July', 212], ['8', 'August', 206], ['9', 'September', 221], ['10', 'October', 238], ['11', 'November', 259], ['12', 'December', 303]] as const
 const categories = months.map(([key, label]) => ({ key, label, short: label.slice(0, 3) }))
@@ -22,70 +30,80 @@ const count = (value: number) => formatNumber(value, locale.value)
 
 <template>
   <section>
-    <h2>Beside a sign-in</h2>
-    <div class="split">
-      <BrandPanel name="Kranich Rösterei" line="Every order, from quote to delivery." note="Trouble signing in? The office is there from 7:30, extension 12." />
-      <form class="form" @submit.prevent>
-        <h3>Sign in</h3>
-        <Field label="E-mail"><Input v-model="email" type="email" name="email" autocomplete="username" /></Field>
-        <Field label="Password"><Input v-model="password" type="password" name="password" autocomplete="current-password" /></Field>
-        <Button type="submit" variant="primary" data-action="login">Sign in</Button>
-      </form>
+    <h2>Beside a sign-in, over it on a phone</h2>
+    <div class="widths">
+      <div v-for="form in signIns" :key="form.width" class="screen" :data-width="form.width">
+        <div class="split">
+          <BrandPanel class="over" shape="band" name="Kranich Rösterei" line="Orders, roasts and deliveries" />
+          <BrandPanel class="beside" name="Kranich Rösterei" line="Orders, roasts and deliveries" :note="help" />
+          <form v-if="!form.who" class="form" novalidate @submit.prevent="signIn(form, $event)">
+            <h3>Sign in</h3>
+            <Field label="E-mail" :error="form.missing ? 'Write your address, for example mara@kranich.example.' : undefined"><Input v-model="form.email" type="email" name="email" autocomplete="username" /></Field>
+            <Field label="Password"><Input v-model="form.password" type="password" name="password" autocomplete="current-password" /></Field>
+            <Button type="submit" variant="primary" data-action="login">Sign in</Button>
+            <p class="help">{{ help }}</p>
+          </form>
+          <div v-else class="form" role="status">
+            <h3>Signed in</h3>
+            <p>As {{ form.who }}. Your application goes on to its first page here.</p>
+            <Button data-action="logout" @click="change(form, { who: '', password: '' }, $event)">Sign out</Button>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
   <section>
     <h2>With a logo and a picture of its own</h2>
     <div class="pictured">
-      <BrandPanel :image="gallery" line="Showcases that arrive before the exhibits do.">
+      <BrandPanel :image="gallery" image-at="50% 60%" line="Orders, drawings and assembly dates">
         <template #logo><span class="logo"><Icon name="layers" size="lg" />Osterloh Vitrinenbau</span></template>
       </BrandPanel>
-      <BrandPanel shape="band" :image="gallery" name="Gallery 2" line="The six showcases stand." note="Opening on 14 January at 18:00" />
-    </div>
-  </section>
-  <section>
-    <h2>As a strip over the form on a phone</h2>
-    <div class="phone">
-      <BrandPanel shape="band" name="Kranich Rösterei" line="Orders and roasts" />
-      <form class="form" @submit.prevent>
-        <h3>Sign in</h3>
-        <Field label="E-mail"><Input v-model="email" type="email" name="email" autocomplete="username" /></Field>
-        <Button type="submit" variant="primary" data-action="login">Go on</Button>
-      </form>
+      <BrandPanel shape="band" :image="gallery" image-at="50% 45%" name="Gallery 2" line="The six showcases stand." note="Opening on 14 January at 18:00" />
     </div>
   </section>
   <section>
     <h2>As the ground of the figure that leads</h2>
     <div class="lead">
       <BrandPanel plain>
-        <Figure size="lg" label="Orders in December" :value="303" :compare="{ value: 259, label: 'in November' }" />
-        <Chart class="chart" ground="chrome" type="bar" size="sm" values whole :format="count" label="Orders per month" by="Month" highlight="12" :categories="categories" :series="[{ key: 'orders', label: 'Orders', values: months.map(([, , orders]) => orders) }]" />
+        <Chart ground="chrome" type="bar" size="figure" height="8rem" whole :rest="{ value: '303', label: 'Orders in December, 44 more than in November' }" :format="count" label="Orders per month" by="Month" highlight="12" :categories="categories" :series="[{ key: 'orders', label: 'Orders', values: months.map(([, , orders]) => orders) }]" />
       </BrandPanel>
     </div>
   </section>
   <section>
-    <h2>Small, wide, with a long sentence</h2>
+    <h2>A notice, a small one, a long name, a long notice</h2>
     <div class="odd">
+      <div class="wide"><BrandPanel shape="band" line="Closed from 24&nbsp;December to 2&nbsp;January" note="Orders placed until noon on 23&nbsp;December leave on the same day." /></div>
       <div class="tile"><BrandPanel name="Kranich" line="Roasts of the week" /></div>
-      <div class="tile"><BrandPanel line="Alles, was zwischen Bestellung, Röstung, Verpackung und Auslieferung passiert, an einem Ort." note="Version 4.12" /></div>
-      <div class="wide"><BrandPanel shape="band" name="Kranich Rösterei" line="Closed from 24&nbsp;December to 2&nbsp;January." note="Orders placed until noon on 23 December leave on the same day." /></div>
+      <div class="tile" lang="de"><BrandPanel name="Lebensmittelgroßhandelsgesellschaft Obermayr" line="Lieferungen" /></div>
+      <div class="tile" lang="de"><BrandPanel line="Am 24. Dezember schließt das Lager um 12&nbsp;Uhr. Was danach bestellt wird, geht am 4.&nbsp;Januar hinaus." note="Fragen beantwortet Mara Lindner, Durchwahl 14." /></div>
     </div>
   </section>
 </template>
 
 <style scoped>
-.split, .pictured > *, .phone, .lead, .tile, .wide { overflow: hidden; border-radius: var(--ui-radius-card); }
-.split, .phone { border: var(--ui-border-width) solid var(--ui-border); background: var(--ui-surface); }
-.split { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); min-height: 30rem; }
-.split > :first-child { min-height: 22rem; }
-.form { display: grid; align-content: center; gap: var(--ui-space-4); padding: var(--ui-space-6) clamp(var(--ui-space-4), 8%, var(--ui-space-12)); }
+.screen, .pictured > *, .lead, .tile, .wide { overflow: hidden; border-radius: var(--ui-radius-card); }
+/* The same markup in two widths: the room it has decides whether the brand stands beside the form or over it. */
+.widths { display: grid; gap: var(--ui-grid-gap); }
+.screen { container-type: inline-size; border: var(--ui-border-width) solid var(--ui-border); background: var(--ui-surface); }
+.screen[data-width="phone"] { max-width: 24rem; }
+.beside { display: none; }
+@media (max-width: 56rem) { .screen[data-width="phone"] { display: none; } }
+.form { display: grid; align-content: center; gap: var(--ui-space-4); padding: var(--ui-space-6) var(--ui-space-5); }
+div.form { justify-items: start; }
+.help { color: var(--ui-muted); font-size: var(--ui-text-sm); }
+@container (min-width: 56rem) {
+  .split { display: grid; grid-template-columns: var(--ui-sign-in-columns); min-height: 30rem; }
+  .over { display: none; }
+  .beside { display: grid; }
+  .form { padding-inline: 8%; }
+  .help { display: none; }
+}
 h3 { font-size: var(--ui-text-xl); }
 .pictured { display: grid; gap: var(--ui-grid-gap); }
 .pictured > :first-child { max-width: 40rem; height: 30rem; }
 .logo { display: inline-flex; align-items: center; gap: var(--ui-space-2); }
-.phone { max-width: 22rem; }
 .lead { max-width: 44rem; }
-.chart { margin-block-start: var(--ui-space-6); }
-.odd { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: var(--ui-grid-gap); }
+.odd { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: var(--ui-grid-gap); }
 .tile { height: 20rem; }
 .wide { grid-column: 1 / -1; }
 </style>

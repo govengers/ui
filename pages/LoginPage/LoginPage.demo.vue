@@ -6,6 +6,8 @@ import BrandPanel from '../../ui/BrandPanel/BrandPanel.vue'
 import LoginPage from './LoginPage.vue'
 import type { LoginAnswer, LoginCredentials, LoginProvider } from '../../ui/blocks/LoginForm/LoginForm.vue'
 
+/** Beside the form it stands on the panel, under the form where the brand is a strip. */
+const help = 'Trouble signing in? The office is there from 7:30, extension\u00a012.'
 const signedIn = ref<string>()
 const wait = () => new Promise((resolve) => setTimeout(resolve, 400))
 
@@ -44,8 +46,9 @@ const links = { loginRoute: here, home: here, imprint: here, version: '1.4.0', n
   <section id="login">
     <h2>Back to the page somebody wanted</h2>
     <div class="frame split">
-      <LoginPage next="Orders" :login="login" :providers="providers" :forgot="here" :imprint="here" version="1.4.0">
-        <template #aside="{ shape }"><BrandPanel :shape="shape" :image="roastery" name="Kranich Rösterei" line="Orders, stock and invoices of the roastery." :note="shape === 'panel' ? 'Trouble signing in? The office is there from 7:30, extension 12.' : undefined" /></template>
+      <LoginPage name="Kranich Rösterei" next="Orders" :login="login" :providers="providers" :forgot="here" :imprint="here" version="1.4.0">
+        <template #aside="{ shape }"><BrandPanel :shape="shape" :image="roastery" name="Kranich Rösterei" line="Orders, stock and invoices of the roastery." :note="shape === 'panel' ? help : undefined" /></template>
+        <template #after><p class="help">{{ help }}</p></template>
       </LoginPage>
     </div>
     <p class="note" role="status">
@@ -73,6 +76,8 @@ const links = { loginRoute: here, home: here, imprint: here, version: '1.4.0', n
 </template>
 
 <style scoped>
+.help { color: var(--ui-muted); font-size: var(--ui-text-sm); }
+@container login-page (min-width: 56rem) { .help { display: none; } }
 /* DemoPage spaces every demo <section>; a Card rendered as a section inside the page must not get that margin. */
 .frame :deep(section) { margin-bottom: 0; }
 .frame { border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); overflow: hidden; }

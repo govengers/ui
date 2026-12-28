@@ -111,4 +111,5 @@ its button (D52), so the person signs in and changes the password alone. Field n
 - A form that is done is replaced by what comes next. Emptied fields would read as wrong ones.
 - Never show the server's reason for a failed sign-in; `login` throws one sentence for every
   wrong-credentials case (LoginForm card).
-- `BrandPanel`'s `note` is for the panel; a band on a phone has room for the name and the sentence.
+- `BrandPanel`'s `note` is for the panel; a band on a phone has room for the name and the sentence. What helps somebody
+  who cannot get in is needed there too: give it to `after` as well, and hide it from 56rem of the container `login-page` on.

@@ -84,16 +84,14 @@
   --ui-on-bare: var(--ui-on-chrome);
   --ui-on-chrome: light-dark(var(--ui-gray-50), var(--ui-gray-50));
   /* The drawing on a BrandPanel: a tile as the layers of `mask` (image, position / size, repeat), and
-     what it is painted with. This one draws nothing. */
-  --ui-brand-pattern: linear-gradient(transparent, transparent);
+     what it is painted with. `none`: the name stands at the head like a letterhead, the sentence at the foot. */
+  --ui-brand-pattern: none;
   --ui-brand-mark: color-mix(in srgb, var(--ui-on-chrome) 50%, var(--ui-chrome));
   /* Picture and words of a BrandPanel: `one` ground, or two tiles `apart`, as far from each other as from the edge of the screen. */
   --ui-brand-parts: one;
-  /* Over how much of its start the drawing comes out of the ground beside words; 0px cuts it off, for solid marks. */
-  --ui-brand-edge: min(4rem, 24%);
-  /* The size of the drawing in a band beside words, and once more so in the strip of a phone: under 1 for a drawing
-     with a thing in it that is nothing when it is cut. */
-  --ui-brand-band: 1;
+  /* How small the drawing may get, where it has less than 28rem of height: 1 cuts it off, less is for a drawing with
+     whole things in it, which are nothing when they are cut. */
+  --ui-brand-small: 1;
   /* The sidebar and the phone bar: the surface, unless a preset gives them a ground of their own (D125). */
   --ui-nav: var(--ui-surface);
   --ui-on-nav: var(--ui-ink-2);

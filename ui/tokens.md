@@ -63,7 +63,7 @@ From the page upwards. Text on any of them is an ink token.
 | `--ui-chrome`, `--ui-on-chrome`, `--ui-chrome-scheme` | the frame: top bar, brand panel. `dark`: also by day; `inherit` where it is pale |
 | `--ui-bare`, `--ui-on-bare` | the top bar of a page without navigation: the sign-in |
 | `--ui-brand-pattern`, `--ui-brand-mark` | the look's drawing on a `BrandPanel` (a `mask`) and its colour, 3:1 on the chrome |
-| `--ui-brand-edge`, `--ui-brand-band`, `--ui-brand-parts` | how far the drawing fades in beside words, `0px` for solid marks; its size there; on `one` ground or as tiles `apart` |
+| `--ui-brand-small`, `--ui-brand-parts` | how small the drawing may get where it has little height, `1` cuts it off; on `one` ground or as tiles `apart` |
 | `--ui-scrim` | behind a Dialog or Sheet |
 | `--ui-track` | the empty part of a bar, a ring, a meter, a slider |
 | `--ui-skeleton` | a placeholder; shows on every ground |

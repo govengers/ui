@@ -21,6 +21,18 @@ test('a picture takes the place of the drawing and has no name', () => {
   expect(root.querySelector('.ui-brand-panel__drawing')).toBeNull()
 })
 
+test('what of a picture has to be seen is said by the page', () => {
+  expect(show({ image: '/hall.webp', imageAt: '50% 75%' }).querySelector('img')!.style.objectPosition).toBe('50% 75%')
+})
+
+test('the name leads and the sentence is text under it; alone the sentence leads', () => {
+  const both = show({ name: 'Kranich', line: 'Orders and roasts' })
+  expect(both.querySelector('.ui-display')!.textContent).toBe('Kranich')
+  expect(both.querySelectorAll('.ui-display')).toHaveLength(1)
+  expect(show({ line: 'Closed until 2 January' }).querySelector('.ui-display')!.textContent).toBe('Closed until 2 January')
+  expect(show({ line: 'Orders and roasts' }, { logo: () => h('i', 'logo') }).querySelector('.ui-brand-panel__line')!.classList.contains('ui-display')).toBe(false)
+})
+
 test('a logo stands for the name, and a plain one is only the ground for its slot', () => {
   expect(show({ name: 'Kranich' }, { logo: () => h('i', 'logo') }).textContent).toBe('logo')
   const plain = show({ plain: true, image: '/hall.webp' }, { default: () => h('i', 'chart') })

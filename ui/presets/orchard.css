@@ -39,6 +39,7 @@
   /* BrandPanel: A planting plan: crowns old and young, two places free. */
   --ui-brand-pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='280' height='224' fill='none' stroke='black'><g stroke-width='1.25'><circle cx='28' cy='28' r='20' fill='black' fill-opacity='.45'/><circle cx='84' cy='28' r='22'/><circle cx='140' cy='28' r='17'/><circle cx='196' cy='28' r='21'/><circle cx='252' cy='28' r='12'/><circle cx='28' cy='84' r='22'/><circle cx='84' cy='84' r='13'/><circle cx='140' cy='84' r='21' fill='black' fill-opacity='.45'/><circle cx='252' cy='84' r='19'/><circle cx='28' cy='140' r='16'/><circle cx='84' cy='140' r='21'/><circle cx='140' cy='140' r='22'/><circle cx='196' cy='140' r='18'/><circle cx='252' cy='140' r='22' fill='black' fill-opacity='.45'/><circle cx='28' cy='196' r='21'/><circle cx='140' cy='196' r='12'/><circle cx='196' cy='196' r='22'/><circle cx='252' cy='196' r='17'/></g><path stroke-width='4' stroke-linecap='round' d='M84 28h0M140 28h0M196 28h0M252 28h0M28 84h0M84 84h0M252 84h0M28 140h0M84 140h0M140 140h0M196 140h0M28 196h0M140 196h0M196 196h0M252 196h0'/></svg>") 0 100%;
   --ui-brand-mark: light-dark(#b87f9f, #b87f9f);
+  --ui-brand-small: 0.8;
   --ui-nav: var(--ui-chrome);
   --ui-on-nav: light-dark(#f4dfe7, #f4dfe7);
   --ui-nav-muted: light-dark(#dfb9ca, #dfb9ca);
