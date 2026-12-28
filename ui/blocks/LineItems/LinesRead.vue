@@ -74,7 +74,7 @@ function inWords(line: Line): string {
 .ui-lines-read[data-frameless] > .ui-lines-read__table { border-radius: 0; background: none; }
 th, td { padding: calc((var(--ui-table-row-min) - 1lh - var(--ui-border-width)) / 2) var(--_pad); border-block-end: var(--ui-border-width) solid var(--ui-table-rule); text-align: start; vertical-align: top; overflow-wrap: anywhere; }
 th { background: var(--ui-table-head); color: var(--ui-on-table-head); font-weight: var(--ui-weight-medium); }
-thead th { border-block-end-color: var(--ui-border-strong); border-block-start: var(--ui-table-edge) solid var(--ui-ink); }
+thead th { border-block-end-color: var(--ui-table-total-ink); border-block-start: var(--ui-table-edge) solid var(--ui-ink); }
 /* The ground of the head ends where the frame turns. */
 thead th:first-child { border-start-start-radius: max(0px, calc(var(--ui-table-radius) - var(--_frame))); }
 thead th:last-child { border-start-end-radius: max(0px, calc(var(--ui-table-radius) - var(--_frame))); }

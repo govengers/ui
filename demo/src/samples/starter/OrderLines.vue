@@ -61,7 +61,7 @@ tbody td.end, tfoot tr:not(.gross) > td.end { font-size: var(--ui-table-figure-s
   tr > .end:last-child { border-inline-start: var(--ui-table-figure-rule); }
   tr > :nth-last-child(2) { padding-inline-end: var(--ui-space-4); }
 }
-thead th { padding-block: var(--ui-space-2); background: var(--ui-table-head-card); border-block-end: var(--ui-border-width) solid var(--ui-border-strong); color: var(--ui-on-table-head); font-family: var(--ui-font-table-head); font-size: var(--ui-table-head-text); font-weight: var(--ui-table-head-weight); }
+thead th { padding-block: var(--ui-space-2); background: var(--ui-table-head-card); border-block-end: var(--ui-border-width) solid var(--ui-table-total-ink); color: var(--ui-on-table-head); font-family: var(--ui-font-table-head); font-size: var(--ui-table-head-text); font-weight: var(--ui-table-head-weight); }
 /* As low as the rows of the look's tables. */
 tbody :is(th, td) { padding-block: min(var(--ui-space-3), calc((var(--ui-table-row-min) - var(--ui-text-sm) * var(--ui-leading)) / 2)); }
 tbody tr { border-block-end: var(--ui-border-width) solid var(--ui-table-rule); }

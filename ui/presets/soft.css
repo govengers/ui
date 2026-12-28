@@ -145,6 +145,8 @@
   --ui-table-inset: var(--ui-space-6);
   --ui-table-row-min: 3.25rem;
   --ui-table-rule: transparent;
+  /* The sum is ruled off as quietly as the head. */
+  --ui-table-total-ink: var(--ui-divider);
 
   --ui-sheet-inset: var(--ui-space-3);
   --ui-sign-in-columns: minmax(0, 5fr) minmax(0, 4fr);
