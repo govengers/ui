@@ -1,5 +1,5 @@
 // What the server knows about one customer beside the row itself: the figures a record leads with, and
-// the history, which is the notes and changes of colleagues with what became of the orders in between.
+// the history: what colleagues wrote down and changed. What became of an order is told by the order.
 
 import { format, startOfMonth, subMonths } from 'date-fns'
 import type { CustomerChange, CustomerEvent, CustomerFigures, CustomerNoteRow, CustomerRow, Order, OrderRow, OrdersMonth, Shown, Tables, User } from './data'
@@ -36,14 +36,8 @@ export function figuresOf(context: Context, id: string): CustomerFigures {
 export function historyOf(context: Context, id: string, limit: number): { items: CustomerEvent[]; total: number } {
   context.get('customers', id)
   const nameOf = (user: string): string | null => context.tables.users.find((each) => each.id === user)?.name ?? null
-  const plain = { by: null, changes: [], text: '', order: null }
-  const notes = context.tables.customerNotes.filter((note) => note.customerId === id).map((note): CustomerEvent => ({ ...plain, id: note.id, at: note.at, by: nameOf(note.by), kind: note.kind, changes: note.changes, text: note.text }))
-  const orders = context.rows('orders').filter((order) => order.customerId === id).flatMap(({ id: orderId, number, total, createdAt, paidAt, shippedAt, cancelledAt, reason }) => {
-    const steps = [['placed', createdAt], ['paid', paidAt], ['shipped', shippedAt], ['cancelled', cancelledAt]] as const
-    return steps.flatMap(([kind, at]): CustomerEvent[] => (at === null ? [] : [{ ...plain, id: `${orderId}-${kind}`, at, kind, order: { id: orderId, number, total }, text: kind === 'cancelled' ? reason : '' }]))
-  })
-  const all = [...notes, ...orders].sort((one, other) => (one.at < other.at ? 1 : -1))
-  return { items: all.slice(0, limit), total: all.length }
+  const all = context.tables.customerNotes.filter((note) => note.customerId === id).sort((one, other) => (one.at < other.at ? 1 : -1))
+  return { items: all.slice(0, limit).map((note) => ({ id: note.id, at: note.at, by: nameOf(note.by), kind: note.kind, changes: note.changes, text: note.text })), total: all.length }
 }
 
 /** What a history remembers of a change; the rest of a row nobody asks about later. */

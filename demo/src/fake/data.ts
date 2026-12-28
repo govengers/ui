@@ -53,6 +53,8 @@ export interface Customer extends CustomerRow {
   waiting: number
   /** One of them is past its due date. */
   late: boolean
+  /** The name of who changed the record last. */
+  changedBy: string | null
 }
 
 /** Something about a customer that is not in their orders: who added, changed or noted what. */
@@ -74,14 +76,13 @@ export interface CustomerChange {
   to: string
 }
 
-/** One entry of a customer's history (`customerHistory`): the notes, and what became of the orders. */
+/** One entry of a customer's history (`customerHistory`): what a colleague wrote down, changed, or that they added them. */
 export interface CustomerEvent {
   id: string
   at: string
-  /** The name of the user who did it; null for what came by itself, like a payment. */
+  /** The name of the user who did it; null when their account is gone. */
   by: string | null
-  kind: CustomerNoteRow['kind'] | 'placed' | 'paid' | 'shipped' | 'cancelled'
-  order: { id: string; number: string; total: number } | null
+  kind: CustomerNoteRow['kind']
   changes: CustomerChange[]
   text: string
 }

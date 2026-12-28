@@ -48,9 +48,11 @@ function showCustomer(context: Context): (row: CustomerRow) => Customer {
     if (order.status !== 'draft' && order.status !== 'cancelled' && (sum.last === null || order.createdAt > sum.last)) sum.last = order.createdAt
     sums.set(order.customerId, sum)
   }
+  const names = new Map(context.tables.users.map(({ id, name }) => [id, name]))
+  const changed = new Map(context.tables.customerNotes.filter(({ kind }) => kind === 'changed').map(({ customerId, by }) => [customerId, names.get(by) ?? null]))
   return (row) => {
     const { cents: revenue, waiting, late, last } = sums.get(row.id) ?? none
-    return { ...row, revenue: revenue / 100, waiting: waiting / 100, late, lastOrderAt: last, activeAt: last ?? row.createdAt }
+    return { ...row, changedBy: changed.get(row.id) ?? null, revenue: revenue / 100, waiting: waiting / 100, late, lastOrderAt: last, activeAt: last ?? row.createdAt }
   }
 }
 
@@ -171,7 +173,8 @@ const calls = {
     body: partial(customerRules),
     run(context, { id }: { id: string }, body) {
       const before = context.get('customers', id)
-      const updated = context.update('customers', id, body as Partial<CustomerRow>)!
+      // Another person has another face.
+      const updated = context.update('customers', id, { ...body as Partial<CustomerRow>, ...(body.contact !== undefined && body.contact !== before.contact && { contactPicture: null }) })!
       const changes = changesOf(before, updated)
       // A new status comes with its reason: that is what was said, not one more field that changed.
       const why = changes.some(({ field }) => field === 'status') ? changes.find(({ field }) => field === 'note')?.to : undefined
