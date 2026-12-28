@@ -106,6 +106,8 @@ first page arrives; the end of the connection (logout, 4401) or a new pair (acco
 keeps them. In offset mode a page whose rows all left (deletes, live changes) steps back to the
 last page instead of standing empty past it, with placeholders until that page arrives, never an
 empty state. A page that has rows never steps back: under a count cap the total is a lower bound.
+Another page is read from its first row: when its rows are there, the head of the list comes back into
+sight if it is out of it, and the focus stays on the pager.
 
 ## Agent
 

@@ -113,6 +113,20 @@ function next() {
 
 const rows = computed(() => (cursor ? window.value.rows : items.value))
 watch(rows, (value) => emit('rows', value), { immediate: true })
+
+// Another page is read from its first row: when its rows are there the head of the list comes back into
+// sight, if it is out of it. The focus stays on the pager, so Enter goes on.
+const head = ref<HTMLElement | null>(null)
+let turned = false
+watch([rows, error], () => {
+  if (turned && !error.value) head.value?.scrollIntoView({ block: 'nearest' })
+  turned = false
+}, { flush: 'post' })
+function turn(way?: 'previous' | 'next') {
+  turned = true
+  if (way === 'next') next()
+  else if (way) index.value--
+}
 // Offset mode: an empty page of a list that has rows lies past the last page and is about to step
 // back (below); it shows placeholders, not an empty state for a query nobody asked (D101).
 const pastEnd = computed(() => !cursor && rows.value.length === 0 && (total.value ?? 0) > 0)
@@ -156,6 +170,7 @@ const nameOf = (row: Item) => String((row as Record<string, unknown>)[props.colu
 
 <template>
   <div class="ui-search-table">
+    <span ref="head" class="ui-search-table__head" />
     <p v-if="stale && !error" class="ui-search-table__stale" role="status"><Icon name="clock" size="sm" />{{ t('ui.stale') }}</p>
     <Table v-model:sort="sort" v-model:selected="selected" :columns="columns" :rows="rows" :row-key="rowKey" :selectable="selectable" one-stop
       :loading="reading" :loading-rows="size" :error="errorText" :caption="caption" :on-row-click="onRowClick" @retry="retry">
@@ -180,13 +195,14 @@ const nameOf = (row: Item) => String((row as Record<string, unknown>)[props.colu
         </slot>
       </template>
     </Table>
-    <Pagination v-if="cursor && !(error && rows.length === 0)" mode="cursor" :has-previous="window.hasPrevious" :has-next="window.hasNext" @previous="index--" @next="next" />
-    <Pagination v-else-if="!cursor && (shownTotal ?? 0) > 0 && !(error && rows.length === 0)" v-model:page="page" :page-size="size" :total="shownTotal ?? 0" @update:page-size="(value) => (limit = value)" />
+    <Pagination v-if="cursor && !(error && rows.length === 0)" mode="cursor" :has-previous="window.hasPrevious" :has-next="window.hasNext" :loading="reading" @previous="turn('previous')" @next="turn('next')" />
+    <Pagination v-else-if="!cursor && (shownTotal ?? 0) > 0 && !(error && rows.length === 0)" v-model:page="page" :page-size="size" :total="shownTotal ?? 0" :loading="reading" @update:page="turn()" @update:page-size="(value) => (limit = value)" />
   </div>
 </template>
 
 <style scoped>
-.ui-search-table { display: flex; flex-direction: column; gap: var(--ui-space-3); min-width: 0; }
+.ui-search-table { position: relative; display: flex; flex-direction: column; gap: var(--ui-space-3); min-width: 0; }
+.ui-search-table__head { position: absolute; inset-block-start: 0; }
 .ui-search-table__toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); }
 .ui-search-table__search { flex: 1 1 16rem; max-width: 24rem; }
 .ui-search-table__stale { display: flex; align-items: center; gap: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); }
