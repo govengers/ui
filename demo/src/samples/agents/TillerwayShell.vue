@@ -105,11 +105,10 @@ const commands = computed(() => [
   </AppShell>
   <NewTask v-model="asking" />
   <CommandPalette v-model:open="searching" :groups="groups" :commands="commands" :nav="placesIn(nav, letters)" :placeholder="t('agents.search.placeholder')" storage-key="tillerway.recent" @select="go" />
-  <p class="news" role="status">{{ news }}</p>
+  <p class="ui-visually-hidden" role="status">{{ news }}</p>
 </template>
 
 <style scoped>
-.news { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* On a phone it is in the menu of the account. */
 @media (max-width: 48rem) { .live { display: none; } }
 /* A toast stands above the bar a view ends in, not on its buttons. On a phone that bar takes two rows. */

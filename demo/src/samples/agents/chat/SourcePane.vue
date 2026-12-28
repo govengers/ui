@@ -30,6 +30,8 @@ watch(() => [props.opened.id, props.opened.cite], show)
 
 <style scoped>
 .claim { margin: 0 0 var(--ui-space-5); padding: var(--ui-space-3) var(--ui-space-4); border-radius: var(--ui-radius-card); background: var(--ui-surface-2); }
+/* It stays under the head while the source is read: the two are compared. */
+@media (min-height: 36rem) { .claim { position: sticky; z-index: 1; inset-block-start: var(--ui-pane-head-h); } }
 .claim figcaption { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .claim blockquote { margin: 0; }
 .text { max-inline-size: var(--ui-measure); }
