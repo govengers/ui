@@ -20,7 +20,7 @@ const day = (date: string) => formatDate(date, locale.value)
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 // The repairs of a bicycle workshop.
-interface Repair { id: string; bike: string; owner: string; work: string; mechanic: string; ready: string | null; price: number; waits: boolean }
+interface Repair { id: string; bike: string; owner: string; work: string; mechanic: string; ready: string | null; price: number | null; waits: boolean }
 const repairs = ref<Repair[]>([
   { id: 'R-1182', bike: 'Cargo bike, long', owner: 'Leyla Sandkamp', work: 'Motor makes a noise under load. Rear brake pads are down.', mechanic: 'Tomasz', ready: '2027-01-08', price: 268.4, waits: true },
   { id: 'R-1185', bike: 'City bike, blue', owner: 'Bo Li', work: 'New rear light, wheel trued.', mechanic: 'Ines', ready: '2027-01-05', price: 41.9, waits: false },
@@ -29,12 +29,17 @@ const repairs = ref<Repair[]>([
 ])
 const mechanics = ['Ines', 'Tomasz'].map((name) => ({ value: name, label: name }))
 
+/** Another one, for the picture of a sheet at the top: nothing it does touches the list. */
+const single = ref<Repair>({ id: 'R-1178', bike: 'Tandem', owner: 'Henrike Aldag', work: 'Rear wheel rebuilt. Both chains are worn.', mechanic: 'Ines', ready: '2027-01-08', price: 212, waits: false })
+
 /** The form for one of them: what is typed, and the call that keeps it. */
-function useOrder(saved = (): void => undefined) {
-  const draft = reactive<Repair>({ ...repairs.value[0]! })
+function useOrder(first: Repair, saved = (): void => undefined) {
+  const draft = reactive<Repair>({ ...first })
   const job = useSubmit(async () => {
     await wait(700)
-    Object.assign(repairs.value.find(({ id }) => id === draft.id)!, draft)
+    const kept = [single.value, ...repairs.value].find(({ id }) => id === draft.id)
+    if (!kept) throw Object.assign(new Error('Somebody closed this order in the meantime.'), { status: 410 })
+    Object.assign(kept, draft)
     saved()
   })
   function take(repair: Repair) {
@@ -43,9 +48,9 @@ function useOrder(saved = (): void => undefined) {
   }
   return { draft, job, take }
 }
-const shown = useOrder()
+const shown = useOrder(single.value)
 const open = ref(false)
-const { draft, job: order, take } = useOrder(() => { open.value = false })
+const { draft, job: order, take } = useOrder(repairs.value[0]!, () => { open.value = false })
 function edit(repair: Repair) {
   take(repair)
   open.value = true
@@ -71,6 +76,8 @@ const filtering = ref(false)
 const who = ref<string[]>([])
 const onlyWaiting = ref(false)
 const found = computed(() => repairs.value.filter(({ mechanic, waits }) => (who.value.length === 0 || who.value.includes(mechanic)) && (!onlyWaiting.value || waits)))
+/** Why the list is empty, by what was ticked and nothing else. */
+const nobody = computed(() => `No repair ${who.value.length === 1 ? `of ${who.value[0]} ` : ''}${onlyWaiting.value ? 'waits for a part' : 'is open'}.`)
 function unfilter() {
   who.value = []
   onlyWaiting.value = false
@@ -101,7 +108,7 @@ const size = ref<keyof typeof sizes>()
 <template>
   <section>
     <h2>A repair order beside its list</h2>
-    <Sheet inline title="Repair R-1182" :description="`Cargo bike of Leyla Sandkamp, here since ${day('2026-12-14')}`" :form="shown.job.form" :busy="shown.job.busy.value" :error="shown.job.error.value">
+    <Sheet inline :title="`Repair ${single.id}`" :description="`${single.bike} of ${single.owner}, here since ${day('2026-12-14')}`" :form="shown.job.form" :busy="shown.job.busy.value" :error="shown.job.error.value">
       <div class="fields">
         <Field label="What is to be done" :error="shown.job.errors['work']" required><Textarea v-model="shown.draft.work" name="work" :rows="2" /></Field>
         <div class="two">
@@ -110,7 +117,7 @@ const size = ref<keyof typeof sizes>()
         </div>
       </div>
       <template #actions>
-        <Button :disabled="shown.job.busy.value" @click="shown.take(repairs[0]!)">Cancel</Button>
+        <Button :disabled="shown.job.busy.value" @click="shown.take(single)">Cancel</Button>
         <Button type="submit" variant="primary" :loading="shown.job.busy.value" :done="shown.job.done.value">Save repair</Button>
       </template>
     </Sheet>
@@ -122,7 +129,7 @@ const size = ref<keyof typeof sizes>()
       <li v-for="repair in repairs" :key="repair.id" class="row">
         <button type="button" class="open" @click="edit(repair)"><strong>{{ repair.bike }}</strong><span class="muted">{{ repair.owner }}, {{ repair.id }}</span></button>
         <span class="muted day">{{ repair.waits ? 'waits for a part' : `ready ${day(repair.ready!)}` }}</span>
-        <span class="price">{{ formatCurrency(repair.price, locale, 'EUR') }}</span>
+        <span class="price">{{ formatCurrency(repair.price ?? 0, locale, 'EUR') }}</span>
         <Icon name="chevron-right" size="sm" class="muted" />
       </li>
     </ul>
@@ -131,7 +138,7 @@ const size = ref<keyof typeof sizes>()
         <Field label="What is to be done" :error="order.errors['work']" required><Textarea v-model="draft.work" name="work" :rows="3" /></Field>
         <Field label="Mechanic"><Select v-model="draft.mechanic" name="mechanic" :options="mechanics" /></Field>
         <Field label="Ready on" :error="order.errors['ready']" required><DateField v-model="draft.ready" name="ready" min="2026-12-28" /></Field>
-        <Field label="Agreed price" hint="The owner is asked again above this"><MoneyInput :model-value="Math.round(draft.price * 100)" name="price" :min="0" @change="draft.price = ($event ?? 0) / 100" /></Field>
+        <Field label="Agreed price" hint="The owner is asked again above this" :error="order.errors['price']" required><MoneyInput :model-value="draft.price === null ? null : Math.round(draft.price * 100)" name="price" :min="0" @update:model-value="draft.price = $event === null ? null : $event / 100" /></Field>
         <div class="bar"><Button @click="choosing = true"><template #icon><Icon name="package" /></template>Look for a part</Button></div>
         <div><Button variant="ghost" class="back" @click="giveBack"><template #icon><Icon name="undo-2" /></template>Give back unrepaired</Button></div>
       </div>
@@ -149,12 +156,12 @@ const size = ref<keyof typeof sizes>()
     <h2>Filters from the left, the button says what comes out</h2>
     <div class="bar">
       <Button @click="filtering = true"><template #icon><Icon name="funnel" /></template>Filter</Button>
-      <span class="muted">{{ found.length }} of {{ repairs.length }} repairs</span>
+      <span class="muted" role="status">{{ found.length }} of {{ repairs.length }} repairs</span>
     </div>
     <ul v-if="found.length > 0" class="found">
       <li v-for="{ id, bike, mechanic, waits } in found" :key="id"><span>{{ bike }}</span><span class="muted">{{ mechanic }}{{ waits ? ', waits for a part' : '' }}</span></li>
     </ul>
-    <p v-else class="found">No repair {{ who.length === 1 ? `of ${who[0]} ` : '' }}waits for a part. <Button size="sm" @click="unfilter">Clear filters</Button></p>
+    <p v-else class="found">{{ nobody }} <Button size="sm" @click="unfilter">Clear filters</Button></p>
     <Sheet v-model="filtering" title="Filter" side="left" size="sm">
       <div class="fields">
         <Field label="Mechanic" group><Checkbox v-for="{ value, label } in mechanics" :key="value" v-model="who" name="mechanic" :value="value" :label="label" /></Field>

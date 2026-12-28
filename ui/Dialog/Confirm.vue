@@ -16,9 +16,11 @@ const open = ref(false)
 onMounted(() => { open.value = true })
 
 const typed = ref('')
+/** Asked for, and the thing has no name: then the words of the button. An empty one would leave nothing to type, and the act a single press away. */
+const word = computed(() => (props.request.type === undefined ? undefined : props.request.type.trim() || props.request.action))
 /** The word as a pattern: every sign that could mean something in one, by its number. RegExp.escape needs types a project may not have. */
-const pattern = computed(() => props.request.type?.replace(/[^\p{L}\p{N} ]/gu, sign => `\\u{${sign.codePointAt(0)!.toString(16)}}`))
-const wrong = computed(() => t('ui.confirmTypeWrong', { word: props.request.type ?? '' }))
+const pattern = computed(() => word.value?.replace(/[^\p{L}\p{N} ]/gu, sign => `\\u{${sign.codePointAt(0)!.toString(16)}}`))
+const wrong = computed(() => t('ui.confirmTypeWrong', { word: word.value ?? '' }))
 let went = false
 /** The page it was asked in is gone. */
 let left = false
@@ -51,8 +53,8 @@ onUnmounted(() => {
     :dirty="false"
     @close="answer(went)"
   >
-    <template v-if="request.type" #default>
-      <Field :label="t('ui.confirmType', { word: request.type })" :error="errors['confirm'] && wrong" required>
+    <template v-if="word !== undefined" #default>
+      <Field :label="t('ui.confirmType', { word })" :error="errors['confirm'] && wrong" required>
         <Input v-model="typed" name="confirm" autocomplete="off" autocapitalize="off" spellcheck="false" :pattern="pattern" />
       </Field>
     </template>

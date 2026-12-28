@@ -17,7 +17,7 @@ const props = defineProps<FrameProps & {
   danger?: boolean | undefined
   /** On phones a bar at the top says that a finger can pull it down. */
   pull?: boolean | undefined
-  /** A picture in the page: its X closes nothing and cannot be pressed. */
+  /** A picture in the page: it has no X, for there is nothing to close. */
   preview?: boolean | undefined
 }>()
 const asking = defineModel<boolean>('asking', { required: true })
@@ -49,6 +49,8 @@ const question = ref<HTMLElement | null>(null)
 let field: HTMLElement | undefined
 function onFocusin(event: FocusEvent): void {
   field = event.target as HTMLElement
+  // Back in a field with the Tab key: that is "Keep editing", as a press in there is.
+  asking.value = false
 }
 watch(asking, async (now) => {
   await nextTick()
@@ -72,7 +74,7 @@ function onEscape(event: KeyboardEvent): void {
   <header class="ui-dialog__header" :data-over="above || undefined" :data-pull="pull || undefined" :data-own="$slots.header ? '' : undefined">
     <Icon v-if="danger" name="triangle-exclamation-point" class="ui-dialog__icon" />
     <div class="ui-dialog__heading"><slot name="header"><h2 :id="`${id}-title`" class="ui-dialog__title">{{ title }}</h2></slot></div>
-    <Button v-if="!persistent" variant="ghost" :label="t('ui.close')" class="ui-dialog__close" data-modal-close :disabled="busy" :inert="preview || undefined" @click="emit('close')">
+    <Button v-if="!persistent && !preview" variant="ghost" :label="t('ui.close')" class="ui-dialog__close" data-modal-close :disabled="busy" @click="emit('close')">
       <template #icon><Icon name="x" /></template>
     </Button>
     <p v-if="description" :id="`${id}-description`" class="ui-dialog__description">{{ description }}</p>
@@ -119,22 +121,24 @@ function onEscape(event: KeyboardEvent): void {
 :is(.ui-dialog__header, .ui-dialog__foot)[data-over]::after { opacity: 1; }
 
 /* The mark, the title and the cross; the description goes on under the cross. */
-.ui-dialog__header { --_title: var(--ui-dialog-title, var(--ui-text-lg)); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; padding: var(--ui-card-p) var(--ui-card-p) var(--ui-space-3); }
+.ui-dialog__header { container-type: inline-size; --_title: var(--ui-dialog-title, var(--ui-text-lg)); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; padding: var(--ui-card-p) var(--ui-card-p) var(--ui-space-3); }
 /* A heading of the page's own may hold Buttons: the cross stands in one row with them. */
 .ui-dialog__header[data-own] { align-items: center; }
 .ui-dialog__heading { grid-column: 2; overflow-wrap: anywhere; text-wrap: balance; }
 .ui-dialog__title { font-size: var(--_title); }
 .ui-dialog__icon { grid-column: 1; margin-block-start: calc((var(--_title) * var(--ui-leading-tight) - var(--ui-icon-md)) / 2); margin-inline-end: var(--ui-space-3); color: var(--ui-danger); }
 .ui-dialog__description { grid-column: 2 / -1; margin-block-start: var(--ui-space-1); color: var(--ui-ink-2); overflow-wrap: anywhere; text-wrap: pretty; }
+/* Large text on a phone: no column of its own for the mark beside every line. */
+@container (max-width: 16rem) { .ui-dialog__description { grid-column: 1 / -1; } }
 /* On the line of the title and with its cross on the edge of the text; its box reaches beyond both. */
 .ui-dialog__close { grid-column: 3; margin-block: calc((var(--_title) * var(--ui-leading-tight) - var(--ui-control-h)) / 2); margin-inline: var(--ui-space-2) calc((var(--ui-control-h) - var(--ui-icon-md)) / -2); }
 
 /* No box: head, body and foot share the height of the panel. */
 .ui-dialog__main { display: contents; }
-/* As high as what is in it. When the panel is full it gives way, but to no less than 12rem: its height is
-   not used as one, it only limits the least height of a flex item. Below that (large text, a phone on
-   its side) the panel itself scrolls, head and foot with it. */
-.ui-dialog__middle { flex: 1 1 content; height: 12rem; display: flex; flex-direction: column; min-width: 0; }
+/* As high as what is in it. When the panel is full it gives way, but to no less than 12rem or 30 percent of
+   the screen: its height is not used as one, it only limits the least height of a flex item. Below that (a
+   phone on its side) the panel itself scrolls, head and foot with it. */
+.ui-dialog__middle { flex: 1 1 content; height: min(12rem, 30dvh); display: flex; flex-direction: column; min-width: 0; }
 .ui-dialog__body {
   /* Its own scroll box: something sticky in it stands flush with its edges, not at the shell's bars
      and not at its padding. */

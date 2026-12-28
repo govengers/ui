@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Dialog from './Dialog.vue'
 import { useConfirm } from './confirm'
@@ -20,10 +20,12 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 /** What a server answers that does not want to: a sentence for the person. */
 const refusal = (message: string, status = 409) => Object.assign(new Error(message), { status })
 
-// Bank details of a supplier.
-const supplier = reactive({ name: 'Holzhandel Brandhorst', holder: 'Brandhorst & Töchter KG', iban: 'DE12 5001 0517 0648 4898 90' })
-/** The form for it: what is typed, and the call that keeps it. */
-function useAccount(saved = (): void => undefined) {
+// Bank details of two suppliers.
+interface Supplier { name: string; holder: string; iban: string }
+const supplier = reactive<Supplier>({ name: 'Holzhandel Brandhorst', holder: 'Brandhorst & Töchter KG', iban: 'DE12 5001 0517 0648 4898 90' })
+const other = reactive<Supplier>({ name: 'Nordlicht Maschinenservice', holder: 'Nordlicht Service GmbH', iban: 'DE12 5001 0517 5407 3249 31' })
+/** The form for one of them: what is typed, and the call that keeps it. */
+function useAccount(supplier: Supplier, saved = (): void => undefined) {
   const draft = reactive({ holder: supplier.holder, iban: supplier.iban })
   const job = useSubmit(async () => {
     await wait(900)
@@ -37,9 +39,9 @@ function useAccount(saved = (): void => undefined) {
   }
   return { draft, job, reset }
 }
-const shown = useAccount()
+const shown = useAccount(other)
 const editing = ref(false)
-const { draft, job: bank, reset } = useAccount(() => { editing.value = false })
+const { draft, job: bank, reset } = useAccount(supplier, () => { editing.value = false })
 function edit() {
   reset()
   editing.value = true
@@ -80,6 +82,11 @@ const destroyYear = (year: string) => confirm({
 })
 
 const contract = ref(false)
+const accepted = ref(false)
+function accept() {
+  accepted.value = true
+  contract.value = false
+}
 const signedOut = ref(false)
 const clauses = computed(() => [
   ['What is maintained', 'The three planers and the edge bander in hall 2, with their extraction. Tools and blades are not part of it.'],
@@ -96,6 +103,7 @@ const inviting = ref(false)
 /** Each time a Stepper of its own: what the last person was invited with is no step of this one. */
 const round = ref(0)
 const step = ref('who')
+const stepper = useTemplateRef('stepper')
 const guest = reactive({ mail: '', role: 'receipts' })
 const roles = [
   { value: 'receipts', label: 'Receipts only', description: 'Files them and sees nothing else' },
@@ -118,7 +126,7 @@ const size = ref<keyof typeof sizes>()
 <template>
   <section>
     <h2>Changing the bank details of a supplier</h2>
-    <Dialog inline title="Bank details" :description="`Payments go to this account from ${day('2027-01-02')} on.`" :form="shown.job.form" :busy="shown.job.busy.value" :error="shown.job.error.value">
+    <Dialog inline title="Bank details" :description="`Payments to ${other.name} go to this account from ${day('2027-01-02')} on.`" :form="shown.job.form" :busy="shown.job.busy.value" :error="shown.job.error.value">
       <div class="fields">
         <Field label="Account holder" :error="shown.job.errors['holder']" required><Input v-model="shown.draft.holder" name="holder" autocomplete="off" /></Field>
         <Field label="IBAN" :error="shown.job.errors['iban']" required><Input v-model="shown.draft.iban" name="iban" autocomplete="off" spellcheck="false" /></Field>
@@ -176,7 +184,7 @@ const size = ref<keyof typeof sizes>()
 
   <section>
     <h2>A long text with its answer in view</h2>
-    <Button @click="contract = true">Read the maintenance contract</Button>
+    <Button @click="contract = true">{{ accepted ? 'Read the accepted contract' : 'Read the maintenance contract' }}</Button>
     <Dialog v-model="contract" size="lg" title="Maintenance of four machines" :description="`Offer 2027-018 of Nordlicht Maschinenservice, valid until ${day('2027-01-31')}`">
       <div class="clauses">
         <section v-for="([title, text], at) in clauses" :key="title">
@@ -185,8 +193,11 @@ const size = ref<keyof typeof sizes>()
         </section>
       </div>
       <template #actions="{ close }">
-        <Button @click="close">Not now</Button>
-        <Button variant="primary" data-action="acceptOffer" @click="contract = false">Accept offer</Button>
+        <template v-if="!accepted">
+          <Button @click="close">Not now</Button>
+          <Button variant="primary" data-action="acceptOffer" @click="accept">Accept offer</Button>
+        </template>
+        <Button v-else @click="close">Close</Button>
       </template>
     </Dialog>
   </section>
@@ -194,8 +205,8 @@ const size = ref<keyof typeof sizes>()
   <section>
     <h2>One step after the other</h2>
     <Button @click="invite"><template #icon><Icon name="plus" /></template>Invite somebody</Button>
-    <Dialog v-model="inviting" title="Invite to the books" :dirty="guest.mail !== ''">
-      <Stepper :key="round" v-model="step" label="Invite to the books" :steps="steps" @finish="inviting = false">
+    <Dialog v-model="inviting" title="Invite to the books" :dirty="guest.mail !== ''" :busy="stepper?.busy">
+      <Stepper ref="stepper" :key="round" v-model="step" label="Invite to the books" :steps="steps" @finish="inviting = false">
         <template #default="{ step: { key }, errors }">
           <Field v-if="key === 'who'" label="Mail address" hint="The invitation goes there and is good for a week" :error="errors['mail']" required><Input v-model="guest.mail" name="mail" type="email" autocomplete="off" /></Field>
           <Field v-else label="Access" group><RadioGroup v-model="guest.role" name="role" :options="roles" /></Field>

@@ -55,7 +55,7 @@ Do not load:
 | `error` | `string` | none | why the call failed, above the actions |
 | `dirty` | `boolean` | with `form` it finds out | something would be lost: closing asks first. `false`: never asks |
 | `persistent` | `boolean` | `false` | no X, no pull; Escape and a press beside it do nothing |
-| `inline` | `boolean` | `false` | open in the page flow, no modal, an X that does nothing; docs and previews only |
+| `inline` | `boolean` | `false` | open in the page flow, no modal, without the X; docs and previews only |
 
 ## Slots
 
@@ -86,10 +86,12 @@ The button that saves carries the `data-action` of its call. The sheet is a `dia
 
 - The first focus goes to the first field; on a touch screen to the sheet itself, because the keyboard would cover it. In a
   text without a control that is longer than the sheet it goes to the text: arrows and Page Down scroll it.
-- Where head and foot leave the body less than 12rem (large text, a phone on its side) the whole panel scrolls, its foot too.
+- Where head and foot leave the body less than 12rem and less than 30 percent of the screen (a phone on its side, very large
+  text) the whole panel scrolls, its foot too.
 - Keep what it shows until it opens again: it is visible for `--ui-duration` after it closed.
-- A finger pulls it by its head and, once the body is at its start, by the body. Not from a field, a slider or something with
+- A finger pulls it by its head and, once the body is at its start, by the body. Not from a field, a slider, a toast or something with
   `touch-action: none`: a piece that takes a drag itself sets that.
-- A sheet over a sheet from the same edge leaves a strip of the first in view. More than two are too many: go to a page.
+- A sheet over a sheet stands beside the first in the template or in its body; each sends its own form. From the same edge it
+  leaves a strip of the first in view. More than two are too many: go to a page.
 - `--ui-sheet-inset` is the look's: with a distance to the edges the sheet is a card with corners of its own.
 - Something sticky in the body stops at its edges: it sets `--ui-sticky-top` and `--ui-sticky-bottom` there.

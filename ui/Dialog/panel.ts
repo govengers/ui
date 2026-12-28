@@ -38,6 +38,9 @@ export interface Panel {
   asking: Ref<boolean>
   discard: () => void
 }
+/** All that is chosen in a list of several; its `value` is only the first. */
+const chosen = (list: HTMLSelectElement): string => [...list.selectedOptions].map(({ value }) => value).join('\n')
+
 /** Listeners for the <form>. */
 export type Typed = Record<string, (event: Event) => void>
 
@@ -85,7 +88,7 @@ function useTyped() {
       // Two of the same name are two fields: the rows of a list, the choices of a group.
       let key = name
       while (now.has(key)) key += ' '
-      now.set(key, type === 'checkbox' || type === 'radio' ? `${value} ${checked}` : value)
+      now.set(key, type === 'checkbox' || type === 'radio' ? `${value} ${checked}` : type === 'select-multiple' ? chosen(field as HTMLSelectElement) : value)
     }
     return now
   }

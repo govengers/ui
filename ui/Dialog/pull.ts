@@ -22,18 +22,25 @@ export function usePull(panel: Readonly<Ref<HTMLElement | null>>, way: () => 'do
   /** Where a finger lies that may take the panel, until it is known what it wants. */
   let from: { x: number; y: number } | undefined
   let scrolled = -Infinity
+  let stop = (): void => undefined
+  /** Closed or gone while the finger still holds it: letting go is no push of what stands there next. */
+  function onClose(): void {
+    from = undefined
+    stop()
+  }
+  onBeforeUnmount(onClose)
 
   function onPointerdown(event: PointerEvent): void {
-    from = undefined
+    onClose()
     const [box, to, target] = [panel.value, way(), event.target as Element]
-    if (!box || !to || !event.isPrimary) return
+    if (!box || !to || !event.isPrimary || wants(target, box)) return
     // Not the head either once the panel itself has scrolled (large text): first back to its start.
     const head = target.closest('.ui-dialog__header') !== null && box.scrollTop === 0
     // A mouse in a text selects it, and from the side also the title.
     if (event.pointerType === 'mouse' && (!head || to !== 'down')) return
-    if (!head && (event.timeStamp - scrolled < runsOut || taken(target, box, to))) return
+    if (!head && (event.timeStamp - scrolled < runsOut || runs(target, box, to))) return
     from = { x: event.clientX, y: event.clientY }
-    swipe(event, box, [to], away)
+    stop = swipe(event, box, [to], away)
   }
   /** The browser scrolls unless the first movement is taken from it. */
   function onTouchmove(event: TouchEvent): void {
@@ -44,14 +51,18 @@ export function usePull(panel: Readonly<Ref<HTMLElement | null>>, way: () => 'do
     if (other || (panel.value?.dataset['swiping'] === undefined && along < Math.max(Math.abs(x), Math.abs(y)))) from = undefined
     else if (along !== 0) event.preventDefault()
   }
-  return { onPointerdown, onTouchmove, onScrollCapture: (event: Event) => void (scrolled = event.timeStamp) }
+  return { onPointerdown, onTouchmove, onClose, onScrollCapture: (event: Event) => void (scrolled = event.timeStamp) }
 }
 
-/** Something under the finger wants the movement itself: a field, a slider, a list that is not at its start. */
-function taken(target: Element, box: Element, to: 'down' | 'left' | 'right'): boolean {
-  if (target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="slider"]')) return true
+/** What lies under the finger has a use for the movement itself, in the head, too: a field, a slider, a toast over the panel, what takes a drag. */
+function wants(target: Element, box: Element): boolean {
+  if (target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="slider"], .ui-toast')) return true
+  for (let at: Element | null = target; at && at !== box; at = at.parentElement) if (getComputedStyle(at).touchAction === 'none') return true
+  return false
+}
+/** It lies in something that is not at its start, and scrolls first. */
+function runs(target: Element, box: Element, to: 'down' | 'left' | 'right'): boolean {
   for (let at: Element | null = target; at && at !== box; at = at.parentElement) {
-    if (getComputedStyle(at).touchAction === 'none') return true
     if (to === 'down' ? at.scrollTop > 0 : at.scrollWidth > at.clientWidth && /auto|scroll/.test(getComputedStyle(at).overflowX)) return true
   }
   return box.scrollTop > 0

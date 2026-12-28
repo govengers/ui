@@ -112,6 +112,16 @@ for (const [name, panel] of [['Dialog', Dialog], ['Sheet', Sheet]] as const) {
       await rest()
       expect([asks(), body.dataset['waits'], open.value]).toEqual([false, undefined, true])
     })
+    test('so is the Tab key back into a field: the actions are there again, the focus stays in the field', async () => {
+      const { dialog, field, asks } = await rename(panel)
+      await type(field, 'Brandhorst & Co')
+      await escape(dialog)
+      expect([asks(), document.activeElement === button(dialog, 'Keep editing')]).toEqual([true, true])
+      const other = dialog.querySelector<HTMLElement>('[role="switch"]')!
+      other.focus()
+      await rest()
+      expect([asks(), document.activeElement === other, dialog.querySelector('.ui-dialog__actions')!.hasAttribute('inert')]).toEqual([false, true, false])
+    })
     test('typed and taken out again, or put in by the page: nothing to lose', async () => {
       const { dialog, open, name: text, field } = await rename(panel)
       await type(field, 'Brandhorst X')
@@ -228,13 +238,13 @@ test('while the call runs what was sent stays as it is, the focus waits in the d
   expect([field.closest('[inert]'), document.activeElement === field]).toEqual([null, true])
 })
 
-test('as a preview it stands still: the page does not scroll to its error, its X is out of reach', async () => {
+test('as a preview it stands still: the page does not scroll to its error, and there is no X, for nothing closes', async () => {
   const { scrollIntoView } = HTMLElement.prototype
   const scrolled: string[] = []
   HTMLElement.prototype.scrollIntoView = function (this: Element) { scrolled.push(this.className) }
   try {
     const { dialog } = await rename(Dialog, { inline: true, error: 'They paid already.' })
-    expect([scrolled, dialog.querySelector('[data-modal-close]')!.closest('[inert]') !== null]).toEqual([[], true])
+    expect([scrolled, dialog.querySelector('[data-modal-close]')]).toEqual([[], null])
     const error = ref<string>()
     mount(defineComponent(() => () => h(Dialog, { modelValue: true, title: 'Void', error: error.value })))
     await rest()
@@ -244,6 +254,38 @@ test('as a preview it stands still: the page does not scroll to its error, its X
   } finally {
     HTMLElement.prototype.scrollIntoView = scrollIntoView
   }
+})
+
+test('a second choice in a list of several counts, though the value of the list is still the first', async () => {
+  const open = ref(true)
+  const view = mount(defineComponent(() => {
+    const { form } = useSubmit(() => Promise.resolve())
+    return () => h(Dialog, { modelValue: open.value, 'onUpdate:modelValue': (now: boolean | undefined) => (open.value = now ?? false), title: 'Filter', form }, () => h('select', { name: 'who', multiple: true }, ['Ines', 'Tomasz'].map((name, at) => h('option', { value: name, selected: at === 0 }, name))))
+  }))
+  await rest()
+  const [dialog, list] = [view.root.querySelector('dialog')!, view.root.querySelector('select')!]
+  key(list, 'ArrowDown')
+  list.options[1]!.selected = true
+  list.dispatchEvent(new Event('change', { bubbles: true }))
+  await rest()
+  await escape(dialog)
+  expect([open.value, dialog.querySelector('.ui-dialog__question') !== null]).toEqual([true, true])
+})
+
+test('a sheet with a form that stands inside another one: sending it sends its own', async () => {
+  const sent: string[] = []
+  const Inner = defineComponent(() => {
+    const { form } = useSubmit(async () => { sent.push('inner') })
+    return () => h(Sheet, { modelValue: true, title: 'Part', form }, { default: () => h(Input, { name: 'part', modelValue: 'Chain' }), actions: () => h(Button, { type: 'submit' }, () => 'Add part') })
+  })
+  const view = mount(defineComponent(() => {
+    const { form } = useSubmit(async () => { sent.push('outer') })
+    return () => h(Sheet, { modelValue: true, title: 'Repair', form }, { default: () => [h(Input, { name: 'work', modelValue: 'Brakes' }), h(Inner)], actions: () => h(Button, { type: 'submit' }, () => 'Save repair') })
+  }))
+  await rest()
+  view.root.querySelectorAll('form')[1]!.requestSubmit()
+  await rest()
+  expect(sent).toEqual(['inner'])
 })
 
 test('a date changed by an arrow key counts as typed, though no field says so with an event', async () => {
@@ -330,6 +372,20 @@ describe('useConfirm', () => {
     await type(field, 'Books 2016 (a+b)')
     form.requestSubmit(button(dialog(), 'Destroy 2016'))
     expect([await answer, ran]).toEqual([true, 1])
+  })
+  test('a thing without a name does not take the safeguard away: the words of the button are typed then', async () => {
+    const { confirm, dialog } = page()
+    let ran = 0
+    void confirm({ title: 'Delete this project?', action: 'Delete project', type: ' ', run: () => void ran++ })
+    await rest()
+    const field = dialog().querySelector('input')!
+    dialog().querySelector('form')!.requestSubmit(button(dialog(), 'Delete project'))
+    await rest()
+    expect([ran, dialog().textContent!.includes('Type “Delete project”')]).toEqual([0, true])
+    await type(field, 'Delete project')
+    dialog().querySelector('form')!.requestSubmit(button(dialog(), 'Delete project'))
+    await rest()
+    expect(ran).toBe(1)
   })
   test('a second question while the first one runs lies over it, and each gets its own answer', async () => {
     const { confirm, dialog } = page()

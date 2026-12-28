@@ -20,6 +20,8 @@ async function show(props: Record<string, unknown> = {}) {
   const open = ref(true)
   const view = mount(defineComponent(() => () => h(Sheet, { modelValue: open.value, 'onUpdate:modelValue': (now: boolean) => (open.value = now), title: 'Repair R-1182', ...props }, () => h('input', { name: 'ready' }))))
   await settle(2)
+  // Vue drops an event as old as its listener.
+  await Bun.sleep(2)
   const sheet = view.root.querySelector('dialog')!
   Object.defineProperties(sheet, { offsetHeight: { value: 400 }, offsetWidth: { value: 400 } })
   const send = (type: string, target: Element, x: number, y: number, pointerType = 'touch') => target.dispatchEvent(new PointerEvent(type, { bubbles: true, isPrimary: true, pointerId: 1, clientX: x, clientY: y, pointerType }))
@@ -30,7 +32,7 @@ async function show(props: Record<string, unknown> = {}) {
     send('pointerup', target, x, y, pointerType)
     await settle(2)
   }
-  return { open, sheet, pull }
+  return { open, sheet, pull, send }
 }
 
 test('on a phone it comes from the bottom, whatever side it is told, and changes with the screen', async () => {
@@ -66,6 +68,30 @@ test('by its body only with a finger, not from a field, and not while there is s
   body.dispatchEvent(new Event('scroll'))
   await pull('.ui-dialog__body', 0, 300)
   expect(open.value).toBe(true)
+})
+
+test('not by a field or a toast that lies in its head or over it', async () => {
+  phone()
+  const { open, sheet, pull } = await show()
+  sheet.querySelector('.ui-dialog__title')!.innerHTML = '<input class="own"><div class="ui-toast"><p>Saved</p></div>'
+  await pull('.own', 0, 300)
+  await pull('.ui-toast p', 0, 300)
+  expect(open.value).toBe(true)
+})
+
+test('closed while the finger still holds it: letting go later closes nothing that was opened since', async () => {
+  phone()
+  const { open, sheet, send } = await show()
+  const head = sheet.querySelector('.ui-dialog__title')!
+  send('pointerdown', head, 0, 0)
+  send('pointermove', head, 0, 300)
+  open.value = false
+  await settle(2)
+  open.value = true
+  await settle(2)
+  send('pointerup', head, 0, 300)
+  await settle(2)
+  expect([open.value, sheet.dataset['swiping']]).toEqual([true, undefined])
 })
 
 test('the browser scrolls, unless the finger goes the way of the panel', async () => {

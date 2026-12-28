@@ -62,8 +62,8 @@ const voidInvoice = (invoice: Invoice) => confirm({
 
 It answers `true` once `run` went through, `false` when the person did not want to. While `run` is on its way
 nothing closes the dialog; when it is refused, the reason stands above the buttons and the same button tries again. The
-reason is the server's own sentence where the rejection carries a `status` below 500 and a `message` that is one ("Bo Li has
-paid it already."), else a general one for its status ([errorText](../submit.md)). A second question, asked while the first
+reason is the server's own sentence where the rejection carries a `status` below 500 and a `message` that is one: it
+begins with a capital or a number and ends with a full stop ("Bo Li has paid it already."), else a general one for its status ([errorText](../submit.md)). A second question, asked while the first
 still runs, lies over it.
 
 | Field | What |
@@ -74,7 +74,7 @@ still runs, lies over it.
 | `cancel` | the harmless answer, where "Cancel" could mean the act: "Keep the booking" |
 | `danger` | it cannot be taken back: a red button, announced as an alert |
 | `call` | `data-action` of the button |
-| `type` | what has to be typed first, the name of the thing: for what costs dearly |
+| `type` | what has to be typed first, the name of the thing: for what costs dearly. Empty, because the thing has no name, the words of `action` are typed |
 | `run` | does it; rejects with the reason: `{ status: 409, message: 'Bo Li has paid it already.' }` |
 
 ## A form
@@ -98,10 +98,11 @@ const { form, busy, error, errors } = useSubmit(async () => {
 ```
 
 With `form`, Enter in a field sends it, and closing asks "Discard what you typed?" when a field holds something
-else than before the person touched it. Going on typing is an answer, too. The page's own `open = false` asks nothing.
+else than before the person touched it. Going back into a field, by press or with Tab, is an answer, too. The page's own `open = false` asks nothing.
 
 **In steps**: a [Stepper](../blocks/Stepper/Stepper.md) as the body, without `form` and without the `actions` slot. It brings its own form
-and its own buttons, so say with `dirty` when something would be lost. Its step and what was typed live as long as the page's
+and its own buttons, so say with `dirty` when something would be lost, and hand on its `busy`, or the dialog closes while the
+last step is being sent: `<Stepper ref="stepper" ... />` and `:busy="stepper?.busy"`. Its step and what was typed live as long as the page's
 component does: give it a `:key` that is new with every opening, or it opens again at the last step.
 
 ## Props
@@ -118,7 +119,7 @@ component does: give it a `:key` that is new with every opening, or it opens aga
 | `error` | `string` | none | why the call failed, above the actions |
 | `dirty` | `boolean` | with `form` it finds out | something would be lost: closing asks first. `false`: never asks |
 | `persistent` | `boolean` | `false` | no X; Escape and a press beside it do nothing: the actions are the only way out |
-| `inline` | `boolean` | `false` | open in the page flow, no modal, an X that does nothing; docs and previews only |
+| `inline` | `boolean` | `false` | open in the page flow, no modal, without the X; docs and previews only |
 
 ## Slots
 
@@ -174,9 +175,10 @@ is a `role="alert"`.
   with the model reads "Delete 0 customers?" on the way out. `useConfirm()` takes care of that by itself. A secret is
   cleared all the same.
 - Fields without a `name` are not seen by the question about typed text.
-- The body keeps 12rem or its own height, whichever is less. Where head and foot leave less than that (large text, a phone on its side)
+- The body keeps 12rem, 30 percent of the screen or its own height, whichever is least. Where head and foot leave less than that (a phone on its side, very large text)
   the whole panel scrolls.
 - A finger pulls it by its head and, once the body is at its start, by the body. Not from a field, a slider or something with
   `touch-action: none`: a piece that takes a drag itself sets that.
 - Something sticky in the body stops at its edges: it sets `--ui-sticky-top` and `--ui-sticky-bottom` there.
-- `useConfirm()` is called in the setup of a component. Leaving the page closes an open question with `false`.
+- `useConfirm()` is called in the setup of a component. Leaving the page answers an open question with `false`. One that was
+  said yes to answers as its `run` ends, also after the page is gone: what follows it must not need the page.
