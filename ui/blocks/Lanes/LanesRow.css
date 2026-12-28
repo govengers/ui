@@ -175,7 +175,8 @@ span.ui-lanes__title { cursor: default; }
   /* Readable where it crosses the line of today or a link. */
   text-shadow: 0 0 2px var(--ui-table-ground), 0 0 2px var(--ui-table-ground), 0 0 2px var(--ui-table-ground);
 }
-.ui-lanes__beside > :deep(svg) { flex: none; margin-inline-end: calc(-1 * var(--ui-space-1)); }
+.ui-lanes__beside > :deep(svg) { flex: none; }
+.ui-lanes__beside > :deep(svg:not(:last-child)) { margin-inline-end: calc(-1 * var(--ui-space-1)); }
 /* The line of this moment, or of a link, may pass behind a name: around the letters it stops. */
 .ui-lanes__beside > span { -webkit-text-stroke: 0.25rem var(--ui-table-ground); paint-order: stroke fill; }
 .ui-lanes__bar[data-mark] .ui-lanes__beside { inset-inline-start: calc(50% + var(--ui-space-3)); }
