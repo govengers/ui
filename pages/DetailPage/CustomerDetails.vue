@@ -63,4 +63,6 @@ watch(() => props.customer?.id, (_, before) => { if (before !== undefined) editi
 .contact { display: inline-flex; align-items: center; gap: var(--ui-space-2); }
 .tags { display: inline-flex; flex-wrap: wrap; gap: 0 var(--ui-space-3); }
 .tags > a { color: inherit; }
+/* Room for a finger, without room between the lines. */
+@media (pointer: coarse) { .tags > a, a[href^="mailto:"] { display: inline-block; min-width: var(--ui-touch-min); padding-block: calc((var(--ui-touch-min) - 1lh) / 2); margin-block: calc((1lh - var(--ui-touch-min)) / 2); } }
 </style>
