@@ -87,6 +87,7 @@ function onPointerdown(event: PointerEvent): void {
 }
 /* Only when open: a display value on the closed dialog would override the UA's display: none. */
 .ui-sheet[open] { display: flex; }
+@media (max-height: 28rem) { .ui-sheet { overflow-y: auto; } }
 .ui-sheet[data-size="sm"] { --_w: 20rem; }
 .ui-sheet[data-size="lg"] { --_w: 40rem; }
 .ui-sheet[data-size="xl"] { --_w: 56rem; }

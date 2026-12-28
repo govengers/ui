@@ -159,5 +159,6 @@ is a `role="alert"`.
   with the model reads "Delete 0 customers?" on the way out. `useConfirm()` takes care of that by itself. A secret is
   cleared all the same.
 - Fields without a `name` are not seen by the question about typed text.
+- On a screen lower than 28rem (a phone on its side, a page zoomed in far) head, body and foot scroll together.
 - Something sticky in the body stops at its edges: it sets `--ui-sticky-top` and `--ui-sticky-bottom` there.
 - `useConfirm()` is called in the setup of a component. Leaving the page closes an open question with `false`.

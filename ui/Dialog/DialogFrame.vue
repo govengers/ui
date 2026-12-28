@@ -155,4 +155,11 @@ function onEscape(event: KeyboardEvent): void {
 }
 /* A finger on the head pulls the panel, it does not scroll. */
 .ui-dialog__header[data-pull] { touch-action: none; }
+
+/* A phone on its side, a window zoomed in to 400%: head and foot would leave the body no room, so all
+   of it scrolls together (Dialog and Sheet scroll then). */
+@media (max-height: 28rem) {
+  .ui-dialog__main, .ui-dialog__body { flex: none; }
+  .ui-dialog__body { overflow: visible; }
+}
 </style>

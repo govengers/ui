@@ -187,7 +187,7 @@ const size = ref<keyof typeof sizes>()
 </template>
 
 <style scoped>
-.fields { display: grid; gap: var(--ui-space-4); }
+.fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-4); }
 .card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ui-space-4); max-width: 36rem; }
 .card dl { margin: 0; }
 .card dt { font-weight: var(--ui-weight-semibold); }

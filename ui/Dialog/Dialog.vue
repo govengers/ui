@@ -68,6 +68,7 @@ const { bind, frame, close, asking, discard } = usePanel(dialog, open, props, ()
 .ui-dialog[data-size="lg"] { max-width: 48rem; }
 .ui-dialog[data-size="xl"] { max-width: 64rem; }
 .ui-dialog[data-inline] { position: static; margin: 0; }
+@media (max-height: 28rem) { .ui-dialog { overflow-y: auto; max-height: calc(100dvh - var(--ui-keyboard, 0px) - 2 * var(--ui-space-3)); } }
 
 /* Phones: from the bottom edge and as wide as the screen, like a Sheet. */
 @media (max-width: 48rem) {

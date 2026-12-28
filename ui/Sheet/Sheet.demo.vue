@@ -186,7 +186,7 @@ const size = ref<keyof typeof sizes>()
 </template>
 
 <style scoped>
-.fields { display: grid; gap: var(--ui-space-4); }
+.fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-4); }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--ui-space-4); }
 .back { margin-inline-start: calc(-1 * var(--ui-control-px)); }
 .list { max-width: 44rem; margin: 0; padding: 0; list-style: none; border-block: var(--ui-border-width) solid var(--ui-divider); }
