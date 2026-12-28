@@ -33,6 +33,15 @@ function onInput(): void {
   emit('update:modelValue', textarea.value!.value)
 }
 
+/** Ctrl or Cmd with Enter sends the form: Enter alone breaks the line. Whoever wants the key for something else prevents it. */
+function send(event: KeyboardEvent): void {
+  const form = textarea.value?.form
+  if (!form || !(event.ctrlKey || event.metaKey) || event.isComposing || event.defaultPrevented) return
+  event.preventDefault()
+  event.stopPropagation()
+  form.requestSubmit()
+}
+
 defineExpose({ focus: () => textarea.value?.focus(), select: () => textarea.value?.select() })
 </script>
 
@@ -50,6 +59,7 @@ defineExpose({ focus: () => textarea.value?.focus(), select: () => textarea.valu
     :disabled="disabled"
     :readonly="readonly"
     @input="onInput"
+    @keydown.enter="send"
   />
 </template>
 
@@ -73,4 +83,9 @@ defineExpose({ focus: () => textarea.value?.focus(), select: () => textarea.valu
 /* Pulled larger or smaller by hand: the browser writes the height into the style, and it holds. */
 .ui-textarea[style*="height:"] { max-height: none; }
 .ui-textarea:disabled, .ui-textarea[rows="1"] { resize: none; }
+/* The corner to pull. The browser draws its own over the border of a round box: two lines further in, in the look's ink. */
+.ui-textarea::-webkit-resizer {
+  background: linear-gradient(var(--_turn, 135deg), transparent 48%, var(--ui-muted) 48% 55%, transparent 55% 70%, var(--ui-muted) 70% 77%, transparent 77%) var(--_side, 0) 0 / 0.625rem 0.625rem no-repeat;
+}
+[dir="rtl"] .ui-textarea { --_turn: 225deg; --_side: 100%; }
 </style>

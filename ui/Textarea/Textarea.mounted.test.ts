@@ -1,7 +1,7 @@
 // Textarea, mounted: the root is the native element with everything the page gave it.
 import { expect, test } from 'bun:test'
 import { h, type Component } from 'vue'
-import { mount } from '../../scripts/test/mount'
+import { key, mount } from '../../scripts/test/mount'
 import Field from '../Field/Field.vue'
 import Textarea from './Textarea.vue'
 
@@ -21,4 +21,19 @@ test('in a Field it has the label, the error and the required', () => {
   const { root } = mount(Field as Component, () => ({ label: 'Reason', error: 'Write a sentence.', required: true }), { default: () => h(Textarea as Component, { name: 'reason' }) })
   const area = root.querySelector('textarea')!
   expect([area.labels![0]!.textContent, area.required, area.getAttribute('aria-invalid')]).toEqual(['Reason*', true, 'true'])
+})
+
+test('Ctrl or Cmd with Enter sends the form once; not while a word is composed, nor when the page wants the key', () => {
+  let sent = 0
+  const wanted = (event: KeyboardEvent): void => void (event.altKey && event.preventDefault())
+  const { root } = mount({ render: () => h('form', { onSubmit: (event: Event) => (event.preventDefault(), sent++) }, [h(Textarea as Component, { name: 'reason', onKeydown: wanted })]) })
+  const area = root.querySelector('textarea')!
+  expect(key(area, 'Enter').defaultPrevented).toBe(false)
+  key(area, 'Enter', { ctrlKey: true, isComposing: true })
+  key(area, 'Enter', { ctrlKey: true, altKey: true })
+  expect(sent).toBe(0)
+  key(area, 'Enter', { ctrlKey: true })
+  key(area, 'Enter', { metaKey: true })
+  expect(sent).toBe(2)
+  expect(key(mount(Textarea as Component, () => ({ 'aria-label': 'Note' })).root.querySelector('textarea')!, 'Enter', { ctrlKey: true }).defaultPrevented).toBe(false)
 })

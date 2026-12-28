@@ -24,6 +24,7 @@ Put it inside a `Field` for label, hint, error and count; it looks like `Input`.
 
 - One line: [Input](../Input/Input.md).
 - Formatting, images or mentions: [Markdown](../blocks/Markdown/Markdown.md).
+- A message with files, mentions and a Send button in the box: [Composer](../blocks/Composer/Composer.md).
 
 ## Load
 
@@ -63,6 +64,13 @@ Do not load:
 ## Exposes
 
 `focus()`, `select()`.
+
+## Keys
+
+| Key | What |
+|-----|------|
+| Enter | a new line |
+| Ctrl or Cmd with Enter | sends the form around it, if there is one. A page that uses the key for something else prevents the event |
 
 ## Motion
 
