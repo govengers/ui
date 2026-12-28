@@ -72,12 +72,17 @@ test('what is written as nothing is nothing: a sum with a rounding error is not 
   }
   expect(said(show({ value: 96, limit: 120, preview: 96.001, format: euro }))).toBe('96.00 of 120.00')
   expect(said(show({ value: 100.006, limit: 100, format: euro }))).toBe('100.01 of 100.00, 0.01 over')
+  // Written differently they are not the same, however small the difference is: no amount is replaced, and nobody reads "0.0 over".
+  const near = show({ value: 1.06, limit: 1.04, remaining: true, format: (value: number) => value.toFixed(1) })
+  expect([said(near), near.querySelector<HTMLElement>('.ui-meter')!.dataset['tone']]).toEqual(['1.1 of 1.0', 'danger'])
+  expect(said(show({ value: 100, limit: 100, remaining: true, format: euro }))).toBe('100.00 of 100.00, 0.00 left')
 })
 
 test('a number that is none is not known', () => {
   expect(show({ value: Number.NaN, limit: 40 }).textContent).toContain('Not known yet')
   expect(said(show({ value: 3, limit: 40, preview: Number.NaN }))).toBe('3 of 40')
-  expect(show({ value: 3, limit: Number.NaN }).textContent).toContain('no limit set')
+  expect(show({ value: 3, limit: Number.NaN }).textContent).toContain('3, limit not known')
+  expect(show({ value: 3, limit: Number.POSITIVE_INFINITY }).textContent).toContain('3, no limit set')
 })
 
 test('the bar alone does not write a number that stands beside it: only why there is no bar', () => {

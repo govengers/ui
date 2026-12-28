@@ -55,11 +55,12 @@ const days = [['Tue 12', 8.4], ['Wed 13', 12], ['Thu 14', 9.6], ['Fri 15', 14.4]
       <Meter label="Assembly, 18 to 22 January" :value="planned" :limit="120" :preview="after" remaining unit="h" :format="hours" />
       <ul v-if="waiting.length > 0">
         <li v-for="order in waiting" :key="order.id">
-          <Checkbox :model-value="ticked.includes(order.id)" :label="`${order.id}, ${order.what}`" @update:model-value="tick(order.id, $event === true)" />
-          <span>{{ hours(order.hours) }} h</span>
+          <Checkbox :model-value="ticked.includes(order.id)" :name="order.id" @update:model-value="tick(order.id, $event === true)">{{ order.id }}, {{ order.what }}<span class="ui-visually-hidden">, {{ hours(order.hours) }} h</span></Checkbox>
+          <span aria-hidden="true">{{ hours(order.hours) }} h</span>
         </li>
       </ul>
       <p v-else>Every order has its week.</p>
+      <p class="ui-visually-hidden" role="status">{{ chosen.length === 0 ? '' : after > 120 ? `${hours(after - 120)} h over` : `${hours(120 - after)} h left` }}</p>
       <div><Button variant="primary" :disabled="chosen.length === 0" data-action="planOrders" @click="plan">Plan {{ chosen.length === 0 ? 'orders' : chosen.length === 1 ? '1 order' : `${chosen.length} orders` }}</Button></div>
     </div>
   </section>

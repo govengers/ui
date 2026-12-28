@@ -50,14 +50,14 @@ Do not load:
 |------|------|---------|-------|
 | `label` | `string` | required | what is measured; shown with `show="all"`, always read out |
 | `value` | `number \| null` | required | `null`: not known, which is said and never drawn as zero |
-| `limit` | `number \| null` | required | `null`: there is none; the value stands alone |
+| `limit` | `number \| null` | required | `null`: there is none; the value stands alone. `NaN` is "limit not known" and not the same |
 | `format` | `(value: number) => string` | the number in the reader's locale | money, one decimal |
 | `unit` | `string \| (amount: number, of: boolean) => string` | none | written once behind the numbers, "2.8 of 4.8 h"; a function where the word follows its number, "1 day over"; `of` is true behind "of", where German says "8 Tagen". Not with a `format` that has one, like money |
 | `preview` | `number` | none | the value after what the person is about to do; more or less than now |
 | `mark` | `{ value: number; label: string }` | none | a value to compare with, a tick under the bar; the label says it in full: "Even pace today: 49" |
 | `warnAt` | `number` | none | from this share of the limit on (0 to 1) the bar takes the warning colour |
 | `target` | `boolean` | `false` | the limit is something to reach: passing it is "32 more" and no fault |
-| `reach` | `number` | none | where the drawing ends, in limits. The same for all meters of a column (1.1 to 1.25), so that their limits stand under each other; a bar with more than that ends in a point. Left out, the drawing grows with its value |
+| `reach` | `number` | none | where the drawing ends, in limits. The same for all meters of a column (1.1 to 1.25), so that their limits stand under each other; a bar with more than that ends in a point. The room beyond the limit is 12px at least, also in a narrow column. Left out, the drawing grows with its value |
 | `remaining` | `boolean` | `false` | says what is left, "11.5 h left", in the place that says else only what is over. For "does it still fit?" |
 | `show` | `all \| numbers \| bar` | `all` | label and numbers over the bar; the numbers beside it, in a column of 12rem, or over it where the Meter is narrower than 22rem; the bar alone |
 | `size` | `sm \| md` | `md` | a bar of 4 or 8 px |
@@ -83,7 +83,10 @@ this change, 2.9 h over". Without a value or a limit it is plain text.
 
 - Over the limit the whole bar is longer, not cut: the line inside it is the limit. In a column give all the
   same `reach`, or each limit stands somewhere else. A bar that is longer than that scale ends in a point: how much it is stands in its number.
-- A difference that `format` writes as zero is none, so a sum of hours with a rounding error is not "0.0 h over". `NaN` is not known.
+- Two amounts that `format` writes alike are one, so a sum of hours with a rounding error is not "0.0 h over". Written
+  differently they are not, 1.1 of 1.0: the bar is over, and the verdict is left out while `format` has no number for it. `NaN` is not known.
+- Where the person changes the preview with a control that stands away from the Meter, say the new verdict in a
+  `role="status"` of the page, as the first example does: nobody hears a meter change.
 - Meters that stand under or beside each other have bars of one length, whatever their numbers say; that holds only while
   they are equally wide themselves.
 - Without a limit `show="bar"` writes "No limit set" and not the amount, which stands in its own column.

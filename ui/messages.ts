@@ -359,7 +359,7 @@ export const messages = {
       amountLeft: '{n} left',
       amountWith: '{value} with this change',
       noLimit: 'no limit set',
-      noLimitAlone: 'No limit set',
+      limitNotKnown: 'limit not known',
       // Activity
       activity: 'Activity',
       activityEmpty: 'Changes and comments will appear here.',
@@ -1528,7 +1528,7 @@ export const messages = {
       amountLeft: '{n} übrig',
       amountWith: '{value} mit dieser Änderung',
       noLimit: 'ohne Grenze',
-      noLimitAlone: 'Ohne Grenze',
+      limitNotKnown: 'Grenze nicht bekannt',
       // Activity
       activity: 'Verlauf',
       activityEmpty: 'Hier erscheinen Änderungen und Kommentare.',

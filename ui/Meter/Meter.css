@@ -23,10 +23,13 @@
 .ui-meter__label { color: var(--ui-ink); font-weight: var(--ui-weight-medium); overflow-wrap: anywhere; }
 .ui-meter__numbers { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--ui-space-3); color: var(--ui-muted); }
 .ui-meter[data-show="all"] .ui-meter__numbers { margin-inline-start: auto; justify-content: flex-end; text-align: end; }
-/* Two long amounts may need two lines; one amount never does, and what was stays with its arrow. */
-.ui-meter__before, .ui-meter__amount strong, .ui-meter__rest { white-space: nowrap; }
+/* Two long amounts may need two lines; what was stays with its arrow. Each has a line of its own before it takes two:
+   that is only for a unit that is wider than the whole Meter. */
+.ui-meter__before { white-space: nowrap; }
+.ui-meter__amount strong, .ui-meter__rest { display: inline-block; max-width: 100%; }
+.ui-meter__numbers > * { min-width: 0; overflow-wrap: break-word; }
 .ui-meter__amount strong { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
-.ui-meter__verdict { color: var(--ui-ink); font-weight: var(--ui-weight-medium); white-space: nowrap; }
+.ui-meter__verdict { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
 .ui-meter__verdict[data-over] { color: var(--ui-danger); }
 .ui-meter[data-target] .ui-meter__verdict { color: var(--ui-ink); }
 .ui-meter__to { margin-inline: 0.3em; }

@@ -49,8 +49,11 @@ const withUnit = (amount: number, of = false): string => {
 }
 
 const limit = computed(() => (Number.isFinite(props.limit) ? props.limit : null))
-/** A difference that is written as zero is none: a sum of hours is 120.00000000000001 and not over 120. */
-const same = (one: number, other: number): boolean => say(Math.abs(one - other)) === say(0)
+/** There is none, or it is no number: a broken budget is not one without a limit. */
+const noLimit = computed(() => (props.limit === null || props.limit === Number.POSITIVE_INFINITY ? t('ui.noLimit') : t('ui.limitNotKnown')))
+const written = (amount: number): boolean => say(Math.abs(amount)) !== say(0)
+/** Two that are written alike are one: a sum of hours is 120.00000000000001 and not over 120. */
+const same = (one: number, other: number): boolean => say(one) === say(other) && !written(one - other)
 /** Undefined for what is no number, also for the NaN of a division by nothing. */
 const read = (amount: number | null | undefined): number | undefined => (!Number.isFinite(amount) ? undefined : limit.value !== null && same(amount!, limit.value) ? limit.value : amount!)
 const known = computed(() => (props.loading ? undefined : read(props.value)))
@@ -62,7 +65,7 @@ const drawing = computed(() => (known.value === undefined || limit.value === nul
 const places = computed(() => drawing.value && placesOf(drawing.value))
 const room = computed(() => (limit.value === null || known.value === undefined ? undefined : limit.value - (changes.value ?? known.value)))
 const verdict = computed(() => {
-  if (room.value === undefined || (room.value >= 0 && !props.remaining)) return undefined
+  if (room.value === undefined || (room.value >= 0 && !props.remaining) || (room.value !== 0 && !written(room.value))) return undefined
   return t(room.value >= 0 ? 'ui.amountLeft' : props.target ? 'ui.amountMore' : 'ui.amountOver', { n: withUnit(Math.abs(room.value)) })
 })
 const tone = computed(() => {
@@ -74,13 +77,13 @@ const tone = computed(() => {
 /** The numbers as they are written, the first one apart: it leads. */
 const numbers = computed(() => {
   const now = changes.value ?? known.value ?? 0
-  if (limit.value === null) return { lead: '', amount: withUnit(now), rest: `, ${t('ui.noLimit')}` }
+  if (limit.value === null) return { lead: '', amount: withUnit(now), rest: `, ${noLimit.value}` }
   const [lead = '', rest = ''] = t('ui.amountOf', { value: '\n', limit: withUnit(limit.value, true) }).split('\n')
   return { lead, amount: say(now), rest }
 })
 const sentence = computed(() => {
   if (known.value === undefined) return props.loading ? t('ui.loading') : (props.missing ?? t('ui.notKnown'))
-  if (limit.value === null) return `${withUnit(known.value)}, ${t('ui.noLimit')}`
+  if (limit.value === null) return `${withUnit(known.value)}, ${noLimit.value}`
   return [
     t('ui.amountOf', { value: say(known.value), limit: withUnit(limit.value, true) }),
     changes.value === undefined ? undefined : t('ui.amountWith', { value: withUnit(changes.value) }),
@@ -105,7 +108,7 @@ const place = ({ from, to }: Place) => ({ '--from': `calc(${from})`, '--long': `
         </span>
       </div>
       <!-- The numbers stand in columns beside the bar: here only why there is none. -->
-      <span v-else-if="!drawing" class="ui-meter__instead"><span class="ui-visually-hidden">{{ label }}: </span><template v-if="known !== undefined"><span class="ui-visually-hidden">{{ sentence }}</span><span aria-hidden="true">{{ t('ui.noLimitAlone') }}</span></template><template v-else>{{ sentence }}</template></span>
+      <span v-else-if="!drawing" class="ui-meter__instead"><span class="ui-visually-hidden">{{ label }}: </span><template v-if="known !== undefined"><span class="ui-visually-hidden">{{ sentence }}</span><span aria-hidden="true">{{ noLimit.charAt(0).toLocaleUpperCase(locale) + noLimit.slice(1) }}</span></template><template v-else>{{ sentence }}</template></span>
 
       <!-- Without a limit there is nothing to draw; without a value the place stays, and is no zero. -->
       <div v-if="drawing || (show !== 'bar' && limit !== null)" class="ui-meter__bar" :data-empty="!drawing || undefined" aria-hidden="true">
@@ -115,12 +118,12 @@ const place = ({ from, to }: Place) => ({ '--from': `calc(${from})`, '--long': `
           <span class="ui-meter__part" data-change :style="place(places.change)" />
           <span class="ui-meter__part" data-over :data-runs-on="(drawing.runsOn && drawing.changeOver.to === drawing.changeOver.from) || undefined" :style="place(places.over)" />
           <span class="ui-meter__part" data-over data-change :data-runs-on="drawing.runsOn || undefined" :style="place(places.changeOver)" />
-          <span v-if="drawing.limit < 100" class="ui-meter__limit" :style="{ '--from': places.line }" />
-          <span v-if="drawing.mark !== undefined" class="ui-meter__mark" :style="{ '--from': `${drawing.mark}%` }" />
+          <span v-if="drawing.limit < 100 || drawing.fixed" class="ui-meter__limit" :style="{ '--from': places.line }" />
+          <span v-if="places.tick" class="ui-meter__mark" :style="{ '--from': places.tick }" />
         </template>
         <Tooltip v-if="show === 'bar'" :text="`${label}: ${sentence}`" kind="label" />
       </div>
-      <div v-if="mark && drawing && show === 'all'" class="ui-meter__foot"><span :style="{ '--from': `${drawing.mark ?? 100}%` }">{{ mark.label }}</span></div>
+      <div v-if="mark && places && show === 'all'" class="ui-meter__foot"><span :style="{ '--from': places.tick ?? '100%' }">{{ mark.label }}</span></div>
     </div>
     <p v-if="note" class="ui-meter__note">{{ note }}</p>
   </div>
