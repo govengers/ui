@@ -16,7 +16,7 @@ async function mountBar(first: readonly Reaction[], more: Record<string, unknown
 
 test('each mark says its word and the names, with the reader last, and is pressed when it is theirs', async () => {
   const { view, toggled } = await mountBar([{ mark: 'agree', names: ['Leyla', 'Bo'], mine: true }, { mark: 'with sugar', names: ['Bo'] }, { mark: 'no', names: [] }])
-  expect(marks(view).map((mark) => [mark.getAttribute('aria-label'), mark.getAttribute('aria-pressed')])).toEqual([['Agree: Leyla, Bo, and you', 'true'], ['with sugar: Bo', 'false']])
+  expect(marks(view).map((mark) => [mark.getAttribute('aria-label'), mark.getAttribute('aria-pressed')])).toEqual([['Agree, 3: Leyla, Bo, and you', 'true'], ['with sugar, 1: Bo', 'false']])
   marks(view)[0]!.click()
   expect(toggled).toEqual(['agree'])
 })
@@ -81,7 +81,7 @@ test('a closed conversation has nothing to set: one button says who they were, o
 test('a hundred names are not one hint: the first and how many more, all of them in the panel', async () => {
   const names = Array.from({ length: 100 }, (_, nth) => `Name ${nth + 1}`)
   const { view } = await mountBar([{ mark: 'agree', names, mine: true }])
-  expect(marks(view)[0]!.getAttribute('aria-label')).toBe('Agree: Name 1, Name 2, Name 3, Name 4, Name 5, Name 6, you and 94 more')
+  expect(marks(view)[0]!.getAttribute('aria-label')).toBe('Agree, 101: Name 1, Name 2, Name 3, Name 4, Name 5, Name 6, you and 94 more')
   expect(view.root.querySelector('.ui-reactions__who')!.textContent).toContain('Name 100')
   expect(view.root.querySelector<HTMLElement>('.ui-reactions__who')!.dataset['long']).toBe('true')
 })
@@ -119,10 +119,48 @@ test('taking back a mark that nobody shares leaves the focus in the bar', async 
   marks(view)[0]!.click()
   await settle()
   expect(document.activeElement).toBe(marks(view)[0]!)
-  expect(marks(view)[0]!.getAttribute('aria-label')).toBe('Done: Bo')
+  expect(marks(view)[0]!.getAttribute('aria-label')).toBe('Done, 1: Bo')
 })
 
 test('who it was also stands in the panel, for a finger', async () => {
   const { view } = await mountBar([{ mark: 'agree', names: ['Leyla'], mine: true }, { mark: 'at last', names: ['Bo'] }])
   expect([...view.root.querySelectorAll('.ui-reactions__who > li')].map((line) => line.textContent)).toEqual(['Agree: Leyla and you', 'at last: Bo'])
+})
+
+test('a mark that was chosen is that mark, also when another one has its value for a word', async () => {
+  const marksOnOffer = [{ value: 'ok', label: 'Approved' }, { value: 'approved', label: 'Ready to ship' }]
+  const { view, toggled } = await mountBar([{ mark: 'ok', names: ['Bo'] }], { marks: marksOnOffer })
+  view.root.querySelectorAll<HTMLButtonElement>('.ui-reaction-picker__mark')[1]!.click()
+  expect(toggled).toEqual(['approved'])
+})
+
+test('a word that is being written stays when the last reaction goes, and the bar with it', async () => {
+  const { view, reactions } = await mountBar([{ mark: 'agree', names: ['Bo'] }])
+  const input = view.root.querySelector<HTMLInputElement>('input[name="reactionWord"]')!
+  input.value = 'almost'
+  input.dispatchEvent(new Event('input'))
+  await settle()
+  reactions.value = []
+  await settle()
+  expect(view.root.querySelector('input[name="reactionWord"]')).toBe(input)
+  input.value = ''
+  input.dispatchEvent(new Event('input'))
+  await settle()
+  expect(view.root.querySelector('.ui-reactions')).toBeNull()
+})
+
+test('a word that is refused is in the field again, one the reader takes back is not', async () => {
+  const { view, reactions } = await mountBar([{ mark: 'agree', names: ['Bo'] }], { onToggle: (mark: string) => { const has = reactions.value.some((one) => one.mark === mark); reactions.value = has ? reactions.value.filter((one) => one.mark !== mark) : [...reactions.value, { mark, names: [], mine: true }] } })
+  const field = () => view.root.querySelector<HTMLInputElement>('input[name="reactionWord"]')!
+  await write(view, 'at last')
+  await settle()
+  expect([marks(view).length, field().value]).toEqual([2, ''])
+  marks(view)[1]!.click()
+  await settle()
+  expect([marks(view).length, field().value]).toEqual([1, ''])
+  await write(view, 'at last')
+  await settle()
+  reactions.value = reactions.value.slice(0, 1) // the server said no
+  await settle()
+  expect(field().value).toBe('at last')
 })

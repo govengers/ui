@@ -2,7 +2,7 @@
 // ReactionBar: who said what to a message without writing one. Each mark once, with a count and the
 // names; the reader's own is pressed, and a press takes it back. A mark of one's own arrives with a
 // small movement, one of somebody else's changes the number only. A finger gets no tooltip: for it the
-// names stand in the panel of the picker. Closed for good it is one button that says who they were.
+// names stand first in the panel of the picker. Closed for good it is one button that says who they were.
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '../Icon/Icon.vue'
@@ -44,30 +44,42 @@ const shown = computed(() => props.reactions.map((reaction) => {
   const you = reaction.mine ? [t('ui.reactionYou')] : []
   const all = new Intl.ListFormat(locale.value).format([...reaction.names, ...you])
   const some = count > fewNames ? t('ui.namesMore', { names: [...reaction.names.slice(0, fewNames - 1 - you.length), ...you].join(', '), n: count - fewNames + 1 }) : all
-  return { reaction, mark, count, all: `${mark.label}: ${all}`, names: `${mark.label}: ${some}` }
+  return { reaction, mark, count, all: `${mark.label}: ${all}`, names: `${mark.label}: ${some}`, said: `${mark.label}, ${count}: ${some}` }
 }).filter(({ count }) => count > 0))
 
+const mine = computed(() => props.reactions.filter((reaction) => reaction.mine).map((reaction) => reaction.mark))
+const long = computed(() => shown.value.some(({ count }) => count > fewNames))
 /** The mark the reader set last, for the moment of its movement. */
 const landed = ref<string>()
 let pressed: string | undefined
-/** From the picker: a word somebody else wrote already is theirs, however it is spelled. */
-function pick(mark: string): void {
-  const there = shown.value.find((one) => one.reaction.mark !== mark && sameWord(one.mark.label, mark, locale.value))
-  if (!there?.reaction.mine) void toggle(there?.reaction.mark ?? mark)
+/** The reader's own word on its way: one that is refused goes back into the field. */
+let written: string | undefined
+const picker = ref<InstanceType<typeof ReactionPicker> | null>(null)
+/** From the picker. A mark is that mark; a word somebody else wrote already is theirs, however it is spelled. */
+function pick(mark: string, word = false): void {
+  const there = word ? shown.value.find((one) => sameWord(one.mark.label, mark, locale.value)) : undefined
+  if (there?.reaction.mine) return
+  if (word && !there) written = mark
+  void toggle(there?.reaction.mark ?? mark)
 }
 async function toggle(mark: string): Promise<void> {
   const back = rememberFocus()
+  if (mine.value.includes(mark)) written = undefined
   pressed = mark
   emit('toggle', mark)
   // One's own that nobody shares is gone with the press.
   await nextTick()
   back()
 }
-const mine = computed(() => props.reactions.filter((reaction) => reaction.mine).map((reaction) => reaction.mark))
 watch(mine, (now, before) => {
   const added = now.find((mark) => !before.includes(mark))
   if (added !== undefined && added === pressed) landed.value = added
   if (now.length !== before.length) pressed = undefined
+  // Set, and gone again without a press: the call was refused.
+  if (written !== undefined && before.includes(written) && !now.includes(written)) {
+    picker.value?.putBack(written)
+    written = undefined
+  }
 })
 </script>
 
@@ -79,23 +91,24 @@ watch(mine, (now, before) => {
           <slot name="mark" :mark="mark"><Icon v-if="mark.icon" :name="mark.icon" size="sm" class="ui-reactions__icon" /><span v-else class="ui-reactions__word">{{ mark.label }}</span></slot>
           <span class="ui-reactions__count">{{ count }}</span>
         </span>
+        <Icon name="chevron-down" size="sm" class="ui-reactions__more" />
       </button>
     </template>
     <ul class="ui-reactions__who" data-alone role="list"><li v-for="{ reaction, all } in shown" :key="reaction.mark">{{ all }}</li></ul>
   </Popover>
-  <div v-else-if="shown.length > 0" class="ui-reactions" role="group" :aria-label="t('ui.reactions')">
-    <Tooltip v-for="{ reaction, mark, count, names } in shown" :key="reaction.mark" :text="names" kind="label">
+  <div v-else-if="!readonly && (shown.length > 0 || picker?.busy)" class="ui-reactions" role="group" :aria-label="t('ui.reactions')">
+    <Tooltip v-for="{ reaction, mark, count, names, said } in shown" :key="reaction.mark" :text="names" kind="label">
       <button
-        type="button" class="ui-reactions__mark" :data-mine="reaction.mine || undefined" :data-action="action" :aria-pressed="reaction.mine === true" :aria-label="names" :data-landed="landed === reaction.mark || undefined"
+        type="button" class="ui-reactions__mark" :data-mine="reaction.mine || undefined" :data-action="action" :aria-pressed="reaction.mine === true" :aria-label="said" :data-landed="landed === reaction.mark || undefined"
         @click="toggle(reaction.mark)" @animationend="landed = undefined"
       >
         <slot name="mark" :mark="mark"><Icon v-if="mark.icon" :name="mark.icon" size="sm" class="ui-reactions__icon" /><span v-else class="ui-reactions__word">{{ mark.label }}</span></slot>
         <span class="ui-reactions__count">{{ count }}</span>
       </button>
     </Tooltip>
-    <ReactionPicker :marks="marks" :words="words" :chosen="mine" :action="action" @pick="pick">
+    <ReactionPicker ref="picker" :marks="marks" :words="words" :chosen="mine" :action="action" @pick="pick">
       <template #mark="scope"><slot name="mark" v-bind="scope"><Icon v-if="scope.mark.icon" :name="scope.mark.icon" /></slot></template>
-      <template #foot><ul class="ui-reactions__who" role="list" :data-long="shown.some(({ count }) => count > fewNames) || undefined"><li v-for="{ reaction, all } in shown" :key="reaction.mark">{{ all }}</li></ul></template>
+      <template #head><ul v-if="shown.length > 0" class="ui-reactions__who" role="list" :data-long="long || undefined" :tabindex="long ? 0 : undefined" :aria-label="t('ui.reactions')"><li v-for="{ reaction, all } in shown" :key="reaction.mark">{{ all }}</li></ul></template>
     </ReactionPicker>
   </div>
 </template>
@@ -109,7 +122,9 @@ watch(mine, (now, before) => {
 .ui-reactions__count { min-width: 1ch; font-weight: var(--ui-weight-normal); text-align: center; }
 .ui-reactions__word + .ui-reactions__count { margin-inline-start: var(--ui-space-1); color: var(--ui-muted); }
 .ui-reactions__mark[data-mine] > .ui-reactions__count { color: inherit; }
-.ui-reactions__who { margin: var(--ui-space-2) 0 0; padding: var(--ui-space-2) var(--ui-space-2) 0; border-block-start: var(--ui-border-width) solid var(--ui-divider); font-size: var(--ui-text-sm); list-style: none; }
+.ui-reactions__who { margin: 0 0 var(--ui-space-2); padding: 0 var(--ui-space-2) var(--ui-space-2); border-block-end: var(--ui-border-width) solid var(--ui-divider); font-size: var(--ui-text-sm); list-style: none; }
+/* A hundred names scroll by themselves: the marks stay in sight. */
+.ui-reactions__who[data-long] { max-height: 9rem; overflow-y: auto; overscroll-behavior: contain; }
 .ui-reactions__who > li { padding-block: var(--ui-space-1); overflow-wrap: anywhere; }
 @media (hover: hover) {
   .ui-reactions__who:not([data-alone], [data-long]) { display: none; }
@@ -117,6 +132,7 @@ watch(mine, (now, before) => {
 .ui-reactions__who[data-alone] { max-width: min(20rem, calc(100vw - 2 * var(--ui-space-4))); margin: 0; padding: var(--ui-space-2) var(--ui-space-3); border: 0; }
 /* Nothing to press but the whole: no box around a mark, which would look as if it could be set. */
 .ui-reactions[data-readonly] { width: fit-content; gap: var(--ui-space-1) var(--ui-space-3); min-height: 1.75rem; margin-inline-start: calc(-1 * var(--ui-space-2)); padding: 0 var(--ui-space-2); border: 0; border-radius: var(--ui-radius-control); background: none; color: var(--ui-ink-2); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); }
+.ui-reactions__more { color: var(--ui-muted); }
 .ui-reactions__was { display: inline-flex; align-items: center; gap: var(--ui-space-1); }
 @media (forced-colors: active) {
   .ui-reactions__mark[data-mine] { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText; }

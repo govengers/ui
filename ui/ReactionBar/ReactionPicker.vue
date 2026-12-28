@@ -19,17 +19,21 @@ const props = withDefaults(defineProps<{
   /** The call a press leads to, as the agent's name for it. */
   action?: string | undefined
 }>(), { words: true })
-const emit = defineEmits<{ pick: [mark: string] }>()
+const emit = defineEmits<{
+  /** `written`: it was typed, and is no mark on offer. */
+  pick: [mark: string, written?: boolean]
+}>()
 defineSlots<{
   mark?: (scope: { mark: ReactionMark }) => unknown
   trigger?: (scope: { toggle: () => void; expanded: Record<string, unknown> }) => unknown
-  /** Under the marks. */
-  foot?: () => unknown
+  /** Over the marks. */
+  head?: () => unknown
 }>()
 
 const { t, locale } = useI18n()
 const offered = computed<readonly ReactionMark[]>(() => props.marks ?? standardMarks.map(({ value, icon, key }) => ({ value, icon, label: t(key) })))
 const popover = ref<InstanceType<typeof Popover> | null>(null)
+const open = ref(false)
 const grid = ref<HTMLElement | null>(null)
 const word = ref('')
 const at = ref(0)
@@ -58,9 +62,9 @@ function onKeydown(event: KeyboardEvent): void {
   event.preventDefault()
   if (next >= 0 && next < count) focusMark(next)
 }
-function pick(mark: string): void {
+function pick(mark: string, written = false): void {
   popover.value?.close()
-  emit('pick', mark)
+  emit('pick', mark, written)
 }
 function write(): void {
   const text = word.value.trim()
@@ -69,31 +73,40 @@ function write(): void {
   // The word of a mark is that mark; one that is set already stays: whoever writes it does not take it back.
   const known = offered.value.find((mark) => [mark.value, mark.label].some((one) => sameWord(one, text, locale.value)))?.value ?? props.chosen?.find((one) => sameWord(one, text, locale.value))
   if (known !== undefined && props.chosen?.includes(known)) popover.value?.close()
-  else pick(known ?? text)
+  else pick(known ?? text, known === undefined)
+}
+/** A word that was refused stands in the field again, unless the next one is being written. */
+function putBack(text: string): void {
+  if (word.value === '') word.value = text
 }
 
-defineExpose({ open: () => popover.value?.open() })
+defineExpose({
+  open: () => popover.value?.open(),
+  putBack,
+  /** It is open, or holds a word that was not sent: whoever draws it lets it stand. */
+  busy: computed(() => open.value || word.value !== ''),
+})
 </script>
 
 <template>
-  <Popover ref="popover" :label="t('ui.reactionAdd')" @open="opened">
+  <Popover ref="popover" v-model="open" :label="t('ui.reactionAdd')" @open="opened">
     <template #trigger="{ toggle, expanded }">
       <slot name="trigger" :toggle="toggle" :expanded="expanded">
         <Button size="sm" variant="ghost" :label="t('ui.reactionAdd')" v-bind="expanded" @click="toggle"><template #icon><Icon name="face-slightly-smiling-plus" /></template></Button>
       </slot>
     </template>
     <div class="ui-reaction-picker">
+      <slot name="head" />
       <div ref="grid" class="ui-reaction-picker__marks" role="group" :aria-label="t('ui.reactionAdd')" @keydown="onKeydown">
         <button
           v-for="(mark, index) in offered" :key="mark.value" type="button" class="ui-reaction-picker__mark" :data-action="action" :aria-pressed="chosen?.includes(mark.value) ? 'true' : 'false'" :tabindex="index === at ? 0 : -1"
           @click="pick(mark.value)"
-        ><slot name="mark" :mark="mark"><Icon v-if="mark.icon" :name="mark.icon" size="sm" /></slot>{{ mark.label }}</button>
+        ><slot name="mark" :mark="mark"><Icon v-if="mark.icon" :name="mark.icon" size="sm" /></slot><span class="ui-reaction-picker__label">{{ mark.label }}</span></button>
       </div>
       <form v-if="words" class="ui-reaction-picker__word" @submit.prevent.stop="write">
         <input v-model="word" type="text" name="reactionWord" class="ui-reaction-picker__field" :maxlength="longestWord" :placeholder="t('ui.reactionWord')" :aria-label="t('ui.reactionWord')" autocomplete="off">
         <Button type="submit" size="sm" :data-action="action">{{ t('ui.reactionAddWord') }}</Button>
       </form>
-      <slot name="foot" />
     </div>
   </Popover>
 </template>
@@ -102,6 +115,7 @@ defineExpose({ open: () => popover.value?.open() })
 .ui-reaction-picker { width: min(17rem, calc(100vw - 2 * var(--ui-space-4))); padding: var(--ui-space-2); }
 .ui-reaction-picker__marks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--ui-space-1); }
 .ui-reaction-picker__mark { display: flex; align-items: center; gap: var(--ui-space-2); min-height: var(--ui-control-h-sm); padding: var(--ui-space-1) var(--ui-space-2); border: 0; border-radius: var(--ui-radius-control); background: none; color: var(--ui-ink); font-size: var(--ui-text-sm); line-height: var(--ui-leading-tight); text-align: start; transition: background-color var(--ui-duration-fast) var(--ui-ease); }
+.ui-reaction-picker__label { min-width: 0; overflow-wrap: anywhere; }
 .ui-reaction-picker__mark > .ui-icon { color: var(--ui-muted); }
 .ui-reaction-picker__mark[aria-pressed="true"] > .ui-icon { color: inherit; }
 .ui-reaction-picker__mark[aria-pressed="true"] { background: var(--ui-selected); color: var(--ui-on-selected); }

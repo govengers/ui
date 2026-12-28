@@ -69,7 +69,7 @@ Do not load:
 |-------|---------|------|
 | `toggle` | `mark: string` | set it, or take it back when it is the reader's |
 
-`ReactionPicker` says the same with `pick`.
+`ReactionPicker` says the same with `pick`; its second value is `true` for a word that was typed and is no mark on offer.
 
 ## Slots
 
@@ -77,7 +77,7 @@ Do not load:
 |------|-------|-----|
 | `mark` | `{ mark }` | draws a mark another way: an emoji, a picture. Both parts have it; in the picker the word stays beside it |
 
-`ReactionPicker` also has a slot `trigger` with `{ toggle, expanded }` for another button: put `v-bind="expanded"` on it, and `foot` for what stands under the marks. It exposes `open()`, for a key such as R on a message.
+`ReactionPicker` also has a slot `trigger` with `{ toggle, expanded }` for another button: put `v-bind="expanded"` on it, and `head` for what stands over the marks. It exposes `open()`, for a key such as R on a message, `putBack(word)` for a word that was refused, and `busy` while it is open or holds a word.
 
 ## Keys
 
@@ -94,7 +94,7 @@ moves with every push would pull the eye out of the text.
 
 ## Agent
 
-Each mark is a button with `aria-pressed` and a name such as "Agree: Leyla Sandkamp, Bo Li, and you", from nine on "... and 12 more". With `action`
+Each mark is a button with `aria-pressed` and a name such as "Agree, 3: Leyla Sandkamp, Bo Li, and you", from nine on "... and 12 more". With `action`
 they carry it; the word goes into the field `reactionWord`.
 
 ## Texts
@@ -107,6 +107,7 @@ they carry it; the word goes into the field `reactionWord`.
 
 - The bar changes nothing itself: change `reactions` at once in `toggle`, and put it back when the call is refused.
 - On a touch screen a mark is 32 px high to look at and 44 px to hit.
-- The names stand in a tooltip, the first eight, and on a touch screen or when there are more in the panel of the button behind the marks.
+- The names stand in a tooltip, the first eight; on a touch screen, or when there are more, first in the panel of the button behind the marks.
+- A word that was set at once and is taken out of `reactions` again without a press was refused: it stands in the field again.
 - A word that is the name of a mark sets that mark, in whatever case; one that is set already stays as it is.
 - One's own mark that nobody shares goes with the press; the focus goes to the next one.
