@@ -153,8 +153,8 @@ legend + .ui-segmented { margin-block-start: var(--ui-space-1); }
   inset-inline-start: 0;
   width: calc(100% / var(--ui-segmented-n));
   translate: calc(var(--ui-segmented-at) * 100%) 0;
-  background: var(--ui-selected);
-  border: var(--ui-border-width) solid var(--ui-accent);
+  background: var(--ui-current);
+  border: var(--ui-border-width) solid var(--ui-current-line);
   border-radius: var(--ui-radius-control);
   print-color-adjust: exact;
 }
@@ -177,13 +177,13 @@ legend + .ui-segmented { margin-block-start: var(--ui-space-1); }
   cursor: pointer;
   transition: color var(--ui-duration-fast) var(--ui-ease);
 }
-.ui-segmented__segment:has(:checked) { color: var(--ui-on-selected); }
+.ui-segmented__segment:has(:checked) { --_count: var(--ui-on-current-count); color: var(--ui-on-current); }
 .ui-segmented__segment[data-disabled] { color: var(--ui-placeholder); cursor: not-allowed; }
 .ui-segmented__segment[data-disabled] > .ui-segmented__icon { opacity: var(--ui-disabled-opacity); }
 .ui-segmented__segment:has(.ui-segmented__label), .ui-segmented[data-size="sm"] > .ui-segmented__segment { --ui-icon-md: var(--ui-icon-sm); }
 /* The radio lies over its segment, unseen: what it answers to the pointer and to a screen magnifier is the segment. */
 .ui-segmented__control { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
-.ui-segmented__count { font-family: var(--ui-font-sans); color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
+.ui-segmented__count { font-family: var(--ui-font-sans); color: var(--_count, var(--ui-muted)); font-weight: var(--ui-weight-normal); }
 
 .ui-segmented[data-tight]:not([data-measured]) > .ui-segmented__segment { flex-direction: column; gap: 0; padding: var(--ui-space-1); font-size: var(--ui-text-control-sm); white-space: normal; text-wrap: balance; hyphens: auto; overflow-wrap: anywhere; }
 .ui-segmented__label { max-width: 100%; }

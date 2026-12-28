@@ -157,7 +157,7 @@ function go(page: number): void {
 @media (hover: hover) { .ui-pagination__page:hover { background: var(--ui-surface-2); color: var(--ui-ink); } }
 .ui-pagination__page:active { background: var(--ui-surface-3); transition: none; }
 .ui-pagination__page[aria-expanded="true"] { background: var(--ui-surface-3); color: var(--ui-ink); }
-.ui-pagination__page[aria-current] { background: var(--ui-selected); color: var(--ui-on-selected); }
+.ui-pagination__page[aria-current] { background: var(--ui-current); color: var(--ui-on-current); }
 /* Forced colours drop the ground. */
 @media (forced-colors: active) { .ui-pagination__page[aria-current] { border: var(--ui-border-width) solid Highlight; } }
 

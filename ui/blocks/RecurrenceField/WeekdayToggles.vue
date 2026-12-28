@@ -57,7 +57,7 @@ watch(() => props.modelValue.length, tell, { flush: 'post' })
   cursor: pointer;
 }
 .ui-weekdays__input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
-.ui-weekdays__day:has(:checked) { background: var(--ui-selected); border-color: var(--ui-accent); color: var(--ui-on-selected); }
+.ui-weekdays__day:has(:checked) { background: var(--ui-current); border-color: var(--ui-current-line); color: var(--ui-on-current); }
 .ui-weekdays__day:has(:focus-visible) { z-index: 1; outline: 2px solid var(--ui-focus); outline-offset: 1px; }
 .ui-weekdays__day:has(:disabled) { opacity: var(--ui-disabled-opacity); cursor: not-allowed; }
 @media (hover: hover) {

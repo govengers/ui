@@ -146,9 +146,8 @@ function guard(event: MouseEvent): void {
 .ui-button[data-variant="ghost"] { background: transparent; color: var(--ui-button-ghost-ink, var(--ui-ink-2)); }
 .ui-button[data-variant="danger"] { background: var(--ui-danger-fill); color: var(--ui-on-danger-fill); }
 .ui-button[data-variant="danger-quiet"] { background: var(--ui-button-ground); color: var(--ui-danger); border-color: var(--ui-button-line); }
-/* A toggle that is on: the ground of what is chosen, and an edge mixed from the same pair, so that a look
-   whose chosen things are not in the accent shows one hue. */
-.ui-button[aria-pressed="true"]:not([data-variant="primary"]) { background: var(--ui-selected); color: var(--ui-on-selected); border-color: color-mix(in srgb, var(--ui-on-selected) 60%, var(--ui-selected)); }
+/* A toggle that is on: the ground of the one that is on, and an edge of the same hue. */
+.ui-button[aria-pressed="true"]:not([data-variant="primary"]) { background: var(--ui-current); color: var(--ui-on-current); border-color: var(--ui-button-on-line); }
 /* Its menu or panel stands open: held down, so that in a list of equal rows one sees whose menu it is. */
 .ui-button:is([data-variant="secondary"], [data-variant="ghost"])[aria-haspopup][aria-expanded="true"] { background: var(--ui-button-press); color: var(--ui-ink); }
 @media (forced-colors: active) {
@@ -158,7 +157,7 @@ function guard(event: MouseEvent): void {
 @media (hover: hover) {
   .ui-button[data-variant="primary"]:hover:not(:disabled, [aria-disabled]) { background: var(--ui-primary-hover); }
   .ui-button:is([data-variant="secondary"], [data-variant="ghost"]):hover:not(:disabled, [aria-disabled], [aria-pressed="true"]) { background: var(--ui-button-hover); color: var(--ui-ink); }
-  .ui-button[aria-pressed="true"]:not([data-variant="primary"]):hover:not(:disabled, [aria-disabled]) { background: color-mix(in srgb, var(--ui-selected) 94%, var(--ui-ink)); }
+  .ui-button[aria-pressed="true"]:not([data-variant="primary"]):hover:not(:disabled, [aria-disabled]) { background: color-mix(in srgb, var(--ui-current) 94%, var(--ui-ink)); }
   .ui-button[data-variant="danger"]:hover:not(:disabled, [aria-disabled]) { background: var(--ui-danger-fill-hover); }
   .ui-button[data-variant="danger-quiet"]:hover:not(:disabled, [aria-disabled]) { background: var(--ui-danger-soft); color: var(--ui-on-danger-soft); }
 }
@@ -171,6 +170,9 @@ function guard(event: MouseEvent): void {
 .ui-button:is([data-variant="secondary"], [data-variant="ghost"]):active:not(:disabled, [aria-disabled]) { background: var(--ui-button-press); color: var(--ui-ink); }
 .ui-button[data-variant="danger"]:active:not(:disabled, [aria-disabled]) { background: var(--ui-danger-fill-active); }
 .ui-button[data-variant="danger-quiet"]:active:not(:disabled, [aria-disabled]) { background: var(--ui-danger-soft); color: var(--ui-on-danger-soft); border-color: var(--ui-danger); }
+
+/* A look whose Buttons have a line like the ring fills the room between the two. Light, so that one with a shadow keeps it. */
+:where(.ui-button:focus-visible) { box-shadow: var(--ui-focus-band); }
 
 .ui-button:is(:disabled, [aria-disabled]):not([data-state]) { cursor: not-allowed; opacity: var(--ui-disabled-opacity); }
 /* A held Button, one with a reason and a focused disabled link have the focus: the ring is never
