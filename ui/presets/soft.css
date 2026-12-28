@@ -52,6 +52,12 @@
   --ui-primary-active: light-dark(#000000, #d4d4d9);
   --ui-on-primary: light-dark(#ffffff, #141416);
 
+  /* What is on is ink, like a tick and a Switch: a weekday, a page, a pressed Button. */
+  --ui-current: var(--ui-primary);
+  --ui-on-current: var(--ui-on-primary);
+  --ui-on-current-count: var(--ui-on-primary);
+  --ui-button-on-line: transparent;
+
   /* Grey pills without a line. */
   --ui-button-ground: color-mix(in srgb, var(--ui-ink) 8%, transparent);
   --ui-button-line: transparent;

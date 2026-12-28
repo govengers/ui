@@ -57,7 +57,7 @@ tbody td.end, tfoot tr:not(.gross) > td.end { font-size: var(--ui-table-figure-s
   tr > :nth-last-child(2) { padding-inline-end: var(--ui-space-4); }
 }
 thead th { padding-block: var(--ui-space-2); background: var(--ui-table-head-card); border-block-end: var(--ui-border-width) solid var(--ui-border-strong); color: var(--ui-on-table-head); font-family: var(--ui-font-table-head); font-size: var(--ui-table-head-text); font-weight: var(--ui-table-head-weight); }
-tbody tr { border-block-end: var(--ui-border-width) solid var(--ui-divider); }
+tbody tr { border-block-end: var(--ui-border-width) solid var(--ui-table-rule); }
 .detail { margin-inline-start: var(--ui-space-2); color: var(--ui-muted); white-space: nowrap; }
 .each { display: none; margin-inline-start: var(--ui-space-2); }
 tfoot th { color: var(--ui-muted); text-align: end; }
