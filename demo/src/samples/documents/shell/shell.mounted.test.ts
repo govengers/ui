@@ -19,12 +19,12 @@ test('a document belongs to the library, and to the desk until it is filed', asy
 test('the title names what is open', async () => {
   const { go } = await openView('/library')
   const names: string[] = []
-  for (const path of ['/library', '/library/leases', '/documents/DOC-0412', '/approvals']) {
+  for (const path of ['/library', '/library/leases', '/documents/DOC-0412', '/documents/DOC-0412/compare', '/approvals']) {
     await go(path)
     await new Promise((resolve) => setTimeout(resolve, 0))
     names.push(document.title)
   }
-  expect(names).toEqual(['All documents', 'Leases', 'Lease Ostertor cold hall', 'Approvals'].map((name) => `${name} - Velbrink Cold Storage GmbH`))
+  expect(names).toEqual(['All documents', 'Leases', 'Lease Ostertor cold hall', 'What changed: Lease Ostertor cold hall', 'Approvals'].map((name) => `${name} - Velbrink Cold Storage GmbH`))
 })
 
 test('the bell speaks the language of whoever reads it', async () => {
@@ -33,4 +33,10 @@ test('the bell speaks the language of whoever reads it', async () => {
   expect(approved).toMatchObject({ title: 'Henrik Aldag hat Lease Ostertor cold hall freigegeben', body: 'Roof work only with our consent, that is in now.' })
   expect(opened).toMatchObject({ title: 'Brunnhuber Eiskrem hat Temperature logs Ostertor, December geöffnet', body: null })
   expect(overdue).toMatchObject({ title: 'Storage agreement 2027 (Delwick) ist überfällig', body: 'Wartet auf Henrik Aldag.' })
+})
+
+test('while a record is on its way the tab does not say that it loads', async () => {
+  const { root } = await openView('/documents/DOC-0412', { show: 'loading' })
+  expect(root.querySelector('h1 .ui-skeleton')).toBeTruthy()
+  expect(document.title).toBe('Velbrink Cold Storage GmbH')
 })
