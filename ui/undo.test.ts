@@ -96,6 +96,15 @@ describe('a change', () => {
     await history.undo()
     expect(taken).toEqual([1, 2])
   })
+  test('says what the last run answered: taken back it does not say what followed from it', async () => {
+    const { history, offer } = app()
+    let [runs, said] = [0, '']
+    await history.change({ get text() { return said }, do: () => void (said = `Order moved. ${(runs += 1)} late.`), undo: () => void (said = 'Order moved.') })
+    await history.undo()
+    expect(offer()[0]![0]).toBe('Undone: Order moved.')
+    await history.redo()
+    expect(offer()[0]![0]).toBe('Order moved. 2 late.')
+  })
   test('ends what could be done again', async () => {
     const { history, put } = app()
     await put('R-1')

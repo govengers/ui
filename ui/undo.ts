@@ -95,7 +95,10 @@ export function provideUndo(): Undo {
       void nextTick(back)
     }
     const step: Step = {
-      text: wanted.text,
+      // Read each time it is said: a text that comes with an answer is another one when it is taken back or done again.
+      get text() {
+        return wanted.text
+      },
       forward: async () => void (result = await attempt(wanted.do)),
       back: () => attempt(() => wanted.undo(result)),
       over: wanted.over ?? (() => false),
