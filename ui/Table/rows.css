@@ -67,7 +67,9 @@
 }
 /* The row in the pane beside the list, where others can be ticked. */
 .ui-table__rows[data-selectable] > .ui-table__row[aria-current] { outline: var(--ui-border-width) solid var(--ui-accent); outline-offset: calc(-1 * var(--ui-border-width)); }
+/* A row has its ring inside, where no neighbour covers it; a name has it around its letters, in the room of the cell. */
 .ui-table__row:focus-visible, .ui-table__link:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
+.ui-table__link:focus-visible { outline-offset: 2px; }
 
 /* ---- What opens ---- */
 .ui-table__open, .ui-table__fold { display: flex; align-items: center; padding: 0; background: none; border: 0; border-radius: var(--ui-radius-control); color: inherit; }
