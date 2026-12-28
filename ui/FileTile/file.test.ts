@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { accepts, extensionOf, kindOf, splitName, typeNames } from './file'
+import { effectScope, nextTick, shallowRef } from 'vue'
+import { accepts, extensionOf, kindOf, splitName, typeNames, usePictures } from './file'
 
 test('the kind comes from the name, from the type only where the name says nothing', () => {
   expect([kindOf('Lease.PDF'), kindOf('plan.dwg'), kindOf('README'), kindOf('.env')]).toEqual(['document', 'other', 'other', 'other'])
@@ -39,4 +40,29 @@ describe('accepts, by the rule of the browser', () => {
     expect(accepts(file('photo.avif', ''), ['image/*'])).toBe(true)
     expect(accepts(file('README', ''), ['text/csv'])).toBe(false)
   })
+})
+
+test('usePictures lets an address go with its file, and keeps it for a key that is still shown', async () => {
+  const [make, let_] = [URL.createObjectURL, URL.revokeObjectURL]
+  const alive = new Set<string>()
+  URL.createObjectURL = (() => { const url = `blob:${alive.size}-${Math.random()}`; alive.add(url); return url }) as typeof make
+  URL.revokeObjectURL = (url) => void alive.delete(url)
+  const scope = effectScope()
+  try {
+    const photo = (name: string): [string, File] => [name, new File(['x'], name, { type: 'image/png' })]
+    const [files, shown] = [shallowRef([photo('a'), photo('b')]), shallowRef(['a', 'b'])]
+    const pictureOf = scope.run(() => usePictures(() => files.value, () => shown.value))!
+    expect(alive.size).toBe(2)
+    files.value = [] // both have gone up
+    await nextTick()
+    expect(pictureOf('a')).toBeDefined()
+    shown.value = ['b'] // the first one was taken off the list
+    await nextTick()
+    expect([pictureOf('a'), alive.size]).toEqual([undefined, 1])
+    scope.stop()
+    expect(alive.size).toBe(0)
+  } finally {
+    scope.stop()
+    ;[URL.createObjectURL, URL.revokeObjectURL] = [make, let_]
+  }
 })

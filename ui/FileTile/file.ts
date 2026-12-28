@@ -88,19 +88,19 @@ export function accepts(file: Pick<File, 'name' | 'type'>, accept: readonly stri
 
 /**
  * The addresses of pictures that lie in the memory of this page, by key: for a file that was just picked.
- * One is let go when its file leaves the list, all of them with the component. Undefined for what no browser draws.
+ * One is let go when its file leaves the list, all of them with the component. `shown` names keys that keep
+ * theirs without the file: it has gone up, and the server's own picture may come later. Undefined for what no browser draws.
  */
-export function usePictures(files: () => readonly (readonly [key: string, file: File])[]): (key: string) => string | undefined {
+export function usePictures(files: () => readonly (readonly [key: string, file: File])[], shown: () => readonly string[] = () => []): (key: string) => string | undefined {
   const urls = shallowReactive(new Map<string, { file: File; url: string }>())
   const drop = (key: string): void => {
     URL.revokeObjectURL(urls.get(key)!.url)
     urls.delete(key)
   }
-  watch(files, (now) => {
+  watch([files, shown], ([now, kept]) => {
     const wanted = new Map(now)
-    for (const [key, { file }] of [...urls]) if (wanted.has(key) && wanted.get(key) !== file) drop(key)
+    for (const [key, { file }] of [...urls]) if (wanted.has(key) ? wanted.get(key) !== file : !kept.includes(key)) drop(key)
     for (const [key, file] of wanted) if (!urls.has(key) && drawable(file.type)) urls.set(key, { file, url: URL.createObjectURL(file) })
-    // What has gone up keeps its picture as long as it is shown: the server's own may come later.
   }, { immediate: true })
   onScopeDispose(() => { for (const key of [...urls.keys()]) drop(key) })
   return (key) => urls.get(key)?.url

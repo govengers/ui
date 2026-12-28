@@ -35,6 +35,7 @@ up, being checked or refused, in the same height, so nothing moves when it is th
 |------|------|-----|
 | this card | always | the contract |
 | `file.ts` | when you check, name or cut files yourself | `kindOf`, `accepts`, `typeNames`, `splitName`, `usePictures` |
+| `FileName.vue` | the name of a file in a place of your own | one line cut in its middle, or `lines="2"` |
 | `FileSheet.vue` | a file without a picture in a small place of your own | its type on a sheet of paper, as wide as you make it |
 | `FileFace.vue` | where a file would be shown and there is nothing to show | what it is, why, and Download |
 | `FileTile.vue` | only to change it | the row and the tile |
@@ -56,10 +57,10 @@ Do not load:
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `name` | `string` | required | with its extension. A long one is cut between two words, before the number, date or version at its end; a tooltip of the browser has all of it |
+| `name` | `string` | required | with its extension. A long one takes a second line in a tile. In a row, and in a tile when two are not enough, it is cut in its middle, so the number, date or version at its end stays; a tooltip of the browser has all of it |
 | `size` | `number` | none | bytes |
 | `type` | `string` | none | the MIME type, for a name without an extension |
-| `src` | `string` | none | a small picture of it. When it does not load, the type stands there |
+| `src` | `string` | none | a small picture of it, of a file no browser can draw as well. When it does not load, the type stands there |
 | `detail` | `string` | the size | the second line: who sent it and when |
 | `shape` | `row \| tile` | `row` | |
 | `ratio` | `string` | `4 / 3` | the proportions of the picture in a tile; `auto` leaves a picture its own |
@@ -67,7 +68,7 @@ Do not load:
 | `state` | `waiting \| sending \| checking \| done` | none | what happens to it now |
 | `progress` | `number` | none | 0 to 1 while `sending`. Without it the bar says that nobody can tell |
 | `error` | `string` | none | why it is not there: "Larger than 25 MB." |
-| `current` | `boolean` | `false` | it is the one shown beside the list |
+| `current` | `boolean` | `false` | it is the one shown beside the list: it lies on the ground of what is chosen. A ring is only ever the focus |
 | `to` | `RouteLocationRaw` | none | a page of the application |
 | `href` | `string` | none | the file itself, in a new tab |
 | `download` | `boolean` | `false` | with `href`: saves it under its name |
@@ -108,7 +109,9 @@ names, "Remove plan.pdf". `data-state` on the root says `sending`, `failed` and 
 ## Gotchas
 
 - The way up is told once in words, "1.5 MB of 2.5 MB", and once by the bar. The percentage is the bar's value.
-- At 100% the server has not answered yet: the row then says "All sent, being saved" and the bar gives no share.
-- HEIC and TIFF pictures are drawn by no browser. With their `type` the tile shows the type instead of a broken picture.
-- `usePictures` makes addresses for files that lie in the memory of the page and lets them go again. An address
+- At 100% the server has not answered yet: the row then says "Sent, saving" and the bar gives no share.
+- HEIC and TIFF pictures are drawn by hardly any browser. Give the small JPEG the server made of one as `src`; a `src` that
+  cannot be drawn gives way to the type.
+- `usePictures(files, shown)` makes addresses for files that lie in the memory of the page and lets one go when its key is
+  in neither list. Pass the keys of the rows that still show it. An address
   made by hand with `URL.createObjectURL` holds the whole file until the page is closed.
