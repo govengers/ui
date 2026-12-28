@@ -48,7 +48,7 @@ const reported = ref('')
 const { form, errors, busy } = useSubmit(async () => {
   const when = urgency.value === 'high' ? 'today' : urgency.value === 'normal' ? 'this week' : 'with the next round'
   await new Promise(answer => setTimeout(answer, 600))
-  reported.value = `The broken gate is reported. Somebody comes ${when}.`
+  reported.value = `The fault is reported. Somebody comes ${when}.`
 })
 
 const some = ref<Period>('week')
@@ -98,10 +98,10 @@ const some = ref<Period>('week')
     <h2>How urgent it is, in a form</h2>
     <p v-if="reported" role="status">{{ reported }}</p>
     <form v-else v-bind="form" class="form">
-      <Field label="How soon does the gate have to work?" group required :error="errors['urgency']">
+      <Field label="When does the gate have to work again?" group required :error="errors['urgency']">
         <SegmentedControl v-model="urgency" name="urgency" block :disabled="busy" :options="[{ value: 'low', label: 'Can wait' }, { value: 'normal', label: 'This week' }, { value: 'high', label: 'Today' }]" />
       </Field>
-      <Button type="submit" variant="primary" data-action="reportFault" :loading="busy">Report the gate</Button>
+      <Button type="submit" variant="primary" data-action="reportFault" :loading="busy">Report the fault</Button>
     </form>
   </section>
   <section>
@@ -116,7 +116,8 @@ const some = ref<Period>('week')
 <style scoped>
 .figure { max-width: 34rem; }
 .head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--ui-space-3); margin-bottom: var(--ui-space-4); color: var(--ui-muted); }
-.head > p { flex: 1 1 8rem; text-wrap: balance; }
+/* The figure and its words stay in one line: the control goes under them first. */
+.head > p { flex: 1 1 auto; }
 .total { font-size: var(--ui-text-2xl); color: var(--ui-ink); line-height: var(--ui-leading-tight); }
 .toolbar { display: flex; flex-wrap: wrap; gap: var(--ui-space-3); align-items: center; }
 .toolbar + * { margin-block-start: var(--ui-space-3); }
