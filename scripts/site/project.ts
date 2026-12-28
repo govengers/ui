@@ -26,7 +26,7 @@ export function projectItems(collection: Collection): Item[] {
   const shape = (name: keyof typeof shapes, description: string, first: string[]): Item => {
     const pieces = piecesOf(collection, [...shapes[name].map(({ path }) => path), 'templates/project/app-map.ts'])
     const order = [foundationName, ...first, ...new Set(pieces.flatMap(piece => collection.cards.find(card => card.name === piece)!.order)), 'project', 'project-docs', `project-${name}`]
-    return item(collection, { name: `project-${name}`, description, categories: ['project'], page: 'agents.md', packages: ['vue', 'vue-router', 'vue-i18n'], uses: order.slice(0, -1), files: shapes[name], meta: { order, messages: textsOf(messagesOf(shapes[name].map(({ path }) => read(collection, path)))) } })
+    return item(collection, { name: `project-${name}`, description, categories: ['project'], page: 'agents.md', packages: ['vue', 'vue-router', 'vue-i18n'], uses: order.slice(0, -1), files: shapes[name], meta: { order, livewire: name === 'livewire', messages: textsOf(messagesOf(shapes[name].map(({ path }) => read(collection, path)))) } })
   }
   return [
     item(collection, {
@@ -52,7 +52,7 @@ export function projectItems(collection: Collection): Item[] {
       ],
     }),
     shape('prototype', 'An application whose data lives in the browser until it has a server', ['mock-server']),
-    shape('livewire', 'An application with sign-in and live data from a govengers/livewire server', []),
+    shape('livewire', 'An application with sign-in and live data from a govengers/livewire server; it compiles once the server has generated src/api/', []),
   ]
 }
 

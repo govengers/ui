@@ -24,6 +24,8 @@ export default defineConfig({
       // govengers/auth: password, TOTP, OIDC and GitHub redirects, dev login, impersonation, /auth/me.
       // OIDC and GitHub: set the provider's ExternalURL to this dev server's origin so the callback comes back here.
       '^/auth/': { target: backend },
+      // The version of the server, which UpdateHint compares with the one that is open.
+      '^/version$': { target: backend },
     },
   },
 })
