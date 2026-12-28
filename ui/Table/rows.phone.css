@@ -55,10 +55,14 @@
   .ui-table__cell[data-phone="detail"][data-align="end"]:not([data-edit]) { flex: none; white-space: nowrap; }
   /* The ring of a value that can be pressed has room at its sides. */
   .ui-table__cell[data-phone="detail"]:not([data-edit]):has(button) { display: flex; align-self: center; align-items: center; overflow: clip; overflow-clip-margin: var(--ui-space-3); }
-  /* A finger needs its 44 px, and the line stays as high as its text. Not with a pointer: there a value takes
-     no more than its line, and what is taken back twice prints two lines over each other. */
+  /* A finger needs its 44 px, and what stands in the next line begins under them, or a press on one value
+     opens the other. The first of them reach up into the line of the name, which is no control of its own
+     there. With a pointer a value takes no more than its line. */
   @media (pointer: coarse) {
-    .ui-table__cell[data-phone="detail"]:not([data-edit]):has(button) { min-height: var(--ui-touch-min); margin-block: calc((1lh - var(--ui-touch-min)) / 2); }
+    .ui-table__row:has(> .ui-table__cell[data-phone="detail"]:not([data-edit]) button) { --_reach: calc((var(--ui-touch-min) - var(--ui-text-sm) * var(--ui-leading)) / 2); padding-block: var(--ui-space-3) var(--ui-space-1); }
+    .ui-table__row:has(> .ui-table__cell[data-phone="detail"]:not([data-edit]) button) > .ui-table__cell[data-phone="title"] { margin-block-end: calc(-1 * var(--_reach)); }
+    .ui-table__row:has(> .ui-table__cell[data-phone="detail"]:not([data-edit]) button) > .ui-table__cell[data-phone="detail"]:not([data-edit]) { align-self: center; }
+    .ui-table__cell[data-phone="detail"]:not([data-edit]):has(button) { min-height: var(--ui-touch-min); }
   }
 
   /* Fields stand under the two lines: a text with its name over it, a figure across from its name when it
