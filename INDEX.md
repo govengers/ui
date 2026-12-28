@@ -91,6 +91,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/Badge: A word or a number someone has to notice: a state, a count, a tag that can be taken away (chip, pill)
 - ui/BrandPanel: Ground in the brand's colours with a drawn pattern (hero panel)
 - ui/Card: One topic on one surface: title, actions, body, footer; as a whole a link when it has one (panel, box)
+- ui/Disclosure: A row, or a small line in a text, that opens what belongs to it (accordion)
 - ui/Icon: A Lucide icon by its name, in three sizes with one weight of line (symbol)
 
 ## Records
@@ -168,7 +169,6 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - patterns/working-without-a-backend.md: Clickable data in the browser until there is a server, then one file changes and no page (mock data)
 
 ## Not here, use this
-- accordion, collapsible, disclosure: the native `<details>` and `<summary>`
 - tags input, multi combobox, token field: Checkboxes in a `Field` with `group`, above a list `FacetFilter`
 - color picker, colour picker: the native `<input type="color">`
 - rating, stars: `RadioGroup`

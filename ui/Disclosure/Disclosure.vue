@@ -1,0 +1,147 @@
+<script lang="ts">
+/** What closes the others of a group. */
+const groups = new Map<string, Set<() => void>>()
+</script>
+
+<script setup lang="ts">
+// Disclosure: a row that opens what belongs to it, on the native <details>. The browser shows and hides
+// at once, and finds and links into what is closed; the script lets the height follow, in and out. So a
+// closing one stays `open` for the browser until its content has folded up. At rest nothing of this is
+// set, and what the browser opens by itself (a search in the page, a link to an anchor) is there at once.
+import { nextTick, ref, watch } from 'vue'
+import Icon from '../Icon/Icon.vue'
+
+const props = defineProps<{
+  /** What is inside, not "More". */
+  label?: string | undefined
+  /** At the end of the row: what one would open it for ("30 days net", "2 set"). */
+  hint?: string | undefined
+  /** The label is a heading of this level. */
+  level?: 2 | 3 | 4 | undefined
+  /** A small line in a text or a form, as wide as its words, in place of a row. */
+  quiet?: boolean | undefined
+  /** Of those with the same name only one is open. */
+  group?: string | undefined
+}>()
+const open = defineModel<boolean>('open', { default: false })
+const slots = defineSlots<{
+  /** `shown` is true from opening until it has folded up: `v-if="shown"` for what is expensive. */
+  default?: (props: { shown: boolean }) => unknown
+  label?: () => unknown
+  hint?: () => unknown
+}>()
+
+const row = ref<HTMLElement>()
+const fold = ref<HTMLElement>()
+/** The browser's own state. */
+const shown = ref(open.value)
+/** Without height: only at the start of the way in and at the end of the way out. */
+const folded = ref(false)
+const moving = ref(false)
+let turns = 0
+
+watch(open, async (now) => {
+  if (now) for (const close of groups.get(props.group ?? '') ?? []) if (close !== shut) close()
+  if (now === (shown.value && !folded.value)) return
+  const mine = ++turns
+  if (now && !moving.value) {
+    shown.value = folded.value = true
+    await nextTick()
+    if (mine !== turns) return
+    void fold.value?.offsetHeight // from here it grows
+  }
+  // What closes takes the focus out of it.
+  if (!now && fold.value?.contains(document.activeElement)) row.value?.focus({ preventScroll: true })
+  moving.value = true
+  folded.value = !now
+  await nextTick()
+  await Promise.allSettled((fold.value?.getAnimations?.() ?? []).map((motion) => motion.finished))
+  if (mine !== turns) return
+  moving.value = folded.value = false
+  shown.value = now
+  // Where the one above closed, the row that was pressed may have gone up out of sight.
+  if (now && props.group) row.value?.scrollIntoView?.({ block: 'nearest' })
+})
+
+/** The browser opened or closed it. */
+function follow(event: Event): void {
+  const native = (event.target as HTMLDetailsElement).open
+  if (native === shown.value) return
+  shown.value = open.value = native
+}
+
+function shut(): void {
+  open.value = false
+}
+watch(() => props.group, (name, _, leave) => {
+  if (!name) return
+  const group = groups.get(name) ?? new Set()
+  groups.set(name, group.add(shut))
+  leave(() => group.delete(shut) && group.size === 0 && groups.delete(name))
+}, { immediate: true })
+</script>
+
+<template>
+  <details class="ui-disclosure" :open="shown" :data-open="open || undefined" :data-quiet="quiet || undefined" @toggle="follow">
+    <summary ref="row" class="ui-disclosure__row" @click.prevent="open = !open">
+      <Icon name="chevron-right" class="ui-disclosure__chevron" />
+      <component :is="level ? `h${level}` : 'span'" class="ui-disclosure__label"><slot name="label">{{ label }}</slot></component>
+      <span v-if="hint || slots.hint" class="ui-disclosure__hint"><slot name="hint">{{ hint }}</slot></span>
+    </summary>
+    <div ref="fold" class="ui-disclosure__fold" :data-folded="folded || undefined" :data-moving="moving || undefined" @invalid.capture="open = true">
+      <div class="ui-disclosure__clip"><div class="ui-disclosure__content"><slot :shown="shown" /></div></div>
+    </div>
+  </details>
+</template>
+
+<style scoped>
+/* The sign fills the middle of its box: a quarter of the box less stands it on the edge of the text. */
+.ui-disclosure { --_mark: calc(0.75 * var(--ui-icon-md) + var(--ui-space-2)); min-width: 0; }
+.ui-disclosure:not([data-quiet]) + .ui-disclosure:not([data-quiet]) { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
+
+/* The ground under the pointer reaches past the words, the words stand on the edge of the text. */
+.ui-disclosure__row {
+  --_y: calc((var(--ui-control-h) - 1lh) / 2);
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--ui-space-4);
+  margin-inline: calc(-1 * var(--ui-space-2));
+  padding: var(--_y) var(--ui-space-2);
+  padding-inline-start: calc(var(--ui-space-2) + var(--_mark));
+  border-radius: var(--ui-radius-control);
+  overflow-wrap: anywhere;
+  list-style: none;
+  cursor: pointer;
+  transition: background-color var(--ui-duration-fast) var(--ui-ease), color var(--ui-duration-fast) var(--ui-ease);
+}
+.ui-disclosure__row::-webkit-details-marker { display: none; }
+.ui-disclosure__label { min-width: 0; font-family: inherit; font-size: inherit; font-weight: var(--ui-weight-medium); line-height: inherit; letter-spacing: inherit; text-wrap: pretty; }
+.ui-disclosure__hint { min-width: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); }
+
+/* In the middle of the first line. */
+.ui-disclosure__chevron { --_quarter: 90deg; position: absolute; inset-block-start: calc(var(--_y) + (1lh - var(--ui-icon-md)) / 2); inset-inline-start: calc(var(--ui-space-2) - 0.25 * var(--ui-icon-md)); color: var(--ui-muted); transition: rotate var(--ui-duration-move) var(--ui-ease); }
+[dir="rtl"] .ui-disclosure__chevron { --_quarter: -90deg; scale: -1 1; }
+.ui-disclosure[data-open] > .ui-disclosure__row > .ui-disclosure__chevron { rotate: var(--_quarter); }
+
+.ui-disclosure[data-quiet] > .ui-disclosure__row { --_y: calc((var(--ui-control-h-sm) - 1lh) / 2); width: fit-content; max-width: calc(100% + 2 * var(--ui-space-2)); justify-content: flex-start; column-gap: var(--ui-space-2); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
+
+@media (hover: hover) {
+  .ui-disclosure__row:hover { background: var(--ui-surface-2); color: var(--ui-ink); }
+}
+.ui-disclosure__row:active { background: var(--ui-surface-3); transition: none; }
+/* Inside: outside it would lie over the row above and the content below. */
+.ui-disclosure__row:focus-visible { outline-offset: -2px; }
+
+/* ---- the way: the grid row grows with what is in it, whatever that is ---- */
+.ui-disclosure__fold { display: grid; grid-template-rows: 1fr; }
+.ui-disclosure__fold[data-folded] { grid-template-rows: 0fr; opacity: 0; }
+.ui-disclosure__fold[data-moving] { transition: grid-template-rows var(--ui-duration-move) var(--ui-ease), opacity var(--ui-duration) var(--ui-ease); }
+.ui-disclosure__clip { min-width: 0; min-height: 0; }
+/* At rest nothing is cut: not a focus ring, not what hangs out of a field. */
+.ui-disclosure__fold:is([data-folded], [data-moving]) > .ui-disclosure__clip { overflow: clip; }
+.ui-disclosure__content { padding-block: var(--ui-space-1) var(--ui-space-5); padding-inline-start: var(--_mark); }
+.ui-disclosure[data-quiet] > .ui-disclosure__fold > .ui-disclosure__clip > .ui-disclosure__content { padding-block: var(--ui-space-2) var(--ui-space-1); padding-inline-start: 0; }
+</style>

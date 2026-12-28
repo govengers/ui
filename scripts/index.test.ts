@@ -94,10 +94,10 @@ describe('not here, use this', () => {
   const cards = readCards(repository)
 
   test('an entry goes once a card has one of its words', () => {
-    const entry = { words: ['accordion', 'disclosure'], use: '`<details>`' }
+    const entry = { words: ['carousel', 'slideshow'], use: '`Card`s in a grid' }
     expect(stillMissing(cards, [entry])).toEqual([entry])
-    expect(stillMissing([{ ...cards[0]!, name: 'Disclosure' }], [entry])).toEqual([])
-    expect(stillMissing([{ ...cards[0]!, intent: ['accordion'] }], [entry])).toEqual([])
+    expect(stillMissing([{ ...cards[0]!, name: 'Slideshow' }], [entry])).toEqual([])
+    expect(stillMissing([{ ...cards[0]!, intent: ['carousel'] }], [entry])).toEqual([])
   })
 
   test('what it offers exists: pieces, tokens', () => {
