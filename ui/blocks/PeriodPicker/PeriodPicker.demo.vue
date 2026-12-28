@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { formatDay, plus, today } from '../../dates'
 import Figure from '../../Figure/Figure.vue'
 import { formatCurrency, formatPercent } from '../../format'
-import { comparedPeriod, daysOf, kindOf, labelOf, periodOf, shiftPeriod, type Comparison, type Period, type PeriodMark } from './period'
+import { comparedPeriod, daysOf, kindOf, labelOf, monthsOf, periodOf, shiftPeriod, type Comparison, type Period, type PeriodMark } from './period'
 import PeriodPicker from './PeriodPicker.vue'
 
 const { t, locale } = useI18n()
@@ -42,6 +42,10 @@ const comparison = ref<Comparison>('previous')
 const against = computed(() => comparedPeriod(period.value, comparison.value, { min: first }))
 /** The sum of a quarter that is not over is no answer to the one before: it says until when it counts. */
 const unfinished = computed(() => daysOf(period.value).to > now)
+/** The books begin in the middle of a quarter: it has what is in them, and says since when. */
+const begins = computed(() => daysOf(period.value).from < daysOf(first).from)
+const revenue = computed(() => sum(period.value) - (begins.value ? monthsOf(period.value.slice(0, 4)).filter((each) => each < first && each >= daysOf(period.value).from.slice(0, 7)).reduce((total, each) => total + taken(each), 0) : 0))
+const long = (day: string): string => formatDay(day, locale.value, { day: 'numeric', month: 'long' })
 
 // ---- a year that begins in April ----
 const season = ref<Period>(periodOf(now, 'year', 4))
@@ -60,13 +64,13 @@ onMounted(() => setTimeout(() => matchMedia('(min-width: 48rem)').matches && doc
     <h2>The VAT return, month by month</h2>
     <div class="return">
       <PeriodPicker ref="picker" v-model="month" label="Month of the return" :kinds="['month']" :marks="stateOf" :min="first" :max="running" />
-      <Figure size="lg" :label="stateOf(month)?.closed ? 'Paid' : stateOf(month) ? `To pay, ${stateOf(month)!.label.toLowerCase()}` : 'So far this month'" :value="vat" :format="money" :note="`${formatPercent(0.19, locale)} of ${money(sum(month))} in sales`" still />
+      <Figure size="lg" :label="stateOf(month)?.closed ? stateOf(month)!.label : stateOf(month) ? `To pay, ${stateOf(month)!.label.toLowerCase()}` : 'So far this month'" :value="vat" :format="money" :note="`${formatPercent(0.19, locale)} of ${money(sum(month))} in sales`" still />
     </div>
   </section>
   <section>
     <h2>A report, compared with the period before or a year earlier</h2>
     <PeriodPicker v-model="period" v-model:comparison="comparison" :min="first" :max="running" />
-    <Figure size="lg" :label="unfinished ? `Revenue until ${formatDay(now, locale, { day: 'numeric', month: 'long' })}` : 'Revenue'" :value="sum(period)" :format="money" :compare="against ? { value: sum(against), label: `in ${unfinished ? 'all of ' : ''}${labelOf(against, t, locale)}` } : undefined" relative better="more" still />
+    <Figure :label="unfinished ? `Revenue until ${long(now)}` : begins ? `Revenue since the books began on ${long(daysOf(first).from)}` : 'Revenue'" :value="revenue" :format="money" :compare="against ? { value: sum(against), label: `in ${unfinished ? 'all of ' : ''}${labelOf(against, t, locale)}` } : undefined" relative better="more" still />
   </section>
   <section>
     <h2>A year of the books that begins in April</h2>

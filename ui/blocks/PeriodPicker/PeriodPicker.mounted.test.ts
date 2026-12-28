@@ -54,7 +54,7 @@ test('a closed month says so in the button and in the panel, and can still be op
   const { value, trigger, cell, press, root } = await picker('2026-11', { marks, label: 'Month of the return', kinds: ['month'] })
   expect(trigger.getAttribute('aria-label')).toBe('Month of the return: November 2026, Due on Thursday')
   await press(trigger)
-  expect(cell('2026-10')!.getAttribute('aria-label')).toBe('October 2026, Filed on 09.11.2026')
+  expect(cell('2026-10')!.getAttribute('aria-label')).toBe('October 2026, Filed on 09.11.2026, Closed')
   expect(cell('2026-Q4')).toBeNull()
   expect(root.querySelector('.ui-period-panel__line')!.textContent).toBe('Nov 2026Due on Thursday')
   await press(cell('2026-10')!)
@@ -62,16 +62,17 @@ test('a closed month says so in the button and in the panel, and can still be op
   expect(trigger.getAttribute('aria-label')).toContain('Filed on 09.11.2026')
 })
 
-test('closed months are one ground with one lock where it ends, or the year', async () => {
+test('closed months are one ground, and only the chosen one has a lock', async () => {
   const { trigger, press, root } = await picker('2026-11', { marks: (period: Period) => (period.length === 7 && !period.includes('Q') ? marks(period) : undefined) })
   await press(trigger)
   const cells = (selector: string): (string | undefined)[] => [...root.querySelectorAll<HTMLElement>(`${selector} [data-period]`)].map((each) => each.dataset['period'])
   const locks = (): (string | undefined)[] => [...root.querySelectorAll('.ui-period-panel__mark:not([data-quiet]):has(svg)')].map((each) => each.closest<HTMLElement>('[data-period]')!.dataset['period'])
   expect(cells('[data-closed]')).toHaveLength(10)
   // A row ends at its quarter, which has no mark of its own.
-  expect([cells('[data-begins]'), cells('[data-ends]'), locks()]).toEqual([['2026-01', '2026-04', '2026-07', '2026-10'], ['2026-03', '2026-06', '2026-09', '2026-10'], ['2026-10']])
-  await press(root.querySelector<HTMLButtonElement>('[aria-label="Previous year"]')!)
-  expect(locks()).toEqual(['2025-12'])
+  expect([cells('[data-begins]'), cells('[data-ends]'), locks()]).toEqual([['2026-01', '2026-04', '2026-07', '2026-10'], ['2026-03', '2026-06', '2026-09', '2026-10'], []])
+  await press(root.querySelector<HTMLButtonElement>('[data-period="2026-08"]')!)
+  await press(trigger)
+  expect(locks()).toEqual(['2026-08'])
 })
 
 test('a quarter shows its months, and an arrow after it goes by quarters', async () => {
@@ -163,4 +164,24 @@ test('the running period is told, and a limit in the words of what is chosen', a
   await press(trigger)
   expect([cell('2026')!.getAttribute('aria-current'), cell('2025')!.getAttribute('aria-current')]).toEqual(['date', null])
   expect(root.querySelector('.ui-period-panel__line')!.textContent).toBe('Not after 2026')
+})
+
+test('the line leaves the chosen month with its year, and the ground of closed months has its word', async () => {
+  const { trigger, press, root } = await picker('2026-11', { marks, kinds: ['month'] })
+  await press(trigger)
+  const line = (): string => root.querySelector('.ui-period-panel__line')!.textContent!
+  expect([line(), root.querySelector('.ui-period-panel__line .ui-period-panel__dot')!.getAttribute('data-tone')]).toEqual(['Nov 2026Due on Thursday', 'warning'])
+  expect(root.querySelector('.ui-period-panel__legend')!.textContent!.trim()).toBe('Closed')
+  await press(root.querySelector<HTMLElement>('[aria-label="Previous year"]')!)
+  expect(line()).toBe('')
+})
+
+test('a comparison that cannot be is explained, and comes back', async () => {
+  const { trigger, press, root, value } = await picker('2024-Q3', { min: '2024-05', comparison: 'previous' })
+  await press(trigger)
+  const field = (): string => root.querySelector('.ui-period-panel > .ui-field')!.textContent!
+  expect(field()).toContain('Q2 2024 cannot be compared with. Not before May 2024.')
+  value.value = '2024-Q4'
+  await drawn()
+  expect([field().includes('cannot be'), trigger.textContent!.includes('vs. Q3 2024')]).toEqual([false, true])
 })

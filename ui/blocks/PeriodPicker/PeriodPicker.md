@@ -2,7 +2,7 @@
 name: PeriodPicker
 tier: block
 group: Input
-line: A month, a quarter or a year of the books, with a lock on closed ones
+line: A month, a quarter or a year of the books, with the closed ones on a ground of their own
 intent: [accounting period, month picker, quarter picker, year picker, fiscal year, previous month, next month, closed month, billing month, reporting period]
 uses: [Button, dates, Field, Icon, now, Popover, SegmentedControl]
 livewire: false
@@ -13,7 +13,7 @@ laws: [jakobs-law, law-of-common-region]
 # PeriodPicker
 
 A button that says the period, an arrow on each side for the one before and after, and a panel with the year: twelve months, the
-quarters at the ends of their rows, the whole year below. A closed period carries a lock, one that waits for somebody a
+quarters at the ends of their rows, the whole year below. A closed period lies on a quiet ground, one that waits for somebody a
 dot, and the line under the year says what it is: "Filed on 09.11.2026". The arrows stand still while the name changes.
 
 ## When to use it
@@ -48,9 +48,9 @@ Do not load:
 |------|------|---------|-------|
 | `modelValue` | `Period` | required | v-model. `2026-11`, `2026-Q4` or `2026` |
 | `kinds` | `PeriodKind[]` | all three | what can be chosen: `month`, `quarter`, `year`. Years alone stand twelve on a page |
-| `marks` | `(period) => { label, closed?, tone? } \| undefined` | none | `closed` lies on a quiet ground with a lock where it ends, else a dot in the `tone`. A closed period can still be chosen |
+| `marks` | `(period) => { label, closed?, tone? } \| undefined` | none | `closed` lies on a quiet ground that is named beside the year, else a dot in the `tone`. A closed period can still be chosen |
 | `min`, `max` | `Period` | none | the first and the last one there is, of any kind. A quarter that has begun counts as reached |
-| `comparison` | `none \| previous \| year` | not offered | v-model:comparison: what the period is compared with. What begins before `min` cannot be chosen |
+| `comparison` | `none \| previous \| year` | not offered | v-model:comparison: what the period is compared with. What begins before `min` cannot be chosen; where it was chosen before, the panel says why nothing is compared |
 | `yearStarts` | `1` to `12` | `1` | the month a year of the books begins in |
 | `label` | `string` | "Period" | what the period is of, in the name of the button |
 
@@ -110,7 +110,8 @@ After an arrow the new name, and in the panel the new year, comes in from its si
 ## Texts
 
 `ui.period`, `ui.choosePeriod`, `ui.quarterOf`, `ui.wholeYear`, `ui.previousMonth` to `ui.nextYear`, `ui.previousQuarter`, `ui.nextQuarter`,
-`ui.earlierYears`, `ui.laterYears`, `ui.notBefore`, `ui.notAfter`, `ui.compareWith`, `ui.compareNone`, `ui.comparedWith`, `ui.versus`.
+`ui.earlierYears`, `ui.laterYears`, `ui.notBefore`, `ui.notAfter`, `ui.compareWith`, `ui.compareNone`, `ui.compareMissing`,
+`ui.comparedWith`, `ui.versus`, `ui.periodClosed`.
 
 ## Agent
 
@@ -124,5 +125,5 @@ The button is named "Period: November 2026, Filed on 09.11.2026". Each cell has 
 - `marks` is asked for quarters and years, too. Answer `undefined` for a kind that has none. The line under the year puts the
   name in front: "Oct 2026 Filed on 09.11.2026".
 - A period that is not over is smaller than the whole one before it. Say until when the figure counts.
-- The lock tells, it does not forbid: closed months are opened to be read. What cannot be changed in them, the page says.
+- The ground tells, and the lock on the chosen one; they do not forbid: closed months are opened to be read. What cannot be changed in them, the page says.
 - On paper it is the name of the period: no arrows, no box.

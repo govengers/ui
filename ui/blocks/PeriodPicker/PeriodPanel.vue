@@ -75,13 +75,14 @@ const span = computed(() => {
 /** The shortest kind there is to choose; the others are sums of it. */
 const smallest = computed(() => (['month', 'quarter', 'year'] as const).find((kind) => props.kinds.includes(kind)))
 const closed = (period: Period | undefined): boolean => period !== undefined && props.marks?.(period)?.closed === true
-/** Closed months are the normal case and lie on one quiet ground; the lock stands where they end, or the year, and on the chosen one. */
+/** Closed months are the normal case and lie on one quiet ground, which has its word beside the year. Only the chosen one, which has another
+    ground, carries the lock itself: one at the end of the row was read as the only month that is closed. */
 function shutOf(period: Period, row: readonly Period[]) {
   if (!closed(period)) return undefined
   const beside = (by: number): boolean => row.some((each) => each === shiftPeriod(period, by)) && closed(shiftPeriod(period, by))
-  const next = shiftPeriod(period, 1)
-  return { begins: !beside(-1), ends: !beside(1), lock: !closed(next) || !flat.value.includes(next) || period === props.modelValue }
+  return { begins: !beside(-1), ends: !beside(1), lock: period === props.modelValue }
 }
+const shuts = computed(() => flat.value.some(closed))
 const cells = computed(() => rows.value.map((row) => row.map((period) => {
   const { from, to } = daysOf(period, props.starts)
   const [mark, reason, kind] = [props.marks?.(period), reasonOf(period), kindOf(period)]
@@ -89,7 +90,7 @@ const cells = computed(() => rows.value.map((row) => row.map((period) => {
     period, mark, reason, kind,
     shut: shutOf(period, row),
     text: kind === 'month' ? monthNames(locale.value, 'short')[Number(period.slice(5)) - 1] : kind === 'quarter' ? period.slice(-2) : page.value > 1 ? yearName(period, props.starts) : t('ui.wholeYear', { year: yearName(period, props.starts) }),
-    label: [name(period), mark?.label, reason].filter(Boolean).join(', '),
+    label: [name(period), mark?.label, mark?.closed && mark.label !== t('ui.periodClosed') && t('ui.periodClosed'), reason].filter(Boolean).join(', '),
     chosen: period === props.modelValue,
     within: span.value !== undefined && from >= span.value.from && to <= span.value.to,
     sum: kind !== smallest.value,
@@ -152,11 +153,12 @@ function press(period: Period, reason: string | undefined): void {
 // ---- the line below: what the period under the pointer or the keys is about; its name has the same words ----
 const speaks = computed(() => Boolean(props.marks || props.min || props.max))
 const line = computed(() => {
-  const period = pointed.value ?? focused.value ?? told.value ?? props.modelValue
-  const mark = props.marks?.(period)
-  const about = [mark?.label, reasonOf(period)].filter(Boolean).join('. ')
+  // The chosen one as long as it is on the screen.
+  const period = [pointed.value, focused.value, told.value, props.modelValue].find((each) => each !== undefined && flat.value.includes(each))
+  const mark = period === undefined ? undefined : props.marks?.(period)
+  const about = period === undefined ? '' : [mark?.label, reasonOf(period)].filter(Boolean).join('. ')
   // At rest: from when, or until when.
-  return { closed: mark?.closed, period: about && name(period, true), text: about || (props.min ? t('ui.notBefore', { day: limit('min') }) : props.max ? t('ui.notAfter', { day: limit('max') }) : '') }
+  return { mark, period: about && name(period!, true), text: about || (props.min ? t('ui.notBefore', { day: limit('min') }) : props.max ? t('ui.notAfter', { day: limit('max') }) : '') }
 })
 
 const comparisons = computed(() => (['none', 'previous', 'year'] as const)
@@ -164,6 +166,12 @@ const comparisons = computed(() => (['none', 'previous', 'year'] as const)
   .filter((value) => value !== 'year' || kindOf(props.modelValue) !== 'year')
   .map((value) => ({ value, label: value === 'none' ? t('ui.compareNone') : name(comparedPeriod(props.modelValue, value)!, true), disabled: value !== 'none' && !comparedPeriod(props.modelValue, value, { min: props.min, starts: props.starts }) })))
 const compared = computed(() => (props.comparison === 'year' && kindOf(props.modelValue) === 'year' ? 'previous' : props.comparison))
+
+/** What was chosen and cannot be for this period is not left out in silence; with the next one it is back. */
+const missing = computed(() => {
+  const chosen = comparisons.value.find(({ value }) => value === compared.value)
+  return chosen?.disabled ? `${t('ui.compareMissing', { period: chosen.label })} ${t('ui.notBefore', { day: limit('min') })}.` : undefined
+})
 
 const title = computed(() => (page.value > 1 ? `${year.value} – ${year.value + 11}` : yearName(String(year.value), props.starts)))
 const turns = computed(() => (page.value > 1 ? [t('ui.earlierYears'), t('ui.laterYears')] : [t('ui.previousYear'), t('ui.nextYear')]))
@@ -183,6 +191,7 @@ defineExpose({
     <div ref="root" class="ui-period-panel__year" role="group" :aria-label="t('ui.choosePeriod')" @keydown="onKeydown" @pointermove="onPoint" @pointerleave="pointed = undefined" @focusin="focused = under($event)" @focusout="focused = undefined">
       <div class="ui-period-panel__head">
         <span class="ui-period-panel__title" aria-live="polite">{{ title }}</span>
+        <span v-if="shuts" class="ui-period-panel__legend" aria-hidden="true">{{ t('ui.periodClosed') }}</span>
         <Button size="sm" variant="ghost" :label="turns[0]" :disabled="!reaches(-1)" @click="show(-1, true)"><template #icon><Icon name="chevron-left" class="ui-period-panel__arrow" /></template></Button>
         <Button size="sm" variant="ghost" :label="turns[1]" :disabled="!reaches(1)" @click="show(1, true)"><template #icon><Icon name="chevron-right" class="ui-period-panel__arrow" /></template></Button>
       </div>
@@ -208,9 +217,9 @@ defineExpose({
           </div>
         </div>
       </div>
-      <p v-if="speaks" class="ui-period-panel__line" aria-hidden="true"><Icon v-if="line.closed" name="lock" size="sm" /><span v-if="line.period" class="ui-period-panel__which">{{ line.period }}</span>{{ line.text }}</p>
+      <p v-if="speaks" class="ui-period-panel__line" aria-hidden="true"><Icon v-if="line.mark?.closed" name="lock" size="sm" /><span v-else-if="line.mark" class="ui-period-panel__dot" :data-tone="line.mark.tone" /><span v-if="line.period" class="ui-period-panel__which">{{ line.period }}</span>{{ line.text }}</p>
     </div>
-    <Field v-if="comparison !== undefined" :label="t('ui.compareWith')" group>
+    <Field v-if="comparison !== undefined" :label="t('ui.compareWith')" :hint="missing" group>
       <SegmentedControl :model-value="compared" :options="comparisons" size="sm" block @update:model-value="emit('update:comparison', $event)" />
     </Field>
   </div>
@@ -279,13 +288,17 @@ defineExpose({
 
 /* There from the start, so nothing jumps when a period has something to say. */
 .ui-period-panel__line { display: flex; align-items: center; gap: var(--ui-space-1); min-height: 1lh; margin-block-start: var(--ui-space-2); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
-.ui-period-panel__line .ui-icon { color: var(--ui-muted); }
+.ui-period-panel__line > :is(.ui-icon, .ui-period-panel__dot) { flex: none; margin-inline-end: var(--ui-space-1); color: var(--ui-muted); }
+/* A piece of the ground with its word. */
+.ui-period-panel__legend { display: flex; align-items: center; gap: var(--ui-space-2); margin-inline-end: var(--ui-space-2); color: var(--ui-ink-2); font-size: var(--ui-text-xs); }
+.ui-period-panel__legend::before { width: 0.875rem; height: 0.875rem; background: var(--ui-sunk); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-sm); content: ""; }
 .ui-period-panel__which { margin-inline-end: var(--ui-space-2); color: var(--ui-muted); white-space: nowrap; }
 @media (forced-colors: active) {
   .ui-period-panel__period[aria-pressed="true"] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
   .ui-period-panel__cell[data-within] { outline: 1px solid Highlight; outline-offset: -1px; }
   .ui-period-panel__dot { background: CanvasText; }
   /* No grounds here: every closed one has its lock, and only the current one a box. */
+  .ui-period-panel__legend { display: none; }
   .ui-period-panel__mark[data-quiet] { display: flex; }
   .ui-period-panel__period:not([data-current]) { border-color: Canvas; }
   .ui-period-panel__period[aria-disabled] { color: GrayText; }
