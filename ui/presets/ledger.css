@@ -33,8 +33,9 @@
   --ui-nav-current: var(--ui-bg);
   --ui-on-nav-current: var(--ui-ink);
   --ui-nav-line: transparent;
+  --ui-nav-edge: 0px;
   --ui-nav-focus: var(--ui-on-chrome);
-  --ui-nav-drop: 0.5rem;
+  --ui-nav-drop: var(--ui-nav-inset);
   --ui-nav-weight: var(--ui-weight-semibold);
   --ui-nav-count: light-dark(#33694c, #3f7d5c);
   --ui-on-nav-count: light-dark(#ffffff, #ffffff);
@@ -98,6 +99,7 @@
   --ui-shadow-sm: none;
   --ui-shadow-md: 0 3px 0 rgb(18 38 27 / 0.16);
   --ui-shadow-lg: 0 10px 28px rgb(10 24 16 / 0.34);
+  --ui-scrim: light-dark(rgb(16 38 26 / 0.52), rgb(4 14 9 / 0.68));
 
   /* A line to write on, and sections of the page under a rule. */
   --ui-field-box: 0;
