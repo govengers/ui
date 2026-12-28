@@ -16,7 +16,7 @@ One record (D33), written for a customer: the header with the back link, the sta
 "customer since" line and Delete; the record's fields as an inline edit form that saves only the
 touched fields; the status lifecycle with its allowed transitions; the customer's recent orders
 with a link to the full list. Not found, refused and stale are handled once for the whole page.
-Width `page`: form and status side by side (stacked below about 50rem), the related list below
+Width `page`: form and status side by side (stacked below about 50rem, and in a look whose cards carry their titles in a margin), the related list below
 at full width.
 
 ## When to use it

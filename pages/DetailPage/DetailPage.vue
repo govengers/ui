@@ -178,4 +178,6 @@ useAgentAction(deleteCustomer, () => remove())
 <style scoped>
 /* Form and status side by side, the related list below at full width: its columns need it. */
 .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--ui-space-6); align-items: start; }
+/* Under each other where a Card carries its title in a margin: beside each other neither has the room for it. */
+@container style(--ui-card-title: beside) { .columns { grid-template-columns: minmax(0, 1fr); gap: inherit; } }
 </style>
