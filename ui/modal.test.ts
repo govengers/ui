@@ -48,10 +48,15 @@ describe('opening', () => {
     expect(document.activeElement).toBe(find('input'))
   })
   test('autofocus on an element is left to the browser', async () => {
-    const open = ref(true)
-    const { find } = show(open, {}, () => [h('input', { name: 'a' }), h('input', { name: 'b', autofocus: true })])
-    await settle(1)
-    expect(document.activeElement).not.toBe(find('input[name="a"]'))
+    const proto = HTMLDialogElement.prototype
+    const { showModal } = proto
+    // What a browser does with it.
+    proto.showModal = function () { showModal.call(this); (this.autofocus ? this : this.querySelector<HTMLElement>('[autofocus]'))?.focus() }
+    try {
+      const { find } = show(ref(true), {}, () => [h('input', { name: 'a' }), h('input', { name: 'b', autofocus: '' })])
+      await settle(1)
+      expect(document.activeElement).toBe(find('input[name="b"]'))
+    } finally { proto.showModal = showModal }
   })
   test('open from the start works', async () => {
     const { dialog } = show(ref(true))
@@ -242,6 +247,23 @@ describe('closing by the person', () => {
     press(dialog)
     await settle(1)
     expect(open.value).toBe(true)
+  })
+  test('a browser that closes it at the second Escape without asking: it stands open again, and mayClose is asked', async () => {
+    const open = ref(true)
+    let asked = 0
+    let may = false
+    const { dialog, find } = show(open, { mayClose: () => { asked++; return may } })
+    await settle(1)
+    find('input').focus()
+    // Chrome, with no press since the last one: the cancel cannot be prevented.
+    const force = (): void => { dialog.dispatchEvent(new Event('cancel')); dialog.close() }
+    force()
+    await settle(1)
+    expect([asked, open.value, dialog.open, closed, topModal.value === dialog, document.activeElement === find('input')]).toEqual([1, true, true, 0, true, true])
+    may = true
+    force()
+    await settle(1)
+    expect([asked, open.value, dialog.open, closed, topModal.value]).toEqual([2, false, false, 1, null])
   })
   test('mayClose is asked once, and its no keeps it open', async () => {
     const open = ref(true)
@@ -605,6 +627,25 @@ test('kept by <KeepAlive> while the page shows another one: closed, and the page
   at.value = 'two'
   await settle(2)
   expect([open.value, topModal.value, page.style.overflow]).toEqual([false, null, ''])
+})
+
+test('opened while <KeepAlive> shows another page: it waits, locks nothing, and is there when its page comes back', async () => {
+  const [open, at] = [ref(false), ref('one')]
+  const One = defineComponent({ name: 'One', setup() {
+    const dialog = ref<HTMLDialogElement | null>(null)
+    const modal = useModal(dialog, open)
+    return () => h('div', h('dialog', { ref: dialog, ...modal.bind.value }, h('input')))
+  } })
+  views.push(mount(defineComponent(() => () => h(KeepAlive, () => (at.value === 'one' ? h(One) : h('p', 'Two'))))))
+  await settle(1)
+  at.value = 'two'
+  await settle(1)
+  open.value = true
+  await settle(1)
+  expect([topModal.value, page.style.overflow]).toEqual([null, ''])
+  at.value = 'one'
+  await settle(1)
+  expect([topModal.value?.open, page.style.overflow]).toEqual([true, 'hidden'])
 })
 
 test('the answer to a question of a page that is gone closes nothing on the next one', async () => {

@@ -2,7 +2,7 @@
 // platform traps the focus and keeps the page inert (D9); this adds what it leaves open: a way out
 // that is seen in every browser, a page that does not scroll underneath, one press that acts once,
 // a running call that cannot be closed over, and focus that always finds a place.
-import { computed, onBeforeUnmount, onDeactivated, onMounted, shallowReactive, toValue, watch, type ComputedRef, type MaybeRefOrGetter, type Ref } from 'vue'
+import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowReactive, toValue, watch, type ComputedRef, type MaybeRefOrGetter, type Ref } from 'vue'
 import { controlsIn, firstStop, hold, rememberFocus } from './focus'
 
 type Flag = MaybeRefOrGetter<boolean | undefined>
@@ -74,11 +74,14 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
   /** The turn whose question to the person is out. */
   let asking: number | undefined
   let pressedGround = false
+  /** The browser closes it although it asks first, and what had the focus then. */
+  let forced: { focus: Element | null } | undefined
   let offKeyboard = (): void => undefined
 
   function enter(): void {
     const dialog = element.value
-    if (!dialog || inline()) return
+    // Kept by <KeepAlive> on no page: it opens when that comes back.
+    if (!dialog?.isConnected || inline()) return
     // Opened again on its way out: it turns round where it is.
     if (dialog.open) return void delete dialog.dataset['closing']
     // Safari gives a pressed button no focus: then it is the control pressed last.
@@ -134,7 +137,19 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
   // The browser closed it by itself (a form with method="dialog", a second Escape). The event of our
   // own closing comes later: by then it is released, or stands open again.
   function onClose(): void {
-    if (!element.value?.open) gone()
+    const dialog = element.value
+    if (dialog?.open) return
+    const { focus } = forced ?? {}
+    if (!forced || !dialog || !entry) return gone()
+    forced = undefined
+    // Up again before a frame shows it closed. The dialog takes the focus first: no field may open its list.
+    dialog.autofocus = true
+    dialog.tabIndex = -1
+    dialog.showModal()
+    dialog.autofocus = false
+    if (focus instanceof HTMLElement && dialog.contains(focus)) focus.focus({ preventScroll: true })
+    dialog.removeAttribute('tabindex')
+    void close()
   }
 
   /** Closes the element and gives back what it took: the scrolling, the focus. */
@@ -187,6 +202,8 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
   // Escape and the back gesture. An <input type="file"> sends a cancel that bubbles: not this one.
   function onCancel(event: Event): void {
     if (event.target !== element.value) return
+    // Chrome lets a page refuse one Escape. A second one without a press in between closes it, whatever the page says.
+    if (!event.cancelable && options.mayClose) return void (forced = { focus: document.activeElement })
     event.preventDefault()
     if (toValue(options.persistent) !== true) void close()
   }
@@ -227,6 +244,7 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
   }, { flush: 'post' })
   followPresses()
   onMounted(() => { if (open.value) enter() })
+  onActivated(() => { if (open.value) enter() })
   /** Off the page: an answer that is still out is about nothing any more. */
   const off = (end: () => unknown) => (): void => {
     turn += 1

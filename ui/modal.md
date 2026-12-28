@@ -107,6 +107,7 @@ half way it turns round.
 - A modal that stands inside another closes with it.
 - `v-if` on the `<dialog>`, a record that was deleted: it counts as closed, and the model says so. `inline` is settled once, not
   switched while it is mounted.
+- Chrome lets a page refuse one Escape and closes the dialog at the next one if nothing was pressed in between. With `mayClose` it then stands open again before anybody sees it closed, and asks.
 - A button of a `<form method="dialog">` closes like the X: not while `busy`, and `mayClose` is asked.
 - `--ui-keyboard` on the open dialog is how much of the screen the keyboard of a phone covers: a panel at the
   bottom adds it to its distance and takes it off its height. Measured with a stubbed viewport only, not on a phone.
