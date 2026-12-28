@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Badge from '../Badge/Badge.vue'
 import Button from '../Button/Button.vue'
@@ -36,15 +36,18 @@ function cancel(delivery: Delivery): void {
   wanted.value[delivery.number] = { ...delivery }
   moving.value = undefined
 }
-const { form, busy, error, errors, clear } = useSubmit(async () => {
-  // What was sent counts, whatever is changed in the form while it is on its way.
-  const sent = { ...wanted.value[moving.value!]! }
+async function move(number: string): Promise<void> {
+  const sent = { ...wanted.value[number]! }
+  const planned = deliveries.value.find((each) => each.number === number)!
+  if (whenOf(sent) === whenOf(planned)) throw Object.assign(new Error('planned already'), { fields: { date: 'That is when it is planned. Choose another day or time.' } })
   await wait(700)
-  deliveries.value = deliveries.value.map((each) => (each.number === sent.number ? sent : each))
-  wanted.value[sent.number] = { ...sent }
+  deliveries.value = deliveries.value.map((each) => (each.number === number ? sent : each))
+  wanted.value[number] = { ...sent }
   said.value = `${sent.customer} now gets it on ${whenOf(sent)}`
-  if (moving.value === sent.number) moving.value = undefined
-})
+  if (moving.value === number) moving.value = undefined
+}
+/** Each row sends for itself: the next one can be moved while the first is on its way. */
+const sending = Object.fromEntries(deliveries.value.map(({ number }) => [number, reactive(useSubmit(() => move(number)))]))
 
 const order = 18430
 const costs: [string, number][] = [['Material', 12877.4], ['Freight', 940], ['Packing', 300]]
@@ -69,17 +72,17 @@ const shown = computed(() => carriers.filter(({ name }) => chosen.value.length =
     <ul class="deliveries">
       <li v-for="delivery in deliveries" :key="delivery.number">
         <span class="what"><strong>{{ delivery.customer }}</strong><span class="quiet">{{ whenOf(delivery) }}</span></span>
-        <Popover :model-value="moving === delivery.number" :title="`Delivery to ${delivery.customer}`" align="end" @update:model-value="(open) => { if (open) { clear(); moving = delivery.number } else if (moving === delivery.number) moving = undefined }">
+        <Popover :model-value="moving === delivery.number" :title="`Delivery to ${delivery.customer}`" align="end" @update:model-value="(open) => { if (open) { sending[delivery.number]!.clear(); moving = delivery.number } else if (moving === delivery.number) moving = undefined }">
           <template #trigger="{ toggle, expanded }"><Button size="sm" v-bind="expanded" :aria-label="`Move the delivery to ${delivery.customer}`" @click="toggle">Move</Button></template>
-          <form :id="`move-${delivery.number}`" v-bind="form" class="form">
+          <form :id="`move-${delivery.number}`" v-bind="sending[delivery.number]!.form" class="form">
             <p class="quiet">Planned for {{ whenOf(delivery) }}. Elbe Kurier confirms a new day by email.</p>
-            <Field label="Day" :error="errors.date" required><DateField v-model="wanted[delivery.number]!.date" name="date" min="2027-01-04" :readonly="busy" /></Field>
-            <Field label="Between" group><RadioGroup v-model="wanted[delivery.number]!.window" name="window" :options="windows" /></Field>
-            <p v-if="error" role="alert">{{ error }}</p>
+            <Field label="Day" :error="sending[delivery.number]!.errors['date']" required><DateField v-model="wanted[delivery.number]!.date" name="date" min="2027-01-04" :readonly="sending[delivery.number]!.busy" /></Field>
+            <Field label="Between" group><RadioGroup v-model="wanted[delivery.number]!.window" name="window" :options="windows" :disabled="sending[delivery.number]!.busy" /></Field>
+            <p v-if="sending[delivery.number]!.error" role="alert">{{ sending[delivery.number]!.error }}</p>
           </form>
           <template #actions>
-            <Button variant="ghost" :disabled="busy" @click="cancel(delivery)">Cancel</Button>
-            <Button type="submit" :form="`move-${delivery.number}`" variant="primary" data-action="moveDelivery" :loading="busy">Move delivery</Button>
+            <Button variant="ghost" :disabled="sending[delivery.number]!.busy" @click="cancel(delivery)">Cancel</Button>
+            <Button type="submit" :form="`move-${delivery.number}`" variant="primary" data-action="moveDelivery" :loading="sending[delivery.number]!.busy">Move delivery</Button>
           </template>
         </Popover>
       </li>
@@ -119,13 +122,13 @@ const shown = computed(() => carriers.filter(({ name }) => chosen.value.length =
     </p>
   </section>
   <section>
-    <h2>A note beside its button, and one at the end of a row</h2>
+    <h2>Notes of a delivery</h2>
     <div class="row apart">
-      <Popover label="Note" placement="end">
+      <Popover label="Delivery note" placement="end">
         <template #trigger="{ toggle, expanded }"><Button v-bind="expanded" @click="toggle"><template #icon><Icon name="message-square" /></template>Delivery note</Button></template>
         <p class="note">Signed by Ines Duarte at 09:20, two boxes short.</p>
       </Popover>
-      <Popover label="Note" align="end">
+      <Popover label="Note for the driver" align="end">
         <template #trigger="{ toggle, expanded }"><Button v-bind="expanded" @click="toggle"><template #icon><Icon name="message-square" /></template>Note for the driver</Button></template>
         <p class="note">Ring at gate 3, the bell at the front does not work.</p>
       </Popover>

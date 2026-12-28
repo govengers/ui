@@ -64,7 +64,7 @@ Do not load:
 | `modelValue` | `boolean` | `false` | open state, `v-model`; works without it too |
 | `title` | `string` | none | the heading of the panel, and its name. With it, or with `actions`, the content is padded |
 | `label` | `string` | none | the name of a panel without a heading |
-| `placement` | `auto \| bottom \| top \| end \| start` | `auto` | `bottom` and `top` are kept while the panel fits there or has 16rem to scroll in; `end` and `start` put it beside the trigger, on the other side where only that has room |
+| `placement` | `auto \| bottom \| top \| end \| start` | `auto` | `bottom` and `top` are kept while the panel fits there or has 16rem to scroll in; `end` and `start` put it beside the trigger, on the other side where only that has room, and as `auto` where neither has |
 | `align` | `start \| center \| end` | `start` | what of the panel lines up with the trigger |
 | `matchWidth` | `boolean` | `false` | the panel is at least as wide as the trigger |
 | `whole` | `boolean` | `false` | read as a whole, as a calendar is: where it fits neither above nor below it lies over the trigger instead of being scrolled |

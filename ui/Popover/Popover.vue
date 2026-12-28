@@ -75,7 +75,7 @@ function show(): void {
   if (!element || isOpen()) return
   stay(element)
   if (!props.autofocus) return
-  const first = (): HTMLElement | undefined => element.querySelector<HTMLElement>('[autofocus]:not(:disabled)') ?? firstStop(element)
+  const first = (): HTMLElement | undefined => controlsIn(element).find((control) => control.matches('[autofocus]')) ?? firstStop(element)
   // Nothing in it to press, but more than fits: what scrolls gets the focus, for the arrow keys.
   const rest = (): HTMLElement => {
     const body = element.querySelector<HTMLElement>('.ui-popover__body')
@@ -132,6 +132,8 @@ function place(): Element | Box | null {
   return { left: left + props.at.x, top: top + props.at.y, width: 0, height: 0, within }
 }
 
+/** Whoever uses it has heard `open` and not yet `close`. */
+let told = false
 // A trigger that scrolled out of sight or was removed takes the panel along.
 function stay(element: HTMLElement): void {
   // Safari gives a pressed button no focus: then it goes back to the trigger all the same.
@@ -147,6 +149,9 @@ function stay(element: HTMLElement): void {
     window.removeEventListener('pointerdown', onPressBeside, true)
   }
   open.value = true
+  // Closed and opened again in one go, the browser tells of neither.
+  if (told) emit('close')
+  told = true
   emit('open')
 }
 useFocusHandedOn(panel, () => giveBack())
@@ -164,6 +169,7 @@ function onToggle(event: Event): void {
   leave()
   if (escaped && panel.value && (nowhere() || panel.value.contains(document.activeElement))) back(panel.value)
   open.value = false
+  told = false
   emit('close')
 }
 
@@ -220,7 +226,7 @@ defineExpose({ open: show, close: hide, toggle, panel })
    height of a flex item. Below that (a phone on its side, large text) all of the panel scrolls. */
 .ui-popover__middle { flex: 0 1 content; height: 8rem; display: flex; flex-direction: column; min-width: 0; }
 .ui-popover__body { flex: 0 1 auto; min-height: 0; max-height: var(--ui-popover-h, none); overflow: auto; overscroll-behavior: contain; }
-.ui-popover__title { padding: var(--ui-space-4) var(--ui-space-4) 0; font-size: var(--ui-text-md); }
+.ui-popover__title { padding: var(--ui-space-4) var(--ui-space-4) 0; font-size: var(--ui-text-md); overflow-wrap: anywhere; }
 .ui-popover__body[data-padded] { max-width: 24rem; padding: var(--ui-space-4); }
 .ui-popover__title + .ui-popover__middle > .ui-popover__body[data-padded] { padding-block-start: var(--ui-space-1); }
 .ui-popover__middle:not(:last-child) > .ui-popover__body { padding-block-end: var(--ui-space-1); }

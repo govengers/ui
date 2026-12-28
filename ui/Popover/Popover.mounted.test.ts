@@ -98,6 +98,7 @@ test('the row that held the trigger goes with the action: the focus is on the ne
 test('Escape in the panel, with the focus lost to nowhere before it opened, ends on the trigger', async () => {
   show()
   button().click()
+  await settle()
   expect(isShown(panel())).toBe(true)
   key(document.activeElement!, 'Escape')
   ;(document.activeElement as HTMLElement).blur()
@@ -171,4 +172,23 @@ test('a live update that takes its row while the focus is in the panel hands it 
   rows.value = ['two']
   await settle()
   expect(document.activeElement?.id).toBe('two')
+})
+
+test('closed and opened again in one go it tells of both, and a hidden field with autofocus does not get the focus', async () => {
+  const heard: string[] = []
+  const popover = ref<{ open: () => void; close: () => void }>()
+  view = mount(defineComponent({ render: () => h(Popover, { ref: popover, onOpen: () => void heard.push('open'), onClose: () => void heard.push('close') }, {
+    trigger: ({ toggle, expanded }: Scope) => h('button', { id: 'trigger', ...expanded, onClick: toggle }, 'Move'),
+    default: () => [h('input', { name: 'reason', autofocus: true, inert: true }), h('input', { name: 'day' })],
+  }) }))
+  popover.value!.open()
+  await settle()
+  expect(document.activeElement?.getAttribute('name')).toBe('day')
+  popover.value!.close()
+  popover.value!.open()
+  await settle()
+  expect(heard).toEqual(['open', 'close', 'open'])
+  popover.value!.close()
+  await settle()
+  expect(heard).toEqual(['open', 'close', 'open', 'close'])
 })

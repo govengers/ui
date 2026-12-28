@@ -8,8 +8,17 @@ const opened = new Set<HTMLElement>()
 
 export const isShown = (element: Element): boolean => state.has(element)
 
+/** Told a moment later; what changes back and forth until then is one event, from the first state to the last. */
+const pending = new WeakMap<Element, { newState: string; oldState: string }>()
 function tell(element: HTMLElement, newState: 'open' | 'closed'): void {
-  queueMicrotask(() => element.dispatchEvent(Object.assign(new Event('toggle'), { newState, oldState: newState === 'open' ? 'closed' : 'open' })))
+  const waits = pending.get(element)
+  if (waits) return void (waits.newState = newState)
+  pending.set(element, { newState, oldState: newState === 'open' ? 'closed' : 'open' })
+  queueMicrotask(() => {
+    const states = pending.get(element)
+    pending.delete(element)
+    element.dispatchEvent(Object.assign(new Event('toggle'), states))
+  })
 }
 
 function show(this: HTMLElement): void {
