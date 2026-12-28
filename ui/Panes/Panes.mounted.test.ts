@@ -32,7 +32,7 @@ async function panes(state: Partial<State> = {}) {
     'list': { label: 'Jobs', folds: true }, 'main': { label: 'Job', of: now.of }, 'side': { label: 'Customer', folds: true },
     ...now.props,
     'modelValue': now.at, 'onUpdate:modelValue': (at: PaneName) => { now.at = at },
-    'onClose': (name: string) => { now.closed.push(name); now.side = false },
+    'onClose': now.props['onClose'] ?? ((name: string) => { now.closed.push(name); now.side = false }),
   }, {
     list: () => [h(PaneHead, { title: 'Jobs', count: 1234 }), h('button', { 'id': 'row', 'aria-current': 'true', 'onClick': () => { now.at = 'main' } }, 'One')],
     main: () => [h(PaneHead, { title: 'One' }), now.props['ready'] ? h('p', 'Done') : h('button', { id: 'act' }, 'Act')],
@@ -133,6 +133,24 @@ test('what is open for a while is closed for good: by its X, by Escape, by the a
   await open()
   await press(button('Back to Job'))
   expect([now.closed.length, seen()]).toEqual([3, ['main']])
+})
+
+test('a page that keeps what is open in its address closes a moment later, and the focus still goes back', async () => {
+  const later: { close?: () => void } = {}
+  const { now, root, button, press } = await panes({ side: false, at: 'main', props: { side: { label: 'Thread', closes: true }, onClose: () => { setTimeout(() => { now.side = false; later.close?.() }, 5) } } })
+  // A closed dialog of the page: what asks for the focus in it does not get it.
+  const dialog = document.createElement('dialog')
+  dialog.innerHTML = '<input autofocus>'
+  root.querySelector('[data-pane="main"]')!.append(dialog)
+  root.querySelector<HTMLElement>('#act')!.focus()
+  now.side = true
+  now.at = 'side'
+  await settle()
+  const done = new Promise<void>((resolve) => { later.close = resolve })
+  await press(button('Close'))
+  await done
+  await settle()
+  expect(document.activeElement?.id).toBe('act')
 })
 
 test('Escape goes to the list beside, the arrow key to what is open', async () => {

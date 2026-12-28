@@ -128,6 +128,8 @@ function open(name: PaneName): void {
 }
 function close(name: PaneName): void {
   closed = name
+  // As long as `asked`: a page that has it in its address answers after its router.
+  setTimeout(() => { if (closed === name) closed = undefined }, 100)
   const to = before(name) ?? 'main'
   const lay = places.value[name] === 'over'
   if (name !== 'main' && !lay && room.value !== 'narrow' && !(name === 'side' && props.side?.closes)) return putAway(name, true)
@@ -189,6 +191,7 @@ watch(seen, (now, was) => {
   held = undefined
   const came = now.find((name) => !was.includes(name))
   const left = was.find((name) => !now.includes(name))
+  if (came === undefined && left === undefined) return
   const lost = had !== undefined && (had === 'line' ? left !== undefined : !now.includes(had))
   if (came !== undefined && (came === asked || lost)) {
     if (had !== undefined && had !== 'line') cameFrom.set(came, had)

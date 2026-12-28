@@ -36,7 +36,7 @@ async function focus(back = false, left?: PaneName): Promise<void> {
   if (!box) return
   const find = (what: string): HTMLElement | null => box.querySelector<HTMLElement>(what)
   const was = back ? [last, left && find(`[data-opens="${left}"]`), find('[aria-current]:not([aria-current="false"])')].find((control) => control && box.contains(control) && controlsIn(control).includes(control)) : undefined
-  const target = was || find('[autofocus]') || find('.ui-pane-head__title') || box
+  const target = was || controlsIn(box).find((control) => control.matches('[autofocus]')) || find('.ui-pane-head__title') || box
   target.focus({ preventScroll: true })
 }
 defineExpose({ focus, holds: (element: Element | null) => root.value?.contains(element) ?? false })
