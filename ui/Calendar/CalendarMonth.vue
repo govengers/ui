@@ -98,7 +98,7 @@ const weeks = computed(() => weeksOf(props.month, props.first).map((days) => ({
 /* --_cell comes from Calendar. The rows stand apart, so a range over two weeks reads as two lines. */
 .ui-calendar__grid { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0 var(--ui-border-width); }
 .ui-calendar__grid :is(th, td) { padding: 0; text-align: center; }
-.ui-calendar__grid th { height: var(--ui-space-8); color: var(--ui-muted); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); }
+.ui-calendar__grid th { height: var(--ui-space-8); color: var(--ui-muted); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); overflow: clip; }
 .ui-calendar__grid .ui-calendar__number { width: var(--_numbers); }
 .ui-calendar__grid td { height: var(--_cell); }
 

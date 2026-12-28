@@ -266,6 +266,10 @@ defineExpose({
 @media (max-width: 22rem) {
   .ui-calendar__zoom .ui-icon { display: none; }
 }
+/* A phone with large letters: the arrows have a line of their own. */
+@media (max-width: 18rem) {
+  .ui-calendar__nav { position: static; justify-content: end; }
+}
 @media (hover: hover) {
   .ui-calendar__zoom:hover { background: var(--ui-surface-2); }
 }
