@@ -117,6 +117,23 @@ describe('the call', () => {
     await job.submit()
     expect(keys).toEqual([0, 0, 2, 3, 4])
   })
+  test('what got no answer keeps its key while the server still works on it, and when something else is refused meanwhile', async () => {
+    const answers = [new NetworkError('gone'), new ApiError(409, { code: 'in_progress', message: 'still running' }), new ApiError(400, { code: 'invalid_request', message: 'no' }), undefined]
+    const content = { lines: 1 }
+    const keys: number[] = []
+    const { job } = show(async (_, once) => {
+      keys.push(once({ ...content }, () => keys.length))
+      const answer = answers.shift()
+      if (answer) throw answer
+    })
+    await job.submit()
+    await job.submit()
+    content.lines = 2
+    await job.submit()
+    content.lines = 1
+    await job.submit()
+    expect(keys).toEqual([0, 0, 2, 0])
+  })
   test('answers every press with how it went', async () => {
     const { calls, send } = call()
     const { job } = show(send)
@@ -216,6 +233,17 @@ describe('what the server refuses', () => {
     await settle(1)
     expect([form.job.errors, form.job.error.value]).toEqual([{}, 'The server did not accept this. Check what you entered.'])
   })
+  test('nor where the control says only at its end that it holds something else', async () => {
+    const { calls, send } = call()
+    const form = show(send)
+    form.field('email').value = 'ines@kontor.example'
+    await form.send()
+    form.field('email').value = 'i.halvorsen@kontor.example'
+    form.field('email').dispatchEvent(new Event('change', { bubbles: true }))
+    calls[0]!.fail(refusal({ email: 'already exists' }))
+    await settle(1)
+    expect({ ...form.job.errors }).toEqual({})
+  })
   test('is said at a field that only wrote its value anew when it was left', async () => {
     const { calls, send } = call()
     const form = show(send)
@@ -310,6 +338,17 @@ describe('what the server refuses', () => {
     await form.send()
     expect([calls.length, form.job.error.value]).toEqual([0, 'VAT number: Fill this in.'])
   })
+  test('every one that is not shown is named there, and the focus goes to the first that is', async () => {
+    const { calls, send } = call()
+    const form = show(send, () => ['vat', 'name', 'terms'].map((name) => h('input', { name, 'aria-label': name })))
+    form.field('vat').checkVisibility = form.field('terms').checkVisibility = () => false
+    form.save.focus()
+    await form.send()
+    calls[0]!.fail(refusal({ vat: 'Not a number we know.', name: 'must not be empty', terms: 'Please agree.' }))
+    await settle(1)
+    expect(document.activeElement).toBe(form.field('name'))
+    expect(form.job.error.value).toBe('vat: Not a number we know. terms: Please agree.')
+  })
   test('of a list with several chosen all of them count', async () => {
     const { calls, send } = call()
     const form = show(send, () => [h('select', { name: 'teams', multiple: true }, ['a', 'b', 'c'].map((team) => h('option', { value: team }, team)))])
@@ -347,6 +386,7 @@ describe('what the server refuses', () => {
     const { calls, send } = call()
     const form = show(send)
     await form.send()
+    const first = form.job.submit()
     form.job.clear()
     expect([calls[0]!.signal.aborted, form.job.busy.value]).toEqual([true, false])
     await form.send()
@@ -354,9 +394,20 @@ describe('what the server refuses', () => {
     calls[0]!.fail(refusal({ name: 'taken' }))
     await settle(1)
     expect([form.job.busy.value, form.job.error.value, { ...form.job.errors }]).toEqual([true, '', {}])
+    expect(await first).toBe(false)
     calls[1]!.ok()
     await settle(1)
     expect([form.job.busy.value, form.job.done.value]).toEqual([false, true])
+  })
+  test('whoever let go of a call is not told that it went through; the page that closed with its success is', async () => {
+    const { calls, send } = call()
+    const { job } = show(send)
+    const [first, , second] = [job.submit(), job.clear(), job.submit()]
+    calls[0]!.ok()
+    expect(await first).toBe(false)
+    view!.unmount()
+    calls[1]!.ok()
+    expect(await second).toBe(true)
   })
   test('clear forgets all of it', async () => {
     const { calls, send } = call()
@@ -459,7 +510,7 @@ describe('a failure as a sentence', () => {
     expect([said('EMAIL_BLOCKED'), said('invalid'), said('')]).toEqual(Array(3).fill('This was not accepted. Check it and try again.'))
   })
   test('trying again helps where nobody answered or something broke, not where the server said no', () => {
-    expect([new NetworkError('x'), status(503), status(429), status(409), status(403)].map(isTemporary)).toEqual([true, true, true, false, false])
+    expect([new NetworkError('x'), status(503), status(429), status(409), status(403), new ApiError(409, { code: 'in_progress', message: 'x' })].map(isTemporary)).toEqual([true, true, true, false, false, true])
   })
   test('every sentence exists in German too', () => {
     const german = createI18n({ legacy: false, locale: 'de', messages }).global.t

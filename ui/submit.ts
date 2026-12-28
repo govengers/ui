@@ -4,7 +4,7 @@
 import { nextTick, onScopeDispose, reactive, readonly, ref, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { own } from './changed'
-import { rememberFocus, stillWaiting } from './focus'
+import { rememberFocus, stillWaiting, unfold } from './focus'
 import { afterPress, fieldText, held, isDue, validityText, type Control, type Translate } from './Field/validity'
 
 export interface Submission {
@@ -56,8 +56,11 @@ export function useSubmit(send: (signal: AbortSignal, once: Once) => Promise<unk
   let running: Promise<boolean> | undefined
   /** What was prepared and has no answer yet, by its content. */
   const unanswered = new Map<string, unknown>()
+  /** What this call asked for: an answer is about that, and says nothing of another one that got none. */
+  const asked = new Set<string>()
   const once: Once = <Content, Made>(content: Content, make: (content: Content) => Made): Made => {
     const key = JSON.stringify(content)
+    asked.add(key)
     if (!unanswered.has(key)) unanswered.set(key, make(content))
     return unanswered.get(key) as Made
   }
@@ -101,16 +104,19 @@ export function useSubmit(send: (signal: AbortSignal, once: Once) => Promise<unk
       await toFirst(form)
       return false
     }
-    const { signal } = (current = new AbortController())
+    const mine = (current = new AbortController())
+    const { signal } = mine
     const back = rememberFocus()
     const waits = stillWaiting()
     let waiting = false
     const sent = new Map(controls.map((control) => [control.name, held(control)]))
     edited = false
+    asked.clear()
     busy.value = true
     try {
       await own(() => send(signal, once))
-      if (signal.aborted) return true
+      // Let go of by `clear`: whoever has begun anew is not told that this went through. The page that closed with its success is.
+      if (signal.aborted) return current === mine
       unanswered.clear()
       done.value = true
       timer = setTimeout(() => (done.value = false), doneFor)
@@ -118,7 +124,7 @@ export function useSubmit(send: (signal: AbortSignal, once: Once) => Promise<unk
     } catch (failure) {
       // Nobody is there any more, or the person stopped it: no failure.
       if (signal.aborted || (failure as Error | null)?.name === 'AbortError') return false
-      if (!isTemporary(failure)) unanswered.clear()
+      if (!isTemporary(failure)) for (const key of asked) unanswered.delete(key)
       waiting = waits()
       const fields = fieldsOf(failure)
       // As they are now: one may have been folded away meanwhile, or gone, and what is not there says nothing.
@@ -149,17 +155,19 @@ export function useSubmit(send: (signal: AbortSignal, once: Once) => Promise<unk
   /** The focus goes to the first refused field, in the order of the page. */
   async function toFirst(form: HTMLFormElement | null): Promise<boolean> {
     await nextTick()
-    const [first, ...rest] = (form ? controlsOf(form) : []).filter((control) => control.name in errors)
+    const wrong = (form ? controlsOf(form) : []).filter((control) => control.name in errors)
+    const [first, ...rest] = wrong
+    if (!first) return false
+    // Folded away it could not take the focus, and nobody would see why nothing happened.
+    unfold(first)
+    const unseen = wrong.filter((control) => control.checkVisibility?.() === false)
+    const target = unseen.includes(first) ? wrong.find((control) => !unseen.includes(control)) ?? first : first
     // Of radios the one that is on: that is the answer that was refused.
-    const target = rest.find((control) => control.name === first?.name && control.type === 'radio' && (control as HTMLInputElement).checked) ?? first
-    // Folded away it could not take it, and nobody would see why nothing happened.
-    for (let fold = target?.closest<HTMLDetailsElement>('details:not([open])'); fold; fold = fold.closest<HTMLDetailsElement>('details:not([open])')) fold.open = true
-    // As the browser says it before it shows what it found: a Disclosure on its way shut turns round.
-    target?.dispatchEvent(new Event('beforematch', { bubbles: true }))
-    target?.focus()
-    // In a part that is not shown nobody would see why nothing happens.
-    if (target?.checkVisibility?.() === false) error.value = `${labelOf(target)}: ${errors[target.name]}`
-    return first !== undefined
+    ;(rest.find((control) => control.name === target.name && control.type === 'radio' && (control as HTMLInputElement).checked) ?? target).focus()
+    // In a part that is not shown nobody would see what is wrong: each of them is named beside the button.
+    const named = new Map(unseen.map((control) => [control.name, `${labelOf(control)}: ${errors[control.name]}`]))
+    if (named.size > 0) error.value = [...named.values()].join(' ')
+    return true
   }
 
   function start(form: HTMLFormElement | null): Promise<boolean> {
@@ -184,6 +192,8 @@ export function useSubmit(send: (signal: AbortSignal, once: Once) => Promise<unk
     const control = event.target as Control
     if (!control.form || control.form !== event.currentTarget) return
     const changed = event.type === 'change'
+    // A control that says only at the end that it holds something else.
+    if (changed) edited = true
     if (changed) void nextTick(() => afterPress(() => others(control)))
     if (!controlsOf(control.form).includes(control)) return
     afterPress(() => leave(control, changed))
@@ -265,8 +275,8 @@ export function errorText(failure: unknown, t: Translate): string {
   return t(ofStatus[status] ?? (status < 500 ? 'ui.errorInput' : 'ui.errorServer'))
 }
 
-/** Whether the same call may go through a moment later: no answer, a broken server, too many tries. A refusal stays one. */
+/** Whether the same call may go through a moment later: no answer, a broken server, too many tries, or the first one still runs there. A refusal stays one. */
 export function isTemporary(failure: unknown): boolean {
-  const status = (failure as { status?: unknown } | null)?.status
-  return typeof status !== 'number' || status === 0 || status === 408 || status === 429 || status >= 500
+  const { status, code } = (failure ?? {}) as { status?: unknown; code?: unknown }
+  return code === 'in_progress' || typeof status !== 'number' || status === 0 || status === 408 || status === 429 || status >= 500
 }

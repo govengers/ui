@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, reactive, ref, useTemplateRef } from 'vue'
+import { nextTick, reactive, ref, useTemplateRef, watch } from 'vue'
 import Avatar from './Avatar/Avatar.vue'
 import Button from './Button/Button.vue'
 import Field from './Field/Field.vue'
@@ -23,14 +23,13 @@ const person = reactive({ name: 'Mira Vogt', email: 'leyla@nordhafen.example', r
 async function inviteColleague(body: typeof person) {
   await wait(900)
   const there = people.value.find((other) => other.email === body.email)
-  if (there) throw Object.assign(new Error('the request is not valid'), { status: 400, fields: { email: `This is the address of ${there.name}, who is on the team.` } })
+  if (there) throw Object.assign(new Error('the request is not valid'), { status: 400, fields: { email: there.invited ? `${there.name} has an invitation to this address already.` : `This is the address of ${there.name}, who is on the team.` } })
   people.value.push({ ...body, invited: true })
 }
 const invited = ref('')
 const entry = ref(0)
 const fields = useTemplateRef<HTMLElement>('fields')
 const { form, busy, done, error, errors } = useSubmit(async () => {
-  invited.value = ''
   const waits = stillWaiting()
   // What is sent now, whatever is typed while it is on its way.
   const { name, email, role } = person
@@ -44,15 +43,15 @@ const { form, busy, done, error, errors } = useSubmit(async () => {
   await nextTick()
   if (waiting) goOnAt(fields.value)
 })
-/** It went through is no news beside a next try that did not. */
-const receipt = computed(() => (error.value || Object.keys(errors).length > 0 ? '' : invited.value))
+/** It went through is no news beside the next one, sent or refused. */
+watch(() => busy.value || Object.keys(errors).length > 0, (next) => { if (next) invited.value = '' }, { flush: 'sync' })
 
 let tries = 0
 const sent = ref('')
 const report = useSubmit(async () => {
   await wait(700)
   if (tries++ % 2 === 0) throw new TypeError('Failed to fetch')
-  sent.value = 'Sent to 3 people.'
+  sent.value = 'The December report was sent.'
 })
 </script>
 
@@ -69,7 +68,7 @@ const report = useSubmit(async () => {
         <div class="foot">
           <Button type="submit" variant="primary" data-action="inviteColleague" :loading="busy" :done="done">Send invitation</Button>
           <p v-if="error" class="error" role="alert">{{ error }}</p>
-          <p class="muted" role="status">{{ receipt }}</p>
+          <p class="muted" role="status">{{ invited }}</p>
         </div>
       </form>
       <div>
@@ -85,9 +84,9 @@ const report = useSubmit(async () => {
     </div>
   </section>
   <section>
-    <h2>One button, without a form</h2>
+    <h2>The December report</h2>
     <div class="foot">
-      <Button data-action="sendReport" :loading="report.busy.value" :done="report.done.value" @click="report.submit"><template #icon><Icon name="send" /></template>Send the December report</Button>
+      <Button data-action="sendReport" :loading="report.busy.value" :done="report.done.value" @click="report.submit"><template #icon><Icon name="send" /></template>Send to 3 people</Button>
       <p v-if="report.error.value" class="error" role="alert">{{ report.error.value }}</p>
       <p v-else class="muted" role="status">{{ report.busy.value ? '' : sent }}</p>
     </div>

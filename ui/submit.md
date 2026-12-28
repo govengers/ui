@@ -50,7 +50,7 @@ Do not load:
 | Field | What |
 |-------|------|
 | `form` | for the `<form>`: `v-bind="form"` |
-| `submit()` | the same for a button without a form: `@click="submit"`; true when it went through |
+| `submit()` | the same for a button without a form: `@click="submit"`; true when it went through, false when `clear()` let go of it |
 | `busy` | it runs: `loading` of the Button, `busy` of the Dialog |
 | `done` | true for 1.5 s after it went through: `done` of the Button, a tick in its place |
 | `error` | the sentence for beside the button, or empty |
@@ -77,8 +77,9 @@ const { form, busy, done, error, errors } = useSubmit(async () => {
 
 No answer does not mean that nothing happened: the order may be there, and "try again" would make a second one.
 `once(content, make)` prepares the call one time; the same content sent again after no answer gets the same
-`Idempotency-Key` and id, and the server answers with the first. After a refusal, a change, a success or `clear()` it
-is another call. A change of something that exists needs none of it.
+`Idempotency-Key` and id, and the server answers with the first. That holds while the first one still runs there
+(`in_progress`), and when something else was sent and refused in between. After its own refusal, a change, a success or
+`clear()` it is another call. A change of something that exists needs none of it.
 
 ```ts
 const { form, busy, error } = useSubmit(async (signal, once) => {
@@ -96,7 +97,8 @@ const { form, busy, error } = useSubmit(async (signal, once) => {
 | `fieldText(raw, t)` | what a server says about a field ("must not be empty") |
 | `validityText(control, t)` | what the browser found wrong with a control; a `pattern` explains itself in its `title` |
 
-`isTemporary(failure)` says whether trying again can help: not for a refusal.
+`isTemporary(failure)` says whether trying again can help: not for a refusal, but while the first try still runs
+(`in_progress`).
 
 They read `status`, `code`, `message` and `fields` of the failure, as livewire's `ApiError` has them.
 
@@ -109,7 +111,8 @@ They read `status`, `code`, `message` and `fields` of the failure, as livewire's
 - Refused by the server: the field says it until it holds something else.
 - Refused for a value that somebody has put right while the call ran: beside the button, for the field does not hold it any more.
 - Refused for something that is not on the screen, or not any more: beside the button. A field in a part that is not
-  shown is named there: "VAT number: Fill this in."
+  shown is named there: "VAT number: Fill this in." So is every other one like it; the focus goes to the first that can
+  be seen.
 - Refused while somebody types on elsewhere: the field says it, the focus stays with them, and the sentence stands
   beside the button too. In the refused field itself once is enough.
 - Refused with a code for programs (`invalid`) or without words: "This was not accepted. Check it and try again."

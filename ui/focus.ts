@@ -84,6 +84,13 @@ export function goOnAt(element: Element | null | undefined): boolean {
   return document.activeElement === (control ?? element)
 }
 
+/** Opens what an element is folded away in, or it could not take the focus: every closed `details` around it. */
+export function unfold(element: Element): void {
+  for (let fold = element.closest<HTMLDetailsElement>('details:not([open])'); fold; fold = fold.closest<HTMLDetailsElement>('details:not([open])')) fold.open = true
+  // As the browser says it before it shows what it found: a Disclosure on its way shut turns round.
+  element.dispatchEvent(new Event('beforematch', { bubbles: true }))
+}
+
 let ended = (): void => undefined
 /**
  * Call it when a press opens or closes something and the focus moves with it. A key that is still held
