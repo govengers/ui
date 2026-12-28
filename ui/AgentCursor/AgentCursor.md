@@ -2,7 +2,7 @@
 name: AgentCursor
 tier: primitive
 group: Agents
-line: Visible pointer that carries out a plan on the page, step by step
+line: A pointer that carries out a plan, step by step
 intent: [drive mode, autopilot, do it for me, agent cursor, visible automation, agent clicks for me, replay steps]
 uses: [Button, Icon, Spotlight, agent]
 livewire: false

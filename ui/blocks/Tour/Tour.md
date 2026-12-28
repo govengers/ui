@@ -2,7 +2,7 @@
 name: Tour
 tier: block
 group: Agents
-line: Leads a person through a plan, one step at a time, on the real page
+line: Leads a person through a plan on the real page
 intent: [product tour, onboarding tour, guided tour, walkthrough, first steps, feature introduction, demo script, step by step guide]
 uses: [Button, Spotlight, agent]
 livewire: false

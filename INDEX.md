@@ -42,7 +42,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/ValuePicker: A value changed where it stands, in a cell or a row of facts: text at rest, a list on a press or a key (inline edit)
 - ui/blocks/DetailForm: Edit form of one record, with a bar that names what changed, saves it, or takes a discard back (edit record)
 - ui/blocks/LiveForm*: State of an edit form over a live record that saves only touched fields (useLiveForm)
-- ui/blocks/Markdown*: Formatted text: a viewer that is safe with anybody's text, and an editor (rich text)
+- ui/blocks/Markdown*: Formatted text: a safe viewer and an editor (rich text)
 - ui/blocks/PeriodPicker: A month, a quarter or a year of the books, with a lock on closed ones (month picker)
 - ui/blocks/RangePicker: From one day to another: a quick choice, typed or in a calendar (date range)
 - ui/blocks/RecurrenceField: When something comes back, as a sentence with its next dates (recurring)
@@ -109,6 +109,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/blocks/Checklist: What has to be so before one can go on, or the plan of somebody at work (checks)
 - ui/blocks/DecisionCard: A question one person answers: values, until when, what follows, the answer (approve)
 - ui/blocks/DetailDrawer*: Side panel with one record, with previous and next through the list (quick view)
+- ui/blocks/Diff: Compares two versions: text, code or fields (what changed)
 - ui/blocks/WorkflowStatus*: Where a record stands on its way, and the transitions that may follow (order status)
 
 ## Conversation
@@ -123,11 +124,11 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 
 ## Agents
 - ui/agent: Names the actions of a page, finds a target on screen and acts on it (app map)
-- ui/AgentCursor: Visible pointer that carries out a plan on the page, step by step (drive mode)
+- ui/AgentCursor: A pointer that carries out a plan, step by step (drive mode)
 - ui/Citation: A number behind a sentence that opens its source, also in an agent's text (citations)
-- ui/Spotlight: Points at one thing on the page and says a sentence about it (coach mark)
+- ui/Spotlight: Points at one thing on the page, with a sentence (coach mark)
 - ui/blocks/AgentDock*: Chat with the app's agent, its steps and approvals, and guided plans (chatbot)
-- ui/blocks/Tour: Leads a person through a plan, one step at a time, on the real page (product tour)
+- ui/blocks/Tour: Leads a person through a plan on the real page (product tour)
 
 ## Accounts
 - ui/blocks/ApiKeyManager*: The user's API keys, with scopes, a secret shown once, and revoke (api tokens)

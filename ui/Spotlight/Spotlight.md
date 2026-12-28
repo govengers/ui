@@ -2,7 +2,7 @@
 name: Spotlight
 tier: primitive
 group: Agents
-line: Points at one thing on the page and says a sentence about it
+line: Points at one thing on the page, with a sentence
 intent: [coach mark, walkthrough, onboarding, spotlight, guide mode, show me where to click, highlight element, point at a field]
 uses: [Button, Icon, agent, focus]
 livewire: false

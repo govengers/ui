@@ -2,7 +2,7 @@
 name: Diff
 tier: block
 group: Records
-line: What changed between two versions of a text, of code or of the fields of a record
+line: Compares two versions: text, code or fields
 intent: [diff, compare versions, compare documents, what changed, redline, version history, side by side, field changes, contract changes, code review]
 uses: [Button, EmptyState, Icon, SegmentedControl, Skeleton, shortcuts]
 livewire: false

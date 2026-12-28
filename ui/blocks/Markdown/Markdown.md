@@ -2,7 +2,7 @@
 name: Markdown
 tier: block
 group: Input
-line: Formatted text: a viewer that is safe with anybody's text, and an editor
+line: Formatted text: a safe viewer and an editor
 intent: [rich text, comment box, mention, task list, markdown, render markdown, markdown editor, description editor, paste image, paste table, at mention, code block]
 uses: [Button, CopyButton, Field, Icon, Tabs, format, listbox, place]
 livewire: true
