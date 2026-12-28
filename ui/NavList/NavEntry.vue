@@ -83,9 +83,11 @@ const cut = useCut(name)
 }
 .ui-nav-entry:active:not([data-current]) { background: var(--ui-nav-list-hover, var(--ui-surface-2)); color: var(--ui-nav-list-on-hover, var(--ui-ink)); transition: none; }
 .ui-nav-entry:active > :not(.ui-nav-entry__mark, .ui-tooltip) { translate: 0 calc(var(--ui-moves) * 1px); }
-/* Inside, where no scroll box cuts it. On the current entry it takes that entry's ink. */
+/* Inside, where no scroll box cuts it. On the current entry it stands inside the mark, in that entry's ink: the
+   mark may be smaller than the entry, and around it a ring in this ink would not be seen. */
 .ui-nav-entry:focus-visible { outline: 2px solid var(--ui-nav-list-focus, var(--ui-focus)); outline-offset: -2px; }
-.ui-nav-entry[data-current]:focus-visible { outline-color: currentColor; }
+.ui-nav-entry[data-current]:focus-visible { outline: 0; }
+.ui-nav-entry[data-current]:focus-visible > .ui-nav-entry__mark { outline: 2px solid currentColor; outline-offset: -0.25rem; }
 
 .ui-nav-entry[data-current] { color: var(--ui-nav-list-on-current, var(--ui-on-selected)); }
 /* The label keeps the room of its heavier self (::after), so a new weight moves nothing. */
