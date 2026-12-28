@@ -125,7 +125,12 @@ export function formatDays({ from, to }: Days, locale: string, month: 'long' | '
   if (from === to) return formatDay(from, locale)
   if (from === startOf(from, 'year') && to === endOf(from, 'year')) return formatDay(from, locale, { year: 'numeric' })
   if (from === startOf(from, 'month') && to === endOf(from, 'month')) return formatDay(from, locale, { month, year: 'numeric' })
-  return format(locale, { day: 'numeric', month: 'short', year: 'numeric' }).formatRange(utc(from), utc(to))
+  return formatBetween({ from, to }, locale, { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+/** From one day to another in another form, by the options of Intl: "Dec 1 – 14". */
+export function formatBetween({ from, to }: Days, locale: string, options: Intl.DateTimeFormatOptions): string {
+  return format(locale, options).formatRange(utc(from), utc(to))
 }
 
 /** January to December. */

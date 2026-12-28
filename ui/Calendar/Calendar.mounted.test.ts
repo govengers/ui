@@ -193,3 +193,45 @@ test('the arrows between years end at the limits, too', async () => {
   await settle(1)
   expect([arrow('Previous year').disabled, arrow('Next year').disabled]).toEqual([false, true])
 })
+
+const click = async (view: Mounted, selector: string): Promise<void> => { view.root.querySelector<HTMLButtonElement>(selector)!.click(); await settle(1) }
+const line = (view: Mounted): string => view.root.querySelector('.ui-calendar__line')!.textContent!.trim()
+
+test('Enter chooses the range that is shown, also when the pointer showed it last', async () => {
+  const view = await open({ mode: 'range', month: '2027-01', months: 2 })
+  at(view, '2027-01-12')!.focus()
+  at(view, '2027-01-12')!.click()
+  await settle(1)
+  await press(view, 'ArrowDown')
+  at(view, '2027-02-16')!.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse' }))
+  await settle(1)
+  expect(line(view)).toContain('36 days')
+  await press(view, 'Enter')
+  expect(view.range.value).toEqual({ from: '2027-01-12', to: '2027-02-16' })
+})
+
+test('leaving the months of the year keeps the month that was looked at', async () => {
+  const view = await open({ modelValue: '2027-01-08' })
+  await click(view, '[aria-label="Next month"]')
+  await click(view, '.ui-calendar__zoom')
+  await press(view, 'Escape')
+  expect([title(view), focused()?.slice(0, 7)]).toEqual(['February 2027', '2027-02'])
+})
+
+test('Today takes the keyboard along', async () => {
+  const view = await open({ modelValue: '2026-12-17' })
+  await click(view, '[aria-label="Next month"]')
+  await click(view, '.ui-calendar__nav button')
+  expect([title(view), focused()]).toEqual(['December 2026', '2026-12-28'])
+})
+
+test('a mark that all marked days have is explained at rest', async () => {
+  const view = await open({ min: '2026-12-28', marks: (day: Day) => (day.endsWith('0') ? { label: 'Two technicians free', tone: 'success' } : undefined) })
+  expect([line(view), view.root.querySelector('.ui-calendar__line .ui-calendar__mark')?.getAttribute('data-tone')]).toEqual(['Two technicians free', 'success'])
+})
+
+test('without a count nobody hears one', async () => {
+  const view = await open({ mode: 'range', count: false })
+  for (const day of ['2026-12-08', '2026-12-18']) { at(view, day)!.click(); await settle(1) }
+  expect(view.root.querySelector('[role="status"]')!.textContent).toBe('Dec 8 – 18, 2026')
+})

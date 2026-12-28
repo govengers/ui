@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatDay, weekdayNames, weekNumber, type Day, type Weekday } from '../dates'
 import { monthOfDay, weeksOf, type DayMark, type Month } from './calendar'
+import CalendarMark from './CalendarMark.vue'
 
 /** What Calendar knows about a day. */
 export interface DayState {
@@ -88,7 +89,7 @@ const weeks = computed(() => weeksOf(props.month, props.first).map((days) => ({
               :aria-disabled="day.reason !== undefined || undefined"
             >
               {{ day.number }}
-              <span v-if="day.mark" class="ui-calendar__mark" :data-tone="day.mark.tone" />
+              <CalendarMark v-if="day.mark" class="ui-calendar__dot" :tone="day.mark.tone" />
             </button>
           </td>
         </template>
@@ -144,22 +145,9 @@ td[data-within] .ui-calendar__day[data-quiet]:not([data-chosen], [aria-disabled]
 .ui-calendar__day:active:not([data-chosen], [aria-disabled]) { background: var(--ui-primary); color: var(--ui-on-primary); }
 .ui-calendar__day:focus-visible { z-index: 1; outline-offset: 1px; }
 
-.ui-calendar__mark {
-  position: absolute;
-  inset-block-end: 14%;
-  inset-inline: 0;
-  width: 0.3125rem;
-  height: 0.3125rem;
-  margin-inline: auto;
-  background: var(--ui-accent);
-  border-radius: var(--ui-radius-pill);
-}
-.ui-calendar__mark[data-tone="success"] { background: var(--ui-success); }
-.ui-calendar__mark[data-tone="warning"] { background: var(--ui-warning); }
-.ui-calendar__mark[data-tone="danger"] { background: var(--ui-danger); }
-.ui-calendar__mark[data-tone="info"] { background: var(--ui-info); }
-.ui-calendar__day[aria-disabled] .ui-calendar__mark { background: var(--ui-disabled-ink); }
-.ui-calendar__day[data-chosen] .ui-calendar__mark { background: var(--ui-on-primary); }
+.ui-calendar__dot { position: absolute; inset-block-end: 14%; inset-inline: 0; margin-inline: auto; }
+.ui-calendar__day[aria-disabled] .ui-calendar__dot { background: var(--ui-disabled-ink); }
+.ui-calendar__day[data-chosen] .ui-calendar__dot { background: var(--ui-on-primary); }
 @media (forced-colors: active) {
   /* 42 boxes are no month: only today has one, a closed day is grey, a range is one frame around its days. */
   .ui-calendar__day { border-color: Canvas; }
@@ -168,7 +156,6 @@ td[data-within] .ui-calendar__day[data-quiet]:not([data-chosen], [aria-disabled]
   .ui-calendar__day[data-chosen] { background: Highlight; border-color: Highlight; color: HighlightText; forced-color-adjust: none; }
   .ui-calendar__grid td[data-within] { border-block: 2px solid Highlight; }
   .ui-calendar__day[data-aimed][data-aimed] { border-color: Highlight; }
-  .ui-calendar__mark { background: CanvasText; }
 }
 /* Two months under each other: a week with none of its days is a hole between them. */
 @media (max-width: 40rem) {

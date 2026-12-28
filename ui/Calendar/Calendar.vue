@@ -5,9 +5,10 @@ import { computed, nextTick, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
-import { dateOf, dayOf, daysBetween, firstWeekday, formatDay, formatDays, startOf, type Day, type Days, type Weekday } from '../dates'
+import { dayOf, daysBetween, firstWeekday, formatBetween, formatDay, formatDays, plus, startOf, type Day, type Days, type Weekday } from '../dates'
 import { useNow } from '../now'
 import { monthOfDay, moveDay, plusMonths, type DayMark, type Month } from './calendar'
+import CalendarMark from './CalendarMark.vue'
 import CalendarMonth, { type DayState } from './CalendarMonth.vue'
 import CalendarYears from './CalendarYears.vue'
 
@@ -142,8 +143,8 @@ function stateOf(day: Day): DayState {
   }
 }
 
-function press(event: MouseEvent): void {
-  const day = (event.target as Element).closest<HTMLElement>('[data-day]')?.dataset['day']
+const dayUnder = (event: Event): Day | undefined => (event.target as Element).closest<HTMLElement>('[data-day]')?.dataset['day']
+function press(day: Day | undefined): void {
   if (!day) return
   active.value = day
   if (reasonOf(day) !== undefined) return void (told.value = day)
@@ -157,7 +158,7 @@ function press(event: MouseEvent): void {
     const [from, to] = [pending.value, day].sort() as [Day, Day]
     pending.value = undefined
     mine = { from, to }
-    heard.value = `${formatDays(mine, locale.value)}, ${days(mine)}`
+    heard.value = [formatDays(mine, locale.value), props.count && days(mine)].filter(Boolean).join(', ')
     emit('update:range', mine)
   }
 }
@@ -176,6 +177,11 @@ function onKeydown(event: KeyboardEvent): void {
     event.stopPropagation()
     return cancel()
   }
+  // Enter means the range that is shown, also when the pointer was the last to show one.
+  if ((event.key === 'Enter' || event.key === ' ') && pending.value !== undefined && pointed.value !== undefined) {
+    event.preventDefault()
+    return press(pointed.value)
+  }
   const rtl = getComputedStyle(event.currentTarget as Element).direction === 'rtl'
   const day = event.key === 't' ? today.value : moveDay(active.value, event, first.value, rtl)
   if (!day) return
@@ -191,10 +197,18 @@ const told = ref<Day>()
 const ranged = computed(() => props.mode === 'range')
 const speaks = computed(() => ranged.value || Boolean(props.min || props.max || props.blocked || props.marks))
 const ask = computed(() => (pending.value ? t('ui.chooseLastDay', { day: formatDay(pending.value, locale.value, { day: 'numeric', month: 'long' }) }) : ''))
-const line = computed(() => {
+const line = computed((): { text: string; mark?: DayMark | undefined } => {
   const day = pointed.value ?? (focused.value ? active.value : undefined) ?? told.value ?? (ranged.value ? undefined : props.modelValue)
-  const about = day ? [props.marks?.(day)?.label, reasonOf(day)].filter(Boolean).join('. ') : ''
-  return about || (ranged.value ? length.value : '') || limits.value
+  const mark = day ? props.marks?.(day) : undefined
+  const about = [mark?.label, day && reasonOf(day)].filter(Boolean).join('. ')
+  return about ? { text: about, mark } : ranged.value && length.value ? { text: length.value } : legend.value ? { text: legend.value.label, mark: legend.value } : { text: limits.value }
+})
+/** At rest: what the dots mean, where all of them mean the same. A finger points at nothing before it chooses. */
+const legend = computed(() => {
+  if (!props.marks) return undefined
+  const [from, to] = [`${shown.value}-01`, `${plusMonths(shown.value, props.months)}-01`]
+  const seen = Array.from({ length: daysBetween(from, to) }, (_, index) => plus(from, { days: index })).flatMap((day) => (reasonOf(day) === undefined ? props.marks!(day) ?? [] : []))
+  return seen.every(({ label }) => label === seen[0]?.label) ? seen[0] : undefined
 })
 const days = ({ from, to }: Days): string => new Intl.NumberFormat(locale.value, { style: 'unit', unit: 'day', unitDisplay: 'long' }).format(daysBetween(from, to) + 1)
 /** "12 days": what everybody counts who asks for leave. While the second end is missing, what to do, or which days it would be. */
@@ -202,17 +216,17 @@ const length = computed(() => {
   const { from, to } = span.value
   if (pending.value && from === to) return ask.value
   if (!from || !to) return ''
-  const which = pending.value ? new Intl.DateTimeFormat(locale.value, { day: 'numeric', month: 'short' }).formatRange(dateOf(from), dateOf(to)) : ''
+  const which = pending.value ? formatBetween({ from, to }, locale.value, { day: 'numeric', month: 'short' }) : ''
   return [which, props.count && days({ from, to })].filter(Boolean).join(', ')
 })
-/** At rest: from when, or until when. */
+/** Else: from when, or until when. */
 const limits = computed(() => (props.min ? t('ui.notBefore', { day: formatDay(props.min, region.value) }) : props.max ? t('ui.notAfter', { day: formatDay(props.max, region.value) }) : ''))
 
 function onPoint(event: PointerEvent): void {
-  if (event.pointerType !== 'touch') pointed.value = (event.target as Element).closest<HTMLElement>('[data-day]')?.dataset['day']
+  if (event.pointerType !== 'touch') pointed.value = dayUnder(event)
 }
 function onFocus(event: FocusEvent): void {
-  const day = (event.target as Element).closest<HTMLElement>('[data-day]')?.dataset['day']
+  const day = dayUnder(event)
   focused.value = day !== undefined
   told.value = undefined
   if (day) active.value = day
@@ -233,7 +247,14 @@ function choose(month?: Month): void {
     show(plusMonths(month, -index))
     if (monthOfDay(active.value) !== month) active.value = inLimits(`${month}-01`)
   }
-  focusDay(active.value)
+  // With Escape the month stays that was looked at, and not the one of the chosen day.
+  focusDay(stop.value)
+}
+
+/** The button goes with the month it brings, so the keyboard goes to the day. */
+function goToday(): void {
+  show(plusMonths(monthOfDay(today.value), 1 - props.months), true)
+  focusDay(today.value)
 }
 
 const title = (month: Month): string => formatDay(`${month}-01`, locale.value, { month: 'long', year: 'numeric' })
@@ -258,11 +279,11 @@ defineExpose({
     <CalendarYears v-if="zoomed !== undefined" :month="visible[zoomed]!" :today="today" :min="min" :max="max" :wide="months > 1" @choose="choose" @close="choose()" />
     <div class="ui-calendar__days" :inert="zoomed !== undefined || undefined">
       <div class="ui-calendar__nav">
-        <Button v-if="away" size="sm" variant="ghost" @click="show(plusMonths(monthOfDay(today), 1 - months), true)">{{ t('ui.today') }}</Button>
+        <Button v-if="away" size="sm" variant="ghost" @click="goToday">{{ t('ui.today') }}</Button>
         <Button size="sm" variant="ghost" :label="t('ui.previousMonth')" :disabled="!before" @click="show(plusMonths(shown, -1), true)"><template #icon><Icon name="chevron-left" class="ui-calendar__arrow" /></template></Button>
         <Button size="sm" variant="ghost" :label="t('ui.nextMonth')" :disabled="!after" @click="show(plusMonths(shown, 1), true)"><template #icon><Icon name="chevron-right" class="ui-calendar__arrow" /></template></Button>
       </div>
-      <div class="ui-calendar__months" @click="press" @keydown="onKeydown" @pointermove="onPoint" @pointerleave="pointed = undefined" @focusin="onFocus" @focusout="focused = false">
+      <div class="ui-calendar__months" @click="press(dayUnder($event))" @keydown="onKeydown" @pointermove="onPoint" @pointerleave="pointed = undefined" @focusin="onFocus" @focusout="focused = false">
         <div v-for="(month, index) in visible" :key="index" class="ui-calendar__month">
           <div class="ui-calendar__title" aria-live="polite">
             <button :id="`${id}-${index}`" type="button" class="ui-calendar__zoom" @click="zoom(index)">{{ title(month) }}<Icon name="chevron-down" size="sm" /></button>
@@ -271,7 +292,7 @@ defineExpose({
         </div>
       </div>
     </div>
-    <p v-if="speaks" class="ui-calendar__line" aria-hidden="true">{{ zoomed === undefined ? line : '' }}</p>
+    <p v-if="speaks" class="ui-calendar__line" aria-hidden="true"><template v-if="zoomed === undefined"><CalendarMark v-if="line.mark" :tone="line.mark.tone" />{{ line.text }}</template></p>
     <p v-if="mode === 'range'" class="ui-visually-hidden" role="status">{{ ask || heard }}</p>
   </div>
 </template>
@@ -316,5 +337,6 @@ defineExpose({
   .ui-calendar__zoom:hover { background: var(--ui-surface-2); }
 }
 /* There from the start, so nothing jumps when a day has something to say; the days decide its width. */
+.ui-calendar__line > .ui-calendar__mark { margin-inline-end: var(--ui-space-2); vertical-align: middle; }
 .ui-calendar__line { width: 0; min-width: 100%; min-height: 1lh; margin-block-start: var(--ui-space-2); padding-inline: var(--ui-space-2); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 </style>

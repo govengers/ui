@@ -32,7 +32,7 @@ chosen stays visible and says why.
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `Calendar.vue`, `CalendarMonth.vue`, `CalendarYears.vue`, `calendar.ts` | to use it: skip; to change it: read | the choosing, one month, the months of a year, the grid |
+| `Calendar.vue`, `CalendarMonth.vue`, `CalendarMark.vue`, `CalendarYears.vue`, `calendar.ts` | to use it: skip; to change it: read | the choosing, one month, the dot, the months of a year, the grid |
 | `ui/dates.md` | when days are counted or written | days as texts |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
@@ -117,7 +117,8 @@ the mark and the reason in it. A day that cannot be chosen has `aria-disabled` a
 - `marks` and `blocked` run for every day on the screen with every change: look the answer up, do not
   compute it there.
 - The line under the days is there as soon as there is a `min`, a `max`, `marks` or `blocked`, also while it is
-  empty, so that nothing moves. With `mode="range"` it counts: "12 days". While the second end is looked for, the range is paler, has a dashed
+  empty, so that nothing moves. At rest it says what the dots mean where all of them mean the same, else the limit; a finger
+  points at nothing before it chooses. With `mode="range"` it counts: "12 days". While the second end is looked for, the range is paler, has a dashed
   frame at that end and says its days: "Dec 8 – 18, 2026, 11 days". Until the second press nothing is chosen.
 - A range may have closed days in it. Whether they count, the page says.
 - It is as wide as seven controls and shrinks with its place. For the full width of a panel give it `width: 100%`.

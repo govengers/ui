@@ -20,6 +20,8 @@ const delivery = ref<Day>(Array.from({ length: 28 }, (_, index) => plus(ahead > 
 /** Two weeks from Monday to Friday. */
 const monday = startOf(plus(ahead, { days: 13 }), 'week')
 const leave = ref<Days>({ from: monday, to: plus(monday, { days: 11 }) })
+/** While other days are being chosen, the ones that were asked for are the old ones. */
+const anew = ref(false)
 const working = computed(() => Array.from({ length: daysBetween(leave.value.from, leave.value.to) + 1 }, (_, index) => plus(leave.value.from, { days: index })).filter((day) => weekdayOf(day) < 6).length)
 const plain = ref<Day | null>(null)
 const week = ref<Day>(plus(month, { days: 16 }))
@@ -36,9 +38,9 @@ const week = ref<Day>(plus(month, { days: 16 }))
   <section>
     <h2>Annual leave</h2>
     <div class="card">
-      <Calendar v-model:range="leave" mode="range" :months="2" label="Leave" />
+      <Calendar v-model:range="leave" mode="range" :months="2" label="Leave" @begin="anew = true" @cancel="anew = false" @update:range="anew = false" />
     </div>
-    <p class="said">Asked for: {{ formatDays(leave, locale) }}, {{ working }} working days</p>
+    <p class="said">{{ anew ? 'Until now' : 'Asked for' }}: {{ formatDays(leave, locale) }}, {{ working }} working days</p>
   </section>
   <section>
     <h2>The week a job starts in</h2>
