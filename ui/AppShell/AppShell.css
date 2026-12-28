@@ -218,6 +218,9 @@
   .ui-app-shell__fold { inset-block-start: calc(var(--ui-space-2) + (var(--ui-control-h) - 1.5rem) / 2); }
 }
 
+/* Without grounds the line is all that parts the navigation from the page: there it is never 0. */
+@media (forced-colors: active) { .ui-app-shell { --ui-nav-edge: var(--ui-border-width); } }
+
 /* top: brand, areas and person in one bar, on the edges of the page's column at every width. */
 .ui-app-shell[data-layout="top"] .ui-app-shell__line { gap: var(--ui-space-6); padding-inline: max(var(--ui-page-p), var(--_start), calc((100% - var(--ui-page-max)) / 2)); }
 /* A page as wide as the screen takes the bar along. */
