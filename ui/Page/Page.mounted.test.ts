@@ -53,3 +53,12 @@ test('what a page sets on its children is made of names no other piece uses for 
   }
   expect(clashes).toEqual([])
 })
+
+// A DropOverlay after the Panes left a hidden mark behind them, and a short conversation ended in the middle of the screen.
+test('in a page that fills the screen only what stands in it can be the last', async () => {
+  const css = await Bun.file(join(import.meta.dir, 'Page.vue')).text()
+  const last = css.match(/\[data-width="fill"\] > :nth-last-child\(1 of ([^{]+)\) \{/)![1]!
+  const { root, unmount } = mount(() => [h('div'), h('dialog'), h('span', { hidden: true }), h('div', { popover: 'manual' })])
+  expect([...root.children].filter(child => child.matches(last)).map(child => child.tagName)).toEqual(['DIV'])
+  unmount()
+})

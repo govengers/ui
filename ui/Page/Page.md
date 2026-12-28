@@ -54,7 +54,7 @@ Do not load:
 
 | Slot | Content |
 |------|---------|
-| default | `PageHeader` first, then cards, tables, forms. In `fill` the last child that is no dialog takes the height that is left |
+| default | `PageHeader` first, then cards, tables, forms. In `fill` the last child takes the height that is left; dialogs, popovers and hidden elements after it do not count |
 
 ## Blocks that touch
 

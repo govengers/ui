@@ -25,7 +25,7 @@
     @media not (forced-colors: active) { --ui-card-line-w: 0px; }
 
     /* Nothing of the page stands below the last pane; a closed Dialog may come after it. */
-    &:not(:has(~ :not(dialog))) { margin-block-end: calc(-1 * var(--ui-page-p)); }
+    &:not(:has(~ :not(dialog, [popover], [hidden]))) { margin-block-end: calc(-1 * var(--ui-page-p)); }
     /* A page without a header begins with its first pane. */
     &:first-child { margin-block-start: calc(-1 * var(--ui-page-p)); }
     & + & { margin-block-start: calc(var(--ui-border-width) - var(--ui-page-p)); }
