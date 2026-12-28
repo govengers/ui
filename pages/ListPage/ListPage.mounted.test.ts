@@ -2,7 +2,7 @@
 // while the list still shows the query before; a new customer ends on its row, or in a way to it; the question
 // before a delete, what of many was refused, and where the focus goes; handing over and back; the preview
 // where there is room. jsdom lays nothing out, so the width comes from here.
-import { afterEach, beforeEach, expect, test } from 'bun:test'
+import { afterEach, beforeEach, expect, mock, test } from 'bun:test'
 import { defineComponent, h, ref, type Component } from 'vue'
 import { useRouter, type Router } from 'vue-router'
 import { calls, getCustomersSum, live, type CustomersFilter } from '../../demo/src/fake/api'
@@ -146,6 +146,19 @@ test('a new customer ends on its row; where a filter keeps it out, the toast lea
   await settle(6)
   expect([view.here().name, view.engine.store.tables.customers.at(-1)!.name]).toEqual(['customers.detail', 'Kaffeekahn'])
   expect(view.here().params['id']).toBe(view.engine.store.tables.customers.at(-1)!.id)
+})
+
+test('without a page of its own a new customer has the focus on its row', async () => {
+  const written = { ...(await import('./customers.list')) }
+  await mock.module('./customers.list', () => ({ ...written, hasDetail: false }))
+  try {
+    const view = await open('/customers')
+    expect(view.root.querySelector('tbody th a')).toBe(null)
+    await create(view, 'Kaffeerad')
+    expect(document.activeElement).toBe(view.row('Kaffeerad'))
+  } finally {
+    await mock.module('./customers.list', () => written)
+  }
 })
 
 test('deleting several asks once, tries again what was refused, and the focus goes on in the list', async () => {

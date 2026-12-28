@@ -18,6 +18,7 @@ import PageHeader, { type PageAction } from '../../ui/PageHeader/PageHeader.vue'
 import DescriptionList from '../../ui/DescriptionList/DescriptionList.vue'
 import Skeleton from '../../ui/Skeleton/Skeleton.vue'
 import type { TableKey } from '../../ui/Table/Table.vue'
+import { stopOf } from '../../ui/Table/useRowFocus'
 import Tabs from '../../ui/Tabs/Tabs.vue'
 import { toast } from '../../ui/Toast/toast'
 import { useAgentAction } from '../../ui/agent/registry'
@@ -156,7 +157,7 @@ async function remove(rows: readonly { id: string; name?: string | undefined }[]
   toast({ message: n === 1 ? t('customers.list.deletedOne', { name: rows[0]?.name ?? '' }) : t('customers.list.deletedMany', { n }), variant: 'success' })
   // The bar over the rows has gone with them, and with it the button that was pressed: on to the row in their place.
   await nextTick()
-  const stops = [...(listElement()?.querySelectorAll<HTMLElement>('[data-key] [data-stop]') ?? [])]
+  const stops = [...(listElement()?.querySelectorAll('[data-key]') ?? [])].map(stopOf)
   if (!document.activeElement?.closest('[data-key]')) stops[Math.min(at, stops.length - 1)]?.focus()
 }
 const rowMenu = rowActions(t, { remove: row => void remove([row]) })
@@ -166,7 +167,6 @@ const creating = ref(false)
 async function showCreated({ id, name }: Customer): Promise<void> {
   // livewire shows it at once in every list, also where the filter does not let it stay: the server knows.
   const { items } = await connection.value.query(live.customers, { filter: searched([...view.value, { field: 'id', op: 'eq', value: id }]), limit: 1 }).catch(() => ({ items: [] }))
-  const row = () => listElement()?.querySelector<HTMLElement>(`[data-key="${id}"] a`)
   // It comes with the push, first at the end and then in its place: there it has to stand for a moment.
   for (let wait = 0, at = -1, still = 0; items.length > 0 && wait < 20 && still < 3; wait++) {
     await new Promise(done => setTimeout(done, 50))
@@ -175,8 +175,12 @@ async function showCreated({ id, name }: Customer): Promise<void> {
   const there = items.length > 0 && ids.value.includes(id)
   if (there && open.value !== null) open.value = id
   await nextTick()
-  if (there) row()?.scrollIntoView({ block: 'nearest' })
-  if (there) row()?.focus({ preventScroll: true })
+  const row = there && listElement()?.querySelector(`[data-key="${id}"]`)
+  if (row) {
+    row.scrollIntoView({ block: 'nearest' })
+    // Its link, or the row itself where a customer has no page of its own.
+    stopOf(row)?.focus({ preventScroll: true })
+  }
   toast({ message: t('customers.list.created', { name }), variant: 'success', ...(!there && { action: { label: t('customers.list.actions.open'), run: () => { if (hasDetail) void router.push(detailRoute(id)); else open.value = id } } }) })
 }
 
