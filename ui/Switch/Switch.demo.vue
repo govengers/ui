@@ -17,8 +17,9 @@ async function storeHoliday(value: boolean): Promise<void> {
 }
 
 const online = ref(true)
-const compact = ref(false)
-const dock = ref(false)
+const late = ref(false)
+const night = ref(false)
+const docks = ref([{ name: 'Dock 1', use: 'Pallets', open: true }, { name: 'Dock 2', use: 'Pallets', open: true }, { name: 'Dock 3', use: 'Chilled goods', open: false }])
 const never = () => new Promise(() => {})
 const refuse = () => Promise.reject(Object.assign(new Error('Only the owner may change this.'), { status: 403 }))
 </script>
@@ -34,31 +35,39 @@ const refuse = () => Promise.reject(Object.assign(new Error('Only the owner may 
     </Card>
   </section>
   <section>
-    <h2>Label at the end, in a toolbar</h2>
+    <h2>Beside other controls</h2>
     <div class="row">
       <Switch v-model="online" label="Take orders" />
-      <Switch v-model="compact" size="sm" label="Only late ones" />
-      <Switch v-model="dock" size="sm" aria-label="Show the dock plan" />
+      <Switch v-model="late" size="sm" label="Only late ones" />
     </div>
   </section>
   <section>
+    <h2>In a row that names it already</h2>
+    <ul class="docks">
+      <li v-for="dock in docks" :key="dock.name"><span>{{ dock.name }}</span><span class="use">{{ dock.use }}</span><Switch v-model="dock.open" size="sm" label-side="start" :aria-label="`${dock.name} is open`" /></li>
+    </ul>
+  </section>
+  <section>
     <h2>With a field's label and hint</h2>
-    <Field label="Night mode of the display" hint="Dark from 22:00 to 06:00."><Switch v-model="compact" name="night" /></Field>
+    <Field label="Night mode of the display" hint="Dark from 22:00 to 06:00."><Switch v-model="night" name="night" /></Field>
   </section>
   <section>
     <h2>Every state</h2>
     <div class="row">
       <Switch label="Off" />
       <Switch label="On" :model-value="true" />
-      <Switch label="Off, not to be changed" disabled />
-      <Switch label="On, not to be changed" :model-value="true" disabled />
-      <Switch label="Press it: no answer yet" :save="never" />
-      <Switch label="Press it: the server refuses" :save="refuse" />
+      <Switch label="Off, locked" disabled />
+      <Switch label="On, locked" :model-value="true" disabled />
+      <Switch label="The server takes its time" :save="never" />
+      <Switch label="The server refuses" :save="refuse" />
     </div>
   </section>
 </template>
 
 <style scoped>
 .card { max-width: 32rem; }
+.docks { max-width: 24rem; margin: 0; padding: 0; list-style: none; font-size: var(--ui-text-sm); }
+.docks li { display: grid; grid-template-columns: 5rem minmax(0, 1fr) auto; align-items: center; border-bottom: var(--ui-border-width) solid var(--ui-divider); }
+.use { color: var(--ui-muted); }
 .row { display: flex; flex-wrap: wrap; gap: var(--ui-space-2) var(--ui-space-6); align-items: flex-start; }
 </style>

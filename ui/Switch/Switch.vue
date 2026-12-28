@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Switch: an on/off setting that applies at once, a <button role="switch">. Space and Enter toggle
-// natively. With `save` it does the waiting itself: the thumb moves at the press, turns while the
-// server answers, and goes back with the reason when it says no. With `name`, a hidden input carries
+// natively. With `save` it does the waiting itself: the thumb moves at every press, a ring turns in it
+// while the server answers, and it goes back with the reason when it says no. With `name`, a hidden input carries
 // the state into a form post and the button carries `data-field`, so an agent target by field name
 // reaches the element to press. Attributes land on the button, class and style on the row.
 import { computed, onBeforeUnmount, ref, useAttrs, useId, watch } from 'vue'
@@ -33,13 +33,22 @@ const id = useId()
 const others = computed(() => Object.fromEntries(Object.entries(attrs).filter(([key]) => key !== 'class' && key !== 'style')))
 const describedBy = computed(() => [error.value && `${id}-error`, props.description && `${id}-description`, attrs['aria-describedby'], field?.describedBy.value].filter(Boolean).join(' ') || undefined)
 
-/** What the person asked for, from the press until the model has it too. */
+/** What the person asked for last, from the press until the model has it too. */
 const wanted = ref<boolean>()
 const on = computed(() => wanted.value ?? props.modelValue)
+// The last press counts: made while a call runs, it is sent after the answer.
 const { submit, busy, error, clear } = useSubmit(async () => {
-  const value = wanted.value!
-  await props.save!(value)
-  emit('update:modelValue', value)
+  for (let value: boolean | undefined; value !== wanted.value;) {
+    value = wanted.value!
+    try {
+      await props.save!(value)
+    } catch (failure) {
+      // Taken back meanwhile: what the server refused is not wanted any more.
+      if (wanted.value !== value) return
+      throw failure
+    }
+    emit('update:modelValue', value)
+  }
 })
 
 // The thumb travels for the person who pressed. What somebody else changes is there at once, or a page
@@ -48,23 +57,24 @@ const travels = ref(false)
 let asked: boolean | undefined
 let timer: ReturnType<typeof setTimeout> | undefined
 watch(() => props.modelValue, (now) => {
+  if (busy.value) return
   travels.value = now === asked
   asked = undefined
-  if (busy.value) return
   clear()
   if (now === wanted.value) wanted.value = undefined
 })
 
 async function press(): Promise<void> {
-  if (busy.value) return
   asked = !on.value
   travels.value = true
   if (!props.save) return emit('update:modelValue', asked)
   clearTimeout(timer)
   wanted.value = asked
+  if (busy.value) return
   // After a yes the stored value may still be on its way as a push: until then the thumb stays where it was put.
   if (await submit() && props.modelValue !== wanted.value) timer = setTimeout(() => { wanted.value = undefined }, 3000)
   else wanted.value = undefined
+  asked = undefined
 }
 onBeforeUnmount(() => clearTimeout(timer))
 </script>
@@ -73,7 +83,7 @@ onBeforeUnmount(() => clearTimeout(timer))
   <div class="ui-switch" :class="attrs['class']" :style="attrs['style'] as string | undefined" :data-side="labelSide" :data-size="size" :data-travels="travels || undefined">
     <button
       v-bind="others"
-      :id="label || $slots.default ? undefined : field?.id"
+      :id="attrs['id'] as string | undefined ?? (label || $slots.default ? undefined : field?.id)"
       type="button"
       role="switch"
       class="ui-switch__button"
@@ -131,7 +141,8 @@ onBeforeUnmount(() => clearTimeout(timer))
 .ui-switch[data-side="start"] > .ui-switch__button { flex-direction: row-reverse; justify-content: space-between; gap: var(--ui-space-4); }
 .ui-switch[data-side="start"] + .ui-switch[data-side="start"] { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 
-/* Off is a line around nothing, on is a filled shape: told apart without the colour, in every look. */
+/* Off is a line around nothing, on is a filled shape: told apart without the colour, in every look.
+   The thumb is the part that is pushed, so it is the light one: in the dark the ground gives way to it. */
 .ui-switch__track {
   --_ground: var(--ui-surface);
   --_line: var(--ui-border-strong);
@@ -161,23 +172,23 @@ onBeforeUnmount(() => clearTimeout(timer))
 }
 [dir="rtl"] .ui-switch__thumb { --_way: calc(var(--_h) - var(--_w)); }
 .ui-switch__button[aria-checked="true"] > .ui-switch__track {
-  --_ground: var(--ui-accent);
+  --_ground: light-dark(var(--ui-accent), color-mix(in srgb, var(--ui-accent) 60%, var(--ui-bg)));
   --_line: var(--ui-accent);
-  --_mark: var(--ui-on-accent);
-  --_ground-over: var(--ui-accent-hover);
+  --_mark: light-dark(var(--ui-on-accent), var(--ui-ink));
+  --_ground-over: light-dark(var(--ui-accent-hover), color-mix(in srgb, var(--ui-accent) 52%, var(--ui-bg)));
   --_line-over: var(--ui-accent-hover);
-  --_ground-down: var(--ui-accent-active);
+  --_ground-down: light-dark(var(--ui-accent-active), color-mix(in srgb, var(--ui-accent) 42%, var(--ui-bg)));
 }
 .ui-switch__button[aria-checked="true"] .ui-switch__thumb { translate: var(--_way) 0; }
 .ui-switch[data-travels] .ui-switch__track { transition: background-color var(--ui-duration-fast) var(--ui-ease), border-color var(--ui-duration-fast) var(--ui-ease); }
 .ui-switch[data-travels] .ui-switch__thumb { transition: translate calc(var(--ui-moves) * var(--ui-duration-spring)) var(--ui-ease-spring), scale calc(var(--ui-moves) * var(--ui-duration-spring)) var(--ui-ease-spring), background-color var(--ui-duration-fast) var(--ui-ease); }
 
 @media (hover: hover) {
-  .ui-switch__button:hover:enabled:not([aria-busy]) > .ui-switch__track { background: var(--_ground-over); border-color: var(--_line-over); }
+  .ui-switch__button:hover:enabled > .ui-switch__track { background: var(--_ground-over); border-color: var(--_line-over); }
 }
 /* Pressed: colour in the first frame, and the thumb gives under the finger. */
-.ui-switch__button:active:enabled:not([aria-busy]) > .ui-switch__track { background: var(--_ground-down); transition: none; }
-.ui-switch__button:active:enabled:not([aria-busy]) .ui-switch__thumb { scale: calc(1 + var(--ui-moves) * 0.2) 1; }
+.ui-switch__button:active:enabled > .ui-switch__track { background: var(--_ground-down); transition: none; }
+.ui-switch__button:active:enabled .ui-switch__thumb { scale: calc(1 + var(--ui-moves) * 0.2) 1; }
 
 /* The ring goes around the track, not the whole row. */
 .ui-switch__button:focus-visible { outline: 0; }
@@ -194,7 +205,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 @keyframes ui-switch-wait { from { visibility: hidden; } }
 @keyframes ui-switch-turn { to { rotate: 360deg; } }
 
-.ui-switch__text { display: flex; flex-direction: column; min-width: 0; }
+.ui-switch__text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 .ui-switch__description { color: var(--ui-muted); }
 .ui-switch__error {
   display: flex;

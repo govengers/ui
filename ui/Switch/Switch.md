@@ -13,7 +13,7 @@ laws: [mental-model, doherty-threshold]
 # Switch
 
 An on/off setting that applies at once: a `<button role="switch">` with a track, a thumb and a
-label. Give it `save` and it does the waiting: the thumb moves at the press, a ring turns in it while the
+label. Give it `save` and it does the waiting: the thumb moves at every press, a ring turns in it while the
 server takes its time, and when the server refuses it goes back and says why. Off is an empty outline and on a
 filled shape, so the two are told apart without the colour.
 
@@ -38,6 +38,7 @@ filled shape, so the two are told apart without the colour.
 - More than two states: [SegmentedControl](../SegmentedControl/SegmentedControl.md) or
   [RadioGroup](../RadioGroup/RadioGroup.md).
 - Something that happens once: [Button](../Button/Button.md).
+- A state nobody changes here: a line in a [DescriptionList](../DescriptionList/DescriptionList.md).
 
 ## Load
 
@@ -84,20 +85,24 @@ Do not load:
 
 The thumb travels with `--ui-ease-spring` and gives a little under the press; a refusal takes the same way back. What
 somebody else changes stands there at once, so a page of settings never twitches. The ring in the thumb
-comes after `--ui-loading-delay`. Under reduced motion only the colours fade.
+comes after `--ui-loading-delay`. Under reduced motion only the colours fade. The
+thumb is the light part in both themes; in the dark the ground is a deeper accent with the accent as its line.
 
 ## Agent
 
 The button is the target: `data-action`, `aria-label` and every other attribute land on it, `class` and
 `style` on the row. A switch that saves at once carries `data-action="<livewire call name>"` (D23). While it
-saves it has `aria-busy="true"` and takes no press; a refusal is a `role="alert"` under it.
+saves it has `aria-busy="true"`; a refusal is a `role="alert"` under it.
 
 ## Gotchas
 
+- Pressed again while it saves, the last press counts: `save` is called once more after the answer, or not
+  at all when it ends where it began. Two calls never run side by side.
 - With `save` do not also save in `@update:model-value`: it has been stored by then.
 - Bound to live data, `modelValue` follows the push. The Switch keeps showing what was asked for until then,
   3 s at most; after that it shows the model again.
 - The sentence of a refusal comes from `errorText` of `submit`: the server's own when it wrote one for people.
+- Alone at the end of a row, with an `aria-label`: `label-side="start"` too, so that it stands on the edge.
 - Rows in one column need no gap: each brings its height, and the line stands between two that touch.
 - Without `label`, slot, `aria-label` or a `Field` around it the switch has no accessible name.
 - The hidden input posts `false` too, unlike a checkbox, which posts nothing when off. A disabled
