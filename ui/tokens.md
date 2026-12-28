@@ -13,8 +13,8 @@ laws: [law-of-similarity, aesthetic-usability-effect]
 # tokens
 
 Every colour, length, letter and time is a custom property `--ui-*`. `ui/tokens.css` gives each a value, a preset
-gives some another, a piece only reads them. Pick by purpose, never by the colour that
-happens to match: the next look changes it.
+gives some another, a piece only reads them. Pick by purpose, not by a colour that
+matches: the next look changes it.
 
 Import order: `tokens.css`, `base.css`, `motion.css`, `fonts/<look>.css`, `presets/<look>.css`.
 
@@ -127,7 +127,7 @@ softs are mixed from the mark.
 |-------|-----|
 | `--ui-chart` | the only series |
 | `--ui-chart-mark` | the one that counts while the others step back: today among the days |
-| `--ui-chart-quiet` | what steps back for it, a comparison |
+| `--ui-chart-quiet` | what steps back for it: 3:1 to its ground, and far from `--ui-chart` |
 | `--ui-chart-1`, `--ui-chart-2`, `--ui-chart-3`, `--ui-chart-4`, `--ui-chart-5`, `--ui-chart-6` | several series, in this order and tied to the thing they show. The seventh is "Other" |
 | `--ui-chart-grid` | lines behind the marks |
 
@@ -261,7 +261,7 @@ A preset is one `:root` block that sets tokens and nothing else. It must set its
 `--ui-raised`, `--ui-raised-line`, `--ui-danger`, `--ui-danger-fill`, `--ui-success`, `--ui-warning`, `--ui-info`,
 `--ui-chart` and `--ui-chart-1` to `-6`. What it leaves out follows from these.
 
-Colours are `light-dark(<light>, <dark>)`. A control height is
+Colours are `light-dark(<light>, <dark>)`, the light one on paper. A control height is
 `max(2rem, var(--ui-touch-floor))`, so that a finger keeps its 44 px.
 
 `--ui-gray-*` and the other rows of one colour make the defaults; no piece reads them.

@@ -97,7 +97,7 @@ A model works unbound too: the table then keeps it.
 | `height` | `string` | none | scrolls in itself and is at most this high; `100%` for a pane |
 | `phoneBar` | `boolean` | `true` | `false`: narrow rows have no line for "Select all" and the order, because a [FilterBar](../FilterBar/FilterBar.md) offers it; "Select all" stands in the bar of the ticked rows then |
 | `narrow` | `lines \| columns` | `lines` | `columns`: no two lines on a phone, the columns go by beside the names, which stand whole. For a matrix, a figure per month or person, that says nothing alone. `phone`, `hideOnPhone` and `phoneBar` do nothing then |
-| `resizable` | `boolean` | `false` | the edges of the head can be dragged, on a phone not; the first column gets no wider than half of the table |
+| `resizable` | `boolean` | `false` | the edges of the head can be dragged, on a phone not; to 64 px at least (a finger 88), the first column to half of the table at most |
 
 `TableColumn`: `key`, `label`, and
 

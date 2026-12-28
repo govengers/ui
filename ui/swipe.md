@@ -70,3 +70,4 @@ back.
   first `touchmove` has to be prevented: `ui/Dialog/pull.ts` does it.
 - A second finger ends it: that is a pinch, and lifting one of them pushes nothing away.
 - It leaves past 30 percent of its size or above 0.5 px per ms.
+- Tried with the touch of Chromium only, not in Safari and not on a phone.

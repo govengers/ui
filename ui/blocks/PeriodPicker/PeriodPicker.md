@@ -24,7 +24,8 @@ dot, and the line under the year says what it is: "Filed on 09.11.2026". The arr
 
 ## Use something else when
 
-- A time from one day to another, "last 30 days", a filter over a list: [RangePicker](../RangePicker/RangePicker.md).
+- A time from one day to another, "last 30 days", a filter over a list: [RangePicker](../RangePicker/RangePicker.md). So is
+  "year to date", which ends today and is no period of the books: a preset there.
 - One day: [DateField](../../DateField/DateField.md), or [Calendar](../../Calendar/Calendar.md) on the page itself.
 - The day, week or month view of the same page: [SegmentedControl](../../SegmentedControl/SegmentedControl.md).
 

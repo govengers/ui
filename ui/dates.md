@@ -70,5 +70,7 @@ const label = formatDays({ from: startOf(due, 'month'), to: endOf(due, 'month') 
 - `new Date('2026-12-28')` is midnight in Greenwich. Every browser west of it shows the 27th. `dateOf` is noon where the
   browser stands.
 - A server that keeps moments (`createdAt`) needs moments to filter by: `rangeToConditions` of `RangePicker` makes them.
+- The years are those of the Gregorian calendar in every language, in `th-TH` and `fa-IR` too, where `Intl` alone writes 2569 and
+  1405 for 2026: nobody could type that back into a field.
 - The locale `en` counts as the United States: the week begins on Sunday and the month stands first. For
   Britain and most others pass `en-GB`.

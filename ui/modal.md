@@ -109,7 +109,7 @@ half way it turns round.
   switched while it is mounted.
 - A button of a `<form method="dialog">` closes like the X: not while `busy`, and `mayClose` is asked.
 - `--ui-keyboard` on the open dialog is how much of the screen the keyboard of a phone covers: a panel at the
-  bottom adds it to its distance and takes it off its height.
+  bottom adds it to its distance and takes it off its height. Measured with a stubbed viewport only, not on a phone.
 - A modal under another one has `data-under`, with the `data-side` of the upper one as its value. Only the top one has a ground.
 - The page does not scroll meanwhile. Where scrollbars take room their place stays free.
 - In the open state write `translate: none`, never `translate: 0 0`: the latter makes the dialog the frame

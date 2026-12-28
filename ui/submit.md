@@ -104,7 +104,8 @@ They read `status`, `code`, `message` and `fields` of the failure, as livewire's
 
 ## When a field is wrong
 
-- Before sending: every wrong field says so and the first one has the focus. Nothing is sent.
+- Before sending: every wrong field says so and the first one has the focus, in a closed `details` or
+  [Disclosure](Disclosure/Disclosure.md) once that has opened. Nothing is sent.
 - On leaving a field that holds something wrong, or was emptied. A field somebody only passed through
   stays quiet until the form is sent. It goes while typing, as soon as the field is right. A
   [Field](Field/Field.md) says the same at the same moment on its own; `errors` is for the rest.
