@@ -157,6 +157,54 @@ describe('UpdateHint', () => {
     expect(root.querySelector('[role="status"]')?.textContent).toBe('Version 2.6.0 is ready')
   })
 
+  test('nor does it when somebody else asked along after that', async () => {
+    let answer!: (version: string) => void
+    const latest = ref<string>()
+    const { root } = mount(defineComponent(() => () => h(UpdateHint, { version: '2.4.1', latest: latest.value, check: () => new Promise<string>((done) => { answer = done }) })))
+    document.dispatchEvent(new Event('visibilitychange'))
+    await settle()
+    latest.value = '2.6.0'
+    await settle()
+    document.dispatchEvent(new Event('visibilitychange'))
+    answer('2.5.0')
+    await settle()
+    expect(root.querySelector('[role="status"]')?.textContent).toBe('Version 2.6.0 is ready')
+  })
+
+  test('another field than the ones that were said is said first, also when there are as many', async () => {
+    const { root, loads } = hint({ latest: '2.5.0' })
+    await settle()
+    const [customer, street, note] = ['Customer', 'Street', 'Note'].map((name) => write(`<label for="${name}">${name}</label><input id="${name}">`, ''))
+    type(customer!, 'Lindgrün')
+    type(note!, 'Ring twice')
+    await press(opener(root))
+    expect(panel(root)!.textContent).toContain('“Note” and in one more field')
+    type(customer!, '')
+    type(street!, 'Weir 3')
+    type(note!, 'Ring twice.')
+    await press(reload(root))
+    expect(loads).toEqual([])
+    await press(reload(root))
+    expect(loads).toHaveLength(1)
+  })
+
+  test('a reload of the application that takes long is not started twice', async () => {
+    const real = globalThis.setTimeout
+    globalThis.setTimeout = ((run: () => void, ms?: number) => real(run, ms === 10_000 ? 5 : ms)) as typeof setTimeout
+    page.push(() => { globalThis.setTimeout = real })
+    let answer!: () => void
+    const { root } = hint({ latest: '2.5.0', reload: () => new Promise<void>((done) => { answer = done }) })
+    await settle()
+    await press(opener(root))
+    await press(reload(root))
+    await new Promise((done) => real(done, 30))
+    expect(reload(root).getAttribute('aria-busy')).toBe('true')
+    // It has asked the browser, and the page is still here: it can be tried again.
+    answer()
+    await new Promise((done) => real(done, 30))
+    expect(reload(root).getAttribute('aria-busy')).toBeNull()
+  })
+
   test('a reload that fails leaves the Button as it was, and the page guarded', async () => {
     const guard = (event: Event): void => event.preventDefault()
     const { root } = hint({ latest: '2.5.0', reload: () => Promise.reject(new Error('offline')) })

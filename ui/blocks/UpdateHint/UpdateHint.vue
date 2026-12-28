@@ -40,12 +40,17 @@ const server = ref<string>()
 const shown = computed(() => outdated(props.version, server.value))
 watch(() => props.latest, (value) => { if (value) server.value = value }, { immediate: true })
 
-const versions = props.check && versioned(props.version) ? createVersionCheck(props.check, Math.min(60_000, props.interval / 2)) : undefined
+/** What was known when the server was asked. One question answers everybody who comes while it is on its way. */
+let before: string | undefined
+const asking = (): Promise<string | null | undefined> => {
+  before = server.value
+  return props.check!()
+}
+const versions = props.check && versioned(props.version) ? createVersionCheck(asking, Math.min(60_000, props.interval / 2)) : undefined
 async function run(): Promise<void> {
-  const before = server.value
   const version = await versions?.run()
   // One that was pushed meanwhile is the newer word.
-  if (version && server.value === before) server.value = version
+  if (version && server.value === before) server.value = before = version
 }
 
 // A socket that opens again after it had been open: the server may have been redeployed.
@@ -83,7 +88,7 @@ const { loss: lossOf, allow } = useUnsaved(() => props.unsaved?.() ?? false)
 const loss = shallowRef<Loss>()
 const warning = computed(() => {
   if (!loss.value) return undefined
-  const { page, typed: field, others = 0 } = loss.value
+  const { page, typed: field, others: { length: others } = [] } = loss.value
   const typed = field === undefined ? '' : field === true ? t('ui.updateTyped') : others > 0 ? t('ui.updateTypedMore', { field, n: others }, others) : t('ui.updateTypedIn', { field })
   return [page && t('ui.updateUnsaved'), typed].filter(Boolean).join(' ')
 })
@@ -138,9 +143,10 @@ async function reload(): Promise<void> {
   failed.value = false
   loading.value = true
   allow(true)
-  given = setTimeout(stay, 10_000)
   try {
+    // One of the application may take its time. Once it has asked the browser, ten seconds without another page mean that it stays.
     await (props.reload ?? load)()
+    given = setTimeout(stay, 10_000)
   } catch {
     stay()
     failed.value = true
@@ -192,6 +198,7 @@ onBeforeUnmount(() => stop?.())
 .ui-update-hint__words { display: flex; flex-direction: column; gap: var(--ui-space-3); font-size: var(--ui-text-sm); }
 .ui-update-hint__words > :first-child { color: var(--ui-ink-2); }
 .ui-update-hint__loss { display: flex; gap: var(--ui-space-2); }
+.ui-update-hint__loss > span { min-width: 0; overflow-wrap: anywhere; }
 .ui-update-hint__loss > .ui-icon { flex: none; margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); color: var(--ui-warning-ink); }
 /* It comes once, and nothing else on the page does. */
 .ui-update-hint__button { animation: ui-update-hint-in var(--ui-duration) var(--ui-ease-out) backwards; }

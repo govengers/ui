@@ -52,7 +52,7 @@ Do not load:
 | `interval` | `number` | `900000` | how often `check` runs while the tab is visible, in ms. It also runs when the tab is seen again and when the socket reconnects, at most once a minute, with a short interval at most twice in one |
 | `unsaved` | `() => boolean` | none | what only this application knows to be unsaved, a drawing for one |
 | `withNextPage` | `boolean` | `false` | loads the new version by itself with the next page the person opens, if nothing would be lost |
-| `reload` | `(href?: string) => unknown` | loads the page, or that address, anew | when it throws or rejects, the page is still there, the panel says so and the Button works again; opened by `withNextPage`, the page the person wanted opens as ever |
+| `reload` | `(href?: string) => unknown` | loads the page, or that address, anew | the Button stays busy until it answers; when it throws or rejects, the page is still there, the panel says so and the Button works again; opened by `withNextPage`, the page the person wanted opens as ever |
 | `connection` | `MaybeRefOrGetter<LiveConnection>` | the provided pair's | whose reconnects trigger `check` |
 
 ## What a reload would lose
@@ -101,6 +101,9 @@ leaves it alone.
 - Serve `index.html` with `Cache-Control: no-cache` and only the hashed files as immutable, or the reload brings the old
   build back and the Button returns. `with-next-page` tries each version once per tab for that reason.
 - Empty a field once its text is saved, as a comment that was sent: what still stands there as it was typed counts as not saved. What is typed after that is new.
+- A field that is taken out of the page counts as done with, as one edited in place or in a dialog that closed. Where the page keeps its
+  text and only hides the field, behind a tab for one, say so with `unsaved`, or leave the field on the page (`v-show`).
 - `with-next-page` drops what the page holds in memory only: a selection, the steps that "Undo" knows, a message on the screen.
-- A part of the old build may be gone after a deploy: reload on Vite's `vite:preloadError` in `main.ts`, too.
+- A part of the old build may be gone after a deploy, and Vite says `vite:preloadError`. Do not reload there without asking: what somebody has
+  typed on the page they are still on would be gone. Let the error be, and say on the error page of the router that there is a new version, with Reload.
 - A `beforeunload` listener of your own is called when the panel opens. Let it only answer, not act.

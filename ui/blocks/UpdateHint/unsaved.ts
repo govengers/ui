@@ -10,12 +10,15 @@ export interface Loss {
   typed?: string | true
   /** The field itself, for the way back to it. */
   field?: HTMLElement
-  /** So many other fields were changed, too. */
-  others?: number
+  /** The other fields that were changed, too. */
+  others?: readonly HTMLElement[]
 }
 
 /** The same as was said before: nothing came to it. */
-export const sameLoss = (now: Loss, said: Loss | undefined): boolean => said !== undefined && now.page === said.page && now.typed === said.typed && now.field === said.field && now.others === said.others
+export function sameLoss(now: Loss, said: Loss | undefined): boolean {
+  const [others, before] = [now.others ?? [], said?.others ?? []]
+  return said !== undefined && now.page === said.page && now.typed === said.typed && now.field === said.field && others.length === before.length && others.every((field) => before.includes(field))
+}
 
 /** Text a person writes. A search is quickly typed again. */
 const fields = 'textarea, [contenteditable]:not([contenteditable="false"]), input:not([type="search"], [type="checkbox"], [type="radio"], [type="file"], [type="hidden"], [role="combobox"], [role="searchbox"])'
@@ -39,7 +42,10 @@ export interface Unsaved {
   allow: (yes: boolean) => void
 }
 
-/** Follows the page while the component lives. `more` is what only the application knows. */
+/**
+ * Follows the page while the component lives. `more` is what only the application knows, and that takes in a text it keeps
+ * for a field that is not on the page now: one that is gone may as well have been saved, as in place or in a dialog.
+ */
 export function useUnsaved(more: () => boolean): Unsaved {
   /** What stood in a field before somebody typed in it, and what they typed; the last one typed in at the end. */
   const typed = new Map<HTMLElement, { before: string; now: string }>()
@@ -86,7 +92,7 @@ export function useUnsaved(more: () => boolean): Unsaved {
     for (const field of typed.keys()) if (!field.isConnected || saved(field)) typed.delete(field)
     // Emptied is changed, too. The one typed in last is the one a person remembers.
     const [field, ...others] = [...typed].filter(([each, { before }]) => textOf(each) !== before).map(([each]) => each).reverse()
-    return field ? { page, typed: labelOf(field) ?? true, field, others: others.length } : page ? { page } : undefined
+    return field ? { page, typed: labelOf(field) ?? true, field, others } : page ? { page } : undefined
   }
   return { loss, allow: (yes) => { allowed = yes } }
 }
