@@ -112,4 +112,5 @@ const shown = computed(() => lines.value?.slice(0, lines.value.length > most ? m
   .next__name { font-size: clamp(var(--ui-text-xl), 11cqi, var(--ui-text-2xl)); }
   .next__act > :deep(.ui-button.ui-button) { --_h: 4.5rem; }
 }
+@media print { .next__act { display: none; } }
 </style>
