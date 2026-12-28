@@ -630,6 +630,13 @@ test('the whole cell of a box ticks, with Shift a range', async () => {
 })
 
 // ---- What is said about rows that nobody sees, or nobody knows ----
+test('where the server stopped counting, the offer to select all and what is said then have a plus', async () => {
+  const { view, all } = show({ selectable: true, selected: ['a', 'b', 'c', 'd'], matching: 1000, capped: true })
+  all<HTMLButtonElement>('.ui-selection-bar .ui-button').find((button) => button.textContent!.includes('Select all 1,000+'))!.click()
+  await nextTick()
+  expect(view.root.querySelector('.ui-selection-bar__words')!.textContent).toBe('All 1,000+ selected')
+})
+
 test('all that match, brought back with the page: the rows are ticked from the start', () => {
   const { state, view } = show({ selectable: true, allMatching: true, matching: 90 })
   expect([state['selected'], view.root.querySelector('.ui-selection-bar__words')!.textContent]).toEqual([['a', 'b', 'c', 'd'], 'All 90 selected'])

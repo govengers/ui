@@ -42,6 +42,8 @@ const props = withDefaults(defineProps<{
   selectable?: boolean | undefined
   /** How many rows match altogether: with more than are here, the bar offers to select them all. */
   matching?: number | undefined
+  /** The server stopped counting at `matching`, there are more: "Select all 1,000+". */
+  capped?: boolean | undefined
   groupBy?: keyof Row | ((row: Row) => TableKey) | undefined
   /** Order, names and counts of the groups; without it they come as the rows do. */
   groups?: TableGroup[] | undefined
@@ -147,7 +149,7 @@ const number = (n: number): string => new Intl.NumberFormat(locale.value).format
 const inSight = computed(() => new Set(lines.value.flatMap((line) => (line.kind === 'row' ? [line.key] : []))))
 /** Ticked rows that nobody sees now, on another page, under another filter or in a folded group, are said: what is done with the ticked ones is done with them too. */
 const words = computed(() => {
-  if (allMatching.value) return t('ui.selectedAll', { n: number(props.matching ?? selected.value.length) })
+  if (allMatching.value) return t('ui.selectedAll', { n: `${number(props.matching ?? selected.value.length)}${props.capped ? '+' : ''}` })
   const away = selected.value.filter((key) => !inSight.value.has(key)).length
   return t(away > 0 ? 'ui.selectedAway' : 'ui.selectedCount', { n: number(selected.value.length), away: number(away) })
 })
@@ -206,7 +208,7 @@ watch(() => props.error, (now) => {
     <div ref="top" class="ui-table__top" :data-place="place()">
       <TablePhoneBar v-if="bar() && (rows.length > 0 || loading || selecting) && (selectable || columns.some((column) => column.sortable))" class="ui-table__order" :when="bar() || 'narrow'" :columns :sort :selectable="!!selectable" :ticked :disabled="rows.length === 0" :inert="(selecting && (place() !== 'foot' || width <= 34)) || undefined" @sort="sort = $event" @all="toggleAll" />
       <Transition name="ui-table-bar">
-        <SelectionBar v-if="selecting" class="ui-table__bar" :words :ticked :here="rows.length" :matching="allMatching ? undefined : matchingToo" :alone="!phoneBar" :covers="place() === 'top'" @all="toggleAll" @matching="allMatching = true" @clear="clear" @look="lookForMore">
+        <SelectionBar v-if="selecting" class="ui-table__bar" :words :ticked :here="rows.length" :matching="allMatching ? undefined : matchingToo" :capped :alone="!phoneBar" :covers="place() === 'top'" @all="toggleAll" @matching="allMatching = true" @clear="clear" @look="lookForMore">
           <template v-if="$slots.selection" #words><slot name="selection" :selected="selected" :rows="tickedRows" :words /></template>
           <template v-if="$slots.bulk" #default><slot name="bulk" :selected="selected" :all-matching="allMatching" /></template>
         </SelectionBar>

@@ -14,6 +14,8 @@ defineProps<{
   here: number
   /** How many match altogether, to offer the rows that are not here as well; undefined: there are none, or they are chosen. */
   matching?: number | undefined
+  /** There are more than `matching`, nobody has counted them. */
+  capped?: boolean | undefined
   /** Narrow rows have no line for the order it could lie on: it stands as a whole at the lower edge. */
   alone?: boolean | undefined
   /** It lies on the toolbar, and a pointer has no other way back to the search. */
@@ -30,7 +32,7 @@ const number = (n: number): string => new Intl.NumberFormat(locale.value).format
     <div class="ui-selection-bar__lead">
       <Checkbox class="ui-selection-bar__check" :model-value="ticked === 'all'" :indeterminate="ticked === 'some'" :label="t('ui.selectAll')" hide-label @update:model-value="emit('all')" />
       <span class="ui-selection-bar__words"><slot name="words">{{ words }}</slot></span>
-      <Button v-if="matching !== undefined" class="ui-selection-bar__more" variant="ghost" size="sm" @click="emit('matching')">{{ t('ui.selectMatching', { n: number(matching) }) }}</Button>
+      <Button v-if="matching !== undefined" class="ui-selection-bar__more" variant="ghost" size="sm" @click="emit('matching')">{{ t('ui.selectMatching', { n: `${number(matching)}${capped ? '+' : ''}` }) }}</Button>
       <!-- The box of the head is still in sight, so the bar has words for it: one step further each time. -->
       <Button v-else-if="ticked !== 'all' && here > 0" class="ui-selection-bar__here" variant="ghost" size="sm" @click="emit('all')">{{ t('ui.selectMatching', { n: number(here) }) }}</Button>
       <Button class="ui-selection-bar__clear" variant="ghost" size="sm" @click="emit('clear')">{{ t('ui.clear') }}</Button>

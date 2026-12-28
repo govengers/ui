@@ -78,10 +78,11 @@ A model works unbound too: the table then keeps it.
 | `caption` | `string` | none | its name for assistive technology; give one always |
 | `loading` | `boolean` | `false` | rows that are here stay and a line runs under the head; without rows there are placeholders |
 | `loadingRows` | `number` | `5` | placeholders; a list passes its page size, so the room is held |
-| `error` | `string` | none | a sentence why the read failed: in place of the rows, or under the rows from before |
-| `stale` | `string` | none | a sentence why the rows may be old, like a lost connection: quietly under them, so none of them moves |
+| `error` | `string` | none | a sentence why the read failed: in place of the rows, or under those from before |
+| `stale` | `string` | none | a sentence why the rows may be old, like a lost connection: quietly under them |
 | `selectable` | `boolean` | `false` | the column of boxes |
-| `matching` | `number` | none | how many rows match altogether; with all here ticked, the bar offers to select them all |
+| `matching` | `number` | none | how many match altogether; with all here ticked, the bar offers them |
+| `capped` | `boolean` | `false` | the server stopped counting at `matching`: "Select all 1,000+" |
 | `groupBy` | `keyof Row \| (row) => string \| number` | none | the key of the group a row is in |
 | `groups` | `TableGroup[]` | from the rows | `{ key, label, count? }` in their order; an empty group stays, `count` when it has more rows than are here |
 | `groupTotalsOnly` | `boolean` | `false` | sums in the heads of groups and none at the foot: several currencies |
@@ -210,16 +211,14 @@ head with `resizable` is a separator with the width as its value. A `role="statu
   a slot drew stays in one piece on the next line.
 - A matrix, a column per month, has no place in two lines. Its sum is the figure, the others get `hideOnPhone`
   and are `sortable`: the order menu brings the one that is asked for into the second line.
-- Rows inside a row have no box and no key ticks them: they go with the row that holds them.
+- Rows inside a row have no box: they go with the row that holds them.
 - Columns stand elsewhere under placeholders than under the first rows, unless they have a `width`.
 - Tiles have no sums and no heads: the order stands over them. With `v-if` on `tile` a Button goes there and back.
 - `loading` goes with `!error` from a livewire read, else a refused read stays busy.
 - `actions` holds one Button or Menu, on the edge of the figures. On a phone all rows keep the widest one's room.
 - Ticks outlive a filter and a page, because people collect across them. The bar says so ("3 selected, 2
-  not shown", in a folded group, too); what is done in `bulk` is done with all of them. Where that is wrong,
-  clear `selected`.
-- `bulk` with `matching`: with `allMatching` send the filter to the server, not the keys, which are only
-  those that were here.
+  not shown"); what is done in `bulk` is done with all of them. Where that is wrong, clear `selected`.
+- `bulk` with `allMatching`: send the filter to the server, not the keys, which are only those that were here.
 - `bulk` holds two or three small Buttons, on one line with the count; more go into a Menu.
 - About 500 rows are fine, more belong on pages ([Pagination](../Pagination/Pagination.md)); nothing is
   virtualised, so the browser's search and a print have every row.

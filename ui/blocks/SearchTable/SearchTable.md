@@ -72,7 +72,7 @@ Do not load:
 | `orderBy` | `TableColumn[]` | `columns` | what a phone can put it in order by, where `columns` are only those somebody has chosen: `choice.all.value` of [useColumns](../ColumnsPicker/ColumnsPicker.md) |
 | `pageSize` | `number` | `25` | the read's `limit`, and the number of placeholder rows on a load; the rows-per-page select changes it in offset mode. Where the resource's `MaximumLimit` is lower the pages are counted in the rows that come |
 | `mode` | `offset \| cursor` | `offset` | must match the resource: cursor resources have no total; read once. By cursor the pager says which rows these are, "26–50" |
-| `countCap` | `number` | none | offset: the resource's `CountCap`, if it has one. A total above it is shown as "1,000+" and the pager leads on past it; without it a capped total looks like the whole. The end is known once a page is not full, or the one after a full one is empty |
+| `countCap` | `number` | none | offset: the resource's `CountCap`, if it has one. A total above it is shown as "1,000+", in the offer to select all, too, and the pager leads on past it; without it a capped total looks like the whole. The end is known once a page is not full, or the one after a full one is empty |
 | `selectable` | `boolean` | `false` | checkbox column and selection bar |
 | `selectMatching` | `boolean` | `false` | with all rows of the page ticked the bar offers "Select all 1,248", once it is known how many match. Only where the actions in `bulk` heed `allMatching` |
 | `rowActions` | `(row) => MenuItem[]` | none | one `Menu` per row in the actions column, named "Actions for <first column>" |
