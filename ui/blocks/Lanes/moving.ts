@@ -27,7 +27,7 @@ export interface Draft extends Shift {
 
 export interface MovingOptions {
   /** Holds what is on its way to the server where it is to stand; `items` has it in it. */
-  send: (shifts: ReadonlyMap<string, Shift>, answer: Promise<unknown>, refused: (failure: unknown) => void) => void
+  send: (shifts: ReadonlyMap<string, Shift>, answer: Promise<unknown>, refused: (failure: unknown, ids: readonly [string, ...string[]]) => void) => void
   items: () => ReadonlyMap<string, Shown>
   axis: () => Axis
   calendar: () => Calendar
@@ -197,7 +197,7 @@ export function useMoving(options: MovingOptions) {
     }
     const answer = options.move()?.(move)
     if (!(answer instanceof Promise)) return answer === false ? false : undefined
-    options.send(new Map([{ id, ...spot }, ...pushed].map((shift) => [shift.id, shift])), answer, (failure) => { refusal.value = { id, text: errorText(failure, t) } })
+    options.send(new Map([{ id, ...spot }, ...pushed].map((shift) => [shift.id, shift])), answer, (failure, [back]) => { refusal.value = { id: back, text: errorText(failure, t) } })
     const settle = (): void => { settled = performance.now() }
     answer.then(settle, settle)
     return answer

@@ -77,12 +77,14 @@ const drag = useDrag({
   where: (spot) => t('ui.dragPosition', { n: spot + 1, total: stops.value.length }),
 })
 const lifted = computed(() => stops.value.filter((stop) => drag.lift.value?.ids.includes(stop.id)))
-const shown = computed(() => withGap(stops.value, drag.lift.value, drag.lift.value?.spot, lifted.value))
+// Until it goes somewhere, and where letting go puts it back, the list stands as it did.
+const going = computed(() => (drag.lift.value?.moved && drag.lift.value.spot !== undefined ? drag.lift.value : null))
+const shown = computed(() => withGap(stops.value, going.value, going.value?.spot, lifted.value))
 </script>
 <template>
   <template v-for="entry in shown" :key="entry.kind === 'gap' ? 'gap' : entry.item.id">
-    <li v-if="entry.kind === 'gap'" class="gap" aria-hidden="true" />
-    <li v-else v-bind="drag.item(entry.item.id)">
+    <li v-if="entry.kind === 'gap'" aria-hidden="true" :style="{ height: `${drag.lift.value!.size.height * lifted.length}px` }" />
+    <li v-else v-bind="drag.item(entry.item.id)" :data-hidden="entry.hidden || undefined">
       <Menu :items="waysOf(entry.item)">
         <template #trigger="{ toggle, expanded }">
           <button type="button" v-bind="{ ...drag.grip(entry.item.id, { press: toggle }), ...expanded }"><Icon name="grip-vertical" /></button>
@@ -137,11 +139,13 @@ follows what stands in the lifted thing.
 - A place is plain data, a string, a number or an object of these: two are the same when their JSON is.
 - Change the page in `drop` itself, before the server answered: the copy flies to where the thing stands then.
 - While a pointer drags, never move or remove the lifted element: a finger's events end with the element they began
-  on. `withGap` hides it (`[data-lifted="pointer"] { display: none }`) and draws a gap.
+  on. `withGap` marks it `hidden` (`[data-hidden] { display: none }`) and draws a gap.
+- Somebody else may take a thing out of the list meanwhile: an index is past the end then. Clamp it in `where` and `drop`,
+  and look there whether what it goes into still takes something: `drop` answers `false` and it stays.
 - Give the things `user-select: none`: a finger that rests would select a word on iOS.
 - Use `label` where the thing goes into something else: a copy would fly back to its row.
 - A copy keeps its look because it hangs in the same parent. Table rows get a label by themselves.
 - Everything that can be dragged also needs a way without dragging (WCAG 2.5.7): `move` in a menu on the grip.
 - With several in the hand make the gap as high as all of them, or the page jumps when they are lifted.
 - The failure is said, not shown: a rejected `drop` needs a toast; [undo](undo.md)'s `change` brings one, with the way
-  back. When the same thing was moved again meanwhile, the failure of the move before it says nothing.
+  back. What was moved again meanwhile is not named in the failure of the move before it.

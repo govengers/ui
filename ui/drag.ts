@@ -149,7 +149,9 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
     const mine = {}
     for (const id of ids) latest.set(id, mine)
     const settled = Promise.resolve(answer).then((went) => went !== false, () => false).then((went) => {
-      if (!went && latest.get(ids[0]) === mine) said.value = t('ui.moveFailed', words)
+      // What was moved again meanwhile is not back: the others are named.
+      const [first, ...rest] = ids.filter((id) => latest.get(id) === mine)
+      if (!went && first !== undefined) said.value = t('ui.moveFailed', rest.length + 1 === ids.length ? words : { card: options.name([first, ...rest]) })
       for (const id of ids) if (latest.get(id) === mine) latest.delete(id)
       return went
     })
@@ -350,10 +352,12 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
   function onUp(event: PointerEvent): void {
     if (!press || event.pointerId !== press.pointer) return
     if (dragging()) {
-      // What lies under it now, also when a push has moved the page since the last step.
-      press.x = event.clientX
-      press.y = event.clientY
-      look()
+      // The last px count. Held still, it lands where it was shown: a push that moved the page since is no new aim.
+      if (press.x !== event.clientX || press.y !== event.clientY) {
+        press.x = event.clientX
+        press.y = event.clientY
+        look()
+      }
       swallowClick()
       endDrag(true)
     }
@@ -514,10 +518,9 @@ export function useSent<Place>(data: () => unknown, there: (id: string, place: P
   watch(data, () => { for (const look of [...done]) look() }, { flush: 'sync' })
   return {
     places: computed((): ReadonlyMap<string, Place> => new Map([...sent.value].map(([id, { place }]) => [id, place]))),
-    /** `refused` hears of a failure, unless the first of them was moved again since. */
-    send(places: ReadonlyMap<string, Place>, answer: Promise<unknown>, refused: (failure: unknown) => void): void {
+    /** `refused` hears of a failure, and which of them are back; not of what was moved again since. */
+    send(places: ReadonlyMap<string, Place>, answer: Promise<unknown>, refused: (failure: unknown, ids: readonly [string, ...string[]]) => void): void {
       const by = {}
-      const [first] = places
       sent.value = new Map([...sent.value, ...[...places].map(([id, place]) => [id, { place, by }] as const)])
       /** What was moved again meanwhile stays where that one put it. */
       const release = (which: (id: string, place: Place) => boolean): void => {
@@ -541,7 +544,8 @@ export function useSent<Place>(data: () => unknown, there: (id: string, place: P
         timer = setTimeout(end, latePush)
         look()
       }, (failure: unknown) => {
-        if (first !== undefined && sent.value.get(first[0])?.by === by) refused(failure)
+        const [first, ...rest] = [...sent.value].flatMap(([id, each]) => (each.by === by ? [id] : []))
+        if (first !== undefined) refused(failure, [first, ...rest])
         end()
       })
     },
@@ -581,11 +585,12 @@ function createGhost() {
     } else {
       const name = document.createElement('div')
       name.textContent = label
-      Object.assign(name.style, { ...raised, maxWidth: 'min(20rem, calc(100vw - 2 * var(--ui-space-4)))', overflow: 'hidden', padding: 'var(--ui-space-2) var(--ui-space-3)', fontSize: 'var(--ui-text-sm)', fontWeight: 'var(--ui-weight-medium)', textOverflow: 'ellipsis', whiteSpace: 'nowrap' })
+      Object.assign(name.style, { ...raised, maxWidth: 'min(20rem, calc(100vw - 2 * var(--ui-space-4)))', padding: 'var(--ui-space-2) var(--ui-space-3)', fontSize: 'var(--ui-text-sm)', fontWeight: 'var(--ui-weight-medium)', overflowWrap: 'anywhere' })
       box.append(name)
     }
     // A table takes no other element into its rows.
     (item.closest('table')?.parentElement ?? item.parentElement ?? document.body).append(box)
+    if (label === undefined) giveGround(box.firstElementChild as HTMLElement)
     box.showPopover?.()
     if (label !== undefined) hang = besidePointer(box.offsetWidth, box.offsetHeight, press.touch, getComputedStyle(item).direction === 'rtl')
     move(press.x, press.y)
@@ -646,11 +651,19 @@ function copyOf(item: HTMLElement): HTMLElement {
   Object.assign(copy.style, { width: '100%', height: '100%', margin: '0', boxSizing: 'border-box', listStyle: 'none', boxShadow: 'var(--ui-shadow-lg)' })
   // Shadows are not drawn in forced colours, an outline is.
   copy.style.outline = 'var(--ui-border-width) solid transparent'
-  // A row without a ground of its own gets one, a little larger than itself: not by more than the rows beside it leave free.
-  if (/^(transparent|rgba\(.*, 0\))?$/.test(getComputedStyle(item).backgroundColor)) {
-    Object.assign(copy.style, { borderColor: 'transparent', borderRadius: 'var(--ui-radius-sm)', background: 'var(--ui-raised)', boxShadow: '0 0 0 var(--ui-space-1) var(--ui-raised), 0 0 0 calc(var(--ui-space-1) + var(--ui-border-width)) var(--ui-raised-line), var(--ui-shadow-lg)' })
-  }
   return copy
+}
+
+/**
+ * Nothing shines through the copy. A row without a ground of its own gets one, a little larger than itself: not by more
+ * than the rows beside it leave free. Read on the copy where it hangs: the thing itself has the pointer on it, and the
+ * ground it shows for that is not one the copy has.
+ */
+function giveGround(copy: HTMLElement): void {
+  const { backgroundColor: own } = getComputedStyle(copy)
+  if (/^(transparent|rgba\(.*, 0\))?$/.test(own)) {
+    Object.assign(copy.style, { borderColor: 'transparent', borderRadius: 'var(--ui-radius-sm)', background: 'var(--ui-raised)', boxShadow: '0 0 0 var(--ui-space-1) var(--ui-raised), 0 0 0 calc(var(--ui-space-1) + var(--ui-border-width)) var(--ui-raised-line), var(--ui-shadow-lg)' })
+  } else if (/^rgba|\/ /.test(own)) copy.style.background = `linear-gradient(${own}, ${own}), var(--ui-raised)`
 }
 
 function badge(count: number): HTMLElement {

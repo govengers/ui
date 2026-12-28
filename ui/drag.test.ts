@@ -236,8 +236,17 @@ describe('by pointer', () => {
     window.dispatchEvent(new Event('scroll'))
     expect(drag.lift.value?.spot).toBe(2)
     under = 3
-    pointer(window, 'pointerup', 60)
+    pointer(window, 'pointerup', 61)
     expect(dropped).toEqual([['a', 3, false]])
+  })
+  test('held still it lands where it was shown, whatever a push has put under it since', async () => {
+    let under = 2
+    const { row } = list({ at: () => under })
+    pointer(row('a'), 'pointerdown', 20)
+    pointer(window, 'pointermove', 60)
+    under = 3
+    pointer(window, 'pointerup', 60)
+    expect(dropped).toEqual([['a', 2, false]])
   })
   test('a piece that throws leaves nothing in the hand', async () => {
     const reported: unknown[] = []
@@ -364,6 +373,20 @@ describe('what hangs at the pointer', () => {
     const copy = ghosts()[0]!
     expect([copy.dataset['dragGhost'], copy.getAttribute('aria-hidden'), copy.inert, copy.querySelectorAll('[id], [name], [data-drag-item]').length]).toEqual(['copy', 'true', true, 0])
     expect(row('a').querySelector('input')!.checked).toBe(true)
+  })
+  test('nothing shines through it: a row that only has a ground because the pointer is on it gets one of its own', () => {
+    // jsdom knows no pointer: the ground of the row under it is told by where the row stands.
+    const { row } = list()
+    const style = document.head.appendChild(document.createElement('style'))
+    style.textContent = '[data-drag-item="a"] { background-color: rgb(240, 240, 240) } '
+    try {
+      pointer(row('a'), 'pointerdown', 20)
+      pointer(window, 'pointermove', 100)
+      expect((ghosts()[0]!.firstElementChild as HTMLElement).style.background).toBe('var(--ui-raised)')
+      pointer(window, 'pointerup', 100)
+    } finally {
+      style.remove()
+    }
   })
   test('what it says changes with the place it is held over', async () => {
     let place = (): string => ''
@@ -597,14 +620,16 @@ test('beside each other from right to left the arrows and the places go that way
 })
 
 describe('on its way to the server', () => {
+  let back: string[][] = []
   const sending = () => {
     const data = ref<Record<string, string>>({})
     let sent!: ReturnType<typeof useSent<string>>
     view = mount(defineComponent(() => { sent = useSent<string>(() => data.value, (id, place) => data.value[id] === place); return () => h('i') }))
     const refused: unknown[] = []
+    back = []
     const send = (places: Record<string, string>) => {
       const answer = Promise.withResolvers<unknown>()
-      sent.send(new Map(Object.entries(places)), answer.promise, (failure) => refused.push(failure))
+      sent.send(new Map(Object.entries(places)), answer.promise, (failure, ids) => { refused.push(failure); back.push([...ids]) })
       return answer
     }
     return { data, refused, send, places: () => Object.fromEntries(sent.places.value) }
@@ -639,6 +664,14 @@ describe('on its way to the server', () => {
     first.reject('no')
     await settle(1)
     expect([places(), refused]).toEqual([{}, ['no']])
+  })
+  test('of several that were refused only the ones that are back are named', async () => {
+    const { send, places, refused } = sending()
+    const first = send({ a: 'one', b: 'one' })
+    send({ a: 'two' })
+    first.reject('no')
+    await settle(1)
+    expect([places(), refused, back]).toEqual([{ a: 'two' }, ['no'], [['b']]])
   })
   test('a late no to a move that was followed by another says nothing', async () => {
     const { send, places, refused } = sending()

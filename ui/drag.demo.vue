@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Badge from './Badge/Badge.vue'
 import Checkbox from './Checkbox/Checkbox.vue'
@@ -7,6 +7,7 @@ import Icon from './Icon/Icon.vue'
 import Menu, { type MenuGroup, type MenuItem } from './Menu/Menu.vue'
 import Toast from './Toast/Toast.vue'
 import { inOrder, useDrag, withGap } from './drag'
+import { hold } from './focus'
 import { provideUndo } from './undo'
 
 const { t } = useI18n()
@@ -46,7 +47,9 @@ const order = useDrag({
     return change({ text: `Moved ${nameOf(ids)}`, do: () => void (stops.value = after), undo: () => void (stops.value = before) })
   },
   name: nameOf,
-  where: (spot, ids) => {
+  where: (aimed, ids) => {
+    // Somebody else may have taken a stop off the tour since it was aimed there.
+    const spot = Math.min(aimed, stops.value.length - ids.length)
     const after = placed(ids, spot)
     return `${t('ui.dragPosition', { n: ids.length === 1 ? spot + 1 : `${spot + 1} to ${spot + ids.length}`, total: after.length })}, ${timesOf(after).get(after[spot]!.id)}`
   },
@@ -64,12 +67,13 @@ const waysOf = (id: string): MenuItem[] => {
   const others = all.filter((each) => !ids.includes(each))
   // A selection goes up from its first and down from its last, whichever of its grips was pressed.
   const [above, below] = [all.findIndex((each) => ids.includes(each)), [...all].reverse().findIndex((each) => ids.includes(each))]
-  const to = (spot: number, may: boolean) => ({ disabled: !may, run: () => order.move(id, spot) })
+  // What would change nothing is off; stops chosen here and there still come together at the start.
+  const to = (spot: number) => ({ disabled: placed(ids, spot).every((stop, at) => stop === stops.value[at]), run: () => order.move(id, spot) })
   return [
-    { label: t('ui.moveUp'), icon: 'arrow-up', ...to(above - 1, above > 0) },
-    { label: t('ui.moveDown'), icon: 'arrow-down', ...to(others.length - below + 1, below > 0) },
-    { label: t('ui.moveFirst'), ...to(0, above > 0) },
-    { label: t('ui.moveLast'), ...to(others.length, below > 0) },
+    { label: t('ui.moveUp'), icon: 'arrow-up', ...to(Math.max(0, above - 1)) },
+    { label: t('ui.moveDown'), icon: 'arrow-down', ...to(Math.min(others.length, others.length - below + 1)) },
+    { label: t('ui.moveFirst'), ...to(0) },
+    { label: t('ui.moveLast'), ...to(others.length) },
   ]
 }
 
@@ -101,7 +105,9 @@ const filed = useDrag<string>({
   },
   drop: ({ ids: [id], spot }) => {
     const before = papers.value
-    const folder = folders.value.find((each) => each.id === spot)!
+    // Closed or gone since it was aimed there: the paper stays.
+    const folder = open.value.find((each) => each.id === spot)
+    if (!folder) return false
     return change({
       text: `Moved ${before.find((paper) => paper.id === id)!.name} to ${folder.name}`,
       do: () => {
@@ -118,6 +124,12 @@ const filed = useDrag<string>({
   where: (spot) => folders.value.find((folder) => folder.id === spot)?.name ?? 'on the desk',
   target: (spot) => desk.value?.querySelector<HTMLElement>(`[data-folder="${spot}"]`),
   ghost: 'label',
+})
+// With the last paper its handle is gone, too: the sentence in its place takes the focus.
+const filedAll = useTemplateRef<HTMLElement>('filedAll')
+watch(() => papers.value.length, async (left) => {
+  await nextTick()
+  if (left === 0 && filedAll.value && document.activeElement === document.body) hold(filedAll.value)
 })
 const foldersFor = (id: string): MenuGroup[] => [
   { heading: t('ui.moveTo'), items: open.value.map((folder) => ({ label: folder.name, icon: 'folder', run: () => filed.move(id, folder.id) })) },
@@ -151,18 +163,18 @@ const foldersFor = (id: string): MenuGroup[] => [
   </section>
   <section>
     <h2>File papers</h2>
-    <div ref="desk" class="desk">
+    <div ref="desk" class="desk" :data-filing="filed.lift.value ? '' : undefined">
       <ul class="rows" aria-label="On the desk">
         <li v-for="paper in papers" :key="paper.id" class="row paper" v-bind="filed.item(paper.id)">
           <Icon name="file-text" />
           <span class="what">{{ paper.name }}<span class="muted">{{ paper.from }}</span></span>
           <Menu :items="foldersFor(paper.id)" :label="t('ui.moveCard', { card: paper.name })">
             <template #trigger="{ toggle, expanded }">
-              <button type="button" class="grip" v-bind="{ ...filed.grip(paper.id, { press: toggle }), ...expanded }"><Icon name="grip-vertical" /></button>
+              <button type="button" class="grip" v-bind="{ ...filed.grip(paper.id, { press: toggle }), ...expanded }"><span class="word">Move</span><Icon name="grip-vertical" /></button>
             </template>
           </Menu>
         </li>
-        <li v-if="papers.length === 0" class="muted">All papers are in their folders.</li>
+        <li v-if="papers.length === 0" ref="filedAll" class="muted">All papers are in their folders.</li>
       </ul>
       <ul class="rows" aria-label="Folders">
         <li v-for="folder in folders" :key="folder.id" class="row folder" :data-folder="folder.id" :data-target="filed.lift.value?.spot === folder.id || undefined" :data-closed="folder.closed || undefined">
@@ -189,26 +201,34 @@ const foldersFor = (id: string): MenuGroup[] => [
 /* Where letting go leaves it, what is in the hand is faded; where it would go somewhere the gap stands for it. */
 .row[data-lifted="pointer"] { opacity: var(--ui-disabled-opacity); }
 .row[data-hidden] { display: none; }
-.row[data-lifted="keyboard"] { border-radius: var(--ui-radius-sm); outline: 2px solid var(--ui-primary); outline-offset: -2px; background: var(--ui-selected); color: var(--ui-on-selected); }
+.row[data-lifted="keyboard"] { border-radius: var(--ui-radius-sm); outline: 2px solid var(--ui-focus); outline-offset: -2px; background: var(--ui-selected); color: var(--ui-on-selected); }
 .row[data-lifted="keyboard"] :is(.muted, .time) { color: inherit; }
 /* All that is in the hand, with the times it would have here: beside the box of the rows. */
 .gap { border-radius: var(--ui-radius-sm); background: var(--ui-surface-2); }
-.gap .row { padding-inline-start: calc(var(--ui-space-6) + var(--ui-space-5)); }
+.gap .row { padding-inline: calc(var(--ui-space-6) + var(--ui-space-5)) calc(var(--ui-control-h-sm) + var(--ui-space-5)); }
 .gap .time { color: var(--ui-ink); }
 .time { min-width: 3rem; color: var(--ui-muted); }
-.what { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr); min-width: 0; overflow-wrap: anywhere; }
+.what { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr); min-width: 0; overflow-wrap: anywhere; text-wrap: pretty; }
 .muted { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .grip { display: grid; flex: none; place-items: center; width: var(--ui-control-h-sm); height: var(--ui-control-h-sm); padding: 0; border: 0; border-radius: var(--ui-radius-control); background: none; color: var(--ui-muted); cursor: inherit; }
 @media (hover: hover) { .grip:hover { background: var(--ui-surface-3); color: var(--ui-ink); } }
 .grip:active { background: var(--ui-surface-3); color: var(--ui-ink); }
 @media (pointer: coarse) {
   .grip { width: var(--ui-touch-min); height: var(--ui-touch-min); }
-  .gap .row { padding-inline-start: calc(var(--ui-touch-min) + var(--ui-space-2)); }
+  .gap .row { padding-inline: calc(var(--ui-touch-min) + var(--ui-space-2)) calc(var(--ui-touch-min) + var(--ui-space-5)); }
 }
 .desk { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--ui-space-8); max-width: 56rem; }
 .paper { cursor: grab; }
 .folder { padding-inline: var(--ui-space-3); border-radius: var(--ui-radius-control); }
-.folder[data-target] { outline: 2px solid var(--ui-primary); outline-offset: -2px; background: var(--ui-selected); color: var(--ui-on-selected); }
+.folder[data-target] { outline: 2px solid var(--ui-focus); outline-offset: -2px; background: var(--ui-selected); color: var(--ui-on-selected); }
 .folder[data-closed] { color: var(--ui-muted); }
-@media (max-width: 48rem) { .desk { grid-template-columns: minmax(0, 1fr); } }
+/* While a paper is in the hand only the folders that take it stand out. */
+.desk[data-filing] .folder[data-closed] { opacity: var(--ui-disabled-opacity); }
+.word { display: none; }
+/* The folders stand below there, and on a long list out of reach of a finger: the way by a menu says its name. */
+@media (max-width: 48rem) {
+  .desk { grid-template-columns: minmax(0, 1fr); }
+  .paper .grip { display: flex; align-items: center; justify-content: end; gap: var(--ui-space-1); width: auto; padding-inline: var(--ui-space-2) 0; color: var(--ui-ink); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); }
+  .word { display: inline; }
+}
 </style>
