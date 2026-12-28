@@ -127,13 +127,91 @@ test('a line that is deleted comes back where it was, from its field and from th
   }
 })
 
-test('typing after a step takes Ctrl and Z back to the field', async () => {
-  const { field, press, type, texts } = show()
+test('a cell that was typed over comes back, one step per cell, and goes there again', async () => {
+  const { field, press, type, at, lines } = show()
+  const cells = () => lines.value.map(({ quantity, price }) => [quantity, price])
+  await type(field('0.quantity'), '2')
+  await type(field('0.quantity'), '2000')
+  await press('Enter')
+  await type(field('1.price'), '9')
+  await press('Enter')
+  expect(cells()).toEqual([[2000, 170], [3, 900]])
+  await press('z', { ctrlKey: true })
+  expect([cells(), at()]).toEqual([[[2000, 170], [3, 1450]], 'lines.1.price'])
+  await press('z', { ctrlKey: true })
+  expect([cells(), at()]).toEqual([[[800, 170], [3, 1450]], 'lines.0.quantity'])
+  await press('z', { ctrlKey: true })
+  await press('z', { ctrlKey: true, shiftKey: true })
+  await press('y', { ctrlKey: true })
+  expect(cells()).toEqual([[2000, 170], [3, 900]])
+  expect(toasts).toHaveLength(0)
+})
+
+test('letters that were just typed are the browser\'s to take back, not the lines\'', async () => {
+  const { field, press, type, texts, lines } = show()
   field('1.price').focus()
   await press('Backspace', { ctrlKey: true })
   await type(field('0.quantity'), '9')
   await press('z', { ctrlKey: true })
+  expect([texts(), lines.value[0]!.quantity]).toEqual([['Posters'], 9])
+})
+
+test('a line that was added, doubled or moved by key goes back by key, without a toast', async () => {
+  const { field, press, texts, at, blank, type } = show()
+  field('0.price').focus()
+  await press('d', { ctrlKey: true })
+  await press('z', { ctrlKey: true })
+  expect([texts(), at()]).toEqual([['Posters', 'Books'], 'lines.0.price'])
+  await press('ArrowDown', { altKey: true })
+  expect(texts()).toEqual(['Books', 'Posters'])
+  await press('z', { ctrlKey: true })
+  expect([texts(), at()]).toEqual([['Posters', 'Books'], 'lines.0.price'])
+  await type(blank(), 'Flyers')
+  await press('Enter')
+  await press('z', { ctrlKey: true })
+  expect([texts(), at()]).toEqual([['Posters', 'Books'], 'blank'])
+  await press('z', { ctrlKey: true, shiftKey: true })
+  expect([texts(), at()]).toEqual([['Posters', 'Books', 'Flyers'], 'lines.2.text'])
+  expect(toasts).toHaveLength(0)
+})
+
+test('a line that was emptied and went comes back with its words', async () => {
+  const { field, press, type, texts, lines } = show({ modelValue: [two()[0]!, { id: 'note', text: 'By hand', quantity: 1, price: null }] })
+  await type(field('1.text'), '')
+  field('0.text').focus()
+  await settle(2)
   expect(texts()).toEqual(['Posters'])
+  await press('z', { ctrlKey: true })
+  expect(lines.value[1]).toMatchObject({ id: 'note', text: 'By hand' })
+})
+
+test('a deleted line goes back into its own paper only', async () => {
+  for (const history of [true, false]) {
+    const { field, press, texts, lines } = show({}, history)
+    field('0.price').focus()
+    await press('Backspace', { ctrlKey: true })
+    lines.value = [{ id: 'other', text: 'Another invoice', quantity: 1, price: 100 }]
+    await settle()
+    toasts.at(-1)!.action!.run()
+    await settle()
+    expect(texts()).toEqual(['Another invoice'])
+    await press('z', { ctrlKey: true })
+    expect(texts()).toEqual(['Another invoice'])
+    toasts.splice(0)
+  }
+})
+
+test('a double click on the bin deletes one line; the next bin has the focus, never a field', async () => {
+  const { root, texts } = show()
+  const bin = () => root.querySelector<HTMLElement>('[data-remove]')!
+  bin().dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+  await settle()
+  bin().dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 }))
+  await settle()
+  expect([texts(), document.activeElement === bin()]).toEqual([['Books'], true])
+  bin().dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+  await settle()
+  expect([texts(), document.activeElement?.getAttribute('role')]).toEqual([[], 'group'])
 })
 
 test('Ctrl and Backspace in the words deletes the words, not the line', async () => {
@@ -199,7 +277,7 @@ test('an article brings its price, and the quantity is next', async () => {
   const { blank, type, press, lines, at, root } = show({ items })
   await type(blank(), 'draw')
   await settle()
-  expect(root.querySelectorAll('[role="option"]')).toHaveLength(1)
+  expect([...root.querySelectorAll('.ui-option-list__hint')].map((hint) => hint.textContent)).toEqual(['DU-4\u2003189.00'])
   await press('ArrowDown')
   await press('Enter')
   expect(lines.value[2]).toMatchObject({ item: 'DU-4', text: 'Drawer unit, 4 drawers', price: 18900, tax: 'full', quantity: 1 })
@@ -270,6 +348,16 @@ test('to read it is a table without a field', () => {
   expect(totals()[0]).toBe('1,263.15')
 })
 
+test('printed, also while it can be edited, it is the table to read', async () => {
+  const { root } = show()
+  window.dispatchEvent(new Event('beforeprint'))
+  await settle()
+  expect([...root.querySelectorAll('.ui-lines__paper tbody tr')].map((row) => row.querySelector('[data-field="amount"]')!.textContent)).toEqual(['1,360.00', '43.50'])
+  window.dispatchEvent(new Event('afterprint'))
+  await settle()
+  expect(root.querySelector('.ui-lines__paper')).toBe(null)
+})
+
 test('in cards: what is wrong opens the first line, and nothing opens while it is put right', async () => {
   const own = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!
   Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => 358 })
@@ -300,7 +388,13 @@ test('where there is no room a line is a card: read at rest, its fields at a pre
     expect(cards().map((card) => card.querySelector<HTMLElement>('.ui-line-card__fields')!.hidden)).toEqual([true, true, false])
     cards()[1]!.querySelector<HTMLElement>('.ui-line-card__main')!.click()
     await settle()
-    expect(cards()[1]!.dataset['open']).toBe('true')
+    expect([cards()[1]!.dataset['open'], cards()[1]!.querySelector<HTMLElement>('.ui-line-card__main')!.hidden]).toEqual(['true', true])
+    // One more without the keyboard, and the arrows count here, where minus and plus stand beside the number.
+    cards()[1]!.querySelectorAll<HTMLElement>('[data-cell="quantity"] button')[1]!.click()
+    await settle()
+    field('1.quantity').focus()
+    await press('ArrowUp')
+    expect([field('1.quantity').value, at()]).toEqual(['5', 'lines.1.quantity'])
     // Enter goes from field to field, and after the last to the next line.
     field('1.price').focus()
     await press('Enter')

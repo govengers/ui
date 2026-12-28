@@ -18,7 +18,7 @@ defineOptions({ inheritAttrs: false })
 const props = defineProps<{ line: Line; name?: string | undefined; placeholder?: string | undefined }>()
 
 const { t } = useI18n()
-const { settings, put, pick } = useLinesContext()
+const { settings, offer, put, pick } = useLinesContext()
 const { native, box, name: called } = useControl()
 const root = ref<HTMLElement | null>(null)
 
@@ -28,10 +28,7 @@ const looks = computed(() => !props.line.kind && (settings.items !== undefined |
 
 // ---- Suggestions under free words ----
 const pointed = ref(false)
-const list = useOptions({
-  get options() { return settings.items },
-  get search() { return settings.search },
-}, {
+const list = useOptions(offer, {
   values: () => (props.line.item == null ? [] : [props.line.item]),
   take: (option) => {
     list.close()
@@ -77,8 +74,8 @@ function onKeydown(event: KeyboardEvent): void {
     size="sm"
     :name="name"
     :model-value="line.item ?? null"
-    :options="settings.search ? undefined : settings.items"
-    :search="settings.search"
+    :options="offer.search ? undefined : offer.options"
+    :search="offer.search"
     :selected="chosen"
     :placeholder="placeholder"
     @update:model-value="(value) => value === null && put(line.id, { item: null, text: '' })"

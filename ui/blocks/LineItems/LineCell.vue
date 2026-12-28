@@ -20,8 +20,10 @@ const props = defineProps<{
   number?: number | undefined
   /** Why it was refused. */
   error?: string | undefined
-  /** With its label above it. */
+  /** In a card: with its label above it, and minus and plus at a quantity. */
   labelled?: boolean | undefined
+  /** What it is stands in it while it is empty: in a card nothing else says so. */
+  placeholder?: boolean | undefined
   /** The row after the last line: nothing has to stand in it. */
   blank?: boolean | undefined
 }>()
@@ -33,7 +35,9 @@ const own = computed(() => (props.line.kind ? t('ui.lineText') : title(props.fie
 const label = computed(() => (props.labelled || props.number === undefined ? own.value : t('ui.lineField', { field: own.value, n: props.number })))
 /** `lines.2.price`: what an agent fills in, and how a server says what is wrong. */
 const name = computed(() => (props.blank ? undefined : `${settings.name}.${props.index}.${props.field}`))
-const placeholder = computed(() => (props.blank ? t(settings.itemsOnly ? 'ui.lineAddItem' : 'ui.lineAdd') : props.line.kind === 'discount' ? t('ui.lineDiscount') : undefined))
+const placeholder = computed(() => (props.blank ? t(settings.itemsOnly ? 'ui.lineAddItem' : 'ui.lineAdd') : props.line.kind === 'discount' ? t('ui.lineDiscount') : props.placeholder ? own.value : undefined))
+/** Under each other the figures stand at the end, alone in a card under their label. */
+const align = computed(() => (props.labelled ? 'start' : 'end'))
 /** A discount may come without words, a line without a discount; unit and rate are chosen already, or missing. */
 const required = computed(() => {
   if (props.blank || props.field === 'discount') return false
@@ -45,10 +49,10 @@ const required = computed(() => {
 <template>
   <Field class="ui-line-cell" :label="label" :hide-label="!labelled" :error="error" :required="required">
     <LineText v-if="field === 'text'" :line="line" :name="name" :placeholder="placeholder" />
-    <NumberField v-else-if="field === 'quantity'" size="sm" :buttons="false" :step="0.001" :name="name" :model-value="line.quantity" @update:model-value="(quantity) => put(line.id, { quantity })" />
+    <NumberField v-else-if="field === 'quantity'" size="sm" :buttons="labelled" :block="labelled" :max-digits="3" :name="name" :model-value="line.quantity" @update:model-value="(quantity) => put(line.id, { quantity })" />
     <Select v-else-if="field === 'unit'" size="sm" :name="name" :options="settings.units ?? []" :model-value="line.unit" @update:model-value="(unit) => put(line.id, { unit })" />
-    <MoneyInput v-else-if="field === 'price'" size="sm" hide-currency :currency="settings.currency" :digits="settings.digits" :name="name" :model-value="line.price" @update:model-value="(price) => put(line.id, { price })" />
-    <NumberField v-else-if="field === 'discount'" size="sm" :buttons="false" :step="0.01" :min="0" :max="100" unit="%" placeholder=" " :name="name" :model-value="line.discount" @update:model-value="(discount) => put(line.id, { discount })" />
+    <MoneyInput v-else-if="field === 'price'" size="sm" hide-currency :align="align" :currency="settings.currency" :digits="settings.digits" :name="name" :model-value="line.price" @update:model-value="(price) => put(line.id, { price })" />
+    <NumberField v-else-if="field === 'discount'" size="sm" :buttons="false" :align="align" :step="0.01" :min="0" :max="100" unit="%" placeholder=" " :name="name" :model-value="line.discount" @update:model-value="(discount) => put(line.id, { discount })" />
     <Select v-else size="sm" :name="name" :options="settings.taxes ?? []" :model-value="line.tax" @update:model-value="(tax) => put(line.id, { tax })" />
   </Field>
 </template>

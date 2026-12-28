@@ -1,6 +1,6 @@
 // useLineKeys: the way through the lines by keyboard. Tab is the browser's and goes from field to field.
 // Enter goes to the same column of the next line, up and down go there from a number. What a key means
-// in the field itself (a list that is open, a word that is deleted) comes first.
+// in the field itself (a list that is open, a word that is deleted, a letter that is taken back) comes first.
 import { nextTick, type Ref } from 'vue'
 import { afterPress } from '../../Field/validity'
 import { isTable, readTable } from './paste'
@@ -24,7 +24,18 @@ export function useLineKeys(root: Ref<HTMLElement | null>, edits: LineEdits, pag
   /** The focus goes into a field, once the page has drawn it. */
   function goTo(id: string, field: LineField = 'text'): void {
     page.open(id)
-    void nextTick(() => controlIn(id, field)?.focus())
+    void nextTick(() => (controlIn(id, field) ?? controlIn(id, 'text'))?.focus())
+  }
+  /** To where a step took place, as long as the focus is in the lines at all; without a field in the same column. */
+  function show(id: string, field?: LineField): void {
+    if (root.value?.contains(document.activeElement)) goTo(id, field ?? placeOf(document.activeElement)?.field)
+  }
+  /** A line is about to go with the button that deletes it: the focus moves on to the same button of its neighbour, never into a field, or a phone would open its keyboard. */
+  function stepAside(id: string): void {
+    const ids = page.lines().map((line) => line.id)
+    const near = ids[ids.indexOf(id) + 1] ?? ids[ids.indexOf(id) - 1]
+    const button = near === undefined ? undefined : rowOf(near)?.querySelector<HTMLElement>('[data-main], [data-remove]')
+    ;(button ?? root.value)?.focus({ preventScroll: true })
   }
 
   /** The same column so many lines on; past rows without it, and from the last line to the empty row. */
@@ -48,12 +59,14 @@ export function useLineKeys(root: Ref<HTMLElement | null>, edits: LineEdits, pag
     goTo(edits.next.value)
   }
 
-  // ---- Escape: what stood there when somebody came ----
+  // ---- What stood there when somebody came: for Escape, and to tell whose Ctrl and Z it is ----
   let came: { control: Control; value: string } | undefined
-  function onFocusin(event: FocusEvent): void {
-    const place = placeOf(event.target)
-    // A number is written without marks as soon as somebody is in it.
-    if (place) void nextTick(() => (came = { control: place.control, value: place.control.value }))
+  /** A number is written without marks as soon as somebody is in it. */
+  function notice(): void {
+    void nextTick(() => {
+      const control = placeOf(document.activeElement)?.control
+      came = control && { control, value: control.value }
+    })
   }
   function restore(control: Control): boolean {
     if (came?.control !== control || control.value === came.value) return false
@@ -69,16 +82,20 @@ export function useLineKeys(root: Ref<HTMLElement | null>, edits: LineEdits, pag
   function onKeydownFirst(event: KeyboardEvent): void {
     const place = placeOf(event.target)
     if (!place || event.isComposing) return
-    if (mod(event) && !event.altKey && edits.stepped.value) {
-      const key = event.key.toLowerCase()
-      const back = key === 'z' && !event.shiftKey && edits.stepped.value === 'done'
-      const again = ((key === 'z' && event.shiftKey) || key === 'y') && edits.stepped.value === 'undone'
-      if (!back && !again) return
+    const key = event.key.toLowerCase()
+    if (mod(event) && !event.altKey && (key === 'z' || key === 'y')) {
+      // Letters that were typed in this field are the browser's to take back; after them it is the steps' turn.
+      const typed = !(place.control instanceof HTMLSelectElement) && came?.control === place.control && came.value !== place.control.value
+      if (typed) return
+      const back = key === 'z' && !event.shiftKey
+      // Nothing to do again: the browser may still know what was taken back in this field.
+      if (!(back ? edits.undo() : edits.redo()) && !back) return
       event.preventDefault()
       event.stopPropagation()
-      if (back) edits.undo()
-      else edits.redo()
+      return void nextTick(notice)
     }
+    // In a card minus and plus stand beside a quantity, and the arrows do what they do.
+    if (page.narrow()) return
     if (place.control.getAttribute('role') !== 'spinbutton' && place.field !== 'price') return
     if (event.key === 'PageUp' || event.key === 'PageDown') return event.stopPropagation()
     if ((event.key !== 'ArrowUp' && event.key !== 'ArrowDown') || mod(event) || event.altKey) return
@@ -111,7 +128,7 @@ export function useLineKeys(root: Ref<HTMLElement | null>, edits: LineEdits, pag
         if (event.altKey && !mod(event) && !event.shiftKey) {
           used()
           const from = page.lines().findIndex((line) => line.id === id)
-          if (from >= 0 && edits.move(id, from + by, false)) keep(control)
+          if (from >= 0 && edits.move(id, from + by, true)) keep(control)
           return
         }
         if (event.altKey || mod(event) || event.shiftKey || !words) return
@@ -183,6 +200,7 @@ export function useLineKeys(root: Ref<HTMLElement | null>, edits: LineEdits, pag
   function onFocusout(event: FocusEvent): void {
     const id = (event.target as Element).closest<HTMLElement>('[data-line]')?.dataset['line']
     const to = event.relatedTarget as Element | null
+    edits.close()
     // The window lost the focus, not the line.
     if (id === undefined || rowOf(id)?.contains(to) || document.activeElement === event.target) return
     // The press that left it lands first: a row that closes up under it would take the click elsewhere.
@@ -191,5 +209,5 @@ export function useLineKeys(root: Ref<HTMLElement | null>, edits: LineEdits, pag
     })
   }
 
-  return { goTo, onFocusin, onFocusout, onPaste, onKeydown, onKeydownFirst, onInput: () => void (edits.stepped.value = undefined) }
+  return { goTo, show, stepAside, onFocusin: notice, onFocusout, onPaste, onKeydown, onKeydownFirst }
 }

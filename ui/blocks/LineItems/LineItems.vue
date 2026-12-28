@@ -6,15 +6,16 @@ export { sumLines } from './lines'
 <script setup lang="ts">
 // LineItems: the lines of an invoice, an order or a quote. A table that is written in like a list on
 // paper: the last row is always empty and becomes a line with the first letter, amounts and totals follow
-// every key. Where there is no room for columns the lines are cards; `readonly` they are a printed table.
-import { computed, nextTick, onBeforeUnmount, provide, ref, watch } from 'vue'
+// every key. Where there is no room for columns the lines are cards; `readonly`, and on paper, they are a table.
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { currencyDigits, formatAmount } from '../../amount'
 import Button from '../../Button/Button.vue'
 import { useChanged } from '../../changed'
 import { inOrder, useDrag, withGap } from '../../drag'
+import Icon from '../../Icon/Icon.vue'
 import type { ListOption } from '../../listbox'
-import type { MenuEntry } from '../../Menu/menu'
+import type { MenuItem } from '../../Menu/menu'
 import type { OptionSearch } from '../../OptionList/options'
 import { isApple, keyName, useShortcuts } from '../../shortcuts'
 import Skeleton from '../../Skeleton/Skeleton.vue'
@@ -85,15 +86,20 @@ const places = computed(() => {
   return new Map(props.modelValue.map((line, index) => [line.id, { index, number: line.kind ? undefined : ++number }] as const))
 })
 
-const edits = useLineEdits({ lines: () => props.modelValue, settings: props, fields: () => fields.value, digits: () => props.digits ?? digits.value, title, slide: () => slideRows(list.value), emit: (lines) => emit('update:modelValue', lines) })
+const edits = useLineEdits({
+  lines: () => props.modelValue, settings: props, fields: () => fields.value, digits: () => props.digits ?? digits.value, title,
+  slide: () => slideRows(list.value), show: (id, field) => keys.show(id, field), say: (text) => (said.value = text), emit: (lines) => emit('update:modelValue', lines),
+})
 const { next, marks } = edits
 const opened = ref<string | null>(null)
 /** In rem; of the words the least. */
 const widths = { text: 10, quantity: 5, unit: 5, price: 6, discount: 4.5, tax: 5 } as const
-const needed = computed(() => fields.value.reduce((sum, field) => sum + widths[field], 4.5) + 6)
+const needed = computed(() => fields.value.reduce((sum, field) => sum + widths[field] + 0.25, 4.5) + 6.5)
 const tooNarrow = (width: number): boolean => width < needed.value * parseFloat(getComputedStyle(document.documentElement).fontSize || '16')
 /** Cards. On a phone from the first moment, or the page would be too wide for one. */
 const narrow = ref(tooNarrow(window.innerWidth))
+/** Heard, not seen: a line on its way, and the total when it has come to rest. */
+const said = ref('')
 const keys = useLineKeys(root, edits, { lines: () => props.modelValue, narrow: () => narrow.value, open: (id) => (opened.value = id) })
 const { goTo } = keys
 /** The pointer is in use. It rests where it is while somebody types, and must light up no row. */
@@ -152,24 +158,43 @@ watch(() => drag.lift.value?.ids[0], (id) => {
 }, { flush: 'post' })
 
 function step(id: string, by: 1 | -1): void {
-  edits.move(id, places.value.get(id)!.index + by)
+  const place = places.value.get(id)
+  if (place) edits.move(id, place.index + by)
 }
-function menuOf(id: string): MenuEntry[] {
-  const index = places.value.get(id)?.index ?? 0
+/** By a button. The second click of a double one is on the line that has moved up. */
+function remove(id: string, event?: MouseEvent): void {
+  if (event?.detail === 2) return
+  keys.stepAside(id)
+  edits.remove(id)
+}
+function menuOf(id: string): MenuItem[] {
+  const index = places.value.get(id)?.index ?? -1
   const go = (made: string | undefined): void => void (made && goTo(made))
   return [
     { label: t('ui.lineInsert'), icon: 'plus', keys: 'alt+enter', run: () => go(edits.add({}, id)) },
     { label: t('ui.lineDuplicate'), icon: 'copy', keys: 'mod+d', run: () => go(edits.duplicate(id)) },
-    { label: t('ui.moveUp'), icon: 'arrow-up', keys: 'alt+arrowup', disabled: index === 0, run: () => step(id, -1) },
+    { label: t('ui.moveUp'), icon: 'arrow-up', keys: 'alt+arrowup', disabled: index <= 0, run: () => step(id, -1) },
     { label: t('ui.moveDown'), icon: 'arrow-down', keys: 'alt+arrowdown', disabled: index === props.modelValue.length - 1, run: () => step(id, 1) },
-    { label: t('ui.lineDelete'), icon: 'trash', keys: 'mod+backspace', danger: true, run: () => edits.remove(id) },
+    { label: t('ui.lineDelete'), icon: 'trash', keys: 'mod+backspace', danger: true, run: () => remove(id) },
   ]
 }
 const extra = (kind: 'text' | 'discount'): void => goTo(edits.add({ kind }), kind === 'text' ? 'text' : 'quantity')
 
+/** Two of a kind differ in what they cost: the price stands behind the number of an article. */
+const priced = (option: LineOption): LineOption => (typeof option.price === 'number' ? { ...option, hint: [option.hint, words.value.cell({ id: '', text: '', price: option.price }, 'price')].filter(Boolean).join('\u2003') } : option)
+const pricedItems = computed(() => props.items?.map(priced))
+const pricedSearch: OptionSearch = async (text, signal) => {
+  const found = await props.search!(text, signal)
+  return { ...found, options: (found.options as LineOption[]).map(priced) }
+}
+
 provide(linesKey, {
-  settings: props, fields, title, money, put, pick, remove: edits.remove, menuOf, opened, nameOf: edits.nameOf,
+  settings: props, fields, title, money, put, pick, remove, menuOf, opened, nameOf: edits.nameOf,
   howOf: (line, above) => words.value.how(line, above),
+  offer: {
+    get options() { return pricedItems.value },
+    get search() { return props.search && pricedSearch },
+  },
   itemOf(id) {
     const { onPointerdown, ...item } = drag.item(id)
     return { ...item, onPointerdown: (event: PointerEvent) => { if ((event.target as Element).closest('[data-drag-grip]')) onPointerdown(event) } }
@@ -195,6 +220,8 @@ const longest = computed(() => {
 const columns = computed(() => ({
   ...Object.fromEntries(Object.entries(widths).map(([field, width]) => [`--_${field}`, `${width}rem`])),
   '--_amount': `calc(${longest.value}ch + 2 * var(--ui-space-2))`,
+  // The names of the totals begin where the units do, the only column of words near them.
+  ...(props.units && !narrow.value && { '--_totals': `calc(${fields.value.slice(fields.value.indexOf('unit')).map((field) => `var(--_${field}) + var(--_gap)`).join(' + ')} + var(--_amount))` }),
   '--_columns': ['var(--_side)', ...fields.value.map((field) => (field === 'text' ? 'minmax(0, 1fr)' : `var(--_${field})`)), 'var(--_amount)', 'var(--_side)'].join(' '),
 }))
 function measure(): void {
@@ -210,9 +237,19 @@ watch(root, (element, _, clean) => {
 }, { flush: 'post' })
 watch(needed, measure)
 
+// ---- On paper ----
+const printing = ref(false)
+const turn = ({ type }: Event): void => void (printing.value = type === 'beforeprint')
+const turns = ['beforeprint', 'afterprint'] as const
+onMounted(() => turns.forEach((type) => window.addEventListener(type, turn)))
+onBeforeUnmount(() => turns.forEach((type) => window.removeEventListener(type, turn)))
+const read = computed(() => ({
+  lines: props.modelValue, sums: sums.value, fields: fields.value, places: places.value, title, money, words: words.value,
+  currency: props.currency, taxed: props.taxes !== undefined, gross: props.gross, taxLabel: props.taxLabel, label: props.label, frameless: props.frameless,
+}))
+
 // ---- What is heard ----
 const { changed } = useChanged(() => sums.value.total)
-const said = ref('')
 let pause: ReturnType<typeof setTimeout> | undefined
 watch(() => sums.value.total, (total) => {
   clearTimeout(pause)
@@ -220,16 +257,19 @@ watch(() => sums.value.total, (total) => {
 })
 onBeforeUnmount(() => clearTimeout(pause))
 const help = computed(() => t('ui.linesHelp', { remove: `${isApple() ? 'Cmd' : t('ui.keyCtrl')} ${keyName('backspace', t)}` }))
-// In a field the lines hear them themselves: Backspace means the word there.
-useShortcuts(() => props.label ?? t('ui.lines'), () => (props.readonly ? [] : [
-  { keys: 'mod+backspace', label: t('ui.lineDelete'), run: (event) => { const id = (event.target as Element).closest<HTMLElement>('[data-line]')?.dataset['line']; if (id) edits.remove(id) } },
-]), { scope: root })
+// On a button in a line; in a field the lines hear them themselves, where Backspace means the word.
+useShortcuts(() => props.label ?? t('ui.lines'), () => (props.readonly ? [] : menuOf('').map(({ label, keys: pressed }, index) => ({
+  label, keys: pressed!, run: (event: KeyboardEvent) => {
+    const id = (event.target as Element).closest<HTMLElement>('[data-line]')?.dataset['line']
+    if (id !== undefined && places.value.has(id)) menuOf(id)[index]!.run!()
+  },
+}))), { scope: root })
 </script>
 
 <template>
-  <LinesRead v-if="readonly" :lines="modelValue" :sums="sums" :fields="fields" :places="places" :title="title" :money="money" :words="words" :currency="currency" :taxed="taxes !== undefined" :gross="gross" :tax-label="taxLabel" :label="label" :loading="loading" :frameless="frameless" />
-  <div v-else ref="root" class="ui-lines" role="group" :aria-label="label ?? t('ui.lines')" :data-narrow="narrow || undefined" :data-frameless="frameless || undefined" :data-pointing="(pointing && !drag.lift.value) || undefined" :style="columns" :aria-busy="loading || undefined"
-    @pointermove.passive="pointing = true" @focusin="keys.onFocusin" @focusout="keys.onFocusout" @input="keys.onInput" @keydown="keys.onKeydown" @keydown.capture="onKeydownFirst" @paste.capture="onPaste" @invalid.capture="onInvalid">
+  <LinesRead v-if="readonly" v-bind="read" :loading="loading" />
+  <div v-else ref="root" class="ui-lines" role="group" tabindex="-1" :aria-label="label ?? t('ui.lines')" :data-narrow="narrow || undefined" :data-frameless="frameless || undefined" :data-pointing="(pointing && !drag.lift.value) || undefined" :style="columns" :aria-busy="loading || undefined"
+    @pointermove.passive="pointing = true" @focusin="keys.onFocusin" @focusout="keys.onFocusout" @keydown="keys.onKeydown" @keydown.capture="onKeydownFirst" @paste.capture="onPaste" @invalid.capture="onInvalid">
     <div class="ui-lines__table" :role="narrow ? undefined : 'table'" :aria-label="narrow ? undefined : label ?? t('ui.lines')" :aria-description="help">
       <div v-if="!narrow" class="ui-lines__top" role="rowgroup">
         <div class="ui-lines__head" role="row">
@@ -248,10 +288,11 @@ useShortcuts(() => props.label ?? t('ui.lines'), () => (props.readonly ? [] : [
     </div>
     <div class="ui-lines__foot">
       <div v-if="extras?.length" class="ui-lines__extras">
-        <Button v-for="kind in extras" :key="kind" size="sm" variant="ghost" @click="extra(kind)">{{ t(kind === 'text' ? 'ui.lineAddText' : 'ui.lineAddDiscount') }}</Button>
+        <Button v-for="kind in extras" :key="kind" class="ui-lines__extra" size="sm" variant="ghost" @click="extra(kind)"><template #icon><Icon name="plus" /></template>{{ t(kind === 'text' ? 'ui.lineAddText' : 'ui.lineAddDiscount') }}</Button>
       </div>
       <LineTotals v-if="!loading" class="ui-lines__totals" :sums="sums" :money="money" :currency="currency" :taxed="taxes !== undefined" :gross="gross" :tax-label="taxLabel" :changed="changed" />
     </div>
+    <LinesRead v-if="printing" v-bind="read" class="ui-lines__paper" />
     <drag.Words />
     <span class="ui-visually-hidden" role="status">{{ said }}</span>
   </div>

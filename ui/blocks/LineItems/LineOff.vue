@@ -17,6 +17,7 @@ const { settings, put } = useLinesContext()
 const wanted = ref<'percent' | 'amount'>('percent')
 const kind = computed(() => (typeof props.line.price === 'number' ? 'amount' : typeof props.line.discount === 'number' ? 'percent' : wanted.value))
 const kinds = computed(() => [{ value: 'percent', label: '%' }, { value: 'amount', label: settings.currency }])
+const align = computed(() => (props.labelled ? 'start' : 'end'))
 const name = computed(() => `${settings.name}.${props.index}.${kind.value === 'percent' ? 'discount' : 'price'}`)
 
 function change(next: string): void {
@@ -28,8 +29,8 @@ function change(next: string): void {
 <template>
   <div class="ui-line-off" :data-labelled="labelled || undefined">
     <Field :label="t('ui.lineDiscount')" :hide-label="!labelled" :error="error" required>
-      <NumberField v-if="kind === 'percent'" size="sm" :buttons="false" :step="0.01" :min="0" :max="100" :name="name" :model-value="line.discount" @update:model-value="(discount) => put(line.id, { discount })" />
-      <MoneyInput v-else size="sm" hide-currency :min="0" :currency="settings.currency" :name="name" :model-value="line.price" @update:model-value="(price) => put(line.id, { price })" />
+      <NumberField v-if="kind === 'percent'" size="sm" :buttons="false" :align="align" :step="0.01" :min="0" :max="100" :name="name" :model-value="line.discount" @update:model-value="(discount) => put(line.id, { discount })" />
+      <MoneyInput v-else size="sm" hide-currency :align="align" :min="0" :currency="settings.currency" :name="name" :model-value="line.price" @update:model-value="(price) => put(line.id, { price })" />
     </Field>
     <Field class="ui-line-off__kind" :label="t('ui.lineUnit')" :hide-label="!labelled">
       <Select size="sm" :options="kinds" :model-value="kind" @update:model-value="change" />
@@ -38,10 +39,11 @@ function change(next: string): void {
 </template>
 
 <style scoped>
-.ui-line-off { display: flex; align-items: start; }
+.ui-line-off { display: flex; align-items: start; gap: var(--_gap); }
 .ui-line-off > * { flex: none; }
 .ui-line-off > :first-child { width: var(--_quantity); }
 .ui-line-off__kind { width: var(--_unit); }
 .ui-line-off[data-labelled] { gap: var(--ui-space-3); }
-.ui-line-off[data-labelled] > * { flex: 1; width: auto; }
+.ui-line-off[data-labelled] > * { flex: 1 1 5rem; width: auto; }
+.ui-line-off[data-labelled] > :first-child { flex-basis: 8rem; }
 </style>

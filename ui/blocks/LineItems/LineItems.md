@@ -15,9 +15,9 @@ laws: [postels-law, jakobs-law, flow, doherty-threshold]
 What somebody bills, orders or offers, line by line: words, quantity, unit, price, tax, amount. At rest it
 reads like the printed paper; the line somebody is in shows its fields. The last row is always empty and
 becomes a line with the first letter. Amounts, the tax per rate and the total follow every key, in whole
-cents. What is deleted, moved or pasted can be taken back. Where there is no room for columns, in a pane or on
-a phone, each line is a card with its amount always in sight, and `readonly` the same lines are a plain table
-that prints.
+cents. Every step can be taken back, a cell that was typed over as well. Where there is no room for columns, in
+a pane or on a phone, each line is a card with its amount always in sight. `readonly`, and on paper in any
+case, the same lines are a plain table.
 
 ## When to use it
 
@@ -50,9 +50,10 @@ that prints.
 | `lines.ts` | always | the types of a line, a tax, an article; the arithmetic a server has to share |
 | `LineItems.demo.vue` | to use it | an invoice, a quote with articles, an order, errors, a receipt |
 | `LineItems.vue`, `LineItems.css` | to change it | the columns, the room, the drag |
-| `useLineEdits.ts` | to change what a step does | adding, deleting, moving, pasting and the way back |
+| `useLineEdits.ts` | to change what a step does | writing, adding, deleting, moving, pasting |
+| `useLineSteps.ts`, `trail.ts` | to change how a step is taken back | with a toast and the application's history, or by key alone |
 | `useLineKeys.ts` | to change a key | the way through the lines by keyboard |
-| `paste.ts` | to read another kind of table | which pasted cell goes where, pure |
+| `paste.ts`, `pasteLines.ts` | to read another kind of table | which pasted cell goes where; cells as lines, pure |
 | `useLineErrors.ts`, `slide.ts`, `context.ts`, `words.ts` | to change one of these | errors by line, rows on their way, what the parts share, a line in words |
 | `LineRow.vue`, `LineCard.vue`, `LineCell.vue`, `LineText.vue`, `LineOff.vue`, `LinesRead.vue`, `LineTotals.vue` | to change one of these parts | none of them is used alone |
 
@@ -75,7 +76,7 @@ Do not load:
 | `units` | `ListOption[]` | none | without it there is no column |
 | `discounts` | `boolean` | `false` | a column for a discount on a line, in percent |
 | `digits` | `number` | those of the currency | more decimals for a price: with 4, a price of 125 is 0.0125 |
-| `items` | `LineOption[]` | none | articles offered under the words while somebody writes: `{ value, label, hint?, text?, unit?, price?, tax? }` |
+| `items` | `LineOption[]` | none | articles offered under the words while somebody writes: `{ value, label, hint?, text?, unit?, price?, tax? }`. The list shows the price behind the `hint` |
 | `search` | `(text, signal) => Promise<{ options, total? }>` | none | the same from the server |
 | `itemsOnly` | `boolean` | `false` | only what is in the list can stand on a line: a Combobox in place of free words |
 | `extras` | `('text' \| 'discount')[]` | none | buttons under the lines: words in between, a discount on everything above |
@@ -83,7 +84,7 @@ Do not load:
 | `errors` | `Record<string, string>` | none | by the name of the field, `lines.0.price`: the `errors` of `useSubmit` or `useLiveForm` |
 | `name` | `string` | `lines` | the start of the names of all fields. Two of these in one form need two names |
 | `label` | `string` | `Lines` | what these are the lines of, for assistive technology and the list of shortcuts |
-| `readonly` | `boolean` | `false` | a table without fields, on the screen and on paper |
+| `readonly` | `boolean` | `false` | a table without fields. On paper it is that in any case |
 | `frameless` | `boolean` | `false` | no box of its own: in a Card, in a pane |
 | `loading` | `boolean` | `false` | the head stands, three lines wait |
 
@@ -127,13 +128,14 @@ None: what else belongs to the paper stands around it.
 | Tab, Shift Tab | the next field, the one before, as everywhere; the grip and the bin are left out |
 | Enter | the same field of the next line; from the last line to the empty one. As a card: the next field |
 | Shift Enter | the line above; in the words a line break |
-| Up, Down in a number | the line above, below. It counts nothing up |
+| Up, Down in a number | the line above, below. It counts nothing up. As a card: one more, one less, as plus and minus beside it |
 | Up, Down in the words | the same, out of their first and last line |
-| Alt Up, Alt Down | moves the line |
+| Alt Up, Alt Down | moves the line; on a button of the line too, like the next three |
 | Alt Enter | a new line under this one |
 | Ctrl/Cmd D | the line once more, under this one |
 | Ctrl/Cmd Backspace | deletes the line, in the words only where nothing stands before the caret |
-| Ctrl/Cmd Z | right after a line was deleted, moved by hand or pasted: takes that back. After a key it is the field's again |
+| Ctrl/Cmd Z | takes back the letters typed in this field, then step by step what was done before: a cell, a line that was added, moved, deleted or pasted. The focus goes where it happened |
+| Ctrl/Cmd Shift Z, Ctrl Y | does it again |
 | Escape | what stood in the field when somebody came |
 | Down in the words, while articles are offered | goes into the list; Enter takes one. Without it Enter and Tab keep the words |
 | Ctrl/Cmd Enter | not used here: it is the page's |
@@ -148,8 +150,9 @@ with what stood there, and the first of them has the focus. All of it is one ste
 
 ## Motion
 
-Rows go to their new places when somebody adds, deletes or moves one, up to fifty of them. The total is
-tinted for a moment when it changes. Nothing moves while somebody types.
+Rows go to their new places when somebody adds, deletes or moves one, up to fifty of them. The fields of a card
+fade in under its words, which stay where they are. The total is tinted for a moment when a step changes it.
+Nothing moves while somebody types.
 
 ## Agent
 
@@ -160,12 +163,12 @@ place of a line in the array is the number in the name, words and discounts coun
 
 - Check it with a form: `required`, wrong numbers and limits are the browser's validity, so `useSubmit`
   finds the first field, also in a closed card. Empty lines are no lines and stop nobody.
-- `provideUndo()` in the root gives deleting and pasting a place in the history of the application, and needs
-  a `<Toast />`. Without it the toast alone has the button.
+- `provideUndo()` in the root gives deleting, dragging and pasting a place in the history of the application, and
+  needs a `<Toast />`. Without it the toast alone has the button. What is in sight anyway has no toast.
+- Another invoice in the same place, that is lines of which none was there before, ends all steps: nothing of
+  one paper can come back on another.
 - An error belongs to the line that stood in its place when it came, and stays with it when others go or move.
   Pass the `errors` of `useSubmit` or `useLiveForm` as they are; your own as a new object for each answer.
 - What it shows is not proof: a server works the lines out again, with `lines.ts` or by the same rules.
-- For paper use `readonly`; a form that is printed loses its buttons and its empty row, but keeps the narrow
-  columns of its fields.
 - It takes about 24 ms per key with 200 lines. For thousands, send a file.
 - Cards or columns is a question of its own width, not of the screen's.

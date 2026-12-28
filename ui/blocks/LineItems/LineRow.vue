@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // LineRow: one line as a row, its fields under the heads of the columns. At rest it reads like a printed
-// line; under the pointer and with the focus in it, its fields show. The number of the line is also what
-// it is moved by, and a press on it opens what else can be done.
+// line, also under a finger; the line somebody is in shows its fields, and the pointer the one it is on. The
+// number of the line is also what it is moved by, and a press on it opens what else can be done.
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '../../Icon/Icon.vue'
@@ -53,14 +53,14 @@ const called = computed(() => nameOf(props.line))
     <div class="ui-line-row__cell" role="cell" :aria-colspan="line.kind === 'text' ? fields.length + 1 : undefined" data-cell="text"><LineCell field="text" :line="line" :index="index" :number="number" :error="errors?.text" :blank="blank" /></div>
     <div v-if="line.kind === 'discount'" class="ui-line-row__off" role="cell" :aria-colspan="fields.length - 1" data-cell="quantity">
       <LineOff :line="line" :index="index" :error="errors?.discount ?? errors?.price" />
-      <span v-if="above !== undefined" class="ui-line-row__above">{{ t('ui.lineOff', { amount: money(above) }) }}</span>
+      <bdi v-if="above !== undefined" class="ui-line-row__above">{{ t('ui.lineOff', { amount: money(above) }) }}</bdi>
     </div>
     <div v-for="field in rest" :key="field" class="ui-line-row__cell" role="cell" :data-cell="field">
       <LineCell :field="field" :line="line" :index="index" :number="number" :error="errors?.[field]" />
     </div>
-    <div v-if="line.kind !== 'text' && !blank" class="ui-line-row__amount" role="cell">{{ amount == null ? '' : money(amount) }}</div>
+    <div v-if="line.kind !== 'text' && !blank" class="ui-line-row__amount" role="cell"><bdi>{{ amount == null ? '' : money(amount) }}</bdi></div>
     <div class="ui-line-row__end" role="cell">
-      <button v-if="!blank" type="button" class="ui-line-row__remove" tabindex="-1" :aria-label="t('ui.lineDeleteThis', { line: called })" :title="t('ui.lineDelete')" @click="remove(line.id)"><Icon name="trash" size="sm" /></button>
+      <button v-if="!blank" type="button" class="ui-line-row__remove" data-remove tabindex="-1" :aria-label="t('ui.lineDeleteThis', { line: called })" :title="t('ui.lineDelete')" @click="remove(line.id, $event)"><Icon name="trash" size="sm" /></button>
     </div>
   </div>
 </template>
@@ -73,6 +73,7 @@ const called = computed(() => nameOf(props.line))
   position: relative;
   display: grid;
   grid-template-columns: var(--_columns);
+  column-gap: var(--_gap);
   align-items: start;
   width: 100%;
   min-height: var(--ui-table-row-min);
@@ -85,54 +86,52 @@ const called = computed(() => nameOf(props.line))
 .ui-line-row[data-blank] { border-block-end: 0; }
 .ui-line-row[data-lifted="pointer"] { display: none; }
 .ui-line-row__cell { min-width: 0; }
-.ui-line-row__off { grid-column: 3 / -3; display: flex; align-items: start; min-width: 0; }
+.ui-line-row__off { grid-column: 3 / -3; display: flex; align-items: start; gap: var(--_gap); min-width: 0; }
 .ui-line-row[data-kind="text"] > .ui-line-row__cell { grid-column: 2 / -2; }
 .ui-line-row[data-kind="text"] :deep(.ui-control) { font-weight: var(--ui-weight-medium); }
 .ui-line-row[data-blank] > .ui-line-row__cell { grid-column: 2 / -2; }
 .ui-line-row > .ui-line-row__end { grid-column: -2; }
 :is(.ui-line-row__amount, .ui-line-row__above) { display: flex; align-items: center; justify-content: flex-end; min-height: var(--ui-control-h-sm); padding-inline: calc(var(--ui-space-2) + var(--ui-border-width)); font-family: var(--ui-font-figures); font-size: max(var(--ui-field-text-min), var(--ui-table-text)); white-space: nowrap; }
-.ui-line-row__above { min-width: var(--_price); padding-inline-start: var(--ui-space-2); color: var(--ui-muted); }
+/* Under the prices; a longer one goes on into the empty columns beside it. */
+.ui-line-row__above { min-width: var(--_price); padding-inline-start: 0; color: var(--ui-muted); }
 
 /* What is wrong with a narrow field is said on one line, out to the side where the row is empty under the others.
    Only the first one: the next has the width of its own column. */
-.ui-line-row__cell:not([data-cell="text"]) :deep(.ui-field__error), .ui-line-row__off :deep(.ui-field__error) { justify-self: end; width: max-content; max-width: 20rem; }
-:is(.ui-line-row__cell, .ui-line-row__off):has([data-invalid]) ~ .ui-line-row__cell :deep(.ui-field__error) { width: auto; max-width: 100%; }
+.ui-line-row__cell:not([data-cell="text"]) :deep(:is(.ui-field__error, .ui-field__note)), .ui-line-row__off :deep(:is(.ui-field__error, .ui-field__note)) { justify-self: end; width: max-content; max-width: 20rem; }
+:is(.ui-line-row__cell, .ui-line-row__off):has([data-invalid]) ~ .ui-line-row__cell :deep(:is(.ui-field__error, .ui-field__note)) { width: auto; max-width: 100%; }
 
-/* ---- Fields that read like print, until somebody comes near ---- */
+/* ---- Fields that read like print, until somebody is in the line ---- */
 .ui-line-row :deep(.ui-control) { font-size: max(var(--ui-field-text-min), var(--ui-table-text)); }
 .ui-line-row :deep(:is([data-cell="quantity"], [data-cell="price"], [data-cell="discount"]) input) { font-family: var(--ui-font-figures); }
+.ui-line-row:not(:focus-within) :deep(.ui-control:not([data-invalid], [aria-invalid="true"])) { background-color: transparent; border-color: transparent; }
+.ui-line-row:not(:focus-within) :deep(:is(.ui-select__chevron, .ui-combobox__chevron, input:placeholder-shown + .ui-number__unit)) { opacity: 0; }
+.ui-line-row:focus-within :deep(.ui-control:not([data-invalid], [aria-invalid="true"], :focus-visible, :has(> .ui-control__native:focus-visible))) { border-color: var(--ui-border); }
+/* A sum has its result behind it and needs more than the column: it goes over the field before it, as on a sheet. */
+.ui-line-row__cell[data-cell="price"] :deep(.ui-control:has(.ui-money-input__result)) { --_over: calc(var(--_quantity) + var(--_gap)); position: relative; z-index: 1; width: calc(100% + var(--_over)); margin-inline-start: calc(-1 * var(--_over)); }
 @media (hover: hover) {
-  /* Awake with the focus in it, or under a pointer that moves: one that rests while somebody types wakes nothing. */
-  .ui-line-row:not(:focus-within, [data-pointing] :hover) :deep(.ui-control:not([data-invalid], [aria-invalid="true"])) { background-color: transparent; border-color: transparent; }
-  .ui-line-row:not(:focus-within, [data-pointing] :hover) :deep(:is(.ui-select__chevron, .ui-combobox__chevron, input:placeholder-shown + .ui-number__unit)) { opacity: 0; }
-  .ui-line-row:is(:focus-within, [data-pointing] :hover) :deep(.ui-control:not([data-invalid], [aria-invalid="true"], :hover, :focus-visible, :has(> .ui-control__native:focus-visible))) { border-color: var(--ui-border); }
+  /* Only a pointer that moves: one that rests while somebody types lights up nothing. */
+  [data-pointing] .ui-line-row :deep(.ui-control:not([data-invalid], [aria-invalid="true"], :focus-visible, :has(> .ui-control__native:focus-visible)):hover) { border-color: var(--ui-field-line-hover); }
+  [data-pointing] .ui-line-row :deep(:is(.ui-select, .ui-combobox):hover > :is(.ui-select__chevron, .ui-combobox__chevron)) { opacity: 1; }
 }
 
 /* ---- The number of the line, which is its grip ---- */
 .ui-line-row__start, .ui-line-row__end { display: grid; justify-items: center; }
 .ui-line-row__plus { margin-block: calc((var(--ui-control-h-sm) - var(--ui-icon-sm)) / 2); color: var(--ui-muted); }
-.ui-line-row__grip, .ui-line-row__remove { position: relative; display: inline-grid; place-items: center; width: calc(var(--_side) - var(--ui-space-1)); height: var(--ui-control-h-sm); padding: 0; background: none; border: 0; border-radius: var(--ui-radius-control); color: var(--ui-muted); }
+.ui-line-row__grip, .ui-line-row__remove { position: relative; display: inline-grid; place-content: center; place-items: center; width: calc(var(--_side) - var(--ui-space-1)); height: var(--ui-control-h-sm); padding: 0; background: none; border: 0; border-radius: var(--ui-radius-control); color: var(--ui-muted); }
 .ui-line-row__grip { cursor: grab; touch-action: none; }
-.ui-line-row__grip > * { grid-area: 1 / 1; }
 @media (hover: hover) {
+  .ui-line-row__grip > * { grid-area: 1 / 1; }
   .ui-line-row__dots, .ui-line-row__remove { opacity: 0; }
   .ui-line-row:is(:focus-within, [data-pointing] :hover) :is(.ui-line-row__dots, .ui-line-row__remove), .ui-line-row__grip[aria-expanded="true"] > .ui-line-row__dots { opacity: 1; }
   .ui-line-row:is(:focus-within, [data-pointing] :hover) .ui-line-row__number, .ui-line-row__grip[aria-expanded="true"] > .ui-line-row__number { opacity: 0; }
   :is(.ui-line-row__grip, .ui-line-row__remove):hover { background: var(--ui-surface-2); color: var(--ui-ink); }
 }
 @media (hover: none) {
-  .ui-line-row__number { display: none; }
+  /* Dots and number beside each other; the bin only in the line somebody is in, and in the menu of all. */
+  .ui-line-row__grip { grid-auto-flow: column; column-gap: calc(var(--ui-space-1) / 2); }
   .ui-line-row__grip, .ui-line-row__remove { width: 100%; }
-  /* Every field shows, so none may be loud. */
-  .ui-line-row :deep(.ui-control:not([data-invalid], [aria-invalid="true"], :focus-visible, :has(> .ui-control__native:focus-visible))) { border-color: var(--ui-border); }
+  .ui-line-row__number:empty { display: none; }
+  .ui-line-row:not(:focus-within) .ui-line-row__remove { visibility: hidden; }
 }
 :is(.ui-line-row__grip, .ui-line-row__remove):active { background: var(--ui-surface-3); }
-
-@media print {
-  .ui-line-row[data-blank], .ui-line-row__remove, .ui-line-row__dots { display: none; }
-  .ui-line-row__number { opacity: 1; }
-  .ui-line-row { break-inside: avoid; }
-  .ui-line-row :deep(.ui-control) { background: none; border-color: transparent; }
-  .ui-line-row :deep(.ui-select__chevron) { display: none; }
-}
 </style>

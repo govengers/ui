@@ -1,7 +1,7 @@
 // context: what the lines tell their rows, so that a row only draws again when something of its own changed.
 import { inject, type ComputedRef, type InjectionKey, type Ref } from 'vue'
 import type { ListOption } from '../../listbox'
-import type { MenuEntry } from '../../Menu/menu'
+import type { MenuItem } from '../../Menu/menu'
 import type { OptionSearch } from '../../OptionList/options'
 import type { Line, LineField, LineOption, Tax } from './lines'
 
@@ -28,14 +28,16 @@ export interface LinesContext {
   /** The head of a column. */
   title: (field: LineField) => string
   money: (cents: number) => string
+  /** The articles to pick from, each with what it costs. */
+  offer: { readonly options: readonly LineOption[] | undefined; readonly search: OptionSearch | undefined }
   /** Its first words, or its number. */
   nameOf: (line: Line) => string
   /** "1,500 pcs at 1.84" */
   howOf: (line: Line, above?: number) => string
   put: (id: string, patch: Partial<Line>) => void
   pick: (id: string, option: LineOption) => void
-  remove: (id: string) => void
-  menuOf: (id: string) => MenuEntry[]
+  remove: (id: string, event?: MouseEvent) => void
+  menuOf: (id: string) => MenuItem[]
   /** The card that is open where the lines are cards. */
   opened: Ref<string | null>
   /** For the element of a line: it is lifted by its grip only, so that words and amounts in it can be marked. */
