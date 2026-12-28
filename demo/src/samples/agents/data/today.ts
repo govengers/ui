@@ -74,7 +74,7 @@ export const runsOnScreen: Run[] = [
     plan: ['Find the bookings', 'Look for later bookings', 'Work out each amount', 'Pay', 'Write to the guests'], at: 0,
   }),
   run({
-    id: 'R-2423', agent: 'handbook', title: 'Lithium batteries on the car deck', start: today('09:41'), state: 'working', since: today('09:41'), line: 'Reading chapter 7 for Hanne Birk', cost: 2, from: 'person', by: 'hanne',
+    id: 'R-2423', agent: 'handbook', title: 'Lithium batteries on the car deck', start: today('09:41:18'), state: 'working', since: today('09:41:18'), line: 'Reading chapter 7 for Hanne Birk', cost: 2, from: 'person', by: 'hanne',
     plan: ['Read the question', 'Search the manuals', 'Answer'], at: 1,
   }),
 ]

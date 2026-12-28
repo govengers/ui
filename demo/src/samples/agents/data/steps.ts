@@ -124,7 +124,7 @@ export const steps: Step[] = [
     { at: at('09:38:12'), seconds: null, cents: 3, state: 'running', doing: 'Waiting for the booking system', done: 'Waited for the booking system', asked: 'bookings of the 17:40', back: 'Busy, 503. Next try at 09:46.' },
   ]),
   ...stepsFor('R-2423', 'Small', [
-    { at: at('09:41'), seconds: 6, cents: 1, doing: 'Reading the question', done: 'Read the question of Hanne Birk', back: '"How many lithium batteries may stand on the car deck?"' },
-    { at: at('09:41:06'), seconds: null, cents: 1, doing: 'Reading chapter 7 of the operations manual', done: 'Read chapter 7 of the operations manual' },
+    { at: at('09:41:18'), seconds: 6, cents: 1, doing: 'Reading the question', done: 'Read the question of Hanne Birk', back: '"How many lithium batteries may stand on the car deck?"' },
+    { at: at('09:41:24'), seconds: null, cents: 1, doing: 'Reading chapter 7 of the operations manual', done: 'Read chapter 7 of the operations manual' },
   ]),
 ]

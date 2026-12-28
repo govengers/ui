@@ -21,6 +21,8 @@ export const sources: Source[] = [
       'Tickets are checked before boarding, at the ramp for vehicles and at the gangway for foot passengers.',
       '### 5.2 Without a ticket',
       'Children under four, guide dogs and the crews of our other ships board without a ticket. Everybody else buys one on board, at the same fare.',
+      '### 5.3 Guests in a wheelchair',
+      'The stern ramp can be used in a wheelchair as long as the quay lies no more than 1.20 m above or below the car deck. The lift from the car deck to the cabin carries 230 kg. The quay is told an hour before departure and keeps a place beside the lift.',
       '## 7 Car deck',
       '### 7.3 Fuel',
       'Fuel in cans is allowed up to 10 litres per vehicle, closed and upright. Gas bottles of motorhomes are shut before boarding.',
