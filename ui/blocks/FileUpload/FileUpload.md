@@ -15,7 +15,8 @@ laws: [doherty-threshold, goal-gradient-effect, paradox-of-the-active-user]
 A place for files and the list of them. Files are dropped, on the place or anywhere in the window, pasted, chosen, or
 photographed on a phone. What cannot be taken says why before anything is sent. Three go up at a time; each shows its
 share and can be stopped, tried again or taken away, and goes on by itself when a lost connection is back. Above two or
-more a line says how all of them stand, and how it ended: "9 of 12 uploaded, 3 failed", with one Retry for the three.
+more a line says how all of them stand and how it ended: "9 of 12 uploaded, 2 failed, 1 not added", with one Retry for
+those that failed.
 
 ## When to use it
 
@@ -49,7 +50,7 @@ Do not load:
 | other pieces | one piece per need |
 
 ```vue
-<FileUpload name="papers" :upload="uploads.uploadFile" :params="{ jobId }" :files="live.files" :filter="ofJob(jobId)"
+<FileUpload :key="jobId" name="papers" :upload="uploads.uploadFile" :params="{ jobId }" :files="live.files" :filter="ofJob(jobId)"
   :remove="calls.deleteFile" :restore="calls.restoreFile" :max-size="25 * 1024 * 1024" anywhere="Drop to add to job 2214" @open="(file) => (shown = file.id)" />
 ```
 
@@ -59,7 +60,7 @@ Do not load:
 |------|------|---------|-------|
 | `name` | `string` | required | the file input's `name` |
 | `upload` | `UploadTarget \| SendFile` | required | the descriptor `uploads.uploadFile`, or a function that sends one file, see "Without livewire" |
-| `params` | `Params` | `{}` | the upload's parameters, `{ customerId }` |
+| `params` | `Params` | `{}` | the upload's parameters, `{ customerId }`. A file goes up with those of the moment it was picked |
 | `files` | `LiveTarget \| readonly Row[]` | none | the files that are there: a live read, or rows the page holds. A live read is read once |
 | `filter` | `unknown` | none | the filter document of the live read; read once |
 | `accept` | `readonly string[]` | those of the descriptor | as in an input: `application/pdf`, `image/*`, `.dwg`. An empty list takes everything |
@@ -128,7 +129,7 @@ const send: SendFile<{ id: string }> = async (file, { signal, onProgress }) => {
 | Key | What |
 |-----|------|
 | Enter, Space | on the place: opens the picker |
-| Ctrl or Cmd V | anywhere on the page: takes a copied file or a screenshot, unless a field holds the focus and text was copied |
+| Ctrl or Cmd V | takes a copied file or a screenshot, unless a field holds the focus and text was copied. It goes to the place that has the focus, else to the one with `anywhere`, else to the only one on the page |
 
 ## Motion
 
@@ -145,7 +146,7 @@ each `.ui-file` says `waiting`, `sending`, `checking` or `failed`.
 ## Accessibility
 
 A press on Cancel or Remove moves the focus to the same Button of the next row, Retry to the row itself. A polite
-line says when all are there and which one failed and why; the percentage of each is on its bar. Retry for all of them
+line says when all are there, how many were not added, and which one failed and why; the percentage of each is on its bar. Retry for all of them
 moves the focus to the line that counts them.
 
 ## Gotchas
@@ -157,9 +158,12 @@ moves the focus to the line that counts them.
 - More than 13 files show the first twelve and "Show 188 more".
 - With `maxFiles` 1 the old file goes only once the new one is there, through `remove` when given, else only from the list.
 - A retry starts from byte 0, and a file that waits for one stays in memory.
-- A file goes on when the person moves to another page of the application, and the browser asks before the tab is closed. Only
-  a list from the server shows it when they come back.
+- A file goes on when the person moves to another page of the application, waits there for a lost connection too, and the
+  browser asks before the tab is closed. One that fails there says so in a toast with Retry, so the application needs the
+  [Toast](../../Toast/Toast.md) host. Only a list from the server shows the files when the person comes back.
+- `filter` is read once and rows of another record are not told from its own: give the block a `:key` with the record.
+- A file of this visit goes from the list when it has been in `files` and is not any more: a colleague removed it.
 - A multipart part is held in the server's memory up to the upload's `MaximumBytes`: fine for papers and pictures, not for films.
 - Several places on one page: a file dropped on one goes there, a file dropped beside them to the one with `anywhere`,
-  and to none without it. Under an open dialog only places in that dialog take files.
+  and to none without it. A place that takes none of the dragged types does not offer itself. Under an open dialog only places in that dialog take files.
 - On touch screens nobody drops: the place is a button, and one beside it opens the camera when pictures are taken.

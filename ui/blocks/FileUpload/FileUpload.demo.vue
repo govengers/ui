@@ -7,16 +7,18 @@ import type { SendOptions } from './useUploads'
 import Button from '../../Button/Button.vue'
 import Field from '../../Field/Field.vue'
 import Icon from '../../Icon/Icon.vue'
+import Switch from '../../Switch/Switch.vue'
 import Toast from '../../Toast/Toast.vue'
 import { provideUndo } from '../../undo'
 import { live, uploads } from '@/fake/api'
+import { offerFile } from '@/papers/files'
 import bench from '@/pictures/sash-on-bench.webp'
 import before from '@/pictures/window-before.webp'
 import sill from '@/pictures/sill-rot.webp'
 
 type Uploader = { add(files: Iterable<File>): void }
 
-/** A line that takes `rate` bytes a second, so that there is something to see. The films of the walk lose it half way, each once. */
+/** A line that takes `rate` bytes a second, so that there is something to see. Those of the walk lose it half way, each once. */
 const lost = new Set<string>()
 function sendAt(rate: number) {
   return async (file: File, { signal, onProgress }: SendOptions): Promise<UploadRow> => {
@@ -39,7 +41,7 @@ const slow = sendAt(260_000)
 // A joiner adds the papers of a visit to the job. What he takes away by mistake comes back from the toast.
 provideUndo()
 const stored: UploadRow[] = [
-  { id: 'offer', name: 'Offer 2214 box windows.pdf', size: 184_320, createdAt: '2026-11-16T10:12:00Z', url: '#offer' },
+  { id: 'offer', name: offerFile.name, size: offerFile.size, createdAt: '2026-11-16T10:12:00Z', url: offerFile.href },
   { id: 'before', name: 'street-side-before.jpg', size: 2_914_304, type: 'image/jpeg', thumbnail: before, createdAt: '2026-11-03T08:40:00Z', url: before },
 ]
 const there = ref<UploadRow[]>(stored)
@@ -64,12 +66,14 @@ const erase = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 
 const report = (): void => list.value?.add([new File(['%PDF-1.4 quarterly report'], 'report.pdf', { type: 'application/pdf' })])
 onMounted(() => broken.value?.add([blank('walk-through second floor.pdf', 900_000), blank('walk-through attic.pdf', 700_000), blank('minutes of the visit.pdf', 180_000)]))
 
+// A page with a list of its own needs only the overlay.
+const leases = ref(false)
 const dropped = ref<string[]>([])
 </script>
 
 <template>
   <section>
-    <h2>The papers of a job</h2>
+    <h2>Job attachments</h2>
     <div class="narrow">
       <FileUpload
         ref="job"
@@ -87,7 +91,7 @@ const dropped = ref<string[]>([])
   </section>
 
   <section>
-    <h2>In a form, nothing there yet</h2>
+    <h2>In a form</h2>
     <div class="narrow">
       <Field label="Delivery note" hint="A photo of the signed one is enough" required>
         <FileUpload name="deliveryNote" :upload="slow" :accept="['application/pdf', 'image/*']" :max-size="10 * 1024 * 1024" :max-files="3" />
@@ -96,12 +100,12 @@ const dropped = ref<string[]>([])
   </section>
 
   <section>
-    <h2>The line breaks for two of three</h2>
-    <div class="narrow"><FileUpload ref="broken" name="films" :upload="slow" /></div>
+    <h2>Retry failed uploads</h2>
+    <div class="narrow"><FileUpload ref="broken" name="walk" :upload="slow" /></div>
   </section>
 
   <section>
-    <h2>A list the server keeps, with a check after the upload</h2>
+    <h2>Shared files, checked by the server</h2>
     <div class="narrow">
       <FileUpload ref="list" name="files" :upload="uploads.uploadFile" :files="live.files" :remove="erase" :max-size="5 * 1024 * 1024" :max-files="12" />
       <Button class="below" @click="report">Upload report.pdf</Button>
@@ -109,25 +113,33 @@ const dropped = ref<string[]>([])
   </section>
 
   <section>
-    <h2>One of a toolbar, and closed</h2>
+    <h2>Import and export</h2>
     <div class="row">
       <FileUpload name="import" shape="button" label="Import price list" :upload="slow" :accept="['text/csv', '.xlsx']" :max-files="1" />
       <Button>Export<template #icon><Icon name="download" /></template></Button>
     </div>
+  </section>
+
+  <section>
+    <h2>Uploads turned off</h2>
     <div class="narrow"><FileUpload name="closed" :upload="slow" :accept="['application/pdf']" disabled /></div>
   </section>
 
   <section>
-    <h2>Only the overlay, for a page with a list of its own</h2>
-    <p class="note">Drag a file from your computer over this window. {{ dropped.length > 0 ? `Dropped: ${dropped.join(', ')}` : '' }}</p>
-    <Toast />
-    <DropOverlay title="Drop to add to Contracts / Leases" :accept="['application/pdf']" :max-size="25 * 1024 * 1024" disabled @files="(files) => (dropped = files.map(({ name }) => name))" />
+    <h2>Drop anywhere on the page</h2>
+    <div class="anywhere">
+      <Switch v-model="leases" label="Take PDFs for Contracts / Leases" />
+      <p class="note" role="status">{{ dropped.length > 0 ? `Dropped: ${dropped.join(', ')}` : leases ? 'Drag a PDF from your computer over this window.' : 'While this is off, files dropped on the page go to the job.' }}</p>
+    </div>
+    <DropOverlay title="Drop to add to Contracts / Leases" :accept="['application/pdf']" :max-size="25 * 1024 * 1024" :disabled="!leases" @files="(files) => (dropped = files.map(({ name }) => name))" />
   </section>
+  <Toast />
 </template>
 
 <style scoped>
 .narrow { max-width: 38rem; }
-.row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); margin-block-end: var(--ui-space-4); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); }
+.anywhere { display: grid; justify-items: start; gap: var(--ui-space-2); }
 .below { margin-block-start: var(--ui-space-3); }
 .note { color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 </style>

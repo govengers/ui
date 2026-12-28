@@ -31,11 +31,11 @@ const { over, dragged } = useFileDrop({ take: (files) => emit('files', files), a
 /** All of them are of a type that is not taken. An empty type says nothing. */
 const refused = computed(() => dragged.value !== undefined && dragged.value.count > 0 && dragged.value.types.every((type) => type !== '' && !accepts({ name: '', type }, props.accept)))
 const types = computed(() => typeNames(props.accept, families(t)))
-const listed = (type: 'conjunction' | 'disjunction'): string => new Intl.ListFormat(locale.value, { type }).format(types.value)
 const hint = computed(() => {
-  if (refused.value) return t('ui.fileWrongType', { types: listed('disjunction') })
+  const listed = new Intl.ListFormat(locale.value).format(types.value)
+  if (refused.value) return t('ui.dropTypes', { types: listed })
   const size = props.maxSize === undefined ? undefined : t('ui.maxFileSize', { max: formatBytes(props.maxSize, locale.value) })
-  return [types.value.length > 0 ? listed('conjunction') : undefined, size].filter(Boolean).join(', ')
+  return [listed, size].filter(Boolean).join(', ')
 })
 
 // Over everything, also over what sticks: a popover stands in the top layer, in a dialog only inside it.

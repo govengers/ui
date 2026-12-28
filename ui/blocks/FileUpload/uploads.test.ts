@@ -19,13 +19,13 @@ describe('entriesOf', () => {
 
   test('the row pushed before the answer hides behind the upload; a row there before does not', () => {
     expect(shown([upload({ sent: 10, total: 10 })], [row({})])).toEqual([['upload-1', 'sending', 1]])
-    expect(shown([upload({ before: new Set(['f1']) })], [row({})])).toEqual([['upload-1', 'sending', undefined], ['f1', 'ready', undefined]])
-    expect(shown([upload({})], [row({ size: 11 })])).toEqual([['upload-1', 'sending', undefined], ['f1', 'ready', undefined]])
+    expect(shown([upload({ before: new Set(['f1']) })], [row({})])).toEqual([['upload-1', 'sending', undefined], ['row-f1', 'ready', undefined]])
+    expect(shown([upload({})], [row({ size: 11 })])).toEqual([['upload-1', 'sending', undefined], ['row-f1', 'ready', undefined]])
   })
 
   test('an answered upload gives way to the row of its id only, which keeps the upload\'s key', () => {
     expect(shown([upload({ state: 'done', id: 'f1' })], [row({ status: 'scanning' })])).toEqual([['upload-1', 'scanning', undefined]])
-    expect(shown([upload({ state: 'done', id: 'f9' })], [row({})])).toEqual([['upload-1', 'ready', undefined], ['f1', 'ready', undefined]])
+    expect(shown([upload({ state: 'done', id: 'f9' })], [row({})])).toEqual([['upload-1', 'ready', undefined], ['row-f1', 'ready', undefined]])
   })
 
   test('two uploads of one name and size: the answered one shows its row, the other hides only new rows', () => {
@@ -36,15 +36,19 @@ describe('entriesOf', () => {
     const retried = upload({ key: 3, state: 'done', id: 'fA' })
     const failed = [upload({ key: 2, state: 'failed' }), upload({ key: 1, state: 'refused' })]
     expect(shown([retried, ...failed], [row({ id: 'fX' }), row({ id: 'fA', status: 'scanning' }), row({ id: 'fY' })]))
-      .toEqual([['upload-3', 'scanning', undefined], ['upload-2', 'failed', undefined], ['upload-1', 'refused', undefined], ['fX', 'ready', undefined], ['fY', 'ready', undefined]])
+      .toEqual([['upload-3', 'scanning', undefined], ['upload-2', 'failed', undefined], ['upload-1', 'refused', undefined], ['row-fX', 'ready', undefined], ['row-fY', 'ready', undefined]])
   })
 
   test('two uploads the server answered with one id show one row, in the newer place', () => {
     expect(shown([upload({ key: 2, state: 'done', id: 'f1' }), upload({ key: 1, state: 'done', id: 'f1' })], [row({})])).toEqual([['upload-2', 'ready', undefined]])
   })
 
+  test('a row of the server whose id looks like a key of this page is still one that was there before', () => {
+    expect(entriesOf([upload({ key: 42, name: 'b.pdf' })], [row({ id: 'upload-42' })]).map(({ key, own }) => [key, own])).toEqual([['upload-42', 42], ['row-upload-42', undefined]])
+  })
+
   test('a row without a status is ready, another status is passed on', () => {
-    expect(shown([], [{ id: 'f1', name: 'a', size: 1 }, row({ id: 'f2', status: 'scanning' })])).toEqual([['f1', 'ready', undefined], ['f2', 'scanning', undefined]])
+    expect(shown([], [{ id: 'f1', name: 'a', size: 1 }, row({ id: 'f2', status: 'scanning' })])).toEqual([['row-f1', 'ready', undefined], ['row-f2', 'scanning', undefined]])
   })
 })
 
@@ -56,9 +60,9 @@ test('share: of a known total, never above everything; none without one', () => 
 })
 
 test('with maxFiles 1 a new pick replaces the one finished file, never one on its way or one of several', () => {
-  expect(replaceable(entriesOf([], [row({})]), 1)?.key).toBe('f1')
+  expect(replaceable(entriesOf([], [row({})]), 1)?.key).toBe('row-f1')
   expect(replaceable(entriesOf([upload({ state: 'done', id: 'f2' })], undefined), 1)?.key).toBe('upload-1')
-  expect(replaceable(entriesOf([upload({ state: 'failed' })], [row({})]), 1)?.key).toBe('f1')
+  expect(replaceable(entriesOf([upload({ state: 'failed' })], [row({})]), 1)?.key).toBe('row-f1')
   expect(replaceable(entriesOf([upload({})], undefined), 1)).toBeUndefined()
   expect(replaceable(entriesOf([upload({ state: 'waiting' })], undefined), 1)).toBeUndefined()
   expect(replaceable(entriesOf([], [row({}), row({ id: 'f2' })]), 1)).toBeUndefined()
@@ -108,7 +112,7 @@ describe('the steps of one upload', () => {
 describe('sum', () => {
   test('the share counts by size and not by files; what failed is counted, and is no part of the share', () => {
     const all = sum([upload({ size: 100, state: 'done' }), upload({ size: 300, sent: 150, total: 300 }), upload({ size: 600, state: 'waiting' }), upload({ size: 5000, state: 'failed' }), upload({ size: 9, state: 'refused' })])
-    expect(all).toEqual({ files: 4, there: 1, failed: 1, left: 750, share: 0.25 })
+    expect(all).toEqual({ files: 4, there: 1, failed: 1, refused: 1, left: 750, share: 0.25 })
   })
   test('says no share when one of them cannot tell', () => {
     expect(sum([upload({ size: 100, state: 'done' }), upload({ size: 300 })]).share).toBeUndefined()

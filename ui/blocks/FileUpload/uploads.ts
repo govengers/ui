@@ -41,6 +41,10 @@ export interface Upload {
   offline: boolean
   /** The row a single-file upload replaces once it succeeds. */
   replaces: Entry | undefined
+  /** Where it goes, as it was when the file was picked: one that waits for its turn does not follow the page to another record. */
+  params?: object | undefined
+  /** The list of the server has shown it: once it is no longer there, somebody took it away. */
+  listed?: boolean | undefined
   /** Sent with every try, so a file whose answer was lost is not stored twice. */
   idempotencyKey: string
   /** Stops the running try. */
@@ -60,6 +64,8 @@ export interface Entry {
   id: string | undefined
   /** The page's own upload behind the entry, which remove() drops. */
   upload: Upload | undefined
+  /** The `key` of the upload it came with in this visit, also once it shows the server's row; undefined for one that was there before. */
+  own: number | undefined
   /** The server's row, once it is there. */
   row: UploadRow | undefined
 }
@@ -125,7 +131,7 @@ export function fail(upload: Upload, failure: unknown, why: (failure: unknown, f
 }
 
 /** The files of this visit as one, for the line above them. The share counts bytes, because three files of ten may be most of it, and not those that failed. */
-export interface Sum { files: number; there: number; failed: number; left: number; share: number | undefined }
+export interface Sum { files: number; there: number; failed: number; refused: number; left: number; share: number | undefined }
 export function sum(uploads: readonly Upload[]): Sum {
   const files = uploads.filter(({ state }) => state !== 'refused')
   const failed = files.filter(({ state }) => state === 'failed').length
@@ -134,7 +140,7 @@ export function sum(uploads: readonly Upload[]): Sum {
   const size = moving.reduce((all, { size }) => all + size, 0)
   const sent = moving.reduce((all, upload) => all + sentOf(upload), 0)
   const known = moving.every((upload) => upload.state !== 'sending' || share(upload) !== undefined)
-  return { files: files.length, there: files.filter(({ state }) => state === 'done').length, failed, left: size - sent, share: known && size > 0 ? sent / size : undefined }
+  return { files: files.length, there: files.filter(({ state }) => state === 'done').length, failed, refused: uploads.length - files.length, left: size - sent, share: known && size > 0 ? sent / size : undefined }
 }
 
 /**
@@ -151,8 +157,8 @@ export function entriesOf(uploads: readonly Upload[], rows: readonly UploadRow[]
   const answered = new Set(uploads.map((upload) => upload.id))
   const sending = uploads.filter((upload) => upload.state === 'sending')
   const behind = (row: UploadRow): boolean => sending.some((upload) => !upload.before.has(row.id) && row.name === upload.name && row.size === upload.size)
-  const shown = (row: UploadRow, key: string): Entry => ({
-    key, name: row.name, size: row.size, type: row.type ?? '', status: row.status ?? 'ready', progress: undefined, error: undefined, id: row.id, upload: undefined, row,
+  const shown = (row: UploadRow, own?: number): Entry => ({
+    key: own === undefined ? `row-${row.id}` : `upload-${own}`, name: row.name, size: row.size, type: row.type ?? '', status: row.status ?? 'ready', progress: undefined, error: undefined, id: row.id, upload: undefined, own, row,
   })
   const placed = new Set<string>()
   const own = uploads.flatMap((upload): Entry[] => {
@@ -160,13 +166,13 @@ export function entriesOf(uploads: readonly Upload[], rows: readonly UploadRow[]
     if (row === undefined) {
       return [{
         key: `upload-${upload.key}`, name: upload.name, size: upload.size, type: upload.type, status: upload.state === 'done' ? 'ready' : upload.state,
-        progress: upload.state === 'sending' ? share(upload) : undefined, error: upload.error, id: upload.id, upload, row: undefined,
+        progress: upload.state === 'sending' ? share(upload) : undefined, error: upload.error, id: upload.id, upload, own: upload.key, row: undefined,
       }]
     }
     // Two uploads the server answered with one id (it deduplicated the file): one row, the newer place.
     if (placed.has(row.id)) return []
     placed.add(row.id)
-    return [shown(row, `upload-${upload.key}`)]
+    return [shown(row, upload.key)]
   })
-  return [...own, ...(rows ?? []).filter((row) => !answered.has(row.id) && !behind(row)).map((row) => shown(row, row.id))]
+  return [...own, ...(rows ?? []).filter((row) => !answered.has(row.id) && !behind(row)).map((row) => shown(row))]
 }

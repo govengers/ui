@@ -6,6 +6,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useControl } from '../../Field/field'
+import { accepts } from '../../FileTile/file'
 import Icon from '../../Icon/Icon.vue'
 import { useFileDrop } from './fileDrop'
 
@@ -31,7 +32,10 @@ const emit = defineEmits<{ add: [files: File[]] }>()
 const { t } = useI18n()
 const { native, box, field } = useControl(() => [props.describedBy])
 const zone = ref<HTMLElement | null>(null)
-const { near, over } = useFileDrop({ take: (files) => emit('add', files), zone, paste: () => props.paste, disabled: () => props.disabled })
+const { near, over } = useFileDrop({
+  take: (files) => emit('add', files), zone, paste: () => props.paste, disabled: () => props.disabled,
+  fits: (types) => types.length === 0 || types.some((type) => type === '' || accepts({ name: '', type }, props.accept)),
+}, () => zone.value?.closest<HTMLElement>('.ui-file-upload') ?? zone.value)
 
 const words = computed(() => props.label ?? (props.multiple ? t('ui.chooseFiles') : t('ui.chooseFile')))
 const camera = computed(() => props.shape !== 'button' && props.accept.some((type) => type.startsWith('image/')))

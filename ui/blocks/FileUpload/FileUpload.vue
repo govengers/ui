@@ -75,7 +75,7 @@ const { entries, all, busy, full, arrived, accept, add, retry, retryAll, remove,
   rows: rows.value as readonly UploadRow[] | undefined, remove: removeRow.value, done: (response) => emit('uploaded', response),
 }))
 watch(busy, (runs) => emit('busy', runs))
-const pictureOf = usePictures(() => entries.value.flatMap(({ key, upload }) => (upload?.file ? [[key, upload.file] as const] : [])))
+const pictureOf = usePictures(() => entries.value.flatMap(({ key, upload }) => (upload?.file ? [[key, upload.file] as const] : [])), () => entries.value.map(({ key }) => key))
 
 const shaped = computed(() => props.shape ?? (entries.value.length === 0 ? 'zone' : 'line'))
 const isFull = computed(() => props.maxFiles !== undefined && props.maxFiles > 1 && entries.value.filter(({ status }) => status !== 'failed' && status !== 'refused').length >= props.maxFiles)
@@ -93,12 +93,14 @@ const words = computed(() => props.label ?? (props.maxFiles === 1 && entries.val
 
 /** The line about all of them stays once it is there, and says how it ended: if it went with the last file, every row would move up under the pointer. */
 const told = ref(false)
-watch(() => all.value.files, (files) => { told.value = files > 1 || (told.value && files > 0) })
+watch(() => all.value.files + all.value.refused, (files) => { told.value = files > 1 || (told.value && files > 0) })
+/** One that was never sent is one that is not there: three of four with a tick would send somebody home without the fourth. */
 const count = computed(() => {
-  const { files, there, failed } = all.value
-  const done = !busy.value && failed === 0 ? t('ui.filesDone', { n: there }, there) : t('ui.filesOf', { done: there, n: files })
-  return failed > 0 ? `${done}, ${t('ui.filesFailed', { n: failed })}` : done
+  const { files, there, failed, refused } = all.value
+  if (!busy.value && failed + refused === 0) return t('ui.filesDone', { n: there }, there)
+  return [t('ui.filesOf', { done: there, n: files + refused }), failed > 0 ? t('ui.filesFailed', { n: failed }) : undefined, refused > 0 ? t('ui.filesRefused', { n: refused }) : undefined].filter(Boolean).join(', ')
 })
+const ended = computed(() => (busy.value ? undefined : all.value.failed + all.value.refused > 0 ? 'failed' : 'done'))
 const retryable = computed(() => entries.value.filter(({ status, upload }) => status === 'failed' && upload?.retryable).length)
 
 /** Twelve can be looked over; two hundred are a page of their own, that comes when somebody wants it. */
@@ -110,7 +112,7 @@ const settled = (entry: Entry): boolean => !['waiting', 'sending', 'failed', 're
 function stateOf(entry: Entry): 'waiting' | 'sending' | 'checking' | 'done' | undefined {
   if (entry.status === 'waiting' || entry.status === 'sending') return entry.status
   if (settled(entry) && entry.status !== 'ready') return props.statusLabels?.[entry.status] ? undefined : 'checking'
-  return arrived.has(Number(entry.key.replace('upload-', ''))) ? 'done' : undefined
+  return entry.own !== undefined && arrived.has(entry.own) ? 'done' : undefined
 }
 function detailOf(entry: Entry): string {
   const said = entry.status === 'ready' ? undefined : props.statusLabels?.[entry.status]
@@ -141,7 +143,7 @@ const undo = props.restore === undefined ? undefined : useUndo()
 async function away(entry: Entry): Promise<void> {
   const back = rememberFocus()
   let gone: Promise<unknown> | undefined
-  const id = entry.key.startsWith('upload-') || removeRow.value === undefined ? undefined : entry.id
+  const id = entry.own !== undefined || removeRow.value === undefined ? undefined : entry.id
   if (id === undefined) mine(() => { gone = remove(entry) })
   else if (undo) {
     const restore = byId(props.restore)!
@@ -171,7 +173,7 @@ const news = ref('')
 watch(() => [busy.value, all.value.there, entries.value.filter(({ status }) => status === 'failed' || status === 'refused').map(({ key }) => key).join()] as const, ([runs, there, wrong], [, , before]) => {
   if (wrong !== before && wrong !== '') {
     news.value = entries.value.filter(({ key, error }) => error && !before.split(',').includes(key)).map(({ name, error }) => `${name}: ${error}`).join(' ')
-  } else if (!runs && there > 0) news.value = t('ui.filesThere', { n: there }, there)
+  } else if (!runs && there > 0) news.value = ended.value === 'failed' ? count.value : t('ui.filesThere', { n: there }, there)
 })
 
 defineExpose({ add: take })
@@ -199,8 +201,8 @@ defineExpose({ add: take })
       <Icon name="circle-exclamation-point" size="sm" /><p>{{ full }}</p>
       <Button variant="ghost" size="sm" :label="t('ui.close')" @click="full = ''"><template #icon><Icon name="x" /></template></Button>
     </div>
-    <div v-if="told" ref="line" class="ui-file-upload__all" tabindex="-1" :data-state="busy ? undefined : all.failed > 0 ? 'failed' : 'done'">
-      <Icon v-if="!busy" :name="all.failed > 0 ? 'circle-exclamation-point' : 'check'" size="sm" />
+    <div v-if="told" ref="line" class="ui-file-upload__all" tabindex="-1" :data-state="ended">
+      <Icon v-if="ended" :name="ended === 'failed' ? 'circle-exclamation-point' : 'check'" size="sm" />
       <span>{{ count }}</span>
       <span v-if="busy && all.left > 0" class="ui-file-upload__left">{{ t('ui.bytesLeft', { left: bytes(all.left) }) }}</span>
       <Button v-else-if="!busy && retryable > 1" size="sm" :data-action="named.upload" @click="againAll">{{ t('ui.retryFiles', { n: retryable }) }}</Button>

@@ -1,7 +1,7 @@
 // useUploads: what happens to files between the moment they are picked and the moment the server has
 // them. Checks them, sends three at a time, counts the bytes, stops, tries again, goes on when the
 // connection is back. FileUpload draws it; a message box or a page with a list of its own can use it alone.
-import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowReactive, watch, type ComputedRef, type Ref } from 'vue'
+import { computed, effectScope, onBeforeUnmount, reactive, ref, shallowReactive, watch, type ComputedRef, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { idempotencyKey, type UploadTarget } from '@/api/runtime'
 import { useLivePair } from '@/api/vue'
@@ -9,6 +9,7 @@ import { own } from '../../changed'
 import { accepts, typeNames } from '../../FileTile/file'
 import { formatBytes, formatPercent } from '../../format'
 import { errorText, fieldText } from '../../submit'
+import { toast } from '../../Toast/toast'
 import { entriesOf, fail, isFile, onItsWay, replaceable, room, share, start, succeed, sum, type Entry, type Sum, type Upload, type UploadRow } from './uploads'
 
 export interface SendOptions {
@@ -46,7 +47,7 @@ export interface Uploads {
   busy: ComputedRef<boolean>
   /** What was not taken because there is no room for more; empty otherwise. */
   full: Ref<string>
-  /** Who has just come up, for a moment: their tick. */
+  /** Who has just come up, for a moment, by the `own` of their entry: their tick. */
   arrived: ReadonlySet<number>
   accept: ComputedRef<readonly string[]>
   add(files: Iterable<File>): void
@@ -81,6 +82,15 @@ export function useUploads<Params extends object, Response>(options: () => Uploa
     const { accept: given, upload } = options()
     return given ?? (typeof upload === 'function' ? [] : upload.contentTypes)
   })
+  // One that the list has shown and shows no more was taken away, by a colleague or in another window.
+  watch(() => options().rows, (rows) => {
+    if (rows === undefined) return
+    const ids = new Set(rows.map(({ id }) => id))
+    for (const upload of [...uploads].filter(({ id }) => id !== undefined)) {
+      if (ids.has(upload.id!)) upload.listed = true
+      else if (upload.listed) uploads.splice(uploads.indexOf(upload), 1)
+    }
+  }, { immediate: true, deep: 1 })
   const entries = computed(() => entriesOf(uploads as Upload[], options().rows).filter(({ id }) => id === undefined || !hidden.has(id)))
   const all = computed(() => sum(uploads as Upload[]))
   const busy = computed(() => uploads.some((upload) => onItsWay(upload as Upload)))
@@ -98,7 +108,7 @@ export function useUploads<Params extends object, Response>(options: () => Uploa
 
   /** Those that fit go on their way in the order they came; the others say in their row why not. */
   function add(files: Iterable<File>): void {
-    const { maxFiles } = options()
+    const { maxFiles, params } = options()
     // One file only: a new pick replaces the finished one, which goes once the new one is in.
     const replacing = replaceable(entries.value, maxFiles)
     // Notes about an earlier choice have been read by the time of the next.
@@ -112,7 +122,7 @@ export function useUploads<Params extends object, Response>(options: () => Uploa
       if (error === undefined) left -= 1
       fresh.push({
         key: ++last, name: file.name, size: file.size, type: file.type, state: error === undefined ? 'waiting' : 'refused', sent: undefined, total: undefined, before: new Set(),
-        id: undefined, error, file: error === undefined ? file : undefined, retryable: false, offline: false, replaces: replacing, idempotencyKey: idempotencyKey(), stop: undefined,
+        id: undefined, error, file: error === undefined ? file : undefined, retryable: false, offline: false, replaces: replacing, params: params && { ...params }, idempotencyKey: idempotencyKey(), stop: undefined,
       })
     }
     full.value = over === 0 ? '' : t('ui.filesOver', { max: maxFiles ?? 0, n: over }, over)
@@ -129,8 +139,8 @@ export function useUploads<Params extends object, Response>(options: () => Uploa
 
   /** One try. The row it replaces goes only once the file is in. */
   async function send(upload: Upload): Promise<void> {
-    const { upload: target, params, done } = options()
-    const file = upload.file
+    const { upload: target, done } = options()
+    const { file, params } = upload
     if (file === undefined) return
     const signal = start(upload, (options().rows ?? []).map(({ id }) => id))
     const onProgress = (sent: number, total: number | null): void => {
@@ -143,7 +153,7 @@ export function useUploads<Params extends object, Response>(options: () => Uploa
     try {
       const response = await own(() => (typeof target === 'function'
         ? target(file, { signal, idempotencyKey: key, onProgress })
-        : pair!.value.client.upload(target, params ?? ({} as Params), file, { multipart: true, filename: file.name, idempotencyKey: key, signal, onProgress })))
+        : pair!.value.client.upload(target, (params ?? {}) as Params, file, { multipart: true, filename: file.name, idempotencyKey: key, signal, onProgress })))
       if (signal.aborted) return
       const replaced = upload.replaces
       succeed(upload, response)
@@ -151,7 +161,9 @@ export function useUploads<Params extends object, Response>(options: () => Uploa
       const timer = setTimeout(() => { arrived.delete(upload.key); timers.delete(timer) }, tickFor)
       timers.add(timer)
       done?.(response)
-      if (replaced !== undefined) await remove(replaced)
+      // The same file again, and a server that knows it by its bytes: its answer is the one that was there.
+      if (replaced !== undefined && replaced.id !== undefined && replaced.id === upload.id) forget(replaced.upload)
+      else if (replaced !== undefined) await remove(replaced)
     } catch (failure) {
       if (signal.aborted) return
       const at = share(upload)
@@ -160,9 +172,15 @@ export function useUploads<Params extends object, Response>(options: () => Uploa
         const answered = typeof (error as { status?: unknown } | null)?.status === 'number'
         return !answered && at !== undefined && at < 1 ? t('ui.uploadBroke', { percent: formatPercent(Math.floor(at * 100) / 100, locale.value) }) : errorText(error, t)
       }, navigator.onLine === false)
+      if (gone && !upload.offline) tellFailed(upload)
     } finally {
       next()
     }
+  }
+  /** Out of the list, without a call. */
+  function forget(upload: Upload | undefined): void {
+    const at = uploads.findIndex(({ key }) => key === upload?.key)
+    if (at >= 0) uploads.splice(at, 1)
   }
 
   /** From byte 0, when it still fits: a failed row takes no slot, and the list may have filled up since. */
@@ -211,6 +229,13 @@ export function useUploads<Params extends object, Response>(options: () => Uploa
   }
   const back = (id: string): void => void hidden.delete(id)
 
+  // Whoever goes on to another page has not taken the files back: they go up, wait for the connection, and hold the tab until the last one is there.
+  let gone = false
+  /** Nobody sees the list any more: a file that did not make it is said where one is now. */
+  function tellFailed({ name, error }: Upload): void {
+    const n = uploads.filter(({ state, retryable, offline }) => state === 'failed' && retryable && !offline).length
+    toast({ key: 'ui:uploads', message: n > 1 ? t('ui.filesNotUploaded', { n }) : t('ui.fileNotUploaded', { name }), detail: error, variant: 'danger', action: n > 0 ? { label: t('ui.retry'), run: retryAll } : undefined })
+  }
   function onOnline(): void {
     for (const upload of [...uploads].filter(({ state, offline }) => state === 'failed' && offline).sort((a, b) => a.key - b.key)) retry(upload as Upload)
   }
@@ -218,11 +243,14 @@ export function useUploads<Params extends object, Response>(options: () => Uploa
   function onLeave(event: BeforeUnloadEvent): void {
     event.preventDefault()
   }
-  watch(busy, (runs) => window[runs ? 'addEventListener' : 'removeEventListener']('beforeunload', onLeave as EventListener))
-  onMounted(() => window.addEventListener('online', onOnline))
+  const pending = computed(() => uploads.some((upload) => onItsWay(upload as Upload) || (upload.state === 'failed' && upload.offline)))
+  // In a scope of its own, for it outlives the page; nothing but `uploads` holds it, so it goes with them.
+  effectScope(true).run(() => watch(pending, (some) => {
+    window[some ? 'addEventListener' : 'removeEventListener']('online', onOnline)
+    window[some ? 'addEventListener' : 'removeEventListener']('beforeunload', onLeave as EventListener)
+  }, { flush: 'sync' }))
   onBeforeUnmount(() => {
-    window.removeEventListener('online', onOnline)
-    window.removeEventListener('beforeunload', onLeave as EventListener)
+    gone = true
     for (const timer of timers) clearTimeout(timer)
   })
 

@@ -2,18 +2,26 @@
 // a failed upload offers Retry unless the server refused the file (D99); it can be stopped; what cannot
 // be taken is said before anything is sent; files are dropped anywhere and pasted.
 import { afterEach, expect, test } from 'bun:test'
-import { defineComponent, h, type Component } from 'vue'
+import { defineComponent, h, reactive, shallowRef, type Component } from 'vue'
 import { createLivePair } from '../../../demo/src/api/runtime'
 import { live, uploads } from '../../../demo/src/fake/api'
 import { mount, settle, type Mounted } from '../../../scripts/test/mount'
 import Field from '../../Field/Field.vue'
+import { toasts } from '../../Toast/toast'
 import { provideUndo, type Undo } from '../../undo'
 import FileUpload from './FileUpload.vue'
 
 let view: Mounted | undefined
-afterEach(() => {
+/** Answers the uploads a test leaves open: one that is still on its way holds the tab, also of the next test. */
+const open: (() => void)[] = []
+afterEach(async () => {
   view?.unmount()
   view = undefined
+  for (let round = 0; round < 10 && open.length > 0; round++) {
+    for (const answer of open.splice(0)) answer()
+    await settle(1)
+  }
+  toasts.splice(0)
 })
 
 type Uploader = { add(files: Iterable<File>): void }
@@ -67,6 +75,7 @@ function byHand(): { sent: { name: string; signal: AbortSignal; progress: (sent:
   const sent: ReturnType<typeof byHand>['sent'] = []
   return { sent, upload: (file, { signal, onProgress }) => new Promise((resolve, reject) => {
     sent.push({ name: file.name, signal, progress: onProgress, answer: (id) => resolve({ id }), refuse: reject })
+    open.push(() => resolve({ id: `left-${file.name}` }))
     signal.addEventListener('abort', () => reject(signal.reason))
   }) }
 }
@@ -151,7 +160,7 @@ test('what cannot be taken is said in a row before anything is sent, and goes on
   mounted.add('animation.gif')
   await answered()
   expect(mounted.keys).toHaveLength(1)
-  expect(rowsNamed('animation.gif')[0]?.textContent).toContain('This type is not taken. Choose PDF, PNG, JPG, TXT, or CSV.')
+  expect(rowsNamed('animation.gif')[0]?.textContent).toContain('This file type is not supported. Choose PDF, PNG, JPG, TXT, or CSV.')
   expect(retryOf('animation.gif')).toBeNull()
   const remove = removeOf('animation.gif')
   remove?.click()
@@ -181,7 +190,7 @@ test('Cancel stops the upload, the row goes and the next one in line starts; thr
   await settle(1)
   expect(names()).toEqual(['1.pdf', '2.pdf', '3.pdf', '4.pdf', '5.pdf'])
   expect(hand.sent.map(({ name }) => name)).toEqual(['1.pdf', '2.pdf', '3.pdf'])
-  expect(rowsNamed('4.pdf')[0]?.textContent).toContain('Waiting for its turn')
+  expect(rowsNamed('4.pdf')[0]?.textContent).toContain('Waiting to upload')
   button('Cancel 2.pdf')?.click()
   await settle(2)
   expect(hand.sent[1]!.signal.aborted).toBe(true)
@@ -307,7 +316,7 @@ test('more than there is room for: those that fit go, the others are counted; a 
   mounted.addAll(['c.pdf', 'd.pdf', 'e.pdf', 'f.pdf'])
   await answered()
   expect(names()).toEqual(['c.pdf', 'd.pdf', 'b.pdf'])
-  expect(full()).toBe('2 files were not added: 2 are the most.')
+  expect(full()).toBe('2 files were not added: the limit is 2.')
   retryOf('b.pdf')?.click()
   await answered()
   expect(full()).toBe('At most 2 files.')
@@ -330,12 +339,12 @@ test('the row shows the share while it is reported, none while it cannot be; a b
   expect(bar().value).toBe(40)
   hand.sent[0]!.progress(100, 100)
   await settle(1)
-  expect(words()).toBe('All sent, being saved')
+  expect(words()).toBe('Sent, saving')
   expect(bar().hasAttribute('value')).toBe(false)
   hand.sent[0]!.progress(61.8, 100)
   hand.sent[0]!.refuse(new TypeError('Failed to fetch'))
   await settle(1)
-  expect(words()).toContain('The connection broke at 61%.')
+  expect(words()).toContain('The connection was lost at 61%.')
 })
 
 test('a file whose connection was gone goes on by itself when that is back', async () => {
@@ -420,7 +429,7 @@ test('a pasted screenshot gets a name of its own; cells pasted into a field stay
 })
 
 test('a required Field does not ask for the file that was just chosen', async () => {
-  view = mount(defineComponent({ render: () => h(Field, { label: 'Drawing', required: true }, () => h(FileUpload as Component, { name: 'drawing', maxFiles: 1, upload: () => new Promise(() => undefined) })) }) as Component, () => ({}))
+  view = mount(defineComponent({ render: () => h(Field, { label: 'Drawing', required: true }, () => h(FileUpload as Component, { name: 'drawing', maxFiles: 1, upload: byHand().upload })) }) as Component, () => ({}))
   await settle()
   const input = view.root.querySelector<HTMLInputElement>('input[type="file"]')!
   Object.defineProperty(input, 'files', { configurable: true, value: [new File(['%PDF'], 'rev-E.pdf', { type: 'application/pdf' })] })
@@ -429,4 +438,132 @@ test('a required Field does not ask for the file that was just chosen', async ()
   await settle()
   expect(names()).toEqual(['rev-E.pdf'])
   expect(view.root.querySelector('.ui-field__error')).toBeNull()
+})
+
+const line = (): string => view!.root.querySelector('.ui-file-upload__all')?.textContent?.trim() ?? ''
+
+test('a file that was refused is missing: no tick, and it is said aloud', async () => {
+  const hand = byHand()
+  const mounted = await mountUpload({ upload: hand.upload, accept: ['application/pdf'] })
+  view = mounted.view
+  mounted.addAll(['a.pdf', 'b.pdf', 'c.gif'])
+  await settle(1)
+  hand.sent[0]!.answer('a')
+  hand.sent[1]!.answer('b')
+  await answered()
+  expect(line()).toBe('2 of 3 uploaded, 1 not added')
+  expect(view.root.querySelector('.ui-file-upload__all')?.getAttribute('data-state')).toBe('failed')
+  expect(view.root.querySelector('[role="status"].ui-visually-hidden')?.textContent).toBe('2 of 3 uploaded, 1 not added')
+  removeOf('c.gif')!.click()
+  await settle(1)
+  expect(line()).toBe('2 files uploaded')
+})
+
+test('with room for one: the same file again, which the server answers with the id it has, is not deleted', async () => {
+  const removed: string[] = []
+  const hand = byHand()
+  const mounted = await mountUpload({ upload: hand.upload, maxFiles: 1, files: [{ id: 'f1', name: 'lease.pdf', size: 9 }], remove: async (id: string) => { removed.push(id) } })
+  view = mounted.view
+  mounted.add('lease.pdf')
+  await settle(1)
+  hand.sent[0]!.answer('f1')
+  await answered()
+  expect(removed).toEqual([])
+  expect(names()).toEqual(['lease.pdf'])
+  mounted.add('lease-2.pdf')
+  await settle(1)
+  hand.sent[1]!.answer('f2')
+  await answered()
+  expect(removed).toEqual(['f1'])
+})
+
+test('a file that waits for its turn goes to the record it was picked for', async () => {
+  const to: string[] = []
+  const params = shallowRef({ jobId: 'A' })
+  let exposed: Uploader | undefined
+  const target = { ...uploads.uploadFile, pathParameters: ['jobId'], path: '/jobs/{jobId}/files' }
+  view = mount(defineComponent({ setup: () => () => h(FileUpload as Component, { ref: (value: unknown) => { exposed = value as Uploader }, name: 'files', upload: target, params: params.value }) }) as Component, () => ({}))
+  view.pair.value = createLivePair({
+    identity: () => 'test:ada',
+    client: { baseURL: '/api/v1', fetch: ((input: RequestInfo | URL) => { to.push(String(input)); return new Promise((resolve) => open.push(() => resolve(new Response('{"id":"x"}', { status: 201, headers: { 'Content-Type': 'application/json' } })))) }) as typeof fetch },
+    connection: { url: 'ws://fake/api/v1/socket', WebSocket: view.engine.WebSocket },
+  })
+  await settle()
+  exposed!.add(['1.pdf', '2.pdf', '3.pdf', '4.pdf'].map((name) => new File(['%PDF'], name, { type: 'application/pdf' })))
+  await settle(1)
+  params.value = { jobId: 'B' }
+  await settle(1)
+  open.shift()!()
+  await settle(3)
+  expect(to).toHaveLength(4)
+  expect(to.every((url) => url.includes('/jobs/A/files'))).toBe(true)
+})
+
+test('a file of this visit that a colleague takes away is gone here, too', async () => {
+  const hand = byHand()
+  const state = reactive<{ files: { id: string; name: string; size: number }[] }>({ files: [] })
+  let exposed: Uploader | undefined
+  view = mount(defineComponent({ setup: () => () => h(FileUpload as Component, { ref: (value: unknown) => { exposed = value as Uploader }, name: 'files', upload: hand.upload, files: state.files }) }) as Component, () => ({}))
+  await settle()
+  exposed!.add([new File(['%PDF'], 'a.pdf', { type: 'application/pdf' })])
+  await settle(1)
+  hand.sent[0]!.answer('f1')
+  await answered()
+  expect(names()).toEqual(['a.pdf'])
+  state.files = [{ id: 'f1', name: 'a.pdf', size: 4 }]
+  await settle(1)
+  expect(names()).toEqual(['a.pdf'])
+  state.files = []
+  await settle(1)
+  expect(names()).toEqual([])
+})
+
+test('on another page the files go on: the tab asks before it closes, and one that breaks is said where one is now', async () => {
+  const hand = byHand()
+  const mounted = await mountUpload({ upload: hand.upload })
+  mounted.addAll(['a.pdf', 'b.pdf'])
+  await settle(1)
+  mounted.view.unmount()
+  const asks = (): boolean => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+  expect(asks()).toBe(true)
+  hand.sent[0]!.answer('a')
+  hand.sent[1]!.refuse(new TypeError('Failed to fetch'))
+  await settle(2)
+  expect(asks()).toBe(false)
+  const said = toasts.find(({ key }) => key === 'ui:uploads')
+  expect(said?.message).toBe('b.pdf was not uploaded')
+  said!.action!.run()
+  await settle(1)
+  expect(hand.sent).toHaveLength(3)
+  expect(asks()).toBe(true)
+  hand.sent[2]!.answer('b')
+  await settle(1)
+  expect(asks()).toBe(false)
+})
+
+test('what is pasted goes into the place that has the focus, and into none where that is not plain', async () => {
+  const [one, two] = [byHand(), byHand()]
+  view = mount(defineComponent({ render: () => h('div', [h(FileUpload as Component, { name: 'one', upload: one.upload }), h(FileUpload as Component, { name: 'two', upload: two.upload })]) }) as Component, () => ({}))
+  await settle()
+  const paste = (): boolean => {
+    const event = new Event('paste', { bubbles: true, cancelable: true })
+    Object.assign(event, { clipboardData: { files: [new File(['x'], 'scan.png', { type: 'image/png' })], types: ['Files'] } })
+    document.activeElement!.dispatchEvent(event)
+    return event.defaultPrevented
+  }
+  expect(paste()).toBe(false)
+  view.root.querySelector<HTMLInputElement>('input[name=one]')!.focus()
+  expect(paste()).toBe(true)
+  await settle(1)
+  expect([one.sent.length, two.sent.length]).toEqual([1, 0])
+})
+
+test('a place that takes nothing of what is dragged does not ask for it', async () => {
+  const hand = byHand()
+  view = (await mountUpload({ upload: hand.upload, accept: ['image/*'] })).view
+  const zone = view.root.querySelector<HTMLElement>('.ui-file-dropzone__zone')!
+  drag('dragenter', document.body, [pdf])
+  await settle(1)
+  expect(zone.dataset['state']).toBeUndefined()
+  drag('drop', document.body, [pdf])
 })

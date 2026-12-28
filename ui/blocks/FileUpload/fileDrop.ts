@@ -10,9 +10,11 @@ export interface FileTarget {
   /** What a file has to be dropped on. Without it, or with `anywhere`, the whole window takes it. */
   zone?: MaybeRefOrGetter<HTMLElement | null>
   anywhere?: MaybeRefOrGetter<boolean | undefined>
-  /** Pasted files come here, wherever the focus is, unless a field of the page took them itself. */
+  /** Pasted files come here: when the focus is in it, when it takes them anywhere, or when it is the only place on the page. */
   paste?: MaybeRefOrGetter<boolean | undefined>
   disabled?: MaybeRefOrGetter<boolean | undefined>
+  /** Whether it takes at least one of the dragged types; an empty one is not known. Where it does not, it is no place to drop. */
+  fits?: ((types: readonly string[]) => boolean) | undefined
 }
 
 export interface FileDrop {
@@ -83,7 +85,9 @@ function onPaste(event: ClipboardEvent): void {
   // Copied cells bring a picture of themselves along with their text: in a field the text is what is meant.
   const typing = event.target instanceof Element && event.target.closest('input:not([type="file"]), textarea, [contenteditable]') !== null
   if (files.length === 0 || event.defaultPrevented || (typing && event.clipboardData!.types.includes('text/plain'))) return
-  const to = targets.filter(ready).reverse().find(({ target }) => toValue(target.paste))
+  // Never into some other field, because it happened to be the last one on the page.
+  const open = targets.filter((one) => ready(one) && toValue(one.target.paste)).reverse()
+  const to = open.find(({ root }) => root()?.contains(document.activeElement)) ?? open.find(({ target }) => toValue(target.anywhere)) ?? (open.length === 1 ? open[0] : undefined)
   if (!to) return
   event.preventDefault()
   to.target.take(files.map(named))
@@ -121,7 +125,7 @@ async function inside(folder: FileSystemDirectoryEntry): Promise<File[]> {
 
 const listeners: readonly [string, (event: never) => void][] = [['dragenter', onEnter], ['dragover', onOver], ['dragleave', onLeave], ['drop', onDrop], ['paste', onPaste]]
 
-/** Makes a place that takes files, for as long as the component is on the page. `root` says in which dialog it stands. */
+/** Makes a place that takes files, for as long as the component is on the page. `root` is all that belongs to it: with the focus in there it gets what is pasted, and in a dialog it takes files while that is open. */
 export function useFileDrop(target: FileTarget, root: () => HTMLElement | null = () => toValue(target.zone) ?? null): FileDrop {
   const entry: Entry = { target, root }
   onMounted(() => {
@@ -135,7 +139,7 @@ export function useFileDrop(target: FileTarget, root: () => HTMLElement | null =
     if (targets.length === 0) for (const [name, listener] of listeners) window.removeEventListener(name, listener as EventListener)
   })
   return {
-    near: computed(() => dragged.value !== undefined && ready(entry)),
+    near: computed(() => dragged.value !== undefined && ready(entry) && (target.fits?.(dragged.value.types) ?? true)),
     over: computed(() => dragged.value !== undefined && under.value === entry),
     dragged: readonly(dragged) as Readonly<Ref<Dragged | undefined>>,
   }
