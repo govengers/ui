@@ -19,7 +19,9 @@ export function demoPath(card: Card): string | null {
 }
 
 export function route(card: Card): string {
-  const dir = card.path.split('/').slice(0, -2).join('/')
+  const parts = card.path.split('/')
+  // A piece has a folder of its own, a module (ui/place.ts) is a file.
+  const dir = parts.slice(0, parts.at(-2) === card.name ? -2 : -1).join('/')
   return `/${dir}/${card.name}`
 }
 

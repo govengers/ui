@@ -11,7 +11,7 @@ const view = computed(() => (demo.value ? defineAsyncComponent(demo.value.load) 
   <article v-if="demo" class="demo" :data-demo="demo.name">
     <header class="head">
       <h1>{{ demo.name }}</h1>
-      <a :href="`https://github.com/govengers/ui/blob/main/${demo.group}/${demo.name}/${demo.name}.md`" class="card-link">card</a>
+      <a :href="`https://github.com/govengers/ui/blob/main/${demo.card}`" class="card-link">card</a>
     </header>
     <component :is="view" :key="demo.name" />
   </article>
