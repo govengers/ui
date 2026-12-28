@@ -79,7 +79,6 @@ const stage = useStage({
   target: () => props.target,
   side: () => props.placement,
   speed: () => props.speed,
-  calls: () => !props.acting && !props.pointer,
   low: () => props.acting === true,
   found(there) {
     missing.value = !there
@@ -151,7 +150,8 @@ function listen(on: boolean): void {
 function onUse(event: Event): void {
   const target = stage.element()
   const from = event.target instanceof Element ? event.target : null
-  if (!target || !from || !target.contains(from)) return
+  // A button that says it is not ready takes the click and does nothing with it.
+  if (!target || !from || !target.contains(from) || from.closest('[aria-disabled="true"]')) return
   const field = from.closest('input, select, textarea')
   // Going into a field is not yet a value, and a box is ticked by the change that follows its click.
   if (event.type === 'click' ? field !== null || !(from.closest('a[href], button, summary, [role="button"], [role="option"], [role="menuitem"], [role="tab"], [role="switch"], [tabindex]') || target === from) : field === null) return
@@ -222,7 +222,7 @@ defineExpose({ focus, press, arrived: stage.arrived })
       :data-dim="!acting && !missing ? '' : undefined" :data-pressed="pressed || undefined"
     >
       <div ref="light" class="ui-spotlight__light" />
-      <div ref="ring" class="ui-spotlight__ring"><span class="ui-spotlight__call" /></div>
+      <div ref="ring" class="ui-spotlight__ring" />
       <div
         ref="bubble" class="ui-spotlight__bubble" style="opacity: 0" :data-variant="acting ? 'line' : 'card'" :data-closable="!acting && closable || undefined" tabindex="-1" data-agent-ui
         :role="acting ? 'group' : 'dialog'" :aria-labelledby="textId"
@@ -275,7 +275,6 @@ defineExpose({ focus, press, arrived: stage.arrived })
 dialog > .ui-spotlight[data-dim] .ui-spotlight__light { box-shadow: none; }
 .ui-spotlight__ring { position: fixed; top: 0; left: 0; visibility: hidden; outline: 2px solid var(--ui-accent); transition: outline-offset var(--ui-duration-fast) var(--ui-ease); }
 .ui-spotlight[data-pressed] .ui-spotlight__ring { outline-offset: calc(var(--ui-motion) * -0.125rem); }
-.ui-spotlight__call { position: absolute; inset: 0; border-radius: inherit; outline: 2px solid var(--ui-accent); opacity: 0; }
 
 .ui-spotlight__bubble {
   position: fixed;
@@ -283,6 +282,9 @@ dialog > .ui-spotlight[data-dim] .ui-spotlight__light { box-shadow: none; }
   left: 0;
   width: max-content;
   max-width: min(22rem, calc(100% - 2 * var(--ui-space-3)));
+  max-height: calc(100dvh - 2 * var(--ui-space-3));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: var(--ui-space-4);
   background: var(--ui-raised);
   border: var(--ui-border-width) solid var(--ui-raised-line);
@@ -293,8 +295,8 @@ dialog > .ui-spotlight[data-dim] .ui-spotlight__light { box-shadow: none; }
   transition: none var(--ui-duration-fast) var(--ui-ease-out);
 }
 .ui-spotlight__bubble[data-side="top"] { transform-origin: bottom left; }
-/* The bubble takes the focus only as a place to read from; its buttons show the ring. */
-.ui-spotlight__bubble:focus { outline: none; }
+/* The bubble takes the focus as a place to read from. Who works with the keyboard sees that it did. */
+.ui-spotlight__bubble:focus:not(:focus-visible) { outline: none; }
 .ui-spotlight__text { font-size: var(--ui-text-sm); text-wrap: pretty; }
 .ui-spotlight__text:empty { display: none; }
 .ui-spotlight__words { display: grid; gap: var(--ui-space-3); }

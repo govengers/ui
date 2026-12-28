@@ -24,10 +24,10 @@ const columns: TableColumn[] = [
   { key: 'owner', label: 'Owner' },
   { key: 'ready', label: 'Ready', hideOnPhone: true },
 ]
-const days = [{ value: '30.12.2026', label: 'Tomorrow' }, { value: '04.01.2027', label: 'Monday' }, { value: '05.01.2027', label: 'Tuesday' }]
+const days = [{ value: '29.12.2026', label: 'Tomorrow' }, { value: '04.01.2027', label: 'Monday' }, { value: '05.01.2027', label: 'Tuesday' }]
 
 const taking = ref(false)
-const entry = reactive({ bike: '', owner: '', ready: '30.12.2026' })
+const entry = reactive({ bike: '', owner: '', ready: '29.12.2026' })
 function take(): void {
   repairs.value = [{ id: '1183', ...entry }, ...repairs.value.filter(repair => repair.id !== '1183')]
   taking.value = false
@@ -40,18 +40,24 @@ const firstRepair: DrivePlan = {
     { kind: 'click', target: { action: 'takeRepair' }, say: 'A bike comes in: press here.' },
     { kind: 'fill', target: { field: 'repairBike' }, value: 'Cargo bike, rear brake', say: 'What kind of bike, and what is wrong with it?' },
     { kind: 'fill', target: { field: 'repairOwner' }, value: 'Johanna Thiele', say: 'Who brought it? We write to them when it is ready.' },
-    { kind: 'click', target: { action: 'saveRepair' }, say: 'That is all it takes.' },
-    { kind: 'spotlight', target: { selector: '[data-page="demo.repairs"] tbody tr' }, say: 'There it is. The number goes on the tag at the handlebar.' },
+    { kind: 'click', target: { action: 'saveRepair' }, say: 'Press Take in: the bike goes on the list and gets its number.' },
+    { kind: 'spotlight', target: { selector: '[data-page="demo.repairs"] [data-key="1183"]' }, say: 'There it is. The number 1183 goes on the tag at the handlebar.' },
   ],
 }
 const plan = shallowRef<DrivePlan | null>(null)
 const acts = ref(false)
+const without = (): void => { repairs.value = repairs.value.filter(repair => repair.id !== '1183') }
 function begin(doing = false): void {
   acts.value = doing
   taking.value = false
   Object.assign(entry, { bike: '', owner: '' })
-  repairs.value = repairs.value.filter(repair => repair.id !== '1183')
+  without()
   plan.value = { ...firstRepair }
+}
+/** What was only shown is gone afterwards; what they took in themselves stays. */
+function end(): void {
+  plan.value = null
+  if (acts.value) without()
 }
 onMounted(() => begin())
 
@@ -92,7 +98,7 @@ function forget(): void {
         <Button variant="primary" type="submit" form="repair" data-action="saveRepair">Take in</Button>
       </template>
     </Dialog>
-    <Tour :plan="plan" :acts="acts" closing="That was the whole way in. Handing a bike back works the same." @done="plan = null" @close="plan = null" />
+    <Tour :plan="plan" :acts="acts" :closing="acts ? 'That was an example: the cargo bike leaves the list again.' : undefined" @done="end" @close="end" />
   </section>
 
   <section>

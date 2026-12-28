@@ -34,8 +34,9 @@ const overlap = (a: Box, b: Box) => a.left < b.left + b.width && b.left < a.left
 
 /**
  * The bubble's place: on the first side where it stands beside the target without covering it. Under it
- * first, because that is where the eye goes next. A target that leaves no side free is a whole page: the
- * bubble then stands at its lower end corner. Without a target it stands in the middle.
+ * first, because that is where the eye goes next. A target that leaves no side free is a whole page, or the
+ * screen is very low: the bubble then stands at the lower end corner, or at the upper one where that hides
+ * less of it. Without a target it stands in the middle.
  */
 export function placeBubble(target: Box | null, bubble: Size, view: Box, options: BubbleOptions = {}): Spot {
   const { gap = 12, around, rtl = false } = options
@@ -61,11 +62,10 @@ export function placeBubble(target: Box | null, bubble: Size, view: Box, options
   if (side) return { ...places[side], side }
   // No room beside all of it, as with a keyboard under a sheet: then beside the target alone.
   if (around) return placeBubble(target, bubble, view, { ...options, around: undefined })
-  return {
-    top: bottom - bubble.height - bubbleEdge,
-    left: rtl ? view.left + bubbleEdge : Math.max(view.left + bubbleEdge, right - bubble.width - bubbleEdge),
-    side: undefined,
-  }
+  const left = rtl ? view.left + bubbleEdge : Math.max(view.left + bubbleEdge, right - bubble.width - bubbleEdge)
+  const hidden = (top: number) => Math.min(top + bubble.height, target.top + target.height) - Math.max(top, target.top)
+  const [low, high] = [bottom - bubble.height - bubbleEdge, view.top + bubbleEdge]
+  return { top: hidden(high) < hidden(low) ? high : low, left, side: undefined }
 }
 
 /** Out of the way: at the lower edge, on a phone at the upper one, because the thumb works below; on the other one where the target is. */

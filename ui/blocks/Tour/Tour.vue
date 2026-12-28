@@ -35,7 +35,7 @@ const spotlight = useTemplateRef<{ focus(): void }>('spotlight')
 /** After the last stop: the closing word stands there. */
 const over = ref(false)
 
-const { stops, index, stop, sight, refused, back, elsewhere, does, skips, go, next, found, acted, set, leave } = useWalk({
+const { stops, index, stop, sight, waits, refused, back, elsewhere, does, skips, go, next, found, acted, set, leave } = useWalk({
   acts: () => props.acts === true,
   begins(at) {
     if (props.remember) keep(props.remember, { outline: outlineOf(props.plan), index: at })
@@ -50,21 +50,27 @@ const { stops, index, stop, sight, refused, back, elsewhere, does, skips, go, ne
     else finish()
   },
 })
-const answers = computed(() => stop.value !== undefined && sight.value !== 'looking' && stop.value.until !== 'there')
+const answers = computed(() => stop.value !== undefined && sight.value !== 'looking' && stop.value.until !== 'there' && !waits.value)
 const count = computed(() => countOf(stops.value, index.value ?? 0))
 
-const words = computed(() => (over.value ? props.closing ?? '' : refused.value || (stop.value?.text ?? '')))
+const words = computed(() => (over.value ? props.closing ?? '' : waits.value ? t('ui.tourWaits') : refused.value || (stop.value?.text ?? '')))
 const missing = computed(() => {
   if (stop.value?.until === 'there' && stop.value.text !== '') return stop.value.text
+  if (waits.value) return t('ui.tourWaits')
   if (sight.value !== 'gone') return t('ui.planLooking')
   return elsewhere.value === undefined ? t('ui.notHereYet') : t('ui.tourElsewhere')
 })
-/** What the button of this stop does, in a word. */
+/** What the button of this stop does, in a word. One stop alone is a hint: there is nothing to pass over. */
 const nextLabel = computed(() => {
+  if (sight.value === 'gone' && elsewhere.value !== undefined) return t('ui.tourThere')
   if (does.value) return t('ui.tourDo')
+  if (count.value.total === 1) return t('ui.tourGotIt')
   if (skips.value) return t('ui.tourSkip')
   return index.value === stops.value.length - 1 ? t('ui.done') : t('ui.next')
 })
+
+/** Passing over is the exception; the way to the right page and a hint's only button are not. */
+const quiet = computed(() => skips.value && count.value.total > 1 && !(sight.value === 'gone' && elsewhere.value !== undefined))
 
 function finish(): void {
   over.value = false
@@ -100,8 +106,8 @@ watch([index, over, sight, nextLabel], async () => {
 <template>
   <Spotlight
     ref="spotlight" :open="over || stop !== undefined" :target="stop?.target ?? null" :text="words" :missing-text="missing"
-    :step="stop && stop.until !== 'there' ? count.step : undefined" :total="count.total" :close-label="t(over ? 'ui.close' : 'ui.tourLeave')"
-    :can-next="answers" :can-back="back !== undefined" @next="next" @back="go(back!)" @close="close" @acted="acted" @found="found"
+    :step="stop && stop.until !== 'there' && count.total > 1 ? count.step : undefined" :total="count.total" :close-label="t(over ? 'ui.close' : 'ui.tourLeave')"
+    :can-next="answers" :can-back="back !== undefined && !waits" @next="next" @back="go(back!)" @close="close" @acted="acted" @found="found"
   >
     <template #actions>
       <template v-if="over">
@@ -109,9 +115,8 @@ watch([index, over, sight, nextLabel], async () => {
         <Button size="sm" variant="primary" @click="finish">{{ t('ui.close') }}</Button>
       </template>
       <template v-else-if="stop">
-        <Button v-if="back !== undefined" size="sm" variant="ghost" @click="go(back!)">{{ t('ui.back') }}</Button>
-        <Button v-if="sight === 'gone' && elsewhere" size="sm" variant="primary" @click="go(index!)">{{ t('ui.tourThere') }}</Button>
-        <Button v-else-if="answers" size="sm" :variant="skips ? 'secondary' : 'primary'" @click="next">{{ nextLabel }}</Button>
+        <Button v-if="back !== undefined && !waits" size="sm" variant="ghost" @click="go(back!)">{{ t('ui.back') }}</Button>
+        <Button v-if="answers" size="sm" :variant="quiet ? 'secondary' : 'primary'" @click="next">{{ nextLabel }}</Button>
       </template>
     </template>
   </Spotlight>

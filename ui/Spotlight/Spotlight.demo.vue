@@ -25,7 +25,7 @@ const columns: TableColumn[] = [
 ]
 const stops: { target: DriveTarget; text: string }[] = [
   { target: { selector: '[data-page="demo.orders"] tbody tr' }, text: 'This order is late by a week. Late ones always stand first.' },
-  { target: { action: 'remindOrders' }, text: 'One press writes to everybody who is late. You see each letter before it goes out.' },
+  { target: { action: 'remindOrders' }, text: 'Writes to everybody who is late. You read the letter before it goes out.' },
   { target: { field: 'orderSearch' }, text: 'A customer, a number or an amount finds the order again.' },
 ]
 const at = ref<number>()
@@ -33,9 +33,21 @@ const stop = computed(() => (at.value === undefined ? undefined : stops[at.value
 onMounted(() => { at.value = 0 })
 const go = (by: number) => { at.value = (at.value ?? 0) + by < stops.length ? (at.value ?? 0) + by : undefined }
 const search = ref('')
+const reminded = ref(false)
+const rows = computed(() => orders.filter(({ id, customer, total }) => `${id} ${customer} ${total}`.toLowerCase().includes(search.value.trim().toLowerCase())))
+const letter = ref(false)
+function remind(): void {
+  reminded.value = true
+  letter.value = false
+}
 
 // ---- in a dialog ----
 const asking = ref(false)
+/** One thing at a time: another example ends the walk above. */
+function show(what: () => void): void {
+  at.value = undefined
+  what()
+}
 const pointing = ref(false)
 const reason = ref('')
 
@@ -53,13 +65,18 @@ const hint = ref(false)
     <div class="page" data-page="demo.orders">
       <div class="bar">
         <Input v-model="search" type="search" name="orderSearch" aria-label="Search orders" placeholder="Search orders" class="search" />
-        <Button data-action="remindOrders"><template #icon><Icon name="mail" /></template>Send reminders</Button>
+        <Button data-action="remindOrders" @click="show(() => { letter = true })"><template #icon><Icon name="mail" /></template>Send reminders</Button>
       </div>
-      <Table :columns="columns" :rows="orders" row-key="id" caption="Orders">
-        <template #cell-due="{ row }">{{ row.due }} <Badge v-if="row.late" variant="danger">Late</Badge></template>
+      <Table :columns="columns" :rows="rows" row-key="id" caption="Orders">
+        <template #cell-due="{ row }">{{ row.due }} <Badge v-if="row.late" :variant="reminded ? 'neutral' : 'danger'">{{ reminded ? 'Reminded' : 'Late' }}</Badge></template>
+        <template #empty>No order matches "{{ search }}"</template>
       </Table>
       <p><Button v-if="at === undefined" variant="ghost" @click="at = 0"><template #icon><Icon name="play" /></template>Show me again</Button></p>
     </div>
+    <Dialog v-model="letter" title="Remind Lindqvist Boats" size="sm">
+      <p>Order 2612-0148 was due on 21.12.2026. Please send us the €1,240.00 by 04.01.2027, or tell us what is missing.</p>
+      <template #actions><Button @click="letter = false">Cancel</Button><Button variant="primary" @click="remind">Send reminder</Button></template>
+    </Dialog>
     <Spotlight
       :target="stop?.target ?? null" :text="stop?.text ?? ''" :step="at === undefined ? undefined : at + 1" :total="stops.length"
       :can-back="at !== undefined && at > 0" can-next :next-label="at === stops.length - 1 ? 'Done' : undefined"
@@ -68,7 +85,7 @@ const hint = ref(false)
   </section>
   <section>
     <h2>In an open dialog</h2>
-    <Button @click="asking = true">Send the order back</Button>
+    <Button @click="show(() => { asking = true })">Send the order back</Button>
     <Dialog v-model="asking" title="Send back order 2612-0151" size="sm" @close="pointing = false">
       <Field label="Reason" hint="The customer reads this."><Input v-model="reason" name="reason" /></Field>
       <template #actions>
@@ -81,7 +98,7 @@ const hint = ref(false)
   <section>
     <h2>Something that is not on the page yet</h2>
     <div class="bar">
-      <Button @click="early = true">Where is the discount?</Button>
+      <Button @click="show(() => { early = true })">Where is the discount?</Button>
       <Button @click="discount = !discount">{{ discount ? 'Hide the discount' : 'Add a discount' }}</Button>
       <Input v-if="discount" name="discount" aria-label="Discount in percent" placeholder="Percent" class="percent" />
     </div>
@@ -89,7 +106,7 @@ const hint = ref(false)
   </section>
   <section>
     <h2>With the keys that do the same</h2>
-    <Button data-action="openPalette" @click="hint = true"><template #icon><Icon name="search" /></template>Find anything</Button>
+    <Button data-action="openPalette" @click="show(() => { hint = true })"><template #icon><Icon name="search" /></template>Find anything</Button>
     <Spotlight :target="hint ? { action: 'openPalette' } : null" text="Customers, orders and commands, from every page." can-next next-label="Got it" @next="hint = false" @close="hint = false">
       <Kbd keys="mod+k" />
     </Spotlight>

@@ -34,6 +34,13 @@ describe('placeBubble', () => {
     expect(placeBubble(box(60, 300, 200, 40), bubble, view, { side: 'top' }).side).toBe('bottom')
   })
 
+  test('no room on any side of a low screen: at the end that hides less of the target', () => {
+    const low: Box = { top: 0, left: 0, width: 390, height: 280 }
+    const card = { width: 358, height: 135 }
+    expect(placeBubble(box(150, 16, 358, 48), card, low).top).toBe(12)
+    expect(placeBubble(box(90, 16, 358, 48), card, low).top).toBe(133)
+  })
+
   test('a whole page as target: at its lower end corner; no target: in the middle', () => {
     expect(placeBubble(box(-200, 0, 1000, 1400), bubble, view)).toEqual({ top: 668, left: 688, side: undefined })
     expect(placeBubble(null, bubble, view)).toEqual({ top: 340, left: 350, side: undefined })

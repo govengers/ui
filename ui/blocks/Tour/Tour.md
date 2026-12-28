@@ -73,17 +73,18 @@ None.
 | `navigate` | nothing: the page is opened before the next stop. The stops after it stand where the person has come to by then |
 | `spotlight` | a sentence and Next |
 | `click`, `pause` | a sentence and a quiet Skip; a press on the target goes on, and so does another way that brings what the next stop shows |
-| `fill` | a sentence, the focus in the field; a value goes on. Next stands there as soon as the field holds something |
+| `fill` | a sentence, the focus in the field; a value goes on, for a tick or a switch the state the plan names. Next stands there as soon as the field holds it |
 | `wait` | the sentence, no button; goes on as soon as the target is there, and is not counted |
 
-The sentence is the step's `ask`, else its `say`.
+The sentence is the step's `ask`, else its `say`. It says what to do, not that it is easy: "Press Take in: the
+bike goes on the list". A tour of one stop is a hint: no count, and "Got it" in place of Skip.
 
 ## Keys
 
 | Keys | What it does |
 |------|--------------|
 | Arrow Right, Arrow Left | in the card: the button, Back |
-| Enter | in a field that is asked for: on to the next one. It sends a form only from its last field |
+| Enter | in a field that is asked for: on to the next one, and nothing while it is empty. It sends a form only from its last field |
 | Tab, Shift+Tab | from the card into the target and back |
 | Escape | leaves the tour; an open dialog stays open |
 
@@ -100,7 +101,7 @@ The card carries `data-agent-ui`: no plan can press its buttons. The plan is the
 ## Messages
 
 `ui.next`, `ui.back`, `ui.done`, `ui.close`, `ui.planLooking`, `ui.notHereYet`, `ui.tourElsewhere`, `ui.tourThere`,
-`ui.tourSkip`, `ui.tourDo`, `ui.tourAgain`, `ui.tourLeave`, and the reasons `ui.plan…` of `agent`.
+`ui.tourSkip`, `ui.tourDo`, `ui.tourAgain`, `ui.tourLeave`, `ui.tourGotIt`, `ui.tourWaits`, and the reasons `ui.plan…` of `agent`.
 
 ## Gotchas
 
@@ -113,6 +114,9 @@ The card carries `data-agent-ui`: no plan can press its buttons. The plan is the
 - A target that is gone for another reason offers Back to the last stop that can be shown, and Skip; the
   tour goes on by itself once the target is there. On another page it offers the way back.
 - A press goes on once the page has answered: it waits while the button, its form or its dialog says
-  `aria-busy`. A form or a server that refuses keeps the tour at its button, and the card says why.
+  `aria-busy`, and offers no Skip meanwhile. A form that refuses leads back to the field it means, where the
+  tour has asked for it; else, and for a server that refuses, it stays at its button and the card says why.
+- Let the last stop point at what was made, by its own key (`[data-key="1183"]`), not at the first row: who
+  passed over the work would be told that something else is it.
 - Four to seven stops. A tour says where things are, not what every field means: that belongs in the
   field's hint.

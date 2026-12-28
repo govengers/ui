@@ -51,6 +51,15 @@ test('a press on the target counts, a press into a field only with a value', asy
   end()
 })
 
+test('a button that says it is not ready was not used', async () => {
+  const { heard, by, end } = stage('<button id="save" type="button" aria-disabled="true">Save</button>', { target: target('save') })
+  await wait(30)
+  by('save').click()
+  await wait(5)
+  expect(heard).toEqual(['found true'])
+  end()
+})
+
 test('says that the target is not there after a while, and takes that back once it is', async () => {
   const { heard, by, end } = stage('<div id="room"></div>', { target: target('late'), missingText: 'Not here yet' })
   await wait(450)

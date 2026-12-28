@@ -166,13 +166,14 @@ test('where a press leads is left alone, and Back opens the page of before', asy
   end()
 })
 
-test('taken up on another page it does not pull the person away, it offers the way', async () => {
+test.each(['button', 'arrow'])('taken up on another page it does not pull the person away, it offers the way: by %s', async (way) => {
   sessionStorage.setItem('ui.tour.way', JSON.stringify({ outline: outlineOf({ goal: 'x', steps: [look('late')] }), index: 0, path: '/orders' }))
   const { router, end } = stage('', [look('late')], { remember: 'way' })
   await wait(460)
   expect(words()).toBe('This is on another page.')
   expect(router().currentRoute.value.fullPath).toBe('/')
-  button('Take me there')!.click()
+  if (way === 'button') button('Take me there')!.click()
+  else key(document.querySelector('.ui-spotlight__bubble')!, 'ArrowRight')
   await wait(40)
   expect(router().currentRoute.value.fullPath).toBe('/orders')
   end()
@@ -278,5 +279,93 @@ test('a server that takes its time and then refuses: the tour waits, and stays',
   by('pay').click()
   await wait(900)
   expect(heard).toEqual(['step 0', 'step 1'])
+  end()
+})
+
+test('while the server thinks nothing can be passed over; its No still arrives', async () => {
+  const { heard, by, end } = stage('<div id="room"><button id="s" type="button">Save</button></div>', [press('s'), look('s')])
+  by('s').addEventListener('click', () => {
+    by('s').setAttribute('aria-busy', 'true')
+    setTimeout(() => {
+      by('s').removeAttribute('aria-busy')
+      by('room').insertAdjacentHTML('beforeend', '<p role="alert">The year is closed.</p>')
+    }, 1100)
+  })
+  await wait(40)
+  by('s').click()
+  await wait(100)
+  button('Skip')?.click()
+  await wait(700)
+  expect([words(), buttons()]).toEqual(['One moment, the page has not answered yet.', []])
+  await wait(700)
+  expect([words(), heard]).toEqual(['Save: The year is closed.', ['step 0']])
+  end()
+})
+
+test('Do it for me does it once, and a tour that was left hears nothing of the answer', async () => {
+  const { heard, by, end } = stage('<button id="s" type="button">Save</button>', [press('s')], { acts: true })
+  let saved = 0
+  by('s').addEventListener('click', () => {
+    saved += 1
+    by('s').setAttribute('aria-busy', 'true')
+    setTimeout(() => by('s').removeAttribute('aria-busy'), 300)
+  })
+  await wait(40)
+  const act = button('Do it for me')!
+  act.click()
+  act.click()
+  await wait(50)
+  act.click()
+  expect(saved).toBe(1)
+  key(document.body, 'Escape')
+  await wait(900)
+  expect(heard).toEqual(['step 0', 'close 0'])
+  end()
+})
+
+test('a form that refuses leads back to the field it means, and on from there', async () => {
+  const { page, heard, by, end } = stage('<form><input id="a" name="a" required><input id="b" name="b" required><button id="s">Save</button></form>', [type('a', 'x'), type('b', 'y'), press('s')])
+  page.addEventListener('submit', event => event.preventDefault())
+  await wait(40)
+  button('Skip')!.click()
+  await wait(60)
+  by('b').value = 'y'
+  by('b').dispatchEvent(new Event('change', { bubbles: true }))
+  await wait(460)
+  expect(words()).toBe('press s')
+  by('s').click()
+  await wait(520)
+  expect([words(), heard]).toEqual(['type a', ['step 0', 'step 1', 'step 2', 'step 0']])
+  end()
+})
+
+test('a tick that is to be taken away counts once it is away; a switch too', async () => {
+  const { heard, by, end } = stage('<input id="t" type="checkbox" checked><button id="w" type="button" role="switch" aria-checked="true">Mail</button>', [type('t', 'false'), type('w', 'false')])
+  by('w').addEventListener('click', () => by('w').setAttribute('aria-checked', 'false'))
+  await wait(40)
+  expect(buttons()).toEqual(['Skip'])
+  by('t').click()
+  await wait(460)
+  expect(heard).toEqual(['step 0', 'step 1'])
+  by('w').click()
+  await wait(460)
+  expect(heard).toEqual(['step 0', 'step 1', 'done'])
+  end()
+})
+
+test('Enter in an empty field in the middle of a form sends nothing and goes nowhere', async () => {
+  const { heard, by, end } = stage('<form><input id="a"><input id="b"><button id="s">Save</button></form>', [type('a', 'x'), type('b', 'y')])
+  await wait(40)
+  by('a').focus()
+  expect(key(by('a'), 'Enter').defaultPrevented).toBe(true)
+  await wait(460)
+  expect(heard).toEqual(['step 0'])
+  end()
+})
+
+test('one stop alone is a hint: no count, and a button that says so', async () => {
+  const { end } = stage('<input id="a">', [type('a', 'x')])
+  await wait(40)
+  expect([buttons(), document.querySelector('.ui-spotlight__count')]).toEqual([['Got it'], null])
   end()
 })

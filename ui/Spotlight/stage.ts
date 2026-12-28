@@ -30,8 +30,6 @@ export interface StageOptions {
   target: () => DriveTarget | null
   side: () => Side | undefined
   speed: () => number
-  /** The ring calls the eye three times when it has arrived. */
-  calls: () => boolean
   /** The bubble keeps out of the way: beside the target, and at the lower edge without one. */
   low: () => boolean
   /** The bubble is out of sight for a moment: now its words may change. */
@@ -213,20 +211,6 @@ export function useStage(options: StageOptions) {
     place(bubble, screen())
     bubble.style.opacity = ''
     if ('animate' in bubble) bubble.animate([{ opacity: 0, scale: 'var(--ui-scale-in)' }, { opacity: 1, scale: '1' }], timing(bubble))
-    if (element && options.calls()) call()
-  }
-
-  /** Three times a second line leaves the ring and fades: look here. Then it is quiet. */
-  function call(): void {
-    const { ring, layer } = options
-    const mark = ring.value?.firstElementChild
-    if (!ring.value || !layer.value || !mark?.animate) return
-    const { width, height } = shape!.getBoundingClientRect()
-    const calm = !moves(layer.value)
-    const wide = (size: number): string => `calc(1 + var(--ui-motion) * ${(16 / Math.max(size, 1)).toFixed(3)})`
-    mark.animate([{ opacity: 1, scale: '1' }, { opacity: 0, scale: `${wide(width)} ${wide(height)}`, offset: 0.7 }, { opacity: 0, scale: `${wide(width)} ${wide(height)}` }], {
-      duration: 1000, iterations: calm ? 1 : 3, delay: Math.max(0, arrives - performance.now()), easing: 'ease-out',
-    })
   }
 
   /** Another target, or other words at another step: the bubble goes, ring and pointer set off, the bubble is there when they arrive. */

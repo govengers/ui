@@ -610,6 +610,8 @@ export const messages = {
       tourDo: 'Do it for me',
       tourAgain: 'From the start',
       tourLeave: 'Leave the tour',
+      tourGotIt: 'Got it',
+      tourWaits: 'One moment, the page has not answered yet.',
       // CommandPalette
       paletteCommands: 'Commands',
       paletteAll: 'Show all {n}',
@@ -1740,6 +1742,8 @@ export const messages = {
       tourDo: 'Mach das für mich',
       tourAgain: 'Von vorn',
       tourLeave: 'Tour verlassen',
+      tourGotIt: 'Verstanden',
+      tourWaits: 'Einen Moment, die Seite hat noch nicht geantwortet.',
       // CommandPalette
       paletteCommands: 'Befehle',
       paletteAll: 'Alle {n} zeigen',

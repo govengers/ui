@@ -135,15 +135,22 @@ async function radio(control: HTMLInputElement, value: string): Promise<Refusal 
   return chosen.checked ? undefined : { why: 'unchanged', name: legend, value }
 }
 
+/** Something that is on or off, and the word that says which is wanted; undefined for any other control or value. */
+export function wantsOn(control: HTMLElement, value: string): boolean | undefined {
+  const word = value.trim().toLowerCase()
+  if (!control.matches('[type="checkbox"], [role="switch"], [role="checkbox"]')) return undefined
+  return yes.includes(word) ? true : no.includes(word) ? false : undefined
+}
+
 const ticked = (control: HTMLElement): boolean => (control instanceof HTMLInputElement ? control.checked : control.getAttribute('aria-checked') === 'true')
 
 async function tick(first: HTMLElement, value: string): Promise<Refusal | undefined> {
-  const word = value.trim().toLowerCase()
   // Several boxes of one name: the value says which one.
-  const box = yes.includes(word) || no.includes(word) ? first
+  const meant = wantsOn(first, value)
+  const box = meant !== undefined ? first
     : [...document.querySelectorAll<HTMLInputElement>(`input[type="checkbox"][name="${CSS.escape((first as HTMLInputElement).name)}"]`)].find(each => each.value === value || same(nameOf(each), value))
   if (!box) return { why: 'option', name: nameOf(first), value }
-  const wanted = !no.includes(word)
+  const wanted = meant ?? true
   if (ticked(box) === wanted) return undefined
   box.click()
   await settled()

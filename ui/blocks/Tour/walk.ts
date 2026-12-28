@@ -3,7 +3,7 @@
 import { computed, onBeforeUnmount, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { fill, press } from '../../agent/act'
+import { fill, press, valueOf, wantsOn } from '../../agent/act'
 import { answerTo, fieldRefusal } from '../../agent/answer'
 import { controlOf } from '../../agent/control'
 import { refusalText, type Refusal } from '../../agent/refusal'
@@ -12,6 +12,8 @@ import type { TourStop } from './tour'
 
 /** What the person did stays in sight before the tour goes on, in ms. */
 const beat = 400
+/** From then on the card says that the page still answers, in ms. */
+const slow = 700
 /** From then on a target that has not come is not just late, in ms. */
 const late = 2500
 /** How often it looks whether they found another way, in ms. */
@@ -47,6 +49,8 @@ export function useWalk(options: WalkOptions) {
   let watcher: ReturnType<typeof setInterval> | undefined
   /** The step is done; the page still answers, or only the beat is left. */
   let going = false
+  /** The page takes its time with the answer: nothing can be passed over now. */
+  const waits = ref(false)
   /** Counts what was begun, so that an answer to something older changes nothing. */
   let turn = 0
   /** What the page makes of a press on this stop's button. */
@@ -73,7 +77,7 @@ export function useWalk(options: WalkOptions) {
   function rest(): void {
     clearTimeout(timer)
     clearInterval(watcher)
-    going = false
+    going = waits.value = false
     turn += 1
   }
 
@@ -102,13 +106,18 @@ export function useWalk(options: WalkOptions) {
     going = true
     refused.value = ''
     const mine = turn
+    const long = setTimeout(() => { if (mine === turn) waits.value = true }, slow)
     const [refusal] = await Promise.all([answered(), new Promise(resolve => { timer = setTimeout(resolve, after) })])
+    clearTimeout(long)
     if (mine !== turn) return
     if (refusal) refuse(refusal)
     else go(to)
   }
+  /** Back to the field the page complains about, where the tour has asked for it; else it says why at the button. */
   function refuse(refusal: Refusal): void {
-    going = false
+    const field = stops.value.findIndex(({ until, target }, at) => at < index.value! && until === 'value' && wrong(resolveTarget(target)))
+    if (field >= 0) return go(field)
+    going = waits.value = false
     refused.value = refusalText(refusal, t)
     listen()
   }
@@ -171,15 +180,14 @@ export function useWalk(options: WalkOptions) {
 
   /** A field that is asked for can be typed in at once; on a touch screen its keyboard waits for a finger. */
   function enter(field: HTMLElement | null): void {
-    holds.value = filled(field)
+    holds.value = done(field)
     const free = document.activeElement === document.body || document.activeElement?.closest('[data-agent-ui]')
     if (free && document.hasFocus() && !matchMedia('(pointer: coarse)').matches) field?.focus({ preventScroll: true })
   }
 
   /** The person used the target. An empty field is no answer yet, and a form may have sent them back. */
   function acted(): void {
-    const used = control()
-    if (stop.value?.until === 'next' || (stop.value?.until === 'value' && !filled(used))) return
+    if (going || stop.value?.until === 'next' || (stop.value?.until === 'value' && !done(control()))) return
     const refusal = fieldRefusal(sentBack)
     if (refusal) return refuse(refusal)
     void advance(beat, stop.value?.until === 'press' ? answer : undefined)
@@ -190,14 +198,20 @@ export function useWalk(options: WalkOptions) {
   /** The step is not done yet: the button passes over it. */
   const skips = computed(() => !does.value && (sight.value !== 'there' || stop.value?.until === 'press' || (stop.value?.until === 'value' && !holds.value)))
 
-  /** The button. */
-  async function next(): Promise<void> {
-    const target = stop.value && resolveTarget(stop.value.target)
-    if (!stop.value || !target || !does.value) return go((index.value ?? 0) + 1)
-    rest()
-    const refusal = stop.value.until === 'value' ? await fill(target, stop.value.value ?? '') : await press(target)
-    if (refusal) refuse(refusal)
-    else void advance()
+  /** The button, once at a time: a second press would do the step twice, or run away from the page's answer. */
+  function next(): void {
+    if (going || !stop.value) return
+    if (sight.value === 'gone' && elsewhere.value !== undefined) return go(index.value!)
+    const target = resolveTarget(stop.value.target)
+    if (!target || !does.value) return go(index.value! + 1)
+    const { until, value = '' } = stop.value
+    void advance(beat, () => (until === 'value' ? fill(target, value) : press(target)))
+  }
+
+  /** The field holds what is asked for: something, or for a tick and a switch the state the plan names. */
+  function done(field: HTMLElement | null): boolean {
+    const on = field ? wantsOn(field, stop.value?.value ?? '') : undefined
+    return on === undefined ? filled(field) : valueOf(field!) === String(on)
   }
 
   /** The field the browser sent the person back to when they pressed a button that sends a form. */
@@ -207,7 +221,7 @@ export function useWalk(options: WalkOptions) {
     setTimeout(() => { sentBack = null }, 50)
   }
   function onInput(event: Event): void {
-    if (stop.value?.until === 'value' && event.target === control()) holds.value = filled(event.target as HTMLElement)
+    if (stop.value?.until === 'value' && event.target === control()) holds.value = done(event.target as HTMLElement)
   }
   const formOf = (target: HTMLElement | null): HTMLFormElement | null => (target ? (controlOf(target) as HTMLInputElement).form ?? target.closest('form') : null)
   function onSubmit(event: Event): void {
@@ -219,12 +233,13 @@ export function useWalk(options: WalkOptions) {
   /** Enter says that a field is done. In the middle of a form it would send the half of it. */
   function onEnter(event: KeyboardEvent): void {
     const field = control()
-    if (event.key !== 'Enter' || event.isComposing || event.target !== field || !(field instanceof HTMLInputElement) || stop.value?.until !== 'value' || !filled(field)) return
+    if (event.key !== 'Enter' || event.isComposing || event.target !== field || !(field instanceof HTMLInputElement) || stop.value?.until !== 'value') return
     // A list that is open takes it; the last field of a form sends it, as everywhere.
     if (field.getAttribute('aria-expanded') === 'true' || !field.form) return
     const next = stops.value[index.value! + 1]
     if (!next || formOf(resolveTarget(next.target)) !== field.form) return
     event.preventDefault()
+    if (going || !done(field)) return
     hands = true
     void advance(0)
   }
@@ -249,7 +264,10 @@ export function useWalk(options: WalkOptions) {
     for (const [type, hear] of Object.entries(heard)) document.removeEventListener(type, hear, true)
   })
 
-  return { stops, index, stop, sight, refused, back, elsewhere, does, skips, go, next, found, acted, set, leave }
+  return { stops, index, stop, sight, waits, refused, back, elsewhere, does, skips, go, next, found, acted, set, leave }
 }
+
+/** The page marks it as wrong. */
+const wrong = (field: HTMLElement | null): boolean => field !== null && controlOf(field).matches('[aria-invalid="true"], :invalid')
 
 const filled = (field: HTMLElement | null): boolean => (field instanceof HTMLInputElement && ['checkbox', 'radio'].includes(field.type) ? field.checked : ((field as HTMLInputElement | null)?.value ?? '') !== '')

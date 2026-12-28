@@ -98,8 +98,8 @@ a press does. `arrived()` resolves once ring and pointer stand at the target.
 ## Motion
 
 Ring and light travel to the next target in 200 to 400 ms; the card fades out where it stood and in where
-it belongs, growing by 2 percent. After arriving, a second line leaves the ring three times, then it is
-quiet. Under reduced motion nothing travels: ring and card are at the next place, and the line fades once.
+it belongs, growing from `--ui-scale-in` of the look. Then everything stands still: the one bright thing on
+a dimmed page needs no second call. Under reduced motion nothing travels: ring and card are at the next place.
 
 ## Agent
 
