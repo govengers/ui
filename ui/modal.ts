@@ -50,6 +50,9 @@ function order(): void {
 /** The modal on top, or null. What must stay usable over it (a toast) has to stand inside it: the rest of the page is inert. */
 export const topModal = computed(() => stack.at(-1)?.dialog ?? null)
 
+/** The opening of the modal on top, or null. The same <dialog> opened again, for another record, is another one. */
+export const topOpening = computed<object | null>(() => stack.at(-1) ?? null)
+
 /** The modal this one lies over, or undefined: a question that was asked from a sheet. */
 export const modalUnder = (dialog: HTMLElement): HTMLDialogElement | undefined => stack[stack.findIndex((entry) => entry.dialog === dialog) - 1]?.dialog
 
@@ -61,8 +64,10 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
   const busy = (): boolean => toValue(options.busy) === true
   let entry: Entry | undefined
   let openedAt = 0
-  /** The opening whose question to the person is out. */
-  let asking: Entry | undefined
+  /** One more with every opening and closing: an answer or an exit that is still on its way belongs to one of them. */
+  let turn = 0
+  /** The turn whose question to the person is out. */
+  let asking: number | undefined
   let pressedGround = false
   let offKeyboard = (): void => undefined
 
@@ -100,8 +105,8 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
   async function leave(): Promise<void> {
     if (!entry) return
     const { dialog } = entry
-    // Taken off the page in the same moment (`v-if` on the <dialog>): there is nothing left to play.
-    if (!dialog.isConnected || !dialog.open) return gone()
+    const mine = turn
+    if (!dialog.open) return gone()
     if (dialog.dataset['closing'] !== undefined) return
     // A modal inside this one would stay on top unseen and block the page.
     for (const inner of stack.filter((other) => other !== entry && dialog.contains(other.dialog))) inner.close()
@@ -110,7 +115,8 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
       dialog.dataset['closing'] = ''
       const running = (dialog.getAnimations?.({ subtree: true }) ?? []).filter((motion) => motion instanceof CSSTransition && (motion.effect as KeyframeEffect).target === dialog)
       if (running.length > 0) await Promise.race([Promise.allSettled(running.map((motion) => motion.finished)), new Promise((resolve) => setTimeout(resolve, settling))])
-      if (dialog.dataset['closing'] === undefined) return
+      // Meanwhile it was opened again, or another one stands in its place.
+      if (turn !== mine) return
       delete dialog.dataset['closing']
     }
     gone()
@@ -148,9 +154,9 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
   }
 
   async function close(): Promise<void> {
-    if (inline() || busy() || !entry || asking === entry) return
+    if (inline() || busy() || !entry || asking === turn) return
     if (options.mayClose) {
-      const asked = (asking = entry)
+      const asked = (asking = turn)
       let answer = false
       try {
         answer = await options.mayClose()
@@ -160,7 +166,7 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
       }
       if (asking === asked) asking = undefined
       // The answer is about what was open then, not about what stands there now.
-      if (!answer || busy() || entry !== asked) return
+      if (!answer || busy() || turn !== asked) return
     }
     open.value = false
   }
@@ -190,15 +196,19 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
   // A button of a <form method="dialog"> in it closes like the X: not while a call runs, and it asks.
   function onSubmit(event: SubmitEvent): void {
     const [form, button] = [event.target as HTMLFormElement, event.submitter as HTMLButtonElement | null]
-    if ((button?.getAttribute('formmethod') ?? form.getAttribute('method')) !== 'dialog') return
+    // That of a dialog inside this one is not for this one, though it comes by here.
+    if (form.closest('dialog') !== element.value || event.defaultPrevented) return
+    if ((button?.getAttribute('formmethod') ?? form.getAttribute('method'))?.toLowerCase() !== 'dialog') return
     event.preventDefault()
     void close()
   }
 
   // After the render, so that what it shows is there when the first focus is chosen. Another <dialog> in
-  // the place of the first is another opening.
+  // the place of the first is another opening; none at all (`v-if` on it) means that it is closed.
   watch([open, element], ([now, dialog]) => {
-    if (entry && dialog && dialog !== entry.dialog) release()
+    turn += 1
+    if (entry && !dialog) return gone()
+    if (entry && dialog !== entry.dialog) release()
     if (now) enter()
     else void leave()
   }, { flush: 'post' })

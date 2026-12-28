@@ -74,9 +74,10 @@ const { bind, close } = useModal(dialog, open, { busy: () => props.busy })
 </template>
 ```
 
-`topModal` is the `<dialog>` on top, or null. What has to stay usable over a modal (a toast) must stand
+`topModal` is a computed ref: `topModal.value` is the `<dialog>` on top, or null. What has to stay usable over a modal (a toast) must stand
 inside it: the rest of the page is inert. `modalUnder(dialog)` is the one that lies below it, or undefined. `onKeyboard(run)` says how many pixels of the bottom the keyboard
-of a phone covers, now and whenever that changes, and answers with what ends it. `swallowRest()` drops the
+of a phone covers, now and whenever that changes, and answers with what ends it; nothing while the page is zoomed in, where the browser
+says only how much of it is seen. `swallowRest()` drops the
 repeats of the key that is down and the rest of a double click or a double tap, when the focus has just moved. `followPresses()`,
 in the setup of a component that makes its modal only when it is asked for (`useConfirm`), remembers the pressed button: Safari
 gives it no focus.
@@ -104,6 +105,8 @@ half way it turns round.
 - A press on the ground counts when it began and ended there: selecting text in a field and letting go
   outside closes nothing.
 - A modal that stands inside another closes with it.
+- `v-if` on the `<dialog>`, a record that was deleted: it counts as closed, and the model says so. `inline` is settled once, not
+  switched while it is mounted.
 - A button of a `<form method="dialog">` closes like the X: not while `busy`, and `mayClose` is asked.
 - `--ui-keyboard` on the open dialog is how much of the screen the keyboard of a phone covers: a panel at the
   bottom adds it to its distance and takes it off its height.

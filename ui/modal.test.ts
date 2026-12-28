@@ -336,6 +336,42 @@ describe('the way out without `overlay`', () => {
     await settle(1)
     expect([dialog.open, dialog.dataset['closing'], closed, topModal.value === dialog]).toEqual([true, undefined, 0, true])
   })
+  test('opened again on its way out: the answer about the opening before closes nothing', async () => {
+    motion()
+    const open = ref(true)
+    let answer!: (may: boolean) => void
+    const { dialog } = show(open, { mayClose: () => new Promise((resolve) => (answer = resolve)) })
+    await settle(1)
+    escape(dialog)
+    open.value = false
+    await settle(1)
+    open.value = true
+    await settle(1)
+    answer(true)
+    await settle(1)
+    expect([open.value, dialog.dataset['closing']]).toEqual([true, undefined])
+  })
+  test('another <dialog> in its place: the end of the first exit does not close it', async () => {
+    const end = motion()
+    const open = ref(true)
+    const at = ref(0)
+    const view = mount(defineComponent(() => {
+      const dialog = ref<HTMLDialogElement | null>(null)
+      const modal = useModal(dialog, open)
+      return () => h('div', h('dialog', { key: at.value, ref: dialog, ...modal.bind.value }, h('input')))
+    }))
+    views.push(view)
+    await settle(1)
+    open.value = false
+    await settle(1)
+    at.value = 1
+    open.value = true
+    await settle(1)
+    end()
+    await settle(1)
+    const now = view.root.querySelector('dialog')!
+    expect([open.value, now.open, topModal.value === now]).toEqual([true, true, true])
+  })
 })
 
 describe('focus on the way back', () => {
@@ -480,6 +516,36 @@ test('a <dialog> that goes from the page by itself takes the lock and the focus 
   open.value = false
   await settle(1)
   expect([topModal.value, page.style.overflow, document.activeElement === opener, closed]).toEqual([null, '', true, 1])
+})
+
+test('a <dialog> whose record is gone (`v-if`) while the model still says open: the page is free again, and the model follows', async () => {
+  const open = ref(true)
+  const record = ref<string | null>('B-2291')
+  const view = mount(defineComponent(() => {
+    const dialog = ref<HTMLDialogElement | null>(null)
+    const modal = useModal(dialog, open, { closed: () => closed++ })
+    return () => h('div', record.value ? h('dialog', { ref: dialog, ...modal.bind.value }, h('input')) : 'Nothing')
+  }))
+  views.push(view)
+  await settle(1)
+  expect(page.style.overflow).toBe('hidden')
+  record.value = null
+  await settle(1)
+  expect([open.value, topModal.value, page.style.overflow, closed]).toEqual([false, null, '', 1])
+})
+
+test('a form with method="dialog" in a modal inside another closes its own, not the outer one', async () => {
+  const [outer, inner] = [ref(true), ref(true)]
+  const Inner = defineComponent(() => {
+    const dialog = ref<HTMLDialogElement | null>(null)
+    const modal = useModal(dialog, inner, { mayClose: () => false })
+    return () => h('dialog', { class: 'inner', ref: dialog, ...modal.bind.value }, h('form', { method: 'dialog' }, h('button', { class: 'done' }, 'Done')))
+  })
+  const { find } = show(outer, {}, () => [h(Inner)])
+  await settle(1)
+  find('.done').click()
+  await settle(1)
+  expect([outer.value, inner.value]).toEqual([true, true])
 })
 
 test('unmounted while open it leaves nothing behind', async () => {

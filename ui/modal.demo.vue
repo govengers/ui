@@ -38,16 +38,19 @@ function open(booking: Booking) {
 }
 
 const asking = ref(false)
+/** What is cancelled is the booking as it was kept, not what stands in the fields. */
+const kept = computed(() => bookings.value.find(({ id }) => id === draft.id) ?? draft)
 const leaving = ref(false)
 /** A call that takes its time: nothing closes the question meanwhile. */
 async function cancel() {
+  const { id: gone } = kept.value
   leaving.value = true
   await wait(1400)
   leaving.value = false
   asking.value = false
   details.value = false
   await nextTick()
-  bookings.value = bookings.value.filter(({ id }) => id !== draft.id)
+  bookings.value = bookings.value.filter(({ id }) => id !== gone)
 }
 </script>
 
@@ -78,7 +81,7 @@ async function cancel() {
         <Button type="submit" variant="primary" data-action="updateBooking" :loading="busy">Save booking</Button>
       </template>
     </Sheet>
-    <Dialog v-model="asking" size="sm" variant="danger" :busy="leaving" :title="`Cancel booking ${draft.id}?`" :description="`${draft.guest} hears of it by mail. ${draft.room.split(',')[0]} is free again from ${day(draft.from)}.`">
+    <Dialog v-model="asking" size="sm" variant="danger" :busy="leaving" :title="`Cancel booking ${draft.id}?`" :description="`${kept.guest} gets a mail. ${kept.room.split(',')[0]} is free again from ${day(kept.from)}.`">
       <template #actions>
         <Button :disabled="leaving" @click="asking = false">Keep it</Button>
         <Button variant="danger" data-action="cancelBooking" :loading="leaving" @click="cancel">Cancel booking</Button>
