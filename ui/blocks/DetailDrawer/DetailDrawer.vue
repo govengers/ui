@@ -324,6 +324,9 @@ if (props.syncQuery) {
 /* A record that comes from its side is cut at the edge of the panel, not at that of the text. */
 .ui-detail-drawer__way { margin-inline: calc(-1 * var(--ui-card-p)); padding-inline: var(--ui-card-p); overflow-x: clip; }
 .ui-detail-drawer__record { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-5); }
+/* A Table of the record has the panel for its frame: its text begins where the title begins, and the ground of its
+   rows may reach past it, as in a Card. */
+.ui-detail-drawer__record { --ui-table-frame: 0px; --ui-table-radius: 0px; --ui-table-head: var(--ui-table-head-card); --ui-table-inset: var(--ui-table-bleed); --ui-table-out: var(--ui-table-bleed); }
 .ui-detail-drawer__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-3); }
 .ui-detail-drawer__name { min-width: 0; margin: 0; font-size: var(--ui-text-xl); line-height: var(--ui-leading-tight); overflow-wrap: anywhere; text-wrap: balance; border-radius: var(--ui-radius-sm); }
 .ui-detail-drawer__status { display: inline-flex; }

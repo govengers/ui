@@ -70,7 +70,7 @@ const facts = computed((): Description[] => {
       <section><h3>{{ t('erp.stock.balance') }}</h3><BalanceChart :detail="{ ...shown, draft: null }" /></section>
       <section>
         <h3>{{ t('erp.stock.moves') }}</h3>
-        <Table v-if="moves.length > 0" class="moves" :columns="columns" :rows="moves" row-key="key" :caption="t('erp.stock.moves')" frameless>
+        <Table v-if="moves.length > 0" :columns="columns" :rows="moves" row-key="key" :caption="t('erp.stock.moves')" frameless>
           <template #cell-day="{ row }">{{ words.day(row.day) }}</template>
           <template #cell-who="{ row }"><span class="who"><RecordLink :id="row.id" /><span class="note">{{ row.who }}</span></span></template>
           <template #cell-quantity="{ row }"><span :class="{ comes: row.quantity > 0 }">{{ row.quantity > 0 ? '+' : '' }}{{ amount(row.quantity) }}</span></template>
@@ -97,6 +97,5 @@ li { display: grid; grid-template-columns: 5rem minmax(0, 1fr) auto; gap: var(--
 .note { color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
 .who { display: inline-flex; flex-wrap: wrap; column-gap: var(--ui-space-2); }
 /* Its text stands in line with everything else. */
-.moves { margin-inline: calc(-1 * var(--ui-space-4)); }
 .comes { color: var(--ui-success-ink); }
 </style>

@@ -29,8 +29,7 @@ const days = computed(() => {
 </template>
 
 <style scoped>
-/* The lines stand as those of a Table in a Card do: their text on the edge of the title, whatever the look sets a table in. */
-.preview { --ui-table-inset: var(--ui-table-bleed); --ui-table-out: var(--ui-table-bleed); display: grid; gap: var(--ui-space-4); font-size: var(--ui-text-sm); }
+.preview { display: grid; gap: var(--ui-space-4); font-size: var(--ui-text-sm); }
 .preview > p { margin: 0; }
 .days { display: flex; flex-wrap: wrap; gap: var(--ui-space-2) var(--ui-space-8); margin: 0; }
 .days dt { color: var(--ui-muted); }
