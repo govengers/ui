@@ -50,7 +50,8 @@ const actions = computed(() => menu.value(props.order))
 </script>
 
 <template>
-  <Page data-page="sales.detail">
+  <!-- The days need the room: the whole screen, as on the board of the hall. -->
+  <Page width="full" data-page="sales.detail">
     <PageHeader :title="`${order.id}, ${order.customerName}`" :back="backTo('sales', '/sales', order.id)" :back-label="t('erp.order.title')" :actions="actions">
       <template #nav><RecordNav of="sales" :id="order.id" :target="live.sales" :to="(id) => ({ name: 'sales.detail', params: { id } })" /></template>
       <template v-if="made" #status><Badge :variant="salesMarks[stage].tone" :plain="salesMarks[stage].tone === 'neutral' || undefined">{{ t(salesMarks[stage].word) }}</Badge></template>
@@ -58,14 +59,12 @@ const actions = computed(() => menu.value(props.order))
 
     <div class="order-columns" data-panes>
       <div class="order-column">
-        <Card as="section" :flush="made">
-          <template #header>
-            <div class="answer" :data-tone="answer.tone">
-              <h2 class="ui-display">{{ answer.lead }}</h2>
-              <p><RecordText :text="[answer.agreed, ...answer.cause].filter(Boolean).join(' ')" /></p>
-              <Button v-if="part" size="sm" :to="shortageRoute(part.item)">{{ t('erp.why.help') }}</Button>
-            </div>
-          </template>
+        <Card as="section" flush>
+          <div class="answer" :data-tone="answer.tone">
+            <h2 class="ui-display">{{ answer.lead }}</h2>
+            <p><RecordText :text="[answer.agreed, ...answer.cause].filter(Boolean).join(' ')" /></p>
+            <Button v-if="part" size="sm" :to="shortageRoute(part.item)">{{ t('erp.why.help') }}</Button>
+          </div>
           <WhyThisDate v-if="made" :order="order" :lines="chain.data.value" :error="chain.error.value !== undefined && chain.data.value === undefined" @retry="chain.retry" />
         </Card>
         <Card as="section" :title="t('erp.why.lines')" flush>
@@ -85,7 +84,8 @@ const actions = computed(() => menu.value(props.order))
 
 <style src="./order.css"></style>
 <style scoped>
-.answer { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--ui-space-4); align-items: start; }
+/* The first thing one reads: no title that a look may put into the margin. */
+.answer { min-width: 0; padding: var(--ui-card-p) calc(var(--ui-table-inset) - var(--ui-table-out)) var(--ui-space-3); display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--ui-space-4); align-items: start; }
 .answer > :is(h2, p) { grid-column: 1; }
 .answer > .ui-button { grid-area: 1 / 2 / span 2; }
 @media (max-width: 44rem) { .answer > .ui-button { grid-area: 3 / 1; justify-self: start; margin-block-start: var(--ui-space-3); } }
