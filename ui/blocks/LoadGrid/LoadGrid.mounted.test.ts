@@ -1,14 +1,17 @@
 // LoadGrid mounted: the keys, what a move tells the page, a refusal and a failure, the card, the dialog and
 // a proposal. Px do not exist here: dragging with a pointer was tried in browsers.
 import { afterEach, describe, expect, test } from 'bun:test'
+import { ref } from 'vue'
 import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
 import type { LoadItem, LoadMove, LoadPeriod, LoadRow } from './load'
 import LoadGrid from './LoadGrid.vue'
 
 let view: Mounted | undefined
+const gone = ref(false)
 afterEach(() => {
   view?.unmount()
   view = undefined
+  gone.value = false
 })
 
 const periods: LoadPeriod[] = [{ key: 'w6', label: 'This week', now: true }, { key: 'w7', label: 'Next week' }]
@@ -47,7 +50,7 @@ describe('what stands there', () => {
     const { root, sum, cell } = show()
     expect([sum('tom', 'w6'), sum('jonas', 'w6'), sum('leyla', 'w7')]).toEqual(['6 of 42 d over', '2 of 4', 'Away'])
     expect(cell('leyla', 'w7').textContent).toBe('Away')
-    expect([...root.querySelectorAll('.ui-load__total')].map((each) => each.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['8 of 12 d 2 d over', '0 of 8 d'])
+    expect([...root.querySelectorAll('.ui-load__total')].map((each) => each.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['8 of 12 d 1 over, 2 d', '0 of 8 d'])
     expect([...root.querySelectorAll('.ui-load__group')].map((each) => each.textContent)).toEqual(['Workshop', 'Fitting'])
     expect(root.querySelector('[data-load-tray]')!.textContent!.replace(/\s/g, ' ')).toBe('Not planned yet3 d180 Bench3 d')
   })
@@ -113,6 +116,12 @@ describe('moving by keys', () => {
     await press(other.piece('c'), ' ')
     expect(other.root.querySelector('[data-lifted]')).toBeNull()
   })
+  test('L lists what stands in the cell, and the sum says whose it is', async () => {
+    const { piece, root, cell } = show()
+    expect(cell('tom', 'w6').querySelector('.ui-load__figures')!.getAttribute('aria-label')!.replace(/\s/g, ' ')).toBe('Tomasz, This week, 6 of 4 d, 2 d over')
+    await press(piece('b'), 'l')
+    expect([...root.querySelectorAll('.ui-load__list li')].length).toBe(2)
+  })
   test('a refusal is said while it is over the place and stands at it afterwards', async () => {
     const { moves, move } = moving()
     const { piece, said, root } = show({ move, refuse: ({ to }: LoadMove) => (to?.row === 'leyla' ? 'Leyla has no key to the workshop.' : undefined) })
@@ -152,6 +161,39 @@ describe('without a drag', () => {
     await settle(1)
     expect(opened).toEqual(['c'])
   })
+  test('the dialog waits for the answer: a no stands in it with what was chosen, and the next try may go', async () => {
+    const answers: { resolve: () => void; reject: (reason: Error) => void }[] = []
+    const { piece, root } = show({ move: () => new Promise<void>((resolve, reject) => { answers.push({ resolve, reject }) }) })
+    await press(piece('b'), 'p')
+    const dialog = () => root.querySelector<HTMLDialogElement>('dialog')!
+    const choose = (value: string) => { const list = root.querySelector<HTMLSelectElement>('select[name="row"]')!; list.value = value; list.dispatchEvent(new Event('change', { bubbles: true })) }
+    const save = async () => { root.querySelector('#ui-load-plan')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); await settle(1) }
+    choose('jonas')
+    await settle(1)
+    await save()
+    expect([answers.length, dialog().getAttribute('aria-busy')]).toEqual([1, 'true'])
+    answers[0]!.reject(new Error('500'))
+    await settle(2)
+    expect([dialog().textContent!.includes('Something went wrong'), root.querySelector<HTMLSelectElement>('select[name="row"]')!.value, root.querySelector('.ui-load__card')]).toEqual([true, 'jonas', null])
+    await save()
+    answers[1]!.resolve()
+    await settle(2)
+    expect(root.querySelector('#ui-load-plan')).toBeNull()
+  })
+  test('a person who went while the dialog is open is no place any more', async () => {
+    const { moves, move } = moving()
+    const { piece, root } = show({ move, get rows() { return gone.value ? rows.slice(0, 2) : rows } })
+    await press(piece('b'), 'p')
+    const list = root.querySelector<HTMLSelectElement>('select[name="row"]')!
+    list.value = 'jonas'
+    list.dispatchEvent(new Event('change', { bubbles: true }))
+    await settle(1)
+    gone.value = true
+    await settle(1)
+    root.querySelector('#ui-load-plan')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    await settle(1)
+    expect([moves, root.querySelector('.ui-load-plan__then')!.textContent]).toEqual([[], 'That place is no longer in the plan.'])
+  })
   test('P plans: who and when with what is left there, and what both then have', async () => {
     const { piece, root } = show({ move: () => undefined })
     await press(piece('b'), 'p')
@@ -169,13 +211,22 @@ describe('proposals, and what is not there', () => {
     expect(piece('b').closest('td')!.dataset['loadRow']).toBe('jonas')
     expect(root.querySelectorAll('[data-way="went"]').length).toBe(1)
   })
+  test('a proposed thing says where it stands and where it would go, and offers no next period from the wrong one', async () => {
+    const { piece, card } = show({ move: () => undefined, suggested: [{ id: 'b', from: { row: 'tom', period: 'w6' }, to: { row: 'jonas', period: 'w7' } }] })
+    piece('b').click()
+    await settle(1)
+    expect(card()).toBe('219 Table2 d, Planned, Tomasz, This week, proposed for Jonas, Next weekPlan')
+  })
   test('one row fails alone and offers another try; loading says so; nothing says that too', () => {
     const tried: unknown[] = []
     const { root } = show({ rows: rows.map((row) => (row.id === 'leyla' ? { ...row, error: 'Could not be read.' } : row)), onRetry: (row?: string) => tried.push(row) })
     root.querySelector<HTMLElement>('[data-load-row="leyla"] [role="alert"] button')!.click()
     expect(tried).toEqual(['leyla'])
+    expect([...root.querySelectorAll('.ui-load__total')][0]!.textContent!.replace(/\s+/g, ' ')).toContain('8 of 8 d without Leyla')
     view!.unmount()
     const loading = show({ rows: [], items: [], loading: true })
+    // Five rows nobody knows yet have strips that can be seen, too.
+    expect(Number(loading.root.querySelector<HTMLElement>('.ui-load__strip')!.style.getPropertyValue('--capacity'))).toBeGreaterThan(0.5)
     expect([loading.root.querySelector('.ui-load')!.getAttribute('aria-busy'), loading.root.querySelectorAll('tr[data-load-row]').length]).toEqual(['true', 5])
     view!.unmount()
     expect(show({ rows: [], items: [] }).root.textContent).toContain('Nothing to plan yet')

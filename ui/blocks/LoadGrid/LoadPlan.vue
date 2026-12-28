@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // LoadPlan: the way without a drag. Who and when, each with what is left there, and what both sides then have.
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../Button/Button.vue'
 import Dialog from '../../Dialog/Dialog.vue'
@@ -19,16 +19,22 @@ const props = defineProps<{
   tray: boolean
   say: (amount: number, unit?: boolean) => string
   refuse: (id: string, to: LoadPlace | null) => string | undefined
+  /** Undefined when it went, else why not. */
+  save: (id: string, to: LoadPlace | null) => Promise<string | undefined>
 }>()
-const emit = defineEmits<{ close: []; move: [id: string, to: LoadPlace | null] }>()
+const emit = defineEmits<{ close: [] }>()
 const { t } = useI18n()
 
 const from = computed(() => (props.item ? placeOf(props.item) : null))
 const row = ref('')
+/** Why it was not saved: the dialog stays open with what was chosen. */
+const failed = ref<string>()
+const busy = ref(false)
 const period = ref('')
 watch(() => props.item, (item, before) => {
   // Changed by somebody else while the dialog is open: what was chosen here stays.
   if (!item || item.id === before?.id) return
+  failed.value = undefined
   const place = placeOf(item)
   row.value = place?.row ?? ''
   period.value = place?.period ?? (props.periods.find((each) => each.now) ?? props.periods[0])?.key ?? ''
@@ -65,17 +71,26 @@ const then = computed(() => {
   }
   return same.value ? say(spot.value, 0) : [...say(spot.value, amount), ...(from.value ? say(from.value, -amount) : [])]
 })
-function save(to: LoadPlace | null): void {
-  if (!props.item) return
-  if (to !== null && refused.value !== undefined) return
-  if (!samePlace(to, from.value)) emit('move', props.item.id, to)
-  emit('close')
+const form = useTemplateRef<HTMLFormElement>('form')
+async function put(to: LoadPlace | null): Promise<void> {
+  const { item } = props
+  if (!item || busy.value) return
+  // The reason stands there already: the next thing to do is another choice.
+  if (to !== null && refused.value !== undefined) return form.value?.querySelector<HTMLElement>('[name="row"]')?.focus()
+  if (samePlace(to, from.value)) return emit('close')
+  busy.value = true
+  failed.value = undefined
+  const reason = await props.save(item.id, to)
+  busy.value = false
+  if (props.item?.id !== item.id) return
+  if (reason === undefined) emit('close')
+  else failed.value = reason
 }
 </script>
 
 <template>
-  <Dialog :model-value="item !== undefined" size="sm" :title="item ? t('ui.loadPlanOf', { name: item.label }) : ''" @update:model-value="$emit('close')">
-    <form v-if="item" id="ui-load-plan" class="ui-load-plan" novalidate @submit.prevent="spot && save(spot)">
+  <Dialog :model-value="item !== undefined" size="sm" :busy="busy" :error="failed" :title="item ? t('ui.loadPlanOf', { name: item.label }) : ''" @update:model-value="$emit('close')">
+    <form v-if="item" id="ui-load-plan" ref="form" class="ui-load-plan" novalidate @submit.prevent="spot && put(spot)">
       <p class="ui-load-plan__takes">{{ t('ui.loadTakes', { n: say(item.amount, true) }) }}</p>
       <Field :label="heading"><Select name="row" :model-value="row" :options="rowOptions" @update:model-value="row = String($event ?? '')" /></Field>
       <Field :label="t('ui.loadWhen')"><Select name="period" :model-value="period" :options="periodOptions" @update:model-value="period = String($event ?? '')" /></Field>
@@ -83,11 +98,11 @@ function save(to: LoadPlace | null): void {
         <p v-if="refused !== undefined" data-problem><Icon name="ban" size="sm" />{{ refused }}</p>
         <template v-else><p v-for="each in then" :key="each.text" :data-problem="each.over || undefined"><Icon v-if="each.over" name="triangle-exclamation-point" size="sm" />{{ each.text }}</p></template>
       </div>
-      <Button v-if="tray && from" class="ui-load-plan__out" size="sm" variant="ghost" @click="save(null)">{{ t('ui.loadTakeOut') }}</Button>
+      <Button v-if="tray && from" class="ui-load-plan__out" size="sm" variant="ghost" @click="put(null)">{{ t('ui.loadTakeOut') }}</Button>
     </form>
     <template #actions>
       <Button @click="$emit('close')">{{ t('ui.cancel') }}</Button>
-      <Button variant="primary" type="submit" form="ui-load-plan" :disabled="!spot">{{ t('ui.loadPlan') }}</Button>
+      <Button variant="primary" type="submit" form="ui-load-plan" :disabled="!spot" :loading="busy">{{ t('ui.loadPlan') }}</Button>
     </template>
   </Dialog>
 </template>

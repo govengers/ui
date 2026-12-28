@@ -45,7 +45,7 @@ const beyond = computed(() => ((props.over ?? 0) > 0.5 ? 'text' : (props.over ??
     :aria-pressed="load.selected() === item.id || undefined" :aria-expanded="load.open.value === item.id" aria-haspopup="dialog"
     :data-state="item.state ?? 'planned'" :data-problem="item.problem !== undefined || undefined" :data-movable="load.movable(item) || undefined" :data-over="beyond" :data-back="back || undefined"
     :data-comes="(comes && !lift) || undefined" :data-lifted="lift?.by" :data-refused="lift?.refused || undefined" :data-whole="whole || undefined" :data-behind="behind ? (over ? 'm' : long) : undefined" :style="{ '--over': over ?? 0, '--free': free ?? 0, '--letters': least.length }"
-    @click="load.press(item)" @contextmenu.prevent="load.press(item)"
+    @click="load.press(item, $event)" @contextmenu.prevent="load.press(item)"
   >
     <span class="ui-load__text"><span class="ui-load__words"><Icon v-if="icon" :name="icon" size="sm" /><span v-if="!whole && item.number" class="ui-load__number">{{ item.number }}</span><span v-if="!whole" class="ui-load__short">{{ text }}</span><span class="ui-load__long">{{ item.label }}</span></span></span>
     <span v-if="whole" class="ui-load__amount">{{ load.say(item.amount, true) }}</span>

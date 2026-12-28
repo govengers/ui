@@ -123,5 +123,5 @@
   .ui-load__piece[data-state="running"] { border-inline-start-width: 0.25rem; }
   .ui-load__amount { color: inherit; }
   .ui-load__piece[data-over]::after { background: repeating-linear-gradient(-45deg, CanvasText 0 2px, Canvas 2px 0.375rem); }
-  .ui-load__piece:is([aria-pressed="true"], [data-lifted], [data-way="comes"]) { border-color: Highlight; }
+  .ui-load__piece:is([aria-pressed="true"], [data-lifted], [data-way="comes"], [data-comes]) { border-color: Highlight; outline: 1px solid Highlight; outline-offset: -0.1875rem; }
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Avatar from '../../Avatar/Avatar.vue'
 import Button from '../../Button/Button.vue'
@@ -7,7 +7,9 @@ import { own } from '../../changed'
 import { formatDay, plus, startOf, today } from '../../dates'
 import EmptyState from '../../EmptyState/EmptyState.vue'
 import { formatNumber } from '../../format'
-import { cellsOf, type LoadItem, type LoadMove, type LoadPeriod, type LoadRow } from './load'
+import Toast from '../../Toast/Toast.vue'
+import { provideUndo } from '../../undo'
+import { cellsOf, due, samePlace, type LoadItem, type LoadMove, type LoadPeriod, type LoadRow } from './load'
 import LoadGrid from './LoadGrid.vue'
 
 const { locale } = useI18n()
@@ -16,6 +18,11 @@ const moved = (items: readonly LoadItem[], moves: readonly LoadMove[]): LoadItem
   const move = moves.find((each) => each.id === item.id)
   return move ? { ...item, row: move.to?.row ?? null, period: move.to?.period ?? null } : item
 })
+/** Taken back: only what still stands where it was put, so that what somebody moved since then stays. */
+const back = (items: readonly LoadItem[], moves: readonly LoadMove[]): LoadItem[] => moved(items, moves.filter((move) => { const item = items.find((each) => each.id === move.id); return item !== undefined && (move.to === null ? item.row === null : samePlace({ row: item.row!, period: item.period! }, move.to)) }).map(({ id, from, to }) => ({ id, from: to, to: from })))
+const { change } = provideUndo()
+const put = (items: Ref<LoadItem[]>, moves: readonly LoadMove[], text: string) => change({ text, do: () => void (items.value = moved(items.value, moves)), undo: () => void (items.value = back(items.value, moves)) })
+const nameOf = (items: Ref<LoadItem[]>, id: string): string => items.value.find((each) => each.id === id)!.label
 
 // A joinery with nine people plans three weeks. Everything here lies around the day it is looked at.
 const monday = startOf(today(), 'week')
@@ -68,67 +75,91 @@ const proposal: LoadMove[] = [
   { id: 'saw424', from: { row: 'saw', period: 'd1' }, to: { row: 'saw', period: 'd2' } }, { id: 'saw419', from: { row: 'saw', period: 'd1' }, to: { row: 'saw', period: 'd3' } },
   { id: 'cnc424', from: { row: 'cnc', period: 'd2' }, to: { row: 'cnc', period: 'd3' } }, { id: 'edge431', from: { row: 'edge', period: 'd3' }, to: { row: 'edge', period: 'd4' } },
 ]
-const suggested = ref<LoadMove[]>()
-/** What was applied, the other way round: taken back, what somebody moved by hand since then stays. */
-const applied = ref<LoadMove[]>()
+const looking = ref(false)
+/** What of it is still to be done: somebody may have moved one of them by hand. */
+const suggested = computed(() => (looking.value ? due(proposal, new Map(runs.value.map((each) => [each.id, each]))) : undefined))
+/** A machine does its own work, and none while it is serviced. */
+function machineNot({ id, to }: LoadMove): string | undefined {
+  const [own, other] = [machines.find((each) => id.startsWith(each.id)), machines.find((each) => each.id === to?.row)]
+  if (!own || !other || !to) return undefined
+  return own.id !== other.id ? `Work of the ${own.label.toLowerCase()} cannot be done on the ${other.label.toLowerCase()}.` : other.away?.[to.period] ? `The ${other.label.toLowerCase()} is being serviced on ${days.value.find((each) => each.key === to.period)!.label}.` : undefined
+}
 /** On a phone one day is seen at a time: the first one the proposal changes. */
 const seenDay = ref<string>()
 const tooMuch = (moves: readonly LoadMove[] = []): number => [...cellsOf({ rows: machines, periods: days.value, items: runs.value, moves }).values()].reduce((sum, cell) => sum + Math.max(0, cell.load - cell.capacity), 0)
 const hours = (amount: number): string => `${formatNumber(amount, locale.value)} h`
 /** What it is good for, before anybody presses Apply. */
-const effect = computed(() => suggested.value && `Too much this week: ${hours(tooMuch())} now, ${hours(tooMuch(suggested.value))} with these ${suggested.value.length} moves`)
+const effect = computed(() => suggested.value && `${hours(tooMuch())} too much this week, ${tooMuch(suggested.value) === 0 ? 'none' : hours(tooMuch(suggested.value))} with these ${suggested.value.length} moves`)
 const changes = computed(() => (suggested.value ?? []).map((move) => {
   const day = (key: string | undefined) => days.value.find((each) => each.key === key)?.label
-  return `${machines.find((each) => each.id === move.to?.row)!.label}: ${runs.value.find((each) => each.id === move.id)!.label}, ${day(move.from?.period)} to ${day(move.to?.period)}`
+  const item = runs.value.find((each) => each.id === move.id)!
+  return { id: move.id, machine: machines.find((each) => each.id === move.to?.row)!.label, name: item.label, amount: hours(item.amount), way: `${day(move.from?.period)} to ${day(move.to?.period)}` }
 }))
-/** One button that goes on: suggest, apply, take back. The focus stays on it. */
+/** One button that goes on: suggest, apply. The focus stays on it; the way back is the toast, or Ctrl+Z. */
 const step = computed((): [text: string, act: () => void] => {
-  if (suggested.value) return [`Apply ${suggested.value.length} moves`, () => { [applied.value, runs.value, suggested.value] = [suggested.value!.map(({ id, from, to }) => ({ id, from: to, to: from })), moved(runs.value, suggested.value!), undefined] }]
-  if (applied.value) return [`Undo ${applied.value.length} moves`, () => { [runs.value, applied.value] = [moved(runs.value, applied.value!), undefined] }]
-  return ['Suggest', () => { [suggested.value, seenDay.value] = [proposal, proposal[0]!.from!.period] }]
+  const moves = suggested.value
+  if (!moves || moves.length === 0) return ['Suggest', () => { [looking.value, seenDay.value] = [true, proposal[0]!.from!.period] }]
+  return [`Apply ${moves.length} moves`, () => { looking.value = false; void put(runs, moves, `${moves.length} moves applied`) }]
 })
 const main = ref<InstanceType<typeof Button>>()
 function discard(): void {
-  suggested.value = undefined
+  looking.value = false
   ;(main.value?.$el as HTMLElement).focus()
 }
 const failed = ref(true)
 const added = ref<LoadRow[]>([])
+const first = ref<LoadItem[]>([])
+const nobody = ref<HTMLElement>()
+/** The first one comes with a job to give: the focus goes there. */
+async function add(): Promise<void> {
+  [added.value, first.value] = [people.slice(0, 1), [job('424', 'Drawer fronts, ash', 1, null, null)]]
+  await nextTick()
+  nobody.value?.querySelector<HTMLElement>('[data-load-item]')?.focus()
+}
+// A template hands on what a ref holds, not the ref.
+const [moveJob, moveRun, moveFirst] = [given, runs, first].map((items) => (move: LoadMove) => put(items, [move], `Moved ${nameOf(items, move.id)}`))
 </script>
 
 <template>
   <section>
     <h2>A joinery, seven people, three weeks</h2>
-    <LoadGrid :rows="people" :periods="weeks" :items="jobs" label="Work of the joinery" heading="Person" unit="d" tray :refuse="mayNot" :move="(move: LoadMove) => { given = moved(given, [move]) }">
-      <template #label="{ row }"><Avatar :name="row.label" size="sm" /><span class="name">{{ row.label }}</span></template>
+    <LoadGrid :rows="people" :periods="weeks" :items="jobs" label="Work of the joinery" heading="Person" unit="d" tray :refuse="mayNot" :move="moveJob">
+      <template #label="{ row }"><Avatar :name="row.label" size="sm" aria-hidden="true" /><span class="name">{{ row.label }}</span></template>
     </LoadGrid>
   </section>
   <section>
     <h2>Four machines this week, and a way to even them out</h2>
-    <div class="acts">
-      <Button ref="main" size="sm" :variant="suggested ? 'primary' : 'secondary'" @click="own(step[1])">{{ step[0] }}</Button><Button v-if="suggested" size="sm" @click="discard">Discard</Button>
+    <div class="proposal" role="status">
+      <p v-if="suggested?.length">{{ effect }}</p>
+      <div class="acts"><Button ref="main" size="sm" :variant="suggested?.length ? 'primary' : 'secondary'" @click="own(step[1])">{{ step[0] }}</Button><Button v-if="suggested?.length" size="sm" @click="discard">Discard</Button></div>
+      <ul v-if="suggested?.length"><li v-for="each in changes" :key="each.id"><span>{{ each.machine }}</span><span>{{ each.name }}</span><span class="amount">{{ each.amount }}</span><span>{{ each.way }}</span></li></ul>
     </div>
-    <div v-if="suggested" class="effect" role="status">
-      <p>{{ effect }}</p>
-      <ul><li v-for="change in changes" :key="change">{{ change }}</li></ul>
-    </div>
-    <LoadGrid v-model:period="seenDay" :rows="machines" :periods="days" :items="runs" label="Machines this week" heading="Machine" unit="h" :suggested="suggested" :move="(move: LoadMove) => { runs = moved(runs, [move]) }" />
+    <LoadGrid v-model:period="seenDay" :rows="machines" :periods="days" :items="runs" label="Machines this week" heading="Machine" unit="h" :suggested="suggested" :refuse="machineNot" :move="moveRun" />
   </section>
   <section>
     <h2>While it loads, when one row fails, and before there is anybody</h2>
     <div class="stack">
       <LoadGrid :rows="people.slice(0, 3)" :periods="weeks" :items="[]" label="Work, loading" heading="Person" unit="d" loading />
       <LoadGrid :rows="machines.map((row, index) => (index === 1 && failed ? { ...row, error: 'The router does not answer.' } : row))" :periods="days.slice(0, 3)" :items="runs" label="Machines, one failed" heading="Machine" unit="h" @retry="failed = false" />
-      <LoadGrid :rows="added" :periods="weeks" :items="[]" label="Nobody yet" heading="Person" unit="d"><template #empty><EmptyState kind="first-use" title="No people in the plan yet" description="Add the people and the days they have, then their jobs can be planned."><template #action><Button @click="added = people.slice(0, 1)">Add a person</Button></template></EmptyState></template></LoadGrid>
+      <div ref="nobody"><LoadGrid :rows="added" :periods="weeks" :items="first" label="Nobody yet" heading="Person" unit="d" tray :move="moveFirst"><template #empty><EmptyState kind="first-use" title="No people in the plan yet" description="Add the people and the days they have, then their jobs can be planned."><template #action><Button @click="add">Add Marit Solberg</Button></template></EmptyState></template></LoadGrid></div>
     </div>
   </section>
+  <Toast />
 </template>
 
 <style scoped>
 .stack { display: grid; gap: var(--ui-space-8); }
-.acts { display: flex; gap: var(--ui-space-2); margin-block-end: var(--ui-space-3); }
-.effect { margin-block-end: var(--ui-space-3); font-size: var(--ui-text-sm); }
-.effect p { font-weight: var(--ui-weight-medium); }
-.effect ul { margin: var(--ui-space-1) 0 0; padding: 0; color: var(--ui-ink-2); list-style: none; }
-.name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; line-height: 1.25; }
+.proposal { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-4); margin-block-end: var(--ui-space-3); }
+.proposal > p { font-weight: var(--ui-weight-semibold); }
+.acts { display: flex; gap: var(--ui-space-2); }
+.proposal > ul { display: grid; flex-basis: 100%; grid-template-columns: repeat(4, max-content); gap: 0 var(--ui-space-5); margin: 0; padding: 0; color: var(--ui-ink-2); font-size: var(--ui-text-sm); list-style: none; }
+.proposal li { display: contents; }
+.proposal .amount { font-family: var(--ui-font-figures); font-variant-numeric: tabular-nums; text-align: end; }
+@media (max-width: 40rem) {
+  .proposal > ul { grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-2); }
+  .proposal li { display: grid; grid-template-columns: minmax(0, 1fr) max-content; column-gap: var(--ui-space-3); }
+  .proposal li > :nth-child(2) { grid-area: 2 / 1; }
+  .proposal li > :last-child { grid-area: 2 / 2; text-align: end; }
+}
+.name { line-height: 1.25; }
 </style>

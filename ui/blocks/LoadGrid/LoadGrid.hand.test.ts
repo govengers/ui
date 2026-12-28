@@ -74,6 +74,18 @@ describe('who has time for it', () => {
   })
 })
 
+describe('to one scale', () => {
+  test('a thing is as long over the place it would go to as it was where it stood', async () => {
+    const { piece, cell } = show({ items: items().map((item) => (item.id === 'b' ? { ...item, amount: 9 } : item)) })
+    const long = (row: string) => [...cell(row).querySelectorAll<HTMLElement>('.ui-load__place')].at(-1)!.style.getPropertyValue('--size')
+    await pull(piece('b'), 300, 60)
+    const there = Number(long('leyla'))
+    await point(window, 'pointerup', 300, 60)
+    // Nothing else stands there: in the hand and after it was put down it has the same length.
+    expect(Number(long('leyla'))).toBeCloseTo(there)
+  })
+})
+
 describe('where it then stands', () => {
   test('at the end of its cell, so that it is the one beyond the line, in the hand and after the drop; the focus goes along', async () => {
     const { piece, cell, order } = show()
@@ -100,11 +112,42 @@ describe('one period at a time', () => {
     wide = 360
     const { root } = show()
     await settle(1)
-    const turn = (label: string) => root.querySelector<HTMLButtonElement>(`thead button[aria-label="${label}"]`)!
-    turn('Next').focus()
-    turn('Next').click()
+    const next = () => [...root.querySelectorAll<HTMLButtonElement>('thead button')].at(-1)!
+    // It says where it leads.
+    expect(next().getAttribute('aria-label')).toBe('Next: Next week')
+    next().focus()
+    next().click()
     await settle()
-    expect([root.querySelector('.ui-load__when')!.textContent, turn('Next').getAttribute('aria-disabled'), document.activeElement === turn('Next')]).toEqual(['Next week', 'true', true])
+    expect([root.querySelector('.ui-load__when')!.textContent, next().getAttribute('aria-disabled'), document.activeElement === next()]).toEqual(['Next week', 'true', true])
+  })
+  test('moved to the next period from its card, one goes along with it, and back when that was not saved', async () => {
+    wide = 360
+    let fail: (() => void) | undefined
+    const { root, piece } = show({ move: () => new Promise((_, reject) => { fail = () => reject(new Error('500')) }) })
+    await settle(1)
+    const seen = () => root.querySelector('.ui-load__when')!.textContent
+    piece('d').focus()
+    piece('d').click()
+    await settle(1)
+    root.querySelector<HTMLElement>('.ui-load__card-onward')!.click()
+    await settle(2)
+    expect([seen(), document.activeElement === piece('d')]).toEqual(['Next week', true])
+    fail!()
+    await settle(2)
+    expect([seen(), piece('d') !== null]).toEqual(['This week', true])
+  })
+  test('under a finger one that is too short for it gives the list of its cell', async () => {
+    wide = 360
+    const { root, piece } = show()
+    await settle(1)
+    const tap = async (id: string, width: number) => {
+      Object.defineProperty(piece(id), 'clientWidth', { configurable: true, value: width })
+      piece(id).dispatchEvent(new PointerEvent('click', { bubbles: true, cancelable: true, pointerType: 'touch' }))
+      await settle(1)
+      return [root.querySelector('.ui-load__list') !== null, root.querySelector('.ui-load__card') !== null]
+    }
+    expect(await tap('d', 60)).toEqual([false, true])
+    expect(await tap('d', 20)).toEqual([true, false])
   })
 })
 
@@ -141,7 +184,7 @@ describe('what may not be', () => {
   test('a row nobody could read has no place, no share in the totals, and gives the focus to its first thing when it is back', async () => {
     const broken = rows.map((row) => (row.id === 'jonas' ? { ...row, error: 'Not read.' } : row))
     const { root, props, piece, order } = show({ rows: broken, onRetry: () => { props['rows'] = rows } })
-    expect(root.querySelector('.ui-load__total')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('5 of 8 d 1 d over')
+    expect(root.querySelector('.ui-load__total')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('5 of 8 d without Jonas 1 over, 1 d')
     await pull(piece('b'), 300, 100)
     await point(window, 'pointerup', 300, 100)
     expect(order('tom')).toBe('a b!')

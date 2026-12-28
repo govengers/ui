@@ -14,8 +14,8 @@ laws: [law-of-continuity, law-of-common-region, von-restorff-effect]
 
 Rows that can do so much, a person, a machine, a room, and periods beside each other, a day, a week, a
 sprint. Each cell has its sum and under it a strip: every thing in it is as long as the time it takes and has its
-name on it, a grey trough and a line say what fits, and what goes beyond the line is hatched and written as
-"1.5 d over". All strips have one scale, so a long day looks longer than a short one in every row. A thing moves
+name on it, a grey trough and a line say what fits, the trough says "1 d free", and what goes beyond the line is hatched
+and written as "1.5 d over". Over each period stands how many have too much and by how much, "1 over, 1.5 d". All strips have one scale, so a long day looks longer than a short one in every row. A thing moves
 to another row or period with the mouse, a finger, the keys or a small dialog, and while it is in the hand every
 row of that period says what it would have with it, and who may not have it steps back: that is the answer to
 "who has time for this?".
@@ -57,7 +57,7 @@ Do not load:
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `rows` | `LoadRow[]` | required | `{ id, label, capacity, note?, group?, away?, error? }`; a row with `error` says it instead of its strips, counts in no sum and takes nothing; `capacity` is a number for every period or one per period key, `away` says by period key why there is none |
+| `rows` | `LoadRow[]` | required | `{ id, label, capacity, note?, group?, away?, error? }`; a row with `error` says it instead of its strips, counts in no sum ("without Router" at the head) and takes nothing; `capacity` is a number for every period or one per period key, `away` says by period key why there is none |
 | `periods` | `LoadPeriod[]` | required | `{ key, label, note?, now? }`, in their order; `now` is the one we are in |
 | `items` | `LoadItem[]` | required | see below; those of one cell stand in the order given, done ones first, and what came into the cell since the page was opened last |
 | `label` | `string` | required | what it is, for a screen reader: "Work of the team" |
@@ -115,7 +115,10 @@ for what goes out of the plan.
   away next week." The reason stands at the thing while it is in the hand and after it went back.
 - A press opens a card with the three ways on: "Plan", a dialog with who and when, each with "2 d left", "fits
   exactly", "1.5 d over" or "not possible", and what both sides then have; the next period by its name, and what would
-  be over there; and "Open", when there is a listener.
+  be over there; and "Open", when there is a listener. The card of what is `suggested` elsewhere says where it stands
+  and where it is proposed, and offers no next period.
+- The dialog waits for the answer and stays open with the reason when it was no. A row or period that is gone meanwhile
+  is refused in words.
 - What is saved stands where it was put until `items` say so too, two seconds at most after the answer. A later move of the same thing overtakes the
   answer of the one before.
 - The scale does not change while something is in the hand. It goes up in steps, 1.25, 1.5, 2, 2.5 times the
@@ -138,6 +141,7 @@ All of it is one tab stop.
 | Space, Enter | on a lifted thing: puts it there |
 | Escape | puts it back; else closes the card |
 | P | the dialog with who and when |
+| L | everything in this cell as a list, as a press on its sum does |
 
 ## Motion
 
@@ -157,13 +161,15 @@ step of a move and its outcome are said in an assertive live region.
 - Capacity and amounts have the same unit. Nothing is converted: 1 d is not 8 h here.
 - Under 40 rem of its own width there is one period at a time, with two buttons in the head. A finger moves
   things between rows there; into another period they go with the card, or with the arrow keys, which turn the page.
+  It turns to where the thing went, and back when that was refused.
 - Where a period has 16 rem or more its sum stands at the end of the strip and a row is one line of 37 px; with less it
   stands over the strip, 58 px. The red figures say "over" then, and by how much is said to a screen reader and on the strip.
 - A period does not get narrower than 9 rem: then it scrolls sideways and the names stay.
 - One scale has an end. What goes beyond 2.5 times the largest capacity is pressed together behind the line, so that
   each thing can still be seen and taken; up to the line it is always to scale, and the sum is always right.
 - The width of a thing says how much it is, so a small one is a small target: 20 px for half a day of five
-  on a phone, 44 high. That is meant; do not stretch it.
+  on a phone, 44 high. That is meant; do not stretch it. A finger that taps one under 44 px gets the list of its cell,
+  where each thing has a line of its own.
 - On a phone the lists of the dialog are the system's. They cannot draw what is left behind a name, so it is
   written into the name there: "Lena Aldermann, 1 d free".
 - A thing of one row and one period is one thing. Work over two weeks is two of them, each with its amount.

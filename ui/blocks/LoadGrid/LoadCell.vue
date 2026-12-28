@@ -50,7 +50,7 @@ const would = computed(() => {
     .map(({ from: start, to: end, over: much }) => ({ over: much, style: { '--at': scale.value(start), '--size': scale.value(end) - scale.value(start) } }))
 })
 /** Only more than the strip is long changes how it is drawn. */
-const total = computed(() => Math.max(load.reach.value, parts.value.reduce((sum, part) => sum + part.size, 0) + (props.more ?? 0)))
+const total = computed(() => Math.max(load.reach.value, parts.value.reduce((sum, part) => sum + part.size, 0) + (props.target ? 0 : props.more ?? 0)))
 const scale = computed(() => scaleOf(load.reach.value, props.cell.capacity, total.value))
 const drawn = computed(() => parts.value.map((part) => {
   const [from, to] = [scale.value(part.at), scale.value(part.at + part.size)]
@@ -64,6 +64,21 @@ const over = computed(() => exact(next.value - props.cell.capacity))
 const changes = computed(() => next.value !== props.cell.was)
 /** Nobody there: the reason says more than "0 of 0". */
 const nobody = computed(() => (props.cell.capacity === 0 ? props.away : undefined))
+/**
+ * What there is still room for stands in that room. Not while something is held over it: that is drawn there. The
+ * number of a short last thing stands there, too, and the room for this is so much less.
+ */
+const free = computed(() => {
+  const { capacity, load: used } = props.cell
+  if (used >= capacity || props.more !== undefined || props.target || props.cell.goes.length > 0) return undefined
+  // As in LoadPiece.css: too short for its number it has that behind it.
+  const last = drawn.value.at(-1)
+  const letters = last ? (last.item.number ?? last.item.text ?? last.item.label).length : 0
+  const beside = last && letters <= 6 && last.style['--size'] * load.strip.value < (letters <= 3 ? 34 : 58) ? `${letters + 1}ch` : undefined
+  return { text: t('ui.loadFree', { n: load.say(exact(capacity - used), true) }), style: { '--at': scale.value(used), '--size': scale.value(capacity) - scale.value(used), paddingInlineStart: beside } }
+})
+const place = computed(() => load.placeName(props.cell))
+const listed = computed(() => [place.value, t('ui.amountOf', { value: load.say(next.value), limit: load.say(props.cell.capacity, true) }), ...(over.value > 0 ? [t('ui.amountOver', { n: load.say(over.value, true) })] : [])].join(', '))
 </script>
 
 <template>
@@ -71,7 +86,7 @@ const nobody = computed(() => (props.cell.capacity === 0 ? props.away : undefine
     <div class="ui-load__inner">
       <div class="ui-load__sum">
         <template v-if="!loading && (nobody !== undefined || cell.capacity > 0 || next > 0)">
-          <component :is="cell.parts.length > 0 ? 'button' : 'span'" :type="cell.parts.length > 0 ? 'button' : undefined" :tabindex="cell.parts.length > 0 ? -1 : undefined" :aria-haspopup="cell.parts.length > 0 ? 'dialog' : undefined" class="ui-load__figures" @click="cell.parts.length > 0 && load.list(cell.row, cell.period, $event.currentTarget as HTMLElement)" :data-quiet="next === 0 || nobody !== undefined || undefined">
+          <component :is="cell.parts.length > 0 ? 'button' : 'span'" :type="cell.parts.length > 0 ? 'button' : undefined" :tabindex="cell.parts.length > 0 ? -1 : undefined" :aria-haspopup="cell.parts.length > 0 ? 'dialog' : undefined" :aria-label="cell.parts.length > 0 ? listed : undefined" class="ui-load__figures" @click="cell.parts.length > 0 && load.list(cell.row, cell.period, $event.currentTarget as HTMLElement)" :data-quiet="next === 0 || nobody !== undefined || undefined">
             <template v-if="nobody !== undefined">{{ nobody }}</template>
             <template v-else><template v-if="changes">{{ load.say(cell.was) }}<Icon name="arrow-right" size="sm" /></template><span>{{ t('ui.amountOf', { value: load.say(next), limit: load.say(cell.capacity) }) }}</span></template>
           </component>
@@ -79,9 +94,11 @@ const nobody = computed(() => (props.cell.capacity === 0 ? props.away : undefine
         </template>
       </div>
       <div class="ui-load__strip" :style="{ '--capacity': scale(cell.capacity) }">
-        <span v-if="loading" class="ui-load__waiting" :style="{ '--n': index % 4 }"><Skeleton shape="rect" height="100%" /></span>
+        <!-- Pieces and gaps, as things will stand there: one long one looks like room. -->
+        <span v-if="loading" class="ui-load__waiting" :style="{ '--n': index % 3 }"><Skeleton shape="rect" height="100%" /><Skeleton shape="rect" height="100%" /></span>
         <template v-else>
           <span class="ui-load__room" aria-hidden="true" />
+          <span v-if="free" class="ui-load__free" :style="free.style"><span>{{ free.text }}</span></span>
           <span v-for="part in would" :key="`would-${part.over}`" class="ui-load__would" aria-hidden="true" :data-over="part.over || undefined" :style="part.style" />
           <span v-for="(part, nth) in drawn" :key="part.key" v-memo="[part, nth === drawn.length - 1]" class="ui-load__place" :style="part.style"><LoadPiece :item="part.item" :as="part.as" :over="part.over" :comes="part.comes" :room="nth === drawn.length - 1 ? 1 - part.style['--at'] - part.style['--size'] : 0" :free="scale(cell.capacity) - part.style['--at'] - part.style['--size']" /></span>
           <span v-if="cell.capacity > 0 || next > 0" class="ui-load__line" aria-hidden="true" />

@@ -70,11 +70,12 @@ export function useMoving(options: MovingOptions) {
   const movable = (item: LoadItem): boolean => options.move() !== undefined && !isHeld(item)
 
   const nameOf = ({ row, period }: LoadPlace): string => [rows().find((each) => each.id === row)?.label, periods().find((each) => each.key === period)?.label].filter(Boolean).join(', ')
-  /** Why it may not go there: it is held, or was meanwhile; nobody knows what the row has; or the page says no. */
+  /** Why it may not go there: it is held, or was meanwhile; the row or the period went; nobody knows what the row has; or the page says no. */
   function reasonFor(id: string, to: LoadPlace | null): string | undefined {
     const item = itemOf.value.get(id)
     if (!item || samePlace(placeOf(item), to)) return undefined
     if (isHeld(item)) return typeof item.fixed === 'string' ? item.fixed : t('ui.lanesFixed')
+    if (to && !options.cells().has(cellKey(to.row, to.period))) return t('ui.loadGone')
     return rows().find((each) => each.id === to?.row)?.error ?? options.refuse()?.({ id, from: placeOf(item), to })
   }
   /** "Lena Aldermann, This week, 4.5 of 3 d, 1.5 d over". */
@@ -165,7 +166,7 @@ export function useMoving(options: MovingOptions) {
 
   return {
     items, itemOf, arrived, movable, draft, refused, refusal, lifted, offers, reasonFor, nameOf, Words: drag.Words,
-    moveTo: (id: string, to: LoadPlace | null): void => { drag.move(id, to ?? outside) },
+    moveTo: (id: string, to: LoadPlace | null): Promise<boolean> => drag.move(id, to ?? outside),
     bind: (item: LoadItem): Record<string, unknown> => (movable(item) ? bound.get(item.id) ?? {} : {}),
   }
 }
