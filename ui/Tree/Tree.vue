@@ -13,7 +13,7 @@ import Icon from '../Icon/Icon.vue'
 import Skeleton from '../Skeleton/Skeleton.vue'
 import { useDrag } from '../drag'
 import { typeAhead } from '../listbox'
-import { reveal, scrollerOf, useMark, useRows, viewOf } from '../rows'
+import { reveal, scrollerOf, useGoOn, useMark, useRows, viewOf } from '../rows'
 import TreeName, { type Draft } from './TreeName.vue'
 import TreeRow from './TreeRow.vue'
 import { heirOf, rowsOf, wayTo, type NodeRow, type PlainRow, type Row, type TreeColumn, type TreeNode } from './tree'
@@ -168,6 +168,8 @@ onMounted(() => {
 })
 onBeforeUnmount(() => { clearTimeout(opens); clearTimeout(forgets) })
 
+useGoOn(none, { states: () => [props.loading, props.error, rows.value.length === 0], rows: () => rows.value.length > 0, go: () => focusRow(stop.value) })
+
 // ---- What is gone hands on the mark and the focus ----
 /** A copy: the page may take one out of its list instead of giving a new one. */
 const shape = (nodes: readonly TreeNode[]): TreeNode[] => nodes.map(({ id, children }) => ({ id, label: '', children: children && shape(children) }))
@@ -194,8 +196,6 @@ watch(rows, (now, was) => {
     const heir = next(marked.value)
     mark(heir ?? null)
   }
-  // Tried again, or the first one made: the button that did it is gone.
-  if (now.length > 0 && none.value?.contains(document.activeElement)) void nextTick(() => { if (document.activeElement === document.body) focusRow(stop.value) })
   if (key === undefined || here(key)) return
   const row = was.find((each) => each.key === key)
   const to = row?.kind === 'node' ? next(key) : row?.parent ?? undefined
