@@ -71,11 +71,16 @@ export async function run(given: readonly string[], source: Source, print: (line
   const [one, many] = (flags.get('--as') ?? '').split(',')
   for (const item of items) {
     const recipe = item.meta.tier === 'page' && wanted.includes(item.name) && many
+    const beside = recipe ? taken(project, `src/pages/${capital(many)}`, item) : []
     for (const { target, content } of item.files) {
       const path = target.replace(/^~\//, '')
       if (item.meta.append?.includes(path)) append(project, path, fill(content))
       else if (path === 'package.json') manifest(project, fill(content))
-      else if (recipe) project.copy(renamed(path.replace(/^src\/pages\/[^/]+/, `src/pages/${capital(many)}`), one!, many), renamed(fill(content), one!, many))
+      else if (recipe) {
+        const own = beside.reduce((text, name) => text.replaceAll(`'./${name}'`, `'./${item.name}.${name}'`), content)
+        const [, file = ''] = /^src\/pages\/[^/]+\/(.+)$/.exec(path) ?? []
+        project.copy(renamed(`src/pages/${capital(many)}/${beside.includes(file.replace(/\.ts$/, '')) ? `${item.name}.` : ''}${file}`, one!, many), renamed(fill(own), one!, many))
+      }
       else project.copy(path, fill(content))
     }
     for (const asset of item.meta.assets ?? []) project.copy(asset.target.replace(/^~\//, ''), await source.bytes(asset.address))
@@ -99,11 +104,15 @@ function renamed(text: string, one: string, many: string): string {
   return article.replaceAll('customers', many).replaceAll('Customers', capital(many)).replaceAll('customer', one).replaceAll('Customer', capital(one))
 }
 
+/** The names another recipe has taken in the folder of the records: a list and a detail page each have texts and actions. */
+const taken = (project: Project, area: string, { name }: Item): string[] =>
+  ['messages', 'actions'].filter(file => project.has(`${area}/${file}.ts`) && !project.read(`${area}/${file}.ts`)!.startsWith(`// govengers/ui ${name} @`))
+
 /** A section for a file that every project has: at its end, once. */
 function append(project: Project, path: string, section: string): void {
   const there = project.read(path)
   if (there === undefined) project.copy(path, section.trimStart())
-  else if (!there.includes(section.trim().split('\n')[0]!)) { project.save(path, `${there.trimEnd()}\n${section}`); project.updated.push(path) }
+  else if (!there.includes(section.trim().split('\n')[0]!)) { project.save(path, `${there.trimEnd()}\n\n${section.trim()}\n`); project.updated.push(path) }
 }
 
 /** package.json: what is missing in it; what is there stays. */

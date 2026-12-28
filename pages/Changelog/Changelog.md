@@ -62,7 +62,7 @@ Do not load:
 
 ## When copying
 
-1. `ui-copy Changelog` lands it in `src/pages/Changelog/`; copy `ui/changelog.ts` with it.
+1. `node copy.mjs Changelog changelog` writes the page and the module that reads the notes.
 2. Keep the notes in `changelog/<major>.<minor>.md` at the project root and parse them once in
    `src/changelog.ts` (changelog card, "With Vite"); add the test that `changelogErrors` is empty.
 3. Route: `{ path: '/changelog', name: 'help.changelog', component: Changelog, props: { releases, version: import.meta.env.VITE_APP_VERSION }, meta: { page: 'help.changelog', title: 'Changelog', intent: 'See what changed in each version' } }`.

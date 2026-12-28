@@ -87,7 +87,7 @@ recipe: one `t` for the page's keys and the `ui.*` keys.
 
 ## When copying
 
-1. `ui-copy LoginPage` lands it in `src/pages/LoginPage/`; rename the folder (`src/pages/Auth/`).
+1. `node copy.mjs LoginPage` writes it to `src/pages/LoginPage/`; `node copy.mjs start <look> --livewire` has it wired already.
 2. Set `auth.app`, the forgot-password and imprint hrefs.
 3. Routes, one per state: `templates/project/router.ts` has them, with `login`, `providers` and
    `public: true` meta, wired to `src/session.ts`. Pass `version` from the build

@@ -58,9 +58,8 @@ one lead: two would cancel each other out.
 
 ## When copying
 
-1. `ui-copy MosaicDashboard` lands it in `src/pages/MosaicDashboard/`; rename the folder to the area.
-2. Rewrite the descriptor line: `@/fake/api` becomes `@/api/api`.
-3. Write the lead's sentence for the product: a whole sentence with the number in it, not a label.
+1. `node copy.mjs MosaicDashboard` writes it to `src/pages/MosaicDashboard/`; it takes the place of `src/pages/Home/` at the route `/`.
+2. Write the lead's sentence for the product: a whole sentence with the number in it, not a label.
 
 ## Gotchas
 

@@ -61,9 +61,8 @@ Badge in the header. Empty: a sentence instead of the chart, a sentence instead 
 
 ## When copying
 
-1. `ui-copy FigureDashboard` lands it in `src/pages/FigureDashboard/`; rename the folder to the area.
-2. Rewrite the descriptor line: `@/fake/api` becomes `@/api/api`.
-3. Serve the months as a read of their own, as above; point `/customers/:id` and `/orders/:id` at the project's routes.
+1. `node copy.mjs FigureDashboard` writes it to `src/pages/FigureDashboard/`; it takes the place of `src/pages/Home/` at the route `/`.
+2. Serve the months as a read of their own, as above; point `/customers/:id` and `/orders/:id` at the project's routes.
 
 ## Gotchas
 

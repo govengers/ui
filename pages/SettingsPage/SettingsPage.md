@@ -88,13 +88,11 @@ so one `t` resolves the page's keys and the `ui.*` keys (`ui.cancel`, `ui.retry`
 
 ## When copying
 
-1. `ui-copy SettingsPage` lands it in `src/pages/SettingsPage/`; rename the folder to the area
-   (`src/pages/Settings/`).
-2. Rewrite the descriptor line: `@/fake/api` becomes `@/api/api` (the comment above it says so).
-3. Resolve every `// REPLACE:`: the picture saved on the user, the
+1. `node copy.mjs SettingsPage` writes it to `src/pages/SettingsPage/`.
+2. Resolve every `// REPLACE:`: the picture saved on the user, the
    `deleteWorkspace` call.
-4. Route: `{ path: '/settings', name: 'settings', component: SettingsPage, meta: { page: 'settings.general', title: 'Settings', intent: 'Change workspace settings, your profile and notifications' } }`.
-5. Change the `pick`s and Fields to the project's settings; each Card saves only what it picks.
+3. Route: `{ path: '/settings', name: 'settings', component: () => import('./pages/SettingsPage/SettingsPage.vue'), meta: { page: 'settings.general', title: 'Settings', intent: 'Change workspace settings, your profile and notifications' } }`.
+4. Change the `pick`s and Fields to the project's settings; each Card saves only what it picks.
 
 ## Gaps against the demo API
 

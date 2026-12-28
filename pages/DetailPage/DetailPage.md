@@ -57,21 +57,17 @@ Do not load:
 
 ## When copying
 
-`ui-copy` puts the folder into `src/pages/<Area>/`. Then:
+`node copy.mjs DetailPage --as invoice,invoices` writes it to `src/pages/Invoices/` with `customer` renamed everywhere. Beside a list page its
+texts and actions are called `DetailPage.messages.ts` and `DetailPage.actions.ts`. What is left is a customer's fields:
 
-1. Rename `customers` to the entity: `data-page="customers.detail"`, the message keys
-   `customers.detail.*`, the route names `customers.list`, `customers.detail` and `orders.list`.
-2. Rewrite the descriptor import: the line under `// In a project:` replaces the `@/fake/api`
-   line (`ui-copy` does it).
-3. Edit `pick` (the fields the form edits) and the Fields in the form's slot; every field the
-   update call validates gets a Field, else its error has nowhere to show.
-4. Edit the lifecycle: `states`, `allowed` (the transitions per state) and which of them ask
-   first (`confirm`). Better still, one call per transition where the API has them (D33).
-5. Edit the related list: the read, its filter (`customerId eq id`), columns and cells.
-6. One `messages.ts` and one `actions.ts` per folder: next to a `ListPage` of the same area,
-   merge these into its files.
-7. Add the route with `props: true`: `{ name: 'customers.detail', path: '/customers/:id',
-   component: DetailPage, props: true, meta: { page: 'customers.detail', title, intent } }`.
+1. `pick` (the fields the form edits) and the Fields in the form's slot. Every field the update call checks gets a Field, else
+   its error has nowhere to show.
+2. The lifecycle: `states`, `allowed` (the transitions per state) and which of them ask first (`confirm`). Better still, one call per
+   transition where the server has them.
+3. The related list: the read, its filter (`customerId eq id`), columns and cells; without one, the Card goes.
+4. The texts, and the parameters in the actions.
+5. The route with `props: true`: `{ path: '/invoices/:id', name: 'invoices.detail', component: () => import('./pages/Invoices/DetailPage.vue'), props:
+   true, meta: { page: 'invoices.detail', title, intent } }`. The names `invoices.list` and that of the related list are linked to.
 
 ## Props
 

@@ -45,7 +45,7 @@ describe('copy', () => {
     expect(read('index.html.new')).toContain('/src/main.ts')
     expect(said).toContain('index.html.new')
     expect(JSON.parse(read('package.json'))).toMatchObject({ name: 'mine', dependencies: { vue: '3.0.0', 'vue-router': expect.any(String) }, scripts: { dev: 'vite' } })
-    expect(read('AGENTS.md')).toMatch(/^# Mine\n[\s\S]*## UI/)
+    expect(read('AGENTS.md')).toMatch(/^# Mine\n\n## Interface \(govengers\/ui\)\n/)
   })
 
   test('a piece brings what it needs, stamped, and says what to install and to read', async () => {
@@ -86,6 +86,18 @@ describe('copy', () => {
     expect(read('src/pages/Invoices/actions.ts')).toContain('Creates an invoice')
     expect(said).toContain('calls.createInvoice')
     expect(said).toContain("live['invoices.distinct']")
+  })
+
+  test('a second recipe of the same records brings its own texts and actions', async () => {
+    const { copy, read } = project({ 'package.json': '{}' })
+    await copy('ListPage', '--as', 'invoice,invoices')
+    const list = read('src/pages/Invoices/messages.ts')
+    const { said } = await copy('DetailPage', '--as', 'invoice,invoices')
+    expect(said).not.toContain('kept')
+    expect(read('src/pages/Invoices/messages.ts')).toBe(list)
+    expect(read('src/pages/Invoices/DetailPage.messages.ts')).toContain('detail')
+    expect(read('src/pages/Invoices/DetailPage.vue')).toContain("from './DetailPage.actions'")
+    expect((await copy('DetailPage', '--as', 'invoice,invoices')).said).toContain('nothing, all of it was there')
   })
 
   test('a name that is none, a flag that is none, a dry run', async () => {

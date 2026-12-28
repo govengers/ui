@@ -90,13 +90,11 @@ the page's keys and the `ui.*` keys (`ui.retry`, `ui.stale`).
 
 ## When copying
 
-1. `ui-copy Dashboard` lands it in `src/pages/Dashboard/`; rename the folder to the area
-   (`src/pages/Home/`).
-2. Rewrite the descriptor line: `@/fake/api` becomes `@/api/api`.
-3. Read the signed-in user from the project: a `me` read, or the session (`GET /auth/me`).
-4. Swap the tiles' reads for the project's figures; keep a count as the `total` of a one-row page.
-5. Point the links (`/customers`, `/orders`) at the project's routes.
-6. Route: `{ path: '/', name: 'home.dashboard', component: Dashboard, meta: { page: 'home.dashboard', title: 'Dashboard', intent: 'See the figures of the day and what needs attention' } }`.
+1. `node copy.mjs Dashboard` writes it to `src/pages/Dashboard/`; it takes the place of `src/pages/Home/`, which can go.
+2. Read the signed-in user from the project: a `me` read, or the session (`GET /auth/me`).
+3. Swap the tiles' reads for the project's figures; keep a count as the `total` of a one-row page.
+4. Point the links (`/customers`, `/orders`) at the project's routes.
+5. Route: `{ path: '/', name: 'home.dashboard', component: () => import('./pages/Dashboard/Dashboard.vue'), meta: { page: 'home.dashboard', title: 'Dashboard', intent: 'See the figures of the day and what needs attention' } }`.
 
 ## Gotchas
 

@@ -54,9 +54,8 @@ one link whose name is all its text.
 
 ## When copying
 
-1. `ui-copy Directory` lands it in `src/pages/Directory/`; rename the folder to the area.
-2. Rewrite the descriptor line: `@/fake/api` becomes `@/api/api`.
-3. Choose three facts per card at most: a name, a place, a state with one figure. Point `/customers/:id` at the project's route.
+1. `node copy.mjs Directory --as member,members` writes it to `src/pages/Members/`, renamed.
+2. Choose three facts per card at most: a name, a place, a state with one figure. Point `/customers/:id` at the project's route.
 
 ## Gotchas
 

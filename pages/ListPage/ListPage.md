@@ -57,21 +57,21 @@ Do not load:
 
 ## When copying
 
-`ui-copy` puts the folder into `src/pages/<Area>/`. Then:
+`node copy.mjs ListPage --as invoice,invoices` writes the folder to `src/pages/Invoices/` with `customer` renamed everywhere: files, message
+keys, `data-page`, routes, calls, the storage key, the export's file name. What is left is a customer's fields:
 
-1. Rename `customers` to the entity everywhere: the file `customers.list.ts`, the message keys
-   `customers.list.*`, `data-page="customers.list"`, the route names `customers.list` and
-   `customers.detail`, the storage key `customers.list.columns`, the export file name.
-2. Rewrite the one descriptor import in `ListPage.vue` and in `customers.list.ts`: the line under
-   `// In a project:` replaces the `@/fake/api` line (`ui-copy` does it).
-3. Edit `customers.list.ts`: columns of the resource, its facets (fields from the generated
-   filters, `array` for list fields, `values` for those), the tab field, the row and bulk actions.
-4. Edit the cells (`#cell-<key>`), the drawer's summary and the create form's Fields in
-   `ListPage.vue`, and the call names in `actions.ts`.
-5. One `messages.ts` and one `actions.ts` per folder (D21, D48): when `DetailPage` lands in the
-   same area folder, merge its two files into these.
-6. Add the route: `{ name: 'customers.list', path: '/customers', component: ListPage, meta: {
-   page: 'customers.list', title, intent } }`.
+1. `invoices.list.ts`: the columns and which of them show first, the facets (fields of the filter type, `array` for list fields,
+   `values` for those), the tabs and their field, the row and bulk actions.
+2. `messages.ts`: every key in every language, the words your people use.
+3. `ListPage.vue`: the cells (`#cell-<key>`), the drawer's summary, the create form with its Fields and the draft behind it, `countries`
+   and `users` where the records have neither.
+4. `actions.ts`: the calls with their parameters.
+5. No detail page yet: take out `detailRoute`, the row action that opens it and the drawer's link; the drawer then shows everything.
+6. The route: `{ path: '/invoices', name: 'invoices.list', component: () => import('./pages/Invoices/ListPage.vue'), meta: { page: 'invoices.list',
+   title, intent } }`, and the area in `nav` of `src/App.vue`.
+
+The other pages of the area go into the same folder; the second recipe's texts and actions come as `<Recipe>.messages.ts` and
+`<Recipe>.actions.ts`.
 
 ## Data flow
 
