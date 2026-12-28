@@ -219,3 +219,10 @@ test('underlined words one can press read --ui-link: in a look the accent may sa
     .map(([, selector]) => `${file}: ${selector!.trim()}`))
   expect(wrong).toEqual([])
 })
+
+test('a name registered with @property belongs to its file alone: the browser registers it for the whole page, and var(--name, fallback) then never falls back', () => {
+  const sources = ['ui', 'pages'].flatMap(folder => (readdirSync(join(root, folder), { recursive: true }) as string[]).filter(file => /\.(css|vue)$/.test(file)).map(file => join(folder, file))).map(file => [file, readFileSync(join(root, file), 'utf8')] as const)
+  for (const [home, source] of sources) {
+    for (const [, name] of source.matchAll(/@property\s+(--[\w-]+)/g)) expect(sources.filter(([file, text]) => file !== home && new RegExp(`${name}\\b(?!-)`).test(text)).map(([file]) => `${name} in ${file}`)).toEqual([])
+  }
+})

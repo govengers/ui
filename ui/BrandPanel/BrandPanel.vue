@@ -34,9 +34,9 @@ defineSlots<{ logo?: () => unknown; default?: () => unknown }>()
 
 <style scoped>
 /* The chrome of the theme that is on, as a colour: the words have the night's (color-scheme), and there the token would be another one. */
-@property --_ground { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --_brand-ground { syntax: "<color>"; inherits: true; initial-value: transparent; }
 .ui-brand-panel {
-  --_ground: var(--ui-chrome);
+  --_brand-ground: var(--ui-chrome);
   /* What stands on it and writes in ink writes in the ink of this ground. */
   --ui-ink: var(--ui-on-chrome);
   --ui-ink-2: var(--ui-on-chrome);
@@ -49,7 +49,7 @@ defineSlots<{ logo?: () => unknown; default?: () => unknown }>()
   width: 100%;
   min-height: 100%;
   overflow: hidden;
-  background: var(--_ground);
+  background: var(--_brand-ground);
   color: var(--ui-on-chrome);
   print-color-adjust: exact;
 }
@@ -58,7 +58,7 @@ defineSlots<{ logo?: () => unknown; default?: () => unknown }>()
 .ui-brand-panel__art { width: 100%; height: 100%; min-height: 0; object-fit: cover; }
 /* A picture gives way to the words; it has no height of its own to insist on. */
 img.ui-brand-panel__art { position: absolute; inset: 0; }
-.ui-brand-panel:has(> img) > .ui-brand-panel__words { position: relative; grid-row: 2; background: var(--_ground); }
+.ui-brand-panel:has(> img) > .ui-brand-panel__words { position: relative; grid-row: 2; background: var(--_brand-ground); }
 /* A remnant of a drawing is none: it needs 3rem. */
 div.ui-brand-panel__art { container-type: size; }
 .ui-brand-panel__drawing { display: none; height: 100%; background: var(--ui-brand-mark); mask: var(--ui-brand-pattern); }
@@ -69,8 +69,8 @@ div.ui-brand-panel__art { container-type: size; }
   .ui-brand-panel:not([data-plain], [data-shape="band"]) {
     gap: var(--ui-sheet-inset);
     background: none;
-    & > .ui-brand-panel__art { grid-row: 1 / 2; border-radius: var(--ui-radius-card); background: var(--_ground); }
-    & > .ui-brand-panel__words { grid-row: 2; border-radius: var(--ui-radius-card); background: var(--_ground); }
+    & > .ui-brand-panel__art { grid-row: 1 / 2; border-radius: var(--ui-radius-card); background: var(--_brand-ground); }
+    & > .ui-brand-panel__words { grid-row: 2; border-radius: var(--ui-radius-card); background: var(--_brand-ground); }
   }
 }
 
