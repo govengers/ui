@@ -122,7 +122,7 @@ onBeforeUnmount(stay)
     @focusout.stop
     @click.stop
   >
-    <div class="ui-option-panel__tall"><slot /></div>
+    <div class="ui-option-panel__tall" :data-done="done || undefined"><slot /></div>
     <template v-if="done" #actions><Button variant="primary" @click="emit('close', 'sheet')">{{ t('ui.done') }}</Button></template>
   </Sheet>
   <div v-else-if="shown" ref="panel" popover="manual" class="ui-option-panel ui-panel" :role="role" :aria-label="role && title" @input.stop @change.stop @click.stop>
@@ -153,8 +153,20 @@ onBeforeUnmount(stay)
 }
 .ui-option-panel:popover-open, .ui-option-panel__content { display: flex; flex-direction: column; min-height: 0; }
 
-/* As high whatever is found, so that nothing jumps under the finger; the search field stays on top. */
-.ui-option-panel__tall { --ui-option-h: max(3rem, var(--ui-control-h)); display: flex; flex-direction: column; height: min(70dvh, 100dvh - var(--ui-keyboard, 0px) - 7rem); margin: calc(-1 * var(--ui-card-p)); }
+/* As high whatever is found, so that nothing jumps under the finger; the search field stays on top. It
+   fills the body of the Sheet to its edges, and head and foot always have room beside it: a body that
+   scrolled as well would take the search field along. */
+.ui-option-panel__tall {
+  --ui-option-h: max(3rem, var(--ui-control-h));
+  --_frame: 4.5rem;
+  display: flex;
+  flex-direction: column;
+  height: min(70dvh, 90dvh - var(--_frame), 100dvh - var(--ui-keyboard, 0px) - var(--ui-space-4) - var(--_frame));
+  margin: var(--ui-sticky-top) calc(-1 * var(--ui-card-p)) var(--ui-sticky-bottom);
+  /* Of the page, however small the text of a cell it was opened from. */
+  font-size: var(--ui-text-md);
+}
+.ui-option-panel__tall[data-done] { --_frame: 9.75rem; }
 .ui-option-panel__tall :deep(:is(.ui-option-list__rows, .ui-option-list__waiting)) { flex: 1 1 auto; max-height: none; padding-inline: calc(var(--ui-card-p) - var(--ui-space-2)); }
 .ui-option-panel__tall :deep(:is(.ui-option-list__search, .ui-option-list__line, .ui-option-list__nothing, .ui-option-list__footer)) { padding-inline: var(--ui-card-p); }
 .ui-option-panel__tall :deep(.ui-option-list__search) { min-height: 3rem; }
