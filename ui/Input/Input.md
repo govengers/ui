@@ -30,6 +30,8 @@ a button that clears it. Put it inside a `Field` for label, hint, error and coun
 - One of a fixed set: [RadioGroup](../RadioGroup/RadioGroup.md), [Select](../Select/Select.md), or
   [Combobox](../Combobox/Combobox.md) for a long list.
 - A date or a time of the day: [DateField](../DateField/DateField.md), [TimeField](../TimeField/TimeField.md).
+  Input has no `type="date"` and no `type="time"`: the browser's own picker looks like no look, and
+  nobody can type "next friday" into it.
 - A period with a start and an end: [RangePicker](../blocks/RangePicker/RangePicker.md).
 - A file: [FileUpload](../blocks/FileUpload/FileUpload.md).
 
@@ -54,15 +56,15 @@ Do not load:
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `modelValue` | `string \| null` | `''` | a date is `2026-11-02`, as `<input type="date">` has it |
-| `type` | `text \| email \| password \| search \| url \| tel \| date \| time \| datetime-local` | `text` | native types only. The last three open the browser's own picker, which looks like no look: a [DateField](../DateField/DateField.md) or [TimeField](../TimeField/TimeField.md) is the way for a form |
+| `modelValue` | `string \| null` | `''` | |
+| `type` | `text \| email \| password \| search \| url \| tel` | `text` | |
 | `name` | `string` | none | the agent's handle for the field (D23); always set it in forms |
 | `size` | `sm \| md \| lg` | `md` | the height of the Button of the same size |
 | `align` | `start \| end` | `start` | `end` for figures that stand under each other |
 | `limit` | `number` | none | most characters. The Field counts, nothing is cut off, and a longer text is refused with how much is too much |
 | `clearable` | `boolean` | `false` | an X that empties it while there is text; a search has one anyway |
 | `loading` | `boolean` | `false` | what was typed is being looked up or checked: a turning mark at the end, after `--ui-loading-delay` |
-| `placeholder`, `disabled`, `readonly`, `autocomplete`, `min`, `max`, `step` | native | | passed through |
+| `placeholder`, `disabled`, `readonly`, `autocomplete` | native | | passed through |
 | `inputmode`, `enterkeyhint`, `pattern`, `minlength`, `maxlength`, `autocapitalize`, `spellcheck` | native attributes | | not props: they land on the `<input>` like every attribute (D49) |
 
 A one-time code, a new password, a search:

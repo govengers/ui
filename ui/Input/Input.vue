@@ -12,7 +12,7 @@ defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(defineProps<{
   modelValue?: string | null | undefined
-  type?: 'text' | 'email' | 'password' | 'search' | 'url' | 'tel' | 'date' | 'time' | 'datetime-local' | undefined
+  type?: 'text' | 'email' | 'password' | 'search' | 'url' | 'tel' | undefined
   name?: string | undefined
   placeholder?: string | undefined
   disabled?: boolean | undefined
@@ -21,9 +21,6 @@ const props = withDefaults(defineProps<{
   /** `end`: figures that stand under each other. */
   align?: 'start' | 'end' | undefined
   autocomplete?: string | undefined
-  min?: number | string | undefined
-  max?: number | string | undefined
-  step?: number | string | undefined
   /** Most characters: counted in the Field, nothing is cut off. */
   limit?: number | undefined
   /** A button that empties it; a search has one anyway. */
@@ -50,7 +47,6 @@ const checkText = useTextRules(input, () => props.limit, () => props.type === 'p
 
 const revealed = ref(false)
 const actualType = computed(() => (props.type === 'password' && revealed.value ? 'text' : props.type))
-const picker = computed(() => (props.type === 'time' ? 'clock' : props.type.startsWith('date') ? 'calendar' : undefined))
 const clears = computed(() => (props.clearable || props.type === 'search') && Boolean(props.modelValue) && !props.disabled && !props.readonly)
 
 function onInput(): void {
@@ -111,9 +107,6 @@ defineExpose({ focus: () => input.value?.focus(), select: () => input.value?.sel
       :disabled="disabled"
       :readonly="readonly"
       :autocomplete="autocomplete"
-      :min="min"
-      :max="max"
-      :step="step"
       @input="onInput"
       @keydown="lookAtCaps"
       @keyup="lookAtCaps"
@@ -132,7 +125,6 @@ defineExpose({ focus: () => input.value?.focus(), select: () => input.value?.sel
     <button v-if="type === 'password'" type="button" class="ui-input__button" :disabled="disabled" :aria-label="revealed ? t('ui.hidePassword') : t('ui.showPassword')" @click="revealed = !revealed">
       <Icon :name="revealed ? 'eye-off' : 'eye'" />
     </button>
-    <Icon v-else-if="picker" :name="picker" class="ui-input__picker" />
   </div>
 </template>
 
@@ -143,7 +135,7 @@ defineExpose({ focus: () => input.value?.focus(), select: () => input.value?.sel
 
 .ui-input__affix { display: inline-flex; align-items: center; padding-inline: var(--ui-control-px); color: var(--ui-muted); white-space: nowrap; user-select: none; unicode-bidi: plaintext; }
 /* The marks step back with the value. */
-.ui-input:has(> .ui-control__native:disabled) :is(.ui-input__affix > svg, .ui-input__picker) { color: var(--ui-disabled-ink); }
+.ui-input:has(> .ui-control__native:disabled) .ui-input__affix > svg { color: var(--ui-disabled-ink); }
 .ui-input__affix + .ui-control__native { padding-inline-start: 0; }
 .ui-input__affix:has(+ .ui-control__native) { padding-inline-end: var(--ui-space-1); }
 .ui-input__affix:has(> svg):has(+ .ui-control__native) { padding-inline-end: var(--ui-space-2); }
@@ -180,17 +172,6 @@ defineExpose({ focus: () => input.value?.focus(), select: () => input.value?.sel
 /* A fast answer shows nothing. */
 .ui-input__busy.ui-input-part-enter-active { transition-delay: var(--ui-loading-delay); }
 
-/* The browser's own marks: its X and its arrows go, its calendar button lies unseen over our icon. */
+/* The browser's own X goes, ours stands there. */
 .ui-control__native::-webkit-search-cancel-button { display: none; }
-.ui-input__picker { display: none; }
-@supports selector(::-webkit-calendar-picker-indicator) {
-  /* A date reads from left to right in every language, and the browser's button stands behind it. */
-  .ui-input:has(> .ui-input__picker) { direction: ltr; }
-  .ui-input:has(> .ui-input__picker) .ui-control__native { padding-inline-end: 0; }
-  .ui-input__picker { display: block; position: absolute; inset-inline-end: calc((var(--ui-control-h) - var(--ui-icon-md)) / 2 - var(--ui-border-width)); color: var(--ui-muted); pointer-events: none; }
-  /* Nothing to choose where nothing can be changed. */
-  .ui-control__native[readonly] ~ .ui-input__picker, .ui-control__native[readonly]::-webkit-calendar-picker-indicator { display: none; }
-  .ui-control__native::-webkit-datetime-edit { margin-inline-start: -1px; }
-  .ui-control__native::-webkit-calendar-picker-indicator { width: var(--ui-control-h); height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
-}
 </style>

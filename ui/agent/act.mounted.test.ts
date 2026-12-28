@@ -4,6 +4,7 @@ import { defineComponent, h, reactive } from 'vue'
 import { mount, settle } from '../../scripts/test/mount'
 import Checkbox from '../Checkbox/Checkbox.vue'
 import Combobox from '../Combobox/Combobox.vue'
+import DateField from '../DateField/DateField.vue'
 import Field from '../Field/Field.vue'
 import Input from '../Input/Input.vue'
 import RadioGroup from '../RadioGroup/RadioGroup.vue'
@@ -30,7 +31,7 @@ const Form = defineComponent({
     return () => h('form', { novalidate: true, onSubmit: (event: Event) => event.preventDefault() }, [
       h(Field, { label: 'Name', required: true, error: own.name === 'bad' ? 'Too short.' : undefined }, () => h(Input, bind('name'))),
       h(Field, { label: 'Note' }, () => h(Textarea, bind('note'))),
-      h(Field, { label: 'Customer since' }, () => h(Input, { ...bind('since'), type: 'date' })),
+      h(Field, { label: 'Customer since' }, () => h(DateField, bind('since'))),
       h(Field, { label: 'Terms of payment' }, () => h(Select, { ...bind('terms'), options: options('14 days', '30 days'), placeholder: 'Choose' })),
       h(Checkbox, { ...bind('statement'), label: 'One invoice a month' }),
       h(Switch, { ...bind('reminders'), label: 'Reminders' }),
@@ -82,9 +83,9 @@ test('a field for several takes one more with each value, and refuses what it do
   expect(model.to).toEqual(['bo-li', 'ina-berg'])
 }, 8000)
 
-test('letters are spelled in texts only; a date, a list and a tick take their value at once', () => {
+test('letters are spelled in what is typed, a date too; a list and a tick take their value at once', () => {
   const { at } = form()
-  expect(['name', 'note', 'since', 'terms', 'statement', 'country'].map(field => spelled(at(field)))).toEqual([true, true, false, false, false, true])
+  expect(['name', 'note', 'since', 'terms', 'statement', 'country'].map(field => spelled(at(field)))).toEqual([true, true, true, false, false, true])
 })
 
 test('blocked: disabled for a press and a value, the rest for a value only', () => {
