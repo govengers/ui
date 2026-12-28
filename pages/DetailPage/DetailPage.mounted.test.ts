@@ -1,6 +1,7 @@
 // DetailPage mounted (D69): one next step that goes by the status, with a reason and a way back; the way to this
 // customer's orders; a new order that begins with the last one; the details in place, with what a colleague
-// changed meanwhile; to the next customer; and a delete that never asks about edits to somebody who is gone (D96).
+// changed meanwhile; to the next customer; a delete that never asks about edits to somebody who is gone (D96); and
+// the picture of the place.
 import { afterEach, expect, test } from 'bun:test'
 import { defineComponent, h, type Component } from 'vue'
 import { RouterView, useRouter, type Router } from 'vue-router'
@@ -16,7 +17,7 @@ afterEach(() => {
   forgetWays()
 })
 
-async function open(url: string) {
+async function open(url: string, more: Record<string, unknown> = {}) {
   let router!: Router
   const view = mount(defineComponent({
     setup() {
@@ -24,7 +25,7 @@ async function open(url: string) {
       provideUndo()
       const empty = { render: () => null }
       router.addRoute({ name: 'customers.list', path: '/customers', component: empty })
-      router.addRoute({ name: 'customers.detail', path: '/customers/:id', component: DetailPage as Component, props: true })
+      router.addRoute({ name: 'customers.detail', path: '/customers/:id', component: DetailPage as Component, props: (to: { params: Record<string, unknown> }) => ({ id: to.params['id'], ...more }) })
       router.addRoute({ name: 'orders.list', path: '/orders', component: empty })
       router.addRoute({ name: 'orders.detail', path: '/orders/:id', component: empty })
       return () => h(RouterView)
@@ -150,4 +151,19 @@ test('nobody with this address: it says so and leads back', async () => {
   const view = await open('/customers/nobody')
   expect(view.root.querySelector('.ui-empty-state')!.textContent).toContain('This customer does not exist')
   expect(view.root.querySelector('.ui-page-header [data-variant="primary"]')).toBeNull()
+})
+
+test('with `pictures` the place stands over the details; none is asked for, and one that does not come leaves no hole', async () => {
+  const view = await open('/customers/cus-002', { pictures: true })
+  const picture = () => view.root.querySelector<HTMLImageElement>('.details > img')
+  expect(picture()!.getAttribute('src')).toBe(view.customer('cus-002')!.picture)
+  picture()!.dispatchEvent(new Event('error'))
+  await settle(2)
+  expect(picture()).toBeNull()
+  // The next one has a picture of its own, and that one gets its chance.
+  await view.router.push('/customers/cus-003')
+  await settle(10)
+  expect(picture()!.getAttribute('src')).toBe(view.customer('cus-003')!.picture)
+
+  expect((await open('/customers/cus-002')).root.querySelector('.details > img')).toBeNull()
 })

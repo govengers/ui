@@ -110,6 +110,7 @@ export function lookMarkdown(collection: Collection, look: Look, data = lookData
       row('Frame', `${card('AppShell')} with \`layout="${look.shell}"\``),
       row('Start page', `${card(look.dashboard)}${look.pictures ? ' with `pictures`' : ''}`),
       row('Main list', card(look.list)),
+      ...(look.pictures ? [row('A customer', `${card('DetailPage')} with \`pictures\``)] : []),
       row('Sign-in', look.pattern === 'none' ? `${card('LoginPage')} without an aside` : `${card('LoginPage')} with \`<BrandPanel>\` in its \`aside\` slot; the preset brings its drawing (${look.pattern})`),
     ].join('\n'),
     '## Letters',

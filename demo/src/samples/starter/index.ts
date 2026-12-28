@@ -21,7 +21,7 @@ const views: RouteRecordRaw[] = [
     path: '/customers',
     children: [
       { path: '', name: 'customers.list', component: () => import('./CustomersView.vue'), meta: { title: 'starter.nav.customers' } },
-      { path: ':id', name: 'customers.detail', component: () => import('../../../../pages/DetailPage/DetailPage.vue'), props: true },
+      { path: ':id', name: 'customers.detail', component: () => import('./CustomerView.vue'), props: true },
     ],
   },
   {

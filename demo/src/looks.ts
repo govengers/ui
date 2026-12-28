@@ -12,7 +12,7 @@ export interface Look {
   pattern: 'herringbone' | 'signals' | 'account book' | 'loading bays' | 'depth lines' | 'planting plan' | 'round tiles' | 'none'
   dashboard: 'Dashboard' | 'FigureDashboard' | 'MosaicDashboard' | 'WatchDashboard'
   list: 'ListPage' | 'Directory'
-  /** Its start page shows the work of the day as pictures (`pictures` of MosaicDashboard). */
+  /** Its start page shows the work of the day as pictures, and a customer the place (`pictures` of MosaicDashboard and DetailPage). */
   pictures?: true
   /** The look whose faces it shows (ui/fonts/<name>.css), for a look derived from a brand. */
   fonts?: string

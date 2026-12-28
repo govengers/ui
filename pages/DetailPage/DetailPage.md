@@ -80,6 +80,7 @@ texts and actions are called `DetailPage.messages.ts` and `DetailPage.actions.ts
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `id` | `string` | required | the record; the route passes it (`props: true`) |
+| `pictures` | `boolean` | `false` | a picture of the place (`customer.picture`) over the details: for a product whose people know their customers by sight, together with [Directory](../Directory/Directory.md) as its list |
 
 ## What it does
 
@@ -98,7 +99,8 @@ texts and actions are called `DetailPage.messages.ts` and `DetailPage.actions.ts
 
 The parts are Cards, so the look decides whether they are boxes or sections under a rule. From 64rem on the details stand
 beside the rest. Where a look carries the titles of Cards in a margin (`--ui-card-title: beside`) all parts stand under each other
-and their titles in one line. On a phone the order is the same: figures, orders, details, activity.
+and their titles in one line. On a phone the order is the same: figures, orders, details, activity. A picture belongs to the
+details: over them, between a phone and 64rem beside them.
 
 ## States
 
@@ -109,6 +111,7 @@ and their titles in one line. On a phone the order is the same: figures, orders,
 | `forbidden` | that it is not for this person, and the way back |
 | the record failed | why, with Retry; nothing else |
 | one part failed | that part says so, with its own Retry; the others stay |
+| `pictures`, and there is none or it does not come | the details alone, no hole |
 
 ## Keys
 

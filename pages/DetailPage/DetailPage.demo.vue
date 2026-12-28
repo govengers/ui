@@ -22,6 +22,10 @@ provideUndo()
     <div class="frame"><InWorld :world="starter"><DetailPage id="cus-085" /></InWorld></div>
   </section>
   <section>
+    <h2>With <code>pictures</code>, for somebody who knows the place by sight</h2>
+    <div class="frame"><InWorld :world="starter"><DetailPage id="cus-002" pictures /></InWorld></div>
+  </section>
+  <section>
     <h2>While the customer loads</h2>
     <div class="frame"><InWorld :world="starter" show="loading"><DetailPage id="cus-006" /></InWorld></div>
   </section>

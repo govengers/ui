@@ -16,6 +16,7 @@ import { useConfirm } from '../../ui/Dialog/confirm'
 import EmptyState from '../../ui/EmptyState/EmptyState.vue'
 import Page from '../../ui/Page/Page.vue'
 import PageHeader, { type PageAction } from '../../ui/PageHeader/PageHeader.vue'
+import Skeleton from '../../ui/Skeleton/Skeleton.vue'
 import { toast } from '../../ui/Toast/toast'
 import { useAgentAction } from '../../ui/agent/registry'
 import RecordNav from '../../ui/blocks/RecordNav/RecordNav.vue'
@@ -34,8 +35,8 @@ import { messages } from './messages'
 import NewOrder from './NewOrder.vue'
 import StatusDialog from './StatusDialog.vue'
 
-/** The route passes its params as props (`props: true`). */
-const props = defineProps<{ id: string }>()
+/** The route passes its params as props (`props: true`). `pictures`: their place over the details, for a product whose people know it by sight. */
+const props = defineProps<{ id: string; pictures?: boolean }>()
 // Global scope merges the folder's messages into the app's, so one t resolves page and ui.* keys.
 const { t, locale } = useI18n({ useScope: 'global', messages })
 const route = useRoute()
@@ -48,6 +49,9 @@ const users = useLiveList(live.users)
 const { data: orders } = useLive(live.ordersSum, () => ({ filter: { where: { field: 'customerId', op: 'eq' as const, value: props.id } } }))
 const missing = computed(() => (error.value === undefined ? undefined : error.value instanceof ApiError && error.value.code === 'not_found' ? 'not-found' : error.value instanceof ApiError && error.value.code === 'forbidden' ? 'no-access' : customer.value === undefined ? 'failed' : undefined))
 const back = computed(() => backTo('customers', router.resolve({ name: 'customers.list' }).path, props.id))
+
+/** The picture that did not come: a hole says less than nothing. */
+const broken = ref<string>()
 
 // The list's menu says Edit, too: it leads here with `edit`, which is no part of the address of a customer.
 const editing = ref(route.query['edit'] !== undefined)
@@ -122,7 +126,11 @@ useAgentAction(deleteCustomer, () => remove())
       <div class="record" data-panes>
         <CustomerFigures :id="id" />
         <CustomerOrders :id="id" />
-        <CustomerDetails v-model:editing="editing" class="details" :customer="customer" :users="users.items.value" :noted="customer?.status === 'onHold'" />
+        <div class="details">
+          <Skeleton v-if="pictures && !customer" shape="rect" class="details__picture" height="auto" />
+          <img v-else-if="pictures && customer?.picture && customer.picture !== broken" :key="customer.picture" class="details__picture" :src="customer.picture" alt="" @error="broken = customer.picture">
+          <CustomerDetails v-model:editing="editing" :customer="customer" :users="users.items.value" :noted="customer?.status === 'onHold'" />
+        </div>
         <CustomerHistory :id="id" :users="users.items.value" />
       </div>
     </template>
@@ -135,7 +143,13 @@ useAgentAction(deleteCustomer, () => remove())
 </template>
 
 <style scoped>
-.record { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-grid-gap); align-items: start; }
+.record, .details { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-grid-gap); align-items: start; }
+.details__picture { width: 100%; max-width: 24rem; aspect-ratio: 16 / 10; border-radius: var(--ui-radius-card); object-fit: cover; }
+/* Between a phone and two columns the picture stands beside the words, not over half of them. */
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+  .details:has(> .details__picture) { grid-template-columns: minmax(0, 1fr) 17rem; }
+  .details__picture { order: 1; }
+}
 /* Who they are stands beside the rest, as high as it is: the last row takes what is left. */
 @media (min-width: 64rem) {
   .record { grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem); grid-template-rows: auto auto 1fr; }
