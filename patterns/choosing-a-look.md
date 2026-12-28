@@ -23,7 +23,7 @@ measures it, and copies the instruction for a coding agent.
 | `soft` | Products a small team opens a few times a day: few things at once, said in whole sentences. | sidebar | round tiles | MosaicDashboard | ListPage |
 | `paper` | Hospitality, services and documents: warm, calm, one sheet to read at a time. | top | herringbone | FigureDashboard | ListPage |
 | `slate` | Technical products and consoles, where many rows and several panes are in view at once. | bar | signals | WatchDashboard | ListPage |
-| `ledger` | Finance, law and administration: figures first, everything ruled. | top | account book | FigureDashboard | ListPage |
+| `ledger` | Finance, law and administration: columns that add up, ruled like an account book. | top | account book | FigureDashboard | ListPage |
 | `signal` | Workshops, warehouses and events: read from a step away, pressed with gloves on. | tiles | loading bays | MosaicDashboard | ListPage |
 | `harbour` | Operations, dispatch and monitoring: open all day, what waits for somebody comes first. | sidebar | depth lines | WatchDashboard | ListPage |
 | `orchard` | Clubs, communities and shops, where people look for a face or a place. | top | planting plan | MosaicDashboard | Directory |
@@ -48,6 +48,12 @@ columns and groups lie on the page, so put no box around a table.
 tab, a row, a tick. A page never uses the green for "good"; that is the pine of `success`. The look lives from
 pictures: customers, members and houses get a face or a photograph before the first one is shown to anybody.
 
+`ledger` has one rule for everything: what can be pressed has a box, what can be written on is a line, the rest stands
+between rules. So a page of yours gets no box around a group and no ground behind a section (a `Card` is one already).
+Amounts stand at the end of their row, where they get the serif and the double line in front of them, and a list of
+amounts ends with its sum (`total-<key>` on [Table](../ui/Table/Table.md), `whole` on [BarList](../ui/BarList/BarList.md)).
+A figure at the head of a page leads to the list it was added up from.
+
 ## Not when
 
 | Preset | It is the wrong one when | Take |
@@ -56,7 +62,7 @@ pictures: customers, members and houses get a face or a photograph before the fi
 | `soft` | Tables with many columns are open all day, or charts are the work: the room between things costs rows, and colour is kept for messages. | `neutral` |
 | `paper` | Tables need every column the screen has, or many states have to be told apart at a glance. | `harbour` |
 | `slate` | People come now and then, or read long texts: it is dense, and nothing in it welcomes them. | `neutral` |
-| `ledger` | The page lives from pictures and faces, or has to feel quick and playful. | `orchard` |
+| `ledger` | Nothing on it is counted or added up, or it lives from pictures and faces: the rules then part empty sheets. | `orchard` |
 | `signal` | People sit in front of it for hours and read text. | `neutral` |
 | `harbour` | Nothing on it is ever late or waiting: then the watch has nothing to say. | `ledger` |
 | `orchard` | Long tables all day, money or law: the round shapes take room and weight from the figures. | `ledger` |
