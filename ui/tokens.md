@@ -58,17 +58,17 @@ From the page upwards. Text on any of them is an ink token.
 | `--ui-surface-3` | the same, pressed |
 | `--ui-sunk` | lower than the page: a well, a code block |
 | `--ui-raised`, `--ui-raised-line` | what floats over the page (Menu, Dialog, Toast) and its line; in the dark lighter than a card |
-| `--ui-modal-head`, `--ui-modal-head-scheme` | the head of a Dialog or Sheet, a band where a look wants one. `dark`: also by day |
+| `--ui-modal-head`, `--ui-modal-head-scheme` | the head of a Dialog or Sheet as a band; `dark` also by day |
 | `--ui-selected`, `--ui-on-selected`, `--ui-selected-page` | a chosen row, option or item, never the hover ground; the last on the page itself |
-| `--ui-current`, `--ui-on-current`, `--ui-on-current-count`, `--ui-current-line` | what is on in a control: a segment, a page, a pressed Button; its words, number, line |
-| `--ui-chrome`, `--ui-on-chrome`, `--ui-chrome-scheme` | the frame: top bar, brand panel. `dark`: also by day; `inherit` where it is pale |
+| `--ui-current`, `--ui-on-current`, `--ui-on-current-count`, `--ui-current-line` | what is on in a control: a segment, a pressed Button; its words, number, line |
+| `--ui-chrome`, `--ui-on-chrome`, `--ui-chrome-scheme` | the frame: top bar, brand panel; `dark` also by day, `inherit` where it is pale |
 | `--ui-bare`, `--ui-on-bare` | the top bar of a page without navigation: the sign-in |
-| `--ui-brand-pattern`, `--ui-brand-mark` | the look's drawing on a `BrandPanel` (a `mask`) and its colour, 3:1 on the chrome |
-| `--ui-brand-small`, `--ui-brand-parts` | how small the drawing may get where it has little height, `1` cuts it off; on `one` ground or as tiles `apart` |
+| `--ui-brand-pattern`, `--ui-brand-mark` | the look's drawing on a `BrandPanel` (a `mask`) and its colour |
+| `--ui-brand-small`, `--ui-brand-parts` | how small the drawing may get, `1` cuts it off; on `one` ground or as tiles `apart` |
 | `--ui-scrim` | behind a Dialog or Sheet |
 | `--ui-track` | the empty part of a bar, a ring, a meter, a slider |
 | `--ui-skeleton` | a placeholder; shows on every ground |
-| `--ui-paper`, `--ui-on-paper`, `--ui-paper-line`, `--ui-paper-mark` | a printed page on the screen, light in both themes; the mark: a highlighted passage |
+| `--ui-paper`, `--ui-on-paper`, `--ui-paper-line`, `--ui-paper-mark` | a printed page, light in both themes; a highlighted passage |
 | `--ui-text-selection` | text somebody selects |
 
 ## Ink and lines
@@ -76,15 +76,15 @@ From the page upwards. Text on any of them is an ink token.
 | Token | For |
 |-------|-----|
 | `--ui-ink` | headings, values, what is read first |
-| `--ui-ink-2` | running text beside a heading, labels |
-| `--ui-muted` | what may be skipped: dates, hints, units. 4.5:1 |
+| `--ui-ink-2` | running text, labels |
+| `--ui-muted` | what may be skipped: dates, hints, units |
 | `--ui-placeholder` | an example inside an empty field |
 | `--ui-disabled-ink`, `--ui-disabled-opacity` | what cannot be used now; opacity for a whole control |
 | `--ui-border` | around a card or a table |
 | `--ui-border-strong` | around a field or a Button: 3:1 to the ground |
 | `--ui-field-ground` | in a field that can be filled in |
 | `--ui-field-line-hover` | around a field under the pointer |
-| `--ui-field-autofill` | a field the browser filled in, in place of its blue |
+| `--ui-field-autofill` | a field the browser filled in |
 | `--ui-field-ink` | what somebody wrote or chose in a field; read only keeps `--ui-ink` |
 | `--ui-field-focus` | the ground of the field one types in |
 | `--ui-divider` | between two rows or two parts of one surface |
@@ -95,17 +95,17 @@ From the page upwards. Text on any of them is an ink token.
 |-------|-----|
 | `--ui-accent`, `--ui-accent-hover`, `--ui-accent-active` | what is on: a tick, a switch, the tab line; no ground of a region |
 | `--ui-link`, `--ui-link-hover` | words one can press: a link, the quiet Button of a row |
-| `--ui-link-name` | a name, a figure, a word of a sentence that leads somewhere: the ink around it, or the colour of links |
+| `--ui-link-name` | a name that leads somewhere, if not in the ink around it |
 | `--ui-on-accent` | text and ticks on the accent |
-| `--ui-accent-soft`, `--ui-on-accent-soft` | a tint for what belongs to a choice: a Badge, a drop target |
+| `--ui-accent-soft`, `--ui-on-accent-soft` | a tint for a choice: a Badge, a drop target |
 | `--ui-focus`, `--ui-focus-band` | the focus ring; what fills the gap to a Button, a tick, a Switch |
-| `--ui-primary`, `--ui-primary-hover`, `--ui-primary-active`, `--ui-on-primary` | the one primary Button of a page: the accent, or a colour of its own |
+| `--ui-primary`, `--ui-primary-hover`, `--ui-primary-active`, `--ui-on-primary` | the one primary Button of a page |
 | `--ui-button-word`, `--ui-button-word-hover` | the words of a ghost Button |
 | `--ui-button-ground`, `--ui-button-line`, `--ui-button-hover`, `--ui-button-press`, `--ui-button-on-line` | every other Button, at rest, touched, on; without a line mixed from the ink |
 
 ## States
 
-Each state has the same parts. A state is never colour alone: a word or an icon stands beside it.
+A state is never colour alone: a word or an icon stands beside it.
 
 | Part | For |
 |------|-----|
@@ -147,7 +147,7 @@ A good or bad value takes a state, not a chart colour.
 | `--ui-text-sm` (14 px) | table cells, notes, messages, small controls |
 | `--ui-text-md` (16 px) | the page; 15 px in compact density |
 | `--ui-text-lg` (18 px) | the title of a card, a dialog, a sheet |
-| `--ui-text-xl` (22 px) | the name of a record beside its list, the sign-in title, mostly a page's title on a phone |
+| `--ui-text-xl` (22 px) | the name of a record beside its list, the sign-in, mostly a page's title on a phone |
 | `--ui-text-2xl` (28 px) | a page title, the value of a status tile |
 | `--ui-text-3xl` (48 px) | the one headline figure of a page |
 | `--ui-weight-normal`, `--ui-weight-medium`, `--ui-weight-semibold` | text; labels and controls; titles |
@@ -175,7 +175,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-icon-sm`, `--ui-icon-md`, `--ui-icon-lg`, `--ui-icon-stroke` | 16 beside small text, 20 in controls, 24 alone |
 | `--ui-control-h`, `--ui-control-h-sm`, `--ui-control-h-lg`, `--ui-menu-h`, `--ui-control-px` | the height of Buttons, fields and Menu entries, 44 px for a finger; their inner margin |
 | `--ui-font-menu`, `--ui-menu-weight`, `--ui-menu-text` | letters of a Menu |
-| `--ui-touch-min`, `--ui-touch-floor` | the smallest target for a finger; that size on a touch screen, 0 with a mouse |
+| `--ui-touch-min`, `--ui-touch-floor` | the smallest target for a finger; the same on a touch screen, 0 with a mouse |
 | `--ui-field-text-min` | text in a field: 16 px, or iOS zooms in |
 
 ## Parts a look may draw its own way
@@ -201,7 +201,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-title-narrow` | the title of a page on a phone |
 | `--ui-subtitle-text`, `--ui-subtitle-weight`, `--ui-subtitle-leading` | the line under a page's title |
 | `--ui-tab-line`, `--ui-tab-rule`, `--ui-tab-p` | the line under the current tab, under all, the room beside its words |
-| `--ui-tab-ground`, `--ui-on-tab`, `--ui-on-tab-count`, `--ui-tab-radius`, `--ui-tab-shadow`, `--ui-tab-inset`, `--ui-tab-reach`, `--ui-tab-hang` | or a plate: ground, words, number, shape, distance to the strip, room past the words. Hang 0: the plate stands on the edge, not its word |
+| `--ui-tab-ground`, `--ui-on-tab`, `--ui-on-tab-count`, `--ui-tab-radius`, `--ui-tab-shadow`, `--ui-tab-inset`, `--ui-tab-reach`, `--ui-tab-hang` | or a plate: ground, words, number, shape, distances. Hang 0: the plate stands on the edge, not its word |
 | `--ui-segments` | a SegmentedControl: `frame`, or `trough` with that plate in it |
 | `--ui-item-inset`, `--ui-item-radius`, `--ui-item-rule` | rows of ItemList and Tree: edge to edge with rules, or plates with corners |
 | `--ui-sheet-inset` | how far a Sheet, a dock and the panel of a sign-in stand from the edges; then they have corners |
@@ -209,8 +209,8 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-nav-hover`, `--ui-on-nav-hover`, `--ui-nav-current`, `--ui-on-nav-current` | an entry under the pointer, the page you are on |
 | `--ui-nav-radius`, `--ui-nav-inset`, `--ui-nav-shadow`, `--ui-tabbar-shadow`, `--ui-nav-weight` | an entry's shape, distance to the edge, what the current one adds, also in a phone's tabs |
 | `--ui-sidebar-current`, `--ui-on-sidebar-current`, `--ui-sidebar-shadow` | the current one in a column, where the mark is else the rule under a top bar |
-| `--ui-sidebar-icon` | the icon of an area in a column: `inline-flex`, or `none` for names alone; the folded rail and a phone keep it |
-| `--ui-nav-drop`, `--ui-nav-edge` | how far the current mark goes on toward the page, the line between: `0px` and `--ui-bg` open it |
+| `--ui-sidebar-icon` | `none`: a column of names without icons |
+| `--ui-nav-drop`, `--ui-nav-edge` | how far the current mark goes toward the page, the line between: `0px` and `--ui-bg` open it |
 | `--ui-nav-count`, `--ui-on-nav-count`, `--ui-nav-signal`, `--ui-on-nav-signal` | the number at an entry, at the bell |
 | `--ui-chrome-edge` | the line under a top bar on the chrome |
 | `--ui-nav-corner` | corners of the page where it meets a bar, a column or a phone's tabs |
@@ -219,7 +219,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 
 | Token | For |
 |-------|-----|
-| `--ui-sticky-top`, `--ui-sticky-bottom` | where something sticky stops, under the top bar and above the phone bar |
+| `--ui-sticky-top`, `--ui-sticky-bottom` | where something sticky stops, under the top bar, above the phone bar |
 | `--ui-toast-lift` | what toasts clear at the bottom beside ActionBar and dock: a composer sets it on `<html>` |
 | `--ui-topbar-h`, `--ui-tabbar-h`, `--ui-sidebar-w`, `--ui-sidebar-rail-w`, `--ui-tiles-w`, `--ui-dock-w` | the measures of its bars |
 | `--ui-pagebar-h` | the bar with a page's title once that has scrolled away |
@@ -243,7 +243,7 @@ Use the class; do not write a second transition beside it.
 | Token | For |
 |-------|-----|
 | `--ui-duration-fast`, `--ui-duration`, `--ui-duration-slow` | feedback and leaving; arriving; what crosses the screen |
-| `--ui-duration-move` | a pure change of place |
+| `--ui-duration-move` | a change of place |
 | `--ui-duration-spring`, `--ui-ease-spring` | together, for a part you can grab: a switch, a dropped card |
 | `--ui-ease`, `--ui-ease-out` | from place to place; in and out of the page |
 | `--ui-travel-sm`, `--ui-travel`, `--ui-travel-lg`, `--ui-scale-in` | how far something comes: a digit, a dialog, a step; the size a panel starts at |
