@@ -1,0 +1,101 @@
+.ui-cell-grid { --_w: 2.5rem; --_gap: var(--ui-space-1); --_h: var(--_w); container-type: inline-size; min-width: 0; width: 100%; font-size: var(--ui-text-xs); color: var(--ui-ink-2); }
+.ui-cell-grid[data-size="sm"] { --_w: var(--ui-space-6); --_gap: 0.1875rem; }
+.ui-cell-grid[data-size="lg"] { --_w: 4.5rem; --_h: 3rem; --_gap: 0.375rem; font-size: var(--ui-text-sm); }
+@media (pointer: coarse) {
+  .ui-cell-grid[data-opens]:is([data-size="sm"], [data-size="md"]) { --_w: var(--ui-touch-min); }
+}
+
+.ui-cell-grid__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ui-space-1) var(--ui-space-5); margin-block-end: var(--ui-space-3); font-size: var(--ui-text-sm); }
+.ui-cell-grid__head:has(> .ui-cell-grid__found:only-child:empty) { display: none; }
+.ui-cell-grid__found { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
+.ui-cell-grid__legend { display: flex; flex-wrap: wrap; gap: var(--ui-space-1) var(--ui-space-5); margin: 0; padding: 0; list-style: none; }
+.ui-cell-grid__entry { display: inline-flex; align-items: center; gap: var(--ui-space-2); font-size: inherit; }
+.ui-cell-grid__entry b { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
+.ui-cell-grid__key { display: inline-grid; place-items: center; width: var(--ui-space-5); height: var(--ui-space-5); border-radius: min(var(--ui-radius-sm), var(--ui-space-1)); }
+button.ui-cell-grid__entry { min-height: var(--ui-control-h-sm); margin: 0; padding: 0 var(--ui-space-2); border: 0; border-radius: var(--ui-radius-control); background: none; color: inherit; transition: background-color var(--ui-duration-fast) var(--ui-ease); }
+.ui-cell-grid__legend:has(button) { gap: var(--ui-space-1); margin-inline: calc(-1 * var(--ui-space-2)); }
+button.ui-cell-grid__entry[aria-pressed="true"] { background: var(--ui-selected); color: var(--ui-on-selected); }
+button.ui-cell-grid__entry:active { background: var(--ui-surface-3); }
+@media (hover: hover) { button.ui-cell-grid__entry[aria-pressed="false"]:hover:not(:active) { background: var(--ui-surface-2); } }
+
+/* Racks stand side by side while there is room; a group that fills the width has its own line. */
+.ui-cell-grid__groups { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--ui-space-5) var(--ui-space-8); }
+.ui-cell-grid__group { display: grid; gap: var(--_gap); min-width: 0; max-width: 100%; }
+.ui-cell-grid__group:not([data-fixed]) { flex: 1 0 100%; }
+/* A rack that is wider than its place scrolls; the room around it is for the focus ring. */
+.ui-cell-grid__group[data-fixed] { overflow-x: auto; margin: -0.25rem; padding: 0.25rem; }
+.ui-cell-grid__title { margin-block-end: var(--ui-space-1); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); color: var(--ui-ink); }
+.ui-cell-grid__row { display: grid; grid-template-columns: repeat(var(--columns), var(--_w)); gap: var(--_gap); }
+.ui-cell-grid__group[data-fixed] .ui-cell-grid__row { grid-template-columns: repeat(var(--columns), minmax(min(var(--_w), 2.75rem), var(--_w))); }
+.ui-cell-grid__group[data-fixed][data-named] .ui-cell-grid__row { grid-template-columns: var(--ui-space-5) repeat(var(--columns), minmax(min(var(--_w), 2.75rem), var(--_w))); }
+.ui-cell-grid__name { display: grid; place-items: center; font-size: var(--ui-text-xs); color: var(--ui-muted); }
+
+.ui-cell-grid__cell { position: relative; display: flex; align-items: center; justify-content: center; gap: 2px; height: var(--_h); min-width: 0; margin: 0; padding: 0; border: 0; border-radius: min(var(--ui-radius-control), var(--ui-space-2)); font-size: inherit; line-height: 1; cursor: default; scroll-margin-block: var(--ui-space-12); }
+button.ui-cell-grid__cell { cursor: pointer; }
+.ui-cell-grid[data-size="sm"] .ui-cell-grid__cell { border-radius: min(var(--ui-radius-sm), var(--ui-space-1)); }
+
+/* The normal case is plain; every other one has a colour and a shape. */
+.ui-cell-grid__cell, .ui-cell-grid__key { background: color-mix(in srgb, var(--ui-ink) 7%, transparent); color: var(--ui-ink-2); }
+:where(.ui-cell-grid) [data-tone="success"] { background: var(--ui-success-soft); color: var(--ui-on-success-soft); }
+:where(.ui-cell-grid) [data-tone="warning"] { background: var(--ui-warning-soft); color: var(--ui-on-warning-soft); }
+:where(.ui-cell-grid) [data-tone="danger"] { background: var(--ui-danger-soft); color: var(--ui-on-danger-soft); }
+:where(.ui-cell-grid) [data-tone="info"] { background: var(--ui-info-soft); color: var(--ui-on-info-soft); }
+:where(.ui-cell-grid) [data-tone]:where(:not([data-tone="neutral"])) { box-shadow: inset 0 0 0 1px color-mix(in srgb, currentcolor 35%, transparent); font-weight: var(--ui-weight-semibold); }
+:where(.ui-cell-grid) [data-unknown] { border: 1px dashed var(--ui-border-strong); background: none; }
+
+/* How full: a bar on the ground of the cell, below its number. What is beyond the limit stands behind a line. */
+:where(.ui-cell-grid[data-levels]) .ui-cell-grid__cell { padding-block-end: 0.375rem; color: var(--ui-ink); }
+:where(.ui-cell-grid[data-levels]) [data-tone="neutral"] { background: var(--ui-surface); box-shadow: inset 0 0 0 1px var(--ui-border); }
+.ui-cell-grid__level { position: absolute; inset-inline: 0.375rem; inset-block-end: 0.3125rem; height: var(--ui-space-1); border-radius: 2px; background: var(--ui-track); overflow: hidden; }
+[dir="rtl"] .ui-cell-grid__level { scale: -1 1; }
+.ui-cell-grid__level i { position: absolute; inset: 0 auto 0 0; width: calc(var(--level) * 100%); border-radius: inherit; background: var(--ui-chart); }
+.ui-cell-grid__level[data-over] i { background: linear-gradient(var(--ui-surface), var(--ui-surface)) calc(var(--limit) * 100%) 0 / 2px 100% no-repeat, var(--ui-danger); }
+.ui-cell-grid[data-ready] .ui-cell-grid__level i { transition: width calc(var(--ui-moves) * var(--ui-duration-slow)) var(--ui-ease); }
+/* A result that comes in shows itself; the first paint does not. */
+.ui-cell-grid[data-ready] .ui-cell-grid__cell { transition: background-color var(--ui-duration) var(--ui-ease); }
+.ui-cell-grid[data-ready] .ui-cell-grid__mark { transition: opacity var(--ui-duration) var(--ui-ease-out); }
+@starting-style { .ui-cell-grid[data-ready] .ui-cell-grid__mark { opacity: 0; } }
+
+@media (hover: hover) { .ui-cell-grid__cell:hover { box-shadow: inset 0 0 0 1px var(--ui-border-strong); } }
+/* Also where a finger put it: the cell that the line below speaks of. */
+.ui-cell-grid__cell:focus { box-shadow: inset 0 0 0 2px var(--ui-border-strong); }
+.ui-cell-grid__cell[data-off]:not(:focus, [aria-selected="true"]) { opacity: 0.3; }
+.ui-cell-grid__cell[data-found] { box-shadow: inset 0 0 0 2px var(--ui-ink); color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
+.ui-cell-grid__cell[aria-selected="true"] { box-shadow: inset 0 0 0 2px var(--ui-accent), inset 0 0 0 0.1875rem var(--ui-surface); color: var(--ui-ink); }
+.ui-cell-grid__cell:focus-visible { z-index: 1; outline-offset: 1px; }
+
+/* What the pointer or the focus is on, in line with that cell; else the open cell. Its room is there before it speaks,
+   so nothing moves, and while it speaks it stays on the screen, however high the grid is. */
+.ui-cell-grid__foot { min-height: calc(1lh + 0.5rem); margin-block-start: var(--ui-space-2); font-size: var(--ui-text-sm); pointer-events: none; }
+.ui-cell-grid__foot[data-now] { position: sticky; inset-block-end: calc(max(0px, var(--ui-sticky-bottom)) + var(--ui-space-2)); z-index: 2; }
+.ui-cell-grid__reading { position: relative; inset-inline-start: calc(var(--at) * 100%); translate: calc(var(--at) * -100%); display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-3); width: fit-content; max-width: 100%; margin: 0; padding: 0.1875rem var(--ui-space-2); border: 1px solid var(--ui-border); border-radius: var(--ui-radius-control); background: var(--ui-surface); color: var(--ui-muted); }
+[dir="rtl"] .ui-cell-grid__reading { translate: calc(var(--at) * 100%); }
+@container (max-width: 30rem) { .ui-cell-grid__foot { min-height: calc(2lh + 0.5rem); } }
+.ui-cell-grid__reading b { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
+
+.ui-cell-grid__instead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); font-size: var(--ui-text-sm); color: var(--ui-muted); }
+.ui-cell-grid__waiting { display: grid; grid-template-columns: repeat(auto-fill, var(--_w)); gap: var(--_gap); animation: ui-cell-grid-wait var(--ui-duration) var(--ui-ease-out) var(--ui-loading-delay) backwards; }
+.ui-cell-grid__waiting span { height: var(--_h); border-radius: min(var(--ui-radius-control), var(--ui-space-2)); box-shadow: inset 0 0 0 1px var(--ui-border); }
+@keyframes ui-cell-grid-wait { from { opacity: 0; } }
+
+/* In a table: marks as high as they are bad, so the row reads without its colours. */
+.ui-cell-strip { display: flex; align-items: center; gap: 2px; width: fit-content; max-width: 100%; height: var(--ui-space-5); }
+.ui-cell-strip__mark { flex: 0 1 auto; width: var(--ui-space-1); min-width: 2px; height: 40%; border-radius: min(var(--ui-radius-sm), 2px); background: color-mix(in srgb, var(--ui-ink) 48%, var(--ui-surface)); }
+.ui-cell-strip__mark[data-tone="success"] { background: var(--ui-success); }
+.ui-cell-strip__mark[data-tone="info"] { height: 60%; background: var(--ui-info); }
+.ui-cell-strip__mark[data-tone="warning"] { height: 70%; background: var(--ui-warning); }
+.ui-cell-strip__mark[data-tone="danger"] { height: 100%; background: var(--ui-danger); }
+.ui-cell-strip__mark[data-unknown] { background: none; box-shadow: inset 0 0 0 1px var(--ui-border-strong); }
+
+@media print { .ui-cell-grid *, .ui-cell-strip * { print-color-adjust: exact; } }
+@media (forced-colors: active) {
+  .ui-cell-grid__cell, .ui-cell-grid__key, .ui-cell-grid__waiting span { border: 1px solid CanvasText; }
+  .ui-cell-grid [data-unknown] { border-style: dashed; }
+  .ui-cell-grid__level { forced-color-adjust: none; background: none; box-shadow: inset 0 0 0 1px CanvasText; }
+  .ui-cell-grid__level i { background: CanvasText; }
+  .ui-cell-grid__level[data-over] i { background: linear-gradient(Canvas, Canvas) calc(var(--limit) * 100%) 0 / 2px 100% no-repeat, CanvasText; }
+  .ui-cell-grid__cell[data-found] { outline: 2px solid CanvasText; outline-offset: -2px; }
+  .ui-cell-grid__cell[aria-selected="true"] { outline: 0.25rem double Highlight; outline-offset: -0.25rem; }
+  .ui-cell-strip__mark, .ui-cell-strip__mark[data-tone] { forced-color-adjust: none; background: CanvasText; }
+  .ui-cell-strip__mark[data-unknown] { border: 1px solid CanvasText; background: none; }
+}

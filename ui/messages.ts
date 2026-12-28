@@ -670,6 +670,9 @@ export const messages = {
       sources: '1 source | {n} sources',
       sourceOpen: 'Open',
       sourceMissing: 'This source is not available any more.',
+      cellsFound: '{n} of {total} found',
+      cellFull: '{n} full',
+      cellEmpty: 'empty',
     },
   },
   de: {
@@ -1340,6 +1343,9 @@ export const messages = {
       sources: '1 Quelle | {n} Quellen',
       sourceOpen: 'Öffnen',
       sourceMissing: 'Diese Quelle gibt es nicht mehr.',
+      cellsFound: '{n} von {total} gefunden',
+      cellFull: 'zu {n} voll',
+      cellEmpty: 'leer',
     },
   },
 } as const

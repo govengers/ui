@@ -1,0 +1,72 @@
+// The cells of a CellGrid as rows, and where the arrow keys go in them. No DOM: a row here is a row on
+// the screen, because the component counts how many cells fit side by side.
+import type { IconName } from '../Icon/icons'
+
+export interface Cell {
+  key: string
+  /** Its full name: "A-03-2, lifting column, 12 of 20". */
+  label: string
+  /** Inside the cell: a number, a short code. */
+  text?: string | undefined
+  /** The key of one of the grid's states. Left out: not known yet. */
+  state?: string | undefined
+  /** How full it is, 0 to 1; more than 1 is too much. */
+  level?: number | undefined
+}
+
+export interface CellGroup {
+  key: string
+  label?: string | undefined
+  /** In reading order; `null` is a place where there is no cell. */
+  cells: readonly (Cell | null)[]
+  /** So many side by side, like the bays of a rack. Left out: as many as fit. */
+  columns?: number | undefined
+  /** Names of the columns and of the rows. */
+  across?: readonly string[] | undefined
+  down?: readonly string[] | undefined
+}
+
+export interface CellState {
+  key: string
+  label: string
+  /** What tells it apart without its colour. The normal case has none. */
+  icon?: IconName | undefined
+  tone?: 'neutral' | 'success' | 'warning' | 'danger' | 'info' | undefined
+}
+
+/** One row of the screen: which group it belongs to, which of its rows it is, and its cells. */
+export interface Row { group: number; index: number; cells: readonly (Cell | null)[] }
+
+export function rowsOf(groups: readonly CellGroup[], fitting: number): Row[] {
+  return groups.flatMap(({ cells, columns }, group) => {
+    const wide = Math.max(1, columns ?? fitting)
+    return Array.from({ length: Math.ceil(cells.length / wide) }, (_, index) => ({ group, index, cells: cells.slice(index * wide, (index + 1) * wide) }))
+  })
+}
+
+/** The cell a key leads to, or undefined when there is none that way or the key is not one of ours. */
+export function stepFrom(rows: readonly Row[], from: string, key: string, all = false): Cell | undefined {
+  const row = rows.findIndex(({ cells }) => cells.some(cell => cell?.key === from))
+  if (row < 0) return undefined
+  const column = rows[row]!.cells.findIndex(cell => cell?.key === from)
+  const cellsOf = (list: readonly Row[]): Cell[] => list.flatMap(({ cells }) => cells.filter(cell => cell !== null))
+  /** Straight up or down; where nothing stands there, the nearest in that row. */
+  const nearest = (list: readonly Row[]): Cell | undefined => {
+    const next = list.find(({ cells }) => cells.some(cell => cell !== null))
+    return next && [...next.cells.entries()].filter((entry): entry is [number, Cell] => entry[1] !== null).sort((a, b) => Math.abs(a[0] - column) - Math.abs(b[0] - column))[0]![1]
+  }
+  const inOrder = cellsOf(rows)
+  const at = inOrder.findIndex(cell => cell.key === from)
+  const own = rows[row]!.group
+  switch (key) {
+    case 'ArrowRight': return inOrder[at + 1]
+    case 'ArrowLeft': return inOrder[at - 1]
+    case 'ArrowDown': return nearest(rows.slice(row + 1))
+    case 'ArrowUp': return nearest(rows.slice(0, row).reverse())
+    case 'Home': return all ? inOrder[0] : cellsOf([rows[row]!])[0]
+    case 'End': return all ? inOrder.at(-1) : cellsOf([rows[row]!]).at(-1)
+    case 'PageDown': return cellsOf(rows.filter(({ group }) => group > own))[0]
+    case 'PageUp': return cellsOf(rows.filter(({ group }) => group === rows.filter(other => other.group < own).at(-1)?.group))[0]
+    default: return undefined
+  }
+}

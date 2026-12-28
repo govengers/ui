@@ -57,6 +57,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 
 ## Figures
 - ui/BarList: Which are the largest: names, bars and amounts, sorted, with each one's share of the whole (leaderboard, top ten)
+- ui/CellGrid: Up to 500 things at once, one cell each with its state in shape and colour, one of them opened or found (heatmap, status grid)
 - ui/Chart: Lines, areas, steps or bars over time, above and below zero, with a reading and a table (graph, time series)
 - ui/Distribution: How long things took, one bar per length, with the lines most stay under and what is still open (histogram, median)
 - ui/Figure: One number with its name and comparison, which says by how much your own action changed it (key figure, kpi)
