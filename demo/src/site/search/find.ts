@@ -50,11 +50,14 @@ export function find<Thing>(things: readonly Thing[], say: (thing: Thing) => Sai
 }
 
 /** A module is code that pieces share: whoever types "date" wants the field first. */
-export const findPieces = (pieces: readonly Piece[], wish: string, limit = 7): Hit<Piece>[] =>
+export const findPieces = <P extends Pick<Piece, 'name' | 'intent' | 'line' | 'group'>>(pieces: readonly P[], wish: string, limit = 7): Hit<P>[] =>
   find(pieces, (piece) => ({ name: piece.name, words: piece.intent, line: piece.line }), wish, pieces.length)
     .map((hit) => (hit.thing.group === 'Modules' ? { ...hit, score: hit.score * 0.71 } : hit))
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
+
+/** "Side panel", "side-panel" and "SidePanel" are one name. */
+export const isCalled = (name: string, wish: string): boolean => fit(name, wish) === 1
 
 /** What the collection does not have under this name: only a word somebody really typed, not a letter of it. */
 export function findElsewhere(all: readonly Elsewhere[], wish: string): Hit<Elsewhere>[] {

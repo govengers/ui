@@ -61,6 +61,11 @@ describe('the gallery', () => {
       expect(view.root.querySelector('[role="status"]')!.textContent).not.toContain('here.')
     }
   })
+  test('a field comes before the module with nearly the same name', async () => {
+    const view = mount(Gallery)
+    await type(view, 'date')
+    expect(names(view)[0]).toBe('DateField')
+  })
   test('counts everything it found, and shows it', async () => {
     const view = mount(Gallery)
     await type(view, 'co')

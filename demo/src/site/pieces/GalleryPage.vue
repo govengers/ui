@@ -11,7 +11,7 @@ import NavList from '../../../../ui/NavList/NavList.vue'
 import type { NavItem } from '../../../../ui/NavList/nav'
 import Select from '../../../../ui/Select/Select.vue'
 import Button from '../../../../ui/Button/Button.vue'
-import { find, findElsewhere } from '../search/find'
+import { findElsewhere, findPieces, isCalled } from '../search/find'
 import { phone } from '../screen'
 import { useArrival } from './arrival'
 import { columnsIn, packed, ranked, span } from './gallery'
@@ -29,11 +29,9 @@ const text = ref(inAddress())
 watch(text, find => { if (find.trim() !== inAddress().trim()) void router.replace({ query: find.trim() ? { find } : {}, hash: '' }) })
 watch(inAddress, find => { if (find.trim() !== text.value.trim()) text.value = find })
 
-const hits = computed(() => find(pieces, ({ name, intent, line }) => ({ name, words: intent, line }), text.value, pieces.length))
-/** Its whole name was typed. */
-const exact = computed(() => { const [best] = hits.value; return best?.score === 100 && best.by === undefined })
-/** What people look for and is not here, with the pieces to take instead in front of everything else. */
-const instead = computed(() => (exact.value ? [] : findElsewhere(elsewhere, text.value)))
+const hits = computed(() => findPieces(pieces, text.value, pieces.length))
+/** What people look for and is not here, with the pieces to take instead in front of everything else. Whoever types the name of a piece is not told what is missing beside it. */
+const instead = computed(() => (pieces.some(({ name }) => isCalled(name, text.value)) ? [] : findElsewhere(elsewhere, text.value)))
 const found = computed(() => {
   const named = pieces.filter(({ name }) => instead.value.some(({ thing }) => thing.pieces.includes(name)))
   return [...named.map(thing => ({ thing, by: undefined })), ...hits.value.filter(({ thing }) => !named.includes(thing))]
