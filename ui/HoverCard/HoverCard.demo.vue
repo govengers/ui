@@ -11,9 +11,9 @@ import HoverCard from './HoverCard.vue'
 const { locale } = useI18n()
 
 interface Person { name: string; role: string; status: 'online' | 'busy' | 'offline'; now: string }
-const nele: Person = { name: 'Nele Voss', role: 'Accounts, Hamburg', status: 'online', now: 'Here, 10:42 in Hamburg' }
-const kofi: Person = { name: 'Kofi Mensah', role: 'Warehouse lead, Accra', status: 'busy', now: 'In a call until 11:00, 09:42 in Accra' }
-const mara: Person = { name: 'Mara Lindqvist', role: 'Sales, Gothenburg', status: 'offline', now: 'Away since yesterday, 10:42 in Gothenburg' }
+const nele: Person = { name: 'Nele Voss', role: 'Accounts', status: 'online', now: 'Here, 10:42 in Hamburg' }
+const kofi: Person = { name: 'Kofi Mensah', role: 'Warehouse lead', status: 'busy', now: 'In a call until 11:00, 09:42 in Accra' }
+const mara: Person = { name: 'Mara Lindqvist', role: 'Sales', status: 'offline', now: 'Away since yesterday, 10:42 in Gothenburg' }
 const messages = [
   { from: nele, at: '10:31', text: 'Harbour Books paid the December invoice. I closed the reminder.' },
   { from: kofi, at: '10:36', text: 'Good. Their next order can go out on Tuesday then.' },
@@ -36,12 +36,18 @@ function load(name: string): void {
 
 const first = useTemplateRef<InstanceType<typeof HoverCard>[]>('first')
 onMounted(() => first.value?.[0]?.show())
-const wrote = ref('')
+const said = ref('')
+/** The page behind a link, as far as this one has room for it. */
+const visited = ref<string>()
+function visit(name: string): void {
+  load(name)
+  visited.value = name
+}
 </script>
 
 <template>
   <section>
-    <h2>Who wrote this</h2>
+    <h2>Who wrote a message</h2>
     <ol class="messages">
       <li v-for="message in messages" :key="message.at">
         <Avatar :name="message.from.name" aria-hidden="true" />
@@ -59,8 +65,8 @@ const wrote = ref('')
                   </div>
                 </div>
                 <div class="actions">
-                  <Button size="sm" data-action="openDirect" @click="wrote = message.from.name; close()">Message<template #icon><Icon name="message-square" size="sm" /></template></Button>
-                  <Button size="sm" data-action="call" :disabled="message.from.status === 'offline'" @click="close()">Call<template #icon><Icon name="phone" size="sm" /></template></Button>
+                  <Button size="sm" data-action="openDirect" @click="said = `A conversation with ${message.from.name} is open`; close()">Message<template #icon><Icon name="message-square" size="sm" /></template></Button>
+                  <Button size="sm" data-action="call" :disabled="message.from.status === 'offline'" @click="said = `Calling ${message.from.name}`; close()">Call<template #icon><Icon name="phone" size="sm" /></template></Button>
                 </div>
               </template>
             </HoverCard>
@@ -70,15 +76,15 @@ const wrote = ref('')
         </div>
       </li>
     </ol>
-    <p v-if="wrote" role="status">A conversation with {{ wrote }} is open.</p>
+    <p class="said" role="status">{{ said }}</p>
   </section>
   <section>
-    <h2>A link, and what is behind it</h2>
+    <h2>Customers in a sentence</h2>
     <p class="text">
       <template v-for="[before, name] in shelf" :key="name">
         {{ before }}
         <HoverCard :label="name" @open="load(name)">
-          <a :href="`#${name.toLowerCase().replace(' ', '-')}`">{{ name }}</a>
+          <a :href="`#${name.toLowerCase().replace(' ', '-')}`" @click.prevent="visit(name)">{{ name }}</a>
           <template #card>
             <strong>{{ name }}</strong>
             <Skeleton :loading="!customers[name]">
@@ -93,6 +99,15 @@ const wrote = ref('')
         </HoverCard>
       </template>.
     </p>
+    <!-- Where the link leads: under a finger, which has no card, the facts are here. -->
+    <article v-if="visited && customers[visited]" class="page">
+      <h3>{{ visited }}</h3>
+      <dl class="facts">
+        <div><dt>Contact</dt><dd>{{ customers[visited]!.contact }}</dd></div>
+        <div><dt>Still open</dt><dd>{{ customers[visited]!.open ? formatCurrency(customers[visited]!.open / 100, locale, 'EUR') : 'Nothing' }}</dd></div>
+        <div><dt>Last order</dt><dd>{{ formatDate(customers[visited]!.last, locale) }}</dd></div>
+      </dl>
+    </article>
   </section>
 </template>
 
@@ -108,6 +123,9 @@ const wrote = ref('')
 .person p { color: var(--ui-ink-2); }
 .actions { display: flex; gap: var(--ui-space-2); margin-block-start: var(--ui-space-4); }
 .text { max-width: var(--ui-measure); }
+.said { min-height: 1lh; margin: var(--ui-space-4) 0 0; color: var(--ui-ink-2); }
+.page { max-width: 20rem; margin-block-start: var(--ui-space-4); }
+.page h3 { margin: 0; font-size: var(--ui-text-md); }
 .facts { display: grid; gap: var(--ui-space-1); margin: var(--ui-space-2) 0 0; }
 .facts div { display: flex; justify-content: space-between; gap: var(--ui-space-6); }
 .facts dt { color: var(--ui-ink-2); }

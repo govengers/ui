@@ -18,7 +18,7 @@ export { forget }
 // shows the card, a press on a button keeps it, and a link stays a link. The panel is a manual popover
 // that is in the page only while it is seen; place.ts puts it at the name.
 import { nextTick, onBeforeUnmount, onMounted, onUpdated, ref, useId } from 'vue'
-import { firstStop, rememberFocus } from '../focus'
+import { endRepeats, firstStop, rememberFocus } from '../focus'
 import { boxed, follow } from '../place'
 import { away, focusVisible, givenBack, modalOpening } from '../Tooltip/tooltip'
 
@@ -78,6 +78,8 @@ function onOut(event: PointerEvent): void {
   const next = event.relatedTarget as Node | null
   if (next && (trigger?.contains(next) || panel.value?.contains(next))) return
   stop()
+  // The focus on the name waits for the card, too, wherever the pointer goes.
+  if (!by.value && !settled && focusOnName()) wait('focus')
   settled = false
   if (by.value === 'hover') grace = setTimeout(() => (focusOnName() ? (by.value = 'focus', tell()) : hide()), cardGrace)
 }
@@ -112,13 +114,15 @@ function onTriggerKey(event: KeyboardEvent): void {
 
 /** Keeps it open and goes in. By key it stands there at once. */
 async function enter(byKey = false): Promise<void> {
-  if (byKey) still.value = true
+  if (byKey) {
+    still.value = true
+    endRepeats()
+  }
   await show('press')
   // Not inert any more.
   await nextTick()
   const element = panel.value
   if (by.value !== 'press' || !element || element.contains(document.activeElement)) return
-  giveBack = rememberFocus(trigger)
   ;(firstStop(element) ?? element).focus({ preventScroll: true })
 }
 
@@ -161,6 +165,8 @@ async function show(how: 'hover' | 'focus' | 'press'): Promise<void> {
   stop()
   if (how !== 'press' && pinned && pinned !== self) return
   const fresh = !by.value
+  // Also for a press in a card that only the pointer had brought.
+  if (how === 'press' && by.value !== 'press') giveBack = rememberFocus(trigger)
   by.value = how
   pinned = how === 'press' ? self : undefined
   tell()
@@ -238,7 +244,8 @@ defineExpose({ show: () => show('hover'), close: dismiss })
 <template>
   <span ref="root" class="ui-hover-card">
     <slot />
-    <!-- inert while only the focus on the name holds it: a list of thirty names has no sixty more stops for Tab. -->
+    <!-- What is in it is inert while only the focus on the name holds it: a list of thirty names has no sixty more
+         stops for Tab. The box is not, so that a pointer that comes finds it and wakes it. -->
     <div
       v-if="present"
       :id="id"
@@ -248,7 +255,6 @@ defineExpose({ show: () => show('hover'), close: dismiss })
       role="dialog"
       class="ui-hover-card__panel ui-panel"
       :aria-label="label"
-      :inert="by === 'focus' || undefined"
       :data-still="still || undefined"
       :style="{ '--ui-hover-card-gap': `${gap}px` }"
       @pointerover="onOver"
@@ -256,7 +262,7 @@ defineExpose({ show: () => show('hover'), close: dismiss })
       @focusin="show('press')"
       @focusout="onFocusOut"
     >
-      <div class="ui-hover-card__body ui-fade-y"><slot name="card" :close="dismiss" /></div>
+      <div class="ui-hover-card__body ui-fade-y" :inert="by === 'focus' || undefined"><slot name="card" :close="dismiss" /></div>
     </div>
   </span>
 </template>
@@ -291,8 +297,8 @@ defineExpose({ show: () => show('hover'), close: dismiss })
 /* Only while it is open: a display on the closed one would overrule the browser's display: none. */
 .ui-hover-card__panel:popover-open { display: flex; flex-direction: column; }
 .ui-hover-card__panel[data-still] { transition: none; }
-/* The panel itself has the focus when nothing in it wants it; it has just come, that says enough. */
-.ui-hover-card__panel:focus-visible { outline: none; }
+/* The panel itself has the focus when nothing in it wants it. */
+.ui-hover-card__panel:focus-visible { outline-offset: -2px; }
 .ui-hover-card__body { min-height: 0; padding: var(--ui-space-4); border-radius: inherit; overflow: auto; overscroll-behavior: contain; }
 
 /* The gap to the name belongs to the card, so a pointer of any speed reaches it (WCAG 2.2 SC 1.4.13). */

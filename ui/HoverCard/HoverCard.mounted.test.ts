@@ -43,6 +43,7 @@ function people(tag: 'button' | 'a' = 'button'): Mounted {
 }
 const named = (text: string) => [...view!.root.querySelectorAll<HTMLElement>('button, a')].find(element => element.textContent === text)!
 const cards = () => [...document.querySelectorAll<HTMLElement>('[role="dialog"]')]
+const body = () => cards()[0]!.firstElementChild!
 const shown = () => cards().map(card => card.getAttribute('aria-label'))
 const pointer = (target: Element, type: 'pointermove' | 'pointerover' | 'pointerout' | 'pointerdown', relatedTarget: Element | null = null, pointerType = 'mouse') =>
   target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType, relatedTarget }))
@@ -124,13 +125,45 @@ test('the focus on a name brings the card without new stops for Tab, and ArrowDo
   view = people()
   named('Nele Voss').focus()
   await pass(cardDelay)
-  expect([shown(), cards()[0]!.hasAttribute('inert'), named('Nele Voss').getAttribute('aria-expanded')]).toEqual([['Nele Voss'], true, 'false'])
+  expect([shown(), body().hasAttribute('inert'), named('Nele Voss').getAttribute('aria-expanded')]).toEqual([['Nele Voss'], true, 'false'])
   const down = key(named('Nele Voss'), 'ArrowDown')
   await flush()
-  expect([down.defaultPrevented, cards()[0]!.hasAttribute('inert'), document.activeElement?.textContent]).toEqual([true, false, 'Message'])
+  expect([down.defaultPrevented, body().hasAttribute('inert'), document.activeElement?.textContent]).toEqual([true, false, 'Message'])
   named('After').focus()
   await flush()
   expect(shown()).toEqual([])
+})
+
+test('a card that came by the focus wakes for a pointer that goes straight to it', async () => {
+  view = people()
+  named('Nele Voss').focus()
+  await pass(cardDelay)
+  // The box takes the pointer, what is in it does not yet.
+  expect([cards()[0]!.hasAttribute('inert'), body().hasAttribute('inert')]).toEqual([false, true])
+  pointer(cards()[0]!, 'pointerover')
+  await flush()
+  expect(body().hasAttribute('inert')).toBe(false)
+})
+
+test('a pointer that leaves the name does not take the card from the focus on it', async () => {
+  view = people()
+  pointer(named('Nele Voss'), 'pointermove')
+  named('Nele Voss').focus()
+  await pass(cardDelay / 2)
+  pointer(named('Nele Voss'), 'pointerout', document.body)
+  await pass(cardDelay)
+  expect(shown()).toEqual(['Nele Voss'])
+})
+
+test('what is pressed in a card the pointer brought gives the focus to the name', async () => {
+  view = people()
+  await hover('Kofi Mensah')
+  const message = cards()[0]!.querySelector('button')!
+  message.focus()
+  await flush()
+  message.click()
+  await flush()
+  expect([shown(), document.activeElement?.textContent]).toEqual([[], 'Kofi Mensah'])
 })
 
 test('Escape closes it, gives the focus back and shows nothing for that', async () => {
