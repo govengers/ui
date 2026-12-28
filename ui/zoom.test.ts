@@ -28,17 +28,18 @@ test('the next step goes on from any scale, and past one nobody would see', () =
 })
 
 /** A box of 400 by 400 with one page in it, whose place follows the scroll and the scale. */
-function mountBox(start: Scale): { zoom: Zoom; box: HTMLElement; chosen: { value: Scale } } {
+function mountBox(start: Scale, size = page): { zoom: Zoom; box: HTMLElement; chosen: { value: Scale } } {
   let zoom!: Zoom
   const chosen = ref<Scale>(start)
   view = mount(defineComponent(() => {
     const box = ref<HTMLElement | null>(null)
-    zoom = useZoom(box, { chosen, size: () => page })
-    return () => h('div', { ref: box, style: 'padding: 10px', ...Object.fromEntries(Object.entries(zoom.on).map(([name, run]) => [`on${name[0]!.toUpperCase()}${name.slice(1)}`, run])) }, [h('i', { 'data-zoomed': '', style: { width: `${zoom.width.value}px` } })])
+    zoom = useZoom(box, { chosen, size: () => size, pull: () => true })
+    // Measured when it is mounted: its size has to be there by then.
+    const onVnodeBeforeMount = ({ el }: { el: unknown }): void => void Object.defineProperties(el as HTMLElement, { clientWidth: { value: 420 }, clientHeight: { value: 420 }, scrollWidth: { get: () => 20 + zoom.width.value }, scrollHeight: { get: () => 20 + zoom.height.value }, scrollTop: { value: 0, writable: true }, scrollLeft: { value: 0, writable: true } })
+    return () => h('div', { ref: box, onVnodeBeforeMount, style: 'padding: 10px', ...Object.fromEntries(Object.entries(zoom.on).map(([name, run]) => [`on${name[0]!.toUpperCase()}${name.slice(1)}`, run])) }, [h('i', { 'data-zoomed': '', style: { width: `${zoom.width.value}px` } })])
   }))
   const box = view.root.firstElementChild as HTMLElement
   const thing = box.firstElementChild!
-  Object.defineProperties(box, { clientWidth: { value: 420 }, clientHeight: { value: 420 }, scrollTop: { value: 0, writable: true }, scrollLeft: { value: 0, writable: true } })
   box.getBoundingClientRect = () => rect(0, 0, 420, 420)
   thing.getBoundingClientRect = () => rect(10 - box.scrollLeft, 10 - box.scrollTop, zoom.width.value, zoom.height.value)
   return { zoom, box, chosen }
@@ -61,16 +62,79 @@ test('the place under the pointer stays under it, by wheel and by step', async (
   expect(plain.defaultPrevented).toBe(false)
 })
 
-test('two taps go close and back; it stops a little past the last step', async () => {
-  const { zoom, chosen } = mountBox('auto')
-  zoom.closer({ x: 100, y: 100 })
-  await settle(1)
-  expect(chosen.value).toBe(2)
-  zoom.closer({ x: 100, y: 100 })
+/** A touch event with the fingers that are down after it, `ms` after the last one. */
+let now = 0
+function touch(box: HTMLElement, type: string, down: readonly [number, number][], up: readonly [number, number][] = [], ms = 60): Event {
+  const fingers = (list: readonly [number, number][]) => list.map(([clientX, clientY]) => ({ clientX, clientY }))
+  const event = Object.assign(new Event(type, { bubbles: true, cancelable: true }), { touches: fingers(down), changedTouches: fingers(up) })
+  Object.defineProperty(event, 'timeStamp', { value: (now += ms) })
+  box.dispatchEvent(event)
+  return event
+}
+const tap = (box: HTMLElement, x: number, y: number, wait = 100): Event => (touch(box, 'touchstart', [[x, y]], [], wait), touch(box, 'touchend', [], [[x, y]]))
+
+test('two taps on one place go close and back, two slow or distant ones do nothing', async () => {
+  const { box, chosen } = mountBox('auto')
+  tap(box, 100, 100)
+  tap(box, 100, 100, 600)
+  tap(box, 300, 300)
   await settle(1)
   expect(chosen.value).toBe('auto')
+  // The browser must not make its own zoom of it.
+  expect(tap(box, 304, 298).defaultPrevented).toBe(true)
+  await settle(1)
+  // A page of 800 is seen at half its size in this box: first to its own.
+  expect(chosen.value).toBe(1)
+  tap(box, 100, 100, 600)
+  tap(box, 100, 100)
+  await settle(1)
+  expect(chosen.value).toBe('auto')
+})
+
+test('a tap the browser took away is none: the next one is the first', async () => {
+  const { box, chosen } = mountBox('auto')
+  tap(box, 100, 100)
+  touch(box, 'touchstart', [[100, 100]])
+  touch(box, 'touchcancel', [], [[100, 100]])
+  tap(box, 100, 100)
+  await settle(1)
+  expect(chosen.value).toBe('auto')
+})
+
+test('a pinch follows both fingers and stops a little past the last step', async () => {
+  const { zoom, box, chosen } = mountBox(1)
+  touch(box, 'touchstart', [[100, 200], [200, 200]])
+  expect(touch(box, 'touchmove', [[50, 200], [250, 200]]).defaultPrevented).toBe(true)
+  await new Promise((resolve) => requestAnimationFrame(resolve))
+  await settle(1)
+  expect(chosen.value).toBeCloseTo(2)
   await zoom.to(40)
   expect(chosen.value).toBe(6)
+})
+
+test('something fitted below the smallest step gets no larger when it should get smaller', async () => {
+  const { zoom, chosen } = mountBox('whole', { width: 800, height: 11_000 })
+  await settle(1)
+  expect(zoom.scale.value).toBeCloseTo(400 / 11_000, 5)
+  await zoom.to(zoom.scale.value * 0.9)
+  expect(chosen.value).toBeCloseTo(400 / 11_000, 5)
+})
+
+test('a mouse pulls with the pointer that took hold, and lets go with the box', () => {
+  const { box } = mountBox(3)
+  const by: [number, number][] = []
+  box.scrollBy = ((x: number, y: number) => by.push([x, y])) as never
+  const send = (type: string, x: number, pointerId: number, on: EventTarget = window) => on.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, pointerType: 'mouse', pointerId, clientX: x, clientY: 0 }))
+  send('pointerdown', 100, 1, box)
+  send('pointermove', 90, 1)
+  send('pointermove', 20, 2)
+  send('pointerup', 20, 2)
+  send('pointermove', 80, 1)
+  expect(by).toEqual([[10, 0], [10, 0]])
+  view!.unmount()
+  view = undefined
+  send('pointermove', 70, 1)
+  expect(by.length).toBe(2)
 })
 
 test('a fit leaves the scroll-padding free, something larger may take it before it is beyond the box', async () => {

@@ -46,12 +46,12 @@ export interface Zoom {
     touchstart: (event: TouchEvent) => void
     touchmove: (event: TouchEvent) => void
     touchend: (event: TouchEvent) => void
-    touchcancel: (event: TouchEvent) => void
+    touchcancel: () => void
   }
 }
 
 export const zoomSteps = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4] as const
-/** A pinch may go a little past both ends of the steps. */
+/** A pinch may go a little past both ends of the steps. What is fitted smaller than that is never larger after "smaller". */
 const limits = { least: 0.1, most: 6 }
 
 /** The scale at which something fits a room. */
@@ -89,7 +89,7 @@ export function useZoom(box: Readonly<Ref<HTMLElement | null>>, options: ZoomOpt
     if (before) observer?.unobserve(before)
     if (now) { observer?.observe(now); measure() }
   }, { flush: 'post', immediate: true })
-  onScopeDispose(() => { observer?.disconnect(); cancelAnimationFrame(frame) })
+  onScopeDispose(() => { observer?.disconnect(); cancelAnimationFrame(frame); letGo() })
 
   const size = computed(() => options.size() ?? { width: 0, height: 0 })
   const scale = computed(() => (typeof chosen.value === 'number' ? chosen.value : fitted(chosen.value, size.value, room.value, options.auto)))
@@ -113,7 +113,7 @@ export function useZoom(box: Readonly<Ref<HTMLElement | null>>, options: ZoomOpt
     const before = thing?.getBoundingClientRect()
     // The place in the thing as shares of it: they are the same at every scale.
     const share = before && { x: (point.x - before.left) / before.width, y: (point.y - before.top) / before.height }
-    chosen.value = typeof next === 'number' ? Math.min(limits.most, Math.max(limits.least, next)) : next
+    chosen.value = typeof next === 'number' ? Math.min(limits.most, Math.max(Math.min(limits.least, fitted('whole', size.value, room.value)), next)) : next
     await nextTick()
     if (!view || !thing || !share) return
     const after = thing.getBoundingClientRect()
@@ -153,6 +153,11 @@ export function useZoom(box: Readonly<Ref<HTMLElement | null>>, options: ZoomOpt
     cancelAnimationFrame(frame)
     frame = requestAnimationFrame(() => void to(wanted, at))
   }
+  /** The browser took the fingers: no tap, no pinch, and none to go on from. */
+  function touchcancel(): void {
+    pinch = finger = tapped = undefined
+    cancelAnimationFrame(frame)
+  }
   /** Two taps on one place: close to it, and back. */
   function touchend(event: TouchEvent): void {
     if (event.touches.length < 2) pinch = undefined
@@ -165,18 +170,25 @@ export function useZoom(box: Readonly<Ref<HTMLElement | null>>, options: ZoomOpt
     } else tapped = { x: up.clientX, y: up.clientY, at: event.timeStamp }
   }
 
+  let letGo = (): void => undefined
   /** A mouse has no finger to move it with: it takes hold, and the box carries `data-pulling` as long. */
   function pointerdown(event: PointerEvent): void {
     const view = box.value
     if (!view || event.pointerType !== 'mouse' || event.button !== 0 || !options.pull?.(event.target as Element)) return
     if (view.scrollWidth <= view.clientWidth && view.scrollHeight <= view.clientHeight) return
     let last = event
+    letGo()
     const move = (now: PointerEvent): void => {
+      if (now.pointerId !== event.pointerId) return
       if (Math.hypot(now.clientX - event.clientX, now.clientY - event.clientY) > 3) view.dataset['pulling'] = ''
       view.scrollBy(last.clientX - now.clientX, last.clientY - now.clientY)
       last = now
     }
-    const end = (): void => {
+    const end = (now: PointerEvent): void => {
+      if (now.pointerId === event.pointerId) letGo()
+    }
+    letGo = () => {
+      letGo = () => undefined
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', end)
       window.removeEventListener('pointercancel', end)
@@ -193,6 +205,6 @@ export function useZoom(box: Readonly<Ref<HTMLElement | null>>, options: ZoomOpt
     beyond: computed(() => visible.value.width > 0 && (width.value > visible.value.width + 1 || height.value > visible.value.height + 1)),
     larger: computed(() => nextStep(scale.value, 1, options.steps)),
     smaller: computed(() => nextStep(scale.value, -1, options.steps)),
-    on: { wheel, pointerdown, touchstart, touchmove, touchend, touchcancel: touchend },
+    on: { wheel, pointerdown, touchstart, touchmove, touchend, touchcancel },
   }
 }
