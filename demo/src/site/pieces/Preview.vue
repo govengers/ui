@@ -38,7 +38,7 @@ const self = getCurrentInstance()!
 const page = ref<Record<string, string>>({})
 /** The width it is laid out in: a table keeps its columns, a field is as wide as in a form, a badge as wide as it is. */
 const measured = ref<number>()
-const layout = computed(() => props.width ?? measured.value ?? (props.entry.tier === 'page' ? 1120 : props.entry.wide ? (window.innerWidth < 640 ? 420 : 840) : props.entry.name === 'NumberField' ? 480 : props.entry.group === 'Input' ? 340 : undefined))
+const layout = computed(() => props.width ?? measured.value ?? (props.entry.tier === 'page' ? 1120 : props.entry.wide ? (window.innerWidth < 640 ? 420 : 840) : props.entry.name === 'NumberField' ? 480 : props.entry.group === 'Input' || props.entry.name === 'ProgressBar' ? 340 : undefined))
 
 let cancel = (): void => {}
 let again = 0

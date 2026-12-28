@@ -171,7 +171,7 @@ const still: Readonly<Record<string, readonly string[]>> = { Button: ['label'], 
 function behind({ name, group, examples }: Contract): Pick<Entry, 'behind'> {
   if (['Tooltip', 'HoverCard'].includes(name)) return { behind: 'hover' }
   // A dialog that stands `inline` in its example is there without a press.
-  const pressed = (group === 'Overlays' && !new RegExp(`<${name} inline\\b`).test(examples[0]?.template ?? '')) || ['Menu', 'CommandPalette'].includes(name)
+  const pressed = (group === 'Overlays' && !new RegExp(`<${name} inline\\b`).test(examples[0]?.template ?? '')) || ['Menu', 'CommandPalette', 'FeedbackCapture'].includes(name)
   return pressed && /<(Button|button|Menu)\b/.test(examples[0]?.template ?? '') ? { behind: 'press' } : {}
 }
 
