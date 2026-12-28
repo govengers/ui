@@ -1,0 +1,72 @@
+// How a quantity goes up and down. Everything is a whole number (of the last decimal), so nothing drifts.
+
+export interface Grid {
+  /** One step. */
+  by: number
+  /** Steps land on whole multiples of `by`: packs. */
+  packs: boolean
+  min?: number | undefined
+  max?: number | undefined
+}
+
+/** The value so many steps on, inside the limits; from between two packs to the next whole one. */
+export function stepped(from: number, steps: number, { by, packs, min = -Infinity, max = Infinity }: Grid): number {
+  const to = packs ? ((steps > 0 ? Math.floor(from / by) : Math.ceil(from / by)) + steps) * by : from + steps * by
+  const low = packs ? Math.ceil(min / by) * by : min
+  const high = packs ? Math.floor(max / by) * by : max
+  return Math.min(Math.max(to, low), high)
+}
+
+/** Whole packs for a typed quantity: upwards, because somebody needs that much, or the last one under the limit. Beyond the limit it is refused anyway. */
+export function packed(value: number, pack: number, max = Infinity): number {
+  if (value > max) return value
+  const up = Math.ceil(value / pack) * pack
+  return up > max ? Math.floor(max / pack) * pack : up
+}
+
+/**
+ * A button that does it once on a press and, held down, again and again, faster and faster: after half a
+ * second, then from 120 ms down to 50. A finger that scrolls over it does nothing. `end`: let go.
+ */
+export function useHold(step: (steps: number) => void, end: () => void) {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let held = false
+  function stop(): void {
+    clearTimeout(timer)
+    timer = undefined
+  }
+  function release(): void {
+    const running = held && timer !== undefined
+    stop()
+    if (running) end()
+  }
+  return {
+    stop,
+    on: (steps: number) => ({
+      pointerdown(event: PointerEvent): void {
+        if (event.button !== 0) return
+        held = false
+        let pause = 120
+        const again = (): void => {
+          held = true
+          step(steps)
+          timer = setTimeout(again, pause)
+          pause = Math.max(50, pause * 0.8)
+        }
+        stop()
+        timer = setTimeout(again, 500)
+      },
+      pointerup: release,
+      pointerleave: release,
+      pointercancel: release,
+      // The focus stays where it is, and a long press opens no menu.
+      mousedown: (event: Event): void => event.preventDefault(),
+      contextmenu: (event: Event): void => event.preventDefault(),
+      click(): void {
+        if (held) return void (held = false)
+        step(steps)
+        end()
+      },
+    }),
+  }
+}
