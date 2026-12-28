@@ -6,6 +6,8 @@ import { onBeforeUnmount, onMounted } from 'vue'
 export interface Loss {
   /** The field somebody typed in, by its label; without it the page itself said that something is not saved. */
   typed?: string | true
+  /** The field itself, for the way back to it. */
+  field?: HTMLElement
 }
 
 /** Text a person writes. A search and a filter are quickly typed again. */
@@ -56,7 +58,7 @@ export function useUnsaved(more: () => boolean): Unsaved {
     for (const field of typed) if (!field.isConnected) typed.delete(field)
     // The one typed in last is the one a person remembers.
     const field = [...typed].reverse().find((each) => textOf(each) !== '')
-    return field && { typed: labelOf(field) ?? true }
+    return field && { typed: labelOf(field) ?? true, field }
   }
   return { loss, allow: (yes) => { allowed = yes } }
 }

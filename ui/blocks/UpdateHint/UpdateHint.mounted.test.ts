@@ -24,6 +24,7 @@ function hint(props: Record<string, unknown> = {}) {
 const panel = (root: HTMLElement): HTMLElement | null => root.querySelector('[popover]')
 const opener = (root: HTMLElement): HTMLElement | null => root.querySelector('.ui-update-hint__button')
 const reload = (root: HTMLElement): HTMLElement => root.querySelector('[data-action="reload"]')!
+const goTo = (root: HTMLElement): HTMLElement | undefined => [...panel(root)!.querySelectorAll('button')].find((each) => each.textContent?.trim() === 'Go to the field')
 /** Vue drops an event of the millisecond its listener was attached in. */
 async function press(element: HTMLElement | null): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 2))
@@ -76,9 +77,28 @@ describe('UpdateHint', () => {
     await press(opener(root))
     expect(panel(root)!.textContent).toContain('What you typed in “Delivery note” is lost')
     expect(reload(root).textContent).toContain('Reload anyway')
+    // The way back to it, instead of a search for what was meant.
+    await press(goTo(root)!)
+    expect(isShown(panel(root)!)).toBe(false)
+    expect(document.activeElement).toBe(field)
+    expect(loads).toEqual([])
+    await press(opener(root))
     await press(reload(root))
     expect(loads).toHaveLength(1)
     field.value = ''
+  })
+
+  test('the version came by itself while the panel was open: the focus goes on to what stands beside it', async () => {
+    const latest = ref('2.5.0')
+    const { root } = mount(defineComponent(() => () => h('header', [h(UpdateHint, { version: '2.4.1', latest: latest.value }), h('button', { id: 'search' }, 'Search')])))
+    await settle()
+    opener(root)!.focus()
+    await press(opener(root))
+    reload(root).focus()
+    latest.value = '2.4.1'
+    await settle(4)
+    expect(panel(root)).toBeNull()
+    expect(document.activeElement?.id).toBe('search')
   })
 
   test('a search, an emptied field and one that is gone lose nothing', async () => {
@@ -99,6 +119,7 @@ describe('UpdateHint', () => {
     await settle()
     await press(opener(root))
     expect(panel(root)!.textContent).toContain('Something on this page is not saved.')
+    expect(goTo(root)).toBeUndefined()
     // After "Reload anyway" the browser does not ask the same again.
     await press(reload(root))
     expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true)

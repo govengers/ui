@@ -890,6 +890,7 @@ export const messages = {
       updateUnsaved: 'Something on this page is not saved. A reload loses it.',
       updateTyped: 'What you typed here is lost if it is not saved yet.',
       updateTypedIn: 'What you typed in “{field}” is lost if it is not saved yet.',
+      updateGoTo: 'Go to the field',
       updateAnyway: 'Reload anyway',
       // ItemList
       itemsNew: '{n} new | {n} new | {n} new',
@@ -1979,6 +1980,7 @@ export const messages = {
       updateUnsaved: 'Auf dieser Seite ist etwas nicht gespeichert. Neu laden verwirft es.',
       updateTyped: 'Was du hier geschrieben hast, geht verloren, wenn es noch nicht gespeichert ist.',
       updateTypedIn: 'Was du unter „{field}“ geschrieben hast, geht verloren, wenn es noch nicht gespeichert ist.',
+      updateGoTo: 'Zum Feld',
       updateAnyway: 'Trotzdem neu laden',
       // ItemList
       itemsNew: '{n} neue | {n} neuer | {n} neue',

@@ -4,7 +4,7 @@ tier: block
 group: Messages
 line: A quiet Button in the top bar when a newer version waits, and what a reload would lose
 intent: [new version available, reload to update, app update, deploy notice, version mismatch, stale bundle, refresh page, update available]
-uses: [Button, changelog, Icon, Popover]
+uses: [Button, changelog, focus, Icon, Popover]
 livewire: true
 status: ready
 laws: [selective-attention, postels-law, fittss-law]
@@ -60,7 +60,8 @@ Do not load:
 It asks the page the way the browser does, with `beforeunload`: a form with a leave guard ([LiveForm](../LiveForm/LiveForm.md))
 and a running upload ([FileUpload](../FileUpload/FileUpload.md)) answer that by themselves. Text that nobody guards, a
 half-written comment, is known from the typing and named by its label: "What you typed in “Delivery note” is lost if it is
-not saved yet." Then the Button reads "Reload anyway", and the browser does not ask a second time.
+not saved yet." Beside it stands "Go to the field", which closes the panel and puts the focus back there. The Button reads
+"Reload anyway" then, and the browser does not ask a second time.
 
 ## With livewire
 
@@ -81,7 +82,8 @@ const check = async () => (await fetch('/version', { cache: 'no-store' }).then((
 
 ## Keys
 
-Tab reaches the Button; Enter opens the panel with the focus on Reload; Escape goes back.
+Tab reaches the Button; Enter opens the panel with the focus on its first Button, "Go to the field" where something would be
+lost and Reload where nothing would; Escape goes back. When the hint goes by itself, the focus goes on to its neighbour.
 
 ## Motion
 

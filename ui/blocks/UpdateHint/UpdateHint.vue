@@ -3,7 +3,7 @@
 // behind it stands which version, and what a reload would lose on this page. The version is pushed over
 // livewire (`latest`) or asked for (`check`): in an interval, when the tab is seen again and when the
 // socket reconnects, for a deploy restarts the server. It never reloads under somebody's hands.
-import { computed, inject, onBeforeUnmount, onMounted, ref, watch, type MaybeRefOrGetter } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch, type MaybeRefOrGetter } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { routerKey } from 'vue-router'
 import type { LiveConnection } from '@/api/runtime'
@@ -12,6 +12,7 @@ import Button from '../../Button/Button.vue'
 import Icon from '../../Icon/Icon.vue'
 import Popover from '../../Popover/Popover.vue'
 import { compareVersions, plainVersion } from '../../changelog'
+import { handFocusOn } from '../../focus'
 import { createVersionCheck, outdated } from './updateHint'
 import { load, useUnsaved, type Loss } from './unsaved'
 
@@ -76,8 +77,19 @@ const numbers = computed(() => {
 const title = computed(() => (numbers.value ? t(numbers.value.back ? 'ui.updateBack' : 'ui.updateVersion', { version: numbers.value.theirs }) : t('ui.updateReady')))
 
 const { loss: lossOf, allow } = useUnsaved(() => props.unsaved?.() ?? false)
-const loss = ref<Loss>()
+const loss = shallowRef<Loss>()
 const warning = computed(() => (loss.value && (loss.value.typed === undefined ? t('ui.updateUnsaved') : loss.value.typed === true ? t('ui.updateTyped') : t('ui.updateTypedIn', { field: loss.value.typed }))))
+
+const popover = useTemplateRef<InstanceType<typeof Popover>>('popover')
+/** Back to what is not saved, where the person can save it. Not to one that is out of sight, behind another tab. */
+const way = computed(() => (loss.value?.field?.checkVisibility?.() ?? true ? loss.value?.field : undefined))
+async function goThere(): Promise<void> {
+  const field = way.value
+  popover.value?.close()
+  await nextTick()
+  field?.scrollIntoView({ block: 'center' })
+  field?.focus({ preventScroll: true })
+}
 
 const loading = ref(false)
 let given: ReturnType<typeof setTimeout> | undefined
@@ -88,6 +100,13 @@ function stay(): void {
   loading.value = false
 }
 watch(shown, stay)
+// It goes while somebody is in its panel: the focus goes on to the Button beside it.
+const root = useTemplateRef<HTMLElement>('root')
+watch(shown, async (is) => {
+  const on = is ? undefined : handFocusOn(root.value?.firstElementChild)
+  await nextTick()
+  on?.()
+})
 onBeforeUnmount(stay)
 function reload(): void {
   const now = lossOf()
@@ -118,8 +137,8 @@ onBeforeUnmount(() => stop?.())
 </script>
 
 <template>
-  <div class="ui-update-hint">
-    <Popover v-if="shown" align="end" :title="title" @open="loss = lossOf()">
+  <div ref="root" class="ui-update-hint">
+    <Popover v-if="shown" ref="popover" align="end" :title="title" @open="loss = lossOf()">
       <template #trigger="{ toggle, expanded }">
         <Button variant="ghost" class="ui-update-hint__button" :aria-label="t('ui.update')" v-bind="expanded" @click="toggle"><template #icon><Icon name="refresh-cw" /></template>{{ t('ui.update') }}</Button>
       </template>
@@ -127,7 +146,10 @@ onBeforeUnmount(() => stop?.())
         <p>{{ numbers ? t('ui.updateFrom', { version: numbers.mine }) : t('ui.updateHow') }}</p>
         <p v-if="warning" class="ui-update-hint__loss"><Icon name="triangle-exclamation-point" size="sm" /><span>{{ warning }}</span></p>
       </div>
-      <template #actions><Button :variant="loss ? 'danger-quiet' : 'primary'" data-action="reload" :loading="loading" @click="reload">{{ t(loss ? 'ui.updateAnyway' : 'ui.reload') }}</Button></template>
+      <template #actions>
+        <Button v-if="way" variant="ghost" @click="goThere">{{ t('ui.updateGoTo') }}</Button>
+        <Button :variant="loss ? 'danger-quiet' : 'primary'" data-action="reload" :loading="loading" @click="reload">{{ t(loss ? 'ui.updateAnyway' : 'ui.reload') }}</Button>
+      </template>
     </Popover>
     <p class="ui-visually-hidden" role="status">{{ shown ? title : '' }}</p>
   </div>
