@@ -84,6 +84,7 @@ export const iconGroups: readonly IconGroup[] = [
     'flag': ['deadline, reported', 'mark report goal important'],
     'diamond': ['milestone', 'rhombus goal date'],
     'wifi-off': ['offline, no connection', 'network wireless lost'],
+    'radio': ['live, comes by itself', 'broadcast signal stream updates'],
     'zap': ['action, automatic', 'lightning fast energy trigger'],
   } },
   { title: 'Time', icons: {
