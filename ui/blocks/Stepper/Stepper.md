@@ -95,6 +95,9 @@ Do not load:
 </Stepper>
 ```
 
+**In a dialog** it goes into the body, with its own form and buttons. Its template ref has `busy`, true while the `run` of a step is
+on its way: hand it to the [Dialog](../../Dialog/Dialog.md), which must not close meanwhile.
+
 ```ts
 const steps = computed((): StepItem[] => [
   { key: 'company', title: 'Company', summary: [{ label: 'Name', value: supplier.name }] },

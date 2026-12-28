@@ -111,6 +111,8 @@ const { form, busy, error, errors, clear } = useSubmit(async () => {
   if (props.drafts === 'steps' && changes === sent) typed.delete(step.key)
   goOn(target)
 })
+/** The `run` of a step is on its way: for the `busy` of a Dialog around it, which must not close meanwhile. */
+defineExpose({ busy })
 /** To the next step that has to be corrected, back to where one came from, or on. */
 function goOn(target?: string): void {
   const goal = target ?? from.value ?? props.steps[index.value + 1]?.key

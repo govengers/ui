@@ -342,3 +342,22 @@ test('behind a locked step there is no way back', async () => {
   expect(root.querySelectorAll('.ui-steps__step button')).toHaveLength(0)
   expect(root.querySelector('.ui-step-review button')).toBeNull()
 })
+
+test('in a dialog that was closed, what was typed is given up, and leaving the page asks nothing', async () => {
+  let router: Router | undefined
+  const at = ref('name')
+  const steps: StepItem[] = [{ key: 'name', title: 'Name' }]
+  const Page = defineComponent({ setup: () => { router = useRouter(); return () => h('dialog', { class: 'around' }, h(Stepper as Component, { steps, modelValue: at.value }, { default: () => h('input', { name: 'name' }) })) } })
+  const { root } = mount(Page)
+  await router!.isReady()
+  await settle()
+  const around = root.querySelector<HTMLDialogElement>('dialog.around')!
+  around.showModal()
+  root.querySelector('input')!.dispatchEvent(new Event('input', { bubbles: true }))
+  await settle()
+  around.close()
+  await settle()
+  void router!.push('/elsewhere')
+  await settle()
+  expect(router!.currentRoute.value.path).toBe('/elsewhere')
+})
