@@ -9,7 +9,7 @@ routes a task to its workbook (`workbooks/README.md`); procedure lives there, fa
 | Path | What |
 |------|------|
 | `INDEX.md` | generated: every piece by group and by the words people say; read it before touching a piece |
-| `ui/<Name>/`, `ui/blocks/<Name>/`, `pages/<Name>/` | primitives and layout; blocks with live data; page recipes. In each: `<Name>.vue`, `<Name>.md` (the card), `<Name>.demo.vue`, tests |
+| `ui/<Name>/`, `ui/blocks/<Name>/`, `pages/<Name>/` | primitives and layout; blocks, several pieces put together for one job, many of them over live data; page recipes. In each: `<Name>.vue`, `<Name>.md` (the card), `<Name>.demo.vue`, tests |
 | `ui/<name>.ts` with `ui/<name>.md` | modules: what several pieces share (place, modal, focus, drag, submit, format, now, ...) |
 | `ui/tokens.css`, `ui/base.css`, `ui/motion.css`, `ui/fonts/`, `ui/presets/` | the only tokens, movements, letters and looks; `ui/tokens.md` says what each is for |
 | `ui/messages.ts`, `ui/Icon/icons.ts` | the only `ui.*` texts and icon names |
@@ -46,7 +46,8 @@ Load the workbook's `CONTEXT.md`, the current stage, and what that names. Do not
    Improvements come back here as a `maintain-collection` run.
 2. **The card is the contract.** Props, slots, events, live data, what an agent finds and gotchas live in `<Name>.md`; the code must not know more than
    the card says. The site, `INDEX.md`, the published files and the copy command are made from it. `just index` and the tests hold names, `uses`, files and links
-   against the code; types, defaults, payloads and what a sentence claims you compare yourself.
+   against the code, for the component that is called like its card; its other components, types, defaults, payloads and what a sentence claims you compare
+   yourself. Before you change a piece: its card, and `just needs <Name>` for what a copy of it brings.
 3. **Tokens are the only knob.** Components read `var(--ui-*)`, looks override tokens, `just lint` names what is neither. A look no token
    expresses is a request for a token.
 4. **Native first, accessibility not negotiable:** names, focus, 44 px on touch, measured contrast, reduced motion. No minimalism trims these.

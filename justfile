@@ -6,8 +6,9 @@ default:
 install:
     bun install
 
-# Everything CI runs.
-ci: check index-check contrast lint template-check screenshots-check test build
+# Everything CI runs, the build with the address of the published site.
+ci: check index-check contrast lint template-check screenshots-check test
+    DEMO_BASE=/ui/ bun run build
 
 # Type-check every component, page, script and the demo.
 check:

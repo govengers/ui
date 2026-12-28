@@ -6,7 +6,7 @@ What govengers/ui believes. Every decision in `docs/design.md` traces back to on
 
 A component you copied is yours. No version to follow, no breaking change to absorb, no upstream
 to convince before a local fix. The price is that improvements travel by copying again, and we pay
-it gladly: the header line in every copied file says where it came from.
+it gladly: the header line in every copied source file says where it came from.
 
 ## P2 Agent experience over developer experience
 
@@ -29,8 +29,9 @@ picks a recipe. A page that looks different from the one before it is a defect, 
 
 ## P4 Tokens are the only knob
 
-Components read semantic tokens and nothing else. A preset changes tokens and nothing else. If a
-look cannot be reached by tokens, the missing token is the fix, never a fork of the component.
+Components read semantic tokens and nothing else. A preset changes tokens and nothing else; a look is a preset with the
+layout of the frame (`AppShell layout`) and the recipes that suit it. If a look cannot be reached by tokens, the missing
+token is the fix, never a fork of the component.
 
 ## P5 Native first
 
@@ -46,11 +47,11 @@ tests navigate by. A control without a name is invisible twice.
 
 A contrast ratio in a comment is a claim. The contrast script measures every pair of every preset
 in both themes; the index is generated from the cards; every demo has its pictures. CI fails when a
-card names something the code does not have, or leaves out what it has.
+card names a prop, an event or a slot its component does not have, or leaves one out.
 
 ## P8 Livewire is the data path
 
-Blocks and pages speak livewire: live reads, calls with idempotency, field errors from
+Blocks and pages that show data speak livewire: live reads, calls with idempotency, field errors from
 `ApiError.fields`, presence, uploads. No second data layer, no store in between.
 
 ## P9 The application is agent-operable from the start

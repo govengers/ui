@@ -4,7 +4,7 @@ Vue 3 components, blocks and whole pages for business applications. You copy wha
 install, no version to follow, no Tailwind. Everything about the look sits in CSS custom properties, so the same code is a calm ledger
 in one product and a loud workshop screen in the next.
 
-**[See it](https://govengers.github.io/ui/)**: six sample applications that work, eight looks, every piece with its props and examples.
+**[See it](https://govengers.github.io/ui/)**: seven sample applications that work, eight looks, every piece with its props and examples.
 
 ## Use it
 
@@ -19,8 +19,8 @@ node copy.mjs list date                        # what is there for a word, or wh
 ```
 
 It writes readable files into `src/`, never over one you have changed, and prints what is left to do: a route, a package, a call your server
-has to give. `--update` brings untouched copies up to date later. A new project runs at once: its data lives in the browser until there is
-a server, and no page changes when one comes.
+has to give. `--update` brings untouched copies in `src/` up to date later. A new project runs at once: its data lives in the browser until there is
+a server, and no page changes when one comes. A page you copy for your records waits for them: their fields and calls first, then its route.
 
 The pieces take plain props. Those marked live take descriptors of a [livewire](https://github.com/govengers/livewire) server, or of the
 one in the browser. A copy may need `vue-router`, `vue-i18n` and `date-fns`.
