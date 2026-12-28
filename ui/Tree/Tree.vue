@@ -64,6 +64,7 @@ const slots = defineSlots<{
 const { t, locale } = useI18n()
 const slotted = computed(() => Object.keys(slots).join())
 const root = useTemplateRef<HTMLElement>('root')
+const none = useTemplateRef<HTMLElement>('none')
 
 // ---- What stands there ----
 const reading = reactive(new Map<string, 'wait' | 'failed'>())
@@ -185,6 +186,8 @@ watch(rows, (now, was) => {
     const heir = next(marked.value)
     mark(heir ?? null)
   }
+  // Tried again, or the first one made: the button that did it is gone.
+  if (now.length > 0 && none.value?.contains(document.activeElement)) void nextTick(() => { if (document.activeElement === document.body) focusRow(stop.value) })
   if (key === undefined || here(key)) return
   const row = was.find((each) => each.key === key)
   const to = row?.kind === 'node' ? next(key) : row?.parent ?? undefined
@@ -194,7 +197,22 @@ watch(rows, (now, was) => {
 // ---- Names ----
 /** Why a locked one stays as it is, for assistive technology. */
 const said = ref('')
+/** A name on its way to the server keeps its field until it is taken; the one that is asked for meanwhile comes after it. */
+let sending = false
+let after: (() => void) | undefined
+async function send(act: () => unknown): Promise<unknown> {
+  sending = true
+  try {
+    return await act()
+  } catch (failure) {
+    after = undefined
+    throw failure
+  } finally {
+    sending = false
+  }
+}
 function rename(id: string): void {
+  if (sending) return void (after = () => rename(id))
   const row = nodeRow(id)
   if (!props.rename || !row) return
   if (row.node.locked) { said.value = row.node.locked; return }
@@ -202,6 +220,7 @@ function rename(id: string): void {
   renaming.value = id
 }
 function add(parent: string | null = null): void {
+  if (sending) return void (after = () => add(parent))
   if (!props.create) return
   renaming.value = undefined
   if (parent !== null) { show(parent); setOpen([parent], true) }
@@ -220,7 +239,10 @@ function over(key: string | undefined, byKey: boolean): void {
   awaited = byKey && back !== undefined && !rowOf(back) ? back : undefined
   renaming.value = undefined
   adding.value = undefined
-  if (byKey) void nextTick(() => focusRow(back !== undefined && rowOf(back) ? back : stop.value))
+  const next = after
+  after = undefined
+  if (next) next()
+  else if (byKey) void nextTick(() => focusRow(back !== undefined && rowOf(back) ? back : stop.value))
 }
 
 // ---- Putting one into another; null is the top ----
@@ -364,20 +386,21 @@ defineExpose({ rename, add, show, at, move: drag.move, focus: (id = stop.value) 
 <template>
   <div class="ui-tree" :data-columns="columns.length > 0 || undefined" :data-ends="$slots.end !== undefined || undefined">
     <div v-if="loading && nodes.length === 0 && !error" class="ui-tree__wait"><Skeleton v-for="n in 6" :key="n" :width="`${[9, 13, 11, 8, 12, 10][n - 1]}rem`" /></div>
-    <div v-else-if="error || (nodes.length === 0 && adding === undefined)" class="ui-tree__none" :role="error ? 'alert' : undefined">
+    <div v-else-if="error || (nodes.length === 0 && adding === undefined)" ref="none" class="ui-tree__none" :role="error ? 'alert' : undefined">
       <template v-if="error"><p>{{ error }}</p><Button v-if="onRetry" size="sm" :loading="loading" @click="onRetry()">{{ t('ui.retry') }}</Button></template>
       <slot v-else name="empty"><p>{{ t('ui.treeEmpty') }}</p></slot>
     </div>
     <div v-if="rows.length > 0" ref="root" class="ui-tree__rows" :role="columns.length > 0 ? 'treegrid' : 'tree'" :aria-label="label" :aria-busy="loading || undefined" :data-lifting="drag.lift.value?.by" :data-target="lands === null || undefined" :style="{ '--_columns': columns.length }" @keydown="onKeydown" @focusin="onFocusin">
       <div v-if="columns.length > 0" class="ui-tree__head" role="row">
         <span role="columnheader">{{ label }}</span>
-        <span class="ui-tree__heads" role="none"><span v-for="column in columns" :key="column.key" role="columnheader" :data-align="column.align">{{ column.label }}</span></span>
+        <span v-if="columns.length > 1" class="ui-tree__heads" role="none"><span v-for="column in columns.slice(0, -1)" :key="column.key" role="columnheader" :data-align="column.align">{{ column.label }}</span></span>
+        <span role="columnheader" data-last :data-align="columns.at(-1)!.align">{{ columns.at(-1)!.label }}</span>
       </div>
       <template v-for="row in rows" :key="row.key" v-memo="asked(row)">
         <TreeRow v-if="row.kind === 'node'" v-bind="move && !row.node.locked && renaming !== row.key ? drag.item(row.key, { keys: true }) : {}" :row="row" :columns="columns" :current="marked === row.key" :holds="holder === row.key" :stop="stop === row.key" :target="lands === row.key" :naming="renaming === row.key" :many="many"
           @click="press(row, $event)" @dblclick="row.opens && chooses(row) && toggle(row)" @toggle="toggle(row)">
           <template v-if="$slots.lead" #lead="scope"><slot name="lead" v-bind="scope" /></template>
-          <template #name><TreeName :value="row.node.label" :label="t('ui.treeRename', { name: row.node.label })" :check="check && ((name: string) => check!(name, row.key, row.parent))" :save="(name: string) => props.rename!(row.key, name)" @over="over(row.key, $event)" /></template>
+          <template #name><TreeName :value="row.node.label" :label="t('ui.treeRename', { name: row.node.label })" :check="check && ((name: string) => check!(name, row.key, row.parent))" :save="(name: string) => send(() => props.rename!(row.key, name))" @over="over(row.key, $event)" /></template>
           <template v-if="$slots.end" #end="scope"><slot name="end" v-bind="scope" /></template>
           <template v-if="$slots.cell" #cell="scope"><slot name="cell" v-bind="scope" /></template>
         </TreeRow>
@@ -385,8 +408,8 @@ defineExpose({ rename, add, show, at, move: drag.move, focus: (id = stop.value) 
           <span class="ui-tree-row__guides" aria-hidden="true"><i v-for="n in row.level - 1" :key="n" :style="{ '--_n': n - 1 }" /></span>
           <span class="ui-tree__line" :role="columns.length > 0 ? 'gridcell' : undefined">
             <Skeleton v-if="row.kind === 'wait'" width="9rem" />
-            <template v-else-if="row.kind === 'failed'"><Icon name="circle-exclamation-point" size="sm" /><span>{{ t('ui.treeFailed', { name: nameOf(row.parent) }) }}</span><b>{{ t('ui.retry') }}</b></template>
-            <template v-else-if="row.kind === 'new'"><span v-if="signed" class="ui-tree-row__lead"><Icon name="folder" /></span><TreeName value="" :label="t('ui.treeNew')" :check="check && ((name: string) => check!(name, undefined, row.parent))" :save="make" @over="over(undefined, $event)" /></template>
+            <template v-else-if="row.kind === 'failed'"><Icon name="circle-exclamation-point" size="sm" /><span>{{ t('ui.treeFailed', { name: nameOf(row.parent) }) }}</span><button type="button" class="ui-tree__retry" tabindex="-1">{{ t('ui.retry') }}</button></template>
+            <template v-else-if="row.kind === 'new'"><span v-if="signed" class="ui-tree-row__lead"><Icon name="folder" /></span><TreeName value="" :label="t('ui.treeNew')" :check="check && ((name: string) => check!(name, undefined, row.parent))" :save="(name: string) => send(() => make(name))" @over="over(undefined, $event)" /></template>
             <template v-else>{{ t('ui.treeEmpty') }}</template>
           </span>
         </div>

@@ -24,16 +24,20 @@
 /* ---- the names of the columns, as over a Table ---- */
 .ui-tree__head { position: sticky; top: var(--ui-sticky-top); z-index: 2; grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; min-height: 2.5rem; padding-inline: var(--_pad); border-block-end: var(--ui-border-width) solid var(--ui-table-rule); background: var(--ui-table-head); color: var(--ui-on-table-head); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); }
 .ui-tree__heads { display: contents; }
-.ui-tree__heads > * { padding-inline-start: var(--ui-space-5); }
-.ui-tree__heads > [data-align="end"] { text-align: end; }
+:is(.ui-tree__heads > *, .ui-tree__head > [data-last]) { padding-inline-start: var(--ui-space-5); }
+.ui-tree__head [data-align="end"] { text-align: end; }
 
 /* ---- being read, empty, failed, a name to come ---- */
 .ui-tree__plain { position: relative; grid-column: 1 / -1; display: flex; align-items: center; min-height: var(--ui-control-h-sm); margin-inline: var(--ui-item-inset); padding-inline: calc(var(--_start) + var(--_level) * var(--_step) + var(--_fold) + var(--ui-space-1)) calc(var(--_pad) - var(--ui-item-inset)); color: var(--ui-muted); }
 .ui-tree__plain[data-kind="new"] { z-index: 2; color: var(--ui-ink); }
 .ui-tree__line { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--ui-space-2); }
+/* Why a name does not do stands under it; the sign stays beside the name. */
+.ui-tree__plain[data-kind="new"] > .ui-tree__line { align-items: start; }
+.ui-tree__plain[data-kind="new"] .ui-tree-row__lead { height: var(--ui-control-h-sm); }
 .ui-tree__plain[data-kind="failed"] { border-radius: var(--ui-item-radius); color: var(--ui-ink); cursor: pointer; outline: none; }
 .ui-tree__plain[data-kind="failed"] .ui-icon { flex: none; color: var(--ui-danger); }
-.ui-tree__plain[data-kind="failed"] b { color: var(--ui-link); font-weight: var(--ui-weight-medium); }
+/* The row takes the press; for the keys it is the stop, and Enter does it there. */
+.ui-tree__retry { flex: none; min-height: var(--ui-control-h-sm); margin: 0; padding: 0 var(--ui-space-1); border: 0; background: none; color: var(--ui-link); font: inherit; font-weight: var(--ui-weight-medium); cursor: inherit; }
 .ui-tree__plain[data-kind="failed"]:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
 @media (hover: hover) { .ui-tree__plain[data-kind="failed"]:hover { background: var(--ui-surface-2); } }
 
@@ -42,15 +46,19 @@
 .ui-tree__wait > * { max-width: 100%; }
 .ui-tree__none { display: grid; justify-items: start; gap: var(--ui-space-3); padding: var(--ui-space-5) var(--_pad); color: var(--ui-ink-2); }
 
-/* ---- narrow: the columns before the last go under the name, and need no head ---- */
+/* ---- narrow: the columns before the last go under the name, in the head, too ---- */
 @container (max-width: 30rem) {
   .ui-tree[data-columns] > .ui-tree__rows { grid-template-columns: minmax(0, 1fr) auto; }
   .ui-tree[data-columns][data-ends] > .ui-tree__rows { grid-template-columns: minmax(0, 1fr) auto auto; }
-  .ui-tree__head { position: absolute; width: 1px; height: 1px; min-height: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
+  .ui-tree__head { align-items: start; row-gap: var(--ui-space-1); padding-block: var(--ui-space-2); }
+  .ui-tree__heads { grid-column: 1; grid-row: 2; display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-3); font-weight: var(--ui-weight-normal); }
+  .ui-tree__head > .ui-tree__heads > * { padding: 0; }
+  .ui-tree__head > [data-last] { grid-column: 2; grid-row: 1; }
 }
 /* ---- hardly any room, as with large text on a phone: the names get it ---- */
 @container (max-width: 16rem) {
   .ui-tree__rows { --_step: var(--ui-space-3); }
   .ui-tree__line { flex-wrap: wrap; padding-block: var(--ui-space-2); }
+  .ui-tree__head > [data-last] { grid-column: 1 / -1; grid-row: 3; padding: 0; text-align: start; }
 }
 @media (pointer: coarse) { .ui-tree__rows { font-size: var(--ui-text-md); } .ui-tree__plain { min-height: var(--ui-touch-min); } }

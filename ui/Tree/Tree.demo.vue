@@ -1,90 +1,130 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, reactive, ref, useTemplateRef } from 'vue'
 import Button from '../Button/Button.vue'
+import EmptyState from '../EmptyState/EmptyState.vue'
 import Icon from '../Icon/Icon.vue'
 import Menu, { type MenuEntry } from '../Menu/Menu.vue'
+import PaneHead from '../Panes/PaneHead.vue'
+import Panes, { type PaneName } from '../Panes/Panes.vue'
+import Toast from '../Toast/Toast.vue'
+import ValuePicker from '../ValuePicker/ValuePicker.vue'
 import { useDrag } from '../drag'
+import type { ListOption } from '../listbox'
+import { provideUndo } from '../undo'
 import Tree, { type TreeNode } from './Tree.vue'
+
+const { change } = provideUndo()
 
 // The folders of a small publisher, and the papers in them.
 interface Folder extends TreeNode { children?: Folder[] | undefined }
+const folder = (id: string, label: string, children: Folder[] = []): Folder => ({ id, label, icon: 'folder', children })
 const folders = ref<Folder[]>([
-  { id: 'books', label: 'Books', icon: 'folder', children: [
-    { id: 'lights', label: 'Harbour lights', icon: 'folder', children: [
-      { id: 'text', label: 'Manuscript', icon: 'folder', children: [], count: 4 },
-      { id: 'cover', label: 'Cover', icon: 'folder', children: [], count: 7 },
-    ] },
-    { id: 'moss', label: 'Moss and stone', icon: 'folder', children: [
-      { id: 'pictures', label: 'Pictures', icon: 'folder', children: [], count: 58 },
-      { id: 'proof', label: 'Proofs', icon: 'folder', children: [], count: 3 },
-    ] },
-    { id: 'recipes', label: 'Forty soups for a long winter, with a word about bread', icon: 'folder', children: [], count: 2 },
-  ] },
-  { id: 'contracts', label: 'Contracts', icon: 'folder', count: 19, locked: 'Only Ruth Aumann may change this folder.', children: [] },
-  { id: 'inbox', label: 'Not filed yet', icon: 'inbox', count: 5, children: [] },
+  { ...folder('inbox', 'Not filed yet'), icon: 'inbox', locked: 'New papers arrive here, so it stays.' },
+  folder('books', 'Books', [
+    folder('lights', 'Harbour lights', [folder('text', 'Manuscript'), folder('cover', 'Cover')]),
+    folder('moss', 'Moss and stone', [folder('pictures', 'Pictures'), folder('proof', 'Proofs')]),
+    folder('recipes', 'Forty soups for a long winter, with a word about bread'),
+  ]),
+  { ...folder('contracts', 'Contracts'), locked: 'Only Ruth Aumann may change this folder.' },
   { id: 'archive', label: 'Before 2024', icon: 'archive', late: true },
 ])
-const chosen = ref<string | null>('cover')
+/** What the server has in the archive: the page has it, too, once somebody opened it. */
+const archived = reactive<Folder[]>([2023, 2022, 2021].map((year) => folder(`y${year}`, String(year))))
+const papers = ref(([
+  ['inbox', 'Cover sketch, blue.pdf', 'Studio Weller'], ['inbox', 'Quote for 1,500 copies.pdf', 'Druckhaus Möwe'], ['inbox', 'Letter of 3 December.pdf', 'Ines Sollberg'], ['inbox', 'Photos of the island.zip', 'Matteo Brisk'], ['inbox', 'Reading in March.pdf', 'Library at the canal'],
+  ['text', 'Chapters 1 to 6.docx', 'Ines Sollberg'], ['text', 'Chapters 7 to 12.docx', 'Ines Sollberg'], ['text', 'Afterword.docx', 'Ines Sollberg'],
+  ['cover', 'Cover sketch, grey.pdf', 'Studio Weller'], ['cover', 'Back, with the text.pdf', 'Studio Weller'],
+  ...Array.from({ length: 12 }, (_, nth) => ['pictures', `Island ${String(nth + 1).padStart(2, '0')}.jpg`, 'Matteo Brisk'] as const),
+  ['proof', 'First proof.pdf', 'Druckhaus Möwe'], ['proof', 'Second proof.pdf', 'Druckhaus Möwe'],
+  ['recipes', 'List of the soups.xlsx', 'Ruth Aumann'],
+  ['contracts', 'Harbour lights, contract.pdf', 'Ines Sollberg'], ['contracts', 'Moss and stone, contract.pdf', 'Matteo Brisk'], ['contracts', 'Rent of the shop.pdf', 'Packhof Verwaltungs GmbH'],
+  ...[2023, 2022, 2021].map((year) => [`y${year}`, `Royalties ${year}.pdf`, 'Ruth Aumann'] as const),
+] as const).map(([where, title, from], nth) => ({ id: `d${nth}`, where: where as string, title: title as string, from: from as string })))
+const chosen = ref<string | null>('inbox')
 const opened = ref<string[]>(['books', 'lights'])
-const tree = useTemplateRef<{ rename: (id: string) => void; add: (parent: string | null) => void; at: (x: number, y: number, ok: (to: string | null) => boolean) => string | null | undefined }>('tree')
+const pane = ref<PaneName>('list')
+const tree = useTemplateRef<{ rename: (id: string) => void; add: (parent: string | null) => void; at: (x: number, y: number, ok: (to: string | null) => boolean) => string | null | undefined; move: (id: string, to: string | null) => void }>('tree')
 
-const all = (list: Folder[] = folders.value): Folder[] => list.flatMap((folder) => [folder, ...all(folder.children ?? [])])
-const folderOf = (id: string | null): Folder | undefined => all().find((folder) => folder.id === id)
-const beside = (parent: string | null): Folder[] => (parent === null ? folders.value : folderOf(parent)?.children ?? [])
-const holderOf = (id: string): string | null => all().find(({ children }) => children?.some((child) => child.id === id))?.id ?? null
+const inOf = (id: string): number => papers.value.filter(({ where }) => where === id).length
+const counted = (list: readonly Folder[]): Folder[] => list.map((each) => ({ ...each, count: inOf(each.id) || undefined, children: each.children && counted(each.children) }))
+const shown = computed(() => counted(folders.value))
+/** Every folder there is, with the way to it. */
+const all = (list: readonly Folder[] = folders.value, way: string[] = []): { folder: Folder; way: string[] }[] => list.flatMap((each) => [{ folder: each, way }, ...all(each.children ?? [], [...way, each.label])])
+const folderOf = (id: string | null): Folder | undefined => all().find((each) => each.folder.id === id)?.folder
+const nameOf = (id: string | null): string => (id === null ? 'the top' : folderOf(id)?.label ?? '')
+const inside = (id: string | null): Folder[] => (id === null ? folders.value : folderOf(id)!.children ?? archived)
+/** Where it stands: the list that holds it, and its place there. */
+function placeOf(id: string): { list: Folder[]; at: number } {
+  const list = [folders.value, ...all().flatMap(({ folder: { children } }) => (children ? [children] : [])), archived].find((each) => each.some((one) => one.id === id))!
+  return { list, at: list.findIndex((one) => one.id === id) }
+}
 function take(id: string): Folder {
-  const from = beside(holderOf(id))
-  return from.splice(from.findIndex((folder) => folder.id === id), 1)[0]!
+  const { list, at } = placeOf(id)
+  return list.splice(at, 1)[0]!
 }
 const answer = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 500))
 let made = 0
 async function create(parent: string | null, label: string): Promise<string> {
   await answer()
   made += 1
-  beside(parent).unshift({ id: `new-${made}`, label, icon: 'folder', children: [], count: 0 })
+  inside(parent).unshift(folder(`new-${made}`, label))
   return `new-${made}`
 }
 async function rename(id: string, label: string): Promise<void> {
   await answer()
   folderOf(id)!.label = label
 }
-function move(id: string, to: string | null): void { beside(to).push(take(id)) }
-const check = (name: string, id: string | undefined, parent: string | null): string | undefined => (beside(parent).some((folder) => folder.label === name && folder.id !== id) ? `There is a folder "${name}" here already.` : undefined)
+function move(id: string, to: string | null): Promise<boolean> {
+  const { list, at } = placeOf(id)
+  return change({ text: `${nameOf(id)} moved to ${nameOf(to)}`, do: () => { inside(to).push(take(id)) }, undo: () => { list.splice(at, 0, take(id)) } })
+}
+function remove(id: string): void {
+  const { list, at } = placeOf(id)
+  const gone = list[at]!
+  void change({ text: `${gone.label} deleted, with what is in it`, do: () => { take(id) }, undo: () => { list.splice(at, 0, gone) } })
+}
+const check = (name: string, id: string | undefined, parent: string | null): string | undefined => (inside(parent).some((each) => each.label === name && each.id !== id) ? `There is a folder "${name}" here already.` : undefined)
 // The archive answers the second time.
 let asked = 0
 async function load(id: string): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 900))
   asked += 1
   if (asked === 1) throw new Error('unreachable')
-  folderOf(id)!.children = [2023, 2022, 2021].map((year) => ({ id: `y${year}`, label: String(year), icon: 'folder', count: year - 1990, children: [] }))
+  folderOf(id)!.children = archived
 }
-const menu = ({ id, locked, label }: TreeNode): MenuEntry[] => [
+/** Not into itself, not where it is, not into a locked one. */
+const goals = (id: string): MenuEntry[] => {
+  const holder = all().find(({ folder: { children } }) => children?.some((child) => child.id === id))?.folder.id ?? null
+  const within = new Set([id, ...all(folderOf(id)?.children ?? []).map((each) => each.folder.id)])
+  return [...(holder === null ? [] : [{ label: 'To the top', run: () => tree.value?.move(id, null) }]), ...all().filter((each) => !each.folder.locked && each.folder.id !== holder && !within.has(each.folder.id)).map(({ folder: { id: to, label } }) => ({ label, run: () => tree.value?.move(id, to) }))]
+}
+const menu = ({ id, label }: TreeNode): MenuEntry[] => [
   { label: 'New folder in it', icon: 'plus', run: () => tree.value?.add(id) },
-  ...(locked ? [] : [{ label: 'Rename', icon: 'pencil', run: () => tree.value?.rename(id) }, { label: `Delete ${label}`, icon: 'trash', danger: true, run: () => { take(id) } }] satisfies MenuEntry[]),
+  { label: 'Rename', icon: 'pencil', run: () => tree.value?.rename(id) },
+  { label: 'Move to', icon: 'folder', items: goals(id) },
+  { label: `Delete ${label}`, icon: 'trash', danger: true, run: () => remove(id) },
 ]
 
-const papers = ref([
-  { id: 'd1', title: 'Cover sketch, blue.pdf', from: 'Studio Weller' },
-  { id: 'd2', title: 'Quote for 1,500 copies.pdf', from: 'Druckhaus Möwe' },
-  { id: 'd3', title: 'Letter of 3 December.pdf', from: 'Ines Sollberg' },
-  { id: 'd4', title: 'Photos of the island.zip', from: 'Matteo Brisk' },
-  { id: 'd5', title: 'Reading in March.pdf', from: 'Library at the canal' },
-])
-// Papers go into a folder; the page has the drag, the tree says what lies under it.
+// Papers go into a folder: dragged onto it, or with the list behind "Move", which needs no pointer.
+const holds = (id: string | null): boolean => id !== null && id !== 'contracts' && folderOf(id) !== undefined
+const places = computed((): ListOption[] => all().map(({ folder: { id, label, icon, locked }, way }) => ({ value: id, label, icon, hint: way.at(-1), note: id === 'contracts' ? locked : undefined, disabled: !holds(id) })))
+const here = computed(() => papers.value.filter(({ where }) => where === chosen.value))
+type Paper = (typeof papers.value)[number]
+function file(paper: Paper, to: string): Promise<boolean> {
+  const from = paper.where
+  const put = (where: string) => (): void => { papers.value = papers.value.map((each) => (each.id === paper.id ? { ...each, where } : each)) }
+  return change({ text: `${paper.title} is in ${nameOf(to)} now`, do: put(to), undo: put(from) })
+}
 const papersDrag = useDrag<string | null>({
-  from: (id) => (papers.value.some((paper) => paper.id === id) ? 'inbox' : undefined),
-  at: (x, y) => tree.value?.at(x, y, (to) => to !== null && !folderOf(to)?.locked && folderOf(to)?.children !== undefined),
+  from: (id) => papers.value.find((paper) => paper.id === id)?.where,
+  at: (x, y) => tree.value?.at(x, y, holds),
   step: () => undefined,
   drop: ({ ids: [id], spot }) => {
-    if (spot === 'inbox') return false
-    papers.value = papers.value.filter((paper) => paper.id !== id)
-    const [from, to] = [folderOf('inbox')!, folderOf(spot)!]
-    from.count! -= 1
-    to.count = (to.count ?? 0) + 1
-    return undefined
+    const paper = papers.value.find((each) => each.id === id)
+    return paper && spot !== null && spot !== paper.where ? file(paper, spot) : false
   },
   name: ([id]) => papers.value.find((paper) => paper.id === id)?.title ?? '',
-  where: (to) => folderOf(to)?.label ?? '',
+  where: nameOf,
   ghost: 'label',
 })
 const target = computed(() => (papersDrag.lift.value?.moved ? papersDrag.lift.value.spot : undefined))
@@ -122,24 +162,38 @@ function retry(): void {
   setTimeout(() => { again.value = false; failed.value = false }, 700)
 }
 const rooms: TreeNode[] = [{ id: 'ground', label: 'Ground floor', children: [{ id: 'hall', label: 'Hall' }, { id: 'shop', label: 'Shop' }] }, { id: 'first', label: 'First floor', children: [{ id: 'office', label: 'Office' }] }]
+const floors = ref<TreeNode[]>([])
+const plan = useTemplateRef<{ add: (parent: string | null) => void }>('plan')
+function addFloor(parent: string | null, label: string): string {
+  const id = `floor-${floors.value.length + 1}`
+  floors.value = [...floors.value, { id, label }]
+  return id
+}
 </script>
 
 <template>
   <section>
     <h2>Folders, with papers to put into them</h2>
     <div class="desk">
-      <div class="left">
-        <header><h3>Folders</h3><Button variant="ghost" label="New folder" @click="tree?.add(null)"><template #icon><Icon name="plus" /></template></Button></header>
-        <Tree ref="tree" v-model="chosen" v-model:expanded="opened" label="Folders" :nodes="folders" :target="target" :load="load" :rename="rename" :create="create" :check="check" :move="move">
-          <template #end="{ node }"><Menu :items="menu(node)" :label="`Actions for ${node.label}`" /></template>
-        </Tree>
-      </div>
-      <div class="right">
-        <h3>Not filed yet</h3>
-        <ul><li v-for="paper in papers" :key="paper.id" v-bind="papersDrag.item(paper.id)"><Icon name="file-text" /><span>{{ paper.title }}</span><small>{{ paper.from }}</small></li></ul>
-        <p v-if="papers.length === 0">Everything is filed.</p>
-        <papersDrag.Words />
-      </div>
+      <Panes v-model="pane" :list="{ label: 'Folders', size: 21, min: 16 }" :main="{ label: 'Papers', min: 24, of: chosen ?? '' }">
+        <template #list>
+          <PaneHead title="Folders"><template #actions><Button variant="ghost" label="New folder" @click="tree?.add(null)"><template #icon><Icon name="plus" /></template></Button></template></PaneHead>
+          <Tree ref="tree" v-model="chosen" v-model:expanded="opened" label="Folders" :nodes="shown" :target="target" :load="load" :rename="rename" :create="create" :check="check" :move="move" @open="pane = 'main'">
+            <template #end="{ node }"><Menu v-if="!node.locked" :items="menu(node)" :label="`Actions for ${node.label}`" /></template>
+          </Tree>
+        </template>
+        <template #main>
+          <PaneHead :title="nameOf(chosen)" :count="here.length || undefined" />
+          <EmptyState v-if="here.length === 0" :kind="chosen === 'inbox' ? 'all-clear' : undefined" :title="chosen === 'inbox' ? 'Everything is filed' : 'No papers in it'" />
+          <ul v-else class="papers">
+            <li v-for="paper in here" :key="paper.id" v-bind="papersDrag.item(paper.id)">
+              <Icon name="file-text" /><span class="paper">{{ paper.title }}<small>{{ paper.from }}</small></span>
+              <ValuePicker :model-value="paper.where" :label="`Folder of ${paper.title}`" :options="places" align="end" data-action="filePaper" @update:model-value="file(paper, String($event))"><template #value>Move</template></ValuePicker>
+            </li>
+          </ul>
+        </template>
+      </Panes>
+      <papersDrag.Words />
     </div>
   </section>
 
@@ -158,25 +212,22 @@ const rooms: TreeNode[] = [{ id: 'ground', label: 'Ground floor', children: [{ i
     <div class="three">
       <div class="box"><Tree label="Rooms" :nodes="[]" loading /></div>
       <div class="box"><Tree label="Rooms" :nodes="failed ? [] : rooms" :error="failed ? 'The rooms could not be read. The server does not answer.' : undefined" :loading="again" @retry="retry" /></div>
-      <div class="box"><Tree label="Rooms" :nodes="[]"><template #empty><p>No rooms yet.</p><Button size="sm">Add a floor</Button></template></Tree></div>
+      <div class="box"><Tree ref="plan" label="Rooms" :nodes="floors" :create="addFloor"><template #empty><p>No rooms yet.</p><Button size="sm" @click="plan?.add(null)">Add a floor</Button></template></Tree></div>
     </div>
   </section>
+
+  <Toast />
 </template>
 
 <style scoped>
-.desk { --ui-page-p: var(--ui-space-4); display: grid; grid-template-columns: 20rem minmax(0, 1fr); height: 30rem; max-width: 60rem; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); background: var(--ui-surface); overflow: clip; }
-.left { overflow: auto; border-inline-end: var(--ui-border-width) solid var(--ui-divider); }
-.left > header { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; height: 3rem; padding-inline: var(--ui-page-p) var(--ui-space-2); background: var(--ui-surface); }
-.desk h3 { font-size: var(--ui-text-md); }
-.right { overflow: auto; padding: 0 var(--ui-page-p); }
-.right > h3 { display: flex; align-items: center; height: 3rem; }
-.right ul { list-style: none; margin: 0; padding: 0; font-size: var(--ui-text-sm); }
-.right li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-2); min-height: var(--ui-touch-min); padding-block: var(--ui-space-2); border-block-start: var(--ui-border-width) solid var(--ui-divider); cursor: grab; user-select: none; -webkit-user-select: none; }
-.right li > span { flex: 1 1 8rem; min-width: 0; overflow-wrap: anywhere; }
-.right li > .ui-icon, .right small { color: var(--ui-muted); }
-.right small { font-size: inherit; }
+.desk { height: 30rem; max-width: 60rem; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); background: var(--ui-surface); overflow: clip; }
+.papers { list-style: none; margin: calc(-1 * var(--ui-space-2)) 0 0; padding: 0; font-size: var(--ui-text-sm); }
+.papers li { display: flex; align-items: center; gap: var(--ui-space-3); min-height: var(--ui-touch-min); padding-block: var(--ui-space-2); cursor: grab; user-select: none; -webkit-user-select: none; }
+.papers li + li { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
+.papers li > .ui-icon { flex: none; color: var(--ui-muted); }
+.paper { flex: 1; min-width: 0; display: grid; overflow-wrap: anywhere; }
+.paper small { color: var(--ui-muted); font-size: inherit; }
 .box { --ui-page-p: var(--ui-space-4); max-width: 44rem; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); background: var(--ui-surface); overflow: clip; }
 .narrow { max-width: 22rem; }
 .three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: var(--ui-space-6); align-items: start; }
-@media (max-width: 48rem) { .desk { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); height: 40rem; } .left { border-inline-end: 0; border-block-end: var(--ui-border-width) solid var(--ui-divider); } .right { max-height: 16rem; } }
 </style>

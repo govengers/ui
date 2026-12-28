@@ -169,6 +169,8 @@ test('what is late is read when it is opened; a failure stands there and is trie
   await press('ArrowRight')
   expect(keys().at(-1)).toBe('failed:old')
   expect(row('failed:old').textContent).toContain('Before 2024 could not be read.')
+  // A stop of the arrow keys like every row, named by what stands in it; found among the buttons, too.
+  expect([row('failed:old').getAttribute('role'), row('failed:old').querySelector('button')!.textContent, row('failed:old').querySelector('button')!.tabIndex]).toEqual(['treeitem', 'Retry', -1])
   await press('ArrowDown')
   expect(at()).toBe('failed:old')
   await press('Enter')
@@ -296,4 +298,40 @@ test('in a very long tree the controls of a row come when it is seen, or when Ta
     now.nodes = nodes.slice(0, 3); await settle()
     expect(seen.size).toBeLessThan(4)
   } finally { all['IntersectionObserver'] = before }
+})
+
+test('gone on with a name that does not do, the field stays with its reason; Escape gives it up', async () => {
+  const { row, field, type, press } = await tree({ rename: () => undefined, check: (name: string) => (name === 'Maps' ? 'There is one of that name.' : undefined) }, { current: 'lights' })
+  row('lights').focus()
+  await press('F2'); await type('Maps')
+  row('moss').focus(); await settle()
+  expect([field()!.value, row('lights').querySelector('[role="alert"]')!.textContent]).toEqual(['Maps', 'There is one of that name.'])
+  field()!.focus()
+  await press('Escape')
+  expect([field(), row('lights').querySelector('[role="alert"]')]).toEqual([null, null])
+})
+
+test('while a name is on its way another one waits for its turn; refused, it keeps its field and its reason', async () => {
+  let answer: { resolve: (value?: unknown) => void; reject: (reason: unknown) => void } | undefined
+  const { row, field, type, press, tree: exposed } = await tree({ rename: () => new Promise((resolve, reject) => { answer = { resolve, reject } }) }, { current: 'lights' })
+  row('lights').focus()
+  await press('F2'); await type('Harbour lights'); await press('Enter')
+  exposed().rename('moss'); await settle()
+  expect(field()!.closest('[data-row]')).toBe(row('lights'))
+  answer!.resolve(); await settle()
+  expect([field()!.closest('[data-row]') === row('moss'), document.activeElement === field()]).toEqual([true, true])
+  await type('Heather')
+  row('maps').focus(); await settle()
+  exposed().rename('maps'); await settle()
+  answer!.reject(Object.assign(new Error('Ruth has just renamed it.'), { status: 409 })); await settle(3)
+  expect([field()!.closest('[data-row]') === row('moss'), field()!.value, row('moss').querySelector('[role="alert"]')!.textContent]).toEqual([true, 'Heather', 'Ruth has just renamed it.'])
+})
+
+test('tried again, the rows that come have the focus the button had', async () => {
+  const now = reactive({ nodes: [] as Folder[], error: 'No answer.' as string | undefined })
+  const { root } = mount(defineComponent(() => () => h(Tree as unknown as Component, { label: 'Folders', nodes: now.nodes, error: now.error, onRetry: () => { now.error = undefined; now.nodes = start() } })))
+  await settle()
+  const button = root.querySelector<HTMLElement>('.ui-tree__none button')!
+  button.focus(); button.click(); await settle(2)
+  expect(document.activeElement!.getAttribute('data-row')).toBe('books')
 })

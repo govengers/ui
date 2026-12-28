@@ -55,15 +55,15 @@ Do not load:
 | `nodes` | `TreeNode[]` | required | |
 | `v-model` | string or null | - | the id of the chosen one. Set from outside, it is opened up to and brought into sight |
 | `v-model:expanded` | string[] | `[]` | ids of the open ones |
-| `columns` | `{ key, label, align }[]` | `[]` | beside the names. The ones that hold others are read as sums and stand out. Under 30rem the last one stays at the end, the others go under the name |
+| `columns` | `{ key, label, align }[]` | `[]` | beside the names. The ones that hold others are read as sums and stand out. Under 30rem the last one stays at the end, the others go under the name, in the head, too |
 | `press` | `choose` or `toggle` | `choose` | what a press does on one that holds others. `toggle` where only what is in it can be chosen |
 | `follow` | boolean | `true` | `false`: arrows move the focus alone, Enter chooses |
 | `load` | `(id) => Promise` | - | gets what is in a `late` one; its `children` are there when it is answered |
-| `rename` | `(id, name) => unknown` | - | with it names can be typed. A rejected promise keeps the field open, with its reason |
+| `rename` | `(id, name) => unknown` | - | with it names can be typed. A rejected promise keeps the field open, with its reason. Another name can be begun as soon as this one is taken |
 | `create` | `(parent, name) => unknown` | - | makes a new one; answer with its id and it is chosen |
-| `check` | `(name, id, parent) => string` | - | why a name does not do, before it is sent |
+| `check` | `(name, id, parent) => string` | - | why a name does not do, before it is sent. It stands under the field, also when somebody has gone on; Escape gives the name up |
 | `move` | `(id, to) => unknown` | - | with it nodes are dragged into others; `to` is null for the top |
-| `accepts` | `(id, to) => boolean` | folders and the top | what may go where |
+| `accepts` | `(id, to) => boolean` | folders and the top | what may go where. A `late` one takes things before it was opened: `move` tells the server, and `load` brings them with the rest |
 | `target` | string or null | - | where something would land that is dragged elsewhere on the page |
 | `loading`, `error` | boolean, string | - | on the first time; `error` is a sentence |
 
@@ -130,6 +130,10 @@ with their id. The field has `name="name"`.
 
 ## Gotchas
 
+- Things filed from beside it need a way without a pointer, too: a [ValuePicker](../ValuePicker/ValuePicker.md) or a Menu
+  "Move" on each, with the same function as the drop.
+- Moving and deleting need a way back: run them through `change` of [undo](../undo.md).
+- A folder that has to stay is `locked`, with why: then nothing of the page can lose it.
 - `load` must bring `children`, an empty list too. Without them it counts as failed.
 - Several can be dragged from beside it, but one node at a time: a tree has no ticks.
 - A closed node that holds the chosen one is tinted, so nobody has to search for where they are.

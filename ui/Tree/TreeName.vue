@@ -1,8 +1,10 @@
 <script setup lang="ts">
 // The name of a node while it is typed: in the place of the label, saved with Enter or by going on, left
-// with Escape. When it does not go through, what was typed stays and the reason stands under it.
+// with Escape. When it does not go through, what was typed stays and the reason stands under it, also when
+// somebody has gone on: a name is never dropped without a word.
 import { onMounted, ref, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { afterPress } from '../Field/validity'
 import Input from '../Input/Input.vue'
 import { errorText } from '../submit'
 
@@ -47,10 +49,9 @@ async function finish(byKey: boolean): Promise<void> {
   const text = name.value.trim()
   if (text === '' || text === props.value) return leave(byKey)
   const why = props.check?.(text)
-  // Gone on with a name that does not do: it stays as it was.
-  if (why !== undefined && !byKey) return leave(false)
-  error.value = why
-  if (why !== undefined) return
+  // The reason makes the row higher: the press that went on lands first.
+  if (why !== undefined) return byKey ? void (error.value = why) : afterPress(() => { if (!left && name.value.trim() === text) error.value = why })
+  error.value = undefined
   saving.value = true
   try {
     await props.save(text)
@@ -60,6 +61,10 @@ async function finish(byKey: boolean): Promise<void> {
   } finally {
     saving.value = false
   }
+}
+/** Gone on, not only to another window. */
+function onBlur(): void {
+  if (document.activeElement !== field.value?.input) void finish(false)
 }
 function onKeydown(event: KeyboardEvent): void {
   // Every key is the field's own here, none the tree's or the page's.
@@ -76,7 +81,7 @@ function type(text: string | null): void {
 
 <template>
   <span class="ui-tree-name" @keydown="onKeydown" @click.stop @dblclick.stop @pointerdown.stop>
-    <Input ref="field" size="sm" name="name" autocomplete="off" spellcheck="false" :model-value="name" :aria-label="label" :aria-invalid="error !== undefined || undefined" :aria-describedby="error === undefined ? undefined : `${uid}-why`" :readonly="saving" :loading="saving" @update:model-value="type" @blur="finish(false)" />
+    <Input ref="field" size="sm" name="name" autocomplete="off" spellcheck="false" :model-value="name" :aria-label="label" :aria-invalid="error !== undefined || undefined" :aria-describedby="error === undefined ? undefined : `${uid}-why`" :readonly="saving" :loading="saving" @update:model-value="type" @blur="onBlur" />
     <span v-if="error" ref="reason" :id="`${uid}-why`" class="ui-tree-name__why" role="alert">{{ error }}</span>
   </span>
 </template>
@@ -84,6 +89,6 @@ function type(text: string | null): void {
 <style scoped>
 /* The text stands where the label stood; the field begins a little before it. */
 .ui-tree-name { --ui-control-px: var(--ui-space-1); position: relative; z-index: 2; flex: 1; min-width: 0; display: block; margin-inline-start: calc(-1 * var(--ui-space-1) - var(--ui-border-width)); }
-/* Under the field and over the next row: no row moves for it. */
-.ui-tree-name__why { position: absolute; inset-block-start: calc(100% + var(--ui-space-1)); inset-inline: 0; padding: var(--ui-space-2) var(--ui-control-px); border: var(--ui-border-width) solid var(--ui-raised-line); border-radius: var(--ui-radius-control); background: var(--ui-raised); box-shadow: var(--ui-shadow-md); color: var(--ui-danger); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); white-space: normal; }
+/* The rows below make room for it: the name that is taken stands in one of them. */
+.ui-tree-name__why { display: block; padding: var(--ui-space-1) var(--ui-control-px) var(--ui-space-2); color: var(--ui-danger); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); white-space: normal; }
 </style>
