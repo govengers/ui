@@ -88,4 +88,6 @@ tfoot tr:nth-last-child(2) > * { padding-block-end: var(--ui-space-3); }
   thead tr { border-block-end: var(--ui-border-width) solid var(--ui-border-strong); }
   thead th { border: 0; }
 }
+/* Paper has no ground, so the names stand on it in ink, as those of a Table do. */
+@media print { thead th { background: none; color: var(--ui-muted); } }
 </style>
