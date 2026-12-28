@@ -92,6 +92,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 ## Records
 - ui/blocks/Activity: Who did what when on a record, by day, with old and new values and the comments in between (activity feed)
 - ui/blocks/ApprovalRoute: Who has to agree, in which order, whose turn it is and since when; compact for a table cell (approval chain)
+- ui/blocks/Checklist: What has to be so before one can go on, with the way to settle it; or the plan of somebody at work (checks, readiness)
 - ui/blocks/DecisionCard: A question one person has to answer, its values, who asks and until when, what follows, and the answer (approve, decline)
 - ui/blocks/DetailDrawer*: Side panel with one record, with previous and next through the list (quick view)
 - ui/blocks/WorkflowStatus*: Lifecycle of a record with the steps that are allowed now (state machine)

@@ -1,0 +1,126 @@
+---
+name: Checklist
+tier: block
+group: Records
+line: What has to be so before one can go on, with the way to settle it; or the plan of somebody at work
+intent: [checklist, checks, preconditions, before publishing, before filing, readiness, plan of an agent, to do, what is missing]
+uses: [Button, Checkbox, Icon, Skeleton]
+livewire: false
+status: ready
+laws: [goal-gradient-effect, zeigarnik-effect, von-restorff-effect]
+---
+
+# Checklist
+
+Checks with their state as a shape and in words, why, and the Button that settles each. What was fine
+when the list came is one line, "3 checks passed", that opens. With `plan` it is the plan of somebody at
+work: every step in its order, and with `compact` one line, "Run the checkout tests, 4 of 7 done".
+
+## When to use it
+
+- Before something final: a return is filed, a truck leaves, a month is closed, an agent is published.
+- What an agent has planned, what it does now and what comes next.
+
+## Use something else when
+
+- The person walks through it page by page: [Stepper](../Stepper/Stepper.md).
+- The states of a record: [WorkflowStatus](../WorkflowStatus/WorkflowStatus.md).
+- What has happened, with time and person: [Activity](../Activity/Activity.md).
+- One long call with a percentage: [JobProgress](../JobProgress/JobProgress.md).
+- Only boxes to tick in a form: [Checkbox](../../Checkbox/Checkbox.md) in a group.
+
+## Load
+
+| Read | When | Why |
+|------|------|-----|
+| this card | always | the contract |
+| `checklist.ts` | always | the types, and the rule what stands in the way |
+| `Checklist.vue`, `CheckRow.vue` | to change it | the list, one line of it |
+| `ui/tokens.css` | only when changing the look | the tokens it reads |
+
+Do not load:
+
+| Skip | Why |
+|------|-----|
+| `Checklist.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
+| other pieces | one piece per need |
+
+## Props
+
+| Prop | Type | Default | Notes |
+|------|------|---------|-------|
+| `title` | `string` | required | what the list is for: "Before you file" |
+| `checks` | `readonly Check[]` | required | in their order |
+| `plan` | `boolean` | `false` | steps one after the other: nothing is folded away |
+| `compact` | `boolean` | `false` | one line with the check that counts now; it opens the list |
+| `loading` | `boolean` | `false` | three lines as Skeleton |
+
+`Check` is `{ key, label, state, text?, action?, to?, manual? }`.
+
+| `state` | Sign | Stands in the way |
+|---------|------|-------------------|
+| `open` | a circle | yes |
+| `running` | a spinner | yes |
+| `failed` | a circle with a mark, red | yes |
+| `warning` | a triangle | no |
+| `done` | a tick | no |
+| `skipped` | a dash, struck out, not counted | no |
+
+`text` says what is wrong and with what, `action` names the way to settle it and `to` where that leads.
+`manual` is a box that only a person can tick.
+
+```vue
+<Checklist ref="list" title="Before you file" :checks="checks" @settle="settle" @tick="(key, done) => tick(key, done)" />
+<Button variant="primary" @click="file">File the return</Button>
+```
+
+```ts
+async function file() {
+  if (await list.value?.toFirst()) return // it shows what is still in the way
+  // ...
+}
+```
+
+`toFirst()` takes the person to the first check that stands in the way and answers `true`; `false` when
+there is none. `standing(checks)` of `checklist.ts` answers `{ done, total, blocking, current }` for the page.
+
+## Events
+
+| Event | Payload | When |
+|-------|---------|------|
+| `settle` | `key` | the Button of a check without `to` |
+| `tick` | `key`, `done` | a person ticked or unticked a `manual` one; the page moves its `state` |
+
+## Slots
+
+| Slot | Props | Content |
+|------|-------|---------|
+| `detail` | `{ check }` | under the words of a check: the lines that differ, a comparison |
+
+## Motion
+
+A sign turns into the next one in its place (`ui-swap`), a fold opens in `--ui-duration`. No line moves by itself.
+
+## Texts
+
+`ui.doneOf`, `ui.checkOpen`, `ui.running`, `ui.done`, `ui.checkWarning`, `ui.checkFailed`, `ui.skipped`, `ui.checksPassed`,
+`ui.checksAllPassed`, `ui.fieldTick`.
+
+## Agent
+
+A group with `title` as its name; each line has `data-check` with its key and `data-state`, a box its key
+as `name`. The Buttons carry no `data-action`: they lead somewhere, the call is made there.
+
+## Accessibility
+
+The state is the name of the sign. What is settled or goes wrong while one is here is said politely with the new
+count, except in a plan, which its [Activity](../Activity/Activity.md) tells.
+
+## Gotchas
+
+- A check that is settled while the list is on the screen keeps its line and gets its tick; it is folded away
+  the next time the list is opened. So nothing moves under a reader.
+- Say what is so, not what to do: "Pallets 9 and 12 are not scanned", with the Button "Scan them". Change the
+  `label` together with the state: "All 14 pallets are scanned".
+- Do not disable the Button after the list: let it call `toFirst()`. A grey Button does not say what is missing.
+- A warning never blocks. When it has to, it is `failed`.

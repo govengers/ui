@@ -1,0 +1,133 @@
+<script setup lang="ts">
+// Checklist: what has to be so before one can go on, or the plan of somebody at work. What needs a
+// person stands open with the way to settle it; what was fine from the start is one line that opens.
+import { computed, nextTick, reactive, ref, useId, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Icon from '../../Icon/Icon.vue'
+import Skeleton from '../../Skeleton/Skeleton.vue'
+import CheckRow from './CheckRow.vue'
+import { standing, type Check } from './checklist'
+
+const props = defineProps<{
+  checks: readonly Check[]
+  /** What the list is for: "Before you file". */
+  title: string
+  /** Steps that somebody takes one after the other: all of them stay, in their order. */
+  plan?: boolean | undefined
+  /** One line with where it stands; a press opens the list. */
+  compact?: boolean | undefined
+  loading?: boolean | undefined
+}>()
+const emit = defineEmits<{
+  /** The Button of a check without `to`. */
+  settle: [key: string]
+  /** A person ticked, or unticked, one of theirs. */
+  tick: [key: string, done: boolean]
+}>()
+defineSlots<{
+  /** Under the words of a check: the lines that differ, a comparison. */
+  detail?: (scope: { check: Check }) => unknown
+}>()
+
+const { t } = useI18n()
+const id = useId()
+const root = ref<HTMLElement | null>(null)
+const stand = computed(() => standing(props.checks))
+
+// What is settled while one looks at it keeps its place and gets its tick; only what was fine when it
+// came is folded away. So nothing moves under the reader.
+const seen = reactive(new Set<string>())
+watch(() => props.checks, (checks) => {
+  for (const { key, state, manual } of checks) if (manual || (state !== 'done' && state !== 'skipped')) seen.add(key)
+}, { immediate: true, deep: true })
+const shown = computed(() => (props.plan ? props.checks : props.checks.filter(({ key }) => seen.has(key))))
+const passed = computed(() => (props.plan ? [] : props.checks.filter(({ key }) => !seen.has(key))))
+const count = computed(() => t('ui.doneOf', { done: stand.value.done, total: stand.value.total }))
+
+/** Says aloud what was settled or went wrong while one was here; a plan is told by its Activity. */
+const news = ref('')
+watch(() => props.checks.map(({ key, state }) => [key, state] as const), (after, before) => {
+  const old = new Map(before)
+  const moved = props.checks.filter(({ key, state, manual }) => !manual && old.has(key) && old.get(key) !== state && (state === 'done' || state === 'failed'))
+  if (!props.plan && moved.length > 0) news.value = [...moved.map(({ label, state }) => `${label}: ${t(state === 'done' ? 'ui.done' : 'ui.checkFailed')}`), count.value].join('. ')
+})
+
+/** The check the person was taken to, for as long as they are there. */
+const sent = ref<string>()
+/** A box that was asked for keeps its sentence until it is ticked. */
+function leave(check: Check): void {
+  if (!check.manual && sent.value === check.key) sent.value = undefined
+}
+/** Takes the person to the first thing that stands in the way; false when nothing does. */
+async function toFirst(): Promise<boolean> {
+  const first = stand.value.blocking[0]
+  if (!first) return false
+  sent.value = first.key
+  root.value?.querySelector('details[data-compact]')?.setAttribute('open', '')
+  await nextTick()
+  const row = [...root.value?.querySelectorAll<HTMLElement>('[data-check]') ?? []].find(({ dataset }) => dataset['check'] === first.key)
+  const target = first.manual ? row?.querySelector('input') : row
+  target?.focus({ preventScroll: true })
+  row?.scrollIntoView({ block: 'nearest' })
+  return true
+}
+defineExpose({ toFirst })
+</script>
+
+<template>
+  <div ref="root" class="ui-checklist" role="group" :aria-labelledby="`${id}-title`" :aria-busy="loading || undefined">
+    <component :is="compact ? 'details' : 'div'" :data-compact="compact || undefined" class="ui-checklist__all">
+      <component :is="compact ? 'summary' : 'div'" class="ui-checklist__head">
+        <template v-if="compact">
+          <span :id="`${id}-title`" class="ui-visually-hidden">{{ title }}</span>
+          <Icon v-if="stand.current" :name="stand.current.state === 'failed' ? 'circle-alert' : stand.current.state === 'running' ? 'loader-circle' : stand.current.state === 'warning' ? 'triangle-alert' : 'circle'" :busy="stand.current.state === 'running'" class="ui-checklist__sign" :data-state="stand.current.state" />
+          <Icon v-else name="check" class="ui-checklist__sign" data-state="done" />
+          <span class="ui-checklist__now">{{ stand.current?.label ?? title }}</span>
+        </template>
+        <p v-else :id="`${id}-title`" class="ui-checklist__title">{{ title }}</p>
+        <span v-if="!loading && stand.total > 0" class="ui-checklist__count">{{ count }}</span>
+        <Icon v-if="compact" name="chevron-down" size="sm" class="ui-checklist__more" />
+      </component>
+
+      <Skeleton v-if="loading" shape="text" :lines="3" />
+      <component :is="plan ? 'ol' : 'ul'" v-else-if="shown.length > 0" class="ui-checklist__list">
+        <CheckRow v-for="check in shown" :key="check.key" :check="check" :sent="sent === check.key" @left="leave(check)" @settle="emit('settle', check.key)" @tick="(done) => emit('tick', check.key, done)">
+          <template v-if="$slots.detail" #detail><slot name="detail" :check="check" /></template>
+        </CheckRow>
+      </component>
+      <details v-if="!loading && passed.length > 0" class="ui-checklist__passed">
+        <summary><Icon name="check" class="ui-checklist__sign" data-state="done" /><span>{{ shown.length > 0 ? t('ui.checksPassed', { n: passed.length }, passed.length) : t('ui.checksAllPassed', { n: passed.length }, passed.length) }}</span><Icon name="chevron-down" size="sm" class="ui-checklist__more" /></summary>
+        <ul class="ui-checklist__list">
+          <CheckRow v-for="check in passed" :key="check.key" :check="check"><template v-if="$slots.detail" #detail><slot name="detail" :check="check" /></template></CheckRow>
+        </ul>
+      </details>
+    </component>
+    <p class="ui-visually-hidden" role="status">{{ news }}</p>
+  </div>
+</template>
+
+<style scoped>
+.ui-checklist { container-type: inline-size; color: var(--ui-ink); font-size: var(--ui-text-sm); overflow-wrap: anywhere; }
+.ui-checklist__all { display: grid; gap: var(--ui-space-3); }
+div.ui-checklist__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ui-space-1) var(--ui-space-4); margin-block-end: var(--ui-space-1); }
+.ui-checklist__title { font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); line-height: var(--ui-leading-tight); }
+.ui-checklist__count { flex: none; color: var(--ui-muted); font-variant-numeric: tabular-nums; }
+.ui-checklist__list { display: grid; gap: var(--ui-space-3); margin: 0; padding: 0; list-style: none; }
+
+.ui-checklist__sign { flex: none; width: 1.25rem; color: var(--ui-border-strong); }
+.ui-checklist__sign[data-state="done"] { color: var(--ui-success-ink); }
+.ui-checklist__sign[data-state="failed"] { color: var(--ui-danger); }
+.ui-checklist__sign[data-state="warning"] { color: var(--ui-warning-ink); }
+.ui-checklist__sign[data-state="running"] { color: var(--ui-ink); }
+
+summary { display: flex; align-items: center; gap: var(--ui-space-3); min-height: 1.5rem; border-radius: var(--ui-radius-control); list-style: none; cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
+.ui-checklist__passed > summary { color: var(--ui-ink-2); }
+.ui-checklist__more { flex: none; color: var(--ui-muted); transition: rotate var(--ui-duration-move) var(--ui-ease); }
+details[open] > summary > .ui-checklist__more { rotate: 180deg; }
+.ui-checklist__now { flex: 1; min-width: 0; font-weight: var(--ui-weight-medium); }
+@media (hover: hover) { summary:hover, summary:hover > .ui-checklist__more { color: var(--ui-ink); } }
+@media (pointer: coarse) { summary { min-height: var(--ui-touch-min); } }
+details[open] > .ui-checklist__list { padding-block-start: var(--ui-space-3); animation: ui-checklist-open var(--ui-duration) var(--ui-ease-out) backwards; }
+@keyframes ui-checklist-open { from { opacity: 0; translate: 0 calc(-1 * var(--ui-travel-sm)); } }
+</style>

@@ -516,6 +516,14 @@ export const messages = {
       compareYear: 'A year earlier',
       comparedWith: 'compared with {range}',
       versus: 'vs. {range}',
+      // Checklist
+      doneOf: '{done} of {total} done',
+      checkOpen: 'To do',
+      checkWarning: 'Look at this',
+      checkFailed: 'Not settled',
+      skipped: 'Skipped',
+      checksPassed: '1 check passed | {n} checks passed',
+      checksAllPassed: 'Checked, all is well | All {n} checks passed',
     },
   },
   de: {
@@ -1032,6 +1040,14 @@ export const messages = {
       compareYear: 'Ein Jahr früher',
       comparedWith: 'verglichen mit {range}',
       versus: 'vs. {range}',
+      // Checklist
+      doneOf: '{done} von {total} erledigt',
+      checkOpen: 'Offen',
+      checkWarning: 'Bitte ansehen',
+      checkFailed: 'Nicht in Ordnung',
+      skipped: 'Übersprungen',
+      checksPassed: '1 Prüfung bestanden | {n} Prüfungen bestanden',
+      checksAllPassed: 'Geprüft, alles in Ordnung | Alle {n} Prüfungen bestanden',
     },
   },
 } as const
