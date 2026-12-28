@@ -33,7 +33,7 @@ describe('the orders list', () => {
     const late = waiting.filter((order) => new Date(order.dueAt!).getTime() < engine.context.clock.now())
     expect(late.length).toBeGreaterThan(0)
     expect(text(root, '.ui-page-header')).toContain(`${euro(sum(waiting))} is still to come in from all orders, ${euro(sum(late))} of it is late.`)
-    expect(text(root, '.ui-app-shell__nav a[href="/orders"] .ui-app-shell__count')).toBe(String(waiting.length))
+    expect(text(root, '.ui-app-shell__nav a[href="/orders"] .ui-nav-entry__count')).toBe(String(waiting.length))
   })
 
   test('a link from a customer shows that customer\'s orders, and they add up to the revenue on the customer\'s record', async () => {
@@ -58,7 +58,7 @@ describe('the orders list', () => {
     for (const box of [...root.querySelectorAll<HTMLInputElement>('tbody input[type="checkbox"]')].slice(0, 3)) await press(box)
     await press(root.querySelector<HTMLButtonElement>('[data-action="payOrders"]'))
     expect(waiting()).toBe(before - 3)
-    expect(text(root, '.ui-app-shell__nav a[href="/orders"] .ui-app-shell__count')).toBe(String(before - 3))
+    expect(text(root, '.ui-app-shell__nav a[href="/orders"] .ui-nav-entry__count')).toBe(String(before - 3))
     await press(button(document, 'Undo'))
     expect(waiting()).toBe(before)
     expect(text(root, 'tbody tr')).toContain(oldest.number)
@@ -87,7 +87,7 @@ describe('the order record', () => {
     expect(text(root, 'tfoot .gross')).toContain(euro(order.total + order.vat))
     expect(text(root, '[aria-current="step"]')).toMatch(/Payment due\d+ days late/)
     // The area stays marked on its records.
-    expect(root.querySelector('.ui-app-shell__nav .router-link-active')?.textContent).toContain('Orders')
+    expect(root.querySelector('.ui-app-shell__nav [aria-current]')?.textContent).toContain('Orders')
 
     const revenue = (): number => engine.context.rows('customers').find((customer) => customer.id === order.customerId)!.revenue
     const before = revenue()
@@ -129,7 +129,7 @@ describe('the start pages', () => {
     await go('/settings?tab=profile')
     expect(root.querySelector<HTMLInputElement>('input[name="name"]')?.value).toBe('Ada Winterfeld')
 
-    await press(button(root, /^Account of Ada Winterfeld/))
+    await press(button(root, /^Account, Ada Winterfeld/))
     await press([...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent?.includes('Sign out')))
     await go('/orders?tab=paid')
     expect(router.currentRoute.value.fullPath).toBe('/login?redirect=/orders?tab=paid')

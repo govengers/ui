@@ -16,8 +16,8 @@ long unstructured list in their head, so group it and keep what is needed visibl
 
 ## In this collection
 
-- AppShell shows the first five nav items as bottom tabs on phones; the order of `nav` is a
-  priority decision (`ui/AppShell/AppShell.md`).
+- AppShell shows up to five areas as the phone's tabs, with more the first four and More; the order of
+  `nav` is a priority decision (`ui/AppShell/AppShell.md`).
 - ColumnsPicker starts from `defaultColumns`, five in `pages/ListPage/customers.list.ts`; more
   columns are opt-in.
 - The Dashboard recipe opens with four StatusTiles, not a wall of numbers.

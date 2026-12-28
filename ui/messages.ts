@@ -298,6 +298,8 @@ export const messages = {
       fieldLong: 'At most {n} characters.',
       fieldPattern: 'This does not have the expected form.',
       fieldTaken: 'This is taken already.',
+      // AppShell, Breadcrumb, PageHeader, ActionBar
+      account: 'Account',
     },
   },
   de: {
@@ -596,6 +598,8 @@ export const messages = {
       fieldLong: 'Höchstens {n} Zeichen.',
       fieldPattern: 'Das hat nicht die erwartete Form.',
       fieldTaken: 'Das ist schon vergeben.',
+      // AppShell, Breadcrumb, PageHeader, ActionBar
+      account: 'Konto',
     },
   },
 } as const

@@ -15,8 +15,8 @@ and skim the middle. The ends belong to the important items; the rare ones go in
 
 ## In this collection
 
-- AppShell's first five nav items become the phone's bottom tabs, so the order of `nav` is a
-  priority decision.
+- AppShell's first four areas are the phone's tabs beside More, so the order of `nav` is a priority
+  decision.
 - PageHeader opens the page with the h1 and ends its row with the page's actions on the right.
 - Dialog's footer puts the secondary first and the primary (or `danger`) last; DetailForm's
   ActionBar is Cancel, then Save.

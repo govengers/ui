@@ -145,8 +145,8 @@ const customers = computed(() => rows.items.value
   <section>
     <h2>In the shell's dock slot (ask "create a customer Initech", "where is the filter", "dark mode", "who is on hold", "delete customer Summit Energy", "fail once")</h2>
     <p class="stream"><Button :disabled="streamId !== undefined" @click="streamAnswer">Stream a long answer</Button> Scroll the thread up while it streams: it stays put and offers Jump to latest. Stop ends the answer.</p>
-    <div class="frame">
-      <AppShell title="Acme Console" :nav="nav" :dock-collapsed="running">
+    <div class="frame"><div class="screen">
+      <AppShell title="Harlow Supplies" :nav="nav" :dock-collapsed="running">
         <template #actions>
           <Button v-if="!open" variant="ghost" @click="open = true"><template #icon><Icon name="bot" /></template>Assistant</Button>
         </template>
@@ -169,7 +169,7 @@ const customers = computed(() => rows.items.value
           <AgentDock v-model:mode="mode" :conversation="live.conversation" :send="calls.sendMessage" :cancel="cancelAnswer" :retry="retryAnswer" :plan-of="planOf" :steps-of="message => message.steps" :approval-of="message => message.approval" :decide="calls.decideWrites" @navigate="router.push($event)" @running="running = $event" @close="open = false" />
         </template>
       </AppShell>
-    </div>
+    </div></div>
   </section>
   <section>
     <h2>A first visit: starter questions in an empty thread</h2>
@@ -192,14 +192,8 @@ const customers = computed(() => rows.items.value
 </template>
 
 <style scoped>
-.frame { border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); overflow: hidden; height: 40rem; }
-.frame :deep(.ui-app-shell) { min-height: 100%; height: 100%; }
-.frame :deep(.ui-app-shell__nav), .frame :deep(.ui-app-shell__top), .frame :deep(.ui-app-shell__dock) { position: static; height: auto; min-height: 0; }
-/* Where the shell lays the dock over the page, it does so over the frame, not the demo page. */
-@media (max-width: 64rem) {
-  .frame { position: relative; }
-  .frame :deep(.ui-app-shell__dock) { position: absolute; }
-}
+.frame { --ui-shell-h: 40rem; height: 40rem; contain: layout paint; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); }
+.screen { height: 100%; overflow: auto; }
 .stream { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); margin-bottom: var(--ui-space-3); font-size: var(--ui-text-sm); color: var(--ui-muted); }
 .first { width: min(100%, var(--ui-dock-w)); height: 24rem; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); overflow: hidden; }
 .states { display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: var(--ui-space-6); }

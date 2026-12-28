@@ -1,251 +1,113 @@
-<script setup lang="ts">
-// AppShell: top bar, navigation, banners, the page and the dock (D25, D92). Sidebar on desktop,
-// icon rail on tablets (names through Tooltip), bottom tabs on phones: with more than five items
-// or a navFooter, four tabs and More, a Sheet with the rest. Pages render in the default slot.
-import { onBeforeUnmount, ref, useSlots } from 'vue'
-import { useI18n } from 'vue-i18n'
-import { RouterLink, type RouteLocationRaw } from 'vue-router'
-import Icon from '../Icon/Icon.vue'
-import type { IconName } from '../Icon/icons'
-import Sheet from '../Sheet/Sheet.vue'
-import Tooltip from '../Tooltip/Tooltip.vue'
-import { useMore } from './more'
+<script lang="ts">
+export type { NavEntry, NavGroup, NavItem, NavMark } from '../NavList/nav'
+export type { Account } from './ShellAccount.vue'
+</script>
 
-export interface NavItem {
-  label: string
-  icon: IconName
-  to: RouteLocationRaw
-  count?: number
-}
+<script setup lang="ts">
+// AppShell: the frame around every page (D25, D92, D128): brand, areas, the application's own list,
+// the person, banners, the page and a dock. Its own width decides the form: a column of areas, names
+// under icons, tabs at the bottom. The grounds are those of the layout at every width.
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import NavList from '../NavList/NavList.vue'
+import type { NavEntry } from '../NavList/nav'
+import ShellAccount, { type Account } from './ShellAccount.vue'
+import ShellAreas from './ShellAreas.vue'
+import ShellTabs from './ShellTabs.vue'
+import { useShellSize } from './size'
 
 const props = withDefaults(defineProps<{
   title: string
-  nav?: NavItem[] | undefined
-  /** Hides the sidebar and the bottom tabs (login, full-screen flows). */
+  /** The areas, and groups of entries that fold. The first four areas are the phone's tabs. */
+  nav?: readonly NavEntry[] | undefined
+  /** Who is signed in, with the menu for theme, language, sign out. */
+  account?: Account | undefined
+  /** No navigation: login, full-screen flows. */
   bare?: boolean | undefined
   /**
-   * Where the navigation stands on desktop (D128); tablets and phones are the same in all four.
-   * bar: a top bar over a sidebar. sidebar: one column with brand, actions and navigation, no top
-   * bar. top: a row of areas under the top bar. tiles: a column of large icons over their labels.
+   * bar: a top bar over a column of areas. sidebar: one column with brand, areas and account, no top
+   * bar. top: brand and areas in one bar. tiles: a column of large icons over their names.
    */
   layout?: 'bar' | 'sidebar' | 'top' | 'tiles' | undefined
+  /** `false` takes the phone's tabs away: a conversation or a form that was opened over them. */
+  tabs?: boolean | undefined
   /** On tablets and phones the dock shrinks to a strip so a guide or drive plan can reach the page. */
   dockCollapsed?: boolean | undefined
-}>(), { nav: () => [], layout: 'bar' })
+  /** Remembers in this browser, under this key, which groups are folded. */
+  remember?: string | undefined
+}>(), { nav: () => [], layout: 'bar', tabs: true })
 
-const slots = useSlots()
+defineSlots<{
+  brand?: () => unknown
+  actions?: () => unknown
+  navList?: () => unknown
+  navFooter?: () => unknown
+  banners?: () => unknown
+  dock?: () => unknown
+  default?: () => unknown
+}>()
+
 const { t } = useI18n()
+const shell = ref<HTMLElement | null>(null)
+const { size, page, banner } = useShellSize(shell)
 
-/** A media query as a ref that follows the viewport. */
-function media(query: string) {
-  const list = window.matchMedia(query)
-  const matches = ref(list.matches)
-  const update = () => { matches.value = list.matches }
-  list.addEventListener('change', update)
-  onBeforeUnmount(() => list.removeEventListener('change', update))
-  return matches
-}
-const rail = media('(min-width: 48.0625rem) and (max-width: 64rem)')
-const phone = media('(max-width: 48rem)')
-
-/** Phones: more than five items or a footer do not fit the bar, so four tabs and More (D92). */
-const overflowing = () => props.nav.length > 5 || !!slots.navFooter
-
-// The More tab's state, guards and focus hand-over live in more.ts.
-const navEl = ref<HTMLElement | null>(null)
-const { more, moreCurrent, sheetFooter, open, swallowRepeat, holdMore, onFocusOut } = useMore(navEl, phone)
+const phone = computed(() => size.value === 'phone')
+/** The areas stand in the top bar. */
+const inBar = computed(() => props.layout === 'top' && !phone.value)
+const shape = computed(() => props.layout === 'tiles' ? 'tiles' : size.value === 'rail' ? 'rail' : 'list')
+/** The person stands at the foot of the column where there is one, else at the end of the bar. */
+const atFoot = computed(() => !props.bare && !phone.value && !inBar.value)
 </script>
 
 <template>
-  <div class="ui-app-shell" :data-layout="bare ? undefined : layout" :data-bare="bare || undefined" :data-dock="$slots.dock ? '' : undefined" :data-dock-collapsed="dockCollapsed || undefined">
+  <div
+    ref="shell"
+    class="ui-app-shell"
+    :data-layout="bare ? undefined : layout"
+    :data-size="size"
+    :data-bare="bare || undefined"
+    :data-whole="page || undefined"
+    :data-dock-collapsed="dockCollapsed || undefined"
+    :style="{ '--ui-shell-banner': `${banner}px` }"
+  >
     <a href="#ui-main" class="ui-app-shell__skip">{{ t('ui.skipToContent') }}</a>
-    <header class="ui-app-shell__top">
-      <div class="ui-app-shell__brand"><slot name="brand"><span class="ui-app-shell__title ui-display">{{ title }}</span></slot></div>
-      <div class="ui-app-shell__actions"><slot name="actions" /></div>
-    </header>
-    <nav v-if="!bare" ref="navEl" class="ui-app-shell__nav" :aria-label="t('ui.mainNav')" @focusout="onFocusOut">
-      <RouterLink v-for="(item, index) in nav" :key="item.label" :to="item.to" class="ui-app-shell__link" :data-overflow="(index >= 4 && overflowing()) || undefined">
-        <Icon :name="item.icon" />
-        <span class="ui-app-shell__label">{{ item.label }}</span>
-        <span v-if="item.count" class="ui-app-shell__count">{{ item.count }}</span>
-        <Tooltip v-if="rail" :text="item.label" kind="label" placement="end" />
-      </RouterLink>
-      <template v-if="overflowing()">
-        <button type="button" class="ui-app-shell__link ui-app-shell__more" aria-haspopup="dialog" :aria-expanded="more" :aria-current="moreCurrent ? 'true' : undefined" @click="open" @keydown="holdMore">
-          <Icon name="ellipsis" />
-          <span class="ui-app-shell__label">{{ t('ui.more') }}</span>
-        </button>
-        <Sheet v-model="more" :title="t('ui.more')" @click.capture="swallowRepeat" @keydown.capture="swallowRepeat" @keyup.capture="swallowRepeat">
-          <div class="ui-app-shell__more-list">
-            <RouterLink v-for="item in nav.slice(4)" :key="item.label" :to="item.to" class="ui-app-shell__link">
-              <Icon :name="item.icon" />
-              <span class="ui-app-shell__label">{{ item.label }}</span>
-              <span v-if="item.count" class="ui-app-shell__count">{{ item.count }}</span>
-            </RouterLink>
+    <div class="ui-app-shell__frame">
+      <header class="ui-app-shell__top">
+        <div class="ui-app-shell__line">
+          <div class="ui-app-shell__brand"><slot name="brand"><span class="ui-app-shell__title ui-display">{{ title }}</span></slot></div>
+          <nav v-if="inBar && !bare && nav.length > 0" class="ui-app-shell__nav" :aria-label="t('ui.mainNav')"><ShellAreas :nav="nav" /></nav>
+          <div v-if="inBar && !bare && $slots.navFooter" class="ui-app-shell__nav-footer"><slot name="navFooter" /></div>
+          <div v-if="$slots.actions || (account && !atFoot)" class="ui-app-shell__actions">
+            <slot name="actions" />
+            <ShellAccount v-if="account && !atFoot" :account="account" compact />
           </div>
-          <div v-if="$slots.navFooter" ref="sheetFooter" class="ui-app-shell__more-footer" />
-        </Sheet>
-      </template>
-      <!-- One footer node: moved into the sheet on phones, in the nav elsewhere, never mounted again. -->
-      <Teleport v-if="$slots.navFooter" :to="sheetFooter" :disabled="!phone || !sheetFooter">
-        <div class="ui-app-shell__nav-footer"><slot name="navFooter" /></div>
-      </Teleport>
-    </nav>
+        </div>
+      </header>
+      <div v-if="!bare && !phone && (!inBar || $slots.navList)" class="ui-app-shell__side">
+        <div class="ui-app-shell__scroll">
+          <nav v-if="!inBar && nav.length > 0" class="ui-app-shell__nav" :aria-label="t('ui.mainNav')"><NavList :entries="nav" :shape="shape" :remember="remember" /></nav>
+          <div v-if="$slots.navList" class="ui-app-shell__list"><slot name="navList" /></div>
+        </div>
+        <div v-if="!inBar && ($slots.navFooter || account)" class="ui-app-shell__foot">
+          <div v-if="$slots.navFooter" class="ui-app-shell__nav-footer"><slot name="navFooter" /></div>
+          <ShellAccount v-if="account" :account="account" :compact="shape !== 'list'" />
+        </div>
+      </div>
+    </div>
     <div class="ui-app-shell__body">
       <div v-if="$slots.banners" class="ui-app-shell__banners"><slot name="banners" /></div>
       <main id="ui-main" class="ui-app-shell__main" tabindex="-1"><slot /></main>
     </div>
-    <aside v-if="$slots.dock" class="ui-app-shell__dock"><slot name="dock" /></aside>
+    <Transition name="ui-app-shell-dock"><aside v-if="$slots.dock" class="ui-app-shell__dock"><slot name="dock" /></aside></Transition>
+    <Transition name="ui-app-shell-tabs">
+      <div v-if="phone && !bare && tabs && nav.length > 0" class="ui-app-shell__tabs">
+        <ShellTabs :nav="nav">
+          <template v-if="$slots.navList" #list><slot name="navList" /></template>
+          <template v-if="$slots.navFooter" #footer><slot name="navFooter" /></template>
+        </ShellTabs>
+      </div>
+    </Transition>
   </div>
 </template>
 
-<style scoped>
-/* A sticky Table header sits below the top bar; a scroll box that is not the page resets it (D92). On
-   the root too, the page's scroll box: its scroll padding (base.css) reads it. */
-.ui-app-shell, :global(:root:has(.ui-app-shell)) { --ui-sticky-top: var(--ui-topbar-h); }
-.ui-app-shell {
-  display: grid;
-  grid-template-columns: var(--ui-sidebar-w) minmax(0, 1fr);
-  grid-template-rows: var(--ui-topbar-h) minmax(0, 1fr);
-  grid-template-areas: "top top" "nav body";
-  min-height: 100dvh;
-}
-.ui-app-shell[data-dock] { grid-template-columns: var(--ui-sidebar-w) minmax(0, 1fr) var(--ui-dock-w); grid-template-areas: "top top top" "nav body dock"; }
-.ui-app-shell[data-bare] { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "body"; }
-
-.ui-app-shell__skip { position: absolute; left: var(--ui-space-2); top: -100%; z-index: var(--ui-z-overlay); background: var(--ui-surface); color: var(--ui-ink); padding: var(--ui-space-2) var(--ui-space-3); border-radius: var(--ui-radius-control); }
-.ui-app-shell__skip:focus { top: var(--ui-space-2); }
-
-.ui-app-shell__top {
-  grid-area: top;
-  position: sticky;
-  top: 0;
-  z-index: var(--ui-z-sticky);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--ui-space-4);
-  padding: 0 var(--ui-space-4);
-  background: var(--ui-chrome);
-  color: var(--ui-on-chrome);
-}
-.ui-app-shell__brand { display: flex; align-items: center; gap: var(--ui-space-2); min-width: 0; }
-/* A crowded actions slot keeps its buttons; the title gives way with an ellipsis. */
-.ui-app-shell__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ui-app-shell__actions { display: flex; align-items: center; gap: var(--ui-space-2); }
-/* Ghost Buttons on the chrome read its ink at rest through the property Button offers for it, so
-   nothing else inside them changes; hover keeps --ui-ink on --ui-surface-2. A panel that only
-   lives in the slot's DOM (a popover, a dialog) sits on a surface and resets it (D102). */
-.ui-app-shell__actions { --ui-button-ghost-ink: var(--ui-on-chrome); }
-.ui-app-shell__actions :deep(:is([popover], dialog)) { --ui-button-ghost-ink: initial; }
-/* Their ground changes without a fade: their ink turns from light to dark with it, and a ground
-   fading under ink that flips at once hides the label for a frame or two in light themes. */
-.ui-app-shell__actions :deep(.ui-button[data-variant="ghost"]:where(:not([popover] *, dialog *))) { transition: none; }
-/* A ring on the chrome is drawn against the chrome, where --ui-focus can vanish (paper light 1:1). */
-.ui-app-shell__top :deep(:focus-visible:where(:not([popover] *, dialog *))) { outline-color: var(--ui-on-chrome); }
-
-.ui-app-shell__nav {
-  /* Its own scroll box: nothing in it sits below the top bar. */
-  --ui-sticky-top: 0px;
-  grid-area: nav;
-  position: sticky;
-  top: var(--ui-topbar-h);
-  height: calc(100dvh - var(--ui-topbar-h));
-  overflow: auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--ui-space-1);
-  padding: var(--ui-nav-inset);
-  background: var(--ui-nav);
-  border-right: var(--ui-border-width) solid var(--ui-nav-line);
-}
-/* The nav's ground may be dark or coloured (D125): a ring on it and what the footer slot brings read
-   the nav's inks. A panel opened from there, the More sheet included, sits on a surface and gets the
-   page's inks back. */
-.ui-app-shell { --ui-page-muted: var(--ui-muted); }
-.ui-app-shell__nav :deep(:focus-visible:where(:not([popover] *, dialog *))) { outline-color: var(--ui-nav-focus); }
-.ui-app-shell__nav-footer { --ui-button-ghost-ink: var(--ui-on-nav); --ui-muted: var(--ui-nav-muted); color: var(--ui-on-nav); }
-.ui-app-shell__nav :deep(:is([popover], dialog)) {
-  --ui-nav: var(--ui-raised);
-  --ui-on-nav: var(--ui-ink-2);
-  --ui-nav-hover: var(--ui-surface-2);
-  --ui-on-nav-hover: var(--ui-ink);
-  --ui-nav-current: var(--ui-accent-soft);
-  --ui-on-nav-current: var(--ui-on-accent-soft);
-  --ui-nav-muted: var(--ui-page-muted);
-  --ui-nav-count: var(--ui-surface-2);
-  --ui-on-nav-count: var(--ui-page-muted);
-  --ui-nav-shadow: none;
-  --ui-muted: var(--ui-page-muted);
-  --ui-button-ghost-ink: initial;
-}
-.ui-app-shell__link {
-  display: flex;
-  align-items: center;
-  gap: var(--ui-space-3);
-  min-height: var(--ui-control-h);
-  padding: 0 var(--ui-space-3);
-  border-radius: var(--ui-nav-radius);
-  color: var(--ui-on-nav);
-  text-decoration: none;
-  font-size: var(--ui-text-sm);
-  font-weight: var(--ui-weight-medium);
-}
-/* Only the phone bar shows More. */
-.ui-app-shell__more { display: none; border: 0; background: transparent; }
-@media (hover: hover) {
-  .ui-app-shell__link:hover { background: var(--ui-nav-hover); color: var(--ui-on-nav-hover); }
-}
-.ui-app-shell__link.router-link-active, .ui-app-shell__more[aria-current] { background: var(--ui-nav-current); color: var(--ui-on-nav-current); box-shadow: var(--ui-nav-shadow); }
-.ui-app-shell__link.router-link-active { font-weight: var(--ui-nav-weight); }
-.ui-app-shell__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ui-app-shell__count { font-size: var(--ui-text-xs); padding: 0 var(--ui-space-2); border-radius: min(var(--ui-radius-pill), calc(var(--ui-radius-badge) * 999)); background: var(--ui-nav-count); color: var(--ui-on-nav-count); }
-.ui-app-shell__nav-footer { margin-top: auto; }
-.ui-app-shell__more-list { display: flex; flex-direction: column; gap: var(--ui-space-1); }
-.ui-app-shell__more-footer { margin-top: var(--ui-space-3); padding-top: var(--ui-space-3); border-top: var(--ui-border-width) solid var(--ui-divider); }
-
-.ui-app-shell__body { grid-area: body; display: flex; flex-direction: column; min-width: 0; }
-/* A PageHeader's band ends at the page's edges, under neither the nav nor the dock. */
-.ui-app-shell__main { flex: 1; min-width: 0; overflow-x: clip; outline: none; }
-.ui-app-shell__dock { --ui-sticky-top: 0px; grid-area: dock; position: sticky; top: var(--ui-topbar-h); height: calc(100dvh - var(--ui-topbar-h)); border-left: var(--ui-border-width) solid var(--ui-divider); background: var(--ui-surface); }
-
-/* The rail and bar rules reach the nav's own items only, not the links in the More sheet. */
-@media (max-width: 64rem) {
-  .ui-app-shell { grid-template-columns: var(--ui-sidebar-rail-w) minmax(0, 1fr); }
-  .ui-app-shell[data-dock] { grid-template-columns: var(--ui-sidebar-rail-w) minmax(0, 1fr); grid-template-areas: "top top" "nav body"; }
-  .ui-app-shell__dock { position: fixed; inset: var(--ui-topbar-h) 0 0 auto; width: min(var(--ui-dock-w), 100dvw); z-index: var(--ui-z-drawer); box-shadow: var(--ui-shadow-lg); }
-  .ui-app-shell[data-dock-collapsed] .ui-app-shell__dock { inset: auto 0 0 auto; height: var(--ui-control-h-lg); overflow: hidden; }
-  .ui-app-shell__nav > .ui-app-shell__link { justify-content: center; padding: 0; }
-}
-/* Rail: label and count leave the screen, not the link's name; the Tooltip shows the label. */
-@media (min-width: 48.0625rem) and (max-width: 64rem) {
-  .ui-app-shell__nav > .ui-app-shell__link > :is(.ui-app-shell__label, .ui-app-shell__count) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  /* A 4rem rail with the sidebar's padding leaves a link 39 px wide, under the touch floor. */
-  .ui-app-shell__nav { padding-inline: var(--ui-space-2); }
-}
-@media (max-width: 48rem) {
-  .ui-app-shell, .ui-app-shell[data-dock] { grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--ui-topbar-h) minmax(0, 1fr) auto; grid-template-areas: "top" "body" "nav"; }
-  /* What sticks to the page's bottom (ActionBar, the collapsed dock strip) stands on the bar. Set on
-     the root, the page's scroll box, so its scroll padding can read it too (ActionBar); no bar (bare,
-     or no tab to show), no inset. The bar's height is a token, not its content's, so everything that
-     stacks on it agrees at any text size; below the tabs it pads the bottom safe-area inset, which is
-     0 unless the page's viewport meta tag sets viewport-fit=cover. */
-  :global(:root:has(.ui-app-shell:not([data-bare]) > .ui-app-shell__nav > .ui-app-shell__link)) { --ui-sticky-bottom: calc(var(--ui-tabbar-h) + env(safe-area-inset-bottom, 0px)); }
-  .ui-app-shell__nav { position: sticky; top: auto; bottom: 0; height: calc(var(--ui-tabbar-h) + env(safe-area-inset-bottom, 0px)); flex-direction: row; gap: 0; padding: 0 0 env(safe-area-inset-bottom, 0px); border-right: 0; border-top: var(--ui-border-width) solid var(--ui-nav-line); z-index: var(--ui-z-sticky); }
-  /* Tabs share the bar whatever their label: a long or enlarged label ends in an ellipsis, so More stays on screen. */
-  .ui-app-shell__nav > .ui-app-shell__link { flex: 1; flex-direction: column; gap: var(--ui-space-1); min-width: 0; min-height: var(--ui-touch-min); padding: var(--ui-space-2) 0; border-radius: 0; font-size: var(--ui-text-xs); }
-  .ui-app-shell__nav > .ui-app-shell__link > .ui-app-shell__label { flex: none; max-width: 100%; }
-  /* The bar scrolls its overflow, which would cut a ring drawn outside the tab; on the current tab
-     the ring takes that ground's own ink. */
-  .ui-app-shell__nav > .ui-app-shell__link:focus-visible { outline-offset: -2px; }
-  .ui-app-shell__nav > :is(.router-link-active, [aria-current]):focus-visible { outline-color: var(--ui-on-nav-current); }
-  .ui-app-shell__nav > [data-overflow] { display: none; }
-  .ui-app-shell__nav:not(:has(> .ui-app-shell__link)) { display: none; }
-  .ui-app-shell__nav > .ui-app-shell__more { display: flex; }
-  .ui-app-shell__nav > .ui-app-shell__link > .ui-app-shell__count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .ui-app-shell__dock { inset: var(--ui-topbar-h) 0 0 0; width: auto; }
-  .ui-app-shell[data-dock-collapsed] .ui-app-shell__dock { inset: auto 0 var(--ui-sticky-bottom) 0; height: var(--ui-control-h-lg); }
-}
-</style>
-
-<style scoped src="./AppShell.layouts.css"></style>
+<style scoped src="./AppShell.css"></style>

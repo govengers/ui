@@ -172,7 +172,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | Token | For |
 |-------|-----|
 | `--ui-sticky-top`, `--ui-sticky-bottom` | where something sticky stops, under the top bar and above the phone bar. The page scrolls a focused field clear of both |
-| `--ui-topbar-h`, `--ui-navrow-h`, `--ui-tabbar-h`, `--ui-sidebar-w`, `--ui-sidebar-rail-w`, `--ui-tiles-w`, `--ui-dock-w` | the measures of its bars |
+| `--ui-topbar-h`, `--ui-tabbar-h`, `--ui-sidebar-w`, `--ui-sidebar-rail-w`, `--ui-tiles-w`, `--ui-dock-w` | the measures of its bars |
 | `--ui-tooltip-w` | the widest tooltip |
 | `--ui-z-sticky`, `--ui-z-drawer`, `--ui-z-overlay`, `--ui-z-toast`, `--ui-z-agent` | the order of layers inside the page. A popover or a dialog needs none: the browser puts it on top |
 

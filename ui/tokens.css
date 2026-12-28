@@ -340,10 +340,10 @@
 
   /* ---- layout ---- */
   --ui-sidebar-w: 16rem;
-  --ui-sidebar-rail-w: 4rem;
-  /* AppShell layout="tiles": the column of tiles; layout="top": the row under the top bar. */
+  /* Tablets: the names stand under the icons, so it is as wide as a longer word at 12px. */
+  --ui-sidebar-rail-w: 5.5rem;
+  /* AppShell layout="tiles": the column of tiles. */
   --ui-tiles-w: 7.5rem;
-  --ui-navrow-h: 3rem;
   --ui-topbar-h: 3.5rem;
   --ui-dock-w: 24rem;
   /* Where a sticky header stops: 0 outside a shell; AppShell sets the top bar's height. */
@@ -368,6 +368,11 @@
   --ui-grid-gap: var(--ui-space-3);
   --ui-page-p: var(--ui-space-4);
   --ui-text-md: 0.9375rem;
+}
+
+/* A phone gives its width to the content. */
+@media (max-width: 48rem) {
+  :root { --ui-page-p: var(--ui-space-4); }
 }
 
 /* Touch screens: every control size in every density reaches the 44px target (D9, D49, D84). */

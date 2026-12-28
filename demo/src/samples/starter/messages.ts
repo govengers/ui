@@ -4,7 +4,7 @@ export const messages = {
     starter: {
       nav: { home: 'Overview', customers: 'Customers', orders: 'Orders', settings: 'Settings' },
       search: 'Search customers and orders',
-      account: { label: 'Account of {name}', profile: 'Your profile', light: 'Light theme', dark: 'Dark theme', signOut: 'Sign out' },
+      account: { profile: 'Your profile', light: 'Light theme', dark: 'Dark theme', signOut: 'Sign out' },
       status: { draft: 'Draft', open: 'Waiting for payment', paid: 'To ship', shipped: 'Shipped', cancelled: 'Cancelled' },
       undo: 'Undo',
       undone: 'Taken back',
@@ -97,7 +97,7 @@ export const messages = {
     starter: {
       nav: { home: 'Übersicht', customers: 'Kunden', orders: 'Bestellungen', settings: 'Einstellungen' },
       search: 'Kunden und Bestellungen suchen',
-      account: { label: 'Konto von {name}', profile: 'Dein Profil', light: 'Helles Design', dark: 'Dunkles Design', signOut: 'Abmelden' },
+      account: { profile: 'Dein Profil', light: 'Helles Design', dark: 'Dunkles Design', signOut: 'Abmelden' },
       status: { draft: 'Entwurf', open: 'Wartet auf Zahlung', paid: 'Zu versenden', shipped: 'Versandt', cancelled: 'Storniert' },
       undo: 'Rückgängig',
       undone: 'Zurückgenommen',

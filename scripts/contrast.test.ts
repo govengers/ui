@@ -184,7 +184,7 @@ describe('contrast', () => {
   }
 
   test('ghost Buttons on the top bar change their ground without a fade, so the ink never crosses it', async () => {
-    const shell = await Bun.file(`${import.meta.dir}/../ui/AppShell/AppShell.vue`).text()
+    const shell = await Bun.file(`${import.meta.dir}/../ui/AppShell/AppShell.css`).text()
     expect(shell).toContain('.ui-app-shell__actions :deep(.ui-button[data-variant="ghost"]:where(:not([popover] *, dialog *))) { transition: none; }')
   })
 

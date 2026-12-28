@@ -68,9 +68,8 @@ const here = { hash: '#login' }
 /* DemoPage spaces every demo <section>; a Card rendered as a section inside the page must not get that margin. */
 .frame :deep(section) { margin-bottom: 0; }
 .frame { border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); overflow: hidden; }
-.frame :deep(.ui-app-shell) { min-height: 0; }
-.frame :deep(.ui-app-shell__top) { position: static; }
-.split :deep(.ui-app-shell) { min-height: 38rem; }
+.frame { --ui-shell-h: 0px; }
+.split { --ui-shell-h: 38rem; }
 .line { max-width: 14ch; margin-top: auto; font-size: var(--ui-text-3xl); line-height: 1.05; }
 .note { margin-bottom: var(--ui-space-3); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 </style>

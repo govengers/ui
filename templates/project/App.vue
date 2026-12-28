@@ -8,7 +8,7 @@ import { useI18n } from 'vue-i18n'
 import { RouterView, useRoute } from 'vue-router'
 import { calls, live } from './api/api'
 import { releases } from './changelog'
-import AppShell, { type NavItem } from './ui/AppShell/AppShell.vue'
+import AppShell, { type Account, type NavEntry } from './ui/AppShell/AppShell.vue'
 import Button from './ui/Button/Button.vue'
 import Icon from './ui/Icon/Icon.vue'
 import Toast from './ui/Toast/Toast.vue'
@@ -39,9 +39,25 @@ onScopeDispose(() => narrow.removeEventListener('change', followNarrow))
 // and offers a reload once it has had no answer for 10 s (the reload drops it and asks the server).
 const signingOut = computed(() => signOutState.value === 'ending' || signOutState.value === 'slow')
 const reload = (): void => location.reload()
-const nav: NavItem[] = [
+// Areas, the most used first: the first four are the phone's tabs. A group is { label, items }.
+const nav: NavEntry[] = [
   { label: 'Home', icon: 'house', to: { name: 'home' } },
 ]
+/** Who is signed in, and what belongs to the person: theme, language and profile go here too. */
+const account = computed<Account | undefined>(() => {
+  const who = session.identity.value
+  return who && {
+    name: who.name ?? who.username ?? who.email ?? who.subject,
+    detail: who.name ? who.email : undefined,
+    src: who.picture,
+    menu: [
+      // FeedbackCapture's trigger.
+      { label: t('ui.feedback'), icon: 'message-square', action: 'openFeedback', run: () => { feedbackOpen.value = true } },
+      { label: '-' },
+      { label: t('ui.signOut'), icon: 'log-out', action: 'logout', run: () => void logout(t) },
+    ],
+  }
+})
 /** The build's version (VITE_APP_VERSION at build time); `development` in `vite dev`. */
 const version: string = import.meta.env.VITE_APP_VERSION ?? 'development'
 
@@ -66,7 +82,7 @@ const paletteKey = computed(() => (apple ? '⌘ K' : `${t('ui.keyCtrl')} K`))
     <Button v-if="signOutState === 'slow'" @click="reload">{{ t('ui.reload') }}</Button>
   </div>
   <RouterView v-else-if="route.meta.public" />
-  <AppShell v-else title="Acme" :nav="nav">
+  <AppShell v-else title="Acme" :nav="nav" :account="account">
     <template #banners>
       <ConnectionBanner />
       <ImpersonationBanner :identity="session.identity.value" :stop="session.stopImpersonating" @expired="session.resume()" />
@@ -81,15 +97,6 @@ const paletteKey = computed(() => (apple ? '⌘ K' : `${t('ui.keyCtrl')} K`))
       <!-- NotificationInbox: needs live.notifications, live.notificationCount and the two mark calls. -->
       <NotificationInbox :target="live.notifications" :count="live.notificationCount"
         :mark-read="calls.markNotificationRead" :mark-all-read="calls.markAllNotificationsRead" />
-      <!-- FeedbackCapture's trigger. -->
-      <Button variant="ghost" :label="t('ui.feedback')" data-action="openFeedback" @click="feedbackOpen = true">
-        <template #icon><Icon name="message-square" /></template>
-        <template v-if="!phone" #default>{{ t('ui.feedback') }}</template>
-      </Button>
-      <Button variant="ghost" :label="t('ui.signOut')" data-action="logout" @click="logout(t)">
-        <template #icon><Icon name="log-out" /></template>
-        <template v-if="!phone" #default>{{ t('ui.signOut') }}</template>
-      </Button>
     </template>
     <RouterView />
     <!-- <template #dock><AgentDock ... /></template> once the in-app agent exists (patterns/adding-the-in-app-agent.md) -->

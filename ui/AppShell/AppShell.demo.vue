@@ -1,160 +1,179 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import AppShell, { type NavItem } from './AppShell.vue'
-import Banner from '../Banner/Banner.vue'
+import { useRoute } from 'vue-router'
+import { looks } from '@/looks'
+import { brandLooks, preset } from '@/presets'
+import AppShell, { type Account, type NavEntry, type NavItem } from './AppShell.vue'
+import Badge from '../Badge/Badge.vue'
 import Button from '../Button/Button.vue'
-import Checkbox from '../Checkbox/Checkbox.vue'
-import Dialog from '../Dialog/Dialog.vue'
-import Field from '../Field/Field.vue'
 import Icon from '../Icon/Icon.vue'
+import NavList from '../NavList/NavList.vue'
 import Page from '../Page/Page.vue'
 import PageHeader from '../PageHeader/PageHeader.vue'
-import Popover from '../Popover/Popover.vue'
 import Select from '../Select/Select.vue'
-import Sheet from '../Sheet/Sheet.vue'
 import Table, { type TableColumn } from '../Table/Table.vue'
 
-// The items lead to other demos; the one that leads here is the current page.
-const nav: NavItem[] = [
-  { label: 'Dashboard', icon: 'house', to: { path: '/pages/Dashboard' } },
-  { label: 'Customers', icon: 'users', to: { path: '/ui/AppShell' }, count: 12 },
-  { label: 'Orders', icon: 'list', to: { path: '/pages/ListPage' } },
-  { label: 'Files', icon: 'folder', to: { path: '/ui/blocks/FileUpload' } },
-  { label: 'Settings', icon: 'settings', to: { path: '/pages/SettingsPage' } },
-]
+// The areas change the address of this page only: what is current follows it as in an application.
+const route = useRoute()
+const area = (label: string, icon: NavItem['icon'], more: Partial<NavItem> = {}): NavItem => ({ label, icon, to: { query: { area: label.toLowerCase() } }, ...more })
+const orders = area('Orders', 'list', { to: { query: {} }, count: 3 })
+const nav: NavEntry[] = [area('Overview', 'house'), orders, area('Customers', 'users'), area('Items', 'package'), area('Settings', 'settings')]
+const title = computed(() => {
+  const name = String(route.query['area'] ?? 'orders')
+  return name.charAt(0).toUpperCase() + name.slice(1)
+})
 
-// The sixth area is this page: with six or more items it sits behind More on phones.
-const areas: NavItem[] = [
-  { label: 'Dashboard', icon: 'house', to: { path: '/pages/Dashboard' } },
-  { label: 'Customers', icon: 'users', to: { path: '/pages/ListPage' }, count: 12 },
-  { label: 'Orders', icon: 'list', to: { path: '/pages/DetailPage' } },
-  { label: 'Files', icon: 'folder', to: { path: '/ui/blocks/FileUpload' } },
-  { label: 'Calendar', icon: 'calendar', to: { path: '/ui/blocks/RangePicker' } },
-  { label: 'Reports', icon: 'layout-grid', to: { path: '/ui/AppShell' }, count: 3 },
-  { label: 'Messages', icon: 'message-square', to: { path: '/ui/blocks/NotificationInbox' } },
-  { label: 'API keys', icon: 'key', to: { path: '/ui/blocks/ApiKeyManager' } },
-  { label: 'Settings', icon: 'settings', to: { path: '/pages/SettingsPage' } },
-]
-const counts = [4, 5, 6, 7, 9].map(n => ({ value: n, label: `${n} items` }))
-const count = ref<string | number | null>(7)
-const withFooter = ref(true)
-const shown = computed(() => areas.slice(0, Number(count.value)))
+const account: Account = {
+  name: 'Jana Behrens',
+  detail: 'Harlow Supplies',
+  menu: [{ label: 'Profile', icon: 'user' }, { label: 'Dark theme', icon: 'moon' }, { label: 'Deutsch', icon: 'globe' }, { label: '-' }, { label: 'Sign out', icon: 'log-out' }],
+}
+
+/** The layout that goes with the look on screen. */
+const layout = computed(() => [...brandLooks, ...looks].find(look => look.preset === preset.value)?.shell ?? 'bar')
 
 const columns: TableColumn[] = [
-  { key: 'name', label: 'Name' },
-  { key: 'city', label: 'City' },
-  { key: 'orders', label: 'Orders', align: 'end' },
+  { key: 'number', label: 'Order' },
+  { key: 'customer', label: 'Customer' },
+  { key: 'status', label: 'Status' },
+  { key: 'total', label: 'Total', align: 'end' },
 ]
-const cities = ['Frankfurt', 'Zürich', 'Munich', 'Hamburg', 'Vienna']
-const rows = Array.from({ length: 30 }, (_, index) => ({ id: index + 1, name: `Customer ${index + 1}`, city: cities[index % cities.length], orders: (index * 7) % 40 }))
-const layouts = ['bar', 'sidebar', 'top', 'tiles'] as const
-const layout = ref<(typeof layouts)[number]>('sidebar')
-const dialogOpen = ref(false)
-const sheetOpen = ref(false)
+interface Order { id: number; number: string; customer: string; status: string; total: string }
+const rows: Order[] = [
+  { id: 1, number: '2612-0148', customer: 'Lindqvist Boats', status: 'Waiting', total: '1.240,00 €' },
+  { id: 2, number: '2612-0147', customer: 'Atelier Demir', status: 'Waiting', total: '386,50 €' },
+  { id: 3, number: '2612-0146', customer: 'Wrona Metal', status: 'Waiting', total: '9.015,00 €' },
+  { id: 4, number: '2612-0145', customer: 'Kestrel Coffee', status: 'Sent', total: '742,80 €' },
+  { id: 5, number: '2612-0144', customer: 'Haus am See', status: 'Sent', total: '128,00 €' },
+  { id: 6, number: '2612-0143', customer: 'Lindqvist Boats', status: 'Sent', total: '2.310,00 €' },
+]
+
+const layouts = (['bar', 'sidebar', 'top', 'tiles'] as const).map(value => ({ value, label: value }))
+const chosen = ref<'bar' | 'sidebar' | 'top' | 'tiles'>('sidebar')
+const grouped: NavEntry[] = [
+  area('Overview', 'house'), orders, area('Customers', 'users'),
+  { label: 'Warehouse', icon: 'warehouse', items: [area('Items', 'package'), area('Places', 'map-pin'), area('Counts', 'clipboard-list', { count: 2 })] },
+  { label: 'Administration', icon: 'settings', folded: true, items: [area('People', 'users'), area('Printers', 'printer', { count: 1 }), area('Settings', 'settings')] },
+]
+
+const chats: NavEntry[] = [
+  { label: 'Today', items: ['Stock count hall 3', 'Three late trucks', 'Labels of order 0148'].map((label, index) => ({ label, to: { query: { area: 'assistant', chat: `t${index}` } }, unread: index === 0 })) },
+  { label: 'Last week', items: ['Shift plan over the holidays', 'Oil change of the forklifts', 'Shortest tour through hall 1', 'Pallet deposit owed to us'].map((label, index) => ({ label, to: { query: { area: 'assistant', chat: `w${index}` } }, unread: false })) },
+]
+const many: NavEntry[] = [...nav.slice(0, 4), area('Suppliers', 'truck'), area('Invoices', 'receipt-text', { count: 2 }), area('Calendar', 'calendar'), area('Files', 'folder'), area('Printers', 'printer', { count: 1 }), area('Settings', 'settings')]
+const dock = ref(false)
 </script>
 
 <template>
   <section>
-    <h2>Shell with a banner and a page (framed; resize the window for rail and tabs)</h2>
+    <h2>The orders of a wholesaler, in the layout of the look on screen</h2>
     <div class="frame">
-      <AppShell title="Acme Console" :nav="nav">
-        <template #actions>
-          <Button variant="ghost">Search</Button>
-          <Button variant="ghost" label="Notifications"><template #icon><Icon name="bell" /></template></Button>
-          <Popover align="end" label="Account">
-            <template #trigger="{ toggle, expanded }">
-              <Button variant="ghost" label="Account" v-bind="expanded" @click="toggle"><template #icon><Icon name="user" /></template></Button>
-            </template>
-            <div class="account">
-              <span>ada@acme.example</span>
-              <Button variant="ghost" size="sm">Sign out</Button>
-            </div>
-          </Popover>
-        </template>
-        <template #banners>
-          <Banner variant="warning">Connection lost, showing the last known data.<template #action><Button size="sm">Retry</Button></template></Banner>
-        </template>
-        <Page data-page="demo.shell">
-          <PageHeader title="Customers" subtitle="248 active">
-            <template #actions><Button variant="primary" data-action="createCustomer">New customer</Button></template>
-          </PageHeader>
-          <div class="box">page content</div>
-        </Page>
-        <template #navFooter><span class="version">v1.4.0</span></template>
-      </AppShell>
+      <div class="screen">
+        <AppShell title="Harlow Supplies" :nav="nav" :account="account" :layout="layout">
+          <template #actions>
+            <Button variant="ghost" label="Search"><template #icon><Icon name="search" /></template></Button>
+            <Button variant="ghost" label="Notifications"><template #icon><Icon name="bell" /></template></Button>
+          </template>
+          <Page>
+            <PageHeader :title="title"><template #actions><Button variant="primary">New order</Button></template></PageHeader>
+            <Table :columns="columns" :rows="rows" :row-key="row => (row as Order).id">
+              <template #cell-status="{ row }"><Badge :variant="(row as Order).status === 'Sent' ? 'success' : 'warning'">{{ (row as Order).status }}</Badge></template>
+            </Table>
+          </Page>
+        </AppShell>
+      </div>
     </div>
   </section>
 
   <section>
-    <h2>Layouts (desktop; the applications on the Looks page show them full size)</h2>
-    <div class="options"><Field label="Layout"><Select v-model="layout" :options="layouts.map(value => ({ value, label: value }))" /></Field></div>
+    <h2>Groups that fold, in each layout</h2>
+    <div class="controls"><Select v-model="chosen" :options="layouts" aria-label="Layout" /></div>
     <div class="frame">
-      <AppShell title="Acme" :nav="nav" :layout="layout">
-        <template #actions>
-          <Button variant="ghost" label="Search"><template #icon><Icon name="search" /></template></Button>
-          <Button variant="ghost" label="Notifications"><template #icon><Icon name="bell" /></template></Button>
-        </template>
-        <Page data-page="demo.layout"><PageHeader title="Customers" subtitle="248 active" /><div class="box">page content</div></Page>
-      </AppShell>
+      <div class="screen">
+        <AppShell title="Harlow Supplies" :nav="grouped" :account="account" :layout="chosen">
+          <Page><PageHeader :title="title" /></Page>
+        </AppShell>
+      </div>
     </div>
   </section>
 
   <section>
-    <h2>Phone bar with More (under 48rem: four tabs and More past five items or with a footer)</h2>
-    <div class="options">
-      <Field label="Items"><Select v-model="count" :options="counts" /></Field>
-      <Checkbox v-model="withFooter" label="Nav footer" />
-    </div>
-    <div class="frame">
-      <AppShell title="Acme Console" :nav="shown">
-        <Page data-page="demo.reports">
-          <PageHeader title="Reports" subtitle="The current page; on phones it sits behind More" />
-          <div class="box">page content</div>
-        </Page>
-        <template v-if="withFooter" #navFooter>
-          <div class="footer">
-            <Button variant="ghost" size="sm" to="/pages/Changelog">What's new</Button>
-            <span class="version">v1.4.0</span>
-          </div>
-        </template>
-      </AppShell>
+    <h2>The same application on a tablet and on a phone</h2>
+    <div class="devices">
+      <div class="frame tablet">
+        <div class="screen">
+          <AppShell title="Harlow Supplies" :nav="many" :account="account" :layout="layout">
+            <Page><PageHeader :title="title" /><Table :columns="columns" :rows="rows" :row-key="row => (row as Order).id" /></Page>
+          </AppShell>
+        </div>
+      </div>
+      <div class="frame phone">
+        <div class="screen">
+          <AppShell title="Harlow Supplies" :nav="many" :account="account" :layout="layout">
+            <Page><PageHeader :title="title" /><Table :columns="columns" :rows="rows" :row-key="row => (row as Order).id" /></Page>
+          </AppShell>
+        </div>
+      </div>
     </div>
   </section>
 
   <section>
-    <h2>Sticky table header below the top bar (the frame scrolls like a page; bare, so the table keeps its columns)</h2>
-    <div class="scroller">
-      <AppShell title="Acme Console" bare>
-        <Page data-page="demo.sticky">
-          <PageHeader title="Customers" subtitle="30 rows">
-            <template #actions>
-              <Button @click="dialogOpen = true">Table in a dialog</Button>
-              <Button @click="sheetOpen = true">Table in a sheet</Button>
-            </template>
-          </PageHeader>
-          <Table :columns="columns" :rows="rows" row-key="id" sticky-header caption="Customers" />
-          <!-- Inside the shell, as a page's own dialog is: they inherit the shell's tokens. -->
-          <Dialog v-model="dialogOpen" title="Customers">
-            <Table :columns="columns" :rows="rows" row-key="id" sticky-header caption="Customers in a dialog" />
-          </Dialog>
-          <Sheet v-model="sheetOpen" title="Customers" width="60rem">
-            <Table :columns="columns" :rows="rows" row-key="id" sticky-header caption="Customers in a sheet" />
-          </Sheet>
-        </Page>
-      </AppShell>
+    <h2>A list of the application's own under the areas</h2>
+    <div class="frame">
+      <div class="screen">
+        <AppShell title="Harlow Supplies" :nav="nav.slice(0, 3)" :account="account" layout="sidebar">
+          <template #navList><NavList :entries="chats" label="Conversations" size="sm" /></template>
+          <Page><PageHeader :title="title" /></Page>
+        </AppShell>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>More areas than the bar has room for</h2>
+    <div class="frame low tablet">
+      <div class="screen">
+        <AppShell title="Harlow Supplies" :nav="many" :account="account" layout="top">
+          <Page><PageHeader :title="title" /></Page>
+        </AppShell>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>A dock beside the page</h2>
+    <div class="frame">
+      <div class="screen">
+        <AppShell title="Harlow Supplies" :nav="nav" :account="account">
+          <template #actions><Button variant="ghost" label="Notes" :aria-expanded="dock" @click="dock = !dock"><template #icon><Icon name="message-square" /></template></Button></template>
+          <Page><PageHeader :title="title" /><Table :columns="columns" :rows="rows" :row-key="row => (row as Order).id" /></Page>
+          <template v-if="dock" #dock><div class="dock"><strong>Notes on this list</strong><p>Wrona Metal pays by transfer: send after the money is in.</p></div></template>
+        </AppShell>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Bare, for a page without areas</h2>
+    <div class="frame low">
+      <div class="screen">
+        <AppShell title="Harlow Supplies" bare>
+          <Page width="content"><PageHeader title="You are signed out" /><p class="text">Close this window, or sign in again.</p></Page>
+        </AppShell>
+      </div>
     </div>
   </section>
 </template>
 
 <style scoped>
-.frame { border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); overflow: hidden; height: 36rem; }
-.frame :deep(.ui-app-shell) { min-height: 100%; height: 100%; }
-.frame :deep(.ui-app-shell__nav), .frame :deep(.ui-app-shell__top) { position: static; height: auto; }
-/* The scroll container stands in for the page: the shell keeps its own sticky positions. */
-.scroller { border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); overflow: auto; height: 30rem; }
-.box { background: var(--ui-surface); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); padding: var(--ui-card-p); color: var(--ui-muted); min-height: 12rem; }
-.version { font-size: var(--ui-text-xs); color: var(--ui-muted); padding: var(--ui-space-2) var(--ui-space-3); display: block; }
-.account { display: flex; flex-direction: column; align-items: flex-start; gap: var(--ui-space-2); padding: var(--ui-space-3); font-size: var(--ui-text-sm); }
-.options { display: flex; flex-wrap: wrap; align-items: end; gap: var(--ui-space-4); margin-bottom: var(--ui-space-3); }
-.footer { display: flex; flex-direction: column; align-items: flex-start; }
+/* A screen of its own: the shell takes the form that fits its width, and what is fixed stays inside. */
+.frame { --ui-shell-h: 32rem; height: 32rem; contain: layout paint; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); background: var(--ui-bg); }
+.frame.low { --ui-shell-h: 16rem; height: 16rem; }
+.screen { height: 100%; overflow: auto; }
+.controls { width: 12rem; margin-block-end: var(--ui-space-3); }
+.devices { display: flex; flex-wrap: wrap; gap: var(--ui-space-6); }
+.tablet { flex: 1 1 49rem; max-width: 56rem; }
+.phone { width: 20rem; max-width: 100%; }
+.dock { padding: var(--ui-space-5); }
+.text, .dock p { margin: var(--ui-space-2) 0 0; color: var(--ui-ink-2); }
 </style>

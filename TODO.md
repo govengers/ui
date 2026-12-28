@@ -17,7 +17,6 @@ Defects and ideas seen on the way, one line each with a date. Fixed items are re
 - 18.11.2026 Pagination: its own `<select class="ui-pagination__select">` keeps 14 px text on touch in both densities, so a phone zooms the page on focus; D84 floors only Input, Select and Textarea.
 - 18.11.2026 LoginPage: the comment "ui-lint reads the template up to the first nested </template>" is stale; ui-lint reads the root template to its last closing tag at column 0, so the `#brand` template need not follow the Page.
 - 18.11.2026 knowledge/laws-of-ux: `applies` of `paradox-of-the-active-user.md` and `law-of-proximity.md` does not list Tooltip, whose card names both laws; that of `hicks-law.md`, `fittss-law.md` and `jakobs-law.md` does not name RadioGroup.
-- 18.11.2026 knowledge/laws-of-ux: `millers-law.md` line 19 and `serial-position-effect.md` line 18 say AppShell shows "the first five" nav items as phone tabs; since D92 up to five, else the first four and More.
 - 18.11.2026 knowledge/laws-of-ux: `peak-end-rule.md` line 20 says a danger toast stays 8 s instead of 5 s; since D93 a danger toast or one with an action stays until closed.
 - 18.11.2026 Tooltip (owner): every tooltip waits the full `tooltipDelay`, also right after its neighbour showed, so reading a toolbar or the AppShell rail costs half a second per icon; a show within about 300 ms of the last hide could skip the delay.
 - 18.11.2026 Button (owner): under reduced motion a covered loading Button shows a still ring; the alternative is a slow opacity pulse instead of the turn.
