@@ -104,6 +104,8 @@ test('a new order begins with what was ordered last, and makes a draft', async (
   await press(view.button('New order'))
   const amounts = () => Object.fromEntries([...view.dialog()!.querySelectorAll<HTMLInputElement>('li input')].filter((input) => input.value !== '').map((input) => [input.name, Number(input.value)]))
   expect(amounts()).toEqual(Object.fromEntries(last!.lines.map(({ article, quantity }) => [article, quantity])))
+  // They stand first: nothing has to be looked for between articles nobody ordered.
+  expect([...view.dialog()!.querySelectorAll<HTMLInputElement>('li input')].findIndex((input) => input.value === '')).toBe(last!.lines.length)
   const count = own().length
   view.dialog()!.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }))
   await until(() => own().length > count)

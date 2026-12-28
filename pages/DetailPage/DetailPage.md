@@ -4,7 +4,7 @@ tier: page
 group: Pages
 line: One record: what counts first, what belongs to it, one next step
 intent: [record page, customer page, inline edit, detail page, entity page, view and edit, related records, not found page, activity and notes, next and previous record, status with a reason, repeat an order]
-uses: [Page, PageHeader, ActionBar, Avatar, Badge, Banner, Button, Card, DescriptionList, Dialog, EmptyState, Field, Figure, Icon, Input, NumberField, Select, Sheet, Skeleton, Sparkline, Table, Textarea, Toast, TokenField, agent, format, shortcuts, steady, submit, undo, way, Activity, DetailForm, LiveForm, RecordNav]
+uses: [Page, PageHeader, ActionBar, Avatar, Badge, Banner, Button, Card, Combobox, DescriptionList, Dialog, EmptyState, Field, Figure, Icon, Input, NumberField, OptionList, Select, Sheet, Skeleton, Sparkline, Table, Textarea, Toast, TokenField, agent, format, shortcuts, steady, submit, undo, way, Activity, DetailForm, LiveForm, RecordNav]
 livewire: true
 status: ready
 laws: [chunking, pareto-principle, selective-attention, doherty-threshold]
@@ -34,7 +34,7 @@ status: "New order", "Take off hold", "Reactivate". What is rarer or cannot be t
 | `DetailPage.vue`, `messages.ts`, `actions.ts` | to use it: skim; to change it: read | the order of the parts, the next step, the menu |
 | the file of one part (below) | when that part changes | each reads for itself and stands alone |
 | the cards of `PageHeader`, `RecordNav`, `LiveForm`, `Activity`, `undo`, `way` | when their props show up here | what the composed pieces do |
-| the cards of `Page`, `ActionBar`, `Avatar`, `Badge`, `Banner`, `Button`, `Card`, `DescriptionList`, `Dialog`, `EmptyState`, `Field`, `Figure`, `Icon`, `Input`, `NumberField`, `Select`, `Sheet`, `Skeleton`, `Sparkline`, `Table`, `Textarea`, `Toast`, `TokenField`, `agent`, `format`, `shortcuts`, `steady`, `submit`, `DetailForm` | only when something about them is unclear | the same |
+| the cards of `Page`, `ActionBar`, `Avatar`, `Badge`, `Banner`, `Button`, `Card`, `Combobox`, `DescriptionList`, `Dialog`, `EmptyState`, `Field`, `Figure`, `Icon`, `Input`, `NumberField`, `OptionList`, `Select`, `Sheet`, `Skeleton`, `Sparkline`, `Table`, `Textarea`, `Toast`, `TokenField`, `agent`, `format`, `shortcuts`, `steady`, `submit`, `DetailForm` | only when something about them is unclear | the same |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
 Do not load:
@@ -53,7 +53,7 @@ Do not load:
 | `CustomerOrders.vue` | the five newest orders, what the earlier ones come to, and the sum of all, which leads to them | `orders`, `ordersSum` |
 | `CustomerDetails.vue`, `CustomerForm.vue` | who they are, to read and to copy; the form in the same place | `updateCustomer` |
 | `CustomerHistory.vue` | what colleagues wrote down and changed, and the field for the next note | `customerHistory`, `addCustomerNote`, `undo` |
-| `NewOrder.vue` | the price list with a number at each article, beginning with the last order | `articles`, `orders`, `orders.item`, `createOrder` |
+| `NewOrder.vue` | the price list with a number at each article, what the last order had first and filled in; without its `customer`, from a list of orders, it asks for one | `customers`, `articles`, `orders`, `orders.item`, `createOrder` |
 | `StatusDialog.vue` | why somebody goes on hold or is given up | |
 | `actions.ts` | `updateCustomer`, `addCustomerNote`, `deleteCustomer` as `AgentAction`s (D48) | |
 | `messages.ts` | every string under `customers.detail` (en, de) | |
@@ -94,7 +94,8 @@ texts and actions are called `DetailPage.messages.ts` and `DetailPage.actions.ts
 - **Edit in place.** The form stands where the facts stood, <kbd>Ctrl</kbd> or <kbd>Cmd</kbd> <kbd>S</kbd> saves, only what was changed is sent. When a colleague
   changes the same field meanwhile, it says who and to what, and asks ([LiveForm](../../ui/blocks/LiveForm/LiveForm.md)). `?edit=1` opens it, from
   the menu of the list for example, and leaves the address at once.
-- **The next order is mostly the last one**: the Sheet opens with its articles and numbers.
+- **The next order is mostly the last one**: the Sheet opens with its articles and numbers, and these stand before the rest of the price
+  list. What was typed stays when another customer is picked after it.
 
 ## Layout
 

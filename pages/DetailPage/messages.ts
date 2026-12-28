@@ -31,7 +31,7 @@ export const messages = {
           status: { draft: 'Draft', open: 'Waiting for payment', paid: 'To ship', shipped: 'Shipped', cancelled: 'Cancelled' },
         },
         order: {
-          new: 'New order', title: 'New order for {name}', text: 'As the last one was. Change what is different this time.', first: 'What do they need?',
+          new: 'New order', title: 'New order for {name}', text: 'As the last one was. Change what is different this time.', first: 'What do they need?', whose: 'Whose order is it? What they had last time is filled in.', find: 'Find a customer',
           total: 'Net total', create: 'Create draft', created: 'Draft {number} is there', open: 'Open', nothing: 'Say how many of at least one article.',
         },
         details: {
@@ -77,7 +77,7 @@ export const messages = {
           status: { draft: 'Entwurf', open: 'Wartet auf Zahlung', paid: 'Zu versenden', shipped: 'Versandt', cancelled: 'Storniert' },
         },
         order: {
-          new: 'Neue Bestellung', title: 'Neue Bestellung für {name}', text: 'Wie beim letzten Mal. Ändere, was diesmal anders ist.', first: 'Was brauchen sie?',
+          new: 'Neue Bestellung', title: 'Neue Bestellung für {name}', text: 'Wie beim letzten Mal. Ändere, was diesmal anders ist.', first: 'Was brauchen sie?', whose: 'Von wem ist sie? Was sie zuletzt hatten, steht dann schon da.', find: 'Kunden suchen',
           total: 'Netto', create: 'Entwurf anlegen', created: 'Entwurf {number} ist angelegt', open: 'Öffnen', nothing: 'Gib von mindestens einem Artikel an, wie viele.',
         },
         details: {
