@@ -1,7 +1,7 @@
 // A demo inside a page of the site gets a router of its own: its links and filters change an address
 // that nobody sees, not the one of the site. It knows no routes by name, as those belong to the
 // application a demo was cut from, so any link resolves and leads nowhere.
-import { provide, shallowReactive } from 'vue'
+import { computed, provide, shallowReactive, type ComputedRef } from 'vue'
 import { createMemoryHistory, createRouter, routeLocationKey, routerKey, routerViewLocationKey, START_LOCATION, type RouteLocationNormalizedLoaded, type RouteLocationRaw, type Router, type RouterHistory } from 'vue-router'
 
 export function demoRouter(history: RouterHistory = createMemoryHistory()): Router {
@@ -13,7 +13,8 @@ export function demoRouter(history: RouterHistory = createMemoryHistory()): Rout
   return router
 }
 
-export function provideOwnRouter(path: string): void {
+/** Answers with the address a link of the demo has led to, undefined while it is where it began. */
+export function provideOwnRouter(path: string): ComputedRef<string | undefined> {
   const router = demoRouter()
   void router.replace(path)
   // As `app.use(router)` does it.
@@ -22,4 +23,5 @@ export function provideOwnRouter(path: string): void {
   provide(routerKey, router)
   provide(routeLocationKey, shallowReactive(route))
   provide(routerViewLocationKey, router.currentRoute)
+  return computed(() => (router.currentRoute.value.matched.length > 0 && router.currentRoute.value.path !== path ? router.currentRoute.value.fullPath : undefined))
 }
