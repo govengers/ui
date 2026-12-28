@@ -13,6 +13,7 @@ import { atRisk, riskSum } from './data/saturday'
 import { cancelled } from './data/titles'
 import { amountOf, deskOf, invoiced, yourTurn } from './rules/desk'
 import { fareOf, sumOf } from './rules/fares'
+import { csvOf } from './costs/csv'
 import { costsOf, standsOut, stoppedBy } from './rules/costs'
 import { changeOf } from './rules/lines'
 import { outputOf } from './rules/outputs'
@@ -47,6 +48,12 @@ describe('the runs of November', () => {
     })
   })
 
+  test('the file for a spreadsheet has every day of every agent, and adds up to the month', () => {
+    const [head, ...lines] = csvOf('2026-11', costsOf(state, opening), []).split('\r\n')
+    expect(head).toBe('Date,Agent,EUR')
+    expect(lines).toHaveLength(19 * 8)
+    expect(sum(lines.map((line) => Math.round(Number(line.split(',')[2]) * 100)))).toBe(24454)
+  })
   test('as long as today has not been reported, everything ends with yesterday and the pace stays', () => {
     const [all, known] = [costsOf(state, opening), costsOf(state, opening, true)]
     expect(known.days).toEqual(all.days.slice(0, -1))
