@@ -367,6 +367,29 @@ test('opening is a step the way back takes back, going on is none, and a link op
   expect([open.value, name()]).toEqual([second!, names()[1]])
 })
 
+test('closing takes the step of opening back, also where the application keeps settings of its own in the address; after another search it leaves the way back alone', async () => {
+  await show({ sync: true })
+  const before = history.state as unknown
+  let back = 0
+  router.back = () => { back += 1 }
+  const close = async (state: { back: string; current: string }): Promise<number> => {
+    back = 0
+    rows()[0]!.click()
+    await settle()
+    history.replaceState(state, '')
+    button('Close').click()
+    await settle()
+    open.value = null
+    await settle()
+    return back
+  }
+  try {
+    expect(await close({ back: '/list?theme=dark', current: '/list?item=a&theme=dark' })).toBe(1)
+    expect(await close({ back: '/list?theme=dark', current: '/list?item=a&search=x&theme=dark' })).toBe(0)
+    expect(await close({ back: '/other', current: '/list?item=a' })).toBe(0)
+  } finally { history.replaceState(before, '') }
+})
+
 test('coming back to the list by its address, where the shell has put the focus on the page, goes on at the row and not at the name', async () => {
   const { root } = await show({ sync: true })
   const holder = root as HTMLElement

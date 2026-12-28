@@ -248,9 +248,11 @@ if (props.syncQuery) {
   watch(() => props.modelValue, (id, before) => write({ item: id === null ? undefined : String(id) }, id !== null && before === null ? 'push' : 'replace'))
   // What was opened here is closed with the way back, so that Back does not open it again.
   goBack = () => {
-    const { item: _, ...rest } = router.currentRoute.value.query
-    const before = (window.history.state as { back?: unknown } | null)?.back
-    if (typeof before !== 'string' || before !== router.resolve({ path: router.currentRoute.value.path, query: rest }).fullPath) return false
+    // As the browser has them: the application around the page may keep settings of its own in the address.
+    const { back, current } = (window.history.state ?? {}) as { back?: unknown; current?: unknown }
+    if (typeof back !== 'string' || typeof current !== 'string') return false
+    const { path, query: { item: _, ...rest } } = router.resolve(current)
+    if (router.resolve({ path, query: rest }).fullPath !== router.resolve(back).fullPath) return false
     router.back()
     return true
   }
