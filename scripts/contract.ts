@@ -112,7 +112,8 @@ export function orderOf(card: Card, cards: readonly Card[], seen: string[] = [])
 
 /** What a file imports, statically or on demand, styles included. A field called "from" in a template is no import. */
 export function importsOf(code: string): string[] {
-  return [...code.matchAll(/(?:(?<=[\s}])from|\bimport)\s*\(?\s*['"]([^'"\n]+)['"]|<(?:style|script)[^>]*\bsrc="([^"]+)"|@import\s+(?:url\()?['"]([^'"]+)['"]/g)].map(([, script, block, style]) => (script ?? block ?? style)!)
+  // A space or a bracket stands before the name: `['import', 'report']` and `v-if="from" class="..."` import nothing.
+  return [...code.matchAll(/(?:(?<=[\s}])from\s+|\bimport(?:\s+|\s*\(\s*))['"]([^'"\n]+)['"]|<(?:style|script)[^>]*\bsrc="([^"]+)"|@import\s+(?:url\()?['"]([^'"]+)['"]/g)].map(([, script, block, style]) => (script ?? block ?? style)!)
 }
 
 function propsOf(parts: ReadonlyMap<string, string>): Prop[] {

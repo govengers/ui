@@ -251,6 +251,12 @@ describe('card and code', () => {
     expect([...new Set(problems)]).toEqual([])
   })
 
+  test('a word beside a quote is no package: what the code imports from npm is what this repository installs', () => {
+    const { dependencies } = JSON.parse(read('package.json')) as { dependencies: Record<string, string> }
+    expect(contracts.flatMap(({ name, packages }) => packages.filter(each => !(each in dependencies)).map(each => `${name}: "${each}"`))).toEqual([])
+    expect(importsOf(`import a from 'a'\nimport 'b'\nconst c = import('c')\nconst d = ['import', 'd']\nconst e = { import: 'e' }`)).toEqual(['a', 'b', 'c'])
+  })
+
   test('the order holds every used piece before the piece that uses it', () => {
     for (const { order } of contracts) for (const [index, name] of order.entries()) for (const used of pieces.find(card => card.name === name)!.uses) expect(order.slice(0, index)).toContain(used)
   })
