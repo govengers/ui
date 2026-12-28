@@ -96,7 +96,7 @@ const judged = computed(() => (!props.better || !difference.value ? undefined : 
 .ui-figure__label { color: var(--ui-muted); }
 
 /* A long amount gets smaller rather than broken: the unit with it, and where that has its least size the number alone. */
-.ui-figure__value { font-family: var(--ui-font-headline); font-size: min(var(--_size), 100cqi / (var(--wide) + var(--unit) * 0.33), max(1rem, (100cqi - var(--unit) * 0.85 * var(--ui-text-sm)) / var(--wide))); line-height: var(--ui-leading-tight); color: var(--ui-ink); white-space: nowrap; }
+.ui-figure__value { font-family: var(--ui-font-headline); font-size: min(var(--_size), 100cqi / (var(--wide) + var(--unit) * 0.33), max(var(--ui-text-md), (100cqi - var(--unit) * 0.85 * var(--ui-text-sm)) / var(--wide))); line-height: var(--ui-leading-tight); color: var(--ui-ink); white-space: nowrap; }
 .ui-figure[data-size="sm"] { --_size: var(--ui-text-xl); }
 .ui-figure[data-size="md"] { --_size: var(--ui-text-2xl); }
 /* The one that leads knows its own width. */
