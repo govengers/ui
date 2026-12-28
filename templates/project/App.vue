@@ -96,7 +96,7 @@ const paletteOpen = ref(false)
     <template #banners>
       <!-- A session that changes hands ends its connection for a moment: only one without a person is signed out. -->
       <ConnectionBanner :signed-in="session.identity.value !== null" />
-      <ImpersonationBanner :identity="session.identity.value" :stop="session.stopImpersonating" :sign-out="() => logout(t)" @expired="session.resume()" />
+      <ImpersonationBanner :identity="session.identity.value" :stop="session.stopImpersonating" :sign-out="() => logout(t)" @expired="session.check().catch(() => undefined)" />
     </template>
     <template #actions>
       <!-- UpdateHint stands first: it takes free room when it comes, and moves nothing. -->

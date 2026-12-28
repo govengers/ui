@@ -114,6 +114,8 @@ const retryFirst = 1_000
 const retryLast = 30_000
 /** So long GET /auth/me may take, in ms: after it nobody knows, and it is asked again. */
 const readWithin = 10_000
+/** A login or another change waits longer: a server that checks a password takes its time. After it whoever the session is now is read. */
+const changeWithin = 30_000
 
 const defaultPaths: SessionPaths = { me: '/auth/me', password: '/auth/password', impersonation: '/auth/impersonation', dev: '/auth/dev' }
 
@@ -165,15 +167,30 @@ export function createSession(options: SessionOptions): Session {
     return built
   }
 
-  async function read(): Promise<SessionIdentity | null> {
-    // Changes wait for each other, and the application for the first read: one that is never answered holds them all up.
+  /** Changes wait for each other, and the application for the first read: one whose answer never comes, or never ends, would hold them all up. */
+  async function patiently<Result>(within: number, ask: (signal: AbortSignal) => Promise<Result>): Promise<Result> {
     const patience = new AbortController()
-    const timer = setTimeout(() => patience.abort(new DOMException(`GET ${paths.me} was not answered`, 'TimeoutError')), readWithin)
-    const response = await send(paths.me, { signal: patience.signal }).finally(() => clearTimeout(timer))
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const over = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        const reason = new DOMException('the server did not answer in time', 'TimeoutError')
+        patience.abort(reason)
+        reject(reason)
+      }, within)
+    })
+    try {
+      return await Promise.race([ask(patience.signal), over])
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
+  const read = (): Promise<SessionIdentity | null> => patiently(readWithin, async (signal) => {
+    const response = await send(paths.me, { signal })
     if (response.status === 401 || response.status === 403) return null
     if (!response.ok) throw new AuthError(response.status, 'internal', `GET ${paths.me} answered ${response.status}`)
     return await response.json() as SessionIdentity
-  }
+  })
 
   /** Serves `current`: its identity, its pair, and the poll while it is an impersonation. */
   function adopt(current: SessionIdentity | null): void {
@@ -210,14 +227,14 @@ export function createSession(options: SessionOptions): Session {
   }
 
   /** Ends the pair, runs the change, then serves whoever the session is afterwards, also when the change failed. */
-  function serial<Result>(change: () => Promise<Result>): Promise<Result> {
+  function serial<Result>(change: (signal: AbortSignal) => Promise<Result>): Promise<Result> {
     // The app asks for a change after a redirect logout: the page did not unload (cancelled navigation).
     leaving = false
     const run = transitions.then(async () => {
       pair.value.end()
       let result: Result
       try {
-        result = await change()
+        result = await patiently(changeWithin, change)
       } catch (error) {
         // The change's own refusal is the answer, also when the read after it fails too.
         await resumeNow().catch(() => undefined)
@@ -281,8 +298,8 @@ export function createSession(options: SessionOptions): Session {
     throw new AuthError(response.status, code, typeof body.message === 'string' ? body.message : code)
   }
 
-  const json = (method: string, body?: unknown): RequestInit => ({
-    method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body ?? {}),
+  const json = (method: string, signal: AbortSignal, body?: unknown): RequestInit => ({
+    method, signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body ?? {}),
   })
 
   return {
@@ -290,12 +307,12 @@ export function createSession(options: SessionOptions): Session {
     identity,
     resume: () => serial(() => Promise.resolve()),
     check: () => follow(false),
-    login: (credentials) => serial(async (): Promise<{ challenge?: LoginChallenge }> => {
+    login: (credentials) => serial(async (signal): Promise<{ challenge?: LoginChallenge }> => {
       if (credentials.code !== undefined) {
-        await expect(await send(`${paths.password}/totp/verify`, json('POST', { code: credentials.code, backupCode: credentials.backupCode === true })))
+        await expect(await send(`${paths.password}/totp/verify`, json('POST', signal, { code: credentials.code, backupCode: credentials.backupCode === true })))
         return {}
       }
-      const response = await expect(await send(`${paths.password}/login`, json('POST', { identifier: credentials.identifier, password: credentials.password })))
+      const response = await expect(await send(`${paths.password}/login`, json('POST', signal, { identifier: credentials.identifier, password: credentials.password })))
       if (response.status !== 202) return {}
       const { challenge } = await response.json() as { challenge?: unknown }
       if (challenge === 'totp' || challenge === 'totp_setup') return { challenge }
@@ -315,11 +332,11 @@ export function createSession(options: SessionOptions): Session {
         navigate(`${redirect.prefix}/logout`)
         return Promise.resolve()
       }
-      return serial(async () => {
+      return serial(async (signal) => {
         // A dev login logs out at its own provider; the password route ends any session, so it covers the rest.
         // Whose session it is counts now: a change that was asked for before this one is through.
         const provider = (identity.value?.impersonator ?? identity.value)?.provider
-        await expect(await send(provider === devProvider ? `${paths.dev}/logout` : `${paths.password}/logout`, { method: 'POST' }))
+        await expect(await send(provider === devProvider ? `${paths.dev}/logout` : `${paths.password}/logout`, { method: 'POST', signal }))
       })
     },
     devUsers: async () => {
@@ -329,9 +346,9 @@ export function createSession(options: SessionOptions): Session {
       if (!Array.isArray(body.users)) throw new AuthError(response.status, 'internal', `GET ${paths.dev}/users answered no users list`)
       return body.users as DevUser[]
     },
-    devLogin: (id) => serial(async () => { await expect(await send(`${paths.dev}/login`, json('POST', { id }))) }),
-    impersonate: (subject) => serial(async () => { await expect(await send(paths.impersonation, json('POST', { subject }))) }),
-    stopImpersonating: () => serial(async () => { await expect(await send(paths.impersonation, { method: 'DELETE' })) }),
+    devLogin: (id) => serial(async (signal) => { await expect(await send(`${paths.dev}/login`, json('POST', signal, { id }))) }),
+    impersonate: (subject) => serial(async (signal) => { await expect(await send(paths.impersonation, json('POST', signal, { subject }))) }),
+    stopImpersonating: () => serial(async (signal) => { await expect(await send(paths.impersonation, { method: 'DELETE', signal })) }),
     loginHref: (provider, redirect) => `${provider.prefix}/login?return_to=${encodeURIComponent(safeRedirect(redirect))}`,
   }
 }

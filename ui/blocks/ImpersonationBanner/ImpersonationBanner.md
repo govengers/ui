@@ -57,7 +57,7 @@ Do not load:
 
 | Event | When |
 |-------|------|
-| `expired` | once the end passed: call `session.resume()`; the server already ended it |
+| `expired` | once the end passed: call `session.check()`; the server already ended it, and where the session ended with it, `onSignedOut` runs |
 
 ## Starting and stopping
 

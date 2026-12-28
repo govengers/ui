@@ -355,6 +355,38 @@ describe('session', () => {
     }
   })
 
+  test('nor one whose answer begins and never ends', async () => {
+    jest.useFakeTimers()
+    try {
+      const { session } = fixture({}, { fetch: (() => Promise.resolve({ ok: true, status: 200, json: () => new Promise(() => undefined) })) as unknown as typeof globalThis.fetch })
+      const began = session.resume().then(() => 'read', (error: Error) => error.name)
+      await quiet()
+      jest.advanceTimersByTime(10_000)
+      expect(await began).toBe('TimeoutError')
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
+  test('a login that is never answered fails after half a minute, and what was asked for behind it goes on', async () => {
+    jest.useFakeTimers()
+    try {
+      const { session } = fixture({}, { fetch: ((path: string) => (path.endsWith('/login') ? new Promise(() => undefined) : Promise.resolve(reply(200, bob)))) as unknown as typeof globalThis.fetch })
+      const login = session.login({ identifier: 'bob', password: 'x' }).then(() => 'in', (error: Error) => error.name)
+      const check = session.check()
+      await quiet()
+      jest.advanceTimersByTime(29_000)
+      await quiet()
+      expect(session.identity.value).toBeNull()
+      jest.advanceTimersByTime(1_000)
+      expect(await login).toBe('TimeoutError')
+      await check
+      expect(session.identity.value).toMatchObject({ subject: bob.subject })
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
   test('a sign-out asked for while a dev user signs in ends the session of that one', async () => {
     const box = fixture({
       'POST /auth/dev/login': () => { box.signIn({ ...bob, provider: 'dev_login' }); return reply(200, bob) },
