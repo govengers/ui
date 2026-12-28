@@ -56,7 +56,8 @@ Do not load:
 
 ## Motion
 
-While a finger holds it the element has `data-swiping`, its own `translate` and no transition. Both go in the moment
+While a finger holds it the element has `data-swiping`, its own `translate`, no transition, and `--ui-swiped`: how much of it is
+gone, from 0 to 1, for something that fades with it (`.ui-sheet` lets the page behind it come back). All of it goes in the moment
 `away` is called, so the element's own transition carries on from where the finger was: `.ui-sheet` slides out, or
 back.
 
@@ -64,5 +65,5 @@ back.
 
 - Never the only way: what leaves with a swipe leaves with a button, too (WCAG 2.5.7).
 - The part that is pressed sets `touch-action`: `none` for down, `pan-y` for sideways. Without it the browser takes the
-  finger for scrolling.
+  finger for scrolling. Where the same part also scrolls, the first `touchmove` has to be prevented: `ui/Dialog/pull.ts` does it.
 - It leaves past 30 percent of its size or above 0.5 px per ms.

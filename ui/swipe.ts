@@ -12,8 +12,8 @@ const opposite: Readonly<Record<Way, Way>> = { left: 'right', right: 'left', up:
 
 /**
  * Call it on `pointerdown`. `element` goes along with the finger; while it does it carries
- * `data-swiping` and a `translate` of its own. `away` is called with the way it was pushed; both are
- * taken off in the same moment, so the transition of the element takes over from where the finger was.
+ * `data-swiping`, a `translate` of its own and `--ui-swiped`, how much of it is gone, from 0 to 1.
+ * `away` is called with the way it was pushed; all three are taken off in the same moment, so the transition of the element takes over from where the finger was.
  * `pulled` hears the way it goes and whether it is far enough to leave, on every change of either; at
  * the end `undefined`, before `away`.
  */
@@ -53,6 +53,7 @@ export function swipe(event: PointerEvent, element: HTMLElement, ways: readonly 
     trail = [...trail.filter(({ at }) => now.timeStamp - at < 100), { at: now.timeStamp, by }]
     const px = way === 'left' || way === 'up' ? -by : by
     element.style.translate = way === 'left' || way === 'right' ? `${px}px 0` : `0 ${px}px`
+    element.style.setProperty('--ui-swiped', `${Math.min(1, Math.max(0, by / size())).toFixed(3)}`)
     tell()
   }
 
@@ -88,6 +89,7 @@ export function swipe(event: PointerEvent, element: HTMLElement, ways: readonly 
     delete element.dataset['swiping']
     element.style.removeProperty('transition')
     element.style.removeProperty('translate')
+    element.style.removeProperty('--ui-swiped')
   }
   window.addEventListener('pointermove', move)
   window.addEventListener('pointerup', up)

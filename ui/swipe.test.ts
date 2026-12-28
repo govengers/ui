@@ -32,7 +32,9 @@ describe('down', () => {
     send('pointermove', 100, 158)
     expect(state()).toEqual(['0px 50px', 'none', ''])
     send('pointermove', 100, 230)
+    expect(element.style.getPropertyValue('--ui-swiped')).toBe('0.305')
     send('pointerup', 100, 230)
+    expect(element.style.getPropertyValue('--ui-swiped')).toBe('')
     expect([gone, state()]).toEqual([['down'], ['', '', undefined]])
   })
   test('let go before that it comes back', () => {
