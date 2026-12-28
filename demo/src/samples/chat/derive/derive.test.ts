@@ -1,6 +1,7 @@
 // What the application works out for the reader: who waits and why, what would have told them, what a search finds.
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
 import { following, keepOrder, others, putAside, waiting } from './catchup'
+import { laterTimes } from './later'
 import { preview } from './notify'
 import { nameOf, threadTitle } from './places'
 import { around, costliestFilter, search, searchMessages } from './search'
@@ -35,6 +36,11 @@ describe('catch up', () => {
     const four = on(19, '16:00')
     expect(putAside(state, four)).toHaveLength(2)
     expect(waiting(state, four).find(({ id }) => id === 'a2')?.reason).toEqual({ kind: 'returned', at: four })
+  })
+  test('later offers only times that are still to come, and none twice', () => {
+    expect(laterTimes(now)).toEqual([{ kind: 'in1h', at: on(19, '09:52') }, { kind: 'today', at: on(19, '16:00') }, { kind: 'tomorrow', at: on(20, '08:00') }, { kind: 'monday', at: on(25, '08:00') }])
+    expect(laterTimes(on(19, '15:00')).map(({ kind }) => kind)).toEqual(['in1h', 'tomorrow', 'monday'])
+    expect(laterTimes(on(24, '20:00')).map(({ kind }) => kind)).toEqual(['in1h', 'tomorrow'])
   })
   test('rows keep their place: one that comes back takes its old one, a new one goes where it belongs', () => {
     expect(keepOrder(['a', 'b', 'c'], ['b', 'a', 'c'])).toEqual(['a', 'b', 'c'])
