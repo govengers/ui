@@ -207,6 +207,7 @@ export const en = {
     rule: 'Lowest priority first, nothing that has begun or waits. A colleague with room takes it, else it waits a week.',
     apply: 'Apply {n} moves | Apply {n} move | Apply {n} moves', discard: 'Discard', none: 'There is nothing to move: everybody can do what is planned.',
   },
+  notice: { done: '{id} {title} is done', planned: '{name} added {id} to cycle {cycle}', noted: '{name} wrote a note on {project}' },
   agent: {
     name: 'Assistant', open: 'Open the assistant', close: 'Close the assistant', hint: 'It reads the issues, the plan and the workload, and asks before it changes anything.',
     ask: { freeze: 'What stands between us and the radio freeze?', move: 'Show me how to move the pre-scan', room: 'Who has room this week?' },

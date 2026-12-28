@@ -203,6 +203,7 @@ export const de: Same<typeof en> = {
     rule: 'Niedrigste Priorität zuerst, nichts Begonnenes und nichts, das wartet. Wer im Team Platz hat, übernimmt, sonst wartet es eine Woche.',
     apply: '{n} Aufgaben verschieben | {n} Aufgabe verschieben | {n} Aufgaben verschieben', discard: 'Verwerfen', none: 'Es ist nichts zu verschieben: alle schaffen, was geplant ist.',
   },
+  notice: { done: '{id} {title} ist erledigt', planned: '{name} hat {id} in Zyklus {cycle} aufgenommen', noted: '{name} hat eine Notiz zu {project} geschrieben' },
   agent: {
     name: 'Assistent', open: 'Assistenten öffnen', close: 'Assistenten schließen', hint: 'Er liest Aufgaben, Zeitplan und Auslastung und fragt, bevor er etwas ändert.',
     ask: { freeze: 'Was fehlt noch bis zum Radio freeze?', move: 'Zeig mir, wie ich den Pre-scan verschiebe', room: 'Wer hat diese Woche noch Platz?' },

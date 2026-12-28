@@ -5,6 +5,7 @@ import { reachable } from '../areas'
 import { priorities, signs, statuses, teams, type Issue, type IssueRow, type ShownEntry, type ShownNotice, type ShownProject, type Shown, type Sign, type Tables } from '../model'
 import { ageOf, daysOf, holdsUp, isOpen, isRunning, waitsFor } from '../rules/issues'
 import { usualDays } from '../rules/pace'
+import { told } from '../told'
 import { today, type Context } from './change'
 
 export const issueFields = {
@@ -49,7 +50,13 @@ function showProject(context: Context): (row: Tables['projects'][number]) => Sho
 
 const nameOf = ({ tables }: Context, id: string): string => tables.people.find((person) => person.id === id)?.name ?? ''
 const showEntry = (context: Context) => (row: Tables['entries'][number]): ShownEntry => ({ ...row, byName: nameOf(context, row.by) })
-const showNotice = (context: Context) => (row: Tables['notifications'][number]): ShownNotice => ({ ...row, byName: nameOf(context, row.by), route: reachable(row.route) })
+const showNotice = (context: Context) => (row: Tables['notifications'][number]): ShownNotice => {
+  const { kind, about, cycle, by } = row
+  const { issues, projects } = context.tables
+  const name = nameOf(context, by)
+  const named = kind === 'noted' ? { name, project: projects.find(({ id }) => id === about)?.name ?? '' } : { name, id: about, title: issues.find(({ id }) => id === about)?.title ?? '', cycle: cycle ?? '' }
+  return { ...row, byName: name, title: told(`notice.${kind}`, named), body: null, route: reachable(kind === 'noted' ? `/timeline?project=${about}` : `/issues/${about}`) }
+}
 
 type Definition<Table extends keyof Tables> = TableDefinition<Tables, Shown, Table>
 export const tables = {
@@ -65,7 +72,7 @@ export const tables = {
   notes: { fields: { project: 'string', at: 'time' }, sort: ['-at'] } satisfies Definition<'notes'>,
   proposals: { fields: { phase: 'string', at: 'time' }, sort: ['at'] } satisfies Definition<'proposals'>,
   cycles: { fields: { number: 'int', state: { type: 'enum', enum: ['done', 'current', 'next'] } }, sort: ['number'] } satisfies Definition<'cycles'>,
-  notifications: { fields: { title: { type: 'string', search: true }, createdAt: 'time', readAt: 'time' }, sort: ['-createdAt'], show: showNotice } satisfies Definition<'notifications'>,
+  notifications: { fields: { createdAt: 'time', readAt: 'time' }, sort: ['-createdAt'], show: showNotice } satisfies Definition<'notifications'>,
   /** The talk with the assistant; what it would write stays here. */
   conversation: { fields: { role: { type: 'enum', enum: ['user', 'agent'] }, text: { type: 'text', search: true }, createdAt: 'time' }, sort: ['createdAt'], item: ({ gives: _, ...message }) => message } satisfies Definition<'conversation'>,
 }

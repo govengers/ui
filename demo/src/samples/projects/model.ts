@@ -143,7 +143,7 @@ export interface Entry { id: string; issue: string; by: string; at: string; text
 export interface Note { id: string; project: string; by: string; at: string; health: Health; text: string }
 
 /** The bell: for information only. What needs an answer is in Today. */
-export interface Notice { id: string; title: string; body: string | null; route: string | null; /** Who did it, a person's id. */ by: string; createdAt: string; readAt: string | null }
+export interface Notice { id: string; /** An issue is done or in a cycle, a project has a note. */ kind: 'done' | 'planned' | 'noted'; /** The issue or the project. */ about: string; cycle?: number | undefined; /** Who did it, a person's id. */ by: string; createdAt: string; readAt: string | null }
 
 /** One line of the talk with the assistant. */
 export interface Message extends ChatMessage {
@@ -171,7 +171,7 @@ export interface Tables {
 }
 
 export interface ShownEntry extends Entry { byName: string }
-export interface ShownNotice extends Notice { byName: string }
+export interface ShownNotice extends Notice { byName: string; /** The whole message, in the language of the page. */ title: string; body: null; route: string | null }
 export interface ShownProject extends Project {
   leadName: string
   /** Issues that are planned and not done. */

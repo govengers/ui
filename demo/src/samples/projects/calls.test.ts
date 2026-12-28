@@ -1,5 +1,6 @@
 // What each call does to the tables, why one is refused, and that every one of them can be taken back.
 import { describe, expect, test } from 'bun:test'
+import { tables } from './server/tables'
 import { openDesk, type Desk } from './testing'
 
 const rows = (desk: Desk) => structuredClone(desk.engine.store.tables)
@@ -212,4 +213,11 @@ test('every call can be taken back, and all of them together lead to the first m
   }
   for (const token of tokens.reverse()) await desk.undo(token)
   expect(rows(desk)).toEqual(start)
+})
+
+test('what the bell says is written when it is read, in the language of the page', () => {
+  const titles = (): string[] => openDesk().engine.context.tables.notifications.map((row) => tables.notifications.show(openDesk().engine.context)(row).title)
+  expect(titles()).toEqual(['HW-87 Fixture for the end-of-line test is done', 'Ruth Zellmer wrote a note on Radio certification', 'Priya Raghunathan added APP-139 to cycle 29'])
+  document.documentElement.lang = 'de'
+  try { expect(titles()[1]).toBe('Ruth Zellmer hat eine Notiz zu Radio certification geschrieben') } finally { document.documentElement.lang = 'en' }
 })

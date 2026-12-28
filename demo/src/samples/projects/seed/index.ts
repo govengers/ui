@@ -37,7 +37,7 @@ export function seedTables(): Tables {
     issues: issues.map((issue) => ({ ...issue, text: descriptions[issue.id] ?? null })),
     entries: [...issues.flatMap(historyOf), ...entries].map((entry) => ({ ...entry, at: moment(entry.at) })).sort((left, right) => left.at.localeCompare(right.at)),
     notes: notes.map((note) => ({ ...note, at: moment(note.at) })),
-    notifications: notifications.map((notice) => ({ ...notice, body: null, createdAt: moment(notice.createdAt), readAt: notice.readAt === null ? null : moment(notice.readAt) })),
+    notifications: notifications.map((notice) => ({ ...notice, createdAt: moment(notice.createdAt), readAt: notice.readAt === null ? null : moment(notice.readAt) })),
     conversation: [],
   }
 }

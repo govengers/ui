@@ -28,8 +28,8 @@ export const notes: Note[] = [
   { id: 'note-pilot', project: 'pilot', by: 'henrike', at: '2027-02-08T16:45:00', health: 'onTrack', text: 'Housings and relays are here. Boards follow as soon as the antenna match is confirmed.' },
 ]
 
-export const notifications: Omit<Notice, 'body'>[] = [
-  { id: 'n1', title: 'HW-87 Fixture for the end-of-line test is done', route: '/issues/HW-87', by: 'bjoern', createdAt: '2027-02-09T15:22:00', readAt: null },
-  { id: 'n2', title: 'Ruth Zellmer wrote a note on Radio certification', route: '/timeline?project=cert', by: 'ruth', createdAt: '2027-02-09T14:10:00', readAt: null },
-  { id: 'n3', title: 'Priya Raghunathan added APP-139 to cycle 29', route: '/issues/APP-139', by: 'priya', createdAt: '2027-02-05T11:36:00', readAt: '2027-02-05T13:02:00' },
+export const notifications: Notice[] = [
+  { id: 'n1', kind: 'done', about: 'HW-87', by: 'bjoern', createdAt: '2027-02-09T15:22:00', readAt: null },
+  { id: 'n2', kind: 'noted', about: 'cert', by: 'ruth', createdAt: '2027-02-09T14:10:00', readAt: null },
+  { id: 'n3', kind: 'planned', about: 'APP-139', cycle: 29, by: 'priya', createdAt: '2027-02-05T11:36:00', readAt: '2027-02-05T13:02:00' },
 ]

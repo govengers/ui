@@ -15,6 +15,6 @@ export function finishAntenna({ context, step }: Pick<FakeEngine<Tables, Shown>,
     const now = open()
     if (now === undefined) return
     changeIssue(context, now.id, { status: 'done' }, { by: 'matteo' })
-    context.insert('notifications', { id: context.id(), title: `${now.id} ${now.title} is done`, body: null, route: `/issues/${now.id}`, by: 'matteo', createdAt: context.now(), readAt: null })
+    context.insert('notifications', { id: context.id(), kind: 'done', about: now.id, by: 'matteo', createdAt: context.now(), readAt: null })
   }))
 }
