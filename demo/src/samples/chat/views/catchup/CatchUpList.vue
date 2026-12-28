@@ -73,7 +73,7 @@ defineExpose({
       <Tabs :items="tabs" :model-value="tab" size="sm" :label="t('chat.catchUp.tabs.label')" @update:model-value="triage.chooseTab($event as Tab)" />
     </header>
     <div class="rows">
-      <PhoneRows v-if="alone" ref="list" :groups="groups" :triage="triage" :loading="loading"><template #groupEnd="{ group }"><Button v-if="group.id === 'others'" size="sm" variant="ghost" data-action="markRead" @click="triage.markRead(rest)">{{ t('chat.catchUp.othersRead') }}</Button></template></PhoneRows>
+      <PhoneRows v-if="alone" :groups="groups" :triage="triage" :loading="loading"><template #groupEnd="{ group }"><Button v-if="group.id === 'others'" size="sm" variant="ghost" data-action="markRead" @click="triage.markRead(rest)">{{ t('chat.catchUp.othersRead') }}</Button></template></PhoneRows>
       <ItemList
         v-else ref="list" v-model:folded="folded" class="items" :label="t('chat.catchUp.list')" :level="2" :of="`${state.workspace} ${tab}`" :groups="waits ? [] : groups" :model-value="open ?? null"
         :loading="waits" :loading-rows="5" :error="loading.state.value === 'failed' ? t('chat.catchUp.failed') : undefined" @retry="loading.retry" @update:model-value="choose" @open="press"
@@ -87,11 +87,11 @@ defineExpose({
 </template>
 
 <style scoped>
-.list { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.head { flex: none; display: grid; gap: var(--ui-space-2); padding: var(--ui-space-4) var(--ui-space-5) 0; }
+.list { display: flex; flex-direction: column; min-width: 0; height: 100%; min-height: 0; }
+.head { flex: none; display: grid; gap: var(--ui-space-2); padding: var(--ui-space-4) var(--ui-page-p) 0; }
 h1 { margin: 0; font-size: var(--ui-text-xl); line-height: var(--ui-leading-tight); }
 .rows { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-.items { --ui-row-py: var(--ui-space-3); --ui-list-p: var(--ui-space-5); --ui-list-ground: var(--ui-bg); padding-block: var(--ui-space-1) var(--ui-space-6); }
+.items { --ui-row-py: var(--ui-space-3); padding-block: var(--ui-space-1) var(--ui-space-6); }
 /* A face is as wide as the icon of a place, so that all names stand under each other. */
 .items :deep(.ui-item__lead) { width: 1.75rem; }
 </style>

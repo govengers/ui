@@ -1,13 +1,15 @@
 <script setup lang="ts">
 // The start: the conversations that wait for you, each with the reason, and the open one beside them to
 // read and answer. Done and Later take it off the list and open the next one.
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import Menu, { type MenuItem } from '../../../../../ui/Menu/Menu.vue'
 import Page from '../../../../../ui/Page/Page.vue'
+import Panes from '../../../../../ui/Panes/Panes.vue'
+import type { PaneName } from '../../../../../ui/Panes/panes'
 import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
 import { ariaKeys, useShortcuts } from '../../../../../ui/shortcuts'
 import { useAct } from '../act'
@@ -16,7 +18,7 @@ import { threadOf } from '../derive/places'
 import LaterMenu from '../parts/LaterMenu.vue'
 import Talk from '../parts/Talk.vue'
 import { addressOf } from '../places'
-import { tight, useRoom } from '../room'
+import { sizes, tight, useCover, useRoom, useWidth } from '../room'
 import { useLoading, type Loading } from '../server'
 import { state } from '../state'
 import type { Moment } from '../types'
@@ -28,8 +30,8 @@ const { t } = useI18n()
 const router = useRouter()
 const words = useWords()
 const { act } = useAct()
-const view = useTemplateRef<HTMLElement>('view')
-const alone = useRoom(view)
+const panes = useTemplateRef<InstanceType<typeof Panes>>('panes')
+const alone = useRoom(() => panes.value?.$el as Element | undefined)
 const loading = useLoading()
 /** When the list could not be read, the one that stands there still opens. */
 const reading: Loading = { state: ref('ready'), retry: loading.retry }
@@ -51,6 +53,7 @@ const unread = (from?: string): void => { if (open.value !== undefined) void tri
 async function sendAndFinish(): Promise<void> {
   if (await talk.value?.submit()) finish()
 }
+/** From anywhere in the view; in the list ItemList has the same keys. */
 function move(step: 1 | -1): void {
   const ids = list.value?.ids() ?? []
   const next = ids[ids.indexOf(open.value ?? '') + step]
@@ -58,12 +61,24 @@ function move(step: 1 | -1): void {
   triage.choose(next)
   void list.value?.focusRow(next)
 }
-function back(): void {
-  const from = open.value
-  if (typeof history.state?.back === 'string') router.back()
-  else triage.choose(undefined)
-  void list.value?.focusRow(from)
-}
+
+/** On a phone the pane that is seen; the address says what is open, so the way back of the browser closes it. */
+const pane = computed<PaneName>({
+  get: () => (alone.value && place.value !== undefined ? 'main' : 'list'),
+  set(name) {
+    if (name !== 'list' || !alone.value || place.value === undefined) return
+    if (typeof history.state?.back === 'string') router.back()
+    else triage.choose(undefined)
+  },
+})
+const covers = useCover(() => pane.value === 'main')
+/** What the pane shows: a conversation that slides out on a phone is still in it. */
+const shown = shallowRef(place.value)
+watch([place, covers], ([now, slides]) => { if (now !== undefined || !slides) shown.value = now })
+
+const talkWidth = useWidth(() => (panes.value?.$el as Element | undefined)?.querySelector('[data-pane="main"]'))
+/** Icons in place of words at the head of the conversation. */
+const short = computed(() => talkWidth.value > 0 && talkWidth.value < tight)
 
 const more = computed<MenuItem[]>(() => {
   const at = place.value
@@ -89,37 +104,37 @@ useShortcuts(() => t('chat.keys.list'), () => [
 </script>
 
 <template>
-  <Page class="page" width="fill" data-page="chat.catch-up">
-    <div ref="view" class="catch-up" :data-alone="alone || undefined">
-      <CatchUpList v-show="!alone || !place" ref="list" class="list" :triage="triage" :loading="loading" @write="talk?.write()" />
-      <div v-if="loading.state.value === 'loading'" v-show="!alone" class="talk coming"><Skeleton shape="row" :count="4" /></div>
-      <Talk
-        v-else-if="place" ref="talk" class="talk" :place="place" :loading="reading" :new-from="newFrom" :heading="alone"
-        :send-options="waits ? [{ label: t('chat.talk.sendDone'), icon: 'check', action: 'sendMessage', run: () => void sendAndFinish() }] : undefined"
-        @read="newFrom = undefined" @unread="unread"
-      >
-        <template v-if="alone" #lead><Button variant="ghost" :label="t('chat.talk.back')" @click="back"><template #icon><Icon name="arrow-left" /></template></Button></template>
-        <template #actions>
-          <template v-if="waits">
-            <LaterMenu ref="later" :short="tight" @choose="snooze" />
-            <Button :variant="answered ? 'primary' : tight ? 'ghost' : 'secondary'" :label="tight ? t('chat.item.done') : undefined" data-action="finishItem" :aria-keyshortcuts="ariaKeys('e')" @click="finish"><template #icon><Icon name="check" /></template><template v-if="!tight" #default>{{ t('chat.item.done') }}</template></Button>
+  <Page width="fill" data-page="chat.catch-up">
+    <Panes
+      ref="panes" v-model="pane" class="panes" :data-covers="covers || undefined" remember="chat.catchUp"
+      :list="{ label: t('chat.nav.catchUp'), size: sizes.list, min: 18, max: 30, bare: true }" :main="{ label: place ? words.titleOf(place) : t('chat.nav.conversations'), min: sizes.talk, bare: true }"
+    >
+      <template #list><CatchUpList ref="list" :triage="triage" :loading="loading" @write="talk?.write()" /></template>
+      <template #main>
+        <h1 v-if="alone && place" class="ui-visually-hidden">{{ words.titleOf(place) }}</h1>
+        <div v-if="loading.state.value === 'loading'" class="coming"><Skeleton shape="row" :count="4" /></div>
+        <Talk
+          v-else-if="shown" ref="talk" :place="shown" :loading="reading" :new-from="newFrom"
+          :send-options="waits ? [{ label: t('chat.talk.sendDone'), icon: 'check', action: 'sendMessage', run: () => void sendAndFinish() }] : undefined"
+          @read="newFrom = undefined" @unread="unread"
+        >
+          <template #actions>
+            <template v-if="waits">
+              <LaterMenu ref="later" :short="short" @choose="snooze" />
+              <Button :variant="answered ? 'primary' : short ? 'ghost' : 'secondary'" :label="short ? t('chat.item.done') : undefined" data-action="finishItem" :aria-keyshortcuts="ariaKeys('e')" @click="finish"><template #icon><Icon name="check" /></template><template v-if="!short" #default>{{ t('chat.item.done') }}</template></Button>
+            </template>
+            <Button v-else-if="entry" data-action="reopenItem" @click="reopen">{{ t('chat.catchUp.reopen') }}</Button>
+            <Menu :items="more" :label="t('chat.talk.more')" />
           </template>
-          <Button v-else-if="entry" data-action="reopenItem" @click="reopen">{{ t('chat.catchUp.reopen') }}</Button>
-          <Menu :items="more" :label="t('chat.talk.more')" />
-        </template>
-      </Talk>
-      <p v-else-if="!alone" class="none">{{ triage.some.value ? t('chat.catchUp.choose') : '' }}</p>
-    </div>
+        </Talk>
+        <p v-else class="none">{{ triage.some.value ? t('chat.catchUp.choose') : '' }}</p>
+      </template>
+    </Panes>
   </Page>
 </template>
 
+<style scoped src="./panes.css"></style>
 <style scoped>
-.page { --ui-page-p: 0px; }
-.catch-up { --ui-page-p: var(--ui-space-5); display: grid; grid-template-columns: minmax(18rem, 22rem) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 0; }
-.catch-up[data-alone] { --ui-page-p: var(--ui-space-4); grid-template-columns: minmax(0, 1fr); }
-.talk, .none { border-inline-start: var(--ui-border-width) solid var(--ui-divider); background: var(--ui-surface); }
-.coming { padding: calc(var(--ui-topbar-h) + var(--ui-space-4)) var(--ui-page-p); }
-.none { display: grid; place-items: center; margin: 0; padding: var(--ui-page-p); color: var(--ui-muted); }
-/* On a phone an open conversation is a screen of its own: one row at the top, the messages, one row to write in. */
-.catch-up[data-alone] > .talk { position: fixed; inset: 0; z-index: calc(var(--ui-z-sticky) + 1); border: 0; }
+.coming { padding: calc(var(--ui-pane-head-h) + var(--ui-space-4)) var(--ui-page-p); }
+.none { flex: 1; display: grid; place-items: center; margin: 0; padding: var(--ui-page-p); color: var(--ui-muted); }
 </style>

@@ -1,0 +1,7 @@
+/* Both views with a conversation: Panes from edge to edge, and on a phone an open one over the whole screen. */
+.panes > :deep(.ui-pane) { --ui-page-p: var(--ui-space-5); }
+/* :only-child outweighs the margins that Panes has in a Page. */
+.ui-panes.panes[data-covers]:only-child { position: fixed; inset: 0; z-index: calc(var(--ui-z-sticky) + 1); margin: 0; padding-block-start: env(safe-area-inset-top, 0px); background: none; }
+.panes[data-covers] > :deep(.ui-pane) { --ui-page-p: var(--ui-space-4); }
+/* The list lies where it was, below the bar of the frame, while the conversation slides over both. */
+.panes[data-covers] > :deep(.ui-pane[data-pane="list"]) { margin-block-start: var(--ui-topbar-h); }

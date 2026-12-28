@@ -21,16 +21,15 @@ one file your change is about.
 | Addresses | `places.ts`: `addressOf(place, message)` |
 | Frame, list of conversations, search over everything | `ChatShell.vue`, `ConversationList.vue`, `find.ts` |
 | What a conversation needs on the screen, without markup | `talk.ts` (messages, draft, send), `reading.ts` (where the new ones begin, read after a second) |
-| Whether list and conversation fit beside each other | `room.ts`: `alone`, `tight` |
+| A phone or not, and how much room a conversation has | `room.ts`: `alone`, `useCover`, `useWidth`; `views/panes.css` |
 | Views | `views/`: `CatchUp.vue` with `catchup/` (`triage.ts`: what is open and what comes next; `lines.ts`: a row; `ItemList` beside a conversation, `PhoneRows` with rows to pull on a phone), `Conversation.vue` (channel, direct, thread beside it), `Chats.vue` (phone) |
 
 ## The shared parts
 
-A view with a conversation in it draws one element, `parts/Talk.vue`, and hangs what differs in its slots:
+A view with a conversation in it draws one element, `parts/Talk.vue`, and hangs what differs in its slots. It stands in a pane of `Panes` that is `bare`; the way back and the X come from there:
 
 ```vue
 <Talk ref="talk" :place="{ conversation: 'harbour-museum', thread: 'm7' }" :loading="useLoading()" :new-from="newFrom">
-  <template #lead><!-- the way back on a phone --></template>
   <template #actions><!-- what can be done with this conversation --></template>
 </Talk>
 ```
@@ -39,7 +38,7 @@ It exposes `write()` (into the field), `submit()` and `toNew()`. What it is made
 
 | Part | What |
 |------|------|
-| `TalkHead.vue` | title, place, people, "8 new" as long as the line is above the screen |
+| `TalkHead.vue` | a `PaneHead`: title, place, people, "8 new" as long as the line is above the screen |
 | `MessageText.vue`, `names.ts` | text with links, `@Ines` and `#drawings` made into what they name |
 | `MessageExtras.vue` | below a message: files, the question, reactions, replies, what the thread led to |
 | `MessageFiles.vue`, `Question.vue`, `reactions.ts` | the three of them that decide something themselves |

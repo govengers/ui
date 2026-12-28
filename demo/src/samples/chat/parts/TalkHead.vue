@@ -1,10 +1,11 @@
 <script setup lang="ts">
-// The head of a conversation: what it is about, where it stands and who is in it. Before it a way back,
-// behind it what can be done with it.
+// The head of a conversation: what it is about, where it stands and who is in it, and what can be done
+// with it. The way back, or the X of a thread, comes with PaneHead.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import { useNow } from '../../../../../ui/now'
+import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
 import { addressOf } from '../places'
 import type { Talk } from '../talk'
 import { later, momentOf } from '../time'
@@ -12,7 +13,7 @@ import { state } from '../state'
 import type { Person, Place } from '../types'
 import { useWords } from '../words'
 
-const props = defineProps<{ talk: Talk; place: Place; /** How many messages were new when it was opened. */ news?: number; /** It is the page: its name is the h1. */ heading?: boolean }>()
+const props = defineProps<{ talk: Talk; place: Place; /** How many messages were new when it was opened. */ news?: number }>()
 const emit = defineEmits<{ news: [] }>()
 defineSlots<{ lead?: () => unknown; default?: () => unknown }>()
 const { t } = useI18n()
@@ -36,11 +37,10 @@ const purpose = computed(() => (props.talk.conversation.value?.kind === 'channel
 </script>
 
 <template>
-  <header class="head">
-    <slot name="lead" />
-    <div class="what">
-      <component :is="heading ? 'h1' : 'h2'" class="title">{{ title }}</component>
-      <p class="under">
+  <PaneHead class="head" :title="title">
+    <template v-if="$slots.lead" #lead><slot name="lead" /></template>
+    <template #subtitle>
+      <span class="under">
         <span class="line"><i18n-t v-if="place.thread !== undefined" keypath="chat.talk.thread" :plural="talk.count.value" scope="global">
           <template #place><RouterLink :to="addressOf({ conversation: place.conversation }, place.thread)">{{ words.where(place.conversation) }}</RouterLink></template>
           <template #n>{{ talk.count.value }}</template>
@@ -48,25 +48,19 @@ const purpose = computed(() => (props.talk.conversation.value?.kind === 'channel
         <template v-else-if="person">{{ about }}</template>
         <template v-else>{{ [purpose, t('chat.talk.channel', { n: talk.count.value })].filter(Boolean).join('. ') }}</template></span>
         <button v-if="news" type="button" class="news" @click="emit('news')">{{ t('chat.talk.news', news) }}</button>
-      </p>
-    </div>
-    <div v-if="$slots.default" class="can"><slot /></div>
-  </header>
+      </span>
+    </template>
+    <template v-if="$slots.default" #actions><slot /></template>
+  </PaneHead>
 </template>
 
 <style scoped>
-.head { display: flex; flex: none; align-items: center; gap: var(--ui-space-3); min-height: var(--ui-topbar-h); padding: calc(var(--ui-space-2) + env(safe-area-inset-top, 0px)) var(--ui-page-p) var(--ui-space-2); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
-.what { flex: 1; min-width: 0; }
-/* The icon stands on the edge of the text below, not its box. */
-.head > :deep(.ui-button:first-child) { margin-inline: calc((var(--ui-icon-md) - var(--ui-control-h)) / 2); }
-.title { margin: 0; overflow: hidden; font-size: var(--ui-text-lg); font-weight: var(--ui-weight-semibold); line-height: var(--ui-leading-tight); text-overflow: ellipsis; white-space: nowrap; }
-.under { display: flex; gap: var(--ui-space-3); margin: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); white-space: nowrap; }
+.under { display: flex; gap: var(--ui-space-3); }
 .line { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .under :deep(a) { color: inherit; text-underline-offset: 0.2em; }
 .news { position: relative; flex: none; padding: 0; border: 0; background: none; color: var(--ui-accent); font: inherit; font-weight: var(--ui-weight-medium); cursor: pointer; }
 @media (hover: hover) { .news:hover { text-decoration: underline; text-underline-offset: 0.2em; } }
-.can { display: flex; flex: none; align-items: center; gap: var(--ui-space-2); }
-/* Icons alone bring their own room. */
-.can:has(> :deep(.ui-button[data-variant="ghost"])) { gap: 0; }
+/* The line above cuts for itself, so that a finger finds "8 new" beyond its letters. */
+.head :deep(.ui-pane-head__subtitle) { overflow: visible; }
 @media (pointer: coarse) { .news::after { content: ""; position: absolute; inset: calc(var(--ui-space-3) * -1); } }
 </style>

@@ -35,8 +35,6 @@ const props = defineProps<{
   marked?: Id | undefined
   /** A search or a link leads to this one. */
   goTo?: Id | undefined
-  /** It is the page: its name is the h1. */
-  heading?: boolean | undefined
   /** More ways to send, behind the arrow beside Send. */
   sendOptions?: MenuItem[] | undefined
 }>()
@@ -158,7 +156,7 @@ defineExpose({
 
 <template>
   <section ref="page" class="talk" :aria-label="words.titleOf(place)">
-    <TalkHead :talk="talk" :place="place" :news="passed ? news : 0" :heading="heading" @news="toNew"><template v-if="$slots.lead" #lead><slot name="lead" /></template><template v-if="$slots.actions" #default><slot name="actions" /></template></TalkHead>
+    <TalkHead :talk="talk" :place="place" :news="passed ? news : 0" @news="toNew"><template v-if="$slots.lead" #lead><slot name="lead" /></template><template v-if="$slots.actions" #default><slot name="actions" /></template></TalkHead>
     <MessageList
       ref="list" :key="talk.id.value" class="messages" :messages="loading.state.value === 'ready' ? talk.messages.value : []" :author-of="authorOf" :me="state.me" :label="t('chat.talk.log', { name: words.titleOf(place) })"
       :new-from="newFrom" :typing="talk.typing.value.map(({ name }) => name)" :older="older" :loading="loading.state.value === 'loading'" :error="loading.state.value === 'failed' ? t('chat.talk.loadFailed') : undefined" :marked="found ?? marked"
