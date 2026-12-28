@@ -37,7 +37,7 @@ test('today is the day of the application\'s clock where the browser stands', ()
 test('a day exists or it does not', () => {
   expect(['2026-12-28', '2028-02-29'].every(isDay)).toBe(true)
   expect(['2026-02-29', '2026-13-01', '2026-00-10', '26-12-28', '2026-12-28T10:00', '', undefined, null, 5].some(isDay)).toBe(false)
-  expect([dayFrom(2026, 2, 28), dayFrom(2026, 2, 30), dayFrom(Number.NaN, 2, 1)]).toEqual(['2026-02-28', undefined, undefined])
+  expect([dayFrom(2026, 2, 28), dayFrom(2026, 2, 30), dayFrom(Number.NaN, 2, 1), dayFrom(2026, 1, 1.5)]).toEqual(['2026-02-28', undefined, undefined, undefined])
 })
 
 test('adding keeps to the end of a shorter month', () => {
@@ -49,6 +49,8 @@ describe('weeks and months', () => {
     // A Monday.
     expect([startOf('2026-12-28', 'week'), endOf('2026-12-28', 'week'), startOf('2026-12-28', 'week', 7), endOf('2026-12-27', 'week', 7)]).toEqual(['2026-12-28', '2027-01-03', '2026-12-27', '2027-01-02'])
     expect([startOf('2026-11-15', 'quarter'), endOf('2026-11-15', 'quarter'), startOf('2026-11-15', 'year'), endOf('2028-02-10', 'month')]).toEqual(['2026-10-01', '2026-12-31', '2026-01-01', '2028-02-29'])
+    // The last days there are.
+    expect((['week', 'month', 'quarter', 'year'] as const).map((unit) => endOf('9999-12-31', unit))).toEqual(Array(4).fill('9999-12-31'))
   })
 
   test('the first day is the country\'s, also where Intl does not know it', () => {

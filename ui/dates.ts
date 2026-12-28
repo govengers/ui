@@ -18,7 +18,7 @@ const two = (value: number): string => String(value).padStart(2, '0')
 /** The day of a year, a month (1 to 12) and a day of it; undefined for the 30th of February. */
 export function dayFrom(year: number, month: number, day: number): Day | undefined {
   // Asked this way round, so that NaN is refused too.
-  const exists = year >= 1000 && year <= 9999 && month >= 1 && month <= 12 && day >= 1 && day <= new Date(year, month, 0).getDate()
+  const exists = [year, month, day].every(Number.isInteger) && year >= 1000 && year <= 9999 && month >= 1 && month <= 12 && day >= 1 && day <= new Date(year, month, 0).getDate()
   return exists ? `${year}-${two(month)}-${two(day)}` : undefined
 }
 
@@ -86,8 +86,10 @@ export function startOf(day: Day, unit: DayUnit, first: Weekday = 1): Day {
 
 /** The last day of it. */
 export function endOf(day: Day, unit: DayUnit, first: Weekday = 1): Day {
-  const start = startOf(day, unit, first)
-  return plus(plus(start, unit === 'week' ? { days: 7 } : { months: unit === 'month' ? 1 : unit === 'quarter' ? 3 : 12 }), { days: -1 })
+  const start = dateOf(startOf(day, unit, first))
+  // On the Date, not on the text between: the month after December 9999 has none.
+  const last = add(add(start, unit === 'week' ? { days: 7 } : { months: unit === 'month' ? 1 : unit === 'quarter' ? 3 : 12 }), { days: -1 })
+  return last.getFullYear() > 9999 ? '9999-12-31' : dayOf(last)
 }
 
 const formats = new Map<string, Intl.DateTimeFormat>()
