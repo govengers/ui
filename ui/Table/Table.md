@@ -105,7 +105,7 @@ A model works unbound too: the table then keeps it.
 | `align` | `'end'` for figures: one line, in `--ui-font-figures`, the head on the same edge |
 | `figures` | a date or a number that stands at the start: in `--ui-font-figures` as well |
 | `width` | a CSS length; without one the content decides and a long text gives way |
-| `wrap` | a long text goes on in the next line instead of being cut; what a `cell-` slot draws too, which stands on one line otherwise |
+| `wrap` | a long text goes on in the next line instead of being cut; what a `cell-` slot draws too, which stands on one line otherwise. In the two lines of a phone as well: it takes as many as it needs, and what stands beside it goes under it |
 | `edit` | its cells hold a field, whose text then stands on the column's edge |
 | `phone` | `'title'`, `'figure'` or `'detail'`; without it the first column is the title and the last `end` column the figure |
 | `hideOnPhone` | not in the two lines, except while the rows are in its order |

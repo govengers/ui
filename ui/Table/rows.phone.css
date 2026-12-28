@@ -21,7 +21,7 @@
   :is(.ui-table__row, .ui-table__waiting):not(:has(> [data-phone="detail"])) { min-height: 3rem; }
   .ui-table__rows > :last-child, tbody:not(.ui-table__rows) > :last-child { border-block-end: 0; }
   /* Rows that have some; what a group can do stands in its head alone. */
-  .ui-table[data-acts] :is(.ui-table__row, .ui-table__waiting, .ui-table__foot > tr) { padding-inline-end: var(--_acts, calc(var(--ui-touch-min) + var(--ui-space-2))); }
+  .ui-table[data-acts] .ui-table__row, .ui-table[data-acts] .ui-table__waiting, .ui-table[data-acts] .ui-table__foot > tr { padding-inline-end: var(--_acts, calc(var(--ui-touch-min) + var(--ui-space-2))); }
   /* The end of the first line. */
   .ui-table__row::after, .ui-table__waiting::after, .ui-table__foot > tr::after { content: ""; order: 3; flex-basis: 100%; }
 
@@ -35,6 +35,11 @@
      piece: where it has no room beside the others it goes to the next line. */
   .ui-table__cell[data-phone="detail"] { order: 4; flex: 0 1 auto; max-width: 100%; color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); text-align: start; white-space: normal; }
   .ui-table__cell[data-phone="detail"]:has(> .ui-table__text) { flex: 1 1 5.5rem; max-width: max-content; }
+  /* `wrap` holds here, too: whole, on as many lines as it takes, and what has no room beside it goes under it. */
+  .ui-table__cell[data-phone="detail"][data-wrap]:has(> .ui-table__text) { flex: 0 1 auto; max-width: 100%; }
+  .ui-table__cell[data-phone="detail"][data-wrap] > .ui-table__text { white-space: normal; overflow-wrap: anywhere; text-wrap: pretty; }
+  /* No column, no edge that the words of a Badge could keep: its ground stays in the line. */
+  .ui-table__cell[data-phone="detail"] > :deep(.ui-badge[data-hang]) { margin-inline-start: 0; }
   .ui-table__cell[data-phone="none"], .ui-table__cell[data-phone="detail"]:empty { display: none; }
   /* No pointer rests on a name here to ask for the rest of it, so it has three lines before it is cut. */
   .ui-table__cell[data-phone="title"] .ui-table__text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; white-space: normal; overflow-wrap: anywhere; text-wrap: balance; }
