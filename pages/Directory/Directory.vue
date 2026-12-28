@@ -2,7 +2,7 @@
 // Directory recipe (D126): people and places one knows by face or by name, as pictures under their
 // letter, with a search, a way to every letter and one press to write to somebody. A list that is
 // compared by columns is a ListPage. What it lists stands in customers.directory.ts.
-import { computed, nextTick, onScopeDispose, ref, shallowRef, useId, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onScopeDispose, ref, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useLive, useLiveList } from '@/api/vue'
