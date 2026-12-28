@@ -115,7 +115,7 @@ function skip(): void {
     :data-size="size"
     :data-bare="bare || undefined"
     :data-whole="page || undefined"
-    :data-wide="wide || undefined"
+    :data-wide-bar="wide || undefined"
     :data-margin="(margin && inBar && !bare && !$slots.navList && !$slots.dock) || undefined"
     :data-dock-over="room !== 'wide' || undefined"
     :data-dock-collapsed="dockCollapsed || undefined"
