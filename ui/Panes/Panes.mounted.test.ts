@@ -1,0 +1,207 @@
+// Panes mounted: what is on the screen in each width, the ways from one to the other, where the focus
+// goes, the line between two by pointer and by keys, and what is remembered. jsdom lays nothing out, so
+// the width comes from here.
+import { afterEach, beforeEach, expect, test } from 'bun:test'
+import { defineComponent, h, reactive, type Component } from 'vue'
+import { key, mount, settle } from '../../scripts/test/mount'
+import { TestResizeObserver } from '../../scripts/test/resize'
+import PaneHead from './PaneHead.vue'
+import Panes, { type PaneName } from './Panes.vue'
+
+const own = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!
+let width = 1280
+beforeEach(() => {
+  localStorage.clear()
+  width = 1280
+  Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => width })
+})
+afterEach(() => { Object.defineProperty(Element.prototype, 'clientWidth', own) })
+async function resize(to: number): Promise<void> {
+  width = to
+  TestResizeObserver.last!.report()
+  await settle()
+}
+
+interface State { at: PaneName | undefined; side: boolean; closed: string[]; of: string; props: Record<string, unknown> }
+async function panes(state: Partial<State> = {}) {
+  const now = reactive<State>({ at: undefined, side: true, closed: [], of: 'a', props: {}, ...state })
+  const { root } = mount(defineComponent(() => () => h(Panes as Component, {
+    'list': { label: 'Jobs', folds: true }, 'main': { label: 'Job', of: now.of }, 'side': { label: 'Customer', folds: true },
+    ...now.props,
+    'modelValue': now.at, 'onUpdate:modelValue': (at: PaneName) => { now.at = at },
+    'onClose': (name: string) => { now.closed.push(name); now.side = false },
+  }, {
+    list: () => [h(PaneHead, { title: 'Jobs', count: 1234 }), h('button', { 'id': 'row', 'aria-current': 'true', 'onClick': () => { now.at = 'main' } }, 'One')],
+    main: () => [h(PaneHead, { title: 'One' }), h('button', { id: 'act' }, 'Act')],
+    ...(now.side && { side: () => h('p', 'Facts') }),
+  })))
+  await settle()
+  const pane = (name: PaneName) => root.querySelector<HTMLElement>(`[data-pane="${name}"]`)!
+  // jsdom knows the attribute, not the property.
+  const away = (name: PaneName) => pane(name).hasAttribute('inert')
+  const seen = () => (['list', 'main', 'side'] as const).filter((name) => pane(name) && !away(name))
+  const button = (label: string) => [...root.querySelectorAll<HTMLButtonElement>('button')].find((each) => (each.getAttribute('aria-label') ?? each.textContent?.trim()) === label)!
+  const at = () => document.activeElement === document.body ? undefined : document.activeElement?.id || document.activeElement?.textContent?.trim()
+  const lines = () => [...root.querySelectorAll<HTMLElement>('[role="separator"]')]
+  const press = async (element: HTMLElement) => { element.focus(); element.click(); await settle() }
+  return { root, now, pane, away, seen, button, at, lines, press, room: () => root.querySelector<HTMLElement>('.ui-panes')!.dataset['room'] }
+}
+
+test('as many as fit are on the screen, the rest is out of reach, and each is a named part of the page', async () => {
+  const { seen, room, pane } = await panes()
+  expect([room(), seen()]).toEqual(['wide', ['list', 'main', 'side']])
+  expect(pane('main').getAttribute('aria-label')).toBe('Job')
+  await resize(800)
+  expect([room(), seen()]).toEqual(['medium', ['list', 'main']])
+  await resize(390)
+  expect([room(), seen()]).toEqual(['narrow', ['list']])
+})
+
+test('on a phone a press goes on, the arrow goes back, and the focus with them', async () => {
+  width = 390
+  const { now, seen, button, at, press, root } = await panes()
+  await press(root.querySelector<HTMLElement>('#row')!)
+  expect([seen(), at()]).toEqual([['main'], 'One'])
+  await press(button('Customer'))
+  // The side pane has no head of its own: it was lent one with the way back.
+  expect([seen(), at()]).toEqual([['side'], 'Customer'])
+  await press(button('Back to Job'))
+  expect([seen(), at()]).toEqual([['main'], 'Customer'])
+  await press(button('Back to Jobs'))
+  expect([now.at, seen(), at()]).toEqual(['list', ['list'], 'row'])
+})
+
+test('with less room the side one lies over the main one, until Escape or a press beside it', async () => {
+  width = 800
+  const { seen, button, at, press, root, now } = await panes({ at: 'main' })
+  await press(button('Customer'))
+  expect([seen(), at()]).toEqual([['list', 'main', 'side'], 'Customer'])
+  key(document.activeElement!, 'Escape'); await settle()
+  expect([seen(), at()]).toEqual([['list', 'main'], 'Customer'])
+  await press(button('Customer'))
+  await press(root.querySelector<HTMLElement>('#act')!)
+  expect([seen(), at(), now.at]).toEqual([['list', 'main'], 'act', 'main'])
+})
+
+test('a list over the main one: what is chosen in it is read next, closing it goes back to its button', async () => {
+  width = 600
+  const { seen, button, at, press, root } = await panes({ props: { over: 'list', side: undefined } })
+  expect(seen()).toEqual(['main'])
+  await press(button('Show Jobs'))
+  expect([seen(), at()]).toEqual([['list', 'main'], 'row'])
+  await press(root.querySelector<HTMLElement>('#row')!)
+  expect([seen(), at()]).toEqual([['main'], 'One'])
+  await press(button('Show Jobs'))
+  await press(button('Close'))
+  expect(seen()).toEqual(['main'])
+  expect((document.activeElement as HTMLElement).getAttribute('aria-label')).toBe('Show Jobs')
+})
+
+test('the pane that holds the focus stays when the room gets smaller', async () => {
+  const { seen, pane, now } = await panes({ at: 'main' })
+  pane('side').focus()
+  await resize(800)
+  expect(seen()).toEqual(['list', 'main', 'side'])
+  await resize(390)
+  expect([seen(), now.at]).toEqual([['side'], 'side'])
+})
+
+test('a side pane that comes with its data takes no focus', async () => {
+  const { now, at, root, seen } = await panes({ side: false, at: 'main' })
+  root.querySelector<HTMLElement>('#act')!.focus()
+  now.side = true
+  await settle()
+  expect([seen(), at()]).toEqual([['list', 'main', 'side'], 'act'])
+})
+
+test('what is open for a while is closed for good: by its X, by Escape, by the arrow on a phone', async () => {
+  const thread = { label: 'Thread', closes: true }
+  const { now, button, seen, press, root } = await panes({ side: false, at: 'main', props: { side: thread } })
+  expect(button('Thread')).toBeUndefined()
+  const open = async () => { root.querySelector<HTMLElement>('#act')!.focus(); now.side = true; now.at = 'side'; await settle() }
+  await open()
+  await press(button('Close'))
+  expect([now.closed, seen(), document.activeElement?.id]).toEqual([['side'], ['list', 'main'], 'act'])
+  await open()
+  key(document.activeElement!, 'Escape'); await settle()
+  expect(now.closed).toHaveLength(2)
+  await resize(390)
+  await open()
+  await press(button('Back to Job'))
+  expect([now.closed.length, seen()]).toEqual([3, ['main']])
+})
+
+test('Escape goes to the list beside, the arrow key to what is open', async () => {
+  const { at, root } = await panes()
+  root.querySelector<HTMLElement>('#act')!.focus()
+  key(document.activeElement!, 'Escape'); await settle()
+  expect(at()).toBe('row')
+  key(document.activeElement!, 'ArrowRight'); await settle()
+  expect(at()).toBe('One')
+})
+
+test('the line says what it sets, and arrow keys, Home, End and Enter move it', async () => {
+  const { lines, pane, away, button, at, press } = await panes({ props: { remember: 'work' } })
+  const [line, other] = lines() as [HTMLElement, HTMLElement]
+  expect(['aria-label', 'aria-valuenow', 'aria-valuetext', 'aria-valuemin'].map((name) => line.getAttribute(name))).toEqual(['Width of Jobs', '320', '320 pixels', '0'])
+  expect(document.getElementById(line.getAttribute('aria-controls')!)).toBe(pane('list'))
+  line.focus()
+  key(line, 'ArrowRight'); await settle()
+  expect(line.getAttribute('aria-valuenow')).toBe('336')
+  key(line, 'ArrowLeft', { shiftKey: true }); await settle()
+  expect(line.getAttribute('aria-valuenow')).toBe('272')
+  key(line, 'End'); await settle()
+  // As far as the main one keeps its least: 1280 - 448 - 352.
+  expect(line.getAttribute('aria-valuenow')).toBe('480')
+  key(other, 'ArrowRight'); await settle()
+  expect(other.getAttribute('aria-valuenow')).toBe('336')
+  key(line, 'Enter'); await settle()
+  expect(away('list')).toBe(true)
+  expect((document.activeElement as HTMLElement).getAttribute('aria-label')).toBe('Show Jobs')
+  expect(JSON.parse(localStorage.getItem('work')!)).toEqual({ list: 30, side: 21, away: ['list'] })
+  await press(button('Show Jobs'))
+  expect([away('list'), at()]).toEqual([false, 'row'])
+})
+
+test('dragged it follows the hand, far below its least it is put away, and two presses undo it', async () => {
+  const { lines, away, root } = await panes({ props: { remember: 'work' } })
+  const line = () => lines()[0]!
+  const box = root.querySelector<HTMLElement>('.ui-panes')!
+  const point = async (type: string, clientX: number, timeStamp = 0) => {
+    const event = new MouseEvent(type, { bubbles: true, clientX, button: 0 })
+    Object.defineProperty(event, 'timeStamp', { value: timeStamp })
+    Object.assign(line(), { setPointerCapture: () => undefined })
+    line().dispatchEvent(event)
+    await settle()
+  }
+  await point('pointerdown', 320); await point('pointermove', 321)
+  expect(box.style.getPropertyValue('--_list')).toBe('20rem')
+  await point('pointermove', 384)
+  expect(box.style.getPropertyValue('--_list')).toBe('24rem')
+  expect(localStorage.getItem('work')).toBeNull()
+  await point('pointermove', 20)
+  expect(box.style.getPropertyValue('--_list')).toBe('0rem')
+  await point('pointermove', 400); await point('pointerup', 400)
+  expect(JSON.parse(localStorage.getItem('work')!)).toEqual({ list: 25 })
+  for (const at of [1000, 1200]) { await point('pointerdown', 400, at); await point('pointerup', 400, at) }
+  expect(box.style.getPropertyValue('--_list')).toBe('20rem')
+  await point('pointerdown', 320); await point('pointermove', 40); await point('pointerup', 40)
+  expect(away('list')).toBe(true)
+})
+
+test('what was kept is there again, and what is not to be read is as if it were not', async () => {
+  localStorage.setItem('work', JSON.stringify({ list: 25, away: ['side'] }))
+  const { root, seen, button } = await panes({ props: { remember: 'work' } })
+  expect([root.querySelector<HTMLElement>('.ui-panes')!.style.getPropertyValue('--_list'), seen()]).toEqual(['25rem', ['list', 'main']])
+  expect(button('Customer')).toBeDefined()
+  localStorage.setItem('work', '[broken')
+  expect((await panes({ props: { remember: 'work' } })).seen()).toEqual(['list', 'main', 'side'])
+})
+
+test('another record begins at its top', async () => {
+  const { now, pane } = await panes()
+  pane('main').scrollTop = 120
+  now.of = 'b'
+  await settle()
+  expect(pane('main').scrollTop).toBe(0)
+})

@@ -19,7 +19,7 @@ away from under a finger.
 
 ## When to use it
 
-- The list pane of a mailbox, an approval queue, a board of faults, a chat.
+- The first of the [Panes](../Panes/Panes.md) of a mailbox, an approval queue, a board of faults, a chat.
 - A short list of things to choose from on a page or in a Drawer, each more than a word.
 
 ## Use something else when
@@ -142,7 +142,7 @@ Rows carry `data-row`, the current one `aria-current`. Put `data-action` on what
   list, and new rows wait.
 - A new row waits while the pointer or the focus is in the list or it is scrolled down; "2 new" lets them in.
   What the person brought about (`own` of [changed](../changed.md), `useUndo`, `useSubmit`) comes at once.
-- It has no height of its own: put it into something that scrolls. A pane sets `--ui-list-ground` to its
+- It has no height of its own: put it into something that scrolls. [Panes](../Panes/Panes.md) set `--ui-list-ground` to their
   ground; without it the heads that stick have the page's.
 - One action per row. More of them belong to what stands open.
 - Hundreds of rows are fine; thousands want a search or pages first.

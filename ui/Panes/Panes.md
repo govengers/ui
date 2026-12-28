@@ -1,0 +1,151 @@
+---
+name: Panes
+tier: layout
+group: Frame
+line: A list, what is open from it, and what belongs to that: side by side, or one at a time on a phone
+intent: [split view, master detail, list and detail, three panes, resizable panels, splitter, side panel, inspector, thread, mail layout, two-pane layout]
+uses: [Button, Icon, focus, shortcuts]
+livewire: false
+status: ready
+laws: [law-of-common-region, jakobs-law, fittss-law, law-of-proximity]
+---
+
+# Panes
+
+The frame of a mailbox, a desk for approvals, a chat, a document with its comments. Up to three panes that each
+scroll for themselves. Its own width decides, not the screen: where all fit they stand side by side, with less
+room one lies over the main one, and on a phone there is one at a time with an arrow back. People drag the lines
+between them, and put a pane away that they do not need.
+
+## When to use it
+
+- Things are worked through one after the other, and what one holds is more than a row can say.
+- What is open has something beside it to look things up in: details, a thread, a preview.
+
+## Use something else when
+
+- A look at one record now and then, from a table: [DetailDrawer](../blocks/DetailDrawer/DetailDrawer.md).
+- Areas of the application: [AppShell](../AppShell/AppShell.md).
+- Views of the same thing, one at a time: [Tabs](../Tabs/Tabs.md).
+- Parts of a page that are read together: Cards in a grid, [Card](../Card/Card.md).
+
+## Load
+
+| Read | When | Why |
+|------|------|-----|
+| this card | always | the contract |
+| `Panes.vue`, `PaneHead.vue` | to use it: skim; to change it: read | who goes where, the focus; the buttons a head has by itself |
+| `PaneFoot.vue` | to use it: skim | the foot |
+| `panes.ts` | to change when what stands beside what | the sums |
+| `Pane.vue`, `PaneRule.vue`, `Panes.css` | to change them | one pane, the line that is dragged, places and motion |
+
+Do not load:
+
+| Skip | Why |
+|------|-----|
+| `Panes.demo.vue` | the gallery; only for a change to the demo |
+| `*.test.ts` | tests are not copied and not needed to use it |
+
+## Props
+
+| Prop | Type | Default | Notes |
+|------|------|---------|-------|
+| `list` | pane | none | what one chooses from. Leave it out for a page with something beside it |
+| `main` | pane | required | what is open |
+| `side` | pane | none | what belongs to it. It is there while its slot is |
+| `v-model` | `list`, `main` or `side` | the first | where the person is: on a phone the one on the screen; `side` also where it lies over the main one. Set it to `main` when something is opened |
+| `over` | `side` or `list` | `side` | which one lies over the main one where not all fit |
+| `remember` | string | none | the key in localStorage that keeps the widths and what was put away |
+
+| Of a pane | Notes |
+|-----------|-------|
+| `label` | its name: "Back to Jobs", "Width of Jobs" |
+| `size`, `min`, `max` | in rem. List 20, 14, 32; side 22, 16, 36; the main one has `min` alone, 28 |
+| `folds` | not `main`: people can put it away and get it back |
+| `closes` | `side` alone: it was opened and is closed for good, like a thread |
+| `of` | what it shows, the id: with another one it starts at its top |
+| `bare` | no padding and no scrolling, what stands in it brings both: a [MessageList](../blocks/MessageList/MessageList.md) with a Composer |
+
+All stand side by side from the sum of their sizes on, 70rem for three and 48rem for two. Without the one that
+lies over, it is the second step; below that there is one at a time.
+
+## Events
+
+| Event | Payload | When |
+|-------|---------|------|
+| `close` | `'side'` | a pane that `closes` was closed: take away what was open, and its slot |
+
+## Slots
+
+| Slot | Props | What |
+|------|-------|------|
+| `list` | `{ room }` | a PaneHead and an [ItemList](../ItemList/ItemList.md), from edge to edge |
+| `main` | `{ room }` | a PaneHead, the content, a PaneFoot |
+| `side` | `{ room }` | the same; with `v-if` it comes and goes |
+
+`room` is `wide`, `medium` or `narrow`.
+
+```vue
+<Panes v-model="pane" :list="{ label: 'Jobs', folds: true }" :main="{ label: 'Job', of: current }" :side="{ label: 'Customer', folds: true }" remember="jobs.panes">
+  <template #list><PaneHead title="Jobs" :count="12" /><ItemList v-model="current" label="Jobs" :groups="groups" @open="pane = 'main'" /></template>
+  <template #main><PaneHead :title="job.title" /><JobText :job="job" /><PaneFoot><Button variant="primary">Ready</Button></PaneFoot></template>
+  <template #side><PaneHead :title="job.customer" /><CustomerFacts :job="job" /></template>
+</Panes>
+```
+
+### PaneHead
+
+It stays while the pane scrolls, and has by itself what the room asks for: the arrow back, the button that gets
+a pane back, the one that puts it away, the X. A pane without one gets one when it needs such a button.
+
+| Prop | Notes |
+|------|-------|
+| `title` | an h2. Two lines, or one with a `subtitle` |
+| `subtitle` | one line |
+| `count` | behind the title |
+| `level` | 2 or 3, of the heading |
+
+Slots: `title`, `subtitle`, `lead` for an Avatar before them, `actions` for Buttons, ghost, two at most.
+
+### PaneFoot
+
+Buttons or a field in the default slot; it stays at the bottom while the pane scrolls.
+
+## Functions
+
+`open(name)` and `close(name)` do what the buttons do.
+
+## Keys
+
+| Key | What |
+|-----|------|
+| Escape | closes what lies over the main one; else back to the list, to the row one was at |
+| Right, in the list | to what is open |
+| Left, Right on the line | a rem; four with Shift |
+| Home, End on the line | as narrow, as wide as it gets |
+| Enter on the line | puts the pane away, or back to its first width where it cannot be |
+| double press on the line | its first width |
+
+The focus goes along: to the title of what was opened, back to where the person was when it is closed.
+
+## Motion
+
+On a phone the next pane slides in from its side over the one before it, and back out. A pane that lies over,
+is put away or comes with its slot slides from its own edge; the others have their new width at once. Every way
+can be turned round halfway. Nothing moves for a key on the line or when the window changes. Reduced motion fades.
+
+## Agent
+
+Each pane is a region with its `label` and `data-pane`; those out of sight are `inert`.
+
+## Gotchas
+
+- It fills the height its parent gives. In a page: [Page](../Page/Page.md) with `width="fill"`, where it goes
+  from edge to edge under the PageHeader.
+- On a phone the browser's own Back leaves the page. Where people send links, let the route say what is open and
+  give the rows a `to`.
+- The panes that are out of sight stay as they are: their scroll, their fields. Do not load for them what only
+  the open one needs: `room` says how many are there.
+- Set the model together with what opens a `side` that `closes`, or on a phone nothing is seen to happen, and
+  the focus stays behind.
+- Panes in Panes: no.

@@ -1,0 +1,80 @@
+/* Panes.vue. Where a pane stands is an attribute; going from one to another is a transition between two
+   of them, so it can be turned round on its way. Only transform moves: a column has its new width at once. */
+
+.ui-panes {
+  --ui-pane-head-h: calc(var(--ui-control-h) + 2 * var(--ui-space-2));
+  --_dir: 1;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  display: grid;
+  grid-template: minmax(0, 1fr) / var(--_list) minmax(0, 1fr) var(--_side);
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: var(--ui-surface);
+}
+:global([dir="rtl"] .ui-panes) { --_dir: -1; }
+.ui-panes[data-dragging] { cursor: col-resize; user-select: none; -webkit-user-select: none; }
+
+.ui-panes > :deep(.ui-pane) {
+  --_pane-ground: var(--ui-surface);
+  --_pane-p: var(--ui-page-p);
+  --_pane-title: var(--ui-text-md);
+  /* What sticks in it stops under its head. */
+  --ui-sticky-top: 0px;
+  --ui-sticky-bottom: 0px;
+  box-sizing: border-box;
+  position: relative;
+  grid-row: 1;
+  grid-column: 2;
+  min-width: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  background: var(--_pane-ground);
+  outline: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ui-border-strong) transparent;
+}
+.ui-panes > :deep(.ui-pane:has(> .ui-pane__inner > .ui-pane-head)) { --ui-sticky-top: var(--ui-pane-head-h); }
+.ui-panes > :deep(.ui-pane:focus-visible) { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
+.ui-panes :deep(.ui-pane__inner) { box-sizing: border-box; display: flex; flex-direction: column; min-height: 100%; padding: var(--_pane-p); }
+.ui-panes > :deep(:is(.ui-pane[data-pane="list"], .ui-pane[data-bare])) { --_pane-p: 0px; }
+.ui-panes > :deep(.ui-pane[data-bare]) { overflow: hidden; }
+.ui-panes > :deep(.ui-pane[data-bare] > .ui-pane__inner) { height: 100%; }
+/* The list lies a step lower than what is open from it. */
+.ui-panes > :deep(.ui-pane[data-pane="list"]) { --_pane-ground: var(--ui-bg); --ui-list-ground: var(--ui-bg); grid-column: 1; }
+.ui-panes > :deep(.ui-pane[data-pane="main"]) { --_pane-title: var(--ui-text-lg); }
+.ui-panes > :deep(.ui-pane[data-pane="side"]) { grid-column: 3; }
+
+/* ---- side by side ---- */
+.ui-panes > :deep(.ui-pane[data-pane="list"][data-place="beside"]) { border-inline-end: var(--ui-border-width) solid var(--ui-divider); }
+.ui-panes > :deep(.ui-pane[data-pane="side"][data-place="beside"]) { border-inline-start: var(--ui-border-width) solid var(--ui-divider); }
+
+/* ---- over the main one, and out of sight beyond its own edge ---- */
+.ui-panes > :deep(.ui-pane:is([data-place="over"], [data-place="away"])) { --_way: 1; position: absolute; z-index: 4; inset-block: 0; inset-inline-end: 0; grid-column: 1 / -1; width: min(var(--_own-side), 100% - var(--ui-space-12)); }
+.ui-panes > :deep(.ui-pane[data-pane="list"]:is([data-place="over"], [data-place="away"])) { --_way: -1; inset-inline: 0 auto; width: min(var(--_own-list), 100% - var(--ui-space-12)); }
+.ui-panes > :deep(.ui-pane[data-place="over"]) { --_pane-ground: var(--ui-raised); --ui-list-ground: var(--ui-raised); box-shadow: 0 0 0 var(--ui-border-width) var(--ui-raised-line), var(--ui-shadow-lg); }
+.ui-panes > :deep(.ui-pane[data-place="away"]) { translate: calc(var(--ui-moves) * var(--_dir) * var(--_way) * 100%) 0; }
+
+/* ---- one at a time: the next one slides over the one before it, which goes a little with it ---- */
+.ui-panes[data-room="narrow"] { grid-template-columns: minmax(0, 1fr); }
+.ui-panes[data-room="narrow"] > :deep(.ui-pane) { grid-column: 1; box-shadow: var(--ui-shadow-lg); }
+.ui-panes > :deep(.ui-pane[data-place="before"]) { translate: calc(var(--ui-moves) * var(--_dir) * -25%) 0; }
+.ui-panes > :deep(.ui-pane[data-place="after"]) { translate: calc(var(--ui-moves) * var(--_dir) * 100%) 0; }
+
+/* Out of sight it keeps its size and how far it is scrolled. Where nothing travels it fades. */
+.ui-panes > :deep(.ui-pane:is([data-place="before"], [data-place="after"], [data-place="away"])) { --_stays: var(--ui-duration-slow); visibility: hidden; opacity: var(--ui-moves); }
+/* Seen, and ready for the focus, from the first moment of its way in; to the last one of its way out. */
+.ui-panes[data-moves] > :deep(.ui-pane) { transition: translate var(--ui-duration-slow) var(--ui-ease-out), opacity var(--ui-duration) var(--ui-ease-out), visibility 0s var(--_stays, 0s); }
+
+/* ---- the side one comes and goes with its slot ---- */
+.ui-panes > :deep(.ui-pane-leave-active) { position: absolute; z-index: 4; inset-block: 0; inset-inline-end: 0; grid-column: 1 / -1; }
+.ui-panes[data-moves] > :deep(:is(.ui-pane-enter-from, .ui-pane-leave-to)) { translate: calc(var(--ui-moves) * var(--_dir) * 100%) 0; opacity: var(--ui-moves); }
+
+/* ---- in a page that is as high as the screen: from edge to edge, under a line below its head ---- */
+:global(.ui-page[data-width="fill"] > .ui-panes) { width: auto; height: auto; margin-inline: calc(-1 * var(--ui-page-p)); margin-block-end: calc(-1 * var(--ui-page-p)); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
+:global(.ui-page[data-width="fill"] > .ui-panes:first-child) { margin-block-start: calc(-1 * var(--ui-page-p)); border-block-start: 0; }
+:global(.ui-page[data-width="fill"] > .ui-page-header + .ui-panes) { margin-block-start: calc(-1 * var(--ui-header-lift)); }
+
+@media (forced-colors: active) { .ui-panes > :deep(.ui-pane[data-place="over"]) { outline: 2px solid CanvasText; } }

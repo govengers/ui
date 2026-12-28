@@ -1,0 +1,256 @@
+<script lang="ts">
+export type { MainPane, PaneName, Room, SidePane, SizedPane } from './panes'
+</script>
+
+<script setup lang="ts">
+// Panes: a list, what is open from it, and what belongs to that, side by side. How much room it has
+// itself decides, not the screen: where they do not fit, one of them lies over the main one, and on a
+// phone there is one at a time with a way back. The person can drag their widths, and they are kept.
+import { computed, onBeforeUnmount, onMounted, provide, ref, useId, useTemplateRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useShortcuts, type Shortcut } from '../shortcuts'
+import Pane, { type Place } from './Pane.vue'
+import PaneRule from './PaneRule.vue'
+import { mainMin, measureOf, panesKey, roomOf, widthsOf, type MainPane, type PaneName, type Side, type SidePane, type SizedPane, type Ways } from './panes'
+
+const props = withDefaults(defineProps<{
+  /** What one chooses from. Leave it out for a page with details beside it. */
+  list?: SizedPane | undefined
+  main: MainPane
+  /** What belongs to the open one: details, a thread. It is there while its slot is. */
+  side?: SidePane | undefined
+  /** Which one lies over the main one where not all fit. */
+  over?: Side | undefined
+  /** The key in localStorage that keeps the widths and what was put away. */
+  remember?: string | undefined
+}>(), { over: 'side' })
+const emit = defineEmits<{
+  /** The person closed a pane that `closes`: take away what was open in it. */
+  close: [name: PaneName]
+}>()
+/** The one the person is in: on a phone the one that is seen, and `side` where it lies over the main one. */
+const at = defineModel<PaneName>()
+const slots = defineSlots<Partial<Record<PaneName, (scope: { room: 'wide' | 'medium' | 'narrow' }) => unknown>>>()
+const { t } = useI18n()
+const uid = useId()
+const root = useTemplateRef<HTMLElement>('root')
+
+// ---- How much room there is, in rem ----
+const width = ref(0)
+const least = computed(() => props.main.min ?? mainMin)
+const measures = computed(() => ({ ...(props.list && { list: measureOf('list', props.list) }), ...(props.side && { side: measureOf('side', props.side) }) }))
+const room = computed(() => roomOf(width.value, least.value, { list: measures.value.list?.size, side: measures.value.side?.size }, props.over))
+let observer: ResizeObserver | undefined
+function measure(): void {
+  const box = root.value
+  if (box) width.value = box.clientWidth / (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16)
+}
+onMounted(() => {
+  measure()
+  observer = new ResizeObserver(measure)
+  observer.observe(root.value!)
+})
+onBeforeUnmount(() => observer?.disconnect())
+
+// ---- What the person made of it, kept in this browser ----
+interface Kept { list?: number | undefined; side?: number | undefined; away?: Side[] | undefined }
+const kept = ref<Kept>(read())
+// A browser may block the storage: then it begins as it is given.
+function read(): Kept {
+  try {
+    const found: unknown = props.remember ? JSON.parse(localStorage.getItem(props.remember) ?? '{}') : {}
+    return typeof found === 'object' && found !== null ? found : {}
+  } catch { return {} }
+}
+function keep(change: Kept): void {
+  kept.value = { ...kept.value, ...change }
+  try { if (props.remember) localStorage.setItem(props.remember, JSON.stringify(kept.value)) } catch { /* as above */ }
+}
+const isAway = (name: Side): boolean => props[name]?.folds === true && (kept.value.away?.includes(name) ?? false)
+function putAway(name: Side, away: boolean): void {
+  if (away !== isAway(name)) keep({ away: [...(kept.value.away ?? []).filter((each) => each !== name), ...(away ? [name] : [])] })
+}
+
+// ---- Where each of them stands ----
+const there = computed(() => (['list', 'main', 'side'] as const).filter((name) => name === 'main' || (props[name] !== undefined && slots[name] !== undefined)))
+const here = computed<PaneName>(() => (at.value && there.value.includes(at.value) ? at.value : there.value[0]!))
+/** The one that can lie over the main one does so now. */
+const lies = ref(false)
+const places = computed(() => {
+  const place = (name: PaneName): Place => {
+    if (room.value === 'narrow') return name === here.value ? 'here' : there.value.indexOf(name) < there.value.indexOf(here.value) ? 'before' : 'after'
+    if (name === 'main') return 'beside'
+    if (room.value === 'medium' && name === props.over) return lies.value ? 'over' : 'away'
+    return isAway(name) ? 'away' : 'beside'
+  }
+  return { list: place('list'), main: place('main'), side: place('side') }
+})
+const isSeen = (name: PaneName): boolean => there.value.includes(name) && ['beside', 'over', 'here'].includes(places.value[name])
+
+const drag = ref<{ name: Side; width: number }>()
+const want = (name: Side, { size }: { size: number }): number => (drag.value?.name === name ? drag.value.width : undefined) ?? kept.value[name] ?? size
+const beside = computed(() => (['list', 'side'] as const).flatMap((name) => {
+  const measure = measures.value[name]
+  return measure && there.value.includes(name) && places.value[name] === 'beside' ? [{ name, ...measure, want: want(name, measure) }] : []
+}))
+const widths = computed(() => {
+  const all = widthsOf(width.value, least.value, beside.value)
+  // Dragged that far it is put away, and seen to be, but one still has hold of it.
+  if (drag.value?.width === 0) all[drag.value.name] = 0
+  return all
+})
+const limit = (name: Side): number => {
+  const { max } = measures.value[name]!
+  return width.value <= 0 ? max : Math.max(widths.value[name], Math.min(max, width.value - least.value - widths.value[name === 'list' ? 'side' : 'list']))
+}
+/** What one has when it lies over the main one, or on its way out. */
+const ownWidth = (name: Side): string => { const measure = measures.value[name]; return measure ? `${want(name, measure) || measure.size}rem` : '0px' }
+
+// ---- Going from one to the other ----
+const before = (name: PaneName): PaneName | undefined => there.value[there.value.indexOf(name) - 1]
+function open(name: PaneName): void {
+  ask(name)
+  if (name !== 'main' && room.value !== 'narrow') {
+    if (places.value[name] === 'away' && !(room.value === 'medium' && name === props.over)) putAway(name, false)
+    else if (room.value === 'medium' && name === props.over) lies.value = true
+  }
+  at.value = name
+}
+function close(name: PaneName): void {
+  closed = name
+  const to = before(name) ?? 'main'
+  const lay = places.value[name] === 'over'
+  if (name !== 'main' && !lay && room.value !== 'narrow' && !(name === 'side' && props.side?.closes)) return putAway(name, true)
+  lies.value = false
+  at.value = lay || name === 'list' ? 'main' : to
+  if (name === 'side' && props.side?.closes) emit('close', name)
+}
+watch(at, (name) => {
+  ask(name)
+  if (room.value === 'medium') lies.value = name === props.over
+  if (name !== undefined && name !== 'main' && room.value !== 'narrow' && name !== (room.value === 'medium' ? props.over : undefined)) putAway(name, false)
+})
+
+/** The pane that holds the focus. */
+const inside = ref<PaneName>()
+const parts = new Map<PaneName, InstanceType<typeof Pane>>()
+const part = (name: PaneName) => (each: unknown): void => { if (each) parts.set(name, each as InstanceType<typeof Pane>); else parts.delete(name) }
+const holder = (): PaneName | undefined => [...parts].find(([, { holds }]) => holds(document.activeElement))?.[0]
+
+// Another room: the one the person is in stays on the screen, and nothing moves.
+const moves = ref(false)
+let settles = 0
+let stayed: PaneName | undefined
+watch(room, (now) => {
+  moves.value = false
+  const held = stayed = holder()
+  if (now === 'medium') lies.value = held === props.over || (props.over === 'side' && at.value === 'side')
+  if (now === 'narrow' && held && held !== here.value) at.value = held
+  settle()
+}, { flush: 'pre' })
+watch(room, () => {
+  // What it was on in the head is not needed at this width.
+  if (stayed && document.activeElement === document.body) void parts.get(stayed)?.focus()
+}, { flush: 'post' })
+function settle(): void {
+  cancelAnimationFrame(settles)
+  settles = requestAnimationFrame(() => { settles = requestAnimationFrame(() => { moves.value = true }) })
+}
+onMounted(settle)
+onBeforeUnmount(() => cancelAnimationFrame(settles))
+
+// The focus goes along: into the pane the person asked for, and back to where they were when it leaves.
+// One that comes for another reason, with its data or with more room, takes nothing.
+let asked: PaneName | undefined
+let closed: PaneName | undefined
+function ask(name: PaneName | undefined): void {
+  asked = name
+  // Longer than the page needs to answer a change of the model.
+  setTimeout(() => { if (asked === name) asked = undefined }, 100)
+}
+const seen = computed(() => there.value.filter(isSeen))
+/** Where the focus was before the page was drawn anew: in a pane, or on the line between two. */
+let held: PaneName | 'line' | undefined
+const cameFrom = new Map<PaneName, PaneName>()
+watch(seen, () => { held ??= holder() ?? (document.activeElement !== root.value && root.value?.contains(document.activeElement) ? 'line' : undefined) }, { flush: 'pre' })
+watch(seen, (now, was) => {
+  const had = held
+  held = undefined
+  const came = now.find((name) => !was.includes(name))
+  const left = was.find((name) => !now.includes(name))
+  const lost = had !== undefined && (had === 'line' ? left !== undefined : !now.includes(had))
+  if (came !== undefined && (came === asked || lost)) {
+    if (had !== undefined && had !== 'line') cameFrom.set(came, had)
+    void parts.get(came)?.focus(came === 'list' || (left !== undefined && there.value.indexOf(came) < there.value.indexOf(left)))
+  } else if (lost && left !== undefined) {
+    // What was chosen in it is read now; closed, it gives the focus back.
+    const chose = asked === 'main' && closed !== left
+    const to = chose ? 'main' : cameFrom.get(left) ?? 'main'
+    void parts.get(now.includes(to) ? to : 'main')?.focus(!chose, left)
+  }
+  closed = undefined
+}, { flush: 'post' })
+
+function onFocusin(): void {
+  inside.value = holder()
+  if (inside.value === 'main' && lies.value) at.value = 'main'
+}
+function onMainClick(): void {
+  if (room.value === 'medium' && lies.value) { lies.value = false; at.value = 'main' }
+}
+
+const labelOf = (name: PaneName): string => props[name]?.label ?? ''
+const waysOf = (name: PaneName): Ways => {
+  const back = before(name)
+  if (room.value === 'narrow') return { back, side: name === 'main' && there.value.includes('side') && props.side?.closes !== true }
+  if (name === 'main') return { list: there.value.includes('list') && !isSeen('list'), side: there.value.includes('side') && !isSeen('side') && props.side?.closes !== true }
+  const closes = places.value[name] === 'over' || (name === 'side' && props.side?.closes === true)
+  return { close: closes, fold: !closes && props[name]?.folds === true }
+}
+provide(panesKey, { labelOf, waysOf, open, close })
+
+const rtl = (): boolean => root.value !== null && getComputedStyle(root.value).direction === 'rtl'
+useShortcuts(() => t('ui.panes'), () => {
+  const name = inside.value
+  const back = name === undefined ? undefined : places.value[name] === 'over' ? 'main' : before(name)
+  return [
+    ...(back === undefined || name === undefined ? [] : [{ keys: 'escape', label: t('ui.paneBack', { pane: labelOf(back) }), run: () => {
+      if (places.value[name] === 'beside' && !(name === 'side' && props.side?.closes)) void parts.get(back)?.focus(true)
+      else close(name)
+    } }] satisfies Shortcut[]),
+    ...(name === 'list' && places.value.list !== 'here' ? [{ keys: rtl() ? 'arrowleft' : 'arrowright', label: t('ui.paneInto', { pane: labelOf('main') }), run: () => { void parts.get('main')?.focus() } }] satisfies Shortcut[] : []),
+  ]
+}, { scope: root })
+
+/** Its slot is gone: it goes out with the width it had, and nobody can press it on its way. */
+function leave(element: Element): void {
+  (element as HTMLElement).style.width = `${(element as HTMLElement).offsetWidth}px`
+  element.setAttribute('inert', '')
+}
+
+function drop(name: Side, to: number | undefined): void {
+  drag.value = undefined
+  if (to === 0) putAway(name, true)
+  else if (to !== undefined) keep({ [name]: Math.round(to * 100) / 100 })
+}
+defineExpose({ open, close })
+</script>
+
+<template>
+  <div ref="root" class="ui-panes" :data-room="room" :data-moves="moves || undefined" :data-dragging="drag !== undefined || undefined"
+    :style="{ '--_list': `${widths.list}rem`, '--_side': `${widths.side}rem`, '--_own-list': ownWidth('list'), '--_own-side': ownWidth('side') }" @focusin="onFocusin" @focusout="inside = undefined">
+    <template v-if="list && $slots.list">
+      <Pane :id="`${uid}-list`" :ref="part('list')" name="list" :pane="list" :place="places.list" :ways="waysOf('list')"><slot name="list" :room="room" /></Pane>
+      <PaneRule v-if="places.list === 'beside'" side="list" :pane="list.label" :controls="`${uid}-list`" :value="widths.list" :min="measures.list!.min" :max="limit('list')" :folds="list.folds === true"
+        @drag="drag = { name: 'list', width: $event }" @drop="drop('list', $event)" @reset="keep({ list: undefined })" />
+    </template>
+    <Pane :ref="part('main')" name="main" :pane="main" :place="places.main" :ways="waysOf('main')" @click.capture="onMainClick"><slot name="main" :room="room" /></Pane>
+    <PaneRule v-if="side && $slots.side && places.side === 'beside'" side="side" :pane="side.label" :controls="`${uid}-side`" :value="widths.side" :min="measures.side!.min" :max="limit('side')" :folds="side.folds === true"
+      @drag="drag = { name: 'side', width: $event }" @drop="drop('side', $event)" @reset="keep({ side: undefined })" />
+    <Transition name="ui-pane" @before-leave="leave">
+      <Pane v-if="side && $slots.side" :id="`${uid}-side`" :ref="part('side')" name="side" :pane="side" :place="places.side" :ways="waysOf('side')"><slot name="side" :room="room" /></Pane>
+    </Transition>
+  </div>
+</template>
+
+<style scoped src="./Panes.css"></style>

@@ -980,6 +980,14 @@ export const messages = {
       fitPicture: 'Whole picture',
       actualSize: 'Actual size',
       pictureNotLoaded: 'The picture did not load.',
+      // Panes
+      panes: 'Panes',
+      paneBack: 'Back to {pane}',
+      paneShow: 'Show {pane}',
+      paneHide: 'Hide {pane}',
+      paneWidth: 'Width of {pane}',
+      panePixels: '{n} pixels',
+      paneInto: 'Into {pane}',
     },
   },
   de: {
@@ -1960,6 +1968,14 @@ export const messages = {
       fitPicture: 'Ganzes Bild',
       actualSize: 'Originalgröße',
       pictureNotLoaded: 'Das Bild wurde nicht geladen.',
+      // Panes
+      panes: 'Bereiche',
+      paneBack: 'Zurück zu {pane}',
+      paneShow: '{pane} zeigen',
+      paneHide: '{pane} ausblenden',
+      paneWidth: 'Breite von {pane}',
+      panePixels: '{n} Pixel',
+      paneInto: 'Weiter zu {pane}',
     },
   },
 } as const

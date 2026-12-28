@@ -12,6 +12,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/NavList: The entries of a navigation, loose or in groups that fold, with counts, signs and one mark that travels (nav list)
 - ui/Page: The content column of a page: its width, margins and rhythm, or panes that fill the screen (container)
 - ui/PageHeader: The head of a page: the way up, title and status, facts, actions that fold, views, and a bar that stays (heading)
+- ui/Panes: A list, what is open from it, and what belongs to that: side by side, or one at a time on a phone (split view)
 - ui/blocks/CommandPalette*: One field behind Cmd or Ctrl and K that finds records, places and commands by name (ctrl k)
 
 ## Actions
@@ -202,7 +203,6 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - infinite scroll, virtual list: `Pagination`, with `cursor` for long lists
 - carousel, slideshow: `Card`s in a grid with `Pagination`, nothing hidden
 - calendar view: a `Table` with start and end
-- split view, resizable panels: a list with its `DetailDrawer`
 - divider, separator: space first, else a border in `--ui-border`
 - stack, flex, layout grid: CSS with `gap: var(--ui-space-4)`; there are no layout components
 - map, video player, code editor, spreadsheet: a library of its own, dressed in the `--ui-*` tokens
