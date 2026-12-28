@@ -20,7 +20,7 @@ const orders = [
 const columns: TableColumn[] = [
   { key: 'id', label: 'Order' },
   { key: 'customer', label: 'Customer' },
-  { key: 'due', label: 'Due', hideOnPhone: true },
+  { key: 'due', label: 'Due' },
   { key: 'total', label: 'Total', align: 'end' },
 ]
 const stops: { target: DriveTarget; text: string }[] = [

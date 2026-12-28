@@ -102,7 +102,7 @@ function forget(): void {
 
   <section>
     <h2>Once per person</h2>
-    <div class="bar">
+    <div class="bar beside">
       <Input v-model="search" type="search" name="repairSearch" aria-label="Search repairs" placeholder="Number or owner" class="search" />
       <Button v-if="seen" variant="ghost" @click="forget">Forget that I have seen it</Button>
       <Button v-else :disabled="hinting" @click="hinting = true">Open the page as a new colleague</Button>
@@ -115,6 +115,7 @@ function forget(): void {
 <style scoped>
 .page { display: grid; gap: var(--ui-space-4); max-width: 56rem; }
 .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ui-space-3); }
+.beside { justify-content: flex-start; }
 .form { display: grid; gap: var(--ui-space-4); }
 .search { max-width: 20rem; }
 .note { margin-block-start: var(--ui-space-3); color: var(--ui-muted); }
