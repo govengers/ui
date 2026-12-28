@@ -127,10 +127,11 @@ describe('leads', () => {
   test('the link at the end of a bullet is where it leads, and no part of its words', () => {
     expect(release?.groups[0]).toEqual({
       group: 'Features',
-      items: ['Plan a route for the van.', 'See [the map](/map) while you plan.', 'A long bullet that goes on in the next line.', '[Only a link](/x)'],
+      items: ['Plan a route for the van.', 'See [the map](/map) while you plan.', 'A long bullet that goes on in the next line.', 'Only a link'],
       leads: {
         'Plan a route for the van.': { label: 'Open the routes', to: '/routes?day=today' },
         'A long bullet that goes on in the next line.': { label: 'Read more', to: 'https://example.com/routes' },
+        'Only a link': { label: 'Only a link', to: '/x' },
       },
     })
     expect(mergedGroups({ ...line, releases: [release!] })[0]?.leads?.['Plan a route for the van.']?.to).toBe('/routes?day=today')

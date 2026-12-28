@@ -89,7 +89,8 @@ function takeApart(list: ChangeList): void {
   list.items = list.items.map((item) => {
     const [before = '', whom = ''] = audience.exec(item) ?? []
     const [after = '', label = '', to = ''] = lead.exec(item) ?? []
-    const text = item.slice(before.length, item.length - after.length)
+    // Nothing but a link: its words are what is new.
+    const text = item.slice(before.length, item.length - after.length) || label
     if (text === '') return item
     if (whom) list.audiences = { ...list.audiences, [text]: whom }
     if (to) list.leads = { ...list.leads, [text]: { label, to } }

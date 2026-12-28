@@ -41,8 +41,7 @@ const address = (id: string): string => new URL(router.resolve({ hash: `#${id}` 
           <li v-for="{ id, text, audience, lead } in changes" :id="id" :key="id" class="change" :data-target="target === id || undefined">
             <span>
               <strong v-if="audience" class="change__audience">{{ audience }}: </strong>
-              <component :is="match ? 'mark' : 'span'" v-for="({ text: run, match }, nth) in highlight(text, query)" :key="nth">{{ run }}</component>
-              {{ ' ' }}
+              <template v-if="text !== lead?.label"><component :is="match ? 'mark' : 'span'" v-for="({ text: run, match }, nth) in highlight(text, query)" :key="nth">{{ run }}</component>{{ ' ' }}</template>
               <a v-if="lead && /^https?:/.test(lead.to)" class="change__lead" :href="lead.to" target="_blank" rel="noopener">{{ lead.label }}</a>
               <RouterLink v-else-if="lead" class="change__lead" :to="lead.to">{{ lead.label }}</RouterLink>
             </span>

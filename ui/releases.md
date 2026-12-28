@@ -66,7 +66,7 @@ One optional sentence about the line.
   `### Fixes`, `### Changes` or `### Security` (any case) under a release; `-` or `*` bullets, a
   wrapped bullet is indented. The dash may be a hyphen, an en dash or an em dash.
 - A markdown link at the end of a bullet is where the item leads: an address in the application or one that begins with
-  `http`. It is taken out of the words and stands in the list's `leads`, by the words.
+  `http`. It is taken out of the words and stands in the list's `leads`, by the words. A bullet that is nothing but a link has the words of the link.
 - Bold words with a colon at the start of a bullet say whom it is for (`**Administrators:** `). They are taken out of the
   words, too, and stand in the list's `audiences`. A bullet without them is for everybody. Write one name one way.
 - A file named `<M>.<m>.md` holds that line. HTML comments, also over several lines, are skipped.
