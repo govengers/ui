@@ -98,7 +98,7 @@ export function seedTables({ now, random }: { now: number; random: () => number 
     const orders = Array.from({ length: between(1, 5) }, () => start + random() * (now - start - 12 * day)).sort((a, b) => a - b)
     if (index % 9 === 4) orders.push(now - between(0, 8) * day)
     const signed = working(random() < 0.4 ? orders[0]! - between(1, 5) * day : start - between(20, 900) * day, 8, 9)
-    const tags = /Kita|Stadt|Bürger|Schule|School|schule/.test(client.name) ? ['public-sector'] : random() < 0.35 ? ['smb'] : []
+    const tags = /Kita|Stadt|Bürger|Schule|School|schule/.test(client.name) ? ['public sector'] : random() < 0.35 ? ['rental machine'] : []
     const customer = addCustomer({ ...client, tags }, signed)
     for (const at of orders) play(customer, Math.max(at, signed + day), shopping(), random() < 0.05 ? 'cancelled' : 'normal')
   }

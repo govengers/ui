@@ -19,7 +19,7 @@ const facets = computed<FacetDefinition[]>(() => [
   { key: 'status', label: 'Status', short: true, values: [{ value: 'active', label: 'Active' }, { value: 'onHold', label: 'On hold' }, { value: 'churned', label: 'Left' }] },
   { key: 'country', label: 'Country', short: true, labelOf: (code) => formatCountry(code, locale.value) },
   { key: 'owner', label: 'Looked after by', labelOf: (id) => ({ label: users.items.value.find((user) => user.id === id)?.name ?? id, avatar: true }) },
-  { key: 'tags', label: 'Kind', array: true, none: 'Unknown', values: [{ value: 'smb', label: 'Small business' }, { value: 'public-sector', label: 'Public sector' }, { value: 'reseller', label: 'Reseller' }, { value: 'trial', label: 'On trial' }] },
+  { key: 'tags', label: 'Tags', array: true, none: 'No tags', values: [{ value: 'rental machine', label: 'Rental machine' }, { value: 'public sector', label: 'Public sector' }, { value: 'reseller', label: 'Reseller' }, { value: 'sample box', label: 'Sample box' }] },
   { key: 'revenue', label: 'Revenue', type: 'number', unit: 'EUR', format: money, ranges: [{ to: 1000 }, { from: 1000, to: 5000 }, { from: 5000, to: 20000 }, { from: 20000 }] },
   { key: 'createdAt', label: 'Customer since', type: 'date', presets: ['last30Days', 'thisQuarter', 'thisYear', 'lastYear'] },
 ])

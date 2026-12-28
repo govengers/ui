@@ -25,7 +25,7 @@ const emit = defineEmits<{ /** The form can go; `saved` when something was. */ d
 const { t, locale } = useI18n({ useScope: 'global' })
 // REPLACE: the countries the product deals with, and its tags.
 const countries = ['AT', 'CH', 'DE', 'ES', 'FR', 'GB', 'IT', 'NL', 'SE', 'US']
-const tags = ['enterprise', 'smb', 'partner', 'priority', 'trial', 'reseller', 'public-sector'].map(value => ({ value, label: value }))
+const tags = ['priority', 'rental machine', 'early delivery', 'events', 'own label', 'reseller', 'sample box', 'public sector'].map(value => ({ value, label: value }))
 
 const state = useLiveForm({
   target: live['customers.item'],

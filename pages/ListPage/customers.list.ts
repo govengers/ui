@@ -26,7 +26,7 @@ export const statusKeys: Record<CustomerStatus, string> = {
 export const statusTone: Partial<Record<CustomerStatus, 'warning'>> = { onHold: 'warning' }
 
 /** The application's tag vocabulary: a list field gets no distinct read, so its values are given. */
-export const tags = ['enterprise', 'smb', 'partner', 'priority', 'trial', 'reseller', 'public-sector'] as const
+export const tags = ['priority', 'rental machine', 'early delivery', 'events', 'own label', 'reseller', 'sample box', 'public sector'] as const
 
 export type CustomerColumn = TableColumn & ColumnOption
 

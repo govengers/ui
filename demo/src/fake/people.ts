@@ -50,21 +50,21 @@ const regular = (name: string, country: string, postalCode: string, city: string
 const noted = (name: string, country: string, postalCode: string, city: string, note: string, tags: readonly string[] = []): Noted => ({ name, country, postalCode, city, note, tags })
 
 export const regulars: readonly Regular[] = [
-  regular('Hotel Kranichhof', 'DE', '21335', 'Lüneburg', 7, [['HB', 18], ['ES', 12], ['OT', 10]], ['enterprise', 'priority']),
-  regular('Klinikum Auental, Cafeteria', 'DE', '97070', 'Würzburg', 7, [['HB', 26], ['DC', 8], ['CU', 1]], ['public-sector', 'priority']),
-  regular('Bäckerei Thormählen & Söhne', 'DE', '24103', 'Kiel', 7, [['ES', 14], ['HB', 9], ['OT', 6]], ['smb']),
+  regular('Hotel Kranichhof', 'DE', '21335', 'Lüneburg', 7, [['HB', 18], ['ES', 12], ['OT', 10]], ['rental machine', 'priority']),
+  regular('Klinikum Auental, Cafeteria', 'DE', '97070', 'Würzburg', 7, [['HB', 26], ['DC', 8], ['CU', 1]], ['public sector', 'priority']),
+  regular('Bäckerei Thormählen & Söhne', 'DE', '24103', 'Kiel', 7, [['ES', 14], ['HB', 9], ['OT', 6]], ['early delivery']),
   regular('Kaffeehaus Ringelblum', 'AT', '1070', 'Wien', 14, [['EB', 22], ['GU', 8], ['HU', 6]], ['priority']),
   regular('Brouwer & Zoon Koffiehuis', 'NL', '3512', 'Utrecht', 14, [['ES', 20], ['GU', 6], ['FI', 24]], ['reseller']),
-  regular('Kontor Deichgraben Coworking', 'DE', '20459', 'Hamburg', 14, [['HB', 16], ['DC', 4], ['OT', 12]], ['smb']),
-  regular('Rückenwind Radcafé', 'DE', '48143', 'Münster', 14, [['EB', 15], ['OT', 8], ['CL', 1]], ['smb', 'partner']),
-  regular('Fern & Fallow', 'GB', 'BS1 4QA', 'Bristol', 14, [['GU', 14], ['HU', 10], ['FI', 18]], ['reseller', 'partner']),
-  regular('Boulangerie Mirabelle', 'FR', '67000', 'Strasbourg', 14, [['ES', 18], ['HB', 8]], ['smb']),
+  regular('Kontor Deichgraben Coworking', 'DE', '20459', 'Hamburg', 14, [['HB', 16], ['DC', 4], ['OT', 12]], ['rental machine']),
+  regular('Rückenwind Radcafé', 'DE', '48143', 'Münster', 14, [['EB', 15], ['OT', 8], ['CL', 1]], ['rental machine', 'events']),
+  regular('Fern & Fallow', 'GB', 'BS1 4QA', 'Bristol', 14, [['GU', 14], ['HU', 10], ['FI', 18]], ['reseller', 'own label']),
+  regular('Boulangerie Mirabelle', 'FR', '67000', 'Strasbourg', 14, [['ES', 18], ['HB', 8]], ['early delivery']),
   regular('Restaurant Zwirnerei', 'CH', '9000', 'St. Gallen', 28, [['EB', 24], ['DC', 6]], ['priority']),
-  regular('Pension Abendrot', 'DE', '96047', 'Bamberg', 28, [['HB', 12], ['OT', 4], ['PF', 1]], ['smb']),
+  regular('Pension Abendrot', 'DE', '96047', 'Bamberg', 28, [['HB', 12], ['OT', 4], ['PF', 1]], ['rental machine']),
   regular('Buchhandlung Nebensatz', 'DE', '50667', 'Köln', 28, [['FI', 48], ['HU', 6]], ['reseller']),
   regular('Hofladen Meierkamp', 'DE', '28195', 'Bremen', 28, [['FI', 36], ['HB', 10]], ['reseller']),
-  regular('Kafé Strandvägen 9', 'SE', '413 01', 'Göteborg', 28, [['GU', 16], ['HU', 12], ['CU', 1]], ['smb']),
-  regular('Taller Limonero', 'ES', '46001', 'Valencia', 28, [['ES', 26], ['CL', 2]], ['smb']),
+  regular('Kafé Strandvägen 9', 'SE', '413 01', 'Göteborg', 28, [['GU', 16], ['HU', 12], ['CU', 1]], ['events']),
+  regular('Taller Limonero', 'ES', '46001', 'Valencia', 28, [['ES', 26], ['CL', 2]], ['rental machine']),
 ]
 
 /** They order between once and five times a year. */
@@ -89,32 +89,32 @@ export const occasionals: readonly Client[] = ([
 
 /** Days since they signed up, and what happens next. */
 export const newcomers: readonly (Noted & { days: number })[] = [
-  { ...noted('Café Lindgrün', 'DE', '04229', 'Leipzig', 'Sample box is on its way.', ['trial']), days: 1 },
-  { ...noted('Osteria Quattro Mani', 'IT', '39100', 'Bolzano', 'Sample box delivered, wants to taste with the kitchen first.', ['trial']), days: 4 },
-  { ...noted('Kletterhalle Überhang', 'DE', '01099', 'Dresden', 'Opens in three weeks, first order comes with the bar.', ['trial']), days: 7 },
-  { ...noted('The Quarterdeck', 'GB', 'PL1 2NX', 'Plymouth', 'Asked for a price list for 40 kg a month.', ['trial']), days: 9 },
-  { ...noted('Steuerkanzlei Baumgarten', 'DE', '55116', 'Mainz', 'Machine from the rental pool arrives next week.', ['smb']), days: 13 },
-  { ...noted('Volkshochschule Marschland', 'DE', '25813', 'Husum', 'Waits for the budget of the new year.', ['public-sector']), days: 18 },
+  { ...noted('Café Lindgrün', 'DE', '04229', 'Leipzig', 'Sample box is on its way.', ['sample box']), days: 1 },
+  { ...noted('Osteria Quattro Mani', 'IT', '39100', 'Bolzano', 'Sample box delivered, wants to taste with the kitchen first.', ['sample box']), days: 4 },
+  { ...noted('Kletterhalle Überhang', 'DE', '01099', 'Dresden', 'Opens in three weeks, first order comes with the bar.', ['sample box']), days: 7 },
+  { ...noted('The Quarterdeck', 'GB', 'PL1 2NX', 'Plymouth', 'Asked for a price list for 40 kg a month.', ['priority']), days: 9 },
+  { ...noted('Steuerkanzlei Baumgarten', 'DE', '55116', 'Mainz', 'Machine from the rental pool arrives next week.', ['rental machine']), days: 13 },
+  { ...noted('Volkshochschule Marschland', 'DE', '25813', 'Husum', 'Waits for the budget of the new year.', ['public sector']), days: 18 },
 ]
 
 /** On hold: the last order is unpaid. Days since it was placed. */
 export const onHold: readonly (Noted & { days: number })[] = [
   { ...noted('Gasthof Zur Linde', 'DE', '37073', 'Göttingen', 'Two reminders sent, pays in January.'), days: 41 },
-  { ...noted('Eventlocation Speicher 12', 'DE', '39104', 'Magdeburg', 'Disputes the freight, Mirela is on it.', ['smb']), days: 33 },
+  { ...noted('Eventlocation Speicher 12', 'DE', '39104', 'Magdeburg', 'Disputes the freight, Mirela is on it.', ['events']), days: 33 },
   { ...noted('Kombüse am Fischmarkt', 'DE', '22767', 'Hamburg', 'New owner, bank details are being checked.'), days: 58 },
   { ...noted('Bar Centrale', 'IT', '16121', 'Genova', 'Transfer came back twice.'), days: 47 },
   { ...noted('Café Sixpence', 'GB', 'CT1 2HX', 'Canterbury', 'Customs papers missing, order stands at the border.'), days: 29 },
-  { ...noted('Hostel Gleis 4', 'DE', '90443', 'Nürnberg', 'Third reminder sent, no new orders until it is paid.', ['smb']), days: 76 },
+  { ...noted('Hostel Gleis 4', 'DE', '90443', 'Nürnberg', 'Third reminder sent, no new orders until it is paid.', ['early delivery']), days: 76 },
 ]
 
 /** Gone: months since the last order, and why. */
 export const left: readonly (Noted & { months: number })[] = [
   { ...noted('Traiteur Belle Rive', 'FR', '74000', 'Annecy', 'Closed in the summer.'), months: 6 },
-  { ...noted('Kantine Prüfstand 3', 'DE', '38100', 'Braunschweig', 'The canteen moved to a caterer.', ['enterprise']), months: 5 },
+  { ...noted('Kantine Prüfstand 3', 'DE', '38100', 'Braunschweig', 'The canteen moved to a caterer.', ['rental machine']), months: 5 },
   { ...noted('Nachtcafé Morgengrauen', 'DE', '44135', 'Dortmund', 'Lease ended.'), months: 8 },
   { ...noted('Teatro Piccolo Bar', 'CH', '6900', 'Lugano', 'Buys from a roaster in town now.'), months: 7 },
   { ...noted('Lunchroom De Brug', 'NL', '3011', 'Rotterdam', 'Merged with another branch.'), months: 9 },
-  { ...noted('Sporthotel Tannenblick', 'AT', '5020', 'Salzburg', 'Machine contract with another supplier.', ['enterprise']), months: 5 },
+  { ...noted('Sporthotel Tannenblick', 'AT', '5020', 'Salzburg', 'Machine contract with another supplier.', ['rental machine']), months: 5 },
   { ...noted('Bäckerei Krume & Korn', 'DE', '99423', 'Weimar', 'Retired, no successor.'), months: 10 },
   { ...noted('Smithy Row Deli', 'GB', 'NG1 2BP', 'Nottingham', 'Stopped after the freight went up.'), months: 6 },
   { ...noted('Café Kamelie', 'DE', '01067', 'Dresden', 'Renovation, wants to come back in spring.'), months: 5 },
