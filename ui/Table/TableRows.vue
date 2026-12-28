@@ -17,6 +17,7 @@ import type { useSelection } from '../selection'
 
 const props = defineProps<{
   columns: readonly TableColumn[]
+  sortedBy: string | undefined
   rows: Row[]
   lines: readonly Line<Row>[]
   keyOf: (row: Row) => TableKey
@@ -50,7 +51,7 @@ const slots = defineSlots<{
 }>()
 const { t, locale } = useI18n()
 
-const roles = computed(() => phoneRoles(props.columns))
+const roles = computed(() => phoneRoles(props.columns, props.sortedBy))
 /** The column that names a row: the title of a narrow row, the first one unless a column says otherwise. */
 const title = computed(() => props.columns.find((column) => roles.value[column.key] === 'title')?.key)
 const nameOf = (row: Row): string => (title.value === undefined ? '' : textOf(valueOf(row, title.value))) || String(props.keyOf(row))

@@ -106,8 +106,8 @@ A model works unbound too: the table then keeps it.
 | `wrap` | a long text goes on in the next line instead of being cut; what a `cell-` slot draws too, which stands on one line otherwise |
 | `edit` | its cells hold a field, whose text then stands on the column's edge |
 | `phone` | `'title'`, `'figure'` or `'detail'`; without it the first column is the title and the last `end` column the figure |
-| `hideOnPhone` | not in the two lines |
-| `from` | how wide the table itself has to be, in rem, for the column to be there: `from: 46`. What matters least gives its room to the names before they are cut. It covers `hideOnPhone` |
+| `hideOnPhone` | not in the two lines, except while the rows are in its order |
+| `from` | how wide the table itself has to be, in rem, for the column to be there: `from: 46`. What matters least gives its room to the names before they are cut. It covers `hideOnPhone`; a sorted column stays |
 
 `TableColumn`, `TableGroup`, `TableKey` and `TableSort` come from `Table.vue` as types.
 
@@ -191,7 +191,7 @@ name; each row is named by its first column (`th scope="row"`), its box is "Sele
   the row in it ("Quantity of Bearing 6204"). The table saves nothing; the page does, on `change`.
 - A cut text is shown whole in a tooltip on hover and when its row has the focus. That works for the
   table's own text cells; what a `cell-` slot cuts, it explains itself. On a phone, where nothing hovers,
-  a name takes up to three lines instead, and what a slot drew goes on in the next line.
+  a name takes up to three lines instead, and what a slot drew stays in one piece on the next line.
 - Columns stand elsewhere under placeholders than under the first rows, unless they have a `width`.
 - Under groups the names of the rows step back to normal weight, so the name of the group leads.
 - `loading` goes with `!error` from a livewire read, else a refused read stays busy.

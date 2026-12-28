@@ -43,6 +43,12 @@ test('a narrow row: the first column leads, the last figure stands across from i
   expect(phoneRoles([{ key: 'name', label: '', align: 'end' }])).toEqual({ name: 'title' })
 })
 
+test('a narrow row shows what the rows are in the order of, also when it is left out there', () => {
+  const columns: TableColumn[] = [{ key: 'name', label: '' }, { key: 'since', label: '', hideOnPhone: true }, { key: 'mail', label: '', hideOnPhone: true }]
+  expect(phoneRoles(columns, 'since')).toEqual({ name: 'title', since: 'detail', mail: 'none' })
+  expect(phoneRoles(columns, 'name')).toEqual({ name: 'title', since: 'none', mail: 'none' })
+})
+
 test('a head turns its own order round, another one starts the way its column says', () => {
   expect(nextSort({ key: 'name', label: '', sortable: true }, null)).toEqual({ key: 'name', direction: 'asc' })
   expect(nextSort({ key: 'total', label: '', sortable: 'desc' }, { key: 'name', direction: 'asc' })).toEqual({ key: 'total', direction: 'desc' })

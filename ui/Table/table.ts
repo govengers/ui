@@ -32,13 +32,13 @@ export interface TableGroup { key: TableKey; label: string; count?: number | und
 
 export type PhoneRole = 'title' | 'figure' | 'detail' | 'none'
 
-/** Where each column stands in a narrow row. One title, one figure at most. */
-export function phoneRoles(columns: readonly TableColumn[]): Record<string, PhoneRole> {
+/** Where each column stands in a narrow row. One title, one figure at most. What the rows are in the order of is never hidden. */
+export function phoneRoles(columns: readonly TableColumn[], sortedBy?: string): Record<string, PhoneRole> {
   const shown = columns.filter((column) => !column.hideOnPhone)
   const free = shown.filter((column) => column.phone === undefined)
   const title = shown.find((column) => column.phone === 'title') ?? free[0]
   const figure = shown.find((column) => column.phone === 'figure') ?? free.filter((column) => column.align === 'end' && column !== title).at(-1)
-  return Object.fromEntries(columns.map((column) => [column.key, column.hideOnPhone ? 'none' : column === title ? 'title' : column === figure ? 'figure' : 'detail']))
+  return Object.fromEntries(columns.map((column) => [column.key, column.hideOnPhone ? (column.key === sortedBy ? 'detail' : 'none') : column === title ? 'title' : column === figure ? 'figure' : 'detail']))
 }
 
 /** The order after a press on a head: the other way round, or the way the column starts with. */

@@ -27,9 +27,10 @@
   [data-grouped] .ui-table__row > .ui-table__cell:is([data-phone="title"], [data-phone="figure"]) { font-weight: var(--ui-weight-normal); }
   .ui-table__cell[data-phone="figure"] { order: 2; flex: none; max-width: 100%; margin-inline-start: auto; font-size: var(--ui-text-md); font-weight: var(--ui-weight-medium); text-align: end; }
   .ui-table__foot .ui-table__cell[data-phone="figure"] { font-weight: var(--ui-weight-semibold); }
-  /* Each grows up to its own width, so short ones stand whole and the long text is cut; what a slot drew
-     goes on in a second line. One for which not even a word or two is left goes to a line of its own. */
-  .ui-table__cell[data-phone="detail"] { order: 4; flex: 1 1 5.5rem; max-width: max-content; color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); text-align: start; white-space: normal; }
+  /* A text grows up to its own width and is cut, so short ones stand whole. What a slot drew stays in one
+     piece: where it has no room beside the others it goes to the next line. */
+  .ui-table__cell[data-phone="detail"] { order: 4; flex: 0 1 auto; max-width: 100%; color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); text-align: start; white-space: normal; }
+  .ui-table__cell[data-phone="detail"]:has(> .ui-table__text) { flex: 1 1 5.5rem; max-width: max-content; }
   .ui-table__cell[data-phone="none"], .ui-table__cell[data-phone="detail"]:empty { display: none; }
   /* No pointer rests on a name here to ask for the rest of it, so it has three lines before it is cut. */
   .ui-table__cell[data-phone="title"] .ui-table__text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; white-space: normal; overflow-wrap: anywhere; text-wrap: balance; }

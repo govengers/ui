@@ -141,7 +141,8 @@ function onEscape(event: KeyboardEvent): void {
 const root = useTemplateRef<HTMLElement>('root')
 const box = useTemplateRef<HTMLElement>('box')
 const { width, wide, acts: room } = useRoom(root, box)
-const shown = computed(() => props.columns.filter((column) => column.from === undefined || width.value >= column.from))
+/** What the rows are in the order of stays, however narrow it is: an order by something that cannot be seen looks like none. */
+const shown = computed(() => props.columns.filter((column) => column.from === undefined || width.value >= column.from || column.key === sort.value?.key))
 const { held, total, measured, drag, press, reset } = useWidths(root, widths, () => shown.value.map((column) => column.key))
 /** Where the columns stood when the last row went: they stay there until new ones come. */
 const kept = shallowRef<Widths>()
@@ -187,7 +188,7 @@ watch(() => props.error, (now) => {
         </colgroup>
         <TableHead :columns="shown" :sort :selectable="!!selectable" :ticked :disabled="rows.length === 0" :opens :actions="acts" :resizable="!!resizable" :inert="(selecting && !$slots.toolbar) || undefined"
           @sort="sort = $event" @all="toggleAll" @drag="drag" @press="press" @reset="reset" />
-        <TableRows ref="body" v-model:folded="folded" v-model:opened="opened" v-model:current="current" :columns="shown" :rows :lines :key-of="keyOf" :selection :selectable="!!selectable" :opens :acts :one-stop="!!oneStop"
+        <TableRows ref="body" v-model:folded="folded" v-model:opened="opened" v-model:current="current" :columns="shown" :sorted-by="sort?.key" :rows :lines :key-of="keyOf" :selection :selectable="!!selectable" :opens :acts :one-stop="!!oneStop"
           :no-total="!!groupTotalsOnly" :loading="!!loading" :loading-rows="loadingRows" :error :on-retry="onRetry" :on-row-click="onRowClick" :row-to="rowTo" :row-attrs="rowAttrs">
           <template v-for="name in cells()" :key="name" #[name]="scope"><slot :name="name" v-bind="scope" /></template>
           <template v-if="$slots.actions" #actions="scope"><slot name="actions" v-bind="scope" /></template>

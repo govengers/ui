@@ -236,7 +236,7 @@ test('a range with Shift marks no text and takes the focus along; a plain press 
 })
 
 test('a column with a width of its own to be there leaves a narrower table, with its sum, and comes back', async () => {
-  const { all, view } = show({ columns: [columns[0], { ...columns[1], from: 40 }, columns[2]] }, { 'total-owed': () => '250' })
+  const { all, state, view } = show({ columns: [columns[0], { ...columns[1], from: 40 }, columns[2]] }, { 'total-owed': () => '250' })
   const table = view.root.querySelector<HTMLElement>('.ui-table')!
   const wide = async (px: number): Promise<string[]> => {
     Object.defineProperty(table, 'clientWidth', { configurable: true, value: px })
@@ -247,6 +247,8 @@ test('a column with a width of its own to be there leaves a narrower table, with
   expect(await wide(639)).toEqual(['Name', 'Owed'])
   expect([all('col').length, all('.ui-table__row')[0]!.children.length, all('tfoot tr > *').map((cell) => cell.getAttribute('colspan') ?? '1')]).toEqual([2, 2, ['1', '1']])
   expect(await wide(640)).toEqual(['Name', 'City', 'Owed'])
+  state['sort'] = { key: 'city', direction: 'asc' }
+  expect(await wide(400)).toEqual(['Name', 'City', 'Owed'])
 })
 
 test('it knows its room before the first frame, so a column that has none is never drawn', async () => {
