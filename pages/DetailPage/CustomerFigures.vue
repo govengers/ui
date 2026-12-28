@@ -46,7 +46,8 @@ const average = computed(() => months.value.slice(0, -1).reduce((sum, { revenue 
 
 <style scoped>
 .figures { container-type: inline-size; }
-.row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ui-space-5) var(--ui-space-6); align-items: start; }
+/* Half of a phone each, and more for an amount that is longer. */
+.row { display: grid; grid-template-columns: repeat(2, minmax(min-content, 1fr)); gap: var(--ui-space-5) var(--ui-space-6); align-items: start; }
 .row > * { min-width: 0; }
 .months { grid-column: 1 / -1; }
 /* The first one stands where a look with a margin for its titles has that margin. */
