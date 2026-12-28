@@ -118,9 +118,9 @@ function find({ id }: DayEvent): void {
 @media (min-width: 48.01rem) and (min-height: 42rem) { .watch { min-height: calc(var(--ui-shell-h, 100dvh) - var(--ui-sticky-top) - max(0px, var(--ui-sticky-bottom))); } }
 .watch__group { display: inline-flex; align-items: baseline; gap: var(--ui-space-2); }
 .watch__group > .ui-icon { align-self: center; }
-.watch__group[data-group="late"] > .ui-icon { color: var(--ui-danger); }
-.watch__group[data-group="stopped"] > .ui-icon { color: var(--ui-warning); }
-.watch__group[data-group="waiting"] > .ui-icon { color: var(--ui-info); }
+/* As a Badge says it: late or failed, and somebody has to do something. */
+.watch__group:is([data-group="late"], [data-group="stopped"]) > .ui-icon { color: var(--ui-danger); }
+.watch__group[data-group="waiting"] > .ui-icon { color: var(--ui-warning); }
 .watch__number { font-family: var(--ui-font-figures); }
 .watch__owner { display: inline-flex; align-items: center; gap: var(--ui-space-2); color: var(--ui-ink-2); }
 .watch__owner[data-you] { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
