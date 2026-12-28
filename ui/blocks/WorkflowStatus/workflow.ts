@@ -56,6 +56,13 @@ export interface WorkflowEntry {
 /** Nobody here can do it now. */
 export const blocked = (transition: WorkflowTransition): boolean => transition.call === undefined || transition.why !== undefined
 
+/** The last entry of the history when it went back to an earlier state: that is said, or it looks like a new record. */
+export function sentBack(states: readonly WorkflowState[], history: readonly WorkflowEntry[] = []): WorkflowEntry | undefined {
+  const [before, now] = history.slice(-2)
+  const at = (entry: WorkflowEntry | undefined): number => states.findIndex(({ key, exit }) => key === entry?.state && !exit)
+  return now && at(now) >= 0 && at(now) < at(before) ? now : undefined
+}
+
 /**
  * The states as steps, in their order. What is before the current one is done; with a history, a state
  * the record never had was skipped. A way out stands on the track only once it was taken: the track then

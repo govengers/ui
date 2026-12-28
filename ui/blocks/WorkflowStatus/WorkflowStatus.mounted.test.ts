@@ -147,6 +147,29 @@ test('what can be taken back is offered to be', async () => {
   expect(back).toBe(1)
 })
 
+test('taken back, the focus is on the state it has again, not on the Button that stands there now', async () => {
+  const back = { run: (): void => undefined }
+  const { undo, button, current } = await setup({ props: { transitions: [move('open', 'Submit', { done: 'SO-1 is submitted', undo: () => back.run() }), move('cancelled', 'Cancel order', { danger: true })] } })
+  back.run = () => { current.value = 'draft' }
+  button('open').click()
+  await settle()
+  button('cancelled').focus() // where a toast gives it back to
+  await undo.value?.undo()
+  await settle()
+  expect(text(document.activeElement)).toBe('Draft')
+})
+
+test('sent back it says so and by whom, and what was said has a name', async () => {
+  const { root, history } = await setup({ props: { transitions: [] } })
+  history.value = [{ state: 'draft', at: '2026-12-14T09:00:00Z', by: 'Bo Li' }, { state: 'open', at: '2026-12-15T09:00:00Z' }, { state: 'draft', at: '2026-12-16T09:00:00Z', by: 'Ruth Zellmer', text: 'The number is missing.' }]
+  await settle()
+  expect(text(root.querySelector('.ui-workflow-status__said'))).toBe('Sent back by Ruth Zellmer The number is missing.')
+  expect(text(root.querySelector('[aria-current="step"] .ui-steps__text'))).not.toContain('Ruth Zellmer')
+  history.value = history.value.slice(0, 1)
+  await settle()
+  expect(root.querySelector('.ui-workflow-status__said')).toBeNull()
+})
+
 test('compact is where it stands and nothing to press', async () => {
   const { root } = await setup({ from: 'open', props: { compact: true, label: 'SO-1' } })
   expect(root.querySelector('[role="img"]')?.getAttribute('aria-label')).toBe('SO-1: Open, 2 of 3')

@@ -27,7 +27,7 @@ async function answer(target: MutationTarget<any, any, unknown>, parameters: any
   const row = engine.store.tables.orders.find((candidate) => candidate.id === id)
   if (!row || !allowed[row.status].includes(status)) throw new ApiError(409, { code: 'conflict', message: `A ${row?.status} order cannot become ${status}.` })
   if (status === 'draft') history.value.pop()
-  else history.value.push({ state: status, at: new Date().toISOString(), by: 'you', text: reason })
+  else history.value.push({ state: status, at: new Date().toISOString(), by: 'Aylin Demir', text: reason })
   return engine.store.update('orders', id, { status })
 }
 const connection = new Proxy(real, { get: (target, key) => (key === 'call' ? answer : Reflect.get(target, key)) }) as LiveConnection

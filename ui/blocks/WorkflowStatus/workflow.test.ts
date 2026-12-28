@@ -1,7 +1,7 @@
 // workflow: a way out is no step after the others, and what was passed over is not called done.
 import { describe, expect, test } from 'bun:test'
 import { mutation } from '@/api/runtime'
-import { blocked, trackOf, type WorkflowEntry, type WorkflowState } from './workflow'
+import { blocked, sentBack, trackOf, type WorkflowEntry, type WorkflowState } from './workflow'
 
 const states: WorkflowState[] = [...['draft', 'open', 'paid', 'shipped'].map((key) => ({ key, label: key })), { key: 'cancelled', label: 'cancelled', tone: 'danger', exit: true }]
 const track = (current: string, ...passed: string[]) => trackOf(states, current, passed.map((state): WorkflowEntry => ({ state, at: '' }))).map(({ key, state }) => `${key} ${state}`)
@@ -29,4 +29,10 @@ test('blocked: somebody else does it, or something is missing', () => {
   expect(blocked({ to: 'paid', label: 'Mark as paid', call })).toBe(false)
   expect(blocked({ to: 'paid', label: 'Mark as paid', call, why: 'It has no number yet.' })).toBe(true)
   expect(blocked({ to: 'paid', label: 'Mark as paid', who: 'Accounting' })).toBe(true)
+})
+
+test('sentBack: only the last entry, and only when it went back on the way', () => {
+  const history = (...passed: string[]): WorkflowEntry[] => passed.map((state) => ({ state, at: '' }))
+  expect(sentBack(states, history('draft', 'open', 'draft'))?.state).toBe('draft')
+  for (const passed of [history('draft', 'open'), history('draft', 'open', 'draft', 'open'), history('open', 'cancelled'), history('cancelled', 'draft'), history('draft'), []]) expect(sentBack(states, passed)).toBeUndefined()
 })

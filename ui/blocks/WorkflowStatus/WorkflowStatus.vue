@@ -14,7 +14,7 @@ import { useSteady } from '../../steady'
 import { useSubmit } from '../../submit'
 import { useUndo, type Undo } from '../../undo'
 import WorkflowAsk from './WorkflowAsk.vue'
-import { blocked, trackOf, type WorkflowEntry, type WorkflowState, type WorkflowTransition } from './workflow'
+import { blocked, sentBack, trackOf, type WorkflowEntry, type WorkflowState, type WorkflowTransition } from './workflow'
 
 const props = defineProps<{
   /** In the order a record goes through them. */
@@ -52,10 +52,16 @@ const track = computed(() => trackOf(props.states, props.current, props.history)
   const entry = step.state === 'done' || step.state === 'current' ? last(step.key) : undefined
   if (!entry) return step
   const when = doneAt(entry.at, locale.value, now.value, true)
-  return { ...step, text: [step.state === 'current' ? t('ui.sinceWhen', { when }) : when, entry.by].filter(Boolean).join('\n') }
+  if (step.state !== 'current') return { ...step, text: [when, entry.by].filter(Boolean).join('\n') }
+  return { ...step, text: [t('ui.sinceWhen', { when }), said.value ? undefined : entry.by].filter(Boolean).join('\n') }
 }))
-/** What was said when it came here. */
-const said = computed(() => last(props.current)?.text)
+/** Who brought it here and what they said, where that is more than a step on the way. */
+const said = computed(() => {
+  const here = last(props.current)
+  const back = here !== undefined && here === sentBack(props.states, props.history)
+  if (!here || (!here.text && !back)) return undefined
+  return { who: back ? (here.by ? t('ui.routeBack', { by: here.by }) : t('ui.sentBack')) : here.by, text: here.text }
+})
 
 const primary = computed(() => props.transitions.find((transition) => !transition.danger && !blocked(transition)))
 /** In the order of the page, and what ends the way at the far end. */
@@ -79,14 +85,24 @@ function wait(): void {
 }
 onScopeDispose(() => clearTimeout(timer))
 
+/** Was it moved here, by a Button, by Undo or by its keys: then the focus goes along. */
+let moved = false
+const ours = (move: () => unknown) => async (): Promise<unknown> => {
+  moved = true
+  try { return await move() } catch (failure) {
+    moved = false
+    throw failure
+  }
+}
+
 async function perform(transition: WorkflowTransition, reason?: string): Promise<void> {
   const { call, params, body, undo } = transition
   if (!call) return
   const from = props.current
-  const run = (): Promise<unknown> => connection.value.call(call, params ?? {}, typeof body === 'function' ? body(reason) : body)
+  const run = ours(() => connection.value.call(call, params ?? {}, typeof body === 'function' ? body(reason) : body))
   running.value = transition
   try {
-    if (undo && history) await history.change({ text: transition.done ?? transition.label, do: run, undo, onFailure: 'throw' })
+    if (undo && history) await history.change({ text: transition.done ?? transition.label, do: run, undo: ours(undo), onFailure: 'throw' })
     else await run()
   } catch (failure) {
     running.value = undefined
@@ -107,13 +123,23 @@ async function press(transition: WorkflowTransition): Promise<void> {
   await submit()
 }
 
-/** The pressed Button is gone with its state: the focus it held goes to the state the record has now. */
+/**
+ * The pressed Button is gone with its state: the focus it held goes to the state the record has now. While
+ * the question is still leaving, the page cannot take it, and the dialog gives it back somewhere else.
+ */
+let landing = false
+function land(): void {
+  if (landing) void steps.value?.focus()
+  landing = false
+}
 const news = ref('')
 watch(() => props.transitions, () => arrived())
 watch(() => props.current, (key) => {
-  const mine = running.value !== undefined
+  const mine = moved
+  moved = false
   arrived()
   clear()
+  landing = mine && ask.value?.stands === true
   ask.value?.close()
   news.value = `${name.value}: ${props.states.find((state) => state.key === key)?.label ?? key}`
   const active = document.activeElement
@@ -126,7 +152,7 @@ const steady = useSteady(() => [props.current, ...props.transitions.map(({ to })
   <div ref="root" class="ui-workflow-status">
     <Steps ref="steps" :steps="track" :label="name" :compact="compact" />
     <template v-if="!compact">
-      <p v-if="said" class="ui-workflow-status__said">{{ said }}</p>
+      <p v-if="said" class="ui-workflow-status__said"><strong v-if="said.who">{{ said.who }}</strong>{{ said.who && said.text ? ' ' : '' }}{{ said.text }}</p>
       <div v-if="ordered.length > 0" class="ui-workflow-status__actions" v-bind="steady">
         <div v-for="transition in ordered" :key="transition.to" class="ui-workflow-status__action" :data-danger="transition.danger || undefined">
           <Button
@@ -139,7 +165,7 @@ const steady = useSteady(() => [props.current, ...props.transitions.map(({ to })
       </div>
       <p v-if="error" class="ui-workflow-status__error" role="alert"><Icon name="circle-alert" size="sm" />{{ error }}</p>
       <p class="ui-visually-hidden" role="status">{{ news }}</p>
-      <WorkflowAsk ref="ask" :perform="perform" />
+      <WorkflowAsk ref="ask" :perform="perform" @closed="land" />
     </template>
   </div>
 </template>
@@ -148,6 +174,7 @@ const steady = useSteady(() => [props.current, ...props.transitions.map(({ to })
 .ui-workflow-status { display: grid; gap: var(--ui-space-4); min-width: 0; color: var(--ui-ink); font-size: var(--ui-text-sm); }
 .ui-workflow-status > * { min-width: 0; }
 .ui-workflow-status__said { max-width: var(--ui-measure); color: var(--ui-ink-2); white-space: pre-line; overflow-wrap: anywhere; }
+.ui-workflow-status__said > strong { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
 .ui-workflow-status__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); }
 .ui-workflow-status__action { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-3); min-width: 0; }
 /* What ends the way stands apart, at the far end. */

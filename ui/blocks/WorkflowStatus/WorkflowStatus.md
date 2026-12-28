@@ -14,7 +14,8 @@ laws: [goal-gradient-effect, postels-law, von-restorff-effect]
 
 The way of an order, an invoice, a contract: its states as [Steps](../../Steps/Steps.md) with the date and the person
 under each, and what may happen next as Buttons that call livewire (D33). A transition can ask first, ask
-why, and be taken back. When nobody here can do the next step, it says who does or what is missing.
+why, and be taken back. When nobody here can do the next step, it says who does or what is missing; when the
+record was sent back, it says by whom and why.
 
 ## When to use it
 
@@ -115,7 +116,7 @@ change the state.
 
 ## Texts
 
-`ui.statusOf`, `ui.sinceWhen`, `ui.goBack`, `ui.routeWaits`, and those of Steps and Dialog.
+`ui.statusOf`, `ui.sinceWhen`, `ui.goBack`, `ui.routeWaits`, `ui.routeBack`, `ui.sentBack`, and those of Steps and Dialog.
 
 ## Agent
 
@@ -125,8 +126,8 @@ first does not, the Button in its dialog does. One call per transition (`payOrde
 
 ## Accessibility
 
-After a transition the focus goes to the state the record has now, not to the next Button, and a polite status says it. In a
-question the first focus is on the harmless answer or in the field.
+After a transition, and after it was taken back, the focus goes to the state the record has now, not to the next Button, and a
+polite status says it. In a question the first focus is on the harmless answer or in the field.
 
 ## Gotchas
 
@@ -134,5 +135,6 @@ question the first focus is on the harmless answer or in the field.
   of a double click never books an order as paid. What books something asks first all the same.
 - `confirm` or `undo`, not both: what can be taken back needs no question.
 - A state before the current one that is not in the `history` counts as skipped; without a history all of them count as done.
-- Sent back to an earlier state: put why into the `text` of that entry; it stands under the track.
+- Sent back to an earlier state: put why into the `text` of that entry and who into `by`. It stands under the track as "Sent back by
+  Ruth Zellmer" with her words; a `text` on any other state stands there with the name alone.
 - The block does not check whether a transition is allowed, the server does. Its refusal stands under the Buttons or in the dialog.
