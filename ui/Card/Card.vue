@@ -81,8 +81,9 @@ const id = useId()
 }
 .ui-card[data-flush] { --ui-table-inset: var(--_inset); --ui-table-out: 0px; }
 .ui-card[data-link] { --_box: 1; --_line: var(--ui-border-width); border-color: var(--ui-card-link-line); }
-/* The line under the tabs of a page is the rule of the first section after it, however deep that stands. */
-:global(.ui-page-header:has(> .ui-page-header__tabs) + .ui-card), :global(.ui-page-header:has(> .ui-page-header__tabs) + * .ui-card:first-child:not(.ui-page-header + * :not(:first-child) *)) { --ui-card-rule: transparent; }
+/* The line under the tabs of a page is the rule of the first section after it, however deep that stands, and the
+   room under it is the page's: the section begins where everything else beside it begins. */
+:global(.ui-page-header:has(> .ui-page-header__tabs) + .ui-card), :global(.ui-page-header:has(> .ui-page-header__tabs) + * .ui-card:first-child:not(.ui-page-header + * :not(:first-child) *)) { --ui-card-rule: transparent; --ui-card-lead: 0px; }
 /* What reaches its corners is cut by them. clip, not hidden: a hidden box can still be scrolled by the focus, and
    holds what should stick to the page. Nothing else is cut: the ring of a field stands past the edge of a section. */
 .ui-card:is([data-flush], :has(> .ui-card__media)) { overflow: clip; }
@@ -143,20 +144,22 @@ const id = useId()
 .ui-card__footer > :slotted(p:first-child) { flex: 1 1 8rem; }
 
 /* ---- the title in a margin beside the body (--ui-card-title: beside), as on a printed form: the titles of a
-   page stand under each other and are read down. The two share a line where the body keeps 26rem; with less
+   page stand under each other and are read down. The two share a line where the body keeps 22rem; with less
    the title stands above it, as everywhere else. Under the body no room is left: the page has its own ---- */
 @container style(--ui-card-title: beside) {
   .ui-card:not([data-link]):has(> .ui-card__header):not(:has(> .ui-card__media)) {
     flex-flow: row wrap;
     align-content: flex-start;
-    column-gap: var(--ui-space-8);
-    padding-block-start: calc(var(--ui-card-p) - var(--ui-space-3));
-    > .ui-card__header { flex: 1 1 var(--ui-card-title-w); align-content: flex-start; padding-block: var(--ui-space-3) 0; font-size: var(--ui-text-md); }
-    > .ui-card__header:has(> .ui-card__actions) { padding-block-start: calc(var(--ui-space-3) - var(--_raise)); }
+    gap: calc(var(--ui-space-3) - var(--_top)) var(--ui-space-8);
+    /* What the title keeps from its rule is split: a second line of the two needs room above it as well. */
+    --_top: min(var(--_lead), var(--ui-space-3));
+    padding-block-start: calc(var(--_lead) - var(--_top));
+    > .ui-card__header { flex: 1 1 var(--ui-card-title-w); align-content: flex-start; padding-block: var(--_top) 0; font-size: var(--ui-text-md); }
+    > .ui-card__header:has(> .ui-card__actions) { padding-block-start: max(0px, calc(var(--_top) - var(--_raise))); margin-block-start: min(0px, calc(var(--_top) - var(--_raise))); }
     /* Below the title its action begins where the title does. */
     > .ui-card__header > .ui-card__actions:has(> :first-child[data-variant="ghost"], > :first-child > [data-variant="ghost"]) { margin-inline-start: calc(-1 * var(--_out)); }
-    > .ui-card__main { display: flex; flex-direction: column; flex: 999 1 26rem; min-width: 0; }
-    > .ui-card__main > .ui-card__body { padding-block: var(--ui-space-3) 0; }
+    > .ui-card__main { display: flex; flex-direction: column; flex: 999 1 22rem; min-width: 0; }
+    > .ui-card__main > .ui-card__body { padding-block: var(--_top) 0; }
     &:not([data-flush]) > .ui-card__main > .ui-card__body:not(:last-child) { padding-block-end: var(--ui-space-4); }
   }
   .ui-card[data-flush]:not([data-link]) > .ui-card__header + .ui-card__main > .ui-card__body { padding-block-start: 0; }

@@ -87,7 +87,8 @@ Cards side by side. The look decides whether they stand apart or touch:
 
 A look decides too whether a card is a box or a section under a rule (`--ui-card-box: 0`), and whether its title stands
 above the body or beside it in a margin (`--ui-card-title: beside`), where the titles of a page stand under each other.
-Then leave the card the width of the page: under 39rem its title stands above again. A card with `to` stays a box, or is a
+Then leave the card the width of the page: under 35rem its title stands above again. The first section under the tabs of a
+PageHeader has neither rule nor room above it: the line of the tabs is there already. A card with `to` stays a box, or is a
 section as well (`--ui-card-link: section`): then its rule and its chevron take the accent under the pointer.
 
 For panes that touch, the tokens on the grid are `--ui-card-box: 1`, `--ui-card-link: box`, `--ui-grid-gap: 1px`, `--ui-grid-line` in the colour of
