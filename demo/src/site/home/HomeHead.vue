@@ -6,14 +6,14 @@ import { looks } from '../appearance'
 import { startPrompt } from '../files/prompts'
 
 const pages = pieces.filter((piece) => piece.group === 'Pages').length
-const parts = pieces.filter((piece) => piece.group !== 'Pages' && piece.group !== 'Patterns').length
+const components = pieces.filter((piece) => !['Pages', 'Patterns', 'Modules'].includes(piece.group)).length
 </script>
 
 <template>
   <header class="head">
     <div>
       <h1>Vue components you copy into your project</h1>
-      <p>{{ parts }} pieces and {{ pages }} whole pages for business applications, in {{ looks.length }} looks. No package to install: the files are yours.</p>
+      <p>{{ components }} components and {{ pages }} whole pages for business applications, in {{ looks.length }} looks. No package to install: the files are yours.</p>
     </div>
     <div class="actions">
       <Button variant="primary" to="/looks">Choose a look</Button>

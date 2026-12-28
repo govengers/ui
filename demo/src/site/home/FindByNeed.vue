@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // Every piece by what it is for, as plain columns of names, and the search for whoever has another word.
+// The modules stay in the gallery: they come along with the pieces that need them.
 import { RouterLink } from 'vue-router'
 import { pieces } from 'virtual:catalog'
 import { useReach } from '../frame/reach'
@@ -9,7 +10,7 @@ import { openSearch } from '../search/open'
 
 const reach = useReach()
 
-const groups = [...new Set(pieces.map((piece) => piece.group))].map((group) => ({
+const groups = [...new Set(pieces.map((piece) => piece.group))].filter((group) => group !== 'Modules').map((group) => ({
   title: groupTitle(group),
   to: group === 'Patterns' ? '/patterns' : `/components#${anchorOf(group)}`,
   pieces: pieces.filter((piece) => piece.group === group && reach(piece.to)),

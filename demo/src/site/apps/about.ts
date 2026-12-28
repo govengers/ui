@@ -42,8 +42,8 @@ export const about: Readonly<Record<string, About>> = {
   chat: {
     kind: 'Team chat',
     scene: 'A glass panel arrived cracked, and a purchase of 1,840.00 EUR needs a yes by 10:00.',
-    attempt: 'Approve it and watch who answers.',
-    pieces: ['Avatar', 'FileUpload', 'Popover', 'Menu', 'Sheet', 'Textarea', 'CommandPalette', 'AppShell'],
+    attempt: 'Approve it: the answer stands in the thread, with your name and the time.',
+    pieces: ['MessageList', 'Composer', 'DecisionCard', 'ReactionBar', 'AvatarGroup', 'HoverCard', 'CommandPalette', 'AppShell'],
   },
   agents: {
     kind: 'Agents',
