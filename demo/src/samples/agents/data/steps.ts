@@ -36,7 +36,7 @@ const allTold = told.reduce((sum, each) => sum + each, 0)
 export const steps: Step[] = [
   ...stepsFor('R-2409', 'Small', [
     { at: yesterday('09:12'), seconds: 3, cents: 1, doing: 'Reading the question', done: 'Read the question of Oskar Lind', back: '"A guest in a wheelchair wants to go ashore at Veddo. Is there a ramp, whatever the tide?"' },
-    { at: yesterday('09:12:03'), seconds: 9, doing: 'Searching the manuals', done: 'Searched the manuals', asked: 'wheelchair, ramp, Veddo', back: 'Operations manual, 5.3: Guests in a wheelchair.' },
+    { at: yesterday('09:12:03'), seconds: 9, doing: 'Searching the manuals', done: 'Searched the manuals', asked: 'wheelchair, ramp, Veddo', back: 'Operations manual, 6.3: Wheelchairs and help.' },
     { at: yesterday('09:12:12'), seconds: 6, cents: 3, kind: 'answer', doing: 'Answering Oskar Lind', done: 'Answered Oskar Lind', back: 'Yes, over the stern ramp, as long as it lies at most 1.20 m above or below the quay. Beyond that the crew brings the lift, which carries 230 kg. Tell the quay an hour before.' },
   ]),
   ...stepsFor('R-2412', 'Large', [

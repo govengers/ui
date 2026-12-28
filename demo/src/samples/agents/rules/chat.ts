@@ -1,5 +1,6 @@
 // A conversation as it is read: which of several tries is shown, what the agent is doing, and where a
 // quoted sentence stands.
+import { sectionAt } from '../data/questionCases'
 import type { Cite, Doc, Id, Message, Moment, Request, Source, State, Thread } from '../model'
 import { cellsOf, isRow, plainOf } from './documents'
 import { you } from './runs'
@@ -49,6 +50,14 @@ export function claimOf(text: string, n: number): string | undefined {
 /** The heading a quoted passage stands under: "4.2 Wind at the quays". */
 export function headingOf({ text }: Pick<Source, 'text'>, quote: string): string | undefined {
   return text.slice(0, text.indexOf(quote)).match(/^#+ (.+)$/gm)?.at(-1)?.replace(/^#+ /, '')
+}
+/** The section the answer stands on, as the test questions number them: 42 is 4.2 of the manual, 1073 is 7.3 of the terms. */
+export function sectionOf(state: State, { cites }: Pick<Message, 'cites'>): number | undefined {
+  for (const { source, quote } of cites) {
+    const [, chapter, part] = headingOf(get(state, 'sources', source), quote)?.match(/^(\d+)\.(\d) /) ?? []
+    if (chapter !== undefined) return sectionAt(source === 'terms', Number(chapter), Number(part))
+  }
+  return undefined
 }
 /** A quoted passage as a sentence: the rows of a table say their columns, "Sailing 10:10, Bookings 41". */
 export function passageOf({ text }: Pick<Source, 'text'>, quote: string): string {

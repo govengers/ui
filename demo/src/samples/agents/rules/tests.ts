@@ -40,6 +40,8 @@ export type Change = 'same' | 'better' | 'worse' | 'wrong' | 'open' | 'missed'
 /** `fresh`: kept after the last test, so nobody knows yet what any version answers; it counts from the next test on. */
 export interface Compared { case: Case; live: Result; draft: Result | null; change: Change; fresh: boolean }
 
+/** The set of an agent that is asked questions: an answer in the chat can become one of them. */
+export const questionsOf = (state: State, agent: Id): TestSet | undefined => state.sets.find((each) => each.agent === agent && each.measure === 'section')
 export const casesOf = (state: State, set: Id): Case[] => state.cases.filter((each) => each.set === set && each.leftOut === null)
 export const caseCount = (state: State, set: Id): number => casesOf(state, set).length
 

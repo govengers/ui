@@ -13,6 +13,7 @@ export const chat = {
     edit: { start: 'Edit', label: 'Your message', hint: 'It answers again. What was said before stays, one switch away.' },
     tries: { label: 'Other tries', of: '{n} of {of}', before: 'The try before', after: 'The next try' },
     rate: { good: 'This helped', bad: 'This was wrong', what: 'What was wrong?', example: 'The 16:30 is missing', reads: '{name} looks after this agent and finds it in its history.', yours: 'You look after this agent. You find it in its history.', said: 'You said what was wrong: {why}', tell: 'Say it' },
+    keep: { title: 'Keep as a test case', text: 'From now on every new version has to get it right.', question: 'Question', right: 'The right answer', choose: 'Choose a section', save: 'Keep the case', kept: 'Kept as case {n}' },
     stopped: 'You stopped it here.', stoppedEarly: 'You stopped it before it had written anything.', again: 'Try again', copy: 'Copy', failed: 'The conversation could not be read',
     document: {
       card: 'Version {n}, {time}', by: '{what}. {name}, {when}', version: 'Version {n}', versionOf: 'Version of {title}', compare: 'Compare with version {n}', all: 'Documents of this conversation',
@@ -39,6 +40,7 @@ export const chat = {
     edit: { start: 'Bearbeiten', label: 'Deine Nachricht', hint: 'Er antwortet neu. Was vorher gesagt wurde, bleibt einen Schritt entfernt.' },
     tries: { label: 'Andere Versuche', of: '{n} von {of}', before: 'Der Versuch davor', after: 'Der nächste Versuch' },
     rate: { good: 'Das half', bad: 'Das war falsch', what: 'Was war falsch?', example: 'Die 16:30 fehlt', reads: '{name} betreut diesen Agenten und findet das in seiner Geschichte.', yours: 'Du betreust diesen Agenten. Du findest das in seiner Geschichte.', said: 'Du hast gesagt, was falsch war: {why}', tell: 'Sagen' },
+    keep: { title: 'Als Testfall behalten', text: 'Ab jetzt muss jede neue Version ihn richtig beantworten.', question: 'Frage', right: 'Die richtige Antwort', choose: 'Abschnitt wählen', save: 'Fall behalten', kept: 'Als Fall {n} behalten' },
     stopped: 'Hier hast du ihn angehalten.', stoppedEarly: 'Du hast ihn angehalten, bevor er etwas geschrieben hatte.', again: 'Noch einmal', copy: 'Kopieren', failed: 'Das Gespräch ließ sich nicht laden',
     document: {
       card: 'Version {n}, {time}', by: '{what}. {name}, {when}', version: 'Version {n}', versionOf: 'Version von {title}', compare: 'Mit Version {n} vergleichen', all: 'Dokumente dieses Gesprächs',

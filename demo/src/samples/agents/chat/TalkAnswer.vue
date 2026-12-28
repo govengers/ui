@@ -13,10 +13,14 @@ import AgentReplies from '../../../../../ui/blocks/AgentDock/AgentReplies.vue'
 import { useAct } from '../act'
 import type { Thread } from '../model'
 import { useWords } from '../parts/words'
+import { linkTo } from '../routes'
+import { plainOf } from '../rules/documents'
 import { you } from '../rules/runs'
 import { find } from '../rules/tables'
+import { questionsOf } from '../rules/tests'
 import { useStore } from '../store'
 import { answerOf, isUnderWay, sourcesOf, stepsOf, type Line } from './lines'
+import KeepQuestion from './KeepQuestion.vue'
 import SentNote from './SentNote.vue'
 import type { Opened } from './useChat'
 import Verdict from './Verdict.vue'
@@ -41,6 +45,11 @@ const stopped = computed(() => props.line.now === 'stopped')
 const owner = computed(() => { const by = find(state.value, 'agents', message.value.from)?.owner ?? null; return by === you(state.value) ? undefined : name(by) })
 
 const open = (source: CitationSource): void => { void router.push(toSource(message.value.id, message.value.cites[sources.value.indexOf(source)]!)) }
+/** An agent that is tested with questions can learn from this one. */
+const questions = computed(() => questionsOf(state.value, message.value.from))
+const kept = computed(() => state.value.cases.find((each) => each.from === message.value.id))
+const question = computed(() => plainOf(find(state.value, 'messages', message.value.after)?.text ?? props.thread.title))
+const keeping = ref(false)
 /** What was not taken, beside the sentence that was pressed. */
 const refused = ref<{ of: string; why: string }>()
 async function say(text: string): Promise<void> {
@@ -67,7 +76,12 @@ async function again(): Promise<void> { problem.value = (await act('retryAnswer'
       <SentNote v-if="request" :request="request" />
       <template v-if="!request" #foot><Verdict :message="message" :owner="owner" /></template>
     </AgentAnswer>
-    <p v-if="message.why" class="aside">{{ t('agents.chat.rate.said', { why: message.why }) }}</p>
+    <div v-if="message.why" class="aside why">
+      <span>{{ t('agents.chat.rate.said', { why: message.why }) }}</span>
+      <RouterLink v-if="kept" :to="linkTo('tests.detail', { id: kept.set }, { case: String(kept.n) })!">{{ t('agents.chat.keep.kept', { n: kept.n }) }}</RouterLink>
+      <Button v-else-if="questions" size="sm" @click="keeping = true">{{ t('agents.chat.keep.title') }}</Button>
+      <KeepQuestion v-if="questions" v-model="keeping" :message="message.id" :question="question" />
+    </div>
     <AgentReplies v-if="goesOn && line.now === 'done' && message.next.length > 0" class="next" :texts="message.next" :refused="refused" @say="say" />
   </div>
 </template>
@@ -79,5 +93,7 @@ async function again(): Promise<void> { problem.value = (await act('retryAnswer'
 /* One line with a button in it. */
 .aside:has(button) { align-items: center; }
 .aside:has(button) > .ui-icon { margin-block-start: 0; }
+/* What was said, and under it what can be made of it where both have no room beside each other. */
+.why { flex-wrap: wrap; align-items: center; }
 .document { max-inline-size: 26rem; }
 </style>

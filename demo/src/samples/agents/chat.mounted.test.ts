@@ -150,6 +150,30 @@ describe('the chat', () => {
     expect(text(said(root).at(-1))).toContain('You said what was wrong: The 07:05 is at risk, too')
   })
 
+  test('what the Handbook got wrong is kept as a question of its test, once', async () => {
+    const here = await open('/chat/T-2')
+    const { root, router } = here
+    await press(named(pane(root, 'main'), 'Ask it yourself'))
+    await pass(here, 30)
+    await press(named(root, 'This was wrong'))
+    await write(root.querySelector<HTMLInputElement>('input[name="why"]'), 'Loose ones are in another section')
+    await press(named(root, 'Say it'))
+    await press(named(root, 'Keep as a test case'))
+    const dialog = root.ownerDocument.querySelector<HTMLElement>('dialog[open]')!
+    expect(dialog.querySelector<HTMLInputElement>('input[name="title"]')!.value).toBe('How many lithium batteries may stand on the car deck?')
+    await press(named(dialog, 'Keep the case'))
+    expect(text(dialog)).toContain('Choose where the right answer stands.')
+    const right = dialog.querySelector<HTMLInputElement>('input[name="right"]')!
+    await write(right, 'never taken')
+    right.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    await settle(8)
+    await press(named(dialog, 'Keep the case'))
+    const kept = named(said(root).at(-1)!, 'Kept as case 86')
+    expect(named(root, 'Keep as a test case')).toBeUndefined()
+    await press(kept)
+    expect(router.currentRoute.value.fullPath).toContain('/tests/handbook-questions?case=86')
+  })
+
   test('deleting takes it off the list, and can be taken back', async () => {
     const { root } = await open('/chat/T-1')
     const rows = () => all(pane(root, 'list'), 'li a').map(text)

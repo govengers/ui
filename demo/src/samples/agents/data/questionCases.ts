@@ -12,6 +12,7 @@ export const sections: Record<number, string> = {
   81: 'Lost and found', 82: 'Pictures of the cameras', 83: 'Smoking', 84: 'The café', 91: 'Whom to call',
   [terms + 21]: 'Fares and groups', [terms + 24]: 'Passes', [terms + 31]: 'Changing a booking', [terms + 42]: 'Luggage', [terms + 71]: 'Missed sailings', [terms + 72]: 'Late sailings', [terms + 73]: 'Cancelled sailings', [terms + 74]: 'Claims',
 }
+export const sectionAt = (inTerms: boolean, chapter: number, part: number): number => (inTerms ? terms : 0) + chapter * 10 + part
 export const isTerms = (section: number): boolean => section >= terms
 /** "4.2" out of 42 and out of 1042. */
 export const numberOf = (section: number): string => `${Math.floor((section % terms) / 10)}.${section % 10}`

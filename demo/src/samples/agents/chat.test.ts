@@ -2,10 +2,12 @@
 import { describe, expect, test } from 'bun:test'
 import { commands, perform, type CommandName, type InputOf } from './commands'
 import { answers, saidOf } from './data/answers'
+import { sectionAt, sections } from './data/questionCases'
 import { startState } from './data/start'
 import type { Message, State } from './model'
 import { advance } from './play/advance'
 import { claimOf, doingOf, headingOf, isAnswering, isUnread, passageOf, pathOf, shownOf, stateOf, threadRows } from './rules/chat'
+import { liveSetup, resultOf, workingOf } from './rules/tests'
 import { sourcesOf } from './chat/lines'
 import { deskOf } from './rules/desk'
 import { blocksOf } from './rules/documents'
@@ -169,11 +171,31 @@ describe('documents', () => {
   })
 })
 
+describe('an answer that was wrong as a question of the test', () => {
+  const told = run(wait(start, 30), 'rateAnswer', { message: 'M-9', liked: false, why: 'Loose ones are in another section' })
+  const keep = (right: number | null, title = 'How many loose batteries per car?') => ({ message: 'M-9', title, right })
+  test('is asked again of every version, and the one that gave it gets it wrong', () => {
+    const kept = run(told, 'keepQuestion', keep(71))
+    const question = kept.cases.find((each) => each.from === 'M-9')!
+    expect([question.set, question.n, question.right, question.story]).toEqual(['handbook-questions', kept.cases.filter((each) => each.set === 'handbook-questions').length, 71, 'Asked in the chat. What was wrong with the answer: Loose ones are in another section.'])
+    expect(resultOf(question, workingOf(liveSetup(get(kept, 'agents', 'handbook'))))).toEqual({ amount: 74, right: false, asked: false })
+    expect(refused(kept, 'keepQuestion', keep(71))).toBe('keptCase')
+  })
+  test('needs its words and a section there is; one that says a person decides is none', () => {
+    expect([refused(told, 'keepQuestion', keep(null)), refused(told, 'keepQuestion', keep(99)), refused(told, 'keepQuestion', keep(71, ' '))]).toEqual(['section', 'section', 'empty'])
+    expect(run(told, 'keepQuestion', keep(0)).cases.at(-1)!.right).toBe(0)
+    expect(refused(start, 'keepQuestion', { ...keep(71), message: 'M-5' })).toBe('noSet')
+  })
+  test('the books the agents read and the questions name the same sections', () => {
+    for (const id of ['manual', 'terms']) for (const [, chapter, part, name] of get(start, 'sources', id).text.matchAll(/^### (\d)\.(\d) (.+)$/gm)) expect([id, chapter, part, sections[sectionAt(id === 'terms', Number(chapter), Number(part))]]).toEqual([id, chapter, part, name])
+  })
+})
+
 describe('a citation', () => {
   const { text, cites } = get(start, 'messages', 'M-5')
   test('knows the sentence it carries, its heading, and a table as words', () => {
     expect(claimOf(text, 2)).toBe('Ships do not berth at Tarnholm from 17 m/s between west and north.')
-    expect(headingOf(get(start, 'sources', 'manual'), cites[1]!.quote)).toBe('4.2 Wind at the quays')
+    expect(headingOf(get(start, 'sources', 'manual'), cites[1]!.quote)).toBe('4.2 Berthing at Tarnholm and Skerrin')
     expect(passageOf(get(start, 'sources', 'bookings'), cites[2]!.quote)).toStartWith('10:10, bookings 41, guests 96, cars 29;\n13:20')
   })
 })

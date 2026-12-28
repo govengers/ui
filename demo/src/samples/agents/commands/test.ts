@@ -1,10 +1,12 @@
 // Testing a draft on the cases, repairing what it gets wrong, and keeping the cases right.
 import { testTakes } from '../data/cases'
 import { lookFirst } from '../data/people'
-import type { Cents, Id } from '../model'
+import { sections } from '../data/questionCases'
+import type { Cents, Id, State } from '../model'
 import { plan as cue } from '../play/plan'
+import { sectionOf } from '../rules/chat'
 import { add, get, nextId, set } from '../rules/tables'
-import { caseCount, casesOf, costOfTest, liveSetup, setupOf, workingOf } from '../rules/tests'
+import { caseCount, casesOf, costOfTest, liveSetup, questionsOf, setupOf, workingOf } from '../rules/tests'
 import { second } from '../rules/time'
 import { done, log, refuse, type Command, type Outcome } from './command'
 import { editDraft } from './agent'
@@ -55,12 +57,28 @@ export const leaveOutCase: Command<{ case: Id; reason: string | null }> = (state
   const { set: from, n } = get(state, 'cases', id)
   return done(log(set(state, 'cases', id, { leftOut: reason }), at, reason === null ? `Took case ${n} back in` : `Left out case ${n}: ${reason}`, { agent: get(state, 'sets', from).agent }), reason === null ? 'caseBack' : 'caseOut', { n })
 }
+/** An answer in the chat that was wrong, as a question of the agent's set, with the section it should have stood on; 0: none, it should have named a person. */
+export const keepQuestion: Command<{ message: Id; title: string; right: number | null }> = (state, { message: id, title, right }, at) => {
+  const answer = get(state, 'messages', id)
+  const from = questionsOf(state, answer.from)
+  if (from === undefined) return refuse('noSet')
+  if (state.cases.some((each) => each.from === id)) return refuse('keptCase')
+  if (title.trim() === '') return refuse('empty', undefined, 'title')
+  if (right === null || (right !== 0 && !(right in sections))) return refuse('section', undefined, 'right')
+  const n = nextCase(state, from.id)
+  // The version that is live has given this answer, so it is the one that gets the question wrong.
+  const said = sectionOf(state, answer) ?? 0
+  const answers = said === right ? {} : { [get(state, 'agents', answer.from).model]: { amount: said } }
+  const story = `Asked in the chat.${answer.why === null ? '' : ` What was wrong with the answer: ${answer.why}${/[.!?]$/.test(answer.why) ? '' : '.'}`}`
+  return done(log(add(state, 'cases', { id: `${from.id}/${n}`, set: from.id, n, title: title.trim(), story, right, answers, leftOut: null, keptAt: at, from: id }), at, `Kept an answer as case ${n}`, { agent: answer.from }), 'caseKept', { n })
+}
+const nextCase = (state: State, id: Id): number => Math.max(...state.cases.filter((each) => each.set === id).map((each) => each.n)) + 1
 /** A real run as a case of the agent's set, with the right amount. */
 export const keepAsCase: Command<{ run: Id; title: string; right: Cents }> = (state, { run: id, title, right }, at) => {
   const run = get(state, 'runs', id)
   const from = state.sets.find((each) => each.agent === run.agent)
   if (from === undefined || from.measure === 'section') return refuse('noSet')
   if (title.trim() === '') return refuse('empty', undefined, 'title')
-  const n = Math.max(...state.cases.filter((each) => each.set === from.id).map((each) => each.n)) + 1
+  const n = nextCase(state, from.id)
   return done(log(add(state, 'cases', { id: `${from.id}/${n}`, set: from.id, n, title: title.trim(), story: `From ${id}: ${run.title}.`, right, answers: {}, leftOut: null, keptAt: at }), at, `Kept ${id} as case ${n}`, { agent: run.agent, run: id }), 'caseKept', { n })
 }
