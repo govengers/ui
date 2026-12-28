@@ -2,7 +2,8 @@
    of them, so it can be turned round on its way. Only transform moves: a column has its new width at once. */
 
 .ui-panes {
-  --ui-pane-head-h: calc(var(--ui-control-h) + 2 * var(--ui-space-2));
+  /* Room for two lines of text, however low the controls are. */
+  --ui-pane-head-h: max(var(--ui-control-h) + 2 * var(--ui-space-2), 3.25rem);
   --_dir: 1;
   position: relative;
   isolation: isolate;
