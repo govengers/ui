@@ -40,11 +40,14 @@ test('a press held down over the change was meant for what stood there, however 
   }))
   const button = view.root.querySelector('button')!
   const send = (event: Event): boolean => button.dispatchEvent(event)
-  const click = (): boolean => send(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }))
+  const click = (detail = 1): boolean => send(new MouseEvent('click', { bubbles: true, cancelable: true, detail }))
   await later(2)
   send(new PointerEvent('pointerdown', { bubbles: true }))
   label.value = 'Mark as paid'
   await nextTick()
+  // The other hand on the keys makes no new press of it.
+  send(new KeyboardEvent('keydown', { key: 'Shift', bubbles: true }))
+  send(new KeyboardEvent('keydown', { key: ' ', bubbles: true }))
   await later(unread + 100)
   click()
   expect(ran).toEqual([])
@@ -56,8 +59,8 @@ test('a press held down over the change was meant for what stood there, however 
   await nextTick()
   await later(unread + 100)
   send(new KeyboardEvent('keydown', { key: ' ', repeat: true, bubbles: true, cancelable: true }))
-  click()
-  click()
+  click(0)
+  click(0)
   expect(ran).toEqual(['Mark as paid', 'Archive'])
 })
 
