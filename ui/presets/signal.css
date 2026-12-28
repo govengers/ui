@@ -137,6 +137,7 @@
   --ui-card-p: min(var(--ui-space-6), 5vw);
 
   --ui-menu-h: var(--ui-control-h);
+  --ui-banner-ground: var(--ui-surface);
 
   --ui-tab-ground: var(--ui-nav-current);
   --ui-on-tab: var(--ui-on-nav-current);
