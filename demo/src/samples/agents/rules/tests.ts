@@ -86,6 +86,10 @@ export function lastResult(state: State, set: TestSet): { version: number; right
   return { version: get(state, 'agents', set.agent).live, right: liveRight, of, at: testedAt[set.id]! }
 }
 
+/** It was about a draft that was changed and tested again before it went live, or has not gone live at all. */
+export const wasDraft = (state: State, { set, version, against, startedAt }: Test): boolean =>
+  version > get(state, 'agents', get(state, 'sets', set).agent).live || state.tests.some((later) => later.set === set && later.startedAt > startedAt && later.version === version && later.against.version === against.version && version !== against.version)
+
 /** The sentence that repairs what is newly wrong, when there is one: it paid before it looked for later bookings. */
 export const suggestionFor = (test: Test, verdict: Verdict): string | null => (test.habit === 'pays' && verdict.worse > 0 && test.state === 'done' ? lookFirst.slice(2) : null)
 /** The last test of exactly this agent's draft, or of its live version when there is no draft. */

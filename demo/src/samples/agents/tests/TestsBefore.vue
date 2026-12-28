@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Table, { type TableColumn } from '../../../../../ui/Table/Table.vue'
 import { useWords } from '../parts/words'
-import { compare, verdictOf } from '../rules/tests'
+import { compare, verdictOf, wasDraft } from '../rules/tests'
 import { useStore } from '../store'
 import type { OpenTest } from './useTest'
 
@@ -12,7 +12,7 @@ const props = defineProps<{ shown: OpenTest }>()
 const { t } = useI18n()
 const { state } = useStore()
 const { euro, number, when } = useWords()
-const { set, test, agent: open } = props.shown
+const { set, test } = props.shown
 
 const columns = computed<TableColumn[]>(() => [
   { key: 'what', label: t('agents.test.before.tested'), wrap: true, phone: 'title' }, { key: 'at', label: t('agents.test.before.at'), phone: 'detail', figures: true },
@@ -22,7 +22,7 @@ const rows = computed(() => state.value.tests.filter((each) => each.set === set.
   const { right, tested, worse } = verdictOf(compare(state.value, each))
   return {
     id: each.id, at: when(each.startedAt), cost: euro(each.cost), worse: number(worse), right: t('agents.desk.of', { done: number(right), of: number(tested) }),
-    what: t(each.version > (open.agent.value?.live ?? 0) ? 'agents.agent.draft' : 'agents.agent.version', { n: each.version }),
+    what: t(wasDraft(state.value, each) ? 'agents.agent.draft' : 'agents.agent.version', { n: each.version }),
   }
 }))
 </script>

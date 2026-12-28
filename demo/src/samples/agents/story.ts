@@ -1,19 +1,72 @@
 // The guided minute: decide, watch the agent do it, teach it to do it alone, and prove that it is better before
-// it goes live.
+// it goes live. The sentences are messages/story.ts; every figure in them is worked out from the rows.
+import { formatCurrency } from '../../../../ui/format'
 import type { Story } from '../sample'
+import { story as texts } from './messages/story'
+import type { Request, State } from './model'
+import { kept } from './rules/fares'
+import { yourTurn } from './rules/desk'
+import { replayOf } from './rules/replay'
+import { get } from './rules/tables'
+import { caseCount, compare, setupOf, verdictOf } from './rules/tests'
+import { clock } from './rules/words'
+import { useStore } from './store'
+
+const german = (): boolean => document.documentElement.lang.startsWith('de')
+const euro = (cents: number): string => formatCurrency(cents / 100, german() ? 'de' : 'en-GB', 'EUR')
+
+const asked = (state: State): Request => get(state, 'requests', 'A-322')
+const lines = (state: State) => { const { body } = asked(state); return body.kind === 'payments' ? body.lines : [] }
+const rule = (state: State) => setupOf(get(state, 'agents', 'refunds')).tools.find((tool) => tool.id === 'pay')!
+const replay = (state: State) => replayOf(state, 'refunds', setupOf(get(state, 'agents', 'refunds')))
+const verdict = (state: State) => { const test = state.tests.at(-1); return test && verdictOf(compare(state, test)) }
+
+/** What stands in braces, as it is when the sentence is read. */
+export const figures: Record<string, (state: State) => string | number | undefined> = {
+  waiting: yourTurn,
+  due: (state) => clock(asked(state).due!),
+  refunds: (state) => lines(state).length,
+  kept: (state) => kept(lines(state)).length,
+  guest: (state) => lines(state).find((line) => line.doubt !== null)?.guest,
+  paid: (state) => { const { body } = asked(state); return body.kind === 'payments' ? body.paid : 0 },
+  yes: (state) => { const past = rule(state).asked!; return past.approved + past.changed },
+  asked: (state) => { const past = rule(state).asked!; return past.approved + past.changed + past.declined },
+  upTo: (state) => euro(rule(state).upTo ?? 0),
+  alone: (state) => replay(state)?.alone.length,
+  next: (state) => replay(state)?.asks.length,
+  cases: (state) => caseCount(state, 'refund-cases'),
+  worse: (state) => verdict(state)?.worse,
+  asks: (state) => verdict(state)?.asked,
+}
+type Sentence = Exclude<keyof typeof texts.en, 'goal'>
+export const sentence = (key: Sentence, state: State, language: 'en' | 'de'): string => texts[language][key].replace(/\{(\w+)\}/g, (_, name: string) => String(figures[name]!(state) ?? ''))
+
+/** In the visitor's language, and read anew while it stands there: the bubble counts along. */
+const say = (key: Sentence | ((state: State) => Sentence)) => (): string => {
+  const state = useStore().state.value
+  return sentence(typeof key === 'string' ? key : key(state), state, german() ? 'de' : 'en')
+}
+const run = '[data-run="R-2418"]'
+/** How far the refunds are: held back for ten seconds, on their way, out. */
+function howFar(state: State): 'waits' | 'pays' | 'paid' {
+  const { body } = asked(state)
+  if (body.kind !== 'payments' || body.paid === 0) return 'waits'
+  return body.paid < kept(body.lines).length ? 'pays' : 'paid'
+}
 
 export const story: Story = {
-  goal: 'Answer the most urgent request, then teach the agent to do it alone',
+  goal: texts.en.goal,
   steps: [
-    { target: { selector: '[data-booking="58213"] [data-action="setRefundLine"]' }, say: 'Six things wait, the first is due at 10:00. Of 14 refunds one is odd: Erik Sand travelled this morning after all. Leave him out.', path: '/?item=A-322' },
-    { target: { selector: '[data-request="A-322"] > footer [data-action="decideRequest"]' }, say: '14 became 13, and the sum followed. The button says exactly what will happen. Pay them.' },
-    { target: { selector: 'a[data-item="R-2418"]' }, say: 'The row went from Your turn to Working. For ten seconds Undo takes it back. Open it.' },
-    { target: { selector: '[data-run="R-2418"]' }, say: 'The refunds go out one after another. Stop would hold the rest.', look: true },
-    { target: { selector: '[data-tool="pay"] label:has([value="alone"])' }, say: 'It asked because of this rule, and nearly every answer was yes. Let it pay alone.', path: '/agents/refunds?tool=pay' },
-    { target: { selector: '.draft [data-action="runTest"]' }, say: 'Up to €100.00, and what that would have meant for this morning stands beside it. Nothing is live yet: test the draft on 40 old cases.' },
-    { target: { selector: '[data-action="addSuggestion"]' }, say: 'Better on the whole, yet two cases are newly wrong: guests who took the next sailing, like Erik Sand. One sentence repairs it.' },
-    { target: { selector: '[data-page="tests.detail"] .ui-page-header [data-variant="primary"]' }, say: 'Nothing is newly wrong now, and it asks 7 times instead of 40. Publish it.' },
-    { target: { selector: 'dialog[open] [data-action="publishDraft"]' }, say: 'What changes stands here once more, word by word. From the next run on it works like this.' },
-    { target: { selector: '.verdict' }, say: 'Next storm it asks about one booking instead of fourteen. The history of the agent keeps the way back.', look: true },
+    { target: { selector: '[data-booking="58213"] [data-action="setRefundLine"]' }, say: say('leaveOut'), path: '/?item=A-322' },
+    { target: { selector: '.ui-pane-foot [data-action="decideRequest"]' }, say: say('pay') },
+    { target: { selector: '[data-item="R-2418"] .ui-item__press' }, say: say('row') },
+    { target: { selector: `${run} header` }, say: say(howFar), look: true },
+    { target: { selector: `${run} [data-link="rule"]` }, say: say('rule') },
+    { target: { selector: '[data-tool="pay"] label:has([value="alone"])' }, say: say('alone') },
+    { target: { selector: '.draft [data-action="runTest"]' }, say: say('test') },
+    { target: { selector: '[data-action="addSuggestion"]' }, say: say('repair') },
+    { target: { selector: '[data-page="tests.detail"] .ui-page-header [data-variant="primary"]' }, say: say('publish') },
+    { target: { selector: 'dialog[open] [data-action="publishDraft"]' }, say: say('confirm') },
+    { target: { selector: '.verdict' }, say: say('end'), look: true },
   ],
 }
