@@ -42,16 +42,41 @@ test('the person whose turn it is, since when, until when, and what can be done 
 test('sent back, the one who asked has it', async () => {
   const view = mount(ApprovalRoute as Component, () => ({ steps: [{ people: [{ name: 'Aylin Demir', answer: 'sentBack', at: hours(2), comment: 'The reading is missing.' }] }], askedBy: { name: 'Jonas Eide' } }))
   await settle()
-  expect(lines(view.root.querySelector('[data-turn]'))).toEqual(['Jonas Eide', 'Got it back 2 hours ago'])
+  expect(lines(view.root.querySelector('[data-turn]'))).toEqual(['Jonas Eide', 'Sent back 2 hours ago by Aylin Demir'])
   expect(view.root.querySelector('[aria-current]')).toBeNull()
 })
 
 test('until when stands also while it is back with the one who asked, and nothing is said that is not known', async () => {
-  const back = mount(ApprovalRoute as Component, () => ({ steps: [{ people: [{ name: 'Aylin Demir', answer: 'sentBack' }] }], askedBy: { name: 'Jonas Eide' }, due: day(-2) }))
+  const back = mount(ApprovalRoute as Component, () => ({ steps: [{ people: [{ name: 'Bo Li', answer: 'approved', at: hours(70) }] }, { people: [{ name: 'Aylin Demir', answer: 'sentBack' }] }], askedAt: hours(90), askedBy: { name: 'Jonas Eide' }, due: day(-2) }))
   const unknown = mount(ApprovalRoute as Component, () => ({ steps: [{ people: [{ name: 'Ruth Zellmer' }] }], due: day(1) }))
   await settle()
-  expect(lines(back.root.querySelector('[data-turn]'))).toEqual(['Jonas Eide', 'Sent back, due 2 days ago'])
+  expect(lines(back.root.querySelector('[data-turn]'))).toEqual(['Jonas Eide', 'Sent back by Aylin Demir, due 2 days ago'])
   expect(lines(unknown.root.querySelector('[data-turn]'))).toEqual(['Ruth Zellmer', 'due tomorrow'])
+})
+
+test('nobody has agreed where nobody was chosen', async () => {
+  const none = await compact([])
+  expect(none.button.getAttribute('aria-label')).toBe('No approver chosen yet')
+  const later = await compact([{ people: [{ name: 'Bo Li', answer: 'approved', at: hours(9) }] }, { people: [] }])
+  expect(later.button.getAttribute('aria-label')).toBe('Step 2 of 2. No approver chosen yet')
+  later.button.click()
+  await settle()
+  expect(text(later.root.querySelector('[role="dialog"] [aria-current="step"]'))).toBe('No approver chosen yet')
+  // Also with the one who asked, and it is late all the same.
+  for (const steps of [[], [{ people: [] }]]) {
+    const { root } = mount(ApprovalRoute as Component, () => ({ steps, askedBy: { name: 'Bo Li' }, due: day(-2) }))
+    await settle()
+    expect(text([...root.querySelectorAll('li')].at(-1))).toBe('No approver chosen yet, due 2 days ago')
+    expect(text(root.querySelector('[role="status"]'))).toEndWith('No approver chosen yet, due 2 days ago')
+  }
+})
+
+test('any one of them can answer: what is the same for all is said once, what is not at its person', async () => {
+  const pool: RouteStep[] = [{ need: 'one', people: [{ name: 'Lena Ostrowski' }, { name: 'Jonas Eide', handedFrom: { name: 'Henrik Falk', at: hours(3) } }, { name: 'Bo Li', remindedAt: hours(2) }] }]
+  const view = mount(ApprovalRoute as Component, () => ({ steps: pool, askedAt: hours(5 * 24) }))
+  await settle()
+  expect(text(view.root.querySelector('.ui-approval-route__rule'))).toBe('Any one of these 3 can approve. Asked 5 days ago')
+  expect([...view.root.querySelectorAll('[data-turn]')].map(lines)).toEqual([['Lena Ostrowski'], ['Jonas Eide', 'Asked 3 hours ago', 'Standing in for Henrik Falk'], ['Bo Li', 'Reminded 2 hours ago']])
 })
 
 test('who took over has it since then, the other one of the step since it began; its title stays when it is done', async () => {

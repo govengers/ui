@@ -10,6 +10,7 @@ describe('route', () => {
     expect(isDone(step([yes('A'), open('B')]))).toBe(false)
     expect(isDone(step([yes('A'), open('B')], 'one'))).toBe(true)
     expect(isDone(step([open('A'), open('B')], 'one'))).toBe(false)
+    expect(isDone(step([]))).toBe(false)
   })
 
   test('it stands at the first step that has not agreed, since the step before agreed: two people of one step wait side by side', () => {
@@ -17,6 +18,8 @@ describe('route', () => {
     expect(standingOf(steps, '2027-01-04T09:00:00Z')).toEqual({ states: ['done', 'waiting', 'next'], at: 1, since: '2027-01-05T09:00:00Z' })
     expect(waitingFor(steps).map(({ name }) => name)).toEqual(['C'])
     expect(standingOf([step([open('A')])], '2027-01-04T09:00:00Z').since).toBe('2027-01-04T09:00:00Z')
+    // When the one before agreed is not known: then not that B has had it since it was asked for.
+    expect(standingOf([step([yes('A')]), step([open('B')])], '2027-01-04T09:00:00Z').since).toBeUndefined()
   })
 
   test('who took over has it since then', () => {
@@ -34,6 +37,8 @@ describe('route', () => {
     expect(standingOf(steps)).toEqual({ states: ['done', 'back', 'next'], at: 1, since: '2027-01-06T09:00:00Z' })
     expect(waitingFor(steps)).toEqual([])
     expect(waitingFor(steps, { name: 'Jonas Eide' })).toEqual([{ name: 'Jonas Eide' }])
+    // When is not known: then not the time of an answer before it.
+    expect(standingOf([steps[0]!, step([{ name: 'B', answer: 'sentBack' }])], '2027-01-04T09:00:00Z').since).toBeUndefined()
   })
 
   test('sent back to somebody on the route, it waits there, since then', () => {
@@ -45,6 +50,7 @@ describe('route', () => {
     const names = (people: readonly RoutePerson[]): string[] => people.map(({ name }) => name)
     expect(names(facesOf(step([yes('A'), yes('B'), yes('C'), open('D')]), 3))).toEqual(['A', 'B', 'D'])
     expect(names(facesOf(step([yes('A'), open('B')]), 3))).toEqual(['A', 'B'])
+    expect(names(facesOf(step([open('A'), open('B'), open('C'), { name: 'D', answer: 'sentBack' }]), 3))).toEqual(['A', 'B', 'D'])
   })
 
   test('all agreed: past the last step; where one was enough only that one is shown', () => {

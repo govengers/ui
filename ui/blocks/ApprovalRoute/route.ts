@@ -34,8 +34,9 @@ export interface RouteStanding {
   since: string | undefined
 }
 
+/** A step nobody was chosen for has not agreed. */
 export const isDone = ({ people, need }: RouteStep): boolean =>
-  need === 'one' ? people.some(({ answer }) => answer === 'approved') : people.every(({ answer }) => answer === 'approved')
+  need === 'one' ? people.some(({ answer }) => answer === 'approved') : people.length > 0 && people.every(({ answer }) => answer === 'approved')
 
 export function standingOf(steps: readonly RouteStep[], askedAt?: string): RouteStanding {
   const open = steps.findIndex((step) => !isDone(step))
@@ -43,7 +44,9 @@ export function standingOf(steps: readonly RouteStep[], askedAt?: string): Route
   const back = steps[at]?.people.find(({ answer }) => answer === 'sentBack')
   const states = steps.map((_, index): StepState => (index < at ? 'done' : index > at ? 'next' : back ? 'back' : 'waiting'))
   // It came here with the last answer anybody gave, also one that sent it back to this step.
-  const since = back?.at ?? latest([askedAt, ...steps.flatMap(({ people }, index) => (index === at ? [] : people.map((person) => person.at)))])
+  // A time nobody wrote down is not told either: "asked 5 days ago" would blame them for the days of the one before.
+  const known = steps.slice(0, at).every((step) => shownIn(step).every((person) => person.at !== undefined))
+  const since = back ? back.at : !known ? undefined : latest([askedAt, ...steps.flatMap(({ people }, index) => (index === at ? [] : people.map((person) => person.at)))])
   return { states, at, since }
 }
 const latest = (moments: readonly (string | undefined)[]): string | undefined => moments.filter((moment) => moment !== undefined).sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1)
@@ -63,11 +66,11 @@ export function shownIn(step: RouteStep): readonly RoutePerson[] {
   return step.need === 'one' && isDone(step) ? step.people.filter(({ answer }) => answer === 'approved') : step.people
 }
 
-/** The faces of a step where only so many fit: those it depends on come before those who have agreed, all in their order. */
+/** The faces of a step where only so many fit: who sent it back, then those it waits for, then those who have agreed, all in their order. */
 export function facesOf(step: RouteStep, room: number): readonly RoutePerson[] {
   const people = shownIn(step)
   if (people.length <= room) return people
-  const shown = new Set([...people.filter(({ answer }) => answer !== 'approved'), ...people.filter(({ answer }) => answer === 'approved')].slice(0, room))
+  const shown = new Set((['sentBack', undefined, 'approved'] as const).flatMap((wanted) => people.filter(({ answer }) => answer === wanted)).slice(0, room))
   return people.filter((person) => shown.has(person))
 }
 

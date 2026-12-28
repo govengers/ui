@@ -4,6 +4,8 @@ import ApprovalRoute from './ApprovalRoute.vue'
 import { waitingFor, type RoutePerson, type RouteStep } from './route'
 import Button from '../../Button/Button.vue'
 import Table from '../../Table/Table.vue'
+import { dueIn } from '../../due'
+import { useNow } from '../../now'
 
 const ago = (days: number, clock = '09:12'): string => {
   const [hours = 0, minutes = 0] = clock.split(':').map(Number)
@@ -19,9 +21,8 @@ const on = (days: number): string => {
 }
 
 // A new forklift: checked, agreed by two who both have to, then signed.
-const lena: RoutePerson = { name: 'Lena Ostrowski', answer: 'approved', at: ago(5, '10:31'), comment: 'It is in the budget for hall 2. The dealer takes the old one back for 4,180 EUR.' }
 const forklift = ref<RouteStep[]>([
-  { title: 'Budget', people: [lena] },
+  { title: 'Budget', people: [{ name: 'Lena Ostrowski', answer: 'approved', at: ago(5, '10:31'), comment: 'It is in the budget for hall 2. The dealer takes the old one back for 4,180 EUR.' }] },
   { people: [{ name: 'Tomasz Wrona', answer: 'approved', at: ago(4, '07:48') }, { name: 'Mira Hoffmann', handedFrom: { name: 'Henrik Falk', reason: 'on holiday until Friday', at: ago(3, '16:05') } }] },
   { people: [{ name: 'Ruth Zellmer' }] },
 ])
@@ -48,14 +49,15 @@ const pool: RouteStep[] = [
 ]
 const done = (name: string, days: number): RoutePerson => ({ name, answer: 'approved', at: ago(days) })
 interface Row { id: string; what: string; steps: RouteStep[]; due: string; asked: string; by?: { name: string } }
-const rows: Row[] = [
+const rows = computed<Row[]>(() => [
   { id: 'r1', what: 'Lease of hall 4', asked: ago(8), due: on(-2), steps: [{ people: [done('Lena Ostrowski', 8)] }, { people: [{ name: 'Henrik Falk' }] }, { people: [{ name: 'Ruth Zellmer' }] }] },
-  { id: 'r2', what: 'Forklift, electric, 1.6 t', asked: ago(5), due: on(3), steps: [{ people: [lena] }, { people: [done('Tomasz Wrona', 4), { name: 'Mira Hoffmann' }] }, { people: [{ name: 'Ruth Zellmer' }] }] },
-  { id: 'r3', what: 'Electricity, November', asked: ago(6), due: on(5), steps: meter, by: { name: 'Jonas Eide' } },
+  { id: 'r2', what: 'Forklift, electric, 1.6 t', asked: ago(6, '14:02'), due: on(1), steps: forklift.value, by: { name: 'Bo Li' } },
+  { id: 'r3', what: 'Electricity, November', asked: ago(6, '08:40'), due: on(5), steps: meter, by: { name: 'Jonas Eide' } },
   { id: 'r4', what: 'Safety instructions, version 7', asked: ago(6), due: on(12), steps: ['Lena Ostrowski', 'Tomasz Wrona', 'Aylin Demir', 'Jonas Eide', 'Bo Li'].map((name, index): RouteStep => ({ people: [done(name, 5 - index)] })).concat([{ people: [{ name: 'Mira Hoffmann' }] }, { people: [{ name: 'Ruth Zellmer' }] }]) },
   { id: 'r5', what: 'Cleaning, second half-year', asked: ago(9), due: on(1), steps: [{ people: [done('Jonas Eide', 7)] }, { people: [done('Ruth Zellmer', 6)] }] },
-]
-const columns = [{ key: 'what', label: 'Request' }, { key: 'route', label: 'Route' }, { key: 'waits', label: 'Waiting for' }]
+])
+const now = useNow()
+const columns = [{ key: 'what', label: 'Request' }, { key: 'route', label: 'Route' }, { key: 'waits', label: 'Waiting for' }, { key: 'due', label: 'Deadline', align: 'end' as const }]
 </script>
 
 <template>
@@ -73,7 +75,8 @@ const columns = [{ key: 'what', label: 'Request' }, { key: 'route', label: 'Rout
     <h2>In a table: overdue, waiting, sent back, a long route, finished</h2>
     <Table :rows="rows" :columns="columns" row-key="id" caption="Open approvals">
       <template #cell-route="{ row }"><ApprovalRoute compact :steps="row.steps" :asked-by="row.by" :asked-at="row.asked" :due="row.due" /></template>
-      <template #cell-waits="{ row }">{{ waitingFor(row.steps, row.by).map(({ name }) => name).join(', ') || '-' }}</template>
+      <template #cell-waits="{ row }">{{ waitingFor(row.steps, row.by).map(({ name }) => name).join(', ') || 'Nobody' }}</template>
+      <template #cell-due="{ row }"><span v-if="waitingFor(row.steps, row.by).length > 0" class="until" :data-late="dueIn(row.due, 'en', now).state === 'late' || undefined">due {{ dueIn(row.due, 'en', now).text }}</span></template>
     </Table>
   </section>
   <section>
@@ -87,5 +90,7 @@ const columns = [{ key: 'what', label: 'Request' }, { key: 'route', label: 'Rout
 
 <style scoped>
 .answers { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); margin-block-start: var(--ui-space-5); }
+.until { color: var(--ui-ink-2); white-space: nowrap; }
+.until[data-late] { color: var(--ui-danger); }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--ui-space-8); }
 </style>

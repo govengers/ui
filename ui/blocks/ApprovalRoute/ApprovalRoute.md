@@ -100,8 +100,10 @@ the new sentence.
 
 - Sent back to somebody who is on the route: take their `answer` away and keep the `sentBack` one. The route then
   waits for them, and the reason stands where it was given.
-- In a table the name of the person who has it deserves a column of its own; faces alone do not answer the
-  question on a phone.
-- The compact form shows three people of a step, those it hangs on first, and three or four steps; what is done before them
+- Sent back to one of several who could each approve: hand over that step with this person alone, or any of them can take it.
+- Hand every answer its `at`. Without one it is not known since when the next person has it, and nothing is said about it.
+- In a table give a column of its own to who has it and one to until when (`waitingFor`, `dueIn` of `ui/due.ts`): faces answer neither, and the clock at one does not say how late.
+- A step without `people` is one nobody was chosen for: the route stands there and says so, with its `due`, it is never complete. So does one without `steps`.
+- The compact form shows three people of a step, who sent it back and those it waits for first, and three or four steps; what is done before them
   is a tick with a number, what comes after them a number.
 - A name appears once in a step: it is the key.
