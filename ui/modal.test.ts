@@ -2,7 +2,7 @@
 // (showModal and close work by the attribute, close fires at once, nothing is laid out). What only a
 // browser can show (the way out, the top layer, the scrollbar) was looked at with shots/modules/modal.ts.
 import { afterEach, describe, expect, test } from 'bun:test'
-import { defineComponent, h, nextTick, ref, type Ref } from 'vue'
+import { defineComponent, h, KeepAlive, nextTick, ref, type Ref } from 'vue'
 import { key, mount, settle, type Mounted } from '../scripts/test/mount'
 import { modalUnder, topModal, useModal, type ModalOptions } from './modal'
 
@@ -351,6 +351,24 @@ describe('the way out without `overlay`', () => {
     await settle(1)
     expect([open.value, dialog.dataset['closing']]).toEqual([true, undefined])
   })
+  test('on its way out a press does nothing: Enter on "Delete" after Escape deletes nothing; back again it does', async () => {
+    motion()
+    const open = ref(true)
+    let deleted = 0
+    let sent = 0
+    const { find } = show(open, {}, () => [h('form', { onSubmit: (event: Event) => { event.preventDefault(); sent++ } }, h('button', { class: 'delete', onClick: () => deleted++ }, 'Delete'))])
+    await settle(1)
+    open.value = false
+    await settle(1)
+    find('.delete').click()
+    find<HTMLFormElement>('form').requestSubmit()
+    expect([deleted, sent]).toEqual([0, 0])
+    open.value = true
+    await settle(1)
+    await Bun.sleep(2)
+    find('.delete').click()
+    expect([deleted, sent]).toEqual([1, 1])
+  })
   test('another <dialog> in its place: the end of the first exit does not close it', async () => {
     const end = motion()
     const open = ref(true)
@@ -394,6 +412,18 @@ describe('focus on the way back', () => {
     open.value = false
     await settle(1)
     expect(document.activeElement).toBe(opener)
+  })
+  test('not to a button pressed long before, when a key opened it', async () => {
+    const open = ref(false)
+    const { opener, dialog } = show(open)
+    opener.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    key(document.body, 'k', { ctrlKey: true })
+    open.value = true
+    await settle(1)
+    expect(dialog.open).toBe(true)
+    open.value = false
+    await settle(1)
+    expect(document.activeElement).not.toBe(opener)
   })
   test('to the next row when the opener was deleted, before it closed or just after', async () => {
     const rows = document.createElement('div')
@@ -546,6 +576,50 @@ test('a form with method="dialog" in a modal inside another closes its own, not 
   find('.done').click()
   await settle(1)
   expect([outer.value, inner.value]).toEqual([true, true])
+})
+
+test('closed by a script that knows only the element: what stands inside closes with it, and the page is free', async () => {
+  const [outer, inner] = [ref(true), ref(true)]
+  const Inner = defineComponent(() => {
+    const dialog = ref<HTMLDialogElement | null>(null)
+    const modal = useModal(dialog, inner, { persistent: true })
+    return () => h('dialog', { class: 'inner', ref: dialog, ...modal.bind.value }, h('input'))
+  })
+  const { dialog } = show(outer, {}, () => [h(Inner)])
+  await settle(2)
+  dialog.close()
+  await settle(3)
+  expect([outer.value, inner.value, topModal.value, page.style.overflow]).toEqual([false, false, null, ''])
+})
+
+test('kept by <KeepAlive> while the page shows another one: closed, and the page scrolls', async () => {
+  const [open, at] = [ref(true), ref('one')]
+  const One = defineComponent({ name: 'One', setup() {
+    const dialog = ref<HTMLDialogElement | null>(null)
+    const modal = useModal(dialog, open)
+    return () => h('div', h('dialog', { ref: dialog, ...modal.bind.value }, h('input')))
+  } })
+  views.push(mount(defineComponent(() => () => h(KeepAlive, () => (at.value === 'one' ? h(One) : h('p', 'Two'))))))
+  await settle(1)
+  expect(page.style.overflow).toBe('hidden')
+  at.value = 'two'
+  await settle(2)
+  expect([open.value, topModal.value, page.style.overflow]).toEqual([false, null, ''])
+})
+
+test('the answer to a question of a page that is gone closes nothing on the next one', async () => {
+  const open = ref(true)
+  let answer!: (may: boolean) => void
+  const { view, dialog } = show(open, { mayClose: () => new Promise((resolve) => (answer = resolve)) })
+  await settle(1)
+  escape(dialog)
+  view.unmount()
+  views = []
+  show(open)
+  await settle(1)
+  answer(true)
+  await settle(1)
+  expect(open.value).toBe(true)
 })
 
 test('unmounted while open it leaves nothing behind', async () => {

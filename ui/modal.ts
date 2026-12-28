@@ -2,7 +2,7 @@
 // platform traps the focus and keeps the page inert (D9); this adds what it leaves open: a way out
 // that is seen in every browser, a page that does not scroll underneath, one press that acts once,
 // a running call that cannot be closed over, and focus that always finds a place.
-import { computed, onBeforeUnmount, onMounted, shallowReactive, toValue, watch, type ComputedRef, type MaybeRefOrGetter, type Ref } from 'vue'
+import { computed, onBeforeUnmount, onDeactivated, onMounted, shallowReactive, toValue, watch, type ComputedRef, type MaybeRefOrGetter, type Ref } from 'vue'
 import { controlsIn, firstStop, hold, rememberFocus } from './focus'
 
 type Flag = MaybeRefOrGetter<boolean | undefined>
@@ -59,6 +59,11 @@ export const modalUnder = (dialog: HTMLElement): HTMLDialogElement | undefined =
 /** A tap on the ground this soon after opening is the second half of the one that opened it, in ms: not every phone counts taps in `detail`. */
 const settling = 500
 
+/** A modal inside one that closes would stay on top unseen and block the page. */
+function closeInside(outer: Entry): void {
+  for (const inner of stack.filter((other) => other !== outer && outer.dialog.contains(other.dialog))) inner.close()
+}
+
 export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open: Ref<boolean>, options: ModalOptions = {}): Modal {
   const inline = (): boolean => toValue(options.inline) === true
   const busy = (): boolean => toValue(options.busy) === true
@@ -108,8 +113,7 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
     const mine = turn
     if (!dialog.open) return gone()
     if (dialog.dataset['closing'] !== undefined) return
-    // A modal inside this one would stay on top unseen and block the page.
-    for (const inner of stack.filter((other) => other !== entry && dialog.contains(other.dialog))) inner.close()
+    closeInside(entry)
     if (!CSS.supports('overlay', 'auto')) {
       // Without `overlay` a closed dialog drops out of the top layer at once: it leaves while still open.
       dialog.dataset['closing'] = ''
@@ -136,6 +140,8 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
   /** Closes the element and gives back what it took: the scrolling, the focus. */
   function release(): boolean {
     if (!entry) return false
+    // Also when the browser closed it, or a script that knows only the element.
+    closeInside(entry)
     const { dialog, from, back } = entry
     const at = stack.indexOf(entry)
     stack.splice(at, 1)
@@ -169,6 +175,13 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
       if (!answer || busy() || turn !== asked) return
     }
     open.value = false
+  }
+
+  /** Without `overlay` it is still open, with the focus in it, while it leaves: Enter on "Delete" after Escape deletes nothing. */
+  function onLeaving(event: Event): void {
+    if (element.value?.dataset['closing'] === undefined) return
+    event.preventDefault()
+    event.stopPropagation()
   }
 
   // Escape and the back gesture. An <input type="file"> sends a cancel that bubbles: not this one.
@@ -214,7 +227,14 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
   }, { flush: 'post' })
   followPresses()
   onMounted(() => { if (open.value) enter() })
-  onBeforeUnmount(release)
+  /** Off the page: an answer that is still out is about nothing any more. */
+  const off = (end: () => unknown) => (): void => {
+    turn += 1
+    end()
+  }
+  onBeforeUnmount(off(release))
+  // Kept by <KeepAlive>: the page that comes now must not be locked. It counts as closed.
+  onDeactivated(off(gone))
 
   const bind = computed(() => ({
     open: inline() || undefined,
@@ -225,6 +245,8 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
     onPointerdown,
     onClick,
     onSubmit,
+    onClickCapture: onLeaving,
+    onSubmitCapture: onLeaving,
   }))
   return { bind, close: () => void close() }
 }
@@ -238,10 +260,21 @@ function onPress(event: PointerEvent): void {
   pressed = event.target instanceof Element ? event.target.closest('a[href], button, summary, [tabindex]') : null
   point = { x: event.clientX, y: event.clientY, at: performance.now() }
 }
+/** What a key opens was not opened by the press before it. */
+const onKey = (): void => void (pressed = null)
 /** In the setup of what makes its modal only when it is pressed: the press before it has to be known. */
 export function followPresses(): void {
-  onMounted(() => { if (users++ === 0) window.addEventListener('pointerdown', onPress, true) })
-  onBeforeUnmount(() => { if (--users === 0) window.removeEventListener('pointerdown', onPress, true) })
+  onMounted(() => {
+    if (users++ > 0) return
+    window.addEventListener('pointerdown', onPress, true)
+    window.addEventListener('keydown', onKey, true)
+  })
+  onBeforeUnmount(() => {
+    if (--users > 0) return
+    window.removeEventListener('pointerdown', onPress, true)
+    window.removeEventListener('keydown', onKey, true)
+    pressed = null
+  })
 }
 
 /** The time and the way between two taps that are one double tap, in ms and px. */

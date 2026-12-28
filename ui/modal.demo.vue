@@ -22,12 +22,15 @@ const bookings = ref<Booking[]>([
   { id: 'B-2297', guest: 'Henrike Aldag', room: 'Room 7, two beds', from: '2027-01-15', to: '2027-01-19', total: 498.4 },
   { id: 'B-2301', guest: 'Matteo Brisk', room: 'Room 4', from: '2027-01-16', to: '2027-01-18', total: 204 },
 ])
-const rooms = computed(() => [...bookings.value.map(({ room }) => room), 'Room 5'].map((room) => ({ value: room, label: room })))
+const rooms = ['Room 3', 'Room 4', 'Room 5', 'Room 7, two beds', 'Room 12, garden side'].map((room) => ({ value: room, label: room }))
 
 const details = ref(false)
 const draft = reactive<Booking>({ ...bookings.value[0]! })
 const { form, busy, error, errors, clear } = useSubmit(async () => {
   await wait(700)
+  // What the server says when somebody else sleeps there.
+  const taken = bookings.value.find(({ id, room, from, to }) => id !== draft.id && room === draft.room && from < draft.to && to > draft.from)
+  if (taken) throw Object.assign(new Error('taken'), { status: 422, fields: { room: `${taken.guest} has it from ${day(taken.from)} to ${day(taken.to)}.` } })
   Object.assign(bookings.value.find(({ id }) => id === draft.id)!, draft)
   details.value = false
 })
@@ -62,6 +65,7 @@ async function cancel() {
         <button type="button" class="open" @click="open(booking)">
           <span class="guest">{{ booking.guest }}</span>
           <span class="muted">{{ booking.room }}</span>
+          <span class="muted arrival">{{ day(booking.from) }} to {{ day(booking.to) }}</span>
         </button>
         <span class="muted dates">{{ day(booking.from) }} to {{ day(booking.to) }}</span>
         <span class="total">{{ formatCurrency(booking.total, locale, 'EUR') }}</span>
@@ -74,16 +78,16 @@ async function cancel() {
       <div class="fields">
         <Field label="Arrival" :error="errors['from']" required><DateField v-model="draft.from" name="from" min="2026-12-28" /></Field>
         <Field label="Departure" :error="errors['to']" required><DateField v-model="draft.to" name="to" :min="draft.from" /></Field>
-        <Field label="Room"><Select v-model="draft.room" name="room" :options="rooms" /></Field>
+        <Field label="Room" :error="errors['room']"><Select v-model="draft.room" name="room" :options="rooms" /></Field>
         <div><Button variant="danger-quiet" @click="asking = true">Cancel this booking</Button></div>
       </div>
       <template #actions>
         <Button type="submit" variant="primary" data-action="updateBooking" :loading="busy">Save booking</Button>
       </template>
     </Sheet>
-    <Dialog v-model="asking" size="sm" variant="danger" :busy="leaving" :title="`Cancel booking ${draft.id}?`" :description="`${kept.guest} gets a mail. ${kept.room.split(',')[0]} is free again from ${day(kept.from)}.`">
+    <Dialog v-model="asking" size="sm" variant="danger" :busy="leaving" :title="`Cancel booking ${draft.id}?`" :description="`From ${day(kept.from)} on ${kept.room.split(',')[0]} is free again. ${kept.guest} gets a mail.`">
       <template #actions>
-        <Button :disabled="leaving" @click="asking = false">Keep it</Button>
+        <Button :disabled="leaving" @click="asking = false">Keep booking</Button>
         <Button variant="danger" data-action="cancelBooking" :loading="leaving" @click="cancel">Cancel booking</Button>
       </template>
     </Dialog>
@@ -104,9 +108,11 @@ async function cancel() {
 .guest { font-weight: var(--ui-weight-medium); overflow-wrap: anywhere; }
 .muted { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .total { text-align: end; }
+.arrival { display: none; }
 .fields { display: grid; gap: var(--ui-space-4); }
 @media (max-width: 40rem) {
   .row { grid-template-columns: minmax(0, 1fr) auto; }
   .dates, .row > :last-child { display: none; }
+  .arrival { display: inline; }
 }
 </style>
