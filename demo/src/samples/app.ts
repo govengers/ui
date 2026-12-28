@@ -31,6 +31,24 @@ export interface SampleAppOptions {
   tour?: Component | undefined
 }
 
+/**
+ * The way back leads to the place somebody left. The rows of a list come after the page: until it is as long
+ * as it was it cannot be scrolled there, so this waits for them, a second at the most, and gives up when
+ * somebody scrolls or goes on.
+ */
+function whenItIsThere<Place extends { top: number }>(place: Place, here: () => boolean): Promise<Place | false> {
+  const from = window.scrollY
+  const until = performance.now() + 1000
+  return new Promise((resolve) => {
+    const look = (): void => {
+      if (!here() || window.scrollY !== from) resolve(false)
+      else if (document.documentElement.scrollHeight >= place.top + window.innerHeight || performance.now() >= until) resolve(place)
+      else setTimeout(look, 16)
+    }
+    look()
+  })
+}
+
 export function createSampleApp({ sample, context, history, locale = 'en', latency, tour }: SampleAppOptions): SampleApp {
   const i18n = createI18n({
     legacy: false, locale: locale as string, fallbackLocale: 'en',
@@ -39,7 +57,7 @@ export function createSampleApp({ sample, context, history, locale = 'en', laten
   const router = createRouter({
     history,
     routes: [...sample.routes, { path: '/:rest(.*)*', component: () => import('./SampleMissing.vue') }],
-    scrollBehavior: (to, from, saved) => saved ?? (to.path === from.path ? false : { top: 0 }),
+    scrollBehavior: (to, from, saved) => (saved ? whenItIsThere(saved, () => router.currentRoute.value === to) : to.path === from.path ? false : { top: 0 }),
   })
   const app = createApp(SampleRoot, { sample, tour }).use(i18n)
   if (sample.world !== undefined) runWorld(sample, context, app, latency)
