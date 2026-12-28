@@ -85,7 +85,19 @@ test('the search over everything finds an open channel one is not in, and says s
   await type(document.querySelector<HTMLInputElement>('dialog[open] input')!, 'glass')
   await new Promise((resolve) => setTimeout(resolve, 300))
   await answered()
-  expect([...document.querySelectorAll('dialog[open] [role="option"]')].map(said)[0]).toBe('#glass-and-lightNot joined. Anti-reflective glass, seals, lamps, lux levels')
+  expect([...document.querySelectorAll('dialog[open] [role="option"]')].map(said)[0]).toBe('glass-and-lightNot joined. Anti-reflective glass, seals, lamps, lux levels')
+})
+
+test('it names a person once, with the face they have in the list, and what begins with the letters first', async () => {
+  const { root } = await open('/catch-up')
+  await press([...root.querySelectorAll<HTMLElement>('header button, .ui-app-shell__side button')].find((button) => said(button).startsWith('Search')))
+  await type(document.querySelector<HTMLInputElement>('dialog[open] input')!, 'se')
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  await answered()
+  const found = [...document.querySelectorAll('dialog[open] [role="option"]')]
+  expect(found.map((each) => each.querySelector('.ui-avatar') !== null && said(each).includes('Seun AdeyiSite lead')).filter(Boolean)).toHaveLength(1)
+  expect(said(found[0])).toContain('Seun Adeyi')
+  expect(found.findIndex((each) => said(each).startsWith('harbour-museum'))).toBeGreaterThan(0)
 })
 
 describe('a new channel', () => {

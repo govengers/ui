@@ -8,16 +8,15 @@ import { RouterLink } from 'vue-router'
 import Avatar from '../../../../../../ui/Avatar/Avatar.vue'
 import Button from '../../../../../../ui/Button/Button.vue'
 import EmptyState from '../../../../../../ui/EmptyState/EmptyState.vue'
-import Icon from '../../../../../../ui/Icon/Icon.vue'
 import ItemList, { type ItemGroup, type ListItem } from '../../../../../../ui/ItemList/ItemList.vue'
 import { useChanged } from '../../../../../../ui/changed'
 import type { Told } from '../../derive/notify'
-import { addresses, personOf, placeOf } from '../../derive/places'
+import { addresses, personIn, personOf, placeOf } from '../../derive/places'
 import { passageOf } from '../../derive/search'
-import { placeIcon } from '../../marks'
 import { addressOf } from '../../places'
 import { state } from '../../state'
 import { useWaiting } from '../../store'
+import PlaceSign from '../../parts/PlaceSign.vue'
 import type { Id, Person } from '../../types'
 import { useWords } from '../../words'
 import { useRules } from './rules'
@@ -53,7 +52,7 @@ const groups = computed<ItemGroup<Row>[]>(() => {
     ...begins.map((until) => ({ id: `held ${until}`, label: t('chat.notifications.held', { time: words.by(until) }), items: held.filter((each) => each.until === until).map(rowOf) })),
     {
       id: 'quiet', label: t('chat.notifications.quiet'), folds: true, count: all - told.value,
-      items: quiet.map(({ id, messages }) => ({ id: `quiet ${id}`, quiet: id, icon: placeIcon(state.conversations[id]!), title: words.where(id), text: t('chat.notifications.messages', messages), to: addressOf({ conversation: id }) })),
+      items: quiet.map(({ id, messages }) => ({ id: `quiet ${id}`, quiet: id, title: words.where(id), text: t('chat.notifications.messages', messages), to: addressOf({ conversation: id }) })),
     },
   ]
 })
@@ -61,8 +60,8 @@ const groups = computed<ItemGroup<Row>[]>(() => {
 const folded = ref(['quiet'])
 /** A person is let through, a channel is made louder. */
 const louder = (id: Id): void => {
-  const at = state.conversations[id]
-  if (at?.kind === 'direct' && at.people.length === 1) letThrough(at.people[0]!)
+  const person = personIn(state, id)
+  if (person) letThrough(person.id)
   else setLevel(id, 'all')
 }
 </script>
@@ -74,7 +73,7 @@ const louder = (id: Id): void => {
       <p v-if="told > 0" class="sum" role="status"><strong :class="{ 'ui-changed': changed }">{{ told }}</strong> {{ t('chat.notifications.would', { all: shown.all }, shown.all) }}</p>
       <p v-else class="sum" role="status">{{ t('chat.notifications.none', shown.all) }}<RouterLink :to="{ name: 'catchUp' }">{{ t('chat.notifications.noneText', waiting.here.value) }}</RouterLink></p>
       <ItemList v-model:folded="folded" :label="t('chat.notifications.quiet')" :groups="groups" :follow="false">
-        <template #lead="{ item }"><Avatar v-if="item.person" :name="item.person.name" size="sm" /><Icon v-else :name="item.icon!" /></template>
+        <template #lead="{ item }"><Avatar v-if="item.person" :name="item.person.name" size="sm" /><PlaceSign v-else-if="item.quiet" :place="{ conversation: item.quiet }" size="md" /></template>
         <template #title="{ item }"><span class="who">{{ item.title }}<span v-if="item.place" class="place">{{ item.place }}</span></span></template>
         <template #action="{ item }">
           <Button v-if="item.late" size="sm" variant="ghost" data-action="setNotificationRule" :aria-label="t('chat.notifications.letIt', { name: item.person!.name })" @click="letThrough(item.late)">{{ t('chat.notifications.let') }}</Button>

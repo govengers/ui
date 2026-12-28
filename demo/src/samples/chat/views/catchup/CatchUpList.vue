@@ -4,17 +4,17 @@ import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Avatar from '../../../../../../ui/Avatar/Avatar.vue'
 import Button from '../../../../../../ui/Button/Button.vue'
-import Icon from '../../../../../../ui/Icon/Icon.vue'
 import ItemList from '../../../../../../ui/ItemList/ItemList.vue'
-import type { ItemGroup } from '../../../../../../ui/ItemList/items'
+import type { ItemGroup, ItemPulls } from '../../../../../../ui/ItemList/items'
 import Tabs, { type TabItem } from '../../../../../../ui/Tabs/Tabs.vue'
+import { laterTimes } from '../../derive/later'
+import PlaceSign from '../../parts/PlaceSign.vue'
 import type { Loading } from '../../server'
 import { state } from '../../state'
 import type { Id } from '../../types'
 import { useWords } from '../../words'
 import EntryLines from './EntryLines.vue'
 import { useLines, type Row } from './lines'
-import PhoneRows from './PhoneRows.vue'
 import type { Tab, Triage } from './triage'
 
 const props = defineProps<{ triage: Triage; loading: Loading; /** The list has the screen for itself: a phone. */ alone: boolean }>()
@@ -56,6 +56,10 @@ function choose(id: string | null | undefined): void {
 }
 /** A press on the open row leads into the answer. */
 const press = (): void => { if (!another) emit('write') }
+/** On a phone a finger pulls a row that waits aside: to the right to be done with it, to the left to have it back in an hour. */
+const pulls = ({ id }: Row): ItemPulls | undefined => (forYou.value.some((entry) => entry.id === id) && tab.value === 'waiting'
+  ? { right: { label: t('chat.item.done'), icon: 'check', run: () => props.triage.finish(id) }, left: { label: t('chat.item.hour'), icon: 'clock', run: () => props.triage.snooze(id, laterTimes(words.now())[0]!.at) } }
+  : undefined)
 
 const list = useTemplateRef<{ focus(id?: Id): void }>('list')
 defineExpose({
@@ -72,12 +76,11 @@ defineExpose({
       <Tabs :items="tabs" :model-value="tab" size="sm" :label="t('chat.catchUp.tabs.label')" @update:model-value="triage.chooseTab($event as Tab)" />
     </header>
     <div class="rows">
-      <PhoneRows v-if="alone" :groups="groups" :triage="triage" :loading="loading"><template #groupEnd="{ group }"><Button v-if="group.id === 'others'" size="sm" variant="ghost" data-action="markRead" @click="triage.markRead(rest)">{{ t('chat.catchUp.othersRead') }}</Button></template></PhoneRows>
       <ItemList
-        v-else ref="list" v-model:folded="folded" class="items" :label="t('chat.catchUp.list')" :level="2" :of="`${state.workspace} ${tab}`" :groups="waits ? [] : groups" :model-value="open ?? null"
+        ref="list" v-model:folded="folded" class="items" :label="t('chat.catchUp.list')" :level="2" :of="`${state.workspace} ${tab}`" :groups="waits ? [] : groups" :model-value="open ?? null" :follow="!alone" :pulls="alone ? pulls : undefined"
         :loading="waits" :loading-rows="5" :error="loading.state.value === 'failed' ? t('chat.catchUp.failed') : undefined" @retry="loading.retry" @update:model-value="choose" @open="press"
       >
-        <template #lead="{ item }"><Avatar v-if="item.face" :name="item.face" size="sm" /><Icon v-else :name="item.icon!" /></template>
+        <template #lead="{ item }"><Avatar v-if="'face' in item.sign" :name="item.sign.face" size="sm" /><PlaceSign v-else :place="item.sign.place" size="md" /></template>
         <template #text="{ item }"><EntryLines :row="item" /></template>
         <template #groupEnd="{ group }"><Button v-if="group.id === 'others'" size="sm" variant="ghost" data-action="markRead" @click="triage.markRead(rest)">{{ t('chat.catchUp.othersRead') }}</Button></template>
       </ItemList>

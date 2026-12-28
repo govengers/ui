@@ -4,22 +4,21 @@
 // channels stand in one's own order; the right button has what one does with one.
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import Avatar from '../../../../ui/Avatar/Avatar.vue'
 import Button from '../../../../ui/Button/Button.vue'
 import Icon from '../../../../ui/Icon/Icon.vue'
 import ContextMenu from '../../../../ui/Menu/ContextMenu.vue'
 import NavList from '../../../../ui/NavList/NavList.vue'
 import type { NavGroup, NavItem, NavMark } from '../../../../ui/NavList/nav'
 import { sections } from './data/channels'
-import { personOf } from './derive/places'
-import { listIcons, placeIcon } from './marks'
+import { listIcons } from './marks'
 import NewSection from './parts/NewSection.vue'
+import PlaceSign from './parts/PlaceSign.vue'
 import { useListOrder } from './parts/listOrder'
 import { useRoomActs } from './parts/roomActs'
 import { addressOf } from './places'
 import { state } from './state'
 import { lines, type Line } from './store'
-import type { Id, Person } from './types'
+import type { Id } from './types'
 import { useWords } from './words'
 
 const { t } = useI18n()
@@ -31,7 +30,7 @@ function signOf({ talking, draft, muted }: Line): NavMark | undefined {
 }
 const itemOf = (line: Line): NavItem => {
   const { conversation, count, unread } = line
-  return { id: conversation.id, label: conversation.kind === 'channel' ? conversation.name : words.where(conversation.id), icon: placeIcon(conversation), to: addressOf({ conversation: conversation.id }), count, unread, mark: count > 0 ? undefined : signOf(line) }
+  return { id: conversation.id, label: words.named(conversation.id), to: addressOf({ conversation: conversation.id }), count, unread, mark: count > 0 ? undefined : signOf(line) }
 }
 const groups = computed<NavGroup[]>(() => {
   const own = [...new Set(lines.value.flatMap(({ conversation }) => state.seats[conversation.id]?.section ?? []))]
@@ -40,11 +39,6 @@ const groups = computed<NavGroup[]>(() => {
     { label: t('chat.nav.directs'), items: lines.value.filter(({ conversation }) => conversation.kind === 'direct').map(itemOf) },
   ].filter(({ items }) => items.length > 0)
 })
-/** The one person of a direct conversation: their face stands in place of the sign. */
-function faceOf(id: Id | undefined): Person | undefined {
-  const conversation = id === undefined ? undefined : state.conversations[id]
-  return conversation?.kind === 'direct' && conversation.people.length === 1 ? personOf(state, conversation.people[0]!) : undefined
-}
 
 // ---- your order, and what one does with a channel ----
 const acts = useRoomActs()
@@ -62,10 +56,7 @@ const unlessNone = (event: Event): void => { if (pointed.value === undefined) ev
   <div data-region="conversations">
     <ContextMenu :items="pointed ? menuOf(pointed) : []" :label="t('ui.actionsFor', { row: pointed ? words.where(pointed) : '' })">
       <NavList :entries="groups" :label="t('chat.nav.conversations')" size="sm" remember="chat.list" :row-attrs="(item) => attrsOf(item.id)" @contextmenu.capture="point" @pointerdown.capture="point" @contextmenu="unlessNone" @pointerdown="unlessNone">
-        <template #lead="{ item }">
-          <Avatar v-if="faceOf(item.id)" :name="faceOf(item.id)!.name" :status="faceOf(item.id)!.presence" size="xs" />
-          <Icon v-else :name="item.icon!" size="sm" />
-        </template>
+        <template #lead="{ item }"><PlaceSign :place="{ conversation: item.id! }" presence /></template>
         <template #groupEnd="{ group }"><Button v-if="group.label === words.heading(sections.rest)" size="sm" variant="ghost" class="add" :label="t('chat.channels.create')" :to="{ name: 'channels', query: { new: '' } }"><template #icon><Icon name="plus" size="sm" /></template></Button></template>
       </NavList>
     </ContextMenu>

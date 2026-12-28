@@ -1,21 +1,17 @@
 // A row of the start view: who, what they want from you, and where that stands.
 import { useI18n } from 'vue-i18n'
-import type { IconName } from '../../../../../../ui/Icon/icons'
 import type { ListItem } from '../../../../../../ui/ItemList/items'
 import type { Entry, Following } from '../../derive/catchup'
-import { nameOf } from '../../derive/places'
 import { firstName } from '../../derive/text'
-import { placeIcon } from '../../marks'
-import { state } from '../../state'
-import type { Moment } from '../../types'
+import type { Moment, Place } from '../../types'
 import { useWords } from '../../words'
 
 export interface Row extends ListItem {
   wants: string
   about: string
   at: Moment
-  /** Whose face stands before it; a place that is only followed has the icon of its kind. */
-  face?: string
+  /** Before it: the face of whoever wants something, or the sign of a place that is only followed. */
+  sign: { face: string } | { place: Place }
 }
 
 export function useLines() {
@@ -31,14 +27,12 @@ export function useLines() {
       default: return { wants: words.line(message), about: words.why(reason) }
     }
   }
-  const ofEntry = (entry: Entry): Row => ({ id: entry.id, title: entry.person.name, face: entry.person.name, end: words.when(entry.message.at), at: entry.message.at, unread: entry.unread > 0, ...linesOf(entry) })
+  const ofEntry = (entry: Entry): Row => ({ id: entry.id, title: entry.person.name, sign: { face: entry.person.name }, end: words.when(entry.message.at), at: entry.message.at, unread: entry.unread > 0, ...linesOf(entry) })
 
   /** What you follow is about the place, not about one person. */
   function ofFollowing({ id, place, message, person, unread }: Following): Row {
-    const thread = place.thread !== undefined
-    const icon: IconName = thread ? 'message-square' : placeIcon(state.conversations[place.conversation]!)
     return {
-      id, icon, title: thread ? words.titleOf(place) : nameOf(state, place.conversation), end: words.when(message.at), at: message.at, unread: unread > 0,
+      id, sign: { place }, title: place.thread === undefined ? words.named(place.conversation) : words.titleOf(place), end: words.when(message.at), at: message.at, unread: unread > 0,
       wants: t('chat.person.says', { name: person.app ? person.name : firstName(person), text: words.line(message) }),
       about: unread === 0 ? t('chat.catchUp.read') : t('chat.catchUp.news', unread),
     }

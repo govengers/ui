@@ -3,8 +3,8 @@ import type { PaletteGroup, PaletteResult } from '../../../../ui/blocks/CommandP
 import { postedIn, replacedBy, revisionOf } from './derive/files'
 import { labelOf, passageOf, searchFiles, searchMessages, searchPeople } from './derive/search'
 import { roomsOf } from './derive/channels'
-import { isMine, mine } from './derive/places'
-import { holds } from './derive/text'
+import { directWith, isMine, mine, personIn } from './derive/places'
+import { fold, holds } from './derive/text'
 import { state } from './state'
 import type { Channel, Id, Place } from './types'
 import type { Words } from './words'
@@ -14,6 +14,12 @@ export type Found = 'conversations' | 'people' | 'files' | 'messages' | 'all'
 /** Open channels one is not in: read before one joins. */
 const others = (): Channel[] => roomsOf(state).filter(({ joined, channel }) => !joined && channel.archivedAt === undefined).map(({ channel }) => channel)
 
+/** What begins with the text first: "se" means Seun before harbour-museum. */
+function begunBy(text: string, results: PaletteResult[]): PaletteResult[] {
+  const begins = ({ label }: PaletteResult): boolean => fold(label).split(/[^\p{L}\d]+/u).some((word) => word.startsWith(fold(text.replace(/^[#@]/, '').trim())))
+  return [...results.filter(begins), ...results.filter((result) => !begins(result))]
+}
+
 /** The query of the search view: these words, in one conversation or everywhere. */
 const queryOf = (q: string, place?: Id): string => new URLSearchParams({ q, ...(place === undefined ? {} : { in: place }) }).toString()
 
@@ -21,8 +27,9 @@ const queryOf = (q: string, place?: Id): string => new URLSearchParams({ q, ...(
 export function findGroups(t: (key: string, named?: Record<string, unknown>) => string, words: Words, here?: Id): PaletteGroup[] {
   const group = (key: Found, find: (text: string) => PaletteResult[]): PaletteGroup => ({ key, label: t(`chat.search.${key}`), search: async (_, text) => find(text).slice(0, key === 'messages' ? 6 : 4) })
   return [
-    group('conversations', (text) => [...mine(state), ...others()].filter(({ id }) => holds(text, labelOf(state, id))).map((each) => ({ id: each.id, label: labelOf(state, each.id), hint: each.kind !== 'channel' ? undefined : isMine(state, each.id) ? each.purpose : t('chat.search.notJoined', { purpose: each.purpose }) }))),
-    group('people', (text) => searchPeople(state, text).filter(({ id }) => id !== state.me).map((person) => ({ id: person.id, label: person.name, hint: person.role }))),
+    group('conversations', (text) => begunBy(text, [...mine(state), ...others()].filter(({ id }) => holds(text, labelOf(state, id))).map((each) => ({ id: each.id, label: words.named(each.id), hint: each.kind !== 'channel' ? personIn(state, each.id)?.role : isMine(state, each.id) ? each.purpose : t('chat.search.notJoined', { purpose: each.purpose }) })))),
+    // Whom you write with already stands above, as the conversation it leads to.
+    group('people', (text) => begunBy(text, searchPeople(state, text).filter(({ id }) => id !== state.me && directWith(state, [id]) === undefined).map((person) => ({ id: person.id, label: person.name, hint: person.role })))),
     group('files', (text) => searchFiles(state, text).map((file) => {
       const newer = replacedBy(state, file.id)
       const valid = newer === undefined ? (file.replaces === undefined ? undefined : t('chat.search.valid')) : t('chat.search.replaced', { revision: revisionOf(newer) ?? '' })

@@ -10,7 +10,7 @@ import type { ComposerMessage, ComposerSendOption } from '../../../../../ui/bloc
 import MessageList from '../../../../../ui/blocks/MessageList/MessageList.vue'
 import { useAct } from '../act'
 import { deliver, editMessage, deleteMessage } from '../commands/write'
-import { personOf } from '../derive/places'
+import { personIn, personOf } from '../derive/places'
 import type { Loading } from '../server'
 import { addressOf } from '../places'
 import { useCovers } from '../room'
@@ -69,7 +69,7 @@ useLift(useTemplateRef<HTMLElement>('foot'), () => props.beside)
 const authorOf = (from: Id): { name: string } => ({ name: personOf(state, from).name })
 const channel = computed(() => { const at = talk.conversation.value; return at?.kind === 'channel' && props.place.thread === undefined ? at : undefined })
 /** The one other person of a direct conversation. */
-const person = computed(() => { const at = talk.conversation.value; return at?.kind === 'direct' && at.people.length === 1 && props.place.thread === undefined ? state.people[at.people[0]!] : undefined })
+const person = computed(() => (props.place.thread === undefined ? personIn(state, props.place.conversation) : undefined))
 const { opened: talks } = useTalking()
 const page = useTemplateRef<HTMLElement>('page')
 const covers = useCovers(() => page.value)

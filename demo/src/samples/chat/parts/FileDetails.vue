@@ -11,13 +11,13 @@ import Icon from '../../../../../ui/Icon/Icon.vue'
 import Menu from '../../../../../ui/Menu/Menu.vue'
 import { olderThan, postedIn, revisionOf, validOf } from '../derive/files'
 import { placeOf } from '../derive/places'
-import { placeIcon } from '../marks'
 import { canShow, drawnOf, hrefOf } from '../pictures'
 import { addressOf } from '../places'
 import { state } from '../state'
 import type { FileItem, Id } from '../types'
 import { useWords } from '../words'
 import FilePicture from './FilePicture.vue'
+import PlaceSign from './PlaceSign.vue'
 import type { FileWork } from './fileWork'
 
 const props = defineProps<{ file: FileItem; work: FileWork; /** It stands over the page already, large. */ bare?: boolean }>()
@@ -63,7 +63,7 @@ const facts = computed((): Description[] => {
       <h3>{{ t('chat.file.posted') }}</h3>
       <ul>
         <li v-for="message in posted" :key="message.id">
-          <RouterLink :to="addressOf(placeOf(message), message.id)"><Icon :name="message.thread === undefined ? placeIcon(state.conversations[message.in]!) : 'message-square'" size="sm" /><span class="name">{{ message.thread === undefined ? words.named(message.in) : words.titleOf(placeOf(message)) }}</span><time :datetime="message.at">{{ words.when(message.at) }}</time></RouterLink>
+          <RouterLink :to="addressOf(placeOf(message), message.id)"><PlaceSign :place="placeOf(message)" /><span class="name">{{ message.thread === undefined ? words.named(message.in) : words.titleOf(placeOf(message)) }}</span><time :datetime="message.at">{{ words.when(message.at) }}</time></RouterLink>
         </li>
       </ul>
     </section>

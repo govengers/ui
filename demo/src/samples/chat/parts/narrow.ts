@@ -2,7 +2,7 @@
 // from the state; what is ticked becomes the filters of derive/.
 import type { FacetClause, FacetDefinition } from '../../../../../ui/blocks/FacetFilter/facets'
 import { rangeToDays } from '../../../../../ui/blocks/RangePicker/range'
-import { personOf } from '../derive/places'
+import { personIn, personOf } from '../derive/places'
 import { placeIcon } from '../marks'
 import { state } from '../state'
 import type { Id, Moment } from '../types'
@@ -15,7 +15,7 @@ export const personFacet = (t: Translate, people: readonly Id[]): FacetDefinitio
 })
 export const placeFacet = (t: Translate, words: Words, places: readonly Id[]): FacetDefinition => ({
   key: 'in', label: t('chat.narrow.in'),
-  values: [...new Set(places)].map((id) => ({ value: id, label: words.where(id), icon: placeIcon(state.conversations[id]!) })).sort((one, other) => one.label.localeCompare(other.label)),
+  values: [...new Set(places)].map((id) => ({ value: id, label: words.where(id), ...(personIn(state, id) ? { avatar: true } : { icon: placeIcon(state.conversations[id]!) }) })).sort((one, other) => one.label.localeCompare(other.label)),
 })
 export const timeFacet = (t: Translate): FacetDefinition => ({ key: 'at', label: t('chat.narrow.at'), type: 'date', presets: ['today', 'yesterday', 'thisWeek', 'lastWeek', 'last30Days'] })
 

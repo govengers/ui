@@ -6,7 +6,7 @@ defineProps<{ row: Row }>()
 </script>
 
 <template>
-  <span class="wants" :data-quiet="row.face === undefined || undefined">{{ row.wants }}</span>
+  <span class="wants" :data-quiet="'place' in row.sign || undefined">{{ row.wants }}</span>
   <span class="about">{{ row.about }}</span>
 </template>
 

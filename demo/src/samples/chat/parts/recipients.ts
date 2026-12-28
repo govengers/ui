@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import type { ListOption } from '../../../../../ui/listbox'
 import { openDirect } from '../commands/channels'
 import { guestsIn } from '../derive/files'
-import { directWith, isChannel, memberCount, mine } from '../derive/places'
+import { directWith, isChannel, memberCount, mine, personIn } from '../derive/places'
 import { peopleOf } from '../derive/search'
 import { placeIcon } from '../marks'
 import { state, type Inverse } from '../state'
@@ -27,8 +27,8 @@ export function useRecipients(): ComputedRef<ListOption[]> {
 
 /** The option of a conversation. */
 export const recipientOf = (conversation: Id): string => {
-  const at = state.conversations[conversation]
-  return at?.kind === 'direct' && at.people.length === 1 ? person(at.people[0]!) : conversation
+  const alone = personIn(state, conversation)
+  return alone ? person(alone.id) : conversation
 }
 /** The conversation of an option, opened when it is not there yet; `back` closes it again. */
 export function conversationWith(recipient: string): { id: Id; back: Inverse } {

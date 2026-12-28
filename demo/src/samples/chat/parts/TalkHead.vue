@@ -6,11 +6,12 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import { useNow } from '../../../../../ui/now'
 import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
+import { personIn } from '../derive/places'
 import { addressOf } from '../places'
 import type { Talk } from '../talk'
 import { later, momentOf } from '../time'
 import { state } from '../state'
-import type { Person, Place } from '../types'
+import type { Place } from '../types'
 import { useWords } from '../words'
 import ThreadTitle from './ThreadTitle.vue'
 
@@ -25,10 +26,7 @@ const title = computed(() => words.titleOf(props.place))
 /** The first message of a thread that is still there: it can be given a name. */
 const named = computed(() => (props.place.thread !== undefined && props.talk.root.value?.deletedAt === undefined ? props.place.thread : undefined))
 /** The one other person of a direct conversation. */
-const person = computed<Person | undefined>(() => {
-  const at = props.talk.conversation.value
-  return at?.kind === 'direct' && at.people.length === 1 ? state.people[at.people[0]!] : undefined
-})
+const person = computed(() => personIn(state, props.place.conversation))
 /** Who they are, what they say of themselves, and their clock when it is not yours; what a channel is for. */
 const about = computed(() => {
   const at = props.talk.conversation.value

@@ -41,6 +41,12 @@ export function nameOf(state: State, conversation: Id): string {
   return found.people.length === 1 ? personOf(state, found.people[0]!).name : found.people.map((id) => firstName(personOf(state, id))).join(', ')
 }
 
+/** The one other person of a direct conversation: their face stands for it. */
+export function personIn(state: State, conversation: Id): Person | undefined {
+  const found = state.conversations[conversation]
+  return found?.kind === 'direct' && found.people.length === 1 ? personOf(state, found.people[0]!) : undefined
+}
+
 /** The direct conversation with exactly these people. */
 export const directWith = (state: State, people: readonly Id[]): Direct | undefined =>
   Object.values(state.conversations).find((each): each is Direct => each.kind === 'direct' && each.workspace === state.workspace && each.people.length === people.length && people.every((id) => each.people.includes(id)))

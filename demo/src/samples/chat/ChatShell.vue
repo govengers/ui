@@ -22,6 +22,7 @@ import { useNotices } from './notices'
 import { addressOf } from './places'
 import { useRegions } from './regions'
 import { usePhone, useWidth } from './room'
+import FoundSign from './parts/FoundSign.vue'
 import HuddleBar from './parts/HuddleBar.vue'
 import { isMine } from './derive/places'
 import { state } from './state'
@@ -103,7 +104,7 @@ useShortcuts(() => t('chat.keys.everywhere'), () => [
     </template>
     <slot />
   </AppShell>
-  <CommandPalette v-model:open="searching" :groups="groups" :commands="commandsIn(account.menu)" :nav="areas" :placeholder="t('chat.search.placeholder')" :storage-key="`chat.${state.workspace}`" @select="go" />
+  <CommandPalette v-model:open="searching" :groups="groups" :commands="commandsIn(account.menu)" :nav="areas" :placeholder="t('chat.search.placeholder')" :storage-key="`chat.${state.workspace}`" @select="go"><template #mark="{ pick }"><FoundSign :pick="pick" /></template></CommandPalette>
 </template>
 
 <style scoped>

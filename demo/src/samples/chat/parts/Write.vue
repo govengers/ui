@@ -14,7 +14,7 @@ import { useAct } from '../act'
 import { joinChannel } from '../commands/channels'
 import { scheduleMessage } from '../commands/write'
 import { laterTimes } from '../derive/later'
-import { memberCount } from '../derive/places'
+import { memberCount, personIn } from '../derive/places'
 import { usePhone } from '../room'
 import { state } from '../state'
 import type { Talk } from '../talk'
@@ -42,7 +42,7 @@ const inThread = computed(() => props.place.thread !== undefined)
 const channel = computed<Channel | undefined>(() => { const at = props.talk.conversation.value; return at?.kind === 'channel' ? at : undefined })
 
 /** Whoever reads this alone: it matters whether they work now. */
-const person = computed(() => { const at = props.talk.conversation.value; return at?.kind === 'direct' && at.people.length === 1 ? state.people[at.people[0]!] : undefined })
+const person = computed(() => personIn(state, props.place.conversation))
 
 /** Off by itself again after each reply: who ticks it means this one. */
 const inChannel = ref(false)
