@@ -37,10 +37,10 @@ export interface DragOptions<Spot> {
    * or `false`, is said as "could not be moved". `false` at once: it stands there already.
    */
   drop: (lift: { ids: Lift<Spot>['ids']; spot: Spot; mod: boolean }) => unknown
-  /** What it is called: "Wall paint", "3 invoices". */
+  /** What it is called: "Wall paint"; of several the pressed one first, "Wall paint and 2 more": so each grip has a name of its own. */
   name: (ids: readonly string[]) => string
-  /** A place in words: "Doing, position 2 of 4". */
-  where: (spot: Spot, ids: readonly string[]) => string
+  /** A place in words: "Doing, position 2 of 4". `mod`: Ctrl or Cmd is held, where that makes it another move. */
+  where: (spot: Spot, ids: readonly string[], mod: boolean) => string
   /** The whole selection when a selected one is lifted. */
   along?: (id: string) => readonly string[]
   /**
@@ -48,7 +48,10 @@ export interface DragOptions<Spot> {
    * the thing, which moves along itself.
    */
   target?: (spot: Spot) => HTMLElement | null | undefined
-  /** What hangs at the pointer: a copy with a count (default), only the name, or nothing where the thing itself moves. */
+  /**
+   * What hangs at the pointer: a copy (default), only the name, or nothing where the thing itself moves. Several have
+   * their name in any case: a copy of one of them would cover the places of the others.
+   */
   ghost?: 'copy' | 'label' | 'none'
 }
 
@@ -59,7 +62,7 @@ const edge = 48
 const stepKeys: readonly string[] = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown'] satisfies StepKey[]
 const controls = 'button, input, textarea, select, label, summary, [contenteditable]:not([contenteditable="false"]), [role="menu"]'
 
-interface Press { id: string; pointer: number; touch: boolean; startX: number; startY: number; x: number; y: number; box: DOMRect; /** It had the focus when it was lifted. */ held?: boolean; timer?: ReturnType<typeof setTimeout> }
+interface Press { id: string; pointer: number; touch: boolean; startX: number; startY: number; x: number; y: number; /** How far it went to each side: left, top, right, bottom. */ far: [number, number, number, number]; box: DOMRect; /** It had the focus when it was lifted. */ held?: boolean; timer?: ReturnType<typeof setTimeout> }
 
 /**
  * Bind `item(id)` to every thing that can be moved and `grip(id)` to its handle, render `<Words />` once
@@ -93,10 +96,12 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
     const ids = together(id)
     const spot = options.from(id, ids)
     if (spot === undefined) return false
+    // What is lifted now has the focus, whatever is still on its way.
+    kept = undefined
     const { width = 0, height = 0 } = press?.box ?? {}
     lift.value = { ids, by, spot, moved: false, mod: false, size: { width, height } }
     if (!document.getElementById(help)) console.warn('useDrag: <Words /> is not on the page, so a screen reader hears nothing of this')
-    said.value = t('ui.cardLifted', { card: options.name(ids), where: options.where(spot, ids) })
+    said.value = t('ui.cardLifted', { card: options.name(ids), where: options.where(spot, ids, false) })
     return true
   }
 
@@ -131,7 +136,8 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
   /** Answers whether it went, when that is known. */
   function deliver(ids: Lift<Spot>['ids'], spot: Spot, mod: boolean, refocus: boolean): Promise<boolean> {
     // In words before it is done: after it, the places have moved on.
-    const words = { card: options.name(ids), where: options.where(spot, ids) }
+    const where = options.where(spot, ids, mod)
+    const card = options.name(ids)
     const next = refocus ? besides(ids) : undefined
     let answer: unknown
     try {
@@ -145,13 +151,13 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
       stay(ids, refocus)
       return Promise.resolve(false)
     }
-    said.value = t('ui.cardMoved', words)
+    said.value = t('ui.cardMoved', { card, where })
     const mine = {}
     for (const id of ids) latest.set(id, mine)
     const settled = Promise.resolve(answer).then((went) => went !== false, () => false).then((went) => {
-      // What was moved again meanwhile is not back: the others are named.
-      const [first, ...rest] = ids.filter((id) => latest.get(id) === mine)
-      if (!went && first !== undefined) said.value = t('ui.moveFailed', rest.length + 1 === ids.length ? words : { card: options.name([first, ...rest]) })
+      // What was moved again meanwhile is not back in its place; the others that went along are.
+      const [first, ...others] = ids.filter((id) => latest.get(id) === mine)
+      if (!went && first !== undefined) said.value = t('ui.moveFailed', { card: others.length === ids.length - 1 ? card : options.name([first, ...others]) })
       for (const id of ids) if (latest.get(id) === mine) latest.delete(id)
       return went
     })
@@ -192,7 +198,7 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
   // A move takes the grip out of the page and puts it back elsewhere, and the focus is lost with it. It
   // returns after each render until the move was answered, never later: a push after that must not pull it
   // or scroll. A press anywhere, or a focus the person puts elsewhere, ends that at once.
-  let kept: { id: string } | undefined
+  let kept: { id: string; /** Who has it while the thing is not on the page. */ instead?: HTMLElement | undefined } | undefined
   function restoreFocus(): void {
     const id = kept?.id ?? (lift.value?.by === 'keyboard' ? lift.value.ids[0] : undefined)
     const grip = id === undefined ? null : gripOf(id)
@@ -200,19 +206,24 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
     if (!grip || focused === grip) return
     // The closed menu the move was chosen from gives the focus to its trigger; that is still the move's.
     const trigger = kept !== undefined && focused?.matches('[aria-haspopup]') && focused.closest('[data-drag-item]') === itemOf(kept.id)
-    if (focused === null || focused === document.body || trigger) grip.focus()
+    if (focused === null || focused === document.body || focused === kept?.instead || trigger) grip.focus()
     else kept = undefined
   }
   function keepFocus(id: string, until: Promise<unknown> = Promise.resolve(), next: readonly string[] = []): void {
-    const mine = { id }
+    const mine: NonNullable<typeof kept> = { id }
     kept = mine
-    void nextTick(restoreFocus)
-    void until.then(() => nextTick(() => {
+    const settle = (): void => {
       restoreFocus()
-      if (kept !== mine) return
-      kept = undefined
-      // It went into something and is not here any more: the one after it takes the focus, else the one before.
-      if (itemOf(id) === null && (document.activeElement ?? document.body) === document.body) next.map(gripOf).find((grip) => grip !== null)?.focus()
+      // It went into something and is not here any more: the one after it takes the focus, else the one before. At once,
+      // the answer may take its time; refused, it comes back and has the focus again.
+      if (kept !== mine || itemOf(id) !== null || (document.activeElement ?? document.body) !== document.body) return
+      mine.instead = next.map(gripOf).find((grip) => grip !== null) ?? undefined
+      mine.instead?.focus()
+    }
+    void nextTick(settle)
+    void until.then(() => nextTick(() => {
+      settle()
+      if (kept === mine) kept = undefined
     }))
   }
   /** The things after the one that goes, then the ones before it, the nearest first. */
@@ -235,7 +246,7 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
 
   function onKeydown(event: KeyboardEvent, id: string, button: boolean): void {
     const current = lift.value
-    if (event.isComposing || event.defaultPrevented || (current && current.ids[0] !== id)) return
+    if (event.isComposing || event.defaultPrevented || (current && (current.ids[0] !== id || current.by === 'pointer'))) return
     // A control in a thing that takes the keys itself, a checkbox or a button at its end, keeps its Space.
     if (!button && (event.target as Element).closest(`${controls}, [data-drag-item]`) !== event.currentTarget) return
     setMod(event)
@@ -252,13 +263,14 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
       return putDown(false)
     }
     if (!stepKeys.includes(event.key)) return
-    const spot = options.step(event.key as StepKey, current, event.shiftKey)
+    // Not moved yet it is where it is now: somebody else may have moved it since it was lifted.
+    const spot = options.step(event.key as StepKey, current.moved ? current : { ...current, spot: home(current.ids) }, event.shiftKey)
     if (spot === undefined) return
     event.preventDefault()
     // A piece that listens for the arrows itself (a list, a grid) does not move on as well.
     event.stopPropagation()
     aim(spot)
-    said.value = options.where(spot, current.ids)
+    said.value = options.where(spot, current.ids, current.mod)
     keepFocus(id)
     void nextTick(() => (options.target?.(spot) ?? itemOf(id))?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }))
   }
@@ -290,7 +302,7 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
     const control = target.closest(controls)
     if (!onGrip && control && control !== event.currentTarget && (event.currentTarget as Element).contains(control)) return
     const { pointerId, clientX: x, clientY: y } = event
-    press = { id, pointer: pointerId, touch: event.pointerType === 'touch', startX: x, startY: y, x, y, box: (event.currentTarget as HTMLElement).getBoundingClientRect() }
+    press = { id, pointer: pointerId, touch: event.pointerType === 'touch', startX: x, startY: y, x, y, far: [x, y, x, y], box: (event.currentTarget as HTMLElement).getBoundingClientRect() }
     // On a finger's way over the list; the grip has `touch-action: none` and needs no wait.
     if (press.touch && !onGrip) press.timer = setTimeout(startDrag, longPress)
     listen(true)
@@ -307,7 +319,7 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
     if (!pickUp(press.id, 'pointer')) return letGo()
     const { ids } = lift.value!
     const item = itemOf(press.id)
-    if (item && options.ghost !== 'none') ghost.show(item, press, ids.length, options.ghost === 'label' || item.matches('tr') ? options.name(ids) : undefined)
+    if (item && options.ghost !== 'none') ghost.show(item, press, options.ghost === 'label' || ids.length > 1 || item.matches('tr') ? options.name(ids) : undefined)
     frame = requestAnimationFrame(follow)
   }
 
@@ -320,6 +332,7 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
     if (!press || event.pointerId !== press.pointer) return
     press.x = event.clientX
     press.y = event.clientY
+    press.far = [Math.min(press.far[0], press.x), Math.min(press.far[1], press.y), Math.max(press.far[2], press.x), Math.max(press.far[3], press.y)]
     const far = Math.hypot(press.x - press.startX, press.y - press.startY)
     if (press.timer !== undefined) {
       if (far > 2 * threshold) letGo()
@@ -399,6 +412,10 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
         if (after.type === 'pointerup') swallowClick()
       }
       for (const type of ends) window.addEventListener(type, once, true)
+    } else if (event.key === ' ' || event.key === 'Enter') {
+      // The thing in the hand may have the focus: the pointer has it, and no key drops it or opens its menu.
+      event.preventDefault()
+      event.stopPropagation()
     } else setMod(event)
   }
   /** While something is pressed the browser neither selects text, nor drags a link, nor opens its menu for a finger that rests, nor scrolls under a drag. */
@@ -428,8 +445,8 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
   /** Holding still near an edge scrolls on, and what lies under the pointer changes. */
   function follow(time: number): void {
     if (!press || !dragging()) return
-    // Only the way the pointer went: what was picked up at the edge does not run off at once.
-    if (scrollNear(press.x, press.y, press.x - press.startX, press.y - press.startY, Math.min(3, (time - last) / 16.7), itemOf(press.id))) look()
+    // Only the way the pointer went, from the furthest it was: what was picked up at the edge does not run off at once.
+    if (scrollNear(press, Math.min(3, (time - last) / 16.7), itemOf(press.id))) look()
     last = time
     frame = requestAnimationFrame(follow)
   }
@@ -508,45 +525,54 @@ const latePush = 2000
 
 /**
  * Where things stand that were moved, until the data itself says so. Lay `places` over it before drawing. They hold
- * until the answer; then a refused one falls back, and one that went well stays until `there` finds it in `data`. Without
+ * until the answer; then a refused one falls back to where it was sent before, or to the data, and one that went well stays until `there` finds it in `data`. Without
  * that it would jump back for a moment, or be another button and lose the focus.
  */
 export function useSent<Place>(data: () => unknown, there: (id: string, place: Place) => boolean) {
   interface Sent { place: Place; by: object }
-  const sent = shallowRef<ReadonlyMap<string, Sent>>(new Map())
+  /** Of each thing where it was sent, one after the other: the last one shows, and when that is refused the one before. */
+  const sent = shallowRef<ReadonlyMap<string, readonly Sent[]>>(new Map())
   const done = new Set<() => void>()
   watch(data, () => { for (const look of [...done]) look() }, { flush: 'sync' })
+  const last = (id: string): Sent | undefined => sent.value.get(id)?.at(-1)
   return {
-    places: computed((): ReadonlyMap<string, Place> => new Map([...sent.value].map(([id, { place }]) => [id, place]))),
-    /** `refused` hears of a failure, and which of them are back; not of what was moved again since. */
+    places: computed((): ReadonlyMap<string, Place> => new Map([...sent.value].map(([id, ways]) => [id, ways.at(-1)!.place]))),
+    /** `refused` hears of a failure and of what fell back with it: nothing of what was moved again since. */
     send(places: ReadonlyMap<string, Place>, answer: Promise<unknown>, refused: (failure: unknown, ids: readonly [string, ...string[]]) => void): void {
       const by = {}
-      sent.value = new Map([...sent.value, ...[...places].map(([id, place]) => [id, { place, by }] as const)])
-      /** What was moved again meanwhile stays where that one put it. */
-      const release = (which: (id: string, place: Place) => boolean): void => {
-        const rest = [...sent.value].filter(([id, each]) => each.by !== by || !which(id, each.place))
-        if (rest.length < sent.value.size) sent.value = new Map(rest)
+      sent.value = new Map([...sent.value, ...[...places].map(([id, place]) => [id, [...(sent.value.get(id) ?? []), { place, by }]] as const)])
+      /** This way is over, for the things it is over for: one that went is newer than all before it, a refused one leaves them. */
+      const release = (which: (id: string, place: Place) => boolean, went = true): void => {
+        let gone = false
+        const rest = [...sent.value].flatMap(([id, ways]) => {
+          const at = ways.findIndex((way) => way.by === by)
+          if (at < 0 || !which(id, ways[at]!.place)) return [[id, ways] as const]
+          gone = true
+          const left = [...(went ? [] : ways.slice(0, at)), ...ways.slice(at + 1)]
+          return left.length > 0 ? [[id, left] as const] : []
+        })
+        if (gone) sent.value = new Map(rest)
       }
-      const end = (): void => {
+      const end = (went = true): void => {
         done.delete(look)
         clearTimeout(timer)
-        release(() => true)
+        release(() => true, went)
       }
       /** Each by itself: a push may bring one thing now and what gave way to it later. */
       const look = (): void => {
         release(there)
-        if (![...sent.value.values()].some((each) => each.by === by)) end()
+        if (![...sent.value.values()].some((ways) => ways.some((way) => way.by === by))) end()
       }
       let timer: ReturnType<typeof setTimeout> | undefined
       void answer.then((went) => {
-        if (went === false) return end()
+        if (went === false) return end(false)
         done.add(look)
         timer = setTimeout(end, latePush)
         look()
       }, (failure: unknown) => {
-        const [first, ...rest] = [...sent.value].flatMap(([id, each]) => (each.by === by ? [id] : []))
-        if (first !== undefined) refused(failure, [first, ...rest])
-        end()
+        const [first, ...others] = [...places.keys()].filter((id) => last(id)?.by === by)
+        end(false)
+        if (first !== undefined) refused(failure, [first, ...others])
       })
     },
   }
@@ -568,7 +594,7 @@ function createGhost() {
     box = undefined
   }
 
-  function show(item: HTMLElement, press: Press, count: number, label: string | undefined): void {
+  function show(item: HTMLElement, press: Press, label: string | undefined): void {
     remove()
     box = document.createElement('div')
     box.dataset['dragGhost'] = label === undefined ? 'copy' : 'label'
@@ -579,13 +605,16 @@ function createGhost() {
     Object.assign(box.style, { position: 'fixed', inset: '0 auto auto 0', zIndex: 'var(--ui-z-overlay)', margin: '0', padding: '0', border: '0', overflow: 'visible', background: 'none', color: 'inherit', pointerEvents: 'none' })
     if (label === undefined) {
       const [byX, byY] = [press.box.left - press.startX, press.box.top - press.startY]
-      hang = (x, y) => [x + byX, y + byY]
+      // A row as wide as a phone stays in sight: pressed at its end it would take its beginning out of the window.
+      const [rim, spare] = [8, window.innerWidth - press.box.width]
+      const across = (left: number): number => (press.box.width < window.innerWidth / 2 ? left : Math.min(Math.max(left, Math.min(rim, spare - rim)), Math.max(rim, spare - rim)))
+      hang = (x, y) => [across(x + byX), y + byY]
       Object.assign(box.style, { width: `${press.box.width}px`, height: `${press.box.height}px` })
-      box.append(copyOf(item), ...(count > 1 ? [badge(count)] : []))
+      box.append(copyOf(item))
     } else {
       const name = document.createElement('div')
       name.textContent = label
-      Object.assign(name.style, { ...raised, maxWidth: 'min(20rem, calc(100vw - 2 * var(--ui-space-4)))', padding: 'var(--ui-space-2) var(--ui-space-3)', fontSize: 'var(--ui-text-sm)', fontWeight: 'var(--ui-weight-medium)', overflowWrap: 'anywhere' })
+      Object.assign(name.style, { ...raised, width: 'max-content', maxWidth: 'min(20rem, calc(100vw - 2 * var(--ui-space-4)))', padding: 'var(--ui-space-2) var(--ui-space-3)', fontSize: 'var(--ui-text-sm)', fontWeight: 'var(--ui-weight-medium)', overflowWrap: 'anywhere' })
       box.append(name)
     }
     // A table takes no other element into its rows.
@@ -666,13 +695,6 @@ function giveGround(copy: HTMLElement): void {
   } else if (/^rgba|\/ /.test(own)) copy.style.background = `linear-gradient(${own}, ${own}), var(--ui-raised)`
 }
 
-function badge(count: number): HTMLElement {
-  const mark = document.createElement('span')
-  mark.textContent = String(count)
-  Object.assign(mark.style, { position: 'absolute', insetBlockStart: 'calc(-1 * var(--ui-space-3))', insetInlineEnd: 'calc(-1 * var(--ui-space-3))', display: 'grid', placeItems: 'center', minWidth: 'var(--ui-space-6)', height: 'var(--ui-space-6)', paddingInline: 'var(--ui-space-1)', borderRadius: 'var(--ui-radius-pill)', background: 'var(--ui-accent)', color: 'var(--ui-on-accent)', fontSize: 'var(--ui-text-xs)', fontWeight: 'var(--ui-weight-semibold)' })
-  return mark
-}
-
 // ---- Scrolling ----
 
 /**
@@ -680,7 +702,7 @@ function badge(count: number): HTMLElement {
  * something moved. The scrollers of the lifted thing also go on while the pointer is a little past their edge:
  * on a phone that is where a finger rests, in the margin beside the list.
  */
-function scrollNear(x: number, y: number, wentX: number, wentY: number, frames: number, item: HTMLElement | null): boolean {
+function scrollNear({ x, y, far: [minX, minY, maxX, maxY] }: Press, frames: number, item: HTMLElement | null): boolean {
   const page = document.scrollingElement ?? document.documentElement
   const { innerWidth, innerHeight } = window
   const [atX, atY] = [Math.min(innerWidth - 1, Math.max(0, x)), Math.min(innerHeight - 1, Math.max(0, y))]
@@ -696,17 +718,17 @@ function scrollNear(x: number, y: number, wentX: number, wentY: number, frames: 
     const under = atX >= left && atX <= right && atY >= top - edge && atY <= bottom + edge
     // What sticks to an edge covers it: the zone begins beside it (`scroll-padding` says how much, for the page base.css does).
     const covered = (padding: string): number => parseFloat(padding) || 0
-    if (!across && beside && scrolls(style.overflowX)) across = scroll(box, 'scrollLeft', speed(x, Math.max(0, left + covered(style.scrollPaddingLeft)), Math.min(innerWidth, right - covered(style.scrollPaddingRight)), wentX) * frames)
-    if (!down && under && scrolls(style.overflowY)) down = scroll(box, 'scrollTop', speed(y, Math.max(0, top + covered(style.scrollPaddingTop)), Math.min(innerHeight, bottom - covered(style.scrollPaddingBottom)), wentY) * frames)
+    if (!across && beside && scrolls(style.overflowX)) across = scroll(box, 'scrollLeft', speed(x, Math.max(0, left + covered(style.scrollPaddingLeft)), Math.min(innerWidth, right - covered(style.scrollPaddingRight)), minX, maxX) * frames)
+    if (!down && under && scrolls(style.overflowY)) down = scroll(box, 'scrollTop', speed(y, Math.max(0, top + covered(style.scrollPaddingTop)), Math.min(innerHeight, bottom - covered(style.scrollPaddingBottom)), minY, maxY) * frames)
   }
   return across || down
 }
 
-/** Px per frame: 4 at the inner end of the zone, 16 at the edge and beyond it. */
-function speed(at: number, start: number, end: number, went: number): number {
+/** Px per frame: 4 at the inner end of the zone, 16 at the edge and beyond it. `least` and `most`: between them the pointer was. */
+function speed(at: number, start: number, end: number, least: number, most: number): number {
   const zone = Math.min(edge, (end - start) / 4)
   const depth = at < start + zone ? at - start - zone : at > end - zone ? at - end + zone : 0
-  if (depth === 0 || Math.sign(depth) !== Math.sign(went) || Math.abs(went) < 2 * threshold) return 0
+  if (depth === 0 || (depth < 0 ? most - at : at - least) < 2 * threshold) return 0
   return Math.sign(depth) * (4 + 12 * Math.min(1, Math.abs(depth) / zone))
 }
 

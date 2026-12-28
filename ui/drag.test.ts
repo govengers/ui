@@ -322,16 +322,37 @@ describe('at the edges', () => {
     pointer(window, 'pointerup', 60, { clientX: 215 })
     document.elementFromPoint = was
   })
+  test('taken at the very edge it scrolls back there after it was away, not at once', async () => {
+    const { row } = list()
+    const scroller = view.root.querySelector('ul')!
+    scroller.style.overflowX = 'auto'
+    scroller.getBoundingClientRect = () => rect(0, 0, 200, 160)
+    for (const [side, size] of [['scrollWidth', 600], ['clientWidth', 200]] as const) Object.defineProperty(scroller, side, { value: size })
+    scroller.scrollTo = ((to: ScrollToOptions) => { scroller.scrollLeft = Math.max(0, to.left!) }) as typeof scroller.scrollTo
+    scroller.scrollLeft = 300
+    const was = document.elementFromPoint
+    document.elementFromPoint = () => document.body
+    pointer(row('b'), 'pointerdown', 60, { clientX: 3 })
+    pointer(window, 'pointermove', 66, { clientX: 1 })
+    await new Promise((done) => setTimeout(done, 80))
+    expect(scroller.scrollLeft).toBe(300)
+    pointer(window, 'pointermove', 66, { clientX: 100 })
+    pointer(window, 'pointermove', 66, { clientX: 2 })
+    await new Promise((done) => setTimeout(done, 80))
+    expect(scroller.scrollLeft).toBeLessThan(300)
+    pointer(window, 'pointerup', 66, { clientX: 2 })
+    document.elementFromPoint = was
+  })
 })
 
 describe('several at once', () => {
-  test('go together as one, with their number at the pointer', async () => {
+  test('go together as one, with their name at the pointer: a copy of one would cover the places of the others', async () => {
     const { row, order } = list({ along: () => ['a', 'c'] })
     pointer(row('c'), 'pointerdown', 100)
     pointer(window, 'pointermove', 110)
     await nextTick()
     // Two are left; it stands between them, where it was.
-    expect([order(), ghosts()[0]!.lastElementChild!.textContent]).toEqual(['(a)b(c)_d', '2'])
+    expect([order(), ghosts()[0]!.dataset['dragGhost'], ghosts()[0]!.textContent]).toEqual(['(a)b(c)_d', 'label', 'c and a'])
     pointer(window, 'pointermove', 150)
     pointer(window, 'pointerup', 150)
     await settle(1)
@@ -387,6 +408,17 @@ describe('what hangs at the pointer', () => {
     } finally {
       style.remove()
     }
+  })
+  test('a row as wide as a phone stays in the window, wherever it was taken', () => {
+    const { row } = list()
+    const was = window.innerWidth
+    window.innerWidth = 220
+    pointer(row('a'), 'pointerdown', 20, { clientX: 190 })
+    pointer(window, 'pointermove', 60, { clientX: 90 })
+    expect(ghosts()[0]!.style.transform).toBe('translate(8px, 40px)')
+    pointer(window, 'pointermove', 60, { clientX: 215 })
+    expect(ghosts()[0]!.style.transform).toBe('translate(12px, 40px)')
+    window.innerWidth = was
   })
   test('what it says changes with the place it is held over', async () => {
     let place = (): string => ''
@@ -541,6 +573,46 @@ describe('what the server says', () => {
     expect([await into('a'), await into('d')]).toEqual(['b', 'c'])
     expect(gone).toEqual(['a', 'd'])
   })
+  test('the next one has the focus before the server has answered, and a refusal gives it back', async () => {
+    const answers: ((went: boolean) => void)[] = []
+    const { grip, items } = list({ drop: ({ ids }) => {
+      const before = items.value
+      items.value = before.filter((item) => !ids.includes(item.id))
+      return new Promise((done) => answers.push((went) => { if (!went) items.value = before; done(went) }))
+    } })
+    const at = (): string | undefined => document.activeElement?.closest('li')?.id
+    grip('b').focus()
+    for (const press of [' ', 'ArrowDown', ' ']) key(grip('b'), press)
+    await settle(1)
+    expect(at()).toBe('c')
+    answers[0]!(false)
+    await settle(3)
+    expect(at()).toBe('b')
+  })
+  test('lifted and not moved yet it goes on from where somebody else has put it', () => {
+    const { grip, items, drag } = list()
+    key(grip('b'), ' ')
+    items.value = ['a', 'c', 'd', 'b'].map((id) => ({ id }))
+    key(grip('b'), 'ArrowUp')
+    expect(drag.lift.value?.spot).toBe(2)
+  })
+  test('the pointer has it: no key drops it or opens its menu', () => {
+    const { grip, drag } = list()
+    pointer(grip('b'), 'pointerdown', 60)
+    pointer(window, 'pointermove', 150)
+    key(grip('b'), ' ')
+    expect([drag.lift.value?.by, dropped.length]).toEqual(['pointer', 0])
+    pointer(window, 'pointerup', 150)
+    expect(dropped.length).toBe(1)
+  })
+  test('a place is told with the key that makes it another move, also when it is dropped', () => {
+    const told: boolean[] = []
+    const { row } = list({ where: (spot, _ids, mod) => { told.push(mod); return `${spot}` } })
+    pointer(row('b'), 'pointerdown', 60)
+    pointer(window, 'pointermove', 150, { ctrlKey: true })
+    pointer(window, 'pointerup', 150, { ctrlKey: true })
+    expect(told).toEqual([false, true])
+  })
   test('the keys scroll to the element of the place where there is one', async () => {
     const seen: string[] = []
     const { grip } = list({ target: (spot) => ({ scrollIntoView: () => seen.push(`folder ${spot}`) }) as unknown as HTMLElement })
@@ -620,19 +692,18 @@ test('beside each other from right to left the arrows and the places go that way
 })
 
 describe('on its way to the server', () => {
-  let back: string[][] = []
   const sending = () => {
     const data = ref<Record<string, string>>({})
     let sent!: ReturnType<typeof useSent<string>>
     view = mount(defineComponent(() => { sent = useSent<string>(() => data.value, (id, place) => data.value[id] === place); return () => h('i') }))
     const refused: unknown[] = []
-    back = []
+    const fell: unknown[] = []
     const send = (places: Record<string, string>) => {
       const answer = Promise.withResolvers<unknown>()
-      sent.send(new Map(Object.entries(places)), answer.promise, (failure, ids) => { refused.push(failure); back.push([...ids]) })
+      sent.send(new Map(Object.entries(places)), answer.promise, (failure, ids) => { refused.push(failure); fell.push(ids) })
       return answer
     }
-    return { data, refused, send, places: () => Object.fromEntries(sent.places.value) }
+    return { data, refused, fell, send, places: () => Object.fromEntries(sent.places.value) }
   }
   test('it stands at its new place until the data says so, also when that comes after the answer', async () => {
     const { data, send, places } = sending()
@@ -665,13 +736,38 @@ describe('on its way to the server', () => {
     await settle(1)
     expect([places(), refused]).toEqual([{}, ['no']])
   })
-  test('of several that were refused only the ones that are back are named', async () => {
-    const { send, places, refused } = sending()
-    const first = send({ a: 'one', b: 'one' })
+  test('refused, it falls back to where it was sent before, and not to what the data says', async () => {
+    const { data, send, places, refused } = sending()
+    data.value = { a: 'home' }
+    const [first, second] = [send({ a: 'one' }), send({ a: 'two' })]
+    // Accepted, but the data does not have it yet.
+    first.resolve(undefined)
+    await settle(1)
+    expect(places()).toEqual({ a: 'two' })
+    second.reject('no')
+    await settle(1)
+    expect([places(), refused]).toEqual([{ a: 'one' }, ['no']])
+    data.value = { a: 'one' }
+    expect(places()).toEqual({})
+  })
+  test('one that went is newer than all before it: a slow answer of the first brings nothing back', async () => {
+    const { data, send, places } = sending()
+    const [first, second] = [send({ a: 'one' }), send({ a: 'two' })]
+    second.resolve(undefined)
+    await settle(1)
+    data.value = { a: 'two' }
+    expect(places()).toEqual({})
+    first.resolve(undefined)
+    await settle(1)
+    expect(places()).toEqual({})
+  })
+  test('what went along and fell back is told, also when the first was moved again', async () => {
+    const { send, places, refused, fell } = sending()
+    const first = send({ a: 'one', b: 'pushed' })
     send({ a: 'two' })
     first.reject('no')
     await settle(1)
-    expect([places(), refused, back]).toEqual([{ a: 'two' }, ['no'], [['b']]])
+    expect([places(), refused, fell]).toEqual([{ a: 'two' }, ['no'], [['b']]])
   })
   test('a late no to a move that was followed by another says nothing', async () => {
     const { send, places, refused } = sending()

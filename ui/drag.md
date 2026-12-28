@@ -13,7 +13,7 @@ laws: [jakobs-law, fittss-law, doherty-threshold]
 # drag
 
 The lifting behind everything that is moved by hand. `useDrag()` decides when a press becomes a drag, shows
-what is in the hand with its number, scrolls at the edges, moves with the arrow keys, keeps the focus and tells
+what is in the hand, scrolls at the edges, moves with the arrow keys, keeps the focus and tells
 a screen reader each step. The piece says what a place is: an index, a column and an index, a folder, a day. A
 single file, `ui/drag.ts`.
 
@@ -51,9 +51,9 @@ Do not load:
 | `at(x, y, lift, elementOf)` | the place under the pointer, or undefined |
 | `step(key, lift, shift)` | the place an arrow, Home, End or Page key leads to; with Shift it may mean something else, the end of a bar instead of the bar |
 | `drop({ ids, spot, mod })` | puts it there. `false` at once: it stands there already. A rejected promise, or one of `false`: it could not be moved |
-| `name(ids)`, `where(spot, ids)` | "Wall paint", "3 stops"; "position 2 of 6" |
+| `name(ids)`, `where(spot, ids, mod)` | "Wall paint", of several the pressed one first, "Wall paint and 2 more", so that each grip has a name of its own; "position 2 of 6". `mod`: Ctrl or Cmd is held |
 | `along(id)` | the whole selection when a selected one is lifted |
-| `ghost` | `copy` (default) hangs a copy at the pointer, `label` only the name, `none` nothing: the thing itself moves |
+| `ghost` | `copy` (default) hangs a copy at the pointer, `label` only the name, `none` nothing: the thing itself moves. Several have their name in any case |
 | `target(spot)` | where things go into something else: the element of a place; the keys scroll to it |
 
 For a plain list `...inOrder(() => ids)` gives `from`, `at` and `step`; a place is an index then. More than 48 px
@@ -83,7 +83,7 @@ const shown = computed(() => withGap(stops.value, going.value, going.value?.spot
 </script>
 <template>
   <template v-for="entry in shown" :key="entry.kind === 'gap' ? 'gap' : entry.item.id">
-    <li v-if="entry.kind === 'gap'" aria-hidden="true" :style="{ height: `${drag.lift.value!.size.height * lifted.length}px` }" />
+    <li v-if="entry.kind === 'gap'" aria-hidden="true" :style="{ height: `${lifted.length * drag.lift.value!.size.height}px` }" />
     <li v-else v-bind="drag.item(entry.item.id)" :data-hidden="entry.hidden || undefined">
       <Menu :items="waysOf(entry.item)">
         <template #trigger="{ toggle, expanded }">
@@ -94,12 +94,17 @@ const shown = computed(() => withGap(stops.value, going.value, going.value?.spot
   </template>
   <drag.Words />
 </template>
+<style scoped>
+[data-hidden] { display: none; }
+[data-lifted="pointer"] { opacity: var(--ui-disabled-opacity); }
+</style>
 ```
 
 `useSent(data, there)` holds what was moved at its new place while it is on its way: lay its `places` over the data
 before drawing, and give `send(places, answer, refused)` the promise in `drop`. They hold until the answer, then until
-`there(id, place)` finds it in `data`, two seconds at most: a push may come after its answer, and bring one thing before another. What was moved again
-meanwhile is left alone.
+`there(id, place)` finds it in `data`, two seconds at most: a push may come after its answer, and bring one thing before
+another. Refused, a thing falls back to where it was sent before, else to the data, and `refused(failure, ids)` hears
+which ones did: none that was moved again meanwhile.
 
 `withGap(items, lift, index, lifted)` is the list as it is to be drawn: a gap at the place, the originals hidden. Until
 `lift.moved`, and where there is no `spot`, give it null: letting go leaves the list as it is, and so it is drawn, also
@@ -117,13 +122,14 @@ when the things in the hand do not stand beside each other (the demo).
 - Escape, or a drop over nothing, puts it back; the button that is still down then opens nothing. Before it became a
   drag Escape ends the press, too.
 - The focus stays with a thing that had it when it was pressed, also where it lands; one that had none gets none.
-  When it went into something and is not here any more, the next one has it, or the one before.
+  When it went into something and is not here any more, the next one has it at once, or the one before; a refusal
+  gives it back.
 
 ## Keys
 
 - A button or a field in a thing keeps its own Space.
 - On the grip: Space or Enter lifts, the arrows move, Space or Enter puts it down, Escape puts it back. So does
-  leaving the grip.
+  leaving the grip. While a pointer drags the keys do nothing, except Escape.
 
 ## Motion
 

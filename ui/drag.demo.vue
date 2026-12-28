@@ -23,7 +23,7 @@ const stops = ref([
   { id: 's6', name: 'Bakery Lindqvist', what: 'Counter front', minutes: 40 },
 ])
 const chosen = ref<string[]>([])
-const nameOf = (ids: readonly string[]) => (ids.length === 1 ? stops.value.find((stop) => stop.id === ids[0])!.name : `${ids.length} stops`)
+const nameOf = ([first, ...others]: readonly string[]) => `${stops.value.find((stop) => stop.id === first)!.name}${others.length > 0 ? ` and ${others.length} more` : ''}`
 const placed = (ids: readonly string[], spot: number) => {
   const others = stops.value.filter((stop) => !ids.includes(stop.id))
   return [...others.slice(0, spot), ...stops.value.filter((stop) => ids.includes(stop.id)), ...others.slice(spot)]
@@ -44,22 +44,27 @@ const order = useDrag({
     const before = stops.value
     const after = placed(ids, spot)
     if (after.every((stop, at) => stop === before[at])) return false
-    return change({ text: `Moved ${nameOf(ids)}`, do: () => void (stops.value = after), undo: () => void (stops.value = before) })
+    return change({ text: `Moved ${nameOf(ids)} to ${whereOf(spot, ids)}`, do: () => void (stops.value = after), undo: () => void (stops.value = before) })
   },
   name: nameOf,
-  where: (aimed, ids) => {
-    // Somebody else may have taken a stop off the tour since it was aimed there.
-    const spot = Math.min(aimed, stops.value.length - ids.length)
-    const after = placed(ids, spot)
-    return `${t('ui.dragPosition', { n: ids.length === 1 ? spot + 1 : `${spot + 1} to ${spot + ids.length}`, total: after.length })}, ${timesOf(after).get(after[spot]!.id)}`
-  },
+  where: (spot, ids) => whereOf(spot, ids),
 })
+/** "position 4 to 5 of 6, 12:00"; before they are moved, chosen ones still stand apart: "position 1, 3 of 6, 07:30". */
+function whereOf(aimed: number, ids: readonly string[]): string {
+  // Somebody else may have taken a stop off the tour since it was aimed there.
+  const spot = Math.min(aimed, stops.value.length - ids.length)
+  const after = order.lift.value?.moved === false ? stops.value : placed(ids, spot)
+  const at = after.flatMap((stop, index) => (ids.includes(stop.id) ? [index + 1] : []))
+  const together = at.at(-1)! - at[0]! === at.length - 1
+  return `${t('ui.dragPosition', { n: at.length > 1 && together ? `${at[0]} to ${at.at(-1)}` : at.join(', '), total: after.length })}, ${timesOf(after).get(after[at[0]! - 1]!.id)}`
+}
 const lifted = computed(() => stops.value.filter((stop) => order.lift.value?.ids.includes(stop.id)))
 /** Until it goes somewhere, and where letting go puts it back, everything stands as it did: only then is there a gap. */
 const going = computed(() => (order.lift.value?.moved && order.lift.value.spot !== undefined ? order.lift.value : null))
 const shown = computed(() => withGap(stops.value, going.value, going.value?.spot, lifted.value))
 /** In the order that is shown: so one sees what a place means before letting go. */
 const arrivals = computed(() => timesOf(going.value ? placed(going.value.ids, going.value.spot!) : stops.value))
+const planned = computed(() => timesOf(stops.value))
 /** The ways without a drag: a tap or a click on the grip opens them. */
 const waysOf = (id: string): MenuItem[] => {
   const ids = chosen.value.includes(id) ? chosen.value : [id]
@@ -67,7 +72,7 @@ const waysOf = (id: string): MenuItem[] => {
   const others = all.filter((each) => !ids.includes(each))
   // A selection goes up from its first and down from its last, whichever of its grips was pressed.
   const [above, below] = [all.findIndex((each) => ids.includes(each)), [...all].reverse().findIndex((each) => ids.includes(each))]
-  // What would change nothing is off; stops chosen here and there still come together at the start.
+  // What would change nothing is off; stops chosen here and there still come together where they go.
   const to = (spot: number) => ({ disabled: placed(ids, spot).every((stop, at) => stop === stops.value[at]), run: () => order.move(id, spot) })
   return [
     { label: t('ui.moveUp'), icon: 'arrow-up', ...to(Math.max(0, above - 1)) },
@@ -90,18 +95,24 @@ const papers = ref([
 ])
 const desk = useTemplateRef<HTMLElement>('desk')
 const open = computed(() => folders.value.filter((folder) => !folder.closed))
+/** Held over it something finds no way in: it says so. */
+const shut = ref<string>()
 const filed = useDrag<string>({
   from: (id) => (papers.value.some((paper) => paper.id === id) ? 'desk' : undefined),
   at: (x, y) => {
     const under = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-folder]')
-    return open.value.find((folder) => folder.id === under?.dataset['folder'] && desk.value?.contains(under))?.id
+    const folder = folders.value.find((each) => each.id === under?.dataset['folder'] && desk.value?.contains(under))
+    shut.value = folder?.closed ? folder.id : undefined
+    return folder?.closed ? undefined : folder?.id
   },
   // The folders are a list beside the desk: sideways goes to them and back, up and down along them.
   step: (key, { spot }) => {
     const at = open.value.findIndex((folder) => folder.id === spot)
     const to = { ArrowUp: at < 0 ? -1 : Math.max(0, at - 1), ArrowDown: Math.min(open.value.length - 1, at + 1) }[key as string]
     if (to !== undefined) return open.value.at(to)?.id
-    return key === 'ArrowLeft' || key === 'ArrowRight' ? (at < 0 ? open.value[0]?.id : 'desk') : undefined
+    const towards = getComputedStyle(desk.value!).direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight'
+    if (key === towards) return spot === 'desk' ? open.value[0]?.id : spot
+    return key === 'ArrowLeft' || key === 'ArrowRight' ? 'desk' : undefined
   },
   drop: ({ ids: [id], spot }) => {
     const before = papers.value
@@ -144,11 +155,11 @@ const foldersFor = (id: string): MenuGroup[] => [
       <TransitionGroup tag="ol" :name="order.lift.value?.by === 'keyboard' ? 'none' : 'ui-list'" class="rows" :data-moving="order.lift.value ? '' : undefined">
         <template v-for="entry in shown" :key="entry.kind === 'gap' ? 'gap' : entry.item.id">
           <li v-if="entry.kind === 'gap'" class="gap" aria-hidden="true">
-            <span v-for="stop in lifted" :key="stop.id" class="row"><span class="time">{{ arrivals.get(stop.id) }}</span><span class="what">{{ stop.name }}<span class="muted">{{ stop.what }}</span></span></span>
+            <span v-for="stop in lifted" :key="stop.id" class="row"><span class="time" data-new>{{ arrivals.get(stop.id) }}</span><span class="what">{{ stop.name }}<span class="muted">{{ stop.what }}</span></span></span>
           </li>
           <li v-else class="row" :data-chosen="chosen.includes(entry.item.id) || undefined" :data-hidden="entry.hidden || undefined" v-bind="order.item(entry.item.id)">
             <Checkbox :model-value="chosen" :value="entry.item.id" :label="entry.item.name" hide-label @update:model-value="chosen = $event as string[]" />
-            <span class="time">{{ arrivals.get(entry.item.id) }}</span>
+            <span class="time" :data-new="arrivals.get(entry.item.id) !== planned.get(entry.item.id) || undefined">{{ arrivals.get(entry.item.id) }}</span>
             <span class="what">{{ entry.item.name }}<span class="muted">{{ entry.item.what }}</span></span>
             <Menu :items="waysOf(entry.item.id)" :label="t('ui.moveCard', { card: nameOf(chosen.includes(entry.item.id) ? chosen : [entry.item.id]) })">
               <template #trigger="{ toggle, expanded }">
@@ -164,7 +175,9 @@ const foldersFor = (id: string): MenuGroup[] => [
   <section>
     <h2>File papers</h2>
     <div ref="desk" class="desk" :data-filing="filed.lift.value ? '' : undefined">
-      <ul class="rows" aria-label="On the desk">
+      <h3 id="drag-desk">On the desk</h3>
+      <h3 id="drag-folders">Folders</h3>
+      <ul class="rows" aria-labelledby="drag-desk">
         <li v-for="paper in papers" :key="paper.id" class="row paper" v-bind="filed.item(paper.id)">
           <Icon name="file-text" />
           <span class="what">{{ paper.name }}<span class="muted">{{ paper.from }}</span></span>
@@ -176,8 +189,8 @@ const foldersFor = (id: string): MenuGroup[] => [
         </li>
         <li v-if="papers.length === 0" ref="filedAll" class="muted">All papers are in their folders.</li>
       </ul>
-      <ul class="rows" aria-label="Folders">
-        <li v-for="folder in folders" :key="folder.id" class="row folder" :data-folder="folder.id" :data-target="filed.lift.value?.spot === folder.id || undefined" :data-closed="folder.closed || undefined">
+      <ul class="rows" aria-labelledby="drag-folders">
+        <li v-for="folder in folders" :key="folder.id" class="row folder" :data-folder="folder.id" :data-target="filed.lift.value?.spot === folder.id || undefined" :data-closed="folder.closed || undefined" :data-shut="(filed.lift.value && shut === folder.id) || undefined">
           <Icon :name="folder.closed ? 'lock' : 'folder'" /><span class="what">{{ folder.name }}</span><Badge size="sm">{{ folder.count }}</Badge>
         </li>
       </ul>
@@ -205,8 +218,10 @@ const foldersFor = (id: string): MenuGroup[] => [
 .row[data-lifted="keyboard"] :is(.muted, .time) { color: inherit; }
 /* All that is in the hand, with the times it would have here: beside the box of the rows. */
 .gap { border-radius: var(--ui-radius-sm); background: var(--ui-surface-2); }
+/* As much room for the text as in the row itself, or it would wrap in another way: the box before it, the grip behind it. */
 .gap .row { padding-inline: calc(var(--ui-space-6) + var(--ui-space-5)) calc(var(--ui-control-h-sm) + var(--ui-space-5)); }
-.gap .time { color: var(--ui-ink); }
+/* An arrival that is another one than before. */
+.time[data-new] { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
 .time { min-width: 3rem; color: var(--ui-muted); }
 .what { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr); min-width: 0; overflow-wrap: anywhere; text-wrap: pretty; }
 .muted { color: var(--ui-muted); font-size: var(--ui-text-sm); }
@@ -217,17 +232,22 @@ const foldersFor = (id: string): MenuGroup[] => [
   .grip { width: var(--ui-touch-min); height: var(--ui-touch-min); }
   .gap .row { padding-inline: calc(var(--ui-touch-min) + var(--ui-space-2)) calc(var(--ui-touch-min) + var(--ui-space-5)); }
 }
-.desk { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--ui-space-8); max-width: 56rem; }
+.desk { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--ui-space-2) var(--ui-space-8); max-width: 56rem; }
+.desk h3 { margin: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); }
+.desk h3:nth-of-type(2) { padding-inline: var(--ui-space-3); }
 .paper { cursor: grab; }
 .folder { padding-inline: var(--ui-space-3); border-radius: var(--ui-radius-control); }
 .folder[data-target] { outline: 2px solid var(--ui-focus); outline-offset: -2px; background: var(--ui-selected); color: var(--ui-on-selected); }
 .folder[data-closed] { color: var(--ui-muted); }
-/* While a paper is in the hand only the folders that take it stand out. */
-.desk[data-filing] .folder[data-closed] { opacity: var(--ui-disabled-opacity); }
+.folder[data-shut] { outline: 1px dashed var(--ui-danger); outline-offset: -2px; color: var(--ui-danger); cursor: not-allowed; }
+/* While a paper is in the hand only the folders that take it stand out, and the one that says no to it. */
+.desk[data-filing] .folder[data-closed]:not([data-shut]) { opacity: var(--ui-disabled-opacity); }
 .word { display: none; }
 /* The folders stand below there, and on a long list out of reach of a finger: the way by a menu says its name. */
 @media (max-width: 48rem) {
   .desk { grid-template-columns: minmax(0, 1fr); }
+  .desk h3:nth-of-type(2) { order: 1; margin-block-start: var(--ui-space-6); }
+  .desk ul:nth-of-type(2) { order: 2; }
   .paper .grip { display: flex; align-items: center; justify-content: end; gap: var(--ui-space-1); width: auto; padding-inline: var(--ui-space-2) 0; color: var(--ui-ink); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); }
   .word { display: inline; }
 }
