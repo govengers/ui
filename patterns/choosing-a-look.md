@@ -20,7 +20,7 @@ measures it, and copies the instruction for a coding agent.
 | Preset | Suits | AppShell `layout` | BrandPanel shows | Start page | Main list |
 |--------|-------|-------------------|--------------------|------------|-----------|
 | `neutral` | Internal tools people read and fill in all day, where nothing else should draw attention. | sidebar | none | Dashboard | ListPage |
-| `soft` | Modern products with a black-and-white base and little colour. | sidebar | none | MosaicDashboard | ListPage |
+| `soft` | Products a small team opens a few times a day: few things at once, said in whole sentences. | sidebar | round tiles | MosaicDashboard | ListPage |
 | `paper` | Hospitality, services and documents: warm, calm, one sheet to read at a time. | top | herringbone | FigureDashboard | ListPage |
 | `slate` | Technical products and consoles, where many rows and several panes are in view at once. | bar | signals | WatchDashboard | ListPage |
 | `ledger` | Finance, law and administration: figures first, everything ruled. | top | account book | FigureDashboard | ListPage |
@@ -33,6 +33,11 @@ around nothing else, only headings and what can be pressed are set in the conden
 or "press this", never "attention" (that is orange). Its rows are high and its letters large; in
 `data-density="compact"` it holds as many rows as the others and still reads as a sign.
 
+`soft` keeps colour for messages: late, paid, running, somebody's face. The brand's colour goes into the one block of
+ink (`--ui-chrome`), not into Buttons and links. A page has one such block at most. The line under a title is as large
+as the title, so it says something new ("€7,091.05 is still to come in") and never the count that stands at the tab.
+A white pill means "you are here" and nothing else.
+
 `harbour` keeps orange for one message, somebody is needed: the number at an area, a Badge of the tone `warning`.
 Give it to no chart, no Button and no decoration; a brand that is orange itself takes another look. Start with the
 `WatchDashboard` and with clock times, not with a figure.
@@ -42,7 +47,7 @@ Give it to no chart, no Button and no decoration; a brand that is orange itself 
 | Preset | It is the wrong one when | Take |
 |--------|---------------------------|------|
 | `neutral` | The product has to be remembered by people who see it once. | `soft` |
-| `soft` | Long tables with many columns are open all day: the round cards cost rows. | `slate` |
+| `soft` | Tables with many columns are open all day, or charts are the work: the room between things costs rows, and colour is kept for messages. | `neutral` |
 | `paper` | Tables need every column the screen has, or many states have to be told apart at a glance. | `harbour` |
 | `slate` | People come now and then, or read long texts: it is dense, and nothing in it welcomes them. | `neutral` |
 | `ledger` | The page lives from pictures and faces, or has to feel quick and playful. | `orchard` |

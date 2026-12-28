@@ -9,7 +9,7 @@ export interface Look {
   /** What it is for, one sentence. */
   suits: string
   /** What its BrandPanel shows (`--ui-brand-pattern` in the preset); none: the sign-in stands alone. */
-  pattern: 'herringbone' | 'signals' | 'account book' | 'loading bays' | 'depth lines' | 'planting plan' | 'none'
+  pattern: 'herringbone' | 'signals' | 'account book' | 'loading bays' | 'depth lines' | 'planting plan' | 'round tiles' | 'none'
   dashboard: 'Dashboard' | 'FigureDashboard' | 'MosaicDashboard' | 'WatchDashboard'
   list: 'ListPage' | 'Directory'
   /** The look whose faces it shows (ui/fonts/<name>.css), for a look derived from a brand. */
@@ -18,7 +18,7 @@ export interface Look {
 
 export const looks: readonly Look[] = [
   { preset: 'neutral', suits: 'Internal tools people read and fill in all day, where nothing else should draw attention.', shell: 'sidebar', pattern: 'none', dashboard: 'Dashboard', list: 'ListPage' },
-  { preset: 'soft', suits: 'Modern products with a black-and-white base and little colour.', shell: 'sidebar', pattern: 'none', dashboard: 'MosaicDashboard', list: 'ListPage' },
+  { preset: 'soft', suits: 'Products a small team opens a few times a day: few things at once, said in whole sentences.', shell: 'sidebar', pattern: 'round tiles', dashboard: 'MosaicDashboard', list: 'ListPage' },
   { preset: 'paper', suits: 'Hospitality, services and documents: warm, calm, one sheet to read at a time.', shell: 'top', pattern: 'herringbone', dashboard: 'FigureDashboard', list: 'ListPage' },
   { preset: 'slate', suits: 'Technical products and consoles, where many rows and several panes are in view at once.', shell: 'bar', pattern: 'signals', dashboard: 'WatchDashboard', list: 'ListPage' },
   { preset: 'ledger', suits: 'Finance, law and administration: figures first, everything ruled.', shell: 'top', pattern: 'account book', dashboard: 'FigureDashboard', list: 'ListPage' },
