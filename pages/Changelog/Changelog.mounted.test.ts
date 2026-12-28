@@ -70,6 +70,8 @@ test('a search for nothing that is there names it and leads back', async () => {
   const root = await open()
   await search(root, 'zebra')
   expect(texts(root, '.changelog__nothing')[0]).toContain('zebra')
+  // Vue drops an event of the millisecond its listener was attached in.
+  await new Promise((resolve) => setTimeout(resolve, 2))
   root.querySelector<HTMLButtonElement>('.changelog__nothing button')!.click()
   await settle(1)
   expect(versions(root)).toHaveLength(5)
