@@ -3,6 +3,7 @@
 // note. What became of an order is told by the order.
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { idempotencyKey } from '@/api/runtime'
 import { useLive, useLiveConnection } from '@/api/vue'
 // In a project: import { calls, live, type CustomerEvent, type CustomerStatus, type User } from '@/api/api'
 import { calls, live, type CustomerEvent, type CustomerStatus, type User } from '@/fake/api'
@@ -25,16 +26,28 @@ const limit = ref(page)
 const { data, error, loading, retry } = useLive(live.customerHistory, () => ({ id: props.id, limit: String(limit.value) }))
 
 const text = ref('')
+/** The note that went out without an answer: sent once more it has the same key, and stands there once. */
+let unanswered: { about: string; key: string } | undefined
 const { change } = useUndo()
 const { form, busy, error: refused, errors, clear } = useSubmit(async () => {
   const { id } = props
   const said = text.value
+  const about = JSON.stringify([id, said])
+  if (unanswered?.about !== about) unanswered = { about, key: idempotencyKey() }
+  let options: { idempotencyKey?: string } = { idempotencyKey: unanswered.key }
   await change({
     text: t('customers.detail.history.done'), onFailure: 'throw',
-    do: () => connection.value.call(calls.addCustomerNote, { id }, { text: said }),
+    do: async () => {
+      const answer = await connection.value.call(calls.addCustomerNote, { id }, { text: said }, options)
+      // Done again after an undo it is another note.
+      options = {}
+      unanswered = undefined
+      return answer
+    },
     undo: ({ undo }) => connection.value.call(calls.undo, {}, { undo }),
   })
-  text.value = ''
+  // What was written on while it went out stays.
+  if (text.value === said) text.value = ''
 })
 // Another customer: what was begun belongs to the one before.
 watch(() => props.id, () => { text.value = ''; limit.value = page; clear() })

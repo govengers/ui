@@ -190,6 +190,19 @@ test('a note goes to the top of the activity', async () => {
   expect(view.root.querySelector<HTMLTextAreaElement>('textarea[name="text"]')!.value).toBe('')
 })
 
+test('what is written on while a note goes out is the next one, and stays', async () => {
+  const view = await open('/customers/cus-006')
+  const field = () => view.root.querySelector<HTMLTextAreaElement>('textarea[name="text"]')!
+  await type(field(), 'Called back.')
+  view.root.querySelector('form.note')!.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }))
+  field().value = 'Called back. Again on Monday.'
+  field().dispatchEvent(new Event('input', { bubbles: true }))
+  await until(() => toasts.length > 0)
+  await settle(4)
+  expect(view.root.querySelector('.ui-activity')!.textContent).toContain('Called back.')
+  expect(field().value).toBe('Called back. Again on Monday.')
+})
+
 test('a delete with something unsaved goes to the list and never asks to leave', async () => {
   const view = await open('/customers/cus-006?edit=1')
   await type(view.field('name'), 'Edited, not saved')
