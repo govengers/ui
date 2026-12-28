@@ -1,7 +1,7 @@
 // MosaicDashboard mounted: each sentence says the number its rows and its list have, shipping takes the
 // order out and Undo brings it back, and what failed or is empty is told in words that are true.
 import { expect, test } from 'bun:test'
-import { defineComponent, h, type Component } from 'vue'
+import { defineComponent, h, nextTick, type Component } from 'vue'
 import { mount, settle, type Mounted } from '../../scripts/test/mount'
 import { provideUndo, type Undo } from '../../ui/undo'
 import MosaicDashboard from './MosaicDashboard.vue'
@@ -91,7 +91,11 @@ test('one Banner with one Retry, and no tile claims something it could not read'
   for (const tile of root.querySelectorAll('.to-ship, .tile')) expect(tile.textContent).toContain('This could not be loaded')
   engine.show('normal')
   await settle(2)
-  root.querySelector<HTMLButtonElement>('.ui-banner button')!.click()
+  const retry = root.querySelector<HTMLButtonElement>('.ui-banner button')!
+  retry.click()
+  await nextTick()
+  // While it is on its way nobody knows yet whether all is well.
+  expect([retry.isConnected, retry.getAttribute('aria-busy')]).toEqual([true, 'true'])
   await settle(8)
   expect(root.querySelector('.ui-banner')).toBeNull()
   expect(says(root)[0]).toContain('to ship.')

@@ -22,6 +22,7 @@ import Skeleton from '../../ui/Skeleton/Skeleton.vue'
 import JobProgress from '../../ui/blocks/JobProgress/JobProgress.vue'
 import { textIn, useAddress } from '../../ui/address'
 import { formatDay, formatDays } from '../../ui/dates'
+import { useFailure } from '../../ui/failure'
 import { formatAge, formatCurrency, formatDateTime } from '../../ui/format'
 import { useNow } from '../../ui/now'
 import WaitingList, { type Waiting } from './WaitingList.vue'
@@ -42,9 +43,9 @@ const recent = useLiveList(live.orders, { limit: 6, mode: 'cursor' })
 const jobs = useLiveList(live.jobs, { filter: { where: { or: [{ field: 'status', op: 'in', value: ['queued', 'running'] }, { field: 'finishedAt', op: 'gte', value: { relative: '-36h' } }] } }, limit: 5 })
 
 const reads = [sales, steps, unpaid, onHold, recent, jobs]
-const failed = computed(() => reads.some(read => read.error.value !== undefined))
+const { failure, trying } = useFailure(...reads)
 /** Nothing came at all: one notice for the page, instead of the same sentence in every card. */
-const down = computed(() => [sales, steps, unpaid].every(read => read.error.value && !read.data.value) && recent.error.value !== undefined && recent.items.value.length === 0)
+const down = computed(() => (trying.value || [sales, steps, unpaid, recent].every(read => read.error.value)) && [sales, steps, unpaid].every(read => !read.data.value) && recent.items.value.length === 0)
 const stale = computed(() => reads.some(read => read.stale.value && !read.loading.value && read.error.value === undefined))
 function retry(): void {
   for (const read of reads) if (read.error.value !== undefined) read.retry()
@@ -101,10 +102,10 @@ const jobName = (kind: string): string => (kinds.includes(kind) ? t(`home.dashbo
       <template v-if="stale" #actions><Badge variant="warning" dot>{{ t('ui.stale') }}</Badge></template>
     </PageHeader>
 
-    <EmptyState v-if="down" kind="failed"><template #action><Button @click="retry">{{ t('ui.retry') }}</Button></template></EmptyState>
-    <Banner v-else-if="failed" variant="danger">
+    <EmptyState v-if="down" kind="failed"><template #action><Button :loading="trying" @click="retry">{{ t('ui.retry') }}</Button></template></EmptyState>
+    <Banner v-else-if="failure" variant="danger">
       {{ t('home.dashboard.failed') }}
-      <template #action><Button size="sm" @click="retry">{{ t('ui.retry') }}</Button></template>
+      <template #action><Button size="sm" :loading="trying" @click="retry">{{ t('ui.retry') }}</Button></template>
     </Banner>
 
     <EmptyState v-if="fresh" kind="first-use" :title="t('home.dashboard.first.title')" :description="t('home.dashboard.first.text')">

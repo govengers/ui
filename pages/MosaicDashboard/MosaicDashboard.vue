@@ -13,6 +13,7 @@ import Button from '../../ui/Button/Button.vue'
 import Page from '../../ui/Page/Page.vue'
 import { useAgentAction } from '../../ui/agent/registry'
 import { calendarRange, rangeToConditions } from '../../ui/blocks/RangePicker/range'
+import { useFailure } from '../../ui/failure'
 import { shipOrders } from './actions'
 import Arrivals from './Arrivals.vue'
 import Largest from './Largest.vue'
@@ -46,7 +47,7 @@ const blank = computed(() => months.data.value?.every(({ orders }) => orders ===
 const Lead = computed(() => (paid.total.value === 0 ? ToShip : pictures ? ToShipPlaces : arrange === 'next' ? ToShipNext : ToShip))
 
 const reads = [paid, open, sums, months, arrivals, largest]
-const failed = computed(() => reads.some((read) => read.error.value !== undefined))
+const { failure, trying } = useFailure(...reads)
 const stale = computed(() => reads.some((read) => read.stale.value && !read.loading.value && read.error.value === undefined))
 function retry(): void {
   for (const read of reads) if (read.error.value !== undefined) read.retry()
@@ -57,9 +58,9 @@ useAgentAction(shipOrders, (params) => connection.value.call(calls.shipOrders, {
 
 <template>
   <Page data-page="home.dashboard">
-    <Banner v-if="failed" variant="danger">
+    <Banner v-if="failure" variant="danger">
       {{ t('home.mosaic.failed') }}
-      <template #action><Button size="sm" @click="retry">{{ t('ui.retry') }}</Button></template>
+      <template #action><Button size="sm" :loading="trying" @click="retry">{{ t('ui.retry') }}</Button></template>
     </Banner>
     <Badge v-else-if="stale" variant="warning" dot>{{ t('ui.stale') }}</Badge>
 

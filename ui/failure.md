@@ -18,7 +18,7 @@ half a minute, over rows that are as old as before. `useFailure(list)` keeps it 
 
 ## When to use it
 
-- A list, board or inbox of your own whose rows stay on the screen when a read failed.
+- A list, board or inbox of your own whose rows stay on the screen when a read failed, or a page of several reads with one notice.
 
 ## Use something else when
 
@@ -43,7 +43,7 @@ Do not load:
 
 | Function | What |
 |----------|------|
-| `useFailure(read)` | `read` is what `useLiveList` answers, or an object with the refs `error`, `stale` and `items`. Answers `failure`, the last failure or `undefined`, and `trying`, true while it is read again |
+| `useFailure(...reads)` | a read is what `useLiveList` or `useLive` answers, or an object with the refs `error`, `stale` and `items` or `data`. Answers `failure`, the last failure or `undefined`, and `trying`, true while it is read again. With several, for a page with one notice, `failure` is there until the last one came |
 
 ```vue
 <script setup lang="ts">

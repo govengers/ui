@@ -1,7 +1,7 @@
 // Dashboard mounted (D69): every figure is the sum of what its link shows, a bar offers the orders of its
 // week, what waits stands in lines with links, and a failed read is told once and never as "nothing there".
 import { afterEach, expect, test } from 'bun:test'
-import type { Component } from 'vue'
+import { nextTick, type Component } from 'vue'
 import type { OrderStatus } from '../../demo/src/fake/data'
 import { Refusal } from '../../demo/src/fake/query'
 import { starter } from '../../demo/src/fake/starter'
@@ -105,6 +105,8 @@ test('when nothing comes, the page says so once, never as "nothing there", and R
   expect(again).toHaveLength(1)
   again[0]!.focus()
   again[0]!.click()
+  await nextTick()
+  expect([again[0]!.isConnected, again[0]!.getAttribute('aria-busy')]).toEqual([true, 'true'])
   await settle(8)
   expect(text(card('Orders placed')!.querySelector('.ui-figure__value'))).toStartWith('€')
   expect(view.root.querySelector('.ui-chart input[type="range"]')).not.toBeNull()

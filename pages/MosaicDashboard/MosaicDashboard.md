@@ -4,7 +4,7 @@ tier: page
 group: Pages
 line: Start page of unlike tiles, each one sentence and what it speaks of, with the work of the day in the large one
 intent: [bento grid, operations overview, dashboard, mosaic, tiles of different sizes, overview, start page, to do today, morning, one job at a time, packing list, warehouse, workshop screen]
-uses: [Page, Avatar, AvatarGroup, Badge, Banner, BarList, BrandPanel, Button, Card, ItemList, RangePicker, Skeleton, Sparkline, agent, dates, due, focus, format, now, rows, undo]
+uses: [Page, Avatar, AvatarGroup, Badge, Banner, BarList, BrandPanel, Button, Card, ItemList, RangePicker, Skeleton, Sparkline, agent, dates, due, failure, focus, format, now, rows, undo]
 livewire: true
 status: ready
 laws: [von-restorff-effect, law-of-common-region, goal-gradient-effect]

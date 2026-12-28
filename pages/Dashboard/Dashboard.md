@@ -4,7 +4,7 @@ tier: page
 group: Pages
 line: "Start page as the sheet of the day: what was ordered, what waits for somebody, the newest orders, jobs"
 intent: [home page, overview, start page, dashboard, what waits, to do list on the start page, recent activity, metrics, chart on a page, landing page after login]
-uses: [Page, PageHeader, Badge, Banner, Button, Card, Chart, EmptyState, Figure, Icon, Skeleton, Table, JobProgress, address, dates, format, now, agent]
+uses: [Page, PageHeader, Badge, Banner, Button, Card, Chart, EmptyState, Figure, Icon, Skeleton, Table, JobProgress, address, dates, failure, format, now, agent]
 livewire: true
 status: ready
 laws: [pareto-principle, goal-gradient-effect, serial-position-effect]

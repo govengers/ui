@@ -36,3 +36,21 @@ test('failed again it says the new reason, and rows of the search before do not 
   read.error.value = again
   expect(await read.now()).toEqual([again, false])
 })
+
+test('one notice for several reads: tried again once all that failed are, and gone with the last of them', async () => {
+  const [orders, sums] = [{ error: shallowRef<Error>(), stale: ref(false), items: shallowRef<string[]>([]) }, { error: shallowRef<Error>(), stale: ref(false), data: shallowRef<object>() }]
+  const { failure, trying } = effectScope().run(() => useFailure(orders, sums))!
+  const now = async () => { await nextTick(); return [failure.value, trying.value] }
+  const other = new Error('too many tries')
+  orders.error.value = lost
+  sums.error.value = other
+  expect(await now()).toEqual([lost, false])
+  orders.error.value = undefined
+  expect(await now()).toEqual([lost, false])
+  sums.error.value = undefined
+  expect(await now()).toEqual([lost, true])
+  orders.items.value = ['2026-0417']
+  expect(await now()).toEqual([other, true])
+  sums.data.value = {}
+  expect(await now()).toEqual([undefined, false])
+})
