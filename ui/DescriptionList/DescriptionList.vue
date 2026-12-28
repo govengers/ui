@@ -56,6 +56,8 @@ const props = withDefaults(defineProps<{
   save?: Save | undefined
   /** The id of what this is about. What is typed belongs to it: never saved to another one, and there again on the way back. */
   record?: string | number | undefined
+  /** Whose values they are, "Café Lindgrün": said when one could not be saved and they are no longer on screen. */
+  of?: string | undefined
 }>(), { columns: 2 })
 
 const slots = defineSlots<{
@@ -86,7 +88,7 @@ watch(() => props.items.filter((item) => props.loading && item.value === undefin
       <dt>{{ item.label }}</dt>
       <dd v-if="loading && item.value === undefined"><Skeleton :width="widths[index % widths.length]" /></dd>
       <dd v-else :data-arrived="arrived.has(item.key) || undefined">
-        <DescriptionValue :key="record ?? ''" :item="item" :save="save" :record="record">
+        <DescriptionValue :key="record ?? ''" :item="item" :save="save" :record="record" :of="of">
           <template v-if="slots[`value-${item.key}`]" #value><slot :name="`value-${item.key}`" :item="item" /></template>
           <template v-if="slots[`edit-${item.key}`]" #edit="scope"><slot :name="`edit-${item.key}`" v-bind="scope" /></template>
         </DescriptionValue>

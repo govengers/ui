@@ -129,6 +129,25 @@ test('the record goes with the field open: what is right is saved, what is not, 
   expect(said()).toEqual([])
 })
 
+test('somebody else changes the value while it is typed: that is said, and only who has read it replaces it', async () => {
+  const { items, record, save, saved } = customer()
+  const { root, press, field, type, send, unmount } = show(items, { save, of: 'Café Lindgrün' })
+  const change = async (phone: string) => { record['phone'] = phone; await settle() }
+  await press('Change Phone')
+  await change('143')
+  expect([field()!.value, root.querySelector('[role="alert"]')]).toEqual(['143', null])
+  await type('150')
+  await change('144')
+  expect([field()!.value, root.querySelector('[role="alert"]')?.textContent]).toEqual(['150', 'Somebody else has changed it to “144”. Saving replaces that.'])
+  field()!.blur(); await settle()
+  expect([saved, field() !== null]).toEqual([[], true])
+  await send()
+  expect([saved, field()]).toEqual([['phone=150'], null])
+  await press('Change Phone'); await type('160'); await change('')
+  unmount(); await settle()
+  expect([saved.length, toasts.splice(0).map(({ message, detail }) => `${message} ${detail}`)]).toEqual([1, ['Phone (Café Lindgrün) was not saved “160”: Somebody else has changed it to “Not set”. Saving replaces that.']])
+})
+
 test('one of a few is taken from a list, stands there at once and comes back when it was refused', async () => {
   let answer: { resolve: () => void; reject: (failure: unknown) => void } | undefined
   const terms = reactive({ value: '14' })

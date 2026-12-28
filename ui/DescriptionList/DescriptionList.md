@@ -56,6 +56,7 @@ Do not load:
 | `loading` | `boolean` | `false` | values that are `undefined` are bars; what is known stays |
 | `save` | `(key: string, value: string) => Promise<unknown>` | none | saves one value; without it nothing can be changed |
 | `record` | `string \| number` | none | the id of what this is about. Give it wherever the same list shows one record after the other: a field that is open closes with its record and its text is never saved to the next one; what was refused is there again on the way back |
+| `of` | `string` | none | whose values they are, "Café Lindgrün": a toast about one that was not saved names it, for by then another record may stand there |
 
 ### `Description`
 
@@ -114,7 +115,9 @@ the field; any other is put into a sentence by `errorText` of [submit](../submit
 
 Leaving the field saves too, and only when something was changed. A field that was refused stays open and
 says why; it does not take the focus back, and it is still there, with the reason, when somebody went to the next `record` and
-came back. It is not sent once more before something is changed. A value with `options` has the keys of the ValuePicker: what is
+came back. It is not sent once more before something is changed. When the list goes with something in an open field, or a value is
+refused after it, a [toast](../Toast/Toast.md) says what was not saved; a list without a `record` saves what can be saved. When
+somebody else changes the value while it is typed, the field says to what: Enter or the tick replace that, leaving the field does not. A value with `options` has the keys of the ValuePicker: what is
 taken stands there at once, and the old one is back when it was refused.
 
 ## Motion
@@ -124,7 +127,8 @@ takes the place of the text without a way: the text in it stands where it stood.
 
 ## Texts
 
-`ui.noValue`, `ui.copyNamed`, `ui.changeNamed`, `ui.save`, `ui.cancel`, `ui.notSaved`, `ui.notSavedText`.
+`ui.noValue`, `ui.copyNamed`, `ui.changeNamed`, `ui.save`, `ui.cancel`, `ui.notSaved`, `ui.notSavedText`,
+`ui.changedMeanwhile`.
 
 ## Agent
 

@@ -10,11 +10,11 @@ import ValuePicker from '../ValuePicker/ValuePicker.vue'
 import type { Description, DescriptionEdit } from './DescriptionList.vue'
 import { useSaving, type Save } from './saving'
 
-const props = defineProps<{ item: Description; edit: DescriptionEdit; save: Save }>()
+const props = defineProps<{ item: Description; edit: DescriptionEdit; save: Save; of?: string | undefined }>()
 defineSlots<{ default?: () => unknown }>()
 
 const { t } = useI18n()
-const { send, busy, problem, gone } = useSaving(() => props.item, () => props.save)
+const { send, busy, problem, gone } = useSaving(() => props.item, () => props.save, () => props.of)
 const options = computed(() => props.edit.options ?? [])
 const nothing = computed(() => props.item.empty ?? t('ui.noValue'))
 /** What is set, by its value, else by the words that are shown. Also when it is none of the options: a folder that is closed now, a list that is still being read. */
