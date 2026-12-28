@@ -64,6 +64,12 @@ Do not load:
 | `copied` | none | the browser took the value |
 | `failed` | none | the browser refused, or has no clipboard (a page without HTTPS) |
 
+## Exposes
+
+| Name | What |
+|------|------|
+| `forget()` | back to rest: the value was copied in another way, by hand after a refusal |
+
 ## Motion
 
 The tick of Button's `done`: it grows in over the content and gives way again, `--ui-duration-fast` each.

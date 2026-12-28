@@ -95,6 +95,8 @@ function forget(): void {
   show('idle')
 }
 watch(() => props.value, forget)
+/** For who offers another way to copy it: once that was taken, a refusal here is no news any more. */
+defineExpose({ forget })
 onBeforeUnmount(() => {
   forget()
   if (takeBack === rest) takeBack = undefined
