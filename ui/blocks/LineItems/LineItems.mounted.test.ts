@@ -154,6 +154,16 @@ test('Alt and the arrows move the line, and the focus goes along', async () => {
   expect(texts()).toEqual(['Books', 'Posters'])
 })
 
+test('a line under this one, and this one once more, without the mouse', async () => {
+  const { field, press, texts, at, lines } = show()
+  field('0.price').focus()
+  await press('d', { ctrlKey: true })
+  expect([texts(), at()]).toEqual([['Posters', 'Posters', 'Books'], 'lines.1.price'])
+  expect(new Set(lines.value.map(({ id }) => id)).size).toBe(3)
+  await press('Enter', { altKey: true })
+  expect([texts(), at()]).toEqual([['Posters', 'Posters', '', 'Books'], 'lines.2.text'])
+})
+
 test('a line nobody wrote anything in goes when it is left', async () => {
   const { blank, type, field, texts } = show()
   const written = blank()

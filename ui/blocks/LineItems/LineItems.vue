@@ -88,7 +88,12 @@ const places = computed(() => {
 const edits = useLineEdits({ lines: () => props.modelValue, settings: props, fields: () => fields.value, digits: () => props.digits ?? digits.value, title, slide: () => slideRows(list.value), emit: (lines) => emit('update:modelValue', lines) })
 const { next, marks } = edits
 const opened = ref<string | null>(null)
-const narrow = ref(false)
+/** In rem; of the words the least. */
+const widths = { text: 10, quantity: 5, unit: 5, price: 6, discount: 4.5, tax: 5 } as const
+const needed = computed(() => fields.value.reduce((sum, field) => sum + widths[field], 4.5) + 6)
+const tooNarrow = (width: number): boolean => width < needed.value * parseFloat(getComputedStyle(document.documentElement).fontSize || '16')
+/** Cards. On a phone from the first moment, or the page would be too wide for one. */
+const narrow = ref(tooNarrow(window.innerWidth))
 const keys = useLineKeys(root, edits, { lines: () => props.modelValue, narrow: () => narrow.value, open: (id) => (opened.value = id) })
 const { goTo } = keys
 /** The pointer is in use. It rests where it is while somebody types, and must light up no row. */
@@ -153,8 +158,8 @@ function menuOf(id: string): MenuEntry[] {
   const index = places.value.get(id)?.index ?? 0
   const go = (made: string | undefined): void => void (made && goTo(made))
   return [
-    { label: t('ui.lineInsert'), icon: 'plus', run: () => go(edits.add({}, id)) },
-    { label: t('ui.lineDuplicate'), icon: 'copy', run: () => go(edits.duplicate(id)) },
+    { label: t('ui.lineInsert'), icon: 'plus', keys: 'alt+enter', run: () => go(edits.add({}, id)) },
+    { label: t('ui.lineDuplicate'), icon: 'copy', keys: 'mod+d', run: () => go(edits.duplicate(id)) },
     { label: t('ui.moveUp'), icon: 'arrow-up', keys: 'alt+arrowup', disabled: index === 0, run: () => step(id, -1) },
     { label: t('ui.moveDown'), icon: 'arrow-down', keys: 'alt+arrowdown', disabled: index === props.modelValue.length - 1, run: () => step(id, 1) },
     { label: t('ui.lineDelete'), icon: 'trash', keys: 'mod+backspace', danger: true, run: () => edits.remove(id) },
@@ -182,7 +187,6 @@ function pick(id: string, option: LineOption): void {
 }
 
 // ---- Room: columns, or cards ----
-const widths = { text: 10, quantity: 5, unit: 5, price: 6, discount: 4.5, tax: 5 } as const
 /** Digits are as wide as a 0, the marks between them narrower. In steps, or every digit would push the columns. */
 const longest = computed(() => {
   const most = Math.max(...Object.values(sums.value.amounts).map((amount) => money(amount ?? 0).length), 0)
@@ -193,10 +197,9 @@ const columns = computed(() => ({
   '--_amount': `calc(${longest.value}ch + 2 * var(--ui-space-2))`,
   '--_columns': ['var(--_side)', ...fields.value.map((field) => (field === 'text' ? 'minmax(0, 1fr)' : `var(--_${field})`)), 'var(--_amount)', 'var(--_side)'].join(' '),
 }))
-const needed = computed(() => fields.value.reduce((sum, field) => sum + widths[field], 4.5) + 6)
 function measure(): void {
   const width = root.value?.clientWidth ?? 0
-  if (width > 0) narrow.value = width < needed.value * parseFloat(getComputedStyle(document.documentElement).fontSize || '16')
+  if (width > 0) narrow.value = tooNarrow(width)
 }
 watch(root, (element, _, clean) => {
   if (!element) return

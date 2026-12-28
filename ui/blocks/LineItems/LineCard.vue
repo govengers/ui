@@ -87,7 +87,7 @@ function done(): void {
 .ui-line-card[data-lifted="pointer"] { display: none; }
 .ui-line-card__head { display: flex; align-items: stretch; }
 .ui-line-card__grip { display: grid; flex: none; place-items: center; align-self: stretch; width: var(--ui-touch-min); padding: 0; background: none; border: 0; color: var(--ui-muted); touch-action: none; cursor: grab; }
-.ui-line-card__main { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 var(--ui-space-4); min-width: 0; min-height: 3.5rem; align-content: center; padding: var(--ui-space-2) var(--ui-space-3) var(--ui-space-2) 0; background: none; border: 0; border-radius: var(--ui-radius-sm); text-align: start; }
+.ui-line-card__main { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 var(--ui-space-4); min-width: 0; min-height: 3.5rem; align-content: center; padding: var(--ui-space-2) 0; padding-inline-end: var(--ui-space-3); background: none; border: 0; border-radius: var(--ui-radius-sm); text-align: start; }
 .ui-line-card__words { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow-wrap: anywhere; white-space: pre-line; font-weight: var(--ui-weight-medium); }
 .ui-line-card__amount { grid-column: 2; font-family: var(--ui-font-figures); font-weight: var(--ui-weight-medium); white-space: nowrap; }
 .ui-line-card__how, .ui-line-card__wrong { grid-column: 1; color: var(--ui-muted); }
@@ -102,7 +102,7 @@ function done(): void {
 /* A finger's height, and words stand in the middle of it. */
 .ui-line-card [data-cell] { --ui-control-h-sm: var(--ui-control-h); }
 .ui-line-card[data-blank] { display: flex; align-items: center; min-height: 3.5rem; }
-.ui-line-card[data-blank] > .ui-line-card__fields { flex: 1; padding: 0 var(--ui-space-3) 0 0; }
+.ui-line-card[data-blank] > .ui-line-card__fields { flex: 1; padding: 0; padding-inline-end: var(--ui-space-3); }
 .ui-line-card__plus { flex: none; width: var(--ui-touch-min); color: var(--ui-muted); }
 
 @media print {

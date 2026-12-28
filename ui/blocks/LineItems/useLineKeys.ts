@@ -99,8 +99,9 @@ export function useLineKeys(root: Ref<HTMLElement | null>, edits: LineEdits, pag
     switch (event.key) {
       case 'Enter':
         // Ctrl or Cmd and Enter is the page's: "Issue".
-        if (mod(event) || event.altKey || (words && event.shiftKey)) return
+        if (mod(event) || (event.altKey ? event.shiftKey : words && event.shiftKey)) return
         used()
+        if (event.altKey) return void (id !== edits.next.value && goTo(edits.add({}, id)))
         if (page.narrow()) goOn(place)
         else if (id !== edits.next.value) goAlong(place, event.shiftKey ? -1 : 1)
         return
@@ -120,6 +121,15 @@ export function useLineKeys(root: Ref<HTMLElement | null>, edits: LineEdits, pag
         // Words that wrap without a break in them have lines, too.
         if (wraps(control) && (by < 0 ? selectionStart > 0 : selectionEnd < value.length)) return
         if (goAlong(place, by)) used()
+        return
+      }
+      case 'd':
+      case 'D': {
+        // As in a program for drawing or for notes; the browser would make a bookmark.
+        if (!mod(event) || event.altKey || event.shiftKey) return
+        used()
+        const copy = edits.duplicate(id)
+        if (copy) goTo(copy, field)
         return
       }
       case 'Backspace': {

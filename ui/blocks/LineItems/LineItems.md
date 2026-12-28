@@ -38,6 +38,8 @@ that prints.
 - Records with a page of their own: [Table](../../Table/Table.md), its cells open with
   [ValuePicker](../../ValuePicker/ValuePicker.md).
 - Fields of one record: [Field](../../Field/Field.md) and [LiveForm](../LiveForm/LiveForm.md).
+- A journal entry, whose lines are debit or credit and come out at zero: a [Table](../../Table/Table.md) with a
+  MoneyInput in its cells. These lines have one amount each.
 - One amount: [MoneyInput](../../MoneyInput/MoneyInput.md).
 
 ## Load
@@ -128,6 +130,8 @@ None: what else belongs to the paper stands around it.
 | Up, Down in a number | the line above, below. It counts nothing up |
 | Up, Down in the words | the same, out of their first and last line |
 | Alt Up, Alt Down | moves the line |
+| Alt Enter | a new line under this one |
+| Ctrl/Cmd D | the line once more, under this one |
 | Ctrl/Cmd Backspace | deletes the line, in the words only where nothing stands before the caret |
 | Ctrl/Cmd Z | right after a line was deleted, moved by hand or pasted: takes that back. After a key it is the field's again |
 | Escape | what stood in the field when somebody came |

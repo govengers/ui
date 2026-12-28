@@ -18,17 +18,18 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
-const byRate = computed(() => props.sums.taxes.map(({ tax, net, amount }) => ({
-  key: tax.value,
-  name: t(props.gross ? 'ui.linesTaxIn' : 'ui.linesTax', { tax: `${props.taxLabel ?? t('ui.lineTax')} ${tax.label}`, net: props.money(net) }),
-  amount: props.money(amount),
-})))
+const byRate = computed(() => props.sums.taxes.map(({ tax, net, amount }) => {
+  const named = `${props.taxLabel ?? t('ui.lineTax')} ${tax.label}`
+  // One rate on everything: what it is worked out on stands right above it.
+  const name = !props.gross && net === props.sums.net ? named : t(props.gross ? 'ui.linesTaxIn' : 'ui.linesTax', { tax: named, net: props.money(net) })
+  return { key: tax.value, name, amount: props.money(amount) }
+}))
 </script>
 
 <template>
   <dl class="ui-line-totals" :data-gross="gross || undefined">
     <div v-if="taxed && !gross" class="ui-line-totals__part"><dt>{{ t('ui.linesNet') }}</dt><dd>{{ money(sums.net) }}</dd></div>
-    <div v-for="rate in byRate" :key="rate.key" class="ui-line-totals__part" data-rate><dt>{{ rate.name }}</dt><dd>{{ rate.amount }}</dd></div>
+    <div v-for="rate in byRate" :key="rate.key" class="ui-line-totals__part"><dt>{{ rate.name }}</dt><dd>{{ rate.amount }}</dd></div>
     <div class="ui-line-totals__total"><dt>{{ t('ui.linesTotal') }} <span class="ui-line-totals__currency">{{ currency }}</span></dt><dd><span :class="{ 'ui-changed': changed }">{{ money(sums.total) }}</span></dd></div>
   </dl>
 </template>
