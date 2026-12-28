@@ -60,6 +60,21 @@ describe('the page of an issue', () => {
     expect(said(document.body)).toContain('FW-214 waits for HW-88. Finish that first or remove the link.')
   })
 
+  test('says what it waits for before it is begun, and begins it all the same when that is meant', async () => {
+    const app = await open('/issues/FW-221')
+    await press(button('Start', app.root))
+    expect(stored(app, 'FW-221').status).toBe('todo')
+    expect(said(document.body)).toContain('FW-221 waits for FW-214.')
+    await press(button('Start anyway'))
+    expect(stored(app, 'FW-221').status).toBe('doing')
+  })
+
+  test('counts days in German as they are said behind "seit" and "nach"', async () => {
+    const { root } = await open('/issues/FW-214', { locale: 'de' })
+    expect(said(root.querySelector('main header'))).toContain('Seit 10 Tagen in Arbeit, wartet auf HW-88')
+    expect(said(root.querySelector('.side'))).toContain('Schon 10 Tage, während 85 von 100 Aufgaben nach 5 Tagen erledigt sind.')
+  })
+
   test('sends only the field that was edited, and a press on the title opens it', async () => {
     const app = await open('/issues/FW-217')
     await press(app.root.querySelector<HTMLElement>('main h1 button'))

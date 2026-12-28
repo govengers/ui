@@ -17,7 +17,7 @@ const words = useWords()
 const flow = useLive(live.flow, () => ({}))
 const says = computed(() => {
   const usual = flow.data.value?.most
-  return props.issue.signs.includes('long') && props.issue.age !== null && usual != null ? { days: words.days(props.issue.age), most: words.days(usual) } : undefined
+  return props.issue.signs.includes('long') && props.issue.age !== null && usual != null ? { days: words.days(props.issue.age), most: words.ofDays(usual) } : undefined
 })
 </script>
 

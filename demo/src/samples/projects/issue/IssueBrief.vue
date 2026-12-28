@@ -32,5 +32,5 @@ const report = computed(() => props.record.issue.status === 'triage')
 </template>
 
 <style scoped>
-.brief { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-5); }
+.brief { display: flex; flex-direction: column; gap: var(--ui-space-5); min-width: 0; }
 </style>

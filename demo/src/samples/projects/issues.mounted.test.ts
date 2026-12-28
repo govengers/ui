@@ -119,6 +119,11 @@ describe('the list', () => {
     expect(field()).toBeNull()
   })
 
+  test('nothing found by a filter: it says which ones are set', async () => {
+    const { root } = await open('/issues?layout=list&assignee=priya&priority=urgent')
+    expect(said(root)).toContain('Set: Person is Priya Raghunathan and Priority is Urgent.')
+  })
+
   test('nothing found: the way out is one press', async () => {
     const app = await open('/issues?layout=list&search=zzz')
     await press(button('Clear filters', app.root))

@@ -19,7 +19,8 @@ export interface IssueActions {
 }
 
 export function useIssueActions(issue: () => Issue | undefined, talk: Talk, done: { deleted: () => void; /** A report was taken in or declined. */ answered?: () => void }): IssueActions {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
+  const listed = (ids: readonly string[]): string => new Intl.ListFormat(locale.value).format(ids)
   const router = useRouter()
   const { me, firstNameOf } = useDirectory()
   const { updateIssue, approveReview, requestChanges, declineIssue, deleteIssue } = useCommands()
@@ -29,6 +30,11 @@ export function useIssueActions(issue: () => Issue | undefined, talk: Talk, done
   async function go(): Promise<void> {
     const now = issue()
     if (now === undefined || step.value === undefined || !steady()) return
+    // It may be begun all the same: a part of it often can. But not by mistake.
+    if (step.value.word === 'start' && now.waitsFor.length > 0) {
+      toast({ message: t('projects.issue.stillWaits', { id: now.id, others: listed(now.waitsFor) }), variant: 'warning', action: { label: t('projects.issue.startAnyway'), run: () => void updateIssue(now, { status: 'doing' }) } })
+      return
+    }
     if (step.value.action === 'approveReview') await answer(() => approveReview(now, talk.word.trim()))
     else if (await updateIssue(now, { status: step.value.to }) !== undefined && now.status === 'triage') done.answered?.()
   }

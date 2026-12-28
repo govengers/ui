@@ -129,7 +129,7 @@ export const de: Same<typeof en> = {
     open: 'Ganze Seite öffnen', done: '{done} von {all} erledigt', rolled: 'kam aus Zyklus {number}', noText: 'Noch keine Beschreibung.', write: 'Schreiben', edit: 'Bearbeiten', save: 'Speichern', cancel: 'Abbrechen', plan: 'Planung',
     history: 'Verlauf', comment: 'Kommentar schreiben',
     waitsFor: 'Wartet auf', waitsForNone: 'Nichts. Es kann weitergehen.', holdsUp: 'Hält auf', addLink: 'Aufgabe hinzufügen, auf die sie wartet', findIssue: 'Aufgabe finden', removeLink: 'Wartet nicht mehr auf {id}',
-    takeIn: 'Annehmen', start: 'Beginnen', review: 'Um Prüfung bitten', approve: 'Freigeben', reopen: 'Wieder öffnen',
+    takeIn: 'Annehmen', start: 'Beginnen', review: 'Um Prüfung bitten', approve: 'Freigeben', reopen: 'Wieder öffnen', stillWaits: '{id} wartet auf {others}.', startAnyway: 'Trotzdem beginnen',
     copyId: 'Nummer kopieren', copyLink: 'Link kopieren', linkCopied: 'Der Link zu {id} ist kopiert', linkFailed: 'Der Browser hat das Kopieren nicht erlaubt', delete: 'Aufgabe löschen',
     age: 'Schon {days}, während 85 von 100 Aufgaben nach {most} erledigt sind.', gone: '{id} gibt es nicht', goneText: 'Sie wurde vielleicht gelöscht, oder der Link ist beim Kopieren abgeschnitten worden.',
   },

@@ -73,7 +73,7 @@ const actionsOf = (issue: Issue): MenuEntry[] => [
       :create="create" :create-label="t('projects.frame.newIssue')">
       <template #empty="{ column }">{{ t(`projects.board.none.${column.key}`) }}</template>
       <template #none>
-        <EmptyState v-if="view.narrowed" :query="view.search"><template #action><Button @click="view.clear()">{{ t('ui.clearFilters') }}</Button></template></EmptyState>
+        <EmptyState v-if="view.narrowed" :query="view.search" :filters="view.narrowedBy"><template #action><Button @click="view.clear()">{{ t('ui.clearFilters') }}</Button></template></EmptyState>
         <EmptyState v-else kind="first-use" :title="t('projects.board.empty.cycle', { number: view.cycle })" :description="t('projects.board.emptyText.cycle')">
           <template #action><Button variant="primary" @click="view.tab = 'backlog'">{{ t('projects.board.toBacklog') }}</Button></template>
         </EmptyState>

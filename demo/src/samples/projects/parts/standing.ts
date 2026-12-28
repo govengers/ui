@@ -14,6 +14,8 @@ export function useStanding() {
   const { me, firstNameOf } = useDirectory()
   const words = useWords()
   const span = (count: number | null): string => words.days(count ?? 0)
+  /** Behind "for" and "ago", where German has another case. */
+  const since = (count: number | null): string => words.ofDays(count ?? 0)
   const and = (ids: readonly string[]): string => new Intl.ListFormat(locale.value).format(ids)
   const say = (key: string, named: Record<string, unknown> = {}, count = 1): string => t(`projects.standing.${key}`, named, count)
   const mine = ({ status, reviewer }: Issue): boolean => status === 'review' && reviewer !== null && reviewer === me.value?.id
@@ -24,7 +26,7 @@ export function useStanding() {
     const { status, age, signs, waitsFor, holdsUp } = issue
     const long = signs.includes('long')
     const running = long && status === 'doing'
-    const days = span(age)
+    const days = since(age)
     if (waitsFor.length > 0) return { icon: 'ban', tone: 'warning', text: say(running ? 'waitsLong' : 'waits', { days, others: and(waitsFor) }) }
     if (holdsUp.length > 0) return { icon: running ? 'clock' : 'link', tone: 'warning', text: say(running ? 'holdsLong' : 'holds', { days, others: and(holdsUp) }, holdsUp.length) }
     if (status === 'review') return long ? { icon: 'clock', tone: 'warning', text: say('reviewLong', { review: reviewed(issue), days }) } : { icon: 'eye', text: reviewed(issue) }
@@ -45,8 +47,8 @@ export function useStanding() {
       const told = of(issue)
       if (told !== undefined) return told.text
       switch (issue.status) {
-        case 'doing': return issue.started === words.today.value ? say('begunToday') : say('long', { days: span(issue.age) })
-        case 'done': return say('done', { day: words.day(issue.finished!), days: span(issue.age) })
+        case 'doing': return issue.started === words.today.value ? say('begunToday') : say('long', { days: since(issue.age) })
+        case 'done': return say('done', { day: words.day(issue.finished!), days: since(issue.age) })
         default: return say(issue.status)
       }
     },

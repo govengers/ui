@@ -12,11 +12,13 @@ const sign = computed(() => shortOf(props.issue))
 </script>
 
 <template>
-  <span v-if="sign" class="sign" :data-tone="sign.tone"><Icon :name="sign.icon" size="sm" />{{ sign.text }}</span>
+  <span v-if="sign" class="sign" :data-tone="sign.tone"><span><Icon :name="sign.icon" size="sm" />{{ sign.text }}</span></span>
 </template>
 
 <style scoped>
 .sign { flex: none; white-space: nowrap; color: var(--ui-muted); font-size: var(--ui-text-xs); }
 [data-tone] { color: var(--ui-warning-ink); }
-.sign > :first-child { margin-inline-end: var(--ui-space-1); vertical-align: -0.2em; }
+/* The line under the link is the title's: a box of its own in the row has none. */
+.sign > span { display: inline-block; }
+.sign :deep(svg) { margin-inline-end: var(--ui-space-1); vertical-align: -0.2em; }
 </style>

@@ -6,7 +6,7 @@ import { useI18n } from 'vue-i18n'
 import type { RouteLocationRaw } from 'vue-router'
 import { useLive } from '@/api/vue'
 import { textIn, useAddress } from '../../../../../ui/address'
-import { fromQuery, toFilterDocument, type FacetClause, type FacetDefinition } from '../../../../../ui/blocks/FacetFilter/facets'
+import { chipText, fromQuery, toFilterDocument, type FacetClause, type FacetDefinition } from '../../../../../ui/blocks/FacetFilter/facets'
 import { parseSort, sortTerms } from '../../../../../ui/blocks/SearchTable/searchTable'
 import type { TableSort } from '../../../../../ui/Table/Table.vue'
 import { useTab } from '../../../../../ui/Tabs/tabs'
@@ -34,7 +34,7 @@ const about: Record<IssueTab, Condition<keyof Issue & string>> = {
 }
 
 function createView() {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const { nameOf, projectOf } = useDirectory()
   const { query, write } = useAddress()
   const text = (key: string): string | undefined => textIn(query.value, key)
@@ -98,6 +98,8 @@ function createView() {
     /** The issues on the screen in their order: what J and K go through. */
     ids: [] as string[],
     narrowed: computed(() => clauses.value.length > 0 || search.value !== ''),
+    /** By what, in words, where nothing is left. */
+    narrowedBy: computed(() => clauses.value.flatMap((clause) => { const facet = facets.value.find(({ key }) => key === clause.key); return facet ? [chipText(facet, clause, t, locale.value)] : [] })),
     clear() {
       clauses.value = []
       typed.value = ''

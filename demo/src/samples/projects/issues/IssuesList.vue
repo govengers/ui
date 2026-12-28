@@ -163,7 +163,7 @@ const failed = computed(() => (list.error.value ? explain(list.error.value) : un
       <template #cell-started="{ row }">{{ row.started ? words.day(row.started) : '' }}</template>
 
       <template #empty>
-        <EmptyState v-if="view.narrowed" :query="view.search"><template #action><Button @click="view.clear()">{{ t('ui.clearFilters') }}</Button></template></EmptyState>
+        <EmptyState v-if="view.narrowed" :query="view.search" :filters="view.narrowedBy"><template #action><Button @click="view.clear()">{{ t('ui.clearFilters') }}</Button></template></EmptyState>
         <EmptyState v-else kind="first-use" :title="view.cycle === null ? t(`projects.board.empty.${view.tab}`) : t('projects.board.empty.cycle', { number: view.cycle })" :description="t(`projects.board.emptyText.${view.cycle === null ? view.tab : 'cycle'}`)">
           <template v-if="view.cycle !== null" #action><Button variant="primary" @click="view.tab = 'backlog'">{{ t('projects.board.toBacklog') }}</Button></template>
         </EmptyState>
