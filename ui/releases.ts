@@ -181,10 +181,12 @@ export function parseChangelog(file: string, text: string): ReleaseLine {
   }
   // An item is known by its words, here and in the merged list of the line.
   const said = new Map<string, string>()
-  for (const { items, leads, audiences } of result.releases.flatMap(({ groups }) => groups)) {
-    for (const [index, item] of items.entries()) {
+  for (const { groups } of result.releases) {
+    const here = new Set<string>()
+    for (const { item, leads, audiences } of groups.flatMap(({ items, ...of }) => items.map((item) => ({ item, ...of })))) {
       const about = JSON.stringify([audiences?.[item], leads?.[item]?.to])
-      if (items.indexOf(item) !== index || (said.get(item) ?? about) !== about) throw new ChangelogError(file, lines.findIndex((text) => text.includes(item)) + 1, `"${item}" stands there twice: say the second one in other words, or for whom it is and where it leads the same way`)
+      if (here.has(item) || (said.get(item) ?? about) !== about) throw new ChangelogError(file, lines.findIndex((text) => text.includes(item)) + 1, `"${item}" stands there twice: say the second one in other words, or for whom it is and where it leads the same way`)
+      here.add(item)
       said.set(item, about)
     }
   }
@@ -216,12 +218,14 @@ export function parseChangelogs(files: Record<string, string>): { lines: Release
 
 /** A line's groups merged over its releases, oldest release first, so the x.y.0 features lead. */
 export function mergedGroups(line: ReleaseLine): ChangeList[] {
+  const said = new Set<string>()
+  /** "Small fixes" of three releases are one line, under the first heading they stand below. */
+  const once = (item: string): boolean => !said.has(item) && said.add(item).has(item)
   return changeGroups
     .map((group): ChangeList => {
       const lists = [...line.releases].reverse().flatMap((release) => release.groups.filter((list) => list.group === group))
       return {
-        // "Small fixes" of three releases are one line.
-        group, items: [...new Set(lists.flatMap(({ items }) => items))],
+        group, items: lists.flatMap(({ items }) => items).filter(once),
         leads: Object.assign({}, ...lists.map(({ leads }) => leads)) as Record<string, ChangeLead>,
         audiences: Object.assign({}, ...lists.map(({ audiences }) => audiences)) as Record<string, string>,
       }

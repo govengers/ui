@@ -167,6 +167,11 @@ describe('the same words twice', () => {
     expect(() => two('**Drivers:** Export.', '**Office:** Export.')).toThrow('2.5.md:6: "Export." stands there twice')
     expect(() => two('Export. [Go](/a)', 'Export. [Go](/b)')).toThrow('stands there twice')
     expect(() => two('Export.\n- Export.', 'Import.')).toThrow('stands there twice')
+    expect(() => two('Export.\n\n### Features\n- Export.', 'Import.')).toThrow('stands there twice')
+  })
+  test('under two headings of two releases are one line, too', () => {
+    const line = parseChangelog('2.5.md', '# 2.5 - Routes\n\n## 2.5.1 - 2026-12-02\n\n### Fixes\n- Export.\n\n## 2.5.0 - 2026-12-01\n\n### Features\n- Export.\n')
+    expect(mergedGroups(line).map(({ group, items }) => [group, items])).toEqual([['Features', ['Export.']]])
   })
 })
 
