@@ -100,7 +100,7 @@ export function replyTo(text: string, tables: Pick<Tables, 'customers' | 'orders
         steps: [
           { kind: 'navigate', path: demoPath, say: 'Opening the customer list' },
           { kind: 'fill', target: { field: 'search' }, value: name, say: `Searching for ${name}` },
-          { kind: 'pause', target: { action: 'filter' }, say: `No ${name} yet. Narrow the list with the filter if you like, then press Go.` },
+          { kind: 'pause', target: { action: 'filter' }, say: `No ${name} yet. Narrow the list with the filter if you like, then continue.` },
         ],
       },
     }
