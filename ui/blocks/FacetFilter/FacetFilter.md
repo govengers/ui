@@ -25,7 +25,8 @@ opens at once. `FacetPanel.vue` shows the `short` facets open beside a list inst
 ## When to use it
 
 - Narrowing a list by several properties at once: state, country, owner, created, revenue.
-- With `syncQuery` the filter stands in the address: a link brings the same list, the way back the one before.
+- With `syncQuery` the filter stands in the address: a link brings the same list, and it is still there on the way back from another page. One filter
+  more is no step in the history.
 
 ## Use something else when
 
@@ -62,6 +63,7 @@ Do not load:
 | `baseFilter` | `FilterDocument` | none | a tab's or page's fixed clauses, ANDed into the counts, never a chip |
 | `search` | `string` | none | the page's search text, merged into the counts |
 | `total`, `noun` | `number`, `string` | none | how many rows the list has now and what they are, in the form that fits the number: "38 customers", at the foot of the menu. A SearchTable around it says it by itself |
+| `old` | `boolean` | `false` | `total` belongs to the question before, `stale` of a live list: it pales until its own is there |
 | `syncQuery` | `boolean` | `false` | in the address and from it: `?status=active,onHold`, `?tags.not=trial`, `?created=thisMonth`, `?revenue=1000..5000`, `?owner=%none` |
 
 `FacetDefinition` (from `facets.ts`):
@@ -83,7 +85,7 @@ exports what a page needs around the block: `toFilterDocument(clauses, { base, s
 document), `documentWithout(clauses, key, options)`, `chipText(facet, clause, t, locale)`, `withClause(clauses, clause)`,
 `isSet(clause)`, `toQuery(clauses)`, `fromQuery(query, facets, firstWeekday(locale))`, `patchOf(clauses, facets)`, `withQuery(query, clauses, facets)`.
 
-`FacetPanel` takes the same props except `syncQuery`, `total` and `noun` and the same v-model. It shows the first six values of a facet and
+`FacetPanel` takes the same props except `syncQuery`, `total`, `noun` and `old` and the same v-model. It shows the first six values of a facet and
 every ticked one, the rest behind "Show 4 more", and says when values are on their way, did not come or are none; its Clear takes away only its own facets.
 
 ## Slots
@@ -160,4 +162,4 @@ by its sentence. Clauses are plain data: an agent sets the v-model or the addres
 - A row without a value brings none of the values and, without `none`, nobody hears of it: say `none` wherever a field may be empty.
 - A day is taken whole, and both ends of an amount belong to it. Typed the wrong way round they change places, but only
   when somebody has left both fields: from "1,000 to 5,000" the way to "6,000 to 8,000" goes by "6,000 to 5,000".
-- "Exclude these" holds while the last value is taken out and another ticked, as long as the menu is open.
+- "Exclude these" holds while the last value is taken out and another ticked, also by way of another facet, until the menu closes.

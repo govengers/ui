@@ -8,7 +8,7 @@ import { isSet, type FacetClause, type FacetDefinition } from './facets'
 import FacetPane from './FacetPane.vue'
 import type { FacetValues } from './useFacetValues'
 
-const props = defineProps<{ facets: readonly FacetDefinition[]; clauses: readonly FacetClause[]; values: FacetValues; /** "38 customers": what is left of the list, which lies under the menu. */ found?: string | undefined }>()
+const props = defineProps<{ facets: readonly FacetDefinition[]; clauses: readonly FacetClause[]; values: FacetValues; /** Whose values are to be excluded. */ excluding: Set<string>; /** "38 customers": what is left of the list, which lies under the menu. */ found?: string | undefined; /** That is the number of the question before. */ old?: boolean | undefined }>()
 const emit = defineEmits<{ change: [clause: FacetClause] }>()
 const active = defineModel<string>('active', { required: true })
 const { t } = useI18n()
@@ -44,9 +44,9 @@ defineExpose({ focus: focusPane })
           <span class="ui-facet-menu__label">{{ item.label }}</span><span v-if="set(item.key)" class="ui-facet-menu__set">{{ set(item.key) }}</span>
         </button>
       </div>
-      <p v-if="found" class="ui-facet-menu__found" role="status">{{ found }}</p>
+      <p v-if="found" class="ui-facet-menu__found" role="status" :aria-busy="old || undefined"><span :data-old="old || undefined">{{ found }}</span></p>
     </div>
-    <FacetPane v-if="facet" :id="`${id}-pane`" :key="facet.key" ref="pane" class="ui-facet-menu__pane" :role="facets.length > 1 ? 'tabpanel' : undefined" :aria-labelledby="facets.length > 1 ? `${id}-${facet.key}` : undefined" :facet="facet" :clauses="clauses" :values="values" @change="emit('change', $event)" />
+    <FacetPane v-if="facet" :id="`${id}-pane`" :key="facet.key" ref="pane" class="ui-facet-menu__pane" :role="facets.length > 1 ? 'tabpanel' : undefined" :aria-labelledby="facets.length > 1 ? `${id}-${facet.key}` : undefined" :facet="facet" :clauses="clauses" :values="values" :excluding="excluding" @change="emit('change', $event)" />
   </div>
 </template>
 
@@ -81,7 +81,9 @@ defineExpose({ focus: focusPane })
 .ui-facet-menu__facet:focus-visible { outline-offset: calc(var(--ui-border-width) * -2); }
 /* On the line of the foot across from it. */
 .ui-facet-menu__found { display: flex; align-items: center; min-height: var(--ui-control-h); margin-block: auto 0; padding-inline: calc(var(--ui-space-3) + var(--ui-space-1)); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); font-variant-numeric: tabular-nums; }
-.ui-facet-menu__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-facet-menu__found > span { transition: opacity var(--ui-duration-fast) var(--ui-ease); }
+.ui-facet-menu__found > [data-old] { opacity: 0.4; transition-delay: var(--ui-loading-delay); }
+.ui-facet-menu__label { min-width: 0; padding-block: var(--ui-space-1); overflow-wrap: anywhere; line-height: var(--ui-leading-tight); }
 .ui-facet-menu__set { color: var(--ui-muted); font-variant-numeric: tabular-nums; }
 [aria-selected="true"] > .ui-facet-menu__set { color: inherit; }
 </style>

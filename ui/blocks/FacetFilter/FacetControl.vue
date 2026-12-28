@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // FacetControl: FacetFilter inside its FilterBar. On a wide bar the button with the menu, on a narrow
 // one a row per facet in the sheet; the chips stand in the bar either way.
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, shallowReactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../Button/Button.vue'
 import FilterChip from '../../FilterBar/FilterChip.vue'
@@ -21,6 +21,9 @@ const { t, locale } = useI18n()
 const bar = useFilterBar()!
 const values = useFacetValues(props)
 const opened = ref(false)
+/** The facets whose values are to be excluded: that holds while the last one is taken out and another ticked, until the menu or the sheet closes. */
+const excluding = shallowReactive(new Set<string>())
+watch([opened, bar.opened], (open) => { if (!open.includes(true)) excluding.clear() })
 const active = ref(props.facets[0]?.key ?? '')
 const menu = ref<InstanceType<typeof FacetMenu> | null>(null)
 const rows = ref<InstanceType<typeof FilterRow>[]>([])
@@ -59,14 +62,14 @@ defineExpose({ open })
 <template>
   <template v-if="bar.narrow.value">
     <FilterRow v-for="facet in facets" :id="facet.key" :key="facet.key" ref="rows" :name="facet.label" :value="wordsOf(facet.key)" set :data-facet="facet.key">
-      <FacetPane class="ui-facet-filter__page" :facet="facet" :clauses="modelValue" :values="values" @change="change" @vue:unmounted="values.rest" />
+      <FacetPane class="ui-facet-filter__page" :facet="facet" :clauses="modelValue" :values="values" :excluding="excluding" @change="change" @vue:unmounted="values.rest" />
     </FilterRow>
   </template>
   <Popover v-else v-model="opened" :label="name" @close="values.rest">
     <template #trigger="{ toggle, expanded }">
       <Button data-action="filter" v-bind="expanded" @click="toggle"><template #icon><Icon name="funnel" /></template>{{ name }}</Button>
     </template>
-    <FacetMenu v-if="opened" ref="menu" v-model:active="active" :facets="facets" :clauses="modelValue" :values="values" :found="bar.found.value" @change="change" />
+    <FacetMenu v-if="opened" ref="menu" v-model:active="active" :facets="facets" :clauses="modelValue" :values="values" :excluding="excluding" :found="bar.found.value" :old="bar.old.value" @change="change" />
   </Popover>
   <Teleport v-if="bar.chips.value" :to="bar.chips.value">
     <FilterChip v-for="{ facet, words, all } in chips" :key="facet.key" :data-facet="facet.key" :name="facet.label" :words="words" :title="all" @open="open(facet.key)" @remove="remove(facet.key)" />

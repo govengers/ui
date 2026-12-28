@@ -20,6 +20,8 @@ const props = defineProps<FacetSourceProps & {
   total?: number | null | undefined
   /** What is counted, in the form that fits `total`: "customers". */
   noun?: string | undefined
+  /** `total` is that of the question before, `stale` of a live list: it pales until the new one is here. */
+  old?: boolean | undefined
   /** Keep the clauses in the address and follow it: `?status=active,onHold`, `?tags.not=trial`, `?created=thisMonth`, `?revenue=1000..5000`. */
   syncQuery?: boolean
 }>()
@@ -34,7 +36,7 @@ defineExpose({
   open: (key?: string) => control.value?.open(key),
 })
 const bound = computed(() => {
-  const { syncQuery: _, total: __, noun: ___, ...own } = props
+  const { syncQuery: _, total: __, noun: ___, old: ____, ...own } = props
   return { ...own, 'onUpdate:modelValue': (clauses: FacetClause[]) => emit('update:modelValue', clauses) }
 })
 
@@ -61,5 +63,5 @@ watch(() => dayOf(now.value), (today) => {
 
 <template>
   <FacetControl v-if="bar" ref="control" v-bind="bound" />
-  <FilterBar v-else class="ui-facet-filter" :total="total" :noun="noun" :only="facets.length === 1 ? { id: facets[0]!.key, name: facets[0]!.label } : undefined"><FacetControl ref="control" v-bind="bound" /></FilterBar>
+  <FilterBar v-else class="ui-facet-filter" :total="total" :noun="noun" :old="old" :only="facets.length === 1 ? { id: facets[0]!.key, name: facets[0]!.label } : undefined"><FacetControl ref="control" v-bind="bound" /></FilterBar>
 </template>

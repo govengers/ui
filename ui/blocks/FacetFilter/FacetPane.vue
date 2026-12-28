@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // FacetPane: one facet to set, beside its neighbours in the menu or alone on a page of the sheet.
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../Button/Button.vue'
 import Checkbox from '../../Checkbox/Checkbox.vue'
@@ -10,19 +10,18 @@ import FacetSpan from './FacetSpan.vue'
 import FacetTicks from './FacetTicks.vue'
 import type { FacetValues } from './useFacetValues'
 
-const props = defineProps<{ facet: FacetDefinition; clauses: readonly FacetClause[]; values: FacetValues }>()
+const props = defineProps<{ facet: FacetDefinition; clauses: readonly FacetClause[]; values: FacetValues; /** Whose values are to be excluded. */ excluding: Set<string> }>()
 const emit = defineEmits<{ change: [clause: FacetClause] }>()
 const { t } = useI18n()
 const found = computed(() => props.clauses.find(({ key }) => key === props.facet.key))
-/** "Exclude these" holds while the last value is taken out and another one ticked. A clause without values cannot say it. */
-const excluding = ref(Boolean(found.value?.negate))
-watch(found, (now) => { if (now) excluding.value = Boolean(now.negate) })
-const clause = computed<FacetClause>(() => found.value ?? { key: props.facet.key, values: [], negate: excluding.value || undefined })
+/** "Exclude these" of a facet without values: a clause that has none cannot say it. */
+const clause = computed<FacetClause>(() => found.value ?? { key: props.facet.key, values: [], negate: props.excluding.has(props.facet.key) || undefined })
 function change(next: FacetClause): void {
-  excluding.value = Boolean(next.negate)
+  if (next.negate) props.excluding.add(next.key)
+  else props.excluding.delete(next.key)
   emit('change', next)
 }
-const rests = computed(() => !isSet(clause.value) && !excluding.value)
+const rests = computed(() => !isSet(clause.value) && !clause.value.negate)
 const ticks = computed(() => (props.facet.type ?? 'values') === 'values')
 const pane = ref<HTMLElement | null>(null)
 const content = ref<{ focus: () => void } | null>(null)

@@ -163,13 +163,49 @@ test('an amount typed the wrong way round is put in order, once somebody has lef
   expect(toQuery(view.clauses.value)).toEqual({ revenue: '200..6000' })
 })
 
+test('what is no amount and no day leaves the list as it was; an emptied field takes its end away', async () => {
+  const view = await open([{ key: 'revenue', values: [], numbers: { from: 1000, to: 5000 } }, { key: 'createdAt', values: [], days: { from: '2026-03-01', to: '2026-03-31' } }])
+  await press(view, '[data-action="filter"]')
+  await press(view, '[data-facet="revenue"]')
+  const set = toQuery(view.clauses.value)
+  await type(view, 'from', 'abc')
+  expect([toQuery(view.clauses.value), view.root.querySelector<HTMLInputElement>('input[name="from"]')!.value]).toEqual([set, 'abc'])
+  await type(view, 'from', '')
+  expect(toQuery(view.clauses.value)['revenue']).toBe('..5000')
+  await press(view, '[data-facet="createdAt"]')
+  await type(view, 'to', '99.99.')
+  expect(toQuery(view.clauses.value)['createdAt']).toBe(set['createdAt'])
+})
+
 test('"Exclude these" stays while the last value is changed for another', async () => {
   const view = await open([{ key: 'status', values: ['active'], negate: true }])
   await press(view, '[data-action="filter"]')
   await press(view, '[data-value="active"]')
   expect(view.clauses.value).toEqual([])
+  await press(view, '[data-facet="country"]')
+  await press(view, '[data-facet="status"]')
   await press(view, '[data-value="onHold"]')
   expect(chips(view)).toEqual(['Status is not On hold'])
+})
+
+test('in the sheet it stays, too, over the page of another facet, until the sheet closes', async () => {
+  width = 358
+  const view = await open([{ key: 'status', values: ['active'], negate: true }])
+  await press(view, '[data-action="filter"]')
+  await press(view, 'dialog [data-facet="status"]')
+  await press(view, 'dialog [data-value="active"]')
+  await press(view, '.ui-filter-bar__back')
+  await press(view, 'dialog [data-facet="country"]')
+  await press(view, '.ui-filter-bar__back')
+  await press(view, 'dialog [data-facet="status"]')
+  await press(view, 'dialog [data-value="onHold"]')
+  expect(chips(view)).toEqual(['Status is not On hold'])
+  await press(view, 'dialog [data-value="onHold"]')
+  await press(view, '.ui-filter-bar__show')
+  await press(view, '[data-action="filter"]')
+  await press(view, 'dialog [data-facet="status"]')
+  await press(view, 'dialog [data-value="onHold"]')
+  expect(chips(view)).toEqual(['Status is On hold'])
 })
 
 test('without an answer there are no numbers, rather than those of the question before', async () => {
@@ -207,6 +243,13 @@ test('the panel beside a list says that it waits, that nothing came, and that th
   const none = show('normal', { where: { field: 'name', op: 'eq', value: 'nobody has this name' } })
   await settle()
   expect(none.root.querySelector('.ui-facet-panel__nothing')).not.toBeNull()
+  none.unmount()
+  const all = ref<FacetDefinition[]>([])
+  const later = mount(FacetPanel, () => ({ facets: all.value, modelValue: [], distinct: live['customers.distinct'] }))
+  await settle()
+  all.value = country
+  await settle(8)
+  expect(later.root.querySelectorAll('.ui-facet-panel__box').length).toBeGreaterThan(0)
 })
 
 test('in a narrow place every facet is a row of the sheet with its own page, and the chips stay outside', async () => {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // FacetPanel (D31): the short facets open beside a list, on a wide screen that has the room. Same model
 // and reads as FacetFilter; its Clear takes away only its own facets.
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../Button/Button.vue'
 import Checkbox from '../../Checkbox/Checkbox.vue'
@@ -18,7 +18,7 @@ const emit = defineEmits<{ 'update:modelValue': [clauses: FacetClause[]] }>()
 const { t, locale } = useI18n()
 const values = useFacetValues(props)
 const short = computed(() => props.facets.filter((facet) => facet.short))
-for (const { key } of short.value) values.read(key)
+watch(() => short.value.map(({ key }) => key), (keys) => keys.forEach(values.read), { immediate: true })
 const clauseOf = (key: string): FacetClause => props.modelValue.find((clause) => clause.key === key) ?? { key, values: [] }
 const own = computed(() => short.value.some(({ key }) => isSet(clauseOf(key))))
 const change = (clause: FacetClause): void => emit('update:modelValue', withClause(props.modelValue, clause))

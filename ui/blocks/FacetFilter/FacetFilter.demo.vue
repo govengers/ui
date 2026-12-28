@@ -32,12 +32,14 @@ const columns: TableColumn[] = [
   { key: 'revenue', label: 'Revenue', align: 'end' },
 ]
 
-/** What the first five of a filter are, and how many there are. */
+/** The first five that a filter leaves, and how many there are. */
 function listOf(clauses: () => FacetClause[]) {
   const list = useLiveList(live.customers, { limit: 5, sort: ['-revenue'] })
   watchEffect(() => { list.filter.value = toFilterDocument(clauses(), { facets: facets.value }) as CustomersFilter })
-  return computed(() => ({ rows: list.items.value as Customer[], total: list.total.value, count: list.total.value === undefined ? '' : `${formatNumber(list.total.value ?? 0, locale.value)} customers` }))
+  return computed(() => ({ rows: list.items.value as Customer[], total: list.total.value, old: list.stale.value, noun: list.total.value === 1 ? 'customer' : 'customers' }))
 }
+const how = ({ total, noun }: { total: number | undefined; noun: string }): string => (total === undefined ? '' : `${formatNumber(total, locale.value)} ${noun}`)
+const firstOf = (list: { rows: Customer[]; total: number | undefined; noun: string }): string => (list.rows.length < (list.total ?? 0) ? `The first ${list.rows.length} of ${how(list)}` : how(list))
 const first = ref<FacetClause[]>([{ key: 'country', values: ['DE', 'AT'] }, { key: 'revenue', values: [], numbers: { from: 5000 } }])
 const firstList = listOf(() => first.value)
 const linked = ref<FacetClause[]>([])
@@ -53,24 +55,24 @@ const single = ref<FacetClause[]>([])
   <section>
     <h2>Which customers bring the most</h2>
     <div class="list">
-      <FacetFilter v-model="first" :facets="facets" :distinct="live['customers.distinct']" :total="firstList.total" noun="customers" />
+      <FacetFilter v-model="first" :facets="facets" :distinct="live['customers.distinct']" :total="firstList.total" :noun="firstList.noun" :old="firstList.old" />
       <Table :columns="columns" :rows="firstList.rows" row-key="id" caption="Customers">
         <template #cell-createdAt="{ row }">{{ formatDate(row.createdAt, locale) }}</template>
         <template #cell-revenue="{ row }">{{ euros(row.revenue) }}</template>
       </Table>
-      <p class="count">{{ firstList.count }}</p>
+      <p class="count">{{ firstOf(firstList) }}</p>
     </div>
   </section>
   <section>
     <h2>In the address: a link or the way back brings the filters along</h2>
-    <FacetFilter v-model="linked" :facets="facets" :distinct="live['customers.distinct']" :total="linkedList.total" noun="customers" sync-query />
-    <p class="count">{{ linkedList.count }}</p>
+    <FacetFilter v-model="linked" :facets="facets" :distinct="live['customers.distinct']" :total="linkedList.total" :noun="linkedList.noun" :old="linkedList.old" sync-query />
+    <p class="count">{{ how(linkedList) }}</p>
   </section>
   <section>
     <h2>In a narrow panel, one button and a sheet</h2>
     <div class="narrow">
-      <FacetFilter v-model="narrow" :facets="facets" :distinct="live['customers.distinct']" :total="narrowList.total" noun="customers" />
-      <p class="count">{{ narrowList.count }}</p>
+      <FacetFilter v-model="narrow" :facets="facets" :distinct="live['customers.distinct']" :total="narrowList.total" :noun="narrowList.noun" :old="narrowList.old" />
+      <p class="count">{{ how(narrowList) }}</p>
     </div>
   </section>
   <section>
@@ -82,7 +84,7 @@ const single = ref<FacetClause[]>([])
           <template #cell-createdAt="{ row }">{{ formatDate(row.createdAt, locale) }}</template>
           <template #cell-revenue="{ row }">{{ euros(row.revenue) }}</template>
         </Table>
-        <p class="count">{{ besideList.count }}</p>
+        <p class="count">{{ firstOf(besideList) }}</p>
       </div>
     </div>
   </section>

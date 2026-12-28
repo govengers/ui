@@ -42,6 +42,7 @@ const list = useOptions(reactive({ options: computed(() => choices.value.map(({ 
 })
 onMounted(() => list.show())
 
+const root = ref<HTMLElement | null>(null)
 interface Ends<End> { from?: End | null | undefined; to?: End | null | undefined }
 /** Two ends that stand the wrong way round, "from 6000 to 5000", while somebody is on the way to the second one: nothing is asked for until they leave. */
 const typed = shallowRef<Ends<number | Day>>()
@@ -53,6 +54,9 @@ function ask({ from, to }: Ends<number | Day>): void {
   else put({ days: { from: (from as Day | null | undefined) ?? '', to: (to as Day | null | undefined) ?? '' } })
 }
 function set(change: Ends<number | Day>): void {
+  // What is no amount and no day is said at its field. The list stays as it was: "abc" is not "any".
+  const [end, value] = Object.entries(change)[0]!
+  if (value === null && root.value?.querySelector<HTMLInputElement>(`input[name="${end}"]`)?.value.trim()) return
   const next = { ...(props.facet.type === 'number' ? numbers.value : days.value), ...change }
   if (next.from != null && next.to != null && next.from > next.to) typed.value = next
   else ask(next)
@@ -64,7 +68,6 @@ async function settle(event: FocusEvent | KeyboardEvent): Promise<void> {
   if (typed.value) ask({ from: typed.value.to, to: typed.value.from })
 }
 
-const root = ref<HTMLElement | null>(null)
 const rows = ref<InstanceType<typeof OptionList> | null>(null)
 defineExpose({ focus: () => (choices.value.length > 0 ? rows.value?.focus() : root.value?.querySelector('input')?.focus()) })
 </script>
