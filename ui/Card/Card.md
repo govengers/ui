@@ -62,7 +62,7 @@ Do not load:
 | Slot | Content |
 |------|---------|
 | default | the body. `<section>`s next to each other in it get a rule between them |
-| `header` | in place of the title, when it is more than words. Bring your own heading; with `to` give `label` |
+| `header` | in place of the title, when it is more than words. Bring your own heading; with `to` give `label`, and an Icon `chevron-right`: the card shows none beside a header it does not know |
 | `actions` | beside the title: one or two Buttons in `sm`, a Menu, or one Badge |
 | `media` | a picture from edge to edge, above everything |
 | `footer` | below a rule. Buttons stand at the end; a `<p>` before them stands at the start |
@@ -100,8 +100,17 @@ the line. For three, `100% / 3` and three times 17rem:
   grid-template-columns: repeat(auto-fit, minmax(clamp(100% / 3 - 1px, (51rem - 100%) * 999, 100%), 1fr)); }
 ```
 
-Loading and empty belong into the body, so the title stays: `<Skeleton shape="row" :count="4" />` from
-[Skeleton](../Skeleton/Skeleton.md), `<EmptyState kind="all-clear" />` from [EmptyState](../EmptyState/EmptyState.md).
+Loading and empty belong into the body, so the title stays. Around the content the
+[Skeleton](../Skeleton/Skeleton.md) says "Loading" to somebody who does not see its bars; beside it nobody would know:
+
+```vue
+<Card title="Largest customers">
+  <Skeleton :loading="customers.loading.value" shape="row" :count="4">
+    <EmptyState v-if="rows.length === 0" kind="all-clear" title="No customers yet" />
+    <CustomerRows v-else :rows="rows" />
+  </Skeleton>
+</Card>
+```
 
 ## Keys
 
@@ -123,7 +132,7 @@ there is one link whose name is the title, and Buttons beside it: press the link
 - There is no clickable card without a link. When a press opens a dialog, put a Button into `actions`;
   a click handler on a `div` cannot be reached with the keyboard.
 - With `to`, text in the card cannot be selected: the link lies over it. Links, Buttons, fields and
-  everything with a `tabindex` lie above the link, so they work.
+  everything with a `tabindex` lie above the link, so they work. A card to edit something in is still better without `to`.
 - Below 14rem of width, or when the actions leave the title less than 10.5rem and 55 %, they go under it.
 - What leaves a card with `flush` or `media` is cut at its corners. Menus, popovers and dialogs are in the top layer and are not.
   A picture with corners of its own closer to the edge than `--ui-radius-card` takes

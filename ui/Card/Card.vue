@@ -3,11 +3,11 @@
 // is a link that is named by its title and shows a sign for it, and Buttons in it stay Buttons. `flush` lets a Table reach the
 // edges; a Table in a card never has a frame of its own. `<section>`s in the body are its parts, with
 // a rule between them.
-import { useId } from 'vue'
-import { RouterLink, type RouteLocationRaw } from 'vue-router'
+import { computed, inject, useId } from 'vue'
+import { routeLocationKey, RouterLink, routerKey, type RouteLocationRaw } from 'vue-router'
 import Icon from '../Icon/Icon.vue'
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   title?: string | undefined
   /** Under the title: a count, a period, a state. */
   description?: string | undefined
@@ -31,16 +31,21 @@ const slots = defineSlots<{
   footer?: () => unknown
 }>()
 const id = useId()
+
+const router = inject(routerKey, undefined)
+const here = inject(routeLocationKey, undefined)
+/** RouterLink calls every link to this path the current page, whatever its query asks for: five cards of a list were "current". */
+const current = computed(() => (props.to && router?.resolve(props.to).fullPath === here?.fullPath ? 'page' : undefined))
 </script>
 
 <template>
   <component :is="as" class="ui-card" :data-flush="flush || undefined" :data-link="to ? '' : undefined">
-    <RouterLink v-if="to && (!title || slots.header)" :to="to" class="ui-card__link" :aria-label="label" :aria-labelledby="label ? undefined : id" />
+    <RouterLink v-if="to && (!title || slots.header)" :to="to" class="ui-card__link" :aria-current="current" :aria-label="label" :aria-labelledby="label ? undefined : id" />
     <div v-if="slots.media" class="ui-card__media"><slot name="media" /></div>
     <div v-if="title || slots.header || slots.actions" class="ui-card__header">
       <div class="ui-card__words">
         <slot name="header">
-          <component :is="`h${level}`" v-if="title" class="ui-card__title"><template v-if="to"><RouterLink :to="to" class="ui-card__link">{{ title }}</RouterLink><Icon v-if="slots.actions" name="chevron-right" size="sm" class="ui-card__way" /></template><template v-else>{{ title }}</template></component>
+          <component :is="`h${level}`" v-if="title" class="ui-card__title"><template v-if="to"><RouterLink :to="to" class="ui-card__link" :aria-current="current">{{ title }}</RouterLink><Icon v-if="slots.actions" name="chevron-right" size="sm" class="ui-card__way" /></template><template v-else>{{ title }}</template></component>
         </slot>
         <p v-if="description" class="ui-card__description">{{ description }}</p>
       </div>
@@ -128,6 +133,8 @@ const id = useId()
    one; what opens over the page has its usual size. */
 .ui-card__actions { --_usual: var(--ui-control-h); flex: none; max-width: 100%; min-height: var(--ui-control-h-sm); display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); margin-block-end: calc(-1 * var(--ui-space-1)); }
 .ui-card__actions > * { --ui-control-h: var(--ui-control-h-sm); }
+/* A Button longer than the card takes a second line, it does not run out of it. */
+.ui-card__actions > :slotted(.ui-button:not([data-icon-only])) { flex-shrink: 1; min-width: 0; padding-block: calc(var(--ui-space-1) / 2); overflow-wrap: anywhere; white-space: normal; }
 .ui-card__actions :deep(:is([popover], dialog)) { --ui-control-h: var(--_usual); }
 /* The last ghost Button ends where its words or its sign end, on the edge of the text: --_out is the
    room it has beside them. */
@@ -191,8 +198,8 @@ const id = useId()
 .ui-card__title > .ui-card__link:has(+ .ui-card__way) { padding-inline-end: calc(var(--ui-icon-sm) + 0.125em); }
 .ui-card__title > .ui-card__way { display: inline-block; margin: 0; margin-inline-start: calc(-1 * var(--ui-icon-sm)); vertical-align: calc((0.7em - var(--ui-icon-sm)) / 2); }
 [dir="rtl"] .ui-card__way { scale: -1 1; }
-/* No weight, so a control that places itself keeps its place. */
-:where(.ui-card[data-link]) :deep(:where(a:not(.ui-card__link), button, input, select, textarea, summary, label, [tabindex])) { position: relative; z-index: 2; }
+/* No weight, so a control that places itself keeps its place. A field with all that stands in its frame: "EUR". */
+:where(.ui-card[data-link]) :deep(:where(a:not(.ui-card__link), button, .ui-control, input, select, textarea, summary, label, [tabindex])) { position: relative; z-index: 2; }
 .ui-card[data-link] { transition: box-shadow var(--ui-duration-fast) var(--ui-ease), border-color var(--ui-duration-fast) var(--ui-ease), background-color var(--ui-duration-fast) var(--ui-ease); }
 /* It stays put under the pointer: a card that moves away from it flickers at its edge (D122). */
 @media (hover: hover) {
@@ -207,6 +214,11 @@ const id = useId()
 .ui-card:has(> .ui-card__link:focus-visible, > .ui-card__header .ui-card__link:focus-visible) { outline: 2px solid var(--ui-focus); outline-offset: calc(-1 * var(--_line) - var(--ui-space-1)); }
 /* The edge takes the band of the look: where both have the colour of ink, the ring beside it is seen better. */
 .ui-card__link:focus-visible::after { box-shadow: var(--ui-focus-band); }
+/* Over a picture it lies on a band of the card's own ground: on white paper the light ring of a dark look has 1.5:1. */
+@container not style(--ui-card-link: section) {
+  .ui-card:has(> .ui-card__media):has(.ui-card__link:focus-visible) { outline: none; }
+  .ui-card:has(> .ui-card__media) .ui-card__link:focus-visible::after { border-radius: calc(var(--ui-radius-card) * var(--_box) - var(--_line)); outline: 2px solid var(--ui-focus); outline-offset: calc(-2px - var(--ui-space-1)); box-shadow: inset 0 0 0 var(--ui-space-2) var(--ui-card-ground); }
+}
 
 /* ---- a look without boxes (--ui-card-link: section): the rule says what the edge says elsewhere ---- */
 @container style(--ui-card-link: section) {

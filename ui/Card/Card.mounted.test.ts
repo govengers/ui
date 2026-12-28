@@ -38,6 +38,17 @@ test('a link card shows at rest that it opens, a plain one does not', () => {
   expect(sign({ title: 'Gate 2', to: '/projects/7', label: 'Gate 2' }, { header: () => h('h3', 'Gate 2') })).toBeNull()
 })
 
+test('only the card of the address that is open is the current page, not all that differ by their query', async () => {
+  const { root, router } = mount(() => ['waiting', 'failed'].map((open) => h(Card, { key: open, title: open, to: `/jobs?open=${open}` })))
+  const current = () => [...root.querySelectorAll('a')].map((link) => link.getAttribute('aria-current'))
+  await router.push('/jobs')
+  await settle()
+  expect(current()).toEqual([null, null])
+  await router.push('/jobs?open=failed')
+  await settle()
+  expect(current()).toEqual([null, 'page'])
+})
+
 test('a Button in a link card is no part of the link and works', async () => {
   let watched = 0
   const { root, links } = show({ title: 'Crane way, hall 3', to: '/projects/7' }, { actions: () => h(Button, { label: 'Watch', onClick: () => watched++ }) })

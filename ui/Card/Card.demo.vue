@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, nextTick, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import Badge from '../Badge/Badge.vue'
 import Button from '../Button/Button.vue'
 import DescriptionList from '../DescriptionList/DescriptionList.vue'
 import EmptyState from '../EmptyState/EmptyState.vue'
+import { goOnAt, rememberFocus } from '../focus'
 import Icon from '../Icon/Icon.vue'
 import Menu from '../Menu/Menu.vue'
 import Meter from '../Meter/Meter.vue'
@@ -33,16 +34,30 @@ const projects = reactive([
   { id: 'paint', name: 'Paint shop, new extraction and fire dampers for both lines', text: 'Waiting for the approval of the city.', lead: 'Jon Aune', hours: 41, planned: 160, watched: false, archived: false },
   { id: 'gate', name: 'Gate 2', text: 'Done but for the handover.', lead: 'Marit Lindqvist', hours: 58, planned: 52, watched: false, archived: false },
 ])
+/** Its own Button goes with it: the focus goes on to what is next. */
+async function bringBack(each: { archived: boolean }): Promise<void> {
+  const back = rememberFocus()
+  each.archived = false
+  await nextTick()
+  back()
+}
 const project = computed(() => projects.find(({ id }) => id === route.query['open']))
 const archived = computed(() => projects.filter(each => each.archived))
 
 const delivery = ref('Quay 4, 28217 Bremen. Ring at the gate, the crane is free from 7:00.')
 const draft = ref<string>()
 const saved = ref('Saved at 09:44')
+// The Button that was pressed goes: the focus goes on into the field, and back to "Edit" at the end.
+const place = ref<HTMLElement>()
+async function edit(on: boolean): Promise<void> {
+  draft.value = on ? delivery.value : undefined
+  await nextTick()
+  goOnAt(place.value?.querySelector(on ? 'textarea' : 'button'))
+}
 function save(): void {
   delivery.value = draft.value ?? delivery.value
-  draft.value = undefined
   saved.value = 'Saved just now'
+  void edit(false)
 }
 
 const firms = reactive([
@@ -77,7 +92,7 @@ const pane = computed(() => panes.find(({ id }) => id === route.query['open']))
     <div v-else class="grid" data-few>
       <Card v-for="each in projects.filter(({ archived: gone }) => !gone)" :key="each.id" as="article" :title="each.name" :level="3" :to="at(each.id)">
         <template #actions>
-          <Button size="sm" variant="ghost" :label="each.watched ? 'Stop watching' : 'Watch'" :aria-pressed="each.watched" @click="each.watched = !each.watched"><template #icon><Icon :name="each.watched ? 'bell' : 'bell-off'" /></template></Button>
+          <Button size="sm" variant="ghost" :label="`Watch ${each.name}`" :aria-pressed="each.watched" @click="each.watched = !each.watched"><template #icon><Icon :name="each.watched ? 'bell' : 'bell-off'" /></template></Button>
           <Menu :items="[{ label: 'Archive', icon: 'archive', run: () => { each.archived = true } }]" :label="`Actions for ${each.name}`" />
         </template>
         <div class="project">
@@ -86,16 +101,18 @@ const pane = computed(() => panes.find(({ id }) => id === route.query['open']))
         </div>
       </Card>
     </div>
-    <p v-if="archived.length" class="after">Archived: {{ archived.map(({ name }) => name).join(', ') }} <Button size="sm" @click="archived.forEach(each => { each.archived = false })">Bring back</Button></p>
+    <p v-for="each in archived" :key="each.id" class="after">{{ each.name }} is archived. <Button size="sm" @click="bringBack(each)">Bring it back</Button></p>
   </section>
   <section>
     <h2>Parts of one topic, with a rule between them</h2>
-    <Card title="Lindqvist Boats" description="Customer since 2019" class="narrow">
-      <template v-if="draft === undefined" #actions><Button size="sm" @click="draft = delivery">Edit</Button></template>
-      <section><h3>Delivery</h3><Textarea v-if="draft !== undefined" v-model="draft" name="delivery" aria-label="Delivery" :rows="2" /><p v-else>{{ delivery }}</p></section>
-      <section><h3>Payment</h3><p>30 days net, by transfer. A reminder goes out after 7 days.</p></section>
-      <template #footer><p>{{ saved }}</p><template v-if="draft !== undefined"><Button size="sm" @click="draft = undefined">Cancel</Button><Button size="sm" variant="primary" data-action="updateCustomer" @click="save">Save</Button></template></template>
-    </Card>
+    <div ref="place" class="narrow">
+      <Card title="Lindqvist Boats" description="Customer since 2019">
+        <template v-if="draft === undefined" #actions><Button size="sm" @click="edit(true)">Edit</Button></template>
+        <section><h3>Delivery</h3><Textarea v-if="draft !== undefined" v-model="draft" name="delivery" aria-label="Delivery" :rows="2" /><p v-else>{{ delivery }}</p></section>
+        <section><h3>Payment</h3><p>30 days net, by transfer. A reminder goes out after 7 days.</p></section>
+        <template #footer><p role="status">{{ saved }}</p><template v-if="draft !== undefined"><Button size="sm" @click="edit(false)">Cancel</Button><Button size="sm" variant="primary" data-action="updateCustomer" @click="save">Save</Button></template></template>
+      </Card>
+    </div>
   </section>
   <section>
     <h2>A long name keeps its actions</h2>
@@ -122,7 +139,7 @@ const pane = computed(() => panes.find(({ id }) => id === route.query['open']))
   <section>
     <h2>Loading, and nothing to show</h2>
     <div class="grid" data-few>
-      <Card title="Largest customers"><Skeleton shape="row" lead="none" :lines="1" :count="4" /></Card>
+      <Card title="Largest customers"><Skeleton :loading="true" shape="row" lead="none" :lines="1" :count="4" /></Card>
       <Card title="Jobs"><EmptyState kind="all-clear" title="Nothing is running" description="An import or an export shows its progress here." /></Card>
     </div>
   </section>
