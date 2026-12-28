@@ -43,6 +43,8 @@ const jobs = useLiveList(live.jobs, { filter: { where: { or: [{ field: 'status',
 
 const reads = [sales, steps, unpaid, onHold, recent, jobs]
 const failed = computed(() => reads.some(read => read.error.value !== undefined))
+/** Nothing came at all: one notice for the page, instead of the same sentence in every card. */
+const down = computed(() => [sales, steps, unpaid].every(read => read.error.value && !read.data.value) && recent.error.value !== undefined && recent.items.value.length === 0)
 const stale = computed(() => reads.some(read => read.stale.value && !read.loading.value && read.error.value === undefined))
 function retry(): void {
   for (const read of reads) if (read.error.value !== undefined) read.retry()
@@ -99,7 +101,8 @@ const jobName = (kind: string): string => (kinds.includes(kind) ? t(`home.dashbo
       <template v-if="stale" #actions><Badge variant="warning" dot>{{ t('ui.stale') }}</Badge></template>
     </PageHeader>
 
-    <Banner v-if="failed" variant="danger">
+    <EmptyState v-if="down" kind="failed"><template #action><Button @click="retry">{{ t('ui.retry') }}</Button></template></EmptyState>
+    <Banner v-else-if="failed" variant="danger">
       {{ t('home.dashboard.failed') }}
       <template #action><Button size="sm" @click="retry">{{ t('ui.retry') }}</Button></template>
     </Banner>
@@ -108,7 +111,7 @@ const jobName = (kind: string): string => (kinds.includes(kind) ? t(`home.dashbo
       <template #action><Button variant="primary" to="/customers">{{ t('home.dashboard.first.action') }}</Button></template>
     </EmptyState>
 
-    <template v-else>
+    <template v-else-if="!down">
       <div class="dashboard__top">
         <Card :title="t('home.dashboard.sales.title')" as="section">
           <div class="dashboard__sales">

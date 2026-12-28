@@ -3,6 +3,8 @@
 import { afterEach, expect, test } from 'bun:test'
 import type { Component } from 'vue'
 import type { OrderStatus } from '../../demo/src/fake/data'
+import { Refusal } from '../../demo/src/fake/query'
+import { starter } from '../../demo/src/fake/starter'
 import { mount, settle, type Mounted } from '../../scripts/test/mount'
 import Dashboard from './Dashboard.vue'
 
@@ -91,20 +93,37 @@ test('before the first order there is one sentence with a way on, and not four e
   expect(card('Newest orders')).toBeDefined()
 })
 
-test('a failure is told once, never as "nothing there", and one Retry brings everything back', async () => {
+test('when nothing comes, the page says so once, never as "nothing there", and Retry brings everything back', async () => {
   view = mount(Dashboard as Component)
   view.engine.show('error')
   await settle(8)
-  expect(all('.ui-banner')).toHaveLength(1)
-  expect(all('button').filter(button => text(button) === 'Retry')).toHaveLength(1)
-  for (const title of ['Orders placed', 'Waiting for you', 'Newest orders']) expect(text(card(title))).toContain('This could not be loaded')
-  expect(view.root.querySelector('.ui-chart')).toBeNull()
+  expect([all('.ui-banner').length, all('section.ui-card').length, text(view.root).match(/could not be loaded/g)?.length]).toEqual([0, 0, 1])
   expect(text(view.root)).not.toMatch(/No orders|Nothing waits/)
   view.engine.show('normal')
   await settle(2)
+  const again = all('button').filter(button => text(button) === 'Retry')
+  expect(again).toHaveLength(1)
+  again[0]!.focus()
+  again[0]!.click()
+  await settle(8)
+  expect(text(card('Orders placed')!.querySelector('.ui-figure__value'))).toStartWith('€')
+  expect(view.root.querySelector('.ui-chart input[type="range"]')).not.toBeNull()
+  expect(view.root.contains(document.activeElement)).toBe(true)
+})
+
+test('one part that failed is told in a Banner and in its card, and the others stand', async () => {
+  const { sales } = starter.handlers.reads
+  starter.handlers.reads['sales'] = () => { throw new Refusal('internal') }
+  try {
+    view = mount(Dashboard as Component)
+    await settle(8)
+  } finally { starter.handlers.reads['sales'] = sales! }
+  expect(all('.ui-banner')).toHaveLength(1)
+  expect(text(card('Orders placed'))).toContain('This could not be loaded')
+  expect(view.root.querySelector('.ui-chart')).toBeNull()
+  expect(card('Newest orders')!.querySelectorAll('tbody tr')).toHaveLength(6)
   view.root.querySelector<HTMLButtonElement>('.ui-banner button')!.click()
   await settle(8)
   expect(view.root.querySelector('.ui-banner')).toBeNull()
   expect(text(card('Orders placed')!.querySelector('.ui-figure__value'))).toStartWith('€')
-  expect(view.root.querySelector('.ui-chart input[type="range"]')).not.toBeNull()
 })

@@ -67,7 +67,8 @@ the way back; the last week needs no key.
 | State | Shown |
 |-------|-------|
 | loading | the titles and the shapes of what comes, as high as that: nothing below moves when it arrives |
-| failure | one danger Banner with one Retry for every read that failed; in the cards "This could not be loaded", never "nothing" |
+| a part failed | one danger Banner with one Retry for every read that failed; in its card "This could not be loaded", never "nothing" |
+| nothing came | one `EmptyState` with one Retry instead of the cards |
 | part of what waits not known | the lines that are known, and one sentence under them |
 | nothing waits | the all-clear `EmptyState`; a line that is worked off goes by itself |
 | before the first order | one `EmptyState` with the way to the customers instead of the four cards |
