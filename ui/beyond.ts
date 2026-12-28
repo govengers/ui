@@ -1,6 +1,6 @@
 // beyond: whether an element lies past an edge of the screen it scrolls in. The title of a page that
 // has gone under the top bar, the end of a form that is still below. And whether it is in sight at all.
-import { onBeforeUnmount, ref, watch, type Ref } from 'vue'
+import { computed, onBeforeUnmount, ref, shallowRef, watch, type Ref } from 'vue'
 
 /**
  * True while the element is past that edge. `edge` is where the edge lies, in pixels and as the `top` or
@@ -64,18 +64,23 @@ export function useBeyond(element: Readonly<Ref<HTMLElement | null>>, side: 'top
   return beyond
 }
 
-/** True while the element stands on the screen, also when it was never scrolled to. Where nothing observes, it does. */
-export function useSight(element: Readonly<Ref<HTMLElement | null>>): Ref<boolean> {
-  const inSight = ref(typeof IntersectionObserver === 'undefined')
+/**
+ * True while the element stands on the screen, also when it was never scrolled to. Where nothing observes, it does.
+ * `what` names what is seen with it, the last entry of a list: when another one takes its place the element may
+ * have been pushed off the screen by it, so nothing is in sight until the browser has looked again.
+ */
+export function useSight(element: Readonly<Ref<HTMLElement | null>>, what: () => unknown = () => undefined): Readonly<Ref<boolean>> {
+  const found = shallowRef<{ what: unknown; there: boolean }>()
   let sight: IntersectionObserver | undefined
-  watch(element, (now) => {
+  watch([element, what] as const, ([now, of]) => {
     sight?.disconnect()
+    found.value = undefined
     if (!now || typeof IntersectionObserver === 'undefined') return
-    sight = new IntersectionObserver((entries) => { inSight.value = entries.at(-1)?.isIntersecting ?? false })
+    sight = new IntersectionObserver((entries) => { found.value = { what: of, there: entries.at(-1)?.isIntersecting ?? false } })
     sight.observe(now)
   }, { flush: 'post', immediate: true })
   onBeforeUnmount(() => sight?.disconnect())
-  return inSight
+  return computed(() => typeof IntersectionObserver === 'undefined' || (found.value?.there === true && Object.is(found.value.what, what())))
 }
 
 /** The box an element scrolls in; null for the page. */

@@ -75,12 +75,13 @@ watch(arrived, (entries) => { if (props.order === 'oldest' && below.value) unsee
 watch(below, (hidden) => { if (!hidden) unseen.value = 0 })
 const news = computed(() => (props.order === 'newest' ? waiting.value : unseen.value))
 /** The newest one that stands there, once its end of the list was on the screen: what lies below it, or in a tab nobody looks at, was not seen. */
-const inSight = useSight(computed(() => (props.order === 'newest' ? head.value : foot.value)))
+const newest = computed(() => shown.value.at(props.order === 'newest' ? 0 : -1))
+const inSight = useSight(computed(() => (props.order === 'newest' ? head.value : foot.value)), () => newest.value?.id)
 const looking = ref(document.visibilityState !== 'hidden')
 const look = (): void => { looking.value = document.visibilityState !== 'hidden' }
 onMounted(() => document.addEventListener('visibilitychange', look))
 onBeforeUnmount(() => document.removeEventListener('visibilitychange', look))
-const reached = computed(() => (inSight.value && looking.value ? shown.value.at(props.order === 'newest' ? 0 : -1)?.at : undefined))
+const reached = computed(() => (inSight.value && looking.value ? newest.value?.at : undefined))
 watch(reached, (at) => { if (at !== undefined) emit('update:seen', at) }, { immediate: true })
 const heard = computed(() => told.value.map((entry) => sentence(entry, t)).join('. '))
 

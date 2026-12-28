@@ -109,3 +109,21 @@ test('in sight only once it was on the screen', async () => {
   see([entry(true, 40), entry(false, 900)])
   expect(inSight.value).toBe(false)
 })
+
+test('what came last is in sight only once the browser has looked again: it may have pushed the end off the screen', async () => {
+  let inSight!: Readonly<Ref<boolean>>
+  const last = ref('a')
+  view = mount(defineComponent({ setup() { const element = ref<HTMLElement | null>(null); inSight = useSight(element, () => last.value); return () => h('p', { ref: element }) } }))
+  await settle(1)
+  const early = see
+  see([entry(true, 700)])
+  expect(inSight.value).toBe(true)
+  last.value = 'b'
+  expect(inSight.value).toBe(false)
+  await settle(1)
+  // An answer about the one before says nothing of this one.
+  early([entry(true, 700)])
+  expect(inSight.value).toBe(false)
+  see([entry(true, 700)])
+  expect(inSight.value).toBe(true)
+})

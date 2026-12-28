@@ -134,8 +134,18 @@ test('what lies below the screen, or in a tab nobody looks at, was not seen', as
     expect(seen.value).toBe(entry(20).at)
     state = 'visible'
     document.dispatchEvent(new Event('visibilitychange'))
+    look(true)
     await settle()
     expect(seen.value).toBe(entry(21).at)
+    // It came below everything that was read, and pushed the end of the list off the screen.
+    entries.value = [...entries.value, entry(22)]
+    await settle()
+    look(false)
+    await settle()
+    expect(seen.value).toBe(entry(21).at)
+    look(true)
+    await settle()
+    expect(seen.value).toBe(entry(22).at)
     view.unmount()
   } finally {
     delete scope['IntersectionObserver']
