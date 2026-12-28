@@ -103,6 +103,8 @@ useAgentAction(updateMe, (params) => connection.value.call(calls.updateMe, {}, p
 .settings-page__body { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
 .settings-page__list { display: none; }
 .settings-page__keys { max-width: var(--ui-content-max); }
+/* As wide beside its title as below it elsewhere: the keys keep their columns. */
+@container style(--ui-card-title: beside) { .settings-page__keys { max-width: calc(var(--ui-content-max) + var(--ui-card-title-w) + var(--ui-space-8)); } }
 
 /* Room for a column of names: the list stays while the part scrolls, and the tabs go. */
 @container (min-width: 56rem) {

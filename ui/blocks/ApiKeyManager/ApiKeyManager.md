@@ -127,5 +127,7 @@ drive mode pauses on both (D52); an agent never creates its own credentials.
 - A key without anything it may do is refused before the call, together with a missing name.
 - Expiry is computed on the client from the chosen days (`expiresAtFor`); the server validates
   it like any other input and may cap it.
+- In a look whose cards carry their title in a margin (`--ui-card-title: beside`) the title and its Button stand there, and
+  the keys beside them: give it `--ui-content-max` and the margin, as SettingsPage does, and the keys keep their columns.
 - The list is read whole and put in order on the client (`inOrder`): a user has a handful. The marks
   follow the clock (`useNow`) without a push.
