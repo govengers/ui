@@ -1,11 +1,11 @@
-// How a target project mounts govengers/ui (ui-start step 4). Merge into src/main.ts.
+// The entry: the styles in their order, the texts of the pieces, the session, the router.
 import { createApp } from 'vue'
 import { createI18n } from 'vue-i18n'
 import './ui/tokens.css'
 import './ui/base.css'
 import './ui/motion.css'
-import './ui/fonts/neutral.css'
-import './ui/presets/neutral.css'
+import './ui/fonts/%LOOK%.css'
+import './ui/presets/%LOOK%.css'
 import { messages as uiMessages } from './ui/messages'
 import { installFeedbackBuffer } from './ui/blocks/FeedbackCapture/feedback'
 import { livePlugin } from './api/vue'

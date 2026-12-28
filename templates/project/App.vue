@@ -46,7 +46,7 @@ const nav: NavEntry[] = [
 /** Who is signed in, and what belongs to the person: theme, language and profile go here too. */
 const account = computed<Account | undefined>(() => {
   const who = session.identity.value
-  return who && {
+  return who === null ? undefined : {
     name: who.name ?? who.username ?? who.email ?? who.subject,
     detail: who.name ? who.email : undefined,
     src: who.picture,
@@ -82,7 +82,7 @@ const paletteKey = computed(() => (apple ? '⌘ K' : `${t('ui.keyCtrl')} K`))
     <Button v-if="signOutState === 'slow'" @click="reload">{{ t('ui.reload') }}</Button>
   </div>
   <RouterView v-else-if="route.meta.public" />
-  <AppShell v-else title="Acme" :nav="nav" :account="account">
+  <AppShell v-else title="%NAME%" layout="%LAYOUT%" :nav="nav" :account="account">
     <template #banners>
       <ConnectionBanner />
       <ImpersonationBanner :identity="session.identity.value" :stop="session.stopImpersonating" @expired="session.resume()" />
