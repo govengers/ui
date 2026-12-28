@@ -90,7 +90,7 @@ Do not load:
 
 `--ui-board-h` (80dvh) is how high the columns get before they scroll inside themselves. `none` in a flex column of a
 given height, such as a `Page` with `width="fill"`: then they take all that is left, also with few cards, so that a card can be dropped anywhere below the last one.
-`--ui-board-column` (14rem) is the least width of a column before the board scrolls sideways.
+`--ui-board-column` (13.5rem) is the least width of a column before the board scrolls sideways: five have room in a window of 1280 px in every look.
 
 ## Events
 

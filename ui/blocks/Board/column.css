@@ -3,7 +3,7 @@
 .ui-board__column {
   position: relative;
   display: flex;
-  flex: 1 0 var(--ui-board-column, 14rem);
+  flex: 1 0 var(--ui-board-column, 13.5rem);
   flex-direction: column;
   min-width: 0;
   min-height: 0;
