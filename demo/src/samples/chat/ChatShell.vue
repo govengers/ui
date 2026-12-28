@@ -73,9 +73,9 @@ function go({ group, id }: { group: string; id: string }): void {
 <style scoped>
 /* The word and its keys. */
 .find :deep(.ui-button__label) { display: flex; align-items: center; gap: var(--ui-space-3); }
-/* In the look with one column the search is as wide as the column: the first thing one reaches for. */
+/* In the look with one column the search is as wide as the areas below it: the first thing one reaches for. */
 @media (min-width: 64.0625rem) {
-  .find[data-shell="sidebar"] { justify-content: flex-start; width: calc(var(--ui-sidebar-w) - 2 * var(--ui-nav-inset)); border-color: var(--ui-nav-line); background: var(--ui-nav-hover); }
+  .find[data-shell="sidebar"] { justify-content: flex-start; width: calc(var(--ui-sidebar-w) - 2 * var(--ui-nav-inset) - var(--ui-border-width)); margin-inline: calc(var(--ui-space-1) * -1.5); border-color: var(--ui-nav-line); background: var(--ui-nav-hover); }
   .find[data-shell="sidebar"] :deep(.ui-button__label) { flex: 1; justify-content: space-between; }
 }
 </style>

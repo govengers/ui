@@ -39,6 +39,8 @@ const itemsIn = (state: State, workspace: Id): Item[] => Object.values(state.ite
 /** For you: what asks for an answer with a deadline first, then the newest. */
 export function waiting(state: State, now: Moment, workspace: Id = state.workspace, places: Places = messagesByPlace(state)): Entry[] {
   const entries = itemsIn(state, workspace).filter((item) => item.state === 'waiting' || isDue(item, now)).flatMap((item) => entryOf(state, item, places) ?? [])
+    // It came back because you wanted it to: that says more than what it was about.
+    .map((entry) => (entry.item.state === 'later' ? { ...entry, reason: { kind: 'returned' as const, at: entry.item.until! } } : entry))
   const until = ({ reason }: Entry): Moment => (reason.kind === 'decide' ? reason.until : '9')
   return entries.sort((one, other) => (until(one) < until(other) ? -1 : until(one) > until(other) ? 1 : -byTime(one.message, other.message)))
 }
@@ -48,6 +50,7 @@ export const waitingCount = (state: State, now: Moment, workspace: Id = state.wo
 /** The next to come back first, then those without a time. */
 export function putAside(state: State, now: Moment, places: Places = messagesByPlace(state)): Entry[] {
   return itemsIn(state, state.workspace).filter((item) => item.state === 'later' && !isDue(item, now)).flatMap((item) => entryOf(state, item, places) ?? [])
+    .map((entry) => ({ ...entry, reason: { kind: 'kept' as const, at: entry.item.until } }))
     .sort((one, other) => ((one.item.until ?? '9') < (other.item.until ?? '9') ? -1 : 1))
 }
 /** The last one done first. */
@@ -71,13 +74,11 @@ function entryOf(state: State, item: Item, places: Places): Entry | undefined {
   const place = placeOfItem(item)
   const messages = places.get(placeId(place)) ?? []
   const about = item.message === undefined ? undefined : state.messages[item.message]
-  const { message, reason } = about === undefined ? whyAt(state, messages) : { message: about, reason: { kind: 'kept', at: item.until } as const }
+  const { message, reason } = about === undefined ? whyAt(state, messages) : { message: about, reason: { kind: 'kept', at: undefined } as const }
   if (message === undefined || message.deletedAt !== undefined) return undefined
   return {
     id: item.id, item, place, message, person: personOf(state, message.from),
-    unread: unreadAt(state, place, messages).length,
-    // It came back because you wanted it to: that says more than what it was about.
-    reason: item.state === 'later' && item.until !== undefined ? { kind: 'returned', at: item.until } : reason,
+    unread: unreadAt(state, place, messages).length, reason,
   }
 }
 

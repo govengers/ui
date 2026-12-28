@@ -5,7 +5,7 @@ const en = {
   account: { notes: 'Notifications on', paused: 'Paused until {time}', pause: 'Pause until {time}', resume: 'Notifications on again', online: 'Show me as online', busy: 'Show me as busy', keys: 'Keyboard shortcuts', light: 'Light theme', dark: 'Dark theme' },
   search: { open: 'Search', placeholder: 'Search people, channels, files, messages', conversations: 'Conversations', people: 'People', files: 'Files', messages: 'Messages', valid: 'valid', replaced: 'replaced by rev {revision}' },
   day: { today: 'Today', yesterday: 'Yesterday', todayAt: 'today at {time}', tomorrowAt: 'tomorrow at {time}', dayAt: '{day} at {time}' },
-  person: { you: 'You', app: 'App', guest: 'Guest', localTime: '{time} for {name}' },
+  person: { you: 'You', app: 'App', guest: 'Guest', localTime: '{time} for {name}', says: '{name}: {text}' },
   list: { draft: 'Draft', muted: 'Muted', talking: 'Huddle' },
   catchUp: {
     waiting: 'Nothing waits for you | One conversation needs you | {n} conversations need you',
@@ -13,6 +13,7 @@ const en = {
     forYou: 'For you',
     following: 'Following',
     news: '{n} new message | {n} new messages',
+    read: 'Read',
     others: 'One more channel has news | {n} more channels have news',
     othersRead: 'Mark it read | Mark both read | Mark all {n} read',
     oneNew: '1 new | {n} new',
@@ -92,7 +93,7 @@ const de: typeof en = {
   account: { notes: 'Benachrichtigungen an', paused: 'Pause bis {time}', pause: 'Pause bis {time}', resume: 'Benachrichtigungen wieder an', online: 'Als online zeigen', busy: 'Als beschäftigt zeigen', keys: 'Tastenkürzel', light: 'Helles Design', dark: 'Dunkles Design' },
   search: { open: 'Suchen', placeholder: 'Personen, Kanäle, Dateien, Nachrichten suchen', conversations: 'Unterhaltungen', people: 'Personen', files: 'Dateien', messages: 'Nachrichten', valid: 'gültig', replaced: 'ersetzt durch Rev {revision}' },
   day: { today: 'Heute', yesterday: 'Gestern', todayAt: 'heute um {time}', tomorrowAt: 'morgen um {time}', dayAt: '{day} um {time}' },
-  person: { you: 'Du', app: 'App', guest: 'Gast', localTime: '{time} bei {name}' },
+  person: { you: 'Du', app: 'App', guest: 'Gast', localTime: '{time} bei {name}', says: '{name}: {text}' },
   list: { draft: 'Entwurf', muted: 'Stumm', talking: 'Gespräch' },
   catchUp: {
     waiting: 'Nichts wartet auf dich | Eine Unterhaltung braucht dich | {n} Unterhaltungen brauchen dich',
@@ -100,6 +101,7 @@ const de: typeof en = {
     forYou: 'Für dich',
     following: 'Folge ich',
     news: '{n} neue Nachricht | {n} neue Nachrichten',
+    read: 'Gelesen',
     others: 'Ein weiterer Kanal hat Neues | {n} weitere Kanäle haben Neues',
     othersRead: 'Als gelesen markieren | Beide als gelesen markieren | Alle {n} als gelesen markieren',
     oneNew: '1 neu | {n} neu',
