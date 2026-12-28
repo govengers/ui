@@ -139,7 +139,8 @@
   --ui-card-line: transparent;
   --ui-card-shadow: none;
   --ui-card-p: var(--ui-space-6);
-  --ui-grid-gap: var(--ui-space-5);
+  /* As much between two tiles as around all of them. */
+  --ui-grid-gap: var(--ui-page-p);
 
   --ui-table-frame: 0px;
   --ui-table-inset: var(--ui-space-6);
