@@ -1,0 +1,129 @@
+<script setup lang="ts">
+// What was read from the paper, to be compared and put right, and the entry it becomes. Every field
+// belongs to its place on the page. What was typed stays with the document until it is approved.
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { RouterLink } from 'vue-router'
+import type { MarkLink } from '../../../../../../ui/blocks/PageViewer/pages'
+import Combobox from '../../../../../../ui/Combobox/Combobox.vue'
+import DateField from '../../../../../../ui/DateField/DateField.vue'
+import Field from '../../../../../../ui/Field/Field.vue'
+import Icon from '../../../../../../ui/Icon/Icon.vue'
+import Input from '../../../../../../ui/Input/Input.vue'
+import MoneyInput from '../../../../../../ui/MoneyInput/MoneyInput.vue'
+import { useSubmit } from '../../../../../../ui/submit'
+import { lineOfReceipt, postingDay, type BillChange } from '../../commands/bills'
+import { useAccountOptions } from '../../parts/accounts'
+import EntryTable from '../../parts/EntryTable.vue'
+import { useWords } from '../../parts/words'
+import { monthOf, percentOf } from '../../rules/money'
+import { postBill, postReceipt, rateOf } from '../../rules/posting'
+import type { Bill, BillField } from '../../rules/types'
+import { linkTo } from '../../routes'
+import { bankingDay } from '../../state/derived'
+import { lastBillOf, lookAt, type Document } from '../../state/documents'
+import { typed } from './desk'
+
+const props = defineProps<{ document: Document; link: MarkLink; send: (change: BillChange) => Promise<unknown> }>()
+const { t } = useI18n()
+const { money, date, month, account, say } = useWords()
+const { options } = useAccountOptions()
+
+const bill = computed(() => (props.document.kind === 'bill' ? props.document.row : undefined))
+const change = computed((): BillChange => typed[props.document.id] ?? {})
+/** The row as it would be posted now. */
+const row = computed(() => ({ ...props.document.row, ...change.value }) as Bill)
+function field<Name extends BillField>(name: Name) {
+  return computed({
+    get: () => row.value[name] as Bill[Name] | null,
+    set: (value) => {
+      const { [name]: _, ...rest } = change.value
+      const paper = (props.document.row as Bill)[name]
+      typed[props.document.id] = value === paper ? rest : { ...rest, [name]: value ?? (typeof paper === 'number' ? 0 : '') }
+    },
+  })
+}
+const [no, day, due, net, vat, no_] = [field('no'), field('date'), field('due'), field('net'), field('vat'), field('account')]
+/** What the paper says, where the field says something else. */
+const was = (name: BillField): string | undefined => {
+  if (!(name in change.value)) return undefined
+  const paper = (props.document.row as Bill)[name]
+  return t('accounting.bills.field.was', { was: typeof paper === 'number' ? money(paper) : name === 'date' || name === 'due' ? date(paper) : name === 'account' ? account(paper) : paper })
+}
+
+const rate = computed(() => rateOf(row.value.tax))
+const total = computed(() => row.value.net + row.value.vat)
+const should = computed(() => row.value.net + percentOf(row.value.net, rate.value))
+const wrong = computed(() => Math.abs(total.value - should.value) > 1)
+const look = computed(() => bill.value && lookAt(bill.value))
+const discount = computed(() => {
+  const terms = bill.value?.discount
+  return terms && t('accounting.bills.field.discount', { percent: terms.percent, date: date(terms.until), amount: money(total.value - percentOf(total.value, terms.percent)) })
+})
+const usual = computed(() => {
+  const last = bill.value && lastBillOf(bill.value)
+  if (!last) return bill.value && !('account' in change.value) ? t('accounting.bills.field.accountFirst') : undefined
+  return t(`accounting.bills.field.${last.account === row.value.account ? 'accountLast' : 'accountOther'}`, { date: date(last.date), account: account(last.account) })
+})
+const postings = computed(() => (props.document.kind === 'bill' ? postBill(row.value) : postReceipt({ ...props.document.row, ...change.value })).postings)
+const late = computed(() => postingDay(row.value) !== row.value.date)
+const line = computed(() => (props.document.kind === 'receipt' ? lineOfReceipt(props.document.id) : undefined))
+
+const { form, submit, busy, error, errors } = useSubmit(() => props.send(change.value))
+const root = ref<HTMLElement | null>(null)
+defineExpose({ submit: () => { (root.value as HTMLFormElement | null)?.requestSubmit() }, busy, submitNow: submit })
+</script>
+
+<template>
+  <form ref="root" class="fields" v-bind="form">
+    <template v-if="bill">
+      <Field v-bind="link.of('no')" class="half" :label="t('accounting.bills.field.no')" :hint="was('no')" :error="errors['no']"><Input required v-model="no" name="no" /></Field>
+      <Field v-bind="link.of('date')" class="half" :label="t('accounting.bills.field.date')" :hint="was('date')" :error="errors['date']"><DateField region="de" required v-model="day" name="date" /></Field>
+    </template>
+    <Field v-bind="link.of('net')" class="third" :label="t('accounting.bills.field.net')" :hint="was('net')" :error="errors['net']"><MoneyInput required v-model="net" name="net" hide-currency /></Field>
+    <Field v-bind="link.of('vat')" class="third" :label="t('accounting.bills.field.vat', { rate })" :hint="was('vat')" :error="errors['vat']"><MoneyInput required v-model="vat" name="vat" hide-currency :rest="percentOf(row.net, rate)" :rest-label="t('accounting.bills.field.rate', { rate })" /></Field>
+    <div v-bind="link.of('total')" class="third total">
+      <span class="name">{{ t('accounting.bills.field.total') }}</span>
+      <output class="sum" name="total">{{ money(total) }}</output>
+      <span v-if="wrong" class="wrong" role="status"><Icon name="circle-exclamation-point" size="sm" />{{ t('accounting.bills.field.should', { should: money(should) }) }}</span>
+    </div>
+    <p v-if="look?.key === 'price'" v-bind="link.of('price')" class="note look"><Icon name="triangle-exclamation-point" size="sm" /><span>{{ say('accounting.bills.look', look) }}</span></p>
+    <template v-if="bill">
+      <div class="half">
+        <Field v-bind="link.of('due')" :label="t('accounting.bills.field.due')" :hint="was('due')" :warning="look?.key === 'noDue' && !('due' in change) ? say('accounting.bills.look', look) : undefined" :error="errors['due']"><DateField region="de" required v-model="due" name="due" :min="row.date" /></Field>
+        <p v-if="discount" v-bind="link.of('discount')" class="note">{{ discount }}</p>
+      </div>
+    </template>
+    <Field :class="bill ? 'half' : 'whole'" :label="t('accounting.bills.field.account')" :hint="usual" :error="errors['account']"><Combobox required v-model="no_" name="account" :options="options" /></Field>
+
+    <div class="whole becomes">
+      <EntryTable :postings="postings" :title="t('accounting.bills.entry')" />
+      <p v-if="late" class="note"><Icon name="lock" size="sm" /><span>{{ t('accounting.bills.entryLate', { month: month(monthOf(row.date)), date: date(postingDay(row)) }) }}</span></p>
+      <p v-if="bill?.via === 'debit'" class="note">{{ t('accounting.bills.debit', { date: date(bankingDay(row.due)) }) }}</p>
+      <p v-if="document.kind === 'receipt'" class="note">
+        <template v-if="line">{{ t('accounting.bills.receipt.line', { date: date(line.date), party: line.party, amount: money(line.amount) }) }} <RouterLink :to="linkTo('bank', undefined, { line: line.id })!">{{ t('accounting.bills.receipt.toBank') }}</RouterLink></template>
+        <template v-else>{{ t('accounting.bills.receipt.none') }}</template>
+      </p>
+    </div>
+    <p v-if="error" class="whole error" role="alert">{{ error }}</p>
+  </form>
+</template>
+
+<style scoped>
+.fields { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--ui-space-4) var(--ui-space-3); align-items: start; }
+.whole { grid-column: 1 / -1; }
+.half { grid-column: span 3; min-width: 0; }
+.third { grid-column: span 2; }
+.total { display: grid; justify-items: end; }
+.total .name { font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); line-height: var(--ui-leading); }
+.sum { display: flex; align-items: center; min-height: calc(var(--ui-control-h) - 4px); font-family: var(--ui-font-figures); font-size: var(--ui-text-lg); font-weight: var(--ui-weight-semibold); border-block-end: 3px double var(--ui-ink); }
+.wrong { display: flex; align-items: center; gap: var(--ui-space-1); font-size: var(--ui-text-sm); color: var(--ui-danger); }
+.note { grid-column: 1 / -1; display: flex; gap: var(--ui-space-2); margin: 0; font-size: var(--ui-text-sm); color: var(--ui-ink-2); }
+.note > .ui-icon { flex: none; margin-block-start: .15em; }
+.note:not(:has(> .ui-icon)) { display: block; }
+.half > .note { margin-block-start: var(--ui-space-1); }
+.look { color: var(--ui-warning-ink); }
+.becomes { display: grid; gap: var(--ui-space-2); }
+.error { margin: 0; color: var(--ui-danger); font-size: var(--ui-text-sm); }
+@container desk (max-width: 24rem) { .half { grid-column: 1 / -1; } }
+</style>

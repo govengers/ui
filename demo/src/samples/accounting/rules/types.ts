@@ -3,7 +3,7 @@
 import type * as seed from '../seed'
 import type { Customer } from '../seed'
 
-export type { Account, Customer, Tax } from '../seed'
+export type { Account, Customer, PaperLine, Tax } from '../seed'
 export type Person = 'nele' | 'jonas' | 'ines'
 
 /** One side of an entry: debit positive, credit negative. */
@@ -63,7 +63,9 @@ export interface Bill extends Omit<seed.Bill, 'status'> {
   stage: 'check' | 'returned' | 'approved'
   /** When it is to be paid, when a person chose a day. */
   payOn?: string
-  /** What was read from the document, and the field to look at twice. */
+  /** The lines of the document as they stand on it. */
+  lines: readonly seed.PaperLine[]
+  /** How it came in; the ones that were there before 01.11. or were typed have none. */
   reading?: Reading
   /** What the document said in the fields a person corrected. */
   read?: Partial<Record<BillField, string | number>>
@@ -73,8 +75,8 @@ export type BillField = 'no' | 'date' | 'due' | 'net' | 'vat' | 'account'
 export interface Reading {
   from: 'mail' | 'scan' | 'upload'
   arrived: string
-  lines: readonly { text: string; qty: number; price: number }[]
-  flag?: 'price' | 'copy' | 'noDue'
+  /** The paper names no day: 14 days were taken. */
+  noDue?: true
 }
 
 export type Receipt = seed.Receipt

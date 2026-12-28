@@ -96,11 +96,11 @@ export const inbox = computed(() => Object.values(books.receipts).filter((receip
 /** Bills and slips somebody has to look at: the number beside Bills. */
 export const documentsToCheck = computed(() => toCheck.value.length + inbox.value.length)
 
-/** Banks pay on working days: a day at the weekend becomes the Friday before. */
-export function bankingDay(date: string): string {
-  const day = new Date(date).getUTCDay()
-  return addDays(date, day === 6 ? -1 : day === 0 ? -2 : 0)
-}
+/** The days on which no bank in the euro area pays, Easter aside: no payment here reaches that far. */
+const bankHolidays = new Set(['01-01', '05-01', '12-25', '12-26'])
+export const isBankingDay = (date: string): boolean => ![0, 6].includes(new Date(date).getUTCDay()) && !bankHolidays.has(date.slice(5))
+/** Banks pay on working days: any other day becomes the last one before it. */
+export const bankingDay = (date: string): string => (isBankingDay(date) ? date : bankingDay(addDays(date, -1)))
 /** When a bill goes out and with how much: with the discount as long as it holds, else when it is due. */
 export function paymentOf(bill: Bill): { on: string; amount: number; saved: number } {
   const now = today()

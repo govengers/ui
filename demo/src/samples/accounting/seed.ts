@@ -222,7 +222,7 @@ export const bankLines: BankLine[] = [
   t('t05', '2026-11-06', 229670, 'Brauerei Siebenfaden GmbH', 'RE-2026-0176', 'number', 'Invoice number and amount', inv(['0176', 229670])),
   t('t06', '2026-11-10', 0, 'Finanzamt', 'UMSATZSTEUER 10/26', 'balance', 'Equals the VAT return for October', acc('1780', 'VAT October')), // the amount is October's return, filled in by rules/opening.ts
   t('t07', '2026-11-10', -140875, 'Finanzamt', 'LOHNSTEUER 10/26', 'balance', 'Equals wage tax payable for October', acc('1741', 'Wage tax October')),
-  t('t08', '2026-11-10', -9275, 'Tankstelle Westring', 'KARTENZAHLUNG 09.11. 17:42', 'memory', 'Receipt of the same amount', { kind: 'receipt', id: 'r2' }),
+  t('t08', '2026-11-10', -9275, 'Tankstelle Westring', 'KARTENZAHLUNG 10.11. 17:42', 'memory', 'Receipt of the same amount', { kind: 'receipt', id: 'r2' }),
   t('t09', '2026-11-12', 22194, 'Praxis am Alten Markt', 'Rechnung 0180 Terminkarten', 'number', 'Invoice number and amount', inv(['0180', 22194])),
   t('t10', '2026-11-16', 406980, 'Harmsen Fährdienst KG', 'RE-2026-0178', 'number', 'Invoice number and amount', inv(['0178', 406980])),
   t('t11', '2026-11-16', -47467, 'Darlehen 30-118', 'RATE 11/26', 'rule', 'Rule "Loan instalment"', acc('0630', 'Loan instalment November', [{ no: '2100', amount: 7467 }, { no: '0630', amount: 40000 }])),
@@ -234,7 +234,7 @@ export const bankLines: BankLine[] = [
   t('t17', '2026-11-24', 233240, 'Kulturhaus Kranspeicher e.V.', 'RE-2026-0187 abzgl. 2% Skonto', 'number', 'Invoice number and customer match. 47.60 less than invoiced: the 2 % discount agreed until 26.11.', { kind: 'invoice', items: [{ no: 'RE-2026-0187', amount: 238000 }], discount: { net: 4000, vat: 760 } }, false),
   t('t18', '2026-11-25', -224910, 'Buchbinderei Clausen', 'RG 1093', 'number', 'Payment order of 24.11.', { kind: 'bill', ids: ['b05'] }),
   t('t19', '2026-11-26', -483517, 'Krankenkassen, 2 Lastschriften', 'SV-BEITRAEGE 11/26', 'balance', 'Equals social security payable for November', acc('1742', 'Social security November')),
-  t('t26', '2026-11-26', -8640, 'Tankstelle Westring', 'KARTENZAHLUNG 25.11. 07:18', 'amount', 'A receipt over 86.40 from the same day is in the inbox. The last 4 payments here went to 4530.', { kind: 'receipt', id: 'r5' }, false),
+  t('t26', '2026-11-26', -8640, 'Tankstelle Westring', 'KARTENZAHLUNG 26.11. 07:18', 'amount', 'A receipt over 86.40 from the same day is in the inbox. The last 4 payments here went to 4530.', { kind: 'receipt', id: 'r5' }, false),
   t('t20', '2026-11-27', 616320, 'Museum am Treidelpfad', 'Katalog RE 2026 0179', 'number', 'Invoice number and amount', inv(['0179', 616320])),
   t('t27', '2026-11-27', 186230, 'Edition Queller', 'RE 0183 + 0189', 'number', 'Two invoices named in the text add up to the amount: 1,326.80 and 535.50.', inv(['0183', 132680], ['0189', 53550]), false),
   t('t21', '2026-11-30', 298000, 'Sundpapir ApS', 'Invoice RE-2026-0184', 'number', 'Invoice number and amount', inv(['0184', 298000])),
@@ -248,24 +248,58 @@ export const bankLines: BankLine[] = [
   t('t33', '2026-12-07', -28105, 'Kartenabrechnung', 'KREDITKARTE 0932 11/26', 'balance', 'Equals the card balance of 30.11. (1730).', acc('1730', 'Card settlement November'), false),
   t('t34', '2026-12-07', -24157, 'Energiewerk Holtenau GmbH', 'ABSCHLAG 11/26 KD 7731', 'amount', 'Supplier and amount match bill 7731-11.', { kind: 'bill', ids: ['b09'] }, false),
 ]
-/** Payments that come by themselves until the first week of January; the Pay view draws them. The VAT return joins once it is filed. */
-export const expected = [
-  { date: '2026-12-10', text: 'Wage tax November, direct debit', amount: -140875 },
-  { date: '2026-12-15', text: 'Loan instalment', amount: -47467 },
-  { date: '2026-12-18', text: 'Fernspeed GmbH, direct debit', amount: -7723 },
-  { date: '2026-12-28', text: 'Social security December, direct debit', amount: -483517 },
-  { date: '2027-01-04', text: 'Wages December', amount: -761244 },
-  { date: '2027-01-04', text: 'Packhof Verwaltungs GmbH, rent January', amount: -178500 },
+/** Payments that leave by themselves until the first week of January; Bills to pay draws them. The VAT joins once its return is filed. */
+export const expected: { date: string; what: 'wageTax' | 'loan' | 'telephone' | 'social' | 'wages' | 'rent'; amount: number }[] = [
+  { date: '2026-12-10', what: 'wageTax', amount: -140875 },
+  { date: '2026-12-15', what: 'loan', amount: -47467 },
+  { date: '2026-12-18', what: 'telephone', amount: -7723 },
+  { date: '2026-12-28', what: 'social', amount: -483517 },
+  { date: '2027-01-04', what: 'wages', amount: -761244 },
+  { date: '2027-01-04', what: 'rent', amount: -178500 },
 ]
 /** What the visitor chooses for t29: a part payment of RE-2026-0185 (1,190.00), 690.00 stay open. */
 export const storyMatch: Match = inv(['0185', 50000])
 
-/** What was read from the documents in the inbox: line items, the field to look at twice, and why. `field` is also the anchor on the drawn page. */
-export const readings: Record<string, { from: string; arrived: string; lines: { text: string; qty: number; price: number }[]; flag?: { field: string; text: string } }> = {
-  b11: { from: 'mail', arrived: '2026-11-27', lines: [{ text: 'Cotton board 350 g, 70 x 100, pack of 100', qty: 12, price: 15350 }] },
-  b14: { from: 'mail', arrived: '2026-12-03', lines: [{ text: 'Ink magenta, 1 kg tin', qty: 8, price: 4270 }, { text: 'Ink opaque white, 1 kg tin', qty: 4, price: 4270 }], flag: { field: 'net', text: '42.70 per tin. The last bill, L-20388 of 18.11., had 38.60.' } },
-  b15: { from: 'scan', arrived: '2026-12-07', lines: [{ text: 'Ink magenta, 1 kg tin', qty: 8, price: 4270 }, { text: 'Ink opaque white, 1 kg tin', qty: 4, price: 4270 }], flag: { field: 'no', text: 'Same supplier, number and amount as the bill that came by mail on 03.12.' } },
-  b16: { from: 'mail', arrived: '2026-12-07', lines: [{ text: 'City deliveries', qty: 19, price: 920 }, { text: 'Fuel surcharge', qty: 1, price: 1340 }], flag: { field: 'due', text: 'No due date on the document. 14 days, as on the last bills.' } },
+/** How the documents in the inbox came in. `noDue`: the paper names no due date, so 14 days were taken. */
+export const readings: Record<string, { from: 'mail' | 'scan'; arrived: string; noDue?: true }> = {
+  b11: { from: 'mail', arrived: '2026-11-27' },
+  b14: { from: 'mail', arrived: '2026-12-03' },
+  b15: { from: 'scan', arrived: '2026-12-07' },
+  b16: { from: 'mail', arrived: '2026-12-07', noDue: true },
+}
+
+/** What stands on the papers, in the language of whoever wrote them. */
+export type Unit = 'pack' | 'tin' | 'tonne' | 'book' | 'seat' | 'hour' | 'month' | 'trip' | 'flat'
+export interface PaperLine { text: string; qty: number; unit: Unit; price: number }
+const p = (text: string, qty: number, unit: Unit, price: number): PaperLine => ({ text, qty, unit, price })
+
+export const billLines: Record<string, PaperLine[]> = {
+  b01: [p('Miete Werkstatt Färbergasse 14, November 2026', 1, 'month', 150000)],
+  b02: [p('Offsetpapier ungestrichen 120 g, 70 x 100, 250 Bogen', 18, 'pack', 7025)],
+  b03: [p('Book paper 90 g, cream, volume 1.75, sheets 70 x 100', 1.2, 'tonne', 265000)],
+  b04: [p('Layout software, November 2026', 5, 'seat', 2980)],
+  b05: [p('Fadenheften, 160 Seiten', 1200, 'book', 145), p('Einrichten', 1, 'flat', 15000)],
+  b06: [p('Glasfaser Büro 250, 01.11. bis 30.11.2026', 1, 'month', 4990), p('Telefonie, 3 Rufnummern', 1, 'month', 1500)],
+  b07: [p('Buchdruckfarbe Schwarz, 1 kg', 5, 'tin', 3860), p('Buchdruckfarbe Cyan, 1 kg', 5, 'tin', 3860)],
+  b08: [p('Stadtfahrt', 22, 'trip', 920), p('Fahrt nach Eckernförde', 1, 'trip', 1240)],
+  b09: [p('Abschlag Strom, November 2026', 1, 'month', 20300)],
+  b10: [p('Laufende Buchführung, Oktober 2026', 4, 'hour', 7250)],
+  b11: [p('Feinkarton Baumwolle 350 g, 70 x 100, 100 Bogen', 12, 'pack', 15350)],
+  b12: [p('Klebebinden, 212 Seiten', 1000, 'book', 82), p('Einrichten', 1, 'flat', 12000)],
+  b13: [p('Miete Werkstatt Färbergasse 14, Dezember 2026', 1, 'month', 150000)],
+  b14: [p('Buchdruckfarbe Magenta, 1 kg', 8, 'tin', 4270), p('Buchdruckfarbe Deckweiß, 1 kg', 4, 'tin', 4270)],
+  b15: [p('Buchdruckfarbe Magenta, 1 kg', 8, 'tin', 4270), p('Buchdruckfarbe Deckweiß, 1 kg', 4, 'tin', 4270)],
+  b16: [p('Stadtfahrt', 19, 'trip', 920), p('Dieselzuschlag', 1, 'flat', 1340)],
+}
+
+/** A till slip or a ticket: amounts with their VAT inside. `tax` is the rate in percent. */
+export interface Slip { shop: string; street: string; city: string; no: string; time: string; paid: 'bar' | 'Karte'; lines: { text: string; each?: string; amount: number; tax: 0 | 7 | 19 }[] }
+export const slips: Record<string, Slip> = {
+  r1: { shop: 'Postfiliale im Kiosk Lotsenhuus', street: 'Hafenzeile 3', city: '24103 Kiel', no: '2207', time: '16:05', paid: 'bar', lines: [{ text: 'Briefmarken Großbrief', each: '25 x 1,80', amount: 4500, tax: 0 }] },
+  r2: { shop: 'Tankstelle Westring', street: 'Westring 418', city: '24118 Kiel', no: '90311', time: '17:42', paid: 'Karte', lines: [{ text: 'Diesel, Säule 3', each: '54,59 l x 1,699', amount: 9275, tax: 19 }] },
+  r3: { shop: 'Schreibwaren Knudsen', street: 'Holzkoppel 12', city: '24114 Kiel', no: '1186', time: '11:26', paid: 'Karte', lines: [{ text: 'Briefmarken Großbrief', each: '25 x 1,80', amount: 4500, tax: 0 }, { text: 'Archivkarton A4', each: '3 x 14,75', amount: 4425, tax: 19 }] },
+  r4: { shop: 'Reisezentrum Kiel Hbf', street: 'Sophienblatt 25', city: '24103 Kiel', no: '55-7140', time: '07:51', paid: 'Karte', lines: [{ text: 'Kiel - Hamburg und zurück', each: '1 x 42,80', amount: 4280, tax: 7 }] },
+  r5: { shop: 'Tankstelle Westring', street: 'Westring 418', city: '24118 Kiel', no: '91874', time: '07:18', paid: 'Karte', lines: [{ text: 'Diesel, Säule 1', each: '50,26 l x 1,719', amount: 8640, tax: 19 }] },
 }
 
 /** An open question of the tax adviser on a November entry. The right split: 45.00 stamps on 4910 without VAT, 37.18 boxes on 4930 plus 7.07 VAT. */

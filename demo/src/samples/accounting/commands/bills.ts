@@ -1,9 +1,9 @@
 // What can be done with a bill or a slip: check it, send it back, pay it.
-import { accountOf, billState, notesOn, paymentOf, supplierOf } from '../state/derived'
-import { books, freshId, need, Refused, stamp, today, write, type Back } from '../state/books'
-import { addDays, percentOf } from '../rules/money'
+import { accountOf, billState, isBankingDay, notesOn, paymentOf, supplierOf } from '../state/derived'
+import { books, freshId, isFiled, need, Refused, stamp, today, together, write, type Back } from '../state/books'
+import { addDays, monthOf, percentOf } from '../rules/money'
 import { discountFrom, postBill, rateOf } from '../rules/posting'
-import type { Bill, BillField, Person } from '../rules/types'
+import type { Bill, BillField, Person, Receipt } from '../rules/types'
 import { placeLine } from './bank'
 
 export type BillChange = Partial<Pick<Bill, 'no' | 'date' | 'due' | 'net' | 'vat' | 'account'>>
@@ -13,6 +13,9 @@ export const totalOf = (bill: Pick<Bill, 'net' | 'tax'>): number => bill.net + p
 
 /** The bill this one is a copy of, as long as that one is there. */
 export const originalOf = (bill: Bill): Bill | undefined => (bill.duplicateOf === undefined ? undefined : books.bills[bill.duplicateOf])
+
+/** The day its entry carries: that of the bill, or today when the return for its month is out. */
+export const postingDay = (bill: Pick<Bill, 'date'>): string => (isFiled(monthOf(bill.date)) ? today() : bill.date)
 
 /** Posts the bill as it stands in the form. A field that differs from the document keeps what was read. */
 export function approveBill(id: string, change: BillChange = {}): Back {
@@ -29,8 +32,30 @@ export function approveBill(id: string, change: BillChange = {}): Back {
   return write((to) => {
     const approved: Bill = { ...bill, stage: 'approved', ...(Object.keys(read).length === 0 ? {} : { read: { ...read, ...before.read } }) }
     to.put('bills', approved)
-    to.put('entries', { ...postBill(approved), by: 'nele', at: stamp() })
+    to.put('entries', { ...postBill(approved), date: postingDay(approved), by: 'nele', at: stamp() })
   })
+}
+
+/** A line of the statement shows the payment, placed or not. */
+const onStatement = (id: string): boolean => Object.values(books.lines).some(({ match }) => match?.kind === 'items' && match.items.some((item) => item.id === id))
+
+/** The approval was a mistake: the entry goes, the bill waits to be checked again. Not once money is on its way. */
+export function reopenBill(id: string): Back {
+  const bill = need('bills', id)
+  const state = billState(bill)
+  if (state === 'ordered') throw new Refused('orderedAlready', { number: bill.no })
+  if (state !== 'approved') throw new Refused('paidMeanwhile', { number: bill.no })
+  if (onStatement(id)) throw new Refused('leftAlready', { number: bill.no })
+  return write((to) => {
+    to.drop('entries', `e-${id}`)
+    to.patch('bills', id, { stage: 'check', payOn: undefined })
+  })
+}
+
+/** Same supplier, number and amount, and still not a copy: from now on a bill like any other. */
+export function isAnotherBill(id: string): Back {
+  if (originalOf(need('bills', id)) === undefined) throw new Refused('gone')
+  return write((to) => to.patch('bills', id, { duplicateOf: undefined }))
 }
 
 /** Back to Jonas with a sentence. */
@@ -40,6 +65,15 @@ export function returnBill(id: string, text: string, to: Person = 'jonas'): Back
   return write((write_) => {
     write_.patch('bills', id, { stage: 'returned' })
     write_.put('notes', { id: freshId('note'), on: { table: 'bills', id }, from: 'nele', to, at: stamp(), text: text.trim() })
+  })
+}
+
+/** Jonas has it, and the visitor wants to look at it after all. */
+export function takeBackBill(id: string): Back {
+  if (need('bills', id).stage !== 'returned') throw new Refused('gone')
+  return write((to) => {
+    to.patch('bills', id, { stage: 'check' })
+    for (const note of notesOn('bills', id).slice(-1)) to.drop('notes', note.id)
   })
 }
 
@@ -53,27 +87,31 @@ export function discardBill(id: string): Back {
   })
 }
 
-/** What the demo makes of any file that is dropped on it: the energy supplier's bill of this month. */
+/** What the demo makes of any file that is dropped on it: the energy supplier's bill of this month. A second file is a second copy. */
 export function receiveBill(id = freshId('b')): Back {
-  const account = supplierOf('energie')!.account
+  const net = 20300
+  const first = Object.values(books.bills).find(({ supplier, no }) => supplier === 'energie' && no === '7731-12')
   const bill: Bill = {
-    id, supplier: 'energie', no: '7731-12', date: today(), due: addDays(today(), 14), net: 20300, vat: percentOf(20300, 19), account, tax: 'V19', text: 'Electricity, December instalment',
-    stage: 'check', via: 'debit', reading: { from: 'upload', arrived: today(), lines: [{ text: 'Electricity, December instalment', qty: 1, price: 20300 }] },
+    id, supplier: 'energie', no: '7731-12', date: today(), due: addDays(today(), 14), net, vat: percentOf(net, 19), account: supplierOf('energie')!.account, tax: 'V19', text: 'Electricity, December instalment',
+    stage: 'check', via: 'debit', ...(first ? { duplicateOf: first.id } : {}),
+    lines: [{ text: 'Abschlag Strom, Dezember 2026', qty: 1, unit: 'month', price: net }], reading: { from: 'upload', arrived: today() },
   }
   return write((to) => to.put('bills', bill))
 }
 
 /** The bank line a slip in the inbox belongs to. */
 export const lineOfReceipt = (id: string) => Object.values(books.lines).find((line) => !line.placed && line.match?.kind === 'receipt' && line.match.id === id)
-/** The slip and its bank line are one job: this does what Confirm does on the Bank page. */
-export function placeReceipt(id: string): Back {
+/** The slip and its bank line are one job: this does what Confirm does on the Bank page, with the account chosen here. */
+export function placeReceipt(id: string, change: Partial<Pick<Receipt, 'net' | 'vat' | 'account'>> = {}): Back {
   const line = lineOfReceipt(id)
   if (line === undefined) throw new Refused('noLine')
-  return placeLine(line.id)
+  if (change.account !== undefined && accountOf(change.account) === undefined) throw new Refused('noAccount', { account: change.account })
+  return together([() => write((to) => to.patch('receipts', id, change)), () => placeLine(line.id)])
 }
 
 export function setPayDate(id: string, date: string): Back {
   if (date < today()) throw new Refused('past')
+  if (!isBankingDay(date)) throw new Refused('noBankingDay', { date })
   if (billState(need('bills', id)) !== 'approved') throw new Refused('orderedAlready', { number: need('bills', id).no })
   return write((to) => to.patch('bills', id, { payOn: date }))
 }
@@ -91,10 +129,13 @@ export function orderPayments(ids: readonly string[]): Back {
   })
 }
 
+/** Several at once: all of them or none. */
+export const cancelOrders = (ids: readonly string[]): Back => together(ids.map((id) => () => cancelOrder(id)))
+
 /** As long as the bank has not shown the payment. */
 export function cancelOrder(id: string): Back {
   const { no } = need('bills', id)
   need('orders', id)
-  if (Object.values(books.lines).some((line) => line.match?.kind === 'items' && line.match.items.some((item) => item.id === id))) throw new Refused('leftAlready', { number: no })
+  if (onStatement(id)) throw new Refused('leftAlready', { number: no })
   return write((to) => to.drop('orders', id))
 }

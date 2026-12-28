@@ -9,7 +9,7 @@ import { books, Refused, today } from '../state/books'
 import type { Say } from '../state/reason'
 
 /** Which named values of a reason or a refusal are cents, days, months, accounts. */
-const cents = new Set(['amount', 'less', 'open', 'rest', 'should', 'first', 'second'])
+const cents = new Set(['amount', 'less', 'open', 'rest', 'should', 'first', 'second', 'before', 'now', 'more'])
 const dayFields = new Set(['date'])
 
 export function useWords() {
@@ -55,6 +55,8 @@ export function useWords() {
   /** 1200 Bank */
   const account = (no: string): string => `${no} ${accountName(no)}`
   const person = (id: Person): string => t(`accounting.people.${id}`)
+  /** What a bill or a slip is about: "Cotton board 350 g, 12 packs". */
+  const about = ({ id, text }: { id: string; text: string }): string => (te(`accounting.bills.about.${id}`) ? t(`accounting.bills.about.${id}`) : text)
   const said = (note: Note): string => (note.key === undefined ? note.text : t(`accounting.said.${note.key}`))
 
   /** Where an entry comes from, as the column "Document" says it. */
@@ -68,7 +70,8 @@ export function useWords() {
     cents.has(key) && typeof value === 'number' ? money(value)
       : dayFields.has(key) ? date(String(value))
         : key === 'month' ? month(String(value))
-          : key === 'account' ? account(String(value)) : value,
+          : key === 'account' ? account(String(value))
+            : key === 'unit' ? t(`accounting.bills.unit.${value}`) : value,
   ]))
   /** A reason or a proposal in words: `say('accounting.bank.reason', reasonOf(line))`. */
   const say = (under: string, { key, named: values }: Say): string => {
@@ -81,6 +84,6 @@ export function useWords() {
     named: { ...values, ...(reason === 'filedDate' ? { next: date(`${addMonths(String(values['month']), 1)}-01`) } : {}) },
   })
 
-  return { money, euros, unit, quantity, country, date, shortDate, time, month, monthYear, monthShort, weekday, due, account, accountName, person, said, source, say, refusal, locale: computed(() => locale.value) }
+  return { money, euros, unit, quantity, country, date, shortDate, time, month, monthYear, monthShort, weekday, due, account, accountName, person, said, source, say, refusal, about, locale: computed(() => locale.value) }
 }
 export type Words = ReturnType<typeof useWords>

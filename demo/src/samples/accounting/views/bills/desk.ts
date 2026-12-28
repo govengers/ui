@@ -1,0 +1,75 @@
+// The desk where documents are checked: which one is open, what the list says about each, and what the
+// visitor has typed so far. The open one stands in the address: /bills?id=b11.
+import { computed, reactive, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { heirOf, type ItemGroup, type ListItem } from '../../../../../../ui/ItemList/items'
+import type { BillChange } from '../../commands/bills'
+import { useAddress } from '../../parts/address'
+import { useWords } from '../../parts/words'
+import { monthOf } from '../../rules/money'
+import { bankingDay, daysLate } from '../../state/derived'
+import { documentOf, grossOf, lookAt, returnedBills, senderOf, waitingDocuments, type Document } from '../../state/documents'
+
+export interface Row extends ListItem { document: Document; look: string }
+
+/** What somebody typed and has not approved yet, by document: going on to the next one loses nothing. */
+export const typed = reactive<Record<string, BillChange>>({})
+
+export function useDesk() {
+  const { t } = useI18n()
+  const { money, about, due, shortDate, monthYear, say } = useWords()
+  const at = useAddress('bills', { id: '' })
+
+  /** "Thursday", and further away "17.12.". */
+  const when = (day: string): string => (daysLate(day) > -7 ? due(day) : shortDate(day))
+  function rowOf(document: Document): Row {
+    const { id, row } = document
+    const look = document.kind === 'bill' ? lookAt(document.row) : undefined
+    const late = document.kind === 'bill' && daysLate(document.row.due) > 0
+    return {
+      id, document, title: senderOf(document), end: money(grossOf(document)), text: about(row), look: look ? say('accounting.bills.look.short', look) : '',
+      note: document.kind === 'receipt' ? t('accounting.bills.list.receipt') : late ? due(document.row.due) : t(`accounting.bills.list.${document.row.via === 'debit' ? 'debitOn' : 'dueOn'}`, { day: when(document.row.via === 'debit' ? bankingDay(document.row.due) : document.row.due) }),
+      ...(late ? { tone: 'danger' as const } : {}),
+    }
+  }
+  /** By month: a month is what is filed. Those that Jonas has come last. */
+  const groups = computed((): ItemGroup<Row>[] => {
+    const months = [...new Set(waitingDocuments.value.map(({ row }) => monthOf(row.date)))]
+    return [
+      ...months.map((month) => ({ id: month, label: monthYear(month), items: waitingDocuments.value.filter(({ row }) => monthOf(row.date) === month).map(rowOf) })),
+      { id: 'returned', label: t('accounting.bills.list.returned'), items: returnedBills.value.map(rowOf) },
+    ]
+  })
+  const here = computed(() => new Set(groups.value.flatMap(({ items }) => items.map(({ id }) => id))))
+
+  /** The one that is being dealt with stays until the next one is up, so that nothing flashes between them. */
+  const leaving = ref<string>()
+  const current = computed((): Document | undefined => {
+    if (at.id !== '' && (here.value.has(at.id) || leaving.value === at.id)) return documentOf(at.id)
+    return waitingDocuments.value[0]
+  })
+  /** Does something that takes the open document off the list, and goes on to the one after it. */
+  async function dealWith(act: () => Promise<boolean>): Promise<boolean> {
+    const id = current.value?.id
+    if (id === undefined) return false
+    at.id = leaving.value = id
+    const next = heirOf(id, groups.value.filter((group) => group.id !== 'returned'), (other) => here.value.has(other))
+    try {
+      const went = await act()
+      if (went && !here.value.has(id)) {
+        done.value = id
+        at.id = next ?? ''
+      }
+      return went
+    } finally {
+      leaving.value = undefined
+    }
+  }
+  // Taken back, the document is up again: that is what one wants to see then.
+  const done = ref<string>()
+  watch(here, (now, before) => {
+    if (done.value !== undefined && now.has(done.value) && !before.has(done.value)) at.id = done.value
+  })
+
+  return { at, groups, current, dealWith, rowOf }
+}

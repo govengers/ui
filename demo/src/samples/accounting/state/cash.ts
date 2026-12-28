@@ -6,7 +6,7 @@ import { sum } from '../rules/money'
 import { vatDueOf } from '../rules/vat'
 import { expected } from '../seed'
 import { books, today } from './books'
-import { bank, bankingDay, billRows, customerOf, openInvoices, supplierOf } from './derived'
+import { bank, bankingDay, billRows, openInvoices } from './derived'
 
 /** The day wages and rent are due: the picture ends there. */
 export const horizon = '2027-01-04'
@@ -19,23 +19,22 @@ const onStatement = computed(() => {
   }
   return all
 })
-const supplier = (id: string): string => supplierOf(id)?.name ?? id
 
-/** What the bank takes without being told: tax, wages, rent, direct debits, and the VAT of a filed month. */
+/** What the bank takes without being told: tax, wages, rent, direct debits, and the VAT of a filed month (`vat:2026-11`). */
 export const direct = computed((): Movement[] => [
-  ...expected,
-  ...Object.values(books.periods).filter((period) => period.state === 'filed' && vatDueOf(period.id) >= today()).map((period) => ({ date: vatDueOf(period.id), text: `VAT ${period.id}`, amount: -(period.figures?.['83'] ?? 0) })),
-  ...billRows.value.filter(({ row, state }) => state === 'approved' && row.via === 'debit' && !onStatement.value.has(row.id)).map(({ row, open }) => ({ date: bankingDay(row.due), text: supplier(row.supplier), amount: -open })),
+  ...expected.map(({ date, what, amount }) => ({ date, of: what, amount })),
+  ...Object.values(books.periods).filter((period) => period.state === 'filed' && vatDueOf(period.id) >= today()).map((period) => ({ date: vatDueOf(period.id), of: `vat:${period.id}`, amount: -(period.figures?.['83'] ?? 0) })),
+  ...billRows.value.filter(({ row, state }) => state === 'approved' && row.via === 'debit' && !onStatement.value.has(row.id)).map(({ row, open }) => ({ date: bankingDay(row.due), of: row.id, amount: -open })),
 ].sort((a, b) => a.date.localeCompare(b.date)))
 
 const ordered = computed((): Movement[] => Object.values(books.orders).flatMap((order) => {
-  const bill = books.bills[order.id]
-  return bill === undefined || onStatement.value.has(order.id) || billRows.value.find(({ row }) => row.id === order.id)?.state === 'paid' ? [] : [{ date: order.on, text: supplier(bill.supplier), amount: -order.amount }]
+  const paid = billRows.value.find(({ row }) => row.id === order.id)?.state === 'paid'
+  return onStatement.value.has(order.id) || paid ? [] : [{ date: order.on, of: order.id, amount: -order.amount }]
 }))
 
 /** Day by day until the horizon, with these payments on top of what is ordered already. */
-export function cashWith(payments: readonly { date: string; text: string; amount: number }[], until = horizon): CashDay[] {
-  const income = openInvoices.value.map(({ row, open }) => ({ date: row.due, text: customerOf(row.customer)?.name ?? row.customer, amount: open - (onStatement.value.get(row.id) ?? 0) }))
+export function cashWith(payments: readonly Movement[], until = horizon): CashDay[] {
+  const income = openInvoices.value.map(({ row, open }) => ({ date: row.due, of: row.id, amount: open - (onStatement.value.get(row.id) ?? 0) }))
     .filter(({ date, amount }) => amount > 0 && date >= today())
   return cashDays(bank.value.statement, today(), until, [...direct.value, ...ordered.value, ...payments], income)
 }

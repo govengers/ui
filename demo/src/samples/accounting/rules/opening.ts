@@ -48,15 +48,10 @@ function balancesHandedOver(): Entry {
   }
 }
 
-const flags: Record<string, NonNullable<Bill['reading']>['flag']> = { net: 'price', no: 'copy', due: 'noDue' }
-const bills: Bill[] = seed.bills.map(({ status, ...bill }) => {
-  const reading = seed.readings[bill.id]
-  const flag = flags[reading?.flag?.field ?? '']
-  return {
-    ...bill, stage: status === 'check' ? 'check' : 'approved',
-    ...(reading ? { reading: { from: reading.from as 'mail' | 'scan', arrived: reading.arrived, lines: reading.lines, ...(flag ? { flag } : {}) } } : {}),
-  }
-})
+const bills: Bill[] = seed.bills.map(({ status, ...bill }) => ({
+  ...bill, stage: status === 'check' ? 'check' : 'approved', lines: seed.billLines[bill.id] ?? [],
+  ...(seed.readings[bill.id] ? { reading: seed.readings[bill.id]! } : {}),
+}))
 
 /** The seed names what a line settles; the books name the amount too. */
 function matchOf(match: seed.Match): Match {

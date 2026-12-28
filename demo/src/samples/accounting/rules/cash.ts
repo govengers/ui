@@ -4,7 +4,8 @@ import { addDays } from './money'
 
 export interface Movement {
   date: string
-  text: string
+  /** What it is: the id of a bill or an invoice, or a key of `expected` in the seed. */
+  of: string
   /** Negative leaves the account. */
   amount: number
 }

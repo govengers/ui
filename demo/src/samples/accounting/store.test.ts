@@ -73,7 +73,7 @@ test('the guided story shows the figures it promises, and undoing it restores th
   expect(is.bank.value).toMatchObject({ statement: 1771430, agrees: true })
   expect([is.openInvoices.value.length, sum(is.openInvoices.value.map(({ open }) => open)), is.balance('1400')]).toEqual([10, 1439555, 1439555])
   expect(resultOf(is.result.value, '2026-11')).toBe(149142)
-  const days = cashWith(is.toPay.value.map(({ row }) => ({ date: is.paymentOf(row).on, text: row.supplier, amount: -is.paymentOf(row).amount })))
+  const days = cashWith(is.toPay.value.map(({ row }) => ({ date: is.paymentOf(row).on, of: row.id, amount: -is.paymentOf(row).amount })))
   expect([lowest(days, 'committed')?.date, lowest(days, 'committed')?.committed, lowest(days, 'withInvoices')?.withInvoices]).toEqual(['2027-01-04', -784058, 216787])
   for (const back of done.reverse()) back()
   expect(snapshot()).toEqual(start)

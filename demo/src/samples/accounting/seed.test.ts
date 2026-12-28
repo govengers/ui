@@ -3,7 +3,7 @@
 import { expect, test } from 'bun:test'
 import { accountSheet, balanceOf, balances, openItems, trialBalance } from './rules/ledger'
 import { amountOf } from './rules/match'
-import { lastDayOf, percentOf, sum } from './rules/money'
+import { lastDayOf, percentOf, sum, taxWithin } from './rules/money'
 import { startRows } from './rules/opening'
 import { billGross, invoiceTotals, postBill, postLine, postReceipt } from './rules/posting'
 import { monthsOf, resultChange, resultOf, results, resultTable } from './rules/result'
@@ -65,7 +65,14 @@ test('card, wages and social security are what the bank takes', () => {
 
 test('documents: the tax fits the net, and what was read adds up to it', () => {
   for (const bill of bills) expect([bill.id, bill.vat]).toEqual([bill.id, bill.tax === 'V19' ? percentOf(bill.net, 19) : 0])
-  for (const { id, reading, net } of bills) if (reading) expect([id, sum(reading.lines.map((line) => line.qty * line.price))]).toEqual([id, net])
+  for (const { id, lines, net } of bills) expect([id, sum(lines.map((line) => Math.round(line.qty * line.price)))]).toEqual([id, net])
+  // A till prints what was paid, VAT inside. The one Ines asks about was booked wrong: the slip knows better.
+  for (const { id, net, vat } of rows.receipts) {
+    const slip = seed.slips[id]!
+    expect([id, sum(slip.lines.map(({ amount }) => amount))]).toEqual([id, net + vat])
+    if (id !== 'r3') expect([id, sum(slip.lines.map(({ amount, tax }) => taxWithin(amount, tax)))]).toEqual([id, vat])
+  }
+  expect(seed.slips['r3']!.lines.map(({ amount, tax }) => amount - taxWithin(amount, tax))).toEqual([4500, 3718])
   expect(sum(seed.splitOfR3.map((posting) => posting.amount))).toBe(8925)
 })
 

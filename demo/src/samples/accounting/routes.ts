@@ -5,7 +5,7 @@ import type { SampleNavItem } from '../sample'
 import { areaIcons } from './marks'
 
 type View = () => Promise<unknown>
-export type ViewName = 'bank' | 'invoices' | 'invoices.detail' | 'bills' | 'bills.pay' | 'vat' | 'reports' | 'reports.accounts' | 'reports.account'
+export type ViewName = 'bank' | 'invoices' | 'invoices.detail' | 'bills' | 'bills.pay' | 'bills.all' | 'vat' | 'reports' | 'reports.accounts' | 'reports.account'
 
 export const views: Record<ViewName, { path: string; title?: string; view?: View }> = {
   bank: { path: '/', title: 'accounting.title.bank', view: () => import('./views/Bank.vue') },
@@ -13,8 +13,10 @@ export const views: Record<ViewName, { path: string; title?: string; view?: View
   invoices: { path: '/invoices', title: 'accounting.title.invoices', view: () => import('./views/Invoices.vue') },
   // A draft has the id `draft-1`, a blank one `new`, an issued invoice its number.
   'invoices.detail': { path: '/invoices/:id', view: () => import('./views/Invoice.vue') },
-  bills: { path: '/bills', title: 'accounting.title.bills' },
+  // ?id=b11 opens a document; one that is checked already opens among all of them.
+  bills: { path: '/bills', title: 'accounting.title.bills', view: () => import('./views/Bills.vue') },
   'bills.pay': { path: '/bills/pay', title: 'accounting.title.pay' },
+  'bills.all': { path: '/bills/all', title: 'accounting.title.bills' },
   // /vat/2026-11; without a month the one that is due.
   vat: { path: '/vat/:month?', title: 'accounting.title.vat', view: () => import('./views/Vat.vue') },
   // ?period=2026-11, 2026-Q4 or 2026 goes along from page to page. One component holds both tabs, so the mark under them slides.
