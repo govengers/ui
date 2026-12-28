@@ -46,10 +46,10 @@ test('a slot stands in for a value, not for a missing one', () => {
   expect(show(() => [{ key: 'state', label: 'State', value: 'waiting' }], {}, badge).value().querySelector('[data-own]')?.getAttribute('data-own')).toBe('true')
 })
 
-test('an address goes on in the next line after the @ or before a dot, and reads as one', () => {
+test('an address goes on in the next line after the @, only then before a dot, and reads as one', () => {
   const view = mount({ render: () => h(DescriptionList, { items: [{ key: 'mail', label: 'E-mail', value: 'dispatch@field-works.example', href: 'mailto:dispatch@field-works.example' }] }) })
   const link = view.root.querySelector('a')!
-  expect([link.textContent, link.innerHTML.match(/[^>]*<wbr>[^<]*/g)]).toEqual(['dispatch@field-works.example', ['dispatch@<wbr>field-works', '<wbr>.example']])
+  expect([link.textContent, link.querySelector('.ui-description__place')!.innerHTML.replace(/<!--.*?-->/g, '')]).toEqual(['dispatch@field-works.example', 'field-works<wbr>.example'])
 })
 
 test('while loading only what is not known yet is a bar', () => {
