@@ -220,7 +220,8 @@
   .ui-app-shell__actions :deep(.ui-update-hint__button .ui-button__label) { display: none; }
   .ui-app-shell__side { position: relative; top: auto; flex: 1; min-height: 0; width: auto; height: auto; border: 0; }
   .ui-app-shell__scroll { padding-block-start: var(--ui-space-2); }
-  .ui-app-shell__fold { inset-block-start: calc(var(--ui-space-2) + (var(--ui-control-h) - 1.5rem) / 2); }
+  /* In the joint between the head and the first area, or it would lie over that area's opening to the page (--ui-nav-drop). */
+  .ui-app-shell__fold { inset-block-start: calc(var(--ui-space-2) - 1.5rem); }
 }
 
 /* Without grounds the line is all that parts the navigation from the page: there it is never 0. */
