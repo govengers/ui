@@ -49,7 +49,7 @@ const number = (n: number): string => new Intl.NumberFormat(locale.value).format
   .ui-selection-bar[data-over="toolbar"] .ui-selection-bar__check { display: none; }
   .ui-selection-bar[data-over="toolbar"] > .ui-selection-bar__lead { padding-inline-start: calc(var(--ui-table-inset) - var(--ui-space-1)); }
 }
-.ui-selection-bar__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-2); padding-inline: var(--ui-space-2); }
+.ui-selection-bar__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-2); padding-inline: var(--ui-space-2) max(var(--ui-space-2), calc(var(--ui-table-inset) - var(--ui-space-1))); }
 
 /* Narrow: what is ticked stands where the order stood, and what can be done with it at the lower edge of
    the screen, under the thumb. Both stick to the whole table, so the boxes around them are none. */
