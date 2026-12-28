@@ -34,9 +34,10 @@ It writes files with their folders and keeps the list `src/ui/INDEX.md`. What yo
 It is one readable file without dependencies.
 
 Where no command can be run, `r/<Name>.json` has a piece as data: write the files of every item in `meta.order`, the last one is the
-piece itself, to `files[].target` with `~/` read as the project's folder, and install the `dependencies` of all of them. A file that
-imports from `@/api/` needs the live client: the server's generator writes it, or take `r/mock-server.json` as well. A whole project
-is begun by the command only, its files have gaps that `start` fills in.
+piece itself, to `files[].target` with `~/` read as the project's folder, fetch what `meta.assets` names (the letters of a look) to its `target`,
+and install the `dependencies` of all of them. A file that imports from `@/api/` needs the live client: the server's generator writes it, or take
+`r/mock-server.json` as well. Then "The alias" and "The entry file" in `patterns/adding-to-an-app-that-exists.md`. A whole
+project is begun by the command only, its files have gaps that `start` fills in.
 
 ## Set a project up
 
@@ -61,11 +62,13 @@ places to change and leaves the page around it as it is.
 2. `node copy.mjs <Name...>`. What it needs comes along; no need to read those pages unless you call them.
 3. Use it as the example on its page does. Props and slots are those of the page, no others. An example may show it among other pieces:
    the command above it copies them, too. Its records and calls are those of an example; put yours in their place.
-4. It works over livewire (`*`): "With livewire" on its page says what to hand over, mostly a read or a call by its name (`live.x`,
-   `calls.y`, `uploads.z` from `@/api/api`), sometimes nothing. Missing ones are added in `src/mock/data.ts`; without that folder and
-   without a server, `node copy.mjs mock-server` writes it.
+4. It works over livewire (`*`): the "Data" line under Copy on its page says where to read what to hand over, mostly a read or a call by its name
+   (`live.x`, `calls.y`, `uploads.z` from `@/api/api`), sometimes nothing. Missing ones are added where the data lives: in `src/mock/data.ts`, or on the
+   server, whose generator then writes `src/api/` again. Neither is there: `node copy.mjs mock-server` writes the first.
 
 ## Build a page
+
+An app that was not begun with `start` first gets what a recipe expects of the frame: "A whole page" in `patterns/adding-to-an-app-that-exists.md`.
 
 1. Say what the page is for, for whom, and which records it shows. Take the recipe that fits:
 
@@ -77,12 +80,13 @@ places to change and leaves the page around it as it is.
    | the start: one leading figure / unlike tiles / one figure and what waits / what is late or stuck | `FigureDashboard` / `MosaicDashboard` / `Dashboard` / `WatchDashboard` |
    | preferences | `SettingsPage` |
    | sign-in | `LoginPage` |
+   | release notes | `Changelog` |
    | anything else: a plan, a conversation, a document beside its fields | the view of a sample application, `apps.md` |
 
 2. Read the recipe's page; "When copying" lists every place that is yours to change. `node copy.mjs <Recipe> --dry` writes nothing and
    names the reads and calls it takes. The three over one kind of record (`ListPage`, `DetailPage`, `Directory`) come under the name of
    yours: `--as invoice,invoices`.
-3. The data first, in `src/mock/data.ts`: the record's interface, its rows, its fields, its calls, the exported types.
+3. The data first, in `src/mock/data.ts` (with a server there: name what it lacks, and wait for its client): the record's interface, its rows, its fields, its calls, the exported types.
    `patterns/working-without-a-backend.md` has one kind of record from end to end. Rows are believable and add up. `SettingsPage`: first
    decide which of its parts the product has and take the others out, then the reads and calls of those that stay. `LoginPage` has no
    data, it gets its calls as props.
@@ -90,10 +94,11 @@ places to change and leaves the page around it as it is.
    menu of a row in `invoices.list.ts` (`hasDetail = false` while an invoice has no page of its own); `messages.ts`, every language; the
    cells and sums in `ListPage.vue`; the form in `NewInvoice.vue`; the examples in `FirstInvoice.vue`; the parameters in `actions.ts`.
    Take out what your records do not have; leave how it works.
-5. The route in `src/router.ts` with `meta: { page, title, intent }`. An area people go to by itself also stands in `nav` of
+5. The route in `src/router.ts` with `meta: { page: 'invoices.list', title: 'Invoices', intent: 'Find an invoice' }`. An area people go to by itself also stands in `nav` of
    `src/App.vue`; a record is reached from its list, a dashboard takes the place of `pages/Home` at `/` and keeps the route's name `home`,
    a sign-in is `public: true` and stands outside the frame.
-6. Every state: loading is a skeleton in the shape of the result, an error a `Banner` with Retry, empty says what will
+6. Every state: loading is a skeleton in the shape of the result, an error a `Banner` with Retry (`forbidden` and `not_found` say so
+   without one and lead back), empty says what will
    stand here and gives one action, a filter without result offers to clear it. A failed read never looks empty. "Seeing every
    state" in `patterns/working-without-a-backend.md` shows each on the screen.
 
@@ -103,7 +108,7 @@ places to change and leaves the page around it as it is.
    one page.
 2. One primary action in view at a time: in `PageHeader`, before the first record in the `EmptyState` instead, in a dialog or a form its
    own. `danger` only for what destroys. Verb and object on a Button: "Send invoice".
-3. The page root is `Page` with `data-page`, then `PageHeader`. Buttons that change something carry `data-action` with the
+3. The page root is `Page` with `data-page`, then `PageHeader`; `MosaicDashboard` has its heading in the first tile instead. Buttons that change something carry `data-action` with the
    name of the call, fields a `name`: an agent finds them by these.
 4. The page's own `<style scoped>` holds grid and gap, no new component. A piece that is missing is written in
    `src/ui/<Name>/` in the same manner and gets a line in `src/ui/INDEX.md`.
