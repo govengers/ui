@@ -50,6 +50,27 @@ test('next goes from change to change and around the end, and each one it showed
   expect(root.querySelector('[role="status"]')!.textContent).toBe('1 of 3: Rent, Reworded')
 })
 
+test('a change that can be read where it is does not move the page, one under a bar comes out', async () => {
+  const { root } = mount(Diff, () => ({ before, after }))
+  await settle()
+  const under = document.elementFromPoint
+  let bar: Element | null = null
+  document.elementFromPoint = () => bar ?? root.querySelector('[data-change="0"] *')
+  try {
+    press(root, 'Next change')
+    await settle()
+    expect(current(root)).toBe('Rent')
+    expect(went).toEqual([])
+    press(root, 'Next change')
+    await settle()
+    expect(went).toEqual(['1'])
+    bar = root.querySelector('.ui-diff__head') ?? document.body
+    press(root, 'Previous change')
+    await settle()
+    expect(went).toEqual(['1', '0'])
+  } finally { document.elementFromPoint = under }
+})
+
 test('the list says what made way for what, and a press goes there', async () => {
   const { root } = mount(Diff, () => ({ before, after }))
   await settle()

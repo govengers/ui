@@ -105,6 +105,11 @@ watch(changes, (now, old) => {
   opened.value = new Set()
 })
 
+/** All of it can be read where it is: on the screen, and under no bar that stays there. */
+function inSight(element: HTMLElement): boolean {
+  const { left, right, top, bottom } = element.getBoundingClientRect()
+  return [top + 1, bottom - 1].every((y) => element.contains(document.elementFromPoint?.((left + right) / 2, y) ?? null))
+}
 function show(index: number): void {
   const change = changes.value[index]
   // While it loads or has failed there is nothing to look at, whatever texts are still there.
@@ -117,6 +122,7 @@ function show(index: number): void {
     // N and P pressed in the list: its focus goes along, or the arrows would begin at another change.
     const list = root.value!.querySelector('.ui-diff-list')
     if (list?.contains(document.activeElement)) list.querySelectorAll('button')[index]?.focus({ preventScroll: true })
+    if (inSight(element)) return
     const calm = getComputedStyle(element).getPropertyValue('--ui-motion').trim() === '0'
     element.scrollIntoView({ block: element.offsetHeight > window.innerHeight / 2 ? 'start' : 'nearest', behavior: calm ? 'auto' : 'smooth' })
   })
