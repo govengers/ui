@@ -57,10 +57,13 @@ const router = useRouter()
 const uid = useId()
 const dialog = ref<HTMLDialogElement | null>(null)
 const input = ref<HTMLInputElement | null>(null)
+const list = ref<HTMLElement | null>(null)
 const { bind, close } = useModal(dialog, open, { inline: () => props.inline })
 useShortcuts(() => t('ui.shortcutsEverywhere'), () => (props.hotkey ? [{ keys: props.hotkey, label: t('ui.paletteOpen'), run: () => (open.value = !open.value), inFields: true }] : []))
 
 const text = ref('')
+/** Enter came before the answer: it opens what the answer brings. */
+let pressed = false
 const typed = computed(() => text.value.trim())
 /** The way down to the choices that are shown; empty on top. */
 const path = shallowRef<readonly PaletteCommand[]>([])
@@ -72,6 +75,12 @@ const { answered, waiting, slow } = search
 // The end of the connection or a new pair (logout, account switch): nothing typed or found for the old identity stays.
 const status = useLiveStatus()
 watch([connection, () => status.value === 'ended'], begin, { flush: 'sync' })
+// Closed, it answers nothing any more: neither a search nor the Enter that waited for it leads anywhere.
+watch(open, (now) => {
+  if (now || props.inline) return
+  pressed = false
+  search.reset()
+}, { flush: 'sync' })
 
 const commands = computed(() => [...placesOf(props.nav, t('ui.paletteGoTo')), ...props.commands, ...pageCommands(boundActions(), props.commands)])
 const offer = computed(() => listOf({
@@ -94,6 +103,9 @@ const late = computed(() => named(search.open.value))
 const failed = computed(() => named(search.failed.value))
 /** Said outside the listbox, which may own options and groups only. */
 const spoken = computed(() => {
+  // What the second Enter would do, and to what: the row itself was read before.
+  if (asking.value !== undefined && marked.value) return `${marked.value.label}. ${t('ui.paletteAgain')}`
+  if (slow.value) return t('ui.paletteLate', { what: named(props.groups.map(({ key }) => key)) })
   if (waiting.value || answered.value === '') return ''
   if (failed.value) return t('ui.paletteFailed', { what: failed.value })
   return nothing.value ? t('ui.emptyQuery', { query: answered.value }) : t('ui.resultCount', { n: rows.value.length }, rows.value.length)
@@ -109,16 +121,24 @@ const active = computed(() => {
 const marked = computed(() => rows.value[active.value])
 /** The row that asked for a second Enter. */
 const asking = ref<string>()
-/** Enter came before the answer: it opens what the answer brings. */
-let pressed = false
+/** So long a press is still the rest of the one that asked: the second tap of two, a bouncing key. In ms. */
+const settles = 500
+let justAsked: ReturnType<typeof setTimeout> | undefined
 watch(text, () => { chosen.value = asking.value = undefined; pressed = false }, { flush: 'sync' })
 watch(marked, (row) => { if (row?.id !== asking.value) asking.value = undefined })
-watch(waiting, (waits) => {
-  if (waits || !pressed) return
-  pressed = false
+// The first answers may be empty: then it waits for the slow ones.
+watch([waiting, rows, search.open], () => {
+  if (waiting.value || !pressed) return
   const row = marked.value
-  if (row && isSafe(row)) run(row)
+  const found = row !== undefined && isSafe(row)
+  if (found || search.open.value.length === 0) pressed = false
+  if (found) run(row)
 })
+// Another list begins at its top; with a row that was chosen by hand in sight.
+watch([answered, level], () => {
+  if (list.value) list.value.scrollTop = 0
+  if (chosen.value !== undefined) reveal(active.value)
+}, { flush: 'post' })
 const verb = computed(() => t(marked.value?.command?.run ? 'ui.paletteRun' : 'ui.paletteGo'))
 
 function run(row: PaletteRow): void {
@@ -126,8 +146,11 @@ function run(row: PaletteRow): void {
   if (command?.items) return down(command)
   if (command?.danger && asking.value !== row.id) {
     chosen.value = asking.value = row.id
+    clearTimeout(justAsked)
+    justAsked = setTimeout(() => { justAsked = undefined }, settles)
     return
   }
+  if (command?.danger && justAsked !== undefined) return
   if (pick) remember(pick)
   open.value = false
   if (pick) return emit('select', pick)
@@ -178,6 +201,7 @@ onMounted(() => { if (props.inline || open.value) start() })
 
 const optionId = (index: number): string => `${uid}-option-${index}`
 const indexOf = (row: PaletteRow): number => rows.value.indexOf(row)
+const reveal = (index: number): void => document.getElementById(optionId(index))?.scrollIntoView({ block: 'nearest' })
 
 /** Tab goes round in it: from its last Button a browser leaves the page, and what is typed next goes nowhere. */
 function onTab(event: KeyboardEvent): void {
@@ -204,20 +228,22 @@ function onKeydown(event: KeyboardEvent): void {
       if (waiting.value && !byHand && isAhead(marked.value, typed.value)) pressed = true
       else if (marked.value) run(marked.value)
     }
-  } else if (level.value && (event.key === 'Escape' || (event.key === 'Backspace' && text.value === ''))) up()
+  } else if (event.key === 'Escape' && asking.value !== undefined) asking.value = undefined
+  else if (level.value && (event.key === 'Escape' || (event.key === 'Backspace' && text.value === ''))) up()
   else {
     if ((event.key === 'Home' || event.key === 'End') && text.value !== '') return
     const next = moveActive(active.value, rows.value.length, event.key)
     if (next === undefined) return
     chosen.value = rows.value[next]?.id
-    document.getElementById(optionId(next))?.scrollIntoView({ block: 'nearest' })
+    pressed = false
+    reveal(next)
   }
   event.preventDefault()
   event.stopPropagation()
 }
-/** The second half of a double click does not answer the question the first one asked. */
-function onPress(event: MouseEvent, row: PaletteRow): void {
-  if (event.detail < 2) run(row)
+/** A finger that begins to scroll marks nothing. */
+function onPointermove(event: PointerEvent, row: PaletteRow): void {
+  if (event.pointerType !== 'touch') chosen.value = row.id
 }
 </script>
 
@@ -245,10 +271,11 @@ function onPress(event: MouseEvent, row: PaletteRow): void {
         :aria-label="level?.label ?? t('ui.commandPalette')"
         :placeholder="level ? t('ui.paletteChoose') : placeholder ?? t('ui.paletteSearch')"
       >
-      <Button variant="ghost" size="sm" class="ui-command-palette__cancel" @click="close">{{ t('ui.cancel') }}</Button>
+      <Button v-if="text !== ''" variant="ghost" size="sm" class="ui-command-palette__clear" :label="t('ui.clearSearch')" @click="clear"><template #icon><Icon name="x" /></template></Button>
+      <Button v-if="!inline" variant="ghost" size="sm" class="ui-command-palette__cancel" @click="close">{{ t('ui.cancel') }}</Button>
     </div>
     <!-- tabindex: browsers make a scrolling box a tab stop, and this one has no name. -->
-    <div class="ui-command-palette__list ui-fade-end" tabindex="-1">
+    <div ref="list" class="ui-command-palette__list ui-fade-end" tabindex="-1">
       <EmptyState v-if="nothing" class="ui-command-palette__nothing" kind="filtered" :query="answered">
         <template v-if="instead.length === 0" #action><Button size="sm" @click="clear">{{ t('ui.clearSearch') }}</Button></template>
       </EmptyState>
@@ -256,7 +283,7 @@ function onPress(event: MouseEvent, row: PaletteRow): void {
       <div v-if="rows.length > 0" :id="`${uid}-list`" role="listbox" class="ui-command-palette__rows" :aria-label="t('ui.results')" :data-icons="icons || $slots.mark ? '' : undefined">
         <div v-for="section in sections" :key="section.key" role="group" class="ui-command-palette__group" :aria-labelledby="section.label ? `${uid}-${section.key}` : undefined">
           <div v-if="section.label" :id="`${uid}-${section.key}`" role="presentation" class="ui-command-palette__heading">{{ section.label }}</div>
-          <PaletteOption v-for="row in section.rows" :id="optionId(indexOf(row))" :key="row.id" :row="row" :text="row.command ? typed : answered" :active="indexOf(row) === active" :asking="asking === row.id" @pointermove="chosen = row.id" @click="onPress($event, row)">
+          <PaletteOption v-for="row in section.rows" :id="optionId(indexOf(row))" :key="row.id" :row="row" :text="row.command ? typed : answered" :active="indexOf(row) === active" :asking="asking === row.id" @pointermove="onPointermove($event, row)" @click="run(row)">
             <template v-if="$slots.mark && row.pick" #mark><slot name="mark" :pick="row.pick" /></template>
           </PaletteOption>
         </div>

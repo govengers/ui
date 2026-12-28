@@ -9,6 +9,8 @@ import type { PaletteAnswer, PaletteGroup, PaletteResult } from './palette'
 const patience = 250
 /** From when on it is said that something is on its way, in ms: `--ui-loading-delay`. */
 const slowAfter = 400
+/** Who has not answered by then does not answer: it is said, and can be asked again. In ms. */
+const givesUp = 10_000
 
 export interface FoundGroup {
   key: string
@@ -30,7 +32,7 @@ export interface PaletteSearch {
   waiting: Readonly<Ref<boolean>>
   /** It has none for so long that it has to be said. */
   slow: Readonly<Ref<boolean>>
-  /** Asks again. */
+  /** Asks those again that could not be searched; what the others found stays. */
   retry: () => void
   /** Forgets what was found: nothing of one identity stays for the next. */
   reset: () => void
@@ -45,12 +47,14 @@ export function usePaletteSearch(text: () => string, groups: () => readonly Pale
   const slow = ref(false)
   let run: AbortController | undefined
   let timers: ReturnType<typeof setTimeout>[] = []
+  let again = (): void => undefined
 
   function stop(): void {
     run?.abort()
     for (const timer of timers) clearTimeout(timer)
     timers = []
     waiting.value = slow.value = false
+    again = () => undefined
   }
 
   function ask(query: string): void {
@@ -81,7 +85,6 @@ export function usePaletteSearch(text: () => string, groups: () => readonly Pale
       return answer && answer.results.length > 0 ? [{ key, results: answer.results, total: answer.total ?? answer.results.length, late }] : []
     }
     function settle(key: string, answer: PaletteAnswer | PaletteResult[] | undefined): void {
-      if (current.signal.aborted) return
       answers.set(key, Array.isArray(answer) ? { results: answer } : answer)
       if (!shown) return show()
       open.value = open.value.filter((other) => other !== key)
@@ -89,13 +92,26 @@ export function usePaletteSearch(text: () => string, groups: () => readonly Pale
       else failed.value = [...failed.value, key]
     }
     function begin(group: PaletteGroup): void {
+      let over = false
+      const end = (answer?: PaletteAnswer | PaletteResult[]): void => {
+        if (over || current.signal.aborted) return
+        over = true
+        settle(group.key, answer)
+      }
       try {
         const answer = group.search(connection.value, query, current.signal)
-        if (answer instanceof Promise) answer.then((result) => settle(group.key, result), () => settle(group.key, undefined))
-        else settle(group.key, answer)
+        if (!(answer instanceof Promise)) return end(answer)
+        answer.then(end, () => end())
+        timers.push(setTimeout(end, givesUp))
       } catch {
-        settle(group.key, undefined)
+        end()
       }
+    }
+    again = () => {
+      const refused = asked.filter(({ key }) => failed.value.includes(key))
+      failed.value = []
+      open.value = [...open.value, ...refused.map(({ key }) => key)]
+      refused.forEach(begin)
     }
     const latest = Math.max(...asked.map(({ wait = 0 }) => wait))
     timers.push(setTimeout(() => { enough = true; show() }, latest + patience), setTimeout(() => { slow.value = !shown }, slowAfter))
@@ -110,7 +126,7 @@ export function usePaletteSearch(text: () => string, groups: () => readonly Pale
   return {
     answered: readonly(answered), found: readonly(found) as PaletteSearch['found'], open: readonly(open) as PaletteSearch['open'], failed: readonly(failed) as PaletteSearch['failed'],
     waiting: readonly(waiting), slow: computed(() => slow.value),
-    retry: () => ask(text()),
+    retry: () => again(),
     reset: () => ask(''),
   }
 }

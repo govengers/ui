@@ -83,7 +83,13 @@ const commands: PaletteCommand[] = [
   then its beginning, then the beginning of a word. The server's own order decides between equals.
 - A command has `to`, `run` or `items` (one level down). `mutating`: a stray Enter does not start it. `danger`: it asks for a second
   Enter in its row. `action` is the livewire call behind it and takes the place of the page's agent action of that name.
-- `keys` are shown, not bound: hand the same list to `useShortcuts`.
+- `keys` are shown, not bound. The shell binds them from the same lists, with [shortcuts](../../shortcuts.md):
+
+```ts
+useShortcuts('Go to', () => [...nav, ...commands].flatMap(({ keys, label, to, run }) =>
+  (keys ? [{ keys, label, run: () => void (to ? router.push(to) : run?.()) }] : [])))
+```
+
 - A group of your own has `search(connection, text, signal)`. It answers an array when everything is in memory, and the list follows
   in the same frame; for a server set `wait: 150`.
 
@@ -97,7 +103,7 @@ const commands: PaletteCommand[] = [
 
 | Slot | Props | Content |
 |------|-------|---------|
-| `preview` | `{ pick, command }` | beside the list from 48rem on: what the marked row is. Both are undefined while nothing is marked. It is `inert` and hidden from screen readers, so it may only show what the row says or what is a click away |
+| `preview` | `{ pick, command }` | beside the list from 48rem on: what the marked row is. Both are undefined while nothing is marked. It is `inert` and hidden from screen readers, so it may only show what the row says or what is a click away. It does not scroll: a summary that fits, with "and 12 more" for the rest |
 | `mark` | `{ pick }` | in place of the icon of a record: the `Avatar` of a person, `size="sm"` |
 
 ## Keys
@@ -107,8 +113,8 @@ const commands: PaletteCommand[] = [
 | `Cmd` or `Ctrl` `K` | opens it, also while somebody types; closes it. Not over an open dialog |
 | `Up`, `Down` | the row before, the next one, round at the ends |
 | `Home`, `End` | first and last row, while the field is empty |
-| `Enter` | opens the marked row. Pressed before the answer is there, it opens what the answer brings |
-| `Escape` | closes it; one level down it goes back up |
+| `Enter` | opens the marked row. Pressed before the answer is there, it opens what the answer brings, also when that is a slow group; another letter, an arrow or closing takes it back |
+| `Escape` | closes it; one level down it goes back up; a row that asks for the second Enter it lets go |
 | `Backspace` | in an empty field one level down: back up |
 | `Tab` | round inside, never out of it: what is typed always has a field |
 
@@ -120,7 +126,8 @@ None, on purpose. It is opened by a shortcut many times a day, stands there in i
 
 Each search is one query per group over the provided pair's connection, no subscription, 150 ms after the last key; a newer text aborts
 the older reads. The list is replaced when all groups answered, or 250 ms after they were asked if some did. Who comes later
-stands at the end of the list; under it a line says what is still searched, and what could not be, with a Button to try again.
+stands at the end of the list; under it a line says what is still searched, and what could not be or gave no answer for ten seconds, with
+a Button that asks those again, and only those.
 
 The end of the connection (logout, 4401) or a new pair (account switch) clears text and results, and the recent picks of the
 ended identity leave the storage. That needs a mounted palette: mount it in the shell.
@@ -133,11 +140,13 @@ The list is a `listbox`, and the field `aria-expanded`, only while there is an o
 ## Gotchas
 
 - Nothing is marked while the field is empty: Enter does nothing until an arrow key. A typed text marks the first row Enter may
-  open: a record, a place, a form. A command with `mutating` or `danger` only when its own name was typed and nothing else is there.
+  open: a record, a place, a form. A command with `mutating` or `danger` only when its own name was typed and nothing else is there, no second one that begins alike either.
 - A command that is named by its label ("ord" for Orders) stands above the records and follows every letter; one that is only
   described by the text stands below them.
 - Give every command a verb or a group: "Orders" alone, among orders, says nothing. While something is typed its group stands before
   it: "Go to: Orders".
+- The second press for a `danger` command counts from half a second after the first: a double tap is none.
+- A name and what stands behind it take two lines each before they are cut.
 - With nothing to offer, no recent pick, no `nav`, no command, it is its field alone until the first letter. Hand it at least `nav`.
 - Mount it once, in the shell: two would both answer the keys.
 - A shortcut alone is invisible. Put an opener into the shell's `actions`:

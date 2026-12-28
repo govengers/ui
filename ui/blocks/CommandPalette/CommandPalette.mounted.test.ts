@@ -103,16 +103,30 @@ describe('a list that changes once per text', () => {
   test('a group with nothing is not listed; one that fails says so below and is asked again', async () => {
     jest.useFakeTimers()
     let broken = true
-    const { root } = show({ groups: [remote('none', 'Nothing here', async () => []), remote('letters', 'Letters', async () => { if (broken) throw new Error('refused'); return [{ id: 'l', label: 'Letter' }] }), tasks] })
+    const asked: string[] = []
+    const { root } = show({ groups: [remote('none', 'Nothing here', async () => { asked.push('none'); return [] }), remote('letters', 'Letters', async () => { asked.push('letters'); if (broken) throw new Error('refused'); return [{ id: 'l', label: 'Letter' }] }), tasks] })
     await type(root, 'fix')
     expect(headings(root)).toEqual(['Tasks'])
     expect(root.querySelector('[data-failed]')?.textContent).toContain('Could not search: Letters')
     expect(said(root)).toBe('Could not search: Letters')
     broken = false
+    asked.length = 0
     root.querySelector<HTMLButtonElement>('[data-failed] button')!.click()
     await pass(200)
-    expect(headings(root)).toEqual(['Letters', 'Tasks'])
+    // Only that one is asked again, and it comes in below what stands there.
+    expect(asked).toEqual(['letters'])
+    expect(headings(root)).toEqual(['Tasks', 'Letters'])
     expect(root.querySelector('[data-failed]')).toBeNull()
+  })
+
+  test('nobody answers: that is said after a moment, and after ten seconds that it could not be searched', async () => {
+    jest.useFakeTimers()
+    const { root } = show({ groups: [remote('people', 'People', () => new Promise(() => undefined))] })
+    await type(root, 'fix', 420)
+    expect(said(root)).toBe('Still searching: People')
+    await pass(10_000)
+    expect(said(root)).toBe('Could not search: People')
+    expect(root.querySelector('[data-failed] button')).not.toBeNull()
   })
 })
 
@@ -127,6 +141,30 @@ describe('Enter', () => {
     await pass(200)
     expect(picks.map((pick) => pick.id)).toEqual(['t1'])
     expect(ran).toBe(0)
+  })
+
+  test('it waits for the slow ones when the quick ones have nothing', async () => {
+    jest.useFakeTimers()
+    const { root } = show({ groups: [remote('people', 'People', async () => []), remote('files', 'Files', () => later(2000, [{ id: 'f1', label: 'File' }]))] })
+    await type(root, 'fi', 30)
+    await press(root, 'Enter')
+    await pass(600)
+    expect(picks).toEqual([])
+    await pass(2000)
+    expect(picks.map((pick) => pick.id)).toEqual(['f1'])
+  })
+
+  test('closed before the answer, it opens nothing any more', async () => {
+    jest.useFakeTimers()
+    const open = ref(true)
+    picks.length = 0
+    palette = mount(CommandPalette, () => ({ groups: [tasks], hotkey: '', open: open.value, 'onUpdate:open': (now: boolean) => { open.value = now }, onSelect: (pick: RecentPick) => picks.push(pick) }))
+    await flush()
+    await type(palette.root, 'back', 30)
+    await press(palette.root, 'Enter')
+    open.value = false
+    await pass(400)
+    expect(picks).toEqual([])
   })
 
   test('another letter after it takes it back', async () => {
@@ -162,6 +200,15 @@ describe('Enter', () => {
     expect(ran).toBe(2)
   })
 
+  test('two that change data begin alike: neither is marked until one was chosen', async () => {
+    jest.useFakeTimers()
+    const { root } = show({ commands: ['invoice', 'reminder'].map((what) => ({ id: what, label: `Send ${what}`, mutating: true, run: () => ran++ })) })
+    await type(root, 'send', 0)
+    expect([listed(root).length, marked(root)]).toEqual([2, undefined])
+    await press(root, 'Enter')
+    expect(ran).toBe(0)
+  })
+
   test('what cannot be undone asks in its row; a double click and a held key are no answer', async () => {
     jest.useFakeTimers()
     const { root } = show({ commands: [{ id: 'delete', label: 'Delete draft', danger: true, run: () => ran++ }, { id: 'other', label: 'Rename draft', run: () => undefined }] satisfies PaletteCommand[] })
@@ -174,10 +221,30 @@ describe('Enter', () => {
     expect(options(root)[0]!.textContent).not.toContain('Cannot be undone')
     options(root)[0]!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
     options(root)[0]!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 }))
+    // A phone may tell of the second tap as if it were a first one.
+    options(root)[0]!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
     await flush()
     expect(ran).toBe(0)
+    expect(said(root)).toBe('Delete draft. Cannot be undone. Press again')
+    // Escape takes back the question, not the list.
+    expect((await press(root, 'Escape')).defaultPrevented).toBe(true)
+    expect([marked(root), said(root)]).toEqual(['Delete draft', ''])
+    await press(root, 'Enter')
+    await pass(600)
     await press(root, 'Enter')
     expect(ran).toBe(1)
+  })
+
+  test('a finger that scrolls marks nothing, a mouse marks what it is over', async () => {
+    jest.useFakeTimers()
+    const { root } = show({ commands: ['one', 'two', 'three'].map((id) => ({ id, label: id, run: () => undefined })) })
+    await flush()
+    const move = async (at: number, pointerType: string): Promise<string | undefined> => {
+      options(root)[at]!.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType }))
+      await flush()
+      return marked(root)
+    }
+    expect([await move(1, 'touch'), await move(2, 'mouse')]).toEqual([undefined, 'three'])
   })
 
   test('a pasted text marks the top result, above the actions of the page', async () => {

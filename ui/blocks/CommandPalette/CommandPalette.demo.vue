@@ -9,7 +9,7 @@ import Icon from '../../Icon/Icon.vue'
 import Kbd from '../../Kbd/Kbd.vue'
 import { formatCurrency, formatDate } from '../../format'
 import { matchOptions } from '../../listbox'
-import { ariaKeys } from '../../shortcuts'
+import { ariaKeys, useShortcuts } from '../../shortcuts'
 import { toast } from '../../Toast/toast'
 import Toast from '../../Toast/Toast.vue'
 import CommandPalette from './CommandPalette.vue'
@@ -47,6 +47,8 @@ const nav: PaletteNav[] = [
   { label: 'Customers', icon: 'building-complex', keys: 'g c', to: { hash: '#Customers' } },
   { label: 'Settings', icon: 'settings', keys: 'g s', to: { hash: '#Settings' } },
 ]
+// What the list shows as keys works on the page, too: one list for both.
+useShortcuts('Ostermoor Coffee', () => [...nav.flatMap((entry) => ('items' in entry ? entry.items : [entry])), ...commands.value].flatMap(({ keys, label, to }) => (keys && to ? [{ keys, label, run: () => void router.push(to) }] : [])))
 const open = ref(false)
 /** The page somebody went to: here its address is all there is of it. */
 const here = computed(() => decodeURIComponent(route.hash.slice(1)) || 'Overview')
@@ -136,7 +138,7 @@ const slowly: PaletteGroup[] = [
 </template>
 
 <style scoped>
-.low { --ui-palette-h: 18rem; width: min(40rem, 90vw); }
+.low { --ui-palette-h: 21rem; width: min(40rem, 90vw); }
 .bar { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-3); width: min(45rem, 90vw); padding: var(--ui-space-2) var(--ui-space-2) var(--ui-space-2) var(--ui-space-4); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); background: var(--ui-surface); }
 .here { margin-block-start: var(--ui-space-6); font-family: var(--ui-font-display); font-size: var(--ui-text-xl); }
 .order { display: grid; align-content: start; gap: var(--ui-space-1); padding: var(--ui-space-6); font-size: var(--ui-text-sm); }

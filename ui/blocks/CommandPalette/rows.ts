@@ -121,6 +121,6 @@ function firstRow(sections: readonly PaletteSection[], text: string): PaletteRow
   const rows = sections.flatMap((section) => section.rows)
   const safe = rows.find(isSafe)
   if (safe) return safe
-  const [only] = rows
-  return only?.command && text.length >= 3 && fit(only.command, text) === 3 ? only : undefined
+  const [only, second] = rows
+  return only?.command && !second && text.length >= 3 && fit(only.command, text) === 3 ? only : undefined
 }

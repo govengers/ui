@@ -22,13 +22,13 @@
 
 .ui-command-palette__search { display: flex; align-items: center; gap: var(--ui-space-3); padding-inline: var(--ui-space-4); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
 .ui-command-palette__icon { flex: none; color: var(--ui-muted); }
-.ui-command-palette__back { margin-inline-start: calc(-1 * var(--ui-space-2)); }
-.ui-command-palette__input { flex: 1; min-width: 0; height: calc(var(--ui-control-h-lg) + var(--ui-space-1)); padding: 0; border: 0; background: none; color: var(--ui-field-ink); font-size: var(--ui-text-lg); }
+.ui-command-palette__back { flex-shrink: 1; min-width: 0; margin-inline-start: calc(-1 * var(--ui-space-2)); }
+.ui-command-palette__input { flex: 1; min-width: 7rem; height: calc(var(--ui-control-h-lg) + var(--ui-space-1)); padding: 0; border: 0; background: none; color: var(--ui-field-ink); font-size: var(--ui-text-lg); }
 /* A long one says that it goes on. */
 .ui-command-palette__input:placeholder-shown { text-overflow: ellipsis; }
-/* The only field, and it always has the focus; the marked row is where the eye has to go. */
+/* The only field, and it always has the focus; the marked row is where the eye has to go, and has the line of the focus. */
 .ui-command-palette__input:focus-visible { outline: none; }
-.ui-command-palette__cancel { display: none; margin-inline-end: calc(-1 * var(--ui-space-2)); }
+.ui-command-palette__cancel, .ui-command-palette__clear { display: none; margin-inline-end: calc(-1 * var(--ui-space-2)); }
 
 .ui-command-palette__list { container: palette-list / inline-size; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--ui-space-2); scroll-padding-block: var(--ui-space-8) var(--ui-space-6); }
 /* The columns of the rows: a sign, the name, what tells it apart, what is set or its keys. */
@@ -78,14 +78,14 @@
     max-width: none;
     height: calc(100dvh - var(--ui-keyboard, 0px));
     margin: 0;
-    padding-block-start: env(safe-area-inset-top);
+    padding-block: env(safe-area-inset-top) max(0px, calc(env(safe-area-inset-bottom) - var(--ui-keyboard, 0px)));
     border: 0;
     border-radius: 0;
     box-shadow: none;
   }
 }
 @media (max-width: 48rem), (pointer: coarse) {
-  .ui-command-palette__cancel { display: inline-flex; }
+  .ui-command-palette__cancel, .ui-command-palette__clear { display: inline-flex; }
 }
 @media (hover: none) and (pointer: coarse) {
   .ui-command-palette__keys { display: none; }
