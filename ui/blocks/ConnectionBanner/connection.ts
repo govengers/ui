@@ -14,9 +14,10 @@ export const patience = 1500
 
 /**
  * `cause` is undefined while all is well or the drop is young. `since` is the moment the data stands
- * at. `back` is true for a moment after a trouble that was shown has gone.
+ * at. `back` is true for a moment after a trouble that was shown has gone and the server is there: a
+ * network alone, with nothing read over it yet, is no connection.
  */
-export function useConnection(status: Readonly<Ref<LiveStatus>>, outdated: () => boolean | undefined) {
+export function useConnection(status: Readonly<Ref<LiveStatus>>, outdated: () => boolean | undefined, signedIn: () => boolean | undefined) {
   const online = ref(navigator.onLine)
   const wasOpen = ref(false)
   const since = ref<Date>()
@@ -38,7 +39,8 @@ export function useConnection(status: Readonly<Ref<LiveStatus>>, outdated: () =>
   })
 
   const trouble = computed<Cause | undefined>(() => {
-    if (status.value === 'ended') return 'session'
+    // A session that changes hands ends its connection too, and has the next one as soon as the server answers.
+    if (status.value === 'ended') return signedIn() ? 'server' : 'session'
     if (outdated()) return 'version'
     if (!online.value) return 'offline'
     // The first connection takes its time; one after it had been open is a loss.
@@ -55,7 +57,7 @@ export function useConnection(status: Readonly<Ref<LiveStatus>>, outdated: () =>
       else timer = setTimeout(() => { cause.value = value }, patience)
     } else if (cause.value) {
       cause.value = undefined
-      back.value = true
+      back.value = status.value === 'open'
       timer = setTimeout(() => { back.value = false }, 2500)
     }
   }, { immediate: true })

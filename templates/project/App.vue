@@ -89,7 +89,8 @@ const paletteOpen = ref(false)
   <RouterView v-else-if="route.meta.public" />
   <AppShell v-else title="%NAME%" layout="%LAYOUT%" :nav="nav" :account="account">
     <template #banners>
-      <ConnectionBanner />
+      <!-- A session that changes hands ends its connection for a moment: only one without a person is signed out. -->
+      <ConnectionBanner :signed-in="session.identity.value !== null" />
       <ImpersonationBanner :identity="session.identity.value" :stop="session.stopImpersonating" :sign-out="() => logout(t)" @expired="session.resume()" />
     </template>
     <template #actions>

@@ -14,14 +14,15 @@ laws: [doherty-threshold, selective-attention]
 
 The shell's word on a lost connection (D34) over `useLiveStatus()`. It names the true cause, since when, and
 what has to wait, once in full, and then leaves a small sign for as long as it lasts. It hangs over the top
-bar, ends above the page's title and main action, and never moves what one is reading. Put it into
-`AppShell`'s `banners` slot.
+bar, ends above the page's title and main action, and never moves what one is reading. Under a banner that stays,
+such as [ImpersonationBanner](../ImpersonationBanner/ImpersonationBanner.md), it hangs below that one: whose account it is
+and Stop are never covered. Put it into `AppShell`'s `banners` slot.
 
 | Cause | Known from | Says | The sign |
 |-------|------------|------|------|
 | `offline` | the browser's `offline` event | Offline since 14:32 | Offline |
 | `server` | the socket reconnects and the network is there | No answer since 14:32 | Reconnecting |
-| `session` | the connection ended | You are signed out, with Sign in | Signed out, once it is closed |
+| `session` | the connection ended, and nobody is `signedIn` | You are signed out, with Sign in | Signed out, once it is closed |
 | `version` | `outdated` | This page is out of date, with Reload | Out of date, once it is closed |
 
 ## When to use it
@@ -57,6 +58,7 @@ Do not load:
 |------|------|---------|-------|
 | `connection` | `MaybeRefOrGetter<LiveConnection> \| undefined` | the provided pair's | read once; the default follows a new pair |
 | `reconnect` | `(() => unknown) \| undefined` | reloads the page | makes a new pair or leads to the sign-in. A promise keeps the Button busy, a refused one is said. Given, the first two causes offer Try now as well |
+| `signedIn` | `boolean \| undefined` | none | whether the application still has somebody signed in: `session.identity.value !== null`. [session](../../session.md) ends the connection each time the identity changes and makes the next one from what the server answers; while it has not answered that is `server`, not `session`. Without it every ended connection is |
 | `outdated` | `boolean \| undefined` | `false` | the server speaks a newer version than this page can. A version that only waits is UpdateHint's |
 | `still` | `string \| undefined` | "Saving has to wait." | what works in this application without a connection, in one short sentence: "Counting goes on." Since when stands before it already |
 | `force` | `'offline' \| 'server' \| 'session' \| 'version' \| 'back' \| undefined` | none | shows this instead of the live state; docs and previews only |
@@ -73,7 +75,7 @@ None; the Button calls `reconnect`.
 
 No descriptor: it reads the connection status, from the plugin's pair by default. `open` and `idle` show
 nothing; `connecting` shows nothing the first time and counts as lost once the connection had been open (a
-going-away close reconnects as `connecting`); `reconnecting` is lost; `ended` is the session.
+going-away close reconnects as `connecting`); `reconnecting` is lost; `ended` is the session, unless somebody is `signedIn`.
 
 ## Keys
 
@@ -84,7 +86,8 @@ notice to the sign and back; when all is well again it goes on in the page's mai
 
 Nothing for the first 1.5 s: a shorter drop passes without a word. The notice comes from above in
 `--ui-duration` and goes in `--ui-duration-fast`. It shrinks to the sign after 8 s, unless the pointer or the
-focus is in it; one that asks for the person stays until it is closed. "Connected again" stays for 2.5 s, and only where a loss had been shown.
+keyboard is on it or it is trying; one that asks for the person stays until it is closed. "Connected again" stays for 2.5 s,
+only where a loss had been shown and the connection is open: a network that is back over which nothing was read yet says nothing.
 
 ## Texts
 
@@ -96,7 +99,7 @@ focus is in it; one that asks for the person stays until it is closed. "Connecte
 ## Agent
 
 The sentence is in a hidden region (`role="status"`, `role="alert"` when the person has to act) and is said
-once per cause. The Button carries `data-action="reconnect"`.
+once per cause; a try that failed is said in one of its own. The Button carries `data-action="reconnect"`.
 
 ## Gotchas
 
@@ -106,7 +109,7 @@ once per cause. The Button carries `data-action="reconnect"`.
   the plugin's ref, lead to the sign-in, or reload the page.
 - What is on the screen stays readable, livewire keeps it. An application whose pages load on every visit
   says in `still` that they do not.
-- Room: on a phone the notice has two short lines over the top bar. A longer `still` reaches over the title.
+- Room: on a phone the notice has two short lines over the top bar. A longer `still` reaches over the title, for the 8 s.
 - With a lost connection the time is that of the last answer; from the next day on it has its weekday.
 - When it will be tried next is not said: livewire does not tell.
 - `navigator.onLine` is only trusted when it says no: "yes" may be a network without a way out, and that

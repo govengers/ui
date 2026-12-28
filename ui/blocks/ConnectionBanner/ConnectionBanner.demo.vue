@@ -5,8 +5,10 @@ import AppShell, { type NavItem } from '../../AppShell/AppShell.vue'
 import Page from '../../Page/Page.vue'
 import PageHeader from '../../PageHeader/PageHeader.vue'
 import SegmentedControl from '../../SegmentedControl/SegmentedControl.vue'
+import Switch from '../../Switch/Switch.vue'
 import Table, { type TableColumn } from '../../Table/Table.vue'
 import { formatNumber } from '../../format'
+import ImpersonationBanner from '../ImpersonationBanner/ImpersonationBanner.vue'
 import ConnectionBanner from './ConnectionBanner.vue'
 
 const { locale } = useI18n()
@@ -20,10 +22,19 @@ async function reconnect(): Promise<void> {
   cause.value = 'back'
 }
 
+// Whose account it is stays in sight, whatever happens to the connection.
+const asMarlene = ref(false)
+const jonas = { provider: 'company', subject: 'jonas', name: 'Jonas Brandt', active: true, roles: ['admin'] }
+const identity = computed(() => asMarlene.value ? { provider: 'company', subject: 'marlene', name: 'Marlene Okafor', active: true, roles: ['stock'], impersonator: jonas } : jonas)
+
 const nav: NavItem[] = [{ label: 'Counts', icon: 'clipboard-list', to: { query: {} } }, { label: 'Places', icon: 'map-pin', to: { query: { area: 'places' } } }, { label: 'Items', icon: 'package', to: { query: { area: 'items' } } }]
 const columns: TableColumn[] = [{ key: 'place', label: 'Place' }, { key: 'item', label: 'Item' }, { key: 'booked', label: 'Booked', align: 'end' }, { key: 'counted', label: 'Counted', align: 'end' }]
 const counts = [['3-14-B', 'Mooring line, 14 mm, 50 m', 64, 52], ['3-20-A', 'Fender, 80 cm, navy', 110, 118], ['3-21-C', 'Shackle, stainless, 10 mm', 1480, 1480], ['3-22-A', 'Boat hook, 2.1 m', 12, 12], ['3-22-B', 'Anchor, 10 kg', 9, 9]] as const
-const rows = computed(() => counts.map(([place, item, booked, counted]) => ({ place, item, booked: formatNumber(booked, locale.value), counted: formatNumber(counted, locale.value) })))
+/** Counting goes on without a connection: that is the point of this screen. */
+const done = ref(3)
+const rows = computed(() => counts.map(([place, item, booked, counted], at) => ({ place, item, booked: formatNumber(booked, locale.value), counted: at < done.value ? formatNumber(counted, locale.value) : '' })))
+const next = computed(() => counts[done.value]?.[0])
+const actions = computed(() => [next.value ? { label: `Count ${next.value}`, primary: true, run: () => { done.value++ } } : { label: 'Count again', run: () => { done.value = 0 } }])
 </script>
 
 <template>
@@ -32,15 +43,18 @@ const rows = computed(() => counts.map(([place, item, booked, counted]) => ({ pl
     <div class="frame">
       <div class="screen">
         <AppShell title="Harlow Supplies" :nav="nav">
-          <template #banners><ConnectionBanner :force="cause" :reconnect="reconnect" /></template>
+          <template #banners><ConnectionBanner :force="cause" :reconnect="reconnect" /><ImpersonationBanner :identity="identity" :stop="async () => { asMarlene = false }" /></template>
           <Page>
-            <PageHeader title="Count of hall 3" subtitle="42 of 160 places counted" :actions="[{ label: 'Next place', primary: true }]" />
+            <PageHeader title="Count of hall 3" :subtitle="`${39 + done} of 160 places counted`" :actions="actions" />
             <Table :columns="columns" :rows="rows" row-key="place" />
           </Page>
         </AppShell>
       </div>
     </div>
-    <SegmentedControl v-model="cause" :options="causes" label="What keeps it from the server" class="choice" />
+    <div class="choice">
+      <SegmentedControl v-model="cause" :options="causes" label="What keeps it from the server" />
+      <Switch v-model="asMarlene" label="In the account of Marlene Okafor" />
+    </div>
   </section>
   <section>
     <h2>In the words of an application whose work goes on</h2>
@@ -53,8 +67,8 @@ const rows = computed(() => counts.map(([place, item, booked, counted]) => ({ pl
 </template>
 
 <style scoped>
-.frame { --ui-shell-h: 28rem; height: 28rem; contain: layout paint; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); background: var(--ui-bg); }
+.frame { --ui-shell-h: 28rem; box-sizing: content-box; height: 28rem; contain: layout paint; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); background: var(--ui-bg); }
 .screen { height: 100%; overflow: auto; }
-.choice { margin-block-start: var(--ui-space-3); }
+.choice { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3) var(--ui-space-6); margin-block-start: var(--ui-space-3); }
 .state { --ui-sticky-top: 0px; min-height: 4.5rem; }
 </style>

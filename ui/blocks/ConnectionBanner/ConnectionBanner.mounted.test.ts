@@ -41,7 +41,9 @@ async function become(status: LiveStatus): Promise<void> {
   await drawn()
 }
 async function after(ms: number): Promise<void> { jest.advanceTimersByTime(ms); await drawn() }
-const said = () => view!.root.querySelector('[role="status"], [role="alert"]')!.textContent
+// The time is held together by spaces that do not break.
+const plain = (text: string | null | undefined): string | undefined => text?.replaceAll('\u00a0', ' ')
+const said = () => plain(view!.root.querySelector('[role="status"], [role="alert"]')!.textContent)
 const notice = () => view!.root.querySelector<HTMLElement>('.ui-connection__notice')
 const button = () => view!.root.querySelector<HTMLButtonElement>('[data-action="reconnect"]')
 
@@ -94,7 +96,7 @@ test('after a while a sign is left, and a press brings the sentence back', async
   expect([sign.textContent?.trim(), sign.getAttribute('aria-expanded')]).toEqual(['Reconnecting', 'false'])
   sign.click()
   await drawn()
-  expect(view!.root.querySelector('.ui-connection__text strong')?.textContent).toBe('No answer since 2:32 PM')
+  expect(plain(view!.root.querySelector('.ui-connection__text strong')?.textContent)).toBe('No answer since 2:32 PM')
 })
 
 test('when it is over it says so for a moment', async () => {
@@ -120,12 +122,66 @@ test('an ended session and an old page ask for the person and stay', async () =>
   expect([view!.root.querySelector('[role="alert"]')?.textContent, button()?.textContent?.trim()]).toEqual(['This page is out of date. Reload to go on.', 'Reload'])
 })
 
-test('a try that fails is said, in the words of the application before it', async () => {
+test('a network that is back without a connection over it is not "Connected again"', async () => {
+  connection.status = 'idle'
+  await show()
+  window.dispatchEvent(new Event('offline'))
+  await drawn()
+  await after(1600)
+  expect(said()).toStartWith('You are offline.')
+  window.dispatchEvent(new Event('online'))
+  await swapped()
+  expect([said(), notice()]).toEqual(['', null])
+})
+
+test('while somebody is signed in, an ended connection is one that is being replaced', async () => {
+  const given = await show({ signedIn: true, reconnect: async () => undefined })
+  await become('ended')
+  await after(1600)
+  expect([said()?.slice(0, 15), view!.root.querySelector('[role="alert"]')]).toEqual(['No answer since', null])
+  given['signedIn'] = false
+  await drawn()
+  expect(said()).toBe('You are signed out. Sign in to go on.')
+})
+
+test('it stays as long as it is used, whatever the pointer does', async () => {
+  await show({ reconnect: async () => undefined })
+  await become('reconnecting')
+  await after(1600)
+  key(document.body, 'Tab')
+  button()!.focus()
+  notice()!.dispatchEvent(new Event('pointerenter'))
+  notice()!.dispatchEvent(new Event('pointerleave'))
+  await after(8100)
+  expect(button()).not.toBeNull()
+  button()!.blur()
+  await after(8100)
+  expect(notice()?.textContent?.trim()).toBe('Reconnecting')
+})
+
+test('a late answer to one try says nothing about the next cause', async () => {
+  let refuse = (): void => undefined
+  await show({ reconnect: () => new Promise((_, reject) => { refuse = () => reject(new Error('late')) }) })
+  await become('reconnecting')
+  await after(1600)
+  button()!.click()
+  await drawn()
+  expect(button()!.getAttribute('aria-busy')).toBe('true')
+  await become('ended')
+  await swapped()
+  expect([button()!.textContent?.trim(), button()!.getAttribute('aria-busy')]).toEqual(['Sign in', null])
+  refuse()
+  await swapped()
+  expect(view!.root.querySelector('.ui-connection__failed')).toBeNull()
+})
+
+test('a try that fails is said, beside the words of the application', async () => {
   await show({ force: 'offline', still: 'Counting goes on.', reconnect: async () => { throw new Error('no answer') } })
   expect(notice()?.querySelector('.ui-connection__text > span')?.textContent).toBe('Counting goes on.')
   button()!.click()
   await drawn()
-  expect(notice()?.querySelector('.ui-connection__text > span')?.textContent).toBe('That did not work yet.')
+  expect([...notice()!.querySelectorAll('.ui-connection__text > span')].map(part => part.textContent)).toEqual(['Counting goes on.', 'That did not work yet.'])
+  expect([...view!.root.querySelectorAll('[role="status"]')].map(part => part.textContent)).toContain('That did not work yet.')
 })
 
 test('a loss of yesterday says the day: the time alone would be one of today', async () => {
