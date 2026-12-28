@@ -3,6 +3,8 @@
 .ui-item-list {
   /* The text of a row stands on the text line of the page or the pane around it. */
   --_pad: var(--ui-list-p, var(--ui-page-p));
+  /* Without a box around the list the ground of a row and of the bar may reach past the text; lines and heads end with it. */
+  --_beyond: var(--ui-list-out, 0px);
   --_ground: var(--ui-list-ground, var(--ui-surface));
   --_head: 2.5rem;
   --_text: var(--ui-text-sm);
@@ -62,7 +64,7 @@
 .ui-item-list-new-leave-to { opacity: 0; }
 
 /* ---- what a pull does lies under the row that is pulled: a quiet sign, far enough its colour and its word ---- */
-.ui-item-list__pull { position: absolute; z-index: -1; inset-inline: var(--ui-item-inset); display: flex; align-items: center; gap: var(--ui-space-2); padding-inline: var(--ui-space-4); border-radius: var(--ui-item-radius); background: var(--ui-surface-2); color: var(--ui-ink-2); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); transition: background-color var(--ui-duration-fast) var(--ui-ease), color var(--ui-duration-fast) var(--ui-ease); }
+.ui-item-list__pull { position: absolute; z-index: -1; inset-inline: calc(var(--ui-item-inset) - var(--_beyond)); display: flex; align-items: center; gap: var(--ui-space-2); padding-inline: var(--ui-space-4); border-radius: var(--ui-item-radius); background: var(--ui-surface-2); color: var(--ui-ink-2); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); transition: background-color var(--ui-duration-fast) var(--ui-ease), color var(--ui-duration-fast) var(--ui-ease); }
 .ui-item-list__pull[data-side="left"] { flex-direction: row-reverse; }
 .ui-item-list__pull > .ui-icon { scale: calc(1 - var(--ui-motion) * 0.2); transition: scale var(--ui-duration) var(--ui-ease-out); }
 .ui-item-list__pull > span { opacity: 0; transition: opacity var(--ui-duration-fast) var(--ui-ease-out); }
@@ -87,7 +89,8 @@
   align-items: center;
   gap: var(--ui-space-1) var(--ui-space-2);
   margin-block-start: auto;
-  padding: var(--ui-space-2) calc(var(--_pad) - var(--ui-space-2)) var(--ui-space-2) var(--_pad);
+  margin-inline: calc(-1 * var(--_beyond));
+  padding: var(--ui-space-2) calc(var(--_pad) + var(--_beyond) - var(--ui-space-2)) var(--ui-space-2) calc(var(--_pad) + var(--_beyond));
   border-block-start: var(--ui-border-width) solid var(--ui-raised-line);
   background: var(--ui-raised);
   font-size: var(--ui-text-sm);

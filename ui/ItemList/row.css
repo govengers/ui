@@ -6,8 +6,8 @@
   display: flex;
   align-items: stretch;
   gap: var(--ui-space-3);
-  margin-inline: var(--ui-item-inset);
-  padding-inline: calc(var(--_pad) - var(--ui-item-inset));
+  margin-inline: calc(var(--ui-item-inset) - var(--_beyond));
+  padding-inline: calc(var(--_pad) - var(--ui-item-inset) + var(--_beyond));
   border-radius: var(--ui-item-radius);
   color: var(--ui-ink);
   font-size: var(--ui-text-sm);
@@ -16,7 +16,7 @@
   /* It says by its ground that it is pressed; the flash of the browser would stay over what slides in. */
   -webkit-tap-highlight-color: transparent;
 }
-.ui-item::before { content: ""; position: absolute; inset: 0 0 auto; border-block-start: var(--ui-item-rule) solid var(--ui-table-rule); pointer-events: none; }
+.ui-item::before { content: ""; position: absolute; inset: 0 var(--_beyond) auto; border-block-start: var(--ui-item-rule) solid var(--ui-table-rule); pointer-events: none; }
 .ui-item:first-child::before { border-block-start-width: var(--_first, var(--ui-item-rule)); }
 :global([data-acts] .ui-item) { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; column-gap: 0; }
 :global([data-acts] .ui-item > *) { grid-row: 1; }
@@ -93,7 +93,7 @@
 /* With a sign in front, the box takes its place as soon as somebody goes there to tick; for a finger, and
    without a sign, it stands beside it always. Neither moves the text. */
 @media (hover: hover) and (pointer: fine) {
-  .ui-item[data-swaps] > .ui-item__check { position: absolute; inset-block: 0 auto; inset-inline-start: calc(var(--_pad) - var(--ui-item-inset)); width: var(--ui-icon-md); min-width: 0; justify-content: center; opacity: 0; }
+  .ui-item[data-swaps] > .ui-item__check { position: absolute; inset-block: 0 auto; inset-inline-start: calc(var(--_pad) - var(--ui-item-inset) + var(--_beyond)); width: var(--ui-icon-md); min-width: 0; justify-content: center; opacity: 0; }
   :is([data-ticking] .ui-item[data-swaps], .ui-item[data-swaps]:is(:hover, :has(:focus-visible))) { & > .ui-item__check { opacity: 1; } & .ui-item__lead { opacity: 0; } }
 }
 @media (pointer: coarse) { .ui-item, .ui-item__check { min-height: var(--ui-touch-min); } .ui-item { font-size: var(--ui-text-md); } .ui-item__line[data-second] { font-size: var(--ui-text-sm); } }
