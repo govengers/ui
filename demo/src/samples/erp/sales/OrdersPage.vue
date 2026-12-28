@@ -70,7 +70,7 @@ const line = computed(() => {
 const columns = computed<TableColumn[]>(() => [
   { key: 'id', label: t('erp.order.number'), sortable: true, hideOnPhone: true },
   { key: 'customerName', label: t('erp.order.customer'), sortable: true },
-  { key: 'contents', label: t('erp.order.contents'), hideOnPhone: true },
+  { key: 'contents', label: t('erp.order.contents'), hideOnPhone: true, wrap: true, from: 50 },
   ...(tab.value === 'drafts' ? [{ key: 'wanted', label: t('erp.order.wanted'), sortable: true, hideOnPhone: true }, { key: 'earliest', label: t('erp.why.earliestHead'), sortable: true }] : [{ key: 'promised', label: t('erp.order.promised'), sortable: true, hideOnPhone: tab.value !== 'shipped' && tab.value !== 'cancelled' }]),
   ...(tab.value === 'open' || tab.value === 'late' ? [{ key: 'ships', label: t('erp.order.ships'), sortable: true }] : []),
   { key: 'total', label: t('erp.order.total'), sortable: true, align: 'end' },
@@ -127,11 +127,11 @@ useShortcuts(() => t('erp.order.title'), () => [
           way="sales" :row-to="(order) => pageOf(order.id)" :selectable="tab === 'late'" :row-actions="menu" searchable :search-label="t('erp.order.search')" :caption="t('erp.order.title')" sync-query @update:open="open = $event ?? null" @rows="shown = $event">
           <template #toolbar><FacetFilter v-model="clauses" :facets="facets" :distinct="live['sales.distinct']" :base-filter="base" :search="search" sync-query /></template>
           <template #cell-customerName="{ row }"><span class="who">{{ row.customerName }}<span class="short">{{ row.id }}</span></span></template>
-          <template #cell-contents="{ row }"><span class="contents">{{ row.contents }}</span></template>
+          <template #cell-contents="{ row }"><span class="contents"><span v-for="(line, index) in row.contents.split(', ')" :key="index">{{ index > 0 ? ', ' : '' }}<span>{{ line }}</span></span></span></template>
           <template #cell-promised="{ row }"><span v-if="row.promised" :class="{ same: row.ships && row.daysLate === 0 && row.state !== 'ready' }"><span class="named">{{ t('erp.order.promised') }}</span> {{ words.day(row.promised) }}</span></template>
           <template #cell-wanted="{ row }"><template v-if="row.wanted"><span class="named">{{ t('erp.order.wanted') }}</span> {{ words.day(row.wanted) }}</template></template>
           <template #cell-earliest="{ row }"><template v-if="row.earliest">{{ words.day(row.earliest) }} <span v-if="row.daysAfter > 0" class="after">{{ words.say('erp.why.after', {}, row.daysAfter) }}</span></template></template>
-          <template #cell-ships="{ row }"><ShipDate :date="row.ships" :late="row.daysLate" :ready="row.state === 'ready'" /></template>
+          <template #cell-ships="{ row }"><ShipDate class="ship" :date="row.ships" :late="row.daysLate" :ready="row.state === 'ready'" /></template>
           <template #cell-total="{ row }">{{ words.money(row.total) }}</template>
           <template #bulk="{ selected: ids }"><Button size="sm" @click="promise(shown.filter((order) => ids.includes(order.id)))"><template #icon><Icon name="calendar" /></template>{{ t('erp.shortages.promise') }}</Button></template>
           <template #empty>
@@ -156,6 +156,9 @@ useShortcuts(() => t('erp.order.title'), () => [
 /* In two lines the number stands beside its customer, a date says what it is, and one that holds is not said twice. */
 .short, .named { display: none; white-space: nowrap; color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
 @container (max-width: 34rem) { .short, .named { display: inline; } :global(td:has(> .same)) { display: none; } }
+/* Beside an open order the contents give way, so that every line stays one. */
+@container (min-width: 34rem) { span.ship { flex-wrap: nowrap; white-space: nowrap; } }
 .contents { color: var(--ui-ink-2); }
+.contents span > span { white-space: nowrap; }
 .after { color: var(--ui-muted); }
 </style>
