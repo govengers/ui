@@ -167,6 +167,7 @@ button.ui-steps__brief { min-height: var(--ui-touch-min); cursor: pointer; }
 .ui-steps__step[data-state="failed"] .ui-steps__sign { color: var(--ui-danger); }
 
 /* Without grounds the bar would be gone. */
+@media print { .ui-steps__bar { print-color-adjust: exact; } }
 @media (forced-colors: active) {
   .ui-steps__bar { forced-color-adjust: none; background: Canvas; box-shadow: inset 0 0 0 1px CanvasText; }
   .ui-steps__bar::after { background: CanvasText; }
