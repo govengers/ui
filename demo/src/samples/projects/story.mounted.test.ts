@@ -4,6 +4,7 @@ import { expect, test } from 'bun:test'
 import { settle } from '../../../../scripts/test/mount'
 import { openSample } from '../testing'
 import type { Shown, Tables } from './model'
+import { havingRead } from './testing'
 
 // The views come when they are opened; here compiling them would take longer than the story waits.
 await Promise.all([import('./Issues.vue'), import('./Workload.vue'), import('./Cycle.vue'), import('./Timeline.vue')])
@@ -23,6 +24,7 @@ async function tell(locale: 'en' | 'de' = 'en') {
     // What the step before has changed is on its way to the heading.
     await settle(8)
     steps.push({ text, heading: said(root.querySelector('main h1')) })
+    havingRead()
     await story!.go()
     for (let turn = 0; turn < 600 && story!.current.value?.number === number; turn++) {
       if (wait) context.clock.set(context.clock.now() + 1000)

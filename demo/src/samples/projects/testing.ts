@@ -1,4 +1,6 @@
 // The world of Lathwork in a test, without a page: its first moment, reads and calls as a view asks them.
+// And with a page: the moment somebody takes to read before the next press.
+import { unread } from '../../../../ui/steady'
 import { createClock } from '../../fake/clock'
 import { createFakeEngine, type FakeEngine } from '../../fake/engine'
 import type { ErrorBody } from '../../api/runtime'
@@ -8,6 +10,12 @@ import { world } from './world'
 
 type Reads = typeof reads
 export const moment = '2027-02-10T09:12'
+
+let ahead = 0
+const now = performance.now.bind(performance)
+performance.now = () => now() + ahead
+/** What stands there has been read: a press right after a change does nothing (ui/steady.ts). */
+export const havingRead = (): void => { ahead += unread }
 
 export interface Desk {
   engine: FakeEngine<Tables, Shown>

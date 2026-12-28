@@ -4,6 +4,7 @@ import { describe, expect, test } from 'bun:test'
 import { settle } from '../../../../scripts/test/mount'
 import { openSample, type OpenSample } from '../testing'
 import type { Shown, Tables } from './model'
+import { havingRead } from './testing'
 
 type Open = OpenSample<Tables, Shown>
 const open = (path = '/', options: Parameters<typeof openSample>[2] = {}): Promise<Open> => openSample<Tables, Shown>('projects', path, options)
@@ -20,6 +21,7 @@ const undo = (): HTMLButtonElement => [...document.querySelectorAll('button')].f
 async function press(element: HTMLElement | null | undefined): Promise<void> {
   expect(element).toBeTruthy()
   await new Promise((resolve) => setTimeout(resolve, 2))
+  havingRead()
   element!.click()
   await settle(10)
 }
@@ -81,11 +83,11 @@ describe('what waits', () => {
       act(root, label).dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
       await settle(10)
     }
-    await new Promise((resolve) => setTimeout(resolve, 420))
+    havingRead()
     await click('Approve')
     await click('Accept the dates')
     expect(engine.store.tables.proposals[0]!.answer).toBeUndefined()
-    await new Promise((resolve) => setTimeout(resolve, 420))
+    havingRead()
     await click('Accept the dates')
     expect(engine.store.tables.proposals[0]!.answer).toBeDefined()
   })

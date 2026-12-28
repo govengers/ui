@@ -4,18 +4,20 @@ import { computed, type ComputedRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import type { PageAction } from '../../../../../ui/PageHeader/PageActions.vue'
+import { useSteady, type Steady } from '../../../../../ui/steady'
 import { toast } from '../../../../../ui/Toast/toast'
 import { to } from '../areas'
 import { useCommands } from '../commands'
 import { useDirectory } from '../directory'
 import type { Issue } from '../model'
-import { useSteady } from '../parts/steady'
 import { nextStep } from '../parts/step'
 import type { Talk } from './talk'
 
 export interface IssueActions {
   /** With `primary` the next step; an own review and a report have a second answer beside it. */
   actions: ComputedRef<PageAction[]>
+  /** For the box they stand in: a press meant for one never runs the next. */
+  steady: Steady
 }
 
 export function useIssueActions(issue: () => Issue | undefined, talk: Talk, done: { deleted: () => void; /** A report was taken in or declined. */ answered?: () => void }): IssueActions {
@@ -26,10 +28,9 @@ export function useIssueActions(issue: () => Issue | undefined, talk: Talk, done
   const { updateIssue, approveReview, requestChanges, declineIssue, deleteIssue } = useCommands()
 
   const step = computed(() => { const now = issue(); return now && nextStep(now, me.value?.id) })
-  const steady = useSteady(() => `${issue()?.id} ${step.value?.word}`)
   async function go(): Promise<void> {
     const now = issue()
-    if (now === undefined || step.value === undefined || !steady()) return
+    if (now === undefined || step.value === undefined) return
     // It may be begun all the same: a part of it often can. But not by mistake.
     if (step.value.word === 'start' && now.waitsFor.length > 0) {
       toast({ message: t('projects.issue.stillWaits', { id: now.id, others: listed(now.waitsFor) }), variant: 'warning', action: { label: t('projects.issue.startAnyway'), run: () => void updateIssue(now, { status: 'doing' }) } })
@@ -62,6 +63,8 @@ export function useIssueActions(issue: () => Issue | undefined, talk: Talk, done
   }
 
   return {
+    // The next step stands where the last one stood, and in a pane the next issue does.
+    steady: useSteady(() => { const now = issue(); return now && `${now.id} ${step.value?.word}` }),
     actions: computed(() => {
       const now = issue()
       if (now === undefined || talk.editing !== null) return []

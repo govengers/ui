@@ -7,13 +7,13 @@ import { RouterLink } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import { useShortcuts } from '../../../../../ui/shortcuts'
+import { useSteady } from '../../../../../ui/steady'
 import { to } from '../areas'
 import { useCommands } from '../commands'
 import { useDirectory } from '../directory'
 import IssueFacts from '../parts/IssueFacts.vue'
 import IssueHistory from '../parts/IssueHistory.vue'
 import IssueText from '../parts/IssueText.vue'
-import { useSteady } from '../parts/steady'
 import { nextStep } from '../parts/step'
 import type { IssueRecord } from '../server/reads'
 import { useWords } from '../words'
@@ -30,8 +30,8 @@ const step = computed(() => {
   const next = assignee !== me.value?.id || blocked ? undefined : nextStep(props.record.issue, me.value?.id)
   return next && { label: t(`projects.issue.${next.word}`), to: next.to }
 })
-const steady = useSteady(() => step.value?.to)
-const run = (): void => { if (step.value && steady()) void updateIssue(props.record.issue, { status: step.value.to }) }
+const steady = useSteady(() => step.value?.to, { fresh: true })
+const run = (): void => { if (step.value) void updateIssue(props.record.issue, { status: step.value.to }) }
 useShortcuts(() => t('projects.nav.today'), () => (step.value ? [{ keys: 'mod+enter', label: step.value.label, run, inFields: true }] : []))
 </script>
 
@@ -48,7 +48,7 @@ useShortcuts(() => t('projects.nav.today'), () => (step.value ? [{ keys: 'mod+en
     <p v-else class="none">{{ t('projects.issue.noText') }}</p>
     <IssueHistory :entries="record.entries" />
     <template v-if="step" #answer>
-      <Button class="step" variant="primary" data-action="updateIssue" keys="mod+enter" @click="run">{{ step.label }}</Button>
+      <Button class="step" variant="primary" data-action="updateIssue" keys="mod+enter" v-bind="steady" @click="run">{{ step.label }}</Button>
     </template>
   </Pane>
 </template>

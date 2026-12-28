@@ -4,6 +4,7 @@ import { describe, expect, test } from 'bun:test'
 import { settle } from '../../../../scripts/test/mount'
 import { openSample, type OpenSample } from '../testing'
 import type { Shown, Tables } from './model'
+import { havingRead } from './testing'
 
 type Open = OpenSample<Tables, Shown>
 const open = (path: string, options: Parameters<typeof openSample>[2] = {}): Promise<Open> => openSample<Tables, Shown>('projects', path, options)
@@ -14,6 +15,7 @@ const stored = ({ engine }: Open, id: string) => engine.store.tables.issues.find
 async function press(element: HTMLElement | null | undefined): Promise<void> {
   expect(element).toBeTruthy()
   await new Promise((resolve) => setTimeout(resolve, 2))
+  havingRead()
   element!.click()
   await settle(10)
 }

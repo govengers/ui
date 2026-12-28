@@ -51,13 +51,13 @@ watch(() => props.id, () => { talk.editing = null })
 
 /** The list it was opened from, as it was left. */
 const up = computed(() => backTo('issues', router.resolve(to('issues')!).fullPath, props.id))
-const { actions } = useIssueActions(() => issue.value, talk, { deleted: () => void router.push(up.value) })
+const { actions, steady } = useIssueActions(() => issue.value, talk, { deleted: () => void router.push(up.value) })
 useShortcuts(() => t('projects.nav.issue'), () => actions.value.filter(({ primary }) => primary).map(({ label, run }) => ({ keys: 'mod+enter' as const, label, run: () => run?.() })))
 </script>
 
 <template>
   <Page data-page="issue">
-    <PageHeader :title="gone ? t('projects.nav.issue') : issue?.title ?? id" :back="up" :back-label="t('projects.nav.issues')" :subtitle="issue && sentenceOf(issue)" :loading="!issue && !error" :actions="actions">
+    <PageHeader :title="gone ? t('projects.nav.issue') : issue?.title ?? id" :back="up" :back-label="t('projects.nav.issues')" :subtitle="issue && sentenceOf(issue)" :loading="!issue && !error" :actions="actions" v-bind="steady">
       <template #nav><RecordNav of="issues" :id="id" :to="(other) => to('issue', { params: { id: other } })!" /></template>
       <template v-if="issue" #title><button type="button" class="title" @click="talk.editing = 'title'">{{ titled(issue.title) }}</button></template>
       <template v-if="issue" #subtitle><Said :text="sentenceOf(issue)" /></template>

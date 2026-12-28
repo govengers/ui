@@ -9,8 +9,8 @@ import Button from '../../../../../ui/Button/Button.vue'
 import Field from '../../../../../ui/Field/Field.vue'
 import Textarea from '../../../../../ui/Textarea/Textarea.vue'
 import { useShortcuts } from '../../../../../ui/shortcuts'
+import { useSteady } from '../../../../../ui/steady'
 import { useSubmit } from '../../../../../ui/submit'
-import { useSteady } from '../parts/steady'
 
 export interface Choice {
   /** The call it sends. */
@@ -33,9 +33,10 @@ const { submit, busy, error } = useSubmit(async () => {
   await chosen.value!.run((word.value ?? '').trim())
 })
 
-const steady = useSteady(() => props.first.label)
+// The next request brings its own answers to this place.
+const steady = useSteady(() => props.first.label, { fresh: true })
 async function answer(choice: Choice): Promise<void> {
-  if (busy.value || !steady()) return
+  if (busy.value) return
   chosen.value = choice
   missing.value = choice.missing !== undefined && (word.value ?? '').trim() === '' ? choice.missing : ''
   if (missing.value !== '') return field.value?.focus()
@@ -48,7 +49,7 @@ useShortcuts(() => t('projects.nav.today'), () => [{ keys: 'mod+enter', label: p
 <template>
   <div class="answer">
     <Field :label="label" hide-label :error="missing || error || undefined"><Textarea ref="field" v-model="word" name="text" :rows="1" :placeholder="label" /></Field>
-    <div class="choices">
+    <div class="choices" v-bind="steady">
       <Button v-for="(choice, at) in choices" :key="choice.label" :variant="at === 0 ? 'primary' : 'secondary'" :data-action="choice.action" :loading="busy && chosen === choice" :disabled="busy && chosen !== choice" :keys="at === 0 ? 'mod+enter' : undefined" @click="answer(choice)">{{ choice.label }}</Button>
     </div>
   </div>

@@ -11,7 +11,7 @@ import { useTalk } from './talk'
 
 const props = defineProps<{ issue: Issue }>()
 const emit = defineEmits<{ deleted: []; /** A report was taken in or declined. */ answered: [] }>()
-const { actions } = useIssueActions(() => props.issue, useTalk(), { deleted: () => emit('deleted'), answered: () => emit('answered') })
+const { actions, steady } = useIssueActions(() => props.issue, useTalk(), { deleted: () => emit('deleted'), answered: () => emit('answered') })
 
 const isRare = ({ action, danger }: PageAction): boolean => action === undefined || danger === true
 const rare = computed(() => actions.value.filter(isRare).map(({ label, icon, danger, action, run }) => ({ label, icon, danger, action, run })))
@@ -20,7 +20,7 @@ const answers = computed(() => actions.value.filter((action) => !isRare(action))
 </script>
 
 <template>
-  <Button v-for="({ label, action, primary, run }, at) in answers" :key="at" :variant="primary ? 'primary' : 'secondary'" :data-action="action" @click="run?.()">{{ label }}</Button>
+  <Button v-for="({ label, action, primary, run }, at) in answers" :key="at" :variant="primary ? 'primary' : 'secondary'" :data-action="action" v-bind="steady" @click="run?.()">{{ label }}</Button>
   <Menu v-if="rare.length > 0" class="rare" :items="rare" />
 </template>
 

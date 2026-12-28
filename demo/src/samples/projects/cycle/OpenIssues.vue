@@ -17,7 +17,6 @@ import Mark from '../Mark.vue'
 import { marks } from '../marks'
 import { useOpening } from '../issue/opening'
 import type { Issue } from '../model'
-import { useLift } from '../parts/lift'
 import { weeksOf, type CycleReport } from '../rules/cycle'
 import { daysOf } from '../rules/issues'
 import { crowdedBy } from '../rules/load'
@@ -114,8 +113,6 @@ const pulls = (item: IssueItem): ItemPulls | undefined => {
   const number = next.value?.number
   return number === undefined || !begun.value ? undefined : { left: { label: t('projects.cycle.later'), icon: 'arrow-right', run: () => send([item.id], { cycle: number }) } }
 }
-const outcome = useTemplateRef<HTMLElement>('outcome')
-useLift(computed(() => outcome.value?.parentElement))
 </script>
 
 <template>
@@ -127,7 +124,7 @@ useLift(computed(() => outcome.value?.parentElement))
         <template #text="{ item }"><Mark kind="priority" :value="item.priority" bare /> {{ item.text }}</template>
         <template #empty>{{ t('projects.cycle.nothingOpen') }}</template>
         <template #bulk>
-          <div v-if="rest && next" ref="outcome" class="outcome">
+          <div v-if="rest && next" class="outcome">
             <p aria-live="polite">{{ rest }}</p>
             <Meter :label="t('projects.cycle.other', { number: next.number })" :value="next.scope" :limit="next.capacity" :preview="next.scope + chosen" :unit="words.unit" :note="crowd" />
           </div>

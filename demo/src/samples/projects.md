@@ -28,7 +28,7 @@ or `ui/blocks/<Name>/`, its card says how it is used. States of every view: `?sh
 | Figures that agree everywhere, because no view adds up | `rules/` (pure functions of rows and days, tested in `rules.test.ts`), `server/reads.ts` |
 | One sign and one word for a state | `marks.ts`, `Mark.vue`, `parts/standing.ts` |
 | Days, spans and "due today", in both languages | `words.ts`; outside a component `told.ts` |
-| A press that means one thing only: not twice, not the next record that slid under it | `parts/steady.ts`, `parts/step.ts` |
+| A press that means one thing only: not twice, not the next record that slid under it | `useSteady` in `issue/actions.ts`, `parts/step.ts` |
 | Beside, or as a page: by the room of the part, not by the device | `room.ts`, `issue/opening.ts` |
 | Letters on a card or a row, and in the list behind `?` | `issues/keys.ts` (`useShortcuts`) |
 | Ask before what cannot be taken back; Undo for everything else | `cycle/CloseCycle.vue`, `useUndo` in `commands.ts` |
