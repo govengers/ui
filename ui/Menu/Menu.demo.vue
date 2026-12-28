@@ -55,19 +55,19 @@ const invoiceMenu = (invoice: Invoice): MenuEntry[] => invoice.state === 'Draft'
   { label: 'Void', icon: 'ban', danger: true, disabled: invoice.state === 'Void', action: 'voidInvoice', run: () => voidIt(invoice) },
 ]
 
-// What the list shows. The highest number is the last one due.
-const sort = ref('Due date')
+// What the list shows.
+const sort = ref('Number')
 const columns = ref(['Customer', 'Amount'])
 const compact = ref(true)
 const display = computed<MenuEntry[]>(() => [
-  { heading: 'Sort by', single: true, items: ['Due date', 'Amount', 'Customer'].map((label) => ({ label, checked: sort.value === label, run: () => { sort.value = label } })) },
+  { heading: 'Sort by', single: true, items: ['Number', 'Amount', 'Customer'].map((label) => ({ label, checked: sort.value === label, run: () => { sort.value = label } })) },
   { heading: 'Columns', items: ['Customer', 'Amount', 'Sent by', 'Reminders'].map((label) => ({ label, checked: columns.value.includes(label), run: () => { columns.value = columns.value.includes(label) ? columns.value.filter((each) => each !== label) : [...columns.value, label] } })) },
-  { label: 'Compact rows', keys: 'c', checked: compact.value, run: () => { compact.value = !compact.value } },
+  { label: 'Dense rows', keys: 'd', checked: compact.value, run: () => { compact.value = !compact.value } },
 ])
 const shown = computed(() => [...invoices.value].sort((a, b) => sort.value === 'Amount' ? b.amount - a.amount : sort.value === 'Customer' ? a.customer.localeCompare(b.customer) : b.number.localeCompare(a.number)))
 /** The second line of an invoice. */
 const about = ({ by, reminded }: Invoice): string => [columns.value.includes('Sent by') ? `Sent by ${by}` : '', columns.value.includes('Reminders') ? (reminded ? `reminded ${reminded}` : 'no reminder yet') : ''].filter(Boolean).join(', ')
-useShortcuts('Invoices', [{ keys: 'c', label: 'Compact rows', run: () => { compact.value = !compact.value } }])
+useShortcuts('Invoices', [{ keys: 'd', label: 'Dense rows', run: () => { compact.value = !compact.value } }])
 
 // Longer than it may get.
 const project = ref('2612 Quay wall, Bremen')
@@ -140,7 +140,7 @@ const fileMenu = (file: File): MenuEntry[] => [
     <p class="quiet">By key: open it and type the number or a word, such as "roof"</p>
   </section>
   <section>
-    <h2>Files, by the right button or a finger that rests</h2>
+    <h2>Files of a building site</h2>
     <ul class="list">
       <ContextMenu v-for="file in listed" :key="file.name" v-slot="{ open: marked }" :items="fileMenu(file)" :label="`Actions for ${file.name}`">
         <li :id="file.id" class="row" :data-marked="marked || file.id === linked || undefined">
@@ -149,7 +149,8 @@ const fileMenu = (file: File): MenuEntry[] => [
         </li>
       </ContextMenu>
     </ul>
-    <p class="quiet said"><span role="status">{{ noted }}</span> <Button v-if="removed.length > 0" size="sm" variant="ghost" @click="putBack">Put it back</Button></p>
+    <p class="quiet">The right button on a file, or a finger that rests on it, opens the same menu</p>
+    <p class="quiet said"><span role="status">{{ noted }}</span> <Button v-if="removed.length > 0" size="sm" variant="ghost" @click="putBack">Put {{ removed.at(-1)!.name }} back</Button></p>
   </section>
 </template>
 

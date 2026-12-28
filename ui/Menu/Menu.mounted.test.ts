@@ -11,8 +11,14 @@ import Menu, { type MenuEntry } from './Menu.vue'
 usePopovers()
 let view: Mounted | undefined
 const media = window.matchMedia
-beforeEach(() => jest.useFakeTimers())
+/** How wide the window is: jsdom lays nothing out, and says 0. */
+const wide = (width: number): void => void Object.defineProperty(document.documentElement, 'clientWidth', { value: width, configurable: true })
+beforeEach(() => {
+  jest.useFakeTimers()
+  wide(1280)
+})
 afterEach(() => {
+  delete (document.documentElement as unknown as Record<string, unknown>)['clientWidth']
   jest.useRealTimers()
   view?.unmount()
   view = undefined
@@ -59,6 +65,7 @@ test('by key it opens on the first entry, by arrow up on the last, by pointer on
   show()
   openBy('Enter')
   expect([isShown(panel()), marked()]).toEqual([true, 'Open'])
+  await flush()
   press('Escape')
   panel().hidePopover()
   await flush()
@@ -71,6 +78,18 @@ test('by key it opens on the first entry, by arrow up on the last, by pointer on
   expect([isShown(panel()), marked(), panel().contains(document.activeElement)]).toEqual([true, undefined, true])
   press('ArrowDown')
   expect(marked()).toBe('Open')
+})
+
+test('opened by pointer the menu has the focus without a ring; from the first key on a ring is due', async () => {
+  show()
+  trigger().dispatchEvent(new Event('pointerdown', { bubbles: true }))
+  trigger().click()
+  await flush()
+  const level = document.activeElement!
+  expect([level.className, level.hasAttribute('data-unringed')]).toEqual(['ui-menu__level', true])
+  press('ArrowDown')
+  await flush()
+  expect(level.hasAttribute('data-unringed')).toBe(false)
 })
 
 test('arrows go through all and round; a disabled one can be read and does nothing', async () => {
@@ -242,6 +261,43 @@ test('a window that was narrow and is wide now: what is behind State stands besi
   row('State').click()
   await flush()
   expect([document.querySelector('.ui-menu__back'), isShown(beside())]).toEqual([null, true])
+})
+
+test('where neither side has room for it, what is behind State takes the place of the list, by a press and not by a pointer that rests', async () => {
+  wide(8)
+  show()
+  openBy('ArrowDown')
+  point(row('State'))
+  jest.advanceTimersByTime(500)
+  await flush()
+  expect([document.querySelector('.ui-menu__back'), isShown(beside())]).toEqual([null, false])
+  row('State').click()
+  await flush()
+  expect(document.querySelector('.ui-menu__back')?.textContent).toBe('State')
+  expect(beside()).toBeNull()
+  press('Escape')
+  await flush()
+  wide(1280)
+  row('State').click()
+  await flush()
+  expect([document.querySelector('.ui-menu__back'), isShown(beside())]).toEqual([null, true])
+})
+
+test('letters that lead away from State leave its menu shut, also the one a resting pointer was about to open', async () => {
+  show()
+  openBy('ArrowDown')
+  point(row('State'))
+  press('d')
+  jest.advanceTimersByTime(500)
+  await flush()
+  expect([marked(), isShown(beside())]).toEqual(['Delete', false])
+  point(row('State'))
+  jest.advanceTimersByTime(500)
+  await flush()
+  expect(isShown(beside())).toBe(true)
+  press('d')
+  await flush()
+  expect([marked(), isShown(beside())]).toEqual(['Delete', false])
 })
 
 test('in a narrow window a pointer that rests on State does not take the list away, a press does', async () => {

@@ -61,7 +61,8 @@ const levels = new Map<string, Level>()
 const panels = new Map<string, HTMLElement>()
 let leave = (): void => undefined
 
-async function openBehind(label: string, mark: boolean): Promise<void> {
+/** `resting`: a pointer rests on the entry. That takes no list away, only a press does. */
+async function openBehind(label: string, mark: boolean, resting = false): Promise<void> {
   clearTimeout(soon)
   if (opened.value !== label) {
     closeBehind()
@@ -71,16 +72,22 @@ async function openBehind(label: string, mark: boolean): Promise<void> {
     // The list that comes in is there after the render; so is a panel beside, where the window was narrow until now.
     if (inPlace.value || !panels.has(label)) await nextTick()
     if (opened.value !== label) return
-    if (!inPlace.value) beside(label)
+    if (!inPlace.value && !beside(label)) {
+      if (resting) return closeBehind()
+      inPlace.value = true
+      await nextTick()
+      if (opened.value !== label) return
+    }
   }
   if (mark) levels.get(label)?.enter('first')
   else if (inPlace.value) levels.get(label)?.enter()
 }
 
-function beside(label: string): void {
+/** False where neither side of this list has room for the one behind the entry. */
+function beside(label: string): boolean {
   const panel = panels.get(label)
   const row = rowOf(label)
-  if (!panel || !row) return
+  if (!panel || !row) return true
   panel.showPopover()
   // Its first row stands level with this one: the panel is higher by what it has above the row.
   const above = panel.clientTop + (panel.querySelector<HTMLElement>('.ui-menu__item')?.offsetTop ?? 0)
@@ -89,6 +96,10 @@ function beside(label: string): void {
     const { left, top, width, height } = row.getBoundingClientRect()
     return { left, top: top - above, width, height, within: row }
   }, panel, () => ({ placement: 'end', gap: 2 }), () => closeBehind())
+  if (['end', 'start'].includes(panel.dataset['placement']!)) return true
+  leave()
+  panel.hidePopover()
+  return false
 }
 
 function closeBehind(): void {
@@ -127,6 +138,12 @@ const rest = 120
 
 /** The mark is the pointer's: it goes with it. One that a key has set stays when the pointer happens to leave. */
 let pointed = false
+/** By pointer the menu has the focus while no entry is marked: nobody looks for a ring then. */
+const unringed = ref(false)
+function holdFocus(): void {
+  unringed.value = true
+  root.value?.focus({ preventScroll: true })
+}
 
 function onMove(event: PointerEvent): void {
   if (event.pointerType === 'touch') return
@@ -151,7 +168,7 @@ function mark(row: HTMLElement): void {
   if (opened.value !== undefined) closeBehind()
   clearTimeout(soon)
   // What takes the place of the list comes by a press only: a pointer on its way to a lower row would lose that.
-  if (item?.items && !item.disabled && !takesPlace()) soon = setTimeout(() => void openBehind(item.label, false), rest)
+  if (item?.items && !item.disabled && !takesPlace()) soon = setTimeout(() => void openBehind(item.label, false, true), rest)
 }
 
 function onLeave(event: PointerEvent): void {
@@ -159,7 +176,7 @@ function onLeave(event: PointerEvent): void {
   clearTimeout(soon)
   const next = event.relatedTarget as Node | null
   // On the way into the menu behind it, or out of the window, the mark stays.
-  if (pointed && next && opened.value === undefined) root.value?.focus({ preventScroll: true })
+  if (pointed && next && opened.value === undefined) holdFocus()
 }
 
 // ---- keys
@@ -168,7 +185,9 @@ let typed = ''
 let typing: ReturnType<typeof setTimeout> | undefined
 
 function key(event: KeyboardEvent): void {
-  pointed = false
+  pointed = unringed.value = false
+  // The keys lead now: what a resting pointer was about to open stays shut.
+  clearTimeout(soon)
   // A key that is held presses once: the list it opened would take the next press.
   if (event.repeat && (event.key === 'Enter' || event.key === ' ')) return event.preventDefault()
   const behind = opened.value === undefined ? undefined : levels.get(opened.value)
@@ -209,7 +228,9 @@ function key(event: KeyboardEvent): void {
     typed += event.key
     const lead = props.back ? 1 : 0
     const found = typedEntry(flat.value.map(({ label }) => label), typed, at - lead)
-    if (found >= 0) all[found + lead]?.focus()
+    if (found < 0) return
+    closeBehind()
+    all[found + lead]?.focus()
   }
 }
 
@@ -221,7 +242,7 @@ function enter(where?: 'first' | 'last'): void {
   const [only, more] = sections.value
   const nth = only?.single && !more ? only.items.findIndex(({ checked }) => checked) : -1
   const chosen = nth < 0 ? undefined : all[nth + (props.back ? 1 : 0)]
-  if (where === undefined) root.value?.focus({ preventScroll: true })
+  if (where === undefined) holdFocus()
   const target = where === 'last' ? all.at(-1) : chosen ?? all[props.back ? 1 : 0]
   if (chosen) show(chosen)
   if (where !== undefined) target?.focus({ preventScroll: target === chosen })
@@ -267,7 +288,7 @@ defineExpose({ enter, key, holds: () => root.value?.contains(document.activeElem
 </script>
 
 <template>
-  <div ref="root" class="ui-menu__level" tabindex="-1" :style="inPlace && opened !== undefined ? { minWidth: `${width}px` } : undefined">
+  <div ref="root" class="ui-menu__level" tabindex="-1" :data-unringed="unringed || undefined" :style="inPlace && opened !== undefined ? { minWidth: `${width}px` } : undefined">
     <div v-show="!(inPlace && opened !== undefined)" ref="list" class="ui-menu__list" @pointermove="onMove" @pointerleave="onLeave">
       <button v-if="back" type="button" role="menuitem" tabindex="-1" class="ui-menu__back" :aria-label="`${t('ui.back')}: ${back}`" @click="emit('back')"><Icon name="chevron-left" size="sm" />{{ back }}</button>
       <template v-for="({ heading, single, items }, nth) in sections" :key="nth">
@@ -305,7 +326,9 @@ defineExpose({ enter, key, holds: () => root.value?.contains(document.activeElem
 <style scoped>
 /* A list that comes from the side is not seen beside the menu. */
 .ui-menu__level { overflow-x: clip; }
-.ui-menu__level:focus-visible { outline: none; }
+/* The entry that had the focus is gone: the menu has it, and the arrows begin at its first one. */
+.ui-menu__level:focus-visible { outline-offset: -2px; }
+.ui-menu__level[data-unringed]:focus-visible { outline: none; }
 /* With large text 12rem are more than a phone has. */
 .ui-menu__list { min-width: min(12rem, 100vw - 2 * var(--ui-space-3)); max-width: 22rem; padding: var(--ui-space-1); }
 
