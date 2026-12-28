@@ -32,9 +32,9 @@ const person = computed<Person | undefined>(() => {
 /** Who they are, what they say of themselves, and their clock when it is not yours; what a channel is for. */
 const about = computed(() => {
   const at = props.talk.conversation.value
-  if (at?.kind === 'channel') return (props.brief ? '' : at.purpose) || t('chat.talk.channel', { n: props.talk.count.value })
+  if (at?.kind === 'channel') return (props.brief ? '' : at.purpose) || t('chat.talk.channel', props.talk.count.value)
   const who = person.value
-  if (who === undefined) return t('chat.talk.channel', { n: props.talk.count.value })
+  if (who === undefined) return t('chat.talk.channel', props.talk.count.value)
   const time = who.hoursAhead === 0 ? undefined : t('chat.person.localTime', { time: words.clock(later(momentOf(minute.value), who.hoursAhead * 60)), name: words.short(who.id) })
   return [who.role, who.status, time].filter(Boolean).join('. ')
 })
@@ -59,7 +59,8 @@ const about = computed(() => {
 
 <style scoped>
 .under { display: flex; gap: var(--ui-space-3); }
-.line { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* The line under the link stands inside of what is cut, in every face. */
+.line { min-width: 0; margin-block-end: -0.2em; padding-block-end: 0.2em; overflow: hidden; text-overflow: ellipsis; }
 .under :deep(a) { color: inherit; text-underline-offset: 0.2em; }
 .news { position: relative; flex: none; padding: 0; border: 0; background: none; color: var(--ui-link); font: inherit; font-weight: var(--ui-weight-medium); cursor: pointer; }
 @media (hover: hover) { .news:hover { text-decoration: underline; text-underline-offset: 0.2em; } }

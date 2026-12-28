@@ -39,7 +39,8 @@ const workspace = computed(() => state.workspaces[state.workspace]!.name)
 /** The channel that has this name already. Of a private one nobody else hears more than that. */
 const there = computed(() => { const found = state.conversations[name.value.replace(/-$/, '')]; return isChannel(found) ? found : undefined })
 const readable = computed(() => there.value !== undefined && (!there.value.private || isMine(state, there.value.id)))
-const taken = computed(() => (there.value === undefined ? undefined : t(readable.value ? 'chat.channels.form.taken' : 'chat.channels.form.takenClosed', { name: there.value.name, people: memberCount(there.value) })))
+/** Said only while nothing is on its way: the new channel has its name before the dialog is gone. */
+const taken = computed(() => (there.value === undefined ? undefined : t(readable.value ? 'chat.channels.form.taken' : 'chat.channels.form.takenClosed', { name: there.value.name, people: memberCount(there.value) }, memberCount(there.value))))
 
 const { form, busy, error, errors, clear } = useSubmit(async () => {
   if (taken.value !== undefined) throw Object.assign(new Said(taken.value, 422), { fields: { channelName: taken.value } })
@@ -77,8 +78,8 @@ watch(open, (now) => {
 <template>
   <Dialog v-model="open" :title="t('chat.channels.create')" :form="form" :busy="busy" :error="error">
     <div class="fields">
-      <Field :label="t('chat.channels.form.name')" :error="taken ?? errors['channelName']" required>
-        <template v-if="there && readable" #aside><RouterLink :to="addressOf({ conversation: there.id })">{{ t('chat.channels.form.open', { name: there.name }) }}</RouterLink></template>
+      <Field :label="t('chat.channels.form.name')" :error="busy ? undefined : taken ?? errors['channelName']" required>
+        <template v-if="there && readable && !busy" #aside><RouterLink :to="addressOf({ conversation: there.id })">{{ t('chat.channels.form.open', { name: there.name }) }}</RouterLink></template>
         <Input :model-value="name" name="channelName" maxlength="60" autocomplete="off" autocapitalize="none" spellcheck="false" @update:model-value="name = channelName($event)"><template #prefix><Icon :name="who === 'private' ? 'lock' : 'hash'" size="sm" /></template></Input>
       </Field>
       <Field :label="t('chat.channels.form.purpose')" :hint="t('chat.channels.form.purposeHint')" optional><Input v-model="purpose" name="channelPurpose" :limit="90" /></Field>

@@ -101,6 +101,7 @@ describe('a new channel', () => {
     expect(router.currentRoute.value.path).toBe('/c/kelder-street-site-crew')
     expect(state.conversations['kelder-street-site-crew']).toMatchObject({ purpose: 'Who is on site, deliveries, keys', private: false, createdBy: state.me })
     expect(said(root.querySelector('.ui-app-shell__list'))).toContain('kelder-street-site-crew')
+    expect(said(root.querySelector('[data-pane="main"] [aria-label="1 person"]'))).not.toContain('Nobody')
     router.back()
     await answered()
     expect(router.currentRoute.value.fullPath).toBe('/channels')

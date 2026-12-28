@@ -35,7 +35,7 @@ export function useRows(t: Translate, words: Words) {
     return { kind: 'file', id: file.id, title: file.name, end: words.when(file.at), file, said: [words.who(file.from), newer && t('chat.search.replaced', { revision: revisionOf(newer) ?? '' })].filter(Boolean).join(', ') }
   }
   const ofPerson = (person: Person): Row => ({ kind: 'person', id: person.id, title: person.name, face: { name: person.name, status: person.presence }, said: [person.role, person.status].filter(Boolean).join('. ') })
-  const ofChannel = (channel: Channel): Row => ({ kind: 'channel', id: channel.id, title: channel.name, sign: placeIcon(channel), said: channel.purpose, end: t('chat.talk.channel', { n: memberCount(channel) }) })
+  const ofChannel = (channel: Channel): Row => ({ kind: 'channel', id: channel.id, title: channel.name, sign: placeIcon(channel), said: channel.purpose, end: t('chat.talk.channel', memberCount(channel)) })
 
   /** Before anything is looked for: what you looked for last, and the messages that name you. */
   const before = (): ItemGroup<Row>[] => [

@@ -11,11 +11,15 @@ import type { Channel } from '../types'
 const props = defineProps<{ channel: Channel }>()
 const { t } = useI18n()
 const count = computed(() => memberCount(props.channel))
-const faces = computed(() => props.channel.members.filter((id) => id !== state.me).slice(0, 3).map((id) => ({ id, name: personOf(state, id).name })))
+/** The others; your own only where you are alone. */
+const faces = computed(() => {
+  const others = props.channel.members.filter((id) => id !== state.me)
+  return (others.length > 0 ? others : props.channel.members).slice(0, 3).map((id) => ({ id, name: personOf(state, id).name }))
+})
 </script>
 
 <template>
-  <Button variant="ghost" class="people" :aria-label="t('chat.talk.channel', { n: count })"><span class="faces"><AvatarGroup :people="faces" :label="t('chat.about.people')" size="xs" static aria-hidden="true" />{{ count }}</span></Button>
+  <Button variant="ghost" class="people" :aria-label="t('chat.talk.channel', count)"><span class="faces"><AvatarGroup :people="faces" :label="t('chat.about.people')" size="xs" static aria-hidden="true" />{{ count }}</span></Button>
 </template>
 
 <style scoped>
