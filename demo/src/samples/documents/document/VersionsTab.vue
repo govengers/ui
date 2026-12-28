@@ -7,6 +7,7 @@ import { RouterLink } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
 import { formatBytes } from '../../../../../ui/format'
 import ItemList, { type ListItem } from '../../../../../ui/ItemList/ItemList.vue'
+import { hasPage } from '../papers'
 import ChangeList from '../parts/ChangeList.vue'
 import { useCommand } from '../useCommand'
 import { useWords } from '../words'
@@ -25,7 +26,7 @@ const items = computed(() => props.data.versions.map(({ number, at, note, copyOf
 })))
 const older = computed(() => props.version.number !== current.value)
 const fixed = computed(() => props.data.document.state === 'inApproval' || props.data.document.trashedAt !== null)
-const facts = computed(() => [props.version.byName, t('documents.document.versions.pages', { n: props.version.pages }, props.version.pages), formatBytes(props.version.size, locale.value)].join(', '))
+const facts = computed(() => [props.version.byName, ...(hasPage(props.version) ? [t('documents.document.versions.pages', { n: props.version.pages }, props.version.pages)] : []), formatBytes(props.version.size, locale.value)].join(', '))
 
 const restore = (): Promise<boolean> => {
   const { number } = props.version

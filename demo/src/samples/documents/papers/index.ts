@@ -2,6 +2,7 @@
 // and only once.
 import { partnerOf } from '../model/partners'
 import { company } from '../model/people'
+import type { Version } from '../model/types'
 import { blocksOf, type Block } from './blocks'
 import { storage, supplierContract } from './agreements'
 import { annualAccounts, statement } from './bank'
@@ -72,3 +73,6 @@ export function headingOf(key: string | null | undefined, block: string): string
   const blocks = textOf(key)
   return blocks.slice(0, blocks.findIndex(({ id }) => id === block) + 1).filter(({ heading }) => heading).at(-1)?.text ?? ''
 }
+
+/** Whether there is a page to look at and to point at: drawn, or a photo. A PDF is the browser's to show, of anything else there is only the file. */
+export const hasPage = ({ paper, file }: { paper: string | null; file?: Version['file'] }): boolean => paper !== null || file?.type.startsWith('image/') === true

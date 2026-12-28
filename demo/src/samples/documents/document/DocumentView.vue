@@ -24,6 +24,7 @@ import { useDecisions } from '../desk/useDecisions'
 import { pathOf } from '../model/folders'
 import { me, personOf } from '../model/people'
 import type { Id, Note } from '../model/types'
+import { hasPage } from '../papers'
 import DocumentPages from '../parts/DocumentPages.vue'
 import HandOverDialog from '../parts/HandOverDialog.vue'
 import { useRoom } from '../parts/panes'
@@ -72,6 +73,8 @@ const trail = computed(() => (data.value && router.hasRoute('library')
 
 // ---- notes ----
 const placing = ref(false)
+/** A note stands on a page; of some files there is none to see. */
+const canNote = computed(() => version.value !== undefined && hasPage(version.value) && data.value?.document.trashedAt === null)
 function put(at: Pick<Note, 'page' | 'x' | 'y' | 'block'>): void {
   draft.value = { ...at, version: version.value!.number, number: draft.value?.number ?? Math.max(0, ...data.value!.notes.map(({ number }) => number)) + 1 }
   open('activity')
@@ -109,7 +112,7 @@ const before = computed(() => data.value?.versions.find(({ number }) => number <
 const missing = computed(() => (read.error.value as { status?: number } | undefined)?.status === 404)
 const free = computed(() => actions.open.value === undefined && !panel.value)
 useShortcuts(() => t('documents.document.keys.group'), () => (data.value === undefined ? [] : [
-  { keys: 'n', label: t('documents.document.keys.note'), run: () => { placing.value = true }, when: free.value },
+  { keys: 'n', label: t('documents.document.keys.note'), run: () => { placing.value = true }, when: free.value && canNote.value },
   { keys: 'v', label: t('documents.document.keys.versions'), run: () => open('versions'), when: free.value },
   { keys: 'c', label: t('documents.document.keys.compare'), run: () => compare(before.value!, version.value!.number), when: free.value && before.value !== undefined },
   { keys: 'a', label: t('documents.document.keys.approve'), run: () => void approval.submit(), when: free.value && data.value.task !== null },
@@ -143,7 +146,7 @@ onBeforeUnmount(() => { covered.value = false })
                   <template #action><Button v-if="since && since.list.length > 0" size="sm" variant="ghost" @click="compare(version.number, data.document.version)">{{ t('documents.document.compare') }}</Button><Button size="sm" @click="of.show(data.document.version)">{{ t('documents.document.toCurrent') }}</Button></template>
                 </Banner>
               </template>
-              <template #tools><Button v-if="data && !data.document.trashedAt" size="sm" variant="ghost" :aria-pressed="placing" :aria-keyshortcuts="ariaKeys('n')" @click="placing = !placing"><template #icon><Icon name="message-square" /></template>{{ t('documents.document.note.tool') }}</Button></template>
+              <template #tools><Button v-if="canNote" size="sm" variant="ghost" :aria-pressed="placing" :aria-keyshortcuts="ariaKeys('n')" @click="placing = !placing"><template #icon><Icon name="message-square" /></template>{{ t('documents.document.note.tool') }}</Button></template>
             </DocumentPages>
           </template>
           <template v-if="!narrow" #side>
