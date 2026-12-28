@@ -34,11 +34,14 @@ function openAt(x: number, y: number): void {
   popover.value?.open()
 }
 
+/** A field keeps its own menu, with paste and spelling. */
+const inField = (target: EventTarget | null): boolean => (target as Element).closest('input, textarea, select, [contenteditable]') !== null
+
 function onContextmenu(event: MouseEvent): void {
   if (inMenu(event.target)) return event.preventDefault()
-  // A field keeps its own menu, with paste and spelling; with Shift everything does.
   const element = event.target as Element
-  if (event.defaultPrevented || event.shiftKey && !byKey || element.closest('input, textarea, select, [contenteditable]')) return
+  // With Shift everything has the browser's.
+  if (event.defaultPrevented || event.shiftKey && !byKey || inField(element)) return
   event.preventDefault()
   cancel()
   if (!byKey) return openAt(event.clientX, event.clientY)
@@ -46,6 +49,7 @@ function onContextmenu(event: MouseEvent): void {
   openAt(focused.left + 8, Math.min(focused.bottom, focused.top + 40))
 }
 
+// On the way down: an Escape that goes one list back is used up before Popover takes it for its own.
 function onKeydown(event: KeyboardEvent): void {
   byKey = true
   if (!inMenu(event.target)) return
@@ -62,7 +66,7 @@ const restFor = 500
 function onPointerdown(event: PointerEvent): void {
   byKey = false
   cancel()
-  if (event.pointerType !== 'touch' || !event.isPrimary || inMenu(event.target)) return
+  if (event.pointerType !== 'touch' || !event.isPrimary || inMenu(event.target) || inField(event.target)) return
   from = { x: event.clientX, y: event.clientY }
   resting = setTimeout(() => {
     if (!open.value) openAt(from.x, from.y)
@@ -100,7 +104,7 @@ function choose(item: MenuItem, stays: boolean): void {
 <template>
   <Popover
     ref="popover" v-model="open" class="ui-context-menu" role="menu" :at="at" :label="label ?? t('ui.actions')" :autofocus="false"
-    @contextmenu="onContextmenu" @keydown="onKeydown" @pointerdown="onPointerdown" @pointermove="onPointermove" @pointerup="onLift" @pointercancel="onLift"
+    @contextmenu="onContextmenu" @keydown.capture="onKeydown" @pointerdown="onPointerdown" @pointermove="onPointermove" @pointerup="onLift" @pointercancel="onLift"
     @open="onOpen" @close="list?.closed()"
   >
     <template #trigger="{ open: isOpen }"><slot :open="isOpen" /></template>
@@ -113,5 +117,6 @@ function choose(item: MenuItem, stays: boolean): void {
 /* A resting finger means the menu here, not the selection of a word or Safari's own preview. */
 @media (pointer: coarse) {
   .ui-context-menu > :deep(*) { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+  .ui-context-menu > :deep(*) :is(input, textarea, [contenteditable]) { -webkit-touch-callout: default; user-select: auto; -webkit-user-select: auto; }
 }
 </style>

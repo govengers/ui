@@ -20,6 +20,16 @@ test('typed letters find an entry: a word from the current one on, one letter ag
   expect(typedEntry(all, 'ub', 0)).toBe(4)
   expect(typedEntry(all, 'x', 0)).toBe(-1)
   expect(typedEntry(all, 'o', -1)).toBe(0)
+  // A list in the place of another has its way back before the first entry.
+  expect(typedEntry(all, 'o', -2)).toBe(0)
+})
+
+test('a word inside an entry is found where no entry begins with it', () => {
+  const projects = ['2601 Office', '2604 Crane rails', '2610 Roof, Hall 3', 'Hall 2']
+  expect(typedEntry(projects, 'cran', 0)).toBe(1)
+  expect(typedEntry(projects, 'hall', 0)).toBe(3)
+  expect(typedEntry(projects, 'rails', 0)).toBe(1)
+  expect(typedEntry(projects, 'ail', 0)).toBe(-1)
 })
 
 test('a pointer on its way to the menu beside only crosses what lies between', () => {

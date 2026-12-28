@@ -65,18 +65,20 @@ export function sectionsOf(entries: readonly MenuEntry[]): MenuSection[] {
 
 /**
  * The entry that typed letters mean, from the one at `from` on and round again, or -1. A word looks
- * at the current one first; one letter pressed again and again goes from one to the next.
+ * at the current one first; one letter pressed again and again goes from one to the next. Where no
+ * entry begins with them, a word in it may: "cran" is "2604 Crane rails".
  */
 export function typedEntry(labels: readonly string[], typed: string, from: number): number {
   const text = fold(typed)
   const again = text.length > 0 && [...text].every((letter) => letter === text[0])
   const wanted = again ? text[0]! : text
-  const start = again ? from + 1 : Math.max(from, 0)
-  for (let step = 0; step < labels.length; step++) {
-    const index = (start + step) % labels.length
-    if (wanted !== '' && fold(labels[index]!).startsWith(wanted)) return index
-  }
-  return -1
+  // Without a current one, `from` is before the first.
+  const start = Math.max(again ? from + 1 : from, 0)
+  if (wanted === '') return -1
+  const around = labels.map((_, step) => (start + step) % labels.length)
+  const begins = (index: number): boolean => fold(labels[index]!).startsWith(wanted)
+  const hasWord = (index: number): boolean => fold(labels[index]!).split(/[^\p{L}\p{N}]+/u).some((word) => word.startsWith(wanted))
+  return around.find(begins) ?? around.find(hasWord) ?? -1
 }
 
 export interface Point { x: number; y: number }

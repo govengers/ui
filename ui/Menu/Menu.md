@@ -4,7 +4,7 @@ tier: primitive
 group: Actions
 line: List of actions behind one button, for table rows, cards and the top bar
 intent: [dropdown, kebab menu, context menu, row actions, right click, submenu, user menu, menu, dropdown menu, more actions, overflow menu, action menu, view options]
-uses: [Popover, Button, Icon, Kbd, place, format, listbox, shortcuts]
+uses: [focus, Popover, Button, Icon, Kbd, place, format, listbox, shortcuts]
 livewire: false
 status: ready
 laws: [flow, hicks-law, law-of-similarity, serial-position-effect]
@@ -122,7 +122,7 @@ Each item runs its own `run` or follows its `to`.
 | Enter, Space, ArrowDown on the trigger | opens it, first item. In a menu that is one choice: the chosen one |
 | ArrowUp on the trigger | opens it, last item |
 | ArrowDown, ArrowUp, Home, End | from item to item, round at the ends, disabled ones too |
-| letters | the next item that starts with them; what comes within half a second is one word |
+| letters | the next item that starts with them, else one with a word that does ("cran" finds "2604 Crane rails"); what comes within half a second is one word |
 | ArrowRight, Enter | into the menu behind the item; ArrowLeft or Escape back. Mirrored from right to left |
 | Escape, Tab | closes it; Tab goes on behind the trigger |
 | Menu key, Shift F10 | a `ContextMenu`, at the element that has the focus |
@@ -145,7 +145,9 @@ page while the menu is closed, those behind an item too (on touch screens only o
   `variant="danger"`. The menu closed first, so the dialog gives the focus back to the trigger, and if the row
   goes, the next one has it.
 - One mark for pointer and keys: the row under the pointer has the focus. Opened by pointer, none has it.
-- On touch screens and below 48rem the menu behind an item takes the place of the list, with a way back.
+- On touch screens and below 48rem the menu behind an item takes the place of the list, by a press, with a way back.
+- `items` may change while the menu is open: the mark stays with its item, and where that is gone nothing has it. Labels
+  tell the items apart, so no two in a menu are the same.
 - Longer than 24rem it scrolls and fades where it goes on; `--ui-popover-h` changes that. More than about 15 values want
   a search: `Combobox`.
 - `ContextMenu` is a shorter way, never the only one: nobody sees that it is there. In a field, and with Shift,

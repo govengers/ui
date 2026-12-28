@@ -155,6 +155,53 @@ test('the menu behind an entry stands beside it: after a rest, or by arrow, and 
   expect([state.value, isShown(panel()), isShown(beside()), document.activeElement === trigger()]).toEqual(['Disputed', false, false, true])
 })
 
+test('a live change never turns the entry that has the mark into another one', async () => {
+  const list = ref<MenuEntry[]>([{ label: 'Open' }, { label: 'Edit' }, { heading: 'More', items: [{ label: 'Duplicate' }] }, { label: 'Print' }])
+  view = mount(Menu, () => ({ items: list.value, label: 'Actions' }))
+  jest.advanceTimersByTime(1)
+  openBy('ArrowDown')
+  for (let time = 0; time < 3; time++) press('ArrowDown')
+  expect(marked()).toBe('Print')
+  list.value = list.value.slice(1)
+  await flush()
+  expect(marked()).toBe('Print')
+  list.value = list.value.slice(1)
+  await flush()
+  expect(marked()).toBe('Print')
+  // Gone itself: nothing has the mark, and the keys go on from the start.
+  list.value = list.value.slice(0, 1)
+  await flush()
+  expect([marked(), isShown(panel()), panel().contains(document.activeElement)]).toEqual([undefined, true, true])
+  press('ArrowDown')
+  expect(marked()).toBe('Duplicate')
+})
+
+test('a key that is held opens it and presses nothing in it', () => {
+  show()
+  openBy('Enter')
+  const held = new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true, cancelable: true })
+  document.activeElement!.dispatchEvent(held)
+  expect(held.defaultPrevented).toBe(true)
+  document.activeElement!.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }))
+  expect(press('Enter').defaultPrevented).toBe(false)
+})
+
+test('in a narrow window a pointer that rests on State does not take the list away, a press does', async () => {
+  window.matchMedia = globalThis.matchMedia = ((query: string) => ({ ...media(query), matches: query.includes('max-width') })) as typeof matchMedia
+  show()
+  openBy('ArrowDown')
+  point(row('State'))
+  jest.advanceTimersByTime(500)
+  await flush()
+  expect(document.querySelector('.ui-menu__back')).toBe(null)
+  row('State').click()
+  await flush()
+  expect(document.querySelector('.ui-menu__back')).not.toBe(null)
+  // Nothing has the mark yet; a letter finds its entry all the same.
+  press('d')
+  expect(marked()).toBe('Disputed')
+})
+
 test('where a finger points it takes the place of the list, with a way back', async () => {
   window.matchMedia = globalThis.matchMedia = ((query: string) => ({ ...media(query), matches: query.includes('coarse') })) as typeof matchMedia
   show()
@@ -171,6 +218,7 @@ test('where a finger points it takes the place of the list, with a way back', as
 
 test('ContextMenu opens where the right button was pressed, by the menu key on the first entry, never in a field', async () => {
   view = mount(ContextMenu, () => ({ items: items(), label: 'Actions' }), { default: () => h('div', { id: 'file' }, [h('button', { id: 'name' }, 'Soil report'), h('input')]) })
+  jest.advanceTimersByTime(1)
   const right = (element: Element): MouseEvent => {
     const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 40, clientY: 30 })
     element.dispatchEvent(event)
@@ -191,9 +239,31 @@ test('ContextMenu opens where the right button was pressed, by the menu key on t
   expect([isShown(panel()), document.activeElement === name]).toEqual([false, true])
 })
 
-test('ContextMenu opens for a finger that rests, not for one that scrolls', () => {
-  view = mount(ContextMenu, () => ({ items: items() }), { default: () => h('div', { id: 'file' }, 'Soil report') })
+test('in a ContextMenu, too, Escape goes one list back', async () => {
+  view = mount(ContextMenu, () => ({ items: items(), label: 'Actions' }), { default: () => h('button', { id: 'name' }, 'Soil report') })
+  jest.advanceTimersByTime(1)
+  const name = document.querySelector<HTMLElement>('#name')!
+  name.focus()
+  key(name, 'ContextMenu')
+  name.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))
+  row('State').focus()
+  press('ArrowRight')
+  await flush()
+  expect(marked()).toBe('Waiting')
+  press('Escape')
+  await flush()
+  expect([isShown(beside()), isShown(panel()), marked()]).toEqual([false, true, 'State'])
+  press('Escape')
+  expect([isShown(panel()), document.activeElement === name]).toEqual([false, true])
+})
+
+test('ContextMenu opens for a finger that rests, not for one that scrolls or rests on a field', () => {
+  view = mount(ContextMenu, () => ({ items: items() }), { default: () => h('div', { id: 'file' }, ['Soil report', h('input')]) })
+  jest.advanceTimersByTime(1)
   const file = document.querySelector('#file')!
+  point(document.querySelector('input')!, 'pointerdown', 'touch')
+  jest.advanceTimersByTime(600)
+  expect(isShown(panel())).toBe(false)
   point(file, 'pointerdown', 'touch')
   file.dispatchEvent(Object.assign(new MouseEvent('pointermove', { bubbles: true, clientX: 10, clientY: 40 }), { pointerType: 'touch' }))
   jest.advanceTimersByTime(600)

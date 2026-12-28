@@ -2,8 +2,9 @@
 // MenuList: the entries of a menu and the one mark that goes over them, by arrows, letters or the
 // pointer. The menu behind an entry opens beside it; where a finger points or there is no room beside,
 // it takes the place of the list, with a way back.
-import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onBeforeUpdate, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useKeptFocus } from '../focus'
 import Icon from '../Icon/Icon.vue'
 import { follow } from '../place'
 import { sectionsOf, towards, typedEntry, type MenuEntry, type MenuItem, type Point } from './menu'
@@ -32,12 +33,28 @@ const rows = (): HTMLElement[] => [...list.value?.querySelectorAll<HTMLElement>(
 const rowOf = (label: string): HTMLElement | undefined => rows()[flat.value.findIndex((item) => item.label === label) + (props.back ? 1 : 0)]
 const itemOf = (row: Element): MenuItem | undefined => flat.value[rows().indexOf(row as HTMLElement) - (props.back ? 1 : 0)]
 
+// ---- entries that come and go while it is open
+
+/** By its text, not by its place: what has the focus is never turned into another action. */
+const keyOf = (items: readonly MenuItem[], index: number): string | number => items.findIndex(({ label }) => label === items[index]!.label) === index ? items[index]!.label : index
+
+/** The text of the row that has the mark before a change. */
+let marked: string | undefined
+onBeforeUpdate(() => {
+  const row = document.activeElement?.closest('.ui-menu__item')
+  marked = row && list.value?.contains(row) ? row.querySelector('.ui-menu__text > span')?.textContent : undefined
+})
+// The mark stays with its entry. Is that gone, nothing has it: whatever stands there now is not what was meant.
+useKeptFocus(root, () => (marked === undefined ? undefined : rowOf(marked)))
+
 // ---- the menu behind an entry
 
 const opened = ref<string>()
 /** It takes the place of this list instead of standing beside it. */
 const inPlace = ref(false)
 const width = ref<number>()
+/** Where a finger points, or no second list has room beside the first. */
+const takesPlace = (): boolean => matchMedia('(pointer: coarse), (max-width: 48rem)').matches
 // The last one that came: a list that goes in the same moment tells of it later.
 const levels = new Map<string, Level>()
 const panels = new Map<string, HTMLElement>()
@@ -47,7 +64,7 @@ async function openBehind(label: string, mark: boolean): Promise<void> {
   clearTimeout(soon)
   if (opened.value !== label) {
     closeBehind()
-    inPlace.value = matchMedia('(pointer: coarse), (max-width: 48rem)').matches
+    inPlace.value = takesPlace()
     width.value = root.value?.offsetWidth
     opened.value = label
     // The list that comes in is there after the render.
@@ -68,7 +85,7 @@ function beside(label: string): void {
   leave = follow(() => {
     if (!row.isConnected) return null
     const { left, top, width, height } = row.getBoundingClientRect()
-    return { left, top: top - above, width, height }
+    return { left, top: top - above, width, height, within: row }
   }, panel, () => ({ placement: 'end', gap: 2 }), () => closeBehind())
 }
 
@@ -80,6 +97,10 @@ function closeBehind(): void {
   if (panel?.matches(':popover-open')) panel.hidePopover()
   opened.value = undefined
 }
+
+watch(flat, (items) => {
+  if (!items.some((item) => item.label === opened.value && item.items)) closeBehind()
+})
 
 async function goBack(): Promise<void> {
   const from = opened.value
@@ -126,7 +147,8 @@ function mark(row: HTMLElement): void {
   if (item?.label === opened.value) return
   if (opened.value !== undefined) closeBehind()
   clearTimeout(soon)
-  if (item?.items && !item.disabled) soon = setTimeout(() => void openBehind(item.label, false), rest)
+  // What takes the place of the list comes by a press only: a pointer on its way to a lower row would lose that.
+  if (item?.items && !item.disabled && !takesPlace()) soon = setTimeout(() => void openBehind(item.label, false), rest)
 }
 
 function onLeave(event: PointerEvent): void {
@@ -224,7 +246,7 @@ defineExpose({ enter, key, holds: () => root.value?.contains(document.activeElem
         <div v-if="nth > 0 || back" role="separator" class="ui-menu__line" />
         <div :role="heading ? 'group' : 'none'" :aria-label="heading">
           <div v-if="heading" class="ui-menu__heading" aria-hidden="true">{{ heading }}</div>
-          <MenuRow v-for="(item, index) in items" :key="index" :item="item" :single="single" :signs="signs" :expanded="opened === item.label" @click="press(item, single, $event)" />
+          <MenuRow v-for="(item, index) in items" :key="keyOf(items, index)" :item="item" :single="single" :signs="signs" :expanded="opened === item.label" @click="press(item, single, $event)" />
         </div>
       </template>
     </div>
