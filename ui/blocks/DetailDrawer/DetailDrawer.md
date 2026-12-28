@@ -116,7 +116,7 @@ opens it there.
 | <kbd>Down</kbd>, <kbd>Up</kbd> | the same, with the focus on the name or in the head; in the list as always, and the drawer goes along |
 | <kbd>Escape</kbd> | closes it, an open menu or field first |
 
-Opened with a press the focus stays in the list, and goes along from row to row with every step, also with <kbd>J</kbd>. Opened with <kbd>Enter</kbd> it goes
+Opened with a press or an arrow key the focus stays in the list, and goes along from row to row with every step, also with <kbd>J</kbd>. Opened with <kbd>Enter</kbd> it goes
 to the name of the record, and there it is after a step as well, also when it stood on something in the record. Closing
 gives it back to the row that was open last, not to the one it began with, and so does the way back from the page of a record.
 

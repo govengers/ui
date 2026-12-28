@@ -148,11 +148,14 @@ const heading = ref<HTMLElement | null>(null)
 const away = useBeyond(heading, 'top', () => 0)
 const isOpen = computed(() => props.modelValue !== null)
 
-/** Beside the list a press leaves the focus in it, so that the arrows lead on. Who opened it with a key wants to go in. */
+/** The last key in the list was one that leads from row to row. */
+let walking = false
+const onListKey = (event: KeyboardEvent): void => void (walking = event.key !== 'Enter')
+/** Beside the list a press or an arrow leaves the focus in it, so that the arrows lead on. Who opened it with Enter wants to go in. */
 watch(isOpen, async (open) => {
   if (!open) return
   turn.value = undefined
-  if (!beside.value || document.activeElement?.matches(':focus-visible') !== true) return
+  if (!beside.value || (walking && isOnRow()) || document.activeElement?.matches(':focus-visible') !== true) return
   await nextTick()
   heading.value?.focus({ preventScroll: true })
 }, { flush: 'post' })
@@ -214,7 +217,7 @@ if (props.syncQuery) {
 
 <template>
   <div ref="box" class="ui-detail-drawer" :data-list="$slots.list ? '' : undefined">
-    <div v-if="$slots.list" class="ui-detail-drawer__list"><slot name="list" :beside="beside === true" /></div>
+    <div v-if="$slots.list" class="ui-detail-drawer__list" @keydown.capture="onListKey"><slot name="list" :beside="beside === true" /></div>
     <component :is="beside ? DetailBeside : Sheet" v-if="beside !== undefined" class="ui-detail-drawer__panel" :model-value="isOpen" :title="name || t('ui.details')" v-bind="beside ? {} : { inline }"
       @update:model-value="(open: boolean) => open || close()" @close="closed">
       <template #header>

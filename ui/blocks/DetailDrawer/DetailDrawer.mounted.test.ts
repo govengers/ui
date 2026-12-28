@@ -122,6 +122,23 @@ test('where the name of a row is a link, a press on the rest of it opens it here
   expect(router.currentRoute.value.path).toBe(`/customers/${open.value}`)
 })
 
+test('where the name of a row is a link, the arrow keys open it as they go, and the focus stays in the list', async () => {
+  await show({ rowTo: (row) => `/customers/${row.id}` })
+  // jsdom shows no focus: here it came with a key.
+  const matches = Element.prototype.matches
+  Element.prototype.matches = function (selector) { return selector === ':focus-visible' ? this === document.activeElement : matches.call(this, selector) }
+  try {
+    rows()[0]!.querySelector('a')!.focus()
+    for (const at of [1, 2]) {
+      key(document.activeElement!, 'ArrowDown')
+      await settle()
+      expect([name(), document.activeElement?.tagName, document.activeElement?.textContent?.trim()]).toEqual([names()[at], 'A', names()[at]])
+    }
+  } finally {
+    Element.prototype.matches = matches
+  }
+})
+
 test('J and K step from anywhere, not out of a field', async () => {
   const { root } = await show()
   rows()[0]!.click()
