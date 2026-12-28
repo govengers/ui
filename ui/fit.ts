@@ -1,0 +1,65 @@
+// fit: how many of the things in a row have room, so that the rest can stand behind a "More" and
+// none is cut, pushed out of the screen or wrapped. The areas of a top bar, the actions of a page,
+// the middle of a path.
+import { onBeforeUnmount, onMounted, onUpdated, ref, type Ref } from 'vue'
+
+export interface Room {
+  /** What each thing takes, in the order in which it is kept: the last one goes first. */
+  widths: readonly number[]
+  /** What there is. */
+  room: number
+  gap?: number | undefined
+  /** What the "More" takes when not all of them fit. */
+  more?: number | undefined
+}
+
+/** How many of them fit; all of them only without the "More". */
+export function howManyFit({ widths, room, gap = 0, more = 0 }: Room): number {
+  const all = widths.reduce((sum, width) => sum + width, 0) + gap * Math.max(0, widths.length - 1)
+  // Half a pixel is rounding, not a lack of room.
+  if (all <= room + 0.5) return widths.length
+  let used = more
+  let count = 0
+  for (const width of widths) {
+    used += width + gap
+    if (used > room + 0.5) break
+    count += 1
+  }
+  return count
+}
+
+/** The width an element takes, also when it is hidden with `visibility` or lies outside the flow. */
+export const widthOf = (element: Element): number => element.getBoundingClientRect().width
+
+/**
+ * The number that fits, measured again when the box, or a thing in it marked `data-fit`, changes its
+ * size: another window, another language, a font that arrived. Before the first measure it is all of
+ * them. `measure` answers undefined while there is nothing to measure.
+ *
+ * What does not fit keeps `data-fit` and hides with `position: absolute; visibility: hidden`, so its
+ * width stays known. The box must not get wider by what is shown in it (`flex: 1; min-width: 0`).
+ */
+export function useFit(box: Readonly<Ref<HTMLElement | null>>, measure: (box: HTMLElement) => Room | undefined): Ref<number> {
+  const count = ref(Infinity)
+  let observer: ResizeObserver | undefined
+  let observed: Element[] = []
+
+  function run(): void {
+    const room = box.value && measure(box.value)
+    if (room) count.value = howManyFit(room)
+  }
+  function watchSizes(): void {
+    if (typeof ResizeObserver === 'undefined') return
+    const now = box.value ? [box.value, ...box.value.querySelectorAll('[data-fit]')] : []
+    if (now.length === observed.length && now.every((element, index) => element === observed[index])) return
+    observer?.disconnect()
+    observer = new ResizeObserver(run)
+    for (const element of now) observer.observe(element)
+    observed = now
+  }
+  const sync = (): void => { watchSizes(); run() }
+  onMounted(sync)
+  onUpdated(sync)
+  onBeforeUnmount(() => observer?.disconnect())
+  return count
+}
