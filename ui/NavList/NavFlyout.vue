@@ -44,5 +44,6 @@ function onClick(event: MouseEvent): void {
 </template>
 
 <style scoped>
-.ui-nav-flyout { min-width: 14rem; max-width: 20rem; padding: var(--ui-space-2); }
+/* Entries lie on the page, here on a panel. */
+.ui-nav-flyout { --ui-selected-page: var(--ui-selected); min-width: 14rem; max-width: 20rem; padding: var(--ui-space-2); }
 </style>

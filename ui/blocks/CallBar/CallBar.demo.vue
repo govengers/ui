@@ -128,7 +128,7 @@ const narrow = reactive([
 
 <style scoped>
 .app { display: grid; grid-template-columns: 17rem minmax(0, 1fr); max-width: 44rem; height: 20rem; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); background: var(--ui-surface); overflow: hidden; }
-.side { display: flex; flex-direction: column; gap: var(--ui-space-2); padding: var(--ui-space-2); border-inline-end: var(--ui-border-width) solid var(--ui-divider); }
+.side { display: flex; flex-direction: column; gap: var(--ui-space-2); padding: var(--ui-space-2); background: var(--ui-bg); border-inline-end: var(--ui-border-width) solid var(--ui-divider); }
 .foot { margin-block-start: auto; }
 .view { display: grid; align-content: start; gap: var(--ui-space-2); padding: var(--ui-space-4); font-size: var(--ui-text-sm); }
 .under { margin-block-start: var(--ui-space-3); }

@@ -102,7 +102,8 @@ record belongs to. A group's heading is a button with `aria-expanded`.
 
 ## Look
 
-It reads the page's tokens. A ground of its own (AppShell's column) sets `--ui-nav-list-ink`, `-strong`,
+It lies on the page and reads its tokens; in a card or a panel set `--ui-selected-page: var(--ui-selected)`
+around it. A ground of its own (AppShell's column) sets `--ui-nav-list-ink`, `-strong`,
 `-muted`, `-hover`, `-on-hover`, `-current`, `-on-current`, `-count`, `-on-count`, `-line`, `-shadow` and
 `-focus` around it, and `-ground`, the colour of the ground itself, for the ring round a number on the rail.
 Radius, inset and gap are `--ui-nav-radius`, `--ui-nav-inset` and `--ui-nav-list-gap`; `--ui-nav-list-mark-w`

@@ -108,7 +108,7 @@ const cut = useCut(name)
   border-start-start-radius: var(--ui-nav-list-mark-top, inherit);
   border-start-end-radius: var(--ui-nav-list-mark-top, var(--ui-nav-list-mark-end, inherit));
   border-end-end-radius: var(--ui-nav-list-mark-end, inherit);
-  background: var(--ui-nav-list-current, var(--ui-selected));
+  background: var(--ui-nav-list-current, var(--ui-selected-page));
   box-shadow: var(--ui-nav-list-shadow, none);
 }
 .ui-nav-entry__mark[data-travels] { animation: ui-nav-travel var(--ui-duration) var(--ui-ease); }
@@ -174,7 +174,7 @@ const cut = useCut(name)
 .ui-nav-entry:is([data-shape="stack"], [data-shape="tile"]) .ui-nav-entry__corner { --_from: calc(50% + var(--ui-icon-md) / 2 - 0.0625rem); position: absolute; inset-block-start: 0.125rem; inset-inline-start: var(--_from); }
 .ui-nav-entry:is([data-shape="stack"], [data-shape="tile"]) :has(+ .ui-nav-entry__count) > .ui-nav-entry__corner { inset-inline: auto var(--_from); }
 .ui-nav-entry:is([data-shape="stack"], [data-shape="tile"]) > .ui-nav-entry__count { min-width: 1.125rem; padding: 0 0.25rem; line-height: 1.125rem; box-shadow: 0 0 0 2px var(--ui-nav-list-ground, var(--ui-bg)); }
-.ui-nav-entry[data-current]:is([data-shape="stack"], [data-shape="tile"]) > .ui-nav-entry__count { box-shadow: 0 0 0 2px var(--ui-nav-list-current, var(--ui-selected)); }
+.ui-nav-entry[data-current]:is([data-shape="stack"], [data-shape="tile"]) > .ui-nav-entry__count { box-shadow: 0 0 0 2px var(--ui-nav-list-current, var(--ui-selected-page)); }
 .ui-nav-entry[data-shape="tile"] { --ui-icon-md: 1.75rem; gap: var(--ui-space-2); min-height: 5.5rem; font-size: var(--ui-text-control); }
 .ui-nav-entry[data-shape="tile"] .ui-nav-entry__corner { inset-block-start: var(--ui-space-1); }
 .ui-nav-entry[data-shape="tile"] > .ui-nav-entry__count { font-size: var(--ui-text-sm); min-width: 1.375rem; line-height: 1.375rem; }
