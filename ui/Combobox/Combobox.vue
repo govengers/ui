@@ -76,10 +76,15 @@ const listed = computed(() => open.value && !sheet.value && (list.rows.value.len
 /** What stands in the field: what is being typed, what was typed and left, or the label of the value. */
 const shown = computed(() => (sheet.value ? null : text.value) ?? left.value?.text ?? chosen.value?.label ?? '')
 
+/** This press brings the focus. */
+let coming = false
 function show(): void {
   const element = input.value
   // Asked of the element: a disabled fieldset around it counts too.
-  if (open.value || !element || element.matches(':disabled') || element.readOnly) return
+  if (!element || element.matches(':disabled') || element.readOnly) return
+  // A page may have opened the list without the focus: whoever comes to it starts anew all the same.
+  if (open.value && !coming) return
+  coming = false
   // A click by a script or on the chevron does not focus, and only leaving the field closes the list.
   element.focus()
   list.show()
@@ -89,6 +94,7 @@ function show(): void {
 /** The label is marked, by Tab or by a choice: the press leaves it so. The browser would drop the mark after the click, and typing add to the name. */
 function press(event: MouseEvent): void {
   const element = input.value!
+  coming = document.activeElement !== element && text.value === null
   if (event.button === 0 && !open.value && document.activeElement === element && element.value !== '' && element.selectionStart === 0 && element.selectionEnd === element.value.length) event.preventDefault()
 }
 /** Takes back what was typed, else the value. */

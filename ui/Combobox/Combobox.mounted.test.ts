@@ -311,6 +311,22 @@ describe('Combobox with a list', () => {
     expect(range()).toEqual([1, 3])
   })
 
+  test('a list the page opened by itself: who clicks into the field replaces the label all the same, a second click may place the caret', async () => {
+    const { input, press, click, expanded } = setup({ modelValue: 3 })
+    await press('ArrowDown')
+    expect([expanded(), document.activeElement === input]).toEqual([true, false])
+    const down = () => input.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))
+    down()
+    input.focus()
+    input.setSelectionRange(6, 6)
+    await click(input)
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 6])
+    down()
+    input.setSelectionRange(2, 2)
+    await click(input)
+    expect([input.selectionStart, input.selectionEnd]).toEqual([2, 2])
+  })
+
   test('a click by a script and one on the chevron focus the field, so leaving it closes the list', async () => {
     for (const part of ['input', '.ui-combobox__chevron']) {
       const { root, input, click, leave, expanded } = setup()
