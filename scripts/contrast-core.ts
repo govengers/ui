@@ -2,7 +2,7 @@
 // both themes, from the text of a stylesheet alone. No file and no process in here, so the published
 // site measures a look in the browser with the same functions the gate uses (demo/src/site/guides).
 
-import { hexToOklch, paintedRgb, toHex } from './brand/oklch'
+import { paintedRgb, rgbToOklch } from './brand/oklch'
 
 export type Scheme = 'light' | 'dark'
 
@@ -198,10 +198,10 @@ export function conditional(css: string): string[] {
   return out
 }
 
-/** Reads the `--name: value;` declarations of a stylesheet, later ones winning: tokens.css gives its colours on `:root` alone, and so does a preset (`conditional`). */
+/** Reads the `--name: value` declarations of a stylesheet, later ones winning: tokens.css gives its colours on `:root` alone, and so does a preset (`conditional`). */
 export function readTokens(css: string): Map<string, string> {
   const out = new Map<string, string>()
-  for (const match of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(--ui-[\w-]+)\s*:\s*([^;]+);/g)) out.set(match[1]!, match[2]!.trim())
+  for (const match of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(--ui-[\w-]+)\s*:\s*([^;{}]+)(?=[;}])/g)) out.set(match[1]!, match[2]!.trim())
   return out
 }
 
@@ -239,7 +239,7 @@ function parseColor(tokens: Map<string, string>, value: string, scheme: Scheme, 
   const relative = /^oklch\(from (\S+) ([\d.]+) ([\d.]+) (?:h|calc\(h \+ ([\d.]+)\))\)$/.exec(value)
   if (relative) {
     const [r, g, b, alpha] = parseColor(tokens, relative[1]!, scheme, depth)
-    return [...paintedRgb({ l: Number(relative[2]), c: Number(relative[3]), h: hexToOklch(toHex([r, g, b])).h + Number(relative[4] ?? 0) }), alpha]
+    return [...paintedRgb({ l: Number(relative[2]), c: Number(relative[3]), h: rgbToOklch([r, g, b]).h + Number(relative[4] ?? 0) }), alpha]
   }
   const mix = /^color-mix\(\s*in srgb\s*,(.+)\)$/s.exec(value)
   if (mix) return mixColors(tokens, value, mix[1]!, scheme, depth)

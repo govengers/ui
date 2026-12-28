@@ -19,8 +19,11 @@ export function toHex(rgb: readonly number[]): string {
   return `#${rgb.map(v => Math.round(Math.min(Math.max(v, 0), 255)).toString(16).padStart(2, '0')).join('')}`
 }
 
-export function hexToOklch(hex: string): Oklch {
-  const [r, g, b] = parseHex(hex).map(v => toLinear(v / 255)) as Rgb
+export const hexToOklch = (hex: string): Oklch => rgbToOklch(parseHex(hex))
+
+/** Of channels from 0 to 255, whole or not: a colour that was mixed keeps its hue also where it is nearly black. */
+export function rgbToOklch(rgb: Rgb): Oklch {
+  const [r, g, b] = rgb.map(v => toLinear(v / 255)) as Rgb
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
   const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
   const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)

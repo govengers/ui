@@ -6,7 +6,7 @@ import { readTokens } from '../contrast-core'
 import { problems, type Brand } from './brand'
 import { run } from './derive'
 import { candidates, draft, face, type Seen } from './measure'
-import { distance, hexToOklch, oklchToHex } from './oklch'
+import { distance, hexToOklch, oklchToHex, rgbToOklch } from './oklch'
 import { blends, standOff } from './preset'
 
 const sheet = (colours: Brand['colours'], more: Partial<Brand> = {}): string => JSON.stringify({ name: 'test-brand', sources: ['test'], colours, ...more })
@@ -23,6 +23,8 @@ const light = (css: string, token: string): string => new RegExp(`${token}: ligh
 describe('brand derivation', () => {
   test('hex to OKLCH and back is the same colour', () => {
     for (const hex of ['#000000', '#ffffff', '#e30613', '#39ff14', '#8c8c8c', '#001e50']) expect(oklchToHex(hexToOklch(hex))).toBe(hex)
+    // A mix of red that is nearly black is still red.
+    expect(Math.abs(rgbToOklch([0.255, 0, 0]).h - hexToOklch('#ff0000').h)).toBeLessThan(0.1)
   })
 
   // run() throws when one pair misses its minimum. 24 looks are worked out for each brand: slow where much else runs.

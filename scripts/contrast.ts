@@ -39,13 +39,17 @@ export function undeclaredPairs(source: string): { fg: string; bg: string; selec
   for (const rule of styleRules(styles.replace(/\/\*[\s\S]*?\*\//g, ''))) {
     let fg: string | undefined
     let bg: string | undefined
-    // The last declaration of a property wins, as in the cascade; a value that does not start with a token is no pair.
+    const firm = new Set<string>()
+    // The last declaration of a property wins, as in the cascade, unless one before it is `!important`; a value that does not start with a token is no pair.
     for (const declaration of rule.body.split(';')) {
       const match = /^\s*([\w-]+)\s*:\s*(.*?)\s*$/s.exec(declaration)
       if (!match) continue
       const token = /^var\(\s*(--ui-[\w-]+)\s*[,)]/.exec(match[2]!)?.[1]
-      if (match[1] === 'color') fg = token
-      else if (match[1] === 'background' || match[1] === 'background-color') bg = token
+      const property = match[1] === 'background-color' ? 'background' : match[1]!
+      if (/!\s*important$/.test(match[2]!)) firm.add(property)
+      else if (firm.has(property)) continue
+      if (property === 'color') fg = token
+      else if (property === 'background') bg = token
     }
     if (fg && bg && !known.some(pair => pair.fg === fg && pair.bg === bg)) out.push({ fg, bg, selector: rule.selector })
   }

@@ -28,6 +28,10 @@ describe('contrast', () => {
     expect(resolve(tokens, '--ui-bg', 'light')).toEqual([255, 255, 255])
   })
 
+  test('the last one of a block counts without its semicolon', () => {
+    expect([...readTokens(':root { --ui-link: #111111; --ui-link: var(--ui-bg) }')]).toEqual([['--ui-link', 'var(--ui-bg)']])
+  })
+
   test('lays a mix with transparent on what is under it, and refuses it without', () => {
     const tokens = readTokens(':root { --ui-ink: light-dark(#000000, #ffffff); --ui-track: color-mix(in srgb, var(--ui-ink) 20%, transparent); --ui-shine: color-mix(in srgb, var(--ui-track) 50%, transparent); }')
     expect(resolve(tokens, '--ui-track', 'light', [255, 255, 255])).toEqual([204, 204, 204])
@@ -183,11 +187,25 @@ describe('contrast', () => {
     for (const preset of presets) {
       const tokens = readTokens(tokensCss + '\n' + await Bun.file(`${import.meta.dir}/../ui/presets/${preset}`).text())
       for (const scheme of ['light', 'dark'] as const) {
-        for (const [pressed, hover] of [['--ui-accent-active', '--ui-accent-hover'], ['--ui-danger-fill-active', '--ui-danger-fill-hover'], ['--ui-surface-3', '--ui-surface-2'], ['--ui-button-press', '--ui-button-hover']]) {
+        for (const [pressed, hover] of [['--ui-accent-active', '--ui-accent-hover'], ['--ui-primary-active', '--ui-primary-hover'], ['--ui-danger-fill-active', '--ui-danger-fill-hover'], ['--ui-surface-3', '--ui-surface-2'], ['--ui-button-press', '--ui-button-hover']]) {
           const under = resolve(tokens, '--ui-surface', scheme)
           const step = contrast(resolve(tokens, pressed!, scheme, under), resolve(tokens, hover!, scheme, under))
           expect([preset, scheme, pressed, step > 1.03]).toEqual([preset, scheme, pressed, true])
         }
+      }
+    }
+  })
+
+  test('the words of a chosen Button are read under the pointer, too, in every preset and theme', async () => {
+    const button = await Bun.file(`${import.meta.dir}/../ui/Button/Button.vue`).text()
+    const ground = /\[aria-pressed="true"\]:not\(\[data-variant="primary"\]\):hover[^{]*\{ background: ([^;]+);/.exec(button)![1]!
+    expect(ground).toStartWith('color-mix(in srgb, var(--ui-current)')
+    const tokensCss = await Bun.file(`${import.meta.dir}/../ui/tokens.css`).text()
+    for (const preset of [...new Bun.Glob('*.css').scanSync(`${import.meta.dir}/../ui/presets`)].sort()) {
+      const tokens = readTokens(`${tokensCss}\n${await Bun.file(`${import.meta.dir}/../ui/presets/${preset}`).text()}\n:root { --ui-hovered: ${ground}; }`)
+      for (const scheme of ['light', 'dark'] as const) {
+        const ratio = contrast(resolve(tokens, '--ui-on-current', scheme), resolve(tokens, '--ui-hovered', scheme, resolve(tokens, '--ui-surface', scheme)))
+        expect([preset, scheme, ratio >= 4.5 || ratio]).toEqual([preset, scheme, true])
       }
     }
   })
@@ -260,6 +278,8 @@ describe('contrast', () => {
       .outer { background: var(--ui-accent-soft); .inner { color: var(--ui-muted); } }
     `
     expect(undeclaredPairs(css)).toEqual([])
+    // The one that is `!important` is painted, whatever comes after it.
+    expect(undeclaredPairs('.x { color: var(--ui-surface); background: var(--ui-bg) !important; background: var(--ui-ink); }')).toEqual([{ fg: '--ui-surface', bg: '--ui-bg', selector: '.x' }])
   })
 })
 
