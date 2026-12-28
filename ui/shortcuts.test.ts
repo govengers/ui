@@ -190,6 +190,13 @@ describe('two keys after each other', () => {
     press('i')
     expect(ran).toEqual(['i'])
   })
+  test('the same letter twice is two presses, and not one that is held', () => {
+    page(does({ keys: 'g g', repeat: true }))
+    press('g')
+    expect([press('g', { repeat: true }), press('g', { repeat: true }), ran.length]).toEqual([true, true, 0])
+    press('g')
+    expect(ran).toEqual(['g g'])
+  })
   test('begun in one part of the page they do not end in another, that came meanwhile', async () => {
     ran = []
     const at = ref('one')
@@ -383,6 +390,13 @@ describe('other keyboards', () => {
     press('/', { shiftKey: true, code: 'Digit7' })
     expect(ran).toEqual([])
   })
+  test('nor is what AltGr writes the letter on the key', () => {
+    page(does('e', 'mod+e', 'alt+e', 'mod+n' as Keys))
+    press('€', { ctrlKey: true, altKey: true, altGraph: true, code: 'KeyE' })
+    press('€', { altGraph: true, code: 'KeyE' })
+    press('Dead', { altGraph: true, code: 'KeyN' })
+    expect(ran).toEqual([])
+  })
   test('the digits of a French one, with and without Shift', () => {
     page(does('1'))
     press('&', { code: 'Digit1' })
@@ -398,7 +412,9 @@ describe('other keyboards', () => {
     press('y', { ctrlKey: true })
     press('∆', { altKey: true, code: 'KeyJ' })
     press('Dead', { altKey: true, code: 'KeyN' })
-    expect(ran).toEqual(['mod+k', 'ctrl+y', 'alt+j', 'alt+n'])
+    // Firefox calls Option AltGraph.
+    press('∆', { altKey: true, altGraph: true, code: 'KeyJ' })
+    expect(ran).toEqual(['mod+k', 'ctrl+y', 'alt+j', 'alt+n', 'alt+j'])
   })
 })
 

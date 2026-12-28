@@ -147,6 +147,9 @@ export function worksNow(keys: Keys): boolean {
 
 export const isApple = (): boolean => /mac|iphone|ipad|ipod/i.test((navigator as { userAgentData?: { platform?: string } }).userAgentData?.platform || navigator.platform)
 
+/** The key that writes signs, which Windows reports as Ctrl and Alt. Firefox says the same of Option on a Mac: that one is Alt. */
+const altGr = (event: KeyboardEvent): boolean => !isApple() && event.getModifierState('AltGraph')
+
 /**
  * What was pressed, best guess first. What came out counts, so a letter is where the keyboard has it. On
  * a Greek or Russian layout, with Alt on a Mac and for the digits of a French one, where nothing we
@@ -154,7 +157,8 @@ export const isApple = (): boolean => /mac|iphone|ipad|ipod/i.test((navigator as
  */
 function namesOf(event: KeyboardEvent): string[] {
   const key = event.key === ' ' ? 'space' : event.key.toLowerCase()
-  if (/^[a-z0-9]$/.test(key)) return [key]
+  // With AltGr somebody writes a sign: the euro on the E is no E.
+  if (/^[a-z0-9]$/.test(key) || altGr(event)) return [key]
   const [, letter, digit] = /^(?:Key([A-Z])|Digit(\d))$/.exec(event.code) ?? []
   const place = letter !== undefined && (event.altKey || key === 'dead' || key.charCodeAt(0) > 127) ? letter.toLowerCase() : digit !== undefined && !event.shiftKey ? digit : undefined
   return place === undefined ? [key] : [key, place]
@@ -163,8 +167,7 @@ function namesOf(event: KeyboardEvent): string[] {
 function matches({ modifiers, key }: Pressed, name: string, event: KeyboardEvent): boolean {
   if (key !== name) return false
   const wants = (modifier: string): boolean => modifiers.includes(modifier)
-  // AltGr writes signs, and Windows reports it as Ctrl and Alt.
-  const writes = event.getModifierState('AltGraph')
+  const writes = altGr(event)
   const [ctrl, alt] = [event.ctrlKey && !writes, event.altKey && !writes]
   if (ctrl !== (wants('ctrl') || (wants('mod') && !isApple())) || event.metaKey !== (wants('mod') && isApple())) return false
   // Shift and Alt are how some layouts make a sign, and Shift how a French one makes a digit.
@@ -231,7 +234,8 @@ function find(target: Element, event: KeyboardEvent): Found | 'begun' | undefine
       if (own) return own
       continue
     }
-    const second = begun && best(all.filter(({ entry, presses }) => presses.length === 2 && begun!.by.includes(entry) && presses[0]!.key === begun!.name && matches(presses[1]!, name, event)))
+    // A second press ends the pair, not the first one that is held: "g g".
+    const second = begun && !event.repeat && best(all.filter(({ entry, presses }) => presses.length === 2 && begun!.by.includes(entry) && presses[0]!.key === begun!.name && matches(presses[1]!, name, event)))
     if (second) return second
     const only = best(all.filter(({ presses }) => presses.length === 1 && matches(presses[0]!, name, event)))
     if (only) return only
