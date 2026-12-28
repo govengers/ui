@@ -119,6 +119,15 @@ describe('what is not there', () => {
     expect(text((await open('/?part=XX-1')).root, 'main')).toContain('There is no part XX-1')
   })
 
+  test('without a connection the sum is not that of other ticks', async () => {
+    const { root, engine } = await open()
+    engine.show('offline')
+    await press(root.querySelector<HTMLInputElement>('[name="fix-transfer"]'))
+    expect(text(root, '.sum')).toStartWith('No fix picked.')
+    await new Promise((resolve) => setTimeout(resolve, 1050))
+    expect(text(root, '.sum')).toBe('Not worked out yet: the plan does not answer.')
+  })
+
   test('a refused step leaves everything as it is and says so', async () => {
     const { root } = await open('/', { show: 'refuse' })
     await press(main(root))

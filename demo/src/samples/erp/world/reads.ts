@@ -54,7 +54,7 @@ export interface ShortageDetail {
   moves: { source: string; quantity: number }[][]
   fixes: ShownFix[]; cheapest: FixKind[]
   /** With the ticked fixes; null while none is. */
-  draft: { balance: number[]; cost: number; short: number; late: number; lateTotal: number; overload: Overload[] } | null
+  draft: { fixes: FixKind[]; balance: number[]; cost: number; short: number; late: number; lateTotal: number; overload: Overload[] } | null
   orders: HeldUp[]
 }
 export function shortageDetail({ tables }: Context, { item, fixes = '' }: { item: string; fixes?: string }): ShortageDetail {
@@ -87,6 +87,7 @@ export function shortageDetail({ tables }: Context, { item, fixes = '' }: { item
     }),
     cheapest: offered.length > 0 ? cheapest(tables, item, offered) : [],
     draft: after === undefined ? null : {
+      fixes: picks.map((fix) => fix.key),
       balance: after.coverage.find((each) => each.item === item)!.balance, cost: sum(picks, (fix) => fix.cost), short: after.coverage.find((each) => each.item === item)!.short,
       late: orders.filter((each) => each.then.late > 0).length, lateTotal: sum(orders.filter((each) => each.then.late > 0), (each) => each.total),
       overload: overload(after),

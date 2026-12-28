@@ -109,7 +109,7 @@ useShortcuts(() => t('erp.shortages.title'), () => [
     </section>
   </article>
   <PaneFoot v-if="detail.shortage">
-    <FixBar class="lead" :detail="detail" />
+    <FixBar class="lead" :detail="detail" :picks="picks" />
     <Button v-if="other" class="go" :disabled="locked || busy" @click="other.run?.()">{{ other.label }}</Button>
     <Button v-if="main" class="go" variant="primary" data-next :data-action="main.action" :to="main.to" :disabled="locked" :loading="busy" @click="main.run?.()">{{ main.label }}</Button>
   </PaneFoot>

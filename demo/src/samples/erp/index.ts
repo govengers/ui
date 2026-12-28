@@ -35,7 +35,7 @@ const routes: RouteRecordRaw[] = [
       { path: ':id', name: 'purchasing.detail', component: () => import('./purchasing/PurchasePage.vue'), props: true },
     ],
   },
-  { path: '/stock', name: 'stock', component: () => import('./stock/StockPage.vue'), meta: { title: 'erp.nav.stock' } },
+  { path: '/stock', name: 'stock', component: () => import('./stock/StockPage.vue'), meta: { title: 'erp.stock.title' } },
 ]
 
 /** The areas in their order; phones show the first four as tabs. */
