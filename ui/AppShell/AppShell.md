@@ -125,6 +125,9 @@ with `--ui-bg` as its ground and no line (`--ui-nav-edge`) the current area open
 the bell in a bar of that ground `--ui-nav-signal`. Sizes are
 `--ui-topbar-h`, `--ui-sidebar-w`, `--ui-sidebar-rail-w`, `--ui-tiles-w`, `--ui-dock-w`, `--ui-tabbar-h`.
 
+A look may wish the head of a page in the margin beside it (`--ui-header-place`). The shell grants it with the
+layout `top` from 72rem on, while there is neither a `navList` nor a `dock` (`data-margin`).
+
 ## Gotchas
 
 - It sets `--ui-sticky-top` and `--ui-sticky-bottom` for whatever sticks inside the page. A scroll box of

@@ -6,10 +6,13 @@ import { scroller } from '../beyond'
 /** phone: tabs at the bottom, up to 48rem. rail: names under icons, up to 64rem. wide: everything. */
 export type ShellSize = 'phone' | 'rail' | 'wide'
 
+const inRem = (width: number): number => width / (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16)
 const sizeAt = (width: number): ShellSize => {
-  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
-  return width <= 48 * rem ? 'phone' : width <= 64 * rem ? 'rail' : 'wide'
+  const rem = inRem(width)
+  return rem <= 48 ? 'phone' : rem <= 64 ? 'rail' : 'wide'
 }
+/** From here on a page can spare a margin for its head and a table beside it still has its columns. */
+const hasMargin = (width: number): boolean => inRem(width) >= 72
 
 /**
  * The shell's form, whether it is the page itself, and the height of the banner that stays.
@@ -20,6 +23,7 @@ const sizeAt = (width: number): ShellSize => {
  */
 export function useShellSize(shell: Readonly<Ref<HTMLElement | null>>, foldable: () => boolean, key: string) {
   const room = ref<ShellSize>(sizeAt(window.innerWidth))
+  const margin = ref(hasMargin(window.innerWidth))
   const folded = ref(stored(key))
   const canFold = computed(() => room.value === 'wide' && foldable())
   const size = computed<ShellSize>(() => canFold.value && folded.value ? 'rail' : room.value)
@@ -35,7 +39,9 @@ export function useShellSize(shell: Readonly<Ref<HTMLElement | null>>, foldable:
   function measure(): void {
     const element = shell.value
     if (!element) return
-    room.value = sizeAt(element.offsetWidth || window.innerWidth)
+    const width = element.offsetWidth || window.innerWidth
+    room.value = sizeAt(width)
+    margin.value = hasMargin(width)
     banner.value = element.querySelector<HTMLElement>(stays)?.offsetHeight ?? 0
   }
   /** Banners come and go inside the slot: the one that stays is observed when it is there. */
@@ -100,7 +106,7 @@ export function useShellSize(shell: Readonly<Ref<HTMLElement | null>>, foldable:
   function onFocusin(event: FocusEvent): void {
     if (box && box.scrollTop !== place && (event.target as Element).closest('[data-sticks], [data-stays]')) box.scrollTo({ top: place, behavior: 'instant' })
   }
-  return { onFocusin, size, room, page, banner, canFold, folded, fold }
+  return { onFocusin, size, room, margin, page, banner, canFold, folded, fold }
 }
 
 function stored(key: string): boolean {

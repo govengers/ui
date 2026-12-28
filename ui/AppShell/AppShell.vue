@@ -53,7 +53,7 @@ const slots = defineSlots<{
 const { t } = useI18n()
 const shell = ref<HTMLElement | null>(null)
 const main = ref<HTMLElement | null>(null)
-const { onFocusin, size, room, page, banner, canFold, folded, fold } = useShellSize(shell, () => !props.bare && props.nav.length > 0 && (props.layout === 'bar' || props.layout === 'sidebar'), `${props.remember ?? 'ui.nav'}.column`)
+const { onFocusin, size, room, margin, page, banner, canFold, folded, fold } = useShellSize(shell, () => !props.bare && props.nav.length > 0 && (props.layout === 'bar' || props.layout === 'sidebar'), `${props.remember ?? 'ui.nav'}.column`)
 const foldWord = computed(() => t(folded.value ? 'ui.navUnfold' : 'ui.navFold'))
 useShortcuts(() => t('ui.shortcutsEverywhere'), () => canFold.value ? [{ keys: 'mod+b', label: foldWord.value, run: foldColumn }] : [])
 
@@ -93,6 +93,7 @@ function skip(): void {
     :data-size="size"
     :data-bare="bare || undefined"
     :data-whole="page || undefined"
+    :data-margin="(margin && inBar && !bare && !$slots.navList && !$slots.dock) || undefined"
     :data-dock-over="room !== 'wide' || undefined"
     :data-dock-collapsed="dockCollapsed || undefined"
     :style="{ '--ui-shell-banner': `${banner}px` }"

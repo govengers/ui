@@ -57,6 +57,24 @@ async function shell(nav: NavEntry[], { at = desktop, path = '/area-1', slots = 
   await settle()
   return view.root
 }
+test('a page has a margin for its head only under a bar with the areas, on a wide screen, with nothing beside it', async () => {
+  const root = await shell(areas(3), { layout: 'top' })
+  const granted = () => root.querySelector('.ui-app-shell')!.hasAttribute('data-margin')
+  expect(granted()).toBe(true)
+  await resize(1100)
+  expect(granted()).toBe(false)
+  await resize(desktop)
+  for (const slot of ['dock', 'navList']) {
+    state.slots = [slot]
+    await settle()
+    expect([slot, granted()]).toEqual([slot, false])
+  }
+  state.slots = []
+  state.props['layout'] = 'sidebar'
+  await settle()
+  expect(granted()).toBe(false)
+})
+
 /** Another width: the browser's notice after the layout. */
 async function resize(at: number): Promise<void> {
   width = at

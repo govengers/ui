@@ -244,8 +244,10 @@
 .ui-app-shell__main { flex: 1; min-width: 0; overflow-x: clip; outline: none; }
 /* Without areas there is no edge to stand on: a narrow page stands in the middle. */
 .ui-app-shell[data-bare] .ui-app-shell__main > :deep(.ui-page[data-width="content"]) { max-width: calc(var(--ui-content-max) + 2 * var(--ui-page-p)); padding-inline-end: var(--ui-page-p); }
-/* A look that sets the head of a page in the margin has no room for it beside a column or a dock, nor a use without areas. */
-.ui-app-shell:is([data-bare], :has(> .ui-app-shell__dock, > .ui-app-shell__frame > .ui-app-shell__side)) { --ui-header-place: above; }
+/* A look may wish the head of a page in the margin (--ui-header-place). It stands there where the shell has the room: areas
+   in the bar, no list, no dock, 72rem. Page and PageHeader read what comes of it. */
+.ui-app-shell { --ui-page-head: above; }
+.ui-app-shell[data-margin] { --ui-page-head: var(--ui-header-place); }
 /* Page width="fill": the panes scroll, not the page. */
 .ui-app-shell:has(.ui-page[data-width="fill"]) { height: var(--_h); }
 .ui-app-shell:has(.ui-page[data-width="fill"]) .ui-app-shell__main { display: flex; flex-direction: column; min-height: 0; }
