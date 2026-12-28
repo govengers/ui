@@ -9,8 +9,8 @@ import Field from '../../Field/Field.vue'
 import Icon from '../../Icon/Icon.vue'
 import RadioGroup from '../../RadioGroup/RadioGroup.vue'
 import Textarea from '../../Textarea/Textarea.vue'
-import { dueIn } from '../../due'
-import { formatAge, formatDateTime, formatTime } from '../../format'
+import { doneAt, dueIn } from '../../due'
+import { formatAge } from '../../format'
 import { useNow } from '../../now'
 import { useSteady } from '../../steady'
 import { useSubmit } from '../../submit'
@@ -143,11 +143,6 @@ watch(state, async (after, before) => {
 })
 const steady = useSteady(() => [state.value, refusing.value])
 
-function when(at: string): string {
-  const [date, today] = [new Date(at), now.value]
-  if (date.toDateString() === today.toDateString()) return formatTime(at, locale.value)
-  return formatDateTime(at, locale.value, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', ...(date.getFullYear() === today.getFullYear() ? {} : { year: 'numeric' }) })
-}
 const result = computed(() => {
   const { by, at, choice } = given.value
   const label = props.choices?.find(({ key }) => key === choice)?.label
@@ -158,7 +153,7 @@ const result = computed(() => {
     expired: t('ui.decisionExpired'),
     withdrawn: by ? t('ui.withdrawnBy', { by }) : t('ui.withdrawn'),
   }[state.value]
-  return at ? `${words}, ${when(at)}` : words
+  return at ? `${words}, ${doneAt(at, locale.value, now.value)}` : words
 })
 const signs = { open: 'clock', approved: 'check', declined: 'x', expired: 'clock', withdrawn: 'undo-2' } as const
 const options = computed(() => props.choices?.map(({ key, label, description }) => ({ value: key, label, ...(description ? { description } : {}) })) ?? [])

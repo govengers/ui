@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { dueIn } from './due'
+import { doneAt, dueIn } from './due'
 
 /** Tuesday, 12 January 2027, 09:42 by the reader's clock. */
 const now = new Date(2027, 0, 12, 9, 42)
@@ -24,4 +24,12 @@ describe('dueIn', () => {
     expect(dueIn(at(11, 10), 'de', now)).toEqual({ text: 'gestern, 10:00', state: 'late' })
     expect(dueIn(at(20, 10), 'de', now).text).toBe('20.01.2027, 10:00')
   })
+})
+
+test('doneAt: the day only when it was another one, the year only when it was another one', () => {
+  expect(doneAt(at(12, 8, 5), 'de', now)).toBe('08:05')
+  expect(doneAt(at(5, 14, 20), 'en', now)).toBe('Jan 5, 2:20 PM')
+  expect(doneAt(at(5, 14, 20), 'en', now, true)).toBe('Jan 5')
+  expect(doneAt(at(12, 8, 5), 'de', now, true)).toBe('08:05')
+  expect(doneAt(new Date(2026, 11, 16, 14, 20).toISOString(), 'en', now)).toBe('Dec 16, 2026, 2:20 PM')
 })

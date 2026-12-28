@@ -29,3 +29,15 @@ export function dueIn(due: string, locale: string, at: Date = now()): Due {
   if (Math.abs(days) === 1) return { text: `${named}, ${formatTime(date, locale)}`, state }
   return { text: formatDateTime(date, locale), state }
 }
+
+/**
+ * When something was done, in as few words as say it: "14:20" today, else "16 Dec, 14:20", with the year
+ * once it is another one. `days` leaves the time out where it was another day: "16 Dec".
+ */
+export function doneAt(at: string, locale: string, today: Date = now(), days = false): string {
+  const date = new Date(at)
+  const time = formatTime(date, locale)
+  if (day(date) === day(today)) return time
+  const which = formatDateTime(date, locale, { day: 'numeric', month: 'short', ...(date.getFullYear() === today.getFullYear() ? {} : { year: 'numeric' }) })
+  return days ? which : `${which}, ${time}`
+}

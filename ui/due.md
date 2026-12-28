@@ -57,6 +57,12 @@ const until = computed(() => dueIn(order.due, locale.value, now.value))
 // t('ui.due', { when: until.value.text }) says "due in 3 days"
 ```
 
+## doneAt
+
+`doneAt(at, locale, now)` is the other direction: when something was done, "14:20" today, "16 Dec, 14:20" on another
+day, with the year once that is another one. For a line that has to stay short: "Approved by Ruth
+Zellmer, 14:20". With `true` as its last argument another day stands without the time: "since 16 Dec".
+
 ## Texts
 
 `ui.due`, "due {when}", for the piece that shows it; `due.ts` itself says none.
