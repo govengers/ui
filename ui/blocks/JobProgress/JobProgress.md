@@ -141,5 +141,5 @@ row), progress steps are not.
   open (a page without a live read leaves the socket idle: only Retry brings the result then).
 - `progress` is `null` until the attempt's first report and again after a claim: the bar is
   indeterminate then, never 0 %. A failed job keeps the progress of its last attempt.
-- Copies before D75 read `resultRoute` from the job row and `progress` as a number: a re-copy
-  needs the page's `resultRoute` function instead.
+- An older copy reads `resultRoute` from the job row and `progress` as a number: a re-copy needs
+  the page's `resultRoute` function instead.
