@@ -20,7 +20,7 @@ defineProps<{ page: Pick<ShownDocument, 'paper' | 'file' | 'state'> | undefined;
 .words { display: grid; min-inline-size: 0; }
 .title, .note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .title { font-weight: var(--ui-weight-semibold); }
-/* On a phone the name has two lines before it is cut: it is what one looks for. */
-@container (max-width: 33.99rem) { .title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; } }
 .note { color: var(--ui-ink-2); font-weight: 400; font-size: var(--ui-text-sm); }
+/* Where it is narrow the name has two lines before it is cut: it is what one looks for. */
+@container (max-width: 44rem) { .title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; } .note { white-space: normal; } }
 </style>
