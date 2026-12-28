@@ -29,7 +29,7 @@ const orders = computed(() => new Map(all.value.map((each) => [each.supplier, or
 const groups = computed(() => all.value.map(({ supplier, name }) => ({ key: supplier, label: name })))
 const columns = computed((): TableColumn[] => [
   { key: 'name', label: t('erp.buy.item') },
-  { key: 'missing', label: t('erp.buy.reason'), wrap: true },
+  { key: 'missing', label: t('erp.buy.reason'), wrap: true, from: 54 },
   { key: 'orderBy', label: t('erp.buy.orderBy'), from: 54 },
   { key: 'quantity', label: t('erp.buy.quantity'), align: 'end', edit: true, width: '9rem' },
   { key: 'price', label: t('erp.buy.price'), align: 'end', hideOnPhone: true, from: 58 },
@@ -55,8 +55,11 @@ function freightOf(supplier: string): string {
   <Table v-else :columns="columns" :rows="rows" row-key="id" group-by="supplier" :groups="groups" group-totals-only :loading="read.data.value === undefined" :loading-rows="6" :caption="t('erp.buy.tab.order')">
     <template #total-sum="{ group }"><PlaceOrder v-if="group" :order="orders.get(String(group.key))!" :urgent="isUrgent(String(group.key))" :freight="freightOf(String(group.key))" @placed="forget" /></template>
     <template #total-missing="{ group }"><span class="freight">{{ freightOf(String(group!.key)) }}</span></template>
-    <template #cell-name="{ row }"><span class="item"><Checkbox :model-value="pickOf(row).take" :name="`take-${row.item}`" :label="row.name" @update:model-value="set(row.item, { take: $event === true })" /><small><RecordLink :id="row.item" /></small></span></template>
-    <template #cell-missing="{ row }"><span class="why"><span :data-short="row.reason === 'short' || undefined">{{ reason(row) }}</span><span class="when" :data-today="row.today || undefined">{{ when(row) }}</span></span></template>
+    <template #cell-name="{ row }"><span class="item"><Checkbox :model-value="pickOf(row).take" :name="`take-${row.item}`" :label="row.name" @update:model-value="set(row.item, { take: $event === true })" /><small><RecordLink :id="row.item" /></small></span>
+      <!-- With less room for columns it stands under the name, with the day. -->
+      <span class="why"><span :data-short="row.reason === 'short' || undefined">{{ row.reason === 'short' ? reason(row) : t('erp.stock.lastsLow', { day: words.day(row.day) }) }}</span><span :data-today="row.today || undefined">{{ row.today ? t('erp.shortages.orderToday') : t('erp.shortages.orderBy', { day: words.day(row.orderBy) }) }}</span></span>
+    </template>
+    <template #cell-missing="{ row }"><span :data-short="row.reason === 'short' || undefined">{{ reason(row) }}</span></template>
     <template #cell-orderBy="{ row }"><span :data-today="row.today || undefined">{{ when(row) }}</span></template>
     <template #cell-quantity="{ row }">
       <Field :label="t('erp.buy.quantityOf', { name: row.name })" hide-label class="quantity"><NumberField :model-value="pickOf(row).quantity" size="sm" block :name="`quantity-${row.item}`" :unit="words.unit(row.unit)" :min="row.least" :pack="row.multiple > 1 ? row.multiple : undefined" :disabled="!pickOf(row).take" @update:model-value="set(row.item, { quantity: $event })" /></Field>
@@ -75,8 +78,6 @@ function freightOf(supplier: string): string {
 small { color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
 [data-short], [data-today] { color: var(--ui-warning-ink); }
 [data-today] { font-weight: var(--ui-weight-medium); }
-/* Until when to order has a column of its own where there is room for one. */
-.why { display: inline-flex; flex-wrap: wrap; column-gap: var(--ui-space-2); }
-.when { white-space: nowrap; }
-@container (min-width: 54rem) { .when { display: none; } }
+.why { display: flex; flex-wrap: wrap; column-gap: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); white-space: normal; }
+@container (min-width: 54rem) { .why { display: none; } }
 </style>

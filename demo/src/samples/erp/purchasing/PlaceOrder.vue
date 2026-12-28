@@ -47,11 +47,13 @@ async function place(): Promise<void> {
 <style scoped>
 .place { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--ui-space-1) var(--ui-space-4); font-family: var(--ui-font-sans); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
 .refused { flex-basis: 100%; color: var(--ui-danger); white-space: normal; }
-.freight { display: none; color: var(--ui-ink-2); }
-/* On a phone it has the line under the name of the supplier. */
+/* Without a column of its own it stands under the button, and on a phone beside it, under the name of the supplier. */
+.freight { order: 1; flex: 1 1 100%; max-width: 12rem; color: var(--ui-ink-2); text-wrap: balance; white-space: normal; }
+@container (min-width: 54rem) { .freight { display: none; } }
+@container (max-width: 53.99rem) { .place { padding-block: var(--ui-space-1); } }
 @container (max-width: 34rem) {
   .place { width: calc(100cqi - 2 * var(--ui-table-inset)); justify-content: space-between; padding-block-end: var(--ui-space-2); white-space: normal; text-align: start; }
-  .freight { display: inline; }
+  .freight { order: 0; flex: 0 1 auto; max-width: none; }
   /* On the same side, whether the freight leaves room beside it or not. */
   .place > :last-child { margin-inline-start: auto; }
 }
