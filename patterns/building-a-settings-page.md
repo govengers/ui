@@ -1,7 +1,8 @@
 ---
 name: Building a settings page
 tier: pattern
-intent: [settings, preferences, configuration page, profile page, account page]
+line: Settings as one small form per topic, each with its own Save
+intent: [preferences, profile page, settings, configuration page, account page]
 uses: [SettingsPage, Card, DetailForm, LiveForm, Tabs, Switch, Select, RadioGroup]
 livewire: true
 status: ready

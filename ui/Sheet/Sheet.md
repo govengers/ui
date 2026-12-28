@@ -1,7 +1,9 @@
 ---
 name: Sheet
 tier: primitive
-intent: [sheet, side panel, drawer, slide-over, bottom sheet, detail panel, edit panel, filter panel]
+group: Overlays
+line: Panel from the side, on phones from the bottom
+intent: [drawer, side panel, slide-over, bottom sheet, sheet, detail panel, edit panel, filter panel]
 uses: [Button, Icon]
 livewire: false
 status: ready
@@ -13,6 +15,17 @@ laws: []
 A panel that slides in from the right (or left) edge on desktop and up from the bottom on phones.
 The native `<dialog>` with `showModal()`, like `Dialog`: focus trap, Escape and focus return come
 from the platform. Use it for content too long for a dialog: an edit form, a detail view, filters.
+
+## When to use it
+
+- Content too long for a dialog that belongs to the page behind it: an edit form, details, filters.
+
+## Use something else when
+
+- A decision or a short form: [Dialog](../Dialog/Dialog.md).
+- One record with previous and next: [DetailDrawer](../blocks/DetailDrawer/DetailDrawer.md).
+- A chat beside a page that stays usable: [AgentDock](../blocks/AgentDock/AgentDock.md) in the
+  `dock` slot of [AppShell](../AppShell/AppShell.md).
 
 ## Load
 

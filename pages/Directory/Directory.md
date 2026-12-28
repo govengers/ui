@@ -1,7 +1,9 @@
 ---
 name: Directory
 tier: page
-intent: [directory, card grid, gallery, customers as cards, people list, member list, project overview, contact cards]
+group: Pages
+line: Records as cards, with tabs, search and pages
+intent: [card grid, gallery, people list, contact cards, directory, customers as cards, member list, project overview]
 uses: [Page, PageHeader, Avatar, Badge, Banner, Button, Card, EmptyState, Icon, Input, Pagination, Skeleton, Tabs, format]
 livewire: true
 status: ready
@@ -12,6 +14,16 @@ laws: [law-of-similarity, chunking]
 
 Records as cards instead of table rows, with status tabs, a search and pages: for things people
 recognise by name or face (members, customers, projects).
+
+## When to use it
+
+- People look for one thing they know by name or face: members, customers, projects.
+
+## Use something else when
+
+- Comparing columns, sorting, several filters or changing many at once:
+  [ListPage](../ListPage/ListPage.md).
+- A list inside another page: [SearchTable](../../ui/blocks/SearchTable/SearchTable.md).
 
 ## Load
 
@@ -29,11 +41,6 @@ Do not load:
 | `Directory.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
 | other pieces | one piece per need |
 
-
-## When this one
-
-People look for one record they know. Records compared by columns, sorted, filtered by several
-fields or acted on in bulk are a `ListPage`.
 
 ## States
 

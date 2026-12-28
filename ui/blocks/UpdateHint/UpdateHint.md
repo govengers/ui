@@ -1,7 +1,9 @@
 ---
 name: UpdateHint
 tier: block
-intent: [update available, new version deployed, reload to update, stale bundle, refresh the app, version check]
+group: Messages
+line: Notice that a newer version is deployed, with Reload
+intent: [new version, reload to update, stale bundle, update available, new version deployed, refresh the app, version check]
 uses: [Banner, Button]
 livewire: true
 status: ready
@@ -16,6 +18,15 @@ every `interval`, when the tab becomes visible and when the socket reconnects (a
 the server, so every client reconnects), at most once a minute (half the interval when that
 is shorter); a trigger inside that gap runs at its end, so a reconnect is never dropped. An info banner with Reload; a
 dismissed hint stays away until the server reports yet another version. Never reloads by itself.
+
+## When to use it
+
+- Once in the shell, where people keep the tab open for days. It never reloads by itself.
+
+## Use something else when
+
+- What the new version brings: [WhatsNew](../WhatsNew/WhatsNew.md).
+- A lost connection: [ConnectionBanner](../ConnectionBanner/ConnectionBanner.md).
 
 ## Load
 

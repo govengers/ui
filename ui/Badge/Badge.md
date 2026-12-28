@@ -1,7 +1,9 @@
 ---
 name: Badge
 tier: primitive
-intent: [badge, status label, count, tag, chip, pill, status dot]
+group: Surfaces
+line: Small label for a status, a count or a tag
+intent: [chip, pill, status dot, badge, status label, count, tag]
 uses: []
 livewire: false
 status: ready
@@ -12,6 +14,18 @@ laws: [aesthetic-usability-effect, law-of-pragnanz, law-of-similarity, von-resto
 
 An inline label for a status, a count or a tag. Five soft variants, two sizes, an optional
 leading dot in the variant's strong colour, square or pill corners.
+
+## When to use it
+
+- A state someone has to notice in a list or beside a title: "Overdue", "On hold".
+- The normal case is plain text; a badge on every row says nothing.
+
+## Use something else when
+
+- Something to press or to remove: [Button](../Button/Button.md), or the chips of
+  [FacetFilter](../blocks/FacetFilter/FacetFilter.md).
+- A state with its next steps: [WorkflowStatus](../blocks/WorkflowStatus/WorkflowStatus.md).
+- A number that matters on its own: [StatusTile](../blocks/StatusTile/StatusTile.md).
 
 ## Load
 

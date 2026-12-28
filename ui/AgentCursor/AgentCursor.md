@@ -1,7 +1,9 @@
 ---
 name: AgentCursor
 tier: primitive
-intent: [drive mode, agent cursor, visible automation, agent clicks for me, do it for me, autopilot, replay steps]
+group: Agents
+line: Visible pointer that carries out a plan on the page, step by step
+intent: [drive mode, autopilot, do it for me, agent cursor, visible automation, agent clicks for me, replay steps]
 uses: [Spotlight, agent]
 livewire: false
 status: ready
@@ -14,6 +16,16 @@ Drive mode made visible (D25, D27): a pointer moves to each target of a `DrivePl
 pace, the Spotlight says what it does, clicks are real `click()`s and values are typed character
 by character. The submit of a mutating action pauses on its button until the user clicks it or
 presses Go. Any press or key outside the agent's own UI stops the plan: the user took over.
+
+## When to use it
+
+- The agent works for the person, who watches and confirms each change.
+- Any press or key of the person stops the plan.
+
+## Use something else when
+
+- The person clicks and the app only shows where: [Spotlight](../Spotlight/Spotlight.md).
+- Chat and plans together: [AgentDock](../blocks/AgentDock/AgentDock.md), which contains it.
 
 ## Load
 

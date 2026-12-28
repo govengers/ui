@@ -1,7 +1,8 @@
 ---
 name: Building a list page
 tier: pattern
-intent: [list page, table of records, search and filter, browse entities, overview page]
+line: A list page from top to bottom, with its data flow, states and deleting
+intent: [search and filter, table of records, list page, browse entities, overview page]
 uses: [ListPage, SearchTable, FacetFilter, RangePicker, ColumnsPicker, DetailDrawer, PageHeader, Tabs]
 livewire: true
 status: ready

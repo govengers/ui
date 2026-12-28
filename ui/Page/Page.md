@@ -1,7 +1,9 @@
 ---
 name: Page
 tier: layout
-intent: [page, content column, page width, page root]
+group: Frame
+line: Content column of a page with padding, width and vertical rhythm
+intent: [container, page width, page, content column, page root]
 uses: []
 livewire: false
 status: ready
@@ -13,6 +15,16 @@ laws: [aesthetic-usability-effect, law-of-proximity, occams-razor]
 The content column of every page: padding, max width and the vertical rhythm between its
 children. Every page component's root is a `Page` carrying `data-page` (D23); `ui-lint` checks
 both.
+
+## When to use it
+
+- The root of every page component; it carries `data-page`.
+- `content` for forms and settings, `page` for lists and dashboards, `full` for monitors.
+
+## Use something else when
+
+- The navigation and top bar around all pages: [AppShell](../AppShell/AppShell.md).
+- One framed part of a page: [Card](../Card/Card.md).
 
 ## Load
 

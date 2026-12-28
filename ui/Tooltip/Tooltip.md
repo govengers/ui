@@ -1,7 +1,9 @@
 ---
 name: Tooltip
 tier: primitive
-intent: [tooltip, hint, hover hint, help on hover, show the name of an icon button, describe a button, hover text]
+group: Overlays
+line: One plain sentence beside its trigger, on hover and focus
+intent: [hover hint, help text, tooltip, hint, help on hover, show the name of an icon button, describe a button, hover text]
 uses: [Popover]
 livewire: false
 status: ready
@@ -15,6 +17,17 @@ on keyboard focus. Shown by focus it stays until blur or Escape; shown by hover 
 pointer is on the trigger or the panel and leaves shortly after the pointer left both. Any press
 on the trigger, by pointer or by key, hides it. It wraps one element, or sits inside its trigger.
 Touch shows nothing, so a tooltip never carries what the user needs.
+
+## When to use it
+
+- A short addition that nobody misses on a touch screen, where it never shows.
+- The name of an icon-only control; an icon-only `Button` shows its `label` without your help.
+
+## Use something else when
+
+- Help for a field: the `hint` of [Field](../Field/Field.md).
+- A link, a button or more than one sentence: [Popover](../Popover/Popover.md).
+- Something everyone has to read: [Banner](../Banner/Banner.md), or text on the page.
 
 ## Load
 

@@ -1,7 +1,9 @@
 ---
 name: PageHeader
 tier: layout
-intent: [page title, page header, heading, page actions, back link, counted tabs row, loading title]
+group: Frame
+line: Page title with subtitle, back link, page actions and a row for tabs
+intent: [heading, back link, page actions, page title, page header, counted tabs row, loading title]
 uses: [Button, Icon, Skeleton]
 livewire: false
 status: ready
@@ -12,6 +14,18 @@ laws: [fittss-law, hicks-law, law-of-proximity, serial-position-effect, von-rest
 
 The first child of every `Page`: the h1, an optional subtitle and back link, the page's actions
 on the right, and a row for `Tabs` underneath. One primary action per page lives here.
+
+## When to use it
+
+- The first child of every `Page`: it holds the h1 and the page's one primary action.
+- A detail page passes `loading` until its record is there, so the title's line is held.
+
+## Use something else when
+
+- The heading of one part of a page: the `title` of [Card](../Card/Card.md).
+- Save and Cancel of a form: [ActionBar](../ActionBar/ActionBar.md).
+- The heading of a panel or a dialog: the `title` of [Sheet](../Sheet/Sheet.md) or
+  [Dialog](../Dialog/Dialog.md).
 
 ## Load
 

@@ -1,7 +1,8 @@
 ---
 name: Adding the in-app agent
 tier: pattern
-intent: [assistant, chatbot, in-app agent, guide mode, show me how, drive mode, automation, app map]
+line: Giving an application its own agent, on the page and on the server
+intent: [assistant, chatbot, guide mode, drive mode, in-app agent, show me how, automation, app map]
 uses: [AgentDock, Spotlight, AgentCursor, AppShell]
 livewire: true
 status: ready

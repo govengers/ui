@@ -1,7 +1,9 @@
 ---
 name: FigureDashboard
 tier: page
-intent: [dashboard, headline figure, revenue page, single metric, financial overview, editorial dashboard, start page without cards]
+group: Pages
+line: Start page around one leading figure, without cards
+intent: [headline figure, single metric, revenue page, dashboard, financial overview, editorial dashboard, start page without cards]
 uses: [Page, PageHeader, Badge, Banner, BarList, Button, EmptyState, Skeleton, TrendChart, format]
 livewire: true
 status: ready
@@ -12,6 +14,16 @@ laws: [von-restorff-effect, law-of-proximity]
 
 A start page built around one number: the headline figure with its year as a line, then two plain
 columns (the largest customers, the orders waiting for payment). No cards; rules and space group.
+
+## When to use it
+
+- One number matters most and everything else explains it.
+- A project has one of the three start pages.
+
+## Use something else when
+
+- Several figures of equal weight: [Dashboard](../Dashboard/Dashboard.md).
+- Unlike figures with one that leads: [MosaicDashboard](../MosaicDashboard/MosaicDashboard.md).
 
 ## Load
 
@@ -29,11 +41,6 @@ Do not load:
 | `FigureDashboard.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
 | other pieces | one piece per need |
 
-
-## When this one
-
-One number matters most and everything else explains it. Several figures of equal weight are a
-`Dashboard`; unlike kinds of figures are a `MosaicDashboard`. A project has one of the three.
 
 ## States
 

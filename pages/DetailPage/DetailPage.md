@@ -1,7 +1,9 @@
 ---
 name: DetailPage
 tier: page
-intent: [detail page, record page, entity page, customer page, view and edit, inline edit, status lifecycle, related records, not found page]
+group: Pages
+line: One record with its fields, state, related list and Delete
+intent: [record page, customer page, inline edit, detail page, entity page, view and edit, status lifecycle, related records, not found page]
 uses: [Page, PageHeader, Badge, Banner, Button, Card, Dialog, EmptyState, Field, Icon, Input, Table, Toast, agent, format, DetailForm, LiveForm, WorkflowStatus, SearchTable]
 livewire: true
 status: ready
@@ -16,6 +18,16 @@ touched fields; the status lifecycle with its allowed transitions; the customer'
 with a link to the full list. Not found, refused and stale are handled once for the whole page.
 Width `page`: form and status side by side (stacked below about 50rem), the related list below
 at full width.
+
+## When to use it
+
+- Everything about a customer, an order or a contract at its own address, edited in place.
+
+## Use something else when
+
+- A quick look from the list: [DetailDrawer](../../ui/blocks/DetailDrawer/DetailDrawer.md).
+- Only the form: [DetailForm](../../ui/blocks/DetailForm/DetailForm.md).
+- Settings of the workspace or the person: [SettingsPage](../SettingsPage/SettingsPage.md).
 
 ## Load
 

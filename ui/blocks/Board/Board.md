@@ -1,7 +1,9 @@
 ---
 name: Board
 tier: block
-intent: [kanban board, task board, board with columns, drag and drop cards, move card, reorder cards, work in progress limit, status columns, trello board]
+group: Lists
+line: Kanban board whose cards move by mouse, touch, keyboard or menu
+intent: [trello board, task board, drag and drop cards, kanban board, board with columns, move card, reorder cards, work in progress limit, status columns]
 uses: [Badge, Banner, Button, Icon, Menu, Skeleton]
 livewire: true
 status: ready
@@ -17,6 +19,17 @@ pen anywhere on the card, touch on the grip so the board still scrolls), by keyb
 up, down). A move calls the page's move mutation with the moved card as the optimistic item.
 Column headers count their cards against an optional limit; empty, loading, refused, stale and
 cut states are built in; on phones each column takes most of the screen and swipes sideways.
+
+## When to use it
+
+- Work that passes through a few states and has an order in each: tasks, deals, repairs.
+- One live read fills all columns; a limit per column can be shown.
+
+## Use something else when
+
+- Comparing, sorting or changing many at once: [SearchTable](../SearchTable/SearchTable.md).
+- The state of one record and its next steps: [WorkflowStatus](../WorkflowStatus/WorkflowStatus.md).
+- Background jobs: [JobProgress](../JobProgress/JobProgress.md).
 
 ## Load
 

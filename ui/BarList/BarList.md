@@ -1,7 +1,9 @@
 ---
 name: BarList
 tier: primitive
-intent: [bar list, ranking, top list, horizontal bars, leaderboard, breakdown by category, largest customers]
+group: Figures
+line: Ranked values as rows, each with a bar for its size
+intent: [leaderboard, top list, breakdown by category, bar list, ranking, horizontal bars, largest customers]
 uses: []
 livewire: false
 status: ready
@@ -12,6 +14,17 @@ laws: [von-restorff-effect]
 
 Ranked values as a list, each with a bar as long as its share of the largest. The numbers are text
 and the bar repeats them.
+
+## When to use it
+
+- The five to seven largest of something: customers, products, reasons for returns.
+- Each row can link to the record it counts.
+
+## Use something else when
+
+- More rows, or more than one column of figures: [Table](../Table/Table.md).
+- How it developed: [Chart](../Chart/Chart.md).
+- One share of a whole: [ProgressRing](../ProgressRing/ProgressRing.md).
 
 ## Load
 

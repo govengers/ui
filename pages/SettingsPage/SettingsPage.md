@@ -1,7 +1,9 @@
 ---
 name: SettingsPage
 tier: page
-intent: [settings page, preferences, configuration page, profile page, account page, notification settings, delete workspace, danger zone, theme setting, language setting]
+group: Pages
+line: Settings in tabs, each card with its own Save, and a danger zone
+intent: [preferences, profile page, notification settings, settings page, configuration page, account page, delete workspace, danger zone, theme setting, language setting]
 uses: [Page, PageHeader, Tabs, Card, Field, Input, Select, RadioGroup, Switch, Button, Avatar, Banner, Skeleton, Dialog, Toast, DetailForm, LiveForm, FileUpload, theme, agent]
 livewire: true
 status: ready
@@ -13,6 +15,16 @@ laws: [chunking, law-of-common-region, millers-law, pareto-principle, serial-pos
 The settings of a workspace in four tabs on `?tab=`: General, Profile, Notifications, Danger
 zone. Every Card is its own form with its own save, never one Save for the page
 (building-a-settings-page). Width `content`, the dangerous card last and red only on its button.
+
+## When to use it
+
+- The workspace, a profile, notifications and what deletes everything, each saved on its own.
+- How to split settings: [Building a settings page](../../patterns/building-a-settings-page.md).
+
+## Use something else when
+
+- One business record: [DetailPage](../DetailPage/DetailPage.md).
+- One form on another page: [DetailForm](../../ui/blocks/DetailForm/DetailForm.md).
 
 ## Load
 

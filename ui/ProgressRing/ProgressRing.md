@@ -1,7 +1,9 @@
 ---
 name: ProgressRing
 tier: primitive
-intent: [progress ring, donut, percentage, share, quota, completion rate, gauge]
+group: Figures
+line: One share of a whole as a ring with its percentage
+intent: [donut, gauge, quota, completion rate, progress ring, percentage, share]
 uses: [format]
 livewire: false
 status: ready
@@ -11,6 +13,16 @@ laws: [goal-gradient-effect]
 # ProgressRing
 
 A share of a whole as a ring with the percentage in it, for one share beside other figures.
+
+## When to use it
+
+- One share beside other figures, with the absolute numbers next to it.
+
+## Use something else when
+
+- A task that is running: [JobProgress](../blocks/JobProgress/JobProgress.md).
+- Several shares of one whole: [BarList](../BarList/BarList.md).
+- A number that is no share: [StatusTile](../blocks/StatusTile/StatusTile.md).
 
 ## Load
 

@@ -1,7 +1,9 @@
 ---
 name: NotificationInbox
 tier: block
-intent: [notifications, notification bell, inbox, unread count, mark as read, mark all read, alerts menu, mentions]
+group: Messages
+line: Bell with the unread count and a panel of the newest notifications
+intent: [unread, mark as read, mentions, notifications, notification bell, inbox, unread count, mark all read, alerts menu]
 uses: [Popover, Button, Icon, Banner, EmptyState, Skeleton, format]
 livewire: true
 status: ready
@@ -14,6 +16,17 @@ The bell in the top bar (D64): an icon button with the unread count, and a popov
 newest notifications, live. Unread rows carry a dot and a mark-read button; opening a row marks
 it read and follows its route; the header marks all read. One list subscription, plus an
 optional count read for the true unread total.
+
+## When to use it
+
+- News that waits until the person comes back: a mention, an approval, a finished export.
+- Once, in the top bar.
+
+## Use something else when
+
+- The outcome of the person's own action: [Toast](../../Toast/Toast.md).
+- A state that concerns everyone now: [Banner](../../Banner/Banner.md).
+- Release notes: [WhatsNew](../WhatsNew/WhatsNew.md).
 
 ## Load
 

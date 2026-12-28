@@ -1,7 +1,9 @@
 ---
 name: format
 tier: primitive
-intent: [format date, format number, relative time, duration, bytes, currency, percent]
+group: Modules
+line: Dates, relative times, numbers, money and file sizes in the app's language
+intent: [currency, percent, duration, bytes, intl, format date, format number, relative time]
 uses: []
 livewire: false
 status: ready
@@ -14,6 +16,15 @@ The formatting helpers every page uses (D20, D34): `formatDateTime`, `formatDate
 `formatAge` (relative, "3 minutes ago"), `formatSpan` (durations), `formatBytes`, `formatNumber`,
 `formatCurrency`, `formatPercent`. `Intl` for display with the app locale, `date-fns` for
 parsing and arithmetic. A single file, `ui/format.ts`; `ui-copy` copies the file.
+
+## When to use it
+
+- Wherever a date, a duration, an amount or a size is shown or spoken.
+
+## Use something else when
+
+- A key figure: [StatusTile](blocks/StatusTile/StatusTile.md) formats a number itself.
+- A period people choose: [RangePicker](blocks/RangePicker/RangePicker.md).
 
 ## Load
 

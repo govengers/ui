@@ -1,7 +1,9 @@
 ---
 name: FacetFilter
 tier: block
-intent: [facet filter, filter, filters, filter chips, filter bar, add filter, faceted search, live counts, filter panel, checkbox filter, FacetPanel, url filter]
+group: Lists
+line: List filter with a live count per value and one chip per property
+intent: [filter chips, faceted search, url filter, facet filter, filter, filters, filter bar, add filter, live counts, filter panel, checkbox filter, FacetPanel]
 uses: [Popover, Button, Icon, Badge, Input, Checkbox, Field]
 livewire: true
 status: ready
@@ -16,6 +18,18 @@ becomes one chip ("Status is active, on hold, or 2 more"); the chip's operator s
 "is" and "is not", its values reopen the cascade inside that facet, its cross drops the facet.
 "Add filter" and Clear end the bar. `FacetPanel.vue` in the same directory shows the short facets
 as checkbox lists. OR inside a facet, AND across facets.
+
+## When to use it
+
+- Narrowing a list by several properties at once: status, country, owner.
+- With `syncQuery` the filter stands in the address, so a link brings the same list.
+
+## Use something else when
+
+- One fixed set of views: [Tabs](../../Tabs/Tabs.md) with counts.
+- A period of time: [RangePicker](../RangePicker/RangePicker.md).
+- Free text: the search box of [SearchTable](../SearchTable/SearchTable.md).
+- Fewer columns instead of fewer rows: [ColumnsPicker](../ColumnsPicker/ColumnsPicker.md).
 
 ## Load
 

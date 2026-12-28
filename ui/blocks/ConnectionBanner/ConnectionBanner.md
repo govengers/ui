@@ -1,7 +1,9 @@
 ---
 name: ConnectionBanner
 tier: block
-intent: [connection banner, connection lost, offline notice, reconnecting notice, socket status, live status banner]
+group: Messages
+line: Notice while the live connection is lost or has ended
+intent: [offline, reconnecting, socket status, connection banner, connection lost, offline notice, reconnecting notice, live status banner]
 uses: [Banner, Button]
 livewire: true
 status: ready
@@ -13,6 +15,16 @@ laws: [doherty-threshold, selective-attention]
 The shell's connection notice (D34) over `useLiveStatus()`: a warning banner while the socket
 reconnects, a danger banner with Retry once the connection ended, and nothing while it is open,
 connecting for the first time or idle. Put it in `AppShell`'s banner slot.
+
+## When to use it
+
+- Once in the shell of every application that reads over livewire.
+
+## Use something else when
+
+- Any other state that lasts: [Banner](../../Banner/Banner.md).
+- Old rows in one list: [SearchTable](../SearchTable/SearchTable.md) says so itself.
+- A new version of the application: [UpdateHint](../UpdateHint/UpdateHint.md).
 
 ## Load
 

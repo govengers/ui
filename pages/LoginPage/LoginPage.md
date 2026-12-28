@@ -1,7 +1,9 @@
 ---
 name: LoginPage
 tier: page
-intent: [login page, sign in page, logout page, logged out, signed out, change password, sso login, authentication screen, session expired]
+group: Pages
+line: Sign-in, signed-out and change-password screens
+intent: [logout, session expired, authentication, login page, sign in page, logout page, logged out, signed out, change password, sso login, authentication screen]
 uses: [AppShell, Page, PageHeader, Card, Banner, Badge, Button, Field, Input, LoginForm]
 livewire: false
 status: ready
@@ -14,6 +16,15 @@ The three auth screens of an application in one file, on a bare `AppShell` (no n
 sign in (`LoginForm` with the redirect providers and "Forgot password?" below), signed out (a sentence and
 "Sign in again") and change password (three password Fields). A centred column of 26rem with
 the imprint link and the app's version under the card. Outside livewire (login-and-session).
+
+## When to use it
+
+- Every application with its own sign-in; one route per screen.
+- The flow behind it: [Login and session](../../patterns/login-and-session.md).
+
+## Use something else when
+
+- Only the card: [LoginForm](../../ui/blocks/LoginForm/LoginForm.md).
 
 ## Load
 

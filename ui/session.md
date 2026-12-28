@@ -1,7 +1,9 @@
 ---
 name: session
 tier: block
-intent: [session, login, logout, current user, who am i, sign out, identity change, livewire pair, impersonate, dev login, redirect after login]
+group: Accounts
+line: Who is signed in, with login, logout, impersonation and the live pair
+intent: [current user, who am i, sign out, session, login, logout, identity change, livewire pair, impersonate, dev login, redirect after login]
 uses: []
 livewire: true
 status: ready
@@ -18,6 +20,16 @@ the pair before the request that changes the cookie and builds the next pair fro
 the other. Changes the app did not make (another tab, an impersonation auth ended) are caught by
 `check()`, which runs by itself when the tab becomes visible and every minute while
 impersonating. A single file, `ui/session.ts`, with `safeRedirect` for the return path.
+
+## When to use it
+
+- Once per application that uses govengers/auth. Every change of identity goes through it.
+- The whole flow with routes and guard: [Login and session](../patterns/login-and-session.md).
+
+## Use something else when
+
+- The card or the screen people sign in with: [LoginForm](blocks/LoginForm/LoginForm.md),
+  [LoginPage](../pages/LoginPage/LoginPage.md).
 
 ## Load
 

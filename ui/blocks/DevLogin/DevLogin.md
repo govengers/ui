@@ -1,7 +1,9 @@
 ---
 name: DevLogin
 tier: block
-intent: [dev login, development login, one click login, log in as user, switch test user, local login, seed users]
+group: Accounts
+line: One-click sign-in as a test user, for development builds only
+intent: [seed users, switch test user, dev login, development login, one click login, log in as user, local login]
 uses: [Avatar, Banner, Button, Card, Skeleton, session]
 livewire: false
 status: ready
@@ -15,6 +17,16 @@ each signs in (`POST /auth/dev/login`) (D58). A hint line says it is for develop
 renders nothing when the server lists no users (no dev login: the session module answers `[]`
 for the 404). Put it in `LoginPage`'s `after` slot (under the form), behind the production guard
 below; `templates/project/LoginRoute.vue` does exactly that.
+
+## When to use it
+
+- Under the sign-in form of a development build, to change between roles.
+
+## Use something else when
+
+- Real users: [LoginForm](../LoginForm/LoginForm.md).
+- An administrator acts as a real user:
+  [ImpersonationBanner](../ImpersonationBanner/ImpersonationBanner.md).
 
 ## Load
 

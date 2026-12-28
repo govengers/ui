@@ -1,7 +1,9 @@
 ---
 name: TrendChart
 tier: primitive
-intent: [chart, line chart, bar chart, sparkline, trend, time series, graph, revenue per month]
+group: Figures
+line: One series over time as a line with its area, or as bars
+intent: [revenue per month, graph, chart, line chart, bar chart, sparkline, trend, time series]
 uses: []
 livewire: false
 status: ready
@@ -12,6 +14,17 @@ laws: [selective-attention]
 
 One series over time as a line with its area, or as bars. No chart library: an SVG path and boxes.
 Pointer, touch and arrow keys read a point; a hidden table carries every value.
+
+## When to use it
+
+- One measure over days or months, beside a figure that says how much it is.
+- On a `BrandPanel`, with `tone="chrome"`.
+
+## Use something else when
+
+- Several series, axis steps or missing values: [Chart](../Chart/Chart.md).
+- A small line beside a number: [Sparkline](../Sparkline/Sparkline.md).
+- Names instead of periods: [BarList](../BarList/BarList.md).
 
 ## Load
 

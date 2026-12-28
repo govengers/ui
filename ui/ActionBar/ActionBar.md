@@ -1,7 +1,9 @@
 ---
 name: ActionBar
 tier: layout
-intent: [form actions, save bar, sticky bottom bar, cancel and save]
+group: Actions
+line: Save and Cancel of a form, in reach at the bottom while it scrolls
+intent: [save bar, sticky footer, form actions, sticky bottom bar, cancel and save]
 uses: []
 livewire: false
 status: ready
@@ -12,6 +14,20 @@ laws: [fittss-law, law-of-common-region]
 
 The row of a form's actions, sticky at the bottom of the viewport while the form scrolls. On
 phones the buttons stretch to full width.
+
+## When to use it
+
+- Under a form that can be longer than the screen. On phones its Buttons take the full width.
+- The `lead` slot says what is not saved yet.
+
+## Use something else when
+
+- The edit form of one record: [DetailForm](../blocks/DetailForm/DetailForm.md) brings the bar with
+  it.
+- The buttons of a dialog or a panel: the `actions` slot of [Dialog](../Dialog/Dialog.md) or
+  [Sheet](../Sheet/Sheet.md).
+- The actions of the whole page: [PageHeader](../PageHeader/PageHeader.md).
+- Actions on selected rows: the `bulk` slot of [Table](../Table/Table.md).
 
 ## Load
 

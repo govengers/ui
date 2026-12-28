@@ -1,7 +1,9 @@
 ---
 name: FileUpload
 tier: block
-intent: [file upload, upload files, dropzone, drag and drop upload, attachments, upload progress, document upload, image upload]
+group: Files
+line: Dropzone with progress, retry and the list of uploaded files
+intent: [drag and drop upload, attachments, file picker, file upload, upload files, dropzone, upload progress, document upload, image upload]
 uses: [Badge, Button, Icon, format]
 livewire: true
 status: ready
@@ -14,6 +16,16 @@ A dropzone and the list of files being uploaded and uploaded. The dropzone is a 
 the native file input, so a click, Enter and a drop all work. Each file shows its name, size,
 a progress bar with the percent sent, a status Badge and a remove button; a failed upload offers
 Retry. Size and count limits are said inline. Uploads go through the pair's `Client.upload`.
+
+## When to use it
+
+- Attachments, documents or a picture, with limits for size and number.
+- With `files` the list is live: a file a colleague adds appears in it too.
+
+## Use something else when
+
+- Images inside a text: [Markdown](../Markdown/Markdown.md).
+- What the server does with a file afterwards: [JobProgress](../JobProgress/JobProgress.md).
 
 ## Load
 

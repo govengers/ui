@@ -1,7 +1,8 @@
 ---
 name: Showing live data
 tier: pattern
-intent: [live updates, websocket, real-time, subscription, stale data, presence, loading and error states, which loader, optimistic update]
+line: Loading, failed, empty and stale data, lists and running clocks
+intent: [websocket, real-time, optimistic update, loader, live updates, subscription, stale data, presence, loading and error states, which loader]
 uses: [SearchTable, StatusTile, JobProgress, ConnectionBanner, Skeleton, Banner, EmptyState, Button, FileUpload]
 livewire: true
 status: ready

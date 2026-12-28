@@ -1,7 +1,9 @@
 ---
 name: MosaicDashboard
 tier: page
-intent: [dashboard, bento grid, mosaic, tiles of different sizes, overview, start page, operations overview]
+group: Pages
+line: Start page of unlike tiles on one grid, with one that leads
+intent: [bento grid, operations overview, dashboard, mosaic, tiles of different sizes, overview, start page]
 uses: [Page, PageHeader, Badge, Banner, BarList, BrandPanel, Button, Card, EmptyState, ProgressRing, Skeleton, TrendChart, JobProgress, StatusTile, format]
 livewire: true
 status: ready
@@ -12,6 +14,16 @@ laws: [von-restorff-effect, law-of-common-region]
 
 A start page of unlike tiles on one grid: a large lead in the chrome colours (a sentence and bars),
 a share as a ring, a count, a ranking and the running jobs.
+
+## When to use it
+
+- The day is made of several kinds of figures and one of them leads.
+- A project has one of the three start pages.
+
+## Use something else when
+
+- Several figures of equal weight: [Dashboard](../Dashboard/Dashboard.md).
+- One number matters most: [FigureDashboard](../FigureDashboard/FigureDashboard.md).
 
 ## Load
 
@@ -29,11 +41,6 @@ Do not load:
 | `MosaicDashboard.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
 | other pieces | one piece per need |
 
-
-## When this one
-
-The day is made of several kinds of figures and one of them leads. Equal figures are a `Dashboard`;
-one number is a `FigureDashboard`. A project has one of the three.
 
 ## States
 

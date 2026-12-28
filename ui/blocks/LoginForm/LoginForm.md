@@ -1,7 +1,9 @@
 ---
 name: LoginForm
 tier: block
-intent: [login form, sign in, log in, password login, user name or email, two-factor, 2fa code, backup code, one-time code, sso button, oidc login, github login, sso first]
+group: Accounts
+line: Sign-in card with password, OIDC or GitHub, and a second factor
+intent: [sign in, two-factor, sso button, oidc login, login form, log in, password login, user name or email, 2fa code, backup code, one-time code, github login, sso first]
 uses: [Card, Banner, Button, Field, Input]
 livewire: false
 status: ready
@@ -15,6 +17,18 @@ providers (OIDC, GitHub) as buttons from a prop, and the TOTP step with a switch
 code. `layout="sso"` puts the providers first and the password form behind a link. The page
 passes `login` (the session module's `login` plus the navigation); a refusal with a known
 govengers/auth `code` shows as its own sentence. Centre it with the `LoginPage` recipe.
+
+## When to use it
+
+- The sign-in of an application that uses govengers/auth.
+- `layout="sso"` where most people come through a provider.
+
+## Use something else when
+
+- The whole screen, signed out and change password included:
+  [LoginPage](../../../pages/LoginPage/LoginPage.md).
+- Test users in development: [DevLogin](../DevLogin/DevLogin.md).
+- A form of your own over the same calls: [session](../../session.md).
 
 ## Load
 

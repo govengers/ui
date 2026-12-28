@@ -1,7 +1,9 @@
 ---
 name: DetailDrawer
 tier: block
-intent: [detail drawer, record drawer, detail panel, side panel for a row, previous next record, row detail, quick view]
+group: Records
+line: Side panel with one record, with previous and next through the list
+intent: [quick view, row detail, detail drawer, record drawer, detail panel, side panel for a row, previous next record]
 uses: [Sheet, Button, Icon]
 livewire: true
 status: ready
@@ -14,6 +16,18 @@ One record in a `Sheet`, with previous and next through the rows on screen (D34)
 the header shows the title, "3 of 25" and two arrow buttons, also bound
 to ArrowLeft and ArrowRight. Given an item read as `target` it subscribes to the open record
 while open; otherwise the page passes the record as `item`.
+
+## When to use it
+
+- Going through the rows of a list one after the other without leaving it.
+- With `syncQuery` the open record stands in the address.
+
+## Use something else when
+
+- Everything about a record, with its related lists:
+  [DetailPage](../../../pages/DetailPage/DetailPage.md).
+- A panel that shows no record: [Sheet](../../Sheet/Sheet.md).
+- Editing with Cancel and Save: [DetailForm](../DetailForm/DetailForm.md).
 
 ## Load
 

@@ -1,7 +1,9 @@
 ---
 name: changelog
 tier: primitive
-intent: [changelog, release notes, version history, parse changelog, whats new decision, show release notes once]
+group: Modules
+line: Parser for changelog files and the rule when to show the news
+intent: [release notes, version history, changelog, parse changelog, whats new decision, show release notes once]
 uses: []
 livewire: false
 status: ready
@@ -14,6 +16,15 @@ The parser for a project's `changelog/<major>.<minor>.md` files and the pure dec
 what's new?" (D62): `parseChangelog`, `parseChangelogs`, `mergedGroups`, `decideWhatsNew`,
 `versionLine`, `plainVersion`, `compareVersions`. A module without Vue; `WhatsNew` and the `Changelog` recipe
 render what it returns. A single file, `ui/changelog.ts`; `ui-copy` copies the file.
+
+## When to use it
+
+- Release notes are files in the project, and people read them in the application.
+
+## Use something else when
+
+- The dialog: [WhatsNew](blocks/WhatsNew/WhatsNew.md).
+- The page: [Changelog](../pages/Changelog/Changelog.md).
 
 ## Load
 

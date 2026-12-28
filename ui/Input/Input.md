@@ -1,7 +1,9 @@
 ---
 name: Input
 tier: primitive
-intent: [text input, email, password, number input, search box, date input, time input]
+group: Input
+line: One-line field for text, email, password, number, date, time or search
+intent: [text field, search box, email, date input, text input, password, number input, time input]
 uses: [Icon, Field]
 livewire: false
 status: ready
@@ -12,6 +14,20 @@ laws: [jakobs-law, postels-law]
 
 The one text-like input over the native types. A password gets a reveal toggle; a number emits a
 number or `null`. Put it inside a `Field` for label, hint and error.
+
+## When to use it
+
+- One line of free text, a quantity, a date or a time, with the browser's own keyboard and picker.
+- Codes and postal codes are `type="text"` with `inputmode="numeric"`, never `number`.
+
+## Use something else when
+
+- More than one line: [Textarea](../Textarea/Textarea.md), or
+  [Markdown](../blocks/Markdown/Markdown.md) with formatting.
+- One of a fixed set: [RadioGroup](../RadioGroup/RadioGroup.md), [Select](../Select/Select.md), or
+  [Combobox](../Combobox/Combobox.md) for a long list.
+- A period with a start and an end: [RangePicker](../blocks/RangePicker/RangePicker.md).
+- A file: [FileUpload](../blocks/FileUpload/FileUpload.md).
 
 ## Load
 

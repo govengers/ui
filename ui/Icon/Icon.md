@@ -1,7 +1,9 @@
 ---
 name: Icon
 tier: primitive
-intent: [icon, symbol, glyph, pictogram]
+group: Surfaces
+line: One icon from the typed Lucide set
+intent: [symbol, lucide, glyph, icon, pictogram]
 uses: []
 livewire: false
 status: ready
@@ -12,6 +14,16 @@ laws: [law-of-pragnanz]
 
 One inline SVG from the curated Lucide subset in `icons.ts`. Decorative unless it gets a `label`,
 then it is announced as an image.
+
+## When to use it
+
+- Beside a word that it helps to find faster: in a Button, a menu entry, the navigation.
+
+## Use something else when
+
+- It can be pressed: [Button](../Button/Button.md) with a `label`.
+- A person: [Avatar](../Avatar/Avatar.md).
+- A list without entries: [EmptyState](../EmptyState/EmptyState.md), which takes the icon's name.
 
 ## Load
 

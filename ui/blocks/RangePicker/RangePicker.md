@@ -1,7 +1,9 @@
 ---
 name: RangePicker
 tier: block
-intent: [time range, date range, range picker, time filter, last 7 days, quick ranges, from to, grafana time picker, created between]
+group: Input
+line: Time range, as quick choices or with a start and an end
+intent: [date range, period, time filter, last 7 days, time range, range picker, quick ranges, from to, grafana time picker, created between]
 uses: [Popover, Button, Icon, Field, Input]
 livewire: false
 status: ready
@@ -15,6 +17,16 @@ A Grafana-style time range: a button showing the range ("Any time", "Last 7 days
 days; today, yesterday, this week, this month) and an absolute form with two native date-time
 inputs. The value is livewire time
 values, so a page ANDs `rangeToConditions(field, range)` straight into its filter.
+
+## When to use it
+
+- Narrowing a list or a chart by time: the last 7 days, this month, or from one minute to another.
+- With `syncQuery` the range stands in the address, so a link brings it back.
+
+## Use something else when
+
+- One date or one time in a form: [Input](../../Input/Input.md) with `type="date"` or `type="time"`.
+- Narrowing by status, owner or tag: [FacetFilter](../FacetFilter/FacetFilter.md).
 
 ## Load
 

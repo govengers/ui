@@ -1,7 +1,9 @@
 ---
 name: Button
 tier: primitive
-intent: [button, action, submit, primary action, icon button, link button, loading button, busy button]
+group: Actions
+line: Button in four variants, also as a link or with an icon alone
+intent: [submit, call to action, icon button, busy button, button, action, primary action, link button, loading button]
 uses: [Icon, Tooltip]
 livewire: false
 status: ready
@@ -13,6 +15,17 @@ laws: [aesthetic-usability-effect, cognitive-load, doherty-threshold, fittss-law
 The one button. Four variants, three sizes, a loading state that keeps the focus, and it becomes
 a router link or an anchor when given `to` or `href`. An icon-only button shows its `label` as a
 tooltip on hover and keyboard focus.
+
+## When to use it
+
+- A press makes something happen, or leads to another page (`to`, `href`).
+- `primary` once per view, `danger` for what destroys, `secondary` and `ghost` for the rest.
+
+## Use something else when
+
+- Several actions behind one trigger: [Menu](../Menu/Menu.md).
+- Copying a value: [CopyButton](../CopyButton/CopyButton.md).
+- A setting that applies at once: [Switch](../Switch/Switch.md).
 
 ## Load
 

@@ -1,7 +1,8 @@
 ---
 name: Login and session
 tier: pattern
-intent: [login, sign in, authentication, session, logout, two-factor, sso, oidc, github login, dev login, impersonation, api keys, redirect after login]
+line: Sign-in, sign-out, the route guard and impersonation, start to end
+intent: [oidc, sso, two-factor, api keys, login, sign in, authentication, session, logout, github login, dev login, impersonation, redirect after login]
 uses: [session, LoginPage, LoginForm, DevLogin, ImpersonationBanner, ApiKeyManager, AppShell]
 livewire: false
 status: ready

@@ -1,7 +1,9 @@
 ---
 name: agent
 tier: primitive
-intent: [agent actions, action registry, app map, drive plan, drive step, agent surface]
+group: Agents
+line: Types and registry of the actions an agent can run on a page
+intent: [action registry, app map, useAgentAction, agent actions, drive plan, drive step, agent surface]
 uses: []
 livewire: false
 status: ready
@@ -13,6 +15,17 @@ laws: [mental-model]
 The agent surface of an application (D23, D24, D48): `types.ts` (AgentAction, AgentPage,
 AppMap, DriveTarget, DriveStep, DrivePlan, `selectorOf`) and `registry.ts` (`useAgentAction`,
 `boundActions`, `findAction`). A module, not a component: `ui-copy` copies the directory as is.
+
+## When to use it
+
+- Every page with an action binds it once, so that chat, guide and drive use the same name.
+- The whole set-up, page and server:
+  [Adding the in-app agent](../../patterns/adding-the-in-app-agent.md).
+
+## Use something else when
+
+- The part people see: [AgentDock](../blocks/AgentDock/AgentDock.md),
+  [AgentCursor](../AgentCursor/AgentCursor.md) or [Spotlight](../Spotlight/Spotlight.md).
 
 ## Load
 

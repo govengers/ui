@@ -1,7 +1,9 @@
 ---
 name: LiveForm
 tier: block
-intent: [live form, edit form state, useLiveForm, touched fields, dirty form, unsaved changes, save only changed fields, patch form, edit conflict, form field errors, leave guard, warn before leaving]
+group: Input
+line: State of an edit form over a live record that saves only touched fields
+intent: [useLiveForm, dirty form, unsaved changes, edit conflict, leave guard, live form, edit form state, touched fields, save only changed fields, patch form, form field errors, warn before leaving]
 uses: []
 livewire: true
 status: ready
@@ -15,6 +17,19 @@ one live record (D33). Save sends only the touched fields. A push refills only t
 ones; a touched field keeps the user's text. Field errors come from `ApiError.fields`, and a
 retried save keeps its Idempotency-Key. While the form is dirty, leaving the page asks first
 (`useLeaveGuard`, D96). Render it with `DetailForm` or with your own Field stack.
+
+## When to use it
+
+- Several people can change the record: untouched fields follow, touched ones stay and are named as
+  conflicts.
+- The page draws the fields itself and still wants errors, saving and the question before leaving.
+
+## Use something else when
+
+- The usual card with Cancel and Save: [DetailForm](../DetailForm/DetailForm.md), which draws this
+  state.
+- A record that does not exist yet: [Building a form](../../../patterns/building-a-form.md).
+- A task in several steps: [Stepper](../Stepper/Stepper.md).
 
 ## Load
 

@@ -1,7 +1,9 @@
 ---
 name: WhatsNew
 tier: block
-intent: [whats new, release notes, changelog dialog, announcement, new version, onboarding notice, show changes once]
+group: Messages
+line: Release notes in a dialog, once per user and version
+intent: [changelog dialog, announcement, whats new, release notes, new version, onboarding notice, show changes once]
 uses: [Button, Dialog, changelog]
 livewire: false
 status: ready
@@ -14,6 +16,15 @@ The release notes dialog of the running minor line, once per user (D62). On moun
 line the user saw last, asks `changelog`'s `decideWhatsNew`, stores a first visit silently and
 opens only for a newer minor line with features; it stores the line when it closes, however it
 closes (Got it, X, Escape, backdrop). The notes are the line's groups merged over its patches.
+
+## When to use it
+
+- A release brought something people should know; a menu entry opens it again with `force`.
+
+## Use something else when
+
+- All versions on one page: [Changelog](../../../pages/Changelog/Changelog.md).
+- Only the request to reload: [UpdateHint](../UpdateHint/UpdateHint.md).
 
 ## Load
 

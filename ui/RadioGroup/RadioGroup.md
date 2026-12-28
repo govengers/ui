@@ -1,7 +1,9 @@
 ---
 name: RadioGroup
 tier: primitive
-intent: [radio buttons, radio group, choose one, single choice, option list, theme choice]
+group: Input
+line: One choice out of up to about five, with all options in view
+intent: [radio buttons, single choice, radio group, choose one, option list, theme choice]
 uses: [Field]
 livewire: false
 status: ready
@@ -13,6 +15,25 @@ laws: [hicks-law, fittss-law, jakobs-law]
 Native radios under one `name`, drawn with CSS like `Checkbox`, one labelled row per option with
 an optional muted description. Emits the chosen option's own value, a number stays a number. The
 one radio piece (D95): wrap it in `Field group`, which gives the legend, the hint and the error.
+
+## When to use it
+
+- Up to about five short options where seeing them all helps: a theme, a plan, a delivery speed.
+- In a `Field` with `group`, and with a default already chosen.
+
+```vue
+<Field :label="t('settings.profile.theme')" group>
+  <RadioGroup v-model="theme" name="theme" :options="themes" />
+</Field>
+```
+
+## Use something else when
+
+- More options or long labels: [Select](../Select/Select.md), from about 15 on
+  [Combobox](../Combobox/Combobox.md).
+- A yes or no: [Checkbox](../Checkbox/Checkbox.md) (saved with the form) or
+  [Switch](../Switch/Switch.md) (applies at once).
+- Changing the view instead of a value: [Tabs](../Tabs/Tabs.md).
 
 ## Load
 
@@ -30,19 +51,6 @@ Do not load:
 | `RadioGroup.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
 | other pieces | one piece per need |
 
-
-## When to use it
-
-Up to about five short options, where seeing all of them at once helps the choice (a theme, a
-plan, a delivery speed): prefer it over `Select`. More options, or long labels, take a `Select`,
-more than about 15 or records from the server a `Combobox`.
-A yes or no is a `Checkbox` (saved with the form) or a `Switch` (applies at once).
-
-```vue
-<Field :label="t('settings.profile.theme')" group>
-  <RadioGroup v-model="theme" name="theme" :options="themes" />
-</Field>
-```
 
 ## Props
 

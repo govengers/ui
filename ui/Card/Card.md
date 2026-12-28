@@ -1,7 +1,9 @@
 ---
 name: Card
 tier: primitive
-intent: [card, panel, surface, box, section container, link card, tile]
+group: Surfaces
+line: Surface with an optional title, actions and footer
+intent: [panel, box, tile, link card, card, surface, section container]
 uses: []
 livewire: false
 status: ready
@@ -12,6 +14,19 @@ laws: [aesthetic-usability-effect, chunking, law-of-common-region, law-of-pragna
 
 One surface: an optional header with a title and actions, a body, an optional footer. `flush`
 lets a Table fill the body edge to edge; `to` turns the whole card into a router link.
+
+## When to use it
+
+- One topic that has to be told apart from its neighbours, or a thing that is one link as a whole
+  (`to`).
+- `flush` lets a Table fill it from edge to edge.
+
+## Use something else when
+
+- Space and a heading are enough: [Page](../Page/Page.md) alone.
+- One key figure: [StatusTile](../blocks/StatusTile/StatusTile.md).
+- An edit form: [DetailForm](../blocks/DetailForm/DetailForm.md) brings its card with it.
+- Content over the page: [Dialog](../Dialog/Dialog.md) or [Sheet](../Sheet/Sheet.md).
 
 ## Load
 

@@ -1,7 +1,9 @@
 ---
 name: Select
 tier: primitive
-intent: [select, dropdown, choose one, picker, page size select, enum field]
+group: Input
+line: Native dropdown for one value out of a short list
+intent: [picker, enum field, select, dropdown, choose one, page size select]
 uses: [Icon, Field]
 livewire: false
 status: ready
@@ -13,6 +15,19 @@ laws: [jakobs-law, occams-razor, postels-law]
 The native `<select>` with a drawn chevron, no custom listbox. Options carry their own value type:
 a number option emits a number. Put it inside a `Field` for label, hint and error.
 More than about 15 options, or options from the server: `Combobox`.
+
+## When to use it
+
+- One of about 5 to 15 fixed values, or of fewer where there is no room to show them all.
+- The browser draws the open list, so a phone shows its own picker.
+
+## Use something else when
+
+- Up to about five options that are worth comparing: [RadioGroup](../RadioGroup/RadioGroup.md).
+- More than about 15 options, or records from the server: [Combobox](../Combobox/Combobox.md).
+- Several values: [Checkbox](../Checkbox/Checkbox.md) over an array, or
+  [FacetFilter](../blocks/FacetFilter/FacetFilter.md) above a list.
+- Actions instead of a value: [Menu](../Menu/Menu.md).
 
 ## Load
 

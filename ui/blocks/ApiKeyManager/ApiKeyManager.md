@@ -1,7 +1,9 @@
 ---
 name: ApiKeyManager
 tier: block
-intent: [api keys, api tokens, personal access tokens, create api key, revoke key, machine access, agent access, key scopes, key expiry]
+group: Accounts
+line: The user's API keys, with scopes, a secret shown once, and revoke
+intent: [api tokens, personal access tokens, api keys, create api key, revoke key, machine access, agent access, key scopes, key expiry]
 uses: [Badge, Banner, Button, Checkbox, CopyButton, Dialog, EmptyState, Field, Icon, Input, Select, Table, format]
 livewire: true
 status: ready
@@ -15,6 +17,15 @@ scopes, created, last used, expiry with an expiring or expired badge), "New API 
 scopes, expiry) that shows the secret once with a copy button, and revoke behind a danger
 confirmation. Fits govengers/auth's issued keys (`<prefix>_<id>.<secret>`, scopes as
 permissions, optional expiry, last use); the app declares the three livewire operations.
+
+## When to use it
+
+- Scripts and agents use the API with a person's rights; the keys stand on that person's settings.
+
+## Use something else when
+
+- A person signs in: [LoginForm](../LoginForm/LoginForm.md).
+- One value to copy: [CopyButton](../../CopyButton/CopyButton.md).
 
 ## Load
 

@@ -1,7 +1,9 @@
 ---
 name: BrandPanel
 tier: primitive
-intent: [brand panel, sign-in artwork, login side panel, hero panel, pattern background, decoration]
+group: Surfaces
+line: Ground in the brand's colours with a drawn pattern
+intent: [hero panel, sign-in artwork, background pattern, brand panel, login side panel, pattern background, decoration]
 uses: []
 livewire: false
 status: ready
@@ -12,6 +14,15 @@ laws: [aesthetic-usability-effect]
 
 A ground in the chrome colours with a drawn pattern, for the free half of a sign-in screen or the
 lead tile of a dashboard. The pattern comes from tokens: it follows preset and theme without an image.
+
+## When to use it
+
+- The free half of a sign-in screen, or the one leading tile of a dashboard.
+
+## Use something else when
+
+- Ordinary content: [Card](../Card/Card.md).
+- Navigation in the brand's colours: [AppShell](../AppShell/AppShell.md).
 
 ## Load
 

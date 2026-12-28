@@ -1,7 +1,9 @@
 ---
 name: ListPage
 tier: page
-intent: [list page, entity list, customers list, table page, search and filter page, overview page, browse records, counted tabs, bulk actions, export list]
+group: Pages
+line: All records of one kind, with tabs, filters, bulk actions and a drawer
+intent: [customers list, table page, overview page, export, list page, entity list, search and filter page, browse records, counted tabs, bulk actions, export list]
 uses: [Page, PageHeader, Tabs, Badge, Banner, Button, Dialog, EmptyState, Field, Icon, Input, Select, Skeleton, Table, Toast, agent, format, SearchTable, FacetFilter, RangePicker, ColumnsPicker, DetailDrawer]
 livewire: true
 status: ready
@@ -14,6 +16,17 @@ Every record of one resource (D32), written for customers: counted tabs, search,
 filter with live counts, a created-at range, a column picker, sort, paging, selection with bulk
 export and delete, a row menu, the detail drawer with previous and next, and the create dialog.
 Every part of the state is in the URL. The per-entity parts live in one config file.
+
+## When to use it
+
+- The page where people find, compare, filter, export and delete records.
+- What goes where, and why: [Building a list page](../../patterns/building-a-list-page.md).
+
+## Use something else when
+
+- People recognise an entry by face or picture: [Directory](../Directory/Directory.md).
+- Only the list, inside another page: [SearchTable](../../ui/blocks/SearchTable/SearchTable.md).
+- Work that moves from state to state: [Board](../../ui/blocks/Board/Board.md).
 
 ## Load
 

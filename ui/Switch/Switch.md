@@ -1,7 +1,9 @@
 ---
 name: Switch
 tier: primitive
-intent: [switch, toggle, on off, enable setting, feature flag toggle]
+group: Input
+line: On and off for a setting that applies at once
+intent: [toggle, feature flag, switch, on off, enable setting, feature flag toggle]
 uses: []
 livewire: false
 status: ready
@@ -13,6 +15,16 @@ laws: [mental-model]
 An on/off setting that applies at once: a `<button role="switch">` with a track, a thumb and a
 label next to it. Space and Enter toggle natively. For a choice that is saved with a form later,
 use a `Checkbox`.
+
+## When to use it
+
+- The press itself is the save: a notification on or off, a feature for the workspace.
+
+## Use something else when
+
+- A choice that is saved with the rest of a form: [Checkbox](../Checkbox/Checkbox.md).
+- More than two states: [RadioGroup](../RadioGroup/RadioGroup.md).
+- Something that happens once: [Button](../Button/Button.md).
 
 ## Load
 

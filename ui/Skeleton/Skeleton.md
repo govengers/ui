@@ -1,7 +1,9 @@
 ---
 name: Skeleton
 tier: primitive
-intent: [skeleton, loading placeholder, shimmer, loading state, placeholder text, content loader]
+group: Messages
+line: Placeholder in the shape of content that is still loading
+intent: [shimmer, loading state, loader, spinner, skeleton, loading placeholder, placeholder text, content loader]
 uses: []
 livewire: false
 status: ready
@@ -13,6 +15,17 @@ laws: [doherty-threshold, law-of-pragnanz]
 A shimmering placeholder in the shape of the content that is still loading: text bars, a circle
 for an avatar, a rectangle for an image or a chart. It shows after `--ui-loading-delay`, with its
 space held from the start. Hidden from assistive technology.
+
+## When to use it
+
+- The first load of a part of a page, in the shape and height of what will stand there.
+
+## Use something else when
+
+- A Button that is working: the `loading` of [Button](../Button/Button.md).
+- Rows of a table: the `loading` of [Table](../Table/Table.md).
+- A task that reports its progress: [JobProgress](../blocks/JobProgress/JobProgress.md).
+- Loaded, and nothing there: [EmptyState](../EmptyState/EmptyState.md).
 
 ## Load
 

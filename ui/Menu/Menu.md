@@ -1,7 +1,9 @@
 ---
 name: Menu
 tier: primitive
-intent: [menu, dropdown, dropdown menu, row actions, more actions, kebab menu, overflow menu, context menu, action menu]
+group: Actions
+line: List of actions behind one button, for table rows, cards and the top bar
+intent: [dropdown, kebab menu, context menu, row actions, user menu, menu, dropdown menu, more actions, overflow menu, action menu]
 uses: [Popover, Button, Icon]
 livewire: false
 status: ready
@@ -13,6 +15,20 @@ laws: [flow, hicks-law, law-of-similarity, serial-position-effect]
 A dropdown list of actions on `Popover` (role `menu`): a click outside or Escape closes it and
 focus returns to the trigger. The default trigger is a ghost "more" button; bring your own
 through the `trigger` slot. Items are buttons, or router links when they have `to`.
+
+## When to use it
+
+- Several actions on one thing without room for a Button each. Entries can also be links.
+- A destructive entry stands last and opens a Dialog instead of acting.
+
+## Use something else when
+
+- One or two actions with room for them: [Button](../Button/Button.md).
+- Choosing a value: [Select](../Select/Select.md), or [Combobox](../Combobox/Combobox.md) for a long
+  list.
+- Fields, filters or text in the panel: [Popover](../Popover/Popover.md).
+- Any action of the application by its name:
+  [CommandPalette](../blocks/CommandPalette/CommandPalette.md).
 
 ## Load
 

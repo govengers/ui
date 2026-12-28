@@ -1,7 +1,9 @@
 ---
 name: listbox
 tier: primitive
-intent: [listbox keys, arrow keys in a list, active option, match typed text, filter options, accent insensitive search, highlight match]
+group: Modules
+line: Arrow keys, text match and marked words for a list under a text field
+intent: [active option, filter options, highlight match, listbox keys, arrow keys in a list, match typed text, accent insensitive search]
 uses: []
 livewire: false
 status: ready
@@ -14,6 +16,16 @@ What a list driven from a text field needs besides its markup: the active option
 keys (`moveActive`), typed text matched without case and accents (`fold`, `matchOptions`), the
 typed words marked in a label (`highlight`). A single file, `ui/listbox.ts`, without a component;
 `Combobox`, `CommandPalette` and `MarkdownEditor` use it, so the keys behave alike in all three.
+
+## When to use it
+
+- A new piece where typing narrows a list and the arrow keys move in it.
+
+## Use something else when
+
+- Choosing a value: [Combobox](Combobox/Combobox.md).
+- Searching the whole application: [CommandPalette](blocks/CommandPalette/CommandPalette.md).
+- A list of actions: [Menu](Menu/Menu.md).
 
 ## Load
 

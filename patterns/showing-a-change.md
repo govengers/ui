@@ -1,7 +1,8 @@
 ---
 name: Showing a change
 tier: pattern
-intent: [animation, motion, transition, enter and leave, moving rows, animated list, reduced motion, sliding tabs, hover effect]
+line: What moves when something changes, for how long, and what never moves
+intent: [animation, motion, transition, reduced motion, enter and leave, moving rows, animated list, sliding tabs, hover effect]
 uses: [Table, Tabs, Dialog, Sheet, Toast, Stepper, Button, Skeleton, Spotlight]
 livewire: false
 status: ready

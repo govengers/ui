@@ -1,7 +1,9 @@
 ---
 name: CopyButton
 tier: primitive
-intent: [copy button, copy to clipboard, copy link, copy id, copy value, clipboard, share link]
+group: Actions
+line: Button that copies one value and says whether it worked
+intent: [clipboard, share link, copy button, copy to clipboard, copy link, copy id, copy value]
 uses: [Button, Icon]
 livewire: false
 status: ready
@@ -13,6 +15,16 @@ laws: [doherty-threshold]
 Copies one value and says what became of it where the user is looking: a check and "Copied" for
 two seconds, or an alert and "Copy failed" until the next press (D123). The width never changes,
 a screen reader hears the same words, and no toast is needed.
+
+## When to use it
+
+- An id, a link or a key that people paste somewhere else.
+- The value stands beside it as text, so that it can still be copied by hand after a refusal.
+
+## Use something else when
+
+- Any other action: [Button](../Button/Button.md).
+- The outcome of an action somewhere else on the page: [Toast](../Toast/Toast.md).
 
 ## Load
 

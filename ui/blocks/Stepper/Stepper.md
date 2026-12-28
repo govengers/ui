@@ -1,7 +1,9 @@
 ---
 name: Stepper
 tier: block
-intent: [stepper, wizard, multi-step form, steps, onboarding flow, checkout steps, save then watch]
+group: Input
+line: Form in several steps with a step list, Back, Continue and Finish
+intent: [wizard, multi-step form, onboarding flow, checkout steps, stepper, steps, save then watch]
 uses: [ActionBar, Button, Icon]
 livewire: false
 status: ready
@@ -14,6 +16,18 @@ A multi-step form frame: the step list (numbers, a check on done steps, the curr
 highlighted; a compact vertical list in a narrow container), the current step's content, and a
 Back / Continue / Finish bar. The page owns the current step and decides when it may be left. A new
 step's content comes in from the side it lies on (D121).
+
+## When to use it
+
+- A task with a fixed order where a later step needs the earlier one: an import, a first set-up.
+- The page decides when a step may be left and saves what was entered.
+
+## Use something else when
+
+- Everything fits on one screen: [DetailForm](../DetailForm/DetailForm.md).
+- Views in any order: [Tabs](../../Tabs/Tabs.md).
+- The stage a record has reached: [WorkflowStatus](../WorkflowStatus/WorkflowStatus.md).
+- The progress of a running task: [JobProgress](../JobProgress/JobProgress.md).
 
 ## Load
 

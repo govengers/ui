@@ -1,7 +1,9 @@
 ---
 name: Sparkline
 tier: primitive
-intent: [sparkline, mini chart, small trend line, trend in a tile, course of a number]
+group: Figures
+line: Small line without axes that shows the course of one number
+intent: [mini chart, trend in a tile, sparkline, small trend line, course of a number]
 uses: [Chart]
 livewire: false
 status: ready
@@ -13,6 +15,16 @@ laws: [occams-razor, law-of-pragnanz]
 The course of one number as a small line without axes, with a dot on the latest value. It stands
 beside a figure, usually in the slot of a `StatusTile`, and answers "up or down lately", never "how
 much": a figure to read off is a `Chart`.
+
+## When to use it
+
+- Beside a figure, for "up or down lately", usually in a `StatusTile`.
+
+## Use something else when
+
+- Values that are read off: [Chart](../Chart/Chart.md).
+- The change as a percentage: the `delta` of [StatusTile](../blocks/StatusTile/StatusTile.md).
+- A share of a whole: [ProgressRing](../ProgressRing/ProgressRing.md).
 
 ## Load
 

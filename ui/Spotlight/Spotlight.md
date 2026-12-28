@@ -1,7 +1,9 @@
 ---
 name: Spotlight
 tier: primitive
-intent: [spotlight, guide mode, show me where to click, product tour, onboarding tour, coach mark, highlight element, walkthrough]
+group: Agents
+line: Highlight around one element with a note, Back and Next
+intent: [product tour, coach mark, walkthrough, onboarding, spotlight, guide mode, show me where to click, onboarding tour, highlight element]
 uses: [Button, Icon, agent]
 livewire: false
 status: ready
@@ -13,6 +15,16 @@ laws: [goal-gradient-effect, law-of-uniform-connectedness, paradox-of-the-active
 Guide mode's "click here" (D25): a scrim with a cutout and an accent ring around one element, and
 a bubble beside it with the text, "Step x of n", Back, Next and a close button. The overlay lets
 every click through, so the user clicks the real control; only the bubble takes input.
+
+## When to use it
+
+- Showing where to click, one element at a time; the real control stays usable.
+
+## Use something else when
+
+- The clicks are done for the person: [AgentCursor](../AgentCursor/AgentCursor.md).
+- A remark on hover: [Tooltip](../Tooltip/Tooltip.md).
+- What a release brought: [WhatsNew](../blocks/WhatsNew/WhatsNew.md).
 
 ## Load
 

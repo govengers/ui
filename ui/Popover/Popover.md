@@ -1,7 +1,9 @@
 ---
 name: Popover
 tier: primitive
-intent: [popover, dropdown panel, anchored panel, flyout, popup, filter panel, picker panel, custom dropdown]
+group: Overlays
+line: Panel anchored to its trigger, the base of menus and pickers
+intent: [dropdown panel, flyout, filter panel, popover, anchored panel, popup, picker panel, custom dropdown]
 uses: []
 livewire: false
 status: ready
@@ -14,6 +16,18 @@ A panel anchored to its trigger on the native `popover` attribute: a click outsi
 closes it and focus returns to the trigger. It opens below the trigger, above when only that
 fits, else on the roomier side with a scrolling panel, and follows the trigger while open. The
 base of `Menu` and of every block with custom dropdown content (filters, pickers).
+
+## When to use it
+
+- Content of your own beside its trigger: a small form, a filter, an explanation with a link.
+- Placement, closing and focus are done; the content brings its padding.
+
+## Use something else when
+
+- A list of actions: [Menu](../Menu/Menu.md).
+- One plain sentence: [Tooltip](../Tooltip/Tooltip.md).
+- A value out of a list: [Select](../Select/Select.md) or [Combobox](../Combobox/Combobox.md).
+- An answer is needed before going on: [Dialog](../Dialog/Dialog.md).
 
 ## Load
 

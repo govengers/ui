@@ -1,7 +1,9 @@
 ---
 name: Toast
 tier: primitive
-intent: [toast, snackbar, notification, flash message, saved message, undo, transient feedback]
+group: Messages
+line: Short message after an action, with Undo where it helps
+intent: [snackbar, notification, flash message, undo, toast, saved message, transient feedback]
 uses: [Button, Icon]
 livewire: false
 status: ready
@@ -13,6 +15,19 @@ laws: [peak-end-rule, selective-attention]
 Short feedback after an action ("Saved", "Invoice sent", "Could not delete"). `toast()` in
 `toast.ts` queues a message from anywhere; `Toast.vue` is the host that shows it. **Mount the host
 exactly once, in the app shell** (next to the `RouterView`); a second host shows every toast twice.
+
+## When to use it
+
+- The outcome of what the person just did, seen in passing: "Invoice 2026-0042 sent".
+- Undo after the act instead of a question before it. An error stays until it is closed.
+
+## Use something else when
+
+- An error of one field: the `error` of [Field](../Field/Field.md).
+- A state that lasts: [Banner](../Banner/Banner.md).
+- A decision before going on: [Dialog](../Dialog/Dialog.md).
+- News that waits for the person:
+  [NotificationInbox](../blocks/NotificationInbox/NotificationInbox.md).
 
 ## Load
 

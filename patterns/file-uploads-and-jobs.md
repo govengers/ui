@@ -1,7 +1,8 @@
 ---
 name: File uploads and background jobs
 tier: pattern
-intent: [upload a file, attachments, import, export, background job, long-running task, progress]
+line: Uploads, background jobs and how both report back
+intent: [import, export, attachments, upload a file, background job, long-running task, progress]
 uses: [FileUpload, JobProgress, Stepper, Toast, Banner]
 livewire: true
 status: ready

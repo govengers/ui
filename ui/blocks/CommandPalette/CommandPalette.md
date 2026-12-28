@@ -1,7 +1,9 @@
 ---
 name: CommandPalette
 tier: block
-intent: [command palette, cmd k, ctrl k, quick search, jump to, global search, spotlight search, quick actions, run a command, recent items]
+group: Frame
+line: Cmd+K dialog that finds records and runs actions by name
+intent: [quick search, global search, ctrl k, jump to, command palette, cmd k, spotlight search, quick actions, run a command, recent items]
 uses: [Icon, agent, listbox]
 livewire: true
 status: ready
@@ -15,6 +17,17 @@ action registry; typing searches every group (one livewire list query each, the 
 wins) and filters the actions, listed under the results. Arrows, Home, End, Enter and Escape run it; the result list is a
 listbox the input points into with `aria-activedescendant`. The typed words are marked in every
 label; a text nothing matches stays in the input with a hint what to try.
+
+## When to use it
+
+- People know what the record or the action is called and want to get there from the keyboard.
+- Once per application, in the shell; one text searches several kinds of records.
+
+## Use something else when
+
+- Narrowing the list on the page: the search box of [SearchTable](../SearchTable/SearchTable.md).
+- One record as the value of a field: [Combobox](../../Combobox/Combobox.md).
+- The actions of one row: [Menu](../../Menu/Menu.md).
 
 ## Load
 

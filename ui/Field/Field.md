@@ -1,7 +1,9 @@
 ---
 name: Field
 tier: primitive
-intent: [form field, label, hint, validation error, required]
+group: Input
+line: Label, hint and error around one form control
+intent: [form field, validation error, helper text, required, label, hint]
 uses: [Icon]
 livewire: false
 status: ready
@@ -13,6 +15,18 @@ laws: [chunking, law-of-proximity, millers-law, paradox-of-the-active-user, post
 Label, hint and error around one control. The control inside gets its `id`, `aria-describedby`,
 `aria-invalid` and `required` through `useField()` from `field.ts`, so a form is a stack of Fields
 and nothing else.
+
+## When to use it
+
+- Around every control of a form; it connects label, hint and error with the control.
+- With `group`, around one `RadioGroup` or several Checkboxes.
+
+## Use something else when
+
+- One Checkbox or Switch alone: [Checkbox](../Checkbox/Checkbox.md) and
+  [Switch](../Switch/Switch.md) have their own label.
+- The whole edit form of a record: [DetailForm](../blocks/DetailForm/DetailForm.md).
+- A failure no single field explains: [Banner](../Banner/Banner.md).
 
 ## Load
 

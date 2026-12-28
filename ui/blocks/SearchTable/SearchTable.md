@@ -1,7 +1,9 @@
 ---
 name: SearchTable
 tier: block
-intent: [search table, live list, live table, list page, searchable list, filtered list, paginated list, cursor pagination list, list with bulk actions, list with row menu, list toolbar]
+group: Lists
+line: Live list with search, sorting, selection, row menu and pager
+intent: [data table, live table, list toolbar, search table, live list, list page, searchable list, filtered list, paginated list, cursor pagination list, list with bulk actions, list with row menu]
 uses: [Table, Pagination, Input, Select, Checkbox, Button, Icon, Menu, Banner, EmptyState]
 livewire: true
 status: ready
@@ -16,6 +18,19 @@ bulk bar and a row menu, and the pager in offset or cursor mode. Loading, refuse
 stale states are built in. Where the Table turns into cards, a sort row stands in for its hidden
 header: Select all, a sort select and a direction button. The facet filter is a sibling block:
 the page passes its document in as `filter`.
+
+## When to use it
+
+- The list of one kind of record, read over livewire; search, sort and page can stand in the
+  address.
+- Filters, time range and column choice go into its `toolbar` slot.
+
+## Use something else when
+
+- A few rows the page already has: [Table](../../Table/Table.md).
+- The whole page with tabs, drawer and create dialog:
+  [ListPage](../../../pages/ListPage/ListPage.md).
+- Work that moves through columns: [Board](../Board/Board.md).
 
 ## Load
 

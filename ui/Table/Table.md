@@ -1,7 +1,9 @@
 ---
 name: Table
 tier: primitive
-intent: [table, data table, list, sortable columns, row selection, bulk actions, row actions, responsive table, cards on phone, loading rows, empty state, sticky header]
+group: Lists
+line: Data table with sorting, selection, row actions, and cards when narrow
+intent: [data grid, sortable columns, bulk actions, sticky header, table, data table, list, row selection, row actions, responsive table, cards on phone, loading rows, empty state]
 uses: [Button, Icon, Skeleton]
 livewire: false
 status: ready
@@ -14,6 +16,18 @@ The one data table: a semantic `<table>` with controlled sorting, a checkbox col
 bar, custom cells, a row-actions column, Skeleton rows while loading and an empty state. Below
 48rem of its own width every row becomes a card that shows each value under its column label. When
 a live list changes, the rows slide to their new places and a new row fades in (D118).
+
+## When to use it
+
+- Records or figures that people compare column by column.
+- The page holds the rows; sorting and selecting are events, nothing is fetched here.
+
+## Use something else when
+
+- A live list with search, filters and pages: [SearchTable](../blocks/SearchTable/SearchTable.md).
+- Things people know by name or face: [Directory](../../pages/Directory/Directory.md).
+- Five to seven ranked values: [BarList](../BarList/BarList.md).
+- Cards that move from state to state: [Board](../blocks/Board/Board.md).
 
 ## Load
 

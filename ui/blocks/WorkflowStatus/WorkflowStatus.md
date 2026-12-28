@@ -1,7 +1,9 @@
 ---
 name: WorkflowStatus
 tier: block
-intent: [workflow, status, lifecycle, state machine, approval, transitions, order status, timeline, status history]
+group: Records
+line: Lifecycle of a record with the steps that are allowed now
+intent: [state machine, approval, status history, timeline, workflow, status, lifecycle, transitions, order status]
 uses: [Badge, Banner, Button, Dialog, Icon, format]
 livewire: true
 status: ready
@@ -13,6 +15,18 @@ laws: [hicks-law, law-of-uniform-connectedness, mental-model, teslers-law]
 The state of a business object and what may happen to it next (D33): the lifecycle as a track
 (done, current as a Badge in its tone, upcoming), the transitions allowed now as buttons that
 call livewire, confirmed in a dialog first where they say so, and an optional timeline.
+
+## When to use it
+
+- An order, an invoice or a contract whose state changes by rules, with a question where it matters.
+- `history` adds who changed it and when.
+
+## Use something else when
+
+- The state as one word: [Badge](../../Badge/Badge.md).
+- Steps a person fills in: [Stepper](../Stepper/Stepper.md).
+- Many records by their state: [Board](../Board/Board.md).
+- A background job: [JobProgress](../JobProgress/JobProgress.md).
 
 ## Load
 

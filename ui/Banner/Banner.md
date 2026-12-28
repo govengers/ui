@@ -1,7 +1,9 @@
 ---
 name: Banner
 tier: layout
-intent: [banner, notice, connection lost, maintenance notice, impersonation banner, error with retry, stale data]
+group: Messages
+line: Full-width notice for a state that lasts, with one action
+intent: [alert, callout, maintenance notice, error with retry, banner, notice, connection lost, impersonation banner, stale data]
 uses: [Button, Icon]
 livewire: false
 status: ready
@@ -12,6 +14,20 @@ laws: [cognitive-load, peak-end-rule, selective-attention]
 
 A full-width notice: in the shell for connection, maintenance and impersonation (D34), at the
 top of a page for an error with a retry. The livewire-aware `ConnectionBanner` block wraps it.
+
+## When to use it
+
+- In the shell for maintenance, on a page for a read that failed, with Retry.
+
+## Use something else when
+
+- The outcome of an action: [Toast](../Toast/Toast.md).
+- An error of one field: the `error` of [Field](../Field/Field.md).
+- A notice that has its own piece:
+  [ConnectionBanner](../blocks/ConnectionBanner/ConnectionBanner.md),
+  [UpdateHint](../blocks/UpdateHint/UpdateHint.md) or
+  [ImpersonationBanner](../blocks/ImpersonationBanner/ImpersonationBanner.md).
+- Nothing there to show: [EmptyState](../EmptyState/EmptyState.md).
 
 ## Load
 

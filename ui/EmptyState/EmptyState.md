@@ -1,7 +1,9 @@
 ---
 name: EmptyState
 tier: primitive
-intent: [empty state, no results, empty list, not found, nothing here yet, zero state]
+group: Messages
+line: Message where a list is empty, with the one next step
+intent: [no results, zero state, not found, empty state, empty list, nothing here yet]
 uses: [Icon]
 livewire: false
 status: ready
@@ -12,6 +14,19 @@ laws: [cognitive-load, paradox-of-the-active-user]
 
 The centred message where a list has nothing to show, a filter matches nothing or a thing was not
 found: an icon, a title, an optional description and an optional action.
+
+## When to use it
+
+- Nothing exists yet, so it offers the first one; or a filter matches nothing, so it offers to clear
+  it.
+- A record or a page was not found.
+
+## Use something else when
+
+- Still loading: [Skeleton](../Skeleton/Skeleton.md).
+- The read failed: [Banner](../Banner/Banner.md) with Retry.
+- An empty live list: [SearchTable](../blocks/SearchTable/SearchTable.md) shows one itself; its
+  `empty` slot replaces it.
 
 ## Load
 

@@ -1,7 +1,8 @@
 ---
 name: Showing figures
 tier: pattern
-intent: [which chart, kpi, figures on a page, statistics page, report page, chart or table, trend, percentage, pie chart]
+line: Which figure answers which question, and where its numbers come from
+intent: [kpi, which chart, pie chart, report page, figures on a page, statistics page, chart or table, trend, percentage]
 uses: [StatusTile, Sparkline, Chart, Table, JobProgress, Dashboard, Card]
 livewire: true
 status: ready

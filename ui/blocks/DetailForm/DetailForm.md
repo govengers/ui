@@ -1,7 +1,9 @@
 ---
 name: DetailForm
 tier: block
-intent: [detail form, edit form, edit record, record form, form card, save and cancel, unsaved changes, live edit form]
+group: Input
+line: Edit form of one record as a card, with loading, errors, Cancel and Save
+intent: [edit record, unsaved changes, record form, detail form, edit form, form card, save and cancel, live edit form]
 uses: [Card, ActionBar, Banner, Button, Icon, Skeleton, LiveForm]
 livewire: false
 status: ready
@@ -14,6 +16,19 @@ The card of an edit form over a `useLiveForm` result. While the record loads it 
 and a failed read shows a Banner with Retry. The page's Fields go in the default slot, a save
 failure no field explains shows under them, and the ActionBar with Cancel and Save follows.
 Enter submits through a real `<form>`.
+
+## When to use it
+
+- An existing record is edited in place, with `useLiveForm` behind it.
+- Settings take one per topic, each with its own Save.
+
+## Use something else when
+
+- The fields need another frame: [LiveForm](../LiveForm/LiveForm.md) with your own Fields.
+- A new record: [Dialog](../../Dialog/Dialog.md), or [Sheet](../../Sheet/Sheet.md) from about four
+  fields on.
+- A task in several steps: [Stepper](../Stepper/Stepper.md).
+- Reading a record without editing it: [DetailDrawer](../DetailDrawer/DetailDrawer.md).
 
 ## Load
 

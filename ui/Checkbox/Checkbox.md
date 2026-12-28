@@ -1,7 +1,9 @@
 ---
 name: Checkbox
 tier: primitive
-intent: [checkbox, accept terms, opt in, multi select, checkbox group, select all, indeterminate]
+group: Input
+line: Native checkbox with its own label and an optional description
+intent: [tick box, multi select, opt in, select all, checkbox, accept terms, checkbox group, indeterminate]
 uses: [Icon, Field]
 livewire: false
 status: ready
@@ -13,6 +15,19 @@ laws: [fittss-law, law-of-proximity, mental-model]
 The native checkbox, drawn with CSS, with its own label and an optional muted description. Binds a
 boolean, or toggles `value` in an array like Vue's `v-model` on native checkboxes. The whole row
 is the click target, a control's height (`--ui-control-h`), 44 px on coarse pointers (D49).
+
+## When to use it
+
+- A yes or no that is saved together with the form.
+- Any number of a few options: Checkboxes over one array in a `Field` with `group`.
+
+## Use something else when
+
+- A setting that applies at once: [Switch](../Switch/Switch.md).
+- Exactly one of several options: [RadioGroup](../RadioGroup/RadioGroup.md) or
+  [Select](../Select/Select.md).
+- Narrowing a list by values: [FacetFilter](../blocks/FacetFilter/FacetFilter.md).
+- Selecting rows: [Table](../Table/Table.md) with `selectable`.
 
 ## Load
 

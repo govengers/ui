@@ -1,7 +1,9 @@
 ---
 name: ColumnsPicker
 tier: block
-intent: [columns, column picker, show columns, hide columns, visible columns, table columns, column chooser, customize table]
+group: Lists
+line: Choice of the visible table columns, remembered in the browser
+intent: [column chooser, hide columns, columns, column picker, show columns, visible columns, table columns, customize table]
 uses: [Popover, Button, Icon, Checkbox]
 livewire: false
 status: ready
@@ -13,6 +15,16 @@ laws: [choice-overload, cognitive-bias, millers-law, parkinsons-law, working-mem
 Which columns a table shows: a ghost icon button opens a list of checkboxes, one per column, and a
 Reset item. Required columns stay ticked and disabled. With `storageKey` the choice survives a
 reload in localStorage.
+
+## When to use it
+
+- A table with more columns than most people need every day.
+
+## Use something else when
+
+- Fewer rows instead of fewer columns: [FacetFilter](../FacetFilter/FacetFilter.md).
+- A column that only phones leave out: `hideOnPhone` on the columns of
+  [Table](../../Table/Table.md).
 
 ## Load
 

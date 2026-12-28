@@ -1,7 +1,9 @@
 ---
 name: Dialog
 tier: primitive
-intent: [dialog, modal, confirm, confirmation, delete confirm, popup, alert dialog, form dialog]
+group: Overlays
+line: Modal window for a decision or a short form
+intent: [confirm, popup, alert dialog, dialog, modal, confirmation, delete confirm, form dialog]
 uses: [Button, Icon]
 livewire: false
 status: ready
@@ -15,6 +17,17 @@ Escape and returns focus to the opener. Title, optional description, a body and 
 actions footer; on phones it sits at the bottom, full width, and the footer stays visible. It
 fades in and out like `Sheet` (D94), out faster than in (D120): the panel fades and rises a little,
 the backdrop fades; an `inline` dialog does not move.
+
+## When to use it
+
+- Something has to be decided before going on, or a form has up to about four fields.
+- `variant="danger"` for what cannot be undone; the button names the act ("Delete 2 customers").
+
+## Use something else when
+
+- Something to read or scroll, or a longer form: [Sheet](../Sheet/Sheet.md).
+- An act that can be undone: do it, and offer Undo in a [Toast](../Toast/Toast.md).
+- A few choices beside their trigger: [Menu](../Menu/Menu.md) or [Popover](../Popover/Popover.md).
 
 ## Load
 

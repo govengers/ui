@@ -1,7 +1,9 @@
 ---
 name: StatusTile
 tier: block
-intent: [status tile, dashboard tile, kpi, metric, stat card, number card, lamp, delta, trend]
+group: Figures
+line: One key figure with its unit, change against a period, and state
+intent: [kpi, stat card, metric, delta, status tile, dashboard tile, number card, lamp, trend]
 uses: [Card, Icon, Skeleton, format]
 livewire: false
 status: ready
@@ -13,6 +15,19 @@ laws: [selective-attention]
 One number on a dashboard (D34): a label, the value with its unit, the change against the period
 before (arrow and tone), a lamp for its state, and room for a sentence or a sparkline. With `to`
 the whole tile is a link card. It reads nothing itself: the page passes values, live or static.
+
+## When to use it
+
+- A number people check every day, with what it is compared to: open orders, failed payments.
+- With `to` the tile leads to the list behind the number.
+
+## Use something else when
+
+- The course over time is the point: [Chart](../../Chart/Chart.md).
+- One number leads the whole page:
+  [FigureDashboard](../../../pages/FigureDashboard/FigureDashboard.md).
+- A share of a whole: [ProgressRing](../../ProgressRing/ProgressRing.md).
+- A state without a number: [Badge](../../Badge/Badge.md).
 
 ## Load
 

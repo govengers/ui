@@ -1,7 +1,9 @@
 ---
 name: ImpersonationBanner
 tier: block
-intent: [impersonation, impersonate, act as user, login as user, support mode, admin acting as, stop impersonating, view as]
+group: Accounts
+line: Notice while an administrator acts as another user, with Stop
+intent: [impersonate, view as, support mode, impersonation, act as user, login as user, admin acting as, stop impersonating]
 uses: [Badge, Banner, Button, format, session]
 livewire: false
 status: ready
@@ -14,6 +16,15 @@ The shell's notice while an admin acts as another user through govengers/auth's 
 (D59): "You are acting as Bob on behalf of Ada", the time left when the end is known, a Read-only
 badge when the app forbids writes, and "Stop acting as Bob". Renders nothing while the identity
 has no impersonator. Put it into `AppShell`'s `banners` slot next to `ConnectionBanner`.
+
+## When to use it
+
+- Support works in a customer's account; it says for whom, by whom and for how long.
+
+## Use something else when
+
+- Test users in development: [DevLogin](../DevLogin/DevLogin.md).
+- Any other state that lasts: [Banner](../../Banner/Banner.md).
 
 ## Load
 

@@ -1,7 +1,9 @@
 ---
 name: Dashboard
 tier: page
-intent: [dashboard, home page, start page, overview, kpi tiles, metrics, chart on a page, recent activity, landing page after login]
+group: Pages
+line: Start page with key figures, orders per day, newest orders and jobs
+intent: [home page, overview, kpi tiles, recent activity, dashboard, start page, metrics, chart on a page, landing page after login]
 uses: [Page, PageHeader, Badge, Banner, Button, Card, Chart, EmptyState, Skeleton, Sparkline, Table, StatusTile, JobProgress, format]
 livewire: true
 status: ready
@@ -15,6 +17,17 @@ open orders, running jobs, revenue of the last 30 days with its course), the ord
 bars, the five newest orders, the running jobs and a billing card that shows the forbidden state.
 Everything is live; a push moves a tile without a reload. The release notes (`WhatsNew`) belong to
 the shell, not to this page (D62).
+
+## When to use it
+
+- Several figures of equal weight that people check every morning.
+- A project has one of the three start pages.
+
+## Use something else when
+
+- One number matters most: [FigureDashboard](../FigureDashboard/FigureDashboard.md).
+- Unlike figures with one that leads: [MosaicDashboard](../MosaicDashboard/MosaicDashboard.md).
+- Working through records: [ListPage](../ListPage/ListPage.md).
 
 ## Load
 

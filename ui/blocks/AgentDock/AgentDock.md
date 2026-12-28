@@ -1,7 +1,9 @@
 ---
 name: AgentDock
 tier: block
-intent: [agent dock, assistant, chat panel, chatbot, in-app agent, ask the assistant, guide mode, drive mode, take over, stop the answer, streaming reply, agent steps, tool calls, what is the agent doing, approve, confirm a write, human in the loop, starter questions, empty chat]
+group: Agents
+line: Chat with the app's agent, its steps and approvals, and guided plans
+intent: [chatbot, assistant, streaming reply, tool calls, human in the loop, agent dock, chat panel, in-app agent, ask the assistant, guide mode, drive mode, take over, stop the answer, agent steps, what is the agent doing, approve, confirm a write, starter questions, empty chat]
 uses: [AgentCursor, Spotlight, Avatar, Banner, Button, Icon, Markdown, Skeleton, Textarea, agent, format]
 livewire: true
 status: ready
@@ -17,6 +19,20 @@ the Spotlight while the user clicks, and "Do it", which runs it with the AgentCu
 watches. A Take over button stops a running plan. The log follows a streamed answer only
 while the reader is at its bottom (D98), and with a `cancel` call Stop replaces Send while the agent
 answers.
+
+## When to use it
+
+- The application has an agent on the server: people ask, follow its steps and approve what it
+  writes.
+- In the shell's `dock` slot, so that it stays while the page changes.
+- The whole set-up, page and server:
+  [Adding the in-app agent](../../../patterns/adding-the-in-app-agent.md).
+
+## Use something else when
+
+- Pointing at one control: [Spotlight](../../Spotlight/Spotlight.md).
+- Running a plan without a chat: [AgentCursor](../../AgentCursor/AgentCursor.md).
+- Jumping to a record or an action by name: [CommandPalette](../CommandPalette/CommandPalette.md).
 
 ## Load
 

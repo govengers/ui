@@ -1,7 +1,8 @@
 ---
 name: Choosing a look
 tier: pattern
-intent: [look, theme, visual style, different design, new project look, preset, brand, avoid the same look, variety between projects]
+line: Which look for which product, and the pages and fonts that go with it
+intent: [theme, brand, preset, visual style, look, different design, new project look, avoid the same look, variety between projects]
 uses: [BrandPanel, LoginPage, Dashboard, FigureDashboard, MosaicDashboard, ListPage, Directory, AppShell]
 livewire: false
 status: ready

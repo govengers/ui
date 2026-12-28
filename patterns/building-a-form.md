@@ -1,7 +1,8 @@
 ---
 name: Building a form
 tier: pattern
-intent: [edit form, create form, validation, save changes, inline edit, field errors]
+line: Edit and create forms, their errors, and which control for which choice
+intent: [validation, field errors, inline edit, edit form, create form, save changes]
 uses: [DetailForm, LiveForm, Field, Input, Select, RadioGroup, Combobox, Textarea, Checkbox, Switch, ActionBar, Dialog]
 livewire: true
 status: ready

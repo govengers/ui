@@ -1,7 +1,9 @@
 ---
 name: Chart
 tier: primitive
-intent: [chart, line chart, bar chart, stacked bars, graph, time series, trend over time, counts per day, diagram]
+group: Figures
+line: Line or stacked bar chart over time, with a readout and its data table
+intent: [graph, time series, counts per day, diagram, chart, line chart, bar chart, stacked bars, trend over time]
 uses: [Skeleton]
 livewire: false
 status: ready
@@ -13,6 +15,19 @@ laws: [law-of-similarity, chunking, jakobs-law]
 Lines, or stacked bars, over ordered categories, usually days (D116). The plot is one tab stop: arrow
 keys, the mouse or a finger read a category, and a tip shows its values. The same numbers stand
 below in a table. The scale starts at 0. Which figure takes which piece: `patterns/showing-figures.md`.
+
+## When to use it
+
+- How something developed, or how many there were per day, week or month; up to six series.
+- People read it by pointer, finger or arrow keys, and the exact numbers stand in the table.
+
+## Use something else when
+
+- The course beside one number: [Sparkline](../Sparkline/Sparkline.md).
+- Which ones are the largest: [BarList](../BarList/BarList.md), or [Table](../Table/Table.md) for
+  many.
+- One share of a whole: [ProgressRing](../ProgressRing/ProgressRing.md).
+- Unsure which figure fits: [Showing figures](../../patterns/showing-figures.md).
 
 ## Load
 

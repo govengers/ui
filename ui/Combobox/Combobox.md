@@ -1,7 +1,9 @@
 ---
 name: Combobox
 tier: primitive
-intent: [combobox, searchable select, autocomplete, typeahead, choose a record, customer picker, project picker, user picker, long list, search on the server]
+group: Input
+line: One value out of a long list, found by typing, also on the server
+intent: [autocomplete, typeahead, searchable select, customer picker, combobox, choose a record, project picker, user picker, long list, search on the server]
 uses: [Button, Field, Icon, Popover, listbox]
 livewire: false
 status: ready
@@ -13,6 +15,33 @@ laws: [hicks-law, jakobs-law, postels-law, doherty-threshold]
 One value out of many, found by typing: the list is given (`options`) or asked from the server
 (`search`). It holds listed values only, one at a time: no free text, no multiple choice, no
 "create". The list opens on a click, on typing and on the up and down arrows, never on focus.
+
+## When to use it
+
+- More than about 15 options, or records from the server: a customer, a project, a person.
+- The value must be one that is listed; the field takes one value and no free text.
+
+```vue
+<Field :label="t('orders.customer')" :error="errors.customerId">
+  <Combobox v-model="fields.customerId" name="customerId" :search="searchCustomers" :selected="customer" />
+</Field>
+```
+
+```ts
+const customer = computed(() => order.value && { value: order.value.customer.id, label: order.value.customer.name })
+const searchCustomers: ComboboxSearch = async (text, signal) => {
+  const page = await connection.value.query(live.customers, { ...(text ? { filter: { search: text } } : {}), limit: 20 }, { signal })
+  return { options: page.items.map((item) => ({ value: item.id, label: item.name, hint: item.city })), total: page.total }
+}
+```
+
+## Use something else when
+
+- Fewer fixed options: [Select](../Select/Select.md), or up to about five
+  [RadioGroup](../RadioGroup/RadioGroup.md).
+- Free text with suggestions: [Input](../Input/Input.md) with a `<datalist>`.
+- Several values as a list filter: [FacetFilter](../blocks/FacetFilter/FacetFilter.md).
+- Unsure which control fits: [Building a form](../../patterns/building-a-form.md).
 
 ## Load
 
@@ -30,26 +59,6 @@ Do not load:
 |------|-----|
 | `Combobox.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
 | other pieces | one piece per need |
-
-## When to use it
-
-More than about 15 options, or options from the server. Fewer: a `Select`, up to about five a
-`RadioGroup`; a free value with suggestions is an `Input` with a `<datalist>`. The table is in
-`patterns/building-a-form.md`.
-
-```vue
-<Field :label="t('orders.customer')" :error="errors.customerId">
-  <Combobox v-model="fields.customerId" name="customerId" :search="searchCustomers" :selected="customer" />
-</Field>
-```
-
-```ts
-const customer = computed(() => order.value && { value: order.value.customer.id, label: order.value.customer.name })
-const searchCustomers: ComboboxSearch = async (text, signal) => {
-  const page = await connection.value.query(live.customers, { ...(text ? { filter: { search: text } } : {}), limit: 20 }, { signal })
-  return { options: page.items.map((item) => ({ value: item.id, label: item.name, hint: item.city })), total: page.total }
-}
-```
 
 ## Props
 

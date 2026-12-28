@@ -1,7 +1,9 @@
 ---
 name: JobProgress
 tier: block
-intent: [job progress, background job, long running task, export progress, import status, progress bar, async result, cancel job, retry job]
+group: Messages
+line: Background job with its progress, result, Cancel and Retry
+intent: [progress bar, long running task, export progress, job progress, background job, import status, async result, cancel job, retry job]
 uses: [Badge, Banner, Button, Skeleton, format]
 livewire: true
 status: ready
@@ -16,6 +18,18 @@ handler's last progress message, why it failed and what the failure's class mean
 Retry when the page passes the jobs mutations, and "Open result" once it succeeded with a result
 the page can route to. Follows the job live by id, or shows a job the page already reads; a
 compact `inline` variant fits a list row.
+
+## When to use it
+
+- Work that outlasts a request: an export, an import, a calculation.
+- `inline` for one row in a list of jobs.
+
+## Use something else when
+
+- A file on its way to the server: [FileUpload](../FileUpload/FileUpload.md).
+- A save that takes a second: the `loading` of [Button](../../Button/Button.md).
+- Steps a person goes through: [Stepper](../Stepper/Stepper.md).
+- A share that is no job: [ProgressRing](../../ProgressRing/ProgressRing.md).
 
 ## Load
 

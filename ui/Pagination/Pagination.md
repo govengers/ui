@@ -1,7 +1,9 @@
 ---
 name: Pagination
 tier: primitive
-intent: [pagination, pager, page size, rows per page, next page, previous page, cursor pagination, load more]
+group: Lists
+line: Pager with range and page size, or previous and next without a total
+intent: [rows per page, cursor pagination, load more, pagination, pager, page size, next page, previous page]
 uses: [Button, Icon]
 livewire: false
 status: ready
@@ -12,6 +14,16 @@ laws: [choice-overload]
 
 The one pager under a list. Offset mode shows the range, a rows-per-page select and first,
 previous, next and last; cursor mode shows only previous and next, for lists without a total.
+
+## When to use it
+
+- Under a list that is loaded page by page: `offset` where the total is known, `cursor` where not.
+
+## Use something else when
+
+- A live list: [SearchTable](../blocks/SearchTable/SearchTable.md) brings the pager with it.
+- From one record to the next: [DetailDrawer](../blocks/DetailDrawer/DetailDrawer.md).
+- A list that is always short: [Table](../Table/Table.md) alone.
 
 ## Load
 

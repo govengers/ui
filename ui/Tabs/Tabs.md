@@ -1,7 +1,9 @@
 ---
 name: Tabs
 tier: primitive
-intent: [tabs, tab list, counted tabs, list tabs, segmented navigation, sub navigation, CountedTabs]
+group: Frame
+line: Row of tabs with optional counts, as buttons or as router links
+intent: [sub navigation, segmented navigation, counted tabs, tabs, tab list, list tabs, CountedTabs]
 uses: [Badge]
 livewire: false
 status: ready
@@ -14,6 +16,18 @@ A row of tabs with an accent line under the active one and an optional count per
 to a newly chosen tab (D119). Plain
 items make a keyboard-operable tab list; items with `to` make a nav of router links, the counted
 tabs of a list page.
+
+## When to use it
+
+- A few views of the same thing, one at a time: a customer's profile, orders and files.
+- The counted views of a list ("Open 12"), as links, so that each view has an address.
+
+## Use something else when
+
+- The main areas of the application: the `nav` of [AppShell](../AppShell/AppShell.md).
+- Steps that follow each other: [Stepper](../blocks/Stepper/Stepper.md).
+- One value in a form: [RadioGroup](../RadioGroup/RadioGroup.md).
+- Narrowing a list by several values at once: [FacetFilter](../blocks/FacetFilter/FacetFilter.md).
 
 ## Load
 

@@ -1,7 +1,9 @@
 ---
 name: Avatar
 tier: primitive
-intent: [avatar, user picture, profile picture, initials, presence, online status, unknown person]
+group: Surfaces
+line: Picture or initials of a person, with presence
+intent: [profile picture, online status, user picture, avatar, initials, presence, unknown person]
 uses: [Icon]
 livewire: false
 status: ready
@@ -14,6 +16,16 @@ A person's picture, or their initials when there is no picture or it fails to lo
 when there is no name either), in three sizes, with an optional presence mark that shape tells
 apart, not only colour. To assistive technology the whole avatar is one image named after the
 person and their status.
+
+## When to use it
+
+- Beside a name in a list, a message or the user menu.
+
+## Use something else when
+
+- A symbol for a thing: [Icon](../Icon/Icon.md).
+- Something to press: a [Button](../Button/Button.md) with a `label` around it, for example as the
+  trigger of [Menu](../Menu/Menu.md).
 
 ## Load
 

@@ -1,7 +1,9 @@
 ---
 name: Changelog
 tier: page
-intent: [changelog page, release notes page, version history, what changed, all changes, whats new page]
+group: Pages
+line: Release notes page with every version and what changed in it
+intent: [version history, whats new page, changelog page, release notes page, what changed, all changes]
 uses: [Page, PageHeader, Card, Badge, EmptyState, changelog, format]
 livewire: false
 status: ready
@@ -15,6 +17,15 @@ with its title and intro, then each release with its date and its groups (New, F
 Security). The running release carries a "Current" badge, and every release has an anchor
 (`#v2-4-1`) that `WhatsNew`'s "All changes" link or a support answer can point at. Static: the
 notes ship with the bundle, no read (D62).
+
+## When to use it
+
+- People or support look up what changed and when; every release has its own address.
+
+## Use something else when
+
+- The news once after an update: [WhatsNew](../../ui/blocks/WhatsNew/WhatsNew.md).
+- The changes are shown somewhere else: [changelog](../../ui/changelog.md) reads the files.
 
 ## Load
 

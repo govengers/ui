@@ -1,7 +1,9 @@
 ---
 name: Markdown
 tier: block
-intent: [markdown, render markdown, markdown editor, rich text, comment box, description editor, task list, paste image, drop image, mention, at mention, preview]
+group: Input
+line: Markdown editor with toolbar, images and mentions, and a safe viewer
+intent: [rich text, comment box, mention, task list, markdown, render markdown, markdown editor, description editor, paste image, drop image, at mention, preview]
 uses: [Button, Icon, Tabs, Textarea, format, listbox]
 livewire: true
 status: ready
@@ -15,6 +17,18 @@ sanitised HTML; `MarkdownEditor` is a Textarea with a format toolbar, a Write an
 switch, images pasted, dropped or picked uploaded through an upload descriptor, and an `@`
 mention list the page feeds. The block brings two dependencies (D3, D66): `marked` (the
 renderer) and `dompurify` (the sanitiser).
+
+## When to use it
+
+- Text with headings, lists, code or images: a comment, a description, an agent's answer.
+- `MarkdownView` shows text from anyone; raw HTML and images from foreign hosts stay out.
+
+## Use something else when
+
+- Plain text: [Textarea](../../Textarea/Textarea.md).
+- Files that are not part of the text: [FileUpload](../FileUpload/FileUpload.md).
+- A conversation with the agent: [AgentDock](../AgentDock/AgentDock.md), which shows its answers
+  with this viewer.
 
 ## Load
 

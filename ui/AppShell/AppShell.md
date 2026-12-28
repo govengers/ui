@@ -1,7 +1,9 @@
 ---
 name: AppShell
 tier: layout
-intent: [app shell, layout, navigation, sidebar, top bar, bottom tabs, main menu, dock, more tab, navigation rail]
+group: Frame
+line: Application frame with top bar, navigation, banners, the page and a dock
+intent: [sidebar, navbar, app layout, bottom tabs, navigation rail, app shell, layout, navigation, top bar, main menu, dock, more tab]
 uses: [Icon, Sheet, Tooltip]
 livewire: false
 status: ready
@@ -15,6 +17,16 @@ Sidebar on desktop, icon rail on tablets (each name in a `Tooltip`), bottom tabs
 to five items as tabs; with more, or with a `navFooter`, the first four and a More tab that opens
 a `Sheet` with the rest and the footer, so nothing of the sidebar is out of reach (D92). The
 `AgentDock` block renders in the `dock` slot (D25).
+
+## When to use it
+
+- Once per application, around the router view. On tablets the navigation is a rail, on phones tabs.
+- Sign-in and other screens without navigation take it with `bare`.
+
+## Use something else when
+
+- The content column of one page: [Page](../Page/Page.md).
+- Switching between views of one page: [Tabs](../Tabs/Tabs.md).
 
 ## Load
 

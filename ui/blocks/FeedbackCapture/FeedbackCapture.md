@@ -1,7 +1,9 @@
 ---
 name: FeedbackCapture
 tier: block
-intent: [feedback, report a bug, bug report, send feedback, feature request, support request, console log capture, screenshot report]
+group: Messages
+line: Report dialog that adds errors and environment, and shows what it sends
+intent: [bug report, support request, screenshot, feedback, report a bug, send feedback, feature request, console log capture, screenshot report]
 uses: [Dialog, Field, Select, Textarea, Checkbox, Banner, Button]
 livewire: true
 status: ready
@@ -16,6 +18,17 @@ requests (from the ring buffer `installFeedbackBuffer()` keeps), the environment
 optional hook a screenshot of the page taken before the dialog covers it. "Exactly what will be
 sent" prints the very report the Send button sends; unticking the details or the screenshot
 removes them from both. Credentials are redacted at any depth when they enter the buffer.
+
+## When to use it
+
+- People report a bug or an idea from inside the application, with details they could not name.
+- Passwords and tokens are removed; the person sees the exact report before it goes.
+
+## Use something else when
+
+- Any other short form: [Dialog](../../Dialog/Dialog.md).
+- Files as evidence: [FileUpload](../FileUpload/FileUpload.md).
+- A question to the agent: [AgentDock](../AgentDock/AgentDock.md).
 
 ## Load
 
