@@ -19,7 +19,6 @@ watch(() => props.date, (now, before) => { way.value = now > before ? 'later' : 
 .moving[data-way="sooner"] { --_way: -1; }
 .moving__date { grid-area: 1 / 1; }
 .moving-enter-active, .moving-leave-active { transition: translate var(--ui-duration) var(--ui-ease), opacity var(--ui-duration) var(--ui-ease); }
-.moving-enter-from { translate: 0 calc(var(--_way) * 100%); opacity: 0; }
-.moving-leave-to { translate: 0 calc(var(--_way) * -100%); opacity: 0; }
-@media (prefers-reduced-motion: reduce) { .moving-enter-from, .moving-leave-to { translate: none; } }
+.moving-enter-from { translate: 0 calc(var(--ui-motion) * var(--_way) * 1lh); opacity: 0; }
+.moving-leave-to { translate: 0 calc(var(--ui-motion) * var(--_way) * -1lh); opacity: 0; }
 </style>
