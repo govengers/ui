@@ -135,7 +135,7 @@ if (props.syncQuery) {
 
 <template>
   <template v-if="inSheet">
-    <FilterRow ref="row" :name="name" :value="isAnyTime(modelValue) ? undefined : text" set><RangePanel v-bind="bound" :months="1" class="ui-range-picker__page" @choose="choose" @update:comparison="emit('update:comparison', $event)" /></FilterRow>
+    <FilterRow ref="row" :name="name" :value="isAnyTime(modelValue) ? undefined : text" set><RangePanel v-bind="bound" phone :months="1" @choose="choose" @update:comparison="emit('update:comparison', $event)" /></FilterRow>
     <Teleport v-if="bar!.chips.value" :to="bar!.chips.value"><FilterChip v-if="clearable" :name="name" :words="text" @open="open" @remove="nothing" /></Teleport>
   </template>
   <div v-else class="ui-range-picker" v-bind="$attrs">
