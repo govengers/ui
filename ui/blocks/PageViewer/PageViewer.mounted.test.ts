@@ -1,0 +1,128 @@
+// PageViewer mounted: a field and its place light up from both sides, a note is put down without a
+// mouse, another document starts at its first page, and each state says what it is.
+import { afterEach, expect, test } from 'bun:test'
+import { defineComponent, h, ref, type Component } from 'vue'
+import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
+import PageViewer from './PageViewer.vue'
+import { useMarkLink, type MarkLink, type PageMark } from './pages'
+
+let view: Mounted | undefined
+afterEach(() => { view?.unmount(); view = undefined })
+
+const rect = (left: number, top: number, width: number, height: number): DOMRect => ({ left, top, width, height, x: left, y: top, right: left + width, bottom: top + height, toJSON: () => null })
+const drawn = ({ number }: { number: number }) => h('p', `Page ${number} says rent`)
+const viewer = (props: Record<string, unknown>, slots: Record<string, unknown> = { page: drawn }): Mounted => mount(PageViewer as Component, () => ({ title: 'Lease', pages: 3, ...props }), slots as never)
+const find = <T extends HTMLElement>(selector: string): T => view!.root.querySelector<T>(selector)!
+const press = (label: string): void => find<HTMLButtonElement>(`[aria-label="${label}"]`).click()
+
+test('the focus in a field lights its place, a press on the place puts the focus into the field', async () => {
+  let link!: MarkLink
+  const pressed: string[] = []
+  const marks: PageMark[] = [{ id: 'total', label: 'Total', page: 1, box: { x: 0.5, y: 0.5, width: 0.1, height: 0.1 } }]
+  view = mount(defineComponent(() => {
+    link = useMarkLink()
+    return () => h('div', [
+      h(PageViewer as Component, { title: 'Offer', pages: 1, marks, link, onMark: (id: string) => pressed.push(id) }, { page: drawn }),
+      h('label', { ...link.of('total') }, [h('input', { name: 'total' })]),
+      h('input', { name: 'other' }),
+    ])
+  }))
+  await settle()
+  find('[name=total]').focus()
+  await settle()
+  expect(link.lit.value).toBe('total')
+  expect(find('[data-mark-box=total]').dataset['lit']).toBeDefined()
+  expect(find('.ui-marks__ring')).not.toBeNull()
+  find('[name=other]').focus()
+  await settle()
+  expect(link.lit.value).toBeUndefined()
+
+  const sheet = find('.ui-page-sheet')
+  sheet.getBoundingClientRect = () => rect(0, 0, 100, 100)
+  sheet.dispatchEvent(new MouseEvent('click', { clientX: 55, clientY: 55, bubbles: true }))
+  await settle()
+  expect(document.activeElement).toBe(find('[name=total]'))
+  expect(pressed).toEqual(['total'])
+})
+
+test('a note is put down with the keys, and Escape leaves it', async () => {
+  const placing = ref(true)
+  const put: unknown[] = []
+  view = mount(PageViewer as Component, () => ({ title: 'Lease', pages: 1, placing: placing.value, 'onUpdate:placing': (on: boolean) => { placing.value = on }, onPlace: (at: unknown) => put.push(at) }), { page: drawn as never })
+  await settle()
+  const target = (): HTMLElement => find('.ui-page-sheet__target')
+  expect(document.activeElement).toBe(target())
+  key(target(), 'ArrowRight', { shiftKey: true })
+  await settle()
+  key(target(), 'Enter')
+  await settle()
+  expect(put).toEqual([{ page: 1, x: 0.6, y: 0.5 }])
+  expect(placing.value).toBe(false)
+  expect(document.activeElement).toBe(find('.ui-pages__box'))
+  placing.value = true
+  await settle()
+  key(target(), 'Escape')
+  await settle()
+  expect(placing.value).toBe(false)
+  expect(put).toHaveLength(1)
+})
+
+test('keys go through the pages while the focus is inside; another document starts at the first', async () => {
+  const doc = ref('v3')
+  view = mount(PageViewer as Component, () => ({ title: 'Lease', pages: 3, doc: doc.value }), { page: drawn as never })
+  await settle()
+  const now = (): string | null | undefined => find('.ui-page-bar__pages button').textContent?.trim()
+  key(document.body, ']')
+  await settle()
+  expect(now()).toBe('1 / 3')
+  find('.ui-pages__box').focus()
+  key(find('.ui-pages__box'), ']')
+  await settle()
+  expect(now()).toBe('2 / 3')
+  press('Next page')
+  await settle()
+  expect(now()).toBe('3 / 3')
+  expect(find<HTMLButtonElement>('[aria-label="Next page"]').disabled || find('[aria-label="Next page"]').getAttribute('aria-disabled') === 'true').toBe(true)
+  doc.value = 'v4'
+  await settle()
+  expect(now()).toBe('1 / 3')
+})
+
+test('words are counted, and the search ends empty', async () => {
+  Range.prototype.getClientRects = () => [rect(0, 0, 10, 10)] as unknown as DOMRectList
+  view = viewer({ searchable: true })
+  await settle()
+  press('Find in the document')
+  await settle()
+  const field = find<HTMLInputElement>('input[name=find]')
+  expect(document.activeElement).toBe(field)
+  field.value = 'rent'
+  field.dispatchEvent(new Event('input', { bubbles: true }))
+  await settle()
+  expect(find('.ui-page-bar__count').textContent).toBe('1 of 3')
+  key(field, 'Enter')
+  await settle()
+  expect(find('.ui-page-bar__count').textContent).toBe('2 of 3')
+  key(field, 'Escape')
+  await settle()
+  expect(document.activeElement).toBe(find('[data-find]'))
+  expect(view.root.querySelectorAll('.ui-marks__hit')).toHaveLength(0)
+  delete (Range.prototype as Partial<Range>).getClientRects
+})
+
+test('loading, failed and nothing to show each say so', async () => {
+  let again = 0
+  const props = ref<Record<string, unknown>>({ loading: true })
+  view = mount(PageViewer as Component, () => ({ title: 'Lease', pages: 3, ...props.value }), { page: drawn as never })
+  await settle()
+  expect(find('.ui-pages').getAttribute('aria-busy')).toBe('true')
+  props.value = { error: 'The server did not answer.', onRetry: () => again++ }
+  await settle()
+  expect(view.root.textContent).toContain('The server did not answer.')
+  ;[...view.root.querySelectorAll('button')].find(({ textContent }) => textContent?.includes('Retry'))!.click()
+  expect(again).toBe(1)
+  props.value = { pages: 0, file: { name: 'section.dwg', size: 2000, href: '/f' } }
+  await settle()
+  expect(view.root.textContent).toContain('No preview')
+  expect(find('a[download]').getAttribute('download')).toBe('section.dwg')
+})

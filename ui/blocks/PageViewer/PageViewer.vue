@@ -1,0 +1,327 @@
+<script setup lang="ts">
+// PageViewer: the pages of a document, to read and to check: how large, which page, words to find, and
+// marks that light up together with the fields beside it. The pages come from the slot or as pictures;
+// they stay light paper in the dark theme. It fills the height it is given and scrolls inside.
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useSlots, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Button from '../../Button/Button.vue'
+import EmptyState from '../../EmptyState/EmptyState.vue'
+import Icon from '../../Icon/Icon.vue'
+import Skeleton from '../../Skeleton/Skeleton.vue'
+import { kindIcon, kindOf } from '../../FileTile/file'
+import { formatBytes } from '../../format'
+import { useShortcuts, type Shortcut } from '../../shortcuts'
+import { useZoom, type Scale } from '../../zoom'
+import { find, type Hit } from './find'
+import PageBar from './PageBar.vue'
+import PagePaper from './PagePaper.vue'
+import PageSheet from './PageSheet.vue'
+import PageThumbs from './PageThumbs.vue'
+import { pageInView, sizeOf, useMarkLink, type MarkLink, type PageInfo, type PageMark } from './pages'
+
+const props = withDefaults(defineProps<{
+  /** How many, when the slot draws them, or one entry each: with a picture, a size of its own, a label. */
+  pages: number | readonly PageInfo[]
+  /** What the document is called: the name of the whole. */
+  title: string
+  /** Which document or version it is: with another one, the first page comes up. */
+  doc?: string | number | undefined
+  marks?: readonly PageMark[] | undefined
+  /** From `useMarkLink()`, shared with the fields beside it. */
+  link?: MarkLink | undefined
+  /** Words can be looked for: only pages that are drawn have any. */
+  searchable?: boolean | undefined
+  /** `auto`: a strip beside the pages where there is room, and behind the page number. `menu`: only there. */
+  thumbnails?: 'auto' | 'menu' | 'none' | undefined
+  /** The page is about this document: its keys work wherever the focus is. */
+  main?: boolean | undefined
+  /** The file itself, for when there is nothing to show of it. */
+  file?: { name: string; size?: number | undefined; type?: string | undefined; href?: string | undefined } | undefined
+  loading?: boolean | undefined
+  /** Why the pages could not be loaded. */
+  error?: string | undefined
+  /** With `error`: the Button to try again. */
+  onRetry?: (() => void) | undefined
+}>(), { thumbnails: 'auto' })
+const page = defineModel<number>('page', { default: 1 })
+const zoomed = defineModel<Scale>('zoom', { default: 'auto' })
+const asText = defineModel<boolean>('asText', { default: false })
+const query = defineModel<string>('query', { default: '' })
+/** Somebody is about to put a note down: the next press on a page is its place. */
+const placing = defineModel<boolean>('placing', { default: false })
+const emit = defineEmits<{
+  /** A mark or a pin was pressed. The field that belongs to it has the focus already. */
+  mark: [id: string]
+  /** Where the note goes, in shares of the page. */
+  place: [at: { page: number; x: number; y: number }]
+}>()
+defineSlots<{
+  /** One page, drawn. `thumb`: the small one. `near`: it is in sight or will be soon, for what costs time to draw. */
+  page?: (scope: { page: PageInfo; number: number; thumb: boolean; near: boolean }) => unknown
+  /** All of it as running text, in the size and colours of the application. */
+  text?: () => unknown
+  /** Above the pages: "Version 3 of 4, not the current one". */
+  lead?: () => unknown
+  /** At the end of the tools: Download, Note. */
+  tools?: () => unknown
+}>()
+
+const { t, locale } = useI18n()
+const slots = useSlots()
+const root = ref<HTMLElement | null>(null)
+const box = ref<HTMLElement | null>(null)
+const bar = ref<InstanceType<typeof PageBar> | null>(null)
+const sheets = ref<{ root: HTMLElement | null }[]>([])
+const reading = ref<{ root: HTMLElement | null } | null>(null)
+const list = computed<readonly PageInfo[]>(() => (typeof props.pages === 'number' ? Array.from({ length: props.pages }, () => ({})) : props.pages))
+const state = computed(() => (props.loading ? 'loading' : props.error ? 'failed' : list.value.length === 0 ? 'none' : asText.value && slots['text'] ? 'text' : 'pages'))
+
+// ---- How large ----
+const zoom = useZoom(box, {
+  chosen: zoomed,
+  // The widest and the highest of them, so that a page lying down changes nothing for the next one.
+  size: () => list.value.length === 0 ? sizeOf(undefined) : list.value.map(sizeOf).reduce((most, one) => ({ width: Math.max(most.width, one.width), height: Math.max(most.height, one.height) })),
+  pull: (target) => target.closest('.ui-page-sheet') === null || target.closest('.ui-paper__picture') !== null,
+})
+
+// ---- Which page ----
+/** Set while it goes to a page by itself: what passes on the way is not "the page one is on". */
+let heading: ReturnType<typeof setTimeout> | undefined
+const current = ref(page.value)
+const still = (): boolean => !box.value || Number(getComputedStyle(box.value).getPropertyValue('--ui-motion')) === 0
+function glide(top: number, left: number): void {
+  const view = box.value
+  if (!view) return
+  const to = { top: Math.max(0, Math.min(top, view.scrollHeight - view.clientHeight)), left: Math.max(0, Math.min(left, view.scrollWidth - view.clientWidth)) }
+  clearTimeout(heading)
+  heading = setTimeout(() => { heading = undefined }, 700)
+  // Further than a page or two a scroll is a blur: it is simply there.
+  view.scrollTo?.({ ...to, behavior: still() || Math.abs(to.top - view.scrollTop) > view.clientHeight * 2.5 ? 'instant' : 'smooth' })
+}
+function go(number: number): void {
+  const wanted = Math.min(list.value.length, Math.max(1, number))
+  const sheet = sheets.value[wanted - 1]?.root
+  current.value = wanted
+  page.value = wanted
+  if (!box.value || !sheet) return
+  glide(box.value.scrollTop + sheet.getBoundingClientRect().top - box.value.getBoundingClientRect().top - box.value.clientTop - (parseFloat(getComputedStyle(box.value).paddingTop) || 0), box.value.scrollLeft)
+}
+watch(page, (wanted) => { if (wanted !== current.value) go(wanted) }, { flush: 'post' })
+function scrolled(): void {
+  const view = box.value
+  if (!view || heading !== undefined || state.value !== 'pages') return
+  const top = view.getBoundingClientRect().top
+  const seen = view.scrollTop > 0 && view.scrollTop + view.clientHeight >= view.scrollHeight - 2 ? list.value.length : pageInView(sheets.value.map(({ root: sheet }) => (sheet?.getBoundingClientRect().top ?? 0) - top), view.clientHeight / 3)
+  if (seen !== current.value) page.value = current.value = seen
+}
+watch(() => props.doc, async () => {
+  current.value = page.value = 1
+  query.value = ''
+  placing.value = false
+  await nextTick()
+  box.value?.scrollTo?.({ top: 0, left: 0, behavior: 'instant' })
+})
+onMounted(() => { if (page.value > 1) void nextTick(() => go(page.value)) })
+onBeforeUnmount(() => { clearTimeout(heading); watcher?.disconnect() })
+
+/** Pages in sight or a screen away: these are drawn, for a slot that asks. Once drawn, always drawn. */
+const near = ref(new Set<number>([1]))
+let watcher: IntersectionObserver | undefined
+watch([box, sheets, () => list.value.length, state], () => {
+  watcher?.disconnect()
+  if (!box.value || typeof IntersectionObserver === 'undefined') return
+  watcher = new IntersectionObserver((entries) => {
+    const more = entries.filter(({ isIntersecting }) => isIntersecting).map(({ target }) => sheets.value.findIndex(({ root: sheet }) => sheet === target) + 1).filter((number) => number > 0 && !near.value.has(number))
+    if (more.length > 0) near.value = new Set([...near.value, ...more])
+  }, { root: box.value, rootMargin: '100% 0px' })
+  for (const { root: sheet } of sheets.value) if (sheet) watcher.observe(sheet)
+}, { flush: 'post' })
+
+// ---- Marks and what belongs to them ----
+const own = useMarkLink()
+const link = computed(() => props.link ?? own)
+/** Brings a place into sight, in the middle, unless it is in sight already. Only the pages scroll. */
+function bring(element: Element | null | undefined): void {
+  const view = box.value
+  if (!view || !element) return
+  const [outer, inner] = [view.getBoundingClientRect(), element.getBoundingClientRect()]
+  const edge = 24
+  const across = inner.left >= outer.left && inner.right <= outer.right
+  if (across && inner.top >= outer.top + edge && inner.bottom <= outer.bottom - edge) return
+  glide(view.scrollTop + inner.top - outer.top - (view.clientHeight - inner.height) / 2, across ? view.scrollLeft : view.scrollLeft + inner.left - outer.left - (view.clientWidth - inner.width) / 2)
+  const number = sheets.value.findIndex(({ root: sheet }) => sheet?.contains(element)) + 1
+  if (number > 0) current.value = page.value = number
+}
+watch(() => link.value.wish.value, async (wish) => {
+  if (!wish) return
+  await nextTick()
+  bring([...box.value?.querySelectorAll<HTMLElement>('[data-mark-box]') ?? []].find(({ dataset }) => dataset['markBox'] === wish.id))
+})
+function press(id: string): void {
+  link.value.follow(id)
+  emit('mark', id)
+}
+
+// ---- Words ----
+const finding = ref(query.value !== '')
+const hits = shallowRef<readonly Hit[]>([])
+const at = ref(0)
+const words = computed(() => (finding.value && state.value !== 'none' ? query.value : ''))
+const texts = () => (state.value === 'text' ? [reading.value] : sheets.value).map((sheet) => sheet?.root?.querySelector('.ui-paper__drawn, .ui-pages__text'))
+async function look(): Promise<void> {
+  await nextTick()
+  hits.value = words.value === '' ? [] : find(texts(), words.value)
+  // The first one from the page one is on: nobody is thrown back to the beginning.
+  at.value = Math.max(0, hits.value.findIndex((hit) => hit.page >= current.value))
+  await nextTick()
+  bring(box.value?.querySelector('.ui-marks__hit[data-now]'))
+}
+watch([words, state, () => props.doc], () => void look(), { immediate: true, flush: 'post' })
+watch(query, (now) => { if (now !== '') finding.value = true })
+watch(finding, (on) => { if (!on) query.value = '' })
+async function step(way: 1 | -1): Promise<void> {
+  if (hits.value.length === 0) return
+  at.value = (at.value + way + hits.value.length) % hits.value.length
+  await nextTick()
+  bring(box.value?.querySelector('.ui-marks__hit[data-now]'))
+}
+const hitsOn = (number: number) => hits.value.flatMap((hit, index) => (hit.page === number ? hit.boxes.map((one) => ({ box: one, now: index === at.value })) : []))
+
+// ---- A note ----
+const aim = ref<{ page: number; x: number; y: number }>()
+watch(placing, (on, was) => {
+  if (!on) {
+    if (!was) return
+    aim.value = undefined
+    // The target is gone: on to the pages, where Tab finds the pin, unless the note has the focus already.
+    return void nextTick(() => { if (document.activeElement === document.body) box.value?.focus({ preventScroll: true }) })
+  }
+  asText.value = false
+  finding.value = false
+  void nextTick(() => {
+    // In the middle of what is seen of the page, so that the arrow keys start where the eyes are.
+    const [view, sheet] = [box.value?.getBoundingClientRect(), sheets.value[current.value - 1]?.root?.getBoundingClientRect()]
+    if (!view || !sheet) return
+    const middle = (from: number, to: number, start: number, size: number): number => (size > 0 ? Math.min(1, Math.max(0, ((Math.max(from, start) + Math.min(to, start + size)) / 2 - start) / size)) : 0.5)
+    aim.value = { page: current.value, x: middle(view.left, view.right, sheet.left, sheet.width), y: middle(view.top, view.bottom, sheet.top, sheet.height) }
+  })
+}, { immediate: true })
+function put(number: number, where: { x: number; y: number }): void {
+  placing.value = false
+  emit('place', { page: number, ...where })
+}
+
+// ---- Keys ----
+useShortcuts(() => props.title, computed<Shortcut[]>(() => {
+  const pages = state.value === 'pages'
+  return [
+    { keys: ']', label: t('ui.nextPage'), when: pages && page.value < list.value.length, repeat: true, run: () => go(page.value + 1) },
+    { keys: '[', label: t('ui.previousPage'), when: pages && page.value > 1, repeat: true, run: () => go(page.value - 1) },
+    { keys: '+', label: t('ui.zoomIn'), when: pages && zoom.larger.value !== undefined, repeat: true, run: () => void zoom.to(zoom.larger.value!) },
+    { keys: '-', label: t('ui.zoomOut'), when: pages && zoom.smaller.value !== undefined, repeat: true, run: () => void zoom.to(zoom.smaller.value!) },
+    { keys: '0', label: t('ui.fitWidth'), when: pages, run: () => void zoom.to('auto') },
+    ...(props.searchable ? [{ keys: 'mod+f', inFields: true, label: t('ui.findInPages'), when: pages || state.value === 'text', run: () => { if (finding.value) bar.value?.into(); else finding.value = true } } as const] : []),
+  ]
+}), props.main ? {} : { scope: root })
+defineExpose({ go, zoomTo: zoom.to })
+</script>
+
+<template>
+  <div ref="root" class="ui-pages" role="group" :aria-label="title" :aria-busy="loading || undefined" :data-state="state">
+    <PageBar
+      v-if="state === 'pages' || state === 'text'" ref="bar" v-model:as-text="asText" v-model:finding="finding" v-model:query="query"
+      :pages="list" :page="page" :zoom="zoom" :chosen="zoomed" :has-text="$slots.text !== undefined" :searchable="searchable" :placing="placing" :thumbnails="thumbnails !== 'none'"
+      :hits="words === '' ? undefined : { at: at + 1, of: hits.length }" @go="go" @step="step" @cancel="placing = false"
+    >
+      <template #thumb="{ page: info, number }"><slot name="page" :page="info" :number="number" :thumb="true" :near="true" /></template>
+      <template #tools><slot name="tools" /></template>
+    </PageBar>
+    <div v-else-if="state === 'loading' || $slots.tools" class="ui-pages__bar"><Skeleton v-if="state === 'loading'" width="6rem" /><slot v-else name="tools" /></div>
+    <div v-if="$slots.lead" class="ui-pages__lead"><slot name="lead" /></div>
+
+    <div class="ui-pages__body">
+      <PageThumbs v-if="thumbnails === 'auto' && state === 'pages' && list.length > 1" class="ui-pages__strip" :pages="list" :current="page" @go="go">
+        <template #default="{ page: info, number }"><slot name="page" :page="info" :number="number" :thumb="true" :near="true" /></template>
+      </PageThumbs>
+
+      <div ref="box" class="ui-pages__box" :data-many="list.length > 6 || undefined" tabindex="0" role="region" :aria-label="state === 'text' ? t('ui.asText') : t('ui.pages')" v-on="state === 'pages' ? zoom.on : {}" @scroll.passive="scrolled">
+        <template v-if="state === 'pages'">
+          <PageSheet
+            v-for="(info, index) in list" :key="index" ref="sheets" data-zoomed role="group" :aria-label="info.label ?? t('ui.pageOf', { page: index + 1, total: list.length })"
+            class="ui-pages__sheet" :style="{ inlineSize: `${sizeOf(info).width * zoom.scale.value}px` }" :number="index + 1" :marks="marks ?? []" :hits="hitsOn(index + 1)" :searched="words !== ''" :lit="link.lit.value"
+            :placing="placing" :aim="aim?.page === index + 1 ? aim : undefined"
+            @light="(id) => { link.lit.value = id }" @press="press" @aim="(where) => { aim = { page: index + 1, ...where } }" @put="(where) => put(index + 1, where)" @cancel="placing = false"
+          >
+            <PagePaper :key="doc ?? ''" class="ui-pages__paper" :page="info"><slot name="page" :page="info" :number="index + 1" :thumb="false" :near="near.has(index + 1)" /></PagePaper>
+          </PageSheet>
+        </template>
+        <PageSheet v-else-if="state === 'text'" ref="reading" class="ui-pages__reading" :number="1" :marks="marks ?? []" :hits="hitsOn(1)" :searched="words !== ''" :lit="link.lit.value" @light="(id) => { link.lit.value = id }" @press="press">
+          <div class="ui-pages__text"><slot name="text" /></div>
+        </PageSheet>
+        <PagePaper v-else-if="state === 'loading'" class="ui-pages__sheet" :style="{ inlineSize: `min(100%, ${sizeOf(list[0]).width}px)` }" :page="{ ...list[0], src: undefined }">
+          <div class="ui-pages__skeleton"><Skeleton width="38%" /><Skeleton :lines="3" /><Skeleton :lines="6" /><Skeleton :lines="4" /></div>
+        </PagePaper>
+        <div v-else class="ui-pages__notice">
+          <EmptyState v-if="state === 'failed'" kind="failed" :title="t('ui.pagesNotLoaded')" :description="error">
+            <template v-if="onRetry" #action><Button @click="onRetry">{{ t('ui.retry') }}</Button></template>
+          </EmptyState>
+          <div v-else class="ui-pages__file">
+            <Icon :name="kindIcon[kindOf(file?.name ?? '', file?.type)]" class="ui-pages__sign" />
+            <p class="ui-pages__name">{{ file?.name ?? title }}</p>
+            <p v-if="file?.size !== undefined">{{ formatBytes(file.size, locale) }}</p>
+            <p class="ui-pages__why">{{ t('ui.noPreview') }}</p>
+            <Button v-if="file?.href" :href="file.href" :download="file.name"><template #icon><Icon name="download" /></template>{{ t('ui.download') }}</Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style>
+/* The other side of a mark: the field, the row or the check that has `v-bind="link.of(id)"`. While the
+   pointer is on its place on the page it lies on the ground of what is chosen; with the focus in it, the focus says so. */
+[data-mark-of] { border-radius: var(--ui-radius-control); transition: background-color var(--ui-duration-fast) var(--ui-ease-out), box-shadow var(--ui-duration-fast) var(--ui-ease-out); }
+[data-mark-of][data-lit]:not(:focus-within) { background-color: var(--ui-selected); box-shadow: 0 0 0 var(--ui-space-1) var(--ui-selected); }
+</style>
+
+<style scoped>
+.ui-pages { container-type: inline-size; display: flex; flex-direction: column; block-size: 100%; min-block-size: 0; max-block-size: 100dvh; overflow: clip; background: var(--ui-surface); color: var(--ui-ink); }
+.ui-pages__bar { display: flex; align-items: center; gap: var(--ui-space-1); min-block-size: calc(var(--ui-control-h-sm) + 2 * var(--ui-space-2)); padding: var(--ui-space-2) var(--ui-space-3); border-block-end: 1px solid var(--ui-border); }
+.ui-pages__lead { flex: none; padding: var(--ui-space-2) var(--ui-space-3); border-block-end: 1px solid var(--ui-border); }
+.ui-pages__body { flex: 1; display: flex; min-block-size: 0; }
+.ui-pages .ui-pages__body > .ui-pages__strip { display: none; flex: none; inline-size: 7rem; border-inline-end: 1px solid var(--ui-border); }
+@container (min-width: 52rem) { .ui-pages .ui-pages__body > .ui-pages__strip { display: flex; } }
+/* The ground under the paper. Pages stand in the middle, and a wide one can still be scrolled to its start. */
+.ui-pages__box { flex: 1; min-inline-size: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; touch-action: pan-x pan-y; display: flex; flex-direction: column; align-items: safe center; gap: var(--ui-space-4); padding: var(--ui-space-6); background: var(--ui-sunk); }
+@container (max-width: 40rem) { .ui-pages__box { padding: var(--ui-space-3); gap: var(--ui-space-3); } }
+.ui-pages__box:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
+.ui-pages__box[data-pulling] { cursor: grabbing; }
+.ui-pages__sheet { flex: none; color-scheme: light; box-shadow: var(--ui-shadow-sm); }
+/* A long document: what is out of sight is not drawn, and can still be found with the browser's own search. */
+.ui-pages__box[data-many] .ui-pages__paper { content-visibility: auto; }
+/* Another version is the same sheet with other content. */
+.ui-pages__paper > :deep(*) { animation: ui-pages-in var(--ui-duration) var(--ui-ease-out); }
+@keyframes ui-pages-in { from { opacity: 0; } }
+
+[data-state="text"] .ui-pages__box { background: var(--ui-surface); }
+.ui-pages__reading { inline-size: 100%; max-inline-size: 40rem; isolation: isolate; font-size: var(--ui-text-md); line-height: var(--ui-leading); }
+/* Margins stay inside, so that a place in the text is the same place in what lies behind it. */
+.ui-pages__text { display: flow-root; }
+.ui-pages__text > :deep(:first-child) { margin-block-start: 0; }
+.ui-pages__reading :deep(.ui-marks) { z-index: -1; }
+.ui-pages__reading :deep(:is(.ui-marks__mark, .ui-marks__hit)) { background: var(--ui-selected); box-shadow: 0 0 0 2px var(--ui-selected); mix-blend-mode: normal; }
+
+.ui-pages__skeleton { position: absolute; inset: 0; display: grid; align-content: start; gap: calc(10 * var(--mm)); padding: calc(24 * var(--mm)) calc(20 * var(--mm)); }
+.ui-pages__notice { flex: 1; display: grid; place-content: center; padding: var(--ui-space-6) var(--ui-space-4); }
+.ui-pages__file { display: grid; justify-items: center; gap: var(--ui-space-1); max-inline-size: 24rem; text-align: center; font-size: var(--ui-text-sm); }
+.ui-pages__sign { inline-size: 2.5rem; block-size: 2.5rem; margin-block-end: var(--ui-space-2); color: var(--ui-muted); }
+.ui-pages__name { font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); overflow-wrap: anywhere; }
+.ui-pages__why { margin-block-end: var(--ui-space-3); color: var(--ui-ink-2); }
+
+@media print {
+  .ui-pages, .ui-pages__body, .ui-pages__box { display: block; block-size: auto; max-block-size: none; overflow: visible; padding: 0; background: none; }
+  .ui-pages__strip, .ui-pages__lead, .ui-pages > :first-child { display: none; }
+  .ui-pages__sheet { inline-size: 100% !important; box-shadow: none; break-after: page; }
+}
+</style>

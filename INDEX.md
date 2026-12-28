@@ -122,6 +122,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 ## Files
 - ui/FileTile: One file as a row or a tile: picture or type, name, size, and what happens to it on its way (attachment)
 - ui/blocks/FileUpload*: Drop, paste, choose or photograph files; each shows its progress and can be stopped or tried again (attachments)
+- ui/blocks/PageViewer: The pages of a document to read and to check: size, thumbnails, words, notes, marks tied to fields (pdf viewer)
 
 ## Agents
 - ui/agent: Names the actions of a page, finds a target on screen and acts on it (app map)
@@ -163,6 +164,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/theme.ts: Light, dark or the system's theme, remembered per user (dark mode)
 - ui/tokens.css: What each design token is for, what a look must set, and the shared movements and letters (colour, font)
 - ui/undo.ts: A history of what people did, taken back from a toast or with Ctrl or Cmd and Z, a bulk change in one step (redo, ctrl z)
+- ui/zoom.ts: How large a picture, a page or a plan stands in a box that scrolls: fit, steps, pinch, wheel, pull (zoom in, pan)
 
 ## Pages
 - pages/Changelog: Release notes page with every version and what changed in it (all changes)

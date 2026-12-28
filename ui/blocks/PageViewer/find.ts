@@ -1,0 +1,58 @@
+// Finds words on pages that are drawn: in the text as it stands on the page, whatever elements it is
+// broken into. Capitals and accents make no difference, any space counts as one.
+import { boxIn, type Box } from './pages'
+
+export interface Hit { page: number; boxes: Box[] }
+
+/** As it is compared: small, without accents, one letter for one letter, so that places stay the same. */
+export const plain = (text: string): string => [...text].map((letter) => {
+  const bare = letter.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+  return bare.length === letter.length ? bare : letter.toLowerCase().length === letter.length ? letter.toLowerCase() : letter
+}).join('')
+
+const block = /^(address|article|aside|blockquote|dd|div|dl|dt|figcaption|figure|footer|h[1-6]|header|hr|li|main|nav|ol|p|section|table|tbody|td|tfoot|th|thead|tr|ul)$/i
+
+/** The text under an element as one line, and for each letter where it came from. */
+function lineOf(root: Element): { text: string; from: { node: Text; offset: number }[] } {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT)
+  let text = ''
+  const from: { node: Text; offset: number }[] = []
+  let last: { node: Text; offset: number } | undefined
+  const space = (): void => {
+    if (last && !text.endsWith(' ')) { text += ' '; from.push(last) }
+  }
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (node instanceof Element) {
+      // Two cells or paragraphs beside each other are two words.
+      if (block.test(node.tagName) || node.tagName === 'BR') space()
+      continue
+    }
+    const written = (node as Text).data
+    for (let offset = 0; offset < written.length; offset++) {
+      last = { node: node as Text, offset }
+      if (/\s/.test(written[offset]!)) space()
+      else { text += written[offset]; from.push(last) }
+    }
+  }
+  return { text: plain(text), from }
+}
+
+/** Every place of `words` on these pages, in reading order; the boxes are shares of each. A page that is a picture has no element. */
+export function find(pages: readonly (Element | null | undefined)[], words: string): Hit[] {
+  const wanted = plain(words.trim().replace(/\s+/g, ' '))
+  if (wanted === '') return []
+  return pages.flatMap((page, index) => {
+    if (!page) return []
+    const { text, from } = lineOf(page)
+    const outer = page.getBoundingClientRect()
+    const hits: Hit[] = []
+    for (let at = text.indexOf(wanted); at >= 0; at = text.indexOf(wanted, at + wanted.length)) {
+      const [first, end] = [from[at]!, from[at + wanted.length - 1]!]
+      const range = document.createRange()
+      range.setStart(first.node, first.offset)
+      range.setEnd(end.node, end.offset + 1)
+      hits.push({ page: index + 1, boxes: [...range.getClientRects()].filter(({ width, height }) => width > 0 && height > 0).map((rect) => boxIn(outer, rect)) })
+    }
+    return hits
+  })
+}

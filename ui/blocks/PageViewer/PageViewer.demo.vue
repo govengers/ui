@@ -1,0 +1,146 @@
+<script setup lang="ts">
+import { computed, reactive, ref } from 'vue'
+import PagePaper from './PagePaper.vue'
+import PageViewer from './PageViewer.vue'
+import { useMarkLink, type PageMark } from './pages'
+import Banner from '../../Banner/Banner.vue'
+import Button from '../../Button/Button.vue'
+import Field from '../../Field/Field.vue'
+import Icon from '../../Icon/Icon.vue'
+import Input from '../../Input/Input.vue'
+import SegmentedControl from '../../SegmentedControl/SegmentedControl.vue'
+import OfferPage from '@/papers/OfferPage.vue'
+import note88041 from '@/pictures/delivery-note.webp'
+import { money, net, offer, total, vat } from '@/papers/offer'
+
+// The clerk checks what was read from an offer: each field knows its place on the page.
+const link = useMarkLink()
+const read = reactive({ number: offer.number as string, date: offer.date as string, until: offer.until as string, net: money(net), vat: money(vat), total: money(total), terms: '14 days', start: offer.start as string })
+const fields = [
+  { id: 'number', label: 'Offer' }, { id: 'date', label: 'Date' }, { id: 'until', label: 'Valid until' }, { id: 'net', label: 'Net, EUR' },
+  { id: 'vat', label: 'Value added tax, EUR' }, { id: 'total', label: 'Total, EUR' }, { id: 'start', label: 'Begins on' }, { id: 'terms', label: 'Pay within' },
+] as const
+const places: PageMark[] = fields.map(({ id, label }) => ({ id, label }))
+
+// A scan: the places come from whoever read it. The hand of the driver says something else than the print.
+const scan = useMarkLink()
+const found: (PageMark & { value: string })[] = [
+  { id: 'note', label: 'Delivery note', value: '88041', page: 1, box: { x: 0.849, y: 0.156, width: 0.053, height: 0.015 } },
+  { id: 'day', label: 'Date', value: '24.02.2027', page: 1, box: { x: 0.807, y: 0.178, width: 0.095, height: 0.015 } },
+  { id: 'order', label: 'Your order', value: '2214', page: 1, box: { x: 0.86, y: 0.2, width: 0.042, height: 0.015 } },
+  { id: 'panes', label: 'Panes, printed', value: '24', page: 1, box: { x: 0.877, y: 0.357, width: 0.021, height: 0.015 } },
+  { id: 'hand', label: 'Panes, by hand', value: '22, 2 broken', page: 1, box: { x: 0.592, y: 0.49, width: 0.282, height: 0.041 } },
+]
+
+// Two versions of one paper.
+const version = ref<'3' | '4'>('3')
+
+// Notes that people put on a page.
+const notes = ref<PageMark[]>([
+  { id: 'n1', label: 'Ask whether the pulleys are kept', page: 1, at: { x: 0.43, y: 0.48 } },
+  { id: 'n2', label: 'Net is right, checked by Per', page: 1, at: { x: 0.945, y: 0.574 }, done: true },
+])
+const placing = ref(false)
+const open = ref<string>()
+const noteLink = useMarkLink()
+function put(at: { page: number; x: number; y: number }): void {
+  const id = `n${notes.value.length + 1}`
+  notes.value = [...notes.value, { id, label: 'New note', page: at.page, at: { x: at.x, y: at.y } }]
+  open.value = id
+}
+const note = computed(() => notes.value.find(({ id }) => id === open.value))
+</script>
+
+<template>
+  <div class="demo">
+    <section>
+      <h2>The paper beside what was read from it</h2>
+      <div class="check">
+        <PageViewer class="check__paper" title="Offer 2214" doc="offer-4" :pages="3" :marks="places" :link="link" searchable>
+          <template #page="{ number }"><OfferPage :number="number" /></template>
+          <template #tools><Button size="sm" variant="ghost" label="Download"><template #icon><Icon name="download" /></template></Button></template>
+        </PageViewer>
+        <form class="check__fields" @submit.prevent>
+          <Field v-for="field in fields" :key="field.id" :label="field.label" v-bind="link.of(field.id)"><Input v-model="read[field.id]" :name="field.id" /></Field>
+        </form>
+      </div>
+    </section>
+
+    <section>
+      <h2>A scan, with places from whoever read it</h2>
+      <div class="check">
+        <PageViewer class="check__paper" title="Delivery note 88041" :pages="[{ src: note88041, width: 794, height: 1123, alt: 'Delivery note 88041 of Ryborg Glass, 24.02.2027: 24 panes, struck out by hand, 22 delivered, 2 broken' }]" :marks="found" :link="scan" />
+        <ul class="facts">
+          <li v-for="fact in found" :key="fact.id" v-bind="scan.of(fact.id)">
+            <button type="button" @click="scan.show(fact.id)"><span>{{ fact.label }}</span><strong>{{ fact.value }}</strong></button>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section>
+      <h2>Notes on the page</h2>
+      <PageViewer v-model:placing="placing" class="paper" title="Offer 2214 with notes" :pages="3" :marks="notes" :link="noteLink" thumbnails="menu" @place="put" @mark="(id) => { open = id }">
+        <template #page="{ number }"><OfferPage :number="number" /></template>
+        <template #tools><Button size="sm" variant="ghost" :aria-pressed="placing" @click="placing = !placing"><template #icon><Icon name="message-square" /></template>Note</Button></template>
+      </PageViewer>
+      <p class="line" role="status">{{ note ? note.label : 'Press a pin to read its note.' }}</p>
+    </section>
+
+    <section>
+      <h2>Another version, and the text alone</h2>
+      <SegmentedControl v-model="version" class="switch" label="Version" size="sm" :options="[{ value: '3', label: 'Version 3' }, { value: '4', label: 'Version 4' }]" />
+      <PageViewer class="paper" :title="`Offer 2214, version ${version}`" :doc="version" :pages="3" searchable>
+        <template v-if="version === '3'" #lead><Banner variant="info" live="off">Version 3 of 4, not the current one.</Banner></template>
+        <template #page="{ number }"><OfferPage :number="number" :earlier="version === '3'" /></template>
+        <template #text>
+          <h3>Six box windows on the street side</h3>
+          <p>The frames are sound; what has gone is the lower rail of every window and the paint. We repair what can be repaired and make new only what has to be.</p>
+          <h3>Payment</h3>
+          <p>{{ version === '3' ? 'Half' : 'A third' }} of the total when the scaffold stands, the rest within {{ version === '3' ? '30' : '14' }} days after the last window is back.</p>
+          <h3>Warranty</h3>
+          <p>Five years on every joint we made, two years on the paint. The putty needs a look after the first winter; that visit is part of the offer.</p>
+        </template>
+      </PageViewer>
+    </section>
+
+    <section>
+      <h2>On its way, failed, nothing to show</h2>
+      <div class="states">
+        <PageViewer title="Offer 2214" :pages="3" loading />
+        <PageViewer title="Offer 2214" :pages="3" error="The document server did not answer." :on-retry="() => undefined" />
+        <PageViewer title="Window section" :pages="0" :file="{ name: 'window-section.dwg', size: 812_400, href: '#file' }" />
+      </div>
+    </section>
+
+    <section>
+      <h2>Small, in a list</h2>
+      <ul class="shelf">
+        <li v-for="number in 3" :key="number"><PagePaper thumb><OfferPage :number="number" /></PagePaper></li>
+      </ul>
+    </section>
+  </div>
+</template>
+
+<style scoped>
+.demo { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-12); }
+h2 { margin-block-end: var(--ui-space-4); font-size: var(--ui-text-md); }
+.check { display: grid; grid-template-columns: minmax(0, 1fr) 16rem; block-size: 44rem; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-card); overflow: clip; }
+.check__fields { display: grid; align-content: start; gap: var(--ui-space-3); padding: var(--ui-space-4); border-inline-start: 1px solid var(--ui-border); overflow: auto; background: var(--ui-surface); }
+.facts { display: grid; align-content: start; gap: var(--ui-space-2); margin: 0; padding: var(--ui-space-4); border-inline-start: 1px solid var(--ui-border); list-style: none; background: var(--ui-surface); }
+.facts button { appearance: none; display: grid; gap: var(--ui-space-1); inline-size: 100%; padding: var(--ui-space-1); border: 0; border-radius: var(--ui-radius-control); background: none; color: inherit; font: inherit; font-size: var(--ui-text-sm); text-align: start; cursor: pointer; }
+.facts span { color: var(--ui-muted); }
+.paper { block-size: 40rem; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-card); }
+.line { margin-block-start: var(--ui-space-3); font-size: var(--ui-text-sm); }
+.switch { margin-block-end: var(--ui-space-3); }
+h3 { margin-block: var(--ui-space-4) var(--ui-space-1); font-size: var(--ui-text-md); }
+.states { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--ui-space-4); }
+.states > * { block-size: 24rem; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-card); }
+.shelf { display: flex; gap: var(--ui-space-4); margin: 0; padding: 0; list-style: none; }
+.shelf > li { inline-size: 7rem; }
+@media (max-width: 48rem) {
+  .check { grid-template-columns: minmax(0, 1fr); block-size: auto; }
+  .check__paper { block-size: 26rem; }
+  .check__fields, .facts { border-inline-start: 0; border-block-start: 1px solid var(--ui-border); }
+}
+</style>
