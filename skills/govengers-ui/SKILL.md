@@ -30,7 +30,7 @@ that is there, and prints what is left to do. Do what it prints. It is one reada
 no command can be run, `r/<Name>.json` holds the files (`files[].target`, `files[].content`) and `meta.order` the items
 to write before it.
 
-The project has `docs/ui/workbooks/`: follow `copy-piece`, `build-page` or `review-ui` there instead of this page.
+The project has `docs/ui/workbooks/` already: follow `copy-piece`, `build-page` or `review-ui` there instead of this page.
 
 ## Set a project up
 
@@ -99,6 +99,7 @@ places to change.
 - `bun run check` and `bun run lint` print nothing but their name. `lint` names the rule and the line.
 - Look at the page at 1280 and 390 pixels, light and dark. One thing leads; nothing is cut; nothing scrolls sideways.
 - Press through it once: open, filter, create, delete, reload, Back.
+- Asked to judge a page, or it matters: `checklist.md` (12 KB), from the picture to the code.
 - Say what you copied, what you wrote yourself, and what still waits for a server.
 
 ## Something is missing

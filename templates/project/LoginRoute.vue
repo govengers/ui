@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The login and signed-out routes (ui-start step 4, D58): LoginPage wired to the session, and in
+// The login and signed-out routes: LoginPage wired to the session, and in
 // development builds DevLogin under the form. Goes to src/LoginRoute.vue. `import.meta.env.DEV`
 // is the constant false in `vite build`, so the DevLogin chunk never reaches a production bundle.
 import { computed, defineAsyncComponent } from 'vue'

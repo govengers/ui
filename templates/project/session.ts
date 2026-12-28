@@ -1,5 +1,5 @@
-// The app's one session (govengers/ui `session`, D56): login, logout, the identity and the
-// livewire pair. Goes to src/session.ts (ui-start step 4). The pair is built here, nowhere else.
+// The app's one session (govengers/ui `session`): login, logout, the identity and the
+// livewire pair. The pair is built here, nowhere else.
 import { createLivePair } from './api/runtime'
 import { createSession, type RedirectProvider } from './ui/session'
 

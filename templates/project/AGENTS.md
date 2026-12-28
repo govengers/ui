@@ -1,24 +1,22 @@
+## Interface (govengers/ui)
 
-## UI (govengers/ui, ICM routing)
+The interface is made of copies from govengers/ui in `src/ui/`: Vue 3 and CSS custom properties, no component library, no Tailwind. A copy belongs to this
+project. `DESIGN.md` is the contract of the look; read it before any page. A task has a workbook with its steps; read its `CONTEXT.md` and the stage you are
+in, nothing else.
 
-This project's frontend is built from govengers/ui copies (no Quasar, no Tailwind, no component
-library). The procedure for every UI task is a workbook under `docs/ui/workbooks/` (L1 load
-table and L2 stages); load only the workbook and the stage you are in.
+| Task | Begin with |
+|------|------------|
+| a new page, "build the customers list" (`ui-page`) | `docs/ui/workbooks/build-page/CONTEXT.md` |
+| a piece, "I need a file upload", a newer version of one (`ui-copy`) | `docs/ui/workbooks/copy-piece/CONTEXT.md` |
+| judging pages, the interface part of a pull request (`ui-review`) | `docs/ui/workbooks/review-ui/CONTEXT.md` |
+| another look, a brand | `docs/ui/workbooks/design-direction/CONTEXT.md` |
+| a small change to a page | `DESIGN.md`, the page, https://govengers.github.io/ui/ui/<Name>.md for the piece you touch |
 
-| Task shape | Workbook | Entry stage |
-|------------|----------|-------------|
-| "copy X", "I need a file upload", `ui-copy` | `docs/ui/workbooks/copy-piece/` | `01-resolve` |
-| "build the customers list", "new page", `ui-page` | `docs/ui/workbooks/build-page/` | `01-recipe` |
-| "review the UI", "review this PR's pages", `ui-review` | `docs/ui/workbooks/review-ui/` | `01-scope` |
-| "change the design direction / preset" | `docs/ui/workbooks/design-direction/` | `01-brief` |
-| "groom the UI workbooks" | `docs/ui/workbooks/groom/` | `01-collect` |
-| anything else UI | `DESIGN.md`, `src/ui/INDEX.md`, the piece's code; the rules below |
-
-Rules that hold outside any workbook:
-1. `DESIGN.md` is the contract; a new page picks a recipe listed there or gets an exception written there first.
-2. No component outside `src/ui/`; copy from govengers/ui first (`ui-copy`), else write it in `src/ui/<Name>/` in the same style and add it to `src/ui/INDEX.md`.
-3. Styles: scoped CSS with `var(--ui-*)` only; `just ui-lint` fails hex, raw px, font-family, pages without `Page`/`PageHeader`/`data-page`, mutating buttons without `data-action`.
-4. Data: livewire through the generated client in `src/api/`; blocks take descriptors as props; loading is `!error && loading`; live errors branch on `error.code`.
-5. Strings: `messages.ts` per page folder; component strings under `ui.*` in `src/ui/messages.ts`.
-6. Design floor: `docs/ui/knowledge/laws-of-ux/` is the knowledge base the page and review workbooks load.
-7. Every workbook run ends with its learn stage: a report in `docs/ui/journal/runs/`.
+1. A new page follows a recipe of `DESIGN.md`, or gets a line under "Exceptions" there first.
+2. A piece is copied (`node copy.mjs <Name>`, fetched from https://govengers.github.io/ui/copy.mjs) before one is written. One that has to be written stands in
+   `src/ui/<Name>/`, in the same manner, with a line in `src/ui/INDEX.md`.
+3. Colours, distances, sizes, times: `var(--ui-*)`. `bun run lint` names what is not.
+4. Data comes through `@/api/api`: descriptors go into the pieces as props, a page fetches nothing itself. Loading is `!error && loading`; an error is told by
+   `error.code`. While there is `src/mock/`, the data and its calls are written in `src/mock/data.ts`.
+5. Texts stand in the `messages.ts` of the page's folder, those of the pieces in `src/ui/messages.ts`.
+6. Done means: `bun run check`, `bun run lint`, and the page looked at in light and dark at 1280 and 390 pixels.

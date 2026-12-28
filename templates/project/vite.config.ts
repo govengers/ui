@@ -1,4 +1,4 @@
-// Vite for a govengers app (ui-start step 2). Goes to vite.config.ts at the frontend root.
+// Vite for a govengers app.
 // `@` is src (D5). The dev server proxies the Go backend so the browser sees one origin: the
 // session cookie, the auth redirects and the livewire socket's Origin check all work as in
 // production. Keep changeOrigin off: the backend then sees Host = the Vite origin, which the

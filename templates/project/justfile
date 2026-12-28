@@ -1,10 +1,9 @@
-
 # ---- govengers/ui ----
 
-# The mechanical design-contract rules on every page and component.
+# The rules of the design contract that a script can check, on every page and component.
 ui-lint:
-    bun scripts/ui-lint.ts src/ui src/pages
+    bun run lint
 
-# The agent's map of routes and actions (D48): src/app-map.json from src/router.ts and every actions.ts.
+# src/app-map.json: the routes and actions, for an agent in the application.
 app-map:
-    bun scripts/app-map.ts
+    bun run app-map

@@ -1,4 +1,4 @@
-// The app's routes and the sign-in guard (ui-start step 4, D48, D56). Goes to src/router.ts.
+// The app's routes and the sign-in guard.
 // Route meta `page`, `title`, `intent` feed app-map.json (scripts/app-map.ts imports `routes`), so
 // this module must load without a DOM: components are lazy imports, the router is made in
 // createAppRouter. `public: true` routes need no identity.

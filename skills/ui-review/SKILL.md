@@ -1,14 +1,11 @@
 ---
 name: ui-review
-description: Review UI work in a project set up with govengers/ui - the design contract (DESIGN.md), the mechanical rules (ui-lint, vue-tsc, contrast), the accessibility floor, the livewire screen gotchas, the agent attributes and the Laws of UX review questions. Findings with severity and a verdict. Use on "review the UI", "review these pages", "ui review", "ui-review", or as the UI leg of a dual review.
+description: Judge pages built with govengers/ui as a person sees them, by the project's design contract and a checklist from picture to code, with a level, findings and fixes. Use on "review the UI", "review these pages", "does this look good", "ui-review", or for the interface part of a pull request review.
 ---
 
 # ui-review
 
-Entry point for the `review-ui` workbook (ICM). Do not improvise the procedure here.
+The way in to the `review-ui` workbook.
 
-1. `docs/ui/workbooks/review-ui/CONTEXT.md` in the project; without it,
-   `<source>/workbooks/review-ui/CONTEXT.md`.
-2. Run the stages from `01-scope`; the findings table and verdict format are in `04-verdict`.
-   Posting to a PR needs the human's yes unless the task said so.
-3. The run is not done before `05-learn` has written its report.
+1. The workbook: `docs/ui/workbooks/review-ui/CONTEXT.md` in the project, else `workbooks/review-ui/CONTEXT.md` in a checkout of govengers/ui.
+2. Its stages in order from `01-look`. The pictures come before the code. Posting to a pull request needs the human's yes, unless the task said so.

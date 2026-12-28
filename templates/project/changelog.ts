@@ -1,4 +1,4 @@
-// The release notes WhatsNew shows (D62): one file per minor line in changelog/ at the project
+// The release notes WhatsNew shows: one file per minor line in changelog/ at the project
 // root. Goes to src/changelog.ts; a project test asserts changelogErrors is empty.
 import { parseChangelogs } from './ui/changelog'
 

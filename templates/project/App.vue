@@ -1,8 +1,8 @@
 <script setup lang="ts">
-// The shell of a target project (ui-start step 4). Public routes (login, signed out) bring their
+// The shell of a target project. Public routes (login, signed out) bring their
 // own bare shell; every other route gets the app shell with banners, the top-bar actions and
 // Toast once. Each product piece below is one marked block (import, state, tag): delete the block
-// to drop it, or keep it and declare its server side (start-project stage 02, D74).
+// to drop it, or keep it and declare its server side.
 import { computed, onScopeDispose, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterView, useRoute } from 'vue-router'

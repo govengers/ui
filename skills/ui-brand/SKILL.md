@@ -13,4 +13,3 @@ Entry point for the `derive-brand` workbook (ICM). Do not improvise the procedur
 2. Read `<source>/CLAUDE.md` (the rules), then `<source>/workbooks/derive-brand/CONTEXT.md`.
 3. Run its stages in order from `01-sources`. The human confirms the roles (02) and picks the look
    (03); do not skip either because the script printed a result.
-4. The run is not done before stage `05-learn` has written its report.
