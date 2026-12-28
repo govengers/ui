@@ -8,11 +8,11 @@ import type { CitationSource } from './citations'
 
 // The handbook of a bakery, asked by a new driver.
 const sources: CitationSource[] = [
-  { title: 'Incident of van 3', place: '11.01.2027, reported by Tomasz Wrona', quote: 'Display went from 5 to 11 °C at 06:52 near the ring road. Doors were shut. Back at 6 °C after 14 minutes.', icon: 'triangle-alert' },
-  { title: 'Handbook for drivers', place: 'Chapter 4.2, cold chain, valid since 01.10.2026', quote: 'Filled goods are carried at 7 °C or below. If the display shows more than 7 °C for longer than 20 minutes, the driver calls dispatch and does not deliver filled goods until dispatch agrees.', icon: 'book' },
+  { title: 'Incident of van 3', place: '11.01.2027, reported by Tomasz Wrona', quote: 'Display went from 5 to 11 °C at 06:52 near the ring road. Doors were shut. Back at 6 °C at 07:06.', icon: 'triangle-alert' },
+  { title: 'Handbook for drivers', place: 'Chapter 4.2, cold chain, valid since 01.10.2026', quote: 'Filled goods are carried at 7 °C or below. If the display shows more than 7 °C for longer than 20 minutes, the driver calls dispatch and does not deliver filled goods until dispatch agrees. After an incident the display is written down at every stop with filled goods.', icon: 'book' },
   { title: 'Delivery note 88417', place: 'City Hospital, 40 filled rolls', icon: 'file-text' },
 ]
-const answer = `You may deliver again. The cooling was above 7 °C for **14 minutes** [1], and the limit is 20 minutes [2].
+const answer = `You may deliver again. The cooling was above 7 °C for no more than **14 minutes** [1], and the limit is 20 minutes [2].
 
 The hospital is the only stop this morning with filled goods:
 

@@ -18,9 +18,10 @@ const canOpen = (): boolean => instance?.vnode.props?.['onOpen'] !== undefined
 <template>
   <Popover :label="source.title">
     <template #trigger="{ toggle, expanded }">
-      <button type="button" class="ui-citation-mark" :aria-label="t('ui.source', { n, title: source.title })" v-bind="expanded" @click="toggle">{{ n }}</button>
+      <button type="button" class="ui-citation-mark" data-unspoken :aria-label="t('ui.source', { n, title: source.title })" v-bind="expanded" @click="toggle">{{ n }}</button>
     </template>
-    <CitationCard :source="source" :can-open="canOpen()" @open="emit('open', source)" />
+    <!-- The passage is what one came for, not the way to it: the focus goes to the card, Tab to Open. -->
+    <CitationCard autofocus tabindex="-1" :source="source" :can-open="canOpen()" @open="emit('open', source)" />
   </Popover>
 </template>
 

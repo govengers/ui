@@ -28,13 +28,24 @@ const canOpen = (): boolean => instance?.vnode.props?.['onOpen'] !== undefined
 const text = ref<HTMLElement | null>(null)
 const panel = ref<HTMLElement | null>(null)
 const shown = ref<number>()
+/** What the card hangs on: a number in the text, or a line of the list. */
 let mark: HTMLElement | null = null
 let leave = () => {}
+/** The number under the hand, by its place: the text is drawn anew while somebody reads it. */
+let held: { n: string; nth: number } | undefined
+const same = (n: string): HTMLElement[] => [...text.value?.querySelectorAll<HTMLElement>(`[data-source="${n}"]`) ?? []]
+const placeOf = (one: HTMLElement): { n: string; nth: number } => ({ n: one.dataset['source']!, nth: same(one.dataset['source']!).indexOf(one) })
+let at: { n: string; nth: number } | undefined
 
 function draw(): void {
   if (text.value) markCitations(text.value, props.sources, (n, source) => t('ui.source', { n, title: source.title }))
-  // The text was drawn anew under an open card: it hangs on the new mark of the same number.
-  if (mark && !mark.isConnected) mark = text.value?.querySelector<HTMLElement>(`[data-source="${mark.dataset['source']}"]`) ?? null
+  // The text was drawn anew under an open card: it hangs on the number in the same place, and the focus is there, too.
+  if (mark && !mark.isConnected && at) {
+    mark = same(at.n)[at.nth] ?? null
+    if (isOpen()) mark?.setAttribute('aria-expanded', 'true')
+  }
+  if (isOpen() && !props.sources[shown.value! - 1]) panel.value?.hidePopover()
+  if (held && document.activeElement === document.body) same(held.n)[held.nth]?.focus({ preventScroll: true })
 }
 // The renderer inside draws by itself; this runs before the browser paints.
 const observer = typeof MutationObserver === 'undefined' ? undefined : new MutationObserver(draw)
@@ -51,7 +62,17 @@ onBeforeUnmount(() => {
 const isOpen = (): boolean => panel.value?.matches(':popover-open') ?? false
 /** The press that lets the browser close the card must not open it again. */
 let closing: HTMLElement | null = null
-const markOf = (target: EventTarget | null): HTMLElement | null => (target instanceof Element ? target.closest<HTMLElement>('.ui-citation-mark') : null)
+/** Only what this text made: a Citation of its own inside it has a card of its own. */
+const markOf = (target: EventTarget | null): HTMLElement | null => (target instanceof Element ? target.closest<HTMLElement>(':is(.ui-citation-mark, .ui-citation-text__source)[data-source]') : null)
+function onFocusin(event: FocusEvent): void {
+  const one = markOf(event.target)
+  held = one ? placeOf(one) : undefined
+}
+/** One that is taken off the page with its text keeps its claim; whether it was is known a moment later. */
+function onFocusout(event: FocusEvent): void {
+  const { target } = event
+  queueMicrotask(() => { if ((target as Node).isConnected && document.activeElement !== target && !markOf(document.activeElement)) held = undefined })
+}
 function onPress(event: PointerEvent): void {
   closing = isOpen() ? mark : null
   if (markOf(event.target) !== closing) closing = null
@@ -63,12 +84,13 @@ async function onClick(event: MouseEvent): Promise<void> {
   if (target === closing) return void (closing = null)
   mark?.removeAttribute('aria-expanded')
   mark = target
+  at = text.value?.contains(target) ? placeOf(target) : undefined
   shown.value = Number(target.dataset['source'])
   await nextTick()
   panel.value.showPopover()
   target.setAttribute('aria-expanded', 'true')
   leave()
-  leave = follow(() => mark, panel.value, () => ({ align: 'center', gap: 6 }), () => panel.value?.hidePopover())
+  leave = follow(() => mark, panel.value, () => ({ align: at ? 'center' : 'start', gap: at ? 6 : 2 }), () => panel.value?.hidePopover())
   // By keyboard the card is the next thing to read; Escape goes back to the number.
   if (event.detail === 0) panel.value.focus()
 }
@@ -87,7 +109,8 @@ function onTab(event: KeyboardEvent): void {
   mark?.focus()
   if (event.shiftKey) event.preventDefault()
 }
-const wayTo = (source: CitationSource): 'a' | 'button' | 'div' => (source.gone ? 'div' : source.href ? 'a' : canOpen() ? 'button' : 'div')
+/** A source with a passage shows it, as its number does; one without leads there at once. */
+const wayTo = (source: CitationSource): 'card' | 'a' | 'button' | 'div' => (source.quote ? 'card' : source.gone ? 'div' : source.href ? 'a' : canOpen() ? 'button' : 'div')
 function open(n: number): void {
   if (isOpen()) panel.value?.hidePopover()
   emit('open', props.sources[n - 1]!, n)
@@ -95,15 +118,15 @@ function open(n: number): void {
 </script>
 
 <template>
-  <div class="ui-citation-text">
-    <div ref="text" @pointerdown="onPress" @click="onClick"><slot /></div>
+  <div class="ui-citation-text" @pointerdown="onPress" @click="onClick">
+    <div ref="text" @focusin="onFocusin" @focusout="onFocusout"><slot /></div>
     <details v-if="list && sources.length > 0" class="ui-citation-text__sources" data-citations="off">
       <summary>{{ t('ui.sources', { n: sources.length }, sources.length) }}<Icon name="chevron-right" size="sm" /></summary>
       <ol role="list">
         <li v-for="(source, index) in sources" :key="index">
           <component
-            :is="wayTo(source)" :type="wayTo(source) === 'button' ? 'button' : undefined" :href="wayTo(source) === 'a' ? source.href : undefined" class="ui-citation-text__source"
-            v-on="wayTo(source) === 'div' ? {} : { click: () => open(index + 1) }"
+            :is="wayTo(source) === 'card' ? 'button' : wayTo(source)" :type="['card', 'button'].includes(wayTo(source)) ? 'button' : undefined" :href="wayTo(source) === 'a' ? source.href : undefined" class="ui-citation-text__source"
+            :data-source="wayTo(source) === 'card' ? index + 1 : undefined" :aria-haspopup="wayTo(source) === 'card' ? 'dialog' : undefined" v-on="['a', 'button'].includes(wayTo(source)) ? { click: () => open(index + 1) } : {}"
           >
             <span class="ui-citation-text__n">{{ index + 1 }}</span><span class="ui-citation-text__title">{{ source.title }}</span><span v-if="source.gone || source.place" class="ui-citation-text__place">{{ source.gone ? t('ui.sourceMissing') : source.place }}</span>
           </component>

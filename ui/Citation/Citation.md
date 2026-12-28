@@ -58,7 +58,7 @@ Do not load:
 | Prop of CitationText | Type | Default | Notes |
 |------|------|---------|-------|
 | `sources` | `readonly CitationSource[]` | required | in the order of their numbers, from 1 |
-| `list` | `boolean` | `false` | "3 sources" under the text, which opens the list |
+| `list` | `boolean` | `false` | "3 sources" under the text, which opens the list. A line with a passage shows it as the number does, one without leads to the source at once |
 
 `CitationSource`: `title` is what it is, `place` where in it and as of when, `quote` the passage word for word, `href` where it opens,
 `gone` that it is not there any more: the card says so and offers no way to open it.
@@ -71,7 +71,7 @@ Do not load:
 
 | Event | Payload | When |
 |-------|---------|------|
-| `open` | `source` | Open on the card or in the list. A source with an `href` opens there by itself, too. `CitationText` adds the number. When the page does not listen, a source without an `href` has no Open |
+| `open` | `source` | Open on the card, or a line of the list without a passage. A source with an `href` opens there by itself, too. `CitationText` adds the number. When the page does not listen, a source without an `href` has no Open |
 
 ## Slots
 
@@ -101,6 +101,8 @@ copied along with the text, and MessageList does not read them out (`data-unspok
   written: it is not hidden, because an answer that names a source nobody has is worth knowing.
 - Give the passage. A list of titles proves nothing; the sentence somebody can compare does.
 - Marks are made in the page after the renderer has drawn. It has to draw its blocks anew when they change
-  (`v-html`), as MarkdownView does; single text nodes a template updates in place are not followed.
+  (`v-html`), as MarkdownView does; single text nodes a template updates in place are not followed. An open card and the focus stay at
+  the number in the same place.
+- Sources may change under the text: a number takes the new name, and is `[2]` again when its source is gone.
 - In a text of your own write it right behind the stop, without a space: `came too late.<Citation :n="1" :source="terms" />`.
 - Code, links and what stands under `data-citations="off"` are left alone.

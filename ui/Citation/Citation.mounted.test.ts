@@ -94,5 +94,44 @@ test('without anybody who listens there is no Open on a source without an addres
   agreed!.click()
   await settle()
   expect(card.querySelector('a')!.getAttribute('href')).toBe('#terms')
-  expect(view.root.querySelectorAll('ol button')).toHaveLength(0)
+  expect([...view.root.querySelectorAll('.ui-citation-text__source')].map((one) => one.localName)).toEqual(['button', 'div', 'a']) // the first shows its passage
+})
+
+test('a line of the list shows its passage as the number does', async () => {
+  const { view, opened, card } = await mountText('Cold [1]')
+  const line = view.root.querySelector<HTMLButtonElement>('ol button')!
+  line.click()
+  await settle()
+  expect(isShown(card)).toBe(true)
+  expect(card.textContent).toContain('At 7 °C or below.')
+  expect([line.getAttribute('aria-expanded'), opened]).toEqual(['true', []])
+  card.querySelector('button')!.click()
+  await settle()
+  expect([opened, isShown(card), line.getAttribute('aria-expanded')]).toEqual([[1], false, null])
+})
+
+test('a text drawn anew keeps the card and the focus at the number in the same place', async () => {
+  const { html, marks, card } = await mountText('Cold [1], colder [1]')
+  marks()[1]!.focus()
+  marks()[1]!.click()
+  await settle()
+  marks()[1]!.focus()
+  html.value = 'Cold [1], colder [1], and then some'
+  await settle()
+  expect(isShown(card)).toBe(true)
+  expect(marks().map((mark) => mark.getAttribute('aria-expanded'))).toEqual([null, 'true'])
+  expect(document.activeElement).toBe(marks()[1]!)
+  marks()[1]!.blur()
+  await settle()
+  html.value = 'Cold [1], colder [1], and that was all'
+  await settle()
+  expect(document.activeElement).toBe(document.body)
+})
+
+test('a Citation of its own inside the text opens its own card only', async () => {
+  const view = mount(CitationText as Component, () => ({ sources }), { default: () => h('p', ['Late.', h(Citation as Component, { n: 1, source: { title: 'Terms of delivery', quote: 'By 12:00.' } })]) })
+  await settle()
+  view.root.querySelector<HTMLButtonElement>('p .ui-citation-mark')!.click()
+  await settle()
+  expect([...view.root.querySelectorAll<HTMLElement>('[popover]')].filter(isShown).map((one) => one.querySelector('blockquote')?.textContent)).toEqual(['By 12:00.'])
 })
