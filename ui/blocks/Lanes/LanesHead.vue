@@ -24,11 +24,16 @@ function labelOf(tick: Tick): string {
   const half = measure.textWidth(nowText.value) / 2 + 8
   return end > axis.value.units * measure.px.value || (now !== undefined && start < now + half && end > now - half) ? '' : tick.label
 }
+/** The name of a month that comes into sight at the end: whole, or not yet. */
+function groupOf({ at, size, label }: { at: number; size: number; label: string }): string {
+  const { from, to } = measure.sight.value
+  return at < to && (Math.min(at + size, to) - Math.max(at, from)) * measure.px.value < measure.textWidth(label) + 16 ? '' : label
+}
 const range = computed(() => words.range())
 </script>
 
 <template>
-  <div class="ui-lanes__head" role="row" aria-rowindex="1">
+  <div class="ui-lanes__head" role="row" aria-rowindex="1" :data-flat="axis.scale === 'elapsed' || undefined">
     <div class="ui-lanes__corner" role="columnheader" data-lanes-part="name">
       <span class="ui-lanes__tools">
         <Button v-if="showNow" class="ui-lanes__today" size="sm" variant="ghost" @click="$emit('now')">{{ hours ? t('ui.lanesNow') : t('ui.lanesToday') }}</Button>
@@ -39,7 +44,7 @@ const range = computed(() => words.range())
       <span class="ui-lanes__heading">{{ heading }}</span>
     </div>
     <div class="ui-lanes__scale" role="columnheader" :aria-label="`${label}, ${range}`" :data-groups="head.groups.length > 0 || undefined">
-      <span v-for="group in head.groups" :key="group.key" class="ui-lanes__group" :style="{ '--at': group.at, '--size': group.size }"><span>{{ group.label }}</span></span>
+      <span v-for="group in head.groups" :key="group.key" class="ui-lanes__group" :style="{ '--at': group.at, '--size': group.size }"><span>{{ groupOf(group) }}</span></span>
       <span v-for="tick in head.ticks" :key="tick.key" class="ui-lanes__tick" :data-now="tick.now || undefined" :data-point="axis.scale === 'hours' || axis.scale === 'elapsed' || undefined" :style="{ '--at': tick.at, '--size': tick.size }">{{ labelOf(tick) }}</span>
       <span v-if="here !== undefined" class="ui-lanes__now-label" :style="{ '--at': here }">{{ nowText }}</span>
     </div>
@@ -78,6 +83,8 @@ const range = computed(() => words.range())
   border-inline-end: var(--ui-border-width) solid var(--ui-border);
 }
 .ui-lanes__tools { display: flex; gap: 0; justify-content: flex-end; }
+/* The corner is always in sight. Without this the focus on one of its buttons would scroll the time back to its start. */
+.ui-lanes__tools > * { scroll-margin-block-start: -4.5rem; scroll-margin-inline-start: calc(-1 * (var(--_name) + var(--ui-space-8))); }
 /* Its word stands over the heading: the button's own room hangs out. */
 .ui-lanes__today { margin-inline: calc(-1 * (var(--ui-space-3) + var(--ui-border-width))) auto; }
 @media (max-width: 40rem) { .ui-lanes__today { display: none; } }
@@ -103,6 +110,11 @@ const range = computed(() => words.range())
   font-weight: var(--ui-weight-medium);
   line-height: 1.5rem;
   white-space: nowrap;
+}
+/* Seconds have nothing over them: one line is enough. */
+@media (min-width: 40.0625rem) {
+  .ui-lanes__head[data-flat] .ui-lanes__corner { flex-direction: row-reverse; align-items: center; padding-block: 0; }
+  .ui-lanes__head[data-flat] .ui-lanes__scale { min-block-size: 2.25rem; }
 }
 .ui-lanes__heads { position: sticky; z-index: 1; inset-inline-end: 0; display: flex; flex: none; align-items: flex-end; background: var(--ui-table-head); }
 .ui-lanes__col { inline-size: var(--_value); padding-inline: var(--ui-space-2) var(--ui-space-3); font-weight: var(--ui-weight-medium); line-height: 2rem; text-align: end; }

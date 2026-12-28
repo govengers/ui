@@ -20,14 +20,11 @@ const places = computed(() => {
   const { track, pad, sums } = measure.size.value
   const found = new Map<string, { top: number }>()
   let top = 0
-  let over: number | undefined
   for (const line of props.lines) {
-    // In the hand over another row it is tied there.
-    if (props.draft?.row === line.row.id && !line.trackOf.has(props.draft.id)) over = top + pad + 2
-    for (const item of line.items) found.set(item.id, { top: top + pad + track * (line.trackOf.get(item.id) ?? 0) + 2 })
+    // In the hand over another row it is tied there, not to the place it left.
+    for (const item of line.items) if (item.id !== props.draft?.id || item.row === props.draft.row || !props.lines.some((other) => other.row.id === props.draft!.row)) found.set(item.id, { top: top + pad + track * (line.trackOf.get(item.id) ?? 0) + 2 })
     top += 2 * pad + track * line.tracks + (line.row.capacity === undefined ? 0 : sums)
   }
-  if (over !== undefined) found.set(props.draft!.id, { top: over })
   return { found, height: top }
 })
 function boxOf(id: string): Box | undefined {
@@ -56,7 +53,7 @@ const links = computed(() => {
   // A closed row says how it hangs together with the others, not with itself.
   const closed = new Map(props.lines.filter((line) => line.open === false).flatMap((line) => line.items.map((item) => [item.id, line.row.id] as const)))
   const near = props.draft?.id ?? lanes.near.value
-  const broken = new Set([...(props.draft?.conflicts ?? []), ...lanes.conflicts.value.values()].map((each) => `${each.id} ${each.after}`))
+  const broken = new Set([...(props.draft?.against ?? lanes.conflicts.value).values()].flat().map((each) => `${each.id} ${each.after}`))
   const moving = new Set(props.draft?.pushed.map(({ id }) => id))
   return [...props.items.values()].flatMap((item) => item.after.flatMap((id) => {
     const conflict = broken.has(`${item.id} ${id}`) && (props.items.get(id)?.end ?? 0) > item.start

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { axisOf } from './axis'
-import { comesAfter, conflictsIn, endedAt, follow, limitsOf, loadsIn, movedTo, roomUntil, snapped, stacked, type Placed, startingAt } from './rules'
+import { comesAfter, conflictsIn, conflictsOf, endedAt, follow, limitsOf, loadsIn, movedTo, roomUntil, slackOf, snapped, stacked, type Placed, startingAt } from './rules'
 import { calendarOf, dayText, hour, momentOf } from './time'
 
 const calendar = calendarOf({ days: [1, 2, 3, 4, 5] })
@@ -21,6 +21,27 @@ const until = (end: string, alone = false) => {
   const found = follow(radio, { ...radio.get('radio')!, end: momentOf(end, true) }, calendar, alone)
   return { pushed: found.pushed.map(words), conflicts: found.conflicts.map(({ id, after, days }) => `${id} after ${after}: ${days}`) }
 }
+
+describe('what runs has begun', () => {
+  const running = plan(phase('dig', '2027-03-01', '2027-03-05'), { ...phase('pour', '2027-03-08', '2027-03-12', ['dig']), begun: true }, phase('walls', '2027-03-15', '2027-03-19', ['pour']))
+  test('its start does not go back in time: it stays, and the conflict stands', () => {
+    const { pushed, conflicts } = follow(running, { ...running.get('dig')!, end: momentOf('2027-03-10', true) }, calendar)
+    expect([pushed, conflicts.map(({ id, days }) => [id, days])]).toEqual([[], [['pour', 3]]])
+  })
+  test('what comes before it has room up to its start', () => {
+    expect(limitsOf(running, calendar).get('dig')).toEqual({ end: momentOf('2027-03-08'), before: 'pour' })
+  })
+})
+
+test('of several conflicts of one thing the worst comes first', () => {
+  const found = conflictsOf([{ id: 'c', after: 'a', by: 2 }, { id: 'd', after: 'a', by: 1 }, { id: 'c', after: 'b', by: 5 }])
+  expect([found.get('c')!.map(({ after }) => after), found.get('d')!.length]).toEqual([['b', 'a'], 1])
+})
+
+test('how much is left is one number, below zero when it is too late', () => {
+  const left = (end: string) => slackOf(phase('a', '2027-03-01', end), { end: momentOf('2027-03-15'), before: 'b' }, calendar)
+  expect([left('2027-03-05'), left('2027-03-12'), left('2027-03-16')]).toEqual([5, 0, -2])
+})
 
 describe('what follows from a move', () => {
   test('the slack is used first', () => {

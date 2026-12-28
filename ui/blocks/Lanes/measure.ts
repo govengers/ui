@@ -67,8 +67,10 @@ export function useMeasure(box: Readonly<Ref<HTMLElement | null>>, axis: () => A
   onMounted(() => {
     read()
     if (typeof ResizeObserver !== 'undefined') observer = new ResizeObserver(read)
-    // The letters of the look arrive after the first paint and are wider or narrower.
-    void document.fonts?.ready.then(() => { widths.clear(); read(); arrived.value += 1 })
+    // The letters of the look arrive after the first paint and are wider or narrower. `ready` alone is not enough:
+    // before the first text of a face is drawn nothing has been asked for, and it is ready at once.
+    document.fonts?.addEventListener('loadingdone', weigh)
+    void document.fonts?.ready.then(weigh)
   })
   watch(box, (now, before) => {
     before?.removeEventListener('scroll', onScroll)
@@ -83,6 +85,7 @@ export function useMeasure(box: Readonly<Ref<HTMLElement | null>>, axis: () => A
     observer?.disconnect()
     cancelAnimationFrame(frame)
     clearTimeout(timer)
+    document.fonts?.removeEventListener('loadingdone', weigh)
     box.value?.removeEventListener('scroll', onScroll)
   })
 
@@ -91,6 +94,12 @@ export function useMeasure(box: Readonly<Ref<HTMLElement | null>>, axis: () => A
   const widths = new Map<string, number>()
   const arrived = ref(0)
   let pen: CanvasRenderingContext2D | null | undefined
+  /** Every text anew: other letters are there. */
+  function weigh(): void {
+    widths.clear()
+    read()
+    arrived.value += 1
+  }
   /** The px a text takes on a bar, or a figure under it. */
   function textWidth(text: string, asFigure = false): number {
     void arrived.value

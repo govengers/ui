@@ -217,6 +217,10 @@ describe('the other view, and what is not there', () => {
     await settle(1)
     expect([opened, root.querySelectorAll('tbody').length]).toEqual([['work'], 2])
   })
+  test('a run that is not finished ends at its last known moment, not today', () => {
+    const { root } = show({ scale: 'elapsed', view: 'table', from: undefined, to: undefined, rows: [{ id: 'a', label: 'Read', bars: [{ id: 'a1', label: 'Read', start: 0, end: 4000, state: 'done' }] }, { id: 'b', label: 'Ask', bars: [{ id: 'b1', label: 'Ask', start: 1000, state: 'running' }] }] })
+    expect(root.querySelector('[data-lane-row="b"] .ui-lanes-table__length')!.textContent).toBe('3s')
+  })
   test('one row fails alone and offers another try', async () => {
     const tried: unknown[] = []
     const { root } = show({ rows: [...plan(), { id: 'roof', label: 'Roof', bars: [], error: 'Could not be read.' }], onRetry: (row?: string) => tried.push(row) })

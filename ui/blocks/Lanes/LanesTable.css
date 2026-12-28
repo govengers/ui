@@ -7,6 +7,7 @@ tbody:last-child > tr:last-child > * { border-block-end: 0; }
 thead { position: sticky; z-index: 1; inset-block-start: 0; }
 thead th { block-size: var(--ui-touch-min); background: var(--ui-table-head); color: var(--ui-on-table-head); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); vertical-align: middle; white-space: nowrap; --ui-button-ghost-ink: var(--ui-on-table-head); }
 tbody th { padding-inline-start: calc(var(--ui-space-3) + var(--level, 0) * var(--ui-space-5)); }
+td[data-wrong] { color: var(--ui-danger); }
 .ui-lanes-table__row > th { font-weight: var(--ui-weight-semibold); }
 .ui-lanes-table__row > * { padding-block-start: var(--ui-space-3); }
 .ui-lanes-table__name { display: flex; align-items: baseline; }
@@ -15,7 +16,8 @@ tbody th { padding-inline-start: calc(var(--ui-space-3) + var(--level, 0) * var(
 .ui-lanes-table__fold:has(+ .ui-lanes-table__open) { align-self: center; vertical-align: middle; }
 /* The words give the line, not the icon before them. */
 :is(.ui-lanes-table__fold, .ui-lanes-table__open) > :deep(svg) { align-self: center; }
-.ui-lanes-table__fold > :deep(svg) { flex: none; margin-inline-start: calc(-1 * var(--ui-space-1)); color: var(--ui-muted); transition: rotate var(--ui-duration-fast) var(--ui-ease); }
+.ui-lanes-table__fold > :deep(svg) { flex: none; margin-inline-start: calc(-1 * var(--ui-space-1)); color: var(--ui-muted); transition: rotate calc(var(--ui-moves) * var(--ui-duration-fast)) var(--ui-ease); }
+[dir="rtl"] .ui-lanes-table__fold > :deep(svg) { rotate: 180deg; }
 .ui-lanes-table__fold[aria-expanded="true"] > :deep(svg) { rotate: 90deg; }
 .ui-lanes-table__open > :deep(svg) { flex: none; color: var(--ui-muted); }
 @media (hover: hover) {
@@ -50,7 +52,7 @@ tbody th { padding-inline-start: calc(var(--ui-space-3) + var(--level, 0) * var(
 [data-narrow]:not([data-scrolls]) thead { position: static; }
 [data-narrow][data-scrolls] thead { background: var(--ui-table-ground); }
 [data-narrow] thead tr { display: contents; }
-[data-narrow] thead th { display: flex; align-items: center; inline-size: auto; background: none; border: 0; color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
+[data-narrow] thead th { display: flex; align-items: center; inline-size: auto; min-inline-size: 0; white-space: normal; background: none; border: 0; color: var(--ui-ink-2); font-size: var(--ui-text-sm); --ui-button-ghost-ink: var(--ui-ink-2); }
 [data-narrow] thead th:not(:last-child, .ui-lanes-table__range), [data-narrow] .ui-lanes-table__range > span { position: absolute; inline-size: 1px; block-size: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
 [data-narrow] tbody { padding-block: var(--ui-space-3); border-block-start: var(--ui-border-width) solid var(--ui-border); }
 [data-narrow] :is(th, td) { padding: 0; border: 0; }

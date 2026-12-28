@@ -16,8 +16,8 @@ import { momentOf } from './time'
 
 const props = defineProps<{
   line: Line
-  /** The bars as they stand now, with what is in the hand; the same array as long as nothing changed. */
-  items: readonly Shown[]
+  /** While something is in the hand: the bars as they would stand, and on which line; the same object as long as nothing changed. */
+  stack?: { items: readonly Shown[]; tracks: number; trackOf: ReadonlyMap<string, number> } | undefined
   /** For a sum over the rows in it. */
   summed?: readonly Shown[] | undefined
   /** From the first to the last bar in it, while one of them is in the hand. */
@@ -50,12 +50,14 @@ const far = lanes.useRow(row, () => props.stop !== undefined || props.draft !== 
 const actions = ref<InstanceType<typeof Menu>[]>([])
 
 const pushed = computed(() => new Map(props.draft?.pushed.map((shift) => [shift.id, shift])))
-const conflictOf = (id: string) => props.draft?.conflicts.find((each) => each.id === id) ?? lanes.conflicts.value.get(id)
-function extraOf(shown: Shown): string {
-  const conflict = conflictOf(shown.id)
-  if (conflict) return t('ui.lanesTooEarly', { by: conflict.days === undefined ? words.span(conflict.by) : words.dayCount(conflict.days) })
+const items = computed(() => props.stack?.items ?? props.line.items)
+const trackOf = computed(() => props.stack?.trackOf ?? props.line.trackOf)
+const conflictsOf = (id: string) => (props.draft?.against ?? lanes.conflicts.value).get(id) ?? []
+function extraOf(shown: Shown): { text: string; wrong?: boolean } {
+  const [worst] = conflictsOf(shown.id)
+  if (worst) return { text: t('ui.lanesTooEarly', { by: worst.days === undefined ? words.span(worst.by) : words.dayCount(worst.days) }), wrong: true }
   const was = pushed.value.has(shown.id) ? lanes.itemOf(shown.id) : undefined
-  return was ? t('ui.lanesWas', { date: words.short(was.start, was.days, was.mark && !was.early) }) : ''
+  return { text: was ? t('ui.lanesWas', { date: words.short(was.start, was.days, was.mark && !was.early) }) : '' }
 }
 const aways = computed(() => (props.line.row.away ?? []).map((away) => {
   const at = axis.value.at(momentOf(away.start))
@@ -68,12 +70,12 @@ const comes = (id: string): boolean => elsewhere.value && id === props.draft!.id
 const left = (id: string): boolean => elsewhere.value && id === props.draft!.id && stays(id)
 /** Where what moves came from. */
 const origins = computed(() => (props.draft === undefined ? [] : props.line.items.filter((item) => (item.id === props.draft!.id && !elsewhere.value) || pushed.value.has(item.id)).map((item) => ({ id: item.id, mark: item.mark, track: props.line.trackOf.get(item.id) ?? 0, ...stand(item, axis.value) }))))
-const drawn = computed(() => drawnOf({ items: far.value ? [] : props.items, trackOf: props.line.trackOf, axis: axis.value, px: measure.calm.value, rowLabel: props.line.row.label, rowFixed: !!props.line.row.fixed, away: [...aways.value, ...origins.value], textWidth: measure.textWidth, extraOf }))
+const drawn = computed(() => drawnOf({ items: far.value ? [] : items.value, trackOf: trackOf.value, axis: axis.value, px: measure.calm.value, rowLabel: props.line.row.label, rowFixed: !!props.line.row.fixed, away: [...aways.value, ...origins.value], textWidth: measure.textWidth, extraOf }))
 const slack = computed(() => {
   if (!props.spare) return undefined
   const at = axis.value.at(props.spare.from)
   const size = axis.value.at(props.spare.to) - at
-  return size * measure.calm.value < 4 ? undefined : { at, size, track: props.line.trackOf.get(props.spare.id) ?? 0 }
+  return size * measure.calm.value < 4 ? undefined : { at, size, track: trackOf.value.get(props.spare.id) ?? 0 }
 })
 const span = computed(() => {
   const all = props.span ?? props.line.span
@@ -85,7 +87,6 @@ function sentence({ shown }: Drawn): string {
   const { item } = shown
   const names = (ids: readonly string[]) => words.list(ids.filter((id) => lanes.itemOf(id)).map((id) => lanes.nameOf(id, shown.id)))
   const waiting = lanes.waiting.value.get(shown.id) ?? []
-  const conflict = conflictOf(shown.id)
   const capacity = item.load === undefined ? [] : [lanes.loadText(item.load)]
   return [
     item.label, words.dates(shown), ...(shown.mark ? [] : [words.length(shown)]), words.state(shown),
@@ -93,7 +94,7 @@ function sentence({ shown }: Drawn): string {
     ...capacity, ...(item.note === undefined ? [] : [item.note]), ...(item.problem === undefined ? [] : [item.problem]),
     ...(names(shown.after) === '' ? [] : [t('ui.lanesAfter', { names: names(shown.after) })]),
     ...(names(waiting) === '' ? [] : [t('ui.lanesHoldsUp', { names: names(waiting) })]),
-    ...(conflict ? [words.conflict(conflict, lanes)] : []),
+    ...conflictsOf(shown.id).map((each) => words.conflict(each, lanes)),
     ...[lanes.spareText(shown.id)].filter((text) => text !== ''),
     ...(typeof item.fixed === 'string' ? [item.fixed] : []),
   ].join(', ')
@@ -102,16 +103,20 @@ function sentence({ shown }: Drawn): string {
 // ---- What it adds up to ----
 
 const capacity = computed(() => props.line.row.capacity)
-const loads = computed(() => (capacity.value === undefined || far.value ? [] : loadsIn(props.summed ?? props.items, (id) => lanes.itemOf(id)?.item.load ?? 0, axis.value, calendar.value).map((cell) => ({ ...cell, ...sumOf(cell.load) }))))
-/** As much as there is room for: a mark and "26.8 of 24 h", the mark and "26.8", the figure, or only the line under it. */
+const loads = computed(() => (capacity.value === undefined || far.value ? [] : loadsIn(props.summed ?? items.value, (id) => lanes.itemOf(id)?.item.load ?? 0, axis.value, calendar.value).map((cell) => ({ ...cell, ...sumOf(cell.load) }))))
+/** As much as there is room for: "26.8 of 24 h", else what is too much, "+2.8 h", else the sign; under what is not full the figure, or only its line. */
 function sumOf(load: number): { mark: boolean; text: string } {
-  const over = load > capacity.value!
   const room = measure.calm.value - 14
-  const fits = (text: string, mark: boolean): boolean => (text === '' ? 0 : measure.textWidth(text, true)) + (mark ? 20 : 0) <= room
-  const figure = formatNumber(load, words.locale.value)
-  const texts = over ? [lanes.loadText(load, capacity.value), figure, ''].map((text) => ({ mark: true, text })) : [lanes.loadText(load), figure].map((text) => ({ mark: false, text }))
-  return texts.find(({ mark, text }) => fits(text, mark)) ?? { mark: false, text: '' }
+  const over = load > capacity.value!
+  const texts = over ? [lanes.loadText(load, capacity.value), `+${lanes.loadText(tooMuch(load))}`] : [lanes.loadText(load), formatNumber(load, words.locale.value)]
+  const text = texts.find((each) => measure.textWidth(each, true) <= room)
+  return { mark: over && text === undefined, text: text ?? '' }
 }
+const tooMuch = (load: number): number => Math.round((load - capacity.value!) * 100) / 100
+const sumLabel = (cell: { unit: number; load: number }): string => [
+  `${props.line.row.label}, ${words.short(axis.value.timeAt(cell.unit), axis.value.scale !== 'hours')}: ${lanes.loadText(cell.load, capacity.value)}`,
+  ...(cell.load > capacity.value! ? [t('ui.lanesOver', { n: lanes.loadText(tooMuch(cell.load)) })] : []),
+].join(', ')
 
 // ---- An arrow to a bar that is out of sight ----
 
@@ -162,6 +167,8 @@ function glide(bar: HTMLElement | null, by: number, delay: number): void {
   bar.animate({ translate: [`${rest + side * by}px 0`, '0 0'] }, { id: 'lane', duration: ms('--ui-duration'), delay, easing: read('--ui-ease') || 'ease', fill: 'backwards' })
 }
 
+/** Px of what is written behind a bar: its menu comes after it. */
+const behindOf = (bar: Drawn): number => (bar.size * measure.calm.value < 88 && (bar.beside || bar.extra || (bar.icon && bar.iconBeside)) ? [bar.beside, bar.extra].filter((text) => text !== '').reduce((sum, text) => sum + measure.textWidth(text) + 8, bar.icon && bar.iconBeside ? 20 : 0) + (bar.shown.mark ? 8 : 4) : 0)
 const place = (bar: { at: number; size: number; track: number }) => ({ '--at': bar.at, '--size': bar.size, '--track': bar.track })
 const onMenu = (id: string): void => {
   if (props.menu === id) actions.value[0]?.toggle()
@@ -172,7 +179,7 @@ defineExpose({ onMenu })
 <template>
   <div
     ref="row" class="ui-lanes__row" role="row" :data-lane-row="line.row.id" :aria-rowindex="index + 2" :aria-level="tree ? line.level : undefined" :aria-expanded="line.open"
-    :data-selected="selected === line.row.id || undefined" :style="{ '--tracks': line.tracks, '--sums': capacity === undefined ? 0 : 1 }"
+    :data-selected="selected === line.row.id || undefined" :style="{ '--tracks': stack?.tracks ?? line.tracks, '--sums': capacity === undefined ? 0 : 1 }"
   >
     <div class="ui-lanes__name" role="rowheader" :style="{ '--level': line.level - 1 }">
       <button v-if="line.open !== undefined" type="button" class="ui-lanes__fold" tabindex="-1" :aria-label="t(line.open ? 'ui.lanesFold' : 'ui.lanesUnfold', { row: line.row.label })" @click="lanes.fold(line.row.id, !line.open)">
@@ -190,6 +197,7 @@ defineExpose({ onMenu })
           <span v-if="line.row.note" class="ui-lanes__quiet">{{ line.row.note }}</span>
           <Icon v-if="line.row.fixed" name="lock" size="sm" class="ui-lanes__locked" />
         </slot>
+        <span v-if="aways.length > 0" class="ui-visually-hidden">, {{ words.aways(line.row).join(', ') }}</span>
       </component>
     </div>
 
@@ -205,9 +213,9 @@ defineExpose({ onMenu })
         <span v-for="origin in origins" :key="`was-${origin.id}`" class="ui-lanes__origin" :data-mark="origin.mark || undefined" :style="place(origin)" />
         <template v-for="bar in drawn" :key="bar.id">
           <component
-            :is="comes(bar.id) ? 'span' : 'button'" v-bind="comes(bar.id) ? { 'data-lane-comes': bar.id, 'aria-hidden': true } : { ...moving.bind(bar.id)?.bar, type: 'button', 'data-lane-item': bar.id, tabindex: stop === bar.id ? 0 : -1, 'aria-label': sentence(bar) }"
+            :is="comes(bar.id) ? 'span' : 'button'" v-bind="comes(bar.id) ? { 'data-lane-comes': bar.id, 'aria-hidden': true } : { ...(moving.answers(bar.shown) ? moving.bind(bar.id)?.bar : {}), ...(moving.grips(bar.shown) === 'none' ? { 'aria-describedby': undefined } : {}), type: 'button', 'data-lane-item': bar.id, tabindex: stop === bar.id ? 0 : -1, 'aria-label': sentence(bar) }"
             class="ui-lanes__bar" :style="place(bar)" :aria-pressed="selected === bar.id || undefined" :aria-haspopup="menu === bar.id ? 'menu' : undefined"
-            :data-state="bar.shown.item.state ?? 'planned'" :data-problem="bar.shown.item.problem !== undefined || conflictOf(bar.id) !== undefined || undefined" :data-mark="bar.shown.mark || undefined"
+            :data-state="bar.shown.item.state ?? 'planned'" :data-problem="bar.shown.item.problem !== undefined || conflictsOf(bar.id).length > 0 || undefined" :data-mark="bar.shown.mark || undefined"
             :data-fixed="!!bar.shown.item.fixed || undefined" :data-grip="moving.grips(bar.shown)" :data-thin="bar.thin || undefined" :data-cut-start="bar.cutStart || undefined" :data-cut-end="bar.cutEnd || undefined"
             :data-lifted="draft?.id === bar.id && !left(bar.id) ? draft.by : undefined" :data-left="left(bar.id) || undefined" :data-refused="(draft?.id === bar.id && !left(bar.id) && draft.refused !== undefined) || undefined"
             :data-tied="tied === bar.id ? ties.now.value?.refused === undefined ? '' : 'refused' : undefined"
@@ -220,12 +228,13 @@ defineExpose({ onMenu })
               <span class="ui-lanes__edge" data-edge="end" v-bind="moving.bind(bar.id)?.end" />
             </template>
             <span v-if="!comes(bar.id) && ties.can()" class="ui-lanes__tie" v-bind="ties.bind(bar.id)" />
+            <!-- Part of the button: a small bar is taken by its name, too. -->
+            <span v-if="bar.beside || bar.extra || (bar.icon && bar.iconBeside)" class="ui-lanes__beside">
+              <Icon v-if="bar.icon && bar.iconBeside" :name="bar.icon" size="sm" />
+              <span v-if="bar.beside">{{ bar.beside }}</span><span v-if="bar.extra" :data-problem="bar.shown.item.problem !== undefined || conflictsOf(bar.id).length > 0 || undefined">{{ bar.extra }}</span>
+            </span>
           </component>
-          <span v-if="!left(bar.id) && (bar.beside || bar.extra || (bar.icon && bar.iconBeside))" class="ui-lanes__beside" aria-hidden="true" :style="place(bar)" :data-mark="bar.shown.mark || undefined" :data-back="(marked !== undefined && !marked.has(bar.id)) || undefined">
-            <Icon v-if="bar.icon && bar.iconBeside" :name="bar.icon" size="sm" />
-            <span v-if="bar.beside">{{ bar.beside }}</span><span v-if="bar.extra" :data-problem="bar.shown.item.problem !== undefined || conflictOf(bar.id) !== undefined || undefined">{{ bar.extra }}</span>
-          </span>
-          <span v-if="menu === bar.id" class="ui-lanes__menu" :data-inside="bar.size * measure.calm.value >= 88 || undefined" :style="place(bar)">
+          <span v-if="menu === bar.id" class="ui-lanes__menu" :data-inside="bar.size * measure.calm.value >= 88 || undefined" :style="{ ...place(bar), '--behind': `${behindOf(bar)}px` }">
             <Menu ref="actions" :items="lanes.menuOf(bar.shown)" :label="t('ui.actionsFor', { row: bar.shown.item.label })">
               <template #trigger="{ toggle, expanded }">
                 <button type="button" class="ui-lanes__more" :aria-label="t('ui.actionsFor', { row: bar.shown.item.label })" v-bind="expanded" @click="toggle"><Icon name="ellipsis" size="sm" /></button>
@@ -241,17 +250,16 @@ defineExpose({ onMenu })
       </span>
       <component
         :is="lanes.opensLoads() ? 'button' : 'span'" v-for="cell in loads" :key="cell.unit" :type="lanes.opensLoads() ? 'button' : undefined" class="ui-lanes__sum"
-        :role="lanes.opensLoads() ? undefined : 'img'" :tabindex="lanes.opensLoads() ? (cell.load > capacity! ? 0 : -1) : undefined" :data-over="cell.load > capacity! || undefined"
-        :style="{ '--at': cell.unit, '--size': 1, '--share': Math.min(1, cell.load / Math.max(capacity!, 1e-6)) }"
-        :aria-label="`${words.short(axis.timeAt(cell.unit), axis.scale !== 'hours')}: ${lanes.loadText(cell.load, capacity)}${cell.load > capacity! ? `, ${t('ui.lanesOver', { n: lanes.loadText(Math.round((cell.load - capacity!) * 100) / 100) })}` : ''}`"
-        @click="lanes.opensLoads() && lanes.openLoad(line.row, cell, $event.currentTarget as HTMLElement)"
+        :role="lanes.opensLoads() ? undefined : 'img'" :tabindex="lanes.opensLoads() ? -1 : undefined" :data-lane-sum="lanes.opensLoads() ? cell.unit : undefined" :data-over="cell.load > capacity! || undefined"
+        :style="{ '--at': cell.unit, '--size': 1, '--share': Math.min(1, cell.load / Math.max(capacity!, 1e-6)), '--fits': Math.min(1, capacity! / Math.max(cell.load, 1e-6)) }" :aria-label="sumLabel(cell)" :title="cell.load > capacity! ? lanes.loadText(cell.load, capacity) : undefined"
+        @click="lanes.opensLoads() && lanes.openLoad(line.row, axis.timeAt(cell.unit), $event.currentTarget as HTMLElement)"
       >
         <Icon v-if="cell.mark" name="triangle-exclamation-point" size="sm" /><span v-if="cell.text">{{ cell.text }}</span>
       </component>
     </div>
 
     <div v-if="lanes.columns().length > 0" class="ui-lanes__values">
-      <div v-for="column in lanes.columns()" :key="column.key" class="ui-lanes__value" role="gridcell">{{ line.row.values?.[column.key] }}</div>
+      <div v-for="column in lanes.columns()" :key="column.key" class="ui-lanes__value" role="gridcell" :data-wrong="lanes.valueOf(line, column).wrong || undefined">{{ lanes.valueOf(line, column).text }}</div>
     </div>
   </div>
 </template>

@@ -43,7 +43,7 @@ onBeforeUnmount(() => leave())
 const names = (ids: readonly string[]): string => words.list(ids.filter((id) => lanes.itemOf(id)).map((id) => lanes.nameOf(id, props.item?.id)))
 /** What the last line names already is not said twice. */
 const waiting = computed(() => (props.item ? lanes.waiting.value.get(props.item.id) ?? [] : []).filter((id, _, all) => all.length > 1 || id !== props.spare?.before))
-const conflicts = computed(() => (props.draft ? props.draft.conflicts : props.tie ? [props.tie.conflict].filter((each) => each !== undefined) : props.item && lanes.conflicts.value.has(props.item.id) ? [lanes.conflicts.value.get(props.item.id)!] : []))
+const conflicts = computed(() => (props.draft ? props.draft.conflicts : props.tie ? [props.tie.conflict].filter((each) => each !== undefined) : (props.item && lanes.conflicts.value.get(props.item.id)) ?? []))
 const refused = computed(() => props.draft?.refused ?? props.tie?.refused ?? props.refusal)
 const dates = computed(() => props.item && words.dates(props.draft ? { ...props.item, start: props.draft.start, end: props.draft.end } : props.item))
 const length = computed(() => props.item && words.length(props.draft ? { ...props.item, start: props.draft.start, end: props.draft.end } : props.item))

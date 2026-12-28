@@ -1,7 +1,7 @@
 // rules: what may move where, and what follows from it. A link means "starts after the end of". A move
 // uses up the slack first; when none is left, what comes after shifts by the least that is needed, keeps
-// its length and passes the push on. A gap is never closed by itself. What is fixed or over never moves:
-// there the conflict stands. Pure, in ms, `[start, end)`.
+// its length and passes the push on. A gap is never closed by itself. What is fixed, over or has begun
+// never gives way: there the conflict stands. Pure, in ms, `[start, end)`.
 import { addDays, dayStart, minute, type Calendar } from './time'
 import { stepMinutes, type Axis } from './axis'
 
@@ -18,6 +18,8 @@ export interface Placed {
   early?: boolean | undefined
   /** Fixed, or over: it never gives way. */
   held: boolean
+  /** It runs: its start is behind us, and only its end may still move. */
+  begun?: boolean | undefined
   after: readonly string[]
 }
 export interface Shift { id: string; row: string; start: number; end: number }
@@ -43,12 +45,20 @@ export function conflictOf(item: Pick<Placed, 'id' | 'start' | 'days'>, before: 
   const days = item.days && before.days ? Math.max(1, calendar.count(item.start, before.end)) : undefined
   return { id: item.id, after: before.id, by: before.end - item.start, ...(days === undefined ? {} : { days }) }
 }
+const stays = (item: Placed): boolean => item.held || item.begun === true
 /** Where a plan contradicts itself. */
 export function conflictsIn(items: ReadonlyMap<string, Placed>, calendar: Calendar): Conflict[] {
   return [...items.values()].flatMap((item) => item.after.flatMap((id) => {
     const before = items.get(id)
     return (before && conflictOf(item, before, calendar)) ?? []
   }))
+}
+
+/** All of one thing's together, the worst first. */
+export function conflictsOf(conflicts: readonly Conflict[]): Map<string, Conflict[]> {
+  const found = new Map<string, Conflict[]>()
+  for (const each of [...conflicts].sort((left, right) => right.by - left.by)) found.set(each.id, [...(found.get(each.id) ?? []), each])
+  return found
 }
 
 /** What follows when one thing goes to a new place; `alone` moves nothing else and lets the conflicts stand. */
@@ -65,7 +75,7 @@ export function follow(items: ReadonlyMap<string, Placed>, change: Shift, calend
     const id = queue.shift()!
     for (const { id: next } of waiting.get(id) ?? []) {
       const item = plan.get(next)!
-      if (item.held || next === change.id) continue
+      if (stays(item) || next === change.id) continue
       const earliest = Math.max(...item.after.map((before) => plan.get(before)?.end ?? -Infinity))
       if (earliest <= item.start) continue
       plan.set(next, { ...item, ...startingAt(item, earliest, calendar) })
@@ -103,8 +113,8 @@ export function limitsOf(items: ReadonlyMap<string, Placed>, calendar: Calendar)
     found.set(id, undefined)
     let least: Limit | undefined
     for (const next of waiting.get(id) ?? []) {
-      const behind = next.held ? undefined : limitOf(next.id)
-      const limit = next.held ? { end: next.start, before: next.id } : behind && { end: latestStart(next, behind.end, calendar), before: behind.before }
+      const behind = stays(next) ? undefined : limitOf(next.id)
+      const limit = stays(next) ? { end: next.start, before: next.id } : behind && { end: latestStart(next, behind.end, calendar), before: behind.before }
       if (limit && (!least || limit.end < least.end)) least = limit
     }
     found.set(id, least)
@@ -126,6 +136,12 @@ function latestStart(item: Placed, end: number, calendar: Calendar): number {
 export function roomUntil({ end, days }: Pick<Placed, 'end' | 'days'>, limit: Limit | undefined, calendar: Calendar): { ms: number; days?: number } | undefined {
   if (!limit || limit.end < end) return undefined
   return { ms: limit.end - end, ...(days ? { days: calendar.count(end, limit.end) } : {}) }
+}
+
+/** The same as one number, for a column: worked days or ms, below zero when it is too late. */
+export function slackOf(item: Pick<Placed, 'end' | 'days'>, limit: Limit, calendar: Calendar): number {
+  if (!item.days) return limit.end - item.end
+  return limit.end < item.end ? -calendar.count(limit.end, item.end) : calendar.count(item.end, limit.end)
 }
 
 // ---- A step, a place under the pointer ----

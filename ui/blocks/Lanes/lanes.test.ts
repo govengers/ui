@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import { givenBack, linesOf, placed, rangeOf, stepTo, within, type LaneRow } from './lanes'
+import { axisOf } from './axis'
+import { drawnOf } from './drawn'
 import { linkPath } from './links'
-import { hour, momentOf } from './time'
+import { calendarOf, hour, momentOf } from './time'
 
 const now = momentOf('2027-02-10') + 9 * hour
 const rows: LaneRow[] = [
@@ -75,4 +77,22 @@ test('a link leaves at the foot of a bar, turns once where there is room, else g
   // A short bar is left from its middle, and in one row the line is straight.
   expect(linkPath(box(96, 100, 0), box(140, 200, 40))).toBe('M98 20V50H140')
   expect(linkPath(box(0, 100, 0), box(140, 200, 0))).toBe('M100 10H140')
+})
+
+describe('what is written at a bar', () => {
+  const axis = axisOf({ scale: 'days', from: momentOf('2027-02-01'), to: momentOf('2027-02-15'), calendar: calendarOf(undefined) })
+  /** `px` for a day, 10 px for a letter; the second bar begins on the tenth. */
+  const first = (item: Partial<LaneRow['bars'][number]>, extra: { text: string; wrong?: boolean }, px = 20) => {
+    const items = [{ id: 'x', label: 'Tiles', start: '2027-02-02', end: '2027-02-02', ...item }, { id: 'y', label: 'Oven', start: '2027-02-10', end: '2027-02-12' }].map((bar) => placed(bar as LaneRow['bars'][number], 'row', now))
+    const { icon, inside, beside, extra: said } = drawnOf({ items, trackOf: new Map(), axis, px, rowLabel: 'row', textWidth: (text) => text.length * 10, extraOf: ({ id }) => (id === 'x' ? extra : { text: '' }) })[0]!
+    return { icon, inside, beside, said }
+  }
+  test('with room for one, the name comes before the date it had, and what is wrong before the name', () => {
+    expect(first({}, { text: 'was 1 Feb' }, 30)).toMatchObject({ beside: 'Tiles', said: 'was 1 Feb' })
+    expect(first({}, { text: 'was 1 Feb' })).toMatchObject({ beside: 'Tiles', said: '' })
+    expect(first({}, { text: '3 days early', wrong: true })).toMatchObject({ beside: '', said: '3 days early' })
+  })
+  test('a mark that cannot be moved has its lock beside it, there is no room in it', () => {
+    expect(first({ at: '2027-02-02', fixed: true } as never, { text: '' })).toMatchObject({ icon: 'lock', inside: '', beside: 'Tiles' })
+  })
 })

@@ -67,7 +67,12 @@ export interface LaneRow {
   /** What this row alone could not load. */
   error?: string | undefined
 }
-export interface LaneColumn { key: string; label: string }
+export interface LaneColumn {
+  key: string
+  label: string
+  /** Counted here instead of read from `values`: how far the row may still slip before something in it runs into what is fixed. */
+  of?: 'spare' | undefined
+}
 
 /** Where something goes, in the form the bar was given in. A mark begins and ends in one moment. */
 export interface LaneShift { id: string; row: string; start: LaneTime; end: LaneTime }
@@ -102,7 +107,7 @@ export function placed(item: LaneItem, row: string, now: number): Shown {
   }
   const start = momentOf(item.start)
   const open = item.end === undefined
-  return { ...rest, start, end: open ? Math.max(start, now) : momentOf(item.end!, true), mark: false, days: isDay(item.start) && !open, open }
+  return { ...rest, start, end: open ? Math.max(start, now) : momentOf(item.end!, true), mark: false, days: isDay(item.start) && !open, open, ...(open || item.state === 'running' ? { begun: true } : {}) }
 }
 export function givenBack({ item }: Pick<Shown, 'item'>, { id, row, start, end }: Shift): LaneShift {
   if (isMark(item)) return { id, row, start: asGiven(item.at, end, item.early !== true), end: asGiven(item.at, end, item.early !== true) }
@@ -163,6 +168,9 @@ export function linesOf(rows: readonly LaneRow[], folded: readonly string[], ite
   for (const row of children.get(undefined) ?? []) walk(row, 1)
   return lines
 }
+
+/** A part of it lies in the time that is shown; only then it is drawn. A mark at the very beginning is one of the day before. */
+export const isWithin = (item: Pick<Shown, 'start' | 'end' | 'early'>, { from, to }: { from: number; to: number }): boolean => (item.end > from || (item.early === true && item.end === from)) && item.start < to
 
 /** The range that holds everything, with a little room at both ends. */
 export function rangeOf(items: readonly Pick<Shown, 'start' | 'end'>[], now: number, room = 0.03): { from: number; to: number } {

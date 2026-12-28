@@ -2,9 +2,9 @@
 // table and to a screen reader, so that all three say the same.
 import { useI18n } from 'vue-i18n'
 import { elapsedText, type Axis } from './axis'
-import type { Shown } from './lanes'
+import type { LaneRow, Shown } from './lanes'
 import type { Conflict, Placed, Shift } from './rules'
-import { dayStart, hour, minute, type Calendar } from './time'
+import { dayStart, hour, minute, momentOf, type Calendar } from './time'
 import type { IconName } from '../../Icon/icons'
 
 export const stateIcon: Record<string, IconName | undefined> = { waiting: 'hand', failed: 'circle-exclamation-point', skipped: 'ban' }
@@ -13,7 +13,8 @@ export const stateIcon: Record<string, IconName | undefined> = { waiting: 'hand'
 interface Named { nameOf: (id: string, beside?: string) => string; itemOf: (id: string) => Shown | undefined }
 type Dated = Pick<Placed, 'start' | 'end' | 'mark' | 'days' | 'early'>
 
-export function useLaneWords(axis: () => Axis, calendar: () => Calendar, worked: () => boolean) {
+/** `until`: the end of what is there; the axis of a measured run goes on a little behind it. */
+export function useLaneWords(axis: () => Axis, calendar: () => Calendar, worked: () => boolean, until: () => number) {
   const { t, locale } = useI18n()
   const formats = new Map<string, Intl.DateTimeFormat>()
   const format = (options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat => {
@@ -43,7 +44,8 @@ export function useLaneWords(axis: () => Axis, calendar: () => Calendar, worked:
   }
   /** All of the time that is shown: the day, when it is one. */
   function range(): string {
-    const { scale, from, to } = axis()
+    const { scale, from } = axis()
+    const to = scale === 'elapsed' ? until() : axis().to
     const only = oneDay()
     return only === undefined ? dates({ start: from, end: to, mark: false, days: scale !== 'hours' && scale !== 'elapsed' }, true) : format({ weekday: 'long', day: 'numeric', month: 'long' }).format(only)
   }
@@ -51,6 +53,10 @@ export function useLaneWords(axis: () => Axis, calendar: () => Calendar, worked:
   const short = (moment: number, days: boolean, asEnd = false): string => (axis().scale === 'elapsed'
     ? elapsedText(moment - axis().from, locale.value)
     : days ? format({ day: 'numeric', month: 'short' }).format(asEnd ? moment - 1 : moment) : format(axis().scale === 'hours' ? time : { ...day, ...time }).format(moment))
+
+  /** "Closed for repair: 09:30 to 11:00", each that lies in the time that is shown, the first one first. */
+  const aways = (row: LaneRow): string[] => (row.away ?? []).map((away) => ({ label: away.label, start: momentOf(away.start), end: momentOf(away.end, true), days: axis().scale !== 'hours', mark: false }))
+    .filter((away) => away.end > axis().from && away.start < axis().to).sort((one, other) => one.start - other.start).map((away) => `${away.label}: ${dates(away)}`)
 
   const dayCount = (n: number): string => (worked() ? t('ui.lanesWorkDays', { n }, n) : t('ui.lanesDays', { n }, n))
   /** "20 working days", "34m". */
@@ -77,6 +83,9 @@ export function useLaneWords(axis: () => Axis, calendar: () => Calendar, worked:
     return none ? t('ui.lanesNoSpare', { name: before }) : t('ui.lanesSpare', { by: room.days === undefined ? span(room.ms) : dayCount(room.days), name: before })
   }
 
-  return { dates, range, follows, spare, short, length, span, dayCount, state, conflict, list, locale, t }
+  /** The same in a column: "5 days", "-2 days", "1h 30m". */
+  const slack = (left: number, days: boolean): string => (days ? new Intl.NumberFormat(locale.value, { style: 'unit', unit: 'day' }).format(left) : `${left < 0 ? '-' : ''}${span(Math.abs(left))}`)
+
+  return { dates, range, aways, follows, spare, slack, short, length, span, dayCount, state, conflict, list, locale, t }
 }
 export type LaneWords = ReturnType<typeof useLaneWords>

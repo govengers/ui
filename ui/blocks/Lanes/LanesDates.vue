@@ -10,6 +10,7 @@ import Icon from '../../Icon/Icon.vue'
 import Select from '../../Select/Select.vue'
 import TimeField from '../../TimeField/TimeField.vue'
 import TokenField from '../../TokenField/TokenField.vue'
+import { errorText } from '../../submit'
 import { lanesKey } from './context'
 import type { Shown } from './lanes'
 import { conflictOf, startingAt } from './rules'
@@ -36,17 +37,36 @@ function momentFrom({ day, time }: When, asEnd: boolean): number {
   if (day === null || (timed.value && time === null)) return Number.NaN
   return momentOf(timed.value ? `${day}T${time}` : day, asEnd)
 }
-watch(() => props.item, (item) => {
+/** What the server said no to, or the first thing that is missing; the dialog stays open with it. */
+const failed = ref('')
+const asked = ref(false)
+const after = ref<(string | number)[]>([])
+/** What it waited for when the page last said so. */
+let lastTied: string[] = []
+watch(() => props.item, (item, before) => {
   if (!item) return
+  // Somebody else moved it while the dialog is open: what was not touched yet follows.
+  const touched = before?.id === item.id && (JSON.stringify([start.value, end.value, row.value]) !== JSON.stringify([whenOf(before.start, before.mark), whenOf(before.end, true), before.row]))
+  const tied = known(item)
+  if (before?.id !== item.id) {
+    after.value = tied
+    failed.value = ''
+    asked.value = false
+  } else {
+    // What somebody else tied or cut meanwhile stands in the field, too: saving must not take it back.
+    const now = after.value.map(String)
+    after.value = [...now.filter((id) => tied.includes(id) || !lastTied.includes(id)), ...tied.filter((id) => !lastTied.includes(id) && !now.includes(id))]
+  }
+  lastTied = tied
+  if (touched) return
   start.value = whenOf(item.start, item.mark)
   end.value = whenOf(item.end, true)
   row.value = item.row
-  after.value = known(item)
 }, { immediate: true })
+const missing = (part: string | null): string | undefined => (asked.value && part === null ? t('ui.fieldMissing') : undefined)
 
 // ---- What it waits for ----
 
-const after = ref<(string | number)[]>([])
 /** An id that is nowhere on the page cannot be shown, and is left as it is. */
 const known = (item: Shown): string[] => item.after.filter((id) => props.items.has(id))
 /** Everything it may wait for; what waits for it itself would close a circle. */
@@ -89,15 +109,28 @@ const conflicts = computed(() => {
 })
 const spare = computed(() => (props.item && spot.value?.start === props.item.start && spot.value.end === props.item.end ? lanes.spareText(props.item.id) : ''))
 const moves = computed(() => props.item && spot.value && (spot.value.row !== props.item.row || spot.value.start !== props.item.start || spot.value.end !== props.item.end))
+const saving = ref(false)
 async function save(): Promise<void> {
   const { item } = props
   const to = spot.value
+  asked.value = true
   if (!item || !to || refused.value !== undefined) return
-  const [moved, tied] = [moves.value, links.value.map((each) => ties.tie(item.id, each.after, each.cut))]
+  const moved = moves.value
+  if (links.value.length > 0) {
+    saving.value = true
+    failed.value = ''
+    // What gives way is counted with the links as they are then: without them nothing is moved.
+    const answers = await Promise.allSettled(links.value.map(async (each) => ties.tie(item.id, each.after, each.cut)))
+    saving.value = false
+    const refusal = answers.find((answer) => answer.status === 'rejected')
+    if (refusal || answers.some((answer) => answer.status === 'fulfilled' && answer.value === false)) {
+      failed.value = refusal ? errorText(refusal.reason, t) : t('ui.lanesLinkFailed')
+      return
+    }
+    if (props.item?.id !== item.id) return
+  }
   emit('close')
   if (!moved) return
-  // What gives way is counted with the links as they are then.
-  if (tied.length > 0) await Promise.allSettled(tied)
   await nextTick()
   emit('move', item.id, to)
 }
@@ -108,15 +141,16 @@ async function save(): Promise<void> {
     <form v-if="item" id="ui-lanes-dates" class="ui-lanes-dates" novalidate @submit.prevent="save">
       <Field v-if="rows.length > 1" :label="heading ?? t('ui.lanesRow')"><Select :model-value="row" name="row" :options="[...rows]" @update:model-value="row = String($event)" /></Field>
       <div v-if="!stays" class="ui-lanes-dates__when" :data-timed="timed || undefined">
-        <Field :label="item.mark ? t('ui.lanesWhen') : t('ui.lanesStart')"><DateField :model-value="start.day" name="start" :disabled="onlyEnd" @update:model-value="begin({ day: $event })" /></Field>
-        <Field v-if="timed" :label="t('ui.lanesAt')"><TimeField :model-value="start.time" name="start-time" :disabled="onlyEnd" @update:model-value="begin({ time: $event })" /></Field>
+        <Field :label="item.mark ? t('ui.lanesWhen') : t('ui.lanesStart')" :error="missing(start.day)"><DateField :model-value="start.day" name="start" :disabled="onlyEnd" @update:model-value="begin({ day: $event })" /></Field>
+        <Field v-if="timed" :label="t(item.mark ? 'ui.lanesAt' : 'ui.lanesStartTime')" :error="missing(start.time)"><TimeField :model-value="start.time" name="start-time" :disabled="onlyEnd" @update:model-value="begin({ time: $event })" /></Field>
       </div>
       <div v-if="!stays && !item.mark" class="ui-lanes-dates__when" :data-timed="timed || undefined">
-        <Field :label="t('ui.lanesEnd')" :error="backwards ? t('ui.lanesBackwards') : undefined"><DateField :model-value="end.day" name="end" :disabled="fixedLength" @update:model-value="end = { ...end, day: $event }" /></Field>
-        <Field v-if="timed" :label="t('ui.lanesAt')"><TimeField :model-value="end.time" name="end-time" :disabled="fixedLength" @update:model-value="end = { ...end, time: $event }" /></Field>
+        <Field :label="t('ui.lanesEnd')" :error="missing(end.day) ?? (backwards ? t('ui.lanesBackwards') : undefined)"><DateField :model-value="end.day" name="end" :disabled="fixedLength" @update:model-value="end = { ...end, day: $event }" /></Field>
+        <Field v-if="timed" :label="t('ui.lanesEndTime')" :error="missing(end.time)"><TimeField :model-value="end.time" name="end-time" :disabled="fixedLength" @update:model-value="end = { ...end, time: $event }" /></Field>
       </div>
       <Field v-if="ties.can()" :label="t('ui.lanesStartsAfter')"><TokenField v-model="after" name="after" :options="others" /></Field>
       <div class="ui-lanes-dates__follows" role="status">
+        <p v-if="failed !== ''" data-problem><Icon name="circle-exclamation-point" size="sm" />{{ failed }}</p>
         <p v-if="refused !== undefined" data-problem><Icon name="ban" size="sm" />{{ refused }}</p>
         <template v-else-if="follows">
           <p v-if="length && !stays">{{ length }}</p>
@@ -128,7 +162,7 @@ async function save(): Promise<void> {
     </form>
     <template #actions>
       <Button @click="$emit('close')">{{ t('ui.cancel') }}</Button>
-      <Button variant="primary" type="submit" form="ui-lanes-dates">{{ t(ties.can() ? 'ui.save' : 'ui.lanesMove') }}</Button>
+      <Button variant="primary" type="submit" form="ui-lanes-dates" :loading="saving">{{ t(ties.can() ? 'ui.save' : 'ui.lanesMove') }}</Button>
     </template>
   </Dialog>
 </template>

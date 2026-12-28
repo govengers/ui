@@ -35,6 +35,8 @@
   color: var(--ui-ink);
   font-size: var(--ui-table-text);
   text-align: start;
+  /* It sticks and is always in sight: the focus on it leaves the time where it is. */
+  scroll-margin-inline-start: calc(-1 * (var(--_name) + var(--ui-space-4)));
 }
 .ui-lanes__row[aria-expanded] .ui-lanes__title { font-weight: var(--ui-weight-semibold); }
 span.ui-lanes__title { cursor: default; }
@@ -42,6 +44,8 @@ span.ui-lanes__title { cursor: default; }
 /* A name in letters of the other direction keeps its beginning, not its end. */
 .ui-lanes__label, .ui-lanes__quiet, .ui-lanes__beside > span { unicode-bidi: plaintext; }
 .ui-lanes__label { overflow: hidden; min-inline-size: 0; text-overflow: ellipsis; white-space: nowrap; }
+/* Two short lines say more than half of one. */
+.ui-lanes:not([data-tall]) .ui-lanes__title > .ui-lanes__label { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.2; overflow-wrap: anywhere; white-space: normal; }
 .ui-lanes__quiet { flex: none; margin-inline-start: auto; color: var(--ui-muted); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); white-space: nowrap; }
 .ui-lanes__fold {
   display: grid;
@@ -56,7 +60,7 @@ span.ui-lanes__title { cursor: default; }
   border-radius: var(--ui-radius-sm);
   color: var(--ui-muted);
 }
-.ui-lanes__fold > :deep(svg) { transition: rotate var(--ui-duration-fast) var(--ui-ease); }
+.ui-lanes__fold > :deep(svg) { transition: rotate calc(var(--ui-moves) * var(--ui-duration-fast)) var(--ui-ease); }
 [dir="rtl"] .ui-lanes__fold > :deep(svg) { rotate: 180deg; }
 .ui-lanes__row[aria-expanded="true"] .ui-lanes__fold > :deep(svg) { rotate: 90deg; }
 @media (hover: hover) {
@@ -96,7 +100,7 @@ span.ui-lanes__title { cursor: default; }
   transition: opacity var(--ui-duration-fast) var(--ui-ease), background-color var(--ui-duration-fast) var(--ui-ease);
 }
 /* A pointer that only passes does not dim the page behind it. */
-.ui-lanes__bar[data-back], .ui-lanes__beside[data-back] { opacity: 0.4; transition-delay: var(--ui-duration); }
+.ui-lanes__bar[data-back] { opacity: 0.4; transition-delay: var(--ui-duration); }
 /* What lies ahead is hollow, what is over is filled, what runs has the colour of work in progress. */
 .ui-lanes__bar[data-state="done"] { --_ground: color-mix(in srgb, var(--ui-ink) 16%, var(--ui-surface)); --_line: color-mix(in srgb, var(--ui-ink) 34%, var(--ui-surface)); }
 .ui-lanes__bar[data-state="running"] { --_ground: var(--ui-info-soft); --_line: var(--ui-info); --_ink: var(--ui-on-info-soft); }
@@ -159,24 +163,22 @@ span.ui-lanes__title { cursor: default; }
 
 .ui-lanes__beside {
   position: absolute;
-  z-index: 1;
-  inset-block-start: calc(var(--_pad) + var(--_track) * var(--track));
-  inset-inline-start: calc(var(--u) * (var(--at) + var(--size)) + var(--ui-space-2));
+  inset-block: calc(-1 * var(--ui-border-width));
+  inset-inline-start: calc(100% + var(--ui-space-2));
   display: flex;
   gap: var(--ui-space-2);
   align-items: center;
-  block-size: var(--_track);
   color: var(--ui-ink-2);
-  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-normal);
+  line-height: 1.4;
   white-space: nowrap;
-  pointer-events: none;
   /* Readable where it crosses the line of today or a link. */
   text-shadow: 0 0 2px var(--ui-table-ground), 0 0 2px var(--ui-table-ground), 0 0 2px var(--ui-table-ground);
 }
 .ui-lanes__beside > :deep(svg) { flex: none; margin-inline-end: calc(-1 * var(--ui-space-1)); }
 /* The line of this moment, or of a link, may pass behind a name: around the letters it stops. */
 .ui-lanes__beside > span { -webkit-text-stroke: 0.25rem var(--ui-table-ground); paint-order: stroke fill; }
-.ui-lanes__beside[data-mark] { padding-inline-start: var(--ui-space-1); }
+.ui-lanes__bar[data-mark] .ui-lanes__beside { inset-inline-start: calc(50% + var(--ui-space-3)); }
 .ui-lanes__beside > :last-child:not(:only-child), .ui-lanes__beside > :only-child:not([data-problem]) { color: var(--ui-muted); }
 .ui-lanes__beside > [data-problem] { color: var(--ui-danger); font-weight: var(--ui-weight-medium); }
 
@@ -195,11 +197,9 @@ span.ui-lanes__title { cursor: default; }
 .ui-lanes__bar[data-tied] { border-color: var(--ui-accent); box-shadow: 0 0 0 1px var(--ui-accent); }
 .ui-lanes__bar[data-tied="refused"] { border: 1px dashed var(--ui-danger); box-shadow: none; }
 .ui-lanes__bar[data-tied] > :is(.ui-lanes__edge, .ui-lanes__tie) { visibility: hidden; }
-/* The copy at the pointer lies in a box of its own. */
-[data-drag-ghost] > .ui-lanes__bar { inset: 0; margin: 0; --_line: var(--ui-accent); }
 
 /* ---- The menu of the bar at the pointer ---- */
-.ui-lanes__menu { position: absolute; z-index: 2; inset-block-start: calc(var(--_pad) + var(--_track) * var(--track) + (var(--_track) - var(--ui-space-6)) / 2); inset-inline-start: calc(var(--u) * (var(--at) + var(--size)) + var(--ui-space-1)); }
+.ui-lanes__menu { position: absolute; z-index: 2; inset-block-start: calc(var(--_pad) + var(--_track) * var(--track) + (var(--_track) - var(--ui-space-6)) / 2); inset-inline-start: calc(var(--u) * (var(--at) + var(--size)) + var(--ui-space-1) + var(--behind, 0px)); }
 /* On the bar it has no box of its own: a white one would cut a hollow bar in two. */
 .ui-lanes__menu[data-inside] .ui-lanes__more { background: none; border-color: transparent; }
 .ui-lanes__menu[data-inside] { translate: calc(var(--_side, 1) * (-100% - var(--ui-space-4))) 0; }
@@ -244,7 +244,9 @@ button.ui-lanes__sum:focus-visible { outline-offset: -2px; }
 .ui-lanes__sum::before, .ui-lanes__sum::after { content: ""; position: absolute; inset-block-end: 0.1875rem; inset-inline-start: 0; inline-size: calc(100% - 1px); block-size: 0.1875rem; background: var(--ui-track); border-radius: var(--ui-radius-pill); }
 .ui-lanes__sum::after { inline-size: calc(var(--share) * (100% - 1px)); background: var(--ui-muted); }
 .ui-lanes__sum[data-over] { color: var(--ui-danger); font-weight: var(--ui-weight-semibold); }
-.ui-lanes__sum[data-over]::after { background: var(--ui-danger); }
+/* What is too much is told by how long it is: up to the gap there is room for it, the red beyond that is over. */
+.ui-lanes__sum[data-over]::after { --_fits: calc(var(--fits) * 100%); background: linear-gradient(to right, var(--ui-muted) 0 calc(var(--_fits) - 1px), var(--ui-table-ground) calc(var(--_fits) - 1px) calc(var(--_fits) + 1px), var(--ui-danger) calc(var(--_fits) + 1px)); }
+[dir="rtl"] .ui-lanes__sum[data-over]::after { scale: -1 1; }
 @media (hover: hover) { button.ui-lanes__sum:hover { color: var(--ui-ink); } button.ui-lanes__sum[data-over]:hover { color: var(--ui-danger); text-decoration: underline; text-underline-offset: 0.2em; } }
 
 /* ---- Behind and beside ---- */
@@ -263,15 +265,20 @@ button.ui-lanes__sum:focus-visible { outline-offset: -2px; }
 
 .ui-lanes__values { position: sticky; z-index: 3; inset-inline-end: 0; display: flex; flex: none; background: var(--ui-table-ground); }
 .ui-lanes__value { display: flex; flex: none; align-items: center; justify-content: flex-end; inline-size: var(--_value); padding-inline: var(--ui-space-2) var(--ui-space-3); color: var(--ui-ink-2); font-family: var(--ui-font-figures); font-size: var(--ui-table-text); white-space: nowrap; }
+.ui-lanes__value[data-wrong] { color: var(--ui-danger); font-weight: var(--ui-weight-semibold); }
 
 @media (max-width: 40rem) {
-  /* Two short lines say more than half of one. */
   .ui-lanes__name { padding-inline-start: calc(var(--ui-space-2) + var(--level, 0) * var(--ui-space-2)); }
   span.ui-lanes__fold { display: none; }
   .ui-lanes__title { font-size: var(--ui-text-xs); line-height: 1.3; }
-  .ui-lanes__title > .ui-lanes__label { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; }
+}
+/* A finger needs more than what is drawn. */
+@media (pointer: coarse) {
+  :is(button.ui-lanes__fold, .ui-lanes__beyond > button) { position: relative; }
+  :is(button.ui-lanes__fold, .ui-lanes__beyond > button)::after { content: ""; position: absolute; inset: calc((var(--ui-space-6) - var(--ui-touch-min)) / 2); }
 }
 @media (forced-colors: active) {
+  .ui-lanes__away { background: none; border-inline: 1px dashed GrayText; }
   .ui-lanes__bar { forced-color-adjust: none; background: Canvas; border-color: CanvasText; color: CanvasText; }
   .ui-lanes__bar[data-state="done"] { background: GrayText; color: Canvas; }
   .ui-lanes__bar[data-state="running"] { border-inline-start-width: 0.25rem; }

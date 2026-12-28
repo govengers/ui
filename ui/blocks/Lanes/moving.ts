@@ -1,13 +1,13 @@
 // moving: a bar goes somewhere else, with the mouse, a finger, the keys or the menu, by the rules of
 // rules.ts. While it is in the hand everything that would give way is already drawn where it would go;
 // what is not allowed is said in words, and the bar goes back.
-import { computed, onBeforeUnmount, shallowRef, watch, type ShallowRef } from 'vue'
+import { computed, onBeforeUnmount, shallowRef, watch } from 'vue'
 import { useDrag, type StepKey } from '../../drag'
 import { errorText } from '../../submit'
 import type { Axis } from './axis'
 import { givenBack, type LaneMove, type Shown } from './lanes'
 import type { LaneWords } from './words'
-import { endedAt, follow, movedTo, stepOf, type Conflict, type Shift } from './rules'
+import { conflictsOf, endedAt, follow, movedTo, stepOf, type Conflict, type Shift } from './rules'
 import { addDays, type Calendar } from './time'
 
 /** A place for a bar. */
@@ -17,15 +17,17 @@ export interface Draft extends Shift {
   /** In the hand now, or only told by the menu. */
   by: 'pointer' | 'keyboard'
   pushed: Shift[]
-  /** What the plan would contradict that it does not now. */
+  /** What the plan would contradict that it does not now, or not as badly. */
   conflicts: Conflict[]
+  /** All that it would contradict, by the one that begins too early, the worst first. */
+  against: ReadonlyMap<string, readonly Conflict[]>
   refused: string | undefined
   move: LaneMove
 }
 
 export interface MovingOptions {
-  /** Moves on their way to the server: `items` has them in it, so they are drawn there already. */
-  sent: ShallowRef<ReadonlyMap<string, Shift>>
+  /** Holds what is on its way to the server where it is to stand; `items` has it in it. */
+  send: (shifts: ReadonlyMap<string, Shift>, answer: Promise<unknown>, refused: (failure: unknown) => void) => void
   items: () => ReadonlyMap<string, Shown>
   axis: () => Axis
   calendar: () => Calendar
@@ -37,6 +39,8 @@ export interface MovingOptions {
   across: () => boolean
   /** The rows something may be put into, from top to bottom. */
   rows: () => readonly string[]
+  /** Why nothing may be put into that one. */
+  barred: (row: string) => string | undefined
   rowLabel: (id: string) => string
   nameOf: (id: string, beside?: string) => string
   /** Units from the start of the lanes to that px of the window. */
@@ -47,7 +51,7 @@ export interface MovingOptions {
 }
 
 export function useMoving(options: MovingOptions) {
-  const { items, axis, calendar, sent, words, words: { t } } = options
+  const { items, axis, calendar, words, words: { t } } = options
   const step = (): number => stepOf(axis(), options.step())
   const refusal = shallowRef<{ id: string; text: string }>()
   /** Units between the start of the bar and the pointer. */
@@ -57,6 +61,8 @@ export function useMoving(options: MovingOptions) {
 
   /** What may be done to it. What runs has begun: only its end moves. */
   const grips = (item: Shown | undefined): 'all' | 'end' | 'none' => (!item || !options.move() || item.held || item.open || step() <= 0 ? 'none' : item.item.state === 'running' ? (options.resize() && !item.mark ? 'end' : 'none') : 'all')
+  /** It can be lifted, or it says why it stays; on the others Space opens what a press does. */
+  const answers = (item: Shown): boolean => grips(item) !== 'none' || (options.move() !== undefined && !!item.item.fixed)
   const resizable = (item: Shown): boolean => options.resize() && !item.mark && grips(item) !== 'none'
   const spotOf = ({ row, start, end }: Shown): Spot => ({ row, start, end })
   const { nameOf } = options
@@ -67,21 +73,33 @@ export function useMoving(options: MovingOptions) {
     const back = (shift: Shift) => givenBack(all.get(shift.id)!, shift)
     return { move: { id, shifts: [back({ id, ...spot }), ...pushed.map(back)], conflicts, alone }, pushed, conflicts }
   }
-  const before = computed(() => new Set(follow(items(), { id: '', row: '', start: 0, end: 0 }, calendar(), true).conflicts.map((each) => `${each.id} ${each.after}`)))
-  const added = (conflicts: readonly Conflict[]): Conflict[] => conflicts.filter((each) => !before.value.has(`${each.id} ${each.after}`))
+  const before = computed(() => new Map(follow(items(), { id: '', row: '', start: 0, end: 0 }, calendar(), true).conflicts.map((each) => [`${each.id} ${each.after}`, each.by])))
+  /** New ones, and those that get worse. */
+  const added = (conflicts: readonly Conflict[]): Conflict[] => conflicts.filter((each) => each.by > (before.value.get(`${each.id} ${each.after}`) ?? 0))
+  /** Why this move may not be: the row takes nothing, or the page says no. */
+  const refuse = (move: LaneMove, to: string): string | undefined => (to === items().get(move.id)?.row ? undefined : options.barred(to)) ?? options.refuse()?.(move)
 
   // ---- By pointer and by keys ----
 
-  function whereTo(id: string, x: number, y: number): Spot | undefined {
+  /** By hand it stays where one sees it: beyond the time that is shown it would be gone, and the focus with it. */
+  const inSight = (spot: Spot, before: Spot): Spot => (spot.end > axis().from && spot.start < axis().to ? spot : before)
+  function whereTo(id: string, x: number, y: number, last: Spot): Spot | undefined {
     const item = items().get(id)
     const row = options.rowAt(y)
     if (!item || row === undefined) return undefined
-    return { row: options.across() ? row : item.row, ...movedTo(item, axis().timeAt(options.unitsAt(x) - grab), step(), calendar()) }
+    return inSight({ row: options.across() ? row : item.row, ...movedTo(item, axis().timeAt(options.unitsAt(x) - grab), step(), calendar()) }, { ...last, row: options.across() ? row : item.row })
+  }
+  /** One step further: the whole of it, or its end. `times`: so many steps at once. */
+  function shifted(item: Shown, spot: Spot, side: 1 | -1, end: boolean, times = 1): Spot {
+    const here = { ...item, ...spot }
+    const minutes = step() * times * side
+    const by = (moment: number): number => (minutes % 1440 === 0 ? addDays(moment, minutes / 1440) : moment + minutes * 60_000)
+    if (end || grips(item) === 'end') return resizable(item) ? { row: spot.row, ...endedAt(here, 'end', by(spot.end), step(), calendar()) } : spot
+    return { row: spot.row, ...movedTo(here, by(spot.start), step(), calendar()) }
   }
   function stepFrom(id: string, spot: Spot, key: StepKey, shift: boolean): Spot | undefined {
     const item = items().get(id)
     if (!item) return undefined
-    const here = { ...item, ...spot }
     if (key === 'ArrowUp' || key === 'ArrowDown') {
       if (!options.across() || grips(item) !== 'all') return spot
       const rows = options.rows()
@@ -92,10 +110,7 @@ export function useMoving(options: MovingOptions) {
     // Page up and down: a week of days, a month of weeks, an hour of quarters.
     const large = key === 'PageUp' || key === 'PageDown'
     const later = key === 'PageDown' || key === (options.rtl() ? 'ArrowLeft' : 'ArrowRight')
-    const minutes = step() * (large ? (step() >= 1440 ? (step() >= 10_080 ? 4 : 7) : 4) : 1) * (later ? 1 : -1)
-    const by = (moment: number): number => (minutes % 1440 === 0 ? addDays(moment, minutes / 1440) : moment + minutes * 60_000)
-    if (shift || grips(item) === 'end') return resizable(item) ? { row: spot.row, ...endedAt(here, 'end', by(spot.end), step(), calendar()) } : spot
-    return { row: spot.row, ...movedTo(here, by(spot.start), step(), calendar()) }
+    return inSight(shifted(item, spot, later ? 1 : -1, shift, large ? (step() >= 1440 && step() < 10_080 ? 7 : 4) : 1), spot)
   }
 
   const naming = { name: ([id]: readonly string[]) => nameOf(partOf(id!).id), where: (spot: Spot, [id]: readonly string[]) => told(partOf(id!).id, spot) }
@@ -105,10 +120,12 @@ export function useMoving(options: MovingOptions) {
       const may = grips(item)
       return item && (may === 'all' || (may === 'end' && !pressed)) ? spotOf(item) : undefined
     },
-    at: (x, y, { ids: [id] }) => whereTo(id, x, y),
+    at: (x, y, { ids: [id], spot }) => { const item = items().get(id); return item && whereTo(id, x, y, spot ?? spotOf(item)) },
     step: (key, { ids: [id], spot }, shift) => spot && stepFrom(id, spot, key, shift),
     drop: ({ ids: [id], spot, mod }) => commit(id, spot, mod),
     ...naming,
+    // The bar itself goes from step to step, in every row it is held over: a copy beside it would be a second answer.
+    ghost: 'none',
   })
   const ends = useDrag<Spot>({
     from: (key) => {
@@ -136,7 +153,7 @@ export function useMoving(options: MovingOptions) {
     if (!item) return undefined
     const spot = lift.moved && lift.spot ? lift.spot : spotOf(item)
     const { move, pushed, conflicts } = consequence(id, spot, lift.mod)
-    return { id, ...spot, by: lift.by, pushed, conflicts: added(conflicts), refused: lift.moved ? options.refuse()?.(move) : undefined, move }
+    return { id, ...spot, by: lift.by, pushed, conflicts: added(conflicts), against: conflictsOf(conflicts), refused: lift.moved ? refuse(move, spot.row) : undefined, move }
   })
 
   /** The place in words: the dates, what gives way, what then contradicts, or why it is not allowed. */
@@ -144,7 +161,7 @@ export function useMoving(options: MovingOptions) {
     const item = items().get(id)
     if (!item) return ''
     const { move, pushed, conflicts } = consequence(id, spot, whole.lift.value?.mod ?? false)
-    const refused = options.refuse()?.(move)
+    const refused = refuse(move, spot.row)
     return [
       ...(spot.row === item.row ? [] : [options.rowLabel(spot.row)]),
       words.dates({ ...item, ...spot }),
@@ -161,7 +178,7 @@ export function useMoving(options: MovingOptions) {
   function commit(id: string, spot: Spot, alone: boolean): Promise<unknown> | false | void {
     const { move, pushed } = consequence(id, spot, alone)
     settled = performance.now()
-    const reason = options.refuse()?.(move)
+    const reason = refuse(move, spot.row)
     refusal.value = undefined
     if (reason !== undefined) {
       refusal.value = { id, text: reason }
@@ -169,32 +186,26 @@ export function useMoving(options: MovingOptions) {
     }
     const answer = options.move()?.(move)
     if (!(answer instanceof Promise)) return answer === false ? false : undefined
-    const mine = new Map([...sent.value, ...[{ id, ...spot }, ...pushed].map((shift) => [shift.id, shift] as const)])
-    sent.value = mine
-    const end = (): void => {
-      settled = performance.now()
-      // A second move of the same bar is still under way: that one counts.
-      sent.value = new Map([...sent.value].filter(([key, shift]) => mine.get(key) !== shift))
-    }
-    return answer.then((went) => {
-      end()
-      return went
-    }, (failure: unknown) => {
-      end()
-      refusal.value = { id, text: errorText(failure, t) }
-      throw failure
-    })
+    options.send(new Map([{ id, ...spot }, ...pushed].map((shift) => [shift.id, shift])), answer, (failure) => { refusal.value = { id, text: errorText(failure, t) } })
+    const settle = (): void => { settled = performance.now() }
+    answer.then(settle, settle)
+    return answer
   }
   const move = (id: string, spot: Partial<Spot>): void => {
+    // A menu and a dialog are no press on the bar: also the end of what runs moves from there.
+    pressed = false
     const item = items().get(id)
     if (item) whole.move(id, { ...spotOf(item), ...spot })
   }
 
-  /** One step from where it is, for the menu. */
-  function nextTo(id: string, key: StepKey, shift: boolean): Spot | undefined {
+  /** One step from where it is, for the menu: later or earlier, whichever way the page is read. */
+  function nudge(id: string, side: 1 | -1, end = false): void {
+    pressed = false
     const item = items().get(id)
-    return item && stepFrom(id, spotOf(item), key, shift)
+    if (item) whole.move(id, shifted(item, spotOf(item), side, end))
   }
+  /** Why it may not go there, before anybody tries. */
+  const refusedAt = (id: string, spot: Spot): string | undefined => refuse(consequence(id, spot, false).move, spot.row)
 
   // ---- What a bar binds ----
 
@@ -212,6 +223,8 @@ export function useMoving(options: MovingOptions) {
     for (const id of bound.keys()) if (!ids.includes(id)) bound.delete(id)
     for (const id of ids) if (!bound.has(id)) {
       const press = (edge: 'start' | 'end') => (event: PointerEvent): void => {
+        // A second finger takes nothing, and the first one still holds what it took.
+        if (!event.isPrimary || draft.value) return
         const item = items().get(id)
         pressed = true
         if (item) grab = options.unitsAt(event.clientX) - axis().at(item[edge])
@@ -241,7 +254,7 @@ export function useMoving(options: MovingOptions) {
   onBeforeUnmount(() => bound.clear())
 
   return {
-    draft, refusal, grips, resizable, move, nextTo, consequence, added,
+    draft, refusal, grips, answers, resizable, move, nudge, refusedAt, consequence, added,
     bind: (id: string) => bound.get(id)!,
     /** A move just ended here: what goes to its place, or back, may be seen going. */
     justSettled: () => performance.now() - settled < 400,

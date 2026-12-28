@@ -4,10 +4,10 @@ import type { ComputedRef, InjectionKey, Ref } from 'vue'
 import type { MenuItem } from '../../Menu/Menu.vue'
 import type { Axis } from './axis'
 import type { UseRow } from './far'
-import type { LaneItem, LaneRow, Place, Shown } from './lanes'
+import type { LaneColumn, LaneItem, LaneRow, Line, Place, Shown } from './lanes'
 import type { Measure } from './measure'
 import type { Moving } from './moving'
-import type { Conflict, Load } from './rules'
+import type { Conflict } from './rules'
 import type { Ties } from './ties'
 import type { Calendar } from './time'
 import type { LaneWords } from './words'
@@ -27,12 +27,17 @@ export interface LanesContext {
   nameOf: (id: string, beside?: string) => string
   /** What waits for it. */
   waiting: ComputedRef<ReadonlyMap<string, readonly string[]>>
-  conflicts: ComputedRef<ReadonlyMap<string, Conflict>>
+  /** Of each that begins too early, the worst first. */
+  conflicts: ComputedRef<ReadonlyMap<string, readonly Conflict[]>>
   loadText: (load: number, capacity?: number) => string
   /** "5 working days to spare before Inspection", or nothing. */
   spareText: (id: string) => string
   menuOf: (item: Shown) => MenuItem[]
-  columns: () => readonly { key: string; label: string }[]
+  columns: () => readonly LaneColumn[]
+  /** The bars a row adds up: its own, or those of the rows in it. */
+  summed: (row: LaneRow) => readonly Shown[]
+  /** What stands in a column behind the time. */
+  valueOf: (line: Line, column: LaneColumn) => { text: string; wrong?: boolean }
   /** The page opens something for a bar. */
   opens: () => boolean
   /** A press on a row's name does something. */
@@ -45,7 +50,7 @@ export interface LanesContext {
   openRow: (row: LaneRow) => void
   /** The page has something to say about a full day. */
   opensLoads: () => boolean
-  openLoad: (row: LaneRow, load: Load, anchor: HTMLElement) => void
+  openLoad: (row: LaneRow, at: number, anchor: HTMLElement) => void
   retry: (row: string) => void
   /** The bar at the pointer or with the focus. */
   near: Ref<string | undefined>

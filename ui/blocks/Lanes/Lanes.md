@@ -18,7 +18,8 @@ differs. A name stands on its bar, beside it when the bar is too short, and not 
 the row. What is over is filled, what lies ahead is hollow, what runs has the colour of work in progress and
 shows how far it is. A bar moves with the mouse, a finger, the keys, its menu or two date fields; what waits
 for it gives way in the same move, and before it is dropped everything that would follow is drawn and written
-beside it. At rest a bar shows how far it may still go before it runs into a date that will not move. Where there
+beside it. At the pointer, or with the focus, a bar shows how far
+it may still go before it runs into a date that will not move; a column can say it of every row. Where there
 is no room for a time line, on a phone, it is a table with the same rows, dates and
 menus.
 
@@ -71,7 +72,7 @@ Do not load:
 | `workedOnly` | `boolean` | `false` | days, in hours also hours, that are not worked take no room; a line stands where some are left out, from afar at each month |
 | `weekNumbers` | `boolean` | `false` | over the days stands their week: "Wk 3, January 2027", as a plant counts |
 | `step` | `number` | by the scale | minutes of one step of a move: 15 in hours, a day in days and weeks, a week in months |
-| `columns` | `LaneColumn[]` | none | `{ key, label }` behind the time; their texts are in `values` of a row |
+| `columns` | `LaneColumn[]` | none | `{ key, label, of? }` behind the time; their texts are in `values` of a row. `of: 'spare'` is counted here instead: how far the row may still slip, "5 days", red below zero, and live while something is in the hand. A phone shows them in the table only |
 | `selected` | `string` | none | the id of the bar or the row that is open beside it |
 | `marked` | `string[]` | none | only these bars stand out: what a search found |
 | `links` | `'near' \| 'all'` | `'near'` | the links of the bar at the pointer and every broken one, or all of them |
@@ -87,7 +88,7 @@ Do not load:
 | `asTable` | `boolean` | `true` | the button "Show as a table"; `false` where the page has a list of the same things |
 | `tall` | `boolean` | `false` | bars of two lines before the first `detail` is there: with it nothing grows when a plan arrives |
 | `loading` | `boolean` | `false` | placeholders for the bars, in the rows there are or in six; bars that are there already stay while they are read again |
-| `error` | `string` | none | nothing could be loaded: a sentence over it, with another try |
+| `error` | `string` | none | nothing could be loaded: a sentence with another try, in place of rows without bars, or over the bars that are there |
 | `v-model:zoom` | `number` | `1` | how wide the time is; never narrower than the room |
 | `v-model:folded` | `string[]` | none folded | the ids of the closed rows |
 | `v-model:view` | `'lanes' \| 'table'` | by the room | under 40 rem a table, until somebody asks for the lanes |
@@ -129,7 +130,7 @@ make a day of the day before out of it.
 | Method | What |
 |--------|------|
 | `toNow()` | scrolls to this moment |
-| `goTo(id)` | scrolls to a bar and gives it the focus |
+| `goTo(id)` | scrolls to a bar and gives it the focus: from the card of a day to one of its orders |
 
 ## Moving
 
@@ -139,7 +140,12 @@ make a day of the day before out of it.
   keeps its working days. Nothing is pulled forward: a gap stays.
 - What is `fixed`, done, failed or skipped does not move, not even when it is in the way. The contradiction is
   drawn as a broken line and said in days, and dropping is allowed: only `refuse` forbids. Space on it says why it stays.
-- What runs has begun: only its end moves. What has no end yet does not move.
+- What runs has begun: only its end moves, and it gives way to nothing. What has no end yet does not move.
+- A row that is `fixed`, or could not be read, takes nothing: it says why, and the keys and the dialog leave it out.
+- The bar goes from step to step in the row it is held over, and stands on a line of its own where it meets another;
+  its old place stays dashed. By hand it never leaves the time that is shown; the dialog reaches further.
+- `move` answers with a promise: the bars stand at their new places until the answer, and then until `rows` have it,
+  two seconds at most. A no puts them back with its reason, at the bar or, in the table, in its row.
 - With Ctrl or Cmd held it moves alone and nothing gives way.
 - What waits, directly or through others, for something `fixed`, done or running has room to spare: a dotted
   line from its end to the last day it may have, and "5 working days to spare before Inspection" on its card. It
@@ -164,6 +170,7 @@ All of it is one tab stop.
 |-----|------|
 | Arrow Up, Arrow Down | the row above or below, on a bar the one nearest in time |
 | Arrow Right, Arrow Left | from the name through the bars of a row; on a name they open and close it |
+| Arrow Right after the last bar | with the slot `load`: the sums of the row, Enter opens one |
 | Home, End | the name of the row, its last bar; with Ctrl the first and last row |
 | Enter | opens the bar or the row |
 | Space | lifts the bar; the arrows move it a step, Page Up and Page Down a larger one, up and down into another row where `across` allows it |
@@ -199,8 +206,11 @@ in an assertive live region.
 - From 40 rows on, a row more than 600 px out of sight keeps its name and its height and leaves out its bars. Find in
   the page and printing miss them there; the table has them all. A hundred rows with 400 bars over 189 days scroll
   and drag at 60 frames a second, and the wheel zooms them at 30 to 60 (measured on a busy laptop).
+- A name behind a small bar is part of the bar: pressed, dragged and pointed at like it. With room for only one of
+  the two, what is wrong comes before the name and the name before "was Jan 18".
+- A sum with too little room says what is too much, "+2.8 h", and with less only the sign.
 - A link leaves at the foot of a bar, so a name behind a bar ends 14 px before the next one that waits for something.
-- Under 64 rem of window the names take less room, under 40 rem they go over two lines.
+- Names go over two lines, with a second line on the bars over one. Under 64 rem of window they take less room.
 - A finger lifts a bar after resting on it; moving before that scrolls. The ends and the foot have no handle for a
   finger: the menu and the dialog do that.
 - While a pointer holds a bar over another row, the bar itself stays in its own, dashed, and a copy without a name
