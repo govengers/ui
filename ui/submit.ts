@@ -106,8 +106,10 @@ export function useSubmit(send: (signal: AbortSignal) => Promise<unknown>): Subm
   /** The focus goes to the first refused field, in the order of the page. */
   async function toFirst(controls: readonly Control[]): Promise<boolean> {
     await nextTick()
-    const first = controls.find((control) => control.name in errors)
-    first?.focus()
+    const [first, ...rest] = controls.filter((control) => control.name in errors)
+    // Of radios the one that is on: that is the answer that was refused.
+    const on = rest.find((control) => control.name === first?.name && control.type === 'radio' && (control as HTMLInputElement).checked);
+    (on ?? first)?.focus()
     return first !== undefined
   }
 
@@ -127,9 +129,15 @@ export function useSubmit(send: (signal: AbortSignal) => Promise<unknown>): Subm
   }
   function onLeave(event: Event): void {
     const control = event.target as Control
-    if (!control.form || !controlsOf(control.form).includes(control)) return
+    if (!control.form) return
     const changed = event.type === 'change'
+    if (changed) void nextTick(() => afterPress(() => others(control)))
+    if (!controlsOf(control.form).includes(control)) return
     afterPress(() => leave(control, changed))
+  }
+  /** One control may change what others hold, as the box for all of a CheckboxGroup: what those were refused for is gone then. */
+  function others({ form, name }: Control): void {
+    for (const control of form ? controlsOf(form) : []) if (control.name !== name && refused.has(control.name) && held(control) !== refused.get(control.name)) forget(control.name)
   }
   /** An error about what the field no longer holds goes; what cannot be right is said now and not only at the end. */
   function leave(control: Control, changed: boolean): void {

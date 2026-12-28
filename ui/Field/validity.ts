@@ -13,11 +13,10 @@ export function isControl(target: EventTarget | null): target is Control {
 /** What a control holds, to see later whether it still holds it. */
 export function held(control: Control): string {
   if (!(control instanceof HTMLInputElement)) return control.value
-  if (control.type === 'checkbox') return String(control.checked)
-  if (control.type !== 'radio') return control.value
-  // Radios of one name are one control: it holds the value of the one that is on.
-  const group = [...(control.form ?? document).querySelectorAll<HTMLInputElement>('input[type="radio"]')].filter((each) => each.name === control.name)
-  return group.find((each) => each.checked)?.value ?? ''
+  if (control.type !== 'radio' && control.type !== 'checkbox') return control.value
+  // Those of one name are one control: it holds the values of the ones that are on.
+  const group = control.name ? [...(control.form ?? document).querySelectorAll<HTMLInputElement>(`input[type="${control.type}"]`)].filter((each) => each.name === control.name) : [control]
+  return group.filter((each) => each.checked).map((each) => each.value).join('\n')
 }
 
 /** What each control held when somebody came to it. */

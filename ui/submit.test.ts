@@ -5,6 +5,7 @@ import { createI18n } from 'vue-i18n'
 import { mount, settle, type Mounted } from '../scripts/test/mount'
 import { ApiError, NetworkError } from '../demo/src/api/runtime'
 import { messages } from './messages'
+import CheckboxGroup from './Checkbox/CheckboxGroup.vue'
 import { errorText, fieldText, isTemporary, useSubmit, type Submission } from './submit'
 
 let view: Mounted | undefined
@@ -163,6 +164,18 @@ describe('what the server refuses', () => {
     await form.type('email', 'i.halvorsen@kontor.example')
     expect(form.job.errors).toEqual({})
   })
+  test('about boxes of one name goes when the box for all of them, which has no name, ticks them', async () => {
+    const { calls, send } = call()
+    const papers = ref<(string | number)[]>([])
+    const form = show(send, () => [h(CheckboxGroup, { modelValue: papers.value, 'onUpdate:modelValue': (value: (string | number)[]) => { papers.value = value }, all: 'All papers', name: 'papers', options: [{ value: 'note', label: 'Delivery note' }, { value: 'labels', label: 'Pallet labels' }] })])
+    await form.send()
+    calls[0]!.fail(refusal({ papers: 'The driver needs at least one paper.' }))
+    await settle(1)
+    expect(form.job.errors['papers']).toBe('The driver needs at least one paper.')
+    form.field('papers').closest('.ui-checkbox-group')!.querySelector('input')!.click()
+    await settle(1)
+    expect([papers.value, form.job.errors['papers']]).toEqual([['note', 'labels'], undefined])
+  })
   test('about one radio goes when another one of its name is chosen', async () => {
     const { calls, send } = call()
     const form = show(send, () => ['express', 'counter'].map((value, index) => h('input', { type: 'radio', name: 'delivery', value, checked: index === 0 })))
@@ -170,11 +183,20 @@ describe('what the server refuses', () => {
     calls[0]!.fail(refusal({ delivery: 'Express is full for tomorrow' }))
     await settle(1)
     expect(form.job.errors['delivery']).toBe('Express is full for tomorrow.')
+    expect((document.activeElement as HTMLInputElement).value).toBe('express')
     const other = view!.root.querySelector<HTMLInputElement>('[value="counter"]')!
     other.checked = true
     other.dispatchEvent(new Event('change', { bubbles: true }))
     await settle(1)
     expect(form.job.errors).toEqual({})
+  })
+  test('takes the focus to the radio that is on, not to the first of its name', async () => {
+    const { calls, send } = call()
+    const form = show(send, () => ['solo', 'team'].map((value, index) => h('input', { type: 'radio', name: 'plan', value, checked: index === 1 })))
+    await form.send()
+    calls[0]!.fail(refusal({ plan: 'Team needs a billing address first' }))
+    await settle(1)
+    expect((document.activeElement as HTMLInputElement).value).toBe('team')
   })
   test('about a field that is not on the screen is said beside the button', async () => {
     const { calls, send } = call()
