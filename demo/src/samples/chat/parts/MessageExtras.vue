@@ -76,7 +76,7 @@ const answers = computed(() => (isRoot.value ? (places.value.get(props.message.i
 .answers::after { content: ""; flex: 1; border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 .marks { margin-block-start: var(--ui-space-1); }
 .thread, .outcome { margin: var(--ui-space-1) 0 0; font-size: var(--ui-text-sm); }
-.thread { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-2); color: var(--ui-muted); }
+.thread { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-2); margin-block-start: var(--ui-space-2); color: var(--ui-muted); }
 .thread a { color: var(--ui-link); font-weight: var(--ui-weight-medium); }
 .outcome { display: flex; gap: var(--ui-space-2); max-width: var(--ui-measure); }
 .outcome :deep(.ui-icon) { flex: none; margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); color: var(--ui-muted); }
