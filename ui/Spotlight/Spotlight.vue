@@ -83,7 +83,9 @@ const stage = useStage({
   low: () => props.acting === true,
   found(there) {
     missing.value = !there
+    if (there) last = stage.element()
     emit('found', there)
+    void nextTick(takeUp)
   },
 })
 
@@ -98,6 +100,12 @@ watch(place, () => {
 watch(() => [props.text, props.missingText, props.total], swap)
 
 let opener: HTMLElement | null = null
+/** What was shown last: a closing word in the middle of the page is about nothing. */
+let last: HTMLElement | null = null
+/** What held the focus has gone, or was left on the way here: the card takes it, or Tab would begin at the top. */
+function takeUp(): void {
+  if (wanted.value && !props.acting && document.hasFocus() && document.activeElement === document.body) bubble.value?.focus({ preventScroll: true })
+}
 watch(wanted, async (open) => {
   if (open) {
     opener = document.activeElement as HTMLElement | null
@@ -128,8 +136,8 @@ onBeforeUnmount(() => {
 function giveBack(): void {
   const held = bubble.value?.contains(document.activeElement) ?? false
   if (!held && document.activeElement !== document.body) return
-  if (!goOnAt(stage.element()) && opener?.isConnected) opener.focus({ preventScroll: true })
-  opener = null
+  if (!goOnAt(stage.element() ?? last) && opener?.isConnected) opener.focus({ preventScroll: true })
+  opener = last = null
 }
 
 function listen(on: boolean): void {

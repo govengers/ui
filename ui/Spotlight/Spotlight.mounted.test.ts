@@ -136,3 +136,19 @@ test('a row holds nothing to stop at: Tab goes on behind it, and the focus is on
   expect(by('row').hasAttribute('tabindex')).toBe(false)
   end()
 })
+
+test('the focus is never lost on the way: the card takes it, and after a closing word it is where the last thing stands', async () => {
+  const { more, by, end } = stage('<input id="name"><button id="save" type="button">Save</button>', { target: target('name'), step: 1 })
+  await wait(30)
+  by('name').focus()
+  by('name').blur()
+  more.value = { target: target('save'), step: 2, canNext: true }
+  await wait(30)
+  expect(document.activeElement).toBe(bubble())
+  more.value = { target: null, open: true, canNext: true }
+  await wait(30)
+  more.value = { target: null, open: false }
+  await settle()
+  expect(document.activeElement).toBe(by('save'))
+  end()
+})
