@@ -163,6 +163,16 @@ test('in panes stand the same needs with the same numbers, late in one and the r
   expect(text(items(root)[0]!.querySelector('.ui-item__end'))).toMatch(/^€[\d,.]+ \d+ days$/)
 })
 
+test('the longest step of a pane keeps its room in every group of it, so that the waits and the owners end on one edge', async () => {
+  const { root } = mount(Panes)
+  await settle(8)
+  const panes = [...root.querySelectorAll<HTMLElement>('.pane')]
+  const steps = panes.map((pane) => [...new Set([...pane.querySelectorAll('.ui-item__action')].map(text))])
+  // "Run again" stood alone in its group and moved "7 hours" 21px past "2 days".
+  expect(steps[1]!.length).toBeGreaterThan(1)
+  expect(panes.map((pane) => JSON.parse(pane.style.getPropertyValue('--_step')))).toEqual(steps.map((names) => names.reduce((a, b) => (b.length > a.length ? b : a))))
+})
+
 test('a step in a pane works as in the list, and a pane whose last row has left stays and says so', async () => {
   toasts.length = 0
   const { root, engine } = mount(Panes)
