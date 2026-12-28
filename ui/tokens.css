@@ -531,10 +531,12 @@
   --ui-control-h: max(2rem, var(--ui-touch-floor));
   --ui-control-h-sm: max(1.75rem, var(--ui-touch-floor));
   --ui-control-h-lg: max(2.5rem, var(--ui-touch-floor));
-  --ui-row-py: var(--ui-space-2);
+  /* A row of one line is as high as the least height and never higher, as in the looks that are dense at rest. */
+  --ui-row-py: 0.375rem;
   --ui-table-row-min: 2.25rem;
   --ui-card-p: var(--ui-space-4);
-  --ui-grid-gap: var(--ui-space-3);
+  /* Boxes may stand close. Sections without one have only the room between them to keep two columns apart. */
+  --ui-grid-gap: calc(var(--ui-space-3) + (1 - var(--ui-card-box)) * var(--ui-space-4));
   --ui-page-p: var(--ui-space-4);
   --ui-text-md: 0.9375rem;
 }

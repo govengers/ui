@@ -116,6 +116,16 @@ describe('tokens.css touch floor (D84)', () => {
     }
   })
 
+  test('compact density makes no row of a look higher than it is at rest', () => {
+    // One line of a row: small text at the usual line height, with its padding, or the least height.
+    const row = (tokens: Map<string, string>) => Math.max(px(tokens.get('--ui-table-row-min')!, tokens), 14 * 1.5 + 2 * px(tokens.get('--ui-row-py')!, tokens))
+    for (const name of readdirSync(join(root, 'ui', 'presets'))) {
+      const own = rules(readFileSync(join(root, 'ui', 'presets', name), 'utf8')).filter(rule => rule.selector === ':root' && rule.media === null).flatMap(rule => rule.declarations)
+      const rest = new Map([...cascade('fine', 'comfortable'), ...own])
+      expect(row(cascade('fine', 'compact')), name).toBeLessThanOrEqual(row(rest))
+    }
+  })
+
   test.each(['ui/Field/field.css'])('%s floors its text at --ui-field-text-min', file => {
     expect(readFileSync(join(root, file), 'utf8')).toContain('max(var(--ui-field-text-min)')
   })
