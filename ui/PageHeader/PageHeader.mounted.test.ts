@@ -309,11 +309,28 @@ test('an action that folds hands the keyboard to the menu, and gets it back with
   expect(document.activeElement === copy).toBe(true)
 })
 
+test('a guard on the header guards its bar as well: the same press on the same action', async () => {
+  const heard: string[] = []
+  const title = watchSights('.ui-page-header__title')
+  view = mount(defineComponent({ render: () => h(Page, null, { default: () => h(PageHeader as Component, { title: 'Order', back: '/orders', actions, onClickCapture: (event: Event) => { heard.push('click'); event.stopPropagation() } }) }) }))
+  await settle()
+  title([{ isIntersecting: false, boundingClientRect: { top: 10 } as DOMRect, rootBounds: { top: 56 } as DOMRect }])
+  await settle(1)
+  pressed.length = 0
+  view.root.querySelector<HTMLElement>('.ui-page-bar [data-fit="primary"] .ui-button')!.click()
+  view.root.querySelector<HTMLElement>('.ui-page-header [data-fit="primary"] .ui-button')!.click()
+  expect([heard, pressed]).toEqual([['click', 'click'], []])
+})
+
 test('more entries behind an action, or a tick: a Button shows neither, so it is in the menu', async () => {
   const root = await wide(900, { actions: [action('Edit'), action('Move to', { items: [action('Hall 3')] }), action('Follow', { checked: true })] })
   expect(row(root)).toEqual(['Edit', '...'])
   expect((await menu(root))[0]).toBe('Move to')
   expect(root.querySelector('.ui-page-actions [role="menuitemcheckbox"]')?.textContent?.trim()).toBe('Follow')
+  view!.unmount()
+  // Also when it says of itself that the page is for it.
+  const other = await wide(900, { actions: [action('Edit'), action('Export', { primary: true, items: [action('As a table')] })] })
+  expect(row(other)).toEqual(['Edit', '...'])
 })
 
 test('outside a Page there is no bar', async () => {

@@ -1,11 +1,12 @@
 <script lang="ts">
 import type { MenuItem } from '../Menu/Menu.vue'
 
-/** The one a page is for. What is dangerous is always in the menu, whatever else it says of itself. */
-export const primaryOf = (actions: readonly PageAction[]): PageAction | undefined => actions.find(action => action.primary && !action.danger)
 
 /** Always in the menu: what is asked for, what is dangerous, and what a Button cannot show, more entries behind it or a tick. */
 export const staysFolded = (action: PageAction): boolean => !!action.folded || !!action.danger || !!action.items || action.checked !== undefined
+
+/** The one a page is for. What stays in the menu is not it, whatever else it says of itself. */
+export const primaryOf = (actions: readonly PageAction[]): PageAction | undefined => actions.find(action => action.primary && !staysFolded(action))
 
 export interface PageAction extends MenuItem {
   /** The one the page is for: it stands at the end and folds last. One at most, and none with `danger`. */

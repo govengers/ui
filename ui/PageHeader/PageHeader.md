@@ -62,7 +62,7 @@ Do not load:
 `PageAction` is a `MenuItem` (`label`, `icon`, `action`, `to`, `run`, `disabled`, `danger`) with `primary`
 (one at most: at the end of the row, the last to fold), `loading` and `folded` (always in the menu). The
 order is the priority: the last one folds first. One with `danger` is always in the menu, under a line, and never
-the primary one; one with `items` or `checked` is there too, as a Button shows neither. When not even the primary one has room beside the title, the actions take a row under it.
+the primary one; so is one with `items` or `checked`, as a Button shows neither. When not even the primary one has room beside the title, the actions take a row under it.
 
 The bar that stays has the primary action and the menu, as soon as those of the header are no longer all in sight: the
 main action is on the screen once. It keeps 12rem for the title: where the primary action would
@@ -121,6 +121,7 @@ finds a page's main action by `[data-page] .ui-page-header [data-action]`.
   be the first thing in a `Page`: the band goes up to the page's top edge.
 - On phones the bar lies over the shell's top bar instead of taking more of the screen. A sticky table
   head or a toolbar that reads `--ui-sticky-top` stops under the bar at every width.
+- What listens to the header hears its bar too: `v-bind="useSteady(...)"` ([steady](../steady.md)) guards both.
 - A title the bar cuts is said in full by a tooltip, by a finger's press too.
 - Actions given in the slot do not fold, are not in the bar that stays, and wrap under the title.
 - A loading bar holds one line. A long title that wraps on a phone still pushes the header down

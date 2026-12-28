@@ -18,7 +18,7 @@ export interface Fact {
 // glance, and the actions, of which as many stand there as have room. On a page
 // below another one the title stays: once it has scrolled away, a bar holds it with the way up and
 // the actions.
-import { computed, onBeforeUnmount, onMounted, onUpdated, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, onUpdated, ref, useAttrs, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import Breadcrumb, { type Crumb } from '../Breadcrumb/Breadcrumb.vue'
@@ -93,17 +93,26 @@ const fits = useFit(row, box => {
 const count = computed(() => Math.max(0, fits.value - (hasPrimary.value ? 1 : 0)))
 
 // ---- the bar that stays ----
+/** Who listens to the header hears its bar, too: a useSteady that guards the one Button guards the other. */
+const attrs = useAttrs()
+const heard = computed(() => Object.fromEntries(Object.entries(attrs).filter(([name]) => /^on[A-Z]/.test(name))))
 const head = ref<HTMLElement | null>(null)
 const heading = ref<HTMLElement | null>(null)
 const bar = ref<HTMLElement | null>(null)
+const line = ref<HTMLElement | null>(null)
 const inPage = ref(false)
 onMounted(() => { inPage.value = !!head.value?.parentElement?.classList.contains('ui-page') })
 const stays = computed(() => inPage.value && (props.sticky ?? levels.value.length > 0))
 const edge = (): number => bar.value ? parseFloat(getComputedStyle(bar.value).top) || 0 : 0
-const past = useBeyond(heading, 'top', edge)
-/** The actions of the header stand under the title or are higher: while all of them are in sight, the bar has none, so each is there once. */
+/** The bar takes the place of the title when it covers all of it, but never at the top of the page. */
+const past = useBeyond(heading, 'top', () => {
+  const page = head.value?.parentElement
+  const atRest = page && heading.value ? heading.value.getBoundingClientRect().bottom - page.getBoundingClientRect().top - 1 : 0
+  return edge() + Math.max(0, Math.min(line.value?.offsetHeight ?? 0, atRest))
+})
+/** The actions of the header may stand under the title: while all of them are in sight, under the bar, it has none, so each is there once. */
 const acts = ref<HTMLElement | null>(null)
-const actsPast = useBeyond(acts, 'top', edge, true)
+const actsPast = useBeyond(acts, 'top', () => edge() + (line.value?.offsetHeight ?? 0), true)
 /** The one line of the bar may cut the title: then a tooltip says all of it. */
 const named = ref<HTMLElement | null>(null)
 const cut = useCut(named)
@@ -118,7 +127,6 @@ watch([past, actsPast], ([gone, away]) => {
 }, { flush: 'pre' })
 
 /** The bar has one line: of a title at least 12rem stay, and when the primary action takes them it goes into the menu. */
-const line = ref<HTMLElement | null>(null)
 const inLine = useFit(line, box => {
   const action = box.querySelector('[data-fit="primary"]')
   const name = box.querySelector('.ui-page-bar__title')
@@ -140,7 +148,7 @@ onBeforeUnmount(() => parts?.disconnect())
 
 <template>
   <!-- Before the header, so that it stands at the top from the moment the title is gone. -->
-  <div v-if="stays" ref="bar" class="ui-page-bar" data-sticks :data-shown="past || undefined" :inert="!past || undefined">
+  <div v-if="stays" ref="bar" v-bind="heard" class="ui-page-bar" data-sticks :data-shown="past || undefined" :inert="!past || undefined">
     <div ref="line" class="ui-page-bar__line">
       <Button v-if="up?.to" :to="up.to" variant="ghost" size="sm" :label="up.label" class="ui-page-bar__up"><template #icon><Icon name="chevron-left" /></template></Button>
       <span class="ui-page-bar__name" aria-hidden="true"><span ref="named" class="ui-page-bar__title" dir="auto">{{ title }}</span><Tooltip v-if="cut" :text="title" kind="label" press="show" /></span>
@@ -236,7 +244,9 @@ onBeforeUnmount(() => parts?.disconnect())
 .ui-page-header__actions[data-below] { flex-basis: 100%; }
 .ui-page-header__actions[data-below] > .ui-page-actions { flex: 1; min-width: 0; flex-wrap: wrap; }
 .ui-page-header__actions[data-below] :deep(.ui-page-actions__primary) { flex: 1; }
-.ui-page-header__actions[data-below] :deep(.ui-page-actions__primary > .ui-button) { width: 100%; }
+.ui-page-header__actions[data-below] :deep(.ui-page-actions__primary) { min-width: 0; }
+/* Wider than the page it gets a second line: cut, one could not read what one presses. */
+.ui-page-header__actions[data-below] :deep(.ui-page-actions__primary > .ui-button) { width: 100%; flex-shrink: 1; padding-block: var(--ui-space-1); white-space: normal; }
 .ui-page-header__own { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); }
 /* A PeriodPicker ends in signs without a box: at the edge of the header the sign stands on it, not the room around it. */
 .ui-page-header__own > :deep(.ui-period-picker) { --_beyond: calc((var(--ui-control-h) - var(--ui-icon-md)) / 2); --_before: 0px; --_after: 0px; max-width: calc(100% + var(--_before) + var(--_after)); margin-inline: calc(-1 * var(--_before)) calc(-1 * var(--_after)); }

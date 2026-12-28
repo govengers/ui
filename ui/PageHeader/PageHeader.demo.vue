@@ -8,7 +8,9 @@ import Card from '../Card/Card.vue'
 import Page from '../Page/Page.vue'
 import SegmentedControl from '../SegmentedControl/SegmentedControl.vue'
 import Tabs, { type TabItem } from '../Tabs/Tabs.vue'
+import Table, { type TableColumn } from '../Table/Table.vue'
 import { formatCurrency, formatDate, formatDateTime } from '../format'
+import { useSteady } from '../steady'
 
 const { locale } = useI18n()
 const euros = (value: number): string => formatCurrency(value, locale.value, 'EUR')
@@ -41,6 +43,9 @@ const actions = computed<PageAction[]>(() => [
   ...step.value === 'cancelled' ? [] : [{ label: 'Cancel order', icon: 'ban', danger: true, action: 'cancelOrder', run: did('cancelled it', 'cancelled') } as const],
 ])
 
+/** "Print label" stands where "Approve" stood: the second half of a double press is not meant for it. */
+const steady = useSteady(() => step.value)
+
 const contract = ref('')
 const amend: PageAction[] = [
   { label: 'New amendment', icon: 'plus', primary: true, action: 'createAmendment', run: () => { contract.value = 'Third amendment begun, runs until' } },
@@ -56,17 +61,30 @@ const customer = (width: string): PageAction[] => [
 ]
 
 const route = useRoute()
-const begun = ref(0)
-const tabs = computed<TabItem[]>(() => [
-  { value: 'all', label: 'All', count: 148 + begun.value, to: { query: {} } },
-  { value: 'waiting', label: 'Waiting', count: 3 + begun.value, to: { query: { tab: 'waiting' } } },
-  { value: 'packed', label: 'Packed', count: 14, to: { query: { tab: 'packed' } } },
-  { value: 'sent', label: 'Sent', count: 131, to: { query: { tab: 'sent' } } },
+type View = 'waiting' | 'packed' | 'sent'
+const orders = ref<{ number: string; customer: string; view: View; total: number }[]>([
+  { number: '2612-0148', customer: 'Lindqvist Boats', view: 'waiting', total: 1240 },
+  { number: '2612-0147', customer: 'Atelier Demir', view: 'waiting', total: 386.5 },
+  { number: '2612-0146', customer: 'Wrona Metal', view: 'packed', total: 9015.4 },
+  { number: '2612-0145', customer: 'Kestrel Coffee', view: 'sent', total: 742.8 },
 ])
-const exporting = ref(false)
+const views = { all: 'All', waiting: 'Waiting', packed: 'Packed', sent: 'Sent' } as const
+const view = computed(() => String(route.query['tab'] ?? 'all'))
+const shown = computed(() => orders.value.filter(order => view.value === 'all' || order.view === view.value))
+const tabs = computed<TabItem[]>(() => Object.entries(views).map(([value, label]) => ({ value, label, count: value === 'all' ? orders.value.length : orders.value.filter(order => order.view === value).length, to: { query: value === 'all' ? {} : { tab: value } } })))
+const columns = computed<TableColumn[]>(() => [{ key: 'number', label: 'Order' }, { key: 'customer', label: 'Customer' }, ...(view.value === 'all' ? [{ key: 'view', label: 'Status' }] : []), { key: 'total', label: 'Total', align: 'end' }])
+const rows = computed(() => shown.value.map(order => ({ ...order, view: views[order.view], total: euros(order.total) })))
+/** What the list shows, as a file. */
+function save(): void {
+  const file = document.createElement('a')
+  file.href = URL.createObjectURL(new Blob([['Order;Customer;Total', ...shown.value.map(order => [order.number, order.customer, order.total].join(';'))].join('\n')], { type: 'text/csv' }))
+  file.download = 'orders.csv'
+  file.click()
+  URL.revokeObjectURL(file.href)
+}
 const listActions = computed<PageAction[]>(() => [
-  { label: 'New order', icon: 'plus', primary: true, action: 'createOrder', run: () => { begun.value++ } },
-  { label: 'Export', icon: 'download', loading: exporting.value, run: () => { exporting.value = true; setTimeout(() => { exporting.value = false }, 1500) } },
+  { label: 'New order', icon: 'plus', primary: true, action: 'createOrder', run: () => { orders.value = [{ number: `2612-0${145 + orders.value.length}`, customer: 'Haus am See', view: 'waiting', total: 128 }, ...orders.value] } },
+  { label: 'Export', icon: 'download', run: save },
 ])
 const year = ref('2026')
 const years = [{ value: '2025', label: '2025' }, { value: '2026', label: '2026' }]
@@ -78,7 +96,7 @@ const trail: Crumb[] = [{ label: 'Customers', to: here }, { label: 'Lindqvist Bo
     <h2>An order whose title and actions stay when it scrolls</h2>
     <div class="frame">
       <Page>
-        <PageHeader title="Order 2612-0148" :back="here" back-label="Orders" :facts="facts" :actions="actions">
+        <PageHeader title="Order 2612-0148" :back="here" back-label="Orders" :facts="facts" :actions="actions" v-bind="steady">
           <template #status><Badge :variant="badges[step][0]">{{ badges[step][1] }}</Badge></template>
         </PageHeader>
         <Card title="Items"><ul class="lines"><li v-for="line in lines" :key="line.item"><span>{{ line.item }}</span><span>{{ line.amount }} × {{ euros(line.price) }}</span></li></ul></Card>
@@ -96,8 +114,9 @@ const trail: Crumb[] = [{ label: 'Customers', to: here }, { label: 'Lindqvist Bo
     <div class="paper">
       <Page>
         <PageHeader title="Orders" :actions="listActions">
-          <template #tabs><Tabs :items="tabs" :model-value="String(route.query['tab'] ?? 'all')" label="Orders" /></template>
+          <template #tabs><Tabs :items="tabs" :model-value="view" label="Orders" /></template>
         </PageHeader>
+        <Table :columns="columns" :rows="rows" row-key="number" />
       </Page>
     </div>
   </section>
