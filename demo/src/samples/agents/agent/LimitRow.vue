@@ -73,6 +73,5 @@ const words = computed(() => {
 .acts { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
 /* Its words stand on the edge of the sentence over them. */
 .off { margin-inline-start: calc(-1 * (var(--ui-space-3) + var(--ui-border-width))); }
-a { color: var(--ui-accent); text-underline-offset: 3px; }
 @container ui-pane (width < 40rem) { .limit { grid-template-columns: minmax(0, 1fr); } }
 </style>

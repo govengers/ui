@@ -26,6 +26,6 @@ const about = computed(() => {
 </template>
 
 <style scoped>
-.agent { color: inherit; text-decoration-color: var(--ui-border-strong); text-underline-offset: 3px; }
+.agent { color: inherit; text-decoration-color: var(--ui-border-strong); }
 @media (hover: hover) { .agent:hover { color: var(--ui-ink); text-decoration-color: currentColor; } }
 </style>

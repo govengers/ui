@@ -105,7 +105,6 @@ const asked = computed(() => ({ tool: String(route.query['tool'] ?? ''), perRun:
 .agent { display: grid; gap: var(--ui-space-4); align-content: start; }
 p { margin: 0; }
 .job { color: var(--ui-ink-2); max-inline-size: var(--ui-measure); }
-.job a { color: var(--ui-accent); text-underline-offset: 3px; }
 .paused { display: flex; align-items: center; gap: var(--ui-space-2); color: var(--ui-warning-ink); }
 .side { min-inline-size: 0; }
 </style>

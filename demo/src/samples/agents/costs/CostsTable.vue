@@ -91,5 +91,4 @@ const heading = computed(() => (day.value === null ? t('agents.costs.caption') :
 [data-over] { color: var(--ui-danger); font-weight: var(--ui-weight-semibold); }
 .bar { display: flex; align-items: center; gap: var(--ui-space-3); min-block-size: var(--ui-control-h-sm); }
 h2 { margin: 0; font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
-a { color: var(--ui-accent); text-underline-offset: 3px; }
 </style>

@@ -120,5 +120,5 @@ useShortcuts(() => t('agents.nav.tests'), () => (running.value ? [] : [
 <style scoped>
 .test { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-6); align-content: start; }
 .refused { margin: 0; color: var(--ui-danger); }
-.overview { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--ui-space-6) 32px; }
+.overview { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--ui-space-6) var(--ui-space-8); }
 </style>

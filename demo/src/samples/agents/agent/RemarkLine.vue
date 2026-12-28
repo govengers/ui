@@ -26,5 +26,4 @@ const text = computed(() => {
 <style scoped>
 .remark { margin: 0; display: flex; gap: var(--ui-space-2); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 .remark > .ui-icon { color: var(--ui-warning-ink); margin-block-start: 0.15em; }
-a { color: var(--ui-accent); text-underline-offset: 3px; }
 </style>

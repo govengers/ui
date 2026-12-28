@@ -60,8 +60,7 @@ const items = computed(() => [
 h2 { margin: 0 0 var(--ui-space-2); font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
 ul { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--ui-space-4); font-size: var(--ui-text-sm); }
 p { margin: 0; color: var(--ui-ink-2); font-variant-numeric: tabular-nums; }
-.name { color: var(--ui-ink); font-weight: var(--ui-weight-medium); text-underline-offset: 3px; }
-.limit { color: var(--ui-accent); text-underline-offset: 3px; }
+.name { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
 .held { display: flex; align-items: center; gap: var(--ui-space-1); color: var(--ui-success-ink); }
 /* As high as a finger needs, without pushing the lines apart. */
 @media (pointer: coarse) { .name, .limit { display: flex; align-items: center; inline-size: fit-content; min-block-size: var(--ui-touch-min); margin-block: calc((1lh - var(--ui-touch-min)) / 2); } }
