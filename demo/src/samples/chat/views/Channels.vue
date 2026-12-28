@@ -122,5 +122,7 @@ async function enter(event: KeyboardEvent): Promise<void> {
 .said { display: -webkit-box; overflow: hidden; color: var(--ui-ink-2); font-size: var(--ui-text-sm); white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; }
 .said[data-found] { -webkit-line-clamp: 2; line-clamp: 2; }
 .more { color: var(--ui-muted); font-size: var(--ui-text-sm); }
+/* Under the name, where a phone has no columns. */
+@container (max-width: 34rem) { :is(.said, .more) { margin-inline-start: calc(var(--ui-icon-md) + var(--ui-space-3)); } .more { display: block; } }
 .people { display: inline-flex; align-items: center; gap: var(--ui-space-2); font-variant-numeric: tabular-nums; }
 </style>

@@ -2,7 +2,7 @@
 // A new channel: the name as it will stand, what belongs in it, who finds it, who is in it from the start.
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import Button from '../../../../../../ui/Button/Button.vue'
 import Dialog from '../../../../../../ui/Dialog/Dialog.vue'
 import Field from '../../../../../../ui/Field/Field.vue'
@@ -23,6 +23,7 @@ import type { Id } from '../../types'
 const props = defineProps<{ /** What a search did not find: the name to begin with. */ named?: string }>()
 const open = defineModel<boolean>({ required: true })
 const { t } = useI18n()
+const route = useRoute()
 const router = useRouter()
 const { change } = useUndo()
 const { ask } = useAct()
@@ -43,15 +44,21 @@ const taken = computed(() => (there.value === undefined ? undefined : t(readable
 const { form, busy, error, errors, clear } = useSubmit(async () => {
   if (taken.value !== undefined) throw Object.assign(new Said(taken.value, 422), { fields: { channelName: taken.value } })
   let id = ''
+  // Redo makes the same again, whatever stands in the form by then.
+  const given = { name: name.value, purpose: purpose.value, private: who.value === 'private', members: [...members.value] }
   const done = await change({
     text: t('chat.channels.wasCreated', { name: name.value.replace(/-$/, '') }),
     onFailure: 'throw',
     do: () => ask(async () => {
-      const back = await createChannel({ name: name.value, purpose: purpose.value, private: who.value === 'private', members: members.value })
+      const back = await createChannel(given)
       id = back.id
       return back
     }),
-    undo: (back) => back(),
+    undo(back) {
+      back()
+      // It is gone, and nobody stays in a room that is not there.
+      if (route.path === router.resolve(addressOf({ conversation: id })).path) void router.replace({ name: 'channels' })
+    },
   })
   if (done) await router.push(addressOf({ conversation: id }))
 })
