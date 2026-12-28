@@ -64,3 +64,9 @@ test('in a page that fills the screen only what stands in it can be the last', a
   expect([...root.children].filter(child => child.matches(last)).map(child => child.tagName)).toEqual(['DIV'])
   unmount()
 })
+
+test('a page whose pane covers a phone does not fade: what fades would lie behind the bars of the shell', async () => {
+  const css = await Bun.file(join(import.meta.dir, 'Page.vue')).text()
+  // Not "none": without the pane the animation would begin again.
+  expect(css).toContain('.ui-page[data-arrives]:has([data-covers]) { animation-duration: 0s; }')
+})

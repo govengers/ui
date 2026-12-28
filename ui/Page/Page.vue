@@ -69,6 +69,9 @@ onMounted(() => setTimeout(() => { seen = true }))
 /* It is there and can be pressed from the first moment, only its paint comes in. */
 .ui-page[data-arrives] { animation: ui-page-arrive var(--ui-duration-fast) var(--ui-ease-out) backwards; }
 @keyframes ui-page-arrive { from { opacity: 0; } }
+/* What fades is a layer of its own: a pane that covers a phone would lie behind the bars of the shell until it ends.
+   Without a duration it is over at once, and does not begin again when the pane has gone, as it would after "none". */
+.ui-page[data-arrives]:has([data-covers]) { animation-duration: 0s; }
 
 /* On paper the sheet has a margin of its own. */
 @media print { .ui-page[data-width] { max-width: none; padding: 0; } }
