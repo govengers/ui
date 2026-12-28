@@ -212,8 +212,12 @@ test('the mark joins the content while loading and when done: the icon and the l
   const state = ref<{ loading?: boolean; done?: boolean }>({})
   view = mount(Button as Component, () => state.value, { icon: () => h(Icon, { name: 'download' }), default: () => 'Export' })
   const button = view.root.querySelector('button')!
-  // Vue's test harness runs no CSS transition: a leaving mark is gone after a frame.
-  const marks = async () => { await settle(); await new Promise(resolve => setTimeout(resolve, 40)); return [...button.querySelectorAll<HTMLElement>('.ui-button__mark')].map(mark => mark.dataset['mark']) }
+  /** The marks once the leaving one is gone (two frames, more on a busy machine). */
+  const marks = async (): Promise<(string | undefined)[]> => {
+    await settle()
+    for (let frame = 0; frame < 100 && button.querySelector('.ui-swap-leave-active'); frame++) await new Promise(resolve => setTimeout(resolve, 10))
+    return [...button.querySelectorAll<HTMLElement>('.ui-button__mark')].map(mark => mark.dataset['mark'])
+  }
   expect(await marks()).toEqual([])
   state.value = { loading: true }
   expect(await marks()).toEqual(['loading'])
