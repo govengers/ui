@@ -29,6 +29,7 @@ a button that clears it. Put it inside a `Field` for label, hint, error and coun
   [Markdown](../blocks/Markdown/Markdown.md) with formatting.
 - One of a fixed set: [RadioGroup](../RadioGroup/RadioGroup.md), [Select](../Select/Select.md), or
   [Combobox](../Combobox/Combobox.md) for a long list.
+- A date or a time of the day: [DateField](../DateField/DateField.md), [TimeField](../TimeField/TimeField.md).
 - A period with a start and an end: [RangePicker](../blocks/RangePicker/RangePicker.md).
 - A file: [FileUpload](../blocks/FileUpload/FileUpload.md).
 

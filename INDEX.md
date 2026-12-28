@@ -45,6 +45,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/blocks/Markdown*: Formatted text: a viewer that is safe with anybody's text, and an editor (rich text, mention)
 - ui/blocks/PeriodPicker: A month, a quarter or a year of the books, with a lock on closed ones (accounting period)
 - ui/blocks/RangePicker: From one day to another: a quick choice, typed or in a calendar (date range, period)
+- ui/blocks/RecurrenceField: When something comes back, as a sentence with its next dates (recurring, repeat)
 - ui/blocks/Stepper: Form in several steps with a step list, Back, Continue and Finish (wizard)
 
 ## Lists
