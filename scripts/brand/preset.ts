@@ -56,7 +56,7 @@ export const stack = (face: Face): string => `"${face.family}", ${stacks[face.ca
 
 const neutrals = ['--ui-raised', '--ui-raised-line', '--ui-bg', '--ui-surface', '--ui-surface-2', '--ui-sunk', '--ui-ink', '--ui-ink-2', '--ui-muted', '--ui-placeholder', '--ui-border', '--ui-border-strong', '--ui-divider']
 /** What a state means does not depend on the brand: the look's own marks come along, and the text and soft tones are mixed from them. */
-const states = ['--ui-danger', '--ui-danger-fill', '--ui-on-danger-fill', '--ui-success', '--ui-warning']
+const states = ['--ui-danger', '--ui-danger-fill', '--ui-danger-fill-hover', '--ui-danger-fill-active', '--ui-on-danger-fill', '--ui-success', '--ui-warning']
 
 export function derive(brand: Brand, tokensCss: string, baseCss: string, blend: Blend): Derived {
   const base = readTokens(`${tokensCss}\n${baseCss}`)
@@ -120,6 +120,12 @@ export function derive(brand: Brand, tokensCss: string, baseCss: string, blend: 
     set('--ui-selected', scheme, mixed(share))
     set('--ui-focus', scheme, standOff(mark, [...grounds, get('--ui-surface-2', scheme)], 3, scheme)!)
     set('--ui-chart', scheme, standOff(mark, grounds, 3, scheme)!)
+    // Selected text: the mark as thin as it has to be for the text on every ground, and still seen.
+    const under = [...grounds, get('--ui-raised', scheme)]
+    const laid = (part: number, on: string): string => toHex(parseHex(accent).map((channel, index) => channel * part + parseHex(on)[index]! * (1 - part)))
+    let part = 0.26
+    while (part > 0.1 && under.some(each => ratio(get('--ui-ink-2', scheme), laid(part, each)) < 4.6)) part -= 0.02
+    set('--ui-text-selection', scheme, `color-mix(in srgb, ${accent} ${Math.round(part * 100)}%, transparent)`)
 
     // The primary Button carries the colour exactly as the sheet names it; only its text adapts. A
     // near-black Button would vanish on a dark ground, so there it turns light.
@@ -241,7 +247,8 @@ function shapes(brand: Brand, base: Map<string, string>, structure: ReadonlySet<
 
   // How the look draws tables, cards and page headers and how it moves is structure: it comes along as written, in the brand's
   // colours where it names another token, and without the look's own hexes.
-  for (const [name, value] of base) if (/^--ui-(table|on-table|header|row-py|card-|field-box|grid-|nav-(radius|inset|shadow|weight|drop)|font-figures|text-selection|radius-badge|motion|duration|ease)/.test(name) && structure.has(name)) out.set(name, value)
+  const structural = /^--ui-(table|on-table|header|row-py|card-|field-box|grid-|nav-(radius|inset|shadow|weight|edge|drop|signal|corner)|on-nav-signal|tab-|on-tab|field-focus|menu-h|control-h|tiles-w|icon-|font-(figures|control|table-head)|text-(xs|sm|md|lg|control)|weight-(medium|semibold|control)|leading|radius-badge|motion|duration|ease)/
+  for (const [name, value] of base) if (structural.test(name) && structure.has(name)) out.set(name, value)
 
   const { display, body } = brand.type ?? {}
   const faces = blend !== 'accent'

@@ -9,7 +9,7 @@ export interface Look {
   /** What it is for, one sentence. */
   suits: string
   /** What its BrandPanel shows (`--ui-brand-pattern` in the preset); none: the sign-in stands alone. */
-  pattern: 'herringbone' | 'signals' | 'account book' | 'floor marking' | 'depth lines' | 'planting plan' | 'none'
+  pattern: 'herringbone' | 'signals' | 'account book' | 'loading bays' | 'depth lines' | 'planting plan' | 'none'
   dashboard: 'Dashboard' | 'FigureDashboard' | 'MosaicDashboard' | 'WatchDashboard'
   list: 'ListPage' | 'Directory'
   /** The look whose faces it shows (ui/fonts/<name>.css), for a look derived from a brand. */
@@ -22,7 +22,7 @@ export const looks: readonly Look[] = [
   { preset: 'paper', suits: 'Hospitality and services that want warmth without playfulness.', shell: 'bar', pattern: 'herringbone', dashboard: 'Dashboard', list: 'ListPage' },
   { preset: 'slate', suits: 'Technical products used mostly in dark mode.', shell: 'bar', pattern: 'signals', dashboard: 'WatchDashboard', list: 'ListPage' },
   { preset: 'ledger', suits: 'Finance, law and administration: figures first, everything ruled.', shell: 'top', pattern: 'account book', dashboard: 'FigureDashboard', list: 'ListPage' },
-  { preset: 'signal', suits: 'Workshops, logistics and events, read at arm\'s length.', shell: 'tiles', pattern: 'floor marking', dashboard: 'MosaicDashboard', list: 'ListPage' },
+  { preset: 'signal', suits: 'Workshops, warehouses and events: read from a step away, pressed with gloves on.', shell: 'tiles', pattern: 'loading bays', dashboard: 'MosaicDashboard', list: 'ListPage' },
   { preset: 'harbour', suits: 'Operations, dispatch and monitoring: open all day, what waits for somebody comes first.', shell: 'sidebar', pattern: 'depth lines', dashboard: 'WatchDashboard', list: 'ListPage' },
   { preset: 'orchard', suits: 'Clubs, communities and shops, where people look for a face or a place.', shell: 'top', pattern: 'planting plan', dashboard: 'MosaicDashboard', list: 'Directory' },
 ]

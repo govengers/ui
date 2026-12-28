@@ -40,7 +40,7 @@ const text = computed(() => {
   return `${instruction(look.value, brandLooks.includes(look.value))}${own_}`
 })
 const frames = { bar: 'a bar on top and a sidebar', sidebar: 'a sidebar of full height', top: 'the areas in a row on top', tiles: 'large tiles at the side' }
-const patterns = { herringbone: 'a herringbone', signals: 'four signals over time', 'account book': 'a page of an account book', 'floor marking': 'the marking of a hall floor', 'depth lines': 'the depth lines of a sea chart', 'planting plan': 'the plan of an orchard', none: '' }
+const patterns = { herringbone: 'a herringbone', signals: 'four signals over time', 'account book': 'a page of an account book', 'loading bays': 'numbered loading bays', 'depth lines': 'the depth lines of a sea chart', 'planting plan': 'the plan of an orchard', none: '' }
 </script>
 
 <template>

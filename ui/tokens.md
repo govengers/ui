@@ -158,7 +158,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-shadow-md` | what hangs on a control: a menu, a list, a toast |
 | `--ui-shadow-lg` | what stands over the page: a dialog, a sheet |
 | `--ui-icon-sm`, `--ui-icon-md`, `--ui-icon-lg`, `--ui-icon-stroke` | 16 beside small text, 20 in controls, 24 alone; one stroke for all |
-| `--ui-control-h`, `--ui-control-h-sm`, `--ui-control-h-lg`, `--ui-menu-h`, `--ui-control-px` | the outer height of Buttons, fields and the entries of a Menu; their inner margin. 44 px and more on a touch screen |
+| `--ui-control-h`, `--ui-control-h-sm`, `--ui-control-h-lg`, `--ui-menu-h`, `--ui-control-px` | the height of Buttons, fields and the entries of a Menu; their inner margin. 44 px and more on a touch screen |
 | `--ui-touch-min` | the smallest target for a finger |
 | `--ui-field-text-min` | text in a field: 16 px on touch, or iOS zooms in |
 
@@ -237,7 +237,8 @@ A preset is one `:root` block that sets tokens and nothing else. It must set its
 letters, radii, shadows and `--ui-motion`. What it leaves out follows from these.
 
 The letters of a look, and how to bring a face of your own: [Choosing a look](../patterns/choosing-a-look.md).
-Colours are `light-dark(<light>, <dark>)`. Run `scripts/contrast.ts` after every change. Never set `--ui-touch-min` or `--ui-control-h-sm`; another control height only above 44 px.
+Colours are `light-dark(<light>, <dark>)`. Run `scripts/contrast.ts` after every change. Never set `--ui-touch-min` or
+`--ui-control-h-sm`; other control heights only above 44 px.
 
 `--ui-gray-*` and the other rows of one colour make the defaults; nothing else reads them.
 

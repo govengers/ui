@@ -58,9 +58,10 @@ describe('brand derivation', () => {
   })
   test('the structure of the look comes along: tables and page headers, never its colours', () => {
     const { css } = run(sheet(awkward['orange']!), { look: 'signal' })
-    expect(css).toContain('--ui-table-row-min: 3.5rem')
+    expect(css).toContain('--ui-table-row-min: 3.25rem')
     expect(css).toContain('--ui-table-head: var(--ui-chrome)')
-    expect(css).not.toContain('#ffcf1f')
+    expect(css).toContain('--ui-tab-ground: var(--ui-nav-current)')
+    expect(css).not.toContain('#ffcc00')
   })
   test('blends differ: accent leaves the look\'s shape and faces, brand takes the sheet\'s', () => {
     const more: Partial<Brand> = { type: { display: { family: 'Barlow Condensed', category: 'condensed', weight: 700 } }, shape: { button: 999, control: 4, card: 24 } }

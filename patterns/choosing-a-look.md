@@ -24,9 +24,14 @@ measures it, and copies the instruction for a coding agent.
 | `paper` | Hospitality and services that want warmth without playfulness. | bar | herringbone | Dashboard | ListPage |
 | `slate` | Technical products used mostly in dark mode. | bar | signals | WatchDashboard | ListPage |
 | `ledger` | Finance, law and administration: figures first, everything ruled. | top | account book | FigureDashboard | ListPage |
-| `signal` | Workshops, logistics and events, read at arm's length. | tiles | floor marking | MosaicDashboard | ListPage |
+| `signal` | Workshops, warehouses and events: read from a step away, pressed with gloves on. | tiles | loading bays | MosaicDashboard | ListPage |
 | `harbour` | Operations, dispatch and monitoring: open all day, what waits for somebody comes first. | sidebar | depth lines | WatchDashboard | ListPage |
 | `orchard` | Clubs, communities and shops, where people look for a face or a place. | top | planting plan | MosaicDashboard | Directory |
+
+`signal` has three rules, and a page of yours keeps them: a strong line of 2 px stands around what can be pressed and
+around nothing else, only headings and what can be pressed are set in the condensed bold face, and yellow says "here"
+or "press this", never "attention" (that is orange). Its rows are high and its letters large; in
+`data-density="compact"` it holds as many rows as the others and still reads as a sign.
 
 ## Not when
 
@@ -63,7 +68,8 @@ colours, the sidebar (`--ui-nav*`), the primary Button (`--ui-primary*`), the fa
 (`--ui-font-*`, `--ui-weight-display`), radii (`--ui-radius-button` on its own), line width,
 shadows, chart marks (`--ui-chart`), work in progress (`--ui-info*`), how a Table is drawn
 (`--ui-table-*`: box or rules, header ground, stripes, row height) and the page header (`--ui-header-*`:
-a band, a rule). Where the navigation stands is AppShell's `layout`, set once in `App.vue`. Never the control heights (D84).
+a band, a rule). Where the navigation stands is AppShell's `layout`, set once in `App.vue`. Control heights
+only upwards, as `signal` does; what a finger needs stays (D84).
 
 ## Fonts
 
