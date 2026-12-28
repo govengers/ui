@@ -3,7 +3,7 @@
 // through Playwright, falling back to Playwright's Chromium, against the Vite dev server.
 // The demo server, the browser and the demo routes are shared with scripts/touch-probe.ts (D87).
 
-import { spawn } from 'node:child_process'
+import { spawn, type ChildProcess } from 'node:child_process'
 import { existsSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Browser } from '@playwright/test'
@@ -37,11 +37,13 @@ export function expectedFiles(cards: Card[]): string[] {
   return cards.filter(demoPath).flatMap(card => ['light', 'dark'].map(scheme => join(out, `${card.name}.${scheme}.png`)))
 }
 
-async function waitFor(url: string, tries = 50): Promise<void> {
-  for (let attempt = 0; attempt < tries; attempt += 1) {
-    try { await fetch(url); return } catch { await new Promise(resolve => setTimeout(resolve, 200)) }
+/** Until the server answers with its page; not longer than it lives. */
+async function waitFor(url: string, server: ChildProcess, tries = 50): Promise<void> {
+  for (let attempt = 0; attempt < tries && server.exitCode === null; attempt += 1) {
+    if (await fetch(url, { signal: AbortSignal.timeout(5000) }).then(response => response.ok, () => false)) return
+    await new Promise(resolve => setTimeout(resolve, 200))
   }
-  throw new Error(`${url} did not come up`)
+  throw new Error(`${url} did not come up${server.exitCode === null ? '' : `: its server ended with ${server.exitCode}`}`)
 }
 
 /** Starts the demo's Vite dev server, hands its base URL to `use` and stops it again. */
@@ -51,7 +53,7 @@ export async function withDemoServer<T>(use: (base: string) => Promise<T>): Prom
   const port = 20000 + Math.floor(Math.random() * 10000)
   const server = spawn('bunx', ['vite', '--config', 'demo/vite.config.ts', '--port', String(port), '--strictPort'], { cwd: root, stdio: 'ignore' })
   try {
-    await waitFor(`http://localhost:${port}/`)
+    await waitFor(`http://localhost:${port}/`, server)
     return await use(`http://localhost:${port}`)
   } finally {
     server.kill()
@@ -81,19 +83,21 @@ async function render(cards: Card[]): Promise<void> {
   mkdirSync(out, { recursive: true })
   await withDemoServer(async base => {
     const browser = await launchBrowser()
-    const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 })
-    const page = await context.newPage()
-    for (const card of cards) {
-      for (const scheme of ['light', 'dark'] as const) {
-        await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
-        await page.goto(`${base}${route(card)}?bare=1`, { waitUntil: 'networkidle' })
-        await page.locator('article.demo').waitFor()
-        await page.addStyleTag({ content: stillStyle })
-        await page.locator('article.demo').screenshot({ path: join(out, `${card.name}.${scheme}.png`) })
-        console.log(`${card.name}.${scheme}.png`)
+    try {
+      const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 })
+      for (const card of cards) {
+        for (const scheme of ['light', 'dark'] as const) {
+          await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
+          await page.goto(`${base}${route(card)}?bare=1`, { waitUntil: 'networkidle' })
+          await page.locator('article.demo').waitFor()
+          await page.addStyleTag({ content: stillStyle })
+          await page.locator('article.demo').screenshot({ path: join(out, `${card.name}.${scheme}.png`) })
+          console.log(`${card.name}.${scheme}.png`)
+        }
       }
+    } finally {
+      await browser.close()
     }
-    await browser.close()
   })
 }
 

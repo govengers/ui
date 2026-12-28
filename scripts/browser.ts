@@ -31,11 +31,14 @@ function running(): { image: string; port: number } | undefined {
 async function answers(address: string): Promise<boolean> {
   try {
     const browser = await chromium.connect(address, { timeout: 3000 })
-    const page = await browser.newPage()
-    await page.setContent('<p>ready</p>')
-    await page.screenshot({ timeout: 3000 })
-    await browser.close()
-    return true
+    try {
+      const page = await browser.newPage()
+      await page.setContent('<p>ready</p>')
+      await page.screenshot({ timeout: 3000 })
+      return true
+    } finally {
+      await browser.close()
+    }
   } catch { return false }
 }
 

@@ -74,6 +74,7 @@ test('text cut with an ellipsis, unless a title says it whole; text too small to
   const name = (attributes: string): string => page(`<p ${attributes} style="overflow: hidden; text-overflow: ellipsis" data-scroll="500" data-box="16,0,100,20" data-text="16,0,500,20">Aleksandra Kowalczyk-Nowak</p>`)
   expect(look(name(''))).toMatchObject({ ellipsis: ['Aleksandra Kowalczyk-Nowak'], cut: [] })
   expect(look(name('title="Aleksandra Kowalczyk-Nowak"')).ellipsis).toEqual([])
+  expect(look(name('title="Employees"')).ellipsis).toEqual(['Aleksandra Kowalczyk-Nowak'])
   expect(look(page('<small style="font-size: 10px">net</small><p style="font-size: 14px">Net</p>')).small).toEqual(['"net"'])
 })
 

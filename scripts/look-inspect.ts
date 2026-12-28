@@ -143,7 +143,8 @@ export function inspect(): Inspection {
       const sticksOut = (each: Element): boolean => each.getBoundingClientRect().right + scrollX > root.clientWidth + 1
       if (sticksOut(element) && !(element.parentElement !== document.body && sticksOut(element.parentElement!)) && visible(element)) push(wide, describe(element), 3)
     }
-    if (element.clientWidth === 0 || element.closest('[title]')) continue
+    // A title that says the same words whole; one of the section around them says nothing about them.
+    if (element.clientWidth === 0 || element.closest('[title]')?.getAttribute('title')?.includes(element.textContent!.trim())) continue
     const style = styleOf(element)
     const clamped = !['', 'none'].includes(style.getPropertyValue('-webkit-line-clamp')) && element.scrollHeight > element.clientHeight + 1
     if (clamped || (style.textOverflow === 'ellipsis' && element.scrollWidth > element.clientWidth + 1 && visible(element))) push(ellipsis, short(element.textContent!), 8)

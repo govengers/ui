@@ -45,20 +45,23 @@ function drawn(): Box[] {
   return out
 }
 
-/** The share of the boxes of two screens that have no counterpart in the other, 0 to 1. Each box is matched once. */
+/** The share of the boxes of two screens that have no counterpart in the other, 0 to 1. Each box is matched once, and as many as can be, in whatever order they come. */
 export function distance(a: readonly Box[], b: readonly Box[], tolerance = 4): number {
   if (a.length + b.length === 0) return 0
-  const free = new Set(b)
-  let matched = 0
-  for (const box of a) {
-    for (const other of free) {
-      if (other.kind !== box.kind || (['x', 'y', 'width', 'height'] as const).some(side => Math.abs(other[side] - box[side]) > tolerance)) continue
-      free.delete(other)
-      matched += 1
-      break
-    }
-  }
-  return 1 - (2 * matched) / (a.length + b.length)
+  const alike = a.map(box => b.flatMap((other, place) => (other.kind !== box.kind || (['x', 'y', 'width', 'height'] as const).some(side => Math.abs(other[side] - box[side]) > tolerance) ? [] : [place])))
+  /** Which of `a` has each of `b`. */
+  const taken = new Map<number, number>()
+  // One that finds its counterpart taken takes it, if whoever has it finds another one.
+  const match = (box: number, tried: Set<number>): boolean => alike[box]!.some(place => {
+    if (tried.has(place)) return false
+    tried.add(place)
+    const holder = taken.get(place)
+    if (holder !== undefined && !match(holder, tried)) return false
+    taken.set(place, box)
+    return true
+  })
+  a.forEach((_, box) => match(box, new Set()))
+  return 1 - (2 * taken.size) / (a.length + b.length)
 }
 
 /** The share of what two pages say that is not said in the same order: 0 for the same blocks one after the other, wherever they stand. */
@@ -95,15 +98,17 @@ async function measure(browser: Browser, address: Address, base: string, look: s
   const out = new Map<Screen, Box[]>()
   await Promise.all((Object.keys(screens) as Screen[]).map(async screen => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' })
-    const page = await context.newPage()
-    await page.goto(`${base}/${address(look, screens[screen])}`, { waitUntil: 'load', timeout: 20000 })
-    await page.locator('[data-page]').first().waitFor({ timeout: 20000 }).catch(() => { throw new Error(`${look}: ${screen} did not come: ${page.url()}`) })
-    await page.addStyleTag({ content: '* { font-family: "Liberation Sans", Arial, sans-serif !important; letter-spacing: normal !important; }' })
-    await page.waitForLoadState('networkidle', { timeout: 6000 }).catch(() => {})
-    await page.waitForTimeout(500)
-    const boxes = await page.evaluate(drawn)
-    out.set(screen, boxes)
-    await context.close()
+    try {
+      const page = await context.newPage()
+      await page.goto(`${base}/${address(look, screens[screen])}`, { waitUntil: 'load', timeout: 20000 })
+      await page.locator('[data-page]').first().waitFor({ timeout: 20000 }).catch(() => { throw new Error(`${look}: ${screen} did not come: ${page.url()}`) })
+      await page.addStyleTag({ content: '* { font-family: "Liberation Sans", Arial, sans-serif !important; letter-spacing: normal !important; }' })
+      await page.waitForLoadState('networkidle', { timeout: 6000 }).catch(() => {})
+      await page.waitForTimeout(500)
+      out.set(screen, await page.evaluate(drawn))
+    } finally {
+      await context.close()
+    }
   }))
   return out
 }
@@ -112,10 +117,13 @@ const percent = (share: number): string => `${Math.round(share * 100)} %`
 
 async function run(base: string, looks: readonly string[], least: number): Promise<boolean> {
   const browser = await launchBrowser()
-  const address = await starter(browser, base)
   const measured = new Map<string, Map<Screen, Box[]>>()
-  for (let start = 0; start < looks.length; start += 2) await Promise.all(looks.slice(start, start + 2).map(async look => measured.set(look, await measure(browser, address, base, look))))
-  await browser.close()
+  try {
+    const address = await starter(browser, base)
+    for (let start = 0; start < looks.length; start += 2) await Promise.all(looks.slice(start, start + 2).map(async look => measured.set(look, await measure(browser, address, base, look))))
+  } finally {
+    await browser.close()
+  }
   const pairs = looks.flatMap((a, index) => looks.slice(index + 1).map(b => {
     const parts = (Object.keys(screens) as Screen[]).map(screen => ({ screen, share: distance(measured.get(a)!.get(screen)!, measured.get(b)!.get(screen)!) }))
     return { a, b, parts, order: reading(measured.get(a)!.get('start')!, measured.get(b)!.get('start')!), share: parts.reduce((sum, { share }) => sum + share, 0) / parts.length }

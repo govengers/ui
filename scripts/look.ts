@@ -18,7 +18,7 @@ const root = join(import.meta.dir, '..')
 export interface Shot { path: string; width: number; theme: string; look: string }
 export interface Seen extends Shot, Partial<Omit<Inspection, 'missing'>> {
   file: string
-  /** Script errors, Vue's warnings and failed requests. */
+  /** Errors on the console, Vue's warnings and failed requests. */
   errors: string[]
   /** Font files that did not load. */
   fonts: string[]
@@ -34,7 +34,7 @@ const flags = {
   widths: ['1280', 'screen widths; under 640 a phone with touch'],
   themes: ['light', 'light, dark'],
   looks: ['neutral', 'names of ui/presets, or of brands/'],
-  density: ['comfortable', 'or compact'],
+  density: ['', 'comfortable or compact; without it the page has its own'],
   locale: ['en', 'or de'],
   base: ['', 'a running server; without it one is started and stopped'],
   out: [join(root, 'test-results', 'look'), 'folder for the pictures'],
@@ -93,12 +93,13 @@ export function fileName({ path, width, theme, look }: Shot, { density = '', loc
 }
 
 /** The address of a shot: look, theme and density stand in it too, for pages that read them there. A piece is its demo with nothing around it.
- *  An application wears a look of its own when none is named, so there every look is, the usual one too. */
+ *  An application has a look, a theme and a density of its own, which come before what the browser keeps: so there all that was asked for is named, the usual, too. */
 export function address(base: string, { path, look, theme }: Shot, density: string, site = false): string {
   const url = new URL(path, `${base}/`)
+  const application = /^app\/./.test(path)
   if (!site && /^(ui|pages)\/./.test(path) && !url.searchParams.has('bare')) url.searchParams.set('bare', '1')
   for (const [key, value, usual] of [['look', look, 'neutral'], ['theme', theme, 'light'], ['density', density, 'comfortable']] as const) {
-    if ((value !== usual || (key === 'look' && /^app\/./.test(path))) && !url.searchParams.has(key)) url.searchParams.set(key, value)
+    if (value !== '' && (value !== usual || application) && !url.searchParams.has(key)) url.searchParams.set(key, value)
   }
   return url.href
 }
@@ -198,12 +199,14 @@ async function take(browser: Browser, base: string, shot: Shot, options: Options
   // What stands there from an earlier run must not pass for the result of a failed one.
   rmSync(file, { force: true })
   const context = await browser.newContext({ viewport: { width: shot.width, height: touch ? 844 : 900 }, hasTouch: touch, isMobile: touch, colorScheme: shot.theme === 'dark' ? 'dark' : 'light', reducedMotion: options.motion ? 'no-preference' : 'reduce' })
-  await context.addInitScript(entries => { for (const [key, value] of entries) localStorage.setItem(`demo.${key}`, value) }, Object.entries({ preset: shot.look, theme: shot.theme, density: options.density, locale: options.locale }))
-  const page = await context.newPage()
-  page.setDefaultTimeout(8000)
-  page.on('pageerror', error => seen.errors.push(error.message.slice(0, 200)))
-  page.on('console', message => { if (message.type() === 'error' || /^\[(Vue|intlify)/.test(message.text())) seen.errors.push(message.text().split('\n')[0]!.slice(0, 200)) })
+  await context.addInitScript(entries => { for (const [key, value] of entries) localStorage.setItem(`demo.${key}`, value) }, Object.entries({ preset: shot.look, theme: shot.theme, density: options.density, locale: options.locale }).filter(([, value]) => value !== ''))
+  /** What a script threw and nobody caught: whatever the picture shows, it is not the page as it is meant. */
+  const threw: string[] = []
   try {
+    const page = await context.newPage()
+    page.setDefaultTimeout(8000)
+    page.on('pageerror', error => threw.push(error.message.split('\n')[0]!.slice(0, 200)))
+    page.on('console', message => { if (message.type() === 'error' || /^\[(Vue|intlify)/.test(message.text())) seen.errors.push(message.text().split('\n')[0]!.slice(0, 200)) })
     const response = await page.goto(address(base, shot, options.density, options.site !== ''), { waitUntil: 'load', timeout: 20000 })
     await settle(page)
     if (response && response.status() >= 400) throw new Error(`the server answers ${response.status()}`)
@@ -214,8 +217,13 @@ async function take(browser: Browser, base: string, shot: Shot, options: Options
     const wanted = new URL(shot.path, `${base}/`).pathname.replace(/\/$/, '')
     const got = new URL(page.url()).pathname.replace(/\/$/, '')
     if (decodeURI(got) !== decodeURI(wanted)) throw new Error(`no such page: it went on to ${got || '/'}`)
-    const { missing } = await page.evaluate(inspect)
-    if (missing && !options['missing-ok']) throw new Error(`no such page: ${missing}`)
+    /** Before anything is pressed, and again after it: what empties the page is no picture of it. */
+    const look = async (gone: string): Promise<Omit<Inspection, 'missing'>> => {
+      const { missing, ...found } = await page.evaluate(inspect)
+      if (missing && !options['missing-ok']) throw new Error(`${gone}: ${missing}`)
+      return found
+    }
+    await look('no such page')
     for (const action of ['do', 'press', 'hover'] as const) {
       if (!options[action]) continue
       const target = page.locator(options[action]).first()
@@ -228,13 +236,15 @@ async function take(browser: Browser, base: string, shot: Shot, options: Options
       }
       await page.waitForTimeout(600)
     }
-    Object.assign(seen, await page.evaluate(inspect))
+    Object.assign(seen, await look('the page was there and is gone'))
     Object.assign(seen, await faces(page))
     seen.notes = await picture(page, options, file, shot.path.replace(/^\//, '').startsWith('ui/'))
+    if (threw.length > 0) throw new Error(`a script threw: ${[...new Set(threw)].slice(0, 2).join(' | ')}`)
   } catch (error) {
     seen.failed = String(error).replace(/^Error: /, '').split('\n')[0]!.slice(0, 200)
+  } finally {
+    await context.close().catch(() => {})
   }
-  await context.close().catch(() => {})
   return seen
 }
 
@@ -263,10 +273,13 @@ async function run(base: string, paths: readonly string[], options: Options): Pr
   mkdirSync(resolve(options.out), { recursive: true })
   const browser = await launchBrowser()
   const all: Seen[] = []
-  await Promise.all(Array.from({ length: Number(options.parallel) }, async () => {
-    for (let shot = queue.shift(); shot; shot = queue.shift()) all.push(await take(browser, base, shot, options))
-  }))
-  await browser.close()
+  try {
+    await Promise.all(Array.from({ length: Number(options.parallel) }, async () => {
+      for (let shot = queue.shift(); shot; shot = queue.shift()) all.push(await take(browser, base, shot, options))
+    }))
+  } finally {
+    await browser.close()
+  }
   all.sort((a, b) => a.file.localeCompare(b.file))
   if (options.json) console.log(JSON.stringify(all, null, 1))
   else console.log([`checked: ${checked}`, ...all.map(report), ...standIns(all)].join('\n'))

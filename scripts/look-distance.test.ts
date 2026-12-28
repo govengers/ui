@@ -16,6 +16,11 @@ test('another place, another size and another kind count, an extra box in front 
   expect(distance(page, [box('text', 500, 0), ...page])).toBeCloseTo(1 / 9)
 })
 
+test('in whatever order the boxes come, as many as can be have a counterpart', () => {
+  const [a, b] = [[box('text', 4, 0), box('text', 0, 0)], [box('text', 0, 0), box('text', 8, 0)]]
+  expect([distance(a, b), distance(a, [...b].reverse()), distance([...a].reverse(), b), distance(b, a)]).toEqual([0, 0, 0, 0])
+})
+
 test('a box is the counterpart of one box only', () => {
   expect(distance([box('text', 0, 0), box('text', 1, 1)], [box('text', 0, 0)])).toBeCloseTo(1 / 3)
 })
