@@ -47,6 +47,7 @@ const alone = ref<string>()
         <template #item="{ item }">
           <PageViewer v-if="item.id === 'offer'" :title="item.name" :pages="3" searchable main><template #page="{ number }"><OfferPage :number="number" /></template></PageViewer>
         </template>
+        <template #thumb="{ item }"><PagePaper v-if="item.id === 'offer'" thumb><OfferPage :number="1" /></PagePaper></template>
         <template #aside="{ item }">
           <div class="facts">
             <p>{{ facts[item.id]!.note }}</p>

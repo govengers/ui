@@ -105,6 +105,13 @@ test('a slot that draws nothing for a file leaves the place to what the file is'
   expect(dialog().querySelector('.ui-lightbox__strip .ui-file-sheet')?.textContent).toBe('DWG')
 })
 
+test('the strip takes a small page where the slot draws one', async () => {
+  mountPage({ thumb: ({ item }: { item: LightboxItem }) => [item.id === 'b' ? h('i', 'page') : createCommentVNode('v-if')] })
+  shown.value = 'a'
+  await settle()
+  expect([...dialog().querySelectorAll('.ui-lightbox__small')].map((one) => one.firstElementChild?.tagName)).toEqual(['IMG', 'I', 'IMG'])
+})
+
 test('after the flight home a document is cut off at the edge of its room again', async () => {
   mountPage()
   shown.value = 'a'

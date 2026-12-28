@@ -47,6 +47,8 @@ const shown = defineModel<string | undefined>()
 defineSlots<{
   /** What is not a picture: a PageViewer with the document, a film. Where it draws nothing the file says what it is. */
   item?: (scope: { item: LightboxItem }) => unknown
+  /** In the strip, for one without a picture: its first page drawn small. */
+  thumb?: (scope: { item: LightboxItem }) => unknown
   /** Beside it: who took it and when, and what can be done with it. */
   aside?: (scope: { item: LightboxItem }) => unknown
   /** Small ghost Buttons at the top. */
@@ -250,8 +252,10 @@ useShortcuts(() => props.label, computed<Shortcut[]>(() => {
       <ol v-if="items.length > 1" ref="strip" class="ui-lightbox__strip" :aria-label="label">
         <li v-for="one in items" :key="one.id">
           <button type="button" class="ui-lightbox__small" :aria-current="one.id === item.id || undefined" :aria-label="one.name" @click="shown = one.id">
-            <img v-if="one.thumb ?? one.src" :src="one.thumb ?? one.src" alt="" loading="lazy" decoding="async" draggable="false">
-            <FileSheet v-else :name="one.name" :type="one.type" />
+            <slot name="thumb" :item="one">
+              <img v-if="one.thumb ?? one.src" :src="one.thumb ?? one.src" alt="" loading="lazy" decoding="async" draggable="false">
+              <FileSheet v-else :name="one.name" :type="one.type" />
+            </slot>
           </button>
         </li>
       </ol>
@@ -308,7 +312,7 @@ useShortcuts(() => props.label, computed<Shortcut[]>(() => {
 .ui-lightbox__aside { flex: none; inline-size: 20rem; overflow: auto; padding: var(--ui-space-4); border-inline-start: 1px solid var(--ui-border); background: var(--ui-surface); animation: ui-lightbox-in var(--ui-duration) var(--ui-ease-out); }
 
 .ui-lightbox__strip { position: relative; z-index: 1; flex: none; display: flex; justify-content: safe center; gap: var(--ui-space-2); margin: 0; padding: var(--ui-space-3) var(--ui-space-4) calc(var(--ui-space-3) + env(safe-area-inset-bottom)); overflow-x: auto; list-style: none; scrollbar-width: none; }
-.ui-lightbox__small { appearance: none; display: grid; place-items: center; inline-size: 4rem; block-size: 3rem; padding: 0; border: 0; border-radius: var(--ui-radius-sm); background: var(--ui-surface); color: var(--ui-muted); overflow: clip; opacity: .55; cursor: pointer; transition: opacity var(--ui-duration-fast) var(--ui-ease-out); }
+.ui-lightbox__small { appearance: none; display: grid; place-items: start center; inline-size: 4rem; block-size: 3rem; padding: 0; border: 0; border-radius: var(--ui-radius-sm); background: var(--ui-surface); color: var(--ui-muted); overflow: clip; opacity: .55; cursor: pointer; transition: opacity var(--ui-duration-fast) var(--ui-ease-out); }
 .ui-lightbox__small > :is(img, .ui-file-sheet) { inline-size: 100%; block-size: 100%; aspect-ratio: auto; object-fit: cover; }
 .ui-lightbox__small[aria-current] { opacity: 1; outline: 2px solid var(--ui-ink); outline-offset: 2px; }
 .ui-lightbox__small:focus-visible { opacity: 1; outline: 2px solid var(--ui-focus); outline-offset: 2px; }
