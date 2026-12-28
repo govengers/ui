@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Something for an agent to do, now: what, and who.
+// Something for an agent to do, now: what, and who. A conversation hands over what was asked in it.
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -12,6 +12,7 @@ import { useAct, type Refused } from '../act'
 import { linkTo } from '../routes'
 import { useStore } from '../store'
 
+const props = defineProps<{ agent?: string | undefined; text?: string | undefined }>()
 const open = defineModel<boolean>({ required: true })
 const { t } = useI18n()
 const router = useRouter()
@@ -22,7 +23,7 @@ const agent = ref('handbook')
 const error = ref<Refused | null>(null)
 const form = useTemplateRef<HTMLFormElement>('form')
 const agents = computed(() => state.value.agents.filter((each) => each.paused === null).map((each) => ({ value: each.id, label: each.name })))
-watch(open, (now) => { if (now) { text.value = ''; error.value = null } })
+watch(open, (now) => { if (now) { text.value = props.text ?? ''; agent.value = props.agent ?? agent.value; error.value = null } })
 watch(text, () => { error.value = null })
 
 async function start(): Promise<void> {

@@ -1,0 +1,46 @@
+// The messages of the state as the pieces of the collection read them: a row of MessageList, an answer of
+// AgentAnswer with its steps and sources. A row stays the same object until something in it has changed.
+import { computed, type ComputedRef } from 'vue'
+import type { CitationSource } from '../../../../../ui/Citation/citations'
+import type { ChatMessage } from '../../../../../ui/blocks/AgentDock/dock'
+import type { AgentStep } from '../../../../../ui/blocks/AgentDock/steps'
+import type { ListMessage } from '../../../../../ui/blocks/MessageList/rows'
+import type { Message, State } from '../model'
+import { doingOf, passageOf, placeOf, shownOf, stateOf, type Turn } from '../rules/chat'
+import { get } from '../rules/tables'
+
+export interface Line extends ListMessage {
+  message: Message
+  /** What has become of it, also when its run was stopped somewhere else. */
+  now: Message['state']
+  tries: Message[]
+  newest: boolean
+}
+const iso = (at: number): string => new Date(at).toISOString()
+export const isUnderWay = ({ now }: Pick<Line, 'now'>): boolean => now === 'thinking' || now === 'writing'
+
+export function useLines(path: () => Turn[], state: () => State): ComputedRef<Line[]> {
+  const kept = new Map<string, Line>()
+  return computed(() => path().map(({ message, tries }, at, all) => {
+    const [now, newest] = [stateOf(state(), message), at === all.length - 1]
+    const before = kept.get(message.id)
+    if (before !== undefined && before.message === message && before.now === now && before.newest === newest && before.tries.length === tries.length) return before
+    const line: Line = { id: message.id, from: message.from, at: iso(message.at), text: shownOf(message), message, now, tries, newest }
+    if (isUnderWay(line)) line.streaming = true
+    kept.set(message.id, line)
+    return line
+  }))
+}
+
+export const answerOf = (line: Line): ChatMessage => ({
+  id: line.id, role: 'agent', text: line.text, createdAt: line.at, streaming: isUnderWay(line),
+  ...(line.message.ended === null ? {} : { endedAt: iso(line.message.ended) }),
+  ...(line.now === 'broken' ? { error: line.message.breaks ?? '' } : {}),
+})
+export const stepsOf = ({ message, now }: Line): AgentStep[] => message.steps.map((label, at) => ({
+  id: String(at), label, doing: doingOf(label), status: at < message.step ? 'done' : at === message.step && now === 'thinking' ? 'running' : 'waiting',
+}))
+export const sourcesOf = (state: State, { cites }: Message): CitationSource[] => cites.map((cite) => {
+  const source = get(state, 'sources', cite.source)
+  return { title: source.name, place: placeOf(source, cite), quote: passageOf(source, cite.quote) }
+})

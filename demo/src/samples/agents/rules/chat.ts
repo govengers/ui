@@ -55,7 +55,7 @@ export function passageOf({ text }: Pick<Source, 'text'>, quote: string): string
   if (!isRow(quote)) return quote
   const table = text.slice(0, text.indexOf(quote)).split('\n')
   const heads = cellsOf(table.filter((line, at) => isRow(line) && !isRow(table[at - 1] ?? '')).at(-1) ?? '')
-  return quote.split('\n').map((line) => cellsOf(line).map((cell, at) => (at === 0 ? cell : `${heads[at]!.toLowerCase()} ${cell}`)).join(', ')).join('; ')
+  return quote.split('\n').map((line) => cellsOf(line).map((cell, at) => (at === 0 ? cell : `${heads[at]!.toLowerCase()} ${cell}`)).join(', ')).join(';\n')
 }
 export const placeOf = (source: Source, { quote }: Pick<Cite, 'quote'>): string => headingOf(source, quote) ?? source.place
 

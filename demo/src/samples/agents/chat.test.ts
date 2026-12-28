@@ -166,7 +166,7 @@ describe('a citation', () => {
   test('knows the sentence it carries, its heading, and a table as words', () => {
     expect(claimOf(text, 2)).toBe('Ships do not berth at Tarnholm from 17 m/s between west and north.')
     expect(headingOf(get(start, 'sources', 'manual'), cites[1]!.quote)).toBe('4.2 Wind at the quays')
-    expect(passageOf(get(start, 'sources', 'bookings'), cites[2]!.quote)).toStartWith('10:10, bookings 41, guests 96, cars 29; 13:20')
+    expect(passageOf(get(start, 'sources', 'bookings'), cites[2]!.quote)).toStartWith('10:10, bookings 41, guests 96, cars 29;\n13:20')
   })
 })
 

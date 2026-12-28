@@ -80,7 +80,13 @@ export const chooseTry: Command<{ message: Id }> = (state, { message: id }) => {
   if (isAnswering(state, thread)) return refuse('answering')
   return done(set(state, 'threads', thread, { chosen: { ...get(state, 'threads', thread).chosen, [after ?? '']: id } }))
 }
-export const rateAnswer: Command<{ message: Id; liked: boolean | null; why?: string }> = (state, { message: id, liked, why }) => done(set(state, 'messages', id, { liked, why: why?.trim() || null }))
+/** What was wrong with an answer stands in the history of its agent, for whoever looks after it. */
+export const rateAnswer: Command<{ message: Id; liked: boolean | null; why?: string }> = (state, { message: id, liked, why = '' }, at) => {
+  const rated = set(state, 'messages', id, { liked, why: why.trim() || null })
+  if (why.trim() === '') return done(rated)
+  const { from, after } = get(state, 'messages', id)
+  return done(log(rated, at, `Wrong answer to "${titleOf(get(state, 'messages', after!).text, 60)}": ${why.trim()}`, { agent: from }))
+}
 
 /** What has come in until now has been read. */
 export const readThread: Command<{ thread: Id }> = (state, { thread: id }, at) => done(isUnread(state, get(state, 'threads', id)) ? set(state, 'threads', id, { seen: at }) : state)

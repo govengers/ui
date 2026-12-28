@@ -11,6 +11,9 @@ export const routes: RouteRecordRaw[] = [
       { path: '', name: 'desk', component: () => import('./desk/DeskView.vue'), meta: { title: 'agents.nav.desk' } },
       { path: 'fleet', name: 'fleet', component: () => import('./fleet/FleetView.vue'), meta: { title: 'agents.nav.fleet' } },
       { path: 'runs/:id', name: 'runs.detail', component: () => import('./run/RunView.vue') },
+      // One view for both, so that it stays while one goes from conversation to conversation.
+      { path: 'chat', name: 'chat', component: () => import('./chat/ChatView.vue'), meta: { title: 'agents.nav.chat', frame: 'chat' } },
+      { path: 'chat/:id', name: 'chat.thread', component: () => import('./chat/ChatView.vue'), meta: { frame: 'chat' } },
     ],
   },
 ]

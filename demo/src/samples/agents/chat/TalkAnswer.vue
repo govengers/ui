@@ -1,0 +1,76 @@
+<script setup lang="ts">
+// What an agent answered: its steps, the text with its sources, what it found no source for, the document
+// it wrote, a request it leads to, and where to go on from here.
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
+import Button from '../../../../../ui/Button/Button.vue'
+import type { CitationSource } from '../../../../../ui/Citation/citations'
+import FileTile from '../../../../../ui/FileTile/FileTile.vue'
+import Icon from '../../../../../ui/Icon/Icon.vue'
+import AgentAnswer from '../../../../../ui/blocks/AgentDock/AgentAnswer.vue'
+import AgentReplies from '../../../../../ui/blocks/AgentDock/AgentReplies.vue'
+import { useAct } from '../act'
+import type { Thread } from '../model'
+import { useWords } from '../parts/words'
+import { you } from '../rules/runs'
+import { find } from '../rules/tables'
+import { useStore } from '../store'
+import { answerOf, isUnderWay, sourcesOf, stepsOf, type Line } from './lines'
+import SentNote from './SentNote.vue'
+import type { Chat } from './useChat'
+import Verdict from './Verdict.vue'
+
+const props = defineProps<{ line: Line; thread: Thread; chat: Chat; /** Somebody else asked: it can be read, not gone on with. */ reading: boolean }>()
+const { t } = useI18n()
+const router = useRouter()
+const { state } = useStore()
+const { act } = useAct()
+const { name, time } = useWords()
+
+const message = computed(() => props.line.message)
+const answer = computed(() => answerOf(props.line))
+const sources = computed(() => sourcesOf(state.value, message.value))
+const document = computed(() => (isUnderWay(props.line) && message.value.version === null ? undefined : find(state.value, 'docs', message.value.opens)))
+const request = computed(() => find(state.value, 'requests', message.value.request))
+const goesOn = computed(() => props.line.newest && !props.reading)
+const stopped = computed(() => props.line.now === 'stopped')
+const owner = computed(() => { const by = find(state.value, 'agents', message.value.from)?.owner ?? null; return by === you(state.value) ? undefined : name(by) })
+
+const toSource = (source: CitationSource): void => { void router.push(props.chat.toSource(message.value.id, message.value.cites[sources.value.indexOf(source)]!)) }
+/** What was not taken, beside the sentence that was pressed. */
+const refused = ref<{ of: string; why: string }>()
+async function say(text: string): Promise<void> {
+  const why = await act('sendMessage', { thread: props.thread.id, text })
+  refused.value = why === null ? undefined : { of: text, why: why.text }
+}
+const problem = ref<string>()
+async function again(): Promise<void> { problem.value = (await act('retryAnswer', { message: message.value.id }))?.text }
+</script>
+
+<template>
+  <div class="answer">
+    <AgentAnswer
+      :message="answer" :steps="stepsOf(line)" :sources="sources" :newest="goesOn" :retry="stopped || request ? undefined : 'retryAnswer'" :refused="problem"
+      @retry="again" @source="toSource" @navigate="router.push($event)"
+    >
+      <p v-if="stopped" class="aside"><Icon name="circle-stop" size="sm" /><span>{{ t(line.text === '' ? 'agents.chat.stoppedEarly' : 'agents.chat.stopped') }}</span><Button v-if="goesOn" size="sm" data-action="retryAnswer" @click="again">{{ t('agents.chat.again') }}</Button></p>
+      <p v-if="message.gap && line.now === 'done'" class="aside"><Icon name="circle-question-mark" size="sm" /><span>{{ message.gap }}</span></p>
+      <FileTile
+        v-if="document" class="document" :name="document.title" type="text/markdown" :to="chat.toDocument(document.id, message.version ?? undefined)" :current="chat.opened.value?.kind === 'document' && chat.opened.value.id === document.id && chat.opened.value.version.n === message.version"
+        :detail="t('agents.chat.document.card', { n: message.version, time: time(document.versions[(message.version ?? 1) - 1]!.at) })"
+      />
+      <SentNote v-if="request" :request="request" />
+      <template v-if="!request" #foot><Verdict :message="message" :owner="owner" /></template>
+    </AgentAnswer>
+    <p v-if="message.why" class="aside"><Icon name="thumbs-down" size="sm" /><span>{{ t('agents.chat.rate.said', { why: message.why }) }}</span></p>
+    <AgentReplies v-if="goesOn && line.now === 'done' && message.next.length > 0" class="next" :texts="message.next" :refused="refused" @say="say" />
+  </div>
+</template>
+
+<style scoped>
+.answer { display: grid; gap: var(--ui-space-3); }
+.aside { display: flex; align-items: flex-start; gap: var(--ui-space-2); margin: 0; color: var(--ui-ink-2); }
+.aside > .ui-icon { flex: none; margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); color: var(--ui-muted); }
+.document { max-inline-size: 26rem; }
+</style>
