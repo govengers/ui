@@ -66,6 +66,7 @@ const mainAttrs = computed(() => Object.fromEntries(Object.entries(attrs).filter
 [dir="rtl"] .ui-split-button .ui-split-button__more { --_side: 1; }
 /* It waits for the other one and is not off by itself: no other look for a moment. */
 .ui-split-button[data-waiting] .ui-split-button__more { --ui-disabled-opacity: 1; cursor: progress; }
+@media (forced-colors: active) { .ui-split-button[data-waiting] .ui-split-button__more.ui-button { color: ButtonText; border-color: ButtonText; } }
 .ui-split-button .ui-split-button__more :deep(.ui-icon) { transition: rotate var(--ui-duration-move) var(--ui-ease), translate var(--ui-duration-fast) var(--ui-ease-out); }
 .ui-split-button .ui-split-button__more[aria-expanded="true"] :deep(.ui-icon) { rotate: calc(var(--ui-moves) * 180deg); }
 @media (pointer: coarse) {

@@ -179,6 +179,10 @@ function guard(event: MouseEvent): void {
 .ui-button[data-variant="primary"][aria-disabled]:focus-visible:not([data-state]) { background: color-mix(in srgb, var(--ui-primary) calc(var(--ui-disabled-opacity) * 100%), transparent); }
 .ui-button:is([data-variant="secondary"], [data-variant="danger-quiet"])[aria-disabled]:focus-visible:not([data-state]) { background: color-mix(in srgb, var(--ui-surface) calc(var(--ui-disabled-opacity) * 100%), transparent); border-color: color-mix(in srgb, var(--ui-border-strong) calc(var(--ui-disabled-opacity) * 100%), transparent); }
 .ui-button[data-variant="danger"][aria-disabled]:focus-visible:not([data-state]) { background: color-mix(in srgb, var(--ui-danger-fill) calc(var(--ui-disabled-opacity) * 100%), transparent); }
+/* A contrast theme has a colour for what is off. The browser gives it to native disabled only, and half of it is no contrast. */
+@media (forced-colors: active) {
+  .ui-button:is(:disabled, [aria-disabled]):not([data-state]) { --ui-disabled-opacity: 1; color: GrayText; border-color: GrayText; }
+}
 
 /* Loading and done (D91): the content keeps its place and stays the accessible name, so the width
    never changes. After --ui-loading-delay the turning mark fades in and the content out, so a fast

@@ -147,6 +147,7 @@ description.
 - An icon-only button without `label` has no accessible name; `ui-lint` fails it (UL-013). Touch
   shows no label, so the icon must be clear on its own.
 - A `reason` shows when somebody asks, by hover, focus or a press. What everybody has to know before that stands on the page.
+- In a contrast theme what is off has the theme's own colour for it (`GrayText`) at full strength, with a `reason` as well.
 - The tick is for the eyes: a name that changes is not read out. Where nothing else on the page says that it went
   through, put the outcome into a line with `role="status"`.
 - `label` on a button with text replaces the text as its name and shows no tooltip.
