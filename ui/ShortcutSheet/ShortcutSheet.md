@@ -51,12 +51,14 @@ Do not load:
 
 ## Keys
 
-- `?` opens and closes it. `?` is a character and can be turned off; Ctrl or Cmd and `/` always work.
+- `?` opens and closes it. `?` is a character: it does nothing in a field and can be turned off. Ctrl or Cmd and `/`
+  always work, in a field, too.
 
 ## Gotchas
 
 - The groups stand in the order of the page; a group named `t('ui.shortcutsEverywhere')` comes last. Give the
   keys of the frame that name.
-- Keys that are turned off stay in the list, pale and marked for a screen reader, so that the switch shows what
+- Keys that are turned off stay in the list, struck out and marked for a screen reader, so that the switch shows what
   it does.
+- A command whose `when` is false right now stays in the list: this is what one can learn, not what is possible this second.
 - On a phone nobody finds it by key: leave its menu entry out where there is no keyboard, or keep it for tablets.

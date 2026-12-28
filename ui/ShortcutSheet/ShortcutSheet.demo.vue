@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import Button from '../Button/Button.vue'
 import { useShortcuts } from '../shortcuts'
 import ShortcutSheet from './ShortcutSheet.vue'
 
@@ -26,7 +25,7 @@ useShortcuts('Go to', [
 ])
 useShortcuts(() => t('ui.shortcutsEverywhere'), [
   { keys: 'mod+k', label: 'Search', run: does('Search'), inFields: true },
-  { keys: ['mod+shift+z', 'ctrl+y'], label: 'Do again', run: does('Do again') },
+  { keys: ['mod+shift+z', 'ctrl+y'], label: 'Redo', run: does('Redo') },
 ])
 const open = ref(false)
 </script>
@@ -37,7 +36,7 @@ const open = ref(false)
     <ShortcutSheet v-model="open" inline />
   </section>
   <section>
-    <h2>Pressed last</h2>
-    <p role="status"><template v-if="last">{{ last }}</template><Button v-else variant="ghost" @click="last = 'Nothing: this was a button'">Press one of the keys above</Button></p>
+    <h2>What the last key did</h2>
+    <p role="status">{{ last || 'Nothing yet. Press one of the keys above.' }}</p>
   </section>
 </template>

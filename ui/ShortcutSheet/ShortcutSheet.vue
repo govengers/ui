@@ -8,7 +8,7 @@ import Kbd from '../Kbd/Kbd.vue'
 import Switch from '../Switch/Switch.vue'
 import { keyName, shortcuts, singleKeys, useShortcuts, worksNow, type Keys, type Shortcut } from '../shortcuts'
 
-defineProps<{
+const props = defineProps<{
   /** Open in the page flow, as Dialog's. Docs and previews only. */
   inline?: boolean | undefined
 }>()
@@ -17,8 +17,10 @@ const open = defineModel<boolean>({ default: false })
 
 const { t } = useI18n()
 const id = useId()
-// "?" is a character and can be turned off; the other one always answers.
-useShortcuts(() => t('ui.shortcutsEverywhere'), () => [{ keys: ['?', 'mod+/'], label: t('ui.shortcutsShow'), run: () => (open.value = !open.value) }])
+const toggle = (): void => { if (!props.inline) open.value = !open.value }
+// "?" is a character and can be turned off; the other one always answers, in a field, too.
+useShortcuts(() => t('ui.shortcutsEverywhere'), () => [{ keys: ['?', 'mod+/'], label: t('ui.shortcutsShow'), run: toggle }])
+useShortcuts(() => t('ui.shortcutsEverywhere'), () => [{ keys: 'mod+/', label: t('ui.shortcutsShow'), run: toggle, inFields: true }], { listed: false })
 
 const keysOf = (shortcut: Shortcut): readonly Keys[] => [shortcut.keys].flat() as Keys[]
 /** What works everywhere is listed last: the keys of this page are what somebody looks for. */
@@ -40,8 +42,8 @@ const groups = computed(() => [...shortcuts.value].sort((a, b) => Number(a.group
       </section>
     </div>
     <div class="ui-shortcut-sheet__single">
-      <Switch v-model="singleKeys" :label="t('ui.singleKeys')" :aria-describedby="`${id}-hint`" />
-      <p :id="`${id}-hint`">{{ t('ui.singleKeysHint', { key: keyName('mod', t) }) }}</p>
+      <Switch v-model="singleKeys" :label="t('ui.singleKeys', { key: keyName('mod', t) })" :aria-describedby="`${id}-hint`" />
+      <p :id="`${id}-hint`">{{ t('ui.singleKeysHint') }}</p>
     </div>
   </Dialog>
 </template>
@@ -52,11 +54,14 @@ const groups = computed(() => [...shortcuts.value].sort((a, b) => Number(a.group
 .ui-shortcut-sheet__group { break-inside: avoid; padding-block-end: var(--ui-space-5); }
 .ui-shortcut-sheet__heading { margin-block-end: var(--ui-space-1); font-size: var(--ui-text-sm); color: var(--ui-muted); }
 .ui-shortcut-sheet__list { margin: 0; }
-.ui-shortcut-sheet__row { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-4); min-height: var(--ui-space-8); }
-.ui-shortcut-sheet__row dt { flex: 1 0 min-content; }
-.ui-shortcut-sheet__row dd { flex: 0 1 auto; margin: 0; text-align: end; color: var(--ui-ink-2); }
+/* Where a line does not hold both, the keys stand under their words. */
+.ui-shortcut-sheet__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--ui-space-4); min-height: var(--ui-space-8); }
+.ui-shortcut-sheet__row dt { min-width: 0; overflow-wrap: anywhere; }
+.ui-shortcut-sheet__row dd { min-width: 0; margin-block: 0; margin-inline: auto 0; text-align: end; color: var(--ui-ink-2); }
 .ui-shortcut-sheet__or { font-size: var(--ui-text-xs); color: var(--ui-muted); }
-.ui-shortcut-sheet__row [data-off] { opacity: var(--ui-disabled-opacity); }
+/* Struck out, not faint: one still has to read which key it is. */
+.ui-shortcut-sheet__row [data-off] { color: var(--ui-muted); text-decoration: line-through; }
+.ui-shortcut-sheet__row [data-off] :deep(kbd) { border-style: dashed; text-decoration: line-through; }
 .ui-shortcut-sheet__single { padding-block-start: var(--ui-space-3); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 .ui-shortcut-sheet__single p { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 </style>

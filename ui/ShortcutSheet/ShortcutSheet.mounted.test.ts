@@ -12,7 +12,7 @@ async function page() {
   const { root } = mount(defineComponent(() => {
     useShortcuts('Everywhere', [{ keys: 'mod+k', label: 'Search', run: () => undefined }])
     useShortcuts('Messages', [{ keys: ['j', 'arrowdown'], label: 'Next', run: () => undefined }, { keys: 'mod+enter', label: 'Send', run: () => void (sent += 1) }])
-    return () => h('main', [h('button', 'Write'), h(ShortcutSheet)])
+    return () => h('main', [h('button', 'Write'), h('input'), h(ShortcutSheet)])
   }))
   const dialog = root.querySelector('dialog')!
   root.querySelector('button')!.focus()
@@ -34,6 +34,18 @@ describe('the list of keys', () => {
     key(dialog, '?', { shiftKey: true })
     await settle(2)
     expect(dialog.open).toBe(false)
+  })
+  test('opens from a field with Ctrl and "/", where "?" is a character', async () => {
+    const { dialog } = await page()
+    key(dialog, '?', { shiftKey: true })
+    await settle(2)
+    const field = document.querySelector('main > input')!
+    key(field, '?', { shiftKey: true })
+    await settle(2)
+    expect(dialog.open).toBe(false)
+    key(field, '/', { ctrlKey: true })
+    await settle(2)
+    expect(dialog.open).toBe(true)
   })
   test('says which keys are turned off, and stays reachable without them', async () => {
     const { dialog, rows } = await page()
