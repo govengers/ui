@@ -14,7 +14,7 @@ laws: [law-of-similarity, chunking, jakobs-law]
 
 Lines, areas, steps or bars over ordered categories, usually days or months. What is read stands above the plot
 and never over the marks: the latest category at rest, any other under the pointer, a finger or the arrow keys. The
-same numbers stand below in a table. 0 is always on the scale and values below it hang from its line.
+same numbers stand below in a table. 0 is on the scale, but for lines with `fit`, and values below it hang from its line.
 
 ## When to use it
 
@@ -52,7 +52,7 @@ Do not load:
 <Card :title="t('orders.perDay')">
   <Chart
     :label="t('orders.perDay')" type="bar" whole :loading="days.loading.value"
-    :categories="rows.map(row => ({ key: row.day, label: formatDate(row.day, locale), short: dayOf(row.day) }))"
+    :categories="rows.map(row => ({ key: row.day, label: formatDate(row.day, locale), short: formatDateTime(row.day, locale, { day: 'numeric', month: 'short' }) }))"
     :series="[{ key: 'orders', label: t('orders.title'), values: rows.map(row => row.orders) }]"
     :format="value => formatNumber(value, locale)"
   />
@@ -76,7 +76,7 @@ Do not load:
 | `gap` | `{ at, from, to, label }` | none | what is missing between two series at a category, "16 days stay open": `from` and `to` are their keys. It glides with them and goes when both are the same |
 | `highlight` | `string` | none | the key of the one category that counts: it has `--ui-chart-mark` and its name on the axis at every width, the other bars turn grey |
 | `picked` | `string \| null` | none | `v-model:picked`: a press or Enter chooses a category, `null` for none yet; the reading rests on it, the other bars turn grey, and among lines its place stays marked |
-| `grouped` | `boolean` | `false` | bars of several series side by side; without it they stack and the reading adds a total, "Incomplete" where one of them is missing; the stack is open at the top there, with a dashed edge |
+| `grouped` | `boolean` | `false` | bars of several series side by side; without it they stack and the reading adds a total, "Incomplete" where one of them is missing (before its first number a series has not begun and is not); the stack is open at the top there, with a dashed edge |
 | `values` | `boolean` | `false` | bars: each says its value and the axis goes; up to about twelve. Where they do not fit, the highest and the last do |
 | `whole` | `boolean` | `false` | counts: no axis step below 1 |
 | `fit` | `boolean` | `false` | lines: the scale runs from the lowest to the highest value instead of from 0, for a price or a temperature |
