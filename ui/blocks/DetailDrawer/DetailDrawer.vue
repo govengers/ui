@@ -139,6 +139,11 @@ function focusRow(): void {
   const line = box.value?.querySelector(`.ui-detail-drawer__list [data-key="${CSS.escape(String(shown.value?.id))}"]`)
   if (line) stopOf(line)?.focus()
 }
+// A step from anywhere takes the focus along when it is on a row, so that Enter and the arrows go on from the open one.
+watch(() => props.modelValue, (id) => {
+  const row = document.activeElement?.closest<HTMLElement>('.ui-detail-drawer__list [data-key]')
+  if (id !== null && row && row.dataset['key'] !== String(id) && stopOf(row) === document.activeElement) focusRow()
+}, { flush: 'post' })
 function closed(held: boolean | undefined): void {
   if (held !== false) focusRow()
   emit('close')

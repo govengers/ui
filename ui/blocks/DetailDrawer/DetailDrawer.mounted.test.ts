@@ -138,6 +138,22 @@ test('J and K step from anywhere, not out of a field', async () => {
   expect(name()).toBe(names()[0])
 })
 
+test('J takes the focus along when it is on a row, and leaves it where it is elsewhere', async () => {
+  await show()
+  rows()[0]!.click()
+  await settle()
+  rows()[0]!.focus()
+  key(rows()[0]!, 'j')
+  await settle()
+  expect((document.activeElement as HTMLElement).dataset['key']).toBe(rows()[1]!.dataset['key'])
+  const close = button('Close')
+  close.focus()
+  key(close, 'j')
+  await settle()
+  expect(open.value).toBe(rows()[2]!.dataset['key']!)
+  expect(document.activeElement === close).toBe(true)
+})
+
 test('at the end of the list there is no next one', async () => {
   await show()
   rows()[0]!.click()
