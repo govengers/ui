@@ -83,9 +83,12 @@ defineExpose({ focus: () => textarea.value?.focus(), select: () => textarea.valu
 /* Pulled larger or smaller by hand: the browser writes the height into the style, and it holds. */
 .ui-textarea[style*="height:"] { max-height: none; }
 .ui-textarea:disabled, .ui-textarea[rows="1"] { resize: none; }
-/* The corner to pull. The browser draws its own over the border of a round box: two lines further in, in the look's ink. */
-.ui-textarea::-webkit-resizer {
-  background: linear-gradient(var(--_turn, 135deg), transparent 48%, var(--ui-muted) 48% 55%, transparent 55% 70%, var(--ui-muted) 70% 77%, transparent 77%) var(--_side, 0) 0 / 0.625rem 0.625rem no-repeat;
+/* The corner to pull. The browser draws its own over the border of a round box: two lines further in, in the
+   look's ink. On a touch screen a drawn one would not show at all. */
+@media (pointer: fine) {
+  .ui-textarea::-webkit-resizer {
+    background: linear-gradient(var(--_turn, 135deg), transparent 48%, var(--ui-muted) 48% 55%, transparent 55% 70%, var(--ui-muted) 70% 77%, transparent 77%) var(--_side, 0) 0 / 0.625rem 0.625rem no-repeat;
+  }
+  [dir="rtl"] .ui-textarea { --_turn: 225deg; --_side: 100%; }
 }
-[dir="rtl"] .ui-textarea { --_turn: 225deg; --_side: 100%; }
 </style>

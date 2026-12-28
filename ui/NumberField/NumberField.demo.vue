@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { formatAmount } from '../amount'
 import Button from '../Button/Button.vue'
 import Field from '../Field/Field.vue'
@@ -12,7 +13,8 @@ const items = reactive([
   { no: 'LL-12', name: 'LED light bar 1200', price: 5140, pack: 10, quantity: 10 as number | null },
 ])
 const total = computed(() => items.reduce((sum, { price, quantity }) => sum + price * (quantity ?? 0), 0))
-const money = (cents: number): string => formatAmount(cents, 'en')
+const { locale } = useI18n()
+const money = (cents: number): string => formatAmount(cents, locale.value)
 
 const ordered = 8
 const before = ref(5)

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { formatAmount } from '../amount'
 import Button from '../Button/Button.vue'
 import Field from '../Field/Field.vue'
@@ -14,7 +15,8 @@ const invoices = reactive([
   { number: '2026-0191', open: 166600, paid: null as number | null },
 ])
 const left = computed(() => received - invoices.reduce((sum, { paid }) => sum + (paid ?? 0), 0))
-const money = (cents: number): string => formatAmount(cents, 'en')
+const { locale } = useI18n()
+const money = (cents: number): string => formatAmount(cents, locale.value)
 
 const petrol = ref<number | null>(8925)
 const refund = ref<number | null>(-4760)
@@ -43,7 +45,7 @@ const limit = ref<number | null>(250000)
   <section>
     <h2>Two receipts, one entry</h2>
     <div class="narrow">
-      <Field label="Fuel in November" hint="Type 45+44.25 and the field works it out."><MoneyInput v-model="petrol" name="fuel" /></Field>
+      <Field label="Fuel in November" :hint="`Type 45+${money(4425)} and the field works it out.`"><MoneyInput v-model="petrol" name="fuel" /></Field>
     </div>
   </section>
 
@@ -51,14 +53,14 @@ const limit = ref<number | null>(250000)
     <h2>A limit among fields of words</h2>
     <div class="grid">
       <Field label="Cost centre"><Input v-model="centre" name="costCentre" /></Field>
-      <Field label="Approve without asking up to" hint="Between 100.00 and 5,000.00."><MoneyInput v-model="limit" name="approvalLimit" :min="10000" :max="500000" align="start" /></Field>
+      <Field label="Approve without asking up to" :hint="`Between ${money(10000)} and ${money(500000)}.`"><MoneyInput v-model="limit" name="approvalLimit" :min="10000" :max="500000" align="start" /></Field>
     </div>
   </section>
 
   <section>
     <h2>Below zero, finer than a cent, and without cents</h2>
     <div class="grid">
-      <Field label="Credit note" hint="(47.60) and 47.60- are read as well."><MoneyInput v-model="refund" name="refund" :min="-100000000" :max="0" /></Field>
+      <Field label="Credit note" :hint="`(${money(4760)}) and ${money(4760)}- are read as well.`"><MoneyInput v-model="refund" name="refund" :min="-100000000" :max="0" /></Field>
       <Field label="Price per screw" hint="Four decimals."><MoneyInput v-model="screw" name="unitPrice" :digits="4" /></Field>
       <Field label="Hotel in Osaka"><MoneyInput v-model="yen" name="hotel" currency="JPY" /></Field>
     </div>
@@ -67,9 +69,9 @@ const limit = ref<number | null>(250000)
   <section>
     <h2>Refused, fixed and not available</h2>
     <div class="grid">
-      <Field label="Transfer" error="The account holds 1,284.17 EUR."><MoneyInput :model-value="190000" name="transfer" /></Field>
+      <Field label="Transfer" :error="`The account holds ${money(128417)} EUR.`"><MoneyInput :model-value="190000" name="transfer" /></Field>
       <Field label="Booked amount" hint="November is closed."><MoneyInput :model-value="238000" name="booked" readonly /></Field>
-      <Field label="Deposit" hint="After the order is confirmed."><MoneyInput :model-value="null" name="deposit" placeholder="0.00" disabled /></Field>
+      <Field label="Deposit" hint="After the order is confirmed."><MoneyInput :model-value="null" name="deposit" :placeholder="money(0)" disabled /></Field>
     </div>
   </section>
 
