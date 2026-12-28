@@ -52,16 +52,19 @@ test('in a Field group the legend is the name, and required and error reach the 
 
 test('too little room: the tight form, and back once the widest word fits again', async () => {
   const view = mount(SegmentedControl as Component, () => ({ modelValue: 7, options }))
-  let width = 300
-  Object.defineProperty(group(view.root), 'offsetWidth', { get: () => width })
-  // The widest segment takes 110 px: three of them need 330.
-  for (const [index, segment] of [...view.root.querySelectorAll('label')].entries()) Object.defineProperty(segment, 'scrollWidth', { get: () => [100, 110, 90][index] })
-  const tight = async (room: number) => {
-    width = room
+  // Its box: 330 px with every word in one line, else the room it is given.
+  let room = 300
+  Object.defineProperty(group(view.root), 'offsetWidth', { get: () => (group(view.root).hasAttribute('data-measured') ? 330 : Math.min(room, 330)) })
+  const tight = async (now: number) => {
+    room = now
     TestResizeObserver.last!.report()
+    await new Promise(requestAnimationFrame)
     await nextTick()
     return group(view.root).hasAttribute('data-tight')
   }
   expect([await tight(300), await tight(320), await tight(330), await tight(329)]).toEqual([true, true, false, false])
   expect(await tight(320)).toBe(true)
+  // The same width in both forms, so that the form never decides about itself.
+  expect(group(view.root).style.getPropertyValue('--ui-segmented-needed')).toBe('330px')
+  expect(group(view.root).hasAttribute('data-measured')).toBe(false)
 })

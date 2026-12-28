@@ -46,25 +46,25 @@ const urgency = ref<'low' | 'normal' | 'high'>()
     </div>
   </section>
   <section>
-    <h2>Icons with their words</h2>
+    <h2>The same with words</h2>
     <SegmentedControl v-model="view" label="View" :options="views" />
   </section>
   <section>
-    <h2>With counts, small</h2>
+    <h2>Messages with their counts</h2>
     <SegmentedControl v-model="shown" label="Messages" size="sm" :options="inbox" />
   </section>
   <section>
-    <h2>In a form, as wide as the field</h2>
+    <h2>How urgent it is, in a form</h2>
     <Field label="Urgency" group required class="form" :error="urgency ? undefined : 'Choose how urgent it is.'">
       <SegmentedControl v-model="urgency" name="urgency" block :options="[{ value: 'low', label: 'Can wait' }, { value: 'normal', label: 'This week' }, { value: 'high', label: 'Today' }]" />
     </Field>
   </section>
   <section>
-    <h2>Too little room for the words</h2>
+    <h2>In a narrow column</h2>
     <div class="narrow"><SegmentedControl v-model="view" label="View" :options="views" /></div>
   </section>
   <section>
-    <h2>Not to be changed</h2>
+    <h2>One period without data, and all locked</h2>
     <div class="toolbar">
       <SegmentedControl model-value="week" label="Period" :options="[{ value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }, { value: 'year', label: 'Year', disabled: true }]" />
       <SegmentedControl model-value="week" label="Period" disabled :options="periods" />

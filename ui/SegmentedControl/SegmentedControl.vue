@@ -45,26 +45,34 @@ async function choose(value: Value): Promise<void> {
 }
 
 // Too little room for the widest segment: the icon goes above its word and both get smaller. `needed`
-// is the width at which everything fits again.
+// is its width with every word in one line, measured in one go with the room it has now.
+const needed = ref(0)
 const tight = ref(false)
-let needed = 0
 let observer: ResizeObserver | undefined
 function fit(): void {
   const box = root.value
-  if (!box || box.offsetWidth === 0) return
-  if (tight.value) { tight.value = box.offsetWidth < needed; return }
-  const widest = Math.max(...[...box.querySelectorAll('label')].map(segment => segment.scrollWidth))
-  needed = Math.ceil(widest * props.options.length)
-  tight.value = needed > box.offsetWidth + 1
+  const room = box?.offsetWidth
+  if (!box || !room) return
+  box.toggleAttribute('data-measured', true)
+  needed.value = box.offsetWidth
+  box.toggleAttribute('data-measured', false)
+  tight.value = needed.value > room + 1
 }
 onMounted(() => {
+  fit()
   if (typeof ResizeObserver === 'undefined' || !root.value) return
-  observer = new ResizeObserver(fit)
+  // In the next frame: the other form is higher when a word breaks, and an observer that changes what it observes reports an error.
+  observer = new ResizeObserver(() => requestAnimationFrame(fit))
   observer.observe(root.value)
+  // Another face has other widths, and in a `block` the box does not change with it.
+  document.fonts?.addEventListener('loadingdone', fit)
 })
-onBeforeUnmount(() => observer?.disconnect())
-// Other words, another width: measured again from the start.
-watch(() => [props.options, props.iconOnly, props.size], async () => { tight.value = false; await nextTick(); fit() }, { deep: true, flush: 'post' })
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  document.fonts?.removeEventListener('loadingdone', fit)
+})
+// Other words, another width.
+watch(() => [props.options, props.iconOnly, props.size], fit, { deep: true, flush: 'post' })
 </script>
 
 <template>
@@ -77,7 +85,7 @@ watch(() => [props.options, props.iconOnly, props.size], async () => { tight.val
     :data-block="block || undefined"
     :data-tight="tight || undefined"
     :data-slides="slides || undefined"
-    :style="{ '--ui-segmented-n': options.length, '--ui-segmented-at': Math.max(0, at) }"
+    :style="{ '--ui-segmented-n': options.length, '--ui-segmented-at': Math.max(0, at), '--ui-segmented-needed': needed ? `${needed}px` : undefined }"
   >
     <span v-if="at >= 0" class="ui-segmented__marker" :data-disabled="disabled || undefined" />
     <label v-for="option in options" :key="option.value" class="ui-segmented__segment" :data-disabled="disabled || option.disabled || undefined">
@@ -111,13 +119,18 @@ watch(() => [props.options, props.iconOnly, props.size], async () => { tight.val
   display: inline-grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
+  /* In a row that does not wrap it gives way, as far as short words can be read. */
+  min-width: min(100%, var(--ui-segmented-needed, 100%), calc(var(--ui-segmented-n) * 3.75rem));
   max-width: 100%;
   min-height: var(--_height);
   font-size: var(--ui-text-sm);
   font-weight: var(--ui-weight-medium);
 }
-.ui-segmented[data-size="sm"] { --_height: var(--ui-control-h-sm); --_pad: var(--ui-space-2); font-size: var(--ui-text-xs); }
-.ui-segmented[data-block], .ui-segmented[data-tight] { display: grid; width: 100%; }
+.ui-segmented[data-size="sm"] { --_height: var(--ui-control-h-sm); font-size: var(--ui-text-xs); }
+/* As wide as it would like to be in both forms, or the room would change with the form. */
+.ui-segmented[data-tight] { display: grid; width: min(100%, var(--ui-segmented-needed)); }
+.ui-segmented[data-block] { display: grid; width: 100%; }
+.ui-segmented[data-measured] { width: max-content; min-width: 0; max-width: none; }
 /* The legend of a Field group leaves no gap of its own. */
 legend + .ui-segmented { margin-block-start: var(--ui-space-1); }
 .ui-segmented::before {
@@ -171,7 +184,8 @@ legend + .ui-segmented { margin-block-start: var(--ui-space-1); }
 .ui-segmented__control { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
 .ui-segmented__count { color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
 
-.ui-segmented[data-tight] > .ui-segmented__segment { flex-direction: column; gap: 0; padding: var(--ui-space-1); font-size: var(--ui-text-xs); white-space: normal; text-wrap: balance; }
+.ui-segmented[data-tight]:not([data-measured]) > .ui-segmented__segment { flex-direction: column; gap: 0; padding: var(--ui-space-1); font-size: var(--ui-text-xs); white-space: normal; text-wrap: balance; hyphens: auto; overflow-wrap: anywhere; }
+.ui-segmented__label { max-width: 100%; }
 
 /* Ground of a segment under the pointer, inside the frame. */
 .ui-segmented__segment::before {
