@@ -15,7 +15,7 @@ describe('createMarkdownRenderer', () => {
     expect(html).toContain('checked')
     expect(html).toContain('<table>')
     expect(html).toContain('<span>js</span>')
-    expect(html).toContain('<pre><code>x &lt; 1\n</code></pre>')
+    expect(html).toContain('<pre class="ui-fade-x"><code>x &lt; 1\n</code></pre>')
   })
 
   test('drops script URLs and event handlers', () => {
@@ -119,4 +119,15 @@ describe('what a reader sees', () => {
 
 test('escapeHtml', () => {
   expect(escapeHtml(`<a href="x">'&'</a>`)).toBe('&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;')
+})
+
+describe('notes', () => {
+  test('a quote that begins with its kind is a note with a sign and a word; anything else stays a quote', () => {
+    const html = render('> [!WARNING]\n> The *old* key stops today.\n> - [ ] change it', { notes: { warning: 'Achtung' } })
+    expect(html).toContain('<div class="ui-markdown__note" data-kind="warning"><svg')
+    expect(html).toContain('<p class="ui-markdown__note-name">Achtung</p><p>The <em>old</em> key stops today.</p>')
+    expect(html).toContain('ui-markdown__task')
+    expect(render('> [!tip]\n> a')).toContain('data-kind="tip"')
+    for (const quote of ['> [!SHOUT]\n> a', '> so [!NOTE]', '> [!NOTE] in a line']) expect(render(quote)).toStartWith('<blockquote>')
+  })
 })

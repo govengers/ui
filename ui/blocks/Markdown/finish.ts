@@ -1,10 +1,25 @@
 // What HTML out of a renderer cannot do by itself: a scrolling table or code block takes the focus only
-// while there is something to scroll, code gets its copy button, boxes can be ticked.
-import { nextTick, onBeforeUnmount, onMounted, shallowRef, watch, type Ref } from 'vue'
+// while there is something to scroll, code gets its copy button, boxes can be ticked, pictures opened.
+import { nextTick, onBeforeUnmount, onMounted, shallowRef, useId, watch, type Ref } from 'vue'
 
 export interface CopySpot { key: number; place: HTMLElement; code: string }
 
-export function useFinish(root: Readonly<Ref<HTMLElement | null>>, options: { blocks: () => unknown; editable: () => boolean; task: (index: number, done: boolean) => void }) {
+/** A picture of the text, as Lightbox takes it. */
+export interface MarkdownPicture { id: string; name: string; src: string; alt: string }
+
+export interface FinishOptions {
+  blocks: () => unknown
+  editable: () => boolean
+  task: (index: number, done: boolean) => void
+  /** Its pictures are buttons. */
+  opens: () => boolean
+  open: (id: string, pictures: MarkdownPicture[]) => void
+  /** What the button is called. */
+  openName: (name: string) => string
+}
+
+export function useFinish(root: Readonly<Ref<HTMLElement | null>>, options: FinishOptions) {
+  const uid = useId()
   const copies = shallowRef<CopySpot[]>([])
   const keys = new WeakMap<Element, number>()
   let next = 0
@@ -12,6 +27,18 @@ export function useFinish(root: Readonly<Ref<HTMLElement | null>>, options: { bl
   let held = -1
 
   const boxes = (): HTMLInputElement[] => [...root.value?.querySelectorAll<HTMLInputElement>('.ui-markdown__task input') ?? []]
+
+  /** A picture in a link leads where the link does. */
+  const pictures = (): HTMLImageElement[] => [...root.value?.querySelectorAll<HTMLImageElement>('img[src]') ?? []].filter((picture) => !picture.closest('a'))
+  function setPictures(): void {
+    pictures().forEach((picture, index) => {
+      if (!options.opens()) return ['role', 'tabindex', 'aria-label', 'data-lightbox'].forEach((name) => picture.removeAttribute(name))
+      picture.tabIndex = 0
+      picture.setAttribute('role', 'button')
+      picture.setAttribute('aria-label', options.openName(picture.alt))
+      picture.dataset['lightbox'] = `${uid}-${index}`
+    })
+  }
 
   const scrollers = (): HTMLElement[] => [...root.value?.querySelectorAll<HTMLElement>('.ui-markdown__table, pre') ?? []]
   let observer: ResizeObserver | undefined
@@ -33,6 +60,7 @@ export function useFinish(root: Readonly<Ref<HTMLElement | null>>, options: { bl
     }
     boxes()[held]?.focus({ preventScroll: true })
     held = -1
+    setPictures()
     // Most texts have nothing that scrolls, and a thread shows hundreds of them.
     if (!observer && root.value && scrollers().length > 0) {
       observer = new ResizeObserver(measure)
@@ -41,8 +69,19 @@ export function useFinish(root: Readonly<Ref<HTMLElement | null>>, options: { bl
     measure()
   }
 
+  function openPicture(target: EventTarget | null): boolean {
+    const all = pictures()
+    const picture = options.opens() ? all.find((each) => each === target) : undefined
+    if (picture) options.open(picture.dataset['lightbox']!, all.map((each) => ({ id: each.dataset['lightbox']!, name: each.alt || each.title || each.src.split('/').at(-1)!, src: each.src, alt: each.alt })))
+    return picture !== undefined
+  }
+  function onKeydown(event: KeyboardEvent): void {
+    if ((event.key === 'Enter' || event.key === ' ') && openPicture(event.target)) event.preventDefault()
+  }
+
   /** The text is the page's: the box shows what it says, not what was pressed. */
   function onClick(event: MouseEvent): void {
+    if (openPicture(event.target)) return
     const index = boxes().indexOf(event.target as HTMLInputElement)
     if (index < 0) return
     event.preventDefault()
@@ -53,7 +92,7 @@ export function useFinish(root: Readonly<Ref<HTMLElement | null>>, options: { bl
   }
 
   onMounted(finish)
-  watch([options.blocks, options.editable], finish, { flush: 'post' })
+  watch([options.blocks, options.editable, options.opens], finish, { flush: 'post' })
   onBeforeUnmount(() => observer?.disconnect())
-  return { copies, onClick }
+  return { copies, onClick, onKeydown }
 }

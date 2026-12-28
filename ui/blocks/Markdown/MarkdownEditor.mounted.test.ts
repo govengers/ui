@@ -1,10 +1,12 @@
 // MarkdownEditor mounted (D69): file drops, uploads in flight, mention answers and the format keys.
 import { afterEach, describe, expect, test } from 'bun:test'
-import { defineComponent, h, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { createApp, defineComponent, h, ref, type Component } from 'vue'
+import { createI18n, useI18n } from 'vue-i18n'
 import { uploads, type FileItem } from '../../../demo/src/fake/api'
 import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
+import { messages } from '../../messages'
 import MarkdownEditor, { type MentionOption } from './MarkdownEditor.vue'
+import MarkdownView, { type MarkdownPicture } from './MarkdownView.vue'
 
 let editor: Mounted | undefined
 afterEach(() => {
@@ -229,4 +231,46 @@ test('a task is ticked in the preview and written into the text', async () => {
   await settle(1)
   expect(value.value).toBe('- [ ] one\n- [x] two')
   expect(boxes().map((box) => box.checked)).toEqual([false, true])
+})
+
+test('a comment box without uploads stands in an app without livewire, and a function can send its pictures', async () => {
+  const root = document.body.appendChild(document.createElement('div'))
+  const value = ref('')
+  const app = createApp({ render: () => h(MarkdownEditor as Component, { name: 'c', modelValue: value.value, 'onUpdate:modelValue': (next: string) => (value.value = next), upload: async (file: File) => `/files/${file.name}` }) })
+  app.use(createI18n({ legacy: false, locale: 'en', messages })).mount(root)
+  drop(area(root), [new File(['x'], 'sill.png', { type: 'image/png' })])
+  await settle(6)
+  expect(value.value).toBe('![sill.png](/files/sill.png)')
+  // What was refused is read by the time somebody types on.
+  drop(area(root), [new File(['x'], 'plan.dwg', { type: 'image/vnd.dwg' })])
+  await settle(1)
+  expect(root.querySelector('[role="alert"]')?.textContent).toContain('plan.dwg')
+  area(root).dispatchEvent(new Event('input', { bubbles: true }))
+  await settle(1)
+  expect(root.querySelector('[role="alert"]')?.textContent).toBe('')
+  app.unmount()
+  root.remove()
+})
+
+test('quote puts what somebody wrote under the text, the caret below it', async () => {
+  const value = ref('Hello')
+  let exposed: { quote: (said: string) => Promise<void> } | undefined
+  const { root } = mount(MarkdownEditor, () => ({ name: 'c', modelValue: value.value, 'onUpdate:modelValue': (next: string) => (value.value = next), ref: (instance: unknown) => { exposed = instance as typeof exposed } }))
+  await exposed!.quote('Two are scratched.\n\n- one\n')
+  await settle(1)
+  expect(value.value).toBe('Hello\n\n> Two are scratched.\n>\n> - one\n\n')
+  expect([document.activeElement === area(root), area(root).selectionStart]).toEqual([true, value.value.length])
+})
+
+test('the pictures of a text are buttons where somebody opens them, not those in a link', async () => {
+  const asked: [string, MarkdownPicture[]][] = []
+  const { root } = mount(MarkdownView, () => ({ source: '![The sill](/a.png)\n\n[![Logo](/b.png)](/home)\n\n![](/c.png)', enlarge: true, onPicture: (id: string, all: MarkdownPicture[]) => asked.push([id, all]) }))
+  const buttons = [...root.querySelectorAll<HTMLElement>('img[role="button"]')]
+  expect(buttons.map((picture) => [picture.getAttribute('aria-label'), picture.tabIndex])).toEqual([['Open the picture: The sill', 0], ['Open the picture', 0]])
+  expect(key(buttons[1]!, 'Enter').defaultPrevented).toBe(true)
+  buttons[0]!.click()
+  expect(asked.map(([id]) => id)).toEqual([buttons[1]!.dataset['lightbox']!, buttons[0]!.dataset['lightbox']!])
+  expect(asked[0]![1].map(({ name, alt }) => [name, alt])).toEqual([['The sill', 'The sill'], ['c.png', '']])
+  const quiet = mount(MarkdownView, () => ({ source: '![The sill](/a.png)' }))
+  expect(quiet.root.querySelector('img[role], img[tabindex]')).toBeNull()
 })

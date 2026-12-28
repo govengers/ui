@@ -6,6 +6,7 @@ import createPurifier, { type WindowLike } from 'dompurify'
 import { Marked, type Token, type Tokens } from 'marked'
 import { icons } from '../../Icon/icons'
 import { closeTail } from './tail'
+import { reading } from './tasks'
 
 const escapes: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
 
@@ -27,7 +28,14 @@ export interface MarkdownText {
   names?: Readonly<Record<string, string>> | undefined
   /** The text is still being written: an open mark at its end is closed, half a link shows its words only. */
   streaming?: boolean | undefined
+  /** The words of a note that begins with `[!WARNING]`, by its kind. */
+  notes?: Partial<Record<NoteKind, string>> | undefined
 }
+
+const noteKinds = ['note', 'tip', 'important', 'warning', 'caution'] as const
+/** The five kinds that GitHub, Obsidian and most assistants write. */
+export type NoteKind = (typeof noteKinds)[number]
+const noteSigns: Record<NoteKind, keyof typeof icons> = { note: 'info', tip: 'lightbulb', important: 'flag', warning: 'triangle-exclamation-point', caution: 'circle-exclamation-point' }
 
 export interface MarkdownRenderer {
   (source: string, text?: MarkdownText): string
@@ -90,7 +98,7 @@ function createParser(origin: string, options: MarkdownRendererOptions, decode: 
   let shift = 0
   // A dedicated instance: the module singleton can answer a Promise once an async extension is
   // registered anywhere in the app, and v-html then shows "[object Promise]".
-  const parser = new Marked({ async: false, gfm: true, breaks: true })
+  const parser = new Marked(reading)
   parser.use({
     extensions: [{
       name: 'mention',
@@ -125,10 +133,17 @@ function createParser(origin: string, options: MarkdownRendererOptions, decode: 
         const host = foreignHost(href, origin)
         return `<span class="ui-markdown__blocked">${icon('image')}${escapeHtml(words)}${host ? ` (${escapeHtml(host)})` : ''}</span>`
       },
+      blockquote({ tokens, text: words }) {
+        const [mark, name] = /^\s*\[!(\w+)\][ \t]*(?:\n|$)/.exec(words) ?? []
+        const kind = noteKinds.find((each) => each === name?.toLowerCase())
+        if (mark === undefined || kind === undefined) return `<blockquote>${this.parser.parse(tokens)}</blockquote>\n`
+        const inner = this.parser.parse(parser.lexer(words.slice(mark.length)))
+        return `<div class="ui-markdown__note" data-kind="${kind}">${icon(noteSigns[kind])}<div><p class="ui-markdown__note-name">${escapeHtml(text.notes?.[kind] ?? kind)}</p>${inner}</div></div>\n`
+      },
       code({ text: code, lang }) {
         const language = /^[\w+#.-]+/.exec(lang ?? '')?.[0] ?? ''
         const inner = (language && options.highlight?.(code, language)) || escapeHtml(code)
-        return `<div class="ui-markdown__code"><div class="ui-markdown__code-head"><span>${escapeHtml(language)}</span><span class="ui-markdown__copy"></span></div><pre><code>${inner}\n</code></pre></div>\n`
+        return `<div class="ui-markdown__code"><div class="ui-markdown__code-head"><span>${escapeHtml(language)}</span><span class="ui-markdown__copy"></span></div><pre class="ui-fade-x"><code>${inner}\n</code></pre></div>\n`
       },
       listitem(item) {
         if (!item.task) return `<li>${this.parser.parse(item.tokens)}</li>\n`

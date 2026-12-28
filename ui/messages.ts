@@ -1059,6 +1059,14 @@ export const messages = {
       treeFailed: '{name} could not be read.',
       treeEmpty: 'Empty',
       treeTop: 'the top level',
+      // Markdown
+      noteNote: 'Note',
+      noteTip: 'Tip',
+      noteImportant: 'Important',
+      noteWarning: 'Warning',
+      noteCaution: 'Caution',
+      openPicture: 'Open the picture',
+      openPictureOf: 'Open the picture: {name}',
     },
   },
   de: {
@@ -2118,6 +2126,14 @@ export const messages = {
       treeFailed: '{name} ließ sich nicht lesen.',
       treeEmpty: 'Leer',
       treeTop: 'die oberste Ebene',
+      // Markdown
+      noteNote: 'Hinweis',
+      noteTip: 'Tipp',
+      noteImportant: 'Wichtig',
+      noteWarning: 'Achtung',
+      noteCaution: 'Vorsicht',
+      openPicture: 'Bild groß zeigen',
+      openPictureOf: 'Bild groß zeigen: {name}',
     },
   },
 } as const

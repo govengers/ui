@@ -3,7 +3,7 @@ name: Markdown
 tier: block
 group: Input
 line: Formatted text: a safe viewer and an editor
-intent: [rich text, comment box, mention, task list, markdown, render markdown, markdown editor, description editor, paste image, paste table, at mention, code block]
+intent: [rich text, comment box, mention, task list, callout, quote reply, markdown, render markdown, markdown editor, description editor, paste image, paste table, at mention, code block]
 uses: [Button, CopyButton, Field, Icon, Tabs, format, listbox, place]
 livewire: true
 status: ready
@@ -13,7 +13,8 @@ laws: [jakobs-law, postels-law, aesthetic-usability-effect]
 # Markdown
 
 `MarkdownView` shows GitHub-flavoured markdown: headings that fit under the page's own, tables that scroll
-in their place, code with a copy button, tasks that can be ticked, links that say where they lead.
+in their place, code with a copy button, tasks that can be ticked, notes and warnings, pictures that open
+large, links that say where they lead.
 `MarkdownEditor` is one box to write it in, with tools, a preview of the same height, pictures, tables out
 of a spreadsheet and people after an `@`. Two dependencies: `marked` renders, `dompurify` sanitises.
 
@@ -24,6 +25,7 @@ of a spreadsheet and people after an `@`. Two dependencies: `marked` renders, `d
 
 ## Use something else when
 
+- A notice of the page itself: [Banner](../../Banner/Banner.md).
 - Plain text: [Textarea](../../Textarea/Textarea.md).
 - What was said and done to a record, with the comments: [Activity](../Activity/Activity.md), which takes a
   `MarkdownView` for the text.
@@ -60,14 +62,20 @@ and `tasks.ts`; `bun add marked dompurify`.
 | `source` | `string` | required | the markdown; a prop, never a slot |
 | `headingLevel` | `1 \| 2 \| 3 \| 4 \| 5 \| 6` | `3` | the level the highest heading of the text takes, one under the heading it stands under; its size stays |
 | `names` | `Record<string, string>` | none | who is meant by an `@`: `{ ada: 'Ada Winterfeld' }`; an `@` that is not in it stays as it is |
-| `streaming` | `boolean` | `false` | the text is still being written: an open `**` is closed, half a link shows its words, the first line of a table waits for the second |
+| `streaming` | `boolean` | `false` | the text is still being written: what is open at its end is closed, half a link shows its words, a table waits for the line under its head. No mark flashes by |
 | `editable` | `boolean` | `false` | its tasks can be ticked |
+| `enlarge` | `boolean` | `false` | its pictures are buttons, but not one that is a link |
 
 | Event | Payload | When |
 |-------|---------|------|
 | `task` | `index: number, done: boolean` | a task was pressed; `text = setTask(text, index, done)` of `tasks.ts` writes it down. The box shows what the text says, so nothing changes until you do |
+| `picture` | `id: string, pictures: MarkdownPicture[]` | a picture was pressed. The list are the `items` of a [Lightbox](../Lightbox/Lightbox.md), the id its `v-model`; it grows out of the picture and goes back into it |
 
-`countTasks(text)` answers `{ done, total }` for "2 of 5" beside a title.
+`countTasks(text)` answers `{ done, total }` for "2 of 5" beside a title. Both ask the parser what a task is, so
+the one that is ticked is always the one that was pressed.
+
+A quote that begins with `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]` on a line of its own is a
+note, as on GitHub: a sign, the word in the reader's language, a quiet ground. Only the last three have a colour.
 
 Safety: raw HTML in the source is shown as text, never parsed; DOMPurify drops script URLs and
 event handlers; images load only from the page's own origin (relative or absolute, judged by the
@@ -90,9 +98,9 @@ another address than it leads to, the real host stands behind it.
 | `placeholder` | `string` | none | |
 | `disabled` | `boolean` | `false` | |
 | `limit` | `number` | none | most characters: counted in the Field, nothing is cut off |
-| `upload` | `UploadTarget<Params, Response, string>` | none | e.g. `uploads.uploadFile`; its `image/*` content types switch images on |
+| `upload` | `UploadTarget<Params, Response, string> \| SendPicture<Response>` | none | e.g. `uploads.uploadFile`, whose `image/*` content types switch images on, or `(file, { signal, onProgress }) => Promise` for png, jpeg, gif and webp |
 | `uploadParams` | `Params` | `{}` | the upload's parameters |
-| `imageUrl` | `(response) => string` | none | the URL an uploaded image is shown from; required with `upload` |
+| `imageUrl` | `(response) => string` | none | the URL an uploaded image is shown from; required, unless `upload` is a function that answers the URL |
 | `maxSize` | `number` | none | bytes per image; larger ones are said in the foot |
 | `mentions` | `(query) => MentionOption[] \| Promise<MentionOption[]>` | none | suggestions for the text after `@`: `{ value, label, hint? }`; `value` is inserted; a rejection shows none |
 | `names` | `Record<string, string>` | none | who is meant by an `@` that stands in the text already, for the preview |
@@ -106,7 +114,8 @@ another address than it leads to, the real host stands behind it.
 |------|---------|
 | `actions` | the buttons that send the text, at the end of the box: a primary Button of size `sm` |
 
-It exposes `focus()`. Attributes (`aria-label`, `data-*`) land on the textarea, `class` and `style` on the
+It exposes `focus()` and `quote(text)`, which puts what somebody else wrote under the text as a quote, the caret
+below it: a Quote button beside each comment. Attributes (`aria-label`, `data-*`) land on the textarea, `class` and `style` on the
 box; inside a `Field` the label and hint reach the textarea.
 
 ## Keys
@@ -130,7 +139,7 @@ of the `@`; the mark under Write and Preview slides, and the box keeps its heigh
 ## With livewire
 
 `MarkdownEditor` uploads through the provided pair's `Client.upload` (multipart with the file name), like
-`FileUpload`, one image after the other. The foot names it, says how far it is and can cancel it; when it is
+`FileUpload`, one image after the other. Without `upload`, or with a function, it needs no pair. The foot names it, says how far it is and can cancel it; when it is
 there it stands on a line of its own where it was put in, however much was written meanwhile. Once `upload`
 is set every file drop is the editor's: files of another type are named in the foot, never opened by the
 browser in the tab, which would lose the text. Mentions are the page's: a `connection.query` on its users
@@ -154,7 +163,9 @@ The textarea is the field named by `name`; the tools are a `toolbar` of named bu
 - The renderer is bound to `window` once per app; under SSR (no `window`) or a window without a
   working DOM it shows the escaped text, never unsanitised HTML (`createMarkdownRenderer` in
   `markdown.ts` takes any window, or none).
-- Code is not coloured. `createMarkdownRenderer(window, { highlight: (code, language) => html })` is the
+- Show a text nobody can change any more with `MarkdownView`: a disabled editor shows its asterisks.
+- There are no footnotes, no formulas and no diagrams: their source stands there as text.
+- Code is not coloured, and runs from left to right in every language. `createMarkdownRenderer(window, { highlight: (code, language) => html })` is the
   place for a highlighter; its HTML is sanitised with the rest.
 - Paragraphs, headings, lists and quotes stop at `--ui-measure` (65ch, about 70 characters); code, tables
   and pictures take the full width. A narrower container wins.

@@ -10,6 +10,9 @@ export interface Picture {
   percent: number | undefined
 }
 
+/** Sends one picture another way than through livewire. `SendFile` of FileUpload fits. */
+export type SendPicture<Response> = (file: File, options: { signal: AbortSignal; onProgress: (sent: number, total: number | null) => void }) => Promise<Response>
+
 export interface PicturesOptions {
   text: Readonly<Ref<string>>
   /** Sends the file and answers the address it is shown from. */

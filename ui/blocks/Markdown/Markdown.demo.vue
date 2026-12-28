@@ -1,10 +1,15 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue'
+import { onBeforeUnmount, ref, useTemplateRef } from 'vue'
 import Button from '../../Button/Button.vue'
 import { uploads, type FileItem } from '@/fake/api'
-import MarkdownEditor, { type MentionOption } from './MarkdownEditor.vue'
-import MarkdownView from './MarkdownView.vue'
+import bench from '@/pictures/sash-on-bench.webp'
+import sill from '@/pictures/sill-rot.webp'
+import DescriptionList from '../../DescriptionList/DescriptionList.vue'
 import Field from '../../Field/Field.vue'
+import Icon from '../../Icon/Icon.vue'
+import Lightbox from '../Lightbox/Lightbox.vue'
+import MarkdownEditor, { type MentionOption } from './MarkdownEditor.vue'
+import MarkdownView, { type MarkdownPicture } from './MarkdownView.vue'
 import { setTask } from './tasks'
 
 // ---- a note ----
@@ -16,12 +21,30 @@ The van comes on **Tuesday at 07:30**. @leila has the keys, the plan of the shel
 - [x] Book the lift for the morning
 - [ ] Photograph the maps before they are rolled
 
+> [!IMPORTANT]
+> The lift carries 450 kg: one shelf of the map cabinet at a time.
+
 | Room | Boxes | Weight |
 |------|------:|-------:|
 | Reading room | 34 | 612 kg |
 | Map cabinet | 9 | 148.5 kg |
 | Cellar | 71 | 1,420 kg |`)
 const names = { leila: 'Leila Farhat', tom: 'Tom Wessels' }
+
+// ---- with pictures ----
+const report = `The sill of the north window is soft over a length of 40 cm. The frame above it is sound.
+
+![Rotten wood under the sill, opened with a chisel](${sill})
+
+New oak is in since Thursday; the sash gets its second coat on the bench.
+
+![The sash on the bench with a new lower rail](${bench})`
+const shown = ref<string>()
+const pictures = ref<MarkdownPicture[]>([])
+function open(id: string, all: MarkdownPicture[]): void {
+  pictures.value = all
+  shown.value = id
+}
 
 // ---- a wide table ----
 const wide = `| Date | From | What was agreed | Owner | Amount | Status |
@@ -31,7 +54,10 @@ const wide = `| Date | From | What was agreed | Owner | Amount | Status |
 | 18.12.2026 | Hafenkontor | Waiting time of the driver, 45 minutes | Tom Wessels | 62.25 EUR | overdue |`
 
 // ---- code ----
-const steps = `1. Stop the import, so that nothing is written twice:
+const steps = `> [!CAUTION]
+> The second step cannot be taken back. Copy the table first.
+
+1. Stop the import, so that nothing is written twice:
    \`\`\`bash
    systemctl stop import.timer
    \`\`\`
@@ -77,7 +103,8 @@ const foreign = `Please confirm the new account at [https://meine-bank.example](
 // ---- the editor ----
 const comment = ref('The frames for the maps are here, @tom. Two are scratched:\n\n- the large one at the lower edge\n- the round one, on the glass\n')
 const reply = ref('')
-const sent = ref<string[]>(['> Two are scratched\n\nI ask for a replacement of the large one. The scratch on the glass can be polished.'])
+const answering = useTemplateRef('answering')
+const sent = ref<string[]>(['I ask for a replacement of the large one. The scratch on the glass can be polished.'])
 function send(): void {
   if (reply.value.trim() === '') return
   sent.value.push(reply.value)
@@ -96,6 +123,11 @@ const imageUrl = (file: FileItem): string => file.url ?? ''
   <section>
     <h2>A note with tasks and a table</h2>
     <MarkdownView :source="note" :names="names" editable @task="(index, done) => (note = setTask(note, index, done))" />
+  </section>
+  <section class="narrow">
+    <h2>A report whose pictures open</h2>
+    <MarkdownView :source="report" enlarge @picture="open" />
+    <Lightbox v-model="shown" :items="pictures" label="Pictures of the north window" />
   </section>
   <section>
     <h2>A table wider than its place</h2>
@@ -122,23 +154,27 @@ const imageUrl = (file: FileItem): string => file.url ?? ''
   </section>
   <section class="narrow">
     <h2>A reply, sent from the same box</h2>
-    <MarkdownView v-for="(text, index) in sent" :key="index" :source="text" />
-    <MarkdownEditor v-model="reply" name="reply" size="sm" aria-label="Reply" placeholder="Reply to Tom" :mentions="mentions" :names="names" @submit="send">
+    <div v-for="(text, index) in sent" :key="index" class="said">
+      <MarkdownView :source="text" />
+      <Button size="sm" variant="ghost" @click="answering?.quote(text)"><template #icon><Icon name="quote" /></template>Quote</Button>
+    </div>
+    <MarkdownEditor ref="answering" v-model="reply" name="reply" size="sm" aria-label="Reply" placeholder="Reply to Tom" :mentions="mentions" :names="names" @submit="send">
       <template #actions><Button size="sm" variant="primary" :disabled="reply.trim() === ''" @click="send">Reply</Button></template>
     </MarkdownEditor>
   </section>
   <section class="narrow">
-    <h2>Too long, and locked</h2>
+    <h2>Too long, and signed</h2>
     <Field label="Summary" hint="Printed on the label.">
       <MarkdownEditor model-value="Maps of the **harbour**, 1880 to 1931, rolled, with two frames. Keep dry and away from light." name="summary" size="sm" :limit="60" />
     </Field>
-    <Field label="Condition report">
-      <MarkdownEditor model-value="Signed on 14.12.2026. *Nothing can be changed any more.*" name="locked" size="sm" disabled />
-    </Field>
+    <DescriptionList stacked :items="[{ key: 'condition', label: 'Condition report', value: 'signed', wide: true }]">
+      <template #value-condition><MarkdownView source="Two frames are scratched, the maps are **dry and flat**. *Signed on 14.12.2026.*" /></template>
+    </DescriptionList>
   </section>
 </template>
 
 <style scoped>
 .narrow { max-width: 40rem; display: grid; gap: var(--ui-space-4); }
+.said { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--ui-space-4); }
 .again { margin-block-start: var(--ui-space-4); }
 </style>

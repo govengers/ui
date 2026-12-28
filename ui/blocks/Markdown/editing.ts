@@ -183,6 +183,14 @@ export function ownLine(text: string, at: number, insert: string, apart = false)
   return { from: at, to: at, insert: all, start: at + all.length, end: at + all.length }
 }
 
+/** What somebody else wrote, as a quote to answer to: at the end, the caret under it. */
+export function quoteMarkdown(text: string, said: string): Replacement {
+  const lines = said.trim().split('\n').map((line) => (line.trim() === '' ? '>' : `> ${line}`)).join('\n')
+  const start = text.trimEnd().length
+  const insert = `${start === 0 ? '' : '\n\n'}${lines}\n\n`
+  return { from: start, to: text.length, insert, start: start + insert.length, end: start + insert.length }
+}
+
 /** Where a place in the text stands after the text around it changed. */
 export function placeAfter(at: number, before: string, after: string): number {
   let same = 0

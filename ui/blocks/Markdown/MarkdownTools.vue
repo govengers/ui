@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The tools of MarkdownEditor: one stop for the Tab key, the arrows walk inside. What is on at the
-// caret shows as pressed. On a narrow box the row scrolls sideways instead of breaking into two.
+// caret shows as pressed. On a narrow box the formats scroll sideways instead of breaking into two, and
+// picture and preview stay at the end, where they are seen.
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../Button/Button.vue'
@@ -40,8 +41,8 @@ const formats: { name: Format; icon: IconName; label: string; key?: string }[] =
   { name: 'numbers', icon: 'list-ordered', label: 'ui.numberedList' },
   { name: 'tasks', icon: 'list-checks', label: 'ui.taskList' },
 ]
-const tools = computed((): Tool[] => [
-  ...(props.preview ? [] : formats.map((tool) => ({ ...tool, ...(tool.name === 'link' ? {} : { pressed: props.active.has(tool.name) }), act: () => emit('format', tool.name) }))),
+const marks = computed((): Tool[] => (props.preview ? [] : formats.map((tool) => ({ ...tool, ...(tool.name === 'link' ? {} : { pressed: props.active.has(tool.name) }), act: () => emit('format', tool.name) }))))
+const others = computed((): Tool[] => [
   ...(props.pictures && !props.preview ? [{ name: 'picture' as const, icon: 'image' as const, label: 'ui.insertImage', act: () => emit('picture') }] : []),
   ...(props.preview === undefined ? [] : [{ name: 'preview' as const, icon: 'eye' as const, label: 'ui.preview', pressed: props.preview, act: () => emit('preview') }]),
 ])
@@ -67,30 +68,36 @@ function onFocusin(event: FocusEvent): void {
   stop.value = Math.max(0, buttons().indexOf(event.target as HTMLElement))
 }
 
-defineExpose({ focus: () => buttons()[Math.min(stop.value, tools.value.length - 1)]?.focus() })
+/** After the preview took the formats away the stop is on what is left. */
+const at = computed(() => Math.min(stop.value, marks.value.length + others.value.length - 1))
+defineExpose({ focus: () => buttons()[at.value]?.focus() })
 </script>
 
 <template>
-  <div ref="row" role="toolbar" class="ui-markdown-tools ui-fade-x" :aria-label="t('ui.formatting')" @keydown="onKeydown" @focusin="onFocusin">
-    <Button
-      v-for="(tool, index) in tools"
-      :key="tool.name"
-      variant="ghost"
-      size="sm"
-      :tabindex="index === Math.min(stop, tools.length - 1) ? 0 : -1"
-      :label="tool.key ? `${t(tool.label)} (${shortcut(tool.key)})` : t(tool.label)"
-      :aria-keyshortcuts="tool.key ? `Control+${tool.key} Meta+${tool.key}` : undefined"
-      :aria-pressed="tool.pressed"
-      :disabled="disabled"
-      @mousedown.prevent
-      @click="tool.act"
-    >
-      <template #icon><Icon :name="tool.icon" /></template>
-    </Button>
+  <div ref="row" role="toolbar" class="ui-markdown-tools" :aria-label="t('ui.formatting')" @keydown="onKeydown" @focusin="onFocusin">
+    <div v-for="(group, side) in [marks, others]" v-show="group.length > 0" :key="side" class="ui-markdown-tools__group" :class="{ 'ui-fade-x': side === 0 }">
+      <Button
+        v-for="(tool, index) in group"
+        :key="tool.name"
+        variant="ghost"
+        size="sm"
+        :tabindex="side * marks.length + index === at ? 0 : -1"
+        :label="tool.key ? `${t(tool.label)} (${shortcut(tool.key)})` : t(tool.label)"
+        :aria-keyshortcuts="tool.key ? `Control+${tool.key} Meta+${tool.key}` : undefined"
+        :aria-pressed="tool.pressed"
+        :disabled="disabled"
+        @mousedown.prevent
+        @click="tool.act"
+      >
+        <template #icon><Icon :name="tool.icon" /></template>
+      </Button>
+    </div>
   </div>
 </template>
 
 <style scoped>
-.ui-markdown-tools { display: flex; min-width: 0; gap: var(--ui-space-1); overflow-x: auto; scrollbar-width: none; }
-.ui-markdown-tools > * { flex: none; }
+.ui-markdown-tools { display: flex; min-width: 0; gap: var(--ui-space-1); }
+.ui-markdown-tools__group { display: flex; flex: none; gap: var(--ui-space-1); }
+.ui-markdown-tools__group > * { flex: none; }
+.ui-markdown-tools__group:first-child { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 </style>

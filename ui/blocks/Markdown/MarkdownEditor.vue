@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="Params extends object, Response">
 // MarkdownEditor: one box to write markdown in. Write and Preview keep their height; the tools stand
 // over the text and, on a narrow box, under it, near the thumb. Pictures are pasted, dropped or picked
-// and go through the pair's Client.upload; a table or an address in the clipboard becomes markdown.
+// and go through the pair's Client.upload or a function; a table or an address in the clipboard becomes markdown.
 // The text logic is editing.ts and paste.ts, the pictures are pictures.ts, the @ is mentions.ts.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -14,13 +14,13 @@ import Tabs from '../../Tabs/Tabs.vue'
 import { formatBytes } from '../../format'
 import { moveActive } from '../../listbox'
 import { caretPlace, onScreen } from './caret'
-import { applyReplacement, continueList, format, formatsAt, indentList, ownLine, type Format, type Replacement } from './editing'
+import { applyReplacement, continueList, format, formatsAt, indentList, ownLine, quoteMarkdown, type Format, type Replacement } from './editing'
 import MarkdownMentions from './MarkdownMentions.vue'
 import MarkdownTools from './MarkdownTools.vue'
 import MarkdownView from './MarkdownView.vue'
 import { useMentions, type MentionOption } from './mentions'
 import { addressOf, rowsOf, rowsOfTabs, tableMarkdown } from './paste'
-import { usePictures } from './pictures'
+import { usePictures, type SendPicture } from './pictures'
 import { setTask } from './tasks'
 
 defineOptions({ inheritAttrs: false })
@@ -36,10 +36,10 @@ const props = withDefaults(defineProps<{
   disabled?: boolean | undefined
   /** Most characters: counted in the Field, nothing is cut off. */
   limit?: number | undefined
-  /** The upload descriptor, e.g. `uploads.uploadFile`; its image content types enable images. */
-  upload?: UploadTarget<Params, Response, string> | undefined
+  /** The upload descriptor, e.g. `uploads.uploadFile`, or a function that sends one picture; either enables images. */
+  upload?: UploadTarget<Params, Response, string> | SendPicture<Response> | undefined
   uploadParams?: Params | undefined
-  /** The URL an uploaded image is shown from, out of the upload's answer; required with `upload`. */
+  /** The URL an uploaded image is shown from, out of the upload's answer; required unless a function answers the URL itself. */
   imageUrl?: ((response: Response) => string) | undefined
   /** Bytes per image. */
   maxSize?: number | undefined
@@ -63,7 +63,8 @@ defineSlots<{
 
 const { t, locale } = useI18n()
 const { native, box } = useControl()
-const pair = useLivePair()
+/** Only an upload through livewire needs the provided pair: a comment box without pictures stands anywhere. */
+const pair = typeof props.upload === 'object' ? useLivePair() : undefined
 const uid = useId()
 const preview = ref(false)
 const area = ref<HTMLTextAreaElement | null>(null)
@@ -113,6 +114,8 @@ const allNames = computed(() => ({ ...known, ...props.names }))
 
 function onInput(event: Event): void {
   checkLimit()
+  // Read by now: what was refused belongs to the paste before.
+  problems.value = []
   model.value = (event.target as HTMLTextAreaElement).value
   void updateMentions()
 }
@@ -149,17 +152,19 @@ function onKeydown(event: KeyboardEvent): void {
 
 // Images: named in the foot while they are on their way, in the text once they are there.
 
-const imageTypes = computed(() => props.upload?.contentTypes.filter((type) => type.startsWith('image/')) ?? [])
+const drawn = ['image/png', 'image/jpeg', 'image/gif', 'image/webp']
+const imageTypes = computed(() => (typeof props.upload === 'object' ? props.upload.contentTypes.filter((type) => type.startsWith('image/')) : props.upload ? drawn : []))
 const takesImages = computed(() => props.upload !== undefined && imageTypes.value.length > 0 && !props.disabled)
 
 const { list: pictures, add, cancel } = usePictures({
   text: model,
   async send(file, progress, signal) {
-    if (props.upload === undefined || props.imageUrl === undefined) throw new Error('MarkdownEditor: upload needs imageUrl')
-    const response = await pair.value.client.upload(props.upload, props.uploadParams ?? ({} as Params), file, {
-      multipart: true, filename: file.name, signal, onProgress: (loaded, total) => progress(total ? Math.round(loaded / total * 100) : undefined),
-    })
-    return props.imageUrl(response)
+    const onProgress = (loaded: number, total: number | null): void => progress(total ? Math.round(loaded / total * 100) : undefined)
+    const response = typeof props.upload === 'function' ? await props.upload(file, { signal, onProgress })
+      : await pair!.value.client.upload(props.upload!, props.uploadParams ?? ({} as Params), file, { multipart: true, filename: file.name, signal, onProgress })
+    const url = props.imageUrl ? props.imageUrl(response) : response
+    if (typeof url !== 'string') throw new Error('MarkdownEditor: upload needs imageUrl')
+    return url
   },
   put(edit) {
     const element = area.value
@@ -234,7 +239,14 @@ watch(preview, async (on) => {
 }, { flush: 'pre' })
 const modes = computed(() => [{ value: 'write', label: t('ui.write') }, { value: 'preview', label: t('ui.preview') }])
 
-defineExpose({ focus: () => area.value?.focus() })
+/** Puts what somebody else wrote under the text as a quote; the caret stands below it. */
+async function quote(said: string): Promise<void> {
+  preview.value = false
+  await nextTick()
+  replace(quoteMarkdown(model.value, said))
+}
+
+defineExpose({ focus: () => area.value?.focus(), quote })
 </script>
 
 <script lang="ts">

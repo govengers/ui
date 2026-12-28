@@ -5,7 +5,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CopyButton from '../../CopyButton/CopyButton.vue'
-import { useFinish } from './finish'
+import { useFinish, type MarkdownPicture } from './finish'
 import { createMarkdownRenderer } from './markdown'
 
 const props = withDefaults(defineProps<{
@@ -18,27 +18,41 @@ const props = withDefaults(defineProps<{
   streaming?: boolean | undefined
   /** Its tasks can be ticked: `task` says which. */
   editable?: boolean | undefined
+  /** Its pictures can be opened: `picture` says which, and which others there are. */
+  enlarge?: boolean | undefined
 }>(), { headingLevel: 3 })
 
 const emit = defineEmits<{
   /** A task was pressed; `setTask(source, index, done)` writes it into the text. */
   task: [index: number, done: boolean]
+  /** A picture was pressed: its id and all of them, for a Lightbox. */
+  picture: [id: string, pictures: MarkdownPicture[]]
 }>()
 
 const { t } = useI18n()
 const root = ref<HTMLElement | null>(null)
-const blocks = computed(() => render.blocks(props.source, { headingLevel: props.headingLevel, names: props.names, streaming: props.streaming }))
-const { copies, onClick } = useFinish(root, { blocks: () => blocks.value, editable: () => props.editable === true, task: (index, done) => emit('task', index, done) })
+const notes = computed(() => ({ note: t('ui.noteNote'), tip: t('ui.noteTip'), important: t('ui.noteImportant'), warning: t('ui.noteWarning'), caution: t('ui.noteCaution') }))
+const blocks = computed(() => render.blocks(props.source, { headingLevel: props.headingLevel, names: props.names, streaming: props.streaming, notes: notes.value }))
+const { copies, onClick, onKeydown } = useFinish(root, {
+  blocks: () => blocks.value,
+  editable: () => props.editable === true,
+  task: (index, done) => emit('task', index, done),
+  opens: () => props.enlarge === true,
+  open: (id, pictures) => emit('picture', id, pictures),
+  openName: (name) => (name === '' ? t('ui.openPicture') : t('ui.openPictureOf', { name })),
+})
 </script>
 
 <script lang="ts">
 // One renderer per app, bound to the browser window (none under SSR: escaped text). A project
 // that shows images from a storage host adds its origin here: { imageHosts: ['https://files.example'] }.
 const render = createMarkdownRenderer(typeof window === 'undefined' ? undefined : window)
+
+export type { MarkdownPicture } from './finish'
 </script>
 
 <template>
-  <div ref="root" class="ui-markdown" @click="onClick">
+  <div ref="root" class="ui-markdown" @click="onClick" @keydown="onKeydown">
     <div v-for="(html, index) in blocks" :key="index" class="ui-markdown__block" v-html="html" />
     <Teleport v-for="{ key, place, code } in copies" :key="key" :to="place"><CopyButton :value="code" :label="t('ui.copyCode')" icon-only /></Teleport>
   </div>
