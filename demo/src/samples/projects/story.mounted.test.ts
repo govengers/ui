@@ -20,6 +20,8 @@ async function tell(locale: 'en' | 'de' = 'en') {
   while (story!.current.value !== undefined) {
     const { number, text, wait } = story!.current.value
     expect([number, story!.lost.value]).toEqual([number, false])
+    // What the step before has changed is on its way to the heading.
+    await settle(8)
     steps.push({ text, heading: said(root.querySelector('main h1')) })
     await story!.go()
     for (let turn = 0; turn < 600 && story!.current.value?.number === number; turn++) {
