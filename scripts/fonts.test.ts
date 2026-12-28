@@ -16,11 +16,12 @@ const faces = (css: string): Face[] => [...css.matchAll(/@font-face \{([\s\S]*?)
   range: /unicode-range: ([^;]+);/.exec(rule!)?.[1],
   rule: rule!,
 }))
-/** The families a font token lists, a reference to another token followed. */
+/** The families a font token lists, references to other tokens followed. */
 function stack(tokens: Map<string, string>, name: string): string[] {
-  const value = tokens.get(name)!
-  const reference = /^var\((--[\w-]+)\)$/.exec(value)
-  return reference ? stack(tokens, reference[1]!) : value.split(',').map(family => family.trim().replaceAll('"', ''))
+  return tokens.get(name)!.split(',').flatMap(family => {
+    const reference = /^var\((--[\w-]+)\)$/.exec(family.trim())
+    return reference ? stack(tokens, reference[1]!) : family.trim().replaceAll('"', '')
+  })
 }
 
 describe('fonts', () => {
@@ -59,6 +60,8 @@ describe('fonts', () => {
       // Both hold the space: the later rule wins it, and the other file waits for a letter only it has.
       for (const family of new Set(declared.filter(face => face.file).map(face => face.family))) {
         const files = declared.filter(face => face.family === family)
+        // Numerals alone, taken out of the file of another family: nothing more is loaded, and that family holds the space.
+        if (files.length === 1 && files[0]!.range === 'U+30-39') { expect(declared.some(face => face.family !== family && face.file === files[0]!.file), family).toBe(true); continue }
         // One of them may leave its figures to another face, which stands before it.
         expect(files.at(-1)!.range, family).toMatch(/U\+20-(7E|2F, U\+3A-7E)/)
         for (const face of files.slice(0, -1)) expect(face.range, face.file).not.toMatch(/U\+20-7E/)

@@ -10,11 +10,20 @@
   /* The faces are files in ui/fonts/, declared in ui/fonts/slate.css. */
   --ui-font-sans: "TASA Explorer", "TASA Explorer Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --ui-font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-  --ui-font-figures: var(--ui-font-mono);
-  --ui-font-headline: var(--ui-font-mono);
+  /* Figures: the numerals of the mono, all of one width and the zero struck through; the words, the comma and the sign
+     beside them stay in the text face, on its line. */
+  --ui-font-figures: "Slate Figures", var(--ui-font-sans);
+  --ui-font-headline: var(--ui-font-figures);
 
-  /* Two grounds: the frame and the pane. The page has the ground of its panes, a line tells them apart. */
-  --ui-chrome: light-dark(#b9c6d3, #0e151d);
+  /* What is recorded stands in a screen, sunk into the pane as a field is. */
+  --ui-strip: var(--ui-field-ground);
+  /* People are told by their letters: colour is for states. */
+  --ui-avatar-ground: var(--ui-surface-2);
+  --ui-avatar-tint: 10%;
+
+  /* Two grounds: the frame and the pane. The page has the ground of its panes, a line tells them apart; where they end
+     the frame comes out below them. */
+  --ui-chrome: light-dark(#a3b4c4, #0e151d);
   --ui-on-chrome: light-dark(#141c26, #edf2f7);
   --ui-chrome-scheme: inherit;
   --ui-bg: light-dark(#f1f4f7, #232d38);
@@ -27,10 +36,10 @@
   --ui-raised-line: light-dark(#96a7b8, #73869b);
   --ui-scrim: light-dark(rgb(20 28 38 / 0.42), rgb(8 11 15 / 0.6));
 
-  --ui-nav: light-dark(#b9c6d3, #0e151d);
-  --ui-on-nav: light-dark(#26323f, #ccd6e1);
-  --ui-nav-muted: light-dark(#3d4a58, #a3b2c2);
-  --ui-nav-hover: light-dark(#a9b8c7, #18212b);
+  --ui-nav: light-dark(#a3b4c4, #0e151d);
+  --ui-on-nav: light-dark(#1f2a36, #ccd6e1);
+  --ui-nav-muted: light-dark(#2f3b48, #a3b2c2);
+  --ui-nav-hover: light-dark(#95a7b8, #18212b);
   --ui-on-nav-hover: light-dark(#141c26, #edf2f7);
   /* The area one is in is a row in the ground of the pane, from edge to edge of the column. */
   --ui-nav-current: var(--ui-bg);
@@ -38,14 +47,16 @@
   --ui-nav-weight: var(--ui-weight-semibold);
   --ui-nav-radius: 0px;
   --ui-nav-inset: 0px;
-  --ui-nav-line: light-dark(#9fb0c0, #445465);
+  --ui-nav-line: light-dark(#8094a7, #445465);
   --ui-chrome-edge: var(--ui-border-width);
-  --ui-nav-count: light-dark(#a3b2c1, #2f3c49);
+  --ui-nav-count: light-dark(#8ea1b3, #2f3c49);
   --ui-on-nav-count: light-dark(#141c26, #ccd6e1);
 
-  /* BrandPanel: Four signals over time, as an analyser shows them. */
+  /* BrandPanel: twelve signals over one moment, as an analyser shows them, and the two cursors somebody measures between. The
+     sign-in is the narrow pane beside it. */
   --ui-brand-mark: color-mix(in srgb, var(--ui-on-chrome) 56%, var(--ui-chrome));
-  --ui-brand-pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='480' height='224' fill='none' stroke='black'><path stroke-opacity='.6' d='M0 40.5H20V20.5H40V40.5H60V20.5H80V40.5H100V20.5H120V40.5H140V20.5H160V40.5H180V20.5H200V40.5H220V20.5H240V40.5H260V20.5H280V40.5H300V20.5H320V40.5H340V20.5H360V40.5H380V20.5H400V40.5H420V20.5H440V40.5H460V20.5H480V40.5H480M0 152.5H40V132.5H60V152.5H140V132.5H200V152.5H300V132.5H320V152.5H400V132.5H460V152.5H480M0 208.5H100V188.5H220V208.5H340V188.5H380V208.5H480'/><path stroke-width='1.5' d='M0 96H60V76H180V96H260V76H280V96H360V76H440V96H480'/></svg>") 0 100%;
+  --ui-brand-pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='1200' height='672' fill='none' stroke='black'><path stroke-opacity='.5' d='M0 43.5H20V21.5H40V43.5H60V21.5H80V43.5H100V21.5H120V43.5H140V21.5H160V43.5H180V21.5H200V43.5H220V21.5H240V43.5H260V21.5H280V43.5H300V21.5H320V43.5H340V21.5H360V43.5H380V21.5H400V43.5H420V21.5H440V43.5H460V21.5H480V43.5H500V21.5H520V43.5H540V21.5H560V43.5H580V21.5H600V43.5H620V21.5H640V43.5H660V21.5H680V43.5H700V21.5H720V43.5H740V21.5H760V43.5H780V21.5H800V43.5H820V21.5H840V43.5H860V21.5H880V43.5H900V21.5H920V43.5H940V21.5H960V43.5H980V21.5H1000V43.5H1020V21.5H1040V43.5H1060V21.5H1080V43.5H1100V21.5H1120V43.5H1140V21.5H1160V43.5H1200M0 155.5H130V133.5H150V155.5H290V133.5H310V155.5H370V133.5H390V155.5H610V133.5H630V155.5H770V133.5H790V155.5H850V133.5H870V155.5H1090V133.5H1110V155.5H1170V133.5H1190V155.5H1200M0 211.5H210V189.5H610V211.5H930V189.5H1010V211.5H1200M0 323.5H250V301.5H260V323.5H270V301.5H280V323.5H290V301.5H300V323.5H310V301.5H320V323.5H330V301.5H340V323.5H350V301.5H360V323.5H370V301.5H380V323.5H710V301.5H720V323.5H730V301.5H740V323.5H750V301.5H760V323.5H770V301.5H780V323.5H790V301.5H800V323.5H810V301.5H820V323.5H830V301.5H840V323.5H1200M0 357.5H65L75 379.5H405L415 357.5H685L695 379.5H1005L1015 357.5H1200M0 379.5H65L75 357.5H405L415 379.5H685L695 357.5H1005L1015 379.5H1200M0 435.5H410V413.5H430V435.5H1010V413.5H1030V435.5H1200M0 547.5H60V525.5H120V547.5H180V525.5H240V547.5H300V525.5H360V547.5H420V525.5H480V547.5H540V525.5H600V547.5H660V525.5H720V547.5H780V525.5H840V547.5H900V525.5H960V547.5H1020V525.5H1080V547.5H1200M0 581.5H245L255 603.5H325L335 581.5H485L495 603.5H525L535 581.5H645L655 603.5H805L815 581.5H885L895 603.5H1125L1135 581.5H1200M0 603.5H245L255 581.5H325L335 603.5H485L495 581.5H525L535 603.5H645L655 581.5H805L815 603.5H885L895 581.5H1125L1135 603.5H1200M0 659.5H30V637.5H690V659.5H1050V637.5H1110V659.5H1200'/><path stroke-width='1.5' d='M0 77.5H125L135 99.5H285L295 77.5H365L375 99.5H605L615 77.5H765L775 99.5H845L855 77.5H1085L1095 99.5H1165L1175 77.5H1200M0 99.5H125L135 77.5H285L295 99.5H365L375 77.5H605L615 99.5H765L775 77.5H845L855 99.5H1085L1095 77.5H1165L1175 99.5H1200M0 267.5H90V245.5H250V267.5H330V245.5H350V267.5H470V245.5H730V267.5H810V245.5H970V267.5H1200M0 491.5H170V469.5H190V491.5H530V469.5H870V491.5H890V469.5H910V491.5H1200'/><path stroke-dasharray='2 5' d='M470.5 0V672M730.5 0V672'/></svg>") 0 100%;
+  --ui-sign-in-columns: minmax(0, 1fr) minmax(0, 32rem);
 
   --ui-ink: light-dark(#141c26, #edf2f7);
   --ui-ink-2: light-dark(#33404e, #ccd6e1);
@@ -76,6 +87,12 @@
   --ui-danger-fill: light-dark(#b0202c, #d2424b);
   --ui-success: light-dark(#1c7d4c, #66cf9e);
   --ui-warning: light-dark(#935800, #ecb75a);
+  /* Amber laid thinly on a blue ground is beige by day and mud by night: what waits has grounds of its own, a quiet one for a
+     Banner and a full one for the Badge. */
+  --ui-warning-soft: light-dark(#fbe5b1, #40361f);
+  --ui-on-warning-soft: light-dark(#573700, #ffe3a8);
+  --ui-badge-warning: light-dark(#f3cc78, #604a1a);
+  --ui-on-badge-warning: var(--ui-on-warning-soft);
   --ui-info: light-dark(#0c7299, #6ecbea);
 
   /* Neighbours in the order, and all of 1 to 3 and of 4 to 6, stay apart for colour-blind eyes. */

@@ -44,6 +44,12 @@ Give it to no chart, no Button and no decoration; a brand that is orange itself 
 the strip of the last hours along the foot; work never stands on it. In a list only the rows are plates: the names of
 columns and groups lie on the page, so put no box around a table.
 
+`slate` is a frame with panes in it. Whatever stands right under a `Page` becomes a pane that touches the next one, and below the
+last one the frame comes out, so end a page where its content ends and fill nothing up. Give the `WatchDashboard`
+`arrange="panes"`. Rows are short and there are many of them, so say things in one line; two lines only where a reason has to be
+read. Violet is for what one presses or has chosen and fills no region; amounts, dates and ages are the only text in the
+numerals of the mono (`align: 'end'` or `figures: true` on a column).
+
 `orchard` gives each of its two colours one meaning: plum is what one presses, leaf green what one has chosen, an area, a
 tab, a row, a tick. A page never uses the green for "good"; that is the pine of `success`. The look lives from
 pictures: customers, members and houses get a face or a photograph before the first one is shown to anybody. Its start
@@ -114,7 +120,7 @@ import it before the preset; without it the system's letters show.
 | `neutral` | Hanken Grotesk | | Commit Mono |
 | `soft` | SUSE | | Red Hat Mono |
 | `paper` | Radio Canada | | Drafting Mono |
-| `slate` | TASA Explorer | | Geist Mono, also every figure |
+| `slate` | TASA Explorer | | Geist Mono, its numerals also in every figure |
 | `ledger` | Epunda Sans | Ancizar Serif | Sometype Mono |
 | `signal` | DINish | DINish Condensed | M PLUS 1 Code |
 | `harbour` | Asap | Ysabeau Office | Sometype Mono |
