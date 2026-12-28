@@ -129,6 +129,8 @@ describe('the chat', () => {
     expect(pane(root, 'main').querySelector('[data-action="editMessage"], [data-action="retryAnswer"]')).toBeNull()
     await press(named(pane(root, 'main'), 'Ask it yourself'))
     expect(router.currentRoute.value.params['id']).toBe('T-4')
+  // It was read on the Desk.
+  expect(text(pane(root, 'main'))).not.toContain('new message')
   })
 
   test('a new conversation names the agent, what it reads and what one may ask it', async () => {

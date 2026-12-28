@@ -44,6 +44,8 @@ const toEnd = async (): Promise<void> => {
   box.value?.scrollIntoView({ block: 'end' })
 }
 onMounted(() => { toField(); void toEnd() })
+// What was answered here has been read when the conversation is opened in the chat.
+watch(() => !answering.value && lines.value.length > 0, (whole) => { if (whole) void act('readThread', { thread: thread.value!.id }) }, { immediate: true })
 watch(() => lines.value.length, toEnd)
 // The words of an answer come in one after the other: it stays in sight for whoever is at its end, and
 // leaves whoever has scrolled up where they are.
