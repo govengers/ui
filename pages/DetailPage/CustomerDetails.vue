@@ -24,7 +24,7 @@ const facts = computed((): Description[] => {
   const address = [street, [postalCode, city].filter(Boolean).join(' '), country && formatCountry(country, locale.value)].filter(Boolean).join('\n')
   return [
     { key: 'contact', label: t('customers.detail.details.contact'), value: contact },
-    { key: 'email', label: t('customers.detail.details.email'), value: email, copy: true },
+    { key: 'email', label: t('customers.detail.details.email'), value: email, href: `mailto:${email}`, copy: true },
     { key: 'address', label: t('customers.detail.details.address'), value: props.customer && address, copy: `${props.customer?.name}\n${address}` },
     { key: 'owner', label: t('customers.detail.details.owner'), value: owner && (props.users.find(({ id }) => id === owner)?.name ?? owner) },
     { key: 'tags', label: t('customers.detail.details.tags'), value: tags?.join(', ') },
@@ -52,8 +52,6 @@ watch(() => props.customer?.id, (_, before) => { if (before !== undefined) editi
     <CustomerForm v-if="customer && editing" :id="customer.id" :users="users" @done="done" />
     <DescriptionList v-else :items="facts" :columns="1" :loading="!customer">
       <template #value-contact><span class="contact"><Avatar :name="customer!.contact" :src="customer!.contactPicture ?? undefined" size="sm" aria-hidden="true" />{{ customer!.contact }}</span></template>
-      <!-- Too long for its line, an address breaks before the @ or a dot. -->
-      <template #value-email><a :href="`mailto:${customer!.email}`"><template v-for="(part, index) in customer!.email.split(/(?=[@.])/)" :key="index"><wbr>{{ part }}</template></a></template>
       <template #value-tags><span class="tags"><RouterLink v-for="tag in customer!.tags" :key="tag" :to="{ name: 'customers.list', query: { tags: tag } }">{{ tag }}</RouterLink></span></template>
     </DescriptionList>
   </Card>
@@ -63,6 +61,6 @@ watch(() => props.customer?.id, (_, before) => { if (before !== undefined) editi
 .contact { display: inline-flex; align-items: center; gap: var(--ui-space-2); }
 .tags { display: inline-flex; flex-wrap: wrap; gap: 0 var(--ui-space-3); }
 .tags > a { color: inherit; }
-/* Room for a finger, without room between the lines. */
-@media (pointer: coarse) { .tags > a, a[href^="mailto:"] { display: inline-block; min-width: var(--ui-touch-min); padding-block: calc((var(--ui-touch-min) - 1lh) / 2); margin-block: calc((1lh - var(--ui-touch-min)) / 2); } }
+/* A finger gets a whole target; the row stays as high as it is. */
+@media (pointer: coarse) { .tags > a { display: inline-flex; align-items: center; min-width: var(--ui-touch-min); min-height: var(--ui-touch-min); margin-block: calc((1lh - var(--ui-touch-min)) / 2); } }
 </style>
