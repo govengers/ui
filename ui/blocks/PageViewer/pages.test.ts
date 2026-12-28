@@ -10,6 +10,12 @@ test('of marks inside each other the smallest is meant', () => {
   expect(markAt([table, total], 0.75, 0.61)).toBe(total)
   expect(markAt([table, total], 0.2, 0.5)).toBe(table)
   expect(markAt([table, total], 0.05, 0.1)).toBeUndefined()
+  // A finger meets a figure that is a few pixels high, and of two the nearer one.
+  const [net, vat] = [{ box: { x: 0.8, y: 0.6, width: 0.05, height: 0.01 } }, { box: { x: 0.8, y: 0.63, width: 0.05, height: 0.01 } }]
+  expect(markAt([net, vat], 0.82, 0.58)).toBeUndefined()
+  expect(markAt([net, vat], 0.82, 0.58, undefined, { width: 0.06, height: 0.06 })).toBe(net)
+  expect(markAt([net, vat], 0.82, 0.622, undefined, { width: 0.06, height: 0.06 })).toBe(vat)
+  expect(markAt([net, vat], 0.5, 0.6, undefined, { width: 0.06, height: 0.06 })).toBeUndefined()
 })
 
 test('a place is a share of the page, so it holds at every size', () => {

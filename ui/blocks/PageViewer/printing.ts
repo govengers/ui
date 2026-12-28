@@ -6,7 +6,11 @@ import { topModal } from '../../modal'
 
 /** All that would be printed. One is: that of the dialog on top, else the last that came. A document in a Lightbox is not the one behind it. */
 const wanting: { pages: () => HTMLElement | null; when: () => boolean }[] = []
-const owner = (): (typeof wanting)[number] | undefined => {
+type Wanting = (typeof wanting)[number]
+/** Whoever has called for the print that is about to begin, whatever has come over it since; `null`: one that prints with the page around it. */
+let asked: Wanting | null | undefined
+const owner = (): Wanting | undefined => {
+  if (asked !== undefined) return asked ?? undefined
   const all = wanting.filter(({ when }) => when()).reverse()
   return all.find(({ pages }) => topModal.value?.contains(pages())) ?? all[0]
 }
@@ -56,7 +60,13 @@ export function usePrinting(pages: () => HTMLElement | null, when: () => boolean
       for (const picture of pictures) picture.loading = 'eager'
       // One that cannot be loaded is missing on paper, too, and holds up nothing.
       await Promise.allSettled(pictures.map((picture) => picture.decode?.()))
-      if (mine === turn) window.print()
+      if (mine !== turn) return
+      asked = when() ? self : null
+      try {
+        window.print()
+      } finally {
+        asked = undefined
+      }
     },
   }
 }

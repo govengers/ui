@@ -49,11 +49,19 @@ export function boxIn(page: DOMRect, inner: DOMRect): Box {
   return { x: (inner.left - page.left) / page.width, y: (inner.top - page.top) / page.height, width: inner.width / page.width, height: inner.height / page.height }
 }
 
-/** The smallest one under a point: a line of a table lies inside the table. `slack` makes a thin one easier to meet. */
-export function markAt<T extends { box: Box }>(marks: readonly T[], x: number, y: number, slack = 0.004): T | undefined {
-  return marks
+/**
+ * The smallest one under a point: a line of a table lies inside the table. `slack` makes a thin one easier to
+ * meet. `least`, for a finger: where it is on none, the nearest one that reaches it when each is at least this large.
+ */
+export function markAt<T extends { box: Box }>(marks: readonly T[], x: number, y: number, slack = 0.004, least?: { width: number; height: number }): T | undefined {
+  const on = marks
     .filter(({ box }) => x >= box.x - slack && x <= box.x + box.width + slack && y >= box.y - slack && y <= box.y + box.height + slack)
     .sort((a, b) => a.box.width * a.box.height - b.box.width * b.box.height)[0]
+  if (on || !least) return on
+  const away = ({ box }: T): { across: number; down: number } => ({ across: Math.abs(x - box.x - box.width / 2), down: Math.abs(y - box.y - box.height / 2) })
+  return marks
+    .filter((mark) => away(mark).across <= Math.max(least.width, mark.box.width) / 2 && away(mark).down <= Math.max(least.height, mark.box.height) / 2)
+    .sort((a, b) => away(a).down / least.height + away(a).across / least.width - away(b).down / least.height - away(b).across / least.width)[0]
 }
 
 /** The corner of a pin that stands on its point. The pin lies above and beside what it is about, and at the edges of the page it turns back into it. */
@@ -85,6 +93,8 @@ export interface MarkLink {
   of: (id: string) => Record<string, unknown>
   /** Lights a place and brings it into sight: a "Show on page" beside a check. */
   show: (id: string) => void
+  /** The pointer is on a place of the page; on none any more, what the focus holds is lit again. */
+  point: (id: string | undefined) => void
   /** A press on a mark on the page: goes to what it belongs to. False when nothing does. */
   follow: (id: string) => boolean
 }
@@ -105,6 +115,7 @@ export function useMarkLink(): MarkLink {
   }
   return {
     lit, wish, show,
+    point: (id) => { lit.value = id ?? held.value },
     of: (id) => ({
       'data-mark-of': id,
       'data-mark-link': own,

@@ -78,6 +78,8 @@ function shares(event: MouseEvent): { x: number; y: number } {
   const { left, top, width, height } = root.value!.getBoundingClientRect()
   return { x: within((event.clientX - left) / width), y: within((event.clientY - top) / height) }
 }
+/** What a finger needs to meet, in px; a figure in print is a third of it. */
+const finger = 44
 /** What the pointer is on. A pin lies on top and speaks for itself. */
 const over = ref<string>()
 function move(event: PointerEvent): void {
@@ -101,7 +103,8 @@ function click(event: MouseEvent): void {
   // Marking a text ends with a click, too.
   if (String(document.getSelection() ?? '') !== '') return
   const { x, y } = shares(event)
-  const hit = markAt(placed.value, x, y)
+  const { width, height } = root.value!.getBoundingClientRect()
+  const hit = markAt(placed.value, x, y, undefined, (event as PointerEvent).pointerType === 'touch' ? { width: finger / width, height: finger / height } : undefined)
   if (hit) emit('press', hit.mark.id)
 }
 

@@ -176,6 +176,8 @@ watch([box, sheets, () => list.value.length, state], () => {
 // ---- Marks and what belongs to them ----
 const own = useMarkLink()
 const link = computed(() => props.link ?? own)
+/** Where the last way led. */
+let goal: Element | undefined
 /** Brings a place into sight, in the middle, unless it is in sight already. Only the pages scroll. */
 function bring(element: Element | null | undefined): void {
   const view = box.value
@@ -183,7 +185,15 @@ function bring(element: Element | null | undefined): void {
   const [outer, inner] = [view.getBoundingClientRect(), element.getBoundingClientRect()]
   const edge = 24
   const across = inner.left >= outer.left && inner.right <= outer.right
-  if (across && inner.top >= outer.top + edge && inner.bottom <= outer.bottom - edge) return
+  if (across && inner.top >= outer.top + edge && inner.bottom <= outer.bottom - edge) {
+    // The way to another place would carry it out of sight again: it ends here.
+    if (heading !== undefined && goal !== element) {
+      arrived()
+      view.scrollTo?.({ top: view.scrollTop, left: view.scrollLeft, behavior: 'instant' })
+    }
+    return
+  }
+  goal = element
   glide(view.scrollTop + inner.top - outer.top - (view.clientHeight - inner.height) / 2, across ? view.scrollLeft : view.scrollLeft + inner.left - outer.left - (view.clientWidth - inner.width) / 2)
   const number = sheets.value.findIndex(({ root: sheet }) => sheet?.contains(element)) + 1
   if (number > 0) current.value = page.value = number
@@ -231,6 +241,13 @@ function press(id: string): void {
 const finding = ref(query.value !== '')
 const hits = shallowRef<readonly Hit[]>([])
 const at = ref(0)
+/** Gone to by a press, not come up while somebody types: what stands there is said with its number. */
+const stepped = ref(false)
+const said = computed(() => {
+  const hit = stepped.value ? hits.value[at.value] : undefined
+  const label = hit && list.value[hit.page - 1]?.label
+  return hit && (label ? `${label}: ${hit.around}` : t('ui.findHere', { page: hit.page, text: hit.around }))
+})
 const words = computed(() => (finding.value && state.value !== 'none' ? query.value : ''))
 const texts = () => (state.value === 'text' ? [reading.value] : sheets.value).map((sheet) => sheet?.root?.querySelector('.ui-paper__drawn, .ui-pages__text'))
 async function look(): Promise<void> {
@@ -251,11 +268,12 @@ function again(): void {
   if (!was) void nextTick(() => bring(box.value?.querySelector('.ui-marks__hit[data-now]')))
 }
 watch([words, state, () => props.doc], () => void look(), { immediate: true, flush: 'post' })
-watch(query, (now) => { if (now !== '') finding.value = true })
+watch(query, (now) => { stepped.value = false; if (now !== '') finding.value = true })
 watch(finding, (on) => { if (!on) query.value = '' })
 async function step(way: 1 | -1): Promise<void> {
   if (hits.value.length === 0) return
   at.value = (at.value + way + hits.value.length) % hits.value.length
+  stepped.value = true
   await nextTick()
   await near(box.value?.querySelector('.ui-marks__hit[data-now]'))
 }
@@ -329,7 +347,7 @@ defineExpose({ go, zoomTo: zoom.to, print })
     <PageBar
       v-if="state === 'pages' || state === 'text'" ref="bar" v-model:as-text="asText" v-model:finding="finding" v-model:query="query"
       :pages="list" :page="page" :zoom="zoom" :chosen="zoomed" :has-text="$slots.text !== undefined" :searchable="searchable" :placing="placing" :thumbnails="thumbnails !== 'none'"
-      :hits="words === '' ? undefined : { at: at + 1, of: hits.length }" @go="go" @step="step" @cancel="placing = false"
+      :hits="words === '' ? undefined : { at: at + 1, of: hits.length, said }" @go="go" @step="step" @cancel="placing = false"
     >
       <template #thumb="{ page: info, number }"><slot name="page" :page="info" :number="number" :thumb="true" :near="true" /></template>
       <template v-if="$slots.start" #start><slot name="start" /></template>
@@ -349,12 +367,12 @@ defineExpose({ go, zoomTo: zoom.to, print })
             v-for="(info, index) in list" :key="index" ref="sheets" data-zoomed role="group" :aria-label="info.label ?? t('ui.pageOf', { page: index + 1, total: list.length })"
             class="ui-pages__sheet" :style="{ inlineSize: `${sizeOf(info).width * zoom.scale.value}px` }" :number="index + 1" :marks="marks ?? []" :hits="hitsOn(index + 1)" :searched="words !== '' || foundHere.length > 0" :lit="link.lit.value" @moved="moved"
             :placing="placing" :aim="aim?.page === index + 1 ? aim : undefined"
-            @light="(id) => { link.lit.value = id }" @press="press" @aim="(where, byKey) => aimBy({ page: index + 1, ...where }, byKey)" @put="(where) => put(index + 1, where)" @cancel="placing = false"
+            @light="link.point" @press="press" @aim="(where, byKey) => aimBy({ page: index + 1, ...where }, byKey)" @put="(where) => put(index + 1, where)" @cancel="placing = false"
           >
             <PagePaper :key="doc ?? ''" class="ui-pages__paper" :page="info"><slot name="page" :page="info" :number="index + 1" :thumb="false" :near="ready.has(index + 1) || words !== ''" /></PagePaper>
           </PageSheet>
         </template>
-        <PageSheet v-else-if="state === 'text'" ref="reading" class="ui-pages__reading" :number="1" :marks="marks ?? []" :hits="hitsOn(1)" :searched="words !== '' || foundHere.length > 0" :lit="link.lit.value" @moved="moved" @light="(id) => { link.lit.value = id }" @press="press">
+        <PageSheet v-else-if="state === 'text'" ref="reading" class="ui-pages__reading" :number="1" :marks="(marks ?? []).filter((mark) => !mark.at && !mark.box)" :hits="hitsOn(1)" :searched="words !== '' || foundHere.length > 0" :lit="link.lit.value" @moved="moved" @light="link.point" @press="press">
           <div class="ui-pages__text"><slot name="text" /></div>
         </PageSheet>
         <PagePaper v-else-if="state === 'loading'" class="ui-pages__sheet" :style="{ inlineSize: `min(100%, ${sizeOf(list[0]).width}px)` }" :page="{ ...list[0], src: undefined }">

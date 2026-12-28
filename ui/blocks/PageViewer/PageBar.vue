@@ -24,7 +24,7 @@ const props = defineProps<{
   placing: boolean
   thumbnails: boolean
   /** The hit one is at, from 1, and how many there are; undefined while nothing was asked. */
-  hits?: { at: number; of: number } | undefined
+  hits?: { at: number; of: number; /** The page and the words around it, for who does not see them. */ said?: string | undefined } | undefined
 }>()
 const emit = defineEmits<{ go: [page: number]; step: [way: 1 | -1]; cancel: [] }>()
 const asText = defineModel<boolean>('asText', { required: true })
@@ -69,7 +69,7 @@ defineExpose({ into })
     </template>
     <template v-else-if="mode === 'finding'">
       <Input v-model="query" size="sm" name="find" enterkeyhint="next" autocapitalize="off" spellcheck="false" class="ui-page-bar__words" :placeholder="t('ui.findWords')" :aria-label="t('ui.findInPages')" @keydown.enter.prevent="emit('step', $event.shiftKey ? -1 : 1)" @keydown.escape.prevent.stop="finding = false" />
-      <span class="ui-page-bar__count" role="status">{{ hits ? hits.of > 0 ? t('ui.positionOf', { n: hits.at, total: hits.of }) : t('ui.findNone') : '' }}</span>
+      <span class="ui-page-bar__count" role="status">{{ hits ? hits.of > 0 ? t('ui.positionOf', { n: hits.at, total: hits.of }) : t('ui.findNone') : '' }}<span v-if="hits?.said" class="ui-visually-hidden">, {{ hits.said }}</span></span>
       <Button size="sm" variant="ghost" class="ui-page-bar__step" :label="t('ui.findPrevious')" :disabled="!hits?.of" @click="emit('step', -1)"><template #icon><Icon name="chevron-up" /></template></Button>
       <Button size="sm" variant="ghost" :label="t('ui.findNext')" :disabled="!hits?.of" @click="emit('step', 1)"><template #icon><Icon name="chevron-down" /></template></Button>
       <Button size="sm" variant="ghost" :label="t('ui.close')" @click="finding = false"><template #icon><Icon name="x" /></template></Button>

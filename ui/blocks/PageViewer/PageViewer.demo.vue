@@ -66,7 +66,10 @@ async function put(at: { page: number; x: number; y: number }): Promise<void> {
   fresh.value = id
   words.value = ''
   await nextTick()
-  document.querySelector<HTMLElement>('[name=note]')?.focus()
+  const field = document.querySelector<HTMLElement>('[name=note]')
+  field?.focus()
+  // With its Save, however long the list has become.
+  field?.closest('form')?.scrollIntoView({ block: 'nearest' })
 }
 /** Enter saves, for a note is one sentence; not the one that takes a word an input method offers. */
 function enter(event: KeyboardEvent): void {
@@ -165,9 +168,9 @@ async function write(): Promise<void> {
 <style scoped>
 .demo { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-12); }
 h2 { margin-block-end: var(--ui-space-4); font-size: var(--ui-text-md); }
-.check { display: grid; grid-template-columns: minmax(0, 1fr) 16rem; block-size: 46rem; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-card); overflow: clip; }
+.check { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) 16rem; block-size: 46rem; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-card); overflow: clip; }
 .check__fields { display: grid; align-content: start; gap: var(--ui-space-3); padding: var(--ui-space-4); border-inline-start: 1px solid var(--ui-border); overflow: auto; background: var(--ui-surface); }
-.facts { display: grid; align-content: start; gap: var(--ui-space-2); margin: 0; padding: var(--ui-space-4); border-inline-start: 1px solid var(--ui-border); list-style: none; background: var(--ui-surface); }
+.facts { display: grid; align-content: start; gap: var(--ui-space-2); margin: 0; padding: var(--ui-space-4); border-inline-start: 1px solid var(--ui-border); list-style: none; overflow: auto; background: var(--ui-surface); }
 .facts > li > button { appearance: none; display: grid; gap: var(--ui-space-1); inline-size: 100%; padding: var(--ui-space-1); border: 0; border-radius: var(--ui-radius-control); background: none; color: inherit; font: inherit; font-size: var(--ui-text-sm); text-align: start; cursor: pointer; }
 .facts > li > button > span { color: var(--ui-muted); }
 .paper { block-size: 40rem; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-card); }
@@ -180,7 +183,8 @@ h2 { margin-block-end: var(--ui-space-4); font-size: var(--ui-text-md); }
 .shelf > li { inline-size: 7rem; }
 /* On a phone the paper stays at the top while the fields pass under it, and none of them ends up behind it. */
 @media (max-width: 48rem) {
-  .check { --paper: 42dvh; grid-template-columns: minmax(0, 1fr); block-size: auto; }
+  .check { --paper: 42dvh; grid-template: auto / minmax(0, 1fr); block-size: auto; }
+  .facts { overflow: visible; }
   .check__paper { position: sticky; inset-block-start: 0; z-index: 1; block-size: var(--paper); border-block-end: 1px solid var(--ui-border); border-radius: 0; }
   .check > :last-child * { scroll-margin-block: calc(var(--paper) + var(--ui-space-4)) var(--ui-space-4); }
   .check__fields, .facts { border-inline-start: 0; border-block-start: 1px solid var(--ui-border); }

@@ -2,7 +2,7 @@
 // broken into. Capitals and accents make no difference, any space counts as one.
 import { boxIn, type Box } from './pages'
 
-export interface Hit { page: number; boxes: Box[] }
+export interface Hit { page: number; boxes: Box[]; /** It with the words before and after it, as they are written. */ around: string }
 
 /** As it is compared: small, without accents, one letter for one letter, so that places stay the same. */
 export const plain = (text: string): string => [...text].map((letter) => {
@@ -13,7 +13,7 @@ export const plain = (text: string): string => [...text].map((letter) => {
 const block = /^(address|article|aside|blockquote|dd|div|dl|dt|figcaption|figure|footer|h[1-6]|header|hr|li|main|nav|ol|p|section|table|tbody|td|tfoot|th|thead|tr|ul)$/i
 
 /** The text under an element as one line, and for each letter where it came from. */
-function lineOf(root: Element): { text: string; from: { node: Text; offset: number }[] } {
+function lineOf(root: Element): { text: string; written: string; from: { node: Text; offset: number }[] } {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT)
   let text = ''
   const from: { node: Text; offset: number }[] = []
@@ -34,7 +34,16 @@ function lineOf(root: Element): { text: string; from: { node: Text; offset: numb
       else { text += written[offset]; from.push(last) }
     }
   }
-  return { text: plain(text), from }
+  return { text: plain(text), written: text, from }
+}
+
+/** Some words to either side. */
+function aroundOf(text: string, start: number, end: number, reach = 30): string {
+  const [from, to] = [Math.max(0, start - reach), Math.min(text.length, end + reach)]
+  // Whole words: what was cut off at the edges says nothing.
+  const before = from === 0 ? text.slice(0, start) : text.slice(from, start).replace(/^\S*\s?/, '')
+  const after = to === text.length ? text.slice(end) : text.slice(end, to).replace(/\s?\S*$/, '')
+  return (before + text.slice(start, end) + after).trim()
 }
 
 /** Where a text has these words, both `plain`. `begins`: only where a word begins, so that "in" is not found in "begins". */
@@ -50,14 +59,14 @@ export function find(pages: readonly (Element | null | undefined)[], words: stri
   if (wanted === '') return []
   return pages.flatMap((page, index) => {
     if (!page) return []
-    const { text, from } = lineOf(page)
+    const { text, written, from } = lineOf(page)
     const outer = page.getBoundingClientRect()
     return placesOf(text, wanted, begins).map((at) => {
       const [first, end] = [from[at]!, from[at + wanted.length - 1]!]
       const range = document.createRange()
       range.setStart(first.node, first.offset)
       range.setEnd(end.node, end.offset + 1)
-      return { page: index + 1, boxes: [...range.getClientRects()].filter(({ width, height }) => width > 0 && height > 0).map((rect) => boxIn(outer, rect)) }
+      return { page: index + 1, around: aroundOf(written, at, at + wanted.length), boxes: [...range.getClientRects()].filter(({ width, height }) => width > 0 && height > 0).map((rect) => boxIn(outer, rect)) }
     })
   })
 }

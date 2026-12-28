@@ -56,6 +56,47 @@ test('the focus in a field lights its place, a press on the place puts the focus
   await settle()
   expect(document.activeElement).toBe(find('[name=total]'))
   expect(pressed).toEqual(['total'])
+
+  // The pointer passes another place of the page and leaves it: the field still has the focus, and its place the light.
+  const over = (at: number): boolean => sheet.dispatchEvent(new MouseEvent('pointermove', { clientX: at, clientY: at, bubbles: true }))
+  over(55)
+  over(5)
+  expect(link.lit.value).toBe('total')
+})
+
+test('on the way to one place a second one is in sight already: there it stays', async () => {
+  const { clientHeight, scrollHeight } = { clientHeight: Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight')!, scrollHeight: Object.getOwnPropertyDescriptor(Element.prototype, 'scrollHeight')! }
+  Object.defineProperty(Element.prototype, 'clientHeight', { configurable: true, get: () => 400 })
+  Object.defineProperty(Element.prototype, 'scrollHeight', { configurable: true, get: () => 3000 })
+  try {
+    let link!: MarkLink
+    view = mount(defineComponent(() => {
+      link = useMarkLink()
+      return () => h(PageViewer as Component, { title: 'Offer', pages: 1, zoom: 1, link, marks: [{ id: 'far', label: 'Far', page: 1, box: { x: 0, y: 0.9, width: 0.1, height: 0.01 } }, { id: 'near', label: 'Near', page: 1, box: { x: 0, y: 0.1, width: 0.1, height: 0.01 } }] }, { page: drawn })
+    }))
+    await settle()
+    const box = find('.ui-pages__box')
+    box.getBoundingClientRect = () => rect(0, 0, 800, 400)
+    find('[data-mark-box=far]').getBoundingClientRect = () => rect(10, 1000, 50, 10)
+    find('[data-mark-box=near]').getBoundingClientRect = () => rect(10, 100, 50, 10)
+    const ways: (number | undefined)[] = []
+    box.scrollTo = ((to: ScrollToOptions) => { ways.push(to.top) }) as typeof box.scrollTo
+    link.show('far')
+    await settle()
+    link.show('near')
+    await settle()
+    expect(ways).toEqual([805, 0])
+  } finally {
+    Object.defineProperty(Element.prototype, 'clientHeight', clientHeight)
+    Object.defineProperty(Element.prototype, 'scrollHeight', scrollHeight)
+  }
+})
+
+test('as text there is no place for a pin of a page: its share of the page is another line there', async () => {
+  view = viewer({ asText: true, marks: [{ id: 'n1', label: 'Ask', page: 1, at: { x: 0.4, y: 0.5 } }, { id: 'sum', label: 'Total' }] }, { page: drawn, text: () => h('p', [h('span', { 'data-mark': 'sum' }, '12.00')]) })
+  await settle()
+  expect(find('.ui-pages').dataset['state']).toBe('text')
+  expect(view.root.querySelectorAll('.ui-marks__pin')).toHaveLength(0)
 })
 
 test('a note is put down with the keys, and Escape leaves it', async () => {
@@ -115,7 +156,8 @@ test('words are counted, and the search ends empty', async () => {
   expect(find('.ui-page-bar__count').textContent).toBe('1 of 3')
   key(field, 'Enter')
   await settle()
-  expect(find('.ui-page-bar__count').textContent).toBe('2 of 3')
+  // Whoever does not see the ring hears where it stands.
+  expect(find('.ui-page-bar__count').textContent).toBe('2 of 3, page 2: Page 2 says rent')
   key(field, 'Escape')
   await settle()
   expect(document.activeElement).toBe(find('[data-find]'))
@@ -378,6 +420,43 @@ test('print() for a paper that was left meanwhile prints nothing: another one ma
     expect(printed).toBe(0)
     await viewer!.print()
     expect(printed).toBe(1)
+  } finally {
+    window.print = print
+  }
+})
+
+test('print() prints the paper it was called for, also when another one has come over it', async () => {
+  const { print } = window
+  const says = (text: string) => ({ page: () => h('p', text) })
+  let viewer: { print: (drawn?: () => Promise<unknown>) => Promise<void> } | undefined
+  view = mount(defineComponent(() => {
+    const dialog = ref<HTMLDialogElement | null>(null)
+    const on = ref(false)
+    const modal = useModal(dialog, on)
+    return () => h('div', [
+      h(PageViewer as Component, { ref: (value: unknown) => { viewer = value as typeof viewer }, title: 'Behind', pages: 1, main: true }, says('behind')),
+      h('button', { class: 'open', onClick: () => { on.value = true } }),
+      h('dialog', { ref: dialog, ...modal.bind.value }, [h(PageViewer as Component, { title: 'Above', pages: 1, main: true }, says('above'))]),
+    ])
+  }))
+  await settle()
+  const paper: (string | null | undefined)[] = []
+  window.print = () => {
+    window.dispatchEvent(new window.Event('beforeprint'))
+    paper.push(document.querySelector('body > .ui-pages-print')?.textContent)
+    window.dispatchEvent(new window.Event('afterprint'))
+  }
+  try {
+    let finish!: () => void
+    const wait = viewer!.print(() => new Promise<void>((resolve) => { finish = resolve }))
+    find('.open').click()
+    await settle()
+    finish()
+    await wait
+    expect(paper).toEqual(['behind'])
+    // The browser's own command means what lies on top.
+    window.print()
+    expect(paper).toEqual(['behind', 'above'])
   } finally {
     window.print = print
   }
