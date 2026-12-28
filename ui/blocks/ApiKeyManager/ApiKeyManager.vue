@@ -183,10 +183,10 @@ forgetWhenGone(connection, () => {
 }
 /* Room for columns: what the keys may do and when they were used stand under each other. */
 @container (min-width: 44rem) {
-  .ui-api-key-manager__key { grid-template-columns: minmax(0, 3fr) minmax(0, 3fr) minmax(0, 2.5fr) auto; }
+  .ui-api-key-manager__key { grid-template-columns: minmax(0, 3fr) minmax(0, 3fr) minmax(0, 2.5fr) minmax(4.75rem, auto); }
   .ui-api-key-manager__when { flex-flow: column; align-items: flex-start; gap: calc(var(--ui-space-1) / 2); }
   .ui-api-key-manager__may, .ui-api-key-manager__when { grid-column: auto; }
-  .ui-api-key-manager__act { grid-column: 4; justify-content: end; min-width: 5.5rem; }
+  .ui-api-key-manager__act { grid-column: 4; justify-self: end; }
 }
 .ui-api-key-manager__key--fresh { animation: ui-changed calc(2 * var(--ui-duration-slow)) var(--ui-ease); }
 </style>
