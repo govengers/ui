@@ -27,7 +27,6 @@ import { typed } from './desk'
 const props = defineProps<{ document: Document; link: MarkLink; send: (change: BillChange) => Promise<unknown> }>()
 const { t } = useI18n()
 const { money, date, month, account, say } = useWords()
-const { options } = useAccountOptions()
 
 const bill = computed(() => (props.document.kind === 'bill' ? props.document.row : undefined))
 const change = computed((): BillChange => typed[props.document.id] ?? {})
@@ -44,6 +43,8 @@ function field<Name extends BillField>(name: Name) {
   })
 }
 const [no, day, due, net, vat, no_] = [field('no'), field('date'), field('due'), field('net'), field('vat'), field('account')]
+/** The accounts next to the one the paper is on come first. */
+const { options } = useAccountOptions(() => props.document.row.account)
 /** What the paper says, where the field says something else. */
 const was = (name: BillField): string | undefined => {
   if (!(name in change.value)) return undefined
