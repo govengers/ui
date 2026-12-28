@@ -4,94 +4,127 @@ import Button from '../Button/Button.vue'
 import Card from '../Card/Card.vue'
 import Checkbox from './Checkbox.vue'
 import CheckboxGroup from './CheckboxGroup.vue'
+import Dialog from '../Dialog/Dialog.vue'
 import Field from '../Field/Field.vue'
 import { useSubmit } from '../submit'
 
+/** The server of the demo answers after a moment. */
+const answer = () => new Promise(done => setTimeout(done, 600))
+
 const papers = [
-  { value: 'note', label: 'Delivery note', description: '3 positions, 412 kg' },
-  { value: 'labels', label: 'Pallet labels', description: '2 pallets, printed at dock 4' },
+  { value: 'note', label: 'Delivery note', description: '3 items, 412 kg' },
+  { value: 'labels', label: 'Pallet labels', description: '2 labels, one for each pallet' },
   { value: 'customs', label: 'Customs declaration', description: 'For the ferry to Harwich' },
   { value: 'invoice', label: 'Invoice', description: 'Goes by email on 4 January.', disabled: true },
 ]
 const chosen = ref<(string | number)[]>(['note', 'customs'])
+const printed = ref('')
+const count = (n: number) => (n === 1 ? '1 paper' : `${n} papers`)
+const { form: print, errors: missing, busy: printing, done } = useSubmit(async () => {
+  printed.value = ''
+  if (chosen.value.length === 0) throw { fields: { papers: 'The driver needs at least one paper.' } }
+  await answer()
+  printed.value = `${count(chosen.value.length)} printed at dock 4.`
+})
 
 const terms = ref(false)
+const reading = ref(false)
 const placed = ref(false)
 const { form, errors, busy } = useSubmit(async () => {
-  await new Promise(done => setTimeout(done, 600))
+  await answer()
   placed.value = true
 })
 
-const areas = [{ value: 'orders', label: 'Orders' }, { value: 'stock', label: 'Stock' }, { value: 'admin', label: 'Administration' }]
-const rights = ref<(string | number)[]>(['orders', 'stock', 'admin'])
-const refused = ref('')
-/** The server keeps the last administrator. */
-function change(next: (string | number)[]): void {
-  refused.value = next.includes('admin') ? '' : 'Ines Halvorsen is the only administrator left.'
-  if (!refused.value) rights.value = next
-}
+const rights = ref<(string | number)[]>(['orders', 'admin'])
+const areas = [
+  { value: 'orders', label: 'Orders' },
+  { value: 'stock', label: 'Stock' },
+  { value: 'admin', label: 'Administration', description: 'She is the only administrator. Give this right to somebody else first.', disabled: true },
+]
 
 const late = [
   { id: 'P-4471', supplier: 'Nordkant Beschläge', days: 6 },
   { id: 'P-4488', supplier: 'Aleksandra Wiśniewska-Kowalczyk Textil', days: 2 },
   { id: 'P-4493', supplier: 'Bo Li', days: 1 },
 ]
-const picked = ref(['P-4488'])
+const picked = ref<(string | number)[]>(['P-4488'])
+
+const off = ref(false)
+const on = ref(true)
+const small = ref(true)
+const some = ref<boolean>()
+const cold = ref(false)
 </script>
 
 <template>
   <section>
     <h2>Papers for a shipment</h2>
-    <Card title="Shipment 7731 to Harwich" class="card">
-      <Field label="Print with it" group :error="chosen.length === 0 ? 'The driver needs at least one paper.' : undefined">
-        <CheckboxGroup v-model="chosen" name="papers" all="All papers" :options="papers" />
-      </Field>
-      <template #footer><Button variant="primary" data-action="printPapers" :disabled="chosen.length === 0">{{ chosen.length === 1 ? 'Print 1 paper' : `Print ${chosen.length} papers` }}</Button></template>
-    </Card>
-  </section>
-  <section>
-    <h2>Accepting the terms</h2>
-    <form v-bind="form" class="form">
-      <Checkbox v-model="terms" name="terms" required :error="errors['terms']">I accept the <a href="https://github.com/govengers/ui">delivery terms</a> of the port</Checkbox>
-      <Button type="submit" variant="primary" data-action="placeOrder" :loading="busy">{{ placed ? 'Order placed' : 'Place order' }}</Button>
+    <form v-bind="print">
+      <Card title="Shipment 7731 to Harwich" class="card">
+        <Field label="Papers for the driver" group :error="missing['papers']">
+          <CheckboxGroup v-model="chosen" name="papers" all="All papers" :options="papers" @update:model-value="printed = ''" />
+        </Field>
+        <template #footer>
+          <p class="printed" role="status">{{ printed }}</p>
+          <Button type="submit" variant="primary" data-action="printPapers" :loading="printing" :done="done">{{ chosen.length > 0 ? `Print ${count(chosen.length)}` : 'Print' }}</Button>
+        </template>
+      </Card>
     </form>
   </section>
   <section>
+    <h2>Accepting the terms</h2>
+    <p v-if="placed" role="status">Order 2217 is placed. It leaves the port on 7 January.</p>
+    <form v-else v-bind="form" class="form">
+      <Checkbox v-model="terms" name="terms" required :disabled="busy" :error="errors['terms']">I accept the <a href="#terms" @click.prevent="reading = true">delivery terms</a> of the port</Checkbox>
+      <Button type="submit" variant="primary" data-action="placeOrder" :loading="busy">Place order</Button>
+    </form>
+    <Dialog v-model="reading" title="Delivery terms of the port" size="sm">
+      <p>Goods are handed over at the gate between 06:00 and 18:00. After two days a pallet costs €14.50 a day. Damage has to be reported before the lorry leaves.</p>
+    </Dialog>
+  </section>
+  <section>
     <h2>A right that cannot be taken away</h2>
-    <Field label="Rights of Ines Halvorsen" group :error="refused || undefined">
-      <CheckboxGroup :model-value="rights" name="rights" :options="areas" @update:model-value="change" />
+    <Field label="Rights of Ines Halvorsen" group>
+      <CheckboxGroup v-model="rights" name="rights" :options="areas" />
     </Field>
   </section>
   <section>
-    <h2>Late orders, picked in their rows</h2>
+    <h2>Late orders, picked by their whole row</h2>
     <ul class="rows">
-      <li v-for="order in late" :key="order.id">
-        <Checkbox v-model="picked" size="sm" :value="order.id" :label="`Order ${order.id}`" hide-label />
-        <span class="id">{{ order.id }}</span><span>{{ order.supplier }}</span><span class="days">{{ order.days === 1 ? '1 day late' : `${order.days} days late` }}</span>
+      <li v-for="order in late" :key="order.id" :data-picked="picked.includes(order.id) || undefined">
+        <Checkbox v-model="picked" size="sm" :value="order.id" class="row">
+          <span class="line"><span class="id">{{ order.id }}</span><span>{{ order.supplier }}</span><span class="days">{{ order.days === 1 ? '1 day late' : `${order.days} days late` }}</span></span>
+        </Checkbox>
       </li>
     </ul>
+    <p class="count" role="status">{{ picked.length }} of {{ late.length }} picked</p>
   </section>
   <section>
     <h2>Every state</h2>
     <div class="states">
-      <Checkbox label="Off" />
-      <Checkbox label="On" :model-value="true" />
-      <Checkbox label="Some of them" indeterminate />
+      <Checkbox v-model="off" label="Off" />
+      <Checkbox v-model="on" label="On" />
+      <Checkbox v-model="some" label="Some of them" :indeterminate="some === undefined" />
       <Checkbox label="Off, locked" disabled />
       <Checkbox label="On, locked" :model-value="true" disabled />
       <Checkbox label="Some, locked" indeterminate disabled />
-      <Checkbox label="Small" size="sm" :model-value="true" />
-      <Checkbox label="Wrong" error="Choose the ferry first." />
+      <Checkbox v-model="small" label="Small" size="sm" />
+      <Checkbox v-model="cold" label="Send it chilled" :error="cold ? undefined : 'This order has frozen goods.'" />
     </div>
   </section>
 </template>
 
 <style scoped>
 .card { max-width: 28rem; }
+.printed { flex: 1; color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .form { display: grid; justify-items: start; gap: var(--ui-space-3); }
-.rows { max-width: 32rem; margin: 0; padding: 0; list-style: none; }
-.rows li { display: grid; grid-template-columns: auto 4rem minmax(0, 1fr) auto; gap: var(--ui-space-2); align-items: center; border-bottom: var(--ui-border-width) solid var(--ui-divider); font-size: var(--ui-text-sm); }
+.rows { max-width: 32rem; margin: 0; padding: 0; list-style: none; font-size: var(--ui-text-sm); }
+.rows li { border-bottom: var(--ui-border-width) solid var(--ui-divider); }
+.rows li[data-picked] { background: var(--ui-selected); }
+.row { width: 100%; padding-inline: var(--ui-space-2); }
+.line { display: grid; grid-template-columns: 4rem minmax(0, 1fr) auto; gap: var(--ui-space-2); }
 .id { color: var(--ui-muted); }
 .days { text-align: end; }
+.count { margin-top: var(--ui-space-2); padding-inline: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .states { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); max-width: 48rem; }
 </style>

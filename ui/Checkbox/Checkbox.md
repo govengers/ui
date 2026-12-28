@@ -14,8 +14,8 @@ laws: [fittss-law, law-of-proximity, mental-model]
 
 The native checkbox, drawn with CSS, with its own label and an optional muted description. Binds a
 boolean, or toggles `value` in an array like Vue's `v-model` on native checkboxes. It is a square in
-every look, because a circle means "one of these". The whole row is the click target, a control's height
-(`--ui-control-h`), 44 px on coarse pointers (D49).
+every look, because a circle means "one of these". Box and words are the click target, a control's height
+(`--ui-control-h`), 44 px on coarse pointers (D49); with `width: 100%` in its `class` it is the whole row.
 
 ## When to use it
 
@@ -70,13 +70,13 @@ Do not load:
 | `error` | `string` | none | what is wrong with this one box, a sentence under it (`role="alert"`) |
 | `size` | `sm \| md` | `md` | `sm`: a 16 px box in a lower row, for tables and lists of filters |
 | `disabled` | `boolean` | `false` | the box fades, label and description stay readable |
-| `hideLabel` | `boolean` | `false` | the label is for assistive technology only (a box in a table row) |
+| `hideLabel` | `boolean` | `false` | label and description are for assistive technology only (a box in a table row); an `error` stays visible |
 | `name` | `string` | none | the agent's handle for the field (D23) |
 
 `CheckboxGroup.vue`: `modelValue`, the ticked values, with `update:modelValue` in the order of the options;
 `options`, `{ value, label, description?, disabled? }[]`; `all`, the words of a box above the others, which stand under
 its words then and which it says of: all, some, none. Pressed while some or none are ticked it ticks the rest, else it clears them;
-what is disabled keeps its state and does not count. `name`, `size` and `disabled` go to every box. Boxes with content of their own stay
+what is disabled keeps its state and does not count. A value without an option (it is not offered any more) stays in the array: count and send what is offered, not the length of the array. Without `options` there is nothing, also no box for all: the page says why. `name`, `size` and `disabled` go to every box. Boxes with content of their own stay
 Checkboxes over one array.
 
 ## Slots
@@ -93,9 +93,9 @@ Checkboxes over one array.
 
 ## Motion
 
-The tick is drawn from its short end in `--ui-duration` while the ground turns; the dash grows from its middle. A box that
-is cleared loses its mark in one frame. Only for the person who ticks: what a push or a "select all" changes, and
-what is ticked from the start, is there at once. Under reduced motion the mark fades in.
+The tick is drawn from its short end in `--ui-duration-move` while the ground turns; the dash grows from its middle. A box that
+is cleared loses its mark in one frame. Only for the person who ticks: what a push or a "select all" changes, ground, tick
+and dash, and what is ticked from the start, is there at once. Under reduced motion the mark fades in.
 
 ## Agent
 
@@ -107,11 +107,13 @@ The driver checks it by that name. `data-action` lands on the row's `<label>`.
 - Several boxes, also a `CheckboxGroup`, belong in a `Field` with `group`: without it the Field's label names nothing.
 - Inside a `Field` the checkbox takes the Field's hint and error (`aria-describedby`,
   `aria-invalid`), never its id: it has its own label.
-- `required` of the Field is not applied: on a group it would require every box. "At least one" is the
-  Field's `error`; for one box use its own `required`.
+- `required` of the Field is not applied: on a group it would require every box. For one box use its own `required`.
+- "At least one" is checked where the form is sent, for an `error` alone stops nobody: in `useSubmit`,
+  `if (papers.value.length === 0) throw { fields: { papers: 'The driver needs at least one paper.' } }`, and `:error="errors['papers']"`
+  on the Field. The focus goes to the first box, and the sentence leaves with the next tick.
 - The box follows `modelValue`, not the click: a parent that does not take the value gets the old
   state back, tick or dash, after its turn. Say why in `error`.
-- A click on a mixed box asks for "on"; the caller sets `indeterminate` from the model, as `CheckboxGroup` does.
+- A click on a mixed box asks for "on", also when the model below it is already `true`; the caller sets `indeterminate` from the model, as `CheckboxGroup` does.
 - No cards: several framed boxes that may all be on are a wall of colour. A choice of one that is compared is a
   [RadioGroup](../RadioGroup/RadioGroup.md) in cards.
 - Without `label` or slot there is no accessible name.

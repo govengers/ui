@@ -38,7 +38,7 @@ function inOrder(chosen: ReadonlySet<Value>): Value[] {
 
 <template>
   <div class="ui-checkbox-group" :data-all="Boolean(all) || undefined" :data-size="size">
-    <Checkbox v-if="all" class="ui-checkbox-group__all" :label="all" :size="size" :model-value="every" :indeterminate="ticked > 0 && !every" :disabled="disabled || free.length === 0" @update:model-value="toggleAll" />
+    <Checkbox v-if="all && options.length > 0" class="ui-checkbox-group__all" :label="all" :size="size" :model-value="every" :indeterminate="ticked > 0 && !every" :disabled="disabled || free.length === 0" @update:model-value="toggleAll" />
     <Checkbox
       v-for="option in options"
       :key="option.value"

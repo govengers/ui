@@ -42,14 +42,16 @@ const checked = computed(() => (Array.isArray(props.modelValue)
 // The tick draws itself for the person who ticks it: then the browser has already turned the box when
 // the model follows. What a push or a "select all" changes is there at once.
 const drawn = ref(false)
-watch(checked, now => { drawn.value = input.value?.checked === now })
+watch(() => [checked.value, Boolean(props.indeterminate)], ([now, some]) => { drawn.value = input.value?.checked === now && input.value?.indeterminate === some })
 
 async function onChange(event: Event): Promise<void> {
   const box = event.target as HTMLInputElement
   const model = props.modelValue
+  // "Some of them" becomes all of them, whatever the model says underneath.
+  const on = props.indeterminate || box.checked
   drawn.value = true
-  if (!Array.isArray(model)) emit('update:modelValue', box.checked)
-  else if (props.value !== undefined) emit('update:modelValue', box.checked ? [...model, props.value] : model.filter(item => item !== props.value))
+  if (!Array.isArray(model)) emit('update:modelValue', on)
+  else if (props.value !== undefined) emit('update:modelValue', on ? [...new Set([...model, props.value])] : model.filter(item => item !== props.value))
   // Vue patches `checked` only when the model changes: a parent that keeps its value gets its box back.
   await nextTick()
   box.checked = checked.value
@@ -59,7 +61,7 @@ async function onChange(event: Event): Promise<void> {
 
 <template>
   <label class="ui-checkbox" :data-size="size" :data-bare="hideLabel || undefined" :data-disabled="disabled || undefined">
-    <span class="ui-checkbox__box">
+    <span class="ui-checkbox__box" :data-drawn="drawn || undefined">
       <input
         ref="input"
         type="checkbox"
@@ -75,21 +77,21 @@ async function onChange(event: Event): Promise<void> {
         :aria-invalid="Boolean(error) || field?.invalid.value || undefined"
         @change="onChange"
       >
-      <svg class="ui-checkbox__mark" :data-drawn="drawn || undefined" viewBox="0 0 20 20" aria-hidden="true">
+      <svg class="ui-checkbox__mark" viewBox="0 0 20 20" aria-hidden="true">
         <path class="ui-checkbox__tick" pathLength="1" d="M5 10.5 8.5 14 15 6.5" />
         <path class="ui-checkbox__dash" d="M5.5 10h9" />
       </svg>
     </span>
-    <span v-if="label || $slots.default || description || error" class="ui-checkbox__text" :class="{ 'ui-visually-hidden': hideLabel }">
-      <span v-if="label || $slots.default" :id="labelId" class="ui-checkbox__label"><slot>{{ label }}</slot><span v-if="required" class="ui-checkbox__required" aria-hidden="true"> *</span></span>
-      <span v-if="description" :id="descriptionId" class="ui-checkbox__description">{{ description }}</span>
+    <span v-if="label || $slots.default || description || error" class="ui-checkbox__text" :class="{ 'ui-visually-hidden': hideLabel && !error }">
+      <span v-if="label || $slots.default" :id="labelId" class="ui-checkbox__label" :class="{ 'ui-visually-hidden': hideLabel }"><slot>{{ label }}</slot><span v-if="required" class="ui-checkbox__required" aria-hidden="true"> *</span></span>
+      <span v-if="description" :id="descriptionId" class="ui-checkbox__description" :class="{ 'ui-visually-hidden': hideLabel }">{{ description }}</span>
       <span v-if="error" :id="errorId" class="ui-checkbox__error" role="alert"><Icon name="circle-exclamation-point" size="sm" class="ui-checkbox__error-icon" />{{ error }}</span>
     </span>
   </label>
 </template>
 
 <style scoped>
-/* The row is the click target: a control's height (the touch target on coarse pointers, through the tokens), the box centred on the first line. */
+/* Box and words are the click target: a control's height (the touch target on coarse pointers, through the tokens), the box centred on the first line. */
 .ui-checkbox {
   --_box: var(--ui-space-5);
   --_row: var(--ui-control-h);
@@ -133,10 +135,10 @@ async function onChange(event: Event): Promise<void> {
   border-radius: min(var(--ui-radius-sm), calc(var(--_box) * 0.25));
   cursor: inherit;
   print-color-adjust: exact;
-  transition: background-color var(--ui-duration-fast) var(--ui-ease), border-color var(--ui-duration-fast) var(--ui-ease);
 }
 .ui-checkbox__control:focus-visible { box-shadow: var(--ui-focus-band); }
-.ui-checkbox__control:is([aria-invalid="true"], :user-invalid) { --_line: var(--ui-danger); --_line-over: var(--ui-danger); }
+/* Not a locked one: nobody can put it right there. */
+.ui-checkbox__control:is([aria-invalid="true"], :user-invalid):where(:enabled) { --_line: var(--ui-danger); --_line-over: var(--ui-danger); }
 .ui-checkbox__control:is(:checked, :indeterminate) {
   --_ground: var(--ui-accent);
   --_line: var(--ui-accent);
@@ -144,6 +146,7 @@ async function onChange(event: Event): Promise<void> {
   --_line-over: var(--ui-accent-hover);
   --_ground-down: var(--ui-accent-active);
 }
+.ui-checkbox__box[data-drawn] > .ui-checkbox__control { transition: background-color var(--ui-duration-fast) var(--ui-ease), border-color var(--ui-duration-fast) var(--ui-ease); }
 @media (hover: hover) {
   .ui-checkbox:hover .ui-checkbox__control:enabled { background: var(--_ground-over); border-color: var(--_line-over); }
 }
@@ -166,11 +169,12 @@ async function onChange(event: Event): Promise<void> {
 .ui-checkbox__control:checked:not(:indeterminate) + .ui-checkbox__mark > .ui-checkbox__tick { opacity: 1; stroke-dashoffset: 0; }
 .ui-checkbox__control:indeterminate + .ui-checkbox__mark > .ui-checkbox__dash { opacity: 1; scale: 1; }
 /* Where nothing travels the mark fades in. */
-.ui-checkbox__control:checked:not(:indeterminate) + .ui-checkbox__mark[data-drawn] > .ui-checkbox__tick { transition: stroke-dashoffset var(--ui-duration-move) var(--ui-ease-out), opacity calc((1 - var(--ui-moves)) * var(--ui-duration-fast)) var(--ui-ease); }
-.ui-checkbox__control:indeterminate + .ui-checkbox__mark > .ui-checkbox__dash { transition: scale var(--ui-duration-move) var(--ui-ease-out), opacity calc((1 - var(--ui-moves)) * var(--ui-duration-fast)) var(--ui-ease); }
+.ui-checkbox__box[data-drawn] > :checked:not(:indeterminate) + .ui-checkbox__mark > .ui-checkbox__tick { transition: stroke-dashoffset var(--ui-duration-move) var(--ui-ease-out), opacity calc((1 - var(--ui-moves)) * var(--ui-duration-fast)) var(--ui-ease); }
+.ui-checkbox__box[data-drawn] > :indeterminate + .ui-checkbox__mark > .ui-checkbox__dash { transition: scale var(--ui-duration-move) var(--ui-ease-out), opacity calc((1 - var(--ui-moves)) * var(--ui-duration-fast)) var(--ui-ease); }
 
-.ui-checkbox__text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
-.ui-checkbox__description { color: var(--ui-muted); }
+/* With a width of its own the row is all label: a line to pick in a list. */
+.ui-checkbox__text { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.ui-checkbox__description { color: var(--ui-muted); text-wrap: pretty; }
 .ui-checkbox__required { color: var(--ui-danger); }
 .ui-checkbox__error { display: flex; gap: var(--ui-space-1); align-items: flex-start; margin-top: var(--ui-space-1); color: var(--ui-danger); font-size: var(--ui-text-xs); }
 .ui-checkbox__error-icon { margin-top: calc((1lh - var(--ui-icon-sm)) / 2); }
@@ -178,6 +182,7 @@ async function onChange(event: Event): Promise<void> {
 /* Windows contrast themes replace every ground: the state is drawn in the system's own colours. */
 @media (forced-colors: active) {
   .ui-checkbox__control:is(:checked, :indeterminate) { --_ground: Highlight; --_line: Highlight; --_ground-over: Highlight; --_line-over: Highlight; --_ground-down: Highlight; forced-color-adjust: none; }
+  .ui-checkbox__control:focus-visible { outline-color: CanvasText; }
   .ui-checkbox__mark { stroke: HighlightText; forced-color-adjust: none; }
   .ui-checkbox[data-disabled] { color: GrayText; }
 }

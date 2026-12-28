@@ -47,3 +47,7 @@ test('a parent that keeps its value gets every box back', async () => {
   await press(1)
   expect(look(root)).toBe('-.x.')
 })
+
+test('nothing to tick, no box for all of it', () => {
+  expect(boxes(group([], { all: 'All papers', options: [] }).root)).toEqual([])
+})

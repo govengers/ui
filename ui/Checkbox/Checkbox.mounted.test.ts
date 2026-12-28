@@ -43,7 +43,7 @@ test('a parent that keeps its value gets its box back, the dash too', async () =
 test('the tick is drawn for the person who ticks, not for a push', async () => {
   const on = ref(false)
   const view = mount(Checkbox as Component, () => ({ modelValue: on.value, 'onUpdate:modelValue': (value: boolean) => { on.value = value } }))
-  const drawn = () => view.root.querySelector('svg')!.hasAttribute('data-drawn')
+  const drawn = () => view.root.querySelector('.ui-checkbox__box')!.hasAttribute('data-drawn')
   expect(drawn()).toBe(false)
   await press(view.root)
   expect(drawn()).toBe(true)
@@ -68,4 +68,33 @@ test('in a Field group the boxes take its error, never its required', async () =
   expect(box(view.root).required).toBe(false)
   expect(box(view.root).getAttribute('aria-invalid')).toBe('true')
   expect(view.root.querySelector('legend')!.textContent).toContain('Papers')
+})
+
+test('a press on a mixed box asks for on, whatever the model says underneath', async () => {
+  const props = reactive<Record<string, unknown>>({ modelValue: true, indeterminate: true, value: 'note' })
+  const asked: unknown[] = []
+  const view = mount(Checkbox as Component, () => ({ ...props, 'onUpdate:modelValue': (value: unknown) => asked.push(value) }))
+  await press(view.root)
+  props.modelValue = ['note', 'labels']
+  await nextTick()
+  await press(view.root)
+  expect(asked).toEqual([true, ['note', 'labels']])
+})
+
+test('a dash that comes from elsewhere is there at once', async () => {
+  const some = ref(false)
+  const view = mount(Checkbox as Component, () => ({ indeterminate: some.value }))
+  await press(view.root)
+  some.value = true
+  await nextTick()
+  expect(view.root.querySelector('.ui-checkbox__box')!.hasAttribute('data-drawn')).toBe(false)
+})
+
+test('a hidden label hides no error', () => {
+  const props = reactive<Record<string, unknown>>({ label: 'Order P-4471', hideLabel: true })
+  const view = mount(Checkbox as Component, () => ({ ...props }))
+  const hidden = (selector: string) => view.root.querySelector(selector)!.closest('.ui-visually-hidden') !== null
+  expect(hidden('.ui-checkbox__label')).toBe(true)
+  props.error = 'Somebody else has changed it.'
+  return nextTick(() => expect([hidden('.ui-checkbox__label'), hidden('.ui-checkbox__error')]).toEqual([true, false]))
 })
