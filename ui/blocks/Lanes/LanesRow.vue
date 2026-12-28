@@ -65,6 +65,8 @@ const aways = computed(() => (props.line.row.away ?? []).map((away) => {
   const at = axis.value.at(momentOf(away.start))
   return { ...away, at, size: axis.value.at(momentOf(away.end, true)) - at }
 }).filter((away) => away.size > 0))
+/** Whether the name beside a bar that ends here stands on the ground of a stretch: it begins 8 px behind the bar. */
+const isAway = (end: number): boolean => aways.value.some((away) => away.at <= end + 8 / measure.calm.value && end < away.at + away.size)
 /** By pointer over another row: here only the bar itself stays, as its old place; there it is drawn, but it is not there. */
 const elsewhere = computed(() => props.draft?.by === 'pointer' && props.draft.row !== lanes.itemOf(props.draft.id)?.row)
 const stays = (id: string): boolean => props.line.items.some((item) => item.id === id)
@@ -231,7 +233,7 @@ defineExpose({ onMenu })
             </template>
             <span v-if="!comes(bar.id) && ties.can()" class="ui-lanes__tie" v-bind="ties.bind(bar.id)" />
             <!-- Part of the button: a small bar is taken by its name, too. -->
-            <span v-if="bar.beside || bar.extra || (bar.icon && bar.iconBeside)" class="ui-lanes__beside">
+            <span v-if="bar.beside || bar.extra || (bar.icon && bar.iconBeside)" class="ui-lanes__beside" :data-away="isAway(bar.at + bar.size) || undefined">
               <Icon v-if="bar.icon && bar.iconBeside" :name="bar.icon" size="sm" />
               <span v-if="bar.beside">{{ bar.beside }}</span><span v-if="bar.extra" :data-problem="bar.shown.item.problem !== undefined || conflictsOf(bar.id).length > 0 || undefined">{{ bar.extra }}</span>
             </span>
