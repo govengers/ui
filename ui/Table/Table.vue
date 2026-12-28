@@ -51,8 +51,8 @@ const props = withDefaults(defineProps<{
   children?: ((row: Row) => Row[] | undefined) | undefined
   /** Which rows have something in the `detail` slot; all without it. */
   hasDetail?: ((row: Row) => boolean) | undefined
-  /** The page of a row: its first cell is the link, and a press anywhere on the row follows it. */
-  rowTo?: ((row: Row) => RouteLocationRaw) | undefined
+  /** The page of a row: its first cell is the link, and a press anywhere on the row follows it. Undefined for a row that has none. */
+  rowTo?: ((row: Row) => RouteLocationRaw | undefined) | undefined
   /** Bound by `@row-click`; a prop, so that rows look and act pressable only when someone listens. */
   onRowClick?: ((row: Row) => void) | undefined
   /** Attributes and listeners for a row: a class, what `useDrag` binds. */

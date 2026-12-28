@@ -34,7 +34,7 @@ const props = defineProps<{
   error: string | undefined
   onRetry: (() => void) | undefined
   onRowClick: ((row: Row) => void) | undefined
-  rowTo: ((row: Row) => RouteLocationRaw) | undefined
+  rowTo: ((row: Row) => RouteLocationRaw | undefined) | undefined
   rowAttrs: ((row: Row) => Record<string, unknown>) | undefined
 }>()
 const folded = defineModel<TableKey[]>('folded', { required: true })
@@ -55,6 +55,7 @@ const roles = computed(() => phoneRoles(props.columns, props.sortedBy))
 /** The column that names a row: the title of a narrow row, the first one unless a column says otherwise. */
 const title = computed(() => props.columns.find((column) => roles.value[column.key] === 'title')?.key)
 const nameOf = (row: Row): string => (title.value === undefined ? '' : textOf(valueOf(row, title.value))) || String(props.keyOf(row))
+const linkOf = (row: Row): RouteLocationRaw | undefined => props.rowTo?.(row)
 const hasSum = (column: TableColumn): boolean => slots[`total-${column.key}`] !== undefined
 /** The name of a group and the word Total reach up to the first sum. */
 const before = computed(() => {
@@ -146,7 +147,7 @@ watch([() => props.lines.map((line) => line.id), () => props.columns.length], ([
       </tr>
 
       <tr v-else-if="line.kind === 'row'" v-bind="rowAttrs?.(line.row)" class="ui-table__row" role="row" :data-line="line.id" :data-key="line.key" :data-even="line.nth % 2 === 1 || undefined" :data-open="line.open || undefined"
-        :style="{ '--_level': line.level || undefined }" :data-state="selection.chosen.value.has(line.key) ? 'selected' : undefined" :aria-current="current === line.key || undefined" :tabindex="pressable && !rowTo ? 0 : undefined">
+        :style="{ '--_level': line.level || undefined }" :data-state="selection.chosen.value.has(line.key) ? 'selected' : undefined" :aria-current="current === line.key || undefined" :tabindex="pressable && !linkOf(line.row) ? 0 : undefined" :data-plain="(rowTo && !onRowClick && current === undefined && !linkOf(line.row)) || undefined">
         <td v-if="selectable" class="ui-table__select" role="cell" @click.capture="note">
           <Checkbox v-if="line.level === 0" class="ui-table__check" :model-value="selection.chosen.value.has(line.key)" :label="t('ui.selectRow', { row: nameOf(line.row) })" hide-label @update:model-value="tick(line.key)" />
         </td>
@@ -155,7 +156,7 @@ watch([() => props.lines.map((line) => line.id), () => props.columns.length], ([
         </td>
         <component :is="column.key === title ? 'th' : 'td'" v-for="(column, index) in columns" :key="column.key" class="ui-table__cell" :role="column.key === title ? 'rowheader' : 'cell'" :scope="column.key === title ? 'row' : undefined"
           :data-first="index === 0 || undefined" :data-label="column.label" :data-align="column.align" :data-phone="roles[column.key]" :data-edit="column.edit || undefined" :data-wrap="column.wrap || undefined">
-          <RouterLink v-if="rowTo && column.key === title" :to="rowTo(line.row)" class="ui-table__link" data-stop>
+          <RouterLink v-if="column.key === title && linkOf(line.row)" :to="linkOf(line.row)!" class="ui-table__link" data-stop>
             <slot :name="`cell-${column.key}`" :row="line.row" :value="valueOf(line.row, column.key)"><span class="ui-table__text" :data-long="nameOf(line.row).length > 16 || undefined">{{ nameOf(line.row) }}</span></slot>
           </RouterLink>
           <slot v-else :name="`cell-${column.key}`" :row="line.row" :value="valueOf(line.row, column.key)">

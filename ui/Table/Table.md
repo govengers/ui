@@ -87,7 +87,7 @@ A model works unbound too: the table then keeps it.
 | `groupTotalsOnly` | `boolean` | `false` | sums in the heads of groups and none at the foot: several currencies |
 | `children` | `(row) => Row[] \| undefined` | none | the rows inside a row; `[]` while they are on their way |
 | `hasDetail` | `(row) => boolean` | all | which rows open, with a `detail` slot |
-| `rowTo` | `(row) => RouteLocationRaw` | none | the first cell becomes the link, a press anywhere on the row follows it |
+| `rowTo` | `(row) => RouteLocationRaw \| undefined` | none | the first cell becomes the link, a press anywhere on the row follows it; undefined for a row without a page of its own |
 | `rowAttrs` | `(row) => object` | none | attributes and listeners of a row: a class, what `useDrag` binds |
 | `oneStop` | `boolean` | `false` | all rows are one tab stop; always so with `current`. For lists of more than a screen |
 | `density` | `compact \| comfortable` | the look's | on touch a row keeps 44 px |

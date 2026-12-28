@@ -47,7 +47,7 @@
 .ui-table__waiting { background: var(--ui-table-ground); }
 .ui-table__row { background: var(--ui-table-ground); scroll-margin-block: calc(var(--_top) + var(--_head)) calc(var(--_bottom) + var(--_head)); }
 .ui-table__row[data-even] { background: var(--ui-table-stripe); }
-.ui-table__rows[data-pressable] > .ui-table__row { cursor: pointer; }
+.ui-table__rows[data-pressable] > .ui-table__row:not([data-plain]) { cursor: pointer; }
 .ui-table__row[data-state="selected"], .ui-table__row[aria-current] { background: var(--ui-selected); color: var(--ui-on-selected); }
 @media (hover: hover) {
   .ui-table__rows > .ui-table__row:hover { background: var(--ui-surface-2); }
