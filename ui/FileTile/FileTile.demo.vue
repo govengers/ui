@@ -25,7 +25,7 @@ const shown = ref(files[0]!.name)
   <section>
     <h2>The files of a job</h2>
     <div class="grid">
-      <FileTile v-for="file in files" :key="file.name" shape="tile" v-bind="file" :current="file.name === shown" @open="shown = file.name" />
+      <FileTile v-for="file in files" :key="file.name" shape="tile" :name="file.name" :src="file.src" :detail="file.detail" :current="file.name === shown" @open="shown = file.name" />
     </div>
   </section>
 
