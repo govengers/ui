@@ -28,7 +28,8 @@ keys. A pair as the model gives two thumbs on one track. The value stands beside
   <Slider v-model="discount" name="discount" :max="30" :ticks="[0, 10, 20, 30]" :format="value => formatPercent(value / 100, locale)" />
 </Field>
 <Field :label="t('rooms.price')" group>
-  <Slider v-model="price" name="price" :min="50" :max="250" :step="5" :bins="rooms.perPrice" @change="load" />
+  <Slider v-model="price" name="price" :min="50" :max="250" :step="5" :bins="rooms.perPrice" @change="load"
+    :format="value => formatCurrency(value, locale, 'EUR', { maximumFractionDigits: 0 })" />
 </Field>
 ```
 
@@ -45,7 +46,7 @@ keys. A pair as the model gives two thumbs on one track. The value stands beside
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `Slider.vue` | to use it: skim; to change it: read | the behaviour |
+| `Slider.vue`, `thumbs.ts` | to use it: skim; to change it: read | the drawing; what a pointer and a key do |
 | the card of `Field` | when its props show up here | label, hint and error |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
@@ -64,8 +65,8 @@ Do not load:
 | `min` | `number` | `0` | where the track begins |
 | `max` | `number` | `100` | where it ends |
 | `step` | `number` | `1` | |
-| `ticks` | `(number \| { value: number; label: string })[]` | none | marks under the track; a number is written by `format`. Five at most, fewer on a phone |
-| `bins` | `number[]` | none | how many lie in each of so many equal parts from `min` to `max`, drawn over the track, those in the chosen part in the accent; 10 to 30 of them, counted by the server |
+| `ticks` | `(number \| { value: number; label: string })[]` | none | marks under the track, in the order of their values; a number is written by `format` and never broken, a word breaks where the next one begins. A press on the word goes there. Five at most, fewer on a phone |
+| `bins` | `number[]` | none | how many lie in each of so many equal parts from `min` to `max`, drawn over the track, those in the chosen part in the accent and the others in `--ui-chart-quiet`; 10 to 30 of them, counted by the server |
 | `format` | `(value: number) => string` | the number in the page's language | shown beside the track and said by a screen reader |
 | `hideValue` | `boolean` | `false` | the page shows the value itself |
 | `disabled` | `boolean` | `false` | |
@@ -76,16 +77,18 @@ Do not load:
 | Event | Payload |
 |-------|---------|
 | `update:modelValue` | the number or the pair, while it moves |
-| `change` | the same, once it rests: save or load here |
+| `change` | the same, once it rests, after a drag or when the key is let go: save or load here, and take only the last answer |
 
 ## Keys
 
 The arrow keys go one step, Page up and Page down about a tenth, Home and End to the ends. Of two thumbs
-each has its place in the tab order and stops at the other.
+each has its place in the tab order and stops at the other. Where both lie on one place a pointer draws them apart either
+way, whichever it has hit.
 
 ## Motion
 
-The thumb is where the finger is, without delay. A swipe up or down that starts on it scrolls the page, and the value goes back. Held it fills and grows a little with `--ui-ease-spring`.
+The thumb is where the finger is, without delay. A swipe up or down that starts on it scrolls the page, and the value goes back
+unless it has been set from elsewhere meanwhile. Held it fills in the first frame and grows a little with `--ui-ease-spring`.
 
 ## Agent
 
@@ -98,6 +101,9 @@ input, `class` and `style` on the row.
 - Two thumbs belong in a `Field` with `group`: the legend names both, each says "From" or "To".
 - `bins` is a drawing for the eye and is not said. Write the number of hits beside the Slider, in a `role="status"`.
 - `update:modelValue` comes many times a second. Work out figures from it; calls to a server go to `change`.
+- The track keeps 8rem: where large text or a narrow column leave less, the value goes under it.
 - The value keeps the room of its longest end, so the track does not move while the digits change. A `format` that
   is longer in between moves it.
-- Alone, without a `Field`, it needs an `aria-label`.
+- Alone, without a `Field`, it needs an `aria-label`; of two thumbs that is the name of both together.
+- A value between two steps or outside the ends is written as it is and the thumb stands beside it; the next key goes on from the nearest step.
+  Give the Slider the same step as a NumberField on the same value.

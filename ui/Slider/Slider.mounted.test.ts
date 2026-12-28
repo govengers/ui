@@ -29,6 +29,7 @@ test('one number: it follows while it moves, and change comes once at rest', asy
   expect([value.value, rested, inputs(root)[0]!.getAttribute('aria-valuetext')]).toEqual([18, [], '18%'])
   expect(root.querySelector('.ui-slider__value')!.firstElementChild!.textContent).toBe('18%')
   inputs(root)[0]!.dispatchEvent(new Event('change', { bubbles: true }))
+  await nextTick()
   expect(rested).toEqual([18])
 })
 
@@ -73,6 +74,73 @@ test('a swipe that became a scroll puts the value back, and nothing has rested',
   input.dispatchEvent(new Event('pointercancel'))
   await nextTick()
   expect([value.value, stands(root), rested]).toEqual([12, [12], []])
+})
+
+test('a scroll takes nothing back that somebody else has set meanwhile', async () => {
+  const { root, value } = slider(12)
+  inputs(root)[0]!.dispatchEvent(new Event('pointerdown'))
+  await move(inputs(root)[0]!, 5)
+  value.value = 10
+  await nextTick()
+  inputs(root)[0]!.dispatchEvent(new Event('pointercancel'))
+  expect(value.value).toBe(10)
+})
+
+test('two thumbs on one place: whichever is hit, they can be drawn apart both ways', async () => {
+  const { root, value } = slider([60, 60])
+  const [from, to] = inputs(root) as [HTMLInputElement, HTMLInputElement]
+  to.dispatchEvent(new Event('pointerdown'))
+  await move(to, 40)
+  expect([value.value, stands(root)]).toEqual([[40, 60], [40, 60]])
+  // Firefox: once more after the pointer went up. Then each is itself again.
+  to.dispatchEvent(new Event('pointerup'))
+  await move(to, 40)
+  expect(value.value).toEqual([40, 60])
+  await new Promise(done => setTimeout(done))
+  await move(to, 30)
+  expect(value.value).toEqual([40, 40])
+  from.dispatchEvent(new Event('pointerdown'))
+  await move(from, 70)
+  expect(value.value).toEqual([40, 70])
+})
+
+test('a pair the wrong way round is put right', async () => {
+  const { root, value } = slider([80, 20])
+  expect([stands(root), place(root)]).toEqual([[20, 80], [0.2, 0.8]])
+  await move(inputs(root)[0]!, 30)
+  expect(value.value).toEqual([30, 80])
+})
+
+test('a key that is held down rests once, when it is let go', async () => {
+  const { root, value, rested } = slider(12)
+  const input = inputs(root)[0]!
+  input.dispatchEvent(new Event('keydown'))
+  for (const next of [13, 14, 15]) {
+    await move(input, next)
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+  }
+  expect([value.value, rested]).toEqual([15, []])
+  input.dispatchEvent(new Event('keyup'))
+  input.dispatchEvent(new Event('blur'))
+  await nextTick()
+  expect(rested).toEqual([15])
+})
+
+test('id, name and description of the caller arrive: at the one input, or at the row of two', () => {
+  const given = { id: 'volume', 'aria-label': 'Volume', 'aria-describedby': 'why' }
+  const one = inputs(slider(12, given).root)[0]!
+  expect([one.id, one.getAttribute('aria-label'), one.getAttribute('aria-describedby')]).toEqual(['volume', 'Volume', 'why'])
+  const two = slider([12, 20], given).root
+  const row = two.querySelector('.ui-slider')!
+  expect([row.id, row.getAttribute('role'), row.getAttribute('aria-label')]).toEqual(['volume', 'group', 'Volume'])
+  expect(inputs(two).map(input => [input.id, input.getAttribute('aria-label'), input.getAttribute('aria-describedby')])).toEqual([['', 'From', 'why'], ['', 'To', 'why']])
+})
+
+test('the word of a tick has the room half way to the next one', () => {
+  const { root } = slider(1, { min: 0, max: 10, ticks: [{ value: 0, label: 'Off' }, { value: 2, label: 'A little' }, 10] })
+  const room = [...root.querySelectorAll<HTMLElement>('.ui-slider__word')].map(word => ['--ui-slider-left', '--ui-slider-right'].map(name => Number(word.style.getPropertyValue(name))))
+  // A figure is not broken: it has the whole track.
+  expect(room).toEqual([[0, 0.1], [0.1, 0.6], [0, 1]])
 })
 
 test('a Field names one thumb by its label and two by its legend, and its error reaches them', () => {
