@@ -41,7 +41,7 @@ test('Retry runs a dead job again, and done fires for each run', async () => {
   const done: unknown[] = []
   view = mount(JobProgress as Component, () => ({ target: live['jobs.item'], id: 'job-2', cancel: calls.cancelJob, retry: calls.retryJob, onDone: (job: Job, seen: boolean) => done.push([job.status, seen]) }))
   await settle()
-  expect(view.root.textContent).toContain('Running it again fails the same way')
+  expect(view.root.textContent).toContain('Running it again will fail the same way')
   expect(button('cancelJob')).toBeNull()
   button('retryJob')?.click()
   await settle()
@@ -146,7 +146,7 @@ test('it says what it was told and no more: waiting, running, how long still, wh
   const text = (): string => view!.root.querySelector('.ui-job__line')!.textContent!
   await settle()
   expect(view.root.querySelector('.ui-job__name')!.textContent).toBe('Monthly report')
-  expect(text()).toBe('Waiting, 2 ahead of it')
+  expect(text()).toBe('Waiting, 2 ahead')
   job.value = row({ startedAt: ago(5), progress: 50, progressMessage: 'row 5 of 10' })
   await settle()
   // Five seconds are nothing to reckon with.
@@ -156,7 +156,7 @@ test('it says what it was told and no more: waiting, running, how long still, wh
   expect(text()).toBe('Row 6 of 10, attempt 2 of 1051%, about 2 min left')
   job.value = row({ startedAt: ago(120), heartbeatAt: ago(60), progress: 51 })
   await settle()
-  expect(text()).toStartWith('No sign of life for 1m 00s')
+  expect(text()).toStartWith('No update for 1m 00s')
   job.value = row({ status: 'cancelled', progress: 51, finishedAt: ago(0) })
   await settle()
   expect(text()).toStartWith('Cancelled at 51%')
@@ -166,7 +166,7 @@ test('a failure begins with its cause; what came out of a success stands in its 
   const job = ref(row({ status: 'failed', error: 'row 214: no such customer', errorClass: 'permanent' }))
   view = mount(JobProgress as Component, () => ({ job: job.value, variant: 'inline', outcome: () => ({ text: '471 of 476 rows', warning: true }) }))
   await settle()
-  expect(view.root.querySelector('.ui-job__state')!.textContent).toBe('Row 214: no such customerRunning it again fails the same way until the cause is fixed.')
+  expect(view.root.querySelector('.ui-job__state')!.textContent).toBe('Row 214: no such customerRunning it again will fail the same way until the cause is fixed.')
   // Its sign stands at the start of the line like the others, and says so.
   expect(view.root.querySelector('.ui-job__now > svg')!.getAttribute('aria-label')).toBe('Failed')
   expect(view.root.querySelector('[role=status]')).toBeNull()

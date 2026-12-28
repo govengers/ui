@@ -59,7 +59,7 @@ test('a report goes with its details, says thank you with its number, and leaves
   expect(sent[0]).toMatchObject({ type: 'bug', text: 'It does not save.', severity: 'medium', about: 'The customer was not saved' })
   expect(sent[0]!.entries).toHaveLength(2)
   expect(open.value).toBe(false)
-  expect(toasts.map(({ message }) => message)).toEqual(['Thank you. Your report is FB-f-1.'])
+  expect(toasts.map(({ message }) => message)).toEqual(['Thank you. Your report number is FB-f-1.'])
   open.value = true
   await settle()
   expect(field().value).toBe('')
@@ -80,7 +80,7 @@ test('what is left out is not sent, one line of it or all', async () => {
   await write('x')
   view.root.querySelectorAll<HTMLElement>('.ui-feedback-details li button')[1]!.click()
   await settle(1)
-  expect(view.root.textContent).toContain('Goes along: the page and your browser, 1 error message.')
+  expect(view.root.textContent).toContain('Includes the page and your browser, 1 error message.')
   press('Send report')
   await settle()
   expect(sent[0]!.entries.map(({ kind }) => kind)).toEqual(['console'])
@@ -104,13 +104,13 @@ test('written without a connection it is kept, and goes when there is one', asyn
   press('Send report')
   await settle()
   expect(open.value).toBe(false)
-  expect(toasts.map(({ message }) => message)).toEqual(['Your report is kept'])
+  expect(toasts.map(({ message }) => message)).toEqual(['Your report will be sent later'])
   network.down = false
   online(true)
   window.dispatchEvent(new Event('online'))
   await settle()
   expect(sent.map(({ text }) => text)).toEqual(['The network is gone'])
-  expect(toasts.map(({ message }) => message)).toEqual(['Thank you. Your report arrived.'])
+  expect(toasts.map(({ message }) => message)).toEqual(['Thank you. We have your report.'])
 })
 
 test('a server that fails keeps the dialog and the words', async () => {
@@ -142,16 +142,16 @@ test('what was covered stays covered however the picture is closed, and what cou
     const { sent, press, write, view } = await opened({ screenshot: async () => 'data:image/png,plain' })
     const layer = (): HTMLElement => view.root.querySelector<HTMLElement>('.ui-feedback-shot__large')!
     const enter = async (): Promise<void> => { layer().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await settle(1) }
-    press('Cover something')
+    press('Hide details')
     await settle(1)
     await enter()
     await enter()
-    expect(view.root.textContent).toContain('2 places covered')
+    expect(view.root.textContent).toContain('2 areas hidden')
     paint.works = false
     await enter()
     await settle(1)
     expect(view.root.querySelectorAll('.ui-feedback-shot__place')).toHaveLength(2)
-    expect(view.root.textContent).toContain('This could not be covered.')
+    expect(view.root.textContent).toContain('This could not be hidden')
     // Closed by the X, never by Done; left out and added again, it is as black as it was.
     // The X of the picture, not that of the whole question, which stands before it and has the same name.
     layer().closest('dialog')!.querySelector<HTMLElement>('.ui-dialog__close')!.click()
@@ -161,7 +161,7 @@ test('what was covered stays covered however the picture is closed, and what cou
     expect((document.activeElement as HTMLElement).textContent?.trim()).toBe('Add the picture of the page')
     press('Add the picture of the page')
     await settle(1)
-    expect(view.root.textContent).toContain('2 places covered')
+    expect(view.root.textContent).toContain('2 areas hidden')
     await write('A name was wrong')
     press('Send report')
     await settle()
