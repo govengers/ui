@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The root of a sample's document: the view in its shell, and what an application has once: the
 // toasts, the history behind Undo, the list of the keys, the story.
-import { computed, inject, nextTick, ref, type Component } from 'vue'
+import { computed, inject, nextTick, onScopeDispose, ref, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import ShortcutSheet from '../../../ui/ShortcutSheet/ShortcutSheet.vue'
@@ -24,14 +24,26 @@ const story = inject<StoryRun | undefined>('story', undefined)
 const frame = computed(() => route.meta['frame'] ?? route.matched.at(-1)?.path)
 
 // Another view fades in; the first one stands at once. What was pressed is often gone with the old
-// view (a row, the way back): then the main part takes the focus, not the document.
+// view (a row, the way back): then the main part takes the focus, not the document. After Back it is the
+// link one had followed, so that the next Tab goes on where one was.
 const moved = ref(false)
+let back = false
+onScopeDispose(router.options.history.listen((_to, _from, { direction }) => { back = direction === 'back' }))
 router.beforeResolve((to, from) => {
   if (from.matched.length > 0 && to.matched.at(-1) !== from.matched.at(-1)) moved.value = true
 })
-router.afterEach(async () => {
+router.afterEach(async (_to, from) => {
+  const followed = back ? `main a[href="${CSS.escape(router.resolve(from).href)}"]` : undefined
+  back = false
   await nextTick()
-  if (moved.value && (document.activeElement ?? document.body) === document.body) document.querySelector('main')?.focus({ preventScroll: true })
+  const main = document.querySelector<HTMLElement>('main')
+  if (!moved.value || ![null, main, document.body].includes(document.activeElement as HTMLElement | null)) return
+  main?.focus({ preventScroll: true })
+  // What a view measures or reads first is there some frames later. Whoever goes on meanwhile is left alone.
+  for (let tries = 0; followed && tries < 20 && document.activeElement === main; tries++) {
+    document.querySelector<HTMLElement>(followed)?.focus({ preventScroll: true })
+    await new Promise((next) => setTimeout(next, 25))
+  }
 })
 </script>
 

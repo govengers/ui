@@ -16,6 +16,8 @@ export const placeOf = {
   },
   /** On the desk until it is approved, then among all the others. */
   bills: (id: string): RouteLocationRaw => linkTo(books.bills[id]?.stage === 'approved' ? 'bills.all' : 'bills', {}, { id }),
+  /** On the desk until its bank line is placed, then it is an entry. */
+  receipts: (id: string): RouteLocationRaw => (books.receipts[id]?.status === 'inbox' ? linkTo('bills', {}, { id }) : placeOf.entries(`e-${id}`)),
   /** In the return its month goes into: that is where somebody asks about it. Without VAT on the sheet of its first account. */
   entries(id: string): RouteLocationRaw {
     const entry = books.entries[id]

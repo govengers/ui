@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // How the amount on the statement comes about: the documents it settles, what was waived, what
-// arrived, and what stays open. Shown only where that is more than one plain amount.
+// arrived, and what stays open. Each document is a link to where it stands.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
@@ -11,31 +11,33 @@ import { placeOf } from '../../parts/places'
 import { books } from '../../state/books'
 import { customerOf, openOf, owedOn } from '../../state/derived'
 
-const props = defineProps<{ line: Line; match: Extract<Match, { kind: 'items' }> }>()
+const props = defineProps<{ line: Line; match: Extract<Match, { kind: 'items' | 'receipt' }> }>()
 const { t } = useI18n()
 const { money, date } = useWords()
 
-const items = computed(() => props.match.items.map(({ of, id, amount }) => ({ id, amount, to: of === 'invoice' ? placeOf.invoices(id) : placeOf.bills(id), name: t(`accounting.bank.pays.${of}`, { number: of === 'invoice' ? id : (books.bills[id]?.no ?? id) }) })))
-const waived = computed(() => sum((props.match.rest?.postings ?? []).map(({ amount }) => amount)))
+const settled = computed(() => (props.match.kind === 'items' ? props.match : undefined))
+const items = computed(() => (props.match.kind === 'receipt'
+  ? [{ id: props.match.id, amount: props.line.amount, to: placeOf.receipts(props.match.id), name: t('accounting.bank.pays.receipt', { text: books.receipts[props.match.id]?.text ?? '' }) }]
+  : props.match.items.map(({ of, id, amount }) => ({ id, amount, to: of === 'invoice' ? placeOf.invoices(id) : placeOf.bills(id), name: t(`accounting.bank.pays.${of}`, { number: of === 'invoice' ? id : (books.bills[id]?.no ?? id) }) }))))
+const waived = computed(() => sum((settled.value?.rest?.postings ?? []).map(({ amount }) => amount)))
 const waivedAs = computed(() => {
-  if (props.match.rest?.why === 'fee') return t('accounting.bank.pays.fee')
-  const invoice = books.invoices[props.match.items[0]?.id ?? '']
+  if (settled.value?.rest?.why === 'fee') return t('accounting.bank.pays.fee')
+  const invoice = books.invoices[settled.value?.items[0]?.id ?? '']
   const discount = invoice && customerOf(invoice.customer)?.discount
   return discount ? t('accounting.bank.pays.discount', { percent: discount.percent, date: date(addDays(invoice.date, discount.days)) }) : t('accounting.bank.pays.granted')
 })
 /** What remains on the document after this line, before or after it was placed. */
 const remains = computed(() => {
-  const item = props.match.items.at(-1)
+  const item = settled.value?.items.at(-1)
   if (item === undefined) return 0
   const open = item.of === 'invoice' ? openOf({ id: item.id }) : owedOn({ id: item.id })
   return props.line.placed ? open : open - Math.abs(item.amount)
 })
-const worthIt = computed(() => items.value.length > 1 || waived.value !== 0 || remains.value > 0)
 </script>
 
 <template>
-  <dl v-if="worthIt" class="settles">
-    <div v-for="item in items" :key="item.id"><dt><component :is="item.to ? RouterLink : 'span'" :to="item.to">{{ item.name }}</component></dt><dd>{{ money(item.amount) }}</dd></div>
+  <dl class="settles">
+    <div v-for="item in items" :key="item.id"><dt><RouterLink :to="item.to">{{ item.name }}</RouterLink></dt><dd>{{ money(item.amount) }}</dd></div>
     <div v-if="waived !== 0"><dt>{{ waivedAs }}</dt><dd>{{ money(-waived) }}</dd></div>
     <div v-if="items.length > 1 || waived !== 0" class="total"><dt>{{ t(line.amount > 0 ? 'accounting.bank.pays.received' : 'accounting.bank.pays.paid') }}</dt><dd>{{ money(line.amount) }}</dd></div>
     <div v-if="remains > 0"><dt>{{ t('accounting.bank.pays.open') }}</dt><dd>{{ money(remains) }}</dd></div>

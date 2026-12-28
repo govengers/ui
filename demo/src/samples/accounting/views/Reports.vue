@@ -10,6 +10,7 @@ import Page from '../../../../../ui/Page/Page.vue'
 import PageHeader from '../../../../../ui/PageHeader/PageHeader.vue'
 import ColumnsPicker from '../../../../../ui/blocks/ColumnsPicker/ColumnsPicker.vue'
 import type { ColumnChoice } from '../../../../../ui/blocks/ColumnsPicker/columns'
+import { labelOf } from '../../../../../ui/blocks/PeriodPicker/period'
 import PeriodPicker from '../../../../../ui/blocks/PeriodPicker/PeriodPicker.vue'
 import { useMedia } from '../../../../../ui/media'
 import { useShortcuts } from '../../../../../ui/shortcuts'
@@ -23,7 +24,7 @@ import { reading } from '../state/start'
 import AccountsView from './reports/AccountsView.vue'
 import ResultView from './reports/ResultView.vue'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 const { date, monthYear } = useWords()
 const marks = usePeriodMarks()
@@ -46,7 +47,7 @@ useShortcuts(() => t('accounting.reports.title'), () => [
 </script>
 
 <template>
-  <Page :data-page="tab === 'reports' ? 'reports.result' : 'reports.accounts'">
+  <Page :data-page="tab === 'reports' ? 'reports.result' : 'reports.accounts'" :data-title="`${t(tab === 'reports' ? 'accounting.title.reports' : 'accounting.title.accounts')}, ${labelOf(period, t, locale)}`">
     <PageHeader :title="t('accounting.reports.title')" :actions="known ? [{ label: t('accounting.reports.export'), icon: 'download', disabled: reading === 'loading' || Object.keys(books.entries).length === 0, run: () => view?.save() }] : []">
       <template #actions>
         <PeriodPicker ref="picker" :model-value="period" :kinds="kinds" :marks="marks" :min="firstMonth()" :max="runningMonth()" :label="t('accounting.reports.picker')" @update:model-value="go($event)" />

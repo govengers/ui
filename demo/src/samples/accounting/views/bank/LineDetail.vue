@@ -74,7 +74,7 @@ watch(mode, async (now, was) => {
     <AccountForm v-else-if="mode === 'rule' || mode === 'account'" :key="mode" :line="line" :rule="mode === 'rule'" @done="mode = 'match'" @back="mode = 'match'" />
 
     <template v-else>
-      <SettlementTable v-if="line.match?.kind === 'items'" :line="line" :match="line.match" />
+      <SettlementTable v-if="line.match && line.match.kind !== 'account'" :line="line" :match="line.match" />
       <Talk v-if="notes.length > 0" :notes="notes" />
       <p v-else class="reason">{{ say('accounting.bank.reason', reasonOf(line)) }} <button v-if="fits && !line.placed && line.how !== 'hand'" type="button" class="link" data-action="setProposalAside" @click="setProposalAside(line)">{{ t('accounting.bank.notThis') }}</button></p>
       <EntryTable v-if="postings.length > 0 && !waiting" :postings="postings" :title="t('accounting.bank.entry.title')" :date="line.date" />
