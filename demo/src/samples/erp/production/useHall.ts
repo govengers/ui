@@ -2,7 +2,7 @@
 // on its day, and what leaves the house, with the words for what is wrong with it.
 import { computed, type ComputedRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useLive, useLiveList } from '@/api/vue'
+import { useLive, useLiveList, useLiveStatus } from '@/api/vue'
 import type { LaneBar, LaneMove, LaneRow } from '../../../../../ui/blocks/Lanes/lanes'
 import { dayOf, plus, type Day } from '../../../../../ui/dates'
 import { now } from '../../../../../ui/now'
@@ -27,6 +27,8 @@ export interface Hall extends HallWords {
   orders: ComputedRef<readonly ProductionRow[]>
   loading: ComputedRef<boolean>
   failed: ComputedRef<boolean>
+  /** Nothing can be changed: the plan on the screen is an old one, or there is no line to the server. */
+  locked: ComputedRef<boolean>
   retry: () => void
   rows: ComputedRef<LaneRow[]>
   /** The first day of the board: today. */
@@ -44,6 +46,7 @@ export function useHall(): Hall {
   const words = useWords()
   const read = useLive(live.board)
   const list = useLiveList(live.production, { limit: 100, sort: ['starts'] })
+  const status = useLiveStatus()
   const board = computed(() => read.data.value)
   const orders = computed(() => list.items.value)
   const byId = computed(() => new Map(orders.value.map((order) => [order.id, order])))
@@ -107,7 +110,7 @@ export function useHall(): Hall {
 
   return {
     board, orders, rows, from, until, waits, whom, ships, refuse, target,
-    failed, loading: computed(() => !failed.value && loading.value),
+    failed, locked: computed(() => failed.value || status.value === 'reconnecting'), loading: computed(() => !failed.value && loading.value),
     retry: () => { read.retry(); list.retry() },
   }
 }

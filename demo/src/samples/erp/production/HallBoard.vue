@@ -54,7 +54,7 @@ function onOpen({ id }: LaneItem): void {
 }
 function actions({ id }: LaneItem): MenuItem[] {
   const order = orders.value.get(orderOf(id))
-  if (order === undefined) return []
+  if (order === undefined || props.hall.locked.value) return []
   // Moving by a day and to a date is in the menu already.
   const op = order.steps.find((step) => id.endsWith(step.op))?.op
   return props.making.menu.value(order, op, board.value?.release.includes(order.id)).filter((item) => item.action !== undefined)
@@ -72,7 +72,7 @@ defineExpose({ goTo: (id: string) => lanes.value?.goTo(id) })
 <template>
   <Lanes
     ref="lanes" v-model:zoom="zoom" v-model:view="view" :as-table="false" :rows="hall.rows.value" :label="t('erp.production.title')" :heading="t('erp.production.centre')" scale="days" week-numbers worked-only :working="{ days: [1, 2, 3, 4, 5] }" :resize="false" tall
-    :from="hall.from.value" :to="hall.until.value" :selected="selected" :marked="marked" :load-text="hoursText" :loading="hall.loading.value" :move="hall.failed.value ? undefined : move" :refuse="hall.refuse" :actions="actions" @open="onOpen"
+    :from="hall.from.value" :to="hall.until.value" :selected="selected" :marked="marked" :load-text="hoursText" :loading="hall.loading.value" :move="hall.locked.value ? undefined : move" :refuse="hall.refuse" :actions="actions" @open="onOpen"
   >
     <template #note="{ item }">
       <template v-if="orders.get(orderOf(item.id))">

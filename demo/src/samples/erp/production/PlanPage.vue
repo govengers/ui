@@ -87,7 +87,7 @@ const line = computed(() => {
         </template>
       </DetailDrawer>
     </div>
-    <NextStep v-if="board && !empty" :board="board" :making="making" :locked="hall.failed.value" />
+    <NextStep v-if="board && !empty" :board="board" :making="making" :locked="hall.locked.value" />
     <MoveDialog v-model="making.asked.value" :move="making.move" />
   </Page>
 </template>

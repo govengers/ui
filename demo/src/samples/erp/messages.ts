@@ -124,7 +124,7 @@ export const messages = {
       act: { bookIn: 'Book in {quantity}', openDelivery: 'Open the delivery', approve: 'Approve {order}, {amount}', openApproval: 'Open the approval' },
 
       /** What happened, in the past: the toast after it and the line in a history. */
-      still: 'Counted pieces are kept.',
+      still: 'Only counting goes on.',
       history: {
         title: 'History',
         drafted: 'Draft written', confirmed: 'Confirmed for {day}', changed: 'Changed', planned: '{order} planned, {quantity} {itemName}', shipped: 'Shipped', cancelled: 'Cancelled', forStock: 'Made for stock now',
@@ -278,7 +278,7 @@ export const messages = {
 
       act: { bookIn: '{quantity} einbuchen', openDelivery: 'Lieferung öffnen', approve: '{order} genehmigen, {amount}', openApproval: 'Genehmigung öffnen' },
 
-      still: 'Gezählte Stücke bleiben erhalten.',
+      still: 'Nur das Zählen geht weiter.',
       history: {
         title: 'Verlauf',
         drafted: 'Entwurf angelegt', confirmed: 'Bestätigt für {day}', changed: 'Geändert', planned: '{order} geplant, {quantity} {itemName}', shipped: 'Versendet', cancelled: 'Storniert', forStock: 'Jetzt für das Lager',
