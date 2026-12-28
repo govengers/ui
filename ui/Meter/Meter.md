@@ -57,7 +57,8 @@ Do not load:
 | `mark` | `{ value: number; label: string }` | none | a value to compare with, a tick under the bar; the label says it in full: "Even pace today: 49" |
 | `warnAt` | `number` | none | from this share of the limit on (0 to 1) the bar takes the warning colour |
 | `target` | `boolean` | `false` | the limit is something to reach: passing it is "32 more" and no fault |
-| `reach` | `number` | `1` | how far the drawing goes, in limits. The same for all meters of a column (1.1 to 1.25), so that their limits stand under each other |
+| `reach` | `number` | none | where the drawing ends, in limits. The same for all meters of a column (1.1 to 1.25), so that their limits stand under each other; a bar with more than that ends in a point. Left out, the drawing grows with its value |
+| `remaining` | `boolean` | `false` | says what is left, "11.5 h left", in the place that says else only what is over. For "does it still fit?" |
 | `show` | `all \| numbers \| bar` | `all` | label and numbers over the bar; the numbers beside it, in a column of 12rem, or over it where the Meter is narrower than 22rem; the bar alone |
 | `size` | `sm \| md` | `md` | a bar of 4 or 8 px |
 | `note` | `string` | none | a sentence under the bar: what follows from it |
@@ -81,12 +82,14 @@ this change, 2.9 h over". Without a value or a limit it is plain text.
 ## Gotchas
 
 - Over the limit the whole bar is longer, not cut: the line inside it is the limit. In a column give all the
-  same `reach`, or each limit stands somewhere else.
+  same `reach`, or each limit stands somewhere else. A bar that is longer than that scale ends in a point: how much it is stands in its number.
+- A difference that `format` writes as zero is none, so a sum of hours with a rounding error is not "0.0 h over". `NaN` is not known.
 - Meters that stand under or beside each other have bars of one length, whatever their numbers say; that holds only while
   they are equally wide themselves.
 - Without a limit `show="bar"` writes "No limit set" and not the amount, which stands in its own column.
 - With `show="bar"` a mouse shows the numbers in a tooltip, a finger does not: write them beside it.
-- `warnAt` is a colour alone. What it means belongs into `note`: "Full in about five weeks."
+- `warnAt` is a colour alone. What it means belongs into `note`: "Full in about five weeks." In a table leave it out and
+  write what is left in a column.
 - A read that failed: `missing="The hours could not be read."`. Retry stands once, with the list or the card, not in every bar.
 - The server says when a budget will be used up; do not work it out from two values in the page.
 - A value below zero is written as it is and draws an empty bar.

@@ -22,11 +22,13 @@
 .ui-meter__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--ui-space-4); min-width: 0; }
 .ui-meter__label { color: var(--ui-ink); font-weight: var(--ui-weight-medium); overflow-wrap: anywhere; }
 .ui-meter__numbers { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--ui-space-3); color: var(--ui-muted); }
-.ui-meter[data-show="all"] .ui-meter__numbers { margin-inline-start: auto; justify-content: flex-end; }
-.ui-meter__amount { white-space: nowrap; }
+.ui-meter[data-show="all"] .ui-meter__numbers { margin-inline-start: auto; justify-content: flex-end; text-align: end; }
+/* Two long amounts may need two lines; one amount never does, and what was stays with its arrow. */
+.ui-meter__before, .ui-meter__amount strong, .ui-meter__rest { white-space: nowrap; }
 .ui-meter__amount strong { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
-.ui-meter__over { color: var(--ui-danger); font-weight: var(--ui-weight-medium); white-space: nowrap; }
-.ui-meter[data-target] .ui-meter__over { color: var(--ui-ink); }
+.ui-meter__verdict { color: var(--ui-ink); font-weight: var(--ui-weight-medium); white-space: nowrap; }
+.ui-meter__verdict[data-over] { color: var(--ui-danger); }
+.ui-meter[data-target] .ui-meter__verdict { color: var(--ui-ink); }
 .ui-meter__to { margin-inline: 0.3em; }
 [dir="rtl"] .ui-meter__to { scale: -1 1; }
 .ui-meter__numbers[data-waiting] { width: 8ch; border-radius: var(--ui-radius-sm); background: linear-gradient(var(--ui-skeleton), var(--ui-skeleton)) center / 100% 0.75em no-repeat; animation: ui-meter-wait 0s var(--ui-loading-delay) backwards; }
@@ -45,10 +47,9 @@
 .ui-meter__part { inset-inline-start: var(--from); inline-size: var(--long); background: var(--_fill); }
 .ui-meter__part[data-over] { --_fill: var(--_beyond); }
 .ui-meter__part[data-change] { background: repeating-linear-gradient(-45deg, var(--_fill) 0 2px, transparent 2px 0.3125rem); box-shadow: inset 0 0 0 1px var(--_fill); }
-/* Two parts that touch keep a gap of 2px, a line between them keeps one on both sides. */
-.ui-meter__part[data-change], .ui-meter__part[data-over] { inset-inline-start: calc(var(--from) + var(--_gap)); inline-size: max(0px, calc(var(--long) - var(--_gap))); }
-.ui-meter__part[data-change] { --_gap: 2px; }
-.ui-meter__part[data-over] { --_gap: 0.1875rem; }
+/* More than the scale of its column has room for: it ends in a point, it goes on. */
+.ui-meter__part[data-runs-on] { border-radius: 0; clip-path: polygon(0 0, calc(100% - var(--_bar) / 2) 0, 100% 50%, calc(100% - var(--_bar) / 2) 100%, 0 100%); }
+[dir="rtl"] .ui-meter__part[data-runs-on] { scale: -1 1; }
 
 .ui-meter__limit { position: absolute; inset-block: -0.1875rem; inset-inline-start: var(--from); width: 2px; margin-inline-start: -1px; background: var(--ui-ink); }
 .ui-meter__mark { position: absolute; inset-block-start: calc(100% + 2px); inset-inline-start: var(--from); width: 2px; height: 0.375rem; margin-inline-start: -1px; background: var(--ui-ink); }

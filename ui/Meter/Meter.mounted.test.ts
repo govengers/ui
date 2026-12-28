@@ -58,6 +58,28 @@ test('no limit and no value are text, never a bar at zero', () => {
   }
 })
 
+test('what is left is said where it is asked for, and what is over in the same place', () => {
+  expect(said(show({ value: 96, limit: 120, unit: 'h', remaining: true }))).toBe('96 of 120\u00a0h, 24\u00a0h left')
+  expect(written(show({ value: 96, limit: 120, preview: 108.5, unit: 'h', remaining: true }))).toBe('11.5 h left96108.5 of 120 h')
+  expect(said(show({ value: 121, limit: 120, unit: 'h', remaining: true }))).toBe('121 of 120\u00a0h, 1\u00a0h over')
+})
+
+test('what is written as nothing is nothing: a sum with a rounding error is not over', () => {
+  const euro = (value: number) => value.toFixed(2)
+  for (const value of [100.004, 0.1 + 0.2 + 99.7 + 1e-9]) {
+    const root = show({ value, limit: 100, format: euro })
+    expect([said(root), root.querySelector<HTMLElement>('.ui-meter')!.dataset['tone'], root.querySelector('.ui-meter__limit')]).toEqual(['100.00 of 100.00', undefined, null])
+  }
+  expect(said(show({ value: 96, limit: 120, preview: 96.001, format: euro }))).toBe('96.00 of 120.00')
+  expect(said(show({ value: 100.006, limit: 100, format: euro }))).toBe('100.01 of 100.00, 0.01 over')
+})
+
+test('a number that is none is not known', () => {
+  expect(show({ value: Number.NaN, limit: 40 }).textContent).toContain('Not known yet')
+  expect(said(show({ value: 3, limit: 40, preview: Number.NaN }))).toBe('3 of 40')
+  expect(show({ value: 3, limit: Number.NaN }).textContent).toContain('no limit set')
+})
+
 test('the bar alone does not write a number that stands beside it: only why there is no bar', () => {
   const root = show({ value: 1.93, limit: null, show: 'bar' })
   const seen = [...root.querySelectorAll('.ui-meter__instead > :not(.ui-visually-hidden)')].map(each => each.textContent)

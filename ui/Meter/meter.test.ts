@@ -1,9 +1,9 @@
 // What a Meter draws: every amount to scale, the limit where it is, nothing cut off without a word.
 import { expect, test } from 'bun:test'
-import { draw } from './meter'
+import { draw, placesOf } from './meter'
 
 test('up to the limit the end of the bar is the limit', () => {
-  expect(draw({ value: 30, limit: 40 })).toEqual({ limit: 100, is: { from: 0, to: 75 }, over: { from: 100, to: 100 }, change: { from: 75, to: 75 }, changeOver: { from: 100, to: 100 }, mark: undefined })
+  expect(draw({ value: 30, limit: 40 })).toEqual({ limit: 100, is: { from: 0, to: 75 }, over: { from: 100, to: 100 }, change: { from: 75, to: 75 }, changeOver: { from: 100, to: 100 }, mark: undefined, runsOn: false })
 })
 
 test('beyond the limit the drawing grows and the limit moves in', () => {
@@ -20,9 +20,32 @@ test('a change is the part between now and then, more or less', () => {
   expect([back.is, back.change, back.over, back.changeOver]).toEqual([{ from: 0, to: 80 }, { from: 80, to: 80 }, { from: 80, to: 90 }, { from: 90, to: 100 }])
 })
 
-test('reach puts the limits of several meters under each other, and gives way to a larger value', () => {
-  expect(draw({ value: 10, limit: 40, reach: 1.25 }).limit).toBe(80)
-  expect(draw({ value: 100, limit: 40, reach: 1.25 }).limit).toBe(40)
+test('reach is one scale for a column: the limits stand under each other, whatever the values', () => {
+  expect(draw({ value: 10, limit: 40, reach: 1.25 })).toMatchObject({ limit: 80, runsOn: false })
+  expect(draw({ value: 50, limit: 40, reach: 1.25 })).toMatchObject({ limit: 80, over: { from: 80, to: 100 }, runsOn: false })
+  expect(draw({ value: 100, limit: 40, reach: 1.25 })).toMatchObject({ limit: 80, over: { from: 80, to: 100 }, runsOn: true })
+  expect(draw({ value: 30, limit: 40, preview: 60, reach: 1.25 })).toMatchObject({ limit: 80, changeOver: { from: 80, to: 100 }, runsOn: true })
+  // A tick that has no place on the scale is not put at its end, and a limit of zero has no scale.
+  expect(draw({ value: 10, limit: 40, reach: 1.25, mark: 60 }).mark).toBeUndefined()
+  expect(draw({ value: 5, limit: 0, reach: 1.25 })).toMatchObject({ limit: 0, over: { from: 0, to: 100 } })
+})
+
+test('one hour more is seen: every part has 3px, and its neighbour gives way', () => {
+  /** Percent of 300px, min and max as the browser reads them. */
+  const px = (length: string): number => new Function('min', 'max', `return ${length.replace(/([\d.]+)%/g, '($1 * 3)').replaceAll('px', '')}`)(Math.min, Math.max) as number
+  const wide = (measured: Parameters<typeof draw>[0]) => {
+    const { line, ...parts } = placesOf(draw(measured))
+    return { ...Object.fromEntries(Object.entries(parts).map(([name, { from, to }]) => [name, Math.max(0, px(to) - px(from))])), line: px(line), end: px(parts.changeOver.to) } as Record<string, number>
+  }
+  expect(wide({ value: 120, limit: 120, preview: 121 })).toEqual({ is: 294, change: 0, over: 0, changeOver: 3, line: 294, end: 300 })
+  expect(wide({ value: 121, limit: 120 })).toEqual({ is: 294, change: 0, over: 3, changeOver: 0, line: 294, end: 300 })
+  expect(wide({ value: 119.9, limit: 120, preview: 120 })).toMatchObject({ is: 295, change: 3, line: 300 })
+  expect(wide({ value: 0.1, limit: 120 })).toMatchObject({ is: 3, change: 0 })
+  expect(wide({ value: 120.1, limit: 120, preview: 120.2 })).toMatchObject({ over: 3, changeOver: 3, line: 288, end: 300 })
+  // With room behind it, the excess takes that and the limits stay under each other.
+  expect(wide({ value: 121, limit: 120, reach: 1.25 })).toMatchObject({ over: 3, line: 240 })
+  // Nothing is nothing.
+  expect(wide({ value: 0, limit: 120 })).toEqual({ is: 0, change: 0, over: 0, changeOver: 0, line: 300, end: 300 })
 })
 
 test('a mark beyond the value has its place too', () => {

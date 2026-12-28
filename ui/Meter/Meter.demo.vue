@@ -39,8 +39,9 @@ const centres = [
 const columns: TableColumn[] = [
   { key: 'name', label: 'Cost centre' },
   { key: 'spent', label: 'Spent', align: 'end', phone: 'figure' },
-  { key: 'used', label: 'Used, with a tick at an even pace', width: '40%' },
+  { key: 'used', label: 'Used', width: '40%' },
   { key: 'budget', label: 'Budget', align: 'end' },
+  { key: 'left', label: 'Left', align: 'end' },
 ]
 
 const stations = [['Saw and laser', 2.8, 4.8], ['Welding', 0, 8.8], ['Assembly', 26.4, 24], ['Packing', 11.5, 16]] as const
@@ -51,7 +52,7 @@ const days = [['Tue 12', 8.4], ['Wed 13', 12], ['Thu 14', 9.6], ['Fri 15', 14.4]
   <section>
     <h2>Planning a week</h2>
     <div class="plan">
-      <Meter label="Assembly, 18 to 22 January" :value="planned" :limit="120" :preview="after" unit="h" :format="hours" />
+      <Meter label="Assembly, 18 to 22 January" :value="planned" :limit="120" :preview="after" remaining unit="h" :format="hours" />
       <ul v-if="waiting.length > 0">
         <li v-for="order in waiting" :key="order.id">
           <Checkbox :model-value="ticked.includes(order.id)" :label="`${order.id}, ${order.what}`" @update:model-value="tick(order.id, $event === true)" />
@@ -64,10 +65,12 @@ const days = [['Tue 12', 8.4], ['Wed 13', 12], ['Thu 14', 9.6], ['Fri 15', 14.4]
   </section>
   <section>
     <h2>Budgets on day 19 of 30</h2>
+    <p class="how">At an even pace a budget would be used up to the tick below its bar.</p>
     <Table :columns="columns" :rows="centres" row-key="name" caption="Cost centres, 19 November">
       <template #cell-spent="{ row }">{{ euro(row.spent) }}</template>
-      <template #cell-used="{ row }"><Meter show="bar" :label="row.name" :value="row.spent" :limit="row.budget" :format="euro" :reach="1.1" :warn-at="0.9" :mark="row.budget ? { value: row.budget * pace, label: `even pace: ${euro(row.budget * pace)}` } : undefined" /></template>
+      <template #cell-used="{ row }"><Meter show="bar" :label="row.name" :value="row.spent" :limit="row.budget" :format="euro" :reach="1.1" :mark="row.budget ? { value: row.budget * pace, label: `even pace: ${euro(row.budget * pace)}` } : undefined" /></template>
       <template #cell-budget="{ row }">{{ row.budget === null ? '' : euro(row.budget) }}</template>
+      <template #cell-left="{ row }"><span v-if="row.budget !== null" :class="{ over: row.spent > row.budget }">{{ euro(row.budget - row.spent) }}</span></template>
     </Table>
   </section>
   <section>
@@ -80,20 +83,20 @@ const days = [['Tue 12', 8.4], ['Wed 13', 12], ['Thu 14', 9.6], ['Fri 15', 14.4]
   <section>
     <h2>Which station has room today, and which day</h2>
     <dl>
-      <div v-for="[station, value, limit] in stations" :key="station"><dt>{{ station }}</dt><dd><Meter show="numbers" :label="station" :value="value" :limit="limit" unit="h" :format="hours" :reach="1.25" /></dd></div>
+      <div v-for="[station, value, limit] in stations" :key="station"><dt>{{ station }}</dt><dd><Meter show="numbers" :label="station" :value="value" :limit="limit" remaining unit="h" :format="hours" :reach="1.25" /></dd></div>
     </dl>
     <div class="days">
       <div v-for="[day, value] in days" :key="day"><strong>{{ day }}</strong><Meter show="numbers" size="sm" :label="`Assembly, ${day}`" :value="value" :limit="24" unit="h" :format="hours" /></div>
     </div>
   </section>
   <section>
-    <h2>Nothing yet, full, over, not known</h2>
+    <h2>Full, over, less, not known</h2>
     <div class="grid">
-      <Meter label="Nothing used yet" :value="0" :limit="40" unit="GB" />
       <Meter label="Exactly full" :value="40" :limit="40" unit="GB" />
       <Meter label="Over the limit" :value="46.5" :limit="40" unit="GB" />
+      <Meter label="Far over" :value="96" :limit="40" :reach="1.25" unit="GB" />
       <Meter label="Less than before" :value="31" :limit="40" :preview="12" unit="GB" />
-      <Meter label="A target that was passed" :value="312" :limit="280" target unit="meals" />
+      <Meter label="Target passed" :value="312" :limit="280" target unit="meals" />
       <Meter label="No limit" :value="1.93" :limit="null" :format="euro" />
       <Meter label="Not known" :value="null" :limit="40" />
       <Meter label="Refused" :value="null" :limit="40" missing="Only the owner sees this" />
@@ -107,10 +110,12 @@ const days = [['Tue 12', 8.4], ['Wed 13', 12], ['Thu 14', 9.6], ['Fri 15', 14.4]
 .plan ul { display: grid; gap: var(--ui-space-1); margin: 0; padding: 0; list-style: none; }
 .plan li { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-4); }
 .plan li span { font-size: var(--ui-text-sm); color: var(--ui-muted); white-space: nowrap; }
+.how { margin: 0 0 var(--ui-space-2); font-size: var(--ui-text-sm); color: var(--ui-muted); }
+.over { color: var(--ui-danger); font-weight: var(--ui-weight-medium); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: var(--ui-space-6) var(--ui-space-8); }
 dl { display: grid; gap: var(--ui-space-3); width: 100%; max-width: 40rem; margin: 0; font-size: var(--ui-text-sm); }
 dl > div { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: var(--ui-space-4); align-items: center; }
 dd { margin: 0; }
-.days { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: var(--ui-space-4); margin-block-start: var(--ui-space-6); }
+.days { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--ui-space-4); margin-block-start: var(--ui-space-6); }
 .days strong { font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); color: var(--ui-ink); }
 </style>
