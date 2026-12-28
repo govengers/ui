@@ -174,6 +174,13 @@
   --ui-primary-active: var(--ui-accent-active);
   --ui-on-primary: var(--ui-on-accent);
 
+  /* ---- semantic: the other Buttons, at rest, under the pointer and pressed. A look without lines makes the line
+     transparent and mixes the grounds from the ink: they are seen on the page, on a card and in a dialog ---- */
+  --ui-button-ground: var(--ui-surface);
+  --ui-button-line: var(--ui-border-strong);
+  --ui-button-hover: var(--ui-surface-2);
+  --ui-button-press: var(--ui-surface-3);
+
   /* ---- semantic: states ----
      The colour itself is a mark (3:1: a dot, an icon, a bar). Text takes the -ink (4.5:1), a tinted
      ground the -soft with its --ui-on-<state>-soft. Both are mixed from the mark, the soft into the
@@ -258,12 +265,18 @@
      with corners of its own ---- */
   --ui-sheet-inset: 0px;
 
-  /* ---- structure: the current one of Tabs, its ground, its words and its number. A look with a ground sets as
-     reach what a tab has around its words, and the hang to 0: the box of the first tab and not its word stands
-     on the edge of the text ---- */
+  /* ---- structure: the current one of Tabs: a line under it and one under all of them, or a plate behind it with
+     words and a number of its own. A look with a plate sets as reach what a tab has around its words, and the hang
+     to 0: the box of the first tab and not its word stands on the edge of the text ---- */
+  --ui-tab-line: max(2px, calc(2 * var(--ui-border-width)));
+  --ui-tab-rule: var(--ui-border-width);
   --ui-tab-ground: transparent;
   --ui-on-tab: var(--ui-ink);
   --ui-on-tab-count: var(--ui-accent);
+  --ui-tab-radius: 0px;
+  --ui-tab-shadow: none;
+  --ui-tab-inset: 0px;
+  --ui-tab-p: var(--ui-space-3);
   --ui-tab-reach: 0px;
   --ui-tab-hang: 1;
 
@@ -278,6 +291,10 @@
      page scrolls. AppShell grants it where it has the room, else the head stands above. */
   --ui-header-place: above;
   --ui-header-w: 17rem;
+  /* The line under a page's title. As large as the title the two read as one sentence, the second half muted. */
+  --ui-subtitle-text: var(--ui-text-md);
+  --ui-subtitle-weight: var(--ui-weight-normal);
+  --ui-subtitle-leading: var(--ui-leading);
 
   /* ---- semantic: chart marks (one series; the 3:1 of non-text on surface and bg) ---- */
   --ui-chart: light-dark(var(--ui-blue-500), #4f8ff7);

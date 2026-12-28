@@ -141,23 +141,23 @@ function guard(event: MouseEvent): void {
 .ui-button:is([data-size="sm"], :has(> .ui-button__label)):not([data-size="lg"]) { --ui-icon-md: var(--ui-icon-sm); }
 
 .ui-button[data-variant="primary"] { background: var(--ui-primary); color: var(--ui-on-primary); }
-.ui-button[data-variant="secondary"] { background: var(--ui-surface); color: var(--ui-ink); border-color: var(--ui-border-strong); }
+.ui-button[data-variant="secondary"] { background: var(--ui-button-ground); color: var(--ui-ink); border-color: var(--ui-button-line); }
 /* A surrounding that changes the ground (AppShell's top bar) sets the ghost ink at rest (D102). */
 .ui-button[data-variant="ghost"] { background: transparent; color: var(--ui-button-ghost-ink, var(--ui-ink-2)); }
 .ui-button[data-variant="danger"] { background: var(--ui-danger-fill); color: var(--ui-on-danger-fill); }
-.ui-button[data-variant="danger-quiet"] { background: var(--ui-surface); color: var(--ui-danger); border-color: var(--ui-border-strong); }
+.ui-button[data-variant="danger-quiet"] { background: var(--ui-button-ground); color: var(--ui-danger); border-color: var(--ui-button-line); }
 /* A toggle that is on: the ground of what is chosen, and an edge mixed from the same pair, so that a look
    whose chosen things are not in the accent shows one hue. */
 .ui-button[aria-pressed="true"]:not([data-variant="primary"]) { background: var(--ui-selected); color: var(--ui-on-selected); border-color: color-mix(in srgb, var(--ui-on-selected) 60%, var(--ui-selected)); }
 /* Its menu or panel stands open: held down, so that in a list of equal rows one sees whose menu it is. */
-.ui-button:is([data-variant="secondary"], [data-variant="ghost"])[aria-haspopup][aria-expanded="true"] { background: var(--ui-surface-3); color: var(--ui-ink); }
+.ui-button:is([data-variant="secondary"], [data-variant="ghost"])[aria-haspopup][aria-expanded="true"] { background: var(--ui-button-press); color: var(--ui-ink); }
 @media (forced-colors: active) {
   .ui-button[aria-haspopup][aria-expanded="true"] { border-color: Highlight; }
   .ui-button[aria-pressed="true"]:not([data-variant="primary"]) { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
 }
 @media (hover: hover) {
   .ui-button[data-variant="primary"]:hover:not(:disabled, [aria-disabled]) { background: var(--ui-primary-hover); }
-  .ui-button:is([data-variant="secondary"], [data-variant="ghost"]):hover:not(:disabled, [aria-disabled], [aria-pressed="true"]) { background: var(--ui-surface-2); color: var(--ui-ink); }
+  .ui-button:is([data-variant="secondary"], [data-variant="ghost"]):hover:not(:disabled, [aria-disabled], [aria-pressed="true"]) { background: var(--ui-button-hover); color: var(--ui-ink); }
   .ui-button[aria-pressed="true"]:not([data-variant="primary"]):hover:not(:disabled, [aria-disabled]) { background: color-mix(in srgb, var(--ui-selected) 94%, var(--ui-ink)); }
   .ui-button[data-variant="danger"]:hover:not(:disabled, [aria-disabled]) { background: var(--ui-danger-fill-hover); }
   .ui-button[data-variant="danger-quiet"]:hover:not(:disabled, [aria-disabled]) { background: var(--ui-danger-soft); color: var(--ui-on-danger-soft); }
@@ -168,7 +168,7 @@ function guard(event: MouseEvent): void {
    press on a touch screen. Same specificity as hover, so these win by order. */
 .ui-button:active:not(:disabled, [aria-disabled]) { transition: none; }
 .ui-button[data-variant="primary"]:active:not(:disabled, [aria-disabled]) { background: var(--ui-primary-active); }
-.ui-button:is([data-variant="secondary"], [data-variant="ghost"]):active:not(:disabled, [aria-disabled]) { background: var(--ui-surface-3); color: var(--ui-ink); }
+.ui-button:is([data-variant="secondary"], [data-variant="ghost"]):active:not(:disabled, [aria-disabled]) { background: var(--ui-button-press); color: var(--ui-ink); }
 .ui-button[data-variant="danger"]:active:not(:disabled, [aria-disabled]) { background: var(--ui-danger-fill-active); }
 .ui-button[data-variant="danger-quiet"]:active:not(:disabled, [aria-disabled]) { background: var(--ui-danger-soft); color: var(--ui-on-danger-soft); border-color: var(--ui-danger); }
 
@@ -181,7 +181,7 @@ function guard(event: MouseEvent): void {
 .ui-button[aria-disabled]:focus-visible:not([data-state]) { opacity: 1; }
 .ui-button[aria-disabled]:focus-visible:not([data-state], [data-variant="primary"], [data-variant="danger"]) > :deep(:not(.ui-tooltip)) { opacity: var(--ui-disabled-opacity); }
 .ui-button[data-variant="primary"][aria-disabled]:focus-visible:not([data-state]) { background: color-mix(in srgb, var(--ui-primary) calc(var(--ui-disabled-opacity) * 100%), transparent); }
-.ui-button:is([data-variant="secondary"], [data-variant="danger-quiet"])[aria-disabled]:focus-visible:not([data-state]) { background: color-mix(in srgb, var(--ui-surface) calc(var(--ui-disabled-opacity) * 100%), transparent); border-color: color-mix(in srgb, var(--ui-border-strong) calc(var(--ui-disabled-opacity) * 100%), transparent); }
+.ui-button:is([data-variant="secondary"], [data-variant="danger-quiet"])[aria-disabled]:focus-visible:not([data-state]) { background: color-mix(in srgb, var(--ui-button-ground) calc(var(--ui-disabled-opacity) * 100%), transparent); border-color: color-mix(in srgb, var(--ui-button-line) calc(var(--ui-disabled-opacity) * 100%), transparent); }
 .ui-button[data-variant="danger"][aria-disabled]:focus-visible:not([data-state]) { background: color-mix(in srgb, var(--ui-danger-fill) calc(var(--ui-disabled-opacity) * 100%), transparent); }
 /* A contrast theme has a colour for what is off. The browser gives it to native disabled only, and half of it is no contrast. */
 @media (forced-colors: active) {

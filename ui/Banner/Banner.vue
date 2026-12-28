@@ -135,6 +135,8 @@ function dismiss(): void {
   --ui-button-ghost-ink: var(--ui-ink-2);
   --ui-surface-2: color-mix(in srgb, var(--ui-ink) 10%, transparent);
   --ui-surface-3: color-mix(in srgb, var(--ui-ink) 18%, transparent);
+  --ui-button-hover: var(--ui-surface-2);
+  --ui-button-press: var(--ui-surface-3);
   margin-block: var(--_raise);
   /* Its sign ends on the edge of the words. */
   margin-inline-end: calc((var(--ui-icon-sm) - var(--ui-control-h-sm)) / 2);

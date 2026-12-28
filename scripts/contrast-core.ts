@@ -63,6 +63,11 @@ export const pairs: Pair[] = [
   ...text('--ui-ink', '--ui-field-focus'),
   ...text('--ui-placeholder', '--ui-field-focus'),
   ...mark('--ui-focus', '--ui-field-focus'),
+  // The other Buttons: their grounds may be mixed from the ink, and they stand on all of these.
+  ...['--ui-surface', '--ui-bg', '--ui-raised'].flatMap(under => [
+    ...['--ui-button-ground', '--ui-button-hover', '--ui-button-press'].map((bg): Pair => ({ fg: '--ui-ink', bg, min: 4.5, under })),
+    { fg: '--ui-danger', bg: '--ui-button-ground', min: 4.5, under },
+  ]),
   ...mark('--ui-accent', '--ui-surface-2', '--ui-track'),
 
   // Danger is text; the filled Button has colours of its own and stands out from the page by itself.
@@ -105,7 +110,9 @@ export const pairs: Pair[] = [
   ...text('--ui-on-table-head-active', '--ui-table-head'),
   ...text('--ui-ink', '--ui-table-ground', '--ui-table-stripe', '--ui-table-group', '--ui-header-ground'),
   ...text('--ui-muted', '--ui-header-ground', '--ui-table-ground', '--ui-table-stripe', '--ui-table-group'),
-  ...seen('--ui-table-rule', 1.15, '--ui-table-ground'),
+  // `transparent` is a decision: rows that are parted by their height alone.
+  { fg: '--ui-table-rule', bg: '--ui-table-ground', min: 1.15, optional: true },
+  ...text('--ui-on-tab', '--ui-tab-ground').map(pair => ({ ...pair, under: '--ui-bg' })),
 
   ...mark('--ui-border-strong', '--ui-bg', '--ui-surface', '--ui-surface-2', '--ui-raised'),
   ...mark('--ui-field-line-hover', '--ui-bg', '--ui-surface', '--ui-raised'),

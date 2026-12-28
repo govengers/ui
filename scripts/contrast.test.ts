@@ -112,7 +112,7 @@ describe('contrast', () => {
     const pressed = (variants: string) => new RegExp(`\\.ui-button${variants}:active:not\\(:disabled, \\[aria-disabled\\]\\) \\{ ([^}]*) \\}`).exec(button)?.[1]
     expect(pressed('')).toBe('transition: none;')
     expect(pressed('\\[data-variant="primary"\\]')).toBe('background: var(--ui-primary-active);')
-    expect(pressed(':is\\(\\[data-variant="secondary"\\], \\[data-variant="ghost"\\]\\)')).toBe('background: var(--ui-surface-3); color: var(--ui-ink);')
+    expect(pressed(':is\\(\\[data-variant="secondary"\\], \\[data-variant="ghost"\\]\\)')).toBe('background: var(--ui-button-press); color: var(--ui-ink);')
     expect(pressed('\\[data-variant="danger"\\]')).toBe('background: var(--ui-danger-fill-active);')
   })
 
@@ -139,8 +139,9 @@ describe('contrast', () => {
     for (const preset of presets) {
       const tokens = readTokens(tokensCss + '\n' + await Bun.file(`${import.meta.dir}/../ui/presets/${preset}`).text())
       for (const scheme of ['light', 'dark'] as const) {
-        for (const [pressed, hover] of [['--ui-accent-active', '--ui-accent-hover'], ['--ui-danger-fill-active', '--ui-danger-fill-hover'], ['--ui-surface-3', '--ui-surface-2']]) {
-          const step = contrast(resolve(tokens, pressed!, scheme), resolve(tokens, hover!, scheme))
+        for (const [pressed, hover] of [['--ui-accent-active', '--ui-accent-hover'], ['--ui-danger-fill-active', '--ui-danger-fill-hover'], ['--ui-surface-3', '--ui-surface-2'], ['--ui-button-press', '--ui-button-hover']]) {
+          const under = resolve(tokens, '--ui-surface', scheme)
+          const step = contrast(resolve(tokens, pressed!, scheme, under), resolve(tokens, hover!, scheme, under))
           expect([preset, scheme, pressed, step > 1.03]).toEqual([preset, scheme, pressed, true])
         }
       }

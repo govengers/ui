@@ -95,6 +95,8 @@ From the page upwards. Text on any of them is an ink token.
 | `--ui-focus` | the focus ring |
 | `--ui-primary`, `--ui-primary-hover`, `--ui-primary-active`, `--ui-on-primary` | the one primary Button of a page. The accent, unless the look gives it a colour of its own |
 
+| `--ui-button-ground`, `--ui-button-line`, `--ui-button-hover`, `--ui-button-press` | every other Button: its ground and line at rest, its ground under the pointer and pressed (the last two also for a ghost Button). A look without lines mixes them from the ink with transparency, so that they show on the page, on a card and in a dialog |
+
 ## States
 
 Each state has the same parts. A state is never colour alone: a word or an icon stands beside it.
@@ -179,8 +181,10 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-table-figure-rule`, `--ui-table-figure-size` | the line in front of a column of figures (`3px double`), their size to the text (a serif's are small) |
 | `--ui-header-ground`, `--ui-header-pad`, `--ui-header-lift`, `--ui-header-bleed`, `--ui-header-rule` | the page header: a band of colour, or a line under it |
 | `--ui-header-place`, `--ui-header-w` | `above` the page, or `beside` it in a margin this wide, where it stays while the page scrolls |
+| `--ui-subtitle-text`, `--ui-subtitle-weight`, `--ui-subtitle-leading` | the line under the title of a page. As large as the title the two read as one sentence, its second half muted |
+| `--ui-tab-line`, `--ui-tab-rule` | the line under the words of the current tab and the one under all of them |
 | `--ui-item-inset`, `--ui-item-radius`, `--ui-item-rule` | rows of ItemList and Tree: edge to edge with a rule between them, or plates with corners |
-| `--ui-tab-ground`, `--ui-on-tab`, `--ui-on-tab-count`, `--ui-tab-reach`, `--ui-tab-hang` | the current tab: ground, words, number, how far the ground goes past the words. Hang 0: the first ground, not its word, stands on the edge |
+| `--ui-tab-ground`, `--ui-tab-radius`, `--ui-tab-shadow`, `--ui-tab-inset`, `--ui-tab-reach`, `--ui-tab-hang`, `--ui-on-tab`, `--ui-on-tab-count` | the current tab: its ground, words, number, how far the ground stays from the strip and goes past the words. Hang 0: the first ground, not its word, stands on the edge |
 | `--ui-sheet-inset` | how far a Sheet stands from the edges of the screen; then it has corners |
 | `--ui-nav`, `--ui-on-nav`, `--ui-nav-muted`, `--ui-nav-line`, `--ui-nav-focus` | sidebar and phone bar |
 | `--ui-nav-hover`, `--ui-on-nav-hover`, `--ui-nav-current`, `--ui-on-nav-current` | an entry under the pointer, the page you are on |

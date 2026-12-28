@@ -190,18 +190,18 @@ function onKeydown(event: KeyboardEvent) {
 <style scoped>
 /* The line under all of it stands still while the strip scrolls and fades above it. */
 .ui-tabs-row {
-  /* The mark is thicker than the line it stands on, in a look with strong lines too. */
-  --_mark: max(2px, 2 * var(--ui-border-width));
+  /* The mark: thicker than the line it stands on, in a look with strong lines too, or none beside a plate. */
+  --_mark: var(--ui-tab-line);
   /* What a tab has around its words, for the pointer and its ground. */
-  --_around: var(--ui-space-3);
+  --_around: var(--ui-tab-p);
   display: flex;
   align-items: center;
   min-width: 0;
   max-width: 100%;
-  box-shadow: inset 0 calc(-1 * var(--ui-border-width)) 0 var(--ui-border);
+  box-shadow: inset 0 calc(-1 * var(--ui-tab-rule)) 0 var(--ui-border);
 }
 .ui-tabs-row[data-size="sm"] { --_around: var(--ui-space-2); }
-@media (forced-colors: active) { .ui-tabs-row { border-block-end: var(--ui-border-width) solid; } }
+@media (forced-colors: active) { .ui-tabs-row { --_mark: max(2px, var(--ui-tab-line)); border-block-end: var(--ui-border-width) solid; } }
 .ui-tabs {
   position: relative;
   isolation: isolate;
@@ -245,7 +245,7 @@ function onKeydown(event: KeyboardEvent) {
 .ui-tabs__count { font-family: var(--ui-font-sans); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); font-variant-numeric: tabular-nums; }
 
 /* What the pointer is over, apart from the line below. */
-.ui-tabs__tab::before { content: ""; position: absolute; z-index: -1; inset: var(--ui-space-1) 0 calc(var(--ui-space-1) + var(--_mark)); border-radius: var(--ui-radius-sm); transition: background-color var(--ui-duration-fast) var(--ui-ease); }
+.ui-tabs__tab::before { content: ""; position: absolute; z-index: -1; inset: var(--ui-space-1) 0 calc(var(--ui-space-1) + var(--_mark)); border-radius: max(var(--ui-radius-sm), var(--ui-tab-radius)); transition: background-color var(--ui-duration-fast) var(--ui-ease); }
 
 /* A short label ("All") alone is narrower than the touch floor. */
 @media (pointer: coarse) { .ui-tabs__tab { min-width: var(--ui-touch-min); justify-content: center; } }
@@ -262,19 +262,21 @@ function onKeydown(event: KeyboardEvent) {
 .ui-tabs__tab:disabled,
 .ui-tabs__tab[aria-disabled] { color: var(--ui-disabled-ink); cursor: not-allowed; }
 
-/* The mark. `left` and not a logical side, because offsetLeft counts from the left in both writing
+/* The mark, a line or a plate as high as the ground of a tab. `left` and not a logical side, because offsetLeft counts from the left in both writing
    directions; a border and not a background, because forced colours draw it. */
 .ui-tabs::after {
   content: "";
   position: absolute;
   z-index: -1;
-  inset-block: 0;
+  inset-block: var(--ui-tab-inset);
   left: calc(-1 * var(--ui-tab-reach));
   /* Without a current tab there is nothing, whatever the reach. */
   width: calc(var(--ui-tabs-w, -2 * var(--ui-tab-reach)) + 2 * var(--ui-tab-reach));
   translate: var(--ui-tabs-x, 0) 0;
   background: var(--ui-tab-ground);
   border-block-end: var(--_mark) solid var(--ui-accent);
+  border-radius: var(--ui-tab-radius);
+  box-shadow: var(--ui-tab-shadow);
   pointer-events: none;
 }
 .ui-tabs[data-slide]::after { transition: translate var(--ui-duration-move) var(--ui-ease), width var(--ui-duration-move) var(--ui-ease); }
