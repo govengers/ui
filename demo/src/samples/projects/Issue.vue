@@ -68,7 +68,7 @@ useShortcuts(() => t('projects.nav.issue'), () => actions.value.filter(({ primar
             <IssueHistory :entries="record.entries" :limit="20" />
             <IssueComment :record="record" />
           </template>
-          <IssueBrief v-else :record="record" :limit="20" />
+          <IssueBrief v-else :record="record" :limit="20" stays />
         </template>
         <Skeleton v-else :lines="8" aria-busy="true" />
       </Card>
@@ -88,9 +88,7 @@ useShortcuts(() => t('projects.nav.issue'), () => actions.value.filter(({ primar
 .issue { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--ui-page-p); }
 .issue[data-wide] { grid-template-columns: minmax(0, 1fr) 20rem; }
 .body :deep(.ui-card__body) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-6); }
-/* In one column the end is far away: the next word can be written from anywhere. */
-.issue:not([data-wide]) :deep(.ui-composer) { position: sticky; inset-block-end: var(--ui-sticky-bottom); z-index: 1; margin-block: calc(-1 * var(--ui-space-2)); padding-block: var(--ui-space-2); background: var(--ui-card-ground); }
-/* What takes the focus is not left under it. */
+/* What takes the focus is not left under the field that stays. */
 .issue:not([data-wide]) :deep(:is(a, button, input)) { scroll-margin-block-end: 5rem; }
 .side { position: sticky; inset-block-start: calc(var(--ui-sticky-top) + var(--ui-page-p)); display: grid; align-content: start; gap: var(--ui-space-5); }
 /* The title is the way to change it: it looks like one until somebody comes near. */

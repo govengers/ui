@@ -12,7 +12,7 @@ import IssueLinks from './IssueLinks.vue'
 import IssuePlan from './IssuePlan.vue'
 import { useTalk } from './talk'
 
-const props = defineProps<{ record: IssueRecord; /** How many of the newest entries stand open. */ limit?: number | undefined }>()
+const props = defineProps<{ record: IssueRecord; /** How many of the newest entries stand open. */ limit?: number | undefined; /** The field for the next word stays at the lower edge of the screen. */ stays?: boolean | undefined }>()
 const talk = useTalk()
 const report = computed(() => props.record.issue.status === 'triage')
 </script>
@@ -27,7 +27,7 @@ const report = computed(() => props.record.issue.status === 'triage')
     <IssueBody v-if="!report || record.issue.text || talk.editing" :issue="record.issue" />
     <IssueHistory :entries="record.entries" :limit="limit" />
     <IssuePlan v-if="report" :issue="record.issue" />
-    <IssueComment :record="record" />
+    <IssueComment :record="record" :stays="stays" />
   </div>
 </template>
 
