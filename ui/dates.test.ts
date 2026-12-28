@@ -3,11 +3,11 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { dateOf, dayFrom, dayOf, dayShape, daysBetween, endOf, firstWeekday, formatDay, formatDays, isDay, monthNames, plus, startOf, today, weekdayNames, weekdayOf, weekNumber } from './dates'
 import { setClock } from './now'
 
-const zone = process.env['TZ']
+/** The zone the tests run in: without TZ Bun takes UTC, and the machine's own once TZ was set and removed. */
+const zone = new Intl.DateTimeFormat().resolvedOptions().timeZone
 afterEach(() => {
   setClock()
-  if (zone === undefined) delete process.env['TZ']
-  else process.env['TZ'] = zone
+  process.env['TZ'] = zone
 })
 
 test('no day is lost or doubled in any time zone, also not when the clocks change', () => {

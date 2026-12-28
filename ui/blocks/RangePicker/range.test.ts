@@ -12,10 +12,10 @@ const today = '2026-12-28'
 const now = new Date(2026, 11, 28, 10, 30)
 const named = (key: CalendarKey) => calendarRange(key, today)
 
-const zone = process.env['TZ']
+/** The zone the tests run in: without TZ Bun takes UTC, and the machine's own once TZ was set and removed. */
+const zone = new Intl.DateTimeFormat().resolvedOptions().timeZone
 afterEach(() => {
-  if (zone === undefined) delete process.env['TZ']
-  else process.env['TZ'] = zone
+  process.env['TZ'] = zone
 })
 
 test('ranges with a name begin and end on whole days', () => {
