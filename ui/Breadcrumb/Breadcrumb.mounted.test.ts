@@ -3,6 +3,7 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 import type { Component } from 'vue'
 import { mount, settle, type Mounted } from '../../scripts/test/mount'
+import { TestResizeObserver } from '../../scripts/test/resize'
 import Breadcrumb, { type Crumb } from './Breadcrumb.vue'
 
 const { getBoundingClientRect } = Element.prototype
@@ -35,11 +36,32 @@ test('all levels in their order; this page is text and current, the others link'
   expect([...root.querySelectorAll('[aria-current]')].map(crumb => [crumb.textContent?.trim(), crumb.getAttribute('aria-current')])).toEqual([['Plan', 'page']])
 })
 
-test('the levels after the first go first, then the first, and the page itself never', async () => {
-  for (const [width, expected] of [[400, ['Documents', '...', 'Approvals', 'Plan']], [300, ['Documents', '...', 'Plan']], [200, ['...', 'Plan']], [100, ['...', 'Plan']]] as const) {
+test('a level above is not "current" where only the query differs, though the router says so', async () => {
+  const root = await show([{ label: 'Hall 3', to: '/?folder=2' }, { label: 'Plan' }], 1000)
+  expect([...root.querySelectorAll('[aria-current]')].map(crumb => crumb.textContent?.trim())).toEqual(['Plan'])
+})
+
+test('this page and the one above it always stand there, then the top; what has no room is behind "..."', async () => {
+  for (const [width, expected] of [[400, ['Documents', '...', 'Approvals', 'Plan']], [300, ['...', 'Approvals', 'Plan']], [200, ['...', 'Approvals', 'Plan']], [100, ['...', 'Approvals', 'Plan']]] as const) {
     expect(seen(await show(path, width)), String(width)).toEqual([...expected])
     view!.unmount()
   }
+  // Where the title of the page follows, the last level is the one above.
+  expect(seen(await show(path.slice(0, 4), 150))).toEqual(['...', 'Approvals'])
+})
+
+test('one level alone is a way back, with an arrow', async () => {
+  const root = await show(path.slice(0, 1), 300)
+  expect([seen(root), !!root.querySelector('a .ui-breadcrumb__back'), root.querySelector('.ui-breadcrumb__more')]).toEqual([['Documents'], true, null])
+})
+
+test('a level that goes behind "..." while the keyboard is on it hands it to that button', async () => {
+  const root = await show(path, 1000)
+  root.querySelector<HTMLElement>('a[href="/folders/1"]')!.focus()
+  room = 400
+  TestResizeObserver.last!.report()
+  await settle()
+  expect(document.activeElement).toBe(root.querySelector('.ui-breadcrumb__more'))
 })
 
 test('"..." opens the levels between, from the top down', async () => {

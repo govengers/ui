@@ -4,7 +4,7 @@ tier: layout
 group: Frame
 line: Where a page stands, from the top down, in one line at every width
 intent: [breadcrumb, breadcrumbs, path, hierarchy, parent page, level up, folder path, location]
-uses: [fit, Icon, Menu, Tooltip]
+uses: [fit, focus, Icon, Menu, Tooltip]
 livewire: false
 status: ready
 laws: [jakobs-law, serial-position-effect]
@@ -60,7 +60,7 @@ None.
 
 | Keys | What |
 |------|------|
-| `Tab` | through the levels and the "..." |
+| `Tab` | through the levels and the "...", and to the name of this page where it is cut: a tooltip says all of it |
 | `Enter` | opens the level; on "..." opens the menu, whose keys are those of [Menu](../Menu/Menu.md) |
 
 ## Texts
@@ -74,5 +74,7 @@ A landmark with a list of links; this page carries `aria-current="page"`.
 ## Gotchas
 
 - The home page is no level: the areas and the brand lead there already.
-- Under 24rem of its own width it is one link to the level above. The other levels are then not in the page.
+- This page and the level above it always stand there, in the narrowest place too; then the top, then the others from
+  here upwards. What has no room is behind the "...". Where even the two are too wide, the one above gives way first.
+- One level alone is a way back, with an arrow.
 - It is as wide as its place. In a flex row give it `flex: 1; min-width: 0`.
