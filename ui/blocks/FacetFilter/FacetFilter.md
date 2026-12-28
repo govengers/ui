@@ -64,7 +64,7 @@ Do not load:
 | `search` | `string` | none | the page's search text, merged into the counts |
 | `total`, `noun` | `number`, `string` | none | how many rows the list has now and what they are, in the form that fits the number: "38 customers", at the foot of the menu. A SearchTable around it says it by itself |
 | `old` | `boolean` | `false` | `total` belongs to the question before, `stale` of a live list: it pales until its own is there |
-| `syncQuery` | `boolean` | `false` | in the address and from it: `?status=active,onHold`, `?tags.not=trial`, `?created=thisMonth`, `?revenue=1000..5000`, `?owner=%none` |
+| `syncQuery` | `boolean` | `false` | in the address and from it: `?status=active,onHold`, `?tags.not=trial`, `?created=thisMonth`, `?revenue=1000..5000`, `?owner=%none`. The keys of its facets are its own there: a page takes others for what else it keeps in the address |
 
 `FacetDefinition` (from `facets.ts`):
 
