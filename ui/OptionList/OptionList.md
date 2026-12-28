@@ -134,6 +134,7 @@ It exposes `focus()`, `select()` and `status`, the sentence for a `role="status"
 |------|------|---------|-------|
 | `option` | `ListOption` | required | its `avatar` or `icon` |
 | `place` | `person \| icon` | none | keeps the room when this option has neither |
+| `small` | `boolean` | `false` | in a token: one letter, two do not fit into a circle this small |
 
 ## Slots
 
