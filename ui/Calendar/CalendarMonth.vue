@@ -100,6 +100,9 @@ const weeks = computed(() => weeksOf(props.month, props.first).map((days) => ({
 .ui-calendar__grid :is(th, td) { padding: 0; text-align: center; }
 .ui-calendar__grid th { height: var(--ui-space-8); color: var(--ui-muted); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); overflow: clip; }
 .ui-calendar__grid .ui-calendar__number { width: var(--_numbers); }
+@media (max-width: 30rem) {
+  .ui-calendar__grid .ui-calendar__number { text-align: start; }
+}
 .ui-calendar__grid td { height: var(--_cell); }
 
 /* Of the colour of its ends, so that a look with two colours does not show both. */

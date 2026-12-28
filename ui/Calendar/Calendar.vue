@@ -250,6 +250,10 @@ defineExpose({
 .ui-calendar__months { display: flex; flex-wrap: wrap; gap: var(--ui-space-4) var(--ui-space-6); margin-inline: calc(-1 * var(--ui-space-1)); padding-inline: var(--ui-space-1); overflow-x: clip; }
 .ui-calendar__month { flex: 1 1 auto; width: calc(7 * var(--_cell) + var(--_numbers, 0px)); min-width: 0; }
 .ui-calendar[data-numbers] { --_numbers: var(--ui-space-8); }
+/* Seven days for a finger and the weeks, on a phone, in a card. */
+@media (max-width: 30rem) {
+  .ui-calendar[data-numbers] { --_numbers: var(--ui-space-5); }
+}
 .ui-calendar__title { display: flex; min-height: var(--ui-control-h-sm); }
 .ui-calendar__zoom {
   display: inline-flex;
