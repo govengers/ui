@@ -14,6 +14,8 @@
   transition: background-color var(--ui-duration) var(--ui-ease), border-color var(--ui-duration) var(--ui-ease);
 }
 .ui-decision-card:not([data-state="open"]) { border-color: var(--ui-border); background: transparent; }
+/* It is as high as before, with a line less: the answer stands where the Buttons were, not over a hole. */
+.ui-decision-card:not([data-state="open"], [data-past]) { align-content: space-between; }
 .ui-decision-card[data-bare] { padding: 0; border: 0; border-radius: 0; background: none; }
 .ui-decision-card > * { min-width: 0; }
 
