@@ -134,6 +134,8 @@ defineExpose({
   /** To answer, or to the newest message where nobody can. */
   enter: () => (talk.closed.value === undefined ? field.value?.focus() : list.value?.focus()),
   submit: () => field.value?.submit(),
+  /** Files for the message one writes. */
+  take: (files: readonly File[]) => field.value?.take(files),
   /** To the first new message. */
   toNew,
 })

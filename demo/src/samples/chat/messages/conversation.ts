@@ -14,7 +14,7 @@ const en = {
   thread: { name: 'Name of the thread', change: 'Rename', named: 'The thread is called {title}', unnamed: 'The thread has its first name again', follow: 'Following. Its replies come to Catch up', followNot: 'Not following. Only what names you comes to Catch up' },
   kept: { back: 'Message comes back {when}', open: 'Message kept for later', until: 'Comes back {when}', later: 'Kept for later' },
   send: {
-    today: 'Send today, {time}', tomorrow: 'Send tomorrow, {time}', monday: 'Send on Monday, {time}', pickTitle: 'Send later', day: 'Day', time: 'Time', pickAction: 'Send then',
+    today: 'Send today, {time}', tomorrow: 'Send tomorrow, {time}', monday: 'Send on Monday, {time}', pickTitle: 'Send later', day: 'Day', time: 'Time', drop: 'Let go to attach to {name}', pickAction: 'Send then',
     planned: 'It goes out {when}', goesOut: 'Goes out {when}:', change: 'Change', cancel: 'Do not send it', cancelled: 'It is not sent',
     also: 'Post in {name}, too', alsoRead: '{n} person will see it | {n} people will see it', wasAlso: 'Also in {name}', from: 'In the thread {title}',
   },
@@ -39,7 +39,7 @@ const de: typeof en = {
   thread: { name: 'Name des Threads', change: 'Umbenennen', named: 'Der Thread heißt {title}', unnamed: 'Der Thread hat wieder seinen ersten Namen', follow: 'Du folgst. Antworten kommen ins Aufholen', followNot: 'Du folgst nicht. Nur was dich nennt, kommt ins Aufholen' },
   kept: { back: 'Nachricht kommt {when} zurück', open: 'Nachricht für später gemerkt', until: 'Kommt {when} zurück', later: 'Für später gemerkt' },
   send: {
-    today: 'Heute um {time} senden', tomorrow: 'Morgen um {time} senden', monday: 'Montag um {time} senden', pickTitle: 'Später senden', day: 'Tag', time: 'Uhrzeit', pickAction: 'Dann senden',
+    today: 'Heute um {time} senden', tomorrow: 'Morgen um {time} senden', monday: 'Montag um {time} senden', pickTitle: 'Später senden', day: 'Tag', time: 'Uhrzeit', drop: 'Loslassen zum Anhängen in {name}', pickAction: 'Dann senden',
     planned: 'Geht {when} hinaus', goesOut: 'Geht {when} hinaus:', change: 'Ändern', cancel: 'Nicht senden', cancelled: 'Wird nicht gesendet',
     also: 'Auch in {name} zeigen', alsoRead: '{n} Person sieht es | {n} Personen sehen es', wasAlso: 'Auch in {name}', from: 'Im Thread {title}',
   },

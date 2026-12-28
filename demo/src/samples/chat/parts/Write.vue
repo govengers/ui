@@ -85,6 +85,12 @@ defineExpose({
   focus: () => composer.value?.focus(),
   submit: () => composer.value?.submit(),
   attach: () => composer.value?.pick(),
+  /** Files that were let go somewhere else on the page. */
+  take(files: readonly File[]): void {
+    if (props.talk.closed.value !== undefined) return
+    void take(files)
+    composer.value?.focus()
+  },
 })
 </script>
 

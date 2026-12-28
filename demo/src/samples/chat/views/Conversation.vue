@@ -11,6 +11,7 @@ import Page from '../../../../../ui/Page/Page.vue'
 import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
 import Panes from '../../../../../ui/Panes/Panes.vue'
 import type { PaneName, SidePane } from '../../../../../ui/Panes/panes'
+import DropOverlay from '../../../../../ui/blocks/FileUpload/DropOverlay.vue'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import { useAct } from '../act'
 import { followThread } from '../commands/decide'
@@ -179,6 +180,7 @@ useShortcuts(() => (main.value === undefined ? '' : words.titleOf(main.value)), 
         <About v-else-if="channel" ref="about" :key="channel.id" :channel="channel" />
       </template>
     </Panes>
+    <DropOverlay v-if="main" :title="t('chat.send.drop', { name: words.titleOf(side ?? main) })" :paste="false" @files="(talks.side.value ?? talks.main.value)?.take($event)" />
   </Page>
 </template>
 
