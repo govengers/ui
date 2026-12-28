@@ -22,6 +22,9 @@ export * from './contrast-core'
 export const exemptPairs: { fg: string; bg: string; why: string }[] = [
   { fg: '--ui-disabled-ink', bg: '--ui-sunk', why: 'disabled controls: inactive components are outside WCAG 2.2 SC 1.4.3' },
   { fg: '--ui-border-strong', bg: '--ui-surface-3', why: "a secondary Button's border on its own pressed ground: 2.46 to 2.75:1, 3:1 against the page outside kept; a press lasts as long as the finger (D104)" },
+  // NavList's hooks hold no colour: AppShell fills them with the --ui-nav pairs, else the fallbacks are the page's pairs, and both are above.
+  { fg: '--ui-nav-list-on-hover', bg: '--ui-nav-list-hover', why: 'hooks: --ui-on-nav-hover on --ui-nav-hover, or --ui-ink on --ui-surface-2' },
+  { fg: '--ui-nav-list-on-count', bg: '--ui-nav-list-count', why: 'hooks: --ui-on-nav-count on --ui-nav-count, or --ui-muted on --ui-surface-2' },
 ]
 
 /** The `color` and `background` token pairs of each rule in the style blocks of a .vue or .css source that nobody declared. */

@@ -1,0 +1,130 @@
+// NavList mounted: what folding hides and what it must not, that it is remembered, the arrow keys,
+// the mark that travels from the old entry to the new, and a group where only an icon has room.
+// How it looks on its way is a browser check.
+import { afterEach, expect, test } from 'bun:test'
+import { defineComponent, h, type Component } from 'vue'
+import { useRouter, type Router } from 'vue-router'
+import { key, mount, settle, type Mounted } from '../../scripts/test/mount'
+import type { NavEntry, NavGroup } from './nav'
+import NavList from './NavList.vue'
+
+const entries: NavEntry[] = [
+  { label: 'Catch up', icon: 'inbox', to: '/', count: 4 },
+  { label: 'Files', icon: 'folder', to: '/files' },
+  { label: 'Channels', items: [
+    { label: 'workshop', to: '/c/workshop', count: 3 },
+    { label: 'general', to: '/c/general', unread: true },
+    { label: 'lunch', to: '/c/lunch', count: 2, mark: { icon: 'bell-off', label: 'Muted' } },
+  ] },
+]
+let view: Mounted | undefined
+let router: Router
+const rect = Element.prototype.getBoundingClientRect
+afterEach(() => { view?.unmount(); view = undefined; Element.prototype.getBoundingClientRect = rect })
+
+async function list(path = '/files', props: Record<string, unknown> = {}): Promise<HTMLElement> {
+  const Host = defineComponent({ setup() { router = useRouter(); return () => h(NavList as Component, { entries, ...props }) } })
+  view = mount(Host)
+  await router.push(path)
+  await settle()
+  return view.root
+}
+const head = (root: HTMLElement) => root.querySelector<HTMLButtonElement>('.ui-nav-list__head')!
+const away = (root: HTMLElement) => [...root.querySelectorAll('[data-away] .ui-nav-entry__label')].map(label => label.textContent)
+const entry = (root: HTMLElement, text: string) => [...root.querySelectorAll<HTMLElement>('.ui-nav-entry')].find(each => each.textContent!.includes(text))!
+
+test('folding hides the read ones, keeps what is unread and says what waits in the hidden', async () => {
+  const root = await list()
+  expect(head(root).getAttribute('aria-expanded')).toBe('true')
+  expect(away(root)).toEqual([])
+  head(root).click()
+  await settle()
+  expect(head(root).getAttribute('aria-expanded')).toBe('false')
+  expect(away(root)).toEqual(['workshop', 'lunch'])
+  expect(root.querySelector('.ui-nav-list__waiting')?.textContent).toBe('5')
+})
+
+test('the page one is on stays in sight in a folded group', async () => {
+  const root = await list('/c/workshop')
+  head(root).click()
+  await settle()
+  expect(away(root)).toEqual(['lunch'])
+  await router.push('/files')
+  await settle()
+  expect(away(root)).toEqual(['workshop', 'lunch'])
+})
+
+test('what is folded is remembered under the key, and starts folded when the group says so', async () => {
+  head(await list('/files', { remember: 'chat.groups' })).click()
+  await settle()
+  view!.unmount()
+  expect(JSON.parse(localStorage.getItem('chat.groups')!)).toEqual({ Channels: true })
+  expect(head(await list('/files', { remember: 'chat.groups' })).getAttribute('aria-expanded')).toBe('false')
+  view!.unmount()
+  localStorage.setItem('chat.groups', 'not json')
+  expect(head(await list('/files', { remember: 'chat.groups' })).getAttribute('aria-expanded')).toBe('true')
+  view!.unmount()
+  expect(head(await list('/files', { entries: [{ ...entries[2], folded: true }] })).getAttribute('aria-expanded')).toBe('false')
+})
+
+test('arrow keys walk over headings and entries, not over folded ones, and stop at the ends', async () => {
+  const root = await list()
+  head(root).click()
+  await settle()
+  entry(root, 'Files').focus()
+  expect(key(entry(root, 'Files'), 'ArrowDown').defaultPrevented).toBe(true)
+  expect(document.activeElement).toBe(head(root))
+  key(head(root), 'ArrowDown')
+  expect(document.activeElement).toBe(entry(root, 'general'))
+  key(entry(root, 'general'), 'ArrowDown')
+  expect(document.activeElement).toBe(entry(root, 'general'))
+  key(entry(root, 'general'), 'Home')
+  expect(document.activeElement).toBe(entry(root, 'Catch up'))
+})
+
+test('one entry is current and carries the mark; a mark and a count are read with the name', async () => {
+  const root = await list('/files/contract.pdf')
+  const current = [...root.querySelectorAll('[aria-current]')]
+  expect(current.map(each => [each.textContent!.trim(), each.getAttribute('aria-current')])).toEqual([['Files', 'true']])
+  expect(root.querySelectorAll('[data-nav-mark]').length).toBe(1)
+  expect(entry(root, 'lunch').textContent).toContain('Muted')
+})
+
+test('the mark travels from where it stood to the new entry; the first one that is current does not move', async () => {
+  Element.prototype.getBoundingClientRect = function (this: Element) {
+    const all = [...document.querySelectorAll('.ui-nav-entry')]
+    const top = all.indexOf(this.closest('.ui-nav-entry')!) * 40
+    return { left: 12, top, width: 200, height: 40, right: 212, bottom: top + 40 } as DOMRect
+  }
+  const root = await list('/files')
+  const mark = () => root.querySelector<HTMLElement>('[data-nav-mark]')!
+  expect(mark().dataset['travels']).toBeUndefined()
+  await router.push('/c/lunch')
+  await settle()
+  expect(mark().dataset['travels']).toBe('')
+  expect(mark().style.getPropertyValue('--_y')).toBe('-120px')
+  await router.push('/nowhere')
+  await settle()
+  expect(mark()).toBeNull()
+  await router.push('/files')
+  await settle()
+  expect([mark().dataset['travels'], mark().dataset['arrives']]).toEqual([undefined, ''])
+})
+
+test('on the rail a group without icons is one entry that opens its list; one with icons stands open', async () => {
+  const stock = { label: 'Stock', items: [{ label: 'Articles', icon: 'package', to: '/articles' }] }
+  const root = await list('/c/lunch', { shape: 'rail', entries: [...entries, stock] })
+  const group = entry(root, 'Channels')
+  expect([group.tagName, group.getAttribute('aria-haspopup'), group.getAttribute('aria-current')]).toEqual(['BUTTON', 'dialog', 'true'])
+  expect(group.querySelector('.ui-nav-entry__count')?.textContent).toBe('5')
+  expect(root.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toBe('Channels')
+  expect(entry(root, 'Articles').closest('[role="dialog"]')).toBeNull()
+})
+
+test('a label makes it a landmark; `current` overrules the address, null marks nothing', async () => {
+  const root = await list('/files', { label: 'Conversations', current: (entries[2] as NavGroup).items[1] })
+  expect(root.querySelector('nav')?.getAttribute('aria-label')).toBe('Conversations')
+  expect(root.querySelector('[aria-current]')?.textContent).toContain('general')
+  view!.unmount()
+  expect((await list('/files', { current: null })).querySelector('[aria-current]')).toBeNull()
+})

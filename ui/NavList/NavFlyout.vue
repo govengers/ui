@@ -1,0 +1,47 @@
+<script setup lang="ts">
+// NavFlyout: one entry that opens the entries behind it in a panel. For a group where there is no
+// room for a list (the rail, a bar), and for the "More" of a bar.
+import { computed, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import Icon from '../Icon/Icon.vue'
+import type { IconName } from '../Icon/icons'
+import Popover from '../Popover/Popover.vue'
+import { itemsOf, type NavEntry as Entry } from './nav'
+import NavEntry from './NavEntry.vue'
+import NavList from './NavList.vue'
+
+const props = withDefaults(defineProps<{
+  label: string
+  entries: readonly Entry[]
+  icon?: IconName | undefined
+  /** The page belongs to one of its entries. */
+  current?: boolean | undefined
+  shape?: 'row' | 'stack' | 'tile' | undefined
+  align?: 'start' | 'end' | undefined
+}>(), { shape: 'row', align: 'start' })
+
+const open = ref(false)
+const route = useRoute()
+watch(() => route.fullPath, () => { open.value = false })
+/** What waits in it, so that nothing waits unseen. */
+const count = computed(() => itemsOf(props.entries).reduce((sum, item) => sum + (item.count ?? 0), 0))
+/** A press on the entry of the page it is on is no navigation: it closes the panel too. */
+function onClick(event: MouseEvent): void {
+  if ((event.target as Element).closest('a[href]') && !event.metaKey && !event.ctrlKey) open.value = false
+}
+</script>
+
+<template>
+  <Popover v-model="open" :label="label" :align="align" autofocus>
+    <template #trigger="{ toggle, expanded }">
+      <NavEntry :label="label" :icon="icon" :count="count || undefined" :current="current ? 'true' : undefined" :shape="shape" v-bind="expanded" @click="toggle">
+        <template v-if="shape === 'row'" #end><Icon name="chevron-down" size="sm" /></template>
+      </NavEntry>
+    </template>
+    <div class="ui-nav-flyout" @click="onClick"><NavList :entries="entries" /></div>
+  </Popover>
+</template>
+
+<style scoped>
+.ui-nav-flyout { min-width: 14rem; max-width: 20rem; padding: var(--ui-space-2); }
+</style>

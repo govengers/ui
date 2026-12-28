@@ -1,0 +1,113 @@
+---
+name: NavList
+tier: layout
+group: Frame
+line: The entries of a navigation, loose or in groups that fold, with counts, signs and one mark that travels
+intent: [navigation, side navigation, nav list, chat history, conversations, folders, projects, settings sections, collapsible groups, unread, sidebar items]
+uses: [Icon, Popover, Tooltip]
+livewire: false
+status: ready
+laws: [millers-law, law-of-proximity]
+---
+
+# NavList
+
+A list of links that says where one is. Groups fold and keep what matters in sight: the entry of this
+page, what is unread, and how much waits in the folded ones. [AppShell](../AppShell/AppShell.md) draws
+its areas with it; an application takes it for its own list beside them.
+
+## When to use it
+
+- The application's own list in AppShell's `navList` slot: conversations, folders, projects, channels.
+- The sections of a long page or of the settings, beside their content.
+
+## Use something else when
+
+- The main areas: the `nav` of [AppShell](../AppShell/AppShell.md), which also makes the phone's tabs of them.
+- Two to six views of one page: [Tabs](../Tabs/Tabs.md).
+- Records to search, sort or select: [Table](../Table/Table.md).
+- Commands instead of places: [Menu](../Menu/Menu.md).
+
+## Load
+
+| Read | When | Why |
+|------|------|-----|
+| this card | always | the contract |
+| `NavList.vue`, `nav.ts` | to use it: skim; to change it: read | the behaviour; `nav.ts` holds the types and which entry is current |
+| `NavEntry.vue`, `NavFlyout.vue`, `travel.ts` | to change it | one entry, a group on the rail, the mark's way |
+| the cards of `Icon`, `Popover`, `Tooltip` | when their props show up here | what the composed pieces do |
+| `ui/tokens.css` | only when changing the look | the tokens it reads |
+
+Do not load:
+
+| Skip | Why |
+|------|-----|
+| `NavList.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
+| other pieces | one piece per need |
+
+## Props
+
+| Prop | Type | Default | Notes |
+|------|------|---------|-------|
+| `entries` | `readonly NavEntry[]` | required | entries (`{ label, to, icon?, count?, mark?, unread?, match?, id? }`) and groups (`{ label, items, icon?, folded? }`), in the order they stand |
+| `label` | `string` | - | its name; the list is a navigation landmark then. Leave it out inside a `nav` that has one |
+| `size` | `'md' \| 'sm'` | `'md'` | `sm` for long lists; 44 px on touch either way |
+| `shape` | `'list' \| 'rail' \| 'tiles'` | `'list'` | the last two put the name under the icon, as AppShell does on tablets and in `tiles` |
+| `remember` | `string` | - | the key under which this browser keeps which groups are folded |
+| `current` | `NavItem \| null` | from the address | for a list that is not the address, such as a chosen view |
+
+Current is the entry whose path the address has, or the longest one above it: at `/customers/42` it is
+`/customers`. `/` counts only for itself. An entry with a query needs the same values in the address.
+`match` names paths that belong to an entry without lying under it. `mark` is a sign with a name:
+`{ icon: 'circle-exclamation-point', label: 'Failed', tone: 'danger' }`.
+
+## Events
+
+None. An entry is a link.
+
+## Slots
+
+| Slot | What |
+|------|------|
+| `lead` | in place of the icon, with `{ item }`: an Avatar |
+| `trail` | in place of the count and the sign, with `{ item }` |
+| `groupEnd` | at the end of a group's heading, with `{ group }`: a small Button that adds to it |
+
+## Keys
+
+| Keys | What |
+|------|------|
+| `Tab` | through headings and entries |
+| `ArrowDown`, `ArrowUp` | the next one, over headings and entries alike |
+| `Home`, `End` | the first, the last |
+| `Enter` | opens the entry; on a heading folds or unfolds the group |
+
+## Motion
+
+The mark travels to the new entry in `--ui-duration`, and turns round where it is when another one is
+chosen on the way. It does not move on the first paint. Between two groups that are far apart, or when
+it was not on the screen, it appears instead. A group folds in `--ui-duration-move`; what stands under it
+slides along. With reduced motion nothing travels.
+
+## Texts
+
+None of its own; labels come from the entries.
+
+## Agent
+
+Entries are links with their labels; `aria-current` is `page` on this page and `true` on the area a
+record belongs to. A group's heading is a button with `aria-expanded`.
+
+## Look
+
+It reads the page's tokens. A ground of its own (AppShell's column) sets `--ui-nav-list-ink`, `-strong`,
+`-muted`, `-hover`, `-on-hover`, `-current`, `-on-current`, `-count`, `-on-count`, `-line`, `-shadow` and
+`-focus` around it. Radius, inset and gap are `--ui-nav-radius`, `--ui-nav-inset` and `--ui-nav-list-gap`.
+
+## Gotchas
+
+- Without `unread` on any entry all of them stand in full ink. As soon as one entry carries it, `true` or
+  `false`, the others step back: give it to every entry of a list that has it.
+- Two entries of one list with the same label need an `id`.
+- `count` is what waits for the person, not how many there are.
+- On the rail a group whose entries have no icons is one entry that opens beside it: give the group an `icon`.
