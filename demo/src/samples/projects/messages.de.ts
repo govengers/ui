@@ -141,7 +141,7 @@ export const de: Same<typeof en> = {
     about: 'Zyklus {number}, {dates}', left: 'noch\u00a0{n}\u00a0Arbeitstage | noch\u00a0{n}\u00a0Arbeitstag | noch\u00a0{n}\u00a0Arbeitstage', movedOn: '{days} gingen in Zyklus {number}',
     gone: 'Zyklus {number} gibt es nicht', goneText: 'Es läuft Zyklus {current}.', running: 'Zyklus {number} öffnen', other: 'Zyklus {number}', allTeams: 'Alle Teams', teams: 'Teams', close: 'Zyklus abschließen',
     sumsTitle: 'Von diesem Zyklus sind nur die Summen bekannt', sumsText: 'Lathwork hat die Aufgaben ab Zyklus 28. Von den Zyklen davor weiß es, was geplant war und was fertig wurde.', toFlow: 'Alle Zyklen vergleichen',
-    emptyText: 'Holen Sie Aufgaben aus dem Vorrat, oder schreiben Sie die erste auf.',
+    emptyText: 'Hol Aufgaben aus dem Vorrat, oder schreib die erste auf.',
 
     chart: 'Arbeitstage in Zyklus {number}', by: 'Tag', when: 'Wann', done: 'Fertig', forecast: 'In diesem Tempo', planned: 'Geplant', then: 'Dann', today: 'Heute', stayOpen: '{days} bleiben\u00a0offen', movedOnGap: '{days} gingen weiter',
     soFar: '{done} von {scope} fertig', pace: 'nach {gone} von {n} Arbeitstagen, gleichmäßig wären es\u00a0{even}', full: 'in {n} Arbeitstagen',

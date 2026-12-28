@@ -49,7 +49,7 @@ export const messages = {
         failed: 'Einige Zahlen konnten nicht geladen werden.',
         first: {
           title: 'Noch keine Bestellungen',
-          text: 'Mit der ersten Bestellung füllt sich diese Seite: was pro Woche bestellt wurde, was auf Sie wartet und die neuesten Bestellungen.',
+          text: 'Mit der ersten Bestellung füllt sich diese Seite: was pro Woche bestellt wurde, was auf dich wartet und die neuesten Bestellungen.',
           action: 'Zu den Kunden',
         },
         sales: {
@@ -62,13 +62,13 @@ export const messages = {
           ofWeek: 'vom {days}',
         },
         waiting: {
-          title: 'Wartet auf Sie',
+          title: 'Wartet auf dich',
           open: 'Bestellungen warten auf Zahlung | Bestellung wartet auf Zahlung | Bestellungen warten auf Zahlung',
           late: 'Keine überfällig | Eine überfällig, {total} | {count} überfällig, {total}',
           paid: 'Bestellungen sind bezahlt und können versandt werden | Bestellung ist bezahlt und kann versandt werden | Bestellungen sind bezahlt und können versandt werden',
           draft: 'Entwürfe zu bestätigen | Entwurf zu bestätigen | Entwürfe zu bestätigen',
           onHold: 'Kunden sind gesperrt | Kunde ist gesperrt | Kunden sind gesperrt',
-          none: 'Nichts wartet auf Sie',
+          none: 'Nichts wartet auf dich',
           noneHint: 'Jede Bestellung ist bezahlt und unterwegs, und kein Kunde ist gesperrt.',
         },
         recent: {

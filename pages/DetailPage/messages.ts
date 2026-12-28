@@ -75,8 +75,8 @@ export const messages = {
           status: { draft: 'Entwurf', open: 'Wartet auf Zahlung', paid: 'Zu versenden', shipped: 'Versandt', cancelled: 'Storniert' },
         },
         order: {
-          new: 'Neue Bestellung', title: 'Neue Bestellung für {name}', text: 'Wie beim letzten Mal. Ändern Sie, was diesmal anders ist.', first: 'Was brauchen sie?',
-          total: 'Netto', create: 'Entwurf anlegen', created: 'Entwurf {number} ist angelegt', open: 'Öffnen', nothing: 'Geben Sie von mindestens einem Artikel an, wie viele.',
+          new: 'Neue Bestellung', title: 'Neue Bestellung für {name}', text: 'Wie beim letzten Mal. Ändere, was diesmal anders ist.', first: 'Was brauchen sie?',
+          total: 'Netto', create: 'Entwurf anlegen', created: 'Entwurf {number} ist angelegt', open: 'Öffnen', nothing: 'Gib von mindestens einem Artikel an, wie viele.',
         },
         details: {
           title: 'Stammdaten', edit: 'Bearbeiten', name: 'Firma', contact: 'Kontakt', email: 'E-Mail', address: 'Adresse', street: 'Straße', postalCode: 'Postleitzahl', city: 'Ort', country: 'Land',

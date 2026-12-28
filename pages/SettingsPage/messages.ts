@@ -160,7 +160,7 @@ export const messages = {
         mailWeekly: 'Die Woche in Zahlen',
         mailWeeklyWhat: 'Montags um 8:00: Bestellungen, Zahlungen und was überfällig ist.',
       },
-      keys: { title: 'Für Skripte und Agenten, die als du arbeiten', customers_read: 'Kunden lesen', customers_write: 'Kunden ändern', orders_read: 'Bestellungen lesen', orders_write: 'Bestellungen ändern' },
+      keys: { title: 'Für Skripte und Agenten, die in deinem Namen arbeiten', customers_read: 'Kunden lesen', customers_write: 'Kunden ändern', orders_read: 'Bestellungen lesen', orders_write: 'Bestellungen ändern' },
     },
   },
 }
