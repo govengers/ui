@@ -34,7 +34,7 @@ function take(): void {
 </script>
 
 <template>
-  <LoginPage :login="login" version="1.4.0">
+  <LoginPage :login="login" :forgot="{ name: 'auth.forgot' }" :imprint="{ name: 'imprint' }" version="1.4.0">
     <template #after>
       <section class="how">
         <p>{{ t('starter.signIn.how') }}</p>

@@ -40,9 +40,6 @@ export const known: Known[] = [
   { route: '/ui/blocks/FacetFilter', selector: '.ui-facet-filter__values', size: [32.4, 44], why: 'the values button of a chip is as wide as a short value' },
   { route: '/pages/ListPage', selector: '.ui-facet-filter__op', size: [18.5, 44], why: 'FacetFilter, as above' },
   { route: '/pages/ListPage', selector: '.ui-facet-filter__remove', size: [30, 44], why: 'FacetFilter, as above' },
-  { route: '/ui/blocks/LoginForm', selector: '.ui-login-form__footer a', size: [115.2, 21], why: 'text links in the footer slot get no target size from LoginForm' },
-  { route: '/pages/LoginPage', selector: '.ui-login-form__footer a', size: [115.2, 21], why: 'LoginForm footer, as above' },
-  { route: '/pages/LoginPage', selector: '.login-page__footer a', size: [51, 24], compact: [48.2, 22.5], why: 'the imprint link in the page footer is a text link' },
   { route: '/pages/Changelog', selector: '.changelog__version a', size: [40.6, 20], compact: [38.3, 18.8], why: 'the version permalink in a release heading is a text link' },
   { route: '/ui/Distribution', selector: '.ui-distribution__bin', size: [34, 201.5], why: 'ten bars on a phone share 340 px; each is as high as the plot' },
 ]

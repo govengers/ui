@@ -9,12 +9,12 @@ const signedIn = ref<string>()
 const wait = () => new Promise((resolve) => setTimeout(resolve, 400))
 
 const refused = (code: string): Error => Object.assign(new Error(code), { code })
-const providers: LoginProvider[] = [{ name: 'oidc', label: 'Company SSO', href: '#login' }]
+const providers: LoginProvider[] = [{ name: 'oidc', label: 'Kranich Rösterei', href: '#login', icon: 'building-complex' }]
 
-/** The demo's login: ada / secret signs in, bob / secret is asked for 123456, the rest fails. */
+/** The demo's login: ada / secret signs in, bo / secret is asked for 123456, the rest fails. */
 async function login(credentials: LoginCredentials): Promise<LoginAnswer | void> {
   await wait()
-  if (credentials.identifier === 'bob' && credentials.password === 'secret') {
+  if (credentials.identifier === 'bo' && credentials.password === 'secret') {
     if (credentials.code === undefined) return { challenge: 'totp' }
     if (credentials.code !== '123456') throw refused('invalid_totp_code')
   } else if (credentials.identifier !== 'ada' || credentials.password !== 'secret') {
@@ -37,25 +37,29 @@ const here = { hash: '#login' }
 
 <template>
   <section id="login">
-    <h2>Sign in (ada / secret; bob / secret asks for 123456)</h2>
-    <p v-if="signedIn" class="note" role="status">Signed in as {{ signedIn }}.</p>
-    <div class="frame"><LoginPage :login="login" :change="change" :providers="providers" :login-route="here" version="1.4.0" /></div>
+    <h2>Sign in</h2>
+    <div class="frame"><LoginPage :login="login" :change="change" :providers="providers" :login-route="here" :forgot="here" :imprint="here" version="1.4.0" /></div>
+    <p class="note" role="status">
+      <template v-if="signedIn">Signed in as {{ signedIn }}.</template>
+      <template v-else>Try <code>ada</code> with <code>secret</code>; <code>bo</code> is asked for a code, <code>123456</code>.</template>
+    </p>
   </section>
   <section>
-    <h2>Split, with a BrandPanel in the aside slot (from 64rem)</h2>
+    <h2>Beside a picture of the company</h2>
     <div class="frame split">
-      <LoginPage :login="login" :providers="providers" :login-route="here" version="1.4.0">
+      <LoginPage ended :login="login" :providers="providers" :login-route="here" :forgot="here" version="1.4.0">
         <template #aside><BrandPanel name="Kranich Rösterei" line="Every order, from quote to delivery." /></template>
       </LoginPage>
     </div>
   </section>
   <section>
-    <h2>Logged out</h2>
-    <div class="frame"><LoginPage state="loggedOut" :login="login" :change="change" :login-route="here" version="1.4.0" /></div>
+    <h2>Signed out</h2>
+    <div class="frame"><LoginPage state="loggedOut" :login="login" :change="change" :login-route="here" :imprint="here" version="1.4.0" /></div>
   </section>
   <section>
-    <h2>Change password (current password: secret)</h2>
-    <div class="frame"><LoginPage state="changePassword" :login="login" :change="change" :login-route="here" version="1.4.0" /></div>
+    <h2>Change the password</h2>
+    <div class="frame"><LoginPage state="changePassword" :login="login" :change="change" :login-route="here" :imprint="here" version="1.4.0" /></div>
+    <p class="note">The current one is <code>secret</code>.</p>
   </section>
 </template>
 
@@ -65,5 +69,5 @@ const here = { hash: '#login' }
 .frame { border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); overflow: hidden; }
 .frame { --ui-shell-h: 0px; }
 .split { --ui-shell-h: 38rem; }
-.note { margin-bottom: var(--ui-space-3); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.note { margin-block-start: var(--ui-space-3); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 </style>

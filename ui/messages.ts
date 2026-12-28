@@ -841,6 +841,16 @@ export const messages = {
       whatsNewAlso: 'Since you were last here also: {what}.',
       whatsNewAll: 'One change | All {n} changes',
       whatsNewEarlier: 'Earlier versions',
+      // LoginForm (the older ones stand with session)
+      loginForgot: 'Forgot password?',
+      loginLast: 'Last used',
+      capsLock: 'Caps Lock is on.',
+      loginCode: 'Enter your code',
+      loginAs: 'Signing in as',
+      loginNotYou: 'Not you?',
+      codeDigits: 'The code has 6 digits.',
+      loginLocked: 'This account is locked. Ask whoever manages the accounts here.',
+      loginRefused: 'This sign-in was refused. Check what you entered and try again.',
     },
   },
   de: {
@@ -1682,6 +1692,16 @@ export const messages = {
       whatsNewAlso: 'Seit deinem letzten Besuch außerdem: {what}.',
       whatsNewAll: 'Eine Änderung | Alle {n} Änderungen',
       whatsNewEarlier: 'Frühere Versionen',
+      // LoginForm (the older ones stand with session)
+      loginForgot: 'Passwort vergessen?',
+      loginLast: 'Zuletzt genutzt',
+      capsLock: 'Die Feststelltaste ist an.',
+      loginCode: 'Code eingeben',
+      loginAs: 'Anmeldung als',
+      loginNotYou: 'Nicht du?',
+      codeDigits: 'Der Code hat 6 Ziffern.',
+      loginLocked: 'Dieses Konto ist gesperrt. Frag, wer hier die Konten verwaltet.',
+      loginRefused: 'Die Anmeldung wurde abgelehnt. Prüf deine Eingaben und versuch es erneut.',
     },
   },
 } as const

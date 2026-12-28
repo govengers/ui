@@ -17,7 +17,7 @@ const page = computed(() => loginProps(redirect.value))
 </script>
 
 <template>
-  <LoginPage :state="state ?? 'login'" v-bind="page">
+  <LoginPage :state="state ?? 'login'" :ended="'ended' in route.query" v-bind="page">
     <template v-if="DevLogin" #after>
       <component :is="DevLogin" :users="session.devUsers" :login="(id: string) => devLogin(id, redirect)" />
     </template>

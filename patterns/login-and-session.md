@@ -34,7 +34,8 @@ changes who the app acts as (D56); `templates/project/session.ts`, `router.ts`, 
    `POST /auth/password/logout`), then the `auth.loggedOut` route.
 7. Impersonation: an admin's row action calls `session.impersonate(subject)`;
    `ImpersonationBanner` in the shell shows it and stops it.
-8. A 401 or a 4401 that leaves nobody: `onSignedOut` loads the login page with the way back.
+8. A 401 or a 4401 that leaves nobody: `onSignedOut` loads the login page with the way back and
+   `ended=1`; `LoginPage`'s `ended` then says why somebody stands there.
    Changes without either (another tab, an impersonation auth ended): `session.check()` on tab
    focus and every minute while impersonating.
 9. API keys for scripts and agents: `ApiKeyManager` on the settings page, over livewire.
@@ -49,6 +50,8 @@ changes who the app acts as (D56); `templates/project/session.ts`, `router.ts`, 
 - Public routes (login, signed out) render without the app shell; `App.vue` checks
   `meta.public`.
 - Show govengers/auth's closed codes as sentences (`LoginForm`); never the server's reason.
+- No link that leads nowhere: "Forgot password?" and "Imprint" show once `forgot` and `imprint`
+  say where they lead.
 - Field names `identifier`, `password`, `code`; the submit is `data-action="login"`.
 
 ## Dev proxy

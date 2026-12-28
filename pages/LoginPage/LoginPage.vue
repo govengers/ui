@@ -3,12 +3,10 @@
 // livewire. `login` and `change` come from the app's auth module (they end and rebuild the pair,
 // then navigate); the page shows their errors. One file, `state` picks the screen; without
 // `change` there is no change-password screen.
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { RouteLocationRaw } from 'vue-router'
-import { ApiError } from '@/api/runtime'
+import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import AppShell from '../../ui/AppShell/AppShell.vue'
-import Badge from '../../ui/Badge/Badge.vue'
 import Banner from '../../ui/Banner/Banner.vue'
 import Button from '../../ui/Button/Button.vue'
 import Card from '../../ui/Card/Card.vue'
@@ -16,6 +14,7 @@ import Field from '../../ui/Field/Field.vue'
 import Input from '../../ui/Input/Input.vue'
 import Page from '../../ui/Page/Page.vue'
 import PageHeader from '../../ui/PageHeader/PageHeader.vue'
+import { useSubmit } from '../../ui/submit'
 import LoginForm, { type LoginAnswer, type LoginCredentials, type LoginProvider } from '../../ui/blocks/LoginForm/LoginForm.vue'
 import { messages } from './messages'
 
@@ -31,7 +30,12 @@ const props = withDefaults(defineProps<{
   change?: ((passwords: { currentPassword: string; newPassword: string }) => Promise<void>) | undefined
   /** Where "Sign in again" goes. */
   loginRoute?: RouteLocationRaw | undefined
-  /** The app's version, shown in the corner. */
+  /** Where "Forgot password?" and "Imprint" lead: an address, or a route as an object. Without one there is no such link. */
+  forgot?: RouteLocationRaw | undefined
+  imprint?: RouteLocationRaw | undefined
+  /** The session ended by itself: the sign-in says why somebody stands here. */
+  ended?: boolean | undefined
+  /** The app's version, shown under the card. */
   version?: string | undefined
 }>(), { state: 'login', providers: () => [], layout: 'password', loginRoute: () => ({ name: 'auth.login' }) })
 
@@ -56,32 +60,19 @@ const heading = computed(() => ({
 
 // Change password: never prefilled; the repeat is checked here, the rest by the server.
 const passwords = reactive({ currentPassword: '', newPassword: '', confirmPassword: '' })
-const errors = ref<Record<string, string>>({})
-const failure = ref<string>()
-const changing = ref(false)
 const changed = ref(false)
-
-async function submitChange(): Promise<void> {
-  errors.value = {}
-  failure.value = undefined
-  changed.value = false
+const changeForm = useTemplateRef<HTMLFormElement>('changeForm')
+const { form, busy, done, error, errors } = useSubmit(async () => {
   if (passwords.newPassword !== passwords.confirmPassword) {
-    errors.value = { confirmPassword: t('auth.changePassword.mismatch') }
-    return
+    throw Object.assign(new Error('mismatch'), { fields: { confirmPassword: t('auth.changePassword.mismatch') } })
   }
-  if (props.change === undefined) return
-  changing.value = true
-  try {
-    await props.change({ currentPassword: passwords.currentPassword, newPassword: passwords.newPassword })
-    Object.assign(passwords, { currentPassword: '', newPassword: '', confirmPassword: '' })
-    changed.value = true
-  } catch (error) {
-    if (error instanceof ApiError && Object.keys(error.fields).length > 0) errors.value = { ...error.fields }
-    else failure.value = error instanceof Error ? error.message : String(error)
-  } finally {
-    changing.value = false
-  }
-}
+  await props.change?.({ currentPassword: passwords.currentPassword, newPassword: passwords.newPassword })
+  Object.assign(passwords, { currentPassword: '', newPassword: '', confirmPassword: '' })
+  // The browser forgets with it that somebody typed here: emptied, the fields would count as wrong.
+  changeForm.value?.reset()
+  changed.value = true
+})
+watch(busy, (runs) => { if (runs) changed.value = false })
 </script>
 
 <template>
@@ -91,11 +82,7 @@ async function submitChange(): Promise<void> {
       <!-- The h1 for assistive technology; the card's title says the same on screen. -->
       <PageHeader :title="heading" class="ui-visually-hidden" />
       <div class="login-page__column">
-        <LoginForm v-if="shown === 'login'" :login="login" :providers="providers" :layout="layout">
-          <template #footer>
-            <a href="/auth/forgot">{{ t('auth.login.forgot') }}</a>
-          </template>
-        </LoginForm>
+        <LoginForm v-if="shown === 'login'" :login="login" :providers="providers" :layout="layout" :forgot="forgot" :notice="ended ? t('auth.login.ended') : undefined" autofocus />
         <slot v-if="shown === 'login'" name="after" />
 
         <Card v-else-if="shown === 'loggedOut'" :title="t('auth.loggedOut.title')" as="section">
@@ -105,32 +92,32 @@ async function submitChange(): Promise<void> {
           </div>
         </Card>
 
-        <form v-else @submit.prevent="submitChange">
+        <form v-else ref="changeForm" method="post" v-bind="form">
           <Card :title="t('auth.changePassword.title')" as="section">
             <div class="login-page__stack">
-              <Banner v-if="failure" variant="danger">{{ failure }}</Banner>
-              <Banner v-if="changed" variant="success">{{ t('auth.changePassword.changed') }}</Banner>
-              <Field :label="t('auth.changePassword.currentPassword')" :error="errors.currentPassword" required>
-                <Input v-model="passwords.currentPassword" type="password" name="currentPassword" autocomplete="current-password" />
+              <Field :label="t('auth.changePassword.currentPassword')" :error="errors.currentPassword">
+                <Input v-model="passwords.currentPassword" type="password" name="currentPassword" required autocomplete="current-password" />
               </Field>
-              <Field :label="t('auth.changePassword.newPassword')" :hint="t('auth.changePassword.newPasswordHint')" :error="errors.newPassword" required>
-                <Input v-model="passwords.newPassword" type="password" name="newPassword" autocomplete="new-password" minlength="12" />
+              <Field :label="t('auth.changePassword.newPassword')" :hint="t('auth.changePassword.newPasswordHint')" :error="errors.newPassword">
+                <Input v-model="passwords.newPassword" type="password" name="newPassword" required autocomplete="new-password" minlength="12" />
               </Field>
-              <Field :label="t('auth.changePassword.confirmPassword')" :error="errors.confirmPassword" required>
-                <Input v-model="passwords.confirmPassword" type="password" name="confirmPassword" autocomplete="new-password" />
+              <Field :label="t('auth.changePassword.confirmPassword')" :error="errors.confirmPassword">
+                <Input v-model="passwords.confirmPassword" type="password" name="confirmPassword" required autocomplete="new-password" />
               </Field>
-              <Button type="submit" variant="primary" block data-action="changePassword" :loading="changing">{{ t('auth.changePassword.submit') }}</Button>
+              <Button type="submit" variant="primary" block data-action="changePassword" :loading="busy" :done="done">{{ t('auth.changePassword.submit') }}</Button>
+              <Banner v-if="error" variant="danger">{{ error }}</Banner>
+              <Banner v-else-if="changed" variant="success">{{ t('auth.changePassword.changed') }}</Banner>
             </div>
           </Card>
         </form>
 
-        <footer class="login-page__footer">
-          <a href="/imprint">{{ t('auth.imprint') }}</a>
-          <Badge v-if="version" size="sm">{{ t('auth.version', { version }) }}</Badge>
+        <footer v-if="imprint || version" class="login-page__footer">
+          <a v-if="typeof imprint === 'string'" :href="imprint">{{ t('auth.imprint') }}</a>
+          <RouterLink v-else-if="imprint" :to="imprint">{{ t('auth.imprint') }}</RouterLink>
+          <span v-if="version">{{ t('auth.version', { version }) }}</span>
         </footer>
       </div>
     </Page>
-    <!-- After the Page: ui-lint reads the template up to the first nested </template>. -->
     <template v-if="$slots.logo" #brand><slot name="logo" /></template>
   </AppShell>
 </template>
@@ -147,5 +134,9 @@ async function submitChange(): Promise<void> {
   .login-page__aside { display: block; align-self: stretch; }
 }
 .login-page__stack { display: grid; gap: var(--ui-space-4); }
-.login-page__footer { display: grid; grid-auto-flow: column; justify-content: space-between; align-items: center; gap: var(--ui-space-4); }
+.login-page__footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--ui-space-4); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.login-page__footer a { display: inline-flex; align-items: center; color: inherit; }
+@media (pointer: coarse) {
+  .login-page__footer a { min-width: var(--ui-touch-min); min-height: var(--ui-touch-min); }
+}
 </style>

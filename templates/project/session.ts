@@ -18,5 +18,5 @@ export const session = createSession({
     connection: { url: () => `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/v1/socket`, onUnauthorized },
   }),
   // A 401 or 4401 left nobody: a full load of the login page drops every state of the old identity.
-  onSignedOut: () => window.location.assign(`/login?redirect=${encodeURIComponent(location.pathname + location.search)}`),
+  onSignedOut: () => window.location.assign(`/login?ended=1&redirect=${encodeURIComponent(location.pathname + location.search)}`),
 })

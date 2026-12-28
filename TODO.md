@@ -9,16 +9,13 @@ Defects and ideas seen on the way, one line each with a date. Fixed items are re
 - 16.11.2026 Board: auto-scroll only while the pointer moves near an edge; columns taller than the screen do not scroll during a drag.
 - 16.11.2026 demo runtime: vendored from livewire main e8a0e0b (D73, D83); re-copy from the next livewire tag.
 - 18.11.2026 FacetFilter: chip parts are under 44 px wide on touch: the is / is not toggle 18.5 px, the remove button 30 px, a short value 32.4 px (touch probe `known`).
-- 18.11.2026 LoginForm: text links in the `footer` slot are 21 px tall on touch, the slot gives them no target size; LoginPage's forgot link too (touch probe `known`).
-- 18.11.2026 LoginPage: the imprint link in the page footer is 24 px tall on touch (touch probe `known`).
 - 18.11.2026 Changelog: the version permalink in a release heading is 40.6 by 20 px on touch (touch probe `known`).
 - 18.11.2026 Pagination: its own `<select class="ui-pagination__select">` keeps 14 px text on touch in both densities, so a phone zooms the page on focus; D84 floors only Input, Select and Textarea.
-- 18.11.2026 LoginPage: the comment "ui-lint reads the template up to the first nested </template>" is stale; ui-lint reads the root template to its last closing tag at column 0, so the `#brand` template need not follow the Page.
 - 18.11.2026 knowledge/laws-of-ux: `applies` of `paradox-of-the-active-user.md` and `law-of-proximity.md` does not list Tooltip, whose card names both laws; that of `hicks-law.md`, `fittss-law.md` and `jakobs-law.md` does not name RadioGroup.
 - 18.11.2026 Button (owner): under reduced motion a covered loading Button shows a still ring; the alternative is a slow opacity pulse instead of the turn.
 - 18.11.2026 ApiKeyCreate: once a key is created the form with the focused name field or Create is replaced by the secret view and the focus falls to the page inside the modal dialog; focus the secret's Copy button when `secret` is set.
 - 18.11.2026 WorkflowStatus: the transition Buttons are keyed by `transition.to`; a transition that changes the state renders another set, so the pressed Button goes and the focus falls to the page; focus the state line or the first new transition after a successful run.
-- 18.11.2026 forms: LoginForm `submit`, LoginPage `submitChange`, ApiKeyCreate `submit`, ListPage `create`, DetailForm `submit` and the LiveForm demo run again on a `requestSubmit()` or a dispatched `submit` while busy (Button stops presses only); a first line `if (<busy ref>) return` in each.
+- 18.11.2026 forms: ApiKeyCreate `submit` and ListPage `create` run again on a `requestSubmit()` or a dispatched `submit` while busy (Button stops presses only); a first line `if (<busy ref>) return` in each.
 - 18.11.2026 AppShell (owner): a nav item's count shows in the sidebar only; the rail and the phone bar keep it for screen readers but show none; a badge on the icon is a design decision.
 - 18.11.2026 SettingsPage demo: shows no Profile tab, so the theme radios are in no screenshot and outside the touch probe.
 - 18.11.2026 SearchTable demo: the loading section shows 25 placeholder rows (the default page size); give it `:page-size="5"`.

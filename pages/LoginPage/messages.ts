@@ -2,12 +2,12 @@
 export const messages = {
   en: {
     auth: {
-      app: 'Acme',
+      app: 'Your app',
       imprint: 'Imprint',
       version: 'Version {version}',
       login: {
         heading: 'Sign in to {app}',
-        forgot: 'Forgot password?',
+        ended: 'You were signed out. Sign in again to go on where you were.',
       },
       loggedOut: {
         heading: 'Signed out',
@@ -30,12 +30,12 @@ export const messages = {
   },
   de: {
     auth: {
-      app: 'Acme',
+      app: 'Deine App',
       imprint: 'Impressum',
       version: 'Version {version}',
       login: {
         heading: 'Bei {app} anmelden',
-        forgot: 'Passwort vergessen?',
+        ended: 'Du wurdest abgemeldet. Melde dich wieder an, um dort weiterzumachen.',
       },
       loggedOut: {
         heading: 'Abgemeldet',

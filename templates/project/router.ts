@@ -47,9 +47,10 @@ export async function devLogin(id: string, redirect: Redirect): Promise<void> {
 }
 
 /**
- * LoginPage's props for the way back in `redirect`; LoginRoute.vue binds them. govengers/auth has
- * no change-password route: once the app has its own call, add `change` here and a
- * `changePassword` route (LoginPage card).
+ * LoginPage's props for the way back in `redirect`; LoginRoute.vue binds them. "Forgot password?" and
+ * "Imprint" show once `forgot` and `imprint` say here where they lead. govengers/auth has no
+ * change-password route: once the app has its own call, add `change` here and a `changePassword`
+ * route (LoginPage card).
  */
 export const loginProps = (redirect: Redirect) => ({
   login: (credentials: LoginCredentials) => login(credentials, redirect),

@@ -134,7 +134,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/blocks/ApiKeyManager*: The user's API keys, with scopes, a secret shown once, and revoke (api tokens)
 - ui/blocks/DevLogin: One-click sign-in as a test user, for development builds only (seed users)
 - ui/blocks/ImpersonationBanner: The mode an administrator is in while acting as another user: who, how long, and the way out (impersonate)
-- ui/blocks/LoginForm: Sign-in card with password, OIDC or GitHub, and a second factor (sign in)
+- ui/blocks/LoginForm: Sign-in card: the company login first, then password, then the code of the second factor (sign in)
 - ui/session.ts*: Who is signed in, with login, logout, impersonation and the live pair (current user)
 
 ## Modules

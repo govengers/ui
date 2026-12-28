@@ -3,49 +3,55 @@ import { ref } from 'vue'
 import LoginForm, { type LoginAnswer, type LoginCredentials, type LoginProvider } from './LoginForm.vue'
 
 const signedIn = ref<string>()
-const refused = (code: string): Error => Object.assign(new Error(code), { code })
+const refused = (code: string): Error => Object.assign(new Error(code), { code, status: 401 })
 const providers: LoginProvider[] = [
-  { name: 'oidc', label: 'Company SSO', href: '#sso' },
+  { name: 'company', label: 'Ostermoor Coffee', href: '#company', icon: 'building-complex' },
   { name: 'github', label: 'GitHub', href: '#github' },
 ]
 
-/** The demo's login: ada / secret signs in, bob / secret is asked for 123456 or the backup code abcd-1234, the rest fails. */
-async function login(credentials: LoginCredentials): Promise<LoginAnswer | void> {
-  await new Promise((resolve) => setTimeout(resolve, 400))
-  if (credentials.identifier === 'bob' && credentials.password === 'secret') {
-    if (credentials.code === undefined) return { challenge: 'totp' }
-    if (credentials.code !== (credentials.backupCode ? 'abcd-1234' : '123456')) throw refused('invalid_totp_code')
-  } else if (credentials.identifier !== 'ada' || credentials.password !== 'secret') {
-    throw refused('invalid_credentials')
+/** ada / secret signs in, bo / secret is asked for 123456 or the backup code abcd-1234, mirela is locked, the rest is wrong. */
+async function login({ identifier, password, code, backupCode }: LoginCredentials): Promise<LoginAnswer | void> {
+  signedIn.value = undefined
+  await new Promise((resolve) => setTimeout(resolve, 500))
+  if (identifier === 'mirela') throw refused('account_locked')
+  if (!['ada', 'bo'].includes(identifier) || password !== 'secret') throw refused('invalid_credentials')
+  if (identifier === 'bo') {
+    if (code === undefined) return { challenge: 'totp' }
+    if (code !== (backupCode ? 'abcd-1234' : '123456')) throw refused('invalid_totp_code')
   }
-  signedIn.value = credentials.identifier
+  signedIn.value = identifier
 }
 </script>
 
 <template>
   <section>
-    <h2>Password with providers above</h2>
-    <p class="note">ada / secret signs in; bob / secret asks for the code 123456 (backup code abcd-1234).</p>
-    <p v-if="signedIn" class="note" role="status">Signed in as {{ signedIn }}.</p>
-    <LoginForm :login="login" :providers="providers">
-      <template #logo><span class="logo">Acme</span></template>
-      <template #footer>
-        <a href="#forgot">Forgot password?</a>
-        <a href="#signup">Create an account</a>
+    <h2>Sign in</h2>
+    <LoginForm :login="login" :providers="providers" :forgot="{ hash: '#forgot' }">
+      <template #logo><span class="logo">Ostermoor Coffee</span></template>
+      <template #provider-icon="{ provider }">
+        <svg v-if="provider.name === 'github'" class="mark" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" /></svg>
+        <svg v-else class="mark" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" /><path class="bean" d="M10.5 3.5C5 6 11 10 5.5 12.5" /></svg>
       </template>
+      <template #footer><a href="#signup">Ask for an account</a></template>
     </LoginForm>
+    <p class="note" role="status">
+      <template v-if="signedIn">Signed in as {{ signedIn }}.</template>
+      <template v-else>Try <code>ada</code> with <code>secret</code>. <code>bo</code> is asked for a code (<code>123456</code>), <code>mirela</code> is locked.</template>
+    </p>
   </section>
   <section>
-    <h2>SSO first, password behind a link</h2>
-    <LoginForm :login="login" :providers="providers.slice(0, 1)" layout="sso" />
+    <h2>One way in for everybody, the password on request</h2>
+    <LoginForm :login="login" :providers="providers.slice(0, 1)" layout="sso" notice="You were signed out after 8 hours. Sign in again to go on where you were." />
   </section>
   <section>
-    <h2>Password only</h2>
-    <LoginForm :login="login" />
+    <h2>Only a password</h2>
+    <LoginForm :login="login" title="Sign in to the roastery" />
   </section>
 </template>
 
 <style scoped>
-.note { margin-bottom: var(--ui-space-4); color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.logo { font-weight: var(--ui-weight-semibold); font-size: var(--ui-text-lg); color: var(--ui-accent); }
+.note { margin-block-start: var(--ui-space-4); max-width: 26rem; color: var(--ui-muted); font-size: var(--ui-text-sm); line-height: var(--ui-leading); }
+.logo { font-weight: var(--ui-weight-semibold); font-size: var(--ui-text-lg); }
+.mark { width: var(--ui-icon-md); height: var(--ui-icon-md); fill: currentColor; }
+.bean { fill: none; stroke: var(--ui-surface); stroke-width: 1.5; }
 </style>
