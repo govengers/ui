@@ -9,6 +9,7 @@ import { RouterLink } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
 import Disclosure from '../../../../../ui/Disclosure/Disclosure.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
+import PagePaper from '../../../../../ui/blocks/PageViewer/PagePaper.vue'
 import { askedBy, useEntryActs } from '../acts/entries'
 import { reversalOf } from '../commands/entries'
 import type { Entry } from '../rules/types'
@@ -81,7 +82,7 @@ async function stop(): Promise<void> {
       <EntryTable :postings="old.postings" :title="`${date(old.at)}, ${person(old.by)}`" />
     </Disclosure>
 
-    <InvoicePaper v-if="invoice" :invoice="invoice" />
+    <RouterLink v-if="invoice" class="paper" :to="link!" :aria-label="t('accounting.entry.toInvoice')"><PagePaper thumb><InvoicePaper :invoice="invoice" /></PagePaper></RouterLink>
   </div>
 </template>
 
@@ -93,6 +94,7 @@ async function stop(): Promise<void> {
 .stands, .way { margin: 0; color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 .link { all: unset; cursor: pointer; color: var(--ui-accent); text-decoration: underline; }
 .link:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+.paper { display: block; width: 12rem; outline-offset: 3px; box-shadow: var(--ui-shadow-sm); }
 .buttons { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
 .buttons:empty { display: none; }
 </style>
