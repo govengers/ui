@@ -126,7 +126,8 @@ describe('the call', () => {
     jest.useRealTimers()
   })
   test('what it makes is made once: tried again after no answer it is the same, after a refusal, a change or a success another', async () => {
-    const answers = [new NetworkError('gone'), new NetworkError('gone'), new ApiError(409, { code: 'conflict', message: 'no' }), undefined, undefined]
+    // The first one still runs: that is no refusal, and the next try has to be the same call, too.
+    const answers = [new NetworkError('gone'), new ApiError(409, { code: 'in_progress', message: 'no' }), new NetworkError('gone'), new ApiError(409, { code: 'conflict', message: 'no' }), undefined, undefined]
     const content = { lines: 1 }
     const keys: number[] = []
     const { job } = show(async (_, once) => {
@@ -134,13 +135,10 @@ describe('the call', () => {
       const answer = answers.shift()
       if (answer) throw answer
     })
-    await job.submit()
-    await job.submit()
+    for (let time = 0; time < 3; time++) await job.submit()
     content.lines = 2
-    await job.submit()
-    await job.submit()
-    await job.submit()
-    expect(keys).toEqual([0, 0, 2, 3, 4])
+    for (let time = 0; time < 3; time++) await job.submit()
+    expect(keys).toEqual([0, 0, 0, 3, 4, 5])
   })
   test('what got no answer keeps its key while the server still works on it, and when something else is refused meanwhile', async () => {
     const answers = [new NetworkError('gone'), new ApiError(409, { code: 'in_progress', message: 'still running' }), new ApiError(400, { code: 'invalid_request', message: 'no' }), undefined]
@@ -246,6 +244,15 @@ describe('what the server refuses', () => {
     expect(form.job.errors['email']).toBe('This is taken already. Use another one.')
     await form.type('email', 'i.halvorsen@kontor.example')
     expect(form.job.errors).toEqual({})
+  })
+  test('nor about one that a button in the form has written anew, the rest beside an amount', async () => {
+    const { calls, send } = call()
+    const form = show(send, () => [h('input', { name: 'amount', value: '120' }), h('button', { class: 'rest', type: 'button', onClick: () => { form.field('amount').value = '89' } }, 'The rest')])
+    await form.send()
+    view!.root.querySelector<HTMLButtonElement>('.rest')!.click()
+    calls[0]!.fail(refusal({ amount: 'More than is open.' }))
+    await settle(1)
+    expect([form.job.errors, form.job.error.value]).toEqual([{}, 'The server did not accept this. Check what you entered.'])
   })
   test('about a value that was put right while the call ran is not said at the field, but beside the button', async () => {
     const { calls, send } = call()

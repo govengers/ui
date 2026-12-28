@@ -112,6 +112,9 @@ export function useSubmit(send: (signal: AbortSignal, once: Once) => Promise<unk
     const sent = new Map(controls.map((control) => [control.name, held(control)]))
     edited = false
     asked.clear()
+    // A button in it may write a field without a word: "the rest of 89.00" beside an amount.
+    const press = ({ target }: Event): void => { if ((target as Element).closest?.('button:not([type="submit"])')) edited = true }
+    form?.addEventListener('click', press)
     busy.value = true
     try {
       await own(() => send(signal, once))
@@ -143,6 +146,7 @@ export function useSubmit(send: (signal: AbortSignal, once: Once) => Promise<unk
       return false
     } finally {
       waits()
+      form?.removeEventListener('click', press)
       if (!signal.aborted) {
         current = undefined
         busy.value = false
