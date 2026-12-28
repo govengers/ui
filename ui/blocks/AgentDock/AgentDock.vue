@@ -142,7 +142,13 @@ const strip = computed(() => {
 const root = ref<HTMLElement | null>(null)
 const { pulled, on: edge, value: separator } = useEdge(root)
 /** The Button that was pressed goes with what it stood under: the focus goes on to the writing, but opens no keyboard over the answer. */
-useKeptFocus(root, () => (matchMedia('(pointer: coarse)').matches ? undefined : root.value?.querySelector<HTMLElement>('.ui-agent-dock__composer textarea')))
+const writing = (): HTMLElement | null | undefined => (matchMedia('(pointer: coarse)').matches ? undefined : root.value?.querySelector<HTMLElement>('.ui-agent-dock__composer textarea'))
+useKeptFocus(root, writing)
+/** Safari gives the Button that is pressed no focus and takes it from the field: whoever pressed goes on there, too. */
+function press(act: () => void): void {
+  act()
+  if (document.activeElement === document.body) writing()?.focus()
+}
 
 // Opened by a press: the person wants to write. Closed, they are back at the Button that opens it.
 const opener = document.activeElement
@@ -169,7 +175,7 @@ onBeforeUnmount(() => {
       <Icon v-else name="bot" class="ui-agent-dock__bot" />
       <h2 class="ui-agent-dock__title">{{ heading }}</h2>
       <slot name="head" />
-      <Button v-if="renew && messages.length > 0" size="sm" variant="ghost" :label="t('ui.agentNew')" :data-action="renew.name" :loading="waiting === renew.name" @click="begin"><template #icon><Icon name="plus" /></template></Button>
+      <Button v-if="renew && messages.length > 0" size="sm" variant="ghost" :label="t('ui.agentNew')" :data-action="renew.name" :loading="waiting === renew.name" @click="press(begin)"><template #icon><Icon name="plus" /></template></Button>
       <Button size="sm" variant="ghost" :label="t('ui.close')" @click="emit('close')"><template #icon><Icon name="x" /></template></Button>
     </header>
     <!-- On a phone and a tablet the shell leaves this much of the dock while a plan runs. -->
@@ -188,7 +194,7 @@ onBeforeUnmount(() => {
         <AgentAnswer
           v-else :message="message" :newest="message.id === newest?.id" :steps="stepsOf?.(message)" :sources="sourcesOf?.(message)" :approval="approvalOf?.(message)" :decide="decide" :plan="planOf?.(message)" :run="runOf(message.id)"
           :retry="retry?.name" :retrying="waiting === message.id" :refused="refusal(message.id)"
-          @start="start(message.id, planOf!(message)!, $event)" @stop="takeOver" @resume="resume" @navigate="emit('navigate', $event)" @retry="again(message.id)" v-on="listens() ? { source: (source: CitationSource) => emit('source', source, message) } : {}"
+          @start="start(message.id, planOf!(message)!, $event)" @stop="takeOver" @resume="resume" @navigate="emit('navigate', $event)" @retry="press(() => again(message.id))" v-on="listens() ? { source: (source: CitationSource) => emit('source', source, message) } : {}"
         >
           <template v-if="$slots.approval && approvalOf?.(message)" #approval><slot name="approval" :message="message" :approval="approvalOf(message)!" /></template>
           <template v-if="$slots.foot" #foot><slot name="foot" :message="message" /></template>
@@ -200,11 +206,11 @@ onBeforeUnmount(() => {
       </template>
       <template #empty>
         <p class="ui-agent-dock__hint">{{ t('ui.agentEmpty') }}</p>
-        <AgentReplies v-if="suggestions?.length" :texts="suggestions.slice(0, 3)" :waiting="waiting" :refused="refused" @say="suggest" />
+        <AgentReplies v-if="suggestions?.length" :texts="suggestions.slice(0, 3)" :waiting="waiting" :refused="refused" @say="press(() => suggest($event))" />
       </template>
       <template #end>
         <AgentRunning v-if="thinks" class="ui-agent-dock__thinking" :text="t('ui.thinking')" :since="newest?.createdAt" />
-        <AgentReplies v-else-if="replies.length > 0" class="ui-agent-dock__replies" role="group" :aria-label="t('ui.agentReplies')" :texts="replies" :waiting="waiting" :refused="refused" @say="suggest" />
+        <AgentReplies v-else-if="replies.length > 0" class="ui-agent-dock__replies" role="group" :aria-label="t('ui.agentReplies')" :texts="replies" :waiting="waiting" :refused="refused" @say="press(() => suggest($event))" />
       </template>
     </MessageList>
     <p class="ui-visually-hidden" aria-live="polite">{{ status }}</p>

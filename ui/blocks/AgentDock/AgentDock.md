@@ -151,8 +151,9 @@ sentence that was sent to the field. On a touch screen it goes to the dock, so t
 
 ## Motion
 
-The question goes to the top and stays there, and the answer grows under it: nothing that is being read moves. Text that comes in lumps
-is written at an even pace, a quarter of a second behind at most; its end, reduced motion and a hidden tab show all of it at once.
+The question goes to the top and stays there, and the answer grows under it: nothing that is being read moves. One that is longer than
+the dock goes on below, with an arrow to its end. Text that comes in lumps is written at an even pace, a quarter of a second behind at
+most; its end, reduced motion and a hidden tab show all of it at once.
 Steps fold like a [Disclosure](../../Disclosure/Disclosure.md) and open by themselves when one fails, unless the person closed them.
 
 ## On tablets and phones
