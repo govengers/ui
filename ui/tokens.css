@@ -6,6 +6,7 @@
  *
  * Colour tokens use light-dark(): the first value is the light theme, the second the dark one.
  * The theme follows the system unless <html data-theme="light|dark"> says otherwise (D37).
+ * A build must leave it to the browser: `build.cssTarget` as in templates/project/vite.config.ts.
  */
 
 :root {
