@@ -107,6 +107,7 @@ named "Remove <text>".
 - In a column always write `:plain="..."`, also where it is false: that is what lines the words up. Not behind other words in
   the same cell, which the ground would touch.
 - The grounds are tints of what is under them, so a Badge has a shape on the page as on a card. How strong, and
-  whether a line in the colour of the state goes round them, belongs to the look: `--ui-badge-tint`, `--ui-badge-line`. On a picture or a filled
-  bar it has none that is measured.
+  whether a line in the colour of the state goes round them, belongs to the look: `--ui-badge-tint`, `--ui-badge-line`. In
+  `signal` they are full, with `--ui-on-badge` for the words: so keep a Badge to what is not normal. On a picture or a
+  filled bar it has no shape that is measured.
 - `accent` is the colour of the look, which may be yellow or green: never use it for a state of work, that is `info`.

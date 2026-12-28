@@ -56,9 +56,11 @@ test('every ground has a shape on the page and holds its words at 4.5:1, also on
     const tokens = readTokens(`${base}\n${readFileSync(join(root, 'presets', preset), 'utf8')}`).set('--_dot', variant === 'neutral' ? 'var(--ui-muted)' : `var(--ui-${variant})`)
     // The shares of a look are percentages, one of them reckoned with; contrast-core reads plain ones.
     const share = (name: string) => parseFloat(tokens.get(name)!)
-    const plain = (value: string) => value.replace(/calc\(([\d.]+) \* var\((--ui-badge-\w+)\)\)/, (_, factor: string, name: string) => `${Number(factor) * share(name)}%`).replace(/var\((--ui-badge-\w+)\)/, (_, name: string) => `${share(name)}%`)
-    tokens.set('--ground', plain(variant === 'neutral' ? grey : variant === 'warning' ? tokens.get('--ui-badge-warning')! : tint)).set('--line', plain(line))
-    const ink = { neutral: '--ui-ink-2', warning: '--ui-on-badge-warning' }[variant] ?? `--ui-on-${variant}-soft`
+    const plain = (value: string) => value.replace(/min\(([\d.]+)%, calc\(([\d.]+) \* var\((--ui-badge-\w+)\)\)\)/, (_, most: string, factor: string, name: string) => `${Math.min(Number(most), Number(factor) * share(name))}%`).replace(/var\((--ui-badge-(?:tint|line))\)/, (_, name: string) => `${share(name)}%`)
+    tokens.set('--ground', plain(variant === 'neutral' ? grey : tokens.get(`--ui-badge-${variant}`) ?? tint)).set('--line', plain(line))
+    // A look with full grounds has one ink for the words on all of them.
+    const full = tokens.get('--ui-on-badge') !== 'initial'
+    const ink = variant === 'neutral' ? '--ui-ink-2' : full ? '--ui-on-badge' : variant === 'warning' ? '--ui-on-badge-warning' : `--ui-on-${variant}-soft`
     for (const scheme of ['light', 'dark'] as Scheme[]) for (const under of ['--ui-bg', '--ui-surface', '--ui-surface-2', '--ui-raised']) {
       const place = resolve(tokens, under, scheme)
       const ground = resolve(tokens, '--ground', scheme, place)

@@ -96,17 +96,17 @@ function tell(): void {
 .ui-badge[data-count][data-size="sm"] { min-width: var(--ui-space-5); padding-inline: var(--ui-space-1); }
 .ui-badge__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
-.ui-badge[data-variant="neutral"] { --_dot: var(--ui-muted); background: color-mix(in srgb, var(--ui-ink) calc(0.56 * var(--ui-badge-tint)), transparent); color: var(--ui-ink-2); }
+.ui-badge[data-variant="neutral"] { --_dot: var(--ui-muted); background: color-mix(in srgb, var(--ui-ink) min(9%, calc(0.56 * var(--ui-badge-tint))), transparent); color: var(--ui-ink-2); }
 .ui-badge[data-variant="accent"] { --_dot: var(--ui-accent); background: var(--ui-accent-soft); color: var(--ui-on-accent-soft); }
-.ui-badge[data-variant="info"] { --_dot: var(--ui-info); color: var(--ui-on-info-soft); }
-.ui-badge[data-variant="success"] { --_dot: var(--ui-success); color: var(--ui-on-success-soft); }
-.ui-badge[data-variant="warning"] { --_dot: var(--ui-warning); background: var(--ui-badge-warning); color: var(--ui-on-badge-warning); }
-.ui-badge[data-variant="danger"] { --_dot: var(--ui-danger); color: var(--ui-on-danger-soft); }
+.ui-badge[data-variant="info"] { --_dot: var(--ui-info); color: var(--ui-on-badge, var(--ui-on-info-soft)); }
+.ui-badge[data-variant="success"] { --_dot: var(--ui-success); color: var(--ui-on-badge, var(--ui-on-success-soft)); }
+.ui-badge[data-variant="warning"] { --_dot: var(--ui-warning); background: var(--ui-badge-warning); color: var(--ui-on-badge, var(--ui-on-badge-warning)); }
+.ui-badge[data-variant="danger"] { --_dot: var(--ui-danger); background: var(--ui-badge-danger); color: var(--ui-on-badge, var(--ui-on-danger-soft)); }
 
 .ui-badge[data-plain] { --_gap: var(--ui-space-2); min-height: 0; padding: 0; border: 0; background: none; color: inherit; font-family: inherit; font-size: inherit; font-weight: inherit; vertical-align: baseline; }
 
-.ui-badge__dot { flex: none; width: 0.375rem; height: 0.375rem; border-radius: var(--ui-radius-pill); background: var(--_dot); transition: background-color var(--ui-duration) var(--ui-ease); }
-.ui-badge[data-plain] > .ui-badge__dot { width: 0.5rem; height: 0.5rem; }
+.ui-badge__dot { flex: none; width: 0.375rem; height: 0.375rem; border-radius: var(--ui-radius-pill); background: var(--ui-on-badge, var(--_dot)); transition: background-color var(--ui-duration) var(--ui-ease); }
+.ui-badge[data-plain] > .ui-badge__dot { width: 0.5rem; height: 0.5rem; background: var(--_dot); }
 
 .ui-badge[data-removable] { padding-inline-end: 0; }
 .ui-badge__remove {
