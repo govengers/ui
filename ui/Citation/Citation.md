@@ -61,7 +61,7 @@ Do not load:
 | `list` | `boolean` | `false` | "3 sources" under the text, which opens the list. A line with a passage shows it as the number does, one without leads to the source at once |
 
 `CitationSource`: `title` is what it is, `place` where in it and as of when, `quote` the passage word for word, `href` where it opens,
-`gone` that it is not there any more: the card says so and offers no way to open it.
+`gone` that it is not there any more: the card says so under its `place` and offers no way to open it.
 
 ```vue
 <CitationText :sources="answer.sources" list @open="(source) => show(source)"><MarkdownView :source="answer.text" /></CitationText>

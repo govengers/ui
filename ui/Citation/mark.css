@@ -16,4 +16,7 @@
   .ui-citation-mark { min-width: 1.9em; }
   :is(.ui-citation-mark, .ui-citation-keep) + .ui-citation-mark, .ui-citation-mark + .ui-citation-keep > .ui-citation-mark { margin-inline-start: 0.75rem; }
   .ui-citation-mark::before { inset: -0.85rem -0.65rem; }
+  /* Between two of them each has half the way: a finger beside the first never opens the second. */
+  :is(.ui-citation-mark, .ui-citation-keep) + .ui-citation-mark::before, .ui-citation-mark + .ui-citation-keep > .ui-citation-mark::before { inset-inline-start: -0.375rem; }
+  .ui-citation-mark:has(+ :is(.ui-citation-mark, .ui-citation-keep))::before, .ui-citation-keep:has(+ .ui-citation-mark) > .ui-citation-mark::before { inset-inline-end: -0.375rem; }
 }

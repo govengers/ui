@@ -74,6 +74,10 @@ function onFocusout(event: FocusEvent): void {
   const { target } = event
   queueMicrotask(() => { if ((target as Node).isConnected && document.activeElement !== target && !markOf(document.activeElement)) held = undefined })
 }
+/** Opened with the pointer the card has no focus: whoever goes on with the Tab key would find it over the next link. */
+function onLeave({ relatedTarget }: FocusEvent): void {
+  if (relatedTarget instanceof Node && isOpen() && !panel.value?.contains(relatedTarget) && markOf(relatedTarget) !== mark) panel.value?.hidePopover()
+}
 let escaped = false
 function onPress(event: PointerEvent): void {
   escaped = false
@@ -124,9 +128,9 @@ function open(n: number): void {
 </script>
 
 <template>
-  <div class="ui-citation-text" @pointerdown="onPress" @keydown="escaped = $event.key === 'Escape'" @click="onClick">
+  <div class="ui-citation-text" @pointerdown="onPress" @keydown="escaped = $event.key === 'Escape'" @click="onClick" @focusout="onLeave">
     <div ref="text" @focusin="onFocusin" @focusout="onFocusout"><slot /></div>
-    <details v-if="list && sources.length > 0" class="ui-citation-text__sources" data-citations="off">
+    <details v-if="list && sources.length > 0" class="ui-citation-text__sources" data-citations="off" data-unspoken>
       <summary>{{ t('ui.sources', { n: sources.length }, sources.length) }}<Icon name="chevron-right" size="sm" /></summary>
       <ol role="list">
         <li v-for="(source, index) in sources" :key="index">
@@ -134,13 +138,13 @@ function open(n: number): void {
             :is="wayTo(source) === 'card' ? 'button' : wayTo(source)" :type="['card', 'button'].includes(wayTo(source)) ? 'button' : undefined" :href="wayTo(source) === 'a' ? source.href : undefined" class="ui-citation-text__source"
             :data-source="wayTo(source) === 'card' ? index + 1 : undefined" :aria-haspopup="wayTo(source) === 'card' ? 'dialog' : undefined" v-on="['a', 'button'].includes(wayTo(source)) ? { click: () => open(index + 1) } : {}"
           >
-            <span class="ui-citation-text__n">{{ index + 1 }}</span><span class="ui-citation-text__title">{{ source.title }}</span><span v-if="source.gone || source.place" class="ui-citation-text__place">{{ source.gone ? t('ui.sourceMissing') : source.place }}</span>
+            <span class="ui-citation-text__n">{{ index + 1 }}</span><span class="ui-citation-text__title">{{ source.title }}</span><span v-if="source.place" class="ui-citation-text__place">{{ source.place }}</span><span v-if="source.gone" class="ui-citation-text__place">{{ t('ui.sourceMissing') }}</span>
           </component>
         </li>
       </ol>
     </details>
     <div ref="panel" popover role="dialog" tabindex="-1" class="ui-citation-text__card ui-panel" :aria-label="shown ? sources[shown - 1]?.title : undefined" @toggle="onToggle" @keydown.tab="onTab">
-      <CitationCard v-if="shown && sources[shown - 1]" :source="sources[shown - 1]!" :can-open="canOpen()" @open="open(shown)" />
+      <CitationCard v-if="shown && sources[shown - 1]" :key="shown" :source="sources[shown - 1]!" :can-open="canOpen()" @open="open(shown)" />
     </div>
   </div>
 </template>
@@ -149,7 +153,7 @@ function open(n: number): void {
 <style scoped>
 .ui-citation-text__card { inset: auto; margin: 0; padding: 0; overflow: auto; border: var(--ui-border-width) solid var(--ui-raised-line); border-radius: var(--ui-radius-card); background: var(--ui-raised); color: var(--ui-ink); box-shadow: var(--ui-shadow-md); }
 .ui-citation-text__sources { margin-block-start: var(--ui-space-2); font-size: var(--ui-text-sm); }
-.ui-citation-text__sources > summary { display: flex; align-items: center; gap: var(--ui-space-1); width: fit-content; border-radius: var(--ui-radius-sm); color: var(--ui-muted); cursor: pointer; list-style: none; }
+.ui-citation-text__sources > summary { display: flex; align-items: center; gap: var(--ui-space-1); width: fit-content; min-height: 1.5rem; border-radius: var(--ui-radius-sm); color: var(--ui-muted); cursor: pointer; list-style: none; }
 .ui-citation-text__sources > summary::-webkit-details-marker { display: none; }
 .ui-citation-text__sources > summary > .ui-icon { transition: rotate var(--ui-duration-move) var(--ui-ease); }
 .ui-citation-text__sources[open] > summary > .ui-icon { rotate: 90deg; }

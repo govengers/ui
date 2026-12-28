@@ -6,6 +6,7 @@ import { isShown, usePopovers } from '../../scripts/test/popover'
 import { TestResizeObserver } from '../../scripts/test/resize'
 import Citation from './Citation.vue'
 import CitationText from './CitationText.vue'
+import { spokenText } from '../blocks/MessageList/said'
 import type { CitationSource } from './citations'
 
 usePopovers()
@@ -180,4 +181,38 @@ test('a passage longer than its card can be scrolled with the keys', async () =>
   await settle()
   Reflect.deleteProperty(HTMLElement.prototype, 'scrollHeight')
   expect(quote.tabIndex).toBe(0)
+})
+
+test('a card that was opened with the pointer goes when the focus goes on, and stays while it goes into it', async () => {
+  const { view, marks, card } = await mountText('Cold [1] and <a href="#next">the next one</a>')
+  marks()[0]!.focus()
+  marks()[0]!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+  await settle()
+  card.querySelector('button')!.focus()
+  expect(isShown(card)).toBe(true)
+  marks()[0]!.focus()
+  expect(isShown(card)).toBe(true)
+  view.root.querySelector<HTMLElement>('a[href="#next"]')!.focus()
+  expect(isShown(card)).toBe(false)
+})
+
+test('a source that goes while its card is open keeps the focus there, its place, and nothing to open', async () => {
+  const known = ref<CitationSource[]>([{ title: 'Handbook for drivers', place: 'Chapter 4.2', quote: 'At 7 °C or below.' }])
+  const view = mount(CitationText as Component, () => ({ sources: known.value, onOpen: () => undefined }), { default: () => h('p', 'Cold [1]') })
+  await settle()
+  view.root.querySelector<HTMLElement>('.ui-citation-mark')!.click()
+  await settle()
+  const card = view.root.querySelector<HTMLElement>('[popover]')!
+  card.querySelector('button')!.focus()
+  known.value = [{ ...known.value[0]!, gone: true }]
+  await settle()
+  expect(document.activeElement).toBe(card)
+  expect(card.textContent).toContain('Chapter 4.2')
+  expect(card.textContent).toContain('not available')
+})
+
+test('a message that is read out says the text, not what stands behind its numbers', async () => {
+  const { view } = await mountText('Cold [1]')
+  view.root.setAttribute('data-spoken', '')
+  expect(spokenText(view.root.parentElement)).toBe('Cold')
 })

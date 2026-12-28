@@ -5,11 +5,16 @@ import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
+import { useKeptFocus } from '../focus'
 import type { CitationSource } from './citations'
 
 const props = defineProps<{ source: CitationSource; canOpen: boolean }>()
 const emit = defineEmits<{ open: [] }>()
 const { t } = useI18n()
+
+/** Open goes when the source does: the focus stays at the card that says so. */
+const card = ref<HTMLElement | null>(null)
+useKeptFocus(card, () => card.value?.closest<HTMLElement>('[popover]'))
 
 /** A long passage scrolls, and is a stop of the Tab key then: without one the keys never come to its end. */
 const quote = ref<HTMLElement | null>(null)
@@ -26,15 +31,15 @@ onBeforeUnmount(() => observer.disconnect())
 </script>
 
 <template>
-  <!-- Off: a number in brackets in the passage belongs to the passage. -->
-  <div class="ui-citation-card" data-citations="off">
+  <!-- Off: a number in brackets in the passage belongs to the passage. Unspoken: read by whoever opens it, not with every message. -->
+  <div ref="card" class="ui-citation-card" data-citations="off" data-unspoken>
     <blockquote v-if="source.quote" ref="quote" class="ui-citation-card__quote" :tabindex="long ? 0 : undefined">{{ source.quote }}</blockquote>
     <div class="ui-citation-card__foot">
       <Icon :name="source.icon ?? 'file-text'" size="sm" />
       <p class="ui-citation-card__what">
         <span class="ui-citation-card__title">{{ source.title }}</span>
+        <span v-if="source.place" class="ui-citation-card__place">{{ source.place }}</span>
         <span v-if="source.gone" class="ui-citation-card__place">{{ t('ui.sourceMissing') }}</span>
-        <span v-else-if="source.place" class="ui-citation-card__place">{{ source.place }}</span>
       </p>
       <Button v-if="!source.gone && (source.href || canOpen)" size="sm" :href="source.href" @click="emit('open')">{{ t('ui.sourceOpen') }}</Button>
     </div>
