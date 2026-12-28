@@ -47,7 +47,7 @@ export function seedTables({ now, random }: { now: number; random: () => number 
   }
   const start = startOfMonth(subMonths(now, 12)).getTime()
 
-  const users: User[] = people.map(([name, role], index) => ({ id: `usr-${index + 1}`, name, email: `${slug(name.split(' ')[0] ?? name)}@${company.email.split('@')[1] ?? ''}`, role, avatar: null }))
+  const users: User[] = people.map(([name, role], index) => ({ id: `usr-${index + 1}`, name, email: `${slug(name.split(' ')[0] ?? name)}@${company.email.split('@')[1] ?? ''}`, role, avatar: null, mailOrders: false, mailPaid: index === 0, mailLate: index < 2, mailWeekly: index === 0 }))
 
   const played: Played[] = []
   const customers: CustomerRow[] = []
@@ -179,7 +179,7 @@ function everythingElse(now: number, customers: readonly CustomerRow[], orders: 
     { id: 'ntf-4', title: `Order ${paid?.number ?? ''} was paid`, body: null, route: `/orders/${paid?.id ?? ''}`, kind: 'payment', by: null, open: false, due: null, createdAt: at(0.05), readAt: null },
     { id: 'ntf-5', title: `${users[1]?.name ?? ''} handed you ${fresh?.name ?? ''}`, body: `A new customer from ${fresh?.city ?? ''}.`, route: `/customers/${fresh?.id ?? ''}`, kind: 'customer', by: users[1]?.name ?? null, open: false, due: null, createdAt: at(0.01), readAt: null },
   ]
-  const settings: Settings[] = [{ id: 'settings', companyName: company.name, supportEmail: company.email, timezone: 'Europe/Berlin', language: 'en', notifyByEmail: true, weeklyDigest: false }]
+  const settings: Settings[] = [{ id: 'settings', companyName: company.name, supportEmail: company.email, timezone: 'Europe/Berlin', language: 'en' }]
   const apiKeys: ApiKey[] = [
     { id: 'key-1', name: 'Web shop', prefix: 'demo_01k3v8qz', scopes: ['customers:read', 'orders:read', 'orders:write'], expiresAt: new Date(now + 60 * day).toISOString(), lastUsedAt: at(0.003), createdAt: at(40) },
     { id: 'key-2', name: 'Address import from the old system', prefix: 'demo_01jx52mh', scopes: ['customers:write'], expiresAt: at(3), lastUsedAt: at(96), createdAt: at(120) },

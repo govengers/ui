@@ -11,7 +11,7 @@ import { formatTime } from '../../format'
 import { errorText } from '../../submit'
 import LiveChanges from './LiveChanges.vue'
 import { useLiveForm } from './liveForm'
-import { calls, live, type Customer, type Settings, type UpdateCustomer, type UpdateSettings } from '@/fake/api'
+import { calls, live, type Customer, type UpdateCustomer, type UpdateMe, type User } from '@/fake/api'
 import { engine } from '@/fake/live'
 
 const { t, locale } = useI18n()
@@ -35,11 +35,11 @@ function meanwhile(ada: ReturnType<typeof open>): ReturnType<typeof open> {
 const desks = [{ name: 'Ada Winterfeld', state: meanwhile(open('Mirela Popescu')) }, { name: 'Mirela Popescu', state: open('Ada Winterfeld') }]
 
 const digest = useLiveForm({
-  target: live.settings, params: {}, call: calls.updateSettings, leaveGuard: false,
-  pick: ({ weeklyDigest }: Settings): UpdateSettings => ({ weeklyDigest }),
+  target: live.me, params: {}, call: calls.updateMe, leaveGuard: false,
+  pick: ({ mailWeekly }: User): UpdateMe => ({ mailWeekly }),
 })
 async function toggle(on: boolean): Promise<void> {
-  digest.fields.weeklyDigest = on
+  digest.fields.mailWeekly = on
   if (await digest.save()) return
   const why = digest.saveError.value
   digest.reset()
@@ -69,7 +69,7 @@ async function toggle(on: boolean): Promise<void> {
   <section>
     <h2>A setting that is saved as it is switched</h2>
     <div class="one">
-      <Switch :model-value="digest.fields.weeklyDigest ?? false" name="weeklyDigest" data-action="updateSettings" label="Weekly digest" description="On Mondays: new customers, late payments, what was shipped." :save="toggle" />
+      <Switch :model-value="digest.fields.mailWeekly ?? false" name="mailWeekly" data-action="updateMe" label="Weekly digest" description="On Mondays: new customers, late payments, what was shipped." :save="toggle" />
     </div>
   </section>
 </template>

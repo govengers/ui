@@ -158,6 +158,11 @@ export interface User {
   email: string
   role: UserRole
   avatar: string | null
+  /** What this person gets by mail. */
+  mailOrders: boolean
+  mailPaid: boolean
+  mailLate: boolean
+  mailWeekly: boolean
 }
 
 /** A job as govengers/jobs' postgresadapter.View answers it (its livewireadapter `jobs` resource). */
@@ -200,8 +205,6 @@ export interface Settings {
   supportEmail: string
   timezone: string
   language: 'en' | 'de'
-  notifyByEmail: boolean
-  weeklyDigest: boolean
 }
 
 /** One message of the agent conversation (D26). */

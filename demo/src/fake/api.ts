@@ -242,6 +242,8 @@ export interface Undo {
 }
 
 export type UpdateSettings = Partial<Omit<Settings, 'id'>>
+/** What people change about themselves; the address and the role are not among it. */
+export type UpdateMe = Partial<Omit<User, 'id' | 'email' | 'role'>>
 
 export interface StartJob {
   kind: string
@@ -314,6 +316,8 @@ export const calls = {
   // Every call that changed rows answers with an `undo` token; this takes the change back and answers the redo's.
   undo: runtime.mutation<runtime.NoParameters, Undo, Undo>({ name: 'undo', method: 'POST', path: '/undo', pathParameters: [], body: true, content: true }),
   updateSettings: runtime.mutation<runtime.NoParameters, UpdateSettings, Settings>({ name: 'updateSettings', method: 'PATCH', path: '/settings', pathParameters: [], body: true, content: true }),
+  updateMe: runtime.mutation<runtime.NoParameters, UpdateMe, User>({ name: 'updateMe', method: 'PATCH', path: '/me', pathParameters: [], body: true, content: true }),
+  deleteWorkspace: runtime.mutation<runtime.NoParameters, undefined, void>({ name: 'deleteWorkspace', method: 'DELETE', path: '/workspace', pathParameters: [], body: false, content: false }),
   startJob: runtime.mutation<runtime.NoParameters, StartJob, Job>({ name: 'startJob', method: 'POST', path: '/jobs', pathParameters: [], body: true, content: true, effect: { kind: 'upserts', target: 'jobs' } }),
   // As govengers/jobs' livewireadapter declares them: the job's view answers, upserted into the list.
   cancelJob: runtime.mutation<ItemParameters, undefined, Job>({ name: 'cancelJob', method: 'POST', path: '/jobs/{id}/cancel', pathParameters: ['id'], body: false, content: true, effect: { kind: 'upserts', target: 'jobs' } }),

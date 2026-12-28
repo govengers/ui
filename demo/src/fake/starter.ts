@@ -7,7 +7,7 @@ import { format, startOfDay, startOfMonth, subDays, subMonths } from 'date-fns'
 import { uuidv7 } from '../api/runtime'
 import { storedWrites } from './agent'
 import { reads as apiReads, calls as apiCalls, downloads as apiDownloads, uploads as apiUploads } from './api'
-import type { ApiKey, Customer, CustomerNoteRow, CustomerRow, FileItem, Job, Message, Order, OrderRow, OrdersDay, OrdersMonth, OrderStatus, OrdersWaiting, PriceListItem, Settings, Shown, Tables, Task } from './data'
+import type { ApiKey, Customer, CustomerNoteRow, CustomerRow, FileItem, Job, Message, Order, OrderRow, OrdersDay, OrdersMonth, OrderStatus, OrdersWaiting, PriceListItem, Settings, Shown, Tables, Task, User } from './data'
 import { changesOf, figuresOf, historyOf } from './customers'
 import { articles, regulars, type Article } from './people'
 import { Refusal } from './query'
@@ -74,7 +74,8 @@ function tally(orders: readonly OrderRow[], keys: readonly string[], keyOf: (mom
 }
 
 const customerRules = { name: nonEmpty, email, contact: text, street: text, postalCode: text, city: text, country: nonEmpty, status: oneOf(customerStatuses), tags: stringList, note: text, owner: nonEmpty }
-const settingsRules = { companyName: nonEmpty, supportEmail: email, timezone: nonEmpty, language: oneOf(['en', 'de']), notifyByEmail: flag, weeklyDigest: flag }
+const settingsRules = { companyName: nonEmpty, supportEmail: email, timezone: nonEmpty, language: oneOf(['en', 'de']) }
+const personRules = { name: nonEmpty, avatar: nullable(text), mailOrders: flag, mailPaid: flag, mailLate: flag, mailWeekly: flag }
 const knownArticles = Object.fromEntries((Object.keys(articles) as Article[]).map((key) => [articles[key][0], key]))
 
 function newOrder(context: Context, customer: CustomerRow, lines: OrderRow['lines'], status: 'draft' | 'open' = 'draft'): OrderRow {
@@ -226,6 +227,15 @@ const calls = {
     },
   }),
   updateSettings: call({ body: partial(settingsRules), run: (context, _, body) => context.update('settings', 'settings', body as Partial<Settings>) as Settings }),
+  /** Whoever is signed in, about themselves. */
+  updateMe: call({ body: partial(personRules), run: (context, _, body) => context.update('users', context.user, body as Partial<User>) as User }),
+  /** Everything but the people and the settings: they are asked for as long as somebody is signed in. */
+  deleteWorkspace: call({
+    run(context) {
+      if (context.get('users', context.user).role !== 'admin') throw new Refusal('forbidden')
+      for (const table of ['customers', 'customerNotes', 'orders', 'files', 'tasks', 'jobs', 'notifications', 'conversation', 'apiKeys'] as const) for (const { id } of [...context.tables[table]]) context.remove(table, id)
+    },
+  }),
   startJob: call({
     body: { kind: nonEmpty },
     run(context, _, { kind }) {
