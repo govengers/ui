@@ -36,6 +36,7 @@ test('revoke: the question names the key and its last use; afterwards the same B
   await settle(2)
   expect(dialog().querySelector('.ui-dialog__title')?.textContent).toBe('Revoke Web shop?')
   expect(dialog().textContent).toContain('Last used 4 minutes ago.')
+  expect(dialog().querySelector('code')?.textContent).toMatch(/^demo_.*…$/)
   await new Promise((resolve) => setTimeout(resolve, 2))
   dialog().querySelector<HTMLButtonElement>('[data-action="revokeApiKey"]')!.click()
   await settle(10)
@@ -60,6 +61,23 @@ test('a key that ends or has ended offers one like it; New API key after that st
   await press([...dialog().querySelectorAll('button')].find((each) => each.textContent?.includes('Cancel')))
   await press([...view!.root.querySelectorAll('button')].find((each) => each.textContent?.includes('New API key')))
   expect([dialog().querySelector('.ui-dialog__title')?.textContent, name()]).toEqual(['New API key', ''])
+})
+
+test('two keys of one name are told apart by their start', async () => {
+  await show(({ engine }) => engine.store.update('apiKeys', (engine.store.tables.apiKeys.find(({ name }) => name === 'Monthly report'))!.id, { name: 'Label printer' }))
+  const [first, second] = acts().map((act) => act.getAttribute('aria-label'))
+  expect([first, second]).toEqual([expect.stringMatching(/^Revoke Label printer, demo_\w+…$/), expect.stringMatching(/^Revoke Label printer, demo_\w+…$/)])
+  expect(first).not.toBe(second)
+})
+
+test('a key that is gone while one asks about it is not revoked a second time', async () => {
+  await show()
+  acts()[2]!.click()
+  await settle(2)
+  view!.engine.store.remove('apiKeys', acts()[2]!.dataset['key']!)
+  await settle()
+  expect(dialog().querySelector('[role="alert"]')?.textContent).toContain('somebody has revoked it already')
+  expect(dialog().querySelector('[data-action="revokeApiKey"]')).toBeNull()
 })
 
 test('an expired key is removed, not revoked', async () => {

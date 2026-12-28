@@ -20,7 +20,7 @@ import { formatAge, formatDate, formatDateTime } from '../../format'
 import { useNow } from '../../now'
 import { errorText, useSubmit } from '../../submit'
 import ApiKeyCreate from './ApiKeyCreate.vue'
-import { forgetWhenGone, inOrder, keyState, type ApiKeyRow, type ApiKeyScope, type NewApiKey } from './apiKeys'
+import { forgetWhenGone, inOrder, keyState, nameOf, type ApiKeyRow, type ApiKeyScope, type NewApiKey } from './apiKeys'
 
 const props = withDefaults(defineProps<{
   /** `ui.apiKeys` by default: say what they are for where the page around it is called API keys already. */
@@ -44,6 +44,7 @@ const now = useNow()
 const rows = computed(() => inOrder(list.items.value, now.value.getTime()).map((key) => ({ ...key, state: keyState(key, now.value.getTime()) })))
 const none = computed(() => rows.value.length === 0 && !list.loading.value && !list.error.value)
 const labelsOf = (key: ApiKeyRow): string => key.scopes.map((scope) => props.scopes.find((known) => known.value === scope)?.label ?? scope).join(', ')
+const endText = (key: ApiKeyRow): string => (key.expiresAt ? t('ui.expiresOn', { date: formatDate(key.expiresAt, locale.value) }) : t('ui.expiresNever'))
 const usedText = (key: ApiKeyRow): string => (key.lastUsedAt ? t('ui.lastUsedAge', { age: formatAge(key.lastUsedAt, locale.value, now.value) }) : t('ui.neverUsed'))
 
 const creating = ref(false)
@@ -57,8 +58,14 @@ function make(like?: ApiKeyRow): void {
 const made = ref<string>()
 const fresh = ref<string>()
 
-const revoking = shallowRef<ApiKeyRow>()
+/** The key a dialog is about, as it is now: another tab may have revoked it, a program may have used it since. */
+const nowOf = (key: ApiKeyRow | undefined): ApiKeyRow | undefined => key && list.items.value.find(({ id }) => id === key.id)
+
+/** The key as it was when it was asked about, for the words while the dialog goes. */
+const asked = shallowRef<ApiKeyRow>()
 const revokeOpen = ref(false)
+const revoking = computed(() => nowOf(asked.value) ?? asked.value)
+const gone = computed(() => revokeOpen.value && !busy.value && nowOf(asked.value) === undefined)
 const expired = computed(() => revoking.value !== undefined && keyState(revoking.value, now.value.getTime()) === 'expired')
 const { submit, busy, error, clear } = useSubmit(async () => {
   if (revoking.value) await connection.value.call(props.revoke, { id: revoking.value.id }, undefined)
@@ -66,14 +73,14 @@ const { submit, busy, error, clear } = useSubmit(async () => {
 })
 function ask(key: ApiKeyRow): void {
   clear()
-  revoking.value = key
+  asked.value = key
   revokeOpen.value = true
 }
 
 // Another identity or an ended connection: a revoke asked for under the old one must not run under the new one.
 forgetWhenGone(connection, () => {
   revokeOpen.value = false
-  revoking.value = undefined
+  asked.value = undefined
 })
 </script>
 
@@ -101,6 +108,7 @@ forgetWhenGone(connection, () => {
               <div class="ui-api-key-manager__who"><Skeleton class="ui-api-key-manager__name" :width="`${6 + 2 * row}rem`" /><Skeleton width="7rem" /></div>
               <Skeleton class="ui-api-key-manager__may" :width="`${13 - 2 * row}rem`" />
               <div class="ui-api-key-manager__when"><Skeleton width="9rem" /><Skeleton width="8rem" /></div>
+              <span class="ui-api-key-manager__act" />
             </div>
           </div>
         </template>
@@ -116,26 +124,31 @@ forgetWhenGone(connection, () => {
             <p class="ui-api-key-manager__may">{{ labelsOf(key) || t('ui.keyMayNothing') }}</p>
             <p class="ui-api-key-manager__when">
               <span :title="key.lastUsedAt ? formatDateTime(key.lastUsedAt, locale) : undefined">{{ usedText(key) }}</span>
-              <span v-if="key.state === 'active'">{{ key.expiresAt ? t('ui.expiresOn', { date: formatDate(key.expiresAt, locale) }) : t('ui.expiresNever') }}</span>
+              <span v-if="key.state === 'active'">{{ endText(key) }}</span>
               <span v-else class="ui-api-key-manager__ends">
                 <Badge :variant="key.state === 'expired' ? 'danger' : 'warning'" size="sm" :plain="false" :title="formatDateTime(key.expiresAt!, locale)">{{ key.state === 'expired' ? t('ui.expiredOn', { date: formatDate(key.expiresAt!, locale) }) : t('ui.expiresAge', { age: formatAge(key.expiresAt!, locale, now) }) }}</Badge>
-                <button type="button" class="ui-api-key-manager__replace" :aria-label="t('ui.replaceKey', { name: key.name })" @click="make(key)">{{ t('ui.replace') }}</button>
+                <button type="button" class="ui-api-key-manager__replace" :aria-label="t('ui.replaceKey', { name: nameOf(key, rows) })" @click="make(key)">{{ t('ui.replace') }}</button>
               </span>
             </p>
-            <Button class="ui-api-key-manager__act" variant="ghost" size="sm" :data-action="revoke.name" :data-key="key.id" :label="t(key.state === 'expired' ? 'ui.removeFile' : 'ui.revokeNamed', { name: key.name })" @click="ask(key)">{{ t(key.state === 'expired' ? 'ui.remove' : 'ui.revoke') }}</Button>
+            <Button class="ui-api-key-manager__act" variant="ghost" size="sm" :data-action="revoke.name" :data-key="key.id" :label="t(key.state === 'expired' ? 'ui.removeFile' : 'ui.revokeNamed', { name: nameOf(key, rows) })" @click="ask(key)">{{ t(key.state === 'expired' ? 'ui.remove' : 'ui.revoke') }}</Button>
           </li>
         </TransitionGroup>
       </Skeleton>
     </div>
 
-    <ApiKeyCreate v-model="creating" :create="create" :scopes="scopes" :expiry-days="expiryDays" :like="replacing" @created="made = $event" @close="fresh = made" />
+    <ApiKeyCreate v-model="creating" :create="create" :scopes="scopes" :expiry-days="expiryDays" :like="replacing" :old="nowOf(replacing)" @created="made = $event" @close="fresh = made" />
 
     <Dialog v-model="revokeOpen" variant="danger" size="sm" :title="t(expired ? 'ui.removeKey' : 'ui.revokeKey', { name: revoking?.name ?? '' })" :busy="busy" :error="error">
-      <p v-if="revoking && expired">{{ t('ui.removeKeyHint', { date: formatDate(revoking.expiresAt!, locale) }) }}</p>
-      <p v-else-if="revoking"><strong>{{ usedText(revoking) }}.</strong> {{ t('ui.revokeHint') }}</p>
+      <p v-if="gone" role="alert">{{ t('ui.keyGone') }}</p>
+      <template v-else-if="revoking">
+        <!-- The one thing no two keys share. -->
+        <p class="ui-api-key-manager__which"><code class="ui-api-key-manager__prefix" dir="ltr">{{ revoking.prefix }}…</code><span v-if="!expired">{{ endText(revoking) }}</span></p>
+        <p v-if="expired">{{ t('ui.removeKeyHint', { date: formatDate(revoking.expiresAt!, locale) }) }}</p>
+        <p v-else><strong>{{ usedText(revoking) }}.</strong> {{ t('ui.revokeHint') }}</p>
+      </template>
       <template #actions="{ close }">
-        <Button @click="close">{{ t('ui.cancel') }}</Button>
-        <Button variant="danger" :data-action="revoke.name" :loading="busy" @click="submit">{{ t(expired ? 'ui.remove' : 'ui.revoke') }}</Button>
+        <Button @click="close">{{ t(gone ? 'ui.close' : 'ui.cancel') }}</Button>
+        <Button v-if="!gone" variant="danger" :data-action="revoke.name" :loading="busy" @click="submit">{{ t(expired ? 'ui.remove' : 'ui.revoke') }}</Button>
       </template>
     </Dialog>
   </section>
@@ -168,6 +181,7 @@ forgetWhenGone(connection, () => {
 .ui-api-key-manager__who { display: flex; flex-flow: column; align-items: flex-start; gap: calc(var(--ui-space-1) / 2); min-width: 0; }
 .ui-api-key-manager__name { min-width: 0; font-family: inherit; font-size: var(--ui-text-md); font-weight: var(--ui-weight-medium); overflow-wrap: anywhere; }
 .ui-api-key-manager__prefix { color: var(--ui-muted); white-space: nowrap; }
+.ui-api-key-manager__which { display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-4); margin-block-end: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .ui-api-key-manager__may, .ui-api-key-manager__when { grid-column: 1 / -1; color: var(--ui-ink-2); overflow-wrap: anywhere; }
 .ui-api-key-manager__when { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-4); }
 .ui-api-key-manager__ends { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 var(--ui-space-2); }

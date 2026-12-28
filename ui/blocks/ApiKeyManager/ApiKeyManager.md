@@ -16,7 +16,7 @@ The signed-in user's API keys over livewire (D60): a live list with the name and
 the key, what it may do in words, when it was used last and until when it works. Keys that end within
 7 days stand first, expired ones last, each with a mark and beside it "Replace": the same dialog with the
 name, the rights and the span of the old key filled in. "New API key" (name, what it may do, expiry)
-shows the secret once; revoke asks first, names the key and says when it was used last. The same list
+shows the secret once, with what was made beside it; revoke asks first, with the name, the start and the last use of the key. The same list
 on a phone, without a second layout. Fits govengers/auth's issued keys (`<prefix>_<id>.<secret>`,
 scopes as permissions, optional expiry, last use); the app declares the three livewire operations.
 
@@ -98,14 +98,14 @@ closes up (`ui-list`); what another tab or another program did just is there.
 `ui.keyForever`, `ui.createKey`, `ui.newKeySecret`, `ui.secretOnce`, `ui.copyKey`, `ui.copyByKeys`, `ui.copyByFinger`,
 `ui.replace`, `ui.replaceKey`, `ui.replaceKeyUntil`, `ui.replaceKeyLate`, `ui.replaceKeyLess`,
 `ui.closeUncopied`, `ui.lastUsedAge`, `ui.neverUsed`, `ui.expiresOn`, `ui.expiresAge`, `ui.expiresNever`,
-`ui.expiredOn`, `ui.revoke`, `ui.revokeNamed`, `ui.revokeKey`, `ui.revokeHint`, `ui.removeKey(Hint)`.
+`ui.expiredOn`, `ui.revoke`, `ui.revokeNamed`, `ui.revokeKey`, `ui.revokeHint`, `ui.removeKey(Hint)`, `ui.keyGone`.
 
 ## Agent
 
 "New API key" opens the dialog, "Replace <name>" the same one filled in; its submit is `data-action="createApiKey"` (the `create`
 descriptor's name). Each row's Revoke and the confirmation are `data-action="revokeApiKey"`,
 the row button with `data-key="<id>"` and the name "Revoke <name>" ("Remove <name>" for an expired
-key). Fields: `name`, `scopes`, `expiresAt`. Never bound:
+key; of two keys of one name the start of the key stands behind it). Fields: `name`, `scopes`, `expiresAt`. Never bound:
 drive mode pauses on both (D52); an agent never creates its own credentials.
 
 ## Gotchas
@@ -113,17 +113,19 @@ drive mode pauses on both (D52); an agent never creates its own credentials.
 - The secret lives only in the dialog's state; closing it forgets it, and so does a new connection
   (another identity: logout, user switch, impersonation) or the end of the current one (a 4401 while
   `/auth/me` cannot be read keeps the ended pair), which also closes both dialogs (`forgetWhenGone`).
-  A create that answers after either is dropped (`attempts`). Nothing writes it to storage. While the
+  A create that answers after either is dropped. Nothing writes it to storage. While the
   closed dialog fades out it keeps the secret's layout and its height with the box emptied, not the form (D94).
-- "Replace" makes a second key and leaves the first alone: the old one works until its date, so the program that
-  uses it is never without a key. It needs nothing from the server but `create`. A right of the old key that
+- "Replace" makes a second key and leaves the first alone: the old one works until its date and time, which stand in the form and
+  again beside the secret, so the program that uses it is never without a key. It needs nothing from the server but `create`. A right of the old key that
   `scopes` does not offer any more is said under the boxes. The expiry is the choice nearest to the old span.
 - No rename and no "last used from": govengers/auth keeps neither. The keys of everybody, for an administrator, are
   a [ListPage](../../../pages/ListPage/ListPage.md) over the store's `ListAll` and `RevokeAny`, not this block.
 - The secret stands in an `<output>` and not in a field: no `value` attribute in the page, no password
-  manager asks to keep it. One press selects the whole key; copying it by hand counts as copied.
+  manager asks to keep it. One press selects the whole key; copying it by hand counts as copied, also after
+  the clipboard refused.
 - Until it was copied the way out is called "Close without copying"; afterwards it is "Done".
 - A refused clipboard selects the key and says under it how to copy it, with keys or with a finger, until the next press.
+- A key that somebody else revoked while the question was open: the question says so and can only be closed.
 - A key without anything it may do is refused before the call, together with a missing name.
 - Expiry is computed on the client from the chosen days (`expiresAtFor`); the server validates
   it like any other input and may cap it.

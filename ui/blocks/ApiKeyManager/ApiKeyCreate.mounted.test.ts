@@ -26,12 +26,14 @@ const open = ref(true)
 const made: unknown[] = []
 /** The key that is replaced, where the dialog opens for one. */
 let like: ApiKeyRow | undefined
+let revoked = false
 afterEach(() => {
   view?.unmount()
   view = undefined
   writes.length = 0
   made.length = 0
   like = undefined
+  revoked = false
   open.value = true
 })
 
@@ -51,6 +53,7 @@ async function show(): Promise<void> {
     scopes: [{ value: 'customers:read', label: 'Read customers' }, { value: 'orders:read', label: 'Read orders' }],
     expiryDays: [90, 30, 0],
     like,
+    old: revoked ? undefined : like,
   }))
   await settle()
 }
@@ -121,17 +124,45 @@ test('in place of another key: its name, its rights and its span are there, and 
   expect(root().textContent).toContain('Not offered here any more: stock:read')
   expect([input('input[name="name"]').value, input('input[value="orders:read"]').checked, input('input[value="customers:read"]').checked]).toEqual(['Label printer', true, false])
   await send()
+  // Beside the secret stands which key it is, what it may do, and how long there is to change over.
+  expect(root().querySelector('.ui-api-key-create__about')?.textContent).toStartWith('Label printer Read orders. It works until')
+  expect(root().textContent).toContain('The old one works until')
   const key = view!.engine.store.tables.apiKeys.find((each) => each.name === 'Label printer' && each.id === made[0])!
   expect(key.scopes).toEqual(['orders:read'])
   expect(Math.round((Date.parse(key.expiresAt!) - Date.now()) / day)).toBe(30)
 })
 
-test('copied by hand counts too', async () => {
+test('the old key was revoked meanwhile: nobody is told that it still works', async () => {
+  like = { id: 'k1', name: 'Label printer', prefix: 'demo_1', scopes: ['orders:read'], createdAt: '2026-01-01T00:00:00Z', expiresAt: '2099-01-01T00:00:00Z', lastUsedAt: null }
+  revoked = true
+  await show()
+  expect(root().textContent).toContain('The old one has stopped working.')
+})
+
+test('copied by hand counts too, also after the clipboard refused', async () => {
   await show()
   await createKey()
+  button('Copy key')!.click()
+  writes[0]!.reject(new DOMException('denied', 'NotAllowedError'))
+  await flush()
+  expect(button('Copy failed')).toBeDefined()
   root().querySelector('output')!.dispatchEvent(new Event('copy', { bubbles: true }))
   await flush()
-  expect(button('Done')).toBeDefined()
+  expect([button('Done') !== undefined, button('Copy failed')]).toEqual([true, undefined])
+})
+
+test('a key that comes after the dialog was taken away is not shown in the next one', async () => {
+  await show()
+  input('input[name="name"]').value = 'Late'
+  input('input[name="name"]').dispatchEvent(new Event('input', { bubbles: true }))
+  input('input[value="orders:read"]').click()
+  await settle(1)
+  root().querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+  view!.pair.value = view!.pairFor('test:bob')
+  await nextTick()
+  open.value = true
+  await settle(8)
+  expect([made, secret(), input('input[name="name"]').value]).toEqual([[], undefined, ''])
 })
 
 test('a clipboard that refuses: said under the key, which is selected; the next copy clears it', async () => {

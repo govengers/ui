@@ -266,7 +266,7 @@ describe('what the server refuses', () => {
     form.field('name').dispatchEvent(new Event('input', { bubbles: true }))
     calls[0]!.fail(refusal({ email: 'already exists' }))
     await settle(1)
-    expect([document.activeElement, form.job.errors['email'], form.job.error.value]).toEqual([form.field('name'), 'This is taken already.', 'The server did not accept this. Check what you entered.'])
+    expect([document.activeElement, form.job.errors['email'], form.job.error.value]).toEqual([form.field('name'), 'This is taken already. Use another one.', 'The server did not accept this. Check what you entered.'])
   })
   test('about a field that went while the call ran is said beside the button', async () => {
     const { calls, send } = call()

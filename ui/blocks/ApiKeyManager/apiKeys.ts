@@ -60,23 +60,8 @@ export function inOrder<Key extends Pick<ApiKeyRow, 'createdAt' | 'expiresAt'>>(
   return [...keys].sort((left, right) => {
     const [one, other] = [keyState(left, now), keyState(right, now)]
     if (one !== other) return rank[one] - rank[other]
-    return one === 'expiring' ? left.expiresAt!.localeCompare(right.expiresAt!) : right.createdAt.localeCompare(left.createdAt)
+    return one === 'expiring' ? Date.parse(left.expiresAt!) - Date.parse(right.expiresAt!) : Date.parse(right.createdAt) - Date.parse(left.createdAt)
   })
-}
-
-/**
- * Counts the create dialog's attempts: `begin` marks one, `forget` (close, another identity)
- * makes every earlier one stale, so a create answering late cannot bring a forgotten secret back.
- */
-export function attempts(): { begin(): () => boolean; forget(): void } {
-  let current = 0
-  return {
-    begin: () => {
-      const mine = current
-      return () => mine === current
-    },
-    forget: () => { current += 1 },
-  }
 }
 
 /**
@@ -87,4 +72,9 @@ export function forgetWhenGone(connection: ComputedRef<LiveConnection>, forget: 
   const status = useLiveStatus(connection)
   watch(connection, forget)
   watch(status, (now) => { if (now === 'ended') forget() })
+}
+
+/** The key in words where its name is not enough: two may have one name, after a replacement for example. */
+export function nameOf(key: Pick<ApiKeyRow, 'id' | 'name' | 'prefix'>, all: readonly Pick<ApiKeyRow, 'id' | 'name'>[]): string {
+  return all.some(({ id, name }) => id !== key.id && name === key.name) ? `${key.name}, ${key.prefix}…` : key.name
 }

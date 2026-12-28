@@ -15,10 +15,10 @@ import Field from '../../Field/Field.vue'
 import Input from '../../Input/Input.vue'
 import Kbd from '../../Kbd/Kbd.vue'
 import Select from '../../Select/Select.vue'
-import { formatDate } from '../../format'
+import { formatDate, formatDateTime } from '../../format'
 import { useNow } from '../../now'
 import { useSubmit } from '../../submit'
-import { attempts, daysLike, expiresAtFor, forgetWhenGone, keyState, type ApiKeyRow, type ApiKeyScope, type NewApiKey } from './apiKeys'
+import { daysLike, expiresAtFor, forgetWhenGone, keyState, type ApiKeyRow, type ApiKeyScope, type NewApiKey } from './apiKeys'
 
 const props = defineProps<{
   create: MutationTarget<NoParameters, NewApiKey, { secret: string; id?: string | undefined }>
@@ -27,6 +27,8 @@ const props = defineProps<{
   expiryDays: readonly number[]
   /** The key this one is made to replace: its name, its rights and a life as long as it had. */
   like?: ApiKeyRow | undefined
+  /** That one as it is now; none when somebody has revoked it meanwhile. */
+  old?: ApiKeyRow | undefined
 }>()
 const open = defineModel<boolean>({ default: false })
 const emit = defineEmits<{
@@ -45,14 +47,23 @@ const offered = (scope: string): boolean => props.scopes.some(({ value }) => val
 /** What the old key may do and this page has no box for: said, or the new one does less and nobody knows. */
 const lost = computed(() => (props.like?.scopes ?? []).filter((scope) => !offered(scope)))
 const replaces = computed(() => {
-  if (!props.like?.expiresAt) return undefined
-  const late = keyState(props.like, now.value.getTime()) === 'expired'
-  return late ? t('ui.replaceKeyLate') : t('ui.replaceKeyUntil', { date: formatDate(props.like.expiresAt, locale.value) })
+  if (!props.like) return undefined
+  if (!props.old || keyState(props.old, now.value.getTime()) === 'expired') return t('ui.replaceKeyLate')
+  // With the hour: whoever changes a script wants to know how long there is.
+  return props.old.expiresAt ? t('ui.replaceKeyUntil', { date: formatDateTime(props.old.expiresAt, locale.value) }) : undefined
 })
 const until = (days: number): string => formatDate(expiresAtFor(days, now.value.getTime())!, locale.value)
 const expiryOptions = computed(() => props.expiryDays.map((days) => ({ value: days, label: days === 0 ? t('ui.never') : t('ui.inDays', { n: days }), hint: days === 0 ? undefined : until(days) })))
 
 const secret = ref('')
+/** What was asked for, beside the secret: which key it is, and what may be done with it. */
+const made = ref<NewApiKey>()
+const about = computed(() => {
+  if (!made.value) return ''
+  const { scopes, expiresAt } = made.value
+  const may = new Intl.ListFormat(locale.value).format(scopes.map((scope) => props.scopes.find(({ value }) => value === scope)?.label ?? scope))
+  return `${may}. ${expiresAt ? t('ui.keyUntil', { date: formatDate(expiresAt, locale.value) }) : t('ui.keyForever')}`
+})
 /**
  * The secret's layout, apart from the secret: closing forgets the secret at once, while the dialog
  * keeps this layout (title, emptied box) until the next open, so it does not turn into the create
@@ -64,21 +75,18 @@ const copied = ref(false)
 const copyFailed = ref<false | 'finger' | 'keys'>(false)
 /** The height of the box that held the secret: emptied, it does not shrink while the dialog fades out. */
 const height = ref<number>()
-const tries = attempts()
 
-const { form, busy, error, errors, clear } = useSubmit(async () => {
-  const current = tries.begin()
-  try {
-    const created = await connection.value.call(props.create, {}, { name: key.name.trim(), scopes: [...key.scopes], expiresAt: expiresAtFor(key.days, Date.now()) })
-    if (!current()) return
-    secret.value = created.secret
-    showsSecret.value = true
-    emit('created', created.id)
-    await nextTick()
-    copyButton.value?.querySelector('button')?.focus()
-  } catch (failure) {
-    if (current()) throw failure
-  }
+const { form, busy, error, errors, clear } = useSubmit(async (signal) => {
+  const asked = { name: key.name.trim(), scopes: [...key.scopes], expiresAt: expiresAtFor(key.days, Date.now()) }
+  const created = await connection.value.call(props.create, {}, asked)
+  // Closed or somebody else by now (`clear`): a secret that comes late is not shown.
+  if (signal.aborted) return
+  secret.value = created.secret
+  made.value = asked
+  showsSecret.value = true
+  emit('created', created.id)
+  await nextTick()
+  copyBox.value?.querySelector('button')?.focus()
 })
 
 // No single box is required, one of them is: the browser knows it by the first one, so that a missing
@@ -90,7 +98,6 @@ watch([boxes, () => key.scopes.length], ([group, chosen]) => {
 
 /** Closing forgets the secret and a create still running; what was typed stays until the next open, out of sight. */
 function forget(): void {
-  tries.forget()
   height.value = box.value?.offsetHeight
   secret.value = ''
   clear()
@@ -109,7 +116,8 @@ forgetWhenGone(connection, () => {
   open.value = false
 })
 
-const copyButton = useTemplateRef<HTMLElement>('copyButton')
+const copyBox = useTemplateRef<HTMLElement>('copyBox')
+const copyButton = useTemplateRef<InstanceType<typeof CopyButton>>('copyButton')
 const box = useTemplateRef<HTMLElement>('box')
 /** One press takes the whole key, for whoever copies by hand; so does a clipboard that refused. */
 function selectAll(): void {
@@ -123,15 +131,20 @@ function took(): void {
   copied.value = true
   copyFailed.value = false
 }
+function tookByHand(): void {
+  took()
+  copyButton.value?.forget()
+}
 </script>
 
 <template>
-  <Dialog v-model="open" :title="showsSecret ? t('ui.newKeySecret') : like ? t('ui.replaceKey', { name: like.name }) : t('ui.newApiKey')" :description="showsSecret ? t('ui.secretOnce') : replaces" :form="form" :busy="busy" :error="error" :dirty="showsSecret ? false : undefined" :persistent="showsSecret && !copied" @close="forget(); emit('close')">
+  <Dialog v-model="open" :title="showsSecret ? t('ui.newKeySecret') : like ? t('ui.replaceKey', { name: like.name }) : t('ui.newApiKey')" :description="[showsSecret && t('ui.secretOnce'), replaces].filter(Boolean).join(' ') || undefined" :form="form" :busy="busy" :error="error" :dirty="showsSecret ? false : undefined" :persistent="showsSecret && !copied" @close="forget(); emit('close')">
     <div v-if="showsSecret" class="ui-api-key-create__secret">
-      <output ref="box" class="ui-api-key-create__key" dir="ltr" :style="{ minHeight: height && `${height}px` }" :aria-label="t('ui.newKeySecret')" @click="selectAll" @copy="took">{{ secret }}</output>
-      <div ref="copyButton">
+      <p class="ui-api-key-create__about"><strong>{{ made?.name }}</strong> {{ about }}</p>
+      <output ref="box" class="ui-api-key-create__key" dir="ltr" :style="{ minHeight: height && `${height}px` }" :aria-label="t('ui.newKeySecret')" @click="selectAll" @copy="tookByHand">{{ secret }}</output>
+      <div ref="copyBox">
         <!-- Closing empties the value, which makes a copy still running stale. -->
-        <CopyButton :value="secret" :label="t('ui.copyKey')" :variant="copied || copyFailed ? 'secondary' : 'primary'" size="md" @click="copyFailed = false" @copied="took" @failed="refused" />
+        <CopyButton ref="copyButton" :value="secret" :label="t('ui.copyKey')" :variant="copied || copyFailed ? 'secondary' : 'primary'" size="md" @click="copyFailed = false" @copied="took" @failed="refused" />
       </div>
       <p v-if="copyFailed" class="ui-api-key-create__refused" role="alert">
         <template v-if="copyFailed === 'finger'">{{ t('ui.copyByFinger') }}</template>
@@ -164,5 +177,7 @@ function took(): void {
 .ui-api-key-create__secret { display: grid; justify-items: start; gap: var(--ui-space-3); }
 /* A typeface in which 0 and O differ, whole on every width. */
 .ui-api-key-create__key { box-sizing: border-box; width: 100%; padding: var(--ui-space-3) var(--ui-space-4); background: var(--ui-surface-2); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-control); font-family: var(--ui-font-mono); font-size: var(--ui-text-sm); line-height: var(--ui-leading); overflow-wrap: anywhere; text-wrap: balance; user-select: all; cursor: text; }
+.ui-api-key-create__about { color: var(--ui-ink-2); font-size: var(--ui-text-sm); line-height: var(--ui-leading); overflow-wrap: anywhere; text-wrap: pretty; }
+.ui-api-key-create__about > strong { display: block; color: var(--ui-ink); font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
 .ui-api-key-create__refused { color: var(--ui-danger); font-size: var(--ui-text-sm); }
 </style>
