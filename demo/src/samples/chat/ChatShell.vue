@@ -93,7 +93,7 @@ useShortcuts(() => t('chat.keys.everywhere'), () => [
   <AppShell :title="title" :nav="areas" :layout="look.shell" :account="account" remember="chat.sections">
     <template #brand><WorkspaceMenu /></template>
     <template #actions>
-      <Button v-if="!phone" class="find" :data-shell="look.shell" variant="ghost" :aria-keyshortcuts="ariaKeys('mod+k')" @click="searching = true"><template #icon><Icon name="search" /></template>{{ t('chat.search.open') }}<Kbd keys="mod+k" hint /></Button>
+      <Button v-if="!phone" class="find" :data-shell="look.shell" variant="ghost" data-action="openSearch" :aria-keyshortcuts="ariaKeys('mod+k')" @click="searching = true"><template #icon><Icon name="search" /></template>{{ t('chat.search.open') }}<Kbd keys="mod+k" hint /></Button>
     </template>
     <template v-if="!phone" #navList><ConversationList /></template>
     <template v-if="!phone && rings" #navFooter><div ref="foot" class="foot"><HuddleBar v-if="inColumn" /></div></template>

@@ -5,6 +5,7 @@ import ChatShell from './ChatShell.vue'
 import { messages } from './messages'
 import { session } from './session'
 import { state } from './state'
+import { story } from './story'
 
 const sample: Sample = {
   company: () => state.workspaces[state.workspace]!.name,
@@ -27,5 +28,6 @@ const sample: Sample = {
   messages,
   world: session,
   shell: ChatShell,
+  story,
 }
 export default sample
