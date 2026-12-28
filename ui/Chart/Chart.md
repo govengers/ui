@@ -82,7 +82,7 @@ Do not load:
 | `fit` | `boolean` | `false` | lines: the scale runs from the lowest to the highest value instead of from 0, for a price or a temperature |
 | `by` | `string` | `ui.chartCategory` | the kind of category, "Day": the head of the table's first column |
 | `ground` | `surface \| chrome` | `surface` | `chrome` on a `BrandPanel`: one series, in that ground's ink |
-| `loading` | `boolean` | `false` | without data a placeholder of the same height; with data the marks turn pale after `--ui-loading-delay`; together with `error` Retry is busy |
+| `loading` | `boolean` | `false` | without data a placeholder of the same height; with data the marks lose their colour, not their strength, after `--ui-loading-delay`; together with `error` Retry is busy |
 | `error` | `string` | none | a sentence for a person, with Retry; numbers that are there stay. When Retry goes, the focus goes to the plot |
 
 A `ChartSeries`:

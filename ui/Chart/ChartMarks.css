@@ -47,6 +47,12 @@
 .ui-chart-marks__line[data-followed], .ui-chart-marks__dot { z-index: 1; }
 .ui-chart-marks__line[data-followed] polyline { stroke-width: 0.1875rem; }
 
+/* A refresh takes the colour out of the marks and leaves their strength, so the old numbers are still read. Never the text, and only when it takes a while (D116). */
+.ui-chart-marks { transition: filter var(--ui-duration-fast) var(--ui-ease); }
+.ui-chart-marks[data-waiting] { filter: grayscale(1); }
+.ui-chart-marks[data-waiting] [data-tone]:is([data-tone="main"], [data-tone="mark"]) { color: var(--ui-chart-quiet); }
+.ui-chart-marks[data-waiting], .ui-chart-marks[data-waiting] [data-tone] { transition-delay: var(--ui-loading-delay); }
+
 @media (forced-colors: active) {
   .ui-chart-marks__outline { border-color: CanvasText; }
   .ui-chart-marks__dot { border-color: Canvas; }

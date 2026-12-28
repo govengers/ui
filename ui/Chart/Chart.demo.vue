@@ -136,7 +136,7 @@ const again = (which: keyof typeof reads) => { reads[which] = 'trying'; setTimeo
     <h2>A draft against what stands</h2>
     <Card title="Hub motors in stock">
       <Chart label="Hub motors in stock, two weeks" type="bar" whole by="Day" height="10rem" :categories="stockDays" :series="motors" :format="count" :marks="[{ value: 10, label: 'Minimum' }]" />
-      <Checkbox v-model="express" label="30 pieces by express on 19 January, 186.00" />
+      <Checkbox v-model="express" label="30 pieces by express on 19 January, €186.00" />
     </Card>
   </section>
 

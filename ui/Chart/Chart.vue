@@ -240,7 +240,7 @@ const hints = computed(() => [...levels.value.map(mark => `${mark.label} ${props
         <span v-for="moment in moments" :key="moment.label" class="ui-chart__moment" :data-side="moment.left > 60 ? 'before' : 'after'" :style="{ left: `${moment.left}%` }"><span>{{ moment.label }}</span></span>
         <span v-if="open" class="ui-chart__cursor" :data-band="!edges || undefined" :style="{ left: `${across(index)}%`, width: edges ? undefined : `${100 / count}%` }" />
         <ChartMarks
-          :key="scene" class="ui-chart__marks" :data-fresh="scene > 0 || undefined" :style="behind === 0 ? undefined : { transform: `translateX(${behind * (across(1) - across(0))}%)` }"
+          :key="scene" class="ui-chart__marks" :data-fresh="scene > 0 || undefined" :data-waiting="loading || undefined" :style="behind === 0 ? undefined : { transform: `translateX(${behind * (across(1) - across(0))}%)` }"
           :categories="categories" :series="drawn" :places="places" :zero="zero" :across="across" :grouped="grouped" :reading="open ? index : undefined" :highlight="picked ?? highlight" :followed="followed" :values="texts"
         />
         <span v-if="bracket" class="ui-chart__gap" :data-side="bracket.left > 60 ? 'before' : 'after'" :data-tall="bracket.height > 13 || undefined" :style="{ left: `${bracket.left}%`, bottom: `${bracket.low}%`, height: `${bracket.height}%` }"><span>{{ bracket.label }}</span></span>
