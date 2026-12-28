@@ -1,27 +1,56 @@
+<script lang="ts">
+/** A page is on the screen already: the next one is an arrival. */
+let seen = false
+</script>
+
 <script setup lang="ts">
-// Page: the content column of every page (D32). The root carries the page's data-page (D23),
-// passed through from the page component. Width `content` for forms, `full` for lists.
+// Page: the content column of every page (D32). The root carries the page's data-page (D23), passed
+// through from the page component. Its width follows what stands on it; the left edge is the same for
+// all of them. A page that takes the place of another one fades in, the first one stands at once.
+import { onMounted } from 'vue'
+
 withDefaults(defineProps<{
-  width?: 'content' | 'page' | 'full' | undefined
+  /**
+   * content: forms, settings, text. page: lists, records, dashboards. full: as wide as the screen.
+   * fill: as high as the screen too, its panes scroll instead of the page.
+   */
+  width?: 'content' | 'page' | 'full' | 'fill' | undefined
 }>(), { width: 'page' })
+
+const arrives = seen
+onMounted(() => setTimeout(() => { seen = true }))
 </script>
 
 <template>
-  <div class="ui-page" :data-width="width">
+  <div class="ui-page" :data-width="width" :data-arrives="arrives || undefined">
     <slot />
   </div>
 </template>
 
 <style scoped>
 .ui-page {
+  --_top: var(--ui-sticky-top);
   width: 100%;
   margin: 0 auto;
   padding: var(--ui-page-p);
   display: flex;
   flex-direction: column;
-  gap: var(--ui-space-6);
+  gap: var(--ui-page-p);
 }
-.ui-page[data-width="content"] { max-width: calc(var(--ui-content-max) + 2 * var(--ui-page-p)); }
-.ui-page[data-width="page"] { max-width: calc(var(--ui-page-max) + 2 * var(--ui-page-p)); }
-.ui-page[data-width="full"] { max-width: none; }
+.ui-page:is([data-width="page"], [data-width="content"]) { max-width: calc(var(--ui-page-max) + 2 * var(--ui-page-p)); }
+/* Narrower at its end alone, so a form begins where the list before it began. */
+.ui-page[data-width="content"] { padding-inline-end: max(var(--ui-page-p), calc(100% - var(--ui-content-max) - var(--ui-page-p))); }
+
+/* The page itself does not scroll: what stands last takes the height that is left, and what sticks
+   inside a pane sticks to the pane. */
+.ui-page[data-width="fill"] { --_top: 0px; --ui-sticky-bottom: 0px; flex: 1; min-height: 0; }
+.ui-page[data-width="fill"] > :last-child { flex: 1; min-height: 0; }
+
+/* What sticks in the page stops under PageHeader's bar. */
+.ui-page > * { --ui-sticky-top: var(--_top); }
+.ui-page:has(> .ui-page-bar) > * { --ui-sticky-top: max(var(--_top), calc(var(--ui-pagebar-top, var(--_top)) + var(--ui-pagebar-h))); }
+
+/* It is there and can be pressed from the first moment, only its paint comes in. */
+.ui-page[data-arrives] { animation: ui-page-arrive var(--ui-duration-fast) var(--ui-ease-out) backwards; }
+@keyframes ui-page-arrive { from { opacity: 0; } }
 </style>

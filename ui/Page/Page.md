@@ -2,8 +2,8 @@
 name: Page
 tier: layout
 group: Frame
-line: Content column of a page with padding, width and vertical rhythm
-intent: [container, page width, page, content column, page root]
+line: The content column of a page: its width, margins and rhythm, or panes that fill the screen
+intent: [container, page width, page, content column, page root, page transition, full height page, split panes, max width]
 uses: []
 livewire: false
 status: ready
@@ -12,19 +12,21 @@ laws: [aesthetic-usability-effect, law-of-proximity, occams-razor]
 
 # Page
 
-The content column of every page: padding, max width and the vertical rhythm between its
-children. Every page component's root is a `Page` carrying `data-page` (D23); `ui-lint` checks
-both.
+The content column of every page: margin, width and the room between its blocks, all from one measure
+(`--ui-page-p`). Every width begins on the same left edge, so nothing jumps between a list and the form
+behind it. Every page component's root is a `Page` carrying `data-page` (D23); `ui-lint` checks both.
 
 ## When to use it
 
 - The root of every page component; it carries `data-page`.
-- `content` for forms and settings, `page` for lists and dashboards, `full` for monitors.
+- `content` for forms, settings and text, `page` for lists, records and dashboards, `full` for monitors
+  and wide tables, `fill` for a chat, a board, a mailbox: the page stands and its panes scroll.
 
 ## Use something else when
 
 - The navigation and top bar around all pages: [AppShell](../AppShell/AppShell.md).
 - One framed part of a page: [Card](../Card/Card.md).
+- A record beside its list: [DetailDrawer](../blocks/DetailDrawer/DetailDrawer.md).
 
 ## Load
 
@@ -41,18 +43,22 @@ Do not load:
 | `Page.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
 | other pieces | one piece per need |
 
-
 ## Props
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `width` | `content \| page \| full` | `page` | `content` (48rem) for forms and settings, `page` (80rem) for lists and dashboards, `full` for monitors |
+| `width` | `content \| page \| full \| fill` | `page` | `--ui-content-max` (48rem), `--ui-page-max` (80rem), the screen, the screen in both directions |
 
 ## Slots
 
 | Slot | Content |
 |------|---------|
-| default | `PageHeader` first, then cards, tables, forms |
+| default | `PageHeader` first, then cards, tables, forms. In `fill` the last child takes the height that is left |
+
+## Motion
+
+A page that takes the place of another one fades in over `--ui-duration-fast`. It is there from the first
+moment and can be pressed and typed in. The first page of a visit does not move.
 
 ## Agent
 
@@ -63,3 +69,8 @@ lists (D24).
 
 - `Page` is not the shell. The `AppShell` renders navigation and banners; `Page` sits in its
   main slot (or under the router view).
+- `fill` needs the height of its parent: in `AppShell` it has it. A pane inside scrolls with
+  `overflow: auto`; panes that reach the edges set `--ui-page-p: 0px` on the `Page`.
+- Two addresses with the same page component (another record) keep the page: give the `RouterView` a key
+  when that change should look like one.
+- In a bare shell a `content` page stands in the middle, as there is no navigation to line up with.

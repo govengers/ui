@@ -8,9 +8,10 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 ## Frame
 - ui/Tabs: Row of tabs with optional counts, as buttons or as router links (sub navigation, segmented navigation, tab list)
 - ui/AppShell: The frame of an application: brand, areas, its own list, the person, banners, the page and a dock (sidebar, navbar, app layout, bottom tabs)
+- ui/Breadcrumb: Where a page stands, from the top down, in one line at every width (breadcrumbs, path, hierarchy, parent page)
 - ui/NavList: The entries of a navigation, loose or in groups that fold, with counts, signs and one mark that travels (side navigation, nav list, chat history, folders)
-- ui/Page: Content column of a page with padding, width and vertical rhythm (container, page width, page root)
-- ui/PageHeader: Page title with subtitle, back link, page actions and a row for tabs (heading, page header, counted tabs row)
+- ui/Page: The content column of a page: its width, margins and rhythm, or panes that fill the screen (container, page width, page root, split panes)
+- ui/PageHeader: The head of a page: the way up, title and status, facts, actions that fold, views, and a bar that stays (heading, back link, page actions, page title)
 - ui/blocks/CommandPalette*: Cmd+K dialog that finds records and runs actions by name (quick search, global search, ctrl k, jump to)
 
 ## Actions
@@ -138,7 +139,6 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - patterns/working-without-a-backend.md: Clickable data in the browser until there is a server, then one file changes and no page (mock data, prototype, fake server, sample data)
 
 ## Not here, use this
-- breadcrumb: one level up is the `back` of `PageHeader`
 - accordion, collapsible, disclosure: the native `<details>` and `<summary>`
 - segmented control, button group, toggle group: `Tabs` for views, `RadioGroup` for a value
 - split button: a `Button` beside a `Menu`
