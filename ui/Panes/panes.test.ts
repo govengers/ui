@@ -37,3 +37,8 @@ test('what a pane covers is out of reach, a dialog of the page is not: it would 
   const hidden = /:global\((\.ui-page:has\([^{]*?)\) \{ visibility: hidden/.exec(css)?.[1]
   expect(hidden).toEndWith('> :not(.ui-panes, dialog)')
 })
+
+test('what sticks in a pane cannot rise over the pane that lies over it: every pane is a stacking context', async () => {
+  const css = await Bun.file(new URL('Panes.css', import.meta.url)).text()
+  expect(/\.ui-panes > :deep\(\.ui-pane\) \{([^}]*)\}/.exec(css)?.[1]).toContain('isolation: isolate;')
+})
