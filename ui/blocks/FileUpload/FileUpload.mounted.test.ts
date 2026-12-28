@@ -567,3 +567,139 @@ test('a place that takes nothing of what is dragged does not ask for it', async 
   expect(zone.dataset['state']).toBeUndefined()
   drag('drop', document.body, [pdf])
 })
+
+test('a file that was there and is picked once more keeps its question: the server has it under the same id', async () => {
+  const removed: string[] = []
+  const hand = byHand()
+  const mounted = await mountUpload({ upload: hand.upload, files: [{ id: 'f1', name: 'lease.pdf', size: 9 }], remove: async (id: string) => { removed.push(id) } })
+  view = mounted.view
+  mounted.addAll(['lease.pdf', 'plan.pdf'])
+  await settle(1)
+  hand.sent[0]!.answer('f1')
+  hand.sent[1]!.answer('f2')
+  await answered()
+  expect(names()).toEqual(['lease.pdf', 'plan.pdf'])
+  removeOf('lease.pdf')!.click()
+  await settle()
+  expect([removed, asked()?.textContent?.includes('Remove lease.pdf?')]).toEqual([[], true])
+  await new Promise((resolve) => setTimeout(resolve, 2))
+  answer('Cancel')
+  await settle()
+  removeOf('plan.pdf')!.click()
+  await settle()
+  expect([removed, asked()]).toEqual([['f2'], null])
+})
+
+test('a file whose row came before the answer is gone, too, when a colleague takes it away', async () => {
+  const hand = byHand()
+  const state = reactive<{ files: { id: string; name: string; size: number }[] }>({ files: [] })
+  let exposed: Uploader | undefined
+  view = mount(defineComponent({ setup: () => () => h(FileUpload as Component, { ref: (value: unknown) => { exposed = value as Uploader }, name: 'files', upload: hand.upload, files: state.files }) }) as Component, () => ({}))
+  await settle()
+  exposed!.add([new File(['%PDF'], 'a.pdf', { type: 'application/pdf' })])
+  await settle(1)
+  state.files = [{ id: 'f1', name: 'a.pdf', size: 4 }]
+  await settle(1)
+  hand.sent[0]!.answer('f1')
+  await answered()
+  expect(names()).toEqual(['a.pdf'])
+  state.files = []
+  await settle(1)
+  expect(names()).toEqual([])
+})
+
+/** A folder as the browser hands it over; a name with "locked" cannot be opened. */
+const folder = (name: string, files: string[]): object => ({
+  isDirectory: true, name,
+  createReader: () => {
+    const batches = [files.map((file) => ({ isDirectory: false, name: file, file: (yes: (file: File) => void, no: () => void) => (file.includes('locked') ? no() : yes(new File(['%PDF'], file, { type: 'application/pdf' }))) })), []]
+    return { readEntries: (yes: (entries: object[]) => void, no: () => void) => (name.includes('locked') ? no() : yes(batches.shift() ?? [])) }
+  },
+})
+
+test('what a dropped folder does not give away stands in the list as missing', async () => {
+  const hand = byHand()
+  view = (await mountUpload({ upload: hand.upload })).view
+  const event = new Event('drop', { bubbles: true, cancelable: true })
+  const items = [folder('site', ['one.pdf', 'two locked.pdf', '.hidden']), folder('locked away', [])].map((entry) => ({ kind: 'file', type: '', getAsFile: () => null, webkitGetAsEntry: () => entry }))
+  Object.assign(event, { dataTransfer: { types: ['Files'], files: [], items, dropEffect: 'none' } })
+  view.root.querySelector('.ui-file-dropzone__zone')!.dispatchEvent(event)
+  await settle(2)
+  expect(names()).toEqual(['one.pdf', 'two locked.pdf', 'locked away'])
+  hand.sent[0]!.answer('one')
+  await answered()
+  expect(line()).toBe('1 of 3 uploaded, 2 not added')
+  expect(rowsNamed('two locked.pdf')[0]!.textContent).toContain('Your browser could not open this file.')
+})
+
+test('with the focus in a place its files go there, not to an overlay for the page', async () => {
+  const [job, leases] = [byHand(), byHand()]
+  view = mount(defineComponent({ render: () => h('div', [
+    h('section', [h(FileUpload as Component, { name: 'job', upload: job.upload, anywhere: true })]),
+    h('section', [h(FileUpload as Component, { name: 'leases', upload: leases.upload, anywhere: true })]),
+  ]) }) as Component, () => ({}))
+  await settle()
+  view.root.querySelector<HTMLInputElement>('input[name=job]')!.focus()
+  const event = new Event('paste', { bubbles: true, cancelable: true })
+  Object.assign(event, { clipboardData: { files: [new File(['x'], 'scan.png', { type: 'image/png' })], types: ['Files'] } })
+  document.activeElement!.dispatchEvent(event)
+  await settle(1)
+  expect([job.sent.length, leases.sent.length]).toEqual([1, 0])
+})
+
+test('a file that was refused goes on saying so after the next pick, until it comes in another form', async () => {
+  const hand = byHand()
+  const mounted = await mountUpload({ upload: hand.upload, accept: ['application/pdf'] })
+  view = mounted.view
+  mounted.add('shutters.gif')
+  mounted.add('offer.pdf')
+  await settle(1)
+  expect(names()).toEqual(['offer.pdf', 'shutters.gif'])
+  mounted.add('Shutters.pdf')
+  await settle(1)
+  expect(names()).toEqual(['Shutters.pdf', 'offer.pdf'])
+})
+
+test('with room for one: what was picked last without a connection goes up, not what was picked first', async () => {
+  const hand = byHand()
+  const mounted = await mountUpload({ upload: hand.upload, maxFiles: 1 })
+  view = mounted.view
+  const online = Object.getOwnPropertyDescriptor(navigator, 'onLine')
+  Object.defineProperty(navigator, 'onLine', { configurable: true, value: false })
+  try {
+    for (const name of ['rev-A.pdf', 'rev-B.pdf']) {
+      mounted.add(name)
+      await settle(1)
+      hand.sent.at(-1)!.refuse(new TypeError('Failed to fetch'))
+      await settle(1)
+    }
+    expect(names()).toEqual(['rev-B.pdf'])
+  } finally {
+    if (online) Object.defineProperty(navigator, 'onLine', online)
+    else delete (navigator as { onLine?: boolean }).onLine
+  }
+  window.dispatchEvent(new Event('online'))
+  await settle(1)
+  expect(hand.sent.map(({ name }) => name)).toEqual(['rev-A.pdf', 'rev-B.pdf', 'rev-B.pdf'])
+})
+
+test('files that did not load are not none: it says so, and asks again', async () => {
+  const mounted = await mountUpload({ files: live.files })
+  view = mounted.view
+  await settle()
+  expect(names().length).toBeGreaterThan(0)
+  view.engine.show('error')
+  view.unmount()
+  const again = await mountUpload({ files: live.files })
+  view = again.view
+  view.engine.show('error')
+  await settle()
+  const alert = (): Element | null => view!.root.querySelector('.ui-file-upload [role="alert"]')
+  expect(alert()?.textContent).toContain('The files did not load.')
+  expect(view.root.querySelector('.ui-file-dropzone')?.getAttribute('data-shape')).toBe('line')
+  view.engine.show('normal')
+  ;[...alert()!.querySelectorAll('button')].at(-1)!.click()
+  await settle()
+  expect(alert()).toBeNull()
+  expect(names().length).toBeGreaterThan(0)
+})

@@ -14,6 +14,8 @@ import { rememberFocus } from '../../focus'
 import { formatBytes, formatDate } from '../../format'
 import Icon from '../../Icon/Icon.vue'
 import ProgressBar from '../../ProgressBar/ProgressBar.vue'
+import Skeleton from '../../Skeleton/Skeleton.vue'
+import { errorText } from '../../submit'
 import { useUndo } from '../../undo'
 import DropOverlay from './DropOverlay.vue'
 import FileDropzone from './FileDropzone.vue'
@@ -70,6 +72,16 @@ const connection = [props.remove, props.restore].some((call) => call && typeof c
 const byId = (call: Call | undefined): ((id: string) => Promise<unknown>) | undefined => (call === undefined || typeof call === 'function' ? call : (id) => connection!.value.call(call, { id }, undefined))
 const removeRow = computed(() => byId(props.remove))
 
+/** Not known yet, or not to be had: no list is then no "there is nothing". */
+const waits = computed(() => live?.loading.value ?? false)
+const lost = computed(() => live?.error.value && errorText(live.error.value, t))
+async function readAgain(): Promise<void> {
+  const back = rememberFocus()
+  live?.retry()
+  await nextTick()
+  back()
+}
+
 const { entries, all, busy, full, arrived, accept, add, retry, retryAll, remove, take: takeAway, back: bringBack } = useUploads<Params, Response>(() => ({
   upload: props.upload, params: props.params, accept: props.accept, maxSize: props.maxSize, maxFiles: props.maxFiles,
   rows: rows.value as readonly UploadRow[] | undefined, remove: removeRow.value, done: (response) => emit('uploaded', response),
@@ -77,7 +89,7 @@ const { entries, all, busy, full, arrived, accept, add, retry, retryAll, remove,
 watch(busy, (runs) => emit('busy', runs))
 const pictureOf = usePictures(() => entries.value.flatMap(({ key, upload }) => (upload?.file ? [[key, upload.file] as const] : [])), () => entries.value.map(({ key }) => key))
 
-const shaped = computed(() => props.shape ?? (entries.value.length === 0 ? 'zone' : 'line'))
+const shaped = computed(() => props.shape ?? (entries.value.length === 0 && !waits.value && !lost.value ? 'zone' : 'line'))
 const isFull = computed(() => props.maxFiles !== undefined && props.maxFiles > 1 && entries.value.filter(({ status }) => status !== 'failed' && status !== 'refused').length >= props.maxFiles)
 const bytes = (size: number): string => formatBytes(size, locale.value)
 const hint = computed(() => {
@@ -131,19 +143,19 @@ function mine(act: () => void): void {
   rest = setTimeout(() => { moving.value = false }, 600)
   act()
 }
-function take(files: Iterable<File>): void {
-  if (!props.disabled) mine(() => add(files))
+function take(files: Iterable<File>, unread: readonly string[] = []): void {
+  if (!props.disabled) mine(() => add(files, unread))
 }
 const confirm = useConfirm()
 const undo = props.restore === undefined ? undefined : useUndo()
 /**
  * X on what is on its way, was refused or came in this visit takes it away: the person still has it. A file
- * that was there before goes with a way back, or after a question where there is none.
+ * that was there before goes with a way back, or after a question where there is none, also when it was picked once more.
  */
 async function away(entry: Entry): Promise<void> {
   const back = rememberFocus()
   let gone: Promise<unknown> | undefined
-  const id = entry.own !== undefined || removeRow.value === undefined ? undefined : entry.id
+  const id = !entry.earlier || removeRow.value === undefined ? undefined : entry.id
   if (id === undefined) mine(() => { gone = remove(entry) })
   else if (undo) {
     const restore = byId(props.restore)!
@@ -208,6 +220,11 @@ defineExpose({ add: take })
       <Button v-else-if="!busy && retryable > 1" size="sm" :data-action="named.upload" @click="againAll">{{ t('ui.retryFiles', { n: retryable }) }}</Button>
       <ProgressBar v-if="busy" :label="count" :value="all.share" />
     </div>
+    <div v-if="lost" class="ui-file-upload__full" role="alert">
+      <Icon name="circle-exclamation-point" size="sm" /><p>{{ t('ui.filesNotLoaded') }} {{ lost }}</p>
+      <Button size="sm" @click="readAgain">{{ t('ui.retry') }}</Button>
+    </div>
+    <Skeleton v-if="waits" shape="row" lead="square" :count="3" />
     <TransitionGroup v-if="entries.length > 0" tag="ul" class="ui-file-upload__list" :name="moving ? 'ui-list' : 'ui-file-upload-none'" :css="moving" @before-leave="(row) => row.toggleAttribute('inert', true)">
       <li v-for="entry in shown" :key="entry.key" class="ui-file-upload__row" tabindex="-1">
         <FileTile

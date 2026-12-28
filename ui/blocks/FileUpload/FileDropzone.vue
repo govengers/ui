@@ -27,13 +27,13 @@ const props = withDefaults(defineProps<{
   /** `ids` of texts about the last choice. */
   describedBy?: string | undefined
 }>(), { shape: 'zone' })
-const emit = defineEmits<{ add: [files: File[]] }>()
+const emit = defineEmits<{ add: [files: File[], unread: readonly string[]] }>()
 
 const { t } = useI18n()
 const { native, box, field } = useControl(() => [props.describedBy])
 const zone = ref<HTMLElement | null>(null)
 const { near, over } = useFileDrop({
-  take: (files) => emit('add', files), zone, paste: () => props.paste, disabled: () => props.disabled,
+  take: (files, unread) => emit('add', files, unread), zone, paste: () => props.paste, disabled: () => props.disabled,
   fits: (types) => types.length === 0 || types.some((type) => type === '' || accepts({ name: '', type }, props.accept)),
 }, () => zone.value?.closest<HTMLElement>('.ui-file-upload') ?? zone.value)
 
@@ -46,7 +46,7 @@ function onChange(event: Event): void {
   input.value = '' // the same file can be chosen again
   // Emptied here and not by the person: a required Field around it would say that something is missing.
   event.stopPropagation()
-  if (files.length > 0) emit('add', files)
+  if (files.length > 0) emit('add', files, [])
 }
 </script>
 

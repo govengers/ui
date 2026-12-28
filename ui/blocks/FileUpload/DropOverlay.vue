@@ -21,12 +21,15 @@ const props = withDefaults(defineProps<{
   paste?: boolean | undefined
   disabled?: boolean | undefined
 }>(), { accept: () => [], paste: true })
-const emit = defineEmits<{ files: [files: File[]] }>()
+const emit = defineEmits<{
+  /** `unread`: the names of what the browser could not open, in a folder. */
+  files: [files: File[], unread: readonly string[]]
+}>()
 
 const { t, locale } = useI18n()
 const panel = ref<HTMLElement | null>(null)
 const home = ref<HTMLElement | null>(null)
-const { over, dragged } = useFileDrop({ take: (files) => emit('files', files), anywhere: true, paste: () => props.paste, disabled: () => props.disabled }, () => home.value)
+const { over, dragged } = useFileDrop({ take: (files, unread) => emit('files', files, unread), anywhere: true, paste: () => props.paste, disabled: () => props.disabled }, () => home.value?.parentElement ?? null)
 
 /** All of them are of a type that is not taken. An empty type says nothing. */
 const refused = computed(() => dragged.value !== undefined && dragged.value.count > 0 && dragged.value.types.every((type) => type !== '' && !accepts({ name: '', type }, props.accept)))

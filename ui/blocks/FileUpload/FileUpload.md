@@ -4,7 +4,7 @@ tier: block
 group: Files
 line: Drop, paste, choose or photograph files; progress, Cancel and Retry for each
 intent: [drag and drop upload, retry all, attachments, file picker, file upload, upload files, dropzone, upload progress, document upload, image upload, drop overlay, paste screenshot, camera, cancel upload]
-uses: [Button, changed, Dialog, Field, FileTile, focus, format, Icon, modal, ProgressBar, submit, Toast, undo]
+uses: [Button, changed, Dialog, Field, FileTile, focus, format, Icon, modal, ProgressBar, Skeleton, submit, Toast, undo]
 livewire: true
 status: ready
 laws: [doherty-threshold, goal-gradient-effect, paradox-of-the-active-user]
@@ -87,7 +87,9 @@ normal case is not. In a [Field](../../Field/Field.md) it takes the label, the h
 | `paste` | `boolean` | `true` | pasted files too |
 | `disabled` | `boolean` | `false` | |
 
-Its `@files="(files) => ..."` answers the files that were let go or pasted, not checked yet: pass them to `add`.
+Its `@files="(files, unread) => ..."` answers the files that were let go or pasted, not checked yet, and the names of
+those in a folder that the browser could not open: pass both to `add`, or say that they are missing. What is pasted goes to
+it when the focus is in the element it stands in, too.
 
 ## Events
 
@@ -97,7 +99,7 @@ Its `@files="(files) => ..."` answers the files that were let go or pasted, not 
 | `busy` | `boolean` | the first one started, the last one ended: a form waits with Send |
 | `open` | `Row` | a file that is there was pressed. Without a listener a file with a `url` is a link to it |
 
-The component exposes `add(files)`: it checks and sends, as a drop does.
+The component exposes `add(files, unread?)`: it checks and sends, as a drop does; `unread` are names that stand in the list as missing.
 
 ## With livewire
 
@@ -111,6 +113,9 @@ The component exposes `add(files)`: it checks and sends, as a drop does.
   reload shows all in that order.
 - Every try of one file sends the same Idempotency-Key, so a file whose answer was lost is not stored twice, on a server
   that keeps the keys. A new pick of the same file is a new upload.
+
+- While the read has not answered, placeholders stand for the rows; when it fails, that is said with Retry. No file is
+  shown as "there is nothing" before the server said so.
 
 ## Without livewire
 
@@ -154,7 +159,11 @@ moves the focus to the line that counts them.
 - `accept` and `maxSize` spare a person the wait; the server checks again. Its refusal with field errors shows its reason
   and offers no Retry: the same bytes would be refused again.
 - X asks only for a file that was there before. What is on its way, was refused or came in this visit goes at once: the
-  person still has it, and a press meant for Cancel is no other answer when the file has just arrived.
+  person still has it, and a press meant for Cancel is no other answer when the file has just arrived. A file that is
+  picked again, and that the server answers with the `id` it had, was there before.
+- A file that was refused stays in the list, and in the count, until X takes it away or one of the same name comes with
+  another ending: the photograph as a JPG. So does one of a dropped folder that the browser could not open.
+- With `maxFiles` 1 the last choice counts: an earlier one that failed or waits for the connection goes from the list.
 - More than 13 files show the first twelve and "Show 188 more".
 - With `maxFiles` 1 the old file goes only once the new one is there, through `remove` when given, else only from the list.
 - A retry starts from byte 0, and a file that waits for one stays in memory.

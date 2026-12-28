@@ -11,10 +11,8 @@ import Switch from '../../Switch/Switch.vue'
 import Toast from '../../Toast/Toast.vue'
 import { provideUndo } from '../../undo'
 import { live, uploads } from '@/fake/api'
-import { offerFile } from '@/papers/files'
-import bench from '@/pictures/sash-on-bench.webp'
-import before from '@/pictures/window-before.webp'
-import sill from '@/pictures/sill-rot.webp'
+import { engine } from '@/fake/live'
+import { beforePhoto, benchPhoto, offerFile, sillPhoto } from '@/papers/files'
 
 type Uploader = { add(files: Iterable<File>): void }
 
@@ -42,7 +40,7 @@ const slow = sendAt(260_000)
 provideUndo()
 const stored: UploadRow[] = [
   { id: 'offer', name: offerFile.name, size: offerFile.size, createdAt: '2026-11-16T10:12:00Z', url: offerFile.href },
-  { id: 'before', name: 'street-side-before.jpg', size: 2_914_304, type: 'image/jpeg', thumbnail: before, createdAt: '2026-11-03T08:40:00Z', url: before },
+  { id: 'before', name: beforePhoto.name, size: beforePhoto.size, type: 'image/jpeg', thumbnail: beforePhoto.src, createdAt: '2026-11-03T08:40:00Z', url: beforePhoto.href },
 ]
 const there = ref<UploadRow[]>(stored)
 const job = ref<Uploader>()
@@ -51,18 +49,22 @@ const dropRow = async (id: string): Promise<void> => { there.value = there.value
 const bringRow = async (id: string): Promise<void> => { there.value = [...there.value.filter((row) => !stored.includes(row)), ...stored.filter((row) => row.id === id || there.value.includes(row))] }
 
 const blank = (name: string, size: number, type = 'application/pdf'): File => new File([new Uint8Array(size)], name, { type })
-async function picture(url: string, name: string, size: number): Promise<File> {
-  const bytes = await (await fetch(url)).arrayBuffer()
-  return new File([bytes, new Uint8Array(Math.max(0, size - bytes.byteLength))], name, { type: 'image/webp' })
+/** As large as a phone makes them, so that there is something to wait for. */
+async function picture({ href, name }: { href: string; name: string }, size: number): Promise<File> {
+  const bytes = await (await fetch(href)).arrayBuffer()
+  return new File([bytes, new Uint8Array(Math.max(0, size - bytes.byteLength))], name, { type: 'image/jpeg' })
 }
 onMounted(async () => {
-  job.value?.add([await picture(sill, 'sill-second-floor-left.jpg', 3_187_712), await picture(bench, 'sash-7-new-corner.jpg', 2_402_816), blank('Measurements all windows, second floor and attic, 2026-11-03.pdf', 1_248_128), blank('old-shutters.heic', 1_048_576, 'image/heic')])
+  job.value?.add([await picture(sillPhoto, 3_187_712), await picture(benchPhoto, 2_402_816), blank('Measurements all windows, second floor and attic, 2026-11-03.pdf', 1_248_128), blank('old-shutters.heic', 1_048_576, 'image/heic')])
 })
 
 const list = ref<Uploader>()
 const broken = ref<Uploader>()
-/** Without a way back it is asked first. */
-const erase = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 300))
+/** Without a way back it is asked first; what the server deletes goes from every list that shows it. */
+async function erase(id: string): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  engine.step(() => engine.context.remove('files', id))
+}
 const report = (): void => list.value?.add([new File(['%PDF-1.4 quarterly report'], 'report.pdf', { type: 'application/pdf' })])
 onMounted(() => broken.value?.add([blank('walk-through second floor.pdf', 900_000), blank('walk-through attic.pdf', 700_000), blank('minutes of the visit.pdf', 180_000)]))
 
@@ -131,7 +133,7 @@ const dropped = ref<string[]>([])
       <Switch v-model="leases" label="Take PDFs for Contracts / Leases" />
       <p class="note" role="status">{{ dropped.length > 0 ? `Dropped: ${dropped.join(', ')}` : leases ? 'Drag a PDF from your computer over this window.' : 'While this is off, files dropped on the page go to the job.' }}</p>
     </div>
-    <DropOverlay title="Drop to add to Contracts / Leases" :accept="['application/pdf']" :max-size="25 * 1024 * 1024" :disabled="!leases" @files="(files) => (dropped = files.map(({ name }) => name))" />
+    <DropOverlay title="Drop to add to Contracts / Leases" :accept="['application/pdf']" :max-size="25 * 1024 * 1024" :disabled="!leases" @files="(files, unread) => (dropped = [...files.map(({ name }) => name), ...unread.map((name) => `${name} (could not be opened)`)])" />
   </section>
   <Toast />
 </template>

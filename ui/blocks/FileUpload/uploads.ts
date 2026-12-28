@@ -29,6 +29,8 @@ export interface Upload {
   total: number | undefined
   /** The ids the list held when the upload started: a row not among them may be this upload's. */
   before: ReadonlySet<string>
+  /** The same at the first try. An answer with one of these is a file that was there before: the server knew it by its bytes. */
+  earlier?: ReadonlySet<string> | undefined
   /** The id of the answer, once there is one. */
   id: string | undefined
   /** Why it is not there, in a sentence. */
@@ -66,6 +68,8 @@ export interface Entry {
   upload: Upload | undefined
   /** The `key` of the upload it came with in this visit, also once it shows the server's row; undefined for one that was there before. */
   own: number | undefined
+  /** It was there before this visit, also when it was picked again and the server answered with the one it had: it does not go without a question. */
+  earlier: boolean
   /** The server's row, once it is there. */
   row: UploadRow | undefined
 }
@@ -101,6 +105,7 @@ export function start(upload: Upload, listed: Iterable<string>): AbortSignal {
   upload.error = undefined
   upload.offline = false
   upload.before = new Set(listed)
+  upload.earlier ??= upload.before
   upload.stop = new AbortController()
   return upload.stop.signal
 }
@@ -157,22 +162,23 @@ export function entriesOf(uploads: readonly Upload[], rows: readonly UploadRow[]
   const answered = new Set(uploads.map((upload) => upload.id))
   const sending = uploads.filter((upload) => upload.state === 'sending')
   const behind = (row: UploadRow): boolean => sending.some((upload) => !upload.before.has(row.id) && row.name === upload.name && row.size === upload.size)
-  const shown = (row: UploadRow, own?: number): Entry => ({
-    key: own === undefined ? `row-${row.id}` : `upload-${own}`, name: row.name, size: row.size, type: row.type ?? '', status: row.status ?? 'ready', progress: undefined, error: undefined, id: row.id, upload: undefined, own, row,
+  const shown = (row: UploadRow, own?: number, earlier = true): Entry => ({
+    key: own === undefined ? `row-${row.id}` : `upload-${own}`, name: row.name, size: row.size, type: row.type ?? '', status: row.status ?? 'ready', progress: undefined, error: undefined, id: row.id, upload: undefined, own, earlier, row,
   })
+  const isEarlier = ({ id, earlier }: Upload): boolean => id !== undefined && (earlier?.has(id) ?? false)
   const placed = new Set<string>()
   const own = uploads.flatMap((upload): Entry[] => {
     const row = upload.id === undefined ? undefined : byId.get(upload.id)
     if (row === undefined) {
       return [{
         key: `upload-${upload.key}`, name: upload.name, size: upload.size, type: upload.type, status: upload.state === 'done' ? 'ready' : upload.state,
-        progress: upload.state === 'sending' ? share(upload) : undefined, error: upload.error, id: upload.id, upload, own: upload.key, row: undefined,
+        progress: upload.state === 'sending' ? share(upload) : undefined, error: upload.error, id: upload.id, upload, own: upload.key, earlier: isEarlier(upload), row: undefined,
       }]
     }
     // Two uploads the server answered with one id (it deduplicated the file): one row, the newer place.
     if (placed.has(row.id)) return []
     placed.add(row.id)
-    return [shown(row, upload.key)]
+    return [shown(row, upload.key, isEarlier(upload))]
   })
   return [...own, ...(rows ?? []).filter((row) => !answered.has(row.id) && !behind(row)).map((row) => shown(row))]
 }

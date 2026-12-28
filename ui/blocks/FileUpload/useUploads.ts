@@ -50,7 +50,8 @@ export interface Uploads {
   /** Who has just come up, for a moment, by the `own` of their entry: their tick. */
   arrived: ReadonlySet<number>
   accept: ComputedRef<readonly string[]>
-  add(files: Iterable<File>): void
+  /** `unread`: names of what the browser could not open, a file of a dropped folder: they stand in the list, for they are missing. */
+  add(files: Iterable<File>, unread?: readonly string[]): void
   retry(upload: Upload): void
   /** Every one that failed and can be tried again, in the order they came. */
   retryAll(): void
@@ -61,6 +62,9 @@ export interface Uploads {
   /** It was brought back on the server: its row may show again. */
   back(id: string): void
 }
+
+/** A name without its ending. */
+const bare = (name: string): string => name.replace(/\.[^.]+$/, '').toLowerCase()
 
 /** At the same time: more would only share the line, and a browser opens six connections to a server. */
 const atOnce = 3
@@ -107,23 +111,31 @@ export function useUploads<Params extends object, Response>(options: () => Uploa
   }
 
   /** Those that fit go on their way in the order they came; the others say in their row why not. */
-  function add(files: Iterable<File>): void {
+  function add(files: Iterable<File>, unread: readonly string[] = []): void {
     const { maxFiles, params } = options()
     // One file only: a new pick replaces the finished one, which goes once the new one is in.
     const replacing = replaceable(entries.value, maxFiles)
-    // Notes about an earlier choice have been read by the time of the next.
-    for (const old of uploads.filter(({ state }) => state === 'refused')) uploads.splice(uploads.indexOf(old), 1)
     let left = room(entries.value, maxFiles, replacing)
     let over = 0
     const fresh: Upload[] = []
+    const put = ({ name, size, type }: Pick<File, 'name' | 'size' | 'type'>, error: string | undefined, file?: File): void => {
+      fresh.push({
+        key: ++last, name, size, type, state: error === undefined ? 'waiting' : 'refused', sent: undefined, total: undefined, before: new Set(),
+        id: undefined, error, file, retryable: false, offline: false, replaces: replacing, params: params && { ...params }, idempotencyKey: idempotencyKey(), stop: undefined,
+      })
+    }
     for (const file of files) {
       const error = refusal(file)
       if (error === undefined && left <= 0) { over += 1; continue }
       if (error === undefined) left -= 1
-      fresh.push({
-        key: ++last, name: file.name, size: file.size, type: file.type, state: error === undefined ? 'waiting' : 'refused', sent: undefined, total: undefined, before: new Set(),
-        id: undefined, error, file: error === undefined ? file : undefined, retryable: false, offline: false, replaces: replacing, params: params && { ...params }, idempotencyKey: idempotencyKey(), stop: undefined,
-      })
+      put(file, error, error === undefined ? file : undefined)
+    }
+    for (const name of unread) put({ name, size: 0, type: '' }, t('ui.fileUnread'))
+    // What is still missing goes on saying so until it is taken away or comes in another form: the photograph as a JPG now.
+    // In a field for one file the new choice is the answer to what became of the one before.
+    const taken = new Set(fresh.filter(({ state }) => state === 'waiting').map(({ name }) => bare(name)))
+    for (const old of [...uploads]) {
+      if (maxFiles === 1 ? fresh.length > 0 && (old.state === 'refused' || (old.state === 'failed' && taken.size > 0)) : old.state === 'refused' && taken.has(bare(old.name))) uploads.splice(uploads.indexOf(old), 1)
     }
     full.value = over === 0 ? '' : t('ui.filesOver', { max: maxFiles ?? 0, n: over }, over)
     uploads.unshift(...fresh)
@@ -157,6 +169,8 @@ export function useUploads<Params extends object, Response>(options: () => Uploa
       if (signal.aborted) return
       const replaced = upload.replaces
       succeed(upload, response)
+      // The list may have shown it before the answer came.
+      upload.listed = options().rows?.some(({ id }) => id === upload.id)
       arrived.add(upload.key)
       const timer = setTimeout(() => { arrived.delete(upload.key); timers.delete(timer) }, tickFor)
       timers.add(timer)
@@ -189,6 +203,8 @@ export function useUploads<Params extends object, Response>(options: () => Uploa
     const { maxFiles } = options()
     const replacing = replaceable(entries.value, maxFiles)
     if (room(entries.value, maxFiles, replacing) <= 0) {
+      // It waits for room now, and no longer for the connection.
+      upload.offline = false
       full.value = t('ui.tooManyFiles', { max: maxFiles ?? 0 })
       return
     }

@@ -5,8 +5,8 @@ import { computed, onBeforeUnmount, onMounted, readonly, shallowReactive, shallo
 import { topModal } from '../../modal'
 
 export interface FileTarget {
-  /** Called with the files; folders are opened and their files taken one by one. */
-  take: (files: File[]) => void
+  /** Called with the files; folders are opened and their files taken one by one. `unread` are the names of those the browser could not open. */
+  take: (files: File[], unread: readonly string[]) => void
   /** What a file has to be dropped on. Without it, or with `anywhere`, the whole window takes it. */
   zone?: MaybeRefOrGetter<HTMLElement | null>
   anywhere?: MaybeRefOrGetter<boolean | undefined>
@@ -73,7 +73,7 @@ function onDrop(event: DragEvent): void {
   const to = event.defaultPrevented ? undefined : find(event.target)
   event.preventDefault()
   gone()
-  if (to) void filesOf(event.dataTransfer!).then((files) => { if (files.length > 0) to.target.take(files) })
+  if (to) void filesOf(event.dataTransfer!).then(({ files, unread }) => { if (files.length + unread.length > 0) to.target.take(files, unread) })
 }
 function gone(): void {
   last = null
@@ -87,10 +87,12 @@ function onPaste(event: ClipboardEvent): void {
   if (files.length === 0 || event.defaultPrevented || (typing && event.clipboardData!.types.includes('text/plain'))) return
   // Never into some other field, because it happened to be the last one on the page.
   const open = targets.filter((one) => ready(one) && toValue(one.target.paste)).reverse()
-  const to = open.find(({ root }) => root()?.contains(document.activeElement)) ?? open.find(({ target }) => toValue(target.anywhere)) ?? (open.length === 1 ? open[0] : undefined)
+  // The innermost: an overlay for the page stands around the places on it.
+  const around = open.filter(({ root }) => root()?.contains(document.activeElement))
+  const to = around.find((one) => !around.some((other) => other !== one && one.root() !== other.root() && one.root()!.contains(other.root()))) ?? open.find(({ target }) => toValue(target.anywhere)) ?? (open.length === 1 ? open[0] : undefined)
   if (!to) return
   event.preventDefault()
-  to.target.take(files.map(named))
+  to.target.take(files.map(named), [])
 }
 
 /** Every picture from the clipboard is called "image.png": by its time one can be told from the next. */
@@ -102,24 +104,31 @@ function named(file: File): File {
   return new File([file], file.name.replace('image', `Screenshot ${stamp}`), { type: file.type, lastModified: file.lastModified })
 }
 
+/** What a drop brought: the files, and the names of those that could not be opened. */
+export interface Dropped { files: File[]; unread: string[] }
+
 /** The files of a drop, those in folders too. Asked in the same moment: afterwards the browser has forgotten them. */
-export async function filesOf(transfer: DataTransfer): Promise<File[]> {
+export async function filesOf(transfer: DataTransfer): Promise<Dropped> {
   const entries = [...transfer.items].filter(({ kind }) => kind === 'file').map((item) => [item.webkitGetAsEntry?.() ?? null, item.getAsFile()] as const)
-  if (entries.length === 0) return [...transfer.files]
-  return (await Promise.all(entries.map(([entry, file]) => (entry?.isDirectory ? inside(entry as FileSystemDirectoryEntry) : file ? [file] : [])))).flat()
+  if (entries.length === 0) return { files: [...transfer.files], unread: [] }
+  const found = await Promise.all(entries.map(async ([entry, file]) => (entry?.isDirectory ? inside(entry as FileSystemDirectoryEntry) : file ? [file] : [])))
+  return sorted(found.flat())
 }
-async function inside(folder: FileSystemDirectoryEntry): Promise<File[]> {
+const sorted = (found: readonly (File | string)[]): Dropped => ({ files: found.filter((one) => typeof one !== 'string'), unread: found.filter((one) => typeof one === 'string') })
+/** The files of a folder, and in place of what cannot be opened its name: one that is missing without a word is thought to be there. */
+async function inside(folder: FileSystemDirectoryEntry): Promise<(File | string)[]> {
   const reader = folder.createReader()
   const found: FileSystemEntry[] = []
   // It answers a hundred at a time.
   for (;;) {
-    const some = await new Promise<FileSystemEntry[]>((resolve) => reader.readEntries(resolve, () => resolve([])))
+    const some = await new Promise<FileSystemEntry[] | undefined>((resolve) => reader.readEntries(resolve, () => resolve(undefined)))
+    if (some === undefined) return [folder.name]
     if (some.length === 0) break
     found.push(...some)
   }
   const files = await Promise.all(found.filter(({ name }) => !name.startsWith('.')).map((entry) => (entry.isDirectory
     ? inside(entry as FileSystemDirectoryEntry)
-    : new Promise<File[]>((resolve) => (entry as FileSystemFileEntry).file((file) => resolve([file]), () => resolve([]))))))
+    : new Promise<(File | string)[]>((resolve) => (entry as FileSystemFileEntry).file((file) => resolve([file]), () => resolve([entry.name]))))))
   return files.flat()
 }
 
