@@ -61,8 +61,8 @@ async function createKey(mounted: Mounted): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 2))
 }
 
-/** What a sighted user reads on a button: CopyButton keeps its other words in place, hidden. */
-const text = (button: Element): string | undefined => (button.querySelector('[data-current]') ?? button).textContent?.trim()
+/** What a sighted user sees on a button: a copy that worked is a tick over the label, a refusal lies over it in words. */
+const text = (button: Element): string | undefined => (button.getAttribute('data-state') === 'done' ? 'Copied' : (button.querySelector('.ui-copy-button__failed') ?? button.querySelector('.ui-copy-button__words') ?? button).textContent?.trim())
 const button = (label: string): HTMLButtonElement | undefined => [...view!.root.querySelectorAll('button')].find((candidate) => text(candidate) === label)
 /** What a screen reader hears from the copy button. */
 const announced = (): string | undefined => view!.root.querySelector('.ui-copy-button [role="status"]')?.textContent ?? undefined
@@ -128,6 +128,9 @@ test('two quick copies: only the last write counts and one timer runs', async ()
   jest.advanceTimersByTime(1400)
   await flush()
   expect(button('Copy')).toBeDefined()
+  // The tick on its way out.
+  jest.advanceTimersByTime(300)
+  await flush()
   expect(jest.getTimerCount()).toBe(0)
 })
 

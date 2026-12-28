@@ -5,57 +5,72 @@ import Field from '../Field/Field.vue'
 import Input from '../Input/Input.vue'
 import CopyButton from './CopyButton.vue'
 
-const link = 'https://app.example.com/invoices/2026-0417'
+/** What stands on the page, and what a bank's form takes: without spaces, points and signs. */
+const payment = [
+  { what: 'Recipient', shown: 'Weserpapier GmbH', label: 'Copy recipient' },
+  { what: 'IBAN', shown: 'DE89 3704 0044 0532 0130 00', copied: 'DE89370400440532013000', label: 'Copy IBAN' },
+  { what: 'Amount', shown: '2.214,36 €', copied: '2214,36', label: 'Copy amount' },
+  { what: 'Reference', shown: 'RE-88214', label: 'Copy reference' },
+]
+const link = 'https://books.example/invoices/2026-0417'
 
 // The refused state stands still here: one press against a clipboard that refuses. The button calls
 // it while the click runs, so the page has its own clipboard back at once.
 const refused = ref<HTMLElement | null>(null)
 onMounted(() => {
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.reject(new Error('refused')) } })
-  refused.value?.querySelector('button')?.click()
+  refused.value?.querySelectorAll('button').forEach((button) => button.click())
   Reflect.deleteProperty(navigator, 'clipboard')
 })
 </script>
 
 <template>
   <section>
-    <h2>Beside a value: icon only, the name says what it copies</h2>
-    <Card class="narrow">
+    <h2>Paying a bill in the bank's own form</h2>
+    <Card class="narrow" title="Pay by transfer">
       <dl class="facts">
-        <dt>Invoice number</dt>
-        <dd>2026-0417 <CopyButton value="2026-0417" label="Copy invoice number" icon-only /></dd>
-        <dt>Customer id</dt>
-        <dd>01JX8Q4N7Z <CopyButton value="01JX8Q4N7Z" label="Copy customer id" icon-only /></dd>
+        <div v-for="{ what, shown, copied, label } in payment" :key="what">
+          <dt>{{ what }}</dt>
+          <dd>{{ shown }}</dd>
+          <dd><CopyButton :value="copied ?? shown" :label="label" icon-only /></dd>
+        </div>
       </dl>
     </Card>
   </section>
   <section>
-    <h2>With text: ghost, secondary, medium</h2>
+    <h2>With words, where nothing beside it says what is copied</h2>
     <div class="row">
-      <CopyButton :value="link" />
-      <CopyButton :value="link" label="Copy link" />
+      <CopyButton :value="link" label="Copy link" variant="secondary" size="md" />
       <CopyButton :value="link" label="Copy link" variant="secondary" />
-      <CopyButton :value="link" label="Copy link" variant="secondary" size="md" />
+      <CopyButton :value="link" label="Copy link" />
     </div>
   </section>
   <section>
-    <h2>Beside a read-only field, selectable by hand</h2>
-    <div class="row narrow">
-      <Field label="Share link" hide-label class="grow"><Input :model-value="link" name="shareLink" readonly /></Field>
-      <CopyButton :value="link" label="Copy link" variant="secondary" size="md" />
+    <h2>Beside a field that can be selected by hand</h2>
+    <div class="row row--end narrow">
+      <Field label="Link for the customer" class="grow"><Input :model-value="link" name="customerLink" readonly /></Field>
+      <CopyButton :value="link" label="Copy" variant="secondary" size="md" />
     </div>
   </section>
   <section>
-    <h2>Refused by the browser: stays until the next press</h2>
-    <div ref="refused" class="row"><CopyButton :value="link" label="Copy link" variant="secondary" /></div>
+    <h2>The browser refused: it says so until the next press</h2>
+    <div ref="refused" class="row">
+      <CopyButton :value="link" label="Copy link" variant="secondary" size="md" />
+      <span class="value">2026-0417 <CopyButton value="2026-0417" label="Copy invoice number" icon-only /></span>
+    </div>
   </section>
 </template>
 
 <style scoped>
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); }
-.narrow { max-width: 36rem; }
-.grow { flex: 1; }
-.facts { display: grid; grid-template-columns: max-content 1fr; align-items: center; gap: var(--ui-space-1) var(--ui-space-4); margin: 0; font-size: var(--ui-text-sm); }
-.facts dt { color: var(--ui-muted); }
-.facts dd { display: flex; align-items: center; gap: var(--ui-space-1); margin: 0; }
+.row--end { align-items: end; }
+.narrow { max-width: 32rem; }
+.grow { flex: 1; min-width: 0; }
+.value { display: inline-flex; align-items: center; gap: var(--ui-space-2); }
+.facts { margin: 0; }
+.facts div { display: flex; align-items: center; gap: var(--ui-space-3); min-height: var(--ui-touch-min); padding-block: var(--ui-space-1); }
+.facts div + div { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
+.facts dt { flex: none; width: 5rem; color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.facts dd { margin: 0; font-weight: var(--ui-weight-medium); }
+.facts dd:last-child { margin-inline-start: auto; }
 </style>

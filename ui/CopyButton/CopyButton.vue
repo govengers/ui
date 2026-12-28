@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // CopyButton: copies `value` and says what became of it, in place and to assistive technology
-// (D123). Its words share one cell, so the width never changes, and its name stays the label. A
-// write that settles after a newer press, another value or the unmount does nothing.
+// (D123). Copied is the tick every Button shows when it went through; a refusal is said in words, also
+// where the button is an icon alone, because the person has to do something else now. Its name stays
+// the label. A write that settles after a newer press, another value or the unmount does nothing.
 import { computed, nextTick, onBeforeUnmount, ref, useAttrs, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
@@ -31,13 +32,8 @@ const state = ref<State>('idle')
 /** What the status region says: emptied by a press, so the same outcome twice is read twice. */
 const said = ref<State>('idle')
 const name = computed(() => props.label ?? t('ui.copy'))
-const faces = computed(() => [
-  { state: 'idle', icon: 'copy', text: name.value },
-  { state: 'copied', icon: 'check', text: t('ui.copied') },
-  { state: 'failed', icon: 'circle-exclamation-point', text: t('ui.copyFailedShort') },
-] as const)
-const face = computed(() => faces.value.find((candidate) => candidate.state === state.value)!)
-const message = computed(() => (said.value === 'idle' ? '' : said.value === 'copied' ? t('ui.copied') : t('ui.copyFailedShort')))
+const failed = computed(() => state.value === 'failed')
+const message = computed(() => ({ idle: '', copied: t('ui.copied'), failed: t('ui.copyFailedShort') })[said.value])
 
 /** The press whose write may still speak; anything newer makes it stale. */
 let current = 0
@@ -79,11 +75,12 @@ onBeforeUnmount(forget)
 
 <template>
   <span class="ui-copy-button" :class="attrs['class']" :style="attrs['style'] as string | undefined" :data-state="state">
-    <Button v-bind="buttonAttrs" :variant="variant" :size="size" :label="name" @click="copy">
-      <template v-if="iconOnly" #icon><Icon :name="face.icon" /></template>
-      <template v-if="!iconOnly" #default>
-        <span class="ui-copy-button__faces" aria-hidden="true">
-          <span v-for="item in faces" :key="item.state" class="ui-copy-button__face" :data-current="item.state === state || undefined"><Icon :name="item.icon" />{{ item.text }}</span>
+    <Button v-bind="buttonAttrs" :variant="variant" :size="size" :label="name" :done="state === 'copied'" @click="copy">
+      <template #icon><Icon :name="failed ? 'circle-exclamation-point' : 'copy'" /></template>
+      <template v-if="!iconOnly || failed" #default>
+        <span class="ui-copy-button__words" aria-hidden="true">
+          <span v-if="!iconOnly">{{ name }}</span>
+          <span v-if="failed" class="ui-copy-button__failed">{{ t('ui.copyFailedShort') }}</span>
         </span>
       </template>
     </Button>
@@ -94,9 +91,10 @@ onBeforeUnmount(forget)
 <style scoped>
 /* The status text is positioned: without this it would sit in, and could widen, the page. */
 .ui-copy-button { position: relative; display: inline-flex; }
-/* All faces in one cell: the widest sets the width, visibility keeps the others' place. The current
-   one only inherits: `visible` on it would show it through a parent that is hidden. */
-.ui-copy-button__faces { display: inline-grid; justify-items: center; }
-.ui-copy-button__face { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: var(--ui-space-2); }
-.ui-copy-button__face:not([data-current]) { visibility: hidden; }
+/* The refusal lies over the label, which keeps its room: the button may grow, it never shrinks. */
+.ui-copy-button__words { display: inline-grid; vertical-align: top; }
+.ui-copy-button__words > span { grid-area: 1 / 1; }
+.ui-copy-button__words:has(.ui-copy-button__failed) > :not(.ui-copy-button__failed) { opacity: 0; }
+/* On what stands in the Button, so that it holds while the pointer is still on it. */
+.ui-copy-button[data-state="failed"] > :deep(.ui-button > *) { color: var(--ui-on-danger-soft); }
 </style>

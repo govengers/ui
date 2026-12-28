@@ -12,9 +12,9 @@ laws: [doherty-threshold]
 
 # CopyButton
 
-Copies one value and says what became of it where the user is looking: a check and "Copied" for
-two seconds, or an alert and "Copy failed" until the next press (D123). The width never changes,
-a screen reader hears the same words, and no toast is needed.
+Copies one value and says what became of it where the person is looking: the tick of every Button for two
+seconds, or "Copy failed" until the next press, in words also where the button is an icon alone (D123).
+A screen reader hears "Copied" or "Copy failed", and no toast is needed.
 
 ## When to use it
 
@@ -46,7 +46,7 @@ Do not load:
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `value` | `string` | required | what is written to the clipboard; a new value puts the button back to rest; an empty one makes a press do nothing, so the clipboard keeps what it holds |
+| `value` | `string` | required | what is written to the clipboard, as the other side takes it: an IBAN without its spaces; a new value puts the button back to rest; an empty one makes a press do nothing, so the clipboard keeps what it holds |
 | `label` | `string` | `ui.copy` | the accessible name in every state, and the text at rest; name the thing ("Copy invoice number") wherever a page has more than one |
 | `iconOnly` | `boolean` | `false` | the icon alone, with `label` as its tooltip |
 | `size` | `sm \| md` | `sm` | Button's |
@@ -61,7 +61,11 @@ Do not load:
 | `copied` | none | the browser took the value |
 | `failed` | none | the browser refused, or has no clipboard (a page without HTTPS) |
 
-## Messages
+## Motion
+
+The tick of Button's `done`: it grows in over the content and gives way again, `--ui-duration-fast` each.
+
+## Texts
 
 `ui.copy`, `ui.copied`, `ui.copyFailedShort`.
 
@@ -75,10 +79,9 @@ reads the value from the page, not from the clipboard.
 
 - Show the value beside the button as text that can be selected, or in a read-only field: after a
   refusal the user copies it by hand. There is no fallback through `execCommand`.
-- The button is as wide as the widest of its three texts in the current language, so a short label
-  has room to its left and right. Use `iconOnly` where that room is missing.
-- With `iconOnly` a sighted user sees a refusal as the alert icon only; where the value matters
-  (a secret shown once), show the text and add a line of your own on `failed`, as ApiKeyManager does.
+- The width stays when it copied. A refusal may make the button wider, an icon alone by its words: keep the
+  value beside it on one line where there is room.
+- Where the value matters (a secret shown once), add a line of your own on `failed`, as ApiKeyManager does.
 - A write that settles after a newer press, a new `value` or the unmount changes nothing and emits
   nothing. A secret is forgotten once the parent has emptied `value` or unmounted the button; what
   already reached the clipboard stays there.

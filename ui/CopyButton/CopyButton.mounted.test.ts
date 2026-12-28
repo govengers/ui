@@ -1,6 +1,6 @@
 // CopyButton mounted (D69, D123): what it shows, what it announces, and that a write which settles
-// late (a newer press, another value, the unmount) says and emits nothing. That the width never
-// changes is layout: a browser probe checks it.
+// late (a newer press, another value, the unmount) says and emits nothing. That the width stays when
+// it copied is layout: a browser probe checks it.
 import { afterAll, afterEach, beforeAll, expect, jest, test } from 'bun:test'
 import { nextTick, reactive, type Component } from 'vue'
 import { mount, type Mounted } from '../../scripts/test/mount'
@@ -38,7 +38,8 @@ async function shown(initial: Record<string, unknown> = {}) {
     props,
     events,
     button,
-    face: () => root.querySelector('[data-current]')?.textContent,
+    /** What stands there: the tick, the refusal, or the label (none on an icon alone). */
+    face: () => (button.dataset['state'] === 'done' ? 'tick' : (button.querySelector('.ui-copy-button__failed') ?? button.querySelector('.ui-copy-button__words > *'))?.textContent),
     said: () => root.querySelector('[role="status"]')?.textContent,
     state: () => root.querySelector('.ui-copy-button')?.getAttribute('data-state'),
   }
@@ -52,7 +53,7 @@ test('a copy shows and announces Copied, emits it, and offers the copy again aft
   expect(writes.map((write) => write.text)).toEqual(['INV-1'])
   writes[0]!.resolve()
   await flush()
-  expect([copy.face(), copy.said(), copy.state()]).toEqual(['Copied', 'Copied', 'copied'])
+  expect([copy.face(), copy.said(), copy.state()]).toEqual(['tick', 'Copied', 'copied'])
   expect(copy.button.getAttribute('aria-label')).toBe('Copy invoice number')
   jest.advanceTimersByTime(1999)
   await flush()
@@ -121,7 +122,7 @@ test('a second copy keeps Copied on the button, empties the announcement and sta
   jest.advanceTimersByTime(1500)
   copy.button.click()
   await flush()
-  expect([copy.face(), copy.said()]).toEqual(['Copied', ''])
+  expect([copy.face(), copy.said()]).toEqual(['tick', ''])
   writes[1]!.resolve()
   await flush()
   expect(copy.said()).toBe('Copied')
@@ -131,6 +132,9 @@ test('a second copy keeps Copied on the button, empties the announcement and sta
   jest.advanceTimersByTime(1)
   await flush()
   expect(copy.state()).toBe('idle')
+  // What is left is the tick on its way out, not a second reset.
+  jest.advanceTimersByTime(300)
+  await flush()
   expect(jest.getTimerCount()).toBe(0)
 })
 
@@ -181,18 +185,13 @@ test('icon only: no words, the label names it; attributes land on the button, cl
   expect(copy.button.classList.contains('mine')).toBe(false)
 })
 
-test('one text shows at a time, and none through a hidden parent', async () => {
-  // The harness compiles no styles; jsdom reads this piece's own, visibility and its inheritance included.
-  const style = document.createElement('style')
-  style.textContent = /<style scoped>([\s\S]*)<\/style>/.exec(await Bun.file(`${import.meta.dir}/CopyButton.vue`).text())![1]!
-  document.head.append(style)
-  try {
-    await shown()
-    const visible = () => [...view!.root.querySelectorAll('.ui-copy-button__face')].map((face) => getComputedStyle(face).visibility)
-    expect(visible()).toEqual(['visible', 'hidden', 'hidden'])
-    view!.root.style.visibility = 'hidden'
-    expect(visible()).toEqual(['hidden', 'hidden', 'hidden'])
-  } finally {
-    style.remove()
-  }
+test('icon only: a refusal is said in words, with the same name; the next press takes them away', async () => {
+  const copy = await shown({ iconOnly: true, label: 'Copy link' })
+  copy.button.click()
+  writes[0]!.reject(new Error('denied'))
+  await flush()
+  expect([copy.face(), copy.button.textContent?.trim(), copy.button.getAttribute('aria-label')]).toEqual(['Copy failed', 'Copy failed', 'Copy link'])
+  copy.button.click()
+  await flush()
+  expect([copy.face(), copy.button.textContent?.trim()]).toEqual([undefined, ''])
 })
