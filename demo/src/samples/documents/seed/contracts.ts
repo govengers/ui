@@ -1,6 +1,7 @@
 // Written by hand: contracts, offers, instructions, data sheets, policies, and three invoices of
 // January. The lease and the ammonia alarm have a history.
 import { field } from '../model/fields'
+import { partnerOf } from '../model/partners'
 import { at } from '../model/time'
 import { storageTerms, supplierContracts } from '../papers/agreements'
 import { premium } from '../papers/insurance'
@@ -15,7 +16,7 @@ const version = (number: number, by: string, moment: string, note: string, paper
 const storageAgreement = (key: string, more: Partial<Given> = {}): Given => {
   const { customer, places, until, signed } = storageTerms[key]!
   return {
-    paper: `storage:${key}`, title: `Storage agreement ${key.slice(-4)}`, type: 'contract', folder: 'contracts-customers', partner: customer, date: signed, endsOn: until, tags: ['Original on paper'], paperCopy: `binder customers, ${customer}`,
+    paper: `storage:${key}`, title: `Storage agreement ${key.slice(-4)}`, type: 'contract', folder: 'contracts-customers', partner: customer, date: signed, endsOn: until, tags: ['Original on paper'], paperCopy: `binder customers, tab ${partnerOf(customer).short[0]}`,
     fields: [field('customer', customer, 'with'), field('places', places, '2.1'), field('term', until, '7.1')], ...more,
   }
 }
