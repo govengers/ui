@@ -28,18 +28,20 @@ export interface DriveEffects<Element> {
   point(element: Element, step: PlacedStep): Promise<void>
   /** The step's target is not there or not ready; the search goes on. */
   searching(step: PlacedStep): void
-  /** Presses it and waits for what the page makes of it. Answers what kept it from being done. */
-  click(element: Element): Promise<Answer>
+  /** Presses it, unless `live` says that the person took over meanwhile, and waits for what the page makes of it. Answers what kept it from being done. */
+  click(element: Element, live: () => boolean): Promise<Answer>
   /** The value is written letter by letter; false: at once, like a date or a tick. */
   spelled(element: Element): boolean
   /** Shows the part of the text that is written so far. */
   spell(element: Element, text: string): void
-  /** Gives the control its whole value and reads it back. */
-  fill(element: Element, value: string): Promise<Answer>
+  /** Gives the control its whole value and reads it back; no further once `live` says no. */
+  fill(element: Element, value: string, live: () => boolean): Promise<Answer>
   /** Pushes the route; resolves once the new page had a frame to render. */
   navigate(path: string): Promise<void>
-  /** Waits for the user: 'go' from the bubble's button, 'target' when they clicked the element themselves. */
-  pause(element: Element, step: PlacedStep): Promise<'go' | 'target'>
+  /** Waits for the user: 'go' from the bubble's button; when they clicked the element themselves, what tells the page's answer to that. */
+  pause(element: Element, step: PlacedStep): Promise<'go' | (() => Promise<Answer>)>
+  /** The same control of the same record, drawn anew. */
+  same(before: Element, now: Element): boolean
   /** The action as the page bound it (findAction in the app); undefined when no page bound it. */
   bound(action: string): { mutating?: boolean | undefined } | undefined
 }
@@ -76,15 +78,14 @@ type Halted = typeof halted
 
 /**
  * A click on an action pauses on its button unless the page bound the action and
- * declared it not mutating, or DESIGN.md lets it run unattended. An unbound action counts as
- * mutating: what the cursor cannot know about, it does not submit. A submit without an action
+ * declared it not mutating, or DESIGN.md lets it run unattended. An action nobody bound or that says
+ * nothing about it counts as mutating: what the cursor cannot know about, it does not submit. A submit without an action
  * has no name anybody could have declared, so it always pauses.
  */
 export function needsPause(clicked: Clicked, bound: DriveEffects<unknown>['bound'], unattended: readonly string[] = []): boolean {
   if (clicked.action === undefined) return clicked.submits
   if (unattended.includes(clicked.action)) return false
-  const action = bound(clicked.action)
-  return action === undefined || action.mutating === true
+  return bound(clicked.action)?.mutating !== false
 }
 
 /** What a hand writes one after the other: letters, or a few at a time in a long text. */
@@ -103,6 +104,12 @@ export function createDriver<Element>(effects: DriveEffects<Element>, options: D
   /** The promise's value, or `halted` as soon as stop() is called. */
   const guard = <T>(promise: Promise<T>): Promise<T | Halted> => Promise.race([promise, halting])
   const wait = (ms: number) => guard(effects.sleep(ms / speed))
+
+  /** Says no from the moment this run is stopped: what waits inside an effect asks it before it acts. */
+  function live(): () => boolean {
+    const current = run
+    return () => current === run
+  }
 
   /** The step's element once it is there and takes what the step does to it, or why it never did. */
   async function find(step: PlacedStep): Promise<{ element: Element } | Failure | Halted> {
@@ -140,21 +147,23 @@ export function createDriver<Element>(effects: DriveEffects<Element>, options: D
             if ((await wait(pace.char)) === halted) return halted
           }
         } else if ((await wait(pace.click)) === halted) return halted
-        const refusal = await guard(effects.fill(element, step.value))
+        const refusal = await guard(effects.fill(element, step.value, live()))
         if (refusal !== undefined) return refusal
         return (await wait(pace.char)) === halted ? halted : undefined
       }
-      case 'pause':
-        return (await guard(effects.pause(element, step))) === halted ? halted : undefined
+      case 'pause': {
+        const answer = await guard(effects.pause(element, step))
+        return answer === halted ? halted : answer === 'go' ? undefined : guard(answer())
+      }
       case 'click': {
-        if (needsPause(effects.inspect(element), effects.bound, options.unattended)) {
-          const answer = await guard(effects.pause(element, step))
-          if (answer === halted) return halted
-          if (answer === 'target') return undefined // the user clicked it themselves
-        } else if ((await wait(pace.click)) === halted) {
-          return halted
-        }
-        return guard(effects.click(element))
+        const asks = needsPause(effects.inspect(element), effects.bound, options.unattended)
+        const answer = await (asks ? guard(effects.pause(element, step)) : wait(pace.click))
+        if (answer === halted) return halted
+        if (typeof answer === 'function') return guard(answer()) // the user clicked it themselves
+        // A list that moved: what is pressed is what the ring stood at. A Yes was about that one only.
+        const now = effects.query(step.target)
+        if (now !== null && (now === element || effects.same(element, now))) return guard(effects.click(now, live()))
+        return asks ? { why: 'moved', name: selectorOf(step.target) } : perform(step)
       }
     }
   }

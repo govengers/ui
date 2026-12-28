@@ -11,7 +11,7 @@ export interface AgentAction {
   params?: Record<string, string>
   /** The page that offers it, `<area>.<page>`. */
   page: string
-  /** True when it changes data: drive mode pauses on its submit (D27). */
+  /** Whether it changes data. Only `false` lets drive mode press it without asking first (D27, D52): left out counts as true. */
   mutating?: boolean
 }
 
@@ -58,6 +58,15 @@ export type PlacedStep = Exclude<DriveStep, { kind: 'navigate' }>
 export interface DrivePlan {
   goal: string
   steps: DriveStep[]
+}
+
+/**
+ * Where a plan stands for the person who follows it, counted in steps with a `say`: one without a word
+ * belongs to the spoken step before it.
+ */
+export function placeOf(plan: DrivePlan, index: number): { n: number; total: number } {
+  const spoken = plan.steps.flatMap((step, position) => (step.say ? [position] : []))
+  return { n: Math.max(1, spoken.filter(position => position <= index).length), total: Math.max(1, spoken.length) }
 }
 
 export function selectorOf(target: DriveTarget): string {

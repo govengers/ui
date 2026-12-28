@@ -87,7 +87,7 @@ useShortcuts(() => t('ui.shortcutsEverywhere'), () => [
   { keys: 'c', label: t('projects.frame.newIssue'), run: () => create() },
   ...open.map(({ name, key }) => ({ keys: `g ${key}` as Keys, label: t('projects.nav.goTo', { area: t(`projects.nav.${name}`) }), run: () => void router.push(to(name)!) })),
 ])
-useAgentAction({ name: 'createIssue', page: 'everywhere', description: 'Opens the form for a new issue' }, () => create())
+useAgentAction({ name: 'createIssue', page: 'everywhere', description: 'Opens the form for a new issue', mutating: false }, () => create())
 </script>
 
 <template>

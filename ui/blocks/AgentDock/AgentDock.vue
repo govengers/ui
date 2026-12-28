@@ -130,7 +130,7 @@ function repeat(text = messages.value.filter((message) => message.role === 'user
 
 // Guide and drive, one plan at a time. The shell collapses the dock while one runs (AppShell
 // dockCollapsed), so that the plan reaches the page.
-const { run, running, showing, driving, start, step, ended, takeOver, resume } = usePlans((now) => emit('running', now), () => props.unattended)
+const { run, running, showing, driving, start, step, asks, ended, takeOver, resume } = usePlans((now) => emit('running', now))
 const runOf = (id: string) => (run.value?.id === id ? run.value : undefined)
 /** The one line that is left of the dock on a phone while a plan runs. */
 const strip = computed(() => {
@@ -221,7 +221,7 @@ onBeforeUnmount(() => {
       <template v-if="planOf" #tools><AgentModes v-model="mode" /></template>
     </Composer>
     <Tour :plan="showing" @step="step" @done="ended('done')" @close="ended('stopped')" />
-    <AgentCursor ref="cursor" :plan="driving" :unattended="unattended" @navigate="emit('navigate', $event)" @step="step" @done="ended('done')" @stopped="ended('stopped')" @error="ended('failed', $event)" />
+    <AgentCursor ref="cursor" :plan="driving" :unattended="unattended" @navigate="emit('navigate', $event)" @step="step" @asks="asks" @done="ended('done')" @stopped="ended('stopped')" @error="ended('failed', $event)" />
   </section>
 </template>
 

@@ -11,12 +11,13 @@ export interface Refusal {
   hint?: string | undefined
 }
 
-/** Of a whole step: the control refused, it was never there to try, or trying it threw. */
-export type Failure = Refusal | { why: 'missing' | 'own' | 'broke'; name: string }
+/** Of a whole step: the control refused, it was never there to try, another one stands there than the person was asked about, or trying it threw. */
+export type Failure = Refusal | { why: 'missing' | 'own' | 'moved' | 'broke'; name: string }
 
 const sentences: Record<Failure['why'], string> = {
   missing: 'ui.planFailed',
   own: 'ui.planOwn',
+  moved: 'ui.planMoved',
   broke: 'ui.planBroke',
   disabled: 'ui.planDisabled',
   readOnly: 'ui.planReadOnly',

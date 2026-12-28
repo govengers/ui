@@ -109,7 +109,7 @@ const go = (number: number): unknown => router.replace(to('cycle', { params: { n
 watch(() => [report.value?.number, report.value?.state] as const, ([number, state], [before, was]) => {
   if (number !== undefined && number === before && was === 'current' && state === 'next') void go(number - 1)
 })
-useAgentAction({ name: 'closeCycle', page: 'cycle', description: 'Opens the question what becomes of the open issues when the cycle is closed' }, () => { closing.value = true })
+useAgentAction({ name: 'closeCycle', page: 'cycle', description: 'Opens the question what becomes of the open issues when the cycle is closed', mutating: false }, () => { closing.value = true })
 </script>
 
 <template>

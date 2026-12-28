@@ -1,6 +1,8 @@
 // The steps an agent message shows (D110): what the agent did or is doing on the server, or what
 // "Do it" will do on screen.
-import type { DrivePlan } from '../../agent/types'
+import { placeOf, type DrivePlan } from '../../agent/types'
+
+export { placeOf }
 
 export type StepStatus = 'waiting' | 'running' | 'done' | 'failed' | 'declined'
 
@@ -43,12 +45,6 @@ export interface PlanRun {
   why?: string | undefined
 }
 
-
-/** Where a started plan is, counted in steps with a `say`. One without a word belongs to the spoken step before it. */
-export function placeOf(plan: DrivePlan, index: number): { n: number; total: number } {
-  const spoken = plan.steps.flatMap((step, position) => (step.say ? [position] : []))
-  return { n: Math.max(1, spoken.filter(position => position <= index).length), total: Math.max(1, spoken.length) }
-}
 
 /** A plan as steps: those with a `say`, as far as "Do it" got with them. */
 export function planSteps(plan: DrivePlan, run?: Pick<PlanRun, 'index' | 'state'>): AgentStep[] {

@@ -200,8 +200,9 @@ test('a step that waits for the person says so and turns nothing', async () => {
   const view = await mountDock({ planOf: (message: Message) => (message.id === 'msg-2' ? asking : undefined) })
   const row = () => view.root.querySelector('.ui-agent-plan__row')
   button(view, 'Do it')?.click()
-  await settle()
-  expect(row()?.querySelector('.ui-agent-plan__state')?.textContent?.trim()).toBe('Step 1 of 2: your turn')
+  // Only once the pointer is there.
+  for (let tries = 0; tries < 40 && !row()?.textContent?.includes('your turn'); tries += 1) await new Promise(resolve => setTimeout(resolve, 50))
+  expect(row()?.querySelector('.ui-agent-plan__state')?.textContent?.trim()).toEndWith('Step 1 of 2: your turn')
   expect(row()?.querySelector('[data-busy]')).toBeNull()
 })
 

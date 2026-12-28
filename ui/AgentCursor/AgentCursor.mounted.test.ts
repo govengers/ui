@@ -59,14 +59,15 @@ function stage(html: string, first: DrivePlan, more: Record<string, unknown> = {
   document.body.append(page)
   const plan = shallowRef<DrivePlan | null>(first)
   const told: string[] = []
+  const asked: boolean[] = []
   const cursor = ref<{ stop(): void; resume(): void }>()
   const view = mount(AgentCursor as Component, () => ({
-    ref: cursor, plan: plan.value, speed: 1000, onDone: () => told.push('done'), onStopped: (at: number) => told.push(`stopped ${at}`), onError: (message: string) => told.push(message), ...more,
+    ref: cursor, plan: plan.value, speed: 1000, onDone: () => told.push('done'), onStopped: (at: number) => told.push(`stopped ${at}`), onError: (message: string) => told.push(message), onAsks: (waiting: boolean) => asked.push(waiting), ...more,
   }))
   const bubble = () => document.querySelector('.ui-spotlight__bubble')
   const press = (label: string) => [...bubble()?.querySelectorAll('button') ?? []].find(button => (button.textContent || button.getAttribute('aria-label') || '').trim() === label)!.click()
   const wait = async (ms = 60) => { await new Promise(resolve => setTimeout(resolve, ms)); await settle() }
-  return { page, plan, told, view, cursor, bubble, press, wait }
+  return { page, plan, told, asked, view, cursor, bubble, press, wait }
 }
 const pay: DrivePlan = { goal: 'x', steps: [{ kind: 'click', target: { action: 'pay' }, say: 'Pay 1,840.00 EUR to Lindqvist Boats?' }] }
 const buttons = '<button data-action="pay">Pay now</button><button data-action="hold">Hold back</button>'
@@ -110,6 +111,69 @@ test('Escape stops the plan and nothing else; Continue takes it up where it stop
   press('Continue')
   await wait()
   expect(bubble()?.textContent).toContain('Pay 1,840.00 EUR')
+})
+
+test('the person presses the button itself: the same answer counts, and a refused one is not done', async () => {
+  const { page, told, asked, wait } = stage(buttons, pay)
+  const button = page.querySelector('button')!
+  button.addEventListener('click', () => {
+    button.setAttribute('aria-busy', 'true')
+    setTimeout(() => {
+      button.removeAttribute('aria-busy')
+      page.insertAdjacentHTML('beforeend', '<p role="alert">The bank did not take it.</p>')
+    }, 100)
+  })
+  await wait()
+  expect(asked).toEqual([true])
+  button.click()
+  await wait(30)
+  expect([told, asked]).toEqual([[], [true, false]])
+  await wait(300)
+  expect(told).toEqual(['Pay now: The bank did not take it.'])
+})
+
+test('one filled button leads: beside a filled one the answer in the line is not filled', async () => {
+  for (const [variant, own] of [['primary', 'secondary'], ['secondary', 'primary']]) {
+    const { bubble, wait, view, page } = stage(`<button data-variant="${variant}" data-action="pay">Pay now</button>`, pay)
+    await wait()
+    expect(bubble()?.querySelector('[data-answer]')?.getAttribute('data-variant')).toBe(own)
+    view.unmount()
+    page.remove()
+  }
+})
+
+const field = '<label>City <input name="city"></label><button data-action="save">Save</button>'
+const city: DrivePlan = { goal: 'x', steps: [{ kind: 'fill', target: { field: 'city' }, value: 'Fulda an der Fulda, Hessen, Germany', say: 'The city' }, { kind: 'click', target: { action: 'save' }, say: 'Save it?' }] }
+
+test('Continue leaves what the person has written meanwhile, and takes up what they have not touched', async () => {
+  for (const own of ['Kassel', undefined]) {
+    const { page, told, bubble, press, wait, cursor, view } = stage(field, city, { speed: 1 })
+    const input = page.querySelector('input')!
+    await wait(300)
+    cursor.value!.stop()
+    await wait()
+    expect(told).toEqual(['stopped 0'])
+    expect(input.value.length).toBeLessThan(35)
+    if (own) input.value = own
+    press('Continue')
+    await wait(own ? 200 : 2200)
+    expect(input.value).toBe(own ?? 'Fulda an der Fulda, Hessen, Germany')
+    if (own) expect(bubble()?.textContent).toContain('Save it?')
+    view.unmount()
+    page.remove()
+  }
+})
+
+test('a plan that is taken away while it runs leaves nothing: no Continue, and no word of having stopped', async () => {
+  const { page, plan, told, bubble, wait, cursor } = stage(buttons, pay)
+  let paid = 0
+  page.addEventListener('click', () => { paid += 1 })
+  await wait()
+  plan.value = null
+  await wait()
+  cursor.value!.resume()
+  await wait()
+  expect([bubble(), told, paid]).toEqual([null, [], 0])
 })
 
 test('whoever takes the plan away says how it ended: no card stays', async () => {

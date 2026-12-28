@@ -197,11 +197,11 @@ function step(from: Element | null, back: boolean): boolean {
   return true
 }
 
-/** Puts the focus on the primary button, else on the bubble: AgentCursor calls it when it needs an answer. */
+/** Puts the focus on the button that answers (`data-answer`), else the primary one, else on the bubble: AgentCursor calls it when it needs an answer. */
 function focus(): void {
   if (!document.hasFocus()) return
-  const primary = bubble.value?.querySelector<HTMLElement>('[data-variant="primary"]')
-  ;(primary ?? bubble.value)?.focus({ preventScroll: true })
+  const answer = ['[data-answer]', '[data-variant="primary"]'].map(selector => bubble.value?.querySelector<HTMLElement>(selector)).find(Boolean)
+  ;(answer ?? bubble.value)?.focus({ preventScroll: true })
 }
 
 /** The agent presses: the pointer dips and the ring closes, for as long as `--ui-duration-fast`. */

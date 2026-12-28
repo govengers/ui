@@ -14,14 +14,15 @@ import AgentCursor from './AgentCursor.vue'
 
 // ---- a customer list with a dialog ----
 const customers = ref([
-  { id: 'C-1181', name: 'Brückner Treppenbau', city: 'Kassel', terms: '14 days' },
-  { id: 'C-1176', name: 'Lindqvist Boats', city: 'Bremen', terms: '30 days' },
-  { id: 'C-1169', name: 'Osterloh & Sohn', city: 'Göttingen', terms: '14 days' },
+  { id: 'C-1181', name: 'Brückner Treppenbau', city: 'Kassel', terms: '14 days', monthly: false },
+  { id: 'C-1176', name: 'Lindqvist Boats', city: 'Bremen', terms: '30 days', monthly: true },
+  { id: 'C-1169', name: 'Osterloh & Sohn', city: 'Göttingen', terms: '14 days', monthly: false },
 ])
 const columns: TableColumn[] = [
   { key: 'name', label: 'Name' },
   { key: 'city', label: 'City', hideOnPhone: true },
   { key: 'terms', label: 'Terms' },
+  { key: 'monthly', label: 'Invoice', hideOnPhone: true },
 ]
 const search = ref('')
 const found = computed(() => customers.value.filter(({ name }) => name.toLowerCase().includes(search.value.trim().toLowerCase())))
@@ -30,7 +31,7 @@ const customer = reactive({ name: '', city: '', terms: null as string | null, st
 const terms = ['14 days', '30 days', 'In advance'].map(label => ({ value: label, label }))
 
 function create() {
-  customers.value = [{ id: `C-${1182 + customers.value.length - 3}`, name: customer.name, city: customer.city, terms: customer.terms ?? '14 days' }, ...customers.value]
+  customers.value = [{ id: `C-${1182 + customers.value.length - 3}`, name: customer.name, city: customer.city, terms: customer.terms ?? '14 days', monthly: customer.statement }, ...customers.value]
   search.value = ''
   adding.value = false
 }
@@ -45,18 +46,24 @@ useAgentAction({ name: 'createCustomer', description: 'Creates a customer', page
 const create1: DrivePlan = {
   goal: 'Add Hartwig Metallbau from Fulda, 30 days',
   steps: [
-    { kind: 'fill', target: { field: 'search' }, value: 'Hartwig', say: 'Is Hartwig Metallbau there already?' },
-    { kind: 'click', target: { action: 'newCustomer' }, say: 'No. Opening a new customer' },
-    { kind: 'fill', target: { field: 'name' }, value: 'Hartwig Metallbau', say: 'The name, as on the letter' },
-    { kind: 'fill', target: { field: 'city' }, value: 'Fulda', say: 'The city' },
-    { kind: 'fill', target: { field: 'terms' }, value: '30 days', say: 'Pays within 30 days' },
-    { kind: 'fill', target: { field: 'statement' }, value: 'true', say: 'Wants one invoice a month' },
+    { kind: 'fill', target: { field: 'search' }, value: 'Hartwig', say: 'Looking whether Hartwig is a customer already' },
+    { kind: 'click', target: { action: 'newCustomer' }, say: 'Not yet, so this opens a new one' },
+    { kind: 'fill', target: { field: 'name' }, value: 'Hartwig Metallbau', say: 'As it stands on their letter' },
+    { kind: 'fill', target: { field: 'city' }, value: 'Fulda', say: 'From the address of the letter' },
+    { kind: 'fill', target: { field: 'terms' }, value: '30 days', say: 'They ask for 30 days' },
+    { kind: 'fill', target: { field: 'statement' }, value: 'true', say: 'And for one invoice a month' },
     { kind: 'click', target: { action: 'createCustomer' }, say: 'This adds Hartwig Metallbau to your customers. Is everything right?' },
+    { kind: 'spotlight', target: { selector: '[data-page="customers.list"] [data-key="C-1182"]' }, say: 'Hartwig Metallbau is a customer now, with the number C-1182' },
   ],
 }
 const plan = shallowRef<DrivePlan | null>(null)
-/** A fresh copy starts it again, also while it runs. */
-const play = () => { plan.value = { ...create1 } }
+/** A fresh copy starts it again, also while it runs; without Hartwig, or the look for him would find him. */
+function play(): void {
+  customers.value = customers.value.filter(({ name }) => name !== 'Hartwig Metallbau')
+  search.value = ''
+  adding.value = false
+  plan.value = { ...create1 }
+}
 onMounted(play)
 
 // ---- a step that cannot be done ----
@@ -78,6 +85,7 @@ const shipping = shallowRef<DrivePlan | null>(null)
         <Button data-action="newCustomer" @click="open"><template #icon><Icon name="plus" /></template>New customer</Button>
       </div>
       <Table :columns="columns" :rows="found" row-key="id" caption="Customers">
+        <template #cell-monthly="{ row }">{{ row.monthly ? 'Once a month' : 'With each order' }}</template>
         <template #empty>No customer matches "{{ search }}"</template>
       </Table>
       <p data-agent-ui><Button variant="ghost" @click="play"><template #icon><Icon name="play" /></template>Play it again</Button></p>

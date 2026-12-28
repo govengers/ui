@@ -2,19 +2,10 @@
 // it to the AgentCursor. One at a time; where it stands and how it ended stays known, so its answer can
 // say so and offer to go on.
 import { computed, onBeforeUnmount, shallowRef, useTemplateRef, watch } from 'vue'
-import { needsPause } from '../../AgentCursor/cursor'
-import { findAction } from '../../agent/registry'
-import type { DrivePlan, DriveStep } from '../../agent/types'
+import type { DrivePlan } from '../../agent/types'
 import type { PlanRun } from './steps'
 
-/** Whether the cursor will stop at a step for the person, by the rule it goes by itself. */
-function asksAt(step: DriveStep | undefined, unattended: readonly string[] | undefined): boolean {
-  if (step?.kind !== 'click') return step?.kind === 'pause'
-  return needsPause({ action: 'action' in step.target ? step.target.action : undefined, submits: false, own: false }, findAction, unattended)
-}
-
-/** `unattended`: the actions it may press without asking. */
-export function usePlans(tell: (running: boolean) => void, unattended: () => readonly string[] | undefined) {
+export function usePlans(tell: (running: boolean) => void) {
   const run = shallowRef<PlanRun>()
   const showing = shallowRef<DrivePlan | null>(null)
   const driving = shallowRef<DrivePlan | null>(null)
@@ -28,7 +19,11 @@ export function usePlans(tell: (running: boolean) => void, unattended: () => rea
     run.value = { id, plan, way, index: 0, state: 'running' }
   }
   function step(index: number): void {
-    if (run.value) run.value = { ...run.value, index, state: 'running', asks: run.value.way === 'do' && asksAt(run.value.plan.steps[index], unattended()), why: undefined }
+    if (run.value) run.value = { ...run.value, index, state: 'running', asks: false, why: undefined }
+  }
+  /** The cursor stands at the button and waits for a yes, or has it. */
+  function asks(waiting: boolean): void {
+    if (run.value) run.value = { ...run.value, asks: waiting }
   }
   function ended(state: Exclude<PlanRun['state'], 'running'>, why?: string): void {
     showing.value = null // the cursor keeps its plan: it can go on with it
@@ -49,5 +44,5 @@ export function usePlans(tell: (running: boolean) => void, unattended: () => rea
     if (running.value) tell(false)
   })
 
-  return { run, running, showing, driving, start, step, ended, takeOver, resume }
+  return { run, running, showing, driving, start, step, asks, ended, takeOver, resume }
 }

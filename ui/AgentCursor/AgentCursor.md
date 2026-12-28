@@ -49,7 +49,7 @@ Do not load:
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `plan` | `DrivePlan \| null` | required | a new plan starts at step 1; `null` stops and clears the screen |
+| `plan` | `DrivePlan \| null` | required | a new plan starts at step 1; `null` ends it without a word and clears the screen: no `stopped`, no Continue |
 | `speed` | `number` | `1` | 1 is human pace: 40 ms per letter, 2 s for a long text, 500 ms before a click |
 | `unattended` | `string[]` | none | mutating actions whose click runs without a question, from `DESIGN.md` |
 
@@ -63,6 +63,7 @@ None.
 |-------|---------|------|
 | `step` | `index: number` | a step starts |
 | `navigate` | `path: string` | a `navigate` step; push the route (`router.push`) |
+| `asks` | `waiting: boolean` | it stands at a button and waits for the person; `false` once they answered. A `step` or an end takes it back, too |
 | `done` | none | the last step went through |
 | `stopped` | `index: number` | "Take over", Escape, `stop()`, or the person used the page |
 | `error` | `message: string` | a step did not go through; the sentence it shows at the field |
@@ -70,7 +71,8 @@ None.
 ## Exposes
 
 `stop()` and `resume()`. `resume()` runs the plan from the step it stopped at; if that step's target is
-gone since, it begins at the click or the page that brings it back.
+gone since, it begins at the click or the page that brings it back. A field in which the person has written
+something of their own since they took over keeps it: the plan goes on behind it.
 
 ## Steps
 
@@ -103,13 +105,15 @@ What asks first is read from the element that gets the click, not from how the p
 
 | The element | The click |
 |-------------|-----------|
-| carries or sits in a `data-action` | asks, unless the page bound that action with `useAgentAction` and declared it not mutating, or it is in `unattended`; an action no page bound counts as mutating |
+| carries or sits in a `data-action` | asks, unless the page bound that action with `useAgentAction` and declared `mutating: false`, or it is in `unattended`; an action no page bound, or that says nothing about it, counts as mutating |
 | has no action and submits a form | asks |
 | anything else | runs |
 | sits in `data-agent-ui` | the plan fails, a `fill` too |
 
-A press by the person on the button it waits at counts as yes and is not repeated. A step that did
-nothing never counts as done: a disabled button gets 2 s, a form that refuses says which field and why,
+A press by the person on the button it waits at counts as yes, is not repeated, and is done only when the
+page took it. Where that button is filled, the answer in the line is not: one of the two leads. When another
+record has come under the ring by the time of the yes, nothing is pressed and the line says so; Retry asks
+again. A step that did nothing never counts as done: a disabled button gets 2 s, a form that refuses says which field and why,
 a field that did not keep its value fails. A press waits for the answer of the server, up to 30 s, and what
 the server refused stands there in its own words. Plans come from the server-side agent on the message; the
 cursor only carries them out.
@@ -117,7 +121,7 @@ cursor only carries them out.
 ## Messages
 
 `ui.positionOf`, `ui.stepOf`, `ui.takeOver`, `ui.continue`, `ui.done`, `ui.retry`, `ui.close`, `ui.confirmStep`,
-`ui.planLooking`, `ui.planStopped`, `ui.planFailed`, `ui.planOwn`, `ui.planDisabled`, `ui.planReadOnly`,
+`ui.planLooking`, `ui.planStopped`, `ui.planFailed`, `ui.planOwn`, `ui.planMoved`, `ui.planDisabled`, `ui.planReadOnly`,
 `ui.planOption`, `ui.planUnsupported`, `ui.planUnchanged`, `ui.planInvalid`, `ui.planUnanswered`,
 `ui.planBroke`.
 
@@ -127,6 +131,8 @@ cursor only carries them out.
   stops the plan.
 - Bind the page's actions with `useAgentAction` (`mutating: false` for a filter or a sort), or every one
   of them asks first.
+- Steps are counted as the dock counts them: those with a `say`; one without belongs to the one before it.
+- Give rows a `data-key` (`Table` does): a row drawn anew is then known as the same one.
 - A mutating control that is neither a submit nor inside a `data-action` runs without a question: nothing
   on it says what it does. Give every mutating control its `data-action`.
 - A `fill` never asks. A field that saves on change, such as a status in a row, is written at once: let a

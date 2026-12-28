@@ -26,12 +26,25 @@ export function spelled(element: HTMLElement): boolean {
   return control instanceof HTMLInputElement && ['text', 'search', 'email', 'tel', 'url', 'password'].includes(control.type)
 }
 
+/** What keeps the form from being sent, read before the press: the browser holds the press back then. */
+function unsent(control: HTMLElement): Refusal | undefined {
+  const form = isSubmit(control) ? control.form : null
+  return form && !form.noValidate && !form.checkValidity() ? fieldRefusal(form.querySelector<HTMLInputElement>(':invalid:not(fieldset)')) : undefined
+}
+
+/** The person presses it themselves: call it while they do, the answer says what became of it. */
+export function pressed(element: HTMLElement): () => Promise<Refusal | undefined> {
+  const control = controlOf(element)
+  const refusal = unsent(control)
+  return refusal ? async () => refusal : answerTo(control)
+}
+
 /** A real click, and what became of it. */
 export async function press(element: HTMLElement): Promise<Refusal | undefined> {
   const control = controlOf(element)
-  const form = isSubmit(control) ? control.form : null
   // Asked before the click, or the browser's own bubble would cover what the page says.
-  if (form && !form.noValidate && !form.checkValidity()) return fieldRefusal(form.querySelector<HTMLInputElement>(':invalid:not(fieldset)'))
+  const refusal = unsent(control)
+  if (refusal) return refusal
   const answer = answerTo(control)
   // As under a finger: a dialog that opens now knows where the focus goes back to.
   control.focus({ preventScroll: true })
@@ -60,18 +73,29 @@ export function spell(element: HTMLElement, value: string): void {
   write(control, value)
 }
 
-/** Gives a control its value and reads it back: what the page did not keep was not done. */
-export async function fill(element: HTMLElement, value: string): Promise<Refusal | undefined> {
+/** What a control holds, in the words `fill` takes. */
+export function valueOf(element: HTMLElement): string {
+  const control = controlOf(element)
+  if (control.matches('[type="checkbox"], [type="radio"], [role="switch"], [role="checkbox"]')) return String(ticked(control))
+  return control.matches(picker) ? short(control.textContent) : textOf(control)
+}
+
+/**
+ * Gives a control its value and reads it back: what the page did not keep was not done. `live` says no
+ * once the person took over: nothing is chosen for them any more.
+ */
+export async function fill(element: HTMLElement, value: string, live = (): boolean => true): Promise<Refusal | undefined> {
   const control = controlOf(element)
   const name = nameOf(control)
   if (control instanceof HTMLSelectElement) return select(control, value)
   if (control instanceof HTMLInputElement && control.type === 'radio') return radio(control, value)
   if (control.matches('[type="checkbox"], [role="switch"], [role="checkbox"]')) return tick(control, value)
-  if (control.matches(picker)) return pick(control, value)
+  if (control.matches(picker)) return pick(control, value, live)
   const before = short(textOf(control))
   spell(control, value)
   const chooses = control.getAttribute('role') === 'combobox'
-  if (chooses) await choose(() => document.getElementById(control.getAttribute('aria-controls') ?? ''), value)
+  if (chooses) await choose(() => document.getElementById(control.getAttribute('aria-controls') ?? ''), value, live)
+  if (!live()) return undefined
   control.dispatchEvent(new Event('change', { bubbles: true }))
   // Left as a person leaves it: some fields put back what they do not know only then.
   control.blur()
@@ -134,10 +158,11 @@ const patience = 2000
  * stand for a value carry it (`data-value`, as in Combobox); a list of commands does not and is left alone,
  * because choosing there would run something. Answers the entry it took.
  */
-async function choose(listbox: () => Element | null | undefined, value: string): Promise<HTMLElement | undefined> {
+async function choose(listbox: () => Element | null | undefined, value: string, live: () => boolean): Promise<HTMLElement | undefined> {
   const wanted = short(value).toLocaleLowerCase()
   for (let waited = 0; waited < patience; waited += 50) {
     await new Promise(resolve => setTimeout(resolve, 50))
+    if (!live()) return undefined
     const options = [...listbox()?.querySelectorAll<HTMLElement>('[role="option"]:not([aria-disabled="true"])') ?? []]
     if (options.length > 0 && options.every(option => option.dataset['value'] === undefined)) return undefined
     // The list may still be the one of the letters before: then none of it fits.
@@ -155,15 +180,16 @@ async function choose(listbox: () => Element | null | undefined, value: string):
 }
 
 /** Opens the list of a picker, looks for the value as a person would, and closes it again. */
-async function pick(control: HTMLElement, value: string): Promise<Refusal | undefined> {
+async function pick(control: HTMLElement, value: string, live: () => boolean): Promise<Refusal | undefined> {
   const isOpen = (): boolean => control.getAttribute('aria-expanded') === 'true'
   const panel = control.parentElement!
   if (!isOpen()) control.click()
   await settled()
   const field = panel.querySelector<HTMLInputElement>('input[role="combobox"]')
   if (field) write(field, value)
-  const taken = await choose(() => panel.querySelector('[role="listbox"]'), value)
+  const taken = await choose(() => panel.querySelector('[role="listbox"]'), value, live)
   await settled()
+  if (!live()) return undefined
   if (isOpen()) control.click()
   // It is named with what is chosen: "Status: Open".
   return taken ? undefined : { why: 'option', name: nameOf(control).replace(/:.*$/, ''), value }

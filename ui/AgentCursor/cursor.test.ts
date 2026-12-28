@@ -12,7 +12,7 @@ const plain: Clicked = { action: undefined, submits: false, own: false }
  * Effects over a fake screen of selectors; every call is logged, sleeps resolve at once. `facts`
  * says what an element is when its selector does not (a selector or a field on a button).
  */
-function screen(present: string[], answer: 'go' | 'target' = 'go', facts: Record<string, Partial<Clicked>> = {}, more: Partial<DriveEffects<string>> = {}) {
+function screen(present: string[], answer: 'go' | 'target' = 'go', facts: Record<string, Partial<Clicked>> = {}, more: Partial<DriveEffects<string>> = {}, told?: Refusal) {
   const log: string[] = []
   let release: (() => void) | undefined
   const effects: DriveEffects<string> = {
@@ -30,8 +30,9 @@ function screen(present: string[], answer: 'go' | 'target' = 'go', facts: Record
     navigate: async path => { log.push(`navigate ${path}`) },
     pause: (element, { say }) => {
       log.push(`pause ${element} ${say}`)
-      return answer === 'go' ? Promise.resolve('go') : new Promise(resolve => { release = () => resolve('target') })
+      return answer === 'go' ? Promise.resolve('go') : new Promise(resolve => { release = () => resolve(async () => told) })
     },
+    same: () => false,
     bound: action => declared[action],
     ...more,
   }
@@ -81,6 +82,41 @@ describe('drive engine', () => {
     release()
     expect(await running).toEqual({ kind: 'done' })
     expect(log.filter(line => line.startsWith('click'))).toEqual([])
+  })
+
+  test('a click by the user counts as done only when the page took it', async () => {
+    const told: Refusal = { why: 'invalid', name: 'Create customer', hint: 'The name is taken.' }
+    const { effects, release } = screen(['[data-action="createCustomer"]'], 'target', {}, {}, told)
+    const running = createDriver(effects).run({ goal: 'x', steps: [plan.steps[3]!] })
+    await new Promise(resolve => setTimeout(resolve, 0))
+    release()
+    expect(await running).toEqual({ kind: 'error', step: 0, failure: told })
+  })
+
+  test('stopped while the pointer still dips: the press asks once more and is told no', async () => {
+    let dipped = (): void => {}
+    const pressed: string[] = []
+    const { effects } = screen([at], 'go', {}, { click: async (element, live) => { await new Promise<void>(resolve => { dipped = resolve }); if (live()) pressed.push(element); return undefined } })
+    const driver = createDriver(effects)
+    const running = driver.run(save)
+    await new Promise(resolve => setTimeout(resolve, 0))
+    driver.stop()
+    dipped()
+    expect(await running).toEqual({ kind: 'stopped', step: 0 })
+    expect(pressed).toEqual([])
+  })
+
+  test('another record stands there by the time of the yes: nothing is pressed; the same one drawn anew is', async () => {
+    const steps: DrivePlan['steps'] = [{ kind: 'click', target: { action: 'deleteCustomer' }, say: 'Delete Hartwig?' }]
+    let now = 'row 1'
+    const moving = { query: () => now, inspect: () => ({ ...plain, action: 'deleteCustomer' }), pause: async () => { now = 'row 2'; return 'go' as const } }
+    const other = screen([], 'go', {}, moving)
+    expect(await createDriver(other.effects).run({ goal: 'x', steps })).toEqual({ kind: 'error', step: 0, failure: { why: 'moved', name: '[data-action="deleteCustomer"]' } })
+    expect(other.log.filter(line => line.startsWith('click'))).toEqual([])
+    now = 'row 1'
+    const anew = screen([], 'go', {}, { ...moving, same: () => true })
+    expect(await createDriver(anew.effects).run({ goal: 'x', steps })).toEqual({ kind: 'done' })
+    expect(anew.log).toContain('click row 2')
   })
 
   test('stop ends the plan between steps and inside a pause', async () => {
@@ -163,13 +199,13 @@ describe('drive engine', () => {
     expect(from).toEqual([0, 1, 2])
   })
 
-  test('D52: only a bound, non-mutating action or an unattended one runs without a pause', () => {
+  test('D52: only an action declared not mutating or an unattended one runs without a pause', () => {
     const bound = (action: string) => ({ ...declared, sort: {} } as typeof declared)[action]
     const on = (action: string): Clicked => ({ ...plain, action })
     expect(needsPause(on('createCustomer'), bound)).toBe(true)
     expect(needsPause(on('unknownAction'), bound)).toBe(true)
     expect(needsPause(on('filter'), bound)).toBe(false)
-    expect(needsPause(on('sort'), bound)).toBe(false)
+    expect(needsPause(on('sort'), bound)).toBe(true) // bound, and says nothing about it
     expect(needsPause(on('createCustomer'), bound, ['createCustomer'])).toBe(false)
     expect(needsPause(on('unknownAction'), bound, ['unknownAction'])).toBe(false)
     expect(needsPause({ ...on('filter'), submits: true }, bound)).toBe(false) // a declared search form
