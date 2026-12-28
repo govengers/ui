@@ -124,7 +124,8 @@ useAgentAction(deleteCustomer, () => remove())
     <template v-else>
       <Banner v-if="customer?.status === 'onHold' && customer.note" variant="warning" live="off">{{ customer.note }}</Banner>
       <div class="record" data-panes>
-        <CustomerFigures :id="id" />
+        <!-- Before the first order there are none: two zeros would lead the page. -->
+        <CustomerFigures v-if="!customer || customer.lastOrderAt" :id="id" />
         <CustomerOrders :id="id" />
         <div class="details">
           <Skeleton v-if="pictures && !customer" shape="rect" class="details__picture" height="auto" />

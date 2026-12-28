@@ -123,8 +123,18 @@ test('to the next customer of the list: its name, its figures, and no form that 
   await settle(10)
   expect([view.title(), view.router.currentRoute.value.path, view.field('name')]).toEqual([all.find(({ id }) => id === 'cus-007')!.name, '/customers/cus-007', null])
   const { waiting } = await view.connection.query(live.customerFigures, { id: 'cus-007' })
-  expect(view.root.querySelector('.ui-figure')!.textContent).toContain(waiting.toLocaleString('en', { maximumFractionDigits: 0 }))
+  expect(view.root.querySelector('.ui-figure')!.textContent).toContain(waiting.toLocaleString('en', { minimumFractionDigits: Number.isInteger(waiting) ? 0 : 2 }))
   expect(view.root.querySelector('.ui-page-header a')!.getAttribute('href')).toContain('/customers?tab=active')
+})
+
+test('nobody who has not ordered yet is led by two zeros; the first order that is confirmed brings the figures', async () => {
+  const view = await open('/customers/cus-085')
+  expect(view.engine.store.tables.orders.some((order) => order.customerId === 'cus-085')).toBe(false)
+  expect([view.root.querySelector('.figures'), view.root.textContent!.includes('No orders yet')]).toEqual([null, true])
+  const draft = await view.connection.call(calls.createOrder, {}, { customerId: 'cus-085', lines: [{ article: view.engine.store.tables.orders[0]!.lines[0]!.article, quantity: 2 }] })
+  await view.connection.call(calls.confirmOrder, { id: draft.id }, undefined)
+  await until(() => view.root.querySelector('.figures'))
+  expect(view.root.querySelector('.figures')).not.toBeNull()
 })
 
 test('a note goes to the top of the activity', async () => {

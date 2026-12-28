@@ -22,8 +22,8 @@ export const messages = {
           why: 'Why', whyHint: 'Everybody who opens the customer reads it.',
         },
         figures: {
-          waiting: 'To be paid', noneWaiting: 'Nothing is due', waitingOrders: 'One order, in time | {n} orders, in time', late: 'One order, {days} late | {n} orders, the oldest {days} late',
-          revenue: 'Revenue', recent: '{amount} of it in the last 90 days', none: 'No order was paid yet', chart: 'Revenue per month', average: 'Per month', month: 'Month',
+          waiting: 'To be paid, net', noneWaiting: 'Nothing is due', waitingOrders: 'One order, in time | {n} orders, in time', late: 'One order, {days} late | {n} orders, the oldest {days} late',
+          revenue: 'Revenue, net', recent: '{amount} of it in the last 90 days', none: 'No order was paid yet', chart: 'Revenue per month', average: 'Per month', month: 'Month',
         },
         orders: {
           title: 'Orders', all: 'The one order | All {n} orders', empty: 'No orders yet', number: 'Order', placed: 'Placed', state: 'Status', total: 'Net total', late: 'Late',
@@ -67,8 +67,8 @@ export const messages = {
           why: 'Warum', whyHint: 'Das liest jeder, der den Kunden öffnet.',
         },
         figures: {
-          waiting: 'Offen', noneWaiting: 'Nichts ist fällig', waitingOrders: 'Eine Bestellung, in der Frist | {n} Bestellungen, in der Frist', late: 'Eine Bestellung, {days} überfällig | {n} Bestellungen, die älteste {days} überfällig',
-          revenue: 'Umsatz', recent: '{amount} davon in den letzten 90 Tagen', none: 'Noch keine Bestellung wurde bezahlt', chart: 'Umsatz pro Monat', average: 'Pro Monat', month: 'Monat',
+          waiting: 'Offen, netto', noneWaiting: 'Nichts ist fällig', waitingOrders: 'Eine Bestellung, in der Frist | {n} Bestellungen, in der Frist', late: 'Eine Bestellung, {days} überfällig | {n} Bestellungen, die älteste {days} überfällig',
+          revenue: 'Umsatz, netto', recent: '{amount} davon in den letzten 90 Tagen', none: 'Noch keine Bestellung wurde bezahlt', chart: 'Umsatz pro Monat', average: 'Pro Monat', month: 'Monat',
         },
         orders: {
           title: 'Bestellungen', all: 'Die eine Bestellung | Alle {n} Bestellungen', empty: 'Noch keine Bestellungen', number: 'Bestellung', placed: 'Bestellt am', state: 'Status', total: 'Netto', late: 'Überfällig',

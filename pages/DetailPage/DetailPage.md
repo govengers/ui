@@ -107,6 +107,7 @@ details: over them, between a phone and 64rem beside them.
 | State | Shows |
 |-------|-------|
 | loading | the head and every part in their shape, with their names |
+| no order yet | no figures: "No orders yet" leads |
 | `not_found`, also when somebody deletes it while it is open | "This customer does not exist" and the way back |
 | `forbidden` | that it is not for this person, and the way back |
 | the record failed | why, with Retry; nothing else |

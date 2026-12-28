@@ -17,6 +17,8 @@ const { t, locale } = useI18n({ useScope: 'global' })
 const { data, error, loading, retry } = useLive(live.customerFigures, () => ({ id: props.id }))
 
 const money = (value: number) => formatCurrency(value, locale.value, 'EUR', { maximumFractionDigits: 0 })
+/** To the cent, where there are any: this one is compared with the orders under it. */
+const exact = (value: number) => (Number.isInteger(value) ? money(value) : formatCurrency(value, locale.value, 'EUR'))
 const short = (value: number) => formatCurrency(value, locale.value, 'EUR', { maximumFractionDigits: 1, notation: 'compact' })
 const owed = computed(() => {
   const { waitingOrders: n = 0, lateDays = 0 } = data.value ?? {}
@@ -35,7 +37,7 @@ const average = computed(() => months.value.slice(0, -1).reduce((sum, { revenue 
 <template>
   <Card class="figures">
     <div class="row">
-      <Figure :class="{ late: data && data.lateDays > 0 }" :label="t('customers.detail.figures.waiting')" :value="data?.waiting ?? null" :format="money" :note="data && owed" :loading="loading" />
+      <Figure :class="{ late: data && data.lateDays > 0 }" :label="t('customers.detail.figures.waiting')" :value="data?.waiting ?? null" :format="exact" :note="data && owed" :loading="loading" />
       <Figure :label="t('customers.detail.figures.revenue')" :value="data?.revenue ?? null" :format="money" :note="data && earned" :loading="loading" />
       <!-- Nothing earned yet is said by the figure: there are no months to draw. -->
       <Chart v-if="loading || error || months.some(({ revenue }) => revenue > 0)" class="months" type="bar" size="sm" height="5rem" :label="t('customers.detail.figures.chart')" :by="t('customers.detail.figures.month')" :categories="categories" :series="[{ key: 'revenue', label: t('customers.detail.figures.revenue'), values: months.map(month => month.revenue) }]"
