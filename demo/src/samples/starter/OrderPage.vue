@@ -64,7 +64,7 @@ const steady = useSteady(() => step.value?.label)
       <div class="columns" data-panes>
         <Card :title="t('starter.order.lines')" as="section" :flush="order !== undefined">
           <OrderLines v-if="order" class="lines" :order="order" />
-          <Skeleton v-else :lines="6" />
+          <Skeleton v-else shape="row" lead="none" :lines="1" :count="4" />
         </Card>
         <Card :title="t('starter.order.customer')" as="section">
           <OrderCustomer v-if="order" :id="order.customerId" />
