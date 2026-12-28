@@ -208,7 +208,8 @@ async function take(browser: Browser, base: string, shot: Shot, options: Options
     await settle(page)
     if (response && response.status() >= 400) throw new Error(`the server answers ${response.status()}`)
     // geometricPrecision: the Linux browser rounds every glyph to a whole pixel without it, which spoils letter and word spacing.
-    await page.addStyleTag({ content: `html { text-rendering: geometricPrecision; } ${options.motion ? '' : stillStyle}` })
+    // Controls do not inherit it: what is typed would stand 1 px lower than the text beside it.
+    await page.addStyleTag({ content: `html, button, input, select, textarea { text-rendering: geometricPrecision; } ${options.motion ? '' : stillStyle}` })
     await page.waitForTimeout(Number(options.wait))
     const wanted = new URL(shot.path, `${base}/`).pathname.replace(/\/$/, '')
     const got = new URL(page.url()).pathname.replace(/\/$/, '')
