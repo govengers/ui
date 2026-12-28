@@ -47,6 +47,14 @@ describe('a change', () => {
     expect(offer()).toEqual([['Undone: “R-1 archived”', 'Redo', 'neutral', 10_000]])
     expect([history.undoable.value, history.redoable.value]).toEqual([undefined, 'R-1 archived'])
   })
+  test('can lead to where the thing went; taken back it leads nowhere', async () => {
+    const { history } = app()
+    await history.change({ text: 'R-1 filed in 2027', link: { text: '2027', to: '/2027' }, do: () => 1, undo: () => undefined })
+    expect(toasts[0]!.link).toEqual({ text: '2027', to: '/2027' })
+    toasts[0]!.action!.run()
+    await settle(2)
+    expect(toasts[0]!.link).toBeUndefined()
+  })
   test('that follows another replaces its offer; the keys reach both, the last one first', async () => {
     const { archived, put, offer, press } = app()
     await put('R-1')

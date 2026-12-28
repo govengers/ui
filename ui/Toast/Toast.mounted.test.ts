@@ -58,6 +58,17 @@ function onPage(): HTMLButtonElement {
   return control
 }
 
+test('words of the message lead to what it is about, and the toast stays', async () => {
+  await said({ message: 'Filed in Sites / North', link: { text: 'Sites / North', to: '/library/north' }, action: undo() })
+  const link = itemOf('Filed in Sites / North').querySelector('a')!
+  expect([link.textContent, link.getAttribute('href')]).toEqual(['Sites / North', '/library/north'])
+  press(link)
+  await pass(400)
+  expect(messages()).toEqual(['Filed in Sites / North'])
+  await said({ message: 'Said without it', link: { text: 'somewhere else', to: '/' } })
+  expect(itemOf('Said without it').querySelector('a')).toBeNull()
+})
+
 describe('the time it has', () => {
   test('is five seconds, then it goes', async () => {
     await said({ message: 'Saved' })

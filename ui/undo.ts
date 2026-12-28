@@ -15,6 +15,8 @@ export interface Change<T> {
   text: string
   /** What it says once that was taken back: "6 receipts restored". Without it: Undone: “6 receipts archived”. */
   undone?: string | undefined
+  /** Words of `text` that lead to what was changed, where it has left the screen: the folder it was filed in. */
+  link?: ToastOptions['link']
   /** What it says when it was refused: "6 receipts could not be archived". Without it: Not done: “6 receipts archived”. The reason stands below. */
   failed?: string | undefined
   /** Does it; also again after it was taken back, so it must not lead anywhere or close anything. */
@@ -46,6 +48,7 @@ interface Step {
   /** Its own for good, and higher than that of all before it. */
   number: number
   text: string
+  link: ToastOptions['link']
   undone: string | undefined
   /** Where it stands. Undefined while it is on its way for the first time. */
   at: Side | undefined
@@ -99,10 +102,10 @@ export function provideUndo(): Undo {
   const take = (item: ToastItem | undefined): void => { if (item && toasts.includes(item)) dismiss(item.id) }
   const press = (label: string, run: () => unknown): ToastOptions['action'] => ({ label: t(label), run: () => void run() })
 
-  function say(step: Step, message: string, action?: ToastOptions['action']): void {
+  function say(step: Step, message: string, action?: ToastOptions['action'], link?: ToastOptions['link']): void {
     take(refusals.get(step))
     refusals.delete(step)
-    offer = { step, item: put({ key: 'undo', message, action, duration: offered }) }
+    offer = { step, item: put({ key: 'undo', message, link, action, duration: offered }) }
   }
   function sayFailed(step: Step, message: string, reason: string, action?: ToastOptions['action']): void {
     if (offer?.step === step) take(offer.item)
@@ -110,7 +113,7 @@ export function provideUndo(): Undo {
     const item = put({ key: `undo-${step.number}`, variant: 'danger', action, ...(message === '' ? { message: reason } : { message, detail: reason }) })
     if (item) refusals.set(step, item)
   }
-  const offerUndo = (step: Step): void => say(step, step.text, press('ui.undo', () => send(step, 'undone')))
+  const offerUndo = (step: Step): void => say(step, step.text, press('ui.undo', () => send(step, 'undone')), step.link)
   const offerRedo = (step: Step): void => say(step, step.undone ?? t('ui.undone', { change: step.text }), press('ui.redo', () => send(step, 'done')))
   /** A part of it stands and could not be taken back: that is a step like any other, or nobody could reach it again. */
   const nameOf = (step: Step): string => (step.part ? t('ui.changePartly', { ...step.part, change: step.text }) : step.text)
@@ -125,6 +128,7 @@ export function provideUndo(): Undo {
     const step: Step = shallowReactive({
       number,
       text: wanted.text,
+      link: wanted.link,
       undone: wanted.undone,
       at: undefined,
       side: 'done',
@@ -142,7 +146,7 @@ export function provideUndo(): Undo {
           result = partly.left as Awaited<T>
         }
         // It may name what the answer brought: the number of the new order.
-        Object.assign(step, { text: wanted.text, undone: wanted.undone, part: partly && { n: partly.left.length, all: partly.all } })
+        Object.assign(step, { text: wanted.text, link: wanted.link, undone: wanted.undone, part: partly && { n: partly.left.length, all: partly.all } })
         return partly
       },
       async back() {

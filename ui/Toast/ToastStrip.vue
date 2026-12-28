@@ -3,6 +3,7 @@
 // knows the others, the time and where the focus goes.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { RouterLink } from 'vue-router'
 import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
 import type { ToastItem } from './toast'
@@ -13,6 +14,12 @@ const { t } = useI18n()
 
 const marks = { neutral: undefined, success: 'circle-check', warning: 'triangle-exclamation-point', danger: 'circle-exclamation-point' } as const
 const mark = computed(() => marks[props.item.variant])
+/** The message, and in it the words that lead somewhere. */
+const parts = computed(() => {
+  const { message, link } = props.item
+  const at = link === undefined ? -1 : message.lastIndexOf(link.text)
+  return at < 0 ? { before: message, link: undefined, after: '' } : { before: message.slice(0, at), link, after: message.slice(at + link!.text.length) }
+})
 /** The second "Link copied" says nothing new; the second refusal does. */
 const often = computed(() => props.item.times > 1 && (props.item.variant === 'danger' || props.item.variant === 'warning'))
 </script>
@@ -27,7 +34,7 @@ const often = computed(() => props.item.times > 1 && (props.item.variant === 'da
     </span>
     <div class="ui-toast__body">
       <div :key="item.turn" class="ui-toast__text" :data-again="item.again || undefined">
-        <p :id="id" class="ui-toast__message">{{ item.message }}</p>
+        <p :id="id" class="ui-toast__message">{{ parts.before }}<RouterLink v-if="parts.link" :to="parts.link.to">{{ parts.link.text }}</RouterLink>{{ parts.after }}</p>
         <p v-if="item.detail" class="ui-toast__detail">{{ item.detail }}</p>
         <p v-if="often" class="ui-toast__detail">{{ t('ui.toastTimes', { n: item.times }) }}</p>
       </div>
@@ -65,6 +72,7 @@ const often = computed(() => props.item.times > 1 && (props.item.variant === 'da
 .ui-toast__text[data-again] { animation: ui-toast-said var(--ui-duration) var(--ui-ease-out) backwards; }
 @keyframes ui-toast-said { from { opacity: 0; } }
 .ui-toast__message { font-weight: var(--ui-weight-medium); }
+.ui-toast__message > a { color: inherit; }
 .ui-toast__detail { color: var(--ui-muted); }
 /* What can be pressed is no smaller than the words beside it. Longer than its line it takes a second one, before it runs under the X. */
 .ui-toast__body > .ui-button { max-width: 100%; padding-block: calc(var(--ui-control-h-sm) * 0.14); white-space: normal; text-align: start; font-size: inherit; }

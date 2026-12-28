@@ -3,6 +3,7 @@
 // back when there is room. The same thing said again stands there once, and a thing that has more to say
 // (an export that is ready now) says it in its own place.
 import { shallowReactive } from 'vue'
+import type { RouteLocationRaw } from 'vue-router'
 
 export type ToastVariant = 'neutral' | 'success' | 'warning' | 'danger'
 
@@ -18,6 +19,8 @@ export interface ToastOptions {
   key?: string | undefined
   /** Milliseconds on screen. By default as long as it takes to read, 5000 at least; busy, a warning, an error or one with an action stays until closed. */
   duration?: number | undefined
+  /** Words of the message that lead somewhere: the folder it was filed in. */
+  link?: { text: string; to: RouteLocationRaw } | undefined
   /** One follow-up, e.g. Undo. Running it closes the toast. */
   action?: { label: string; run: () => void } | undefined
 }
@@ -29,6 +32,7 @@ export interface ToastItem {
   detail: string | undefined
   variant: ToastVariant
   busy: boolean
+  link: ToastOptions['link']
   action: ToastOptions['action']
   /** Milliseconds left; the host counts it down while the toast is on the screen and not paused. */
   remaining: number
@@ -58,13 +62,13 @@ let lastTurn = 0
 const perCharacter = 70
 
 export function toastItem(options: ToastOptions, id: number): ToastItem {
-  const { message, detail, variant = 'neutral', busy = false, action, duration } = options
+  const { message, detail, variant = 'neutral', busy = false, link, action, duration } = options
   // What has to be answered or read must not run away (WCAG 2.2 SC 2.2.1).
   const stays = busy || action !== undefined || variant === 'danger' || variant === 'warning'
   const remaining = duration ?? (stays ? Infinity : Math.max(5000, perCharacter * `${message}${detail ?? ''}`.length))
   // Said twice it is one toast. One with an action is not: each Undo takes back something else.
   const key = options.key ?? (action ? undefined : [variant, message, detail].join('\n'))
-  return { id, key, message, detail, variant, busy, action, remaining, times: 1, again: false, since: performance.now(), turn: 0 }
+  return { id, key, message, detail, variant, busy, link, action, remaining, times: 1, again: false, since: performance.now(), turn: 0 }
 }
 
 /** Queues a toast and returns its id for dismiss(). */

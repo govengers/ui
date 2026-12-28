@@ -50,6 +50,7 @@ Do not load:
 |-------|------|
 | `text` | what happened, as the toast says it: "6 receipts archived". Where only the answer knows it, a getter that is empty until then; a failure then says its reason alone. It is read again after each `do` and `undo`, so `undo` can shorten it to what was taken back |
 | `undone` | what the toast says once it was taken back: "6 receipts restored". Without it the change is quoted: Undone: "6 receipts archived" |
+| `link` | `{ text, to }`: words of `text` that lead to what was changed when it has left the screen, as the folder it was filed in |
 | `failed` | what it says when it was refused: "6 receipts could not be archived". Without it: Not done: "6 receipts archived". The reason stands below |
 | `do` | does it; runs again when it is done again. Has to throw or reject when it was refused: a client that answers `{ ok: false }` is one that went through |
 | `undo` | takes it back; its argument is what `do` answered: a new id, the rows as they were. Rejects like `do` |

@@ -73,6 +73,7 @@ try {
 | `busy` | `boolean` | `false` | it goes on: a turning mark, until a toast with the same `key` says how it ended |
 | `key` | `string` | see Notes | one thing, one toast: the next one with this key takes the place of the last. Without a key, the same `variant`, `message` and `detail` said twice stand there once, a refusal with "2 times"; one with an `action` never, because each Undo takes back something else |
 | `duration` | `number` | see Time | milliseconds; also for one that would stay |
+| `link` | `{ text, to }` | none | these words of the message lead there: the folder it was filed in, the record that was made. The toast stays |
 | `action` | `{ label, run }` | none | one follow-up; running it closes the toast |
 
 `toast()` answers with an id; `dismiss(id)` closes that one when its cause is gone. `toasts` is the queue, to read.
