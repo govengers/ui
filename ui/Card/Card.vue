@@ -72,8 +72,8 @@ const id = useId()
 }
 .ui-card[data-flush] { --ui-table-inset: var(--ui-card-p); }
 
-/* The title takes what the actions leave, 8.5rem at the least, and breaks inside a word if it has to;
-   with less room the actions go below it. --_narrow is huge under 14rem and nothing above. A control is
+/* The title takes what the actions leave, 10.5rem or 55 % at the least, and breaks inside a word if it
+   has to; with less room the actions go below it. --_narrow is huge under 14rem and nothing above. A control is
    higher than the first line by twice --_raise: the header keeps that much less room above, the words
    take it back, so both stand on one line and yet nothing overlaps where the actions are below. */
 .ui-card__header {
@@ -88,7 +88,7 @@ const id = useId()
 }
 .ui-card__header:has(> .ui-card__actions) { padding-block-start: calc(var(--ui-card-p) - var(--_raise)); }
 .ui-card__header:has(> .ui-card__actions) > .ui-card__words { padding-block-start: var(--_raise); }
-.ui-card__words { --_narrow: calc((14rem - 100%) * 999); flex: 1 1 clamp(8.5rem, var(--_narrow), 100%); min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
+.ui-card__words { --_narrow: calc((14rem - 100%) * 999); flex: 1 1 clamp(min(10.5rem, 55%), var(--_narrow), 100%); min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
 .ui-card__title { font-size: inherit; line-height: inherit; }
 .ui-card__description { margin-block-start: var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-sm); line-height: var(--ui-leading); text-wrap: pretty; hyphens: none; }
 /* On the middle of the title's first line, a Badge as well as a Button. Every control in it is a small

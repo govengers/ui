@@ -112,7 +112,7 @@ there is one link whose name is the title, and Buttons beside it: press the link
   a click handler on a `div` cannot be reached with the keyboard.
 - With `to`, text in the card cannot be selected: the link lies over it. Links, Buttons, fields and
   everything with a `tabindex` lie above the link, so they work.
-- Below 14rem of width, or when the actions leave less than 8.5rem, the actions go under the title.
+- Below 14rem of width, or when the actions leave the title less than 10.5rem and 55 %, they go under it.
 - In `actions` with a `to`, no chevron shows: there the hover and the ring say that the card opens. On a touch screen
   nothing does, so name the title like the thing it opens.
 - Panes that touch show the colour of the line in cells that stay empty. Take a number of columns that
