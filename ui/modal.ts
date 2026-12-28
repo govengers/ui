@@ -3,7 +3,7 @@
 // that is seen in every browser, a page that does not scroll underneath, one press that acts once,
 // a running call that cannot be closed over, and focus that always finds a place.
 import { computed, onBeforeUnmount, onMounted, shallowReactive, toValue, watch, type ComputedRef, type MaybeRefOrGetter, type Ref } from 'vue'
-import { controlsIn, rememberFocus } from './focus'
+import { firstStop, rememberFocus } from './focus'
 
 type Flag = MaybeRefOrGetter<boolean | undefined>
 
@@ -172,22 +172,6 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
     onClick,
   }))
   return { bind, close: () => void close() }
-}
-
-/**
- * What gets the focus first: the first control that is not the X (`data-modal-close`), so a field
- * can be typed in and a question starts at its harmless answer. The dialog itself instead where
- * that control is out of sight, or is a text field on a touch screen, whose keyboard would cover
- * what was just opened. `autofocus` on an element overrules all of it.
- */
-function firstStop(dialog: HTMLDialogElement): HTMLElement | undefined {
-  const first = controlsIn(dialog).find((control) => !control.hasAttribute('data-modal-close'))
-  if (!first) return undefined
-  const text = first.matches('textarea, [contenteditable], input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="button"], [type="submit"])')
-  if (text && matchMedia('(pointer: coarse)').matches) return undefined
-  const box = first.getBoundingClientRect()
-  const panel = dialog.getBoundingClientRect()
-  return box.top >= panel.top && box.bottom <= panel.bottom ? first : undefined
 }
 
 // The control pressed last, listened for while a modal is mounted that may need it.

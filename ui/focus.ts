@@ -16,6 +16,22 @@ export function controlsIn(element: Element): HTMLElement[] {
   return [...(element.matches(controls) ? [element] : []), ...element.querySelectorAll(controls)].filter(usable)
 }
 
+/**
+ * What gets the focus first in something that opens, a dialog or a panel: the first control that is
+ * not the X (`data-modal-close`), so a field can be typed in and a question starts at its harmless
+ * answer. Undefined, and then the box itself takes it, where that control is out of sight, or is a
+ * text field on a touch screen, whose keyboard would cover what was just opened.
+ */
+export function firstStop(box: HTMLElement): HTMLElement | undefined {
+  const first = controlsIn(box).find((control) => control !== box && !control.hasAttribute('data-modal-close'))
+  if (!first) return undefined
+  const text = first.matches('textarea, [contenteditable], input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="button"], [type="submit"])')
+  if (text && matchMedia('(pointer: coarse)').matches) return undefined
+  const { top, bottom } = first.getBoundingClientRect()
+  const panel = box.getBoundingClientRect()
+  return top >= panel.top && bottom <= panel.bottom ? first : undefined
+}
+
 /** After the focus went back: how long it still follows an element that goes away, in ms. A deleted row often leaves with the push. */
 const follows = 5000
 
