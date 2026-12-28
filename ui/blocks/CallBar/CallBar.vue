@@ -135,8 +135,8 @@ onBeforeUnmount(() => {
 .ui-call-bar-enter-active { transition: translate var(--ui-duration) var(--ui-ease-out), opacity var(--ui-duration) var(--ui-ease-out); }
 .ui-call-bar-enter-from { opacity: 0; translate: 0 calc(var(--ui-moves) * 100%); }
 
-/* In a narrow column the name keeps its room. */
+/* In a narrow column the name keeps its room. Who speaks can be seen elsewhere; that the line is down cannot, and takes the place of the time. */
 @container ui-call-bar (width < 13rem) {
-  .ui-call-bar__note, .ui-call-bar__lead { display: none; }
+  .ui-call-bar__lead, .ui-call-bar[data-state="running"] .ui-call-bar__note, .ui-call-bar[data-state="lost"] .ui-call-bar__time { display: none; }
 }
 </style>

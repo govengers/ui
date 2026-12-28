@@ -97,4 +97,4 @@ name, and the focus of the Button that ended it goes there.
 - Put it into the frame of the application, outside the view that changes, or it starts anew with every page.
 - To pause and go on, move `startedAt` by the length of the pause; the bar counts from there.
 - At the foot of the column (`navFooter` of [AppShell](../../AppShell/AppShell.md)) it keeps the inks of the page: the ground is its own.
-- Under 13rem the note and the icon go, so that the name keeps its room. A long name takes a second line before it is cut.
+- Under 13rem the icon goes, and the `note` while it runs, so that the name keeps its room; what the state says stays, `lost` in place of the time. A long name takes a second line before it is cut.
