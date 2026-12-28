@@ -120,10 +120,10 @@ step's field error, as a user's does.
   `dir="rtl"` on the page or a box around it), over `--ui-duration`; the step before is gone at once. The slot keeps its element, so a field
   both steps render keeps its text. Until the motion ends the panel clips sideways, so a
   phone page does not widen: what a step hangs over the panel's edge is cut off that long.
-- Show why next to the field on `blocked`, not in a toast; native constraints are reported by
-  the browser first. Two layers refuse a step: the frame is a native `<form>`, so a field with a
-  native constraint (`required`, `pattern`, `type="email"`) makes the browser refuse the submit,
-  focus the field and show its message before the frame sees it; `blocked` fires for what only
+- Show why next to the field on `blocked`, not in a toast; what the browser checks
+  comes first. Two layers refuse a step: the frame is a native `<form>`, so a field with a
+  native constraint (`required`, `pattern`, `type="email"`) stops the submit before the frame sees it,
+  and its [Field](../../Field/Field.md) says why and takes the focus; `blocked` fires for what only
   `canContinue` knows. A field that should not block needs no such attribute.
 - Do not nest another `<form>` in a step: the frame is one.
 - The frame keeps nothing across mounts: the page saves each step's data when Continue leaves
