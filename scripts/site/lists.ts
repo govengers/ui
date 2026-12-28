@@ -6,8 +6,8 @@ import { groups, type Contract, type Group } from '../cards'
 import { stillMissing } from '../not-here'
 import { isPiece, relative, type Collection } from './collection'
 
-/** One read of an agent, in bytes. */
-export const listBudget = 16 * 1024
+/** One read of an agent, in bytes: as much as INDEX.md may have, for it says the same with addresses. */
+export const listBudget = 18 * 1024
 
 const entry = (card: Contract, from: string): string => `- [${card.name}](${relative(from, `${addressOf(card)}.md`)})${card.livewire && isPiece(card) ? '*' : ''}: ${card.line}`
 
