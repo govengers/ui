@@ -34,6 +34,9 @@ export interface Drawn {
 const pad = 18
 const behind = 10
 const iconRoom = 20
+/** The same on a bar of two lines, which has less of both (LanesRow.css, `data-two`). */
+const padOfTwo = 10
+const iconRoomOfTwo = 15
 /** Below the first a bar has no room for its border; below the second it carries nothing yet: an icon of 16 px needs its padding and the border. */
 const bare = 12
 const short = 32
@@ -87,7 +90,8 @@ export function drawnOf({ items, trackOf, axis, px, rowLabel, rowFixed = false, 
     // Up to the next one on its line; a mark on top of a bar has none.
     const next = Math.min(axis.units, ...places.filter((other) => other.shown !== shown && other.track === track && other.at + other.size > end).map((other) => Math.max(other.at - (other.shown.after.length > 0 ? arrow / px : 0), end)), ...away.filter((stretch) => (stretch.track ?? track) === track && stretch.at + stretch.size > end).map((stretch) => Math.max(stretch.at, end)))
     const room = speaks(place) ? (next - end) * px - behind - (shown.mark ? 8 : 0) : -1
-    const need = (name === '' ? 0 : textWidth(name)) + (icon ? iconRoom : 0) + pad
+    const two = item.detail !== undefined && item.detail !== ''
+    const need = (name === '' ? 0 : textWidth(name)) + (icon ? two ? iconRoomOfTwo : iconRoom : 0) + (two ? padOfTwo : pad)
     const fits = !shown.mark && need <= width
     // In a mark there is no room for a sign: it stands before the name.
     const iconBeside = icon !== undefined && (shown.mark || width < short)

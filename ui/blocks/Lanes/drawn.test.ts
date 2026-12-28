@@ -21,3 +21,12 @@ test('steps of 11 and 13 px in one row are drawn the same, a long one and anothe
 test('an icon stands on a bar that holds it whole, else beside it', () => {
   expect(drawn([[0, 2.6, 'failed'], [10, 3.2, 'failed']]).map((bar) => bar.iconBeside)).toEqual([true, false])
 })
+
+test('a bar of two lines has less room around its name: the name that fits stays on it, with what is under it', () => {
+  const bar = (detail?: string): Drawn => drawnOf({
+    items: [placed({ id: 'a', label: 'MO-2211', ...(detail === undefined ? {} : { detail }), problem: 'waits', start: 0, end: 8.4 * second }, 'hall', 0)],
+    trackOf: new Map(), axis, px: 1000, rowLabel: 'Assembly', textWidth: (text) => text.length * 8, extraOf: () => ({ text: '' }),
+  })[0]!
+  expect(bar()).toMatchObject({ inside: '', beside: 'MO-2211' })
+  expect(bar('10 MT-900')).toMatchObject({ inside: 'MO-2211', beside: '', detail: '10 MT-900' })
+})
