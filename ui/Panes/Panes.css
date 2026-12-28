@@ -94,8 +94,8 @@
 :is(.ui-panes, #_)[data-covers] { position: fixed; inset: 0; z-index: calc(var(--ui-z-sticky) + 1); width: auto; height: auto; margin: 0; border: 0; background: none; }
 .ui-panes[data-covers] > :deep(.ui-pane) { border-block-start: env(safe-area-inset-top, 0px) solid var(--_pane-ground); }
 .ui-panes[data-covers~="opened"] > :deep(.ui-pane:first-child) { margin-block: var(--_top) var(--_bottom); border-block-start: var(--_line) solid var(--ui-divider); box-shadow: none; translate: none; }
-/* Once it has come in nobody gets to what is under it. */
-:global(.ui-app-shell:has(.ui-panes[data-covers~="in"]) :is(.ui-app-shell__top, .ui-app-shell__tabs)), :global(.ui-page:has(> .ui-panes[data-covers~="in"]) > :not(.ui-panes)) { visibility: hidden; transition: visibility 0s var(--ui-duration-slow); }
+/* Once it has come in nobody gets to what is under it. A dialog of the page is over it. */
+:global(.ui-app-shell:has(.ui-panes[data-covers~="in"]) :is(.ui-app-shell__top, .ui-app-shell__tabs)), :global(.ui-page:has(> .ui-panes[data-covers~="in"]) > :not(.ui-panes, dialog)) { visibility: hidden; transition: visibility 0s var(--ui-duration-slow); }
 
 /* Large text on a phone: its head goes with it. */
 @container ui-pane (width < 14rem) { .ui-panes :deep(.ui-pane__inner) { --ui-sticky-top: 0px; } }

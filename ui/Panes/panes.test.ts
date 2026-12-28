@@ -31,3 +31,9 @@ test('a size outside the usual limits moves them', () => {
   expect(measureOf('list', { label: 'Layers', size: 12 })).toEqual({ size: 12, min: 12, max: 32 })
   expect(measureOf('side', { label: 'Preview', size: 40 })).toEqual({ size: 40, min: 16, max: 40 })
 })
+
+test('what a pane covers is out of reach, a dialog of the page is not: it would be modal and unseen', async () => {
+  const css = await Bun.file(new URL('./Panes.css', import.meta.url)).text()
+  const hidden = /:global\((\.ui-page:has\([^{]*?)\) \{ visibility: hidden/.exec(css)?.[1]
+  expect(hidden).toEndWith('> :not(.ui-panes, dialog)')
+})
