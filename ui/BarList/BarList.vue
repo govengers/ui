@@ -58,7 +58,12 @@ const percent = (fraction: number): string => formatPercent(fraction, locale.val
 
 const known = computed(() => props.items.filter((item): item is BarItem & { value: number } => item.value !== null))
 /** What the total leaves for those who are not listed; not known where a listed one is not, for it holds that one too. */
-const rest = computed(() => (props.total ?? 0) - known.value.reduce((sum, { value }) => sum + value, 0))
+const rest = computed(() => {
+  const total = props.total ?? 0
+  const over = known.value.reduce((left, { value }) => left - value, total)
+  // 0.3 less 0.1 less 0.2 is a hair under nothing: with it no part would have a share.
+  return Math.abs(over) < Math.abs(total) * 1e-9 ? 0 : over
+})
 const left = computed(() => (known.value.length < props.items.length ? null : rest.value))
 /** With what is not listed as the last one: so they are parts of the whole, not of each other. */
 const shares = computed(() => (props.total === undefined ? [] : sharesOf([...known.value.map(({ value }) => value), rest.value]).map(share => percentText(share, percent))))

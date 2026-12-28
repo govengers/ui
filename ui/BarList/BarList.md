@@ -61,7 +61,7 @@ Do not load:
 | `whole` | `{ label, to? }` | none | with `total`: the last line, ruled off as the look rules off its tables, "All 84 customers"; `to` leads to all of it |
 | `order` | `value \| given` | `value` | `given` for names with an order of their own: age, size, stage |
 | `highlight` | `string` | none | the key of the one it is about: its name and amount are bold and its row is `aria-current`; the bars of the others turn grey |
-| `loading` | `boolean` | `false` | a placeholder, as long as there are no items; items that are there stay, their bars turn pale after `--ui-loading-delay`; together with `error` Retry is busy |
+| `loading` | `boolean` | `false` | a placeholder, as long as there are no items; items that are there stay, their bars turn into the grey of `--ui-chart-quiet` after `--ui-loading-delay`; together with `error` Retry is busy |
 | `rows` | `number` | `5` | rows of the placeholder: as many as will come |
 | `error` | `string` | none | why it could not be read, with Retry; rows that are there stay above it |
 
@@ -84,7 +84,7 @@ ten of them. Nothing moves when it appears or when the list is another one. Redu
 
 ## Agent
 
-A list named `label`; a row reads "Germany 148 customers €512,480 40%". With `to` its name is the link; without a mouse it is underlined from the start. Bars are hidden.
+A list named `label`; a row reads "Germany 148 customers €512,480 40%". With `to` its name is the link, underlined, and a press anywhere on the row, the bar too, opens it. Bars are hidden.
 Retry has `data-action="retry"` and is named "Retry: <label>".
 
 ## Gotchas

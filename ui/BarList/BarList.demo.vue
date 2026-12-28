@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { RouterLink } from 'vue-router'
 import Button from '../Button/Button.vue'
 import Card from '../Card/Card.vue'
 import { formatCurrency } from '../format'
@@ -51,7 +52,7 @@ const again = (which: keyof typeof reads) => { reads[which] = 'trying'; setTimeo
 <template>
   <section>
     <h2>The largest, and what they are of the whole</h2>
-    <Card title="Revenue by country, 2026"><BarList label="Revenue by country, 2026" :items="countries" :format="euro" :total="1_284_310" others="11 other countries" /></Card>
+    <Card title="Revenue by country, 2026"><BarList label="Revenue by country, 2026" :items="countries" :format="euro" :total="1_284_310" others="11 other countries" :whole="{ label: 'All 16 countries', to: '/customers' }" /></Card>
   </section>
   <section>
     <h2>In a narrow column</h2>
@@ -83,7 +84,7 @@ const again = (which: keyof typeof reads) => { reads[which] = 'trying'; setTimeo
     <h2>Loading, nothing yet, failed</h2>
     <div class="grid">
       <Card title="Orders by customer"><BarList label="Orders by customer" :items="[]" loading /></Card>
-      <Card title="Orders by customer"><BarList label="Orders by customer" :items="[]"><template #empty>No orders in January yet</template></BarList></Card>
+      <Card title="Orders by customer"><BarList label="Orders by customer" :items="[]"><template #empty>No orders in January yet. <RouterLink to="/orders?month=2026-12">See December</RouterLink></template></BarList></Card>
       <Card title="Orders by customer"><BarList label="Orders by customer" :items="reads.first === 'done' ? odd : []" :error="reads.first === 'done' ? undefined : 'The orders could not be read.'" :loading="reads.first === 'trying'" @retry="again('first')" /></Card>
       <Card title="Orders by customer"><BarList label="Orders by customer" :items="odd.slice(1, 4)" :error="reads.later === 'done' ? undefined : 'Not updated since 08:52.'" :loading="reads.later === 'trying'" @retry="again('later')" /></Card>
     </div>

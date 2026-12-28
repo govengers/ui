@@ -45,6 +45,12 @@ test('without a total there is no share, and a total smaller than its parts brin
   expect(show({ items, total: 100, others: 'Others' }).shares()).toEqual([undefined, undefined, undefined])
 })
 
+test('cents that do not add up in binary cost no share', () => {
+  const view = show({ items: [{ label: 'Stamps', value: 0.1 }, { label: 'Paper', value: 0.2 }], total: 0.3, others: 'The rest' })
+  expect(view.shares()).toEqual(['67%', '33%'])
+  expect(view.names()).toEqual(['Paper', 'Stamps'])
+})
+
 test('what is left for the others is not known while a listed one is not', () => {
   const view = show({ items: [{ label: 'Germany', value: 60 }, { label: 'France', value: null }], total: 100, others: '7 others' })
   expect(view.rows().map(row => text(row.querySelector('.ui-bar-list__value')))).toEqual(['60', 'Not known yet', 'Not known yet'])

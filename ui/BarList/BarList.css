@@ -1,6 +1,6 @@
 .ui-bar-list { container-type: inline-size; width: 100%; min-width: 0; font-size: var(--ui-text-sm); color: var(--ui-ink); }
 /* One grid for all rows, so that amounts and shares stand under each other. */
-.ui-bar-list__rows { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; margin: 0; padding: 0; list-style: none; }
+.ui-bar-list__rows { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) auto; margin: 0; padding: 0; list-style: none; }
 .ui-bar-list__rows[data-share] { grid-template-columns: minmax(0, 1fr) auto auto; }
 .ui-bar-list__row { position: relative; display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-content: center; align-items: baseline; column-gap: var(--ui-space-4); padding-block: var(--ui-space-2); }
 .ui-bar-list__name { grid-column: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -20,19 +20,23 @@
 .ui-bar-list__row[data-whole] .ui-bar-list__value { font-weight: inherit; }
 .ui-bar-list__row[data-whole] .ui-bar-list__share { font-weight: var(--ui-weight-normal); }
 
-/* Narrow: the bar has the whole width under its row. A refresh dims the bars, never the text, and only when it takes a while. */
-.ui-bar-list__bar { position: relative; grid-column: 1 / -1; height: 0.5rem; margin-block-start: var(--ui-space-1); transition: opacity var(--ui-duration-fast) var(--ui-ease); }
-[aria-busy] > [role="list"] .ui-bar-list__bar { opacity: var(--ui-disabled-opacity); transition-delay: var(--ui-loading-delay); }
+/* Narrow: the bar has the whole width under its row. A refresh turns the bars into the grey of those that step back, never the text, and only when it takes a while. */
+.ui-bar-list__bar { position: relative; grid-column: 1 / -1; height: 0.5rem; margin-block-start: var(--ui-space-1); }
 .ui-bar-list__bar > span:not(.ui-skeleton) {
+  --_moves: calc(var(--ui-moves) * var(--ui-duration-slow)) var(--ui-ease);
   position: absolute; inset-block: 0; inset-inline-start: var(--from); inline-size: var(--long); min-inline-size: 2px; background: var(--ui-chart);
   border-start-end-radius: min(var(--ui-radius-sm), var(--ui-space-1)); border-end-end-radius: min(var(--ui-radius-sm), var(--ui-space-1));
-  transition: inset-inline-start calc(var(--ui-moves) * var(--ui-duration-slow)) var(--ui-ease), inline-size calc(var(--ui-moves) * var(--ui-duration-slow)) var(--ui-ease);
+  transition: inset-inline var(--_moves), inline-size var(--_moves), background-color var(--ui-duration-fast) var(--ui-ease);
 }
+/* Held at the line it hangs from, so that the least width of a small loss does not reach into the profit. */
+.ui-bar-list__bar > span[data-below]:not(.ui-skeleton) { inset-inline: auto calc(100% - var(--zero)); }
 .ui-bar-list__bar > span[data-below] { border-radius: min(var(--ui-radius-sm), var(--ui-space-1)) 0 0 min(var(--ui-radius-sm), var(--ui-space-1)); }
 [dir="rtl"] .ui-bar-list__bar > span[data-below] { border-radius: 0 min(var(--ui-radius-sm), var(--ui-space-1)) min(var(--ui-radius-sm), var(--ui-space-1)) 0; }
 /* Nothing is no short bar. */
 .ui-bar-list__bar > span[data-none] { min-inline-size: 0; }
 .ui-bar-list__row[data-quiet] .ui-bar-list__bar > span { background: var(--ui-chart-quiet); }
+.ui-bar-list__row[data-quiet] .ui-bar-list__value { font-weight: var(--ui-weight-normal); }
+[aria-busy] > [role="list"] .ui-bar-list__bar > span { background: var(--ui-chart-quiet); transition-delay: 0s, 0s, var(--ui-loading-delay); }
 /* Where both ways are, the line they start from. */
 .ui-bar-list__bar[data-both]::before { content: ""; position: absolute; inset-block: calc(-1 * var(--ui-space-1)); inset-inline-start: var(--zero); width: 1px; background: var(--ui-border-strong); }
 
@@ -62,18 +66,17 @@
   .ui-bar-list__bar[data-both]::before { inset-block: calc(-1 * var(--ui-space-1)); }
 }
 
-/* The whole row is the link: as in a Table and an ItemList, its line comes with the pointer. Where there is none it
-   is there from the start, or nobody would know. */
+/* The whole row is the link, the bar in it too, which is painted after it. Its line is there from the start: unlike the
+   rows of a Table, a list of bars gives nobody the idea to press it. */
 .ui-bar-list__row[data-link] { min-height: var(--_least); }
-.ui-bar-list__row a { color: inherit; text-decoration: none; text-underline-offset: 0.2em; outline: none; }
-@media (hover: none) { .ui-bar-list__row a { text-decoration: underline; text-decoration-color: var(--ui-border-strong); } }
-.ui-bar-list__row a::after { content: ""; position: absolute; inset: 0 calc(-1 * var(--ui-space-2)); border-radius: var(--ui-radius-sm); }
+.ui-bar-list__row a { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentcolor 45%, transparent); text-underline-offset: 0.2em; outline: none; }
+.ui-bar-list__row a::after { content: ""; position: absolute; z-index: 1; inset: 0 calc(-1 * var(--ui-space-2)); border-radius: var(--ui-radius-sm); }
 .ui-bar-list__row a:focus-visible::after { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
 @media (hover: hover) {
   .ui-bar-list__row[data-link]:hover::before { content: ""; position: absolute; inset: 0 calc(-1 * var(--ui-space-2)); z-index: -1; border-radius: var(--ui-radius-sm); background: var(--ui-surface-2); }
-  .ui-bar-list__rows { isolation: isolate; }
-  .ui-bar-list__row a:hover { text-decoration: underline; text-decoration-color: var(--ui-border-strong); }
+  .ui-bar-list__row a:hover { text-decoration-color: currentcolor; }
 }
+.ui-bar-list__row:has(a:active)::before { content: ""; position: absolute; inset: 0 calc(-1 * var(--ui-space-2)); z-index: -1; border-radius: var(--ui-radius-sm); background: var(--ui-surface-3); }
 
 .ui-bar-list__instead { color: var(--ui-muted); }
 .ui-bar-list__failed { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); }
