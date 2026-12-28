@@ -42,7 +42,7 @@ export interface Sample {
   /** The areas of the application, for SampleShell. `t` is vue-i18n's. */
   navigation: (t: (key: string) => string) => SampleNavItem[]
   /**
-   * The views. `meta.title` is the message key of the document title; without it the title is the
+   * The views. `meta.title` is the message key of the document title, or `(route) => key`; without it the title is the
    * page's first heading. `meta.bare` shows a view without the shell (a sign-in).
    */
   routes: RouteRecordRaw[]
