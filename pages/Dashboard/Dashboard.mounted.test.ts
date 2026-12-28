@@ -1,5 +1,5 @@
 // Dashboard mounted (D69): the revenue comes from the aggregated read, so more orders than a list
-// page holds still count, and a failed read shows a dash and no chart under the one Banner (D117).
+// page holds still count, and a failed read says so in its tile and shows no chart under the one Banner (D117).
 import { afterEach, expect, test } from 'bun:test'
 import { nextTick, type Component } from 'vue'
 import { mount, settle, type Mounted } from '../../scripts/test/mount'
@@ -28,7 +28,7 @@ test('the revenue counts every order, with its course in the tile and one chart 
     })
   }
   await settle(8)
-  expect(revenue(view.root).querySelector('.ui-status-tile__value')?.textContent).toBe('€1,500.00')
+  expect(revenue(view.root).querySelector('.ui-figure__value')?.textContent).toBe('€1,500.00')
   expect(revenue(view.root).querySelector('[role="img"]')?.getAttribute('aria-label')).toBe('Revenue per day over the last 30 days, €1,500.00 today')
   const plots = view.root.querySelectorAll('[role="slider"]')
   expect(plots).toHaveLength(1)
@@ -37,13 +37,13 @@ test('the revenue counts every order, with its course in the tile and one chart 
   expect(plots[0]!.getAttribute('aria-valuetext')).toEndWith(': Orders 150')
 })
 
-test('a failed read of the days shows a dash, no chart, and Retry brings both back', async () => {
+test('a failed read of the days says so in the tile, shows no chart, and Retry brings both back', async () => {
   view = mount(Dashboard as Component)
   const { orders } = view.engine.store.tables
   // Only the aggregated read walks the table itself; the lists filter it.
   Object.defineProperty(orders, Symbol.iterator, { configurable: true, value: () => { throw new Refusal('internal') } })
   await settle(8)
-  expect(revenue(view.root).querySelector('.ui-status-tile__value')?.textContent).toBe('-')
+  expect(revenue(view.root).querySelector('.ui-figure__missing')?.textContent).toBe('This could not be loaded')
   expect(revenue(view.root).querySelector('[role="img"]')).toBeNull()
   expect(view.root.querySelector('.ui-chart')).toBeNull()
   Reflect.deleteProperty(orders, Symbol.iterator)
@@ -52,5 +52,5 @@ test('a failed read of the days shows a dash, no chart, and Retry brings both ba
   banner.querySelector('button')!.click()
   await settle(8)
   expect(view.root.querySelector('.ui-chart [role="slider"]')).not.toBeNull()
-  expect(revenue(view.root).querySelector('.ui-status-tile__value')?.textContent).toStartWith('€')
+  expect(revenue(view.root).querySelector('.ui-figure__value')?.textContent).toStartWith('€')
 })

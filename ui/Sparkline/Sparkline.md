@@ -23,7 +23,7 @@ tile or in a table cell, and answers "up or down lately", never "how much".
 ## Use something else when
 
 - Values that are read off: [Chart](../Chart/Chart.md), `size="sm"` where there is little room.
-- The change as a number: the `compare` of [StatusTile](../blocks/StatusTile/StatusTile.md).
+- The change as a number: the `compare` of [StatusTile](../StatusTile/StatusTile.md).
 - An amount against its limit: [Meter](../Meter/Meter.md).
 
 ## Load

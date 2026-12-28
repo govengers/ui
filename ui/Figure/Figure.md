@@ -24,7 +24,7 @@ somebody else is a new number and nothing more.
 
 ## Use something else when
 
-- A tile on a dashboard with a card, a lamp and a link: [StatusTile](../blocks/StatusTile/StatusTile.md).
+- A tile on a dashboard with a card, a word for its state and a link: [StatusTile](../StatusTile/StatusTile.md).
 - An amount against a limit: [Meter](../Meter/Meter.md).
 - A number in a sentence or a table that should show the change: [changed](../changed.md) alone.
 

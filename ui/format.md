@@ -23,7 +23,7 @@ parsing and arithmetic. A single file, `ui/format.ts`.
 
 ## Use something else when
 
-- A key figure: [StatusTile](blocks/StatusTile/StatusTile.md) formats a number itself.
+- A key figure: [StatusTile](StatusTile/StatusTile.md) formats a number itself.
 - A period people choose: [RangePicker](blocks/RangePicker/RangePicker.md).
 
 ## Load

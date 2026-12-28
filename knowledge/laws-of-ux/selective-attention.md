@@ -22,8 +22,8 @@ louder styling.
 - Banner has four variants (`info`, `warning`, `danger`, `success`) and they are the only notice
   styles; `danger` announces as `role="alert"`.
 - No decorative accent fills (D36): colour never competes with the content.
-- Live changes are marked: StatusTile shows the change against the previous period with an
-  arrow and a tone; a stale list says so in a muted line (SearchTable).
+- Live changes are marked: StatusTile says the difference to the period before in words, and
+  has a word for its state only when something is not as it should be; a stale list says so in a muted line (SearchTable).
 - A toast reports the result of an action, not validation (`ui/Toast/Toast.md`); field errors
   appear at the field the user is looking at.
 

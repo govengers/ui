@@ -2,7 +2,7 @@
 // Dashboard recipe (D8, showing-live-data): a greeting, four live tiles, the orders per day,
 // the newest orders, the running jobs and a billing card that shows the forbidden state. The page reads, the blocks
 // show. One failure and one Retry for every subscription; forbidden is a state, not a failure.
-import { computed } from 'vue'
+import { computed, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ApiError, type NetworkError } from '@/api/runtime'
 import { useLive, useLiveList } from '@/api/vue'
@@ -21,7 +21,7 @@ import Skeleton from '../../ui/Skeleton/Skeleton.vue'
 import Sparkline from '../../ui/Sparkline/Sparkline.vue'
 import Table, { type TableColumn } from '../../ui/Table/Table.vue'
 import JobProgress from '../../ui/blocks/JobProgress/JobProgress.vue'
-import StatusTile from '../../ui/blocks/StatusTile/StatusTile.vue'
+import StatusTile from '../../ui/StatusTile/StatusTile.vue'
 import { formatAge, formatCurrency, formatDate, formatDateTime, formatNumber } from '../../ui/format'
 import { messages } from './messages'
 
@@ -39,26 +39,29 @@ const today = computed(() => formatDateTime(new Date(), locale.value, { dateStyl
 
 // A count is the total of a one-row page (StatusTile card). Orders page by cursor (D38).
 const customers = useLiveList(live.customers, { filter: { where: { field: 'status', op: 'eq', value: 'active' } }, limit: 1 })
-const openOrders = useLiveList(live.orders, { filter: { where: { field: 'status', op: 'eq', value: 'open' } }, limit: 1, mode: 'cursor' })
+const waiting = useLive(live.ordersWaiting)
 const jobs = useLiveList(live.jobs, { filter: { where: { field: 'status', op: 'in', value: ['queued', 'running'] } }, limit: 10 })
 // The server aggregates: a sum over the rows of a list page is wrong from the first order it leaves out (D117).
 const perDay = useLive(live.ordersPerDay)
 const days = computed(() => perDay.data.value ?? [])
 const euro = (value: number) => formatCurrency(value, locale.value, 'EUR')
-const revenue = computed(() => euro(days.value.reduce((sum, day) => sum + day.revenue, 0)))
+const revenue = computed(() => days.value.reduce((sum, day) => sum + day.revenue, 0))
 const categories = computed(() => days.value.map(({ day }) => ({ key: day, label: formatDate(day, locale.value), short: formatDateTime(day, locale.value, { day: 'numeric', month: 'short' }) })))
-const orders = computed<ChartSeries[]>(() => [{ key: 'orders', label: t('home.dashboard.orders.series'), tone: 1, values: days.value.map(day => day.orders) }])
+const orders = computed<ChartSeries[]>(() => [{ key: 'orders', label: t('home.dashboard.orders.series'), values: days.value.map(day => day.orders) }])
 const recent = useLiveList(live.orders, { limit: 5, mode: 'cursor' })
 const billing = useLive(live.billing)
 
 // One failure and one Retry for the whole screen; billing's forbidden is its card's state.
 const forbidden = (error: ApiError | NetworkError | undefined) => error instanceof ApiError && error.code === 'forbidden'
-const reads = [me, customers, openOrders, jobs, perDay, recent, billing]
+const reads = [me, customers, waiting, jobs, perDay, recent, billing]
 const failed = computed(() => reads.some(read => read.error.value !== undefined && !forbidden(read.error.value)))
 const stale = computed(() => reads.some(read => read.stale.value && !read.loading.value && read.error.value === undefined))
 function retry(): void {
   for (const read of reads) if (read.error.value !== undefined && !forbidden(read.error.value)) read.retry()
 }
+
+/** In place of a number that could not be read; Retry is in the Banner, once for all. */
+const unread = (read: { error: Readonly<Ref<unknown>> }) => (read.error.value === undefined ? undefined : t('ui.emptyFailed'))
 
 const columns = computed<TableColumn[]>(() => [
   { key: 'number', label: t('home.dashboard.recent.number') },
@@ -87,14 +90,19 @@ const statusVariant: Record<OrderStatus, 'neutral' | 'accent' | 'success' | 'war
     </Banner>
 
     <div class="dashboard__tiles">
-      <StatusTile :label="t('home.dashboard.tiles.customers')" :value="customers.total.value ?? '-'" :loading="customers.loading.value" to="/customers" />
-      <StatusTile :label="t('home.dashboard.tiles.openOrders')" :value="openOrders.total.value ?? '-'" :loading="openOrders.loading.value" to="/orders" />
-      <StatusTile :label="t('home.dashboard.tiles.jobs')" :value="jobs.total.value ?? '-'" :loading="jobs.loading.value" />
-      <StatusTile :label="t('home.dashboard.tiles.revenue')" :value="perDay.error.value ? '-' : revenue" :loading="perDay.loading.value">
-        {{ t('home.dashboard.tiles.revenueNote') }}
+      <StatusTile :label="t('home.dashboard.tiles.customers')" :value="customers.total.value ?? null" :loading="customers.loading.value" :missing="unread(customers)" :to="{ path: '/customers', query: { tab: 'active' } }" />
+      <StatusTile
+        :label="t('home.dashboard.tiles.openOrders')" :value="waiting.data.value?.orders ?? null" :loading="waiting.loading.value" :missing="unread(waiting)"
+        :note="waiting.data.value && t('home.dashboard.tiles.late', { count: waiting.data.value.late }, waiting.data.value.late)" :to="{ path: '/orders', query: { tab: 'open' } }"
+      />
+      <StatusTile :label="t('home.dashboard.tiles.jobs')" :value="jobs.total.value ?? null" :loading="jobs.loading.value" :missing="unread(jobs)" />
+      <StatusTile
+        :label="t('home.dashboard.tiles.revenue')" :value="perDay.data.value ? revenue : null" :format="euro" :note="t('home.dashboard.tiles.revenueNote')"
+        :loading="perDay.loading.value" :missing="unread(perDay)"
+      >
         <Sparkline
-          v-if="days.length > 0 && !perDay.error.value" :values="days.map(day => day.revenue)"
-          :label="t('home.dashboard.tiles.revenueCourse', { value: euro(days.at(-1)!.revenue) })"
+          v-if="!perDay.error.value" :values="days.map(day => day.revenue)" :loading="perDay.loading.value"
+          :label="t('home.dashboard.tiles.revenueCourse', { value: euro(days.at(-1)?.revenue ?? 0) })"
         />
       </StatusTile>
     </div>
@@ -137,7 +145,7 @@ const statusVariant: Record<OrderStatus, 'neutral' | 'accent' | 'success' | 'war
 </template>
 
 <style scoped>
-.dashboard__tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: var(--ui-space-4); }
+.dashboard__tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: var(--ui-space-4); }
 /* A column never wider than the page: on a narrow phone one column takes what is there. */
 .dashboard__cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: var(--ui-space-4); align-items: start; }
 .dashboard__stack { display: grid; gap: var(--ui-space-3); }

@@ -17,7 +17,7 @@ more plain numbers.
 
 | The reader asks | Show |
 |-----------------|------|
-| how much is it now | `StatusTile`, with `delta` and `period` when there is something to compare with |
+| how much is it now | `StatusTile`, with `compare` when there is something to compare with |
 | how much, and up or down lately | `StatusTile` with a `Sparkline` in its slot |
 | how did it develop | `Chart type="line"` |
 | how many in each period | `Chart type="bar"`, `whole` for counts |

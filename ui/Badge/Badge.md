@@ -26,7 +26,7 @@ invoices only the late one stands out.
 
 - Something to press: [Button](../Button/Button.md), with `aria-pressed` when it is on or off.
 - A state with its next steps: [WorkflowStatus](../blocks/WorkflowStatus/WorkflowStatus.md).
-- A number that matters on its own: [StatusTile](../blocks/StatusTile/StatusTile.md).
+- A number that matters on its own: [StatusTile](../StatusTile/StatusTile.md).
 - Whether a person is there: the `status` of [Avatar](../Avatar/Avatar.md).
 
 ## Load

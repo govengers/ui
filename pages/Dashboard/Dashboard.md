@@ -53,8 +53,8 @@ Do not load:
 | Piece | Read | Notes |
 |-------|------|-------|
 | Greeting | `useLive(live.me)` | the signed-in user's first name; while it loads the header shows its bars, when it fails the page is called "Overview" |
-| Active customers tile | `useLiveList(live.customers, { filter: status eq active, limit: 1 })` | the `total`; links to `/customers` |
-| Open orders tile | `useLiveList(live.orders, { filter: status eq open, limit: 1, mode: 'cursor' })` | links to `/orders` |
+| Active customers tile | `useLiveList(live.customers, { filter: status eq active, limit: 1 })` | the `total`; links to `/customers?tab=active`, the same rows |
+| Open orders tile | `useLive(live.ordersWaiting)` | the server counts them and those past their due date; links to `/orders?tab=open` |
 | Running jobs tile and Jobs card | `useLiveList(live.jobs, { filter: status in queued, running })` | one read for both; each row a `JobProgress` with `:job` and `variant="inline"` |
 | Revenue tile and Orders per day | `useLive(live.ordersPerDay)` | one read the server aggregates: the last 30 calendar days, today included, oldest first, empty days with 0, each `{ day, orders, revenue }`; the tile adds up its `revenue` and draws it as a `Sparkline`, the `Chart` shows `orders` |
 | Recent orders | `useLiveList(live.orders, { limit: 5, mode: 'cursor' })` | a plain `Table` in a Card (not `flush`: the Table draws its own frame), "All orders" to `/orders` |
@@ -70,7 +70,7 @@ Do not load:
 | stale | a warning Badge with `ui.stale` in the header's actions; the figures stay |
 | empty | `EmptyState` in the Table and in the Jobs card |
 
-A failed tile shows `-` instead of its number; a failed `ordersPerDay` leaves out the Sparkline and
+A failed tile says "This could not be loaded" in the place of its number; a failed `ordersPerDay` leaves out the Sparkline and
 the chart's card.
 
 ## Props

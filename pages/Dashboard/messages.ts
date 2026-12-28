@@ -11,9 +11,10 @@ export const messages = {
         tiles: {
           customers: 'Active customers',
           openOrders: 'Open orders',
+          late: 'None past its due date | One past its due date | {count} past their due date',
           jobs: 'Running jobs',
           revenue: 'Revenue, last 30 days',
-          revenueNote: 'Paid and shipped, in EUR',
+          revenueNote: 'Paid and shipped',
           revenueCourse: 'Revenue per day over the last 30 days, {value} today',
         },
         orders: { title: 'Orders per day, last 30 days', series: 'Orders' },
@@ -48,9 +49,10 @@ export const messages = {
         tiles: {
           customers: 'Aktive Kunden',
           openOrders: 'Offene Bestellungen',
+          late: 'Keine überfällig | Eine überfällig | {count} überfällig',
           jobs: 'Laufende Jobs',
           revenue: 'Umsatz, letzte 30 Tage',
-          revenueNote: 'Bezahlt und versandt, in EUR',
+          revenueNote: 'Bezahlt und versandt',
           revenueCourse: 'Umsatz pro Tag in den letzten 30 Tagen, heute {value}',
         },
         orders: { title: 'Bestellungen pro Tag, letzte 30 Tage', series: 'Bestellungen' },

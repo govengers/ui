@@ -61,8 +61,8 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/ProgressRing: One share of a whole as a ring, with its percentage and the amounts behind it (donut, gauge)
 - ui/ShareBar: One whole divided into its parts to scale, every amount as text, each part a filter if you like (breakdown)
 - ui/Sparkline: The course of one number as a small line or bars without axes, to stand beside it (mini chart)
+- ui/StatusTile: One key figure on a card: what it was, a word when something is wrong, and the way to its list (kpi, metric)
 - ui/blocks/Lanes: Rows on one time axis with bars that move, links that push, a now line and what each day adds up to (gantt chart)
-- ui/blocks/StatusTile: One key figure with its unit, change against a period, and state (kpi, metric)
 
 ## Overlays
 - ui/Dialog: Modal window for a decision or a short form (confirm)

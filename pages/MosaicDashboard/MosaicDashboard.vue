@@ -19,7 +19,7 @@ import PageHeader from '../../ui/PageHeader/PageHeader.vue'
 import ProgressRing from '../../ui/ProgressRing/ProgressRing.vue'
 import Skeleton from '../../ui/Skeleton/Skeleton.vue'
 import JobProgress from '../../ui/blocks/JobProgress/JobProgress.vue'
-import StatusTile from '../../ui/blocks/StatusTile/StatusTile.vue'
+import StatusTile from '../../ui/StatusTile/StatusTile.vue'
 import { formatDateTime, formatCurrency, formatNumber } from '../../ui/format'
 import { messages } from './messages'
 
@@ -71,7 +71,7 @@ function retry(): void {
             <h2 class="mosaic__sentence">{{ t('home.mosaic.lead', { count: count(lastMonth.orders), month: nameOf(lastMonth.month, 'long') }) }}</h2>
             <Chart class="mosaic__chart" ground="chrome" type="bar" whole values :label="t('home.mosaic.perMonth')" :by="t('home.mosaic.month')" :categories="categories" :series="[{ key: 'orders', label: t('home.mosaic.perMonth'), values: months.map(month => month.orders) }]" :highlight="lastMonth.month" :format="count" />
           </template>
-          <p v-else>{{ t('home.mosaic.empty') }}</p>
+          <p v-else>{{ orders.error.value ? t('ui.emptyFailed') : t('home.mosaic.empty') }}</p>
         </BrandPanel>
       </section>
 
@@ -81,13 +81,15 @@ function retry(): void {
           :missing="all.error.value || active.error.value ? t('ui.emptyFailed') : undefined" :detail="t('home.mosaic.activeOf', { active: count(active.total.value ?? 0), all: count(all.total.value ?? 0) })"
         />
       </Card>
-      <StatusTile :label="t('home.mosaic.open')" :value="open.total.value ?? '-'" :loading="open.loading.value" to="/orders">{{ t('home.mosaic.openNote') }}</StatusTile>
+      <StatusTile :label="t('home.mosaic.open')" :value="open.total.value ?? null" :missing="open.error.value && t('ui.emptyFailed')" :note="t('home.mosaic.openNote')" :loading="open.loading.value" :to="{ path: '/orders', query: { tab: 'open' } }" />
 
       <Card class="mosaic__wide" :title="t('home.mosaic.largest')" as="section">
         <BarList
           :label="t('home.mosaic.largest')" :items="largest.items.value.map(customer => ({ key: customer.id, label: customer.name, value: customer.revenue, to: `/customers/${customer.id}` }))"
-          :format="money" :loading="largest.loading.value" :error="largest.error.value && t('ui.emptyFailed')" @retry="largest.retry()"
-        />
+          :format="money" :loading="largest.loading.value"
+        >
+          <template v-if="largest.error.value" #empty>{{ t('ui.emptyFailed') }}</template>
+        </BarList>
       </Card>
       <Card class="mosaic__wide" :title="t('home.mosaic.jobs')" as="section">
         <Skeleton v-if="jobs.loading.value" :lines="2" />
