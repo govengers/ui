@@ -2,7 +2,7 @@
 // a proposal. Px do not exist here: dragging with a pointer was tried in browsers.
 import { afterEach, describe, expect, test } from 'bun:test'
 import { ref } from 'vue'
-import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
+import { key, mount, settle, until, type Mounted } from '../../../scripts/test/mount'
 import type { LoadItem, LoadMove, LoadPeriod, LoadRow } from './load'
 import LoadGrid from './LoadGrid.vue'
 
@@ -82,6 +82,7 @@ describe('what stands there', () => {
     expect(drawn(own.piece('a'))).not.toBe(drawn(own.piece('b')))
     expect(drawn(own.piece('b'))).toBe(drawn(own.piece('c')))
     await press(own.piece('a'), 'Enter')
+    await until(() => own.root.querySelector('.ui-load__card-problem') !== null)
     const line = own.root.querySelector('.ui-load__card-problem')
     expect([line?.textContent, line && drawn(line)]).toEqual(['Waits for 180', drawn(own.piece('a'))])
   })

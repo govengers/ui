@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test'
 import { defineComponent, h, ref } from 'vue'
 import { useRouter, type Router } from 'vue-router'
-import { key, mount, settle, type Mounted, wait } from '../../../scripts/test/mount'
+import { key, mount, settle, until, wait, type Mounted } from '../../../scripts/test/mount'
 import { isShown, usePopovers } from '../../../scripts/test/popover'
 import { releases } from '../../../demo/src/fake/changelog'
 import { parseChangelogs } from '../../changelog'
@@ -10,7 +10,7 @@ import WhatsNew from './WhatsNew.vue'
 usePopovers()
 // The rest it waits for before it comes is long for a test.
 const later = globalThis.setTimeout
-beforeAll(() => { globalThis.setTimeout = ((run: () => void, ms?: number) => later(run, ms === 1200 ? 30 : ms)) as typeof setTimeout })
+beforeAll(() => { globalThis.setTimeout = ((run: () => void, ms?: number) => later(run, ms === 1200 ? 200 : ms)) as typeof setTimeout })
 afterAll(() => { globalThis.setTimeout = later })
 afterEach(() => { document.documentElement.removeAttribute('style') })
 
@@ -30,7 +30,7 @@ const panel = ({ root }: Pick<Mounted, 'root'>): HTMLElement | null => root.quer
 const button = ({ root }: Pick<Mounted, 'root'>, name: RegExp): HTMLElement => [...root.querySelectorAll('button')].find((each) => name.test(each.getAttribute('aria-label') ?? each.textContent ?? ''))!
 async function arrive(seen: string, more: Record<string, unknown> = {}) {
   const view = visit(seen, more)
-  await wait(60)
+  await until(() => isShown(panel(view)!))
   await settle()
   expect(isShown(panel(view)!)).toBe(true)
   return view
@@ -44,7 +44,7 @@ describe('WhatsNew', () => {
     const view = visit('2.3')
     await settle()
     expect(isShown(panel(view)!)).toBe(false)
-    await wait(60)
+    await until(() => isShown(panel(view)!))
     await settle()
     expect(isShown(panel(view)!)).toBe(true)
     expect(document.activeElement).toBe(field)
@@ -124,7 +124,7 @@ describe('WhatsNew', () => {
 
   test('a first visit is no news, and a menu brings it back', async () => {
     const view = visit(undefined)
-    await wait(60)
+    await wait(260)
     await settle()
     expect(panel(view)).toBeNull()
     expect(view.stored).toEqual(['2.4'])
@@ -158,7 +158,7 @@ describe('WhatsNew', () => {
       router = useRouter()
       return () => h(WhatsNew, { version: '2.4.1', releases, readSeen: () => '2.3', writeSeen: (line: string) => void stored.push(line) })
     }))
-    await wait(60)
+    await until(() => isShown(panel(view)!))
     await settle()
     await router.push('/orders')
     await settle()
@@ -177,7 +177,7 @@ describe('WhatsNew', () => {
 
   test('a memory that does not answer stays silent', async () => {
     const view = visit('2.3', { readSeen: () => Promise.reject(new Error('offline')) })
-    await wait(60)
+    await wait(260)
     await settle()
     expect(panel(view)).toBeNull()
     expect(view.stored).toEqual([])

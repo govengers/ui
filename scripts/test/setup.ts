@@ -83,7 +83,7 @@ afterEach(async () => {
   jest.useRealTimers()
   const active = dom.window.document.activeElement
   if (active instanceof dom.window.HTMLElement && active !== dom.window.document.body) active.blur()
-  const [{ unmountAll }, { toasts }, { disown }] = await Promise.all([import('./mount'), import('../../ui/Toast/toast'), import('../../ui/changed')])
+  const [{ unmountAll }, { toasts }, { disown }, { forget }] = await Promise.all([import('./mount'), import('../../ui/Toast/toast'), import('../../ui/changed'), import('../../ui/Tooltip/tooltip')])
   unmountAll()
   dom.window.document.body.replaceChildren()
   // A press the test never let go of: ui/Field/validity.ts waits for its end, and is one for the whole run.
@@ -91,6 +91,8 @@ afterEach(async () => {
   toasts.splice(0)
   // A call counts as the person's act for half a second after its answer (ui/changed.ts).
   disown()
+  // The last key was Escape or Enter: the focus after it counts as given back, and shows no tooltip and no card (tooltip.ts).
+  forget()
   dom.window.localStorage.clear()
   dom.window.sessionStorage.clear()
 })
