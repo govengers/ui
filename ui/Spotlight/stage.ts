@@ -190,8 +190,8 @@ export function useStage(options: StageOptions) {
     const beside = goal ? !(aside && view.width < narrow) : !aside && told !== false
     const words = box ? wordsAround(element!, box) : { above: 0, below: 0 }
     const { top, left, side: went } = !beside ? dockBubble(goal?.ring ?? null, size, view) : placeBubble(goal?.ring ?? null, size, view, {
-      // Beside a field while the agent types, so that the next field stays in sight.
-      side: options.side() ?? side ?? (aside ? 'right' : undefined),
+      // Beside a field of a form, so that the next one stays in sight; on a phone over it, where no keyboard comes up.
+      side: options.side() ?? side ?? (aside || (element && inForm(element)) ? (view.width < narrow ? 'top' : 'right') : undefined),
       around: goal && goal.light !== goal.ring ? goal.light : undefined,
       gap, above: gap + words.above, below: Math.max(options.pointer.value ? pointerGap : gap, gap + words.below), rtl,
     })
@@ -277,6 +277,9 @@ function shapeOf(element: HTMLElement): HTMLElement {
   if (!frame || !element.matches('input, select, textarea') || Number.parseFloat(getComputedStyle(element).borderTopWidth) > 0) return element
   return Number.parseFloat(getComputedStyle(frame).borderTopWidth) > 0 ? frame : element
 }
+
+/** One of several things to fill in. */
+const inForm = (element: HTMLElement): boolean => element.matches('input, select, textarea') && (element.closest('dialog') ?? (element as HTMLInputElement).form) !== null
 
 /** Px that a field's label takes above it and its hint or error below: the bubble keeps them readable. */
 function wordsAround(element: HTMLElement, field: DOMRect): { above: number; below: number } {

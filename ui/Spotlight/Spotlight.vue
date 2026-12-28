@@ -90,7 +90,6 @@ const stage = useStage({
 /** A target by what it says, not by the object it came in: a page that renders again passes a new one. */
 const place = computed(() => JSON.stringify([props.target, props.step]))
 watch(place, () => {
-  used = false
   if (!wanted.value) return
   missing.value = false
   stage.turn()
@@ -144,16 +143,14 @@ function listen(on: boolean): void {
   window[act]('change', onUse, true)
 }
 
-let used = false
 /** A press on the target, or a value in its field; seen before the page acts on it, told after. */
 function onUse(event: Event): void {
   const target = stage.element()
   const from = event.target instanceof Element ? event.target : null
-  if (used || !target || !from || !target.contains(from)) return
+  if (!target || !from || !target.contains(from)) return
   const field = from.closest('input, select, textarea')
   // Going into a field is not yet a value, and a box is ticked by the change that follows its click.
   if (event.type === 'click' ? field !== null || !(from.closest('a[href], button, summary, [role="button"], [role="option"], [role="menuitem"], [role="tab"], [role="switch"], [tabindex]') || target === from) : field === null) return
-  used = true
   setTimeout(() => emit('acted'))
 }
 

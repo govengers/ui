@@ -38,7 +38,6 @@ test('a press on the target counts, a press into a field only with a value', asy
   await wait(30)
   by('other').click()
   by('save').click()
-  by('save').click()
   await wait(5)
   expect(heard).toEqual(['found true', 'acted'])
   more.value = { target: target('name') }
@@ -101,15 +100,11 @@ test('afterwards the focus is at what was shown last', async () => {
 })
 
 test('the same target in a new object, and other words, do not start the step over', async () => {
-  const { heard, more, by, end } = stage('<button id="save" type="button">Save</button>', { target: target('save'), step: 1, total: 2 })
+  const { heard, more, end } = stage('<button id="save" type="button">Save</button>', { target: target('save'), step: 1, total: 2 })
   await wait(30)
-  by('save').click()
-  await wait(5)
   more.value = { target: target('save'), step: 1, total: 2, text: 'Hier entlang' }
   await wait(30)
-  by('save').click()
-  await wait(5)
-  expect(heard).toEqual(['found true', 'acted'])
+  expect(heard).toEqual(['found true'])
   expect(bubble()?.textContent).toContain('Hier entlang')
   end()
 })
