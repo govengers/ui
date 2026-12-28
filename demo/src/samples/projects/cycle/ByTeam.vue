@@ -14,9 +14,10 @@ const team = defineModel<'all' | Team>({ required: true })
 const { t, locale } = useI18n()
 
 const rows = computed(() => props.page.report.teams.flatMap(({ team, done, left }) => (team === null ? [] : [{ team, planned: done + left, done, left }])))
+// On a phone all three keep their name: none of them says enough without it.
 const columns = computed((): TableColumn[] => [
   { key: 'team', label: t('projects.fields.team') },
-  ...(['planned', 'done', 'left'] as const).map((key) => ({ key, label: t(`projects.cycle.${key === 'left' ? 'openNow' : key}`), align: 'end' as const, width: '7rem' })),
+  ...(['planned', 'done', 'left'] as const).map((key) => ({ key, label: t(`projects.cycle.${key === 'left' ? 'openNow' : key}`), align: 'end' as const, width: '7rem', phone: 'detail' as const })),
 ])
 const say = (days: unknown): string => formatNumber(days as number, locale.value)
 </script>

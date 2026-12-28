@@ -52,5 +52,6 @@ const without = (person: string, days: number): number => days - daysOf(props.ti
 h3 { margin-block-end: var(--ui-space-2); font-size: var(--ui-text-md); }
 ul { display: grid; gap: var(--ui-space-2); margin: 0; padding: 0; list-style: none; }
 li { display: grid; grid-template-columns: minmax(9rem, 14rem) minmax(0, 1fr); align-items: center; gap: var(--ui-space-1) var(--ui-space-4); min-height: var(--ui-control-h-sm); }
-li > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* A long name takes a second line. */
+li > :first-child { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 </style>
