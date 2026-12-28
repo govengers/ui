@@ -26,6 +26,8 @@ export interface CustomerRow {
   contact: string
   /** The address of a picture of that person; null for none. */
   contactPicture: string | null
+  /** That person's number, as one writes it; "" while nobody has asked for it. */
+  phone: string
   /** The address of a picture of the place; null while nobody has taken one. */
   picture: string | null
   street: string
@@ -98,6 +100,8 @@ export interface CustomerFigures {
   waiting: number
   waitingOrders: number
   lateDays: number
+  /** The order that has waited longest, null for none. */
+  longestWaiting: string | null
   /** The twelve whole months before this one, then this one so far. */
   months: OrdersMonth[]
 }
@@ -135,6 +139,8 @@ export interface OrderRow {
   status: OrderStatus
   lines: OrderLine[]
   createdAt: string
+  /** When somebody told the customer that it is on; null while it is a draft. */
+  confirmedAt: string | null
   /** When the payment is due; null while it is a draft. */
   dueAt: string | null
   paidAt: string | null

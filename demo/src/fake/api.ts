@@ -229,6 +229,7 @@ export interface CreateCustomer {
   name: string
   email: string
   contact?: string
+  phone?: string
   street?: string
   postalCode?: string
   city?: string

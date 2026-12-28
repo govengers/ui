@@ -7,7 +7,7 @@ import { addDays, isWeekend, startOfMonth, subMonths } from 'date-fns'
 import type { ApiKey, CustomerRow, FileItem, Job, Message, Notification, OrderLine, OrderRow, Settings, Tables, Task, TaskStatus, User } from './data'
 import { dayOf } from '../../../ui/dates'
 import { seedNotes } from './customers'
-import { articles, company, left, locals, newcomers, occasionals, onHold, people, regulars, type Article, type Client } from './people'
+import { articles, company, left, locals, newcomers, occasionals, onHold, people, phoneOf, regulars, type Article, type Client } from './people'
 import { contacts, faceOf, pictureOf } from './pictures'
 
 /** Days until an order is due. */
@@ -61,7 +61,7 @@ export function seedTables({ now, random }: { now: number; random: () => number 
     const known = contacts[client.name]
     customers.push({
       id: `cus-${String(index + 1).padStart(3, '0')}`, name: client.name, email: `orders@${slug(client.name)}.example`,
-      contact: known ?? contact, contactPicture: known === undefined ? null : faceOf(known), picture: pictureOf(client.name), street: `${pick(local.street)} ${between(1, 88)}`, postalCode: client.postalCode, city: client.city, country: client.country,
+      contact: known ?? contact, contactPicture: known === undefined ? null : faceOf(known), phone: phoneOf(client.country, index), picture: pictureOf(client.name), street: `${pick(local.street)} ${between(1, 88)}`, postalCode: client.postalCode, city: client.city, country: client.country,
       status: 'active', tags: [...(client.tags ?? [])], note: '', createdAt: iso(since), owner: `usr-${(index % 5) + 1}`, ...patch,
     })
     return index
@@ -122,9 +122,10 @@ export function seedTables({ now, random }: { now: number; random: () => number 
   const orders = played.map(({ customer, at, lines, fate }, index): OrderRow => {
     const order: OrderRow = {
       id: `ord-${String(index + 1).padStart(4, '0')}`, customerId: customers[customer]!.id, number: `SO-${10001 + index}`, status: 'open', lines, createdAt: iso(at),
-      dueAt: iso(at + paymentDays * day), paidAt: null, shippedAt: null, cancelledAt: null, reason: '',
+      // Some minutes to some hours later, and never rolled: the rows after it stay as they are.
+      confirmedAt: iso(Math.min(now, at + (7 + (index * 37) % 170) * 60_000)), dueAt: iso(at + paymentDays * day), paidAt: null, shippedAt: null, cancelledAt: null, reason: '',
     }
-    if (fate === 'draft') return { ...order, status: 'draft', dueAt: null }
+    if (fate === 'draft') return { ...order, status: 'draft', confirmedAt: null, dueAt: null }
     if (fate === 'unpaid') return order
     if (fate === 'cancelled') return { ...order, status: 'cancelled', cancelledAt: iso(Math.min(now, working(at + day))), reason: pick(['Ordered twice', 'Wanted the delivery earlier than we could', 'Machine broke down, no use for it']) }
     const paid = working(at + between(1, random() < 0.7 ? 4 : 9) * day, 9, 15)

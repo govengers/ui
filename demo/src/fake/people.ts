@@ -140,3 +140,16 @@ export const locals: Record<string, { first: readonly string[]; last: readonly s
   ES: { first: ['Álvaro', 'Inés', 'Marta', 'Rubén'], last: ['Cabrera', 'Ferrer', 'Llorente', 'Soler'], street: ['Calle Mayor', 'Carrer del Mar', 'Plaza Nueva'] },
   IT: { first: ['Chiara', 'Davide', 'Elisa', 'Matteo'], last: ['Bassi', 'Conti', 'Marchetti', 'Zanella'], street: ['Via Roma', 'Corso Cavour', 'Piazza Vecchia'] },
 }
+
+/**
+ * Numbers nobody can be called on: the ones the regulators of these countries keep free for films and books.
+ * The other countries have none, and nobody has asked those customers yet.
+ */
+const fictitious: Record<string, (index: number) => string> = {
+  DE: (index) => `+49 171 39200 ${String(index).padStart(2, '0')}`,
+  FR: (index) => `+33 6 39 98 ${String(10 + index)} ${String((index * 7) % 100).padStart(2, '0')}`,
+  GB: (index) => `+44 7700 900${String(100 + index)}`,
+  SE: (index) => `+46 70 174 06 ${String(5 + index).padStart(2, '0')}`,
+  US: (index) => `+1 207 555 01${String(index).padStart(2, '0')}`,
+}
+export const phoneOf = (country: string, index: number): string => fictitious[country]?.(index) ?? ''

@@ -77,7 +77,7 @@ function tally(orders: readonly OrderRow[], keys: readonly string[], keyOf: (mom
   return [...spans].map(([key, span]) => ({ key, orders: span.orders, revenue: span.cents / 100 }))
 }
 
-const customerRules = { name: nonEmpty, email, contact: text, street: text, postalCode: text, city: text, country: nonEmpty, status: oneOf(customerStatuses), tags: stringList, note: text, owner: nonEmpty }
+const customerRules = { name: nonEmpty, email, contact: text, phone: text, street: text, postalCode: text, city: text, country: nonEmpty, status: oneOf(customerStatuses), tags: stringList, note: text, owner: nonEmpty }
 const settingsRules = { companyName: nonEmpty, supportEmail: email, timezone: nonEmpty, language: oneOf(['en', 'de']) }
 const personRules = { name: nonEmpty, avatar: nullable(text), mailOrders: flag, mailPaid: flag, mailLate: flag, mailWeekly: flag }
 const knownArticles = Object.fromEntries((Object.keys(articles) as Article[]).map((key) => [articles[key][0], key]))
@@ -85,7 +85,7 @@ const knownArticles = Object.fromEntries((Object.keys(articles) as Article[]).ma
 function newOrder(context: Context, customer: CustomerRow, lines: OrderRow['lines'], status: 'draft' | 'open' = 'draft'): OrderRow {
   const last = Math.max(10_000, ...context.tables.orders.map((order) => Number(order.number.slice(3)) || 0))
   return {
-    id: context.id(), customerId: customer.id, number: `SO-${last + 1}`, status, lines, createdAt: context.now(),
+    id: context.id(), customerId: customer.id, number: `SO-${last + 1}`, status, lines, createdAt: context.now(), confirmedAt: status === 'open' ? context.now() : null,
     dueAt: status === 'open' ? new Date(context.clock.now() + paymentDays * day).toISOString() : null, paidAt: null, shippedAt: null, cancelledAt: null, reason: '',
   }
 }
@@ -163,7 +163,7 @@ const calls = {
       if (context.tables.customers.some((customer) => customer.id === id)) throw new Refusal('conflict')
       if (body.owner !== undefined) context.get('users', body.owner)
       const row = context.insert('customers', {
-        contact: '', contactPicture: null, picture: null, street: '', postalCode: '', city: '', country: 'DE', status: 'active', tags: [], note: '', createdAt: context.now(), owner: context.user, ...body, id,
+        contact: '', contactPicture: null, phone: '', picture: null, street: '', postalCode: '', city: '', country: 'DE', status: 'active', tags: [], note: '', createdAt: context.now(), owner: context.user, ...body, id,
       })
       note(context, id, 'added')
       return showCustomer(context)(row)
@@ -208,7 +208,7 @@ const calls = {
   }),
   confirmOrder: call({
     run(context, { id }: { id: string }) {
-      advance(context, [id], 'draft', () => ({ status: 'open', dueAt: new Date(context.clock.now() + paymentDays * day).toISOString() }))
+      advance(context, [id], 'draft', () => ({ status: 'open', confirmedAt: context.now(), dueAt: new Date(context.clock.now() + paymentDays * day).toISOString() }))
       return showOrder(context)(context.get('orders', id))
     },
   }),

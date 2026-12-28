@@ -20,7 +20,7 @@ export function figuresOf(context: Context, id: string): CustomerFigures {
   /** Placed between so many days ago and so many days ago. */
   const between = (from: number, to: number): Order[] => orders.filter((order) => earned(order) && Date.parse(order.createdAt) > now - from * day && Date.parse(order.createdAt) <= now - to * day)
   const open = orders.filter((order) => order.status === 'open')
-  const due = open.filter((order) => order.late).map((order) => Date.parse(order.dueAt!))
+  const longest = open.reduce<Order | undefined>((first, order) => (first === undefined || order.dueAt! < first.dueAt! ? order : first), undefined)
   const keyOf = (moment: Date | number): string => format(moment, 'yyyy-MM')
   const months = Array.from({ length: 13 }, (_, index): OrdersMonth => {
     const month = keyOf(subMonths(startOfMonth(now), 12 - index))
@@ -29,7 +29,7 @@ export function figuresOf(context: Context, id: string): CustomerFigures {
   })
   return {
     revenue, waiting, recent: sum(between(90, 0)), before: sum(between(180, 90)),
-    waitingOrders: open.length, lateDays: due.length === 0 ? 0 : Math.max(1, differenceInCalendarDays(now, Math.min(...due))), months,
+    waitingOrders: open.length, lateDays: longest?.late ? Math.max(1, differenceInCalendarDays(now, Date.parse(longest.dueAt!))) : 0, longestWaiting: longest?.id ?? null, months,
   }
 }
 
@@ -41,7 +41,7 @@ export function historyOf(context: Context, id: string, limit: number): { items:
 }
 
 /** What a history remembers of a change; the rest of a row nobody asks about later. */
-const remembered = ['name', 'contact', 'email', 'street', 'postalCode', 'city', 'country', 'status', 'owner', 'tags', 'note'] as const satisfies readonly (keyof CustomerRow)[]
+const remembered = ['name', 'contact', 'phone', 'email', 'street', 'postalCode', 'city', 'country', 'status', 'owner', 'tags', 'note'] as const satisfies readonly (keyof CustomerRow)[]
 
 export function changesOf(before: CustomerRow, after: CustomerRow): CustomerChange[] {
   return remembered.map((field) => ({ field, from: String(before[field]), to: String(after[field]) })).filter(({ from, to }) => from !== to)

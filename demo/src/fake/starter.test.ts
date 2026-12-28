@@ -79,12 +79,12 @@ describe.each(['2027-01-14T09:40', '2026-11-01T18:20', '2027-02-28T07:55'])('the
   test('dates follow the status and nothing lies in the future', async () => {
     const iso = new Date(now).toISOString()
     for (const order of await orders()) {
-      const { status, createdAt, dueAt, paidAt, shippedAt, cancelledAt, late } = order
-      const done = [createdAt, paidAt, shippedAt, cancelledAt].filter((moment) => moment !== null)
+      const { status, createdAt, confirmedAt, dueAt, paidAt, shippedAt, cancelledAt, late } = order
+      const done = [createdAt, confirmedAt, paidAt, shippedAt, cancelledAt].filter((moment) => moment !== null)
       expect(done.every((moment) => moment <= iso)).toBe(true)
       expect([...done].sort()).toEqual(done)
-      expect({ order: order.number, due: dueAt !== null, paid: paidAt !== null, shipped: shippedAt !== null, cancelled: cancelledAt !== null, reason: order.reason !== '' })
-        .toEqual({ order: order.number, due: status !== 'draft', paid: status === 'paid' || status === 'shipped', shipped: status === 'shipped', cancelled: status === 'cancelled', reason: status === 'cancelled' })
+      expect({ order: order.number, confirmed: confirmedAt !== null, due: dueAt !== null, paid: paidAt !== null, shipped: shippedAt !== null, cancelled: cancelledAt !== null, reason: order.reason !== '' })
+        .toEqual({ order: order.number, confirmed: status !== 'draft', due: status !== 'draft', paid: status === 'paid' || status === 'shipped', shipped: status === 'shipped', cancelled: status === 'cancelled', reason: status === 'cancelled' })
       expect(late).toBe(status === 'open' && dueAt! < iso)
     }
   })

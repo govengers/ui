@@ -199,7 +199,7 @@ describe('fake engine', () => {
     engine.store.tables.orders.splice(0)
     const order = (id: string, patch: Partial<OrderRow>): OrderRow => ({
       id, customerId: 'cus-001', number: id, status: 'paid', lines: [{ article: 'A-1', name: 'Something', quantity: 1, price: 0.1, vat: 7 }],
-      createdAt: new Date().toISOString(), dueAt: null, paidAt: null, shippedAt: null, cancelledAt: null, reason: '', ...patch,
+      createdAt: new Date().toISOString(), confirmedAt: null, dueAt: null, paidAt: null, shippedAt: null, cancelledAt: null, reason: '', ...patch,
     })
     // More paid orders in one month than a list page holds (100).
     for (let index = 0; index < 120; index++) engine.store.insert('orders', order(`many-${index}`, {}))
