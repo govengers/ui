@@ -48,7 +48,7 @@ function measure(): void {
   const box = inner.value
   if (!outer || !box) return
   const whole = props.entry.tier === 'page'
-  const pad = whole ? 0 : 2 * Number.parseFloat(getComputedStyle(outer).getPropertyValue('--preview-pad') || '1.25') * Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
+  const pad = whole || box.querySelector(':scope > .frame:not(.low)') ? 0 : 2 * Number.parseFloat(getComputedStyle(outer).getPropertyValue('--preview-pad') || '1.25') * Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
   const room = { width: outer.clientWidth - pad, height: outer.clientHeight - pad }
   const across = Math.min(1, room.width / box.offsetWidth)
   const least = outer.clientWidth < 200 ? 0.4 : 0.66
@@ -88,8 +88,8 @@ async function make(): Promise<void> {
     again = window.setTimeout(look, 600)
   } catch (error) { console.error(error); state.value = 'failed' }
 }
-/** A picker whose example opens it by itself and has room beside it: what it opens is the picture, given a window as wide as it asks for. */
-const beside = computed(() => props.entry.group === 'Input' && props.entry.wide && props.entry.opens && window.innerWidth >= 640)
+/** What stands beside something else is the picture, given a window as wide as it asks for: the record beside its list, the panel of a picker whose example opens it by itself. */
+const beside = computed(() => props.entry.name === 'DetailDrawer' || (props.entry.group === 'Input' && props.entry.wide && props.entry.opens))
 /** Panels that opened by themselves. A field is told by itself, without its calendar; of anything else the panel is the picture. */
 function look(): void {
   if (state.value === 'here' && props.entry.group !== 'Input' && inner.value?.querySelector(':popover-open, dialog:modal')) give()
@@ -102,7 +102,7 @@ function give(): void {
     const { clientWidth, clientHeight } = frame.value
     // A dialog needs a window around it, a list that is open its own height below the field.
     // In a narrow place it is laid out as on a phone, and can be read.
-    const width = Math.max(clientWidth, props.width ? 480 : beside.value || (props.entry.behind && props.entry.wide && window.innerWidth >= 640) ? 1000 : props.entry.behind || props.entry.alone ? 480 : 640)
+    const width = Math.max(clientWidth, props.width ? 480 : (beside.value || (props.entry.behind && props.entry.wide)) && window.innerWidth >= 640 ? 1000 : beside.value || props.entry.behind || props.entry.alone ? 480 : 640)
     page.value = { width: `${width}px`, height: `${(clientHeight * width) / clientWidth}px`, scale: String(clientWidth / width) }
   })
 }
@@ -142,7 +142,10 @@ watch([preset, theme, density], tell)
 /* What sticks to the window has its place here instead: the box is its window, and as high as all of it. */
 .preview:not([data-page]) .inner { box-sizing: content-box; padding: 0.25rem; overflow: hidden; }
 .preview[data-top] .inner { top: var(--_pad); transform: translate(-50%, var(--_up, 0)) scale(var(--_scale)); transform-origin: 50% 0; }
-.preview[data-page] { --_pad: 0px; }
+/* A box of its own (a window, a sheet of paper) is the picture, not a second one in it. */
+.preview:is([data-page], :has(> .inner > .frame:not(.low))) { --_pad: 0px; }
+.preview:not([data-page]) .inner:has(> .frame:not(.low)) { padding: 0; }
+.inner > :deep(.frame:not(.low)) { border: 0; border-radius: 0; }
 .preview[data-page] .inner { overflow: hidden; }
 .inner:not([data-settled]) { visibility: hidden; }
 .failed, .loads { position: absolute; inset: 0; display: grid; align-content: center; gap: var(--ui-space-3); padding: var(--ui-space-6); }

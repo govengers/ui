@@ -130,7 +130,11 @@ onBeforeUnmount(() => { window.removeEventListener('message', hear); for (const 
 /* A page brings its own margins and starts at the top. */
 .stage[data-page] { display: block; padding: 0; }
 .stage[data-page] .box { max-width: none; }
+/* A box of its own (a window, a sheet of paper) is the stage, not a second one on it. */
+.stage:has(> .box > .frame:not(.low)) { padding: 0; align-content: start; }
+.stage > .box:has(> .frame:not(.low)) { width: 100%; max-width: none; }
+.stage > .box > :deep(.frame:not(.low)) { max-inline-size: none; border: 0; border-radius: 0; }
 @media (max-width: 40rem) {
-  .stage:not([data-page]) { padding: var(--ui-space-4); }
+  .stage:not([data-page]):not(:has(> .box > .frame:not(.low))) { padding: var(--ui-space-4); }
 }
 </style>

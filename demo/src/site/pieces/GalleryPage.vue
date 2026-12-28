@@ -27,6 +27,8 @@ const router = useRouter()
 const inAddress = (): string => String(route.query['find'] ?? '')
 const text = ref(inAddress())
 watch(text, find => { if (find.trim() !== inAddress().trim()) void router.replace({ query: find.trim() ? { find } : {}, hash: '' }) })
+/** What was found stands at the start of the page: whoever types from further down gets there, and keeps the focus in the field. After Back the page stands where it was left. */
+watch(text, () => { if (window.scrollY > 0 && field.value?.$el.contains(document.activeElement)) void nextTick(() => window.scrollTo({ top: 0, behavior: 'instant' })) })
 watch(inAddress, find => { if (find.trim() !== text.value.trim()) text.value = find })
 
 const hits = computed(() => findPieces(pieces, text.value, pieces.length))
@@ -78,13 +80,13 @@ function all(): void {
   <article class="gallery" data-page="components">
     <header class="head">
       <h1>Components</h1>
-      <p>{{ pieces.length }} pieces, from a button to a whole page. Each one is a folder you copy.</p>
+      <p>{{ pieces.length }} pieces, from a button to a whole page. You copy the files, and they are yours.</p>
     </header>
 
     <aside class="side">
-      <div class="tools">
-        <Input ref="field" v-model="text" type="search" name="find" aria-label="Find a piece" placeholder="Find a piece"><template #prefix><Icon name="search" /></template></Input>
-        <Select v-if="phone" v-model="jump" name="group" aria-label="Group" placeholder="All groups" :options="entries.map(({ id, label }) => ({ value: id, label: `${label} (${count.get(id)})` }))" />
+      <div class="tools" :data-searching="searching || undefined">
+        <Input ref="field" v-model="text" type="search" name="find" aria-label="Find a piece" :placeholder="phone ? 'Find' : 'Find a piece'"><template #prefix><Icon name="search" /></template></Input>
+        <Select v-if="phone && !searching" v-model="jump" name="group" aria-label="Group" placeholder="All groups" :options="entries.map(({ id, label }) => ({ value: id, label: `${label} (${count.get(id)})` }))" />
       </div>
       <NavList v-if="!phone" class="groups" :entries="entries" label="Groups of pieces" size="sm" :current="current">
         <template #trail="{ item }"><span class="count">{{ count.get(item.id) }}</span></template>
@@ -129,7 +131,8 @@ h2:focus { outline: none; }
   .gallery { grid-template: none / minmax(0, 1fr); }
   .head, .grid { grid-column: 1; }
   .side { grid-row: auto; top: var(--ui-sticky-top); z-index: var(--ui-z-sticky); margin-inline: calc(-1 * var(--ui-page-p)); padding: var(--ui-space-2) var(--ui-page-p); background: var(--ui-bg); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
-  .tools { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--ui-space-2); }
+  .tools { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--ui-space-2); }
+  .tools[data-searching] { grid-template-columns: minmax(0, 1fr); }
   .grid { --picture-h: 13rem; }
 }
 </style>

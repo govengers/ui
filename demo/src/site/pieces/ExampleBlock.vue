@@ -40,7 +40,7 @@ const title = computed(() => props.example.title || props.entry.name)
         <component :is="view" v-else-if="near" />
       </div>
       <p class="led" role="status"><template v-if="led === '/'">In your application this link opens the page it names.</template><template v-else-if="led">In your application this link opens <code>{{ led }}</code>.</template></p>
-      <CodeView class="code" :html="example.template" :copied="wholeOf(example)" :whole="example.script || example.style ? wholeOf(example) : undefined" :needs="commandFor(entry.name, example)" :peek="3" :label="`Copy the code of “${title}”`" />
+      <CodeView class="code" :html="example.template" :copied="wholeOf(example)" :whole="example.script || example.style ? wholeOf(example) : undefined" :needs="commandFor(entry.name, example)" :peek="3" :label="`Copy the ${example.script || example.style ? 'whole file' : 'code'} of “${title}”`" />
     </div>
     <p v-if="example.demoOnly" class="note">It uses what only this site has: its server, its papers, its small helpers. In your project they are your own.</p>
   </section>
@@ -59,4 +59,10 @@ h3 { margin-block-end: var(--ui-space-3); font-size: var(--ui-text-lg); scroll-m
 .led:not(:empty) { padding: var(--ui-space-3) var(--ui-space-5); border-block-start: var(--ui-border-width) solid var(--ui-border); font-size: var(--ui-text-sm); overflow-wrap: anywhere; }
 .note, .failed { margin-block-start: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 @media (max-width: 48rem) { .place { padding-inline: var(--ui-space-4); } }
+</style>
+
+<style>
+/* An example that brings a box of its own, a window or a sheet of paper: this one is the box, not a second one around it. */
+.example .place:not([data-framed]):has(> .frame:not(.low)) { padding: 0; }
+.example .place > .frame:not(.low) { max-inline-size: none; border: 0; border-radius: 0; }
 </style>
