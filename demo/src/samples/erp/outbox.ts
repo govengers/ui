@@ -2,6 +2,8 @@
 // goes out in its order as soon as the line is back. What the plan then refuses stays with the reason,
 // until the person sends it again or takes it away. The shell holds it, so it outlives the page it was
 // counted on.
+// Here a reload begins the day anew, for the server as well. In a project it goes into the storage of the browser,
+// and each call takes a key along, so that one whose answer was lost is not booked a second time.
 import { inject, provide, readonly, ref, watch, type InjectionKey } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLiveStatus } from '@/api/vue'
