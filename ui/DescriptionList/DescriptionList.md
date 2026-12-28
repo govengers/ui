@@ -52,7 +52,7 @@ Do not load:
 | `items` | `Description[]` | required | in the order they are read: along the row, then down |
 | `columns` | `1 \| 2 \| 3` | `2` | at most. A column is at least 23rem wide, 27rem with something to copy or change, 10rem when `stacked` |
 | `stacked` | `boolean` | `false` | the name above its value, also where there is room |
-| `beside` | `boolean` | `false` | for a side pane: names 6rem wide that stay beside their values down to a width of 17rem, where they would stand above them otherwise |
+| `beside` | `boolean` | `false` | for a side pane: names 6rem wide that stay beside their values down to a width of 16.75rem, a pane of 20rem in every look, where they would stand above them otherwise |
 | `loading` | `boolean` | `false` | values that are `undefined` are bars; what is known stays |
 | `save` | `(key: string, value: string) => Promise<unknown>` | none | saves one value; without it nothing can be changed |
 | `record` | `string \| number` | none | the id of what this is about. Give it wherever the same list shows one record after the other: a field that is open closes with its record and its text is never saved to the next one; what was refused is there again on the way back |
@@ -141,7 +141,10 @@ opens has the `key` as its `name`, and so has the button of a value with `option
   changes nothing at all in `items` keeps it that long.
 - `save` is called while its `record` is shown, never after. Who chooses twice within one answer and goes to the next
   record before it comes has saved the first choice only.
-- What is typed for a `record` and was not saved is kept as long as the list is on the page.
+- What is typed for a `record` and was not saved is kept as long as the list is on the page; in a
+  [DetailDrawer](../blocks/DetailDrawer/DetailDrawer.md), which makes the list anew for every record, as long as the drawer
+  is. A page that does the same with a `:key` provides the place for it: `provide('ui-drafts', new Map())`.
+- In a form it saves its value alone: Enter in the field does not send the form around it.
 - A value with `options` that has none of them (a closed folder, a list still being read) stands there in the words of `value`.
 - With a finger rows with something to press are 44px high where the names stand beside the values, 32px elsewhere.
 - Three facts, `stacked` with three `columns`, stand side by side on a phone, too: keep their values short.

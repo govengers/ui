@@ -1,5 +1,5 @@
 // saving: how one value of a DescriptionList is sent, for the field and for the list of choices.
-import { computed, onScopeDispose, ref, watch, type ComputedRef, type InjectionKey, type Ref } from 'vue'
+import { computed, onScopeDispose, ref, watch, type ComputedRef, type Ref } from 'vue'
 import { useSubmit } from '../submit'
 import type { Description } from './DescriptionList.vue'
 
@@ -14,9 +14,11 @@ export interface Draft {
 }
 /**
  * The drafts of one list, by record and value: somebody who went to the next record with a refused field open finds
- * it again. They go with the list, so that 42 of the customers is never 42 of the orders.
+ * it again. They go with the list, so that 42 of the customers is never 42 of the orders. What makes the list anew
+ * for every record, as DetailDrawer does, provides the Map under this name, and they go with that.
  */
-export const draftsKey: InjectionKey<Map<string, Draft>> = Symbol('drafts of a DescriptionList')
+export const draftsKey = 'ui-drafts'
+export type Drafts = Map<string, Draft>
 
 export interface Saving {
   /** True when it went through and the new value is there. */

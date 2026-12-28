@@ -11,7 +11,7 @@ import Icon from '../Icon/Icon.vue'
 import DescriptionChoice from './DescriptionChoice.vue'
 import DescriptionEditor from './DescriptionEditor.vue'
 import type { Description, DescriptionEdit } from './DescriptionList.vue'
-import { draftsKey, type Save } from './saving'
+import { draftsKey, type Drafts, type Save } from './saving'
 
 const props = defineProps<{ item: Description; save?: Save | undefined; record?: string | number | undefined }>()
 defineSlots<{
@@ -33,7 +33,10 @@ const joints = computed(() => String(props.item.value ?? '').split(/(?<=@)|(?=\.
 const box = ref<HTMLElement>()
 /** Where a draft of this value is kept, when the list says what it is about. */
 const kept = props.record === undefined ? undefined : `${props.record}/${props.item.key}`
-const editing = ref(kept !== undefined && inject(draftsKey)!.has(kept))
+const drafts = inject<Drafts>(draftsKey)!
+// What was on its way when somebody left, and has arrived since, is no draft any more.
+if (kept !== undefined && drafts.get(kept)?.text === String(edit.value?.value ?? props.item.value ?? '')) drafts.delete(kept)
+const editing = ref(kept !== undefined && drafts.has(kept))
 
 /** A press on the text means the pencil, unless it marked a piece of it or hit a link. */
 function pick(event: MouseEvent): void {

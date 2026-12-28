@@ -140,6 +140,8 @@ onMounted(() => {
 onBeforeUnmount(() => observer?.disconnect())
 // The row over the list knows of it while no record is there: with one it is as high as before, and the row that was
 // pressed is still under the pointer.
+/** What somebody typed into a DescriptionList and could not save is there again when they come back to the record. */
+provide('ui-drafts', new Map())
 provide(roomTaken, () => (beside.value !== true || box.value?.querySelector(':scope > .ui-detail-beside') ? 0 : share.value + (parseFloat(getComputedStyle(box.value!).columnGap) || 0)))
 defineExpose({ /** There is room for a record beside the list. */ beside: computed(() => beside.value === true) })
 const link = computed(() => (props.modelValue === null || refused.value ? undefined : typeof props.to === 'function' ? props.to(props.modelValue) : props.to))

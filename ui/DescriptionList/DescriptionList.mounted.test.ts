@@ -225,6 +225,15 @@ test('a refused field that is there again says why, and is not sent once more by
   expect(sent).toHaveLength(1)
 })
 
+test('what the browser found wrong is said again as well, and the focus stays where it is', async () => {
+  const { root, go, field } = records((at) => [{ key: 'mail', label: 'Mail', value: `${at}@li.example`, edit: { type: 'email' } }])
+  root.querySelector<HTMLButtonElement>('button[aria-label="Change Mail"]')!.click(); await settle()
+  field()!.value = 'no mail'; field()!.dispatchEvent(new Event('input', { bubbles: true })); await settle()
+  await go('ada'); await go('bo')
+  expect([field()!.value, field()!.getAttribute('aria-invalid')]).toEqual(['no mail', 'true'])
+  expect(document.activeElement).not.toBe(field())
+})
+
 test('two lists with a record of the same number keep their drafts apart', async () => {
   const lists = () => mount(() => h(DescriptionList, { record: 42, items: [{ key: 'note', label: 'Note', value: 'Ring twice', edit: true }], save: async () => { throw new Error('no') } }))
   const customers = lists()
@@ -258,3 +267,28 @@ test('a control of your own knows that it is being saved, and what is changed me
   own()!.blur(); await settle()
   expect(sent).toEqual(['bo limit=6000', 'bo limit=7000'])
 }, 10_000)
+
+test('in a form around it, Enter saves the value and does not send the form', async () => {
+  let sent = 0
+  const saved: string[] = []
+  const { root } = mount(() => h('form', { onSubmit: (event: Event) => { event.preventDefault(); sent++ } }, [
+    h(DescriptionList, { items: [{ key: 'phone', label: 'Phone', value: '142', edit: true }], save: async (_: string, value: string) => { saved.push(value) } }),
+  ]))
+  root.querySelector<HTMLButtonElement>('button[aria-label="Change Phone"]')!.click(); await settle()
+  const field = root.querySelector('input')!
+  field.value = '143'; field.dispatchEvent(new Event('input', { bubbles: true })); await settle()
+  field.form!.requestSubmit(); await settle()
+  expect([saved, sent]).toEqual([['143'], 0])
+})
+
+test('what was saved while somebody was at another record is no draft when they come back', async () => {
+  const values = reactive<Record<string, string>>({ bo: '1', ada: '2' })
+  const { root, answers, go, field } = records((at) => [{ key: 'phone', label: 'Phone', value: values[at], edit: true }])
+  root.querySelector<HTMLButtonElement>('button[aria-label="Change Phone"]')!.click(); await settle()
+  field()!.value = '3'; field()!.dispatchEvent(new Event('input', { bubbles: true })); await settle()
+  root.querySelector('form')!.requestSubmit(); await settle()
+  await go('ada')
+  answers[0]!.ok(); values['bo'] = '3'; await settle()
+  await go('bo')
+  expect([field(), root.querySelector('dd')!.textContent!.trim()]).toEqual([null, '3'])
+})

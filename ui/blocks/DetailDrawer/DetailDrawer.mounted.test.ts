@@ -7,6 +7,7 @@ import { useRouter, type Router } from 'vue-router'
 import { live, type Customer } from '../../../demo/src/fake/api'
 import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
 import { TestResizeObserver } from '../../../scripts/test/resize'
+import DescriptionList from '../../DescriptionList/DescriptionList.vue'
 import { roomTaken } from '../../fit'
 import type { TableKey } from '../../Table/Table.vue'
 import type { Walk } from '../SearchTable/useWalk'
@@ -30,7 +31,7 @@ afterEach(() => {
 })
 
 /** Three to a page: customers by name, or orders by number, which are read with a cursor. */
-async function show(options: { row?: boolean; sync?: boolean; mode?: 'offset' | 'cursor'; rowTo?: (row: Customer) => string } = {}): Promise<Mounted> {
+async function show(options: { save?: (key: string, value: string) => Promise<unknown>; row?: boolean; sync?: boolean; mode?: 'offset' | 'cursor'; rowTo?: (row: Customer) => string } = {}): Promise<Mounted> {
   const [target, one, key] = options.mode === 'cursor' ? [live.orders, live['orders.item'], 'number'] : [live.customers, live['customers.item'], 'name']
   open = ref(null)
   const View = defineComponent({
@@ -42,7 +43,7 @@ async function show(options: { row?: boolean; sync?: boolean; mode?: 'offset' | 
         'item': options.row === false ? undefined : list.value?.walk.row, 'title': (item: Record<string, unknown>) => item[key], 'syncQuery': options.sync,
       }, {
         list: () => h(SearchTable as Component, { 'ref': 'list', target, 'columns': [{ key, label: 'Name' }], 'rowKey': 'id', 'pageSize': 3, 'mode': options.mode, 'rowTo': options.rowTo, 'defaultSort': { key, direction: 'asc' }, 'open': open.value, 'onUpdate:open': (id: TableKey | null) => { open.value = id } }),
-        default: ({ item }: { item: Customer }) => h('p', { class: 'mail' }, item.email),
+        default: ({ item }: { item: Customer }) => options.save ? h(DescriptionList, { record: item.id, save: options.save, items: [{ key: 'email', label: 'Mail', value: item.email, edit: true }] }) : h('p', { class: 'mail' }, item.email),
       })
     },
   })
@@ -382,4 +383,18 @@ test('the list knows what a record will take beside it, so that its rows do not 
   id.value = null
   await settle()
   expect(taken()).toBe(0)
+})
+
+test('a value that was refused is there again, with the reason, when somebody comes back to its record', async () => {
+  await show({ save: async () => { throw Object.assign(new Error('no'), { status: 422, code: 'invalid', fields: { email: 'This address does not take mail.' } }) } })
+  open.value = String(page!.engine.store.tables.customers.find((row) => row.name === names()[0])!.id)
+  await settle()
+  button('Change Mail').click(); await settle()
+  const field = () => drawer()!.querySelector<HTMLInputElement>('input[name="email"]')
+  field()!.value = 'bo@li.com'; field()!.dispatchEvent(new Event('input', { bubbles: true })); await settle()
+  field()!.form!.requestSubmit(); await settle()
+  button('Next one').click(); await settle()
+  expect(field()).toBeNull()
+  button('Previous one').click(); await settle()
+  expect([field()?.value, drawer()!.textContent!.includes('This address does not take mail.')]).toEqual(['bo@li.com', true])
 })

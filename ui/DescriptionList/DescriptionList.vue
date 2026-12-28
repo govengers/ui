@@ -37,10 +37,10 @@ export interface Description {
 // DescriptionList: names and their values, in as many columns as its own width has room for, the name
 // beside its value or above it where that is narrow. What has no value says so in words. A value can be
 // copied, and changed in its place.
-import { provide, ref, watch } from 'vue'
+import { inject, provide, ref, watch } from 'vue'
 import Skeleton from '../Skeleton/Skeleton.vue'
 import DescriptionValue from './DescriptionValue.vue'
-import { draftsKey } from './saving'
+import { draftsKey, type Drafts } from './saving'
 
 const props = withDefaults(defineProps<{
   items: readonly Description[]
@@ -48,7 +48,7 @@ const props = withDefaults(defineProps<{
   columns?: 1 | 2 | 3 | undefined
   /** The name above its value, also where there is room: a few key facts side by side. */
   stacked?: boolean | undefined
-  /** For a side pane: short names that stay beside their values down to 17rem. */
+  /** For a side pane: short names that stay beside their values down to 16.75rem. */
   beside?: boolean | undefined
   /** Values that are still undefined are on their way. */
   loading?: boolean | undefined
@@ -65,7 +65,7 @@ const slots = defineSlots<{
   [edit: `edit-${string}`]: (props: { value: string; update: (value: string) => void; busy: boolean }) => unknown
 }>()
 
-provide(draftsKey, new Map())
+provide(draftsKey, inject<Drafts>(draftsKey, () => new Map(), true))
 
 /** So the bars look like values and not like a fence. */
 const widths = ['8rem', '6rem', '11rem', '7rem']
@@ -115,7 +115,8 @@ watch(() => props.items.filter((item) => props.loading && item.value === undefin
 /* Copy and change keep their room beside the value, which has to have some left. */
 .ui-description-list[data-actions] { --_least: 27rem; --_beside: 25rem; }
 .ui-description-list[data-stacked] { --_least: 10rem; --_gap: var(--ui-space-6); }
-.ui-description-list[data-beside] { --_label: 6rem; --_least: 17rem; --_beside: 17rem; }
+/* The name, the gap and the 10rem of a value: what is left in a pane of 20rem in every look. */
+.ui-description-list[data-beside] { --_label: 6rem; --_least: 16.75rem; --_beside: 16.75rem; }
 .ui-description-list[data-beside] .ui-description-list__row { column-gap: var(--ui-space-3); }
 /* Three key facts stand side by side on a phone, too: two and one would be a gap. */
 .ui-description-list[data-three] { --_least: 5rem; --_gap: clamp(var(--ui-space-4), 5%, var(--ui-space-6)); }

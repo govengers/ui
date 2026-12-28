@@ -7,9 +7,10 @@ import Button from '../Button/Button.vue'
 import Field from '../Field/Field.vue'
 import Icon from '../Icon/Icon.vue'
 import Input from '../Input/Input.vue'
+import { validityText } from '../submit'
 import Textarea from '../Textarea/Textarea.vue'
 import type { Description, DescriptionEdit } from './DescriptionList.vue'
-import { draftsKey, useSaving, type Save } from './saving'
+import { draftsKey, useSaving, type Drafts, type Save } from './saving'
 
 const props = defineProps<{ item: Description; edit: DescriptionEdit; save: Save; kept?: string | undefined }>()
 const emit = defineEmits<{ close: [focused: boolean] }>()
@@ -17,7 +18,7 @@ defineSlots<{ default?: (props: { value: string; update: (value: string) => void
 
 const { t } = useI18n()
 const { send, busy, problem, forget } = useSaving(() => props.item, () => props.save)
-const drafts = inject(draftsKey)!
+const drafts = inject<Drafts>(draftsKey)!
 let before = String(props.edit.value ?? props.item.value ?? '')
 const found = drafts.get(props.kept ?? '')
 const draft = ref(found?.text ?? before)
@@ -80,9 +81,12 @@ onBeforeUnmount(() => {
 })
 onMounted(async () => {
   await nextTick()
-  // Left here before: nobody asked for it just now.
-  if (found !== undefined) return
   const control = form.value?.querySelector<HTMLElement>('input, textarea, button')
+  // Left here before: nobody asked for it just now, so it says what is wrong and leaves the focus where it is.
+  if (found !== undefined) {
+    if (!earlier.value && (control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement) && !control.validity.valid) earlier.value = validityText(control, t)
+    return
+  }
   control?.focus()
   if (control instanceof HTMLInputElement) control.select()
   // A note is gone on with, not written anew.
@@ -91,7 +95,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <form ref="form" class="ui-description-editor" novalidate @submit.prevent="save" @focusout="leave" @keydown="press">
+  <form ref="form" class="ui-description-editor" novalidate @submit.prevent.stop="save" @focusout="leave" @keydown="press">
     <Field :label="item.label" hide-label :required="edit.required" :error="problem || earlier" class="ui-description-editor__field">
       <slot :value="draft" :update="update" :busy="busy">
         <Textarea v-if="edit.multiline" size="sm" :rows="2" :name="item.key" :limit="edit.limit" :readonly="busy" :model-value="draft" @update:model-value="update" />
