@@ -54,3 +54,10 @@ test('a head turns its own order round, another one starts the way its column sa
   expect(nextSort({ key: 'total', label: '', sortable: 'desc' }, { key: 'name', direction: 'asc' })).toEqual({ key: 'total', direction: 'desc' })
   expect(nextSort({ key: 'total', label: '', sortable: 'desc' }, { key: 'total', direction: 'desc' })).toEqual({ key: 'total', direction: 'asc' })
 })
+
+test('a column with fields that a narrow row leaves out stays out: what gives a field its place asks for its role', async () => {
+  const css = await Bun.file(new URL('rows.phone.css', import.meta.url)).text()
+  const rules = css.split('\n').filter((line) => line.includes('.ui-table__cell') && line.includes('[data-edit]') && !line.includes(':not([data-edit])') && line.includes('{'))
+  expect(rules.length).toBeGreaterThan(4)
+  expect(rules.filter((line) => !line.includes('[data-phone="detail"]'))).toEqual([])
+})

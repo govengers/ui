@@ -67,13 +67,13 @@
 
   /* Fields stand under the two lines: a text with its name over it, a figure across from its name when it
      is the only one. */
-  .ui-table__row:has(> [data-edit])::before { content: ""; order: 5; flex-basis: 100%; }
+  .ui-table__row:has(> [data-phone="detail"][data-edit])::before { content: ""; order: 5; flex-basis: 100%; }
   .ui-table__cell[data-phone="detail"][data-edit] { order: 6; flex: 2 1 11rem; max-width: none; margin-block-start: var(--ui-space-1); padding: 0; overflow: visible; }
   .ui-table__cell[data-phone="detail"][data-edit]::before { display: block; margin-block-end: var(--ui-space-1); font-size: var(--ui-text-xs); }
   .ui-table__cell[data-phone="detail"][data-edit][data-align="end"] { flex: 1 1 6rem; }
-  .ui-table__row:not(:has(> [data-edit] ~ [data-edit])) > .ui-table__cell[data-edit][data-align="end"] { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; flex-basis: 100%; }
-  .ui-table__row:not(:has(> [data-edit] ~ [data-edit])) > .ui-table__cell[data-edit][data-align="end"]::before { flex: 1 0 auto; margin: 0; font-size: inherit; }
-  .ui-table__row:not(:has(> [data-edit] ~ [data-edit])) > .ui-table__cell[data-edit][data-align="end"] > :deep(*) { flex: 0 1 8rem; }
+  .ui-table__row:not(:has(> [data-edit] ~ [data-edit])) > .ui-table__cell[data-phone="detail"][data-edit][data-align="end"] { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; flex-basis: 100%; }
+  .ui-table__row:not(:has(> [data-edit] ~ [data-edit])) > .ui-table__cell[data-phone="detail"][data-edit][data-align="end"]::before { flex: 1 0 auto; margin: 0; font-size: inherit; }
+  .ui-table__row:not(:has(> [data-edit] ~ [data-edit])) > .ui-table__cell[data-phone="detail"][data-edit][data-align="end"] > :deep(*) { flex: 0 1 8rem; }
 
   .ui-table__row > .ui-table__select, .ui-table__row > .ui-table__opener, .ui-table__row > .ui-table__actions,
   .ui-table__waiting > .ui-table__select, .ui-table__waiting > .ui-table__opener, .ui-table__waiting > .ui-table__actions { position: absolute; inset-block: 0; display: flex; align-items: center; height: auto; padding: 0; border: 0; }
