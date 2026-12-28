@@ -34,7 +34,8 @@ const writers = new WeakMap<Router, Writer>()
 
 /** The query after a patch; the same object when nothing changes. */
 export function patched(query: LocationQuery, patch: Patch): LocationQuery {
-  if (Object.entries(patch).every(([key, value]) => (query[key] ?? undefined) === value)) return query
+  // A bare key (`?flag`) is there, with `null` in it: it can be taken out.
+  if (Object.entries(patch).every(([key, value]) => (value === undefined ? !Object.hasOwn(query, key) : query[key] === value))) return query
   const next = { ...query }
   for (const [key, value] of Object.entries(patch)) {
     if (value === undefined) delete next[key]

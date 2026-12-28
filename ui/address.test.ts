@@ -42,6 +42,8 @@ test('a patch sets and takes out keys, and answers the same query when nothing c
   const query = { tab: 'late', page: '2' }
   expect(patched(query, { page: undefined, status: 'open' })).toEqual({ tab: 'late', status: 'open' })
   expect(patched(query, { page: '2', status: undefined })).toBe(query)
+  // `?flag` alone is null.
+  expect(patched({ flag: null }, { flag: undefined })).toEqual({})
   expect([textIn({ a: ['1', '2'] }, 'a'), textIn({ a: null }, 'a'), textIn({}, 'a')]).toEqual(['1', undefined, undefined])
 })
 
