@@ -91,8 +91,8 @@ least 78rem wide and without a dock; else the head stands above the page, as in 
    `FigureDashboard`, work that is done right there with unlike things beside it a `MosaicDashboard`,
    one figure and what waits a `Dashboard`, what is late or stuck a `WatchDashboard`; records known by
    a face, a picture or their first letter a `Directory`, records compared a `ListPage`.
-4. Make it the project's own: the brand's colour into `--ui-accent` (and `--ui-primary`,
-   `--ui-nav-current`, `--ui-chrome` where the preset sets them), then `scripts/contrast.ts`.
+4. Make it the project's own: a brand's colour goes into every token that wears the look's own, never into `--ui-accent`
+   alone. "Make it yours" on the page of the look works them out and measures them; the Markdown of that page names them.
 5. Write preset, recipes and overrides into `DESIGN.md`. From then on nothing changes per page.
 
 The project has a website or a CI document: `workbooks/derive-brand/` (skill `ui-brand`) does steps 2

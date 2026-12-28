@@ -17,7 +17,7 @@ const entry = (card: Contract, from: string): string => `- [${card.name}](${rela
  * then the guides, whose lines stand in patterns.md too; then the modules without their links, which are all alike.
  */
 export function llms(collection: Collection): string {
-  const names = `${stillMissing(collection.cards).map(({ words }) => words[0]).join(', ')}. [What to take for each](not-here.md); \`node copy.mjs list <word>\` says it too.`
+  const names = `${stillMissing(collection.cards).flatMap(({ words }) => words).join(', ')}. [What to take for each](not-here.md); \`node copy.mjs list <word>\` says it too.`
   const steps = [() => llmsWith(collection, notHereList(collection)), () => llmsWith(collection, names), () => llmsWith(collection, names, ['Modules']), () => llmsWith(collection, names, ['Modules', 'Patterns']), () => llmsWith(collection, names, ['Modules', 'Patterns'], true)]
   return steps.map(step => step()).find(text => Buffer.byteLength(text) <= listBudget) ?? steps.at(-1)!()
 }
@@ -41,7 +41,7 @@ function llmsWith(collection: Collection, missing: string, short: readonly Group
       `- [copy.mjs](copy.mjs) copies. Fetch it into the project, then \`node copy.mjs start <look>\` for a new project, \`node copy.mjs <Name...>\` for pieces with all they need, \`node copy.mjs --help\`. By hand: \`r/<Name>.json\` has the files, the order, the tokens and the texts.`,
       '- Read the page of a piece before you use it: when to take it, props, slots, events, gotchas. A name without its page is a guess.',
       `- Looks: [which one for what](looks.md): ${looks.map(look => look.preset).join(', ')}.`,
-      `- Whole applications with their views and data: [the samples](apps.md): ${samples.map(sample => sample.name).join(', ')}.`,
+      `- Whole applications with their views and data: [the samples](apps.md): ${samples.map(({ id, name }) => (id === name.toLowerCase() ? name : `${name} (${id})`)).join(', ')}.`,
       '- `*` marks what shows live data; it runs [without a server](patterns/working-without-a-backend.md) too.',
     ].join('\n'),
     ...groups.flatMap(group => {
@@ -70,7 +70,7 @@ export function looksMarkdown({ looks }: Collection): string {
     '> Eight looks, each a design of its own: letters, frame, colours, shapes and movement. A product keeps one on all its pages.',
     ['| Look | For | Frame | Start page | Main list |', '| --- | --- | --- | --- | --- |', ...looks.map(look => `| [${look.preset}](looks/${look.preset}.md) | ${look.suits} | ${look.shell} | ${look.dashboard} | ${look.list} |`)].join('\n'),
     `Take the one whose second column fits the people who use the product, then its whole row. Compare them on one application: ${home}looks`,
-    `\`node copy.mjs start <look>\` sets a project up in it. The product has a brand: change \`--ui-accent\` in the preset, and [choose with the guide](patterns/choosing-a-look.md).`,
+    `\`node copy.mjs start <look>\` sets a project up in it. The product has a brand: the page of a look names the tokens its colour goes into, all of them together. [How to choose](patterns/choosing-a-look.md), with what each look asks of a page.`,
   ].join('\n\n')}\n`
 }
 
@@ -100,7 +100,8 @@ export function agentsMarkdown({ commit }: Collection): string {
     '## What it reads',
     [
       '| Address | What |', '| --- | --- |',
-      '| [llms.txt](llms.txt) | every piece, look and pattern in one line each, and what is not here |',
+      '| [llms.txt](llms.txt) | every piece in one line, the looks, the guides, and what is not here |',
+      '| [not-here.md](not-here.md) | what to take for a piece that is not there |',
       '| [the skill](.well-known/agent-skills/govengers-ui/SKILL.md) | how to set up, copy, build a page and check it, on one page |',
       '| `ui/<Name>.md`, `ui/blocks/<Name>.md`, `pages/<Name>.md` | one piece: when to use it, props, slots, events, keys, gotchas, an example |',
       '| `patterns/<name>.md` | one task: a list page, a form, live data, a change that shows |',
@@ -123,7 +124,7 @@ export function agentsMarkdown({ commit }: Collection): string {
     '## Keep the skill',
     `\`npx skills add ${home.replace(/\/$/, '')}\` installs it for the agents that know skills, or put the file into \`.claude/skills/govengers-ui/SKILL.md\` or \`.agents/skills/govengers-ui/SKILL.md\` yourself.`,
     '## What it should not do',
-    ['- Install a component library or import from this site.', '- Write a colour, a font or a time as a value instead of a `--ui-*` token.', '- Invent a piece or a prop. What is missing stands in llms.txt under "Not here, use this".', '- Change the look of one page.'].join('\n'),
+    ['- Install a component library or import from this site.', '- Write a colour, a font or a time as a value instead of a `--ui-*` token.', '- Invent a piece or a prop. What is missing stands in not-here.md, with what to take.', '- Change the look of one page.'].join('\n'),
     `Built from commit ${commit}.`,
   ].join('\n\n')}\n`
 }

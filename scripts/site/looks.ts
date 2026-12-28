@@ -4,6 +4,7 @@
 
 import { addressOf, home } from '../../demo/src/site/files/prompts'
 import type { Look } from '../../demo/src/looks'
+import { inkButtons, leadingOf, ownTokens } from '../../demo/src/site/guides/own'
 import { measureTokens, readTokens, resolve, type Measurement } from '../contrast'
 import { read, relative, type Collection } from './collection'
 
@@ -75,6 +76,13 @@ const round = (ratio: number): number => Math.round(ratio * 10) / 10
 /** What the preset says of itself in its first comment. */
 const ideaOf = (css: string): string => (/^\/\*([\s\S]*?)\*\//.exec(css)?.[1] ?? '').replace(/^\s*\* ?/gm, '').replace(/\s+/g, ' ').replace(/^\s*preset: [\w-]+\.\s*/, '').replace(/\s*Tokens only[^.]*\.\s*$/, '').trim()
 
+/** Where a brand's colour goes: into every token that wears the look's own, or half of the page stays in the old one. */
+function brandColour(tokens: Map<string, string>): string {
+  if (inkButtons(tokens)) return 'it goes into `--ui-chrome`, the one block of colour on a page. Buttons and links stay ink.'
+  const worn = [...ownTokens(tokens, { colour: '#8a3ffc' }).keys()].map(name => `\`${name}\``).join(', ')
+  return `it, and what is made of it, takes the place of the look's own in all of ${worn}, in light and dark, in a file after the preset.${leadingOf(tokens) === '--ui-primary' ? ' `--ui-accent` stays what says "chosen".' : ''} "Make it yours" on the page of this look works the values out and measures them; by hand, measure every pair (\`scripts/contrast.ts\` of the repository).`
+}
+
 /** The colours that carry a look, by the job they do. */
 const roles: [string, string][] = [
   ['page', '--ui-bg'], ['card, table, field', '--ui-surface'], ['menu, dialog', '--ui-raised'], ['chosen row', '--ui-selected'],
@@ -96,8 +104,7 @@ export function lookMarkdown(collection: Collection, look: Look, data = lookData
     return found ? `[${name}](${relative(address, `${addressOf(found)}.md`)})` : name
   }
   const row = (...cells: (string | number)[]): string => `| ${cells.join(' | ')} |`
-  /** What is pressed and what is chosen are two colours in it. */
-  const apart = colourOf(data, '--ui-link').light !== colourOf(data, '--ui-accent').light
+  const tokens = readTokens(`${read(collection, 'ui/tokens.css')}\n${read(collection, `ui/presets/${look.preset}.css`)}`)
   const { text, headings, code } = data.letters
   return `${[
     `# The look ${look.preset}`,
@@ -108,7 +115,8 @@ export function lookMarkdown(collection: Collection, look: Look, data = lookData
       `- New or empty project: \`node copy.mjs start ${look.preset}\` ([copy.mjs](${home}copy.mjs)). It writes the frame, the look with its letters, the rules and a first page.`,
       `- Project with \`src/ui/\`: \`node copy.mjs look ${look.preset}\`, then the two imports in \`src/main.ts\`.`,
       `- See it: [the sample application in this look](${home}app/starter/?look=${look.preset}).`,
-      `- One look for the whole product. Nothing below is changed per page; a brand colour replaces ${apart ? '`--ui-primary` and `--ui-link` in the preset, once, and `--ui-accent` stays what says "chosen"' : '`--ui-accent` in the preset, once'}.`,
+      `- One look for the whole product. Nothing below is changed per page.`,
+      `- The product has a colour of its own: ${brandColour(tokens)}`,
     ].join('\n'),
     '## What goes with it',
     [

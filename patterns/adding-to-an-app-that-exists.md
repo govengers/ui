@@ -65,8 +65,8 @@ whose class begins with `ui-`. The app's own page stays as it was; inside a piec
 lose. Do not import both files.
 
 Where a piece should look like the app and not like the look, change the tokens, in a file of your own after the preset:
-`--ui-accent` and `--ui-on-accent`, `--ui-font-sans`, `--ui-radius-control`, `--ui-surface`, `--ui-ink`
-([all of them](../ui/tokens.md)). Never the piece.
+`--ui-font-sans`, `--ui-radius-control`, `--ui-surface`, `--ui-ink` ([all of them](../ui/tokens.md)), and for the app's own colour
+those that the page of the look names (`looks/neutral.md`): with `--ui-accent` alone the Buttons stay blue. Never the piece.
 
 Both themes: the pieces follow the system, or `data-theme="light"` or `"dark"` on `<html>`. An app with one theme sets that
 attribute once in its `index.html`.
