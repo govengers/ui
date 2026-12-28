@@ -63,12 +63,12 @@ const entry = computed(() => books.entries[`e-${props.bill.id}`])
       <p :data-late="late || undefined">{{ stands }}</p>
       <p class="about">{{ about(bill) }}</p>
     </div>
+    <Field v-if="state === 'approved' && bill.via === undefined && !onStatement(bill.id)" class="day-field" :label="t('accounting.pay.column.payOn')" :hint="saves"><PayDay :bill="bill" /></Field>
     <div v-if="state !== 'paid'" class="acts">
       <Button v-if="state === 'check' || state === 'returned'" :variant="state === 'check' ? 'primary' : 'secondary'" :to="linkTo('bills', undefined, { id: bill.id })">{{ t('accounting.bills.detail.toCheck') }}</Button>
       <Button v-else-if="order" data-action="cancelOrder" @click="cancelOrders([bill.id])">{{ t('accounting.bills.detail.cancelOrder') }}</Button>
       <Button v-else-if="!onStatement(bill.id)" data-action="reopenBill" @click="reopenBill(bill.id)">{{ t('accounting.bills.detail.reopen') }}</Button>
     </div>
-    <Field v-if="state === 'approved' && bill.via === undefined && !onStatement(bill.id)" class="day-field" :label="t('accounting.pay.column.payOn')" :hint="saves"><PayDay :bill="bill" /></Field>
     <section v-if="history.length > 0">
       <h3>{{ t('accounting.bills.detail.history') }}</h3>
       <ol class="history">

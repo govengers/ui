@@ -38,10 +38,10 @@ const loading = computed(() => reading.value === 'loading')
 const columns = computed((): TableColumn[] => [
   { key: 'supplier', label: t('accounting.pay.column.supplier'), sortable: true },
   { key: 'number', label: t('accounting.pay.column.number'), figures: true, from: 50, hideOnPhone: true },
-  { key: 'due', label: t('accounting.pay.column.due'), sortable: true, width: '8rem' },
+  { key: 'due', label: t('accounting.pay.column.due'), sortable: true, width: '6.5rem' },
   ...(rows.value.some(({ discount }) => discount) ? [{ key: 'discount', label: t('accounting.pay.column.discount'), from: 44 }] : []),
-  { key: 'on', label: t('accounting.pay.column.payOn'), sortable: true, edit: true, width: '10rem', hideOnPhone: true },
-  { key: 'amount', label: t('accounting.pay.column.amount'), sortable: 'desc', align: 'end', width: '7rem' },
+  { key: 'on', label: t('accounting.pay.column.payOn'), sortable: true, edit: true, width: '9rem', hideOnPhone: true },
+  { key: 'amount', label: t('accounting.pay.column.amount'), sortable: 'desc', align: 'end', width: '6rem' },
 ])
 const tick = (ids: readonly (string | number)[]): void => { own(() => { chosen.value = ids.map(String) }) }
 
@@ -88,7 +88,7 @@ const none = computed(() => (waitingDocuments.value.length > 0 ? t('accounting.p
           <template #bulk><Button variant="primary" size="sm" keys="mod+enter" @click="order">{{ t('accounting.pay.order') }}</Button></template>
           <template #cell-due="{ row }"><span :class="{ late: row.late }" :title="date(row.due)">{{ due(row.due) }}</span><span class="goes-on">{{ t('accounting.pay.goesOn', { date: shortDate(row.on) }) }}</span></template>
           <template #cell-discount="{ row }"><template v-if="row.discount">{{ row.saved > 0 ? t('accounting.pay.saves', { amount: money(row.saved), date: shortDate(row.discount.until) }) : t('accounting.pay.lost', { amount: money(row.discount.amount) }) }}</template></template>
-          <template #cell-on="{ row }"><PayDay v-if="books.bills[row.id]" :bill="books.bills[row.id]!" size="sm" /></template>
+          <template #cell-on="{ row }"><PayDay v-if="books.bills[row.id]" :bill="books.bills[row.id]!" class="day" size="sm" /></template>
           <template #cell-amount="{ row }">{{ money(row.amount) }}</template>
           <template v-if="payments.length > 0" #total-supplier>{{ payments.length < rows.length ? t('accounting.pay.sumOf', { n: payments.length, all: rows.length }) : t('accounting.pay.sum', { n: rows.length }, rows.length) }}</template>
           <template v-if="payments.length > 0" #total-amount>{{ money(total) }}</template>
@@ -131,6 +131,7 @@ const none = computed(() => (waitingDocuments.value.length > 0 ? t('accounting.p
 .hint, .note { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .note { margin: 0; }
 .late { color: var(--ui-danger); }
+.day { inline-size: 9rem; }
 /* Here a tick is the normal case: the rows that stay behind step back, not the ones that go. */
 .bills :deep(.goes) { --ui-selected: transparent; --ui-on-selected: var(--ui-ink); }
 .bills :deep(.stays) { color: var(--ui-muted); }
@@ -145,7 +146,7 @@ section header { display: flex; align-items: center; justify-content: space-betw
 h2 { margin: 0; font-size: var(--ui-text-lg); }
 h2:focus-visible { outline: none; }
 @container (min-width: 64rem) {
-  .desk { grid-template: "bills low" auto "bills ahead" 1fr / minmax(0, 1fr) 25rem; column-gap: var(--ui-space-8); }
+  .desk { grid-template: "bills low" auto "bills ahead" 1fr / minmax(0, 1fr) 24rem; column-gap: var(--ui-space-8); }
   .low { grid-area: low; }
   .bills { grid-area: bills; }
   .ahead { grid-area: ahead; align-self: start; }

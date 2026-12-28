@@ -65,9 +65,13 @@ const tall = ref(false)
 
 /** The next document begins at its name. A second Enter or the second half of a double click must not approve what nobody has seen. */
 const head = useTemplateRef<ComponentPublicInstance>('head')
+const cleared = useTemplateRef<InstanceType<typeof AllChecked>>('cleared')
 async function dealWith(act: () => Promise<boolean>): Promise<boolean> {
   const went = await onDesk(act)
-  if (went) void nextTick(() => (head.value?.$el as HTMLElement | undefined)?.querySelector('h2')?.focus({ preventScroll: true }))
+  if (went) void nextTick(() => {
+    if (head.value) (head.value.$el as HTMLElement).querySelector('h2')?.focus({ preventScroll: true })
+    else cleared.value?.focus()
+  })
   return went
 }
 const approve = (change: BillChange): Promise<unknown> => dealWith(() => (current.value!.kind === 'bill' ? acts.approveBill(current.value!.id, change) : acts.placeReceipt(current.value!.id, change)))
@@ -108,7 +112,7 @@ useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value || mode.v
     <div v-if="nothing && !loading && !running" class="alone">
       <EmptyState kind="first-use" :title="t('accounting.bills.none.title')" :description="t('accounting.bills.none.text')"><template #action><Button variant="primary" @click="($refs.page as InstanceType<typeof BillsHead>).open()">{{ t('accounting.bills.upload.open') }}</Button></template></EmptyState>
     </div>
-    <div v-else-if="!loading && !running && groups.every(({ items }) => items.length === 0)" class="alone"><AllChecked /></div>
+    <div v-else-if="!loading && !running && groups.every(({ items }) => items.length === 0)" class="alone"><AllChecked ref="cleared" /></div>
     <Panes v-else v-model="pane" class="desk" covers="opened" remember="strazze.bills" :list="{ label: t('accounting.bills.list.label'), size: 20, min: 15, max: 28, folds: true }" :main="{ label: current ? senderOf(current) : t('accounting.bills.title'), of: current?.id, bare: true, min: 26 }">
       <template #list="{ room }">
         <MonthDue />
@@ -150,7 +154,7 @@ useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value || mode.v
             </PaneFoot>
           </div>
         </div>
-        <div v-else class="alone"><AllChecked /></div>
+        <div v-else class="alone"><AllChecked ref="cleared" /></div>
       </template>
     </Panes>
   </Page>
