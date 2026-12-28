@@ -19,7 +19,7 @@ export interface LookData {
   item: string
   letters: { text: string; headings: string; code: string }
   colours: Record<string, { light: string; dark: string }>
-  /** What else the preset sets, as CSS. */
+  /** What else the preset sets, as CSS; without the drawing, which is a picture and comes with the item. */
   shape: Record<string, string>
   contrast: Pair[]
 }
@@ -56,7 +56,7 @@ export function lookData(collection: Collection, look: Look): LookData {
     item: `${home}r/look-${look.preset}.json`,
     letters: { text: family(tokens.get('--ui-font-sans')), headings: family(tokens.get('--ui-font-display') === 'var(--ui-font-sans)' ? tokens.get('--ui-font-sans') : tokens.get('--ui-font-display')), code: family(tokens.get('--ui-font-mono')) },
     colours,
-    shape: Object.fromEntries([...own].filter(([name]) => !(name in colours) && !name.startsWith('--ui-font-') && name !== '--ui-preset')),
+    shape: Object.fromEntries([...own].filter(([name]) => !(name in colours) && !name.startsWith('--ui-font-') && name !== '--ui-preset' && name !== '--ui-brand-pattern')),
     contrast,
   }
 }
