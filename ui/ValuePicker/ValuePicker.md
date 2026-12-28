@@ -126,6 +126,7 @@ The button is named "Status: In progress". Attributes such as `data-action` land
 - A list of several stays open. Send the values on `close`, or each one as it comes.
 - At rest its text stands on the edge of the text around it, and its ground reaches 8 px past it. A parent
   that cuts what hangs over cuts the ground, too: give it that much padding.
+- On touch it takes the finger on 44 px, and its ring and ground stay 32 px high, clear of the line above.
 - Up to 7 options there is no search field, and letters jump. On a phone a longer list is a sheet.
 - `partly` alone changes nothing: put the value of all records into `modelValue`, those of some into
   `partly`, and work out what each record gets from the two events.

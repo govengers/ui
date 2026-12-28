@@ -206,6 +206,12 @@ defineExpose({ open: show, close: () => close(), focus: () => trigger.value?.foc
 @media (pointer: fine) {
   td > .ui-value-picker > .ui-value-picker__value { margin-block: calc((1lh - var(--ui-control-h-sm)) / 2); vertical-align: top; }
 }
+/* A finger needs its 44 px, the ring and the ground only as much as the words: higher they would lie over
+   the line above. */
+@media (pointer: coarse) {
+  .ui-value-picker__value:not([data-outline]) { --_h: 2rem; position: relative; min-height: var(--_h); margin-block: calc((var(--ui-touch-min) - var(--_h)) / 2); }
+  .ui-value-picker__value:not([data-outline])::before { content: ""; position: absolute; inset: calc((var(--_h) - var(--ui-touch-min)) / 2 - var(--ui-border-width)) 0; }
+}
 /* The size of a menu; the sheet on a phone keeps the size of the page. */
 .ui-value-picker__panel[popover] { --ui-icon-md: var(--ui-icon-sm); font-size: var(--ui-text-sm); }
 span.ui-value-picker__value { padding-inline-end: var(--ui-space-2); }
