@@ -1,6 +1,7 @@
 // What Dialog and Sheet have in common beside ui/modal.ts: their props, and the question that comes
 // before typed text is lost.
-import { computed, nextTick, ref, watch, type ComputedRef, type Ref } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, ref, watch, type ComputedRef, type Ref } from 'vue'
+import { matchedRouteKey, routerKey } from 'vue-router'
 import { useModal } from '../modal'
 import type { Submission } from '../submit'
 
@@ -47,12 +48,13 @@ export type Typed = Record<string, (event: Event) => void>
 export function usePanel(element: Readonly<Ref<HTMLDialogElement | null>>, open: Ref<boolean>, props: Readonly<PanelProps>, closed: () => void): Panel {
   const asking = ref(false)
   const typed = useTyped()
+  const loses = (): boolean => props.dirty ?? (props.form !== undefined && typed.lost())
   const { bind, close } = useModal(element, open, {
     busy: () => props.busy,
     persistent: () => props.persistent,
     inline: () => props.inline,
     mayClose: () => {
-      asking.value ||= props.dirty ?? (props.form !== undefined && typed.lost())
+      asking.value ||= loses()
       return !asking.value
     },
     closed,
@@ -62,10 +64,54 @@ export function usePanel(element: Readonly<Ref<HTMLDialogElement | null>>, open:
     asking.value = false
     typed.forget()
   })
+  // What the call has with it is on its way, and a page may lead on from there before the panel is closed.
+  const goOn = useWayOut(open, () => !props.inline && !props.busy && loses(), asking)
   // The question stays in place while the panel leaves, or the actions would be back for a moment.
-  const discard = (): void => void (open.value = false)
+  const discard = (): void => {
+    goOn()
+    open.value = false
+  }
   const frame = computed(() => ({ title: props.title, description: props.description, form: props.form, busy: props.busy, error: props.error, persistent: props.persistent, typed: typed.on, preview: props.inline === true }))
   return { bind, frame, close, asking, discard }
+}
+
+/**
+ * The browser's own ways out of an open panel. Back leads to another page and would take the panel along:
+ * it waits for the answer to the question. A reload or a closed tab gets the browser's question. A panel that
+ * belongs to the frame of the application stays open from page to page, so it loses nothing by that.
+ */
+function useWayOut(open: Readonly<Ref<boolean>>, loses: () => boolean, asking: Ref<boolean>): () => void {
+  const router = inject(matchedRouteKey, undefined) && inject(routerKey, undefined)
+  let answer: ((leave: boolean) => void) | undefined
+  let end = (): void => undefined
+  function onUnload(event: BeforeUnloadEvent): void {
+    if (!loses()) return
+    event.preventDefault()
+    // For the browsers that do not go by preventDefault yet.
+    event.returnValue = true
+  }
+  watch(open, (now) => {
+    end()
+    if (!now) return
+    const off = router?.beforeEach((to, from) => {
+      if (to.path === from.path || !loses()) return true
+      answer?.(false)
+      asking.value = true
+      return new Promise<boolean>((resolve) => { answer = resolve })
+    })
+    window.addEventListener('beforeunload', onUnload)
+    end = () => {
+      off?.()
+      window.removeEventListener('beforeunload', onUnload)
+      end = () => undefined
+    }
+  }, { immediate: true })
+  watch(asking, (now) => { if (!now) answer?.(false) })
+  onBeforeUnmount(() => {
+    answer?.(false)
+    end()
+  })
+  return () => answer?.(true)
 }
 
 /**

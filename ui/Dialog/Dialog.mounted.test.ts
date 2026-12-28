@@ -1,7 +1,8 @@
 // Dialog and what it shares with Sheet: the form around body and actions, the error, the question
 // before typed text is lost, and useConfirm. Opening, closing and focus as such: ui/modal.test.ts.
 import { describe, expect, test } from 'bun:test'
-import { defineComponent, h, ref, type Component } from 'vue'
+import { computed, defineComponent, h, provide, ref, type Component } from 'vue'
+import { matchedRouteKey, useRouter } from 'vue-router'
 import { key, mount, settle, type Mounted } from '../../scripts/test/mount'
 import { TestResizeObserver } from '../../scripts/test/resize'
 import Button from '../Button/Button.vue'
@@ -203,6 +204,70 @@ test('a dialog of two steps: going on asks nothing, what was typed in the first 
     return open.value
   }
   expect([await steps(''), await steps('Bo Lin')]).toEqual([false, true])
+})
+
+/** What a reload or a closed tab would ask now. */
+const unloadAsks = (): boolean => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+/** The Dialog in a page of the router, as `<RouterView>` gives it one. */
+const InPage = defineComponent({
+  inheritAttrs: false,
+  setup: (_, { attrs, slots }) => {
+    const router = useRouter()
+    provide(matchedRouteKey, computed(() => router.currentRoute.value.matched[0]))
+    return () => h(Dialog, attrs as never, slots)
+  },
+})
+
+test('another page waits for the answer to the question, a tab of the same page does not', async () => {
+  const { view, dialog, field, asks, open } = await rename(InPage)
+  const at = () => view.router.currentRoute.value.path
+  await view.router.push('/suppliers')
+  await type(field, 'Brandhorst & Co')
+  await view.router.push('/suppliers?tab=closed')
+  expect([at(), asks()]).toEqual(['/suppliers', false])
+  const stays = view.router.push('/customers')
+  await rest()
+  expect([at(), asks(), open.value]).toEqual(['/suppliers', true, true])
+  click(button(dialog, 'Keep editing'))
+  await stays
+  expect([at(), asks(), field.value]).toEqual(['/suppliers', false, 'Brandhorst & Co'])
+  // A second way out while the first still waits: the last one counts.
+  const first = view.router.push('/customers')
+  await rest()
+  const second = view.router.push('/orders')
+  await rest()
+  click(button(dialog, 'Discard'))
+  await Promise.all([first, second])
+  expect([at(), open.value]).toEqual(['/orders', false])
+})
+
+test('nothing typed, or on its way to the server: another page comes at once', async () => {
+  const clean = await rename(InPage)
+  await clean.view.router.push('/customers')
+  expect([clean.view.router.currentRoute.value.path, clean.asks()]).toEqual(['/customers', false])
+  const saving = await rename(InPage, {}, async () => { await saving.view.router.push('/suppliers/7') })
+  await type(saving.field, 'Brandhorst & Co')
+  saving.dialog.querySelector('form')!.requestSubmit(button(saving.dialog, 'Rename'))
+  await rest()
+  expect([saving.view.router.currentRoute.value.path, saving.asks()]).toEqual(['/suppliers/7', false])
+})
+
+test('a Dialog of the frame stays open from page to page, so it asks nothing', async () => {
+  const { view, field, asks, open } = await rename(Dialog)
+  await type(field, 'Brandhorst & Co')
+  await view.router.push('/customers')
+  expect([view.router.currentRoute.value.path, asks(), open.value]).toEqual(['/customers', false, true])
+})
+
+test('a reload asks only while something typed would be lost', async () => {
+  const { dialog, field, open } = await rename(Dialog)
+  expect(unloadAsks()).toBe(false)
+  await type(field, 'Brandhorst & Co')
+  expect(unloadAsks()).toBe(true)
+  await escape(dialog)
+  click(button(dialog, 'Discard'))
+  await rest()
+  expect([open.value, unloadAsks()]).toEqual([false, false])
 })
 
 test('dirty overrules what the fields say', async () => {

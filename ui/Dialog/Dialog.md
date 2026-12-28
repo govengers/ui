@@ -100,6 +100,8 @@ const { form, busy, error, errors } = useSubmit(async () => {
 
 With `form`, Enter in a field sends it, and closing asks "Discard what you typed?" when a field holds something
 else than before the person touched it. Going back into a field, by press or with Tab, is an answer, too. The page's own `open = false` asks nothing.
+The browser's Back and any other way to another page wait for the same answer, where the dialog belongs to the page and not to the
+frame of the application; a reload or a closed tab gets the browser's own question.
 
 **In steps**: a [Stepper](../blocks/Stepper/Stepper.md) as the body, without `form` and without the `actions` slot. It brings its own form
 and its own buttons, so say with `dirty` when something would be lost, and hand on its `busy`, or the dialog closes while the
