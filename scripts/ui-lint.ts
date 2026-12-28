@@ -35,6 +35,8 @@
 //          another language, or without lang, is missed; match [dir="rtl"] on an ancestor
 // Rules on the template of every .vue file, demos included (HTML comments are not read):
 //   UL-013 an icon-only Button (content only its icon slot) carries label; aria-label shows no tooltip
+//   UL-023 a Field around a RadioGroup, a CheckboxGroup, a SegmentedControl or several Checkboxes carries group: its label
+//          belongs to one control otherwise, and names none of them
 // Rules on a page (under a pages directory <Name>/<Name>.vue, a recipe copied for other records, Invoices/ListPage.vue,
 // and what a route in a .ts beside that directory imports):
 //   UL-010 the root carries data-page
@@ -88,6 +90,12 @@ export function lintSource(file: string, source: string, options: LintOptions): 
     const rest = close < 0 ? null : withoutIconSlot(body.slice(match.index! + match[0].length, close))
     const named = /\s(:|v-bind:)?label\s*=/.test(match[1]!.replace(/"[^"]*"|'[^']*'/g, '""'))
     if (rest?.trim() === '' && !named) findings.push({ file, line: start + lineOf(body, match.index!), rule: 'UL-013', message: 'an icon-only Button carries label' })
+  }
+  for (const match of body.matchAll(/<Field\b((?:[^>"']|"[^"]*"|'[^']*')*)(?<!\/)>/g)) {
+    const held = body.slice(match.index! + match[0].length, body.indexOf('</Field>', match.index!))
+    const several = /<(RadioGroup|CheckboxGroup|SegmentedControl)\b/.exec(held)?.[1] ?? ((held.match(/<Checkbox\b/g)?.length ?? 0) > 1 ? 'several Checkboxes' : undefined)
+    const grouped = /\s(:|v-bind:)?group(?=[\s=]|$)/.test(match[1]!.replace(/"[^"]*"|'[^']*'/g, '""'))
+    if (several && !grouped) findings.push({ file, line: start + lineOf(body, match.index!), rule: 'UL-023', message: `a Field around ${several} carries group, or its label names nothing` })
   }
   if (options.page) {
     if (!/data-page=/.test(body)) findings.push({ file, line: 1, rule: 'UL-010', message: 'a page root carries data-page="<area>.<page>"' })

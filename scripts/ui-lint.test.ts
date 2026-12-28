@@ -198,6 +198,16 @@ describe('ui-lint', () => {
   })
 
   test.each([
+    ['radios', '<Field label="Plan">\n  <RadioGroup :options="plans" />\n</Field>', ['UL-023@2']],
+    ['segments', '<Field :label="t(\'a > b\')" hint="group"><SegmentedControl :options="views" /></Field>', ['UL-023@2']],
+    ['two boxes', '<Field label="Tell me by"><Checkbox label="Email" /><Checkbox label="Text message" /></Field>', ['UL-023@2']],
+    ['with group', '<Field label="Plan" group><RadioGroup :options="plans" /></Field>\n<Field label="Rights" :group="true"><CheckboxGroup /></Field>', []],
+    ['one control each', '<Field label="Name"><Input /></Field>\n<Field label="Terms"><Checkbox label="Read" /></Field>\n<RadioGroup :options="plans" />', []],
+  ])('UL-023 %s', (_name, markup, expected) => {
+    expect(lintSource('ui/X/X.demo.vue', `<template>\n${markup}\n</template>`, options).map(finding => `${finding.rule}@${finding.line}`)).toEqual(expected)
+  })
+
+  test.each([
     ['declared', '.a { color: var(--ui-ink); }', []],
     ['unknown', '.a { color: var(--ui-inkk); }', ['UL-008@3']],
     ['unknown inside a function, over two lines', '.a {\n  width: calc(1rem + var(\n    --ui-gone\n  ));\n}', ['UL-008@4']],

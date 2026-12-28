@@ -61,7 +61,7 @@ Do not load:
 | `required` | `boolean` | `false` | a mark on the label, `required` on the control |
 | `optional` | `boolean` | `false` | the word "optional" beside the label: for the few in a form where most are needed |
 | `hideLabel` | `boolean` | `false` | label for assistive technology only (search boxes) |
-| `group` | `boolean` | `false` | a `fieldset` with the label as `legend`; for `Checkbox` groups and `RadioGroup` (radios are always a `RadioGroup` in a `Field group`, D95) |
+| `group` | `boolean` | `false` | a `fieldset` with the label as `legend`; for `Checkbox` groups and `RadioGroup` (radios are always a `RadioGroup` in a `Field group`, D95); `ui-lint` asks for it (UL-023) |
 | `row` | `boolean` | `false` | label and hint at the start, the control beside them: a list of settings. Under each other on a screen under 40rem, and in a container (`container-type: inline-size`, a DetailForm is one) under 25rem. `--ui-field-label: 5rem` on the form makes the first column that wide |
 
 ## Slots
