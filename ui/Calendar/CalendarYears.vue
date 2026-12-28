@@ -90,8 +90,8 @@ const label = computed(() => (level.value === 'months' ? [t('ui.previousYear'), 
     <div class="ui-calendar__head">
       <button v-if="level === 'months'" type="button" class="ui-calendar__up" @click="up">{{ year }}<Icon name="chevron-down" size="sm" /></button>
       <span v-else class="ui-calendar__span">{{ twelve }} – {{ twelve + 11 }}</span>
-      <Button size="sm" variant="ghost" :label="label[0]" :disabled="!reaches(-1)" @click="step(-1)"><template #icon><Icon name="chevron-left" class="ui-calendar__arrow" /></template></Button>
-      <Button size="sm" variant="ghost" :label="label[1]" :disabled="!reaches(1)" @click="step(1)"><template #icon><Icon name="chevron-right" class="ui-calendar__arrow" /></template></Button>
+      <Button size="sm" variant="ghost" :label="label[0]" :disabled="!reaches(-1)" @click="step(-1)"><template #icon><Icon name="chevron-left" /></template></Button>
+      <Button size="sm" variant="ghost" :label="label[1]" :disabled="!reaches(1)" @click="step(1)"><template #icon><Icon name="chevron-right" /></template></Button>
     </div>
     <div class="ui-calendar__cells" :style="{ '--_columns': columns }">
       <button
@@ -124,7 +124,6 @@ const label = computed(() => (level.value === 'months' ? [t('ui.previousYear'), 
 @media (hover: hover) {
   .ui-calendar__up:hover { background: var(--ui-surface-2); }
 }
-[dir="rtl"] .ui-calendar__arrow { scale: -1 1; }
 .ui-calendar__cells { display: grid; flex: 1; grid-template-columns: repeat(var(--_columns), minmax(0, 1fr)); gap: var(--ui-space-1); padding-block-start: var(--ui-space-2); }
 /* The whole cell can be pressed; what is drawn in it is as high as a day, or December is a slab of colour. */
 .ui-calendar__cell { display: grid; align-items: center; min-height: var(--ui-control-h-sm); padding: 0; background: none; border: 0; color: var(--ui-ink); font-size: var(--ui-text-sm); }

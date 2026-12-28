@@ -353,7 +353,6 @@ defineExpose({ enter, key, holds: () => root.value?.contains(document.activeElem
 }
 .ui-menu__back:is(:focus, :active) { background: color-mix(in srgb, var(--ui-ink) 7%, transparent); }
 .ui-menu__back:focus-visible { outline-offset: -2px; }
-[dir="rtl"] .ui-menu__back > svg { scale: -1 1; }
 
 /* The menu beside an entry: a panel like the one it hangs on. */
 .ui-menu__beside {

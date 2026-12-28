@@ -101,7 +101,8 @@ Never the target of `data-action`; the control around it is.
   `--ui-icon-md: var(--ui-icon-sm)`, as `Button` does.
 - For a chosen star or heart set `fill: currentColor` on the Icon in the page's or piece's own style.
 - `receipt-text` is the receipt without a currency: Lucide's own `receipt` shows a dollar sign, so that name draws this one.
-- Arrows are drawn as named: a "back" in a right-to-left page is `arrow-right`.
+- Name an arrow as if one read from left to right: `arrow-left` is back in every language. `arrow-*`, `chevron-*`, `chevrons-*`
+  and `panel-*` with `left` or `right`, and `log-out`, turn by themselves where the text runs from right to left; do not turn them by hand.
 - `signal-low` and `signal-medium` hold only the lower bars, at the left: they read as a scale in a column, not alone.
 
 ## Adding an icon

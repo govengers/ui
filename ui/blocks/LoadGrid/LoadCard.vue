@@ -89,7 +89,6 @@ function act(what: 'open' | 'plan' | 'onward'): void {
 .ui-load__card-line { color: var(--ui-ink-2); }
 .ui-load__card-problem { display: flex; gap: var(--ui-space-2); color: var(--ui-danger); }
 .ui-load__card-problem > :deep(svg) { flex: none; margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); }
-[dir="rtl"] .ui-load__card-onward :deep(svg) { scale: -1 1; }
 .ui-load__card-much { margin-inline-start: var(--ui-space-2); color: var(--ui-danger); font-weight: var(--ui-weight-normal); }
 .ui-load__card-acts { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); margin-block-start: var(--ui-space-3); }
 </style>

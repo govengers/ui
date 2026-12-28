@@ -86,7 +86,6 @@
 /* Wider than its column, which it must not widen: the names of the rows stand under the name of their group, the chevrons, too. */
 @media (pointer: coarse) { .ui-table__open { justify-content: flex-start; margin-inline: calc(var(--_open) - 2.5rem + var(--_level, 0) * var(--ui-space-5)) calc(2.5rem - var(--_opener)); padding-inline-start: var(--ui-space-3); } }
 .ui-table__chevron { flex: none; color: var(--ui-muted); transition: rotate var(--ui-duration-move) var(--ui-ease); }
-[dir="rtl"] .ui-table__chevron { rotate: 180deg; }
 [data-open] > * > * > .ui-table__chevron { rotate: 90deg; }
 @media (hover: hover) { .ui-table__open:hover { background: var(--ui-surface-3); } }
 .ui-table__inside > td { padding-block: var(--ui-space-2) var(--ui-space-5); padding-inline: calc(var(--_select) + var(--_open) + var(--_name) + var(--_level, 0) * var(--ui-space-5)) var(--ui-table-inset); background: var(--ui-table-ground); border-block-end: var(--ui-border-width) solid var(--ui-table-rule); }

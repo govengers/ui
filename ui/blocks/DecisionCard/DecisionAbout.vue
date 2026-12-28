@@ -49,7 +49,6 @@ const { t } = useI18n()
 summary { display: inline-flex; align-items: center; gap: var(--ui-space-2); min-height: 1.5rem; color: var(--ui-muted); list-style: none; cursor: pointer; }
 summary::-webkit-details-marker { display: none; }
 summary > .ui-icon { transition: rotate var(--ui-duration-move) var(--ui-ease); }
-[dir="rtl"] summary > .ui-icon { rotate: 180deg; }
 .ui-decision-about[open] > summary > .ui-icon { rotate: 90deg; }
 @media (hover: hover) { summary:hover { color: var(--ui-ink); } }
 @media (pointer: coarse) { summary { min-height: var(--ui-touch-min); } }

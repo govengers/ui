@@ -32,7 +32,6 @@ summary::-webkit-details-marker { display: none; }
 summary code { min-width: 0; color: var(--ui-ink); overflow-wrap: anywhere; }
 .sign { color: var(--ui-muted); transition: rotate var(--ui-duration-fast) var(--ui-ease); }
 .file[open] .sign { rotate: 90deg; }
-:global([dir="rtl"]) .file:not([open]) .sign { scale: -1 1; }
 .size { margin-inline-start: auto; color: var(--ui-muted); white-space: nowrap; }
 .code { --code-most: 30rem; margin-block: var(--ui-space-1) var(--ui-space-3); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-control); }
 p { padding-block-end: var(--ui-space-3); color: var(--ui-danger); font-size: var(--ui-text-sm); }

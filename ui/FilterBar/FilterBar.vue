@@ -183,7 +183,6 @@ defineExpose({ words, clear: clearAll, focus })
 .ui-filter-bar__head { display: flex; align-items: center; gap: var(--ui-space-1); }
 .ui-filter-bar__back { margin-inline-start: calc((var(--ui-control-h) - var(--ui-icon-md)) / -2); margin-block: calc((var(--ui-text-lg) * var(--ui-leading-tight) - var(--ui-control-h)) / 2); }
 .ui-filter-bar__title { font-size: var(--ui-text-lg); }
-[dir="rtl"] .ui-filter-bar__back :deep(svg) { transform: scaleX(-1); }
 /* As high on every page: the foot stays under the thumb. */
 .ui-filter-bar__sheet { min-height: min(22rem, 55dvh); margin-inline: calc(-1 * var(--ui-space-3)); padding-inline: var(--ui-space-3); overflow-x: clip; }
 .ui-filter-bar__rows > :deep(:not(.ui-filter-row, .ui-filter-row__page)) { margin-block-start: var(--ui-space-3); }

@@ -46,10 +46,10 @@ const presses = computed(() => pressesOf(props.keys).map(({ modifiers, key }) =>
   font: inherit;
   line-height: 1;
 }
-/* Text in every cap, also beside an icon: the caps stand on the line of the words around them. */
+/* A key keeps its arrow, whichever way one reads. Text in every cap, also beside an icon: the caps stand on the line of the words around them. */
 .ui-kbd__cap::before { content: "\200b"; width: 0; }
 .ui-kbd__cap:has(svg) { padding-inline: 0; }
-.ui-kbd__cap :deep(svg) { width: 1.2em; height: 1.2em; }
+.ui-kbd__cap :deep(svg) { width: 1.2em; height: 1.2em; rotate: none; }
 .ui-kbd__then { padding-inline: 0.2em; font-weight: var(--ui-weight-normal); }
 /* A phone has no such keys; a tablet with a keyboard counts as a phone here, and loses only the hint. */
 @media (hover: none) and (pointer: coarse) {

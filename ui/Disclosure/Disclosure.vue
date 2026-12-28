@@ -193,9 +193,8 @@ watch(() => props.group, (name, _, leave) => {
 .ui-disclosure__hint { min-width: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); }
 
 /* In the middle of the first line. */
-.ui-disclosure__chevron { --_quarter: 90deg; position: absolute; inset-block-start: calc(var(--_y) + (1lh - var(--ui-icon-md)) / 2); inset-inline-start: calc(var(--ui-space-2) - 0.25 * var(--ui-icon-md)); color: var(--ui-muted); transition: rotate var(--ui-duration-move) var(--ui-ease); }
-[dir="rtl"] .ui-disclosure__chevron { --_quarter: -90deg; scale: -1 1; }
-.ui-disclosure[data-open] > .ui-disclosure__row > .ui-disclosure__chevron { rotate: var(--_quarter); }
+.ui-disclosure__chevron { position: absolute; inset-block-start: calc(var(--_y) + (1lh - var(--ui-icon-md)) / 2); inset-inline-start: calc(var(--ui-space-2) - 0.25 * var(--ui-icon-md)); color: var(--ui-muted); transition: rotate var(--ui-duration-move) var(--ui-ease); }
+.ui-disclosure[data-open] > .ui-disclosure__row > .ui-disclosure__chevron { rotate: 90deg; }
 
 .ui-disclosure[data-quiet] > .ui-disclosure__row { --_y: calc((var(--ui-control-h-sm) - 1lh) / 2); width: fit-content; max-width: calc(100% + 2 * var(--ui-space-2)); justify-content: flex-start; column-gap: var(--ui-space-2); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 

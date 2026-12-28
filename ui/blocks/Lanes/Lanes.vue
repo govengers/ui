@@ -422,7 +422,7 @@ function menuOf(shown: Shown): MenuItem[] {
   const by = new Intl.NumberFormat(locale.value, { style: 'unit', unit: unit!, unitDisplay: 'long' }).format(size as number)
   const go = (side: 1 | -1, end = false) => (): void => moving.nudge(shown.id, side, end)
   const moves: MenuItem[] = grips === 'none' ? [] : [
-    ...(grips === 'all' ? [{ label: t('ui.lanesEarlier', { by }), icon: rtl() ? 'arrow-right' : 'arrow-left', run: go(-1) }, { label: t('ui.lanesLater', { by }), icon: rtl() ? 'arrow-left' : 'arrow-right', run: go(1) }] as MenuItem[] : []),
+    ...(grips === 'all' ? [{ label: t('ui.lanesEarlier', { by }), icon: 'arrow-left', run: go(-1) }, { label: t('ui.lanesLater', { by }), icon: 'arrow-right', run: go(1) }] as MenuItem[] : []),
     ...(moving.resizable(shown) ? [{ label: t('ui.lanesEndsEarlier', { by }), icon: 'minus', run: go(-1, true) }, { label: t('ui.lanesEndsLater', { by }), icon: 'plus', run: go(1, true) }] as MenuItem[] : []),
   ]
   if (editable(shown)) moves.push({ label: t(grips === 'none' ? 'ui.lanesSetLinks' : ties.can() ? 'ui.lanesSetBoth' : 'ui.lanesSetDates'), icon: grips === 'none' ? 'link' : 'calendar', keys: 'd', run: () => { datedId.value = shown.id } })

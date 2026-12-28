@@ -17,7 +17,6 @@ td[data-wrong] { color: var(--ui-danger); }
 /* The words give the line, not the icon before them. */
 :is(.ui-lanes-table__fold, .ui-lanes-table__open) > :deep(svg) { align-self: center; }
 .ui-lanes-table__fold > :deep(svg) { flex: none; margin-inline-start: calc(-1 * var(--ui-space-1)); color: var(--ui-muted); transition: rotate calc(var(--ui-moves) * var(--ui-duration-fast)) var(--ui-ease); }
-[dir="rtl"] .ui-lanes-table__fold > :deep(svg) { rotate: 180deg; }
 .ui-lanes-table__fold[aria-expanded="true"] > :deep(svg) { rotate: 90deg; }
 .ui-lanes-table__open > :deep(svg) { flex: none; color: var(--ui-muted); }
 @media (hover: hover) {

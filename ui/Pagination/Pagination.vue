@@ -114,11 +114,11 @@ function go(page: number): void {
       <p v-if="mode === 'offset' || label" class="ui-pagination__range" aria-live="polite">{{ mode === 'offset' ? range : label }}</p>
       <PageSize v-if="mode === 'offset' && sizable" class="ui-pagination__size" :model-value="at.size" :sizes="sizes" @update:model-value="resize" />
       <div v-if="mode === 'cursor'" class="ui-pagination__turns">
-        <Button size="sm" :disabled="!hasPrevious" :loading="slow && pressed === 'previous'" @click="turn('previous')">{{ t('ui.previous') }}<template #icon><Icon name="chevron-left" size="sm" class="ui-pagination__way" /></template></Button>
-        <Button size="sm" :disabled="!hasNext" :loading="slow && pressed === 'next'" @click="turn('next')">{{ t('ui.next') }}<template #trailing><Icon name="chevron-right" size="sm" class="ui-pagination__way" /></template></Button>
+        <Button size="sm" :disabled="!hasPrevious" :loading="slow && pressed === 'previous'" @click="turn('previous')">{{ t('ui.previous') }}<template #icon><Icon name="chevron-left" size="sm" /></template></Button>
+        <Button size="sm" :disabled="!hasNext" :loading="slow && pressed === 'next'" @click="turn('next')">{{ t('ui.next') }}<template #trailing><Icon name="chevron-right" size="sm" /></template></Button>
       </div>
       <div v-else-if="pages > 1" class="ui-pagination__turns" :style="{ '--_digits': digits }">
-        <Button size="sm" :label="t('ui.previous')" v-bind="link(before)" :disabled="at.page <= 1" :loading="slow && pressed === 'previous'" @click="turn('previous')"><template #icon><Icon name="chevron-left" size="sm" class="ui-pagination__way" /></template></Button>
+        <Button size="sm" :label="t('ui.previous')" v-bind="link(before)" :disabled="at.page <= 1" :loading="slow && pressed === 'previous'" @click="turn('previous')"><template #icon><Icon name="chevron-left" size="sm" /></template></Button>
         <ul class="ui-pagination__pages">
           <li v-for="place in places" :key="place">
             <RouterLink v-if="typeof place === 'number' && to" v-slot="{ href, navigate }" :to="to(place)" custom>
@@ -136,7 +136,7 @@ function go(page: number): void {
             <template v-if="sizable" #default="{ close }"><PageSize :model-value="at.size" :sizes="sizes" @update:model-value="(size) => { close(); resize(size) }" /></template>
           </PageJump>
         </div>
-        <Button size="sm" :label="t('ui.next')" v-bind="link(at.page + 1)" :disabled="at.page >= pages" :loading="slow && pressed === 'next'" @click="turn('next')"><template #icon><Icon name="chevron-right" size="sm" class="ui-pagination__way" /></template></Button>
+        <Button size="sm" :label="t('ui.next')" v-bind="link(at.page + 1)" :disabled="at.page >= pages" :loading="slow && pressed === 'next'" @click="turn('next')"><template #icon><Icon name="chevron-right" size="sm" /></template></Button>
       </div>
     </div>
   </nav>
@@ -149,7 +149,6 @@ function go(page: number): void {
 .ui-pagination__range { flex: 1; min-width: 0; margin: 0; color: var(--ui-ink-2); font-variant-numeric: tabular-nums; }
 /* The script has waited already before it says that a page takes long. */
 .ui-pagination__turns { --ui-loading-delay: 0ms; flex: none; display: flex; align-items: center; gap: var(--ui-space-2); margin-inline-start: auto; }
-[dir="rtl"] .ui-pagination__way { scale: -1 1; }
 
 .ui-pagination__pages { display: flex; margin: 0; padding: 0; list-style: none; }
 .ui-pagination__here { display: none; }

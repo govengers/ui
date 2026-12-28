@@ -191,8 +191,8 @@ defineExpose({
       <div class="ui-period-panel__head">
         <span class="ui-period-panel__title" aria-live="polite">{{ title }}</span>
         <span v-if="shuts" class="ui-period-panel__legend" aria-hidden="true">{{ t('ui.periodClosed') }}</span>
-        <Button size="sm" variant="ghost" :label="turns[0]" :disabled="!reaches(-1)" @click="show(-1, true)"><template #icon><Icon name="chevron-left" class="ui-period-panel__arrow" /></template></Button>
-        <Button size="sm" variant="ghost" :label="turns[1]" :disabled="!reaches(1)" @click="show(1, true)"><template #icon><Icon name="chevron-right" class="ui-period-panel__arrow" /></template></Button>
+        <Button size="sm" variant="ghost" :label="turns[0]" :disabled="!reaches(-1)" @click="show(-1, true)"><template #icon><Icon name="chevron-left" /></template></Button>
+        <Button size="sm" variant="ghost" :label="turns[1]" :disabled="!reaches(1)" @click="show(1, true)"><template #icon><Icon name="chevron-right" /></template></Button>
       </div>
       <div class="ui-period-panel__clip">
         <div :key="year" class="ui-period-panel__rows ui-turn" :data-turn="turn">
@@ -228,7 +228,6 @@ defineExpose({
 .ui-period-panel { display: grid; gap: var(--ui-space-4); width: 22rem; max-width: 100%; padding: var(--ui-space-4); }
 .ui-period-panel__head { display: flex; align-items: center; min-height: var(--ui-control-h-sm); }
 .ui-period-panel__title { margin-inline-end: auto; font-weight: var(--ui-weight-semibold); font-variant-numeric: tabular-nums; }
-[dir="rtl"] .ui-period-panel__arrow { scale: -1 1; }
 /* The year slides in from its side; the room around it keeps the focus rings. */
 .ui-period-panel__clip { margin-inline: calc(-1 * var(--ui-space-1)); padding: var(--ui-space-1); overflow-x: clip; }
 .ui-period-panel__rows { display: grid; gap: var(--ui-border-width); }

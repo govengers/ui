@@ -370,7 +370,6 @@ useShortcuts(() => props.label, (): Shortcut[] => {
 .ui-lightbox__stage:not([data-beyond]) ~ .ui-lightbox__step::before { content: ''; position: absolute; inset: -50dvh calc(-1 * var(--ui-space-3)); }
 .ui-lightbox__step[data-way="back"] { inset-inline-start: var(--ui-space-3); }
 .ui-lightbox__step[data-way="on"] { inset-inline-end: var(--ui-space-3); }
-[dir="rtl"] .ui-lightbox__step { scale: -1 1; }
 
 .ui-lightbox__aside { flex: none; inline-size: 20rem; overflow: auto; padding: var(--ui-space-4); border-inline-start: 1px solid var(--ui-border); background: var(--ui-surface); animation: ui-lightbox-in var(--ui-duration) var(--ui-ease-out); }
 

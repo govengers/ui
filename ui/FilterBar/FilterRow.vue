@@ -56,5 +56,4 @@ defineExpose({ open })
 .ui-filter-row__value[data-set] { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
 .ui-filter-row__on { flex: none; margin-inline-start: auto; color: var(--ui-muted); }
 .ui-filter-row__value + .ui-filter-row__on { margin-inline-start: 0; }
-[dir="rtl"] .ui-filter-row__on { transform: scaleX(-1); }
 </style>

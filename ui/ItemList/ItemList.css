@@ -52,7 +52,6 @@
 .ui-item-list__fold { display: flex; align-items: center; gap: var(--ui-space-1); min-height: var(--ui-control-h-sm); margin-inline-start: calc(-1 * var(--ui-space-1)); padding: 0; border: 0; border-radius: var(--ui-radius-sm); background: none; font-weight: inherit; }
 .ui-item-list__chevron { transition: rotate var(--ui-duration-fast) var(--ui-ease); }
 .ui-item-list__fold[aria-expanded="true"] > .ui-item-list__chevron { rotate: 90deg; }
-[dir="rtl"] .ui-item-list__fold[aria-expanded="false"] > .ui-item-list__chevron { rotate: 180deg; }
 .ui-item-list__quiet { padding: 0 var(--_pad) var(--ui-space-3); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 
 /* ---- "2 new" hangs in the first line, before what stands at its end; it takes no room, so no row moves when it comes ---- */

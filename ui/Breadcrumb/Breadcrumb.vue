@@ -115,7 +115,6 @@ a.ui-breadcrumb__level { min-width: 1.5rem; color: var(--ui-muted); text-decorat
 @media (hover: hover) { a.ui-breadcrumb__level:hover { color: var(--ui-ink); text-decoration: underline; text-underline-offset: 0.2em; } }
 .ui-breadcrumb__step { flex: none; margin-inline: var(--ui-space-1); color: var(--ui-muted); }
 .ui-breadcrumb__back { flex: none; margin-inline: -0.25rem var(--ui-space-1); }
-[dir="rtl"] .ui-breadcrumb__step, [dir="rtl"] .ui-breadcrumb__back { scale: -1 1; }
 
 .ui-breadcrumb__more { display: grid; place-items: center; min-width: 1.5rem; min-height: 1.5rem; padding: 0; border: 0; border-radius: var(--ui-radius-sm); background: none; color: var(--ui-muted); }
 @media (hover: hover) { .ui-breadcrumb__more:hover { background: var(--ui-surface-2); color: var(--ui-ink); } }

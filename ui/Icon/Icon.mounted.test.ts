@@ -20,6 +20,12 @@ test('it turns only while it is busy', () => {
   expect(icon({ name: 'loader-circle', busy: true }).hasAttribute('data-busy')).toBe(true)
 })
 
+test('what points along the line of reading is marked, so that it turns from right to left; up, down and both ways are not', () => {
+  const turns = (name: string) => icon({ name }).hasAttribute('data-way')
+  expect(['arrow-left', 'arrow-right', 'chevron-left', 'chevron-right', 'chevrons-left', 'chevrons-right', 'panel-left', 'panel-right', 'log-out'].filter((name) => !turns(name))).toEqual([])
+  expect(['arrow-up', 'chevron-down', 'arrow-left-right', 'arrow-up-down', 'corner-down-left', 'check'].filter(turns)).toEqual([])
+})
+
 test('a name without a drawing is loud in development and an empty box in production', () => {
   const said = spyOn(console, 'error').mockImplementation(() => {})
   env['DEV'] = '1'

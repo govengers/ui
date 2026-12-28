@@ -41,7 +41,6 @@ thead .ui-load__name { z-index: 3; background: var(--ui-table-head); font-size: 
 .ui-load__when { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--ui-space-2); min-inline-size: 0; font-weight: var(--ui-weight-medium); }
 .ui-load__period[data-now] .ui-load__when { color: var(--ui-on-table-head-active); font-weight: var(--ui-weight-semibold); }
 .ui-load__much { font-weight: var(--ui-weight-semibold); }
-[dir="rtl"] .ui-load__head :deep(svg) { scale: -1 1; }
 /* In a narrow column what is over stands under the sum. */
 .ui-load__total { display: flex; flex-wrap: wrap; column-gap: var(--ui-space-2); min-inline-size: 0; font-family: var(--ui-font-figures); white-space: nowrap; }
 .ui-load__total > span, .ui-load__quiet { unicode-bidi: plaintext; }

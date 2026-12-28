@@ -142,7 +142,7 @@ if (props.syncQuery) {
     <Teleport v-if="bar!.chips.value" :to="bar!.chips.value"><FilterChip v-if="clearable" :name="name" :words="text" @open="open" @remove="nothing" /></Teleport>
   </template>
   <div v-else class="ui-range-picker" v-bind="$attrs">
-    <Button v-if="steps" variant="ghost" :label="t('ui.timeBefore')" :disabled="!beside[0]" @click="beside[0] && choose(beside[0], false)"><template #icon><Icon name="chevron-left" class="ui-range-picker__arrow" /></template></Button>
+    <Button v-if="steps" variant="ghost" :label="t('ui.timeBefore')" :disabled="!beside[0]" @click="beside[0] && choose(beside[0], false)"><template #icon><Icon name="chevron-left" /></template></Button>
     <Popover ref="popover" :label="name" @open="panel?.focus()">
       <template #trigger="{ expanded }">
         <span class="ui-range-picker__box">
@@ -161,7 +161,7 @@ if (props.syncQuery) {
       </template>
       <RangePanel v-if="made && !phone" ref="panel" v-bind="bound" :months="wide ? 2 : 1" @choose="choose" @update:comparison="emit('update:comparison', $event)" />
     </Popover>
-    <Button v-if="steps" variant="ghost" :label="t('ui.timeAfter')" :disabled="!beside[1]" @click="beside[1] && choose(beside[1], false)"><template #icon><Icon name="chevron-right" class="ui-range-picker__arrow" /></template></Button>
+    <Button v-if="steps" variant="ghost" :label="t('ui.timeAfter')" :disabled="!beside[1]" @click="beside[1] && choose(beside[1], false)"><template #icon><Icon name="chevron-right" /></template></Button>
     <Sheet v-if="phone && made" v-model="sheet" :title="name">
       <RangePanel ref="panel" v-bind="bound" phone :months="1" @choose="choose" @update:comparison="emit('update:comparison', $event)" />
     </Sheet>
@@ -213,5 +213,4 @@ if (props.syncQuery) {
 @media (hover: hover) {
   .ui-range-picker__clear:hover { color: var(--ui-ink); }
 }
-[dir="rtl"] .ui-range-picker__arrow { scale: -1 1; }
 </style>

@@ -79,7 +79,6 @@
 .ui-board__strip { display: flex; flex: 1; flex-direction: column; align-items: center; gap: var(--ui-space-2); width: 2.75rem; padding-block: var(--ui-space-3); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); border-radius: inherit; }
 .ui-board__strip .ui-board__label { writing-mode: vertical-rl; }
 .ui-board__strip .ui-board__fold { color: var(--ui-muted); }
-[dir="rtl"] .ui-board__fold { rotate: 180deg; }
 
 @media (pointer: coarse) {
   .ui-board__heading { min-height: var(--ui-touch-min); }

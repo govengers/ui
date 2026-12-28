@@ -29,7 +29,6 @@
 .ui-tree-row__fold:is(button)::after { content: ""; position: absolute; inset-block: 0; inset-inline: calc((var(--_fold) - var(--ui-space-6)) / 2); }
 .ui-tree-row__fold > .ui-icon { transition: rotate var(--ui-duration-fast) var(--ui-ease); }
 .ui-tree-row[aria-expanded="true"] .ui-tree-row__fold > .ui-icon { rotate: 90deg; }
-:global([dir="rtl"] .ui-tree-row[aria-expanded="false"] .ui-tree-row__fold > .ui-icon) { rotate: 180deg; }
 .ui-tree-row__lead, .ui-tree-row__lock { height: var(--_h); }
 :is(.ui-tree-row__label, .ui-tree-row__count, .ui-tree-row__cell) { padding-block: calc((var(--_h) - 1lh) / 2); }
 .ui-tree-row__label { min-width: 0; overflow-wrap: anywhere; }

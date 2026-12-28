@@ -292,8 +292,8 @@ defineExpose({
     <div class="ui-calendar__days" :inert="zoomed !== undefined || undefined">
       <div class="ui-calendar__nav">
         <Button v-if="away" size="sm" variant="ghost" @click="goToday">{{ t('ui.today') }}</Button>
-        <Button size="sm" variant="ghost" :label="t('ui.previousMonth')" :disabled="!before" @click="show(plusMonths(shown, -1), true)"><template #icon><Icon name="chevron-left" class="ui-calendar__arrow" /></template></Button>
-        <Button size="sm" variant="ghost" :label="t('ui.nextMonth')" :disabled="!after" @click="show(plusMonths(shown, 1), true)"><template #icon><Icon name="chevron-right" class="ui-calendar__arrow" /></template></Button>
+        <Button size="sm" variant="ghost" :label="t('ui.previousMonth')" :disabled="!before" @click="show(plusMonths(shown, -1), true)"><template #icon><Icon name="chevron-left" /></template></Button>
+        <Button size="sm" variant="ghost" :label="t('ui.nextMonth')" :disabled="!after" @click="show(plusMonths(shown, 1), true)"><template #icon><Icon name="chevron-right" /></template></Button>
       </div>
       <div class="ui-calendar__months" @click="press(dayUnder($event))" @keydown="onKeydown" @pointermove="onPoint" @pointerleave="pointed = undefined" @focusin="onFocus" @focusout="focused = false">
         <div v-for="(month, index) in visible" :key="index" class="ui-calendar__month">
@@ -316,7 +316,6 @@ defineExpose({
 /* Under the months of a year: it keeps the room. */
 .ui-calendar__days[inert] { visibility: hidden; }
 .ui-calendar__nav { position: absolute; inset-block-start: 0; inset-inline-end: 0; z-index: 1; display: flex; }
-[dir="rtl"] .ui-calendar__arrow { scale: -1 1; }
 /* The months slide in from their side; the room around them keeps the focus rings of the outer days. */
 .ui-calendar__months { display: flex; flex-wrap: wrap; gap: var(--ui-space-4) var(--ui-space-6); margin-inline: calc(-1 * var(--ui-space-1)); padding-inline: var(--ui-space-1); overflow-x: clip; }
 .ui-calendar__month { flex: 1 1 auto; width: calc(7 * var(--_cell) + var(--_numbers, 0px)); min-width: 0; }

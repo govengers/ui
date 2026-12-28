@@ -210,7 +210,6 @@ const current = computed(() => (props.to && router?.resolve(props.to).fullPath =
 /* The room is the link's, and the sign takes none: so it never stands alone in a line. */
 .ui-card__title > .ui-card__link:has(+ .ui-card__way) { padding-inline-end: calc(var(--ui-icon-sm) + 0.125em); }
 .ui-card__title > .ui-card__way { display: inline-block; margin: 0; margin-inline-start: calc(-1 * var(--ui-icon-sm)); vertical-align: calc((0.7em - var(--ui-icon-sm)) / 2); }
-[dir="rtl"] .ui-card__way { scale: -1 1; }
 /* No weight, so a control that places itself keeps its place. A field with all that stands in its frame: "EUR". */
 :where(.ui-card[data-link]) :deep(:where(a:not(.ui-card__link), button, .ui-control, input, select, textarea, summary, label, [tabindex])) { position: relative; z-index: 2; }
 .ui-card[data-link] { transition: box-shadow var(--ui-duration-fast) var(--ui-ease), border-color var(--ui-duration-fast) var(--ui-ease), background-color var(--ui-duration-fast) var(--ui-ease); }

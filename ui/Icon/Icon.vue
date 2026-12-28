@@ -15,6 +15,8 @@ const props = withDefaults(defineProps<{
 /** A dashed box with a cross: what a name without a drawing shows in development, in the danger colour. */
 const missing = '<rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 3"/><path d="m9 9 6 6"/><path d="m15 9-6 6"/>'
 const markup = computed(() => drawing(props.name))
+/** On and back in the line of reading, and the pane at its start or end. */
+const way = computed(() => /^(arrow|chevrons?|panel)-(left|right)$/.test(props.name) || props.name === 'log-out')
 if (import.meta.env.DEV) watchEffect(() => {
   if (markup.value !== undefined) return
   const parts = String(props.name).split('-')
@@ -29,6 +31,7 @@ const dev = import.meta.env.DEV
     class="ui-icon"
     :data-size="size"
     :data-busy="busy || undefined"
+    :data-way="way || undefined"
     :data-missing="(dev && markup === undefined) || undefined"
     viewBox="0 0 24 24"
     fill="none"
@@ -61,6 +64,9 @@ const dev = import.meta.env.DEV
 .ui-icon[data-size="lg"] { --_size: var(--ui-icon-lg); }
 .ui-icon[data-missing] { color: var(--ui-danger); }
 .ui-icon :deep(*) { vector-effect: non-scaling-stroke; }
+/* Where one reads from right to left, on points to the left. Turned and not mirrored, which is the same for
+   these drawings, and without weight: a chevron that turns down when it opens writes its own `rotate` over it. */
+:where(.ui-icon[data-way]:dir(rtl)) { rotate: 180deg; }
 /* A dot is a circle of radius 1: filled, so a thin line leaves no hole in it. */
 .ui-icon :deep(circle[r="1"]) { fill: currentColor; }
 

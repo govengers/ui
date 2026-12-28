@@ -111,7 +111,6 @@ const detail = computed(() => typeof props.item.detail === 'number' ? formatNumb
 .ui-menu__detail { flex: none; max-width: 10rem; color: var(--ui-muted); font-size: var(--ui-text-sm); overflow-wrap: anywhere; }
 .ui-menu__keys { flex: none; color: var(--ui-muted); }
 .ui-menu__more { flex: none; margin-inline-end: calc(var(--ui-space-1) * -1); color: var(--ui-muted); }
-[dir="rtl"] .ui-menu__more { scale: -1 1; }
 
 .ui-menu__tick { flex: none; opacity: 0; scale: calc(1 - var(--ui-motion) * 0.4); transition: opacity var(--ui-duration-fast) var(--ui-ease-out), scale var(--ui-duration-fast) var(--ui-ease-out); }
 .ui-menu__tick[data-on] { opacity: 1; scale: 1; }

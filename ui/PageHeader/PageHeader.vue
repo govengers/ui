@@ -322,7 +322,6 @@ onBeforeUnmount(() => parts?.disconnect())
 .ui-page-bar__name { min-width: 0; display: flex; align-items: center; min-height: var(--ui-control-h-sm); font-weight: var(--ui-weight-semibold); }
 .ui-page-bar__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-page-bar__up { margin-inline-start: calc((var(--ui-icon-md) - var(--ui-control-h-sm)) / 2); }
-[dir="rtl"] .ui-page-bar__up :deep(.ui-icon) { scale: -1 1; }
 .ui-page-bar__actions { margin-inline-start: auto; }
 .ui-page-bar__actions[data-off] { visibility: hidden; }
 @container (max-width: 30rem) { .ui-page-bar__line > .ui-page-header__status { display: none; } }

@@ -96,7 +96,7 @@ defineExpose({
 
 <template>
   <div class="ui-period-picker" role="group" :aria-label="name">
-    <Button variant="ghost" :label="t(arrows[0])" :disabled="!beside[0]" @click="step(-1)"><template #icon><Icon name="chevron-left" class="ui-period-picker__arrow" /></template></Button>
+    <Button variant="ghost" :label="t(arrows[0])" :disabled="!beside[0]" @click="step(-1)"><template #icon><Icon name="chevron-left" /></template></Button>
     <Popover ref="popover" :label="name" whole @open="panel?.focus()">
       <template #trigger="{ expanded }">
         <Button v-bind="expanded" class="ui-period-picker__trigger" :aria-label="`${name}: ${said}`" @click="open">
@@ -124,7 +124,7 @@ defineExpose({
         @update:comparison="emit('update:comparison', $event)"
       />
     </Popover>
-    <Button variant="ghost" :label="t(arrows[1])" :disabled="!beside[1]" @click="step(1)"><template #icon><Icon name="chevron-right" class="ui-period-picker__arrow" /></template></Button>
+    <Button variant="ghost" :label="t(arrows[1])" :disabled="!beside[1]" @click="step(1)"><template #icon><Icon name="chevron-right" /></template></Button>
     <span class="ui-visually-hidden" role="status">{{ told }}</span>
   </div>
 </template>
@@ -154,7 +154,6 @@ defineExpose({
   .ui-period-picker { flex-wrap: wrap; }
   .ui-period-picker__trigger { flex: 1 0 100%; order: -1; }
 }
-[dir="rtl"] .ui-period-picker__arrow { scale: -1 1; }
 /* On paper it is the name of the period. */
 @media print {
   .ui-period-picker > :deep(.ui-button), .ui-period-picker__text > :deep(.ui-icon) { display: none; }

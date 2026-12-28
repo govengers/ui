@@ -103,6 +103,4 @@ const press = (event: MouseEvent, go: () => void): void => { if (event.detail < 
   .ui-pane-head__lines { flex-basis: 5rem; }
   .ui-pane-head__title, .ui-pane-head__title[data-alone], .ui-pane-head__subtitle { display: block; overflow: visible; white-space: normal; overflow-wrap: anywhere; }
 }
-/* Drawn for left to right: the arrow back, and on which side the pane is. The rest reads the same both ways. */
-:global([dir="rtl"] .ui-pane-head > .ui-button), :global([dir="rtl"] .ui-pane-head__actions > .ui-button[data-pane-way]) { & > .ui-icon { scale: -1 1; } }
 </style>

@@ -16,7 +16,6 @@
 
 .ui-diff__labels { padding-block-end: var(--ui-space-2); border-block-end: var(--ui-border-width) solid var(--ui-divider); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .ui-diff__to { margin-inline: var(--ui-space-2); }
-[dir="rtl"] .ui-diff__to { scale: -1 1; }
 .ui-diff__labels + .ui-empty-state { margin-block-start: var(--ui-space-6); }
 .ui-diff__labels[data-split] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--ui-space-8); }
 .ui-diff[data-kind="lines"] .ui-diff__labels { column-gap: 0; padding: var(--ui-space-2) var(--ui-space-3); }

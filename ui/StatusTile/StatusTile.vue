@@ -105,7 +105,6 @@ const word = computed(() => (props.error || props.value === null ? undefined : p
 }
 
 .ui-status-tile__way { color: var(--ui-muted); }
-[dir="rtl"] .ui-status-tile__way { scale: -1 1; }
 @media (hover: hover) { .ui-status-tile:hover .ui-status-tile__way { color: var(--ui-ink); } }
 
 .ui-status-tile__retry { grid-column: 1 / -1; justify-self: start; margin-block-start: var(--ui-space-2); }

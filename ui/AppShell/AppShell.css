@@ -196,7 +196,6 @@
   color: var(--ui-ink-2);
   transition: opacity var(--ui-duration-fast) var(--ui-ease-out);
 }
-[dir="rtl"] .ui-app-shell__fold > .ui-icon { scale: -1 1; }
 .ui-app-shell__side .ui-app-shell__fold:focus-visible { outline-color: var(--ui-focus); }
 @media (hover: hover) {
   .ui-app-shell__fold { opacity: 0; }

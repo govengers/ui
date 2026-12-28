@@ -33,7 +33,6 @@
 .ui-meter__verdict[data-over] { color: var(--ui-danger); }
 .ui-meter[data-target] .ui-meter__verdict { color: var(--ui-ink); }
 .ui-meter__to { margin-inline: 0.3em; }
-[dir="rtl"] .ui-meter__to { scale: -1 1; }
 .ui-meter__numbers[data-waiting] { width: 8ch; border-radius: var(--ui-radius-sm); background: linear-gradient(var(--ui-skeleton), var(--ui-skeleton)) center / 100% 0.75em no-repeat; animation: ui-meter-wait 0s var(--ui-loading-delay) backwards; }
 @keyframes ui-meter-wait { from { visibility: hidden; } }
 .ui-meter__instead { color: var(--ui-muted); }

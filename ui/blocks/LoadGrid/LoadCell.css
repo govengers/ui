@@ -48,7 +48,6 @@ button.ui-load__figures::after { content: ""; position: absolute; inset: -0.375r
 @media (hover: none) { button.ui-load__figures { text-decoration: underline dotted var(--ui-border-strong); text-underline-offset: 0.25em; } }
 @media (pointer: coarse) { button.ui-load__figures::after { inset-block: calc((1lh - var(--ui-touch-min)) / 2); } }
 .ui-load__figures[data-quiet] { color: var(--ui-muted); }
-[dir="rtl"] .ui-load__figures > :deep(svg) { scale: -1 1; }
 .ui-load__over { color: var(--ui-danger); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); }
 .ui-load__cell[data-over] .ui-load__figures { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
 /* In one line: the sums stand in a column of their own at the end, and the red figures say that it is too much. */
