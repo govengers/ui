@@ -237,12 +237,28 @@ async function take(browser: Browser, base: string, shot: Shot, options: Options
   return seen
 }
 
+const list = (value: string): string[] => value.split(',').map(item => item.trim()).filter(Boolean)
+
+/** The screen widths of `--widths`, or an error: a word is no width. */
+export function widthsOf(value: string): number[] {
+  const wrong = list(value).filter(item => !/^\d+$/.test(item) || Number(item) < 200)
+  if (wrong.length > 0) throw new Error(`no width: ${wrong.join(', ')}`)
+  return list(value).map(Number)
+}
+
+/** The themes of `--themes`, or an error: "drak" would be a light picture under another name. */
+export function themesOf(value: string): string[] {
+  const wrong = list(value).filter(item => item !== 'light' && item !== 'dark')
+  if (wrong.length > 0) throw new Error(`no theme named ${wrong.join(', ')}; there are light, dark`)
+  return list(value)
+}
+
 async function run(base: string, paths: readonly string[], options: Options): Promise<boolean> {
-  const list = (value: string): string[] => value.split(',').map(item => item.trim()).filter(Boolean)
   const known = knownLooks()
   const unknown = list(options.looks).filter(look => !known.includes(look))
   if (unknown.length > 0) throw new Error(`no look named ${unknown.join(', ')}; there are ${known.join(', ')}`)
-  const queue = plan(paths, list(options.widths).map(Number), list(options.themes), list(options.looks), known)
+  const queue = plan(paths, widthsOf(options.widths), themesOf(options.themes), list(options.looks), known)
+  if (queue.length === 0 || !(Number(options.parallel) >= 1)) throw new Error('nothing to look at: --looks, --themes, --widths and --parallel need a value each')
   mkdirSync(resolve(options.out), { recursive: true })
   const browser = await launchBrowser()
   const all: Seen[] = []

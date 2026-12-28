@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { address, fileName, knownLooks, parse, plan, report, standIns, type Seen } from './look'
+import { address, fileName, knownLooks, parse, plan, report, standIns, themesOf, widthsOf, type Seen } from './look'
 
 const seen = (more: Partial<Seen> = {}): Seen => ({ path: 'ui/Button', width: 1280, theme: 'light', look: 'neutral', file: 'ui-Button.png', errors: [], fonts: [], standIns: [], notes: [], ...more })
 
@@ -33,6 +33,12 @@ test('a wrong flag, a flag without its value and no page are errors', () => {
   expect(() => parse(['ui/Button', '--only'])).toThrow('--only needs a value')
   expect(() => parse([])).toThrow('which page?')
   expect(knownLooks()).toContain('neutral')
+})
+
+test('a theme or a width that is none is an error, not a picture under a wrong name', () => {
+  expect([widthsOf('1280, 390'), themesOf('light,dark')]).toEqual([[1280, 390], ['light', 'dark']])
+  expect(() => themesOf('light,drak')).toThrow('no theme named drak')
+  expect(() => widthsOf('1280,wide')).toThrow('no width: wide')
 })
 
 test('the line says what was found, what was not looked into, and never "ok"', () => {
