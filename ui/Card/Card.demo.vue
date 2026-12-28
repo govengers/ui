@@ -104,7 +104,7 @@ const saved = ref('Saved at 09:44')
 .project { height: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: var(--ui-space-4); }
 .project p, .text, .narrow p { color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 .narrow h3 { margin-block-end: var(--ui-space-1); font-size: var(--ui-text-sm); }
-.panes { --ui-grid-gap: 1px; --ui-grid-line: var(--ui-border); --ui-card-line: transparent; --ui-card-shadow: none; --ui-radius-card: 0px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: var(--ui-grid-gap); padding: var(--ui-grid-gap); background: var(--ui-grid-line); }
+.panes { --ui-card-box: 1; --ui-card-link: box; --ui-grid-gap: 1px; --ui-grid-line: var(--ui-border); --ui-card-line: transparent; --ui-card-shadow: none; --ui-radius-card: 0px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: var(--ui-grid-gap); padding: var(--ui-grid-gap); background: var(--ui-grid-line); }
 .plan { background: var(--ui-paper); fill: none; stroke: var(--ui-on-paper); stroke-width: 3; }
 .plan .thin { stroke-width: 1; }
 </style>

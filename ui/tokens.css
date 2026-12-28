@@ -125,11 +125,13 @@
   --ui-card-shadow: var(--ui-shadow-sm);
   --ui-card-p: var(--ui-space-5);
   /* A card is a box (1) or a section of the page under a rule (0): no ground, no sides, its words on the
-     edge of the page. A card one can press stays a box. */
+     edge of the page. */
   --ui-card-box: 1;
   --ui-card-rule: var(--ui-ink);
   /* The room between that rule and the title; 0px where a look draws none, then sections hang from one line. */
   --ui-card-lead: var(--ui-card-p);
+  /* One that can be pressed stays a `box`, or is such a `section` too, whose rule takes the accent under the pointer. */
+  --ui-card-link: box;
   /* Its title: above the body, or `beside` it in a margin this wide, where there is room. */
   --ui-card-title: above;
   --ui-card-title-w: 11rem;

@@ -87,9 +87,10 @@ Cards side by side. The look decides whether they stand apart or touch:
 
 A look decides too whether a card is a box or a section under a rule (`--ui-card-box: 0`), and whether its title stands
 above the body or beside it in a margin (`--ui-card-title: beside`), where the titles of a page stand under each other.
-Then leave the card the width of the page: under 39rem its title stands above again. A card with `to` always is a box.
+Then leave the card the width of the page: under 39rem its title stands above again. A card with `to` stays a box, or is a
+section as well (`--ui-card-link: section`): then its rule and its chevron take the accent under the pointer.
 
-For panes that touch, the tokens on the grid are `--ui-grid-gap: 1px`, `--ui-grid-line` in the colour of
+For panes that touch, the tokens on the grid are `--ui-card-box: 1`, `--ui-card-link: box`, `--ui-grid-gap: 1px`, `--ui-grid-line` in the colour of
 the line, `--ui-card-line: transparent`, `--ui-card-shadow: none` and `--ui-radius-card: 0px`.
 
 Loading and empty belong into the body, so the title stays: `<Skeleton shape="row" :count="4" />` from
@@ -102,7 +103,7 @@ With `to`: <kbd>Tab</kbd> comes to the title first, then to the actions and the 
 
 ## Motion
 
-None but colour: on hover the border gets stronger, the shadow deeper and the title underlined, on press the ground
+None but colour: on hover the border gets stronger (as a section: its rule takes the accent), the shadow deeper and the title underlined, on press the ground
 darker. The card stays where it is; one that lifts away from the pointer flickers at its edge.
 
 ## Agent

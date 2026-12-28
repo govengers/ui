@@ -84,7 +84,7 @@ const id = useId()
 /* What reaches its corners is cut by them. clip, not hidden: a hidden box can still be scrolled by the focus, and
    holds what should stick to the page. Nothing else is cut: the ring of a field stands past the edge of a section. */
 .ui-card:is([data-flush], :has(> .ui-card__media)) { overflow: clip; }
-/* A section has no corners to cut: the ground of a table's rows reaches past their text there too. */
+/* A section has no corners to cut: the ground of a table's rows and of a ghost Button at its end reaches past the text. */
 @container style(--ui-card-box: 0) {
   .ui-card:not([data-link]) { overflow: visible; --ui-table-inset: var(--ui-table-bleed); --ui-table-out: var(--ui-table-bleed); }
 }
@@ -126,7 +126,7 @@ const id = useId()
 .ui-card__header ~ .ui-card__main > .ui-card__body { padding-block-start: var(--ui-space-3); }
 .ui-card__header:has(.ui-card__description) ~ .ui-card__main > .ui-card__body { padding-block-start: var(--ui-space-4); }
 .ui-card[data-flush] .ui-card__header { padding-block-end: var(--ui-space-3); }
-.ui-card[data-flush] .ui-card__body { padding: 0; }
+.ui-card[data-flush] > .ui-card__main > .ui-card__body { padding: 0; }
 .ui-card__header:last-child { padding-block-end: var(--ui-card-p); }
 
 .ui-card__body > :slotted(section ~ section) { margin-block-start: var(--ui-card-p); margin-inline: calc(-1 * var(--_inset)); padding: var(--ui-card-p) var(--_inset) 0; border-block-start: var(--ui-border-width) solid var(--ui-divider); }
@@ -135,7 +135,8 @@ const id = useId()
 .ui-card__media > :slotted(*) { display: block; width: 100%; }
 
 .ui-card__footer { margin-block-start: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--ui-space-2) var(--ui-space-3); padding: var(--ui-space-3) var(--_inset); border-block-start: var(--ui-border-width) solid var(--ui-divider); color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.ui-card__footer:has(> :last-child[data-variant="ghost"]) { padding-inline-end: calc(var(--_inset) - var(--_out)); }
+.ui-card__footer:has(> :last-child[data-variant="ghost"]) { padding-inline-end: max(0px, var(--_inset) - var(--_out)); }
+.ui-card__footer > :slotted([data-variant="ghost"]:last-child) { margin-inline-end: min(0px, var(--_inset) - var(--_out)); }
 /* Words before the Buttons stand on the text's edge. */
 .ui-card__footer > :slotted(p:first-child) { flex: 1 1 8rem; }
 
@@ -154,8 +155,11 @@ const id = useId()
     > .ui-card__header > .ui-card__actions:has(> :first-child[data-variant="ghost"], > :first-child > [data-variant="ghost"]) { margin-inline-start: calc(-1 * var(--_out)); }
     > .ui-card__main { display: flex; flex-direction: column; flex: 999 1 26rem; min-width: 0; }
     > .ui-card__main > .ui-card__body { padding-block: var(--ui-space-3) 0; }
+    &:not([data-flush]) > .ui-card__main > .ui-card__body:not(:last-child) { padding-block-end: var(--ui-space-4); }
   }
   .ui-card[data-flush]:not([data-link]) > .ui-card__header + .ui-card__main > .ui-card__body { padding-block-start: 0; }
+  /* The names of the columns, small, stand on the line of the title. */
+  .ui-card[data-flush]:not([data-link]) > .ui-card__header + .ui-card__main { margin-block-start: calc((var(--ui-text-md) - var(--ui-text-xs)) * 0.75); }
 }
 
 /* ---- the whole card is a link: the title's link reaches over it, controls lie above that ---- */
@@ -177,4 +181,14 @@ const id = useId()
 /* Inside the edge: where cards touch, the neighbour would lie over a ring around this one. */
 .ui-card__link:focus-visible { outline: none; }
 .ui-card:has(> .ui-card__link:focus-visible, > .ui-card__header .ui-card__link:focus-visible) { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
+
+/* ---- a look without boxes (--ui-card-link: section): the rule says what the edge says elsewhere ---- */
+@container style(--ui-card-link: section) {
+  .ui-card[data-link] { --_box: 0; }
+  .ui-card:has(> .ui-card__link:is(:active, :focus-visible), > .ui-card__header .ui-card__link:is(:active, :focus-visible)) { background: transparent; border-color: var(--ui-accent); outline-offset: var(--ui-space-2); }
+  @media (hover: hover) {
+    .ui-card:has(> .ui-card__link:hover, > .ui-card__header .ui-card__link:hover) { box-shadow: none; border-color: var(--ui-accent); }
+    .ui-card:hover > .ui-card__header > .ui-card__way { color: var(--ui-accent); }
+  }
+}
 </style>
