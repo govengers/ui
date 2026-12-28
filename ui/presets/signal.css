@@ -161,8 +161,8 @@
   --ui-badge-tint: 100%;
   --ui-badge-danger: var(--ui-danger-fill);
   --ui-on-badge: var(--ui-on-danger-fill);
-  --ui-avatar-tint: 38%;
-  --ui-avatar-hue: 0%;
+  --ui-avatar-ground: color-mix(in srgb, var(--ui-muted) 38%, var(--ui-surface));
+  --ui-avatar-tint: 0%;
 
   --ui-tab-ground: var(--ui-nav-current);
   --ui-on-tab: var(--ui-on-nav-current);
