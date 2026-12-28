@@ -2,7 +2,7 @@
 name: Field
 tier: primitive
 group: Input
-line: Label, hint, error, warning and count around one control, and the place where every form says what is wrong
+line: Label, hint, error, warning and count around one control
 intent: [form field, validation error, helper text, required, optional, label, hint, character count, form errors, error message, warning, success message, settings row]
 uses: [Icon]
 livewire: false

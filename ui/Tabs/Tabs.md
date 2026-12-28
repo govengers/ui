@@ -2,7 +2,7 @@
 name: Tabs
 tier: primitive
 group: Frame
-line: Row of tabs with icons and counts, as buttons or as router links, with its panel and its place in the address
+line: Row of tabs with icons and counts, as buttons or router links, with panel and address
 intent: [sub navigation, segmented navigation, counted tabs, tabs, tab list, tab panel, list tabs, CountedTabs, tab in the url]
 uses: [address, Button, Icon, Menu, format]
 livewire: false

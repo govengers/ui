@@ -2,7 +2,7 @@
 name: drag
 tier: primitive
 group: Modules
-line: Picks up one thing or a selection by mouse, pen, finger or keys, and puts it into a place the piece defines
+line: Picks up one thing or a selection by mouse, pen, finger or keys, and puts it into its place
 intent: [drag and drop, reorder, sortable list, move rows, drop on folder, long press, grab handle, auto scroll, keyboard reorder, drag selection]
 uses: [changed]
 livewire: false

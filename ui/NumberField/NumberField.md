@@ -2,7 +2,7 @@
 name: NumberField
 tier: primitive
 group: Input
-line: A quantity, hours or a percentage, typed or changed with minus and plus, by whole packs, safe from the wheel
+line: A quantity, hours or a percentage, typed or changed with minus and plus, safe from the wheel
 intent: [quantity, number input, stepper, plus minus, counter, amount of pieces, hours, percentage, pack size, unit, spinbutton]
 uses: [amount, Field, Icon]
 livewire: false

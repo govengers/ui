@@ -2,7 +2,7 @@
 name: Button
 tier: primitive
 group: Actions
-line: Button in five variants, also as a link, a toggle or an icon alone, with busy, done, its key and why it is off
+line: Button in five variants, also as a link, a toggle or an icon alone, with busy, done and its key
 intent: [submit, call to action, icon button, busy button, button, action, primary action, link button, loading button, toggle button, success tick, disabled reason, button with shortcut]
 uses: [Icon, Kbd, shortcuts, Tooltip]
 livewire: false

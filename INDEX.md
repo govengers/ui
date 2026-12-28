@@ -6,7 +6,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 `grep -ril "<word>" ui pages patterns --include="*.md"`, then the last list.
 
 ## Frame
-- ui/Tabs: Row of tabs with icons and counts, as buttons or as router links, with its panel and its place in the address (tab list)
+- ui/Tabs: Row of tabs with icons and counts, as buttons or router links, with panel and address (tab list)
 - ui/AppShell: The frame of an application: brand, areas, its own list, the person, banners, the page and a dock (sidebar)
 - ui/Breadcrumb: Where a page stands, from the top down, in one line at every width (path)
 - ui/NavList: The entries of a navigation, loose or in groups that fold, with counts, signs and one mark that travels (nav list)
@@ -16,7 +16,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/blocks/CommandPalette*: One field behind Cmd or Ctrl and K that finds records, places and commands by name (ctrl k)
 
 ## Actions
-- ui/Button: Button in five variants, also as a link, a toggle or an icon alone, with busy, done, its key and why it is off (submit)
+- ui/Button: Button in five variants, also as a link, a toggle or an icon alone, with busy, done and its key (submit)
 - ui/CopyButton: Button that copies one value and says whether it worked (clipboard)
 - ui/Kbd: The keys of a shortcut as caps, with the words of this computer's keyboard (key cap)
 - ui/Menu: List of actions behind one button, for table rows, cards and the top bar (dropdown)
@@ -29,10 +29,10 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/Checkbox: A box to tick, with its label and an optional line under it; one yes or no, or any number of a few (tick box)
 - ui/Combobox: One value out of a long list, found by typing, also on the server or made on the spot (typeahead)
 - ui/DateField: A date typed the way people write it, or chosen in a calendar (date field)
-- ui/Field: Label, hint, error, warning and count around one control, and the place where every form says what is wrong (form field)
+- ui/Field: Label, hint, error, warning and count around one control (form field)
 - ui/Input: One line of text, an email, a password or a search, as high as the Button beside it (text field)
 - ui/MoneyInput: An amount of money in whole cents, typed the way people write it, small sums included (price)
-- ui/NumberField: A quantity, hours or a percentage, typed or changed with minus and plus, by whole packs, safe from the wheel (stepper)
+- ui/NumberField: A quantity, hours or a percentage, typed or changed with minus and plus, safe from the wheel (stepper)
 - ui/RadioGroup: One choice out of up to about five, all in view, as a list or as cards with a price or a picture (choose one)
 - ui/Select: One value out of a short list: the native field, a drawn list for a mouse, a phone's own picker (enum field)
 - ui/Slider: A number between two ends set by dragging, or two of them for a range, with its value beside it (two thumbs)
@@ -82,7 +82,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/HoverCard: Who or what a name in the text is, beside the name, by hover, focus and tap (hover card)
 - ui/Popover: Panel anchored to its trigger, the base of menus and pickers (flyout)
 - ui/Sheet: Panel from the side, on phones from the bottom (drawer)
-- ui/ShortcutSheet: Every key that works on this page, behind the question mark, with the switch for keys that act on their own (help)
+- ui/ShortcutSheet: Every key that works on this page, behind the question mark (help)
 - ui/Tooltip: One plain sentence beside its trigger, on hover and focus (hover hint)
 
 ## Messages
@@ -151,7 +151,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/changed.ts: Shows people for a moment which values their own action changed, and stays quiet for everybody else's (difference)
 - ui/changelog.ts: Parser for changelog files and the rule when to show the news
 - ui/dates.ts: Days as text, so that no date slips by one in another time zone (plain date)
-- ui/drag.ts: Picks up one thing or a selection by mouse, pen, finger or keys, and puts it into a place the piece defines (reorder)
+- ui/drag.ts: Picks up one thing or a selection by mouse, pen, finger or keys, and puts it into its place (reorder)
 - ui/due.ts: Until when something has to be done, in words, and whether it is late (due date)
 - ui/fit.ts: How many things of a row have room, measured, so the rest can stand behind a More (overflow)
 - ui/focus.ts: Gives the keyboard focus a sensible place when the element that had it is gone (focus lost)

@@ -2,7 +2,7 @@
 name: ShortcutSheet
 tier: primitive
 group: Overlays
-line: Every key that works on this page, behind the question mark, with the switch for keys that act on their own
+line: Every key that works on this page, behind the question mark
 intent: [keyboard shortcuts dialog, shortcut list, cheat sheet, help, question mark, wcag 2.1.4, turn off single keys]
 uses: [Dialog, Kbd, Switch, shortcuts]
 livewire: false
