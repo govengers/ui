@@ -9,6 +9,8 @@ import type { IconName } from './Icon/icons'
  * answers -1 when no option is enabled; undefined is a key that is not the list's.
  */
 export function moveActive(active: number, count: number, key: string, enabled: (index: number) => boolean = () => true, page = 0): number | undefined {
+  // Not a place in a list, NaN say, is none: a loop that counts from there never ends.
+  if (!Number.isInteger(active)) active = -1
   let start: number
   let step = 1
   if (page > 0 && (key === 'PageDown' || key === 'PageUp')) return nextPage(active, count, Math.ceil(page) * (key === 'PageDown' ? 1 : -1), enabled)

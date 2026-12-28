@@ -101,10 +101,10 @@ function onKeydown(event: KeyboardEvent) {
 </script>
 
 <template>
-  <input v-model="text" role="combobox" aria-label="Search customers" autocomplete="off" aria-autocomplete="list" :aria-expanded="rows.length > 0" :aria-controls="rows.length > 0 ? `${id}-list` : undefined" :aria-activedescendant="active < 0 ? undefined : `${id}-${activeValue}`" @keydown="onKeydown">
+  <input v-model="text" role="combobox" aria-label="Search customers" autocomplete="off" aria-autocomplete="list" :aria-expanded="rows.length > 0" :aria-controls="rows.length > 0 ? `${id}-list` : undefined" :aria-activedescendant="active < 0 ? undefined : `${id}-${active}`" @keydown="onKeydown">
   <div v-if="rows.length > 0" :id="`${id}-list`" role="listbox" aria-label="Customers">
     <div v-for="section in sections" :key="section.name ?? ''" :role="section.name ? 'group' : 'none'" :aria-label="section.name">
-      <div v-for="{ option, index } in section.rows" :id="`${id}-${option.value}`" :key="option.value" role="option" :aria-selected="index === active" :aria-disabled="option.disabled || undefined" @mousedown.prevent @click="enabled(index) && take(option)">
+      <div v-for="{ option, index } in section.rows" :id="`${id}-${index}`" :key="option.value" role="option" :aria-selected="index === active" :aria-disabled="option.disabled || undefined" @mousedown.prevent @click="enabled(index) && take(option)">
         <template v-for="(run, nth) in highlight(option.label, text)" :key="nth"><mark v-if="run.match">{{ run.text }}</mark><template v-else>{{ run.text }}</template></template>
       </div>
     </div>
@@ -124,7 +124,8 @@ All of it, with a server, new options and a sheet on phones, is [OptionList](Opt
   index, ids, `aria-activedescendant`, counts the drawn order: the `index` of `grouped`.
 - Groups win over the order of `matchOptions`: the exact label may stand below another one. Make it the active
   one by its value, wherever it is drawn.
-- An `id` holds no space: where the values are words of people, build it from the `index`, or `aria-activedescendant` names nothing.
+- An `id` is built from the `index`, never from the value: a value may hold a space, and `1` and `"1"` are two values
+  but one id. `aria-activedescendant` would name nothing, or the wrong one.
 - `typeAhead` keeps no letters: the piece forgets them after a pause of about 700 ms.
 - `highlight` answers text, never HTML: render the runs as text nodes.
 - A `role="listbox"` may own options and groups of options only. "No results", a failure and a

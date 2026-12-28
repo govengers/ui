@@ -54,6 +54,14 @@ test('moveActive goes on by a page where one is asked for, stops at the ends and
   expect(moveActive(0, 9, 'PageDown', all, 0.4)).toBe(1)
 })
 
+test('moveActive begins at the top where the active one is no place', () => {
+  // `enabled` ends it, should it ever count on and on again.
+  let asked = 0
+  const enabled = (): boolean => { if (++asked > 100) throw new Error('endless'); return false }
+  for (const key of ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp']) expect(moveActive(NaN, 3, key, enabled, 6)).toBe(moveActive(-1, 3, key, enabled, 6)!)
+  expect([moveActive(NaN, 3, 'ArrowDown'), moveActive(0.5, 3, 'PageDown', undefined, 2)]).toEqual([0, 2])
+})
+
 test.each([
   ['Müller', 'muller'],
   ['STRASSE', 'strasse'],
