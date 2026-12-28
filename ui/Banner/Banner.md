@@ -50,9 +50,11 @@ Do not load:
 
 ```vue
 <script setup lang="ts">
-// The last failure, until a read went through: while "Try again" is on its way the rows are no newer than before.
+// The last failure, until new rows came: `retry` clears `error` at once, and the rows are no newer than before.
 const failure = shallowRef(orders.error.value)
-watch([orders.error, orders.stale], ([error, stale]) => { if (error || !stale) failure.value = error })
+watch([orders.error, orders.stale, orders.items], ([error, stale, rows], [, , before]) => {
+  if (error || (!stale && rows !== before)) failure.value = error
+})
 </script>
 <template>
   <Banner :open="failure !== undefined && orders.items.value.length > 0" variant="danger" title="The list is not up to date">

@@ -48,10 +48,11 @@ if (late) onMounted(measure)
 /** The focus was in it, on its X or on "Try again": what follows takes it. */
 function leave(fold: Element): void {
   measure()
-  const go = handFocusOn(fold)
+  const go = handFocusOn(root.value)
   // Nothing in it can be pressed any more while it closes.
   fold.setAttribute('inert', '')
-  go?.()
+  // What follows may only now be told that the notice is gone.
+  if (go) void nextTick(go)
 }
 /** The page took it away itself, with a `v-if`. */
 onBeforeUnmount(() => {
@@ -133,7 +134,7 @@ function dismiss(): void {
 .ui-banner__title { display: block; color: color-mix(in srgb, var(--_sign) calc(100% * var(--ui-banner-lit)), var(--ui-ink)); font-weight: var(--ui-weight-semibold); }
 .ui-banner__action { flex: none; max-width: 100%; display: flex; flex-wrap: wrap; gap: var(--ui-space-2); margin-block: var(--_raise) clamp(var(--_raise), var(--_narrow), 0px); }
 /* A long word in another language takes a second line, it does not run out of the block. */
-.ui-banner__action > :slotted(.ui-button) { flex-shrink: 1; min-width: 0; padding-block: calc(var(--ui-space-1) / 2); white-space: normal; }
+.ui-banner__action > :slotted(.ui-button) { flex-shrink: 1; min-width: 0; padding-block: calc(var(--ui-space-1) / 2); overflow-wrap: anywhere; white-space: normal; }
 .ui-banner__close {
   --ui-button-ghost-ink: var(--ui-ink-2);
   --ui-surface-2: color-mix(in srgb, var(--ui-ink) 10%, transparent);
@@ -143,6 +144,12 @@ function dismiss(): void {
   margin-block: var(--_raise);
   /* Its sign ends on the edge of the words. */
   margin-inline-end: calc((var(--ui-icon-sm) - var(--ui-control-h-sm)) / 2);
+}
+
+/* On paper there is no ground, and nothing to press: a line around it, dark words on white. */
+@media print {
+  .ui-banner .ui-banner__box { color-scheme: light; background: none; border: var(--ui-border-width) solid var(--ui-border-strong); }
+  .ui-banner__action, .ui-banner__close { display: none; }
 }
 
 /* It makes room and gives it back, so nobody loses the line they are reading. */

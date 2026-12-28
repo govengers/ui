@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import Button from '../Button/Button.vue'
 import Card from '../Card/Card.vue'
 import Field from '../Field/Field.vue'
@@ -12,6 +12,8 @@ const invoices = [
   { number: '2026-0431', customer: 'Lindqvist Boats', total: '€742.35' },
 ]
 const failed = ref(true)
+/** One of them was paid since 09:44. */
+const listed = computed(() => (failed.value ? invoices : invoices.filter(({ number }) => number !== '2026-0422')))
 const trying = ref(false)
 let timer: ReturnType<typeof setTimeout> | undefined
 function tryAgain(): void {
@@ -21,19 +23,34 @@ function tryAgain(): void {
 onBeforeUnmount(() => clearTimeout(timer))
 
 // Refused for a reason that belongs to no field: the limit of the day. What is left of it can be paid.
-const left = 140000
-const amount = ref<number | null>(421860)
-const over = ref(true)
-const paid = ref('')
 const euro = (cents: number) => (cents / 100).toLocaleString('en', { style: 'currency', currency: 'EUR' })
+const due = ref(421860)
+const left = ref(140000)
+const amount = ref<number | null>(due.value)
+/** How often this amount was refused. The second time says something new, or the press would look lost. */
+const refused = ref(1)
+const paid = ref(0)
+const wrong = ref('')
+const paying = ref(false)
+let bank: ReturnType<typeof setTimeout> | undefined
+// Another amount was not refused.
+watch(amount, () => { refused.value = 0; wrong.value = '' })
 function pay(): void {
-  over.value = (amount.value ?? 0) > left
-  paid.value = over.value || !amount.value ? '' : `${euro(amount.value)} is on its way to Halvorsen Timber.`
+  const cents = amount.value ?? 0
+  if (cents <= 0 || cents > due.value) return void (wrong.value = `From €0.01 to ${euro(due.value)}`)
+  if (paying.value) return
+  paying.value = true
+  bank = setTimeout(() => {
+    paying.value = false
+    paid.value = 0
+    if (cents > left.value) return void (refused.value += 1)
+    left.value -= cents
+    due.value -= cents
+    paid.value = cents
+    amount.value = due.value || null
+  }, 700)
 }
-function payPart(): void {
-  amount.value = left
-  pay()
-}
+onBeforeUnmount(() => clearTimeout(bank))
 
 const version = ref(3)
 const exported = ref(true)
@@ -42,7 +59,7 @@ const variants = [
   { variant: 'info', title: 'December is still open', text: 'Bookings up to Dec 31 go into this period.' },
   { variant: 'success', title: 'The return was accepted', text: 'The tax office confirmed it on Dec 14 at 09:12.' },
   { variant: 'warning', title: '10 of 16 lifting columns are missing', text: 'They are expected on Jan 26. The first three benches can be built.' },
-  { variant: 'danger', title: 'The payment run was stopped', text: 'The bank refused the limit of €50,000. Nothing was paid.' },
+  { variant: 'danger', title: 'The payment run was stopped', text: 'The bank refused the limit of €50,000. Nothing was paid. Raise it there, then start the run again.' },
 ] as const
 </script>
 
@@ -56,7 +73,7 @@ const variants = [
           <template #action><Button size="sm" :loading="trying" @click="tryAgain">Try again</Button></template>
         </Banner>
         <table class="rows">
-          <tbody><tr v-for="each in invoices" :key="each.number"><td>{{ each.number }}</td><td>{{ each.customer }}</td><td>{{ each.total }}</td></tr></tbody>
+          <tbody><tr v-for="each in listed" :key="each.number"><td>{{ each.number }}</td><td>{{ each.customer }}</td><td>{{ each.total }}</td></tr></tbody>
         </table>
       </div>
     </Card>
@@ -69,14 +86,14 @@ const variants = [
   </section>
   <section>
     <h2>A payment that was refused, and what is possible</h2>
-    <form class="form" @submit.prevent="pay">
-      <Field label="To Halvorsen Timber"><MoneyInput v-model="amount" name="amount" align="start" /></Field>
-      <Banner :open="over" variant="danger" title="The limit for today is reached">
-        {{ euro(left) }} are left until midnight. Pay a part now, or the whole invoice tomorrow.
-        <template #action><Button size="sm" data-action="payInvoice" @click="payPart">Pay {{ euro(left) }} now</Button></template>
+    <form class="form" novalidate @submit.prevent="pay">
+      <Field v-if="due" label="To Halvorsen Timber" :error="wrong"><MoneyInput v-model="amount" name="amount" align="start" :readonly="paying" /></Field>
+      <Banner :open="refused > 0" variant="danger" :title="refused === 1 ? 'The limit for today is reached' : 'This is still more than today allows'">
+        {{ left ? `${euro(left)} are left until midnight. Pay a part now, or the whole amount tomorrow.` : 'Nothing is left until midnight. Pay the rest tomorrow.' }}
+        <template v-if="left" #action><Button size="sm" @click="amount = left">Use {{ euro(left) }}</Button></template>
       </Banner>
-      <Banner :open="paid !== ''" variant="success">{{ paid }}</Banner>
-      <Button type="submit" variant="primary" data-action="payInvoice">Pay</Button>
+      <Banner :open="paid > 0" variant="success">{{ euro(paid) }} is on its way to Halvorsen Timber. {{ due ? `${euro(due)} is still open.` : 'Nothing is open any more.' }}</Banner>
+      <Button v-if="due" type="submit" variant="primary" data-action="payInvoice" :loading="paying">Pay</Button>
     </form>
   </section>
   <section>
