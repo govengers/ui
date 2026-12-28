@@ -1,52 +1,104 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import Badge from '../Badge/Badge.vue'
 import Button from '../Button/Button.vue'
+import Dialog from '../Dialog/Dialog.vue'
+import Field from '../Field/Field.vue'
 import Icon from '../Icon/Icon.vue'
 import Input from '../Input/Input.vue'
+import Kbd from '../Kbd/Kbd.vue'
+import Table, { type TableColumn } from '../Table/Table.vue'
 import type { DriveTarget } from '../agent/types'
 import Spotlight from './Spotlight.vue'
 
-const tour: { target: DriveTarget; text: string }[] = [
-  { target: { action: 'createCustomer' }, text: 'New customers start here. The form asks for a name and an email.' },
-  { target: { field: 'search' }, text: 'Type part of a name or an email to find a customer.' },
-  { target: { action: 'exportCustomers' }, text: 'Exports the list as it is filtered right now.' },
+// ---- three things on a page ----
+const orders = [
+  { id: '2612-0148', customer: 'Lindqvist Boats', due: '21.12.2026', total: '1.240,00 €', late: true },
+  { id: '2612-0151', customer: 'Brückner Treppenbau', due: '02.01.2027', total: '386,75 €', late: false },
+  { id: '2612-0153', customer: 'Osterloh & Sohn', due: '08.01.2027', total: '2.915,50 €', late: false },
 ]
-const index = ref<number | null>(0)
-const stop = computed(() => (index.value === null ? undefined : tour[index.value]))
-const last = computed(() => index.value === tour.length - 1)
+const columns: TableColumn[] = [
+  { key: 'id', label: 'Order' },
+  { key: 'customer', label: 'Customer' },
+  { key: 'due', label: 'Due', hideOnPhone: true },
+  { key: 'total', label: 'Total', align: 'end' },
+]
+const stops: { target: DriveTarget; text: string }[] = [
+  { target: { selector: '[data-page="demo.orders"] tbody tr' }, text: 'This order is late by a week. Late ones always stand first.' },
+  { target: { action: 'remindOrders' }, text: 'One press writes to everybody who is late. You see each letter before it goes out.' },
+  { target: { field: 'orderSearch' }, text: 'A customer, a number or an amount finds the order again.' },
+]
+const at = ref<number>()
+const stop = computed(() => (at.value === undefined ? undefined : stops[at.value]))
+onMounted(() => { at.value = 0 })
+const go = (by: number) => { at.value = (at.value ?? 0) + by < stops.length ? (at.value ?? 0) + by : undefined }
 const search = ref('')
 
-function next() {
-  index.value = index.value === null || last.value ? null : index.value + 1
-}
+// ---- in a dialog ----
+const asking = ref(false)
+const pointing = ref(false)
+const reason = ref('')
+
+// ---- not there yet ----
+const early = ref(false)
+const discount = ref(false)
+
+// ---- with keys ----
+const hint = ref(false)
 </script>
 
 <template>
-  <section class="stage">
-    <h2>Guide tour, open on load (Next, Back, Escape or the close button)</h2>
-    <div class="bar">
-      <Button variant="primary" data-action="createCustomer"><template #icon><Icon name="plus" /></template>New customer</Button>
-      <Input v-model="search" type="search" name="search" aria-label="Search customers" placeholder="Search customers" />
-      <Button data-action="exportCustomers"><template #icon><Icon name="download" /></template>Export</Button>
+  <section>
+    <h2>Three things on an order list</h2>
+    <div class="page" data-page="demo.orders">
+      <div class="bar">
+        <Input v-model="search" type="search" name="orderSearch" aria-label="Search orders" placeholder="Search orders" class="search" />
+        <Button data-action="remindOrders"><template #icon><Icon name="mail" /></template>Send reminders</Button>
+      </div>
+      <Table :columns="columns" :rows="orders" row-key="id" caption="Orders">
+        <template #cell-due="{ row }">{{ row.due }} <Badge v-if="row.late" variant="danger">Late</Badge></template>
+      </Table>
+      <p><Button v-if="at === undefined" variant="ghost" @click="at = 0"><template #icon><Icon name="play" /></template>Show me again</Button></p>
     </div>
-    <Button v-if="index === null" variant="ghost" @click="index = 0"><template #icon><Icon name="play" /></template>Start the tour again</Button>
     <Spotlight
-      :target="stop?.target ?? null"
-      :text="stop?.text ?? ''"
-      :step="index === null ? undefined : index + 1"
-      :total="tour.length"
-      :can-back="(index ?? 0) > 0"
-      can-next
-      :next-label="last ? 'Done' : undefined"
-      @next="next"
-      @back="index = (index ?? 1) - 1"
-      @close="index = null"
+      :target="stop?.target ?? null" :text="stop?.text ?? ''" :step="at === undefined ? undefined : at + 1" :total="stops.length"
+      :can-back="at !== undefined && at > 0" can-next :next-label="at === stops.length - 1 ? 'Done' : undefined"
+      @next="go(1)" @back="go(-1)" @close="at = undefined"
     />
+  </section>
+  <section>
+    <h2>In an open dialog</h2>
+    <Button @click="asking = true">Send the order back</Button>
+    <Dialog v-model="asking" title="Send back order 2612-0151" size="sm" @close="pointing = false">
+      <Field label="Reason" hint="The customer reads this."><Input v-model="reason" name="reason" /></Field>
+      <template #actions>
+        <Button @click="pointing = true"><template #icon><Icon name="mouse-pointer" /></template>What goes here?</Button>
+        <Button variant="primary" data-action="sendBack" @click="asking = false">Send back</Button>
+      </template>
+    </Dialog>
+    <Spotlight :target="pointing ? { field: 'reason' } : null" text="A sentence the customer can act on: what is missing, and by when." @close="pointing = false" @acted="pointing = false" />
+  </section>
+  <section>
+    <h2>Something that is not on the page yet</h2>
+    <div class="bar">
+      <Button @click="early = true">Where is the discount?</Button>
+      <Button @click="discount = !discount">{{ discount ? 'Hide the discount' : 'Add a discount' }}</Button>
+      <Input v-if="discount" name="discount" aria-label="Discount in percent" placeholder="Percent" class="percent" />
+    </div>
+    <Spotlight :target="early ? { field: 'discount' } : null" text="The percentage goes here. It applies to the whole order." missing-text="It appears once you press Add a discount." can-next next-label="Got it" @next="early = false" @close="early = false" />
+  </section>
+  <section>
+    <h2>With the keys that do the same</h2>
+    <Button data-action="openPalette" @click="hint = true"><template #icon><Icon name="search" /></template>Find anything</Button>
+    <Spotlight :target="hint ? { action: 'openPalette' } : null" text="Customers, orders and commands, from every page." can-next next-label="Got it" @next="hint = false" @close="hint = false">
+      <Kbd keys="mod+k" />
+    </Spotlight>
   </section>
 </template>
 
 <style scoped>
-.stage { padding-bottom: calc(var(--ui-space-16) * 2.5); }
-.bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); margin-bottom: var(--ui-space-4); }
-.bar > :nth-child(2) { width: 16rem; }
+.page { display: grid; gap: var(--ui-space-4); max-width: 56rem; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); }
+.search { flex: 1 1 14rem; max-width: 20rem; margin-inline-end: auto; }
+.percent { width: 8rem; }
 </style>

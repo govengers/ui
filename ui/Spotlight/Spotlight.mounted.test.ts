@@ -1,0 +1,115 @@
+// Spotlight mounted: what the person's own press counts as, how Escape, Tab and the arrows walk, where
+// the focus goes afterwards, and that a page which renders again does not start a step over.
+import { afterEach, beforeEach, expect, test } from 'bun:test'
+import { ref, type Component } from 'vue'
+import { key, mount, settle } from '../../scripts/test/mount'
+import type { DriveTarget } from '../agent/types'
+import Spotlight from './Spotlight.vue'
+
+const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
+const { hasFocus } = document
+const { showPopover } = HTMLElement.prototype
+beforeEach(() => {
+  document.hasFocus = () => true
+  // jsdom has no top layer: a popover stays hidden to it, and what is hidden takes no focus.
+  HTMLElement.prototype.showPopover = function () { this.removeAttribute('popover') }
+})
+afterEach(() => {
+  document.hasFocus = hasFocus
+  HTMLElement.prototype.showPopover = showPopover
+})
+
+function stage(html: string, props: Record<string, unknown>) {
+  const page = document.createElement('div')
+  page.innerHTML = html
+  document.body.append(page)
+  const heard: string[] = []
+  const more = ref<Record<string, unknown>>(props)
+  const on = (name: string) => (value?: unknown) => heard.push(value === undefined ? name : `${name} ${String(value)}`)
+  const view = mount(Spotlight as Component, () => ({ text: 'Look here', onActed: on('acted'), onClose: on('close'), onNext: on('next'), onBack: on('back'), onFound: on('found'), ...more.value }))
+  const by = (id: string) => page.querySelector<HTMLElement>(`#${id}`)!
+  return { heard, more, by, end: () => { view.unmount(); page.remove() } }
+}
+const bubble = () => document.querySelector<HTMLElement>('.ui-spotlight__bubble')
+const target = (field: string): DriveTarget => ({ selector: `#${field}` })
+
+test('a press on the target counts, a press into a field only with a value', async () => {
+  const { heard, more, by, end } = stage('<button id="save" type="button">Save</button><input id="name"><button id="other" type="button">Other</button>', { target: target('save') })
+  await wait(30)
+  by('other').click()
+  by('save').click()
+  by('save').click()
+  await wait(5)
+  expect(heard).toEqual(['found true', 'acted'])
+  more.value = { target: target('name') }
+  await wait(30)
+  by('name').click()
+  await wait(5)
+  expect(heard.filter(each => each === 'acted')).toHaveLength(1)
+  by('name').dispatchEvent(new Event('change', { bubbles: true }))
+  await wait(5)
+  expect(heard.filter(each => each === 'acted')).toHaveLength(2)
+  end()
+})
+
+test('says that the target is not there after a while, and takes that back once it is', async () => {
+  const { heard, by, end } = stage('<div id="room"></div>', { target: target('late'), missingText: 'Not here yet' })
+  await wait(450)
+  expect(heard).toEqual(['found false'])
+  expect(bubble()?.textContent).toContain('Not here yet')
+  by('room').innerHTML = '<button id="late" type="button">Late</button>'
+  await wait(80)
+  expect(heard).toEqual(['found false', 'found true'])
+  expect(bubble()?.textContent).toContain('Look here')
+  end()
+})
+
+test('the first Escape is the bubble\'s: nothing under it hears the key', async () => {
+  const { heard, by, end } = stage('<button id="save" type="button">Save</button>', { target: target('save') })
+  let under = 0
+  by('save').addEventListener('keydown', () => { under += 1 })
+  await wait(30)
+  key(by('save'), 'Escape')
+  expect(under).toBe(0)
+  expect(heard).toContain('close')
+  end()
+})
+
+test('Tab goes from the bubble to the target and Shift+Tab back; the arrows are Next and Back', async () => {
+  const { heard, by, end } = stage('<a href="#a" id="first">First</a><button id="save" type="button">Save</button>', { target: target('save'), canNext: true, canBack: true, closable: false })
+  await wait(30)
+  expect(document.activeElement === bubble()).toBe(true)
+  key(bubble()!, 'ArrowRight')
+  key(bubble()!, 'ArrowLeft')
+  expect(heard).toEqual(['found true', 'next', 'back'])
+  const next = bubble()!.querySelector<HTMLElement>('[data-variant="primary"]')!
+  next.focus()
+  key(next, 'Tab')
+  expect(document.activeElement).toBe(by('save'))
+  key(by('save'), 'Tab', { shiftKey: true })
+  expect(document.activeElement).toBe(next)
+  end()
+})
+
+test('afterwards the focus is at what was shown last', async () => {
+  const { more, by, end } = stage('<button id="save" type="button">Save</button>', { target: target('save') })
+  await wait(30)
+  more.value = { target: null }
+  await settle()
+  expect(document.activeElement).toBe(by('save'))
+  end()
+})
+
+test('the same target in a new object, and other words, do not start the step over', async () => {
+  const { heard, more, by, end } = stage('<button id="save" type="button">Save</button>', { target: target('save'), step: 1, total: 2 })
+  await wait(30)
+  by('save').click()
+  await wait(5)
+  more.value = { target: target('save'), step: 1, total: 2, text: 'Hier entlang' }
+  await wait(30)
+  by('save').click()
+  await wait(5)
+  expect(heard).toEqual(['found true', 'acted'])
+  expect(bubble()?.textContent).toContain('Hier entlang')
+  end()
+})

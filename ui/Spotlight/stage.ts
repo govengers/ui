@@ -1,0 +1,318 @@
+// The Spotlight's stage: finds the target, brings it into sight and holds the ring, the pointer and
+// the bubble at it before every frame, through scrolling, a live update that moves it and a change of
+// target. Inline style straight on the elements: placing every frame must not render the component.
+import { nextTick, onBeforeUnmount, type Ref } from 'vue'
+import { controlOf, isSubmit } from '../agent/act'
+import { moves, useGlide } from '../agent/glide'
+import { useLayer } from '../agent/layer'
+import { resolveTarget, type DriveTarget } from '../agent/types'
+import { along, between, dockBubble, narrow, placeBubble, ringOf, ringRadius, scrollFor, tipOf, type Box, type Point, type Side } from './spotlight'
+
+/** Px between the target and its ring: where a focus ring runs, so that a focused field has one line around it, not two. */
+const pad = 2
+/** Px between the ring and the bubble; more where the pointer hangs over the target's lower edge. */
+const gap = 10
+const pointerGap = 20
+/** A target may take this long to come before anybody is told that it is not there, in ms. */
+const patience = 400
+/** How often the page is asked again whether another element is meant now, in ms. */
+const again = 100
+
+interface Marks { ring: Box; light: Box; tip: Point }
+
+export interface StageOptions {
+  layer: Readonly<Ref<HTMLElement | null>>
+  ring: Readonly<Ref<HTMLElement | null>>
+  /** What stays bright: the target, or all of the form it sends. */
+  light: Readonly<Ref<HTMLElement | null>>
+  bubble: Readonly<Ref<HTMLElement | null>>
+  pointer: Readonly<Ref<HTMLElement | null>>
+  target: () => DriveTarget | null
+  side: () => Side | undefined
+  speed: () => number
+  /** The ring calls the eye three times when it has arrived. */
+  calls: () => boolean
+  /** The bubble keeps out of the way: beside the target, and at the lower edge without one. */
+  low: () => boolean
+  /** The bubble is out of sight for a moment: now its words may change. */
+  swap: () => void
+  /** The target is there, or it has not come for a while. */
+  found: (there: boolean) => void
+}
+
+export function useStage(options: StageOptions) {
+  const { keep } = useLayer(options.layer)
+  const glide = useGlide()
+  let frame = 0
+  let element: HTMLElement | null = null
+  let asked = 0
+  let lostAt = 0
+  let told: boolean | undefined
+  /** What is drawn around: the target, or what a person takes for it. */
+  let shape: HTMLElement | null = null
+  /** Where ring, light and pointer stood when they set off, and where they stand. */
+  let from: Marks | undefined
+  let at: Marks | undefined
+  let arrives = 0
+  let side: Side | undefined
+  let bubbleIs: 'out' | 'in' | 'leaving' = 'out'
+
+  /** The part of the screen that can be seen: less while an on-screen keyboard is up. */
+  function screen(): Box {
+    const { clientWidth: width, clientHeight } = document.documentElement
+    const view = window.visualViewport
+    if (!view || Math.abs(view.scale - 1) > 0.01) return { top: 0, left: 0, width, height: clientHeight }
+    return { top: view.offsetTop, left: 0, width, height: Math.min(clientHeight, view.height) }
+  }
+
+  /** The part of the screen in which `target` can be read: under the bars of the page, inside the boxes that scroll. */
+  function sight(target: HTMLElement): Box | null {
+    const view = screen()
+    let top = view.top
+    let left = view.left
+    let right = left + view.width
+    let bottom = top + view.height
+    for (let node: HTMLElement | null = target; node && node !== document.body; node = node.parentElement) {
+      const { position, overflowX, overflowY } = getComputedStyle(node)
+      const scrolls = node !== target && /auto|scroll/.test(overflowX + overflowY)
+      if (scrolls) {
+        const box = node.getBoundingClientRect()
+        top = Math.max(top, box.top)
+        left = Math.max(left, box.left)
+        right = Math.min(right, box.right)
+        bottom = Math.min(bottom, box.bottom)
+      }
+      // The page does not move it: a dialog, an open menu, or a bar that sticks and has nothing to scroll.
+      if (position === 'fixed' && (scrolls || node.matches('dialog'))) return { top, left, width: right - left, height: bottom - top }
+      if (position === 'fixed' || position === 'sticky') return null
+    }
+    const page = getComputedStyle(document.documentElement)
+    top = Math.max(top, view.top + (Number.parseFloat(page.scrollPaddingTop) || 0))
+    bottom = Math.min(bottom, view.top + view.height - (Number.parseFloat(page.scrollPaddingBottom) || 0))
+    return { top, left, width: Math.max(0, right - left), height: Math.max(0, bottom - top) }
+  }
+
+  function bring(target: HTMLElement): void {
+    const view = sight(target)
+    const box = target.getBoundingClientRect()
+    const way = view && view.height > 0 ? scrollFor(box, view) : 'none'
+    if (way === 'none' || !view) return
+    const calm = !options.layer.value || !moves(options.layer.value)
+    target.scrollIntoView({ block: box.height > view.height * 0.8 ? 'start' : 'center', inline: 'nearest', behavior: calm ? 'instant' : way })
+  }
+
+  /** Asks the page for the target; an element that is still there is asked for only now and then. */
+  function look(time: number): void {
+    const target = options.target()
+    if (element?.isConnected && time - asked < again) return
+    asked = time
+    const now = target ? resolveTarget(target) : null
+    if (now === element) return
+    element = now
+    if (!now) return
+    shape = shapeOf(now)
+    const layer = options.layer.value
+    bring(shape)
+    // The layer hands on the corners of the look's controls.
+    const [radius, control] = [shape, layer].map(each => (each && Number.parseFloat(getComputedStyle(each).borderTopLeftRadius)) || 0)
+    for (const part of [options.ring.value, options.light.value]) if (part) part.style.borderRadius = `${ringRadius(radius!, pad, control!)}px`
+    if (!layer || !at) return
+    // Ring, light and pointer set off together, for as long as the longest way takes.
+    from = at
+    const goal = marks(screen())
+    const way = Math.max(Math.hypot(goal.tip.x - from.tip.x, goal.tip.y - from.tip.y), Math.hypot(goal.ring.left - from.ring.left, goal.ring.top - from.ring.top))
+    arrives = performance.now() + glide.go(layer, way, options.speed())
+  }
+
+  /** Where everything belongs right now. */
+  function marks(view: Box): Marks {
+    const box = shape!.getBoundingClientRect()
+    const ring = ringOf(box, pad, view)
+    const form = isSubmit(controlOf(element!)) ? (controlOf(element!) as HTMLButtonElement).form : null
+    if (!form) return { ring, light: ring, tip: tipOf(box, view) }
+    // What it sends stays readable, with the button, which may stand outside the form.
+    const { top, left, right, bottom } = form.getBoundingClientRect()
+    const around = { top: Math.min(top, box.top), left: Math.min(left, box.left), width: Math.max(right, box.right) - Math.min(left, box.left), height: Math.max(bottom, box.bottom) - Math.min(top, box.top) }
+    return { ring, light: ringOf(around, 12, view), tip: tipOf(box, view) }
+  }
+
+  function draw(time: number): void {
+    const { layer, ring, light, bubble, pointer } = options
+    if (!layer.value || !ring.value || !light.value || !bubble.value) return
+    keep()
+    look(time)
+    const view = screen()
+    const wanted = options.target() !== null
+    if (element) {
+      const goal = marks(view)
+      const way = glide.progress()
+      at = from && way < 1 ? { ring: between(from.ring, goal.ring, way), light: between(from.light, goal.light, way), tip: along(from.tip, goal.tip, way) } : goal
+      if (way >= 1) from = undefined
+      write(ring.value, shaped(at.ring))
+      write(light.value, shaped(at.light))
+      if (pointer.value) write(pointer.value, { translate: `${at.tip.x}px ${at.tip.y}px`, visibility: 'visible' })
+      lostAt = 0
+      tell(true)
+    } else if (wanted) {
+      lostAt ||= time
+      if (time - lostAt >= patience) tell(false)
+    } else write(light.value, shaped({ top: 0, left: 0, width: 0, height: 0 }))
+    // The pointer rests where it was while the next target is looked for; a ring around nothing is wrong.
+    write(ring.value, { visibility: at && wanted && told !== false ? 'visible' : 'hidden' })
+    if (bubbleIs === 'out' && (!wanted || told !== undefined)) void enter(bubble.value)
+    if (bubbleIs === 'in') place(bubble.value, view)
+  }
+
+  function tell(there: boolean): void {
+    if (told === there) return
+    if (told !== undefined) leave()
+    told = there
+    options.found(there)
+  }
+
+  /** The bubble fades where it stands. */
+  function leave(): void {
+    const bubble = options.bubble.value
+    if (bubbleIs !== 'in' || !bubble) return
+    bubble.style.opacity = '0'
+    bubbleIs = 'animate' in bubble ? 'leaving' : 'out'
+    if (bubbleIs === 'leaving') bubble.animate([{ opacity: 1 }, { opacity: 0 }], timing(bubble)).finished.then(() => { if (bubbleIs === 'leaving') bubbleIs = 'out' }, () => undefined)
+  }
+
+  function place(bubble: HTMLElement, view: Box): void {
+    const size = { width: bubble.offsetWidth, height: bubble.offsetHeight }
+    const box = element ? shape?.getBoundingClientRect() : undefined
+    const rtl = getComputedStyle(document.documentElement).direction === 'rtl'
+    // A target that has gone for a moment: the bubble waits where it stands.
+    if (!box && options.target() !== null && told !== false) return
+    const goal = box ? marks(view) : null
+    const aside = options.low()
+    const beside = goal ? !(aside && view.width < narrow) : !aside && told !== false
+    const words = box ? wordsAround(element!, box) : { above: 0, below: 0 }
+    const { top, left, side: went } = !beside ? dockBubble(goal?.ring ?? null, size, view) : placeBubble(goal?.ring ?? null, size, view, {
+      // Beside a field while the agent types, so that the next field stays in sight.
+      side: options.side() ?? side ?? (aside ? 'right' : undefined),
+      around: goal && goal.light !== goal.ring ? goal.light : undefined,
+      gap, above: gap + words.above, below: Math.max(options.pointer.value ? pointerGap : gap, gap + words.below), rtl,
+    })
+    side = went
+    bubble.dataset['side'] = side ?? 'none'
+    write(bubble, { translate: `${Math.round(left)}px ${Math.round(top)}px` })
+  }
+
+  /** It fades and grows out of its target; the first time and at every new place. */
+  async function enter(bubble: HTMLElement): Promise<void> {
+    bubbleIs = 'in'
+    options.swap()
+    await nextTick()
+    place(bubble, screen())
+    bubble.style.opacity = ''
+    if ('animate' in bubble) bubble.animate([{ opacity: 0, scale: 'var(--ui-scale-in)' }, { opacity: 1, scale: '1' }], timing(bubble))
+    if (element && options.calls()) call()
+  }
+
+  /** Three times a second line leaves the ring and fades: look here. Then it is quiet. */
+  function call(): void {
+    const { ring, layer } = options
+    const mark = ring.value?.firstElementChild
+    if (!ring.value || !layer.value || !mark?.animate) return
+    const { width, height } = shape!.getBoundingClientRect()
+    const calm = !moves(layer.value)
+    const wide = (size: number): string => `calc(1 + var(--ui-motion) * ${(16 / Math.max(size, 1)).toFixed(3)})`
+    mark.animate([{ opacity: 1, scale: '1' }, { opacity: 0, scale: `${wide(width)} ${wide(height)}`, offset: 0.7 }, { opacity: 0, scale: `${wide(width)} ${wide(height)}` }], {
+      duration: 1000, iterations: calm ? 1 : 3, delay: Math.max(0, arrives - performance.now()), easing: 'ease-out',
+    })
+  }
+
+  /** Another target, or other words at another step: the bubble goes, ring and pointer set off, the bubble is there when they arrive. */
+  function turn(): void {
+    if (frame === 0) return
+    element = null
+    asked = 0
+    lostAt = 0
+    told = undefined
+    side = undefined
+    leave()
+    draw(performance.now())
+  }
+
+  function run(time: number): void {
+    frame = requestAnimationFrame(run)
+    draw(time)
+  }
+
+  /** `origin`: ring and pointer set off from there, the button that began it. */
+  function start(origin?: Element | null): void {
+    stop()
+    bubbleIs = 'out'
+    told = undefined
+    element = null
+    from = undefined
+    const box = origin?.getBoundingClientRect()
+    const ring = box && ringOf(box, pad, screen())
+    at = box && ring && { ring, light: ring, tip: tipOf(box, screen()) }
+    run(performance.now())
+  }
+
+  function stop(): void {
+    cancelAnimationFrame(frame)
+    frame = 0
+  }
+
+  /** Resolves once ring and pointer stand at the target. */
+  async function arrived(): Promise<void> {
+    await nextTick()
+    const left = arrives - performance.now()
+    if (left > 0) await new Promise(resolve => setTimeout(resolve, left))
+  }
+
+  onBeforeUnmount(stop)
+  return { start, stop, turn, arrived, element: () => element }
+}
+
+/** A box in a text field's frame, and a tick box with its words, look like one thing to a person. */
+function shapeOf(element: HTMLElement): HTMLElement {
+  if (element.matches('input[type="checkbox"], input[type="radio"]')) return element.closest('label') ?? element
+  const frame = element.parentElement
+  if (!frame || !element.matches('input, select, textarea') || Number.parseFloat(getComputedStyle(element).borderTopWidth) > 0) return element
+  return Number.parseFloat(getComputedStyle(frame).borderTopWidth) > 0 ? frame : element
+}
+
+/** Px that a field's label takes above it and its hint or error below: the bubble keeps them readable. */
+function wordsAround(element: HTMLElement, field: DOMRect): { above: number; below: number } {
+  const control = controlOf(element)
+  const boxOf = (part: Element | null | undefined) => (part ? textBox(part) : undefined)
+  const labels = [...((control as HTMLInputElement).labels ?? [])].map(boxOf)
+  const hints = (control.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean).map(id => boxOf(document.getElementById(id)))
+  // A sentence further away than the field is high belongs to something else.
+  const near = (px: number) => (px < 3 * field.height ? px : 0)
+  return {
+    above: near(Math.max(0, ...labels.map(box => (box ? field.top - box.top : 0)))),
+    below: near(Math.max(0, ...hints.map(box => (box ? box.bottom - field.bottom : 0)))),
+  }
+}
+
+const firstWords = (node: Node): Node | undefined => (node.nodeType === Node.TEXT_NODE ? (node.textContent?.trim() ? node : undefined) : [...node.childNodes].map(firstWords).find(Boolean))
+
+/** The box of the words in an element: a label may wrap the field itself. */
+function textBox(element: Element): DOMRect | undefined {
+  const words = firstWords(element)
+  const range = document.createRange()
+  if (!words || !('getBoundingClientRect' in range)) return undefined
+  range.selectNodeContents(words)
+  const box = range.getBoundingClientRect()
+  return box.height > 0 ? box : undefined
+}
+
+const shaped = ({ top, left, width, height }: Box): Record<string, string> => ({ translate: `${left}px ${top}px`, width: `${width}px`, height: `${height}px` })
+
+/** The time and the curve an element carries in its style, for a movement that a script starts. */
+export function timing(element: HTMLElement): { duration: number; easing: string } {
+  const { transitionDuration, transitionTimingFunction } = getComputedStyle(element)
+  return { duration: Number.parseFloat(transitionDuration) * 1000 || 0, easing: transitionTimingFunction }
+}
+
+/** Writes only what changed. */
+function write({ style }: HTMLElement, values: Record<string, string>): void {
+  for (const [name, value] of Object.entries(values)) if (style.getPropertyValue(name) !== value) style.setProperty(name, value)
+}
