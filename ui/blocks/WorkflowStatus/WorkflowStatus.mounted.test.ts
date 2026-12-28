@@ -74,6 +74,19 @@ test('accepted but not moved yet: the Button waits for the push and sends nothin
   expect(button('paid').getAttribute('aria-busy')).not.toBe('true')
 })
 
+test('accepted, and nothing is heard of it: the others are free again, this one is not sent twice', async () => {
+  const { root, button, sent, current } = await setup({ push: false, props: { transitions: [move('open', 'Submit'), move('paid', 'Mark as paid')] } })
+  button('open').click()
+  await new Promise((resolve) => setTimeout(resolve, 3100))
+  expect(text(root.querySelector('.ui-workflow-status__waits'))).toBe('Done, the new status is on its way')
+  button('open').click()
+  await settle()
+  expect([sent().length, button('open').disabled, button('paid').disabled]).toEqual([1, true, false])
+  current.value = 'open'
+  await settle()
+  expect(root.querySelector('.ui-workflow-status__waits')).toBeNull()
+})
+
 test('accepted but not moved yet, and the page builds its list anew: nothing goes out twice', async () => {
   const list = shallowRef([move('open', 'Submit')])
   const view = mount(WorkflowStatus as Component, () => ({ states, current: 'draft', transitions: list.value }))
@@ -99,6 +112,16 @@ test('what cannot be taken back asks also when the page has written no question'
   button('cancelled', 'dialog').click()
   await settle()
   expect(sent()).toHaveLength(1)
+})
+
+test('what could be taken back, but by nobody here, asks as well', async () => {
+  const view = mount(WorkflowStatus as Component, () => ({ states, current: 'draft', transitions: [move('cancelled', 'Cancel order', { danger: true, undo: () => undefined })] }))
+  const call = spyOn(view.pair.value.connection, 'call').mockImplementation((async () => ({})) as never)
+  await settle()
+  view.root.querySelector<HTMLButtonElement>('[data-transition="cancelled"]')!.click()
+  await settle()
+  expect(view.root.querySelector('dialog')?.hasAttribute('open')).toBe(true)
+  expect(call).not.toHaveBeenCalled()
 })
 
 test('a few spaces are no reason', async () => {
@@ -140,6 +163,35 @@ test('the question is about the record as it is now, and goes when nobody can do
   press()
   await settle()
   expect(sent).toEqual([{ status: 'paid', total: '812.40' }])
+})
+
+test('changed while the call was on its way and refused: the question is about what is so now', async () => {
+  const pay = (total: string): WorkflowTransition => move('paid', 'Mark as paid', { confirm: `${total} is booked today.`, body: { status: 'paid', total } })
+  const list = shallowRef([pay('740.00')])
+  const view = mount(WorkflowStatus as Component, () => ({ states, current: 'open', transitions: list.value }))
+  const sent: unknown[] = []
+  let refuse!: () => void
+  spyOn(view.pair.value.connection, 'call').mockImplementation(((_target: unknown, _parameters: unknown, body: unknown) => {
+    sent.push(body)
+    return new Promise((_resolve, reject) => { refuse = () => reject(new ApiError(409, { code: 'conflict', message: 'The total has changed.' })) })
+  }) as never)
+  await settle()
+  const press = async (place: string): Promise<void> => {
+    view.root.querySelector<HTMLButtonElement>(`${place} [data-transition="paid"]`)!.click()
+    await settle()
+  }
+  await press('.ui-workflow-status__actions')
+  await press('dialog')
+  list.value = [pay('812.40')]
+  await settle()
+  refuse()
+  await settle()
+  expect(text(view.root.querySelector('dialog'))).toContain('812.40 is booked today.')
+  await press('dialog') // meant for the old amount
+  expect(sent).toHaveLength(1)
+  await read()
+  await press('dialog')
+  expect(sent.at(-1)).toEqual({ status: 'paid', total: '812.40' })
 })
 
 test('a way out asks first and says why it was done; it then ends the track', async () => {

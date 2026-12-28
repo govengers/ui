@@ -719,6 +719,7 @@ export const messages = {
       cancelUpload: 'Cancel {name}',
       // WorkflowStatus
       statusOf: 'Status',
+      statusAccepted: 'Done, the new status is on its way',
       sinceWhen: 'since {when}',
       goBack: 'Go back',
       // Pagination
@@ -1877,6 +1878,7 @@ export const messages = {
       cancelUpload: '{name} abbrechen',
       // WorkflowStatus
       statusOf: 'Status',
+      statusAccepted: 'Erledigt, der neue Status ist unterwegs',
       sinceWhen: 'seit {when}',
       goBack: 'Zurück',
       // Pagination

@@ -56,8 +56,8 @@ export interface WorkflowEntry {
 /** Nobody here can do it now. */
 export const blocked = (transition: WorkflowTransition): boolean => transition.call === undefined || transition.why !== undefined
 
-/** Whether a question comes before it. What cannot be taken back never runs on one press. */
-export const asks = ({ confirm, reason, danger, undo }: WorkflowTransition): boolean => confirm !== undefined || reason !== undefined || (danger === true && undo === undefined)
+/** Whether a question comes before it. What cannot be taken back never runs on one press, nor what has an `undo` that nobody would offer. */
+export const asks = ({ confirm, reason, danger, undo }: WorkflowTransition, undoable: boolean): boolean => confirm !== undefined || reason !== undefined || (danger === true && !(undo && undoable))
 
 /** The last entry of the history when it went back to an earlier state: that is said, or it looks like a new record. */
 export function sentBack(states: readonly WorkflowState[], history: readonly WorkflowEntry[] = []): WorkflowEntry | undefined {
@@ -69,11 +69,12 @@ export function sentBack(states: readonly WorkflowState[], history: readonly Wor
 /**
  * The states as steps, in their order. What is before the current one is done; with a history, a state
  * the record never had was skipped. A way out stands on the track only once it was taken: the track then
- * ends with it, after what the record had passed.
+ * ends with it, after what the record had passed. So does a state nobody listed: under its own key, never as
+ * the first one.
  */
 export function trackOf(states: readonly WorkflowState[], current: string, history: readonly WorkflowEntry[] = []): Step[] {
   const passed = new Set(history.map(({ state }) => state))
-  const here = states.find(({ key }) => key === current)
+  const here = states.find(({ key }) => key === current) ?? (current === '' ? undefined : { key: current, label: current, exit: true, tone: 'neutral' as const })
   const tone = here?.tone === 'accent' ? undefined : here?.tone
   const way = states.filter(({ exit }) => !exit)
   if (here?.exit) return [...way.filter(({ key }) => passed.has(key)).map(({ key, label }): Step => ({ key, label, state: 'done' })), { key: here.key, label: here.label, state: 'current', tone }]

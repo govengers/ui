@@ -9,13 +9,18 @@ const track = (current: string, ...passed: string[]) => trackOf(states, current,
 describe('trackOf', () => {
   test('before the current one is done; a way out is not shown while it is not taken', () => {
     expect(track('paid')).toEqual(['draft done', 'open done', 'paid current', 'shipped upcoming'])
-    expect(track('unknown')).toEqual(['draft upcoming', 'open upcoming', 'paid upcoming', 'shipped upcoming'])
   })
 
   test('once taken it ends the track, after what the record had', () => {
     expect(track('cancelled', 'draft', 'open', 'cancelled')).toEqual(['draft done', 'open done', 'cancelled current'])
     expect(track('cancelled')).toEqual(['cancelled current'])
     expect(trackOf(states, 'cancelled').at(-1)?.tone).toBe('danger')
+  })
+
+  test('a state nobody listed stands under its own key, never as the first one', () => {
+    expect(track('on_hold')).toEqual(['on_hold current'])
+    expect(track('on_hold', 'draft', 'on_hold')).toEqual(['draft done', 'on_hold current'])
+    expect(track('')).toEqual(['draft upcoming', 'open upcoming', 'paid upcoming', 'shipped upcoming'])
   })
 
   test('with a history: a state it never had was skipped, one it was sent back from lies ahead again', () => {

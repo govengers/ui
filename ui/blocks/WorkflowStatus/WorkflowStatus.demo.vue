@@ -79,7 +79,7 @@ const invoiceStates: WorkflowState[] = [
 const checked: WorkflowEntry[] = [{ state: 'draft', at: ago(6), by: 'Bo Li' }, { state: 'checked', at: ago(1, 4), by: 'Aylin Demir' }]
 const back: WorkflowEntry[] = [...checked, { state: 'draft', at: ago(0, 2), by: 'Ruth Zellmer', text: 'The order number is missing, and we agreed on €643.50 for the crane, not €690.00.' }]
 const refused: WorkflowTransition[] = [{ to: 'checked', label: 'Send again', call: sendInvoice, params: { id: 'RE-2302' }, body: {} }]
-const ended: WorkflowEntry[] = [...checked, { state: 'rejected', at: ago(0, 1), by: 'Ruth Zellmer', text: 'We already paid this one: it is RE-2291 again.' }]
+const ended: WorkflowEntry[] = [...checked, { state: 'rejected', at: ago(0, 1), by: 'Ruth Zellmer', text: 'We already paid this as RE-2288.' }]
 const rows = [
   { number: 'RE-2288', current: 'paid' }, { number: 'RE-2291', current: 'checked' }, { number: 'RE-2307', current: 'rejected' },
 ]

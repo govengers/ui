@@ -20,6 +20,7 @@ import RangePicker from '../../../ui/blocks/RangePicker/RangePicker.vue'
 import { anyTime, rangeToConditions, relativeRange, type TimeRange } from '../../../ui/blocks/RangePicker/range'
 import SearchTable from '../../../ui/blocks/SearchTable/SearchTable.vue'
 import WorkflowStatus from '../../../ui/blocks/WorkflowStatus/WorkflowStatus.vue'
+import { unread } from '../../../ui/steady'
 import { createFakeEngine } from './engine'
 import { calls, library, live, uploads } from './tiny'
 
@@ -114,7 +115,8 @@ test('WorkflowStatus runs a transition of the world and shows its refusal', asyn
   await press(root.querySelector('[data-transition="lent"]'))
   expect(engine.store.tables.books[0]).toMatchObject({ state: 'lent' })
   id.value = 'book-2'
-  await settle()
+  // For a moment a press would still be meant for the first book.
+  await new Promise((resolve) => setTimeout(resolve, unread + 100))
   await press(root.querySelector('[data-transition="lent"]'))
   expect(engine.store.tables.loans).toHaveLength(2)
   expect(root.querySelector('[role="alert"]')).not.toBeNull()

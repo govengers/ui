@@ -48,12 +48,16 @@ function close(): void {
  * The record was changed while somebody reads the question: it asks about what is so now, or no longer when
  * nobody can do that any more. What was written stays, and a press meant for the old words does nothing.
  */
+let meanwhile: readonly WorkflowTransition[] | undefined
 function refresh(offered: readonly WorkflowTransition[]): void {
+  meanwhile = busy.value ? offered : undefined
   if (!open.value || busy.value) return
   const now = offered.find(({ to }) => to === shown.value?.to)
   if (now && !blocked(now)) shown.value = now
   else close()
 }
+// Refused after the record had changed under the call: the next press is for what is so now.
+watch(busy, (now) => { if (!now && meanwhile) refresh(meanwhile) })
 const steady = useSteady(() => (open.value ? [shown.value?.title, shown.value?.confirm, shown.value?.label].join('\n') : undefined))
 defineExpose({ ask, stands, close, refresh })
 </script>

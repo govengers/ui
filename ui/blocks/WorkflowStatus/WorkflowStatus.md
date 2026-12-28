@@ -61,7 +61,7 @@ Do not load:
 | `compact` | `boolean` | `false` | only where it stands, nothing to press |
 
 `exit` marks a way out (cancelled, rejected). It is no step after "Shipped": it stands on the track only once it
-was taken, and the track ends with it.
+was taken, and the track ends with it. A state that is not in the list is shown the same way, under its key.
 
 | `WorkflowTransition` | What |
 |----------------------|------|
@@ -70,7 +70,7 @@ was taken, and the track ends with it.
 | `confirm` | asks first, and says what follows from it |
 | `title`, `keep` | the question of that dialog (else the label with a question mark), and its harmless answer: "Keep the order" |
 | `reason` | `{ label, required? }`: asks why, in the dialog |
-| `danger` | it ends the way or cannot be taken back: a quiet red Button at the far end, a red one in the dialog. It always asks, also without `confirm`, unless it has an `undo` |
+| `danger` | it ends the way or cannot be taken back: a quiet red Button at the far end, a red one in the dialog. It always asks, also without `confirm`, unless it has an `undo` and the application a history (`provideUndo()`) |
 | `undo`, `done` | takes it back; "SO-10418 is paid", what the offer to undo says |
 | `who` | without a `call`: who does it. The Button is there, disabled, with "Waiting for Accounting" beside it |
 | `why` | why it is not possible now, in a sentence beside the disabled Button |
@@ -91,7 +91,8 @@ None.
 
 The page computes `transitions` from the record and its permissions; the block runs `connection.call(call, params,
 body)` on the provided pair. It keeps no state of its own: `current` moves when the live item pushes, and the
-pressed Button stays busy until then (three seconds at most).
+pressed Button stays busy until then. After three seconds without a push the other Buttons are free again; the accepted one stays
+closed and says that the new status is on its way, so nothing is sent twice.
 
 ```vue
 <WorkflowStatus :label="`Status of ${order.number}`" :states="states" :current="order.status" :transitions="allowed" :history="order.history" />
@@ -104,7 +105,7 @@ const allowed = computed((): WorkflowTransition[] => order.value.status === 'ope
         ? { to: 'paid', label: 'Mark as paid', call: calls.payOrder, params: { id }, confirm: `${money(order.value.total)} is recorded as received today.` }
         : { to: 'paid', label: 'Mark as paid', who: 'Accounting' },
       { to: 'cancelled', label: 'Cancel order', call: calls.cancelOrder, params: { id }, danger: true, keep: 'Keep the order',
-        confirm: 'The customer gets an email.', reason: { label: 'Why is it being cancelled?', required: true }, body: (reason) => ({ reason }) },
+        confirm: 'The customer gets an email.', reason: { label: 'Why is it being cancelled?', required: true }, body: (reason?: string) => ({ reason }) },
     ]
   : [])
 ```
@@ -116,7 +117,7 @@ change the state.
 
 ## Texts
 
-`ui.statusOf`, `ui.sinceWhen`, `ui.goBack`, `ui.routeWaits`, `ui.routeBack`, `ui.sentBack`, and those of Steps and Dialog.
+`ui.statusOf`, `ui.statusAccepted`, `ui.sinceWhen`, `ui.goBack`, `ui.routeWaits`, `ui.routeBack`, `ui.sentBack`, and those of Steps and Dialog.
 
 ## Agent
 

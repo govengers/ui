@@ -66,7 +66,7 @@ const said = computed(() => {
 const primary = computed(() => props.transitions.find((transition) => !transition.danger && !blocked(transition)))
 /** In the order of the page, and what ends the way at the far end. */
 const ordered = computed(() => [...props.transitions.filter(({ danger }) => !danger), ...props.transitions.filter(({ danger }) => danger)])
-const waits = (transition: WorkflowTransition): string => transition.why ?? (transition.who ? t('ui.routeWaits', { who: transition.who }) : '')
+const waits = (transition: WorkflowTransition): string => accepted.value === transition.to ? t('ui.statusAccepted') : transition.why ?? (transition.who ? t('ui.routeWaits', { who: transition.who }) : '')
 
 // ---- one transition at a time, from the press until the record has moved ----
 const running = shallowRef<WorkflowTransition>()
@@ -74,15 +74,25 @@ const running = shallowRef<WorkflowTransition>()
 let arrived = (): void => {}
 let timer: ReturnType<typeof setTimeout> | undefined
 const waiting = ref(false)
-function wait(): void {
-  waiting.value = true
-  timer = setTimeout(() => arrived(), 3000)
-  arrived = () => {
+/** Where the record is on its way to by a call that went through, when nothing was heard of it for three seconds: the others are free again, this one is not sent twice. */
+const accepted = ref<string>()
+function wait(to: string): void {
+  const rest = (): void => {
     clearTimeout(timer)
     waiting.value = false
     running.value = undefined
   }
+  waiting.value = true
+  timer = setTimeout(() => {
+    rest()
+    if (to !== props.current) accepted.value = to
+  }, 3000)
+  arrived = () => {
+    rest()
+    accepted.value = undefined
+  }
 }
+const closed = (transition: WorkflowTransition): boolean => blocked(transition) || accepted.value === transition.to
 onScopeDispose(() => clearTimeout(timer))
 
 /** Was it moved here, by a Button, by Undo or by its keys: then the focus goes along. */
@@ -110,13 +120,13 @@ async function perform(transition: WorkflowTransition, reason?: string): Promise
     return run()
   }
   try {
-    if (undo && history) await history.change({ text: transition.done ?? transition.label, do: again, undo: ours(undo), over: () => stay.seen && props.current !== stay.to, onFailure: 'throw' })
+    if (undo && history) await history.change({ text: transition.done ?? transition.label, do: again, undo: () => ours(undo)().then(() => arrived()), over: () => stay.seen && props.current !== stay.to, onFailure: 'throw' })
     else await run()
   } catch (failure) {
     running.value = undefined
     throw failure
   }
-  if (props.current === from) wait()
+  if (props.current === from) wait(transition.to)
   else running.value = undefined
   emit('transitioned', transition.to)
 }
@@ -126,7 +136,7 @@ const away = computed(() => busy.value || waiting.value)
 async function press(transition: WorkflowTransition): Promise<void> {
   if (away.value) return
   clear()
-  if (asks(transition)) return ask.value?.ask(transition)
+  if (asks(transition, history !== undefined)) return ask.value?.ask(transition)
   pressed = transition
   await submit()
 }
@@ -141,8 +151,8 @@ function land(): void {
   landing = false
 }
 const news = ref('')
-/** What one can press, in words: a list that is only built anew with every push says nothing new. */
-const offered = computed(() => JSON.stringify(props.transitions.map((transition) => [transition.to, transition.label, blocked(transition)])))
+/** What one can press, and for which record: a list that is only built anew with every push says nothing new. */
+const offered = computed(() => JSON.stringify(props.transitions.map((transition) => [transition.to, transition.label, transition.params, blocked(transition)])))
 watch(offered, () => arrived())
 watch(() => props.transitions, (transitions) => ask.value?.refresh(transitions))
 watch(() => props.current, (key) => {
@@ -168,11 +178,11 @@ const steady = useSteady(() => props.current + offered.value)
       <div v-if="ordered.length > 0" class="ui-workflow-status__actions" v-bind="steady">
         <div v-for="transition in ordered" :key="transition.to" class="ui-workflow-status__action" :data-danger="transition.danger || undefined">
           <Button
-            :variant="transition.danger ? 'danger-quiet' : transition === primary ? 'primary' : 'secondary'" :loading="running === transition && away" :disabled="away || blocked(transition)"
-            :data-action="asks(transition) ? undefined : transition.call?.name" :data-transition="transition.to"
-            :aria-describedby="blocked(transition) ? `${id}-${transition.to}` : undefined" @click="press(transition)"
+            :variant="transition.danger ? 'danger-quiet' : transition === primary ? 'primary' : 'secondary'" :loading="running === transition && away" :disabled="away || closed(transition)"
+            :data-action="asks(transition, history !== undefined) ? undefined : transition.call?.name" :data-transition="transition.to"
+            :aria-describedby="closed(transition) ? `${id}-${transition.to}` : undefined" @click="press(transition)"
           >{{ transition.label }}</Button>
-          <p v-if="blocked(transition)" :id="`${id}-${transition.to}`" class="ui-workflow-status__waits">{{ waits(transition) }}</p>
+          <p v-if="closed(transition)" :id="`${id}-${transition.to}`" class="ui-workflow-status__waits">{{ waits(transition) }}</p>
         </div>
       </div>
       <p v-if="error" class="ui-workflow-status__error" role="alert"><Icon name="circle-alert" size="sm" />{{ error }}</p>
@@ -185,7 +195,7 @@ const steady = useSteady(() => props.current + offered.value)
 <style scoped>
 .ui-workflow-status { display: grid; gap: var(--ui-space-4); min-width: 0; color: var(--ui-ink); font-size: var(--ui-text-sm); }
 .ui-workflow-status > * { min-width: 0; }
-.ui-workflow-status__said { max-width: var(--ui-measure); color: var(--ui-ink-2); white-space: pre-line; overflow-wrap: anywhere; }
+.ui-workflow-status__said { max-width: var(--ui-measure); color: var(--ui-ink-2); white-space: pre-line; overflow-wrap: anywhere; text-wrap: pretty; }
 .ui-workflow-status__said > strong { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
 .ui-workflow-status__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); }
 .ui-workflow-status__action { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-3); min-width: 0; }
