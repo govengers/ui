@@ -121,6 +121,8 @@ export function useSubmit(send: (signal: AbortSignal) => Promise<unknown>): Subm
     const target = rest.find((control) => control.name === first?.name && control.type === 'radio' && (control as HTMLInputElement).checked) ?? first
     // Folded away it could not take it, and nobody would see why nothing happened.
     for (let fold = target?.closest<HTMLDetailsElement>('details:not([open])'); fold; fold = fold.closest<HTMLDetailsElement>('details:not([open])')) fold.open = true
+    // As the browser says it before it shows what it found: a Disclosure on its way shut turns round.
+    target?.dispatchEvent(new Event('beforematch', { bubbles: true }))
     target?.focus()
     return first !== undefined
   }
