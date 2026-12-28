@@ -65,6 +65,8 @@
   --ui-nav-drop: calc((var(--ui-topbar-h) - var(--ui-control-h)) / 2);
   --ui-nav-radius: 0px;
   --ui-nav-weight: 700;
+  /* How many there are stands beside the name like in a table of contents, on no ground. */
+  --ui-nav-count: transparent;
 
   /* In progress is ink blue, apart from the teal of actions; moss and ochre for good and due. */
   --ui-danger: light-dark(#a92f35, #f5a3a3);
