@@ -26,7 +26,7 @@ const props = withDefaults(defineProps<{
 const { t, locale } = useI18n()
 
 /** In hundredths of the ring's width: a line of 3, 5 and 9 px, a thin one of 1 px, and its dashes. */
-const sizes = { sm: { stroke: 18, thin: 6.25, dashes: '9 7.667' }, md: { stroke: 10.5, thin: 2.1, dashes: '4 3.143' }, lg: { stroke: 8, thin: 0.9, dashes: '2 1.571' } }
+const sizes = { sm: { stroke: 18, thin: 6.25, dashes: '9 7.667' }, md: { stroke: 9.6, thin: 1.9, dashes: '4 3.143' }, lg: { stroke: 8, thin: 0.9, dashes: '2 1.571' } }
 const drawn = computed(() => sizes[props.size])
 const stroke = computed(() => drawn.value.stroke)
 const radius = computed(() => 50 - stroke.value / 2)
@@ -40,7 +40,7 @@ const long = computed(() => {
 })
 /** Room at both ends of the arc, so that it ends where it ends also without its colour. */
 const gap = computed(() => (long.value > 0 && long.value < 100 ? Math.min(stroke.value * 0.18, (100 - long.value) / 2) : 0))
-const percent = computed(() => (share.value === undefined ? undefined : percentText({ width: share.value * 100, percent: Math.round(share.value * 100) }, fraction => formatPercent(fraction, locale.value))))
+const percent = computed(() => (share.value === undefined ? undefined : percentText({ width: share.value * 100, percent: Math.round(share.value * 100) }, fraction => formatPercent(fraction, locale.value).replace(/\s/g, '\u202f'))))
 const absent = computed(() => props.missing ?? t('ui.notKnown'))
 const words = computed(() => (share.value === undefined ? absent.value : props.detail))
 const sentence = computed(() => `${props.label}: ${props.loading ? t('ui.loading') : [percent.value, words.value].filter(Boolean).join(', ')}`)
@@ -77,7 +77,7 @@ const image = computed(() => (props.show === 'ring' || props.size === 'sm' ? { r
 .ui-ring[data-size="sm"] { display: inline-flex; flex-wrap: nowrap; gap: var(--ui-space-2); font-size: inherit; line-height: inherit; vertical-align: bottom; }
 .ui-ring[data-size="lg"] { column-gap: var(--ui-space-5); }
 
-.ui-ring__drawing { position: relative; display: grid; flex: none; place-items: center; width: 3rem; aspect-ratio: 1; }
+.ui-ring__drawing { position: relative; display: grid; flex: none; place-items: center; width: 3.25rem; aspect-ratio: 1; }
 .ui-ring[data-size="sm"] .ui-ring__drawing { width: 1rem; }
 .ui-ring[data-size="lg"] .ui-ring__drawing { width: 7rem; }
 .ui-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; overflow: visible; transform: rotate(-90deg); }

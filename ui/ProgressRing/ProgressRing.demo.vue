@@ -84,7 +84,7 @@ const share = computed(() => ticked.value.length / steps.length)
 
 <style scoped>
 .training { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); align-items: center; gap: var(--ui-space-6) var(--ui-space-8); }
-.teams { font-size: var(--ui-text-sm); display: grid; grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr)); gap: var(--ui-space-5); }
+.teams { font-size: var(--ui-text-sm); display: grid; grid-template-columns: repeat(auto-fill, minmax(min(12.5rem, 100%), 1fr)); gap: var(--ui-space-5); }
 .opening { display: flex; flex-wrap: wrap; align-items: start; gap: var(--ui-space-5) var(--ui-space-12); }
 .steps { display: grid; gap: var(--ui-space-2); }
 .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: var(--ui-space-5); margin-bottom: var(--ui-space-6); }
