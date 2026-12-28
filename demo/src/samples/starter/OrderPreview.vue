@@ -20,7 +20,7 @@ const days = computed(() => {
 
 <template>
   <div class="preview">
-    <p><RouterLink :to="{ name: 'customers.detail', params: { id: order.customerId } }">{{ order.customerName }}</RouterLink></p>
+    <p><RouterLink class="customer" :to="{ name: 'customers.detail', params: { id: order.customerId } }">{{ order.customerName }}</RouterLink></p>
     <dl class="days"><div v-for="[key, at] in days" :key="key"><dt>{{ t(`starter.orders.${key}`) }}</dt><dd>{{ formatDate(at, locale) }}</dd></div></dl>
     <p v-if="order.reason">{{ order.reason }}</p>
     <OrderLines v-if="order.lines" :order="order" />
@@ -34,4 +34,9 @@ const days = computed(() => {
 .days { display: flex; flex-wrap: wrap; gap: var(--ui-space-2) var(--ui-space-8); margin: 0; }
 .days dt { color: var(--ui-muted); }
 .days dd { margin: 0; font-family: var(--ui-font-figures); font-size: var(--ui-table-figure-size); }
+/* A finger gets a whole target; the line stays as high as it is. */
+@media (pointer: coarse) {
+  .customer { position: relative; display: inline-block; }
+  .customer::after { content: ""; position: absolute; inset: calc((1lh - var(--ui-touch-min)) / 2) 0; }
+}
 </style>

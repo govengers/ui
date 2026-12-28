@@ -49,7 +49,7 @@ const steady = useSteady(() => step.value?.label)
   <Page data-page="orders.detail">
     <PageHeader :title="order ? t('starter.order.title', { number: order.number }) : t('starter.orders.number')" :loading="!order && !missing" :back="back" :back-label="t('starter.orders.title')" :actions="actions" v-bind="steady">
       <template #nav><RecordNav of="orders" :id="id" :target="live.orders" :to="other => ({ name: 'orders.detail', params: { id: other } })" /></template>
-      <template v-if="order && !missing" #subtitle><RouterLink :to="{ name: 'customers.detail', params: { id: order.customerId } }">{{ order.customerName }}</RouterLink></template>
+      <template v-if="order && !missing" #subtitle><RouterLink class="customer" :to="{ name: 'customers.detail', params: { id: order.customerId } }">{{ order.customerName }}</RouterLink></template>
     </PageHeader>
 
     <EmptyState v-if="missing" :kind="missing" :title="missing === 'not-found' ? t('starter.order.notFound') : undefined" :description="missing === 'not-found' ? t('starter.order.notFoundHint') : errorText(error, t)">
@@ -82,4 +82,9 @@ const steady = useSteady(() => step.value?.label)
 @media (min-width: 64rem) { .columns { grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem); } }
 /* Where a Card carries its title in a margin, all of them stand in one. */
 @container style(--ui-card-title: beside) { .columns { grid-template-columns: minmax(0, 1fr); gap: inherit; } }
+/* A finger gets a whole target; the line stays as high as it is. */
+@media (pointer: coarse) {
+  .customer { position: relative; display: inline-block; }
+  .customer::after { content: ""; position: absolute; inset: calc((1lh - var(--ui-touch-min)) / 2) 0; }
+}
 </style>
