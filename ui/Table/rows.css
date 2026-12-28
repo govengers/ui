@@ -58,8 +58,10 @@
 .ui-table__cell[data-edit][data-align="end"] :deep(input) { text-align: end; }
 
 /* What gets the focus comes to rest clear of what sticks above and below it: rows, and all that can be pressed or typed in in them. */
-.ui-table__row, .ui-table__rows :deep(:is(a, button, input, select, textarea, [tabindex]):not([popover] *, dialog *)) { scroll-margin-block: calc(var(--_top) + var(--_under) + var(--_stack, 1) * var(--_head)) calc(var(--_bottom) + var(--_head) + var(--_bar)); }
+.ui-table__row, .ui-table__cell :deep(:is(a, button, input, select, textarea)), .ui-table__select :deep(input), .ui-table__open, .ui-table__fold, .ui-table__actions :deep(button), .ui-table__inside :deep(a), .ui-table__inside :deep(button), .ui-table__inside :deep(input), .ui-table__inside :deep(select), .ui-table__inside :deep(textarea) { scroll-margin-block: calc(var(--_top) + var(--_under) + var(--_stack, 1) * var(--_head)) calc(var(--_bottom) + var(--_head) + var(--_bar)); }
 [data-grouped] :is(.ui-table__row, .ui-table__inside) { --_stack: 2; }
+/* A list that opens from one of them scrolls in itself. */
+.ui-table__cell :deep([popover] *), .ui-table__actions :deep([popover] *), .ui-table__inside :deep([popover] *) { scroll-margin-block: 0; }
 
 /* ---- Rows: one ground for the whole row, which its sticking cells take over ---- */
 .ui-table__waiting { background: var(--ui-table-ground); }
