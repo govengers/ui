@@ -30,8 +30,10 @@ measures it, and copies the instruction for a coding agent.
 
 `signal` has four rules, and a page of yours keeps them: a strong line of 2 px stands around what can be pressed and
 around nothing else; only headings and what can be pressed are set in the condensed bold face; yellow says "here"
-or "press this", never "attention" (that is orange); and a state is a sign, solid in its colour, so colour stands
-nowhere else and what is normal has none. What the application itself says, a Banner, a Toast, a lost connection, is a black board. Its rows are high and its letters large; in
+or "press this", never "attention" (that is orange), so what is only a number, at an area or at the bell, is white; and a
+state is a sign, solid in its colour, so colour stands nowhere else and what is normal has none. What the application
+itself says, a Banner, a Toast, a lost connection, the head of a Dialog, is a black board. Its start page is
+`<MosaicDashboard arrange="next" />`: one job at a time, the name to be read from a step away and one yellow Button. Its rows are high and its letters large; in
 `data-density="compact"` it holds as many rows as the others and still reads as a sign.
 
 `soft` keeps colour for messages: late, paid, running, somebody's face. The brand's colour goes into the one block of
@@ -43,7 +45,7 @@ stays white and the others are grey, because white is the primary Button there.
 `harbour` keeps orange for one message, somebody is needed: the number at an area, a Badge of the tone `warning`.
 Give it to no chart, no Button and no decoration; a brand that is orange itself takes another look. Start with the
 `WatchDashboard` and with clock times, not with a figure. Its navy holds what one glances at, the areas at the side and
-the strip of the last hours along the foot; work never stands on it. In a list only the rows are plates: the names of
+the strip of the last hours along the foot, and the head of what was opened, a Dialog or a Sheet; work never stands on it. In a list only the rows are plates: the names of
 columns and groups lie on the page, so put no box around a table.
 
 `slate` is a frame with panes in it. Whatever stands right under a `Page` becomes a pane that touches the next one, and below the
@@ -65,7 +67,14 @@ Every number is written in the serif, in a sentence, too: the sans has no figure
 their row, behind one double line, and a list of amounts ends with its sum (`total-<key>` on
 [Table](../ui/Table/Table.md), `whole` on [BarList](../ui/BarList/BarList.md)). A list you draw yourself takes that line from
 `--ui-table-figure-rule`.
-A figure at the head of a page leads to the list it was added up from.
+A figure at the head of a page leads to the list it was added up from. Its start page is the book lying open,
+`<FigureDashboard arrange="account" />`: a line for each month, and the figure as their sum. `paper` keeps the line of the
+same page, one curve to be taken in at a glance.
+
+`neutral` is a printed form and a blue pen. The page, the areas at its side and the list are one white sheet, so nothing
+gets a ground of its own; the areas are words without icons. Blue is what one presses, a Button and a name that leads
+somewhere alike, and where one is. A page of yours therefore puts blue on nothing that only tells, and draws a line
+before it draws a box.
 
 ## Not when
 

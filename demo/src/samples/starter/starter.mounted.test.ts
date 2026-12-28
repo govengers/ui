@@ -262,13 +262,13 @@ describe('the order record', () => {
 })
 
 describe('the start pages', () => {
-  test('say what the months in the tables add up to, whatever the look', async () => {
-    const { root, engine } = await open('/', { look: 'ledger' })
+  test.each([['paper', '.ui-chart__figure', 0], ['ledger', '.account__sum', 2]] as const)('in %s say what the months in the tables add up to', async (look, figure, digits) => {
+    const { root, engine } = await open('/', { look })
     const now = new Date(engine.context.clock.now())
     const from = new Date(now.getFullYear(), now.getMonth() - 12, 1)
     const to = new Date(now.getFullYear(), now.getMonth(), 1)
     const year = engine.store.tables.orders.filter((order) => (order.status === 'paid' || order.status === 'shipped') && new Date(order.createdAt) >= from && new Date(order.createdAt) < to)
-    expect(text(root, '.ui-chart__figure')).toBe(formatCurrency(sum(year), 'en', 'EUR', { maximumFractionDigits: 0 }))
+    expect(text(root, figure)).toBe(formatCurrency(sum(year), 'en', 'EUR', { minimumFractionDigits: digits, maximumFractionDigits: digits }))
   })
 
   test('the leading figure of the neutral look opens the list of the orders it counts, and so does the bar beside it', async () => {

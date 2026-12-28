@@ -45,6 +45,7 @@ const text = computed(() => {
   ].join('\n\n')
 })
 const frames = { bar: 'a bar on top and a sidebar', sidebar: 'a sidebar of full height', top: 'the areas in a row on top', tiles: 'large tiles at the side' }
+const arranged = { panes: ' in panes', account: ' as an account', next: ' with one job at a time' }
 const patterns = { herringbone: 'a herringbone', signals: 'twelve signals over time', 'account book': 'a page of an account book', 'loading bays': 'numbered loading bays', 'depth lines': 'the depth lines of a sea chart', 'planting plan': 'the plan of an orchard', 'round tiles': 'big and small round tiles', none: '' }
 </script>
 
@@ -79,7 +80,7 @@ const patterns = { herringbone: 'a herringbone', signals: 'twelve signals over t
           <div>
             <h2>What makes it {{ nameOf(props.look) }}</h2>
             <p>{{ said.decision }}</p>
-            <p>The frame is {{ frames[look.shell] }}, the start page is <RouterLink :to="`/pages/${look.dashboard}`">{{ look.dashboard }}</RouterLink>{{ look.pictures ? ' with pictures' : '' }}, the main list <RouterLink :to="`/pages/${look.list}`">{{ look.list }}</RouterLink>{{ look.pattern === 'none' ? '' : `, and the sign-in stands beside a panel with ${patterns[look.pattern]}` }}.</p>
+            <p>The frame is {{ frames[look.shell] }}, the start page is <RouterLink :to="`/pages/${look.dashboard}`">{{ look.dashboard }}</RouterLink>{{ look.arrange ? arranged[look.arrange] : '' }}{{ look.pictures ? ' with pictures' : '' }}, the main list <RouterLink :to="`/pages/${look.list}`">{{ look.list }}</RouterLink>{{ look.pattern === 'none' ? '' : `, and the sign-in stands beside a panel with ${patterns[look.pattern]}` }}.</p>
           </div>
           <div>
             <h2>When not to take it</h2>

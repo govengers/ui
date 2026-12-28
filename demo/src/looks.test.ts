@@ -22,6 +22,13 @@ describe('looks', () => {
     for (const look of looks.filter(({ pictures }) => pictures)) expect(card).toContain(`<${look.dashboard} pictures />`)
     expect(card).toContain('<DetailPage pictures />')
   })
+  test('a start page that is arranged for its look is written there as one writes it', () => {
+    const card = readFileSync(join(root, 'patterns', 'choosing-a-look.md'), 'utf8')
+    for (const look of looks.filter(({ arrange }) => arrange)) {
+      expect(card).toMatch(new RegExp(`<${look.dashboard} arrange="${look.arrange}" />|\`${look.dashboard}\`\\s+\`arrange="${look.arrange}"\``))
+      expect(readFileSync(join(root, 'pages', look.dashboard, `${look.dashboard}.md`), 'utf8')).toMatch(new RegExp(`\\| \`arrange\` \\| .*${look.arrange}`))
+    }
+  })
   test('the instruction leads to the page of the look and its one command', () => {
     const text = instruction(looks.find(look => look.preset === 'ledger')!)
     for (const part of ['/looks/ledger.md', 'node copy.mjs start ledger']) expect(text).toContain(part)
