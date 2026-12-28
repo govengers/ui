@@ -2,7 +2,7 @@
 // Select: the native <select> (D9). With a mouse its open list is drawn like every other list here
 // (`appearance: base-select`), where the browser can; elsewhere, and on every phone, it is the
 // system's own. What the model holds is what it shows, also when that is not among the options.
-import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import { useControl, useReset } from '../Field/field'
@@ -43,6 +43,8 @@ const { native, box } = useControl(() => [props.failed ? `${id}-failed` : undefi
 
 const value = computed(() => props.modelValue ?? '')
 const known = computed(() => props.options.some((option) => option.value === value.value))
+/** Nothing is chosen: also where an option has the empty text for its value. The row of `none` is that nothing. */
+const nothing = computed(() => (props.modelValue ?? null) === null && !props.none)
 /** The rows in the order they are drawn. */
 const sections = computed(() => {
   const rows = [...props.options]
@@ -53,13 +55,21 @@ const sections = computed(() => {
 })
 const flat = computed(() => sections.value.flatMap(({ rows }) => rows.map(({ option }) => option)))
 const icons = computed(() => flat.value.some((row) => row.icon))
-const current = computed(() => flat.value.findIndex((row) => row.value === value.value))
+const current = computed(() => (nothing.value ? -1 : flat.value.findIndex((row) => row.value === value.value)))
 const chosen = computed(() => flat.value[current.value])
 /** Without a value one more option stands in front of the rows, with the words of the closed field. */
 const lead = computed(() => (chosen.value ? 0 : 1))
 /** Whether the list is ours: a mouse, and a browser that lets it be drawn. The system's knows labels only. */
 const drawn = ref(true)
-onMounted(() => (drawn.value = matchMedia('(hover: hover) and (pointer: fine)').matches && CSS.supports('appearance', 'base-select')))
+let mouse: MediaQueryList | undefined
+const look = (): void => void (drawn.value = mouse!.matches && CSS.supports('appearance', 'base-select'))
+onMounted(() => {
+  // A tablet may get a mouse while the page is open.
+  mouse = matchMedia('(hover: hover) and (pointer: fine)')
+  mouse.addEventListener('change', look)
+  look()
+})
+onBeforeUnmount(() => mouse?.removeEventListener('change', look))
 const shownWords = ref<HTMLElement | null>(null)
 /** Only what is cut needs saying again, by focus too, and not once the list with all of it is open. */
 const cut = useCut(shownWords)
@@ -122,8 +132,9 @@ defineExpose({ focus: () => select.value?.focus() })
       @keydown="onKeydown"
       @blur="opened = false"
     >
-      <!-- What the closed field shows where the list is drawn. `component` here and for the heading: Vue does not know yet that they may stand here. -->
-      <component :is="'button'" type="button" class="ui-select__shown"><span ref="shownWords" class="ui-select__words">{{ chosen?.label ?? words }}</span><span v-if="chosen?.hint" class="ui-select__hint">{{ chosen.hint }}</span></component>
+      <!-- What the closed field shows where the list is drawn, and only there: with a button in it Safari shows no value in a list of the system.
+           `component` here and for the heading: Vue does not know yet that they may stand here. -->
+      <component :is="'button'" v-if="drawn" type="button" class="ui-select__shown"><span ref="shownWords" class="ui-select__words">{{ chosen?.label ?? words }}</span><span v-if="chosen?.hint" class="ui-select__hint">{{ chosen.hint }}</span></component>
       <option v-if="!chosen" value="" disabled hidden>{{ words }}</option>
       <template v-for="section in sections" :key="section.name ?? ''">
         <optgroup v-if="section.name" :label="section.name" class="ui-select__group">
@@ -184,6 +195,8 @@ defineExpose({ focus: () => select.value?.focus() })
 @keyframes ui-select-wait { from { visibility: hidden; } }
 /* A part of the field, as high as it is, not a box in the box. */
 .ui-select > .ui-button.ui-select__retry { position: absolute; inset-block: var(--ui-border-width); inset-inline-end: var(--ui-border-width); height: auto; min-height: 0; background: none; border-color: transparent; border-inline-start-color: var(--ui-divider); border-start-start-radius: 0; border-end-start-radius: 0; }
+/* The line of the field belongs to its target. */
+.ui-select__retry::before { content: ""; position: absolute; inset: calc(-2 * var(--ui-border-width)); }
 .ui-select__control:has(~ .ui-select__retry) { padding-inline-end: 5rem; }
 
 /* ---- The drawn list: a mouse, and a browser that lets it be drawn. ---- */
@@ -191,7 +204,7 @@ defineExpose({ focus: () => select.value?.focus() })
   @supports (appearance: base-select) {
     .ui-select__control, .ui-select__control::picker(select) { appearance: base-select; }
     .ui-select__control { display: flex; align-items: center; }
-    .ui-select__shown { display: flex; flex: 1; align-items: baseline; gap: var(--ui-space-2); min-width: 0; padding: 0; background: none; border: 0; color: inherit; font: inherit; text-align: start; }
+    .ui-select__shown { display: flex; flex: 1; align-items: center; gap: var(--ui-space-2); min-width: 0; padding: 0; background: none; border: 0; color: inherit; font: inherit; text-align: start; }
     .ui-select__words { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     /* Whole or not at all: where it does not fit it wraps onto a second line, and the box is one line high. */
     .ui-select__hint { display: flex; flex: 1 1 0; flex-wrap: wrap; justify-content: flex-end; min-width: 0; height: 1lh; overflow: hidden; color: var(--ui-muted); font-size: var(--ui-text-sm); white-space: nowrap; }

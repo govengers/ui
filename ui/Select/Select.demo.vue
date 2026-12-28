@@ -77,7 +77,7 @@ function retry() {
     <h2>An order that cannot be sent like this</h2>
     <div class="row">
       <Field label="Payment" :error="missing ? undefined : 'Choose the terms before you send it.'"><Select v-model="missing" name="missing" :options="terms" placeholder="Choose the terms" /></Field>
-      <Field label="Account"><Select v-model="account" name="account" :options="[{ value: '4400', label: '4400 Revenue from goods delivered inside the union, 19 % tax' }, { value: '4125', label: '4125 Deliveries without tax' }]" /></Field>
+      <Field label="Account"><Select v-model="account" name="account" :options="[{ value: '4400', label: '4400 Revenue at 19 % tax, goods delivered inside the union' }, { value: '4125', label: '4125 Deliveries without tax' }]" /></Field>
     </div>
   </section>
   <section>

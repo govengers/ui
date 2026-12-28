@@ -107,10 +107,9 @@ and other attributes land on the `<select>`, only `class` and `style` on the wra
 
 - The model decides what is shown. A page that keeps its value after `update:modelValue` sees the field
   go back to it.
-- A phone's picker, and a browser that cannot draw the list yet (Firefox), know one line per option: "Elbe
-  Kurier, 6.90 €". The hint stands behind the label there, also in the closed field, and behind one that
-  cannot be chosen its note. Icons and other notes are not shown: what decides the choice belongs into label
-  or hint, or take a [ValuePicker](../ValuePicker/ValuePicker.md).
+- A phone's picker, and a browser that cannot draw the list yet (Firefox), know one line per option: "Our own
+  van, free, Tuesdays and Fridays, up to 40 km". Hint and note stand behind the label there; the closed field shows label
+  and hint. Icons are not shown. Keep a note short, or take a [ValuePicker](../ValuePicker/ValuePicker.md).
 - A form that is reset gives the field back the value of the page, not the first option: set the value in
   `@reset`.
 - A value that is cut stands in a tooltip, by pointer and by focus.
@@ -118,6 +117,8 @@ and other attributes land on the `<select>`, only `class` and `style` on the wra
 - With `required` from the Field, nothing chosen counts as missing, and so does the `none` row. Not while it is
   `readonly`: nobody could put it right.
 - No depot, no carrier yet: say so in `placeholder`, and in the hint of the Field where one is added.
+- An `error` of the Field is what your page found: it does not hold up a form by itself, here as in every field.
+  A value that must not be sent, like a carrier that has stopped, is refused where the page sends it.
 - The type of the event is the type of `modelValue`. With `none`, bind something that can be `null`.
 - On touch screens the text is at least 16 px (`--ui-field-text-min`, D84), whatever the `size`
   or density: phone browsers zoom the page when a focused field's text is smaller.

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // SelectOption: one <option> of a Select. Its text is the label alone; the hint and the note are drawn by
-// the style sheet. The system's list draws nothing: there the hint stands behind the label, in the `label`
-// attribute, and so does the note of one that cannot be chosen, because it says why.
+// the style sheet. The system's list draws nothing: there hint and note stand behind the label, in the `label`
+// attribute, so that somebody with a phone chooses by the same words. Of the chosen one the closed field
+// shows that, too: there the note goes, unless it says why it cannot be chosen.
 import { computed } from 'vue'
 import Icon from '../Icon/Icon.vue'
 import type { ListOption } from '../listbox'
@@ -10,7 +11,8 @@ const props = defineProps<{ option: ListOption; chosen: boolean; /** Others in t
 
 const line = computed(() => {
   const { label, hint, note, disabled } = props.option
-  return props.plain && (hint || (disabled && note)) ? [label, hint, disabled && note].filter(Boolean).join(', ') : undefined
+  const more = [hint, (disabled || !props.chosen) && note].filter(Boolean)
+  return props.plain && more.length > 0 ? [label, ...more].join(', ') : undefined
 })
 
 /** In the drawn list the row under the pointer is the one the keys go on from. */

@@ -124,11 +124,21 @@ describe('Select chooses', () => {
     expect(group.querySelectorAll('option')).toHaveLength(2)
   })
 
-  test('the list of the system draws no hint: there it stands behind the label, and with it why one cannot be chosen', async () => {
+  test('nothing chosen is nothing, also where an option has the empty text for its value: required holds the form', async () => {
+    const { shown, select, props } = setup({ modelValue: null, required: true, placeholder: 'Choose a carrier', options: [...carriers, { value: '', label: 'Unspecified' }] })
+    expect([shown(), select.validity.valueMissing]).toEqual(['Choose a carrier', true])
+    props['modelValue'] = ''
+    await nextTick()
+    expect(shown()).toBe('Unspecified')
+  })
+
+  test('the list of the system draws nothing: there hint and note stand behind the label, of the chosen one only what the closed field has room for', async () => {
     const { select, shown } = setup({ modelValue: 'elbe', options: [...carriers, { value: 'rail', label: 'Rail', disabled: true, note: 'Not before March' }, { value: 'bike', label: 'Bike', note: 'Up to 12 kg' }] })
     await nextTick()
     expect(shown()).toBe('Elbe Kurier')
-    expect([...select.options].map((row) => row.label)).toEqual(['Elbe Kurier, 6.90 €', 'Rail, Not before March', 'Bike', 'Our own van', 'Picked up'])
+    expect([...select.options].map((row) => row.label)).toEqual(['Elbe Kurier, 6.90 €', 'Rail, Not before March', 'Bike, Up to 12 kg', 'Our own van', 'Picked up'])
+    // Safari shows no value in a list of the system that has a button in it.
+    expect(select.querySelector('button')).toBeNull()
   })
 })
 
