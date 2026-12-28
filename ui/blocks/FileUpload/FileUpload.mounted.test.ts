@@ -169,7 +169,7 @@ test('what cannot be taken is said in a row before anything is sent, and goes on
   expect(names()).toEqual(['keep.pdf'])
   mounted.add('a name that makes the file larger than forty bytes.pdf')
   await answered()
-  expect(view.root.textContent).toContain('Larger than 40 B.')
+  expect(view.root.textContent).toContain('Larger than 40 B. Choose a smaller file.')
 })
 
 test('a refusal of the server shows its reason and no Retry', async () => {

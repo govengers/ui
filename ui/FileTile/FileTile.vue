@@ -2,7 +2,7 @@
 // FileTile: one file as something to see and to press: its picture or its type, its name, its size, and
 // what happens to it, on its way up, being checked, refused. A row in a list or a message, a tile in a
 // grid. The whole of it opens the file; what else can be done with it lies on top.
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import Icon from '../Icon/Icon.vue'
@@ -40,7 +40,7 @@ const props = withDefaults(defineProps<{
   href?: string | undefined
   /** With `href`: saves it instead of opening it in a new tab. */
   download?: boolean | undefined
-  /** `@open`: a press on it, for a Lightbox. Without it, `to` and `href` it is only shown. */
+  /** `@open`: a press on it, for a Lightbox. With `href` as well a plain press opens it here, and the link is for a new tab. Without all three it is only shown. */
   onOpen?: ((event: MouseEvent) => void) | undefined
 }>(), { shape: 'row', ratio: '4 / 3' })
 defineSlots<{
@@ -78,6 +78,17 @@ const words = computed(() => {
 const saves = computed(() => !props.to && !!props.href && !!props.download)
 const tag = computed(() => (props.to ? RouterLink : props.href ? 'a' : props.onOpen ? 'button' : 'span'))
 const press = computed(() => (props.to ? { to: props.to } : props.href ? { href: props.href, ...(props.download ? { download: props.name } : { target: '_blank', rel: 'noopener' }) } : props.onOpen ? { type: 'button' } : {}))
+/** One thing for one press: here, or, with a key held as for any link, in a new tab. */
+function pressed(event: MouseEvent): void {
+  if (!props.onOpen) return
+  if (props.href && !props.to) {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+  }
+  props.onOpen(event)
+}
+/** Two files of one name are told apart by who sent them and when. */
+const id = useId()
 </script>
 
 <template>
@@ -89,9 +100,9 @@ const press = computed(() => (props.to ? { to: props.to } : props.href ? { href:
       <Icon v-else :name="kindIcon[kind]" />
     </span>
     <span class="ui-file__words">
-      <component :is="tag" class="ui-file__name" v-bind="press" :aria-current="current || undefined" :aria-label="saves ? t('ui.downloadFile', { name }) : undefined" @click="(event: MouseEvent) => onOpen?.(event)"><FileName :name="name" :lines="2" /></component>
-      <span v-if="error" class="ui-file__detail" data-kind="error"><Icon name="circle-exclamation-point" size="sm" /><span>{{ error }}</span></span>
-      <span v-else-if="$slots.detail || words || state === 'done'" class="ui-file__detail">
+      <component :is="tag" class="ui-file__name" v-bind="press" :aria-current="current || undefined" :aria-label="saves ? t('ui.downloadFile', { name }) : undefined" :aria-describedby="tag === 'span' ? undefined : id" @click="pressed"><FileName :name="name" :lines="2" /></component>
+      <span v-if="error" :id="id" class="ui-file__detail" data-kind="error"><Icon name="circle-exclamation-point" size="sm" /><span>{{ error }}</span></span>
+      <span v-else-if="$slots.detail || words || state === 'done'" :id="id" class="ui-file__detail">
         <slot v-if="!state" name="detail">{{ words }}</slot>
         <template v-else-if="state !== 'done'">{{ words }}</template>
         <template v-else><Icon name="check" size="sm" class="ui-file__tick" /><span>{{ t('ui.fileThere') }}</span></template>
@@ -129,8 +140,12 @@ const press = computed(() => (props.to ? { to: props.to } : props.href ? { href:
 :is(a, button).ui-file__name:focus-visible { outline: none; }
 :is(a, button).ui-file__name:focus-visible::after { outline: 2px solid var(--ui-focus); outline-offset: var(--_ring, 2px); }
 
-.ui-file__detail { display: flex; align-items: center; gap: var(--ui-space-1) var(--ui-space-2); min-width: 0; color: var(--ui-muted); font-size: var(--ui-text-xs); font-variant-numeric: tabular-nums lining-nums; }
-.ui-file__detail[data-kind="error"] { align-items: start; color: var(--ui-danger); line-height: 1.4; overflow-wrap: anywhere; }
+/* The focus on an action, too: which of two long names it takes away has to be read first. */
+.ui-file:has(:focus-visible) :deep(.ui-file-name[data-lines="2"]) { display: block; white-space: normal; overflow-wrap: anywhere; }
+.ui-file:has(:focus-visible) :deep(.ui-file-name[data-lines="2"] > :not(.ui-visually-hidden)) { overflow: visible; }
+
+.ui-file__detail { display: flex; align-items: center; gap: var(--ui-space-1) var(--ui-space-2); min-width: 0; color: var(--ui-muted); font-size: var(--ui-text-xs); line-height: 1.4; font-variant-numeric: tabular-nums lining-nums; overflow-wrap: anywhere; }
+.ui-file__detail[data-kind="error"] { align-items: start; color: var(--ui-danger); }
 .ui-file__tick { color: var(--ui-success-ink); }
 .ui-file__saves { margin-inline-end: var(--ui-space-2); color: var(--ui-muted); }
 .ui-file__actions { position: relative; display: flex; align-items: center; gap: var(--ui-space-1); }
@@ -161,7 +176,8 @@ const press = computed(() => (props.to ? { to: props.to } : props.href ? { href:
 .ui-file[data-shape="tile"] > .ui-file__picture::after { content: ''; position: absolute; inset: 0; border: var(--ui-border-width) solid color-mix(in srgb, var(--ui-ink) 14%, transparent); border-radius: inherit; }
 .ui-file[data-shape="tile"] .ui-file__lane { order: -1; margin-block: 0 calc(-1 * var(--_gap)); }
 .ui-file[data-shape="tile"] .ui-file__bar { position: absolute; inset-inline: var(--ui-space-2); inset-block-end: calc(2 * var(--ui-space-2)); box-shadow: 0 0 0 0.1875rem var(--ui-surface); background: linear-gradient(var(--ui-track), var(--ui-track)), var(--ui-surface); }
-.ui-file[data-shape="tile"] > .ui-file__actions { position: absolute; inset-block-start: var(--ui-space-1); inset-inline-end: var(--ui-space-1); }
+/* On a ground of their own: over a photograph a sign of the ink's colour would be lost. */
+.ui-file[data-shape="tile"] > .ui-file__actions { position: absolute; inset-block-start: var(--ui-space-1); inset-inline-end: var(--ui-space-1); border-radius: var(--ui-radius-control); background: var(--ui-surface); }
 .ui-file[data-state="waiting"] > .ui-file__picture, .ui-file[data-state="failed"] > .ui-file__picture { opacity: 0.6; }
 .ui-file[data-current][data-shape="row"] { background: var(--ui-selected); color: var(--ui-on-selected); }
 /* The one that is shown lies on the ground of what is chosen, picture and name; a ring is the focus and nothing else. */

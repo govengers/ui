@@ -57,7 +57,7 @@ Do not load:
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `name` | `string` | required | with its extension. A long one takes a second line; when two are not enough it is cut in its middle, so the number, date or version at its end stays. All of it stands there on a touch screen and while it has the focus of the keyboard; for a mouse a tooltip of the browser has it |
+| `name` | `string` | required | with its extension. A long one takes a second line; when two are not enough it is cut in its middle, so the number, date or version at its end stays. All of it stands there on a touch screen and while it or one of its actions has the focus of the keyboard; for a mouse a tooltip of the browser has it |
 | `size` | `number` | none | bytes |
 | `type` | `string` | none | the MIME type, for a name without an extension |
 | `src` | `string` | none | a small picture of it, of a file no browser can draw as well. When it does not load, the type stands there |
@@ -67,7 +67,7 @@ Do not load:
 | `bare` | `boolean` | `false` | a row without its box, for a list that has lines of its own |
 | `state` | `waiting \| sending \| checking \| done` | none | what happens to it now |
 | `progress` | `number` | none | 0 to 1 while `sending`. Without it the bar says that nobody can tell |
-| `error` | `string` | none | why it is not there: "Larger than 25 MB." |
+| `error` | `string` | none | why it is not there, and what to do: "Larger than 25 MB. Choose a smaller file." |
 | `current` | `boolean` | `false` | it is the one shown beside the list: it lies on the ground of what is chosen. A ring is only ever the focus |
 | `to` | `RouteLocationRaw` | none | a page of the application |
 | `href` | `string` | none | the file itself, in a new tab |
@@ -77,7 +77,7 @@ Do not load:
 
 | Event | Payload | When |
 |-------|---------|------|
-| `open` | `MouseEvent` | it was pressed. Without a listener, `to` and `href` it is no control and only shown |
+| `open` | `MouseEvent` | it was pressed. With `href` as well a plain press only tells this, and the link serves Ctrl, Cmd and the middle button. With `to` both happen: leave one of them out. Without a listener, `to` and `href` it is no control and only shown |
 
 ### FileFace
 
@@ -95,7 +95,7 @@ Its slot takes another Button beside Download.
 |------|---------|
 | `picture` | in place of `src`: a page drawn small |
 | `detail` | in place of `detail` |
-| `actions` | small ghost Buttons or a Menu, at the end of a row, over the corner of a tile |
+| `actions` | small ghost Buttons or a Menu, at the end of a row, over the corner of a tile on a ground of their own. Name them with the file, and with its date where two may have one name |
 
 ## Motion
 
@@ -104,7 +104,7 @@ The bar grows from the old share to the new one. Nothing else moves; in a list o
 ## Agent
 
 The name is the control: a button, or a link with the file's address. Actions are Buttons with the file in their
-names, "Remove plan.pdf". `data-state` on the root says `sending`, `failed` and so on. The control of the one shown has `aria-current`, the root `data-current`.
+names, "Remove plan.pdf". `data-state` on the root says `sending`, `failed` and so on. The second line describes the control (`aria-describedby`). The control of the one shown has `aria-current`, the root `data-current`.
 
 ## Gotchas
 

@@ -14,6 +14,25 @@ test('the one that is shown says so on its control, where the focus is', async (
   expect(view.root.querySelectorAll('[aria-current]')).toHaveLength(1)
 })
 
+test('two of one name are told apart by their second line, where the focus is', async () => {
+  view = mount(FileTile as Component, () => ({ name: 'quote.pdf', detail: 'Ida Holm, 9 March', href: '/quote.pdf' }))
+  await settle()
+  expect(view.root.querySelector(`#${CSS.escape(view.root.querySelector('a')!.getAttribute('aria-describedby')!)}`)?.textContent).toContain('Ida Holm, 9 March')
+})
+
+test('with a link and a listener one press does one thing: here, or with a key held as the link', async () => {
+  let opened = 0
+  view = mount(FileTile as Component, () => ({ name: 'plan.pdf', href: '#plan', onOpen: () => { opened += 1 } }))
+  await settle()
+  const press = (init: MouseEventInit = {}): boolean => {
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true, ...init })
+    view!.root.querySelector('a')!.dispatchEvent(event)
+    return event.defaultPrevented
+  }
+  expect([press(), opened]).toEqual([true, 1])
+  expect([press({ ctrlKey: true }), opened]).toEqual([false, 1])
+})
+
 test('one that goes into the downloads says it, one that opens does not', async () => {
   view = mount(FileTile as Component, () => ({ name: 'plan.dxf', href: '/plan.dxf', download: true }))
   await settle()
