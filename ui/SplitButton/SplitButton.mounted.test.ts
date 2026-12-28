@@ -60,10 +60,11 @@ test('while it runs the main one is busy, neither can be pressed, and both come 
   expect([main.dataset['state'], more!.dataset['state'], more!.getAttribute('aria-disabled')]).toEqual(['done', undefined, null])
 })
 
-test('disabled with a reason it says why, on the main one', async () => {
+test('disabled with a reason both say why; the ring of one has the ground between itself and the other', async () => {
   const { main, more } = await shown({ disabled: true, reason: 'November is filed.' })
-  expect(document.getElementById(main.getAttribute('aria-describedby')!)?.textContent).toBe('November is filed.')
-  expect([main.disabled, more!.disabled]).toEqual([false, true])
+  expect([main, more!].map(button => [document.getElementById(button.getAttribute('aria-describedby')!)?.textContent, button.disabled, button.getAttribute('aria-disabled')])).toEqual([['November is filed.', false, 'true'], ['November is filed.', false, 'true']])
+  // On a filled Button the ring has its colour: without the line of ground one side of it is not there.
+  expect(await Bun.file(`${import.meta.dir}/SplitButton.vue`).text()).toMatch(/:focus-visible \{[^}]*box-shadow: calc\(var\(--_side\) \* 2px\) 0 var\(--ui-surface\)/)
 })
 
 test('without other ways it is one Button', async () => {

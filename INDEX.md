@@ -15,7 +15,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/blocks/CommandPalette*: One field behind Cmd or Ctrl and K that finds records, places and commands by name (quick search)
 
 ## Actions
-- ui/Button: Button in five variants, also as a link, a toggle or an icon alone, with busy, done and why it is off (submit)
+- ui/Button: Button in five variants, also as a link, a toggle or an icon alone, with busy, done, its key and why it is off (submit)
 - ui/CopyButton: Button that copies one value and says whether it worked (clipboard)
 - ui/Kbd: The keys of a shortcut as caps, with the words of this computer's keyboard (keyboard key)
 - ui/Menu: List of actions behind one button, for table rows, cards and the top bar (dropdown)

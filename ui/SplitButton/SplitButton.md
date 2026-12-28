@@ -4,7 +4,7 @@ tier: primitive
 group: Actions
 line: Button for the usual way to do something, with the other ways to do it behind a chevron
 intent: [split button, button with menu, button dropdown, action variants, dropdown button, more ways, post and print, send later]
-uses: [Button, Icon, Menu]
+uses: [Button, Icon, Menu, shortcuts]
 livewire: false
 status: ready
 laws: [hicks-law, law-of-proximity, pareto-principle]
@@ -56,8 +56,9 @@ Do not load:
 | `loading` | `boolean` | `false` | it runs, whichever way was taken: the main one says so, the chevron waits |
 | `done` | `boolean` | `false` | it went through: the tick, on the main one |
 | `disabled` | `boolean` | `false` | both |
-| `reason` | `string` | none | why, in a sentence |
+| `reason` | `string` | none | why, in a sentence, on both |
 | `block` | `boolean` | `false` | full width |
+| `keys` | `Keys` | none | the shortcut of the usual way, as at Button; a way in the menu has its own |
 | `menuLabel` | `string` | `ui.otherWays` | the name of the chevron and its menu; name the act: "Other ways to issue" |
 
 `class` and `style` land on the root, every other attribute and `@click` on the main Button.
