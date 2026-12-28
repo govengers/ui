@@ -272,7 +272,7 @@
   /* ---- structure: how high an entry of a Menu is ---- */
   --ui-menu-h: var(--ui-control-h-sm);
 
-  /* ---- structure: how far a Sheet stands from the edges of the screen. With a distance it is a card
+  /* ---- structure: how far a Sheet, a dock and the panel of a sign-in stand from the edges of the screen. With a distance it is a card
      with corners of its own ---- */
   --ui-sheet-inset: 0px;
 

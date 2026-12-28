@@ -131,7 +131,8 @@ const foot = computed(() => [
 @container (min-width: 56rem) {
   .login-page[data-split] .login-page__halves { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); }
   .login-page__band { display: none; }
-  .login-page__panel { display: block; grid-row: 1; }
+  /* In a look whose panels stand off the edges of the screen, this one does, too. */
+  .login-page__panel { display: block; grid-row: 1; padding: var(--ui-sheet-inset); & > :deep(.ui-brand-panel) { border-radius: min(var(--ui-radius-card), 9 * var(--ui-sheet-inset)); } }
   .login-page[data-split] .login-page__main { grid-row: 1; grid-column: 2; }
   .login-page[data-split] .login-page__main { --_top: max(var(--ui-space-8), (var(--_h) - 29rem) * 0.4); }
 }

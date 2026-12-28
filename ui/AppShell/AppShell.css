@@ -267,6 +267,8 @@
 
 /* ---- the dock: the page makes room at once, the dock slides in over that room ---- */
 .ui-app-shell__dock { --ui-sticky-top: 0px; --ui-sticky-bottom: 0px; grid-area: dock; position: sticky; top: var(--_bar); width: var(--ui-dock-w); height: calc(var(--_h) - var(--_bar)); border-inline-start: var(--ui-border-width) solid var(--ui-divider); background: var(--ui-surface); }
+/* In a look whose panels stand off the edges of the screen it is a card beside the page. */
+.ui-app-shell:not([data-dock-over]) .ui-app-shell__dock { top: calc(var(--_bar) + var(--ui-sheet-inset)); height: calc(var(--_h) - var(--_bar) - 2 * var(--ui-sheet-inset)); margin-block: var(--ui-sheet-inset); margin-inline-end: var(--ui-sheet-inset); border-radius: min(var(--ui-radius-card), 9 * var(--ui-sheet-inset)); & > :deep(*) { border-radius: inherit; } }
 .ui-app-shell[data-dock-over] .ui-app-shell__dock { position: fixed; inset: var(--_bar) 0 0 auto; width: min(var(--ui-dock-w), 100%); height: auto; z-index: var(--ui-z-drawer); box-shadow: var(--ui-shadow-lg); }
 [dir="rtl"] .ui-app-shell[data-dock-over] .ui-app-shell__dock { inset: var(--_bar) auto 0 0; }
 .ui-app-shell[data-size="phone"] .ui-app-shell__dock { inset: var(--_bar) 0 0; width: auto; border: 0; }
