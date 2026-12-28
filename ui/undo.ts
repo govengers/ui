@@ -1,7 +1,7 @@
 // undo: everything that can be reversed happens at once and can be taken back; asking first is for the
 // rest. A change brings its way back with it. The last one is offered in a toast, all of them answer to
 // Ctrl or Cmd and Z, one press per change however many rows it moved.
-import { computed, inject, nextTick, onScopeDispose, provide, shallowReactive, type ComputedRef, type InjectionKey } from 'vue'
+import { computed, inject, nextTick, onScopeDispose, provide, shallowReactive, shallowRef, watch, type ComputedRef, type InjectionKey } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { own } from './changed'
 import { rememberFocus } from './focus'
@@ -17,6 +17,8 @@ export interface Change<T> {
   do: () => T
   /** Takes it back, with what `do` answered: the ids it created, the rows as they were. */
   undo: (result: Awaited<T>) => unknown
+  /** True once it can no longer be taken back, because what it changed has moved on: the confirmed order was paid. Then its offer goes, and the keys pass over it. */
+  over?: (() => boolean) | undefined
   /** When `do` fails: `toast` (default) says what was not done and why, and offers another try; `throw` hands it to the caller, as inside `useSubmit`. */
   onFailure?: 'toast' | 'throw' | undefined
 }
@@ -34,7 +36,7 @@ export interface Undo {
 }
 
 /** A change that went through, with what it answered. */
-interface Step { text: string; forward: () => unknown; back: () => unknown; modal: HTMLElement | null }
+interface Step { text: string; forward: () => unknown; back: () => unknown; over: () => boolean; modal: HTMLElement | null }
 
 /** Long enough to read and reach it; the keys work after it, too. In ms. */
 const offered = 10_000
@@ -52,11 +54,14 @@ export function provideUndo(): Undo {
   let queue: Promise<void> = Promise.resolve()
   let changes = 0
   let shown: number | undefined
+  /** The change the toast that stands there is about. */
+  let about: Step | undefined
   let gone = false
 
   /** One at a time: an offer that was overtaken would take back something else than it says. */
   function say(message: string, offer?: { label: string; run: () => unknown }, failed = false): void {
     if (gone) return
+    about = undefined
     const action = offer && { label: offer.label, run: () => void offer.run() }
     shown = toast({ key: 'undo', message, action, ...(failed ? { variant: 'danger' } : { duration: offered }) })
   }
@@ -64,7 +69,10 @@ export function provideUndo(): Undo {
   function sayFailed(message: string, failure: unknown, again: () => unknown): void {
     say(message, isTemporary(failure) ? { label: t('ui.retry'), run: again } : undefined, true)
   }
-  const offerUndo = (step: Step): void => say(step.text, { label: t('ui.undo'), run: undo })
+  function offerUndo(step: Step): void {
+    say(step.text, { label: t('ui.undo'), run: undo })
+    about = step
+  }
   const offerRedo = (step: Step): void => say(t('ui.undone', { change: step.text }), { label: t('ui.redo'), run: redo })
 
   async function change<T>(wanted: Change<T>): Promise<boolean> {
@@ -90,6 +98,7 @@ export function provideUndo(): Undo {
       text: wanted.text,
       forward: async () => void (result = await attempt(wanted.do)),
       back: () => attempt(() => wanted.undo(result)),
+      over: wanted.over ?? (() => false),
       modal,
     }
     changes += 1
@@ -101,6 +110,7 @@ export function provideUndo(): Undo {
     return true
   }
 
+  const moving = shallowRef<Step>()
   /** The last step of one pile goes its way and lands on the other. Three presses are three steps, one after the other. */
   function move(way: 'back' | 'forward'): Promise<void> {
     const [from, to] = way === 'back' ? [done, undone] : [undone, done]
@@ -110,6 +120,7 @@ export function provideUndo(): Undo {
       const step = from.at(-1)
       if (!step) return
       const before = changes
+      moving.value = step
       try {
         await step[way]()
       } catch (failure) {
@@ -117,6 +128,8 @@ export function provideUndo(): Undo {
         if (!isTemporary(failure)) drop(from, step)
         const message = t(way === 'back' ? 'ui.undoFailed' : 'ui.redoFailed', { change: step.text, reason: errorText(failure, t) })
         return sayFailed(message, failure, () => move(way))
+      } finally {
+        moving.value = undefined
       }
       drop(from, step)
       // Overtaken by a new change on the way back: there is no way forward from here, and its own offer stands.
@@ -130,12 +143,20 @@ export function provideUndo(): Undo {
   const undo = (): Promise<void> => move('back')
   const redo = (): Promise<void> => move('forward')
 
+  function takeAway(): void {
+    if (shown !== undefined) dismiss(shown)
+    shown = about = undefined
+  }
   function clear(): void {
     done.length = 0
     undone.length = 0
-    if (shown !== undefined) dismiss(shown)
-    shown = undefined
+    takeAway()
   }
+  // One that is on its way back moves the record itself: it is not over, it is being taken back.
+  watch(() => done.filter((step) => step !== moving.value && step.over()), (over) => {
+    for (const step of over) drop(done, step)
+    if (about && over.includes(about)) takeAway()
+  })
 
   /** Under a dialog only what was done in it: nobody sees what happens on the page behind. */
   const inSight = (step: Step | undefined): boolean => step !== undefined && (topModal.value === null || step.modal === topModal.value)

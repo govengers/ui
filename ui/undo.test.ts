@@ -59,6 +59,19 @@ describe('a change', () => {
     await press('z')
     expect(archived.value).toEqual([])
   })
+  test('that has moved on is no longer offered, and the keys pass over it to the one before', async () => {
+    const { history, archived, put, offer, press, restore } = app()
+    const shredded = ref(false)
+    await put('R-1')
+    await history.change({ text: 'R-2 archived', do: () => { archived.value = [...archived.value, 'R-2'] }, undo: () => restore('R-2'), over: () => shredded.value })
+    expect(offer().map(([message]) => message)).toEqual(['R-2 archived'])
+    shredded.value = true
+    await settle(2)
+    expect(offer()).toEqual([])
+    expect(history.undoable.value).toBe('R-1 archived')
+    await press('z')
+    expect(archived.value).toEqual(['R-2'])
+  })
   test('is done again with Shift, or with Y, and can go back once more', async () => {
     const { archived, calls, put, press } = app()
     await put('R-1')
