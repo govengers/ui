@@ -14,12 +14,12 @@ const four = computed(() => ['paper', 'slate', 'signal', 'orchard'].flatMap((nam
 <template>
   <section aria-labelledby="four">
     <header>
-      <h2 id="four">The same list in four looks</h2>
+      <h2 id="four">The same orders in four looks</h2>
       <p>One page, one set of files. Only the look differs: letters, corners, lines, frame. <RouterLink to="/looks">Compare all {{ looks.length }}, screen by screen</RouterLink></p>
     </header>
     <ul class="four">
       <li v-for="look in four" :key="look.preset" :data-on="wanted === look.preset || undefined">
-        <LiveView class="picture" path="/customers" :look="look.preset" :theme="theme" :width="390" :ground="lookColours[look.preset]?.ground" />
+        <LiveView class="picture" path="/orders" :look="look.preset" :theme="theme" :width="390" :ground="lookColours[look.preset]?.ground" />
         <h3><button type="button" :aria-pressed="wanted === look.preset" :aria-label="`Show the site in ${titleOf(look.preset)}`" @click="choose({ look: look.preset })">{{ titleOf(look.preset) }}</button></h3>
         <p>{{ look.suits }}</p>
       </li>
