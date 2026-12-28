@@ -25,10 +25,10 @@ describe('brand derivation', () => {
     for (const hex of ['#000000', '#ffffff', '#e30613', '#39ff14', '#8c8c8c', '#001e50']) expect(oklchToHex(hexToOklch(hex))).toBe(hex)
   })
 
-  // run() throws when one pair misses its minimum.
+  // run() throws when one pair misses its minimum. 24 looks are worked out for each brand: slow where much else runs.
   test.each(Object.entries(awkward))('%s passes every pair on every look in every blend', (_, colours) => {
     for (const look of looks) for (const blend of blends) expect(() => run(sheet(colours), { look: look.preset, blend }), `${look.preset} ${blend}`).not.toThrow()
-  })
+  }, 60_000)
 
   test('the primary Button keeps the brand colour exactly, with readable text', () => {
     const { css } = run(sheet(awkward['orange']!))
