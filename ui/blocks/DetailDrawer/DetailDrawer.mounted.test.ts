@@ -32,7 +32,7 @@ afterEach(() => {
 })
 
 /** Three to a page: customers by name, or orders by number, which are read with a cursor. */
-async function show(options: { save?: (key: string, value: string) => Promise<unknown>; row?: boolean; sync?: boolean; mode?: 'offset' | 'cursor'; rowTo?: (row: Customer) => string } = {}): Promise<Mounted> {
+async function show(options: { save?: (key: string, value: string) => Promise<unknown>; row?: boolean; foot?: boolean; sync?: boolean; mode?: 'offset' | 'cursor'; rowTo?: (row: Customer) => string } = {}): Promise<Mounted> {
   const [target, one, key] = options.mode === 'cursor' ? [live.orders, live['orders.item'], 'number'] : [live.customers, live['customers.item'], 'name']
   open = ref(null)
   search = ref('')
@@ -46,6 +46,7 @@ async function show(options: { save?: (key: string, value: string) => Promise<un
       }, {
         list: () => h(SearchTable as Component, { 'ref': 'list', target, 'columns': [{ key, label: 'Name' }], 'rowKey': 'id', 'pageSize': 3, 'mode': options.mode, 'rowTo': options.rowTo, 'defaultSort': { key, direction: 'asc' }, 'search': search.value, 'open': open.value, 'onUpdate:open': (id: TableKey | null) => { open.value = id } }),
         default: ({ item }: { item: Customer }) => options.save ? h(DescriptionList, { record: item.id, save: options.save, items: [{ key: 'email', label: 'Mail', value: item.email, edit: true }] }) : h('p', { class: 'mail' }, item.email),
+          ...(options.foot && { actions: () => h('button', { class: 'hold' }, 'Put on hold') }),
       })
     },
   })
@@ -263,6 +264,17 @@ test('while the record before still stands there a press on it does nothing: it 
   await settle(1)
   drawer()!.querySelector<HTMLElement>('.mail')!.click()
   expect(pressed).toEqual([names()[0]!])
+})
+
+test('from a button at the foot a step leads to the name: the next Enter does not put the next one on hold', async () => {
+  await show({ foot: true })
+  rows()[0]!.click()
+  await settle()
+  const hold = drawer()!.querySelector<HTMLElement>('.hold')!
+  hold.focus()
+  key(hold, 'j')
+  await settle()
+  expect([name(), document.activeElement === drawer()!.querySelector('h2')]).toEqual([names()[1], true])
 })
 
 test('the next page of the list is on its way: a press on the record does nothing, and when it does not come that is said here, with another try', async () => {
