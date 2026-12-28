@@ -1,48 +1,66 @@
-// useTheme (D35): light, dark or auto, applied as data-theme on <html> (D37), kept in
-// localStorage, optionally mirrored to a user setting through a call the app passes in.
+// useTheme (D35): what a person chooses about how the application looks, on this device: light, dark
+// or the system's theme, how close things stand, how much moves. Each is an attribute on <html> (D37)
+// that ui/tokens.css answers to, kept in localStorage, and handed to the application if it wants to
+// keep it with the user.
 import { effectScope, ref, watch, type Ref } from 'vue'
 
 export type Theme = 'auto' | 'light' | 'dark'
+export type Density = 'comfortable' | 'compact'
+/** `system` asks the system whether to reduce motion; the other two overrule it. */
+export type Motion = 'system' | 'reduced' | 'full'
+export interface Appearance { theme: Theme; density: Density; motion: Motion }
 
-const key = 'ui.theme'
-const theme: Ref<Theme> = ref(read())
-let applied = false
+/** The first value of each is the usual one: it has no attribute. */
+const values: { [Name in keyof Appearance]: readonly Appearance[Name][] } = {
+  theme: ['auto', 'light', 'dark'],
+  density: ['comfortable', 'compact'],
+  motion: ['system', 'reduced', 'full'],
+}
 
-function read(): Theme {
+function read<Name extends keyof Appearance>(name: Name): Appearance[Name] {
+  const all = values[name]
   try {
-    const stored = localStorage.getItem(key)
-    return stored === 'light' || stored === 'dark' ? stored : 'auto'
+    const stored = localStorage.getItem(`ui.${name}`)
+    return all.find((value) => value === stored) ?? all[0]!
   } catch {
-    return 'auto'
+    return all[0]!
   }
 }
 
-function apply(value: Theme): void {
+function apply(name: keyof Appearance, value: string): void {
   const root = document.documentElement
-  if (value === 'auto') root.removeAttribute('data-theme')
-  else root.setAttribute('data-theme', value)
-  try { localStorage.setItem(key, value) } catch { /* private mode: the attribute still applies */ }
+  if (value === values[name][0]) root.removeAttribute(`data-${name}`)
+  else root.setAttribute(`data-${name}`, value)
+  try { localStorage.setItem(`ui.${name}`, value) } catch { /* private mode: the attribute still applies */ }
 }
+
+const chosen: { [Name in keyof Appearance]: Ref<Appearance[Name]> } = {
+  theme: ref(read('theme')), density: ref(read('density')), motion: ref(read('motion')),
+}
+let applied = false
 
 export interface UseThemeOptions {
-  /** Called with the new theme so the app can persist it on the user (a livewire call). */
-  persist?: (theme: Theme) => Promise<void> | void
+  /** Called after every change with all three, so the application can keep them with the user (a livewire call). */
+  persist?: (appearance: Appearance) => Promise<void> | void
 }
 
-export function useTheme(options: UseThemeOptions = {}): { theme: Ref<Theme>; set: (value: Theme) => void; cycle: () => void } {
+export function useTheme(options: UseThemeOptions = {}): typeof chosen & { set: (value: Theme) => void; cycle: () => void } {
+  const { theme, density, motion } = chosen
   if (!applied) {
     applied = true
-    apply(theme.value)
-    // A detached scope: the watcher must outlive the component that called useTheme first.
+    // A detached scope: the watchers must outlive the component that called useTheme first.
     effectScope(true).run(() => {
-      watch(theme, value => {
-        apply(value)
-        void options.persist?.(value)
-      })
+      for (const name of ['theme', 'density', 'motion'] as const) {
+        apply(name, chosen[name].value)
+        watch(chosen[name], (value) => {
+          apply(name, value)
+          void options.persist?.({ theme: theme.value, density: density.value, motion: motion.value })
+        })
+      }
     })
   }
   return {
-    theme,
+    theme, density, motion,
     set: value => { theme.value = value },
     cycle: () => { theme.value = theme.value === 'auto' ? 'light' : theme.value === 'light' ? 'dark' : 'auto' },
   }

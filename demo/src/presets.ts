@@ -2,7 +2,7 @@
 // time (D45) with the faces of ui/fonts/, the rest are attributes on <html> (D37, D38). What a
 // document begins with is decided in first.ts; the site remembers what a person chooses, a sample
 // application and the bar around it leave that alone and take theirs from the address.
-import { computed, nextTick, ref, watchEffect } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { useTheme } from '../../ui/theme'
 import { applications, first, type First, type Known } from './first'
 import type { Look } from './looks'
@@ -39,11 +39,11 @@ function keep(key: string, value: string): void {
 const everything: Known = { looks: presets, samples, home: applications(samples).map(sample => sample.id) }
 const begin = first(location.pathname.slice(import.meta.env.BASE_URL.length), location.search, stored, everything)
 
-/** One theme for the switches of the site and of the pieces (ui/theme.ts), which else would each keep their own. */
-export const { theme } = useTheme()
+/** One theme, density and motion for the switches of the site and of the pieces (ui/theme.ts), which else would each keep their own. */
+export const { theme, density, motion } = useTheme()
 theme.value = begin.theme
-export const density = ref<Density>(begin.density)
-export const motion = ref<First['motion']>(begin.motion)
+density.value = begin.density
+motion.value = begin.motion
 /** Somebody asked for the look on screen. Until then an application brings its own (site/appearance.ts). */
 export const chosen = ref(begin.chosen)
 export const themeChosen = ref(begin.themeChosen)
@@ -136,12 +136,6 @@ export function choose(change: { look?: string; theme?: First['theme']; density?
   if (change.motion !== undefined) { motion.value = change.motion; keep('motion', change.motion) }
 }
 
-function attribute(name: string, value: string, usual: string): void {
-  if (value === usual) document.documentElement.removeAttribute(name)
-  else document.documentElement.setAttribute(name, value)
-}
-watchEffect(() => attribute('data-density', density.value, 'comfortable'))
-watchEffect(() => attribute('data-motion', motion.value, 'system'))
 // An application in a frame follows the site: its motion always, its theme when neither its address nor its own choice names one.
 window.addEventListener('storage', event => {
   if (event.key === 'demo.motion') motion.value = first('', '', stored, everything).motion

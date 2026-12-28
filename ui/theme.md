@@ -2,8 +2,8 @@
 name: theme
 tier: primitive
 group: Modules
-line: Light, dark or the system's theme, remembered per user
-intent: [dark mode, theme toggle, color scheme, light mode]
+line: Light, dark or the system's theme, density and motion, chosen by a person and remembered
+intent: [dark mode, theme toggle, color scheme, light mode, density, compact mode, reduce motion, appearance settings, display preferences]
 uses: []
 livewire: false
 status: ready
@@ -12,9 +12,15 @@ laws: [aesthetic-usability-effect, cognitive-bias, von-restorff-effect]
 
 # theme
 
-`useTheme()` (D35, D37): `light | dark | auto`, `auto` by default, applied as `data-theme` on
-`<html>`, kept in `localStorage`, optionally mirrored to a user setting through `persist`. A
-single file, `ui/theme.ts`. The toggle lives in the shell's user menu.
+What a person chooses about how the application looks on this device, as three refs from `useTheme()`. Setting
+one is enough: the attribute on `<html>` follows, `ui/tokens.css` answers to it, and the browser keeps it for the
+next visit. A single file, `ui/theme.ts`.
+
+| Ref | Values, the usual one first | On `<html>` | Kept as |
+|-----|-----------------------------|-------------|---------|
+| `theme` | `auto`, `light`, `dark` | `data-theme` | `ui.theme` |
+| `density` | `comfortable`, `compact` | `data-density` | `ui.density` |
+| `motion` | `system`, `reduced`, `full` | `data-motion` | `ui.motion` |
 
 ## When to use it
 
@@ -30,13 +36,34 @@ single file, `ui/theme.ts`. The toggle lives in the shell's user menu.
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `base.css`, `format.ts`, `messages.ts`, `theme.ts`, `tokens.css` | to use it: skim; to change it: read | the behaviour |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `theme.ts` | to change it: read | the behaviour |
 
 Do not load:
 
 | Skip | Why |
 |------|-----|
-| `theme.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
+| `theme.test.ts` | tests are not copied and not needed to use it |
 | other pieces | one piece per need |
 
+## API
+
+```ts
+const { theme, density, motion, set, cycle } = useTheme({
+  persist: (appearance) => connection.call(calls.updateMe, {}, appearance),
+})
+theme.value = 'dark'
+```
+
+| Name | What |
+|------|------|
+| `theme`, `density`, `motion` | refs, the same ones for every caller |
+| `set(theme)`, `cycle()` | the theme, for a button: to one value, or to the next one |
+| `persist` | called after every change with `{ theme, density, motion }`, to keep them with the user and not only in this browser |
+
+## Gotchas
+
+- The usual value has no attribute, so the system decides: `prefers-color-scheme` and `prefers-reduced-motion`.
+- `persist` counts for the first caller only. Call it in the shell.
+- A choice that differs from the system is set by a script, after the first paint. To have it before, read
+  `localStorage` in a script in the head of `index.html` and set the same attributes there.
+- Compact makes rows, fields and gaps tighter for a mouse. Touch screens keep their targets.
