@@ -128,7 +128,11 @@ export function createAppRouter(): Router {
   // The signed-out screen with somebody signed in and no sign-out running (another tab signed in,
   // or the way back after a refused logout was refused too): home.
   watch([session.identity, signOutState], ([now, state]) => {
-    if (now !== null && state === 'idle' && router?.currentRoute.value.name === 'auth.loggedOut') void router.replace({ name: 'home' })
+    if (now === null || state !== 'idle') return
+    const { name, query } = router!.currentRoute.value
+    if (name === 'auth.loggedOut') void router!.replace({ name: 'home' })
+    // Somebody is signed in after all: the server had not answered when the page opened, or it was in another tab.
+    if (name === 'auth.login') void router!.replace(safeRedirect(query['redirect']))
   })
   return router
 }

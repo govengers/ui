@@ -3,7 +3,7 @@
 // own bare shell; every other route gets the app shell with banners, the top-bar actions and
 // Toast once. Each product piece below is one marked block (import, state, tag): delete the block
 // to drop it, or keep it and declare its server side.
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterView, useRoute } from 'vue-router'
 import { calls, live } from './api/api'
@@ -21,15 +21,22 @@ import NotificationInbox from './ui/blocks/NotificationInbox/NotificationInbox.v
 import UpdateHint from './ui/blocks/UpdateHint/UpdateHint.vue'
 import WhatsNew from './ui/blocks/WhatsNew/WhatsNew.vue'
 import { usePhone } from './ui/media'
+import { identityKey } from './ui/session'
 import { useTheme } from './ui/theme'
 import { provideUndo } from './ui/undo'
+import { forgetWays } from './ui/way'
 import { logout, signOutState } from './router'
 import { session } from './session'
 
 const { t } = useI18n()
 const route = useRoute()
 // One history for the application: what is done on a page can be taken back from its toast and by Ctrl or Cmd and Z.
-provideUndo()
+const { clear } = provideUndo()
+// Somebody else at the same tab takes nothing back that was not theirs, and finds no list as it was left.
+watch(() => identityKey(session.identity.value), () => {
+  clear()
+  forgetWays()
+})
 // Phones (AppShell's bottom-bar width): the Search button shows its icon alone, named by `label`.
 // Its word leaves the slot rather than being hidden by CSS, so Button treats them as icon-only.
 const phone = usePhone()

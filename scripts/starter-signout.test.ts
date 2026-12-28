@@ -131,6 +131,15 @@ function chunk(): { resolve: () => void; reject: () => void } {
 
 const shown = (): [string, string | undefined][] => [...toasts.values()].map((item) => [item.message, item.action?.label])
 
+test('the sign-in page opened while the server did not answer who it is: it leads on as soon as somebody is there', async () => {
+  identity.value = null
+  await router.push('/other')
+  expect([router.currentRoute.value.name, router.currentRoute.value.query['redirect']]).toEqual(['auth.login', '/other'])
+  identity.value = { provider: 'password', subject: 'u-1' }
+  await flush()
+  expect(router.currentRoute.value.path).toBe('/')
+})
+
 describe('starter sign-out', () => {
   test('a leave guard that says no keeps the page and the session', async () => {
     guard((to) => to.name !== 'auth.loggedOut')
