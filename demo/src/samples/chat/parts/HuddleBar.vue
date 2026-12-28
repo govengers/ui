@@ -31,7 +31,7 @@ const face = computed(() => {
 
 <template>
   <CallBar
-    v-if="shown" v-model:muted="muted" class="bar" :title="talk?.state === 'unanswered' ? talking.titleOf(shown) : talking.nameOf(shown)" :label="t('chat.huddle.bar', { name: talking.nameOf(shown) })" :state="how" :started-at="shown.startedAt" :until="ended?.at ?? talk?.lostAt"
+    v-if="shown" v-model:muted="muted" data-region class="bar" :title="talk?.state === 'unanswered' ? talking.titleOf(shown) : talking.nameOf(shown)" :label="t('chat.huddle.bar', { name: talking.nameOf(shown) })" :state="how" :started-at="shown.startedAt" :until="ended?.at ?? talk?.lostAt"
     :note="note" :speaking="speaker !== undefined" :actions="{ mute: 'muteHuddle', end: 'leaveHuddle' }" @open="talking.show(shown.id)" @end="talking.leave"
   >
     <template #lead><Avatar v-if="face" :name="face" size="xs" /><Icon v-else name="headphones" /></template>
