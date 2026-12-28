@@ -12,8 +12,6 @@ import type { Cents, Day, Field, Id, Moment, Person } from './model/types'
 
 export interface Words {
   money(cents: Cents): string
-  /** As it stands in a field: "12,454.78". */
-  moneyInField(cents: Cents): string
   day(day: Day): string
   /** "Friday" within a week, else "Jan 29", with the year when it is another one. */
   soon(day: Day): string
@@ -40,7 +38,6 @@ export function useWords(): ComputedRef<Words> {
     const word = (key: string, named: Record<string, unknown> = {}, plural = 1): string => t(`documents.words.${key}`, named, plural)
     const words: Words = {
       money: (cents) => formatCurrency(cents / 100, lang, 'EUR'),
-      moneyInField: (cents) => new Intl.NumberFormat(lang, { minimumFractionDigits: 2 }).format(cents / 100),
       day: (day) => formatDate(noon(day), lang),
       soon(day) {
         const away = daysBetween(today, day)
@@ -70,11 +67,4 @@ export function useWords(): ComputedRef<Words> {
     }
     return words
   })
-}
-
-/** Cents of an amount as people type it, in both notations: "12,454.78", "12.454,78", "935". Undefined when it is none. */
-export function centsOf(text: string): Cents | undefined {
-  const plain = text.replace(/[\s€]|EUR/g, '')
-  const match = /^(\d{1,3}(?:[.,]\d{3})*|\d+)(?:[.,](\d{1,2}))?$/.exec(plain)
-  return match ? Number(match[1]!.replace(/[.,]/g, '')) * 100 + Number((match[2] ?? '').padEnd(2, '0')) : undefined
 }

@@ -4,7 +4,6 @@ import { computed, reactive, ref, type ComputedRef, type Ref } from 'vue'
 import { askedFields, fieldKind, type FieldKind } from '../model/fields'
 import type { DocumentType, Field, FieldKey, Id } from '../model/types'
 import { usualFolder } from '../rules/recognise'
-import { centsOf } from '../words'
 import type { ShownDocument } from '../world'
 import type { Filing } from './useDecisions'
 
@@ -17,7 +16,7 @@ export interface Asked {
 }
 export interface FilingForm {
   answers: { title: string; type: DocumentType | null; partner: Id | null; date: string | null }
-  /** The text in each field of the type. */
+  /** What stands in each field of the type, written as in the table: cents, "2027-01-11", text. */
   values: Record<string, string>
   asked: ComputedRef<Asked[]>
   folder: Ref<Id | null>
@@ -28,9 +27,9 @@ export interface FilingForm {
   filing(): Filing
 }
 
-export function useFiling(document: ShownDocument, given: { customers: () => readonly Id[]; exists: (folder: Id) => boolean; writeMoney: (cents: number) => string }): FilingForm {
+export function useFiling(document: ShownDocument, given: { customers: () => readonly Id[]; exists: (folder: Id) => boolean }): FilingForm {
   const answers = reactive({ title: document.title, type: document.type, partner: document.partner, date: document.date })
-  const values = reactive<Record<string, string>>(Object.fromEntries(document.fields.map(({ key, value }) => [key, fieldKind(key) === 'money' ? given.writeMoney(Number(value)) : value])))
+  const values = reactive<Record<string, string>>(Object.fromEntries(document.fields.map(({ key, value }) => [key, value])))
   const looked = reactive(new Set<FieldKey>())
   const chosen = ref<Id | null>()
   const asked = computed(() => (answers.type === null ? [] : askedFields[answers.type] ?? []).map((key): Asked => {
@@ -43,13 +42,13 @@ export function useFiling(document: ShownDocument, given: { customers: () => rea
     // The first paper of a year comes before the year has a folder.
     return [folder, folder?.replace(/-\d{4}$/, '')].find((id) => id != null && given.exists(id)) ?? null
   })
-  const amount = computed(() => centsOf(values['amount'] ?? ''))
+  const amount = computed(() => (values['amount'] ? Number(values['amount']) : undefined))
   return {
     answers, values, asked, amount,
     folder: computed({ get: () => (chosen.value === undefined ? usual.value : chosen.value), set: (folder) => { chosen.value = folder } }),
     checked: (key) => { looked.add(key) },
     filing() {
-      const fields = Object.fromEntries(asked.value.filter(({ key }) => key !== 'amount').map(({ key, kind }) => [key, kind === 'money' ? String(centsOf(values[key] ?? '') ?? '') : values[key] ?? '']))
+      const fields = Object.fromEntries(asked.value.filter(({ key }) => key !== 'amount').map(({ key }) => [key, values[key] ?? '']))
       const money = asked.value.some(({ key }) => key === 'amount') ? amount.value : undefined
       return { title: answers.title.trim(), type: answers.type!, partner: answers.partner, date: answers.date!, folder: (chosen.value ?? usual.value)!, fields, ...(money === undefined ? {} : { amount: money }) }
     },
