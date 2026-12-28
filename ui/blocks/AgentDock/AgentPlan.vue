@@ -42,7 +42,7 @@ onUpdated(() => {
 
 <template>
   <div class="ui-agent-plan" role="group" :aria-label="plan.goal">
-    <AgentSteps v-if="steps.length > 0" :steps="steps.map((step) => (step.status === 'running' ? { ...step, status: 'waiting' as const } : step))" :goal="plan.goal" />
+    <AgentSteps v-if="steps.length > 0" :steps="steps" :goal="plan.goal" />
     <p v-else class="ui-agent-plan__goal">{{ plan.goal }}</p>
     <div ref="acts" class="ui-agent-plan__row">
       <template v-if="!run">

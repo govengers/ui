@@ -64,12 +64,12 @@ function onClick(event: MouseEvent): void {
 <template>
   <div class="ui-agent-answer">
     <AgentSteps v-if="steps?.length" :steps="steps" :started-at="message.createdAt" :ended-at="message.endedAt" />
-    <div v-if="written(message)" class="ui-agent-answer__text" :data-live="live || undefined" @click="onClick">
+    <div v-if="written(message)" class="ui-agent-answer__text" :data-live="live || undefined" :data-broken="failed(message) || undefined" @click="onClick">
       <!-- Around every text: sources that come with the end must not draw it anew under somebody's selection. -->
       <CitationText :sources="sources ?? []" :list="!live" v-on="opens"><MarkdownView data-spoken :source="text" :streaming="live" /></CitationText>
     </div>
     <div v-if="failed(message)" class="ui-agent-answer__failed">
-      <p data-spoken><Icon name="circle-exclamation-point" size="sm" /><span>{{ message.error }}</span></p>
+      <p data-spoken><Icon name="circle-exclamation-point" size="sm" /><span>{{ written(message) ? `${message.error} ${t('ui.agentBrokeOff')}` : message.error }}</span></p>
       <Button v-if="retry && newest" size="sm" :data-action="retry" :loading="retrying" @click="emit('retry')"><template #icon><Icon name="refresh-cw" /></template>{{ t('ui.retry') }}</Button>
     </div>
     <slot name="approval"><AgentApproval v-if="approval" :id="message.id" :approval="approval" :decide="decide" /></slot>
@@ -89,6 +89,8 @@ function onClick(event: MouseEvent): void {
 /* The line of the work is as high as a Button, its words stand where a first line would. */
 .ui-agent-answer > .ui-agent-steps:first-child { margin-block-start: calc(-1 * var(--ui-space-1)); }
 .ui-agent-answer__text { font-size: var(--ui-messages-text, var(--ui-text-md)); }
+/* It broke off: half a sentence is no answer, and does not look like one. */
+.ui-agent-answer__text[data-broken] { color: var(--ui-muted); }
 /* A block that comes in while the text is written fades in; a word does not. */
 .ui-agent-answer__text[data-live] :deep(.ui-markdown > *) { animation: ui-agent-answer-block var(--ui-duration) var(--ui-ease-out) backwards; }
 @keyframes ui-agent-answer-block { from { opacity: 0; } }

@@ -1,5 +1,5 @@
 // A text that arrives in lumps is shown at an even pace: what has come in is on the page within a quarter
-// of a second. The first look, reduced motion and the end of the text show all of it at once.
+// of a second, and its last letter comes as fast as its first. The first look, reduced motion and the end of the text show all of it at once.
 // The pace is that of assistant-ui's useSmooth.ts (MIT, AgentbaseAI Inc.,
 // https://github.com/assistant-ui/assistant-ui), written anew.
 import { computed, onBeforeUnmount, ref, watch, type ComputedRef } from 'vue'
@@ -19,12 +19,13 @@ export function useReveal(text: () => string, live: () => boolean): ComputedRef<
   const end = ref(text().length)
   let frame = 0
   let last = 0
+  /** For the lump that came last, in ms a letter. */
+  let pace = perLetter
 
   function step(now: number): void {
     const target = text()
-    const left = target.length - end.value
-    if (left <= 0 || !live()) return stop()
-    const add = Math.floor((now - last) / Math.min(perLetter, drain / left))
+    if (end.value >= target.length || !live()) return stop()
+    const add = Math.floor((now - last) / pace)
     if (now - last >= between && add > 0) {
       end.value = Math.min(target.length, whole(target, end.value + add))
       last = now
@@ -43,7 +44,10 @@ export function useReveal(text: () => string, live: () => boolean): ComputedRef<
     if (still) {
       stop()
       end.value = now.length
-    } else if (frame === 0 && end.value < now.length) {
+      return
+    }
+    pace = Math.min(perLetter, drain / Math.max(1, now.length - end.value))
+    if (frame === 0 && end.value < now.length) {
       last = performance.now()
       frame = requestAnimationFrame(step)
     }

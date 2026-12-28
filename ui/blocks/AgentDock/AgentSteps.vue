@@ -13,7 +13,7 @@ import { failedSteps, runningStep, sentenceOf, type AgentStep, type StepStatus }
 
 const props = defineProps<{
   steps: readonly AgentStep[]
-  /** What a plan is for, in place of the time it took. How it went is said below it. */
+  /** What a plan is for: the line says that, whatever runs. Where it stands and how it went is said below it. */
   goal?: string | undefined
   startedAt?: string | undefined
   endedAt?: string | undefined
@@ -40,7 +40,7 @@ watch(failures, (now, before) => {
 <template>
   <Disclosure quiet class="ui-agent-steps" :open="open" @update:open="turn">
     <template #label>
-      <AgentRunning v-if="running" :text="sentenceOf(running)" :since="startedAt" />
+      <AgentRunning v-if="running && !goal" :text="sentenceOf(running)" :since="startedAt" />
       <template v-else>{{ line }}<span v-if="failures > 0 && !goal" class="ui-agent-steps__failed">, {{ t('ui.agentStepsFailed', { n: failures }) }}</span></template>
     </template>
     <!-- role: Safari drops the list semantics of a list without markers. -->

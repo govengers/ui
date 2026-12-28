@@ -154,3 +154,10 @@ test('in the dock: the request is said once, the stored write runs on approval a
   const again = view.pair.value.connection.call(calls.decideWrites, { id }, { confirm: true })
   expect(await again.catch((error: unknown) => (error as ApiError).code)).toBe('conflict')
 })
+
+test('once it is decided the title names first what cannot be undone', async () => {
+  const { view, approval } = await mountCard()
+  approval.value = { ...pending, status: 'declined' }
+  await settle()
+  expect(document.getElementById(view.root.querySelector('[role="group"]')!.getAttribute('aria-labelledby')!)?.textContent).toContain('Delete order 1042')
+})

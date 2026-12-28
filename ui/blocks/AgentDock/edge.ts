@@ -1,6 +1,6 @@
 // The width of the dock: pulled at its inner edge or set with the arrow keys, kept in this browser. It
 // is the token itself (--ui-dock-w on <html>), so that the shell and what stands beside the dock follow.
-import { computed, ref, type Ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, type Ref } from 'vue'
 
 /** In rem. The page keeps at least half of the window. */
 const narrowest = 20
@@ -18,18 +18,21 @@ function kept(): number | undefined {
 }
 
 export function useEdge(dock: Ref<HTMLElement | null>) {
-  const most = (): number => Math.max(narrowest, Math.min(widest, window.innerWidth / rem() / 2))
+  const room = (): number => Math.max(narrowest, Math.min(widest, window.innerWidth / rem() / 2))
+  const most = ref(room())
   const width = ref(kept())
+  /** What is kept may be more than a smaller window has. */
+  const shown = computed(() => (width.value === undefined ? undefined : Math.min(width.value, most.value)))
   const pulled = ref(false)
 
   function apply(): void {
     const { style } = document.documentElement
-    if (width.value === undefined) style.removeProperty('--ui-dock-w')
-    else style.setProperty('--ui-dock-w', `${width.value}rem`)
+    if (shown.value === undefined) style.removeProperty('--ui-dock-w')
+    else style.setProperty('--ui-dock-w', `${shown.value}rem`)
   }
   /** Without a width it is the look's own again. */
   function set(to: number | undefined): void {
-    width.value = to === undefined ? undefined : Math.round(Math.min(most(), Math.max(narrowest, to)) * 10) / 10
+    width.value = to === undefined ? undefined : Math.round(Math.min(most.value, Math.max(narrowest, to)) * 10) / 10
     apply()
     try {
       if (width.value === undefined) localStorage.removeItem(key)
@@ -37,6 +40,12 @@ export function useEdge(dock: Ref<HTMLElement | null>) {
     } catch { /* storage is refused: it holds until the page is loaded again */ }
   }
   apply()
+  function onResize(): void {
+    most.value = room()
+    apply()
+  }
+  onMounted(() => window.addEventListener('resize', onResize))
+  onBeforeUnmount(() => window.removeEventListener('resize', onResize))
 
   const now = (): number => (dock.value?.getBoundingClientRect().width ?? 0) / rem()
   const rtl = (): boolean => dock.value !== null && getComputedStyle(dock.value).direction === 'rtl'
@@ -58,13 +67,13 @@ export function useEdge(dock: Ref<HTMLElement | null>) {
     keydown(event: KeyboardEvent): void {
       const wider = rtl() ? 'ArrowRight' : 'ArrowLeft'
       const narrower = rtl() ? 'ArrowLeft' : 'ArrowRight'
-      const to = { [wider]: now() + 1, [narrower]: now() - 1, Home: narrowest, End: most() }[event.key]
+      const to = { [wider]: now() + 1, [narrower]: now() - 1, Home: narrowest, End: most.value }[event.key]
       if (to === undefined || event.altKey || event.ctrlKey || event.metaKey) return
       event.preventDefault()
       set(to)
     },
   }
-  const value = computed(() => ({ role: 'separator', 'aria-orientation': 'vertical' as const, 'aria-valuemin': narrowest, 'aria-valuemax': widest, 'aria-valuenow': width.value ?? Math.round(now()) }))
+  const value = computed(() => ({ role: 'separator', 'aria-orientation': 'vertical' as const, 'aria-valuemin': narrowest, 'aria-valuemax': Math.round(most.value), 'aria-valuenow': shown.value ?? Math.round(now()) }))
 
   return { pulled, on, value }
 }

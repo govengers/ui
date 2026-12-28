@@ -5,6 +5,7 @@ import { calls, live, type Message } from '../../../demo/src/fake/api'
 import { mount, settle, type Mounted } from '../../../scripts/test/mount'
 import { usePopovers } from '../../../scripts/test/popover'
 import AgentDock from './AgentDock.vue'
+import AgentPlan from './AgentPlan.vue'
 
 usePopovers()
 
@@ -88,7 +89,8 @@ test('the steps of a working agent stand in for Thinking, are said one by one an
   const view = await mountDock()
   const heard = listen(view)
   const first = { id: '1', label: 'Searched customers', doing: 'Searching customers', status: 'running' as const }
-  await reply(view, { streaming: true, steps: [first] })
+  const began = Date.now()
+  await reply(view, { streaming: true, steps: [first], createdAt: new Date(began).toISOString() })
   const details = () => view.root.querySelector<HTMLDetailsElement>('.ui-agent-steps details, details.ui-agent-steps')
   const line = () => details()?.querySelector('summary')?.textContent?.trim()
   expect(line()).toBe('Searching customers')
@@ -99,7 +101,7 @@ test('the steps of a working agent stand in for Thinking, are said one by one an
   expect(line()).toBe('1 step')
   expect(thinking(view)).toContain('Thinking')
   await push(view, { steps: [done, { id: '2', label: 'Asked billing', doing: 'Asking billing', status: 'running' }] })
-  await push(view, { steps: [done, { id: '2', label: 'Asked billing', status: 'failed', detail: 'No answer' }], text: 'Three.', streaming: false, endedAt: new Date(Date.now() + 9000).toISOString() })
+  await push(view, { steps: [done, { id: '2', label: 'Asked billing', status: 'failed', detail: 'No answer' }], text: 'Three.', streaming: false, endedAt: new Date(began + 9000).toISOString() })
   expect(line()).toBe('Worked for 9s, 2 steps, 1 failed')
   expect(details()?.open).toBe(true)
   expect(heard).toEqual(['Searching customers', 'Asking billing', 'Three.'])
@@ -127,7 +129,9 @@ test('the numbers in an answer open what it rests on, and only while it is writt
   expect(answer.textContent).not.toContain('1 source')
   await push(view, { streaming: false })
   expect(answer.textContent).toContain('1 source')
-  answer.querySelector<HTMLButtonElement>('.ui-citation-text__source')?.click()
+  answer.querySelector<HTMLButtonElement>('.ui-citation-text__source')?.click() // the passage first, then the way to it
+  await settle()
+  ;[...answer.querySelectorAll('button')].find((one) => one.textContent?.trim() === 'Open')?.click()
   expect(opened).toEqual(['msg-3 Terms of payment'])
 })
 
@@ -233,4 +237,21 @@ test('a text that comes in lumps is shown bit by bit, whole at its end, and at o
   expect(later).toBeGreaterThan(3)
   await push(view, { streaming: false })
   expect(shown()).toBe(whole.trim())
+})
+
+test('a text that broke off says that it is not complete', async () => {
+  const view = await mountDock()
+  const answer = await reply(view, { text: 'There are three open', error: 'The connection was lost.' })
+  expect(answer.querySelector('.ui-agent-answer__failed')?.textContent?.trim()).toBe('The connection was lost. The answer is not complete.')
+  expect(answer.querySelector('[data-broken]')).toBeTruthy()
+  await push(view, { text: '' })
+  expect(answer.querySelector('.ui-agent-answer__failed')?.textContent?.trim()).toBe('The connection was lost.')
+})
+
+test('the steps of a plan that runs say which one runs, under the line of what it is for', async () => {
+  const plan = { goal: 'Create the customer Bar Lumen', steps: [{ kind: 'navigate' as const, path: '/a', say: 'Opening the list' }, { kind: 'navigate' as const, path: '/b', say: 'Opening the form' }] }
+  const view = mount(AgentPlan as Component, () => ({ plan, run: { id: 'm', plan, way: 'do', index: 1, state: 'running' } }))
+  await settle()
+  expect(view.root.querySelector('summary')?.textContent).toContain('Create the customer Bar Lumen, 2 steps')
+  expect([...view.root.querySelectorAll('li')].map((one) => [one.dataset['state'], one.getAttribute('aria-current')])).toEqual([['done', null], ['running', 'step']])
 })

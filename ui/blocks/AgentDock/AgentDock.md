@@ -56,7 +56,7 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `conversation` | `LiveTarget<never, ListResponse<Message>>` | required | the thread, e.g. `live.conversation`; read without parameters, shown oldest first |
-| `send` | `MutationTarget<NoParameters, AgentQuestion>` | required | e.g. `calls.sendMessage`; body `{ text, mode, about? }`, `about` are the ids of the chips |
+| `send` | `MutationTarget<NoParameters, AgentQuestion>` | required | e.g. `calls.sendMessage`; body `{ text, mode, about? }`, `about` are the ids of the chips. `mode` is the one that was set when Send was pressed, also when the question waited |
 | `cancel` | `MutationTarget<NoParameters, undefined>` | - | ends the answer being written; without it there is no Stop |
 | `retry` | `MutationTarget<{ id }, undefined>` | - | runs the newest answer again, with its id: Retry under a failed one, "Answer again" under a good one |
 | `renew` | `MutationTarget<NoParameters, undefined>` | - | begins a new conversation, from the plus in the head |
@@ -66,7 +66,7 @@ Do not load:
 | `approvalOf` | `(message) => AgentApproval \| undefined` | - | the writes an answer waits for or waited for |
 | `decide` | `MutationTarget<{ id }, { confirm: boolean }>` | - | answers an approval, all writes of it at once. Without it an approval has no Buttons |
 | `suggestions` | `string[]` | - | questions for an empty thread, translated; the first three show |
-| `repliesOf` | `(message) => string[] \| undefined` | - | short answers where the agent asked something ("Yes, both"), under the newest answer once it is written; the first four show, a press sends one as it stands |
+| `repliesOf` | `(message) => string[] \| undefined` | - | short answers where the agent asked something ("Yes, both"), under the newest answer once it is written; the first four show, a press sends one as it stands, with what is in `about` |
 | `aboutOf` | `(message) => AgentAbout[] \| undefined` | - | what went along with a question, `{ id, label, icon? }`, under its text: later nobody knows any more what "it" was |
 | `triggers` | `readonly ComposerTrigger[]` | - | signs that open a list in the composer: `/` for commands, `@` for records |
 | `attach` | `boolean \| string` | `false` | files can go along: `files` brings them, a chip in `about` shows each. A text narrows them as `accept` does |
@@ -105,11 +105,13 @@ act with its object ("Delete order SO-10300"), `details` the exact values, `erro
 | Event | Payload | When |
 |-------|---------|------|
 | `navigate` | `path` | a plan goes to another page, or a link into the application was pressed: `router.push(path)` |
-| `close` | none | the X in the head |
+| `close` | none | the X in the head; without a listener there is none |
 | `running` | `boolean` | a plan begins or is over, also because the dock was closed: bind it to AppShell's `dockCollapsed` |
 | `source` | `source, message` | a source was opened; one with an `href` goes there by itself, too. Without a listener a source that has no `href` offers no Open |
 | `files` | `File[]` | picked, pasted or dropped: upload them and put a chip for each into `about` ([Composer](../Composer/Composer.md)) |
 | `retryFile` | `id` | try an upload again that failed |
+
+`focus()` is exposed: into the field, after a record was put into `about`.
 
 ## Slots
 
@@ -126,11 +128,12 @@ decision. The dock adds nothing by itself.
 
 - **It thinks** while the newest message is the person's, or an answer without a word yet. That answer is no row: a line says
   "Thinking", or the step that runs, and from the third second on for how long.
-- **Retry, "Answer again" and a starter question go out once**, however often they are pressed: they stay busy until the thread has
-  something new, or the call is refused, which is said where it was pressed. `retry` gets the id, never the text: the server clears
+- **Retry, "Answer again" and a starter question go out once**, however often they are pressed: they stay busy until the thread shows
+  what came of them, or the call is refused, which is said where it was pressed. `retry` gets the id, never the text: the server clears
   `error` and writes into the same message, or puts a new one in its place.
 - **Stop** stands where Send was. The server then ends the answer: `streaming` off, or a short message when nothing was
-  written. What is sent meanwhile waits and goes out after the answer, but not after one that failed.
+  written. What is sent meanwhile waits and goes out after the answer, one after the other, but not after one that
+  failed. Where another conversation takes the place of this one, it goes back into the field instead.
 - **Without a connection** (`reconnecting`) a question waits in the composer and goes out once when it is back.
 - **An approval** changes nothing in the page: the Button stays busy until a push moves `status`. While it is pending there is no
   "Answer again".
@@ -144,7 +147,7 @@ decision. The dock adds nothing by itself.
 | those of [Composer](../Composer/Composer.md) and [MessageList](../MessageList/MessageList.md) | in the field, in the thread |
 
 A double click on the edge gives the width of the look back. It is kept in this browser (`ui.dockWidth`) and set as `--ui-dock-w` on
-`<html>`: from 20 to 48 rem, never more than half of the window.
+`<html>`: from 20 to 48 rem, never more than half of the window; what was kept in a larger one is cut to that.
 
 A Button that goes with what it did hands the focus on: "Do it" to "Take over" and that to "Continue", Retry, "Answer again" and a
 sentence that was sent to the field. On a touch screen it goes to the dock, so that no keyboard covers the answer.
@@ -159,11 +162,12 @@ Steps fold like a [Disclosure](../../Disclosure/Disclosure.md) and open by thems
 ## On tablets and phones
 
 The dock lies over the page. While a plan runs, `dockCollapsed` leaves a strip of it with the step and Take over, so that the plan
-reaches the page; where the plan waits for the person it says "your turn". The composer is one line until somebody writes.
+reaches the page; where the plan waits for the person it says "your turn". The composer is one line until somebody writes; a `mode` other than
+`chat` stays in sight.
 
 ## Screen readers
 
-Said once each: "Thinking", every step that begins, what waits for a yes since the last question, and the finished answer as words, with the reason when it broke
+Said once each: "Thinking", every step that begins, what waits for a yes since the last question, an earlier write that fails, and the finished answer as words, with the reason when it broke
 off. Not the pushes, not the thread that was there, not the seconds. Checked in the DOM, not with a screen reader.
 
 ## Texts

@@ -7,7 +7,7 @@
 .ui-app-shell[data-size="phone"] .ui-agent-dock__edge { display: none; }
 .ui-agent-dock__edge::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: calc(50% - 1px); width: 2px; background: var(--ui-accent); opacity: 0; transition: opacity var(--ui-duration-fast) var(--ui-ease); }
 .ui-agent-dock__edge:focus-visible { outline: none; }
-.ui-agent-dock__edge:focus-visible::before, .ui-agent-dock[data-pulled] > .ui-agent-dock__edge::before { opacity: 1; }
+.ui-agent-dock__edge:focus-visible::before, .ui-agent-dock[data-pulled] > .ui-agent-dock__edge::before { opacity: 1; transition: none; }
 @media (hover: hover) {
   .ui-agent-dock__edge:hover::before { opacity: 1; transition-delay: var(--ui-duration-fast); }
 }
@@ -23,10 +23,15 @@
 .ui-agent-dock__strip { display: none; }
 .ui-app-shell[data-dock-collapsed]:not([data-size="wide"]) .ui-agent-dock__strip { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-2); height: var(--ui-control-h-lg); padding-inline: var(--ui-space-4) var(--ui-space-2); font-size: var(--ui-text-sm); }
 .ui-app-shell[data-dock-collapsed]:not([data-size="wide"]) .ui-agent-dock__head { display: none; }
+/* Below the cut: nothing there is reached with the Tab key or read out while the page is worked on. */
+.ui-app-shell[data-dock-collapsed]:not([data-size="wide"]) .ui-agent-dock__log,
+.ui-app-shell[data-dock-collapsed]:not([data-size="wide"]) .ui-agent-dock__composer { visibility: hidden; }
 .ui-agent-dock__strip :deep(.ui-swap) { grid-template-columns: minmax(0, 1fr); }
-.ui-agent-dock__strip :deep(.ui-agent-running__text) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-agent-dock__strip :deep(.ui-agent-running__text) { display: -webkit-box; max-width: 100%; overflow: hidden; line-height: var(--ui-leading-tight); -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 
-.ui-agent-dock .ui-agent-dock__log { --ui-messages-text: var(--ui-text-sm); height: auto; }
+/* An answer is read, not scanned: 14 px at least, also in a look that writes smaller. */
+.ui-agent-dock { --_text: max(var(--ui-text-sm), 0.875rem); }
+.ui-agent-dock .ui-agent-dock__log { --ui-messages-text: var(--_text); height: auto; }
 .ui-agent-dock__hint { margin-block-end: var(--ui-space-3); font-size: var(--ui-text-sm); color: var(--ui-muted); }
 /* What went along: a line of its own under the question, a name and no box in the box. */
 .ui-agent-dock__about { display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-3); margin: var(--ui-space-1) 0 0; padding: 0; font-size: var(--ui-text-xs); color: var(--ui-muted); list-style: none; }
@@ -35,7 +40,7 @@
 .ui-agent-dock__thinking { padding: var(--ui-space-4) var(--ui-messages-p) 0; font-size: var(--ui-text-sm); color: var(--ui-muted); }
 .ui-agent-dock__refused { padding: var(--ui-space-1) var(--ui-space-4); font-size: var(--ui-text-sm); color: var(--ui-danger); }
 
-.ui-agent-dock__composer { --ui-composer-text: var(--ui-text-sm); padding: 0 var(--ui-space-3) max(var(--ui-space-3), env(safe-area-inset-bottom)); }
+.ui-agent-dock__composer { --ui-composer-text: var(--_text); padding: 0 var(--ui-space-3) max(var(--ui-space-3), env(safe-area-inset-bottom)); }
 
 /* As a page of its own: a column one can read. */
 @container ui-agent-dock (width > 46rem) {

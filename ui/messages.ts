@@ -968,6 +968,7 @@ export const messages = {
       agentNew: 'New conversation',
       agentCopy: 'Copy the answer',
       agentAgain: 'Answer again',
+      agentBrokeOff: 'The answer is not complete.',
       agentReuse: 'Ask it again',
       agentWidth: 'Width of the assistant',
       // PageViewer
@@ -2133,6 +2134,7 @@ export const messages = {
       agentNew: 'Neue Unterhaltung',
       agentCopy: 'Antwort kopieren',
       agentAgain: 'Noch einmal antworten',
+      agentBrokeOff: 'Die Antwort ist nicht vollständig.',
       agentReuse: 'Noch einmal fragen',
       agentWidth: 'Breite des Assistenten',
       // PageViewer

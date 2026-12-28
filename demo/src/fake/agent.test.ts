@@ -31,6 +31,7 @@ describe('fake agent', () => {
     expect(newest()?.steps?.map(step => step.status)).toEqual(['done', 'failed', 'done'])
     const held = store.tables.customers.filter(customer => customer.status === 'onHold')
     expect(newest()?.text).toContain(`**${held[0]!.name}**`)
+    expect(newest()?.text).toContain(`**${held.length} customers** are on hold`)
     expect(newest()?.steps?.[0]?.detail).toBe(`${held.length} found`)
     expect(stop()).toBe(false)
 
@@ -56,5 +57,28 @@ describe('fake agent', () => {
     expect(added.map(message => message.role)).toEqual(['user', 'agent'])
     expect(planOf(added[1]!)?.goal).toBe('Create the customer Bar Lumen')
     expect(planOf(store.tables.conversation.find(message => message.id === 'demo-agent-1')!)?.goal).toBe('Create the customer Kiosk am Nordpark')
+  })
+
+  test('one that is a customer already is not offered once more', () => {
+    const { store } = createFakeEngine(starter, { latency: 0 })
+    const { name } = store.tables.customers[0]!
+    expect(replyTo(`create a customer ${name}`, store.tables)).toMatchObject({ text: expect.stringContaining(`**${name}** is a customer already`) as string })
+    expect(replyTo(`create a customer ${name}`, store.tables).plan).toBeUndefined()
+  })
+
+  test('an answer that broke off goes through when its question is answered again', async () => {
+    const { store } = createFakeEngine(starter, { latency: 0 })
+    const newest = () => store.tables.conversation.at(-1)
+    const over = async () => { while (newest()?.streaming !== false) await new Promise(resolve => setTimeout(resolve, 1)) }
+    startFakeAgent(store, { delay: 1, interval: 1 })
+    store.insert('conversation', { id: 'u1', role: 'user', text: 'Compare the last month with the one before', createdAt: new Date().toISOString() })
+    await over()
+    expect(newest()?.error).toBe('The model did not answer in time.')
+    store.remove('conversation', newest()!.id)
+    const stop = startFakeAgent(store, { delay: 1, interval: 1, again: 'u1' })
+    await over()
+    stop()
+    expect(newest()?.error).toBeUndefined()
+    expect(newest()?.text).toMatch(/^\*\*\d+ orders\*\* came in the last 30 days, together €/)
   })
 })

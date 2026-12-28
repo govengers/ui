@@ -272,6 +272,7 @@ test('the width follows the arrow keys within its bounds, is kept, and a double 
   expect(edge.getAttribute('aria-valuenow')).toBe('26')
   key(edge, 'End')
   expect(dock()).toBe('32rem') // the page keeps half of a window of 1024 px
+  expect(edge.getAttribute('aria-valuemax')).toBe('32')
   key(edge, 'Home')
   expect(dock()).toBe('20rem')
   view.unmount()
@@ -378,4 +379,85 @@ test('without a connection a question waits in the composer and goes out when it
   while (link() !== 'open') await settle(1)
   await settle()
   expect(sent).toEqual([{ text: 'Who is on hold?', mode: 'chat' }])
+})
+
+test('what waits is for the conversation it was asked in: a new one gives it back, in the mode it was asked in it goes out', async () => {
+  const mode = shallowRef('drive')
+  const view = mount(AgentDock as Component, () => ({ conversation: live.conversation, send: calls.sendMessage, cancel, planOf: () => undefined, mode: mode.value }))
+  await settle()
+  const sent = answer(view, 'sendMessage', async () => undefined)
+  reply(view, 'msg-3')
+  await settle()
+  await ask(view, 'Put them on hold')
+  mode.value = 'chat'
+  await settle()
+  finish(view, 'msg-3')
+  await settle()
+  expect(sent).toEqual([{ text: 'Put them on hold', mode: 'drive' }])
+
+  reply(view, 'msg-4')
+  await settle()
+  await ask(view, 'And the week before?')
+  for (const { id } of [...view.engine.store.tables.conversation]) view.engine.store.remove('conversation', id)
+  await settle()
+  expect(sent).toHaveLength(1)
+  expect(field(view).value).toBe('And the week before?')
+  expect(view.root.querySelector('.ui-composer__waiting')).toBeNull()
+})
+
+test('a starter takes along what stands in the field, and a push about something else does not make it ready to be pressed again', async () => {
+  const about = shallowRef<readonly ComposerChip[]>([{ id: 'cus-4', label: 'Bar Centrale' }, { id: 'f1', label: 'note.pdf', progress: 0.4 }])
+  const view = mount(AgentDock as Component, () => ({ conversation: live.conversation, send: calls.sendMessage, retry, repliesOf: () => ['Yes, check'], about: about.value, 'onUpdate:about': (next: readonly ComposerChip[]) => { about.value = next } }))
+  await settle()
+  const sent = answer(view, 'sendMessage', async () => undefined)
+  const button = () => view.root.querySelector<HTMLButtonElement>('.ui-agent-replies__one')!
+  button().click()
+  await settle()
+  expect(sent).toEqual([{ text: 'Yes, check', mode: 'chat', about: ['cus-4'] }])
+  expect(about.value.map(({ id }) => id)).toEqual(['f1'])
+  const first = view.engine.store.tables.conversation[0]!
+  view.engine.store.update('conversation', first.id, { text: `${first.text} ` })
+  await settle()
+  button().click()
+  await settle()
+  expect(sent).toHaveLength(1)
+})
+
+test('a write that fails while the person is at the next question is said, one that had failed before is not', async () => {
+  const writes = [{ title: 'Delete order SO-10300' }]
+  const approvals = shallowRef<Record<string, unknown>>({ 'msg-3': { status: 'approved', writes }, 'msg-1': { status: 'approved', writes, error: 'Long ago.' } })
+  const view = mount(AgentDock as Component, () => ({ conversation: live.conversation, send: calls.sendMessage, approvalOf: (message: Message) => approvals.value[message.id] }))
+  await settle()
+  reply(view, 'msg-3', { streaming: false })
+  view.engine.store.insert('conversation', { id: 'q1', role: 'user', text: 'Who is on hold?', createdAt: new Date(Date.now() + 10).toISOString() })
+  await settle()
+  const said = () => [...view.root.querySelectorAll('.ui-agent-dock > p[aria-live]')].map((one) => one.textContent)
+  expect(said()).toEqual(['Thinking', ''])
+  approvals.value = { ...approvals.value, 'msg-3': { status: 'approved', writes, error: 'The order has been shipped.' } }
+  await settle()
+  expect(said()).toEqual(['Thinking', 'Delete order SO-10300: The order has been shipped.'])
+})
+
+test('a dock nobody can close has no X, and a record alone is no question', async () => {
+  const view = await mountDock({ about: [{ id: 'cus-4', label: 'Bar Centrale' }] })
+  expect(named(view, 'Close')).toBeUndefined()
+  const sent = answer(view, 'sendMessage', async () => undefined)
+  key(field(view), 'Enter')
+  await settle()
+  expect(sent).toEqual([])
+  view.unmount()
+  expect(named(await mountDock({ onClose: () => undefined }), 'Close')).toBeDefined()
+})
+
+test('a width that was kept in a larger window leaves the page its half, and is there again when the window grows', async () => {
+  localStorage.setItem('ui.dockWidth', '44')
+  const dock = () => document.documentElement.style.getPropertyValue('--ui-dock-w')
+  await mountDock()
+  expect(dock()).toBe('32rem')
+  const width = window.innerWidth
+  Object.defineProperty(window, 'innerWidth', { value: 1600, configurable: true })
+  window.dispatchEvent(new Event('resize'))
+  expect(dock()).toBe('44rem')
+  Object.defineProperty(window, 'innerWidth', { value: width, configurable: true })
+  localStorage.removeItem('ui.dockWidth')
 })
