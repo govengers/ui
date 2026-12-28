@@ -33,8 +33,8 @@ onBeforeUnmount(() => { if (hosts.includes(me)) hosts.splice(hosts.indexOf(me), 
 const speaks = computed(() => hosts.at(-1) === me)
 const queue = computed(() => (speaks.value ? [...toasts] : []))
 
-/** Three hide a third of a phone. */
-const narrow = matchMedia('(max-width: 48rem)')
+/** Three hide a third of a phone, upright or on its side. */
+const narrow = matchMedia('(max-width: 48rem), (max-height: 28rem)')
 const room = ref(narrow.matches ? 2 : visibleToasts)
 const measure = (): void => void (room.value = narrow.matches ? 2 : visibleToasts)
 narrow.addEventListener('change', measure)
