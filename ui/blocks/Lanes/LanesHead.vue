@@ -102,7 +102,9 @@ const range = computed(() => words.range())
 /* So for a finger where the bars have two lines: their days need the room more than the names do. */
 @media (pointer: coarse) and (min-width: 40.0625rem) {
   .ui-lanes[data-tall] .ui-lanes__tools { flex-wrap: wrap; }
-  .ui-lanes[data-tall] .ui-lanes__today { order: 1; min-block-size: 2rem; block-size: 2rem; }
+  /* Under the others, also where there is room beside them. */
+  .ui-lanes[data-tall] .ui-lanes__tools:has(.ui-lanes__today)::after { content: ""; order: 1; flex-basis: 100%; }
+  .ui-lanes[data-tall] .ui-lanes__today { order: 2; min-block-size: 2rem; block-size: 2rem; }
   .ui-lanes[data-tall] .ui-lanes__tools:has(.ui-lanes__today) + .ui-lanes__heading { position: absolute; inline-size: 1px; block-size: 1px; clip-path: inset(50%); }
 }
 .ui-lanes__heading { overflow: hidden; font-weight: var(--ui-weight-medium); text-overflow: ellipsis; white-space: nowrap; }
