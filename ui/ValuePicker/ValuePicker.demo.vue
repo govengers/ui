@@ -39,7 +39,7 @@ const orders = ref<Order[]>([
   { id: 'WO-2324', title: 'Light in the shaft flickers above the fourth floor', status: 'open', person: null, labels: [], due: null },
   { id: 'WO-2309', title: 'Oil at the cylinder, Hafenstraße 41', status: 'parts', person: 'fio', labels: ['Hydraulics', 'Contract', 'Drive'], due: '2027-01-08' },
 ])
-const columns: TableColumn[] = [{ key: 'id', label: 'Order' }, { key: 'title', label: 'What' }, { key: 'status', label: 'Status' }, { key: 'person', label: 'Person' }, { key: 'labels', label: 'Labels' }]
+const columns: TableColumn[] = [{ key: 'id', label: 'Order' }, { key: 'title', label: 'What', phone: 'title' }, { key: 'status', label: 'Status' }, { key: 'person', label: 'Person' }, { key: 'labels', label: 'Labels' }]
 
 // Three orders at once: two are on contract, all three have a person.
 const common = ref<string[]>(['Inspection'])
@@ -75,7 +75,6 @@ onMounted(() => { if (matchMedia('(min-width: 48.01rem)').matches) picker.value?
   <section>
     <h2>In the cells of a table</h2>
     <Table :columns="columns" :rows="orders" row-key="id" caption="Work orders">
-      <template #cell-title="{ row }"><span class="title">{{ row.title }}</span></template>
       <template #cell-status="{ row }"><ValuePicker v-model="row.status" :label="`Status of ${row.id}`" :options="statuses" /></template>
       <template #cell-person="{ row }"><ValuePicker v-model="row.person" :label="`Person for ${row.id}`" :options="people" none="Nobody yet" /></template>
       <template #cell-labels="{ row }"><ValuePicker v-model="row.labels" :label="`Labels of ${row.id}`" :options="labels" :create="addLabel" placeholder="None" /></template>
@@ -131,7 +130,6 @@ onMounted(() => { if (matchMedia('(min-width: 48.01rem)').matches) picker.value?
 .facts dt { color: var(--ui-muted); }
 .facts dd { display: flex; min-width: 0; margin: 0; }
 .narrow { max-width: 15rem; }
-.title { display: block; min-width: 12rem; }
 .bar, .line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); font-size: var(--ui-text-sm); }
 .week { display: flex; flex: 1; flex-wrap: wrap; justify-content: space-between; gap: var(--ui-space-1) var(--ui-space-3); padding-block: var(--ui-space-1); }
 .load { flex: 0 0 100%; }
