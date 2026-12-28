@@ -632,6 +632,20 @@ describe('what the server says', () => {
     pointer(window, 'pointerup', 100)
     expect(dropped).toEqual([])
   })
+  test('what is on its way is still heard of, when another thing falls out of the hand', async () => {
+    let refuse!: () => void
+    const { row, items, grip, said } = list({ drop: () => new Promise((_, reject) => (refuse = () => reject(new Error('x')))) })
+    key(grip('a'), ' ')
+    key(grip('a'), 'ArrowDown')
+    key(grip('a'), ' ')
+    pointer(row('b'), 'pointerdown', 60)
+    pointer(window, 'pointermove', 100)
+    items.value = items.value.filter((item) => item.id !== 'b')
+    await settle(1)
+    refuse()
+    await settle(1)
+    expect(said()).toBe('Could not move a; it is back in its place.')
+  })
   test('stop forgets all, also an answer that comes later', async () => {
     let refuse!: () => void
     const { grip, said, drag } = list({ drop: () => new Promise((_, reject) => (refuse = () => reject(new Error('x')))) })

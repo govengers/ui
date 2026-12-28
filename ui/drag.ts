@@ -182,6 +182,10 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
   /** Forgets everything without a word: another account, another list. */
   function stop(): void {
     latest.clear()
+    fallOut()
+  }
+  /** What is in the hand is not there any more. What is on its way to the server is still heard of. */
+  function fallOut(): void {
     lift.value = null
     said.value = ''
     kept = undefined
@@ -191,7 +195,7 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
 
   // What was taken away by somebody else falls out of the hand.
   watch(() => lift.value !== null && home(lift.value.ids) === undefined, (gone) => {
-    if (gone) stop()
+    if (gone) fallOut()
   })
 
   // ---- The focus ----

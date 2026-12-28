@@ -6,6 +6,7 @@ import Checkbox from './Checkbox/Checkbox.vue'
 import Icon from './Icon/Icon.vue'
 import Menu, { type MenuGroup, type MenuItem } from './Menu/Menu.vue'
 import Toast from './Toast/Toast.vue'
+import { toast } from './Toast/toast'
 import { inOrder, useDrag, withGap } from './drag'
 import { hold } from './focus'
 import { provideUndo } from './undo'
@@ -49,14 +50,14 @@ const order = useDrag({
   name: nameOf,
   where: (spot, ids) => whereOf(spot, ids),
 })
-/** "position 4 to 5 of 6, 12:00"; before they are moved, chosen ones still stand apart: "position 1, 3 of 6, 07:30". */
+/** "position 4 to 5 of 6, 12:00", when the van gets to the one that was pressed; before they are moved, chosen ones still stand apart: "position 1, 3 of 6, 07:30". */
 function whereOf(aimed: number, ids: readonly string[]): string {
   // Somebody else may have taken a stop off the tour since it was aimed there.
   const spot = Math.min(aimed, stops.value.length - ids.length)
   const after = order.lift.value?.moved === false ? stops.value : placed(ids, spot)
   const at = after.flatMap((stop, index) => (ids.includes(stop.id) ? [index + 1] : []))
   const together = at.at(-1)! - at[0]! === at.length - 1
-  return `${t('ui.dragPosition', { n: at.length > 1 && together ? `${at[0]} to ${at.at(-1)}` : at.join(', '), total: after.length })}, ${timesOf(after).get(after[at[0]! - 1]!.id)}`
+  return `${t('ui.dragPosition', { n: at.length > 1 && together ? `${at[0]} to ${at.at(-1)}` : at.join(', '), total: after.length })}, ${timesOf(after).get(ids[0]!)}`
 }
 const lifted = computed(() => stops.value.filter((stop) => order.lift.value?.ids.includes(stop.id)))
 /** Until it goes somewhere, and where letting go puts it back, everything stands as it did: only then is there a gap. */
@@ -70,13 +71,13 @@ const waysOf = (id: string): MenuItem[] => {
   const ids = chosen.value.includes(id) ? chosen.value : [id]
   const all = stops.value.map((stop) => stop.id)
   const others = all.filter((each) => !ids.includes(each))
-  // A selection goes up from its first and down from its last, whichever of its grips was pressed.
-  const [above, below] = [all.findIndex((each) => ids.includes(each)), [...all].reverse().findIndex((each) => ids.includes(each))]
+  // From the one that was pressed, as with the arrows: a selection comes together there.
+  const at = all.slice(0, all.indexOf(id)).filter((each) => !ids.includes(each)).length
   // What would change nothing is off; stops chosen here and there still come together where they go.
   const to = (spot: number) => ({ disabled: placed(ids, spot).every((stop, at) => stop === stops.value[at]), run: () => order.move(id, spot) })
   return [
-    { label: t('ui.moveUp'), icon: 'arrow-up', ...to(Math.max(0, above - 1)) },
-    { label: t('ui.moveDown'), icon: 'arrow-down', ...to(Math.min(others.length, others.length - below + 1)) },
+    { label: t('ui.moveUp'), icon: 'arrow-up', ...to(Math.max(0, at - 1)) },
+    { label: t('ui.moveDown'), icon: 'arrow-down', ...to(Math.min(others.length, at + 1)) },
     { label: t('ui.moveFirst'), ...to(0) },
     { label: t('ui.moveLast'), ...to(others.length) },
   ]
@@ -105,22 +106,26 @@ const filed = useDrag<string>({
     shut.value = folder?.closed ? folder.id : undefined
     return folder?.closed ? undefined : folder?.id
   },
-  // The folders are a list beside the desk: sideways goes to them and back, up and down along them.
+  // The folders are a list beside the desk, on a phone below it: sideways goes to them and back, so do up and down, and along them.
   step: (key, { spot }) => {
     const at = open.value.findIndex((folder) => folder.id === spot)
-    const to = { ArrowUp: at < 0 ? -1 : Math.max(0, at - 1), ArrowDown: Math.min(open.value.length - 1, at + 1) }[key as string]
-    if (to !== undefined) return open.value.at(to)?.id
+    const to = { ArrowUp: at - 1, ArrowDown: Math.min(open.value.length - 1, at + 1) }[key as string]
+    if (to !== undefined) return open.value[to]?.id ?? 'desk'
     const towards = getComputedStyle(desk.value!).direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight'
     if (key === towards) return spot === 'desk' ? open.value[0]?.id : spot
     return key === 'ArrowLeft' || key === 'ArrowRight' ? 'desk' : undefined
   },
   drop: ({ ids: [id], spot }) => {
     const before = papers.value
-    // Closed or gone since it was aimed there: the paper stays.
+    const { name } = before.find((paper) => paper.id === id)!
     const folder = open.value.find((each) => each.id === spot)
-    if (!folder) return false
+    // Closed since it was aimed there: the paper stays, and it is said why.
+    if (!folder) {
+      toast({ variant: 'danger', message: `${folders.value.find((each) => each.id === spot)?.name ?? 'The folder'} is closed now. ${name} is still on the desk.` })
+      return false
+    }
     return change({
-      text: `Moved ${before.find((paper) => paper.id === id)!.name} to ${folder.name}`,
+      text: `Moved ${name} to ${folder.name}`,
       do: () => {
         papers.value = before.filter((paper) => paper.id !== id)
         folder.count += 1
@@ -136,6 +141,7 @@ const filed = useDrag<string>({
   target: (spot) => desk.value?.querySelector<HTMLElement>(`[data-folder="${spot}"]`),
   ghost: 'label',
 })
+watch(filed.lift, (lift) => { if (!lift) shut.value = undefined })
 // With the last paper its handle is gone, too: the sentence in its place takes the focus.
 const filedAll = useTemplateRef<HTMLElement>('filedAll')
 watch(() => papers.value.length, async (left) => {
@@ -175,25 +181,29 @@ const foldersFor = (id: string): MenuGroup[] => [
   <section>
     <h2>File papers</h2>
     <div ref="desk" class="desk" :data-filing="filed.lift.value ? '' : undefined">
-      <h3 id="drag-desk">On the desk</h3>
-      <h3 id="drag-folders">Folders</h3>
-      <ul class="rows" aria-labelledby="drag-desk">
-        <li v-for="paper in papers" :key="paper.id" class="row paper" v-bind="filed.item(paper.id)">
-          <Icon name="file-text" />
-          <span class="what">{{ paper.name }}<span class="muted">{{ paper.from }}</span></span>
-          <Menu :items="foldersFor(paper.id)" :label="t('ui.moveCard', { card: paper.name })">
-            <template #trigger="{ toggle, expanded }">
-              <button type="button" class="grip" v-bind="{ ...filed.grip(paper.id, { press: toggle }), ...expanded }"><span class="word">Move</span><Icon name="grip-vertical" /></button>
-            </template>
-          </Menu>
-        </li>
-        <li v-if="papers.length === 0" ref="filedAll" class="muted">All papers are in their folders.</li>
-      </ul>
-      <ul class="rows" aria-labelledby="drag-folders">
-        <li v-for="folder in folders" :key="folder.id" class="row folder" :data-folder="folder.id" :data-target="filed.lift.value?.spot === folder.id || undefined" :data-closed="folder.closed || undefined" :data-shut="(filed.lift.value && shut === folder.id) || undefined">
-          <Icon :name="folder.closed ? 'lock' : 'folder'" /><span class="what">{{ folder.name }}</span><Badge size="sm">{{ folder.count }}</Badge>
-        </li>
-      </ul>
+      <div>
+        <h3 id="drag-desk">On the desk</h3>
+        <ul class="rows" aria-labelledby="drag-desk">
+          <li v-for="paper in papers" :key="paper.id" class="row paper" v-bind="filed.item(paper.id)">
+            <Icon name="file-text" />
+            <span class="what">{{ paper.name }}<span class="muted">{{ paper.from }}</span></span>
+            <Menu :items="foldersFor(paper.id)" :label="t('ui.moveCard', { card: paper.name })">
+              <template #trigger="{ toggle, expanded }">
+                <button type="button" class="grip" v-bind="{ ...filed.grip(paper.id, { press: toggle }), ...expanded }"><span class="word">Move</span><Icon name="grip-vertical" /></button>
+              </template>
+            </Menu>
+          </li>
+          <li v-if="papers.length === 0" ref="filedAll" class="muted">All papers are in their folders.</li>
+        </ul>
+      </div>
+      <div class="folders">
+        <h3 id="drag-folders">Folders</h3>
+        <ul class="rows" aria-labelledby="drag-folders">
+          <li v-for="folder in folders" :key="folder.id" class="row folder" :data-folder="folder.id" :data-target="filed.lift.value?.spot === folder.id || undefined" :data-closed="folder.closed || undefined" :data-shut="shut === folder.id || undefined">
+            <Icon :name="folder.closed ? 'lock' : 'folder'" /><span class="what">{{ folder.name }}</span><Badge size="sm">{{ folder.count }}</Badge>
+          </li>
+        </ul>
+      </div>
       <filed.Words />
     </div>
   </section>
@@ -220,6 +230,8 @@ const foldersFor = (id: string): MenuGroup[] => [
 .gap { border-radius: var(--ui-radius-sm); background: var(--ui-surface-2); }
 /* As much room for the text as in the row itself, or it would wrap in another way: the box before it, the grip behind it. */
 .gap .row { padding-inline: calc(var(--ui-space-6) + var(--ui-space-5)) calc(var(--ui-control-h-sm) + var(--ui-space-5)); }
+/* The copy in the hand says it: here it only takes its room. */
+.gap .muted { visibility: hidden; }
 /* An arrival that is another one than before. */
 .time[data-new] { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
 .time { min-width: 3rem; color: var(--ui-muted); }
@@ -232,9 +244,9 @@ const foldersFor = (id: string): MenuGroup[] => [
   .grip { width: var(--ui-touch-min); height: var(--ui-touch-min); }
   .gap .row { padding-inline: calc(var(--ui-touch-min) + var(--ui-space-2)) calc(var(--ui-touch-min) + var(--ui-space-5)); }
 }
-.desk { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--ui-space-2) var(--ui-space-8); max-width: 56rem; }
-.desk h3 { margin: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); }
-.desk h3:nth-of-type(2) { padding-inline: var(--ui-space-3); }
+.desk { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--ui-space-6) var(--ui-space-8); max-width: 56rem; }
+.desk h3 { margin: 0 0 var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); }
+.folders h3 { padding-inline: var(--ui-space-3); }
 .paper { cursor: grab; }
 .folder { padding-inline: var(--ui-space-3); border-radius: var(--ui-radius-control); }
 .folder[data-target] { outline: 2px solid var(--ui-focus); outline-offset: -2px; background: var(--ui-selected); color: var(--ui-on-selected); }
@@ -242,15 +254,11 @@ const foldersFor = (id: string): MenuGroup[] => [
 .folder[data-shut] { outline: 1px dashed var(--ui-danger); outline-offset: -2px; color: var(--ui-danger); cursor: not-allowed; }
 /* While a paper is in the hand only the folders that take it stand out, and the one that says no to it. */
 .desk[data-filing] .folder[data-closed]:not([data-shut]) { opacity: var(--ui-disabled-opacity); }
-.word { display: none; }
-/* The folders stand below there, and on a long list out of reach of a finger: the way by a menu says its name. */
+/* A press opens the menu with the folders, so it says its name; on a phone they are out of reach of a finger. */
+.paper .grip { display: flex; align-items: center; justify-content: end; gap: var(--ui-space-1); width: auto; padding-inline: var(--ui-space-2); color: var(--ui-ink); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); }
 @media (max-width: 48rem) {
   .desk { grid-template-columns: minmax(0, 1fr); }
-  .desk h3:nth-of-type(2) { order: 1; margin-block-start: var(--ui-space-6); }
-  .desk ul:nth-of-type(2) { order: 2; }
   /* The frame of a folder stands out, its sign under those of the papers. */
-  .desk :is(ul, h3):nth-of-type(2) { margin-inline: calc(-1 * var(--ui-space-3)); }
-  .paper .grip { display: flex; align-items: center; justify-content: end; gap: var(--ui-space-1); width: auto; padding-inline: var(--ui-space-2) 0; color: var(--ui-ink); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); }
-  .word { display: inline; }
+  .folders { margin-inline: calc(-1 * var(--ui-space-3)); }
 }
 </style>

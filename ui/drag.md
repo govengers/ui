@@ -83,8 +83,10 @@ const shown = computed(() => withGap(stops.value, going.value, going.value?.spot
 </script>
 <template>
   <template v-for="entry in shown" :key="entry.kind === 'gap' ? 'gap' : entry.item.id">
-    <li v-if="entry.kind === 'gap'" aria-hidden="true" :style="{ height: `${lifted.length * drag.lift.value!.size.height}px` }" />
+    <!-- The same rows, so that it is as high as they are, whatever each of them says. -->
+    <li v-if="entry.kind === 'gap'" inert><StopLine v-for="stop in lifted" :key="stop.id" :stop="stop" /></li>
     <li v-else v-bind="drag.item(entry.item.id)" :data-hidden="entry.hidden || undefined">
+      <StopLine :stop="entry.item" />
       <Menu :items="waysOf(entry.item)">
         <template #trigger="{ toggle, expanded }">
           <button type="button" v-bind="{ ...drag.grip(entry.item.id, { press: toggle }), ...expanded }"><Icon name="grip-vertical" /></button>
@@ -104,7 +106,8 @@ const shown = computed(() => withGap(stops.value, going.value, going.value?.spot
 before drawing, and give `send(places, answer, refused)` the promise in `drop`. They hold until the answer, then until
 `there(id, place)` finds it in `data`, two seconds at most: a push may come after its answer, and bring one thing before
 another. Refused, a thing falls back to where it was sent before, else to the data, and `refused(failure, ids)` hears
-which ones did: none that was moved again meanwhile.
+which ones did: none that was moved again meanwhile. An answer of `false` falls back without a call: whoever answers that has
+said why, as [undo](undo.md)'s `change` does.
 
 `useDragKeys(group, moves, more)` lists Space, the arrows and Escape in the overview behind "?", and the letters the piece
 has besides, under the name of the piece. It only says them: Board, Lanes and LoadGrid call it.
