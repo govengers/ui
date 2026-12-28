@@ -41,15 +41,20 @@ export function kindOf(name: string, type = ''): FileKind {
 export const drawable = (type: string): boolean => /^image\/(png|jpeg|gif|webp|avif|svg\+xml|bmp)$/.test(type)
 
 /**
- * Where a long name may be cut: before its last characters, which hold what tells two files apart, the
- * number, the version and the extension. The second part is empty for a short name.
+ * Where a long name may be cut: before its last words, which hold what tells two files apart, the number, the
+ * date, the version and the extension. Between two words where there is a gap, so that "2027-03-03.xlsx" does
+ * not become another day. The second part is empty for a short name.
  */
 export function splitName(name: string): [start: string, end: string] {
-  const keep = 12
-  if (name.length < 2 * keep) return [name, '']
-  // Never before a space: it would stand as a hole behind the dots.
-  const at = name.length - name.slice(-keep).trimStart().length
-  return [name.slice(0, at), name.slice(at)]
+  if (name.length < 16) return [name, '']
+  // A space separates more than an underscore, and that more than a dash; between two digits a dash belongs to the number.
+  for (const gap of [/ $/, /_$/, /-$/]) {
+    for (let keep = 8; keep <= 18; keep++) {
+      const [start, end] = [name.slice(0, -keep), name.slice(-keep)]
+      if (gap.test(start) && !(/\d-$/.test(start) && /^\d/.test(end))) return [start, end]
+    }
+  }
+  return [name.slice(0, -12), name.slice(-12)]
 }
 
 /** What people call a type: "PDF", "JPG", "DWG". */

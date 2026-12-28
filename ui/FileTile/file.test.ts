@@ -7,11 +7,16 @@ test('the kind comes from the name, from the type only where the name says nothi
   expect([extensionOf('a.tar.gz'), extensionOf('.gitignore'), extensionOf('no dot')]).toEqual(['gz', '', ''])
 })
 
-test('a long name is cut before its end, never before a space', () => {
+test('a long name is cut between two words, so that no date or number becomes another one', () => {
   expect(splitName('report.pdf')).toEqual(['report.pdf', ''])
-  expect(splitName('sill-second-floor-left.jpg')).toEqual(['sill-second-fl', 'oor-left.jpg'])
+  expect(splitName('Measurements all windows, 2027-03-03.xlsx')).toEqual(['Measurements all windows, ', '2027-03-03.xlsx'])
   expect(splitName('Offer 2214 box windows.pdf')).toEqual(['Offer 2214 box ', 'windows.pdf'])
-  for (const name of ['a'.repeat(90) + '.pdf', 'Offer 2214 box windows.pdf']) expect(splitName(name).join('')).toBe(name)
+  // Short enough for a row, and too long for a tile: its extension stays there, too.
+  expect(splitName('profile-1905-rev-C.dwg')).toEqual(['profile-1905-', 'rev-C.dwg'])
+  expect(splitName('minutes_site_meeting_2027-03-03.docx')).toEqual(['minutes_site_meeting_', '2027-03-03.docx'])
+  expect(splitName('sill-second-floor-left.jpg')).toEqual(['sill-second-floor-', 'left.jpg'])
+  expect(splitName('quarterly-report-2027-03-03.pdf')).toEqual(['quarterly-report-', '2027-03-03.pdf'])
+  expect(splitName('a'.repeat(90) + '.pdf')).toEqual(['a'.repeat(82), 'a'.repeat(8) + '.pdf'])
 })
 
 test('types in words: families by their name, each once', () => {

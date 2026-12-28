@@ -55,7 +55,7 @@ Do not load:
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `name` | `string` | required | with its extension. A long one is cut in the middle; a tooltip of the browser has all of it |
+| `name` | `string` | required | with its extension. A long one is cut between two words, before the number, date or version at its end; a tooltip of the browser has all of it |
 | `size` | `number` | none | bytes |
 | `type` | `string` | none | the MIME type, for a name without an extension |
 | `src` | `string` | none | a small picture of it. When it does not load, the type stands there |
@@ -106,6 +106,7 @@ names, "Remove plan.pdf". `data-state` on the root says `sending`, `failed` and 
 
 ## Gotchas
 
+- The way up is told once in words, "1.5 MB of 2.5 MB", and once by the bar. The percentage is the bar's value.
 - At 100% the server has not answered yet: the row then says "All sent, being saved" and the bar gives no share.
 - HEIC and TIFF pictures are drawn by no browser. With their `type` the tile shows the type instead of a broken picture.
 - `usePictures` makes addresses for files that lie in the memory of the page and lets them go again. An address

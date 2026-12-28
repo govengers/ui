@@ -7,11 +7,11 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import Icon from '../Icon/Icon.vue'
 import ProgressBar from '../ProgressBar/ProgressBar.vue'
-import { formatBytes, formatPercent } from '../format'
+import { formatBytes } from '../format'
 import { drawable, extensionOf, kindIcon, kindOf, splitName } from './file'
 
 const props = withDefaults(defineProps<{
-  /** With its extension. A long one is cut in the middle, where nothing tells two files apart. */
+  /** With its extension. A long one is cut between two words, before what tells two files apart. */
   name: string
   /** Bytes. */
   size?: number | undefined
@@ -64,13 +64,13 @@ const share = computed(() => (props.progress === undefined ? undefined : Math.mi
 /** Everything has left this computer, and the server has not answered yet: no "100%" that goes on. */
 const arrived = computed(() => props.state === 'sending' && share.value !== undefined && share.value >= 1)
 const running = computed(() => !props.error && (props.state === 'sending' || props.state === 'checking'))
-const bytes = (count: number): string => formatBytes(count, locale.value)
+const bytes = (count: number, of = count): string => formatBytes(count, locale.value, of)
 const words = computed(() => {
   if (props.state === 'waiting') return t('ui.fileWaiting')
   if (props.state === 'checking') return t('ui.fileChecking')
   if (props.state !== 'sending') return props.detail ?? (props.size === undefined ? (extension.value || undefined) : bytes(props.size))
   if (arrived.value) return t('ui.fileArriving')
-  return share.value === undefined || props.size === undefined ? t('ui.uploading') : t('ui.fileSent', { sent: bytes(share.value * props.size), size: bytes(props.size) })
+  return share.value === undefined || props.size === undefined ? t('ui.uploading') : t('ui.fileSent', { sent: bytes(share.value * props.size, props.size), size: bytes(props.size) })
 })
 
 const tag = computed(() => (props.to ? RouterLink : props.href ? 'a' : props.onOpen ? 'button' : 'span'))
@@ -95,7 +95,6 @@ const press = computed(() => (props.to ? { to: props.to } : props.href ? { href:
         <slot v-if="!state" name="detail">{{ words }}</slot>
         <template v-else-if="state !== 'done'">{{ words }}</template>
         <template v-else><Icon name="check" size="sm" class="ui-file__tick" /><span>{{ t('ui.fileThere') }}</span></template>
-        <span v-if="state === 'sending' && share !== undefined && !arrived" class="ui-file__percent">{{ formatPercent(Math.floor(share * 100) / 100, locale) }}</span>
       </span>
       <Transition name="ui-swap"><span v-if="running" class="ui-file__lane"><ProgressBar class="ui-file__bar" :label="name" :value="state === 'checking' || arrived ? undefined : share" /></span></Transition>
     </span>
@@ -136,7 +135,6 @@ const press = computed(() => (props.to ? { to: props.to } : props.href ? { href:
 .ui-file__detail { display: flex; align-items: center; gap: var(--ui-space-1) var(--ui-space-2); min-width: 0; color: var(--ui-muted); font-size: var(--ui-text-xs); font-variant-numeric: tabular-nums lining-nums; }
 .ui-file__detail[data-kind="error"] { align-items: start; color: var(--ui-danger); line-height: 1.4; overflow-wrap: anywhere; }
 .ui-file__tick { color: var(--ui-success-ink); }
-.ui-file__percent { margin-inline-start: auto; color: var(--ui-ink); }
 .ui-file__actions { position: relative; display: flex; align-items: center; gap: var(--ui-space-1); }
 
 /* ---- a row: as high with a bar as without, so nothing moves when it is there ---- */
@@ -166,8 +164,9 @@ const press = computed(() => (props.to ? { to: props.to } : props.href ? { href:
 .ui-file[data-shape="tile"] .ui-file__lane { order: -1; margin-block: 0 calc(-1 * var(--_gap)); }
 .ui-file[data-shape="tile"] .ui-file__bar { position: absolute; inset-inline: var(--ui-space-2); inset-block-end: calc(2 * var(--ui-space-2)); box-shadow: 0 0 0 0.1875rem var(--ui-surface); background: linear-gradient(var(--ui-track), var(--ui-track)), var(--ui-surface); }
 .ui-file[data-shape="tile"] > .ui-file__actions { position: absolute; inset-block-start: var(--ui-space-1); inset-inline-end: var(--ui-space-1); }
-/* The type of a file that has no picture, on a small sheet of paper. */
+/* The type of a file that has no picture, on a small sheet of paper, in forced colours too. */
 .ui-file__sheet {
+  forced-color-adjust: none;
   display: grid;
   place-items: center;
   width: 3.5rem;
@@ -186,5 +185,5 @@ const press = computed(() => (props.to ? { to: props.to } : props.href ? { href:
   .ui-file:has(> .ui-file__words > :is(a, button).ui-file__name):hover .ui-file__name { text-decoration: underline; }
 }
 @media (pointer: coarse) { .ui-file[data-shape="row"] { min-height: 3.75rem; } }
-@media (forced-colors: active) { .ui-file[aria-current] { outline: 2px solid Highlight; } }
+@media (forced-colors: active) { .ui-file[aria-current][data-shape="row"], .ui-file[aria-current][data-shape="tile"] > .ui-file__picture { outline-color: Highlight; outline-style: solid; outline-width: 2px; } }
 </style>
