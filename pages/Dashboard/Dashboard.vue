@@ -145,7 +145,7 @@ const statusVariant: Record<OrderStatus, 'neutral' | 'accent' | 'success' | 'war
 </template>
 
 <style scoped>
-.dashboard__tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: var(--ui-space-4); }
+.dashboard__tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); gap: var(--ui-space-4); }
 /* A column never wider than the page: on a narrow phone one column takes what is there. */
 .dashboard__cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: var(--ui-space-4); align-items: start; }
 .dashboard__stack { display: grid; gap: var(--ui-space-3); }
