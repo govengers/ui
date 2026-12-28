@@ -1,5 +1,5 @@
-// The guided minute (specification, part 6), as far as there are views for it: from five late orders
-// to none. Each builder of a further view adds its steps here.
+// The guided minute (specification, part 6): from five late orders to none, through shortages, receiving, the
+// hall and sales. The figures it shows on the way are held by story.mounted.test.ts.
 import type { Story } from '../sample'
 import { messages } from './messages'
 

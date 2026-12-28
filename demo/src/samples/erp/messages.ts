@@ -1,4 +1,5 @@
-// Every text of the application itself. Names and notes of records are data and stay as they are.
+// Every text of the application itself. What a person wrote is data and stays as it is; the names of the
+// items are in data/catalogue.ts, in both languages.
 // A sentence with a date, a quantity or an operation in it gets them ready to read from words.ts.
 import { sales } from './sales/messages'
 import { production } from './production/messages'
