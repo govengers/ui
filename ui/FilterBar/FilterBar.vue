@@ -89,7 +89,9 @@ function back(): void {
 const focus = (): void => root.value?.querySelector<HTMLElement>('[data-action="filter"]')?.focus()
 // Before the next picture: a chip never stands in the row first and jumps then.
 watch([words, narrow], measure, { flush: 'post' })
-provide(filterBarKey, { narrow, chips, page, order, open, back, join, focus })
+const count = computed(() => new Intl.NumberFormat(locale.value).format(props.total ?? 0))
+const found = computed(() => (props.total == null ? undefined : props.noun ? `${count.value} ${props.noun}` : t('ui.resultCount', { n: count.value }, props.total)))
+provide(filterBarKey, { narrow, chips, page, found, order, open, back, join, focus })
 
 const orders = computed(() => props.orderBy?.filter(({ sortable }) => sortable !== false) ?? [])
 const ordered = computed(() => {
@@ -102,8 +104,7 @@ const more = computed(() => narrow.value && (orders.value.length > 0 || slots['d
 const name = computed(() => props.only?.name ?? t(orders.value.length > 0 ? 'ui.filterAndSort' : 'ui.filters'))
 const show = computed(() => {
   if (props.total == null) return t('ui.done')
-  const count = new Intl.NumberFormat(locale.value).format(props.total)
-  return props.total > 0 && props.noun ? t('ui.showWhat', { what: `${count} ${props.noun}` }) : t('ui.showResults', { n: count }, props.total)
+  return props.total > 0 && props.noun ? t('ui.showWhat', { what: found.value }) : t('ui.showResults', { n: count.value }, props.total)
 })
 
 function clearAll(): void {

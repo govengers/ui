@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // FacetSpan: a facet that is a time or an amount. Quick choices, and two fields for a span of one's own.
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DateField from '../../DateField/DateField.vue'
 import { dayOf, firstWeekday, type Day } from '../../dates'
@@ -9,7 +9,7 @@ import { useNow } from '../../now'
 import NumberField from '../../NumberField/NumberField.vue'
 import OptionList from '../../OptionList/OptionList.vue'
 import { useOptions } from '../../OptionList/options'
-import { calendarRange, dayPresets, inOrder, labelOf, rangeToDays, relativeRange, sameRange, type CalendarKey, type TimeRange } from '../RangePicker/range'
+import { calendarRange, dayPresets, labelOf, rangeToDays, relativeRange, sameRange, type CalendarKey, type TimeRange } from '../RangePicker/range'
 import { numbersText, type FacetClause, type FacetDefinition, type NumberRange } from './facets'
 
 const props = defineProps<{ facet: FacetDefinition; clause: FacetClause }>()
@@ -36,20 +36,32 @@ const list = useOptions(reactive({ options: computed(() => choices.value.map(({ 
   // The one that holds, pressed again, goes.
   take: ({ value }) => {
     const { current, days, numbers } = choices.value[Number(value)]!
+    typed.value = undefined
     put(current ? {} : { ...(days ? { days } : {}), ...(numbers ? { numbers } : {}) })
   },
 })
 onMounted(() => list.show())
 
-const days = computed(() => (props.clause.days ? rangeToDays(props.clause.days, now.value) : {}))
-function putDays(change: { from?: Day | null; to?: Day | null }): void {
-  const { from, to } = { from: days.value.from ?? null, to: days.value.to ?? null, ...change }
-  put({ days: inOrder({ from: from ?? '', to: to ?? '' }) })
+interface Ends<End> { from?: End | null | undefined; to?: End | null | undefined }
+/** Two ends that stand the wrong way round, "from 6000 to 5000", while somebody is on the way to the second one: nothing is asked for until they leave. */
+const typed = shallowRef<Ends<number | Day>>()
+const days = computed<Ends<Day>>(() => (typed.value as Ends<Day> | undefined) ?? (props.clause.days ? rangeToDays(props.clause.days, now.value) : {}))
+const numbers = computed<Ends<number>>(() => (typed.value as Ends<number> | undefined) ?? props.clause.numbers ?? {})
+function ask({ from, to }: Ends<number | Day>): void {
+  typed.value = undefined
+  if (props.facet.type === 'number') put({ numbers: { from: from ?? undefined, to: to ?? undefined } as NumberRange })
+  else put({ days: { from: (from as Day | null | undefined) ?? '', to: (to as Day | null | undefined) ?? '' } })
 }
-function putNumbers(change: NumberRange): void {
-  const { from, to } = { ...props.clause.numbers, ...change }
-  const turned = from !== undefined && to !== undefined && from > to
-  put({ numbers: turned ? { from: to, to: from } : { from, to } })
+function set(change: Ends<number | Day>): void {
+  const next = { ...(props.facet.type === 'number' ? numbers.value : days.value), ...change }
+  if (next.from != null && next.to != null && next.from > next.to) typed.value = next
+  else ask(next)
+}
+/** They have left both fields, or pressed Enter: then the ends change places. */
+async function settle(event: FocusEvent | KeyboardEvent): Promise<void> {
+  if (event instanceof FocusEvent && (event.currentTarget as Element).contains(event.relatedTarget as Node | null)) return
+  await nextTick()
+  if (typed.value) ask({ from: typed.value.to, to: typed.value.from })
 }
 
 const root = ref<HTMLElement | null>(null)
@@ -60,14 +72,14 @@ defineExpose({ focus: () => (choices.value.length > 0 ? rows.value?.focus() : ro
 <template>
   <div ref="root" class="ui-facet-span">
     <OptionList v-if="choices.length > 0" ref="rows" :list="list" :label="facet.label" keys="list" />
-    <div class="ui-facet-span__fields" role="group" :aria-label="facet.label">
+    <div class="ui-facet-span__fields" role="group" :aria-label="facet.label" @focusout="settle" @keydown.enter="settle">
       <template v-if="facet.type === 'number'">
-        <Field :label="t('ui.from')"><NumberField :model-value="clause.numbers?.from ?? null" name="from" :unit="facet.unit" :buttons="false" size="sm" block @change="putNumbers({ from: $event ?? undefined })" /></Field>
-        <Field :label="t('ui.to')"><NumberField :model-value="clause.numbers?.to ?? null" name="to" :unit="facet.unit" :buttons="false" size="sm" block @change="putNumbers({ to: $event ?? undefined })" /></Field>
+        <Field :label="t('ui.from')"><NumberField :model-value="numbers.from ?? null" name="from" :unit="facet.unit" :max-digits="facet.digits" :buttons="false" size="sm" block @change="set({ from: $event })" /></Field>
+        <Field :label="t('ui.to')"><NumberField :model-value="numbers.to ?? null" name="to" :unit="facet.unit" :max-digits="facet.digits" :buttons="false" size="sm" block @change="set({ to: $event })" /></Field>
       </template>
       <template v-else>
-        <Field :label="t('ui.from')"><DateField :model-value="days.from ?? null" name="from" size="sm" @update:model-value="putDays({ from: $event })" /></Field>
-        <Field :label="t('ui.to')"><DateField :model-value="days.to ?? null" name="to" size="sm" @update:model-value="putDays({ to: $event })" /></Field>
+        <Field :label="t('ui.from')"><DateField :model-value="days.from ?? null" name="from" size="sm" @update:model-value="set({ from: $event })" /></Field>
+        <Field :label="t('ui.to')"><DateField :model-value="days.to ?? null" name="to" size="sm" @update:model-value="set({ to: $event })" /></Field>
       </template>
     </div>
   </div>

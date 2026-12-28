@@ -11,7 +11,9 @@ import FacetPanel from './FacetPanel.vue'
 import { toFilterDocument, type FacetClause, type FacetDefinition } from './facets'
 
 const { locale } = useI18n()
-const money = (amount: number): string => formatCurrency(amount, locale.value, 'EUR', { maximumFractionDigits: 0 })
+const euros = (amount: number): string => formatCurrency(amount, locale.value, 'EUR')
+/** In a sentence nobody needs the cents of a round amount: "at least €5,000". */
+const short = (amount: number): string => formatCurrency(amount, locale.value, 'EUR', { maximumFractionDigits: Number.isInteger(amount) ? 0 : 2 })
 
 // Owners are ids in the records: the read of the users turns them into names.
 const users = useLiveList(live.users, { limit: 100 })
@@ -20,7 +22,7 @@ const facets = computed<FacetDefinition[]>(() => [
   { key: 'country', label: 'Country', short: true, labelOf: (code) => formatCountry(code, locale.value) },
   { key: 'owner', label: 'Looked after by', labelOf: (id) => ({ label: users.items.value.find((user) => user.id === id)?.name ?? id, avatar: true }) },
   { key: 'tags', label: 'Tags', array: true, none: 'No tags', values: [{ value: 'rental machine', label: 'Rental machine' }, { value: 'public sector', label: 'Public sector' }, { value: 'reseller', label: 'Reseller' }, { value: 'sample box', label: 'Sample box' }] },
-  { key: 'revenue', label: 'Revenue', type: 'number', unit: 'EUR', format: money, ranges: [{ to: 1000 }, { from: 1000, to: 5000 }, { from: 5000, to: 20000 }, { from: 20000 }] },
+  { key: 'revenue', label: 'Revenue', type: 'number', unit: 'EUR', digits: 2, format: short, ranges: [{ to: 1000 }, { from: 1000, to: 5000 }, { from: 5000, to: 20000 }, { from: 20000 }] },
   { key: 'createdAt', label: 'Customer since', type: 'date', presets: ['last30Days', 'thisQuarter', 'thisYear', 'lastYear'] },
 ])
 const columns: TableColumn[] = [
@@ -34,7 +36,7 @@ const columns: TableColumn[] = [
 function listOf(clauses: () => FacetClause[]) {
   const list = useLiveList(live.customers, { limit: 5, sort: ['-revenue'] })
   watchEffect(() => { list.filter.value = toFilterDocument(clauses(), { facets: facets.value }) as CustomersFilter })
-  return computed(() => ({ rows: list.items.value as Customer[], count: list.total.value === undefined ? '' : `${formatNumber(list.total.value ?? 0, locale.value)} customers` }))
+  return computed(() => ({ rows: list.items.value as Customer[], total: list.total.value, count: list.total.value === undefined ? '' : `${formatNumber(list.total.value ?? 0, locale.value)} customers` }))
 }
 const first = ref<FacetClause[]>([{ key: 'country', values: ['DE', 'AT'] }, { key: 'revenue', values: [], numbers: { from: 5000 } }])
 const firstList = listOf(() => first.value)
@@ -51,23 +53,23 @@ const single = ref<FacetClause[]>([])
   <section>
     <h2>Which customers bring the most</h2>
     <div class="list">
-      <FacetFilter v-model="first" :facets="facets" :distinct="live['customers.distinct']" />
+      <FacetFilter v-model="first" :facets="facets" :distinct="live['customers.distinct']" :total="firstList.total" noun="customers" />
       <Table :columns="columns" :rows="firstList.rows" row-key="id" caption="Customers">
         <template #cell-createdAt="{ row }">{{ formatDate(row.createdAt, locale) }}</template>
-        <template #cell-revenue="{ row }">{{ money(row.revenue) }}</template>
+        <template #cell-revenue="{ row }">{{ euros(row.revenue) }}</template>
       </Table>
       <p class="count">{{ firstList.count }}</p>
     </div>
   </section>
   <section>
     <h2>In the address: a link or the way back brings the filters along</h2>
-    <FacetFilter v-model="linked" :facets="facets" :distinct="live['customers.distinct']" sync-query />
+    <FacetFilter v-model="linked" :facets="facets" :distinct="live['customers.distinct']" :total="linkedList.total" noun="customers" sync-query />
     <p class="count">{{ linkedList.count }}</p>
   </section>
   <section>
     <h2>In a narrow panel, one button and a sheet</h2>
     <div class="narrow">
-      <FacetFilter v-model="narrow" :facets="facets" :distinct="live['customers.distinct']" />
+      <FacetFilter v-model="narrow" :facets="facets" :distinct="live['customers.distinct']" :total="narrowList.total" noun="customers" />
       <p class="count">{{ narrowList.count }}</p>
     </div>
   </section>
@@ -78,7 +80,7 @@ const single = ref<FacetClause[]>([])
       <div class="list">
         <Table :columns="columns" :rows="besideList.rows" row-key="id" caption="Customers">
           <template #cell-createdAt="{ row }">{{ formatDate(row.createdAt, locale) }}</template>
-          <template #cell-revenue="{ row }">{{ money(row.revenue) }}</template>
+          <template #cell-revenue="{ row }">{{ euros(row.revenue) }}</template>
         </Table>
         <p class="count">{{ besideList.count }}</p>
       </div>
@@ -96,5 +98,5 @@ const single = ref<FacetClause[]>([])
 .list > .count { margin: 0; }
 .narrow { max-width: 22rem; }
 .beside { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--ui-space-8); align-items: start; }
-@media (max-width: 48rem) { .beside { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 48rem) { .beside { grid-template-columns: minmax(0, 1fr); } .beside > :first-child { width: 100%; } }
 </style>

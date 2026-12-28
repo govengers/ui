@@ -26,6 +26,8 @@ export interface FacetValues {
   of: (key: string) => FacetValue[]
   /** Values come from the counts, and those are not here yet. */
   loading: (key: string) => boolean
+  /** The counts belong to another question: theirs is on its way. */
+  old: (key: string) => boolean
   /** The counts did not come. The values that are known can be ticked all the same. */
   error: (key: string) => Error | undefined
   retry: (key: string) => void
@@ -37,7 +39,7 @@ export interface FacetValues {
 
 interface DistinctQuery { field: string; filter?: FilterDocument | undefined }
 interface FacetsQuery { filter?: FilterDocument | undefined }
-interface Read { counts: () => readonly DistinctValue[] | undefined; error: () => ApiError | NetworkError | undefined; retry: () => void }
+interface Read { counts: () => readonly DistinctValue[] | undefined; stale: () => boolean; error: () => ApiError | NetworkError | undefined; retry: () => void }
 
 const orNone = (document: FilterDocument): FilterDocument | undefined => (Object.keys(document).length > 0 ? document : undefined)
 
@@ -51,15 +53,15 @@ export function useFacetValues(props: FacetSourceProps): FacetValues {
 
   const facetOf = (key: string): FacetDefinition | undefined => props.facets.find((facet) => facet.key === key)
   const counted = (facet: FacetDefinition | undefined): boolean => facet !== undefined && (facet.type ?? 'values') === 'values' && (props.facetsRead !== undefined || (props.distinct !== undefined && !facet.array))
-  let all: Pick<ReturnType<typeof useLive<FacetsQuery, object>>, 'data' | 'error' | 'retry'> | undefined
+  let all: Pick<ReturnType<typeof useLive<FacetsQuery, object>>, 'data' | 'stale' | 'error' | 'retry'> | undefined
 
   function start(key: string): Read {
     if (props.facetsRead) {
       const read = (all ??= useLive(props.facetsRead as LiveTarget<FacetsQuery, object>, () => ({ filter: orNone(toFilterDocument(props.modelValue, options())) }), { connection }))
-      return { counts: () => (read.data.value as Record<string, DistinctValue[] | undefined> | undefined)?.[key], error: () => read.error.value, retry: read.retry }
+      return { counts: () => (read.data.value as Record<string, DistinctValue[] | undefined> | undefined)?.[key], stale: () => read.stale.value, error: () => read.error.value, retry: read.retry }
     }
     const read = useLive(props.distinct as LiveTarget<DistinctQuery, DistinctValue[]>, () => ({ field: key, filter: orNone(documentWithout(props.modelValue, key, options())) }), { connection })
-    return { counts: () => read.data.value, error: () => read.error.value, retry: read.retry }
+    return { counts: () => read.data.value, stale: () => read.stale.value, error: () => read.error.value, retry: read.retry }
   }
 
   /** The last counts of a facet, and every value ever seen: it stays listed at 0, so the order never moves while counts change. */
@@ -73,11 +75,13 @@ export function useFacetValues(props: FacetSourceProps): FacetValues {
       if (now) last.set(key, now)
       const known = seen.get(key) ?? new Set<string>()
       seen.set(key, known)
-      const counts = now ?? last.get(key)
+      // Without an answer there are no numbers, rather than those of the question before.
+      const counts = reads.get(key)?.error() ? undefined : now ?? last.get(key)
       for (const entry of counts ?? []) if (entry.value != null) known.add(String(entry.value))
       return facetValues(facet, counts, known, props.modelValue.find((clause) => clause.key === key)?.values ?? [])
     },
     loading: (key) => counted(facetOf(key)) && !facetOf(key)!.values && !last.has(key) && reads.get(key)?.counts() === undefined && reads.get(key)?.error() === undefined,
+    old: (key) => reads.get(key)?.stale() === true && last.has(key) && reads.get(key)?.error() === undefined,
     error: (key) => reads.get(key)?.error(),
     retry: (key) => reads.get(key)?.retry(),
     read(key) {

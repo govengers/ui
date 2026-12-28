@@ -66,7 +66,7 @@ defineExpose({ open })
     <template #trigger="{ toggle, expanded }">
       <Button data-action="filter" v-bind="expanded" @click="toggle"><template #icon><Icon name="funnel" /></template>{{ name }}</Button>
     </template>
-    <FacetMenu v-if="opened" ref="menu" v-model:active="active" :facets="facets" :clauses="modelValue" :values="values" @change="change" />
+    <FacetMenu v-if="opened" ref="menu" v-model:active="active" :facets="facets" :clauses="modelValue" :values="values" :found="bar.found.value" @change="change" />
   </Popover>
   <Teleport v-if="bar.chips.value" :to="bar.chips.value">
     <FilterChip v-for="{ facet, words, all } in chips" :key="facet.key" :data-facet="facet.key" :name="facet.label" :words="words" :title="all" @open="open(facet.key)" @remove="remove(facet.key)" />

@@ -127,6 +127,12 @@ describe('a time and an amount', () => {
     expect(toQuery(clauses)).toEqual({ revenue: '-20..5000.5', createdAt: 'thisMonth' })
     expect(fromQuery({ revenue: '-20..5000.5' }, [revenue])).toEqual([clauses[0]!])
     expect(fromQuery({ createdAt: 'thisMonth' }, [created])[0]?.days?.calendar).toBe('thisMonth')
+    // "This week" begins where the reader's week begins, as it did when it was chosen.
+    const began = (firstDay?: 1 | 7): number | undefined => {
+      const days = fromQuery({ createdAt: 'thisWeek' }, [created], firstDay)[0]?.days
+      return days && 'from' in days ? new Date(`${days.from}T12:00:00`).getDay() : undefined
+    }
+    expect([began(), began(7)]).toEqual([1, 0])
     expect(fromQuery({ revenue: '..5000' }, [revenue])).toEqual([{ key: 'revenue', values: [], numbers: { to: 5000 } }])
     for (const broken of ['..', '12', 'a..b', '1..2..3', '']) expect(fromQuery({ revenue: broken, createdAt: broken }, [revenue, created])).toEqual([])
   })

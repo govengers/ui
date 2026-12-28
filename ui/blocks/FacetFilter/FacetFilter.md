@@ -13,7 +13,7 @@ laws: [choice-overload, hicks-law, law-of-common-region, teslers-law, working-me
 # FacetFilter
 
 One button opens everything a list can be narrowed by (D31): the facets at the left, at the right the values of
-one to tick, each with how many rows it would bring. A facet can also be a time or an amount, with quick choices and two
+one to tick, each with how many rows it would bring, and at the foot how many rows are left, for the menu lies on the list. A facet can also be a time or an amount, with quick choices and two
 fields. What is set stands beside the button as chips, "Status is Active or On hold": a press on the words changes it,
 the cross takes it away, from two on "Clear all" takes all. OR inside a facet, AND across facets, "Exclude these" for
 everything but the ticked.
@@ -40,7 +40,7 @@ opens at once. `FacetPanel.vue` shows the `short` facets open beside a list inst
 |------|------|-----|
 | this card | always | the contract |
 | `facets.ts` | always | the definitions, the clauses, the filter document |
-| `FacetFilter.vue`, `FacetControl.vue`, `FacetMenu.vue`, `FacetPane.vue`, `FacetTicks.vue`, `FacetSpan.vue`, `FacetPanel.vue`, `useFacetValues.ts` | to change it | the button and chips, the menu, one facet, its values or its span, the panel, the counts |
+| `FacetFilter.vue`, `FacetControl.vue`, `FacetMenu.vue`, `FacetPane.vue`, `FacetTicks.vue`, `FacetSpan.vue`, `FacetFailed.vue`, `FacetPanel.vue`, `useFacetValues.ts` | to change it | the button and chips, the menu, one facet, its values or its span, what did not come, the panel, the counts |
 | the card of `FilterBar` | when it stands in a bar of your own | where chips and rows go |
 | `@/api/runtime`, `@/api/vue` types named under "With livewire" | when wiring it | the descriptor props |
 
@@ -61,6 +61,7 @@ Do not load:
 | `facetsRead` | a facets read | none | one read answering `{ [key]: DistinctValue[] }`; wins over `distinct` |
 | `baseFilter` | `FilterDocument` | none | a tab's or page's fixed clauses, ANDed into the counts, never a chip |
 | `search` | `string` | none | the page's search text, merged into the counts |
+| `total`, `noun` | `number`, `string` | none | how many rows the list has now and what they are, in the form that fits the number: "38 customers", at the foot of the menu. A SearchTable around it says it by itself |
 | `syncQuery` | `boolean` | `false` | in the address and from it: `?status=active,onHold`, `?tags.not=trial`, `?created=thisMonth`, `?revenue=1000..5000`, `?owner=%none` |
 
 `FacetDefinition` (from `facets.ts`):
@@ -74,16 +75,16 @@ Do not load:
 | `none` | what it is called when a row has no value, "Nobody", "No tags": it stands first and can be ticked like one (`isNull`, for a list `isEmpty`). With it "is not Jonas" keeps the rows of nobody, which a database leaves out |
 | `array` | the field is a list: "is" becomes `hasAny`, "is not" `not hasAny` |
 | `presets` | `date`: the quick choices, by the names of RangePicker's `range.ts` |
-| `ranges`, `format`, `unit` | `number`: `{ from?, to? }[]` as quick choices, how an amount is written, what stands behind it in the fields |
+| `ranges`, `format`, `unit`, `digits` | `number`: `{ from?, to? }[]` as quick choices, how an amount is written, what stands behind it in the fields, how many digits after the point can be typed there (none) |
 | `short` | it stands in a `FacetPanel` |
 
 `FacetClause`: `{ key, values, negate?, days?, numbers? }`; `values` is empty for a time and an amount, and holds `noValue` for the rows without one. `facets.ts` also
 exports what a page needs around the block: `toFilterDocument(clauses, { base, search, facets })` (the list's filter
 document), `documentWithout(clauses, key, options)`, `chipText(facet, clause, t, locale)`, `withClause(clauses, clause)`,
-`isSet(clause)`, `toQuery(clauses)`, `fromQuery(query, facets)`, `patchOf(clauses, facets)`, `withQuery(query, clauses, facets)`.
+`isSet(clause)`, `toQuery(clauses)`, `fromQuery(query, facets, firstWeekday(locale))`, `patchOf(clauses, facets)`, `withQuery(query, clauses, facets)`.
 
-`FacetPanel` takes the same props except `syncQuery` and the same v-model. It shows the first six values of a facet and
-every ticked one, the rest behind "Show 4 more"; its Clear takes away only its own facets.
+`FacetPanel` takes the same props except `syncQuery`, `total` and `noun` and the same v-model. It shows the first six values of a facet and
+every ticked one, the rest behind "Show 4 more", and says when values are on their way, did not come or are none; its Clear takes away only its own facets.
 
 ## Slots
 
@@ -120,7 +121,8 @@ watchEffect(() => { list.filter.value = toFilterDocument(clauses.value, { facets
 - `facetsRead`: one read under the whole document; the server counts each facet without its own clauses (the demo's
   `live.customerFacets`). Use it when the app declares one.
 - The cast to the generated filter type is the page's: the block knows fields only as strings.
-- Counts that do not come are said under the values, which can be ticked all the same.
+- Counts on their way pale after a moment. Those that do not come are said under the values, which can be ticked all the same and have no
+  numbers then: those of the question before would be wrong.
 
 ## Keys
 
@@ -139,7 +141,7 @@ The menu grows out of its button, a page of the sheet comes from its side. Value
 ## Texts
 
 `ui.filters`, `ui.excludeThese`, `ui.clear`, `ui.is`, `ui.isNot`, `ui.andMore`, `ui.atLeast`, `ui.atMost`, `ui.timeToTime`,
-`ui.from`, `ui.to`, `ui.showMore`, `ui.countsFailed`, `ui.valuesFailed`, `ui.retry`, and those of RangePicker for the names of a time.
+`ui.from`, `ui.to`, `ui.showMore`, `ui.countsFailed`, `ui.valuesFailed`, `ui.noOptions`, `ui.loading`, `ui.resultCount`, `ui.retry`, and those of RangePicker for the names of a time.
 
 ## Agent
 
@@ -156,4 +158,6 @@ by its sentence. Clauses are plain data: an agent sets the v-model or the addres
   written only once somebody changes it.
 - The chip reads "or" between values (`Intl.ListFormat`), which is what OR inside a facet means.
 - A row without a value brings none of the values and, without `none`, nobody hears of it: say `none` wherever a field may be empty.
-- A day is taken whole, and both ends of an amount belong to it. Typed the wrong way round they change places.
+- A day is taken whole, and both ends of an amount belong to it. Typed the wrong way round they change places, but only
+  when somebody has left both fields: from "1,000 to 5,000" the way to "6,000 to 8,000" goes by "6,000 to 5,000".
+- "Exclude these" holds while the last value is taken out and another ticked, as long as the menu is open.

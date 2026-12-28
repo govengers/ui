@@ -20,6 +20,8 @@ export interface FilterBarContext {
   back: () => void
   /** Until the piece that called it is gone. Call it in `setup`. */
   join: (narrowing: Narrowing) => void
+  /** How many records are left, in words: "38 customers". */
+  found: Readonly<Ref<string | undefined>>
   /** What the list is in the order of. */
   order: Readonly<Ref<Order | null>>
   /** The keyboard goes to the button that opens the filters: what had it is gone. */

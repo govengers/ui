@@ -16,11 +16,16 @@ import { fromQuery, patchOf, toQuery, type FacetClause } from './facets'
 import type { FacetSourceProps } from './useFacetValues'
 
 const props = defineProps<FacetSourceProps & {
+  /** Without a FilterBar around it: how many records are left, said in the menu and on the button that closes the sheet. */
+  total?: number | null | undefined
+  /** What is counted, in the form that fits `total`: "customers". */
+  noun?: string | undefined
   /** Keep the clauses in the address and follow it: `?status=active,onHold`, `?tags.not=trial`, `?created=thisMonth`, `?revenue=1000..5000`. */
   syncQuery?: boolean
 }>()
 const emit = defineEmits<{ 'update:modelValue': [clauses: FacetClause[]] }>()
 
+const { locale } = useI18n()
 /** Without a bar around it, it is one by itself. */
 const bar = useFilterBar()
 const control = ref<InstanceType<typeof FacetControl> | null>(null)
@@ -29,13 +34,13 @@ defineExpose({
   open: (key?: string) => control.value?.open(key),
 })
 const bound = computed(() => {
-  const { syncQuery: _, ...own } = props
+  const { syncQuery: _, total: __, noun: ___, ...own } = props
   return { ...own, 'onUpdate:modelValue': (clauses: FacetClause[]) => emit('update:modelValue', clauses) }
 })
 
 if (props.syncQuery) {
   const { query, write } = useAddress()
-  const read = (): FacetClause[] => fromQuery(query.value, props.facets)
+  const read = (): FacetClause[] => fromQuery(query.value, props.facets, firstWeekday(locale.value))
   // The address has the facets in the order of their definitions, the chips in the order they were set.
   const text = (clauses: readonly FacetClause[]): string => JSON.stringify(Object.entries(toQuery(clauses)).sort())
   // The address wins on load when it names a facet; one without means the initial v-model.
@@ -47,7 +52,6 @@ if (props.syncQuery) {
 }
 
 // "This month" is another month after midnight of the 31st: a list that stays open goes along.
-const { locale } = useI18n()
 const now = useNow()
 watch(() => dayOf(now.value), (today) => {
   const moved = props.modelValue.map((clause) => (clause.days?.calendar ? { ...clause, days: calendarRange(clause.days.calendar, today, firstWeekday(locale.value)) } : clause))
@@ -57,5 +61,5 @@ watch(() => dayOf(now.value), (today) => {
 
 <template>
   <FacetControl v-if="bar" ref="control" v-bind="bound" />
-  <FilterBar v-else class="ui-facet-filter" :only="facets.length === 1 ? { id: facets[0]!.key, name: facets[0]!.label } : undefined"><FacetControl ref="control" v-bind="bound" /></FilterBar>
+  <FilterBar v-else class="ui-facet-filter" :total="total" :noun="noun" :only="facets.length === 1 ? { id: facets[0]!.key, name: facets[0]!.label } : undefined"><FacetControl ref="control" v-bind="bound" /></FilterBar>
 </template>

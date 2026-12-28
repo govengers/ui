@@ -4,10 +4,13 @@ import { afterEach, beforeEach, expect, test } from 'bun:test'
 import { defineComponent, h, ref } from 'vue'
 import { useRouter, type Router } from 'vue-router'
 import { live } from '@/fake/api'
+import { createFakeEngine } from '@/fake/engine'
+import { starter } from '@/fake/starter'
 import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
 import { usePopovers } from '../../../scripts/test/popover'
 import { setClock } from '../../now'
 import FacetFilter from './FacetFilter.vue'
+import FacetPanel from './FacetPanel.vue'
 import { toQuery, type FacetClause, type FacetDefinition } from './facets'
 
 usePopovers()
@@ -136,20 +139,74 @@ test('"this month" goes along with the calendar', async () => {
   expect(view.clauses.value[0]?.days).toEqual({ from: '2027-01-01', to: '2027-01-31', calendar: 'thisMonth' })
 })
 
-test('an amount typed the wrong way round is put in order', async () => {
-  const view = await open()
+/** Types into one end of a span and goes on to `next`, or away from both. */
+async function type(view: Mounted, name: 'from' | 'to', text: string, next?: 'from' | 'to'): Promise<void> {
+  const field = view.root.querySelector<HTMLInputElement>(`[name="${name}"]`)!
+  field.focus()
+  field.value = text
+  field.dispatchEvent(new Event('input', { bubbles: true }))
+  await settle(1)
+  if (next) view.root.querySelector<HTMLInputElement>(`[name="${next}"]`)!.focus()
+  else field.blur()
+  await settle(1)
+}
+
+test('an amount typed the wrong way round is put in order, once somebody has left both ends', async () => {
+  const view = await open([{ key: 'revenue', values: [], numbers: { from: 1000, to: 5000 } }])
   await press(view, '[data-action="filter"]')
   await press(view, '[data-facet="revenue"]')
-  for (const [name, text] of [['from', '5000'], ['to', '200']] as const) {
-    const field = view.root.querySelector<HTMLInputElement>(`[name="${name}"]`)!
-    field.focus()
-    field.value = text
-    field.dispatchEvent(new Event('input', { bubbles: true }))
-    await settle(1)
-    field.blur()
-    await settle(1)
+  await type(view, 'from', '6000', 'to')
+  expect(toQuery(view.clauses.value)).toEqual({ revenue: '1000..5000' })
+  await type(view, 'to', '8000')
+  expect(toQuery(view.clauses.value)).toEqual({ revenue: '6000..8000' })
+  await type(view, 'to', '200')
+  expect(toQuery(view.clauses.value)).toEqual({ revenue: '200..6000' })
+})
+
+test('"Exclude these" stays while the last value is changed for another', async () => {
+  const view = await open([{ key: 'status', values: ['active'], negate: true }])
+  await press(view, '[data-action="filter"]')
+  await press(view, '[data-value="active"]')
+  expect(view.clauses.value).toEqual([])
+  await press(view, '[data-value="onHold"]')
+  expect(chips(view)).toEqual(['Status is not On hold'])
+})
+
+test('without an answer there are no numbers, rather than those of the question before', async () => {
+  const view = await open()
+  await press(view, '[data-action="filter"]')
+  const count = (): string | null | undefined => view.root.querySelector('[data-value="active"] .ui-facet-ticks__count')?.textContent
+  expect(count()).toMatch(/^\d+$/)
+  await press(view, '[data-action="filter"]')
+  view.engine.show('error')
+  await press(view, '[data-action="filter"]')
+  expect([count(), view.root.querySelector('[role="alert"]')?.textContent?.includes('The numbers could not be loaded.')]).toEqual([undefined, true])
+})
+
+test('how many rows are left is said in the menu, which lies on them', async () => {
+  const view = await open([], '/', { total: 1, noun: 'customer' })
+  await press(view, '[data-action="filter"]')
+  expect(view.root.querySelector('.ui-facet-menu__found')?.textContent).toBe('1 customer')
+})
+
+test('the panel beside a list says that it waits, that nothing came, and that there is nothing', async () => {
+  const country = facets.filter(({ key }) => key === 'country').map((facet) => ({ ...facet, short: true }))
+  const show = (mode: 'normal' | 'slow' | 'error', baseFilter?: object): Mounted => {
+    const engine = createFakeEngine(starter, { latency: 0 })
+    engine.show(mode)
+    return mount(FacetPanel, () => ({ facets: country, modelValue: [], distinct: live['customers.distinct'], baseFilter }), {}, engine)
   }
-  expect(toQuery(view.clauses.value)).toEqual({ revenue: '200..5000' })
+  const slow = show('slow')
+  await settle()
+  expect(slow.root.querySelector('.ui-facet-panel__waiting')?.getAttribute('aria-label')).toBe('Loading')
+  slow.unmount()
+  const failed = show('error')
+  await settle()
+  expect(failed.root.querySelector('[role="alert"]')?.textContent).toContain('The values could not be loaded.')
+  failed.unmount()
+  const none = show('normal', { where: { field: 'name', op: 'eq', value: 'nobody has this name' } })
+  await settle()
+  expect(none.root.querySelector('.ui-facet-panel__nothing')).not.toBeNull()
 })
 
 test('in a narrow place every facet is a row of the sheet with its own page, and the chips stay outside', async () => {

@@ -8,7 +8,7 @@ import { isSet, type FacetClause, type FacetDefinition } from './facets'
 import FacetPane from './FacetPane.vue'
 import type { FacetValues } from './useFacetValues'
 
-const props = defineProps<{ facets: readonly FacetDefinition[]; clauses: readonly FacetClause[]; values: FacetValues }>()
+const props = defineProps<{ facets: readonly FacetDefinition[]; clauses: readonly FacetClause[]; values: FacetValues; /** "38 customers": what is left of the list, which lies under the menu. */ found?: string | undefined }>()
 const emit = defineEmits<{ change: [clause: FacetClause] }>()
 const active = defineModel<string>('active', { required: true })
 const { t } = useI18n()
@@ -38,22 +38,25 @@ defineExpose({ focus: focusPane })
 
 <template>
   <div class="ui-facet-menu" :data-single="facets.length === 1 || undefined">
-    <div v-if="facets.length > 1" ref="tabs" class="ui-facet-menu__facets" role="tablist" aria-orientation="vertical" :aria-label="t('ui.filters')" @keydown="onKeydown">
-      <button v-for="item in facets" :id="`${id}-${item.key}`" :key="item.key" type="button" role="tab" class="ui-facet-menu__facet" :aria-selected="item === facet" :aria-controls="`${id}-pane`" :tabindex="item === facet ? 0 : -1" :data-facet="item.key" @click="active = item.key">
-        <span class="ui-facet-menu__label">{{ item.label }}</span><span v-if="set(item.key)" class="ui-facet-menu__set">{{ set(item.key) }}</span>
-      </button>
+    <div v-if="facets.length > 1" class="ui-facet-menu__side">
+      <div ref="tabs" class="ui-facet-menu__facets" role="tablist" aria-orientation="vertical" :aria-label="t('ui.filters')" @keydown="onKeydown">
+        <button v-for="item in facets" :id="`${id}-${item.key}`" :key="item.key" type="button" role="tab" class="ui-facet-menu__facet" :aria-selected="item === facet" :aria-controls="`${id}-pane`" :tabindex="item === facet ? 0 : -1" :data-facet="item.key" @click="active = item.key">
+          <span class="ui-facet-menu__label">{{ item.label }}</span><span v-if="set(item.key)" class="ui-facet-menu__set">{{ set(item.key) }}</span>
+        </button>
+      </div>
+      <p v-if="found" class="ui-facet-menu__found" role="status">{{ found }}</p>
     </div>
     <FacetPane v-if="facet" :id="`${id}-pane`" :key="facet.key" ref="pane" class="ui-facet-menu__pane" :role="facets.length > 1 ? 'tabpanel' : undefined" :aria-labelledby="facets.length > 1 ? `${id}-${facet.key}` : undefined" :facet="facet" :clauses="clauses" :values="values" @change="emit('change', $event)" />
   </div>
 </template>
 
 <style scoped>
-.ui-facet-menu { display: grid; grid-template-columns: minmax(10rem, max-content) 20.5rem; min-height: 21rem; }
-.ui-facet-menu[data-single] { grid-template-columns: 20.5rem; min-height: 0; }
-/* Values fill the pane, however high a row is in a look; the pane is as high as the facets beside it and no higher. */
-.ui-facet-menu:not([data-single]) > .ui-facet-menu__pane:has(.ui-facet-ticks) { height: 0; min-height: 100%; }
-.ui-facet-menu:not([data-single]) > .ui-facet-menu__pane :deep(.ui-facet-ticks .ui-option-list__rows) { max-height: 100%; }
-.ui-facet-menu__facets { display: flex; flex-direction: column; gap: var(--ui-border-width); max-width: 14rem; padding: var(--ui-space-1); border-inline-end: var(--ui-border-width) solid var(--ui-divider); }
+.ui-facet-menu { display: grid; grid-template-columns: minmax(10rem, max-content) 20.5rem; }
+.ui-facet-menu[data-single] { grid-template-columns: 20.5rem; }
+/* A long list is as high whatever is searched for, and higher where the facets beside it are: it goes on down to the foot. */
+.ui-facet-menu__pane :deep(.ui-facet-ticks .ui-option-list__search ~ .ui-option-list__rows) { flex: 1 1 0; min-height: calc(var(--ui-option-h) * 7.55 + var(--ui-space-1)); max-height: 100%; }
+.ui-facet-menu__side { display: flex; flex-direction: column; max-width: 14rem; border-inline-end: var(--ui-border-width) solid var(--ui-divider); }
+.ui-facet-menu__facets { display: flex; flex-direction: column; gap: var(--ui-border-width); padding: var(--ui-space-1); }
 .ui-facet-menu__facet {
   display: flex;
   align-items: center;
@@ -76,6 +79,8 @@ defineExpose({ focus: focusPane })
   .ui-facet-menu__facet[aria-selected="true"] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
 }
 .ui-facet-menu__facet:focus-visible { outline-offset: calc(var(--ui-border-width) * -2); }
+/* On the line of the foot across from it. */
+.ui-facet-menu__found { display: flex; align-items: center; min-height: var(--ui-control-h); margin-block: auto 0; padding-inline: calc(var(--ui-space-3) + var(--ui-space-1)); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); font-variant-numeric: tabular-nums; }
 .ui-facet-menu__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-facet-menu__set { color: var(--ui-muted); font-variant-numeric: tabular-nums; }
 [aria-selected="true"] > .ui-facet-menu__set { color: inherit; }

@@ -3,12 +3,11 @@
 // over them when there are more than seven.
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import Button from '../../Button/Button.vue'
-import Icon from '../../Icon/Icon.vue'
 import { highlight } from '../../listbox'
 import OptionList from '../../OptionList/OptionList.vue'
 import { fewOptions, useOptions } from '../../OptionList/options'
 import Skeleton from '../../Skeleton/Skeleton.vue'
+import FacetFailed from './FacetFailed.vue'
 import { toggleValue, type FacetClause, type FacetDefinition } from './facets'
 import type { FacetValues } from './useFacetValues'
 
@@ -45,20 +44,17 @@ watch(rows, (there) => {
 </script>
 
 <template>
-  <div class="ui-facet-ticks">
+  <div class="ui-facet-ticks" :aria-busy="values.old(facet.key) || undefined">
     <div v-if="values.loading(facet.key)" class="ui-facet-ticks__waiting" role="status" :aria-label="t('ui.loading')">
       <Skeleton v-for="width in ['58%', '74%', '46%', '66%']" :key="width" :width="width" />
     </div>
     <OptionList v-else-if="options.length > 0 || !values.error(facet.key)" ref="rows" :list="list" :label="facet.label" several :keys="options.length > fewOptions ? 'search' : 'list'">
       <template #option="{ option }">
         <span class="ui-facet-ticks__label" :data-none="counts.get(String(option.value)) === 0 || undefined"><template v-for="(run, nth) in highlight(option.label, list.asked.value)" :key="nth"><mark v-if="run.match" class="ui-facet-ticks__match">{{ run.text }}</mark><template v-else>{{ run.text }}</template></template></span>
-        <span v-if="counts.get(String(option.value)) !== undefined" class="ui-facet-ticks__count">{{ number(counts.get(String(option.value))!) }}</span>
+        <span v-if="counts.get(String(option.value)) !== undefined" class="ui-facet-ticks__count" :data-old="values.old(facet.key) || undefined">{{ number(counts.get(String(option.value))!) }}</span>
       </template>
     </OptionList>
-    <div v-if="values.error(facet.key)" class="ui-facet-ticks__failed" role="alert">
-      <Icon name="circle-exclamation-point" size="sm" /><span>{{ t(options.length > 0 ? 'ui.countsFailed' : 'ui.valuesFailed') }}</span>
-      <Button size="sm" @click="values.retry(facet.key)">{{ t('ui.retry') }}</Button>
-    </div>
+    <FacetFailed v-if="values.error(facet.key)" class="ui-facet-ticks__failed" :known="options.length > 0" @retry="values.retry(facet.key)" />
   </div>
 </template>
 
@@ -69,8 +65,8 @@ watch(rows, (there) => {
 /* A value that brings nothing stays in its place and steps back. */
 .ui-facet-ticks__label[data-none] { color: var(--ui-muted); }
 .ui-facet-ticks__match { background: none; color: inherit; font-weight: var(--ui-weight-semibold); }
-.ui-facet-ticks__count { flex: none; color: var(--ui-muted); font-variant-numeric: tabular-nums; }
-.ui-facet-ticks__failed { display: flex; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-2) var(--ui-space-3); border-block-start: var(--ui-border-width) solid var(--ui-divider); line-height: var(--ui-leading-tight); }
-.ui-facet-ticks__failed > :first-child { color: var(--ui-danger); }
-.ui-facet-ticks__failed > span { flex: 1; }
+.ui-facet-ticks__count { flex: none; color: var(--ui-muted); font-variant-numeric: tabular-nums; transition: opacity var(--ui-duration-fast) var(--ui-ease); }
+/* A number for another question steps back while its own is on the way, and only when that takes long. */
+.ui-facet-ticks__count[data-old] { opacity: 0.4; transition-delay: var(--ui-loading-delay); }
+.ui-facet-ticks__failed { padding: var(--ui-space-2) var(--ui-space-3); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 </style>

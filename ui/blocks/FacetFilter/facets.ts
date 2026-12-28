@@ -2,6 +2,7 @@
 // text and URL query out. OR inside a facet, AND across facets; "is not" per clause. Besides values to
 // tick, a facet can be a time (RangePicker's ranges) or an amount.
 import type { DistinctValue, SearchableFilterDocument } from '@/api/runtime'
+import type { Weekday } from '../../dates'
 import { inSentence } from '../../format'
 import type { ListOption } from '../../listbox'
 import { fromQuery as daysFromQuery, labelOf, rangeToConditions, toQuery as daysToQuery, type RangePreset, type TimeCondition, type TimeRange } from '../RangePicker/range'
@@ -42,6 +43,8 @@ export interface FacetDefinition {
   format?: ((value: number) => string) | undefined
   /** number: what stands behind the figure in the fields. */
   unit?: string | undefined
+  /** number: decimals that can be typed, 2 for cents; whole numbers without it. `format` has to show them, too. */
+  digits?: number | undefined
 }
 
 /** Stands among the values of a clause for the rows that have none (`none` of the facet). */
@@ -216,8 +219,8 @@ function numbersFrom(text: string): NumberRange | undefined {
   return from === undefined && to === undefined ? undefined : { ...(from === undefined ? {} : { from: Number(from) }), ...(to === undefined ? {} : { to: Number(to) }) }
 }
 
-/** The clauses a URL query names, in facet order; keys that are no facet are ignored, and so is what a facet cannot be. */
-export function fromQuery(query: Readonly<Record<string, unknown>>, facets: readonly FacetDefinition[]): FacetClause[] {
+/** The clauses a URL query names, in facet order; keys that are no facet are ignored, and so is what a facet cannot be. `firstDay`: where `thisWeek` begins, `firstWeekday(locale)`. */
+export function fromQuery(query: Readonly<Record<string, unknown>>, facets: readonly FacetDefinition[], firstDay: Weekday = 1): FacetClause[] {
   return facets.flatMap((facet): FacetClause[] => {
     const read = (key: string): string => {
       const text = [query[key]].flat()[0]
@@ -225,7 +228,7 @@ export function fromQuery(query: Readonly<Record<string, unknown>>, facets: read
     }
     const text = read(facet.key)
     if (facet.type === 'date') {
-      const days = daysFromQuery(text)
+      const days = daysFromQuery(text, undefined, firstDay)
       return days ? [{ key: facet.key, values: [], days }] : []
     }
     if (facet.type === 'number') {
