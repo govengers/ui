@@ -7,12 +7,12 @@ import { computed, useAttrs } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
-import Menu, { type MenuItem } from '../Menu/Menu.vue'
+import Menu, { type MenuEntry } from '../Menu/Menu.vue'
 
 defineOptions({ inheritAttrs: false })
 withDefaults(defineProps<{
   /** The other ways, in Menu's own form. Without any it is a Button. */
-  items: MenuItem[]
+  items: readonly MenuEntry[]
   variant?: 'primary' | 'secondary' | undefined
   size?: 'sm' | 'md' | 'lg' | undefined
   type?: 'button' | 'submit' | undefined

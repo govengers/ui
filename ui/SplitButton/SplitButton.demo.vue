@@ -25,14 +25,14 @@ function issue(then: string) {
   void submit()
 }
 const ways: MenuItem[] = [
-  { label: 'Issue and write another', icon: 'plus', action: 'issueInvoice', run: () => issue('The next one is open.') },
-  { label: 'Issue without sending', icon: 'file-check', action: 'issueInvoice', run: () => issue('Nothing was sent.') },
+  { label: 'Issue and write another', hint: 'Sends it, then opens the next for the same customer', action: 'issueInvoice', run: () => issue('It is on its way, and the next one is open.') },
+  { label: 'Issue without sending', hint: 'It gets its number, you hand it over yourself', action: 'issueInvoice', run: () => issue('Nothing was sent.') },
 ]
 
 const closed = ref('')
 const reasons: MenuItem[] = [
-  { label: 'Close as duplicate', icon: 'copy', action: 'closeIssue', run: () => { closed.value = 'Closed as duplicate.' } },
-  { label: 'Close, will not be done', icon: 'ban', action: 'closeIssue', run: () => { closed.value = 'Closed, will not be done.' } },
+  { label: 'Close as duplicate', action: 'closeIssue', run: () => { closed.value = 'Closed as duplicate.' } },
+  { label: 'Close, will not be done', action: 'closeIssue', run: () => { closed.value = 'Closed, will not be done.' } },
 ]
 </script>
 

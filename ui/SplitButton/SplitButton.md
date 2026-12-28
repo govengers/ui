@@ -49,7 +49,7 @@ Do not load:
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `items` | `MenuItem[]` | required | the other ways: `label`, `icon`, `action`, `run`. Without any it is a plain Button |
+| `items` | `MenuEntry[]` | required | the other ways, as Menu takes them: `label`, `hint` (what is different), `action`, `run`. Without any it is a plain Button |
 | `variant` | `primary \| secondary` | `primary` | |
 | `size` | `sm \| md \| lg` | `md` | Button's |
 | `type` | `button \| submit` | `button` | of the main one; a way in the menu calls its `run` |
