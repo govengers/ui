@@ -52,4 +52,5 @@ const write = (): void => void router.push(addressOf({ conversation: openDirect(
 .who { display: flex; gap: var(--ui-space-3); margin-block-end: var(--ui-space-4); font-weight: var(--ui-weight-normal); }
 .who strong { font-size: var(--ui-text-md); }
 .who p { margin: 0; color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
+@media (pointer: coarse) { button.name { position: relative; } button.name::after { content: ""; position: absolute; inset: calc(var(--ui-space-4) * -1) calc(var(--ui-space-2) * -1) calc(var(--ui-space-3) * -1); } }
 </style>

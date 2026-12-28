@@ -94,7 +94,7 @@ useShortcuts(() => t('chat.keys.list'), () => [
       <CatchUpList v-show="!alone || !place" ref="list" class="list" :triage="triage" :loading="loading" @write="talk?.write()" />
       <div v-if="loading.state.value === 'loading'" v-show="!alone" class="talk coming"><Skeleton shape="row" :count="4" /></div>
       <Talk
-        v-else-if="place" ref="talk" class="talk" :place="place" :loading="reading" :new-from="newFrom"
+        v-else-if="place" ref="talk" class="talk" :place="place" :loading="reading" :new-from="newFrom" :heading="alone"
         :send-options="waits ? [{ label: t('chat.talk.sendDone'), icon: 'check', action: 'sendMessage', run: () => void sendAndFinish() }] : undefined"
         @read="newFrom = undefined" @unread="unread"
       >
