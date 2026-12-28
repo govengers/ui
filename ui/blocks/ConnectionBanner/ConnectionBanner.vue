@@ -134,7 +134,9 @@ async function run(): Promise<void> {
   padding: var(--ui-space-2) var(--ui-space-2) var(--ui-space-2) var(--ui-space-4);
   border: var(--ui-border-width) solid var(--ui-raised-line);
   border-radius: var(--ui-radius-card);
-  background: var(--ui-raised);
+  /* The board of a Banner in a look that has one, as a Toast. */
+  color-scheme: var(--ui-banner-scheme);
+  background: color-mix(in srgb, var(--ui-banner-ground) calc(100% * var(--ui-banner-lit)), var(--ui-raised));
   box-shadow: var(--ui-shadow-md);
   color: var(--ui-ink);
   font-size: var(--ui-text-sm);
