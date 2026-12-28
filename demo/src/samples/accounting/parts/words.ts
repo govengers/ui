@@ -60,7 +60,6 @@ export function useWords() {
   /** Where an entry comes from, as the column "Document" says it. */
   const source = (entry: Entry): string => t(`accounting.source.${entry.reverses ? 'reversal' : entry.source}`, {
     number: entry.source === 'bill' ? (books.bills[entry.of]?.no ?? entry.of) : entry.of,
-    date: date(entry.date),
     of: shortDate(books.entries[entry.of]?.date ?? entry.date),
   })
 

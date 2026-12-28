@@ -24,7 +24,7 @@ const en = {
   },
   unit: { pcs: 'pcs', pads: 'pads', hours: 'hours', flat: 'flat' },
   late: { today: 'today', tomorrow: 'tomorrow', days: '{n} day late | {n} days late' },
-  source: { invoice: 'Invoice {number}', bill: 'Bill {number}', receipt: 'Receipt', line: 'Bank, {date}', cash: 'Cash', payroll: 'Payroll', assets: 'Fixed assets', correction: 'Correction of {of}', reversal: 'Reversal of {of}', import: 'Previous software' },
+  source: { invoice: 'Invoice {number}', bill: 'Bill {number}', receipt: 'Receipt', line: 'Bank line', cash: 'Cash', payroll: 'Payroll', assets: 'Fixed assets', correction: 'Correction of {of}', reversal: 'Reversal of {of}', import: 'Previous software' },
   /** Written by the script of the sample, so that they speak both languages. */
   said: {
     r3: 'Stamps carry no VAT. Which part of the 89.25 is boxes?',
@@ -121,7 +121,7 @@ const de: typeof en = {
   },
   unit: { pcs: 'Stk.', pads: 'Blöcke', hours: 'Std.', flat: 'pauschal' },
   late: { today: 'heute', tomorrow: 'morgen', days: '{n} Tag überfällig | {n} Tage überfällig' },
-  source: { invoice: 'Rechnung {number}', bill: 'Beleg {number}', receipt: 'Kassenbeleg', line: 'Bank, {date}', cash: 'Kasse', payroll: 'Lohnabrechnung', assets: 'Anlagen', correction: 'Korrektur zum {of}', reversal: 'Storno zum {of}', import: 'Vorsystem' },
+  source: { invoice: 'Rechnung {number}', bill: 'Beleg {number}', receipt: 'Kassenbeleg', line: 'Bankzeile', cash: 'Kasse', payroll: 'Lohnabrechnung', assets: 'Anlagen', correction: 'Korrektur zum {of}', reversal: 'Storno zum {of}', import: 'Vorsystem' },
   said: {
     r3: 'Auf Briefmarken ist keine Umsatzsteuer. Welcher Teil der 89,25 sind Kartons?',
     t29: 'Marten Ahlers betreibt das Café Zwieback. Er bezahlt die Speisekarten von seinem eigenen Konto.',

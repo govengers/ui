@@ -54,5 +54,5 @@ const debit = computed(() => sum(props.postings.map(({ amount }) => Math.max(amo
 /* A finger needs more than a line of small text. */
 @media (pointer: coarse) { .entry tbody a { display: inline-flex; align-items: center; min-height: var(--ui-control-h); } }
 /* One rule over a sum, two under it: the sign that nothing is missing. */
-.closed { display: inline-block; padding-block: var(--ui-space-1) 0; border-block-start: var(--ui-border-width) solid var(--ui-ink); border-block-end: 3px double var(--ui-ink); }
+.closed { display: inline-block; padding-block: var(--ui-space-1) 0; border-block-start: var(--ui-border-width) solid var(--ui-ink); border-block-end: 0.1875rem double var(--ui-ink); }
 </style>

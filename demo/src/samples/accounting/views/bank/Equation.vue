@@ -54,7 +54,7 @@ const moved = computed(() => (before.value === undefined ? undefined : bank.valu
 .wait > :deep(*) { position: absolute; inset-block: 0; inset-inline-start: 0; }
 .wait { min-width: 7ch; }
 /* The total of a page in a ledger: closed with two lines. */
-.sum { justify-self: start; border-block-end: 3px double currentColor; }
+.sum { justify-self: start; border-block-end: 0.1875rem double currentColor; }
 .moved { position: absolute; inset-block-start: 100%; inset-inline-end: 0; font-family: var(--ui-font-sans); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); color: var(--ui-ink-2); animation: moved var(--ui-duration) var(--ui-ease-out) backwards; }
 @keyframes moved { from { opacity: 0; translate: var(--ui-travel-lg) 0; } }
 [data-done] .value { color: var(--ui-muted); }
