@@ -11,7 +11,7 @@ import type Figure from '../../ui/Figure/Figure.vue'
 import type { MenuItem } from '../../ui/Menu/Menu.vue'
 import type { TableColumn, TableSort } from '../../ui/Table/Table.vue'
 
-export type Translate = (key: string) => string
+export type Translate = (key: string, named?: Record<string, unknown>) => string
 
 /** The page of one row: the router names routes like their page (`customers.detail`). */
 export const detailRoute = (id: string): RouteLocationRaw => ({ name: 'customers.detail', params: { id } })
