@@ -1,11 +1,11 @@
 // ItemList mounted: one stop of Tab, the keys, a held key, what happens to mark and focus when a row goes
-// or changes its group, new rows that wait, ticking with Shift, folding, and what stands there without rows.
+// or changes its group, new rows that wait, ticking with Shift, folding, pulling, and what stands there without rows.
 import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
 import { defineComponent, h, nextTick, reactive, type Component } from 'vue'
 import { key, mount, settle } from '../../scripts/test/mount'
 import Button from '../Button/Button.vue'
 import * as changed from '../changed'
-import { singleKeys } from '../shortcuts'
+import { shortcuts, singleKeys } from '../shortcuts'
 import ItemList, { type ItemGroup, type ListItem } from './ItemList.vue'
 
 // Calls that other tests left open would count as the person's own here.
@@ -46,6 +46,19 @@ test('the rows are one stop of Tab, at the current one, with its own controls an
   now.current = 'd'
   await settle()
   expect(stops()).toEqual(['d', 'd'])
+})
+
+test('rows with a box to tick are one stop of Tab, too: the row, then its box', async () => {
+  const { root } = list({ current: 'b', more: { selectable: true } })
+  await settle()
+  const stops = [...root.querySelectorAll<HTMLElement>('button, input')].filter((each) => each.tabIndex === 0)
+  expect(stops.map((each) => [each.tagName, each.closest<HTMLElement>('[data-row]')?.dataset['row']])).toEqual([['BUTTON', 'b'], ['INPUT', 'b']])
+})
+
+test('what is unread is said, not only drawn', async () => {
+  const { press } = list({ groups: [{ id: 'one', label: '', items: [item('a', { unread: true }), item('b', { unread: false }), item('c')] }] })
+  await settle()
+  expect(['a', 'b', 'c'].map((id) => press(id).textContent!.trim())).toEqual(['Unread, Row a', 'Row b', 'Row c'])
 })
 
 test('arrows and J, K go from row to row over the groups with the focus and the mark, and stop at the ends', async () => {
@@ -187,6 +200,82 @@ test('ticking: X, Shift with an arrow or a press, all, and Escape; the bar says 
   expect(now.selected).toEqual([])
   key(document.activeElement!, 'a', { ctrlKey: true, code: 'KeyA' }); await settle()
   expect(now.selected).toHaveLength(4)
+})
+
+test('a click takes the focus, also where the browser leaves a Button without it', async () => {
+  const { now, press, at } = list()
+  await settle()
+  // As Safari does: the click comes without a focus before it.
+  click(press('b')); await settle()
+  expect(at()).toBe('b')
+  key(document.activeElement!, 'ArrowDown'); await settle()
+  expect(now.current).toBe('c')
+})
+
+test('in Panes J and K go on while one reads what is open; the focus stays there, and the overview says it once', async () => {
+  const now = reactive({ current: 'a' as string | null })
+  const { root } = mount(defineComponent(() => () => h('div', { class: 'ui-panes' }, [
+    h('section', { 'data-pane': 'list' }, h(ItemList as Component, { 'label': 'Work', 'items': ['a', 'b', 'c'].map((id) => item(id)), 'modelValue': now.current, 'onUpdate:modelValue': (id: string | null) => { now.current = id } })),
+    h('section', { 'data-pane': 'main' }, [h('button', { id: 'answer' }, 'Answer'), h('input', { id: 'field' })]),
+  ])))
+  await settle()
+  const answer = root.querySelector<HTMLElement>('#answer')!
+  answer.focus()
+  key(answer, 'j', { code: 'KeyJ' }); await settle()
+  expect([now.current, document.activeElement]).toEqual(['b', answer])
+  key(answer, 'k', { code: 'KeyK' }); await settle()
+  key(answer, 'k', { code: 'KeyK' }); await settle()
+  expect(now.current).toBe('a')
+  key(answer, 'ArrowDown'); await settle()
+  expect(now.current).toBe('a')
+  const field = root.querySelector<HTMLElement>('#field')!
+  field.focus()
+  key(field, 'j', { code: 'KeyJ' }); await settle()
+  expect(now.current).toBe('a')
+  const words = shortcuts.value.find(({ group }) => group === 'Work')!.shortcuts.map(({ label }) => label)
+  expect(words.filter((word) => word === 'Next row')).toHaveLength(1)
+})
+
+test('the second half of a double click is not for the row that came up, and takes the focus nowhere', async () => {
+  const { now, press } = list()
+  await settle()
+  press('a').focus()
+  now.groups = [{ id: 'one', label: 'One', items: ['b', 'c'].map((id) => item(id)) }]
+  await settle()
+  const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true, detail: 2 })
+  press('c').dispatchEvent(down)
+  expect(down.defaultPrevented).toBe(true)
+  click(press('c'), { detail: 2 }); await settle()
+  expect([now.current, now.opened]).toEqual(['b', []])
+})
+
+test('a finger pulls a row aside: too little and it comes back, far enough and it is done', async () => {
+  let at = 1000
+  const send = (target: EventTarget, type: string, x: number, pointerType = 'touch'): void => {
+    at += 100
+    const event = new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, pointerType, clientX: x, clientY: 20 })
+    Object.defineProperty(event, 'timeStamp', { value: at })
+    target.dispatchEvent(event)
+  }
+  const { root, now, row, press, ids } = list({ more: { pulls: ({ id }: ListItem) => ({ right: { label: 'Done', icon: 'check', run: () => { now.done.push(id); now.groups = now.groups.map((group) => ({ ...group, items: group.items.filter((each) => each.id !== id) })) } }, left: id === 'a' ? { label: 'Later', icon: 'clock', run: () => { now.done.push(`later ${id}`) } } : undefined }) } })
+  await settle()
+  for (const each of root.querySelectorAll('.ui-item')) Object.defineProperty(each, 'offsetWidth', { value: 300 })
+  const pull = (id: string, by: number, pointerType?: string): void => { send(press(id), 'pointerdown', 100, pointerType); for (const part of [0.5, 1, 1]) send(window, 'pointermove', 100 + by * part, pointerType) }
+  const sign = () => root.querySelector<HTMLElement>('.ui-item-list__pull')
+  pull('b', 60); await settle()
+  expect([sign()!.textContent, sign()!.dataset['side'], sign()!.dataset['far']]).toEqual(['Done', 'right', 'false'])
+  send(window, 'pointerup', 160); await settle()
+  expect([sign(), now.done]).toEqual([null, []])
+  pull('b', 160); await settle()
+  expect(sign()!.dataset['far']).toBe('true')
+  send(window, 'pointerup', 260); await settle()
+  expect([now.done, ids(), sign()]).toEqual([['b'], ['a', 'c', 'd'], null])
+  // This one is still there afterwards: it comes back.
+  pull('a', -160); send(window, 'pointerup', -60); await settle()
+  expect([now.done, row('a').dataset['pulled'], sign()]).toEqual([['b', 'later a'], undefined, null])
+  // Nothing to the left, and nothing for a mouse.
+  pull('c', -160); send(window, 'pointerup', -60); pull('c', 160, 'mouse'); send(window, 'pointerup', 260, 'mouse'); await settle()
+  expect(now.done).toHaveLength(2)
 })
 
 test('a range with Shift begins at the row that was pressed last, else at the current one', async () => {

@@ -1,5 +1,5 @@
 <script lang="ts">
-export type { ItemGroup, ListItem } from './items'
+export type { ItemGroup, ItemPull, ItemPulls, ListItem } from './items'
 </script>
 
 <script setup lang="ts" generic="Item extends ListItem">
@@ -16,8 +16,9 @@ import { reveal, useRows } from '../rows'
 import { useSelection } from '../selection'
 import { useShortcuts, type Shortcut } from '../shortcuts'
 import ItemRow from './ItemRow.vue'
-import { heirOf, type ItemGroup, type ListItem } from './items'
+import { heirOf, type ItemGroup, type ItemPulls, type ListItem } from './items'
 import { useHeld } from './useHeld'
+import { usePull } from './usePull'
 
 const props = withDefaults(defineProps<{
   /** Its name, for assistive technology and over its keys in the overview. */
@@ -38,6 +39,8 @@ const props = withDefaults(defineProps<{
   onRetry?: (() => void) | undefined
   /** Attributes and listeners for a row: what `useDrag` binds. */
   rowAttrs?: ((item: Item) => Record<string, unknown>) | undefined
+  /** What a finger does that pulls a row aside, to the right and to the left. */
+  pulls?: ((item: Item) => ItemPulls | undefined) | undefined
   /** The level of the groups' headings. */
   level?: 2 | 3 | 4 | undefined
 }>(), { items: () => [], follow: true, loadingRows: 6, level: 3 })
@@ -176,6 +179,9 @@ function clear(): void {
   if (root.value?.querySelector('.ui-item-list__bar')?.contains(document.activeElement)) focusRow(last ?? stop.value)
 }
 
+// ---- Pulled aside by a finger ----
+const { pulled, begin } = usePull(root, (id) => { const item = open.value.find((each) => each.id === id); return item && props.pulls?.(item) })
+
 // ---- Presses and keys ----
 function press(item: Item, event: MouseEvent): void {
   const mod = event.ctrlKey || event.metaKey
@@ -186,6 +192,8 @@ function press(item: Item, event: MouseEvent): void {
   if (mod) return
   pressed = item.id
   visited.value = item.id
+  // Safari leaves a Button that is clicked without the focus, and then the keys go nowhere.
+  if (!placeOf(document.activeElement)) (event.currentTarget as HTMLElement).focus({ preventScroll: true })
   mark(item.id)
   emit('open', item)
 }
@@ -215,14 +223,29 @@ useShortcuts(() => props.label, () => [
   ] satisfies Shortcut[] : []),
 ], { scope: root })
 
+// In Panes J and K go on while one reads what is open, like in every mailbox: the focus stays there.
+const reader = ref<HTMLElement | null>(null)
+onMounted(() => { reader.value = root.value?.closest('[data-pane="list"]')?.closest<HTMLElement>('.ui-panes') ?? null })
+function turn(event: KeyboardEvent, by: 1 | -1): void {
+  const to = open.value[open.value.findIndex(({ id }) => id === marked.value) + by]
+  if (!to) return
+  mark(to.id, event.repeat)
+  visited.value = to.id
+}
+useShortcuts(() => props.label, () => [
+  { keys: 'j', label: t('ui.itemNext'), repeat: true, when: props.follow && marked.value != null, run: (event) => turn(event, 1) },
+  { keys: 'k', label: t('ui.itemPrevious'), repeat: true, when: props.follow && marked.value != null, run: (event) => turn(event, -1) },
+], { scope: reader, listed: false })
+
 /** A held Enter, and the second half of a double click after the rows closed up, are meant for a row that is gone. */
 let changed = 0
 watch(order, () => { changed = performance.now() }, { flush: 'post' })
 function onKeydown(event: KeyboardEvent): void {
   if (event.key === 'Enter' && event.repeat) event.preventDefault()
 }
-function onClick(event: MouseEvent): void {
+function onSecond(event: MouseEvent): void {
   if (event.detail < 2 || performance.now() - changed > 400) return
+  // The focus stays where the first press took it, too.
   event.preventDefault()
   event.stopPropagation()
 }
@@ -238,7 +261,7 @@ async function letIn(): Promise<void> {
 </script>
 
 <template>
-  <div ref="root" class="ui-item-list" role="group" :aria-label="label" :aria-busy="loading || undefined" :data-ticking="ticking || undefined" :data-selectable="selectable || undefined" :data-acts="$slots.action !== undefined || undefined" @keydown="onKeydown" @click.capture="onClick" @focusin="onFocusin">
+  <div ref="root" class="ui-item-list" role="group" :aria-label="label" :aria-busy="loading || undefined" :data-ticking="ticking || undefined" :data-selectable="selectable || undefined" :data-acts="$slots.action !== undefined || undefined" :data-pulls="pulls !== undefined || undefined" @keydown="onKeydown" @mousedown.capture="onSecond" @click.capture="onSecond" @pointerdown="pulls && begin($event)" @focusin="onFocusin">
     <div class="ui-item-list__new" role="status"><Transition name="ui-item-list-new"><Button v-if="waiting.length > 0" size="sm" @click="letIn"><template #icon><Icon name="arrow-up" size="sm" /></template>{{ t('ui.itemsNew', { n: number(waiting.length) }, waiting.length) }}</Button></Transition></div>
 
     <Skeleton v-if="loading && nothing && !error" class="ui-item-list__wait" shape="row" lead="none" :count="loadingRows" />
@@ -270,6 +293,7 @@ async function letIn(): Promise<void> {
       </ul>
     </section>
 
+    <div v-if="pulled" class="ui-item-list__pull" :data-side="pulled.side" :data-far="pulled.far" :data-tone="pulled.pull.tone ?? (pulled.side === 'right' ? 'primary' : 'neutral')" :style="{ top: `${pulled.top}px`, height: `${pulled.height}px` }" aria-hidden="true"><Icon :name="pulled.pull.icon" /><span>{{ pulled.pull.label }}</span></div>
     <div v-if="error && !nothing" class="ui-item-list__stale" role="alert"><Icon name="circle-exclamation-point" size="sm" /><p>{{ error }}</p><Button v-if="onRetry" size="sm" :loading="loading" @click="onRetry()">{{ t('ui.retry') }}</Button></div>
     <Transition name="ui-item-list-bar">
       <div v-if="ticking" class="ui-item-list__bar" role="group" :aria-label="t('ui.selection')">

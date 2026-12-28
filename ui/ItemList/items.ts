@@ -21,6 +21,19 @@ export interface ListItem {
   to?: RouteLocationRaw | undefined
 }
 
+/** What pulling a row aside does, on a phone. Whoever cannot pull finds it in `action` or in what the row opens. */
+export interface ItemPull {
+  /** One word: "Done". */
+  label: string
+  icon: IconName
+  /** `primary` is what one mostly does, `danger` cannot be undone. The right one is `primary` without it, the left one `neutral`. */
+  tone?: 'primary' | 'neutral' | 'danger' | undefined
+  /** Takes the row out of the list. A promise is waited for: the row comes back when it is still there then. */
+  run: () => unknown
+}
+/** Mirrored where one reads from right to left. */
+export interface ItemPulls { right?: ItemPull | undefined; left?: ItemPull | undefined }
+
 export interface ItemGroup<Item extends ListItem = ListItem> {
   id: string
   label: string

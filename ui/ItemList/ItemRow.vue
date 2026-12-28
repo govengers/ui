@@ -35,19 +35,20 @@ const second = computed(() => slots.text !== undefined || slots.note !== undefin
 /** Shift was held when the box was pressed: its change event does not say so. */
 let shift = false
 
-const action = useTemplateRef<HTMLElement>('action')
-onMounted(() => park(action.value, props.stop))
-onUpdated(() => park(action.value, props.stop))
+// The box and the action. The row itself says with its own tabindex whether Tab goes there.
+const row = useTemplateRef<HTMLElement>('row')
+const parkAll = (): void => { for (const own of row.value?.querySelectorAll<HTMLElement>(':scope > :not(.ui-item__press)') ?? []) park(own, props.stop) }
+onMounted(parkAll)
+onUpdated(parkAll)
 </script>
 
 <template>
-  <li class="ui-item" :data-row="item.id" :data-current="current || undefined" :data-ticked="ticked || undefined" :data-unread="item.unread" :data-swaps="(led && ticked !== undefined) || undefined">
-    <Checkbox v-if="ticked !== undefined" class="ui-item__check" size="sm" :model-value="ticked" :label="t('ui.selectRow', { row: item.title })" hide-label
-      @click.capture="shift = $event.shiftKey" @update:model-value="emit('tick', shift)" />
+  <li ref="row" class="ui-item" :data-row="item.id" :data-current="current || undefined" :data-ticked="ticked || undefined" :data-unread="item.unread" :data-swaps="(led && ticked !== undefined) || undefined">
     <component :is="tag" class="ui-item__press" v-bind="item.to === undefined ? { type: 'button' } : { to: item.to }" :tabindex="stop ? 0 : -1" :aria-current="current ? 'true' : undefined" @click="emit('press', $event)">
       <span v-if="led" class="ui-item__lead"><slot name="lead" :item="item"><Icon :name="item.icon!" /></slot></span>
       <span class="ui-item__lines">
         <span class="ui-item__line">
+          <span v-if="item.unread" class="ui-visually-hidden">{{ t('ui.unread') }}, </span>
           <span class="ui-item__title"><slot name="title" :item="item">{{ item.title }}</slot></span>
           <span v-if="item.end || $slots.end" class="ui-item__end"><slot name="end" :item="item">{{ item.end }}</slot></span>
         </span>
@@ -57,7 +58,10 @@ onUpdated(() => park(action.value, props.stop))
         </span>
       </span>
     </component>
-    <span v-if="$slots.action" ref="action" class="ui-item__action"><slot name="action" :item="item" /></span>
+    <!-- After the row, so that Tab comes to the row first; it stands before it all the same. -->
+    <Checkbox v-if="ticked !== undefined" class="ui-item__check" size="sm" :model-value="ticked" :label="t('ui.selectRow', { row: item.title })" hide-label
+      @click.capture="shift = $event.shiftKey" @update:model-value="emit('tick', shift)" />
+    <span v-if="$slots.action" class="ui-item__action"><slot name="action" :item="item" /></span>
   </li>
 </template>
 

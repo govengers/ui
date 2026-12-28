@@ -199,7 +199,7 @@ export function useRows(root: Readonly<Ref<HTMLElement | null>>, { ids, of = () 
   /** A picture of the row that is gone, where it stood; nothing can be pressed or read in it. */
   function ghostOf(row: HTMLElement, left: number, top: number, width: number, height: number): HTMLElement {
     const ghost = row.cloneNode(true) as HTMLElement
-    for (const element of [ghost, ...ghost.querySelectorAll('*')]) for (const name of ['id', 'name', 'data-row', 'data-action', 'aria-current', 'data-drag', 'data-drag-item']) element.removeAttribute(name)
+    for (const element of [ghost, ...ghost.querySelectorAll('*')]) for (const name of ['id', 'name', 'data-row', 'data-action', 'aria-current', 'data-drag', 'data-drag-item', 'data-pulled']) element.removeAttribute(name)
     ghost.inert = true
     ghost.setAttribute('aria-hidden', 'true')
     ghost.classList.add('ui-list-leave-active')

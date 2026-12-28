@@ -3,8 +3,8 @@ name: ItemList
 tier: primitive
 group: Lists
 line: Rows of two lines to work through by key, one of them open beside the list
-intent: [item list, inbox, queue, master list, message list, mail list, to-do, worklist, triage, list beside details, two-line rows, J and K, conversation list]
-uses: [Button, Checkbox, Icon, Skeleton, changed, focus, rows, selection, shortcuts]
+intent: [item list, inbox, queue, master list, message list, mail list, to-do, worklist, triage, list beside details, two-line rows, J and K, conversation list, swipe rows]
+uses: [Button, Checkbox, Icon, Skeleton, changed, focus, rows, selection, shortcuts, swipe]
 livewire: false
 status: ready
 laws: [fittss-law, law-of-common-region, millers-law, doherty-threshold]
@@ -37,6 +37,7 @@ away from under a finger.
 | `ItemList.vue`, `items.ts` | to use it: skim; to change it: read | rows, keys, who comes next |
 | `ItemRow.vue`, `row.css`, `ItemList.css` | to change the look | one row; heads, bar, states |
 | `useHeld.ts` | to change what waits | when new rows are held back |
+| `usePull.ts` | to change the pull of a finger | the sign under the row, the way out and back |
 | [rows](../rows.md) | to change the motion | closing up, travelling |
 
 Do not load:
@@ -62,6 +63,7 @@ Do not load:
 | `loading`, `loadingRows` | boolean, number | `false`, 6 | rows that are there stay |
 | `error` | string | - | why it could not be read. Rows that are there stay, with the sentence under them |
 | `rowAttrs` | (item) => attributes | - | on the row: what `useDrag` binds |
+| `pulls` | (item) => `{ right, left }` | - | what a finger does that pulls the row aside, each `{ label, icon, tone, run }`: right for done with it, left for later. One word each. The same must be found in `action` or in what the row opens |
 | `level` | 2, 3 or 4 | 3 | of the groups' headings |
 
 | `ListItem` | Notes |
@@ -71,7 +73,7 @@ Do not load:
 | `text`, `note` | second line, one line high; `note` stands at its end: until when |
 | `tone` | `warning` or `danger`: colours the note |
 | `icon` | before the lines, where rows are of different kinds |
-| `unread` | `true` stands out, `false` steps back; without it rows are all the same |
+| `unread` | `true` stands out and is said, `false` steps back; without it rows are all the same |
 | `to` | the row is a link |
 
 `ItemGroup`: `id`, `label`, `items`, `count` (when more exist than are here; `false` shows none), `folds`, `empty`.
@@ -117,8 +119,9 @@ const approve = (id: string) => { list.value?.next(); own(() => send(id)) }
 
 | Key | What |
 |-----|------|
-| Tab | into the list, to the current row, then to its box and its action, then out |
-| Up, Down, K, J | the next and the previous row, on the same control: from action to action |
+| Tab | into the list, to the current row, then to its box, its action, and out |
+| Up, Down, K, J | the previous and the next row, on the same control: from action to action |
+| K, J in the other [Panes](../Panes/Panes.md) | the same, and the focus stays in what one reads |
 | Home, End | the first, the last |
 | Enter | opens |
 | X | ticks |
@@ -131,7 +134,8 @@ While a key is held the mark goes along and `v-model` follows when it comes to r
 ## Motion
 
 Rows close up, travel to another group and come in through [rows](../rows.md); nothing moves when `of`
-changes, and nothing for a key. Reduced motion fades only.
+changes, and nothing for a key. A row that is pulled goes with the finger; one that is still there after `run`
+comes back. Reduced motion fades only.
 
 ## Agent
 
@@ -145,6 +149,7 @@ Rows carry `data-row`, the current one `aria-current`. Put `data-action` on what
   What the person brought about (`own` of [changed](../changed.md), `useUndo`, `useSubmit`) comes at once.
 - It has no height of its own: put it into something that scrolls. [Panes](../Panes/Panes.md) set `--ui-list-ground` to their
   ground; without it the heads that stick have the page's.
+- With hardly any room, as with large text on a phone, amount, note and action go under the name; no name is cut.
 - One action per row. More of them belong to what stands open.
 - Hundreds of rows are fine; thousands want a search or pages first.
 - `follow` with a request per row: the model waits 150 ms while a key is held, a tap on a key asks at once.

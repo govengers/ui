@@ -6,7 +6,7 @@ import EmptyState from '../EmptyState/EmptyState.vue'
 import Icon from '../Icon/Icon.vue'
 import Input from '../Input/Input.vue'
 import { own } from '../changed'
-import ItemList, { type ItemGroup, type ListItem } from './ItemList.vue'
+import ItemList, { type ItemGroup, type ItemPulls, type ListItem } from './ItemList.vue'
 
 // The morning of a company that looks after lifts.
 interface Fault extends ListItem { group: 'stuck' | 'today' | 'plan'; since: string; what: string }
@@ -26,16 +26,20 @@ const chosen = ref<string | null>('f1')
 const open = computed(() => faults.value.find(({ id }) => id === chosen.value))
 const list = useTemplateRef<{ next: () => void }>('list')
 /** The next one opens first, so what stands beside the list never empties. */
-function done(): void {
-  const id = chosen.value
-  list.value?.next()
+function done(id = chosen.value): void {
+  if (id === chosen.value) list.value?.next()
   own(() => { faults.value = faults.value.filter((fault) => fault.id !== id) })
 }
-function plan(): void {
-  const id = chosen.value
-  list.value?.next()
+function plan(id = chosen.value): void {
+  if (id === chosen.value) list.value?.next()
   own(() => { faults.value = faults.value.map((fault) => (fault.id === id ? { ...fault, group: 'plan', end: '4 Jan', note: undefined, icon: 'calendar' } : fault)) })
 }
+
+/** On a phone the same two are a pull away. */
+const pulls = ({ id, group }: Fault): ItemPulls => ({
+  right: { label: 'It runs', icon: 'check', run: () => done(id) },
+  left: group === 'plan' ? undefined : { label: 'Next week', icon: 'calendar', run: () => plan(id) },
+})
 
 // Bank lines, each with the one thing to do with it.
 interface Line extends ListItem { act: string }
@@ -80,10 +84,10 @@ onBeforeUnmount(() => clearTimeout(timer))
 // Ticked rows.
 const ticked = ref<string[]>(['b2', 'b3'])
 const bills = ref<ListItem[]>([
-  { id: 'b1', title: 'Papierkontor Eider GmbH', end: '2,191.98', text: '261254', note: 'due 10 Dec', tone: 'warning', icon: 'receipt-text' },
-  { id: 'b2', title: 'Farbwerk Lorenz GmbH', end: '609.76', text: 'L-4417', note: 'due 14 Dec', icon: 'receipt-text' },
-  { id: 'b3', title: 'Energiewerk Holtenau GmbH', end: '241.57', text: '88-20711', note: 'due 18 Dec', icon: 'receipt-text' },
-  { id: 'b4', title: 'Druckhaus Möwe', end: '1,130.50', text: 'R 1183', note: 'no due date', icon: 'receipt-text' },
+  { id: 'b1', title: 'Papierkontor Eider GmbH', end: '2,191.98', text: '261254', note: 'due 10 Dec', tone: 'warning' },
+  { id: 'b2', title: 'Farbwerk Lorenz GmbH', end: '609.76', text: 'L-4417', note: 'due 14 Dec' },
+  { id: 'b3', title: 'Energiewerk Holtenau GmbH', end: '241.57', text: '88-20711', note: 'due 18 Dec' },
+  { id: 'b4', title: 'Druckhaus Möwe', end: '1,130.50', text: 'R 1183', note: 'no due date' },
 ])
 const cents = (text: string): number => Number(text.replace(',', ''))
 const sum = (ids: readonly string[]): string => bills.value.filter(({ id }) => ids.includes(id)).reduce((total, { end }) => total + cents(end!), 0).toLocaleString('en', { minimumFractionDigits: 2 })
@@ -113,12 +117,12 @@ function again(): void {
   <section>
     <h2>The faults of the morning beside the one that is open</h2>
     <div class="desk">
-      <div class="left"><ItemList ref="list" v-model="chosen" label="Faults" :groups="groups"><template #empty><EmptyState kind="all-clear" title="Every lift runs" /></template></ItemList></div>
+      <div class="left"><ItemList ref="list" v-model="chosen" label="Faults" :groups="groups" :pulls="pulls"><template #empty><EmptyState kind="all-clear" title="Every lift runs" /></template></ItemList></div>
       <article v-if="open" class="right">
         <h3>{{ open.title }}</h3>
         <p>{{ open.since }}</p>
         <p>{{ open.what }}</p>
-        <div class="acts"><Button variant="primary" data-action="closeFault" @click="done">It runs again</Button><Button v-if="open.group !== 'plan'" data-action="planFault" @click="plan">Plan for next week</Button></div>
+        <div class="acts"><Button variant="primary" data-action="closeFault" @click="done()">It runs again</Button><Button v-if="open.group !== 'plan'" data-action="planFault" @click="plan()">Plan for next week</Button></div>
       </article>
     </div>
   </section>
@@ -180,7 +184,7 @@ function again(): void {
 </template>
 
 <style scoped>
-.desk { display: grid; grid-template-columns: 22rem minmax(0, 1fr); height: 30rem; max-width: 64rem; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); background: var(--ui-surface); overflow: hidden; }
+.desk { display: grid; grid-template-columns: 22rem minmax(0, 1fr); height: 27rem; max-width: 64rem; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); background: var(--ui-surface); overflow: hidden; }
 .left { overflow: auto; overscroll-behavior: contain; border-inline-end: var(--ui-border-width) solid var(--ui-divider); }
 .right { display: grid; align-content: start; gap: var(--ui-space-3); padding: var(--ui-page-p); }
 .right h3 { font-size: var(--ui-text-xl); }
@@ -191,5 +195,5 @@ function again(): void {
 .find { --_h: calc(var(--ui-control-h-sm) + 2 * var(--ui-space-2)); position: sticky; top: 0; z-index: var(--ui-z-sticky); padding: var(--ui-space-2) var(--ui-space-4); background: var(--ui-surface); }
 .note { margin-block-end: var(--ui-space-3); }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: var(--ui-space-6); max-width: 62rem; align-items: start; }
-@media (max-width: 48rem) { .desk { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); } .left { border-inline-end: 0; } .right { border-block-start: var(--ui-border-width) solid var(--ui-border); } }
+@media (max-width: 48rem) { .desk { height: auto; grid-template-columns: minmax(0, 1fr); } .left { border-inline-end: 0; } .right { border-block-start: var(--ui-border-width) solid var(--ui-border); } }
 </style>

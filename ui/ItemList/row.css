@@ -13,14 +13,25 @@
   font-size: var(--ui-text-sm);
   /* Keys bring a row clear of the head that sticks over it. */
   scroll-margin-block: calc(var(--ui-sticky-top) + var(--_head)) var(--ui-space-2);
+  /* It says by its ground that it is pressed; the flash of the browser would stay over what slides in. */
+  -webkit-tap-highlight-color: transparent;
 }
 .ui-item::before { content: ""; position: absolute; inset: 0 0 auto; border-block-start: var(--ui-item-rule) solid var(--ui-table-rule); pointer-events: none; }
 .ui-item:first-child::before { border-block-start-width: var(--_first, var(--ui-item-rule)); }
 :global([data-acts] .ui-item) { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+:global([data-acts] .ui-item > *) { grid-row: 1; }
 :global([data-acts][data-selectable] .ui-item > .ui-item__press) { grid-column: 2; }
+:global([data-acts][data-selectable] .ui-item > .ui-item__check) { grid-column: 1; }
 :global([data-acts] .ui-item > .ui-item__action) { grid-column: -2; }
 /* On its way to another group it covers the rows it passes. */
 .ui-item[data-travels] { z-index: 1; background: var(--_ground); }
+/* While one is pulled aside a sign lies under the rows, and nothing of it is seen through them. */
+:global(:where(.ui-item-list:has(> .ui-item-list__pull)) .ui-item) { background: var(--_ground); }
+:global(.ui-item-list[data-pulls] .ui-item) { touch-action: pan-y; }
+.ui-item[data-pulls] { --_out: 100%; z-index: 1; transition: translate var(--ui-duration-move) var(--ui-ease); }
+:global([dir="rtl"] .ui-item[data-pulls]) { --_out: -100%; }
+.ui-item[data-pulled="right"] { translate: var(--_out) 0; }
+.ui-item[data-pulled="left"] { translate: calc(-1 * var(--_out)) 0; }
 
 .ui-item__press {
   flex: 1;
@@ -45,15 +56,18 @@
 /* ---- what it says ---- */
 .ui-item__lead { flex: none; display: grid; place-items: center; min-width: var(--ui-icon-md); min-height: 1lh; color: var(--ui-muted); }
 .ui-item__lines { flex: 1; min-width: 0; display: grid; gap: calc(var(--ui-space-1) / 2); }
-.ui-item__line { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ui-space-3); min-width: 0; }
-.ui-item__title { min-width: 0; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; text-wrap: pretty; font-weight: var(--ui-weight-semibold); }
-.ui-item__text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-item__line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--ui-space-3); min-width: 0; }
+/* What stands at the end goes under the words before they get too short to read: large text, a long amount. */
+.ui-item__title { flex: 1 1 6.5rem; min-width: 0; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; text-wrap: pretty; font-weight: var(--ui-weight-medium); }
+.ui-item__text { flex: 1 1 4rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-item__line[data-second] { color: var(--ui-muted); }
 .ui-item__end, .ui-item__note { flex: none; white-space: nowrap; }
 .ui-item__end { color: var(--ui-ink-2); }
 .ui-item__note[data-tone="danger"] { color: var(--ui-danger); font-weight: var(--ui-weight-medium); }
 .ui-item__note[data-tone="warning"] { color: var(--ui-warning-ink); font-weight: var(--ui-weight-medium); }
-/* What was read steps back in weight, so that the eye goes to the rest; nothing gets a dot. */
+/* The head of a group leads, the names under it are a step lighter, and what is unread is as heavy as a
+   head. What was read steps back once more, so that the eye goes to the rest; nothing gets a dot. */
+.ui-item[data-unread="true"] .ui-item__title { font-weight: var(--ui-weight-semibold); }
 .ui-item[data-unread="false"] .ui-item__title { font-weight: var(--ui-weight-normal); color: var(--ui-ink-2); }
 
 /* ---- what is chosen ---- */
@@ -66,8 +80,10 @@
 .ui-item:is([data-current], [data-ticked])::before, .ui-item:is([data-current], [data-ticked]) + .ui-item::before { border-color: transparent; }
 
 /* The word of a quiet Button stands on the trailing edge, not its box. */
-.ui-item__action { --ui-button-ghost-ink: var(--ui-accent); flex: none; display: flex; align-items: center; justify-content: flex-end; margin-inline-end: calc(-1 * var(--ui-space-3)); }
-.ui-item__check { align-self: flex-start; min-height: 0; padding-block: var(--ui-row-py); }
+.ui-item__action { --ui-button-ghost-ink: var(--ui-accent); flex: none; display: flex; align-items: center; justify-content: flex-end; }
+.ui-item__action > :deep(.ui-button[data-variant="ghost"]) { --_edge: calc(var(--ui-control-h) * -0.4); &[data-size="sm"] { --_edge: calc(-1 * var(--ui-space-3)); } &:last-child { margin-inline-end: var(--_edge); } }
+/* After the row in the page, for Tab, and before it to the eye. */
+.ui-item__check { order: -1; align-self: flex-start; min-height: 0; padding-block: var(--ui-row-py); }
 
 /* With a sign in front, the box takes its place as soon as somebody goes there to tick; for a finger, and
    without a sign, it stands beside it always. Neither moves the text. */
@@ -76,6 +92,15 @@
   :is([data-ticking] .ui-item[data-swaps], .ui-item[data-swaps]:is(:hover, :has(:focus-visible))) { & > .ui-item__check { opacity: 1; } & .ui-item__lead { opacity: 0; } }
 }
 @media (pointer: coarse) { .ui-item, .ui-item__check { min-height: var(--ui-touch-min); } .ui-item { font-size: var(--ui-text-md); } .ui-item__line[data-second] { font-size: var(--ui-text-sm); } }
+
+/* ---- hardly any room, as with large text on a phone: one thing under the other, and names are whole ---- */
+@container ui-item-list (max-width: 16rem) {
+  .ui-item__title { -webkit-line-clamp: none; }
+  .ui-item__text { flex-basis: 100%; white-space: normal; }
+  :global([data-acts] .ui-item > .ui-item__action) { grid-row: 2; grid-column: 1 / -1; justify-content: flex-start; margin-block-start: calc(-1 * var(--ui-row-py)); }
+  .ui-item__action > :deep(.ui-button[data-variant="ghost"]:first-child) { margin-inline-start: var(--_edge); }
+  :global([data-selectable] .ui-item > .ui-item__press > .ui-item__lead) { display: none; }
+}
 
 @media (forced-colors: active) {
   .ui-item[data-current] { forced-color-adjust: none; background: Highlight; }
