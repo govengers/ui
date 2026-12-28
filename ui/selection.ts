@@ -1,6 +1,6 @@
 // selection: which rows of a list are ticked: one, a range with Shift, a group, all. The keys of rows
 // that are not here (another page, a filter) stay as they are.
-import { computed, type Ref } from 'vue'
+import { computed, watch, type Ref } from 'vue'
 
 type Key = string | number
 
@@ -21,12 +21,15 @@ export function useSelection<K extends Key>(selected: Ref<K[]>, order: () => rea
   // Where a range begins, what it does, and what was ticked before it: a range that gets shorter
   // again gives back what it took. `end` is its other end, `after` what it left behind.
   let range: Range<K> | undefined
+  let latest: K | undefined
 
   /** The range goes on only while nobody else changed the selection. */
   function going(): Range<K> | undefined {
     if (range && (range.after.length !== selected.value.length || range.after.some((key) => !chosen.value.has(key)))) range = undefined
     return range
   }
+  // At once, not with the next press: a selection that was emptied and put back would look like nothing had happened.
+  watch(chosen, () => void going())
 
   function tickedOf(keys: readonly K[]): Ticked {
     const count = keys.filter((key) => chosen.value.has(key)).length
@@ -52,6 +55,7 @@ export function useSelection<K extends Key>(selected: Ref<K[]>, order: () => rea
   // its own list in place, and what the range remembers must not change with it.
   function apply(next: Range<K>): void {
     range = next
+    latest = next.end
     selected.value = [...next.after]
   }
 
@@ -77,7 +81,7 @@ export function useSelection<K extends Key>(selected: Ref<K[]>, order: () => rea
   }
 
   /** The row a person ticked last, also when nothing is ticked any more: there the focus goes on. */
-  const last = (): K | undefined => range?.end
+  const last = (): K | undefined => latest
   /** From where a range would go on; undefined: there is none any more. */
   const anchor = (): K | undefined => going()?.end
 

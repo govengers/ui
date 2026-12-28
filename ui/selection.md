@@ -55,7 +55,8 @@ Do not load:
 | `step(from, to)` | an arrow key with Shift: from the row with the focus to its neighbour |
 | `toggleAll(keys)` | all of them, or none when all are ticked already |
 | `tickedOf(keys)` | `all`, `some` or `none`, for the box over a group |
-| `last()` | the row that was ticked last |
+| `last()` | the row that was ticked last, also when nothing is ticked any more: there the focus goes on |
+| `anchor()` | where a range would go on, for a list that steps over what cannot be ticked; `undefined` when there is none |
 
 ```ts
 const selected = ref<string[]>([])

@@ -1,6 +1,6 @@
 // selection: ranges as people know them from their files, and what a filter or another page leaves alone.
 import { expect, test } from 'bun:test'
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
 import { useSelection } from './selection'
 
 type Key = string | number
@@ -45,6 +45,21 @@ test('a range does not go on either when the page changes its list in place', ()
   selected.value.splice(0, Infinity, 'd')
   extend('e')
   expect(selected.value).toEqual(['d', 'e'])
+})
+
+test('nor when what was ticked is put back after somebody emptied it', async () => {
+  const { selected, toggle, extend, last, anchor } = ticked()
+  toggle('b')
+  extend('c')
+  await nextTick()
+  expect(anchor()).toBe('c')
+  selected.value = []
+  await nextTick()
+  selected.value = ['b', 'c']
+  await nextTick()
+  expect([anchor(), last()]).toEqual([undefined, 'c'])
+  extend('e')
+  expect(selected.value).toEqual(['b', 'c', 'e'])
 })
 
 test('with the keys a range starts at the row that has the focus', () => {
