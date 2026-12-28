@@ -99,6 +99,8 @@ from outside.
 
 - Press: the colour one step past hover (`--ui-primary-active`, `--ui-danger-fill-active`, `--ui-surface-3`) and the
   words 1px down, both in the first frame. The box keeps its place. Enter shows no press: it clicks on key down.
+- A secondary or ghost Button whose menu or panel is open (`aria-haspopup` and `aria-expanded`, which `Popover` and
+  `Menu` hand to their trigger) stays held down: in a list of equal rows one sees whose menu it is.
 - Loading: nothing for `--ui-loading-delay`, then content and turning ring change over in
   `--ui-duration-fast`. Where nothing moves (reduced motion) three dots stand there instead of a ring.
 - Done: the ring gives way to the tick, which grows in; without a ring before it the tick comes at once.

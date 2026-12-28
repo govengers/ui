@@ -148,7 +148,10 @@ function guard(event: MouseEvent): void {
 /* A toggle that is on: the ground of what is chosen, and an edge mixed from the same pair, so that a look
    whose chosen things are not in the accent shows one hue. */
 .ui-button[aria-pressed="true"]:not([data-variant="primary"]) { background: var(--ui-selected); color: var(--ui-on-selected); border-color: color-mix(in srgb, var(--ui-on-selected) 60%, var(--ui-selected)); }
+/* Its menu or panel stands open: held down, so that in a list of equal rows one sees whose menu it is. */
+.ui-button:is([data-variant="secondary"], [data-variant="ghost"])[aria-haspopup][aria-expanded="true"] { background: var(--ui-surface-3); color: var(--ui-ink); }
 @media (forced-colors: active) {
+  .ui-button[aria-haspopup][aria-expanded="true"] { border-color: Highlight; }
   .ui-button[aria-pressed="true"]:not([data-variant="primary"]) { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
 }
 @media (hover: hover) {
