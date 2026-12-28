@@ -150,7 +150,7 @@ defineExpose({
 .ui-date-field { min-width: 0; }
 /* The button first and the reading beside it, from the end: what was read goes to a second line, out
    of sight, where there is no room for both it and the text. As high as the field with its border, for a finger. */
-.ui-date-field__input :deep(.ui-input__control) { min-width: 6rem; }
+.ui-date-field__input :deep(.ui-control__native) { min-width: 6rem; }
 .ui-date-field__input :deep(.ui-input__affix) { flex: 0 1 auto; flex-flow: row-reverse wrap; align-content: flex-start; height: var(--_h); min-width: 0; margin-block: calc(-1 * var(--ui-border-width)); margin-inline-end: calc(-1 * var(--ui-border-width)); padding-inline: 0; overflow: hidden; }
 .ui-date-field__input { --_h: var(--ui-control-h); }
 .ui-date-field__input[data-size="sm"] { --_h: var(--ui-control-h-sm); }
@@ -172,9 +172,7 @@ defineExpose({
 @media (hover: hover) {
   .ui-date-field__open:hover:not(:disabled) { color: var(--ui-ink); }
 }
-/* One ring: around the button while it has the focus, around the field while the text has it. */
 .ui-date-field__open:focus-visible { outline-offset: calc(var(--ui-border-width) * -2); }
-.ui-date-field__input:has(.ui-date-field__open:focus):focus-within { outline-color: transparent; border-color: var(--ui-border-strong); }
 .ui-date-field__panel { padding: var(--ui-space-3); }
 .ui-date-field__choices { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); margin-block-start: var(--ui-space-3); }
 </style>

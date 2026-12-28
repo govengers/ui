@@ -61,16 +61,21 @@ export function useTyped({ value, parse, write, refuse, take, control }: Typed) 
     if (next !== value()) take(next)
   }
 
-  // The sentence stands under the control, unless a Field around it has an error of its own to say.
-  // The Input in here hears of both as if there were one Field.
+  // A Field around it says the sentence, as it does for every control. Alone it stands under the
+  // control, and the Input in here hears of it as if there were a Field.
   const field = useField()
-  const id = field?.id ?? (useAttrs()['id'] as string | undefined) ?? fieldId()
-  const problem = computed(() => (left.value && !field?.invalid.value ? wrong.value : undefined))
-  provide(fieldKey, {
+  const attrs = useAttrs()
+  const id = field?.id ?? (attrs['id'] as string | undefined) ?? fieldId()
+  const problem = computed(() => (left.value && !field ? wrong.value : undefined))
+  if (!field) provide(fieldKey, {
     id,
-    describedBy: computed(() => [field?.describedBy.value, problem.value && `${id}-problem`].filter(Boolean).join(' ') || undefined),
-    invalid: computed(() => Boolean(field?.invalid.value || problem.value)),
-    required: computed(() => field?.required.value),
+    label: computed(() => (attrs['aria-label'] as string | undefined) ?? ''),
+    group: ref(false),
+    describedBy: computed(() => (problem.value ? `${id}-problem` : undefined)),
+    invalid: computed(() => problem.value !== undefined),
+    required: ref(undefined),
+    room: ref(),
+    note: ref(''),
   })
   return { id, text, read, reading, problem, type, commit, put }
 }
