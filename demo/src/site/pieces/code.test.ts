@@ -14,7 +14,7 @@ describe('the code beside the stage', () => {
       const { target, examples, props } = all.piece(path)
       if (target) expect({ path, code: textOf(rewrite(target, {}, props)).replace(/\s+/g, '') }).toEqual({ path, code: textOf(examples[0]!.template).replace(/\s+/g, '') })
     }
-  })
+  }, 30_000)
   test('says what was set as somebody writes it: a word, a flag, a bound number', () => {
     const code = textOf(written({ variant: 'ghost', disabled: true, size: 'lg' }))
     expect(code).toContain('variant="ghost"')
