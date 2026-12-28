@@ -20,11 +20,13 @@ export function useRunFacts(run: Readonly<Ref<Run | undefined>>, { wide, loading
     if (run.value === undefined) return []
     const { agent: id, version, by, from, startedAt, cost, continues } = run.value
     const agent = get(state.value, 'agents', id)
+    const asked = state.value.messages.find((message) => message.run === run.value!.id)
     const goesOn = goesOnIn(state.value, run.value.id)
     const started = by ? t('agents.desk.run.by', { name: name(by) }) : t(from === 'event' ? 'agents.desk.run.byEvent' : 'agents.desk.run.bySchedule')
     const all: (Fact & { always?: boolean })[] = [
       { label: t('agents.run.agent'), value: t('agents.run.version', { agent: agent.name, n: version }), to: linkTo('agents.detail', { id }) },
       { label: t('agents.desk.run.started'), value: `${when(startedAt)} ${started}` },
+      ...(asked ? [{ label: t('agents.run.asked'), value: t('agents.run.inChat'), to: linkTo('chat.thread', { id: asked.thread }) }] : []),
       ...times(run.value).map(({ key, label, value }) => ({ label, value, always: key === 'waits' })),
       { label: t('agents.desk.run.cost'), value: agent.perRun === null ? t('agents.run.noLimit', { cost: euro(cost) }) : t('agents.run.limit', { cost: euro(cost), limit: euro(agent.perRun) }) },
       ...(goesOn ? [{ label: t('agents.run.goesOn'), value: goesOn.id, to: linkTo('runs.detail', { id: goesOn.id }), always: true }] : []),

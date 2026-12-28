@@ -100,6 +100,12 @@ describe('a run', () => {
     expect(router.currentRoute.value.fullPath).toBe('/?item=A-322')
   })
 
+  test('a question from the chat leads to its conversation, and the way up leads back there', async () => {
+    const { root, router } = await openSample('agents', '/runs/R-2423')
+    await press(all(root, '.ui-page-header a').find((each) => text(each) === 'in the chat'))
+    expect(router.currentRoute.value.fullPath).toBe('/chat/T-2')
+  })
+
   test('trying again begins a new run and comes to it; the two know each other, and taking it back leads back', async () => {
     const { root, router } = await openSample('agents', '/runs/R-2417')
     await press(root.querySelector<HTMLElement>('[data-action="retryFrom"]'))
