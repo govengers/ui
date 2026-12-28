@@ -757,12 +757,16 @@ function snapAgain(): void {
 
 function scroll(box: Element, side: 'scrollLeft' | 'scrollTop', by: number): boolean {
   if (by === 0) return false
+  const before = box[side]
+  const room = side === 'scrollLeft' ? box.scrollWidth - box.clientWidth : box.scrollHeight - box.clientHeight
+  const least = side === 'scrollLeft' && getComputedStyle(box).direction === 'rtl' ? -room : 0
+  // At its end it is left alone: a call that moves nothing would still stop one that is gliding the other way.
+  if (Math.abs(Math.max(least, Math.min(least + room, before + by)) - before) < 1) return false
   // Snapping would pull every small step back.
   if (box instanceof HTMLElement && !unsnapped.has(box) && getComputedStyle(box).scrollSnapType !== 'none') {
     unsnapped.set(box, box.style.scrollSnapType)
     box.style.scrollSnapType = 'none'
   }
-  const before = box[side]
   box.scrollTo({ [side === 'scrollLeft' ? 'left' : 'top']: before + by, behavior: 'instant' })
   return box[side] !== before
 }
