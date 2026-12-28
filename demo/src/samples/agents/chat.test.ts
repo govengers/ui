@@ -9,7 +9,7 @@ import { claimOf, doingOf, headingOf, isAnswering, isUnread, passageOf, pathOf, 
 import { deskOf } from './rules/desk'
 import { blocksOf } from './rules/documents'
 import { answerTo } from './rules/reply'
-import { soundsLikeAWish } from './rules/revise'
+import { exampleFor, revise, soundsLikeAWish } from './rules/revise'
 import { find, get } from './rules/tables'
 import { nov, opening, second } from './rules/time'
 
@@ -174,4 +174,16 @@ test('the list: by day, newest first, found by what was written in it', () => {
   expect(threadRows(start, opening, '').map(({ key, rows }) => [key, rows.map(({ thread }) => thread.id)])).toEqual([['today', ['T-2', 'T-1']], ['yesterday', ['T-3']]])
   expect(threadRows(start, opening, 'north-west').flatMap(({ rows }) => rows.map(({ thread }) => thread.id))).toEqual(['T-1'])
   expect(threadRows(start, nov(23, '08:00'), '')[0]!.key).toBe('before')
+})
+
+test('the example in the field for a change is one that has not been done yet, and works', () => {
+  let doc = get(start, 'docs', 'D-1')
+  const seen: string[] = []
+  for (let example = exampleFor(doc); example !== undefined && seen.length < 9; example = exampleFor(doc)) {
+    seen.push(example)
+    const revised = revise(doc, { guests: 'add the guests', only: 'only the ones at risk', ship: 'add the ship' }[example]!)
+    if ('cannot' in revised) throw new Error(revised.cannot)
+    doc = { ...doc, versions: [...doc.versions, { ...doc.versions.at(-1)!, n: doc.versions.length + 1, markdown: revised.markdown }] }
+  }
+  expect(seen).toEqual(['guests', 'only', 'ship'])
 })

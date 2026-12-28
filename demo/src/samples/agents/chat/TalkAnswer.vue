@@ -18,14 +18,17 @@ import { find } from '../rules/tables'
 import { useStore } from '../store'
 import { answerOf, isUnderWay, sourcesOf, stepsOf, type Line } from './lines'
 import SentNote from './SentNote.vue'
-import type { Chat } from './useChat'
+import type { Opened } from './useChat'
 import Verdict from './Verdict.vue'
+import { useWays } from './ways'
 
-const props = defineProps<{ line: Line; thread: Thread; chat: Chat; /** Somebody else asked: it can be read, not gone on with. */ reading: boolean }>()
+const props = defineProps<{ line: Line; thread: Thread; /** What is open beside the conversation. */ opened?: Opened | undefined; /** Somebody else asked: it can be read, not gone on with. */ reading: boolean }>()
+const emit = defineEmits<{ /** One of the ready answers went out, and with it the button that was pressed. */ said: [] }>()
 const { t } = useI18n()
 const router = useRouter()
 const { state } = useStore()
 const { act } = useAct()
+const { toDocument, toSource } = useWays()
 const { name, time } = useWords()
 
 const message = computed(() => props.line.message)
@@ -37,12 +40,13 @@ const goesOn = computed(() => props.line.newest && !props.reading)
 const stopped = computed(() => props.line.now === 'stopped')
 const owner = computed(() => { const by = find(state.value, 'agents', message.value.from)?.owner ?? null; return by === you(state.value) ? undefined : name(by) })
 
-const toSource = (source: CitationSource): void => { void router.push(props.chat.toSource(message.value.id, message.value.cites[sources.value.indexOf(source)]!)) }
+const open = (source: CitationSource): void => { void router.push(toSource(message.value.id, message.value.cites[sources.value.indexOf(source)]!)) }
 /** What was not taken, beside the sentence that was pressed. */
 const refused = ref<{ of: string; why: string }>()
 async function say(text: string): Promise<void> {
   const why = await act('sendMessage', { thread: props.thread.id, text })
   refused.value = why === null ? undefined : { of: text, why: why.text }
+  if (why === null) emit('said')
 }
 const problem = ref<string>()
 async function again(): Promise<void> { problem.value = (await act('retryAnswer', { message: message.value.id }))?.text }
@@ -52,12 +56,12 @@ async function again(): Promise<void> { problem.value = (await act('retryAnswer'
   <div class="answer">
     <AgentAnswer
       :message="answer" :steps="stepsOf(line)" :sources="sources" :newest="goesOn" :retry="stopped || request ? undefined : 'retryAnswer'" :refused="problem"
-      @retry="again" @source="toSource" @navigate="router.push($event)"
+      @retry="again" @source="open" @navigate="router.push($event)"
     >
       <p v-if="stopped" class="aside"><Icon name="circle-stop" size="sm" /><span>{{ t(line.text === '' ? 'agents.chat.stoppedEarly' : 'agents.chat.stopped') }}</span><Button v-if="goesOn" size="sm" data-action="retryAnswer" @click="again">{{ t('agents.chat.again') }}</Button></p>
       <p v-if="message.gap && line.now === 'done'" class="aside"><Icon name="circle-question-mark" size="sm" /><span>{{ message.gap }}</span></p>
       <FileTile
-        v-if="document" class="document" :name="document.title" type="text/markdown" :to="chat.toDocument(document.id, message.version ?? undefined)" :current="chat.opened.value?.kind === 'document' && chat.opened.value.id === document.id && chat.opened.value.version.n === message.version"
+        v-if="document" class="document" :name="document.title" type="text/markdown" :to="toDocument(document.id, message.version ?? undefined)" :current="opened?.kind === 'document' && opened.id === document.id && opened.version.n === message.version"
         :detail="t('agents.chat.document.card', { n: message.version, time: time(document.versions[(message.version ?? 1) - 1]!.at) })"
       />
       <SentNote v-if="request" :request="request" />

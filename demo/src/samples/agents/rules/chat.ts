@@ -60,17 +60,29 @@ export function passageOf({ text }: Pick<Source, 'text'>, quote: string): string
 export const placeOf = (source: Source, { quote }: Pick<Cite, 'quote'>): string => headingOf(source, quote) ?? source.place
 
 // ---- the list ----
-export interface ThreadRow { thread: Thread; unread: boolean; answering: boolean }
+export interface ThreadRow { thread: Thread; unread: boolean; answering: boolean; /** Where the words stand that somebody looks for, when it is not the title or a name. */ passage?: string }
 /** Somebody else has written since it was read. */
 export function isUnread(state: State, { id, seen }: Thread): boolean {
   const last = pathOf(state, id).at(-1)?.message
   return last !== undefined && last.from !== you(state) && !isUnderWay(state, last) && (last.ended ?? last.at) > seen
 }
+/** The words somebody looks for, with a little of what stands before them and everything after. */
+function around(said: string, words: string): string | undefined {
+  const text = said.replace(/ ?\[\d+\]|[*#|]/g, '').replace(/\s+/g, ' ')
+  const at = text.toLowerCase().indexOf(words)
+  if (at < 0) return undefined
+  const from = at < 16 ? 0 : text.lastIndexOf(' ', at - 12) + 1
+  return `${from === 0 ? '' : '... '}${text.slice(from, at + words.length + 60)}`
+}
 export function threadRows(state: State, now: Moment, find_: string): { key: 'today' | 'yesterday' | 'before'; rows: ThreadRow[] }[] {
   const words = find_.trim().toLowerCase()
-  const holds = (thread: Thread): boolean => [thread.title, get(state, 'agents', thread.agent).name, ...thread.people.map((id) => get(state, 'people', id).name), ...state.messages.filter((each) => each.thread === thread.id).map(({ text }) => text)].some((text) => text.toLowerCase().includes(words))
+  const row = (thread: Thread): ThreadRow[] => {
+    const known = [thread.title, get(state, 'agents', thread.agent).name, ...thread.people.map((id) => get(state, 'people', id).name)].some((text) => text.toLowerCase().includes(words))
+    const passage = known ? undefined : state.messages.filter((each) => each.thread === thread.id).map(({ text }) => around(text, words)).find((each) => each !== undefined)
+    return known || passage !== undefined ? [{ thread, unread: isUnread(state, thread), answering: isAnswering(state, thread.id), ...(passage === undefined ? {} : { passage }) }] : []
+  }
   const [today, yesterday] = [startOfDay(now), addDays(startOfDay(now), -1)]
-  const rows = state.threads.filter((thread) => words === '' || holds(thread)).sort((left, right) => right.at - left.at).map((thread) => ({ thread, unread: isUnread(state, thread), answering: isAnswering(state, thread.id) }))
+  const rows = [...state.threads].sort((left, right) => right.at - left.at).flatMap(row)
   const groups = [
     { key: 'today' as const, rows: rows.filter(({ thread }) => thread.at >= today) },
     { key: 'yesterday' as const, rows: rows.filter(({ thread }) => thread.at < today && thread.at >= yesterday) },

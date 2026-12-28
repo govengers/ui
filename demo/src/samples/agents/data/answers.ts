@@ -77,6 +77,7 @@ export const answers: Answer[] = [
     text: 'The Alma sails the 10:10 and the 16:30, the Birka the 13:20 [1]. If all three are cancelled, both crews stay at Ormsund until the 19:40.',
     cites: [{ n: 1, source: 'timetable', quote: '| 10:10 | 10:55 | Alma |\n| 13:20 | 14:05 | Birka |\n| 16:30 | 17:15 | Alma |' }], gap: 'Nothing I read says what that does to their hours. Hanne Birk plans them.',
   },
+  { by: ['timetable'], words: ['22:40|christmas'], steps: ['Counted the tickets of 24 Dec in the last three years'], text: 'Few. 6 last year, 14 and 9 in the two years before, most of them from the late shift at Skerrin. The last bus from Tarnholm quay leaves at 23:35, and only the 22:40 or an earlier sailing reaches it.' },
   // ---- Refund clerk ----
   {
     by: ['refunds'], words: ['58213|erik|sand'], steps: ['Read booking 58213', 'Read the terms, section 7.3'],
@@ -136,6 +137,11 @@ export const answers: Answer[] = [
   { by: ['handbook'], words: ['ticket|board'], steps: ['Read the operations manual, 5.2'], text: 'Children under four, guide dogs and the crews of our other ships [1]. Everybody else buys a ticket on board, at the same fare [2].', cites: [manual(1, 'Children under four, guide dogs and the crews of our other ships board without a ticket.'), manual(2, 'Everybody else buys one on board, at the same fare.')] },
   { by: ['handbook'], words: ['ramp|veddo|blocked'], steps: ['Read the operations manual, 4.3'], text: 'Wait up to 20 minutes, then sail on; vehicles leave at the next quay [1]. Foot passengers leave by the side door. Operations calls the harbour master [2].', cites: [manual(1, 'The ship waits up to 20 minutes. After that it sails on, and vehicles leave at the next quay.'), manual(2, 'Operations calls the harbour master and writes to the guests of the next sailing.')] },
   // ---- Site mechanic and Night watch ----
+  { by: ['site'], words: ['calendar|twice|31 oct'], steps: ['Read R-2413'], text: 'To come to the next day the calendar added 24 hours. On 31 Oct 2027 the clocks go back and that day has 25, so 24 hours later it was still the 31st. Now it counts days, not hours. Six new tests cover both changes of the clock.' },
+  {
+    by: ['site'], words: ['guests'], steps: ['Read the changes of R-2419'],
+    text: (state) => `Nothing they see. Cards and transfers work as before. ${get(state, 'runs', 'R-2419').state === 'working' ? 'I try a payment on the test site before I ask for a review.' : 'On the test site I paid €76.10 with the test card and got €14.80 of it back.'}`,
+  },
   { by: ['site'], words: ['checkout|random'], steps: ['Read R-2334 and the change after it'], text: 'It no longer does. The test pressed Pay before the voucher field had loaded. Since 12 Nov it waits for that field, and it has not failed at random again.' },
   {
     by: ['site'], words: ['package|library|out of date'], steps: ['Read the list of packages'],
@@ -153,3 +159,14 @@ export const answers: Answer[] = [
     },
   },
 ]
+
+/** What one would ask about a run that waits for an answer: ready to press, and each one is known. */
+export const questionsAbout: Record<Id, string[]> = {
+  'R-2410': ['How did the price of our fuel move since August?', 'What did we pay Brandt Lift Service this year?'],
+  'R-2411': ['How many take the 22:40 on Christmas Eve?'],
+  'R-2413': ['Why did the calendar show a day twice?'],
+  'R-2417': ['What is missing on the declaration?'],
+  'R-2418': ['Why is 58213 on the list?', 'What about Tarnholm School?'],
+  'R-2419': ['What changes for our guests?'],
+  'R-2421': ['How often was a server restarted this month?'],
+}

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The chat: the conversations, the one that is open, and beside it a document it brought about or the
 // source an answer stands on. On a phone these are three screens.
-import { computed, nextTick, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
@@ -13,6 +13,7 @@ import type { PaneName } from '../../../../../ui/Panes/panes'
 import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import { linkTo } from '../routes'
+import { docsOf } from '../rules/chat'
 import { useReading, useStore } from '../store'
 import DocumentPane from './DocumentPane.vue'
 import NewTalk from './NewTalk.vue'
@@ -34,9 +35,12 @@ const talk = useTemplateRef<InstanceType<typeof Talk>>('talk')
 const single = computed(() => panes.value?.room === 'narrow')
 const nobody = computed(() => state.value.agents.length === 0)
 
+/** What the agent has opened, not the person: they stay where they are, with what they are writing. */
+const came = ref<string>()
+watch(() => opened.value?.id, (now) => { if (now !== came.value) came.value = undefined })
 /** Where the person is, as the address says it. */
 const pane = computed<PaneName>({
-  get: () => (single.value && !named.value ? 'list' : opened.value ? 'side' : 'main'),
+  get: () => (single.value && !named.value ? 'list' : opened.value && (single.value || opened.value.id !== came.value) ? 'side' : 'main'),
   set(name) {
     if (name === 'main' && opened.value) chat.close('opened')
     else if (name === 'list' && single.value) chat.close('thread')
@@ -44,10 +48,12 @@ const pane = computed<PaneName>({
 })
 const sideLabel = computed(() => (opened.value?.kind === 'document' ? opened.value.doc.title : opened.value?.source.name) ?? '')
 
-// Whatever an agent has just written opens beside the conversation somebody looks at; on a phone its card leads there.
-watch(() => { const last = chat.path.value.at(-1)?.message; return last?.version != null && last.opens !== null ? `${last.id}:${last.opens}:${last.version}` : undefined }, (now, was) => {
-  const [message, doc] = now?.split(':') ?? []
-  if (doc === undefined || now === was || single.value || chat.path.value.at(-1)!.message.state !== 'writing' || message === was?.split(':')[0]) return
+// Whatever is written in the conversation somebody looks at opens beside it; on a phone its card leads there.
+const written = computed(() => (thread.value === undefined ? [] : docsOf(state.value, thread.value.id).flatMap((doc) => doc.versions.map(({ at }) => ({ doc: doc.id, at })))))
+watch(() => ({ of: thread.value?.id, all: written.value }), (now, was) => {
+  if (now.of !== was.of || now.all.length <= was.all.length || single.value) return
+  const { doc } = now.all.reduce((last, each) => (each.at >= last.at ? each : last))
+  if (opened.value?.id !== doc) came.value = doc
   void router.replace(chat.toDocument(doc))
 })
 
@@ -56,7 +62,7 @@ useShortcuts(() => t('agents.nav.chat'), () => [
   { keys: 'r', label: t('agents.chat.keys.write'), run: () => talk.value?.focus(), when: thread.value !== undefined },
 ])
 // A conversation that was just begun goes on in the field.
-watch(() => thread.value?.id, async (now, was) => { if (was === undefined && now !== undefined && named.value) { await nextTick(); talk.value?.focus() } })
+watch(() => thread.value?.id, async (now, was) => { if (was === undefined && now !== undefined && named.value) { await nextTick(); talk.value?.toField() } })
 </script>
 
 <template>

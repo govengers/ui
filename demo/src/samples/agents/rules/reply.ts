@@ -1,9 +1,11 @@
 // What an agent answers: something it knows (data/answers.ts), the next version of a document, what is
 // known of a run somebody asks about, or that it does not know and who does.
-import { answers, saidOf, type Answer } from '../data/answers'
-import type { About, Agent, Doc, Id, State } from '../model'
+import { answers, questionsAbout, saidOf, type Answer } from '../data/answers'
+import type { About, Agent, Doc, Id, Run, State } from '../model'
 import { docsOf, pathOf } from './chat'
+import { isWorking } from './runs'
 import { find, get } from './tables'
+import { clock } from './words'
 import { revise, soundsLikeAWish } from './revise'
 
 export type Told = Omit<Answer, 'by' | 'words' | 'text' | 'without'> & { text: string; breaks?: string }
@@ -37,7 +39,7 @@ export function answerTo(state: State, thread: Id, { text: asked, about }: Asked
   const mine = known.find(({ by }) => by.includes(id))
   if (mine !== undefined) return told(state, mine)
   const run = about.find(({ kind }) => kind === 'run')?.id ?? own
-  if (run !== null) return aboutRun(state, run)
+  if (run !== null) return aboutRun(state, run, question)
   const other = known.flatMap(({ by }) => by.map((each) => get(state, 'agents', each))).find((each) => each.paused === null)
   if (other !== undefined) return { steps: searched(state, agent), text: `That is not in what I read. ${other.name} knows it.`, next: [`@${other.name} ${asked.replace(/^@\S+( \w+)? /, '')}`] }
   return { steps: searched(state, agent), text: agent.reads.length === 0 ? 'I found nothing about that in my runs of November. This is what I get asked most:' : `I found nothing about that. I read ${list(agent.reads.map((each) => sourceName(state, each)))}. This is what I get asked most:`, next: agent.questions }
@@ -48,8 +50,18 @@ function told(state: State, { steps, text, cites, gap, opens, writes, next, with
 }
 const searched = (state: State, { reads }: Agent): string[] => (reads.length === 0 ? ['Looked through my runs of November'] : reads.slice(0, 3).map((each) => `Searched ${sourceName(state, each)}`))
 const sourceName = (state: State, id: Id): string => { const { name } = get(state, 'sources', id); return `the ${name.charAt(0).toLowerCase()}${name.slice(1)}` }
-function aboutRun(state: State, id: Id): Told {
+/** Ready to press beside a run: what is worth asking about it, or how far it is. */
+export const questionsOf = (run: Run): string[] => [...(questionsAbout[run.id] ?? []), isWorking(run) ? 'How far is it?' : 'What did you do?'].slice(0, 2)
+
+const aboutItsWork = /how far|so far|what (did|do|are) you|what have you/
+function aboutRun(state: State, id: Id, question: string): Told {
   const run = get(state, 'runs', id)
+  const line = `${run.line.charAt(0).toLowerCase()}${run.line.slice(1)}${run.progress === null ? '' : `, ${run.progress.done} of ${run.progress.of}`}`
+  const steps = [`Looked through the steps of ${id}`]
+  if (aboutItsWork.test(question)) {
+    const taken = state.steps.filter((step) => step.run === id && step.kind === 'action' && step.state === 'done').slice(-5)
+    return { steps, text: `${taken.map((step) => `- ${clock(step.at)} ${step.done}`).join('\n')}\n\nWhere it stands: ${line}.` }
+  }
   const did = state.requests.filter((request) => request.run === id).at(-1)?.did
-  return { steps: [`Looked through the steps of ${id}`], text: `Nothing I read for this says so. ${did === undefined ? `Where it stands: ${run.line.charAt(0).toLowerCase()}${run.line.slice(1)}.` : `What I did: ${did}`}` }
+  return { steps, text: `Nothing I read for this says so. ${did === undefined ? `Where it stands: ${line}.` : `What I did: ${did}`}` }
 }

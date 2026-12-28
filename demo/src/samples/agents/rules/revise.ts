@@ -23,6 +23,16 @@ export function revise({ kind, versions }: Pick<Doc, 'kind' | 'versions'>, wish:
   return { ...revised, text: `Version ${n + 1} ${revised.text}` }
 }
 
+/** What one may wish for of each kind, in the order it is of use; the words are what somebody would type. */
+const examples: Record<DocKind, Record<string, string>> = {
+  risk: { guests: 'add the guests', only: 'only the ones at risk', ship: 'add the ship' },
+  fuel: { percent: 'add percentages', cost: 'add the cost of a month' },
+  notice: { german: 'only in German', phone: 'add a phone number', short: 'make it shorter' },
+  text: { short: 'make it shorter' },
+}
+/** The first of them that would still change something; undefined when all of it has been done. */
+export const exampleFor = (doc: Pick<Doc, 'kind' | 'versions'>): string | undefined => Object.entries(examples[doc.kind]).find(([, wish]) => !('cannot' in revise(doc, wish)))?.[0]
+
 const byKind: Record<DocKind, (wish: Wish) => Revised> = {
   risk({ text, markdown }) {
     const table = readRiskTable(markdown)

@@ -17,7 +17,7 @@ export const chat = {
     document: {
       card: 'Version {n}, {time}', by: '{what}. {name}, {when}', version: 'Version {n}', versionOf: 'Version of {title}', compare: 'Compare with version {n}', all: 'Documents of this conversation',
       copy: 'Copy the text', menu: 'More with this document', download: 'Download', take: 'Go on from version {n}', change: 'Change this', passage: 'Name a passage', old: 'This is version {n}, not the newest.', newest: 'Go to the newest',
-      wish: { risk: 'Change it: add the guests', notice: 'Change it: only in German', fuel: 'Change it: add percentages', text: 'Change it: make it shorter' },
+      wish: { guests: 'Change it: add the guests', only: 'Change it: only the ones at risk', ship: 'Change it: add the ship', percent: 'Change it: add percentages', cost: 'Change it: add the cost of a month', german: 'Change it: only in German', phone: 'Change it: add a phone number', short: 'Change it: make it shorter', any: 'Change it' },
       send: 'Send to {n} bookings', sendFirst: 'It waits on the Desk for your yes first.', price: 'Price per litre', month: 'Month', paused: '{name} is paused, so nothing can be changed now.',
     },
     send: { waits: 'Waits for you on the Desk', approved: '{name} approved it, {when}. {line}', declined: '{name} declined it, {when}. Nothing was sent.', decide: 'Decide', run: 'Open the run' },
@@ -43,7 +43,7 @@ export const chat = {
     document: {
       card: 'Version {n}, {time}', by: '{what}. {name}, {when}', version: 'Version {n}', versionOf: 'Version von {title}', compare: 'Mit Version {n} vergleichen', all: 'Dokumente dieses Gesprächs',
       copy: 'Text kopieren', menu: 'Mehr mit diesem Dokument', download: 'Herunterladen', take: 'Mit Version {n} weitermachen', change: 'Das ändern', passage: 'Eine Stelle nennen', old: 'Das ist Version {n}, nicht die neueste.', newest: 'Zur neuesten',
-      wish: { risk: 'Ändern: mit den Gästen', notice: 'Ändern: nur auf Deutsch', fuel: 'Ändern: mit Prozenten', text: 'Ändern: kürzer' },
+      wish: { guests: 'Ändern: mit den Gästen', only: 'Ändern: nur die unsicheren', ship: 'Ändern: mit dem Schiff', percent: 'Ändern: mit Prozenten', cost: 'Ändern: mit den Kosten im Monat', german: 'Ändern: nur auf Deutsch', phone: 'Ändern: mit Telefonnummer', short: 'Ändern: kürzer', any: 'Ändern' },
       send: 'An {n} Buchungen senden', sendFirst: 'Es wartet zuerst auf dem Tisch auf dein Ja.', price: 'Preis pro Liter', month: 'Monat', paused: '{name} pausiert, deshalb lässt sich jetzt nichts ändern.',
     },
     send: { waits: 'Wartet auf dem Tisch auf dich', approved: 'Von {name} genehmigt, {when}. {line}', declined: 'Von {name} abgelehnt, {when}. Nichts wurde gesendet.', decide: 'Entscheiden', run: 'Lauf öffnen' },

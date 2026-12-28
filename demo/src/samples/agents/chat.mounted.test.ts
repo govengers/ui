@@ -1,0 +1,197 @@
+// The chat as a person uses it: a question is answered with its sources, what the agent wrote stands
+// beside it and changes in versions, and nothing leaves the house without a yes on the Desk.
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { settle } from '../../../../scripts/test/mount'
+import { openSample, type OpenSample } from '../testing'
+import type { Showing } from '../sample'
+
+const text = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
+const all = (root: ParentNode, selector: string): HTMLElement[] => [...root.querySelectorAll<HTMLElement>(selector)]
+const named = (root: ParentNode, name: string): HTMLElement | undefined => all(root, 'button, a').find((each) => text(each) === name || each.getAttribute('aria-label') === name)
+async function press(element: Element | null | undefined): Promise<void> {
+  expect(element).toBeTruthy()
+  await new Promise((resolve) => setTimeout(resolve, 2))
+  ;(element as HTMLElement).click()
+  await settle(8)
+}
+async function write(field: HTMLTextAreaElement | HTMLInputElement | null, value: string): Promise<void> {
+  expect(field).toBeTruthy()
+  field!.focus()
+  field!.value = value
+  field!.dispatchEvent(new Event('input', { bubbles: true }))
+  await settle(4)
+}
+const send = async (field: HTMLElement | null): Promise<void> => {
+  field!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+  await settle(8)
+}
+const open = (path = '/chat', show: Showing = 'normal') => openSample('agents', path, { show })
+type Opened = Pick<OpenSample<unknown, unknown>, 'root' | 'context'>
+/** Lets so many seconds pass on the clock of the sample. */
+async function pass({ context }: Opened, seconds: number): Promise<void> {
+  context.clock.set(context.clock.now() + seconds * 1000)
+  await settle(8)
+}
+const pane = (root: ParentNode, name: 'list' | 'main' | 'side'): HTMLElement => root.querySelector<HTMLElement>(`[data-pane="${name}"]`)!
+const said = (root: ParentNode): HTMLElement[] => all(pane(root, 'main'), '.ui-message')
+const field = (root: ParentNode, name = 'message'): HTMLTextAreaElement | null => root.querySelector(`textarea[name="${name}"]`)
+const count = (root: ParentNode): string => text(root.querySelector('nav a[href="/"] .ui-nav-entry__count'))
+
+// Conversations, words and document side by side, as on a desk.
+const narrow = globalThis.matchMedia
+beforeAll(() => { globalThis.matchMedia = ((query: string) => ({ ...narrow(query), matches: query.includes('min-width'), addEventListener: () => undefined, removeEventListener: () => undefined })) as typeof matchMedia })
+afterAll(() => { globalThis.matchMedia = narrow })
+
+describe('the chat', () => {
+  test('opens at the newest conversation of one\'s own, with what it brought about beside it', async () => {
+    const { root } = await open()
+    expect(all(pane(root, 'list'), 'h2, h3').map(text)).toEqual(['Chat', 'Today', 'Yesterday'])
+    expect(text(pane(root, 'main').querySelector('h1'))).toBe('Storm on Saturday')
+    expect(text(pane(root, 'side').querySelector('h2'))).toBe('Saturday, 21 Nov: sailings at risk')
+  })
+
+  test('a question stands at once, the answer comes with its steps, and meanwhile it can be stopped', async () => {
+    const here = await open('/chat/T-1')
+    const { root } = here
+    const before = said(root).length
+    await write(field(root), 'What about the crew?')
+    await send(field(root))
+    expect(said(root)).toHaveLength(before + 2)
+    expect(text(said(root).at(-2))).toContain('What about the crew?')
+    expect(text(said(root).at(-1))).toContain('Reading the winter timetable')
+    expect(field(root)!.value).toBe('')
+    await press(pane(root, 'main').querySelector('[data-action="cancelAnswer"]'))
+    expect(text(said(root).at(-1))).toContain('You stopped it before it had written anything.')
+    await press(named(said(root).at(-1)!, 'Try again'))
+    await pass(here, 20)
+    expect(text(said(root).at(-1))).toContain('Nothing I read says what that does to their hours.')
+    // Both tries are there, one switch away.
+    expect(text(said(root).at(-1)!.querySelector('.tries > span'))).toBe('2 of 2')
+    await press(named(root, 'The try before'))
+    expect(text(said(root).at(-1))).toContain('You stopped it before it had written anything.')
+  })
+
+  test('a source opens beside the answer, at the passage and under the sentence that stands on it', async () => {
+    const { root, router } = await open('/chat/T-1')
+    await press(pane(root, 'main').querySelector('.ui-citation-mark'))
+    await press(named(document, 'Open'))
+    expect(router.currentRoute.value.query['open']).toBe('forecast')
+    expect(text(pane(root, 'side'))).toContain('The answer says')
+    expect(pane(root, 'side').querySelector('mark, [data-quoted]')).toBeTruthy()
+  })
+
+  test('a notice: written, changed in a second version, compared, asked for, and approved by a person', async () => {
+    const here = await open('/chat/T-1')
+    const { root, router } = here
+    await press(named(pane(root, 'main'), 'Write to the guests'))
+    expect(document.activeElement).toBe(field(root))
+    await pass(here, 20)
+    // It opens by itself, and whoever writes stays in the field.
+    expect(text(pane(root, 'side').querySelector('h2'))).toBe('Notice to guests')
+    expect(document.activeElement).toBe(field(root))
+    await write(field(root, 'wish'), 'Only in English, please')
+    await send(field(root, 'wish'))
+    await pass(here, 20)
+    expect(text(pane(root, 'side'))).toContain('Version 2')
+    expect(text(pane(root, 'side'))).not.toContain('Samstag')
+    await press(named(pane(root, 'side'), 'Compare with version 1'))
+    expect(router.currentRoute.value.query['compare']).toBe('1')
+    expect(text(pane(root, 'side').querySelector('del, [data-change="removed"], [data-kind="removed"]') ?? pane(root, 'side'))).toContain('Samstag')
+    expect(count(root)).toBe('6')
+    await press(pane(root, 'side').querySelector('[data-action="requestSend"]'))
+    expect(count(root)).toBe('7')
+    expect(text(pane(root, 'side'))).toContain('Waits for you on the Desk')
+    expect(text(document.activeElement)).toBe('Decide')
+    await press(document.activeElement)
+    expect(router.currentRoute.value.name).toBe('desk')
+    expect(text(root.querySelector('article h2'))).toContain('126')
+  })
+
+  test('one\'s last words can be changed where they stand; the answer to the old ones stays', async () => {
+    const here = await open('/chat/T-1')
+    const { root } = here
+    const first = text(said(root).at(-1))
+    // Up in the empty field, as in every other messenger.
+    field(root)!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }))
+    await settle(8)
+    const edit = pane(root, 'main').querySelector<HTMLTextAreaElement>('.ui-message textarea')!
+    await write(edit, 'What does an extra sailing on Sunday cost?')
+    await send(edit)
+    await pass(here, 20)
+    expect(text(said(root).at(-1))).not.toBe(first)
+    await press(named(pane(root, 'main'), 'The try before'))
+    expect(text(said(root).at(-1))).toBe(first)
+  })
+
+  test('what somebody else asked can be read along, and asked oneself', async () => {
+    const { root, router } = await open('/chat/T-2')
+    expect(text(pane(root, 'main'))).toContain('Hanne Birk asked this. You can read along.')
+    expect(pane(root, 'main').querySelector('[data-action="editMessage"], [data-action="retryAnswer"]')).toBeNull()
+    await press(named(pane(root, 'main'), 'Ask it yourself'))
+    expect(router.currentRoute.value.params['id']).toBe('T-4')
+  })
+
+  test('a new conversation names the agent, what it reads and what one may ask it', async () => {
+    const { root, router } = await open('/chat/new?agent=handbook')
+    expect(text(pane(root, 'main'))).toContain('It reads: Operations manual')
+    await press(pane(root, 'main').querySelector('.ui-agent-replies button'))
+    expect(router.currentRoute.value.params['id']).toBe('T-4')
+    expect(said(root)).toHaveLength(2)
+  })
+
+  test('deleting takes it off the list, and can be taken back', async () => {
+    const { root } = await open('/chat/T-1')
+    const rows = () => all(pane(root, 'list'), 'li a').map(text)
+    expect(rows()).toHaveLength(3)
+    await press(named(pane(root, 'main'), 'Conversation'))
+    await press(all(document, '[role="menuitem"]').find((each) => text(each) === 'Delete'))
+    expect(rows()).toHaveLength(2)
+    await press(all(document, '.ui-toast button').find((each) => text(each) === 'Undo'))
+    expect(rows()).toHaveLength(3)
+  })
+})
+
+test('asked beside a request, the conversation goes on in the chat', async () => {
+  const here = await open('/?item=A-322')
+  const { root, router } = here
+  await press(named(root.querySelector('article > footer')!, 'Ask about it'))
+  await press(named(root, 'Why is 58213 on the list?'))
+  await pass(here, 20)
+  const box = root.querySelector('[aria-label="Ask Refund clerk"]')!
+  expect(text(box)).toContain('So there is nothing to pay.')
+  // The request waits where it was.
+  expect(text(root.querySelector('article > footer button'))).toBe('Pay 14 refunds, €763.90')
+  await press(named(box, 'Open in Chat'))
+  expect(router.currentRoute.value.params['id']).toBe('T-4')
+  expect(text(said(root).at(-1))).toContain('So there is nothing to pay.')
+})
+
+test('a conversation is found by what was said in it, and the row shows where', async () => {
+  const { root } = await open('/chat/T-1')
+  await write(pane(root, 'list').querySelector<HTMLInputElement>('input[name="find"]'), 'calling Nordkai')
+  expect(all(pane(root, 'list'), 'li a').map(text)).toEqual(['Unread, Fuel price since August15:26... Maren, I am calling Nordkai about the invoice that waits on the Desk.'])
+})
+
+describe('the states of the chat', () => {
+  test('on its way: the frame stands, nothing can be mistaken for an answer', async () => {
+    const { root } = await open('/chat/T-1', 'loading')
+    expect(said(root)).toHaveLength(0)
+    expect(text(pane(root, 'main').querySelector('h1'))).toBe('Storm on Saturday')
+  })
+  test('could not be read: said once, with the way to try it again', async () => {
+    const { root } = await open('/chat/T-1', 'error')
+    expect(all(root, '[role="alert"]').map(text).filter((each) => each !== '')).toEqual(['The conversation could not be readRetry'])
+    expect(field(root)).toBeNull()
+  })
+  test('nobody works here yet; a conversation that is not there', async () => {
+    expect(text((await open('/chat', 'empty')).root.querySelector('main'))).toContain('Nobody to ask yet')
+    expect(text((await open('/chat/T-99')).root.querySelector('main'))).toContain('This conversation is not there')
+  })
+  test('refused: the words stay in the field, with the reason', async () => {
+    const { root } = await open('/chat/T-1', 'refuse')
+    await write(field(root), 'What about the crew?')
+    await send(field(root))
+    expect(field(root)!.value).toBe('What about the crew?')
+    expect(all(pane(root, 'main'), '[role="alert"]').map(text).join(' ')).not.toBe('')
+  })
+})

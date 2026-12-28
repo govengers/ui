@@ -29,9 +29,9 @@ const search = ref('')
 const agentOf = (thread: Id) => get(state.value, 'agents', get(state.value, 'threads', thread).agent)
 const groups = computed<ItemGroup[]>(() => threadRows(state.value, now.value.getTime(), search.value).map(({ key, rows }) => ({
   id: key, label: t(`agents.chat.list.${key}`), count: false,
-  items: rows.map(({ thread, unread, answering }) => ({
+  items: rows.map(({ thread, unread, answering, passage }) => ({
     id: thread.id, title: thread.title, end: key === 'before' ? date(thread.at) : time(thread.at), unread, to: props.chat.toThread(thread.id, !props.alone),
-    text: [...thread.people.filter((id) => id !== you(state.value)).map((id) => name(id)), agentOf(thread.id).name].join(', '), ...(answering ? { note: t('agents.chat.list.answering') } : {}),
+    text: passage ?? [...thread.people.filter((id) => id !== you(state.value)).map((id) => name(id)), agentOf(thread.id).name].join(', '), ...(answering ? { note: t('agents.chat.list.answering') } : {}),
   })),
 })))
 const current = computed(() => (props.alone ? null : props.chat.thread.value?.id ?? null))

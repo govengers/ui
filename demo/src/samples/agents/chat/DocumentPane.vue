@@ -19,6 +19,7 @@ import type { Thread } from '../model'
 import { useWords } from '../parts/words'
 import { isAnswering, isMine, sendOf } from '../rules/chat'
 import { blocksOf, plainOf, pointsOf } from '../rules/documents'
+import { exampleFor } from '../rules/revise'
 import { riskSum } from '../data/saturday'
 import { get } from '../rules/tables'
 import { useStore } from '../store'
@@ -77,7 +78,7 @@ function pick(passage: string): void {
 /** Without a pointer a passage is taken from this list. */
 const passages = computed<ComposerTrigger[]>(() => [{ sign: '@', label: t('agents.chat.document.passage'), icon: 'quote', options: version.value.markdown.split(/\n{2,}/).map(plainOf).filter((part) => part !== '' && !part.startsWith('|') && part !== '---').map((part) => ({ value: part, label: part, run: () => pick(part) })) }])
 const wish = ({ text, chips: [passage] }: { text: string; chips: readonly ComposerChip[] }): Promise<void> => accepted(act('reviseDocument', { document: doc.value.id, wish: text, ...(passage ? { passage: passage.id } : {}) }))
-const placeholder = computed(() => t(`agents.chat.document.wish.${doc.value.kind}`))
+const placeholder = computed(() => t(`agents.chat.document.wish.${exampleFor(doc.value) ?? 'any'}`))
 
 // ---- sending ----
 const request = computed(() => sendOf(state.value, doc.value.id))

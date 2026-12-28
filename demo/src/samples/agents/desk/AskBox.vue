@@ -1,77 +1,83 @@
 <script setup lang="ts">
-// A question about the run beside the request, answered here; the request stays where it is.
+// A question about a run beside what it asks for: answered here, while the request stays where it is. The
+// conversation is one of the chat, where it goes on with room for its sources.
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
-import Field from '../../../../../ui/Field/Field.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
-import Input from '../../../../../ui/Input/Input.vue'
-import { useAct, type Refused } from '../act'
+import AgentReplies from '../../../../../ui/blocks/AgentDock/AgentReplies.vue'
+import Composer from '../../../../../ui/blocks/Composer/Composer.vue'
+import { accepted, useAct } from '../act'
+import { useLines } from '../chat/lines'
+import TalkAnswer from '../chat/TalkAnswer.vue'
+import { useWays } from '../chat/ways'
 import type { Agent, Run } from '../model'
-import { isAnswering } from '../rules/chat'
-import { find } from '../rules/tables'
+import { isAnswering, pathOf } from '../rules/chat'
+import { questionsOf } from '../rules/reply'
 import { useStore } from '../store'
 
 const props = defineProps<{ run: Run; agent: Agent }>()
 const emit = defineEmits<{ close: [] }>()
 const { t } = useI18n()
-const { state } = useStore()
+const { state, lostSince } = useStore()
 const { act } = useAct()
-const text = ref('')
-const error = ref<Refused | null>(null)
+const { toThread } = useWays()
 const box = useTemplateRef<HTMLElement>('box')
+const field = useTemplateRef<InstanceType<typeof Composer>>('field')
 
 const thread = computed(() => state.value.threads.find((each) => each.run === props.run.id))
-const messages = computed(() => state.value.messages.filter((each) => each.thread === thread.value?.id))
+const lines = useLines(() => (thread.value === undefined ? [] : pathOf(state.value, thread.value.id)), () => state.value)
 const answering = computed(() => thread.value !== undefined && isAnswering(state.value, thread.value.id))
-/** As much of an answer as has come in. */
-const shown = (words: number, all: string): string => all.split(' ').slice(0, words).join(' ')
 
-async function ask(): Promise<void> {
-  error.value = await act('askRun', { run: props.run.id, text: text.value })
-  if (error.value === null) text.value = ''
+const ask = (text: string): Promise<void> => accepted(act('askRun', { run: props.run.id, text }))
+const refused = ref<{ of: string; why: string }>()
+async function say(text: string): Promise<void> {
+  const why = await act('askRun', { run: props.run.id, text })
+  refused.value = why === null ? undefined : { of: text, why: why.text }
+  if (why === null) toField()
 }
+/** Writing goes on there; the keyboard of a touch screen stays away until somebody asks for it. */
+const toField = (): void => { if (!matchMedia('(pointer: coarse)').matches) field.value?.focus() }
+
 const toEnd = async (): Promise<void> => {
   await nextTick()
   box.value?.scrollIntoView({ block: 'end' })
 }
-onMounted(() => { box.value?.querySelector('input')?.focus(); void toEnd() })
-watch(() => messages.value.length, toEnd)
+onMounted(() => { toField(); void toEnd() })
+watch(() => lines.value.length, toEnd)
 // The words of an answer come in one after the other: it stays in sight for whoever is at its end, and
 // leaves whoever has scrolled up where they are.
-watch(() => messages.value.at(-1)?.words, () => {
+watch(() => lines.value.at(-1), () => {
   const scroller = box.value?.parentElement
   if (scroller && scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 80) void toEnd()
 })
 </script>
 
 <template>
-  <section ref="box" class="ask">
-    <h3>{{ t('agents.desk.ask.title', { agent: agent.name }) }}<Button variant="ghost" size="sm" :label="t('agents.desk.ask.close')" @click="emit('close')"><template #icon><Icon name="x" /></template></Button></h3>
-    <div v-if="messages.length > 0" class="talk" role="log">
-      <div v-for="message in messages" :key="message.id" :class="message.from === agent.id ? 'answer' : 'question'" :aria-busy="message.state === 'thinking' || message.state === 'writing'">
-        <p v-if="message.state === 'thinking'" class="reading">{{ message.steps[0] ?? t('agents.desk.ask.reading') }}</p>
-        <p v-else>{{ message.from === agent.id ? shown(message.words, message.text) : message.text }}</p>
-        <ol v-if="message.state === 'done' && message.cites.length > 0" class="cites"><li v-for="cite in message.cites" :key="cite.n" :value="cite.n">{{ cite.quote }} <span>{{ find(state, 'sources', cite.source)?.name }}</span></li></ol>
-      </div>
+  <section ref="box" class="ask" :aria-label="t('agents.desk.ask.title', { agent: agent.name })">
+    <header>
+      <h3>{{ t('agents.desk.ask.title', { agent: agent.name }) }}</h3>
+      <Button v-if="thread" variant="ghost" size="sm" :to="toThread(thread.id)">{{ t('agents.desk.ask.chat') }}</Button>
+      <Button variant="ghost" size="sm" :label="t('agents.desk.ask.close')" @click="emit('close')"><template #icon><Icon name="x" /></template></Button>
+    </header>
+    <div v-if="thread && lines.length > 0" class="talk" role="log">
+      <template v-for="line in lines" :key="line.id">
+        <TalkAnswer v-if="line.from === agent.id" :line="line" :thread="thread" :reading="false" @said="toField" />
+        <p v-else class="question">{{ line.text }}</p>
+      </template>
     </div>
-    <form novalidate @submit.prevent="ask">
-      <Field :label="t('agents.desk.ask.title', { agent: agent.name })" hide-label :error="error?.text"><Input v-model="text" name="message" :placeholder="t(run.agent === 'refunds' ? 'agents.desk.ask.refund' : 'agents.desk.ask.any')" autocomplete="off" /></Field>
-      <Button type="submit" data-action="askRun" :loading="answering">{{ t('agents.desk.ask.send') }}</Button>
-    </form>
+    <AgentReplies v-else :texts="questionsOf(run)" :refused="refused" @say="say" />
+    <Composer
+      ref="field" :label="t('agents.desk.ask.title', { agent: agent.name })" :send="({ text }) => ask(text)" action="askRun" :answering="answering" :stop="() => act('cancelAnswer', { thread: thread!.id })" stop-action="cancelAnswer"
+      :offline="lostSince !== null" :draft-key="`tillerway.ask.${run.id}`"
+    />
   </section>
 </template>
 
 <style scoped>
-.ask { scroll-margin-block-end: var(--ui-space-6); margin-block-start: var(--ui-space-8); padding-block-start: var(--ui-space-4); border-block-start: var(--ui-border-width) solid var(--ui-divider); display: grid; gap: var(--ui-space-3); }
-h3 { margin: 0; display: flex; align-items: center; justify-content: space-between; font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
-.cites { margin: var(--ui-space-2) 0 0; padding: 0; list-style-position: inside; color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
-.cites li { list-style: none; }
-.cites li::before { content: '[' attr(value) '] '; }
-.cites span { color: var(--ui-muted); }
-.talk { display: grid; gap: var(--ui-space-3); }
-.talk p { margin: 0; max-inline-size: var(--ui-measure); }
-.question { justify-self: end; padding: var(--ui-space-2) var(--ui-space-3); border-radius: var(--ui-radius-control); background: var(--ui-surface-2); }
-.reading { color: var(--ui-muted); }
-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--ui-space-2); align-items: start; }
+.ask { scroll-margin-block-end: var(--ui-space-6); margin-block-start: var(--ui-space-8); padding-block-start: var(--ui-space-4); border-block-start: var(--ui-border-width) solid var(--ui-divider); display: grid; gap: var(--ui-space-4); max-inline-size: 46rem; }
+header { display: flex; align-items: center; gap: var(--ui-space-1); }
+h3 { margin: 0; margin-inline-end: auto; font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
+.talk { display: grid; gap: var(--ui-space-4); }
+.question { justify-self: end; margin: 0; max-inline-size: 85%; padding: var(--ui-space-2) var(--ui-space-3); border-radius: var(--ui-radius-control); background: var(--ui-surface-2); overflow-wrap: anywhere; }
 </style>

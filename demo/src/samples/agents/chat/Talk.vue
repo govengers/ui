@@ -73,8 +73,10 @@ async function remove(): Promise<void> {
   problem.value = (await act('deleteThread', { thread: props.thread.id }))?.text
   if (problem.value === undefined) await router.push(linkTo('chat')!)
 }
+/** Writing goes on there; the keyboard of a touch screen stays away until somebody asks for it. */
+const toField = (): void => { if (!matchMedia('(pointer: coarse)').matches) field.value?.focus() }
 const isAsked = (line: Line): boolean => isPerson(line.from)
-defineExpose({ focus: () => field.value?.focus() })
+defineExpose({ focus: () => field.value?.focus(), toField })
 </script>
 
 <template>
@@ -90,7 +92,7 @@ defineExpose({ focus: () => field.value?.focus() })
     >
       <template #text="{ message: line }">
         <TalkWords v-if="isAsked(line)" :message="line.message" :editing="editing === line.id" @update:editing="edited" />
-        <TalkAnswer v-else :line="line" :thread="thread" :chat="chat" :reading="!mine" />
+        <TalkAnswer v-else :line="line" :thread="thread" :opened="chat.opened.value" :reading="!mine" @said="toField" />
       </template>
       <template #extras="{ message: line }"><TrySwitch v-if="mine && line.tries.length > 1" :tries="line.tries" :shown="line.id" /></template>
       <template #actions="{ message: line }">
