@@ -46,7 +46,7 @@ Two measures with different units are two charts below each other, never two axe
 ## Where the numbers come from
 
 The server aggregates and serves the result as its own live read, one row per period (the
-Dashboard's `ordersPerDay`). The browser never adds up the rows of a list: it holds one page of them,
+Dashboard's `sales`, in weeks). The browser never adds up the rows of a list: it holds one page of them,
 and the figure is wrong, without a sign of it, from the first row beyond (D117). Adding up the
 periods of an aggregated read is fine: they are all there. The read says a period without events as 0
 and a period without data as `null`.

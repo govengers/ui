@@ -1,85 +1,93 @@
 <script setup lang="ts">
-// Dashboard recipe (D8, showing-live-data): a greeting, four live tiles, the orders per day,
-// the newest orders, the running jobs and a billing card that shows the forbidden state. The page reads, the blocks
-// show. One failure and one Retry for every subscription; forbidden is a state, not a failure.
-import { computed, type Ref } from 'vue'
+// Dashboard recipe (D8, showing-live-data): the sheet of the day. What was ordered, with one figure that
+// leads and a bar for each week; what waits for somebody, each line a link to the rows it counts; the
+// newest orders; and what ran in the background. The page reads and leads on, it changes nothing itself.
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ApiError, type NetworkError } from '@/api/runtime'
+import { RouterLink } from 'vue-router'
 import { useLive, useLiveList } from '@/api/vue'
-// In a project: import { live, type OrderStatus } from '@/api/api'
-import { live, type OrderStatus } from '@/fake/api'
+// In a project: import { calls, live, type OrderStatus, type SalesWeek } from '@/api/api'
+import { calls, live, type OrderStatus, type SalesWeek } from '@/fake/api'
 import Badge from '../../ui/Badge/Badge.vue'
 import Banner from '../../ui/Banner/Banner.vue'
 import Button from '../../ui/Button/Button.vue'
 import Card from '../../ui/Card/Card.vue'
 import Chart from '../../ui/Chart/Chart.vue'
-import type { ChartSeries } from '../../ui/Chart/chart'
 import EmptyState from '../../ui/EmptyState/EmptyState.vue'
+import Figure from '../../ui/Figure/Figure.vue'
 import Page from '../../ui/Page/Page.vue'
 import PageHeader from '../../ui/PageHeader/PageHeader.vue'
-import Skeleton from '../../ui/Skeleton/Skeleton.vue'
-import Sparkline from '../../ui/Sparkline/Sparkline.vue'
 import Table, { type TableColumn } from '../../ui/Table/Table.vue'
 import JobProgress from '../../ui/blocks/JobProgress/JobProgress.vue'
-import StatusTile from '../../ui/StatusTile/StatusTile.vue'
-import { formatAge, formatCurrency, formatDate, formatDateTime, formatNumber } from '../../ui/format'
+import { formatDay, formatDays } from '../../ui/dates'
+import { formatAge, formatCurrency, formatDateTime } from '../../ui/format'
+import { useNow } from '../../ui/now'
+import WaitingList, { type Waiting } from './WaitingList.vue'
 import { messages } from './messages'
 
 const { t, locale } = useI18n({ useScope: 'global', messages })
+const now = useNow()
+const euro = (value: number): string => formatCurrency(value, locale.value, 'EUR', { maximumFractionDigits: 0 })
 
-const me = useLive(live.me)
-const hour = new Date().getHours()
-// The greeting waits for the name; without one (the read failed) the page is called what it is.
-const greeting = computed(() => {
-  const name = me.data.value?.name.split(' ')[0]
-  if (name === undefined) return t('home.dashboard.title')
-  return t(hour < 12 ? 'home.dashboard.morning' : hour < 18 ? 'home.dashboard.afternoon' : 'home.dashboard.evening', { name })
-})
-const today = computed(() => formatDateTime(new Date(), locale.value, { dateStyle: 'full' }))
+// The server adds up (D117): a sum over the rows of a list page is wrong from the first order it leaves out.
+const sales = useLive(live.sales)
+const steps = useLive(live['orders.distinct'], () => ({ field: 'status' as const }))
+const unpaid = useLive(live.ordersWaiting)
+// A count is the total of a page of one row.
+const onHold = useLiveList(live.customers, { filter: { where: { field: 'status', op: 'eq', value: 'onHold' } }, limit: 1 })
+const recent = useLiveList(live.orders, { limit: 6, mode: 'cursor' })
+// The ended ones too, or a job would vanish in the moment it is done.
+const jobs = useLiveList(live.jobs, { filter: { where: { or: [{ field: 'status', op: 'in', value: ['queued', 'running'] }, { field: 'finishedAt', op: 'gte', value: { relative: '-36h' } }] } }, limit: 5 })
 
-// A count is the total of a one-row page (StatusTile card). Orders page by cursor (D38).
-const customers = useLiveList(live.customers, { filter: { where: { field: 'status', op: 'eq', value: 'active' } }, limit: 1 })
-const waiting = useLive(live.ordersWaiting)
-const jobs = useLiveList(live.jobs, { filter: { where: { field: 'status', op: 'in', value: ['queued', 'running'] } }, limit: 10 })
-// The server aggregates: a sum over the rows of a list page is wrong from the first order it leaves out (D117).
-const perDay = useLive(live.ordersPerDay)
-const days = computed(() => perDay.data.value ?? [])
-const euro = (value: number) => formatCurrency(value, locale.value, 'EUR')
-const revenue = computed(() => days.value.reduce((sum, day) => sum + day.revenue, 0))
-const categories = computed(() => days.value.map(({ day }) => ({ key: day, label: formatDate(day, locale.value), short: formatDateTime(day, locale.value, { day: 'numeric', month: 'short' }) })))
-const orders = computed<ChartSeries[]>(() => [{ key: 'orders', label: t('home.dashboard.orders.series'), values: days.value.map(day => day.orders) }])
-const recent = useLiveList(live.orders, { limit: 5, mode: 'cursor' })
-const billing = useLive(live.billing)
-
-// One failure and one Retry for the whole screen; billing's forbidden is its card's state.
-const forbidden = (error: ApiError | NetworkError | undefined) => error instanceof ApiError && error.code === 'forbidden'
-const reads = [me, customers, waiting, jobs, perDay, recent, billing]
-const failed = computed(() => reads.some(read => read.error.value !== undefined && !forbidden(read.error.value)))
+const reads = [sales, steps, unpaid, onHold, recent, jobs]
+const failed = computed(() => reads.some(read => read.error.value !== undefined))
 const stale = computed(() => reads.some(read => read.stale.value && !read.loading.value && read.error.value === undefined))
 function retry(): void {
-  for (const read of reads) if (read.error.value !== undefined && !forbidden(read.error.value)) read.retry()
+  for (const read of reads) if (read.error.value !== undefined) read.retry()
 }
+const countOf = (status: OrderStatus): number => steps.data.value?.find(entry => entry.value === status)?.count ?? 0
+/** Before the first order there is nothing to add up. */
+const fresh = computed(() => steps.data.value?.length === 0 && !steps.error.value)
 
-/** In place of a number that could not be read; Retry is in the Banner, once for all. */
-const unread = (read: { error: Readonly<Ref<unknown>> }) => (read.error.value === undefined ? undefined : t('ui.emptyFailed'))
+// ---- what was ordered: a press on a bar offers the orders of its week, the last one to begin with ----
+const weeks = computed(() => sales.data.value?.weeks ?? [])
+const chosen = ref<string | null>(null)
+const week = computed(() => weeks.value.find(each => each.from === chosen.value) ?? weeks.value.at(-1))
+const days = (span: Pick<SalesWeek, 'from' | 'to'>): string => formatDays(span, locale.value, 'short')
+/** The very orders that were counted: placed on these days and neither a draft nor cancelled. */
+const ordersOf = (from: string, to: string) => ({ path: '/orders', query: { 'status.not': 'draft,cancelled', 't': `${from}..${to}` } })
 
+// ---- what waits, the worst first; what is 0 is left out ----
+const waiting = computed<Waiting[]>(() => {
+  const late = unpaid.data.value
+  return [
+    {
+      key: 'open', count: late?.orders ?? 0, text: t('home.dashboard.waiting.open', late?.orders ?? 0), to: { path: '/orders', query: { tab: 'open' } },
+      ...(late && late.late > 0 ? { late: t('home.dashboard.waiting.late', { count: late.late, total: euro(late.lateTotal) }, late.late) } : {}),
+    },
+    { key: 'paid', count: countOf('paid'), text: t('home.dashboard.waiting.paid', countOf('paid')), to: { path: '/orders', query: { tab: 'paid' } } },
+    { key: 'draft', count: countOf('draft'), text: t('home.dashboard.waiting.draft', countOf('draft')), to: { path: '/orders', query: { tab: 'draft' } } },
+    { key: 'onHold', count: onHold.total.value ?? 0, text: t('home.dashboard.waiting.onHold', onHold.total.value ?? 0), to: { path: '/customers', query: { tab: 'onHold' } } },
+  ].filter(entry => entry.count > 0)
+})
+const waitingReads = [steps, unpaid, onHold]
+
+// ---- the newest orders ----
 const columns = computed<TableColumn[]>(() => [
-  { key: 'number', label: t('home.dashboard.recent.number') },
+  { key: 'number', label: t('home.dashboard.recent.number'), phone: 'detail' },
+  { key: 'customerName', label: t('home.dashboard.recent.customer'), phone: 'title' },
+  { key: 'createdAt', label: t('home.dashboard.recent.createdAt') },
   { key: 'status', label: t('home.dashboard.recent.status') },
   { key: 'total', label: t('home.dashboard.recent.total'), align: 'end' },
-  { key: 'createdAt', label: t('home.dashboard.recent.createdAt'), hideOnPhone: true },
 ])
-const statusLabel = computed<Record<OrderStatus, string>>(() => ({
-  draft: t('home.dashboard.status.draft'), open: t('home.dashboard.status.open'), paid: t('home.dashboard.status.paid'),
-  shipped: t('home.dashboard.status.shipped'), cancelled: t('home.dashboard.status.cancelled'),
-}))
-/** What is still to do, and what fell through; the others stay plain. */
-const statusVariant: Partial<Record<OrderStatus, 'info' | 'danger'>> = { open: 'info', cancelled: 'danger' }
+const kinds = ['export', 'import', 'report']
+const jobName = (kind: string): string => (kinds.includes(kind) ? t(`home.dashboard.jobs.${kind}`) : kind)
 </script>
 
 <template>
   <Page data-page="home.dashboard">
-    <PageHeader :title="greeting" :subtitle="today" :loading="me.loading.value">
+    <!-- The day is the title: the navigation says already that this is the start page. -->
+    <PageHeader :title="formatDateTime(now, locale, { weekday: 'long', day: 'numeric', month: 'long' })">
       <template v-if="stale" #actions><Badge variant="warning" dot>{{ t('ui.stale') }}</Badge></template>
     </PageHeader>
 
@@ -88,67 +96,72 @@ const statusVariant: Partial<Record<OrderStatus, 'info' | 'danger'>> = { open: '
       <template #action><Button size="sm" @click="retry">{{ t('ui.retry') }}</Button></template>
     </Banner>
 
-    <div class="dashboard__tiles">
-      <StatusTile :label="t('home.dashboard.tiles.customers')" :value="customers.total.value ?? null" :loading="customers.loading.value" :missing="unread(customers)" :to="{ path: '/customers', query: { tab: 'active' } }" />
-      <StatusTile
-        :label="t('home.dashboard.tiles.openOrders')" :value="waiting.data.value?.orders ?? null" :loading="waiting.loading.value" :missing="unread(waiting)"
-        :note="waiting.data.value && t('home.dashboard.tiles.late', { count: waiting.data.value.late }, waiting.data.value.late)" :to="{ path: '/orders', query: { tab: 'open' } }"
-      />
-      <StatusTile :label="t('home.dashboard.tiles.jobs')" :value="jobs.total.value ?? null" :loading="jobs.loading.value" :missing="unread(jobs)" />
-      <StatusTile
-        :label="t('home.dashboard.tiles.revenue')" :value="perDay.data.value ? revenue : null" :format="euro" :note="t('home.dashboard.tiles.revenueNote')"
-        :loading="perDay.loading.value" :missing="unread(perDay)"
-      >
-        <Sparkline
-          v-if="!perDay.error.value" type="bar" :values="days.map(day => day.revenue)" :ends="[categories[0]?.short ?? '', categories.at(-1)?.short ?? '']" :loading="perDay.loading.value"
-          :label="t('home.dashboard.tiles.revenueCourse', { value: euro(days.at(-1)?.revenue ?? 0) })"
-        />
-      </StatusTile>
-    </div>
+    <EmptyState v-if="fresh" kind="first-use" :title="t('home.dashboard.first.title')" :description="t('home.dashboard.first.text')">
+      <template #action><Button variant="primary" to="/customers">{{ t('home.dashboard.first.action') }}</Button></template>
+    </EmptyState>
 
-    <Card v-if="!perDay.error.value" :title="t('home.dashboard.orders.title')" as="section">
-      <Chart
-        :label="t('home.dashboard.orders.title')" type="bar" whole :categories="categories" :series="orders"
-        :format="value => formatNumber(value, locale)" :loading="perDay.loading.value"
-      />
-    </Card>
+    <template v-else>
+      <div class="dashboard__top">
+        <Card :title="t('home.dashboard.sales.title')" as="section">
+          <div class="dashboard__sales">
+            <div class="dashboard__sum">
+              <Figure
+                size="lg" :label="t('home.dashboard.sales.period')" :value="sales.data.value?.total ?? null" :format="euro" :loading="sales.loading.value" :missing="sales.error.value && t('ui.emptyFailed')"
+                :compare="sales.data.value && { value: sales.data.value.before, label: t('home.dashboard.sales.before') }" relative
+              />
+              <p v-if="sales.data.value && weeks.length > 0" class="dashboard__way"><RouterLink :to="ordersOf(weeks[0]!.from, weeks.at(-1)!.to)">{{ t('home.dashboard.sales.orders', sales.data.value.orders) }}</RouterLink></p>
+            </div>
+            <div v-if="!sales.error.value" class="dashboard__weeks">
+              <Chart
+                type="bar" size="sm" :label="t('home.dashboard.sales.perWeek')" :by="t('home.dashboard.sales.week')" :loading="sales.loading.value" :format="euro"
+                :picked="week?.from ?? null" :categories="weeks.map(each => ({ key: each.from, label: days(each), short: formatDay(each.from, locale, { day: 'numeric', month: 'short' }) }))"
+                :series="[{ key: 'total', label: t('home.dashboard.sales.title'), values: weeks.map(each => each.total) }]" @update:picked="key => (chosen = key)"
+              />
+              <p v-if="week" class="dashboard__way"><RouterLink v-if="week.orders > 0" :to="ordersOf(week.from, week.to)">{{ t('home.dashboard.sales.ofWeek', { count: week.orders, days: days(week) }, week.orders) }}</RouterLink><template v-else>{{ t('home.dashboard.sales.none', { days: days(week) }) }}</template></p>
+            </div>
+          </div>
+        </Card>
 
-    <Card :title="t('home.dashboard.recent.title')" as="section">
-      <template #actions><Button variant="ghost" size="sm" to="/orders">{{ t('home.dashboard.recent.all') }}</Button></template>
-      <Table :columns="columns" :rows="recent.items.value" row-key="id" :loading="recent.loading.value" :error="unread(recent)" :caption="t('home.dashboard.recent.caption')">
-        <template #cell-status="{ row }">
-          <Badge :variant="statusVariant[row.status]" :plain="!statusVariant[row.status]">{{ statusLabel[row.status] }}</Badge>
-        </template>
-        <template #cell-total="{ row }">{{ formatCurrency(row.total, locale, row.currency) }}</template>
-        <template #cell-createdAt="{ row }">{{ formatAge(row.createdAt, locale) }}</template>
-        <template #empty><EmptyState :title="t('home.dashboard.recent.empty')" icon="list" /></template>
-      </Table>
-    </Card>
+        <Card :title="t('home.dashboard.waiting.title')" as="section">
+          <WaitingList :items="waiting" :loading="waitingReads.some(read => read.loading.value)" :unread="waitingReads.some(read => read.error.value !== undefined) ? t('ui.emptyFailed') : undefined" />
+        </Card>
+      </div>
 
-    <div class="dashboard__cards">
-      <Card :title="t('home.dashboard.jobs.title')" as="section">
-        <Skeleton v-if="jobs.loading.value" :lines="2" />
-        <div v-else-if="jobs.items.value.length > 0" class="dashboard__stack">
-          <JobProgress v-for="job in jobs.items.value" :key="job.id" :job="job" variant="inline" />
-        </div>
-        <p v-else-if="unread(jobs)" class="dashboard__unread">{{ unread(jobs) }}</p>
-        <EmptyState v-else :title="t('home.dashboard.jobs.empty')" icon="circle-check" />
+      <Card :title="t('home.dashboard.recent.title')" as="section" flush>
+        <template #actions><Button variant="ghost" size="sm" to="/orders">{{ t('home.dashboard.recent.all') }}</Button></template>
+        <Table
+          :columns="columns" :rows="recent.items.value" row-key="id" :row-to="row => `/orders/${row.id}`" :caption="t('home.dashboard.recent.caption')"
+          :loading="recent.loading.value" :loading-rows="6" :error="recent.error.value && t('ui.emptyFailed')"
+        >
+          <template #cell-createdAt="{ row }">{{ formatAge(row.createdAt, locale, now) }}</template>
+          <template #cell-status="{ row }"><Badge v-if="row.late" variant="danger">{{ t('home.dashboard.status.late') }}</Badge><template v-else>{{ t(`home.dashboard.status.${row.status}`) }}</template></template>
+          <template #cell-total="{ row }">{{ formatCurrency(row.total, locale, row.currency) }}</template>
+        </Table>
       </Card>
-      <Card :title="t('home.dashboard.billing.title')" as="section">
-        <Banner v-if="forbidden(billing.error.value)" variant="info">{{ t('home.dashboard.billing.forbidden') }}</Banner>
-        <Skeleton v-else-if="billing.loading.value" :lines="2" />
-        <p v-else-if="billing.data.value">{{ t('home.dashboard.billing.plan', { plan: billing.data.value.plan, seats: billing.data.value.seats }) }}</p>
-        <p v-else class="dashboard__unread">{{ unread(billing) }}</p>
-      </Card>
-    </div>
 
+      <Card v-if="jobs.items.value.length > 0" :title="t('home.dashboard.jobs.title')" as="section">
+        <ul class="dashboard__jobs">
+          <li v-for="job in jobs.items.value" :key="job.id"><JobProgress :job="job" :title="jobName(job.kind)" variant="inline" :cancel="calls.cancelJob" :retry="calls.retryJob" /></li>
+        </ul>
+      </Card>
+    </template>
   </Page>
 </template>
 
 <style scoped>
-.dashboard__tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); gap: var(--ui-space-4); }
-/* A column never wider than the page: on a narrow phone one column takes what is there. */
-.dashboard__cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: var(--ui-space-4); align-items: start; }
-.dashboard__stack { display: grid; gap: var(--ui-space-3); }
-.dashboard__unread { font-size: var(--ui-text-sm); color: var(--ui-muted); }
+/* What was ordered leads and has two thirds beside what waits; both have the whole width where a Card
+   carries its title in a margin beside itself. */
+.dashboard__top { display: grid; grid-template-columns: minmax(0, 1fr); gap: inherit; }
+@media (min-width: 64rem) { .dashboard__top { grid-template-columns: minmax(0, 9fr) minmax(0, 5fr); gap: var(--ui-grid-gap); } }
+@container style(--ui-card-title: beside) { .dashboard__top { grid-template-columns: minmax(0, 1fr); gap: inherit; } }
+
+/* Figure and weeks side by side as long as the weeks keep 20rem, else below each other. */
+.dashboard__sales { display: flex; flex-wrap: wrap; gap: var(--ui-space-5) var(--ui-space-10); }
+.dashboard__sum { flex: 1 1 13rem; }
+.dashboard__weeks { flex: 999 1 20rem; min-width: 0; }
+.dashboard__way { margin-block-start: var(--ui-space-2); font-size: var(--ui-text-sm); }
+@media (pointer: coarse) { .dashboard__way > a { display: inline-flex; align-items: center; min-height: var(--ui-touch-min); } }
+
+/* A row holds a Button, so its words stand lower than the title beside it. */
+.dashboard__jobs { display: grid; gap: var(--ui-space-2); margin: calc(-1 * var(--ui-space-3)) 0 0; padding: 0; list-style: none; }
 </style>

@@ -2,32 +2,31 @@
 name: Dashboard
 tier: page
 group: Pages
-line: Start page with key figures, orders per day, newest orders and jobs
-intent: [home page, overview, kpi tiles, recent activity, dashboard, start page, metrics, chart on a page, landing page after login]
-uses: [Page, PageHeader, Badge, Banner, Button, Card, Chart, EmptyState, Skeleton, Sparkline, Table, StatusTile, JobProgress, format, agent]
+line: "Start page as the sheet of the day: what was ordered, what waits for somebody, the newest orders, jobs"
+intent: [home page, overview, start page, dashboard, what waits, to do list on the start page, recent activity, metrics, chart on a page, landing page after login]
+uses: [Page, PageHeader, Badge, Banner, Button, Card, Chart, EmptyState, Figure, Icon, Skeleton, Table, JobProgress, dates, format, now, agent]
 livewire: true
 status: ready
-laws: [millers-law, pareto-principle]
+laws: [pareto-principle, goal-gradient-effect, serial-position-effect]
 ---
 
 # Dashboard
 
-The start page after login: a greeting with today's date, four live tiles (active customers,
-open orders, running jobs, revenue of the last 30 days with its course), the orders per day as
-bars, the five newest orders, the running jobs and a billing card that shows the forbidden state.
-Everything is live; a push moves a tile without a reload. The release notes (`WhatsNew`) belong to
-the shell, not to this page (D62).
+The start page as a sheet for the day. The day is its title. One figure leads: what was ordered in the last twelve
+weeks, more or less than in the twelve before, with a bar per week. Then what waits for somebody, one line each with
+its number, the late ones in red. Then the newest orders, and what runs in the background. Every number is a link to
+the rows it counts, and there stand exactly as many. Everything is live.
 
 ## When to use it
 
-- Several figures of equal weight that people check every morning.
-- A project has one start page.
+- People open it to find out what they have to do now, and only then how things go.
+- The records go through steps (to pay, to ship, to confirm) and somebody has to move them on.
 
 ## Use something else when
 
-- One number matters most: [FigureDashboard](../FigureDashboard/FigureDashboard.md).
-- Unlike figures with one that leads: [MosaicDashboard](../MosaicDashboard/MosaicDashboard.md).
-- Things that are late, stopped or waiting for somebody: [WatchDashboard](../WatchDashboard/WatchDashboard.md).
+- One number matters most and is looked at over time: [FigureDashboard](../FigureDashboard/FigureDashboard.md).
+- Figures of different kinds beside each other, with one that leads: [MosaicDashboard](../MosaicDashboard/MosaicDashboard.md).
+- Every single thing that is late or stopped has to be seen, with its age and who has it: [WatchDashboard](../WatchDashboard/WatchDashboard.md).
 - Working through records: [ListPage](../ListPage/ListPage.md).
 
 ## Load
@@ -35,11 +34,10 @@ the shell, not to this page (D62).
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `Dashboard.vue`, `actions.ts`, `messages.ts` | to use it: skim; to change it: read | the behaviour |
-| the cards of `Page`, `PageHeader`, `Badge`, `Banner`, `Button`, `Card`, `Chart`, `EmptyState`, `Skeleton`, `Sparkline`, `Table`, `StatusTile`, `JobProgress`, `format` | when their props show up here | what the composed pieces do |
+| `Dashboard.vue`, `WaitingList.vue`, `actions.ts`, `messages.ts` | to use it: skim; to change it: read | the behaviour |
+| the cards of `Page`, `PageHeader`, `Card`, `Figure`, `Chart`, `Table`, `JobProgress`, `EmptyState` | when their props show up here | what the composed pieces do |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 | `patterns/showing-figures.md` | when swapping or adding a figure | which figure takes which piece |
-| the cards of its blocks, `patterns/` guide named below, the laws in `laws` | when composing | shape, reasons, review questions |
 
 Do not load:
 
@@ -48,60 +46,60 @@ Do not load:
 | `Dashboard.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
 | other pieces | one piece per need |
 
-
 ## What it reads
 
-| Piece | Read | Notes |
-|-------|------|-------|
-| Greeting | `useLive(live.me)` | the signed-in user's first name; while it loads the header shows its bars, when it fails the page is called "Overview" |
-| Active customers tile | `useLiveList(live.customers, { filter: status eq active, limit: 1 })` | the `total`; links to `/customers?tab=active`, the same rows |
-| Open orders tile | `useLive(live.ordersWaiting)` | the server counts them and those past their due date; links to `/orders?tab=open` |
-| Running jobs tile and Jobs card | `useLiveList(live.jobs, { filter: status in queued, running })` | one read for both; each row a `JobProgress` with `:job` and `variant="inline"` |
-| Revenue tile and Orders per day | `useLive(live.ordersPerDay)` | one read the server aggregates: the last 30 calendar days, today included, oldest first, empty days with 0, each `{ day, orders, revenue }`; the tile adds up its `revenue` and draws it as a `Sparkline`, the `Chart` shows `orders` |
-| Recent orders | `useLiveList(live.orders, { limit: 5, mode: 'cursor' })` | a plain `Table` in a Card (not `flush`: the Table draws its own frame), "All orders" to `/orders` |
-| Billing | `useLive(live.billing)` | always 403 in the demo: an info Banner, no Retry |
+| Part | Read | Leads to |
+|------|------|----------|
+| Orders placed | `useLive(live.sales)`: `{ weeks, orders, total, before }`, added up by the server | `/orders?status.not=draft,cancelled&t=<from>..<to>`, for all weeks and for the bar that was pressed |
+| orders to pay, and the late ones of them | `useLive(live.ordersWaiting)` | `/orders?tab=open` |
+| orders to ship, drafts | `useLive(live['orders.distinct'], { field: 'status' })` | `/orders?tab=paid`, `/orders?tab=draft` |
+| customers on hold | `useLiveList(live.customers, { filter, limit: 1 })`, its `total` | `/customers?tab=onHold` |
+| Newest orders | `useLiveList(live.orders, { limit: 6, mode: 'cursor' })` | the order |
+| In the background | `useLiveList(live.jobs, { filter })`: waiting, running, or ended within 36 hours | `JobProgress` offers Cancel and Retry |
+
+A week here is seven days in a row and the last one ends today, so all bars hold the same number of days and a
+Monday does not look like a fall. A press on a bar, or an arrow key in the chart, offers the orders of that week.
 
 ## States
 
 | State | Shown |
 |-------|-------|
-| loading | each tile its skeleton (`loading`), the Chart its Skeleton, the Table its shimmer rows, the cards a `Skeleton` |
-| failure | one danger Banner under the header with one Retry that resubscribes every failed read |
-| forbidden | in the card that reads it: a sentence that says who may see it; not a failure, no Retry |
-| stale | a warning Badge with `ui.stale` in the header's actions; the figures stay |
-| empty | `EmptyState` in the Table and in the Jobs card |
+| loading | the titles and the shapes of what comes, each in its place |
+| failure | one danger Banner with one Retry for every read that failed; in the cards "This could not be loaded", never "nothing" |
+| part of what waits not known | the lines that are known, and one sentence under them |
+| nothing waits | the all-clear `EmptyState`; a line that is worked off goes by itself |
+| before the first order | one `EmptyState` with the way to the customers instead of the four cards |
+| no jobs | the card is not there |
+| stale | a warning Badge with `ui.stale` in the header; the figures stay |
 
-What failed says "This could not be loaded" where its number, its rows or its sentence would stand, never "No orders yet"; a failed
-`ordersPerDay` leaves out the Sparkline and the chart's card.
+## Layout
 
-## Props
-
-None.
+What leads and what waits stand beside each other from 64rem on, 9 to 5. In a look whose cards carry their titles in
+a margin (`--ui-card-title: beside`, neutral) they stand under each other over the whole width.
 
 ## Agent
 
-`data-page="home.dashboard"`. `actions.ts` exports an empty list: the page only reads. The tiles
-and "All orders" are links the agent follows by name.
+`data-page="home.dashboard"`. `actions.ts` lists `cancelJob` and `retryJob` of the jobs; everything else is a link the
+agent follows by name.
 
 ## Messages
 
-`messages.ts` holds every string under `home.dashboard.*` in `en` and `de`. Mounted with
-`useI18n({ useScope: 'global', messages })`, the convention of every page recipe: one `t` for
-the page's keys and the `ui.*` keys (`ui.retry`, `ui.stale`).
+`messages.ts` holds every string under `home.dashboard.*` in `en` and `de`, mounted with
+`useI18n({ useScope: 'global', messages })`: one `t` for the page's keys and the `ui.*` keys.
 
 ## When copying
 
 1. `node copy.mjs Dashboard` writes it to `src/pages/Dashboard/`; it takes the place of `src/pages/Home/`, which can go.
-2. Read the signed-in user from the project: a `me` read, or the session (`GET /auth/me`).
-3. Swap the tiles' reads for the project's figures; keep a count as the `total` of a one-row page.
-4. Point the links (`/customers`, `/orders`) at the project's routes.
-5. Route: `{ path: '/', name: 'home.dashboard', component: () => import('./pages/Dashboard/Dashboard.vue'), meta: { page: 'home.dashboard', title: 'Dashboard', intent: 'See the figures of the day and what needs attention' } }`.
+2. Swap the reads. The server adds up (`demo/src/fake/sales.ts` shows what a week is); keep a count as the `total` of a
+   page of one row.
+3. Say for every line of `waiting` what somebody does with it. What nobody can work off is a figure and stands in the list.
+4. The list a figure leads to needs a filter that asks for the same rows; test the two numbers against each other.
+5. Route: `{ path: '/', name: 'home.dashboard', component: () => import('./pages/Dashboard/Dashboard.vue'), meta: { page: 'home.dashboard', title: 'Overview', intent: 'See what waits for somebody and what was ordered' } }`.
 
 ## Gotchas
 
-- Never sum the rows of a list read in the browser: the page has a limit and the figure is wrong
-  from the first row beyond it (D117). A project serves its own read like `ordersPerDay`; the
-  days are those of the server's time zone, and `revenue` counts one currency.
-- The greeting picks morning, afternoon or evening from the hour when the page mounts.
-- The window of 30 days moves when the server runs the read again, on the next write after
-  midnight, not at midnight itself.
+- Never sum the rows of a list read in the browser: the page has a limit and the figure is wrong from the first row
+  beyond it (D117).
+- `sales` counts by the days of the server's time zone and in one currency. It moves on when the server runs the read
+  again, with the next write after midnight.
+- The title follows the clock of `useNow`; a page that is left open shows the new day.

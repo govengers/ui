@@ -1,9 +1,9 @@
-// Dashboard mounted (D69): the revenue comes from the aggregated read, so more orders than a list
-// page holds still count, and a failed read says so in its tile and shows no chart under the one Banner (D117).
+// Dashboard mounted (D69): every figure is the sum of what its link shows, a bar offers the orders of its
+// week, what waits stands in lines with links, and a failed read is told once and never as "nothing there".
 import { afterEach, expect, test } from 'bun:test'
-import { nextTick, type Component } from 'vue'
+import type { Component } from 'vue'
+import type { OrderStatus } from '../../demo/src/fake/data'
 import { mount, settle, type Mounted } from '../../scripts/test/mount'
-import { Refusal } from '../../demo/src/fake/query'
 import Dashboard from './Dashboard.vue'
 
 let view: Mounted | undefined
@@ -12,56 +12,91 @@ afterEach(() => {
   view = undefined
 })
 
-const revenue = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>('.ui-status-tile')].find(tile => tile.textContent?.includes('Revenue'))!
+const text = (node: Element | null | undefined): string => (node?.textContent ?? '').replace(/\s+/g, ' ').trim()
+const all = (selector: string): HTMLElement[] => [...view!.root.querySelectorAll<HTMLElement>(selector)]
+const card = (title: string): HTMLElement | undefined => all('section.ui-card').find(each => text(each.querySelector('h2')) === title)
+const euro = (value: number): string => new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(value)
+const links = (scope: ParentNode): [string, string][] => [...scope.querySelectorAll('a')].map(link => [text(link), decodeURIComponent(link.getAttribute('href')!)])
 
-test('the revenue counts every order, with its course in the tile and one chart on the page', async () => {
+/** The page on tables that hold exactly these orders, each worth 10 euros and `ago` days old. */
+async function open(...orders: { ago?: number; status?: OrderStatus; due?: number }[]): Promise<void> {
   view = mount(Dashboard as Component)
-  await nextTick()
-  const { orders } = view.engine.store.tables
-  // By the engine's clock: another test in this process may have put the page on the day of its own world.
-  const today = view.engine.context.now()
-  orders.splice(0)
-  for (let index = 0; index < 150; index++) {
-    view.engine.store.insert('orders', {
-      id: `o-${index}`, customerId: 'cus-001', number: `N-${index}`, status: 'paid', lines: [{ article: 'A-1', name: 'Something', quantity: 1, price: 10, vat: 7 }],
-      createdAt: today, dueAt: null, paidAt: null, shippedAt: null, cancelledAt: null, reason: '',
-    })
-  }
+  const { store, context } = view.engine
+  for (const order of [...store.tables.orders]) store.remove('orders', order.id)
+  const day = (ago: number): string => new Date(context.clock.now() - ago * 86_400_000).toISOString()
+  orders.forEach(({ ago = 0, status = 'shipped', due = -5 }, index) => store.insert('orders', {
+    id: `o-${index}`, customerId: 'cus-001', number: `N-${index}`, status, lines: [{ article: 'A-1', name: 'Something', quantity: 1, price: 10, vat: 7 }],
+    createdAt: day(ago), dueAt: status === 'draft' ? null : day(due), paidAt: null, shippedAt: null, cancelledAt: null, reason: '',
+  }))
   await settle(8)
-  expect(revenue(view.root).querySelector('.ui-figure__value')?.textContent).toBe('€1,500.00')
-  expect(revenue(view.root).querySelector('[role="img"]')?.getAttribute('aria-label')).toBe('Revenue per day over the last 30 days, €1,500.00 today')
-  const plots = view.root.querySelectorAll('[role="slider"]')
-  expect(plots).toHaveLength(1)
-  expect(plots[0]!.getAttribute('aria-label')).toBe('Orders per day, last 30 days')
-  expect(plots[0]!.getAttribute('aria-valuemax')).toBe('30')
-  expect(plots[0]!.getAttribute('aria-valuetext')).toEndWith(': Orders 150')
+}
+
+test('the figure adds up twelve weeks, whatever a list page holds, and its link asks for the same orders', async () => {
+  await open(...Array.from({ length: 150 }, (_, index) => ({ ago: index % 84 })), { ago: 85 }, { ago: 3, status: 'draft' }, { ago: 3, status: 'cancelled' })
+  const sales = card('Orders placed')!
+  expect(text(sales.querySelector('.ui-figure__value'))).toBe('€1,500')
+  const [whole, week] = links(sales.querySelector('.dashboard__sales')!)
+  expect(whole![0]).toBe('150 orders')
+  expect(whole![1]).toMatch(/^\/orders\?status\.not=draft,cancelled&t=\d{4}-\d\d-\d\d\.\.\d{4}-\d\d-\d\d$/)
+  // Days 0 to 6 hold two orders each, the first 66 days a second one.
+  expect(week![0]).toStartWith('The 14 orders of ')
+  const values = [...sales.querySelectorAll('tbody tr')].map(row => Number(text(row.querySelector('td')).replace(/\D/g, '')))
+  expect(values).toHaveLength(12)
+  expect(values.reduce((sum, value) => sum + value, 0)).toBe(1500)
 })
 
-test('a failed read of the days says so in the tile, shows no chart, and Retry brings both back', async () => {
-  view = mount(Dashboard as Component)
-  const { orders } = view.engine.store.tables
-  // Only the aggregated read walks the table itself; the lists filter it.
-  Object.defineProperty(orders, Symbol.iterator, { configurable: true, value: () => { throw new Refusal('internal') } })
-  await settle(8)
-  expect(revenue(view.root).querySelector('.ui-figure__missing')?.textContent).toBe('This could not be loaded')
-  expect(revenue(view.root).querySelector('[role="img"]')).toBeNull()
-  expect(view.root.querySelector('.ui-chart')).toBeNull()
-  Reflect.deleteProperty(orders, Symbol.iterator)
-  const banner = view.root.querySelector<HTMLElement>('.ui-banner')!
-  expect(banner.textContent).toContain('Some figures could not be loaded.')
-  banner.querySelector('button')!.click()
-  await settle(8)
-  expect(view.root.querySelector('.ui-chart [role="slider"]')).not.toBeNull()
-  expect(revenue(view.root).querySelector('.ui-figure__value')?.textContent).toStartWith('€')
+test('a press on a bar offers the orders of its week', async () => {
+  await open({ ago: 0 }, { ago: 8 }, { ago: 9 })
+  const week = () => links(card('Orders placed')!).at(-1)!
+  expect(week()[0]).toStartWith('The one order of ')
+  const now = week()[1]
+  const row = [...card('Orders placed')!.querySelectorAll<HTMLButtonElement>('tbody button')].at(-2)!
+  row.click()
+  await settle(2)
+  expect(week()[0]).toStartWith('The 2 orders of ')
+  expect(week()[1]).not.toBe(now)
+  const [from, to] = week()[1].split('&t=')[1]!.split('..') as [string, string]
+  expect((Date.parse(to) - Date.parse(from)) / 86_400_000).toBe(6)
 })
 
-test('what failed is never told as "nothing there"', async () => {
+test('what waits has a line with its number and leads to exactly these; what is 0 has none', async () => {
+  await open({ status: 'open', due: 3 }, { status: 'open' }, { status: 'open' }, { status: 'draft' })
+  view!.engine.store.tables.customers.forEach(({ id }) => view!.engine.store.update('customers', id, { status: id === 'cus-002' ? 'onHold' : 'active' }))
+  await settle(8)
+  expect(links(card('Waiting for you')!)).toEqual([
+    [`3 orders wait for payment One past its due date, ${euro(10)}`, '/orders?tab=open'],
+    ['1 draft to confirm', '/orders?tab=draft'],
+    ['1 customer is on hold', '/customers?tab=onHold'],
+  ])
+  view!.engine.store.update('customers', 'cus-002', { status: 'active' })
+  for (const order of [...view!.engine.store.tables.orders]) view!.engine.store.update('orders', order.id, { status: 'shipped' })
+  await settle(8)
+  expect(text(card('Waiting for you'))).toContain('Nothing waits for you')
+})
+
+test('before the first order there is one sentence with a way on, and not four empty cards', async () => {
+  await open()
+  expect(all('section.ui-card')).toHaveLength(0)
+  expect(text(view!.root.querySelector('.ui-empty-state'))).toContain('No orders yet')
+  view!.engine.store.insert('orders', { id: 'o-1', customerId: 'cus-001', number: 'N-1', status: 'draft', lines: [], createdAt: view!.engine.context.now(), dueAt: null, paidAt: null, shippedAt: null, cancelledAt: null, reason: '' })
+  await settle(8)
+  expect(card('Newest orders')).toBeDefined()
+})
+
+test('a failure is told once, never as "nothing there", and one Retry brings everything back', async () => {
   view = mount(Dashboard as Component)
   view.engine.show('error')
   await settle(8)
-  const cards = [...view.root.querySelectorAll<HTMLElement>('section.ui-card')]
-  expect(cards).toHaveLength(3)
-  for (const card of cards) expect(card.textContent).toContain('This could not be loaded')
-  expect(view.root.textContent).not.toMatch(/No orders yet|No jobs running/)
-  expect([...view.root.querySelectorAll('button')].filter(button => button.textContent?.trim() === 'Retry')).toHaveLength(1)
+  expect(all('.ui-banner')).toHaveLength(1)
+  expect(all('button').filter(button => text(button) === 'Retry')).toHaveLength(1)
+  for (const title of ['Orders placed', 'Waiting for you', 'Newest orders']) expect(text(card(title))).toContain('This could not be loaded')
+  expect(view.root.querySelector('.ui-chart')).toBeNull()
+  expect(text(view.root)).not.toMatch(/No orders|Nothing waits/)
+  view.engine.show('normal')
+  await settle(2)
+  view.root.querySelector<HTMLButtonElement>('.ui-banner button')!.click()
+  await settle(8)
+  expect(view.root.querySelector('.ui-banner')).toBeNull()
+  expect(text(card('Orders placed')!.querySelector('.ui-figure__value'))).toStartWith('€')
+  expect(view.root.querySelector('.ui-chart [role="slider"]')).not.toBeNull()
 })
