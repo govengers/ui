@@ -104,6 +104,7 @@ lets everybody through. `standing(checks)` of `checklist.ts` answers `{ done, to
 | Slot | Props | Content |
 |------|-------|---------|
 | `detail` | `{ check }` | under the words of a check: the lines that differ, a comparison |
+| `end` | `{ check }` | at the end of a check without an `action` of its own: the [Menu](../../Menu/Menu.md) that moves a step of a plan or takes it out |
 
 ## Motion
 

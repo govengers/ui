@@ -13,7 +13,7 @@ const props = defineProps<{
   sent?: boolean | undefined
 }>()
 const emit = defineEmits<{ settle: []; tick: [done: boolean]; left: [] }>()
-defineSlots<{ detail?: () => unknown }>()
+defineSlots<{ detail?: () => unknown; end?: () => unknown }>()
 const { t } = useI18n()
 
 /** A Button that goes while it has the focus hands it to its line. */
@@ -38,6 +38,7 @@ watch(acts, async (now) => {
         <slot name="detail" />
       </div>
       <Button v-if="acts" class="ui-check__action" size="sm" :to="check.to" @click="check.to === undefined && emit('settle')">{{ check.action }}</Button>
+      <div v-else-if="$slots.end" class="ui-check__end"><slot name="end" /></div>
     </template>
   </li>
 </template>
@@ -62,6 +63,9 @@ watch(acts, async (now) => {
   .ui-check__action { margin-block: calc(var(--ui-space-3) / -2); }
   .ui-check:has(> .ui-check__action) > :is(.ui-check__sign, .ui-check__words) { margin-block-start: calc((var(--ui-control-h-sm) - var(--ui-space-3) - 1lh) / 2); }
 }
+/* Whatever its height, in the middle of the first line; for a finger the lines stand further apart instead of two targets meeting. */
+.ui-check__end { display: flex; align-items: center; block-size: 1lh; }
+@media (pointer: coarse) { .ui-check:has(> .ui-check__end) { min-block-size: calc(var(--ui-touch-min) - var(--ui-space-3)); align-items: center; } }
 
 .ui-check:is([data-state="failed"], [data-state="warning"], [data-state="running"]) .ui-check__label { font-weight: var(--ui-weight-medium); }
 .ui-check[data-state="failed"] .ui-check__sign { color: var(--ui-danger); }

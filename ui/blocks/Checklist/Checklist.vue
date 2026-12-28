@@ -33,6 +33,8 @@ const emit = defineEmits<{
 defineSlots<{
   /** Under the words of a check: the lines that differ, a comparison. */
   detail?: (scope: { check: Check }) => unknown
+  /** At the end of a check without an action: a Menu that moves a step of a plan. */
+  end?: (scope: { check: Check }) => unknown
 }>()
 
 const { t } = useI18n()
@@ -156,6 +158,7 @@ defineExpose({ toFirst })
         <component :is="plan ? 'ol' : 'ul'" v-if="shown.length > 0" class="ui-checklist__list" :aria-label="name">
           <CheckRow v-for="check in shown" :key="check.key" :check="check" :sent="sent === check.key" @left="leave(check)" @settle="emit('settle', check.key)" @tick="(done) => emit('tick', check.key, done)">
             <template v-if="$slots.detail" #detail><slot name="detail" :check="check" /></template>
+            <template v-if="$slots.end" #end><slot name="end" :check="check" /></template>
           </CheckRow>
         </component>
         <details v-if="passed.length > 0" class="ui-checklist__passed">

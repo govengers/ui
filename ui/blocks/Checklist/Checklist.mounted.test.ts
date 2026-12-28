@@ -203,3 +203,9 @@ test('a plan has one order, also when its steps carry a group; its compact line 
   expect(sign(root)).toBe('Running')
   expect(sign((await setup({ plan: true, compact: true, checks: steps('failed') })).root)).toBe('Failed')
 })
+
+test('what can be done with a step stands at its end, where the check has no way of its own', async () => {
+  const { root } = mount(Checklist as Component, () => ({ title: 'Plan', plan: true, checks: [{ key: 'a', label: 'Read it', state: 'done' }, { key: 'b', label: 'Scan it', state: 'failed', action: 'Scan' }] }), { end: ({ check }: { check: Check }) => h('button', `Move ${check.key}`) })
+  await settle()
+  expect([...root.querySelectorAll('[data-check] button')].map(text)).toEqual(['Move a', 'Scan'])
+})
