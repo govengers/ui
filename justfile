@@ -63,3 +63,7 @@ brand-read name +urls:
 # Blend brands/<name>/brand.json with a look: preset, DESIGN.md. just brand acme --look=ledger --blend=brand
 brand name *args:
     bun scripts/brand/derive.ts brands/{{name}}/brand.json {{args}}
+
+# See demo pages as pictures, with script errors and overflow per page: just look ui/Button --widths=1280,390 --themes=light,dark
+look *args:
+    bun scripts/look.ts {{args}}

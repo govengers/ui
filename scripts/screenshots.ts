@@ -55,8 +55,15 @@ export async function withDemoServer<T>(use: (base: string) => Promise<T>): Prom
   }
 }
 
+/**
+ * A browser for every script here. `UI_BROWSER_WS` names a Playwright server (`just browser`) that is
+ * used instead of the machine's own Chrome: the same fonts everywhere, and the way out when the
+ * font service of macOS hangs every local Chromium on any page with text.
+ */
 export async function launchBrowser(): Promise<Browser> {
   const { chromium } = await import('@playwright/test')
+  const remote = process.env['UI_BROWSER_WS']
+  if (remote) return chromium.connect(remote, { exposeNetwork: '<loopback>', timeout: 20000 })
   return chromium.launch({ channel: 'chrome' }).catch(() => chromium.launch())
 }
 
