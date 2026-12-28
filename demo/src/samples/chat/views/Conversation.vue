@@ -158,7 +158,7 @@ useShortcuts(() => (main.value === undefined ? '' : words.titleOf(main.value)), 
 </script>
 
 <template>
-  <Page width="fill" :data-page="`chat.${page}`">
+  <Page width="fill" :data-page="`chat.${page}`" :data-title="side ? `${words.titleOf(side)}, ${words.where(side.conversation)}` : undefined">
     <EmptyState v-if="asked !== '' && known === undefined" kind="not-found" page :title="t('chat.talk.unknown')" :description="t('chat.talk.unknownText')"><template #action><Button variant="primary" :to="{ name: 'channels' }">{{ t('chat.channels.browse') }}</Button><Button :to="{ name: 'catchUp' }">{{ t('chat.nav.catchUp') }}</Button></template></EmptyState>
     <Panes
       v-else ref="panes" v-model="pane" covers="opened" remember="chat.conversation" :list="phone ? { label: t('chat.nav.chats'), size: 16 } : undefined"
@@ -169,7 +169,7 @@ useShortcuts(() => (main.value === undefined ? '' : words.titleOf(main.value)), 
         <Talk v-if="shown" ref="mainTalk" letters :level="1" :brief="single" :place="shown" :loading="loading" :new-from="inMain.newFrom.value" :marked="side?.thread" :go-to="side ? undefined : meant" @read="inMain.newFrom.value = undefined" @unread="unread(shown, $event, inMain)">
           <template #actions><PeopleButton v-if="channel && !single" :channel="channel" @click="toPeople" /><HuddleButton :conversation="shown.conversation" :short="single || channel !== undefined" :open="huddling" /></template>
         </Talk>
-        <p v-else class="none">{{ t('chat.catchUp.choose') }}</p>
+        <div v-else class="none"><h1 class="ui-visually-hidden">{{ t('chat.nav.chats') }}</h1>{{ t('chat.catchUp.choose') }}</div>
       </template>
       <template v-if="beside" #side>
         <Talk v-if="side" ref="sideTalk" letters :level="single ? 1 : 2" :beside="panes?.room === 'wide'" @out="out" :place="side" :loading="loading" :new-from="inSide.newFrom.value" :go-to="meant" @read="inSide.newFrom.value = undefined" @unread="unread(side, $event, inSide)">

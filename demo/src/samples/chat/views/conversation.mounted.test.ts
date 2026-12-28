@@ -30,12 +30,15 @@ describe('a channel', () => {
     expect(root.querySelector('[data-page="chat.thread"]')).toBeTruthy()
     expect(talks(root)).toHaveLength(2)
     expect(said(talks(root)[1]!.querySelector('h2'))).toBe('Showcase 7: side panel cracked in transit')
+    // Two tabs of one channel are told apart by the thread that is open.
+    expect(document.title).toStartWith('Showcase 7: side panel cracked in transit, #harbour-museum - ')
     const title = talks(root)[1]!.querySelector<HTMLElement>('h2')!
     title.focus()
     title.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }))
     await settle(12)
     expect(talks(root)).toHaveLength(1)
     expect(router.currentRoute.value.path).toBe('/c/harbour-museum')
+    expect(document.title).toStartWith('#harbour-museum')
   })
 
   test.each([
