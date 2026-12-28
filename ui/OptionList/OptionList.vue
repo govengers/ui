@@ -263,12 +263,14 @@ function onKeydown(event: KeyboardEvent): void {
 .ui-option-list__rows[aria-busy] .ui-option-list__section { opacity: 0.6; transition-delay: var(--ui-loading-delay); }
 
 .ui-option-list__icon { color: var(--ui-muted); }
-/* The hint stands at the end of the line, or under the words when both have no room beside each other. */
+/* Words of a slot take the line as they like. */
 .ui-option-list__words { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: var(--ui-space-3); min-width: 0; overflow-wrap: anywhere; }
+/* Hints stand on one edge down the whole list, so that prices and dates can be compared; a long label wraps beside them. */
+.ui-option-list__words:has(> .ui-option-list__hint) { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(50%); }
 .ui-option-list__label { max-width: 100%; }
 .ui-option-list__match { background: none; color: inherit; font-weight: var(--ui-weight-semibold); }
-.ui-option-list__note { flex: 0 0 100%; color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.ui-option-list__hint { max-width: 100%; color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.ui-option-list__note { flex: 0 0 100%; grid-column: 1 / -1; color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.ui-option-list__hint { text-align: end; color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .ui-option-list__check { flex: none; width: var(--ui-icon-sm); color: var(--ui-accent); }
 .ui-option-list__box { display: grid; flex: none; place-items: center; width: var(--ui-space-5); height: var(--ui-space-5); background: var(--ui-surface); border: var(--ui-border-width) solid var(--ui-border-strong); border-radius: var(--ui-radius-sm); }
 .ui-option-list__row[data-chosen] .ui-option-list__box { background: var(--ui-accent); border-color: var(--ui-accent); color: var(--ui-on-accent); }
