@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { describe, expect, test } from 'bun:test'
 import { parse } from 'vue/compiler-sfc'
-import { collect, overrides } from './data'
+import { collect, leading, overrides } from './data'
 import { highlight } from './highlight'
 import { addressOf, prose, withoutDecisions } from './prose'
 
@@ -33,6 +33,11 @@ describe('words', () => {
     expect(prose('ui/Sheet/Sheet.md', new Set(['ui/format.md']), '/ui/').inline('[format](../format.md#dates)')).toBe('<a href="/ui/ui/format#dates" data-to="/ui/format#dates">format</a>')
     expect(inline('[tokens](../tokens.css)')).toContain('href="https://github.com/govengers/ui/blob/main/ui/tokens.css"')
     expect(addressOf('ui/blocks/Board/Board.md')).toBe('ui/blocks/Board')
+  })
+  test('a warning begins with its statement, whole and never cut inside code or brackets', () => {
+    expect(leading('Inside a flex row it needs a width (`flex: 1` or `width: 100%`): container queries make it so.')).toBe('**Inside a flex row it needs a width (`flex: 1` or `width: 100%`)**: container queries make it so.')
+    expect(leading('Never two at once. The second waits.')).toBe('**Never two at once**. The second waits.')
+    expect(leading('One statement alone.')).toBe('One statement alone.')
   })
   test('numbers of decisions go, the sentence stays', () => {
     expect(withoutDecisions('slides in (D23). Two (D93, D120), three (see D4 to D6).')).toBe('slides in. Two, three.')

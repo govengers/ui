@@ -104,7 +104,8 @@ export function collect(root: string, base = '/'): Collection {
     return contract
   }
   return {
-    entries: [...contracts.values()].map(entry),
+    // The frame of an application comes before what stands in it; the other groups keep the order of the index.
+    entries: [...contracts.values()].map(entry).sort((a, b) => Number(framing(b)) - Number(framing(a))),
     missing: stillMissing(all),
     counts: new Map([...contracts].map(([path, { examples }]) => [path, examples.length])),
     files: [...new Set([...contracts.values()].flatMap(({ files, path }) => [...files, path]))],
@@ -113,8 +114,10 @@ export function collect(root: string, base = '/'): Collection {
   }
 }
 
+const framing = ({ group, tier }: Pick<Entry, 'group' | 'tier'>): boolean => group === 'Frame' && tier === 'layout'
+
 /** Wide without a sign of it in their code. */
-const known = ['Dialog', 'Sheet', 'AppShell', 'Page', 'PageHeader', 'Board', 'RangePicker', 'Panes', 'Lanes', 'LoadGrid', 'LineItems', 'PageViewer', 'ActionBar']
+const known = ['Dialog', 'Sheet', 'AppShell', 'AgentDock', 'Page', 'PageHeader', 'Board', 'RangePicker', 'Panes', 'Lanes', 'LoadGrid', 'LineItems', 'PageViewer', 'ActionBar']
 
 /**
  * Pages, and what lays itself out by a container query of its own: such an element has no width to
@@ -155,7 +158,7 @@ function page(root: string, base: string, contract: Contract, contracts: readonl
     events: contract.events.map(event => ({ ...event, when: inline(event.when) })),
     slots: contract.slots.map(slot => ({ ...slot, content: inline(slot.content) })),
     keys: keys.map(({ keys, does }) => ({ keys: inline(keys), does: inline(does) })),
-    gotchas: contract.gotchas.map(inline),
+    gotchas: contract.gotchas.map(text => inline(leading(text))),
     ...(motion ? { motion: block(motion) } : {}),
     more: Object.entries(contract.sections)
       .filter(([title, text]) => !shown.has(title) && text !== '' && !(keys.length > 0 && /^Keys\b/.test(title)))
@@ -170,6 +173,22 @@ function page(root: string, base: string, contract: Contract, contracts: readonl
     usedBy: contracts.filter(({ uses }) => uses.includes(contract.name)).map(({ path }) => addressOf(path)),
     guides: all.filter(({ tier, uses }) => tier === 'pattern' && uses.includes(contract.name)).map(({ name, path }) => ({ name, path: addressOf(path) })),
   }
+}
+
+/**
+ * A list of fourteen warnings is read by its beginnings: the first statement of each stands out, up to
+ * the first full stop, colon or semicolon that is not inside code or brackets.
+ */
+export function leading(text: string): string {
+  let depth = 0
+  for (let at = 0; at < Math.min(text.length - 1, 130); at += 1) {
+    const sign = text[at]!
+    if (sign === '`') { at = text.indexOf('`', at + 1); if (at < 0) return text; continue }
+    if ('([{'.includes(sign)) depth += 1
+    else if (')]}'.includes(sign)) depth -= 1
+    else if (depth === 0 && at > 11 && '.:;'.includes(sign) && text[at + 1] === ' ') return `**${text.slice(0, at)}**${text.slice(at)}`
+  }
+  return text
 }
 
 /** A sentence where a table was looked for ("None: each item runs its own `run`"), unless it is only that. */
