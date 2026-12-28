@@ -48,6 +48,24 @@ test('put on hold beside its page: the next one follows, and Undo brings it back
   expect(tabs(root).slice(0, 2)).toEqual(['To decide 53', 'On hold 2'])
 })
 
+test('read large, one after the other: a key goes on, and so does a decision', async () => {
+  const { root } = await openView('/retention?item=DOC-0201')
+  await press(root.querySelector<HTMLElement>('.kept button'))
+  const large = dialog()
+  const head = (): string => text(large.querySelector('.steps h2'))
+  expect(head()).toBe('Delivery of 4 May 2020: goods too warm')
+  expect(text(large.querySelector('.steps'))).toContain('2 of 53')
+  await key('j')
+  expect(head()).toBe('Your letter on the delivery of 7 May 2020')
+  expect(record(root)).toBe(head())
+  await key('h')
+  await write('reason', 'Claim of the customer, still open')
+  await submit('dialog[open] form')
+  expect(head()).toBe('Your new contact, September 2020')
+  expect(text(large.querySelector('.steps'))).toContain('3 of 52')
+  expect(tabs(root).slice(0, 2)).toEqual(['To decide 52', 'On hold 3'])
+})
+
 test('two are kept longer, to the end of a year; the ticks go with them', async () => {
   const { root } = await openView('/retention')
   for (const title of ['Way across the yard', 'Alarm of 12 August']) await press(row(root, title).querySelector<HTMLElement>('input'))

@@ -35,7 +35,7 @@ export const retention = {
     noHold: 'Nothing is on hold', noHoldText: 'What is on hold stays, whatever its time. Put a document on hold while a claim or an audit is open.',
     noRecords: 'Nothing has been destroyed yet',
     rulesNote: 'Set by {company}, not legal advice.', starts: { yearEnd: 'End of the year on the document', contractEnd: 'End of the year in which it ends', none: '' }, next: '{n} on {day}',
-    gone: 'This document is not here any more', keys: { hold: 'Put on hold', longer: 'Keep longer', release: 'Release' },
+    gone: 'This document is not here any more',
   },
   de: {
     title: 'Aufbewahrung',
@@ -72,6 +72,6 @@ export const retention = {
     noHold: 'Nichts ist gesperrt', noHoldText: 'Was gesperrt ist, bleibt, auch wenn die Frist um ist. Sperren Sie ein Dokument, solange ein Schaden oder eine Prüfung offen ist.',
     noRecords: 'Noch wurde nichts vernichtet',
     rulesNote: 'Festgelegt von {company}, keine Rechtsberatung.', starts: { yearEnd: 'Ende des Jahres auf dem Dokument', contractEnd: 'Ende des Jahres, in dem er endet', none: '' }, next: '{n} am {day}',
-    gone: 'Dieses Dokument gibt es nicht mehr', keys: { hold: 'Sperren', longer: 'Länger aufbewahren', release: 'Freigeben' },
+    gone: 'Dieses Dokument gibt es nicht mehr',
   },
 }

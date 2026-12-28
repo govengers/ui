@@ -1,36 +1,62 @@
 <script setup lang="ts">
 // Another document beside the one on the screen: the offer behind an invoice, the first copy of a
-// second scan. With `against` both stand side by side, each with its own marks.
+// second scan. With `against` both stand side by side, each with its own marks. With `walk` one reads on
+// from one to the next, and `actions` is what can be decided about it.
 import { computed, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLive } from '@/api/vue'
 import Banner from '../../../../../ui/Banner/Banner.vue'
+import Button from '../../../../../ui/Button/Button.vue'
+import Icon from '../../../../../ui/Icon/Icon.vue'
 import Sheet from '../../../../../ui/Sheet/Sheet.vue'
 import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
+import type { Walk } from '../../../../../ui/blocks/DetailDrawer/walk'
+import { formatNumber } from '../../../../../ui/format'
+import { useShortcuts } from '../../../../../ui/shortcuts'
 import { errorText } from '../../../../../ui/submit'
 import type { Id } from '../model/types'
 import { live, type ShownDocument } from '../world'
 import OtherPages from './OtherPages.vue'
 import { useRoom } from './panes'
 
-const props = defineProps<{ id: Id; title: string; marked?: readonly string[] | undefined; /** The one on the screen, to hold it against. */ against?: ShownDocument | undefined }>()
+const props = defineProps<{ id: Id; title: string; marked?: readonly string[] | undefined; /** The one on the screen, to hold it against. */ against?: ShownDocument | undefined; /** The steps through the list it stands in. */ walk?: Walk | undefined }>()
+defineSlots<{ /** What can be decided about it. */ actions?: () => unknown }>()
 const open = defineModel<boolean>({ required: true })
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const read = useLive(live.document, () => ({ id: props.id }))
 const document = computed(() => read.data.value?.document)
 /** Without room for two it is the one that is not on the screen already. */
 const room = useRoom(useTemplateRef<HTMLElement>('box'))
 const first = computed(() => (room.value === 'narrow' ? undefined : props.against))
+/** While the next one is on its way its name is there already. */
+const name = computed(() => (first.value ? t('documents.parts.sideBySide') : document.value?.id === props.id ? document.value.title : props.title))
+
+const steps = useTemplateRef<HTMLElement>('steps')
+const place = computed(() => (props.walk?.at === undefined ? '' : t('ui.positionOf', { n: formatNumber(props.walk.at + 1, locale.value), total: formatNumber(props.walk.of ?? 0, locale.value) })))
+useShortcuts(() => t('ui.details'), () => (open.value && props.walk ? [
+  { keys: 'j', label: t('ui.recordAfter'), run: () => props.walk?.next?.(), when: props.walk.next !== undefined, repeat: true },
+  { keys: 'k', label: t('ui.recordBefore'), run: () => props.walk?.previous?.(), when: props.walk.previous !== undefined, repeat: true },
+] : []), { within: steps, listed: false })
 </script>
 
 <template>
-  <Sheet v-model="open" :title="first ? t('documents.parts.sideBySide') : document?.title ?? title" :size="against ? 'xl' : 'lg'" :class="{ both: against }">
+  <Sheet v-model="open" :title="name" :size="against ? 'xl' : 'lg'" :class="{ both: against }">
+    <template v-if="walk" #header>
+      <div ref="steps" class="steps">
+        <Button variant="ghost" :label="t('ui.recordBefore')" keys="k" :disabled="!walk.previous" @click="walk.previous?.()"><template #icon><Icon name="chevron-up" /></template></Button>
+        <Button variant="ghost" :label="t('ui.recordAfter')" keys="j" :disabled="!walk.next" @click="walk.next?.()"><template #icon><Icon name="chevron-down" /></template></Button>
+        <h2 tabindex="-1" autofocus>{{ name }}</h2>
+        <p>{{ place }}</p>
+        <p class="ui-visually-hidden" role="status">{{ `${name}, ${place}` }}</p>
+      </div>
+    </template>
     <Banner v-if="read.error.value" variant="danger">{{ errorText(read.error.value, t) }}</Banner>
     <div v-else ref="box" class="pages" :data-two="first !== undefined || undefined">
       <OtherPages v-if="first" :document="first" :marked="marked" beside />
       <OtherPages v-if="document" :document="document" :marked="marked" :beside="first !== undefined" />
       <Skeleton v-else shape="rect" height="60vh" />
     </div>
+    <template v-if="$slots.actions" #actions><slot name="actions" /></template>
   </Sheet>
 </template>
 
@@ -39,4 +65,7 @@ const first = computed(() => (room.value === 'narrow' ? undefined : props.agains
 @media (min-width: 64.0625rem) { .both.both { width: min(90rem, 94vw); } }
 .pages { display: grid; block-size: 100%; gap: var(--ui-space-4); }
 .pages[data-two] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.steps { display: flex; flex: 1; align-items: center; gap: var(--ui-space-1); min-inline-size: 0; }
+.steps h2 { flex: 1; min-inline-size: 0; margin: 0; margin-inline-start: var(--ui-space-1); font-size: var(--ui-text-lg); line-height: var(--ui-leading-tight); text-wrap: balance; }
+.steps p { margin: 0; color: var(--ui-ink-2); font-size: var(--ui-text-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
 </style>

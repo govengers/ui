@@ -1,20 +1,19 @@
 <script setup lang="ts">
 // Every January: what may go, what has to stay, and the proof that it was done properly. The list is
-// read through page by page beside it; what is left over is destroyed together, and leaves a record.
+// read through page by page beside it, or large, one after the other; what is left over is destroyed
+// together, and leaves a record.
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { useLive } from '@/api/vue'
-import Button from '../../../../../ui/Button/Button.vue'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import type { MenuItem } from '../../../../../ui/Menu/Menu.vue'
 import Page from '../../../../../ui/Page/Page.vue'
 import PageHeader from '../../../../../ui/PageHeader/PageHeader.vue'
-import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
 import type { TableKey } from '../../../../../ui/Table/Table.vue'
 import Tabs from '../../../../../ui/Tabs/Tabs.vue'
 import DetailDrawer from '../../../../../ui/blocks/DetailDrawer/DetailDrawer.vue'
-import { useShortcuts } from '../../../../../ui/shortcuts'
+import { walkOf } from '../../../../../ui/blocks/DetailDrawer/walk'
 import { errorText } from '../../../../../ui/submit'
 import { documentAt } from '../document/address'
 import OtherDocument from '../parts/OtherDocument.vue'
@@ -24,6 +23,7 @@ import DecideList from './DecideList.vue'
 import Destruction from './Destruction.vue'
 import DestroyDialog from './DestroyDialog.vue'
 import HeldList from './HeldList.vue'
+import KeepActs from './KeepActs.vue'
 import KeepDialog from './KeepDialog.vue'
 import KeptRecord from './KeptRecord.vue'
 import RecordList from './RecordList.vue'
@@ -58,12 +58,18 @@ const rows = computed((): readonly ShownDocument[] => ({ decide: data.value.deci
 const ids = computed(() => rows.value.map(({ id }) => id))
 const item = computed(() => rows.value.find(({ id }) => id === open.value))
 watch(kind, () => { open.value = null })
+/** Read large. One of the list: the next one comes with a step, and after a decision. The record of a destruction stands alone. */
 const reading = ref(false)
 const page = ref<ShownDocument>()
+const listed = ref(false)
+const walk = computed(() => (listed.value ? walkOf(ids.value, open.value, (id) => { open.value = id }) : undefined))
 function show(document: ShownDocument): void {
   page.value = document
+  listed.value = document.id === open.value
   reading.value = true
 }
+watch(item, (now) => { if (now && reading.value && listed.value) page.value = now })
+watch(open, (now) => { if (now === null) reading.value = false })
 
 // ---- what is decided ----
 const selected = ref<TableKey[]>([])
@@ -100,17 +106,11 @@ const menuOf = (document: ShownDocument): MenuItem[] => [
   { label: t('documents.retention.keepLonger'), icon: 'calendar', action: 'extendRetention', run: () => keep('longer', [document]) },
   { label: t('documents.retention.placeHold'), icon: 'lock', action: 'placeHold', run: () => keep('hold', [document]) },
 ]
-const deciding = computed(() => open.value !== null && item.value !== undefined && kind.value === 'decide')
-useShortcuts(() => t('documents.retention.title'), () => [
-  { keys: 'l', label: t('documents.retention.keys.longer'), run: () => keep('longer', [item.value!]), when: deciding.value },
-  { keys: 'h', label: t('documents.retention.keys.hold'), run: () => keep('hold', [item.value!]), when: deciding.value },
-])
 </script>
 
 <template>
   <Page data-page="retention">
-    <PageHeader :title="t('documents.retention.title')" :subtitle="subtitle">
-      <template v-if="read.loading.value" #subtitle><Skeleton width="min(30rem, 100%)" /></template>
+    <PageHeader :title="t('documents.retention.title')" :subtitle="subtitle" :loading="read.loading.value && 'subtitle'">
       <template #tabs><Tabs :items="tabs" :model-value="kind" :label="t('documents.retention.title')" /></template>
     </PageHeader>
 
@@ -125,19 +125,15 @@ useShortcuts(() => t('documents.retention.title'), () => [
           <RecordList v-else v-model:open="open" :data="data" :loading="read.loading.value" :error="error" @retry="read.retry" />
         </template>
         <template #default="{ item: document }"><KeptRecord :document="document" @read="show(document)" /></template>
-        <template #actions="{ item: document }">
-          <template v-if="document.hold"><Button data-action="releaseHold" @click="keep('release', [document])">{{ t('documents.retention.release') }}</Button></template>
-          <template v-else-if="document.due">
-            <Button data-action="extendRetention" @click="keep('longer', [document])">{{ t('documents.retention.keepLonger') }}</Button>
-            <Button data-action="placeHold" @click="keep('hold', [document])">{{ t('documents.retention.placeHold') }}</Button>
-          </template>
-        </template>
+        <template #actions="{ item: document }"><KeepActs v-if="document.hold || document.due" :document="document" @keep="keep($event, [document])" /></template>
       </DetailDrawer>
     </div>
 
     <KeepDialog v-if="about.length > 0" v-model="keeping" :act="act" :documents="about" @done="kept" />
     <DestroyDialog v-model="destroying" :documents="doomed" @started="started" />
-    <OtherDocument v-if="page" :id="page.id" :key="page.id" v-model="reading" :title="page.title" />
+    <OtherDocument v-if="page" :id="page.id" v-model="reading" :title="page.title" :walk="walk">
+      <template v-if="listed && (page.hold || page.due)" #actions><KeepActs :document="page" large @keep="keep($event, [page!])" /></template>
+    </OtherDocument>
   </Page>
 </template>
 

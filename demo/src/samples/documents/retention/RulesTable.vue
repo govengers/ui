@@ -17,7 +17,7 @@ const words = useWords()
 const columns = computed((): TableColumn[] => [
   { key: 'name', label: t('documents.retention.column.kind') },
   { key: 'years', label: t('documents.retention.column.years'), width: '10rem', phone: 'figure' },
-  { key: 'starts', label: t('documents.retention.column.starts'), width: '16rem', from: 50 },
+  { key: 'starts', label: t('documents.retention.column.starts'), wrap: true, width: '14rem', from: 50 },
   { key: 'filed', label: t('documents.retention.column.filed'), align: 'end', width: '6.5rem', hideOnPhone: true },
   { key: 'next', label: t('documents.retention.column.next'), width: '14rem', from: 40 },
 ])

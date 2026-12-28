@@ -17,9 +17,9 @@ const { t } = useI18n()
 const words = useWords()
 const columns = computed((): TableColumn[] => [
   { key: 'title', label: t('documents.retention.column.document') },
-  { key: 'reason', label: t('documents.retention.column.reason'), wrap: true, phone: 'detail' },
-  { key: 'since', label: t('documents.retention.column.since'), width: '11rem', from: 48 },
-  { key: 'keepUntil', label: t('documents.retention.column.until'), figures: true, width: '8.5rem', from: 56 },
+  { key: 'reason', label: t('documents.retention.column.reason'), wrap: true, width: '30%', phone: 'detail' },
+  { key: 'since', label: t('documents.retention.column.since'), width: '9.5rem', from: 48 },
+  { key: 'keepUntil', label: t('documents.retention.column.until'), figures: true, width: '8rem', from: 64 },
 ])
 </script>
 
@@ -29,7 +29,7 @@ const columns = computed((): TableColumn[] => [
     <template #cell-reason="{ row }">{{ row.hold!.reason }}</template>
     <template #cell-since="{ row }"><span class="since">{{ words.day(dayOf(row.hold!.at)) }}<span>{{ words.person(row.heldBy) }}</span></span></template>
     <template #cell-keepUntil="{ row }">{{ row.keepUntil && words.day(row.keepUntil) }}</template>
-    <template #actions="{ row }"><Button size="sm" data-action="releaseHold" :aria-label="t('documents.retention.keep.release', { title: row.title })" @click="emit('release', row)">{{ t('documents.retention.release') }}</Button></template>
+    <template #actions="{ row }"><Button size="sm" variant="ghost" data-action="releaseHold" :aria-label="t('documents.retention.keep.release', { title: row.title })" @click="emit('release', row)">{{ t('documents.retention.release') }}</Button></template>
     <template #empty><EmptyState kind="all-clear" :title="t('documents.retention.noHold')" :description="t('documents.retention.noHoldText')" /></template>
   </Table>
 </template>
