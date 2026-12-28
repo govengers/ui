@@ -17,7 +17,7 @@ The orders add up what waits for payment, and how much of it is late.
 ## 2.5.0 - 2027-01-14
 
 ### Features
-- The sum stands above the orders and follows every payment. [Look at the open ones](/orders?tab=open)
+- The sum stands at the foot of the orders, with what is late beside it, and follows every payment. [Look at the open ones](/orders?tab=open)
 - The search knows orders by their number, on every page.
 - A payment that was marked by mistake is taken back with Undo.
 
@@ -49,7 +49,7 @@ Die Bestellungen rechnen zusammen, was auf Zahlung wartet und wie viel davon üb
 ## 2.5.0 - 2027-01-14
 
 ### Features
-- Die Summe steht über den Bestellungen und folgt jeder Zahlung. [Die offenen ansehen](/orders?tab=open)
+- Die Summe steht unter den Bestellungen, daneben was überfällig ist, und folgt jeder Zahlung. [Die offenen ansehen](/orders?tab=open)
 - Die Suche kennt Bestellungen auf jeder Seite auch mit ihrer Nummer.
 - Eine Zahlung, die aus Versehen eingetragen wurde, nimmt „Rückgängig“ zurück.
 

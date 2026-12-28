@@ -35,7 +35,8 @@ test('from the hint in the bar to the place the news is about', async () => {
   expect(engine.store.tables.customers[0]!.note).toBe('Stays.')
   await press(panel()!.querySelector<HTMLElement>('a.ui-button'))
   expect(router.currentRoute.value.fullPath).toBe('/orders?tab=open')
-  expect(root.querySelector('.ui-page-header')?.textContent).toContain('is still to come in from all orders')
+  await settle(8)
+  expect(root.querySelector('tfoot')?.textContent).toContain('of it late')
   expect(isShown(panel()!)).toBe(false)
 })
 

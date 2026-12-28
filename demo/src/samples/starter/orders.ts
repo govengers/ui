@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { differenceInCalendarDays } from 'date-fns'
 import { useLiveConnection } from '@/api/vue'
 import { calls, type Order, type OrderLine, type OrderStatus, type Undo } from '@/fake/api'
+import type { IconName } from '../../../../ui/Icon/icons'
 import { useUndo } from '../../../../ui/undo'
 
 export const statuses = ['draft', 'open', 'paid', 'shipped', 'cancelled'] as const satisfies readonly OrderStatus[]
@@ -22,6 +23,14 @@ export function amounts(lines: readonly Pick<OrderLine, 'quantity' | 'price' | '
   return { net: net / 100, taxes, gross: (net + taxes.reduce((sum, { tax }) => sum + Math.round(tax * 100), 0)) / 100 }
 }
 
+/** What comes next for an order: its words, the call and how to run it. */
+export interface NextStep {
+  label: string
+  icon: IconName
+  action: string
+  run: () => Promise<boolean>
+}
+
 export interface OrderActions {
   /** Each answers true when it went through. */
   confirm(order: Pick<Order, 'id' | 'number'>): Promise<boolean>
@@ -29,6 +38,8 @@ export interface OrderActions {
   pay(ids: readonly string[]): Promise<boolean>
   ship(ids: readonly string[]): Promise<boolean>
   cancel(order: Pick<Order, 'id' | 'number'>, reason: string): Promise<boolean>
+  /** The one step that comes next; none once it is shipped or cancelled. */
+  next(order: Pick<Order, 'id' | 'number' | 'status'>): NextStep | undefined
   statusName: ComputedRef<(status: OrderStatus) => string>
 }
 
@@ -42,17 +53,19 @@ export function useOrderActions(onFailure: 'toast' | 'throw' = 'toast'): OrderAc
   const step = (text: string, act: () => Promise<Undo>): Promise<boolean> =>
     change({ text, do: act, undo: ({ undo }) => connection.value.call(calls.undo, {}, { undo }), onFailure })
 
+  const confirm: OrderActions['confirm'] = ({ id, number }) => step(t('starter.order.confirmed', { number }), () => connection.value.call(calls.confirmOrder, { id }, undefined))
+  const pay: OrderActions['pay'] = (ids) => step(t('starter.orders.paid', { n: ids.length }, ids.length), () => connection.value.call(calls.payOrders, {}, { ids: [...ids] }))
+  const ship: OrderActions['ship'] = (ids) => step(t('starter.orders.shipped', { n: ids.length }, ids.length), () => connection.value.call(calls.shipOrders, {}, { ids: [...ids] }))
+  function next(order: Pick<Order, 'id' | 'number' | 'status'>): NextStep | undefined {
+    if (order.status === 'draft') return { label: t('starter.order.confirm'), icon: 'check', action: 'confirmOrder', run: () => confirm(order) }
+    if (order.status === 'open') return { label: t('starter.orders.pay'), icon: 'check', action: 'payOrders', run: () => pay([order.id]) }
+    if (order.status === 'paid') return { label: t('starter.orders.ship'), icon: 'truck', action: 'shipOrders', run: () => ship([order.id]) }
+    return undefined
+  }
+
   return {
-    confirm: ({ id, number }) => step(t('starter.order.confirmed', { number }), () => connection.value.call(calls.confirmOrder, { id }, undefined)),
-    pay: (ids) => step(t('starter.orders.paid', { n: ids.length }, ids.length), () => connection.value.call(calls.payOrders, {}, { ids: [...ids] })),
-    ship: (ids) => step(t('starter.orders.shipped', { n: ids.length }, ids.length), () => connection.value.call(calls.shipOrders, {}, { ids: [...ids] })),
+    confirm, pay, ship, next,
     cancel: ({ id, number }, reason) => step(t('starter.order.cancelled', { number }), () => connection.value.call(calls.cancelOrder, { id }, { reason })),
     statusName: computed(() => (status: OrderStatus) => t(`starter.status.${status}`)),
   }
-}
-
-/** The address of the list as it was left: back from a record leads to the same rows. */
-export let listAddress = '/orders'
-export function rememberList(address: string): void {
-  listAddress = address
 }

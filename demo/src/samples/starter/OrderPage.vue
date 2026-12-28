@@ -1,114 +1,85 @@
 <script setup lang="ts">
-// One order: what was ordered and what it comes to, who it goes to, where it stands, and the one
-// step that comes next.
+// One order: where it stands, what was ordered and what it comes to, who it goes to, and the one step
+// that comes next. Built like the DetailPage recipe: cancelling is rare, so it is in the menu.
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { ApiError } from '@/api/runtime'
 import { useLive } from '@/api/vue'
 import { live } from '@/fake/api'
 import Banner from '../../../../ui/Banner/Banner.vue'
 import Button from '../../../../ui/Button/Button.vue'
 import Card from '../../../../ui/Card/Card.vue'
-import Dialog from '../../../../ui/Dialog/Dialog.vue'
 import EmptyState from '../../../../ui/EmptyState/EmptyState.vue'
-import Field from '../../../../ui/Field/Field.vue'
 import Page from '../../../../ui/Page/Page.vue'
-import PageHeader from '../../../../ui/PageHeader/PageHeader.vue'
+import PageHeader, { type PageAction } from '../../../../ui/PageHeader/PageHeader.vue'
 import Skeleton from '../../../../ui/Skeleton/Skeleton.vue'
-import Textarea from '../../../../ui/Textarea/Textarea.vue'
-import { formatDate } from '../../../../ui/format'
+import RecordNav from '../../../../ui/blocks/RecordNav/RecordNav.vue'
+import { useSteady } from '../../../../ui/steady'
 import { errorText, useSubmit } from '../../../../ui/submit'
+import { backTo } from '../../../../ui/way'
+import CancelOrder from './CancelOrder.vue'
 import OrderCustomer from './OrderCustomer.vue'
 import OrderLines from './OrderLines.vue'
-import OrderProgress from './OrderProgress.vue'
-import { listAddress, useOrderActions } from './orders'
+import OrderSteps from './OrderSteps.vue'
+import { useOrderActions } from './orders'
 
 const props = defineProps<{ id: string }>()
-const { t, locale } = useI18n()
-const { confirm, pay, ship, cancel } = useOrderActions('throw')
+const { t } = useI18n()
+const router = useRouter()
+const { next, cancel } = useOrderActions('throw')
 
-const order = useLive(live['orders.item'], () => ({ id: props.id }))
-const notFound = computed(() => order.error.value instanceof ApiError && order.error.value.code === 'not_found')
+// On the way to the next order the one before stays until the other is there: nothing flashes.
+const { data: order, error, retry } = useLive(live['orders.item'], () => ({ id: props.id }))
+const missing = computed(() => (error.value instanceof ApiError && error.value.code === 'not_found' ? 'not-found' : error.value !== undefined && order.value === undefined ? 'failed' : undefined))
+const back = computed(() => backTo('orders', router.resolve({ name: 'orders.list' }).path, props.id))
 
-// The one step that comes next.
-const next = computed(() => {
-  const record = order.data.value
-  if (record?.status === 'draft') return { action: 'confirmOrder', label: t('starter.order.confirm'), run: () => confirm(record) }
-  if (record?.status === 'open') return { action: 'payOrders', label: t('starter.orders.pay'), run: () => pay([record.id]) }
-  if (record?.status === 'paid') return { action: 'shipOrders', label: t('starter.orders.ship'), run: () => ship([record.id]) }
-  return undefined
-})
-const { submit: goOn, busy, error: refusal, clear: forgetRefusal } = useSubmit(() => next.value!.run())
-
+const step = computed(() => (order.value && !missing.value ? next(order.value) : undefined))
+const { submit: goOn, busy, error: refusal, clear } = useSubmit(() => step.value!.run())
 const cancelling = ref(false)
-const reason = ref('')
-const { form, busy: cancelRuns, error: cancelError, errors, clear } = useSubmit(async () => {
-  await cancel(order.data.value!, reason.value.trim())
-  cancelling.value = false
-})
-function askCancel(): void {
-  reason.value = ''
-  clear()
-  forgetRefusal()
-  cancelling.value = true
-}
+const actions = computed((): PageAction[] => (step.value === undefined ? [] : [
+  { label: step.value.label, icon: step.value.icon, action: step.value.action, primary: true, loading: busy.value, run: () => void goOn() },
+  { label: t('starter.order.cancel'), icon: 'x', danger: true, action: 'cancelOrder', run: () => { clear(); cancelling.value = true } },
+]))
+// "Mark as shipped" stands where "Mark as paid" stood: a second press is not meant for it.
+const steady = useSteady(() => step.value?.label)
 </script>
 
 <template>
   <Page data-page="orders.detail">
-    <PageHeader :title="order.data.value ? t('starter.order.title', { number: order.data.value.number }) : t('starter.orders.number')" :loading="!order.data.value && !order.error.value"
-      :back="listAddress" :back-label="t('starter.order.back')">
-      <template v-if="order.data.value" #subtitle>
-        <span class="who"><RouterLink :to="{ name: 'customers.detail', params: { id: order.data.value.customerId } }">{{ order.data.value.customerName }}</RouterLink>,</span> {{ t('starter.order.placed', { date: formatDate(order.data.value.createdAt, locale) }) }}
-      </template>
-      <template v-if="order.data.value" #actions>
-        <Button v-if="order.data.value.status !== 'shipped' && order.data.value.status !== 'cancelled'" variant="ghost" @click="askCancel">{{ t('starter.order.cancel') }}</Button>
-        <Button v-if="next" variant="primary" :data-action="next.action" :loading="busy" @click="goOn">{{ next.label }}</Button>
-      </template>
+    <PageHeader :title="order ? t('starter.order.title', { number: order.number }) : t('starter.orders.number')" :loading="!order && !missing" :back="back" :back-label="t('starter.orders.title')" :actions="actions" v-bind="steady">
+      <template #nav><RecordNav of="orders" :id="id" :target="live.orders" :to="other => ({ name: 'orders.detail', params: { id: other } })" /></template>
+      <template v-if="order && !missing" #subtitle><RouterLink :to="{ name: 'customers.detail', params: { id: order.customerId } }">{{ order.customerName }}</RouterLink></template>
     </PageHeader>
 
-    <EmptyState v-if="notFound" icon="package" :title="t('starter.order.notFound')" :description="t('starter.order.notFoundHint')">
-      <template #action><Button :to="listAddress">{{ t('starter.order.back') }}</Button></template>
+    <EmptyState v-if="missing" :kind="missing" :title="missing === 'not-found' ? t('starter.order.notFound') : undefined" :description="missing === 'not-found' ? t('starter.order.notFoundHint') : errorText(error, t)">
+      <template #action><Button v-if="missing === 'failed'" @click="retry">{{ t('ui.retry') }}</Button><Button v-else :to="back">{{ t('starter.order.back') }}</Button></template>
     </EmptyState>
-    <Banner v-else-if="order.error.value" variant="danger">{{ errorText(order.error.value, t) }}<template #action><Button size="sm" @click="order.retry()">{{ t('ui.retry') }}</Button></template></Banner>
-    <Banner v-if="refusal" variant="danger">{{ refusal }}</Banner>
-    <div v-if="!order.error.value" class="columns" data-panes>
-      <Card :title="t('starter.order.lines')" as="section">
-        <OrderLines v-if="order.data.value" :order="order.data.value" />
-        <Skeleton v-else :lines="6" />
+    <template v-else>
+      <Banner v-if="refusal" variant="danger">{{ refusal }}</Banner>
+      <Card :aria-label="t('starter.order.progress')" as="section">
+        <OrderSteps v-if="order" :order="order" />
+        <Skeleton v-else :lines="2" />
       </Card>
-
-      <div class="side">
-        <Card :title="t('starter.order.progress')" as="section">
-          <OrderProgress v-if="order.data.value" :order="order.data.value" />
-          <Skeleton v-else :lines="4" />
+      <div class="columns" data-panes>
+        <Card :title="t('starter.order.lines')" as="section">
+          <OrderLines v-if="order" :order="order" />
+          <Skeleton v-else :lines="6" />
         </Card>
         <Card :title="t('starter.order.customer')" as="section">
-          <OrderCustomer v-if="order.data.value" :id="order.data.value.customerId" />
-          <Skeleton v-else :lines="4" />
+          <OrderCustomer v-if="order" :id="order.customerId" />
+          <Skeleton v-else :lines="6" />
         </Card>
       </div>
-    </div>
+    </template>
 
-    <Dialog v-if="order.data.value" v-model="cancelling" size="sm" variant="danger" :title="t('starter.order.cancelTitle', { number: order.data.value.number })" :description="t('starter.order.cancelText', { name: order.data.value.customerName })" :busy="cancelRuns">
-      <form id="order-cancel" class="form" v-bind="form">
-        <Banner v-if="cancelError" variant="danger">{{ cancelError }}</Banner>
-        <Field :label="t('starter.order.reason')" :error="errors['reason'] && t('starter.order.reasonRequired')" required><Textarea v-model="reason" name="reason" :rows="3" /></Field>
-      </form>
-      <template #actions>
-        <Button :disabled="cancelRuns" @click="cancelling = false">{{ t('starter.order.keep') }}</Button>
-        <Button type="submit" form="order-cancel" variant="danger" data-action="cancelOrder" :loading="cancelRuns">{{ t('starter.order.cancel') }}</Button>
-      </template>
-    </Dialog>
+    <CancelOrder v-if="order" v-model="cancelling" :order="order" :act="reason => cancel(order!, reason)" />
   </Page>
 </template>
 
 <style scoped>
-.columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); gap: var(--ui-grid-gap); align-items: start; }
-.form { display: grid; gap: var(--ui-space-4); }
-.side { display: grid; gap: var(--ui-grid-gap); }
-/* The name stays in one line as long as it fits into one. */
-.who { display: inline-block; }
-@media (max-width: 64rem) { .columns { grid-template-columns: minmax(0, 1fr); } }
+.columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-grid-gap); align-items: start; }
+@media (min-width: 64rem) { .columns { grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem); } }
+/* Where a Card carries its title in a margin, all of them stand in one. */
+@container style(--ui-card-title: beside) { .columns { grid-template-columns: minmax(0, 1fr); gap: inherit; } }
 </style>

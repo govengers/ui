@@ -1,6 +1,6 @@
 // The starter application against its own tables: what stands on one page is worked out here a
 // second time from the rows, and is the same on every other page that shows it.
-import { describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { Order, Shown, Tables } from '../../fake/data'
 import { settle } from '../../../../scripts/test/mount'
 import { formatCurrency } from '../../../../ui/format'
@@ -24,16 +24,18 @@ async function press(element: HTMLElement | null | undefined): Promise<void> {
 }
 
 describe('the orders list', () => {
-  test('counts and sums what is in the tables, in the tabs, the line under the title and the navigation', async () => {
-    const { root, engine } = await open('/orders')
+  test('counts and sums what is in the tables, in the tabs, at the foot and in the navigation', async () => {
+    const { root, engine, go } = await open('/orders')
     const { orders } = engine.store.tables
     const count = (status?: string): number => orders.filter((order) => status === undefined || order.status === status).length
     expect(texts(root, '[data-page="orders.list"] nav a').map((tab) => Number(/\d+$/.exec(tab)![0]))).toEqual([count(), count('draft'), count('open'), count('paid'), count('shipped'), count('cancelled')])
     const waiting = orders.filter((order) => order.status === 'open')
     const late = waiting.filter((order) => new Date(order.dueAt!).getTime() < engine.context.clock.now())
     expect(late.length).toBeGreaterThan(0)
-    expect(text(root, '.ui-page-header')).toContain(`${euro(sum(waiting))} is still to come in from all orders, ${euro(sum(late))} of it is late.`)
     expect(text(root, '.ui-app-shell__nav a[href="/orders"] .ui-nav-entry__count')).toBe(String(waiting.length))
+    await go('/orders?tab=open')
+    expect(text(root, 'tfoot')).toContain(`${euro(sum(late))} of it late`)
+    expect(text(root, 'tfoot')).toEndWith(euro(sum(waiting)))
   })
 
   test('a link from a customer shows that customer\'s orders, and they add up to the revenue on the customer\'s record', async () => {
@@ -42,8 +44,10 @@ describe('the orders list', () => {
     const customer = engine.context.rows('customers').find((each) => each.name === 'Kontor Deichgraben Coworking')!
     const own = orders.filter((order) => order.customerId === customer.id)
     await go(`/orders?customerId=${customer.id}`)
-    expect(new Set(texts(root, 'tbody .customer'))).toEqual(new Set([customer.name]))
+    // The name stands in the filter, not in every row.
     expect(root.querySelector('[data-facet="customerId"]')?.textContent).toContain(customer.name)
+    expect(texts(root, 'thead th')).not.toContain('Customer')
+    expect(texts(root, 'tbody th').map((number) => own.some((order) => order.number === number))).toEqual(Array.from({ length: Math.min(25, own.length) }, () => true))
     expect(texts(root, '[data-page="orders.list"] nav a')[0]).toEndWith(String(own.length))
     expect(customer.revenue).toBe(sum(own.filter((order) => order.status === 'paid' || order.status === 'shipped')))
   })
@@ -59,8 +63,13 @@ describe('the orders list', () => {
     await go('/orders?tab=cancelled')
     for (let rounds = 0; rounds < 40 && root.querySelector('tfoot') === null; rounds++) await settle(4)
     const cancelled = engine.store.tables.orders.filter((order) => order.status === 'cancelled')
-    expect(text(root, 'tfoot')).toContain(`${cancelled.length} orders`)
     expect(text(root, 'tfoot')).toContain(euro(sum(cancelled)))
+  })
+
+  test('has a period of a start page as its filter "Placed"', async () => {
+    const { root, router } = await open('/orders?t=thisMonth')
+    expect(router.currentRoute.value.fullPath).toBe('/orders?createdAt=thisMonth')
+    expect(root.querySelector('[data-facet="createdAt"]')?.textContent).toContain('Placed this month')
   })
 
   test('marks the chosen orders as paid, and takes it back', async () => {
@@ -84,6 +93,32 @@ describe('the orders list', () => {
   })
 })
 
+describe('an order beside the list', () => {
+  const own = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!
+  beforeAll(() => { Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => 1100 }) })
+  afterAll(() => { Object.defineProperty(Element.prototype, 'clientWidth', own) })
+
+  test('a press on a row shows it with its articles, and its next step is done there, once', async () => {
+    const { root, engine, router } = await open('/orders?tab=open')
+    const row = root.querySelector<HTMLElement>('tbody tr')!
+    await press(row.querySelector<HTMLElement>('td:nth-of-type(3)'))
+    const order = engine.context.get('orders', row.dataset['key']!)
+    const beside = (): HTMLElement => root.querySelector<HTMLElement>('aside')!
+    expect(router.currentRoute.value.query['item']).toBe(order.id)
+    expect(text(beside(), 'h2')).toBe(`Order ${order.number}`)
+    expect(texts(beside(), 'tbody tr')).toHaveLength(order.lines!.length)
+    // The menus of the rows give their room to the names while it is open.
+    expect(root.querySelector('tbody .ui-table__actions')).toBeNull()
+
+    const pay = beside().querySelector<HTMLButtonElement>('[data-action="payOrders"]')
+    await press(pay)
+    expect(engine.context.get('orders', order.id).status).toBe('paid')
+    // "Mark as shipped" stands there now: the second half of a double click is not meant for it.
+    await press(beside().querySelector<HTMLButtonElement>('[data-action="shipOrders"]'))
+    expect(engine.context.get('orders', order.id).status).toBe('paid')
+  })
+})
+
 describe('the order record', () => {
   test('its lines, net, tax and gross are what the server adds up, for every order there is', async () => {
     const { engine } = await open('/')
@@ -101,19 +136,18 @@ describe('the order record', () => {
     const order = engine.context.rows('orders').find((each) => each.late && each.vat > 0)! as Order
     await go(`/orders/${order.id}`)
     expect(document.title).toBe(`Order ${order.number} - Ostermoor Coffee`)
-    // One sentence, which a look may set as large as the title.
-    expect(text(root, '.ui-page-header__subtitle')).toMatch(new RegExp(`^${order.customerName}, placed \\w+ \\d+, \\d{4}$`))
+    expect(text(root, '.ui-page-header__subtitle')).toBe(order.customerName)
     expect(texts(root, 'tbody tr')).toHaveLength(order.lines!.length)
     expect(text(root, 'tfoot')).toContain(euro(order.total))
     expect(text(root, 'tfoot .gross')).toContain(euro(order.total + order.vat))
-    expect(text(root, '[aria-current="step"]')).toMatch(/Payment due\d+ days late/)
+    expect(text(root, '[aria-current="step"]')).toMatch(/Payment due.+, \d+ days late/)
     // The area stays marked on its records.
     expect(root.querySelector('.ui-app-shell__nav [aria-current]')?.textContent).toContain('Orders')
 
     const revenue = (): number => engine.context.rows('customers').find((customer) => customer.id === order.customerId)!.revenue
     const before = revenue()
     await press(root.querySelector<HTMLButtonElement>('[data-action="payOrders"]'))
-    expect(text(root, '[aria-current="step"]')).toBe('To ship')
+    expect(text(root, '[aria-current="step"]')).toStartWith('To ship')
     expect(Math.round((revenue() - before) * 100) / 100).toBe(order.total)
     await press(root.querySelector<HTMLButtonElement>('[data-action="shipOrders"]'))
     expect(root.querySelector('[aria-current="step"]')).toBeNull()
@@ -242,8 +276,8 @@ test('the settings change the application they stand in, and deleting the worksp
 
 test('nothing in the workspace reads as nothing, not as an error', async () => {
   const { root, go } = await open('/orders', { show: 'empty' })
-  expect(text(root, 'main')).toContain('No orders here')
-  expect(text(root, '.ui-page-header')).not.toContain('paid.')
+  expect(text(root, 'main')).toContain('No orders yet')
+  expect(root.querySelector('main input, main .ui-tabs')).toBeNull()
   await go('/orders/ord-0001')
   expect(text(root, 'main')).toContain('There is no order at this address')
 })

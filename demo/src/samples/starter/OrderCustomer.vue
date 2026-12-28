@@ -1,30 +1,37 @@
 <script setup lang="ts">
-// Who an order goes to, read from the customer's own record.
+// Who an order goes to, read from the customer's own record: the person to call, and the address to copy.
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLive } from '@/api/vue'
 import { live } from '@/fake/api'
-import Skeleton from '../../../../ui/Skeleton/Skeleton.vue'
+import Avatar from '../../../../ui/Avatar/Avatar.vue'
+import DescriptionList, { type Description } from '../../../../ui/DescriptionList/DescriptionList.vue'
 import { formatCountry } from '../../../../ui/format'
 
 const props = defineProps<{ id: string }>()
 const { t, locale } = useI18n()
-const customer = useLive(live['customers.item'], () => ({ id: props.id }))
+const { data: customer } = useLive(live['customers.item'], () => ({ id: props.id }))
+
+const facts = computed((): Description[] => {
+  const { name, contact, email, street, postalCode, city, country, note } = customer.value ?? {}
+  const address = customer.value && [street, `${postalCode} ${city}`, formatCountry(country!, locale.value)].filter(Boolean).join('\n')
+  return [
+    { key: 'contact', label: t('starter.order.contact'), value: contact },
+    { key: 'email', label: t('starter.order.email'), value: email, copy: true },
+    { key: 'address', label: t('starter.order.address'), value: address, copy: `${name}\n${address}` },
+    ...(note ? [{ key: 'note', label: t('starter.order.note'), value: note }] : []),
+  ]
+})
 </script>
 
 <template>
-  <Skeleton v-if="customer.loading.value" :lines="4" />
-  <dl v-else-if="customer.data.value" class="facts">
-    <dt>{{ t('starter.order.contact') }}</dt>
-    <dd>{{ customer.data.value.contact }}<br><a :href="`mailto:${customer.data.value.email}`">{{ customer.data.value.email }}</a></dd>
-    <dt>{{ t('starter.order.address') }}</dt>
-    <dd>{{ customer.data.value.street }}<br>{{ customer.data.value.postalCode }} {{ customer.data.value.city }}<br>{{ formatCountry(customer.data.value.country, locale) }}</dd>
-    <template v-if="customer.data.value.note"><dt>{{ t('starter.order.note') }}</dt><dd>{{ customer.data.value.note }}</dd></template>
-  </dl>
+  <DescriptionList :items="facts" :columns="1" :loading="!customer">
+    <template #value-contact><span class="contact"><Avatar :name="customer!.contact" :src="customer!.contactPicture ?? undefined" size="sm" aria-hidden="true" />{{ customer!.contact }}</span></template>
+    <!-- Too long for its line, an address breaks before the @ or a dot. -->
+    <template #value-email><a :href="`mailto:${customer!.email}`"><template v-for="(part, index) in customer!.email.split(/(?=[@.])/)" :key="index"><wbr>{{ part }}</template></a></template>
+  </DescriptionList>
 </template>
 
 <style scoped>
-.facts { margin: 0; font-size: var(--ui-text-sm); }
-.facts dt { color: var(--ui-muted); }
-.facts dd { margin: 0; overflow-wrap: anywhere; }
-.facts dd + dt { margin-block-start: var(--ui-space-3); }
+.contact { display: inline-flex; align-items: center; gap: var(--ui-space-2); }
 </style>

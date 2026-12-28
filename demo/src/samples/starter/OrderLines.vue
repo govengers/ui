@@ -65,7 +65,7 @@ tfoot tr:first-child > * { padding-block-start: var(--ui-space-4); }
 tfoot tr:nth-last-child(2) > * { padding-block-end: var(--ui-space-3); }
 @container (max-width: 30rem) {
   .price { display: none; }
-  .detail { display: block; margin: 0; }
-  .each { display: inline; }
+  .detail { display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-2); margin: 0; }
+  .each { display: inline; margin: 0; }
 }
 </style>
