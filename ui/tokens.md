@@ -35,7 +35,7 @@ Import order: `tokens.css`, `base.css`, `motion.css`, `fonts/<look>.css`, `prese
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `tokens.css` | to add a token or change a default: read | the values, and the reason beside the unusual ones |
+| `tokens.css` | to add or change a token: read | the values, with a reason beside the unusual |
 | `motion.css` | to give a piece one of the movements: skim | the hooks of each class |
 | one file of `presets/` | to make a look: read | the shape of a preset |
 
@@ -44,7 +44,7 @@ Do not load:
 | Skip | Why |
 |------|-----|
 | the other presets, `fonts/` | one look per project |
-| the CSS of the pieces | they read these tokens; what each one offers stands on its card |
+| the CSS of the pieces | they read these tokens; each card says what it offers |
 
 ## Grounds
 
@@ -84,7 +84,7 @@ From the page upwards. Text on any of them is an ink token.
 | `--ui-field-ground` | in a field that can be filled in |
 | `--ui-field-line-hover` | around a field under the pointer |
 | `--ui-field-autofill` | a field the browser filled in, in place of its blue |
-| `--ui-field-ink` | what somebody wrote or chose in a field; what can only be read there keeps `--ui-ink` |
+| `--ui-field-ink` | what somebody wrote or chose in a field; read only keeps `--ui-ink` |
 | `--ui-field-focus` | the ground of the field one types in |
 | `--ui-divider` | between two rows or two parts of one surface |
 
@@ -143,7 +143,7 @@ A good or bad value takes a state, not a chart colour.
 | `--ui-text-sm` (14 px) | table cells, notes, messages, small controls |
 | `--ui-text-md` (16 px) | the page; 15 px in compact density |
 | `--ui-text-lg` (18 px) | the title of a card, a dialog, a sheet |
-| `--ui-text-xl` (22 px) | the name of a record beside its list, the sign-in title, in most looks the title of a page on a phone |
+| `--ui-text-xl` (22 px) | the name of a record beside its list, the sign-in title, mostly a page's title on a phone |
 | `--ui-text-2xl` (28 px) | a page title, the value of a status tile |
 | `--ui-text-3xl` (48 px) | the one headline figure of a page |
 | `--ui-weight-normal`, `--ui-weight-medium`, `--ui-weight-semibold` | text; labels and controls; titles |
@@ -162,14 +162,14 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-page-blocks` | the cards and tables of a page: `apart`, or `touch` as panes with one line between two |
 | `--ui-radius-sm`, `--ui-radius-control`, `--ui-radius-button`, `--ui-radius-card`, `--ui-radius-badge`, `--ui-radius-pill` | by what has the corner. Inside another corner: the outer radius less the distance, `max(0px, calc(...))` |
 | `--ui-avatar-ground`, `--ui-avatar-tint` | a person without a picture: the disc, the share of a colour from the name in it |
-| `--ui-badge-tint`, `--ui-badge-line`, `--ui-badge-warning`, `--ui-on-badge-warning`, `--ui-badge-danger`, `--ui-badge-accent`, `--ui-on-badge-accent` | the share of its state's colour in a Badge's ground, in the line of a stamp; ground and ink of a filled one |
+| `--ui-badge-tint`, `--ui-badge-line`, `--ui-badge-warning`, `--ui-on-badge-warning`, `--ui-badge-danger`, `--ui-badge-accent`, `--ui-on-badge-accent` | the state's share in a Badge's ground, in the line of a stamp; ground and ink of a filled one |
 | `--ui-on-badge` | the words of all states at a tint of 100%, else no value |
 | `--ui-border-width` | every line around something |
 | `--ui-shadow-sm` | what lies on the page: a card, the thumb of a switch |
 | `--ui-shadow-md` | what hangs on a control: a menu, a list, a toast |
 | `--ui-shadow-lg` | what stands over the page: a dialog, a sheet |
-| `--ui-icon-sm`, `--ui-icon-md`, `--ui-icon-lg`, `--ui-icon-stroke` | 16 beside small text, 20 in controls, 24 alone; one stroke for all |
-| `--ui-control-h`, `--ui-control-h-sm`, `--ui-control-h-lg`, `--ui-menu-h`, `--ui-control-px` | the height of Buttons, fields and Menu entries; their inner margin. 44 px and more on a touch screen |
+| `--ui-icon-sm`, `--ui-icon-md`, `--ui-icon-lg`, `--ui-icon-stroke` | 16 beside small text, 20 in controls, 24 alone; one stroke |
+| `--ui-control-h`, `--ui-control-h-sm`, `--ui-control-h-lg`, `--ui-menu-h`, `--ui-control-px` | the height of Buttons, fields and Menu entries; their inner margin. 44 px on a touch screen |
 | `--ui-font-menu`, `--ui-menu-weight`, `--ui-menu-text` | letters of a Menu |
 | `--ui-touch-min`, `--ui-touch-floor` | the smallest target for a finger; that size on a touch screen, 0 with a mouse |
 | `--ui-field-text-min` | text in a field: 16 px, or iOS zooms in |
@@ -204,7 +204,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-nav`, `--ui-on-nav`, `--ui-nav-muted`, `--ui-nav-line`, `--ui-nav-focus`, `--ui-nav-scheme` | sidebar and phone bar; the scheme as at the chrome |
 | `--ui-nav-hover`, `--ui-on-nav-hover`, `--ui-nav-current`, `--ui-on-nav-current` | an entry under the pointer, the page you are on |
 | `--ui-nav-radius`, `--ui-nav-inset`, `--ui-nav-shadow`, `--ui-tabbar-shadow`, `--ui-nav-weight` | an entry's shape, distance to the edge, what the current one adds, also in a phone's tabs |
-| `--ui-sidebar-current`, `--ui-on-sidebar-current`, `--ui-sidebar-shadow` | the current one in a column, for a look whose mark is the rule under a top bar |
+| `--ui-sidebar-current`, `--ui-on-sidebar-current`, `--ui-sidebar-shadow` | the current one in a column, where the mark is else the rule under a top bar |
 | `--ui-nav-drop`, `--ui-nav-edge` | how far the current area's mark goes on toward the page, the line between: `0px` and `--ui-bg` open it to the page |
 | `--ui-nav-count`, `--ui-on-nav-count`, `--ui-nav-signal`, `--ui-on-nav-signal` | the number at an entry, at the bell |
 | `--ui-chrome-edge` | the line under a top bar on the chrome |
