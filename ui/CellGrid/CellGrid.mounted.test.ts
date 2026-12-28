@@ -170,6 +170,21 @@ test('nearly full is not full, a little too much is not nothing, and a number th
   expect(all().at(-1)!.querySelector('.ui-cell-grid__level')).toBeNull()
 })
 
+test('a value that is changed in its object is drawn like one that comes in a new object', async () => {
+  const own = reactive([{ key: 'one', cells: [cell('1', 'right')] }])
+  const { at, root } = show({ groups: own })
+  await settle()
+  Object.assign(own[0]!.cells[0]!, { state: 'broken', text: '7' })
+  await settle()
+  expect([at('1').getAttribute('aria-label'), at('1').textContent, at('1').dataset['tone'], root.querySelector('.ui-cell-grid__legend b')!.textContent]).toEqual(['Case 1, Newly wrong', '7', 'danger', '1'])
+})
+
+test('without states "not known" filters nothing', async () => {
+  const { root, all } = show({ states: [], state: '' })
+  await settle()
+  expect([all().filter(each => 'off' in each.dataset).length, root.querySelector('.ui-cell-grid__legend'), root.querySelector('.ui-cell-grid__rest')]).toEqual([0, null, null])
+})
+
 test('for a table: what could not be read is said, not an empty strip', async () => {
   const { root, props } = show({ show: 'cells', groups: [], error: 'The runs could not be read.' })
   expect(root.textContent!.trim()).toBe('The runs could not be read.')

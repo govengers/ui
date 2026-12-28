@@ -21,13 +21,13 @@ const second: Record<number, string> = { 4: 'fixed', 9: 'fixed', 22: 'fixed', 35
 const prices: Record<number, string> = { 12: '€38 instead of €96', 31: '€112 instead of €148', 35: '€64 instead of €71' }
 const results = shallowRef(first)
 const done = ref(40)
-const quotes = computed<CellGroup[]>(() => [{ key: 'quotes', cells: Array.from({ length: 40 }, (_, index): Cell => {
+const quotes = computed<CellGroup[]>(() => [{ key: 'quotes', label: 'Quotes 4101 to 4140', cells: Array.from({ length: 40 }, (_, index): Cell => {
   const number = index + 1
   const state = number <= done.value ? results.value[number] ?? 'right' : undefined
   const price = state === 'broken' || state === 'wrong' ? `, ${prices[number]}` : ''
-  return { key: String(number), text: String(number), label: `Quote ${4100 + number}, ${customers[(index * 7) % 10]}, ${loads[(index * 3) % 5]}${price}`, state }
+  return { key: String(number), text: String(number).padStart(2, '0'), label: `Quote ${4100 + number}, ${customers[(index * 7) % 10]}, ${loads[(index * 3) % 5]}${price}`, state }
 }) }])
-const archive: CellGroup[] = [{ key: 'archive', cells: Array.from({ length: 14 }, (_, index) => ({ key: `a${index}`, text: String(index + 1), label: `Quote ${3981 + index}, ${customers[index % 10]}`, state: index === 5 ? 'broken' : index === 9 ? 'fixed' : 'right' })) }]
+const archive: CellGroup[] = [{ key: 'archive', label: 'Quotes 3981 to 3994', cells: Array.from({ length: 14 }, (_, index) => ({ key: `a${index}`, text: String(3981 + index).slice(-2), label: `Quote ${3981 + index}, ${customers[index % 10]}`, state: index === 5 ? 'broken' : index === 9 ? 'fixed' : 'right' })) }]
 let run: ReturnType<typeof setInterval> | undefined
 function again(): void {
   clearInterval(run)

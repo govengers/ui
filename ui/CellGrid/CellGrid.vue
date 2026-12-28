@@ -98,18 +98,18 @@ function fillOf(cell: Cell): string | undefined {
 /** What a cell says after its label. */
 const factsOf = (cell: Cell): string[] => [fillOf(cell), unknown(cell) ? t('ui.notKnown') : stateOf(cell)?.label].filter(text => text !== undefined)
 const nameOf = (cell: Cell): string => [cell.label, ...factsOf(cell)].join(', ')
+/** The state that filters. One that is no longer among the states filters nothing: no entry of the legend could take it off. Nor does "not known" where the grid has no states at all. */
+const wanted = computed(() => (states.value.has(props.state ?? '') || (props.state === '' && props.states.length > 0) ? props.state! : undefined))
 const counts = computed(() => {
   const missing = cells.value.filter(unknown).length
   // The one that filters stays when its last cell got a state: else nothing could take the filter off.
-  return [...props.states.map(state => ({ ...state, count: cells.value.filter(cell => cell.state === state.key).length })), ...(missing > 0 || props.state === '' ? [{ key: '', label: t('ui.notKnown'), icon: undefined, tone: undefined, count: missing }] : [])]
+  return [...props.states.map(state => ({ ...state, count: cells.value.filter(cell => cell.state === state.key).length })), ...(missing > 0 || wanted.value === '' ? [{ key: '', label: t('ui.notKnown'), icon: undefined, tone: undefined, count: missing }] : [])]
 })
 
 /** In the legend the normal case shows a bar where its cells have one. */
 const levelled = computed(() => new Set(cells.value.filter(cell => (levelOf(cell) ?? 0) > 0).map(({ state }) => state ?? '')))
 
 const matches = computed(() => (props.found === null ? undefined : new Set(props.found)))
-/** The state that filters. One that is no longer among the states filters nothing: no entry of the legend could take it off. */
-const wanted = computed(() => (props.state === '' || states.value.has(props.state ?? '') ? props.state! : undefined))
 const off = (cell: Cell): boolean => (matches.value !== undefined && !matches.value.has(cell.key)) || (wanted.value !== undefined && keyOfState(cell) !== wanted.value)
 const opens = computed(() => props.modelValue !== undefined)
 /** A search or the legend asks for some of them. */
@@ -212,7 +212,7 @@ const heading = (group: CellGroup, index: number): string | undefined => group.d
               <template v-for="(cell, column) in row.cells" :key="cell?.key ?? column">
                 <span v-if="cell === null" role="gridcell" />
                 <component
-                  :is="opens ? 'button' : 'span'" v-else v-memo="[cell, off(cell), stop === cell.key, modelValue === cell.key, matches, states, opens]" role="gridcell" class="ui-cell-grid__cell" :type="opens ? 'button' : undefined"
+                  :is="opens ? 'button' : 'span'" v-else role="gridcell" class="ui-cell-grid__cell" :type="opens ? 'button' : undefined"
                   :data-key="cell.key" :tabindex="stop === cell.key ? 0 : -1" :aria-label="nameOf(cell)" :aria-selected="opens ? modelValue === cell.key : undefined"
                   :data-tone="stateOf(cell)?.tone ?? 'neutral'" :data-unknown="unknown(cell) || undefined" :data-vacant="vacant(cell) || undefined" :data-off="off(cell) || undefined" :data-found="(matches?.has(cell.key) && !off(cell)) || undefined"
                 >
@@ -227,7 +227,7 @@ const heading = (group: CellGroup, index: number): string | undefined => group.d
       </div>
       <p v-if="error" class="ui-cell-grid__failed" role="alert">{{ error }} <Button size="sm" variant="ghost" data-action="retry" :loading="loading" @click="emit('retry')">{{ t('ui.retry') }}</Button></p>
       <Reading v-slot="{ cell, at }">
-        <div class="ui-cell-grid__foot" :data-now="at === undefined ? undefined : ''" :style="{ '--at': at ?? 0 }" aria-hidden="true">
+        <div class="ui-cell-grid__foot" :data-now="at === undefined && !(asked && resting?.cells.length) ? undefined : ''" :style="{ '--at': at ?? 0 }" aria-hidden="true">
           <!-- It keeps its room while a cell speaks, so nothing below moves. -->
           <ul v-if="resting && resting.cells.length > 0 && (asked || !modelValue)" class="ui-cell-grid__rest" :data-away="cell ? '' : undefined">
             <li v-if="resting.what" data-what>{{ resting.what }}</li>

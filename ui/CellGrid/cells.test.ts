@@ -32,5 +32,8 @@ test('in a rack up and down stay there: the next one stands beside it', () => {
 test('Home and End for the row, with Ctrl for all; Page keys from group to group', () => {
   expect([step('e', 'Home'), step('a', 'End'), step('e', 'Home', true), step('a', 'End', true)]).toEqual(['d', 'c', 'a', 'h'])
   expect([step('b', 'PageDown'), step('g', 'PageDown'), step('h', 'PageDown'), step('h', 'PageUp'), step('g', 'PageUp'), step('b', 'PageUp')]).toEqual(['f', 'h', undefined, 'f', 'a', undefined])
+  // Of the rack nothing is asked for: the page keys go over it, both ways.
+  const few = rows.map(row => ({ ...row, cells: row.group === 1 ? row.cells.map(() => null) : row.cells }))
+  expect([stepFrom(few, 'a', 'PageDown')?.key, stepFrom(few, 'h', 'PageUp')?.key]).toEqual(['h', 'a'])
   expect([step('a', 'x'), step('gone', 'End')]).toEqual([undefined, undefined])
 })

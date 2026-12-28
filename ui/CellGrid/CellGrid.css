@@ -35,6 +35,9 @@ button.ui-cell-grid__entry:active { background: var(--ui-surface-3); }
 button.ui-cell-grid__cell { cursor: pointer; }
 .ui-cell-grid[data-size="sm"] .ui-cell-grid__cell { border-radius: min(var(--ui-radius-sm), var(--ui-space-1)); }
 
+/* A long text ends in an ellipsis and never in the next cell; the line below says it whole. */
+.ui-cell-grid__cell > span:first-child:not(.ui-cell-grid__level) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.4; }
+
 /* The normal case is plain; every other one has a colour and a shape. What is wrong has the whole cell:
    four of them are found among forty that only changed, from a step away. */
 .ui-cell-grid__cell, .ui-cell-grid__key { background: color-mix(in srgb, var(--ui-ink) 7%, transparent); color: var(--ui-ink-2); }
@@ -80,7 +83,8 @@ button.ui-cell-grid__cell { cursor: pointer; }
 .ui-cell-grid__cell:focus-visible { z-index: 1; outline-offset: 1px; }
 
 /* What the pointer or the focus is on, in line with that cell; else the open cell. Its room is there before it speaks,
-   so nothing moves, and while it speaks it stays on the screen, however high the grid is. */
+   so nothing moves, and while it speaks it stays on the screen, however high the grid is: also with the names of the
+   few that somebody asked for, whose legend stands at the other end of it. */
 .ui-cell-grid__foot { display: grid; align-content: start; min-height: calc(1lh + 0.5rem); margin-block-start: var(--ui-space-2); font-size: var(--ui-text-sm); pointer-events: none; }
 .ui-cell-grid__foot[data-now] { position: sticky; inset-block-end: calc(max(0px, var(--ui-sticky-bottom)) + var(--ui-space-2)); z-index: 2; }
 .ui-cell-grid__foot > * { grid-area: 1 / 1; align-self: start; }
@@ -88,6 +92,7 @@ button.ui-cell-grid__cell { cursor: pointer; }
 .ui-cell-grid__rest > :is([data-what], [data-more]) { color: var(--ui-muted); }
 .ui-cell-grid__rest li, .ui-cell-grid__reading > * { min-width: 0; overflow-wrap: anywhere; }
 .ui-cell-grid__rest[data-away] { visibility: hidden; }
+.ui-cell-grid__foot[data-now] .ui-cell-grid__rest { width: fit-content; max-width: 100%; padding: 0.1875rem var(--ui-space-2); border: 1px solid var(--ui-border); border-radius: min(var(--ui-radius-control), var(--ui-space-3)); background: var(--ui-surface); }
 .ui-cell-grid__reading { position: relative; inset-inline-start: calc(var(--at) * 100%); translate: calc(var(--at) * -100%); display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-3); width: fit-content; max-width: 100%; margin: 0; padding: 0.1875rem var(--ui-space-2); border: 1px solid var(--ui-border); border-radius: min(var(--ui-radius-control), var(--ui-space-3)); background: var(--ui-surface); color: var(--ui-muted); }
 [dir="rtl"] .ui-cell-grid__reading { translate: calc(var(--at) * 100%); }
 /* Narrow, one name below the other; where one takes two lines, the room between them says where the next begins. */
@@ -99,7 +104,9 @@ button.ui-cell-grid__cell { cursor: pointer; }
 
 .ui-cell-grid__instead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); font-size: var(--ui-text-sm); color: var(--ui-muted); }
 .ui-cell-grid__failed { margin-block-start: var(--ui-space-1); font-size: var(--ui-text-sm); color: var(--ui-danger); }
-.ui-cell-grid[data-state="refreshing"] .ui-cell-grid__groups { opacity: var(--ui-disabled-opacity); transition: opacity var(--ui-duration) var(--ui-ease) var(--ui-loading-delay); }
+/* What is read again pales, what is wrong does not, and every text can still be read. */
+.ui-cell-grid[data-state="refreshing"] .ui-cell-grid__cell:not([data-tone="danger"]) { background: color-mix(in srgb, var(--ui-ink) 3%, transparent); transition: background-color var(--ui-duration) var(--ui-ease) var(--ui-loading-delay); }
+.ui-cell-grid[data-state="refreshing"] .ui-cell-grid__cell:not([data-tone="danger"]) :is(.ui-cell-grid__mark, .ui-cell-grid__level) { opacity: var(--ui-disabled-opacity); transition: opacity var(--ui-duration) var(--ui-ease) var(--ui-loading-delay); }
 /* Filled, as nothing that is there is: an empty box would be an empty bin. */
 .ui-cell-grid__waiting { display: grid; grid-template-columns: repeat(auto-fill, var(--_w)); gap: var(--_gap); animation: ui-cell-grid-wait var(--ui-duration) var(--ui-ease-out) var(--ui-loading-delay) backwards; }
 .ui-cell-grid__waiting span { height: var(--_h); border-radius: min(var(--ui-radius-control), var(--ui-space-2)); background: var(--ui-skeleton); }
@@ -108,7 +115,7 @@ button.ui-cell-grid__cell { cursor: pointer; }
 .ui-cell-strip__instead { margin: 0; font-size: var(--ui-text-sm); color: var(--ui-muted); }
 /* In a table: marks as high as they are bad, so the row reads without its colours. */
 .ui-cell-strip { display: flex; align-items: center; gap: 2px; width: fit-content; max-width: 100%; height: var(--ui-space-5); }
-.ui-cell-strip__mark { flex: 0 1 auto; width: var(--ui-space-1); min-width: 2px; height: 40%; border-radius: min(var(--ui-radius-sm), 2px); background: color-mix(in srgb, var(--ui-ink) 48%, var(--ui-surface)); }
+.ui-cell-strip__mark { flex: 0 1 auto; width: var(--ui-space-1); min-width: 2px; height: 40%; border-radius: min(var(--ui-radius-sm), 2px); background: var(--ui-chart-quiet); }
 .ui-cell-strip__mark[data-tone="success"] { background: var(--ui-success); }
 .ui-cell-strip__mark[data-tone="info"] { height: 60%; background: var(--ui-info); }
 .ui-cell-strip__mark[data-tone="warning"] { height: 70%; background: var(--ui-warning); }
@@ -129,6 +136,8 @@ button.ui-cell-grid__cell { cursor: pointer; }
 @media (forced-colors: active) {
   .ui-cell-grid__cell, .ui-cell-grid__key { border: 1px solid CanvasText; }
   .ui-cell-grid__waiting span { border: 1px solid GrayText; }
+  button.ui-cell-grid__entry[aria-pressed="true"] { border-color: Highlight; }
+  button.ui-cell-grid__entry[aria-pressed="true"]:not(:focus-visible) { outline: 2px solid Highlight; outline-offset: -2px; }
   .ui-cell-grid [data-tone="danger"] { forced-color-adjust: none; background: CanvasText; color: Canvas; }
   .ui-cell-grid__key > i { forced-color-adjust: none; background: CanvasText; }
   [data-tone="danger"] .ui-cell-grid__level { box-shadow: inset 0 0 0 1px Canvas; }

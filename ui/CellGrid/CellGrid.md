@@ -4,7 +4,7 @@ tier: primitive
 group: Figures
 line: Up to 500 things at once, one cell each with its state in shape and colour, one of them opened or found
 intent: [heatmap, status grid, test results, warehouse map, bin occupancy, rack, import rows, run history, matrix, eval cases]
-uses: [Button, Icon, Tooltip, focus, format]
+uses: [Button, Icon, Skeleton, Tooltip, focus, format]
 livewire: false
 status: ready
 laws: [von-restorff-effect, law-of-similarity]
@@ -57,12 +57,12 @@ Do not load:
 | `found` | `readonly string[] \| null` | `null` | the keys a search found: marked, the others lose their ground. With a `state` only what fits both is lit and counted. `null`: nobody searches |
 | `size` | `sm \| md \| lg` | `md` | 24, 40 or 72 px wide; `lg` has room for an amount |
 | `show` | `all \| cells` | `all` | `cells`: one row of small marks for a table, named by its counts |
-| `loading` | `boolean` | `false` | empty places while there are no cells; cells that are there stay and pale after a moment |
+| `loading` | `boolean` | `false` | empty places while there are no cells; cells that are there stay and lose their ground after a moment, but for `danger` |
 | `loadingCells` | `number` | `40` | how many places |
 | `error` | `string` | none | why it could not be read, with a button to try again; under the cells when some are there |
 
 A cell is `{ key, label, text?, state?, level? }`. `key` is its own in the whole grid, not only in its group: two racks
-with a bin "1" each need "A-1" and "B-1". `label` is its whole name, `text` the number or code inside it.
+with a bin "1" each need "A-1" and "B-1". `label` is its whole name and says the `text` too, which is the number or short code inside it; a longer one ends in an ellipsis.
 `level` is how full it is, 0 to 1; more than 1 is too much, red behind a line at the limit; below 0 it is a fault and not drawn. `null` in `cells` is a place
 without a cell. A cell without one of the `states` is dashed and says "Not known yet". With `level` 0 it is empty:
 an outline without a ground. A state that only empty cells have ("Free place") says so by its own name, and its key in
@@ -101,7 +101,7 @@ the legend is an outline too.
 | `Enter`, `Space` | opens the cell, with `v-model` |
 
 While a state is chosen or something was found, the keys go only to these cells: four refused rows of 480 are four steps. When nothing was found the
-grid is no stop.
+grid is no stop. Up to twelve are named below (three and "5 more" when there are more than four), and that line stays on the screen while the grid is.
 
 ## Motion
 
@@ -123,7 +123,8 @@ button beside it is `data-action="retry"`, and the focus stays in the grid when 
 - Beside `show="cells"` the row says the numbers in words, "4 failed, 1 stopped": the marks show when, not how many, and only
   a mouse reads their tooltip.
 - Give the states that matter an icon of their own shape; two states with the same icon differ by colour alone.
-- Keep the object of a cell that has not changed: only new objects are drawn again.
+- A cell is drawn again when one of its values changed, whether you hand over a new object or not. Five hundred of them are cheap.
+- What is not asked for steps back and still opens with a press: a neighbour of what was found is often the next question.
 - What a cell opens stands beside the grid or in a [Dialog](../Dialog/Dialog.md), not in the cell.
 - On a touch screen cells that can be pressed are at least 44 px wide, so a grid of 200 is several screens long.
 - A rack wider than its place scrolls sideways; its cells get no narrower than 44 px.

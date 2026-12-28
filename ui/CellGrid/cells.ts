@@ -85,7 +85,11 @@ export function stepFrom(rows: readonly Row[], from: string, key: string, all = 
     case 'Home': return all ? inOrder[0] : cellsOf([rows[row]!])[0]
     case 'End': return all ? inOrder.at(-1) : cellsOf([rows[row]!]).at(-1)
     case 'PageDown': return cellsOf(rows.filter(({ group }) => group > own))[0]
-    case 'PageUp': return cellsOf(rows.filter(({ group }) => group === rows.filter(other => other.group < own).at(-1)?.group))[0]
+    // A group without a cell to go to is none: while some are asked for, that is most of them.
+    case 'PageUp': {
+      const before = rows.filter(({ group, cells }) => group < own && cells.some(cell => cell !== null))
+      return cellsOf(before.filter(({ group }) => group === before.at(-1)!.group))[0]
+    }
     default: return undefined
   }
 }
