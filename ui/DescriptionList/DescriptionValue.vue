@@ -27,6 +27,9 @@ const edit = computed((): DescriptionEdit | undefined => (props.item.edit && pro
 const typed = computed(() => edit.value !== undefined && !edit.value.options)
 const { changed } = useChanged(() => props.item.value ?? '')
 
+/** An address that is too long for its line goes on after the @ or before a dot, not inside a word. */
+const joints = computed(() => String(props.item.value ?? '').split(/(?<=@)|(?=\.)/))
+
 const box = ref<HTMLElement>()
 const editing = ref(false)
 
@@ -52,7 +55,7 @@ async function close(focused: boolean): Promise<void> {
       <template v-if="empty">{{ item.empty ?? t('ui.noValue') }}</template>
       <slot v-else name="value">
         <RouterLink v-if="item.to" :to="item.to">{{ item.value }}</RouterLink>
-        <a v-else-if="item.href" :href="item.href">{{ item.value }}</a>
+        <a v-else-if="item.href" :href="item.href"><span><template v-for="(part, nth) in joints" :key="nth"><wbr v-if="nth > 0">{{ part }}</template></span></a>
         <template v-else>{{ item.value }}</template>
       </slot>
     </span>

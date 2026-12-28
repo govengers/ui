@@ -137,3 +137,4 @@ opens has the `key` as its `name`, and so has the button of a value with `option
 - What was saved arrives through `items`. Until then, 600 ms at most, the field keeps what was typed.
 - Two columns are read along the row. Facts that belong together go into a list of their own under a heading.
 - In a value that is a link the pencil is the only way to change it.
+- With `href` an address too long for its line goes on after the @ or before a dot, not inside a word.

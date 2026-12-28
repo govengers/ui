@@ -43,6 +43,12 @@ test('a slot stands in for a value, not for a missing one', () => {
   expect(show(() => [{ key: 'state', label: 'State' }], {}, badge).value().textContent).toBe('Not set')
 })
 
+test('an address goes on in the next line after the @ or before a dot, and reads as one', () => {
+  const view = mount({ render: () => h(DescriptionList, { items: [{ key: 'mail', label: 'E-mail', value: 'dispatch@field-works.example', href: 'mailto:dispatch@field-works.example' }] }) })
+  const link = view.root.querySelector('a')!
+  expect([link.textContent, link.innerHTML.match(/[^>]*<wbr>[^<]*/g)]).toEqual(['dispatch@field-works.example', ['dispatch@<wbr>field-works', '<wbr>.example']])
+})
+
 test('while loading only what is not known yet is a bar', () => {
   const { root, value } = show(() => [{ key: 'a', label: 'A' }, { key: 'b', label: 'B', value: 'known' }], { loading: true })
   expect(root.querySelector('dl')!.getAttribute('aria-busy')).toBe('true')
