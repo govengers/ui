@@ -4,10 +4,11 @@
 // while the server answers, and it goes back with the reason when it says no. With `name`, a hidden input carries
 // the state into a form post and the button carries `data-field`, so an agent target by field name
 // reaches the element to press. Attributes land on the button, class and style on the row.
-import { computed, onBeforeUnmount, ref, useAttrs, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useAttrs, useId, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import Icon from '../Icon/Icon.vue'
 import { useField } from '../Field/field'
-import { useSubmit } from '../submit'
+import { isTemporary, useSubmit } from '../submit'
 
 defineOptions({ inheritAttrs: false })
 
@@ -23,10 +24,11 @@ const props = withDefaults(defineProps<{
   size?: 'sm' | 'md' | undefined
   disabled?: boolean | undefined
   name?: string | undefined
-}>(), { labelSide: 'end', size: 'md' })
+}>(), { modelValue: false, labelSide: 'end', size: 'md' })
 
 const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
 
+const { t } = useI18n()
 const attrs = useAttrs()
 const field = useField()
 const id = useId()
@@ -37,7 +39,7 @@ const describedBy = computed(() => [why.value && `${id}-error`, props.descriptio
 const wanted = ref<boolean>()
 const on = computed(() => wanted.value ?? props.modelValue)
 /** What the server took last, while the model may not know it yet: a refusal goes back to that. */
-let kept: boolean | undefined
+const kept = ref<boolean>()
 // The last press counts: made while a call runs, it is sent after the answer.
 const { submit, busy, error, errors, clear } = useSubmit(async () => {
   for (let value: boolean | undefined; value !== wanted.value;) {
@@ -45,11 +47,13 @@ const { submit, busy, error, errors, clear } = useSubmit(async () => {
     try {
       await props.save!(value)
     } catch (failure) {
-      // Taken back meanwhile: what the server refused is not wanted any more.
-      if (wanted.value !== value) return
-      throw failure
+      if (wanted.value === value) throw failure
+      // Taken back meanwhile: what was refused is not wanted any more, and what is wanted stands already. Without an answer,
+      // or when somebody else has set it meanwhile, it does not: the last press is sent.
+      if (!isTemporary(failure) && wanted.value === (kept.value ?? props.modelValue)) return
+      continue
     }
-    kept = value
+    kept.value = value
     emit('update:modelValue', value)
   }
 })
@@ -73,12 +77,17 @@ watch(() => props.modelValue, (now) => {
 async function press(): Promise<void> {
   asked = !on.value
   travels.value = true
-  if (!props.save) return emit('update:modelValue', asked)
+  if (!props.save) {
+    emit('update:modelValue', asked)
+    await nextTick()
+    asked = undefined
+    return
+  }
   clearTimeout(timer)
+  if (!busy.value) kept.value = wanted.value
   wanted.value = asked
   if (busy.value) return
-  kept = undefined
-  const stored = await submit() ? wanted.value : kept
+  const stored = await submit() ? wanted.value : kept.value
   // What is stored may still be on its way as a push: until then the thumb stays there.
   wanted.value = stored === props.modelValue ? undefined : stored
   if (wanted.value !== undefined) timer = setTimeout(() => { wanted.value = undefined }, 3000)
@@ -98,19 +107,20 @@ onBeforeUnmount(() => clearTimeout(timer))
       :data-field="name"
       :aria-checked="on"
       :aria-busy="busy || undefined"
-      :aria-labelledby="label || $slots.default ? `${id}-label` : attrs['aria-labelledby'] as string | undefined"
+      :aria-labelledby="(attrs['aria-labelledby'] as string | undefined) ?? (!attrs['aria-label'] && (label || $slots.default) ? `${id}-label` : undefined)"
       :aria-describedby="describedBy"
       :disabled="disabled"
       @click="press"
     >
       <span class="ui-switch__track"><span class="ui-switch__thumb"><span v-if="busy" class="ui-switch__wait" /></span></span>
       <span v-if="label || $slots.default || description" class="ui-switch__text">
-        <span v-if="label || $slots.default" :id="`${id}-label`" class="ui-switch__label"><slot>{{ label }}</slot></span>
+        <span v-if="label || $slots.default"><span :id="`${id}-label`" class="ui-switch__label"><slot>{{ label }}</slot></span><span v-if="busy" class="ui-switch__saving">{{ t('ui.barSaving') }}</span></span>
         <span v-if="description" :id="`${id}-description`" class="ui-switch__description">{{ description }}</span>
       </span>
     </button>
-    <p v-if="why" :id="`${id}-error`" class="ui-switch__error" role="alert"><Icon name="circle-exclamation-point" size="sm" class="ui-switch__error-icon" />{{ why }}</p>
-    <input v-if="name" type="hidden" :name="name" :value="busy ? modelValue : on" :disabled="disabled">
+    <!-- Heard on its own, perhaps from another row: it begins with what it is about. -->
+    <p v-if="why" class="ui-switch__error" role="alert"><Icon name="circle-exclamation-point" size="sm" class="ui-switch__error-icon" /><span><span v-if="label || attrs['aria-label']" class="ui-visually-hidden">{{ label ?? attrs['aria-label'] }}: </span><span :id="`${id}-error`">{{ why }}</span></span></p>
+    <input v-if="name" type="hidden" :name="name" :value="busy ? kept ?? modelValue : on" :disabled="disabled">
   </div>
 </template>
 
@@ -217,6 +227,8 @@ onBeforeUnmount(() => clearTimeout(timer))
 
 .ui-switch__text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 .ui-switch__description { color: var(--ui-muted); text-wrap: pretty; }
+/* The word to the ring, for a small one is not seen by everybody and stands still under reduced motion. */
+.ui-switch__saving { margin-inline-start: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-xs); white-space: nowrap; animation: ui-switch-wait 0s var(--ui-loading-delay) backwards; }
 .ui-switch__error {
   display: flex;
   gap: var(--ui-space-1);
@@ -224,10 +236,11 @@ onBeforeUnmount(() => clearTimeout(timer))
   margin-block: calc(-1 * var(--ui-space-1)) var(--ui-space-2);
   padding-inline-start: calc(var(--_w) + var(--_gap));
   color: var(--ui-danger);
-  font-size: var(--ui-text-xs);
   overflow-wrap: anywhere;
 }
 .ui-switch[data-side="start"] > .ui-switch__error { padding-inline: 0 calc(var(--_w) + var(--ui-space-4)); }
+/* Alone in a cell there are no words to stand under. */
+.ui-switch:not(:has(.ui-switch__text)) > .ui-switch__error { padding-inline: 0; }
 .ui-switch__error-icon { margin-top: calc((1lh - var(--ui-icon-sm)) / 2); }
 
 /* Windows contrast themes replace every ground: the state is drawn in the system's own colours. */

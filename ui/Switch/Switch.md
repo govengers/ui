@@ -14,7 +14,7 @@ laws: [mental-model, doherty-threshold]
 
 An on/off setting that applies at once: a `<button role="switch">` with a track, a thumb and a
 label. Give it `save` and it does the waiting: the thumb moves at every press, a ring turns in it while the
-server takes its time, and when the server refuses it goes back and says why. Off is an empty outline and on a
+server takes its time, with "Saving" beside the label, and when the server refuses it goes back and says why. Off is an empty outline and on a
 filled shape, so the two are told apart without the colour.
 
 ## When to use it
@@ -63,7 +63,7 @@ Do not load:
 | `modelValue` | `boolean` | `false` | the stored state |
 | `label` | `string` | none | the default slot overrides it |
 | `description` | `string` | none | a second, muted line: what it does, or why it cannot be changed (`aria-describedby`) |
-| `save` | `(value: boolean) => Promise<unknown>` | none | stores the new state and rejects when it could not; `update:modelValue` comes after the yes |
+| `save` | `(value: boolean) => Promise<unknown>` | none | stores the new state and rejects when it could not, also when no answer comes in time; `update:modelValue` comes after the yes |
 | `labelSide` | `start \| end` | `end` | `start`: a row of settings as wide as its box, words first, the switch at the far end, a line between two rows |
 | `size` | `sm \| md` | `md` | the track only; the target is a control's height, 44 px on coarse pointers |
 | `disabled` | `boolean` | `false` | the switch fades, the words stay readable |
@@ -85,19 +85,22 @@ Do not load:
 
 The thumb travels with `--ui-ease-spring` and gives a little under the press; a refusal takes the same way back. What
 somebody else changes stands there at once, so a page of settings never twitches. The ring in the thumb
-comes after `--ui-loading-delay`. Under reduced motion only the colours fade. The
+and the word beside the label come after `--ui-loading-delay`; under reduced motion the ring stands still. Under reduced motion only the colours fade. The
 thumb is the light part in both themes; in the dark the ground is a deeper accent with the accent as its line.
 
 ## Agent
 
 The button is the target: `data-action`, `aria-label` and every other attribute land on it, `class` and
 `style` on the row. A switch that saves at once carries `data-action="<livewire call name>"` (D23). While it
-saves it has `aria-busy="true"`; a refusal is a `role="alert"` under it.
+saves it has `aria-busy="true"`; a refusal is a `role="alert"` under it, which begins with the label for those who hear it. Of several
+switches the `name` tells which one: `[data-field="saturday"]` is the button, `[name="saturday"]` the hidden input. An `aria-label` or
+`aria-labelledby` goes before the label.
 
 ## Gotchas
 
 - Pressed again while it saves, the last press counts: `save` is called once more after the answer, or not
-  at all when it ends where it began. Two calls never run side by side.
+  at all when it ends where it began. Two calls never run side by side. The last press is also sent when the first call got no
+  answer, and when the row goes meanwhile.
 - Refused on the way back (on is stored, off is not), it shows what the server took last.
 - One Switch that comes to stand for another record gets a `:key` with the record's id, or a call that is still
   running answers for the wrong one.
@@ -106,7 +109,8 @@ saves it has `aria-busy="true"`; a refusal is a `role="alert"` under it.
   3 s at most; after that it shows the model again.
 - The sentence of a refusal comes from `submit`: what the server says about the field `name`, else its own message when it
   wrote one for people.
-- Alone at the end of a row, with an `aria-label`: `label-side="start"` too, so that it stands on the edge.
+- Alone at the end of a row, with an `aria-label`: `label-side="start"` too, so that it stands on the edge. A refusal stands under
+  it, in its column: give that column `auto` or 12rem, not the width of the switch.
 - Rows in one column need no gap: each brings its height, and the line stands between two that touch.
 - Without `label`, slot, `aria-label`, `aria-labelledby` or a `Field` around it the switch has no accessible name. In a
   column of switches the head of the column says what on means ("Takes bookings"), for the eye.

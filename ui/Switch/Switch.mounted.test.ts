@@ -86,8 +86,9 @@ test('save refused: it goes back and says why, until the next press', async () =
   button(view.root).click()
   await server.no(Object.assign(new Error('Saturday has 4 deliveries. Move them first.'), { status: 409 }))
   const alert = view.root.querySelector('[role="alert"]')!
-  expect([state(view.root), on.value, alert.textContent]).toEqual(['true', true, 'Saturday has 4 deliveries. Move them first.'])
-  expect(button(view.root).getAttribute('aria-describedby')).toBe(alert.id)
+  expect([state(view.root), on.value, alert.textContent]).toEqual(['true', true, 'Take orders: Saturday has 4 deliveries. Move them first.'])
+  // Of the switch itself it is the description, without its name again.
+  expect(alert.querySelector(`#${button(view.root).getAttribute('aria-describedby')}`)!.textContent).toBe('Saturday has 4 deliveries. Move them first.')
   expect(button(view.root).contains(alert)).toBe(false)
   button(view.root).click()
   await nextTick()
@@ -148,11 +149,11 @@ test('refused on the way back: it shows what the server has, not what the model 
   await server.yes()
   await server.no(Object.assign(new Error('Saturday has 4 deliveries. Move them first.'), { status: 409 }))
   const alert = () => view.root.querySelector('[role="alert"]')?.textContent
-  expect([server.asked, state(view.root), alert()]).toEqual([[true, false], 'true', 'Saturday has 4 deliveries. Move them first.'])
+  expect([server.asked, state(view.root), alert()]).toEqual([[true, false], 'true', 'Open on Saturday: Saturday has 4 deliveries. Move them first.'])
   // The push of the first press comes: the same state, and the reason stays.
   stored.value = true
   await nextTick()
-  expect([state(view.root), alert()]).toEqual(['true', 'Saturday has 4 deliveries. Move them first.'])
+  expect([state(view.root), alert()]).toEqual(['true', 'Open on Saturday: Saturday has 4 deliveries. Move them first.'])
 })
 
 test('a server that names the field is quoted, and a form gets the stored state while it asks', async () => {
@@ -164,7 +165,7 @@ test('a server that names the field is quoted, and a form gets the stored state 
   await nextTick()
   expect([state(view.root), posted()]).toEqual(['false', 'true'])
   await server.no(Object.assign(new Error('invalid'), { status: 422, fields: { saturday: 'still has 4 deliveries' } }))
-  expect([state(view.root), view.root.querySelector('[role="alert"]')!.textContent]).toEqual(['true', 'Still has 4 deliveries.'])
+  expect([state(view.root), view.root.querySelector('[role="alert"]')!.textContent]).toEqual(['true', 'Open on Saturday: Still has 4 deliveries.'])
 })
 
 test('without words of its own it takes the name it is given, and in a Field that of the Field', () => {
@@ -172,4 +173,84 @@ test('without words of its own it takes the name it is given, and in a Field tha
   expect(button(row.root).getAttribute('aria-labelledby')).toBe('dock-1')
   const inField = mount(Field as Component, () => ({ label: 'Night mode' }), { default: () => h(Switch as Component, { id: 'mine' }) })
   expect(inField.root.querySelector('label')!.htmlFor).toBe(button(inField.root).id)
+})
+
+test('refused while the push of the yes before is still on its way: it shows and posts what the server has', async () => {
+  const server = call()
+  const view = mount(Switch as Component, () => ({ modelValue: false, name: 'saturday', label: 'Open on Saturday', save: server.save }))
+  const posted = () => view.root.querySelector<HTMLInputElement>('input[name="saturday"]')!.value
+  await settle()
+  button(view.root).click()
+  await server.yes()
+  button(view.root).click()
+  await nextTick()
+  expect([state(view.root), posted()]).toEqual(['false', 'true'])
+  await server.no(Object.assign(new Error('Saturday has 4 deliveries. Move them first.'), { status: 409 }))
+  expect([server.asked, state(view.root), posted()]).toEqual([[true, false], 'true', 'true'])
+})
+
+test('no answer, and taken back meanwhile: nobody knows what is stored, so the last press is sent', async () => {
+  const server = call()
+  const view = mount(Switch as Component, () => ({ modelValue: false, label: 'Open on Saturday', save: server.save }))
+  await settle()
+  button(view.root).click()
+  await nextTick()
+  button(view.root).click()
+  await server.no(new TypeError('Failed to fetch'))
+  await server.yes()
+  expect([server.asked, state(view.root), view.root.querySelector('[role="alert"]')]).toEqual([[true, false], 'false', null])
+})
+
+test('a parent that keeps its value: what somebody else sets later does not travel', async () => {
+  const on = ref(false)
+  const view = mount(Switch as Component, () => ({ modelValue: on.value, label: 'Take orders' }))
+  await settle()
+  button(view.root).click()
+  await settle()
+  on.value = true
+  await nextTick()
+  expect([state(view.root), view.root.querySelector('.ui-switch')!.hasAttribute('data-travels')]).toEqual(['true', false])
+})
+
+test('a name given by the caller goes before the label', () => {
+  const view = mount(Switch as Component, () => ({ label: 'Takes bookings', 'aria-label': 'Dock 2 takes bookings' }))
+  expect([button(view.root).getAttribute('aria-label'), button(view.root).hasAttribute('aria-labelledby')]).toEqual(['Dock 2 takes bookings', false])
+})
+
+test('refused, but somebody else has set it meanwhile: the last press is sent all the same', async () => {
+  const stored = ref(false)
+  const server = call()
+  const view = mount(Switch as Component, () => ({ modelValue: stored.value, label: 'Open on Saturday', save: server.save }))
+  await settle()
+  button(view.root).click()
+  await nextTick()
+  stored.value = true
+  await nextTick()
+  button(view.root).click()
+  await server.no(Object.assign(new Error('Somebody was faster.'), { status: 409 }))
+  expect(server.asked).toEqual([true, false])
+  await server.yes()
+  expect([state(view.root), view.root.querySelector('[role="alert"]')]).toEqual(['false', null])
+})
+
+test('without a value it is off; while it saves the word stands beside the label and is not in the name', async () => {
+  const server = call()
+  const view = mount(Switch as Component, () => ({ modelValue: undefined, label: 'Take orders', save: server.save }))
+  await settle()
+  expect(state(view.root)).toBe('false')
+  button(view.root).click()
+  await nextTick()
+  expect(view.root.querySelector('.ui-switch__saving')!.textContent).toBe('Saving')
+  expect(view.root.querySelector(`#${button(view.root).getAttribute('aria-labelledby')}`)!.textContent).toBe('Take orders')
+  await server.yes()
+  expect(view.root.querySelector('.ui-switch__saving')).toBeNull()
+})
+
+test('a refusal in a row without words says whose it is', async () => {
+  const server = call()
+  const view = mount(Switch as Component, () => ({ modelValue: true, 'aria-label': 'Dock 2 takes bookings', save: server.save }))
+  await settle()
+  button(view.root).click()
+  await server.no(Object.assign(new Error('Dock 2 has 3 bookings today.'), { status: 409 }))
+  expect(view.root.querySelector('[role="alert"]')!.textContent).toBe('Dock 2 takes bookings: Dock 2 has 3 bookings today.')
 })
