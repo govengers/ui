@@ -40,28 +40,28 @@ const percent = computed(() => (share.value === undefined ? undefined : Math.flo
 .ui-progress-bar[data-size="md"] { height: var(--ui-space-2); }
 /* As wide as the track and moved in from the start: only a transform changes, and its end stays round. */
 .ui-progress-bar__fill {
-  --_way: -1;
+  --_way: 1;
   position: absolute;
   inset: 0;
   border-radius: inherit;
   background: var(--ui-progress, var(--ui-accent));
-  translate: calc(var(--_way) * (1 - var(--_share, 1)) * 100%) 0;
+  translate: calc(var(--_way) * (var(--_share, 1) - 1) * 100%) 0;
   transition: translate var(--ui-duration-move) linear, background-color var(--ui-duration) var(--ui-ease);
 }
-[dir="rtl"] .ui-progress-bar__fill { --_way: 1; }
+[dir="rtl"] .ui-progress-bar__fill { --_way: -1; }
 .ui-progress-bar[data-state="still"] > .ui-progress-bar__fill { background: var(--ui-border-strong); }
 
-/* A quarter of the track that travels: nobody takes it for a share. Where nothing may travel it stands
-   in the middle, pale, and the words beside it say that it runs. */
+/* A quarter of the track that travels: nobody takes it for a share. It rests in the middle, pale: so it stands
+   where nothing may travel and where a page has its animations off, and the words beside it say that it runs. */
 .ui-progress-bar[data-state="unknown"] > .ui-progress-bar__fill {
   inset-inline: 0 75%;
-  translate: none;
+  translate: calc(var(--_way) * 150%) 0;
+  opacity: 0.35;
   animation: ui-progress-bar-run calc(var(--ui-duration-slow) * 5) linear infinite;
 }
-[dir="rtl"] .ui-progress-bar[data-state="unknown"] > .ui-progress-bar__fill { animation-direction: reverse; }
 @keyframes ui-progress-bar-run {
-  from { opacity: calc(0.35 + 0.65 * var(--ui-moves)); translate: calc(150% - var(--ui-moves) * 250%) 0; }
-  to { opacity: calc(0.35 + 0.65 * var(--ui-moves)); translate: calc(150% + var(--ui-moves) * 250%) 0; }
+  from { opacity: calc(0.35 + 0.65 * var(--ui-moves)); translate: calc(var(--_way) * (150% - var(--ui-moves) * 250%)) 0; }
+  to { opacity: calc(0.35 + 0.65 * var(--ui-moves)); translate: calc(var(--_way) * (150% + var(--ui-moves) * 250%)) 0; }
 }
 @media (forced-colors: active) {
   .ui-progress-bar { border: 1px solid CanvasText; }

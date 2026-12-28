@@ -57,7 +57,8 @@ Do not load:
 ## Motion
 
 The filled part goes from the old value to the new one in `--ui-duration-move`, by a transform. Without a value a
-quarter of the line travels once in 1.6 s; under reduced motion it stands in the middle, pale.
+quarter of the line travels once in 1.6 s. Its place at rest is the middle, pale: so it stands under reduced motion and in
+a page or a picture without animations, where at the start it would look like a quarter done.
 
 ## Agent
 
