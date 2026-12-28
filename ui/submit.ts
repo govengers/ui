@@ -288,9 +288,9 @@ export function errorText(failure: unknown, t: Translate): string {
   // A fetch that got no answer is a TypeError, with other words in every browser; so is a mistake in the code.
   const unanswered = name === 'NetworkError' || name === 'EndedError' || name === 'TimeoutError' || (failure instanceof TypeError && /fetch|network|load failed/i.test(failure.message))
   if (!answered && unanswered) return t(navigator.onLine === false ? 'ui.errorOffline' : 'ui.errorNoAnswer')
-  // It begins like a sentence, also with a number or in a script without capitals; "conflict: row locked" does not,
-  // and "TypeError: x is null." is none.
-  if (answered && status < 500 && typeof message === 'string' && /^(?!\w*(?:Error|Exception):)["“„«¿¡]?[\p{Lu}\p{Lo}\p{N}]\S*\s.*[.!?]["”“»]?$/su.test(message)) return message
+  // It begins like a sentence, also with a number or in a script without capitals; "conflict: row locked" does not. An exception by its name, or with
+  // the lines it came through, is none, whatever its first letter.
+  if (answered && status < 500 && typeof message === 'string' && !/^\w*(?:Error|Exception|panic):|\n\s+at /.test(message) && /^["“„«¿¡]?[\p{Lu}\p{Lo}\p{N}]\S*\s.*[.!?]["”“»]?$/su.test(message)) return message
   const known = typeof code === 'string' ? ofCode[code] : undefined
   if (known) return t(known)
   if (!answered) return t('ui.errorUnknown')

@@ -551,6 +551,7 @@ describe('a failure as a sentence', () => {
     expect(say(new ApiError(409, { code: 'conflict', message: 'Juniper AG still has 3 open orders.' }))).toBe('Juniper AG still has 3 open orders.')
     for (const message of ['2 payments must be refunded first.', '“Juniper AG” is locked.', 'この請求書は 支払い済みです.']) expect(say(new ApiError(409, { code: 'conflict', message }))).toBe(message)
     expect(say(new ApiError(409, { code: 'conflict', message: 'row 12 is locked.' }))).toBe('Somebody changed this in the meantime. Reload the page and try again.')
+    for (const message of ['Error: Something failed.\n    at send (app.ts:7:2).', 'ValidationError: The body is wrong.', 'Something failed.\n  at send (app.ts:7).']) expect(say(new ApiError(400, { code: 'invalid_request', message }))).toBe('The server did not accept this. Check what you entered.')
     expect(say(new ApiError(500, { code: 'internal', message: 'Null pointer in OrderService.' }))).toBe('Something went wrong on the server. Try again in a moment.')
   })
   test('never shows what only a developer can read', () => {

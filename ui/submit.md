@@ -93,7 +93,7 @@ const { form, busy, error } = useSubmit(async (signal, once) => {
 
 | Function | What |
 |----------|------|
-| `errorText(failure, t)` | any failure: offline, no answer, session over, not allowed, gone, changed by somebody else, too many tries, too large, refused, broken. A sentence the server wrote for people is quoted, a code or a stack trace never |
+| `errorText(failure, t)` | any failure: offline, no answer, session over, not allowed, gone, changed by somebody else, too many tries, too large, refused, broken. A sentence the server wrote for people is quoted, a code, an exception by its name or a stack trace never |
 | `fieldText(raw, t)` | what a server says about a field ("must not be empty") |
 | `validityText(control, t)` | what the browser found wrong with a control; a `pattern` explains itself in its `title` |
 
