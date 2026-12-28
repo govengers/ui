@@ -114,7 +114,7 @@ const foot = computed(() => [
 </template>
 
 <style scoped>
-.login-page { --_h: var(--ui-shell-h, 100dvh); container-type: inline-size; background: var(--ui-bg); color: var(--ui-ink); }
+.login-page { --_h: var(--ui-shell-h, 100dvh); container: login-page / inline-size; background: var(--ui-bg); color: var(--ui-ink); }
 .login-page__halves { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: var(--_h); }
 .login-page__panel { display: none; }
 /* In a look whose panels stand off the edges of the screen, the brand's does, too. */
@@ -145,9 +145,10 @@ const foot = computed(() => [
   .login-page[data-split] .login-page__main { --_top: max(var(--ui-space-8), (var(--_h) - 29rem) * 0.4); }
 }
 
-/* In a look whose blocks touch the sign-in is a pane itself: no box in it, and its words stand on the edge of what is below them. */
-@container style(--ui-page-blocks: touch) {
-  .login-page .login-page__page > :deep(.ui-card) { --ui-card-box: 0; --ui-card-rule: transparent; margin-inline: 0; box-shadow: none; }
+/* In a look whose blocks touch the sign-in is a pane itself: no box in it, and its words stand on the edge of what is below them.
+   Asked of the page by its name, because what holds the card is set apart. */
+@container login-page style(--ui-page-blocks: touch) {
+  .login-page .login-page__page > :deep(.ui-card) { --ui-card-box: 0; --ui-card-rule: transparent; }
   .login-page .login-page__foot { background: none; }
 }
 

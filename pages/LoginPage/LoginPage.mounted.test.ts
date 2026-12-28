@@ -126,3 +126,11 @@ test('change: a refusal stands at its field; done, the form is gone and Continue
   expect(text(root, 'h2')).toBe('Password changed')
   expect([document.activeElement?.textContent?.trim(), document.activeElement?.getAttribute('href')]).toEqual(['Continue', '/orders'])
 })
+
+// What holds the card is set apart from the panes, so a question to the nearest parent never finds a look whose blocks touch.
+test('the box of the card falls where the blocks of a look touch: the page is asked by its name', async () => {
+  const css = await Bun.file(new URL('LoginPage.vue', import.meta.url)).text()
+  expect(css).toMatch(/\.login-page \{[^}]*container: login-page \/ inline-size;/)
+  expect(css).toMatch(/\.login-page__main \{[^}]*--ui-page-blocks: apart;/)
+  expect(css.match(/@container [^{]*style\(--ui-page-blocks: touch\)/g)).toEqual(['@container login-page style(--ui-page-blocks: touch)'])
+})

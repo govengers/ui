@@ -102,8 +102,8 @@ its button (D52), so the person signs in and changes the password alone. Field n
 - The h1 is a `PageHeader` with `ui-visually-hidden`: the card carries the visible title, and two titles
   that say the same would stand on top of each other.
 - The card keeps its place from the top, and a refusal has its line in the form already (LoginForm card): nothing moves.
-- The screens are no panes: a look that lays its cards edge to edge on a phone (`--ui-page-blocks: touch`) sets this one
-  apart, with a margin around it.
+- The card is no pane beside others: where a look lays its cards edge to edge (`--ui-page-blocks: touch`) it keeps its margin
+  and loses its box, because the half it stands in is the pane.
 - The new password is asked for once and can be looked at; 12 characters at least (`minlength`). Change
   both in the project's policy.
 - A look decides how the brand and the form share the width (`--ui-sign-in-columns`) and what the small print stands on
