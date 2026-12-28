@@ -57,7 +57,7 @@ const steady = useSteady(() => step.value?.label)
     </EmptyState>
     <template v-else>
       <Banner v-if="refusal" variant="danger">{{ refusal }}</Banner>
-      <Card :aria-label="t('starter.order.progress')" as="section">
+      <Card :aria-label="t('starter.order.progress')" as="section" class="progress">
         <OrderSteps v-if="order" :order="order" />
         <Skeleton v-else :lines="2" />
       </Card>
@@ -78,6 +78,8 @@ const steady = useSteady(() => step.value?.label)
 </template>
 
 <style scoped>
+/* The bars of the steps are a line already: in a look where a Card is a section under a rule, that one would stand right above them. */
+.progress { --ui-card-rule: transparent; --ui-card-lead: 0px; }
 .columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-grid-gap); align-items: start; }
 @media (min-width: 64rem) { .columns { grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem); } }
 /* A flush Card leaves the room under the sum to what is in it. */

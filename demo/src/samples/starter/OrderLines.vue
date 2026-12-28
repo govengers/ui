@@ -79,4 +79,13 @@ tfoot tr:nth-last-child(2) > * { padding-block-end: var(--ui-space-3); }
   .detail { display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-2); margin: 0; }
   .each { display: inline; margin: 0; }
 }
+/* Letters of twice the size on a phone: the article has the line to itself, and what it comes to the next. */
+@container (max-width: 17rem) {
+  tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  :is(thead, tbody) th:first-child { grid-column: 1 / -1; padding-block-end: 0; }
+  :is(thead, tbody) th:first-child + * { padding-inline-start: 0; text-align: start; }
+  :is(thead, tbody) th:first-child ~ * { padding-block-start: var(--ui-space-1); }
+  thead tr { border-block-end: var(--ui-border-width) solid var(--ui-border-strong); }
+  thead th { border: 0; }
+}
 </style>
