@@ -84,6 +84,10 @@ const id = useId()
 /* What reaches its corners is cut by them. clip, not hidden: a hidden box can still be scrolled by the focus, and
    holds what should stick to the page. Nothing else is cut: the ring of a field stands past the edge of a section. */
 .ui-card:is([data-flush], :has(> .ui-card__media)) { overflow: clip; }
+/* A section has no corners to cut: the ground of a table's rows reaches past their text there too. */
+@container style(--ui-card-box: 0) {
+  .ui-card:not([data-link]) { overflow: visible; --ui-table-inset: var(--ui-table-bleed); --ui-table-out: var(--ui-table-bleed); }
+}
 
 /* The title takes what the actions leave, 10.5rem or 55 % at the least, and breaks inside a word if it
    has to; with less room the actions go below it. --_narrow is huge under 14rem and nothing above. A control is

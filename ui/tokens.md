@@ -174,7 +174,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-grid-gap`, `--ui-grid-line` | cards side by side. A gap of 1px and a line colour make panes that touch |
 | `--ui-table-ground`, `--ui-table-stripe`, `--ui-table-frame`, `--ui-table-edge`, `--ui-table-radius`, `--ui-table-rule` | the table: ground, every second row, the box around it, or a strong line above and below it, corner, the line between rows |
 | `--ui-table-head`, `--ui-table-head-scheme`, `--ui-on-table-head`, `--ui-on-table-head-active`, `--ui-table-head-case`, `--ui-table-head-tracking`, `--ui-font-table-head`, `--ui-table-head-weight`, `--ui-table-head-text` | its head (`dark`: also by day), the head of the sorted column, their letters |
-| `--ui-table-inset`, `--ui-table-bleed`, `--ui-table-group`, `--ui-table-total`, `--ui-table-total-end` | the outer columns to its edge, how far a row's ground reaches past its text in a Card, the ground of a group's head, the lines over and under the sums |
+| `--ui-table-inset`, `--ui-table-bleed`, `--ui-table-out`, `--ui-table-group`, `--ui-table-total`, `--ui-table-total-end` | the outer columns to its edge, how far a row's ground reaches past its text in a Card and on the page, the ground of a group's head, the lines over and under the sums |
 | `--ui-table-text`, `--ui-table-row-min`, `--ui-row-py` | text size and height of a row; its Button is no higher |
 | `--ui-table-figure-rule`, `--ui-table-figure-size` | the line in front of a column of figures (`3px double`), their size to the text (a serif's are small) |
 | `--ui-header-ground`, `--ui-header-pad`, `--ui-header-lift`, `--ui-header-bleed`, `--ui-header-rule` | the page header: a band of colour, or a line under it |

@@ -228,6 +228,8 @@
   /* In a Card the text of a table stands on the card's own edge. A look with stripes lets their ground reach
      this much further, or it would end at the letters; less than --ui-card-p. */
   --ui-table-bleed: 0px;
+  /* The same outside a Card: past the column the table stands in, less than --ui-page-p. */
+  --ui-table-out: 0px;
   /* The head of a group, solid because rows pass under it. */
   --ui-table-group: var(--ui-surface-2);
   /* The line over the sums at the foot, and the one under them: width, style, colour. */
