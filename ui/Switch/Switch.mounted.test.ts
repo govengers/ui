@@ -1,6 +1,6 @@
 // Switch mounted (D69): the plain press, and with `save` the whole way of a call: moved at once, busy,
 // stored or taken back with its reason, the last press the one that counts; what a push may move and what it may not.
-import { expect, test } from 'bun:test'
+import { expect, jest, test } from 'bun:test'
 import { h, nextTick, ref, type Component } from 'vue'
 import { mount } from '../../scripts/test/mount'
 import Field from '../Field/Field.vue'
@@ -253,4 +253,31 @@ test('a refusal in a row without words says whose it is', async () => {
   button(view.root).click()
   await server.no(Object.assign(new Error('Dock 2 has 3 bookings today.'), { status: 409 }))
   expect(view.root.querySelector('[role="alert"]')!.textContent).toBe('Dock 2 takes bookings: Dock 2 has 3 bookings today.')
+})
+
+test('in a Field a refusal says the name of the Field', async () => {
+  const server = call()
+  const view = mount(Field as Component, () => ({ label: 'Night mode' }), { default: () => h(Switch as Component, { modelValue: true, save: server.save }) })
+  await settle()
+  button(view.root).click()
+  await server.no(Object.assign(new Error('Only the owner may change this.'), { status: 409 }))
+  expect(view.root.querySelector('[role="alert"]')!.textContent).toBe('Night mode: Only the owner may change this.')
+})
+
+test('the push takes long: the thumb stays where the server has it, and only after ten seconds goes by the model again', async () => {
+  const server = call()
+  const view = mount(Switch as Component, () => ({ modelValue: false, label: 'Take orders', save: server.save }))
+  await settle()
+  button(view.root).click()
+  jest.useFakeTimers()
+  try {
+    void server.yes()
+    for (let turn = 0; turn < 20; turn += 1) await Promise.resolve()
+    jest.advanceTimersByTime(9_000)
+    await nextTick()
+    expect(state(view.root)).toBe('true')
+    jest.advanceTimersByTime(1_000)
+    await nextTick()
+    expect(state(view.root)).toBe('false')
+  } finally { jest.useRealTimers() }
 })

@@ -106,7 +106,7 @@ switches the `name` tells which one: `[data-field="saturday"]` is the button, `[
   running answers for the wrong one.
 - With `save` do not also save in `@update:model-value`: it has been stored by then.
 - Bound to live data, `modelValue` follows the push. The Switch keeps showing what was asked for until then,
-  3 s at most; after that it shows the model again.
+  10 s at most, longer than a lost connection takes to come back; after that it shows the model again.
 - The sentence of a refusal comes from `submit`: what the server says about the field `name`, else its own message when it
   wrote one for people.
 - Alone at the end of a row, with an `aria-label`: `label-side="start"` too, so that it stands on the edge. A refusal stands under

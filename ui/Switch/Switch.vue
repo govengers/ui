@@ -58,6 +58,8 @@ const { submit, busy, error, errors, clear } = useSubmit(async () => {
   }
 })
 /** A server that names the field says more about it than one that refuses as a whole. */
+/** Whose refusal it is, for those who hear it. */
+const called = computed(() => props.label ?? (attrs['aria-label'] as string | undefined) ?? field?.label.value)
 const why = computed(() => (props.name && errors[props.name]) || error.value)
 
 // The thumb travels for the person who pressed. What somebody else changes is there at once, or a page
@@ -90,7 +92,7 @@ async function press(): Promise<void> {
   const stored = await submit() ? wanted.value : kept.value
   // What is stored may still be on its way as a push: until then the thumb stays there.
   wanted.value = stored === props.modelValue ? undefined : stored
-  if (wanted.value !== undefined) timer = setTimeout(() => { wanted.value = undefined }, 3000)
+  if (wanted.value !== undefined) timer = setTimeout(() => { wanted.value = undefined }, 10_000)
   asked = undefined
 }
 onBeforeUnmount(() => clearTimeout(timer))
@@ -119,7 +121,7 @@ onBeforeUnmount(() => clearTimeout(timer))
       </span>
     </button>
     <!-- Heard on its own, perhaps from another row: it begins with what it is about. -->
-    <p v-if="why" class="ui-switch__error" role="alert"><Icon name="circle-exclamation-point" size="sm" class="ui-switch__error-icon" /><span><span v-if="label || attrs['aria-label']" class="ui-visually-hidden">{{ label ?? attrs['aria-label'] }}: </span><span :id="`${id}-error`">{{ why }}</span></span></p>
+    <p v-if="why" class="ui-switch__error" role="alert"><Icon name="circle-exclamation-point" size="sm" class="ui-switch__error-icon" /><span><span v-if="called" class="ui-visually-hidden">{{ called }}: </span><span :id="`${id}-error`">{{ why }}</span></span></p>
     <input v-if="name" type="hidden" :name="name" :value="busy ? kept ?? modelValue : on" :disabled="disabled">
   </div>
 </template>
