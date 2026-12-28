@@ -73,6 +73,8 @@
 @media (pointer: coarse) { .ui-bar-list__row[data-whole][data-link] { min-height: calc(var(--_least) + var(--ui-space-1)); } }
 .ui-bar-list__row a { color: var(--ui-link-name); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentcolor 45%, transparent); text-underline-offset: 0.2em; outline: none; }
 .ui-bar-list__row a::after { content: ""; position: absolute; z-index: 1; inset: 0 calc(-1 * var(--ui-space-2)); border-radius: var(--ui-radius-sm); }
+/* With its line, or a finger lacks that pixel. */
+.ui-bar-list__row[data-whole] a::after { inset-block-start: calc(-1 * var(--ui-border-width)); }
 .ui-bar-list__row a:focus-visible::after { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
 @media (hover: hover) {
   .ui-bar-list__row[data-link]:hover::before { content: ""; position: absolute; inset: 0 calc(-1 * var(--ui-space-2)); z-index: -1; border-radius: var(--ui-radius-sm); background: var(--ui-surface-2); }

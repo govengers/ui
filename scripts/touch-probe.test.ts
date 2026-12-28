@@ -42,6 +42,6 @@ describe('touch probe verdict', () => {
   })
 
   test('every recorded known target is under 44 px on at least one side', () => {
-    for (const entry of recordedKnown) expect(Math.min(...entry.size, ...(entry.compact ?? [])), entry.selector).toBeLessThan(44)
+    expect(recordedKnown.filter(entry => Math.min(...entry.size, ...(entry.compact ?? [])) >= 44)).toEqual([])
   })
 })

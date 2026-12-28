@@ -129,6 +129,10 @@ const stale = computed(() => [year, by].some(read => read.stale.value && read.da
 .nothing { margin-block-end: var(--ui-space-8); }
 .now { display: grid; justify-self: end; align-self: start; justify-items: end; color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .now__figure { color: var(--ui-ink); font-family: var(--ui-font-display); font-size: var(--ui-text-xl); font-weight: var(--ui-weight-display); text-decoration-color: var(--ui-border-strong); }
+@media (pointer: coarse) {
+  .now__figure { position: relative; }
+  .now__figure::after { content: ""; position: absolute; inset: min(0px, (100% - var(--ui-touch-min)) / 2) 0; }
+}
 @container (max-width: 47.99rem) {
   .now { grid-area: 2 / 1; justify-self: stretch; justify-items: start; margin-block-start: var(--ui-space-4); }
 }

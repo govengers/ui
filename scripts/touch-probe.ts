@@ -20,7 +20,6 @@ export interface Known { route: string; selector: string; size: Size; compact?: 
 /** The exceptions of WCAG 2.2 SC 2.5.5 (a link in a sentence, a size that is the information) and boxes that take no pointer action. */
 export const exempt: Exempt[] = [
   { selector: '.ui-markdown p a', why: 'inline: a link in a sentence of rendered markdown' },
-  { selector: '.ui-markdown li > input[type="checkbox"]:disabled', why: 'not a target: the task box of rendered markdown is disabled, it takes no pointer action' },
   { selector: '.ui-empty-state__description a', why: 'inline: a link in the sentence of the description' },
   { route: '/ui/HoverCard', selector: '.text a', why: 'inline: names in a sentence that are links' },
   { selector: '.ui-checkbox__label a', why: 'inline: a link in the sentence of a checkbox label' },
@@ -30,19 +29,15 @@ export const exempt: Exempt[] = [
   { selector: 'button.ui-reactions__mark', why: 'its ::before is 44 px high and takes the finger; the probe measures the box' },
   { selector: 'button.ui-value-picker__value:not([data-outline])', why: 'its ::before is 44 px high and takes the finger; the probe measures the box' },
   { selector: '.ui-token-field__input', why: 'as wide as what is typed; the whole field around it takes the finger and hands it the focus' },
-  { selector: '.ui-form-state__go', why: 'a name in the sentence of the bar; its ::after is 44 px high and takes the finger' },
-  { selector: '.ui-live-before', why: 'its ::after reaches 44 px up into the gap over the label; under it is the field somebody is typing in' },
   { route: '/ui/blocks/LoadGrid', selector: '.ui-load__place > .ui-load__piece', why: 'essential: as wide as the work it stands for, that is what the strip says; 44 high' },
 ]
 
-/** Too small when the probe was written (18.11.2026) and not fixed yet; each piece has a line in TODO.md. */
+/** Too small and not fixed yet, with a line in TODO.md each. None at the moment. */
 // The sizes hold for the system font of the machine that measured them; on another operating system
 // or font they are measured again, never lowered to make a run pass.
-export const known: Known[] = [
-  { route: '/pages/Changelog', selector: '.changelog__version a', size: [40.6, 20], compact: [38.3, 18.8], why: 'the version permalink in a release heading is a text link' },
-]
+export const known: Known[] = []
 
-const targets = 'button, a[href], input:not([type=hidden]), select, textarea, [role=tab], [role=menuitem], [role=slider], summary, label:has(input)'
+const targets = 'button, a[href], input:not([type=hidden]), select, textarea, [role=tab], [role^=menuitem], [role=option], [role=treeitem], [role=switch], [role=slider], summary, label:has(input)'
 const densities: Density[] = ['comfortable', 'compact']
 /** WCAG 2.2 SC 2.5.5 in CSS px, and how far a known target may measure under its record (layout rounding). */
 const floor = 44
@@ -122,7 +117,7 @@ function offenders(page: Page, path: string, density: Density): Promise<Offender
       const label = element instanceof HTMLInputElement ? element.closest('label') : null
       // The link of a card, its ::after laid over the whole card: that is what a finger meets.
       const over = getComputedStyle(element, '::after')
-      if (over.content !== 'none' && over.position === 'absolute' && parseFloat(over.width) >= floor && parseFloat(over.height) >= floor) continue
+      if (over.content !== 'none' && over.position === 'absolute' && over.pointerEvents !== 'none' && parseFloat(over.width) >= floor && parseFloat(over.height) >= floor) continue
       if (fits(box) || (label?.control === element && fits(label.getBoundingClientRect()))) continue
       out.push({
         route: path,
