@@ -32,6 +32,7 @@ const begin = (text: string): string => text.charAt(0).toLocaleUpperCase(locale.
 const put = (change: Pick<FacetClause, 'days' | 'numbers'>): void => emit('change', { key: props.facet.key, values: [], ...change })
 const list = useOptions(reactive({ options: computed(() => choices.value.map(({ label }, value) => ({ value, label: begin(label) }))) }), {
   values: () => choices.value.flatMap(({ current }, value) => (current ? [value] : [])),
+  standing: true,
   // The one that holds, pressed again, goes.
   take: ({ value }) => {
     const { current, days, numbers } = choices.value[Number(value)]!

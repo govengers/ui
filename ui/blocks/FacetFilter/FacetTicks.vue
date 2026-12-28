@@ -24,6 +24,7 @@ const list = useOptions(reactive({ options: computed(() => options.value.map(({ 
   values: () => ticked.value,
   take: ({ value }) => emit('change', toggleValue([props.clause], props.facet.key, String(value))[0] ?? { ...props.clause, values: [] }),
   several: true,
+  standing: true,
 })
 onMounted(() => list.show())
 const number = (n: number): string => new Intl.NumberFormat(locale.value).format(n)

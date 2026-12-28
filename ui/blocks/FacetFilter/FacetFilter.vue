@@ -57,5 +57,5 @@ watch(() => dayOf(now.value), (today) => {
 
 <template>
   <FacetControl v-if="bar" ref="control" v-bind="bound" />
-  <FilterBar v-else class="ui-facet-filter"><FacetControl ref="control" v-bind="bound" /></FilterBar>
+  <FilterBar v-else class="ui-facet-filter" :only="facets.length === 1 ? { id: facets[0]!.key, name: facets[0]!.label } : undefined"><FacetControl ref="control" v-bind="bound" /></FilterBar>
 </template>

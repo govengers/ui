@@ -58,7 +58,7 @@ defineExpose({ open })
 
 <template>
   <template v-if="bar.narrow.value">
-    <FilterRow v-for="facet in facets" :key="facet.key" ref="rows" :name="facet.label" :value="wordsOf(facet.key)" set :data-facet="facet.key">
+    <FilterRow v-for="facet in facets" :id="facet.key" :key="facet.key" ref="rows" :name="facet.label" :value="wordsOf(facet.key)" set :data-facet="facet.key">
       <FacetPane class="ui-facet-filter__page" :facet="facet" :clauses="modelValue" :values="values" @change="change" @vue:unmounted="values.rest" />
     </FilterRow>
   </template>

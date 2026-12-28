@@ -4,7 +4,7 @@ tier: block
 group: Lists
 line: Narrows a list by values with live counts, times and amounts
 intent: [filter chips, faceted search, url filter, facet filter, filter, filters, filter bar, add filter, live counts, filter panel, checkbox filter, date filter, amount filter, price range, FacetPanel]
-uses: [address, Button, Checkbox, DateField, dates, Field, FilterBar, format, Icon, listbox, now, NumberField, OptionList, Popover, RangePicker, Skeleton]
+uses: [address, Button, Checkbox, DateField, dates, Field, FilterBar, focus, format, Icon, listbox, now, NumberField, OptionList, Popover, RangePicker, Skeleton]
 livewire: true
 status: ready
 laws: [choice-overload, hicks-law, law-of-common-region, teslers-law, working-memory, zeigarnik-effect]
@@ -19,8 +19,8 @@ the cross takes it away, from two on "Clear all" takes all. OR inside a facet, A
 everything but the ticked.
 
 It stands in a [FilterBar](../../FilterBar/FilterBar.md), that of a [SearchTable](../SearchTable/SearchTable.md) or its
-own. In a narrow one each facet is a row of the sheet with its own page. `FacetPanel.vue` shows the `short` facets open
-beside a list instead, for a wide screen.
+own. In a narrow one each facet is a row of the sheet with its own page; one facet alone gives the button its name and
+opens at once. `FacetPanel.vue` shows the `short` facets open beside a list instead, for a wide screen.
 
 ## When to use it
 
@@ -128,9 +128,9 @@ watchEffect(() => { list.filter.value = toFilterDocument(clauses.value, { facets
 |------|------|
 | `Enter` on the button | opens at the facet that was looked at last; on the words of a chip, in its values |
 | `Up`, `Down`, `Home`, `End` | the facet before, the next one |
-| `Right` | into its values; `Tab` goes there, too, and on to "Exclude these" and Clear |
+| `Right` | into its values; `Tab` goes there, too, and on to "Exclude these" and Clear, which are there once something is set |
 | `Up`, `Down`, letters, `Space`, `Enter` | in the values: go, jump, tick. With more than seven a search has the focus |
-| `Escape` | closes |
+| `Escape` | empties the search of the values, else closes |
 
 ## Motion
 

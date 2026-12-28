@@ -169,6 +169,18 @@ test('in a narrow place every facet is a row of the sheet with its own page, and
   expect(sheet.querySelectorAll('.ui-filter-row')).toHaveLength(4)
 })
 
+test('one question only: in a narrow place the button has its name and opens it, not a list of one', async () => {
+  width = 358
+  const view = await open([], '/', { facets: facets.slice(0, 1) })
+  const button = view.root.querySelector<HTMLElement>('[data-action="filter"]')!
+  expect(button.textContent!.trim()).toBe('Status')
+  await press(view, '[data-action="filter"]')
+  const sheet = view.root.querySelector('dialog')!
+  expect([sheet.querySelector('h2')?.textContent, sheet.querySelector('.ui-filter-row, .ui-filter-bar__back')]).toEqual(['Status', null])
+  await press(view, 'dialog [data-value="onHold"]')
+  expect(chips(view)).toEqual(['Status is On hold'])
+})
+
 test('opened, the keyboard is in it at once: at the facet, from a chip in the values, also when they are still read', async () => {
   const view = await open([{ key: 'country', values: ['AT'] }])
   await press(view, '[data-action="filter"]')
@@ -184,11 +196,25 @@ test('opened, the keyboard is in it at once: at the facet, from a chip in the va
   expect(document.activeElement?.closest('.ui-option-list')).not.toBeNull()
 }, 10_000)
 
+test('nothing set, nothing to exclude or to clear: both come with the first tick, and Clear hands the focus back to the values', async () => {
+  const view = await open()
+  await press(view, '[data-action="filter"]')
+  const foot = (): HTMLElement => view.root.querySelector<HTMLElement>('.ui-facet-pane__foot')!
+  expect(foot().dataset['rest']).toBeDefined()
+  await press(view, '[data-value="onHold"]')
+  expect(foot().dataset['rest']).toBeUndefined()
+  // Escape in the values is the menu's: the list must not take it.
+  expect(key(view.root.querySelector('.ui-facet-ticks [role="listbox"]')!, 'Escape').defaultPrevented).toBe(false)
+  view.root.querySelector<HTMLElement>('.ui-facet-pane__clear')!.focus()
+  await press(view, '.ui-facet-pane__clear')
+  expect([view.clauses.value.length, foot().dataset['rest'] !== undefined, document.activeElement?.closest('.ui-facet-ticks') !== null]).toEqual([0, true, true])
+})
+
 test('values that did not come leave nothing to exclude or to clear', async () => {
   const view = await open()
   view.engine.show('error')
   await press(view, '[data-action="filter"]')
   await press(view, '[data-facet="country"]')
   expect(view.root.querySelector('[role="alert"]')?.textContent).toContain('The values could not be loaded.')
-  expect(view.root.querySelector('.ui-facet-pane__foot')).toBeNull()
+  expect(view.root.querySelector<HTMLElement>('.ui-facet-pane__foot')!.dataset['rest']).toBeDefined()
 })

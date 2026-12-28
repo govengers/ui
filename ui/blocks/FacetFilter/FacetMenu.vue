@@ -50,6 +50,9 @@ defineExpose({ focus: focusPane })
 <style scoped>
 .ui-facet-menu { display: grid; grid-template-columns: minmax(10rem, max-content) 20.5rem; min-height: 21rem; }
 .ui-facet-menu[data-single] { grid-template-columns: 20.5rem; min-height: 0; }
+/* Values fill the pane, however high a row is in a look; the pane is as high as the facets beside it and no higher. */
+.ui-facet-menu:not([data-single]) > .ui-facet-menu__pane:has(.ui-facet-ticks) { height: 0; min-height: 100%; }
+.ui-facet-menu:not([data-single]) > .ui-facet-menu__pane :deep(.ui-facet-ticks .ui-option-list__rows) { max-height: 100%; }
 .ui-facet-menu__facets { display: flex; flex-direction: column; gap: var(--ui-border-width); max-width: 14rem; padding: var(--ui-space-1); border-inline-end: var(--ui-border-width) solid var(--ui-divider); }
 .ui-facet-menu__facet {
   display: flex;
@@ -69,10 +72,8 @@ defineExpose({ focus: focusPane })
 @media (hover: hover) {
   .ui-facet-menu__facet:hover:not([aria-selected="true"]) { background: var(--ui-surface-2); }
 }
-/* Without grounds the line says which one it is. */
 @media (forced-colors: active) {
-  .ui-facet-menu__facet { border: var(--ui-border-width) solid transparent; }
-  .ui-facet-menu__facet[aria-selected="true"] { border-color: Highlight; }
+  .ui-facet-menu__facet[aria-selected="true"] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
 }
 .ui-facet-menu__facet:focus-visible { outline-offset: calc(var(--ui-border-width) * -2); }
 .ui-facet-menu__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
