@@ -98,5 +98,5 @@ test('a failure is told once, never as "nothing there", and one Retry brings eve
   await settle(8)
   expect(view.root.querySelector('.ui-banner')).toBeNull()
   expect(text(card('Orders placed')!.querySelector('.ui-figure__value'))).toStartWith('€')
-  expect(view.root.querySelector('.ui-chart [role="slider"]')).not.toBeNull()
+  expect(view.root.querySelector('.ui-chart input[type="range"]')).not.toBeNull()
 })

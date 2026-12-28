@@ -3,7 +3,7 @@
 // through the chart without a pointer and without arrow keys.
 import { useI18n } from 'vue-i18n'
 import Icon from '../Icon/Icon.vue'
-import { valueAt, type ChartCategory, type ChartSeries } from './chart'
+import type { ChartCategory, ChartSeries } from './chart'
 
 defineProps<{
   label: string
@@ -12,8 +12,8 @@ defineProps<{
   categories: readonly ChartCategory[]
   series: readonly ChartSeries[]
   /** The sum of each category, when the series stand on each other. */
-  totals?: readonly (number | null)[] | undefined
-  say: (value: number | null) => string
+  totals?: readonly string[] | undefined
+  say: (series: ChartSeries, index: number) => string
   /** Undefined when nothing is picked here, null when nothing is picked yet. */
   picked?: string | null | undefined
 }>()
@@ -39,8 +39,8 @@ const { t } = useI18n()
               <button v-if="picked !== undefined" type="button" :aria-pressed="picked === category.key" @click="emit('pick', category.key)">{{ category.label }}</button>
               <template v-else>{{ category.label }}</template>
             </th>
-            <td v-for="entry in series" :key="entry.key">{{ say(valueAt(entry, index)) }}</td>
-            <td v-if="totals">{{ say(totals[index] ?? null) }}</td>
+            <td v-for="entry in series" :key="entry.key">{{ say(entry, index) }}</td>
+            <td v-if="totals">{{ totals[index] }}</td>
           </tr>
         </tbody>
       </table>

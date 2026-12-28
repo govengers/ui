@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { apart, drawnSeries, labelled, segmentsOf, stacksOf, stepOf, ticks, type ChartSeries } from './chart'
+import { apart, drawnSeries, labelled, segmentsOf, spanOf, stacksOf, stepOf, sumsOf, ticks, type ChartSeries } from './chart'
 import { moved } from './glide'
 
 const series = (key: string, values: (number | null)[], more: Partial<ChartSeries> = {}): ChartSeries => ({ key, label: key, values, ...more })
@@ -52,6 +52,22 @@ test('labelled names the first and the last category and leaves out what would s
     expect(indices.length).toBeLessThanOrEqual(max)
     expect([indices[0], indices.at(-1)]).toEqual([0, count - 1])
   }
+})
+
+test('a marked category has its label, and the neighbours it would touch lose theirs', () => {
+  expect(labelled(28, 4, [23])).toEqual([0, 9, 23])
+  expect(labelled(28, 10, [23])).toEqual([0, 3, 6, 9, 12, 15, 18, 23, 27])
+  expect(labelled(12, 12, [8])).toEqual(labelled(12, 12))
+  // Of two that touch the first one named has it; what is no category marks nothing.
+  expect(labelled(30, 8, [15, 16, -1, 30])).toEqual(labelled(30, 8))
+})
+
+test('a sum with a missing part is not known, one that has not begun yet is no part of it', () => {
+  expect(sumsOf([series('a', [4, null, 6, null]), series('b', [1, 2, 0, 3])], 4)).toEqual([5, null, 6, null])
+  expect(sumsOf([series('a', [4, 5, 6]), series('new', [null, null, 3]), series('empty', [])], 3)).toEqual([4, 5, 9])
+  expect(sumsOf([series('empty', [null])], 1)).toEqual([null])
+  expect(spanOf(series('a', [null, 1, null, 2, null]), 5)).toEqual({ first: 1, last: 3 })
+  expect(spanOf(series('a', [null]), 1)).toBeUndefined()
 })
 
 describe('drawnSeries', () => {

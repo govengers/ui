@@ -21,7 +21,7 @@ const props = defineProps<{
   /** The key of the one series somebody follows; the others step back. */
   followed?: string | undefined
   /** Texts at the ends of the bars. */
-  values?: readonly { index: number; text: string; place: number; under: boolean; key: boolean; read: boolean }[] | undefined
+  values?: readonly { index: number; lane: number; text: string; place: number; under: boolean; key: boolean; read: boolean }[] | undefined
 }>()
 
 const back = (key: string): boolean | undefined => (props.followed !== undefined && props.followed !== key) || undefined
@@ -59,6 +59,8 @@ const bands = computed(() => props.categories.map((category, index) => ({
 })))
 
 const step = computed(() => 100 / Math.max(1, props.categories.length))
+/** The middle of a bar: of its band, or of its place among those side by side, as wide as ChartMarks.css makes them. */
+const laneAt = (index: number, lane: number): string => (lanes.value.length === 1 ? `${props.across(index)}%` : `calc(${props.across(index)}% + ${lane - (lanes.value.length - 1) / 2} * min(${(0.72 * step.value) / lanes.value.length}%, 2.25rem))`)
 const text = (points: readonly [number, number][]): string => points.map(([x, y]) => `${+x.toFixed(3)},${+(100 - y).toFixed(3)}`).join(' ')
 /** A step holds its value over the whole band of its category, a line goes from middle to middle. */
 function courseOf(series: DrawnSeries, run: readonly ChartPoint[]): [number, number][] {
@@ -105,14 +107,14 @@ const at = (series: DrawnSeries, point: ChartPoint) => ({ left: `${props.across(
         </div>
       </div>
       <span
-        v-for="value in values" :key="categories[value.index]!.key" class="ui-chart-marks__value" :data-under="value.under || undefined" :data-key="value.key || undefined" :data-read="value.read || undefined"
-        :style="{ left: `${across(value.index)}%`, bottom: `${value.place}%`, '--ui-chart-count': categories.length, '--ui-chart-chars': value.text.length }"
+        v-for="value in values" :key="`${categories[value.index]!.key}-${value.lane}`" class="ui-chart-marks__value" :data-under="value.under || undefined" :data-key="value.key || undefined" :data-read="value.read || undefined"
+        :style="{ left: laneAt(value.index, value.lane), bottom: `${value.place}%`, '--ui-chart-count': lanes.length > 1 ? categories.length * lanes.length / 0.72 : categories.length, '--ui-chart-chars': value.text.length }"
       >{{ value.text }}</span>
     </template>
 
     <template v-for="line in lines" :key="line.series.key">
       <svg
-        v-for="slice in line.slices" :key="slice.top" class="ui-chart-marks__line" :data-tone="slice.tone" :data-dashed="line.series.dashed || undefined" :data-compare="line.series.compare" :data-whole="line.whole || undefined" :data-back="back(line.series.key)"
+        v-for="slice in line.slices" :key="slice.top" class="ui-chart-marks__line" :data-tone="slice.tone" :data-dashed="line.series.dashed || undefined" :data-compare="line.series.compare" :data-whole="line.whole || undefined" :data-back="back(line.series.key)" :data-followed="followed === line.series.key || undefined"
         :viewBox="`0 ${slice.top} 100 ${slice.height}`" preserveAspectRatio="none" :style="{ top: `${slice.top}%`, height: `${slice.height}%` }"
       >
         <polygon v-for="(points, run) in line.washes" :key="`wash-${run}`" :points="points" />

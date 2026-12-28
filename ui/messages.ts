@@ -259,6 +259,8 @@ export const messages = {
       chartCategory: 'Category',
       chartNoValue: 'No value',
       chartTotal: 'Total',
+      chartIncomplete: 'Incomplete',
+      chartAgainst: '{when}, {n} against {label}',
       chartPick: 'Enter chooses it',
       // submit: what failed, as a sentence for a person
       errorOffline: 'You are offline. Nothing is lost: try again when the connection is back.',
@@ -1385,6 +1387,8 @@ export const messages = {
       chartCategory: 'Kategorie',
       chartNoValue: 'Kein Wert',
       chartTotal: 'Summe',
+      chartIncomplete: 'Unvollständig',
+      chartAgainst: '{when}, {n} gegenüber {label}',
       chartPick: 'Enter wählt aus',
       // submit: was fehlschlug, als Satz für Menschen
       errorOffline: 'Du bist offline. Es geht nichts verloren: Versuch es erneut, sobald die Verbindung steht.',

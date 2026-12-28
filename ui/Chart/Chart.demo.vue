@@ -51,8 +51,8 @@ const cash: ChartSeries[] = [
 ]
 
 // Hub motors in stock, and what an express delivery would make of it.
-const stockDays = daysFrom(new Date(2027, 0, 11), 18)
-const stock = [42, 36, 36, 28, 19, 19, 19, 7, -5, -17, -17, -29, 31, 31, 24, 12, 12, 48]
+const stockDays = daysFrom(new Date(2027, 0, 11), 14)
+const stock = [42, 36, 36, 28, 19, 19, 19, 7, -5, -17, -17, -29, 31, 24]
 const express = ref(false)
 const motors = computed<ChartSeries[]>(() => [
   { key: 'stock', label: 'Left at the end of the day', values: express.value ? stock.map((left, index) => (index > 7 && index < 12 ? left + 30 : left)) : stock, below: 'danger' },
@@ -81,9 +81,16 @@ const channels: ChartSeries[] = [
 ]
 const quarters: ChartCategory[] = [1, 2, 3, 4].map(quarter => ({ key: `q${quarter}`, label: `Quarter ${quarter}, 2026`, short: `Q${quarter}` }))
 
-const wave = (index: number, base: number, swing: number, shift: number) => Math.round(base + swing * Math.sin((index + shift) / 3) + (swing / 3) * Math.cos((index + shift) * 1.7))
-const month24 = daysFrom(new Date(2026, 9, 1), 24)
-const steps: ChartSeries[] = ['Frame', 'Paint', 'Wheels', 'Motor', 'Check', 'Packing'].map((label, index) => ({ key: label, label, values: month24.map((_, day) => wave(day, 14 + index * 8, 5, index * 4)) }))
+// A new spray booth on 14 October halves the time for paint; the check takes longer since. Working days only.
+const october = daysFrom(new Date(2026, 9, 5), 19).filter((_, index) => index % 7 < 5)
+const steps: ChartSeries[] = [
+  { key: 'frame', label: 'Frame', values: [34, 36, 33, 35, 38, 37, 34, 35, 33, 36, 35, 34, 37, 33, 35] },
+  { key: 'paint', label: 'Paint', values: [47, 44, 49, 52, 46, 48, 51, 29, 26, 24, 25, 23, 24, 22, 23] },
+  { key: 'wheels', label: 'Wheels', values: [18, 17, 21, 19, 18, 22, 19, 18, 20, 17, 19, 21, 18, 20, 19] },
+  { key: 'motor', label: 'Motor', values: [26, 28, 25, 27, 31, 29, 27, 33, 30, 28, 27, 26, 29, 28, 26] },
+  { key: 'check', label: 'Check', values: [12, 11, 13, 12, 14, 12, 13, 19, 24, 22, 26, 25, 29, 27, 31] },
+  { key: 'packing', label: 'Packing', values: [9, 8, 9, 11, 10, 8, 9, 10, 9, 12, 9, 8, 10, 9, 9] },
+]
 
 const fuel = monthsOf(2026, 11).slice(6)
 const price: ChartSeries[] = [{ key: 'price', label: 'Price', values: [1.612, 1.648, 1.655, 1.701, 1.738] }]
@@ -118,14 +125,17 @@ const again = (which: keyof typeof reads) => { reads[which] = 'trying'; setTimeo
   <section>
     <h2>What is on the account until the wages are paid</h2>
     <Card title="Business account, next four weeks">
-      <Chart label="Balance of the business account, next four weeks" type="step" by="Day" :categories="account" :series="cash" :format="euro" :tick-format="euroShort" :marks="[{ at: '2026-12-31', label: 'Wages' }, { value: 5000, label: 'Reserve' }]" />
+      <Chart
+        label="Balance of the business account, next four weeks" type="step" by="Day" :categories="account" :series="cash" :format="euro" :tick-format="euroShort" :marks="[{ at: '2026-12-31', label: 'Wages' }, { value: 5000, label: 'Reserve' }]"
+        :rest="{ value: euro(-4117), label: `on 31 December, or ${euro(3368)} if all customers pay on time` }"
+      />
     </Card>
   </section>
 
   <section>
     <h2>A draft against what stands</h2>
     <Card title="Hub motors in stock">
-      <Chart label="Hub motors in stock, 18 days" type="bar" whole by="Day" height="10rem" :categories="stockDays" :series="motors" :format="count" :marks="[{ value: 10, label: 'Minimum' }]" />
+      <Chart label="Hub motors in stock, two weeks" type="bar" whole by="Day" height="10rem" :categories="stockDays" :series="motors" :format="count" :marks="[{ value: 10, label: 'Minimum' }]" />
       <Checkbox v-model="express" label="30 pieces by express on 19 January, 186.00" />
     </Card>
   </section>
@@ -142,7 +152,7 @@ const again = (which: keyof typeof reads) => { reads[which] = 'trying'; setTimeo
     <div class="grid">
       <Card title="Bikes per week, by outcome"><Chart label="Bikes per week, by outcome" type="bar" whole by="Week" :categories="weeks" :series="outcome" :format="count" /></Card>
       <Card title="Orders per quarter, by channel">
-        <template #actions><Button size="sm" variant="ghost" @click="sideBySide = !sideBySide">{{ sideBySide ? 'On each other' : 'Side by side' }}</Button></template>
+        <template #actions><Button size="sm" variant="ghost" @click="sideBySide = !sideBySide">{{ sideBySide ? 'Stacked' : 'Side by side' }}</Button></template>
         <Chart label="Orders per quarter, by channel" type="bar" whole :grouped="sideBySide" by="Quarter" :categories="quarters" :series="channels" :format="count" />
       </Card>
     </div>
@@ -150,7 +160,7 @@ const again = (which: keyof typeof reads) => { reads[which] = 'trying'; setTimeo
 
   <section>
     <h2>Six lines, one of them followed by its name</h2>
-    <Card title="Minutes per step, 24 days"><Chart label="Minutes per step, 24 days" type="line" height="14rem" by="Day" :categories="month24" :series="steps" :format="count" /></Card>
+    <Card title="Minutes per bike and step, October"><Chart label="Minutes per bike and step, 5 to 23 October" type="line" height="14rem" by="Day" :categories="october" :series="steps" :format="count" :marks="[{ at: '2026-10-14', label: 'New spray booth' }]" /></Card>
   </section>
 
   <section>

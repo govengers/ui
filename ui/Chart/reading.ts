@@ -1,12 +1,12 @@
-// Reading a Chart: which category is read, by pointer, finger or arrow keys, and when that ends. The
-// category is kept by key, so a push that moves the days does not move the reader.
+// Reading a Chart: which category is read, by pointer, finger, arrow keys or a screen reader's gesture, and
+// when that ends. The category is kept by key, so a push that moves the days does not move the reader.
 import { computed, onBeforeUnmount, ref, watch, type ComputedRef, type Ref } from 'vue'
 import { stepOf } from './chart'
 
 export interface Reading {
   /** Somebody reads: a pointer is on the plot, or it has the focus. */
   open: Ref<boolean>
-  /** The slider's place. It stays when the reading ends, so the next arrow key goes on from there. */
+  /** The slider's place. Leaving the plot keeps it, so that the next arrow key goes on from there; Escape gives it up. */
   index: ComputedRef<number>
   /** What the plot shows as read: the place while somebody reads, else the category at rest. */
   shown: ComputedRef<number>
@@ -16,7 +16,8 @@ export interface Reading {
 }
 
 export function useReading(options: {
-  plot: Ref<HTMLElement | null>
+  /** The native slider that lies over the plot. */
+  slider: Ref<HTMLInputElement | null>
   keys: () => readonly string[]
   /** Where the reading rests, by index. */
   rest: () => number
@@ -26,10 +27,12 @@ export function useReading(options: {
   /** A press or Enter on a category; undefined when nothing is picked here. */
   pick: () => ((index: number) => void) | undefined
 }): Reading {
-  const { plot, keys, rest } = options
+  const { slider, keys, rest } = options
   const readKey = ref<string>()
   const open = ref(false)
   const touched = ref(false)
+  /** The browser moves its own thumb while a button is down, a little beside the band under the pointer. */
+  let pressed = false
   const count = computed(() => keys().length)
   const index = computed<number>((before = 0) => {
     if (readKey.value === undefined) return Math.max(0, rest())
@@ -44,7 +47,7 @@ export function useReading(options: {
     open.value = true
   }
   function onPointer(event: PointerEvent): void {
-    const box = plot.value!.getBoundingClientRect()
+    const box = slider.value!.getBoundingClientRect()
     if (box.width <= 0 || count.value === 0) return
     const share = (event.clientX - box.left) / box.width
     const at = options.edges() ? Math.round(share * (count.value - 1)) : Math.floor(share * count.value)
@@ -54,11 +57,11 @@ export function useReading(options: {
   function onPointerup(event: PointerEvent): void {
     if (event.pointerType !== 'touch') return
     touched.value = true
-    plot.value?.focus({ preventScroll: true })
+    slider.value?.focus({ preventScroll: true })
   }
   // Keyboard focus, or a click, holds the reading until blur or Escape.
   function onPointerleave(): void {
-    if (document.activeElement !== plot.value) open.value = false
+    if (document.activeElement !== slider.value) open.value = false
   }
   function onKeydown(event: KeyboardEvent): void {
     touched.value = false
@@ -73,11 +76,19 @@ export function useReading(options: {
     event.preventDefault()
     read(next)
   }
+  /** A screen reader moves a native slider without keys. A chart in a form is no field of it: the event ends here. */
+  function onInput(event: Event): void {
+    event.stopPropagation()
+    if (pressed) slider.value!.value = String(index.value + 1)
+    else read(Number(slider.value!.value) - 1)
+  }
   // On the document: a reading opened by the mouse has no focus. Cancelled, so a dialog under it stays for the next Escape.
   function onEscape(event: KeyboardEvent): void {
     if (event.key !== 'Escape') return
     event.preventDefault()
     open.value = false
+    // What is chosen next is what is shown, not a category that was left.
+    readKey.value = undefined
   }
   const listen = (on: boolean): void => on ? document.addEventListener('keydown', onEscape, true) : document.removeEventListener('keydown', onEscape, true)
   watch(open, listen)
@@ -88,14 +99,17 @@ export function useReading(options: {
     open, index, shown, touched,
     on: {
       pointermove: onPointer,
-      pointerdown: onPointer,
-      pointerup: onPointerup,
+      // Captured, so that the button's release is heard wherever it happens.
+      pointerdown: (event: PointerEvent) => { pressed = true; slider.value?.setPointerCapture?.(event.pointerId); onPointer(event) },
+      pointerup: (event: PointerEvent) => { pressed = false; onPointerup(event) },
       pointerleave: onPointerleave,
-      pointercancel: () => { open.value = false },
+      pointercancel: () => { pressed = false; open.value = false },
       click: () => options.pick()?.(index.value),
       focus: () => { open.value = true },
       blur: () => { open.value = false; touched.value = false },
       keydown: onKeydown,
+      input: onInput,
+      change: (event: Event) => event.stopPropagation(),
     },
   }
 }

@@ -1,4 +1,4 @@
-.ui-chart-marks { position: absolute; inset: 0; }
+.ui-chart-marks { position: absolute; inset: 0; isolation: isolate; }
 
 /* ---- bars ---- */
 .ui-chart-marks__band { position: absolute; inset-block: 0; transform: translateX(-50%); }
@@ -38,9 +38,13 @@
 .ui-chart-marks__dot { position: absolute; box-sizing: content-box; width: var(--ui-space-2); height: var(--ui-space-2); border: 2px solid var(--ui-surface); border-radius: var(--ui-radius-pill); background: currentColor; background-clip: padding-box; transform: translate(-50%, 50%); }
 .ui-chart-marks__dot[data-tone="quiet"] { width: var(--ui-space-1); height: var(--ui-space-1); }
 
-/* ---- one series is followed: the others stay to be seen and get out of its way ---- */
-.ui-chart-marks :is(.ui-chart-marks__bar, .ui-chart-marks__line, .ui-chart-marks__dot) { transition: opacity var(--ui-duration-fast) var(--ui-ease); }
-.ui-chart-marks [data-back] { opacity: 0.22; }
+/* ---- one series is followed: the others turn into the thin grey of what something is held against, and it lies over them ---- */
+.ui-chart-marks :is(.ui-chart-marks__bar, .ui-chart-marks__line, .ui-chart-marks__dot) { transition: color var(--ui-duration-fast) var(--ui-ease); }
+.ui-chart-marks [data-back] { color: var(--ui-chart-quiet); }
+.ui-chart-marks__line[data-back] polyline { stroke-width: 1px; }
+.ui-chart-marks__dot[data-back] { width: var(--ui-space-1); height: var(--ui-space-1); }
+.ui-chart-marks__line[data-followed], .ui-chart-marks__dot { z-index: 1; }
+.ui-chart-marks__line[data-followed] polyline { stroke-width: 0.1875rem; }
 
 @media (forced-colors: active) {
   .ui-chart-marks__outline { border-color: CanvasText; }

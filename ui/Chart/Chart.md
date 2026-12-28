@@ -71,12 +71,12 @@ Do not load:
 | `tickFormat` | `(value: number, top: boolean) => string` | `format` | the axis, when `format` is long; `top` is true for the highest line, so a unit can stand once |
 | `size` | `sm \| md \| figure` | `md` | the plot is 6.5rem, 12rem, or 12 to 20rem by its width with the reading in the size of a headline |
 | `height` | `string` | by `size` | the plot's height, a CSS length; reading, axis and table come on top |
-| `rest` | `{ label, value }` | none | what stands above the plot while nobody reads: the total of the period |
-| `marks` | `({ at, label } \| { value, label })[]` | none | "Today" at the key of a category; "Minimum" at a value, which the scale then includes |
+| `rest` | `{ label, value }` | none | what stands above the plot while nobody reads, the answer of the chart: the total of the period, or "-€4,117, on 31 December" |
+| `marks` | `({ at, label } \| { value, label })[]` | none | "Today" at the key of a category, whose name then stands on the axis at every width; "Minimum" at a value, which the scale then includes |
 | `gap` | `{ at, from, to, label }` | none | what is missing between two series at a category, "16 days stay open": `from` and `to` are their keys. It glides with them and goes when both are the same |
 | `highlight` | `string` | none | the key of the one category that counts: it has `--ui-chart-mark`, the other bars turn grey |
 | `picked` | `string \| null` | none | `v-model:picked`: a press or Enter chooses a category, `null` for none yet; the reading rests on it and the other bars turn grey |
-| `grouped` | `boolean` | `false` | bars of several series side by side; without it they stack and the reading adds a total |
+| `grouped` | `boolean` | `false` | bars of several series side by side; without it they stack and the reading adds a total, "Incomplete" where one of them is missing |
 | `values` | `boolean` | `false` | bars: each says its value and the axis goes; up to about twelve. Where they do not fit, the highest and the last do |
 | `whole` | `boolean` | `false` | counts: no axis step below 1 |
 | `fit` | `boolean` | `false` | lines: the scale runs from the lowest to the highest value instead of from 0, for a price or a temperature |
@@ -90,11 +90,11 @@ A `ChartSeries`:
 | Field | Type | Notes |
 |-------|------|-------|
 | `key`, `label` | `string` | the key is stable: its marks glide to their new value |
-| `values` | `(number \| null)[]` | one per category, below zero too; `null` is a missing value |
+| `values` | `(number \| null)[]` | one per category, below zero too; `null` between two values is missing and said, before the first and after the last there is nothing to say. A `dashed` one that begins with the last value of another goes on from it and is silent there |
 | `tone` | `1..6`, `main`, `quiet`, `success`, `warning`, `danger`, `neutral` | left out: `main` for the only series, else 1 to 6 in order |
 | `draw` | `line \| area \| step \| bar` | when it differs from `type`: a line over bars, the plan as steps |
 | `dashed` | `boolean` | lines: a forecast, a plan |
-| `compare` | `line \| outline` | what the others are held against, in grey: the year before as a thin line; as it stands without the draft, as the outline of the bars that would change |
+| `compare` | `line \| outline` | what the others are held against, in grey: the year before as a thin line, and one series then says how far it is from it, "May 2026, +€11,370 against 2025"; as it stands without the draft, as the outline of the bars that would change |
 | `below` | a tone | for what lies under zero, when that is a state: `danger` for a shortage; its name has it too while the value is below |
 
 ## Events
@@ -119,12 +119,12 @@ A `ChartSeries`:
 | Page Up, Page Down | a tenth of them |
 | Home, End | the first, the last |
 | Enter, Space | choose the category, with `picked` |
-| Escape | ends the reading, and only then closes a dialog around the chart |
+| Escape | ends the reading and goes back to where it rests; only then closes a dialog around the chart |
 
 ## Five and six lines
 
 They are too many to tell apart at a glance, so their names above the plot are buttons: the one that is pressed is
-followed, the others step back, and a second press ends it. The pointer near a name shows the same for as long as it is
+followed in its colour over the thin grey of the others, and a second press ends it. The pointer near a name shows the same for as long as it is
 there. Nothing has to be set for it. Up to four lines have their name at their end and need none of it.
 
 ## Colour (D115)
@@ -144,10 +144,10 @@ the axis change at once. With reduced motion all of it does.
 
 ## Agent
 
-The plot is `role="slider"` named `label`; `aria-valuetext` reads "<category>: <series> <value>, ..., <mark>". The exact
-numbers are in the table: open the `summary` "Values as a table: <label>". Five or more names are buttons with
+Over the plot lies one `<input type="range">` named `label`; `aria-valuetext` reads "<category>: <series> <value>, ...,
+<mark>". It belongs to no form. The exact numbers are in the table: open the `summary` "Values as a table: <label>". Five or more names are buttons with
 `aria-pressed`: the series that is followed. With `picked` each category there is a button
-with `aria-pressed`. Retry is `data-action="retry"`.
+with `aria-pressed`. Retry is `data-action="retry"`, named "Retry: <label>".
 
 ## Gotchas
 
@@ -157,7 +157,7 @@ with `aria-pressed`. Retry is `data-action="retry"`.
   weeks beyond that. No second axis and no pie: two measures are two charts.
 - A missing value is a gap, not 0: send `null` for a day without data, `0` for a day without orders.
 - At rest it reads the last category the first series knows, so put what is measured first and the plan after it.
-- Up to four lines carry name and value at their end from 30rem on; below that, and for bars, they stand above the plot.
+- Up to four lines carry their name at their end from 30rem on. The values are all in one place, above the plot: beside the
+  end of a line the value of another day would be read as its last one.
 - Categories run from left to right on a right-to-left page too. Unordered names belong in a BarList.
-- Screen readers on touch have no arrow keys and may not move a custom slider: the table is their path.
 - Copying it copies `chart.ts`, `glide.ts`, `reading.ts`, `ui/focus.ts`, three more components and four stylesheets.

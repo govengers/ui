@@ -99,8 +99,26 @@ export function ticks(high: number, options: { low?: number; whole?: boolean | u
   return Array.from({ length: to - from + 1 }, (_, index) => Number(((from + index) * step).toPrecision(12)) || 0)
 }
 
-/** The indices that carry an axis label: the first and the last, and evenly spaced ones between, at most `max`. */
-export function labelled(count: number, max: number): number[] {
+/** Where a series is known for the first time and for the last; a null outside of that is not missing, there is nothing yet or no more. */
+export function spanOf(series: ChartSeries, count: number): { first: number; last: number } | undefined {
+  const known = Array.from({ length: count }, (_, index) => index).filter(index => valueAt(series, index) !== null)
+  return known.length === 0 ? undefined : { first: known[0]!, last: known.at(-1)! }
+}
+
+/** The sums of what stands on each other. One that is missing makes the sum unknown; one that has not begun yet does not. */
+export function sumsOf(series: readonly ChartSeries[], count: number): (number | null)[] {
+  const begun = series.flatMap(entry => { const span = spanOf(entry, count); return span ? [{ entry, first: span.first }] : [] })
+  return Array.from({ length: count }, (_, index) => {
+    const values = begun.filter(({ first }) => first <= index).map(({ entry }) => valueAt(entry, index))
+    return values.length === 0 || values.includes(null) ? null : values.reduce<number>((sum, value) => sum + value!, 0)
+  })
+}
+
+/**
+ * The indices that carry an axis label: the first and the last, and evenly spaced ones between, at most `max`.
+ * A `marked` one is what the chart is about: it has its label, and neighbours that would touch it go, the last one too.
+ */
+export function labelled(count: number, max: number, marked: readonly number[] = []): number[] {
   if (count <= 0 || max <= 0) return []
   if (count === 1 || max === 1) return [count - 1]
   const step = Math.ceil((count - 1) / (max - 1))
@@ -110,7 +128,8 @@ export function labelled(count: number, max: number): number[] {
     if (out.length > 1 && count - 1 - out.at(-1)! < step * 0.6) out.pop()
     out.push(count - 1)
   }
-  return out
+  const kept = marked.filter((index, at) => index >= 0 && index < count && !marked.slice(0, at).some(other => Math.abs(other - index) < step * 0.8))
+  return [...out.filter(index => !kept.some(mark => Math.abs(mark - index) < step * 0.8)), ...kept].sort((a, b) => a - b)
 }
 
 /** How many labels of `characters` fit into `rem` at the smallest text size, with a gap between them. */

@@ -43,7 +43,7 @@ test('the month that runs is told with its own link, and is not in the line', as
   expect(text(now)).toContain(euro(running.revenue, 0))
   expect(text(now)).toContain(euro(months[0]!.revenue, 0))
   expect(decodeURIComponent(hrefs(now)[0]!)).toBe(`/orders?status=paid,shipped&t=${running.from}..${running.to}`)
-  expect(view.root.querySelector('[role="slider"]')!.getAttribute('aria-valuemax')).toBe('12')
+  expect(view.root.querySelector('input[type="range"]')!.getAttribute('max')).toBe('12')
 })
 
 test('both columns add up to their last line: the one longest late first, the largest customer first', async () => {
@@ -125,7 +125,7 @@ test('when nothing comes at all the page says it once, and one Retry brings ever
   retry!.click()
   await settle(8)
   await nextTick()
-  expect(root.querySelector('.ui-chart [role="slider"]')).not.toBeNull()
+  expect(root.querySelector('.ui-chart input[type="range"]')).not.toBeNull()
   expect(root.querySelectorAll('.entry').length).toBeGreaterThan(6)
   expect(root.querySelectorAll('.ui-bar-list__row')).toHaveLength(8)
   expect(retries(root)).toHaveLength(0)
@@ -152,6 +152,6 @@ test('a read that fails alone says so in the place of its block, and its own Ret
   retry.click()
   await settle(8)
   await nextTick()
-  expect(root.querySelector('.ui-chart [role="slider"]')).not.toBeNull()
+  expect(root.querySelector('.ui-chart input[type="range"]')).not.toBeNull()
   expect(root.querySelector('.ui-chart')!.contains(document.activeElement)).toBe(true)
 })

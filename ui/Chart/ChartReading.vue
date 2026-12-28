@@ -76,7 +76,7 @@ button.ui-chart__name[aria-pressed="true"] b { color: inherit; }
 /* The total of the period leads: the value of one month beside it would be read as a part of the same sentence. */
 .ui-chart[data-resting] .ui-chart__list li:not([data-level]) b { visibility: hidden; }
 /* Names stand at the lines where there is room. */
-@container (min-width: 30rem) { .ui-chart__list [data-level] { display: none; } .ui-chart[data-named] .ui-chart__list { display: none; } }
+@container (min-width: 30rem) { .ui-chart__list [data-level] { display: none; } .ui-chart[data-named][data-resting] .ui-chart__list { visibility: hidden; } }
 
 @media (forced-colors: active) {
   button.ui-chart__name[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }

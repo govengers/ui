@@ -30,11 +30,18 @@
 .ui-chart__y { display: flex; flex-direction: column-reverse; justify-content: space-between; text-align: end; white-space: nowrap; }
 .ui-chart__y span { display: flex; align-items: center; justify-content: flex-end; height: 0; padding-inline-end: var(--ui-space-3); }
 
-.ui-chart__plot { container-type: inline-size; position: relative; grid-column: 2; height: var(--ui-chart-plot-h); touch-action: pan-y; cursor: crosshair; }
-.ui-chart[data-pick] .ui-chart__plot { cursor: pointer; }
+.ui-chart__plot { container-type: inline-size; position: relative; grid-column: 2; height: var(--ui-chart-plot-h); }
+/* The slider lies over the marks and is seen only by its ring: its thumb is as wide as the band of a category, so
+   the browser takes a press to the same one as Chart does. */
+.ui-chart__slider { appearance: none; position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: none; touch-action: pan-y; cursor: crosshair; }
+.ui-chart__slider::-webkit-slider-runnable-track { height: 100%; }
+.ui-chart__slider::-webkit-slider-thumb { appearance: none; width: var(--ui-chart-thumb); height: 100%; background: none; }
+.ui-chart__slider::-moz-range-track { height: 100%; background: none; }
+.ui-chart__slider::-moz-range-thumb { width: var(--ui-chart-thumb); height: 100%; border: 0; border-radius: 0; background: none; }
+.ui-chart[data-pick] .ui-chart__slider { cursor: pointer; }
 /* A tap gives the plot the focus so that the reading stays; the ring is for keys. */
-.ui-chart__plot[data-touched] { outline: none; }
-.ui-chart__plot:focus-visible:not([data-touched]) { outline-offset: var(--ui-space-1); border-radius: 1px; }
+.ui-chart__slider[data-touched] { outline: none; }
+.ui-chart__slider:focus-visible:not([data-touched]) { outline-offset: var(--ui-space-1); border-radius: 1px; }
 .ui-chart__grid { position: absolute; inset-inline: 0; border-top: 1px solid var(--ui-chart-grid); transform: translateY(50%); }
 .ui-chart__grid[data-zero] { border-color: var(--ui-border-strong); }
 .ui-chart__cursor { position: absolute; inset-block: 0; border-left: 1px solid var(--ui-ink-2); transform: translateX(-50%); }
@@ -64,9 +71,6 @@
 .ui-chart__ends { position: relative; grid-column: 3; display: grid; margin-inline-start: var(--ui-space-4); color: var(--ui-ink-2); }
 .ui-chart__end { position: relative; grid-area: 1 / 1; display: flex; align-items: baseline; gap: var(--ui-space-1); height: 1lh; white-space: nowrap; transform: translateY(-50%); }
 .ui-chart__end b { margin-inline-start: auto; padding-inline-start: var(--ui-space-2); color: var(--ui-ink); font-weight: var(--ui-weight-semibold); text-align: end; }
-
-/* The total of the period leads (ChartReading.vue). */
-.ui-chart[data-resting] .ui-chart__end [style] { visibility: hidden; }
 
 .ui-chart__x { position: relative; grid-column: 2; height: 1lh; margin-top: var(--ui-space-2); }
 .ui-chart__x span { position: absolute; display: none; white-space: nowrap; transform: translateX(-50%); }
