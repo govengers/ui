@@ -97,6 +97,9 @@ function show(index: number): void {
   void nextTick(() => {
     const element = root.value?.querySelector<HTMLElement>(`[data-change="${index}"]`)
     if (!element) return
+    // N and P pressed in the list: its focus goes along, or the arrows would begin at another change.
+    const list = root.value!.querySelector('.ui-diff-list')
+    if (list?.contains(document.activeElement)) list.querySelectorAll('button')[index]?.focus({ preventScroll: true })
     const calm = getComputedStyle(element).getPropertyValue('--ui-motion').trim() === '0'
     element.scrollIntoView({ block: element.offsetHeight > window.innerHeight / 2 ? 'start' : 'nearest', behavior: calm ? 'auto' : 'smooth' })
   })
@@ -154,7 +157,7 @@ defineExpose({ show, step, current, unseen })
 
     <div v-else class="ui-diff__body" :data-listed="listed || undefined">
       <div class="ui-diff__text" :data-split="split || undefined">
-        <div v-if="beforeLabel || afterLabel" class="ui-diff__labels" :data-split="split || undefined">
+        <div class="ui-diff__labels" :data-split="split || undefined">
           <span>{{ beforeLabel ?? t('ui.diffBefore') }}</span><Icon v-if="!split" name="arrow-right" size="sm" class="ui-diff__to" /><span>{{ afterLabel ?? t('ui.diffAfter') }}</span>
         </div>
         <template v-for="(part, index) in parts" :key="index">
@@ -173,7 +176,7 @@ defineExpose({ show, step, current, unseen })
           </template>
         </template>
       </div>
-      <div v-if="narrow && changes.length > 1" class="ui-diff__bar"><DiffSteps :changes="changes" :at="at" named @step="step" /></div>
+      <div v-if="narrow" class="ui-diff__bar"><DiffSteps :changes="changes" :at="at" named @step="step" /></div>
       <aside v-if="listed" class="ui-diff__list" :aria-label="t('ui.diffSteps')">
         <DiffList :changes="changes" :at="at" :seen="seen" @show="show" />
         <footer class="ui-diff__foot"><DiffSteps :changes="changes" :at="at" @step="step" /><span class="ui-diff__seen">{{ t('ui.diffSeen', { n: changes.filter(({ id }) => seen.includes(id)).length, total: changes.length }) }}</span></footer>

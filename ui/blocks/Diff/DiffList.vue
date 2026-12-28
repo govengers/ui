@@ -55,9 +55,9 @@ function onKeydown(event: KeyboardEvent): void {
 @media (hover: hover) { .ui-diff-list__change:hover { background: var(--ui-surface-2); } }
 .ui-diff-list__change[aria-current] { background: var(--ui-selected); color: var(--ui-on-selected); }
 .ui-diff-list__title { font-weight: var(--ui-weight-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ui-diff-list__words { display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-3); grid-column: 1; min-width: 0; color: var(--ui-muted); }
+.ui-diff-list__words { display: grid; grid-column: 1; min-width: 0; color: var(--ui-muted); }
 .ui-diff-list__place { min-width: 0; overflow-wrap: anywhere; }
-.ui-diff-list__note { grid-column: 1; color: var(--ui-ink-2); }
+.ui-diff-list__note { grid-column: 1; }
 .ui-diff-list__change[aria-current] :is(.ui-diff-list__words, .ui-diff-list__note) { color: inherit; }
 .ui-diff-list__seen { grid-area: 1 / 2; align-self: center; color: var(--ui-muted); }
 </style>

@@ -108,6 +108,33 @@ test('a narrow place shows one text, whatever was chosen, with the steps under i
   expect(root.querySelector('.ui-diff__bar')!.textContent).toContain('1 of 3, Rent')
 })
 
+test('one change alone is shown and seen by its one button', async () => {
+  width = 380
+  const seen = ref<readonly string[]>([])
+  const { root } = mount(Diff, () => ({ before: 'Pay in 30 days.', after: 'Pay in 14 days.', seen: seen.value, 'onUpdate:seen': (ids: string[]) => { seen.value = ids } }))
+  await settle()
+  expect(root.querySelectorAll('.ui-diff__bar button')).toHaveLength(1)
+  press(root, 'Show the change')
+  await settle()
+  expect(seen.value).toHaveLength(1)
+  expect(root.querySelector('.ui-diff__labels')!.textContent).toBe('BeforeAfter')
+})
+
+test('N in the list takes its focus along, so that the arrows go on from there', async () => {
+  const { root } = mount(Diff, () => ({ before, after }))
+  await settle()
+  const [rent, term, option] = root.querySelectorAll<HTMLElement>('ol button')
+  rent!.focus()
+  rent!.click()
+  await settle()
+  key(rent!, 'n')
+  await settle()
+  expect(document.activeElement).toBe(term!)
+  key(term!, 'ArrowDown')
+  await settle()
+  expect([document.activeElement, current(root)]).toEqual([option!, 'Option'])
+})
+
 test('lines have numbers and signs, and what stayed far from a change opens on a press', async () => {
   const asked: DiffRow[] = []
   const { root } = mount(Diff, () => ({ kind: 'lines', before: lines('old value'), after: lines('new value'), commentable: true, onComment: (row: DiffRow) => asked.push(row) }), { under: ({ row }: { row: DiffRow }) => (row.kind === 'changed' ? 'a word on it' : undefined) })
@@ -241,7 +268,7 @@ test('fields: the changed ones with both values, a long text by its words, the r
   const rows = (): string[] => [...root.querySelectorAll('[role="row"]')].slice(1).map((row) => row.textContent!)
   expect(rows()).toEqual([
     'Total18,400.0019,136.00+736.00',
-    'NoteUnload at gate Removed: 4Added: 6, the ramp at gate 3 is closed until the end of the month.',
+    `Note${note(4).replace('4', 'Removed: 4')}${note(6).replace('6', 'Added: 6')}`,
     'ReferenceemptyPO 2026-1187',
   ])
   const more = [...root.querySelectorAll('button')].find((button) => button.textContent === '1 field stayed the same')!
@@ -251,7 +278,7 @@ test('fields: the changed ones with both values, a long text by its words, the r
   expect(more.getAttribute('aria-expanded')).toBe('true')
 })
 
-test('fields: no fields is no result, all alike can be opened, and another record starts closed', async () => {
+test('fields: no fields is no result, and all alike can be opened, also while a value changes', async () => {
   const fields = ref<DiffField[]>([])
   const { root } = mount(DiffFields, () => ({ fields: fields.value }))
   await settle()
@@ -262,9 +289,16 @@ test('fields: no fields is no result, all alike can be opened, and another recor
   root.querySelector('button')!.click()
   await settle()
   expect([...root.querySelectorAll('[role="cell"]')].map((cell) => cell.textContent)).toEqual(['Brandt', 'Brandt'])
-  fields.value = [{ key: 'seller', label: 'Seller', before: 'Ryborg', after: 'Ryborg' }]
+  fields.value = [...fields.value, { key: 'reference', label: 'Reference', before: null, after: ' ' }]
   await settle()
-  expect(root.querySelector('[role="table"]')).toBeNull()
+  expect([...root.querySelectorAll('[role="cell"]')].map((cell) => cell.textContent)).toEqual(['Brandt', 'Brandt', 'empty', 'empty'])
+})
+
+test('fields: a difference that was given is one, also where both values look alike', async () => {
+  const { root } = mount(DiffFields, () => ({ fields: [{ key: 'price', label: 'Price', before: '1.00', after: '1.00', change: '+0.004', tone: 'warning' }] }))
+  await settle()
+  expect(root.textContent).not.toContain('Nothing changed')
+  expect(root.querySelector('[data-tone="warning"]')!.textContent).toBe('+0.004')
 })
 
 test('fields: a narrow place keeps the names of both sides, and both values of a row that is the same', async () => {

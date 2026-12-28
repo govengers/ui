@@ -1,23 +1,24 @@
 <script setup lang="ts">
 // DiffFields: where two records differ, field by field: the one value and the other. What is the same is
-// one line that opens. A long text shows its words instead of two walls of it. No colour says which of the
+// one line that opens. In a long text the words that are other ones are marked. No colour says which of the
 // two is right: only the page knows, and says so with the `tone` of a difference.
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { diffWords, likeness } from './diff'
 import DiffWords from './DiffWords.vue'
 
-export interface DiffField {
+export type DiffField = {
   key: string
   label: string
   /** As it is shown: formatted by the page. Empty where there was nothing. */
   before: string | null
   after: string | null
-  /** What the change comes to: "+735.28", "2 years longer". */
-  change?: string | undefined
-  /** What the page thinks of the change: over the tolerance, in our favour. Its words say it, too. */
+} & ({
+  /** What the difference comes to: "+735.28", "2 years longer". A field that has one differs, also where both values are rounded to the same. */
+  change: string
+  /** What the page thinks of it: over the tolerance, in our favour. The words of `change` say it, too. */
   tone?: 'danger' | 'warning' | 'success' | undefined
-}
+} | { change?: undefined; tone?: undefined })
 
 const props = defineProps<{
   fields: readonly DiffField[]
@@ -33,19 +34,18 @@ const root = useTemplateRef<HTMLElement>('root')
 const narrow = ref(false)
 const all = ref(false)
 
-/** From this length on a text is compared by its words, in one piece. */
+/** From this length on a text shows which of its words are other ones. */
 const long = 60
 const rows = computed(() => props.fields.map((field) => {
   const [before, after] = [field.before ?? '', field.after ?? '']
-  const same = before === after
-  const inOne = !same && Math.max(before.length, after.length) > long && likeness(before, after) > 0.3
-  return { ...field, values: [before, after], same, words: inOne ? diffWords(before, after) : undefined }
+  const same = before === after && !field.change
+  const byWord = before !== after && Math.max(before.length, after.length) > long && likeness(before, after) > 0.3
+  const words = byWord ? diffWords(before, after) : undefined
+  return { ...field, same, sides: [{ value: before, words: words?.filter(({ kind }) => kind !== 'added') }, { value: after, words: words?.filter(({ kind }) => kind !== 'removed') }] }
 }))
 const same = computed(() => rows.value.filter((row) => row.same))
 const shown = computed(() => (all.value ? rows.value : rows.value.filter((row) => !row.same)))
 const noted = computed(() => shown.value.some((row) => row.change !== undefined))
-/** Another record starts closed again. */
-watch(() => JSON.stringify(props.fields.map(({ key, before, after }) => [key, before, after])), () => { all.value = false })
 
 let observer: ResizeObserver | undefined
 onMounted(() => {
@@ -70,10 +70,7 @@ onBeforeUnmount(() => observer?.disconnect())
       </div>
       <div v-for="row in shown" :key="row.key" role="row" class="ui-diff-fields__row" :data-same="row.same || undefined">
         <span role="rowheader" class="ui-diff-fields__label">{{ row.label }}</span>
-        <span v-if="row.words" role="cell" aria-colspan="2" class="ui-diff-fields__long" dir="auto"><DiffWords :words="row.words" /></span>
-        <template v-else>
-          <span v-for="(value, side) in row.values" :key="side" role="cell" class="ui-diff-fields__value"><template v-if="value">{{ value }}</template><span v-else class="ui-diff-fields__none">{{ t('ui.diffEmpty') }}</span></span>
-        </template>
+        <span v-for="({ value, words }, side) in row.sides" :key="side" role="cell" class="ui-diff-fields__value" dir="auto"><DiffWords v-if="words" :words="words" /><template v-else-if="value.trim()">{{ value }}</template><span v-else class="ui-diff-fields__none">{{ t('ui.diffEmpty') }}</span></span>
         <span v-if="noted" role="cell" class="ui-diff-fields__change" :data-tone="row.tone">{{ row.change }}</span>
       </div>
     </div>
@@ -89,8 +86,7 @@ onBeforeUnmount(() => observer?.disconnect())
 .ui-diff-fields__row { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; column-gap: var(--ui-space-5); padding-block: var(--ui-space-2); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
 .ui-diff-fields__table > .ui-diff-fields__row:last-child { border-block-end: 0; }
 .ui-diff-fields__label { color: var(--ui-ink-2); }
-.ui-diff-fields__value, .ui-diff-fields__long { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
-.ui-diff-fields__long { grid-column: span 2; }
+.ui-diff-fields__value { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .ui-diff-fields__change { color: var(--ui-ink-2); text-align: end; }
 .ui-diff-fields__change[data-tone] { font-weight: var(--ui-weight-medium); }
 .ui-diff-fields__change[data-tone="danger"] { color: var(--ui-danger); }
@@ -106,7 +102,7 @@ onBeforeUnmount(() => observer?.disconnect())
 .ui-diff-fields[data-narrow] .ui-diff-fields__label { grid-row: 1; grid-column: 1; }
 .ui-diff-fields[data-narrow] .ui-diff-fields__change { grid-row: 1; grid-column: 2; }
 .ui-diff-fields[data-narrow]:not([data-noted]) .ui-diff-fields__label { grid-column: 1 / -1; }
-.ui-diff-fields[data-narrow] :is(.ui-diff-fields__value, .ui-diff-fields__long) { grid-row: 2; }
+.ui-diff-fields[data-narrow] .ui-diff-fields__value { grid-row: 2; }
 .ui-diff-fields[data-narrow] .ui-diff-fields__head { row-gap: 0; }
 
 .ui-diff-fields__more { min-height: var(--ui-control-h); margin: 0; padding: 0; border: 0; background: none; color: var(--ui-muted); font-size: var(--ui-text-sm); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }

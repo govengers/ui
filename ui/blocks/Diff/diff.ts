@@ -35,7 +35,7 @@ export interface DiffRow {
 export interface DiffChange {
   /**
    * The part and what it says: another wording of the same part is another change, and nobody has seen it yet.
-   * A part without an id is known by the lines around it.
+   * A part without an id is known by its place in the older text.
    */
   id: string
   kind: 'changed' | 'removed' | 'added'
@@ -220,45 +220,24 @@ function signOf(text: string): string {
   return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36)
 }
 
-/** What stands around a change: the nearest `wide` rows with words, up and down, in their older wording. */
-function around(rows: readonly DiffRow[], group: readonly DiffRow[], wide: number): string {
-  const said = (from: number, by: 1 | -1): string[] => {
-    const texts: string[] = []
-    for (let at = from; at >= 0 && at < rows.length && texts.length < wide; at += by) {
-      const text = (rows[at]!.before ?? rows[at]!.after)!.text.trim()
-      if (text !== '') texts.push(text)
-    }
-    return texts
-  }
-  return [...said(group[0]!.index - 1, -1), '\u0003', ...said(group.at(-1)!.index + 1, 1)].join('\u0002')
-}
-
-/** Further than this nobody looks for what tells two equal changes apart. */
-const widest = 64
-
 /**
  * The names of the changes. A page keeps them for "I have looked at this", so a name never passes from one
- * change to another: where the same edit stands in several places, what is around it is read until each
- * place is told apart, and when one of them goes, the others count as new rather than as looked at.
+ * change to another. A part without an id is known by its place in the older text, which stays while the
+ * newer one is worked on: the same edit in another place is another change.
  */
 function idsOf(rows: readonly DiffRow[], groups: readonly (readonly DiffRow[])[]): string[] {
-  const own = groups.map((group) => {
-    const part = group[0]!.after?.id ?? group[0]!.before?.id
-    return { part, said: group.map((row) => `${row.before?.text ?? '\u0000'}\u0001${row.after?.text ?? '\u0000'}`).join('\u0002') }
+  let [at, line] = [0, 0]
+  const taken = new Map<string, number>()
+  return groups.map((group) => {
+    const first = group[0]!
+    for (; at < first.index; at += 1) line = rows[at]!.beforeLine ?? line
+    const part = first.after?.id ?? first.before?.id ?? `line ${first.beforeLine ?? `after ${line}`}`
+    const id = `${part}~${signOf(group.map((row) => `${row.before?.text ?? '\u0000'}\u0001${row.after?.text ?? '\u0000'}`).join('\u0002'))}`
+    // The same paragraph came in twice at one place, under two titles.
+    const nth = (taken.get(id) ?? 0) + 1
+    taken.set(id, nth)
+    return nth === 1 ? id : `${id}~${nth}`
   })
-  const ids = own.map(({ part, said }) => (part === undefined ? '' : `${part}~${signOf(said)}`))
-  const twins = (names: readonly string[]): Map<string, number[]> => {
-    const places = new Map<string, number[]>()
-    names.forEach((name, at) => places.set(name, [...(places.get(name) ?? []), at]))
-    return places
-  }
-  let open = own.flatMap(({ part }, at) => (part === undefined ? [at] : []))
-  for (let wide = 1; open.length > 0 && wide <= widest; wide *= 4) {
-    for (const at of open) ids[at] = signOf(`${own[at]!.said}\u0004${around(rows, groups[at]!, wide)}`)
-    open = [...twins(open.map((at) => ids[at]!)).values()].filter(({ length }) => length > 1).flatMap((same) => same.map((place) => open[place]!))
-  }
-  for (const [id, places] of twins(ids)) if (places.length > 1) places.forEach((at, nth) => { ids[at] = `${id}~${nth + 1}of${places.length}` })
-  return ids
 }
 
 /** The changes: rows after each other that differ, as far as they stand under the same title. */

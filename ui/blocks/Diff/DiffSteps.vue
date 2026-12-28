@@ -25,9 +25,9 @@ const words = computed(() => {
 
 <template>
   <div class="ui-diff-steps" role="group" :aria-label="t('ui.diffSteps')">
-    <Button size="sm" :label="t('ui.diffPrevious')" :disabled="changes.length === 0" @click="emit('step', -1)"><template #icon><Icon name="arrow-up" /></template></Button>
+    <Button v-if="changes.length > 1" size="sm" :label="t('ui.diffPrevious')" @click="emit('step', -1)"><template #icon><Icon name="arrow-up" /></template></Button>
     <span class="ui-diff-steps__words">{{ words }}</span>
-    <Button size="sm" :label="t('ui.diffNext')" :disabled="changes.length === 0" @click="emit('step', 1)"><template #icon><Icon name="arrow-down" /></template></Button>
+    <Button size="sm" :label="t(changes.length > 1 ? 'ui.diffNext' : 'ui.diffShow')" @click="emit('step', 1)"><template #icon><Icon name="arrow-down" /></template></Button>
   </div>
 </template>
 

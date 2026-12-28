@@ -8,7 +8,7 @@ import Dialog from '../../Dialog/Dialog.vue'
 import Field from '../../Field/Field.vue'
 import SegmentedControl from '../../SegmentedControl/SegmentedControl.vue'
 import Textarea from '../../Textarea/Textarea.vue'
-import { quoteOf, type DiffBlock, type DiffRow } from './diff'
+import { quoteOf, type DiffBlock, type DiffChange, type DiffRow } from './diff'
 import Diff from './Diff.vue'
 import DiffFields, { type DiffField } from './DiffFields.vue'
 
@@ -32,33 +32,25 @@ const proposed: DiffBlock[] = [
   ...clause('roof', '5 Solar panels', 'The landlord may put solar panels on the roof. Work on it is announced four weeks ahead and stops no delivery.'),
 ]
 const seen = ref<readonly string[]>([])
-const lease = useTemplateRef('lease')
+const lease = useTemplateRef<InstanceType<typeof Diff>>('lease')
 /** What was decided, and which question is open about it. */
 const decision = ref<'open' | 'accepted' | 'returned'>('open')
 const asking = ref<'accept' | 'return'>()
-const quote = ref('')
-const reason = ref('')
 const refused = ref<string>()
-const skipped = ref<string[]>([])
-/** What they wrote themselves: a quote alone does not say what is wrong with it. */
-const own = computed(() => reason.value.split('\n').filter((line) => !quote.value.split('\n').includes(line)).join('').trim())
-/** The change that is open goes along, so that nobody has to say which clause is meant. A draft stays. */
+/** The button leads once every change was looked at, and before that it says what was not. */
+const skipped = computed((): string[] => lease.value?.unseen().map(({ title }) => title) ?? [])
+/** The change that is open goes along, so that nobody has to say which clause is meant; each keeps its own draft. */
+const about = ref<DiffChange>()
+const reasons = reactive<Record<string, string>>({})
+const reason = computed({ get: () => reasons[about.value?.id ?? ''] ?? '', set: (text: string) => { reasons[about.value?.id ?? ''] = text } })
 function sendBack(): void {
-  const change = lease.value?.current()
-  if (own.value === '') {
-    quote.value = change ? quoteOf(change) : ''
-    reason.value = change ? `${quote.value}\n\n` : ''
-  }
+  about.value = lease.value?.current()
   refused.value = undefined
   asking.value = 'return'
 }
 function returned(): void {
-  if (own.value === '') refused.value = quote.value === '' ? 'Write what has to change.' : 'Write under the quote what has to change.'
+  if (reason.value.trim() === '') refused.value = 'Write what has to change.'
   else [decision.value, asking.value] = ['returned', undefined]
-}
-function accept(): void {
-  skipped.value = lease.value?.unseen().map(({ title }) => title) ?? []
-  asking.value = 'accept'
 }
 
 /** What an agent is told, line by line, before and after a week of answers. */
@@ -103,26 +95,27 @@ Hand over to a person when somebody is angry or asks twice.`
 const lineOf = (row: DiffRow): string => (row.afterLine === undefined ? `old ${row.beforeLine}` : `new ${row.afterLine}`)
 const comments = reactive<Record<string, { by: string; text: string }[]>>({ 'new 9': [{ by: 'Jana Wirth', text: '30 EUR is most of our glassware. Is that on purpose?' }] })
 const writing = ref<string>()
-const draft = ref('')
+const drafts = reactive<Record<string, string>>({})
+const draft = computed({ get: () => drafts[writing.value ?? ''] ?? '', set: (text: string) => { drafts[writing.value ?? ''] = text } })
 const lines = useTemplateRef('lines')
 function write(row: DiffRow): void {
-  if (writing.value !== lineOf(row)) draft.value = ''
   writing.value = lineOf(row)
   void nextTick(() => lines.value?.querySelector('textarea')?.focus())
 }
 function say(): void {
   if (draft.value.trim() === '') return
   ;(comments[writing.value!] ??= []).push({ by: 'You', text: draft.value.trim() })
+  draft.value = ''
   writing.value = undefined
 }
 
 const invoice: DiffField[] = [
-  { key: 'total', label: 'Total', before: '18,427.63 EUR', after: '19,162.91 EUR', change: '+735.28', tone: 'danger' },
-  { key: 'quantity', label: 'Pallets', before: '24', after: '22', change: '2 missing', tone: 'danger' },
+  { key: 'total', label: 'Total', before: '18,427.63 EUR', after: '19,162.91 EUR', change: '+735.28 (4.0 %)', tone: 'danger' },
+  { key: 'quantity', label: 'Pallets', before: '24', after: '22', change: '2 fewer', tone: 'warning' },
   { key: 'due', label: 'Due', before: '14.12.2026', after: '30.11.2026', change: '14 days earlier', tone: 'warning' },
-  { key: 'reference', label: 'Your reference', before: null, after: 'PO 2026-1187' },
+  { key: 'reference', label: 'Your reference', before: null, after: 'PO 2026-1187', change: 'now given' },
   { key: 'discount', label: 'Early payment', before: '2 % within 10 days', after: null, change: 'no discount', tone: 'warning' },
-  { key: 'note', label: 'Delivery note', before: 'Unload at gate 4, the ramp at gate 3 is closed until the end of November.', after: 'Unload at gate 6, the ramp at gate 3 is closed until the middle of December.' },
+  { key: 'note', label: 'Delivery note', before: 'Unload at gate 4, the ramp at gate 3 is closed until the end of November.', after: 'Unload at gate 6, the ramp at gate 3 is closed until the middle of December.', change: 'other gate' },
   { key: 'seller', label: 'Seller', before: 'Brandt Packaging', after: 'Brandt Packaging' },
   { key: 'iban', label: 'IBAN', before: 'DE02 1203 0000 0000 2020 51', after: 'DE02 1203 0000 0000 2020 51' },
   { key: 'terms', label: 'Terms', before: 'Delivered at place', after: 'Delivered at place' },
@@ -152,7 +145,7 @@ const both = ref(false)
     <h2>Read what changed in a contract and decide</h2>
     <Diff ref="lease" v-model:seen="seen" title="Warehouse lease" :before="signed" :after="proposed" before-label="Version 3, signed 18.02.2025" after-label="Version 4, proposed 09.12.2026">
       <template #actions>
-        <template v-if="decision === 'open'"><Button size="sm" @click="sendBack">Send back</Button><Button size="sm" variant="primary" @click="accept">Accept version 4</Button></template>
+        <template v-if="decision === 'open'"><Button size="sm" @click="sendBack">Send back</Button><Button size="sm" :variant="skipped.length === 0 ? 'primary' : 'secondary'" @click="asking = 'accept'">Accept version 4</Button></template>
         <template v-else><Badge :variant="decision === 'accepted' ? 'success' : 'warning'">{{ decision === 'accepted' ? 'Accepted' : 'Sent back' }}</Badge><Button size="sm" variant="ghost" @click="decision = 'open'">Undo</Button></template>
       </template>
     </Diff>
@@ -162,7 +155,10 @@ const both = ref(false)
       <template #actions><Button @click="asking = undefined">Cancel</Button><Button variant="primary" @click="decision = 'accepted'; asking = undefined">Accept version 4</Button></template>
     </Dialog>
     <Dialog :model-value="asking === 'return'" title="Send version 4 back" @update:model-value="asking = undefined">
-      <Field label="What has to change" hint="The landlord reads this." :error="refused"><Textarea v-model="reason" name="reason" :rows="8" @update:model-value="refused = undefined" /></Field>
+      <div class="return">
+        <blockquote v-if="about">{{ quoteOf(about).replaceAll('\n> ', '\n') }}</blockquote>
+        <Field label="What has to change" hint="The landlord reads this." :error="refused"><Textarea v-model="reason" name="reason" :rows="4" @update:model-value="refused = undefined" /></Field>
+      </div>
       <template #actions><Button @click="asking = undefined">Cancel</Button><Button variant="primary" @click="returned">Send back</Button></template>
     </Dialog>
   </section>
@@ -209,6 +205,8 @@ const both = ref(false)
 <style scoped>
 .thread { display: grid; gap: var(--ui-space-2); padding: var(--ui-space-3) var(--ui-space-4); border-block: var(--ui-border-width) solid var(--ui-divider); font-size: var(--ui-text-sm); }
 .thread form { display: grid; gap: var(--ui-space-2); max-width: var(--ui-measure); }
+.return { display: grid; gap: var(--ui-space-4); }
+.return blockquote { margin: 0; padding: var(--ui-space-3) var(--ui-space-4); border-radius: var(--ui-radius-control); background: var(--ui-surface-2); color: var(--ui-ink-2); font-size: var(--ui-text-sm); white-space: pre-line; }
 .buttons { display: flex; gap: var(--ui-space-2); }
 .narrow { max-width: 24rem; }
 .state { margin-block-start: var(--ui-space-4); }

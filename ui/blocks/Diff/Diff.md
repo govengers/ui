@@ -57,7 +57,7 @@ thumb. `DiffFields` does the same for a record: the old value, the new one, what
 | `loading` | `boolean` | `false` | |
 | `error` | `string` | - | why it did not load, in words |
 | `v-model:layout` | `'split' \| 'unified'` | `split` | what the person chose; under 640 px it is always one text |
-| `v-model:seen` | `string[]` | `[]` | the ids of the changes that were looked at. An id is made of the part and its words, or, without ids, of the words and the lines around them: a clause that gets another wording has not been seen, one that stays has, also after a reload if the page keeps the list. Where two equal changes cannot be told apart and one goes, the other counts as not seen |
+| `v-model:seen` | `string[]` | `[]` | the ids of the changes that were looked at. An id is made of the part and its words, or, without ids, of its place in the older text and its words: a clause that gets another wording has not been seen, one that stays has, also after a reload if the page keeps the list. The same edit in another place is another change |
 
 `DiffBlock`: `id`, `text`, `title` (the name in the list, "2 Rent"), `heading`, `note` (what the change
 comes to, under its name in the list: "+736.00 a month"). Give both versions of a
@@ -67,7 +67,8 @@ their words.
 `DiffFields` takes `fields` (`key`, `label`, `before`, `after`, `change`, `tone`), `beforeLabel`, `afterLabel`
 and `label`. Values come formatted. Equal fields are one line that opens, also when all of them are equal. The two
 values have no colour: which side is right, and whether a difference is bad, is the page's to say, in the words
-of `change` ("2 missing") and with `tone` (`danger`, `warning`, `success`).
+of `change` ("2 fewer") and with a `tone` for them (`danger`, `warning`, `success`). A field with a `change` differs,
+also where both values are rounded to the same. For another record give it a `key`, so that it starts closed.
 
 ## Events
 
@@ -114,7 +115,7 @@ the list, counted from 0.
 
 ## Messages
 
-`ui.diffSteps`, `ui.diffPrevious`, `ui.diffNext`, `ui.diffChanges`, `ui.positionOf`, `ui.diffSeen`,
+`ui.diffSteps`, `ui.diffPrevious`, `ui.diffNext`, `ui.diffShow`, `ui.diffChanges`, `ui.positionOf`, `ui.diffSeen`,
 `ui.diffWasSeen`, `ui.diffLayout`, `ui.diffSplit`, `ui.diffUnified`, `ui.diffBefore`, `ui.diffAfter`,
 `ui.diffRemoved`, `ui.diffAdded`, `ui.diffReworded`, `ui.diffNotYet`, `ui.diffGone`, `ui.diffLine`,
 `ui.diffLinesAdded`, `ui.diffLinesRemoved`, `ui.diffFoldLines`, `ui.diffFold`, `ui.diffComment`,

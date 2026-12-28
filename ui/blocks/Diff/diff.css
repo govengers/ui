@@ -53,5 +53,6 @@
 .ui-diff__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-3); padding-inline: var(--ui-space-3); }
 .ui-diff__seen { color: var(--ui-muted); font-size: var(--ui-text-xs); white-space: nowrap; }
 
-/* Within reach of the thumb, over the text. */
-.ui-diff__bar { position: sticky; inset-block-end: calc(max(0px, var(--ui-sticky-bottom)) + var(--ui-space-3)); z-index: var(--ui-z-sticky); width: fit-content; max-width: 100%; margin: var(--ui-space-4) auto 0; padding: var(--ui-space-1); border: var(--ui-border-width) solid var(--ui-raised-line); border-radius: var(--ui-radius-card); background: var(--ui-raised); box-shadow: var(--ui-shadow-lg); }
+/* Within reach of the thumb: the lower edge of the text, from side to side, so that no words stand beside it. */
+.ui-diff__bar { position: sticky; inset-block-end: max(0px, var(--ui-sticky-bottom)); z-index: var(--ui-z-sticky); margin: var(--ui-space-4) calc(-1 * var(--ui-space-2)) 0; padding: var(--ui-space-2) max(var(--ui-space-2), env(safe-area-inset-right)) max(var(--ui-space-2), env(safe-area-inset-bottom)) max(var(--ui-space-2), env(safe-area-inset-left)); border-block-start: var(--ui-border-width) solid var(--ui-raised-line); background: var(--ui-raised); }
+.ui-diff__bar > :deep(.ui-diff-steps) { justify-content: space-between; }
