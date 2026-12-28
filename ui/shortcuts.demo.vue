@@ -73,7 +73,7 @@ const sheet = ref(false)
         <Input v-model="search" type="search" name="bills" placeholder="Number, supplier" aria-label="Search invoices" />
         <ul ref="list" class="list">
           <li v-for="one in found" :key="one.id">
-            <button type="button" class="row" :aria-current="one.id === bill?.id" @click="show(one.id)">
+            <button type="button" class="row" :aria-current="one.id === bill?.id" :tabindex="one.id === bill?.id ? 0 : -1" @focus="current = one.id" @click="show(one.id)">
               <span class="who">{{ one.from }}<span class="muted">{{ one.id }}</span></span>
               <span class="sum">{{ formatCurrency(one.amount, locale, 'EUR') }}<Badge v-if="one.state !== 'open'" size="sm" :variant="one.state === 'approved' ? 'success' : 'warning'">{{ one.state }}</Badge></span>
             </button>

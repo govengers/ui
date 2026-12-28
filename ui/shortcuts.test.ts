@@ -179,6 +179,23 @@ describe('two keys after each other', () => {
     press('i')
     expect(ran).toEqual(['g t', 'g i', 'i'])
   })
+  test('begun in one part of the page they do not end in another, that came meanwhile', async () => {
+    ran = []
+    const at = ref('one')
+    const View = defineComponent((props: { name: string }) => {
+      useShortcuts(props.name, [{ keys: 'g i', label: props.name, run: () => void ran.push(props.name) }])
+      return () => h('p', props.name)
+    }, { props: ['name'] })
+    view = mount(defineComponent(() => () => h(View, { key: at.value, name: at.value })))
+    press('g')
+    at.value = 'two'
+    await nextTick()
+    press('i')
+    expect(ran).toEqual([])
+    press('g')
+    press('i')
+    expect(ran).toEqual(['two'])
+  })
   test('a second key that belongs to nothing means what it means alone', () => {
     page(does('g i', 'j'))
     press('g')
@@ -207,6 +224,40 @@ describe('where two answer to the same key', () => {
     press('e')
     expect(ran).toEqual(['inner', 'outer', 'later'])
   })
+})
+
+test('turned off in the inner part, a key goes on to the wider one: Escape unticks, then closes', () => {
+  ran = []
+  const ticked = ref(true)
+  view = mount(defineComponent(() => {
+    const list = ref<HTMLElement | null>(null)
+    useShortcuts('Page', [{ keys: 'escape', label: 'Close', run: () => void ran.push('close') }])
+    useShortcuts('List', () => [{ keys: 'escape', label: 'Untick', run: () => { ran.push('untick'); ticked.value = false }, when: ticked.value }], { scope: list })
+    return () => h('ul', { ref: list }, h('button', 'Invoice'))
+  }))
+  press('Escape', {}, view.root.querySelector('button')!)
+  press('Escape', {}, view.root.querySelector('button')!)
+  expect(ran).toEqual(['untick', 'close'])
+})
+
+test('F2 and Shift F2 are two keys, whichever came first', () => {
+  for (const keys of [['f2', 'shift+f2'], ['shift+f2', 'f2']] as const) {
+    page(does(...keys))
+    press('F2')
+    press('F2', { shiftKey: true })
+    expect(ran).toEqual(['f2', 'shift+f2'])
+    view!.unmount()
+  }
+})
+
+test('a list to choose from in a panel keeps its letters from the part of the page around it', () => {
+  ran = []
+  view = mount(defineComponent(() => {
+    const pane = ref<HTMLElement | null>(null)
+    useShortcuts('Pane', does('j'), { scope: pane })
+    return () => h('section', { ref: pane }, h('div', { popover: 'manual' }, h('ul', { role: 'listbox', tabindex: 0 })))
+  }))
+  expect([press('j', {}, view.root.querySelector('ul')!), ran]).toEqual([false, []])
 })
 
 test('under an open dialog the page is silent; what stands in the dialog is not', async () => {

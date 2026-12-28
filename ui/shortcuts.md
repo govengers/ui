@@ -44,8 +44,8 @@ Do not load:
 
 ## useShortcuts
 
-`useShortcuts(group, list, { scope?, overModals?, listed?, within? })`: `group` is the heading in the overview, `list` an array or
-a function that gives one. `scope` is a template ref: the keys work only while the focus is inside it.
+`useShortcuts(group, list, { scope?, overModals?, listed?, within? })`: `group` is the heading in the overview: name the place where the keys work,
+because the overview says no more about a `scope`. `list` is an array or a function that gives one. `scope` is a template ref: the keys work only while the focus is inside it.
 `overModals` keeps them alive under an open dialog, for what is not about the page behind it. `listed: false`
 keeps them out of the overview: the same keys with a wider `scope`, which stand there already.
 `within` is an element in the dialog the component opens, where its keys have to work while that is open.
@@ -55,7 +55,7 @@ keeps them out of the overview: the same keys with a wider `scope`, which stand 
 | `keys` | one notation, or several that do the same |
 | `label` | what it does: "Approve" |
 | `run(event)` | the same function the button calls |
-| `when` | nothing happens while it is false, and the key goes to the browser |
+| `when` | while it is false this one does not answer; the key goes on to a wider part of the page that has a use for it (Escape unticks, then closes), else to the browser |
 | `repeat` | runs on while the key is held: going down a list |
 | `inFields` | works while somebody types; only for keys that write nothing |
 
@@ -83,19 +83,22 @@ useShortcuts(() => t('approvals.title'), () => [
 - In a field, unless `inFields`; while an input method composes; when a piece on the page used it already.
 - Under an open modal, except for what is registered by a component inside it, with a `scope`
   inside it, or with `overModals`. In a dialog that is closed or on its way out nothing answers, and nothing of it is listed.
+  A component whose root is the `<dialog>` itself is the exception, for its key may be the one that opens it: keys that belong
+  inside get a `scope` there.
 - Enter and Space on a focused button or link, arrows on radios and sliders, letters in a menu or a list of
-  choices (a `scope` on that list wins).
+  choices (a `scope` on that list or around it wins, unless the list is in a panel that opened over it).
 - Letters, digits and signs on their own, also with Shift and in pairs, while the person has turned them off. Those with Ctrl,
   Cmd or Alt, arrows, Enter and F keys stay.
 
-Where two answer to one key, the inner `scope` wins, then the one that came later.
+Where two answer to one key, the inner `scope` wins, then the one that came later. The overview shows both. A pair is finished only
+by the component it was begun in.
 
 ## More functions
 
 | Name | What |
 |------|------|
 | `singleKeys` | a writable ref: letters and signs on their own, on or off, kept in this browser |
-| `ariaKeys(keys)` | for `aria-keyshortcuts` on the control that does the same; undefined while such keys are turned off |
+| `ariaKeys(keys)` | for `aria-keyshortcuts` on the control that does the same; undefined while such keys are turned off, and for a pair, which it cannot say: [Kbd](Kbd/Kbd.md) with `hint` is read then |
 | `shortcuts` | all groups as they are now |
 | `worksNow(keys)`, `keyName(key, t)`, `pressesOf(keys)` | for pieces that draw keys, as [Kbd](Kbd/Kbd.md) does |
 

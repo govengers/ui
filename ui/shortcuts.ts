@@ -25,7 +25,7 @@ export type Shortcut = {
   /** What it does, as the overview shows it: "Approve". */
   label: string
   run: (event: KeyboardEvent) => void
-  /** Nothing happens while it is false, and the key goes to the browser. The overview shows it all the same. */
+  /** While it is false this one does not answer: the key goes on to a wider part of the page that has a use for it (Escape unticks, then closes), else to the browser. The overview shows it all the same. */
   when?: boolean | undefined
   /** Runs again and again while the key is held: going down a list. */
   repeat?: boolean | undefined
@@ -164,7 +164,7 @@ function matches({ modifiers, key }: Pressed, name: string, event: KeyboardEvent
   if (ctrl !== (wants('ctrl') || (wants('mod') && !isApple())) || event.metaKey !== (wants('mod') && isApple())) return false
   // Shift and Alt are how some layouts make a sign, and Shift how a French one makes a digit.
   if (alt !== wants('alt') && !(alt && isSign(key))) return false
-  return event.shiftKey === wants('shift') || isSign(key) || /\d/.test(key)
+  return event.shiftKey === wants('shift') || isSign(key) || /^\d$/.test(key)
 }
 
 const noText = ['button', 'checkbox', 'color', 'file', 'image', 'radio', 'range', 'reset', 'submit']
@@ -184,7 +184,7 @@ function isField(target: Element): boolean {
   return target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement || target.closest('[contenteditable]:not([contenteditable="false"])') !== null
 }
 
-interface Found { shortcut: Shortcut; scope: Element | null; presses: Pressed[] }
+interface Found { entry: Entry; shortcut: Shortcut; scope: Element | null; presses: Pressed[] }
 
 /** All that could be meant here: turned on, in reach of the focus, not under a dialog. */
 function* inReach(target: Element): Generator<Found> {
@@ -197,40 +197,42 @@ function* inReach(target: Element): Generator<Found> {
     for (const shortcut of toValue(entry.list)) {
       if (shortcut.when === false || (field && !shortcut.inFields)) continue
       for (const keys of [shortcut.keys].flat() as Keys[]) {
-        if (worksNow(keys)) yield { shortcut, scope, presses: pressesOf(keys) }
+        if (worksNow(keys)) yield { entry, shortcut, scope, presses: pressesOf(keys) }
       }
     }
   }
 }
 
-/** The first half of `'g t'`, and until when the second one counts. */
-let begun: { name: string; timer: ReturnType<typeof setTimeout> } | undefined
+/** The first half of `'g t'`, whose it can be, and until when the second one counts. */
+let begun: { name: string; by: Entry[]; timer: ReturnType<typeof setTimeout> } | undefined
 const pause = 1000
 
-function begin(name: string | undefined): void {
+function begin(name?: string, by: Entry[] = []): void {
   clearTimeout(begun?.timer)
-  begun = name === undefined ? undefined : { name, timer: setTimeout(() => (begun = undefined), pause) }
+  begun = name === undefined ? undefined : { name, by, timer: setTimeout(() => (begun = undefined), pause) }
 }
+
+/** The inner scope first, then the later one. */
+const best = (found: Found[]): Found | undefined => found.reduce<Found | undefined>((one, other) => (!one || !one.scope || (other.scope !== null && one.scope.contains(other.scope)) ? other : one), undefined)
 
 function find(target: Element, event: KeyboardEvent): Found | 'begun' | undefined {
   const all = [...inReach(target)]
-  // The inner scope first, then the later one.
-  const best = (found: Found[]): Found | undefined => found.reduce<Found | undefined>((one, other) => (!one || !one.scope || (other.scope !== null && one.scope.contains(other.scope)) ? other : one), undefined)
   for (const name of namesOf(event)) {
     if (takes(target, name, event)) {
       // Unless the list asked for it itself: J and K in a list of choices. A menu keeps its letters, also
-      // one that stands in a row of such a list.
-      const menu = target.closest('[role="menu"], [role="menubar"]')
+      // one that stands in a row of such a list, and so does a list in a panel that lies over the page.
+      const menu = target.closest('[role="menu"], [role="menubar"], [popover]')
       const own = best(all.filter(({ scope, presses }) => scope !== null && (!menu || menu.contains(scope)) && presses.length === 1 && matches(presses[0]!, name, event) && name.length === 1))
       if (own) return own
       continue
     }
-    const second = begun && best(all.filter(({ presses }) => presses.length === 2 && presses[0]!.key === begun!.name && matches(presses[1]!, name, event)))
+    const second = begun && best(all.filter(({ entry, presses }) => presses.length === 2 && begun!.by.includes(entry) && presses[0]!.key === begun!.name && matches(presses[1]!, name, event)))
     if (second) return second
     const only = best(all.filter(({ presses }) => presses.length === 1 && matches(presses[0]!, name, event)))
     if (only) return only
-    if (all.some(({ presses }) => presses.length === 2 && matches(presses[0]!, name, event))) {
-      begin(name)
+    const pairs = all.filter(({ presses }) => presses.length === 2 && matches(presses[0]!, name, event))
+    if (pairs.length > 0) {
+      begin(name, pairs.map(({ entry }) => entry))
       return 'begun'
     }
   }
@@ -247,7 +249,7 @@ function onKeydown(event: KeyboardEvent): void {
   if (event.key === 'Escape' && panelOpen()) return
   const found = find(target, event)
   if (found === 'begun') return event.preventDefault()
-  begin(undefined)
+  begin()
   if (!found) return
   // Also when a held key does nothing more: the browser would do its own ("save page") instead.
   event.preventDefault()
