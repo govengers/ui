@@ -78,7 +78,7 @@ const remark = computed(() => remarksOn(props.setup).find((each) => each.tool.id
       <ShareBar v-if="asked && asked.all > 0" class="answers" show="bar" :label="t('agents.agent.tool.answers', { tool: tool.name })" :parts="asked.parts" />
       <span v-if="tool.note" class="note">{{ tool.note }}</span>
     </div>
-    <SegmentedControl class="mode" size="sm" :model-value="tool.mode" :options="modes" :label="tool.name" :name="`${tool.id}.mode`" data-action="setTool" @update:model-value="take($event as Mode)" />
+    <SegmentedControl class="mode" size="sm" block :model-value="tool.mode" :options="modes" :label="tool.name" :name="`${tool.id}.mode`" data-action="setTool" @update:model-value="take($event as Mode)" />
     <div v-if="tool.mode === 'alone' && tool.money" class="amount">
       <div class="sentence">
         <span aria-hidden="true">{{ t('agents.agent.tool.aloneTo') }}</span>
