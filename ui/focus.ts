@@ -37,7 +37,7 @@ export function firstStop(box: HTMLElement): HTMLElement | undefined {
 }
 
 /** Focuses it; a heading, a box or the main part takes the focus only while it holds it. `still`: the page does not scroll to it. */
-function hold(target: HTMLElement, still = false): void {
+export function hold(target: HTMLElement, still = false): void {
   if (!target.matches(controls) && !target.hasAttribute('tabindex')) {
     target.tabIndex = -1
     target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true })
