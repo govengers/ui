@@ -119,7 +119,7 @@ export const messages = {
       now: 'now',
       loadFailed: 'Could not load this record.',
       saveFailed: 'Could not save. Check the connection and try again.',
-      verificationCodeHint: 'The 6-digit code from your authenticator app.',
+      verificationCodeHint: 'The {n}-digit code from your authenticator app.',
       maxFileSize: 'up to {max} per file',
       removeFile: 'Remove {name}',
       removeFailed: 'Could not remove {name}. Try again.',
@@ -186,6 +186,7 @@ export const messages = {
       useAuthenticator: 'Use the authenticator app',
       wrongCredentials: 'Name, email or password is wrong.',
       wrongCode: 'That code is not valid. Try the newest one.',
+      wrongBackupCode: 'That backup code is wrong or used already. Try another one.',
       loginExpired: 'The sign-in took too long. Start again.',
       totpSetupRequired: 'Set up two-factor authentication before you sign in.',
       devLogin: 'Development sign-in',
@@ -296,6 +297,8 @@ export const messages = {
       fieldLong: 'At most {n} characters.',
       fieldPattern: 'This does not have the expected form.',
       fieldTaken: 'This is taken already. Use another one.',
+      fieldTaken: 'This is taken already.',
+      fieldRefused: 'This was not accepted. Check it and try again.',
       // AppShell, Breadcrumb, PageHeader, ActionBar
       account: 'Account',
       // shortcuts, Kbd, ShortcutSheet (keyCtrl stands above)
@@ -970,7 +973,7 @@ export const messages = {
       loginCode: 'Enter your code',
       loginAs: 'Signing in as',
       loginNotYou: 'Not you?',
-      codeDigits: 'The code has 6 digits.',
+      codeDigits: 'The code has {n} digits.',
       loginLocked: 'This account is locked. Ask whoever manages the accounts here.',
       loginRefused: 'This sign-in was refused. Check what you entered and try again.',
       // UpdateHint
@@ -998,6 +1001,7 @@ export const messages = {
       // DevLogin
       devLoginFailed: 'The users could not be loaded. Is the server running?',
       devLoginFind: 'Find one of {n} users',
+      devLoginEnter: 'Enter signs in as {name}.',
       agentAnswers: 'Answers',
       agentAnswersHint: 'Explains and changes nothing',
       agentShows: 'Shows me where',
@@ -1097,6 +1101,7 @@ export const messages = {
       replaceKey: 'Replace {name}',
       replaceKeyUntil: 'The old one works until {date}. Put the new one in its place by then.',
       replaceKeyLate: 'The old one has stopped working. Put the new one in its place.',
+      keyGone: 'This key is not there any more: somebody has revoked it already.',
       replaceKeyLess: 'Not offered here any more: {scopes}',
       closeUncopied: 'Close without copying',
       lastUsedAge: 'Last used {age}',
@@ -1343,7 +1348,7 @@ export const messages = {
       now: 'jetzt',
       loadFailed: 'Der Datensatz konnte nicht geladen werden.',
       saveFailed: 'Speichern fehlgeschlagen. Verbindung prüfen und erneut versuchen.',
-      verificationCodeHint: 'Der 6-stellige Code aus der Authenticator-App.',
+      verificationCodeHint: 'Der {n}-stellige Code aus der Authenticator-App.',
       maxFileSize: 'bis {max} pro Datei',
       removeFile: '{name} entfernen',
       removeFailed: '{name} konnte nicht entfernt werden. Erneut versuchen.',
@@ -1410,6 +1415,7 @@ export const messages = {
       useAuthenticator: 'Authenticator-App verwenden',
       wrongCredentials: 'Name, E-Mail oder Passwort ist falsch.',
       wrongCode: 'Der Code ist ungültig. Versuche den neuesten.',
+      wrongBackupCode: 'Der Backup-Code ist falsch oder schon benutzt. Versuche einen anderen.',
       loginExpired: 'Die Anmeldung hat zu lange gedauert. Beginne erneut.',
       totpSetupRequired: 'Richte die Zwei-Faktor-Anmeldung ein, bevor du dich anmeldest.',
       devLogin: 'Anmeldung für die Entwicklung',
@@ -1520,6 +1526,8 @@ export const messages = {
       fieldLong: 'Höchstens {n} Zeichen.',
       fieldPattern: 'Das hat nicht die erwartete Form.',
       fieldTaken: 'Das ist schon vergeben. Nimm etwas anderes.',
+      fieldTaken: 'Das ist schon vergeben.',
+      fieldRefused: 'Das wurde nicht angenommen. Prüf es und versuch es erneut.',
       // AppShell, Breadcrumb, PageHeader, ActionBar
       account: 'Konto',
       // shortcuts, Kbd, ShortcutSheet (keyCtrl steht weiter oben)
@@ -2194,7 +2202,7 @@ export const messages = {
       loginCode: 'Code eingeben',
       loginAs: 'Anmeldung als',
       loginNotYou: 'Nicht du?',
-      codeDigits: 'Der Code hat 6 Ziffern.',
+      codeDigits: 'Der Code hat {n} Ziffern.',
       loginLocked: 'Dieses Konto ist gesperrt. Frag, wer hier die Konten verwaltet.',
       loginRefused: 'Die Anmeldung wurde abgelehnt. Prüf deine Eingaben und versuch es erneut.',
       // UpdateHint
@@ -2222,6 +2230,7 @@ export const messages = {
       // DevLogin
       devLoginFailed: 'Die Benutzer konnten nicht geladen werden. Läuft der Server?',
       devLoginFind: 'Einen von {n} Benutzern finden',
+      devLoginEnter: 'Enter meldet als {name} an.',
       agentAnswers: 'Antwortet',
       agentAnswersHint: 'Erklärt und ändert nichts',
       agentShows: 'Zeigt mir, wo',
@@ -2321,6 +2330,7 @@ export const messages = {
       replaceKey: '{name} ersetzen',
       replaceKeyUntil: 'Der alte gilt bis {date}. Setze den neuen bis dahin an seine Stelle.',
       replaceKeyLate: 'Der alte gilt nicht mehr. Setze den neuen an seine Stelle.',
+      keyGone: 'Diesen Schlüssel gibt es nicht mehr: Er wurde schon widerrufen.',
       replaceKeyLess: 'Gibt es hier nicht mehr: {scopes}',
       closeUncopied: 'Ohne Kopieren schließen',
       lastUsedAge: 'Zuletzt benutzt {age}',
