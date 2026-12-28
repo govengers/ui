@@ -25,8 +25,10 @@ export function problems(files: Files, url = home): string[] {
   const texts = [...files].filter((entry): entry is [string, string] => typeof entry[1] === 'string')
   /** An address that is served: the file itself, or its page. Assets and frames of the site are Vite's. */
   const served = (address: string): boolean => address === '' || files.has(address) || files.has(`${address}.html`) || files.has(`${address.replace(/\/?$/, '/')}index.html`) || address.startsWith('assets/')
+  const tokens = tokensOf(files)
   return texts.flatMap(([address, text]) => [
     ...tooBig(address, text),
+    ...(address.endsWith('.md') ? namesIn(text).filter(name => !tokens.has(name)).map(name => `${address}: names ${name}, which no file declares or reads`) : []),
     // The mock server's messages and the pieces' own texts may hold one; the prose of the site may not.
     ...(/\.(md|txt|html)$/.test(address) && text.includes('\u2014') ? [`${address}: holds a long dash (U+2014)`] : []),
     ...linksOf(address, text, url).filter(link => !served(link)).map(link => `${address}: leads to ${link || '/'}, where nothing is`),
@@ -38,6 +40,14 @@ function tooBig(address: string, text: string): string[] {
   const budget = budgets.find(([pattern]) => pattern.test(address))?.[1]
   const size = Buffer.byteLength(text)
   return budget !== undefined && size > budget ? [`${address}: ${size} bytes, at most ${budget}: shorten its card or its source`] : []
+}
+
+const namesIn = (text: string): string[] => [...new Set(text.match(/--ui-[a-z0-9-]*[a-z0-9](?![a-z0-9*-])/g))]
+
+/** Every token the files of the items know, and the beginnings of their names, which a text may speak of. */
+function tokensOf(files: Files): Set<string> {
+  const names = [...files].filter(([address]) => /^r\/[\w-]+\.json$/.test(address)).flatMap(([, text]) => namesIn(text as string))
+  return new Set(names.flatMap(name => name.split('-').map((_, index, parts) => parts.slice(0, index + 1).join('-'))))
 }
 
 /** Every address of the site a file names: absolute ones anywhere, relative ones in Markdown links. */

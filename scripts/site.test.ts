@@ -75,6 +75,7 @@ describe('the check', () => {
   const broken = (change: (files: Files) => void): string[] => { const copy: Files = new Map(files); change(copy); return problems(copy) }
   test('finds a link to nothing, a long dash, a file too long, an open order', () => {
     expect(broken(all => all.set('ui/Button.md', 'See [Old](Old.md).'))).toEqual(['ui/Button.md: leads to ui/Old.md, where nothing is'])
+    expect(broken(all => all.set('looks.md', '`--ui-accent-ink`'))).toEqual(['looks.md: names --ui-accent-ink, which no file declares or reads'])
     expect(broken(all => all.set('looks.md', 'one \u2014 two'))).toEqual(['looks.md: holds a long dash (U+2014)'])
     expect(broken(all => all.set('llms.txt', 'x'.repeat(17_000)))[0]).toContain('llms.txt: 17000 bytes, at most 16384')
     expect(broken(all => all.delete('r/Icon.json')).some(line => line.includes('its order names Icon, which has no item'))).toBe(true)

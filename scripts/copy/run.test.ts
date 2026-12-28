@@ -105,6 +105,7 @@ describe('copy', () => {
     expect(await copy('Dropzone')).toEqual({ code: 1, said: expect.stringContaining('FileUpload') })
     expect((await copy('Accordion')).said).toContain('take the native <details>')
     expect(await copy('start')).toEqual({ code: 1, said: expect.stringContaining('looks.md') })
+    expect((await copy('--help')).said).toStartWith('Copies pieces')
     expect((await copy('Badge', '--force')).code).toBe(1)
     expect((await copy('Badge', '--dry')).said).toContain('Badge')
     expect(has('src')).toBe(false)

@@ -28,6 +28,6 @@ import Kbd from './Kbd.vue'
 </template>
 
 <style scoped>
-.text { display: grid; gap: var(--ui-space-3); max-width: 38rem; line-height: var(--ui-leading-prose, 1.7); }
+.text { display: grid; gap: var(--ui-space-3); max-width: 38rem; line-height: 1.7; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); }
 </style>

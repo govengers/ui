@@ -47,7 +47,7 @@ export async function run(given: readonly string[], source: Source, print: (line
     else if (word.startsWith('-')) flags.set(word, 'yes')
     else words.push(word)
   }
-  const unknown = [...flags.keys()].filter(flag => !help.includes(flag) && !['--from', '-h'].includes(flag))
+  const unknown = [...flags.keys()].filter(flag => !help.includes(flag) && !['--from', '--help', '-h'].includes(flag))
   if (words.length === 0 || flags.has('--help') || flags.has('-h') || unknown.length > 0) {
     print(unknown.length > 0 ? `unknown: ${unknown.join(' ')}\n\n${help}` : help)
     return unknown.length > 0 ? 1 : 0
