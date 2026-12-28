@@ -1,64 +1,144 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
+import Button from '../../Button/Button.vue'
 import { uploads, type FileItem } from '@/fake/api'
-import { engine } from '@/fake/live'
 import MarkdownEditor, { type MentionOption } from './MarkdownEditor.vue'
 import MarkdownView from './MarkdownView.vue'
 import Field from '../../Field/Field.vue'
+import { setTask } from './tasks'
 
-const sample = `## Release checklist
+// ---- a note ----
+const note = ref(`## Moving the archive to the new building
 
-Ship the **board** with _drag and drop_, see [the design notes](/docs/board) or [the spec](https://example.com/spec).
+The van comes on **Tuesday at 07:30**. @leila has the keys, the plan of the shelves is in [the folder](/files/shelves), the loading times are at the [city office](https://www.stadt-lohne.example/ladezonen).
 
-- [x] Columns from one live list
-- [ ] Keyboard moves
-- [ ] Phone layout
+- [x] Label the boxes by shelf
+- [x] Book the lift for the morning
+- [ ] Photograph the maps before they are rolled
 
-| Piece | Status |
-|-------|--------|
-| Board | review |
-| Markdown | done |
+| Room | Boxes | Weight |
+|------|------:|-------:|
+| Reading room | 34 | 612 kg |
+| Map cabinet | 9 | 148.5 kg |
+| Cellar | 71 | 1,420 kg |`)
+const names = { leila: 'Leila Farhat', tom: 'Tom Wessels' }
 
-\`\`\`ts
-const rank = (above + below) / 2
-\`\`\`
+// ---- a wide table ----
+const wide = `| Date | From | What was agreed | Owner | Amount | Status |
+|---|---|---|---|---|---|
+| 03.12.2026 | Hafenkontor | The second pallet is stored until the lift is repaired, without a charge | Tom Wessels | 1,284.60 EUR | open |
+| 09.12.2026 | Ostwind Logistics | Return of the empty crates | Leila Farhat | 96.00 EUR | paid |
+| 18.12.2026 | Hafenkontor | Waiting time of the driver, 45 minutes | Tom Wessels | 62.25 EUR | overdue |`
 
-> Raw HTML stays text: <script>alert(1)<\/script> and [a script link](javascript:alert(1)) lose their power.`
+// ---- code ----
+const steps = `1. Stop the import, so that nothing is written twice:
+   \`\`\`bash
+   systemctl stop import.timer
+   \`\`\`
+2. Take back the last file. The number stands in \`import.log\`:
+   \`\`\`sql
+   delete from bookings where import_id = 4817 and booked_at >= '2026-12-01' returning id, amount, reference, counterpart;
+   \`\`\`
+3. Start it again.`
 
-const text = ref('Thanks @ada, the import works now. Paste or drop an image here, or type @ to mention someone.\n\n- [ ] Write the release note')
-const empty = ref('')
+// ---- while it is written ----
+const answer = `**Three invoices** are late, together 2,318.40 EUR. The oldest is from [Ostwind Logistics](/customers/ostwind).
 
-function mentions(query: string): MentionOption[] {
-  const needle = query.toLowerCase()
-  return engine.store.tables.users
-    .filter((user) => user.name.toLowerCase().includes(needle) || user.email.startsWith(needle))
-    .map((user) => ({ value: user.email.split('@')[0] ?? user.id, label: user.name, hint: user.email }))
+| Invoice | Late by | Amount |
+|---|---:|---:|
+| 2611-0087 | 21 days | 1,240.00 EUR |
+| 2611-0102 | 14 days | 912.40 EUR |
+| 2612-0009 | 3 days | 166.00 EUR |
+
+I can write the reminders. *Nothing goes out* before you have read them.`
+const written = ref(answer)
+const writing = ref(false)
+let timer: ReturnType<typeof setInterval> | undefined
+function write(): void {
+  clearInterval(timer)
+  written.value = ''
+  writing.value = true
+  timer = setInterval(() => {
+    written.value = answer.slice(0, written.value.length + 6)
+    if (written.value.length < answer.length) return
+    clearInterval(timer)
+    writing.value = false
+  }, 60)
 }
+onBeforeUnmount(() => clearInterval(timer))
+
+// ---- from somebody else ----
+const foreign = `Please confirm the new account at [https://meine-bank.example](https://login.meine-bank.example.zz9.example/a).
+
+![Our logo](https://tracker.example/pixel.png)
+
+<button onclick="pay()">Pay now</button> and [a script](javascript:alert(1))`
+
+// ---- the editor ----
+const comment = ref('The frames for the maps are here, @tom. Two are scratched:\n\n- the large one at the lower edge\n- the round one, on the glass\n')
+const reply = ref('')
+const sent = ref<string[]>(['> Two are scratched\n\nI ask for a replacement of the large one. The scratch on the glass can be polished.'])
+function send(): void {
+  if (reply.value.trim() === '') return
+  sent.value.push(reply.value)
+  reply.value = ''
+}
+const people: MentionOption[] = [
+  { value: 'leila', label: 'Leila Farhat', hint: 'Archive' },
+  { value: 'tom', label: 'Tom Wessels', hint: 'Transport' },
+  { value: 'marit', label: 'Marit Haugen', hint: 'Restoration' },
+]
+const mentions = (query: string): MentionOption[] => people.filter(({ value, label }) => `${value} ${label}`.toLowerCase().includes(query.toLowerCase()))
 const imageUrl = (file: FileItem): string => file.url ?? ''
 </script>
 
 <template>
-  <section class="narrow">
-    <h2>MarkdownView: headings, task lists, tables, code, safe links</h2>
-    <MarkdownView :source="sample" />
+  <section>
+    <h2>A note with tasks and a table</h2>
+    <MarkdownView :source="note" :names="names" editable @task="(index, done) => (note = setTask(note, index, done))" />
+  </section>
+  <section>
+    <h2>A table wider than its place</h2>
+    <div class="narrow"><MarkdownView :source="wide" /></div>
+  </section>
+  <section>
+    <h2>Steps with code to copy</h2>
+    <MarkdownView :source="steps" />
+  </section>
+  <section>
+    <h2>An answer while it is written</h2>
+    <MarkdownView :source="written" :streaming="writing" />
+    <Button class="again" size="sm" @click="write">Write it again</Button>
+  </section>
+  <section>
+    <h2>Text from somebody else</h2>
+    <MarkdownView :source="foreign" />
   </section>
   <section class="narrow">
-    <h2>MarkdownEditor: toolbar, preview, image paste and drop, @ mentions</h2>
+    <h2>A comment with pictures and people</h2>
     <Field label="Comment">
-      <MarkdownEditor v-model="text" name="comment" :upload="uploads.uploadFile" :image-url="imageUrl" :max-size="5 * 1024 * 1024" :mentions="mentions" />
+      <MarkdownEditor v-model="comment" name="comment" :upload="uploads.uploadFile" :image-url="imageUrl" :max-size="5 * 1024 * 1024" :mentions="mentions" :names="names" />
     </Field>
   </section>
   <section class="narrow">
-    <h2>Disabled, and without uploads or mentions</h2>
-    <Field label="Description">
-      <MarkdownEditor v-model="empty" name="description" placeholder="Describe the task in markdown" :rows="3" />
+    <h2>A reply, sent from the same box</h2>
+    <MarkdownView v-for="(text, index) in sent" :key="index" :source="text" />
+    <MarkdownEditor v-model="reply" name="reply" size="sm" aria-label="Reply" placeholder="Reply to Tom" :mentions="mentions" :names="names" @submit="send">
+      <template #actions><Button size="sm" variant="primary" :disabled="reply.trim() === ''" @click="send">Reply</Button></template>
+    </MarkdownEditor>
+  </section>
+  <section class="narrow">
+    <h2>Too long, and locked</h2>
+    <Field label="Summary" hint="Printed on the label.">
+      <MarkdownEditor model-value="Maps of the **harbour**, 1880 to 1931, rolled, with two frames. Keep dry and away from light." name="summary" size="sm" :limit="60" />
     </Field>
-    <Field label="Locked">
-      <MarkdownEditor :model-value="'Read **only**'" name="locked" :rows="2" disabled />
+    <Field label="Condition report">
+      <MarkdownEditor model-value="Signed on 14.12.2026. *Nothing can be changed any more.*" name="locked" size="sm" disabled />
     </Field>
   </section>
 </template>
 
 <style scoped>
-.narrow { max-width: 44rem; display: flex; flex-direction: column; gap: var(--ui-space-4); }
+.narrow { max-width: 40rem; display: grid; gap: var(--ui-space-4); }
+.again { margin-block-start: var(--ui-space-4); }
 </style>

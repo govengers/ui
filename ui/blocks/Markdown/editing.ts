@@ -1,5 +1,5 @@
-// The text logic of MarkdownEditor: toolbar formats, the @ mention under the caret, upload
-// placeholders. Every edit is a Replacement (one range of the old text and the new selection), so
+// The text logic of MarkdownEditor: toolbar formats, lists that go on, the @ mention under the caret,
+// the place a picture will take. Every edit is a Replacement (one range of the old text and the new selection), so
 // the editor can apply it through the textarea's own undo history.
 
 export type Format = 'bold' | 'italic' | 'code' | 'link' | 'heading' | 'quote' | 'bullets' | 'numbers' | 'tasks'
@@ -51,13 +51,87 @@ export function format(text: string, start: number, end: number, kind: Format): 
   return prefixLines(text, start, end, kind)
 }
 
-/** Wraps the selection in a mark, or takes the mark off when it is wrapped already. */
+/** The marked stretch of one line the caret stands in or touches, its marks included. */
+function stretch(text: string, at: number, mark: string): { from: number; to: number } | undefined {
+  const start = text.lastIndexOf('\n', at - 1) + 1
+  const end = text.indexOf('\n', at)
+  const line = text.slice(start, end < 0 ? text.length : end)
+  const m = mark.replace(/\*/g, '\\*')
+  for (const match of line.matchAll(new RegExp(`${m}(?=\\S)(.+?)${m}`, 'g'))) {
+    const from = start + match.index
+    const to = from + match[0].length
+    if (at >= from && at <= to) return { from, to }
+  }
+  return undefined
+}
+
+/** Wraps the selection, or the word at the caret, in a mark; takes the mark off where it is there already. */
 function wrap(text: string, start: number, end: number, mark: string): Replacement {
   const n = mark.length
-  if (text.slice(start - n, start) === mark && text.slice(end, end + n) === mark) {
-    return { from: start - n, to: end + n, insert: text.slice(start, end), start: start - n, end: end - n }
+  const within = stretch(text, start, mark)
+  if (within && end <= within.to) {
+    const insert = text.slice(within.from + n, within.to - n)
+    const shifted = (at: number): number => Math.min(Math.max(at - n, within.from), within.from + insert.length)
+    return { from: within.from, to: within.to, insert, start: shifted(start), end: shifted(end) }
+  }
+  if (start === end) {
+    const before = /[\p{L}\p{N}]+$/u.exec(text.slice(0, start))?.[0].length ?? 0
+    const after = /^[\p{L}\p{N}]+/u.exec(text.slice(end))?.[0].length ?? 0
+    // Between two words, or at the end of one, the person is about to type something new.
+    if (before > 0 && after > 0) return { from: start - before, to: end + after, insert: mark + text.slice(start - before, end + after) + mark, start: start + n, end: start + n }
   }
   return { from: start, to: end, insert: mark + text.slice(start, end) + mark, start: start + n, end: end + n }
+}
+
+/** What is on at the selection: the buttons that show as pressed. */
+export function formatsAt(text: string, start: number, end: number): Set<Format> {
+  const found = new Set<Format>()
+  for (const [kind, mark] of Object.entries(marks) as [Format, string][]) {
+    const within = stretch(text, start, mark)
+    if (within && end <= within.to) found.add(kind)
+  }
+  const from = text.lastIndexOf('\n', start - 1) + 1
+  const last = text.indexOf('\n', end)
+  const lines = text.slice(from, last < 0 ? text.length : last).split('\n')
+  for (const [kind, pattern] of Object.entries(anyPrefix) as [Format, RegExp][]) if (lines.every((line) => pattern.test(line.trimStart()))) found.add(kind)
+  return found
+}
+
+const item = /^(\s*)(?:([-*+])|(\d+)([.)]))( +)(\[[ xX]\] +)?/
+
+/** Enter in a list: the next item, numbers count up, a task starts open. In an empty item it ends the list. */
+export function continueList(text: string, caret: number): Replacement | null {
+  const from = text.lastIndexOf('\n', caret - 1) + 1
+  const next = text.indexOf('\n', caret)
+  const line = text.slice(from, next < 0 ? text.length : next)
+  const match = item.exec(line)
+  if (!match || caret < from + match[0].length) return null
+  if (line.slice(match[0].length).trim() === '') return { from, to: from + line.length, insert: '', start: from, end: from }
+  const [, indent = '', bullet, number, dot = '', gap = ' ', task] = match
+  const insert = `\n${indent}${bullet ?? `${Number(number) + 1}${dot}`}${gap}${task ? '[ ] ' : ''}`
+  return { from: caret, to: caret, insert, start: caret + insert.length, end: caret + insert.length }
+}
+
+/**
+ * Tab in a list: one level deeper, under the item above; Shift+Tab one back. Null where there is
+ * nothing to do: the key then does what it does everywhere, so nobody is caught in the field.
+ */
+export function indentList(text: string, start: number, end: number, back: boolean): Replacement | null {
+  const from = text.lastIndexOf('\n', start - 1) + 1
+  const last = text.indexOf('\n', Math.max(start, end - 1))
+  const to = last < 0 ? text.length : last
+  const lines = text.slice(from, to).split('\n')
+  const first = item.exec(lines[0]!)
+  if (!first) return null
+  const indent = first[1]!.length
+  const above = item.exec(text.slice(0, Math.max(0, from - 1)).split('\n').at(-1) ?? '')
+  // A child stands under the first letter of its parent.
+  const step = back ? Math.min(indent, 2 + (indent % 2)) : above && indent <= above[1]!.length ? above[0]!.length - (above[6]?.length ?? 0) - indent : 0
+  if (step <= 0) return null
+  const moved = lines.map((line) => (back ? line.replace(new RegExp(`^ {0,${step}}`), '') : ' '.repeat(step) + line))
+  const insert = moved.join('\n')
+  const shift = moved[0]!.length - lines[0]!.length
+  return { from, to, insert, start: Math.max(from, start + shift), end: Math.max(from, end + insert.length - (to - from)) }
 }
 
 /** Prefixes every line the selection touches, or takes the prefix off when every line has it. */
@@ -100,12 +174,21 @@ export function imageMarkdown(name: string, url: string): string {
   return `![${name.replace(/[[\]]/g, '')}](${url.replace(/[\s()]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`)})`
 }
 
-/** The text an upload holds its place with until it finishes. */
-export function uploadPlaceholder(name: string, key: number): string {
-  return `![Uploading ${name.replace(/[[\]]/g, '')}...](uploading:${key})`
+/** Something on a line of its own, put in at `at`; `apart` with an empty line around it, as a table after a list needs. */
+export function ownLine(text: string, at: number, insert: string, apart = false): Replacement {
+  const missing = (there: number): string => '\n'.repeat(Math.max(0, (apart ? 2 : 1) - there))
+  const before = at === 0 ? '' : missing(/\n*$/.exec(text.slice(0, at))![0].length)
+  const after = at === text.length ? '' : missing(/^\n*/.exec(text.slice(at))![0].length)
+  const all = before + insert + after
+  return { from: at, to: at, insert: all, start: at + all.length, end: at + all.length }
 }
 
-/** Swaps the placeholder for the final text; a placeholder the user deleted stays deleted. */
-export function replacePlaceholder(text: string, placeholder: string, final: string): string {
-  return text.includes(placeholder) ? text.replace(placeholder, () => final) : text
+/** Where a place in the text stands after the text around it changed. */
+export function placeAfter(at: number, before: string, after: string): number {
+  let same = 0
+  while (same < before.length && same < after.length && before[same] === after[same]) same += 1
+  if (at <= same) return at
+  let tail = 0
+  while (tail < before.length - same && tail < after.length - same && before[before.length - 1 - tail] === after[after.length - 1 - tail]) tail += 1
+  return at >= before.length - tail ? at + after.length - before.length : same
 }

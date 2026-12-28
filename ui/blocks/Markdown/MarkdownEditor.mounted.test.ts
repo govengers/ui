@@ -51,11 +51,17 @@ describe('MarkdownEditor file drop', () => {
     await settle(1)
     const event = drop(area(root), [new File(['png'], 'shot.png', { type: 'image/png' })])
     expect(event.defaultPrevented).toBe(true)
-    expect(text.value).toContain('![Uploading shot.png...]')
     expect(uploading).toEqual([1])
+    await settle(1)
+    expect(root.querySelector('.ui-markdown-editor__picture')?.textContent).toContain('shot.png')
+    // Nothing of it stands in the text before it is there, and it stands where it was put in.
+    expect(text.value).toBe('draft')
+    area(root).value = 'a draft'
+    area(root).dispatchEvent(new Event('input', { bubbles: true }))
     await settle(30)
     expect(uploading.at(-1)).toBe(0)
-    expect(text.value).toContain('![shot.png](')
+    expect(text.value).toMatch(/^a draft\n\n!\[shot\.png\]\(\S+\)$/)
+    expect(root.querySelector('.ui-markdown-editor__picture')).toBeNull()
   })
 })
 
@@ -176,4 +182,51 @@ describe('MarkdownEditor format keys', () => {
     await settle(1)
     expect(text.value).toBe('draft')
   })
+})
+
+describe('MarkdownEditor by keyboard', () => {
+  test('the tools are one stop: Alt+F10 goes there, the arrows walk, Escape comes back', async () => {
+    const { root } = mountEditor()
+    await settle(1)
+    const tools = [...root.querySelectorAll<HTMLElement>('[role="toolbar"] button')]
+    expect(tools.filter((tool) => tool.tabIndex === 0)).toHaveLength(1)
+    area(root).focus()
+    key(area(root), 'F10', { altKey: true })
+    expect(document.activeElement).toBe(tools[0]!)
+    key(tools[0]!, 'ArrowLeft')
+    expect(document.activeElement).toBe(tools.at(-1)!)
+    await settle(1)
+    expect(tools.at(-1)!.tabIndex).toBe(0)
+    key(tools.at(-1)!, 'Escape')
+    expect(document.activeElement).toBe(area(root))
+  })
+
+  test('Ctrl+Enter sends, Enter goes on with a list, Tab outside a list leaves', async () => {
+    let sent = 0
+    const value = ref('- one')
+    const { root } = mount(MarkdownEditor, () => ({ name: 'c', modelValue: value.value, 'onUpdate:modelValue': (next: string) => (value.value = next), onSubmit: () => (sent += 1) }))
+    const field = area(root)
+    field.focus()
+    field.setSelectionRange(5, 5)
+    expect(key(field, 'Enter').defaultPrevented).toBe(true)
+    expect(value.value).toBe('- one\n- ')
+    expect(key(field, 'Tab').defaultPrevented).toBe(true)
+    expect(value.value).toBe('- one\n  - ')
+    expect(key(field, 'Tab').defaultPrevented).toBe(false)
+    key(field, 'Enter', { ctrlKey: true })
+    expect(sent).toBe(1)
+  })
+})
+
+test('a task is ticked in the preview and written into the text', async () => {
+  const value = ref('- [ ] one\n- [ ] two')
+  const { root } = mount(MarkdownEditor, () => ({ name: 'c', size: 'sm', modelValue: value.value, 'onUpdate:modelValue': (next: string) => (value.value = next) }))
+  root.querySelector<HTMLElement>('button[aria-label="Preview"]')!.click()
+  await settle(1)
+  const boxes = () => [...root.querySelectorAll<HTMLInputElement>('.ui-markdown input')]
+  expect(boxes().map((box) => box.getAttribute('aria-label'))).toEqual(['one', 'two'])
+  boxes()[1]!.click()
+  await settle(1)
+  expect(value.value).toBe('- [ ] one\n- [x] two')
+  expect(boxes().map((box) => box.checked)).toEqual([false, true])
 })

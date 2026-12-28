@@ -675,6 +675,11 @@ export const messages = {
       cellEmpty: 'empty',
       // Tabs
       allTabs: 'All tabs',
+      copyCode: 'Copy code',
+      pasteImages: 'Paste or drop images, tables too',
+      dropImages: 'Drop images here',
+      uploadPercent: '{n} %',
+      cancelUpload: 'Cancel {name}',
     },
   },
   de: {
@@ -1350,6 +1355,11 @@ export const messages = {
       cellEmpty: 'leer',
       // Tabs
       allTabs: 'Alle Reiter',
+      copyCode: 'Code kopieren',
+      pasteImages: 'Bilder und Tabellen einfügen oder ablegen',
+      dropImages: 'Bilder hier ablegen',
+      uploadPercent: '{n} %',
+      cancelUpload: '{name} abbrechen',
     },
   },
 } as const

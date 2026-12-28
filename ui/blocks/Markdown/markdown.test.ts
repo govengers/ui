@@ -10,11 +10,12 @@ const render = createMarkdownRenderer(window as unknown as WindowLike & { locati
 describe('createMarkdownRenderer', () => {
   test('renders headings, task lists, tables and code', () => {
     const html = render('# Plan\n\n- [ ] open\n- [x] done\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```js\nx < 1\n```')
-    expect(html).toContain('<h1>Plan</h1>')
+    expect(html).toContain('<h3 data-rank="1">Plan</h3>')
     expect(html).toContain('type="checkbox"')
     expect(html).toContain('checked')
     expect(html).toContain('<table>')
-    expect(html).toContain('<code class="language-js">x &lt; 1')
+    expect(html).toContain('<span>js</span>')
+    expect(html).toContain('<pre><code>x &lt; 1\n</code></pre>')
   })
 
   test('drops script URLs and event handlers', () => {
@@ -34,7 +35,7 @@ describe('createMarkdownRenderer', () => {
 
   test('opens foreign links in a new tab without opener, keeps own links', () => {
     const html = render('[ext](https://other.example/a) [own](/tasks/1)')
-    expect(html).toContain('<a href="https://other.example/a" target="_blank" rel="noopener noreferrer nofollow">ext</a>')
+    expect(html).toContain('<a href="https://other.example/a" title="other.example" target="_blank" rel="noopener noreferrer nofollow">ext<svg')
     expect(html).toContain('<a href="/tasks/1">own</a>')
   })
 
@@ -71,6 +72,48 @@ describe('createMarkdownRenderer', () => {
   test('without a DOM or a window it shows the text, never unsanitised HTML', () => {
     expect(createMarkdownRenderer({} as WindowLike)('<b>x</b> **y**')).toBe('<p>&lt;b&gt;x&lt;/b&gt; **y**</p>')
     expect(createMarkdownRenderer(undefined)('**y**')).toBe('<p>**y**</p>')
+  })
+})
+
+describe('what a reader sees', () => {
+  test('a link that claims another address says where it goes', () => {
+    expect(render('[https://bank.example](https://evil.example/a)')).toContain('(evil.example)')
+    expect(render('[bank.example](https://www.bank.example/a)')).not.toContain('(')
+    expect(render('https://bank.example/a')).not.toContain('(')
+  })
+
+  test('the highest heading takes the wanted level, the others follow', () => {
+    const html = render('## A\n\n### B', { headingLevel: 4 })
+    expect(html).toContain('<h4 data-rank="1">A</h4>')
+    expect(html).toContain('<h5 data-rank="2">B</h5>')
+  })
+
+  test('a column of figures stands right without being told, long texts may wrap', () => {
+    const html = render('| What | Sum | Note |\n|---|---|---|\n| a | 1,284.60 EUR | short |\n| b | - | a remark that is longer than the others |')
+    expect(html).toContain('<td align="right">1,284.60 EUR</td>')
+    expect(html).toContain('<td data-long="true">short</td>')
+    expect(html).toContain('<td>a</td>')
+  })
+
+  test('an @ becomes a name only for people who are known', () => {
+    const names = { ada: 'Ada <b>' }
+    expect(render('@ada and @bob, a@ada', { names })).toContain('<span class="ui-markdown__mention">@Ada &lt;b&gt;</span> and @bob')
+    expect(render('@constructor', { names })).toBe('<p>@constructor</p>\n')
+  })
+
+  test('a text that grows leaves the blocks above as they are', () => {
+    const [first, second] = [render.blocks('One.\n\nTwo **is', { streaming: true }), render.blocks('One.\n\nTwo **is** here', { streaming: true })]
+    expect(first![0]).toBe(second![0]!)
+    expect(first![1]).toContain('<strong>is</strong>')
+  })
+
+  test('character references are read once, in an address and in words', () => {
+    expect(render('[a](/x?a=1&amp;b=2) ![AT&amp;T](/a.png)')).toContain('<a href="/x?a=1&amp;b=2">a</a> <img src="/a.png" alt="AT&amp;T">')
+    expect(render('| R&amp;D &lt;i&gt; |\n|---|\n| `&amp;` |')).toContain('aria-label="R&amp;D &lt;i&gt;"')
+  })
+
+  test('links by reference are found over the blocks', () => {
+    expect(render('[a][1]\n\n[1]: /tasks')).toContain('<a href="/tasks">a</a>')
   })
 })
 

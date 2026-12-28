@@ -42,7 +42,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/ValuePicker: A value changed where it stands, in a cell or a row of facts: text at rest, a list on a press or a key (inline edit)
 - ui/blocks/DetailForm: Edit form of one record as a card, with loading, errors, Cancel and Save (edit record)
 - ui/blocks/LiveForm*: State of an edit form over a live record that saves only touched fields (useLiveForm)
-- ui/blocks/Markdown*: Markdown editor with toolbar, images and mentions, and a safe viewer (rich text, task list)
+- ui/blocks/Markdown*: Formatted text: a viewer that is safe with anybody's text, and an editor (rich text, mention)
 - ui/blocks/PeriodPicker: A month, a quarter or a year of the books, with a lock on closed ones (accounting period)
 - ui/blocks/RangePicker: From one day to another: a quick choice, typed or in a calendar (date range, period)
 - ui/blocks/Stepper: Form in several steps with a step list, Back, Continue and Finish (wizard)
