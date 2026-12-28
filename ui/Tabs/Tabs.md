@@ -52,6 +52,8 @@ Do not load:
 
 ```vue
 <script setup lang="ts">
+import { useTab } from '@/ui/Tabs/tabs'
+
 const tab = useTab('tab', ['orders', 'invoices'])
 </script>
 

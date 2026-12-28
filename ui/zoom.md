@@ -42,6 +42,9 @@ Do not load:
 | `zoom.test.ts` | tests are not copied and not needed to use it |
 
 ```ts
+import { ref } from 'vue'
+import { useZoom, type Scale } from '@/ui/zoom'
+
 const box = ref<HTMLElement | null>(null)
 const chosen = ref<Scale>('auto') // or a defineModel
 const zoom = useZoom(box, { chosen, size: () => ({ width: 1200, height: 800 }), auto: 'whole' })

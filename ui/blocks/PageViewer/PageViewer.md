@@ -47,6 +47,8 @@ Do not load:
 
 ```vue
 <script setup lang="ts">
+import { useMarkLink } from '@/ui/blocks/PageViewer/pages'
+
 const link = useMarkLink()
 </script>
 <template>

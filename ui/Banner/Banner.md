@@ -50,6 +50,9 @@ Do not load:
 
 ```vue
 <script setup lang="ts">
+import { useFailure } from '@/ui/failure'
+import { errorText } from '@/ui/submit'
+
 // Not `orders.error`: the press clears it at once, and the rows are no newer than before.
 const { failure, trying } = useFailure(orders)
 </script>

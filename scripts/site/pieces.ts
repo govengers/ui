@@ -25,8 +25,9 @@ export function pieceMarkdown(collection: Collection, card: Contract): string {
     `> ${card.line}`,
     card.about,
     ...first.flatMap(section),
-    ...(isPiece(card) ? [copy(collection, card)] : []),
-    ...(card.usual ? [`## The usual call\n\n${card.usual}`] : []),
+    // Without a call in it, what stands there is about copying.
+    ...(isPiece(card) ? [copy(collection, card) + (card.usual && !card.usual.includes('```') ? `\n\n${card.usual}` : '')] : []),
+    ...(card.usual.includes('```') ? [`## The usual call\n\n${card.usual}`] : []),
   ]
   const example = isPiece(card) ? exampleOf(card) : []
   const page = (parts: readonly string[]): string => `${published(collection, [...body, ...parts, ...rest.flatMap(section)].filter(Boolean).join('\n\n'), card.path, address)}\n`
