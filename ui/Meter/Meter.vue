@@ -29,7 +29,7 @@ const props = withDefaults(defineProps<{
   target?: boolean | undefined
   /** How far the drawing goes, in limits. The same for all meters of a column, so that their limits stand under each other. */
   reach?: number | undefined
-  /** `numbers`: beside the bar, without the label. `bar`: the bar alone. The label is read out in all three. */
+  /** `numbers`: without the label, beside the bar in a column of their own. `bar`: the bar alone. The label is read out in all three. */
   show?: 'all' | 'numbers' | 'bar' | undefined
   size?: 'sm' | 'md' | undefined
   /** A sentence under the bar. */
@@ -83,11 +83,12 @@ const place = ({ from, to }: Part) => ({ '--from': `${from}%`, '--long': `${to -
         <span :class="show === 'all' ? 'ui-meter__label' : 'ui-visually-hidden'">{{ label }}</span>
         <span v-if="known === undefined" class="ui-meter__numbers" :data-waiting="loading || undefined">{{ loading ? '\u00a0' : sentence }}</span>
         <span v-else class="ui-meter__numbers">
-          <span v-if="over" class="ui-meter__over">{{ over }}</span>
-          <span class="ui-meter__amount"><template v-if="changes !== undefined">{{ say(known) }}<Icon name="arrow-right" size="sm" class="ui-meter__to" /></template>{{ numbers.lead }}<strong>{{ numbers.amount }}</strong>{{ numbers.rest }}</span>
+          <bdi v-if="over" class="ui-meter__over">{{ over }}</bdi>
+          <span class="ui-meter__amount"><template v-if="changes !== undefined"><bdi>{{ say(known) }}</bdi><Icon name="arrow-right" size="sm" class="ui-meter__to" /></template>{{ numbers.lead }}<strong><bdi>{{ numbers.amount }}</bdi></strong>{{ numbers.rest }}</span>
         </span>
       </div>
-      <span v-else-if="!drawing" class="ui-meter__instead"><span class="ui-visually-hidden">{{ label }}: </span>{{ sentence }}</span>
+      <!-- The numbers stand in columns beside the bar: here only why there is none. -->
+      <span v-else-if="!drawing" class="ui-meter__instead"><span class="ui-visually-hidden">{{ label }}: </span><template v-if="known !== undefined"><span class="ui-visually-hidden">{{ sentence }}</span><span aria-hidden="true">{{ t('ui.noLimitAlone') }}</span></template><template v-else>{{ sentence }}</template></span>
 
       <!-- Without a limit there is nothing to draw; without a value the place stays, and is no zero. -->
       <div v-if="drawing || (show !== 'bar' && limit !== null)" class="ui-meter__bar" :data-empty="!drawing || undefined" aria-hidden="true">

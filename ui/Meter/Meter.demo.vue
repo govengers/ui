@@ -39,10 +39,11 @@ const centres = [
 const columns: TableColumn[] = [
   { key: 'name', label: 'Cost centre' },
   { key: 'spent', label: 'Spent', align: 'end', phone: 'figure' },
-  { key: 'used', label: 'Even pace is the tick', width: '40%' },
+  { key: 'used', label: 'Used, with a tick at an even pace', width: '40%' },
   { key: 'budget', label: 'Budget', align: 'end' },
 ]
 
+const stations = [['Saw and laser', 2.8, 4.8], ['Welding', 0, 8.8], ['Assembly', 26.4, 24], ['Packing', 11.5, 16]] as const
 const days = [['Tue 12', 8.4], ['Wed 13', 12], ['Thu 14', 9.6], ['Fri 15', 14.4], ['Mon 18', 0], ['Tue 19', 26.8]] as const
 </script>
 
@@ -58,36 +59,35 @@ const days = [['Tue 12', 8.4], ['Wed 13', 12], ['Thu 14', 9.6], ['Fri 15', 14.4]
         </li>
       </ul>
       <p v-else>Every order has its week.</p>
-      <div><Button variant="primary" :disabled="chosen.length === 0" data-action="planOrders" @click="plan">Plan {{ chosen.length === 1 ? '1 order' : `${chosen.length} orders` }}</Button></div>
+      <div><Button variant="primary" :disabled="chosen.length === 0" data-action="planOrders" @click="plan">Plan {{ chosen.length === 0 ? 'orders' : chosen.length === 1 ? '1 order' : `${chosen.length} orders` }}</Button></div>
     </div>
   </section>
   <section>
-    <h2>One per row, all limits under each other</h2>
+    <h2>Budgets on day 19 of 30</h2>
     <Table :columns="columns" :rows="centres" row-key="name" caption="Cost centres, 19 November">
       <template #cell-spent="{ row }">{{ euro(row.spent) }}</template>
       <template #cell-used="{ row }"><Meter show="bar" :label="row.name" :value="row.spent" :limit="row.budget" :format="euro" :reach="1.1" :warn-at="0.9" :mark="row.budget ? { value: row.budget * pace, label: `even pace: ${euro(row.budget * pace)}` } : undefined" /></template>
-      <template #cell-budget="{ row }">{{ row.budget === null ? 'none yet' : euro(row.budget) }}</template>
+      <template #cell-budget="{ row }">{{ row.budget === null ? '' : euro(row.budget) }}</template>
     </Table>
   </section>
   <section>
-    <h2>Compared with an even pace</h2>
+    <h2>Will it last?</h2>
     <div class="grid">
       <Meter label="Cycle 29, day 7 of 10" :value="38" :limit="70" unit="days" :mark="{ value: 49, label: 'Even pace today: 49' }" note="At this pace 54 of 70 days are done on Friday." />
       <Meter label="Drawings and scans" :value="231" :limit="250" unit="GB" :warn-at="0.9" note="Full in about five weeks." />
     </div>
   </section>
   <section>
-    <h2>Numbers beside the bar, or over it in a narrow cell</h2>
-    <div class="grid">
-      <Meter show="numbers" label="Saw and laser" :value="2.8" :limit="4.8" unit="h" :format="hours" />
-      <Meter show="numbers" label="Welding" :value="0" :limit="8.8" unit="h" :format="hours" />
-    </div>
+    <h2>Which station has room today, and which day</h2>
+    <dl>
+      <div v-for="[station, value, limit] in stations" :key="station"><dt>{{ station }}</dt><dd><Meter show="numbers" :label="station" :value="value" :limit="limit" unit="h" :format="hours" :reach="1.25" /></dd></div>
+    </dl>
     <div class="days">
       <div v-for="[day, value] in days" :key="day"><strong>{{ day }}</strong><Meter show="numbers" size="sm" :label="`Assembly, ${day}`" :value="value" :limit="24" unit="h" :format="hours" /></div>
     </div>
   </section>
   <section>
-    <h2>Every state</h2>
+    <h2>Nothing yet, full, over, not known</h2>
     <div class="grid">
       <Meter label="Nothing used yet" :value="0" :limit="40" unit="GB" />
       <Meter label="Exactly full" :value="40" :limit="40" unit="GB" />
@@ -108,6 +108,9 @@ const days = [['Tue 12', 8.4], ['Wed 13', 12], ['Thu 14', 9.6], ['Fri 15', 14.4]
 .plan li { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-4); }
 .plan li span { font-size: var(--ui-text-sm); color: var(--ui-muted); white-space: nowrap; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: var(--ui-space-6) var(--ui-space-8); }
+dl { display: grid; gap: var(--ui-space-3); width: 100%; max-width: 40rem; margin: 0; font-size: var(--ui-text-sm); }
+dl > div { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: var(--ui-space-4); align-items: center; }
+dd { margin: 0; }
 .days { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: var(--ui-space-4); margin-block-start: var(--ui-space-6); }
 .days strong { font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); color: var(--ui-ink); }
 </style>

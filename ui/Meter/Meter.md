@@ -58,7 +58,7 @@ Do not load:
 | `warnAt` | `number` | none | from this share of the limit on (0 to 1) the bar takes the warning colour |
 | `target` | `boolean` | `false` | the limit is something to reach: passing it is "32 more" and no fault |
 | `reach` | `number` | `1` | how far the drawing goes, in limits. The same for all meters of a column (1.1 to 1.25), so that their limits stand under each other |
-| `show` | `all \| numbers \| bar` | `all` | label and numbers over the bar; the numbers beside it, over it where it is narrow; the bar alone |
+| `show` | `all \| numbers \| bar` | `all` | label and numbers over the bar; the numbers beside it, in a column of 12rem, or over it where the Meter is narrower than 22rem; the bar alone |
 | `size` | `sm \| md` | `md` | a bar of 4 or 8 px |
 | `note` | `string` | none | a sentence under the bar: what follows from it |
 | `missing` | `string` | "Not known yet" | why there is no value: "Only the owner sees this" |
@@ -82,7 +82,11 @@ this change, 2.9 h over". Without a value or a limit it is plain text.
 
 - Over the limit the whole bar is longer, not cut: the line inside it is the limit. In a column give all the
   same `reach`, or each limit stands somewhere else.
+- Meters that stand under or beside each other have bars of one length, whatever their numbers say; that holds only while
+  they are equally wide themselves.
+- Without a limit `show="bar"` writes "No limit set" and not the amount, which stands in its own column.
 - With `show="bar"` a mouse shows the numbers in a tooltip, a finger does not: write them beside it.
 - `warnAt` is a colour alone. What it means belongs into `note`: "Full in about five weeks."
+- A read that failed: `missing="The hours could not be read."`. Retry stands once, with the list or the card, not in every bar.
 - The server says when a budget will be used up; do not work it out from two values in the page.
 - A value below zero is written as it is and draws an empty bar.

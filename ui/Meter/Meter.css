@@ -10,9 +10,14 @@
 /* Also where the place is only as wide as what is in it, like the second line of a table row on a phone. */
 .ui-meter[data-show="bar"] { min-width: 6rem; }
 .ui-meter[data-show="bar"] .ui-meter__body { align-content: center; min-height: 1lh; }
-/* Side by side while there is room for both; in a narrow cell the numbers stand over the bar. */
-.ui-meter[data-show="numbers"] .ui-meter__body { display: flex; flex-flow: row-reverse wrap; align-items: center; justify-content: flex-end; gap: var(--ui-space-1) var(--ui-space-3); }
-.ui-meter[data-show="numbers"] .ui-meter__bar { flex: 1 1 6rem; }
+/* Meters under or beside each other are compared by their length, so what they say must not decide how long they
+   are: the numbers have a column of one width, and in a narrow place all of them stand over their bar. */
+.ui-meter[data-show="numbers"] { container-type: inline-size; contain-intrinsic-inline-size: 9rem; }
+@container (min-width: 22rem) {
+  .ui-meter[data-show="numbers"] .ui-meter__body { grid-template-columns: minmax(6rem, 1fr) minmax(min-content, 12rem); align-items: center; column-gap: var(--ui-space-4); }
+  .ui-meter[data-show="numbers"] .ui-meter__head { grid-area: 1 / 2; }
+  .ui-meter[data-show="numbers"] .ui-meter__bar { grid-area: 1 / 1; }
+}
 
 .ui-meter__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--ui-space-4); min-width: 0; }
 .ui-meter__label { color: var(--ui-ink); font-weight: var(--ui-weight-medium); overflow-wrap: anywhere; }

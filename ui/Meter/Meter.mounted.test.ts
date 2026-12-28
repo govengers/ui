@@ -51,3 +51,9 @@ test('no limit and no value are text, never a bar at zero', () => {
     }
   }
 })
+
+test('the bar alone does not write a number that stands beside it: only why there is no bar', () => {
+  const root = show({ value: 1.93, limit: null, show: 'bar' })
+  const seen = [...root.querySelectorAll('.ui-meter__instead > :not(.ui-visually-hidden)')].map(each => each.textContent)
+  expect(seen).toEqual(['No limit set'])
+})
