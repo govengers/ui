@@ -16,7 +16,7 @@ import type { LiveFormState } from '../../ui/blocks/LiveForm/liveForm'
 import { useNow } from '../../ui/now'
 import DeleteWorkspace from './DeleteWorkspace.vue'
 import MailPreview, { type MailOrder } from './MailPreview.vue'
-import { languages, timeThere, timezones } from './choices'
+import { languages, timeThere, timezones, zoneName } from './choices'
 
 defineProps<{ form: LiveFormState<Settings, UpdateSettings> }>()
 const emit = defineEmits<{ deleted: [] }>()
@@ -38,7 +38,7 @@ function follow(event: FocusEvent): void {
 
 <template>
   <div class="company"><div class="company__parts" data-panes>
-    <DetailForm class="company__form" :form="form" :title="t('settings.company.title')" action="updateSettings" row @focusin="follow" @focusout="follow">
+    <DetailForm class="company__form" :form="form" :title="t('settings.company.title')" action="updateSettings" row :show="{ timezone: zoneName }" @focusin="follow" @focusout="follow">
       <template #default="{ fields, errors }">
         <Field row :label="t('settings.company.companyName')" :hint="t('settings.company.companyNameHint')" :error="errors.companyName" required>
           <Input v-model="fields.companyName" name="companyName" autocomplete="off" />

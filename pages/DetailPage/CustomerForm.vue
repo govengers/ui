@@ -41,7 +41,8 @@ const element = useTemplateRef<HTMLFormElement>('element')
 async function save(): Promise<boolean> {
   const changed = state.dirty.value
   const saved = await state.save(element.value)
-  if (saved) emit('done', changed)
+  // What somebody typed while it was saved keeps the form open.
+  if (saved && !state.dirty.value) emit('done', changed)
   return saved
 }
 function cancel(): void {

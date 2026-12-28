@@ -14,6 +14,9 @@ export function timezones(here: string): ListOption[] {
   })
 }
 
+/** One of them where there is no list around it: "London, Europe". */
+export const zoneName = (zone: string): string => zone.replaceAll('_', ' ').split('/').reverse().join(', ')
+
 /** "14:32, GMT+1": what the clock says there. Empty while nothing is chosen. */
 export function timeThere(zone: string | undefined, now: Date, locale: string): string {
   if (!zone) return ''
