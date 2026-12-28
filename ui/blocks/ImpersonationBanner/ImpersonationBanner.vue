@@ -53,37 +53,42 @@ watch(left, (seconds, before) => {
   if (seconds === 0 && before !== 0 && actor.value !== undefined) emit('expired')
 }, { immediate: true })
 
-const root = ref<HTMLElement | null>(null)
 const stopping = ref(false)
 const failed = ref(false)
+/** Whose account it is: what went wrong with one says nothing about the next. */
+const whose = computed(() => props.identity && actor.value && `${props.identity.subject} ${actor.value.subject}`)
+watch(whose, () => { stopping.value = failed.value = false })
 async function run(): Promise<void> {
-  const banner = root.value
-  const main = (banner?.closest('.ui-app-shell') ?? document).querySelector<HTMLElement>('main')
+  const before = whose.value
   stopping.value = true
   failed.value = false
   try {
     await props.stop()
-    // The Button that had the focus goes with the banner: the person starts on the page, as oneself.
-    if (document.activeElement === document.body || banner?.contains(document.activeElement)) main?.focus({ preventScroll: true })
   } catch {
-    failed.value = true
+    // Whether the server did it before the answer was lost is not known here.
+    failed.value = whose.value === before
   } finally {
-    stopping.value = false
+    if (whose.value === before) stopping.value = false
   }
+}
+/** The Button that had the focus goes with the banner, whoever ended it: the person starts on the page, as oneself. */
+function onLeave(banner: Element): void {
+  if (document.activeElement !== document.body && !banner.contains(document.activeElement)) return
+  (banner.closest('.ui-app-shell') ?? document).querySelector<HTMLElement>('main')?.focus({ preventScroll: true })
 }
 </script>
 
 <template>
-  <Transition name="ui-impersonation-banner">
-    <div v-if="identity && actor" ref="root" class="ui-impersonation-banner" :data-failed="failed || undefined" data-stays>
+  <Transition name="ui-impersonation-banner" @before-leave="onLeave">
+    <div v-if="identity && actor" class="ui-impersonation-banner" :data-alone="failed || over || undefined" data-stays>
       <div class="ui-impersonation-banner__clip">
         <div class="ui-impersonation-banner__line">
           <Avatar :name="nameOf(identity)" :src="identity.picture" size="sm" aria-hidden="true" />
           <p class="ui-impersonation-banner__text">
             <!-- What went wrong names the person, too: one sentence, not two that say the same. -->
-            <strong v-if="failed" class="ui-impersonation-banner__failed" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ t('ui.impersonationStopFailed', { target: nameOf(identity) }) }}</strong>
+            <strong v-if="failed" class="ui-impersonation-banner__failed" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ t(signOut ? 'ui.impersonationStopFailedOut' : 'ui.impersonationStopFailed', { target: nameOf(identity) }) }}</strong>
             <strong v-else class="ui-impersonation-banner__who" role="status">{{ over ? t('ui.impersonationEnded', { target: nameOf(identity) }) : t('ui.impersonating', { target: nameOf(identity) }) }}</strong>
-            <span v-if="!over && !failed" class="ui-impersonation-banner__more">
+            <span v-if="!over" class="ui-impersonation-banner__more">
               <!-- A time that counts down is not announced; its end is, above. -->
               <span v-if="left !== undefined" class="ui-impersonation-banner__left" aria-live="off">{{ t('ui.timeLeft', { time }) }}</span>
               <span v-if="readOnly">{{ t('ui.readOnly') }}</span>
@@ -91,8 +96,8 @@ async function run(): Promise<void> {
             </span>
           </p>
           <Button v-if="failed && signOut" size="sm" data-action="logout" @click="signOut()">{{ t('ui.signOut') }}</Button>
-          <Button v-if="over" size="sm" data-action="stopImpersonation" :loading="stopping" @click="run">{{ t('ui.impersonationBack', { actor: nameOf(actor) }) }}</Button>
-          <Button v-else size="sm" data-action="stopImpersonation" :loading="stopping" :aria-label="t('ui.stopImpersonatingLabel', { target: nameOf(identity) })" @click="run">{{ t('ui.stopImpersonating') }}</Button>
+          <!-- One Button in both states: somebody may stand on it when the time ends. -->
+          <Button size="sm" data-action="stopImpersonation" :loading="stopping" :aria-label="over ? undefined : t('ui.stopImpersonatingLabel', { target: nameOf(identity) })" @click="run">{{ over ? t('ui.impersonationBack', { actor: nameOf(actor) }) : t('ui.stopImpersonating') }}</Button>
         </div>
       </div>
     </div>
@@ -104,23 +109,35 @@ async function run(): Promise<void> {
 .ui-impersonation-banner__clip { min-height: 0; }
 .ui-impersonation-banner__line { display: flex; align-items: center; gap: var(--ui-space-3); padding: var(--ui-space-2) var(--ui-page-p); }
 .ui-impersonation-banner__text { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--ui-space-4); margin: 0; line-height: var(--ui-leading-tight); }
+.ui-impersonation-banner__failed > .ui-icon { align-self: center; }
 .ui-impersonation-banner__who { font-weight: var(--ui-weight-semibold); overflow-wrap: anywhere; }
 .ui-impersonation-banner__more { display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-4); }
 .ui-impersonation-banner__left { font-variant-numeric: tabular-nums lining-nums; }
-.ui-impersonation-banner__failed { display: inline-flex; align-items: center; gap: var(--ui-space-2); font-weight: var(--ui-weight-semibold); overflow-wrap: anywhere; }
+.ui-impersonation-banner__failed { display: inline-flex; align-items: baseline; gap: var(--ui-space-2); font-weight: var(--ui-weight-semibold); overflow-wrap: anywhere; }
+/* The banner the other way round: a look's own Button may be a shade of the page and would not be seen here.
+   A name longer than the place goes on in the next line, on the Button too. */
+.ui-impersonation-banner :deep(.ui-button) {
+  --ui-ink: var(--ui-primary);
+  --ui-button-line: transparent;
+  --ui-button-ground: var(--ui-on-primary);
+  --ui-button-hover: color-mix(in srgb, var(--ui-on-primary) 88%, var(--ui-primary));
+  --ui-button-press: color-mix(in srgb, var(--ui-on-primary) 78%, var(--ui-primary));
+}
+.ui-impersonation-banner :deep(.ui-button) { flex-shrink: 1; max-width: 100%; padding-block: var(--ui-space-1); white-space: normal; overflow-wrap: anywhere; }
 .ui-impersonation-banner :deep(.ui-button:focus-visible) { outline-color: var(--ui-on-primary); outline-offset: 2px; }
 
-/* Narrow: the name, and under it how long. */
+/* Narrow: the name, and under it how long and who one is. The picture stands in the bar above already. */
 @container (max-width: 40rem) {
+  .ui-impersonation-banner__line > :deep(.ui-avatar) { display: none; }
   .ui-impersonation-banner__text { flex-direction: column; flex-wrap: nowrap; gap: 0.125rem; }
   .ui-impersonation-banner__more { gap: 0 var(--ui-space-3); font-size: var(--ui-text-xs); }
-  .ui-impersonation-banner__actor { display: none; }
   /* A long word on the Button goes under the sentence before it presses it into a column. */
   .ui-impersonation-banner__line { flex-wrap: wrap; justify-content: flex-end; }
-  .ui-impersonation-banner__text { flex-basis: min(8rem, 100% - 2.75rem); }
-  /* What went wrong needs the room; the two ways out stand under it. */
-  [data-failed] > * > * > .ui-impersonation-banner__text { flex-basis: 70%; }
+  .ui-impersonation-banner__text { flex-basis: min(8rem, 100%); }
+  /* That it is over, or went wrong, is a whole sentence: it needs the room, and the ways out stand under it. */
+  [data-alone] > * > * > .ui-impersonation-banner__text { flex-basis: 70%; }
 }
+@container (max-width: 30rem) { [data-alone] > * > * > .ui-impersonation-banner__text { flex-basis: 100%; } }
 
 /* It pushes the page down when the mode begins and lets it go when it ends; on a page that opens in the
    mode it stands there from the start. */

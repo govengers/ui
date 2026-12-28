@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { looks } from '@/looks'
 import { brandLooks, preset } from '@/presets'
 import AppShell, { type NavItem } from '../../AppShell/AppShell.vue'
+import Button from '../../Button/Button.vue'
 import Page from '../../Page/Page.vue'
 import PageHeader from '../../PageHeader/PageHeader.vue'
 import Table, { type TableColumn } from '../../Table/Table.vue'
@@ -24,9 +25,20 @@ async function stop(): Promise<void> {
   await wait(600)
   identity.value = jonas
 }
+// The other bars stand for themselves: each can be left and entered again.
+const bars = reactive({ readOnly: true, last: true, refused: true, over: true })
+const ends = ref({ last: inMinutes(1.5), over: inMinutes(-1) })
+const leave = (name: keyof typeof bars) => async (): Promise<void> => { await wait(600); bars[name] = false }
+function enter(name: keyof typeof bars): void {
+  ends.value = { last: inMinutes(1.5), over: inMinutes(-1) }
+  bars[name] = true
+}
+let tries = 0
+/** Without an answer the first time, with one the second time. */
 async function refuse(): Promise<void> {
   await wait(400)
-  throw new Error('no answer')
+  if (tries++ % 2 === 0) throw new Error('no answer')
+  bars.refused = false
 }
 
 // Pressed once already, so that one sees what it says then.
@@ -63,23 +75,27 @@ const rows = computed(() => orders.map(([number, customer, status, total]) => ({
   </section>
   <section>
     <h2>Read-only, the end not known</h2>
-    <ImpersonationBanner :identity="marlene" :stop="stop" read-only />
+    <ImpersonationBanner :identity="bars.readOnly ? marlene : jonas" :stop="leave('readOnly')" read-only />
+    <Button v-if="!bars.readOnly" @click="enter('readOnly')">Act as Marlene Okafor</Button>
   </section>
   <section>
     <h2>The last two minutes in seconds</h2>
-    <ImpersonationBanner :identity="marlene" :stop="stop" :ends-at="inMinutes(1.5)" />
+    <ImpersonationBanner :identity="bars.last ? marlene : jonas" :stop="leave('last')" :ends-at="ends.last" />
+    <Button v-if="!bars.last" @click="enter('last')">Act as Marlene Okafor</Button>
   </section>
   <section ref="refused">
     <h2>Stop did not go through</h2>
-    <ImpersonationBanner :identity="marlene" :stop="refuse" :sign-out="() => undefined" :ends-at="inMinutes(42)" />
+    <ImpersonationBanner :identity="bars.refused ? marlene : jonas" :stop="refuse" :sign-out="() => { bars.refused = false }" :ends-at="identity.impersonationEndsAt ?? inMinutes(42)" />
+    <Button v-if="!bars.refused" @click="enter('refused')">Act as Marlene Okafor</Button>
   </section>
   <section>
     <h2>Time is up</h2>
-    <ImpersonationBanner :identity="marlene" :stop="stop" :ends-at="inMinutes(-1)" />
+    <ImpersonationBanner :identity="bars.over ? marlene : jonas" :stop="leave('over')" :ends-at="ends.over" />
+    <Button v-if="!bars.over" @click="enter('over')">Act as Marlene Okafor</Button>
   </section>
 </template>
 
 <style scoped>
-.frame { --ui-shell-h: 30rem; height: 30rem; contain: layout paint; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); background: var(--ui-bg); }
+.frame { --ui-shell-h: 30rem; box-sizing: content-box; height: 30rem; contain: layout paint; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); background: var(--ui-bg); }
 .screen { height: 100%; overflow: auto; }
 </style>

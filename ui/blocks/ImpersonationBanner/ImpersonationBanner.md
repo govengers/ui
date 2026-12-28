@@ -48,7 +48,7 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `identity` | `SessionIdentity \| null` | required | `session.identity.value`; `impersonator` set means impersonating |
-| `stop` | `() => Promise<void>` | required | `session.stopImpersonating`. When it fails the bar says, in place of its sentence, that one is still the other person |
+| `stop` | `() => Promise<void>` | required | `session.stopImpersonating`. When it fails the bar says, in place of its sentence, that one may still be the other person: whether the server did it before the answer was lost is not known here |
 | `endsAt` | `string \| Date \| undefined` | `identity.impersonationEndsAt` | overrides `/auth/me`'s end; no countdown when neither is known |
 | `readOnly` | `boolean` | `false` | the app's own rule (e.g. `authorization.Real(...)` refusing writes) |
 | `signOut` | `() => unknown` | none | a second way out, offered when `stop` failed: `() => logout(t)` |
@@ -76,7 +76,7 @@ page that opens in the mode it is there from the start.
 
 `ui.impersonating`, `ui.impersonatingActor`, `ui.timeLeft`, `ui.readOnly`, `ui.stopImpersonating`,
 `ui.stopImpersonatingLabel`, `ui.impersonationEnded`, `ui.impersonationBack`, `ui.impersonationStopFailed`,
-`ui.signOut`. The time is written by `Intl` in the current language.
+`ui.impersonationStopFailedOut` (with `signOut`), `ui.signOut`. The time is written by `Intl` in the current language.
 
 ## Agent
 
@@ -94,6 +94,8 @@ Stop is `data-action="stopImpersonation"`. Never bound: drive mode pauses on it 
 - The time counts in minutes and in the last two in seconds. It is not announced while it counts; the end is.
 - Once the end has passed the sentence says so and the Button leads back; the `expired` handler usually
   replaces the identity a moment later, and the bar goes.
-- After Stop the focus is on the page's main part. A toast "Back as Jonas Reiter" is the app's.
+- Its Buttons are the banner the other way round, in `--ui-on-primary`: a look's own Button may be a shade of the page.
+- The Button stays the same one when the time ends, with the focus on it. When the banner goes, however it was ended, a
+  focus that was in it goes on in the page's main part. A toast "Back as Jonas Reiter" is the app's.
 - `data-stays` on its root is what AppShell looks for; its height goes into `--ui-sticky-top`, so a sticky
   table head stops under it.
