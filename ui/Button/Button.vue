@@ -37,13 +37,16 @@ const props = withDefaults(defineProps<{
 
 const { t } = useI18n()
 const why = useId()
+const how = useId()
 const tag = computed(() => (props.to ? RouterLink : props.href ? 'a' : 'button'))
 const state = computed(() => (props.loading ? 'loading' : props.done ? 'done' : undefined))
 /** Pressed again while the tick stands there: the ring follows it at once, the words are not there to wait with. */
 const again = ref(false)
 watch(state, (now, before) => { again.value = now === 'loading' && before === 'done' }, { flush: 'sync' })
 const refused = computed(() => (props.disabled && !props.loading ? props.reason : undefined))
-const described = computed(() => [props.ariaDescribedby, refused.value && why].filter(Boolean).join(' ') || undefined)
+/** Two keys after each other, which `aria-keyshortcuts` cannot say. Beside words the Kbd is read; an icon alone is described by them. */
+const pair = computed(() => props.label !== undefined && props.keys !== undefined && !ariaKeys(props.keys) && worksNow(props.keys))
+const described = computed(() => [props.ariaDescribedby, refused.value ? why : pair.value && how].filter(Boolean).join(' ') || undefined)
 const root = ref<unknown>(null)
 /**
  * Disabled while it held the focus (a load that ends with `disabled` set, a reason that goes): native disabled would drop
@@ -113,6 +116,7 @@ function once(event: KeyboardEvent): void {
       </span>
     </Transition>
     <span v-if="refused" :id="why" hidden>{{ refused }}</span>
+    <span v-else-if="pair" :id="how" hidden><Kbd :keys="keys!" /></span>
     <Tooltip v-if="refused ?? (label && !$slots.default)" :text="refused ?? label!" kind="label" :keys="refused ? undefined : keys" :press="refused ? 'show' : 'hide'" />
   </component>
 </template>

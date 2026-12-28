@@ -406,3 +406,10 @@ test('pressed again while the tick stands there, its ring does not wait', async 
   await flush()
   expect(again()).toBe(true)
 })
+
+test('two keys after each other are the description of an icon, for `aria-keyshortcuts` cannot say them', async () => {
+  view = mount(defineComponent(() => () => h(Button, { keys: 'g i', label: 'Inbox' }, { icon: () => h(Icon, { name: 'letter-b' }) })))
+  const root = view.root.querySelector('button')!
+  const described = document.getElementById(root.getAttribute('aria-describedby') ?? '')
+  expect([root.getAttribute('aria-label'), root.getAttribute('aria-keyshortcuts'), described?.textContent?.replace(/\s+/g, ' ').trim()]).toEqual(['Inbox', null, 'G then I'])
+})

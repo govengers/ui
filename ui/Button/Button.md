@@ -61,7 +61,7 @@ Do not load:
 | `reason` | `string` | none | why it is disabled, one sentence: its description and its tooltip, which a press shows as well, by a finger too; the Button stays in the tab order |
 | `block` | `boolean` | `false` | full width; a long label takes a second line, a word longer than the place breaks |
 | `label` | `string` | none | required for an icon-only button: its accessible name, shown as a tooltip on hover and keyboard focus |
-| `keys` | `Keys` | none | the shortcut that does the same (`mod+enter`), behind the words or in the tooltip of an icon, and as `aria-keyshortcuts`. It listens to nothing: that is `useShortcuts` |
+| `keys` | `Keys` | none | the shortcut that does the same (`mod+enter`), behind the words or in the tooltip of an icon, and as `aria-keyshortcuts`; a pair (`g i`), which that cannot say, as the description. It listens to nothing: that is `useShortcuts` |
 | `ariaDescribedby` | `string` | none | `aria-describedby`: the id of a line of the page about it, like the total beside Approve; a `reason` is read behind it, not in its place |
 | `to` | `RouteLocationRaw` | none | renders a `RouterLink` |
 | `href` | `string` | none | renders an `<a>` |
