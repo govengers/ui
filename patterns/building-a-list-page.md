@@ -38,7 +38,7 @@ canonical composition (D32); this guide says what goes where and why.
       action: 'createInvoice', run: () => { creating = true } }]"
   >
     <template #tabs>
-      <Tabs :items="views" :model-value="view" label="Invoices" />
+      <Tabs :items="tabItems" :model-value="tab.value" label="Invoices" />
     </template>
   </PageHeader>
   <DetailDrawer
@@ -46,8 +46,8 @@ canonical composition (D32); this guide says what goes where and why.
     :walk="list?.walk"
     :item="list?.walk.row"
     :target="live['invoices.item']"
-    :title="invoice => invoice.number"
-    :to="id => `/invoices/${id}`"
+    :title="invoice => invoice.name"
+    :to="hasDetail ? id => detailRoute(String(id)) : undefined"
     sync-query
   >
     <template #list="{ beside }">
@@ -57,12 +57,12 @@ canonical composition (D32); this guide says what goes where and why.
         v-model:selected="selected"
         :target="live.invoices"
         :filter="filter"
-        :columns="columns.shown.value"
+        :columns="columnChoice.shown.value"
         row-key="id"
         way="invoices"
-        :open="beside || open !== null ? open : undefined"
-        :row-to="invoice => `/invoices/${invoice.id}`"
-        :row-actions="rowActions"
+        :open="beside || open !== null || !hasDetail ? open : undefined"
+        :row-to="hasDetail ? invoice => detailRoute(invoice.id) : undefined"
+        :row-actions="rowMenu"
         searchable
         selectable
         sync-query
@@ -71,16 +71,21 @@ canonical composition (D32); this guide says what goes where and why.
         <template #toolbar>
           <FacetFilter
             v-model="clauses"
-            :facets="facets"
+            :facets="facetList"
             :distinct="live['invoices.distinct']"
             :base-filter="base"
             :search="search"
             sync-query
           />
         </template>
-        <template #tools><ColumnsPicker :choice="columns" /></template>
+        <template #tools><ColumnsPicker :choice="columnChoice" /></template>
         <template #bulk="{ selected: keys }">
-          <Button size="sm" @click="remind(keys)">Send a reminder</Button>
+          <Button
+            size="sm"
+            variant="danger-quiet"
+            data-action="deleteInvoice"
+            @click="remove(keys.map(key => ({ id: String(key) })))"
+          >Delete</Button>
         </template>
       </SearchTable>
     </template>
@@ -92,9 +97,12 @@ canonical composition (D32); this guide says what goes where and why.
 </Page>
 ```
 
-`beside` is what makes one press do two things: with room for both it opens the record beside the list, without it `open` stays
-undefined and the press follows `rowTo`. While a record has no page yet, leave out `row-to` and `to` and give `:open="open"`: a press
-then opens the preview, on a phone in a Sheet. (`hasDetail = false` does that in the recipe.) `search` goes to `FacetFilter` too, or its counts would be those of a list nobody sees.
+The names are those of the recipe's script, which `node copy.mjs ListPage --as invoice,invoices` writes: this is its template without what only a
+customer needs. `open` is `ref<TableKey | null>(null)`: for `SearchTable`, `null` is a closed preview which a press opens, `undefined` says that a
+press goes to the page of the record; `beside` tells whether there is room for both. While a record has no page yet (`hasDetail = false`), a press opens
+the preview, on a phone in a Sheet. `rowMenu` is
+`rowActions(t, { remove: row => void remove([row]) })`, made once. The search belongs to the page because the counts in `FacetFilter`, the
+tabs and the sums ask for the same rows as the table.
 
 ## What stands in a row
 
@@ -106,7 +114,7 @@ Order the list by what makes a record matter now (the last order, the date it is
 
 ## What differs from one kind of record to the next
 
-Most of it stands in `customers.list.ts` next to the page: `columns`, `facets`, `tabs`, `rowActions(row)`, `hasDetail`, and `figures`
+Most of it stands in `customers.list.ts` next to the page: `columns`, `facets`, `tabs`, `rowActions(t, { remove })` for the menu of a row, `hasDetail`, and `figures`
 and `facts` of the preview. The page, its form, its texts and its agent actions name the record as well, so the next kind of
 record gets a folder of its own: `node copy.mjs ListPage --as invoice,invoices`. "When copying" on the
 [recipe's card](../pages/ListPage/ListPage.md) lists what is left to change in it.
@@ -115,9 +123,9 @@ record gets a folder of its own: `node copy.mjs ListPage --as invoice,invoices`.
 
 - The page owns one `filter`: `toFilterDocument(clauses, { base, facets })` from `FacetFilter`'s `facets.ts`, `base` holding
   the clause of the view; SearchTable adds the search.
-- `SearchTable` gets `target = live.customers` and that `filter`; it owns the order, the page and the search.
-- `FacetFilter` gets `distinct = live['customers.distinct']`: it asks for the values of a filter when somebody opens it, under all the
-  other filters and without its own. Where the backend has one read for all of them, give it as `facetsRead`.
+- `SearchTable` gets `target = live.customers` and that `filter`; it owns the order and the page, and has the search as `v-model:search`.
+- `FacetFilter` gets the same `search` and `distinct = live['customers.distinct']`: it asks for the values of a filter when somebody opens it, under all
+  the other filters and without its own. Where the backend has one read for all of them, give it as `facetsRead`.
 - `syncQuery` on the three blocks puts everything into the address: a link to a filtered view is a link, and Back comes back to it.
 
 Each key of the address has one owner, and no filter may be called like one of the others:

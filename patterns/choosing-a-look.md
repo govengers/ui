@@ -95,7 +95,7 @@ least 78rem wide and without a dock; else the head stands above the page, as in 
 ## Choose
 
 1. The human named a look: keep it. Else take the one whose "Suits" fits the audience, not the one that looks newest.
-2. Two fit alike: the one the last project did not take, so that two products of one house can be told apart.
+2. Two fit alike: ask the person, and say what each starts with. One house with two products takes two looks, so that they can be told apart.
 3. Take the whole row. Swap a recipe only for a reason in the content: one leading number is a
    `FigureDashboard`, work that is done right there with unlike things beside it a `MosaicDashboard`,
    one figure and what waits a `Dashboard`, what is late or stuck a `WatchDashboard`; records known by

@@ -28,16 +28,24 @@ around the call: Enter sends, `errors` go to the Fields, and typed text is not l
 success. No local insert: the push renders the new row.
 
 ```ts
+import { reactive, ref } from 'vue'
 import { calls } from '@/api/api'
+import { prepareCall } from '@/api/runtime'
 import { useLiveConnection } from '@/api/vue'
 import { useSubmit } from '@/ui/submit'
 
+const open = ref(false)
+const fields = reactive({ name: '', email: '', country: '' })
 const connection = useLiveConnection()
-const { form, busy, error, errors } = useSubmit(async () => {
-  await connection.value.call(calls.createCustomer, {}, { ...fields })
+const { form, busy, error, errors } = useSubmit(async (_, once) => {
+  // Pressed again after no answer it is the same customer, not a second one.
+  const { body, idempotencyKey } = once({ ...fields }, customer => prepareCall(calls.createCustomer, customer))
+  await connection.value.call(calls.createCustomer, {}, body, { idempotencyKey })
   open.value = false
 })
 ```
+
+`NewCustomer.vue` of the `ListPage` recipe is this dialog whole.
 
 ## When something is wrong
 

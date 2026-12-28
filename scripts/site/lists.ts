@@ -43,7 +43,7 @@ function llmsWith(collection: Collection, missing: string, short: readonly Group
     '## How to use it',
     [
       `- Everything on one page, for an agent that builds with it: [the skill](.well-known/agent-skills/govengers-ui/SKILL.md).`,
-      `- [copy.mjs](copy.mjs) copies. Fetch it into the project, then \`node copy.mjs start <look>\` for a new project, \`node copy.mjs <Name...>\` for pieces with all they need, \`node copy.mjs --help\`. By hand: \`r/<Name>.json\` has the files, the order, the tokens and the texts.`,
+      `- [copy.mjs](copy.mjs) copies. Fetch it into the project, then \`node copy.mjs start <look>\` for a new project, \`node copy.mjs <Name...>\` for pieces with all they need, \`node copy.mjs --help\`. By hand: \`r/<Name>.json\` has the files, the order, the tokens and the texts, \`r/look-<look>.json\` the letters too.`,
       '- Read the page of a piece before you use it: when to take it, props, slots, events, gotchas. A name without its page is a guess.',
       `- Looks: [which one for what](looks.md): ${looks.map(look => look.preset).join(', ')}.`,
       `- Whole applications with their views and data: [the samples](apps.md): ${samples.map(({ id, name }) => (id === name.toLowerCase() ? name : `${name} (${id})`)).join(', ')}.`,
@@ -56,7 +56,7 @@ function llmsWith(collection: Collection, missing: string, short: readonly Group
       const names = members.map(card => (bare && group === 'Modules' ? card.name : `[${card.name}](${addressOf(card)}.md)`)).join(', ')
       return [`## ${group}`, short.includes(group)
         ? group === 'Modules'
-          ? `What several pieces share; copied with them, read when you write a piece of your own${bare ? ' (`ui/<name>.md`)' : ''}: ${names}.`
+          ? `What several pieces share; copied with them, read when you write a piece of your own${bare ? ' (`ui/<name>.md`)' : ''}; \`tokens\` is the page of \`tokens.css\`, which every copy brings: ${names}.`
           : `One guide per task, [each in a line](patterns.md): ${names}.`
         : members.map(card => entry(card, 'llms.txt')).join('\n')]
     }),
@@ -75,7 +75,7 @@ export function looksMarkdown({ looks }: Collection): string {
     '# Looks',
     '> Eight looks, each a design of its own: letters, frame, colours, shapes and movement. A product keeps one on all its pages.',
     ['| Look | For | Frame | Start page | Main list |', '| --- | --- | --- | --- | --- |', ...looks.map(look => `| [${look.preset}](looks/${look.preset}.md) | ${look.suits} | ${look.shell} | ${startPage(look)} | ${look.list} |`)].join('\n'),
-    `Keep the look the person named. Else take the row whose second column fits the people who use the product, whole; of two that fit alike, the one the last project did not take. Compare them on one application: ${home}looks`,
+    `Keep the look the person named. Else take the row whose second column fits the people who use the product, whole; of two that fit alike the person chooses. Compare them on one application: ${home}looks`,
     `\`node copy.mjs start <look>\` sets a project up in it. The product has a brand: the page of a look names the tokens its colour goes into, all of them together. [How to choose](patterns/choosing-a-look.md), with what each look asks of a page.`,
   ].join('\n\n')}\n`
 }

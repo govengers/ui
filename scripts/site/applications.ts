@@ -7,6 +7,7 @@ import { basename, join, posix } from 'node:path'
 import { plugin } from 'bun'
 import type { RouteRecordRaw } from 'vue-router'
 import type { Sample, SampleEntry } from '../../demo/src/samples/sample'
+import type { FieldMeta } from '../../demo/src/fake/query'
 import { addressOf, applicationPrompt, home } from '../../demo/src/site/files/prompts'
 import { importsOf } from '../contract'
 import { isPiece, relative, sourceOf, type Collection } from './collection'
@@ -92,6 +93,13 @@ function piecesOf(collection: Collection, file: string, folder: string): string[
   return [...found].sort()
 }
 
+/** `status (draft, sent)`, `customerId (no sort)`, `body (search only)`. */
+function described({ name, enum: values, filter, sort, search }: FieldMeta): string {
+  const not = filter && sort ? undefined : filter ? 'no sort' : sort ? 'no filter' : search ? 'search only' : 'shown only'
+  const said = [values?.join(', '), not].filter(each => each !== undefined).join('; ')
+  return said === '' ? name : `${name} (${said})`
+}
+
 export function applicationMarkdown(collection: Collection, { entry, sample, views }: Application): string {
   const address = `apps/${entry.id}.md`
   /** The views of one application share most of their pieces: the address of one stands where it is named first. */
@@ -103,7 +111,7 @@ export function applicationMarkdown(collection: Collection, { entry, sample, vie
     return `[${name}](${relative(address, `${addressOf(card)}.md`)})`
   }
   const folder = `demo/src/samples/${entry.id}`
-  const tables = Object.entries((sample.world?.fields ?? {}) as Record<string, readonly { name: string; type: string; enum?: readonly string[] }[]>)
+  const tables = Object.entries((sample.world?.fields ?? {}) as Record<string, readonly FieldMeta[]>)
   /** What the author says of the folders, as the first lines of its index. */
   const told = /^(?:\/\/.*\n)+/.exec(readFileSync(join(collection.root, folder, 'index.ts'), 'utf8'))?.[0].trim().split('\n').map(line => line.replace(/^\/\/ ?/, '')) ?? []
   const calls = Object.keys(sample.world?.calls ?? {}).filter(name => name !== 'undo')
@@ -123,9 +131,10 @@ export function applicationMarkdown(collection: Collection, { entry, sample, vie
     }).join('\n'),
     '## Data',
     ...(tables.length > 0 ? [
-      `The tables of its [world](${relative(address, 'patterns/working-without-a-backend.md')}), a server that runs in the browser. Fields a list can filter and sort by:`,
-      tables.map(([name, fields]) => `- \`${name}\`: ${fields.filter(field => field.name !== 'id').map(field => field.enum ? `${field.name} (${field.enum.join(', ')})` : field.name).join(', ')}`).join('\n'),
+      `The tables of its [world](${relative(address, 'patterns/working-without-a-backend.md')}), a server that runs in the browser. Fields a list can filter and sort by, unless one says otherwise:`,
+      tables.map(([name, fields]) => `- \`${name}\`: ${fields.filter(field => field.name !== 'id').map(described).join(', ')}`).join('\n'),
       calls.length > 0 ? `Calls: ${calls.map(name => `\`${name}\``).join(', ')}.` : `No calls: ${entry.name} ${kept}.`,
+      ...(calls.length > 0 && /\bstate\/|seed\.ts/.test(told.join(' ')) ? [`All other records ${entry.name} keeps itself, in the files named under Source.`] : []),
     ] : [`${entry.name} ${kept}.`]),
     '## Source',
     ...(told.length > 1 ? [`\`\`\`text\n${told.join('\n')}\n\`\`\``] : []),

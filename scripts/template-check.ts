@@ -68,7 +68,7 @@ await Promise.all([
     // types, which know more of the language than a browser project asks for.
     await copy(...readCollection(root).cards.filter(card => isPiece(card) && card.tier !== 'page' && card.files.length > 0).map(({ name }) => name))
     writeFileSync(join(target, 'tsconfig.vite.json'), JSON.stringify({
-      extends: './tsconfig.json', include: ['src/**/*', 'env.d.ts'],
+      extends: './tsconfig.json', include: ['src/**/*', 'env.d.ts'], exclude: ['src/examples/GuideToLists.vue'],
       compilerOptions: { types: ['vite/client'], noUnusedLocals: true, noUnusedParameters: true, erasableSyntaxOnly: true, noFallthroughCasesInSwitch: true },
     }))
     // The example on the page of every piece, as somebody pastes it. One over live data stands on the records a new project
@@ -87,6 +87,10 @@ await Promise.all([
     await copy('ListPage', '--as', 'client,clients')
     const list = join(target, 'src/pages/Clients/clients.list.ts')
     writeFileSync(list, readFileSync(list, 'utf8').replace('hasDetail: boolean = true', 'hasDetail: boolean = false'))
+    // The guide shows the recipe without what a customer needs: its names are those of the recipe's script.
+    const shown = /```vue\n([\s\S]*?)```/.exec(readFileSync(join(root, 'patterns/building-a-list-page.md'), 'utf8'))![1]!.replace(/invoice/g, 'client').replace(/Invoice/g, 'Client')
+    const page = readFileSync(join(target, 'src/pages/Clients/ListPage.vue'), 'utf8')
+    writeFileSync(join(target, 'src/examples/GuideToLists.vue'), `${page.slice(0, page.indexOf('</script>')).replaceAll("from './", "from '../pages/Clients/").replaceAll("from '../../ui/", "from '../ui/")}</script>\n\n<template>\n${shown}</template>\n`)
     // As livewire's generator writes it: the records and the filters stand in files of their own (scripts/client.ts).
     writeFileSync(join(target, 'src/api/api.ts'), "export { calls, downloads, live, uploads } from '../mock/data'\n")
   }),

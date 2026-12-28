@@ -75,12 +75,20 @@ Vue Router needs nothing for it; without one, leave `to` off a `Button`.
 
 ## Live data
 
-Only for a piece that shows it ("Data: live" on its page): `.use(livePlugin(pair))` before `mount`, with `import { livePlugin } from './api/vue'`.
+For a piece that shows it ("Data: live" on its page), and for a page that reads or calls itself, as with `useLiveForm` around a `DetailForm`:
+`.use(livePlugin(pair))` before `mount`, with `import { livePlugin } from './api/vue'`. Without it such a piece throws "no pair provided". What only
+imports a type from `@/api/` needs the files, not the plugin.
 
 - Without a server: `import { pair } from './api/pair'`, which `mock-server` wrote. The rows stand in `src/mock/data.ts`; its `files` table,
   `uploadFile` and `deleteFile` are what a `FileUpload` asks for.
-- With a govengers/livewire server: the pair the app has already, or `createLivePair` of the generated `./api/runtime`; with a sign-in it is
-  `session.pair` ([Login and session](login-and-session.md)). `pair.ts` belongs to the mock and is not among the generated files.
+- With a govengers/livewire server: the pair the app has already, or `const pair = shallowRef(createLivePair({ ... }))`, `createLivePair` from the
+  generated `./api/runtime` (the plugin takes a ref, for a sign-in replaces what is in it); with a sign-in it is `session.pair` ([Login and session](login-and-session.md)). `pair.ts` belongs to the mock and is not among the generated files.
+
+## A whole page
+
+A recipe expects what the frame of a started project has once: `provideUndo()` from `./ui/undo` in the setup of `App.vue` (`ListPage` and `DetailPage`
+throw without it), `<Toast />` beside the `<RouterView />`, and Vue Router with the route its page names. `AppShell` is not needed.
+The pieces that offer Undo (`restore` of a `FileUpload`) need the first two as well.
 
 ## The two styles side by side
 

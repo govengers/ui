@@ -16,10 +16,13 @@ runs server side.
 
 ## In the project
 
+A project made with `node copy.mjs start <look>` has all that is named here. Another app writes the list of rule 6 where its rules stand, and for step 3
+takes `scripts/app-map.ts` and the script `app-map` out of a project started in an empty folder; it needs `export const routes` in `src/router.ts`.
+
 1. Every page root has `data-page`, every mutating control `data-action` equal to the livewire
    call, every field `name` (D23). This is the whole DOM contract. `ui-lint` finds a page without `data-page` and a submit or danger Button
    without `data-action`; whether a name is that of the call it does not know.
-2. Each page folder exports `actions.ts` (`AgentAction[]`, D48) and the page binds them with
+2. Each page folder has an `actions.ts` with `export const actions: AgentAction[]` (D48), and the page binds them with
    `useAgentAction(action, run)` while mounted.
 3. `bun run app-map` writes `src/app-map.json` from the route meta and the `actions.ts`
    files; the server embeds it and hands it to the agent as its tool vocabulary.
@@ -32,7 +35,8 @@ runs server side.
    agent can point ("Where do I filter by status?"). No wish that changes data: a press sends it at
    once.
 6. `DESIGN.md` lists the actions whose submit may run unattended in drive mode (D27); every
-   other mutating step pauses on its button.
+   other press on a mutating button pauses, and the person presses it. Only a press asks: filling a field never does. A switch or a field
+   that saves as soon as it changes gets a `pause` step in the plan, not a `fill`.
 
 ## On the server
 

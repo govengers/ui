@@ -1,7 +1,7 @@
 ---
 name: Working without a backend
 tier: pattern
-line: Clickable data in the browser until there is a server; when one comes, no page changes
+line: Clickable data in the browser until there is a livewire server; when it comes, no page changes
 intent: [mock data, prototype, fake server, sample data, no backend yet, demo data, stub api, seed data, api.ts, first version]
 uses: [SearchTable, FileUpload, ListPage, DetailPage, submit]
 livewire: true
@@ -145,7 +145,7 @@ The server in the browser can be told to fail, to wait or to have nothing. While
 
 Then open the page again from the navigation: a view that is open keeps what it has. `loading` never answers, `slow` takes two and a half
 seconds, `error` fails every read, `empty` has no rows but those in `keep`, `refuse` turns down every change, `offline` cuts the
-connection. `normal`, or a reload, is the start again.
+connection. `normal` answers again; what you have changed meanwhile stays changed. A reload is the start.
 
 ## When the server comes
 
