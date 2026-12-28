@@ -16,12 +16,14 @@ import PageHeader from '../../../../ui/PageHeader/PageHeader.vue'
 import Skeleton from '../../../../ui/Skeleton/Skeleton.vue'
 import type { TableColumn, TableKey, TableSort } from '../../../../ui/Table/Table.vue'
 import Tabs from '../../../../ui/Tabs/Tabs.vue'
+import { toast } from '../../../../ui/Toast/toast'
 import FacetFilter from '../../../../ui/blocks/FacetFilter/FacetFilter.vue'
 import { toFilterDocument, type FacetClause, type FacetDefinition } from '../../../../ui/blocks/FacetFilter/facets'
 import RangePicker from '../../../../ui/blocks/RangePicker/RangePicker.vue'
 import { anyTime, isAnyTime, rangeToConditions, type TimeRange } from '../../../../ui/blocks/RangePicker/range'
 import SearchTable from '../../../../ui/blocks/SearchTable/SearchTable.vue'
 import { formatCountry, formatCurrency, formatDate } from '../../../../ui/format'
+import { errorText } from '../../../../ui/submit'
 import { daysLate, rememberList, statuses, useOrderActions } from './orders'
 
 const { t, locale } = useI18n()
@@ -89,11 +91,17 @@ const defaultSort = computed<TableSort>(() => (tab.value === 'open' ? { key: 'du
 const selected = ref<TableKey[]>([])
 watch(tab, () => { selected.value = [] })
 const running = ref(false)
-async function run(action: (ids: readonly string[]) => Promise<boolean>, ids: readonly TableKey[]): Promise<void> {
+async function run(action: (ids: readonly string[]) => Promise<void>, ids: readonly TableKey[]): Promise<void> {
   if (running.value) return
   running.value = true
-  if (await action(ids.map(String))) selected.value = []
-  running.value = false
+  try {
+    await action(ids.map(String))
+    selected.value = []
+  } catch (failure) {
+    toast({ message: errorText(failure, t), variant: 'danger' })
+  } finally {
+    running.value = false
+  }
 }
 const bulk = computed(() => (tab.value === 'open' ? { action: 'payOrders', label: t('starter.orders.pay'), run: pay } : tab.value === 'paid' ? { action: 'shipOrders', label: t('starter.orders.ship'), run: ship } : undefined))
 

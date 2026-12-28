@@ -1,13 +1,10 @@
 <script setup lang="ts">
-// The root of a sample's document: the view in its shell, and what an application has once: the
-// toasts, the history behind Undo, the list of the keys, the story.
+// The root of a sample's document: the view in its shell, the toasts, the story.
 import { inject, nextTick, ref, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterView, useRoute, useRouter } from 'vue-router'
-import ShortcutSheet from '../../../ui/ShortcutSheet/ShortcutSheet.vue'
 import Toast from '../../../ui/Toast/Toast.vue'
-import { provideUndo } from '../../../ui/undo'
-import { useSample, type Sample } from './sample'
+import type { Sample } from './sample'
 import SampleShell from './SampleShell.vue'
 import type { StoryRun } from './story'
 import StoryRunner from './StoryRunner.vue'
@@ -16,8 +13,6 @@ defineProps<{ sample: Sample; tour?: Component | undefined }>()
 const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
-const { shortcutsOpen } = useSample()
-provideUndo()
 const story = inject<StoryRun | undefined>('story', undefined)
 
 // Another view fades in; the first one stands at once. What was pressed is often gone with the old
@@ -38,7 +33,6 @@ router.afterEach(async () => {
     <RouterView v-slot="{ Component: View }"><component :is="View" :key="route.matched.at(-1)?.path" :class="{ arrives: moved }" /></RouterView>
   </component>
   <Toast />
-  <ShortcutSheet v-model="shortcutsOpen" />
   <StoryRunner v-if="story && sample.story" :run="story" :story="sample.story" :tour="tour" />
 </template>
 

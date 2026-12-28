@@ -1,10 +1,12 @@
-// Switches the style preset by letting one <link> at a time apply (D45), with the faces of that look,
-// and theme and density by attribute on <html> (D37, D38). The site keeps the choice in localStorage;
-// a sample application and the bar around it take theirs from the address and leave the site's alone.
-import { ref, watchEffect } from 'vue'
-import { useTheme, type Theme } from '../../ui/theme'
+// The look, theme, density and motion of this document. A look is one <link> of ui/presets/ at a
+// time (D45) with the faces of ui/fonts/, the rest are attributes on <html> (D37, D38). What a
+// document begins with is decided in first.ts; the site remembers what a person chooses, a sample
+// application and the bar around it leave that alone and take theirs from the address.
+import { computed, nextTick, ref, watchEffect } from 'vue'
+import { useTheme } from '../../ui/theme'
+import { applications, first, type First, type Known } from './first'
 import type { Look } from './looks'
-import { sampleOf } from './samples'
+import { samples } from './samples'
 import { placeOf } from './samples/address'
 import type { Density } from './samples/sample'
 
@@ -22,22 +24,28 @@ export const brandLooks: readonly Look[] = Object.values(import.meta.glob<Look>(
 
 /** What this document shows. */
 export const place = placeOf(location, import.meta.env.BASE_URL)
-const entry = place.kind === 'site' ? undefined : sampleOf(place.id)
 
 export const known = (name: string | null | undefined): name is string => !!name && presets.includes(name)
-/** The first of these that is one of `all`. */
-const pick = <Value extends string>(all: readonly Value[], ...values: (string | null | undefined)[]): Value => (values.find(value => all.includes(value as Value)) as Value | undefined) ?? all[0]!
-const stored = (key: string): string | null => localStorage.getItem(`demo.${key}`)
-const asked = place.settings
-const themes: readonly Theme[] = ['auto', 'light', 'dark']
-const densities: readonly Density[] = ['comfortable', 'compact']
 
-/** The look on screen. The bar around a sample is the site's own and stays neutral. */
-export const preset = ref(place.kind === 'frame' ? 'neutral' : pick(presets, asked.look, ...(place.kind === 'sample' ? [entry?.look] : [stored('preset')])))
+function stored(key: string): string | null {
+  try { return localStorage.getItem(`demo.${key}`) } catch { return null }
+}
+/** Kept for the next visit. Only what a person chose: a link somebody sent does not overwrite it. */
+function keep(key: string, value: string): void {
+  if (place.kind !== 'site') return
+  try { localStorage.setItem(`demo.${key}`, value) } catch { /* private mode: it holds for this page */ }
+}
+
+const everything: Known = { looks: presets, samples, home: applications(samples).map(sample => sample.id) }
+const begin = first(location.pathname.slice(import.meta.env.BASE_URL.length), location.search, stored, everything)
+
 /** One theme for the switches of the site and of the pieces (ui/theme.ts), which else would each keep their own. */
 export const { theme } = useTheme()
-theme.value = pick(themes, asked.theme, entry?.theme, stored('theme'))
-export const density = ref(place.kind === 'frame' ? 'compact' : pick(densities, asked.density, ...(place.kind === 'sample' ? [entry?.density] : [stored('density')])))
+theme.value = begin.theme
+export const density = ref<Density>(begin.density)
+export const motion = ref<First['motion']>(begin.motion)
+/** Somebody asked for the look on screen. Until then an application brings its own (site/appearance.ts). */
+export const chosen = ref(begin.chosen)
 
 // Only the faces of the look on screen are fetched: ui/fonts/<look>.css and the files it names.
 const fontUrls = import.meta.glob<string>('../../ui/fonts/*.css', { query: '?url', import: 'default', eager: true })
@@ -48,7 +56,9 @@ const links = new Map<string, Promise<HTMLLinkElement>>()
 function sheet(href: string, media: string): Promise<HTMLLinkElement> {
   const known = links.get(href)
   if (known) return known
-  const loaded = new Promise<HTMLLinkElement>(resolve => {
+  // The head wrote the first look's links before anything was painted (demo/plugins/head.ts).
+  const written = [...document.querySelectorAll<HTMLLinkElement>('link[data-first]')].find(link => link.getAttribute('href') === href)
+  const loaded = written !== undefined ? Promise.resolve(written) : new Promise<HTMLLinkElement>(resolve => {
     const link = document.createElement('link')
     link.rel = 'stylesheet'
     link.href = href
@@ -71,34 +81,68 @@ async function faces(name: string): Promise<void> {
 }
 
 const wait = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms))
-let shown: HTMLLinkElement | undefined
-let turn = 0
-/** Brings a look on in one step, colours, shapes and faces together: the old one stays until the new one is here, a second at most. */
-async function show(name: string): Promise<void> {
-  const mine = ++turn
-  const [link] = await Promise.all([sheet(presetUrls[Object.keys(presetUrls).find(path => nameOf(path) === name)!]!, 'not all'), Promise.race([faces(name), wait(1000)])])
-  if (mine !== turn) return
-  link.media = 'all'
-  if (shown && shown !== link) shown.media = 'not all'
-  shown = link
+
+/** What a person chose for motion counts more than the system. */
+export function still(): boolean {
+  return motion.value === 'system' ? matchMedia('(prefers-reduced-motion: reduce)').matches : motion.value === 'reduced'
 }
 
+const worn = ref(begin.look)
+/** The look that was asked for last. It is worn a moment later, when its files are here. */
+export const wanted = ref(begin.look)
+let link: HTMLLinkElement | undefined
+let turn = 0
+
+/**
+ * Brings a look on in one step, colours, shapes, faces and the shell together: the old one stays
+ * until the new one is here, a second at most, then the whole document fades over (look-change.css).
+ */
+async function wear(name: string, fade: boolean): Promise<void> {
+  const mine = ++turn
+  wanted.value = name
+  const [next] = await Promise.all([sheet(presetUrls[Object.keys(presetUrls).find(path => nameOf(path) === name)!]!, 'not all'), Promise.race([faces(name), wait(1000)])])
+  if (mine !== turn) return
+  const change = async (): Promise<void> => {
+    next.media = 'all'
+    if (link && link !== next) link.media = 'not all'
+    link = next
+    worn.value = name
+    await nextTick()
+  }
+  // Pressed again while it fades: the browser ends the running fade and begins the new one.
+  if (fade && !still() && 'startViewTransition' in document) document.startViewTransition(change)
+  else await change()
+}
+
+/** The look on screen. Setting it loads the look first; until then the old one stays. */
+export const preset = computed({
+  get: () => worn.value,
+  set: (name) => { if (name !== wanted.value) void wear(name, true) },
+})
+
 /** The first look is there: main.ts mounts the page then, so nobody sees it in another one first. */
-export let ready: Promise<void> = Promise.resolve()
-watchEffect(() => {
-  ready = show(preset.value)
-  if (place.kind === 'site') localStorage.setItem('demo.preset', preset.value)
-})
-watchEffect(() => {
-  if (place.kind === 'site') localStorage.setItem('demo.theme', theme.value)
-})
-watchEffect(() => {
-  const root = document.documentElement
-  if (density.value === 'comfortable') root.removeAttribute('data-density')
-  else root.setAttribute('data-density', density.value)
-  if (place.kind === 'site') localStorage.setItem('demo.density', density.value)
-})
-// A thumbnail is a document of its own: without a theme in its address it follows the one chosen outside.
+export const ready: Promise<void> = wear(begin.look, false)
+
+/** What the person chose on the site, for this page and the next visit. */
+export function choose(change: { look?: string; theme?: First['theme']; density?: Density; motion?: First['motion'] }): void {
+  if (change.look !== undefined) {
+    preset.value = change.look
+    chosen.value = true
+    keep('preset', change.look)
+  }
+  if (change.theme !== undefined) { theme.value = change.theme; keep('theme', change.theme) }
+  if (change.density !== undefined) { density.value = change.density; keep('density', change.density) }
+  if (change.motion !== undefined) { motion.value = change.motion; keep('motion', change.motion) }
+}
+
+function attribute(name: string, value: string, usual: string): void {
+  if (value === usual) document.documentElement.removeAttribute(name)
+  else document.documentElement.setAttribute(name, value)
+}
+watchEffect(() => attribute('data-density', density.value, 'comfortable'))
+watchEffect(() => attribute('data-motion', motion.value, 'system'))
+// An application in a frame follows the site: its motion always, its theme when neither its address nor its own choice names one.
 window.addEventListener('storage', event => {
-  if (event.key === 'demo.theme' && event.newValue && place.kind === 'sample' && !asked.theme && !entry?.theme) theme.value = pick(themes, event.newValue)
+  if (event.key === 'demo.motion') motion.value = first('', '', stored, everything).motion
+  if (event.key === 'demo.theme' && place.kind === 'sample' && !place.settings.theme && !samples.find(sample => sample.id === place.id)?.theme) theme.value = first('', '', stored, everything).theme
 })

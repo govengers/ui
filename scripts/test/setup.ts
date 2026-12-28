@@ -3,6 +3,7 @@
 // Styles are not compiled: layout, scrolling and CSS states stay with the browser probes.
 import { plugin } from 'bun'
 import { afterEach, jest } from 'bun:test'
+import { join } from 'node:path'
 import { JSDOM } from 'jsdom'
 import { compileScript, parse } from 'vue/compiler-sfc'
 import { TestResizeObserver } from './resize'
@@ -62,6 +63,17 @@ afterEach(async () => {
   toasts.splice(0)
   dom.window.localStorage.clear()
   dom.window.sessionStorage.clear()
+})
+
+// The site's list of pieces, which Vite makes from the cards (demo/plugins/catalog.ts).
+plugin({
+  name: 'catalog',
+  setup(build) {
+    build.module('virtual:catalog', async () => {
+      const { catalogSource } = await import('../../demo/plugins/catalog')
+      return { contents: catalogSource(join(import.meta.dir, '..', '..')), loader: 'js' }
+    })
+  },
 })
 
 let next = 0

@@ -62,10 +62,6 @@ describe('the orders list', () => {
     await press(button(document, 'Undo'))
     expect(waiting()).toBe(before)
     expect(text(root, 'tbody tr')).toContain(oldest.number)
-    // The keys do it again, as one step.
-    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'y', code: 'KeyY', ctrlKey: true, bubbles: true, cancelable: true }))
-    await settle(8)
-    expect(waiting()).toBe(before - 3)
   })
 })
 

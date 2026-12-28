@@ -19,6 +19,6 @@
       "@/*": ["demo/src/*"]
     }
   },
-  "include": ["ui/**/*", "pages/**/*", "demo/src/**/*", "scripts/**/*", "env.d.ts"],
+  "include": ["ui/**/*", "pages/**/*", "demo/src/**/*", "demo/plugins/**/*", "scripts/**/*", "env.d.ts"],
   "exclude": ["node_modules", "demo/dist", "scripts/fixtures"]
 }

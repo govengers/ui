@@ -1,0 +1,64 @@
+// `virtual:catalog`: what the site knows of every piece before a line of it is loaded, read from the
+// cards at build time, and the colours of every look for its small picture. The types stand in
+// demo/src/site/catalog.d.ts.
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { groups, readCards, type Card } from '../../scripts/cards'
+import { readTokens, resolve } from '../../scripts/contrast'
+import { notHere, stillMissing } from '../../scripts/not-here'
+import type { Elsewhere, LookColours, Piece } from '../src/site/catalog-types'
+
+/** The address of a card on the site: the folder of a piece, the file of a module or a pattern. */
+const addressOf = (card: Card): string => `/${card.path.replace(/\.md$/, '').replace(/([^/]+)\/\1$/, '$1')}`
+
+export function pieces(root: string): Piece[] {
+  return readCards(root)
+    .map(card => ({ name: card.name, to: addressOf(card), group: card.group, line: card.line, intent: card.intent, live: card.livewire }))
+    .sort((a, b) => groups.indexOf(a.group) - groups.indexOf(b.group) || a.name.localeCompare(b.name))
+}
+
+/** What people look for and do not find, with the pieces the advice names. */
+export function elsewhere(root: string): Elsewhere[] {
+  const cards = readCards(root)
+  return stillMissing(cards, notHere).map(({ words, use }) => ({
+    words, use: use.replaceAll('`', ''),
+    pieces: [...use.matchAll(/`([\w-]+)`/g)].map(([, name]) => name!).filter(name => cards.some(card => card.name === name)),
+  }))
+}
+
+const parts = { ground: '--ui-bg', surface: '--ui-surface', line: '--ui-border', ink: '--ui-ink', muted: '--ui-muted', accent: '--ui-accent', nav: '--ui-nav', current: '--ui-nav-current', chrome: '--ui-chrome' } as const
+
+/** The colours of a look as `light-dark()` pairs, so a picture of it is right in both themes. */
+export function lookColours(root: string): Record<string, LookColours> {
+  const directory = join(root, 'ui', 'presets')
+  const base = readFileSync(join(root, 'ui', 'tokens.css'), 'utf8')
+  const hex = (rgb: readonly number[]): string => `#${rgb.map(channel => Math.round(channel).toString(16).padStart(2, '0')).join('')}`
+  return Object.fromEntries(readdirSync(directory).filter(file => file.endsWith('.css')).map(file => {
+    const tokens = readTokens(`${base}\n${readFileSync(join(directory, file), 'utf8')}`)
+    const pair = (name: string): string => `light-dark(${(['light', 'dark'] as const).map(scheme => hex(resolve(tokens, name, scheme, resolve(tokens, '--ui-bg', scheme)))).join(', ')})`
+    return [file.replace('.css', ''), Object.fromEntries(Object.entries(parts).map(([part, name]) => [part, pair(name)])) as unknown as LookColours]
+  }))
+}
+
+export function catalogSource(root: string): string {
+  return [
+    `export const pieces = ${JSON.stringify(pieces(root))}`,
+    `export const elsewhere = ${JSON.stringify(elsewhere(root))}`,
+    `export const lookColours = ${JSON.stringify(lookColours(root))}`,
+  ].join('\n')
+}
+
+/** The Vite plugin; the tests get the same module from scripts/test/setup.ts. */
+export function catalog(root: string) {
+  const id = '\0virtual:catalog'
+  return {
+    name: 'catalog',
+    resolveId: (source: string) => (source === 'virtual:catalog' ? id : undefined),
+    load(this: { addWatchFile(path: string): void }, source: string) {
+      if (source !== id) return undefined
+      for (const card of readCards(root)) this.addWatchFile(join(root, card.path))
+      for (const file of readdirSync(join(root, 'ui', 'presets'))) this.addWatchFile(join(root, 'ui', 'presets', file))
+      return catalogSource(root)
+    },
+  }
+}

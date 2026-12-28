@@ -93,8 +93,6 @@ export interface SampleContext<Tables = any, Shown = any> {
   pair: ShallowRef<LivePair>
   /** Somebody else is signed in: the world answers as them, over a new connection. */
   signIn(user: string): void
-  /** The list of the keys that work here; `?` opens it too. For an entry in a menu. */
-  shortcutsOpen: Ref<boolean>
   /** Everything back to the first moment. */
   startOver(): void
 }

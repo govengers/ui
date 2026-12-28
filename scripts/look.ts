@@ -4,7 +4,7 @@
 //
 //   bun scripts/look.ts ui/Button pages/Dashboard --widths=1280,390 --themes=light,dark --looks=neutral,ledger
 //
-// Paths are the routes of the demo; `ui/Button` is the demo of the piece alone (?bare=1), with --site its page. The run fails (exit 1) when a picture is not of the page that was
+// Paths are the routes of the demo. The run fails (exit 1) when a picture is not of the page that was
 // asked for: an unknown route, look or element, an empty or a "not found" page, a script that threw.
 // Everything else it finds stands in the page's line; the first line says what was checked at all.
 import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs'
@@ -47,11 +47,10 @@ const flags = {
   motion: ['', 'keep animations and transitions'],
   'missing-ok': ['', 'an empty or "not found" page is what is wanted'],
   parallel: ['4', 'pages at the same time'],
-  site: ['', 'the page of a piece on the site; without it its demo alone'],
   json: ['', 'print JSON'],
 } as const
 type Flag = keyof typeof flags
-const switches: readonly Flag[] = ['full', 'motion', 'missing-ok', 'site', 'json']
+const switches: readonly Flag[] = ['full', 'motion', 'missing-ok', 'json']
 
 export type Options = Record<Flag, string>
 
@@ -92,10 +91,9 @@ export function fileName({ path, width, theme, look }: Shot, { density = '', loc
   return `${[(path || 'home').replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, ''), look, theme, ...more, width].join('.')}.png`
 }
 
-/** The address of a shot: look, theme and density stand in it too, for pages that read them there. A piece is its demo with nothing around it. */
-export function address(base: string, { path, look, theme }: Shot, density: string, site = false): string {
+/** The address of a shot: look, theme and density stand in it too, for pages that read them there. */
+export function address(base: string, { path, look, theme }: Shot, density: string): string {
   const url = new URL(path, `${base}/`)
-  if (!site && /^(ui|pages)\/./.test(path) && !url.searchParams.has('bare')) url.searchParams.set('bare', '1')
   for (const [key, value, usual] of [['look', look, 'neutral'], ['theme', theme, 'light'], ['density', density, 'comfortable']] as const) {
     if (value !== usual && !url.searchParams.has(key)) url.searchParams.set(key, value)
   }
@@ -200,7 +198,7 @@ async function take(browser: Browser, base: string, shot: Shot, options: Options
   page.on('pageerror', error => seen.errors.push(error.message.slice(0, 200)))
   page.on('console', message => { if (message.type() === 'error' || /^\[(Vue|intlify)/.test(message.text())) seen.errors.push(message.text().split('\n')[0]!.slice(0, 200)) })
   try {
-    const response = await page.goto(address(base, shot, options.density, options.site !== ''), { waitUntil: 'load', timeout: 20000 })
+    const response = await page.goto(address(base, shot, options.density), { waitUntil: 'load', timeout: 20000 })
     await settle(page)
     if (response && response.status() >= 400) throw new Error(`the server answers ${response.status()}`)
     // geometricPrecision: the Linux browser rounds every glyph to a whole pixel without it, which spoils letter and word spacing.

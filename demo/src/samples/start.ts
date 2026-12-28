@@ -58,7 +58,6 @@ export async function start(entry: SampleEntry, place: Place): Promise<void> {
   const context = {
     entry, theme, density, show, clock,
     look: computed(() => all.find((look) => look.preset === preset.value) ?? looks[0]!),
-    shortcutsOpen: ref(false),
     startOver: () => restart('/', {}, true),
   } as unknown as SampleContext
   // Before the sample is loaded: its modules may ask for the clock as they are read.

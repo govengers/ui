@@ -27,7 +27,7 @@ phone and tablet layouts answer to the width chosen in the bar. `starter/` is th
 
 ## What is running: `useSample()`
 
-`clock`, `show`, `look`, `theme`, `density`, `engine`, `signIn(user)`, `shortcutsOpen`, `startOver()`. One application
+`clock`, `show`, `look`, `theme`, `density`, `engine`, `signIn(user)`, `startOver()`. One application
 per document, so a store may call it at its top level.
 
 - **Time.** `Date` is the clock of the sample: `new Date()` and `Date.now()` answer it in every piece.
@@ -39,9 +39,6 @@ per document, so a store may call it at its top level.
   document, the last three may change while it runs.
 - **Start over** loads the document again. Nothing has to be reset by hand, module state included;
   what a piece kept in `localStorage` is removed (keys that begin with `demo.` belong to the site).
-- **Once per application.** The root has the toasts, `provideUndo()` and the ShortcutSheet: a view calls
-  `useUndo()` and `useShortcuts()` and sets nothing up. `shortcutsOpen` opens the list from a menu. A call of
-  a world answers an `undo` token, which `calls.undo` takes: that is the way back of a `change`.
 - **Look.** `look.value` has the shell, the sign-in pattern and the recipes that suit the look on
   screen. It changes while the application runs and must not cost its state.
 

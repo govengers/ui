@@ -1,0 +1,6 @@
+// The guides of the site: choosing a look, the tokens, the patterns, and how to hand it to an agent.
+import type { RouteRecordRaw } from 'vue-router'
+
+export const guides: RouteRecordRaw[] = [
+  { path: '/looks', component: () => import('../../Looks.vue'), meta: { title: 'Looks' } },
+]

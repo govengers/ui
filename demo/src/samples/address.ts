@@ -34,18 +34,17 @@ function parts(address: string): { path: string; query: string[]; hash: string }
   return { path: at < 0 ? rest : rest.slice(0, at), query: at < 0 ? [] : rest.slice(at + 1).split('&').filter(Boolean), hash: hash.length > 0 ? `#${hash.join('#')}` : '' }
 }
 const keyOf = (pair: string): string => pair.split('=')[0]!
-const isReserved = (key: string): key is Reserved => (reserved as readonly string[]).includes(key)
 const join = ({ path, query, hash }: ReturnType<typeof parts>): string => `${path}${query.length > 0 ? `?${query.join('&')}` : ''}${hash}`
 
-/** The address without the bar's keys, the rest letter by letter as it was. */
-export function clean(address: string): string {
+/** The address without the bar's keys, the rest letter by letter as it was. The site keeps fewer keys to itself (`keys`). */
+export function clean(address: string, keys: readonly string[] = reserved): string {
   const split = parts(address)
-  return join({ ...split, query: split.query.filter((pair) => !isReserved(keyOf(pair))) })
+  return join({ ...split, query: split.query.filter((pair) => !keys.includes(keyOf(pair))) })
 }
 
 /** The address with these settings, and no others, behind its own query. */
-export function dressed(address: string, settings: Settings): string {
-  const split = parts(clean(address))
+export function dressed(address: string, settings: Settings, keys: readonly string[] = reserved): string {
+  const split = parts(clean(address, keys))
   const own = reserved.flatMap((key) => (settings[key] === undefined ? [] : [`${key}=${encodeURIComponent(settings[key])}`]))
   return join({ ...split, query: [...split.query, ...own] })
 }
@@ -81,25 +80,30 @@ export function differing(entry: Pick<SampleEntry, 'look' | 'theme' | 'density'>
 }
 
 /**
- * The history of a sample's router: the bar's keys stay in the address of the document and out of
- * the application's routes. `keep` are the keys of the address, `share` those of a link that is
- * copied or opened in a new tab.
+ * A router's history that keeps some keys of the address to itself: they stay in the address of the
+ * document and out of the routes. `keep` are the keys of an address that is gone to, `share` those
+ * of a link that is copied or opened in a new tab.
  */
-export function sampleHistory(base: string, keep: () => Settings, share: () => Settings): RouterHistory {
+export function dressedHistory(base: string, keep: (to: string) => Settings, share: (to: string) => Settings, keys: readonly string[]): RouterHistory {
   const history = createWebHistory(base)
   return {
     base: history.base,
     get location() {
-      return clean(history.location)
+      return clean(history.location, keys)
     },
     get state() {
       return history.state
     },
-    push: (to, data) => history.push(dressed(to, keep()), data),
-    replace: (to, data) => history.replace(dressed(to, keep()), data),
+    push: (to, data) => history.push(dressed(to, keep(to), keys), data),
+    replace: (to, data) => history.replace(dressed(to, keep(to), keys), data),
     go: history.go,
-    listen: (callback) => history.listen((to, from, information) => callback(clean(to), clean(from), information)),
-    createHref: (to) => history.createHref(dressed(to, share())),
+    listen: (callback) => history.listen((to, from, information) => callback(clean(to, keys), clean(from, keys), information)),
+    createHref: (to) => history.createHref(dressed(to, share(to), keys)),
     destroy: history.destroy,
   }
+}
+
+/** The history of a sample's router: the bar's keys never reach the application. */
+export function sampleHistory(base: string, keep: () => Settings, share: () => Settings): RouterHistory {
+  return dressedHistory(base, keep, share, reserved)
 }

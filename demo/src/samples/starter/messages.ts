@@ -4,8 +4,11 @@ export const messages = {
     starter: {
       nav: { home: 'Overview', customers: 'Customers', orders: 'Orders', settings: 'Settings' },
       search: 'Search customers and orders',
-      account: { profile: 'Your profile', light: 'Light theme', dark: 'Dark theme', shortcuts: 'Keyboard shortcuts', signOut: 'Sign out' },
+      account: { profile: 'Your profile', light: 'Light theme', dark: 'Dark theme', signOut: 'Sign out' },
       status: { draft: 'Draft', open: 'Waiting for payment', paid: 'To ship', shipped: 'Shipped', cancelled: 'Cancelled' },
+      undo: 'Undo',
+      undone: 'Taken back',
+      undoLate: 'It has moved on since and cannot be taken back.',
       signIn: {
         title: 'Sign in',
         line: 'Customers, orders and what is still to be paid.',
@@ -61,7 +64,7 @@ export const messages = {
         notFoundHint: 'It may have been deleted with its customer.',
         placed: 'Placed {date}',
         confirm: 'Confirm order',
-        confirmed: 'Order {number} confirmed',
+        confirmed: 'Order {number} confirmed, payment is due on {date}',
         cancel: 'Cancel order',
         keep: 'Keep the order',
         cancelTitle: 'Cancel order {number}?',
@@ -94,8 +97,11 @@ export const messages = {
     starter: {
       nav: { home: 'Übersicht', customers: 'Kunden', orders: 'Bestellungen', settings: 'Einstellungen' },
       search: 'Kunden und Bestellungen suchen',
-      account: { profile: 'Dein Profil', light: 'Helles Design', dark: 'Dunkles Design', shortcuts: 'Tastenkürzel', signOut: 'Abmelden' },
+      account: { profile: 'Dein Profil', light: 'Helles Design', dark: 'Dunkles Design', signOut: 'Abmelden' },
       status: { draft: 'Entwurf', open: 'Wartet auf Zahlung', paid: 'Zu versenden', shipped: 'Versandt', cancelled: 'Storniert' },
+      undo: 'Rückgängig',
+      undone: 'Zurückgenommen',
+      undoLate: 'Seitdem ist es weitergegangen, das lässt sich nicht mehr zurücknehmen.',
       signIn: {
         title: 'Anmelden',
         line: 'Kunden, Bestellungen und was noch zu zahlen ist.',
@@ -151,7 +157,7 @@ export const messages = {
         notFoundHint: 'Vielleicht wurde sie mit ihrem Kunden gelöscht.',
         placed: 'Bestellt am {date}',
         confirm: 'Bestellung bestätigen',
-        confirmed: 'Bestellung {number} bestätigt',
+        confirmed: 'Bestellung {number} bestätigt, zahlbar bis {date}',
         cancel: 'Bestellung stornieren',
         keep: 'Behalten',
         cancelTitle: 'Bestellung {number} stornieren?',
