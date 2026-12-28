@@ -49,7 +49,8 @@ const title = computed(() => props.example.title || props.entry.name)
 <style scoped>
 .example { min-width: 0; }
 h3 { margin-block-end: var(--ui-space-3); font-size: var(--ui-text-lg); scroll-margin-block-start: var(--ui-space-4); }
-.frame { border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); overflow: clip; }
+/* What sticks in an example goes under the bar of the site, not over it. */
+.frame { isolation: isolate; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); overflow: clip; }
 .place { min-height: 7rem; padding: var(--ui-space-6) var(--ui-space-5); background: var(--ui-bg); }
 /* A table lays itself out in columns from 48rem on: beside the contents there is just that much. */
 .place[data-wide] { padding: var(--ui-space-4) var(--ui-space-3); }
