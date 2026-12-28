@@ -52,7 +52,8 @@ export let givenBack = false
 /** The last thing used was an arrow key. */
 let arrow = false
 if (typeof document !== 'undefined') {
-  document.addEventListener('keydown', (event) => { givenBack = ['Escape', 'Enter', ' '].includes(event.key); arrow = event.key.startsWith('Arrow') }, true)
+  // A browser that fills in a form says `keydown` without a key.
+  document.addEventListener('keydown', ({ key = '' }) => { givenBack = ['Escape', 'Enter', ' '].includes(key); arrow = key.startsWith('Arrow') }, true)
   document.addEventListener('pointerdown', () => { arrow = false }, true)
 }
 

@@ -118,6 +118,15 @@ test('a press by key (a click) hides it', async () => {
   expect(panels()).toHaveLength(0)
 })
 
+test('a browser that fills in a form presses a key without a name: nothing breaks', () => {
+  const wrong: unknown[] = []
+  const hear = (event: ErrorEvent) => { wrong.push(event.message); event.preventDefault() }
+  window.addEventListener('error', hear)
+  document.body.dispatchEvent(new Event('keydown', { bubbles: true }))
+  window.removeEventListener('error', hear)
+  expect(wrong).toEqual([])
+})
+
 test('an arrow key clicks the radio it goes to, and its word stays; a pointer hides it', async () => {
   view = mount(Tooltip as Component, () => ({ text: 'Tiles' }), { default: () => h('label', [h('input', { type: 'radio' })]) })
   await flush()
