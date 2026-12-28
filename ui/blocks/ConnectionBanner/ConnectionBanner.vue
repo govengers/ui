@@ -167,7 +167,8 @@ function goOn(notice?: Element): void {
 .ui-connection__text > .ui-connection__failed { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
 .ui-connection__close { margin-inline-start: calc(-1 * var(--ui-space-2)); }
 
-@container (max-width: 22rem) { .ui-connection__icon { display: none; } }
+/* On a phone the words need the room: the cause and since when stand in one line. */
+@container (max-width: 26rem) { .ui-connection__icon { display: none; } }
 
 /* The sign may stay for an hour: it sits across the lower edge of the top bar, or of the banner that stays, on its margin. */
 .ui-connection__notice[data-small] { --_gap: calc(var(--ui-space-1) - min(100 * var(--ui-shell-banner, 0px), var(--ui-space-4))); margin-block-end: calc(var(--ui-page-p) - var(--ui-space-1) - 0.875rem); gap: var(--ui-space-2); min-height: 1.75rem; padding: 0 var(--ui-space-3); border-radius: var(--ui-radius-pill); }
