@@ -43,7 +43,7 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `modelValue` | `boolean` | `false` | open state (`v-model`): a menu entry can open it |
-| `inline` | `boolean` | `false` | stands open in the page, for docs and previews |
+| `inline` | `boolean` | `false` | stands open in the page, for docs and previews: no X, and its keys do nothing |
 
 ```vue
 <ShortcutSheet v-model="keysOpen" />
@@ -52,7 +52,7 @@ Do not load:
 ## Keys
 
 - `?` opens and closes it. `?` is a character: it does nothing in a field and can be turned off. Ctrl or Cmd and `/`
-  always work, in a field, too.
+  always work on the page, in a field, too. Under an open dialog both are silent, like the other keys of the page.
 
 ## Gotchas
 

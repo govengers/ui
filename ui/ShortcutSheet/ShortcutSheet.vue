@@ -17,10 +17,11 @@ const open = defineModel<boolean>({ default: false })
 
 const { t } = useI18n()
 const id = useId()
-const toggle = (): void => { if (!props.inline) open.value = !open.value }
-// "?" is a character and can be turned off; the other one always answers, in a field, too.
-useShortcuts(() => t('ui.shortcutsEverywhere'), () => [{ keys: ['?', 'mod+/'], label: t('ui.shortcutsShow'), run: toggle }])
-useShortcuts(() => t('ui.shortcutsEverywhere'), () => [{ keys: 'mod+/', label: t('ui.shortcutsShow'), run: toggle, inFields: true }], { listed: false })
+const toggle = (): void => { open.value = !open.value }
+// "?" is a character and can be turned off; the other one always answers, in a field, too. A preview shows
+// them and leaves them to the real one.
+useShortcuts(() => t('ui.shortcutsEverywhere'), () => [{ keys: ['?', 'mod+/'], label: t('ui.shortcutsShow'), run: toggle, when: !props.inline }])
+useShortcuts(() => t('ui.shortcutsEverywhere'), () => [{ keys: 'mod+/', label: t('ui.shortcutsShow'), run: toggle, when: !props.inline, inFields: true }], { listed: false })
 
 const keysOf = (shortcut: Shortcut): readonly Keys[] => [shortcut.keys].flat() as Keys[]
 /** What works everywhere is listed last: the keys of this page are what somebody looks for. */
@@ -42,20 +43,22 @@ const groups = computed(() => [...shortcuts.value].sort((a, b) => Number(a.group
       </section>
     </div>
     <div class="ui-shortcut-sheet__single">
-      <Switch v-model="singleKeys" :label="t('ui.singleKeys', { key: keyName('mod', t) })" :aria-describedby="`${id}-hint`" />
-      <p :id="`${id}-hint`">{{ t('ui.singleKeysHint') }}</p>
+      <Switch v-model="singleKeys" :label="t('ui.singleKeys')" :aria-describedby="`${id}-hint`" />
+      <p :id="`${id}-hint`">{{ t('ui.singleKeysHint', { key: keyName('mod', t) }) }}</p>
     </div>
   </Dialog>
 </template>
 
 <style scoped>
 /* As many columns as fit; a group stays together. Padding, not margin: Safari carries a margin over into the next column. */
-.ui-shortcut-sheet { columns: 18rem; column-gap: var(--ui-space-10); outline: none; }
+.ui-shortcut-sheet { columns: 18rem; column-gap: var(--ui-space-10); }
+/* It takes the focus when it opens: a person with a keyboard sees where the arrow keys scroll. */
+.ui-shortcut-sheet:focus-visible { border-radius: var(--ui-radius-sm); outline-offset: var(--ui-space-1); }
 .ui-shortcut-sheet__group { break-inside: avoid; padding-block-end: var(--ui-space-5); }
 .ui-shortcut-sheet__heading { margin-block-end: var(--ui-space-1); font-size: var(--ui-text-sm); color: var(--ui-muted); }
 .ui-shortcut-sheet__list { margin: 0; }
 /* Where a line does not hold both, the keys stand under their words. */
-.ui-shortcut-sheet__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--ui-space-4); min-height: var(--ui-space-8); }
+.ui-shortcut-sheet__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--ui-space-4); min-height: var(--ui-space-8); padding-block: 0.125rem; }
 .ui-shortcut-sheet__row dt { min-width: 0; overflow-wrap: anywhere; }
 .ui-shortcut-sheet__row dd { min-width: 0; margin-block: 0; margin-inline: auto 0; text-align: end; color: var(--ui-ink-2); }
 .ui-shortcut-sheet__or { font-size: var(--ui-text-xs); color: var(--ui-muted); }

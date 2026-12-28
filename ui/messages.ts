@@ -320,8 +320,8 @@ export const messages = {
       shortcuts: 'Keyboard shortcuts',
       shortcutsShow: 'Show this list',
       shortcutsEverywhere: 'Everywhere',
-      singleKeys: 'Shortcuts without {key}',
-      singleKeysHint: 'Letters, digits and signs on their own. Turn them off if dictation or a slip of the hand sets them off.',
+      singleKeys: 'Letters and signs as shortcuts',
+      singleKeysHint: 'Turn them off if dictation or a slip of the hand sets them off. Arrows, Enter, F keys and those with {key} stay.',
       // drag (the words of a move, cardLifted to moveFailed, stand with Board)
       dragHelp: 'Space lifts it, the arrow keys move it, Space puts it down, Escape puts it back.',
       dragPosition: 'position {n} of {total}',
@@ -1532,8 +1532,8 @@ export const messages = {
       shortcuts: 'Tastenkürzel',
       shortcutsShow: 'Diese Liste zeigen',
       shortcutsEverywhere: 'Überall',
-      singleKeys: 'Kürzel ohne {key}',
-      singleKeysHint: 'Buchstaben, Ziffern und Zeichen allein. Schalte sie aus, wenn Diktieren oder ein Versehen sie auslöst.',
+      singleKeys: 'Buchstaben und Zeichen als Kürzel',
+      singleKeysHint: 'Schalte sie aus, wenn Diktieren oder ein Versehen sie auslöst. Pfeile, Enter, F-Tasten und die mit {key} bleiben.',
       // drag (die Worte für das Verschieben, cardLifted bis moveFailed, stehen bei Board)
       dragHelp: 'Leertaste hebt an, Pfeiltasten verschieben, Leertaste legt ab, Escape legt zurück.',
       dragPosition: 'Position {n} von {total}',
