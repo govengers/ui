@@ -14,7 +14,7 @@ laws: [von-restorff-effect, law-of-common-region, goal-gradient-effect]
 
 A start page that speaks: every tile is one sentence, what is so in the ink and what to know about it muted, and
 under it what the sentence speaks of. The large one, in the chrome colours, holds the work of the day and lets
-it be done there: orders to ship, each with its Button. Beside it the month so far and who is new, below it the
+it be done there: orders to ship, each with its Button, a primary one on the order that has waited longest. Beside it the month so far and who is new, below it the
 money that is still to come in and the largest customers.
 
 ## When to use it

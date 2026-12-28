@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// The tile that leads: what is to be done today, and doing it. What was shipped leaves the list, the
-// others close up, and the sentence counts along.
+// The tile that leads: what is to be done today, and doing it. The one that has waited longest has the
+// primary Button. What was shipped leaves the list, the others close up, and the sentence counts along.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
@@ -23,7 +23,7 @@ const more = computed(() => (total.value ?? 0) - items.value.length)
     <BrandPanel :plain="total !== 0" :shape="total === 0 ? 'band' : 'panel'">
       <Says leads :sentence="sentence" :loading="orders.loading.value" />
       <ItemList v-if="total !== 0" class="to-ship__rows" :label="t('home.mosaic.toShip.list')" :items="items" :follow="false" of="paid" :loading="orders.loading.value" :loading-rows="3" :error="orders.error.value && t('ui.emptyFailed')">
-        <template #action="{ item }"><Button size="sm" data-action="shipOrders" :aria-label="t('home.mosaic.toShip.shipOne', { number: item.number })" :loading="shipping.includes(item.id)" @click="ship(item)">{{ t('home.mosaic.toShip.ship') }}</Button></template>
+        <template #action="{ item }"><Button size="sm" :variant="item.id === items[0]?.id ? 'primary' : 'secondary'" data-action="shipOrders" :aria-label="t('home.mosaic.toShip.shipOne', { number: item.number })" :loading="shipping.includes(item.id)" @click="ship(item)">{{ t('home.mosaic.toShip.ship') }}</Button></template>
       </ItemList>
       <Button v-if="blank && total === 0" class="to-ship__next" to="/customers">{{ t('home.mosaic.toShip.customers') }}</Button>
       <RouterLink v-else-if="more > 0" class="to-ship__more" :to="to">{{ t('home.mosaic.more', { n: formatNumber(more, locale) }) }}</RouterLink>

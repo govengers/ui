@@ -42,8 +42,12 @@ test('Ship takes the order out of the list and the sentence, and Undo brings it 
   const before = says(view.root)[0]
   const button = view.root.querySelector<HTMLButtonElement>('[data-action="shipOrders"]')!
   const number = button.getAttribute('aria-label')!.replace('Ship ', '')
+  // One thing comes next: the order that has waited longest, and after it the one behind it.
+  const next = () => [...view.root.querySelectorAll<HTMLElement>('[data-action="shipOrders"]')].flatMap((each, place) => each.dataset['variant'] === 'primary' ? [place] : [])
+  expect(next()).toEqual([0])
   button.click()
   await settle(8)
+  expect(next()).toEqual([0])
   expect(view.engine.store.tables.orders.find(order => order.number === number)?.status).toBe('shipped')
   expect(view.root.querySelector(`[aria-label="Ship ${number}"]`)).toBeNull()
   expect(says(view.root)[0]).not.toBe(before)
