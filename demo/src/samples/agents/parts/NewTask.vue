@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Something for an agent to do, now: what, and who. A conversation hands over what was asked in it.
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
@@ -15,6 +15,8 @@ import { useStore } from '../store'
 const props = defineProps<{ agent?: string | undefined; text?: string | undefined }>()
 const open = defineModel<boolean>({ required: true })
 const { t } = useI18n()
+// There are two on a page with a conversation: the frame's and its own.
+const id = useId()
 const router = useRouter()
 const { state } = useStore()
 const { act, busy } = useAct()
@@ -40,14 +42,14 @@ async function start(): Promise<void> {
 
 <template>
   <Dialog v-model="open" :title="t('agents.task.title')" :busy="busy">
-    <form id="new-task" ref="form" class="task" novalidate @submit.prevent="start">
+    <form :id="id" ref="form" class="task" novalidate @submit.prevent="start">
       <Field :label="t('agents.task.what')" :hint="t('agents.task.whatHint')" :error="error?.at === 'task' ? error.text : undefined"><Textarea v-model="text" name="task" :rows="3" /></Field>
       <Field :label="t('agents.task.who')" :error="error?.at === 'agent' ? error.text : undefined"><Select v-model="agent" name="agent" :options="agents" /></Field>
       <p v-if="error && error.at === undefined" role="alert">{{ error.text }}</p>
     </form>
     <template #actions>
       <Button variant="ghost" @click="open = false">{{ t('agents.desk.act.cancel') }}</Button>
-      <Button type="submit" form="new-task" variant="primary" data-action="startTask" :loading="busy">{{ t('agents.task.start') }}</Button>
+      <Button type="submit" :form="id" variant="primary" data-action="startTask" :loading="busy">{{ t('agents.task.start') }}</Button>
     </template>
   </Dialog>
 </template>

@@ -42,7 +42,8 @@ describe('every link', () => {
         await go(path)
         const main = root.querySelector('main')!
         const open = [/undefined/, /NaN/, /\bagents\.[a-z]+\./, /Invalid Date/, /\{\w+\}/].filter((each) => each.test(text(main)))
-        expect({ path, from, headings: all(main, 'h1').length, open, missing: main.querySelector('[data-kind="not-found"]') !== null }).toEqual({ path, from, headings: 1, open: [], missing: false })
+        const ids = all(root, '[id]').map(({ id }) => id)
+        expect({ path, from, headings: all(main, 'h1').length, open, missing: main.querySelector('[data-kind="not-found"]') !== null, twice: ids.filter((id, at) => ids.indexOf(id) < at) }).toEqual({ path, from, headings: 1, open: [], missing: false, twice: [] })
         queue.push(...all(main, 'a[href^="/"]').map((link) => ({ path: link.getAttribute('href')!, from: `${path}: ${text(link)}` })))
       }
       expect(kinds.size).toBeGreaterThan(12)
@@ -58,7 +59,8 @@ describe('every state', () => {
         const { root } = await openSample('agents', path, { show, locale: 'de' })
         const main = root.querySelector('main')!
         const open = [/undefined/, /NaN/, /\bagents\.[a-z]+\./, /Invalid Date/, /\{\w+\}/].filter((each) => each.test(text(main)))
-        expect({ path, headings: all(main, 'h1').length, open, says: text(main).length > 5 }).toEqual({ path, headings: 1, open: [], says: true })
+        const ids = all(root, '[id]').map(({ id }) => id)
+        expect({ path, headings: all(main, 'h1').length, open, says: text(main).length > 5, twice: ids.filter((id, at) => ids.indexOf(id) < at) }).toEqual({ path, headings: 1, open: [], says: true, twice: [] })
         unmountAll()
       }
     }, 30_000)
@@ -115,6 +117,21 @@ describe('what is counted twice', () => {
       expect(`${agent.id}: ${text(root.querySelector('.ui-panes [aria-current="true"]'))}`).toContain(`${made} ${agent.makes[results === 1 ? 0 : 1]}`)
       expect(`${agent.id}: ${inCosts[agent.id]}`).toContain(made)
     }
+  })
+})
+
+describe('a new task', () => {
+  test('starts from every view with the same key, also beside a conversation that has a form for one of its own', async () => {
+    const { root, router } = await openSample('agents', '/chat/T-1')
+    await key({ key: 'c' })
+    const dialog = document.querySelector('dialog[open]')!
+    const field = dialog.querySelector('textarea')!
+    field.value = 'Check the winter fares'
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+    await settle(4)
+    await press(named(dialog, 'Start the task'))
+    expect(router.currentRoute.value.name).toBe('runs.detail')
+    expect(text(root.querySelector('main h1'))).toBe('Check the winter fares')
   })
 })
 

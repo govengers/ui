@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Whether an answer was of use. Who says no is asked what was wrong, in one line, which whoever looks
 // after the agent reads.
-import { nextTick, ref, useTemplateRef } from 'vue'
+import { nextTick, ref, useId, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
 import Field from '../../../../../ui/Field/Field.vue'
@@ -13,6 +13,8 @@ import type { Message } from '../model'
 
 const props = defineProps<{ message: Message; /** Who looks after the agent, unless it is oneself. */ owner: string | undefined }>()
 const { t } = useI18n()
+// One of these stands under every answer.
+const id = useId()
 const { act } = useAct()
 const asking = ref(false)
 const why = ref('')
@@ -41,8 +43,8 @@ async function tell(): Promise<void> {
     <Button size="sm" variant="ghost" data-action="rateAnswer" :label="t('agents.chat.rate.good')" :aria-pressed="message.liked === true" @click="rate(true)"><template #icon><Icon name="thumbs-up" /></template></Button>
     <Popover v-model="asking" :title="t('agents.chat.rate.what')" placement="auto">
       <template #trigger><Button size="sm" variant="ghost" data-action="rateAnswer" :label="t('agents.chat.rate.bad')" :aria-pressed="message.liked === false" @click="rate(false)"><template #icon><Icon name="thumbs-down" /></template></Button></template>
-      <form id="why" novalidate @submit.prevent="tell"><Field :label="t('agents.chat.rate.what')" hide-label :hint="owner === undefined ? t('agents.chat.rate.yours') : t('agents.chat.rate.reads', { name: owner })" :error="problem"><Input ref="field" v-model="why" name="why" :placeholder="t('agents.chat.rate.example')" autocomplete="off" /></Field></form>
-      <template #actions><Button size="sm" type="submit" form="why" variant="primary" data-action="rateAnswer">{{ t('agents.chat.rate.tell') }}</Button></template>
+      <form :id="id" novalidate @submit.prevent="tell"><Field :label="t('agents.chat.rate.what')" hide-label :hint="owner === undefined ? t('agents.chat.rate.yours') : t('agents.chat.rate.reads', { name: owner })" :error="problem"><Input ref="field" v-model="why" name="why" :placeholder="t('agents.chat.rate.example')" autocomplete="off" /></Field></form>
+      <template #actions><Button size="sm" type="submit" :form="id" variant="primary" data-action="rateAnswer">{{ t('agents.chat.rate.tell') }}</Button></template>
     </Popover>
   </span>
 </template>
