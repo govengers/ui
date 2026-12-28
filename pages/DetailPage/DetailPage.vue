@@ -180,4 +180,7 @@ useAgentAction(deleteCustomer, () => remove())
 .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--ui-space-6); align-items: start; }
 /* Under each other where a Card carries its title in a margin: beside each other neither has the room for it. */
 @container style(--ui-card-title: beside) { .columns { grid-template-columns: minmax(0, 1fr); gap: inherit; } }
+/* The title in the margin leaves less width: the form gets the larger part, enough for its buttons to stand in a
+   row, and the status what is left. */
+@container style(--ui-page-head: beside) { .columns { grid-template-columns: minmax(30.5rem, 5fr) minmax(0, 4fr); } }
 </style>
