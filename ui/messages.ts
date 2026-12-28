@@ -1305,7 +1305,7 @@ export const messages = {
       details: 'Details',
       confirmStep: 'Das ändert Daten. Sieh es dir vorher an.',
       planFailed: 'Der Assistent findet den nächsten Schritt auf dieser Seite nicht.',
-      anyTime: 'Beliebiger Zeitraum',
+      anyTime: 'Beliebig',
       bold: 'Fett',
       italic: 'Kursiv',
       heading: 'Überschrift',
