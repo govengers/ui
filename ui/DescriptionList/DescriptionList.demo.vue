@@ -46,6 +46,11 @@ const key: Description[] = [
 const order: Description[] = [
   { key: 'state', label: 'State', value: 'Waiting' }, { key: 'hours', label: 'Hours', value: 41 }, { key: 'owner', label: 'Looked after by', value: 'Tove Berg' }, { key: 'crane', label: 'Crane', empty: 'Not booked' },
 ]
+const folders = [{ value: 'invoices', label: 'Finance / Supplier invoices / 2026' }, { value: 'leases', label: 'Contracts / Leases' }]
+const folder = ref('invoices')
+const filed = (): Description[] => [
+  { key: 'type', label: 'Type', value: 'Invoice' }, { key: 'folder', label: 'Folder', value: folders.find(({ value }) => value === folder.value)?.label, edit: { value: folder.value, options: folders, required: true } }, { key: 'copy', label: 'Paper copy', empty: 'None' },
+]
 const names: Description[] = [
   { key: 'insurance', label: 'Rechtsschutzversicherungsgesellschaft', value: 'Vereinigte Werkstätten für Schiffsausrüstung und Maschinenbau Bremerhaven' },
   { key: 'certificate', label: 'Freistellungsbescheinigung', value: 'FB-2026-000000000000000000000000000417-BREMERHAVEN', copy: true },
@@ -74,6 +79,10 @@ const arriving = () => facts.slice(0, 6).map(fact => (waiting.value ? { ...fact,
       <template #value-state><Badge variant="warning">Waiting for the city</Badge></template>
       <template #value-hours><Meter label="Hours" :value="41" :limit="160" unit="h" size="sm" show="numbers" /></template>
     </DescriptionList>
+  </section>
+  <section>
+    <h2>In a side pane: short names stay beside their values</h2>
+    <Card title="In the archive" class="panel"><DescriptionList :items="filed()" beside :columns="1" :save="async (_, value) => { folder = value }" /></Card>
   </section>
   <section>
     <h2>In a narrow panel, with long German names</h2>
