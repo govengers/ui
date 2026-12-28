@@ -212,13 +212,15 @@ watch(() => props.modelValue, follow, { flush: 'post' })
 .ui-radio-group[data-layout="pictures"] .ui-radio-group__extra { grid-column: 1 / -1; grid-row: 1; margin: 0 0 var(--ui-space-2); overflow: hidden; border: var(--ui-border-width) solid var(--ui-choice-line); border-radius: var(--ui-radius-control); }
 .ui-radio-group[data-layout="pictures"] > .ui-radio-group__option[data-disabled] > .ui-radio-group__extra { opacity: var(--ui-disabled-opacity); }
 .ui-radio-group[data-moves][data-layout="pictures"] .ui-radio-group__extra { transition: border-color var(--ui-duration-fast) var(--ui-ease); }
-.ui-radio-group[data-layout="pictures"] > .ui-radio-group__option:has(:checked) > .ui-radio-group__extra { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+.ui-radio-group[data-layout="pictures"] > .ui-radio-group__option:has(:checked) > .ui-radio-group__extra { outline: 2px solid var(--ui-choice-on); outline-offset: 2px; }
 .ui-radio-group[data-layout="pictures"] > .ui-radio-group__option:has([aria-invalid="true"]:checked) > .ui-radio-group__extra { outline-color: var(--ui-danger); }
 .ui-radio-group[data-layout="pictures"] > .ui-radio-group__option:has(:checked) .ui-radio-group__label { font-weight: var(--ui-weight-medium); }
 @media (hover: hover) {
   .ui-radio-group[data-layout="pictures"] > .ui-radio-group__option:not(:has(:checked), [data-disabled]):hover > .ui-radio-group__extra { border-color: var(--ui-border-strong); }
 }
-.ui-radio-group[data-layout="pictures"] > .ui-radio-group__option:has(:is(:focus-visible, [data-keys] :focus)) { outline: 2px solid var(--ui-focus); outline-offset: calc(var(--ui-space-1) * 1.5); border-radius: var(--ui-radius-sm); }
+.ui-radio-group[data-layout="pictures"] > .ui-radio-group__option:has(:is(:focus-visible, [data-keys] :focus)) { outline: 2px solid var(--ui-focus); outline-offset: var(--ui-space-1); border-radius: var(--ui-radius-sm); }
+/* One frame, not two: what has the focus is the choice. */
+.ui-radio-group[data-layout="pictures"] > .ui-radio-group__option:has(:is(:focus-visible, [data-keys] :focus)) > .ui-radio-group__extra { outline: 0; }
 .ui-radio-group[data-layout="pictures"] .ui-radio-group__control:is(:focus-visible, [data-keys] :focus) { outline: 0; }
 @media (pointer: coarse) { .ui-radio-group[data-layout="pictures"] .ui-radio-group__head { min-height: var(--ui-space-6); } }
 
