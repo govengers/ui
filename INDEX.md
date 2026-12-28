@@ -51,7 +51,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/blocks/SearchTable*: Live list with search, sorting, selection, row menu and pager (data table)
 
 ## Figures
-- ui/BarList: Ranked values as rows, each with a bar for its size (leaderboard, ranking)
+- ui/BarList: Which are the largest: names, bars and amounts, sorted, with each one's share of the whole (leaderboard, top ten)
 - ui/Chart: Lines, areas, steps or bars over time, above and below zero, with a reading and a table (graph, time series)
 - ui/Distribution: How long things took, one bar per length, with the lines most stay under and what is still open (histogram, median)
 - ui/Figure: One number with its name and comparison, which says by how much your own action changed it (key figure, kpi)

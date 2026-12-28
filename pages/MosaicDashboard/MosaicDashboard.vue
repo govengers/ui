@@ -85,8 +85,10 @@ function retry(): void {
       <StatusTile :label="t('home.mosaic.open')" :value="open.total.value ?? '-'" :loading="open.loading.value" to="/orders">{{ t('home.mosaic.openNote') }}</StatusTile>
 
       <Card class="mosaic__wide" :title="t('home.mosaic.largest')" as="section">
-        <Skeleton v-if="largest.loading.value" :lines="5" />
-        <BarList v-else :label="t('home.mosaic.largest')" :items="largest.items.value.map(customer => ({ label: customer.name, value: customer.revenue, to: `/customers/${customer.id}` }))" :format="money" />
+        <BarList
+          :label="t('home.mosaic.largest')" :items="largest.items.value.map(customer => ({ key: customer.id, label: customer.name, value: customer.revenue, to: `/customers/${customer.id}` }))"
+          :format="money" :loading="largest.loading.value" :error="largest.error.value && t('ui.emptyFailed')" @retry="largest.retry()"
+        />
       </Card>
       <Card class="mosaic__wide" :title="t('home.mosaic.jobs')" as="section">
         <Skeleton v-if="jobs.loading.value" :lines="2" />

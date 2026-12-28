@@ -1,0 +1,62 @@
+.ui-bar-list { container-type: inline-size; width: 100%; min-width: 0; font-size: var(--ui-text-sm); color: var(--ui-ink); }
+/* One grid for all rows, so that amounts and shares stand under each other. */
+.ui-bar-list__rows { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; margin: 0; padding: 0; list-style: none; }
+.ui-bar-list__rows[data-share] { grid-template-columns: minmax(0, 1fr) auto auto; }
+.ui-bar-list__row { position: relative; display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-content: center; align-items: baseline; column-gap: var(--ui-space-4); padding-block: var(--ui-space-2); }
+.ui-bar-list__name { grid-column: 1; min-width: 0; overflow-wrap: anywhere; }
+.ui-bar-list__detail { display: block; font-size: var(--ui-text-xs); color: var(--ui-muted); }
+.ui-bar-list__value { grid-column: 2; text-align: end; font-weight: var(--ui-weight-medium); white-space: nowrap; }
+.ui-bar-list__value[data-missing] { font-weight: var(--ui-weight-normal); color: var(--ui-muted); }
+.ui-bar-list__share { grid-column: 3; text-align: end; color: var(--ui-muted); white-space: nowrap; }
+.ui-bar-list__row[data-others] { color: var(--ui-muted); }
+.ui-bar-list__row[data-others] .ui-bar-list__value { font-weight: var(--ui-weight-normal); }
+
+/* Narrow: the bar has the whole width under its row. */
+.ui-bar-list__bar { position: relative; grid-column: 1 / -1; height: 0.5rem; margin-block-start: var(--ui-space-1); }
+.ui-bar-list__bar > span:not(.ui-skeleton) {
+  position: absolute; inset-block: 0; inset-inline-start: var(--from); inline-size: var(--long); min-inline-size: 2px; background: var(--ui-chart);
+  border-start-end-radius: min(var(--ui-radius-sm), var(--ui-space-1)); border-end-end-radius: min(var(--ui-radius-sm), var(--ui-space-1));
+  transition: inset-inline-start calc(var(--ui-moves) * var(--ui-duration-slow)) var(--ui-ease), inline-size calc(var(--ui-moves) * var(--ui-duration-slow)) var(--ui-ease);
+}
+.ui-bar-list__bar > span[data-below] { border-radius: min(var(--ui-radius-sm), var(--ui-space-1)) 0 0 min(var(--ui-radius-sm), var(--ui-space-1)); }
+[dir="rtl"] .ui-bar-list__bar > span[data-below] { border-radius: 0 min(var(--ui-radius-sm), var(--ui-space-1)) min(var(--ui-radius-sm), var(--ui-space-1)) 0; }
+/* Nothing is no short bar. */
+.ui-bar-list__bar > span[data-none] { min-inline-size: 0; }
+.ui-bar-list__row[data-quiet] .ui-bar-list__bar > span { background: var(--ui-chart-quiet); }
+/* Where both ways are, the line they start from. */
+.ui-bar-list__bar[data-both]::before { content: ""; position: absolute; inset-block: calc(-1 * var(--ui-space-1)); inset-inline-start: var(--zero); width: 1px; background: var(--ui-border-strong); }
+
+/* Wide: one line for each. */
+@container (min-width: 28rem) {
+  .ui-bar-list__rows { grid-template-columns: fit-content(40%) minmax(0, 1fr) auto; }
+  .ui-bar-list__rows[data-share] { grid-template-columns: fit-content(40%) minmax(0, 1fr) auto auto; }
+  .ui-bar-list__row { align-content: stretch; align-items: center; min-height: var(--ui-control-h-sm); padding-block: var(--ui-space-1); }
+  .ui-bar-list__value { grid-column: 3; }
+  .ui-bar-list__share { grid-column: 4; }
+  .ui-bar-list__bar { grid-area: 1 / 2; align-self: stretch; height: auto; margin: 0; }
+  .ui-bar-list__bar > span:not(.ui-skeleton) { inset-block: calc(50% - 0.25rem); }
+  .ui-bar-list__bar > .ui-skeleton { position: absolute; inset-block-start: calc(50% - 0.25rem); max-height: 0.5rem; }
+  /* From row to row without a gap: one zero for all. */
+  .ui-bar-list__bar[data-both]::before { inset-block: calc(-1 * var(--ui-space-1)); }
+}
+
+/* The whole row is the link. */
+.ui-bar-list__row[data-link] { min-height: var(--ui-control-h); }
+.ui-bar-list__row a { color: inherit; text-decoration-color: var(--ui-border-strong); outline: none; }
+.ui-bar-list__row a::after { content: ""; position: absolute; inset: 0 calc(-1 * var(--ui-space-2)); border-radius: var(--ui-radius-sm); }
+.ui-bar-list__row a:focus-visible::after { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
+@media (hover: hover) {
+  .ui-bar-list__row[data-link]:hover::before { content: ""; position: absolute; inset: 0 calc(-1 * var(--ui-space-2)); z-index: -1; border-radius: var(--ui-radius-sm); background: var(--ui-surface-2); }
+  .ui-bar-list__rows { isolation: isolate; }
+  .ui-bar-list__row a:hover { text-decoration-color: currentColor; }
+}
+@media (pointer: coarse) { .ui-bar-list__row[data-link] { min-height: var(--ui-touch-min); } }
+
+.ui-bar-list__instead { color: var(--ui-muted); }
+
+@media print { .ui-bar-list__bar * { print-color-adjust: exact; } }
+@media (forced-colors: active) {
+  .ui-bar-list__bar > span:not(.ui-skeleton) { forced-color-adjust: none; background: CanvasText; }
+  .ui-bar-list__row[data-quiet] .ui-bar-list__bar > span { background: GrayText; }
+  .ui-bar-list__bar[data-both]::before { background: CanvasText; }
+}

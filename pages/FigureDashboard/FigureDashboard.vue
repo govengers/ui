@@ -9,7 +9,6 @@ import { useLive, useLiveList } from '@/api/vue'
 import { live } from '@/fake/api'
 import Badge from '../../ui/Badge/Badge.vue'
 import BarList from '../../ui/BarList/BarList.vue'
-import Banner from '../../ui/Banner/Banner.vue'
 import Button from '../../ui/Button/Button.vue'
 import Chart from '../../ui/Chart/Chart.vue'
 import EmptyState from '../../ui/EmptyState/EmptyState.vue'
@@ -36,11 +35,7 @@ const total = computed(() => months.value.reduce((sum, bucket) => sum + bucket.v
 const best = computed(() => months.value.reduce<(typeof months.value)[number] | undefined>((top, bucket) => (top === undefined || bucket.value > top.value ? bucket : top), undefined))
 
 const reads = [perMonth, largest, waiting]
-const failed = computed(() => reads.some(read => read.error.value !== undefined))
 const stale = computed(() => reads.some(read => read.stale.value && !read.loading.value && read.error.value === undefined))
-function retry(): void {
-  for (const read of reads) if (read.error.value !== undefined) read.retry()
-}
 </script>
 
 <template>
@@ -48,16 +43,13 @@ function retry(): void {
     <PageHeader :title="t('home.figure.title')" :subtitle="months.length > 0 ? t('home.figure.subtitle', { from: month(months[0]!.start), to: month(months.at(-1)!.start) }) : undefined">
       <template v-if="stale" #actions><Badge variant="warning" dot>{{ t('ui.stale') }}</Badge></template>
     </PageHeader>
-    <Banner v-if="failed" variant="danger">
-      {{ t('home.figure.failed') }}
-      <template #action><Button size="sm" @click="retry">{{ t('ui.retry') }}</Button></template>
-    </Banner>
 
     <section :aria-label="t('home.figure.months')">
       <Chart
         :label="t('home.figure.months')" type="area" size="figure" :by="t('home.figure.month')" :loading="perMonth.loading.value" :categories="categories"
         :series="total > 0 ? [{ key: 'revenue', label: t('home.figure.title'), values: months.map(({ value }) => value) }] : []" :format="money" :tick-format="short"
-        :rest="best && { value: money(total), label: t('home.figure.note', { month: month(best.start), value: money(best.value) }) }"
+        :error="perMonth.error.value && t('ui.emptyFailed')" :rest="best && { value: money(total), label: t('home.figure.note', { month: month(best.start), value: money(best.value) }) }"
+        @retry="perMonth.retry()"
       >
         <template #empty>{{ t('home.figure.empty') }}</template>
       </Chart>
@@ -66,12 +58,15 @@ function retry(): void {
     <div class="columns">
       <section class="column">
         <h2>{{ t('home.figure.largest') }}</h2>
-        <Skeleton v-if="largest.loading.value" :lines="6" />
-        <BarList v-else :label="t('home.figure.largest')" :items="largest.items.value.map(customer => ({ label: customer.name, value: customer.revenue, to: `/customers/${customer.id}` }))" :format="money" />
+        <BarList
+          :label="t('home.figure.largest')" :items="largest.items.value.map(customer => ({ key: customer.id, label: customer.name, value: customer.revenue, to: `/customers/${customer.id}` }))"
+          :format="money" :rows="6" :loading="largest.loading.value" :error="largest.error.value && t('ui.emptyFailed')" @retry="largest.retry()"
+        />
       </section>
       <section class="column">
         <h2>{{ t('home.figure.waiting') }}</h2>
         <Skeleton v-if="waiting.loading.value" :lines="6" />
+        <EmptyState v-else-if="waiting.error.value" kind="failed"><template #action><Button size="sm" @click="waiting.retry()">{{ t('ui.retry') }}</Button></template></EmptyState>
         <EmptyState v-else-if="waiting.items.value.length === 0" :title="t('home.figure.noneWaiting')" icon="circle-check" />
         <ul v-else class="orders">
           <li v-for="order in waiting.items.value" :key="order.id">

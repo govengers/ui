@@ -18,11 +18,13 @@ test('the revenue counts every order, with its course in the tile and one chart 
   view = mount(Dashboard as Component)
   await nextTick()
   const { orders } = view.engine.store.tables
+  // By the engine's clock: another test in this process may have put the page on the day of its own world.
+  const today = view.engine.context.now()
   orders.splice(0)
   for (let index = 0; index < 150; index++) {
     view.engine.store.insert('orders', {
       id: `o-${index}`, customerId: 'cus-001', number: `N-${index}`, status: 'paid', lines: [{ article: 'A-1', name: 'Something', quantity: 1, price: 10, vat: 7 }],
-      createdAt: new Date().toISOString(), dueAt: null, paidAt: null, shippedAt: null, cancelledAt: null, reason: '',
+      createdAt: today, dueAt: null, paidAt: null, shippedAt: null, cancelledAt: null, reason: '',
     })
   }
   await settle(8)

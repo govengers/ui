@@ -1,37 +1,111 @@
+<script lang="ts">
+import type { RouteLocationRaw } from 'vue-router'
+
+export interface BarItem {
+  /** What the row is, when names may be alike or change; else its label. */
+  key?: string | undefined
+  label: string
+  /** null: not known. */
+  value: number | null
+  /** A quiet line under the name: "3 orders". */
+  detail?: string | undefined
+  /** Where the row leads: the record, or the list with this one as its filter. */
+  to?: RouteLocationRaw | undefined
+}
+</script>
+
 <script setup lang="ts">
-// BarList: ranked values as a list, each with a bar as long as its share of the largest. The numbers
-// are text, the bar repeats them; with `to` a row's name is a link.
-import { computed } from 'vue'
-import { RouterLink, type RouteLocationRaw } from 'vue-router'
+// BarList: which are the largest, as rows with a name, a bar, the amount and its share. The bars
+// start at a common zero, below it they go the other way; the numbers are text and the bars repeat them.
+import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { RouterLink } from 'vue-router'
+import Button from '../Button/Button.vue'
+import Skeleton from '../Skeleton/Skeleton.vue'
+import { percentText, sharesOf } from '../ShareBar/shares'
+import { formatNumber, formatPercent } from '../format'
 
 const props = withDefaults(defineProps<{
-  items: readonly { label: string; value: number; to?: RouteLocationRaw | undefined }[]
-  /** Accessible name of the list. */
+  /** What is ranked, "Customers by country": names the list. */
   label: string
+  items: readonly BarItem[]
   format?: ((value: number) => string) | undefined
-}>(), { format: (value: number) => String(value) })
+  /** The whole they are parts of, with what is not listed: brings each one's share. */
+  total?: number | undefined
+  /** Names the last row, what is left of `total`: "14 other countries". */
+  others?: string | undefined
+  /** `given`: they have an order of their own, like age or size. */
+  order?: 'value' | 'given' | undefined
+  /** The key of the one it is about; the others step back. */
+  highlight?: string | undefined
+  loading?: boolean | undefined
+  /** Rows of the placeholder. */
+  rows?: number | undefined
+  /** Why the list could not be read; offers to try again. */
+  error?: string | undefined
+}>(), { order: 'value', rows: 5 })
+const emit = defineEmits<{ retry: [] }>()
+defineSlots<{ empty?: () => unknown }>()
 
-const largest = computed(() => Math.max(...props.items.map(item => item.value), 0) || 1)
+const { t, locale } = useI18n()
+const say = (value: number): string => (props.format ?? (amount => formatNumber(amount, locale.value)))(value)
+const percent = (fraction: number): string => formatPercent(fraction, locale.value)
+
+const known = computed(() => props.items.filter((item): item is BarItem & { value: number } => item.value !== null))
+const left = computed(() => (props.total ?? 0) - known.value.reduce((sum, { value }) => sum + value, 0))
+/** With what is not listed as the last one: so they are parts of the whole, not of each other. */
+const shares = computed(() => (props.total === undefined ? [] : sharesOf([...known.value.map(({ value }) => value), left.value]).map(share => percentText(share, percent))))
+const scale = computed(() => {
+  const values = known.value.map(({ value }) => value)
+  const low = Math.min(0, ...values)
+  return { low, span: Math.max(0, ...values) - low || 1 }
+})
+const zero = computed(() => (-scale.value.low / scale.value.span) * 100)
+
+const listed = computed(() => {
+  const all = props.items.map((item) => {
+    const value = item.value ?? 0
+    return { ...item, key: item.key ?? item.label, amount: item.value === null ? t('ui.notKnown') : say(item.value), share: shares.value[known.value.indexOf(item as BarItem & { value: number })], from: zero.value + (Math.min(0, value) / scale.value.span) * 100, long: (Math.abs(value) / scale.value.span) * 100 }
+  })
+  return props.order === 'given' ? all : all.sort((a, b) => (b.value ?? -Infinity) - (a.value ?? -Infinity) || 0)
+})
+
+// Rows slide when one passes another, not when the list is another one, and not more than the eye follows.
+const slides = ref(false)
+watch(() => listed.value.map(({ key }) => key), (now, before) => {
+  slides.value = now.length <= 10 && now.filter(key => before.includes(key)).length * 2 >= Math.max(now.length, before.length)
+})
 </script>
 
 <template>
-  <ul class="ui-bar-list" :aria-label="label">
-    <li v-for="item in items" :key="item.label" class="ui-bar-list__row">
-      <RouterLink v-if="item.to" :to="item.to" class="ui-bar-list__name">{{ item.label }}</RouterLink>
-      <span v-else class="ui-bar-list__name">{{ item.label }}</span>
-      <span class="ui-bar-list__value">{{ format(item.value) }}</span>
-      <span class="ui-bar-list__track" aria-hidden="true"><span class="ui-bar-list__bar" :style="{ width: `${(Math.max(item.value, 0) / largest) * 100}%` }" /></span>
-    </li>
-  </ul>
+  <div class="ui-bar-list" :aria-busy="loading || undefined">
+    <p v-if="error" class="ui-bar-list__instead" role="status">{{ error }} <Button size="sm" data-action="retry" @click="emit('retry')">{{ t('ui.retry') }}</Button></p>
+    <div v-else-if="loading && items.length === 0" class="ui-bar-list__rows">
+      <div v-for="row in rows" :key="row" class="ui-bar-list__row">
+        <Skeleton class="ui-bar-list__name" :width="`${[6, 9, 7, 5, 8][row % 5]}rem`" />
+        <Skeleton class="ui-bar-list__value" width="4rem" />
+        <span class="ui-bar-list__bar"><Skeleton shape="rect" height="100%" :width="`${100 / (1 + (row - 1) * 0.6)}%`" /></span>
+      </div>
+    </div>
+    <!-- `role` because Safari drops a list without bullets. -->
+    <TransitionGroup v-else-if="items.length > 0" tag="ul" class="ui-bar-list__rows" role="list" :aria-label="label" :data-share="shares.some(Boolean) || undefined" name="ui-list" :css="slides" @leave="(_row, done) => done()">
+      <li v-for="item in listed" :key="item.key" class="ui-bar-list__row" :data-link="item.to !== undefined || undefined" :data-quiet="(highlight !== undefined && highlight !== item.key) || undefined">
+        <span class="ui-bar-list__name">
+          <RouterLink v-if="item.to" :to="item.to">{{ item.label }}</RouterLink><template v-else>{{ item.label }}</template>
+          <span v-if="item.detail" class="ui-bar-list__detail">{{ item.detail }}</span>
+        </span>
+        <span class="ui-bar-list__value" :data-missing="item.value === null || undefined">{{ item.amount }}</span>
+        <span v-if="item.share" class="ui-bar-list__share">{{ item.share }}</span>
+        <span class="ui-bar-list__bar" :data-both="zero > 0 || undefined" :style="{ '--zero': `${zero}%` }" aria-hidden="true"><span v-if="item.value !== null" :data-below="item.value < 0 || undefined" :data-none="item.value === 0 || undefined" :style="{ '--from': `${item.from}%`, '--long': `${item.long}%` }" /></span>
+      </li>
+      <li v-if="others && left > 0" key=" others" class="ui-bar-list__row" data-others>
+        <span class="ui-bar-list__name">{{ others }}</span>
+        <span class="ui-bar-list__value">{{ say(left) }}</span>
+        <span v-if="shares.at(-1)" class="ui-bar-list__share">{{ shares.at(-1) }}</span>
+      </li>
+    </TransitionGroup>
+    <p v-else class="ui-bar-list__instead"><slot name="empty">{{ t('ui.chartEmpty') }}</slot></p>
+  </div>
 </template>
 
-<style scoped>
-.ui-bar-list { display: grid; gap: var(--ui-space-4); margin: 0; padding: 0; list-style: none; font-size: var(--ui-text-sm); }
-.ui-bar-list__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--ui-space-1) var(--ui-space-3); }
-.ui-bar-list__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ui-ink); }
-.ui-bar-list__value { align-self: center; color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
-.ui-bar-list__track { grid-column: 1 / -1; height: var(--ui-space-2); background: var(--ui-track); border-radius: min(var(--ui-radius-sm), var(--ui-space-1)); overflow: hidden; }
-.ui-bar-list__bar { display: block; height: 100%; min-width: 2px; background: var(--ui-chart); border-radius: inherit; }
-/* The link's target reaches the touch floor without moving the row. */
-@media (pointer: coarse) { a.ui-bar-list__name { display: flex; align-items: center; min-height: var(--ui-touch-min); } }
-</style>
+<style scoped src="./BarList.css"></style>

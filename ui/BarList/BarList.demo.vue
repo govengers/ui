@@ -1,21 +1,92 @@
 <script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Button from '../Button/Button.vue'
 import Card from '../Card/Card.vue'
-import BarList from './BarList.vue'
+import { formatCurrency } from '../format'
+import BarList, { type BarItem } from './BarList.vue'
 
-const items = [{ label: 'Germany', value: 48 }, { label: 'Austria', value: 27 }, { label: 'Switzerland', value: 21 }, { label: 'A country with a long name that ends in an ellipsis', value: 9 }, { label: 'France', value: 0 }]
-const linked = items.slice(0, 3).map(item => ({ ...item, to: { path: '/pages/ListPage' } }))
+const { locale } = useI18n()
+const euro = (value: number) => formatCurrency(value, locale.value, 'EUR', { maximumFractionDigits: 0 })
+
+// Revenue of the year by country: 1,284,310 in all.
+const countries: BarItem[] = [
+  { key: 'de', label: 'Germany', value: 512_480, detail: '148 customers' },
+  { key: 'at', label: 'Austria', value: 263_905, detail: '61 customers' },
+  { key: 'ch', label: 'Switzerland', value: 187_640, detail: '39 customers' },
+  { key: 'fr', label: 'France', value: 121_375, detail: '44 customers' },
+  { key: 'nl', label: 'Netherlands', value: 68_290, detail: '17 customers' },
+].map(country => ({ ...country, to: { path: '/pages/ListPage', query: { country: country.key } } }))
+
+const branches: BarItem[] = [
+  { label: 'Hafenstraße', value: 18_420 },
+  { label: 'Altmarkt', value: 9_130 },
+  { label: 'Kanalufer', value: 2_260 },
+  { label: 'Südbahnhof', value: -3_870 },
+  { label: 'Messeplatz, open since March', value: -11_540 },
+]
+
+const reasons = ref([
+  { key: 'size', label: 'Does not fit', value: 64 },
+  { key: 'late', label: 'Came too late', value: 41 },
+  { key: 'damaged', label: 'Damaged on the way', value: 38 },
+  { key: 'wrong', label: 'Not what was ordered', value: 12 },
+])
+const add = (key: string) => { reasons.value = reasons.value.map(reason => (reason.key === key ? { ...reason, value: reason.value + 5 } : reason)) }
+const returns = computed(() => reasons.value.reduce((sum, { value }) => sum + value, 0))
+
+const ages = [{ label: 'Not due yet', value: 84_120 }, { label: '1 to 30 days', value: 31_480 }, { label: '31 to 60 days', value: 9_260 }, { label: 'Over 60 days', value: 14_905 }]
+const odd: BarItem[] = [
+  { label: 'Gemeinnützige Wohnungsbaugenossenschaft Rheinland-Süd und Umgebung', value: 48 },
+  { label: 'Weber Metallbau', value: 21 },
+  { label: 'Lindner & Co', value: 1 },
+  { label: 'Autohaus Petersen', value: 0 },
+  { label: 'Druckerei Sommer', value: null },
+]
+const failed = ref(true)
 </script>
 
 <template>
   <section>
-    <h2>Plain and linked</h2>
-    <div class="row">
-      <Card title="Customers by country"><BarList label="Customers by country" :items="items" /></Card>
-      <Card title="Linked rows"><BarList label="Customers by country, linked" :items="linked" :format="value => `${value} customers`" /></Card>
+    <h2>The largest, and what they are of the whole</h2>
+    <Card title="Revenue by country"><BarList label="Revenue by country" :items="countries" :format="euro" :total="1_284_310" others="11 other countries" /></Card>
+  </section>
+  <section>
+    <h2>In a narrow column</h2>
+    <div class="grid">
+      <Card title="Revenue by country"><BarList label="Revenue by country, narrow" :items="countries" :format="euro" :total="1_284_310" others="11 other countries" /></Card>
+      <Card title="Result of each branch"><BarList label="Result of each branch in November" :items="branches" :format="euro" /></Card>
+    </div>
+  </section>
+  <section>
+    <h2>Profit and loss from one line</h2>
+    <Card title="Result of each branch in November"><BarList label="Result of each branch in November, wide" :items="branches" :format="euro" /></Card>
+  </section>
+  <section>
+    <h2>One of them is meant</h2>
+    <Card title="Returns by reason">
+      <BarList label="Returns by reason" :items="reasons" :total="returns" highlight="damaged" />
+      <template #footer><Button size="sm" @click="add('damaged')">Five more damaged</Button><Button size="sm" @click="add('size')">Five more that do not fit</Button></template>
+    </Card>
+  </section>
+  <section>
+    <h2>In an order of their own</h2>
+    <Card title="Open invoices by age"><BarList label="Open invoices by age" :items="ages" order="given" :format="euro" :total="139_765" /></Card>
+  </section>
+  <section>
+    <h2>A long name, one, none, not known</h2>
+    <Card title="Orders in December"><BarList label="Orders in December by customer" :items="odd" /></Card>
+  </section>
+  <section>
+    <h2>Loading, nothing yet, failed</h2>
+    <div class="grid">
+      <Card title="Orders by customer"><BarList label="Orders by customer" :items="[]" loading /></Card>
+      <Card title="Orders by customer"><BarList label="Orders by customer" :items="[]"><template #empty>No orders in January yet</template></BarList></Card>
+      <Card title="Orders by customer"><BarList label="Orders by customer" :items="failed ? [] : odd" :error="failed ? 'The orders could not be read.' : undefined" @retry="failed = false" /></Card>
     </div>
   </section>
 </template>
 
 <style scoped>
-.row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: var(--ui-space-4); align-items: start; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: var(--ui-grid-gap); align-items: start; }
 </style>
