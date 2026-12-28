@@ -16,6 +16,8 @@ const beat = 400
 const slow = 700
 /** From then on a target that has not come is not just late, in ms. */
 const late = 2500
+/** So long a stop waits for what the page brings by itself, before it says that it has not come, in ms. */
+const patience = 15_000
 /** How often it looks whether they found another way, in ms. */
 const again = 200
 
@@ -44,6 +46,8 @@ export function useWalk(options: WalkOptions) {
   const needed = ref(false)
   /** Something like the target stands here, but this is not its page. */
   const strayed = ref(false)
+  /** There is something to go on to without this step; else only doing it or leaving is left. */
+  const passable = ref(true)
   /** Why the step did not go through. */
   const refused = ref('')
   /** The stop Back leads to. */
@@ -52,7 +56,7 @@ export function useWalk(options: WalkOptions) {
   let timer: ReturnType<typeof setTimeout> | undefined
   let watcher: ReturnType<typeof setInterval> | undefined
   /** The step is done; the page still answers, or only the beat is left. */
-  let going = false
+  const going = ref(false)
   /** The page takes its time with the answer: nothing can be passed over now. */
   const waits = ref(false)
   /** Counts what was begun, so that an answer to something older changes nothing. */
@@ -81,7 +85,7 @@ export function useWalk(options: WalkOptions) {
   function rest(): void {
     clearTimeout(timer)
     clearInterval(watcher)
-    going = waits.value = false
+    going.value = waits.value = false
     turn += 1
   }
 
@@ -104,17 +108,21 @@ export function useWalk(options: WalkOptions) {
       if (sight.value !== 'looking') return
       sight.value = 'gone'
       strayed.value = elsewhere.value !== undefined && resolveTarget(next.target) !== null
-    }, late)
+    }, next.until === 'there' ? patience : late)
     // Two waits for the same thing: nothing changes on the page that could be told.
     const mine = turn
     if (next.until === 'there') void nextTick(() => { if (mine === turn && resolveTarget(next.target) !== null) found(true) })
-    if (next.until === 'press') watcher = setInterval(() => { if (sight.value === 'there' && ahead() === to + 1) void advance() }, again)
+    if (next.until === 'press') watcher = setInterval(() => {
+      if (sight.value !== 'there') return
+      passable.value = beyond() < stops.value.length
+      if (ahead() === to + 1) void advance()
+    }, again)
   }
 
   /** On to a stop, the next one, after a beat and once the page has answered; not when it sent the person back. */
   async function advance(after = beat, answered: () => Promise<Failure | undefined> = async () => undefined, to = index.value! + 1): Promise<void> {
     rest()
-    going = true
+    going.value = true
     refused.value = ''
     const mine = turn
     const long = setTimeout(() => { if (mine === turn) waits.value = true }, slow)
@@ -128,7 +136,7 @@ export function useWalk(options: WalkOptions) {
   function refuse(refusal: Failure): void {
     const field = stops.value.findIndex(({ until, target }, at) => at < index.value! && until === 'value' && wrong(resolveTarget(target)))
     if (field >= 0) return go(field)
-    going = waits.value = false
+    going.value = waits.value = false
     refused.value = refusalText(refusal, t)
     listen()
   }
@@ -140,6 +148,15 @@ export function useWalk(options: WalkOptions) {
 
   /** A later stop that came into sight since this one was shown: they found another way, or went ahead of the tour. */
   const ahead = (): number | undefined => from?.hidden.find(at => resolveTarget(stops.value[at]!.target) !== null)
+
+  /**
+   * Where passing over leads: to the next stop that can be shown without what this one would have done, a page
+   * of its own brings its stop along. Behind a dialog that is not opened there is nothing to see.
+   */
+  function beyond(): number {
+    const at = stops.value.findIndex(({ until, target }, at) => at > index.value! && until !== 'there' && (resolveTarget(target) !== null || (pathOf(at) !== undefined && pathOf(at) !== here())))
+    return at < 0 ? stops.value.length : at
+  }
 
   /** Where Back leads: the stop before, while it can still be shown. Past a form that is closed there is nothing to go back to. */
   function behind(): number | undefined {
@@ -156,7 +173,7 @@ export function useWalk(options: WalkOptions) {
   }
 
   function found(there: boolean): void {
-    if (!stop.value || going) return
+    if (!stop.value || going.value) return
     if (!there) return lost()
     // The same control stands on another page than the one the stop belongs to: it is not the one that is meant.
     // Still on the way there it is only passed by; taken up again elsewhere, the person is told.
@@ -178,6 +195,7 @@ export function useWalk(options: WalkOptions) {
     if (hands) own?.focus({ preventScroll: true })
     hands = false
     back.value = behind()
+    passable.value = index.value === stops.value.length - 1 || beyond() < stops.value.length
   }
 
   /** The target was there and is not any more, or has not come. */
@@ -211,7 +229,7 @@ export function useWalk(options: WalkOptions) {
 
   /** The person used the target. An empty field is no answer yet, and a form may have sent them back. */
   function acted(): void {
-    if (going || stop.value?.until === 'next' || (stop.value?.until === 'value' && !done(control()))) return
+    if (going.value || stop.value?.until === 'next' || (stop.value?.until === 'value' && !done(control()))) return
     const refusal = fieldRefusal(sentBack)
     if (refusal) return refuse(refusal)
     void advance(beat, stop.value?.until === 'press' ? answer : undefined)
@@ -224,26 +242,30 @@ export function useWalk(options: WalkOptions) {
 
   /** The button, once at a time: a second press would do the step twice, or run away from the page's answer. */
   function next(): void {
-    if (going || !stop.value) return
+    if (going.value || !stop.value) return
     if (sight.value === 'gone' && elsewhere.value !== undefined) return go(index.value!)
     const target = resolveTarget(stop.value.target)
-    if (!target || !does.value) return go(index.value! + 1)
+    if (!target || !does.value) return go(skips.value ? beyond() : index.value! + 1)
     const { until, value = '' } = stop.value
     // As for the agent: its own buttons are not pressed, and one that is out of use is no step done.
     const own = controlOf(target)
     if (own.closest('[data-agent-ui]')) return refuse({ why: 'own', name: nameOf(own) })
-    void advance(beat, async () => (until === 'value' ? blocked(target, true) ?? await fill(target, value) : await press(target)))
+    void advance(beat, async () => {
+      // Left meanwhile: nothing is chosen for them any more.
+      const mine = turn
+      return until === 'value' ? blocked(target, true) ?? await fill(target, value, () => mine === turn) : await press(target)
+    })
   }
   /** Not while the page answers: what it says is about this stop. */
   function goBack(): void {
-    if (!going && back.value !== undefined) go(back.value)
+    if (!going.value && back.value !== undefined) go(back.value)
   }
   // The page has changed under a stop that was looked for: now it may be the right one.
   watch(elsewhere, async (page) => {
     if (page !== undefined || !stop.value || sight.value === 'there') return
     if (strayed.value) [sight.value, strayed.value] = ['looking', false]
     await nextTick()
-    if (stop.value && !going && resolveTarget(stop.value.target) !== null) found(true)
+    if (stop.value && !going.value && resolveTarget(stop.value.target) !== null) found(true)
   })
 
   /** The field holds what is asked for: something, or for a tick and a switch the state the plan names. */
@@ -277,7 +299,7 @@ export function useWalk(options: WalkOptions) {
     const next = stops.value[index.value! + 1]
     if (!next || formOf(resolveTarget(next.target)) !== field.form) return
     event.preventDefault()
-    if (going || !done(field)) return
+    if (going.value || !done(field)) return
     hands = true
     void advance(0)
   }
@@ -302,7 +324,7 @@ export function useWalk(options: WalkOptions) {
     for (const [type, hear] of Object.entries(heard)) document.removeEventListener(type, hear, true)
   })
 
-  return { stops, index, stop, sight, waits, needed, holds, strayed, refused, back, elsewhere, does, skips, go, goBack, next, found, acted, set, leave }
+  return { stops, index, stop, sight, going, waits, passable, needed, holds, strayed, refused, back, elsewhere, does, skips, go, goBack, next, found, acted, set, leave }
 }
 
 /** The page marks it as wrong. */

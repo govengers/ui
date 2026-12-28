@@ -24,7 +24,7 @@ const columns: TableColumn[] = [
   { key: 'owner', label: 'Owner' },
   { key: 'ready', label: 'Ready', hideOnPhone: true },
 ]
-const days = [{ value: '29.12.2026', label: 'Tomorrow' }, { value: '04.01.2027', label: 'Monday' }, { value: '05.01.2027', label: 'Tuesday' }]
+const days = [{ value: '29.12.2026', label: 'Tuesday, 29.12.2026' }, { value: '04.01.2027', label: 'Monday, 04.01.2027' }, { value: '05.01.2027', label: 'Tuesday, 05.01.2027' }]
 
 const taking = ref(false)
 const entry = reactive({ bike: '', owner: '', ready: '29.12.2026' })
@@ -53,7 +53,7 @@ const firstRepair = (id: string): DrivePlan => ({
   steps: [
     { kind: 'spotlight', target: { selector: '[data-page="demo.repairs"] tbody' }, say: 'Every bike in the workshop, the newest on top.' },
     { kind: 'click', target: { action: 'takeRepair' }, say: 'Press Take in a bike when somebody brings one.' },
-    { kind: 'fill', target: { field: 'repairBike' }, value: 'Cargo bike, rear brake', say: 'What kind of bike, and what is wrong with it?' },
+    { kind: 'fill', target: { field: 'repairBike' }, value: 'Cargo bike, rear brake', say: 'Write down the bike and what is wrong with it, for example "Cargo bike, rear brake".' },
     { kind: 'fill', target: { field: 'repairOwner' }, value: 'Johanna Thiele', say: 'Who brought it? We write to them when it is ready.' },
     { kind: 'click', target: { action: 'saveRepair' }, say: 'Press Take in: the bike goes on the list and gets its number.' },
     { kind: 'spotlight', target: { selector: '[data-page="demo.repairs"] [data-key="' + id + '"]' }, say: `There it is. The number ${id} goes on the tag at the handlebar.` },
@@ -125,7 +125,7 @@ function forget(): void {
     <div class="bar beside">
       <Input v-model="search" type="search" name="repairSearch" aria-label="Search repairs" placeholder="Number or owner" class="search" />
       <Button v-if="seen" variant="ghost" @click="forget">Forget that I have seen it</Button>
-      <Button v-else :disabled="hinting" @click="hinting = true">Open the page as a new colleague</Button>
+      <Button v-else :disabled="hinting" @click="end(); hinting = true">Open the page as a new colleague</Button>
     </div>
     <p v-if="search" class="note">{{ found.length === 1 ? `1 bike: ${found[0]!.bike}` : `${found.length} bikes` }}</p>
     <Tour :plan="hinting && !seen ? hint : null" :remember="key" @done="hinting = false; seen = true" @close="hinting = false; seen = true" />

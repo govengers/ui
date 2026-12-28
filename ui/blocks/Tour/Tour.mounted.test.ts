@@ -437,3 +437,54 @@ test('Back never leads past a form that was sent: what lies before it is done', 
   expect([words(), buttons()]).toEqual(['look row', ['Done']])
   end()
 })
+
+test('Skip leads past what only the skipped press would have opened; where nothing lies beyond there is no Skip', async () => {
+  const { heard, by, end } = stage('<button id="open" type="button">Open</button><p id="list">List</p>', [press('open'), type('name', 'x'), look('list'), press('open', 'once more'), look('row')])
+  await wait(40)
+  expect(buttons()).toEqual(['Skip'])
+  button('Skip')!.click()
+  await wait(60)
+  expect(words()).toBe('look list')
+  button('Next')!.click()
+  await wait(60)
+  expect([words(), buttons()]).toEqual(['once more', ['Back']])
+  expect(by('open')).toBeTruthy()
+  expect(heard).toEqual(['step 0', 'step 2', 'step 3'])
+  end()
+})
+
+test('a tour that begins at a field leaves the focus in it', async () => {
+  const { by, end } = stage('<input id="a">', [type('a', 'x'), look('a')])
+  await wait(80)
+  expect(document.activeElement).toBe(by('a'))
+  end()
+})
+
+test('while a press is on its way the buttons of the card say that they are off', async () => {
+  const { by, end } = stage('<button id="s" type="button">Save</button><p id="a">A</p>', [press('s'), look('a')])
+  await wait(40)
+  by('s').click()
+  await wait(20)
+  expect(button('Skip')!.matches(':disabled, [aria-disabled="true"]')).toBe(true)
+  end()
+})
+
+test('left while it chooses for the person: nothing is chosen any more', async () => {
+  for (const leaves of [false, true]) {
+    const { by, page, end } = stage('<div><button id="p" name="status" type="button" aria-haspopup="listbox" aria-expanded="false">Status: Open</button><div role="listbox"></div></div>', [type('p', 'Closed')], { acts: true })
+    let chosen = 0
+    by('p').addEventListener('click', () => {
+      by('p').setAttribute('aria-expanded', 'true')
+      setTimeout(() => {
+        page.querySelector('[role="listbox"]')!.innerHTML = '<div role="option" data-value="closed">Closed</div>'
+        page.querySelector('[role="option"]')!.addEventListener('click', () => { chosen += 1 })
+      }, 30)
+    })
+    await wait(40)
+    button('Do it for me')!.click()
+    if (leaves) key(document.body, 'Escape')
+    await wait(300)
+    expect(chosen).toBe(leaves ? 0 : 1)
+    end()
+  }
+})

@@ -35,7 +35,7 @@ const spotlight = useTemplateRef<{ focus(): void }>('spotlight')
 /** After the last stop: the closing word stands there. */
 const over = ref(false)
 
-const { stops, index, stop, sight, waits, needed, holds, strayed, refused, back, elsewhere, does, skips, go, goBack, next, found, acted, set, leave } = useWalk({
+const { stops, index, stop, sight, going, waits, passable, needed, holds, strayed, refused, back, elsewhere, does, skips, go, goBack, next, found, acted, set, leave } = useWalk({
   acts: () => props.acts === true,
   begins(at) {
     if (props.remember) keep(props.remember, { outline: outlineOf(props.plan), index: at })
@@ -52,12 +52,14 @@ const { stops, index, stop, sight, waits, needed, holds, strayed, refused, back,
 })
 /** A field the page insists on, still empty: the sentence says what to do, and passing over it would only end in its complaint. */
 const asked = computed(() => needed.value && !holds.value && !does.value && sight.value === 'there' && stop.value?.until === 'value')
-const answers = computed(() => stop.value !== undefined && sight.value !== 'looking' && stop.value.until !== 'there' && !waits.value && !asked.value)
+/** Passing over it would lead to nothing that can be shown: a form that was not opened, a row that was not made. */
+const sole = computed(() => sight.value === 'there' && stop.value?.until === 'press' && !does.value && !passable.value)
+const answers = computed(() => stop.value !== undefined && sight.value !== 'looking' && (stop.value.until !== 'there' || sight.value === 'gone') && !waits.value && !asked.value && !sole.value)
 const count = computed(() => countOf(stops.value, index.value ?? 0))
 
 const words = computed(() => (over.value ? props.closing ?? '' : waits.value ? t('ui.tourWaits') : strayed.value ? t('ui.tourElsewhere') : refused.value || (stop.value?.text ?? '')))
 const missing = computed(() => {
-  if (stop.value?.until === 'there' && stop.value.text !== '') return stop.value.text
+  if (stop.value?.until === 'there' && sight.value !== 'gone' && stop.value.text !== '') return stop.value.text
   if (waits.value) return t('ui.tourWaits')
   if (sight.value !== 'gone') return t('ui.planLooking')
   return elsewhere.value === undefined ? t('ui.notHereYet') : t('ui.tourElsewhere')
@@ -117,8 +119,8 @@ watch([index, over, sight, nextLabel], async () => {
         <Button size="sm" variant="primary" @click="finish">{{ t('ui.close') }}</Button>
       </template>
       <template v-else-if="stop">
-        <Button v-if="back !== undefined && !waits" size="sm" variant="ghost" @click="goBack">{{ t('ui.back') }}</Button>
-        <Button v-if="answers" size="sm" :variant="quiet ? 'secondary' : 'primary'" @click="next">{{ nextLabel }}</Button>
+        <Button v-if="back !== undefined && !waits" size="sm" variant="ghost" :disabled="going" @click="goBack">{{ t('ui.back') }}</Button>
+        <Button v-if="answers" size="sm" :variant="quiet ? 'secondary' : 'primary'" :disabled="going" @click="next">{{ nextLabel }}</Button>
       </template>
     </template>
   </Spotlight>
