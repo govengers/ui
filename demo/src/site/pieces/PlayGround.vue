@@ -49,5 +49,9 @@ const more = computed(() => Boolean(example.value?.script || example.value?.styl
   .below[data-controls] { display: grid; grid-template-columns: minmax(16rem, 2fr) minmax(0, 3fr); }
   .below[data-controls] .code { border-inline-start: var(--ui-border-width) solid var(--ui-border); }
 }
-@container (max-width: 43.99rem) { .below[data-controls] .code { border-block-start: var(--ui-border-width) solid var(--ui-border); } }
+@container (max-width: 43.99rem) {
+  /* On a phone the page scrolls, not a box in it. */
+  .controls { max-height: none; }
+  .below[data-controls] .code { border-block-start: var(--ui-border-width) solid var(--ui-border); }
+}
 </style>

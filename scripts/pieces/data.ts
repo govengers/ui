@@ -151,14 +151,14 @@ function page(root: string, base: string, contract: Contract, contracts: readonl
     about: block(contract.about),
     when: contract.when.map(inline),
     instead: contract.instead.map(({ text, pieces }) => ({ reason: inline(reasonOf(text)), pieces: pieces.map(path) })),
-    props: contract.props.map(prop => ({ ...prop, meaning: inline(prop.meaning) })),
+    props: contract.props.map(prop => ({ ...prop, type: prop.type.replace(/\s*\|\s*undefined$/, ''), meaning: inline(prop.meaning) })),
     events: contract.events.map(event => ({ ...event, when: inline(event.when) })),
     slots: contract.slots.map(slot => ({ ...slot, content: inline(slot.content) })),
     keys: keys.map(({ keys, does }) => ({ keys: inline(keys), does: inline(does) })),
     gotchas: contract.gotchas.map(text => inline(leading(text))),
     ...(motion ? { motion: block(motion) } : {}),
     more: Object.entries(contract.sections)
-      .filter(([title, text]) => !shown.has(title) && text !== '' && !(keys.length > 0 && /^Keys\b/.test(title)))
+      .filter(([title, text]) => !shown.has(title) && text !== '' && !(keys.length > 0 && /^Keys\b/.test(title)) && !(title === 'Messages' && onlyNames(text)))
       .map(([title, text]) => ({ title: withoutDecisions(title), html: block(text) })),
     ...(contract.events.length === 0 && says(contract.sections['Events']) ? { noEvents: block(contract.sections['Events']!) } : {}),
     examples: contract.examples.map(shownExample),
@@ -187,6 +187,9 @@ export function leading(text: string): string {
   }
   return text
 }
+
+/** A list of keys and nothing else: their words stand under "Copy it". */
+const onlyNames = (text: string): boolean => text.replace(/`[^`]*`/g, '').replace(/\b(and|or)\b/g, '').replace(/[\s,.;]/g, '') === ''
 
 /** A sentence where a table was looked for ("None: each item runs its own `run`"), unless it is only that. */
 const says = (text: string | undefined): boolean => Boolean(text) && !/^None\.?$/.test(text!)

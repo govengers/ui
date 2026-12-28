@@ -1,0 +1,35 @@
+# The gallery and the page of a piece
+
+`/components` and `/ui/Button` are made from the card, the code and the demo of each piece while the site is
+built (`scripts/pieces/`). Nothing about a piece is written here a second time.
+
+## What a card and a demo give the site
+
+| In the repository | On the site |
+|---|---|
+| `line`, `intent`, `group` | the tile, what typing finds it by, the list beside it |
+| the first `<section>` of the demo | the picture everywhere and the stage; the component in it with the most props is the one the controls change |
+| each further `<section>`, its `<h2>` | an example with its own code: only the imports, the script and the CSS it uses |
+| Props | the table, and a control per enum, boolean, number, text and icon name |
+| "When to use it", "Use something else when" | the decision, with a live picture of each piece named there |
+| Gotchas | "Good to know"; each is read by its first statement, up to the first full stop or colon |
+| Motion | the button that plays it again, and "Slowly" |
+| what the code imports | the files to copy with their sizes |
+
+- **Something that opens** (`group: Overlays`, Menu, CommandPalette) is shown open: the stage and the pictures press
+  the first button with `aria-haspopup`, else the first button of the first section (`behind` in `scripts/pieces/data.ts`).
+- **Something wide** gets two columns and the full stage. It is known by `container-type: inline-size` in its CSS, by
+  its tier (pages) or by its name in the short list `known` in the same file.
+- **Something that acts on the whole document** as it starts (keys, a tour) stands in the list `alone` there and gets a
+  document of its own.
+
+## How it works
+
+| File | What |
+|---|---|
+| `GalleryPage`, `PieceTile`, `Preview` | the pictures: live, `inert`, made one after the other in idle time when they come near the screen; `gallery.ts` orders wide and narrow ones into full rows |
+| `PiecePage` | the page, in the order of a decision; `PlayGround` is the stage with controls and code |
+| `PieceStage` | the frame and what can be turned; `StageDocument` is the document inside, `stage-frame.ts` what the two say to each other |
+| `code.ts`, `code.css` | the code the controls write; colours of the look for the seven classes the build gives out |
+| `own-router.ts`, `quiet.ts` | a demo never changes the address, the focus or the scroll position of the site |
+| `stage.ts`, `WholeDemo` | `?bare=1`: a demo without the site, whole or one example (`&example=0`), for the scripts that take pictures |

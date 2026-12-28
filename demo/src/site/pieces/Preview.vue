@@ -3,13 +3,14 @@
 // screen, made to fit, out of reach for mouse, keyboard and screen reader. It is made when it comes
 // near the screen. What opens a panel by itself gets a document of its own, or the panel would
 // leave the picture: open popovers lie over the whole page.
-import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onErrorCaptured, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, defineAsyncComponent, getCurrentInstance, nextTick, onBeforeUnmount, onErrorCaptured, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { previews } from 'virtual:previews'
 import { density, preset, theme } from '../../presets'
 import { stageAddress, type ToStage } from './stage-frame'
 import type { Entry } from './types'
 import { provideOwnRouter } from './own-router'
 import { later, whenNear } from './queue'
+import { drawnBy } from './within'
 
 const props = withDefaults(defineProps<{
   entry: Entry
@@ -25,7 +26,8 @@ const state = ref<'waiting' | 'here' | 'framed' | 'failed'>('waiting')
 const view = shallowRef<ReturnType<typeof defineAsyncComponent>>()
 /** What the picture does not show at once would jump in later: it appears when it is laid out. */
 const settled = ref(false)
-const fit = ref<{ scale: number, top: boolean, height?: string | undefined }>({ scale: 1, top: false })
+const fit = ref<{ scale: number, top: boolean, height?: string | undefined, up?: string | undefined }>({ scale: 1, top: false })
+const self = getCurrentInstance()!
 /** The box of a document in the picture, before it is made to fit. */
 const page = ref<Record<string, string>>({})
 /** The width it is laid out in: a table keeps its columns, a field is as wide as in a form, a badge as wide as it is. */
@@ -48,7 +50,16 @@ function measure(): void {
   // whole, down to two thirds of its size: beyond that its upper part says more than a stamp.
   const scale = whole || props.entry.wide ? across : Math.min(across, Math.max(room.height / box.offsetHeight, least))
   // A page gets the height of a window, so what sticks to its lower edge does so in the picture.
-  fit.value = { scale, top: whole || box.offsetHeight * scale > room.height + 1, height: whole ? `${outer.clientHeight / scale}px` : undefined }
+  const top = whole || box.offsetHeight * scale > room.height + 1
+  fit.value = { scale, top, height: whole ? `${outer.clientHeight / scale}px` : undefined, up: top && !whole ? up(box, scale, room.height) : undefined }
+}
+/** What runs out at the bottom goes up until the piece itself is in the picture, wherever the example puts it. */
+function up(box: HTMLElement, scale: number, room: number): string | undefined {
+  const { top } = box.getBoundingClientRect()
+  const places = drawnBy(props.entry.name, self.subTree).map(element => element.getBoundingClientRect()).filter(({ height }) => height > 0).map(place => ({ start: place.top - top, end: place.bottom - top }))
+  const [first] = places
+  if (!first || places.some(({ end }) => end <= room) || first.start < room / 3) return undefined
+  return `${-Math.min(box.offsetHeight * scale - room, first.end - room + (room - (first.end - first.start)) / 3)}px`
 }
 const sizes = new ResizeObserver(measure)
 
@@ -103,7 +114,7 @@ watch([preset, theme, density], tell)
 <template>
   <div ref="frame" class="preview" inert aria-hidden="true" :data-top="(state === 'here' && fit.top) || undefined" :data-page="entry.tier === 'page' || undefined">
     <iframe v-if="state === 'framed'" ref="document" class="document" :src="address" :style="page" title="" @load="tell" loading="lazy" tabindex="-1" />
-    <div v-else-if="state === 'here'" ref="inner" class="inner" :data-settled="settled || undefined" :style="{ width: layout ? `${layout}px` : undefined, height: fit.height, '--_scale': fit.scale }">
+    <div v-else-if="state === 'here'" ref="inner" class="inner" :data-settled="settled || undefined" :style="{ width: layout ? `${layout}px` : undefined, height: fit.height, '--_scale': fit.scale, '--_up': fit.up }">
       <component :is="view" />
     </div>
   </div>
@@ -115,7 +126,7 @@ watch([preset, theme, density], tell)
    transform also holds what is `position: fixed` inside the picture. */
 .inner { position: absolute; top: 50%; left: 50%; width: max-content; max-width: 30rem; transform: translate(-50%, -50%) scale(var(--_scale)); }
 .inner[style*="width"] { max-width: none; }
-.preview[data-top] .inner { top: var(--_pad); transform: translate(-50%, 0) scale(var(--_scale)); transform-origin: 50% 0; }
+.preview[data-top] .inner { top: var(--_pad); transform: translate(-50%, var(--_up, 0)) scale(var(--_scale)); transform-origin: 50% 0; }
 .preview[data-page] { --_pad: 0px; }
 .preview[data-page] .inner { overflow: hidden; }
 .inner:not([data-settled]) { visibility: hidden; }

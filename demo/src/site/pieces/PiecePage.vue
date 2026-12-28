@@ -194,7 +194,8 @@ h2 { margin-block-end: var(--ui-space-3); font-size: var(--ui-text-xl); scroll-m
   .side { display: none; }
   .up { display: inline-flex; align-items: center; gap: var(--ui-space-1); min-height: var(--ui-touch-min); margin-inline-start: calc(-1 * var(--ui-space-1)); color: var(--ui-muted); font-size: var(--ui-text-sm); text-decoration: none; }
   .actions { flex: 1; }
-  .actions .turning:first-child { margin-inline-start: 0; }
+  /* The sign stands at the edge, its press area reaches over it. */
+  .actions .turning:first-child { margin-inline-start: calc(-1 * var(--ui-space-3)); }
   .head, .ground, .body { grid-column: 1; }
   .text { gap: var(--ui-space-10); }
 }

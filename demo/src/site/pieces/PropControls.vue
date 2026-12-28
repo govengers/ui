@@ -7,6 +7,7 @@ import { icons } from '../../../../ui/Icon/icons'
 import Input from '../../../../ui/Input/Input.vue'
 import Select from '../../../../ui/Select/Select.vue'
 import Switch from '../../../../ui/Switch/Switch.vue'
+import NumberField from '../../../../ui/NumberField/NumberField.vue'
 import SegmentedControl from '../../../../ui/SegmentedControl/SegmentedControl.vue'
 import { camel } from './code'
 import type { PageProp, Target } from './types'
@@ -45,14 +46,15 @@ const shown = computed(() => props.props.map(prop => ({ prop, options: (prop.val
 <template>
   <div class="controls" role="group" aria-label="Props">
     <div v-for="{ prop, options } in shown" :key="prop.name" class="control">
-      <label v-if="prop.kind !== 'enum' || !short(prop.values!)" :for="id(prop.name)"><code>{{ prop.name }}</code></label>
+      <!-- The whole row turns it. -->
+      <Switch v-if="prop.kind === 'boolean'" class="whole" size="sm" label-side="start" :model-value="Boolean(valueOf(prop))" @update:model-value="value => change(prop, value)"><code>{{ prop.name }}</code></Switch>
+      <label v-else-if="prop.kind !== 'enum' || !short(prop.values!)" :for="id(prop.name)"><code>{{ prop.name }}</code></label>
       <code v-else>{{ prop.name }}</code>
-      <Switch v-if="prop.kind === 'boolean'" :id="id(prop.name)" size="sm" :aria-label="prop.name" :model-value="Boolean(valueOf(prop))" @update:model-value="value => change(prop, value)" />
-      <SegmentedControl v-else-if="prop.kind === 'enum' && short(prop.values!)" size="sm" :label="prop.name" :options="options" :model-value="String(valueOf(prop))" @update:model-value="value => change(prop, value)" />
+      <SegmentedControl v-if="prop.kind === 'enum' && short(prop.values!)" size="sm" :label="prop.name" :options="options" :model-value="String(valueOf(prop))" @update:model-value="value => change(prop, value)" />
       <Select v-else-if="prop.kind === 'enum'" :id="id(prop.name)" size="sm" :name="id(prop.name)" :options="options" placeholder="not set" :model-value="(valueOf(prop) as string | undefined) ?? null" @update:model-value="value => change(prop, value)" />
       <Combobox v-else-if="prop.kind === 'icon'" :id="id(prop.name)" size="sm" :name="id(prop.name)" :options="names" placeholder="not set" :model-value="(valueOf(prop) as string | undefined) ?? null" @update:model-value="value => change(prop, value)" />
-      <Input v-else-if="prop.kind === 'number'" :id="id(prop.name)" size="sm" inputmode="decimal" :name="id(prop.name)" :placeholder="usual(prop)" :model-value="String(valueOf(prop) ?? '')" @update:model-value="value => change(prop, value === '' || Number.isNaN(Number(value)) ? undefined : Number(value))" />
-      <Input v-else :id="id(prop.name)" size="sm" :name="id(prop.name)" :placeholder="usual(prop)" :model-value="String(valueOf(prop) ?? '')" @update:model-value="value => change(prop, value)" />
+      <NumberField v-else-if="prop.kind === 'number'" :id="id(prop.name)" size="sm" :name="id(prop.name)" :placeholder="usual(prop)" :model-value="(valueOf(prop) as number | undefined) ?? null" @update:model-value="value => change(prop, value ?? undefined)" />
+      <Input v-else-if="prop.kind !== 'boolean'" :id="id(prop.name)" size="sm" :name="id(prop.name)" :placeholder="usual(prop)" :model-value="String(valueOf(prop) ?? '')" @update:model-value="value => change(prop, value)" />
     </div>
   </div>
 </template>
@@ -62,6 +64,7 @@ const shown = computed(() => props.props.map(prop => ({ prop, options: (prop.val
 .control { display: grid; grid-template-columns: minmax(6.5rem, 2fr) minmax(0, 3fr); align-items: center; gap: var(--ui-space-3); min-height: 2.75rem; padding: 0.3rem var(--ui-space-4); }
 .control + .control { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 .control code { color: var(--ui-ink); font-size: var(--ui-text-sm); overflow-wrap: anywhere; }
-.control > :not(code, label) { justify-self: end; max-width: 100%; }
+.control > .whole { grid-column: 1 / -1; }
+.control > :not(code, label, .whole) { justify-self: end; max-width: 100%; }
 .control > :is(.ui-input, .ui-select, .ui-combobox) { width: 100%; }
 </style>
