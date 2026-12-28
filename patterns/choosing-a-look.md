@@ -42,6 +42,10 @@ A white pill means "you are here" and nothing else.
 Give it to no chart, no Button and no decoration; a brand that is orange itself takes another look. Start with the
 `WatchDashboard` and with clock times, not with a figure.
 
+`orchard` gives each of its two colours one meaning: plum is what one presses, leaf green what one has chosen, an area, a
+tab, a row, a tick. A page never uses the green for "good"; that is the pine of `success`. The look lives from
+pictures: customers, members and houses get a face or a photograph before the first one is shown to anybody.
+
 ## Not when
 
 | Preset | It is the wrong one when | Take |
@@ -64,8 +68,7 @@ least 78rem wide and without a dock; else the head stands above the page, as in 
 2. From the rest take the one whose "Suits" fits the audience, not the one that looks newest.
 3. Take the whole row. Swap a recipe only for a reason in the content: one leading number is a
    `FigureDashboard`, unlike figures a `MosaicDashboard`, one figure and what waits a `Dashboard`, things to act on a
-   `WatchDashboard`; records known by
-   name a `Directory`, records compared a `ListPage`.
+   `WatchDashboard`; records known by a face, a picture or their first letter a `Directory`, records compared a `ListPage`.
 4. Make it the project's own: the brand's colour into `--ui-accent` (and `--ui-primary`,
    `--ui-nav-current`, `--ui-chrome` where the preset sets them), then `scripts/contrast.ts`.
 5. Write preset, recipes and overrides into `DESIGN.md`. From then on nothing changes per page.
