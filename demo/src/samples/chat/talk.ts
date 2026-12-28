@@ -73,8 +73,18 @@ export function useTalk(place: () => Place) {
     get: () => state.drafts[id.value]?.text ?? '',
     set: (text: string) => void saveDraft({ place: place(), text, files: state.drafts[id.value]?.files ?? [] }),
   })
+  /** The files that go along with it. They stay with the draft, as its words do. */
+  const files = computed({
+    get: () => state.drafts[id.value]?.files ?? [],
+    set: (next: readonly Id[]) => void saveDraft({ place: place(), text: draft.value, files: next }),
+  })
+  /** What was refused or was to go out later comes back into the field, before what is written there by now. */
+  function takeBack(message: { text: string; files?: readonly Id[] | undefined }): void {
+    const text = [message.text, draft.value].filter((each) => each.trim() !== '').join('\n\n')
+    saveDraft({ place: place(), text, files: [...new Set([...(message.files ?? []), ...files.value])] })
+  }
   const send = (what: Omit<Sent, 'place'>): ReturnType<typeof sendMessage> => sendMessage({ place: place(), ...what })
 
-  return { id, conversation, thread, root, messages, hidden, fetching, loadOlder, reveal, people, count, typing, closed, draft, send }
+  return { id, conversation, thread, root, messages, hidden, fetching, loadOlder, reveal, people, count, typing, closed, draft, files, takeBack, send }
 }
 export type Talk = ReturnType<typeof useTalk>

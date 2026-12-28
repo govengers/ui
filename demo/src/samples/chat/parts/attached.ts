@@ -1,41 +1,67 @@
 // Files on their way into a message: a chip each over the text, taken in one by one, and the reason on
-// the chip of one that is refused.
-import { ref, watch } from 'vue'
-import type { ComposerChip } from '../../../../../ui/blocks/Composer/composer'
-import { errorText } from '../../../../../ui/submit'
-import { formatBytes } from '../../../../../ui/format'
+// the chip of one that is refused. What was taken in belongs to the draft: whoever comes back to a
+// conversation finds it there.
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import type { ComposerChip } from '../../../../../ui/blocks/Composer/composer'
+import { formatBytes } from '../../../../../ui/format'
+import { errorText } from '../../../../../ui/submit'
 import { useAct } from '../act'
 import { uploadFile } from '../commands/files'
+import { saveDraft } from '../commands/write'
+import { placeId } from '../derive/places'
 import { fileIcons } from '../marks'
 import { keepFile, pictureOf } from '../pictures'
 import { state } from '../state'
-import type { Id } from '../types'
+import type { Talk } from '../talk'
+import type { Id, Place } from '../types'
+import { useWords } from '../words'
 
-export function useAttached(place: () => Id) {
+/** A file that is not taken in yet, or was refused, and the conversation it was picked in. */
+interface OnWay { in: Id; chip: ComposerChip }
+
+export function useAttached(talk: Pick<Talk, 'files'>, place: () => Place) {
   const { t, locale } = useI18n()
   const { ask } = useAct()
-  const chips = ref<readonly ComposerChip[]>([])
-  watch(place, () => { chips.value = [] })
-  const put = (id: string, next: Partial<ComposerChip>): void => { chips.value = chips.value.map((chip) => (chip.id === id ? { ...chip, ...next } : chip)) }
-
+  const words = useWords()
+  const onWay = ref<readonly OnWay[]>([])
   let count = 0
-  /** What came of a chip: it stays the same one while its file is taken in. */
-  const files = new Map<string, Id>()
+  /** Each file and the chip it had before it was taken in: it stays the same one. */
+  const chipIds = new Map<Id, string>()
+
+  const isHere = (each: OnWay): boolean => each.in === placeId(place())
+  const taken = computed(() => talk.files.value.flatMap((id): { file: Id; chip: ComposerChip }[] => {
+    const file = state.files[id]
+    return file === undefined ? [] : [{ file: id, chip: { id: chipIds.get(id) ?? id, label: file.name, hint: words.size(file), icon: fileIcons[file.kind], preview: pictureOf(id) } }]
+  }))
+  const chips = computed<readonly ComposerChip[]>({
+    get: () => [...taken.value.map(({ chip }) => chip), ...onWay.value.filter(isHere).map(({ chip }) => chip)],
+    set(next) {
+      const stay = new Set(next.map(({ id }) => id))
+      onWay.value = onWay.value.filter((each) => !isHere(each) || stay.has(each.chip.id))
+      talk.files.value = filesOf(next)
+    },
+  })
   /** The files of these chips; one that was refused or is still on its way has none. */
-  const filesOf = (of: readonly ComposerChip[]): Id[] => of.flatMap(({ id }) => files.get(id) ?? [])
+  const filesOf = (of: readonly ComposerChip[]): Id[] => of.flatMap(({ id }) => [...chipIds].find(([, chip]) => chip === id)?.[0] ?? (state.files[id] ? id : []))
+
   async function take(picked: readonly File[]): Promise<void> {
+    const at = place()
     await Promise.all(picked.map(async (file) => {
-      const id = `file-${++count}`
-      chips.value = [...chips.value, { id, label: file.name, hint: formatBytes(file.size, locale.value), icon: 'file', progress: 0 }]
+      const id = `chip-${++count}`
+      const put = (next?: Partial<ComposerChip>): void => { onWay.value = onWay.value.flatMap((each) => (each.chip.id !== id ? each : next ? { ...each, chip: { ...each.chip, ...next } } : [])) }
+      onWay.value = [...onWay.value, { in: placeId(at), chip: { id, label: file.name, hint: formatBytes(file.size, locale.value), icon: 'file', progress: 0 } }]
       try {
-        const taken = await ask(() => uploadFile({ name: file.name, bytes: file.size }))
-        const item = state.files[taken.id]!
-        keepFile(item.id, file)
-        files.set(id, item.id)
-        put(id, { icon: fileIcons[item.kind], preview: pictureOf(item.id), progress: undefined })
+        const { id: item } = await ask(() => uploadFile({ name: file.name, bytes: file.size }))
+        // Its chip was taken away in the meantime.
+        if (!onWay.value.some(({ chip }) => chip.id === id)) return
+        keepFile(item, file)
+        chipIds.set(item, id)
+        put()
+        const draft = state.drafts[placeId(at)]
+        saveDraft({ place: at, text: draft?.text ?? '', files: [...(draft?.files ?? []), item] })
       } catch (refused) {
-        put(id, { progress: undefined, error: errorText(refused, t) })
+        put({ progress: undefined, error: errorText(refused, t) })
       }
     }))
   }

@@ -16,10 +16,10 @@ const asked = (id: Id): Message & { decision: Decision } => {
 }
 
 /** Puts a question to one person; it goes out as a message of yours. */
-export function requestDecision({ place, text = '', decision }: { place: Place; text?: string; decision: Omit<Decision, 'status'> }): Inverse {
+export function requestDecision({ place, text = '', files = [], decision }: { place: Place; text?: string; files?: readonly Id[]; decision: Omit<Decision, 'status'> }): Inverse {
   if (decision.title.trim() === '') throw new Refused('nothing')
   if (decision.until <= now()) throw new Refused('past')
-  return sendMessage({ place, text, decision: { ...decision, status: 'open' } })
+  return sendMessage({ place, text, files, decision: { ...decision, status: 'open' } })
 }
 
 /** Answers it. Money is never shown as spent before the server has said so, so this one waits. */

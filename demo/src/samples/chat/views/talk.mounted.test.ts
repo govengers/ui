@@ -71,6 +71,29 @@ describe('writing', () => {
     expect(Object.values(state.scheduled)).toHaveLength(0)
   })
 
+  test('a file stays with what is written while somebody looks into another conversation, and comes back with a message that was to go out later', async () => {
+    const { pane, field, router, labelled } = await open()
+    const names = () => [...pane('main').querySelectorAll('.ui-composer__chips > *')].map(said).join(' ')
+    const input = pane('main').querySelector<HTMLInputElement>('input[type="file"]')!
+    Object.defineProperty(input, 'files', { configurable: true, value: [new File([new Uint8Array(1_200_000)], 'ramp-2.pdf', { type: 'application/pdf' })] })
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+    for (let tries = 0; tries < 100 && state.drafts['harbour-museum'] === undefined; tries++) await new Promise((resolve) => setTimeout(resolve, 5))
+    await write(field(), 'The ramp this morning.')
+    await router.push('/c/drawings')
+    await settle(12)
+    expect(names()).toBe('')
+    await router.push('/c/harbour-museum')
+    await settle(12)
+    expect([names(), field().value]).toEqual([expect.stringContaining('ramp-2.pdf') as string, 'The ramp this morning.'])
+    await press(pane('main').querySelector('.ui-composer__send [aria-haspopup]'))
+    await press([...document.querySelectorAll('[role="menuitem"]')].find((item) => said(item).startsWith('Send tomorrow')))
+    expect([names(), field().value]).toEqual(['', ''])
+    await write(field(), 'And one more thing.')
+    await press(labelled('Change'))
+    expect(names()).toContain('ramp-2.pdf')
+    expect(field().value).toBe('The ramp this morning.\n\nAnd one more thing.')
+  })
+
   test('a question to one person starts with what stands in the field and becomes a card for them', async () => {
     const { pane, field, last } = await open()
     await write(field(), 'Do we lift the pane in through the garden door?')

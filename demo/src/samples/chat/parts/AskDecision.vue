@@ -20,7 +20,7 @@ import type { Id, Place } from '../types'
 import DayAndTime from './DayAndTime.vue'
 import { useMoment } from './moment'
 
-const props = defineProps<{ place: Place; /** What stands in the field already: the question, most of the time. */ draft: string }>()
+const props = defineProps<{ place: Place; /** What stands in the field already: the question, most of the time. */ draft: string; /** They go along with it. */ files: readonly Id[] }>()
 const open = defineModel<boolean>({ required: true })
 const { t } = useI18n()
 const { ask } = useAct()
@@ -45,6 +45,7 @@ const { form, busy, error, errors, clear } = useSubmit(async () => {
   const until = take()
   await ask(() => requestDecision({
     place: props.place,
+    files: props.files,
     decision: {
       title: title.value.trim(), of: of.value!, until,
       values: details.value.filter(({ label, value }) => label.trim() !== '' && value.trim() !== '').map(({ label, value }) => ({ label: label.trim(), value: value.trim() })),

@@ -14,7 +14,7 @@ import { useAct } from '../act'
 import { joinChannel } from '../commands/channels'
 import { scheduleMessage } from '../commands/write'
 import { laterTimes } from '../derive/later'
-import { memberCount, placeId } from '../derive/places'
+import { memberCount } from '../derive/places'
 import { usePhone } from '../room'
 import { state } from '../state'
 import type { Talk } from '../talk'
@@ -34,7 +34,7 @@ const { t } = useI18n()
 const words = useWords()
 const { ask, act } = useAct()
 const composer = useTemplateRef<InstanceType<typeof Composer>>('composer')
-const { chips, take, filesOf } = useAttached(() => placeId(props.place))
+const { chips, take, filesOf } = useAttached(props.talk, () => props.place)
 const draft = computed({ get: () => props.talk.draft.value, set: (text) => { props.talk.draft.value = text } })
 /** Its tools stand in one line there: whoever types with a thumb sets nothing in bold. */
 const phone = usePhone()
@@ -100,12 +100,12 @@ defineExpose({
     :send="send" action="sendMessage" :triggers="signs" attach :autofocus="inThread && talk.messages.value.length < 2" :formats="phone ? [] : ['bold', 'italic', 'link']" :send-options="options" @files="take" @last="emit('last')"
   >
     <template v-if="talk.closed.value === 'notMember'" #closed><Button size="sm" variant="primary" data-action="joinChannel" @click="join">{{ t('chat.channels.join') }}</Button></template>
-    <template #above><OffHours v-if="person" :person="person" :ready="!empty" @send="later" /><ScheduledRows :place="place" @back="draft = $event; composer?.focus()" /></template>
+    <template #above><OffHours v-if="person" :person="person" :ready="!empty" @send="later" /><ScheduledRows :place="place" @back="talk.takeBack($event); composer?.focus()" /></template>
     <template #tools><Button size="sm" variant="ghost" class="ask" data-action="requestDecision" @mousedown.prevent @click="asking = true"><template #icon><Icon name="circle-question-mark" /></template><span class="word">{{ t('chat.ask.open') }}</span><Tooltip :text="t('chat.ask.hint')" /></Button></template>
     <template v-if="inThread && channel" #below><Checkbox v-model="inChannel" class="also" size="sm" name="alsoInChannel" :label="t('chat.send.also', { name: `#${channel.name}` })" :description="inChannel ? t('chat.send.alsoRead', memberCount(channel)) : undefined" /></template>
   </Composer>
   <PickTime ref="time" :title="t('chat.send.pickTitle')" :go="t('chat.send.pickAction')" action="scheduleMessage" @choose="later" />
-  <AskDecision v-model="asking" :place="place" :draft="draft" />
+  <AskDecision v-model="asking" :place="place" :draft="draft" :files="talk.files.value" />
 </template>
 
 <style scoped>

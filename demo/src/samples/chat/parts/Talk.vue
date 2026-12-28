@@ -77,7 +77,7 @@ function recall(id: Id): void {
   const message = state.messages[id]
   if (message === undefined) return
   void quietly(() => deleteMessage({ id }))
-  talk.draft.value = message.text
+  talk.takeBack(message)
   void nextTick(() => field.value?.focus())
 }
 

@@ -12,16 +12,16 @@ import type { Place, Scheduled } from '../types'
 import { useWords } from '../words'
 
 const props = defineProps<{ place: Place }>()
-const emit = defineEmits<{ /** Its text goes back into the field. */ back: [text: string] }>()
+const emit = defineEmits<{ /** It goes back into the field. */ back: [message: Scheduled] }>()
 const { t } = useI18n()
 const { act, quietly } = useAct()
 const words = useWords()
 
 const rows = computed(() => Object.values(state.scheduled).filter(({ place }) => placeId(place) === placeId(props.place)).sort(byTime))
 const textOf = ({ text, files }: Scheduled): string => text || (files ?? []).map((id) => state.files[id]?.name).filter(Boolean).join(', ')
-function change({ id, text }: Scheduled): void {
-  void quietly(() => cancelScheduled({ id }))
-  emit('back', text)
+function change(row: Scheduled): void {
+  void quietly(() => cancelScheduled({ id: row.id }))
+  emit('back', row)
 }
 </script>
 
