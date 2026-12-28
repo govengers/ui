@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// The shell of the starter application: search over customers and orders, notifications, and whoever
-// is signed in, with what belongs to the person.
+// The shell of the starter application: search over customers and orders, notifications, whoever is
+// signed in with what belongs to the person, and a new version with what it brings.
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -15,11 +15,14 @@ import { searchGroup } from '../../../../ui/blocks/CommandPalette/palette'
 import ConnectionBanner from '../../../../ui/blocks/ConnectionBanner/ConnectionBanner.vue'
 import type { NotificationSigns } from '../../../../ui/blocks/NotificationInbox/inbox'
 import NotificationInbox from '../../../../ui/blocks/NotificationInbox/NotificationInbox.vue'
+import UpdateHint from '../../../../ui/blocks/UpdateHint/UpdateHint.vue'
+import WhatsNew from '../../../../ui/blocks/WhatsNew/WhatsNew.vue'
 import { formatCurrency } from '../../../../ui/format'
 import { useUndo } from '../../../../ui/undo'
 import { commandsIn, placesIn } from '../palette'
 import { useSample, type SampleNavItem } from '../sample'
 import SampleShell from '../SampleShell.vue'
+import { useRelease } from './release'
 import { companyName, signOut } from './session'
 
 defineProps<{ nav: SampleNavItem[]; title: string }>()
@@ -44,6 +47,9 @@ const go = ({ group, id }: { group: string; id: string }): void => void router.p
 const signs: Partial<Record<Notification['kind'], IconName>> = { request: 'circle-question-mark', customer: 'building-complex', payment: 'credit-card', export: 'download' }
 const signsOf = ({ by, kind, due }: Notification): NotificationSigns => ({ by: by === null ? undefined : { name: by }, icon: signs[kind], failed: kind === 'import', due })
 
+const { version, latest, releases, reload } = useRelease()
+const news = ref(false)
+
 const system = matchMedia('(prefers-color-scheme: dark)')
 const dark = computed(() => theme.value === 'dark' || (theme.value === 'auto' && system.matches))
 const other = computed(() => (locale.value === 'de' ? 'en' : 'de'))
@@ -52,6 +58,7 @@ const account = computed<Account>(() => ({ name: me.data.value?.name ?? '', deta
   { label: t(dark.value ? 'starter.account.light' : 'starter.account.dark'), icon: dark.value ? 'sun' : 'moon', run: () => { theme.value = dark.value ? 'light' : 'dark' } },
   { label: { en: 'English', de: 'Deutsch' }[other.value], icon: 'globe', run: () => { locale.value = other.value } },
   { label: t('starter.account.shortcuts'), icon: 'circle-question-mark', run: () => { shortcutsOpen.value = true } },
+  { label: t('ui.whatsNew'), icon: 'star', run: () => { news.value = true } },
   { label: '-' },
   { label: t('starter.account.signOut'), icon: 'log-out', run: () => { signOut(); forgetChanges(); void router.push({ name: 'auth.login' }) } },
 ] }))
@@ -60,6 +67,7 @@ const account = computed<Account>(() => ({ name: me.data.value?.name ?? '', deta
 <template>
   <SampleShell :title="title" :nav="nav" :counts="counts" :account="account">
     <template #actions>
+      <UpdateHint :version="version" :latest="latest" :reload="reload" />
       <Button variant="ghost" :label="t('starter.search')" @click="searching = true"><template #icon><Icon name="search" /></template></Button>
       <NotificationInbox
         :target="live.notifications" :count="live.notificationCount" :needs-you="({ open }) => open" :signs="signsOf"
@@ -70,4 +78,6 @@ const account = computed<Account>(() => ({ name: me.data.value?.name ?? '', deta
     <slot />
   </SampleShell>
   <CommandPalette v-model:open="searching" :groups="groups" :commands="commandsIn(account.menu)" :nav="placesIn(nav)" :placeholder="t('starter.search')" @select="go" />
+  <!-- A new number is a new visit. -->
+  <WhatsNew :key="version" v-model:open="news" :version="version" :releases="releases" storage-key="starter.whatsNew" />
 </template>
