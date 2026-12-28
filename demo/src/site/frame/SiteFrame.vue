@@ -1,11 +1,12 @@
 <script setup lang="ts">
 // Around every page of the site: the way past the bar, the bar, the page, the foot, the search, the
 // list of the keys with the switch that turns single letters and signs off.
-import { defineAsyncComponent, ref } from 'vue'
+import { defineAsyncComponent, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, RouterView } from 'vue-router'
 import Kbd from '../../../../ui/Kbd/Kbd.vue'
 import { ariaKeys, useShortcuts } from '../../../../ui/shortcuts'
+import { toasts } from '../../../../ui/Toast/toast'
 import SearchHost from '../search/SearchHost.vue'
 import { foundations } from './areas'
 import { useReach } from './reach'
@@ -14,6 +15,10 @@ import SiteHeader from './SiteHeader.vue'
 const { t } = useI18n()
 const reach = useReach()
 const ShortcutSheet = defineAsyncComponent(() => import('../../../../ui/ShortcutSheet/ShortcutSheet.vue'))
+/** What an example says after an action, "Archived, Undo": the host comes with the first of it, and an example that brings its own speaks itself. */
+const Toast = defineAsyncComponent(() => import('../../../../ui/Toast/Toast.vue'))
+const said = ref(false)
+const quiet = watch(() => toasts.length, (length) => { if (length > 0) { said.value = true; quiet() } })
 /** Nothing until somebody asks: the sheet is loaded then, and answers to its keys itself from there on. */
 const keys = ref<boolean>()
 const show = (): void => { keys.value = true }
@@ -36,6 +41,7 @@ useShortcuts(() => t('ui.shortcutsEverywhere'), () => (keys.value === undefined 
     </nav>
   </footer>
   <SearchHost />
+  <Toast v-if="said" />
   <ShortcutSheet v-if="keys !== undefined" v-model="keys" />
 </template>
 

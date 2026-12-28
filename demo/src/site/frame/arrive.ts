@@ -6,6 +6,13 @@ import type { RouteLocationNormalized, Router, RouterScrollBehavior } from 'vue-
 
 const site = 'govengers/ui'
 
+declare module 'vue-router' {
+  interface RouteMeta {
+    /** The words of the page where they are loaded by themselves: they are there before the title changes, or the new title would stand over the old text. */
+    content?: (route: RouteLocationNormalized) => Promise<unknown> | undefined
+  }
+}
+
 export function titleFor(route: RouteLocationNormalized): string {
   const { title } = route.meta
   const own = typeof title === 'function' ? title(route) : title
@@ -14,12 +21,18 @@ export function titleFor(route: RouteLocationNormalized): string {
 
 export const scroll: RouterScrollBehavior = (to, from, saved) => {
   if (saved) return saved
-  if (to.hash) return { el: to.hash }
+  // The router reckons without the room the page keeps free under its bar; the browser knows it.
+  if (to.hash) {
+    document.getElementById(decodeURIComponent(to.hash.slice(1)))?.scrollIntoView()
+    return false
+  }
   // The same page with another tab, filter or application stays where it is.
   return to.path === from.path ? false : { top: 0 }
 }
 
 export function followRoute(router: Router): void {
+  // Not the first page, which has nothing to stay on. What cannot be loaded says so itself (NotLoaded.vue).
+  router.beforeResolve(async (to, from) => { if (from.matched.length > 0) await to.meta.content?.(to)?.catch(() => undefined) })
   router.afterEach(async (to, from, failure) => {
     if (failure) return
     document.title = titleFor(to)

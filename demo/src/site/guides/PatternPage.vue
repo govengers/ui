@@ -6,6 +6,8 @@ import { useRouter } from 'vue-router'
 import { guides, pages } from 'virtual:patterns'
 import CopyButton from '../../../../ui/CopyButton/CopyButton.vue'
 import Icon from '../../../../ui/Icon/Icon.vue'
+import Skeleton from '../../../../ui/Skeleton/Skeleton.vue'
+import NotLoaded from '../frame/NotLoaded.vue'
 import { narrow } from '../screen'
 import { guidePrompt } from './ask'
 import { figures } from './figures'
@@ -17,6 +19,7 @@ import type { GuidePage } from './virtual'
 const props = defineProps<{ slug: string }>()
 const router = useRouter()
 const page = shallowRef<GuidePage>()
+const failed = ref(false)
 const known = computed(() => guides.find(({ slug }) => slug === props.slug))
 const beside = (step: 1 | -1) => guides.find(({ slug }) => slug === order[order.indexOf(props.slug) + step])
 const markdown = computed(() => `${import.meta.env.BASE_URL}patterns/${props.slug}.md`)
@@ -33,19 +36,23 @@ const chapters = computed(() => (page.value?.chapters ?? []).map((chapter) => {
 const here = ref('')
 let seen: IntersectionObserver | undefined
 const body = ref<HTMLElement>()
-watch(() => props.slug, async (slug) => {
+async function read(): Promise<void> {
+  const { slug } = props
   seen?.disconnect()
   here.value = ''
-  const loaded = (await pages[slug]?.())?.page
+  failed.value = false
+  const loaded = await pages[slug]?.().then((module) => module.page, () => null)
   if (slug !== props.slug) return
-  page.value = loaded
+  failed.value = loaded === null
+  page.value = loaded ?? undefined
   await nextTick()
   // The chapter that crosses the upper part of the window is the one somebody reads.
   seen = new IntersectionObserver((entries) => { for (const entry of entries) if (entry.isIntersecting) here.value = entry.target.id }, { rootMargin: '-15% 0px -75% 0px' })
   for (const chapter of body.value?.querySelectorAll('section[id]') ?? []) seen.observe(chapter)
   const { hash } = router.currentRoute.value
   if (hash) document.getElementById(hash.slice(1))?.scrollIntoView()
-}, { immediate: true })
+}
+watch(() => props.slug, read, { immediate: true })
 onBeforeUnmount(() => seen?.disconnect())
 </script>
 
@@ -57,12 +64,14 @@ onBeforeUnmount(() => seen?.disconnect())
         <h1 class="ui-display">{{ known.title }}</h1>
         <p class="line">{{ known.line }}</p>
       </div>
-      <div class="take">
+      <div v-if="page" class="take">
         <CopyButton :value="guidePrompt(known)" label="Copy for your agent" size="md" variant="secondary" />
         <a :href="markdown">As Markdown</a>
       </div>
     </header>
-    <div v-if="page" class="body">
+    <NotLoaded v-if="failed" @again="read" />
+    <Skeleton v-else-if="!page" shape="text" :lines="6" />
+    <div v-else class="body">
       <aside>
         <!-- Where it stands over the text, the first thing on a phone is the text and not fifteen links. -->
         <component :is="narrow ? 'details' : 'nav'" aria-label="On this page">
@@ -105,7 +114,7 @@ aside a { display: block; padding-block: var(--ui-space-1); color: var(--ui-ink-
 aside a[aria-current] { color: var(--ui-accent); }
 @media (hover: hover) { aside a:hover { color: var(--ui-link); text-decoration: underline; } }
 .text { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-12); min-width: 0; }
-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-4); scroll-margin-block-start: calc(var(--ui-sticky-top) + var(--ui-space-4)); }
+section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-4); scroll-margin-block-start: var(--ui-space-2); }
 .text h2 { font-size: var(--ui-text-xl); }
 .figure { margin-block: var(--ui-space-2) var(--ui-space-4); }
 .on { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--ui-space-4); padding-block-start: var(--ui-space-6); border-block-start: var(--ui-border-width) solid var(--ui-divider); }

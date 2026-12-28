@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The page of one piece, in the order in which somebody decides: what it is, how it looks and answers,
 // when it is right and what is better when not, how it is written, and how it comes into a project.
-import { computed, shallowRef, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { pieces } from 'virtual:pieces'
 import { pages } from 'virtual:previews'
@@ -11,6 +11,7 @@ import Icon from '../../../../ui/Icon/Icon.vue'
 import Menu, { type MenuItem } from '../../../../ui/Menu/Menu.vue'
 import Select from '../../../../ui/Select/Select.vue'
 import { piecePrompt, repository } from '../files/prompts'
+import NotLoaded from '../frame/NotLoaded.vue'
 import { useArrival } from './arrival'
 import ExampleBlock from './ExampleBlock.vue'
 import { anchorOf, groupTitle } from './groups'
@@ -31,16 +32,21 @@ const route = useRoute()
 const router = useRouter()
 const path = computed(() => `${props.group}/${props.name}`)
 
-/** The piece on the page. The one before stays until the next is here, a few milliseconds later. */
+/** The piece on the page. It is loaded before the page changes (frame/arrive.ts), so the one before stays for that long. */
 const shown = shallowRef<{ entry: Entry; page?: PageModule }>()
-watch(path, async path => {
-  const entry = pieces.find(each => each.path === path)
+const failed = ref(false)
+async function read(): Promise<void> {
+  const of = path.value
+  const entry = pieces.find(each => each.path === of)
   if (!entry) return
+  failed.value = false
   if (!shown.value) shown.value = { entry }
-  const page = await pages[path]!()
-  if (path !== props.group + '/' + props.name) return
-  shown.value = { entry, page }
-}, { immediate: true })
+  const page = await pages[of]!().catch(() => undefined)
+  if (of !== path.value) return
+  failed.value = page === undefined
+  shown.value = page ? { entry, page } : { entry }
+}
+watch(path, read, { immediate: true })
 const entry = computed(() => shown.value?.entry)
 const piece = computed(() => shown.value?.page?.piece)
 const examples = computed(() => (shown.value?.page?.examples ?? []).map((example, index) => ({ example, index, anchor: `example-${index + 1}` })).slice(1))
@@ -87,18 +93,11 @@ const cost = computed(() => `${many(files.value.length, 'file')}, ${kilobytes(fi
 /** Whole pages show best what a piece is for, then the largest pieces built with it. */
 const users = computed(() => [...(piece.value?.usedBy ?? [])].sort((a, b) => Number(b.startsWith('pages/')) - Number(a.startsWith('pages/')) || Number(b.startsWith('ui/blocks/')) - Number(a.startsWith('ui/blocks/'))))
 
-/** Links inside the words of a card were made while the site was built: the router takes them over. */
-function follow(event: MouseEvent): void {
-  const link = (event.target as Element).closest?.('a[data-to]')
-  if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-  event.preventDefault()
-  void router.push(link.getAttribute('data-to')!)
-}
 useArrival(piece)
 </script>
 
 <template>
-  <article v-if="entry" class="piece" :data-page="`piece.${entry.name}`" @click="follow">
+  <article v-if="entry" class="piece" :data-page="`piece.${entry.name}`">
     <aside class="side"><PieceNav :entry="entry" /></aside>
 
     <header class="head">
@@ -118,6 +117,7 @@ useArrival(piece)
     </header>
 
     <PlayGround v-if="shown?.page && shown.page.examples.length > 0" class="ground" :page="shown.page" />
+    <NotLoaded v-else-if="failed" class="ground" @again="read" />
     <div v-else-if="!shown?.page" class="ground waiting" aria-hidden="true" />
 
     <div v-if="piece" class="body">

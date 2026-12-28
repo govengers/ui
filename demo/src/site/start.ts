@@ -9,6 +9,7 @@ import { ready } from '../presets'
 import { addressKeys, density, look, settingsFor, theme } from './appearance'
 import { followRoute, scroll } from './frame/arrive'
 import SiteFrame from './frame/SiteFrame.vue'
+import { followLinks } from './links'
 import { hostLive } from './live'
 import { routes } from './routes'
 
@@ -19,6 +20,7 @@ export async function start(): Promise<void> {
   const app = createApp(SiteFrame).use(i18n)
   hostLive(app)
   followRoute(router)
+  followLinks(router)
   app.use(router)
   await Promise.all([ready, router.isReady()])
   app.mount('#app')

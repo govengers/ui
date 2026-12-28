@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Text of a card, made to HTML while the site was built (scripts/pieces/prose.ts). Its links to
-// other cards are addresses of this site: they go through the router and know the site's base.
+// other cards are addresses of this site: they know the site's base, and go through the router (../links.ts).
 import { computed, onMounted, onUpdated, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 import CodeView from '../pieces/CodeView.vue'
@@ -20,16 +20,10 @@ function address(): void {
 }
 onMounted(address)
 onUpdated(address)
-function go(event: MouseEvent): void {
-  const to = (event.target as Element).closest<HTMLAnchorElement>('a[data-to]')?.dataset['to']
-  if (!to || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-  event.preventDefault()
-  void router.push(to)
-}
 </script>
 
 <template>
-  <div ref="box" class="prose" @click="go">
+  <div ref="box" class="prose">
     <template v-for="(block, index) in blocks" :key="index">
       <div v-if="block.code !== undefined" class="block"><CodeView :html="block.code" label="Copy the code" /></div>
       <!-- eslint-disable-next-line vue/no-v-html: made from this repository's own files while the site is built -->
