@@ -21,6 +21,8 @@ export interface PlaceOptions {
   height?: number | undefined
   /** auto: it may lie over its anchor where neither side has room to work in it. Not for a list under a field somebody types in. */
   cover?: boolean | undefined
+  /** It is read as a whole, as a calendar is: where it fits on neither side it lies over its anchor instead of being scrolled. */
+  whole?: boolean | undefined
 }
 
 /** Px a panel keeps free at every side of the screen. */
@@ -110,10 +112,10 @@ function lay(anchor: Element | Box, panel: HTMLElement, options: PlaceOptions, b
       // The side it once took, also when the content got shorter or longer: a panel that changes sides
       // under the pointer takes away what one was about to press.
       const was = before && before.side in rooms ? before.side as keyof typeof rooms : undefined
-      if (was && (needs <= rooms[was] || rooms[was] >= Math.max(before!.room - 1, least * rem))) return was
+      if (was && (needs <= rooms[was] || (!options.whole && rooms[was] >= Math.max(before!.room - 1, least * rem)))) return was
       if (needs <= below) return 'bottom'
       if (needs <= above) return 'top'
-      if (options.cover && Math.max(below, above) < least * rem) return 'over'
+      if (options.whole || (options.cover && Math.max(below, above) < least * rem)) return 'over'
       return below >= above ? 'bottom' : 'top'
     }
     const goes = choose()

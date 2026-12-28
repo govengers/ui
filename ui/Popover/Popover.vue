@@ -20,6 +20,8 @@ const props = withDefaults(defineProps<{
   align?: 'start' | 'center' | 'end' | undefined
   /** The panel is at least as wide as the trigger (selects, pickers). */
   matchWidth?: boolean | undefined
+  /** Read as a whole, as a calendar is: without room beside the trigger it lies over it, and is not scrolled. */
+  whole?: boolean | undefined
   role?: 'dialog' | 'menu' | 'listbox' | undefined
   /** `false` leaves the focus on the trigger: a panel with nothing but text, a list under a field. */
   autofocus?: boolean | undefined
@@ -130,7 +132,7 @@ function stay(element: HTMLElement): void {
   giveBack = rememberFocus(nowhere() && trigger ? controlsIn(boxed(trigger))[0] : undefined)
   element.showPopover()
   leave()
-  const end = follow(place, element, () => ({ placement: props.placement, align: props.align, matchWidth: props.matchWidth, cover: props.autofocus || props.role === 'menu' }), hide)
+  const end = follow(place, element, () => ({ placement: props.placement, align: props.align, matchWidth: props.matchWidth, whole: props.whole, cover: props.autofocus || props.role === 'menu' }), hide)
   if (props.at) window.addEventListener('pointerdown', onPressBeside, true)
   leave = () => {
     end()

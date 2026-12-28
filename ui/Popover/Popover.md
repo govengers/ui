@@ -67,6 +67,7 @@ Do not load:
 | `placement` | `auto \| bottom \| top \| end \| start` | `auto` | `bottom` and `top` never flip; `end` and `start` put it beside the trigger, on the other side where only that has room |
 | `align` | `start \| center \| end` | `start` | what of the panel lines up with the trigger |
 | `matchWidth` | `boolean` | `false` | the panel is at least as wide as the trigger |
+| `whole` | `boolean` | `false` | read as a whole, as a calendar is: where it fits neither above nor below it lies over the trigger instead of being scrolled |
 | `role` | `dialog \| menu \| listbox` | `dialog` | the panel's role, and the trigger's `aria-haspopup`. The other two only for a piece that brings their arrow keys |
 | `at` | `{ x, y }` | none | a point in the trigger, in px from its top left corner, to open at instead of at its edge: the pointer of a context menu. It moves with the trigger |
 | `autofocus` | `boolean` | `true` | the focus goes into the panel when it opens; `false` for a panel under a field somebody goes on typing in |

@@ -153,6 +153,10 @@ describe('no room to work in on either side', () => {
     expect(run(flat, [200, 900], { cover: true })).toMatchObject({ side: 'over', top: '8px', room: '484px' })
     expect(run(flat, [200, 400])).toMatchObject({ side: 'bottom', room: '228px' })
   })
+  test('a calendar is read as a whole: where it fits on no side it lies over its field, with room to scroll beside it or not', () => {
+    expect(run(middle, [200, 700], { cover: true, whole: true }).side).toBe('over')
+    expect(run(middle, [200, 100], { cover: true, whole: true }).side).toBe('bottom')
+  })
   test('20rem are room enough: it scrolls there, and with larger text that is more', () => {
     expect(run(middle, [200, 700], { cover: true })).toMatchObject({ side: 'top', room: '388px' })
     root.style.fontSize = '32px'
