@@ -14,5 +14,5 @@ export const words: Record<string, Words> = {
   ledger: { decision: 'Ruled paper: lines instead of boxes, square corners, figures and headings in a serif.', not: { why: 'The page lives from pictures and faces, or has to feel quick and playful.', take: 'orchard' } },
   signal: { decision: 'Read from a step away: thick lines around whatever can be pressed, solid heads, condensed bold headings.', not: { why: 'People sit in front of it for hours and read text.', take: 'neutral' } },
   harbour: { decision: 'A watch: the navigation stands in navy, and orange means only that somebody is needed.', not: { why: 'Nothing on it is ever late or waiting: then the watch has nothing to say.', take: 'ledger' } },
-  orchard: { decision: 'Warm off-white under round cards, and leaf green for what was chosen.', not: { why: 'Money, law or safety: the roundness takes weight from the figures.', take: 'ledger' } },
+  orchard: { decision: 'A plum frame around a warm page with round corners: plum is what you press, leaf green what you chose, and records come with their picture.', not: { why: 'Long tables all day, money or law: the round shapes take room and weight from the figures.', take: 'ledger' } },
 }

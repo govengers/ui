@@ -103,6 +103,9 @@
   --ui-nav-weight: var(--ui-weight-medium);
   --ui-nav-count: var(--ui-surface-2);
   --ui-on-nav-count: var(--ui-muted);
+  /* The corners of the page where it meets the bar over it and the tabs of a phone under it: with a
+     radius the page is a sheet that lies on the ground of the navigation. */
+  --ui-nav-corner: 0px;
   --ui-scrim: light-dark(rgb(0 0 0 / 0.45), rgb(0 0 0 / 0.65));
   /* Mixed from the ink of the place the placeholder stands in: seen in a dark navigation too. */
   --ui-skeleton: color-mix(in srgb, currentColor 15%, transparent);

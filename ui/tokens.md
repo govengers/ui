@@ -178,6 +178,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-nav-drop`, `--ui-nav-edge` | how far the mark of the current area goes on toward the page, and the line between the two. With the inset, `0px` and `--ui-bg` as its ground the area opens to the page |
 | `--ui-nav-count`, `--ui-on-nav-count` | the number at an entry |
 | `--ui-nav-signal`, `--ui-on-nav-signal` | the number at the bell on that ground, 3:1 |
+| `--ui-nav-corner` | corners of the page under the top bar (`top`, phones) and over a phone's tabs: a sheet on the ground of the nav |
 
 ## Set by the shell, read by the pieces
 
@@ -216,8 +217,8 @@ Use the class; do not write a second transition beside it.
 | `--ui-motion`, `--ui-moves` | how much the whole look moves, 0 to 1; 0 or 1, whether anything travels |
 
 Reduced motion is `--ui-motion: 0`: distances become 0 and fades stay. The person's system sets it, or the
-application with `data-motion="reduced"` on `<html>` (`full` overrules the system). CSS of your own that travels
-multiplies its way with `--ui-motion` or uses the travel tokens; then nothing else is to do.
+application with `data-motion="reduced"` on `<html>` (`full` overrules the system). CSS of your own uses the travel
+tokens, or multiplies its way with `--ui-motion`.
 
 ## What a look sets
 
@@ -227,8 +228,7 @@ A preset is one `:root` block that sets tokens and nothing else. It must set its
 soft pair, the navigation, the letters, the radii, the shadows and `--ui-motion`. What it leaves out follows from these.
 
 Colours are `light-dark(<light>, <dark>)`. Run `scripts/contrast.ts` after every change: it measures each pair the pieces
-paint in both themes, that a chosen row differs from a hovered one, and that the chart colours stay apart for
-colour-blind eyes. Never set `--ui-touch-min` or the control heights below it.
+paint in both themes. Never set `--ui-touch-min` or the control heights below it.
 
 `--ui-gray-*`, `--ui-blue-*`, `--ui-red-*`, `--ui-green-*` and `--ui-amber-*` are what the defaults are made of. Pieces
 and presets do not read them.
@@ -241,20 +241,20 @@ and presets do not read them.
 - `font-display: swap`, and a preload for the text face only.
 - The Latin file last, when a family has two: both hold the space, the later rule wins, and the other loads only for a
   name that needs it.
-- A local fallback with `size-adjust` and the ascent and descent overrides, one rule for the regular and one for the
-  bold local face. The text then keeps its place when the file arrives.
+- A local fallback with `size-adjust` and the ascent and descent overrides, one rule each for regular and bold: the
+  text keeps its place when the file arrives.
 - `ascent-override` on the face itself, if capitals do not stand in the middle of a Button.
-- Test it with "1111 8888" (one width?), "Il1 O0" and "ąćęłńśźż čďěňřšťž". Accents beside their letters mean that the Latin
-  file holds combining marks without places for them: cut them out of the file, a `unicode-range` does not help.
+- Test it with "1111 8888" (one width?), "Il1 O0" and "ąćęłńśźż čďěňřšťž". Accents beside their letters: the Latin file
+  holds combining marks it has no places for, cut them out of it.
 
 ## Gotchas
 
 - `--ui-danger` is for text and marks, `--ui-danger-fill` for a filled ground. The one is pale in dark themes.
 - A soft ground wants its own `--ui-on-<state>-soft`, a chosen row `--ui-on-selected`.
 - `--ui-motion` belongs on `<html>`: the other motion tokens are computed there and would not follow further down.
-- `.ui-visually-hidden` (`base.css`) hides something for eyes only. Use it, not a copy.
+- `.ui-visually-hidden` (`base.css`) hides something for eyes only.
 - `.ui-fade-y`, `.ui-fade-end`, `.ui-fade-x` (`base.css`): a box that scrolls fades where it goes on: at head and foot,
   at its foot only where something sticks to its head, or at both ends of a row. The ground and the border belong to
   the box around it.
 - `data-density="compact"` on `<html>` tightens controls, rows, cards and gaps. Touch screens keep their targets.
-- An unknown name fails silently in CSS. `ui-lint` reports it (UL-008).
+- CSS ignores an unknown name; `ui-lint` reports it (UL-008).

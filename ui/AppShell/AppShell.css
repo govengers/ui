@@ -269,6 +269,29 @@
 .ui-app-shell-dock-enter-from, .ui-app-shell-dock-leave-to { translate: calc(var(--ui-moves) * 100%) 0; opacity: var(--ui-moves); }
 [dir="rtl"] .ui-app-shell-dock-enter-from, [dir="rtl"] .ui-app-shell-dock-leave-to { translate: calc(var(--ui-moves) * -100%) 0; }
 
+/* The page's own corners (--ui-nav-corner), drawn by the bars in their ground: they stay where the bars
+   stay, and what scrolls by goes under them. */
+.ui-app-shell[data-layout="top"] > .ui-app-shell__frame > .ui-app-shell__top::before, .ui-app-shell[data-size="phone"] > .ui-app-shell__frame > .ui-app-shell__top::before, .ui-app-shell__tabs::before {
+  --_r: var(--ui-nav-corner);
+  --_paint: transparent calc(var(--_r) - 0.03rem), var(--_ground, var(--ui-nav)) var(--_r);
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: var(--_r);
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 100% 100%, var(--_paint)) left / var(--_r) var(--_r) no-repeat,
+    radial-gradient(circle at 0 100%, var(--_paint)) right / var(--_r) var(--_r) no-repeat;
+}
+.ui-app-shell__tabs::before {
+  inset: auto 0 100%;
+  background:
+    radial-gradient(circle at 100% 0, var(--_paint)) left / var(--_r) var(--_r) no-repeat,
+    radial-gradient(circle at 0 0, var(--_paint)) right / var(--_r) var(--_r) no-repeat;
+}
+.ui-app-shell:is([data-layout="bar"], [data-layout="tiles"]) > .ui-app-shell__frame > .ui-app-shell__top { --_ground: var(--ui-chrome); }
+@media (forced-colors: active) { .ui-app-shell__top::before, .ui-app-shell__tabs::before { display: none; } }
+
 /* ---- the phone's tabs ---- */
 .ui-app-shell__tabs {
   grid-area: tabs;

@@ -26,7 +26,7 @@ measures it, and copies the instruction for a coding agent.
 | `ledger` | Finance, law and administration: figures first, everything ruled. | top | account book | FigureDashboard | ListPage |
 | `signal` | Workshops, logistics and events, read at arm's length. | tiles | floor marking | MosaicDashboard | ListPage |
 | `harbour` | Operations and monitoring, open all day. | sidebar | depth lines | FigureDashboard | ListPage |
-| `orchard` | Clubs, communities and consumer products used now and then. | top | planting plan | MosaicDashboard | Directory |
+| `orchard` | Clubs, communities and shops, where people look for a face or a place. | top | planting plan | MosaicDashboard | Directory |
 
 ## Choose
 
