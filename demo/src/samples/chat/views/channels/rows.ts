@@ -53,12 +53,13 @@ export function useRooms() {
   })
   const groups = computed<TableGroup[]>(() => [{ key: 'name', label: t('chat.channels.named', { query: looked.value }) }, { key: 'said', label: t('chat.channels.wasSaid', { query: looked.value }) }].filter(({ key }) => rows.value.some(({ by }) => by === key)))
 
+  // People and when take what their words need; the rest is for the purpose and the message, or for the purpose alone.
+  // What was found is what one came for: it stands there at every width, and the people go first.
   const columns = computed<TableColumn[]>(() => [
-    { key: 'name', label: t('chat.channels.column.name'), sortable: true, width: '36%', phone: 'title' },
-    // What was found is what one came for: it stands there at every width.
+    { key: 'name', label: t('chat.channels.column.name'), sortable: true, width: looked.value === '' ? '44%' : '36%', phone: 'title' },
     { key: 'text', label: t(looked.value === '' ? 'chat.channels.column.said' : 'chat.channels.column.found'), ...(looked.value === '' ? { from: 58 } : {}) },
-    { key: 'people', label: t('chat.channels.column.people'), sortable: 'desc', hideOnPhone: true, from: 40 },
-    { key: 'when', label: t(tab.value === 'archived' ? 'chat.channels.column.archived' : 'chat.channels.column.last'), sortable: 'desc', phone: 'figure' },
+    { key: 'people', label: t('chat.channels.column.people'), sortable: 'desc', width: '1%', hideOnPhone: true, from: looked.value === '' ? 40 : 58 },
+    { key: 'when', label: t(tab.value === 'archived' ? 'chat.channels.column.archived' : 'chat.channels.column.last'), sortable: 'desc', width: '1%', phone: 'figure' },
   ])
 
   /** What was said, in one line without its marks: the sentence that holds the words, or the beginning. */

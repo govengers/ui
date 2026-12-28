@@ -130,6 +130,8 @@ async function enter(event: KeyboardEvent): Promise<void> {
 /* The word one looked for is never the part that is cut. */
 .said[data-found] { -webkit-line-clamp: 3; line-clamp: 3; }
 .more { color: var(--ui-muted); font-size: var(--ui-text-sm); }
+/* The purpose takes the room its column has and asks for none, or it would push the actions out of a narrow table. */
+@container (min-width: 34.01rem) { .lines { flex: 1; } .about { width: 0; min-width: 100%; } }
 /* Under the name, where a phone has no columns. */
 @container (max-width: 34rem) {
   :is(.said, .more) { margin-inline-start: calc(var(--ui-icon-md) + var(--ui-space-3)); }
