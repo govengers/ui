@@ -15,6 +15,7 @@ export interface SharePart {
 // ShareBar: one whole divided into its parts, to scale, with every amount as text below it in the
 // same order. With v-model a part is a filter: pressing it chooses it, a second press lets go. The
 // bar is then made of labels: a press on one is a press on its button, and nothing in it is a stop.
+// A part that is not known stands in the bar as a dashed end without a length.
 import { computed, ref, useId, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
@@ -34,7 +35,7 @@ const props = withDefaults(defineProps<{
   total?: boolean | undefined
   /** The parts are steps of one scale (age, size): one colour, stronger with each step. */
   ordered?: boolean | undefined
-  /** The key of the chosen part, `null` for none. Leave it out and nothing can be pressed. */
+  /** The key of the chosen part, `null` for none. Leave it out and nothing can be pressed; not with `show="bar"`. */
   modelValue?: string | null | undefined
   /** `bar`: a thin bar alone, for a row that has the numbers beside it. */
   show?: 'all' | 'bar' | undefined
@@ -50,9 +51,11 @@ const id = useId()
 const root = useTemplateRef<HTMLElement>('root')
 useKeptFocus(root)
 const say = (value: number): string => (props.format ?? (amount => formatNumber(amount, locale.value)))(value)
+/** A NaN, from a division by nothing, is not known either. */
+const known = computed(() => props.parts.map(part => ({ ...part, value: Number.isFinite(part.value) ? part.value : null })))
 const rows = computed(() => {
-  const shares = sharesOf(props.parts.map(part => part.value))
-  return props.parts.map((part, index) => {
+  const shares = sharesOf(known.value.map(part => part.value))
+  return known.value.map((part, index) => {
     const share = shares[index]!
     const amount = part.value === null ? t('ui.notKnown') : say(part.value)
     const percent = percentText(share, fraction => formatPercent(fraction, locale.value))
@@ -62,8 +65,8 @@ const rows = computed(() => {
 })
 const something = computed(() => rows.value.some(({ width }) => width > 0))
 /** With a part that is not known there is no sum. */
-const sum = computed(() => (props.parts.some(({ value }) => value === null) ? undefined : props.parts.reduce((all, { value }) => all + value!, 0)))
-const selectable = computed(() => props.modelValue !== undefined)
+const sum = computed(() => (known.value.some(({ value }) => value === null) ? undefined : known.value.reduce((all, { value }) => all + value!, 0)))
+const selectable = computed(() => props.modelValue !== undefined && props.show === 'all')
 
 /** The part under the pointer, in the bar or in the list: both show it. */
 const under = ref<string>()
@@ -93,13 +96,13 @@ function onKey(event: KeyboardEvent): void {
     <template v-else>
       <p v-if="total && show === 'all'" class="ui-share-bar__total">{{ label }} <strong :data-missing="sum === undefined || undefined"><bdi>{{ sum === undefined ? t('ui.notKnown') : say(sum) }}</bdi></strong></p>
       <div class="ui-share-bar__bar" :data-empty="!something || undefined" :role="show === 'bar' && something ? 'img' : undefined" :aria-label="show === 'bar' ? `${label}: ${rows.map(row => row.sentence).join('; ')}` : undefined" :aria-hidden="show === 'all' || undefined">
-        <template v-for="(row, index) in rows" :key="row.key">
-          <component
-            :is="selectable ? 'label' : 'span'" v-if="row.width > 0" class="ui-share-bar__part" :for="selectable ? `${id}-${index}` : undefined" :data-nth="(index % 6) + 1"
-            :data-tone="row.step ? undefined : row.tone" :data-step="row.step ? '' : undefined" :data-off="modelValue ? modelValue !== row.key || undefined : under !== undefined && under !== row.key ? 'under' : undefined" :style="{ flexGrow: row.width, '--step': row.step }"
-            @pointerenter="under = row.key" @pointerleave="under = undefined"
-          />
-        </template>
+        <!-- A part of nothing stays, without a width: when its last amount goes it closes, and does not vanish. -->
+        <component
+          :is="selectable ? 'label' : 'span'" v-for="(row, index) in rows" :key="row.key" class="ui-share-bar__part" :for="selectable ? `${id}-${index}` : undefined" :data-nth="(index % 6) + 1"
+          :data-none="(row.value !== null && row.width === 0) || undefined" :data-unknown="row.value === null || undefined"
+          :data-tone="row.step ? undefined : row.tone" :data-step="row.step ? '' : undefined" :data-off="modelValue ? modelValue !== row.key || undefined : under !== undefined && under !== row.key ? 'under' : undefined" :style="{ flexGrow: row.width, '--step': row.step }"
+          @pointerenter="under = row.key" @pointerleave="under = undefined"
+        />
         <Tooltip v-if="show === 'bar'" kind="label" :text="rows.map(row => row.sentence).join('; ')" />
       </div>
       <!-- `role` because Safari drops a list without bullets. -->
@@ -109,7 +112,7 @@ function onKey(event: KeyboardEvent): void {
             :is="selectable ? 'button' : 'div'" :id="selectable ? `${id}-${index}` : undefined" class="ui-share-bar__item" :type="selectable ? 'button' : undefined" :aria-pressed="selectable ? modelValue === row.key : undefined" :aria-label="selectable ? row.sentence : undefined"
             @pointerenter="under = row.key" @pointerleave="under = undefined" v-on="selectable ? { click: () => choose(row.key) } : {}"
           >
-            <span class="ui-share-bar__key" :data-nth="(index % 6) + 1" :data-tone="row.step ? undefined : row.tone" :data-step="row.step ? '' : undefined" :data-none="row.width === 0 || undefined" :style="{ '--step': row.step }" aria-hidden="true" />
+            <span class="ui-share-bar__key" :data-nth="(index % 6) + 1" :data-tone="row.step ? undefined : row.tone" :data-step="row.step ? '' : undefined" :data-none="(row.value !== null && row.width === 0) || undefined" :data-unknown="row.value === null || undefined" :style="{ '--step': row.step }" aria-hidden="true" />
             <span class="ui-share-bar__name">{{ row.label }}</span>
             <span class="ui-share-bar__amount" :data-missing="row.value === null || undefined"><bdi>{{ row.amount }}</bdi><template v-if="row.percent">&nbsp;<bdi class="ui-share-bar__percent">{{ row.percent }}</bdi></template></span>
             <span v-if="row.detail || row.note" class="ui-share-bar__detail">{{ [row.detail, row.note].filter(Boolean).join(', ') }}</span>

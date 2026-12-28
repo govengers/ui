@@ -10,7 +10,7 @@ function show(given: Record<string, unknown> = {}, slots = {}) {
   const props: Record<string, unknown> = reactive({ label: 'Work', parts, ...given })
   if ('modelValue' in given) props['onUpdate:modelValue'] = (chosen: unknown) => { props['modelValue'] = chosen }
   const { root } = mount(ShareBar as Component, () => ({ ...props }), slots)
-  return { root, props, items: () => [...root.querySelectorAll<HTMLButtonElement>('.ui-share-bar__item')], drawn: () => [...root.querySelectorAll<HTMLElement>('.ui-share-bar__part')] }
+  return { root, props, items: () => [...root.querySelectorAll<HTMLButtonElement>('.ui-share-bar__item')], drawn: () => [...root.querySelectorAll<HTMLElement>('.ui-share-bar__part:not([data-none])')] }
 }
 
 test('without v-model nothing can be pressed; the amounts are a list', () => {
@@ -62,7 +62,27 @@ test('the whole is written with its name; one part that is not known, and there 
 test('what is not known and what is owed the other way are said', () => {
   const { root, drawn } = show({ parts: [{ key: 'a', label: 'A', value: 5 }, { key: 'b', label: 'B', value: null }, { key: 'c', label: 'C', value: -2 }] })
   expect([...root.querySelectorAll('li')].map(row => row.textContent!.trim())).toEqual(['A5', 'BNot known yet', 'C-2not in the bar'])
-  expect(drawn()).toHaveLength(1)
+  // Not known is in the bar and has no length; below zero it is not there.
+  expect(drawn().map(part => [part.dataset['unknown'], part.style.flexGrow])).toEqual([[undefined, '100'], ['true', '0']])
+})
+
+test('a number that is none is not known, and the others stay', () => {
+  const { root } = show({ total: true, parts: [{ key: 'a', label: 'A', value: 18 }, { key: 'b', label: 'B', value: Number.NaN }] })
+  expect([...root.querySelectorAll('li')].map(row => row.textContent!.trim())).toEqual(['A18', 'BNot known yet'])
+  expect(root.querySelector('.ui-share-bar__total')!.textContent).toBe('Work Not known yet')
+})
+
+test('the last amount of a part goes and its place closes: it stays in the bar, without a width', async () => {
+  const { root, props } = show()
+  props['parts'] = parts.map(part => ({ ...part, value: part.key === 'review' ? 0 : part.value }))
+  await settle()
+  const [, review] = [...root.querySelectorAll<HTMLElement>('.ui-share-bar__part')]
+  expect([review!.dataset['none'], review!.style.flexGrow]).toEqual(['true', '0'])
+})
+
+test('the bar alone is no filter: there are no buttons its parts could press', () => {
+  const { root } = show({ show: 'bar', modelValue: null })
+  expect([root.querySelector('label'), root.querySelector('button')]).toEqual([null, null])
 })
 
 test('the bar alone is an image that says it all', () => {

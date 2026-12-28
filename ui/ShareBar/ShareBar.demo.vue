@@ -27,13 +27,16 @@ const ages = computed<SharePart[]>(() => [['open', 'Not due yet'], ['late', '1 t
   return { key: key!, label: label!, value: own.reduce((sum, { open }) => sum + open, 0), detail: own.length === 1 ? '1 invoice' : `${own.length} invoices` }
 }))
 const age = ref<string | null>(null)
+const late = computed(() => left.value.filter(invoice => invoice.age !== 'open'))
+/** What the list below holds. */
+const listed = computed(() => (age.value === null ? 'Every open invoice' : ages.value.find(({ key }) => key === age.value)!.label))
 /** The last one of a part is paid: the list shows all again, not an empty part. */
 function pay(number: string): void {
   paid.value = [...paid.value, number]
   if (shown.value.length === 0) age.value = null
 }
 const shown = computed(() => left.value.filter(invoice => age.value === null || invoice.age === age.value))
-const columns: TableColumn[] = [{ key: 'number', label: 'Invoice' }, { key: 'customer', label: 'Customer' }, { key: 'due', label: 'Due' }, { key: 'open', label: 'Open', align: 'end' }]
+const columns: TableColumn[] = [{ key: 'number', label: 'Invoice' }, { key: 'customer', label: 'Customer', wrap: true }, { key: 'due', label: 'Due' }, { key: 'open', label: 'Open', align: 'end' }]
 
 const storage: SharePart[] = [
   { key: 'drawings', label: 'Drawings', value: 148.2 }, { key: 'photos', label: 'Photos', value: 61.4 },
@@ -50,17 +53,20 @@ function again(read: 'first' | 'later'): void {
   reads.value[read] = 'trying'
   setTimeout(() => { reads.value[read] = 'done' }, 900)
 }
-const teamColumns: TableColumn[] = [{ key: 'name', label: 'Team' }, { key: 'work', label: 'Work', width: '45%' }, { key: 'done', label: 'Done', align: 'end', phone: 'detail' }, { key: 'review', label: 'In review', align: 'end', phone: 'detail' }, { key: 'open', label: 'Open', align: 'end', phone: 'detail' }]
+const teamColumns: TableColumn[] = [{ key: 'name', label: 'Team' }, { key: 'work', label: 'Done, in review, open', width: '45%' }, { key: 'done', label: 'Done', align: 'end', phone: 'detail' }, { key: 'review', label: 'In review', align: 'end', phone: 'detail' }, { key: 'open', label: 'Open', align: 'end', phone: 'detail' }]
 </script>
 
 <template>
   <section>
     <h2>Who owes us, and since when</h2>
     <div class="stack">
+      <p>{{ late.length === 0 ? 'Nobody is late.' : `${late.length === 1 ? 'One invoice is' : `${late.length} invoices are`} late, ${euro(late.reduce((sum, { open }) => sum + open, 0))} in all.` }}</p>
       <ShareBar v-model="age" label="Open invoices" total :parts="ages" :format="euro" ordered />
-      <Table :columns="columns" :rows="shown" row-key="number" caption="Open invoices">
+      <h3>{{ listed }}</h3>
+      <Table :columns="columns" :rows="shown" row-key="number" :caption="listed">
         <template #cell-open="{ row }">{{ euro(row.open) }}</template>
         <template #actions="{ row }"><Button size="sm" variant="ghost" data-action="markPaid" @click="pay(row.number)">Mark as paid</Button></template>
+        <template #empty>{{ left.length === 0 ? 'Every invoice is paid.' : 'Nothing is open here.' }} <Button v-if="left.length > 0" size="sm" @click="age = null">Show all</Button></template>
       </Table>
     </div>
   </section>
@@ -69,7 +75,7 @@ const teamColumns: TableColumn[] = [{ key: 'name', label: 'Team' }, { key: 'work
     <ShareBar label="Files" total :parts="storage" :format="gigabytes" />
   </section>
   <section>
-    <h2>Which team has the most left to do</h2>
+    <h2>How far each team is</h2>
     <Table :columns="teamColumns" :rows="teams" row-key="name" caption="Work by team">
       <template #cell-work="{ row }"><ShareBar show="bar" :label="row.name" :parts="states(row)" /></template>
     </Table>
@@ -96,5 +102,7 @@ const teamColumns: TableColumn[] = [{ key: 'name', label: 'Team' }, { key: 'work
 
 <style scoped>
 .stack { display: grid; gap: var(--ui-space-5); }
+.stack p, .stack h3 { margin: 0; }
+.stack h3 { margin-block-end: calc(-1 * var(--ui-space-2)); font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr)); gap: var(--ui-space-8); }
 </style>

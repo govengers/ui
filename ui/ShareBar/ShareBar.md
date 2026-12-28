@@ -86,21 +86,23 @@ Do not load:
 
 ## Motion
 
-When amounts change, the parts glide to their new widths in `--ui-duration-slow`; the numbers change at once.
+When amounts change, the parts glide to their new widths in `--ui-duration-slow`, a part that has nothing left to none; the numbers change at once.
 Choosing one fades the others. Nothing moves when it comes to the page.
 
 ## Agent
 
 A list named by `label`. As filters the parts are buttons with `aria-pressed` and everything in their name:
-"1 to 14 days late: €2,024.60, 9%, 2 invoices". The bar repeats them and is hidden; a click on it is a click on
-its button. When Retry goes because the parts came, the focus stays in the piece. In forced colours every part and its
+"1 to 14 days late: €2,024.60, 9%, 2 invoices". The bar repeats them and is hidden; a click of a mouse on it is a click
+on its button, a finger uses the rows. When Retry goes because the parts came, the focus stays in the piece. In forced colours every part and its
 key have a pattern of their own.
 
 ## Gotchas
 
 - Let the filter show everything again when its part is empty: a chosen part with no rows looks like a fault.
 - With an amount that is not known or below zero no part has a percentage. The sum takes off what is below zero, and is
-  "Not known yet" as soon as one part is.
+  "Not known yet" as soon as one part is. A part that is not known stands in the bar as a dashed end of one length.
+- As a filter it changes what stands below: say there what it holds now, "Open invoices, over 30 days late".
+- `show="bar"` cannot be a filter. Name its parts in their order in the head of the column, "Done, in review, open".
 - A part of almost nothing is drawn 3 px wide and says "<1%".
 - Six parts at most. Add up the rest as "Other", with the tone `neutral`.
 - The server adds up; the browser holds one page of the list.
