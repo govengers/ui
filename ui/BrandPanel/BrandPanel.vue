@@ -55,7 +55,7 @@ defineSlots<{ logo?: () => unknown; default?: () => unknown }>()
 .ui-brand-panel__art { width: 100%; height: 100%; min-height: 0; object-fit: cover; }
 /* A picture gives way to the words; it has no height of its own to insist on. */
 img.ui-brand-panel__art { position: absolute; inset: 0; }
-.ui-brand-panel:has(> img) > .ui-brand-panel__words { position: relative; grid-row: 2; background: var(--ui-chrome); }
+.ui-brand-panel:has(> img) > .ui-brand-panel__words { position: relative; grid-row: 2; background: inherit; }
 /* A remnant of a drawing is none: it needs 3rem. */
 div.ui-brand-panel__art { container-type: size; }
 .ui-brand-panel__drawing { display: none; height: 100%; background: var(--ui-brand-mark); mask: var(--ui-brand-pattern); }
