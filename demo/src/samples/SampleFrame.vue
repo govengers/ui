@@ -159,7 +159,7 @@ function startOver(): void {
         <iframe id="application" ref="frame" :src="src" :title="`${entry.name}, the application`" :style="style" :data-waiting="waiting || undefined" allow="clipboard-write; fullscreen" />
       </div>
       <div v-if="failed" class="failed">
-        <EmptyState icon="circle-exclamation-point" title="The application did not start" description="Its files did not arrive. Check the connection, then load it again.">
+        <EmptyState kind="failed" title="The application did not start" description="Its files did not arrive. Check the connection, then load it again.">
           <template #action><Button @click="again">Load again</Button></template>
         </EmptyState>
       </div>

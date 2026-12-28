@@ -1,0 +1,46 @@
+// EmptyState mounted: each kind says something else, names what was searched, and only a failure
+// speaks up by itself.
+import { expect, test } from 'bun:test'
+import { h } from 'vue'
+import { mount } from '../../scripts/test/mount'
+import EmptyState from './EmptyState.vue'
+
+function show(props: Record<string, unknown>, slots: Record<string, () => unknown> = {}) {
+  const { root } = mount(EmptyState, () => props, slots)
+  const part = (name: string) => root.querySelector(`.ui-empty-state__${name}`)
+  return { root, part, title: part('title')?.textContent, text: part('description')?.textContent }
+}
+
+test('every kind has words of its own', () => {
+  const titles = (['first-use', 'filtered', 'no-access', 'failed', 'not-found'] as const).map(kind => show({ kind }).title)
+  expect(titles).toEqual(['Nothing here yet', 'No results', 'You are not allowed to see this', 'This could not be loaded', 'Not found'])
+})
+
+test('a search is named, with the filters that narrow it as well', () => {
+  expect(show({ query: ' hansen ' })).toMatchObject({ title: 'Nothing matches “hansen”', text: 'Check the spelling, or try fewer words.' })
+  expect(show({ query: 'hansen', filters: ['Overdue', 'Denmark'] })).toMatchObject({ title: 'Nothing matches “hansen”', text: 'Also set: Overdue and Denmark.' })
+  expect(show({ filters: ['Overdue', 'Denmark', 'Over €500'] })).toMatchObject({ title: 'Nothing matches these filters', text: 'Set: Overdue, Denmark, and Over €500.' })
+})
+
+test('a long search is cut at a word, one without spaces after 58 characters', () => {
+  expect(show({ query: 'the invoice for the crane that was repaired in the second week of november' }).title).toBe('Nothing matches “the invoice for the crane that was repaired in the second…”')
+  expect(show({ query: 'x'.repeat(200) }).title).toBe(`Nothing matches “${'x'.repeat(58)}…”`)
+})
+
+test('beside a title of the application the general words stay away, its filters do not', () => {
+  expect(show({ kind: 'failed', title: 'The bank did not answer' }).text).toBeUndefined()
+  expect(show({ title: 'No open invoices match', filters: ['Overdue'] }).text).toBe('Set: Overdue.')
+})
+
+test('only a failure is an alert, and only a whole page has a heading', () => {
+  expect(show({ kind: 'failed' }).root.querySelector('[role="alert"]')).not.toBeNull()
+  expect(show({ kind: 'no-access' }).root.querySelector('[role]')).toBeNull()
+  expect(show({ kind: 'not-found' }).root.querySelector('h1')).toBeNull()
+  expect(show({ kind: 'not-found', page: true }).root.querySelector('h1')!.textContent).toBe('Not found')
+})
+
+test('an example can neither be pressed nor read out', () => {
+  const { part } = show({ kind: 'first-use' }, { preview: () => h('button', 'Rent') })
+  expect(part('preview')!.hasAttribute('inert')).toBe(true)
+  expect(part('preview')!.getAttribute('aria-hidden')).toBe('true')
+})

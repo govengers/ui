@@ -10,7 +10,7 @@ const { t } = useI18n()
 
 <template>
   <Page data-page="missing">
-    <EmptyState :title="t('sample.missingTitle')" :description="t('sample.missingText')">
+    <EmptyState kind="not-found" page :title="t('sample.missingTitle')" :description="t('sample.missingText')">
       <template #action><Button to="/">{{ t('sample.toStart') }}</Button></template>
     </EmptyState>
   </Page>

@@ -8,6 +8,6 @@ import PageHeader from '@/ui/PageHeader/PageHeader.vue'
 <template>
   <Page data-page="home">
     <PageHeader title="Home" />
-    <EmptyState icon="house" title="The first page goes here" description="Build it from a recipe, then replace this file." />
+    <EmptyState kind="first-use" title="The first page goes here" description="Build it from a recipe, then replace this file." />
   </Page>
 </template>

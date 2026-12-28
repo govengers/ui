@@ -1,40 +1,114 @@
 <script setup lang="ts">
+import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import EmptyState from './EmptyState.vue'
 import Button from '../Button/Button.vue'
+import Card from '../Card/Card.vue'
 import Icon from '../Icon/Icon.vue'
+import Input from '../Input/Input.vue'
+import EmptyState from './EmptyState.vue'
+
+const examples = [
+  { what: 'Rent, workshop Kiel', when: 'on the 1st', amount: '€1,840.00' },
+  { what: 'Maintenance, 3 lifts', when: 'every quarter', amount: '€612.50' },
+  { what: 'Licence, plan reader', when: 'every year in March', amount: '€228.00' },
+  { what: 'Cleaning, hall 2', when: 'every second Friday', amount: '€145.00' },
+]
+
+const open = [
+  { number: '2026-0417', customer: 'Halvorsen Timber', due: 'Dec 14' },
+  { number: '2026-0422', customer: 'Okafor and Sons', due: 'Dec 21' },
+  { number: '2026-0431', customer: 'Lindqvist Boats', due: 'Jan 4' },
+]
+const search = ref('hansen')
+const found = computed(() => open.filter(({ number, customer }) => `${number} ${customer}`.toLowerCase().includes(search.value.trim().toLowerCase())))
+
+const trying = ref(false)
+function tryAgain(): void {
+  trying.value = true
+  setTimeout(() => { trying.value = false }, 1200)
+}
 </script>
 
 <template>
-  <div class="grid">
-    <section>
-      <h2>Filtered list, defaults</h2>
-      <div class="frame">
-        <EmptyState description="No customer matches these filters.">
-          <template #action><Button>Clear filters</Button></template>
+  <section>
+    <h2>The first time: what will stand here, and how to begin</h2>
+    <Card>
+      <EmptyState kind="first-use" title="No recurring invoices yet" description="Write an invoice once, and it goes out by itself on the days you choose: rent, maintenance, licences.">
+        <template #action>
+          <Button variant="primary" data-action="createRecurringInvoice"><template #icon><Icon name="plus" /></template>New recurring invoice</Button>
+        </template>
+        <template #preview>
+          <table class="example">
+            <caption>An example</caption>
+            <tbody><tr v-for="each in examples" :key="each.what"><td>{{ each.what }}<small>{{ each.when }}</small></td><td>{{ each.amount }}</td></tr></tbody>
+          </table>
+        </template>
+      </EmptyState>
+    </Card>
+  </section>
+  <section>
+    <h2>Nothing matches: it names what was searched</h2>
+    <Card>
+      <div class="search">
+        <Input v-model="search" type="search" name="q" aria-label="Search open invoices"><template #prefix><Icon name="search" /></template></Input>
+        <EmptyState v-if="found.length === 0" kind="filtered" :query="search" :filters="['Overdue', 'Denmark']">
+          <template #action><Button @click="search = ''">Clear search</Button></template>
         </EmptyState>
+        <table v-else class="rows">
+          <tbody><tr v-for="each in found" :key="each.number"><td>{{ each.number }}</td><td>{{ each.customer }}</td><td>{{ each.due }}</td></tr></tbody>
+        </table>
       </div>
-    </section>
-    <section>
-      <h2>Empty list, create action</h2>
-      <div class="frame">
-        <EmptyState icon="users" title="No customers yet" description="Customers you create or import appear here.">
-          <template #action><Button variant="primary" data-action="createCustomer"><template #icon><Icon name="plus" /></template>New customer</Button></template>
+    </Card>
+  </section>
+  <section>
+    <h2>Not for this person, and not loaded</h2>
+    <div class="two">
+      <Card title="Salaries">
+        <EmptyState kind="no-access" title="Only payroll sees salaries" description="Jana Behrens manages who belongs to it.">
+          <template #action><Button data-action="requestAccess">Ask Jana for access</Button></template>
         </EmptyState>
-      </div>
-    </section>
-    <section>
-      <h2>Not found, slot description</h2>
-      <div class="frame">
-        <EmptyState icon="file" title="Invoice not found">
-          It may have been deleted. <RouterLink to="/">Back to the index</RouterLink>
+      </Card>
+      <Card title="Bank movements">
+        <EmptyState kind="failed" title="The bank did not answer" description="Movements up to 27.12.2026, 18:05 are already booked and safe.">
+          <template #action><Button :loading="trying" @click="tryAgain">Try again</Button></template>
         </EmptyState>
-      </div>
-    </section>
-  </div>
+      </Card>
+    </div>
+  </section>
+  <section>
+    <h2>The general words of each kind</h2>
+    <div class="kinds">
+      <EmptyState v-for="kind in (['first-use', 'filtered', 'no-access', 'failed', 'not-found'] as const)" :key="kind" :kind="kind" />
+    </div>
+  </section>
+  <section>
+    <h2>Instead of a whole page</h2>
+    <EmptyState kind="not-found" page title="There is no invoice 2026-0471">
+      Two digits may have changed places: there is an invoice <RouterLink to="/">2026-0417</RouterLink>.
+      <template #action><Button to="/">All invoices</Button></template>
+    </EmptyState>
+  </section>
+  <section>
+    <h2>In a narrow place, with a long search</h2>
+    <Card class="narrow">
+      <EmptyState query="Donaudampfschifffahrtsgesellschaftskapitänswitwenrente 2026 Nachzahlung">
+        <template #action><Button size="sm">Clear search</Button></template>
+      </EmptyState>
+    </Card>
+  </section>
 </template>
 
 <style scoped>
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: var(--ui-space-4); align-items: start; }
-.frame { background: var(--ui-surface); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); }
+.example { width: 100%; border-collapse: collapse; font-size: var(--ui-text-sm); }
+.example caption { padding-block-end: var(--ui-space-2); color: var(--ui-muted); text-align: start; }
+.example td { padding-block: var(--ui-space-2); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
+.example td:last-child { text-align: end; vertical-align: top; }
+.example small { display: block; color: var(--ui-muted); font-size: var(--ui-text-xs); }
+.search { display: grid; gap: var(--ui-space-5); }
+.rows { width: 100%; border-collapse: collapse; font-size: var(--ui-text-sm); }
+.rows td { padding-block: var(--ui-space-2); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
+.rows td:last-child { text-align: end; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: var(--ui-grid-gap); }
+.kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: var(--ui-space-8); }
+.narrow { max-width: 17rem; }
 </style>
