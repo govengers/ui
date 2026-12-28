@@ -17,8 +17,8 @@ import Page from '../../../../ui/Page/Page.vue'
 import PageHeader from '../../../../ui/PageHeader/PageHeader.vue'
 import Skeleton from '../../../../ui/Skeleton/Skeleton.vue'
 import Textarea from '../../../../ui/Textarea/Textarea.vue'
-import { toast } from '../../../../ui/Toast/toast'
 import { formatDate } from '../../../../ui/format'
+import { errorText, useSubmit } from '../../../../ui/submit'
 import OrderCustomer from './OrderCustomer.vue'
 import OrderLines from './OrderLines.vue'
 import OrderProgress from './OrderProgress.vue'
@@ -39,32 +39,18 @@ const next = computed(() => {
   if (record?.status === 'paid') return { action: 'shipOrders', label: t('starter.orders.ship'), run: () => ship([record.id]) }
   return undefined
 })
-const busy = ref(false)
-async function run(work: () => Promise<void>): Promise<boolean> {
-  if (busy.value) return false
-  busy.value = true
-  try {
-    await work()
-    return true
-  } catch (failure) {
-    toast({ message: (failure as Error).message, variant: 'danger' })
-    return false
-  } finally {
-    busy.value = false
-  }
-}
+const { submit: goOn, busy, error: refusal, clear: forgetRefusal } = useSubmit(() => next.value!.run())
 
 const cancelling = ref(false)
 const reason = ref('')
-const reasonMissing = ref(false)
-async function confirmCancel(): Promise<void> {
-  reasonMissing.value = reason.value.trim() === ''
-  if (reasonMissing.value || !order.data.value) return
-  if (await run(() => cancel(order.data.value!, reason.value.trim()))) cancelling.value = false
-}
+const { form, busy: cancelRuns, error: cancelError, errors, clear } = useSubmit(async () => {
+  await cancel(order.data.value!, reason.value.trim())
+  cancelling.value = false
+})
 function askCancel(): void {
   reason.value = ''
-  reasonMissing.value = false
+  clear()
+  forgetRefusal()
   cancelling.value = true
 }
 </script>
@@ -78,15 +64,16 @@ function askCancel(): void {
       </template>
       <template v-if="order.data.value" #actions>
         <Button v-if="order.data.value.status !== 'shipped' && order.data.value.status !== 'cancelled'" variant="ghost" @click="askCancel">{{ t('starter.order.cancel') }}</Button>
-        <Button v-if="next" variant="primary" :data-action="next.action" :loading="busy && !cancelling" @click="run(next.run)">{{ next.label }}</Button>
+        <Button v-if="next" variant="primary" :data-action="next.action" :loading="busy" @click="goOn">{{ next.label }}</Button>
       </template>
     </PageHeader>
 
     <EmptyState v-if="notFound" icon="package" :title="t('starter.order.notFound')" :description="t('starter.order.notFoundHint')">
       <template #action><Button :to="listAddress">{{ t('starter.order.back') }}</Button></template>
     </EmptyState>
-    <Banner v-else-if="order.error.value" variant="danger">{{ t('starter.order.failed') }}<template #action><Button size="sm" @click="order.retry()">{{ t('ui.retry') }}</Button></template></Banner>
-    <div v-else class="columns">
+    <Banner v-else-if="order.error.value" variant="danger">{{ errorText(order.error.value, t) }}<template #action><Button size="sm" @click="order.retry()">{{ t('ui.retry') }}</Button></template></Banner>
+    <Banner v-if="refusal" variant="danger">{{ refusal }}</Banner>
+    <div v-if="!order.error.value" class="columns">
       <section class="lines">
         <h2>{{ t('starter.order.lines') }}</h2>
         <OrderLines v-if="order.data.value" :order="order.data.value" />
@@ -105,13 +92,14 @@ function askCancel(): void {
       </div>
     </div>
 
-    <Dialog v-if="order.data.value" v-model="cancelling" size="sm" variant="danger" :title="t('starter.order.cancelTitle', { number: order.data.value.number })" :description="t('starter.order.cancelText', { name: order.data.value.customerName })" :busy="busy">
-      <form id="order-cancel" novalidate @submit.prevent="confirmCancel">
-        <Field :label="t('starter.order.reason')" :error="reasonMissing ? t('starter.order.reasonRequired') : undefined" required><Textarea v-model="reason" name="reason" :rows="3" /></Field>
+    <Dialog v-if="order.data.value" v-model="cancelling" size="sm" variant="danger" :title="t('starter.order.cancelTitle', { number: order.data.value.number })" :description="t('starter.order.cancelText', { name: order.data.value.customerName })" :busy="cancelRuns">
+      <form id="order-cancel" class="form" v-bind="form">
+        <Banner v-if="cancelError" variant="danger">{{ cancelError }}</Banner>
+        <Field :label="t('starter.order.reason')" :error="errors['reason'] && t('starter.order.reasonRequired')" required><Textarea v-model="reason" name="reason" :rows="3" /></Field>
       </form>
       <template #actions>
-        <Button :disabled="busy" @click="cancelling = false">{{ t('starter.order.keep') }}</Button>
-        <Button type="submit" form="order-cancel" variant="danger" data-action="cancelOrder" :loading="busy">{{ t('starter.order.cancel') }}</Button>
+        <Button :disabled="cancelRuns" @click="cancelling = false">{{ t('starter.order.keep') }}</Button>
+        <Button type="submit" form="order-cancel" variant="danger" data-action="cancelOrder" :loading="cancelRuns">{{ t('starter.order.cancel') }}</Button>
       </template>
     </Dialog>
   </Page>
@@ -119,6 +107,7 @@ function askCancel(): void {
 
 <style scoped>
 .columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); gap: var(--ui-space-8); align-items: start; }
+.form { display: grid; gap: var(--ui-space-4); }
 .side { display: grid; gap: var(--ui-space-4); }
 .who { display: inline-flex; flex-wrap: wrap; column-gap: var(--ui-space-3); }
 h2 { margin-bottom: var(--ui-space-3); font-size: var(--ui-text-lg); }

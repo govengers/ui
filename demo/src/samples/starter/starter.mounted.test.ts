@@ -32,7 +32,7 @@ describe('the orders list', () => {
     const waiting = orders.filter((order) => order.status === 'open')
     const late = waiting.filter((order) => new Date(order.dueAt!).getTime() < engine.context.clock.now())
     expect(late.length).toBeGreaterThan(0)
-    expect(text(root, '.ui-page-header')).toContain(`${euro(sum(waiting))} is still to come in, ${euro(sum(late))} of it is late.`)
+    expect(text(root, '.ui-page-header')).toContain(`${euro(sum(waiting))} is still to come in from all orders, ${euro(sum(late))} of it is late.`)
     expect(text(root, '.ui-app-shell__nav a[href="/orders"] .ui-app-shell__count')).toBe(String(waiting.length))
   })
 
@@ -156,4 +156,23 @@ test('nothing in the workspace reads as nothing, not as an error', async () => {
   expect(text(root, '.ui-page-header')).not.toContain('paid.')
   await go('/orders/ord-0001')
   expect(text(root, 'main')).toContain('There is no order at this address')
+})
+
+test('what the server refuses stands on the page as a sentence, and nothing has changed', async () => {
+  const { root, engine } = await open('/orders/ord-0614', { show: 'refuse' })
+  await press(button(root, 'Mark as paid'))
+  expect(text(root, 'main [role="alert"]')).toBe('Something went wrong on the server. Try again in a moment.')
+  expect(engine.store.tables.orders.find(({ id }) => id === 'ord-0614')?.status).toBe('open')
+  await press(button(root, 'Cancel order'))
+  expect(root.querySelector('main .ui-page > [role="alert"]')).toBeNull()
+})
+
+test('a row that opens a record hands the focus to the record', async () => {
+  const { root } = await open('/orders')
+  const row = root.querySelector<HTMLElement>('tbody tr')!
+  row.tabIndex = -1
+  row.focus()
+  await press(row)
+  expect(text(root, 'h1')).toStartWith('Order SO-')
+  expect(document.activeElement).toBe(root.querySelector('main'))
 })

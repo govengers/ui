@@ -23,7 +23,6 @@ export const messages = {
         send: 'Send the link',
         sent: 'If {email} is the address of a colleague, the link is on its way. This sample sends no mail: the password is "secret".',
         back: 'Back to sign-in',
-        required: 'Enter your email address.',
       },
       imprint: {
         title: 'Imprint',
@@ -32,8 +31,8 @@ export const messages = {
       orders: {
         title: 'Orders',
         nothingWaits: 'Every order is paid.',
-        waits: '{total} is still to come in.',
-        waitsLate: '{total} is still to come in, {late} of it is late.',
+        waits: '{total} is still to come in from all orders.',
+        waitsLate: '{total} is still to come in from all orders, {late} of it is late.',
         all: 'All',
         search: 'Search by number or customer',
         number: 'Order',
@@ -63,7 +62,6 @@ export const messages = {
         back: 'Back to orders',
         notFound: 'There is no order at this address',
         notFoundHint: 'It may have been deleted with its customer.',
-        failed: 'The order could not be read. The connection or the server has a problem, not the order.',
         placed: 'Placed {date}',
         confirm: 'Confirm order',
         confirmed: 'Order {number} confirmed, payment is due on {date}',
@@ -118,7 +116,6 @@ export const messages = {
         send: 'Link schicken',
         sent: 'Wenn {email} zu einem Kollegen gehört, ist der Link unterwegs. Dieses Beispiel verschickt keine Post: Das Passwort ist "secret".',
         back: 'Zurück zur Anmeldung',
-        required: 'Gib deine E-Mail-Adresse ein.',
       },
       imprint: {
         title: 'Impressum',
@@ -127,8 +124,8 @@ export const messages = {
       orders: {
         title: 'Bestellungen',
         nothingWaits: 'Jede Bestellung ist bezahlt.',
-        waits: '{total} stehen noch aus.',
-        waitsLate: '{total} stehen noch aus, davon sind {late} überfällig.',
+        waits: '{total} stehen insgesamt noch aus.',
+        waitsLate: '{total} stehen insgesamt noch aus, davon sind {late} überfällig.',
         all: 'Alle',
         search: 'Nach Nummer oder Kunde suchen',
         number: 'Bestellung',
@@ -158,7 +155,6 @@ export const messages = {
         back: 'Zurück zu den Bestellungen',
         notFound: 'Unter dieser Adresse gibt es keine Bestellung',
         notFoundHint: 'Vielleicht wurde sie mit ihrem Kunden gelöscht.',
-        failed: 'Die Bestellung ließ sich nicht lesen. Das liegt an der Verbindung oder am Server, nicht an der Bestellung.',
         placed: 'Bestellt am {date}',
         confirm: 'Bestellung bestätigen',
         confirmed: 'Bestellung {number} bestätigt, zahlbar bis {date}',

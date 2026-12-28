@@ -9,16 +9,16 @@ import Field from '../../../../ui/Field/Field.vue'
 import Input from '../../../../ui/Input/Input.vue'
 import Page from '../../../../ui/Page/Page.vue'
 import PageHeader from '../../../../ui/PageHeader/PageHeader.vue'
+import { useSubmit } from '../../../../ui/submit'
 import { companyName } from './session'
 
 const { t } = useI18n()
 const email = ref('')
-const missing = ref(false)
 const sent = ref<string>()
-function send(): void {
-  missing.value = email.value.trim() === ''
-  sent.value = missing.value ? undefined : email.value.trim()
-}
+const { form, errors, busy } = useSubmit(async () => {
+  await new Promise((resolve) => setTimeout(resolve, 300)) // as long as a real server thinks
+  sent.value = email.value.trim()
+})
 </script>
 
 <template>
@@ -26,11 +26,11 @@ function send(): void {
     <Page data-page="auth.forgot" width="content">
       <PageHeader :title="t('starter.forgot.title')" :subtitle="t('starter.forgot.text')" :back="{ name: 'auth.login' }" :back-label="t('starter.forgot.back')" />
       <Banner v-if="sent" variant="success">{{ t('starter.forgot.sent', { email: sent }) }}</Banner>
-      <form class="form" novalidate @submit.prevent="send">
-        <Field :label="t('starter.forgot.email')" :error="missing ? t('starter.forgot.required') : undefined" required>
+      <form class="form" v-bind="form">
+        <Field :label="t('starter.forgot.email')" :error="errors['email']" required>
           <Input v-model="email" type="email" name="email" autocomplete="email" />
         </Field>
-        <Button type="submit" variant="primary" data-action="requestPasswordReset">{{ t('starter.forgot.send') }}</Button>
+        <Button type="submit" variant="primary" data-action="requestPasswordReset" :loading="busy">{{ t('starter.forgot.send') }}</Button>
       </form>
     </Page>
   </AppShell>

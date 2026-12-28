@@ -13,6 +13,7 @@ import Icon from '../../../../ui/Icon/Icon.vue'
 import type { MenuItem } from '../../../../ui/Menu/Menu.vue'
 import Page from '../../../../ui/Page/Page.vue'
 import PageHeader from '../../../../ui/PageHeader/PageHeader.vue'
+import Skeleton from '../../../../ui/Skeleton/Skeleton.vue'
 import type { TableColumn, TableKey, TableSort } from '../../../../ui/Table/Table.vue'
 import Tabs from '../../../../ui/Tabs/Tabs.vue'
 import { toast } from '../../../../ui/Toast/toast'
@@ -22,6 +23,7 @@ import RangePicker from '../../../../ui/blocks/RangePicker/RangePicker.vue'
 import { anyTime, isAnyTime, rangeToConditions, type TimeRange } from '../../../../ui/blocks/RangePicker/range'
 import SearchTable from '../../../../ui/blocks/SearchTable/SearchTable.vue'
 import { formatCountry, formatCurrency, formatDate } from '../../../../ui/format'
+import { errorText } from '../../../../ui/submit'
 import { daysLate, rememberList, statuses, useOrderActions } from './orders'
 
 const { t, locale } = useI18n()
@@ -57,10 +59,11 @@ const tabs = computed(() => [undefined, ...statuses].map((status) => {
 }))
 
 const waiting = useLive(live.ordersWaiting)
+const loading = computed(() => (waiting.data.value === undefined && !waiting.error.value) || (counts.data.value === undefined && !counts.error.value))
+// It speaks of all orders and stays while the list is narrowed: a line that came and went would move the search field under the hand.
 const subtitle = computed(() => {
   const sums = waiting.data.value
-  // The sum is of all orders: beside a narrowed list it would say something else than the rows.
-  if (sums === undefined || waiting.error.value || narrowed.value || countOf() === 0) return undefined
+  if (sums === undefined || waiting.error.value || (countOf() === 0 && !narrowed.value)) return undefined
   if (sums.orders === 0) return t('starter.orders.nothingWaits')
   const total = formatCurrency(sums.total, locale.value, 'EUR')
   return sums.late === 0 ? t('starter.orders.waits', { total }) : t('starter.orders.waitsLate', { total, late: formatCurrency(sums.lateTotal, locale.value, 'EUR') })
@@ -95,7 +98,7 @@ async function run(action: (ids: readonly string[]) => Promise<void>, ids: reado
     await action(ids.map(String))
     selected.value = []
   } catch (failure) {
-    toast({ message: (failure as Error).message, variant: 'danger' })
+    toast({ message: errorText(failure, t), variant: 'danger' })
   } finally {
     running.value = false
   }
@@ -117,6 +120,7 @@ watch(() => route.fullPath, (address) => { if (route.name === 'orders.list') rem
 <template>
   <Page data-page="orders.list">
     <PageHeader :title="t('starter.orders.title')" :subtitle="subtitle">
+      <template v-if="loading && !subtitle" #subtitle><Skeleton width="min(26rem, 80vw)" /></template>
       <template #tabs><Tabs :items="tabs" :model-value="tab ?? 'all'" :label="t('starter.orders.title')" /></template>
     </PageHeader>
 
