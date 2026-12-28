@@ -1,54 +1,153 @@
-// DetailPage mounted (D69, D96): deleting a record with unsaved edits goes back to the list
-// without the leave guard asking about edits to a record that no longer exists.
+// DetailPage mounted (D69): one next step that goes by the status, with a reason and a way back; the way to this
+// customer's orders; a new order that begins with the last one; the details in place, with what a colleague
+// changed meanwhile; to the next customer; and a delete that never asks about edits to somebody who is gone (D96).
 import { afterEach, expect, test } from 'bun:test'
 import { defineComponent, h, type Component } from 'vue'
-import { useRouter, type Router } from 'vue-router'
-import { mount, settle, type Mounted } from '../../scripts/test/mount'
+import { RouterView, useRouter, type Router } from 'vue-router'
+import { calls, live } from '../../demo/src/fake/api'
+import { key, mount, settle } from '../../scripts/test/mount'
+import { toasts } from '../../ui/Toast/toast'
+import { provideUndo } from '../../ui/undo'
+import { forgetWays, keepWay } from '../../ui/way'
 import DetailPage from './DetailPage.vue'
 
-let view: Mounted | undefined
-const confirm = window.confirm
 afterEach(() => {
-  view?.unmount()
-  view = undefined
-  window.confirm = confirm
+  toasts.splice(0)
+  forgetWays()
 })
 
-test('a confirmed delete with a touched field goes to the list and never asks to leave', async () => {
-  let asked = 0
-  window.confirm = () => {
-    asked += 1
-    return false
-  }
-  const question = () => [...view!.root.querySelectorAll('dialog')].find((dialog) => dialog.textContent?.includes('Leave without saving?'))
-  let router: Router | undefined
-  // The page links to the list routes by name; the harness router has a catch-all only.
-  const Host = defineComponent({
+async function open(url: string) {
+  let router!: Router
+  const view = mount(defineComponent({
     setup() {
       router = useRouter()
+      provideUndo()
       const empty = { render: () => null }
       router.addRoute({ name: 'customers.list', path: '/customers', component: empty })
+      router.addRoute({ name: 'customers.detail', path: '/customers/:id', component: DetailPage as Component, props: true })
       router.addRoute({ name: 'orders.list', path: '/orders', component: empty })
-      return () => h(DetailPage as Component, { id: 'cus-001' })
+      router.addRoute({ name: 'orders.detail', path: '/orders/:id', component: empty })
+      return () => h(RouterView)
     },
-  })
-  view = mount(Host)
-  if (router === undefined) throw new Error('no router')
-  await router.push('/customers/cus-001')
-  await settle()
+  }))
+  const { root, engine } = view
+  await router.push(url)
+  await settle(10)
+  const button = (text: string, parent: ParentNode = root) => [...parent.querySelectorAll<HTMLElement>('button, a')].find((each) => each.textContent?.trim() === text)
+  return {
+    root, engine, router, button,
+    connection: view.pair.value.connection,
+    title: () => root.querySelector('h1')!.textContent!.trim(),
+    primary: () => root.querySelector('.ui-page-header [data-variant="primary"]')!.textContent!.trim(),
+    field: (name: string) => root.querySelector<HTMLInputElement>(`.details [name="${name}"]`),
+    customer: (id: string) => engine.store.tables.customers.find((customer) => customer.id === id),
+    dialog: () => [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')].at(-1),
+  }
+}
+async function until(is: () => unknown): Promise<void> {
+  for (let wait = 0; wait < 60 && !is(); wait++) {
+    await Bun.sleep(20)
+    await settle(1)
+  }
+}
+async function press(element: Element | undefined | null): Promise<void> {
+  element!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }))
+  await settle(6)
+}
+async function type(element: HTMLInputElement | HTMLTextAreaElement | null | undefined, value: string): Promise<void> {
+  element!.value = value
+  element!.dispatchEvent(new Event('input', { bubbles: true }))
+  await settle(2)
+}
 
-  const name = view.root.querySelector<HTMLInputElement>('input[name="name"]')
-  if (name === null) throw new Error('the form did not render')
-  name.value = 'Edited, not saved'
-  name.dispatchEvent(new Event('input', { bubbles: true }))
-  await settle(1)
-  expect(view.root.textContent).toContain('Changed: Name')
+test('the orders of this customer: a row leads to the order, the button to all of theirs and to no others', async () => {
+  const view = await open('/customers/cus-006')
+  const own = view.engine.store.tables.orders.filter((order) => order.customerId === 'cus-006')
+  const links = [...view.root.querySelectorAll<HTMLAnchorElement>('tbody a')].map((link) => link.getAttribute('href'))
+  expect(links).toEqual(own.sort((one, other) => (one.createdAt < other.createdAt ? 1 : -1)).slice(0, 5).map(({ id }) => `/orders/${id}`))
+  expect(view.button(`All ${own.length} orders`)!.getAttribute('href')).toBe('/orders?customerId=cus-006')
+})
 
-  // The Dialog's confirm button, pressed without opening the dialog first.
-  view.root.querySelector<HTMLButtonElement>('dialog [data-action="deleteCustomer"]')?.click()
-  await settle()
-  expect(view.engine.store.tables.customers.some((customer) => customer.id === 'cus-001')).toBe(false)
-  expect(router.currentRoute.value.path).toBe('/customers')
-  expect(asked).toBe(0)
-  expect(question()?.open ?? false).toBe(false)
+test('on hold with a reason that everybody reads; the next step is another one then, and the toast takes it back', async () => {
+  const view = await open('/customers/cus-006')
+  expect(view.primary()).toBe('New order')
+  await press([...view.root.querySelectorAll('.ui-menu [role="menuitem"]')].find((item) => item.textContent?.trim() === 'Put on hold'))
+  const { note } = view.customer('cus-006')!
+  await type(view.dialog()!.querySelector('textarea'), 'The transfer came back.')
+  view.dialog()!.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }))
+  await until(() => toasts.length > 0)
+  await settle(6)
+  expect(view.customer('cus-006')).toMatchObject({ status: 'onHold', note: 'The transfer came back.' })
+  expect([view.primary(), view.root.querySelector('.ui-banner')?.textContent?.trim()]).toEqual(['Take off hold', 'The transfer came back.'])
+  toasts[0]!.action!.run()
+  await until(() => view.primary() === 'New order')
+  expect(view.customer('cus-006')).toMatchObject({ status: 'active', note })
+})
+
+test('a new order begins with what was ordered last, and makes a draft', async () => {
+  const view = await open('/customers/cus-006')
+  const own = () => view.engine.store.tables.orders.filter((order) => order.customerId === 'cus-006').sort((one, other) => (one.createdAt < other.createdAt ? 1 : -1))
+  const [last] = own()
+  await press(view.button('New order'))
+  const amounts = () => Object.fromEntries([...view.dialog()!.querySelectorAll<HTMLInputElement>('li input')].filter((input) => input.value !== '').map((input) => [input.name, Number(input.value)]))
+  expect(amounts()).toEqual(Object.fromEntries(last!.lines.map(({ article, quantity }) => [article, quantity])))
+  const count = own().length
+  view.dialog()!.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }))
+  await until(() => own().length > count)
+  expect(own()[0]).toMatchObject({ status: 'draft', lines: last!.lines })
+})
+
+test('the details turn into their form in place: only what was changed is sent, and what a colleague changed meanwhile is asked about', async () => {
+  const view = await open('/customers/cus-006?edit=1')
+  expect([view.router.currentRoute.value.fullPath, (document.activeElement as HTMLInputElement).name]).toEqual(['/customers/cus-006', 'name'])
+  await type(view.field('city'), 'Bremen')
+  await view.connection.call(calls.updateCustomer, { id: 'cus-006' }, { city: 'Kiel', contact: 'Mina Albers' })
+  await settle(6)
+  // What nobody touched here takes the new value.
+  expect([view.field('contact')!.value, view.field('city')!.value]).toEqual(['Mina Albers', 'Bremen'])
+  expect(view.root.querySelector('.details')!.textContent).toContain('Ada Winterfeld changed this to Kiel')
+  await press(view.button('Keep mine'))
+  view.root.querySelector('.details form')!.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }))
+  await until(() => view.field('city') === null)
+  expect(view.customer('cus-006')).toMatchObject({ city: 'Bremen', contact: 'Mina Albers' })
+  expect(document.activeElement?.textContent?.trim()).toBe('Edit')
+})
+
+test('to the next customer of the list: its name, its figures, and no form that was open for the one before', async () => {
+  const all = (await open('/customers')).engine.store.tables.customers
+  keepWay('customers', { address: '/customers?tab=active', ids: ['cus-006', 'cus-007'], before: 0, total: 2, size: 25, query: {} })
+  const view = await open('/customers/cus-006')
+  await press(view.button('Edit'))
+  key(document.body, 'j')
+  await settle(10)
+  expect([view.title(), view.router.currentRoute.value.path, view.field('name')]).toEqual([all.find(({ id }) => id === 'cus-007')!.name, '/customers/cus-007', null])
+  const { waiting } = await view.connection.query(live.customerFigures, { id: 'cus-007' })
+  expect(view.root.querySelector('.ui-figure')!.textContent).toContain(waiting.toLocaleString('en', { maximumFractionDigits: 0 }))
+  expect(view.root.querySelector('.ui-page-header a')!.getAttribute('href')).toContain('/customers?tab=active')
+})
+
+test('a note goes to the top of the activity', async () => {
+  const view = await open('/customers/cus-006')
+  await type(view.root.querySelector<HTMLTextAreaElement>('textarea[name="text"]'), 'Called back.')
+  view.root.querySelector('form.note')!.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }))
+  await until(() => toasts.length > 0)
+  await settle(4)
+  expect(view.root.querySelector('.ui-activity')!.textContent).toMatch(/^Today\s*(AW\s*)?Ada Winterfeld\s*wrote/)
+  expect(view.root.querySelector<HTMLTextAreaElement>('textarea[name="text"]')!.value).toBe('')
+})
+
+test('a delete with something unsaved goes to the list and never asks to leave', async () => {
+  const view = await open('/customers/cus-006?edit=1')
+  await type(view.field('name'), 'Edited, not saved')
+  await press(view.root.querySelector('.ui-menu [data-action="deleteCustomer"]'))
+  expect(view.dialog()!.textContent).toContain('Nobody can bring them back.')
+  await press(view.dialog()!.querySelector('[data-action="deleteCustomer"]'))
+  await until(() => view.router.currentRoute.value.path === '/customers')
+  expect([view.router.currentRoute.value.path, view.customer('cus-006'), view.dialog()?.textContent ?? '']).toEqual(['/customers', undefined, ''])
+})
+
+test('nobody with this address: it says so and leads back', async () => {
+  const view = await open('/customers/nobody')
+  expect(view.root.querySelector('.ui-empty-state')!.textContent).toContain('This customer does not exist')
+  expect(view.root.querySelector('.ui-page-header [data-variant="primary"]')).toBeNull()
 })

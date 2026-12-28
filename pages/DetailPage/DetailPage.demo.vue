@@ -1,41 +1,42 @@
 <script setup lang="ts">
-// The recipe against the fake api, framed like a page in the shell: a seeded customer with
-// orders, then an id that does not exist. The demo router has no customers routes, so they are
-// added here; the back link leads to the ListPage recipe.
-import { useRouter } from 'vue-router'
-import { engine } from '@/fake/live'
-import Button from '../../ui/Button/Button.vue'
-import Icon from '../../ui/Icon/Icon.vue'
-import ListPage from '../ListPage/ListPage.vue'
+import InWorld from '@/fake/InWorld.vue'
+import { starter } from '@/fake/starter'
+import { provideUndo } from '../../ui/undo'
 import DetailPage from './DetailPage.vue'
 
-const router = useRouter()
-if (!router.hasRoute('customers.list')) router.addRoute({ name: 'customers.list', path: '/customers', component: ListPage })
-if (!router.hasRoute('customers.detail')) router.addRoute({ name: 'customers.detail', path: '/customers/:id', component: DetailPage, props: true })
-// There is no orders page in the demo; the SearchTable demo shows the orders list.
-if (!router.hasRoute('orders.list')) router.addRoute({ name: 'orders.list', path: '/orders', redirect: '/ui/blocks/SearchTable' })
-
-// The customer of the newest order, so the orders card has rows.
-const id = engine.store.tables.orders.at(-1)?.customerId ?? 'cus-001'
+// An application does this once, in its root.
+provideUndo()
 </script>
 
 <template>
   <section>
-    <h2>A seeded customer: edit a field and save, move the status, live changes arrive as pushes</h2>
-    <div class="bar">
-      <Button size="sm" variant="ghost" data-action="tick" @click="engine.store.tick()">
-        <template #icon><Icon name="refresh-cw" /></template>Random change
-      </Button>
-    </div>
-    <div class="frame"><DetailPage :id="id" /></div>
+    <h2>Reading up on a customer before the call</h2>
+    <div class="frame"><InWorld :world="starter"><DetailPage id="cus-006" /></InWorld></div>
   </section>
   <section>
-    <h2>An id that does not exist: not found</h2>
-    <div class="frame"><DetailPage id="cus-missing" /></div>
+    <h2>One who is on hold</h2>
+    <div class="frame"><InWorld :world="starter"><DetailPage id="cus-069" /></InWorld></div>
+  </section>
+  <section>
+    <h2>One who has not ordered yet</h2>
+    <div class="frame"><InWorld :world="starter"><DetailPage id="cus-085" /></InWorld></div>
+  </section>
+  <section>
+    <h2>While the customer loads</h2>
+    <div class="frame"><InWorld :world="starter" show="loading"><DetailPage id="cus-006" /></InWorld></div>
+  </section>
+  <section>
+    <h2>Somebody deleted them</h2>
+    <div class="frame"><InWorld :world="starter"><DetailPage id="nobody" /></InWorld></div>
+  </section>
+  <section>
+    <h2>When the server does not answer</h2>
+    <div class="frame"><InWorld :world="starter" show="error"><DetailPage id="cus-006" /></InWorld></div>
   </section>
 </template>
 
 <style scoped>
-.bar { margin-bottom: var(--ui-space-3); }
-.frame { border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); background: var(--ui-bg); }
+/* A demo spaces every section of its own; those inside the page keep theirs. */
+.frame :deep(section) { margin-bottom: 0; }
+.frame { background: var(--ui-bg); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); overflow: clip; }
 </style>

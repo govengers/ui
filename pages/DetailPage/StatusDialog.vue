@@ -1,0 +1,34 @@
+<script setup lang="ts">
+// StatusDialog: why a customer goes on hold or is given up. The reason becomes the note that everybody reads.
+import { ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Button from '../../ui/Button/Button.vue'
+import Dialog from '../../ui/Dialog/Dialog.vue'
+import Field from '../../ui/Field/Field.vue'
+import Textarea from '../../ui/Textarea/Textarea.vue'
+import { useSubmit } from '../../ui/submit'
+
+const props = defineProps<{ name: string; to: 'onHold' | 'churned'; act: (reason: string) => Promise<unknown> }>()
+const open = defineModel<boolean>({ default: false })
+const { t } = useI18n({ useScope: 'global' })
+const reason = ref('')
+const { form, busy, error, errors, clear } = useSubmit(async () => {
+  await props.act(reason.value.trim())
+  open.value = false
+})
+watch(open, (now) => {
+  if (!now) return
+  reason.value = ''
+  clear()
+})
+</script>
+
+<template>
+  <Dialog v-model="open" size="sm" :title="t(`customers.detail.ask.${to}`, { name })" :description="t(`customers.detail.ask.${to}Text`)" :form="form" :busy="busy" :error="error">
+    <Field :label="t('customers.detail.ask.why')" :hint="t('customers.detail.ask.whyHint')" :error="errors['note']" required><Textarea v-model="reason" name="note" :rows="3" /></Field>
+    <template #actions="{ close }">
+      <Button @click="close">{{ t('ui.cancel') }}</Button>
+      <Button type="submit" variant="primary" data-action="updateCustomer" :loading="busy">{{ t(`customers.detail.to.${to}`) }}</Button>
+    </template>
+  </Dialog>
+</template>
