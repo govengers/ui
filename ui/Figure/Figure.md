@@ -63,13 +63,15 @@ Do not load:
 | `missing` | `string` | "Not known yet" | why there is no value: "Only the management sees this" |
 | `loading` | `boolean` | `false` | the name stays, a placeholder stands for the number. For the first answer: while a known number is read again leave it out, and it stays |
 
-| Slot | What |
-|------|------|
-| `note` | the note where a part of it leads on: "2 orders, the oldest 7 days late" is the link to them |
-
 ```vue
 <Figure size="lg" label="Left on the account" :value="left" :format="euro" note="Wages leave on 4 January." />
 ```
+
+## Slots
+
+| Slot | What |
+|------|------|
+| `note` | the note where a part of it leads on: "2 orders, the oldest 7 days late" is the link to them |
 
 ## Motion
 
