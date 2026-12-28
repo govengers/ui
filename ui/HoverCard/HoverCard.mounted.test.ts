@@ -1,7 +1,7 @@
 // HoverCard mounted: when the card comes and goes, what a press does with a button and with a link,
 // how the keyboard goes in and out, and that only one is shown. The place is place.ts's test.
 import { afterEach, beforeEach, expect, jest, test } from 'bun:test'
-import { defineComponent, h, nextTick } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import { key, mount, type Mounted } from '../../scripts/test/mount'
 import { usePopovers } from '../../scripts/test/popover'
 import HoverCard, { cardDelay, cardGrace, cardNext, forget } from './HoverCard.vue'
@@ -140,9 +140,38 @@ test('a card that came by the focus wakes for a pointer that goes straight to it
   await pass(cardDelay)
   // The box takes the pointer, what is in it does not yet.
   expect([cards()[0]!.hasAttribute('inert'), body().hasAttribute('inert')]).toEqual([false, true])
+  // On the name it changes nothing: the next Tab still goes to the next name.
+  pointer(named('Nele Voss'), 'pointermove')
   pointer(cards()[0]!, 'pointerover')
   await flush()
+  expect(body().hasAttribute('inert')).toBe(true)
+  pointer(cards()[0]!, 'pointermove')
+  await flush()
   expect(body().hasAttribute('inert')).toBe(false)
+})
+
+test('Escape before it comes sends it away, and leaves the key to what lies under it', async () => {
+  view = people()
+  pointer(named('Nele Voss'), 'pointermove')
+  await pass(cardDelay / 2)
+  const escape = key(document.body, 'Escape')
+  pointer(named('Nele Voss'), 'pointermove')
+  await pass(cardDelay)
+  expect([shown(), escape.defaultPrevented]).toEqual([[], false])
+  pointer(named('Nele Voss'), 'pointerout', document.body)
+  await hover('Nele Voss')
+  expect(shown()).toEqual(['Nele Voss'])
+})
+
+test('a live update that takes the name while the focus is in its card hands it to the next one', async () => {
+  const there = ref(['one', 'two'])
+  view = mount(defineComponent({ render: () => h('ul', there.value.map((name) => h('li', { key: name }, h(HoverCard, { label: name }, { default: () => h('button', { type: 'button' }, name), card: () => h('button', { type: 'button' }, 'Call') })))) }))
+  named('one').click()
+  await flush()
+  expect(document.activeElement?.textContent).toBe('Call')
+  there.value = ['two']
+  await flush()
+  expect(document.activeElement?.textContent).toBe('two')
 })
 
 test('a pointer that leaves the name does not take the card from the focus on it', async () => {

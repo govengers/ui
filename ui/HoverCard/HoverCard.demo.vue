@@ -39,10 +39,16 @@ onMounted(() => first.value?.[0]?.show())
 const said = ref('')
 /** The page behind a link, as far as this one has room for it. */
 const visited = ref<string>()
+const addressOf = (name: string): string => name.toLowerCase().replace(' ', '-')
 function visit(name: string): void {
   load(name)
   visited.value = name
 }
+// In a tab of its own the link leads to the same facts.
+onMounted(() => {
+  const here = Object.keys(facts).find((name) => `#${addressOf(name)}` === location.hash)
+  if (here) visit(here)
+})
 </script>
 
 <template>
@@ -84,7 +90,7 @@ function visit(name: string): void {
       <template v-for="[before, name] in shelf" :key="name">
         {{ before }}
         <HoverCard :label="name" @open="load(name)">
-          <a :href="`#${name.toLowerCase().replace(' ', '-')}`" @click.prevent="visit(name)">{{ name }}</a>
+          <a :href="`#${addressOf(name)}`" @click.prevent="visit(name)">{{ name }}</a>
           <template #card>
             <strong>{{ name }}</strong>
             <Skeleton :loading="!customers[name]">
@@ -100,7 +106,7 @@ function visit(name: string): void {
       </template>.
     </p>
     <!-- Where the link leads: under a finger, which has no card, the facts are here. -->
-    <article v-if="visited && customers[visited]" class="page">
+    <article v-if="visited && customers[visited]" :id="addressOf(visited)" class="page" role="status">
       <h3>{{ visited }}</h3>
       <dl class="facts">
         <div><dt>Contact</dt><dd>{{ customers[visited]!.contact }}</dd></div>
@@ -119,9 +125,11 @@ function visit(name: string): void {
 .line time { color: var(--ui-ink-2); font-size: var(--ui-text-xs); }
 .name { padding: 0; background: none; border: 0; color: var(--ui-ink); font: inherit; font-weight: var(--ui-weight-semibold); }
 .person { display: flex; gap: var(--ui-space-3); }
+/* A long name breaks in the card. */
+.person > div, .facts dd { min-width: 0; overflow-wrap: anywhere; }
 .person strong { font-size: var(--ui-text-md); }
 .person p { color: var(--ui-ink-2); }
-.actions { display: flex; gap: var(--ui-space-2); margin-block-start: var(--ui-space-4); }
+.actions { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); margin-block-start: var(--ui-space-4); }
 .text { max-width: var(--ui-measure); }
 .said { min-height: 1lh; margin: var(--ui-space-4) 0 0; color: var(--ui-ink-2); }
 .page { max-width: 20rem; margin-block-start: var(--ui-space-4); }
@@ -130,8 +138,8 @@ function visit(name: string): void {
 .facts div { display: flex; justify-content: space-between; gap: var(--ui-space-6); }
 .facts dt { color: var(--ui-ink-2); }
 .facts dd { margin: 0; font-variant-numeric: tabular-nums; }
-/* A finger's height, without moving the line. */
-@media (pointer: coarse) { .name { min-width: var(--ui-touch-min); min-height: var(--ui-touch-min); margin-block: calc((1lh - var(--ui-touch-min)) / 2); text-align: start; } }
+/* A finger's height, without moving the line, and a line that says that there is something behind the name. */
+@media (pointer: coarse) { .name { min-width: var(--ui-touch-min); min-height: var(--ui-touch-min); margin-block: calc((1lh - var(--ui-touch-min)) / 2); text-align: start; text-decoration: underline var(--ui-border-strong); text-underline-offset: 0.2em; } }
 @media (hover: hover) {
   .name:hover { text-decoration: underline; text-underline-offset: 0.2em; }
 }

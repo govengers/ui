@@ -7,7 +7,7 @@ export const cardDelay = 400
 export const cardNext = 80
 /** Milliseconds a card survives after the pointer left, for the way over to it on the diagonal. */
 export const cardGrace = 200
-const { claim, release, isWarm, forget } = oneAtATime()
+const { waits, claim, release, isWarm, forget } = oneAtATime()
 /** Somebody opened a card by a press: until it closes, no other one comes by hover or focus. */
 let pinned: object | undefined
 export { forget }
@@ -18,7 +18,7 @@ export { forget }
 // shows the card, a press on a button keeps it, and a link stays a link. The panel is a manual popover
 // that is in the page only while it is seen; place.ts puts it at the name.
 import { nextTick, onBeforeUnmount, onMounted, onUpdated, ref, useId } from 'vue'
-import { endRepeats, firstStop, rememberFocus } from '../focus'
+import { endRepeats, firstStop, rememberFocus, useFocusHandedOn } from '../focus'
 import { boxed, follow } from '../place'
 import { away, focusVisible, givenBack, modalOpening } from '../Tooltip/tooltip'
 
@@ -54,13 +54,24 @@ let settled = false
 const isLink = (): boolean => trigger?.matches('a[href]') ?? false
 
 function wait(how: 'hover' | 'focus'): void {
-  delay ??= setTimeout(() => void show(how), isWarm() ? cardNext : cardDelay)
+  if (delay !== undefined) return
+  delay = setTimeout(() => void show(how), isWarm() ? cardNext : cardDelay)
+  waits(stop)
+  document.addEventListener('keydown', onEscapeBefore, true)
 }
 
 function stop(): void {
   clearTimeout(delay)
   delay = undefined
   clearTimeout(grace)
+  document.removeEventListener('keydown', onEscapeBefore, true)
+}
+
+/** Sent away before it came. The key is not used up: a dialog under it closes. */
+function onEscapeBefore(event: KeyboardEvent): void {
+  if (event.key !== 'Escape') return
+  stop()
+  settled = true
 }
 
 const focusOnName = (): boolean => !!trigger?.contains(document.activeElement) && focusVisible(document.activeElement!)
@@ -68,8 +79,14 @@ const focusOnName = (): boolean => !!trigger?.contains(document.activeElement) &
 function onOver(event: PointerEvent): void {
   if (event.pointerType === 'touch' || settled) return
   clearTimeout(grace)
-  if (by.value === 'focus') by.value = 'hover'
   if (!by.value) wait('hover')
+  tell()
+}
+
+/** A pointer that moves in a card that the focus had brought wants something in it. One on the name does not: Tab still goes on to the next name. */
+function onWake(event: PointerEvent): void {
+  if (event.pointerType === 'touch' || by.value !== 'focus') return
+  by.value = 'hover'
   tell()
 }
 
@@ -220,7 +237,7 @@ function bind(): void {
   const first = root.value?.firstElementChild
   const next = first && first !== panel.value ? boxed(first) as HTMLElement : null
   if (next !== trigger) {
-    hide()
+    dismiss()
     if (trigger) listen(trigger, false)
     trigger = next
     settled = false
@@ -231,6 +248,7 @@ function bind(): void {
 
 onMounted(bind)
 onUpdated(bind)
+useFocusHandedOn(panel, () => giveBack())
 onBeforeUnmount(() => {
   hide()
   if (trigger) listen(trigger, false)
@@ -258,6 +276,7 @@ defineExpose({ show: () => show('hover'), close: dismiss })
       :data-still="still || undefined"
       :style="{ '--ui-hover-card-gap': `${gap}px` }"
       @pointerover="onOver"
+      @pointermove="onWake"
       @pointerout="onOut"
       @focusin="show('press')"
       @focusout="onFocusOut"
