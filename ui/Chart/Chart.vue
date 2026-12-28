@@ -170,9 +170,16 @@ const valueText = computed(() => [
 ].join(', '))
 const resting = computed(() => (open.value ? undefined : props.rest))
 /** Bars that say their values need no line above them; the bar being read always says its own. */
-const quietly = computed(() => props.values && drawn.value.length === 1 && !props.rest && levels.value.length === 0)
+const quietly = computed(() => props.values && drawn.value.length === 1 && !props.rest && levels.value.length === 0 && !slots.reading)
 /** One series needs no name, its value leads. Beside a comparison it is told apart by its name, which then has no value. */
 const alone = computed(() => (own.value.length === 1 ? say(valueAt(own.value[0]!, shown.value)) : undefined))
+/** What stands above the plot, and what will stand there instead: both have their room, so the plot stays under the finger. */
+const told = computed(() => {
+  const read = { figure: alone.value, when: whenAt(shown.value) }
+  if (!props.rest) return read
+  const kept = { figure: props.rest.value, when: props.rest.label }
+  return open.value ? { ...read, instead: kept } : { ...kept, instead: read }
+})
 const listed = computed<ReadLine[]>(() => [
   ...reads(shown.value).flatMap((entry): ReadLine[] => (alone.value === undefined || entry.key !== own.value[0]!.key ? [entry] : drawn.value.length > 1 ? [{ ...entry, text: '', leads: true }] : [])),
   ...levels.value.map(mark => ({ key: `\n${mark.label}`, label: mark.label, text: props.format(mark.value), tone: 'level' as const, dashed: true })),
@@ -226,7 +233,7 @@ const hints = computed(() => [...levels.value.map(mark => `${mark.label} ${props
   >
     <div v-if="!quietly" ref="above" class="ui-chart__reading" @focusout="onLeave">
       <ChartReading
-        v-if="known" :figure="resting ? resting.value : alone" :when="resting ? resting.label : whenAt(shown)" :large="size === 'figure'" :lines="listed" :room="room"
+        v-if="known" v-bind="told" :large="size === 'figure'" :lines="listed" :room="room"
         :choose="choosable" :chosen="chosen" @choose="key => (chosen = chosen === key ? undefined : key)" @point="key => (pointed = key)"
       ><slot v-if="!resting && categories[shown]" name="reading" :category="categories[shown]!" /></ChartReading>
       <template v-else-if="loading && !error"><Skeleton class="ui-chart__awaited" :width="size === 'figure' ? 'min(16rem, 60%)' : '9rem'" /><Skeleton v-if="size === 'figure'" width="min(22rem, 90%)" /></template>

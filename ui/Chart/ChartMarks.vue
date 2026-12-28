@@ -2,7 +2,7 @@
 // The marks of a Chart: bars, lines with their wash, outlines and dots, placed in percent by the
 // numbers `places` holds. It draws what it is given and knows neither the scale nor the pointer.
 import { computed } from 'vue'
-import { placeName, segmentsOf, valueAt, type ChartCategory, type ChartPoint, type ChartTone, type DrawnSeries } from './chart'
+import { placeName, segmentsOf, sumsOf, valueAt, type ChartCategory, type ChartPoint, type ChartTone, type DrawnSeries } from './chart'
 
 const props = defineProps<{
   categories: readonly ChartCategory[]
@@ -40,17 +40,27 @@ function boxesOf(lane: readonly DrawnSeries[], index: number) {
     return value === null || value === 0 ? [] : [{ series, value, from: place(series, index, true), to: place(series, index) }]
   })
   const last = { up: found.filter(each => each.value > 0).at(-1), down: found.filter(each => each.value < 0).at(-1) }
-  return found.map(each => ({
-    key: each.series.key, tone: toneOf(each.series, each.value), under: each.value < 0,
-    end: each === last.up || each === last.down, foot: Math.abs(each.from - props.zero) < 0.01,
-    style: boxAt(each.from, each.to, each.value < 0),
-  }))
+  return found.map((each) => {
+    // The side it is drawn on: on its way from a shortage to a surplus a bar goes through 0 and is a shortage until then.
+    const under = each.to === each.from ? each.value < 0 : each.to < each.from
+    return {
+      key: each.series.key, tone: under && each.series.below ? each.series.below : each.series.tone, under,
+      end: each === last.up || each === last.down, foot: Math.abs(each.from - props.zero) < 0.01, style: boxAt(each.from, each.to, under),
+    }
+  })
+}
+/** Where a stack lacks a part nobody knows: it is open at the top, or it would look like a small sum. */
+const sums = computed(() => (props.grouped || bars.value.length < 2 ? [] : sumsOf(bars.value, props.categories.length)))
+function openAt(index: number): string | undefined {
+  const known = bars.value.filter(series => valueAt(series, index) !== null)
+  return sums.value[index] === null && known.length > 0 ? `${Math.max(props.zero, ...known.map(series => place(series, index)))}%` : undefined
 }
 const bands = computed(() => props.categories.map((category, index) => ({
   key: category.key,
   mark: props.highlight === category.key,
   quiet: props.highlight !== undefined && props.highlight !== category.key,
   lanes: lanes.value.map(lane => boxesOf(lane, index)),
+  open: openAt(index),
   // An outline that hugs its bar says nothing: only what would change is drawn.
   outlines: outlines.value.flatMap((series) => {
     const value = valueAt(series, index)
@@ -105,6 +115,7 @@ const at = (series: DrawnSeries, point: ChartPoint) => ({ left: `${props.across(
           <div v-for="(lane, position) in band.lanes" :key="position" class="ui-chart-marks__lane">
             <span v-for="box in lane" :key="box.key" class="ui-chart-marks__bar" :data-tone="box.tone" :data-under="box.under || undefined" :data-end="box.end || undefined" :data-foot="box.foot || undefined" :data-back="back(box.key)" :style="box.style" />
           </div>
+          <span v-if="band.open" class="ui-chart-marks__open" :style="{ bottom: band.open }" />
           <span v-for="box in band.outlines" :key="box.key" class="ui-chart-marks__outline" :data-under="box.under || undefined" :style="box.style" />
         </div>
       </div>

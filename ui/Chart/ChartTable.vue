@@ -62,6 +62,8 @@ table { width: 100%; border-collapse: collapse; }
 thead th { color: var(--ui-chart-soft-ink, var(--ui-muted)); font-weight: var(--ui-weight-medium); }
 button { padding: 0; border: 0; background: none; color: var(--ui-link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
 button[aria-pressed="true"] { color: inherit; font-weight: var(--ui-weight-semibold); text-decoration: none; }
+/* As high as a pointer needs it, and the row no higher for it. */
+@media (pointer: fine) { button { min-width: 1.5rem; min-height: 1.5rem; margin-block: -0.1875rem; text-align: start; } }
 @media (pointer: coarse) { button { min-width: var(--ui-touch-min); min-height: var(--ui-touch-min); text-align: start; } }
 /* On paper a closed table is a line that cannot be pressed. */
 @media print { .ui-chart-table:not([open]) { display: none; } }

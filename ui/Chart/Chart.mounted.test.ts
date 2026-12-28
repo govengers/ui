@@ -4,6 +4,7 @@ import { afterEach, expect, test } from 'bun:test'
 import { h, nextTick, shallowRef, type Component } from 'vue'
 import { key, mount, type Mounted } from '../../scripts/test/mount'
 import Chart from './Chart.vue'
+import ChartMarks from './ChartMarks.vue'
 import type { ChartSeries } from './chart'
 
 let view: Mounted | undefined
@@ -176,6 +177,36 @@ test('a loss hangs from the zero line, and what is below zero may take a tone of
   expect(all('.ui-chart__y span').map(tick => tick.textContent)).toEqual(['-20 pcs', '0 pcs', '20 pcs', '40 pcs', '60 pcs'])
   expect(all('.ui-chart__grid[data-zero]').map(line => line.style.bottom)).toEqual(['25%'])
   expect(text(plot)).toBe('Day 3: Paid 60 pcs')
+})
+
+test('on its way through 0 a bar is a shortage until it is a surplus', () => {
+  const at = (place: number) => {
+    view?.unmount()
+    view = mount(ChartMarks as Component, () => ({ categories: days(1, 1), series: [{ ...paid, values: [1], draw: 'bar', tone: 'main', below: 'danger' }], places: new Map([['paid\nd1', place]]), zero: 50, across: () => 50 }))
+    const bar = view.root.querySelector<HTMLElement>('.ui-chart-marks__bar')!
+    return [bar.dataset['tone'], bar.dataset['under'] !== undefined, bar.style.height]
+  }
+  expect([at(30), at(60)]).toEqual([['danger', true, '20%'], ['main', false, '10%']])
+})
+
+test('a stack that lacks a part is open at the top, one that is whole is not', () => {
+  const { all } = chart({ type: 'bar', series: [{ ...paid, values: [4, 4, 4] }, { ...open, values: [2, null, 2] }] })
+  expect(all('.ui-chart-marks__band').map(band => band.querySelector('.ui-chart-marks__open') !== null)).toEqual([false, true, false])
+})
+
+test('bars that say their values have a line above them all the same when a link stands in it', () => {
+  const { root, lead } = chart({ type: 'bar', series: [paid], values: true, reading: true })
+  expect(root.querySelector('a')).not.toBeNull()
+  expect(lead()).toBe('6 pcs Day 3 Orders of Day 3')
+})
+
+test('the total and the day that takes its place both keep their room, and only one is said', async () => {
+  const { all, plot } = chart({ series: [paid], rest: { value: '15 pcs', label: 'in three days' } })
+  const both = () => all('.ui-chart__lead').map(line => [line.textContent!.replace(/\s+/g, ' ').trim(), line.getAttribute('aria-hidden')])
+  expect(both()).toEqual([['15 pcs in three days', null], ['6 pcs Day 3', 'true']])
+  plot.focus()
+  await nextTick()
+  expect(both()).toEqual([['6 pcs Day 3', null], ['15 pcs in three days', 'true']])
 })
 
 test('a small loss is held at the zero line, so its least height never reaches into the profit', () => {

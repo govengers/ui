@@ -55,7 +55,7 @@ const stockDays = daysFrom(new Date(2027, 0, 11), 14)
 const stock = [42, 36, 36, 28, 19, 19, 19, 7, -5, -17, -17, -29, 31, 24]
 const express = ref(false)
 const motors = computed<ChartSeries[]>(() => [
-  { key: 'stock', label: 'Left at the end of the day', values: express.value ? stock.map((left, index) => (index > 7 && index < 12 ? left + 30 : left)) : stock, below: 'danger' },
+  { key: 'stock', label: 'Left at the end of the day', values: express.value ? stock.map((left, index) => (index > 7 && index < 12 ? left + 40 : left)) : stock, below: 'danger' },
   ...(express.value ? [{ key: 'now', label: 'Without the delivery', values: stock, compare: 'outline' as const }] : []),
 ])
 
@@ -136,7 +136,7 @@ const again = (which: keyof typeof reads) => { reads[which] = 'trying'; setTimeo
     <h2>A draft against what stands</h2>
     <Card title="Hub motors in stock">
       <Chart label="Hub motors in stock, two weeks" type="bar" whole by="Day" height="10rem" :categories="stockDays" :series="motors" :format="count" :marks="[{ value: 10, label: 'Minimum' }]" />
-      <Checkbox v-model="express" label="30 pieces by express on 19 January, €186.00" />
+      <Checkbox v-model="express" label="40 pieces by express on 19 January, €248.00" />
     </Card>
   </section>
 

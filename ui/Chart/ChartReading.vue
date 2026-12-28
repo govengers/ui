@@ -19,6 +19,8 @@ defineProps<{
   /** The value of the only series, or the total of the period. */
   figure?: string | undefined
   when?: string | undefined
+  /** The other text that can stand here. It is not seen and keeps its room. */
+  instead?: { figure?: string | undefined; when?: string | undefined } | undefined
   large?: boolean | undefined
   lines: readonly ReadLine[]
   /** As wide as the widest value, so nothing beside it moves while the reading does. */
@@ -34,11 +36,16 @@ const emit = defineEmits<{ choose: [key: string]; point: [key: string | undefine
 
 <template>
   <div class="ui-chart-reading">
-    <p class="ui-chart__lead">
-      <b v-if="figure !== undefined" class="ui-chart__figure" :class="{ 'ui-display': large }" :style="{ minWidth: large ? undefined : room }">{{ figure }}</b>{{ ' ' }}
-      <span>{{ when }}</span>{{ ' ' }}
-      <slot />
-    </p>
+    <div class="ui-chart__leads">
+      <p class="ui-chart__lead">
+        <b v-if="figure !== undefined" class="ui-chart__figure" :class="{ 'ui-display': large }" :style="{ minWidth: large ? undefined : room }">{{ figure }}</b>{{ ' ' }}
+        <span>{{ when }}</span>{{ ' ' }}
+        <slot />
+      </p>
+      <p v-if="instead" class="ui-chart__lead" data-instead aria-hidden="true">
+        <b v-if="instead.figure !== undefined" class="ui-chart__figure" :class="{ 'ui-display': large }" :style="{ minWidth: large ? undefined : room }">{{ instead.figure }}</b> <span>{{ instead.when }}</span>
+      </p>
+    </div>
     <ul v-if="lines.length > 0" class="ui-chart__list">
       <li v-for="line in lines" :key="line.key" :data-level="line.tone === 'level' || undefined" :data-leads="line.leads || undefined">
         <component
@@ -58,7 +65,9 @@ const emit = defineEmits<{ choose: [key: string]; point: [key: string | undefine
 .ui-chart-reading b { display: inline-block; color: var(--ui-ink); font-weight: var(--ui-weight-semibold); unicode-bidi: plaintext; }
 /* A paragraph of its own starts at its own side, which is the left. */
 [dir="rtl"] .ui-chart-reading b { text-align: right; }
-.ui-chart__lead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--ui-space-2); }
+.ui-chart__leads { display: grid; min-width: 0; }
+.ui-chart__lead[data-instead] { visibility: hidden; }
+.ui-chart__lead { grid-area: 1 / 1; min-width: 0; align-content: start; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--ui-space-2); }
 .ui-chart__lead .ui-chart__figure { font-family: var(--ui-font-headline); font-size: var(--ui-text-md); }
 .ui-chart__list { display: flex; flex-wrap: wrap; gap: var(--ui-space-1) var(--ui-space-5); margin: 0; padding: 0; list-style: none; }
 .ui-chart__name { display: inline-flex; align-items: baseline; gap: var(--ui-space-1); }
