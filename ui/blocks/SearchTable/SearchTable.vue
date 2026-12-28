@@ -365,7 +365,7 @@ function goToRows(event: KeyboardEvent): void {
 }
 /**
  * With `open` a press opens; the open row is the current one, and with it the arrow keys lead from one to the next. Where the
- * name of a row is a link to its page, a press on the rest of the row still opens it here, and Enter follows the link.
+ * name of a row is a link to its page, Enter and a second press follow it.
  */
 const marked = computed({
   get: () => (open.value === undefined ? current.value : open.value ?? (props.rowTo ? null : undefined)),
@@ -375,13 +375,25 @@ const pressed = computed(() => (open.value === undefined || props.rowTo ? props.
   open.value = keyOf(row)
   props.onRowClick?.(row)
 }))
+/**
+ * A plain press on the name does what one beside it does: nobody sees where the name ends. It stays a link: with a key held, with
+ * the middle button and with Enter it leads to the page.
+ */
+function onName(event: MouseEvent): void {
+  if (open.value === undefined || !props.rowTo || event.detail === 0 || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+  const row = (event.target as Element).closest('a[data-stop]')?.closest('[data-line]')
+  if (!row) return
+  event.preventDefault()
+  event.stopPropagation()
+  row.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: event.detail }))
+}
 
 const slotsOf = <Kind extends 'cell' | 'total'>(kind: Kind) => Object.keys(slots).filter((name): name is `${Kind}-${string}` => name.startsWith(`${kind}-`))
 const nameOf = (row: Item) => String((row as Record<string, unknown>)[props.columns[0]?.key ?? ''] ?? '')
 </script>
 
 <template>
-  <div ref="root" class="ui-search-table" @keydown.down="goToRows">
+  <div ref="root" class="ui-search-table" @keydown.down="goToRows" @click.capture="onName">
     <span ref="head" class="ui-search-table__head" />
     <p v-if="searchable" class="ui-visually-hidden" role="status">{{ found }}</p>
     <Table v-model:sort="sort" v-model:selected="selected" v-model:all-matching="allMatching" v-model:current="marked" :columns="columns" :rows="rows" :row-key="rowKey" :selectable="selectable" one-stop

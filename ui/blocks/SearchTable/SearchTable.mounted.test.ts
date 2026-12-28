@@ -424,6 +424,35 @@ test('Down in the search leads to the first row, not in a word that is still bei
   expect(down()).toBe('search')
 })
 
+test('beside what it opens a plain press on the name opens the row as one beside the name does; a key held, Enter and a second press lead to the page, and without `open` the name is a link', async () => {
+  const open = ref<string | null | undefined>(null)
+  let router!: Router
+  const asked: string[] = []
+  table = mount(defineComponent({ setup: () => { router = useRouter(); return () => h(SearchTable as Component, { target: live.customers, columns: sortable, rowKey: 'id', open: open.value, 'onUpdate:open': (id: string | null) => { open.value = id }, rowTo: (row: { id: string }) => `/customers/${row.id}` }) } }))
+  await settle()
+  router.beforeEach((to) => { asked.push(to.path); return false })
+  const names = () => [...table!.root.querySelectorAll<HTMLAnchorElement>('tbody a[data-stop]')]
+  const press = async (at: number, init: MouseEventInit = {}): Promise<boolean> => {
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, ...init })
+    names()[at]!.dispatchEvent(event)
+    await settle(2)
+    return event.defaultPrevented
+  }
+  const [first, second] = names().map((link) => link.getAttribute('href')!)
+  await press(1)
+  expect([`/customers/${open.value}`, asked, document.activeElement === names()[1]]).toEqual([second!, [], true])
+  // The browser opens the other tab: neither the row nor the router takes the press.
+  expect([await press(0, { ctrlKey: true }), `/customers/${open.value}`, asked]).toEqual([false, second!, []])
+  await press(0, { detail: 0 })
+  expect(asked).toEqual([first!])
+  await press(1, { detail: 2 })
+  expect(asked).toEqual([first!, second!])
+  open.value = undefined
+  await settle(2)
+  await press(0)
+  expect(asked).toEqual([first!, second!, first!])
+})
+
 test('what this person may not see has no Retry; groups, sums, links and rows that open go through to the Table', async () => {
   table = mount(SearchTable as Component, () => ({ target: live.billing, columns: sortable, rowKey: 'id' }))
   await settle(6)

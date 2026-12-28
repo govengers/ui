@@ -82,7 +82,7 @@ Do not load:
 | `way` | `string` | none | the name the list goes by, `customers`: how it was left is kept for the page of a record, where [RecordNav](../RecordNav/RecordNav.md) goes through it and [way](../../way.md) leads back. The prop is read once |
 | `noun` | `(n: number) => string` | none | what is listed, in the form that fits: "1–25 of 312 customers", "Show 38 customers" |
 | `current` | `string \| number \| null` | none | model: the row in a pane beside the list, `null` for none yet; as on `Table` |
-| `open` | `string \| number \| null` | none | model: the record that is open over the list or beside it, in a [DetailDrawer](../DetailDrawer/DetailDrawer.md). A press on a row or Enter opens one; while one is open it is the marked row, and a press and the arrow keys go to another. With `rowTo` Enter and the name lead to the page |
+| `open` | `string \| number \| null` | none | model: the record that is open over the list or beside it, in a [DetailDrawer](../DetailDrawer/DetailDrawer.md). A press on a row or Enter opens one; while one is open it is the marked row, and a press and the arrow keys go to another. With `rowTo` Enter and a second press lead to the page, and so does the name with <kbd>Ctrl</kbd>, <kbd>Cmd</kbd> or the middle button; a plain press on it does what one on the rest of the row does |
 | `allMatching` | `boolean` | `false` | model: all that match were chosen. Another filter or search ends it |
 | `emptyTitle` | `string \| undefined` | `ui.noResults` | title of the empty state while nothing narrows the list; a search and the filters are named in it by themselves |
 | `caption` | `string \| undefined` | none | the table's hidden caption |
