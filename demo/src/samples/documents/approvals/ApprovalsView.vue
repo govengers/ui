@@ -15,7 +15,6 @@ import Menu, { type MenuItem } from '../../../../../ui/Menu/Menu.vue'
 import Page from '../../../../../ui/Page/Page.vue'
 import PageHeader, { type PageAction } from '../../../../../ui/PageHeader/PageHeader.vue'
 import SegmentedControl from '../../../../../ui/SegmentedControl/SegmentedControl.vue'
-import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
 import type { TableColumn, TableKey } from '../../../../../ui/Table/Table.vue'
 import Tabs from '../../../../../ui/Tabs/Tabs.vue'
 import ApprovalRoute from '../../../../../ui/blocks/ApprovalRoute/ApprovalRoute.vue'
@@ -122,8 +121,7 @@ useShortcuts(() => t('documents.approvals.title'), () => [
 
 <template>
   <Page data-page="approvals">
-    <PageHeader :title="t('documents.approvals.title')" :subtitle="subtitle" :actions="actions">
-      <template v-if="head.loading.value" #subtitle><Skeleton width="min(24rem, 100%)" /></template>
+    <PageHeader :title="t('documents.approvals.title')" :subtitle="subtitle" :loading="head.loading.value && 'subtitle'" :actions="actions">
       <template #tabs><Tabs :items="tabs" :model-value="kind" :label="t('documents.approvals.title')" /></template>
     </PageHeader>
 
@@ -143,7 +141,7 @@ useShortcuts(() => t('documents.approvals.title'), () => [
           </template>
 
           <template #cell-title="{ row }"><DocumentCell :page="row.page" :title="row.title" :note="row.amount === null ? row.from : `${row.from}, ${words.money(row.amount)}`" /></template>
-          <template #cell-waiting="{ row }"><span class="person"><Avatar :name="row.waiting[0]!.name" size="xs" aria-hidden="true" />{{ words.person(row.waiting[0]!) }}</span></template>
+          <template #cell-waiting="{ row }">{{ words.person(row.waiting[0]!) }}</template>
           <template #cell-steps="{ row }"><ApprovalRoute v-bind="routeProps(row)" compact /></template>
           <template #cell-since="{ row }">
             <Badge v-if="row.state === 'sentBack'" variant="warning">{{ t('documents.approvals.state.sentBack') }}</Badge>

@@ -2,6 +2,7 @@
 // address, which is the one thing that leaves the house.
 import { useI18n } from 'vue-i18n'
 import { useRouter, type RouteLocationRaw } from 'vue-router'
+import { clean } from '../../address'
 import { toast } from '../../../../../ui/Toast/toast'
 import type { Day, Id } from '../model/types'
 import { useCommand } from '../useCommand'
@@ -9,7 +10,7 @@ import { useWords } from '../words'
 import { calls, type ShownShare } from '../world'
 
 export interface ShareActs {
-  /** In full, as somebody outside types it. */
+  /** In full, as somebody outside types it: without the look and the states somebody here has chosen. */
   addressOf(token: string): string
   /** The same page for us, which is not counted; `document` is the one that lies open. */
   previewOf(share: ShownShare, document?: Id): RouteLocationRaw
@@ -25,7 +26,7 @@ export function useShareActs(): ShareActs {
   const router = useRouter()
   const words = useWords()
   const { run } = useCommand()
-  const addressOf = (token: string): string => new URL(router.resolve({ name: 'share', params: { token } }).href, location.href).href
+  const addressOf = (token: string): string => new URL(clean(router.resolve({ name: 'share', params: { token } }).href), location.href).href
   return {
     addressOf,
     previewOf: ({ token }, document) => ({ name: 'share', params: { token }, query: { preview: 'yes', ...(document === undefined ? {} : { document }) } }),

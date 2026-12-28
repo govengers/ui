@@ -11,7 +11,6 @@ import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import type { MenuItem } from '../../../../../ui/Menu/Menu.vue'
 import Page from '../../../../../ui/Page/Page.vue'
 import PageHeader, { type PageAction } from '../../../../../ui/PageHeader/PageHeader.vue'
-import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
 import type { TableColumn, TableKey } from '../../../../../ui/Table/Table.vue'
 import Tabs from '../../../../../ui/Tabs/Tabs.vue'
 import DetailDrawer from '../../../../../ui/blocks/DetailDrawer/DetailDrawer.vue'
@@ -52,7 +51,7 @@ const columns = computed((): TableColumn[] => {
   const label = (key: string): string => t(`documents.sharing.column.${key}`)
   return [
     { key: 'title', label: label('what') },
-    { key: 'forWhom', label: label('who'), wrap: true, width: '34%', from: 40 },
+    { key: 'forWhom', label: label('who'), wrap: true, width: '30%', from: 40 },
     { key: 'lastOpened', label: label('last'), width: '10rem', sortable: 'desc', from: 50 },
     kind.value === 'active' ? { key: 'ends', label: label('ends'), width: '7.5rem', sortable: true, phone: 'figure' } : { key: 'endedOn', label: label('ended'), width: '9rem', sortable: 'desc', phone: 'figure' },
   ]
@@ -105,8 +104,7 @@ useShortcuts(() => t('documents.sharing.title'), () => [
 
 <template>
   <Page data-page="sharing">
-    <PageHeader :title="t('documents.sharing.title')" :subtitle="subtitle" :actions="actions">
-      <template v-if="head.loading.value" #subtitle><Skeleton width="min(24rem, 100%)" /></template>
+    <PageHeader :title="t('documents.sharing.title')" :subtitle="subtitle" :loading="head.loading.value && 'subtitle'" :actions="actions">
       <template #tabs><Tabs :items="tabs" :model-value="kind" :label="t('documents.sharing.title')" /></template>
     </PageHeader>
 
@@ -154,6 +152,6 @@ useShortcuts(() => t('documents.sharing.title'), () => [
 .end { margin-inline-end: auto; }
 .soon { color: var(--ui-warning-ink); font-weight: var(--ui-weight-medium); }
 /* Where the column for it has no room, whom it is for stands under what it is. */
-.who { display: none; color: var(--ui-ink-2); font-weight: 400; font-size: var(--ui-text-sm); }
+.who { display: none; color: var(--ui-ink-2); font-weight: 400; font-size: var(--ui-text-sm); white-space: normal; }
 @container (max-width: 39.99rem) { .who { display: block; } }
 </style>
