@@ -115,7 +115,7 @@ const statusVariant: Partial<Record<OrderStatus, 'info' | 'danger'>> = { open: '
 
     <Card :title="t('home.dashboard.recent.title')" as="section">
       <template #actions><Button variant="ghost" size="sm" to="/orders">{{ t('home.dashboard.recent.all') }}</Button></template>
-      <Table :columns="columns" :rows="recent.items.value" row-key="id" :loading="recent.loading.value" :caption="t('home.dashboard.recent.caption')">
+      <Table :columns="columns" :rows="recent.items.value" row-key="id" :loading="recent.loading.value" :error="unread(recent)" :caption="t('home.dashboard.recent.caption')">
         <template #cell-status="{ row }">
           <Badge :variant="statusVariant[row.status]" :plain="!statusVariant[row.status]">{{ statusLabel[row.status] }}</Badge>
         </template>
@@ -131,12 +131,14 @@ const statusVariant: Partial<Record<OrderStatus, 'info' | 'danger'>> = { open: '
         <div v-else-if="jobs.items.value.length > 0" class="dashboard__stack">
           <JobProgress v-for="job in jobs.items.value" :key="job.id" :job="job" variant="inline" />
         </div>
+        <p v-else-if="unread(jobs)" class="dashboard__unread">{{ unread(jobs) }}</p>
         <EmptyState v-else :title="t('home.dashboard.jobs.empty')" icon="circle-check" />
       </Card>
       <Card :title="t('home.dashboard.billing.title')" as="section">
         <Banner v-if="forbidden(billing.error.value)" variant="info">{{ t('home.dashboard.billing.forbidden') }}</Banner>
         <Skeleton v-else-if="billing.loading.value" :lines="2" />
         <p v-else-if="billing.data.value">{{ t('home.dashboard.billing.plan', { plan: billing.data.value.plan, seats: billing.data.value.seats }) }}</p>
+        <p v-else class="dashboard__unread">{{ unread(billing) }}</p>
       </Card>
     </div>
 
@@ -148,4 +150,5 @@ const statusVariant: Partial<Record<OrderStatus, 'info' | 'danger'>> = { open: '
 /* A column never wider than the page: on a narrow phone one column takes what is there. */
 .dashboard__cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: var(--ui-space-4); align-items: start; }
 .dashboard__stack { display: grid; gap: var(--ui-space-3); }
+.dashboard__unread { font-size: var(--ui-text-sm); color: var(--ui-muted); }
 </style>

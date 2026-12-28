@@ -54,3 +54,14 @@ test('a failed read of the days says so in the tile, shows no chart, and Retry b
   expect(view.root.querySelector('.ui-chart [role="slider"]')).not.toBeNull()
   expect(revenue(view.root).querySelector('.ui-figure__value')?.textContent).toStartWith('€')
 })
+
+test('what failed is never told as "nothing there"', async () => {
+  view = mount(Dashboard as Component)
+  view.engine.show('error')
+  await settle(8)
+  const cards = [...view.root.querySelectorAll<HTMLElement>('section.ui-card')]
+  expect(cards).toHaveLength(3)
+  for (const card of cards) expect(card.textContent).toContain('This could not be loaded')
+  expect(view.root.textContent).not.toMatch(/No orders yet|No jobs running/)
+  expect([...view.root.querySelectorAll('button')].filter(button => button.textContent?.trim() === 'Retry')).toHaveLength(1)
+})

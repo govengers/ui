@@ -44,8 +44,9 @@ Do not load:
 
 ## States
 
-Loading: a Skeleton per tile. Failure: one Banner with one Retry for every failed read. Stale: a
-Badge in the header. Empty: a sentence in the tile.
+Loading: a Skeleton per tile. Failure: one Banner with one Retry for every failed read, and
+"This could not be loaded" in each tile it concerns, never its sentence for "nothing there". Stale: a Badge in the
+header. Empty: a sentence in the tile.
 
 ## Layout
 

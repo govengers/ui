@@ -70,8 +70,8 @@ Do not load:
 | stale | a warning Badge with `ui.stale` in the header's actions; the figures stay |
 | empty | `EmptyState` in the Table and in the Jobs card |
 
-A failed tile says "This could not be loaded" in the place of its number; a failed `ordersPerDay` leaves out the Sparkline and
-the chart's card.
+What failed says "This could not be loaded" where its number, its rows or its sentence would stand, never "No orders yet"; a failed
+`ordersPerDay` leaves out the Sparkline and the chart's card.
 
 ## Props
 

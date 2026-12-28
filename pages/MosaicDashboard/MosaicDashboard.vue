@@ -94,6 +94,7 @@ function retry(): void {
       <Card class="mosaic__wide" :title="t('home.mosaic.jobs')" as="section">
         <Skeleton v-if="jobs.loading.value" :lines="2" />
         <div v-else-if="jobs.items.value.length > 0" class="mosaic__stack"><JobProgress v-for="job in jobs.items.value" :key="job.id" :job="job" variant="inline" /></div>
+        <p v-else-if="jobs.error.value" class="mosaic__unread">{{ t('ui.emptyFailed') }}</p>
         <EmptyState v-else :title="t('home.mosaic.noJobs')" icon="circle-check" />
       </Card>
     </div>
@@ -107,6 +108,7 @@ function retry(): void {
 .mosaic__sentence { max-width: 20ch; font-size: var(--ui-text-2xl); }
 .mosaic__chart { margin-top: auto; }
 .mosaic__stack { display: grid; gap: var(--ui-space-3); }
+.mosaic__unread { font-size: var(--ui-text-sm); color: var(--ui-muted); }
 @media (max-width: 64rem) {
   .mosaic { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mosaic__lead { grid-column: 1 / -1; }

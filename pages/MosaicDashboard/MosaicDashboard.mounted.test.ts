@@ -27,6 +27,8 @@ test('one Banner with one Retry, and words where the numbers would stand', async
   expect(text(root.querySelector('.ui-status-tile .ui-figure__missing'))).toBe('This could not be loaded')
   expect(text(root.querySelector('.ui-bar-list'))).toBe('This could not be loaded')
   expect(text(root.querySelector('.mosaic__lead'))).toBe('This could not be loaded')
+  expect(text([...root.querySelectorAll('.mosaic__wide .ui-card__body')].at(-1))).toBe('This could not be loaded')
+  expect(root.querySelector('.ui-empty-state')).toBeNull()
   engine.show('normal')
   await settle(2)
   root.querySelector<HTMLButtonElement>('.ui-banner button')!.click()
