@@ -14,7 +14,7 @@ laws: [fittss-law, jakobs-law, doherty-threshold]
 
 A row of a list that waits for one of two answers. A finger pulls it to the right to be done with it and to
 the left to keep it for later. The ground behind it shows the sign of the action, and its colour and its word once letting go is
-enough. Under a mouse and for the keys the same two are Buttons at the end of the row; on a phone "..." brings them out there.
+enough. Under a mouse and for the keys the same two are Buttons at the end of the row; on a phone "..." opens a line for them below it.
 
 ## When to use it
 
@@ -67,11 +67,22 @@ right), `neutral` (default on the left) or `danger`, and the livewire call name.
 </TransitionGroup>
 ```
 
+```ts
+const { change } = useUndo()
+// Gone at once, back at its place when the server says no, and for ten seconds with an Undo.
+const finish = (item: Item) => change({
+  text: t('finished', { from: item.from }),
+  do: () => { hidden.add(item.id); return connection.call(calls.finishItem, { id: item.id }, {}).catch((failure) => { hidden.delete(item.id); throw failure }) },
+  undo: () => { hidden.delete(item.id); return connection.call(calls.reopenItem, { id: item.id }, {}) },
+})
+const waiting = computed(() => items.value.filter(({ id }) => !hidden.has(id)))
+```
+
 ## Events
 
 | Event | Payload | When |
 |-------|---------|------|
-| `refused` | `(failure, side)` | `run` threw or its promise was rejected; the row is back. Say why, in a Toast or below the list |
+| `refused` | `(failure, side)` | `run` threw or its promise was rejected, and the row waited for it in the list: it is back. Say why, in a Toast or below the list |
 
 There is none for what was done: `run` is a function, so that the row knows when it was answered.
 
@@ -86,8 +97,8 @@ There is none for what was done: `run` is a function, so that the row knows when
 
 ## Keys
 
-Tab reaches both Buttons; on a phone with a keyboard or a screen reader they come out for it. Escape puts them away.
-After either the focus goes to the same action of the next row.
+Under a mouse Tab reaches both Buttons, and they show for it. On a phone it reaches "...", then the Buttons of the open row;
+Escape puts them away, with the focus on "...". After either action the focus goes to the same one of the next row, or to its "...".
 
 ## Motion
 
@@ -99,13 +110,14 @@ A flick does nothing that the ground has not said before: only the way counts, n
 
 ## Agent
 
-Every action is a Button, also while it is out of sight, with the `data-action` you name in `action`: the call it makes. One that
-only changes the page has none.
+Every action is a Button with the `data-action` you name in `action`: the call it makes. One that only changes the page has none.
+Where there is no mouse they are behind the Button "Actions for ..." of their row.
 
 ## Gotchas
 
-- `run` takes the item out of the list at once (`useUndo().change`, or an optimistic call), so that nothing waits for
-  the server. A row still in the list when `run` is answered, or refused, comes back; `refused` is where you say why.
+- `run` takes the item out of the list at once, so that nothing waits for the server; `useUndo().change` puts it back when it is refused,
+  and its toast says why. Without that both are the page's: a row that is gone hears no refusal, so `refused` is not sent.
+- A row still in the list when `run` is answered, or refused, comes back; there `refused` is where you say why.
 - "Later" may ask until when: `run` opens a [Dialog](../Dialog/Dialog.md) and answers when it is closed. The row waits aside, and
   comes back when nothing was chosen; `Later, and until when` in the demo.
 - The second half of a double click does nothing: the next row has come up under the pointer by then.

@@ -171,28 +171,32 @@ describe('by Button', () => {
 
 describe('behind the three dots', () => {
   const more = (name: string) => button(name, `Actions for ${name}`)
-  test('they come out, a press on the row puts them away and opens nothing, a press elsewhere, too; by key the link is meant', async () => {
+  const opened = () => people.value.filter((name) => row(name).dataset['open'] === 'true')
+  test('they come out for one row at a time, and a link in that row stays a link', async () => {
     open()
     more('Ada').click()
     await nextTick()
-    expect([row('Ada').dataset['open'], more('Ada').getAttribute('aria-expanded')]).toEqual(['true', 'true'])
-    const press = (detail: number) => row('Ada').querySelector('a')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail }))
-    press(1)
+    expect([opened(), more('Ada').getAttribute('aria-expanded')]).toEqual([['Ada'], 'true'])
+    row('Ada').querySelector('a')!.click()
     await nextTick()
-    expect([row('Ada').dataset['open'], did]).toEqual([undefined, []])
-    press(1)
-    expect(did).toEqual(['open Ada'])
-    more('Ada').click()
+    expect([opened(), did]).toEqual([['Ada'], ['open Ada']])
+    more('Ben').click()
     await nextTick()
-    // Enter on the link, or a screen reader: a click without a pointer.
-    press(0)
+    expect(opened()).toEqual(['Ben'])
+    more('Ben').click()
     await nextTick()
-    expect([row('Ada').dataset['open'], did]).toEqual([undefined, ['open Ada', 'open Ada']])
+    expect(opened()).toEqual([])
+  })
+  test('they are put away with the press elsewhere, not before: the rows would move under the finger', async () => {
+    open()
     more('Ada').click()
     await nextTick()
     send(face('Ben'), 'pointerdown', 10)
     await nextTick()
-    expect(row('Ada').dataset['open']).toBeUndefined()
+    expect(opened()).toEqual(['Ada'])
+    face('Ben').click()
+    await nextTick()
+    expect(opened()).toEqual([])
   })
   test('they stay out until the server answered: which one is asked for is seen, the other one is off', async () => {
     let say!: () => void
@@ -202,7 +206,7 @@ describe('behind the three dots', () => {
     await nextTick()
     button('Ada', 'Done').click()
     await nextTick()
-    send(face('Ben'), 'pointerdown', 10)
+    face('Ben').click()
     await nextTick()
     expect([row('Ada').dataset['open'], button('Ada', 'Done').getAttribute('aria-busy'), (button('Ada', 'Later') as HTMLButtonElement).disabled]).toEqual(['true', 'true', true])
     say()

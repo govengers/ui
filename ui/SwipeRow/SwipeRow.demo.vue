@@ -65,12 +65,11 @@ const calls = ref<Call[]>([
 ])
 const times = [{ word: 'In half an hour', at: '18:15' }, { word: 'In the interval', at: '20:10' }, { word: 'After the show', at: '21:45' }]
 const asked = ref<{ call: Call; answer: () => void }>()
-const back = ref('')
-const gone = (call: Call) => (calls.value = calls.value.filter((other) => other !== call))
+const settle = (call: Call, text: string) => change({ text, do: () => void (calls.value = calls.value.filter((other) => other !== call)), undo: () => void (calls.value = [...calls.value, call]) })
 const askWhen = (call: Call) => new Promise<void>((answer) => { asked.value = { call, answer } })
 function until(at: string) {
-  gone(asked.value!.call)
-  back.value = `${asked.value!.call.who} is back at ${at}`
+  const { call } = asked.value!
+  void settle(call, `${call.who}: again at ${at}`)
   close()
 }
 function close() {
@@ -127,13 +126,13 @@ onMounted(() => {
   <section>
     <h2>Later, and until when</h2>
     <div class="list">
-      <TransitionGroup tag="ul" name="ui-list" class="rows" aria-label="Calls to make" @before-leave="($event as HTMLElement).inert = true">
+      <TransitionGroup v-if="calls.length > 0" tag="ul" name="ui-list" class="rows" aria-label="Calls to make" @before-leave="($event as HTMLElement).inert = true">
         <SwipeRow
           v-for="call in calls" :key="call.who" :label="call.who"
-          :right="{ label: 'Called', icon: 'check', run: () => gone(call) }" :left="{ label: 'Later', icon: 'clock', run: () => askWhen(call) }"
+          :right="{ label: 'Called', icon: 'check', run: () => settle(call, `${call.who}: called`) }" :left="{ label: 'Later', icon: 'clock', run: () => askWhen(call) }"
         ><strong>{{ call.who }}</strong><p>{{ call.what }}</p></SwipeRow>
       </TransitionGroup>
-      <p v-if="back" class="after" role="status">{{ back }}</p>
+      <EmptyState v-else kind="all-clear" title="No calls left" />
       <Dialog :model-value="asked !== undefined" title="Bring it back" :description="asked?.call.who" size="sm" @close="close">
         <div class="times"><Button v-for="{ word, at } in times" :key="at" block @click="until(at)">{{ word }}, {{ at }}</Button></div>
       </Dialog>

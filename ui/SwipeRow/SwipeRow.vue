@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // SwipeRow: a row of a list that a finger pulls aside to be done with it, or to keep it for later. The same
-// two actions are Buttons at the end of the row: under a mouse or with the keys, and after "..." on a phone.
+// two actions are Buttons: at the end of the row under a mouse or with the keys, on a line below it after "..." on a phone.
 // What was done is done at once; a row that is still in the list afterwards comes back.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -48,6 +48,7 @@ const actions = computed(() => (['left', 'right'] as const).flatMap((side) => (p
 /** This one was asked for and is not answered yet. */
 const busy = ref<Side>()
 let here = true
+let endPull: (() => void) | undefined
 
 const mirrored = (): boolean => getComputedStyle(face.value!).direction === 'rtl'
 const turned = (side: Side): Side => (mirrored() ? (side === 'left' ? 'right' : 'left') : side)
@@ -68,7 +69,7 @@ async function show(way: Way | undefined, far: boolean): Promise<void> {
 
 function onPointerdown(event: PointerEvent): void {
   if (event.pointerType === 'mouse' || open.value || busy.value) return
-  swipe(event, face.value!, actions.value.map(({ side }) => turned(side)), (way) => void act(turned(way as Side), true), (way, far) => void show(way, far))
+  endPull = swipe(event, face.value!, actions.value.map(({ side }) => turned(side)), (way) => void act(turned(way as Side), true), (way, far) => void show(way, far))
 }
 
 /** `pulled`: by a finger, so it leaves the way it was going, and its ground says what was done. A Button only takes it away. */
@@ -108,7 +109,12 @@ function focusOn(side: Side): (answered?: boolean) => void {
     const before = document.activeElement
     back()
     const now = document.activeElement
-    if (now !== before) now?.closest('.ui-swipe-row')?.querySelector<HTMLElement>(`.ui-swipe-row__action[data-side="${side}"]`)?.focus()
+    if (now === before) return
+    const next = now?.closest('.ui-swipe-row')
+    const same = next?.querySelector<HTMLElement>(`.ui-swipe-row__action[data-side="${side}"]`)
+    same?.focus()
+    // Put away they take no focus: then the way to them.
+    if (document.activeElement !== same) next?.querySelector<HTMLElement>('[data-swipe-more]')?.focus()
   }
 }
 
@@ -117,28 +123,14 @@ const press = (event: MouseEvent, side: Side): void => {
   if (event.detail < 2) void act(side)
 }
 
-// ---- The Buttons at the end of the row, on a phone ----
+// ---- The line below the row, on a phone ----
 
-function onFocusin(event: FocusEvent): void {
-  // With the keys or a screen reader the Buttons are reached one after the other: they come out for it.
-  if (!matchMedia('(hover: hover)').matches && (event.target as Element).matches('.ui-swipe-row__action:focus-visible')) open.value = true
-}
-const onFocusout = (event: FocusEvent): void => {
-  if (event.relatedTarget !== null && !row.value?.contains(event.relatedTarget as Node)) putAway()
-}
 /** Not while one of them waits for its answer. */
 const putAway = (): void => {
   if (!busy.value) open.value = false
 }
-/** A press on the row while its Buttons are out puts them away and opens nothing; by key or a screen reader the link is meant. */
-function onClick(event: MouseEvent): void {
-  if (!open.value || (event.target as Element).closest('.ui-swipe-row__end')) return
-  if (event.detail === 0) return void (open.value = false)
-  event.preventDefault()
-  event.stopPropagation()
-  open.value = false
-}
-const outside = (event: PointerEvent): void => {
+/** With the click, not when the finger comes down: the rows below move up, and it would land on another one. */
+const outside = (event: MouseEvent): void => {
   if (!row.value?.contains(event.target as Node)) putAway()
 }
 function onEscape(event: KeyboardEvent): void {
@@ -147,28 +139,29 @@ function onEscape(event: KeyboardEvent): void {
   open.value = false
   row.value?.querySelector<HTMLElement>('[data-swipe-more]')?.focus()
 }
-onMounted(() => window.addEventListener('pointerdown', outside, true))
+onMounted(() => window.addEventListener('click', outside, true))
 onBeforeUnmount(() => {
   here = false
-  window.removeEventListener('pointerdown', outside, true)
+  endPull?.()
+  window.removeEventListener('click', outside, true)
 })
 </script>
 
 <template>
-  <li ref="row" class="ui-swipe-row" :data-open="open || undefined" :style="{ '--_n': actions.length }" @focusin="onFocusin" @focusout="onFocusout" @keydown.esc="onEscape">
+  <li ref="row" class="ui-swipe-row" :data-open="open || undefined" @keydown.esc="onEscape">
     <template v-for="{ side, label: word, icon, tone } in actions" :key="side">
       <span class="ui-swipe-row__ground" :data-for="side" :data-tone="tone" aria-hidden="true">
         <span class="ui-swipe-row__sign"><Icon :name="icon" /><Icon v-if="busy === side" name="loader-circle" busy /></span><span class="ui-swipe-row__says">{{ word }}</span>
       </span>
     </template>
-    <div ref="face" class="ui-swipe-row__face" @pointerdown="onPointerdown" @click.capture="onClick">
+    <div ref="face" class="ui-swipe-row__face" @pointerdown="onPointerdown">
       <div class="ui-swipe-row__content"><slot /></div>
-      <div class="ui-swipe-row__end">
-        <div class="ui-swipe-row__last">
-          <div v-if="slots.end" class="ui-swipe-row__when"><slot name="end" /></div>
-          <Button v-if="actions.length > 0" variant="ghost" size="sm" class="ui-swipe-row__more" :label="t('ui.actionsFor', { row: label })" :aria-expanded="open" data-swipe-more @click="open ? putAway() : (open = true)"><template #icon><Icon name="ellipsis" /></template></Button>
-        </div>
-        <div v-if="actions.length > 0" class="ui-swipe-row__actions" role="group" :aria-label="t('ui.actionsFor', { row: label })">
+      <div v-if="slots.end || actions.length > 0" class="ui-swipe-row__end">
+        <div v-if="slots.end" class="ui-swipe-row__when"><slot name="end" /></div>
+        <Button v-if="actions.length > 0" variant="ghost" size="sm" class="ui-swipe-row__more" :label="t('ui.actionsFor', { row: label })" :aria-expanded="open" data-swipe-more @click="open ? putAway() : (open = true)"><template #icon><Icon name="ellipsis" /></template></Button>
+      </div>
+      <div v-if="actions.length > 0" class="ui-swipe-row__actions" role="group" :aria-label="t('ui.actionsFor', { row: label })">
+        <div class="ui-swipe-row__line">
           <Button v-for="{ side, label: word, icon, tone, action } in actions" :key="side" variant="ghost" size="sm" class="ui-swipe-row__action" :data-side="side" :data-tone="tone" :data-action="action" :label="word" :loading="busy === side" :disabled="busy !== undefined && busy !== side" @click="press($event, side)">
             <template #icon><Icon :name="icon" /><span class="ui-swipe-row__word" aria-hidden="true">{{ word }}</span></template>
           </Button>
@@ -188,22 +181,22 @@ onBeforeUnmount(() => {
 .ui-swipe-row__face {
   position: relative;
   z-index: 1;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--ui-space-2);
+  column-gap: var(--ui-space-2);
   min-height: var(--ui-touch-min);
   padding: var(--ui-space-3);
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   transition: translate var(--ui-duration-move) var(--ui-ease);
 }
 :is([data-side], [data-gone]) > .ui-swipe-row__face { background: var(--ui-swipe-row-ground, var(--ui-surface)); }
 [data-gone][data-side="right"] > .ui-swipe-row__face { translate: calc(var(--_side) * 100%) 0; }
 [data-gone][data-side="left"] > .ui-swipe-row__face { translate: calc(var(--_side) * -100%) 0; }
-.ui-swipe-row__content { flex: 1; min-width: 0; }
+.ui-swipe-row__content { min-width: 0; }
 /* On a phone the time and "..." stand one above the other: the words get the width. */
-.ui-swipe-row__end { display: flex; flex: none; align-self: stretch; }
-.ui-swipe-row__last { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; transition: translate var(--ui-duration-move) var(--ui-ease); }
-.ui-swipe-row__last:has(> .ui-swipe-row__when) { justify-content: space-between; }
+.ui-swipe-row__end { grid-area: 1 / 2; display: flex; flex-direction: column; align-items: flex-end; align-self: stretch; justify-content: center; }
+.ui-swipe-row__end:has(> .ui-swipe-row__when) { justify-content: space-between; }
 
 /* What it says while it is pulled: a quiet sign until it is far enough, then its colour and its word. A word
    that comes earlier is cut in two by the row. */
@@ -244,41 +237,42 @@ onBeforeUnmount(() => {
   [data-far="true"] > .ui-swipe-row__ground[data-tone] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
 }
 
-/* On a phone "..." makes room for them at the end of the row: whom it is about stays in sight. */
-.ui-swipe-row__actions { --_w: 5rem; position: absolute; inset-block: 0; inset-inline-end: 0; display: flex; opacity: 0; pointer-events: none; transition: opacity var(--ui-duration-fast) var(--ui-ease-out); }
-[data-open] .ui-swipe-row__actions { opacity: 1; pointer-events: auto; }
-[data-open] .ui-swipe-row__last { translate: calc(var(--_side) * var(--_n) * -5rem) 0; }
-/* What they cover of the words fades out before it. */
-[data-open] .ui-swipe-row__content { mask-image: linear-gradient(calc(var(--_side) * 90deg), black calc(100% - var(--_n) * 5rem - var(--ui-space-6)), transparent calc(100% - var(--_n) * 5rem)); }
-.ui-swipe-row__action.ui-button { flex-direction: column; gap: var(--ui-space-1); width: var(--_w); height: 100%; padding: 0 var(--ui-space-1); border-radius: 0; }
-/* The word breaks before it leaves its Button, and the ring is seen on every ground. */
-.ui-swipe-row__word { max-width: 100%; line-height: var(--ui-leading-tight); overflow-wrap: anywhere; text-align: center; white-space: normal; hyphens: auto; }
-.ui-swipe-row__action.ui-button:focus-visible { outline-color: currentColor; outline-offset: calc(-1 * var(--ui-space-1)); }
+/* On a phone "..." opens a line for them below the row: no word of it is covered while one decides. Closed they are
+   out of reach for the keys as well. */
+.ui-swipe-row__actions { grid-column: 1 / -1; display: grid; grid-template-rows: 0fr; visibility: hidden; margin: 0 calc(-1 * var(--ui-space-1)); transition: grid-template-rows var(--ui-duration) var(--ui-ease); }
+[data-open] .ui-swipe-row__actions { grid-template-rows: 1fr; visibility: visible; }
+/* Room for the ring of the focus on every side. */
+.ui-swipe-row__line { display: flex; justify-content: flex-end; gap: var(--ui-space-2); min-height: 0; padding: 0 var(--ui-space-1); overflow: clip; }
+[data-open] .ui-swipe-row__line { padding-block: var(--ui-space-3) var(--ui-space-1); }
+.ui-swipe-row__action.ui-button { flex: 0 1 12rem; gap: var(--ui-space-2); min-width: 0; height: auto; min-height: var(--ui-touch-min); padding: var(--ui-space-1) var(--ui-space-3); }
+/* A long word breaks before it leaves its Button. */
+.ui-swipe-row__word { min-width: 0; line-height: var(--ui-leading-tight); overflow-wrap: anywhere; white-space: normal; hyphens: auto; }
+/* They say the word that stands there. */
+.ui-swipe-row__action > :deep(.ui-tooltip) { display: none; }
 .ui-swipe-row__action[data-tone="primary"].ui-button { background: var(--ui-primary); color: var(--ui-on-primary); }
-.ui-swipe-row__action[data-tone="danger"].ui-button { background: var(--ui-danger-fill); color: var(--ui-on-danger-fill); }
-.ui-swipe-row__action[data-tone="neutral"].ui-button { background: var(--ui-muted); color: var(--ui-surface); }
+.ui-swipe-row__action[data-tone="danger"].ui-button { background: var(--ui-danger-soft); color: var(--ui-on-danger-soft); }
+.ui-swipe-row__action[data-tone="neutral"].ui-button { background: var(--ui-surface-2); color: var(--ui-ink); }
 .ui-swipe-row__more { margin: calc(-1 * var(--ui-space-2)); }
 
 /* Under a mouse they stand where the time was, with their words where the row has room for them. */
 @media (hover: hover) {
-  .ui-swipe-row__more { display: none; }
-  .ui-swipe-row__end { display: grid; }
-  .ui-swipe-row__end > * { grid-area: 1 / 1; justify-self: end; }
-  .ui-swipe-row__when { transition: opacity var(--ui-duration-fast) var(--ui-ease-out); }
-  .ui-swipe-row__actions { position: static; align-self: center; margin-block: calc(-1 * var(--ui-space-2)); margin-inline-end: calc(-1 * var(--ui-space-1)); }
-  .ui-swipe-row__action.ui-button { flex-direction: row; gap: var(--ui-space-2); width: var(--ui-control-h-sm); height: var(--ui-control-h-sm); padding: 0; border-radius: var(--ui-radius-button); }
-  .ui-swipe-row__action.ui-button:focus-visible { outline-color: var(--ui-focus); outline-offset: -2px; }
-  .ui-swipe-row__action[data-tone].ui-button { background: none; color: var(--ui-ink-2); }
-  .ui-swipe-row__action[data-tone].ui-button:hover { background: var(--ui-surface-3); color: var(--ui-ink); }
-  .ui-swipe-row__action[data-tone="danger"].ui-button:hover { background: var(--ui-danger-soft); color: var(--ui-on-danger-soft); }
-  .ui-swipe-row__word { display: none; }
-  .ui-swipe-row:is(:hover, :has(.ui-swipe-row__action:focus-visible), :has([aria-busy="true"])) .ui-swipe-row__actions { opacity: 1; pointer-events: auto; }
-  .ui-swipe-row:is(:hover, :has(.ui-swipe-row__action:focus-visible), :has([aria-busy="true"])) .ui-swipe-row__when { opacity: 0; }
+  /* A laptop that is touched as well keeps the way for the finger. */
+  @media not (any-pointer: coarse) { .ui-swipe-row__more { display: none; } }
+  .ui-swipe-row__end { transition: opacity var(--ui-duration-fast) var(--ui-ease-out); }
+  .ui-swipe-row:not([data-open]) .ui-swipe-row__actions { grid-area: 1 / 2; z-index: 1; display: flex; justify-self: end; max-width: 40cqi; margin-block: calc(-1 * var(--ui-space-2)); margin-inline: 0 calc(-1 * var(--ui-space-1)); visibility: visible; opacity: 0; pointer-events: none; transition: opacity var(--ui-duration-fast) var(--ui-ease-out); }
+  .ui-swipe-row:not([data-open]) .ui-swipe-row__line { gap: 0; padding: 0; overflow: visible; }
+  .ui-swipe-row:not([data-open]) .ui-swipe-row__action.ui-button { flex: none; width: var(--ui-control-h-sm); min-height: var(--ui-control-h-sm); padding: 0; background: none; color: var(--ui-ink-2); }
+  .ui-swipe-row:not([data-open]) .ui-swipe-row__action.ui-button:focus-visible { outline-offset: -2px; }
+  .ui-swipe-row:not([data-open]) .ui-swipe-row__action.ui-button:hover { background: var(--ui-surface-3); color: var(--ui-ink); }
+  .ui-swipe-row:not([data-open]) .ui-swipe-row__action[data-tone="danger"].ui-button:is(:hover, :focus-visible) { background: var(--ui-danger-soft); color: var(--ui-on-danger-soft); }
+  .ui-swipe-row:not([data-open]) .ui-swipe-row__word { display: none; }
+  .ui-swipe-row:not([data-open]) .ui-swipe-row__action > :deep(.ui-tooltip) { display: contents; }
+  .ui-swipe-row:not([data-open]):is(:hover, :has(.ui-swipe-row__action:focus-visible), :has([aria-busy="true"])) .ui-swipe-row__actions { opacity: 1; pointer-events: auto; }
+  .ui-swipe-row:not([data-open]):is(:hover, :has(.ui-swipe-row__action:focus-visible), :has([aria-busy="true"])) .ui-swipe-row__end { opacity: 0; }
   @container ui-swipe-row (min-width: 30rem) {
-    .ui-swipe-row__action.ui-button { width: auto; padding-inline: var(--ui-space-2); }
-    .ui-swipe-row__word { display: inline; white-space: nowrap; }
-    /* It says the word that stands there. */
-    .ui-swipe-row__action > :deep(.ui-tooltip) { display: none; }
+    .ui-swipe-row:not([data-open]) .ui-swipe-row__action.ui-button { flex: 0 1 auto; width: auto; padding-inline: var(--ui-space-2); }
+    .ui-swipe-row:not([data-open]) .ui-swipe-row__word { display: inline; }
+    .ui-swipe-row:not([data-open]) .ui-swipe-row__action > :deep(.ui-tooltip) { display: none; }
   }
 }
 </style>
