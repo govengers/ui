@@ -121,6 +121,9 @@
      the top bar, up in the tabs of a phone. Up to the edge it is a tab cut out of the bar, open to the page. */
   --ui-nav-drop: 0px;
   /* The number at the bell in that bar: what waits for the person has to stand out from its ground (3:1). */
+  /* The icon of an area in a column of names: `inline-flex`, or `none` for a look that sets the names alone. Under it, on
+     the folded rail and in the tabs of a phone, a name keeps its icon. */
+  --ui-sidebar-icon: inline-flex;
   --ui-nav-signal: var(--ui-accent);
   --ui-on-nav-signal: var(--ui-on-accent);
   /* The line between the navigation and the page. */

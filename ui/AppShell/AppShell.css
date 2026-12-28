@@ -130,6 +130,7 @@
   --ui-nav-list-current: var(--ui-sidebar-current);
   --ui-nav-list-on-current: var(--ui-on-sidebar-current);
   --ui-nav-list-shadow: var(--ui-sidebar-shadow);
+  --ui-nav-list-icon: var(--ui-sidebar-icon);
   grid-area: side;
   position: sticky;
   top: var(--_bar);

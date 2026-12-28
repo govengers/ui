@@ -95,7 +95,8 @@ const account: Account = { name: 'Jana Behrens', detail: 'Sales', menu: [{ label
 | `top` | brand, areas, person in one bar on the page's edges; what has no room is under More | the same | top bar and tabs |
 | `tiles` | a bar over a column of large icons | the same | top bar and tabs |
 
-In `bar` and `sidebar` the person can fold the column at its edge: names under icons as on a tablet, and
+In `bar` and `sidebar` a look can leave the icons out of the open column (`--ui-sidebar-icon: none`, as `neutral` does); folded, on a
+tablet and on a phone they are there. In both the person can fold the column at its edge: names under icons as on a tablet, and
 the room goes to the page. The `navList` is away while it is folded; the dock keeps its place.
 
 ## Events

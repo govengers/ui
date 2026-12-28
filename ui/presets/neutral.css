@@ -13,7 +13,8 @@
   --ui-font-mono: "Commit Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   --ui-tracking-display: -0.015em;
 
-  /* One ground for everything that lies there. In the dark the sheet is graphite, lit against the darker column beside it. */
+  /* One ground for everything that lies there, the areas at the side too: a line parts them from the page. In the
+     dark the sheet is graphite. */
   --ui-bg: light-dark(#ffffff, #1f1f1f);
   --ui-surface: light-dark(#ffffff, #1f1f1f);
   --ui-surface-2: light-dark(#f0f0f0, #313131);
@@ -26,14 +27,16 @@
   --ui-bare: var(--ui-bg);
   --ui-on-bare: var(--ui-ink);
 
-  --ui-nav: light-dark(#f0f0f0, #151515);
+  /* The areas are a list of contents, printed names without signs. */
+  --ui-nav: var(--ui-bg);
+  --ui-sidebar-icon: none;
   --ui-on-nav: light-dark(#404040, #c4c4c4);
   --ui-nav-muted: light-dark(#5c5c5c, #9c9c9c);
-  --ui-nav-hover: light-dark(#e4e4e4, #242424);
+  --ui-nav-hover: var(--ui-surface-2);
   /* Where one stands is written with the pen, without a plate. */
   --ui-nav-current: transparent;
   --ui-on-nav-current: var(--ui-accent);
-  --ui-nav-line: transparent;
+  --ui-nav-line: var(--ui-border);
   --ui-nav-weight: 700;
   --ui-nav-count: transparent;
 
@@ -55,9 +58,10 @@
   --ui-on-accent: light-dark(#ffffff, #10172b);
   --ui-accent-soft: light-dark(#e1e8fc, #263358);
   --ui-on-accent-soft: light-dark(#16369f, #cfddff);
-  /* What one presses without a box around it is a word in blue, like a link. */
+  /* What one presses without a box around it is a word in blue, like a link; so is the name that opens a row. */
   --ui-button-word: var(--ui-link);
   --ui-button-word-hover: var(--ui-link-hover);
+  --ui-link-name: var(--ui-button-word);
   --ui-focus: light-dark(#1a43c8, #93b4ff);
   --ui-selected: light-dark(#e3e9fb, #29324b);
   --ui-primary: light-dark(#1a43c8, #3a62ea);

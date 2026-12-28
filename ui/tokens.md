@@ -209,6 +209,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-nav-radius`, `--ui-nav-inset`, `--ui-nav-shadow`, `--ui-tabbar-shadow`, `--ui-nav-weight` | an entry's shape, distance to the edge, what the current one adds, also in a phone's tabs |
 | `--ui-sidebar-current`, `--ui-on-sidebar-current`, `--ui-sidebar-shadow` | the current one in a column, where the mark is else the rule under a top bar |
 | `--ui-nav-drop`, `--ui-nav-edge` | how far the current mark goes on toward the page, the line between: `0px` and `--ui-bg` open it |
+| `--ui-sidebar-icon` | the icon of an area in a column: `inline-flex`, or `none` for names alone; the folded rail and a phone keep it |
 | `--ui-nav-count`, `--ui-on-nav-count`, `--ui-nav-signal`, `--ui-on-nav-signal` | the number at an entry, at the bell |
 | `--ui-chrome-edge` | the line under a top bar on the chrome |
 | `--ui-nav-corner` | corners of the page where it meets a bar, a column or a phone's tabs |

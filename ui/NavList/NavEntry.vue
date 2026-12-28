@@ -48,7 +48,7 @@ const more = computed(() => [cut.value ? props.label : '', slots.trail ? '' : pr
     :aria-current="current"
   >
     <span v-if="current" class="ui-nav-entry__mark" data-nav-mark aria-hidden="true" />
-    <span v-if="icon || $slots.lead" class="ui-nav-entry__lead"><slot name="lead"><Icon :name="icon!" /></slot></span>
+    <span v-if="icon || $slots.lead" class="ui-nav-entry__lead" :data-icon="$slots.lead ? undefined : ''"><slot name="lead"><Icon :name="icon!" /></slot></span>
     <span ref="name" class="ui-nav-entry__label" :data-text="label">{{ label }}</span>
     <!-- The weight says it to the eye alone. -->
     <span v-if="unread" class="ui-visually-hidden">{{ t('ui.unread') }}</span>
@@ -136,6 +136,8 @@ const more = computed(() => [cut.value ? props.label : '', slots.trail ? '' : pr
 }
 
 .ui-nav-entry__lead { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: var(--ui-icon-md); }
+/* A look may set the names of a column alone; a face or a mark of its own stays. */
+.ui-nav-entry[data-shape="row"] > .ui-nav-entry__lead[data-icon] { display: var(--ui-nav-list-icon, inline-flex); }
 .ui-nav-entry__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* No tooltip comes under a finger: in a list a long name gets a second line there. */
 @media (pointer: coarse) { :where(.ui-nav-list) .ui-nav-entry[data-shape="row"] > .ui-nav-entry__label { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; padding-block: var(--ui-space-1); white-space: normal; overflow-wrap: anywhere; line-height: var(--ui-leading-tight); } }
