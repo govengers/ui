@@ -4,6 +4,7 @@
 import { afterEach, expect, test } from 'bun:test'
 import { defineComponent, h, type Component } from 'vue'
 import { mount, settle, type Mounted } from '../../scripts/test/mount'
+import { TestResizeObserver } from '../../scripts/test/resize'
 import Page from '../Page/Page.vue'
 import PageHeader, { type PageAction } from './PageHeader.vue'
 
@@ -119,6 +120,19 @@ test('when not even the primary one fits beside the title, they take a row of th
   const narrow = await wide(210, { actions: actions.slice(0, 2) })
   expect(narrow.querySelector('.ui-page-header__actions')!.hasAttribute('data-below')).toBe(true)
   expect(row(narrow)).toEqual(['Edit', 'Approve'])
+})
+
+test('they come back beside the title when there is room again', async () => {
+  let room = 150
+  const root = await wide(room, { actions: actions.slice(0, 1) })
+  const actionsOf = root.querySelector('.ui-page-header__actions')!
+  // In a row of its own the primary Button is as wide as the page.
+  Element.prototype.getBoundingClientRect = function () { return { width: this.matches('[data-below] [data-fit="primary"]') ? room : 100, height: 40 } as DOMRect }
+  Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => room })
+  const turn = async (width: number) => { room = width; TestResizeObserver.last!.report(); await settle(); return actionsOf.hasAttribute('data-below') }
+  expect(await turn(150)).toBe(true)
+  expect(await turn(700)).toBe(false)
+  expect(await turn(150)).toBe(true)
 })
 
 test('an action runs from its Button and from the menu, and its name is in the page once', async () => {

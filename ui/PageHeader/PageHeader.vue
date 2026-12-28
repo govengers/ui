@@ -57,6 +57,7 @@ const row = ref<HTMLElement | null>(null)
 const kept = ref<number>()
 /** Not even the primary one has room beside the title: the actions take a row of their own. */
 const below = ref(false)
+let natural = 0
 const hasPrimary = computed(() => props.actions.some(action => action.primary))
 const always = computed(() => props.actions.some(action => !action.primary && (action.folded || action.danger)))
 const fits = useFit(row, box => {
@@ -67,7 +68,9 @@ const fits = useFit(row, box => {
   const gap = rem / 2
   const own = slots.actions ? width('own') + gap : 0
   const more = width('more')
-  const primary = hasPrimary.value ? [Math.min(width('primary'), box.clientWidth)] : []
+  // In a row of its own it is stretched: what it wants is what it had beside the title.
+  if (!natural || !box.querySelector('[data-below]')) natural = width('primary')
+  const primary = hasPrimary.value ? [Math.min(natural, box.clientWidth)] : []
   const all = { widths: [...primary, ...[...box.querySelectorAll('[data-fit="action"]')].map(widthOf)], gap, more: always.value ? 0 : more }
   const row = box.clientWidth - own - (always.value ? more + gap : 0)
   const beside = row - kept.value - (parseFloat(getComputedStyle(box).columnGap) || 0)
