@@ -56,7 +56,7 @@ Do not load:
 | `authorOf` | `(from: string) => MessageAuthor` | required | `{ name, avatar? }` of a `from` |
 | `label` | `string` | required | the name of the conversation for assistive technology |
 | `me` | `string` | - | the reader's own `from`: their messages lead to the end and are not counted as new |
-| `variant` | `'rows' \| 'turns'` | `'rows'` | `rows`: everybody alike, with picture and name. `turns`: two who talk; a question goes to the top and its answer grows under it |
+| `variant` | `'rows' \| 'turns'` | `'rows'` | `rows`: everybody alike, with picture and name. `turns`: two who talk; a question goes to the top and its answer grows under it, also out of the list: it is read from its first line, and an arrow leads to its end |
 | `newFrom` | `string` | - | the first message that is new to the reader. Keep it while they read, take it away with `read` |
 | `typing` | `readonly string[]` | - | the names of those who write right now |
 | `older` | `'more' \| 'loading' \| 'failed'` | - | whether there are earlier ones; without it the list has its start |

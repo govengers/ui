@@ -3,7 +3,7 @@
 // where the new ones begin, who is typing, older pages upwards and a way back to the end. The line
 // being read never moves by itself (reading.ts), the keys walk the messages (walk.ts), a screen
 // reader hears each message once (said.ts). It holds no messages: it draws what it gets.
-import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue'
+import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, onUpdated, provide, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Banner from '../../Banner/Banner.vue'
 import Button from '../../Button/Button.vue'
@@ -90,7 +90,9 @@ const room = ref<HTMLElement | null>(null)
 const before = ref<HTMLElement | null>(null)
 const after = ref<HTMLElement | null>(null)
 const live = shallowRef<HTMLCollectionOf<Element>>()
-const { atEnd, far, onScroll, toEnd, toRow, toTop } = useReading({ box, content, room, rows: () => (live.value ??= box.value?.getElementsByClassName('ui-message')), settled: () => ask() })
+const { atEnd, far, onScroll, toEnd, toRow, toTop, settle } = useReading({ box, content, room, rows: () => (live.value ??= box.value?.getElementsByClassName('ui-message')), settled: () => ask() })
+// At once, not when the browser has laid it out: where a line goes before another comes it moves the place up, and that would look like a reader.
+onUpdated(settle)
 const { isActive, row, on } = useWalk({ box, edges: { before, after }, current, leave: () => emit('leave') })
 
 /** Under this width of its own, in px, the pictures are small. */
@@ -227,7 +229,7 @@ defineExpose({
   <div class="ui-messages" :data-variant="variant">
     <span ref="before" tabindex="-1" class="ui-messages__edge" />
     <div ref="box" class="ui-messages__box" role="log" aria-live="off" :aria-label="label" :aria-busy="loading || older === 'loading' || undefined" @scroll.passive="onScrolled" v-on="on">
-      <div ref="content" class="ui-messages__content">
+      <div ref="room"><div ref="content" class="ui-messages__content">
         <Banner v-if="error" variant="danger" class="ui-messages__error" data-messages-line>{{ error }}<template #action><Button size="sm" @click="emit('reload')">{{ t('ui.retry') }}</Button></template></Banner>
         <div v-if="loading && messages.length === 0" class="ui-messages__loading">
           <div v-for="(width, index) in ['82%', '38%', '64%', '90%', '46%', '71%']" :key="index" class="ui-messages__ghost">
@@ -253,8 +255,7 @@ defineExpose({
         <div v-else-if="!error" class="ui-messages__empty"><slot name="empty"><EmptyState icon="message-square" :title="t('ui.messagesEmpty')" /></slot></div>
         <slot name="end" />
         <p class="ui-messages__typing"><template v-if="typists"><span class="ui-messages__dots" aria-hidden="true"><span /><span /><span /></span>{{ typists }}</template></p>
-      </div>
-      <div ref="room" />
+      </div></div>
     </div>
     <Transition name="ui-messages-jump">
       <Button v-if="unseen > 0 || far" size="sm" class="ui-messages__jump" :label="unseen > 0 ? undefined : t('ui.jumpToLatest')" @click="jump">

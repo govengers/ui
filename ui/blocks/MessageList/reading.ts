@@ -1,6 +1,7 @@
 // Where the reader is in a list that grows (D98). At the end it goes along with what comes in. Away
 // from the end the line being read keeps its place on the screen, whatever arrives, loads or changes
-// its height above or below it. For any scrolling box: a conversation, a log.
+// its height above or below it. A row that was sent to the top is read from there: what follows it
+// grows down and out of the box, and nobody is taken along. For any scrolling box: a conversation, a log.
 import { onBeforeUnmount, ref, watch, type Ref } from 'vue'
 
 export interface ReadingOptions {
@@ -10,7 +11,7 @@ export interface ReadingOptions {
   content: Ref<HTMLElement | null>
   /** The rows, in the order of the page: `box.getElementsByClassName(...)`. */
   rows: () => HTMLCollectionOf<Element> | undefined
-  /** An empty element after `content`: the room under a row that was sent to the top (`toTop`). */
+  /** The element around `content`: it is made as high as a row that was sent to the top needs to stand there (`toTop`). */
   room?: Ref<HTMLElement | null> | undefined
   /** After something changed its size and the reader's place was put right. */
   settled?: (() => void) | undefined
@@ -37,6 +38,14 @@ function calm(): boolean {
 /** The time in which the way to the end shrinks to a third, in ms: text that streams glides instead of jumping line by line. */
 const glide = 70
 
+/**
+ * So long after the list grew the browser may still put the place back to where the end was before, in ms: Safari scrolls
+ * in a thread of its own, which hears of the new height last.
+ */
+const redrawn = 150
+/** So long after a wheel, a finger, a key or a press in the list a way up is the reader's, in ms. */
+const meant = 1000
+
 /** A row that was sent to the top keeps this share of the box at most; of a longer one the end stays in sight. */
 const tallest = 0.4
 
@@ -52,8 +61,12 @@ export function useReading({ box, content, rows, room, settled }: ReadingOptions
   let before = 0
   /** A finger is on the list: its place is the finger's. */
   let touched = false
+  let settledAt = Number.NEGATIVE_INFINITY
+  let movedAt = Number.NEGATIVE_INFINITY
   /** The row that stands at the top while what follows it grows into the room below. */
   let top: Element | null = null
+  /** The reader is where that row put them. Their own first step ends it. */
+  let sent = false
   /** What stands at the upper edge, the innermost element first, each with its distance to the edge. */
   let line: { element: Element; top: number }[] = []
 
@@ -103,7 +116,8 @@ export function useReading({ box, content, rows, room, settled }: ReadingOptions
   }
 
   function measure(element: HTMLElement): void {
-    far.value = !nearEnd(element.scrollTop, element.scrollHeight, element.clientHeight, element.clientHeight)
+    // Below a row that was sent to the top there may be the rest of an answer, and something to press at its end.
+    far.value = !nearEnd(element.scrollTop, element.scrollHeight, element.clientHeight, element.clientHeight / (sent && !atEnd.value ? 4 : 1))
     lastHeight = element.scrollHeight
   }
 
@@ -130,6 +144,8 @@ export function useReading({ box, content, rows, room, settled }: ReadingOptions
     // Our own step, or one that is known already: the reader did nothing.
     if (by === 0) return measure(element)
     if (atEnd.value && by < 0) {
+      const time = performance.now()
+      if (time - settledAt < redrawn && time - movedAt > meant && -by < element.clientHeight / 2) return stay(element)
       if (nearEnd(element.scrollTop, element.scrollHeight, element.clientHeight, 0.5)) {
         makeRoom()
         return stay(element)
@@ -145,6 +161,7 @@ export function useReading({ box, content, rows, room, settled }: ReadingOptions
       || (frame !== 0 && by > 0)
       // The list became shorter or its box higher: what is left ends where the reader is.
       || nearEnd(element.scrollTop, element.scrollHeight, element.clientHeight, 0.5)
+    sent = false
     lastTop = element.scrollTop
     measure(element)
     if (atEnd.value) return
@@ -162,23 +179,39 @@ export function useReading({ box, content, rows, room, settled }: ReadingOptions
 
   /** To the end at once: opening, sending, Jump to latest. */
   function toEnd(): void {
+    sent = false
+    arrive()
+  }
+
+  /** Where the list goes by itself: to the end, or no further than the row that was sent to the top. */
+  function goal(element: HTMLElement): number {
+    const end = element.scrollHeight - element.clientHeight
+    return sent && top?.isConnected ? Math.min(end, element.scrollTop + standsAt(element, top)) : end
+  }
+
+  function arrive(): void {
     stop()
     atEnd.value = true
     far.value = false
     const element = box.value
     if (!element) return
-    element.scrollTop = element.scrollHeight - element.clientHeight
+    element.scrollTop = goal(element)
     // A frame fires one scroll event: a reader's step up in the same frame has to be compared with this place.
     lastTop = element.scrollTop
     lastHeight = element.scrollHeight
+    // More than the box holds already: the rest is below, and this line is held from now on.
+    if (nearEnd(lastTop, lastHeight, element.clientHeight, 1)) return
+    atEnd.value = false
+    measure(element)
+    remember()
   }
 
-  /** Down to the end in a glide that takes up whatever is added meanwhile. */
+  /** Down to there in a glide that takes up whatever is added meanwhile. */
   function along(): void {
     const element = box.value
     if (!element || frame !== 0) return
     // More than a screen at once is no longer a movement anybody can follow with the eye.
-    if (calm() || element.scrollHeight - element.clientHeight - element.scrollTop > element.clientHeight) return toEnd()
+    if (calm() || goal(element) - element.scrollTop > element.clientHeight) return arrive()
     before = performance.now()
     frame = requestAnimationFrame(step)
   }
@@ -189,8 +222,8 @@ export function useReading({ box, content, rows, room, settled }: ReadingOptions
     if (!element || !atEnd.value) return
     // The reader went up in this very frame, before its scroll event.
     if (element.scrollTop < lastTop - 1) return void onScroll()
-    const left = element.scrollHeight - element.clientHeight - element.scrollTop
-    if (left <= 1) return toEnd()
+    const left = goal(element) - element.scrollTop
+    if (left <= 1) return arrive()
     if (!touched) {
       element.scrollTop += Math.max(1, left * (1 - Math.exp((before - time) / glide)))
       lastTop = element.scrollTop
@@ -199,20 +232,28 @@ export function useReading({ box, content, rows, room, settled }: ReadingOptions
     frame = requestAnimationFrame(step)
   }
 
-  /** The room under the last row: as much as the row at the top needs to stand there, less with every line that follows it. */
+  /** How far the box has to go for a row to stand at its top; of one that is too long the end stays in sight. */
+  function standsAt(element: HTMLElement, row: Element): number {
+    const rect = row.getBoundingClientRect()
+    return rect.top - element.getBoundingClientRect().top - element.clientTop + Math.max(0, rect.height - element.clientHeight * tallest)
+  }
+
+  /**
+   * The list is at least as high as the row at the top needs to stand there. What follows it grows into that height, and
+   * what gets shorter for a moment while it is drawn anew takes nothing away: the browser has no reason to move anybody.
+   */
   function makeRoom(): void {
     const element = box.value
     const spare = room?.value
     if (!element || !spare || !content.value) return
-    if (!top?.isConnected) return void (spare.style.height = '')
-    const row = top.getBoundingClientRect()
-    const hidden = Math.max(0, row.height - element.clientHeight * tallest)
-    spare.style.height = `${Math.max(0, Math.floor(element.clientHeight - (content.value.getBoundingClientRect().bottom - row.top - hidden)))}px`
+    if (!top?.isConnected) return void (spare.style.minHeight = '')
+    spare.style.minHeight = `${Math.floor(element.scrollTop + standsAt(element, top) + element.clientHeight)}px`
   }
 
   /** Sends a row to the top: the question, under which the answer grows without moving anything. */
   function toTop(row: Element | null): void {
     top = row
+    sent = true
     makeRoom()
     atEnd.value = true
     // What stood at the end may have gone with the question, and the browser moved the place up with it: that was no reader.
@@ -224,6 +265,7 @@ export function useReading({ box, content, rows, room, settled }: ReadingOptions
   function settle(): void {
     const element = box.value
     if (!element) return
+    settledAt = performance.now()
     makeRoom()
     if (atEnd.value && element.scrollTop < lastTop) stay(element)
     if (!atEnd.value) {
@@ -231,13 +273,16 @@ export function useReading({ box, content, rows, room, settled }: ReadingOptions
       remember()
       // What is left is no longer than the box: the end came to the reader.
       if (nearEnd(element.scrollTop, element.scrollHeight, element.clientHeight, 1)) atEnd.value = true
-    } else if (nearEnd(element.scrollTop, element.scrollHeight, element.clientHeight, 1)) toEnd()
+    } else if (goal(element) - element.scrollTop <= 1) arrive()
     else along()
     measure(element)
   }
 
   function onTouch(event: TouchEvent): void {
     touched = event.type === 'touchstart'
+  }
+  function onMove(): void {
+    movedAt = performance.now()
   }
 
   let size = 0
@@ -249,7 +294,7 @@ export function useReading({ box, content, rows, room, settled }: ReadingOptions
       size = element.clientHeight
       if (resized && atEnd.value) {
         makeRoom()
-        toEnd()
+        arrive()
       } else settle()
       settled?.()
     })
@@ -257,10 +302,12 @@ export function useReading({ box, content, rows, room, settled }: ReadingOptions
     observer.observe(element)
     observer.observe(inner)
     for (const type of ['touchstart', 'touchend', 'touchcancel'] as const) element.addEventListener(type, onTouch, { passive: true })
+    for (const type of ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const) element.addEventListener(type, onMove, { passive: true })
     onCleanup(() => {
       observer.disconnect()
       stop()
       for (const type of ['touchstart', 'touchend', 'touchcancel'] as const) element.removeEventListener(type, onTouch)
+      for (const type of ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const) element.removeEventListener(type, onMove)
     })
   }, { flush: 'post', immediate: true })
   onBeforeUnmount(stop)
@@ -270,6 +317,7 @@ export function useReading({ box, content, rows, room, settled }: ReadingOptions
     const element = box.value
     if (!element) return
     stop()
+    sent = false
     const offset = row.getBoundingClientRect().top - element.getBoundingClientRect().top - element.clientHeight * share
     element.scrollTop += offset
     lastTop = element.scrollTop

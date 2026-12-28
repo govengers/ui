@@ -40,7 +40,8 @@ function layout(view: Mounted) {
   const element = box(view)
   let top = 0
   const above = new Map<string, number>()
-  const height = () => [...element.querySelectorAll<HTMLElement>('[data-message]')].reduce((sum, item) => sum + 100 + (above.get(item.dataset['message']!) ?? 0), 0)
+  const room = () => Number.parseFloat((element.firstElementChild as HTMLElement).style.minHeight) || 0
+  const height = () => Math.max(room(), [...element.querySelectorAll<HTMLElement>('[data-message]')].reduce((sum, item) => sum + 100 + (above.get(item.dataset['message']!) ?? 0), 0))
   const offset = (wanted: Element) => {
     let sum = 0
     for (const item of element.querySelectorAll<HTMLElement>('[data-message]')) {
@@ -63,8 +64,10 @@ function layout(view: Mounted) {
   return {
     above, place,
     get top() { return top },
-    /** The reader scrolls; the browser tells once per frame. */
+    /** The place is another one; the browser tells once per frame. */
     scroll(to: number) { element.scrollTop = to; element.dispatchEvent(new Event('scroll')) },
+    /** The reader's own way there. */
+    wheel(to: number) { element.dispatchEvent(new Event('wheel')); element.scrollTop = to; element.dispatchEvent(new Event('scroll')) },
     /** The browser laid out and tells the observer, then the scroll the list made. */
     report() { TestResizeObserver.last?.report(); element.dispatchEvent(new Event('scroll')) },
   }
@@ -140,7 +143,7 @@ test('a reader at the end goes along, also when something there gets shorter, 1 
     screen.scroll(1700)
     await frames(60)
 
-    screen.scroll(1699)
+    screen.wheel(1699)
     list.value = [...list.value, say('m41', 'bo')]
     await nextTick(); await nextTick()
     screen.report()
@@ -200,6 +203,50 @@ test('what gives way to a question of one\'s own, and moves the place up with it
   list.value = [...list.value, say('m22', 'bo')]
   await settle()
   expect(jump(view)).toBeNull()
+})
+
+test('a question is read from the top: an answer longer than the list goes on below, and an arrow leads there', async () => {
+  const { view, list } = await mountList(many(1, 6), { variant: 'turns' })
+  const screen = layout(view)
+  screen.report()
+  list.value = [...list.value, say('m7', 'ines')]
+  await settle()
+  await new Promise((resolve) => setTimeout(resolve, 700)) // it glides there
+  expect(screen.place('m7')).toBe(0)
+  list.value = [...list.value, say('m8', 'bo', { streaming: true })]
+  await settle()
+  screen.report()
+  expect(screen.place('m7')).toBe(0)
+  expect(jump(view)).toBeNull()
+  screen.above.set('m8', 500) // the text grows
+  screen.report()
+  await settle()
+  expect(screen.place('m7')).toBe(0)
+  expect(jump(view)?.getAttribute('aria-label')).toBe('Jump to latest')
+  jump(view)?.click()
+  await settle()
+  expect(screen.place('m8')).toBe(300)
+})
+
+test('Safari puts the place back to where the end was before, a moment after the list grew: that is no reader, one with a wheel is', async () => {
+  const { view, list } = await mountList(many(1, 20))
+  const screen = layout(view)
+  screen.report()
+  screen.scroll(1600)
+  screen.above.set('m20', 3)
+  screen.report()
+  screen.scroll(1602)
+  screen.scroll(1600)
+  expect(screen.top).toBe(1602)
+  list.value = [...list.value, say('m21', 'bo')]
+  await settle()
+  expect(jump(view)).toBeNull()
+
+  screen.report()
+  screen.wheel(screen.top - 2)
+  list.value = [...list.value, say('m22', 'bo')]
+  await settle()
+  expect(jump(view)?.textContent).toContain('1 new message')
 })
 
 test('one stop of the Tab key: the arrows walk, Tab goes through one message and on past the list', async () => {
@@ -366,7 +413,7 @@ test('the first words in an empty conversation are said, and the first question 
   await settle()
   screen.report()
   // The room under it: the answer grows into it, and the question stays where it is.
-  expect((box(asked.view).lastElementChild as HTMLElement).style.height).toBe('400px')
+  expect((box(asked.view).firstElementChild as HTMLElement).style.minHeight).toBe('400px')
 })
 
 test('a conversation that is opened is not read out, however short it is', async () => {
