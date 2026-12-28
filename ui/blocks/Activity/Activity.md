@@ -94,7 +94,7 @@ Do not load:
 | `mark` | `{ entry }` | in place of the face, the icon or the dot |
 | `text` | `{ entry }` | how what was said is drawn: a MarkdownView |
 | `detail` | `{ entry }` | what is folded behind an entry with a `detail`: a diff, a table |
-| `end` | `{ entry }` | after the time: a Menu on one's own comment |
+| `end` | `{ entry }` | after the time: a Menu on one's own comment, a ghost Button `size="sm"`. It makes the row no higher; in a narrow pane it stands under the time |
 | `empty` | none | in place of the sentence when nothing has happened yet |
 
 ## Motion
