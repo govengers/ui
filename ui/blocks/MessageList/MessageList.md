@@ -91,7 +91,7 @@ It fills the height of its place and scrolls inside: give it a column with a hei
 | `older` | none | one screen before the first message, once per page, or by hand after a failure |
 | `reload` | none | Try again beside `error` |
 | `read` | none | Mark read, on the line of the new ones |
-| `seen` | `id` | the end of the list has stood in front of the reader for a second, on the screen and in a window that is visible: mark the newest one read at the server |
+| `seen` | `id` | the end of the list has stood in front of the reader for a second, on the screen and in a window that is visible: mark the newest one read at the server. One that is still written (`streaming`) counts once it is whole |
 | `retry` | `id` | Send again under a refused message: send it with the same `id` |
 | `recall` | `id` | Edit under a refused message: back into the composer. The Button is there only when the page listens |
 | `leave` | none | Escape on a message: the focus belongs to the composer |

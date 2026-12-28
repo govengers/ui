@@ -168,6 +168,8 @@ watch([() => props.messages.slice(), () => props.loading], async ([messages], [,
 watch(atEnd, (there) => { if (there) unseen.value = 0 })
 
 // Seen: the newest one, a second in front of somebody. A list in a tab that is not shown, or further down the page, is in front of nobody.
+// One that is still written is seen once it is whole.
+const whole = computed(() => { const newest = props.messages.at(-1); return newest?.streaming === true ? undefined : newest?.id })
 /** So much of the newest may be out of sight, in px: its lower padding. */
 const edge = 16
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -179,7 +181,7 @@ const sight = inSight ? undefined : new IntersectionObserver((entries) => {
 })
 function look(): void {
   clearTimeout(timer)
-  const id = last.value
+  const id = whole.value
   if (id === undefined || id === told || !atEnd.value || !inSight || document.hidden) return
   timer = setTimeout(() => {
     // The list does not go along while a finger holds it: what came is still below.
@@ -188,7 +190,7 @@ function look(): void {
     emit('seen', id)
   }, 1000)
 }
-watch([atEnd, last], look)
+watch([atEnd, whole], look)
 onMounted(() => {
   look()
   if (after.value) sight?.observe(after.value)

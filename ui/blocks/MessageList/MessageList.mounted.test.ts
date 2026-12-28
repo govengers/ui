@@ -442,6 +442,13 @@ test('the newest message counts as seen after a second at the end, once', async 
   expect(seen).toEqual(['m4'])
   await wait(5000)
   expect(seen).toEqual(['m4'])
+  // Nobody has read an answer that is still written.
+  list.value = [...list.value, say('m5', 'bo', { streaming: true })]
+  await wait(5000)
+  expect(seen).toEqual(['m4'])
+  list.value = [...list.value.slice(0, -1), say('m5', 'bo')]
+  await wait(1100)
+  expect(seen).toEqual(['m4', 'm5'])
 })
 
 function button(label: string) {
