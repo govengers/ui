@@ -55,6 +55,23 @@ describe('the clock of a world', () => {
   })
 })
 
+test('several due at once: one that takes another back or pauses the clock is heard by the rest', async () => {
+  const clock = createClock(() => start)
+  const ran: string[] = []
+  let takeBack = (): void => undefined
+  clock.after(1, () => { ran.push('one'); takeBack() })
+  takeBack = clock.after(1, () => { ran.push('taken back') })
+  clock.after(1, () => { ran.push('three'); clock.pause() })
+  clock.after(1, () => { ran.push('four') })
+  // Busy past all of them, as a page that renders: they are due in one timer.
+  for (const until = performance.now() + 5; performance.now() < until;);
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  expect(ran).toEqual(['one', 'three'])
+  clock.resume()
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  expect(ran).toEqual(['one', 'three', 'four'])
+})
+
 describe('as the Date of a page', () => {
   let restore: (() => void) | undefined
   afterEach(() => restore?.())

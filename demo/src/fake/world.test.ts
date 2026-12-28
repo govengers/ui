@@ -7,11 +7,11 @@ import { createClock } from './clock'
 import { createFakeEngine } from './engine'
 import { calls, library, live, uploads } from './tiny'
 
-function open() {
+function open(latency = 0) {
   const clock = createClock(() => Date.parse('2027-01-14T09:40'))
   clock.pause()
   clock.reset() // it ran until it rested: now and then a millisecond
-  const engine = createFakeEngine(library, { latency: 0, clock })
+  const engine = createFakeEngine(library, { latency, clock })
   const { client, connection, end } = createLivePair({
     identity: () => 'test', client: { baseURL: 'http://fake/api/v1', fetch: engine.fetch }, connection: { url: 'ws://fake', WebSocket: engine.WebSocket, reconnectDelay: 1 },
   })
@@ -158,5 +158,63 @@ test('an upload obeys its own types and size', async () => {
   expect(rows().scans.at(-1)).toMatchObject({ id: stored.id, name: 'cover.png', size: 1 })
   const tooBig = await failure(client.upload(uploads.scan, {}, new Blob(['x'.repeat(1001)], { type: 'image/png' })))
   expect((tooBig as ApiError).fields).toEqual({ file: 'at most 1000 bytes' })
+  end()
+})
+
+test('an upload sent twice under one key is one file; one that was on its way when the world began anew is none', async () => {
+  const { engine, client, rows, end } = open(5)
+  const file = new Blob(['x'], { type: 'image/png' })
+  const [first, again] = [await client.upload(uploads.scan, {}, file, { idempotencyKey: 'k1' }), await client.upload(uploads.scan, {}, file, { idempotencyKey: 'k1' })]
+  expect([again.id, rows().scans.length]).toEqual([first.id, 2])
+  const late = failure(client.upload(uploads.scan, {}, file))
+  // Arrived after 5 ms, stored after 30 more.
+  await new Promise((resolve) => setTimeout(resolve, 15))
+  engine.reset()
+  expect((await late as ApiError).code).toBe('not_found')
+  expect(rows().scans).toHaveLength(1)
+  end()
+})
+
+test('a second row of one id is refused, and the refusal takes nothing of the first', () => {
+  const { engine, rows, end } = open()
+  const before = rows()
+  expect(() => engine.step(() => engine.store.insert('scans', { id: 'scan-1', name: 'x', size: 1, status: 'ready', url: null }))).toThrow('conflicts')
+  expect(rows()).toEqual(before)
+  end()
+})
+
+test('a read that answers with a table itself is pushed when a row comes', async () => {
+  const { client, connection, end } = open()
+  const seen: number[] = []
+  connection.subscribe(live.lent, {}, { next: ({ data }) => seen.push((data as unknown[]).length), error: () => undefined })
+  await connection.query(live.unread, {})
+  await client.call(calls.lend, { id: 'book-1' }, { reader: 'Nils Öberg' })
+  await new Promise((resolve) => setTimeout(resolve, 5))
+  expect(seen).toEqual([1, 2])
+  end()
+})
+
+test('a request that is taken back ends in that moment, also where no answer ever comes', async () => {
+  const { engine, end } = open()
+  engine.show('loading')
+  const controller = new AbortController()
+  const asked = failure(engine.fetch(`http://fake/api/v1${live.unread.path}`, { signal: controller.signal }))
+  await new Promise((resolve) => setTimeout(resolve, 5))
+  controller.abort(new Error('changed my mind'))
+  expect(await asked).toEqual(new Error('changed my mind'))
+  end()
+})
+
+test('changes refused: a view is not saved and not deleted, a long filter still reads', async () => {
+  const { engine, client, end } = open()
+  const filter = { where: { field: 'shelf', op: 'eq', value: 'North' } }
+  const kept = await client.saveFilter({ resource: 'books', filter, name: 'North' })
+  engine.show('refuse')
+  expect((await failure(client.saveFilter({ resource: 'books', filter, name: 'Again' })) as ApiError).code).toBe('internal')
+  expect((await failure(client.deleteFilter(kept.id)) as ApiError).code).toBe('internal')
+  expect((await client.saveFilter({ resource: 'books', filter })).id).toBeString()
+  expect((await client.listFilters('books')).items.map(({ name }) => name)).toEqual(['North'])
+  engine.show('error')
+  expect((await failure(client.listFilters('books')) as ApiError).code).toBe('internal')
   end()
 })

@@ -13,7 +13,7 @@ interface Subscription {
   parameters: Record<string, string>
   list: boolean
   sequence: number
-  /** The payload last pushed, which the next re-run is diffed against. */
+  /** The payload last pushed, which the next re-run is diffed against: a list's answer, of anything else its text, for a read may answer with a table itself, which changes where it is. */
   last: unknown
 }
 
@@ -141,7 +141,8 @@ export function createSockets(server: Server): Sockets {
       } else if (table !== undefined && parameters['filter'] !== undefined) {
         filterId = server.saveFilter({ resource: table, filter: JSON.parse(parameters['filter']) }).id
       }
-      const subscription: Subscription = { id: `sub-${++lastID}`, target, parameters: rerun, list: server.world.live[target]?.list ?? false, sequence: 1, last: payload }
+      const subscription: Subscription = { id: `sub-${++lastID}`, target, parameters: rerun, list: server.world.live[target]?.list ?? false, sequence: 1, last: undefined }
+      subscription.last = subscription.list ? payload : JSON.stringify(payload)
       this.subscriptions.set(subscription.id, subscription)
       const response: ResponseFrame = { id, ok: true, status: 200, subscription: subscription.id }
       if (filterId !== undefined) response.filterId = filterId
@@ -179,9 +180,9 @@ export function createSockets(server: Server): Sockets {
     }
     const change = subscription.list
       ? diffLists(subscription.last as ListResponse<Row>, payload as ListResponse<Row>)
-      : JSON.stringify(payload) === JSON.stringify(subscription.last) ? undefined : payload
+      : JSON.stringify(payload) === subscription.last ? undefined : payload
     if (change === undefined) return undefined
-    subscription.last = payload
+    subscription.last = subscription.list ? payload : JSON.stringify(payload)
     return { sub: subscription.id, seq: ++subscription.sequence, kind: subscription.list ? 'diff' : 'replace', payload: change }
   }
 

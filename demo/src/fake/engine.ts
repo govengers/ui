@@ -70,7 +70,7 @@ export interface Server {
   read(target: string, parameters: Record<string, string>): unknown
   /** Runs a call; a key seen before gets its first answer again without running it (D16). */
   call(name: string, parameters: Record<string, string>, body: unknown, key: string | undefined): Answer
-  receive(name: string, parameters: Record<string, string>, body: unknown, contentType: string | null): Promise<Answer>
+  receive(name: string, parameters: Record<string, string>, body: unknown, contentType: string | null, key: string | undefined): Promise<Answer>
   /** Every row of a table under the filter and sort, for an export. */
   exported(table: string, parameters: Record<string, string>): { columns: string[]; rows: Row[] }
   filterOf(table: string, parameters: Record<string, string>): unknown
@@ -95,6 +95,8 @@ export function createFakeEngine<Tables, Shown>(world: World<Tables, Shown, any>
   let random = createRandom((options.seed ?? 1) + 1)
   const filters = new Map<string, FilterItem>()
   const idempotency = new Map<string, Answer>()
+  /** One more with every reset. */
+  let age = 0
   const presences = new Map<string, Map<string, PresenceItem>>()
 
   const seeded = (): Record<string, Row[]> => {
@@ -266,10 +268,12 @@ export function createFakeEngine<Tables, Shown>(world: World<Tables, Shown, any>
    * livewire D79), then the handler stores the file, which is pushed before the answer reaches the
    * client, as on a real server.
    */
-  async function receive(name: string, parameters: Record<string, string>, body: unknown, contentType: string | null): Promise<Answer> {
+  async function receive(name: string, parameters: Record<string, string>, body: unknown, contentType: string | null, key: string | undefined): Promise<Answer> {
     const definition = world.handlers.uploads[name]
     if (definition === undefined) throw new Refusal('not_found')
     if (showing === 'refuse') throw new Refusal('internal')
+    const recorded = key === undefined ? undefined : idempotency.get(key)
+    if (recorded !== undefined) return recorded
     const part = body instanceof FormData ? body.get('file') : body
     if (!(part instanceof Blob)) throw new Refusal('invalid_request', body instanceof FormData ? { file: 'required' } : { body: 'must be a file' })
     const type = body instanceof FormData ? part.type : (contentType ?? part.type)
@@ -277,10 +281,14 @@ export function createFakeEngine<Tables, Shown>(world: World<Tables, Shown, any>
     if (!definition.contentTypes.includes(type)) throw new Refusal('invalid_request', { file: `must be one of ${definition.contentTypes.join(', ')}` })
     if (part.size > maximum) throw new Refusal('invalid_request', { file: `at most ${maximum} bytes` })
     const file = { name: parameters['name'] ?? (part instanceof File ? part.name : 'file'), size: part.size, type, url: URL.createObjectURL(part) }
+    const mine = age
     await wait(latency() * 6)
+    if (mine !== age) throw new Refusal('not_found') // the world it was sent to is gone
     const { result, token } = store.step(() => definition.run(context, parameters, file))
+    const answer: Answer = { status: 201, payload: { ...(result as object), ...(token === undefined ? {} : { undo: token }) } }
+    if (key !== undefined) idempotency.set(key, answer)
     await wait(latency())
-    return { status: 201, payload: { ...(result as object), ...(token === undefined ? {} : { undo: token }) } }
+    return answer
   }
 
   function exported(table: string, parameters: Record<string, string>): { columns: string[]; rows: Row[] } {
@@ -325,6 +333,7 @@ export function createFakeEngine<Tables, Shown>(world: World<Tables, Shown, any>
   const sockets = createSockets(server)
 
   function reset(): void {
+    age += 1
     clock.reset()
     random = createRandom((options.seed ?? 1) + 1)
     idempotency.clear()

@@ -19,6 +19,8 @@ export function createFetch(server: Server): typeof fetch {
   const { live, calls, uploads, downloads } = server.world
   const named = (resource: string | undefined): FilterItem[] =>
     [...server.filters.values()].filter((stored) => stored.name !== undefined && (resource === undefined || stored.resource === resource))
+  /** "Changes refused" is on show. */
+  const changes = (): void => { if (server.showing === 'refuse') throw new Refusal('internal') }
   const routes: Route[] = [
     ...Object.values(live).map((target): Route => ({
       method: 'GET', path: target.path,
@@ -34,19 +36,28 @@ export function createFetch(server: Server): typeof fetch {
     ...Object.values(uploads).map((upload): Route => ({
       method: 'POST', path: upload.path,
       run: async (parameters, request, headers) => {
-        const answer = await server.receive(upload.name, parameters, request.body, headers.get('Content-Type'))
+        const answer = await server.receive(upload.name, parameters, request.body, headers.get('Content-Type'), headers.get('Idempotency-Key') ?? undefined)
         return json(answer.status, answer.payload)
       },
     })),
     ...Object.values(downloads).map((target): Route => ({ method: 'GET', path: target.path, run: (parameters) => csv(target.target, parameters) })),
-    { method: 'POST', path: '/filters', run: (_, request) => json(201, server.saveFilter(bodyOf(request))) },
+    {
+      method: 'POST', path: '/filters', run: (_, request) => {
+        const body = bodyOf(request)
+        // A filter without a name is how a long one is read, no change.
+        if ((body as { name?: string } | undefined)?.name) changes()
+        return json(201, server.saveFilter(body))
+      },
+    },
     {
       method: 'GET', path: '/filters', run: (parameters) => {
+        if (server.showing === 'loading') return new Promise<Response>(() => undefined)
+        if (server.showing === 'error') throw new Refusal('internal')
         const items = named(parameters['resource'])
         return json(200, { limit: items.length, offset: 0, total: items.length, items })
       },
     },
-    { method: 'DELETE', path: '/filters/{id}', run: (parameters) => (server.filters.delete(parameters['id'] ?? '') ? json(204, undefined) : notFound()) },
+    { method: 'DELETE', path: '/filters/{id}', run: (parameters) => { changes(); return server.filters.delete(parameters['id'] ?? '') ? json(204, undefined) : notFound() } },
   ]
   // Literal paths before paths with placeholders.
   routes.sort((left, right) => left.path.split('{').length - right.path.split('{').length)
@@ -63,13 +74,13 @@ export function createFetch(server: Server): typeof fetch {
     return new Response(`${lines.join('\n')}\n`, { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${table}.csv"` } })
   }
 
-  async function fakeFetch(input: string | URL | Request, init: RequestInit = {}): Promise<Response> {
+  async function answer(input: string | URL | Request, init: RequestInit): Promise<Response> {
     const url = new URL(input instanceof Request ? input.url : String(input), 'http://fake')
     const method = (init.method ?? 'GET').toUpperCase()
     const base = url.pathname.indexOf(basePath)
     const path = base < 0 ? url.pathname : url.pathname.slice(base + basePath.length)
     await wait(server.latency)
-    init.signal?.throwIfAborted() // an aborted request rejects with its reason, as fetch does
+    init.signal?.throwIfAborted() // taken back on its way: it never arrives
     if (server.showing === 'offline') throw new TypeError('Failed to fetch')
     try {
       for (const route of routes) {
@@ -83,6 +94,11 @@ export function createFetch(server: Server): typeof fetch {
       return json(refusal.status, refusal.body)
     }
   }
+  /** Taken back it rejects with its reason in that moment, as fetch does, also where no answer ever comes. */
+  const fakeFetch = (input: string | URL | Request, init: RequestInit = {}): Promise<Response> => new Promise((resolve, reject) => {
+    init.signal?.addEventListener('abort', () => reject(init.signal!.reason as Error), { once: true })
+    answer(input, init).then(resolve, reject)
+  })
   return fakeFetch as typeof fetch
 }
 

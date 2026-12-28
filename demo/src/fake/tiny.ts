@@ -51,6 +51,8 @@ export const library = define({
     chores: { fields: { title: 'string', column: 'string', rank: 'float' }, sort: ['rank'], maximum: 500 },
   },
   reads: {
+    /** The table itself, not a copy: it changes where it is. */
+    lent: read(({ tables }) => tables.loans),
     unread: read(({ tables }) => ({ unread: tables.reminders.filter((reminder) => reminder.readAt === null).length })),
     pagesOn: read(({ tables }, { shelf }: { shelf?: string }) => ({ pages: tables.books.filter((book) => shelf === undefined || book.shelf === shelf).reduce((sum, book) => sum + book.pages, 0) })),
   },

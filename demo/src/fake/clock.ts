@@ -56,10 +56,14 @@ export function createClock(start: () => number = () => real.now()): Clock {
       if (left > longest) return arm()
       // The first plan is due whatever the clock says: a timer may fire a millisecond early.
       const due = Math.max(now(), next.at)
-      const ready = plans.filter((plan) => plan.at <= due)
-      plans = plans.filter((plan) => plan.at > due)
       try {
-        for (const plan of ready) plan.run()
+        for (const plan of plans.filter(({ at }) => at <= due)) {
+          // The one before it may have taken it back, or paused the clock.
+          if (!running || held) break
+          if (!plans.includes(plan)) continue
+          plans = plans.filter((other) => other !== plan)
+          plan.run()
+        }
       } finally {
         arm()
       }

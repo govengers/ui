@@ -2,7 +2,7 @@
 // runs, so the call's answer can name what an undo needs: a token, behind which the store keeps the
 // rows as they were. Taking a change back is itself a change with a token, which is the redo.
 
-import type { Row } from './query'
+import { Refusal, type Row } from './query'
 
 type Tables = Record<string, Row[]>
 type Fields = Record<string, unknown>
@@ -129,6 +129,8 @@ export function createStore(seeded: Tables, changed: () => void): TableStore {
   return {
     tables, update, remove, step,
     insert(table, row) {
+      // As the key of a real table: a second row of one id would be the one that a later step takes away.
+      if (rowsOf(table).some((other) => other.id === row.id)) throw new Refusal('conflict')
       put(table, row, rowsOf(table).length)
       return row
     },
