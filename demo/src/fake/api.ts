@@ -276,6 +276,7 @@ export interface CreateFeedback {
   environment: object | null
   entries: object[]
   screenshot: string | null
+  about?: string | undefined
 }
 
 export interface FeedbackReceipt {

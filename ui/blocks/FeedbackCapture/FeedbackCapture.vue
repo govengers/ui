@@ -1,21 +1,25 @@
 <script setup lang="ts">
-// FeedbackCapture (D65): the report dialog. Kind, text and (for bugs) severity; on open it freezes
-// the technical details (recent console lines, failed requests, environment) and, through the
-// optional screenshot hook, the page before the dialog covers it. The preview prints exactly the
-// report that is sent; leaving details out removes them from both. Sent over REST, so a report
-// still goes out while the socket is down.
-import { computed, reactive, ref, shallowRef, watch } from 'vue'
+// FeedbackCapture (D65): somebody says what went wrong, in one sentence, and goes back to work. On open it
+// freezes what a developer needs (the last errors, failed requests, the browser) and, through the
+// screenshot hook, the page before the dialog covers it. All of it is shown in words and each part can
+// stay here; "as data" prints exactly what is sent. It goes over REST, so a report leaves while the
+// socket is down, and without any connection it is kept and goes when there is one.
+import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { MutationTarget, NoParameters } from '@/api/runtime'
 import { useLivePair } from '@/api/vue'
-import Banner from '../../Banner/Banner.vue'
 import Button from '../../Button/Button.vue'
 import Checkbox from '../../Checkbox/Checkbox.vue'
 import Dialog from '../../Dialog/Dialog.vue'
+import Disclosure from '../../Disclosure/Disclosure.vue'
 import Field from '../../Field/Field.vue'
-import Select from '../../Select/Select.vue'
+import SegmentedControl from '../../SegmentedControl/SegmentedControl.vue'
 import Textarea from '../../Textarea/Textarea.vue'
-import { buildReport, collectEnvironment, runScreenshotHook, feedbackBuffer, previewText, type FeedbackBuffer, type FeedbackReport, type FeedbackSeverity, type FeedbackSnapshot, type FeedbackType } from './feedback'
+import { toast } from '../../Toast/toast'
+import { useSubmit } from '../../submit'
+import { buildReport, collectEnvironment, feedbackBuffer, runScreenshotHook, type FeedbackBuffer, type FeedbackReport, type FeedbackSeverity, type FeedbackSnapshot, type FeedbackType } from './feedback'
+import FeedbackDetails from './FeedbackDetails.vue'
+import FeedbackShot from './FeedbackShot.vue'
 
 const props = defineProps<{
   /** Open state (v-model). */
@@ -28,39 +32,49 @@ const props = defineProps<{
   screenshot?: (() => Promise<string | null | undefined>) | undefined
   /** The build's version, for the environment. */
   version?: string | undefined
+  /** "Report this" beside an error: what it is about, and a first sentence. Read when it opens. */
+  prefill?: { type?: FeedbackType | undefined; text?: string | undefined; about?: string | undefined } | undefined
+  /** How the report can be asked for later, from the server's answer: "FB-214". It stands in the thank you. */
+  receipt?: ((answer: unknown) => string | undefined) | undefined
   /** Open in the page flow through Dialog's inline, frozen at mount; docs and previews only. */
   inline?: boolean | undefined
 }>()
-
-const emit = defineEmits<{ 'update:modelValue': [open: boolean]; sent: [report: FeedbackReport] }>()
+const emit = defineEmits<{ 'update:modelValue': [open: boolean]; sent: [report: FeedbackReport, answer: unknown] }>()
 const { t } = useI18n()
 const pair = useLivePair()
 
 const form = reactive<{ type: FeedbackType; text: string; severity: FeedbackSeverity }>({ type: 'bug', text: '', severity: 'medium' })
-const include = reactive({ technical: true, screenshot: true })
+/** For an idea or a question nobody needs to see an error log; who wants to can add it. */
+const technical = ref<boolean>()
+const withDetails = computed({ get: () => technical.value ?? form.type === 'bug', set: (on: boolean) => { technical.value = on } })
+const left = ref<ReadonlySet<number>>(new Set())
+const about = ref<string>()
 const snapshot = shallowRef<FeedbackSnapshot>()
+/** The picture as it is sent, with what was covered; undefined: it stays here. */
+const picture = ref<string>()
 const capturing = ref(false)
-const sending = ref(false)
-const textError = ref<string>()
-const failure = ref<string>()
-let generation = 0
+/** A new form for a new report: a field that was used and emptied would open red. */
+const generation = ref(0)
 
-const types = computed(() => [
-  { value: 'bug', label: t('ui.feedbackBug') },
-  { value: 'idea', label: t('ui.feedbackIdea') },
-  { value: 'question', label: t('ui.feedbackQuestion') },
-])
+const types = computed(() => (['bug', 'idea', 'question'] as const).map((value) => ({ value, label: t({ bug: 'ui.feedbackBug', idea: 'ui.feedbackIdea', question: 'ui.feedbackQuestion' }[value]) })))
 const severities = computed(() => (['low', 'medium', 'high', 'critical'] as const).map((value) => ({ value, label: t(`ui.severity${value[0]!.toUpperCase()}${value.slice(1)}`) })))
+const asks = computed(() => t({ bug: 'ui.feedbackBugText', idea: 'ui.feedbackIdeaText', question: 'ui.feedbackQuestionText' }[form.type]))
 
-watch(() => props.modelValue || props.inline, async (open) => {
-  if (!open) return
-  const mine = ++generation
-  failure.value = undefined
+let turn = 0
+watch(() => props.modelValue || props.inline, async (now) => {
+  if (!now) return
+  const mine = ++turn
   capturing.value = true
   const frozen: FeedbackSnapshot = { environment: collectEnvironment(props.version), entries: (props.buffer ?? feedbackBuffer())?.entries() ?? [], screenshot: null }
   if (props.screenshot) frozen.screenshot = await runScreenshotHook(props.screenshot)
-  if (mine !== generation) return
+  if (mine !== turn) return
   snapshot.value = frozen
+  picture.value = frozen.screenshot ?? undefined
+  left.value = new Set()
+  about.value = props.prefill?.about
+  if (props.prefill?.type) form.type = props.prefill.type
+  // A sentence that was begun and not sent wins: it is the person's own.
+  if (props.prefill?.text && form.text === '') form.text = props.prefill.text
   capturing.value = false
 }, { immediate: true })
 
@@ -69,72 +83,97 @@ const open = computed({
   set: (value: boolean) => { if (!value) emit('update:modelValue', false) },
 })
 defineExpose({ capturing })
-const report = computed(() => (snapshot.value ? buildReport(form, snapshot.value, include) : undefined))
+const report = computed(() => (snapshot.value ? buildReport(form, { ...snapshot.value, screenshot: picture.value ?? null }, { technical: withDetails.value, screenshot: true, left: left.value }, about.value) : undefined))
 
-async function submit(): Promise<void> {
+const counted = computed(() => {
+  const entries = snapshot.value?.entries.filter((_, index) => !left.value.has(index)) ?? []
+  const requests = entries.filter(({ kind }) => kind === 'request').length
+  const messages = entries.length - requests
+  return [left.value.has(-1) ? undefined : t('ui.feedbackBrowser'), messages > 0 ? t('ui.feedbackMessages', { n: messages }, messages) : undefined, requests > 0 ? t('ui.feedbackRequests', { n: requests }, requests) : undefined].filter(Boolean).join(', ')
+})
+function leave(index: number, out: boolean): void {
+  const next = new Set(left.value)
+  if (out) next.add(index)
+  else next.delete(index)
+  left.value = next
+}
+
+// ---- Sending ----
+/** Written without a connection: it goes by itself as soon as there is one, for as long as the page is open. */
+const kept = shallowRef<FeedbackReport[]>([])
+const call = (body: FeedbackReport): Promise<unknown> => pair.value.client.call(props.send, {}, body)
+function thank(body: FeedbackReport, answer: unknown): void {
+  const number = props.receipt?.(answer)
+  toast({ message: number ? t('ui.feedbackSentAs', { number }) : t('ui.feedbackSent'), variant: 'success' })
+  emit('sent', body, answer)
+}
+function finish(): void {
+  form.text = ''
+  form.severity = 'medium'
+  technical.value = undefined
+  emit('update:modelValue', false)
+  generation.value++
+}
+const submission = useSubmit(async () => {
   const body = report.value
   if (body === undefined) return
-  textError.value = body.text === '' ? t('ui.feedbackTextMissing') : undefined
-  if (textError.value) return
-  sending.value = true
-  failure.value = undefined
   try {
-    await pair.value.client.call(props.send, {}, body)
-    emit('sent', body)
-    emit('update:modelValue', false)
-    form.text = ''
-  } catch {
-    failure.value = t('ui.sendFailed')
-  } finally {
-    sending.value = false
+    thank(body, await call(body))
+  } catch (error) {
+    if (navigator.onLine !== false) throw error
+    kept.value = [...kept.value, body]
+    toast({ key: 'ui:feedback', message: t('ui.feedbackKept'), detail: t('ui.feedbackKeptHint'), busy: true })
+  }
+  finish()
+})
+const { busy, error, errors } = submission
+
+async function flush(): Promise<void> {
+  const waiting = kept.value
+  kept.value = []
+  for (const body of waiting) {
+    try {
+      const answer = await call(body)
+      const number = props.receipt?.(answer)
+      toast({ key: 'ui:feedback', message: number ? t('ui.feedbackSentAs', { number }) : t('ui.feedbackSent'), variant: 'success' })
+      emit('sent', body, answer)
+    } catch {
+      kept.value = [...kept.value, body]
+    }
   }
 }
+onMounted(() => window.addEventListener('online', flush))
+onBeforeUnmount(() => window.removeEventListener('online', flush))
 </script>
 
 <template>
-  <Dialog v-model="open" class="ui-feedback-capture" :inline="inline" :title="t('ui.feedback')" size="lg">
-    <div v-if="report" class="ui-feedback-capture__form">
-      <Banner v-if="failure" variant="danger">{{ failure }}</Banner>
-      <div class="ui-feedback-capture__row">
-        <Field :label="t('ui.feedbackType')">
-          <Select name="type" :model-value="form.type" :options="types" @update:model-value="(value) => (form.type = value as FeedbackType)" />
-        </Field>
-        <Field v-if="form.type === 'bug'" :label="t('ui.severity')">
-          <Select name="severity" :model-value="form.severity" :options="severities" @update:model-value="(value) => (form.severity = value as FeedbackSeverity)" />
-        </Field>
-      </div>
-      <Field :label="t('ui.feedbackText')" :error="textError" required>
-        <Textarea v-model="form.text" name="text" :rows="4" />
+  <Dialog v-model="open" class="ui-feedback" :inline="inline" :title="t('ui.feedback')" :form="submission.form" :busy="busy" :error="error" :dirty="false">
+    <div v-if="report && snapshot" :key="generation" class="ui-feedback__body">
+      <SegmentedControl v-model="form.type" name="type" block :label="t('ui.feedbackType')" :options="types" />
+      <Field :label="asks" :error="errors['text'] ? t('ui.feedbackTextMissing') : undefined" :hint="about ? t('ui.feedbackAbout', { about }) : undefined" required>
+        <Textarea v-model="form.text" name="text" :rows="4" :max-rows="10" autofocus />
       </Field>
-      <Checkbox v-model="include.technical" name="technical" :label="t('ui.includeTechnical')" :description="t('ui.includeTechnicalHint')" />
-      <Checkbox v-if="snapshot?.screenshot" v-model="include.screenshot" name="screenshot" :label="t('ui.includeScreenshot')" />
-      <details class="ui-feedback-capture__preview">
-        <summary>{{ t('ui.whatIsSent') }}</summary>
-        <pre class="ui-feedback-capture__json">{{ previewText(report) }}</pre>
-        <img v-if="report.screenshot" class="ui-feedback-capture__shot" :src="report.screenshot" :alt="t('ui.screenshotAlt')">
-      </details>
+      <Transition name="ui-swap">
+        <Field v-if="form.type === 'bug'" group :label="t('ui.severity')">
+          <SegmentedControl v-model="form.severity" name="severity" block :options="severities" />
+        </Field>
+      </Transition>
+      <FeedbackShot v-if="picture && snapshot.screenshot" :source="snapshot.screenshot" :covered="picture" @cover="(now) => { picture = now }" @remove="picture = undefined" />
+      <Button v-else-if="snapshot.screenshot" class="ui-feedback__again" variant="ghost" size="sm" @click="picture = snapshot.screenshot ?? undefined">{{ t('ui.shotAgain') }}</Button>
+      <div class="ui-feedback__details">
+        <Checkbox v-model="withDetails" name="technical" :label="t('ui.includeTechnical')" :description="withDetails ? t('ui.feedbackCarries', { what: counted || t('ui.feedbackNothing') }) : t('ui.includeTechnicalHint')" />
+        <Disclosure v-if="withDetails" quiet :label="t('ui.lookAtIt')"><FeedbackDetails :snapshot="snapshot" :report="report" :left="left" @leave="leave" /></Disclosure>
+      </div>
     </div>
-    <template #actions>
-      <Button @click="open = false">{{ t('ui.cancel') }}</Button>
-      <Button variant="primary" :loading="sending" :data-action="send.name" @click="submit">{{ t('ui.send') }}</Button>
+    <template #actions="{ close }">
+      <Button :disabled="busy" @click="close">{{ t('ui.cancel') }}</Button>
+      <Button variant="primary" type="submit" :loading="busy" :data-action="send.name">{{ t('ui.sendReport') }}</Button>
     </template>
   </Dialog>
 </template>
 
 <style scoped>
-.ui-feedback-capture__form { display: flex; flex-direction: column; gap: var(--ui-space-4); }
-.ui-feedback-capture__row { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--ui-space-4); }
-.ui-feedback-capture__preview summary { min-height: var(--ui-control-h-sm); padding-block: calc((var(--ui-control-h-sm) - 1lh) / 2); cursor: pointer; font-size: var(--ui-text-sm); color: var(--ui-ink-2); }
-.ui-feedback-capture__json {
-  max-height: 16rem;
-  margin: var(--ui-space-2) 0 0;
-  padding: var(--ui-space-3);
-  overflow: auto;
-  background: var(--ui-surface-2);
-  border-radius: var(--ui-radius-sm);
-  font-size: var(--ui-text-xs);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.ui-feedback-capture__shot { display: block; max-width: 100%; margin-top: var(--ui-space-2); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-sm); }
+.ui-feedback__body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-5, 1.25rem); }
+.ui-feedback__again { justify-self: start; }
+.ui-feedback__details { display: grid; grid-template-columns: minmax(0, 1fr); }
 </style>

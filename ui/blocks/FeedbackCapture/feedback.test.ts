@@ -156,7 +156,7 @@ describe('report', () => {
     expect(Object.isFrozen(bug.entries[0])).toBe(true)
     const idea = buildReport({ type: 'idea', text: 'More', severity: 'high' }, snapshot, { technical: false, screenshot: true })
     expect(idea).toMatchObject({ severity: null, environment: null, entries: [], screenshot: 'data:image/png;base64,AAAA' })
-    expect(previewText(idea)).toContain('"screenshot": "[image, 1 KB, shown below]"')
+    expect(previewText(idea)).toContain('"screenshot": "[image, 1 KB, shown above]"')
   })
 })
 

@@ -2,9 +2,9 @@
 name: FeedbackCapture
 tier: block
 group: Messages
-line: Report dialog that adds errors and environment, and shows what it sends
+line: Report a problem in one sentence; errors, browser and a picture go along
 intent: [bug report, support request, screenshot, feedback, report a bug, send feedback, feature request, console log capture, screenshot report]
-uses: [Dialog, Field, Select, Textarea, Checkbox, Banner, Button]
+uses: [Button, Checkbox, CopyButton, Dialog, Disclosure, Field, Icon, SegmentedControl, Textarea, Toast, submit]
 livewire: true
 status: ready
 laws: [postels-law, teslers-law, peak-end-rule]
@@ -12,17 +12,17 @@ laws: [postels-law, teslers-law, peak-end-rule]
 
 # FeedbackCapture
 
-The report dialog (D65): kind (bug, idea, question), text and, for bugs, severity. When it opens
-it freezes the technical details: the last console errors and warnings, uncaught errors, failed
-requests (from the ring buffer `installFeedbackBuffer()` keeps), the environment, and through an
-optional hook a screenshot of the page taken before the dialog covers it. "Exactly what will be
-sent" prints the very report the Send button sends; unticking the details or the screenshot
-removes them from both. Credentials are redacted at any depth when they enter the buffer.
+Somebody says what went wrong and goes back to work (D65). Asked is one sentence: "What happened?", "What would
+help you?" or "What do you want to know?", and for a problem how much it gets in the way. What a developer
+needs besides is frozen when it opens: the last errors, warnings and failed requests from the ring buffer that
+`installFeedbackBuffer()` keeps, the page, the browser, and through a hook a picture of the page before the dialog
+covers it. All of it can be seen in words, each line can stay here, and on the picture one covers names and
+amounts. "As data" prints the very report that is sent. Credentials are redacted before they enter the buffer.
 
 ## When to use it
 
-- People report a bug or an idea from inside the application, with details they could not name.
-- Passwords and tokens are removed; the person sees the exact report before it goes.
+- One entry in the account menu, on every page: a problem, an idea, a question.
+- "Report this" beside an error, with `prefill`: what it is about stands there, only the sentence is missing.
 
 ## Use something else when
 
@@ -35,9 +35,8 @@ removes them from both. Credentials are redacted at any depth when they enter th
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `FeedbackCapture.vue`, `feedback.ts`, `redact.ts` | to use it: skim; to change it: read | the behaviour |
-| the cards of `Dialog`, `Field`, `Select`, `Textarea`, `Checkbox`, `Banner`, `Button` | when their props show up here | what the composed pieces do |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `feedback.ts` | to use it: the types and `installFeedbackBuffer` | what a report is |
+| `FeedbackCapture.vue`, `FeedbackShot.vue`, `FeedbackDetails.vue`, `describe.ts`, `redact.ts` | only to change it | the form, the picture, the lines, the words, what is masked |
 | `@/api/runtime`, `@/api/vue` types named under "With livewire" | when wiring it | the descriptor props |
 
 Do not load:
@@ -47,14 +46,21 @@ Do not load:
 | `FeedbackCapture.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
 | other pieces | one piece per need |
 
+```vue
+<FeedbackCapture v-model="feedbackOpen" :send="calls.createFeedback" :version="version" :screenshot="picture"
+  :receipt="(answer) => `FB-${answer.number}`" />
+```
+
 ## Props
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `modelValue` | `boolean` | `false` | open state, `v-model` |
-| `send` | `MutationTarget<NoParameters, FeedbackReport, unknown>` | required | the create call, e.g. `calls.createFeedback`; the report is its body |
+| `send` | `MutationTarget<NoParameters, FeedbackReport, unknown>` | required | the create call, `calls.createFeedback`; the report is its body |
+| `receipt` | `(answer: unknown) => string \| undefined` | none | how it can be asked for later: "Thank you. Your report is FB-214." |
+| `prefill` | `{ type?, text?, about? }` | none | for "Report this": `about` stands under the field and goes along, `text` never replaces a sentence somebody began |
 | `buffer` | `FeedbackBuffer \| undefined` | the installed one | where the entries come from; none installed means no entries |
-| `screenshot` | `() => Promise<string \| null \| undefined>` | none | captures the page as a data URL; runs before the dialog shows; a failure or no answer within 3 s sends without one |
+| `screenshot` | `() => Promise<string \| null \| undefined>` | none | the page as a data URL; runs before the dialog shows; after a failure or 3 s it opens without a picture |
 | `version` | `string \| undefined` | none | the build, for the environment |
 | `inline` | `boolean` | `false` | open in the page flow through Dialog's `inline`, frozen at mount; docs and previews only |
 
@@ -62,13 +68,23 @@ Do not load:
 
 | Event | Payload | When |
 |-------|---------|------|
-| `update:modelValue` | `false` | Cancel, Escape, X, or after a successful send |
-| `sent` | `FeedbackReport` | the server accepted the report; show a toast |
+| `update:modelValue` | `false` | Cancel, Escape, X, or it went through |
+| `sent` | `FeedbackReport, answer` | the server took it. The thank you is said already, as a Toast |
 
 ## Exposes
 
 `capturing` (a ref): true while the screenshot hook runs, before the dialog shows; a trigger
 button can show it as loading.
+
+## What it does when
+
+| When | It |
+|------|----|
+| an idea or a question | leaves the technical details out until somebody ticks them, and asks for no severity |
+| Send without a word | says so at the field and puts the focus there |
+| no connection | keeps the report, says so in a Toast, and sends it when there is one; a closed tab loses it |
+| the server refuses | stays open, with everything in it and the reason |
+| Cancel | keeps the sentence for the next opening; the details are taken anew |
 
 ## The modules
 
@@ -78,7 +94,8 @@ listens to `error` and `unhandledrejection`; it answers `{ entries, push, clear,
 entries, so a failed socket call can go in as it is.
 Called again without a host it answers the installed buffer (hot reload). `collectEnvironment`
 (URL with every query and fragment value masked, user agent, language, time zone, viewport, screen, pixel ratio, colour scheme, online,
-version), `runScreenshotHook` (the hook with a 3 s limit), `buildReport` (frozen), `previewText`.
+version), `runScreenshotHook` (the hook with a 3 s limit), `buildReport` (frozen; `left` are the entries that stay
+here), `previewText`. `describe.ts` says it in words: `browserOf`, `pathOf`, `lineOf`, and `cover` paints places black.
 
 `redact.ts`: `secretKey`, `redactValue` (secret keys masked with their subtree at any depth,
 cycles and depth cut, errors as name, message, stack), `redactText` (text that is JSON is
@@ -99,40 +116,43 @@ string inside a logged object. A console line is redacted per argument and then 
 // main.ts, before anything logs
 installFeedbackBuffer()
 ```
-```vue
-<FeedbackCapture v-model="feedbackOpen" :send="calls.createFeedback" :version="version"
-  :screenshot="captureScreenshot" @sent="toast(t('feedback.thanks'))" />
-```
 
-The report goes over REST (`pair.client.call`), not the socket: people report problems most when
-the connection is the problem. The server side is a plain create mutation; it should cap the
-body size (a screenshot is a data URL of some hundred KB) and stamp the actor itself.
+The report goes over REST (`pair.client.call`), not the socket: people report problems most when the connection is
+the problem. The server side is a plain create mutation; it caps the body size (a picture is a data URL of some
+hundred KB), stamps the actor itself and answers the number that `receipt` reads.
 
-Screenshot hook with `html2canvas-pro` (D34; the one dependency this block suggests, the project
-adds it):
+The picture with `html2canvas-pro` (D34; the one dependency this block suggests, the project adds it). What nobody
+may ever see is taken out by the hook, not left to the one who covers it:
 
 ```ts
-const captureScreenshot = async () => (await html2canvas(document.body, { scale: 0.5 })).toDataURL('image/jpeg', 0.7)
+const picture = async () => (await html2canvas(document.body, {
+  scale: 0.5, ignoreElements: (one) => one.matches('[type=password], [data-private]'),
+})).toDataURL('image/jpeg', 0.7)
 ```
+
+## Keys
+
+| Key | On | Does |
+|-----|----|------|
+| Ctrl or Cmd + Enter | the text | sends |
+| Enter | the large picture | covers a line in the middle |
+| arrows, with Shift | the large picture | push the last black place, change its size |
+| Backspace | the large picture | takes the last one away |
+
+By pointer one drags over a place, or presses once and about a line is covered.
 
 ## Agent
 
-A dialog named "Send feedback". Fields `type`, `severity`, `text`, `technical`, `screenshot`;
-Send carries `data-action` = `send.name`. An agent may fill it; the send pauses for the user
-like every mutation in drive mode (D52).
-
-## Messages
-
-`ui.feedback`, `ui.feedbackType`, `ui.feedbackBug`, `ui.feedbackIdea`, `ui.feedbackQuestion`,
-`ui.severity`, `ui.severityLow` to `ui.severityCritical`, `ui.feedbackText`, `ui.feedbackTextMissing`, `ui.includeTechnical`,
-`ui.includeTechnicalHint`, `ui.includeScreenshot`, `ui.screenshotAlt`, `ui.whatIsSent`,
-`ui.send`, `ui.sendFailed`, `ui.cancel`.
+A dialog named "Send feedback". Fields `type`, `severity`, `text`, `technical`; Send carries `data-action` =
+`send.name`. An agent may fill it; the send pauses for the user like every mutation in drive mode (D52).
 
 ## Gotchas
 
 - Install the buffer first in `main.ts`: lines logged before it are not recorded, and a client
   that captured `fetch` before the install (`options.fetch = fetch`) bypasses it. livewire's
   Client looks `fetch` up per request, so it is recorded.
-- The user's own text is sent as typed, not redacted; the preview shows it.
+- The user's own text is sent as typed, not redacted.
+- What is covered is painted into the picture before it is sent: the server never has what was under it.
 - XHR and WebSocket frames are not recorded; failed livewire calls over the socket show up as the
   console errors the app logs for them.
+- A Toast says the thank you: the frame mounts `<Toast />` once.

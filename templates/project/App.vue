@@ -13,7 +13,6 @@ import Button from './ui/Button/Button.vue'
 import Icon from './ui/Icon/Icon.vue'
 import Kbd from './ui/Kbd/Kbd.vue'
 import Toast from './ui/Toast/Toast.vue'
-import { toast } from './ui/Toast/toast'
 import CommandPalette from './ui/blocks/CommandPalette/CommandPalette.vue'
 import type { PaletteGroup } from './ui/blocks/CommandPalette/palette'
 import ConnectionBanner from './ui/blocks/ConnectionBanner/ConnectionBanner.vue'
@@ -109,8 +108,7 @@ const paletteOpen = ref(false)
   <template v-if="!route.meta.public">
     <!-- WhatsNew: the release notes of changelog/<major>.<minor>.md, once per minor line. -->
     <WhatsNew v-model:open="allChanges" :version="version" :releases="releases" />
-    <FeedbackCapture v-model="feedbackOpen" :send="calls.createFeedback" :version="version"
-      @sent="toast({ message: 'Thanks, your feedback was sent.', variant: 'success' })" />
+    <FeedbackCapture v-model="feedbackOpen" :send="calls.createFeedback" :version="version" />
     <CommandPalette v-model:open="paletteOpen" :groups="paletteGroups" />
   </template>
   <Toast />
