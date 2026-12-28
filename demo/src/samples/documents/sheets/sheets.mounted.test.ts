@@ -2,8 +2,7 @@
 // on the page, with the same words, so a mark, a search hit and a comparison never point beside it.
 import { expect, test } from 'bun:test'
 import { mount } from '../../../../../scripts/test/mount'
-import { blocksOf } from '../papers/blocks'
-import { recordKey, sheetsOf } from '../papers'
+import { recordKey, sheetsOf, textOf } from '../papers'
 import Sheet from './Sheet.vue'
 
 const words = (text: string | null | undefined): string => (text ?? '').replace(/\s+/g, '').replace(/[,.:]/g, '')
@@ -13,9 +12,9 @@ test.each([
   'overhaul', 'overhaul-offer', 'evaporator', 'service:2026-12', 'forklift:2027-01', 'energy:2026-11', 'lighting', 'lighting-offer', 'inspection-invoice', 'lease:1', 'lease:4', 'storage:brunnhuber-2027', 'supplier:service', 'policy:renewal-2027', 'ammonia:7', 'instruction:alone',
   'substance:ammonia', 'substance:oil', 'log:ostertor-2026-12', 'inspection:B2:2027-01-08', 'letter-photo:charges:tessmer:2026-12-29', 'letter:waterReport:halvard:2020-06-17', 'statement:2026-12', 'accounts:2025', record,
 ])('%s: every block stands on the page', (key) => {
-  for (const sheet of sheetsOf(key)) {
+  for (const [index, sheet] of sheetsOf(key).entries()) {
     const { root, unmount } = mount(Sheet, () => ({ sheet }))
-    const missing = blocksOf(sheet).flatMap(({ id, text }) => {
+    const missing = textOf(key).filter(({ page }) => page === index + 1).flatMap(({ id, text }) => {
       const place = root.querySelector(`[data-mark="${id}"]`)
       if (place === null) return [`${id} is not drawn`]
       // A table row or a fact has more of its own on the page (a detail, a position): every word of the text is in it.

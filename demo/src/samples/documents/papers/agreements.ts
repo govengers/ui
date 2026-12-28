@@ -56,7 +56,7 @@ export function storage(key: string): Sheet[] {
     kind: 'contract', from: 'velbrink', title: { id: 'title', text: 'Storage agreement' }, subtitle: customer.name, version: `Signed on ${printDay(terms.signed)}`, page: index + 1, pages: pages.length,
     clauses: clauses.filter(({ number }) => numbers.includes(number)),
     ...(terms.scan ? { wear: 'scan' as const } : {}),
-    ...(index === 0 ? { parties: [{ role: 'Velbrink', name: company.name, address: company.address.join(', ') }, { role: 'the customer', name: customer.name, address: customer.address.join(', ') }] } : {}),
+    ...(index === 0 ? { parties: [{ id: 'from', role: 'Velbrink', name: company.name, address: company.address.join(', ') }, { id: 'with', role: 'the customer', name: customer.name, address: customer.address.join(', ') }] } : {}),
     ...(index === pages.length - 1 ? { signatures: [
       { place: `Nordhafen, ${printDay(terms.signed)}`, name: 'Marta Wieczorek', role: company.name, signed: key !== 'delwick-2027' },
       { place: `${customer.address[1]!.slice(6)}, ${printDay(terms.signed)}`, name: terms.person, role: customer.name, signed: true },
@@ -124,7 +124,7 @@ export function supplierContract(key: string): Sheet[] {
   const other = partnerOf(partner)
   return [{
     kind: 'contract', from: partner, title: { id: 'title', text: title }, subtitle, version: `Signed on ${printDay(signed)}`, page: 1, pages: 1, clauses,
-    parties: [{ role: other.short, name: other.name, address: other.address.join(', ') }, { role: 'Velbrink', name: company.name, address: company.address.join(', ') }],
+    parties: [{ id: 'from', role: other.short, name: other.name, address: other.address.join(', ') }, { id: 'with', role: 'Velbrink', name: company.name, address: company.address.join(', ') }],
     signatures: [
       { place: `${other.address.at(-1)!.replace(/^.*\d{5} /, '')}, ${printDay(signed)}`, name: person, role: other.name, signed: true },
       { place: `Nordhafen, ${printDay(signed)}`, name: 'Marta Wieczorek', role: company.name, signed: true },

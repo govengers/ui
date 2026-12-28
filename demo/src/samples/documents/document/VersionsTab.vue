@@ -22,7 +22,7 @@ const { run } = useCommand()
 const current = computed(() => props.data.document.version)
 const items = computed(() => props.data.versions.map(({ number, at, note, copyOf }): ListItem => ({
   id: String(number), title: t('documents.words.version', { n: number }), end: words.value.soon(at.slice(0, 10)),
-  text: copyOf === undefined ? note || (number === props.data.versions.at(-1)!.number ? t('documents.document.versions.first') : '') : t('documents.document.versions.copy', { n: copyOf }),
+  text: copyOf === undefined ? note || (number === props.data.versions.at(-1)!.number ? t(`documents.document.versions.${number === 1 ? 'first' : 'oldest'}`) : '') : t('documents.document.versions.copy', { n: copyOf }),
 })))
 const older = computed(() => props.version.number !== current.value)
 const fixed = computed(() => props.data.document.state === 'inApproval' || props.data.document.trashedAt !== null)

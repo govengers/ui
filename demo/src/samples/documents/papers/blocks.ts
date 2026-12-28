@@ -50,6 +50,7 @@ export function blocksOf(sheet: Sheet): Block[] {
     case 'contract':
       return [
         ...(sheet.page === 1 ? [{ ...sheet.title, heading: true as const }] : []),
+        ...(sheet.parties?.map(({ id, name, address, role }) => ({ id, text: `${name}, ${address}, in the following: ${role}` })) ?? []),
         ...sheet.clauses.flatMap(({ id, number, heading, text }): Block[] => [{ id, text: `${number} ${heading}`, heading: true }, ...text]),
       ]
     case 'letter':

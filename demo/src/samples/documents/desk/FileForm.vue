@@ -60,6 +60,8 @@ defineExpose({ busy })
 
 /** Where the answers that every document has stand on its page; nothing was found on one that could not be read. */
 const place = (block: string): string | null => (known ? block : null)
+/** Whom it is with, for a paper of our own; else whose paper it is. */
+const sender = document.fields.find(({ value }) => value === document.partner)?.anchor ?? 'from'
 const label = (key: FieldKey, kind: FieldKind): string => {
   const field = t(`documents.words.field.${key}`)
   return kind === 'money' ? t('documents.desk.inEuro', { field }) : field
@@ -76,7 +78,7 @@ const hintOf = (key: FieldKey, unsure: boolean): string | undefined => (unsure ?
       <div @focusin="show(place('title'))"><Field :label="t('documents.desk.type')" :error="errors['type']" required><Select v-model="answers.type" name="type" :options="types" :placeholder="t('documents.desk.chooseType')" /></Field></div>
       <div @focusin="show(place('date'))"><Field :label="t('documents.desk.date')" :error="errors['date']" required><DateField v-model="answers.date" name="date" /></Field></div>
     </div>
-    <div @focusin="show(place('from'))"><Field :label="t('documents.desk.sender')" :error="errors['partner']"><Combobox v-model="answers.partner" name="partner" :options="senders" :placeholder="t('documents.desk.noSender')" /></Field></div>
+    <div @focusin="show(place(sender))"><Field :label="t('documents.desk.sender')" :error="errors['partner']"><Combobox v-model="answers.partner" name="partner" :options="senders" :placeholder="t('documents.desk.noSender')" /></Field></div>
     <Field :label="t('documents.desk.folder')" :error="errors['folder']" required><Combobox v-model="folder" name="folder" :options="open" :placeholder="t('documents.desk.noFolder')" /></Field>
     <div v-if="asked.length > 0" class="two">
       <div v-for="{ key, kind, anchor, unsure } in asked" :key="key" :class="{ unsure, wide: unsure || kind === 'text' && key !== 'places' }" @focusin="use(key, anchor, $event)">

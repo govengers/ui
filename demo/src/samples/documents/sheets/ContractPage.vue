@@ -12,17 +12,17 @@ const book = computed(() => liveryOf(props.sheet.from).head === 'center')
 </script>
 
 <template>
-  <Letterhead v-if="sheet.page === 1 && !book" :from="sheet.from" />
+  <Letterhead v-if="sheet.page === 1 && !book" :from="sheet.from" :unmarked="sheet.parties !== undefined" />
   <div class="body contract" :class="{ book, first: sheet.page === 1 }">
     <div v-if="sheet.page > 1" class="running"><span>{{ sheet.title.text }}, {{ sheet.subtitle }}</span><span>{{ sheet.version }}</span></div>
     <header v-if="sheet.page === 1">
-      <p v-if="book" class="draft">{{ sheet.version }}</p>
+      <p v-if="book" class="draft" data-mark="date">{{ sheet.version }}</p>
       <h2 :data-mark="sheet.title.id">{{ sheet.title.text }}</h2>
       <p class="subtitle">{{ sheet.subtitle }}</p>
       <div v-if="sheet.parties" class="parties">
         <template v-for="(party, index) of sheet.parties" :key="party.name">
           <p v-if="index > 0" class="and">and</p>
-          <p><strong>{{ party.name }}</strong><br>{{ party.address }}<br><span class="role">in the following: {{ party.role }}</span></p>
+          <p :data-mark="party.id"><strong>{{ party.name }}</strong><br>{{ party.address }}<br><span class="role">in the following: {{ party.role }}</span></p>
         </template>
       </div>
     </header>
@@ -38,7 +38,7 @@ const book = computed(() => liveryOf(props.sheet.from).head === 'center')
       </div>
     </div>
   </div>
-  <footer class="page"><span v-if="sheet.page === 1 && !book">{{ sheet.version }}</span><span>{{ sheet.page }} / {{ sheet.pages }}</span></footer>
+  <footer class="page"><span v-if="sheet.page === 1 && !book" data-mark="date">{{ sheet.version }}</span><span>{{ sheet.page }} / {{ sheet.pages }}</span></footer>
 </template>
 
 <style scoped>

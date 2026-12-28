@@ -62,11 +62,12 @@ const placed = new Map<string, PlacedBlock[]>()
 export function textOf(key: string): PlacedBlock[] {
   const found = placed.get(key)
   if (found !== undefined) return found
-  const blocks = sheetsOf(key).flatMap((sheet, index) => [
-    // The letterhead: who sent it can be found and marked too.
-    ...(index === 0 ? [{ id: 'from', text: sheet.from === company.id ? company.name : partnerOf(sheet.from).name }] : []),
-    ...blocksOf(sheet),
-  ].map((block) => ({ ...block, page: index + 1 })))
+  const blocks = sheetsOf(key).flatMap((sheet, index) => {
+    const own = blocksOf(sheet)
+    // The letterhead: who sent it can be found and marked too. A contract says it itself, with whom it is.
+    const head = index === 0 && !own.some(({ id }) => id === 'from') ? [{ id: 'from', text: sheet.from === company.id ? company.name : partnerOf(sheet.from).name }] : []
+    return [...head, ...own].map((block) => ({ ...block, page: index + 1 }))
+  })
   placed.set(key, blocks)
   return blocks
 }

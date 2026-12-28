@@ -7,14 +7,14 @@ import type { Id } from '../model/types'
 import { liveryOf } from './livery'
 import Mark from './Mark.vue'
 
-const props = defineProps<{ from: Id }>()
+const props = defineProps<{ from: Id; /** The sender stands once more on this page, and that is the place to point at. */ unmarked?: boolean }>()
 const sender = computed(() => (props.from === company.id ? company : partnerOf(props.from)))
 const livery = computed(() => liveryOf(props.from))
 </script>
 
 <template>
   <header class="head" :data-head="livery.head">
-    <div class="name" data-mark="from" :style="{ fontFamily: livery.nameFace }">
+    <div class="name" :data-mark="unmarked ? undefined : 'from'" :style="{ fontFamily: livery.nameFace }">
       <Mark :name="livery.mark" />
       <span>{{ sender.name }}</span>
     </div>

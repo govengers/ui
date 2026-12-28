@@ -134,10 +134,11 @@ onBeforeUnmount(() => { covered.value = false })
   <Page width="fill" data-page="document">
     <EmptyState v-if="missing" kind="not-found" page :title="t('documents.document.notFound', { id })" :description="t('documents.document.notFoundText')"><template #action><Button :to="{ name: 'desk' }">{{ t('documents.document.toDesk') }}</Button></template></EmptyState>
     <template v-else>
-      <PageHeader :title="data?.document.title ?? id" :trail="trail" :back="trail ? undefined : { name: 'desk' }" :back-label="t('documents.document.desk')" :sticky="false" :actions="actions.list.value" :loading="read.loading.value && !data">
+      <PageHeader :title="data?.document.title ?? id" :trail="trail" :back="trail ? undefined : { name: 'desk' }" :back-label="t('documents.document.desk')" :sticky="false" :actions="actions.list.value" :loading="read.loading.value && !data ? 'title' : false">
         <template v-if="data" #status><DocumentStatus :data="data" /></template>
       </PageHeader>
-      <Banner v-if="read.error.value" variant="danger">{{ t('documents.document.failed') }} {{ errorText(read.error.value, t) }}<template #action><Button size="sm" @click="read.retry()">{{ t('ui.retry') }}</Button></template></Banner>
+      <EmptyState v-if="read.error.value && !data" kind="failed" :title="t('documents.document.failed')" :description="errorText(read.error.value, t)"><template #action><Button @click="read.retry()">{{ t('ui.retry') }}</Button></template></EmptyState>
+      <Banner v-else-if="read.error.value" variant="danger">{{ t('documents.document.stale') }} {{ errorText(read.error.value, t) }}<template #action><Button size="sm" @click="read.retry()">{{ t('ui.retry') }}</Button></template></Banner>
       <Banner v-if="approval.error.value" variant="danger">{{ approval.error.value }}</Banner>
 
       <div v-if="data || !read.error.value" ref="box" class="document" :data-narrow="narrow || undefined">
@@ -147,7 +148,7 @@ onBeforeUnmount(() => { covered.value = false })
               <template v-if="data && version && (data.document.trashedAt || version.number !== data.document.version)" #lead>
                 <Banner v-if="data.document.trashedAt" variant="warning">{{ t('documents.document.trashed', { when: words.since(data.document.trashedAt) }) }}<template #action><Button size="sm" data-action="restoreDocuments" @click="actions.restore()">{{ t('documents.document.restore') }}</Button></template></Banner>
                 <Banner v-else variant="info">
-                  {{ t('documents.document.older', { n: version.number, all: data.versions.length }) }}
+                  {{ t('documents.document.older', { n: version.number, all: data.document.version }) }}
                   <template v-if="since">{{ since.list.length === 0 ? t('documents.document.olderSame') : t('documents.document.olderChanged', { n: since.list.length }, since.list.length) }}</template>
                   <template #action><Button v-if="since && since.list.length > 0" size="sm" variant="ghost" @click="compare(version.number, data.document.version)">{{ t('documents.document.compare') }}</Button><Button size="sm" @click="of.show(data.document.version)">{{ t('documents.document.toCurrent') }}</Button></template>
                 </Banner>
@@ -163,7 +164,7 @@ onBeforeUnmount(() => { covered.value = false })
           <nav class="four" :aria-label="t('documents.document.panel')"><Button v-for="each in tabs" :key="each" variant="ghost" size="sm" aria-haspopup="dialog" @click="open(each)">{{ t(`documents.document.tabs.${each}`) }}</Button></nav>
           <ActionBar v-if="data.task" :sticky="false">
             <Button aria-haspopup="dialog" @click="sendingBack = true">{{ t('documents.desk.sendBack') }}</Button>
-            <Button variant="primary" data-action="approveDocument" :loading="approval.busy.value" @click="approval.submit">{{ t('documents.desk.approveAction') }}</Button>
+            <Button variant="primary" data-action="approveDocument" :loading="approval.busy.value" @click="approval.submit">{{ actions.approveLabel.value }}</Button>
           </ActionBar>
         </div>
 
@@ -192,6 +193,8 @@ onBeforeUnmount(() => { covered.value = false })
 </style>
 
 <style scoped>
+/* On a phone the page has the room, not its name. */
+[data-page="document"] { --ui-title-narrow: var(--ui-text-xl); }
 /* From edge to edge under the header, as the desk. */
 .document { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; margin: 0 calc(-1 * var(--ui-page-p)) calc(-1 * var(--ui-page-p)); border-block-start: 1px solid var(--ui-border); }
 .ui-page-header + .document { margin-block-start: calc(-1 * var(--ui-header-lift)); }

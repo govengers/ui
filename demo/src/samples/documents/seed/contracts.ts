@@ -16,7 +16,7 @@ const storageAgreement = (key: string, more: Partial<Given> = {}): Given => {
   const { customer, places, until, signed } = storageTerms[key]!
   return {
     paper: `storage:${key}`, title: `Storage agreement ${key.slice(-4)}`, type: 'contract', folder: 'contracts-customers', partner: customer, date: signed, endsOn: until, tags: ['Original on paper'], paperCopy: `binder customers, ${customer}`,
-    fields: [field('customer', customer, 'from'), field('places', places, '2.1'), field('term', until, '7.1')], ...more,
+    fields: [field('customer', customer, 'with'), field('places', places, '2.1'), field('term', until, '7.1')], ...more,
   }
 }
 const ends: Record<string, string> = { forklifts: '2029-01-31', service: '2027-12-31', electricity: '2028-12-31', waste: '2028-12-31', guards: '2028-05-31', pallets: '2027-12-31', quay: '2041-12-31', yard: '2027-12-31' }

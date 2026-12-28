@@ -71,8 +71,8 @@ export interface ContractSheet extends Page {
   kind: 'contract'
   title: Para
   subtitle: string
-  /** Who with whom; on the first page. */
-  parties?: { role: string; name: string; address: string }[]
+  /** Who with whom; on the first page. `from` is the one whose paper it is. */
+  parties?: { id: 'from' | 'with'; role: string; name: string; address: string }[]
   clauses: Clause[]
   page: number
   pages: number

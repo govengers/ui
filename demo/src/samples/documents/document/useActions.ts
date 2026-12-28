@@ -13,6 +13,8 @@ export interface DocumentActions {
   list: ComputedRef<PageAction[]>
   /** The dialog that is open. */
   open: Ref<DocumentDialog | undefined>
+  /** Says which version it is about while another one is on the screen. */
+  approveLabel: ComputedRef<string>
   restore(): Promise<boolean>
 }
 
@@ -35,6 +37,10 @@ export function useActions(data: () => DocumentData | undefined, version: () => 
     const { file } = version()!
     Object.assign(document.createElement('a'), { href: file!.url, download: file!.name }).click()
   }
+  const approveLabel = computed(() => {
+    const current = data()?.document.version
+    return version()?.number === current ? t('documents.desk.approveAction') : t('documents.desk.approveVersion', { n: current })
+  })
   const list = computed((): PageAction[] => {
     const known = data()
     if (known === undefined || known.document.trashedAt !== null) return []
@@ -44,14 +50,15 @@ export function useActions(data: () => DocumentData | undefined, version: () => 
     /** What comes next for whoever wrote it. What was sent back needs another version first. */
     const ownDraft = state === 'draft' && owner === me
     const decide: PageAction[] = known.task === null || apart() ? [] : [
-      { label: t('documents.desk.approveAction'), primary: true, action: 'approveDocument', loading: deciding(), run: approve },
+      { label: approveLabel.value, primary: true, action: 'approveDocument', loading: deciding(), run: approve },
       { label: t('documents.desk.sendBack'), run: dialog('sendBack') },
     ]
     return [
       ...decide,
       ...(ownDraft ? [ask] : []),
       ...(onDesk ? [{ label: text('actions.file'), primary: true, to: { name: 'desk', query: { doc: id } } }] : []),
-      { label: text('actions.newVersion'), icon: 'upload', action: 'uploadVersion', run: dialog('newVersion') },
+      // Whoever decides reads this one; another version is for whoever wrote it.
+      { label: text('actions.newVersion'), icon: 'upload', action: 'uploadVersion', folded: known.task !== null, run: dialog('newVersion') },
       ...(onDesk ? [] : [{ label: text('actions.share'), icon: 'link' as const, action: 'createShareLink', run: dialog('share') }]),
       version()?.file ? { label: text('actions.download'), icon: 'download', folded: true, run: download } : { label: text('actions.print'), icon: 'printer', folded: true, run: () => window.print() },
       ...(known.task === null ? [] : [{ label: t('documents.approvals.handOver'), icon: 'send' as const, folded: true, action: 'handOverStep', run: dialog('handOver') }]),
@@ -64,7 +71,7 @@ export function useActions(data: () => DocumentData | undefined, version: () => 
     ]
   })
   return {
-    list, open,
+    list, open, approveLabel,
     restore() {
       const { id, title, path } = data()!.document
       return run({ text: text('restored', { title, path: path || text('desk') }), call: calls.restoreDocuments, params: {}, body: { documents: [id] } })

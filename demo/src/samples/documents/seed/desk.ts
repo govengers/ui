@@ -36,7 +36,7 @@ export const desk = (): Given[] => [
   },
   {
     id: 'DOC-1190', title: 'Storage agreement 2027', paper: 'storage:brunnhuber-2027', type: 'contract', state: 'incoming', partner: 'brunnhuber', date: '2027-01-08', endsOn: '2028-12-31', arrivedAt: at('2027-01-11 16:05'), suggestedFolder: 'contracts-customers',
-    fields: [field('customer', 'brunnhuber', 'from'), field('places', 420, '2.1'), field('term', '2028-12-31', '7.1')],
+    fields: [field('customer', 'brunnhuber', 'with'), field('places', 420, '2.1'), field('term', '2028-12-31', '7.1')],
   },
   { id: 'DOC-1191', title: 'Photo of a letter', paper: 'letter-photo:charges:tessmer:2026-12-29', state: 'incoming', date: null, source: 'scan', arrivedAt: at('2027-01-12 08:31') },
   {

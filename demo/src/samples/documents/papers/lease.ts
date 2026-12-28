@@ -58,8 +58,8 @@ export function lease(version: number): Sheet[] {
     kind: 'contract', from: 'tessmer', title: { id: 'title', text: 'Lease agreement' }, subtitle: 'Cold hall Ostertor', version: terms.version, page: index + 1, pages: pages.length,
     clauses: all.filter(({ number }) => numbers.includes(number)),
     ...(index === 0 ? { parties: [
-      { role: 'landlord', name: landlord.name, address: landlord.address.join(', ') },
-      { role: 'tenant', name: company.name, address: company.address.join(', ') },
+      { id: 'from', role: 'landlord', name: landlord.name, address: landlord.address.join(', ') },
+      { id: 'with', role: 'tenant', name: company.name, address: company.address.join(', ') },
     ] } : {}),
     ...(index === pages.length - 1 ? { signatures: [
       { place: terms.signed ? 'Ostertor, 12 March 2022' : 'Ostertor,', name: 'Adelheid Tessmer', role: 'for the landlord', signed: terms.signed },
